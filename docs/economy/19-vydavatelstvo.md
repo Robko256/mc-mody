@@ -13,7 +13,9 @@ Vydavateľstvo nerobí samostatné noviny na každú rubriku. Médiá v hre:
 - **A · Noviny** (napr. „Kuriér“): jedny noviny so všetkým – titulka, správy, inzeráty. Najvyššia dôvera.
 - **E · Magazín** (napr. „Zlatá kniha magnátov“): rebríček najbohatších, rozhovory s magnátmi, analýzy; drahý, pre bohatých, prestížna reklama. Sláva = dôvera.
 - **F · Plagáty:** reklama a propaganda na stenách mesta; firmy platia za plagáty, vlastník plôch zarába; dôvera firiem v okolí rastie.
-- Vyradené: bulvár, hlásateľ, kurzová tabuľa. **Holubia pošta** (oznámenia hráčovi) – zakladateľ ju chce premyslieť inak, otvorené.
+- Vyradené: bulvár, hlásateľ, kurzová tabuľa.
+- **Holubia pošta – skrytá (dohodnuté):** špeciálny kanál priameho insightu len pre vlastníkov vydavateľstiev so **spravodajskou licenciou**. Ostatní hráči ju v rozhraní nevidia a nevedia, kto ju má.
+  - *Návrh Claude (platí bez námietky):* licencia = vydavateľstvo s nákladom nad hranicu + poplatok; obsah: veľké udalosti a krachy o 1 herný deň skôr než verejnosť, ťahy NPC magnátov už pri príprave, nezvyčajne veľké uzavreté obchody na trhu a burze. Správy chodia ako oznámenie na obrazovku a list v inventári.
 
 ## Pre Governance (zakladateľ)
 Keď príde Governance, médiá budú u NPC vyvolávať pocity a nátlak (verejná mienka), čo ovplyvní ďalšie veci (voľby, rozhodnutia, nepokoje). Médiá majú byť silne manipulatívne. *Pozn.: mení to pôvodnú poznámku v roadmape „žiadne magické zvýšenie či zníženie lojality z publikovania“ – zakladateľ chce vplyv médií na NPC.*
