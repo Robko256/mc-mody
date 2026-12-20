@@ -12,13 +12,14 @@ Značky: **teraz** = prvá verzia, **neskôr** = po súvisiacom module/základe.
 - **Financie:** banka (L), poisťovňa (L), investičná spoločnosť (L), **nebankovka (ľ)** – rýchle pôžičky v hotovosti s vysokým úrokom, zámerne slabšia regulácia, nesmie brať vklady; exekútor (ľ); audítor a ratingová agentúra (ľ) – teraz; zmenáreň (ľ) – neskôr, samostatná firma alebo činnosť banky.
 - **Vlastníctvo a ďalšie moduly:** holding (teraz); alchymistická dielňa, magické služby (Magic, neskôr).
 
-## Návrh – formy, licencie, činnosti (čaká na potvrdenie)
+## Dohodnuté – formy, licencie, činnosti
+Zakladateľ potvrdil návrh; zmena: holding len ako akciová spoločnosť a musí plniť reálnu funkciu holdingu (riadenie a financovanie dcér, synergie) – navrhnúť spolu s holdingom.
 | Typ | Živnosť | 1-os. s.r.o. | s.r.o. | a.s. | Poznámka |
 |---|---|---|---|---|---|
 | Prvovýroba, remeslá, obchod, krčma, reštaurácia | ✓ | ✓ | ✓ | ✓ | |
 | Hotel, stavebná firma, dopravná firma, klinika | ✓ | ✓ | ✓ | ✓ | |
 | Obchodný dom, trhovisko, developer, vydavateľstvo | – | ✓ | ✓ | ✓ | väčší kapitál |
-| Holding | – | ✓ | ✓ | ✓ | vlastní podiely |
+| Holding | – | – | – | ✓ | len a.s.; plní reálnu funkciu holdingu |
 | SBS, exekútor, zmenáreň | ✓ | ✓ | ✓ | ✓ | ľahká licencia |
 | Audítor a ratingová agentúra | – | ✓ | ✓ | ✓ | ľahká licencia, odborník z univerzity |
 | Nebankovka | – | – | ✓ | ✓ | ľahká licencia, nesmie brať vklady |

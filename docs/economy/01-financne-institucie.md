@@ -5,12 +5,12 @@ Tento dokument nevychádza z auditu existujúceho Economy kódu, ktorý je podľ
 
 ## 1. Rámec – dohodnuté
 - **Moderné finančné mechanizmy v stredovekom svete.** Úroky, rizikové modely, fondy a trhové podiely fungujú ako dnes; kulisy sú stredoveké až renesančné (kamenné budovy, trezory, pečate, listiny).
-- **Na začiatku sveta neexistuje žiadna finančná inštitúcia.** Mince z mincovne, truhlice, pôžičky medzi známymi a úžerníci. Hráč má šancu byť prvý a vybudovať finančný holding.
-- **Voľný trh, nie povolenia.** Podnik ľubovoľného ponúkaného typu môže založiť ktokoľvek (hráč, kamarát na SMP, NPC rod). Bariéry sú ekonomické (kapitál, budova, ľudia), nie licenčné. Byť prvý dáva náskok v dôvere a klientoch, nie zákonnú ochranu. Regulácia patrí neskôr do Governance.
-- **Čisté roly.** Banka robí bankovníctvo (vklady, úvery, platby a prevody, zmenky, úschova). Poisťovňa poisťuje. Investičná spoločnosť spravuje fondy. **Investičná banka ako samostatný typ sa nerobí.**
+- **Na začiatku sveta neexistuje žiadna komerčná finančná inštitúcia.** Existuje len fiktívna centrálna banka ([04](04-centralna-banka.md)). NPC finančné firmy vznikajú postupne ([03](03-zaklad-ekonomiky.md), bod 13). Hráč má šancu byť prvý a vybudovať finančný holding.
+- **Voľný trh.** Podnik ľubovoľného ponúkaného typu môže založiť ktokoľvek (hráč, kamarát na SMP, NPC rod). *Aktualizované:* finančné firmy potrebujú licenciu (plnú alebo ľahkú), ktorú vydá centrálna banka automaticky po splnení podmienok – nikto ju nemôže odmietnuť ([09](09-firmy.md), [08](08-regulacia.md)). Byť prvý dáva náskok v dôvere a klientoch, nie zákonnú ochranu. Politická regulácia (stropy, záchrany) patrí do Governance.
+- **Čisté roly.** Banka robí bankovníctvo (vklady, úvery, platby a prevody, zmenky, úschova). Poisťovňa poisťuje. Investičná spoločnosť spravuje fondy; *aktualizované:* smie aj viesť burzu a sprostredkovať obchody, banka smie mať zmenáreň (doplnkové činnosti, [09](09-firmy.md)). **Investičná banka ako samostatný typ sa nerobí.**
 - **Ďalšie banky a konkurencia sú povolené.** Otázka nie je či, ale ako konkurujú. Hráč musí vedieť vytvárať konkurencieschopné produkty.
 - **Konfigurátor bankových produktov** (vklad, úver, platby skladané z parametrov) – zakladateľ potvrdil ako správny smer.
-- Burza ostáva v návrhu bez zmien. Podporné inštitúcie (audítor, ratingová agentúra, úverový register, register vlastníctva, maklér) – zakladateľ súhlasí.
+- Burza: rozhodnutá v [07-burza.md](07-burza.md). Podporné inštitúcie: audítor a ratingová agentúra a exekútor sú v katalógu ([09](09-firmy.md)); samostatný maklér nevzniká (sprostredkuje investičná spoločnosť); úverový register a register vlastníctva – otvorené.
 - Holding: hráč môže vlastniť banku, poisťovňu a investičnú spoločnosť pod jednou hlavou.
 - Hranice s inými modulmi podľa roadmapy: Economy vlastní peniaze, ceny, zmluvy a finančné operácie; Civilization vlastní populáciu, budovy, výrobu a zásoby. Fyzické priestory a zamestnanci finančných podnikov sa môžu neskôr integrovať s Civilization.
 
@@ -37,7 +37,7 @@ Podrobný návrh: [02-poistovne-navrh.md](02-poistovne-navrh.md). Na odsúhlasen
 
 ## 6. Ďalšie dohodnuté princípy
 - **Čas:** žiadne mesačné obdobia. Najdlhšie zúčtovacie obdobie (napr. poistné) je 7 herných dní.
-- **Nastavenia nechať na hráčoch:** limity, rezervy, kapitál, spôsob likvidácie a podobné parametre si každý podnik nastavuje sám. Hra nevynucuje „správne“ hodnoty; zlé nastavenie má mať trhové následky. Hráči môžu mať vlastné metodiky a snažiť sa hýbať trhom.
+- **Nastavenia nechať na hráčoch:** limity, vlastné rezervy, kapitál nad minimum licencie, spôsob likvidácie a podobné parametre si každý podnik nastavuje sám. Výnimka: povinné rezervy v centrálnej banke a podmienky licencie. Hra nevynucuje „správne“ hodnoty; zlé nastavenie má mať trhové následky. Hráči môžu mať vlastné metodiky a snažiť sa hýbať trhom.
 - **Navrhovať s pohľadom multiplayeru** (SMP s viacerými hráčmi-podnikateľmi), singleplayer ako jeho podmnožina s NPC.
 - **Interaktívny sandbox** (artefakt MAGNÁT Economy) slúži na skúšanie výpočtov bánk, poistiek a fondov; vzorce a čísla v ňom sú testovacie.
 

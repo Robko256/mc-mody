@@ -11,5 +11,5 @@ Stav k 2026-12-20. Krok 3 z 3 (trh v meste → obchod medzi mestami → burza). 
 6. **Prevzatie:** kto prekročí prah, musí ostatným akcionárom ponúknuť rovnakú cenu. Očakávanie: prevzatia budú robiť hlavne NPC firmy, hráči sa budú chrániť.
 7. **Kto obchoduje:** hráči a NPC obchodujú cez investičnú spoločnosť, nie priamo na burze („moderný stredovek“). Samostatný obchodník s cennými papiermi nevzniká.
 
-## Na zváženie
-- Investičná spoločnosť môže investovať, prevádzkovať burzu aj sprostredkúvať obchody – konflikt záujmov (vidí objednávky klientov). Rozhodnúť, či je to súčasť hry (výhoda vlastníka) alebo to neskôr obmedzí Governance.
+## Konflikt záujmov – vyriešené
+Investičná spoločnosť môže investovať, prevádzkovať burzu aj sprostredkúvať obchody. Objednávky páruje systém naslepo, vlastník burzy vidí len uzavreté obchody ([08-regulacia.md](08-regulacia.md), bod 1).

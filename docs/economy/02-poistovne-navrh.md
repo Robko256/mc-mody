@@ -20,7 +20,7 @@ Poisťovňa je podnik, ktorý za poistné preberá cudzie riziko. Zarába, keď 
 **Neskôr:** zodpovednosť (podnik spôsobí škodu inému), prerušenie prevádzky (zatopená baňa, vyhorená dielňa – náhrada ušlého zisku), poistenie pracovníkov (úraz, smrť – plnenie rodine alebo podniku; Civilization), úroda a dobytok, úverové poistenie (pre banku), lodné kasko (Maritime).
 
 ## 4. Konfigurátor poistného produktu
-Rovnaký princíp ako pri banke: produkt sa skladá z parametrov a hra ukáže odhad dopytu, očakávaných škôd a zisku.
+Rovnaký princíp ako pri banke: produkt sa skladá z parametrov. Hra **neukazuje odhad dopytu** (dohodnuté v [01](01-financne-institucie.md)); cenu poistného vypočíta z rizika a vysvetlí každý vstup.
 - **Kryté riziká:** zaškrtávacie (požiar, výbuch, blesk, krádež…).
 - **Poistná suma a limit plnenia.**
 - **Spoluúčasť:** percento alebo pevná suma.

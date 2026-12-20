@@ -21,7 +21,7 @@ Hráč nevedie žiadne účtovníctvo. Hra počíta sama a hráč len pozerá; p
 8. **Centrálna banka:** mení základnú sadzbu sama podľa inflácie, banky majú povinné rezervy.
 9. **Meny:** najprv jedna mena, neskôr meny civilizácií s kurzami a zmenárňami.
 10. **Konkurencia a expanzia:** NPC banky a poisťovne vznikajú náhodne v každom meste, s limitom na mesto. Expanzia: partnerská banka → vlastné pobočky a bankomaty → kúpa konkurenta. Monopol a oligopol rieši Governance.
-11. **Evidencia:** výpis z účtu, výsledok podniku za 7 dní, majetok a dlhy; podobu treba navrhnúť.
+11. **Evidencia:** výpis z účtu, výsledok podniku za 7 dní, majetok a dlhy; podobu treba navrhnúť. Prehľady vidí vlastník; verejné sú len údaje uvedené v [08-regulacia.md](08-regulacia.md).
 12. **Licencia:** podmienky finančných foriem sú podmienky licencie. Po jej získaní hospodári inštitúcia po svojom a nesie dôsledky.
 13. **Živý trh firiem:** NPC firmy vo všetkých odvetviach vznikajú náhodne, rastú a krachujú. Akvizície, fúzie a nepriateľské prevzatia (akciovky na burze) môžu robiť hráči aj NPC. Vo svete je niekoľko NPC holdingov (magnátov), ktoré idú aj po podnikoch hráča. Podrobnosti s holdingom.
 
