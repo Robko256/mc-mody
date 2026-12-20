@@ -2,7 +2,8 @@
 Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať programovať. Používateľ chce logistiku riešiť až úplne na konci. V nasledujúcich diskusiách uzatvárať mechaniku po mechanike, ponúknuť zrozumiteľné varianty a konkrétne príklady, protinávrhy. Po súhlase rozhodnutia zapísať do 01-design.md a aktualizovať tento zoznam. Neopakovať starý brainstorming a neukladať súhlas asistenta ako schválenie zakladateľa.
 
 ## Aktuálny návrh na odsúhlasenie
-- [Populácia – rozhodnutia 0.2](05-population-decisions.md) – smer potvrdený, numerický balans a konkrétne filtre otvorené. Pôvodný 04-population-draft.md je historický návrh. Pokračovať pracovnou silou a vzdelávaním.
+- [Populácia – rozhodnutia 0.2](05-population-decisions.md) – smer potvrdený, numerický balans a konkrétne filtre otvorené. Pôvodný 04-population-draft.md je historický návrh. Populácia koncepčne uzavretá; doplnené zdravie, rekreácia a fantasy rozšíriteľnosť. Presné filtre a balans otvorené.
+- [Zamestnávanie a vzdelávanie – návrh 0.1](06-employment-education-draft.md) – ďalšia téma na odsúhlasenie.
 
 ## Prioritná agenda ďalších diskusií
 1. [x] Začiatok hry a populácia (smer; časový balans a konkrétne štartovacie kroky ešte testovať): založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
