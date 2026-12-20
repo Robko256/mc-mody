@@ -1,0 +1,76 @@
+# Civilization – dizajnový brief
+Dátum: 20. 12. 2026. Stav: pracovný dizajn, nie implementácia. „Dohodnuté“ = smer potvrdený v brainstormingu; konkrétne čísla a mechanizmy označené ako návrh sa testujú alebo ešte schvaľujú.
+
+## 1. Cieľ a hranice
+Prepracovať zážitok MineColonies, nie začať od nuly z princípu a nie slepo kopírovať celý existujúci mod. Najskôr preskúmať pôvodný kód a existujúce kompatibilné vylepšenia (pozri výskum). Pôvodný mod bol zábavný vďaka skutočným staviteľom, pracovníkom, postupnej výstavbe a mestám. Najväčšie problémy používateľa: zasekávanie NPC (ploty, svahy, vchody; musel vyrovnávať terén WorldEditom), zložité racks/sklady/requests, veľmi pomalé doručovanie (používal elixíry rýchlosti), bývanie, umelé závislosti a nepraktické cheat/repair nástroje. Cieľ: spoľahlivá živá spoločnosť, v ktorej s rozvojom rastie hráčova sloboda a schopnosti, nie objem rutinných povinností.
+
+Minecraft zostáva hrou: skutočné budovy, stavanie blok po bloku alebo v dávkach staviteľmi, skutočné zdroje, pracovníci, cestovanie a objavovanie. Nie Excel, nie okamžité neobmedzené umiestnenie hradu. Singleplayer, neskôr SMP, MacBook Air M4, bez plateného API počas hry. Hráč navrhuje a testuje, Claude Code/Codex implementujú. Neprepisovať Economy, neimplementovať Governance/Religion/Maritime/Magic/World ako jadro Civilization.
+
+## 2. Základná koncepcia – schválený smer
+**Budova = nehnuteľnosť; inštitúcia = organizácia; oddelenie = funkcia; občania = pracovná sila.**
+- Namiesto desiatok malých povinných huts zoskupiť funkcie do rozširovateľných inštitúcií a komplexov.
+- Začiatočník nemusí postaviť megakomplex. Začína s jadrom, pridáva oddelenia a pracovné miesta podľa potreby. Rozsah a fyzické vybavenie určujú kapacitu, nie mechanické „1 hut = 1 worker“.
+- Oddelenia nemusia fyzicky stáť v jednej stavbe ani na jednom pozemku. Inštitúcia môže spravovať vzdialené polia alebo dielne, a hráč si môže zvoliť viac samostatných špecializovaných podnikov. Zachovať voľbu architektúry a veľkosti.
+- Špecializácie mesta vznikajú z reálnych odvetví, infraštruktúry a odborníkov, nie zo svojvoľných buffov/debuffov alebo povinného výberu role. Obchodné/finančné, univerzitné, banské, poľnohospodárske, prístavné a ďalšie mestá. Nie každé musí byť sebestačné.
+- Radnica ponúka jeden zrozumiteľný prehľad obyvateľov, pracovných miest, zásob (dostupné/rezervované), projektov, stavu a konkrétneho dôvodu zdržania; detail voliteľný. Hráč rozhoduje, čo rozvíjať, nie prečo NPC stojí v kúte.
+
+## 3. Konsolidované typy (približne 18, nie pevný limit)
+| Inštitúcia/komplex | Funkcie a oddelenia |
+|---|---|
+| Radnica / palác / magistrát | Správa mesta, obyvateľstvo, evidencia, územné plánovanie/geodézia. Palác nie povinná architektúra. |
+| Obytné budovy | Malé domy, mestské rezidencie, ubytovne, luxusné sídla podľa reálnej kapacity a komfortu. |
+| Krčma | Spoločenské centrum, večerný život, návštevníci/nábor, oslavy. Dočasné ubytovanie už nie hlavný účel. |
+| Centrálny sklad | Jedno hlavné rozhranie a spoločná evidencia zásob, pracovníci kuriéri priamo v sklade, kapacitné rozšírenia. |
+| Staviteľský úrad | Stavitelia, čaty, architekti/stavbyvedúci, plánovanie, infraštruktúra. |
+| Poľnohospodársky statok | Farma + plantáž, chov kráv, oviec, sliepok, prasiat, králikov, včelárstvo, kompostovanie ako integrovaný proces. Kvety voliteľný výstup, nie samostatný povinný hut. |
+| Rybárstvo | Samostatná voliteľná prevádzka pri vode. |
+| Gastronomický komplex | Kuchyňa + jedáleň/reštaurácia, pekárenské oddelenie; možnosť špecializovanej pekárne. |
+| Ťažobný podnik | Geológia, špecializované bane, kameňolomy a iné stavebné suroviny. Presný model Nether bane otvorený (neskorší variant), preosievaciu stanicu zrušiť ako samostatný typ a nevytvárať obchádzku limitov rúd. |
+| Lesnícky podnik | Vymedzený hospodársky les, výsadba, rast, zber, obnova, voliteľná píla. |
+| Remeselnícky komplex | Kováčstvo, huta, skláreň, kamenárstvo, tehelňa, drvička + betón, farbiareň, výrobňa lukov/vláknových výrobkov, mechanická dielňa, stolárstvo/píla. Funkcie/oddelenia, nie povinné samostatné huts. |
+| Škola | Škôlka + základné vzdelávanie. |
+| Univerzitný kampus | Knižnica, odborné fakulty, výskum, alchýmia, magická akadémia/mystické miesto, bojová a lukostrelecká akadémia ako voliteľné odborné časti. Postupný rozvoj; magické/náboženské pravidlá neskôr samostatné mody. |
+| Nemocnica | Liečenie a zdravotníctvo; detaily nerozhodnuté. |
+| Cirkevný komplex | Kostol/chrám, spoločenský život, krypty, pamätné steny, hrobky a evidencia úmrtí ako možnosť. Religion následne implementuje vieru a praktiky. Cintorín nemusí zaberať veľké pozemky. |
+| Kasárne | Konsolidované stráže a ubytovanie, stajne pre jazdeckých NPC. Žiadne povinné kasárenské či strážne veže pre rozširovanie územia. |
+| Prístav | Miesto námorných služieb a voliteľná lodenica; plná plavba v Maritime neskôr. |
+| Tržnica | Obchodný priestor a zákaznícke služby; peniaze a transakcie v Economy. |
+
+Hradby, vstupné brány, cesty a mosty sú infraštruktúra, nie povinné samostatné pracovné huts. Banky, burza, poisťovne a investičné spoločnosti zakladá hráč cez Economy; fyzické priestory a zamestnanci môžu byť neskôr integrovaní. Geologická stanica/geodetický úrad majú zmysluplnú funkciu v oddeleniach; ich presné organizačné zaradenie otvorené.
+
+## 4. Výstavba
+**Dohodnuté:** zachovať skutočných staviteľov, spotrebu materiálov a postupný proces. Majoritne zrýchliť oproti pôvodnej skúsenosti, ale rýchlosť závisí od zručností staviteľov, vybavenia a kapacity. Nemá vzniknúť instant placement obrovského hradu v survival.
+- Návrh: stavebné čaty, viacerí stavitelia na jedinom projekte; úlohy rozdelené na neprekrývajúce sa časti, atomická rezervácia skutočného materiálu. Učeň -> staviteľ -> majster, koordinátor pre veľké projekty.
+- Návrh: predlohy, náhľad umiestnenia a budúcich úrovní, zrozumiteľný úplný zoznam potrebných materiálov, viditeľný postup, rozpracované projekty a priority. Pri výstavbe na svahu automatické základy v povolenom rozsahu, s náhľadom a bez nechceného ničenia hráčových blokov. Možnosť ciest/mostov, námestí, hradieb, dekorácií, celých ulíc a štvrtí. Navyše registrácia vlastnej/objavenej existujúcej stavby podľa priestoru a funkčného vybavenia ako návrh.
+- Návrh: presun stavieb zachováva dáta a využije zachránený materiál, bez duplikácie. Nie požiadavka na prvý prototyp.
+- Ilustračné, neschválené časy: menšia/stredná radnica jeden začiatočník 30 min, skúsený 15 min, 3 stavitelia 8 min, 5 skúsených 4 min. Veľký hrad môže trvať hodiny. Testovať balans, nepredstierať nameraný výkon.
+- Pracovníci fyzicky pracujú, bloky umiestňovať v obmedzených dávkach. Projekt nedokončiť bez skutočne spotrebovaných materiálov. Pri zlyhaní pathfindingu bezpečné preplánovanie/náhrada, bez teleportovania do nebezpečia a bez blokovania celého mesta jedným NPC.
+
+## 5. Obyvatelia, bývanie a vzdelávanie
+**Dohodnuté:** migrácia a nábor, pôrody aj úmrtia. Žiadne nejasné umelé populačné obmedzenia. Bývanie podľa skutočnej kapacity/funkcie, nie 1 obyvateľ za úroveň obytného domu. Automatické priraďovanie bývania blízko práce, s manuálnou možnosťou a zachovaním domácností. Návrh: dočasná ubytovňa pri nedostatku, jasný prehľad dostupnej kapacity. Rôzne typy obydlí a vyššia kvalita ako komfort, nie umelý limit produktivity.
+- Návrh kapacít: dom 2–4, mestský dom 6–10, ubytovňa 12–20, luxusné sídlo 4–8. Ilustrácie, nie schválené čísla.
+- Zručnosti podľa reálnej skúsenosti, talentu a vzdelania. Automatické obsadzovanie podľa vhodnosti a počtu voľných miest, manuálne prehodnotiteľné. Nezavádzať náhodné nepochopiteľné zmeny práce.
+- Škôlka + škola, remeselnícka odborná príprava (cechy/učni a majstri), univerzita a knižnica pre zlepšovanie schopností, špecializáciu a skutočný výskum; nie odomykanie základného fungovania mesta. Napr. stavebníctvo, poľnohospodárstvo, medicína, ekonomika, alchýmia, magické štúdium (hranice Magic neskôr).
+- Občania majú život mimo práce: návšteva krčmy, námestia, rodiny, slávnosti, spoločenské aktivity; bez potreby LLM API počas hry. Kostol/chrám a evidencia úmrtí neskôr napojiteľné na Religion. Rozhodnúť presné pravidlá demografie, starnutia, smrti, chorôb a spokojnosti v ďalšom čete.
+
+## 6. Výroba a služby
+- Automaticky známe bežné platné recepty podľa povolania; nie ručne učiť všetky recepty. Komplexné kompatibilné recepty a výnimky riešiť neskôr. Nevytvárať materiál bez vstupov.
+- Automatické udržiavanie zásob, cieľové množstvá, zreteľné chýbajúce vstupy a kapacita výroby. Prednostne možnosť výroby bez mikroinštrukcií. Vstupy/výstupy miestneho podniku pripraviť na neskoršie pripojenie Economy.
+- Potraviny: jednoduché, dostupné jedlo má postačovať na fungovanie; rozmanitosť a kvalita bonus. Kompostovanie integrované do statku. Zrušiť zbytočne obmedzujúce menu/biomové obmedzenia, pokiaľ to dáva zmysel, ale neodstraňovať hlad a hodnotu poľnohospodárstva.
+- Mestské služby ako progres hráča (návrhy): objednávka výrobkov, stavebná zákazka na súkromné sídlo, výskum nájdeného artefaktu, prieskum. Vedecký a magický obsah rozlíšiť od neskoršieho Magic/World. Nie vytvárať len administratívu.
+
+## 7. Bane a lesy
+**Dohodnuté bane:** geológ identifikuje miesto; stavitelia postavia skutočnú baňu. V určených pracovných zónach sa postupne dogenerujú ťažiteľné rudné bloky, ktoré ťažia baníci (alebo hráč). Ložisko nevyčerpá natrvalo. Má denný produkčný limit, ktorý sa môže zvyšovať odbornosťou, nástrojmi, úrovňou a infraštruktúrou, ale existuje tvrdý strop. Žiadne prehnané denné množstvá diamantov. Nie nekonečné fyzické hľadanie pod celým svetom. Materiál sa musí dostať do skladu efektívne (logistika zatiaľ otvorená). Rôzne špecializácie rúd, kameňolomov a prípadne materiálov.
+- Návrh na testovanie (NESCHVÁLENÝ balans): kameň 128–1024/deň, uhlie 24–192, surové železo 16–96, surová meď 24–128, zlato 4–24, diamanty/smaragdy 0–1 začiatok, max 3/deň. Konkrétne čísla, definícia produkčného dňa a vzťah k Economy sa ešte dohodnú.
+- Navrhované poistky: limit pre spoločné ložisko, nie na baníka či každú novú budovu; manuálna ťažba generovaných rúd spotrebuje rovnaký limit. Generovať len vo vymedzenej schválenej pracovnej zóne, nezničiť hráčove stavby, nezískať dvojaký výnos (fyzický blok vs abstraktná zásoba), nepridávať quota pri opätovnom načítaní. Testovať sleep/time skip, save/reload. Presná regenerácia a geologické pravidlá otvorené.
+**Dohodnuté lesy:** geodet/lesník určí hospodársky les; sadenie -> rast (vrátane podpory rastu ak je prípustná) -> výrub -> opätovná výsadba. Vymedzené sektory, druhy stromov, žiadne nekontrolované ničenie okolitej krajiny. Výnos a rýchlosť rastu majú byť primerané, konkrétne čísla otvorené. Píla môže byť oddelením pri lese alebo remeselnom komplexe.
+
+## 8. Územie, samospráva a vlastníctvo
+- Územný rozvoj nezávislý od strážnych veží a umelého umiestňovania budov na hraniciach. Vymedziť územie, obytné/výrobné/lesné/banské zóny, budúce štvrte a cesty. Spôsob rozšírenia, rezervácie a povolení ešte rozhodnúť, komplexné zákony v Governance.
+- Správca mesta, skladu, stavieb, bývania, univerzity ako návrhy rozvoja delegovania. Majú automatizovať rutinu podľa nastavených cieľov a dostupných prostriedkov, dôležité zásahy schvaľuje hráč. Rozsah právomocí a počty otvorené. Mesto má vedieť fungovať aj keď hráč objavuje svet.
+- Mestské, súkromné a spoločné vlastníctvo; hráč môže vlastniť baňu, stavebnú firmu alebo iný podnik bez vlastného celého mesta. Neskôr Economy rieši ceny/obchod/kapitál, Governance vlastní právne pravidlá. Presné vlastníctvo, oprávnenia a integrácia otvorené.
+- Návrh pre samotný runtime: diagnostika a testovacie/repair nástroje pre vývojára, oddelené od bežného survival hrania. Zakladateľ sa nimi nechce zaoberať v kreatívnom brainstormingu; technický návrh delegovať vývojárovi.
+
+## 9. Optimalizácia
+Schválená fyzická simulácia lokálne a abstraktná mimo dosahu hráča. Podrobnejšie v roadmap. NPC sa nesmú natrvalo zaseknúť a znemožniť hru; preplánovanie, bezpečné zotavenie a časový limit navrhnúť po audite pôvodného kódu. Žiadne nútené chunk loading po celých trasách, žiadne dáta aktualizované zbytočne každý tick, perzistencia a bez dupikácie. Na začiatku porovnať pôvodný MineColonies a kandidátne úpravy na rovnakom svete (napr. 10/30/50 obyvateľov), merať MSPT, FPS oddelene, zastavenia NPC, trvanie výstavby, počet manuálnych zásahov, save/reload. Výsledky až po meraní.
+**Logistika VNÚTRI kolónie je otvorená a má sa riešiť posledná.** Schválený je jeden centrálny sklad ako používateľský systém, kuriéri priamo v ňom, žiadne ručné obiehanie regálov a spoľahlivá doprava; nie finálny transportný algoritmus. Varianty v otvorených rozhodnutiach.

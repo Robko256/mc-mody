@@ -1,0 +1,23 @@
+# Civilization – ďalšia diskusia a rozhodnutia
+Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať programovať. Používateľ chce logistiku riešiť až úplne na konci. V nasledujúcich diskusiách uzatvárať mechaniku po mechanike, ponúknuť zrozumiteľné varianty a konkrétne príklady, protinávrhy. Po súhlase rozhodnutia zapísať do 01-design.md a aktualizovať tento zoznam. Neopakovať starý brainstorming a neukladať súhlas asistenta ako schválenie zakladateľa.
+
+## Prioritná agenda ďalších diskusií
+1. [ ] Začiatok hry a populácia: založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
+2. [ ] Pracovná sila, bytový fond a vzdelávanie: talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
+3. [ ] Inštitúcie, výstavba, komplexy a územie: rozlíšiť organizačné oddelenie a fyzické pracovisko, kapacity, postupný rozvoj, stavebné čaty a rýchlosť, plánovanie štvrtí, prevencia kolízií, vlastné budovy, pripojenie ďalšieho pozemku, spôsoby rozširovania územia bez strážnych veží. Vymedziť potrebné funkcie prvého prototypu.
+4. [ ] Produkcia a prírodné zdroje: presné pravidlá baní (geológ, výber suroviny, denné limity, strop, definícia dňa, generovanie blokov, výpočet výnosu, ochrana pred duplikáciami, Nether baňa), lesníctvo (výsadba, čas rastu, parcely, druhy), farmy, remeslá, potraviny, udržiavanie výrobných rezerv, recepty, remeselné oddelenia.
+5. [ ] Autonómia a mestské služby: hranice oprávnení správcov, automatická práca vs rozhodnutia hráča, priority, výnimky, údržba, návrhy projektov, bežné služby pre hráča, správanie a večerný život.
+6. [ ] Progres, špecializácia a vlastníctvo: rozvoj osady do veľkomesta bez povinných výrobných odvetví, zapojenie súkromných podnikov, oprávnenia, ekonomický prístav, univerzitné mesto. Samostatne testovať bez Economy; integračné hranice neskôr zosúladiť s aktuálnym kódom.
+7. [ ] Hlavné rozhranie a hráčsky tok: jedna radnica/dashboards, jasné dôvody nedostatku, výstavba/obyvatelia/oddelenia, vyhľadávanie, automatika a manuálna voľba; minimum povinných obrazoviek. Vývojárske debug nástroje oddeliť.
+8. [ ] **Posledné: logistika.** Centrálny sklad, pracovníci kuriéri, lokálne zásobovanie. Porovnať vylepšenú fyzickú dopravu, hybrid (viditeľní kuriéri + garantovaný simulačný čas a kapacita), a spoločný prístup k zásobám. Rozhodnúť dopad vzdialenosti, kapacitu, stav rezervácií a vplyv cestnej infraštruktúry. Pri zlyhaní bezpečne obnoviť bez straty/duplikácie; nevyžadovať ručné zásahy. Na medzimestský obchod schválená abstraktná simulácia, nie fyzické entity po celej mape.
+
+## Pred finálnym zadaním pre Claude Code
+- [ ] Overiť verziu Minecraftu, loader, Java, vývojovú/Test platformu na MacBooku a zvolenú verziu Economy.
+- [ ] Audit MineColonies, SlimColonies a Pathfinding Edition. Rozhodnúť addon/fork/samostatné rozšírenie podľa licencií, kompatibility, náročnosti, behaviorálnych testov; nepredpokladať, že sa dajú bez úprav zlúčiť. Žiadne kopírovanie nepovolených aktív.
+- [ ] Explicitné MVP vs neskoršie funkcie, reálne akceptačné kritériá, testovacie scenáre (ploty, svah, schody, stavebné prekážky, nedostatok zásob, save/reload, multiplayer neskôr, žiadne duplikácie, benchmark).
+- [ ] Budúce integračné rozhrania podľa skutočného stavu Economy a ostatných modulov; zachovať standalone.
+- [ ] Ujasniť herný balans, časové jednotky, výkonnostné rozpočty a používateľské nastavenia. Odhady nie sú namerané hodnoty.
+- [ ] Vytvoriť finálny implementačný brief a odovzdať Claude Code. Dovtedy vývoj Civilization nezačať.
+
+## Prompt na pokračovanie nového chatu
+Pracuj s repozitárom Robko256/mc-mody. Najprv prečítaj docs/00-roadmap.md a docs/civilization/01-design.md, docs/civilization/02-open-decisions.md, docs/civilization/03-research.md. Pokračujeme v brainstormingu Civilization, nie v programovaní. Rozpracuj prvú nezavretú oblasť v poradí. Ponúkni konkrétne herné príklady, možnosti a nezávislé protiargumenty. Logistiku nechaj ako poslednú tému. Po uzavretí rozhodnutí ich ulož do príslušných dokumentov repozitára; nezasahuj do Economy. Nezamieňaj ilustračné hodnoty za schválený balans. Na konci kompletného dizajnu pripravíme zadanie pre Claude Code.

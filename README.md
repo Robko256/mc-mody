@@ -1,2 +1,13 @@
 # mc-mody
 Minecraft modding laboratory — nápady, prototypy a vývoj s Claude Code a Codexom.
+
+Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje Civilization; Economy je podľa zakladateľa už vo vývoji v Claude Code.
+
+## Dokumentácia (20. 12. 2026)
+
+- [Roadmap a hranice modulov](docs/00-roadmap.md)
+- [Civilization – dizajnová dokumentácia](docs/civilization/01-design.md)
+- [Civilization – otvorené rozhodnutia a pokračovanie](docs/civilization/02-open-decisions.md)
+- [MineColonies – výskum a mapa pôvodných budov](docs/civilization/03-research.md)
+
+**Pred každým novým chatom alebo vývojovým zadaním:** prečítať roadmapu, dizajn a otvorené rozhodnutia. Nové schválené rozhodnutia zapísať do príslušnej dokumentácie. Návrhy odlíšiť od rozhodnutí a neuvádzať ich ako implementované funkcie. Logistiku zatiaľ neuzatvárať, riešiť ju ako poslednú dizajnovú oblasť Civilization. Toto nie je pokyn začať programovať; finálne zadanie pre Claude Code vznikne po dokončení brainstormingu.

@@ -1,0 +1,35 @@
+# MC Módy – vízia a roadmap
+Dátum: 20. 12. 2026. Stav: dizajnové rozhodnutia z brainstormingu; bez implementácie v rámci tohto záznamu.
+
+## Vízia zakladateľa
+Minecraft Java ako dlhodobý fantasy sandbox: budovanie a správa civilizácií, ekonomika, moc získavaná hraním, obchod, vzdelávanie, prieskum. Zachovať reálny survival: materiály, fyzické stavby, obyvatelia s povolaniami, zmysluplný čas výstavby. Odstrániť frustráciu a rutinnú údržbu, nie progres. Preferovaný fantasy/stredoveký až renesančný štýl; Create a iné technické modifikácie môžu obsluhovať iné typy hráčov, ale nemajú byť povinné. Používateľ je kreatívny riaditeľ a tester, nie manuálny programátor či modelár.
+
+Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez platených API kľúčov počas hrania. Modifikácie majú prioritne využívať existujúce funkčné riešenia pri rešpektovaní licencií. Neplánuje sa verejná distribúcia; súkromné použitie však automaticky neznamená povolenie kopírovať chránené aktíva. Úspora Claude Code usage: moduly, samostatné menšie míľniky, audit a testovanie pred rozsiahlym prepisom. Cieľ prvých hrateľných prototypov v dňoch, plná civilizačná hra si vyžiada iterácie a dlhšiu prácu.
+
+## Schválené poradie modulov
+| Poradie | Pracovný názov | Obsah | Stav |
+|---|---|---|---|
+| 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
+| 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming; aktuálny fokus. |
+| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Neskôr. |
+| 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
+| 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
+| 6 | Magic | Nadprirodzené systémy, magické organizácie, artefakty a magické vzdelávanie. | Neskôr. |
+| 7 | World | Cudzie civilizácie, kultúry, lokality, prieskum a svetové generovanie. | Úplne na koniec. |
+
+## Závislosti a budúca integrácia
+- Jeden repozitár, samostatné projekty/buildy. V tejto fáze mody navrhovať a vyvíjať nezávisle, nie navzájom podmieňovať ich spustenie. Neskôr nájsť funkčnú rovnováhu (kompatibilita, balanc, integračné rozhrania).
+- Economy vlastní peniaze, ceny, obchodné kontrakty a finančné operácie. Civilization vlastní populáciu, pracovné miesta, výrobu, fyzické zásoby a stavby. Budúce integrované banky a burza sú ekonomické podniky vytvoriteľné hráčom; Civilization nemá duplikovať finančný systém. Governance vlastní politické pravidlá; Religion uctievanie a vieru; Magic nadprirodzené schopnosti; Maritime námornú prevádzku; World cudzie fyzické civilizácie a obsah sveta. Presné hranice rozhraní zatiaľ návrh.
+- Navrhnúť stabilnú identitu mesta, inštitúcie, podniku, pracoviska a zásielky, konzistentné jednotky času a materiálov. Žiadne duplicitné účtovanie alebo produkcia. Najprv audit existujúceho Economy projektu, keď bude potrebné integračné rozhranie; nepredpokladať jeho implementáciu.
+- V singleplayeri musí mať špecializácia mesta zmysel aj bez ostatných hráčov: možnosti NPC obchodných partnerov / simulovaných trhov. Konkrétne riešenie v Economy vs World ostáva otvorené; nemusí sa čakať na celý World, aby test trhu fungoval.
+- Dôležitý herný príklad: bohaté finančné/obchodné prístavné mesto, banky, investičné firmy, univerzitná štvrť a luxusná architektúra (kremeň/kalcit a ďalšie materiály, mramor prípadne z kompatibilného modu). Základ živobytia zabezpečený, väčšina surovín nakupovaná. Iní hráči môžu prevádzkovať bane, farmy alebo Create výrobu. Žiadna povinnosť vybudovať všetky odvetvia. Prístav má byť ekonomickým centrom.
+- Cez jednotlivé moduly rozvíjať naturalizovaný progres bez OP: zakladateľ osady -> správca mesta -> vlastník podnikov/územia -> vládca civilizácie. Žiadne automatické bezplatné všemocné oprávnenia.
+
+## Schválený model optimalizácie sveta
+- Fyzická simulácia v okolí hráča / načítaných relevantných chunkov: viditeľní obyvatelia, stavitelia, pracoviská, lode v prístave, obchodníci.
+- Abstraktná simulácia mimo aktívnej oblasti: produkcia, populácia, obchod, zásielky a stav cestovania. Nepresúvať fyzicky každého kuriéra alebo obchodníka tisíce blokov medzi mestami; nevynucovať načítanie celej trasy.
+- Zásielka je dátový záznam (obsah, vlastník, pôvod, cieľ, stav, čas). Pri doručení sa materiál presunie iba raz; pri načítanom prístave možno zobraziť príchod lode/vykladanie. Animácia nesmie byť druhým zdrojom tovaru. Presný model vnútromestskej logistiky je otvorený a odložený na koniec Civilization dizajnu.
+- Budúce technické požiadavky: server autoritatívny, obmedzené tick rozpočty, dávková práca, perzistencia, bezpečný save/reload, bez nárastu vynútene načítaných chunkov a bez offline produkcie pri vypnutej hre bez výslovne schváleného pravidla. Výkon preukázať testovaním na MacBooku Air M4; nesľubovať výsledok bez merania.
+
+## Postup práce
+Najprv dokončiť dizajn Civilization v samostatných diskusiách. Až po uzavretí podstatných pravidiel vytvoriť finálne zadanie pre Claude Code. Logistika posledná. Zatiaľ iba dokumentácia, nie programovanie. Každú novú schválenú zmenu zaznamenať do repozitára, neprepisovať súbežné Economy práce.
