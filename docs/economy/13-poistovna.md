@@ -12,6 +12,4 @@ Zásada zakladateľa: **jednoducho** – žiadne zbytočné komplikácie, jednod
 6. **Zaistenie:** NPC zaisťovňa; hráčska poisťovňa môže zaisťovať ako doplnkovú činnosť (nie nový typ firmy).
 7. **Produkty prvej verzie:** majetok, zásielky, poistenie zástav a úverov – jednoduché portfólio, nie desiatky produktov.
 
-## Otvorené – zmysel majetkového poistenia
-Zakladateľ pochybuje, či poisťovať majetok, keď si hráč môže škodu spôsobiť sám pre peniaze.
-**Návrh:** plnenie za budovy **opravou, nie peniazmi** – poisťovňa zaplatí stavebnej firme obnovu zničených blokov; tovar sa platí najviac trhovou cenou mínus spoluúčasť. Úmyselná škoda tak hráčovi nič neprinesie, len stratený čas. K tomu malus po škodách a výpoveď pri opakovaných škodách.
+8. **Ochrana pred podvodom (potvrdené):** plnenie za budovy **opravou, nie peniazmi** – poisťovňa zaplatí stavebnej firme obnovu zničených blokov; tovar sa platí najviac trhovou cenou mínus spoluúčasť. Úmyselná škoda tak hráčovi nič neprinesie, len stratený čas. K tomu malus po škodách a výpoveď pri opakovaných škodách.
