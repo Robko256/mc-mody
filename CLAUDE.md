@@ -1,26 +1,32 @@
-# mc-mody
+# mc-mody (REALMS)
 
-Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje. Komunikácia po slovensky, stručne.
+Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- Aktuálne: **Economy (MAGNÁT)** – koncept hotový, ide sa programovať Fáza 1.
+- Aktuálne: **Economy (MAGNÁT)** – koncept hotový, prostredie pripravené, čaká sa na finálne zadanie Fázy 1. Nezačínaj mechaniky bez neho.
 - Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
+- Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
-- Rozhodnutia Economy: skill `economy-kontext` (skrátený prehľad). Plné dokumenty `docs/economy/01–18` čítaj **len keď skill nestačí**, a len konkrétny súbor.
+- Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
+- Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
+- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika
-- Minecraft 26.1.2, NeoForge 26.1.2 (stabilná vetva), Java podľa NeoForge MDK. Pred štartom over aktuálne verzie.
-- Výkon: prepočty raz za herný deň v dávke, 7-dňové veci raz za 7 dní, nič pri vypnutej hre, server autoritatívny, žiadne nové vynútene načítané chunky. Cieľový stroj MacBook Air M4.
-- Peniaze a zmluvy sú dátové záznamy (jedna účtovná kniha), predmety sú len kópie/zobrazenie – ochrana proti duplikácii.
+- Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25 (Temurin, `/opt/jdk-25`), Gradle 9.2.1 wrapper, ModDevGradle 2.0.151. Cieľovú verziu MC nemeň bez súhlasu zakladateľa.
+- Príkazy: `./gradlew build` (JAR + JUnit), `./gradlew :economy:runGameTestServer` (GameTesty, exit ≠ 0 pri zlyhaní).
+- API Minecraftu/NeoForge over v zdrojoch (`economy/build/moddev/artifacts/*-sources.jar`, NeoForge `~/.gradle/caches/modules-2/**/neoforge-*-sources.jar` cez unzip/grep) a na docs.neoforged.net (WebFetch), nie z pamäti. Context7 sa nepoužíva (vyžaduje kľúč).
+- Výkon: prepočty raz za herný deň v dávke, 7-dňové raz za 7 dní, nič pri vypnutej hre, server autoritatívny, žiadne vynútene načítané chunky. Cieľový stroj MacBook Air M4.
+- Peniaze a zmluvy sú dátové záznamy (jedna účtovná kniha), predmety sú len kópie – ochrana proti duplikácii.
 
 ## Pravidlá práce
-- Jeden míľnik = jedna session. Na začiatku plan mode, na konci `/clear`.
-- Malé kroky: napíš, zbuilduj, zakladateľ otestuje v hre, potom ďalej.
+- Jeden míľnik = jedna session. Na začiatku plan mode, na konci zápis do `docs/dev/stav.md` (stav, testy, zmeny, ďalší krok).
+- Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest), zakladateľ otestuje v hre.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
-- Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh), nemeň cudzie dokumenty bez dôvodu.
-- Výstup buildu a logy čítaj len posledné riadky a chyby (hook to skracuje).
+- Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh).
+- Výstup Gradle skracuje hook na 80 riadkov a vypíše `[trim-build] gradle exit code`; plný log `/tmp/realms-gradle-last.log` čítaj len cez grep/tail.
+- Externé nástroje len pripnuté verzie s overenou licenciou. Žiadne tajné kľúče v repozitári.
 
 # Compact instructions
 Pri kompaktovaní zachovaj: aktuálny míľnik, zmenené súbory, otvorené chyby buildu, rozhodnutia zakladateľa z tejto session.

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Spustí headless Blockbench MCP (stdio) z pripnutého commitu. Bez desktopového Blockbenchu.
+# Licencia nástroja: GPL-3.0 (len vývojový nástroj, nie je súčasťou JAR-u modu).
+set -euo pipefail
+REV=97a8a80d3a37bf95c5e136d93d2c7da399fff753
+DIR="${REALMS_TOOLS_DIR:-$HOME/.cache/realms-tools}/blockbench-mcp-$REV"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+if [ ! -f "$DIR/.ready" ]; then
+  mkdir -p "$(dirname "$DIR")"
+  rm -rf "$DIR.tmp"
+  git clone -q https://github.com/jasonjgardner/blockbench-mcp-plugin "$DIR.tmp" >&2
+  git -C "$DIR.tmp" checkout -q "$REV" >&2
+  (cd "$DIR.tmp" && bun install --frozen-lockfile --production >&2)
+  rm -rf "$DIR" && mv "$DIR.tmp" "$DIR" && touch "$DIR/.ready"
+fi
+exec bun run "$DIR/headless/index.ts" --root "$ROOT" "$@"

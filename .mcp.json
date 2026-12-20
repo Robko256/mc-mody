@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blockbench": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "tools/mcp/blockbench.sh"
+      ]
+    }
+  }
+}

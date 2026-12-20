@@ -1,10 +1,10 @@
 ---
 name: economy-kontext
-description: Skrátený prehľad všetkých schválených rozhodnutí MAGNÁT Economy (peniaze, banky, trh, firmy, fondy, NPC, imperátor). Použi pred akoukoľvek prácou na Economy namiesto čítania docs/economy.
+description: Skrátený prehľad schválených rozhodnutí MAGNÁT Economy (peniaze, banky, trh, firmy, fondy, NPC, imperátor, vydavateľstvo). Použi pred akoukoľvek prácou na Economy namiesto čítania docs/economy.
 ---
 
 # MAGNÁT Economy – rozhodnutia (skrátene)
-Zdroj pravdy sú `docs/economy/03–18`. Čísla sú ilustračné, ladí sa až po prototype. Princíp: moderné finančné mechanizmy v stredovekom svete; každý podnik zarába hlavne vlastníkovi; sloboda s následkami; hráč nič neúčtuje – hra počíta a vysvetľuje (edukácia).
+Zdroj pravdy sú `docs/economy/03–19`. Čísla sú ilustračné, ladí sa až po prototype. Princíp: moderné finančné mechanizmy v stredovekom svete; každý podnik zarába hlavne vlastníkovi; sloboda s následkami; hráč nič neúčtuje – hra počíta a vysvetľuje (edukácia).
 
 ## Čas
 Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sadzba CB, ťahy NPC magnátov raz za 7 herných dní (maximum). Pri vypnutej hre nič.
@@ -52,5 +52,8 @@ Domácnosti ako 12 skupín na mesto (3 triedy × 4 povahy), denne mzda → výda
 ## Imperátor (18)
 Vrstva 1 vplyv (pre všetkých): rastie s veľkosťou; zásahy stoja vplyv – posun ceny, klebeta, tlak na mesto, lobing, dôvera (run sa vyhne bankám s vysokou dôverou), vlastné noviny zakladateľa. Vrstva 2 cheaty (singleplayer, admin servera ak povolené): ceny, CB, udalosti, všetky informácie, NPC, dôvera a imunita voči runu, obsah novín; denník zásahov.
 
+## Vydavateľstvo a médiá (19) – koncepcia sa ešte dokončuje
+Firma „vydavateľstvo“ (s.r.o./a.s.): tlačiareň, papier, atrament, NPC redaktori, stánky. Obsah generuje systém zo šablón z herných dát (bez AI/API); fakty/komentár/odhad oddelené; vlastník volí titulku. Príjmy: predaj, predplatné (7 dní), reklama, povinné oznámenia. Vydanie predvolene raz za 2 herné dni. Médiá: Noviny (najvyššia dôvera), Magazín (rebríček magnátov), Plagáty. Vyradené: bulvár, hlásateľ, kurzová tabuľa. Čitatelia (NPC) reagujú hneď, ostatní s oneskorením; klebeta, ktorá sa nepotvrdí, znižuje dôveru. Skrytá holubia pošta pre vlastníkov so spravodajskou licenciou (o 1 deň skôr). Noviny ako predmet = kópia záznamu. **Fáza 1: len mestská nástenka zadarmo (cenník, sadzba); vydavateľstvo až Fáza 3.** Governance neskôr: médiá silne ovplyvňujú verejnú mienku NPC.
+
 ## Fáza 1 (17)
-Mince, účty, CB; pobočka, bankomat, terminál; trh v meste a trhovisko; zakladanie firiem; banka hráča s konfigurátorom; NPC domácnosti a 1–2 NPC banky; výpis a výsledok firmy. Singleplayer, jedno mesto.
+Mince, účty, CB; pobočka, bankomat, terminál; trh v meste a trhovisko; zakladanie firiem; banka hráča s konfigurátorom; NPC domácnosti a 1–2 NPC banky; výpis a výsledok firmy. Mestská nástenka (19). Singleplayer, jedno mesto. Technika: MC 26.1.2, NeoForge 26.1.2.130, Java 25, mod `realms_economy` v `economy/`.
