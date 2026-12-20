@@ -1,5 +1,5 @@
 # Civilization – populácia: návrh 0.1
-Stav: **DRAFT – na odsúhlasenie zakladateľom.** Návrh z pokračovania brainstormingu 20. 12. 2026. Existujúce schválené smerovanie v 01-design.md zachované; čísla nížšie sú štartovací balans, nie schválená implementácia ani výsledky testov. Nezačínať programovať.
+Stav: **STARŠÍ DRAFT – nahradený rozhodnutiami v [05-population-decisions.md](05-population-decisions.md).** Návrh z pokračovania brainstormingu 20. 12. 2026. Existujúce schválené smerovanie v 01-design.md zachované; čísla nížšie sú štartovací balans, nie schválená implementácia ani výsledky testov. Nezačínať programovať.
 
 ## Ciele a už dohodnuté hranice
 Reálna populácia s migráciou, pôrodmi, úmrtiami, bývaním podľa funkčnej kapacity, pracovným a spoločenským životom. Nerobiť zo správcu mesta opatrovateľa každého NPC. Rast a kvalifikácia majú hodnotu, ale nemajú blokovať prvé hodiny hry. Mestá majú mať priestor pre rôzne špecializácie. Žiadne povinné pevné populačné limity z výskumného stromu. Civilization musí byť samostatne hrateľný bez Economy, Governance, Religion, Magic a World. Vnútromestská logistika stále odložená na koniec.
