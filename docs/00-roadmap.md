@@ -52,3 +52,6 @@ Zakladateľ po kontrole Economy dokumentov potvrdil návrat k dizajnu Civilizati
 
 ## Návrh rozdelenia zodpovednosti a AI práce
 [Pracovná matica modulov a spolupráce AI](01-module-boundaries-and-ai-workflow.md) – predložený návrh vlastníctva jednotlivých mechaník, integračných hraníc a vedúcich koncepcie; nemení schválené poradie.
+
+## Stav Economy (20. 12. 2026, Claude)
+Koncept Economy je uzavretý: dokumenty [docs/economy/01–18](economy/) (základ, centrálna banka, trh a obchod, burza, regulácia, firmy, nehnuteľnosti, banka, poisťovňa, investičná spoločnosť, holding, NPC ekonomika, prvá verzia, finančný imperátor). Ďalší krok: zadanie pre Claude Code na Fázu 1 podľa [17-prva-verzia.md](economy/17-prva-verzia.md). Ladenie čísel až po prototype.
