@@ -10,7 +10,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 | Poradie | Pracovný názov | Obsah | Stav |
 |---|---|---|---|
 | 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
-| 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming pozastavený na žiadosť zakladateľa; najprv Economy. |
+| 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming obnovený; návrh výstavby a územného plánovania. Economy dizajn paralelne. |
 | 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Neskôr. |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
@@ -37,7 +37,7 @@ Najprv dokončiť dizajn Civilization v samostatných diskusiách. Až po uzavre
 ## Doplnenie World (20. 12. 2026)
 Zakladateľ preferuje kompaktné regióny s bližšími mestami/osadami a rezervou územia na rozširovanie. Fantasy druhy sa pridávajú až vo World. Fyzické cudzie osady a generovanie teraz neimplementovať v Civilization; abstraktné externé organizácie/trhy koordinovať s Economy. Podrobnejšie v [dokumente rozhodnutí](civilization/07-employment-education-decisions.md).
 
-## Priorita teraz: Economy (20. 12. 2026)
+## Predchádzajúce pozastavenie (20. 12. 2026)
 Zakladateľ chce pozastaviť Civilization a dokončiť Economy, pretože súvislosti miezd, pracovného trhu, zdravotníctva a verejných rozpočtov už vyžadujú pevné integračné hranice. Pokračovať v existujúcom Economy projekte, neprepisovať ho a nepredpokladať jeho reálny stav. Civilization ostáva koncepčne samostatný, s minimálnym vymeniteľným ekonomickým fallbackom. Po návrate [otvorené rozhodnutia Civilization](civilization/02-open-decisions.md): výstavba a územie; logistika posledná.
 
 ## Nápad do backlogu: noviny a spravodajstvo (20. 12. 2026)
@@ -46,3 +46,6 @@ Zakladateľ spomenul noviny. Zatiaľ len koncept, nie ďalší schválený mod a
 ### Spresnenie novín a Governance – otvorený návrh
 - Zakladateľ zdôrazňuje vlastnícku slobodu: v predvolenom singleplayer sandboxe nemá fikcia spravovania štátu automaticky odobrať hráčovi kontrolu nad ním založenou civilizáciou. Governance orientovať aj na medzimestské a medzinárodné organizácie, zmluvy a spoluprácu, nie povinné revolúcie alebo zosadenie hráča. Hráč si môže zvoliť politické usporiadanie/voľby v SMP. Spokojnosť občanov a právomoci správcu odlíšiť od náboženského uctievania (Religion) a samotného vlastníctva. Presný model ešte neschválený.
 - Noviny navrhnuté ako voliteľný fyzický predmet, bulletin/novinový stojan/archív v knižnici, verejné a súkromné vydavateľstvá. Vydavateľstvo si zvolí oblasť pokrytia a interval (napr. raz za 30–60 aktívnych minút), redakčná práca + skutočný papier/atrament, tlač obmedzeného nákladu, distribúcia cez miestne predajné miesto a neskôr Economy (cena, predplatné, odmena, reklama). Výdaj aj predaj spotrebuje skutočný inventár; nevyžadovať fyzického doručovateľa každého výtlačku. V jednom vydaní sú napr. ekonomika (agregované ceny, príčina), miestne projekty, dopyt po pracovníkoch, verejné rozhodnutia a medzimestské udalosti. Čitateľ sa dozvie informácie a môže podľa nich konať, napr. investovať, presťahovať prevádzku alebo reagovať na pracovnú ponuku. NPC abstraktne konzumujú záznamy, ak sú dostupné, bez samostatného čítania/AI pre každé číslo. Žiadne magické zvýšenie či zníženie lojality z publikovania; jednoduchá reputácia zdroja, odlišovať overené herné udalosti od hráčskeho komentára a od odhadu. Noviny nemajú automaticky vyvolávať zmeny režimu. Samostatný modul zatiaľ nezakladať. Koncept/evidence, nie rozhodnutie o implementácii. Vlastníctvo, dôveryhodnosť, obsah a predaj doladiť po Economy a Governance.
+
+## Návrat k Civilization (20. 12. 2026)
+Zakladateľ po kontrole Economy dokumentov potvrdil návrat k dizajnu Civilization. Economy návrh je dostatočný pre koncepčnú koordináciu, kód nie je overený. Nezačínať programovať. Aktuálna téma [výstavba a plánovanie](civilization/08-construction-planning-draft.md). Zachovať samostatné moduly a logistiku na koniec.
