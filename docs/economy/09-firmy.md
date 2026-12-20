@@ -9,7 +9,7 @@ Značky: **teraz** = prvá verzia, **neskôr** = po súvisiacom module/základe.
 - **Stavebníctvo a nehnuteľnosti:** stavebná firma (teraz), architektonická kancelária (neskôr), developer a nehnuteľnosti (teraz – výstavba, predaj, prenájom; **treba ešte premyslieť**).
 - **Obchod, doprava, sklady:** obchod, obchodný dom (faktórie), trhovisko, dopravná firma – teraz; skladová firma, lodná doprava a lodenica (Maritime) – neskôr.
 - **Služby:** krčma a hostinec, reštaurácia, **hotel**, súkromná klinika, **SBS / security (ľ)** – teraz; kúpele, súkromná škola, vydavateľstvo – neskôr.
-- **Financie:** banka (L), poisťovňa (L), investičná spoločnosť (L), **nebankovka (ľ)** – rýchle pôžičky v hotovosti s vysokým úrokom, zámerne slabšia regulácia, nesmie brať vklady; exekútor (ľ); audítor a ratingová agentúra (ľ) – teraz; zmenáreň (ľ) – neskôr, samostatná firma alebo činnosť banky.
+- **Financie:** banka (L), poisťovňa (L), investičná spoločnosť (L), **nebankovka (ľ)** – rýchle pôžičky v hotovosti s vysokým úrokom, zámerne slabšia regulácia, nesmie brať vklady; exekútor (ľ); úverový register (ľ, predpoklad – viď [10](10-otvorene-uzavrete.md)); audítor a ratingová agentúra (ľ) – teraz; zmenáreň (ľ) – neskôr, samostatná firma alebo činnosť banky.
 - **Vlastníctvo a ďalšie moduly:** holding (teraz); alchymistická dielňa, magické služby (Magic, neskôr).
 
 ## Dohodnuté – formy, licencie, činnosti
