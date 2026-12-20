@@ -1,13 +1,16 @@
 # Civilization – ďalšia diskusia a rozhodnutia
 Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať programovať. Používateľ chce logistiku riešiť až úplne na konci. V nasledujúcich diskusiách uzatvárať mechaniku po mechanike, ponúknuť zrozumiteľné varianty a konkrétne príklady, protinávrhy. Po súhlase rozhodnutia zapísať do 01-design.md a aktualizovať tento zoznam. Neopakovať starý brainstorming a neukladať súhlas asistenta ako schválenie zakladateľa.
 
+## Stav: PAUZA – najprv Economy
+Zakladateľ 20. 12. 2026 rozhodol pozastaviť Civilization a dokončiť Economy. Nezačínať ďalšiu oblasť ani implementáciu bez návratu k téme. Pri návrate začať výstavbou a územným plánovaním; logistika posledná. Najprv skontrolovať skutočné ekonomické rozhrania, nepredpokladať ich stav. Detailné kariérne a zdravotné parametre až finálny brief.
+
 ## Aktuálny návrh na odsúhlasenie
 - [Populácia – rozhodnutia 0.2](05-population-decisions.md) – smer potvrdený, numerický balans a konkrétne filtre otvorené. Pôvodný 04-population-draft.md je historický návrh. Populácia koncepčne uzavretá; doplnené zdravie, rekreácia a fantasy rozšíriteľnosť. Presné filtre a balans otvorené.
-- [Zamestnávanie a vzdelávanie – rozhodnutia 0.2](07-employment-education-decisions.md) – autonómia, konkurencia na trhu práce a dopytovo riadené vzdelávanie potvrdené; kariérne stupne a parametre ďalší návrh. Po uzavretí pokračovať výstavbou a územím.
+- [Zamestnávanie a vzdelávanie – rozhodnutia 0.2](07-employment-education-decisions.md) – autonómia, konkurencia na trhu práce a dopytovo riadené vzdelávanie potvrdené; jednoduchý profesijný kariérny postup, manažérska vetva, benefity a zdravotníctvo potvrdené koncepčne; konkrétne stupne a balans doladiť. Pokračovať výstavbou a územím až po návrate k Civilization.
 
 ## Prioritná agenda ďalších diskusií
 1. [x] Začiatok hry a populácia (smer; časový balans a konkrétne štartovacie kroky ešte testovať): založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
-2. [ ] Pracovná sila, bytový fond a vzdelávanie (smer potvrdený; doladiť kariéru, fakulty a kvalifikácie): talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
+2. [x] Pracovná sila, bytový fond a vzdelávanie (koncepčný smer potvrdený; parametre kariéry a kvalifikácie na doladenie): talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
 3. [ ] Inštitúcie, výstavba, komplexy a územie: rozlíšiť organizačné oddelenie a fyzické pracovisko, kapacity, postupný rozvoj, stavebné čaty a rýchlosť, plánovanie štvrtí, prevencia kolízií, vlastné budovy, pripojenie ďalšieho pozemku, spôsoby rozširovania územia bez strážnych veží. Vymedziť potrebné funkcie prvého prototypu.
 4. [ ] Produkcia a prírodné zdroje: presné pravidlá baní (geológ, výber suroviny, denné limity, strop, definícia dňa, generovanie blokov, výpočet výnosu, ochrana pred duplikáciami, Nether baňa), lesníctvo (výsadba, čas rastu, parcely, druhy), farmy, remeslá, potraviny, udržiavanie výrobných rezerv, recepty, remeselné oddelenia.
 5. [ ] Autonómia a mestské služby: hranice oprávnení správcov, automatická práca vs rozhodnutia hráča, priority, výnimky, údržba, návrhy projektov, bežné služby pre hráča, správanie a večerný život.

@@ -10,7 +10,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 | Poradie | Pracovný názov | Obsah | Stav |
 |---|---|---|---|
 | 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
-| 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming; aktuálny fokus. |
+| 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming pozastavený na žiadosť zakladateľa; najprv Economy. |
 | 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Neskôr. |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
@@ -36,3 +36,6 @@ Najprv dokončiť dizajn Civilization v samostatných diskusiách. Až po uzavre
 
 ## Doplnenie World (20. 12. 2026)
 Zakladateľ preferuje kompaktné regióny s bližšími mestami/osadami a rezervou územia na rozširovanie. Fantasy druhy sa pridávajú až vo World. Fyzické cudzie osady a generovanie teraz neimplementovať v Civilization; abstraktné externé organizácie/trhy koordinovať s Economy. Podrobnejšie v [dokumente rozhodnutí](civilization/07-employment-education-decisions.md).
+
+## Priorita teraz: Economy (20. 12. 2026)
+Zakladateľ chce pozastaviť Civilization a dokončiť Economy, pretože súvislosti miezd, pracovného trhu, zdravotníctva a verejných rozpočtov už vyžadujú pevné integračné hranice. Pokračovať v existujúcom Economy projekte, neprepisovať ho a nepredpokladať jeho reálny stav. Civilization ostáva koncepčne samostatný, s minimálnym vymeniteľným ekonomickým fallbackom. Po návrate [otvorené rozhodnutia Civilization](civilization/02-open-decisions.md): výstavba a územie; logistika posledná.

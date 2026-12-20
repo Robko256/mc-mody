@@ -61,6 +61,8 @@ Podrobnosti a rozhodnutia: [Populácia – 0.2](05-population-decisions.md). Nam
 ### Zamestnávanie a vzdelávanie – doplnené rozhodnutia
 Automatika obsadzuje miesta podľa kvalifikácie a potrieb mesta. NPC sa samostatne vzdelávajú, sledujú záujmy a kariérne príležitosti, menia zamestnania a rozvíjajú odbornosti cez prax a štúdium. Školy a univerzity zohľadňujú prognózu dopytu; učňovstvo je rovnocenná praktická cesta. Medicína najdrahšie odborné štúdium. Univerzita primárne pre NPC, knižnica prakticky využiteľná hráčom. Konkurenčný pracovný trh a súkromní zamestnávatelia, s autoritatívnym Economy po integrácii, nie duplikácia systému. [Podrobné rozhodnutia a otvorené kariérne mechaniky](07-employment-education-decisions.md).
 
+- Uzavreté doplnenia: jednoduché, profesijne špecifické kariérne stupne, dve kariérne vetvy, obmedzené pracovné benefity; dotovateľné štúdium medicíny a nákladná zdravotná starostlivosť s možnosťou základnej súkromnej úhrady alebo mestského financovania. Podrobné poistenie až Economy/Governance; konkrétne čísla a úhrady otvorené. Civilization dočasne pozastavený, najprv Economy.
+
 ## 6. Výroba a služby
 - Automaticky známe bežné platné recepty podľa povolania; nie ručne učiť všetky recepty. Komplexné kompatibilné recepty a výnimky riešiť neskôr. Nevytvárať materiál bez vstupov.
 - Automatické udržiavanie zásob, cieľové množstvá, zreteľné chýbajúce vstupy a kapacita výroby. Prednostne možnosť výroby bez mikroinštrukcií. Vstupy/výstupy miestneho podniku pripraviť na neskoršie pripojenie Economy.
