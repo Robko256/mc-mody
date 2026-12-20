@@ -1,7 +1,7 @@
 package sk.realms.economy.core;
 
 /**
- * Pravidlo výkupu jednej suroviny centrálnou bankou (schválené: diamanty, smaragdy, lacnejšie lapis;
+ * Pravidlo výkupu jednej suroviny centrálnou bankou (schválené: diamanty a smaragdy, lapis nie – zakladateľ 20.12.2026;
  * limit za 7 herných dní; s každým ďalším kusom klesá cena). Čísla sú ilustračné a konfigurovateľné.
  *
  * @param material     ID predmetu, napr. {@code minecraft:diamond}

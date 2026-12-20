@@ -3,7 +3,7 @@
 Stav k 2026-12-20. Fiktívna NPC inštitúcia; hráč ju nevlastní. Čísla ilustratívne.
 
 ## Dohodnuté
-1. **Vznik peňazí:** hlavne úvery bankám za základnú sadzbu (peniaze vznikajú pri požičaní, zanikajú pri splatení). Doplnok: výkup vzácnych surovín – diamanty a smaragdy, lacnejšie lapis. Železo ani zlato nie (sú bežné). Výkup má limit za 7 herných dní a s každým ďalším kusom klesá výkupná cena (ochrana pred infláciou z ťažby s Fortune). Výkupná cena zároveň tvorí cenové dno na trhu.
+1. **Vznik peňazí:** hlavne úvery bankám za základnú sadzbu (peniaze vznikajú pri požičaní, zanikajú pri splatení). Doplnok: výkup vzácnych surovín – diamanty a smaragdy (lapis nie – zakladateľ 20.12.2026). Železo ani zlato nie (sú bežné). Výkup má limit za 7 herných dní a s každým ďalším kusom klesá výkupná cena (ochrana pred infláciou z ťažby s Fortune). Výkupná cena zároveň tvorí cenové dno na trhu.
 2. **Sadzba:** každých 7 herných dní zmeria cenu košíka (napr. chlieb, mäso, drevo, železo, nájom), porovná s cieľom inflácie, upraví sadzbu a oznámi ju (nástenka, neskôr noviny). Cieľ inflácie volí hráč/admin pri vzniku sveta, predvolená mierna inflácia. Potvrdené zakladateľom.
 3. **Hotovosť:** objednané mince dorazia do banky do jedného herného dňa. S logistikou neskôr možnosť prepadnutia zásielky (stráž, poistenie prepravy).
 4. **Platby medzi bankami:** zúčtovanie raz za herný deň cez centrálnu banku + medzibankový trh (banky si požičiavajú cez noc za úrok).

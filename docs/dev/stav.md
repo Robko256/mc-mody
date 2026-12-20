@@ -3,7 +3,7 @@
 ## 2026-12-20 – Fáza 1, míľnik 1: peniaze a finančný základ (vetva `claude/project-thread-4krjzk`)
 **Stav:** hotové a otestované automaticky; čaká na herný test zakladateľa ([návod](test-milnik-1.md)). Rozhodnutia a návrhy: [docs/economy/20](../economy/20-milnik-1-peniaze.md).
 
-**Implementované:** mena zlatý (zl.); mince 1/10/100 zl. (originálne textúry); jedna podvojná účtovná kniha s históriou, ID požiadaviek a invariantom súčet = 0; účty hráča (automaticky), firmy/banky/domácnosti pripravené; centrálna banka (emisný účet, hotovosť v obehu, pokladnica sveta, sadzba, úvery bankám ako API); výkup diamantov/smaragdov/lapisu s limitom na 7 dní a klesajúcou cenou; pokladňa CB (blok cez headless Blockbench, recept, obrazovka: zostatok, výpis, vklad, výber, výkup); SavedData s verziou schémy; denník ekonomických udalostí + `EconomicEventPosted` pre budúcu nástenku/noviny; serverový config s ilustračnými hodnotami.
+**Implementované:** mena zlatý (zl.); mince 1/10/100 zl. (originálne textúry); jedna podvojná účtovná kniha s históriou, ID požiadaviek a invariantom súčet = 0; účty hráča (automaticky), firmy/banky/domácnosti pripravené; centrálna banka (emisný účet, hotovosť v obehu, pokladnica sveta, sadzba, úvery bankám ako API); výkup diamantov a smaragdov (lapis zakladateľ zamietol 20.12.) s limitom na 7 dní a klesajúcou cenou; pokladňa CB (blok cez headless Blockbench, recept, obrazovka: zostatok, výpis, vklad, výber, výkup); SavedData s verziou schémy; denník ekonomických udalostí + `EconomicEventPosted` pre budúcu nástenku/noviny; serverový config s ilustračnými hodnotami.
 
 **Testy:**
 - JUnit 23/23 (kniha, CB, výkup a limity, falošné mince, úvery, denná/7-dňová dávka, NBT uloženie/načítanie, aktíva a preklady).

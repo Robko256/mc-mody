@@ -35,7 +35,6 @@ public final class EconomyConfig {
         b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
         rule(b, "diamond", new BuybackRule("minecraft:diamond", 40, 10, 32, 300));
         rule(b, "emerald", new BuybackRule("minecraft:emerald", 25, 6, 32, 300));
-        rule(b, "lapis", new BuybackRule("minecraft:lapis_lazuli", 2, 1, 128, 100));
         b.pop();
 
         b.comment("Evidencia").push("records");
