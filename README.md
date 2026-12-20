@@ -19,5 +19,6 @@ Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje
 - [Economy – regulácia finančných podnikov](docs/economy/08-regulacia.md)
 - [Economy – typy firiem](docs/economy/09-firmy.md)
 - [Economy – uzavreté otvorené body](docs/economy/10-otvorene-uzavrete.md)
+- [Economy – developer a nehnuteľnosti](docs/economy/11-nehnutelnosti.md)
 
 **Pred každým novým chatom alebo vývojovým zadaním:** prečítať roadmapu, dizajn a otvorené rozhodnutia. Nové schválené rozhodnutia zapísať do príslušnej dokumentácie. Návrhy odlíšiť od rozhodnutí a neuvádzať ich ako implementované funkcie. Logistiku zatiaľ neuzatvárať, riešiť ju ako poslednú dizajnovú oblasť Civilization. Toto nie je pokyn začať programovať; finálne zadanie pre Claude Code vznikne po dokončení brainstormingu.
