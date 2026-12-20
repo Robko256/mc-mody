@@ -1,0 +1,21 @@
+{
+  "block:central_bank_counter": "EC-B01",
+  "block:dev_strongbox": "EC-B90",
+  "item:copper_coin": "EC-P01",
+  "item:silver_coin": "EC-P02",
+  "item:gold_coin": "EC-P03",
+  "inventory": "EC-P00",
+  "gui:central_bank_counter": "EC-GUI01",
+  "gui:central_bank_counter:widgets": ["Vložiť / predať", "Vybrať 1 zl.", "Vybrať 10 zl.", "Vybrať 100 zl.", "Vybrať 1 000 zl."],
+  "gui:central_bank_counter:regions": [
+    {"id": "A", "name": "Karta zostatku (zostatok, deň, sadzba CB)"},
+    {"id": "B", "name": "Vstupný slot a náhľad vkladu/výkupu"},
+    {"id": "C", "name": "Riadok výkupných cien CB"},
+    {"id": "D", "name": "Výpis z účtu"},
+    {"id": "E", "name": "Výber hotovosti"},
+    {"id": "F", "name": "Správa o výsledku akcie"},
+    {"id": "G", "name": "Inventár hráča"}
+  ],
+  "mechanic:buyback": "EC-M01",
+  "mechanic:scenario": "EC-M02"
+}

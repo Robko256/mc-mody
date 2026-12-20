@@ -11,5 +11,6 @@ public final class EconomyClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new));
+        sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }
