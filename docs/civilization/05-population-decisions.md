@@ -31,3 +31,6 @@ Finálna rýchlosť veku a úmrtí podľa hrania, konkrétne migračné limity, 
 
 ## Potvrdenie a korekcia (ďalšia reakcia)
 Fantasy druhy až World; Civilization ich teraz nepridáva. Zdravie, oddych, pracovné zaťaženie a dlhovekosť potvrdené. Nemocnica + kúpele jeden komplex; krčma samostatné voľnočasové centrum. Samostatné športoviská a parky vypustené z plánovaných podporovaných inštitúcií. Vzdelávanie a výskum môžu zlepšiť herné nástroje a zdravie. Detaily v [07-employment-education-decisions.md](07-employment-education-decisions.md).
+
+## Schválené doplnenie: medzimestská migrácia
+NPC majú sami migrovať medzi sídlami vlastnej civilizácie podľa potrieb sídiel a želanej skladby obyvateľov, bez ručného mikromanažmentu. [Rozpracovanie a otvorené detaily](01-design.md#medzimestská-migrácia--schválené-doplnenie). Presný mechanizmus ešte nie je schválený.
