@@ -49,3 +49,6 @@ Zakladateľ spomenul noviny. Zatiaľ len koncept, nie ďalší schválený mod a
 
 ## Návrat k Civilization (20. 12. 2026)
 Zakladateľ po kontrole Economy dokumentov potvrdil návrat k dizajnu Civilization. Economy návrh je dostatočný pre koncepčnú koordináciu, kód nie je overený. Nezačínať programovať. Aktuálna téma [výstavba a plánovanie](civilization/08-construction-planning-draft.md). Zachovať samostatné moduly a logistiku na koniec.
+
+## Návrh rozdelenia zodpovednosti a AI práce
+[Pracovná matica modulov a spolupráce AI](01-module-boundaries-and-ai-workflow.md) – predložený návrh vlastníctva jednotlivých mechaník, integračných hraníc a vedúcich koncepcie; nemení schválené poradie.
