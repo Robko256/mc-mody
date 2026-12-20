@@ -208,7 +208,7 @@ document.querySelectorAll('.gui').forEach(root=>{
   function show(n){i=(n+st.length)%st.length;const s=st[i];img.src=s.src;
     root.querySelector('.pos').textContent=(i+1)+' / '+st.length;root.querySelector('.st-title').textContent=s.title;
     const prev=st.find(x=>x.state===s.from);
-    root.querySelector('.st-how').textContent=s.via_action?('Krok: '+s.via_action):(s.via_widget!=null&&prev?('Krok: stlačené tlačidlo „'+prev.widgets[s.via_widget].text+'“'):'Začiatok: hráč otvorí pokladňu');
+    root.querySelector('.st-how').textContent=s.via_action?('Krok: '+s.via_action):(s.via_widget!=null&&prev?('Krok: stlačené tlačidlo „'+prev.widgets[s.via_widget].text+'“'):'Začiatok: hráč otvorí obrazovku');
     hot.replaceChildren();wl.replaceChildren();
     s.widgets.forEach((w,k)=>{const a=document.createElement('a');Object.assign(a.style,{left:w.x+'%',top:w.y+'%',width:w.w+'%',height:w.h+'%'});
       const lab=document.createElement('span');lab.textContent=w.id;a.appendChild(lab);

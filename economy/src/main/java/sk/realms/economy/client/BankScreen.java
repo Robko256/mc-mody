@@ -57,17 +57,17 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
                     .bounds(leftPos + 8 + i * 59, topPos + 68, 56, 14).build());
         }
         if (!atm()) {
+            // Päť tlačidiel pod sebou (11 px, krok 12) – všetky texty sa zmestia celé.
             cardButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.card_button"), b -> click(BankMenu.BUTTON_CARD))
-                    .bounds(leftPos + 158, topPos + 98, 82, 12).build());
+                    .bounds(leftPos + 158, topPos + 98, 82, 11).build());
             terminalButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.terminal_button"), b -> click(BankMenu.BUTTON_TERMINAL))
-                    .bounds(leftPos + 158, topPos + 111, 82, 12).build());
-            orderButton = addRenderableWidget(Button.builder(
-                            Component.translatable("realms_economy.bank.order_button", CounterScreen.money(BankMenu.ORDER_AMOUNT)), b -> click(BankMenu.BUTTON_ORDER))
-                    .bounds(leftPos + 158, topPos + 124, 82, 12).build());
+                    .bounds(leftPos + 158, topPos + 110, 82, 11).build());
+            orderButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.order_button"), b -> click(BankMenu.BUTTON_ORDER))
+                    .bounds(leftPos + 158, topPos + 122, 82, 11).build());
             collectButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.collect_button"), b -> click(BankMenu.BUTTON_COLLECT))
-                    .bounds(leftPos + 158, topPos + 137, 46, 12).build());
+                    .bounds(leftPos + 158, topPos + 134, 82, 11).build());
             cancelButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.cancel_button"), b -> click(BankMenu.BUTTON_CANCEL))
-                    .bounds(leftPos + 206, topPos + 137, 34, 12).build());
+                    .bounds(leftPos + 158, topPos + 146, 82, 11).build());
         }
         refreshButtons();
     }
@@ -126,7 +126,7 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
             case BankSnapshot.CARD_INVALID -> Component.translatable("realms_economy.bank.card_invalid");
             default -> Component.translatable("realms_economy.bank.card_none");
         };
-        text(graphics, card, 12, 44, 106, s.cardState() == BankSnapshot.CARD_OK ? GREEN : (atm() ? RED : INK_SOFT));
+        text(graphics, card, 12, 44, 98, s.cardState() == BankSnapshot.CARD_OK ? GREEN : (atm() ? RED : INK_SOFT));
 
         // Vklad
         Component info = s.inputAmount() > 0
@@ -153,8 +153,8 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
             if (shown++ >= 4) break;
             TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
             graphics.text(font, Component.translatable("realms_economy.counter.statement_day", line.day()), 10, y, INK_SOFT, false);
-            text(graphics, Component.translatable(type.translationKey()), 34, y, 76, INK);
             String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
+            text(graphics, Component.translatable(type.translationKey()), 34, y, 148 - font.width(amount) - 38, INK);
             graphics.text(font, amount, 148 - font.width(amount), y, line.net() >= 0 ? GREEN : RED, false);
             y += 10;
         }

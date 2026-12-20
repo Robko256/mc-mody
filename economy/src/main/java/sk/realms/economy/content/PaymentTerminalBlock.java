@@ -33,7 +33,7 @@ import sk.realms.economy.menu.TerminalMenu;
 public class PaymentTerminalBlock extends BaseEntityBlock {
     public static final MapCodec<PaymentTerminalBlock> CODEC = simpleCodec(PaymentTerminalBlock::new);
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 8, 13);
+    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 9, 13);
     private static final Component TITLE = Component.translatable("container.realms_economy.payment_terminal");
 
     public PaymentTerminalBlock(Properties properties) {

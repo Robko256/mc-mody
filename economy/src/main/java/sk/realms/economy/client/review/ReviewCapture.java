@@ -41,10 +41,20 @@ import net.neoforged.neoforge.common.NeoForge;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.client.CounterScreen;
 import sk.realms.economy.content.EconomyContent;
+import sk.realms.economy.client.BankScreen;
+import sk.realms.economy.client.TerminalScreen;
+import sk.realms.economy.content.PaymentTerminalBlockEntity;
+import sk.realms.economy.content.TerminalData;
+import sk.realms.economy.core.BuybackRule;
+import sk.realms.economy.core.CommercialBank;
+import sk.realms.economy.core.EconomyState;
+import sk.realms.economy.menu.BankMenu;
 import sk.realms.economy.menu.CounterMenu;
+import sk.realms.economy.menu.TerminalMenu;
+import sk.realms.economy.world.EconomyService;
 
 /**
- * Automatické snímky z reálneho klienta pre REALMS Review Studio (len vývoj).
+ * Automatické snímky z reálneho klienta pre vizuálny artefakt míľnika (len vývoj).
  *
  * <p>Zapne sa iba systémovou vlastnosťou {@code realms.review.capture=<výstupný priečinok>} (run konfigurácia
  * {@code reviewCapture}, spúšťa sa pod Xvfb so softvérovým OpenGL). Vytvorí plochý svet, odfotí každý blok modu
@@ -75,7 +85,7 @@ public final class ReviewCapture {
         if (dir == null || dir.isBlank()) return;
         ReviewCapture capture = new ReviewCapture(Path.of(dir));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
-        RealmsEconomy.LOGGER.info("[review] Snímanie pre Review Studio zapnuté → {}", dir);
+        RealmsEconomy.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);
     }
 
     // ---------------------------------------------------------------- scenár
@@ -132,7 +142,7 @@ public final class ReviewCapture {
         // Predmety modu v inventári (skutočné vykreslenie ikon).
         command("clear @a", "gamemode survival @a");
         BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(RealmsEconomy.MODID)).sorted()
-                .forEach(id -> command("give @a " + id + " 64"));
+                .forEach(id -> command("give @a " + id + " " + (id.getPath().startsWith("payment_") ? 1 : 64)));
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);
@@ -141,6 +151,7 @@ public final class ReviewCapture {
         command("clear @a", "gamemode creative @a");
 
         counterScript();
+        bankScript();
 
         steps.add(mc -> {
             if (pendingWrites > 0 && stepTicks < 200) return false;
@@ -159,27 +170,131 @@ public final class ReviewCapture {
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
         until("obrazovka pokladne", mc -> mc.screen instanceof CounterScreen s && s.getMenu().snapshot() != null);
         waitTicks(10);
-        guiShot("empty", "Nový účet, prázdny slot", null, null);
+        guiShot("central_bank_counter", "empty", "Nový účet, prázdny slot", null, null);
 
         input(() -> new ItemStack(Items.DIAMOND, 40));
-        guiShot("sell_preview", "Vložených 40 diamantov – náhľad výkupu", null, "Hráč vloží 40 diamantov do slotu");
+        guiShot("central_bank_counter", "sell_preview", "Vložených 40 diamantov – náhľad výkupu", null, "Hráč vloží 40 diamantov do slotu");
         button(CounterMenu.BUTTON_INPUT);
-        guiShot("sold", "Po stlačení „Predať CB“ (limit 32 ks)", CounterMenu.BUTTON_INPUT, null);
+        guiShot("central_bank_counter", "sold", "Po stlačení „Predať CB“ (limit 32 ks)", CounterMenu.BUTTON_INPUT, null);
         input(() -> new ItemStack(Items.DIAMOND, 8));
-        guiShot("limit", "Ďalšie diamanty po vyčerpaní limitu", null, "Hráč vloží ďalšie diamanty");
-        input(() -> ItemStack.EMPTY);
-        button(3);
-        guiShot("withdrawn", "Výber 100 zl. v minciach", 3, null);
-        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
-        guiShot("deposit_preview", "Vložených 5 strieborných mincí – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
-        button(CounterMenu.BUTTON_INPUT);
-        guiShot("deposited", "Po stlačení „Vložiť na účet“", CounterMenu.BUTTON_INPUT, null);
-        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 9));
-        guiShot("counterfeit_preview", "9 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
-        button(CounterMenu.BUTTON_INPUT);
-        guiShot("counterfeit", "Odmietnutý vklad nevydaných mincí", CounterMenu.BUTTON_INPUT, null);
+        guiShot("central_bank_counter", "limit", "Ďalšie diamanty po vyčerpaní limitu", null, "Hráč vloží ďalšie diamanty");
         input(() -> ItemStack.EMPTY);
         client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    /** Mestská banka: bankomat bez karty, prepážka (výber, vklad, karta, terminál, ohlásený výber), bankomat s kartou, terminál. */
+    private void bankScript() {
+        BlockPos counter = new BlockPos(0, -60, 0);
+        BlockPos atm = new BlockPos(4, -60, 0);
+        BlockPos terminal = new BlockPos(8, -60, 0);
+        BlockPos shop = new BlockPos(12, -60, 0);
+        command("fill -2 -60 -3 14 -56 3 minecraft:air",
+                "setblock 0 -60 0 " + EconomyContent.BANK_COUNTER.getId() + "[facing=south]",
+                "setblock 4 -60 0 " + EconomyContent.ATM.getId() + "[facing=south]");
+        // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 zl.
+        server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.EMERALD, 32)));
+
+        open(atm, "bankomat", BankScreen.class);
+        guiShot("atm", "no_card", "Bankomat bez karty – výber nie je možný", null, "Hráč otvorí bankomat bez karty");
+        client("zavrieť", mc -> mc.setScreen(null));
+
+        open(counter, "prepážka", BankScreen.class);
+        guiShot("bank_counter", "start", "Prepážka Mestskej banky – zostatok z výkupu CB, bez karty", null, null);
+        button(3);
+        guiShot("bank_counter", "withdrawn", "Výber 100 zl. z trezoru banky", 3, null);
+        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
+        guiShot("bank_counter", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
+        button(BankMenu.BUTTON_DEPOSIT);
+        guiShot("bank_counter", "deposited", "Po stlačení „Vložiť mince“", BankMenu.BUTTON_DEPOSIT, null);
+        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 30));
+        guiShot("bank_counter", "counterfeit_preview", "30 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
+        button(BankMenu.BUTTON_DEPOSIT);
+        guiShot("bank_counter", "counterfeit", "Odmietnutý vklad nevydaných mincí", BankMenu.BUTTON_DEPOSIT, null);
+        input(() -> ItemStack.EMPTY);
+        button(BankMenu.BUTTON_CARD);
+        guiShot("bank_counter", "card_issued", "Vydaná platobná karta (poplatok)", BankMenu.BUTTON_CARD, null);
+        button(BankMenu.BUTTON_TERMINAL);
+        guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", BankMenu.BUTTON_TERMINAL, null);
+        button(BankMenu.BUTTON_ORDER);
+        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 000 zl. – suma zablokovaná, mince zajtra", BankMenu.BUTTON_ORDER, null);
+        button(BankMenu.BUTTON_COLLECT);
+        guiShot("bank_counter", "order_not_ready", "Vyzdvihnutie v ten istý deň (tlačidlo neaktívne)", null, "Hráč skúsi vyzdvihnúť hneď");
+        button(BankMenu.BUTTON_CANCEL);
+        guiShot("bank_counter", "order_cancelled", "Zrušený ohlásený výber – peniaze späť na účte", BankMenu.BUTTON_CANCEL, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+
+        open(atm, "bankomat", BankScreen.class);
+        guiShot("atm", "card_ok", "Bankomat s platnou kartou – denný limit", null, "Hráč má kartu v inventári");
+        button(4);
+        button(4);
+        guiShot("atm", "withdrawn", "Dva výbery po 100 zl.", 4, null);
+        button(4);
+        button(4);
+        guiShot("atm", "limit", "Denný limit bankomatu vyčerpaný", 4, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+
+        // Vlastný terminál (hráč je majiteľ) – položený s údajmi z vydaného predmetu.
+        server(srv -> {
+            ServerPlayer player = srv.getPlayerList().getPlayers().getFirst();
+            TerminalData data = null;
+            for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+                if (stack.has(EconomyContent.TERMINAL_DATA.get())) data = stack.get(EconomyContent.TERMINAL_DATA.get());
+            }
+            placeTerminal(srv, terminal, data, 0);
+            // Terminál fiktívneho obchodníka (iný klient banky), aby bolo vidieť obrazovku zákazníka.
+            EconomyState state = EconomyService.state(srv);
+            java.util.UUID merchant = java.util.UUID.nameUUIDFromBytes("review-merchant".getBytes());
+            String account = state.playerAccount(merchant, "Kupec Matej", EconomyService.day(srv)).id();
+            BuybackRule rule = sk.realms.economy.config.EconomyConfig.buybackRules().get("minecraft:emerald");
+            state.centralBank().buyback(state.ledger(), state.events(), rule, merchant.toString(), account, 4, EconomyService.day(srv), 0, 7, null);
+            CommercialBank.Result issued = state.cityBank().issueTerminal(state.ledger(), state.events(),
+                    sk.realms.economy.config.EconomyConfig.bankRules(), merchant.toString(), account, EconomyService.day(srv), 0, null);
+            placeTerminal(srv, shop, new TerminalData(CommercialBank.CITY_BANK, issued.number(), merchant.toString(), "Kupec Matej"), 120);
+        });
+        open(terminal, "terminál – majiteľ", TerminalScreen.class);
+        guiShot("payment_terminal", "owner_empty", "Vlastný terminál – majiteľ nastavuje cenu", null, null);
+        button(5);
+        button(4);
+        button(4);
+        guiShot("payment_terminal", "owner_price", "Cena nastavená na 120 zl. (+100, +10, +10)", 4, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+
+        open(shop, "terminál – zákazník", TerminalScreen.class);
+        guiShot("payment_terminal", "customer", "Terminál obchodníka – zákazník s kartou", null, "Hráč otvorí terminál iného klienta");
+        button(TerminalMenu.BUTTON_PAY);
+        guiShot("payment_terminal", "paid", "Zaplatené kartou (poplatok banky platí obchodník)", TerminalMenu.BUTTON_PAY, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        open(shop, "terminál – zmena ceny", TerminalScreen.class);
+        server(srv -> {
+            if (srv.overworld().getBlockEntity(shop) instanceof PaymentTerminalBlockEntity be) be.setPrice(150);
+        });
+        button(TerminalMenu.BUTTON_PAY);
+        guiShot("payment_terminal", "price_changed", "Obchodník zmenil cenu, kým zákazník platil – platba odmietnutá", TerminalMenu.BUTTON_PAY, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private static void placeTerminal(MinecraftServer srv, BlockPos pos, TerminalData data, long price) {
+        srv.overworld().setBlockAndUpdate(pos, EconomyContent.PAYMENT_TERMINAL.get().defaultBlockState()
+                .setValue(sk.realms.economy.content.PaymentTerminalBlock.FACING, Direction.SOUTH));
+        if (srv.overworld().getBlockEntity(pos) instanceof PaymentTerminalBlockEntity be) {
+            if (data != null) be.setData(data);
+            be.setPrice(price);
+        }
+    }
+
+    private void open(BlockPos pos, String name, Class<? extends Screen> type) {
+        command("tp @a " + (pos.getX() + 0.5) + " -60 " + (pos.getZ() + 2.2) + " 180 35");
+        waitTicks(15);
+        client("otvoriť " + name, mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
+        until("obrazovka " + name, mc -> type.isInstance(mc.screen) && hasSnapshot(mc.screen));
+        waitTicks(10);
+    }
+
+    private static boolean hasSnapshot(Screen screen) {
+        if (screen instanceof BankScreen s) return s.getMenu().snapshot() != null;
+        if (screen instanceof TerminalScreen s) return s.getMenu().snapshot() != null;
+        return true;
     }
 
     // ---------------------------------------------------------------- kroky
@@ -226,6 +341,7 @@ public final class ReviewCapture {
         server(server -> {
             ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
             if (player.containerMenu instanceof CounterMenu menu) menu.getSlot(0).set(stack.get());
+            if (player.containerMenu instanceof BankMenu menu) menu.getSlot(0).set(stack.get());
         });
         waitTicks(10);
     }
@@ -241,9 +357,9 @@ public final class ReviewCapture {
         shot("block/" + block.getPath() + "/" + side, title, "world", block.toString(), null);
     }
 
-    private void guiShot(String state, String title, Integer viaButton, String viaAction) {
-        shot("gui/central_bank_counter/" + state, title, "gui", "realms_economy:central_bank_counter", meta -> {
-            meta.addProperty("screen", "central_bank_counter");
+    private void guiShot(String screen, String state, String title, Integer viaButton, String viaAction) {
+        shot("gui/" + screen + "/" + state, title, "gui", "realms_economy:" + screen, meta -> {
+            meta.addProperty("screen", screen);
             meta.addProperty("state", state);
             if (lastGuiShot != null) meta.addProperty("from", lastGuiShot);
             if (viaButton != null) meta.addProperty("via_widget", viaButton);

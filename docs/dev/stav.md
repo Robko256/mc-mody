@@ -1,5 +1,19 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-20 – Fáza 1, míľnik 2: Mestská banka, bankomat, terminál (vetva `claude/project-thread-fi98at`)
+**Stav:** hotové a otestované automaticky, screenshoty z hry v SK aj EN. Čaká sa na vizuálne schválenie a herný test zakladateľa ([návod](test-milnik-2.md)). Rozhodnutia a návrhy sú v [docs/economy/21](../economy/21-milnik-2-banka.md). Vetva stojí nad PR #2 a #3.
+
+**Implementované:** Mestská banka (jedna NPC banka, účty `bank:city` a `bank:city:orders` v jednej knihe). Prepážka (blok): vklad, výber z trezoru do 500 zl., vydanie karty (5 zl.) a terminálu (25 zl.), ohlásený výber 1 000 zl. s vyzdvihnutím na druhý deň a zrušením. Trezor s dennou objednávkou mincí od CB. Bankomat (blok): len s platnou kartou, limit 300 zl. na kartu a deň, vklad. Platobná karta (kópia záznamu; nová zneplatní starú, cudzí hráč ju nepoužije). Platobný terminál (blok s BE; položí ho len majiteľ, pri rozbití vypadne s údajmi). Majiteľ nastaví cenu, zákazník zaplatí kartou, poplatok 1 % platí obchodník, zmena ceny počas platby sa odmietne, na jedno otvorenie prejde jedna platba. Pokladňa CB už len vykupuje (vklad a výber sú v banke). Nové udalosti pre nástenku a noviny. Config `city_bank`. Schéma uloženia 2 s migráciou sveta z míľnika 1. Modely cez headless Blockbench (`tools/art/gen_bank_assets.py`), JAR `realms_economy-0.0.2-dev.jar`.
+
+**Testy:**
+- JUnit 38/38 (`CommercialBankTest` 13: karty, terminály, platby, odmietnutia, trezor, bankomat a limit, ohlásený výber, uloženie a migrácia, poplatky).
+- GameTesty 11/11: prepážka, bankomat s kartou a bez nej, stará a cudzia karta, terminál (platba, dvojklik, zmena ceny, rozbitie s údajmi), uloženie a načítanie banky. Pôvodné testy sú upravené pre pokladňu bez hotovosti.
+- `./gradlew build` OK. Screenshoty: `tools/review/capture.sh economy "sk_sk en_us"` bez chýb.
+
+**Známe obmedzenia:** terminál prijíma len kartu (platba mincami a cudzia banka prídu s druhou bankou). Trezor je spoločný pre prepážku aj bankomaty. Ohlásený výber má jednu pevnú sumu (1 000 zl.). Platbu terminálom si sám v singleplayeri nevyskúšaš (sám sebe nezaplatíš), treba druhého hráča cez LAN.
+
+**Ďalší krok:** po schválení míľnik 3 Fázy 1, teda trh v meste a trhovisko (17, bod 2) a mestská nástenka (cenník, sadzba).
+
 ## 2026-12-20 – vizuálne schvaľovanie bez spúšťania hry (vetva `claude/project-thread-9mmaof`)
 **Stav:** hotové. Zakladateľ zrušil samostatnú „Review Studio“ aplikáciu; ostáva len artefakt v Claude ([postup](review-workflow.md)).
 **Zmeny:** `client/review/ReviewCapture.java` (automatické screenshoty z reálneho klienta, len s `realms.review.capture`), run `reviewCapture` + `tools/review/capture.sh` (Xvfb), `tools/review/artifact.py`, `economy/review/ids.json`, `ReviewDataExportTest` (čísla výkupu a scenár hráča), GameTest XML report, predvolené pravidlá výkupu presunuté do `BuybackRule` (config ich len používa).

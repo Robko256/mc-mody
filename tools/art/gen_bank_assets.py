@@ -302,10 +302,10 @@ MODELS = {
         cube("tray", [6, 4, 1], [10, 5, 2], {"*": "brass"}),
     ],
     "payment_terminal": [
-        cube("base", [4, 0, 4], [12, 1, 12], {"*": "dark"}),
-        cube("body", [5, 1, 6], [11, 6, 10], {"north": ("front", 5, 5), "up": "side", "*": "side"}),
-        cube("plate", [5, 5, 5], [11, 6, 10], {"up": ("top", 5, 5), "*": "brass"}, rotation=[-22.5, 0, 0], origin=[8, 5, 10]),
-        cube("receipt", [6, 6, 10], [10, 8, 11], {"*": ("front", 1, 1)}),
+        cube("base", [3, 0, 3], [13, 1, 13], {"*": "dark"}),
+        cube("body", [4, 1, 5], [12, 6, 11], {"north": ("front", 4, 4), "up": "side", "*": "side"}),
+        cube("plate", [4, 6, 4], [12, 7, 11], {"up": ("top", 4, 4), "*": "brass"}),
+        cube("receipt", [6, 7, 9], [10, 9, 10], {"*": ("front", 1, 1)}),
     ],
 }
 

@@ -88,7 +88,7 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         graphics.text(font, Component.translatable("realms_economy.terminal.price"), 12, 34, INK_SOFT, false);
         graphics.text(font, Component.literal(CounterScreen.money(s.price())), 12, 46, INK, false);
         text(graphics, Component.translatable("realms_economy.terminal.fee", CounterScreen.percent(s.feeBps()), CounterScreen.money(s.fee())),
-                12, 58, 172, INK_SOFT);
+                12, 58, 160, INK_SOFT);
         if (!s.registered()) {
             text(graphics, Component.translatable("realms_economy.reject.terminal_invalid"), 8, 99, 180, RED);
         } else if (s.owner()) {
