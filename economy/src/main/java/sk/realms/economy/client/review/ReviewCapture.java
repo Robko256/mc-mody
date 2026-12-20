@@ -81,6 +81,21 @@ public final class ReviewCapture {
     // ---------------------------------------------------------------- scenár
 
     private void script() {
+        // Jazyk snímok: súbor review-lang.txt v priečinku hry (zapisuje tools/review/capture.sh), inak podľa options.txt.
+        client("jazyk", mc -> {
+            Path file = mc.gameDirectory.toPath().resolve("review-lang.txt");
+            try {
+                String lang = Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+                if (!lang.isEmpty() && !lang.equals(mc.getLanguageManager().getSelected())) {
+                    mc.getLanguageManager().setSelected(lang);
+                    mc.options.languageCode = lang;
+                    mc.reloadResourcePacks();
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        waitTicks(5);
         until("hlavné menu", mc -> mc.getOverlay() == null && mc.screen != null && mc.level == null && ticks > 20);
         client("nový plochý svet", mc -> {
             mc.options.onboardAccessibility = false;
@@ -298,6 +313,7 @@ public final class ReviewCapture {
         JsonObject root = new JsonObject();
         root.addProperty("mod", RealmsEconomy.MODID);
         root.addProperty("source", "Minecraft klient (NeoForge, Xvfb + Mesa llvmpipe)");
+        root.addProperty("lang", Minecraft.getInstance().getLanguageManager().getSelected());
         root.add("shots", shots);
         JsonArray errs = new JsonArray();
         errors.forEach(errs::add);

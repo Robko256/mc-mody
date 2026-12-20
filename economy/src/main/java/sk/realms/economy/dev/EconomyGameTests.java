@@ -115,6 +115,9 @@ public final class EconomyGameTests {
 
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 5);
         helper.assertTrue(!EconomyService.sell(player, iron).ok() && iron.getCount() == 5, "CB vykúpila železo");
+        ItemStack lapis = new ItemStack(Items.LAPIS_LAZULI, 5);
+        helper.assertTrue(!EconomyService.sell(player, lapis).ok() && lapis.getCount() == 5, "CB vykúpila lapis");
+        helper.assertTrue(!CounterMenu.accepts(lapis), "Slot pokladne prijíma lapis");
         ItemStack gold = new ItemStack(Items.GOLD_INGOT, 5);
         helper.assertTrue(!EconomyService.sell(player, gold).ok() && gold.getCount() == 5, "CB vykúpila zlato");
         helper.assertTrue(state(helper).ledger().nextTxId() == journal, "Odmietnuté operácie zapísali transakciu");
@@ -172,9 +175,9 @@ public final class EconomyGameTests {
         helper.assertTrue(account.balance() == afterSell - 10 && count(player, EconomyContent.SILVER_COIN.get()) == 1, "Výber cez menu nesedí");
 
         // Predmet ponechaný v slote sa pri zatvorení vráti hráčovi.
-        menu.getSlot(0).set(new ItemStack(Items.LAPIS_LAZULI, 3));
+        menu.getSlot(0).set(new ItemStack(Items.EMERALD, 3));
         menu.removed(player);
-        helper.assertTrue(count(player, Items.LAPIS_LAZULI) == 3, "Predmet zo slotu sa nevrátil");
+        helper.assertTrue(count(player, Items.EMERALD) == 3, "Predmet zo slotu sa nevrátil");
 
         // Mimo dosahu bloku menu neplatí a akcie sa nevykonajú.
         player.setPos(player.getX() + 50, player.getY(), player.getZ());

@@ -34,16 +34,19 @@ def esc(s):
 def main(module, title, out):
     mod = ROOT / module
     ids = json.loads((mod / "review/ids.json").read_text("utf-8"))
-    cap_dir = mod / "build/review-captures"
+    cap_root = mod / "build/review-captures"
+    langs = sorted((p.name for p in cap_root.iterdir() if (p / "captures.json").is_file()), key=lambda l: l != "sk_sk")
+    cap_dir = cap_root / langs[0]
     caps = json.loads((cap_dir / "captures.json").read_text("utf-8"))
     res = mod / "src/main/resources/assets"
     ns = next(p.name for p in res.iterdir())
     lang = json.loads((res / ns / "lang/sk_sk.json").read_text("utf-8"))
+    lang_en = json.loads((res / ns / "lang/en_us.json").read_text("utf-8"))
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     shots = caps["shots"]
 
-    def img(shot):
-        im = Image.open(cap_dir / shot["file"])
+    def img(shot, folder=None):
+        im = Image.open((folder or cap_dir) / shot["file"])
         s = shot.get("gui_scale", 1)
         if shot.get("gui"):
             g, m = shot["gui"], 3
@@ -70,7 +73,7 @@ def main(module, title, out):
             for i, v in enumerate(views))
         tex = res / ns / f"textures/block/{name}.png"
         texhtml = f'<img class="px" src="{uri(Image.open(tex))}" alt="textúra">' if tex.is_file() else ""
-        parts.append(f'<section class="card" id="{esc(bid)}"><h3><span class="id">{esc(bid)}</span> {esc(lang.get(f"block.{ns}.{name}", name))}</h3>'
+        parts.append(f'<section class="card" id="{esc(bid)}"><h3><span class="id">{esc(bid)}</span> {esc(lang.get(f"block.{ns}.{name}", name))} <span class="muted">· EN: {esc(lang_en.get(f"block.{ns}.{name}", "chýba"))}</span></h3>'
                      f'<div class="views">{thumbs}</div><details><summary>Textúra (zväčšená)</summary>{texhtml}</details></section>')
 
     # ---- predmety
@@ -83,7 +86,7 @@ def main(module, title, out):
         if not tex.is_file():
             continue
         parts.append(f'<div class="card item" id="{esc(iid)}"><span class="id">{esc(iid)}</span><img class="px" src="{uri(Image.open(tex))}" alt="">'
-                     f'<b>{esc(lang.get(f"item.{ns}.{name}", name))}</b></div>')
+                     f'<b>{esc(lang.get(f"item.{ns}.{name}", name))}</b><span class="muted">EN: {esc(lang_en.get(f"item.{ns}.{name}", "chýba"))}</span></div>')
     parts.append("</div>")
     inv = next((s for s in shots if s["kind"] == "inventory"), None)
     if inv:
@@ -91,16 +94,21 @@ def main(module, title, out):
 
     # ---- obrazovky (klikateľné stavy)
     screens = {}
-    for sh in shots:
-        if sh["kind"] == "gui":
-            screens.setdefault(sh["screen"], []).append(sh)
+    for lang_code in langs:
+        lshots = json.loads((cap_root / lang_code / "captures.json").read_text("utf-8"))["shots"]
+        for sh in lshots:
+            if sh["kind"] == "gui":
+                screens.setdefault((sh["screen"], lang_code), []).append(sh)
     gui_data = {}
-    for screen, states in screens.items():
+    parts.append("<h2>Obrazovky</h2>")
+    for (screen, lang_code), states in screens.items():
         gid = ids.get(f"gui:{screen}", "?")
+        key = f"{gid}-{lang_code}"
+        lang_label = {"sk_sk": "slovenčina", "en_us": "angličtina"}.get(lang_code, lang_code)
         widget_names = ids.get(f"gui:{screen}:widgets", [])
         st = []
         for sh in states:
-            im, box, s = img(sh)
+            im, box, s = img(sh, cap_root / lang_code)
             bw, bh = box[2] - box[0], box[3] - box[1]
             st.append({"state": sh["state"], "title": sh["title"], "from": sh.get("from"), "via_widget": sh.get("via_widget"),
                        "via_action": sh.get("via_action"), "src": uri(im),
@@ -108,11 +116,11 @@ def main(module, title, out):
                                     "w": w["w"] * s / bw * 100, "h": w["h"] * s / bh * 100, "text": w["text"], "active": w["active"],
                                     "id": f"{gid}.{i + 1}", "name": widget_names[i] if i < len(widget_names) else ""}
                                    for i, w in enumerate(sh.get("widgets", []))]})
-        gui_data[gid] = st
+        gui_data[key] = st
         regions = "".join(f'<li><b>{esc(gid)}.{esc(r["id"])}</b> {esc(r["name"])}</li>' for r in ids.get(f"gui:{screen}:regions", []))
-        parts.append(f'<h2>Obrazovky</h2><section class="card" id="{esc(gid)}"><h3><span class="id">{esc(gid)}</span> {esc(lang.get(f"container.{ns}.{screen}", screen))}</h3>'
+        parts.append(f'<section class="card" id="{esc(key)}"><h3><span class="id">{esc(gid)}</span> {esc(lang.get(f"container.{ns}.{screen}", screen))} · {esc(lang_label)}</h3>'
                      f'<p class="muted">Skutočné screenshoty z hry. Klikni na tlačidlo v obrázku alebo použi šípky – prejdeš do stavu, ktorý tlačidlo v hre vyvolá.</p>'
-                     f'<div class="gui" data-gui="{esc(gid)}"><div class="stage"><img alt=""><div class="hot"></div></div>'
+                     f'<div class="gui" data-gui="{esc(key)}"><div class="stage"><img alt=""><div class="hot"></div></div>'
                      f'<div class="side"><div class="nav"><button class="prev">◀</button><span class="pos"></span><button class="next">▶</button></div>'
                      f'<h4 class="st-title"></h4><p class="st-how muted"></p><label><input type="checkbox" class="showids" checked> Zobraziť ID tlačidiel</label>'
                      f'<ul class="wl"></ul><p class="muted">Oblasti obrazovky:</p><ul>{regions}</ul></div></div></section>')

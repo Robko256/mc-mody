@@ -13,7 +13,7 @@ Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sad
 - Mince = predmet, razí len fiktívna centrálna banka (CB). Bežné účty v bankách; väčšina peňazí je zostatok.
 - Platba cez terminál (vydáva banka pod svojou značkou, poplatok). Výber v pobočke/bankomate; cudzí bankomat = poplatok. Hotovosť obmedzená (banka objedná mince od CB, doručenie do 1 herného dňa; veľký výber ohlásiť).
 - Karta funguje len vo vlastnej sieti banky; aliancie bánk môžu zdieľať siete.
-- Nové peniaze: úvery CB bankám + výkup diamantov, smaragdov (lacnejšie lapis) s limitom za 7 dní a klesajúcou cenou. Nie železo/zlato.
+- Nové peniaze: úvery CB bankám + výkup diamantov a smaragdov (lapis nie, 20.12.2026) s limitom za 7 dní a klesajúcou cenou. Nie železo/zlato.
 - CB: sadzba podľa inflácie (košík cien), povinné rezervy (nezverejnené), zúčtovanie medzi bankami raz denne + medzibankový trh, licencie a dohľad (pokuta → obmedzenie → odobratie, verejne), fond ochrany vkladov + záchrana veľkej banky. Zisky CB do pokladnice sveta. Cieľ inflácie nastavenie servera, predvolene mierna.
 - Jedna mena teraz, meny civilizácií neskôr.
 

@@ -1,7 +1,7 @@
 package sk.realms.economy.core;
 
 /**
- * Pravidlo výkupu jednej suroviny centrálnou bankou (schválené: diamanty, smaragdy, lacnejšie lapis;
+ * Pravidlo výkupu jednej suroviny centrálnou bankou (schválené: diamanty a smaragdy, lapis nie – zakladateľ 20.12.2026;
  * limit za 7 herných dní; s každým ďalším kusom klesá cena). Čísla sú ilustračné a konfigurovateľné.
  *
  * @param material     ID predmetu, napr. {@code minecraft:diamond}
@@ -11,10 +11,9 @@ package sk.realms.economy.core;
  * @param decayBasisPoints pokles ceny za každý ďalší kus v bázických bodoch (100 = 1 %)
  */
 public record BuybackRule(String material, long basePrice, long floorPrice, int weeklyLimit, int decayBasisPoints) {
-    /** Predvolené (ilustračné) pravidlá – zdroj pre serverový config aj pre ukážky v Review Studiu. */
+    /** Predvolené (ilustračné) pravidlá – zdroj pre serverový config aj pre vizuálny náhľad míľnika. */
     public static final BuybackRule DIAMOND = new BuybackRule("minecraft:diamond", 40, 10, 32, 300);
     public static final BuybackRule EMERALD = new BuybackRule("minecraft:emerald", 25, 6, 32, 300);
-    public static final BuybackRule LAPIS = new BuybackRule("minecraft:lapis_lazuli", 2, 1, 128, 100);
 
     public BuybackRule {
         if (basePrice < 0 || floorPrice < 0 || weeklyLimit < 0 || decayBasisPoints < 0 || decayBasisPoints > 10_000) {

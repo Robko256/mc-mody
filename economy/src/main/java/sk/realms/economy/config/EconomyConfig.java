@@ -35,7 +35,6 @@ public final class EconomyConfig {
         b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
         rule(b, "diamond", BuybackRule.DIAMOND);
         rule(b, "emerald", BuybackRule.EMERALD);
-        rule(b, "lapis", BuybackRule.LAPIS);
         b.pop();
 
         b.comment("Evidencia").push("records");

@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -155,7 +156,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         graphics.text(font, s, x, y, color, shadow);
     }
 
-    /** 1234567 → „1 234 567 zl.“ (bežná medzera, vanilla font). */
+    /** 1234567 → „1 234 567 zl.“ / „1 234 567 fl.“ podľa jazyka (bežná medzera, vanilla font). */
     static String money(long amount) {
         String digits = Long.toString(Math.abs(amount));
         StringBuilder sb = new StringBuilder();
@@ -163,10 +164,10 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             if (i > 0 && (digits.length() - i) % 3 == 0) sb.append(' ');
             sb.append(digits.charAt(i));
         }
-        return (amount < 0 ? "-" : "") + sb + " zl.";
+        return I18n.get("realms_economy.currency", (amount < 0 ? "-" : "") + sb);
     }
 
     static String percent(int bps) {
-        return (bps / 100) + "," + String.format("%02d", bps % 100) + " %";
+        return I18n.get("realms_economy.percent", bps / 100, String.format("%02d", bps % 100));
     }
 }

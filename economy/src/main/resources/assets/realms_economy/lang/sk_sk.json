@@ -1,4 +1,6 @@
 {
+  "realms_economy.percent": "%s,%s %%",
+  "realms_economy.currency": "%s zl.",
   "block.realms_economy.dev_strongbox": "Skúšobná pokladnička (vývoj)",
   "itemGroup.realms_economy.dev": "REALMS Economy – vývoj",
   "item.realms_economy.copper_coin": "Medená minca (1 zl.)",

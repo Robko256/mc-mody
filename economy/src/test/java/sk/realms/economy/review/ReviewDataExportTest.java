@@ -27,7 +27,7 @@ class ReviewDataExportTest {
     @Test
     void exportBuybackCurves() throws IOException {
         List<Object> curves = new ArrayList<>();
-        for (BuybackRule rule : List.of(BuybackRule.DIAMOND, BuybackRule.EMERALD, BuybackRule.LAPIS)) {
+        for (BuybackRule rule : List.of(BuybackRule.DIAMOND, BuybackRule.EMERALD)) {
             List<Long> prices = new ArrayList<>();
             List<Long> totals = new ArrayList<>();
             for (int i = 0; i < rule.weeklyLimit(); i++) {
