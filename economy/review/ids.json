@@ -6,7 +6,7 @@
   "item:gold_coin": "EC-P03",
   "inventory": "EC-P00",
   "gui:central_bank_counter": "EC-GUI01",
-  "gui:central_bank_counter:widgets": ["Vložiť / predať", "Vybrať 1 zl.", "Vybrať 10 zl.", "Vybrať 100 zl.", "Vybrať 1 000 zl."],
+  "gui:central_bank_counter:widgets": ["Vložiť / predať", "Výber 1 zl.", "Výber 10 zl.", "Výber 100 zl.", "Výber 1 000 zl."],
   "gui:central_bank_counter:regions": [
     {"id": "A", "name": "Karta zostatku (zostatok, deň, sadzba CB)"},
     {"id": "B", "name": "Vstupný slot a náhľad vkladu/výkupu"},

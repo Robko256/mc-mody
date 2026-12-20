@@ -47,7 +47,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             final int id = i + 1;
             withdrawButtons[i] = addRenderableWidget(Button.builder(
                             Component.translatable("realms_economy.counter.withdraw_amount", money(CounterMenu.WITHDRAW_AMOUNTS[i])), b -> click(id))
-                    .bounds(leftPos + 158, topPos + 98 + i * 14, 82, 13).build());
+                    .bounds(leftPos + 158, topPos + 99 + i * 13, 82, 12).build());
         }
         refreshButtons();
     }
@@ -111,7 +111,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             case CounterSnapshot.INPUT_REFUSED -> Component.translatable("realms_economy.counter.input_refused");
             default -> Component.translatable("realms_economy.counter.input_hint");
         };
-        graphics.text(font, info, 128, 42, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? RED : INK_SOFT, false);
+        text(graphics, info, 128, 42, 112, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? RED : INK_SOFT, false);
 
         // Výkupné ceny CB
         graphics.text(font, Component.translatable("realms_economy.counter.buyback_title"), 8, 58, BRASS, false);
@@ -121,7 +121,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             Component line = r.remaining() > 0
                     ? Component.translatable("realms_economy.counter.rate", money(r.nextPrice()), r.remaining())
                     : Component.translatable("realms_economy.counter.rate_limit");
-            graphics.text(font, line, 26 + i * 80, 72, r.remaining() > 0 ? INK : RED, false);
+            text(graphics, line, 26 + i * 80, 72, 60, r.remaining() > 0 ? INK : RED, false);
         }
 
         // Výpis z účtu
@@ -142,10 +142,17 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         // Výber
         graphics.text(font, Component.translatable("realms_economy.counter.withdraw"), 158, 88, BRASS, false);
 
-        // Výsledok poslednej akcie
+        // Výsledok poslednej akcie (len ľavý stĺpec – vpravo sú tlačidlá výberu)
         if (!s.messageKey().isEmpty()) {
-            graphics.text(font, Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), 8, 150, s.messageOk() ? GREEN : RED, false);
+            text(graphics, Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), 8, 150, 142, s.messageOk() ? GREEN : RED, false);
         }
+    }
+
+    /** Text, ktorý sa nikdy nevykreslí mimo svojej oblasti: pri nedostatku miesta sa skráti s „…“. */
+    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color, boolean shadow) {
+        String s = text.getString();
+        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, maxWidth - font.width("…")) + "…";
+        graphics.text(font, s, x, y, color, shadow);
     }
 
     /** 1234567 → „1 234 567 zl.“ (bežná medzera, vanilla font). */

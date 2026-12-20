@@ -4,7 +4,7 @@
 **Stav:** hotové. Zakladateľ zrušil samostatnú „Review Studio“ aplikáciu; ostáva len artefakt v Claude ([postup](review-workflow.md)).
 **Zmeny:** `client/review/ReviewCapture.java` (automatické screenshoty z reálneho klienta, len s `realms.review.capture`), run `reviewCapture` + `tools/review/capture.sh` (Xvfb), `tools/review/artifact.py`, `economy/review/ids.json`, `ReviewDataExportTest` (čísla výkupu a scenár hráča), GameTest XML report, predvolené pravidlá výkupu presunuté do `BuybackRule` (config ich len používa).
 **Testy:** JUnit 25/25, GameTest 7/7, snímanie 20 screenshotov bez chýb.
-**Nájdené na screenshotoch (míľnik 1, neopravené – čaká na pripomienky):** riadok výkupných cien presahuje pravý okraj (EC-GUI01.C), „Vybrať 1 000 zl.“ je orezané (EC-GUI01.5), nadpis „Výber hotovosti“ zasahuje do prvého tlačidla (EC-GUI01.E).
+**Opravené podľa screenshotov (pripomienka zakladateľa „text netextuje“):** kratšie texty výkupu, tlačidiel výberu a odmietnutí, tlačidlá výberu posunuté pod nadpis, správa o výsledku len v ľavom stĺpci; každý dynamický text sa pri nedostatku miesta skráti s „…“ (`CounterScreen.text`).
 **Ďalší krok:** pripomienky zakladateľa k artefaktu míľnika 1, potom míľnik 2.
 
 ## 2026-12-20 – Fáza 1, míľnik 1: peniaze a finančný základ (vetva `claude/project-thread-4krjzk`)
