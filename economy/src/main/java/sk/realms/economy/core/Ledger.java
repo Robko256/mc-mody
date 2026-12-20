@@ -1,0 +1,194 @@
+package sk.realms.economy.core;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Jediná účtovná kniha REALMS Economy (podvojný zápis).
+ *
+ * <p>Invarianty:</p>
+ * <ul>
+ *   <li>Súčet zostatkov všetkých účtov je vždy 0. Peniaze v ekonomike = −zostatok emisného účtu CB.</li>
+ *   <li>Do mínusu smie ísť len emisný účet {@link #ISSUANCE}. Peniaze teda vznikajú a zanikajú
+ *       výhradne pohybom z/na tento účet (výkup, úver CB, splátka úveru).</li>
+ *   <li>Hotovosť v obehu ({@link #CASH}) je počet zlatých vydaných v minciach; nikdy nie je záporná,
+ *       takže vložiť sa dá najviac toľko mincí, koľko CB vydala.</li>
+ *   <li>Transakcia je atomická: najprv sa overí celá, potom sa zapíše celá.</li>
+ *   <li>Rovnaké ID požiadavky sa zapíše len raz (dvojklik, opakované odoslanie).</li>
+ * </ul>
+ * Trieda nie je vláknovo bezpečná; volá sa len zo serverového vlákna.
+ */
+public final class Ledger {
+    /** Emisný účet centrálnej banky: protistrana vzniku a zániku peňazí. */
+    public static final String ISSUANCE = "cb:issuance";
+    /** Hotovosť v obehu: zlaté vydané v minciach. */
+    public static final String CASH = "cb:cash";
+    /** Pokladnica sveta: zisky centrálnej banky (úroky). */
+    public static final String TREASURY = "cb:treasury";
+
+    public static final int DEFAULT_JOURNAL_LIMIT = 20_000;
+    private static final int REQUEST_MEMORY = 4_096;
+
+    private final Map<String, Account> accounts = new LinkedHashMap<>();
+    private final ArrayDeque<Transaction> journal = new ArrayDeque<>();
+    private final LinkedHashMap<String, Long> processedRequests = new LinkedHashMap<>();
+    private final List<Consumer<Transaction>> listeners = new ArrayList<>();
+    private long nextTxId = 1;
+    private int journalLimit = DEFAULT_JOURNAL_LIMIT;
+
+    public Ledger() {
+        ensureSystemAccounts();
+    }
+
+    public static String playerAccountId(UUID player) {
+        return "player:" + player;
+    }
+
+    public void ensureSystemAccounts() {
+        accounts.computeIfAbsent(ISSUANCE, id -> new Account(id, AccountKind.SYSTEM, "", "central_bank.issuance", true, 0, 0));
+        accounts.computeIfAbsent(CASH, id -> new Account(id, AccountKind.SYSTEM, "", "central_bank.cash", false, 0, 0));
+        accounts.computeIfAbsent(TREASURY, id -> new Account(id, AccountKind.SYSTEM, "", "central_bank.treasury", false, 0, 0));
+    }
+
+    /** Otvorí účet, alebo vráti existujúci s rovnakým ID (nikdy nevznikne duplicitný účet). */
+    public Account openAccount(String id, AccountKind kind, String owner, String name, long day) {
+        if (kind == AccountKind.SYSTEM) throw new IllegalArgumentException("Systémové účty vytvára len kniha");
+        return accounts.computeIfAbsent(id, key -> new Account(key, kind, owner, name, false, day, 0));
+    }
+
+    public boolean hasAccount(String id) { return accounts.containsKey(id); }
+
+    public Account account(String id) { return accounts.get(id); }
+
+    public long balance(String id) {
+        Account account = accounts.get(id);
+        return account == null ? 0 : account.balance();
+    }
+
+    public Collection<Account> accounts() { return Collections.unmodifiableCollection(accounts.values()); }
+
+    /** Peniaze v ekonomike (zostatky + hotovosť). */
+    public long moneySupply() { return -balance(ISSUANCE); }
+
+    public long cashInCirculation() { return balance(CASH); }
+
+    /** Súčet všetkých zostatkov – musí byť vždy 0. */
+    public long checksum() {
+        long sum = 0;
+        for (Account account : accounts.values()) sum = Math.addExact(sum, account.balance());
+        return sum;
+    }
+
+    public void addListener(Consumer<Transaction> listener) { listeners.add(listener); }
+
+    public void setJournalLimit(int limit) {
+        journalLimit = Math.max(100, limit);
+        trimJournal();
+    }
+
+    public TxResult transfer(TxType type, String from, String to, long amount, String memo, String requestId, long day, long time) {
+        return post(type, List.of(new Leg(from, to, amount)), memo, requestId, day, time);
+    }
+
+    /** Atomicky zapíše transakciu z jednej alebo viacerých nôh. */
+    public TxResult post(TxType type, List<Leg> legs, String memo, String requestId, long day, long time) {
+        if (requestId != null && !requestId.isEmpty()) {
+            Long previous = processedRequests.get(requestId);
+            if (previous != null) return TxResult.duplicate(find(previous));
+        }
+        if (legs == null || legs.isEmpty()) return TxResult.rejected(TxResult.Reject.EMPTY);
+
+        Map<String, Long> delta = new HashMap<>();
+        try {
+            for (Leg leg : legs) {
+                if (leg.amount() <= 0) return TxResult.rejected(TxResult.Reject.NON_POSITIVE_AMOUNT);
+                if (leg.from().equals(leg.to())) return TxResult.rejected(TxResult.Reject.SAME_ACCOUNT);
+                if (!accounts.containsKey(leg.from()) || !accounts.containsKey(leg.to())) {
+                    return TxResult.rejected(TxResult.Reject.UNKNOWN_ACCOUNT);
+                }
+                delta.merge(leg.from(), -leg.amount(), Math::addExact);
+                delta.merge(leg.to(), leg.amount(), Math::addExact);
+            }
+            Map<String, Long> next = new HashMap<>();
+            for (Map.Entry<String, Long> e : delta.entrySet()) {
+                Account account = accounts.get(e.getKey());
+                long nb = Math.addExact(account.balance(), e.getValue());
+                if (nb < 0 && !account.mayGoNegative()) {
+                    return TxResult.rejected(e.getKey().equals(CASH) ? TxResult.Reject.CASH_NOT_ISSUED : TxResult.Reject.INSUFFICIENT_FUNDS);
+                }
+                next.put(e.getKey(), nb);
+            }
+            // Overené – zapísať všetko naraz.
+            for (Map.Entry<String, Long> e : next.entrySet()) accounts.get(e.getKey()).setBalance(e.getValue());
+        } catch (ArithmeticException overflow) {
+            return TxResult.rejected(TxResult.Reject.OVERFLOW);
+        }
+
+        Transaction tx = new Transaction(nextTxId++, day, time, type, legs, memo, requestId);
+        journal.addLast(tx);
+        trimJournal();
+        if (requestId != null && !requestId.isEmpty()) rememberRequest(requestId, tx.id());
+        for (Consumer<Transaction> listener : listeners) listener.accept(tx);
+        return TxResult.ok(tx);
+    }
+
+    /** Posledné transakcie účtu, najnovšie prvé. */
+    public List<Transaction> statement(String accountId, int limit) {
+        List<Transaction> out = new ArrayList<>();
+        Iterator<Transaction> it = journal.descendingIterator();
+        while (it.hasNext() && out.size() < limit) {
+            Transaction tx = it.next();
+            if (tx.touches(accountId)) out.add(tx);
+        }
+        return out;
+    }
+
+    public List<Transaction> journal() { return List.copyOf(journal); }
+
+    public long nextTxId() { return nextTxId; }
+
+    public Map<String, Long> processedRequests() { return Collections.unmodifiableMap(processedRequests); }
+
+    private Transaction find(long id) {
+        Iterator<Transaction> it = journal.descendingIterator();
+        while (it.hasNext()) {
+            Transaction tx = it.next();
+            if (tx.id() == id) return tx;
+            if (tx.id() < id) break;
+        }
+        return null;
+    }
+
+    private void rememberRequest(String requestId, long txId) {
+        processedRequests.put(requestId, txId);
+        while (processedRequests.size() > REQUEST_MEMORY) {
+            processedRequests.remove(processedRequests.keySet().iterator().next());
+        }
+    }
+
+    private void trimJournal() {
+        while (journal.size() > journalLimit) journal.removeFirst();
+    }
+
+    // --- Obnova z uloženého stavu (len pre perzistenciu) ---
+
+    /** Obnoví knihu z uložených dát. Konzistenciu (súčet = 0) overí volajúci cez {@link #checksum()}. */
+    public static Ledger restore(List<Account> savedAccounts, List<Transaction> savedJournal, long nextTxId, Map<String, Long> requests) {
+        Ledger ledger = new Ledger();
+        for (Account account : savedAccounts) ledger.accounts.put(account.id(), account);
+        ledger.ensureSystemAccounts();
+        ledger.journal.addAll(savedJournal);
+        ledger.nextTxId = Math.max(nextTxId, savedJournal.isEmpty() ? 1 : savedJournal.getLast().id() + 1);
+        ledger.processedRequests.putAll(requests);
+        return ledger;
+    }
+}

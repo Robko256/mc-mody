@@ -3,7 +3,7 @@
 Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- Aktuálne: **Economy (MAGNÁT)** – koncept hotový, prostredie pripravené, čaká sa na finálne zadanie Fázy 1. Nezačínaj mechaniky bez neho.
+- Aktuálne: **Economy (MAGNÁT)** – Fáza 1, míľnik 1 (peniaze, účty, účtovná kniha, CB, výkup, pokladňa CB) hotový, čaká na herný test. Ďalšie míľniky len podľa zadania zakladateľa.
 - Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 

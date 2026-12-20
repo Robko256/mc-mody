@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "realms_economy:block/central_bank_counter" },
+    "facing=east": { "model": "realms_economy:block/central_bank_counter", "y": 90 },
+    "facing=south": { "model": "realms_economy:block/central_bank_counter", "y": 180 },
+    "facing=west": { "model": "realms_economy:block/central_bank_counter", "y": 270 }
+  }
+}

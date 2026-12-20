@@ -1,5 +1,20 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-20 – Fáza 1, míľnik 1: peniaze a finančný základ (vetva `claude/project-thread-4krjzk`)
+**Stav:** hotové a otestované automaticky; čaká na herný test zakladateľa ([návod](test-milnik-1.md)). Rozhodnutia a návrhy: [docs/economy/20](../economy/20-milnik-1-peniaze.md).
+
+**Implementované:** mena zlatý (zl.); mince 1/10/100 zl. (originálne textúry); jedna podvojná účtovná kniha s históriou, ID požiadaviek a invariantom súčet = 0; účty hráča (automaticky), firmy/banky/domácnosti pripravené; centrálna banka (emisný účet, hotovosť v obehu, pokladnica sveta, sadzba, úvery bankám ako API); výkup diamantov/smaragdov/lapisu s limitom na 7 dní a klesajúcou cenou; pokladňa CB (blok cez headless Blockbench, recept, obrazovka: zostatok, výpis, vklad, výber, výkup); SavedData s verziou schémy; denník ekonomických udalostí + `EconomicEventPosted` pre budúcu nástenku/noviny; serverový config s ilustračnými hodnotami.
+
+**Testy:**
+- JUnit 23/23 (kniha, CB, výkup a limity, falošné mince, úvery, denná/7-dňová dávka, NBT uloženie/načítanie, aktíva a preklady).
+- GameTesty 7/7 (`./gradlew :economy:runGameTestServer`): výkup → výber → vklad, neúspešné transakcie, odmietnutie nevydaných mincí, menu pokladne (dvojklik, vrátenie predmetu, mimo dosahu), uloženie na disk a nové načítanie.
+- `./gradlew build` OK, JAR `economy/build/libs/realms_economy-0.0.1-dev.jar`.
+- Neoverené automaticky: vykreslenie obrazovky na klientovi (v cloude nie je displej) – overí zakladateľ.
+
+**Známe obmedzenia:** sadzba CB sa zatiaľ nemení (chýba trh/košík); hotovosť sa vyberá priamo v pokladni CB (dočasne, kým nevzniknú banky a bankomaty); mince získané mimo hry (/give) sa dajú vložiť, kým nepresiahnu hotovosť v obehu.
+
+**Ďalší krok:** po hernom teste míľnik 2 Fázy 1 (podľa zadania zakladateľa – napr. NPC banka, pobočka, bankomat, terminál).
+
 ## 2026-12-20 – príprava cloudového prostredia (vetva `setup/cloud-dev-env`)
 **Stav:** prostredie pripravené a otestované. Ekonomické mechaniky sa neimplementovali (čaká sa na finálne zadanie Fázy 1).
 
