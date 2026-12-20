@@ -17,3 +17,6 @@ Zakladateľ spresnil a zmenil rozhodnutie: správcovia majú všetky tri volite�
 - Návrh umožniť vlastníkovi meniť režim jednotlivo pre mesto/podnik/inštitúciu, prerušiť či zrušiť projekt, vidieť dôvod rozhodnutia, vopred rezervované a spotrebované materiály. Nevyžadovať LLM počas hry.
 - Samostatné prepínače významných finančných operácií sú schválené; konkrétne podmienky dlhu/predaja a ďalších zásahov (nové územie, búranie, presuny rozpočtu) ešte navrhnúť a schváliť. Bez nekontrolovanej spotreby, duplicity, prepisovania chránených stavieb a vynútenej kompletnej sebestačnosti obchodného mesta.
 - Mestské služby, parametre údržby, krčmy, spoločenský život, možnosti hráča, predvolený režim a rozsah automatického rozhodovania zatiaľ otvorené. Konkrétne parametre neskôr testovať.
+
+## Odložené do Economy (rozhodnutie zakladateľa)
+Samostatné podnikanie NPC, vznik a vlastníctvo ich vlastných podnikov, financovanie a prípadné režimy schvaľovania nerozhodovať v Civilization. Zakladateľ ich chce riešiť pri koncepcii Economy. Civilization zostane vlastníkom fyzických pracovísk, pracovníkov a výroby; napojenie na rozhodnutia Economy neskôr. Predchádzajúce možnosti A/B/C pre NPC podnikanie neboli schválené; nejde o zmenu schválených režimov mestského správcu A/B/C.
