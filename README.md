@@ -13,5 +13,6 @@ Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje
 - [Economy – poisťovne: návrh 0.1](docs/economy/02-poistovne-navrh.md)
 - [Economy – základ ekonomiky](docs/economy/03-zaklad-ekonomiky.md)
 - [Economy – centrálna banka](docs/economy/04-centralna-banka.md)
+- [Economy – trh v meste](docs/economy/05-trh-v-meste.md)
 
 **Pred každým novým chatom alebo vývojovým zadaním:** prečítať roadmapu, dizajn a otvorené rozhodnutia. Nové schválené rozhodnutia zapísať do príslušnej dokumentácie. Návrhy odlíšiť od rozhodnutí a neuvádzať ich ako implementované funkcie. Logistiku zatiaľ neuzatvárať, riešiť ju ako poslednú dizajnovú oblasť Civilization. Toto nie je pokyn začať programovať; finálne zadanie pre Claude Code vznikne po dokončení brainstormingu.
