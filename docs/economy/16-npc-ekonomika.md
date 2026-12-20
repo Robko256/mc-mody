@@ -1,6 +1,6 @@
 # Economy – NPC ekonomika
 
-Stav k 2026-12-20. **Návrh Claude – platí, ak zakladateľ nenamietne.** Cieľ: ekonomika žije aj bez hráča; NPC obchodujú medzi sebou, hráč je jeden z účastníkov.
+Stav k 2026-12-20. **Schválené zakladateľom.** Cieľ: ekonomika žije aj bez hráča; NPC obchodujú medzi sebou, hráč je jeden z účastníkov.
 
 1. **Domácnosti ako skupiny:** mesto nepočíta jednotlivcov, ale skupiny – 3 triedy (chudobní, stredná, bohatí) × 4 povahy (opatrný, chamtivý, verný, pohodlný) = 12 skupín na mesto. Významné osoby majú vlastný záznam. Každý herný deň: mzda → jedlo, nájom, služby → úspory; časť úspor ide do banky, poistky alebo fondu podľa povahy (opatrný šetrí a poisťuje sa, chamtivý ide do rizika, verný nemení banku, pohodlný ide k najbližšej pobočke).
 2. **Výber banky/poisťovne/fondu:** každá skupina rozdelí peniaze medzi inštitúcie podľa atraktivity (cena, sieť, reputácia, vernosť) – trhové podiely, nie víťaz berie všetko. Pri zdražení odchádza len časť klientov a pomaly.
