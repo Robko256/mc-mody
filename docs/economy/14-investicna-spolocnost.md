@@ -23,23 +23,19 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 - **Výpočet:** hodnota fondu raz za herný deň z pomeru a pohybu zložiek – *pevné* (peňažný trh podľa sadzby centrálnej banky), *z hry* (ceny, ktoré hra aj tak pozná: burza, trhovisko, automat cien), *náhodné* (vonkajší svet; jedno náhodné číslo za deň pre všetkých). Nič sa nesimuluje navyše.
 - **Zaistený fond:** zaistenie je pomer – väčšina v peňažnom trhu, ktorý nikdy neklesne; pomer nejde posunúť tak, aby bezpečná časť nestačila na vrátenie vkladu. Dlhopisy miest nie sú bezpečná časť.
 
-### Návrh – katalóg fondov (čaká na schválenie)
+### Dohodnuté – katalóg bežných fondov
 | Fond | Predvolený pomer | Čo sa dá posunúť | Riziko |
 |---|---|---|---|
 | Peňažný | 100 % peňažný trh | – | 1 |
 | Zaistený | 80 % peňažný trh / 20 % akcie | bezpečná časť má spodnú hranicu | 2 |
 | Mestský dlhopisový | dlhopisy miest | – | 2 |
 | Firemný dlhopisový | dlhopisy firiem | bezpečnejšie / rizikovejšie firmy | 3 |
-| Vysokovýnosový | dlhopisy slabších firiem | – | 5 |
 | Akciový domáci | akcie z burzy | veľké / malé firmy | 5 |
-| Dividendový | akcie s dividendou | – | 4 |
 | Indexový | kopíruje burzu | celá burza / odvetvie | 5 |
 | Svetový akciový | svetové akcie (náhodné) | – | 5 |
 | Vyvážený | 50 % dlhopisy / 50 % akcie | pomer | 4 |
-| Realitný | nehnuteľnosti | – | 3 |
-| Developerský | výstavba | – | 5 |
-| Komoditný | suroviny z trhu | pomer surovín | 6 |
-| Vzácne kovy | kovy sveta (náhodné) | – | 5 |
-| Fond fondov | iné fondy | pomer fondov | 4 |
-| Private equity | neverejné firmy | – | 7 |
-| Tematický | akcie jedného odvetvia | odvetvie | 6 |
+| Realitný | nehnuteľnosti + výstavba | pomer hotové / výstavba | 3–5 |
+| Komoditný | suroviny z trhu + kovy sveta | pomer surovín a kovov | 5–6 |
+- Vyradené: vysokovýnosový, fond fondov, tematický. Developerský zlúčený s realitným, vzácne kovy s komoditným.
+- **Dividendy:** samostatný dividendový fond nie je; pri každom fonde si spoločnosť zvolí, či výnos vypláca (distribučný) alebo ho necháva vo fonde (akumulačný).
+- **Private equity a fondy kvalifikovaných investorov (FKI)** – hedge, private credit, VC a ďalšie – samostatne, rozpracované.
