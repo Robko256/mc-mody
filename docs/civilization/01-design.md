@@ -81,7 +81,7 @@ Automatika obsadzuje miesta podľa kvalifikácie a potrieb mesta. NPC sa samosta
 
 ## 8. Územie, samospráva a vlastníctvo
 - Územný rozvoj nezávislý od strážnych veží a umelého umiestňovania budov na hraniciach. Vymedziť územie, obytné/výrobné/lesné/banské zóny, budúce štvrte a cesty. Spôsob rozšírenia, rezervácie a povolení ešte rozhodnúť, komplexné zákony v Governance.
-- Správca mesta, skladu, stavieb, bývania, univerzity ako návrhy rozvoja delegovania. Majú automatizovať rutinu podľa nastavených cieľov a dostupných prostriedkov, dôležité zásahy schvaľuje hráč. Rozsah právomocí a počty otvorené. Mesto má vedieť fungovať aj keď hráč objavuje svet.
+- Správca mesta, skladu, stavieb, bývania, univerzity ako návrhy rozvoja delegovania. Schválené dva voliteľné režimy: B – obmedzená autonómia v pridelenom rozpočte/právomociach; C – plná autonómia chodu a rozvoja podľa strategických cieľov hráča. Poradný režim A nebol vybraný. Rozsah právomocí a počty, predvolený režim a významné výnimky otvorené. Mesto má vedieť fungovať aj keď hráč objavuje svet. [Podrobnosti](10-autonomy-city-services-draft.md).
 - Mestské, súkromné a spoločné vlastníctvo; hráč môže vlastniť baňu, stavebnú firmu alebo iný podnik bez vlastného celého mesta. Neskôr Economy rieši ceny/obchod/kapitál, Governance vlastní právne pravidlá. Presné vlastníctvo, oprávnenia a integrácia otvorené.
 - Návrh pre samotný runtime: diagnostika a testovacie/repair nástroje pre vývojára, oddelené od bežného survival hrania. Zakladateľ sa nimi nechce zaoberať v kreatívnom brainstormingu; technický návrh delegovať vývojárovi.
 
