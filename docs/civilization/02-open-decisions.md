@@ -1,6 +1,9 @@
 # Civilization – ďalšia diskusia a rozhodnutia
 Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať programovať. Používateľ chce logistiku riešiť až úplne na konci. V nasledujúcich diskusiách uzatvárať mechaniku po mechanike, ponúknuť zrozumiteľné varianty a konkrétne príklady, protinávrhy. Po súhlase rozhodnutia zapísať do 01-design.md a aktualizovať tento zoznam. Neopakovať starý brainstorming a neukladať súhlas asistenta ako schválenie zakladateľa.
 
+## Aktuálny návrh na odsúhlasenie
+- [Populácia – návrh 0.1](04-population-draft.md) – predbežný návrh založenia osady, migrácie, pôrodov, veku, bývania a úmrtí. Nie finálne rozhodnutie; po reakcii zakladateľa zaktualizovať dizajn.
+
 ## Prioritná agenda ďalších diskusií
 1. [ ] Začiatok hry a populácia: založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
 2. [ ] Pracovná sila, bytový fond a vzdelávanie: talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
