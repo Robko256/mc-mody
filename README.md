@@ -27,6 +27,7 @@ Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje
 - [Economy – NPC ekonomika](docs/economy/16-npc-ekonomika.md)
 - [Economy – prvá verzia a technický základ](docs/economy/17-prva-verzia.md)
 - [Economy – finančný imperátor](docs/economy/18-imperator.md)
+- [Economy – vydavateľstvo](docs/economy/19-vydavatelstvo.md)
 
 **Claude Code:** `CLAUDE.md` (krátke pravidlá), skill `.claude/skills/economy-kontext` (skrátené rozhodnutia Economy), hook na skracovanie výstupu buildu.
 - [Economy – investičná spoločnosť a fondy](docs/economy/14-investicna-spolocnost.md)
@@ -34,6 +35,7 @@ Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje
 - [Economy – NPC ekonomika](docs/economy/16-npc-ekonomika.md)
 - [Economy – prvá verzia a technický základ](docs/economy/17-prva-verzia.md)
 - [Economy – finančný imperátor](docs/economy/18-imperator.md)
+- [Economy – vydavateľstvo](docs/economy/19-vydavatelstvo.md)
 
 **Claude Code:** `CLAUDE.md` (krátke pravidlá), skill `.claude/skills/economy-kontext` (skrátené rozhodnutia Economy), hook na skracovanie výstupu buildu.
 

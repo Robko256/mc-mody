@@ -1,0 +1,9 @@
+# Economy – vydavateľstvo (noviny)
+
+Stav k 2026-12-20. **Návrh Claude – platí, ak zakladateľ nenamietne.** Nadväzuje na koncept novín v [roadmape](../00-roadmap.md) (backlog) a na [imperátora](18-imperator.md). Princíp: noviny = rýchlosť informácií; kto ich číta, reaguje skôr; kto ich vlastní, rozhoduje, čo sa ľudia dozvedia.
+
+1. **Firma:** typ „vydavateľstvo“ z katalógu, forma s.r.o. alebo a.s. Potrebuje tlačiareň, papier a atrament (suroviny z trhu), redaktorov (NPC), predajné miesta.
+2. **Obsah:** správy generuje systém z herných dát podľa šablón (bez AI/API): trh (najväčšie pohyby + príčina), firmy a burza (vznik, krach, fúzie, prevzatia, index, výsledky akciových spoločností), banky (sadzba CB, kroky dohľadu, run), mesto (stavby, pracovné ponuky, poplatky, udalosti). Fakty, komentár a odhad sú odlíšené. Vlastník volí titulku a poradie, môže pridať vlastný článok (označený ako komentár). Mimoriadne vydanie pri veľkej udalosti.
+3. **Príjmy:** predaj na stánkoch (cenu určuje vlastník), predplatné z účtu (7 dní), reklama (inzerát zvyšuje záujem o firmu), povinné oznámenia akciových spoločností a mesta (platia za zverejnenie). **Náklady:** papier, atrament, mzdy, tlačiareň, rozvoz. Vydanie predvolene raz za 2 herné dni.
+4. **Vplyv a dôvera:** NPC skupiny, ktoré noviny čítajú, reagujú na správy hneď, ostatné s oneskorením. Vplyv rastie s nákladom a dôverou v noviny. Klebeta za vplyv – ak sa nepotvrdí, dôvera v noviny klesne. Pozitívne články dvíhajú dôveru vo firmy. Cheat imperátora: priamy obsah bez straty dôvery (jediná výnimka z pravidla „nevymýšľať neexistujúce udalosti“). Konkurenčné noviny môže založiť NPC aj hráč.
+5. **Vo svete:** hráč dostane noviny ako čitateľný predmet (kópia, záznam je pravda); NPC dostávajú informáciu abstraktne; archív vydaní v knižnici s dátumom. Mestská nástenka zadarmo dáva základ (cenník, sadzba) – Fáza 1; vydavateľstvo – Fáza 3 spolu s magnátmi a vplyvom.
