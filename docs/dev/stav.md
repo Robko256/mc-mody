@@ -11,7 +11,7 @@
 - `./gradlew :economy:runGameTestServer` – „All 2 required tests passed“. Negatívna kontrola: zámerne zlý test zhodil build s exit 1.
 - Blockbench headless MCP – 23 nástrojov, model vytvorený, validovaný, exportovaný. `bbmodel_render` v cloude nefunguje (WebGPU/npm cez proxy) → náhľad cez `tools/art/preview_model.py`.
 - jdtls 1.64.0 – LSP initialize + go-to-definition OK.
-- Context7 – server odpovedá, anonymná kvóta vyčerpaná → treba bezplatný kľúč `CONTEXT7_API_KEY`.
+- Context7 – server odpovedá, anonymná kvóta vyčerpaná. Zakladateľ nechce zakladať kľúč → **odstránený**; náhrada: zdrojové kódy Minecraft/NeoForge (sources jar) + docs.neoforged.net (WebFetch, overené dostupné).
 - Context Mode 2.2.22 – MCP server v Node 24 funguje, exit kód zachová; **vypnutý** (hooky na všetky nástroje kolidujú s `trim-build.sh`, rýchlo sa meniaci kód, licencia ELv2). Alternatíva: hook + deny pravidlá.
 - `trim-build.sh` – opravený, exit kód Gradle sa zachová (otestované 0 aj 1).
 

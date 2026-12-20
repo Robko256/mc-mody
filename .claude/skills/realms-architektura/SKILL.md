@@ -24,4 +24,4 @@ description: Architektúra REALMS a integrácia 7 modov (Economy, Civilization, 
 - Testy: čistá logika bez Minecraftu → JUnit (`src/test`), interakcia so svetom → GameTest (`data/<modid>/test_instance/` + `TEST_FUNCTION`).
 
 ## Overovanie API
-Minecraft 26.1 premenoval napr. `ResourceLocation` → `Identifier`. Názvy tried over v `economy/build/moddev/artifacts/minecraft-patched-*-sources.jar` (unzip -p, grep) alebo Context7, nie z pamäti.
+Minecraft 26.1 premenoval napr. `ResourceLocation` → `Identifier`. Názvy tried over v `economy/build/moddev/artifacts/minecraft-patched-*-sources.jar` (unzip -p, grep) a NeoForge sources jar v `~/.gradle/caches/modules-2/`, doplnkovo docs.neoforged.net cez WebFetch. Nie z pamäti.

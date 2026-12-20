@@ -16,7 +16,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 ## Technika
 - Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25 (Temurin, `/opt/jdk-25`), Gradle 9.2.1 wrapper, ModDevGradle 2.0.151. Cieľovú verziu MC nemeň bez súhlasu zakladateľa.
 - Príkazy: `./gradlew build` (JAR + JUnit), `./gradlew :economy:runGameTestServer` (GameTesty, exit ≠ 0 pri zlyhaní).
-- API Minecraftu over v zdrojoch (`economy/build/moddev/artifacts/*-sources.jar` cez unzip/grep) alebo Context7, nie z pamäti.
+- API Minecraftu/NeoForge over v zdrojoch (`economy/build/moddev/artifacts/*-sources.jar`, NeoForge `~/.gradle/caches/modules-2/**/neoforge-*-sources.jar` cez unzip/grep) a na docs.neoforged.net (WebFetch), nie z pamäti. Context7 sa nepoužíva (vyžaduje kľúč).
 - Výkon: prepočty raz za herný deň v dávke, 7-dňové raz za 7 dní, nič pri vypnutej hre, server autoritatívny, žiadne vynútene načítané chunky. Cieľový stroj MacBook Air M4.
 - Peniaze a zmluvy sú dátové záznamy (jedna účtovná kniha), predmety sú len kópie – ochrana proti duplikácii.
 
