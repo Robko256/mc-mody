@@ -6,7 +6,6 @@ Stav k 2026-12-20. Cieľ: finančné podniky majú byť silné (riadiť ich je �
 1. **Investičná spoločnosť s burzou:** objednávky páruje systém naslepo; vlastník burzy vidí len uzavreté obchody, nie čakajúce. Jedna spoločnosť môže investovať, viesť burzu aj sprostredkúvať.
 2. **Poplatky (banky aj investičné spoločnosti):** povinný verejný cenník a porovnanie inštitúcií na nástenke. Strop na poplatky môže zaviesť Governance. Mince bez poplatku ostávajú prirodzenou brzdou.
 5. **Veľkosť:** príspevok do fondu ochrany vkladov a poplatok za dohľad rastú s veľkosťou. Systémové inštitúcie musia mať vyšší kapitál; zároveň majú vplyv na mestá a národy („too big to fail“).
-
-## Otvorené (zakladateľ odmietol prísne varianty)
-3. **Vlastný kapitál banky:** pevný pomer 1 : 10 príliš brzdí. Nové možnosti: nízky pevný pomer / kapitál len na riskantné úvery / bez pomeru, verejný kapitál a trhové tresty (reputácia, drahší medzibankový úver, vyšší príspevok), dohľad len pri extréme / + dopĺňanie kapitálu dlhopismi banky.
-4. **Holding a vlastná banka:** holding má prinášať výhody. Nové možnosti: bez obmedzení / výhodnejšia sadzba verejne / výhoda do limitu / výhoda do limitu + synergie (zdieľané pobočky, balíčky, platby v holdingu bez poplatkov, spoločná značka).
+3. **Vlastný kapitál banky:** žiadny pevný pomer. Banka zverejňuje svoj kapitál; málo kapitálu = horšia reputácia, drahšie pôžičky od iných bánk, vyšší príspevok do fondu ochrany vkladov. Dohľad zasiahne až pri extréme. Kapitál si banka môže doplniť aj predajom vlastných dlhopisov na burze.
+4. **Holding a vlastná banka:** vlastník banky si sám určí podmienky úverov vlastným firmám, bez limitu. Banka môže dávať aj individuálne úvery na mieru (napr. na žiadosť významného NPC alebo hráča). Riziko nesie vlastník: keď si holding požičia viac, ako vie splatiť, môže padnúť aj banka. Rovnaké pravidlo platí pre NPC magnátov (tí skrachujú skôr).
+   - Predpoklad na potvrdenie: objem úverov vlastnej skupine sa zobrazuje vo verejnom prehľade banky (bez limitu, len viditeľný – súlad s princípom „trh trestá“).
