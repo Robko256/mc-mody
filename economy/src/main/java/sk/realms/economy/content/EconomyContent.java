@@ -1,6 +1,9 @@
 package sk.realms.economy.content;
 
+import java.util.Set;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
@@ -17,13 +20,17 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.core.Denomination;
+import sk.realms.economy.menu.BankMenu;
 import sk.realms.economy.menu.CounterMenu;
+import sk.realms.economy.menu.TerminalMenu;
 
 /** Registrácia herného obsahu Economy (mince, pokladňa CB, menu). */
 public final class EconomyContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RealmsEconomy.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsEconomy.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RealmsEconomy.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RealmsEconomy.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsEconomy.MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RealmsEconomy.MODID);
 
     public static final DeferredItem<CoinItem> COPPER_COIN = ITEMS.registerItem("copper_coin",
@@ -38,17 +45,53 @@ public final class EconomyContent {
             p -> p.mapColor(MapColor.WOOD).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> CENTRAL_BANK_COUNTER_ITEM = ITEMS.registerSimpleBlockItem(CENTRAL_BANK_COUNTER);
 
+    // --- Míľnik 2: Mestská banka ---
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardData>> CARD_DATA = COMPONENTS.registerComponentType("card",
+            b -> b.persistent(CardData.CODEC).networkSynchronized(CardData.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<TerminalData>> TERMINAL_DATA = COMPONENTS.registerComponentType("terminal",
+            b -> b.persistent(TerminalData.CODEC).networkSynchronized(TerminalData.STREAM_CODEC));
+
+    public static final DeferredBlock<BankMachineBlock> BANK_COUNTER = BLOCKS.registerBlock("bank_counter",
+            p -> new BankMachineBlock(BankMenu.Mode.BRANCH, p),
+            p -> p.mapColor(MapColor.WOOD).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> BANK_COUNTER_ITEM = ITEMS.registerSimpleBlockItem(BANK_COUNTER);
+    public static final DeferredBlock<BankMachineBlock> ATM = BLOCKS.registerBlock("atm",
+            p -> new BankMachineBlock(BankMenu.Mode.ATM, p),
+            p -> p.mapColor(MapColor.STONE).strength(3.5F, 9.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion());
+    public static final DeferredItem<BlockItem> ATM_ITEM = ITEMS.registerSimpleBlockItem(ATM);
+    public static final DeferredBlock<PaymentTerminalBlock> PAYMENT_TERMINAL = BLOCKS.registerBlock("payment_terminal",
+            PaymentTerminalBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(1.0F, 3.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<PaymentTerminalItem> PAYMENT_TERMINAL_ITEM = ITEMS.registerItem("payment_terminal",
+            p -> new PaymentTerminalItem(PAYMENT_TERMINAL.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredItem<PaymentCardItem> PAYMENT_CARD = ITEMS.registerItem("payment_card",
+            PaymentCardItem::new, p -> p.stacksTo(1));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PaymentTerminalBlockEntity>> PAYMENT_TERMINAL_BE =
+            BLOCK_ENTITIES.register("payment_terminal", () -> new BlockEntityType<>(PaymentTerminalBlockEntity::new, Set.of(PAYMENT_TERMINAL.get())));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<BankMenu>> BANK_MENU = MENUS.register("bank_counter",
+            () -> new MenuType<>((id, inv) -> new BankMenu(BankMenu.Mode.BRANCH, id, inv), FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<BankMenu>> ATM_MENU = MENUS.register("atm",
+            () -> new MenuType<>((id, inv) -> new BankMenu(BankMenu.Mode.ATM, id, inv), FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<TerminalMenu>> TERMINAL_MENU = MENUS.register("payment_terminal",
+            () -> new MenuType<>(TerminalMenu::new, FeatureFlags.VANILLA_SET));
+
     public static final DeferredHolder<MenuType<?>, MenuType<CounterMenu>> COUNTER_MENU = MENUS.register("central_bank_counter",
             () -> new MenuType<>(CounterMenu::new, FeatureFlags.VANILLA_SET));
 
     /**
-     * Záložka v kreatíve obsahuje len pokladňu. Mince v nej zámerne nie sú – hotovosť vzniká len výberom z účtu.
+     * Záložka v kreatíve obsahuje len vyrobiteľné bloky. Mince, karty a terminály v nej zámerne nie sú – vznikajú
+     * len cez banku (výber z účtu, vydanie v pobočke).
      */
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("economy", () ->
             CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.realms_economy.economy"))
                     .icon(() -> GOLD_COIN.get().getDefaultInstance())
-                    .displayItems((params, output) -> output.accept(CENTRAL_BANK_COUNTER_ITEM.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(CENTRAL_BANK_COUNTER_ITEM.get());
+                        output.accept(BANK_COUNTER_ITEM.get());
+                        output.accept(ATM_ITEM.get());
+                    })
                     .build());
 
     private EconomyContent() {
@@ -66,6 +109,8 @@ public final class EconomyContent {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
+        COMPONENTS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
     }
 }

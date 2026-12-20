@@ -17,7 +17,23 @@ public record TxResult(Status status, Transaction tx, Reject reason) {
         CASH_NOT_ISSUED,
         LIMIT_REACHED,
         NOT_ACCEPTED,
-        LOAN_EXCEEDS_OUTSTANDING;
+        LOAN_EXCEEDS_OUTSTANDING,
+        /** Karta chýba, patrí inému hráčovi alebo ju banka zneplatnila (vydaná nová). */
+        CARD_INVALID,
+        /** Trezor banky nemá dosť mincí – treba výber ohlásiť (mince prídu na druhý deň). */
+        VAULT_SHORT,
+        /** Denný limit výberu z bankomatu na kartu je vyčerpaný. */
+        ATM_LIMIT,
+        /** Suma je nad hranicou okamžitého výberu – treba ju ohlásiť v pobočke. */
+        ORDER_REQUIRED,
+        /** Cena na termináli sa zmenila, kým sa zákazník rozhodoval – platba sa nevykonala. */
+        PRICE_CHANGED,
+        /** Terminál nie je registrovaný v banke alebo je jeho cena 0. */
+        TERMINAL_INVALID,
+        /** Objednané mince ešte nedorazili. */
+        NOT_READY,
+        /** Objednávka neexistuje alebo patrí inému klientovi. */
+        NO_ORDER;
 
         public String translationKey() {
             return "realms_economy.reject." + name().toLowerCase(java.util.Locale.ROOT);

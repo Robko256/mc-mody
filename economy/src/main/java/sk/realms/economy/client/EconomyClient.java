@@ -10,7 +10,12 @@ public final class EconomyClient {
     }
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new));
+        modBus.addListener(RegisterMenuScreensEvent.class, event -> {
+            event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
+            event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
+            event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
+            event.register(EconomyContent.TERMINAL_MENU.get(), TerminalScreen::new);
+        });
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }

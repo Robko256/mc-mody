@@ -1,0 +1,482 @@
+{
+	"format_version": "1.21.6",
+	"credit": "Made with Blockbench",
+	"texture_size": [
+		32,
+		32
+	],
+	"textures": {
+		"0": "realms_economy:block/bank_counter",
+		"particle": "realms_economy:block/bank_counter"
+	},
+	"elements": [
+		{
+			"name": "cabinet",
+			"from": [
+				0,
+				0,
+				2
+			],
+			"to": [
+				16,
+				10,
+				16
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					5,
+					9
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						8,
+						5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						15,
+						5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						0,
+						16,
+						5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						15,
+						5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0,
+						8,
+						8,
+						15
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0,
+						8,
+						8,
+						15
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "desk",
+			"from": [
+				0,
+				10,
+				0
+			],
+			"to": [
+				16,
+				11,
+				16
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					10.5,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8,
+						8,
+						12,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						8,
+						12,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						8,
+						12,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						8,
+						12,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0,
+						8,
+						8,
+						16
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						0,
+						8,
+						8,
+						16
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "screen",
+			"from": [
+				1,
+				11,
+				14
+			],
+			"to": [
+				15,
+				15,
+				15
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					13,
+					14.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						5,
+						7,
+						7
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						0,
+						8.5,
+						2
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						0,
+						15,
+						2
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						0,
+						8.5,
+						2
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						0,
+						15,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8,
+						0,
+						15,
+						0.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "emblem",
+			"from": [
+				6,
+				11,
+				13
+			],
+			"to": [
+				10,
+				15,
+				14
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					13,
+					13.5
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						9,
+						13,
+						11,
+						15
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						8,
+						8.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						8,
+						10,
+						10
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						8,
+						8.5,
+						10
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						8,
+						10,
+						8.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8,
+						8,
+						10,
+						8.5
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "ledger",
+			"from": [
+				3,
+				11,
+				4
+			],
+			"to": [
+				8,
+				12,
+				8
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					5.5,
+					11.5,
+					6
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						12,
+						14.5,
+						12.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						12,
+						12,
+						14,
+						12.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						12,
+						12,
+						14.5,
+						12.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						12,
+						12,
+						14,
+						12.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						12,
+						10.5,
+						14
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12,
+						12,
+						14.5,
+						14
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "bell",
+			"from": [
+				11,
+				11,
+				5
+			],
+			"to": [
+				13,
+				13,
+				7
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					12,
+					12,
+					6
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						8,
+						8,
+						9,
+						9
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

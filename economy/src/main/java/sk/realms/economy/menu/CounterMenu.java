@@ -14,7 +14,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import sk.realms.economy.config.EconomyConfig;
-import sk.realms.economy.content.CoinItem;
 import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.BuybackRule;
@@ -25,13 +24,12 @@ import sk.realms.economy.net.CounterSnapshot;
 import sk.realms.economy.world.EconomyService;
 
 /**
- * Menu pokladne centrálnej banky. Jeden vstupný slot (mince na vklad alebo suroviny na výkup) a tlačidlá.
+ * Menu pokladne centrálnej banky. Jeden vstupný slot (suroviny na výkup) a tlačidlo. Od míľnika 2 sa hotovosť
+ * vkladá a vyberá v Mestskej banke (prepážka, bankomat), pokladňa CB ostáva výkupným miestom s výpisom z účtu.
  * Všetky akcie vykonáva server v {@link #clickMenuButton}; klient len zobrazuje {@link CounterSnapshot}.
  */
 public class CounterMenu extends AbstractContainerMenu {
     public static final int BUTTON_INPUT = 0;
-    /** Tlačidlá výberu: ID 1–4 = 1, 10, 100, 1000 zl. */
-    public static final long[] WITHDRAW_AMOUNTS = {1, 10, 100, 1000};
     public static final int INPUT_X = 130;
     public static final int INPUT_Y = 18;
     public static final int INVENTORY_X = 44;
@@ -68,7 +66,7 @@ public class CounterMenu extends AbstractContainerMenu {
     }
 
     public static boolean accepts(ItemStack stack) {
-        return stack.getItem() instanceof CoinItem || EconomyConfig.buybackRules().containsKey(EconomyService.itemId(stack));
+        return EconomyConfig.buybackRules().containsKey(EconomyService.itemId(stack));
     }
 
     public ItemStack inputStack() {
@@ -87,13 +85,8 @@ public class CounterMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player clicker, int buttonId) {
         if (!(clicker instanceof ServerPlayer serverPlayer) || !stillValid(clicker)) return false;
         if (buttonId == BUTTON_INPUT) {
-            ItemStack stack = input.getItem(0);
-            lastOutcome = stack.getItem() instanceof CoinItem
-                    ? EconomyService.depositCoins(serverPlayer, stack)
-                    : EconomyService.sell(serverPlayer, stack);
+            lastOutcome = EconomyService.sell(serverPlayer, input.getItem(0));
             input.setChanged();
-        } else if (buttonId >= 1 && buttonId <= WITHDRAW_AMOUNTS.length) {
-            lastOutcome = EconomyService.withdraw(serverPlayer, WITHDRAW_AMOUNTS[buttonId - 1]);
         } else {
             return false;
         }
@@ -126,10 +119,7 @@ public class CounterMenu extends AbstractContainerMenu {
         int remaining = 0;
         ItemStack stack = input.getItem(0);
         if (!stack.isEmpty()) {
-            if (stack.getItem() instanceof CoinItem) {
-                kind = CounterSnapshot.INPUT_COINS;
-                amount = EconomyService.coinValue(stack);
-            } else {
+            {
                 BuybackRule rule = EconomyService.ruleFor(stack);
                 if (rule == null || rule.weeklyLimit() == 0) {
                     kind = CounterSnapshot.INPUT_REFUSED;

@@ -1,22 +1,19 @@
 package sk.realms.economy.world;
 
-import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.content.CoinItem;
-import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.BuybackRule;
 import sk.realms.economy.core.CentralBank;
-import sk.realms.economy.core.Denomination;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.TxResult;
 
 /**
- * Herné operácie s peniazmi na serveri (pokladňa CB, neskôr pobočky a bankomaty). Každá operácia najprv zapíše
+ * Herné operácie s peniazmi na serveri (pokladňa CB; banka v {@link BankService}). Každá operácia najprv zapíše
  * transakciu do účtovnej knihy a až po úspechu zmení predmety – v jednom serverovom kroku, takže nevznikne
  * stav „mince aj zostatok“ ani „ani jedno“.
  */
@@ -59,38 +56,15 @@ public final class EconomyService {
         return Math.multiplyExact(coin.value(), (long) stack.getCount());
     }
 
-    /** Vklad mincí: mince zaniknú, suma pribudne na účet. Odmietne mince, ktoré CB nevydala. */
+    /** Vklad mincí v pobočke Mestskej banky (mince zaniknú, suma pribudne na účet). Odmietne mince, ktoré CB nevydala. */
     public static Outcome depositCoins(ServerPlayer player, ItemStack stack) {
-        if (stack.isEmpty() || !(stack.getItem() instanceof CoinItem)) return Outcome.fail(TxResult.Reject.NOT_ACCEPTED);
-        MinecraftServer server = player.level().getServer();
-        EconomyState state = state(server);
-        Account account = account(player);
-        long amount = coinValue(stack);
-        TxResult result = state.centralBank().depositCash(state.ledger(), state.events(), account.id(), amount,
-                day(server), server.overworld().getGameTime(), null);
-        if (!result.ok()) return Outcome.fail(result.reason());
-        stack.setCount(0);
-        return new Outcome(true, "realms_economy.msg.deposited", amount, 0);
+        return BankService.depositAtBranch(player, stack);
     }
 
-    /** Výber hotovosti: suma odíde z účtu, hráč dostane mince (čo sa nezmestí, padne k nohám). */
+    /** Výber hotovosti v pobočke Mestskej banky (do hranice bez ohlásenia a zásoby trezoru). */
     public static Outcome withdraw(ServerPlayer player, long amount) {
         if (amount <= 0) return Outcome.fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
-        MinecraftServer server = player.level().getServer();
-        EconomyState state = state(server);
-        Account account = account(player);
-        TxResult result = state.centralBank().withdrawCash(state.ledger(), state.events(), account.id(), amount,
-                day(server), server.overworld().getGameTime(), null);
-        if (!result.ok()) return Outcome.fail(result.reason());
-        for (Map.Entry<Denomination, Long> e : Denomination.breakdown(amount).entrySet()) {
-            long count = e.getValue();
-            while (count > 0) {
-                int n = (int) Math.min(count, 64);
-                player.getInventory().placeItemBackInInventory(new ItemStack(EconomyContent.coin(e.getKey()), n));
-                count -= n;
-            }
-        }
-        return new Outcome(true, "realms_economy.msg.withdrawn", amount, 0);
+        return BankService.withdrawAtBranch(player, amount);
     }
 
     /** Výkup suroviny centrálnou bankou: nové peniaze na účet, zo stacku sa odoberie len vykúpené množstvo. */
@@ -120,7 +94,7 @@ public final class EconomyService {
         long day = day(server);
         EconomySavedData data = EconomySavedData.get(server);
         if (data.state().lastProcessedDay() < day) {
-            data.state().advanceTo(day, EconomyConfig.periodDays());
+            data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules());
             data.setDirty();
         }
     }

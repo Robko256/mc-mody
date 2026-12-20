@@ -3,6 +3,7 @@ package sk.realms.economy.config;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import sk.realms.economy.core.BankRules;
 import sk.realms.economy.core.BuybackRule;
 
 /**
@@ -17,6 +18,13 @@ public final class EconomyConfig {
     public static final ModConfigSpec.IntValue JOURNAL_LIMIT;
     public static final ModConfigSpec.IntValue EVENT_LIMIT;
     public static final ModConfigSpec.IntValue STATEMENT_LINES;
+    public static final ModConfigSpec.LongValue CARD_FEE;
+    public static final ModConfigSpec.LongValue TERMINAL_FEE;
+    public static final ModConfigSpec.IntValue PAYMENT_FEE_BPS;
+    public static final ModConfigSpec.LongValue ATM_DAILY_LIMIT;
+    public static final ModConfigSpec.LongValue INSTANT_LIMIT;
+    public static final ModConfigSpec.LongValue VAULT_TARGET;
+    public static final ModConfigSpec.IntValue ORDER_DELAY_DAYS;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
 
     private record RuleValues(ModConfigSpec.LongValue base, ModConfigSpec.LongValue floor,
@@ -35,6 +43,19 @@ public final class EconomyConfig {
         b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
         rule(b, "diamond", BuybackRule.DIAMOND);
         rule(b, "emerald", BuybackRule.EMERALD);
+        b.pop();
+
+        BankRules d = BankRules.DEFAULTS;
+        b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v zlatých.").push("city_bank");
+        CARD_FEE = b.comment("Poplatok za vydanie platobnej karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
+        TERMINAL_FEE = b.comment("Poplatok za vydanie platobného terminálu.").defineInRange("terminal_fee", d.terminalFee(), 0, 1_000_000L);
+        PAYMENT_FEE_BPS = b.comment("Poplatok banky z platby terminálom v bázických bodoch (100 = 1 %), platí obchodník.")
+                .defineInRange("payment_fee_bps", d.paymentFeeBps(), 0, 5_000);
+        ATM_DAILY_LIMIT = b.comment("Max. výber z bankomatov na jednu kartu za herný deň.").defineInRange("atm_daily_limit", d.atmDailyLimit(), 1, 1_000_000L);
+        INSTANT_LIMIT = b.comment("Najväčší výber v pobočke bez ohlásenia; väčší sa ohlási a mince sú pripravené neskôr.")
+                .defineInRange("instant_limit", d.instantLimit(), 1, 1_000_000L);
+        VAULT_TARGET = b.comment("Zásoba mincí v trezore, ktorú si banka každý deň doobjedná od CB.").defineInRange("vault_target", d.vaultTarget(), 0, 100_000_000L);
+        ORDER_DELAY_DAYS = b.comment("Za koľko herných dní sú ohlásené mince pripravené.").defineInRange("order_delay_days", d.orderDelayDays(), 1, 7);
         b.pop();
 
         b.comment("Evidencia").push("records");
@@ -71,6 +92,12 @@ public final class EconomyConfig {
                     : d);
         }
         return out;
+    }
+
+    public static BankRules bankRules() {
+        if (!SPEC.isLoaded()) return BankRules.DEFAULTS;
+        return new BankRules(CARD_FEE.get(), TERMINAL_FEE.get(), PAYMENT_FEE_BPS.get(), ATM_DAILY_LIMIT.get(), INSTANT_LIMIT.get(),
+                VAULT_TARGET.get(), ORDER_DELAY_DAYS.get());
     }
 
     public static int periodDays() { return SPEC.isLoaded() ? PERIOD_DAYS.get() : 7; }

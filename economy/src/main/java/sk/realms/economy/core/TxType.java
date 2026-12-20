@@ -17,7 +17,13 @@ public enum TxType {
     /** Prevod medzi účtami (platby, terminály, mzdy – ďalšie míľniky). */
     TRANSFER,
     /** Poplatok (terminál, cudzí bankomat – ďalšie míľniky). */
-    FEE;
+    FEE,
+    /** Platba kartou cez terminál: zákazník → obchodník (poplatok banke ide v tej istej transakcii). */
+    CARD_PAYMENT,
+    /** Ohlásený veľký výber: suma sa zablokuje na účte objednávok banky, mince sú pripravené na druhý deň. */
+    CASH_ORDER,
+    /** Zrušenie ohláseného výberu: zablokovaná suma sa vráti na účet. */
+    CASH_ORDER_CANCEL;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

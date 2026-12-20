@@ -22,7 +22,8 @@ import sk.realms.economy.world.EconomyService;
  * Vstupný bod modu REALMS Economy (MAGNÁT).
  *
  * <p>Fáza 1, míľnik 1: mena (zlatý), mince, účty, jedna účtovná kniha s históriou, fiktívna centrálna banka,
- * kontrolovaný vznik a zánik peňazí, výkup vzácnych surovín, pokladňa CB a denník ekonomických udalostí.</p>
+ * kontrolovaný vznik a zánik peňazí, výkup vzácnych surovín, pokladňa CB a denník ekonomických udalostí.
+ * Míľnik 2: Mestská banka (NPC) – prepážka, bankomat, trezor, platobná karta a terminál.</p>
  */
 @Mod(RealmsEconomy.MODID)
 public final class RealmsEconomy {
@@ -35,11 +36,12 @@ public final class RealmsEconomy {
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
+        sk.realms.economy.dev.BankGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.economy.client.EconomyClient.init(modBus);
         }
-        LOGGER.info("REALMS Economy načítaný (míľnik 1: peniaze a finančný základ).");
+        LOGGER.info("REALMS Economy načítaný (míľnik 2: banka, bankomat, terminál).");
     }
 }

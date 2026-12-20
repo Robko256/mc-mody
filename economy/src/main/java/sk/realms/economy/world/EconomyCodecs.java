@@ -7,9 +7,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.core.CentralBank;
+import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.EconomicEvent;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.EventJournal;
@@ -115,7 +118,57 @@ public final class EconomyCodecs {
             Codec.LONG.optionalFieldOf("next_id", 1L).forGetter(EventsData::nextId)
     ).apply(i, EventsData::new)).xmap(d -> EventJournal.restore(d.events(), d.nextId()), j -> new EventsData(j.all(), j.nextId()));
 
-    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, long lastDay) {
+    public static final Codec<CommercialBank.CashOrder> CASH_ORDER = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.fieldOf("id").forGetter(CommercialBank.CashOrder::id),
+            Codec.STRING.fieldOf("owner").forGetter(CommercialBank.CashOrder::owner),
+            Codec.STRING.fieldOf("account").forGetter(CommercialBank.CashOrder::accountId),
+            Codec.LONG.fieldOf("amount").forGetter(CommercialBank.CashOrder::amount),
+            Codec.LONG.fieldOf("ready_day").forGetter(CommercialBank.CashOrder::readyDay)
+    ).apply(i, CommercialBank.CashOrder::new));
+
+    /** Kľúče máp musia byť v NBT reťazce – čísla kariet a terminálov sa ukladajú ako text. */
+    private static final Codec<Map<Long, String>> LONG_KEY_STRING_MAP = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(
+            m -> { Map<Long, String> out = new LinkedHashMap<>(); m.forEach((k, v) -> out.put(Long.parseLong(k), v)); return out; },
+            m -> { Map<String, String> out = new LinkedHashMap<>(); m.forEach((k, v) -> out.put(Long.toString(k), v)); return out; });
+    private static final Codec<Map<Long, Long>> LONG_KEY_LONG_MAP = Codec.unboundedMap(Codec.STRING, Codec.LONG).xmap(
+            m -> { Map<Long, Long> out = new LinkedHashMap<>(); m.forEach((k, v) -> out.put(Long.parseLong(k), v)); return out; },
+            m -> { Map<String, Long> out = new LinkedHashMap<>(); m.forEach((k, v) -> out.put(Long.toString(k), v)); return out; });
+
+    private record BankCounters(long vault, long incoming, long nextCard, long nextTerminal, long nextOrder, long fees, long payments) {
+    }
+
+    private static final Codec<BankCounters> BANK_COUNTERS = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.optionalFieldOf("vault", 0L).forGetter(BankCounters::vault),
+            Codec.LONG.optionalFieldOf("incoming", 0L).forGetter(BankCounters::incoming),
+            Codec.LONG.optionalFieldOf("next_card", 1L).forGetter(BankCounters::nextCard),
+            Codec.LONG.optionalFieldOf("next_terminal", 1L).forGetter(BankCounters::nextTerminal),
+            Codec.LONG.optionalFieldOf("next_order", 1L).forGetter(BankCounters::nextOrder),
+            Codec.LONG.optionalFieldOf("fees_today", 0L).forGetter(BankCounters::fees),
+            Codec.LONG.optionalFieldOf("payments_today", 0L).forGetter(BankCounters::payments)
+    ).apply(i, BankCounters::new));
+
+    private record BankData(String id, BankCounters counters, Map<String, Long> cards, Map<Long, String> terminals,
+                            Map<Long, Long> atm, List<CommercialBank.CashOrder> orders) {
+    }
+
+    public static final Codec<CommercialBank> BANK = RecordCodecBuilder.<BankData>create(i -> i.group(
+            Codec.STRING.fieldOf("id").forGetter(BankData::id),
+            BANK_COUNTERS.fieldOf("counters").forGetter(BankData::counters),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("cards", Map.of()).forGetter(BankData::cards),
+            LONG_KEY_STRING_MAP.optionalFieldOf("terminals", Map.of()).forGetter(BankData::terminals),
+            LONG_KEY_LONG_MAP.optionalFieldOf("atm_used", Map.of()).forGetter(BankData::atm),
+            CASH_ORDER.listOf().optionalFieldOf("orders", List.of()).forGetter(BankData::orders)
+    ).apply(i, BankData::new)).xmap(d -> {
+        CommercialBank bank = new CommercialBank(d.id());
+        BankCounters c = d.counters();
+        bank.restore(c.vault(), c.incoming(), c.nextCard(), c.nextTerminal(), c.nextOrder(), c.fees(), c.payments(),
+                d.cards(), d.terminals(), d.atm(), d.orders());
+        return bank;
+    }, b -> new BankData(b.id(), new BankCounters(b.vaultCash(), b.incomingCash(), b.nextCardNumber(), b.nextTerminalId(),
+            b.nextOrderId(), b.feesToday(), b.paymentsToday()), new LinkedHashMap<>(b.cards()), new LinkedHashMap<>(b.terminals()),
+            new LinkedHashMap<>(b.atmUsedToday()), new ArrayList<>(b.orders())));
+
+    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank, long lastDay) {
     }
 
     public static final Codec<EconomyState> STATE = RecordCodecBuilder.<StateData>create(i -> i.group(
@@ -123,8 +176,11 @@ public final class EconomyCodecs {
             LEDGER.fieldOf("ledger").forGetter(StateData::ledger),
             CENTRAL_BANK.fieldOf("central_bank").forGetter(StateData::cb),
             EVENTS.fieldOf("events").forGetter(StateData::events),
+            // Schéma 1 (míľnik 1) banku nemá – vznikne nová Mestská banka s počiatočnou zásobou mincí.
+            BANK.optionalFieldOf("city_bank").forGetter(StateData::bank),
             Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay)
     ).apply(i, StateData::new)).xmap(
-            d -> new EconomyState(d.ledger(), d.cb(), d.events(), d.lastDay()),
-            s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), s.lastProcessedDay()));
+            d -> new EconomyState(d.ledger(), d.cb(), d.events(),
+                    d.bank().orElseGet(() -> EconomyState.newCityBank(EconomyConfig.bankRules())), d.lastDay()),
+            s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), Optional.of(s.cityBank()), s.lastProcessedDay()));
 }

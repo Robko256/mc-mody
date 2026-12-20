@@ -1,5 +1,7 @@
 {
   "values": [
-    "realms_economy:central_bank_counter"
+    "realms_economy:central_bank_counter",
+    "realms_economy:bank_counter",
+    "realms_economy:payment_terminal"
   ]
 }

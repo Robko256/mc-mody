@@ -31,7 +31,6 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
     private static final int BRASS = 0xFF8A6420;
 
     private Button actionButton;
-    private final Button[] withdrawButtons = new Button[CounterMenu.WITHDRAW_AMOUNTS.length];
 
     public CounterScreen(CounterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, W, H);
@@ -44,12 +43,6 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         super.init();
         actionButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.counter.action"), b -> click(CounterMenu.BUTTON_INPUT))
                 .bounds(leftPos + 150, topPos + 16, 90, 20).build());
-        for (int i = 0; i < withdrawButtons.length; i++) {
-            final int id = i + 1;
-            withdrawButtons[i] = addRenderableWidget(Button.builder(
-                            Component.translatable("realms_economy.counter.withdraw_amount", money(CounterMenu.WITHDRAW_AMOUNTS[i])), b -> click(id))
-                    .bounds(leftPos + 158, topPos + 99 + i * 13, 82, 12).build());
-        }
         refreshButtons();
     }
 
@@ -67,15 +60,11 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         CounterSnapshot s = menu.snapshot();
         if (actionButton == null) return;
         int kind = s == null ? CounterSnapshot.INPUT_NONE : s.inputKind();
-        actionButton.active = kind == CounterSnapshot.INPUT_COINS || kind == CounterSnapshot.INPUT_SELL;
+        actionButton.active = kind == CounterSnapshot.INPUT_SELL;
         actionButton.setMessage(Component.translatable(switch (kind) {
-            case CounterSnapshot.INPUT_COINS -> "realms_economy.counter.deposit";
             case CounterSnapshot.INPUT_SELL, CounterSnapshot.INPUT_LIMIT -> "realms_economy.counter.sell";
             default -> "realms_economy.counter.action";
         }));
-        for (int i = 0; i < withdrawButtons.length; i++) {
-            withdrawButtons[i].active = s != null && s.balance() >= CounterMenu.WITHDRAW_AMOUNTS[i];
-        }
     }
 
     @Override
@@ -140,8 +129,11 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             y += 10;
         }
 
-        // Výber
-        graphics.text(font, Component.translatable("realms_economy.counter.withdraw"), 158, 88, BRASS, false);
+        // Hotovosť je od míľnika 2 v Mestskej banke.
+        graphics.text(font, Component.translatable("realms_economy.counter.cash_title"), 158, 88, BRASS, false);
+        for (int i = 0; i < 4; i++) {
+            text(graphics, Component.translatable("realms_economy.counter.cash_hint." + i), 158, 100 + i * 11, 82, INK_SOFT, false);
+        }
 
         // Výsledok poslednej akcie (len ľavý stĺpec – vpravo sú tlačidlá výberu)
         if (!s.messageKey().isEmpty()) {
