@@ -1,0 +1,171 @@
+{
+	"format_version": "1.21.6",
+	"credit": "Made with Blockbench",
+	"parent": "block/block",
+	"texture_size": [
+		32,
+		32
+	],
+	"textures": {
+		"0": "realms_economy:block/dev_strongbox",
+		"particle": "realms_economy:block/dev_strongbox"
+	},
+	"elements": [
+		{
+			"name": "body",
+			"from": [
+				2,
+				0,
+				3
+			],
+			"to": [
+				14,
+				9,
+				13
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					4.5,
+					8
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						6,
+						4.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						0,
+						4.5,
+						5,
+						9
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						6,
+						0,
+						12,
+						4.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						5,
+						4.5,
+						10,
+						9
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						0,
+						9,
+						6,
+						14
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						6,
+						9,
+						12,
+						14
+					],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "lock",
+			"from": [
+				7,
+				4,
+				2.5
+			],
+			"to": [
+				9,
+				7,
+				3
+			],
+			"rotation": {
+				"angle": 0,
+				"axis": "y",
+				"origin": [
+					8,
+					5.5,
+					2.75
+				]
+			},
+			"faces": {
+				"north": {
+					"uv": [
+						12,
+						0,
+						13,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [
+						13,
+						0,
+						13.5,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [
+						12,
+						0,
+						13,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [
+						13,
+						0,
+						13.5,
+						1.5
+					],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [
+						12,
+						0,
+						13,
+						0.5
+					],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [
+						12,
+						1,
+						13,
+						1.5
+					],
+					"texture": "#0"
+				}
+			}
+		}
+	]
+}

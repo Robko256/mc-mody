@@ -1,0 +1,4 @@
+// Koreňový build REALMS: len wrapper a spoločné nastavenia. Moduly sú v podpriečinkoch (economy, ...).
+tasks.named('wrapper', Wrapper).configure {
+    distributionType = Wrapper.DistributionType.BIN
+}
