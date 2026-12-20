@@ -30,7 +30,7 @@ Minecraft zostáva hrou: skutočné budovy, stavanie blok po bloku alebo v dávk
 | Remeselnícky komplex | Kováčstvo, huta, skláreň, kamenárstvo, tehelňa, drvička + betón, farbiareň, výrobňa lukov/vláknových výrobkov, mechanická dielňa, stolárstvo/píla. Funkcie/oddelenia, nie povinné samostatné huts. |
 | Škola | Škôlka + základné vzdelávanie. |
 | Univerzitný kampus | Knižnica, odborné fakulty, výskum, alchýmia, magická akadémia/mystické miesto, bojová a lukostrelecká akadémia ako voliteľné odborné časti. Postupný rozvoj; magické/náboženské pravidlá neskôr samostatné mody. |
-| Nemocnica | Liečenie a zdravotníctvo; detaily nerozhodnuté. |
+| Zdravotnícky komplex | Nemocnica + voliteľné kúpele, liečenie, zdravotníctvo, oddych a regenerácia; detaily nemocnice a výskumu otvorené. |
 | Cirkevný komplex | Kostol/chrám, spoločenský život, krypty, pamätné steny, hrobky a evidencia úmrtí ako možnosť. Religion následne implementuje vieru a praktiky. Cintorín nemusí zaberať veľké pozemky. |
 | Kasárne | Konsolidované stráže a ubytovanie, stajne pre jazdeckých NPC. Žiadne povinné kasárenské či strážne veže pre rozširovanie územia. |
 | Prístav | Miesto námorných služieb a voliteľná lodenica; plná plavba v Maritime neskôr. |
@@ -56,7 +56,10 @@ Hradby, vstupné brány, cesty a mosty sú infraštruktúra, nie povinné samost
 ### Doplnenie populácie (20. 12. 2026)
 Podrobnosti a rozhodnutia: [Populácia – 0.2](05-population-decisions.md). Namiesto šiestich štartujú dvaja zakladajúci obyvatelia. Dohodnuté: hráčom regulovaná migrácia vrátane otvoreného príjmu pri nedostatku bývania; rozmanité vzhľady, orientácie, rodiny a osobnosti; prirodzená demografia; bezdomovectvo a opraviteľné spoločenské udalosti; emigračný úmysel s dôvodom, varovaním a možnosťou reakcie, bez simulácie dlhých trás alebo fingovanej smrti. Seniori môžu pracovať, hráč ovplyvňuje dôchodky a financovanie. Civilization má minimálny samostatný ekonomický základ, ktorý sa neskôr nahradí/deleguje cez Economy adaptér; nezavádzať druhú burzu ani paralelné zostatky. Konkrétne migračné možnosti, časový balans (návrh 1 h = 1,5 roka), sociálne udalosti, ekonomické pravidlá ešte testovať/doladiť. Logistika posledná.
 
-- Dodatočne dohodnuté: zdravie a dlhovekosť (herné potraviny, bývanie, starostlivosť, pohyb a oddych), rekreačné priestory a budúca rozšíriteľnosť o fantasy druhy. Detail druhov v World, magické zmeny života v Magic. Využiť dávkovú simuláciu, lokálne vizuálne aktivity. [Doplnenie populácie](05-population-decisions.md).
+- Dodatočne dohodnuté: zdravie a dlhovekosť (herné potraviny, bývanie, starostlivosť, pohyb a oddych), rekreačné služby v krčme a kúpeľoch (žiadne povinné parky/športoviská) a budúca rozšíriteľnosť o fantasy druhy až v World. Detail druhov v World, magické zmeny života v Magic. Využiť dávkovú simuláciu, lokálne vizuálne aktivity. [Doplnenie populácie](05-population-decisions.md).
+
+### Zamestnávanie a vzdelávanie – doplnené rozhodnutia
+Automatika obsadzuje miesta podľa kvalifikácie a potrieb mesta. NPC sa samostatne vzdelávajú, sledujú záujmy a kariérne príležitosti, menia zamestnania a rozvíjajú odbornosti cez prax a štúdium. Školy a univerzity zohľadňujú prognózu dopytu; učňovstvo je rovnocenná praktická cesta. Medicína najdrahšie odborné štúdium. Univerzita primárne pre NPC, knižnica prakticky využiteľná hráčom. Konkurenčný pracovný trh a súkromní zamestnávatelia, s autoritatívnym Economy po integrácii, nie duplikácia systému. [Podrobné rozhodnutia a otvorené kariérne mechaniky](07-employment-education-decisions.md).
 
 ## 6. Výroba a služby
 - Automaticky známe bežné platné recepty podľa povolania; nie ručne učiť všetky recepty. Komplexné kompatibilné recepty a výnimky riešiť neskôr. Nevytvárať materiál bez vstupov.

@@ -1,5 +1,5 @@
 # Civilization – zamestnávanie a vzdelávanie: návrh 0.1
-20. 12. 2026. **DRAFT, nie implementácia ani schválené rozhodnutie.** Rozpracovanie ďalšej témy po uzavretí populácie. 
+20. 12. 2026. **STARŠÍ DRAFT – aktualizovaný v [07-employment-education-decisions.md](07-employment-education-decisions.md).** Rozpracovanie ďalšej témy po uzavretí populácie. 
 
 ## 1. Pracovné miesta namiesto povinných huts
 - Inštitúcia (napr. remeselnícky komplex) má oddelenia a skutočné pracoviská, kapacita podľa priestorov, funkčného vybavenia a potrieb. Nie univerzálne obmedzenie jeden hut/jedna osoba. Pracovné miesto v dielni existuje iba ak je vytvorené a vybavené. Nezvyšovať produkciu bez vstupov.

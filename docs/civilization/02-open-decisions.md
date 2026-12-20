@@ -3,11 +3,11 @@ Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať program
 
 ## Aktuálny návrh na odsúhlasenie
 - [Populácia – rozhodnutia 0.2](05-population-decisions.md) – smer potvrdený, numerický balans a konkrétne filtre otvorené. Pôvodný 04-population-draft.md je historický návrh. Populácia koncepčne uzavretá; doplnené zdravie, rekreácia a fantasy rozšíriteľnosť. Presné filtre a balans otvorené.
-- [Zamestnávanie a vzdelávanie – návrh 0.1](06-employment-education-draft.md) – ďalšia téma na odsúhlasenie.
+- [Zamestnávanie a vzdelávanie – rozhodnutia 0.2](07-employment-education-decisions.md) – autonómia, konkurencia na trhu práce a dopytovo riadené vzdelávanie potvrdené; kariérne stupne a parametre ďalší návrh. Po uzavretí pokračovať výstavbou a územím.
 
 ## Prioritná agenda ďalších diskusií
 1. [x] Začiatok hry a populácia (smer; časový balans a konkrétne štartovacie kroky ešte testovať): založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
-2. [ ] Pracovná sila, bytový fond a vzdelávanie: talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
+2. [ ] Pracovná sila, bytový fond a vzdelávanie (smer potvrdený; doladiť kariéru, fakulty a kvalifikácie): talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
 3. [ ] Inštitúcie, výstavba, komplexy a územie: rozlíšiť organizačné oddelenie a fyzické pracovisko, kapacity, postupný rozvoj, stavebné čaty a rýchlosť, plánovanie štvrtí, prevencia kolízií, vlastné budovy, pripojenie ďalšieho pozemku, spôsoby rozširovania územia bez strážnych veží. Vymedziť potrebné funkcie prvého prototypu.
 4. [ ] Produkcia a prírodné zdroje: presné pravidlá baní (geológ, výber suroviny, denné limity, strop, definícia dňa, generovanie blokov, výpočet výnosu, ochrana pred duplikáciami, Nether baňa), lesníctvo (výsadba, čas rastu, parcely, druhy), farmy, remeslá, potraviny, udržiavanie výrobných rezerv, recepty, remeselné oddelenia.
 5. [ ] Autonómia a mestské služby: hranice oprávnení správcov, automatická práca vs rozhodnutia hráča, priority, výnimky, údržba, návrhy projektov, bežné služby pre hráča, správanie a večerný život.

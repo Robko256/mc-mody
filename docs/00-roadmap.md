@@ -33,3 +33,6 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 
 ## Postup práce
 Najprv dokončiť dizajn Civilization v samostatných diskusiách. Až po uzavretí podstatných pravidiel vytvoriť finálne zadanie pre Claude Code. Logistika posledná. Zatiaľ iba dokumentácia, nie programovanie. Každú novú schválenú zmenu zaznamenať do repozitára, neprepisovať súbežné Economy práce.
+
+## Doplnenie World (20. 12. 2026)
+Zakladateľ preferuje kompaktné regióny s bližšími mestami/osadami a rezervou územia na rozširovanie. Fantasy druhy sa pridávajú až vo World. Fyzické cudzie osady a generovanie teraz neimplementovať v Civilization; abstraktné externé organizácie/trhy koordinovať s Economy. Podrobnejšie v [dokumente rozhodnutí](civilization/07-employment-education-decisions.md).
