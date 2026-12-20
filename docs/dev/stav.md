@@ -5,7 +5,8 @@
 **Zmeny:** `client/review/ReviewCapture.java` (automatické screenshoty z reálneho klienta, len s `realms.review.capture`), run `reviewCapture` + `tools/review/capture.sh` (Xvfb), `tools/review/artifact.py`, `economy/review/ids.json`, `ReviewDataExportTest` (čísla výkupu a scenár hráča), GameTest XML report, predvolené pravidlá výkupu presunuté do `BuybackRule` (config ich len používa).
 **Testy:** JUnit 25/25, GameTest 7/7, snímanie 20 screenshotov bez chýb.
 **Opravené podľa screenshotov (pripomienka zakladateľa „text netextuje“):** kratšie texty výkupu, tlačidiel výberu a odmietnutí, tlačidlá výberu posunuté pod nadpis, správa o výsledku len v ľavom stĺpci; každý dynamický text sa pri nedostatku miesta skráti s „…“ (`CounterScreen.text`).
-**Ďalší krok:** pripomienky zakladateľa k artefaktu míľnika 1, potom míľnik 2.
+**Doplnené:** lapis vyradený z výkupu (zlúčené z PR #2); anglické texty – mena „fl.“ (florin), percentá podľa jazyka, kratšie texty; screenshoty v SK aj EN. Zakladateľ: „inak som spoko“ – míľnik 1 vizuálne schválený.
+**Ďalší krok:** zlúčiť PR #2 a #3, potom míľnik 2 podľa zadania.
 
 ## 2026-12-20 – Fáza 1, míľnik 1: peniaze a finančný základ (vetva `claude/project-thread-4krjzk`)
 **Stav:** hotové a otestované automaticky; čaká na herný test zakladateľa ([návod](test-milnik-1.md)). Rozhodnutia a návrhy: [docs/economy/20](../economy/20-milnik-1-peniaze.md).

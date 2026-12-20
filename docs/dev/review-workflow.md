@@ -9,7 +9,7 @@
 ## Postup pri každom míľniku
 1. Najprv vizuál/mechanika, potom pripomienky, úprava, testy, hrateľný build.
 2. `./gradlew build` a `./gradlew :economy:runGameTestServer` (JUnit + GameTest; GameTest zapisuje XML do `build/test-results/gametest`).
-3. `tools/review/capture.sh` – **skutočné screenshoty z Minecraft klienta v cloude** (Xvfb + Mesa llvmpipe, ~1 min). Scenár je v `client/review/ReviewCapture.java`: každý blok modu z 5 strán, predmety v inventári, obrazovky v stavoch vyvolaných skutočnými tlačidlami. Beží len s vlastnosťou `realms.review.capture` (run `reviewCapture`), v hre nikdy.
+3. `tools/review/capture.sh [modul] ["sk_sk en_us"]` – **skutočné screenshoty z Minecraft klienta v cloude** (Xvfb + Mesa llvmpipe, ~1 min). Scenár je v `client/review/ReviewCapture.java`: každý blok modu z 5 strán, predmety v inventári, obrazovky v stavoch vyvolaných skutočnými tlačidlami. Beží len s vlastnosťou `realms.review.capture` (run `reviewCapture`), v hre nikdy. Snímky sa robia v slovenčine aj angličtine (`build/review-captures/<jazyk>/`).
 4. `python3 -I tools/review/artifact.py economy "<názov>" /mnt/project-files/<modul>/<milnik>/nahlad-z-hry.html` → jeden HTML súbor, ktorý sa vytvorí ako artefakt v Claude (súkromný, nič sa nezverejňuje).
 5. ID prvkov: `<modul>/review/ids.json` (nový blok/predmet/obrazovka/mechanika = nové ID, existujúce sa nemenia).
 6. Čísla mechaník berie artefakt z testu `ReviewDataExportTest` (rovnaký kód ako v hre, žiadna druhá simulácia v JS).

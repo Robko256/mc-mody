@@ -21,6 +21,9 @@ Stav k 2026-12-20. Implementované vo vetve `claude/project-thread-4krjzk`. Čí
 7. **Sadzba CB:** počiatočná 3,00 % (nastaviteľná). Kým neexistuje trh a košík cien, sadzba sa len oznamuje raz za 7 dní; úprava podľa inflácie príde s trhom.
 8. **Ochrana proti falošným/duplikovaným minciam:** vložiť sa dá najviac toľko mincí, koľko CB vydala (hotovosť v obehu). Pokus nad túto hranicu sa odmietne a zaeviduje.
 
+## Návrh Claude – angličtina (20.12.2026, platí, ak zakladateľ nenamietne)
+- Mena v angličtine „florin“, skratka „fl.“ (historický anglický ekvivalent zlatého); percentá s desatinnou bodkou. Všetky texty majú SK aj EN verziu, overené na screenshotoch z hry.
+
 ## Technický základ pre ďalšie míľniky
 - `core/Ledger` – jedna podvojná účtovná kniha: atomické transakcie s viacerými nohami (poplatky terminálov), ID požiadavky proti dvojitému zápisu, história transakcií, invariant súčet = 0.
 - Druhy účtov: hráč, domácnosť, firma, banka, systém (CB). Na ne sa napoja bankomaty, terminály, banky, trhovisko, firmy, burza.
