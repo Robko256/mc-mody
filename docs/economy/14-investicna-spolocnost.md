@@ -38,4 +38,12 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 | Komoditný | suroviny z trhu + kovy sveta | pomer surovín a kovov | 5–6 |
 - Vyradené: vysokovýnosový, fond fondov, tematický. Developerský zlúčený s realitným, vzácne kovy s komoditným.
 - **Dividendy:** samostatný dividendový fond nie je; pri každom fonde si spoločnosť zvolí, či výnos vypláca (distribučný) alebo ho necháva vo fonde (akumulačný).
-- **Private equity a fondy kvalifikovaných investorov (FKI)** – hedge, private credit, VC a ďalšie – samostatne, rozpracované.
+- **Zakladateľ: fondov je priveľa** – katalóg treba zredukovať na pár (návrh nižšie).
+
+## Private equity a fondy kvalifikovaných investorov (FKI)
+1. **Kto smie do FKI:** vysoký minimálny vklad a len firmy, poisťovne, mestá, hráči a bohaté NPC domácnosti. **Výnimka:** do PE môžu aj chudobnejší (nižšie minimum) – ak to spoločnosť povolí.
+2. **Riadenie PE:** kombinácia – vlastník osobne kupuje a spravuje vybrané firmy (menu krokov: zatvoriť stratové pobočky, predať majetok, zlúčiť, zmeniť ceny, vymeniť vedenie); zvyšok fondu riadi NPC správca algoritmom a náhodou, aby vlastník nemusel spravovať celý fond. Výsledok závisí od schopností manažéra a trhu.
+3. **Koniec PE:** akákoľvek možnosť – predaj (hráč, NPC magnát, firma), vstup na burzu; životnosť fondu voliteľná.
+4. **VC:** voliteľné – časť investícií môže byť reálna firma v hre, časť len náhoda (abstraktná investícia).
+5. **Hedge fond:** otvorené – zakladateľ potrebuje vysvetlenie.
+6. **Výber z FKI:** podľa typu (oknom alebo až na konci životnosti); výber mimo okna len s vysokým poplatkom (vzor PARTNERS).
