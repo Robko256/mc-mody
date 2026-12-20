@@ -1,0 +1,16 @@
+# Civilization – autonómia a mestské služby: návrh 0.1
+20. 12. 2026. Brainstorming, nie implementácia. Logistika posledná.
+
+## Schválené rozhodnutie zakladateľa
+Správcovia majú dva voliteľné režimy riadenia:
+- **B – Obmedzená autonómia:** samostatné rozhodovanie v rámci prideleného rozpočtu a právomocí.
+- **C – Úplná autonómia:** samostatný chod a rozvoj mesta podľa strategických cieľov hráča v rámci fyzických možností a herných pravidiel.
+
+Samostatný poradný režim A, v ktorom každé rozhodnutie vyžaduje súhlas hráča, sa nezaradí medzi schválené režimy. Úplná autonómia neznamená neobmedzené zdroje, výnimku zo survival pravidiel ani automatickú stratu vlastníctva. Presný model schvaľovania výnimiek a nastavovania režimov zostáva otvorený.
+
+## Pracovné návrhy (na diskusiu, neschválené)
+- Správca mesta koordinuje bežný chod; riaditeľ podniku výrobu, pracovníkov a rozvoj prevádzky; mestský architekt pripravuje projekty; správca nehnuteľností kapacitu a údržbu bývania; rektor výučbu a výskum. Ide o funkcie/pozície v existujúcich inštitúciách, nie povinné nové budovy. Presný katalóg a kvalifikácie otvorené.
+- B: rutinné úlohy, nákupy, personálne zmeny a schválené projekty v pridelených medziach; návrhy väčších zmien pre vlastníka. C: rozpoznanie potrieb, výber priorít, návrh a realizácia projektov podľa stanovených cieľov, disponibilných zdrojov a povolených územných zón. Limity rozpočtov/právomocí a ochrana hráčových stavieb doladiť. Economy autoritatívne transakcie, Civilization pracoviská, materiál a fyzické stavby; Governance zákony.
+- Návrh umožniť vlastníkovi meniť režim jednotlivo pre mesto/podnik/inštitúciu, prerušiť či zrušiť projekt, vidieť dôvod rozhodnutia, vopred rezervované a spotrebované materiály. Nevyžadovať LLM počas hry.
+- Navrhnúť obmedzenia významných transakcií a zásahov (dlh, predaj majetku, nové územie, búranie, presuny rozpočtu); konkrétne hranice musí schváliť zakladateľ. Bez nekontrolovanej spotreby, duplicity, prepisovania chránených stavieb a vynútenej kompletnej sebestačnosti obchodného mesta.
+- Mestské služby, údržba, krčmy, spoločenský život, možnosti hráča, predvolený režim a rozsah automatického rozhodovania zatiaľ otvorené. Konkrétne parametre neskôr testovať.
