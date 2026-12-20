@@ -1,5 +1,5 @@
 # Civilization – výstavba, architektúra a územie: návrh 0.1
-20. 12. 2026. **DRAFT – na odsúhlasenie.** Zakladateľ sa po preskúmaní aktuálnych koncepčných dokumentov Economy vrátil k brainstormingu Civilization. Bez programovania. Nezasahovať do rozpracovanej Economy. Hranice vychádzajú z docs/economy/09-firmy.md a 11-nehnutelnosti.md k revízii d411434dcade034b15910a3c6d335ceee980f048; nepredpokladať existenciu hotového kódu.
+20. 12. 2026. **KONCEPČNE SCHVÁLENÉ – konkrétny balans a technické detaily otvorené.** Zakladateľ sa po preskúmaní aktuálnych koncepčných dokumentov Economy vrátil k brainstormingu Civilization. Bez programovania. Nezasahovať do rozpracovanej Economy. Hranice vychádzajú z docs/economy/09-firmy.md a 11-nehnutelnosti.md k revízii d411434dcade034b15910a3c6d335ceee980f048; nepredpokladať existenciu hotového kódu.
 
 ## 1. Budova, pozemok, funkcia
 - Oddeliť fyzickú stavbu, parcelu, vlastníctvo, inštitúciu a pracovisko. Jedna budova môže mať viac oddelení/prevádzok a jedna inštitúcia viac priestorov. Kapacita vychádza z funkčného vybavenia a použiteľných priestorov, nie povinného päťúrovňového hut-u. Výstavba nemá vyžadovať veľké komplexy na začiatku. Po splnení minimálnych požiadaviek môže napr. banka fungovať z vhodnej malej kancelárie aj z monumentálneho paláca; estetika a komfort ovplyvňujú vhodné herné ukazovatele, nie automatické neobmedzené buffy.
@@ -32,3 +32,9 @@
 - Parcely/rozšírenie územia (voľné označenie vs. geodet a poplatok/náklady; iné pravidlá v Governance), možnosť návrhu celých ulíc a štvrtí.
 - Funkčné kapacity vs. vizuál/komfort, automatické rozširovanie pod správcom a práva developera.
 - Finálny technický postup integrácie katastra, čiat, fyzických materiálov a ochrany zostáva otvorený; žiadny runtime výsledok netestovaný. Logistika posledná.
+
+## Rozhodnutia zakladateľa (20. 12. 2026)
+- Automatická príprava terénu podľa vybranej stavby: systém určí orientáciu, potrebné základy/výkopy a vhodnú úpravu vo vymedzenej schválenej oblasti. Pred potvrdením ukáže rozsah a kolízie, zásahy mimo parcely/rozsiahle rizikové zmeny neprepisovať bez výslovného schválenia. Hráč sa nezaoberá manuálnym nivelovaním, automaticky sa prispôsobuje stavba aj terén v bezpečných medziach.
+- Registrácia vlastnej alebo existujúcej stavby ako funkčnej budovy potvrdená; overí sa funkčné vybavenie, prístup, kapacita a vlastníctvo. Hráč nemusí používať iba predlohy.
+- Automatický návrh celých štvrtí/ulíc potvrdený; hráč vyznačí územie/zámer, architekt/plánovač pripraví usporiadanie a staviteľský úrad/developer vykoná schválenú výstavbu. Zachovať možnosť upraviť návrh, žiadny povinný individuálny placement. Nevyžaduje generatívne AI počas hrania, využije predlohy a plánovací algoritmus; komplexné automatické návrhy až po funkčnom stavebnom základe.
+- Koncepčne uzavreté, detaily balansu a technická implementácia neskôr. Nasleduje výroba a prírodné zdroje, logistika posledná.

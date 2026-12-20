@@ -46,6 +46,8 @@ Hradby, vstupné brány, cesty a mosty sú infraštruktúra, nie povinné samost
 - Ilustračné, neschválené časy: menšia/stredná radnica jeden začiatočník 30 min, skúsený 15 min, 3 stavitelia 8 min, 5 skúsených 4 min. Veľký hrad môže trvať hodiny. Testovať balans, nepredstierať nameraný výkon.
 - Pracovníci fyzicky pracujú, bloky umiestňovať v obmedzených dávkach. Projekt nedokončiť bez skutočne spotrebovaných materiálov. Pri zlyhaní pathfindingu bezpečné preplánovanie/náhrada, bez teleportovania do nebezpečia a bez blokovania celého mesta jedným NPC.
 
+**Doplnenie – potvrdené 20. 12. 2026:** Automatická príprava terénu podľa vybranej šablóny, registrácia vlastnej/už existujúcej stavby a automatický návrh celých ulíc a štvrtí (hráč určí cieľ a schváli návrh). [Podrobnosti](08-construction-planning-draft.md). Konkrétne parametre a technické hranice ešte testovať.
+
 ## 5. Obyvatelia, bývanie a vzdelávanie
 **Dohodnuté:** migrácia a nábor, pôrody aj úmrtia. Žiadne nejasné umelé populačné obmedzenia. Bývanie podľa skutočnej kapacity/funkcie, nie 1 obyvateľ za úroveň obytného domu. Automatické priraďovanie bývania blízko práce, s manuálnou možnosťou a zachovaním domácností. Návrh: dočasná ubytovňa pri nedostatku, jasný prehľad dostupnej kapacity. Rôzne typy obydlí a vyššia kvalita ako komfort, nie umelý limit produktivity.
 - Návrh kapacít: dom 2–4, mestský dom 6–10, ubytovňa 12–20, luxusné sídlo 4–8. Ilustrácie, nie schválené čísla.

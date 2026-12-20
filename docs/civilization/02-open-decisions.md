@@ -2,18 +2,19 @@
 Aktualizácia 20. 12. 2026. Toto je handoff pre nový chat; nezačínať programovať. Používateľ chce logistiku riešiť až úplne na konci. V nasledujúcich diskusiách uzatvárať mechaniku po mechanike, ponúknuť zrozumiteľné varianty a konkrétne príklady, protinávrhy. Po súhlase rozhodnutia zapísať do 01-design.md a aktualizovať tento zoznam. Neopakovať starý brainstorming a neukladať súhlas asistenta ako schválenie zakladateľa.
 
 ## Stav: brainstorming Civilization obnovený
-Zakladateľ 20. 12. 2026 potvrdil návrat k Civilization po preskúmaní rozpracovaných Economy dokumentov. Dostatočný koncepčný základ existuje; Economy implementácia nie je overená. Pokračovať výstavbou a územným plánovaním, logistika posledná. Zatiaľ bez programovania. Pri implementácii skontrolovať skutočné ekonomické rozhrania.
+Zakladateľ 20. 12. 2026 potvrdil návrat k Civilization po preskúmaní rozpracovaných Economy dokumentov. Dostatočný koncepčný základ existuje; Economy implementácia nie je overená. Výstavba a územné plánovanie koncepčne schválené; pokračovať výrobou a prírodnými zdrojmi. Logistika posledná. Zatiaľ bez programovania. Pri implementácii skontrolovať skutočné ekonomické rozhrania.
 
 ## Aktuálny návrh na odsúhlasenie
 - [Populácia – rozhodnutia 0.2](05-population-decisions.md) – smer potvrdený, numerický balans a konkrétne filtre otvorené. Pôvodný 04-population-draft.md je historický návrh. Populácia koncepčne uzavretá; doplnené zdravie, rekreácia a fantasy rozšíriteľnosť. Presné filtre a balans otvorené.
 - [Zamestnávanie a vzdelávanie – rozhodnutia 0.2](07-employment-education-decisions.md) – autonómia, konkurencia na trhu práce a dopytovo riadené vzdelávanie potvrdené; jednoduchý profesijný kariérny postup, manažérska vetva, benefity a zdravotníctvo potvrdené koncepčne; konkrétne stupne a balans doladiť. Pokračovať výstavbou a územím až po návrate k Civilization.
 
-- [Výstavba a územie – návrh 0.1](08-construction-planning-draft.md) – aktuálny pracovný návrh na odsúhlasenie.
+- [Výstavba a územie – návrh 0.1](08-construction-planning-draft.md) – koncepčný smer schválený (automatická príprava terénu, existujúce stavby, automatické štvrte).
+- [Výroba a prírodné zdroje – návrh 0.1](09-production-resources-draft.md) – aktuálna téma.
 
 ## Prioritná agenda ďalších diskusií
 1. [x] Začiatok hry a populácia (smer; časový balans a konkrétne štartovacie kroky ešte testovať): založenie osady, prví ľudia, nábor, migrácia, pôrody, smrť, starnutie, herný čas, obmedzené kapacity, prepojenie živého sveta na abstraktný stav. Ako vyzerá prvých 30 minút/2 hodiny/10 hodín?
 2. [x] Pracovná sila, bytový fond a vzdelávanie (koncepčný smer potvrdený; parametre kariéry a kvalifikácie na doladenie): talent/zručnosti, učni a majstri, škôlka/škola/univerzita; zamestnávanie podľa schopností a automatika; otázka domácností a komfortu; tempo učenia a pracovného života; interoperabilita s inými modmi.
-3. [ ] Inštitúcie, výstavba, komplexy a územie: rozlíšiť organizačné oddelenie a fyzické pracovisko, kapacity, postupný rozvoj, stavebné čaty a rýchlosť, plánovanie štvrtí, prevencia kolízií, vlastné budovy, pripojenie ďalšieho pozemku, spôsoby rozširovania územia bez strážnych veží. Vymedziť potrebné funkcie prvého prototypu.
+3. [x] Inštitúcie, výstavba, komplexy a územie (koncepčne schválené; detaily balansu neskôr): rozlíšiť organizačné oddelenie a fyzické pracovisko, kapacity, postupný rozvoj, stavebné čaty a rýchlosť, plánovanie štvrtí, prevencia kolízií, vlastné budovy, pripojenie ďalšieho pozemku, spôsoby rozširovania územia bez strážnych veží. Vymedziť potrebné funkcie prvého prototypu.
 4. [ ] Produkcia a prírodné zdroje: presné pravidlá baní (geológ, výber suroviny, denné limity, strop, definícia dňa, generovanie blokov, výpočet výnosu, ochrana pred duplikáciami, Nether baňa), lesníctvo (výsadba, čas rastu, parcely, druhy), farmy, remeslá, potraviny, udržiavanie výrobných rezerv, recepty, remeselné oddelenia.
 5. [ ] Autonómia a mestské služby: hranice oprávnení správcov, automatická práca vs rozhodnutia hráča, priority, výnimky, údržba, návrhy projektov, bežné služby pre hráča, správanie a večerný život.
 6. [ ] Progres, špecializácia a vlastníctvo: rozvoj osady do veľkomesta bez povinných výrobných odvetví, zapojenie súkromných podnikov, oprávnenia, ekonomický prístav, univerzitné mesto. Samostatne testovať bez Economy; integračné hranice neskôr zosúladiť s aktuálnym kódom.
