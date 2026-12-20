@@ -37,4 +37,24 @@ class AssetIntegrityTest {
             }
         }
     }
+
+    @Test
+    void slovakAndEnglishTranslationsHaveSameKeys() throws IOException {
+        JsonObject sk = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/sk_sk.json"))).getAsJsonObject();
+        JsonObject en = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/en_us.json"))).getAsJsonObject();
+        assertEquals(sk.keySet(), en.keySet(), "sk_sk a en_us majú rozdielne kľúče");
+    }
+
+    @Test
+    void everyItemDefinitionPointsToExistingModel() throws IOException {
+        try (Stream<Path> items = Files.list(ASSETS.resolve("items"))) {
+            for (Path item : items.toList()) {
+                String model = JsonParser.parseString(Files.readString(item)).getAsJsonObject()
+                        .getAsJsonObject("model").get("model").getAsString();
+                assertTrue(model.startsWith("realms_economy:"), item + " -> " + model);
+                Path json = ASSETS.resolve("models").resolve(model.substring("realms_economy:".length()) + ".json");
+                assertTrue(Files.exists(json), item + " -> chýba " + json);
+            }
+        }
+    }
 }
