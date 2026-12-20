@@ -23,30 +23,16 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 - **Výpočet:** hodnota fondu raz za herný deň z pomeru a pohybu zložiek – *pevné* (peňažný trh podľa sadzby centrálnej banky), *z hry* (ceny, ktoré hra aj tak pozná: burza, trhovisko, automat cien), *náhodné* (vonkajší svet; jedno náhodné číslo za deň pre všetkých). Nič sa nesimuluje navyše.
 - **Zaistený fond:** zaistenie je pomer – väčšina v peňažnom trhu, ktorý nikdy neklesne; pomer nejde posunúť tak, aby bezpečná časť nestačila na vrátenie vkladu. Dlhopisy miest nie sú bezpečná časť.
 
-### Dohodnuté – katalóg bežných fondov
-| Fond | Predvolený pomer | Čo sa dá posunúť | Riziko |
-|---|---|---|---|
-| Peňažný | 100 % peňažný trh | – | 1 |
-| Zaistený | 80 % peňažný trh / 20 % akcie | bezpečná časť má spodnú hranicu | 2 |
-| Mestský dlhopisový | dlhopisy miest | – | 2 |
-| Firemný dlhopisový | dlhopisy firiem | bezpečnejšie / rizikovejšie firmy | 3 |
-| Akciový domáci | akcie z burzy | veľké / malé firmy | 5 |
-| Indexový | kopíruje burzu | celá burza / odvetvie | 5 |
-| Svetový akciový | svetové akcie (náhodné) | – | 5 |
-| Vyvážený | 50 % dlhopisy / 50 % akcie | pomer | 4 |
-| Realitný | nehnuteľnosti + výstavba | pomer hotové / výstavba | 3–5 |
-| Komoditný | suroviny z trhu + kovy sveta | pomer surovín a kovov | 5–6 |
-- Vyradené: vysokovýnosový, fond fondov, tematický. Developerský zlúčený s realitným, vzácne kovy s komoditným.
-- **Dividendy:** samostatný dividendový fond nie je; pri každom fonde si spoločnosť zvolí, či výnos vypláca (distribučný) alebo ho necháva vo fonde (akumulačný).
-- **Zakladateľ: fondov je priveľa** – katalóg treba zredukovať na pár (návrh nižšie).
-
-## Private equity a fondy kvalifikovaných investorov (FKI)
-1. **Kto smie do FKI:** vysoký minimálny vklad a len firmy, poisťovne, mestá, hráči a bohaté NPC domácnosti. **Výnimka:** do PE môžu aj chudobnejší (nižšie minimum) – ak to spoločnosť povolí.
-2. **Riadenie PE:** kombinácia – vlastník osobne kupuje a spravuje vybrané firmy (menu krokov: zatvoriť stratové pobočky, predať majetok, zlúčiť, zmeniť ceny, vymeniť vedenie); zvyšok fondu riadi NPC správca algoritmom a náhodou, aby vlastník nemusel spravovať celý fond. Výsledok závisí od schopností manažéra a trhu.
-3. **Koniec PE:** akákoľvek možnosť – predaj (hráč, NPC magnát, firma), vstup na burzu; životnosť fondu voliteľná.
-4. **VC:** voliteľné – časť investícií môže byť reálna firma v hre, časť len náhoda (abstraktná investícia).
-5. **Hedge fond:** otvorené – zakladateľ potrebuje vysvetlenie.
-6. **Výber z FKI:** podľa typu (oknom alebo až na konci životnosti); výber mimo okna len s vysokým poplatkom (vzor PARTNERS).
+### Dohodnuté – 5 bežných fondov
+| Fond | Vznikol zlúčením | Nastavenie |
+|---|---|---|
+| Peňažný | peňažný | – (bezpečný, ako sporenie) |
+| Dlhopisový | mestský + firemný | pomer mestá / firmy |
+| Akciový | domáci + svetový + indexový | pomer domáce / svetové (svetové = náhoda), prepínač „kopíruj burzu“ |
+| Zmiešaný | vyvážený + zaistený + komoditný | pomer dlhopisy / akcie / suroviny, prepínač „zaistenie“ (bezpečná časť má spodnú hranicu) |
+| Realitný | realitný + developerský | pomer hotové budovy / výstavba |
+- Pri každom fonde voľba: výnos vyplácať (distribučný) alebo nechať vo fonde (akumulačný).
+- Vyradené ako samostatné fondy: vysokovýnosový, dividendový, fond fondov, tematický.
 
 ## Fondy kvalifikovaných investorov (FKI) a private equity
 - **Katalóg FKI (dohodnuté, všetky):** private equity, rizikový kapitál (VC), private credit, hedge fond, infraštruktúrny (cesty, prístavy, mosty; mesto spláca z poplatkov a mýta), problémové dlhy (kúpa zlých úverov od bánk so zľavou, vymáhanie cez exekútora).
@@ -55,4 +41,4 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 - **Koniec PE:** akákoľvek možnosť – predaj kupcovi, vstup na burzu, životnosť fondu s nútenym predajom – voľba spoločnosti.
 - **VC:** voľba – časť investícií sú skutočné firmy v hre, časť čistá náhoda.
 - **Výber peňazí z FKI:** podľa typu (hedge a private credit v okne, PE a VC na konci životnosti); mimo okna len s vysokým poplatkom (vzor PARTNERS).
-- **Hedge fond:** zakladateľ potrebuje vysvetlenie, rozhodnutie otvorené.
+- **Hedge fond:** na začiatku len **arbitráž** – zarába na rozdieloch cien medzi mestami a trhmi (napojené na obchod medzi mestami). Short, long/short a páka možno neskôr.
