@@ -34,3 +34,5 @@ Fantasy druhy až World; Civilization ich teraz nepridáva. Zdravie, oddych, pra
 
 ## Schválené doplnenie: medzimestská migrácia
 NPC majú sami migrovať medzi sídlami vlastnej civilizácie podľa potrieb sídiel a želanej skladby obyvateľov, bez ručného mikromanažmentu. [Rozpracovanie a otvorené detaily](01-design.md#medzimestská-migrácia--schválené-doplnenie). Presný mechanizmus ešte nie je schválený.
+
+**Potvrdenie zakladateľa (ďalšia reakcia):** spoločný pracovný trh civilizácie, dobrovoľné rozhodovanie NPC o presťahovaní aj s domácnosťou, zohľadnenie pracovných príležitostí, miezd, bývania, benefitov a kvality verejných služieb; mestá medzi sebou súťažia o odborníkov. Strategické ciele skladby obyvateľstva nie sú okamžité povinné kvóty; migrácia sa má priebežne prispôsobovať, s možným prirodzeným odlivom talentov. Presné váhy, intervaly, pravidlá pre kritické profesie a technický presun zostávajú na návrh/testovanie.
