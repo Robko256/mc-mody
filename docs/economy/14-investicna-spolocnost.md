@@ -47,3 +47,12 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 4. **VC:** voliteľné – časť investícií môže byť reálna firma v hre, časť len náhoda (abstraktná investícia).
 5. **Hedge fond:** otvorené – zakladateľ potrebuje vysvetlenie.
 6. **Výber z FKI:** podľa typu (oknom alebo až na konci životnosti); výber mimo okna len s vysokým poplatkom (vzor PARTNERS).
+
+## Fondy kvalifikovaných investorov (FKI) a private equity
+- **Katalóg FKI (dohodnuté, všetky):** private equity, rizikový kapitál (VC), private credit, hedge fond, infraštruktúrny (cesty, prístavy, mosty; mesto spláca z poplatkov a mýta), problémové dlhy (kúpa zlých úverov od bánk so zľavou, vymáhanie cez exekútora).
+- **Kto smie:** vysoký minimálny vklad a len firmy, poisťovne, mestá, hráči a bohaté NPC domácnosti. **Výnimka:** do PE sa majú dostať aj chudobnejší (napr. nižšie minimum pri PE) – doladiť.
+- **Riadenie PE:** fond riadi NPC správca algoritmom/RNG; vlastník si navyše vyberá firmy, ktoré osobne kúpi a spravuje (menu krokov: zatvoriť stratové pobočky, predať majetok, zlúčiť, zmeniť ceny, vymeniť vedenie). Výsledok závisí od schopností manažéra a trhu.
+- **Koniec PE:** akákoľvek možnosť – predaj kupcovi, vstup na burzu, životnosť fondu s nútenym predajom – voľba spoločnosti.
+- **VC:** voľba – časť investícií sú skutočné firmy v hre, časť čistá náhoda.
+- **Výber peňazí z FKI:** podľa typu (hedge a private credit v okne, PE a VC na konci životnosti); mimo okna len s vysokým poplatkom (vzor PARTNERS).
+- **Hedge fond:** zakladateľ potrebuje vysvetlenie, rozhodnutie otvorené.
