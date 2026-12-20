@@ -18,14 +18,28 @@ Stav k 2026-12-20. Platí: licencia (s.r.o. alebo a.s.), majetok klientov oddele
 8. **Riziko:** známka 1–7 (vypočíta systém); NPC klienti majú povahu (opatrný 1–3, chamtivý 5–7).
 9. **Private equity:** teraz kupuje firmy na trhu, mení vedenie, reštrukturalizuje a predáva; s Civilization aj mestské inštitúcie (baňa, prístav, statok zadlžených miest).
 
-## Fondy ako stavebnica
-- **Dohodnuté:** spoločnosť si môže poskladať vlastný fond zo stavebných kociek (zakladateľov nápad); hra ponúka aj hotové šablóny fondov (pre NPC spoločnosti a začiatočníkov). Riziko 1–7 vypočíta systém zo zloženia.
-- **Dohodnuté – zaistený fond:** zaistenie nie je sľub, ale zloženie. Väčšina peňazí v kockách, ktoré nikdy neklesnú pod nulu (poukážky centrálnej banky, peňažný trh); riziková časť môže stratiť všetko a vklad sa aj tak vráti. Systém nepustí fond medzi zaistené, ak bezpečná časť nestačí. Dlhopisy miest nie sú bezpečná časť (mesto môže skrachovať).
-- **Dohodnuté – zdroje pohybu a výkon:** každá kocka má jeden zdroj pohybu – *pevné* (sadzba centrálnej banky), *hra* (ceny, ktoré hra aj tak pozná: burza, trhovisko, automat cien, zisky a krachy firiem), *RNG* (vonkajší svet; jedno náhodné číslo za herný deň pre celú kocku, nie pre fond). Hodnota fondov sa prepočíta raz za herný deň z existujúcich cien – nesimulovať nič navyše.
+## Fondy – pevný katalóg s pomerom
+- **Dohodnuté:** fondy sa neskladajú zo stavebných kociek (zrušené – príliš náročné). Hra má katalóg fondov; každý má **predvolený pomer zložiek**, ktorý môže spoločnosť posúvať (napr. vyvážený 50/50 → 30/70). Riziko 1–7 sa prepočíta samo.
+- **Výpočet:** hodnota fondu raz za herný deň z pomeru a pohybu zložiek – *pevné* (peňažný trh podľa sadzby centrálnej banky), *z hry* (ceny, ktoré hra aj tak pozná: burza, trhovisko, automat cien), *náhodné* (vonkajší svet; jedno náhodné číslo za deň pre všetkých). Nič sa nesimuluje navyše.
+- **Zaistený fond:** zaistenie je pomer – väčšina v peňažnom trhu, ktorý nikdy neklesne; pomer nejde posunúť tak, aby bezpečná časť nestačila na vrátenie vkladu. Dlhopisy miest nie sú bezpečná časť.
 
-### Návrh – kocky (čaká na schválenie)
-Pevné: poukážky centrálnej banky (1), peňažný trh (1). Hra: dlhopisy miest (2), dlhopisy firiem (3), priame úvery firmám (4), akcie z burzy (5), nehnuteľnosti (3), developerské projekty (5), suroviny z trhu (6), neverejné firmy – PE/VC (7). RNG: svetové akcie (5), svetové dlhopisy (3), vzácne kovy sveta (5). Iné fondy (podľa fondu).
-Prepínače fondu: filter (odvetvie, región, veľkosť, dividenda), riadenie (NPC správca / kopíruje index), zaistenie, výber peňazí.
-
-### Návrh – šablóny fondov (čaká na schválenie)
-Peňažný (1), zaistený (2), mestský dlhopisový (2), firemný dlhopisový (3), vysokovýnosový (5), akciový domáci (5), dividendový (4), indexový (5), svetový akciový (5, RNG), vyvážený (4), realitný (3), developerský (5), komoditný (6), vzácne kovy (5, RNG), fond fondov (4), private equity (7), tematický (6). Menový a penzijný neskôr.
+### Návrh – katalóg fondov (čaká na schválenie)
+| Fond | Predvolený pomer | Čo sa dá posunúť | Riziko |
+|---|---|---|---|
+| Peňažný | 100 % peňažný trh | – | 1 |
+| Zaistený | 80 % peňažný trh / 20 % akcie | bezpečná časť má spodnú hranicu | 2 |
+| Mestský dlhopisový | dlhopisy miest | – | 2 |
+| Firemný dlhopisový | dlhopisy firiem | bezpečnejšie / rizikovejšie firmy | 3 |
+| Vysokovýnosový | dlhopisy slabších firiem | – | 5 |
+| Akciový domáci | akcie z burzy | veľké / malé firmy | 5 |
+| Dividendový | akcie s dividendou | – | 4 |
+| Indexový | kopíruje burzu | celá burza / odvetvie | 5 |
+| Svetový akciový | svetové akcie (náhodné) | – | 5 |
+| Vyvážený | 50 % dlhopisy / 50 % akcie | pomer | 4 |
+| Realitný | nehnuteľnosti | – | 3 |
+| Developerský | výstavba | – | 5 |
+| Komoditný | suroviny z trhu | pomer surovín | 6 |
+| Vzácne kovy | kovy sveta (náhodné) | – | 5 |
+| Fond fondov | iné fondy | pomer fondov | 4 |
+| Private equity | neverejné firmy | – | 7 |
+| Tematický | akcie jedného odvetvia | odvetvie | 6 |
