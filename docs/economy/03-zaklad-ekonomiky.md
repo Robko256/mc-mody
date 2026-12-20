@@ -10,7 +10,7 @@ Stav k 2026-12-20 (uzavreté). Čísla a úrovne cien sú ilustratívne.
    - Mince sa vyberajú v **pobočke alebo bankomate**; cudzí bankomat účtuje poplatok. Sieť pobočiek a bankomatov je hlavná konkurenčná výhoda.
    - Hotovosť je obmedzená: banka má len mince objednané od centrálnej banky; veľký výber treba ohlásiť vopred.
 3. **Účty:** domácnosti + významné osoby (podnikateľ, šľachta, vedúci).
-4. **Právne formy:** živnosť, jednoosobová s.r.o., s.r.o., akciová spoločnosť podľa voľby hráča; líšia sa cenou, imaním a ručením. Finančné inštitúcie majú **špeciálnu drahú formu**: banka (najvyššie imanie, povinné rezervy v CB, verejný prehľad), poisťovňa (rezervy na škody, verejný prehľad), investičná spoločnosť (majetok klientov oddelený). Podmienky = licencia (bod 12).
+4. **Právne formy:** živnosť, jednoosobová s.r.o., s.r.o., akciová spoločnosť podľa voľby hráča; líšia sa cenou, imaním a ručením. Finančné inštitúcie majú **špeciálnu drahú formu**: banka (najvyššie imanie, povinné rezervy v CB, verejná výška kapitálu), poisťovňa (rezervy na škody), investičná spoločnosť (majetok klientov oddelený). Podmienky = licencia (bod 12).
 5. **Ceny:** trh – predaj mestu podľa zásob, veľké obchody cez knihu objednávok.
 6. **Mzdy:** najprv naturálne, peňažné s rastom mesta.
 7. **Platby mestu:** teraz len poplatky (trh, mýto, nájom). Dane a clá prinesie Governance.
