@@ -85,6 +85,8 @@ Automatika obsadzuje miesta podľa kvalifikácie a potrieb mesta. NPC sa samosta
 - Mestské, súkromné a spoločné vlastníctvo; hráč môže vlastniť baňu, stavebnú firmu alebo iný podnik bez vlastného celého mesta. Neskôr Economy rieši ceny/obchod/kapitál, Governance vlastní právne pravidlá. Presné vlastníctvo, oprávnenia a integrácia otvorené.
 - Návrh pre samotný runtime: diagnostika a testovacie/repair nástroje pre vývojára, oddelené od bežného survival hrania. Zakladateľ sa nimi nechce zaoberať v kreatívnom brainstormingu; technický návrh delegovať vývojárovi.
 
+- Údržba budov a vybavenia: mierne chátranie/opotrebenie a občasné opravy, automatizované podľa právomocí a zdrojov (schválené B); bez povinnej stálej ručnej údržby alebo samovoľnej premeny celého mesta na ruiny. Presný model a balans otvorené. [Rozhodnutia](10-autonomy-city-services-draft.md).
+
 ## 9. Optimalizácia
 Schválená fyzická simulácia lokálne a abstraktná mimo dosahu hráča. Podrobnejšie v roadmap. NPC sa nesmú natrvalo zaseknúť a znemožniť hru; preplánovanie, bezpečné zotavenie a časový limit navrhnúť po audite pôvodného kódu. Žiadne nútené chunk loading po celých trasách, žiadne dáta aktualizované zbytočne každý tick, perzistencia a bez dupikácie. Na začiatku porovnať pôvodný MineColonies a kandidátne úpravy na rovnakom svete (napr. 10/30/50 obyvateľov), merať MSPT, FPS oddelene, zastavenia NPC, trvanie výstavby, počet manuálnych zásahov, save/reload. Výsledky až po meraní.
 **Logistika VNÚTRI kolónie je otvorená a má sa riešiť posledná.** Schválený je jeden centrálny sklad ako používateľský systém, kuriéri priamo v ňom, žiadne ručné obiehanie regálov a spoľahlivá doprava; nie finálny transportný algoritmus. Varianty v otvorených rozhodnutiach.
