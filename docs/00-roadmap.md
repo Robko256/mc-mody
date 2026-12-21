@@ -28,7 +28,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 ## Schválený model optimalizácie sveta
 - Fyzická simulácia v okolí hráča / načítaných relevantných chunkov: viditeľní obyvatelia, stavitelia, pracoviská, lode v prístave, obchodníci.
 - Abstraktná simulácia mimo aktívnej oblasti: produkcia, populácia, obchod, zásielky a stav cestovania. Nepresúvať fyzicky každého kuriéra alebo obchodníka tisíce blokov medzi mestami; nevynucovať načítanie celej trasy.
-- Zásielka je dátový záznam (obsah, vlastník, pôvod, cieľ, stav, čas). Pri doručení sa materiál presunie iba raz; pri načítanom prístave možno zobraziť príchod lode/vykladanie. Animácia nesmie byť druhým zdrojom tovaru. Presný model vnútromestskej logistiky je otvorený a odložený na koniec Civilization dizajnu.
+- Zásielka je dátový záznam (obsah, vlastník, pôvod, cieľ, stav, čas). Pri doručení sa materiál presunie iba raz; pri načítanom prístave možno zobraziť príchod lode/vykladanie. Animácia nesmie byť druhým zdrojom tovaru. Vnútromestská logistika: hybrid B schválený 21. 12. 2026; viditeľní kuriéri a povozy, nenulový čas a kapacita, bez blokovania dodávky zaseknutou vizuálnou entitou. Detaily v Civilization §12 zostávajú otvorené.
 - Budúce technické požiadavky: server autoritatívny, obmedzené tick rozpočty, dávková práca, perzistencia, bezpečný save/reload, bez nárastu vynútene načítaných chunkov a bez offline produkcie pri vypnutej hre bez výslovne schváleného pravidla. Výkon preukázať testovaním na MacBooku Air M4; nesľubovať výsledok bez merania.
 
 ## Postup práce
