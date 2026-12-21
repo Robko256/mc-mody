@@ -25,15 +25,15 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 - Uloženie v samostatnom súbore `data/realms_economy_npc.dat` (peniaze ostávajú v knihe).
 
 ## Návrh Claude (platí, ak zakladateľ nenamietne)
-1. **Veľkosť mesta:** 200 domácností (120 / 60 / 20), mzdy 6 / 14 / 30 € za deň. Zamestnanosť sa ustáli okolo 70 %, potreby sú naplnené na ~99 %.
+1. **Veľkosť mesta:** 200 domácností (120 / 60 / 20), mzdy 80 / 150 / 400 € za deň (cenník v reálnych eurách schválený 21.12., ceny NPC len v celých eurách). Zamestnanosť sa ustáli okolo 70 %, potreby sú naplnené na ~99 %.
 2. ~~Zakladajúce firmy nekrachujú~~ – nahradené rozhodnutím o postupnom krachu.
 3. Firma drží rezervu na 5 dní nákladov, dividenda je 80 % prebytku nad ňou a nevypláca sa v ťažkostiach.
 4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka s nízkymi rezervami zvyšuje úrok z vkladov (bojuje o vklady), banka s dostatkom rezerv a bez výnosu z úverov ho znižuje (až na 0), aby si nejedla kapitál; v pokojnom meste tak banka sama od seba nekrachuje (overené 720 dní pri súčasných aj navrhnutých cenách); núdzový úver CB spláca, keď má kapitál nad cieľom.
-5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností, kapitál firiem a bánk, spolu ~41 000 €), zapíše sa verejne.
+5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností 360 000 €, kapitál firiem 106 000 €, bánk 2 × 60 000 €, spolu 586 000 €; strop dotácie mesta vrátane pokladnice je 600 000 €, presné rozdelenie dodá vlákno trhu), zapíše sa verejne.
 6. Úrok bánk sa udáva za 7 dní (Mestská 0,10 %, Kupecká 0,25 %).
 
-## Po zlúčení PR 6 (firmy)
-NPC firmy sa zapíšu do spoločného registra ako `OwnerKind.NPC` cez `registerNpc(...)`; typy transakcií prejdú na spoločné `WAGE`, `LOAN`, `LOAN_REPAYMENT`, `INTEREST`, `DIVIDEND`, `COMPANY_CAPITAL`. Účty (`company:<id>`, `household:city:<trieda>_<povaha>`) sa nemenia.
+## Napojenie na Firmy (PR 6, zlúčené)
+NPC firmy sú zapísané v registri mesta cez `registerNpc` (`OwnerKind.NPC`, zakladajúce ako a.s., nové ako s.r.o.) a platia z účtu registra `company:<id registra>`, takže register im počíta výsledok ako hráčskym firmám. Zánik NPC firmy firmu v registri zatvorí. Transakcie používajú spoločné `WAGE`, `LOAN`, `LOAN_REPAYMENT`, `INTEREST`, `DIVIDEND`, `COMPANY_CAPITAL`; vlastné ostali `NPC_SEED`, `NPC_SALES`, `NPC_INPUTS`, `NPC_BANKRUPTCY`.
 
 ## Mena (rozhodnutie zakladateľa 21.12.)
-Mena je € bez krytia a bez mincí (diamantový štandard zrušený). Kniha v celých eurách; NPC účtuje v celých eurách, centy sú len vnútorná presnosť cien. Založenie mesta ostáva jednou verejnou transakciou `NPC_SEED` (41 000 €). Mzdy a ceny NPC sa napoja na cenník z vlákna trhu cez `MarketPort`.
+Mena je € bez krytia, hotovosť sú bankovky (vlákno meny), diamantový štandard zrušený. Kniha v celých eurách; ceny NPC firiem sú len v celých eurách (`priceStepCenti = 100`). Založenie mesta je jedna verejná transakcia `NPC_SEED` (586 000 €).

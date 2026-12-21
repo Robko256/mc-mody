@@ -218,7 +218,7 @@ public class CityScreen extends Screen {
         int w = W - 16;
         card(g, x, y, w, 156);
         // Stĺpce: firma | odvetvie | typ | ľudia | cena za kus | zisk za 7 dní (pravé okraje číselných stĺpcov).
-        int cName = x + 4, cSector = x + 120, cStyle = x + 174, cStaff = x + 240, cPrice = x + 272, cProfit = x + w - 4;
+        int cName = x + 4, cSector = x + 118, cStyle = x + 170, cStaff = x + 236, cPrice = x + 266, cProfit = x + w - 4;
         text(g, Component.translatable("realms_economy.city.firm.name"), cName, y + 4, 112, BRASS);
         text(g, Component.translatable("realms_economy.city.firm.sector"), cSector, y + 4, 50, BRASS);
         text(g, Component.translatable("realms_economy.city.firm.style"), cStyle, y + 4, 40, BRASS);
