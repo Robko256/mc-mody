@@ -745,7 +745,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         int x1 = x0 + Ui.PAGE_W;
         Ui.label(g, font, tr("company.col_name"), x0, y, 84, Ui.INK_SOFT);
         Ui.label(g, font, tr("company.col_type"), x0 + 88, y, 60, Ui.INK_SOFT);
-        Ui.labelRight(g, font, tr("company.col_form").getString(), x1, y, Ui.INK_SOFT);
         Ui.rule(g, x0, x1, y + 9);
     }
 
@@ -760,12 +759,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             int x0 = i < REG_LEFT ? X0 : R0;
             int x1 = x0 + Ui.PAGE_W;
             int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
-            String form = Component.translatable(LegalForm.values()[e.form()].shortKey()).getString();
             Component name = e.npc() ? tr("company.npc_name", e.name()) : Component.literal(e.name());
             Ui.text(g, font, name, x0, y, 84, e.npc() ? Ui.INK_SOFT : Ui.INK);
-            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 88, y,
-                    x1 - x0 - 88 - Ui.width(font, form) - 4, Ui.INK);
-            Ui.textRight(g, font, form, x1, y, Ui.INK_SOFT);
+            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 88, y, x1 - x0 - 88, Ui.INK);
         }
         pagerLabel(g, registerPage, s.register().size(), REG_ROWS, R0, R1, Ui.ACTION_Y);
     }
@@ -795,8 +791,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     Ui.wrap(g, font, tr("company.bank_later"), R0 + 4, 162, R1 - R0 - 8, Ui.RED, 2);
                 } else {
                     kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0, R1, 163);
-                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)) + " · "
-                            + tr("company.minimum_from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0, R1, 176);
+                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0, R1, 175);
+                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0, R1, 187);
                 }
             }
             case STEP2 -> {
@@ -810,10 +806,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     String min = allowed ? tr("company.from", CounterScreen.money(minCapital(s, type, f))).getString()
                             : tr("company.form_not_for").getString();
                     int mw = Ui.width(font, min);
-                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
+                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12 - mw - 6, allowed ? Ui.INK : Ui.INK_SOFT);
+                    Ui.textRight(g, font, min, R1 - 6, fy + 4, allowed ? Ui.INK : Ui.INK_SOFT);
                     Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            R0 + 6, fy + 16, R1 - R0 - 12 - mw - 6, Ui.INK_SOFT);
-                    Ui.textRight(g, font, min, R1 - 6, fy + 16, allowed ? Ui.INK : Ui.INK_SOFT);
+                            R0 + 6, fy + 16, R1 - R0 - 12, Ui.INK_SOFT);
                 }
             }
             case STEP3 -> {
@@ -824,8 +820,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0, 164, X1 - X0, Ui.INK_SOFT);
                 long capital = number(values.get("capital"));
                 long fees = fees(s, type);
-                kvRow(g, "company.sum_type", Component.translatable(type.translationKey()).getString()
-                        + " · " + Component.translatable(form.shortKey()).getString(), R0 + 5, R1 - 5, Ui.RTOP + 5);
+                kvRow(g, "company.sum_type", Component.translatable(type.translationKey()).getString(), R0 + 5, R1 - 5, Ui.RTOP + 5);
                 kvRow(g, "company.sum_capital", CounterScreen.money(capital), R0 + 5, R1 - 5, Ui.RTOP + 17);
                 kvRow(g, "company.terms_fees", CounterScreen.money(fees), R0 + 5, R1 - 5, Ui.RTOP + 29);
                 kvRow(g, "company.terms_total", CounterScreen.money(capital + fees), R0 + 5, R1 - 5, Ui.RTOP + 41);

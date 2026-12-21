@@ -149,6 +149,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             if (child instanceof net.minecraft.client.gui.components.EditBox box && box.isBordered()) {
                 fields.add(new int[]{box.getX(), box.getY(), box.getWidth(), box.getHeight()});
                 box.setBordered(false);
+                box.setTextShadow(false);
                 box.setTextColor(Ui.INK);
                 box.setTextColorUneditable(Ui.INK_DISABLED);
                 box.setX(box.getX() + 4);
