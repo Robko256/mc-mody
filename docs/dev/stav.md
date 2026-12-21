@@ -11,6 +11,17 @@
 **Testy:** JUnit 47/47 (nové `NpcEconomyTest` 8: súčet = 0, rok stability, presun vkladov, trhový index, vznik a krach firmy, uloženie), GameTesty 14/14 (nový `npc_city_economy`), build OK.
 **Ďalší krok:** po zlúčení PR 6 napojiť NPC firmy na register firiem a spoločné TxType; trh napojiť cez `MarketPort`.
 
+## 2026-12-21 – Firmy, 2. kolo (register v2)
+**Stav:** blok registra je dvojblok; obrazovka prerobená na záložky (Moje firmy / Register mesta), založenie v 3 krokoch a firmu so 4 záložkami (docs/economy/24, časť „Úprava po spätnej väzbe“). Snapshot nesie register mesta, výpis firmy a trend zisku.
+**Testy:** `./gradlew build` OK, GameTesty 16/16, snímky `REVIEW_SCENE=firmy` SK aj EN po 20, bez skrátených textov (grep „[review] skrátený text“).
+**Ďalší krok:** schválenie zakladateľom; zjednotenie s UI systémom Economy; cenník po schválení.
+
+## 2026-12-21 – Fáza 1, míľnik Firmy (vetva `claude/project-thread-5nlgm7`, PR #6)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/24](../economy/24-milnik-firmy.md).
+**Zmeny:** `api/CompanyApi`, `core/company/*` (register, pravidlá, výkaz), `world/CompanyService`, `world/CompanyCodecs`, `menu/CompanyMenu`, `client/CompanyScreen`, `content/CompanyContent` + `CompanyRegistryBlock`, `net/CompanyRequest` + `CompanySnapshot`, terminál firmy v `BankService.pay`, nové TxType (COMPANY_CAPITAL, COMPANY_WITHDRAWAL, WAGE, REGISTRY_FEE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND), AccountKind.CITY, config `companies`, scéna snímok `REVIEW_SCENE=firmy`.
+**Testy:** JUnit OK (`CompanyModelTest`, `CompanyRegistryTest` 7), GameTesty 16/16 (nové `company_found_register`, `company_terminal_revenue`, `company_wages_close`), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť PR #6; potom banka hráča (firma typu BANK, `banks_enabled`).
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.

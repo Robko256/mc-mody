@@ -158,7 +158,7 @@
       "name": "Správa o výsledku"
     }
   ],
-  "gui:city": "EC-GUI05",
+  "gui:city": "EC-GUI06",
   "gui:city:widgets": [
     "Domácnosti",
     "Banky",
@@ -177,6 +177,34 @@
     {
       "id": "C",
       "name": "Veta vysvetlenia"
+    }
+  ],
+  "block:company_registry": "EC-B05",
+  "gui:company_registry": "EC-GUI05",
+  "gui:company_registry:regions": [
+    {
+      "id": "A",
+      "name": "Záložky Moje firmy / Register mesta"
+    },
+    {
+      "id": "B",
+      "name": "Karty firiem so zostatkom a trendom"
+    },
+    {
+      "id": "C",
+      "name": "Register mesta (všetky firmy)"
+    },
+    {
+      "id": "D",
+      "name": "Založenie: 3 kroky (typ, forma, meno a imanie)"
+    },
+    {
+      "id": "E",
+      "name": "Firma: záložky Výsledok / Peniaze / Ľudia / Údaje"
+    },
+    {
+      "id": "F",
+      "name": "Výsledok: 5 čísel, graf, veta vysvetlenia"
     }
   ]
 }

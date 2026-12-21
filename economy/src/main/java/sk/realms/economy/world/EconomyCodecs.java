@@ -168,7 +168,8 @@ public final class EconomyCodecs {
             b.nextOrderId(), b.feesToday(), b.paymentsToday()), new LinkedHashMap<>(b.cards()), new LinkedHashMap<>(b.terminals()),
             new LinkedHashMap<>(b.atmUsedToday()), new ArrayList<>(b.orders())));
 
-    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank, long lastDay) {
+    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank, long lastDay,
+                             Optional<sk.realms.economy.core.company.CompanyRegistry> companies) {
     }
 
     public static final Codec<EconomyState> STATE = RecordCodecBuilder.<StateData>create(i -> i.group(
@@ -178,9 +179,13 @@ public final class EconomyCodecs {
             EVENTS.fieldOf("events").forGetter(StateData::events),
             // Schéma 1 (míľnik 1) banku nemá – vznikne nová Mestská banka s počiatočnou zásobou mincí.
             BANK.optionalFieldOf("city_bank").forGetter(StateData::bank),
-            Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay)
+            Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay),
+            // Svet bez firiem (míľnik 1–2) dostane prázdny register.
+            CompanyCodecs.REGISTRY.optionalFieldOf("companies").forGetter(StateData::companies)
     ).apply(i, StateData::new)).xmap(
             d -> new EconomyState(d.ledger(), d.cb(), d.events(),
-                    d.bank().orElseGet(() -> EconomyState.newCityBank(EconomyConfig.bankRules())), d.lastDay()),
-            s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), Optional.of(s.cityBank()), s.lastProcessedDay()));
+                    d.bank().orElseGet(() -> EconomyState.newCityBank(EconomyConfig.bankRules())),
+                    d.companies().orElseGet(sk.realms.economy.core.company.CompanyRegistry::new), d.lastDay()),
+            s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), Optional.of(s.cityBank()),
+                    s.lastProcessedDay(), Optional.of(s.companies())));
 }

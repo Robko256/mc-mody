@@ -4,8 +4,9 @@ package sk.realms.economy.npc;
  * NPC firma ako jeden dátový záznam (docs/economy/16, bod 3): pracovníci, cena, úver a výsledok za 7 dní.
  * Peniaze firmy sú zostatok jej účtu v knihe.
  */
-public final class NpcFirm implements FirmRecord {
+public final class NpcFirm {
     private final String id;
+    private String companyId = "";
     private final Sector sector;
     private final FirmStyle style;
     private String bankId;
@@ -50,11 +51,20 @@ public final class NpcFirm implements FirmRecord {
         this.priceCenti = priceCenti;
     }
 
-    @Override public String id() { return id; }
-    @Override public String accountId() { return "company:" + id; }
-    @Override public Sector sector() { return sector; }
-    @Override public String bankId() { return bankId; }
-    @Override public boolean active() { return active; }
+    public String id() { return id; }
+    /** Účet v knihe: firma zapísaná v registri má účet registra, inak (testy bez registra) {@code company:<id>}. */
+    public String accountId() {
+        return companyId.isEmpty() ? sk.realms.economy.core.company.Company.accountId(id)
+                : sk.realms.economy.core.company.Company.accountId(companyId);
+    }
+
+    /** ID firmy v registri mesta ({@code CompanyApi}); prázdne, kým nie je zapísaná. */
+    public String companyId() { return companyId; }
+
+    public void setCompanyId(String value) { companyId = value == null ? "" : value; }
+    public Sector sector() { return sector; }
+    public String bankId() { return bankId; }
+    public boolean active() { return active; }
     public FirmStyle style() { return style; }
     public java.util.Map<String, Integer> owners() { return owners; }
     public int distress() { return distress; }

@@ -6,5 +6,7 @@ public enum AccountKind {
     HOUSEHOLD,
     COMPANY,
     BANK,
+    /** Mesto (pokladnica mesta: poplatky registra, neskôr dane z Governance). */
+    CITY,
     SYSTEM
 }

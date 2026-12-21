@@ -34,11 +34,13 @@ public final class RealmsEconomy {
         container.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC);
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.NpcConfig.SPEC, MODID + "-npc.toml");
         EconomyContent.register(modBus);
+        sk.realms.economy.content.CompanyContent.register(modBus);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
         sk.realms.economy.dev.BankGameTests.register(modBus);
         sk.realms.economy.dev.NpcGameTests.register(modBus);
+        sk.realms.economy.dev.CompanyGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

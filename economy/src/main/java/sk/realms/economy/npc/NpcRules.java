@@ -13,9 +13,9 @@ public final class NpcRules {
     /** Rozdelenie domácností triedy medzi povahy (súčet 10 000). */
     public int[] temperamentBps = {2_500, 2_000, 2_500, 3_000};
     /** Denná mzda pracujúceho podľa triedy. */
-    public long[] wage = {6, 14, 30};
+    public long[] wage = {80, 150, 400};
     /** Počiatočné úspory na domácnosť podľa triedy (vzniknú raz pri prvom dni sveta). */
-    public long[] seedSavings = {20, 120, 800};
+    public long[] seedSavings = {281, 1_688, 11_250};
     /** Denná potreba domácnosti podľa triedy a sektora (stotiny jednotky; baníctvo domácnosti nekupujú). */
     public int[][] needs = {
             {100, 0, 30, 100},
@@ -49,7 +49,7 @@ public final class NpcRules {
     /** Najvyšší úver firmy v dňoch mzdových nákladov. */
     public int maxLoanDays = 30;
     /** Banka nepožičia pod túto hranicu vlastného kapitálu. */
-    public long bankMinCapital = 1_000;
+    public long bankMinCapital = 12_000;
     /** Splátka istiny z prebytku nad rezervu raz za 7 dní. */
     public int loanRepayBps = 2_500;
 
@@ -58,9 +58,9 @@ public final class NpcRules {
     public int maxFirmsPerSector = 4;
     /** Nová firma vznikne, ak sektor 7 dní nestíha dopyt aspoň o toľko a je ziskový. */
     public int foundingShortageBps = 1_500;
-    public long foundingCapital = 600;
+    public long foundingCapital = 7_000;
     /** Krok ceny NPC firiem v stotinách (100 = ceny len v celých eurách, bez centov). */
-    public long priceStepCenti = 1;
+    public long priceStepCenti = 100;
     /** Postupný krach: každých 7 dní so stratou a bez peňazí na mzdy = o stupeň horšie (ťažkosti → reštrukturalizácia → konkurz). */
     public int[] distressLayoffBps = {0, 2_000, 3_300};
 
@@ -69,7 +69,7 @@ public final class NpcRules {
     /** Pri krachu banky prídu vkladatelia o takúto časť vkladov v nej; zvyšok prevezme iná banka. */
     public int failureHaircutBps = 3_000;
     /** Najväčší núdzový úver CB NPC banke (okrem Mestskej banky, ktorú CB zachráni vždy – systémová banka). */
-    public long cbEmergencyLimit = 3_000;
+    public long cbEmergencyLimit = 36_000;
     /** Pod touto reputáciou alebo pri nedostatku rezerv vypukne panika: ľudia berú vklady rýchlejšie. */
     public int panicReputation = 30;
     public int panicSpeedMultiplier = 4;
@@ -87,19 +87,19 @@ public final class NpcRules {
 
     /** Banky mesta. Prvá je Mestská banka (účet {@code bank:city} z míľnika 2). */
     public List<BankDefaults> banks = List.of(
-            new BankDefaults("city", 10, 80, 3, 70, 5_000),
-            new BankDefaults("merchant", 25, 70, 1, 50, 5_000));
+            new BankDefaults("city", 10, 80, 3, 70, 60_000),
+            new BankDefaults("merchant", 25, 70, 1, 50, 60_000));
 
     /** Počiatočné firmy mesta (rovnaké názvy a typy ako v koncepte burzy, docs/economy/22). */
     public List<FirmDefaults> firms = List.of(
-            new FirmDefaults("zlaty_klas", Sector.FOOD, FirmStyle.STABLE, "city", 24, 800),
-            new FirmDefaults("rybarske_cechy", Sector.FOOD, FirmStyle.GROWTH, "merchant", 18, 600),
-            new FirmDefaults("zelezne_vrchy", Sector.MINING, FirmStyle.STABLE, "city", 7, 500),
-            new FirmDefaults("strieborna_zila", Sector.MINING, FirmStyle.SPECULATIVE, "merchant", 5, 400),
-            new FirmDefaults("kovacsky_cech", Sector.CRAFTS, FirmStyle.STABLE, "city", 26, 900),
-            new FirmDefaults("modra_nit", Sector.CRAFTS, FirmStyle.GROWTH, "merchant", 22, 700),
-            new FirmDefaults("kamenarsky_dom", Sector.HOUSING, FirmStyle.STABLE, "city", 22, 900),
-            new FirmDefaults("pristavne_sklady", Sector.HOUSING, FirmStyle.SPECULATIVE, "merchant", 16, 600));
+            new FirmDefaults("zlaty_klas", Sector.FOOD, FirmStyle.STABLE, "city", 24, 15_600),
+            new FirmDefaults("rybarske_cechy", Sector.FOOD, FirmStyle.GROWTH, "merchant", 18, 11_800),
+            new FirmDefaults("zelezne_vrchy", Sector.MINING, FirmStyle.STABLE, "city", 7, 9_800),
+            new FirmDefaults("strieborna_zila", Sector.MINING, FirmStyle.SPECULATIVE, "merchant", 5, 7_900),
+            new FirmDefaults("kovacsky_cech", Sector.CRAFTS, FirmStyle.STABLE, "city", 26, 17_700),
+            new FirmDefaults("modra_nit", Sector.CRAFTS, FirmStyle.GROWTH, "merchant", 22, 13_700),
+            new FirmDefaults("kamenarsky_dom", Sector.HOUSING, FirmStyle.STABLE, "city", 22, 17_700),
+            new FirmDefaults("pristavne_sklady", Sector.HOUSING, FirmStyle.SPECULATIVE, "merchant", 16, 11_800));
 
     public record BankDefaults(String id, int depositRateBps, int loanRateBps, int network, int reputation, long capital) {
     }

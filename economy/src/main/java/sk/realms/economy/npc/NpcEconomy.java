@@ -9,7 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.api.CompanyApi;
 import sk.realms.economy.core.CentralBank;
+import sk.realms.economy.core.company.CompanyResult;
+import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Ledger;
@@ -52,6 +55,7 @@ public final class NpcEconomy {
     private long lastProcessedDay;
     private long nextFirmNo = 1;
     private MarketPort market = MarketPort.NONE;
+    private CompanyApi registry;
 
     public NpcEconomy(String city) {
         this.city = city;
@@ -111,6 +115,9 @@ public final class NpcEconomy {
 
     /** Pripojí trh v meste (míľnik „trh“). Bez neho platí index 100 %. */
     public void setMarket(MarketPort port) { market = port == null ? MarketPort.NONE : port; }
+
+    /** Register firiem mesta (PR 6): NPC firmy sa v ňom zapíšu ako {@code OwnerKind.NPC}. Bez registra (JUnit) bežia samy. */
+    public void setRegistry(CompanyApi api) { registry = api; }
 
     public NpcBank bank(String id) {
         for (NpcBank b : banks) if (b.id().equals(id)) return b;
@@ -199,6 +206,7 @@ public final class NpcEconomy {
 
     public void onNewDay(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
         lastProcessedDay = Math.max(lastProcessedDay, day);
+        registerFirms(ledger, day);
         ensureAccounts(ledger, day);
         if (!seeded) seed(ledger, events, rules, day);
         Random rnd = new Random(SEED_BASE ^ (day * 0x9E3779B97F4A7C15L));
@@ -337,6 +345,28 @@ public final class NpcEconomy {
 
     // ---------------------------------------------------------------- účty a počiatočný stav
 
+    /**
+     * Zapíše NPC firmy do registra mesta (raz). Firma, ktorá už má peniaze na starom účte {@code company:<id>},
+     * ostane mimo registra, aby sa peniaze nestratili.
+     */
+    private void registerFirms(Ledger ledger, long day) {
+        if (registry == null) return;
+        for (NpcFirm f : firms) {
+            if (!f.active() || !f.companyId().isEmpty()) continue;
+            if (ledger.account(f.accountId()) != null && ledger.balance(f.accountId()) != 0) continue;
+            register(f, day);
+        }
+    }
+
+    private void register(NpcFirm f, long day) {
+        String base = NpcNames.registryName(f);
+        CompanyResult r = registry.registerNpc(base, NpcNames.companyType(f), f.founding() ? LegalForm.JOINT_STOCK : LegalForm.LLC,
+                "npc:" + city, city, day);
+        if (!r.ok()) r = registry.registerNpc(base + " " + f.id().replace("new_", ""), NpcNames.companyType(f), LegalForm.LLC,
+                "npc:" + city, city, day);
+        if (r.ok() && r.company() != null) f.setCompanyId(r.company().id());
+    }
+
     private void ensureAccounts(Ledger ledger, long day) {
         ledger.openAccount(clearingAccountId(), AccountKind.HOUSEHOLD, "", "npc.clearing", day);
         for (HouseholdGroup g : groups) ledger.openAccount(g.accountId(), AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), day);
@@ -448,7 +478,7 @@ public final class NpcEconomy {
                 legs.add(new Leg(clearingAccountId(), g.accountId(), split[i]));
             }
         }
-        post(ledger, events, TxType.NPC_WAGES, legs, "npc wages", day);
+        post(ledger, events, TxType.WAGE, legs, "npc wages", day);
         return paidRatio;
     }
 
@@ -464,7 +494,7 @@ public final class NpcEconomy {
         long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
         long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
         if (amount <= 0) return;
-        TxResult result = ledger.transfer(TxType.NPC_LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
+        TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
                 null, day, day * 24_000L);
         if (!result.ok()) return;
         f.addLoan(amount);
@@ -811,7 +841,7 @@ public final class NpcEconomy {
                 interest.addAll(legs);
             }
         }
-        post(ledger, events, TxType.NPC_INTEREST, interest, "npc interest", day);
+        post(ledger, events, TxType.INTEREST, interest, "npc interest", day);
 
         // Splátky (istina zaniká na úverovom účte banky), dividendy vlastníkom podľa podielov a výsledok firiem.
         List<Leg> repay = new ArrayList<>();
@@ -850,8 +880,8 @@ public final class NpcEconomy {
                     "workers", Integer.toString(f.workers()), "price", Long.toString(f.priceCenti()),
                     "debt", Long.toString(f.loan()), "distress", Integer.toString(f.distress())));
         }
-        post(ledger, events, TxType.NPC_LOAN_REPAYMENT, repay, "npc repay", day);
-        post(ledger, events, TxType.NPC_DIVIDEND, dividends, "npc dividends", day);
+        post(ledger, events, TxType.LOAN_REPAYMENT, repay, "npc repay", day);
+        post(ledger, events, TxType.DIVIDEND, dividends, "npc dividends", day);
 
         distress(ledger, events, cb, rules, day, cash);
         foundFirm(ledger, events, rules, day, cash);
@@ -928,6 +958,7 @@ public final class NpcEconomy {
         long written = f.loan() - recovered;
         f.reduceLoan(f.loan());
         f.close();
+        if (registry != null && !f.companyId().isEmpty()) registry.close(f.companyId(), clearingAccountId(), day, day * 24_000L);
         if (b != null && written > 0) b.setReputation(b.reputation() - 2);
         events.record(day, "npc_firm_bankrupt", EventVisibility.PUBLIC, f.accountId(), written, Map.of(
                 "firm", f.id(), "sector", f.sector().key(), "bank", f.bankId(), "recovered", Long.toString(recovered)));
@@ -973,8 +1004,9 @@ public final class NpcEconomy {
                 "realms_economy.npc.new_firm." + best.key(), founder, false, day, 3, 1);
         firms.add(firm);
         firm.setPrice(fairPrice(rules, firm, avgPrice(Sector.MINING, null, null)));
+        if (registry != null) register(firm, day);
         ledger.openAccount(firm.accountId(), AccountKind.COMPANY, "", firm.nameKey(), day);
-        TxResult result = ledger.transfer(TxType.NPC_INVESTMENT, investor.accountId(), firm.accountId(), rules.foundingCapital,
+        TxResult result = ledger.transfer(TxType.COMPANY_CAPITAL, investor.accountId(), firm.accountId(), rules.foundingCapital,
                 "npc founding " + firm.id(), "npc-found:" + city + ":" + no, day, day * 24_000L);
         if (!result.ok()) {
             firm.close();

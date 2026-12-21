@@ -78,14 +78,15 @@ public final class NpcCodecs {
             Codec.LONG.optionalFieldOf("founded", 0L).forGetter(FirmHead::founded)
     ).apply(i, FirmHead::new));
 
-    private record FirmData(FirmHead head, boolean active, List<Long> values, Map<String, Integer> owners) {
+    private record FirmData(FirmHead head, boolean active, List<Long> values, Map<String, Integer> owners, String companyId) {
     }
 
     private static final Codec<NpcFirm> FIRM = RecordCodecBuilder.<FirmData>create(i -> i.group(
             FIRM_HEAD.fieldOf("head").forGetter(FirmData::head),
             Codec.BOOL.optionalFieldOf("active", true).forGetter(FirmData::active),
             Codec.LONG.listOf().fieldOf("values").forGetter(FirmData::values),
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("owners", Map.of()).forGetter(FirmData::owners)
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("owners", Map.of()).forGetter(FirmData::owners),
+            Codec.STRING.optionalFieldOf("company_id", "").forGetter(FirmData::companyId)
     ).apply(i, FirmData::new)).xmap(d -> {
         FirmHead h = d.head();
         List<Long> v = d.values();
@@ -95,11 +96,12 @@ public final class NpcCodecs {
                 at(v, 10), at(v, 11), at(v, 12));
         f.restoreDistress((int) at(v, 13));
         f.owners().putAll(d.owners());
+        f.setCompanyId(d.companyId());
         return f;
     }, f -> new FirmData(new FirmHead(f.id(), f.sector(), f.style(), f.bankId(), f.nameKey(), f.nameArg(), f.founding(),
             f.foundedDay()), f.active(), List.of((long) f.workers(), f.priceCenti(), (long) f.scarcityBps(), f.loan(),
             (long) f.lossWeeks(), f.demandToday(), f.soldToday(), f.capacityToday(), f.revenueWeek(), f.costsWeek(),
-            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress()), new LinkedHashMap<>(f.owners())));
+            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress()), new LinkedHashMap<>(f.owners()), f.companyId()));
 
     private static final Codec<NpcEconomy.DaySummary> DAY = Codec.LONG.listOf().xmap(
             v -> new NpcEconomy.DaySummary(at(v, 0), (int) at(v, 1), at(v, 2), at(v, 3), at(v, 4), at(v, 5), (int) at(v, 6), (int) at(v, 7)),

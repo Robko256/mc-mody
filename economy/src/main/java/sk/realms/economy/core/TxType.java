@@ -24,25 +24,29 @@ public enum TxType {
     CASH_ORDER,
     /** Zrušenie ohláseného výberu: zablokovaná suma sa vráti na účet. */
     CASH_ORDER_CANCEL,
+    /** Vklad vlastníka do firmy (imanie pri založení, neskoršie vklady). */
+    COMPANY_CAPITAL,
+    /** Výber zisku vlastníkom z firmy (pri a.s. neskôr dividenda). */
+    COMPANY_WITHDRAWAL,
+    /** Denná mzda: firma → zamestnanec. */
+    WAGE,
+    /** Poplatok mestu za zápis do registra alebo licenciu. */
+    REGISTRY_FEE,
+    /** Úver komerčnej banky (aj banky hráča) klientovi alebo firme. Nie je zisk. */
+    LOAN,
+    /** Splátka istiny úveru komerčnej banke. Nie je náklad. */
+    LOAN_REPAYMENT,
+    /** Úrok z úveru alebo vkladu (u platiteľa náklad, u príjemcu tržba). */
+    INTEREST,
+    /** Dividenda / výplata zisku vlastníkom (aj NPC firmy). Nie je náklad. */
+    DIVIDEND,
     /** Počiatočný majetok NPC mesta (úspory domácností, kapitál firiem a bánk): raz pri prvom dni sveta. */
     NPC_SEED,
-    /** Mzdy NPC firiem domácnostiam. */
-    NPC_WAGES,
     /** Nákupy domácností u NPC firiem (jedlo, remeslá a služby, bývanie). */
     NPC_SALES,
     /** Nákup surovín medzi NPC firmami. */
     NPC_INPUTS,
-    /** Dividenda NPC firmy vlastníkom (domácnostiam). */
-    NPC_DIVIDEND,
-    /** Úver banky NPC firme. */
-    NPC_LOAN,
-    /** Splátka istiny úveru NPC firmy banke. */
-    NPC_LOAN_REPAYMENT,
-    /** Úroky: z vkladov domácnostiam a z úverov firiem bankám. */
-    NPC_INTEREST,
-    /** Vklad zakladateľov do novej NPC firmy. */
-    NPC_INVESTMENT,
-    /** Krach NPC firmy: zvyšok peňazí ide veriteľskej banke. */
+    /** Krach NPC firmy alebo banky: zvyšok peňazí veriteľom a vlastníkom, odpis úveru, prevzatie vkladov. */
     NPC_BANKRUPTCY;
 
     public String translationKey() {

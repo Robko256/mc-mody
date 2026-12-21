@@ -38,15 +38,24 @@ public final class NpcGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         EconomyState state = EconomyService.state(server);
         NpcEconomy city = NpcService.city(server);
+        city.setRegistry(state.companies());
         long start = city.lastProcessedDay();
         long supply = -1;
         for (long day = start + 1; day <= start + 15; day++) {
             city.onNewDay(state.ledger(), state.events(), state.centralBank(), NpcConfig.rules(), day);
-            if (supply < 0) supply = state.ledger().moneySupply();
+            if (supply < 0) supply = state.ledger().balance(sk.realms.economy.core.Ledger.ISSUANCE);
         }
         helper.assertTrue(city.seeded(), "Mesto nedostalo počiatočný majetok");
         helper.assertTrue(state.ledger().checksum() == 0, "Účtovná kniha nesedí (súčet ≠ 0)");
-        helper.assertTrue(state.ledger().moneySupply() == supply, "NPC toky vytvorili alebo zničili peniaze");
+        // Nové peniaze vznikajú len úvermi bánk (úverový účet), emisný účet CB sa bez núdzového úveru nehýbe.
+        helper.assertTrue(state.ledger().balance(sk.realms.economy.core.Ledger.ISSUANCE) == supply, "NPC toky menili emisiu CB");
+        for (NpcFirm f : city.firms()) {
+            if (!f.founding()) continue;
+            var company = state.companies().company(f.companyId());
+            helper.assertTrue(company.isPresent(), "NPC firma " + f.id() + " nie je v registri mesta");
+            helper.assertTrue(company.get().ownerKind() == sk.realms.economy.core.company.OwnerKind.NPC, "NPC firma má zlý typ vlastníka");
+            helper.assertTrue(company.get().accountId().equals(f.accountId()), "NPC firma platí z iného účtu než v registri");
+        }
         for (HouseholdGroup g : city.groups()) helper.assertTrue(state.ledger().hasAccount(g.accountId()), "Chýba účet " + g.accountId());
         for (NpcFirm f : city.activeFirms()) helper.assertTrue(state.ledger().hasAccount(f.accountId()), "Chýba účet " + f.accountId());
         helper.assertTrue(!state.events().recent(50, e -> e.type().equals("npc_firm_week")).isEmpty(), "Firmy nezverejnili týždenný výsledok");
