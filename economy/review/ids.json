@@ -157,5 +157,33 @@
       "id": "D",
       "name": "Správa o výsledku"
     }
+  ],
+  "block:company_registry": "EC-B05",
+  "gui:company_registry": "EC-GUI05",
+  "gui:company_registry:regions": [
+    {
+      "id": "A",
+      "name": "Zoznam mojich firiem"
+    },
+    {
+      "id": "B",
+      "name": "Založenie: meno, typ, forma, imanie"
+    },
+    {
+      "id": "C",
+      "name": "Podmienky registra (imanie, poplatky, licencia)"
+    },
+    {
+      "id": "D",
+      "name": "Karta Výsledok firmy: 5 čísel"
+    },
+    {
+      "id": "E",
+      "name": "Graf zisku po dňoch a veta vysvetlenia"
+    },
+    {
+      "id": "F",
+      "name": "Ľudia a mzdy"
+    }
   ]
 }

@@ -1,0 +1,158 @@
+package sk.realms.economy.world;
+
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.content.TerminalData;
+import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.core.CommercialBank;
+import sk.realms.economy.core.EconomyState;
+import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyRefusal;
+import sk.realms.economy.core.company.CompanyRegistry;
+import sk.realms.economy.core.company.CompanyResult;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.Employment;
+import sk.realms.economy.core.company.FoundingRequest;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+
+/**
+ * Herné operácie registra firiem s hráčom (overenie vlastníka, účet hráča, predmety). Pravidlá a peniaze rieši
+ * {@link CompanyRegistry} a kniha; tu sa len prekladá hráč na účty.
+ */
+public final class CompanyService {
+    /** ID záznamu NPC pracovníkov firmy (jeden záznam s počtom ľudí). */
+    public static final String NPC_WORKERS = "npc:workers";
+    /**
+     * Kam idú mzdy NPC pracovníkov: účet skupiny domácností z NPC ekonomiky (schéma {@code household:city:<trieda>_<povaha>}).
+     * Kým NPC ekonomika nebeží, účet sa otvorí tu s rovnakým ID, takže sa nič neprerába.
+     */
+    public static final String NPC_WORKERS_ACCOUNT = "household:city:poor_cautious";
+    public static final int MAX_NPC_WORKERS = 50;
+
+    private CompanyService() {
+    }
+
+    private static MinecraftServer server(ServerPlayer p) { return p.level().getServer(); }
+    private static EconomyState state(ServerPlayer p) { return EconomyService.state(server(p)); }
+    private static long day(ServerPlayer p) { return EconomyService.day(server(p)); }
+    private static long time(ServerPlayer p) { return server(p).overworld().getGameTime(); }
+
+    private static CompanyRegistry registry(ServerPlayer p) {
+        CompanyRegistry r = state(p).companies();
+        r.setRules(EconomyConfig.companyRules());
+        return r;
+    }
+
+    static EconomyService.Outcome refused(CompanyRefusal refusal) {
+        return new EconomyService.Outcome(false, refusal.translationKey(), 0, 0);
+    }
+
+    static EconomyService.Outcome ok(String key, long amount) {
+        return new EconomyService.Outcome(true, key, amount, 0);
+    }
+
+    /** Suma ako text pre správy zo servera (jednotka meny z jedného kľúča {@code realms_economy.currency}). */
+    public static Component money(long amount) {
+        String digits = Long.toString(Math.abs(amount));
+        StringBuilder sb = new StringBuilder(amount < 0 ? "-" : "");
+        for (int i = 0; i < digits.length(); i++) {
+            if (i > 0 && (digits.length() - i) % 3 == 0) sb.append(' ');
+            sb.append(digits.charAt(i));
+        }
+        return Component.translatable("realms_economy.currency", sb.toString());
+    }
+
+    public static List<Company> companiesOf(ServerPlayer p) {
+        return state(p).companies().ownedBy(OwnerKind.PLAYER, p.getUUID().toString());
+    }
+
+    /** Firma, ktorú hráč vlastní a je aktívna; inak prázdne. */
+    public static Optional<Company> owned(ServerPlayer p, String companyId) {
+        return state(p).companies().company(companyId)
+                .filter(c -> c.ownedBy(OwnerKind.PLAYER, p.getUUID().toString()));
+    }
+
+    public static EconomyService.Outcome found(ServerPlayer p, String name, CompanyType type, LegalForm form, long capital, String requestId) {
+        String account = EconomyService.account(p).id();
+        CompanyResult r = registry(p).found(new FoundingRequest(name, type, form, OwnerKind.PLAYER, p.getUUID().toString(),
+                account, capital, "city", CommercialBank.CITY_BANK, requestId), day(p), time(p));
+        if (!r.ok()) return refused(r.refusal());
+        return ok("realms_economy.company.msg.founded", capital);
+    }
+
+    public static EconomyService.Outcome deposit(ServerPlayer p, String companyId, long amount) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        CompanyResult r = registry(p).deposit(companyId, EconomyService.account(p).id(), amount, null, day(p), time(p));
+        return r.ok() ? ok("realms_economy.company.msg.deposited", amount) : refused(r.refusal());
+    }
+
+    public static EconomyService.Outcome withdraw(ServerPlayer p, String companyId, long amount) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        CompanyResult r = registry(p).withdraw(companyId, EconomyService.account(p).id(), amount, null, day(p), time(p));
+        return r.ok() ? ok("realms_economy.company.msg.withdrawn", amount) : refused(r.refusal());
+    }
+
+    /** Nastaví počet NPC pracovníkov a ich dennú mzdu (0 ľudí = prepustiť všetkých). */
+    public static EconomyService.Outcome setNpcWorkers(ServerPlayer p, String companyId, int headcount, long wage) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        if (headcount < 0 || headcount > MAX_NPC_WORKERS || wage < 0) return refused(CompanyRefusal.AMOUNT_INVALID);
+        CompanyRegistry r = registry(p);
+        if (headcount == 0) {
+            CompanyResult res = r.dismiss(companyId, NPC_WORKERS, day(p));
+            return res.ok() ? ok("realms_economy.company.msg.workers_dismissed", 0) : refused(res.refusal());
+        }
+        if (wage == 0) return refused(CompanyRefusal.AMOUNT_INVALID);
+        state(p).ledger().openAccount(NPC_WORKERS_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.poor_cautious", day(p));
+        CompanyResult res = r.employ(companyId, new Employment(NPC_WORKERS, NPC_WORKERS_ACCOUNT, true, headcount, wage, day(p)), day(p));
+        return res.ok() ? new EconomyService.Outcome(true, "realms_economy.company.msg.workers_set", wage, headcount) : refused(res.refusal());
+    }
+
+    /** Zamestná hráča, ktorý je práve na serveri (podľa mena). Mzdu dostáva na svoj účet každý herný deň. */
+    public static EconomyService.Outcome hirePlayer(ServerPlayer p, String companyId, String playerName, long wage) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        if (wage <= 0) return refused(CompanyRefusal.AMOUNT_INVALID);
+        ServerPlayer worker = server(p).getPlayerList().getPlayerByName(playerName == null ? "" : playerName.trim());
+        if (worker == null) return new EconomyService.Outcome(false, "realms_economy.company.msg.player_offline", 0, 0);
+        if (worker.getUUID().equals(p.getUUID())) return refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        String account = EconomyService.account(worker).id();
+        CompanyResult res = registry(p).employ(companyId, new Employment(worker.getUUID().toString(), account, false, 1, wage, day(p)), day(p));
+        if (!res.ok()) return refused(res.refusal());
+        worker.sendSystemMessage(Component.translatable("realms_economy.company.msg.you_were_hired", res.company().name(),
+                money(wage)));
+        return ok("realms_economy.company.msg.player_hired", wage);
+    }
+
+    public static EconomyService.Outcome dismiss(ServerPlayer p, String companyId, String employeeId) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        CompanyResult res = registry(p).dismiss(companyId, employeeId, day(p));
+        return res.ok() ? ok("realms_economy.company.msg.dismissed", 0) : refused(res.refusal());
+    }
+
+    public static EconomyService.Outcome close(ServerPlayer p, String companyId) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        long balance = state(p).ledger().balance(Company.accountId(companyId));
+        CompanyResult res = registry(p).close(companyId, EconomyService.account(p).id(), day(p), time(p));
+        return res.ok() ? ok("realms_economy.company.msg.closed", balance) : refused(res.refusal());
+    }
+
+    /** Terminál firmy: poplatok platí firma, platby idú na účet firmy. Položiť a nastaviť cenu môže vlastník firmy. */
+    public static EconomyService.Outcome issueTerminal(ServerPlayer p, String companyId) {
+        Optional<Company> company = owned(p, companyId);
+        if (company.isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        if (!company.get().active()) return refused(CompanyRefusal.NOT_ACTIVE);
+        EconomyState state = state(p);
+        String owner = p.getUUID().toString();
+        CommercialBank.Result r = state.cityBank().issueTerminal(state.ledger(), state.events(), EconomyConfig.bankRules(),
+                owner, company.get().accountId(), day(p), time(p), null);
+        if (!r.ok()) return refused(CompanyRefusal.COMPANY_FUNDS);
+        state.companies().addTerminal(companyId, r.number());
+        p.getInventory().placeItemBackInInventory(BankService.terminalItem(
+                new TerminalData(CommercialBank.CITY_BANK, r.number(), owner, company.get().name())));
+        return ok("realms_economy.company.msg.terminal", EconomyConfig.bankRules().terminalFee());
+    }
+}

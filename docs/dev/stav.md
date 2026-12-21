@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – Fáza 1, míľnik Firmy (vetva `claude/project-thread-5nlgm7`, PR #6)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/24](../economy/24-milnik-firmy.md).
+**Zmeny:** `api/CompanyApi`, `core/company/*` (register, pravidlá, výkaz), `world/CompanyService`, `world/CompanyCodecs`, `menu/CompanyMenu`, `client/CompanyScreen`, `content/CompanyContent` + `CompanyRegistryBlock`, `net/CompanyRequest` + `CompanySnapshot`, terminál firmy v `BankService.pay`, nové TxType (COMPANY_CAPITAL, COMPANY_WITHDRAWAL, WAGE, REGISTRY_FEE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND), AccountKind.CITY, config `companies`, scéna snímok `REVIEW_SCENE=firmy`.
+**Testy:** JUnit OK (`CompanyModelTest`, `CompanyRegistryTest` 7), GameTesty 16/16 (nové `company_found_register`, `company_terminal_revenue`, `company_wages_close`), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť PR #6; potom banka hráča (firma typu BANK, `banks_enabled`).
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.

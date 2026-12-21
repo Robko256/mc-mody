@@ -63,6 +63,8 @@ public final class CompanyRegistry implements CompanyApi {
         public final List<Employment> employees = new ArrayList<>();
         public final Map<String, Integer> unpaidStreak = new LinkedHashMap<>();
         public final Map<Long, DayTotals> days = new LinkedHashMap<>();
+        /** Platobné terminály banky, ktorých platby idú na účet firmy. */
+        public final List<Long> terminals = new ArrayList<>();
         public CompanyReport lastReport;
     }
 
@@ -158,6 +160,23 @@ public final class CompanyRegistry implements CompanyApi {
     }
 
     public Book book(String companyId) { return books.get(companyId); }
+
+    /** Zaregistruje terminál banky ako terminál firmy (platby pôjdu na účet firmy). */
+    public void addTerminal(String companyId, long terminalId) {
+        Book book = books.get(companyId);
+        if (book != null && !book.terminals.contains(terminalId)) book.terminals.add(terminalId);
+    }
+
+    /** Firma, ktorej patrí terminál, alebo prázdne, ak je to terminál hráča (alebo je firma zatvorená). */
+    public Optional<Company> terminalCompany(long terminalId) {
+        for (Map.Entry<String, Book> e : books.entrySet()) {
+            if (e.getValue().terminals.contains(terminalId)) {
+                Company c = companies.get(e.getKey());
+                return c != null && c.active() ? Optional.of(c) : Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
 
     // ------------------------------------------------------------------ zmeny
 

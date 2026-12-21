@@ -15,6 +15,7 @@ public final class EconomyClient {
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
             event.register(EconomyContent.TERMINAL_MENU.get(), TerminalScreen::new);
+            event.register(sk.realms.economy.content.CompanyContent.COMPANY_MENU.get(), CompanyScreen::new);
         });
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }

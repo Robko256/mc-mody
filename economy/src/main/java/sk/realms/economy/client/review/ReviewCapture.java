@@ -130,6 +130,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("firmy")) {
+            companyScript();
+            finish();
+            return;
+        }
 
         // Bloky modu: každý zo 4 strán a zhora.
         List<Identifier> blocks = BuiltInRegistries.BLOCK.keySet().stream()
@@ -256,6 +261,76 @@ public final class ReviewCapture {
     }
 
     /** Mestská banka: bankomat bez karty, prepážka (výber, vklad, karta, terminál, ohlásený výber), bankomat s kartou, terminál. */
+    /** Míľnik Firmy: blok registra, založenie, karta výsledku (s dátami za 7 dní), ľudia a mzdy. */
+    private void companyScript() {
+        BlockPos pos = new BlockPos(0, -60, 0);
+        Identifier id = sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId();
+        command("fill -3 -60 -3 3 -56 3 minecraft:air", "setblock 0 -60 0 " + id + "[facing=south]");
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        view(id, "south", "Register firiem – spredu", 0.5, 2.7, 180, 25);
+        view(id, "top", "Register firiem – šikmo zhora", 0.5 + 1.9, 0.5 + 1.9, 135, 40);
+        client("zobraziť HUD", mc -> mc.options.hideGui = false);
+        server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.DIAMOND, 40)));
+
+        open(pos, "register firiem", sk.realms.economy.client.CompanyScreen.class);
+        guiShot("company_registry", "empty", "Register firiem – hráč ešte nemá firmu", null, null);
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.FOUND));
+        guiShot("company_registry", "found_empty", "Založenie firmy – prázdny formulár", null, "Hráč stlačí „Založiť firmu“");
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY,
+                sk.realms.economy.core.company.LegalForm.LLC, 600));
+        guiShot("company_registry", "found_filled", "Založenie: pekáreň, s.r.o., imanie 600", null, "Hráč vyplní meno, typ, formu a imanie");
+        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY,
+                sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
+        guiShot("company_registry", "found_short", "Založenie: strážna služba (ľahká licencia), imanie pod minimom", null, "Hráč zmení typ");
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY,
+                sk.realms.economy.core.company.LegalForm.LLC, 600));
+        companyClient(sk.realms.economy.client.CompanyScreen::found);
+        waitTicks(10);
+        guiShot("company_registry", "card_new", "Karta novej firmy – zatiaľ bez činnosti", null, "Hráč stlačí „Založiť a zapísať“");
+
+        // Týždeň prevádzky: 3 NPC pracovníci, tržby od zákazníkov cez terminál firmy, poplatky banky.
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            EconomyState st = EconomyService.state(srv);
+            sk.realms.economy.core.company.Company c = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst();
+            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 10);
+            String customer = st.playerAccount(java.util.UUID.nameUUIDFromBytes("review-customer".getBytes()), "Zákazník", 0).id();
+            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 5_000, "", "", 0, 0);
+            long[] sales = {40, 75, 20, 90, 130, 60, 110};
+            long start = st.lastProcessedDay();
+            for (int i = 0; i < sales.length; i++) {
+                long d = start + i;
+                st.ledger().post(sk.realms.economy.core.TxType.CARD_PAYMENT, List.of(
+                        new sk.realms.economy.core.Leg(customer, c.accountId(), sales[i]),
+                        new sk.realms.economy.core.Leg(c.accountId(), st.cityBank().accountId(), Math.max(1, sales[i] / 100))), "terminal", "", d, 0);
+                st.advanceTo(d + 1, 7);
+            }
+            if (p.containerMenu instanceof sk.realms.economy.menu.CompanyMenu m) m.sendSnapshot(p);
+        });
+        waitTicks(10);
+        guiShot("company_registry", "card_current", "Karta firmy – rozpracované obdobie (deň mzdy)", null, "Uplynulo 7 herných dní");
+        companyClient(s -> s.togglePeriod(true));
+        guiShot("company_registry", "card_last", "Výsledok firmy za 7 dní: tržby, mzdy, náklady, zisk, graf a veta", null, "Hráč prepne na minulé obdobie");
+        companyClient(s -> {
+            s.setAmount("150");
+            s.money(sk.realms.economy.net.CompanyRequest.WITHDRAW);
+        });
+        waitTicks(10);
+        guiShot("company_registry", "card_withdrawn", "Výber 150 z firmy na účet vlastníka", null, "Hráč napíše 150 a stlačí „Vybrať“");
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
+        guiShot("company_registry", "staff", "Ľudia a mzdy – 3 NPC pracovníci", null, "Hráč stlačí „Ľudia a mzdy“");
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.LIST));
+        guiShot("company_registry", "list", "Moje firmy – zoznam so zostatkami", null, "Hráč sa vráti na zoznam");
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private void companyClient(Consumer<sk.realms.economy.client.CompanyScreen> action) {
+        client("register firiem", mc -> {
+            if (mc.screen instanceof sk.realms.economy.client.CompanyScreen s) action.accept(s);
+        });
+        waitTicks(8);
+    }
+
     private void bankScript() {
         BlockPos counter = new BlockPos(0, -60, 0);
         BlockPos atm = new BlockPos(4, -60, 0);
@@ -394,6 +469,7 @@ public final class ReviewCapture {
     private static boolean hasSnapshot(Screen screen) {
         if (screen instanceof BankScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof TerminalScreen s) return s.getMenu().snapshot() != null;
+        if (screen instanceof sk.realms.economy.client.CompanyScreen s) return s.getMenu().snapshot() != null;
         return true;
     }
 

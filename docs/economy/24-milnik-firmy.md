@@ -24,3 +24,16 @@ Stav k 2026-12-21. Vetva `claude/project-thread-5nlgm7`. Čísla sú ilustračn�
 3. **Meno:** 3–32 znakov (písmená vrátane diakritiky, číslice, medzera, bodka, pomlčka, &), jedinečné v meste bez ohľadu na veľké písmená.
 4. **Nezaplatené mzdy:** firma vyplatí, koľko má, zvyšok sa zapíše ako nezaplatený. NPC pracovníci po 3 dňoch bez mzdy odídu, hráč dostane správu. Automatický krach príde až s úvermi (banka hráča), lebo bez veriteľov nie je komu majetok dať.
 5. **Zatvorenie:** vlastník firmu kedykoľvek zatvorí, zamestnanci sú prepustení, zostatok sa vráti vlastníkovi. Meno ostane obsadené 7 dní (ochrana pred zámenou).
+
+## Implementované (2026-12-21)
+- **Register firiem** (`core/company/CompanyRegistry`, implementuje `CompanyApi`): založenie s kontrolou mena, formy, fázy a imania; poplatky do pokladnice mesta; licencia podľa typu; vklad a výber vlastníka; zamestnanci; zatvorenie (zostatok späť vlastníkovi, meno obsadené 7 dní); NPC firmy cez `registerNpc`. Dvojklik pri založení nezaloží dve firmy (ID požiadavky, platí aj po uložení).
+- **Mzdy** každé ráno (denná dávka) z účtu firmy jednou transakciou; čo firma nezaplatí, zapíše sa ako nezaplatené; NPC pracovníci po 3 dňoch bez mzdy odídu.
+- **Výsledok firmy** sa skladá sám z pohybov na účte firmy (register počúva knihu, po nohách transakcie). Raz za 7 dní sa obdobie uzavrie (udalosť `company_report`). Rozpracované obdobie sa dá pozrieť kedykoľvek.
+- **Blok Register firiem** (recept: kniha – pierko – kniha, 3× drevená doska, 3× dosky) a obrazovka: Moje firmy (zoznam so zostatkami), Založenie (typ, forma, imanie, podmienky registra naživo), karta Výsledok firmy (tržby, mzdy, ostatné náklady, zisk, zostatok, graf zisku po dňoch, jedna veta vysvetlenia, prepínač toto/minulé obdobie), Ľudia a mzdy (NPC pracovníci: počet a mzda; hráč na serveri: meno a mzda; prepustenie).
+- **Terminál firmy**: vydá ho register za poplatok banky, ktorý platí firma; platby zákazníkov idú na účet firmy ako tržba. Položí ho a cenu nastaví vlastník firmy.
+- Uloženie: časť `companies` v ekonomických dátach sveta; svet z míľnika 1–2 dostane prázdny register. Config sekcia `companies`.
+
+### Návrh Claude (doplnené pri implementácii)
+6. **NPC pracovníci** zatiaľ len stoja peniaze (mzda ide domácnostiam `household:city:poor_cautious`). Výkon (výroba) príde s trhom a Civilization; dovtedy firma zarába len predajom cez terminál firmy, neskôr na trhovisku.
+7. **Hráča zamestnať** môže vlastník len keď je zamestnanec v hre (podľa mena); zamestnanec dostane správu. Súhlas zamestnanca a výpoveď z jeho strany prídu s multiplayerom.
+8. **Vzhľad bloku** je dočasný (dub, knihy, register s pečiatkou); finálny vzhľad jedným kolom na konci míľnika.
