@@ -20,7 +20,7 @@ import java.util.function.Consumer;
  *   <li>Súčet zostatkov všetkých účtov je vždy 0. Peniaze v ekonomike = −zostatok emisného účtu CB.</li>
  *   <li>Do mínusu smie ísť len emisný účet {@link #ISSUANCE} a úverové účty bánk ({@link #openCreditAccount}).
  *       Peniaze teda vznikajú a zanikajú výhradne pohybom z/na tieto účty (výkup, úver CB, úver banky, splátka).</li>
- *   <li>Hotovosť v obehu ({@link #CASH}) je počet zlatých vydaných v minciach; nikdy nie je záporná,
+ *   <li>Hotovosť v obehu ({@link #CASH}) je počet eur vydaných v bankovkách; nikdy nie je záporná,
  *       takže vložiť sa dá najviac toľko mincí, koľko CB vydala.</li>
  *   <li>Transakcia je atomická: najprv sa overí celá, potom sa zapíše celá.</li>
  *   <li>Rovnaké ID požiadavky sa zapíše len raz (dvojklik, opakované odoslanie).</li>

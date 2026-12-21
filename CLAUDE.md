@@ -3,7 +3,7 @@
 Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- Aktuálne: **Economy (MAGNÁT)** – Fáza 1: míľniky 1–2 (peniaze, banka) v main; paralelne trh (míľnik 3), Firmy (PR #6, docs/economy/24) a NPC ekonomika; potom banka hráča (firma typu BANK). Ďalšie míľniky len podľa zadania zakladateľa.
+- Aktuálne: **Economy (MAGNÁT)** – Fáza 1: míľniky 1–2 (peniaze, banka) a Firmy v main; paralelne trh (míľnik 3) a NPC ekonomika; potom banka hráča (firma typu BANK). Od 21.12. mena **€ bez krytia, bankovky 1/10/100 €, žiadne mince** (`docs/economy/25`). Ďalšie míľniky len podľa zadania zakladateľa.
 - Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 

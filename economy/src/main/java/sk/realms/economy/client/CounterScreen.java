@@ -150,7 +150,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         graphics.text(font, s, x, y, color, shadow);
     }
 
-    /** 1234567 → „1 234 567 zl.“ / „1 234 567 fl.“ podľa jazyka (bežná medzera, vanilla font). */
+    /** 1234567 → „1 234 567 €“ (bežná medzera, vanilla font). */
     static String money(long amount) {
         String digits = Long.toString(Math.abs(amount));
         StringBuilder sb = new StringBuilder();

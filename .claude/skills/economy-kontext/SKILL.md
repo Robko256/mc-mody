@@ -10,7 +10,7 @@ Zdroj pravdy sú `docs/economy/03–19`. Čísla sú ilustračné, ladí sa až 
 Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sadzba CB, ťahy NPC magnátov raz za 7 herných dní (maximum). Pri vypnutej hre nič.
 
 ## Peniaze (03, 04)
-- Mince = predmet, razí len fiktívna centrálna banka (CB). Bežné účty v bankách; väčšina peňazí je zostatok.
+- **Mena € (21.12.2026, docs/economy/25):** bez krytia, žiadne mince; hotovosť = bankovky 1/10/100 € (vydáva len CB). Predmet karty = „Karta“/„Card“. Bežné účty v bankách; väčšina peňazí je zostatok.
 - Platba cez terminál (vydáva banka pod svojou značkou, poplatok). Výber v pobočke/bankomate; cudzí bankomat = poplatok. Hotovosť obmedzená (banka objedná mince od CB, doručenie do 1 herného dňa; veľký výber ohlásiť).
 - Karta funguje len vo vlastnej sieti banky; aliancie bánk môžu zdieľať siete.
 - Nové peniaze: úvery CB bankám + výkup diamantov a smaragdov (lapis nie, 20.12.2026) s limitom za 7 dní a klesajúcou cenou. Nie železo/zlato.
@@ -56,7 +56,7 @@ Vrstva 1 vplyv (pre všetkých): rastie s veľkosťou; zásahy stoja vplyv – p
 Firma „vydavateľstvo“ (s.r.o./a.s.): tlačiareň, papier, atrament, NPC redaktori, stánky. Obsah generuje systém zo šablón z herných dát (bez AI/API); fakty/komentár/odhad oddelené; vlastník volí titulku. Príjmy: predaj, predplatné (7 dní), reklama, povinné oznámenia. Vydanie predvolene raz za 2 herné dni. Médiá: Noviny (najvyššia dôvera), Magazín (rebríček magnátov), Plagáty. Vyradené: bulvár, hlásateľ, kurzová tabuľa. Čitatelia (NPC) reagujú hneď, ostatní s oneskorením; klebeta, ktorá sa nepotvrdí, znižuje dôveru. Skrytá holubia pošta pre vlastníkov so spravodajskou licenciou (o 1 deň skôr). Noviny ako predmet = kópia záznamu. **Fáza 1: len mestská nástenka zadarmo (cenník, sadzba); vydavateľstvo až Fáza 3.** Governance neskôr: médiá silne ovplyvňujú verejnú mienku NPC.
 
 ## Implementované (20)
-Míľnik 1: mena zlatý (zl.; EN florin fl.), mince 1/10/100, jedna podvojná kniha (`core/Ledger`), CB (výkup, úvery API, hotovosť v obehu), pokladňa CB (len výkup), denník udalostí (`EconomicEventPosted`). Podrobne docs/economy/20.
+Míľnik 1: mena (od 21.12. € a bankovky 1/10/100 namiesto zl. a mincí), jedna podvojná kniha (`core/Ledger`), CB (výkup, úvery API, hotovosť v obehu), pokladňa CB (len výkup), denník udalostí (`EconomicEventPosted`). Podrobne docs/economy/20.
 Míľnik 2: Mestská banka (`core/CommercialBank`): prepážka, bankomat (karta, limit 300/deň), trezor s objednávkou mincí od CB, ohlásený výber, platobná karta (kópia, nová zneplatní starú), terminál (poplatok 1 % platí obchodník). Podrobne docs/economy/21.
 
 ## Fáza 1 (17)
