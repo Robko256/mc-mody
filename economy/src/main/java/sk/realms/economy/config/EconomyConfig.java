@@ -57,14 +57,14 @@ public final class EconomyConfig {
                 .defineInRange("base_rate_bps", 300, 0, 10_000);
         b.pop();
 
-        b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
+        b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v €.").push("buyback");
         rule(b, "diamond", BuybackRule.DIAMOND);
         rule(b, "emerald", BuybackRule.EMERALD);
         b.pop();
 
         BankRules d = BankRules.DEFAULTS;
-        b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v zlatých.").push("city_bank");
-        CARD_FEE = b.comment("Poplatok za vydanie platobnej karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
+        b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v €.").push("city_bank");
+        CARD_FEE = b.comment("Poplatok za vydanie karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
         TERMINAL_FEE = b.comment("Poplatok za vydanie platobného terminálu.").defineInRange("terminal_fee", d.terminalFee(), 0, 1_000_000L);
         PAYMENT_FEE_BPS = b.comment("Poplatok banky z platby terminálom v bázických bodoch (100 = 1 %), platí obchodník.")
                 .defineInRange("payment_fee_bps", d.paymentFeeBps(), 0, 5_000);

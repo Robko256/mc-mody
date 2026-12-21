@@ -1,9 +1,9 @@
 {
   "block:central_bank_counter": "EC-B01",
   "block:dev_strongbox": "EC-B90",
-  "item:copper_coin": "EC-P01",
-  "item:silver_coin": "EC-P02",
-  "item:gold_coin": "EC-P03",
+  "item:banknote_1": "EC-P01",
+  "item:banknote_10": "EC-P02",
+  "item:banknote_100": "EC-P03",
   "inventory": "EC-P00",
   "gui:central_bank_counter": "EC-GUI01",
   "gui:central_bank_counter:widgets": [

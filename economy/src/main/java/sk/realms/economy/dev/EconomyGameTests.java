@@ -72,7 +72,7 @@ public final class EconomyGameTests {
         return n;
     }
 
-    /** Výkup 10 diamantov → zostatok; výber 57 zl. → mince 5×10 + 7×1; vklad mincí → pôvodný zostatok. */
+    /** Výkup 10 diamantov → zostatok; výber 57 € → bankovky 5×10 + 7×1; vklad bankoviek → pôvodný zostatok. */
     static void buybackWithdrawDeposit(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         long supplyBefore = state(helper).ledger().moneySupply();
@@ -86,17 +86,17 @@ public final class EconomyGameTests {
 
         EconomyService.Outcome withdrawn = EconomyService.withdraw(player, 57);
         helper.assertTrue(withdrawn.ok(), "Výber zlyhal");
-        helper.assertTrue(count(player, EconomyContent.SILVER_COIN.get()) == 5 && count(player, EconomyContent.COPPER_COIN.get()) == 7,
-                "Nesprávne mince pri výbere 57 zl.");
+        helper.assertTrue(count(player, EconomyContent.BANKNOTE_10.get()) == 5 && count(player, EconomyContent.BANKNOTE_1.get()) == 7,
+                "Nesprávne bankovky pri výbere 57 €");
         helper.assertTrue(account.balance() == sold.amount() - 57, "Zostatok po výbere nesedí");
 
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-            if (stack.getItem() instanceof sk.realms.economy.content.CoinItem) {
+            if (stack.getItem() instanceof sk.realms.economy.content.BanknoteItem) {
                 helper.assertTrue(EconomyService.depositCoins(player, stack).ok(), "Vklad mincí zlyhal");
             }
         }
         helper.assertTrue(account.balance() == sold.amount(), "Zostatok po vklade nesedí");
-        helper.assertTrue(count(player, EconomyContent.SILVER_COIN.get()) == 0, "Mince po vklade nezanikli");
+        helper.assertTrue(count(player, EconomyContent.BANKNOTE_10.get()) == 0, "Mince po vklade nezanikli");
         helper.assertTrue(state(helper).ledger().moneySupply() == supplyBefore + sold.amount(), "Výber/vklad zmenil množstvo peňazí");
         assertBalanced(helper);
         helper.succeed();
@@ -111,7 +111,7 @@ public final class EconomyGameTests {
         EconomyService.Outcome tooMuch = EconomyService.withdraw(player, 1);
         helper.assertTrue(!tooMuch.ok() && tooMuch.messageKey().equals(TxResult.Reject.INSUFFICIENT_FUNDS.translationKey()),
                 "Výber z prázdneho účtu nebol odmietnutý");
-        helper.assertTrue(count(player, EconomyContent.COPPER_COIN.get()) == 0, "Pri odmietnutom výbere vznikli mince");
+        helper.assertTrue(count(player, EconomyContent.BANKNOTE_1.get()) == 0, "Pri odmietnutom výbere vznikli mince");
 
         ItemStack iron = new ItemStack(Items.IRON_INGOT, 5);
         helper.assertTrue(!EconomyService.sell(player, iron).ok() && iron.getCount() == 5, "CB vykúpila železo");
@@ -140,7 +140,7 @@ public final class EconomyGameTests {
         Account account = EconomyService.account(player);
         long cash = state(helper).ledger().cashInCirculation();
         long extraGold = cash / 100 + 5;
-        ItemStack fake = new ItemStack(EconomyContent.GOLD_COIN.get(), (int) Math.min(64, extraGold));
+        ItemStack fake = new ItemStack(EconomyContent.BANKNOTE_100.get(), (int) Math.min(64, extraGold));
         if (fake.getCount() * 100L <= cash) {
             helper.fail("Test potrebuje viac falošných mincí, než je hotovosti v obehu");
             return;
@@ -160,6 +160,11 @@ public final class EconomyGameTests {
         ServerPlayer player = player(helper);
         CounterMenu menu = new CounterMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(rel)));
         helper.assertTrue(menu.stillValid(player), "Menu nie je platné pri pokladni");
+        // Mince zo starých svetov sa načítajú ako bankovky rovnakej hodnoty (alias v registri).
+        for (String[] alias : new String[][] {{"copper_coin", "banknote_1"}, {"silver_coin", "banknote_10"}, {"gold_coin", "banknote_100"}}) {
+            var oldItem = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.economy.RealmsEconomy.MODID, alias[0]));
+            helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(oldItem).getPath().equals(alias[1]), "Minca " + alias[0] + " sa nezmenila na bankovku");
+        }
 
         menu.getSlot(0).set(new ItemStack(Items.EMERALD, 4));
         helper.assertTrue(menu.buildSnapshot(player).inputKind() == sk.realms.economy.net.CounterSnapshot.INPUT_SELL, "Ponuka na smaragdy chýba");
@@ -173,7 +178,7 @@ public final class EconomyGameTests {
 
         // Od míľnika 2 pokladňa CB hotovosť nevydáva ani neprijíma (je v Mestskej banke).
         helper.assertTrue(!menu.clickMenuButton(player, 2) && account.balance() == afterSell, "Pokladňa CB vydala hotovosť");
-        helper.assertTrue(!CounterMenu.accepts(new ItemStack(EconomyContent.SILVER_COIN.get())), "Pokladňa CB prijíma mince");
+        helper.assertTrue(!CounterMenu.accepts(new ItemStack(EconomyContent.BANKNOTE_10.get())), "Pokladňa CB prijíma mince");
 
         // Predmet ponechaný v slote sa pri zatvorení vráti hráčovi.
         menu.getSlot(0).set(new ItemStack(Items.EMERALD, 3));
