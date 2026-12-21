@@ -11,6 +11,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
 import sk.realms.economy.core.Account;
+import sk.realms.economy.core.CentralBank;
 import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
@@ -18,14 +19,20 @@ import sk.realms.economy.world.NpcCodecs;
 
 /** NPC ekonomika: domácnosti, banky a firmy v jednej knihe, stabilita, vznik a krach firiem, uloženie. */
 class NpcEconomyTest {
-    private record World(Ledger ledger, EventJournal events, NpcRules rules, NpcEconomy npc) {
+    private record World(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, NpcEconomy npc) {
         void run(long from, long to) {
-            for (long d = from; d <= to; d++) npc.onNewDay(ledger, events, rules, d);
+            for (long d = from; d <= to; d++) npc.onNewDay(ledger, events, cb, rules, d);
+        }
+
+        long outstandingLoans() {
+            long sum = 0;
+            for (NpcBank b : npc.banks()) sum -= ledger.balance(b.creditAccountId());
+            return sum;
         }
     }
 
     private static World world(NpcRules rules) {
-        return new World(new Ledger(), new EventJournal(), rules, NpcEconomy.create(rules));
+        return new World(new Ledger(), new EventJournal(), new CentralBank(300), rules, NpcEconomy.create(rules));
     }
 
     @Test
@@ -50,9 +57,13 @@ class NpcEconomyTest {
         long supply = w.ledger().moneySupply();
         assertTrue(supply > 0);
         assertTrue(w.npc().seeded());
+        long issued = w.ledger().balance(Ledger.ISSUANCE);
         w.run(2, 120);
-        // NPC toky len presúvajú peniaze: žiadne nové nevznikajú ani nezanikajú.
-        assertEquals(supply, w.ledger().moneySupply());
+        // Nové peniaze vznikajú len úvermi bánk (z vkladov, cez úverový účet) a zanikajú splátkami;
+        // bez núdzových úverov CB sa emisný účet nehýbe.
+        assertTrue(w.cb().loans().isEmpty());
+        assertEquals(issued, w.ledger().balance(Ledger.ISSUANCE));
+        assertEquals(w.ledger().moneySupply(), -issued + w.outstandingLoans());
         assertEquals(0, w.ledger().checksum());
         assertEquals(0, w.ledger().balance(w.npc().clearingAccountId()));
         for (Account a : w.ledger().accounts()) if (!a.mayGoNegative()) assertTrue(a.balance() >= 0, a.id());
@@ -81,12 +92,12 @@ class NpcEconomyTest {
     @Test
     void sameDayTwiceIsProcessedOnce() {
         World w = world(NpcRules.defaults());
-        assertEquals(1, w.npc().advanceTo(w.ledger(), w.events(), w.rules(), 1));
+        assertEquals(1, w.npc().advanceTo(w.ledger(), w.events(), w.cb(), w.rules(), 1));
         int journal = w.ledger().journal().size();
-        assertEquals(0, w.npc().advanceTo(w.ledger(), w.events(), w.rules(), 1));
+        assertEquals(0, w.npc().advanceTo(w.ledger(), w.events(), w.cb(), w.rules(), 1));
         assertEquals(journal, w.ledger().journal().size());
         // Dlhá prestávka (vypnutá hra, zmena času) sa nedobieha.
-        assertEquals(1, w.npc().advanceTo(w.ledger(), w.events(), w.rules(), 500));
+        assertEquals(1, w.npc().advanceTo(w.ledger(), w.events(), w.cb(), w.rules(), 500));
     }
 
     @Test
@@ -140,7 +151,7 @@ class NpcEconomyTest {
         assertTrue(w.ledger().balance(firm.accountId()) > 0);
         assertEquals(1, w.events().recent(100, e -> e.type().equals("npc_firm_founded")).size());
 
-        // Firma bez tržieb a s vyčerpaným úverom po 3 stratových týždňoch skrachuje; zvyšok peňazí ide banke.
+        // Firma bez tržieb krachuje postupne: ťažkosti → reštrukturalizácia → konkurz → zánik; platí aj pre zakladajúce.
         NpcRules noMining = NpcRules.defaults();
         noMining.craftsInputBps = 0; // remeslá nepotrebujú suroviny → baníctvo nemá odbyt
         World b = world(noMining);
@@ -149,13 +160,82 @@ class NpcEconomyTest {
                 "kral", false, 1, 10, 200);
         addFirm(b.npc(), doomed);
         b.ledger().openAccount(doomed.accountId(), sk.realms.economy.core.AccountKind.COMPANY, "", "x", 1);
-        b.run(2, 60);
+        List<Integer> stages = new ArrayList<>();
+        for (long d = 2; d <= 120 && doomed.active(); d++) {
+            b.run(d, d);
+            if (stages.isEmpty() || stages.getLast() != doomed.distress()) stages.add(doomed.distress());
+        }
         assertFalse(doomed.active());
-        assertTrue(b.npc().firm("zelezne_vrchy").active(), "zakladajúca firma mesta nekrachuje");
+        assertEquals(List.of(0, 1, 2, 3), stages, "stupne krachu");
+        assertTrue(doomed.workers() < 10, "pri reštrukturalizácii prepúšťa");
         assertEquals(0, b.ledger().balance(doomed.accountId()));
         assertEquals(0, doomed.loan());
-        assertEquals(1, b.events().recent(100, e -> e.type().equals("npc_firm_bankrupt")).size());
+        assertEquals(1, b.events().recent(1_000, e -> e.type().equals("npc_firm_bankrupt") && doomed.accountId().equals(e.subject())).size());
+        b.run(121, 200);
+        NpcFirm mine = b.npc().firm("zelezne_vrchy");
+        assertTrue(mine.distress() > 0 || !mine.active(), "zakladajúca firma bez odbytu tiež upadá");
         assertEquals(0, b.ledger().checksum());
+        for (Account a : b.ledger().accounts()) if (!a.mayGoNegative()) assertTrue(a.balance() >= 0, a.id());
+    }
+
+    @Test
+    void dividendsGoToOwnersByShares() {
+        World w = world(NpcRules.defaults());
+        NpcFirm firm = w.npc().firm("zlaty_klas");
+        int total = firm.owners().values().stream().mapToInt(Integer::intValue).sum();
+        assertEquals(10_000, total);
+        assertTrue(firm.owners().keySet().stream().noneMatch(id -> id.contains("poor_")), "chudobní nevlastnia");
+        w.run(1, 70);
+        List<sk.realms.economy.core.Transaction> paid = w.ledger().journal().stream().filter(t -> t.type() == TxType.NPC_DIVIDEND).toList();
+        assertFalse(paid.isEmpty());
+        for (sk.realms.economy.core.Transaction t : paid) {
+            for (sk.realms.economy.core.Leg leg : t.legs()) {
+                assertTrue(leg.to().contains("middle_") || leg.to().contains("rich_"), leg.to());
+            }
+        }
+    }
+
+    @Test
+    void bankLendsFromDepositsCreatingMoney() {
+        World w = world(NpcRules.defaults());
+        w.run(1, 1);
+        NpcFirm firm = w.npc().firm("kovacsky_cech");
+        NpcBank bank = w.npc().bank(firm.bankId());
+        long supply = w.ledger().moneySupply();
+        long loansBefore = w.outstandingLoans();
+        w.ledger().transfer(TxType.TRANSFER, firm.accountId(), "household:city:rich_greedy", w.ledger().balance(firm.accountId()),
+                "test", null, 1, 0);
+        w.run(2, 2);
+        assertTrue(w.outstandingLoans() > loansBefore, "banka požičala");
+        assertTrue(w.ledger().balance(bank.creditAccountId()) < 0);
+        assertTrue(w.ledger().moneySupply() > supply, "úver vytvoril nové peniaze");
+        assertEquals(0, w.ledger().checksum());
+    }
+
+    @Test
+    void bankRunEndsInFailureWithoutCentralBankHelp() {
+        NpcRules rules = NpcRules.defaults();
+        rules.cbEmergencyLimit = 0;
+        World w = world(rules);
+        w.run(1, 7);
+        NpcBank merchant = w.npc().bank("merchant");
+        long deposits = w.npc().allDeposits(w.ledger(), "merchant");
+        assertTrue(deposits > 0);
+        merchant.setReputation(5); // klebeta / škandál: dôvera padne
+        w.run(8, 120);
+        assertFalse(merchant.active(), "Kupecká banka skrachovala");
+        assertFalse(w.events().recent(10_000, e -> e.type().equals("npc_bank_failed")).isEmpty());
+        for (HouseholdGroup g : w.npc().groups()) assertEquals(0, g.share("merchant"), g.key());
+        for (NpcFirm f : w.npc().firms()) assertNotEquals("merchant", f.bankId());
+        assertEquals(0, w.ledger().balance(merchant.creditAccountId()));
+        assertTrue(w.npc().bank("city").active());
+        assertEquals(0, w.ledger().checksum());
+        // Mestská banka je systémová: CB ju pri rune zachráni úverom.
+        World c = world(NpcRules.defaults());
+        c.run(1, 7);
+        c.npc().bank("city").setReputation(5);
+        c.run(8, 60);
+        assertTrue(c.npc().bank("city").active());
     }
 
     @Test
@@ -181,11 +261,15 @@ class NpcEconomyTest {
             assertEquals(w.npc().groups().get(i).spending(), loaded.groups().get(i).spending());
         }
         assertEquals(w.npc().bank("merchant").depositRateBps(), loaded.bank("merchant").depositRateBps());
+        assertEquals(w.npc().bank("merchant").active(), loaded.bank("merchant").active());
+        assertEquals(w.npc().firms().getFirst().owners(), loaded.firms().getFirst().owners());
+        assertEquals(w.npc().firms().getFirst().distress(), loaded.firms().getFirst().distress());
         // Načítaný stav pokračuje rovnako ako pôvodný (deterministické).
         Ledger copy = sk.realms.economy.world.EconomyCodecs.LEDGER.parse(NbtOps.INSTANCE,
                 sk.realms.economy.world.EconomyCodecs.LEDGER.encodeStart(NbtOps.INSTANCE, w.ledger()).getOrThrow()).getOrThrow();
+        CentralBank copyCb = new CentralBank(300);
         w.run(16, 20);
-        for (long d = 16; d <= 20; d++) loaded.onNewDay(copy, new EventJournal(), w.rules(), d);
+        for (long d = 16; d <= 20; d++) loaded.onNewDay(copy, new EventJournal(), copyCb, w.rules(), d);
         assertEquals(w.ledger().balance(w.npc().firms().getFirst().accountId()), copy.balance(loaded.firms().getFirst().accountId()));
         assertNotEquals(0, copy.balance(loaded.groups().getFirst().accountId()));
     }

@@ -230,7 +230,7 @@ public final class ReviewCapture {
             var state = EconomyService.state(srv);
             var city = sk.realms.economy.world.NpcService.city(srv);
             long start = city.lastProcessedDay();
-            for (long d = start + 1; d <= start + 40; d++) city.onNewDay(state.ledger(), state.events(), sk.realms.economy.config.NpcConfig.rules(), d);
+            for (long d = start + 1; d <= start + 40; d++) city.onNewDay(state.ledger(), state.events(), state.centralBank(), sk.realms.economy.config.NpcConfig.rules(), d);
         });
         BlockPos pos = new BlockPos(0, -60, 0);
         command("fill -2 -60 -3 2 -56 3 minecraft:air", "setblock 0 -60 0 " + EconomyContent.CENTRAL_BANK_COUNTER.getId() + "[facing=south]", "tp @a 0.5 -60 2.2 180 35");

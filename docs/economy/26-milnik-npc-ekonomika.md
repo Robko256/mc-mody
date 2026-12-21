@@ -7,7 +7,14 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 - Výber banky podielmi (cena, sieť, reputácia, vernosť), nie víťaz berie všetko; pri zmene odchádza len časť vkladov a pomaly. Verní takmer nemenia banku.
 - NPC firmy sú dátové záznamy: cena = náklady + marža, pri konkurencii klesá; platia mzdy, nakupujú suroviny, berú úvery, pri zisku rastú, pri dlhodobej strate krachujú a zvyšok peňazí ide veriteľskej banke. Vznikajú podľa ziskovosti odvetvia s limitom podľa veľkosti mesta.
 - Výkon: všetko raz za herný deň v jednej dávke; úroky, dividendy, výsledky, vznik a krach firiem raz za 7 dní; pri vypnutej hre nič, žiadne entity ani načítané chunky.
-- Peniaze len v jednej účtovnej knihe, súčet = 0. NPC toky peniaze len presúvajú; nové vzniknú jediný raz pri založení mesta (verejne zapísaný počiatočný majetok).
+- Peniaze len v jednej účtovnej knihe, súčet = 0. Nové peniaze vzniknú raz pri založení mesta (verejne zapísaný počiatočný majetok) a ďalej len úvermi bánk a CB; splátkou zanikajú.
+
+### Rozhodnutia zakladateľa 21.12. (2. kolo)
+- **Firmy krachujú postupne, aj zakladajúce firmy mesta.** Stratový týždeň bez rezervy na mzdy posunie firmu o stupeň: 1 ťažkosti → 2 reštrukturalizácia (banka už nepožičia, prepúšťa 20 %) → 3 konkurz (prepúšťa 33 %, posledná šanca) → ďalší zlý týždeň zánik. Ziskový týždeň vráti firmu o stupeň späť. Každý stupeň je verejná udalosť (podklad pre nástenku a burzu).
+- **Dividendy podľa podielov.** Každá firma má vlastníkov s podielmi; zakladajúce firmy vlastnia domácnosti strednej (20 %) a bohatej triedy (80 %) podľa počtu domácností, novú firmu 100 % skupina, ktorá vložila kapitál. Pri zániku ide zvyšok po veriteľoch vlastníkom podľa podielov.
+- **Banky požičiavajú aj z vkladov** (čiastočné rezervy): úver vytvorí nové peniaze na úverovom účte banky, splátka ich zruší. Banka požičia najviac toľko, aby rezervy (jej účet) pokryli aspoň 10 % vkladov (nezverejnené). Rovnaký model použije banka hráča.
+- **Runy a krachy bánk:** pri reputácii pod 30 alebo nedostatku rezerv vypukne panika, ľudia berú vklady 4× rýchlejšie (verní 2×). Banka bez rezerv žiada núdzový úver CB; Mestskú banku CB zachráni vždy (systémová), Kupeckú len do limitu 3 000 €. Bez pomoci banka skrachuje: vkladatelia v nej prídu o 30 % vkladov, zvyšok, rezervy aj úvery firiem prevezme najsilnejšia banka. Nedobytný úver odpíše banka zo svojho kapitálu; ak nemá z čoho, krachuje.
+- **Dotácia mesta** áno; výšku určí cenník tovarov a služieb (vlákno trhu, 1 diamant = 10 €). Mzdy a ceny NPC sa naň napoja cez `MarketPort`, keď bude cenník v main.
 
 ## Implementované
 - `npc/NpcEconomy`: denná dávka (práca a mzdy, nákupy domácností, suroviny remesiel z baníctva, nábor, ceny, presun vkladov) a 7-dňová (úroky z úverov a vkladov, splátky, dividendy vlastníkom, výsledok firmy ako verejná udalosť `npc_firm_week`, krach, nová firma, sadzby NPC bánk).
@@ -19,9 +26,9 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 
 ## Návrh Claude (platí, ak zakladateľ nenamietne)
 1. **Veľkosť mesta:** 200 domácností (120 / 60 / 20), mzdy 6 / 14 / 30 € za deň. Zamestnanosť sa ustáli okolo 70 %, potreby sú naplnené na ~99 %.
-2. **Zakladajúce firmy mesta nekrachujú** (sú na burze); pri dlhej strate prepustia tretinu ľudí. Krachovať môžu len firmy, ktoré vzniknú počas hry.
-3. **Dividendy NPC firiem** idú bohatým (80 %) a strednej triede (20 %); firma drží rezervu na 5 dní nákladov.
-4. **NPC banky požičiavajú len z vlastného kapitálu** (vklady domácností nepožičiavajú). Požičiavanie vkladov a povinné rezervy prídu s bankou hráča, aby obe banky fungovali rovnako.
+2. ~~Zakladajúce firmy nekrachujú~~ – nahradené rozhodnutím o postupnom krachu.
+3. Firma drží rezervu na 5 dní nákladov, dividenda je 80 % prebytku nad ňou a nevypláca sa v ťažkostiach.
+4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka bez výnosu z úverov znižuje úrok z vkladov (až na 0), aby si nejedla kapitál; núdzový úver CB spláca, keď má kapitál nad cieľom.
 5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností, kapitál firiem a bánk, spolu ~41 000 €), zapíše sa verejne. S diamantovým štandardom treba rozhodnúť, či ho kryje rezerva CB.
 6. Úrok bánk sa udáva za 7 dní (Mestská 0,10 %, Kupecká 0,25 %).
 

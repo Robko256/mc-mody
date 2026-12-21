@@ -57,9 +57,11 @@ public final class NpcCodecs {
         List<Long> v = d.values();
         NpcBank b = new NpcBank(d.id(), 0, 0, 0, 0, 0);
         b.restore((int) at(v, 0), (int) at(v, 1), (int) at(v, 2), (int) at(v, 3), at(v, 4), at(v, 5), at(v, 6));
+        b.restoreState(v.size() <= 7 || at(v, 7) != 0, at(v, 8), (int) at(v, 9));
         return b;
     }, b -> new BankData(b.id(), List.of((long) b.depositRateBps(), (long) b.loanRateBps(), (long) b.network(),
-            (long) b.reputation(), b.targetCapital(), b.interestPaidWeek(), b.interestEarnedWeek())));
+            (long) b.reputation(), b.targetCapital(), b.interestPaidWeek(), b.interestEarnedWeek(),
+            b.active() ? 1L : 0L, b.failedDay(), (long) b.panicDays())));
 
     private record FirmHead(String id, Sector sector, FirmStyle style, String bank, String nameKey, String nameArg,
                             boolean founding, long founded) {
@@ -76,13 +78,14 @@ public final class NpcCodecs {
             Codec.LONG.optionalFieldOf("founded", 0L).forGetter(FirmHead::founded)
     ).apply(i, FirmHead::new));
 
-    private record FirmData(FirmHead head, boolean active, List<Long> values) {
+    private record FirmData(FirmHead head, boolean active, List<Long> values, Map<String, Integer> owners) {
     }
 
     private static final Codec<NpcFirm> FIRM = RecordCodecBuilder.<FirmData>create(i -> i.group(
             FIRM_HEAD.fieldOf("head").forGetter(FirmData::head),
             Codec.BOOL.optionalFieldOf("active", true).forGetter(FirmData::active),
-            Codec.LONG.listOf().fieldOf("values").forGetter(FirmData::values)
+            Codec.LONG.listOf().fieldOf("values").forGetter(FirmData::values),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("owners", Map.of()).forGetter(FirmData::owners)
     ).apply(i, FirmData::new)).xmap(d -> {
         FirmHead h = d.head();
         List<Long> v = d.values();
@@ -90,11 +93,13 @@ public final class NpcCodecs {
                 (int) at(v, 0), Math.max(1, at(v, 1)));
         f.restore(d.active(), (int) at(v, 2), at(v, 3), (int) at(v, 4), at(v, 5), at(v, 6), at(v, 7), at(v, 8), at(v, 9),
                 at(v, 10), at(v, 11), at(v, 12));
+        f.restoreDistress((int) at(v, 13));
+        f.owners().putAll(d.owners());
         return f;
     }, f -> new FirmData(new FirmHead(f.id(), f.sector(), f.style(), f.bankId(), f.nameKey(), f.nameArg(), f.founding(),
             f.foundedDay()), f.active(), List.of((long) f.workers(), f.priceCenti(), (long) f.scarcityBps(), f.loan(),
             (long) f.lossWeeks(), f.demandToday(), f.soldToday(), f.capacityToday(), f.revenueWeek(), f.costsWeek(),
-            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend())));
+            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress()), new LinkedHashMap<>(f.owners())));
 
     private static final Codec<NpcEconomy.DaySummary> DAY = Codec.LONG.listOf().xmap(
             v -> new NpcEconomy.DaySummary(at(v, 0), (int) at(v, 1), at(v, 2), at(v, 3), at(v, 4), at(v, 5), (int) at(v, 6), (int) at(v, 7)),

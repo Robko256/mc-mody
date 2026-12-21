@@ -28,7 +28,7 @@ public final class NpcService {
         NpcEconomy city = npc.state().city();
         if (city.lastProcessedDay() >= day) return;
         EconomyState state = economy.state();
-        city.advanceTo(state.ledger(), state.events(), NpcConfig.rules(), day);
+        city.advanceTo(state.ledger(), state.events(), state.centralBank(), NpcConfig.rules(), day);
         npc.setDirty();
         economy.setDirty();
     }

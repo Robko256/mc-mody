@@ -18,8 +18,8 @@ import java.util.function.Consumer;
  * <p>Invarianty:</p>
  * <ul>
  *   <li>Súčet zostatkov všetkých účtov je vždy 0. Peniaze v ekonomike = −zostatok emisného účtu CB.</li>
- *   <li>Do mínusu smie ísť len emisný účet {@link #ISSUANCE}. Peniaze teda vznikajú a zanikajú
- *       výhradne pohybom z/na tento účet (výkup, úver CB, splátka úveru).</li>
+ *   <li>Do mínusu smie ísť len emisný účet {@link #ISSUANCE} a úverové účty bánk ({@link #openCreditAccount}).
+ *       Peniaze teda vznikajú a zanikajú výhradne pohybom z/na tieto účty (výkup, úver CB, úver banky, splátka).</li>
  *   <li>Hotovosť v obehu ({@link #CASH}) je počet zlatých vydaných v minciach; nikdy nie je záporná,
  *       takže vložiť sa dá najviac toľko mincí, koľko CB vydala.</li>
  *   <li>Transakcia je atomická: najprv sa overí celá, potom sa zapíše celá.</li>
@@ -65,6 +65,14 @@ public final class Ledger {
         return accounts.computeIfAbsent(id, key -> new Account(key, kind, owner, name, false, day, 0));
     }
 
+    /**
+     * Úverový účet banky: smie ísť do mínusu, záporný zostatok = požičané peniaze (úver banky vytvára nové peniaze,
+     * splátka ich ničí). Koľko smie banka požičať, stráži volajúci (povinné rezervy).
+     */
+    public Account openCreditAccount(String id, String owner, String name, long day) {
+        return accounts.computeIfAbsent(id, key -> new Account(key, AccountKind.BANK, owner, name, true, day, 0));
+    }
+
     public boolean hasAccount(String id) { return accounts.containsKey(id); }
 
     public Account account(String id) { return accounts.get(id); }
@@ -76,8 +84,12 @@ public final class Ledger {
 
     public Collection<Account> accounts() { return Collections.unmodifiableCollection(accounts.values()); }
 
-    /** Peniaze v ekonomike (zostatky + hotovosť). */
-    public long moneySupply() { return -balance(ISSUANCE); }
+    /** Peniaze v ekonomike (zostatky + hotovosť): to, čo vydala CB, plus to, čo vytvorili úvery bánk. */
+    public long moneySupply() {
+        long sum = 0;
+        for (Account account : accounts.values()) if (account.mayGoNegative()) sum -= account.balance();
+        return sum;
+    }
 
     public long cashInCirculation() { return balance(CASH); }
 

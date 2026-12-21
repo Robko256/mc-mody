@@ -46,8 +46,6 @@ public final class NpcRules {
     /** Firma drží rezervu na toľko dní nákladov; nad ňu raz za 7 dní vypláca dividendu. */
     public int reserveDays = 5;
     public int dividendPayoutBps = 8_000;
-    /** Komu idú dividendy NPC firiem podľa triedy (vlastníci). */
-    public int[] dividendSplitBps = {0, 2_000, 8_000};
     /** Najvyšší úver firmy v dňoch mzdových nákladov. */
     public int maxLoanDays = 30;
     /** Banka nepožičia pod túto hranicu vlastného kapitálu. */
@@ -61,8 +59,20 @@ public final class NpcRules {
     /** Nová firma vznikne, ak sektor 7 dní nestíha dopyt aspoň o toľko a je ziskový. */
     public int foundingShortageBps = 1_500;
     public long foundingCapital = 600;
-    /** Krach: toľko 7-dňových období so stratou po sebe pri vyčerpanom úvere. */
-    public int bankruptcyLossWeeks = 3;
+    /** Postupný krach: každých 7 dní so stratou a bez peňazí na mzdy = o stupeň horšie (ťažkosti → reštrukturalizácia → konkurz). */
+    public int[] distressLayoffBps = {0, 2_000, 3_300};
+
+    /** Povinné rezervy (nezverejnené): banka drží aspoň takúto časť vkladov na svojom účte, inak nepožičia. */
+    public int reserveRatioBps = 1_000;
+    /** Pri krachu banky prídu vkladatelia o takúto časť vkladov v nej; zvyšok prevezme iná banka. */
+    public int failureHaircutBps = 3_000;
+    /** Najväčší núdzový úver CB NPC banke (okrem Mestskej banky, ktorú CB zachráni vždy – systémová banka). */
+    public long cbEmergencyLimit = 3_000;
+    /** Pod touto reputáciou alebo pri nedostatku rezerv vypukne panika: ľudia berú vklady rýchlejšie. */
+    public int panicReputation = 30;
+    public int panicSpeedMultiplier = 4;
+    /** Zisky domácností z dividend: vlastníci zakladajúcich firiem podľa triedy (zvyšok podielov si kúpia hráči na burze neskôr). */
+    public int[] ownershipBps = {0, 2_000, 8_000};
 
     /** Ako rýchlo domácnosti presúvajú vklady medzi bankami (bázické body rozdielu za deň) podľa povahy. */
     public int[] switchSpeedBps = {300, 600, 50, 300};

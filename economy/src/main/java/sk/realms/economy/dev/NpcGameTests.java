@@ -41,7 +41,7 @@ public final class NpcGameTests {
         long start = city.lastProcessedDay();
         long supply = -1;
         for (long day = start + 1; day <= start + 15; day++) {
-            city.onNewDay(state.ledger(), state.events(), NpcConfig.rules(), day);
+            city.onNewDay(state.ledger(), state.events(), state.centralBank(), NpcConfig.rules(), day);
             if (supply < 0) supply = state.ledger().moneySupply();
         }
         helper.assertTrue(city.seeded(), "Mesto nedostalo počiatočný majetok");

@@ -257,6 +257,14 @@
   "realms_economy.event.npc_city_founded": "The city has %s households, NPC firms and two banks.",
   "realms_economy.event.npc_firm_founded": "A new firm was founded in the city (founders' stake %s).",
   "realms_economy.event.npc_firm_bankrupt": "A firm went bankrupt; its bank lost %s.",
-  "realms_economy.event.npc_firm_trouble": "A major city firm is in trouble and laying off staff.",
-  "realms_economy.city.firm.style": "Type"
+  "realms_economy.city.firm.style": "Type",
+  "realms_economy.event.npc_firm_distress": "A firm is in trouble (stage %s of 3).",
+  "realms_economy.event.npc_firm_recovering": "A firm is recovering (trouble stage %s).",
+  "realms_economy.event.npc_bank_emergency": "A bank received an emergency CB loan (%s).",
+  "realms_economy.event.npc_bank_rescued": "The CB rescued the City Bank with a loan of %s.",
+  "realms_economy.event.npc_bank_failed": "A bank failed; depositors lost %s.",
+  "realms_economy.npc.distress.0": "healthy",
+  "realms_economy.npc.distress.1": "trouble",
+  "realms_economy.npc.distress.2": "restructuring",
+  "realms_economy.npc.distress.3": "insolvency"
 }

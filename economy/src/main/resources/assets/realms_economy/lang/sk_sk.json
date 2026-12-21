@@ -257,6 +257,14 @@
   "realms_economy.event.npc_city_founded": "Mesto má %s domácností, NPC firmy a dve banky.",
   "realms_economy.event.npc_firm_founded": "V meste vznikla nová firma (vklad zakladateľov %s).",
   "realms_economy.event.npc_firm_bankrupt": "Firma skrachovala, banka prišla o %s.",
-  "realms_economy.event.npc_firm_trouble": "Veľká firma mesta je v ťažkostiach a prepúšťa.",
-  "realms_economy.city.firm.style": "Typ"
+  "realms_economy.city.firm.style": "Typ",
+  "realms_economy.event.npc_firm_distress": "Firma je v ťažkostiach (stupeň %s z 3).",
+  "realms_economy.event.npc_firm_recovering": "Firma sa zotavuje (stupeň ťažkostí %s).",
+  "realms_economy.event.npc_bank_emergency": "Banka dostala núdzový úver od CB (%s).",
+  "realms_economy.event.npc_bank_rescued": "CB zachránila Mestskú banku úverom %s.",
+  "realms_economy.event.npc_bank_failed": "Banka skrachovala, vkladatelia prišli o %s.",
+  "realms_economy.npc.distress.0": "v poriadku",
+  "realms_economy.npc.distress.1": "ťažkosti",
+  "realms_economy.npc.distress.2": "reštrukturalizácia",
+  "realms_economy.npc.distress.3": "konkurz"
 }

@@ -8,7 +8,11 @@ public final class NpcFirm implements FirmRecord {
     private final String id;
     private final Sector sector;
     private final FirmStyle style;
-    private final String bankId;
+    private String bankId;
+    /** Vlastníci: účet vlastníka → podiel v bázických bodoch (súčet 10 000). Dividendy idú podľa podielov. */
+    private final java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
+    /** Ťažkosti: 0 = v poriadku, 1 = ťažkosti, 2 = reštrukturalizácia, 3 = konkurz. */
+    private int distress;
     /** Kľúč prekladu názvu; pri založených firmách vzor s menom zakladateľa v {@link #nameArg}. */
     private final String nameKey;
     private final String nameArg;
@@ -52,9 +56,13 @@ public final class NpcFirm implements FirmRecord {
     @Override public String bankId() { return bankId; }
     @Override public boolean active() { return active; }
     public FirmStyle style() { return style; }
+    public java.util.Map<String, Integer> owners() { return owners; }
+    public int distress() { return distress; }
+    void setDistress(int value) { distress = Math.max(0, Math.min(3, value)); }
+    void setBank(String id) { bankId = id; }
     public String nameKey() { return nameKey; }
     public String nameArg() { return nameArg; }
-    /** Zakladajúca firma mesta (z konceptu burzy) – nekrachuje, pri problémoch sa reštrukturalizuje. */
+    /** Zakladajúca firma mesta (z konceptu burzy, je na burze). Krachuje rovnako postupne ako ostatné. */
     public boolean founding() { return founding; }
     public long foundedDay() { return foundedDay; }
     public int workers() { return workers; }
@@ -89,6 +97,8 @@ public final class NpcFirm implements FirmRecord {
         costsWeek = 0;
     }
     void close() { active = false; workers = 0; }
+
+    public void restoreDistress(int value) { distress = value; }
 
     public void restore(boolean active, int scarcity, long loan, int lossWeeks, long demand, long sold, long capacity,
                  long revenueWeek, long costsWeek, long lastRevenue, long lastProfit, long lastDividend) {
