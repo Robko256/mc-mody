@@ -4,7 +4,8 @@
 ## 2026-12-21 – UI Kniha na všetkých obrazovkách Economy (PR #12, vetva `claude/project-thread-6i1iq0`)
 **Stav:** Šimon zvolil smer „Hlavná kniha“ a písmo Kniha 3 (Texturina, Vollkorn, Tiny5; OFL). Rámec `client/ui/` (FramedScreen, Ui, UiButton, `Ui.book`) a všetky obrazovky prenesené: bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko (stužky Obchod / Moje objednávky, 13 tovarov naraz), nástenka (13 riadkov, graf vpravo), Ekonomika mesta. Polia bez tieňa. Pravidlá a popis: [docs/economy/28](../economy/28-ui-system.md). Čaká na schválenie náhľadu https://claude.ai/artifact/L6bp8ChVV99ciuEbFRBLfx.
 **Testy:** build OK, GameTesty 22/22, snímky SK/EN (scény default 93, firmy 21, npc 4) bez chýb a bez skrátených textov.
-**Ďalší krok:** po schválení zlúčiť PR 12 (potom PR 15 banka hráča, ktorý na ňom stojí).
+**Potom (21.12. odpoludnia):** písmo zmenené na Source Serif 4 + štítky písmom Minecraftu (Kniha 3 bola v hre nečitateľná), každé miesto má vlastný `Skin` (banka, bankomat, terminál, nástenka, trhovisko, mesto, kniha), všetky grafy čiarové (`Ui.lineChart`). Šimon schválil 16:46, PR 12 zlúčený do main.
+**Ďalší krok:** PR 15 (banka hráča) zlúčiť s main a dokončiť.
 
 ## 2026-12-21 – NPC ekonomika: napojenie na Firmy a cenník (PR #7)
 **Stav:** main (PR 6 Firmy) zlúčený do vetvy; NPC firmy zapísané v registri cez `registerNpc` (a.s./s.r.o., `OwnerKind.NPC`), účty registra, zánik = `close`; spoločné TxType (WAGE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND, COMPANY_CAPITAL). Cenník v reálnych eurách schválený: mzdy 80/150/400 €, ceny NPC v celých eurách (`priceStepCenti`), NPC_SEED 575 000 € (s pokladnicou 25 000 € = dotácia 600 000 €). Banky pri nízkych rezervách zvyšujú úrok (oprava samovoľného krachu). Tabuľka firiem upravená pre väčšie čísla.
