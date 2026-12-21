@@ -387,7 +387,7 @@
   "realms_economy.city.decimal": "%s.%s",
   "realms_economy.city.hh.count": "Households",
   "realms_economy.city.hh.employed": "Employed",
-  "realms_economy.city.hh.income": "Wages/day",
+  "realms_economy.city.hh.income": "Wage/day",
   "realms_economy.city.hh.spending": "Spend/day",
   "realms_economy.city.hh.savings": "Savings",
   "realms_economy.city.graph": "Last 30 days",

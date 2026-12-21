@@ -132,9 +132,11 @@ public class CityScreen extends Screen {
             text(g, Component.translatable("realms_economy.npc.class." + HouseholdClass.values()[i].key()), x + 4, y + 4, 98, BRASS);
             line(g, "realms_economy.city.hh.count", Integer.toString(r.households()), x, y + 16, INK);
             line(g, "realms_economy.city.hh.employed", pct(r.households() == 0 ? 0 : r.employed() * 10_000 / r.households()), x, y + 27, INK);
-            line(g, "realms_economy.city.hh.income", CounterScreen.money(r.income()), x, y + 38, INK);
-            line(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending()), x, y + 49, INK);
-            line(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money()), x, y + 60, r.money() > 0 ? INK : RED);
+            // Na jednu domácnosť (mzda na pracujúceho), aby sa čísla dali porovnať s cenníkom.
+            int hh = Math.max(1, r.households());
+            line(g, "realms_economy.city.hh.income", CounterScreen.money(r.employed() == 0 ? 0 : r.income() / r.employed()), x, y + 38, INK);
+            line(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending() / hh), x, y + 49, INK);
+            line(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money() / hh), x, y + 60, r.money() > 0 ? INK : RED);
         }
         // Graf 30 dní: zamestnanosť a naplnenie potrieb.
         int gx = left + 8;

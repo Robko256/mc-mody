@@ -92,14 +92,14 @@ public final class NpcRules {
 
     /** Počiatočné firmy mesta (rovnaké názvy a typy ako v koncepte burzy, docs/economy/22). */
     public List<FirmDefaults> firms = List.of(
-            new FirmDefaults("zlaty_klas", Sector.FOOD, FirmStyle.STABLE, "city", 24, 15_600),
-            new FirmDefaults("rybarske_cechy", Sector.FOOD, FirmStyle.GROWTH, "merchant", 18, 11_800),
-            new FirmDefaults("zelezne_vrchy", Sector.MINING, FirmStyle.STABLE, "city", 7, 9_800),
-            new FirmDefaults("strieborna_zila", Sector.MINING, FirmStyle.SPECULATIVE, "merchant", 5, 7_900),
-            new FirmDefaults("kovacsky_cech", Sector.CRAFTS, FirmStyle.STABLE, "city", 26, 17_700),
-            new FirmDefaults("modra_nit", Sector.CRAFTS, FirmStyle.GROWTH, "merchant", 22, 13_700),
-            new FirmDefaults("kamenarsky_dom", Sector.HOUSING, FirmStyle.STABLE, "city", 22, 17_700),
-            new FirmDefaults("pristavne_sklady", Sector.HOUSING, FirmStyle.SPECULATIVE, "merchant", 16, 11_800));
+            new FirmDefaults("zlaty_klas", Sector.FOOD, FirmStyle.STABLE, "city", 24, 13_800),
+            new FirmDefaults("rybarske_cechy", Sector.FOOD, FirmStyle.GROWTH, "merchant", 18, 10_600),
+            new FirmDefaults("zelezne_vrchy", Sector.MINING, FirmStyle.STABLE, "city", 7, 8_800),
+            new FirmDefaults("strieborna_zila", Sector.MINING, FirmStyle.SPECULATIVE, "merchant", 5, 7_100),
+            new FirmDefaults("kovacsky_cech", Sector.CRAFTS, FirmStyle.STABLE, "city", 26, 15_900),
+            new FirmDefaults("modra_nit", Sector.CRAFTS, FirmStyle.GROWTH, "merchant", 22, 12_300),
+            new FirmDefaults("kamenarsky_dom", Sector.HOUSING, FirmStyle.STABLE, "city", 22, 15_900),
+            new FirmDefaults("pristavne_sklady", Sector.HOUSING, FirmStyle.SPECULATIVE, "merchant", 16, 10_600));
 
     public record BankDefaults(String id, int depositRateBps, int loanRateBps, int network, int reputation, long capital) {
     }

@@ -29,11 +29,11 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 2. ~~Zakladajúce firmy nekrachujú~~ – nahradené rozhodnutím o postupnom krachu.
 3. Firma drží rezervu na 5 dní nákladov, dividenda je 80 % prebytku nad ňou a nevypláca sa v ťažkostiach.
 4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka s nízkymi rezervami zvyšuje úrok z vkladov (bojuje o vklady), banka s dostatkom rezerv a bez výnosu z úverov ho znižuje (až na 0), aby si nejedla kapitál; v pokojnom meste tak banka sama od seba nekrachuje (overené 720 dní pri súčasných aj navrhnutých cenách); núdzový úver CB spláca, keď má kapitál nad cieľom.
-5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností 360 000 €, kapitál firiem 106 000 €, bánk 2 × 60 000 €, spolu 586 000 €; strop dotácie mesta vrátane pokladnice je 600 000 €, presné rozdelenie dodá vlákno trhu), zapíše sa verejne.
+5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností 360 000 €, kapitál firiem 95 000 €, bánk 2 × 60 000 €, spolu 575 000 €; s pokladnicou mesta 25 000 € (trh) je dotácia mesta 600 000 €, schválené 21.12.), zapíše sa verejne.
 6. Úrok bánk sa udáva za 7 dní (Mestská 0,10 %, Kupecká 0,25 %).
 
 ## Napojenie na Firmy (PR 6, zlúčené)
 NPC firmy sú zapísané v registri mesta cez `registerNpc` (`OwnerKind.NPC`, zakladajúce ako a.s., nové ako s.r.o.) a platia z účtu registra `company:<id registra>`, takže register im počíta výsledok ako hráčskym firmám. Zánik NPC firmy firmu v registri zatvorí. Transakcie používajú spoločné `WAGE`, `LOAN`, `LOAN_REPAYMENT`, `INTEREST`, `DIVIDEND`, `COMPANY_CAPITAL`; vlastné ostali `NPC_SEED`, `NPC_SALES`, `NPC_INPUTS`, `NPC_BANKRUPTCY`.
 
 ## Mena (rozhodnutie zakladateľa 21.12.)
-Mena je € bez krytia, hotovosť sú bankovky (vlákno meny), diamantový štandard zrušený. Kniha v celých eurách; ceny NPC firiem sú len v celých eurách (`priceStepCenti = 100`). Založenie mesta je jedna verejná transakcia `NPC_SEED` (586 000 €).
+Mena je € bez krytia, hotovosť sú bankovky (vlákno meny), diamantový štandard zrušený. Kniha v celých eurách; ceny NPC firiem sú len v celých eurách (`priceStepCenti = 100`). Založenie mesta je jedna verejná transakcia `NPC_SEED` (575 000 €).
