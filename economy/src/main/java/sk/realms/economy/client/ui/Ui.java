@@ -239,6 +239,68 @@ public final class Ui {
         }
     }
 
+    /** Úsečka grafu hrúbky 2 px (čiarový graf je jednotný pre všetky obrazovky). */
+    public static void segment(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
+        int steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+        for (int i = 0; i <= steps; i++) {
+            int x = x0 + (x1 - x0) * i / steps;
+            int y = y0 + (y1 - y0) * i / steps;
+            g.fill(x, y, x + 2, y + 2, color);
+        }
+    }
+
+    /**
+     * Čiarový graf hodnôt v obdĺžniku (x0, y0)–(x1, y1): bodkované pomocné čiary, čiara, posledný bod zvýraznený.
+     * Pri {@code zero} je os na nule a body pod nulou sú červené (zisk/strata), inak sa rozsah prispôsobí hodnotám.
+     */
+    public static void lineChart(GuiGraphicsExtractor g, java.util.List<Long> values, int x0, int y0, int x1, int y1, int color, boolean zero) {
+        for (int x = x0; x < x1; x += 4) {
+            g.fill(x, y0, x + 2, y0 + 1, RULE);
+            g.fill(x, (y0 + y1) / 2, x + 2, (y0 + y1) / 2 + 1, RULE);
+        }
+        int n = values.size();
+        if (n == 0) {
+            rule(g, x0, x1, y1);
+            return;
+        }
+        long min = values.stream().mapToLong(Long::longValue).min().orElse(0);
+        long max = values.stream().mapToLong(Long::longValue).max().orElse(1);
+        long lo;
+        long hi;
+        if (zero) {
+            long m = Math.max(1, Math.max(Math.abs(min), Math.abs(max)));
+            lo = -m;
+            hi = m;
+        } else {
+            long pad = Math.max(1, (max - min) / 4);
+            lo = Math.max(0, min - pad);
+            hi = max + pad;
+        }
+        long span = Math.max(1, hi - lo);
+        int h = y1 - y0 - 2;
+        int base = zero ? y0 + (int) ((hi) * h / span) : y1;
+        g.fill(x0, base, x1, base + 1, zero ? WOOD_SOFT : RULE);
+        int px = -1;
+        int py = -1;
+        for (int i = 0; i < n; i++) {
+            int x = n == 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0 - 2) / (n - 1);
+            int y = y0 + (int) ((hi - values.get(i)) * h / span);
+            if (px >= 0) segment(g, px, py, x, y, color);
+            px = x;
+            py = y;
+        }
+        for (int i = 0; i < n; i++) {
+            int x = n == 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0 - 2) / (n - 1);
+            int y = y0 + (int) ((hi - values.get(i)) * h / span);
+            boolean last = i == n - 1;
+            if (zero || last) {
+                int c = zero ? (values.get(i) >= 0 ? GREEN : RED) : BRASS_DARK;
+                g.fill(x - 1, y - 1, x + 3, y + 3, last ? INK_DARK : c);
+                g.fill(x, y, x + 2, y + 2, c);
+            }
+        }
+    }
+
     /** Slot predmetu – vtlačený do papiera. */
     public static void slot(GuiGraphicsExtractor g, int x, int y) {
         g.fill(x - 1, y - 1, x + 17, y + 17, METAL_DARK);

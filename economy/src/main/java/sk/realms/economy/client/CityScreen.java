@@ -175,8 +175,8 @@ public class CityScreen extends Screen {
             for (int i = 1; i < h.size(); i++) {
                 int x0 = px + (i - 1) * pw / (h.size() - 1);
                 int x1 = px + i * pw / (h.size() - 1);
-                segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
-                segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
+                Ui.segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
+                Ui.segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
             }
         }
         Ui.wrap(g, font, Component.translatable(householdsWhy(h)), Ui.RX0, py + ph + 8, rw, Ui.INK, 4);
@@ -274,14 +274,6 @@ public class CityScreen extends Screen {
         Ui.boldRight(g, font, value, x1, y, Ui.INK);
     }
 
-    private static void segment(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
-        int steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
-        for (int i = 0; i <= steps; i++) {
-            int x = x0 + (x1 - x0) * i / steps;
-            int y = y0 + (y1 - y0) * i / steps;
-            g.fill(x, y, x + 1, y + 1, color);
-        }
-    }
 
     private static String pct(int bps) {
         return I18n.get("realms_economy.city.pct", Math.round(bps / 100.0));

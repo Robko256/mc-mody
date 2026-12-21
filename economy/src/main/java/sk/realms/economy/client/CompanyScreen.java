@@ -871,25 +871,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         Ui.wrap(g, font, verdict, R0 + 5, 149, R1 - R0 - 10, Ui.INK, 4);
     }
 
-    /** Stĺpcový graf zisku po dňoch: nad čiarou zisk (zelená), pod ňou strata (červená). */
+    /** Čiarový graf zisku po dňoch: os na nule, body nad ňou zelené, pod ňou červené. */
     private void bars(GuiGraphicsExtractor g, CompanyReport r, int x, int y, int w, int h) {
         List<Long> daily = r.dailyProfit();
-        long max = 1;
-        for (long v : daily) max = Math.max(max, Math.abs(v));
-        int mid = y + h / 2;
-        g.fill(x, mid, x + w, mid + 1, Ui.WOOD_SOFT);
-        int slot = w / 7;
-        for (int i = 0; i < daily.size() && i < 7; i++) {
-            long v = daily.get(i);
-            int len = (int) Math.round((double) Math.abs(v) / max * (h / 2 - 2));
-            int bx = x + i * slot + 2;
-            if (v > 0) {
-                g.fill(bx, mid - len, bx + slot - 4, mid, Ui.GREEN);
-                g.fill(bx, mid - len, bx + slot - 4, mid - len + 1, 0x50FFFFFF);
-            } else if (v < 0) {
-                g.fill(bx, mid + 1, bx + slot - 4, mid + 1 + len, Ui.RED);
-            }
-        }
+        Ui.lineChart(g, daily.size() > 7 ? daily.subList(0, 7) : daily, x, y, x + w, y + h, Ui.INK_SOFT, true);
     }
 
     private void row(GuiGraphicsExtractor g, String key, long value, int y, int color) {
