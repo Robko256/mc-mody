@@ -45,3 +45,6 @@ Zakladateľ vybral modulárny hybrid: predpripravené ústavné šablóny s rozs
 
 ### Pevný pomer mandátov – rozhodnutie zakladateľa (21. 12. 2026)
 Zakladateľ odmietol navrhnuté populačné pásma. Schválený základ je 1 kreslo na 100 obyvateľov príslušného územia a strop 150 kresiel. Predchádzajúca požiadavka vždy nepárneho počtu poslancov zostáva v platnosti, takže pri tvrdom strope 150 je najvyšší prípustný nepárny počet 149. Schválené následnou reakciou zakladateľa: počítať celé stovky, zaokrúhliť párny počet nadol na najbližší nepárny a pri existujúcom zastupiteľskom orgáne zabezpečiť minimum 1 kreslo. Efektívny strop 149. Presný okamih zmeny počtu kresiel ostáva otvorený.
+
+## 6. Diplomacia a medzinárodné organizácie – schválená voľba C (21. 12. 2026)
+Modulárne organizácie s nastaviteľnými právomocami a úrovňou integrácie: od jednoduchej obchodnej aliancie po nadnárodnú úniu s vlastnými inštitúciami, spoločným rozpočtom a prípadne menou cez Economy. NPC krajiny a hráčske štáty ako účastníci; konkrétne kategórie zmlúv, úroveň autonómneho uzatvárania, diplomacia, veľvyslanectvá, členstvo a presná integrácia sú pracovné návrhy. Neimplementovať samostatné paralelné ekonomické alebo menové systémy.
