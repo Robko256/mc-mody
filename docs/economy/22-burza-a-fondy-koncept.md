@@ -1,6 +1,6 @@
 # Economy – burza a 5 fondov: koncept minimálnej verzie
 
-Stav k 2026-12-21. Fáza 2 (podľa [17](17-prva-verzia.md)). **Len koncept, žiadny kód.** Kód až po zlúčení PR míľnikov 1–2. Nadväzuje na [07 burza](07-burza.md) a [14 investičná spoločnosť](14-investicna-spolocnost.md). Všetky čísla sú **testovacie** a budú v jednom konfiguračnom súbore.
+Stav k 2026-12-21. **Celý koncept schválil Šimon 21.12.2026** (aj časti označené „Návrh“). Fáza 2 (podľa [17](17-prva-verzia.md)). **Len koncept, žiadny kód.** Kód až po zlúčení PR míľnikov 1–2. Nadväzuje na [07 burza](07-burza.md) a [14 investičná spoločnosť](14-investicna-spolocnost.md). Všetky čísla sú **testovacie** a budú v jednom konfiguračnom súbore.
 
 ## Dohodnuté (Šimon 21.12.2026)
 - Burza: 8 NPC firiem v 4 sektoroch; skryté čísla zisk, dlh, stabilita.
