@@ -30,7 +30,7 @@ public final class Account {
     /** UUID vlastníka ako text, alebo prázdny reťazec pri systémovom účte. */
     public String owner() { return owner; }
     public String name() { return name; }
-    /** Len emisný účet centrálnej banky smie ísť do mínusu (protistrana vzniku peňazí). */
+    /** Do mínusu smie ísť len emisný účet CB a úverové účty bánk (protistrana vzniku peňazí). */
     public boolean mayGoNegative() { return mayGoNegative; }
     public long openedDay() { return openedDay; }
     public long balance() { return balance; }

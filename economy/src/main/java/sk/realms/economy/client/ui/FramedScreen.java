@@ -170,30 +170,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         super.extractBackground(g, mouseX, mouseY, a);
         this.mouseX = mouseX;
         this.mouseY = mouseY;
-        int x = leftPos;
-        int y = topPos + Ui.BOOK_Y;
-        int x1 = leftPos + Ui.W;
-        int y1 = topPos + Ui.H;
-        // Väzba z kože, okraje strán (vrstvy papiera), strany, chrbát.
-        g.fill(x, y, x1, y1, Ui.LEATHER_DARK);
-        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, Ui.LEATHER);
-        g.fill(x + 1, y + 1, x1 - 1, y + 2, Ui.LEATHER_HI);
-        g.fill(x + 4, y + 3, x1 - 4, y1 - 2, Ui.PAGE_EDGE);
-        g.fill(x + 5, y + 3, x1 - 5, y1 - 4, 0xFFCDB88A);
-        g.fill(x + 6, y + 3, x + Ui.SPINE - 1, y1 - 5, Ui.PAGE);
-        g.fill(x + Ui.SPINE + 1, y + 3, x1 - 6, y1 - 5, Ui.PAGE);
-        int[] shade = {0x30000000, 0x22000000, 0x18000000, 0x10000000, 0x0A000000, 0x05000000};
-        for (int i = 0; i < shade.length; i++) {
-            g.fill(x + Ui.SPINE - 2 - i * 2, y + 3, x + Ui.SPINE - i * 2, y1 - 5, shade[i]);
-            g.fill(x + Ui.SPINE + 1 + i * 2, y + 3, x + Ui.SPINE + 3 + i * 2, y1 - 5, shade[i]);
-        }
-        g.fill(x + Ui.SPINE - 1, y + 2, x + Ui.SPINE + 1, y1 - 3, Ui.LEATHER_DARK);
-        Ui.corner(g, x, y, 1, 1);
-        Ui.corner(g, x1, y, -1, 1);
-        Ui.corner(g, x, y1, 1, -1);
-        Ui.corner(g, x1, y1, -1, -1);
-        // Linka pod nadpisom ľavej strany.
-        g.fill(leftPos + Ui.LX0, topPos + Ui.RULE_Y, leftPos + Ui.LX1, topPos + Ui.RULE_Y + 1, Ui.RULE);
+        Ui.book(g, leftPos, topPos);
         for (int[] f : fields) {
             g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
             g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);

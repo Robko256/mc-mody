@@ -40,6 +40,8 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
     protected void initTab(int tab) {
         actionButton = button(Ui.RX0, 48, Ui.RX1 - Ui.RX0, 16, Component.translatable("realms_economy.counter.action"),
                 UiButton.Kind.PRIMARY, () -> click(CounterMenu.BUTTON_INPUT));
+        button(Ui.RX0, Ui.ACTION_Y, Ui.RX1 - Ui.RX0, Ui.ACTION_H, Component.translatable("realms_economy.counter.city"),
+                UiButton.Kind.SECONDARY, CityScreen::request);
         refreshButtons();
     }
 
