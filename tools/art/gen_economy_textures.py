@@ -26,11 +26,11 @@ PARCH_DARK = (196, 174, 128)
 BORDO = [(110, 36, 48), (92, 28, 40), (126, 46, 58)]
 BLUE = (46, 63, 110)
 
-COINS = {
-    # názov: (tmavá, stredná, svetlá, odlesk, polomer, znak)
-    "copper_coin": ((110, 58, 30), (160, 88, 46), (196, 118, 66), (232, 168, 112), 5.0, "bar"),
-    "silver_coin": ((104, 108, 118), (156, 162, 172), (198, 204, 212), (240, 244, 248), 5.5, "cross"),
-    "gold_coin": ((150, 104, 24), (204, 156, 44), (234, 194, 78), (252, 236, 156), 6.0, "crown"),
+# Bankovky € (zakladateľ 21.12.2026: žiadne mince). názov: (tmavá, stredná, svetlá, akcent, počet bodiek hodnoty)
+NOTES = {
+    "banknote_1": ((58, 92, 64), (132, 176, 128), (190, 220, 178), (226, 240, 214), 1),
+    "banknote_10": ((40, 66, 120), (112, 146, 204), (176, 200, 236), (222, 232, 248), 2),
+    "banknote_100": ((120, 78, 24), (206, 160, 74), (236, 204, 132), (250, 236, 196), 3),
 }
 
 
@@ -38,39 +38,34 @@ def put(px, x, y, c):
     px[x, y] = tuple(c[:3]) + ((c[3],) if len(c) == 4 else (255,))
 
 
-def coin(name, dark, mid, light, hi, r, mark):
+def note(name, dark, mid, light, accent, marks):
+    """Bankovka 16×16: zadná bankovka posunutá (hĺbka), predná s okrajom, medailónom a hodnotou bodkami."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
-    cx, cy = 7.5, 7.5
-    for y in range(16):
-        for x in range(16):
-            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-            if d <= r + 0.5:
-                rim = d > r - 1.0
-                lit = (x - cx) + (y - cy) < 0  # svetlo zhora-zľava
-                if rim:
-                    put(px, x, y, light if lit else dark)
-                else:
-                    put(px, x, y, mid)
-    # Raz (znak) – vyrazený: tmavá línia + svetlá hrana pod ňou.
-    cxi, cyi = 7, 7
-    if mark == "bar":
-        pts = [(cxi, cyi - 2), (cxi, cyi - 1), (cxi, cyi), (cxi, cyi + 1), (cxi + 1, cyi - 2), (cxi + 1, cyi + 1)]
-    elif mark == "cross":
-        pts = [(cxi, cyi - 2), (cxi, cyi - 1), (cxi, cyi), (cxi, cyi + 1), (cxi, cyi + 2),
-               (cxi - 2, cyi), (cxi - 1, cyi), (cxi + 1, cyi), (cxi + 2, cyi)]
-    else:  # koruna
-        pts = [(cxi - 2, cyi - 2), (cxi, cyi - 2), (cxi + 2, cyi - 2),
-               (cxi - 2, cyi - 1), (cxi - 1, cyi - 1), (cxi, cyi - 1), (cxi + 1, cyi - 1), (cxi + 2, cyi - 1),
-               (cxi - 2, cyi), (cxi - 1, cyi), (cxi, cyi), (cxi + 1, cyi), (cxi + 2, cyi),
-               (cxi - 2, cyi + 2), (cxi - 1, cyi + 2), (cxi, cyi + 2), (cxi + 1, cyi + 2), (cxi + 2, cyi + 2)]
-    for (x, y) in pts:
-        put(px, x, y, dark)
-        if (x + 1, y + 1) not in pts and 0 <= x + 1 < 16 and 0 <= y + 1 < 16 and px[x + 1, y + 1][3]:
-            put(px, x + 1, y + 1, light)
-    # Odlesk vľavo hore.
-    put(px, 5, 4, hi)
-    put(px, 4, 5, hi)
+    shade = tuple(max(0, c - 40) for c in dark)
+    # Zadná bankovka (vyčnieva vpravo hore).
+    for y in range(3, 11):
+        for x in range(3, 16):
+            put(px, x, y, shade if y in (3, 10) or x in (3, 15) else dark)
+    # Predná bankovka.
+    x0, y0, x1, y1 = 0, 5, 13, 13
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            edge = y in (y0, y1 - 1) or x in (x0, x1 - 1)
+            inner = y in (y0 + 1, y1 - 2) or x in (x0 + 1, x1 - 2)
+            put(px, x, y, dark if edge else (light if inner else mid))
+    # Medailón (portrét) vľavo.
+    for (x, y) in [(3, 7), (4, 7), (3, 8), (4, 8), (3, 9), (4, 9), (3, 10), (4, 10)]:
+        put(px, x, y, accent)
+    put(px, 4, 7, light)
+    put(px, 3, 10, dark)
+    # Hodnota: bodky vpravo (1 / 2 / 3) a linky textu.
+    for i in range(marks):
+        put(px, 10 - i * 2, 7, dark)
+    for x in range(6, 11):
+        put(px, x, 9, light)
+    for x in range(6, 10):
+        put(px, x, 10, accent)
     return img
 
 
@@ -249,8 +244,8 @@ def main():
     art.mkdir(parents=True, exist_ok=True)
     rng = random.Random(20261220)
     outputs = {}
-    for name, spec in COINS.items():
-        outputs[f"{name}.png"] = (coin(name, *spec), "item")
+    for name, spec in NOTES.items():
+        outputs[f"{name}.png"] = (note(name, *spec), "item")
     outputs["central_bank_counter.png"] = (counter_atlas(rng), "block")
     outputs["central_bank_counter_gui.png"] = (gui(rng), "gui")
     for fname, (img, folder) in outputs.items():

@@ -24,7 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
-import sk.realms.economy.content.CoinItem;
+import sk.realms.economy.content.BanknoteItem;
 import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
 import sk.realms.economy.content.TerminalData;
@@ -88,12 +88,12 @@ public final class BankGameTests {
 
     private static long coins(ServerPlayer player) {
         long sum = 0;
-        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) sum += EconomyService.coinValue(stack);
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) sum += EconomyService.cashValue(stack);
         return sum;
     }
 
     private static void clearCoins(ServerPlayer player) {
-        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.getItem() instanceof CoinItem) stack.setCount(0);
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.getItem() instanceof BanknoteItem) stack.setCount(0);
     }
 
     private static ItemStack cardStack(ServerPlayer player) {
@@ -127,7 +127,7 @@ public final class BankGameTests {
         helper.assertTrue(!menu.clickMenuButton(player, 3) && !menu.typedAction(player, AmountRequest.WITHDRAW, 50)
                 && !menu.typedAction(player, AmountRequest.DEPOSIT, 1) && coins(player) == 0 && account.balance() == start && bank.vaultCash() == vault,
                 "Prepážka pracovala s hotovosťou");
-        helper.assertTrue(!menu.getSlot(0).mayPlace(new ItemStack(EconomyContent.GOLD_COIN.get())), "Slot prepážky prijal mince");
+        helper.assertTrue(!menu.getSlot(0).mayPlace(new ItemStack(EconomyContent.BANKNOTE_100.get())), "Slot prepážky prijal mince");
 
         // Karta a terminál: poplatky idú banke, predmety sú kópie záznamov.
         // Farba karty: hráč si ju vyberie pred vydaním a neskôr ju zadarmo zmení.
@@ -194,7 +194,7 @@ public final class BankGameTests {
         // Vklad do bankomatu s kartou.
         long cash = coins(player);
         clearCoins(player);
-        atm.getSlot(0).set(new ItemStack(EconomyContent.GOLD_COIN.get(), (int) (cash / 100)));
+        atm.getSlot(0).set(new ItemStack(EconomyContent.BANKNOTE_100.get(), (int) (cash / 100)));
         helper.assertTrue(atm.clickMenuButton(player, BankMenu.BUTTON_DEPOSIT) && account.balance() == afterAtm + cash, "Vklad do bankomatu nesedí");
 
         // Nová karta zneplatní starú; cudzí hráč s kópiou karty nič nevyberie.
@@ -323,19 +323,19 @@ public final class BankGameTests {
         branch.clickMenuButton(player, BankMenu.BUTTON_CARD);
         BankMenu atm = menu(helper, player, BankMenu.Mode.ATM, new BlockPos(2, 0, 0));
         start = account.balance();
-        // Výber 37 zl. napísaním: presne 37 v minciach (10+10+10+1×7).
+        // Výber 37 € napísaním: presne 37 v bankovkách (10+10+10+1×7).
         helper.assertTrue(atm.typedAction(player, AmountRequest.WITHDRAW, 37), "Napísaný výber zlyhal");
         helper.assertTrue(coins(player) == 37 && account.balance() == start - 37 && bank.vaultCash() == vault - 37, "Napísaný výber nesedí");
 
-        // Vklad 35 zl. napísaním, keď má hráč len jednu 100-zlatku: banka vezme 100 a vydá 65 drobných.
+        // Vklad 35 € napísaním, keď má hráč len jednu bankovku 100 €: banka vezme 100 a vydá 65 drobných.
         clearCoins(player);
-        player.getInventory().add(new ItemStack(EconomyContent.GOLD_COIN.get(), 1));
+        player.getInventory().add(new ItemStack(EconomyContent.BANKNOTE_100.get(), 1));
         long before = account.balance();
         long cashBefore = state(helper).ledger().balance(sk.realms.economy.core.Ledger.CASH);
         helper.assertTrue(atm.typedAction(player, AmountRequest.DEPOSIT, 35), "Napísaný vklad zlyhal");
-        helper.assertTrue(account.balance() == before + 35, "Vklad nepripísal 35 zl.: " + (account.balance() - before));
+        helper.assertTrue(account.balance() == before + 35, "Vklad nepripísal 35 €: " + (account.balance() - before));
         helper.assertTrue(coins(player) == 65, "Drobné nesedia: " + coins(player));
-        helper.assertTrue(count(player, EconomyContent.GOLD_COIN.get()) == 0, "Stovka ostala v inventári");
+        helper.assertTrue(count(player, EconomyContent.BANKNOTE_100.get()) == 0, "Stovka ostala v inventári");
         helper.assertTrue(state(helper).ledger().balance(sk.realms.economy.core.Ledger.CASH) == cashBefore - 35, "Hotovosť v obehu nesedí");
         assertBalanced(helper);
 

@@ -115,7 +115,7 @@ class CentralBankTest {
 
     @Test
     void denominationBreakdownIsMinimal() {
-        assertEquals(Map.of(Denomination.GOLD, 12L, Denomination.SILVER, 3L, Denomination.COPPER, 4L), Denomination.breakdown(1234));
+        assertEquals(Map.of(Denomination.HUNDRED, 12L, Denomination.TEN, 3L, Denomination.ONE, 4L), Denomination.breakdown(1234));
         assertEquals(Map.of(), Denomination.breakdown(0));
     }
 }

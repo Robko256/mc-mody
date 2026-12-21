@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – mena € a bankovky (vetva `claude/project-thread-hm1lly`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie PR.
+**Zadanie:** zakladateľ najprv chcel diamantový štandard, potom ho zrušil: mena € bez krytia, žiadne mince. Karta = „Karta“/„Card“.
+**Zmeny:** bankovky 1/10/100 € (`BanknoteItem`, `Denomination` ONE/TEN/HUNDRED, alias starých mincí v registri), textúry bankoviek, texty SK/EN (€, hotovosť, bankovky). Pravidlá CB z míľnika 1 sa nemenia. Dokument [25](../economy/25-mena-euro.md).
+**Testy:** JUnit 39/39, GameTesty 13/13 (nová kontrola aliasu mincí), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť; ostatné vlákna používajú € a bankovky.
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.

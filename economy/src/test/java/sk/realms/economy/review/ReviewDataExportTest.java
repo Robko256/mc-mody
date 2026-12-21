@@ -58,41 +58,41 @@ class ReviewDataExportTest {
         List<Object> steps = new ArrayList<>();
 
         CentralBank.BuybackResult sold = cb.buyback(ledger, state.events(), BuybackRule.DIAMOND, "alice", alice, 40, 0, 0, 7, "r1");
-        steps.add(step(0, "Predá 40 diamantov", sold.result(), "vykúpených " + sold.accepted() + " ks za " + sold.paid() + " zl.", ledger, alice));
+        steps.add(step(0, "Predá 40 diamantov", sold.result(), "vykúpených " + sold.accepted() + " ks za " + sold.paid() + " €", ledger, alice));
         CentralBank.BuybackResult more = cb.buyback(ledger, state.events(), BuybackRule.DIAMOND, "alice", alice, 1, 3, 0, 7, "r2");
         steps.add(step(3, "Na 3. deň skúsi predať ďalší diamant", more.result(), "", ledger, alice));
         CommercialBank bank = state.cityBank();
         BankRules rules = BankRules.DEFAULTS;
         String aliceId = UUID.nameUUIDFromBytes("alice".getBytes()).toString();
-        steps.add(step(3, "Prepážka banky: vyberie 100 zl. v minciach",
-                bank.withdrawAtBranch(ledger, state.events(), rules, alice, 100, 3, 0, "r3").tx(), "trezor banky: " + bank.vaultCash() + " zl.", ledger, alice));
-        steps.add(step(4, "Prepážka: vloží 50 zl. v minciach", bank.deposit(ledger, state.events(), alice, 50, "branch", 4, 0, "r4").tx(), "", ledger, alice));
-        steps.add(step(4, "Prepážka: vloží 500 zl. v minciach, ktoré CB nevydala",
+        steps.add(step(3, "Prepážka banky: vyberie 100 € v hotovosti",
+                bank.withdrawAtBranch(ledger, state.events(), rules, alice, 100, 3, 0, "r3").tx(), "trezor banky: " + bank.vaultCash() + " €", ledger, alice));
+        steps.add(step(4, "Prepážka: vloží 50 € v hotovosti", bank.deposit(ledger, state.events(), alice, 50, "branch", 4, 0, "r4").tx(), "", ledger, alice));
+        steps.add(step(4, "Prepážka: vloží 500 € v hotovosti, ktoré CB nevydala",
                 bank.deposit(ledger, state.events(), alice, 500, "branch", 4, 0, "r5").tx(), "", ledger, alice));
         steps.add(step(4, "Rovnaká požiadavka r4 prišla znova (dvojklik/lag)",
                 bank.deposit(ledger, state.events(), alice, 50, "branch", 4, 0, "r4").tx(), "duplicitná požiadavka sa nezaúčtovala druhýkrát", ledger, alice));
-        steps.add(step(4, "Prepážka: chce naraz 600 zl.", bank.withdrawAtBranch(ledger, state.events(), rules, alice, 600, 4, 0, "r5b").tx(),
-                "nad " + rules.instantLimit() + " zl. treba výber ohlásiť", ledger, alice));
+        steps.add(step(4, "Prepážka: chce naraz 600 €", bank.withdrawAtBranch(ledger, state.events(), rules, alice, 600, 4, 0, "r5b").tx(),
+                "nad " + rules.instantLimit() + " € treba výber ohlásiť", ledger, alice));
         CommercialBank.Result card = bank.issueCard(ledger, state.events(), rules, aliceId, alice, 4, 0, "r6");
-        steps.add(step(4, "Prepážka: vydá si platobnú kartu", card.tx(), "karta MB-" + String.format("%04d", card.number()) + ", poplatok " + rules.cardFee() + " zl.", ledger, alice));
-        steps.add(step(4, "Bankomat: vyberie 200 zl. kartou", bank.withdrawAtAtm(ledger, state.events(), rules, aliceId, alice, card.number(), 200, 4, 0, "r7").tx(),
-                "zostáva dnes " + bank.atmRemaining(rules, card.number()) + " zl.", ledger, alice));
-        steps.add(step(4, "Bankomat: chce ďalších 200 zl.", bank.withdrawAtAtm(ledger, state.events(), rules, aliceId, alice, card.number(), 200, 4, 0, "r8").tx(),
-                "denný limit " + rules.atmDailyLimit() + " zl. na kartu", ledger, alice));
+        steps.add(step(4, "Prepážka: vydá si kartu", card.tx(), "karta MB-" + String.format("%04d", card.number()) + ", poplatok " + rules.cardFee() + " €", ledger, alice));
+        steps.add(step(4, "Bankomat: vyberie 200 € kartou", bank.withdrawAtAtm(ledger, state.events(), rules, aliceId, alice, card.number(), 200, 4, 0, "r7").tx(),
+                "zostáva dnes " + bank.atmRemaining(rules, card.number()) + " €", ledger, alice));
+        steps.add(step(4, "Bankomat: chce ďalších 200 €", bank.withdrawAtAtm(ledger, state.events(), rules, aliceId, alice, card.number(), 200, 4, 0, "r8").tx(),
+                "denný limit " + rules.atmDailyLimit() + " € na kartu", ledger, alice));
         String bob = state.playerAccount(UUID.nameUUIDFromBytes("bob".getBytes()), "Bob", 4).id();
         cb.buyback(ledger, state.events(), BuybackRule.EMERALD, "bob", bob, 2, 4, 0, 7, "rb");
         long terminal = bank.issueTerminal(ledger, state.events(), rules, "bob", bob, 4, 0, "rb2").number();
         long bobBefore = ledger.balance(bob);
-        steps.add(step(5, "Zaplatí kartou 120 zl. na termináli obchodníka Boba", bank.pay(ledger, state.events(), rules, terminal, 120, 120, aliceId, alice,
-                card.number(), bob, 5, 0, "r9").tx(), "Bob dostal " + (ledger.balance(bob) - bobBefore) + " zl. (poplatok banke " + rules.paymentFee(120) + " zl. platí obchodník)", ledger, alice));
-        steps.add(step(5, "Bob medzitým zmenil cenu na 150 zl.", bank.pay(ledger, state.events(), rules, terminal, 150, 120, aliceId, alice,
+        steps.add(step(5, "Zaplatí kartou 120 € na termináli obchodníka Boba", bank.pay(ledger, state.events(), rules, terminal, 120, 120, aliceId, alice,
+                card.number(), bob, 5, 0, "r9").tx(), "Bob dostal " + (ledger.balance(bob) - bobBefore) + " € (poplatok banke " + rules.paymentFee(120) + " € platí obchodník)", ledger, alice));
+        steps.add(step(5, "Bob medzitým zmenil cenu na 150 €", bank.pay(ledger, state.events(), rules, terminal, 150, 120, aliceId, alice,
                 card.number(), bob, 5, 0, "r10").tx(), "zaplatí sa len cena, ktorú zákazník videl", ledger, alice));
         CommercialBank.Result order = bank.orderCash(ledger, state.events(), rules, aliceId, alice, 300, 5, 0, "r11");
-        steps.add(step(5, "Prepážka: ohlási výber 300 zl.", order.tx(), "suma zablokovaná, mince od dňa " + (5 + rules.orderDelayDays()), ledger, alice));
+        steps.add(step(5, "Prepážka: ohlási výber 300 €", order.tx(), "suma zablokovaná, mince od dňa " + (5 + rules.orderDelayDays()), ledger, alice));
         steps.add(step(5, "Hneď chce mince vyzdvihnúť", bank.collectOrder(ledger, state.events(), aliceId, order.number(), 5, 0).tx(), "", ledger, alice));
         steps.add(step(6, "Na 6. deň vyzdvihne ohlásené mince", bank.collectOrder(ledger, state.events(), aliceId, order.number(), 6, 0).tx(), "", ledger, alice));
         CentralBank.BuybackResult week2 = cb.buyback(ledger, state.events(), BuybackRule.DIAMOND, "alice", alice, 1, 7, 0, 7, "r12");
-        steps.add(step(7, "Na 7. deň (nové obdobie) predá 1 diamant", week2.result(), "cena " + week2.paid() + " zl.", ledger, alice));
+        steps.add(step(7, "Na 7. deň (nové obdobie) predá 1 diamant", week2.result(), "cena " + week2.paid() + " €", ledger, alice));
 
         assertEquals(0, ledger.checksum());
         write("player_scenario", Map.of("source", "CentralBank + CommercialBank + Ledger (rovnaký kód ako v hre)", "steps", steps));

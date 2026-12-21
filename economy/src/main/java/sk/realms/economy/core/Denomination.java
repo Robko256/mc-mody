@@ -3,11 +3,11 @@ package sk.realms.economy.core;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Nominálne hodnoty mincí. Razí ich len centrálna banka (výberom z účtu). */
+/** Nominálne hodnoty bankoviek v € (1, 10, 100; zakladateľ 21.12.2026: žiadne mince). Vydáva ich len centrálna banka. */
 public enum Denomination {
-    COPPER(1),
-    SILVER(10),
-    GOLD(100);
+    ONE(1),
+    TEN(10),
+    HUNDRED(100);
 
     private final long value;
 

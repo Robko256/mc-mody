@@ -5,8 +5,8 @@ package sk.realms.economy.core;
  * limit za 7 herných dní; s každým ďalším kusom klesá cena). Čísla sú ilustračné a konfigurovateľné.
  *
  * @param material     ID predmetu, napr. {@code minecraft:diamond}
- * @param basePrice    cena prvého kusu v období (zl.)
- * @param floorPrice   najnižšia cena kusu (zl.) – zároveň cenové dno na trhu
+ * @param basePrice    cena prvého kusu v období (€)
+ * @param floorPrice   najnižšia cena kusu (€) – zároveň cenové dno na trhu
  * @param weeklyLimit  max. kusov od jedného predajcu za 7 herných dní
  * @param decayBasisPoints pokles ceny za každý ďalší kus v bázických bodoch (100 = 1 %)
  */

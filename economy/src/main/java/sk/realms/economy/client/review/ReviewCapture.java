@@ -265,7 +265,7 @@ public final class ReviewCapture {
                 "setblock 0 -60 0 " + EconomyContent.BANK_COUNTER.getId() + "[facing=south]",
                 "setblock 4 -60 0 " + EconomyContent.ATM.getId() + "[facing=south]",
                 "setblock 4 -59 0 " + EconomyContent.ATM.getId() + "[facing=south,half=upper]");
-        // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 zl.
+        // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 €
         server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.EMERALD, 32)));
 
         open(atm, "bankomat", BankScreen.class);
@@ -277,15 +277,15 @@ public final class ReviewCapture {
         button(BankMenu.BUTTON_COLOR + 1);
         guiShot("bank_counter", "color_selected", "Výber farby karty (modrá)", 1, null);
         button(BankMenu.BUTTON_CARD);
-        guiShot("bank_counter", "card_issued", "Vydaná modrá platobná karta (poplatok)", 6, null);
+        guiShot("bank_counter", "card_issued", "Vydaná modrá karta (poplatok)", 6, null);
         button(BankMenu.BUTTON_COLOR + 4);
         guiShot("bank_counter", "card_recolored", "Karta prefarbená na zlatú (zadarmo)", 4, null);
         button(BankMenu.BUTTON_TERMINAL);
         guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", 7, null);
         typeAmount("1200");
-        guiShot("bank_counter", "order_typing", "Veľký výber: hráč píše 1 200 zl.", null, "Hráč napíše 1200");
+        guiShot("bank_counter", "order_typing", "Veľký výber: hráč píše 1 200 €", null, "Hráč napíše 1200");
         submit(AmountRequest.ORDER);
-        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 200 zl. – suma zablokovaná, mince zajtra", null, "Hráč stlačí „Ohlásiť“");
+        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 200 € – suma zablokovaná, hotovosť zajtra", null, "Hráč stlačí „Ohlásiť“");
         button(BankMenu.BUTTON_COLLECT);
         guiShot("bank_counter", "order_not_ready", "Vyzdvihnutie v ten istý deň (tlačidlo neaktívne)", null, "Hráč skúsi vyzdvihnúť hneď");
         button(BankMenu.BUTTON_CANCEL);
@@ -295,22 +295,22 @@ public final class ReviewCapture {
         open(atm, "bankomat", BankScreen.class);
         guiShot("atm", "card_ok", "Bankomat s platnou kartou – denný limit", null, "Hráč má kartu v inventári");
         button(4);
-        guiShot("atm", "withdrawn", "Výber 100 zl.", 7, null);
+        guiShot("atm", "withdrawn", "Výber 100 €", 7, null);
         typeAmount("37");
-        guiShot("atm", "typed", "Napísaná suma 37 zl. v políčku", null, "Hráč napíše 37");
+        guiShot("atm", "typed", "Napísaná suma 37 € v políčku", null, "Hráč napíše 37");
         submit(AmountRequest.WITHDRAW);
-        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 37 zl.", null, "Hráč stlačí „Vybrať“");
+        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 37 €", null, "Hráč stlačí „Vybrať“");
         typeAmount("25");
         submit(AmountRequest.DEPOSIT);
-        guiShot("atm", "typed_deposited", "Vklad napísanej sumy 25 zl. z mincí v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
-        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
-        guiShot("atm", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
+        guiShot("atm", "typed_deposited", "Vklad napísanej sumy 25 € z bankoviek v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
+        input(() -> new ItemStack(EconomyContent.BANKNOTE_10.get(), 5));
+        guiShot("atm", "deposit_preview", "5 bankoviek po 10 € v slote – náhľad vkladu", null, "Hráč vloží 5 bankoviek po 10 €");
         button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("atm", "deposited", "Po stlačení „Vložiť mince“", 0, null);
-        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 30));
-        guiShot("atm", "counterfeit_preview", "30 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
+        guiShot("atm", "deposited", "Po stlačení „Vložiť hotovosť“", 0, null);
+        input(() -> new ItemStack(EconomyContent.BANKNOTE_100.get(), 30));
+        guiShot("atm", "counterfeit_preview", "30 bankoviek po 100 €, ktoré CB nevydala (napr. /give)", null, "Hráč vloží bankovky získané mimo hry");
         button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("atm", "counterfeit", "Odmietnutý vklad nevydaných mincí", 0, null);
+        guiShot("atm", "counterfeit", "Odmietnutý vklad nevydaných bankoviek", 0, null);
         input(() -> ItemStack.EMPTY);
         // Viac pohybov, aby sa dal ukázať posúvaný celý výpis.
         for (int i = 1; i <= 5; i++) {
@@ -351,12 +351,12 @@ public final class ReviewCapture {
             if (mc.screen instanceof TerminalScreen t) t.setTypedPrice("120");
         });
         waitTicks(5);
-        guiShot("payment_terminal", "owner_typing", "Majiteľ napísal 120 zl.", null, "Hráč napíše 120");
+        guiShot("payment_terminal", "owner_typing", "Majiteľ napísal 120 €", null, "Hráč napíše 120");
         client("nastaviť cenu", mc -> {
             if (mc.screen instanceof TerminalScreen t) t.setTyped();
         });
         waitTicks(10);
-        guiShot("payment_terminal", "owner_price", "Cena 120 zl. nastavená", null, "Hráč stlačí „Nastaviť“");
+        guiShot("payment_terminal", "owner_price", "Cena 120 € nastavená", null, "Hráč stlačí „Nastaviť“");
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(shop, "terminál – zákazník", TerminalScreen.class);

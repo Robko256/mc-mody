@@ -1,7 +1,7 @@
 package sk.realms.economy.core;
 
 /**
- * Ilustračné pravidlá banky (konfigurovateľné v serverovom configu). Sumy v zlatých.
+ * Ilustračné pravidlá banky (konfigurovateľné v serverovom configu). Sumy v €.
  *
  * @param cardFee            poplatok za vydanie platobnej karty
  * @param terminalFee        poplatok za vydanie platobného terminálu
