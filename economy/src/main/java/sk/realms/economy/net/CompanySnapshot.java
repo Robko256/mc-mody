@@ -11,11 +11,19 @@ import sk.realms.economy.core.company.CompanyReport;
 
 /** Server → klient: čo zobrazí register firiem. Klient nič nepočíta, len kreslí. */
 public record CompanySnapshot(int containerId, long day, long playerBalance, List<Long> rules, boolean banksEnabled,
-                              List<Row> companies, Detail detail,
+                              long terminalFee, List<Row> companies, List<Entry> register, Detail detail,
                               String messageKey, long messageAmount, int messageUnits, boolean messageOk) implements CustomPacketPayload {
 
-    /** Riadok zoznamu firiem hráča. */
-    public record Row(String id, String name, int type, int form, int status, long balance) {
+    /** Riadok zoznamu firiem hráča. {@code lastProfit} platí, len ak {@code hasReport}. */
+    public record Row(String id, String name, int type, int form, int status, long balance, boolean hasReport, long lastProfit) {
+    }
+
+    /** Verejný zápis v registri mesta (bez peňazí). */
+    public record Entry(String name, int type, int form, int license, int status, boolean npc, long foundedDay) {
+    }
+
+    /** Pohyb na účte firmy. */
+    public record Line(long day, int type, long net) {
     }
 
     public record Employee(String id, String name, boolean npc, int headcount, long wage) {
@@ -23,13 +31,16 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
 
     /** Karta vybranej firmy. {@code last} je null, kým neprebehlo prvé obdobie. */
     public record Detail(String id, String name, int type, int form, int license, int status, long capital, long balance,
-                         int terminals, CompanyReport current, CompanyReport last, List<Employee> employees) {
+                         int terminals, long foundedDay, CompanyReport current, CompanyReport last, List<Employee> employees,
+                         List<Line> statement) {
     }
 
     /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná. */
     public static final int RULES = 9;
     public static final int MAX_ROWS = 32;
     public static final int MAX_EMPLOYEES = 32;
+    public static final int MAX_REGISTER = 200;
+    public static final int MAX_LINES = 20;
 
     public static final Type<CompanySnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "company_snapshot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, CompanySnapshot> STREAM_CODEC = StreamCodec.of(CompanySnapshot::write, CompanySnapshot::read);
@@ -73,6 +84,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
         buf.writeLong(s.playerBalance);
         for (int i = 0; i < RULES; i++) buf.writeVarLong(i < s.rules.size() ? s.rules.get(i) : 0);
         buf.writeBoolean(s.banksEnabled);
+        buf.writeVarLong(s.terminalFee);
         int rows = Math.min(s.companies.size(), MAX_ROWS);
         buf.writeVarInt(rows);
         for (int i = 0; i < rows; i++) {
@@ -83,6 +95,20 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             buf.writeVarInt(r.form);
             buf.writeVarInt(r.status);
             buf.writeLong(r.balance);
+            buf.writeBoolean(r.hasReport);
+            buf.writeLong(r.lastProfit);
+        }
+        int entries = Math.min(s.register.size(), MAX_REGISTER);
+        buf.writeVarInt(entries);
+        for (int i = 0; i < entries; i++) {
+            Entry e = s.register.get(i);
+            buf.writeUtf(e.name, 64);
+            buf.writeVarInt(e.type);
+            buf.writeVarInt(e.form);
+            buf.writeVarInt(e.license);
+            buf.writeVarInt(e.status);
+            buf.writeBoolean(e.npc);
+            buf.writeVarLong(e.foundedDay);
         }
         buf.writeBoolean(s.detail != null);
         if (s.detail != null) {
@@ -96,6 +122,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             buf.writeLong(d.capital);
             buf.writeLong(d.balance);
             buf.writeVarInt(d.terminals);
+            buf.writeVarLong(d.foundedDay);
             writeReport(buf, d.current);
             buf.writeBoolean(d.last != null);
             if (d.last != null) writeReport(buf, d.last);
@@ -108,6 +135,14 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
                 buf.writeBoolean(e.npc);
                 buf.writeVarInt(e.headcount);
                 buf.writeVarLong(e.wage);
+            }
+            int lines = Math.min(d.statement.size(), MAX_LINES);
+            buf.writeVarInt(lines);
+            for (int i = 0; i < lines; i++) {
+                Line l = d.statement.get(i);
+                buf.writeVarLong(l.day);
+                buf.writeVarInt(l.type);
+                buf.writeLong(l.net);
             }
         }
         buf.writeUtf(s.messageKey, 128);
@@ -123,10 +158,18 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
         List<Long> rules = new ArrayList<>(RULES);
         for (int i = 0; i < RULES; i++) rules.add(buf.readVarLong());
         boolean banks = buf.readBoolean();
+        long terminalFee = buf.readVarLong();
         int rows = Math.min(buf.readVarInt(), MAX_ROWS);
         List<Row> companies = new ArrayList<>(rows);
         for (int i = 0; i < rows; i++) {
-            companies.add(new Row(buf.readUtf(64), buf.readUtf(64), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readLong()));
+            companies.add(new Row(buf.readUtf(64), buf.readUtf(64), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readLong(),
+                    buf.readBoolean(), buf.readLong()));
+        }
+        int entries = Math.min(buf.readVarInt(), MAX_REGISTER);
+        List<Entry> register = new ArrayList<>(entries);
+        for (int i = 0; i < entries; i++) {
+            register.add(new Entry(buf.readUtf(64), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readVarLong()));
         }
         Detail detail = null;
         if (buf.readBoolean()) {
@@ -139,6 +182,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             long capital = buf.readLong();
             long bal = buf.readLong();
             int terminals = buf.readVarInt();
+            long founded = buf.readVarLong();
             CompanyReport current = readReport(buf, id);
             CompanyReport last = buf.readBoolean() ? readReport(buf, id) : null;
             int emps = Math.min(buf.readVarInt(), MAX_EMPLOYEES);
@@ -146,9 +190,12 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             for (int i = 0; i < emps; i++) {
                 employees.add(new Employee(buf.readUtf(64), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarLong()));
             }
-            detail = new Detail(id, name, type, form, license, status, capital, bal, terminals, current, last, employees);
+            int lines = Math.min(buf.readVarInt(), MAX_LINES);
+            List<Line> statement = new ArrayList<>(lines);
+            for (int i = 0; i < lines; i++) statement.add(new Line(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
+            detail = new Detail(id, name, type, form, license, status, capital, bal, terminals, founded, current, last, employees, statement);
         }
-        return new CompanySnapshot(containerId, day, balance, rules, banks, companies, detail,
+        return new CompanySnapshot(containerId, day, balance, rules, banks, terminalFee, companies, register, detail,
                 buf.readUtf(128), buf.readLong(), buf.readVarInt(), buf.readBoolean());
     }
 

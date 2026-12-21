@@ -142,7 +142,7 @@ public final class ReviewCapture {
         for (int i = 0; i < blocks.size(); i++) {
             Identifier id = blocks.get(i);
             int x = i * 6;
-            boolean tall = id.equals(EconomyContent.ATM.getId());
+            boolean tall = id.equals(EconomyContent.ATM.getId()) || id.equals(sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId());
             boolean facing = BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().hasProperty(HorizontalDirectionalBlock.FACING);
             command("fill " + (x - 2) + " -60 -3 " + (x + 2) + " -56 3 minecraft:air",
                     "setblock " + x + " -60 0 " + id + (facing ? "[facing=south]" : ""));
@@ -265,28 +265,32 @@ public final class ReviewCapture {
     private void companyScript() {
         BlockPos pos = new BlockPos(0, -60, 0);
         Identifier id = sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId();
-        command("fill -3 -60 -3 3 -56 3 minecraft:air", "setblock 0 -60 0 " + id + "[facing=south]");
+        command("fill -3 -60 -3 3 -56 3 minecraft:air", "setblock 0 -60 0 " + id + "[facing=south]",
+                "setblock 0 -59 0 " + id + "[facing=south,half=upper]");
         client("skryť HUD", mc -> mc.options.hideGui = true);
-        view(id, "south", "Register firiem – spredu", 0.5, 2.7, 180, 25);
-        view(id, "top", "Register firiem – šikmo zhora", 0.5 + 1.9, 0.5 + 1.9, 135, 40);
+        view(id, "south", "Register firiem – spredu", 0.5, 3.6, 180, 12);
+        view(id, "top", "Register firiem – šikmo zhora", 0.5 + 2.9, 0.5 + 2.9, 135, 28);
+        view(id, "east", "Register firiem – z boku", 0.5 + 3.4, 0.5, 90, 12);
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
         server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.DIAMOND, 40)));
 
         open(pos, "register firiem", sk.realms.economy.client.CompanyScreen.class);
-        guiShot("company_registry", "empty", "Register firiem – hráč ešte nemá firmu", null, null);
-        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.FOUND));
-        guiShot("company_registry", "found_empty", "Založenie firmy – prázdny formulár", null, "Hráč stlačí „Založiť firmu“");
-        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY,
-                sk.realms.economy.core.company.LegalForm.LLC, 600));
-        guiShot("company_registry", "found_filled", "Založenie: pekáreň, s.r.o., imanie 600", null, "Hráč vyplní meno, typ, formu a imanie");
-        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY,
-                sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
-        guiShot("company_registry", "found_short", "Založenie: strážna služba (ľahká licencia), imanie pod minimom", null, "Hráč zmení typ");
-        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY,
-                sk.realms.economy.core.company.LegalForm.LLC, 600));
+        guiShot("company_registry", "empty", "Moje firmy – hráč ešte nemá firmu", null, null);
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.REGISTER));
+        guiShot("company_registry", "register", "Register mesta – všetky firmy v meste", null, "Hráč klikne na záložku „Register mesta“");
+        companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.client.CompanyScreen.Page.STEP1));
+        guiShot("company_registry", "step1", "Založenie, krok 1: typ firmy", null, "Hráč stlačí „+ Založiť novú firmu“");
+        companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.client.CompanyScreen.Page.STEP1));
+        guiShot("company_registry", "step1_license", "Krok 1: typ s ľahkou licenciou (strážna služba)", null, "Hráč listuje typmi ▶");
+        companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.client.CompanyScreen.Page.STEP2));
+        guiShot("company_registry", "step2", "Založenie, krok 2: právna forma", null, "Hráč stlačí „Ďalej“");
+        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
+        guiShot("company_registry", "step3_short", "Krok 3: imanie pod minimom – tlačidlo nepustí ďalej", null, "Hráč zadá malé imanie");
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 600));
+        guiShot("company_registry", "step3", "Založenie, krok 3: meno, imanie a zhrnutie", null, "Hráč vyplní meno a imanie");
         companyClient(sk.realms.economy.client.CompanyScreen::found);
         waitTicks(10);
-        guiShot("company_registry", "card_new", "Karta novej firmy – zatiaľ bez činnosti", null, "Hráč stlačí „Založiť a zapísať“");
+        guiShot("company_registry", "result_new", "Firma – záložka Výsledok, nová firma bez činnosti", null, "Hráč stlačí „Založiť za …“");
 
         // Týždeň prevádzky: 3 NPC pracovníci, tržby od zákazníkov cez terminál firmy, poplatky banky.
         server(srv -> {
@@ -308,19 +312,27 @@ public final class ReviewCapture {
             if (p.containerMenu instanceof sk.realms.economy.menu.CompanyMenu m) m.sendSnapshot(p);
         });
         waitTicks(10);
-        guiShot("company_registry", "card_current", "Karta firmy – rozpracované obdobie (deň mzdy)", null, "Uplynulo 7 herných dní");
+        guiShot("company_registry", "result_current", "Výsledok – rozpracované obdobie", null, "Uplynulo 7 herných dní");
         companyClient(s -> s.togglePeriod(true));
-        guiShot("company_registry", "card_last", "Výsledok firmy za 7 dní: tržby, mzdy, náklady, zisk, graf a veta", null, "Hráč prepne na minulé obdobie");
+        guiShot("company_registry", "result_last", "Výsledok za 7 dní: tržby, mzdy, náklady, zisk, graf a veta", null, "Hráč stlačí „Minulých 7 dní“");
         companyClient(s -> {
+            s.show(sk.realms.economy.client.CompanyScreen.Page.MONEY);
             s.setAmount("150");
-            s.money(sk.realms.economy.net.CompanyRequest.WITHDRAW);
         });
+        guiShot("company_registry", "money", "Peniaze – vklad a výber, posledné pohyby", null, "Hráč klikne na záložku „Peniaze“ a napíše 150");
+        companyClient(s -> s.money(sk.realms.economy.net.CompanyRequest.WITHDRAW));
         waitTicks(10);
-        guiShot("company_registry", "card_withdrawn", "Výber 150 z firmy na účet vlastníka", null, "Hráč napíše 150 a stlačí „Vybrať“");
+        guiShot("company_registry", "money_withdrawn", "Peniaze – po výbere 150", null, "Hráč stlačí „Vybrať 150“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
-        guiShot("company_registry", "staff", "Ľudia a mzdy – 3 NPC pracovníci", null, "Hráč stlačí „Ľudia a mzdy“");
-        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.LIST));
-        guiShot("company_registry", "list", "Moje firmy – zoznam so zostatkami", null, "Hráč sa vráti na zoznam");
+        guiShot("company_registry", "staff", "Ľudia – 3 NPC pracovníci a mzdy", null, "Hráč klikne na záložku „Ľudia“");
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.INFO));
+        guiShot("company_registry", "info", "Údaje – licencia, imanie, terminál, zatvorenie", null, "Hráč klikne na záložku „Údaje“");
+        companyClient(sk.realms.economy.client.CompanyScreen::closeCompany);
+        guiShot("company_registry", "info_close", "Údaje – potvrdenie zatvorenia firmy", null, "Hráč stlačí „Zatvoriť firmu“");
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.HOME));
+        guiShot("company_registry", "list", "Moje firmy – karta firmy so zostatkom a trendom", null, "Hráč stlačí „◂ Moje firmy“");
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.REGISTER));
+        guiShot("company_registry", "register_full", "Register mesta s firmou hráča", null, "Záložka „Register mesta“");
         client("zavrieť", mc -> mc.setScreen(null));
     }
 

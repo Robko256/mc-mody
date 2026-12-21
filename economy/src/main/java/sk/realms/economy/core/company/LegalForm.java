@@ -24,4 +24,9 @@ public enum LegalForm {
     public String translationKey() {
         return "realms_economy.company.form." + name().toLowerCase(Locale.ROOT);
     }
+
+    /** Krátky názov do tabuliek: {@code realms_economy.company.form_short.<name lowercase>}. */
+    public String shortKey() {
+        return "realms_economy.company.form_short." + name().toLowerCase(Locale.ROOT);
+    }
 }

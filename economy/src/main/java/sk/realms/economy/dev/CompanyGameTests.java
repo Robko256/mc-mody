@@ -65,7 +65,7 @@ public final class CompanyGameTests {
     }
 
     private static CompanyMenu registry(GameTestHelper helper, ServerPlayer player, int id) {
-        helper.setBlock(BlockPos.ZERO, CompanyContent.COMPANY_REGISTRY.get());
+        sk.realms.economy.content.CompanyRegistryBlock.placeAt(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), net.minecraft.core.Direction.NORTH);
         return new CompanyMenu(id, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
     }
 

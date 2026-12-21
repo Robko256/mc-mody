@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "realms_economy:block/company_registry"
+    "model": "realms_economy:item/company_registry"
   }
 }

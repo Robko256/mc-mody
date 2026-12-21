@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "realms_economy:block/company_registry"
+    "facing=north,half=lower": {
+      "model": "realms_economy:block/company_registry_lower"
     },
-    "facing=east": {
-      "model": "realms_economy:block/company_registry",
+    "facing=east,half=lower": {
+      "model": "realms_economy:block/company_registry_lower",
       "y": 90
     },
-    "facing=south": {
-      "model": "realms_economy:block/company_registry",
+    "facing=south,half=lower": {
+      "model": "realms_economy:block/company_registry_lower",
       "y": 180
     },
-    "facing=west": {
-      "model": "realms_economy:block/company_registry",
+    "facing=west,half=lower": {
+      "model": "realms_economy:block/company_registry_lower",
+      "y": 270
+    },
+    "facing=north,half=upper": {
+      "model": "realms_economy:block/company_registry_upper"
+    },
+    "facing=east,half=upper": {
+      "model": "realms_economy:block/company_registry_upper",
+      "y": 90
+    },
+    "facing=south,half=upper": {
+      "model": "realms_economy:block/company_registry_upper",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "realms_economy:block/company_registry_upper",
       "y": 270
     }
   }

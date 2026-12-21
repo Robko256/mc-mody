@@ -163,27 +163,27 @@
   "gui:company_registry:regions": [
     {
       "id": "A",
-      "name": "Zoznam mojich firiem"
+      "name": "Záložky Moje firmy / Register mesta"
     },
     {
       "id": "B",
-      "name": "Založenie: meno, typ, forma, imanie"
+      "name": "Karty firiem so zostatkom a trendom"
     },
     {
       "id": "C",
-      "name": "Podmienky registra (imanie, poplatky, licencia)"
+      "name": "Register mesta (všetky firmy)"
     },
     {
       "id": "D",
-      "name": "Karta Výsledok firmy: 5 čísel"
+      "name": "Založenie: 3 kroky (typ, forma, meno a imanie)"
     },
     {
       "id": "E",
-      "name": "Graf zisku po dňoch a veta vysvetlenia"
+      "name": "Firma: záložky Výsledok / Peniaze / Ľudia / Údaje"
     },
     {
       "id": "F",
-      "name": "Ľudia a mzdy"
+      "name": "Výsledok: 5 čísel, graf, veta vysvetlenia"
     }
   ]
 }

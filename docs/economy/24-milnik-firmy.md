@@ -37,3 +37,13 @@ Stav k 2026-12-21. Vetva `claude/project-thread-5nlgm7`. Čísla sú ilustračn�
 6. **NPC pracovníci** zatiaľ len stoja peniaze (mzda ide domácnostiam `household:city:poor_cautious`). Výkon (výroba) príde s trhom a Civilization; dovtedy firma zarába len predajom cez terminál firmy, neskôr na trhovisku.
 7. **Hráča zamestnať** môže vlastník len keď je zamestnanec v hre (podľa mena); zamestnanec dostane správu. Súhlas zamestnanca a výpoveď z jeho strany prídu s multiplayerom.
 8. **Vzhľad bloku** je dočasný (dub, knihy, register s pečiatkou); finálny vzhľad jedným kolom na konci míľnika.
+
+## Úprava po spätnej väzbe zakladateľa (21.12., 2. kolo)
+Zakladateľ: UI chaotické, register bude chaotický, blok má byť vyšší (nie jeden blok), grafika sa páči.
+- **Blok** je dvojblok (spodok = pult s knihami a registrom, hore skriňa s knihami, rímsou a mosadznou tabuľkou), rovnaký vzor ako bankomat. Dá sa položiť len s voľným miestom nad ním; padá len zo spodnej polovice.
+- **Obrazovka v2** – vždy len jedna vec naraz:
+  - úvod so záložkami **Moje firmy** (karty firiem: meno, zostatok, typ, trend ▲ zisk / ▼ strata za posledných 7 dní, „nová“) a **Register mesta** (všetky aktívne firmy v meste: meno, typ, forma; NPC firmy označené „(mesto)“; stránkovanie po 10);
+  - **založenie v 3 krokoch** s ukazovateľom (1 Typ → 2 Forma → 3 Meno a imanie), v každom kroku len jedna otázka; podmienky (licencia, minimum, poplatky) pri type, zhrnutie a jedna veta „prečo nie“ pri poslednom kroku; tlačidlo nesie cenu („Založiť za 620“);
+  - **firma so 4 záložkami**: Výsledok (prepínač toto obdobie / minulých 7 dní, 5 čísel, graf, veta), Peniaze (zostatky, vklad/výber so sumou na tlačidle, posledné pohyby), Ľudia, Údaje (licencia, imanie, založenie, terminál za poplatok, zatvorenie s potvrdením).
+- Vzor (záložky + kroky + karty) je podklad pre jednotný UI systém Economy (vlákno „Zjednotiť a sprehľadniť UI Economy“); register sa mu neskôr prispôsobí.
+- Návrh cenníka z vlákna trhu (register 30 €, licencie 75/750 €, imanie s.r.o. 750 €, a.s. 3 000 €, terminál 40 €) je pripravený, v configu sa zmení až po schválení.

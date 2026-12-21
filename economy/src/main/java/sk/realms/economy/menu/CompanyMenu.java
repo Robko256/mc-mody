@@ -96,9 +96,19 @@ public class CompanyMenu extends AbstractContainerMenu {
 
         List<CompanySnapshot.Row> rows = new ArrayList<>();
         for (Company c : CompanyService.companiesOf(sp)) {
+            Optional<sk.realms.economy.core.company.CompanyReport> last = registry.lastReport(c.id());
             rows.add(new CompanySnapshot.Row(c.id(), c.name(), c.type().ordinal(), c.form().ordinal(), c.status().ordinal(),
-                    state.ledger().balance(c.accountId())));
+                    state.ledger().balance(c.accountId()), last.isPresent(), last.map(sk.realms.economy.core.company.CompanyReport::profit).orElse(0L)));
         }
+        // Aktívne firmy prvé, v rámci nich podľa mena.
+        rows.sort(java.util.Comparator.comparing((CompanySnapshot.Row r) -> r.status() != 0).thenComparing(CompanySnapshot.Row::name, String.CASE_INSENSITIVE_ORDER));
+        List<CompanySnapshot.Entry> register = new ArrayList<>();
+        for (Company c : registry.register("city")) {
+            if (!c.active()) continue;
+            register.add(new CompanySnapshot.Entry(c.name(), c.type().ordinal(), c.form().ordinal(), c.license().ordinal(),
+                    c.status().ordinal(), c.ownerKind() == sk.realms.economy.core.company.OwnerKind.NPC, c.foundedDay()));
+        }
+        register.sort(java.util.Comparator.comparing(CompanySnapshot.Entry::name, String.CASE_INSENSITIVE_ORDER));
         CompanySnapshot.Detail detail = null;
         Optional<Company> sel = CompanyService.owned(sp, selected);
         if (sel.isPresent()) {
@@ -110,16 +120,21 @@ public class CompanyMenu extends AbstractContainerMenu {
                 employees.add(new CompanySnapshot.Employee(e.employeeId(), name, e.npc(), e.headcount(), e.dailyWage()));
             }
             CompanyRegistry.Book book = registry.book(c.id());
+            List<CompanySnapshot.Line> lines = new ArrayList<>();
+            for (sk.realms.economy.core.Transaction tx : state.ledger().statement(c.accountId(), CompanySnapshot.MAX_LINES)) {
+                lines.add(new CompanySnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(c.accountId())));
+            }
             detail = new CompanySnapshot.Detail(c.id(), c.name(), c.type().ordinal(), c.form().ordinal(), c.license().ordinal(),
                     c.status().ordinal(), c.capital(), state.ledger().balance(c.accountId()),
-                    book == null ? 0 : book.terminals.size(), registry.currentPeriod(c.id(), day),
-                    registry.lastReport(c.id()).orElse(null), employees);
+                    book == null ? 0 : book.terminals.size(), c.foundedDay(), registry.currentPeriod(c.id(), day),
+                    registry.lastReport(c.id()).orElse(null), employees, lines);
         }
         List<Long> r = List.of(rules.minCapitalSoleTrader(), rules.minCapitalSingleLlc(), rules.minCapitalLlc(),
                 rules.minCapitalJointStock(), rules.minCapitalLight(), rules.minCapitalFull(), rules.registryFee(),
                 rules.lightLicenseFee(), rules.fullLicenseFee());
         EconomyService.Outcome o = lastOutcome;
-        return new CompanySnapshot(containerId, day, account.balance(), r, rules.banksEnabled(), rows, detail,
+        return new CompanySnapshot(containerId, day, account.balance(), r, rules.banksEnabled(),
+                EconomyConfig.bankRules().terminalFee(), rows, register, detail,
                 o == null ? "" : o.messageKey(), o == null ? 0 : o.amount(), o == null ? 0 : o.units(), o != null && o.ok());
     }
 
