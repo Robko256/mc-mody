@@ -123,6 +123,14 @@ public final class ReviewCapture {
         command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false");
         waitTicks(60);
 
+        // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len návrh budovy CB.
+        String scene = readScene();
+        if (scene.equals("cb")) {
+            cbScript();
+            finish();
+            return;
+        }
+
         // Bloky modu: každý zo 4 strán a zhora.
         List<Identifier> blocks = BuiltInRegistries.BLOCK.keySet().stream()
                 .filter(id -> id.getNamespace().equals(RealmsEconomy.MODID)).sorted().toList();
@@ -162,7 +170,55 @@ public final class ReviewCapture {
 
         counterScript();
         bankScript();
+        finish();
+    }
 
+    private static String readScene() {
+        try {
+            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("review-scene.txt");
+            return Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Návrh budovy CB (tools/art/cb_building.py → economy/review/cb_building.txt): postaví ju z vanilla blokov a odfotí. */
+    private void cbScript() {
+        int ox = 100, oy = -60, oz = 0;
+        command("fill " + (ox - 2) + " " + oy + " " + (oz - 3) + " " + (ox + 26) + " " + (oy + 22) + " " + (oz + 24) + " minecraft:air",
+                "fill " + (ox - 8) + " " + (oy - 1) + " " + (oz + 22) + " " + (ox + 32) + " " + (oy - 1) + " " + (oz + 30) + " minecraft:gravel");
+        server(srv -> {
+            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("../review/cb_building.txt");
+            try {
+                for (String line : Files.readAllLines(file)) {
+                    if (line.isBlank()) continue;
+                    String[] p = line.split(" ", 4);
+                    String cmd = "setblock " + (ox + Integer.parseInt(p[0])) + " " + (oy + Integer.parseInt(p[1])) + " " + (oz + Integer.parseInt(p[2])) + " " + p[3];
+                    srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), cmd);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        command("gamemode spectator @a");
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        waitTicks(40);
+        cbView("front", "Priečelie so stĺporadím (z juhu)", 112.5, -51, 47, 180, 8);
+        cbView("oblique", "Šikmo spredu (juhozápad)", 86, -46, 40, -140, 16);
+        cbView("aerial", "Zhora zozadu (severovýchod)", 140, -34, -20, 45, 28);
+        cbView("side", "Bočná stena s oknami (západ)", 72, -52, 9, -90, 8);
+        cbView("portico", "Portikus a bankomaty pri vstupe", 112.5, -56, 24.5, 180, 6);
+        cbView("hall", "Hala: prepážky CB za mrežami, trezor, lustre", 112.5, -56.2, 13.3, 180, 8);
+        client("zobraziť HUD", mc -> mc.options.hideGui = false);
+    }
+
+    private void cbView(String name, String title, double x, double y, double z, float yaw, float pitch) {
+        command("tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+        waitTicks(60);
+        shot("cb/" + name, title, "world", "realms_economy:central_bank_building", null);
+    }
+
+    private void finish() {
         steps.add(mc -> {
             if (pendingWrites > 0 && stepTicks < 200) return false;
             writeIndex(null);

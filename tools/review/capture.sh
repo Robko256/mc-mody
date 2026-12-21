@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Skutočné snímky z Minecraft klienta (bez displeja: Xvfb + Mesa llvmpipe).
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
+# Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (len návrh budovy CB).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -12,6 +13,7 @@ OUT="$MOD/build/review-captures"
 rm -rf "$OUT.tmp" && mkdir -p "$OUT.tmp"
 for L in $LANGS; do
   mkdir -p "$MOD/run-review" && echo "$L" > "$MOD/run-review/review-lang.txt"
+  echo "${REVIEW_SCENE:-}" > "$MOD/run-review/review-scene.txt"
   timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
     ./gradlew ":$MOD:runReviewCapture" --no-parallel --max-workers=2 --console=plain
   test -s "$OUT/captures.json"
