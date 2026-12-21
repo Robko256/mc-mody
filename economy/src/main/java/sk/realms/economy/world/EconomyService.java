@@ -97,5 +97,6 @@ public final class EconomyService {
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules());
             data.setDirty();
         }
+        NpcService.tick(server, data, day);
     }
 }

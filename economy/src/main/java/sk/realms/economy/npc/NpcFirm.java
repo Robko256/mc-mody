@@ -1,0 +1,108 @@
+package sk.realms.economy.npc;
+
+/**
+ * NPC firma ako jeden dátový záznam (docs/economy/16, bod 3): pracovníci, cena, úver a výsledok za 7 dní.
+ * Peniaze firmy sú zostatok jej účtu v knihe.
+ */
+public final class NpcFirm implements FirmRecord {
+    private final String id;
+    private final Sector sector;
+    private final FirmStyle style;
+    private final String bankId;
+    /** Kľúč prekladu názvu; pri založených firmách vzor s menom zakladateľa v {@link #nameArg}. */
+    private final String nameKey;
+    private final String nameArg;
+    private final boolean founding;
+    private final long foundedDay;
+    private boolean active = true;
+    private int workers;
+    private long priceCenti;
+    private int scarcityBps;
+    private long loan;
+    private int lossWeeks;
+    // Posledný deň.
+    private long demandToday;
+    private long soldToday;
+    private long capacityToday;
+    // Bežiacich 7 dní.
+    private long revenueWeek;
+    private long costsWeek;
+    // Posledný uzavretý 7-dňový výsledok.
+    private long lastWeekRevenue;
+    private long lastWeekProfit;
+    private long lastDividend;
+
+    public NpcFirm(String id, Sector sector, FirmStyle style, String bankId, String nameKey, String nameArg,
+                   boolean founding, long foundedDay, int workers, long priceCenti) {
+        this.id = id;
+        this.sector = sector;
+        this.style = style;
+        this.bankId = bankId;
+        this.nameKey = nameKey;
+        this.nameArg = nameArg == null ? "" : nameArg;
+        this.founding = founding;
+        this.foundedDay = foundedDay;
+        this.workers = workers;
+        this.priceCenti = priceCenti;
+    }
+
+    @Override public String id() { return id; }
+    @Override public String accountId() { return "company:" + id; }
+    @Override public Sector sector() { return sector; }
+    @Override public String bankId() { return bankId; }
+    @Override public boolean active() { return active; }
+    public FirmStyle style() { return style; }
+    public String nameKey() { return nameKey; }
+    public String nameArg() { return nameArg; }
+    /** Zakladajúca firma mesta (z konceptu burzy) – nekrachuje, pri problémoch sa reštrukturalizuje. */
+    public boolean founding() { return founding; }
+    public long foundedDay() { return foundedDay; }
+    public int workers() { return workers; }
+    /** Cena jednotky v stotinách zlatého. */
+    public long priceCenti() { return priceCenti; }
+    public int scarcityBps() { return scarcityBps; }
+    public long loan() { return loan; }
+    public int lossWeeks() { return lossWeeks; }
+    public long demandToday() { return demandToday; }
+    public long soldToday() { return soldToday; }
+    public long capacityToday() { return capacityToday; }
+    public long revenueWeek() { return revenueWeek; }
+    public long costsWeek() { return costsWeek; }
+    public long lastWeekRevenue() { return lastWeekRevenue; }
+    public long lastWeekProfit() { return lastWeekProfit; }
+    public long lastDividend() { return lastDividend; }
+
+    void setWorkers(int value) { workers = Math.max(0, value); }
+    void setPrice(long centi) { priceCenti = Math.max(1, centi); }
+    void setScarcity(int bps) { scarcityBps = bps; }
+    void addLoan(long amount) { loan += amount; }
+    void reduceLoan(long amount) { loan = Math.max(0, loan - amount); }
+    void setDay(long demand, long sold, long capacity) { demandToday = demand; soldToday = sold; capacityToday = capacity; }
+    void addRevenue(long amount) { revenueWeek += amount; }
+    void addCost(long amount) { costsWeek += amount; }
+    void closeWeek(long dividend) {
+        lastWeekRevenue = revenueWeek;
+        lastWeekProfit = revenueWeek - costsWeek;
+        lastDividend = dividend;
+        lossWeeks = lastWeekProfit < 0 ? lossWeeks + 1 : 0;
+        revenueWeek = 0;
+        costsWeek = 0;
+    }
+    void close() { active = false; workers = 0; }
+
+    public void restore(boolean active, int scarcity, long loan, int lossWeeks, long demand, long sold, long capacity,
+                 long revenueWeek, long costsWeek, long lastRevenue, long lastProfit, long lastDividend) {
+        this.active = active;
+        this.scarcityBps = scarcity;
+        this.loan = loan;
+        this.lossWeeks = lossWeeks;
+        this.demandToday = demand;
+        this.soldToday = sold;
+        this.capacityToday = capacity;
+        this.revenueWeek = revenueWeek;
+        this.costsWeek = costsWeek;
+        this.lastWeekRevenue = lastRevenue;
+        this.lastWeekProfit = lastProfit;
+        this.lastDividend = lastDividend;
+    }
+}
