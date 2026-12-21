@@ -95,7 +95,7 @@ public final class EconomyService {
         EconomySavedData data = EconomySavedData.get(server);
         if (data.state().lastProcessedDay() < day) {
             data.state().companies().setRules(EconomyConfig.companyRules());
-            data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules());
+            data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules(), EconomyConfig.marketRules(), EconomyConfig.rateRules());
             data.setDirty();
         }
     }

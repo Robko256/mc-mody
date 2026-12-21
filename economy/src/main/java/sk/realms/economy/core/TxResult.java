@@ -35,7 +35,15 @@ public record TxResult(Status status, Transaction tx, Reject reason) {
         /** Objednávka neexistuje alebo patrí inému klientovi. */
         NO_ORDER,
         /** Hráč nemá v inventári mince na zadaný vklad. */
-        NOT_ENOUGH_COINS;
+        NOT_ENOUGH_COINS,
+        /** Na trhu nikto nepredáva/nekupuje za zadanú cenu. */
+        NO_OFFER,
+        /** Predávajúci nemá tovar (v sklade ani v inventári). */
+        NO_GOODS,
+        /** Príliš veľa otvorených objednávok. */
+        ORDER_LIMIT,
+        /** Mesto nemá peniaze na výkup (vyčerpaný rozpočet aj limit dlhu u CB). */
+        CITY_NO_FUNDS;
 
         public String translationKey() {
             return "realms_economy.reject." + name().toLowerCase(java.util.Locale.ROOT);

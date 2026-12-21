@@ -24,7 +24,7 @@ public final class EconomySavedData extends SavedData {
     private final EconomyState state;
 
     public EconomySavedData() {
-        this(EconomyState.fresh(EconomyConfig.baseRateBps(), EconomyConfig.bankRules()));
+        this(EconomyState.fresh(EconomyConfig.baseRateBps(), EconomyConfig.bankRules(), EconomyConfig.marketRules()));
     }
 
     public EconomySavedData(EconomyState state) {

@@ -24,6 +24,10 @@ public enum TxType {
     CASH_ORDER,
     /** Zrušenie ohláseného výberu: zablokovaná suma sa vráti na účet. */
     CASH_ORDER_CANCEL,
+    /** Obchod na mestskom trhu alebo trhovisku (s mestom alebo iným účastníkom; poplatok trhoviska v tej istej transakcii). */
+    MARKET_TRADE,
+    /** Zábezpeka kúpnej objednávky na trhovisku (zablokovanie alebo vrátenie). */
+    MARKET_ESCROW,
     /** Vklad vlastníka do firmy (imanie pri založení, neskoršie vklady). */
     COMPANY_CAPITAL,
     /** Výber zisku vlastníkom z firmy (pri a.s. neskôr dividenda). */
