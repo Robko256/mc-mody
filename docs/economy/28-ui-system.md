@@ -11,11 +11,13 @@
 2. Vzhľad (farby, písmo, rámy, rozloženie) sa mení len v rámci. Zmena rámca sa tým prenesie na všetky obrazovky naraz.
 3. Veľa údajov = zoznam + detail, filter, zoradenie, stránky; nie dlhé stĺpce v malom okne.
 4. Texty sa nesmú skracovať ani pretekať: `Ui.fit` loguje `[review] skrátený text`, pred odovzdaním grep v logoch snímok SK aj EN.
+- 21.12. 13:20 Šimon zvolil smer **A Hlavná kniha** (z 3 smerov, https://claude.ai/artifact/Cpsd1qc7RYnormAAb5U2rB): stále pocit MC, ale „nie všade kocky“, moderný stredovek. 13:24 zvolil písmo **Kniha 3 · kupecká**: nadpisy Texturina, text Vollkorn, štítky Tiny5 (všetky OFL, licencie v `economy/licenses/`). Čísla a sumy vždy Vollkorn (pixelové písma nemajú istý €).
+- 13:29 Šimon: „urob to tak, ako si navrhol“ → Kniha na všetkých obrazovkách Economy (bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko, nástenka, Ekonomika mesta).
 
-## Návrh (čaká na Šimonov výber)
-Tri smery na rovnakých 4 obrazovkách (register 26 firiem, výsledok firmy, 7 bánk, 13 tovarov):
-https://claude.ai/artifact/Cpsd1qc7RYnormAAb5U2rB
-- A Hlavná kniha (dvojstrana: zoznam vľavo, detail vpravo, záložky ako stužky) – odporúčané.
-- B Kancelária (tmavý dashboard, bočné menu, tabuľky, grafy).
-- C Pracovný stôl (kartotéka, papiere, tabuľa s cenníkom).
-Spoločné pre všetky: celá obrazovka namiesto okna 320×200, jedno okno Economy so sekciami (blok len otvorí sekciu), vlastné písmo s licenciou OFL.
+## Ako vyzerá Kniha (implementácia)
+- Otvorená kniha 400×240 GUI px (`Ui.W/H`, `Ui.book`): koža, okraje strán, chrbát, pixelové kovania rohov. Ľavá strana `LX0..LX1`, pravá `RX0..RX1` (176 px).
+- Stužky nad knihou = záložky (`UiButton.Kind.TAB`, farba `Ui.RIBBON`, max 5). Čipy (deň, zostatok, karta) vpravo hore na tmavom štítku.
+- Ľavá strana: podnadpis (`subtitle()`), nadpis Texturina (`heading()`), linka, obsah od `Ui.TOP`. Pravá strana od `Ui.RTOP`; inventár vpravo dole (`Ui.INVENTORY_X/Y` = 217/118, rovnaké čísla v menu).
+- Hlavné tlačidlo = červená pečať (`PRIMARY`), vedľajšie bledé (`SECONDARY`), nevratné tmavé s červeným textom (`DANGER`). Polia na písanie ako riadok v knihe. Správa o výsledku vpravo dole (`status()`).
+- Písma: `assets/realms_economy/font/{body,bold,big,title,label}.json`, v kóde `Ui.BODY/BOLD/BIG/TITLE/LABEL`; pomocné `Ui.text/bold/big/title/label/wrap/fit`.
+- Obrazovka s kontajnerom dedí `FramedScreen`; obrazovka bez kontajnera (Ekonomika mesta) kreslí `Ui.book` a používa tie isté `UiButton` a `Ui` pomocné metódy.

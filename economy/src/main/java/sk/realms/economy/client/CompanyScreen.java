@@ -43,14 +43,14 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private static final int X1 = Ui.LX1;
     private static final int R0 = Ui.RX0;
     private static final int R1 = Ui.RX1;
-    private static final int CARDS = 4;
+    private static final int CARDS = 3;
     private static final int CARD_Y = Ui.TOP;
-    private static final int CARD_H = 30;
+    private static final int CARD_H = 42;
     /** Register cez dvojstranu: riadky vľavo a pokračovanie vpravo. */
-    private static final int REG_LEFT = 11;
+    private static final int REG_LEFT = 10;
     private static final int REG_RIGHT = 14;
     private static final int REG_ROWS = REG_LEFT + REG_RIGHT;
-    private static final int REG_Y = 68;
+    private static final int REG_Y = 78;
     private static final int REG_RY = 36;
     private static final int PAGER_Y = 178;
     private static final int LIST_Y = 82;
@@ -735,9 +735,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 trend = tr("company.trend_loss", CounterScreen.money(-r.lastProfit()));
                 color = Ui.RED;
             }
-            int tw = Math.min(100, Ui.width(font, trend.getString()));
-            Ui.text(g, font, sub, X0 + 7, y + 15, right - X0 - 7 - tw - 6, Ui.INK_SOFT);
-            Ui.text(g, font, trend, right - tw, y + 15, 100, color);
+            Ui.text(g, font, sub, X0 + 7, y + 15, right - X0 - 7, Ui.INK_SOFT);
+            Ui.text(g, font, trend, X0 + 7, y + 26, right - X0 - 7, color);
         }
         pagerLabel(g, homePage, s.companies().size(), CARDS, X0, X1, PAGER_Y);
     }
@@ -808,13 +807,13 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 for (LegalForm f : LegalForm.values()) {
                     int fy = FORM_Y + f.ordinal() * FORM_H;
                     boolean allowed = forms().contains(f);
-                    String min = allowed ? tr("company.minimum", CounterScreen.money(minCapital(s, type, f))).getString()
+                    String min = allowed ? tr("company.from", CounterScreen.money(minCapital(s, type, f))).getString()
                             : tr("company.form_not_for").getString();
                     int mw = Ui.width(font, min);
-                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12 - mw - 6, allowed ? Ui.INK : Ui.INK_SOFT);
-                    Ui.textRight(g, font, min, R1 - 6, fy + 4, allowed ? Ui.INK : Ui.INK_SOFT);
+                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
                     Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            R0 + 6, fy + 16, R1 - R0 - 12, Ui.INK_SOFT);
+                            R0 + 6, fy + 16, R1 - R0 - 12 - mw - 6, Ui.INK_SOFT);
+                    Ui.textRight(g, font, min, R1 - 6, fy + 16, allowed ? Ui.INK : Ui.INK_SOFT);
                 }
             }
             case STEP3 -> {
@@ -822,7 +821,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 Ui.wrap(g, font, tr("company.name_rules"), X0, 111, X1 - X0, Ui.INK_SOFT, 2);
                 Ui.label(g, font, tr("company.capital_label"), X0, 132, X1 - X0, Ui.INK_SOFT);
                 long min = minCapital(s, type, form);
-                Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0 + 96, 148, X1 - X0 - 96, Ui.INK_SOFT);
+                Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0, 164, X1 - X0, Ui.INK_SOFT);
                 long capital = number(values.get("capital"));
                 long fees = fees(s, type);
                 kvRow(g, "company.sum_type", Component.translatable(type.translationKey()).getString()
@@ -939,8 +938,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         long total = 0;
         for (CompanySnapshot.Employee e : d.employees()) total += e.wage() * e.headcount();
         Ui.label(g, font, tr("company.staff_list"), R0, Ui.RTOP, 80, Ui.INK_SOFT);
-        String sum = tr("company.staff_total", CounterScreen.money(total)).getString();
-        Ui.boldRight(g, font, Ui.fit(font, sum, 96, Ui.BOLD), R1, Ui.RTOP - 1, Ui.INK);
+        Ui.bold(g, font, tr("company.staff_total", CounterScreen.money(total)), R0, 182, R1 - R0, Ui.INK);
         Ui.rule(g, R0, R1, Ui.RTOP + 9);
         if (d.employees().isEmpty()) Ui.text(g, font, tr("company.staff_none"), R0, REG_RY, R1 - R0, Ui.INK_SOFT);
         for (int i = 0; i < Math.min(STAFF_ROWS, d.employees().size()); i++) {

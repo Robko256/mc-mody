@@ -53,8 +53,8 @@ public class TerminalScreen extends FramedScreen<TerminalMenu> {
                 priceText = v;
                 refreshButtons();
             });
-            primaryButton = primary(120, tr("ui.terminal.set_btn"), this::setTyped);
-            resetButton = button(Ui.RX0 + 124, Ui.ACTION_Y, 52, Ui.ACTION_H, tr("terminal.reset"), UiButton.Kind.SECONDARY,
+            primaryButton = primary(108, tr("ui.terminal.set_btn"), this::setTyped);
+            resetButton = button(Ui.RX0 + 112, Ui.ACTION_Y, 64, Ui.ACTION_H, tr("terminal.reset"), UiButton.Kind.SECONDARY,
                     () -> click(TerminalMenu.BUTTON_RESET));
         } else {
             primaryButton = primary(Ui.RX1 - Ui.RX0, Component.empty(), () -> click(TerminalMenu.BUTTON_PAY));

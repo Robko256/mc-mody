@@ -24,8 +24,8 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
     private static final int ROWS = 13;
     private static final int ROW_H = 10;
     private static final int LIST_Y = Ui.TOP + 11;
-    private static final int C_SELLS = Ui.LX0 + 118;
-    private static final int C_BUYS = Ui.LX0 + 148;
+    private static final int C_SELLS = Ui.LX0 + 106;
+    private static final int C_BUYS = Ui.LX0 + 132;
     private static final int GRAPH_Y0 = 92;
     private static final int GRAPH_Y1 = 186;
 
@@ -137,7 +137,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             int i = rowGood(row, n);
             if (i < 0) continue;
             MarketSnapshot.Good good = goods.get(i);
-            Ui.text(g, font, new ItemStack(MarketService.item(good.item())).getHoverName(), Ui.LX0, y, 74, Ui.INK);
+            Ui.text(g, font, new ItemStack(MarketService.item(good.item())).getHoverName(), Ui.LX0, y, 84, Ui.INK);
             Ui.textRight(g, font, good.ask() > 0 ? MarketScreen.priceShort(good.ask()) : "–", C_SELLS, y, Ui.INK);
             Ui.textRight(g, font, good.bid() > 0 ? MarketScreen.priceShort(good.bid()) : "–", C_BUYS, y, Ui.INK);
             Ui.textRight(g, font, MarketScreen.changeText(good.change7()), Ui.LX1, y,

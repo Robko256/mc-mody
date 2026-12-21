@@ -230,11 +230,11 @@ public class CityScreen extends Screen {
 
     private void firms(GuiGraphicsExtractor g, CitySnapshot s) {
         // Tabuľka cez obe strany: vľavo firma | odvetvie | typ, vpravo ľudia | cena za kus | zisk za 7 dní.
-        int cName = Ui.LX0, cSector = Ui.LX0 + 92, cStyle = Ui.LX0 + 140;
-        int cStaff = Ui.RX0 + 34, cPrice = Ui.RX0 + 92, cProfit = Ui.RX1;
-        Ui.label(g, font, Component.translatable("realms_economy.city.firm.name"), cName, Ui.TOP, 88, Ui.INK_SOFT);
-        Ui.label(g, font, Component.translatable("realms_economy.city.firm.sector"), cSector, Ui.TOP, 46, Ui.INK_SOFT);
-        Ui.label(g, font, Component.translatable("realms_economy.city.firm.style"), cStyle, Ui.TOP, Ui.LX1 - cStyle, Ui.INK_SOFT);
+        int cName = Ui.LX0, cSector = Ui.LX0 + 118, cStyle = Ui.RX0;
+        int cStaff = Ui.RX0 + 72, cPrice = Ui.RX0 + 112, cProfit = Ui.RX1;
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.name"), cName, Ui.TOP, 114, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.sector"), cSector, Ui.TOP, Ui.LX1 - cSector, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.style"), cStyle, Ui.TOP, 44, Ui.INK_SOFT);
         Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.workers"), cStaff, Ui.TOP, Ui.INK_SOFT);
         Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.price"), cPrice, Ui.TOP, Ui.INK_SOFT);
         Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.profit"), cProfit, Ui.TOP, Ui.INK_SOFT);
@@ -244,9 +244,9 @@ public class CityScreen extends Screen {
             if (shown >= FIRM_ROWS) break;
             Component name = f.nameArg().isEmpty() ? Component.translatable(f.nameKey())
                     : Component.translatable(f.nameKey(), Component.translatable("realms_economy.npc.founder." + f.nameArg()));
-            Ui.text(g, font, name, cName, ry, 88, f.founding() ? Ui.INK : Ui.GREEN);
-            Ui.text(g, font, Component.translatable("realms_economy.npc.sector." + Sector.values()[f.sector()].key()), cSector, ry, 46, Ui.INK_SOFT);
-            Ui.text(g, font, Component.translatable("realms_economy.npc.style." + FirmStyle.values()[f.style()].key()), cStyle, ry, Ui.LX1 - cStyle, Ui.INK_SOFT);
+            Ui.text(g, font, name, cName, ry, 114, f.founding() ? Ui.INK : Ui.GREEN);
+            Ui.text(g, font, Component.translatable("realms_economy.npc.sector." + Sector.values()[f.sector()].key()), cSector, ry, Ui.LX1 - cSector, Ui.INK_SOFT);
+            Ui.text(g, font, Component.translatable("realms_economy.npc.style." + FirmStyle.values()[f.style()].key()), cStyle, ry, 44, Ui.INK_SOFT);
             Ui.textRight(g, font, Integer.toString(f.workers()), cStaff, ry, Ui.INK);
             Ui.textRight(g, font, price(f.priceCenti()), cPrice, ry, Ui.INK);
             String profit = (f.lastProfit() > 0 ? "+" : "") + CounterScreen.money(f.lastProfit());

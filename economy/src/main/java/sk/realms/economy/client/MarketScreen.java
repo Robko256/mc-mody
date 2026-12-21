@@ -291,7 +291,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     protected Status status() {
         MarketSnapshot s = menu.snapshot();
         if (s == null) return new Status(Component.translatable("realms_economy.counter.loading"), true);
-        if (!s.messageKey().isEmpty()) {
+        if (tab() == 0 && !s.messageKey().isEmpty()) {
             return new Status(Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount()), s.messageUnits(),
                     s.messageKey().endsWith("order_placed") ? price(s.messageAmount()) : ""), s.messageOk());
         }
