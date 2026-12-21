@@ -24,6 +24,8 @@ import sk.realms.economy.menu.HideableInventory;
 public abstract class FramedScreen<T extends AbstractContainerMenu> extends AbstractContainerScreen<T> {
     private final boolean hasInventoryPanel;
     private int tab;
+    private int mouseX;
+    private int mouseY;
 
     /** Čip v hlavičke: text a farba textu. */
     public record Chip(Component text, int color) {
@@ -82,6 +84,21 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         rebuildWidgets();
     }
 
+    /** Otvorí záložku aj pri zmene sady záložiek (napr. zoznam → detail firmy). */
+    protected void reopen(int index) {
+        tab = Math.max(0, index);
+        rebuildWidgets();
+    }
+
+    /** Poloha myši pri poslednom kreslení (napr. zvýraznenie karty pod myšou). */
+    protected int mouseX() {
+        return mouseX;
+    }
+
+    protected int mouseY() {
+        return mouseY;
+    }
+
     protected int gx(int x) {
         return leftPos + x;
     }
@@ -124,6 +141,8 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         int x = leftPos;
         int y = topPos;
         int bottom = y + Ui.BODY_H + (inventoryVisible() ? Ui.INVENTORY_H : 0);

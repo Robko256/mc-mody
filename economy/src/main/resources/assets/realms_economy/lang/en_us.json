@@ -336,7 +336,7 @@
   "realms_economy.company.step1_q": "Pick a sector, then a firm type:",
   "realms_economy.company.step2_q": "Which legal form?",
   "realms_economy.company.step3_name": "Firm name",
-  "realms_economy.company.minimum_from": "Minimum capital (from)",
+  "realms_economy.company.minimum_from": "capital from %s",
   "realms_economy.company.minimum": "At least %s",
   "realms_economy.company.no_license": "This type needs no licence. Registration is enough.",
   "realms_economy.company.needs_license": "Needs a licence (%s). The town issues it at registration, fee %s",
@@ -434,5 +434,9 @@
   "realms_economy.ui.terminal.pay_btn": "Pay by card %s",
   "realms_economy.ui.terminal.owner_title": "Price for customers",
   "realms_economy.ui.terminal.set_btn": "Set price",
-  "realms_economy.ui.terminal.fee_line": "Bank fee %s: %s"
+  "realms_economy.ui.terminal.fee_line": "Bank fee %s: %s",
+  "realms_economy.ui.company.tab.register": "Registry",
+  "realms_economy.ui.company.tab.found": "Found",
+  "realms_economy.ui.company.chip_firm": "Company %s",
+  "realms_economy.ui.company.back": "◂ List"
 }

@@ -336,7 +336,7 @@
   "realms_economy.company.step1_q": "Vyber odvetvie a potom typ firmy:",
   "realms_economy.company.step2_q": "Akú právnu formu chceš?",
   "realms_economy.company.step3_name": "Meno firmy",
-  "realms_economy.company.minimum_from": "Imanie najmenej (od)",
+  "realms_economy.company.minimum_from": "imanie od %s",
   "realms_economy.company.minimum": "Najmenej %s",
   "realms_economy.company.no_license": "Na tento typ netreba licenciu. Stačí zápis do registra.",
   "realms_economy.company.needs_license": "Treba licenciu (%s). Mesto ju vydá pri zápise, poplatok %s",
@@ -434,5 +434,9 @@
   "realms_economy.ui.terminal.pay_btn": "Zaplatiť kartou %s",
   "realms_economy.ui.terminal.owner_title": "Cena pre zákazníka",
   "realms_economy.ui.terminal.set_btn": "Nastaviť cenu",
-  "realms_economy.ui.terminal.fee_line": "Poplatok banky %s: %s"
+  "realms_economy.ui.terminal.fee_line": "Poplatok banky %s: %s",
+  "realms_economy.ui.company.tab.register": "Register",
+  "realms_economy.ui.company.tab.found": "Založiť",
+  "realms_economy.ui.company.chip_firm": "Firma %s",
+  "realms_economy.ui.company.back": "◂ Zoznam"
 }
