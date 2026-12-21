@@ -34,10 +34,10 @@ import java.util.Map;
  * a {@code account} (účet v knihe, z ktorého platí a na ktorý dostáva peniaze).</p>
  */
 public final class CityMarket {
-    /** Rozpočet mesta: výnos z predaja, poplatky trhoviska; platí výkup. */
-    public static final String TREASURY = "city:treasury";
+    /** Pokladnica mesta {@code city:<mesto>} (rovnaký účet používajú firmy – poplatky registra): výnos z predaja, poplatky trhoviska; platí výkup. */
+    public static final String TREASURY = "city:city";
     /** Zablokované peniaze kúpnych objednávok na trhovisku. */
-    public static final String ESCROW = "city:market_escrow";
+    public static final String ESCROW = "city:city:market_escrow";
     /** Najviac kusov v jednej objednávke (36 stackov). */
     public static final long MAX_UNITS = 36L * 64;
     /** Najvyššia cena za kus (stotiny zl.). */

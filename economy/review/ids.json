@@ -157,5 +157,61 @@
       "id": "D",
       "name": "Správa o výsledku"
     }
-  ]
+  ],
+  "block:market_stall": "EC-B05",
+  "block:notice_board": "EC-B06",
+  "item:market_stall": "EC-P05",
+  "item:notice_board": "EC-P06",
+  "gui:market_stall": "EC-GUI05",
+  "gui:market_stall:regions": [
+    {
+      "id": "A",
+      "name": "Mriežka tovarov (12 tovarov mesta)"
+    },
+    {
+      "id": "B",
+      "name": "Karta tovaru: mesto predá/kúpi, zásoba mesta"
+    },
+    {
+      "id": "C",
+      "name": "Sklad trhoviska a tovar pri sebe, vyzdvihnutie"
+    },
+    {
+      "id": "D",
+      "name": "Najlepšie ponuky hráčov, moje objednávky"
+    },
+    {
+      "id": "E",
+      "name": "Množstvo, cena za kus, kúpiť/predať hneď, objednávky"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "G",
+      "name": "Inventár hráča"
+    }
+  ],
+  "gui:notice_board": "EC-GUI06",
+  "gui:notice_board:regions": [
+    {
+      "id": "A",
+      "name": "Cenník: mesto predá/kúpi, zmena za 7 dní"
+    },
+    {
+      "id": "B",
+      "name": "Graf strednej ceny vybraného tovaru"
+    },
+    {
+      "id": "C",
+      "name": "Sadzba CB, posledné rozhodnutie, inflácia košíka, cieľ"
+    },
+    {
+      "id": "D",
+      "name": "Vysvetlenie a graf indexu cien košíka"
+    }
+  ],
+  "mechanic:market": "EC-M05",
+  "mechanic:cb_rate": "EC-M06"
 }

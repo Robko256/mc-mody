@@ -54,6 +54,14 @@ import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.menu.TerminalMenu;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.client.BoardScreen;
+import sk.realms.economy.client.MarketScreen;
+import sk.realms.economy.content.TallBlock;
+import sk.realms.economy.core.CityMarket;
+import sk.realms.economy.core.MarketRules;
+import sk.realms.economy.menu.MarketMenu;
+import sk.realms.economy.net.MarketRequest;
+import sk.realms.economy.world.MarketService;
 
 /**
  * Automatické snímky z reálneho klienta pre vizuálny artefakt míľnika (len vývoj).
@@ -131,13 +139,15 @@ public final class ReviewCapture {
             return;
         }
 
-        // Bloky modu: každý zo 4 strán a zhora.
+        // Bloky modu: každý zo 4 strán a zhora. Scéna „market“ = len bloky a obrazovky trhu (míľnik 3).
+        boolean marketOnly = scene.equals("market");
         List<Identifier> blocks = BuiltInRegistries.BLOCK.keySet().stream()
-                .filter(id -> id.getNamespace().equals(RealmsEconomy.MODID)).sorted().toList();
+                .filter(id -> id.getNamespace().equals(RealmsEconomy.MODID))
+                .filter(id -> !marketOnly || id.getPath().equals("market_stall") || id.getPath().equals("notice_board")).sorted().toList();
         for (int i = 0; i < blocks.size(); i++) {
             Identifier id = blocks.get(i);
             int x = i * 6;
-            boolean tall = id.equals(EconomyContent.ATM.getId());
+            boolean tall = id.equals(EconomyContent.ATM.getId()) || BuiltInRegistries.BLOCK.getValue(id) instanceof TallBlock;
             boolean facing = BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().hasProperty(HorizontalDirectionalBlock.FACING);
             command("fill " + (x - 2) + " -60 -3 " + (x + 2) + " -56 3 minecraft:air",
                     "setblock " + x + " -60 0 " + id + (facing ? "[facing=south]" : ""));
@@ -168,9 +178,111 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.setScreen(null));
         command("clear @a", "gamemode creative @a");
 
-        counterScript();
-        bankScript();
+        if (!marketOnly) {
+            counterScript();
+            bankScript();
+        }
+        marketScript();
         finish();
+    }
+
+    /** Míľnik 3: trhovisko (stánok) a mestská nástenka so skutočnými obchodmi a históriou cien. */
+    private void marketScript() {
+        BlockPos stall = new BlockPos(20, -60, 8);
+        BlockPos board = new BlockPos(24, -60, 8);
+        command("fill 17 -60 5 27 -56 11 minecraft:air");
+        server(srv -> {
+            TallBlock.placeAt(srv.overworld(), EconomyContent.MARKET_STALL.get(), stall, Direction.SOUTH);
+            TallBlock.placeAt(srv.overworld(), EconomyContent.NOTICE_BOARD.get(), board, Direction.SOUTH);
+            ServerPlayer player = srv.getPlayerList().getPlayers().getFirst();
+            EconomyService.sell(player, new ItemStack(Items.DIAMOND, 16));
+            EconomyState state = EconomyService.state(srv);
+            MarketRules rules = MarketService.rules();
+            // Kupec Matej (iný hráč) ponúka železo a kupuje obilie – aby bolo vidieť ponuky hráčov.
+            java.util.UUID merchant = java.util.UUID.nameUUIDFromBytes("review-merchant".getBytes());
+            String account = state.playerAccount(merchant, "Kupec Matej", EconomyService.day(srv)).id();
+            state.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, account, 500, "review", null, 0, 0);
+            CityMarket market = state.market();
+            // Pár dní histórie: mesto má nedostatok obilia a dreva, prebytok kameňa; každý deň obchody a spotreba.
+            long day0 = state.lastProcessedDay();
+            for (int d = 1; d <= 14; d++) {
+                CityMarket.Ctx c = state.marketCtx(rules, day0 + d, 0);
+                market.buyNow(c, merchant.toString(), account, "minecraft:wheat", 40 + d * 3, Long.MAX_VALUE);
+                market.buyNow(c, merchant.toString(), account, "minecraft:oak_log", 20 + d, Long.MAX_VALUE);
+                market.addToWarehouse(merchant.toString(), "minecraft:cobblestone", 150);
+                market.sellNow(c, merchant.toString(), account, "minecraft:cobblestone", 150, 0);
+                state.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, account, 120, "review", null, 0, 0);
+                state.advanceTo(day0 + d, sk.realms.economy.config.EconomyConfig.periodDays(), sk.realms.economy.config.EconomyConfig.bankRules(),
+                        rules, sk.realms.economy.config.EconomyConfig.rateRules());
+            }
+            CityMarket.Ctx c = state.marketCtx(rules, state.lastProcessedDay(), 0);
+            String iron = "minecraft:iron_ingot";
+            long ironPrice = (market.bid(iron, rules) + market.ask(iron, rules)) / 2;
+            market.addToWarehouse(merchant.toString(), iron, 24);
+            market.placeOrder(c, merchant.toString(), account, iron, CityMarket.Side.SELL, 24, ironPrice);
+            market.placeOrder(c, merchant.toString(), account, "minecraft:wheat", CityMarket.Side.BUY, 64, market.bid("minecraft:wheat", rules) + 15);
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 12));
+            player.getInventory().add(new ItemStack(Items.WHEAT, 48));
+        });
+
+        open(stall, "trhovisko", MarketScreen.class);
+        guiShot("market_stall", "start", "Trhovisko – pšenica: ceny mesta, zásoba, ponuky hráčov", null, "Hráč otvorí trhový stánok");
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:iron_ingot"));
+        guiShot("market_stall", "iron", "Železný ingot: Kupec Matej predáva lacnejšie ako mesto", null, "Hráč klikne na železo");
+        typeMarket("6", "");
+        guiShot("market_stall", "typed", "Hráč napísal 6 kusov", null, "Hráč napíše 6");
+        marketSend(MarketRequest.BUY);
+        guiShot("market_stall", "bought", "Kúpené 6 ks od hráča (lacnejšia ponuka) – čaká v sklade", null, "Hráč stlačí „Kúpiť“");
+        button(MarketMenu.BUTTON_COLLECT);
+        guiShot("market_stall", "collected", "Vyzdvihnuté zo skladu do inventára", null, "Hráč stlačí „Vyzdvihnúť zo skladu“");
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:wheat"));
+        typeMarket("32", "");
+        marketSend(MarketRequest.SELL);
+        guiShot("market_stall", "sold", "Predaných 32 ks pšenice z inventára (najvyššia ponuka: hráč alebo mesto)", null, "Hráč napíše 32 a stlačí „Predať“");
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:bread"));
+        typeMarket("20", "5,00");
+        guiShot("market_stall", "order_typing", "Objednávka kúpy: 20 chlebov po 5,00", null, "Hráč napíše 20 a cenu 5,00");
+        marketSend(MarketRequest.ORDER_BUY);
+        guiShot("market_stall", "order_placed", "Objednávka kúpy čaká na trhovisku (peniaze zablokované)", null, "Hráč stlačí „Ponúknuť kúpu“");
+        typeMarket("16", "");
+        marketSend(MarketRequest.ORDER_SELL);
+        guiShot("market_stall", "no_goods", "Ponuka tovaru bez tovaru – odmietnutá", null, "Hráč ponúkne chlieb, ktorý nemá");
+        client("objednávky", mc -> {
+            if (mc.screen instanceof MarketScreen m) m.openOrders(true);
+        });
+        waitTicks(5);
+        guiShot("market_stall", "orders", "Moje objednávky so zrušením", null, "Hráč klikne „Moje objednávky“");
+        button(MarketMenu.BUTTON_CANCEL);
+        guiShot("market_stall", "order_cancelled", "Zrušená objednávka – peniaze späť", null, "Hráč stlačí „Zrušiť“");
+        client("zavrieť", mc -> mc.setScreen(null));
+
+        open(board, "nástenka", BoardScreen.class);
+        guiShot("notice_board", "prices", "Mestská nástenka – cenník (mesto predá/kúpi, zmena za 7 dní), graf pšenice", null, "Hráč otvorí nástenku");
+        client("vybrať drevo", mc -> {
+            if (mc.screen instanceof BoardScreen b) b.select(MarketService.rules().indexOf("minecraft:cobblestone"));
+        });
+        waitTicks(5);
+        guiShot("notice_board", "graph", "Graf ceny kameňa (prebytok → cena klesá)", null, "Hráč klikne na riadok");
+        client("sadzba", mc -> {
+            if (mc.screen instanceof BoardScreen b) b.showRate(true);
+        });
+        waitTicks(5);
+        guiShot("notice_board", "rate", "Sadzba CB podľa inflácie košíka cien, s vysvetlením", null, "Hráč klikne „Sadzba CB“");
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private void typeMarket(String units, String price) {
+        client("napísať " + units + " " + price, mc -> {
+            if (mc.screen instanceof MarketScreen m) m.setTyped(units, price);
+        });
+        waitTicks(5);
+    }
+
+    private void marketSend(int action) {
+        client("obchod " + action, mc -> {
+            if (mc.screen instanceof MarketScreen m) m.send(action);
+        });
+        waitTicks(10);
     }
 
     private static String readScene() {
@@ -394,6 +506,8 @@ public final class ReviewCapture {
     private static boolean hasSnapshot(Screen screen) {
         if (screen instanceof BankScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof TerminalScreen s) return s.getMenu().snapshot() != null;
+        if (screen instanceof MarketScreen s) return s.getMenu().snapshot() != null;
+        if (screen instanceof BoardScreen s) return s.getMenu().snapshot() != null;
         return true;
     }
 

@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – Fáza 1, míľnik 3: trh v meste, trhovisko, mestská nástenka (vetva `claude/project-thread-vm5jx5`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN bez skrátených textov. Čaká na schválenie zakladateľa ([návod na test](test-milnik-3.md)). Rozhodnutia a návrhy: [docs/economy/24](../economy/24-milnik-3-trh.md). Míľnik 2 bol schválený a zlúčený (PR #2–#4).
+**Implementované:** `core/CityMarket` – 12 tovarov (config `market.goods`), cena mesta podľa zásoby (pružnosť, rozpätie predaj/kúpa), denná dávka (spotreba obyvateľov, dodávka NPC, návrat k rovnováhe), trhovisko hráčov: okamžitý nákup/predaj (najlepšia ponuka z knihy alebo od mesta), objednávky s limitom ceny (peniaze/tovar v úschove, vypršanie po 7 dňoch, max 10), poplatok 1 % platí predávajúci do pokladnice mesta, sklad trhoviska (kúpený tovar čaká, vyzdvihnutie). Pokladnica mesta `city:city` (rovnaký účet ako firmy v PR #6) si pri nedostatku požičia od CB do limitu 20 000, prebytok nad rozpočet spláca. Sadzba CB raz za 7 dní podľa inflácie košíka cien (`RateRules`). Bloky Trhovisko a Mestská nástenka (dvojbloky, recepty), obrazovka trhu a nástenka (cenník s grafom 14 dní, sadzba CB s vysvetlením a indexom košíka). Udalosti `market_daily`, `market_order_expired`, `cb_rate` pre nástenku/noviny. Schéma uloženia 3.
+**Testy:** JUnit 51/51 (nový `CityMarketTest` 12), GameTesty 18/18 (5 nových trhových), build OK, snímanie SK + EN 25 snímok bez chýb a bez skrátených textov (obrazovky trhu/nástenky hlásia skrátený text do logu).
+**Konflikty pri zlučovaní:** PR #6 (rovnaký `AccountKind.CITY`, nové `TxType`) a vlákno meny € (spoločné kľúče „zl.“, smaragd ako bežný tovar) – vyriešiť pri zlučovaní poradím.
+**Ďalší krok:** po schválení zlúčiť; potom firmy (PR #6) a NPC domácnosti nakupujúce na trhu (`CityMarket.buyNow/sellNow`, `referencePrice` pre fondy).
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.
