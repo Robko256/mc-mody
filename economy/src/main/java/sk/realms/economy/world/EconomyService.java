@@ -94,6 +94,7 @@ public final class EconomyService {
         long day = day(server);
         EconomySavedData data = EconomySavedData.get(server);
         if (data.state().lastProcessedDay() < day) {
+            data.state().companies().setRules(EconomyConfig.companyRules());
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules());
             data.setDirty();
         }
