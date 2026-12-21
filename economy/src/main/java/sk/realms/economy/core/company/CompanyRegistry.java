@@ -1,0 +1,471 @@
+package sk.realms.economy.core.company;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import sk.realms.economy.api.CompanyApi;
+import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.core.EventJournal;
+import sk.realms.economy.core.EventVisibility;
+import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.Transaction;
+import sk.realms.economy.core.TxResult;
+import sk.realms.economy.core.TxType;
+
+/**
+ * Register firiem mesta (všetky mestá v jednom registri, Fáza 1 má jedno). Firmy hráčov aj NPC firmy.
+ *
+ * <p>Výsledok hospodárenia sa skladá sám: register počúva účtovnú knihu a každý pohyb na účte firmy pripíše do
+ * denného súčtu podľa {@link CompanyFlow}. Mzdy platí raz za herný deň, obdobie uzatvára raz za
+ * {@link CompanyRules#periodDays()} dní. Nič sa nedobieha, keď hra nebeží.</p>
+ *
+ * Trieda nie je vláknovo bezpečná; volá sa len zo serverového vlákna.
+ */
+public final class CompanyRegistry implements CompanyApi {
+    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N} .&'-]{3,32}");
+    private static final int REQUEST_MEMORY = 1_024;
+
+    /** Súčty jedného dňa na účte firmy. */
+    public static final class DayTotals {
+        public long revenue;
+        public long wages;
+        public long costs;
+        public long ownerNet;
+        public long unpaid;
+
+        public DayTotals() {}
+
+        public DayTotals(long revenue, long wages, long costs, long ownerNet, long unpaid) {
+            this.revenue = revenue;
+            this.wages = wages;
+            this.costs = costs;
+            this.ownerNet = ownerNet;
+            this.unpaid = unpaid;
+        }
+
+        long profit() { return revenue - wages - costs; }
+    }
+
+    /** Uložiteľný stav jednej firmy okrem samotného záznamu. */
+    public static final class Book {
+        public long periodStart;
+        public long closedDay = -1;
+        public final List<Employment> employees = new ArrayList<>();
+        public final Map<String, Integer> unpaidStreak = new LinkedHashMap<>();
+        public final Map<Long, DayTotals> days = new LinkedHashMap<>();
+        public CompanyReport lastReport;
+    }
+
+    private final Map<String, Company> companies = new LinkedHashMap<>();
+    private final Map<String, Book> books = new HashMap<>();
+    private final LinkedHashMap<String, String> foundingRequests = new LinkedHashMap<>();
+    private CompanyRules rules = CompanyRules.DEFAULTS;
+    private Ledger ledger;
+    private EventJournal events;
+
+    /** Napojí register na knihu a denník (pri vytvorení stavu aj po načítaní). */
+    public void attach(Ledger ledger, EventJournal events) {
+        this.ledger = ledger;
+        this.events = events;
+        ledger.addListener(this::onTransaction);
+        for (Company c : companies.values()) ensureAccounts(c, c.foundedDay());
+    }
+
+    public void setRules(CompanyRules rules) { this.rules = rules == null ? CompanyRules.DEFAULTS : rules; }
+    public CompanyRules rules() { return rules; }
+
+    public static String cityAccountId(String cityId) { return "city:" + cityId; }
+
+    // ------------------------------------------------------------------ čítanie
+
+    @Override
+    public Optional<Company> company(String companyId) { return Optional.ofNullable(companies.get(companyId)); }
+
+    public Collection<Company> all() { return java.util.Collections.unmodifiableCollection(companies.values()); }
+
+    @Override
+    public Collection<Company> register(String cityId) {
+        List<Company> out = new ArrayList<>();
+        for (Company c : companies.values()) if (c.cityId().equals(cityId)) out.add(c);
+        return out;
+    }
+
+    @Override
+    public List<Company> ownedBy(OwnerKind ownerKind, String owner) {
+        List<Company> out = new ArrayList<>();
+        for (Company c : companies.values()) if (c.ownedBy(ownerKind, owner)) out.add(c);
+        return out;
+    }
+
+    public static String normalize(String name) {
+        return name == null ? "" : name.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    public static boolean validName(String name) {
+        return name != null && NAME.matcher(name.trim().replaceAll("\\s+", " ")).matches();
+    }
+
+    @Override
+    public boolean nameAvailable(String cityId, String name) {
+        return nameAvailable(cityId, name, Long.MAX_VALUE);
+    }
+
+    private boolean nameAvailable(String cityId, String name, long day) {
+        String key = normalize(name);
+        for (Company c : companies.values()) {
+            if (!c.cityId().equals(cityId) || !normalize(c.name()).equals(key)) continue;
+            if (c.active()) return false;
+            Book book = books.get(c.id());
+            long closed = book == null ? -1 : book.closedDay;
+            if (day == Long.MAX_VALUE || closed < 0 || day - closed < rules.nameReserveDays()) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean hasLicense(String companyId, LicenseKind license) {
+        Company c = companies.get(companyId);
+        return c != null && c.active() && c.license().ordinal() >= license.ordinal();
+    }
+
+    @Override
+    public List<Employment> employees(String companyId) {
+        Book book = books.get(companyId);
+        return book == null ? List.of() : List.copyOf(book.employees);
+    }
+
+    @Override
+    public Optional<CompanyReport> lastReport(String companyId) {
+        Book book = books.get(companyId);
+        return book == null ? Optional.empty() : Optional.ofNullable(book.lastReport);
+    }
+
+    @Override
+    public CompanyReport currentPeriod(String companyId, long day) {
+        Book book = books.get(companyId);
+        if (book == null) return null;
+        return buildReport(companyId, book, book.periodStart, Math.max(book.periodStart, day));
+    }
+
+    public Book book(String companyId) { return books.get(companyId); }
+
+    // ------------------------------------------------------------------ zmeny
+
+    @Override
+    public CompanyResult found(FoundingRequest r, long day, long time) {
+        if (r.requestId() != null && !r.requestId().isEmpty()) {
+            String existing = foundingRequests.get(r.requestId());
+            if (existing != null) return CompanyResult.ok(companies.get(existing), null);
+        }
+        String city = r.cityId() == null || r.cityId().isEmpty() ? "city" : r.cityId();
+        if (!validName(r.name())) return CompanyResult.refused(CompanyRefusal.NAME_INVALID);
+        String name = r.name().trim().replaceAll("\\s+", " ");
+        if (!nameAvailable(city, name, day)) return CompanyResult.refused(CompanyRefusal.NAME_TAKEN);
+        if (r.type() == null || r.form() == null) return CompanyResult.refused(CompanyRefusal.FORM_NOT_ALLOWED);
+        if (r.type().phase() > 1 || (r.type() == CompanyType.BANK && !rules.banksEnabled())) {
+            return CompanyResult.refused(CompanyRefusal.TYPE_NOT_AVAILABLE);
+        }
+        if (!r.type().allows(r.form())) return CompanyResult.refused(CompanyRefusal.FORM_NOT_ALLOWED);
+        if (r.capital() < 0 || r.capital() < rules.minCapital(r.type(), r.form())) {
+            return CompanyResult.refused(CompanyRefusal.CAPITAL_TOO_LOW);
+        }
+        long fees = rules.foundingFees(r.type());
+        long total;
+        try {
+            total = Math.addExact(r.capital(), fees);
+        } catch (ArithmeticException e) {
+            return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        }
+        if (!ledger.hasAccount(r.fundingAccountId()) || ledger.balance(r.fundingAccountId()) < total) {
+            return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
+        }
+
+        String id = UUID.randomUUID().toString();
+        Company company = new Company(id, name, r.type(), r.form(), r.ownerKind(), r.owner(), city,
+                r.bankId(), r.capital(), r.type().requiredLicense(), day, CompanyStatus.ACTIVE);
+        Book book = new Book();
+        book.periodStart = day;
+        companies.put(id, company);
+        books.put(id, book);
+        ensureAccounts(company, day);
+
+        // Pokrytie je overené vopred a kniha beží v jednom vlákne, takže obe transakcie prejdú.
+        TxResult tx = null;
+        String req = r.requestId() == null ? "" : r.requestId();
+        if (fees > 0) {
+            tx = ledger.transfer(TxType.REGISTRY_FEE, r.fundingAccountId(), cityAccountId(city), fees,
+                    "register:" + id, req.isEmpty() ? "" : req + ":fee", day, time);
+        }
+        if (r.capital() > 0) {
+            tx = ledger.transfer(TxType.COMPANY_CAPITAL, r.fundingAccountId(), company.accountId(), r.capital(),
+                    "found:" + id, req, day, time);
+        }
+        if (!req.isEmpty()) rememberRequest(req, id);
+        events.record(day, "company_founded", EventVisibility.PUBLIC, company.accountId(), r.capital(), Map.of(
+                "company", id, "name", name, "type", r.type().name(), "form", r.form().name(),
+                "license", company.license().name(), "owner_kind", r.ownerKind().name(), "city", city));
+        return CompanyResult.ok(company, tx);
+    }
+
+    @Override
+    public CompanyResult registerNpc(String rawName, CompanyType type, LegalForm form, String owner, String cityId, long day) {
+        String city = cityId == null || cityId.isEmpty() ? "city" : cityId;
+        if (!validName(rawName)) return CompanyResult.refused(CompanyRefusal.NAME_INVALID);
+        String name = rawName.trim().replaceAll("\\s+", " ");
+        if (!nameAvailable(city, name, day)) return CompanyResult.refused(CompanyRefusal.NAME_TAKEN);
+        if (type == null || form == null || !type.allows(form)) return CompanyResult.refused(CompanyRefusal.FORM_NOT_ALLOWED);
+        String id = UUID.randomUUID().toString();
+        Company company = new Company(id, name, type, form, OwnerKind.NPC, owner, city, "", 0,
+                type.requiredLicense(), day, CompanyStatus.ACTIVE);
+        Book book = new Book();
+        book.periodStart = day;
+        companies.put(id, company);
+        books.put(id, book);
+        ensureAccounts(company, day);
+        events.record(day, "company_founded", EventVisibility.PUBLIC, company.accountId(), 0, Map.of(
+                "company", id, "name", name, "type", type.name(), "form", form.name(),
+                "license", company.license().name(), "owner_kind", OwnerKind.NPC.name(), "city", city));
+        return CompanyResult.ok(company, null);
+    }
+
+    @Override
+    public CompanyResult deposit(String companyId, String fromAccountId, long amount, String requestId, long day, long time) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (amount <= 0) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        TxResult tx = ledger.transfer(TxType.COMPANY_CAPITAL, fromAccountId, c.accountId(), amount, "deposit:" + companyId, requestId, day, time);
+        if (tx.status() == TxResult.Status.REJECTED) return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
+        return CompanyResult.ok(c, tx);
+    }
+
+    @Override
+    public CompanyResult withdraw(String companyId, String toAccountId, long amount, String requestId, long day, long time) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (amount <= 0) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        TxResult tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, amount, "withdraw:" + companyId, requestId, day, time);
+        if (tx.status() == TxResult.Status.REJECTED) {
+            return CompanyResult.refused(tx.reason() == TxResult.Reject.INSUFFICIENT_FUNDS ? CompanyRefusal.COMPANY_FUNDS : CompanyRefusal.AMOUNT_INVALID);
+        }
+        return CompanyResult.ok(c, tx);
+    }
+
+    @Override
+    public CompanyResult employ(String companyId, Employment employment, long day) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (employment.payeeAccountId().equals(c.accountId())) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        Book book = books.get(companyId);
+        boolean replaced = book.employees.removeIf(e -> e.employeeId().equals(employment.employeeId()));
+        book.employees.add(employment);
+        events.record(day, replaced ? "employee_updated" : "employee_hired", EventVisibility.PRIVATE, c.accountId(),
+                employment.dailyWage(), Map.of("company", companyId, "employee", employment.employeeId(),
+                        "headcount", Integer.toString(employment.headcount())));
+        return CompanyResult.ok(c, null);
+    }
+
+    @Override
+    public CompanyResult dismiss(String companyId, String employeeId, long day) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        Book book = books.get(companyId);
+        if (!book.employees.removeIf(e -> e.employeeId().equals(employeeId))) {
+            return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        }
+        book.unpaidStreak.remove(employeeId);
+        events.record(day, "employee_dismissed", EventVisibility.PRIVATE, c.accountId(), 0,
+                Map.of("company", companyId, "employee", employeeId));
+        return CompanyResult.ok(c, null);
+    }
+
+    @Override
+    public CompanyResult close(String companyId, String toAccountId, long day, long time) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        long balance = ledger.balance(c.accountId());
+        TxResult tx = null;
+        if (balance > 0) {
+            tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, balance, "close:" + companyId, "", day, time);
+            if (!tx.ok()) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        }
+        Book book = books.get(companyId);
+        book.lastReport = buildReport(companyId, book, book.periodStart, day);
+        book.employees.clear();
+        book.unpaidStreak.clear();
+        book.days.clear();
+        book.closedDay = day;
+        Company closed = c.withStatus(CompanyStatus.CLOSED);
+        companies.put(companyId, closed);
+        events.record(day, "company_closed", EventVisibility.PUBLIC, c.accountId(), balance,
+                Map.of("company", companyId, "name", c.name(), "city", c.cityId()));
+        return CompanyResult.ok(closed, tx);
+    }
+
+    // ------------------------------------------------------------------ denná dávka
+
+    /**
+     * Nový herný deň: vyplatí mzdy za predchádzajúci deň a po uplynutí obdobia uzavrie výsledok.
+     * Cena: O(firmy + zamestnanci), žiadne prehľadávanie denníka transakcií.
+     */
+    public void onNewDay(long newDay) {
+        for (Company c : List.copyOf(companies.values())) {
+            if (!c.active()) continue;
+            Book book = books.get(c.id());
+            payWages(c, book, newDay);
+            if (newDay - book.periodStart >= rules.periodDays()) closePeriod(c, book, newDay);
+        }
+    }
+
+    private void payWages(Company c, Book book, long day) {
+        if (book.employees.isEmpty()) return;
+        long available = ledger.balance(c.accountId());
+        List<Leg> legs = new ArrayList<>();
+        long unpaid = 0;
+        List<Employment> quitting = new ArrayList<>();
+        for (Employment e : book.employees) {
+            long cost = e.dailyCost();
+            if (cost == 0) continue;
+            if (cost <= available && ledger.hasAccount(e.payeeAccountId())) {
+                legs.add(new Leg(c.accountId(), e.payeeAccountId(), cost));
+                available -= cost;
+                book.unpaidStreak.remove(e.employeeId());
+            } else {
+                unpaid += cost;
+                int streak = book.unpaidStreak.merge(e.employeeId(), 1, Integer::sum);
+                if (e.npc() && streak >= rules.unpaidDaysToQuit()) quitting.add(e);
+            }
+        }
+        if (!legs.isEmpty()) ledger.post(TxType.WAGE, legs, "wages:" + c.id(), "", day, 0);
+        if (unpaid > 0) {
+            book.days.computeIfAbsent(day, d -> new DayTotals()).unpaid += unpaid;
+            events.record(day, "wages_unpaid", EventVisibility.PRIVATE, c.accountId(), unpaid, Map.of("company", c.id()));
+        }
+        for (Employment e : quitting) {
+            book.employees.remove(e);
+            book.unpaidStreak.remove(e.employeeId());
+            events.record(day, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
+                    Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
+        }
+    }
+
+    private void closePeriod(Company c, Book book, long newDay) {
+        CompanyReport report = buildReport(c.id(), book, book.periodStart, newDay - 1);
+        book.lastReport = report;
+        // Mzdy dňa newDay už patria do nového obdobia.
+        DayTotals today = book.days.get(newDay);
+        book.days.clear();
+        if (today != null) book.days.put(newDay, today);
+        book.periodStart = newDay;
+        events.record(newDay, "company_report", EventVisibility.PRIVATE, c.accountId(), report.profit(), Map.of(
+                "company", c.id(), "revenue", Long.toString(report.revenue()), "wages", Long.toString(report.wages()),
+                "costs", Long.toString(report.costs()), "verdict", report.verdict().name()));
+    }
+
+    CompanyReport buildReport(String companyId, Book book, long from, long to) {
+        long revenue = 0, wages = 0, costs = 0, owner = 0, unpaid = 0;
+        List<Long> daily = new ArrayList<>();
+        for (long d = from; d <= to; d++) {
+            DayTotals t = book.days.get(d);
+            if (t == null) {
+                daily.add(0L);
+                continue;
+            }
+            revenue += t.revenue;
+            wages += t.wages;
+            costs += t.costs;
+            owner += t.ownerNet;
+            unpaid += t.unpaid;
+            daily.add(t.profit());
+        }
+        long balance = ledger == null ? 0 : ledger.balance(Company.accountId(companyId));
+        int headcount = 0;
+        for (Employment e : book.employees) headcount += e.headcount();
+        return new CompanyReport(companyId, from, to, revenue, wages, costs, owner, balance, daily, headcount, unpaid,
+                verdict(revenue, wages, costs, unpaid, balance));
+    }
+
+    static CompanyReport.Verdict verdict(long revenue, long wages, long costs, long unpaid, long balance) {
+        long profit = revenue - wages - costs;
+        if (unpaid > 0) return CompanyReport.Verdict.UNPAID_WAGES;
+        if (revenue == 0 && wages == 0 && costs == 0) return CompanyReport.Verdict.NO_ACTIVITY;
+        if (profit < 0) return balance < -profit * 2 ? CompanyReport.Verdict.LOSS_DANGER : CompanyReport.Verdict.LOSS;
+        if (profit * 10 < revenue) return CompanyReport.Verdict.PROFIT_THIN;
+        return CompanyReport.Verdict.PROFIT;
+    }
+
+    // ------------------------------------------------------------------ počúvanie knihy
+
+    private void onTransaction(Transaction tx) {
+        for (Leg leg : tx.legs()) {
+            book(leg.to(), tx, leg.amount(), true);
+            book(leg.from(), tx, leg.amount(), false);
+        }
+    }
+
+    private void book(String accountId, Transaction tx, long amount, boolean incoming) {
+        if (!accountId.startsWith(Company.ACCOUNT_PREFIX)) return;
+        Book book = books.get(accountId.substring(Company.ACCOUNT_PREFIX.length()));
+        if (book == null) return;
+        DayTotals t = book.days.computeIfAbsent(tx.gameDay(), d -> new DayTotals());
+        switch (CompanyFlow.classify(tx.type(), incoming)) {
+            case REVENUE -> t.revenue += amount;
+            case WAGES -> t.wages += amount;
+            case COSTS -> t.costs += amount;
+            case OWNER -> t.ownerNet += incoming ? amount : -amount;
+            case FINANCING -> { }
+        }
+    }
+
+    // ------------------------------------------------------------------ pomocné
+
+    private void ensureAccounts(Company c, long day) {
+        ledger.openAccount(c.accountId(), AccountKind.COMPANY, c.owner(), c.name(), day);
+        ledger.openAccount(cityAccountId(c.cityId()), AccountKind.CITY, "", "city." + c.cityId(), day);
+    }
+
+    private void rememberRequest(String requestId, String companyId) {
+        foundingRequests.put(requestId, companyId);
+        Iterator<String> it = foundingRequests.keySet().iterator();
+        while (foundingRequests.size() > REQUEST_MEMORY && it.hasNext()) {
+            it.next();
+            it.remove();
+        }
+    }
+
+    // ------------------------------------------------------------------ perzistencia
+
+    public Map<String, String> foundingRequests() { return java.util.Collections.unmodifiableMap(foundingRequests); }
+
+    public Map<String, Book> books() { return java.util.Collections.unmodifiableMap(books); }
+
+    /** Obnoví register z uložených dát (pred {@link #attach}). */
+    public void restore(Collection<Company> savedCompanies, Map<String, Book> savedBooks, Map<String, String> requests) {
+        companies.clear();
+        books.clear();
+        for (Company c : savedCompanies) {
+            companies.put(c.id(), c);
+            Book book = savedBooks.get(c.id());
+            if (book == null) {
+                book = new Book();
+                book.periodStart = c.foundedDay();
+            }
+            books.put(c.id(), book);
+        }
+        foundingRequests.clear();
+        foundingRequests.putAll(requests);
+    }
+}
