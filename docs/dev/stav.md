@@ -1,7 +1,7 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-21 – NPC ekonomika, 2. kolo (PR #7)
-**Stav:** zapracované 4 rozhodnutia zakladateľa (docs/economy/26): postupný krach firiem aj zakladajúcich (stupne 1–3, udalosti), dividendy podľa podielov vlastníkov, úvery z vkladov s povinnými rezervami (úverový účet `bank:<id>:credit`, `Ledger.openCreditAccount`), panika/run, núdzový úver CB, krach banky s prevzatím. Dotácia mesta čaká na cenník (vlákno trhu, 1 diamant = 10 €). UI redizajn rieši samostatné vlákno.
+**Stav:** zapracované 4 rozhodnutia zakladateľa (docs/economy/26): postupný krach firiem aj zakladajúcich (stupne 1–3, udalosti), dividendy podľa podielov vlastníkov, úvery z vkladov s povinnými rezervami (úverový účet `bank:<id>:credit`, `Ledger.openCreditAccount`), panika/run, núdzový úver CB, krach banky s prevzatím. Dotácia mesta čaká na cenník (vlákno trhu). UI redizajn rieši samostatné vlákno.
 **Testy:** JUnit 50/50 (NpcEconomyTest 11: + úver tvorí peniaze, run a krach Kupeckej banky / záchrana Mestskej, dividendy vlastníkom, stupne krachu), GameTesty 14/14, build OK. Simulácia 720 dní bez zásahu: stabilná, žiadny krach.
 **Ďalší krok:** napojiť mzdy a ceny NPC na cenník cez `MarketPort`; po PR 6 registerNpc a spoločné TxType.
 

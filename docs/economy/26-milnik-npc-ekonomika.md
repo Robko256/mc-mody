@@ -14,7 +14,7 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 - **Dividendy podľa podielov.** Každá firma má vlastníkov s podielmi; zakladajúce firmy vlastnia domácnosti strednej (20 %) a bohatej triedy (80 %) podľa počtu domácností, novú firmu 100 % skupina, ktorá vložila kapitál. Pri zániku ide zvyšok po veriteľoch vlastníkom podľa podielov.
 - **Banky požičiavajú aj z vkladov** (čiastočné rezervy): úver vytvorí nové peniaze na úverovom účte banky, splátka ich zruší. Banka požičia najviac toľko, aby rezervy (jej účet) pokryli aspoň 10 % vkladov (nezverejnené). Rovnaký model použije banka hráča.
 - **Runy a krachy bánk:** pri reputácii pod 30 alebo nedostatku rezerv vypukne panika, ľudia berú vklady 4× rýchlejšie (verní 2×). Banka bez rezerv žiada núdzový úver CB; Mestskú banku CB zachráni vždy (systémová), Kupeckú len do limitu 3 000 €. Bez pomoci banka skrachuje: vkladatelia v nej prídu o 30 % vkladov, zvyšok, rezervy aj úvery firiem prevezme najsilnejšia banka. Nedobytný úver odpíše banka zo svojho kapitálu; ak nemá z čoho, krachuje.
-- **Dotácia mesta** áno; výšku určí cenník tovarov a služieb (vlákno trhu, 1 diamant = 10 €). Mzdy a ceny NPC sa naň napoja cez `MarketPort`, keď bude cenník v main.
+- **Dotácia mesta** áno; výšku určí cenník tovarov a služieb (vlákno trhu). Mzdy a ceny NPC sa naň napoja cez `MarketPort`, keď bude cenník v main.
 
 ## Implementované
 - `npc/NpcEconomy`: denná dávka (práca a mzdy, nákupy domácností, suroviny remesiel z baníctva, nábor, ceny, presun vkladov) a 7-dňová (úroky z úverov a vkladov, splátky, dividendy vlastníkom, výsledok firmy ako verejná udalosť `npc_firm_week`, krach, nová firma, sadzby NPC bánk).
@@ -29,11 +29,11 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 2. ~~Zakladajúce firmy nekrachujú~~ – nahradené rozhodnutím o postupnom krachu.
 3. Firma drží rezervu na 5 dní nákladov, dividenda je 80 % prebytku nad ňou a nevypláca sa v ťažkostiach.
 4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka bez výnosu z úverov znižuje úrok z vkladov (až na 0), aby si nejedla kapitál; núdzový úver CB spláca, keď má kapitál nad cieľom.
-5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností, kapitál firiem a bánk, spolu ~41 000 €), zapíše sa verejne. S diamantovým štandardom treba rozhodnúť, či ho kryje rezerva CB.
+5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností, kapitál firiem a bánk, spolu ~41 000 €), zapíše sa verejne.
 6. Úrok bánk sa udáva za 7 dní (Mestská 0,10 %, Kupecká 0,25 %).
 
 ## Po zlúčení PR 6 (firmy)
 NPC firmy sa zapíšu do spoločného registra ako `OwnerKind.NPC` cez `registerNpc(...)`; typy transakcií prejdú na spoločné `WAGE`, `LOAN`, `LOAN_REPAYMENT`, `INTEREST`, `DIVIDEND`, `COMPANY_CAPITAL`. Účty (`company:<id>`, `household:city:<trieda>_<povaha>`) sa nemenia.
 
-## Po zlúčení vlákna meny (diamantový štandard)
-Parita 1 diamant = 10 €, kniha v celých eurách (NPC už účtuje v celých eurách; centy sú len vnútorná presnosť cien). Počiatočný majetok mesta 41 000 € kryje rezerva CB 1 640 diamantov (40 %). Založenie mesta (`NPC_SEED`) prejde na `CentralBank.issueEndowment`; pri zmene majetku mesta treba sumu oznámiť vláknu meny. Mzdy a ceny NPC sa napoja na cenník z vlákna trhu cez `MarketPort`.
+## Mena (rozhodnutie zakladateľa 21.12.)
+Mena je € bez krytia a bez mincí (diamantový štandard zrušený). Kniha v celých eurách; NPC účtuje v celých eurách, centy sú len vnútorná presnosť cien. Založenie mesta ostáva jednou verejnou transakciou `NPC_SEED` (41 000 €). Mzdy a ceny NPC sa napoja na cenník z vlákna trhu cez `MarketPort`.
