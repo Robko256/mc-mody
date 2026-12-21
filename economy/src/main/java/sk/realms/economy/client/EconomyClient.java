@@ -16,6 +16,7 @@ public final class EconomyClient {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
+            event.register(EconomyContent.PLAYER_BANK_MENU.get(), PlayerBankScreen::new);
             event.register(EconomyContent.TERMINAL_MENU.get(), TerminalScreen::new);
             event.register(EconomyContent.MARKET_MENU.get(), MarketScreen::new);
             event.register(EconomyContent.BOARD_MENU.get(), BoardScreen::new);

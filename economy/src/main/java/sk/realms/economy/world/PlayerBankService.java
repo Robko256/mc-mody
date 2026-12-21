@@ -116,7 +116,14 @@ public final class PlayerBankService {
         NpcBank source = city.bank(from);
         long balance = Math.max(0, EconomyService.account(p).balance());
         String sourceAccount = source == null ? old.accountId() : source.accountId();
-        long move = Math.min(balance, Math.max(0, state.ledger().balance(sourceAccount)));
+        long have = Math.max(0, state.ledger().balance(sourceAccount));
+        if (have < balance && from.equals(CommercialBank.CITY_BANK)) {
+            // Mestská banka je systémová: chýbajúce rezervy jej požičia CB (rovnako ako pri rune v NPC ekonomike).
+            state.centralBank().issueLoan(state.ledger(), state.events(), sourceAccount, balance - have, EconomyService.day(server),
+                    server.overworld().getGameTime(), null);
+            have = Math.max(0, state.ledger().balance(sourceAccount));
+        }
+        long move = Math.min(balance, have);
         if (move > 0) {
             TxResult r = state.ledger().transfer(TxType.INTERBANK, sourceAccount, target.accountId(), move, "account move " + uuid,
                     null, EconomyService.day(server), server.overworld().getGameTime());

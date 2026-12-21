@@ -24,7 +24,7 @@ final class PlayerBankLinks {
         if (!(level instanceof ServerLevel sl)) return true;
         NpcBank bank = by instanceof ServerPlayer sp ? PlayerBankService.ownedBy(sp) : null;
         if (bank == null) {
-            if (by instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("realms_economy.pbank.msg.place_no_bank"), true);
+            if (by instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("realms_economy.pbank.msg.place_no_bank"));
             level.destroyBlock(pos, !(by instanceof ServerPlayer sp && sp.isCreative()));
             return false;
         }

@@ -91,6 +91,8 @@ public final class EconomyContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BankLinkBlockEntity>> BANK_LINK_BE =
             BLOCK_ENTITIES.register("player_bank_link", () -> new BlockEntityType<>(BankLinkBlockEntity::new,
                     Set.of(PLAYER_BANK_BRANCH.get(), PLAYER_BANK_ATM.get())));
+    public static final DeferredHolder<MenuType<?>, MenuType<sk.realms.economy.menu.PlayerBankMenu>> PLAYER_BANK_MENU = MENUS.register("player_bank",
+            () -> new MenuType<>(sk.realms.economy.menu.PlayerBankMenu::new, FeatureFlags.VANILLA_SET));
 
     // --- Míľnik 3: mestský trh, trhovisko, nástenka ---
     public static final DeferredBlock<MarketStallBlock> MARKET_STALL = BLOCKS.registerBlock("market_stall",

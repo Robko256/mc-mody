@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import sk.realms.economy.content.BankLinkBlockEntity;
 import sk.realms.economy.content.PlayerBankBranchBlock;
 import sk.realms.economy.menu.BankMenu;
+import sk.realms.economy.menu.PlayerBankMenu;
 import sk.realms.economy.net.PlayerBankRequest;
 import sk.realms.economy.net.PlayerBankSnapshot;
 import sk.realms.economy.npc.NpcBank;
@@ -19,6 +20,9 @@ public final class PlayerBankNet {
     }
 
     public static void open(ServerPlayer sp, BlockPos pos, String bankId) {
+        NpcBank bank = PlayerBankService.bank(sp.level().getServer(), bankId);
+        Component title = bank == null ? Component.translatable("block.realms_economy.player_bank_branch") : Component.literal(bank.displayName());
+        sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new PlayerBankMenu(id, inv, pos), title));
         send(sp, PlayerBankService.snapshot(sp, bankId, pos, null));
     }
 

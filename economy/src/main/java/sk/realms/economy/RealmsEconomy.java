@@ -42,6 +42,7 @@ public final class RealmsEconomy {
         EconomyGameTests.register(modBus);
         sk.realms.economy.dev.BankGameTests.register(modBus);
         sk.realms.economy.dev.NpcGameTests.register(modBus);
+        sk.realms.economy.dev.PlayerBankGameTests.register(modBus);
         sk.realms.economy.dev.MarketGameTests.register(modBus);
         sk.realms.economy.dev.CompanyGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
