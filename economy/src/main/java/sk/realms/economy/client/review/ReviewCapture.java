@@ -143,6 +143,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("pbank")) {
+            playerBankScript();
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -427,6 +432,79 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.setScreen(null));
     }
 
+    /** Banka hráča: založená a.s. s licenciou, pobočka a bankomat, 5 týždňov NPC mesta, žiadosť o úver nad limit. */
+    private void playerBankScript() {
+        BlockPos branch = new BlockPos(0, -60, 0);
+        BlockPos atm = new BlockPos(6, -60, 0);
+        command("fill -3 -60 -3 9 -56 3 minecraft:air");
+        server(srv -> {
+            var state = EconomyService.state(srv);
+            ServerPlayer player = srv.getPlayerList().getPlayers().getFirst();
+            var acc = EconomyService.account(player);
+            long day = EconomyService.day(srv);
+            state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, acc.id(), 700_000)), "review", null, day, 0);
+            var r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest("Banka Tatra", sk.realms.economy.core.company.CompanyType.BANK,
+                    sk.realms.economy.core.company.LegalForm.JOINT_STOCK, sk.realms.economy.core.company.OwnerKind.PLAYER,
+                    player.getUUID().toString(), acc.id(), 600_000, "city", "city", "review-bank"), day, 0);
+            if (!r.ok()) throw new IllegalStateException("Založenie banky: " + r.refusal());
+            var city = sk.realms.economy.world.PlayerBankService.wire(srv);
+            var bank = sk.realms.economy.world.PlayerBankService.ownedBy(player);
+            sk.realms.economy.content.PlayerBankBranchBlock.placeAt(srv.overworld(), branch, Direction.SOUTH, bank.id(), bank.displayName());
+            sk.realms.economy.content.PlayerBankAtmBlock.placeAt(srv.overworld(), atm, Direction.SOUTH, bank.id(), bank.displayName());
+            var rules = sk.realms.economy.config.NpcConfig.rules();
+            long start = city.lastProcessedDay();
+            for (long d = start + 1; d <= start + 35; d++) {
+                sk.realms.economy.world.PlayerBankService.wire(state, city, rules, d);
+                city.onNewDay(state.ledger(), state.events(), state.centralBank(), rules, d);
+            }
+            if (bank.pending().isEmpty() && !city.firms().isEmpty()) {
+                bank.pending().add(new sk.realms.economy.npc.LoanRequest(city.firms().get(1).id(), 85_000, city.lastProcessedDay()));
+            }
+        });
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        Identifier branchId = sk.realms.economy.content.EconomyContent.PLAYER_BANK_BRANCH.getId();
+        Identifier atmId = sk.realms.economy.content.EconomyContent.PLAYER_BANK_ATM.getId();
+        view(branchId, "south", "Pobočka banky hráča (bordová prepážka so zlatom)", 0.5, 2.7, 180, 25);
+        view(branchId, "top", "Pobočka šikmo zhora", 2.4, 2.4, 135, 40);
+        view(atmId, "south", "Bankomat banky hráča (dvojblok)", 6.5, 3.9, 180, 12);
+        view(atmId, "top", "Bankomat šikmo zhora", 9.4, 3.4, 135, 30);
+        client("zobraziť HUD", mc -> mc.options.hideGui = false);
+
+        open(branch, "pobočky", sk.realms.economy.client.PlayerBankScreen.class);
+        guiShot("player_bank", "overview", "Prehľad: rezervy, vklady klientov, úvery, zisk za 7 dní, dohľad CB", null, "Majiteľ klikne na svoju pobočku");
+        tab(sk.realms.economy.client.PlayerBankScreen.TAB_PRODUCTS);
+        guiShot("player_bank", "products", "Produkty: 3 šablóny a 8 nastavení (poplatky, úroky, limity)", null, "Majiteľ klikne „Produkty“");
+        client("vybrať úrok úveru", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(4, "8"));
+        waitTicks(5);
+        guiShot("player_bank", "product_edit", "Úprava úroku úveru: napísaná hodnota a tlačidlo Uložiť", null, "Majiteľ klikne na riadok a napíše 8 %");
+        client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
+        waitTicks(15);
+        guiShot("player_bank", "product_saved", "Po uložení: nová sadzba a správa o výsledku", null, "Majiteľ klikne „Uložiť“");
+        tab(sk.realms.economy.client.PlayerBankScreen.TAB_LOANS);
+        guiShot("player_bank", "loans", "Úvery: žiadosti nad limit automatu a poskytnuté úvery", null, "Majiteľ klikne „Úvery“");
+        client("vybrať žiadosť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).selectLoan(0));
+        waitTicks(5);
+        guiShot("player_bank", "loan_detail", "Detail žiadosti: firma, suma, splátka, Schváliť / Zamietnuť", null, "Majiteľ klikne na žiadosť");
+        tab(sk.realms.economy.client.PlayerBankScreen.TAB_MONEY);
+        client("napísať sumu", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeAmount("20000"));
+        waitTicks(5);
+        guiShot("player_bank", "money", "Peniaze: výber zisku nad povinné minimum, vklad kapitálu", null, "Majiteľ klikne „Peniaze“ a napíše sumu");
+        tab(sk.realms.economy.client.PlayerBankScreen.TAB_CLIENT);
+        guiShot("player_bank", "client", "Klienti a môj účet: presun účtu do vlastnej banky", null, "Majiteľ klikne „Klienti“");
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> sk.realms.economy.world.PlayerBankService.moveAccount(srv.getPlayerList().getPlayers().getFirst(),
+                sk.realms.economy.world.PlayerBankService.ownedBy(srv.getPlayerList().getPlayers().getFirst()).id()));
+        BlockPos atmPos = atm;
+        command("tp @a 6.5 -60 2.2 180 20");
+        waitTicks(15);
+        client("otvoriť bankomat", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(atmPos), Direction.SOUTH, atmPos, false)));
+        until("obrazovka bankomatu", mc -> mc.screen instanceof BankScreen s && s.getMenu().snapshot() != null);
+        waitTicks(10);
+        guiShot("player_bank_atm", "home", "Bankomat banky hráča po presune účtu (názov banky v hlavičke)", null, "Hráč klikne na bankomat svojej banky");
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
     private void cbView(String name, String title, double x, double y, double z, float yaw, float pitch) {
         command("tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
         waitTicks(60);
@@ -701,6 +779,7 @@ public final class ReviewCapture {
         if (screen instanceof MarketScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof BoardScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof sk.realms.economy.client.CompanyScreen s) return s.getMenu().snapshot() != null;
+        if (screen instanceof sk.realms.economy.client.PlayerBankScreen s) return s.getMenu().snapshot() != null;
         return true;
     }
 

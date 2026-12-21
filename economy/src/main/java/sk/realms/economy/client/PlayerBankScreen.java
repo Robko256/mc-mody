@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -49,6 +50,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         if (mc.screen instanceof PlayerBankScreen screen) {
             boolean ownerChanged = screen.menu.snapshot() == null || screen.menu.snapshot().owner() != s.owner();
             screen.menu.setSnapshot(s);
+            screen.statusHidden = false;
             if (ownerChanged) screen.reopen(0);
             else screen.refreshButtons();
         }
@@ -83,6 +85,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
 
     @Override
     protected void beforeTabChange(int from, int to) {
+        statusHidden = true;
         if (valueBox != null) valueText = valueBox.getValue();
     }
 
@@ -99,10 +102,6 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
                         button(Ui.LX0 + i * 59, Ui.TOP, 56, 14, tr("pbank.template." + all[i].key()), UiButton.Kind.SECONDARY,
                                 () -> send(PlayerBankRequest.TEMPLATE, index, 0, ""));
                     }
-                    for (int i = 0; i < BankProducts.FIELDS; i++) {
-                        final int index = i;
-                        button(Ui.LX0, rowY(i), Ui.PAGE_W, ROW_H - 1, Component.empty(), UiButton.Kind.TAB, () -> selectField(index));
-                    }
                     valueBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(132), 90, 14, tr("pbank.value_field")));
                     valueBox.setMaxLength(9);
                     valueBox.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
@@ -115,10 +114,6 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
                 }
             }
             case TAB_LOANS -> {
-                for (int i = 0; i < 9; i++) {
-                    final int index = i;
-                    button(Ui.LX0, Ui.TOP + 12 + i * ROW_H, Ui.PAGE_W, ROW_H - 1, Component.empty(), UiButton.Kind.TAB, () -> selectLoan(index));
-                }
                 primaryButton = primary(110, tr("pbank.loan.approve"), () -> decide(true));
                 secondaryButton = button(Ui.RX0 + 114, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("pbank.loan.reject"), UiButton.Kind.DANGER, () -> decide(false));
             }
@@ -146,6 +141,45 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         refreshButtons();
     }
 
+    private int hoverRow = -1;
+    /** Správa o výsledku patrí k záložke, kde vznikla; po prepnutí záložky zmizne. */
+    private boolean statusHidden;
+
+    /** Riadok zoznamu (produkty alebo úvery) pod myšou, -1 mimo. Riadky sú kreslené, nie tlačidlá. */
+    private int rowAt(double mx, double my) {
+        int rx = (int) mx - leftPos, ry = (int) my - topPos;
+        if (rx < Ui.LX0 - 2 || rx > Ui.LX1 + 2) return -1;
+        int tab = logical(tab());
+        if (tab == TAB_PRODUCTS && owner()) {
+            int i = Math.floorDiv(ry - rowY(0) + 2, ROW_H);
+            return i >= 0 && i < BankProducts.FIELDS ? i : -1;
+        }
+        if (tab == TAB_LOANS) {
+            int i = Math.floorDiv(ry - (Ui.TOP + 12), ROW_H);
+            return i >= 0 && i < Math.min(9, loanList().size()) ? i : -1;
+        }
+        return -1;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0) {
+            int i = rowAt(event.x(), event.y());
+            if (i >= 0) {
+                if (logical(tab()) == TAB_PRODUCTS) selectField(i);
+                else selectLoan(i);
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public void mouseMoved(double mx, double my) {
+        hoverRow = rowAt(mx, my);
+        super.mouseMoved(mx, my);
+    }
+
     private static int rowY(int i) {
         return Ui.TOP + 20 + i * ROW_H;
     }
@@ -157,7 +191,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         refreshButtons();
     }
 
-    private void selectLoan(int i) {
+    public void selectLoan(int i) {
         selectedLoan = i;
         refreshButtons();
     }
@@ -291,7 +325,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     protected Status status() {
         PlayerBankSnapshot s = snap();
         if (s == null) return new Status(tr("pbank.loading"), true);
-        if (s.message().isEmpty()) return null;
+        if (s.message().isEmpty() || statusHidden) return null;
         return new Status(Component.translatable(s.message(), CounterScreen.money(s.messageAmount())), s.messageOk());
     }
 
@@ -366,7 +400,8 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
             int y = rowY(i) + top;
             boolean sel = edit && i == selectedField;
             if (sel) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.ROW_SELECTED);
-            Ui.text(g, font, tr("pbank.field." + FIELD_KEYS[i]), Ui.LX0, y, lw - 60, Ui.INK);
+            if (!sel && edit && hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
+            Ui.text(g, font, tr("pbank.short." + FIELD_KEYS[i]), Ui.LX0, y, lw - 60, Ui.INK);
             Ui.boldRight(g, font, format(i, s.product(i)), Ui.LX1, y, Ui.INK);
         }
         int rw = Ui.RX1 - Ui.RX0;
@@ -393,6 +428,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
             PlayerBankSnapshot.Loan l = all.get(i);
             int y = Ui.TOP + 14 + i * ROW_H;
             if (i == selectedLoan) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.ROW_SELECTED);
+            else if (hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
             boolean request = l.amount() > 0;
             Ui.text(g, font, firmName(l), Ui.LX0, y, lw - 66, request ? Ui.STAMP : Ui.INK);
             Ui.boldRight(g, font, CounterScreen.money(request ? l.amount() : l.debt()), Ui.LX1, y, request ? Ui.STAMP : Ui.INK);
