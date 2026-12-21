@@ -59,6 +59,8 @@ public final class NpcRules {
     /** Nová firma vznikne, ak sektor 7 dní nestíha dopyt aspoň o toľko a je ziskový. */
     public int foundingShortageBps = 1_500;
     public long foundingCapital = 600;
+    /** Krok ceny NPC firiem v stotinách (100 = ceny len v celých eurách, bez centov). */
+    public long priceStepCenti = 1;
     /** Postupný krach: každých 7 dní so stratou a bez peňazí na mzdy = o stupeň horšie (ťažkosti → reštrukturalizácia → konkurz). */
     public int[] distressLayoffBps = {0, 2_000, 3_300};
 

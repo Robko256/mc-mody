@@ -312,6 +312,7 @@ public class CityScreen extends Screen {
 
     /** Cena za kus v stotinách → „1,54“ podľa jazyka (mena je v hlavičke stĺpca). */
     private static String price(long centi) {
+        if (centi % 100 == 0) return Long.toString(centi / 100); // celé eurá bez centov
         return I18n.get("realms_economy.city.decimal", centi / 100, String.format("%02d", centi % 100));
     }
 }

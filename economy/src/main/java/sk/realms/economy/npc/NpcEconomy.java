@@ -570,6 +570,12 @@ public final class NpcEconomy {
     /** Priemerná cena sektora bez trhového indexu (pre obrazovku a nástenku). */
     public long sectorPrice(Sector s) { return avgPrice(s, null, null); }
 
+    /** Zaokrúhli cenu v stotinách na krok cenníka (pri {@code priceStepCenti = 100} celé eurá). */
+    private static long step(NpcRules rules, long centi) {
+        long step = Math.max(1, rules.priceStepCenti);
+        return Math.max(step, (centi + step / 2) / step * step);
+    }
+
     // ---------------------------------------------------------------- prispôsobenie firiem
 
     private long fairPrice(NpcRules rules, NpcFirm f, long miningPrice) {
@@ -580,7 +586,7 @@ public final class NpcEconomy {
         int margin = rules.marginBps[f.sector().ordinal()] - rules.competitorDiscountBps * Math.max(0, competitors - 1);
         if (f.style() == FirmStyle.SPECULATIVE) margin += 500;
         margin = Math.max(rules.minMarginBps, margin);
-        return Math.max(1, Math.round((labor / 100.0 + input) * (BPS + margin) / BPS * (BPS + f.scarcityBps()) / BPS));
+        return step(rules, Math.round((labor / 100.0 + input) * (BPS + margin) / BPS * (BPS + f.scarcityBps()) / BPS));
     }
 
     private void adaptFirms(NpcRules rules, List<NpcFirm> active, double[] fill, Map<NpcFirm, Double> paidRatio, Random rnd) {
@@ -1055,8 +1061,8 @@ public final class NpcEconomy {
         }
         int employmentBps = households == 0 ? 0 : employed * BPS / households;
         int fulfilled = households == 0 ? 0 : (int) (fulfilledWeighted / households);
-        DaySummary summary = new DaySummary(day, employmentBps, householdMoney(ledger), sectorPrice(Sector.FOOD),
-                sectorPrice(Sector.CRAFTS), sectorPrice(Sector.HOUSING), fulfilled, activeFirms().size());
+        DaySummary summary = new DaySummary(day, employmentBps, householdMoney(ledger), step(rules, sectorPrice(Sector.FOOD)),
+                step(rules, sectorPrice(Sector.CRAFTS)), step(rules, sectorPrice(Sector.HOUSING)), fulfilled, activeFirms().size());
         history.addLast(summary);
         while (history.size() > HISTORY_DAYS) history.removeFirst();
         events.record(day, "npc_city_daily", EventVisibility.PUBLIC, city, summary.householdMoney(), Map.of(
