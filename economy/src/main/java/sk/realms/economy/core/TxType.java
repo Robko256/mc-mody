@@ -23,7 +23,11 @@ public enum TxType {
     /** Ohlásený veľký výber: suma sa zablokuje na účte objednávok banky, mince sú pripravené na druhý deň. */
     CASH_ORDER,
     /** Zrušenie ohláseného výberu: zablokovaná suma sa vráti na účet. */
-    CASH_ORDER_CANCEL;
+    CASH_ORDER_CANCEL,
+    /** Obchod na mestskom trhu alebo trhovisku (s mestom alebo iným účastníkom; poplatok trhoviska v tej istej transakcii). */
+    MARKET_TRADE,
+    /** Zábezpeka kúpnej objednávky na trhovisku (zablokovanie alebo vrátenie). */
+    MARKET_ESCROW;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

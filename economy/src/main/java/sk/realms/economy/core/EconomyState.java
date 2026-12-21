@@ -8,21 +8,30 @@ import java.util.UUID;
  * aby sa dal testovať v JUnit. V hre ho drží {@code EconomySavedData}.
  */
 public final class EconomyState {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     private final Ledger ledger;
     private final CentralBank centralBank;
     private final EventJournal events;
     private final CommercialBank cityBank;
+    private final CityMarket market;
     private long lastProcessedDay;
 
     public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank, long lastProcessedDay) {
+        this(ledger, centralBank, events, cityBank, new CityMarket(), MarketRules.DEFAULTS, lastProcessedDay);
+    }
+
+    /** Míľnik 3: s mestským trhom (svet zo schémy 1–2 dostane nový trh so zásobou v rovnováhe). */
+    public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank, CityMarket market,
+                        MarketRules marketRules, long lastProcessedDay) {
         this.ledger = ledger;
         this.centralBank = centralBank;
         this.events = events;
         this.cityBank = cityBank;
+        this.market = market;
         this.lastProcessedDay = lastProcessedDay;
         cityBank.ensureAccounts(ledger, lastProcessedDay);
+        market.ensure(ledger, marketRules, lastProcessedDay);
     }
 
     public static EconomyState fresh(int baseRateBps) {
@@ -30,7 +39,11 @@ public final class EconomyState {
     }
 
     public static EconomyState fresh(int baseRateBps, BankRules rules) {
-        return new EconomyState(new Ledger(), new CentralBank(baseRateBps), new EventJournal(), newCityBank(rules), 0);
+        return fresh(baseRateBps, rules, MarketRules.DEFAULTS);
+    }
+
+    public static EconomyState fresh(int baseRateBps, BankRules rules, MarketRules marketRules) {
+        return new EconomyState(new Ledger(), new CentralBank(baseRateBps), new EventJournal(), newCityBank(rules), new CityMarket(), marketRules, 0);
     }
 
     /** Mestská banka nového sveta (alebo sveta z míľnika 1 bez bánk) s počiatočnou zásobou mincí v trezore. */
@@ -45,6 +58,13 @@ public final class EconomyState {
     public EventJournal events() { return events; }
     /** Fáza 1: jediná (NPC) banka, ktorá vedie účty hráčov. */
     public CommercialBank cityBank() { return cityBank; }
+    /** Fáza 1: mestský trh a trhovisko jediného mesta. */
+    public CityMarket market() { return market; }
+
+    /** Prostredie pre operáciu na trhu v danom čase. */
+    public CityMarket.Ctx marketCtx(MarketRules rules, long day, long time) {
+        return new CityMarket.Ctx(ledger, events, centralBank, rules, day, time);
+    }
     public long lastProcessedDay() { return lastProcessedDay; }
 
     /** Vráti účet hráča; pri prvom použití ho otvorí (jeden hráč = jeden účet, nikdy duplicitný). */
@@ -67,6 +87,10 @@ public final class EconomyState {
     }
 
     public int advanceTo(long currentDay, int periodDays, BankRules rules) {
+        return advanceTo(currentDay, periodDays, rules, MarketRules.DEFAULTS, RateRules.DEFAULTS);
+    }
+
+    public int advanceTo(long currentDay, int periodDays, BankRules rules, MarketRules marketRules, RateRules rateRules) {
         int processed = 0;
         // Ochrana: mod pridaný do starého sveta alebo zmena času – nedobiehať stovky dní naraz.
         if (currentDay - lastProcessedDay > 1) lastProcessedDay = currentDay - 1;
@@ -74,6 +98,12 @@ public final class EconomyState {
             lastProcessedDay++;
             centralBank.onNewDay(ledger, events, lastProcessedDay, periodDays);
             cityBank.onNewDay(ledger, events, rules, lastProcessedDay);
+            market.ensure(ledger, marketRules, lastProcessedDay);
+            market.onNewDay(marketCtx(marketRules, lastProcessedDay, 0), periodDays);
+            // Sadzba CB podľa inflácie košíka cien mestského trhu (raz za obdobie).
+            if (lastProcessedDay % Math.max(1, periodDays) == 0) {
+                centralBank.reviewRate(events, lastProcessedDay, market.inflationBps(periodDays), rateRules);
+            }
             processed++;
         }
         return processed;

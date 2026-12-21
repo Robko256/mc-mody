@@ -5,6 +5,9 @@ import java.util.Map;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import sk.realms.economy.core.BankRules;
 import sk.realms.economy.core.BuybackRule;
+import sk.realms.economy.core.MarketGood;
+import sk.realms.economy.core.MarketRules;
+import sk.realms.economy.core.RateRules;
 
 /**
  * Nastavenia servera (súbor {@code serverconfig/realms_economy-server.toml} vo svete).
@@ -26,6 +29,23 @@ public final class EconomyConfig {
     public static final ModConfigSpec.LongValue INSTANT_LIMIT;
     public static final ModConfigSpec.LongValue VAULT_TARGET;
     public static final ModConfigSpec.IntValue ORDER_DELAY_DAYS;
+    public static final ModConfigSpec.IntValue INFLATION_TARGET_BPS;
+    public static final ModConfigSpec.IntValue RATE_STEP_BPS;
+    public static final ModConfigSpec.IntValue RATE_MIN_BPS;
+    public static final ModConfigSpec.IntValue RATE_MAX_BPS;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MARKET_GOODS;
+    public static final ModConfigSpec.IntValue MARKET_SPREAD_BPS;
+    public static final ModConfigSpec.IntValue MARKET_ELASTICITY;
+    public static final ModConfigSpec.IntValue MARKET_MIN_FACTOR;
+    public static final ModConfigSpec.IntValue MARKET_MAX_FACTOR;
+    public static final ModConfigSpec.IntValue MARKET_MAX_STOCK;
+    public static final ModConfigSpec.IntValue MARKET_FEE_BPS;
+    public static final ModConfigSpec.IntValue MARKET_ORDER_DAYS;
+    public static final ModConfigSpec.IntValue MARKET_MAX_ORDERS;
+    public static final ModConfigSpec.IntValue MARKET_NPC_SUPPLY;
+    public static final ModConfigSpec.IntValue MARKET_REVERSION;
+    public static final ModConfigSpec.LongValue CITY_BUDGET;
+    public static final ModConfigSpec.LongValue CITY_DEBT_LIMIT;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
 
     private record RuleValues(ModConfigSpec.LongValue base, ModConfigSpec.LongValue floor,
@@ -39,6 +59,12 @@ public final class EconomyConfig {
                 .defineInRange("period_days", 7, 1, 7);
         BASE_RATE_BPS = b.comment("Počiatočná základná sadzba CB v bázických bodoch (300 = 3 %).")
                 .defineInRange("base_rate_bps", 300, 0, 10_000);
+        RateRules rr = RateRules.DEFAULTS;
+        INFLATION_TARGET_BPS = b.comment("Cieľová zmena cien košíka mestského trhu za obdobie v bázických bodoch (20 = 0,2 % za 7 dní).")
+                .defineInRange("inflation_target_bps", rr.targetBps(), -1_000, 1_000);
+        RATE_STEP_BPS = b.comment("Najväčšia zmena sadzby naraz (bázické body).").defineInRange("rate_step_bps", rr.stepBps(), 0, 1_000);
+        RATE_MIN_BPS = b.comment("Najnižšia sadzba CB.").defineInRange("rate_min_bps", rr.minBps(), 0, 10_000);
+        RATE_MAX_BPS = b.comment("Najvyššia sadzba CB.").defineInRange("rate_max_bps", rr.maxBps(), 0, 10_000);
         b.pop();
 
         b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
@@ -57,6 +83,24 @@ public final class EconomyConfig {
                 .defineInRange("instant_limit", d.instantLimit(), 1, 1_000_000L);
         VAULT_TARGET = b.comment("Zásoba mincí v trezore, ktorú si banka každý deň doobjedná od CB.").defineInRange("vault_target", d.vaultTarget(), 0, 100_000_000L);
         ORDER_DELAY_DAYS = b.comment("Za koľko herných dní sú ohlásené mince pripravené.").defineInRange("order_delay_days", d.orderDelayDays(), 1, 7);
+        b.pop();
+
+        MarketRules m = MarketRules.DEFAULTS;
+        b.comment("Mestský trh a trhovisko. Ceny tovarov v stotinách zlatého (150 = 1,50 zl.).").push("market");
+        MARKET_GOODS = b.comment("Tovary: id;FOOD|BUILDING|CRAFT;základná cena;cieľová zásoba;spotreba za deň")
+                .defineListAllowEmpty("goods", MarketGood.defaultConfig(), () -> "minecraft:wheat;FOOD;150;640;64", o -> o instanceof String);
+        MARKET_SPREAD_BPS = b.comment("Prirážka/zrážka mesta k strednej cene (1000 = 10 %).").defineInRange("spread_bps", m.spreadBps(), 0, 5_000);
+        MARKET_ELASTICITY = b.comment("Citlivosť ceny na zásobu v % (70 = cena ~ (cieľ/zásoba)^0,7).").defineInRange("elasticity_pct", m.elasticityPct(), 0, 300);
+        MARKET_MIN_FACTOR = b.comment("Najnižšia cena v % základnej.").defineInRange("min_factor_pct", m.minFactorPct(), 1, 100);
+        MARKET_MAX_FACTOR = b.comment("Najvyššia cena v % základnej.").defineInRange("max_factor_pct", m.maxFactorPct(), 100, 2_000);
+        MARKET_MAX_STOCK = b.comment("Nad túto zásobu (v % cieľovej) mesto nevykupuje.").defineInRange("max_stock_pct", m.maxStockPct(), 100, 2_000);
+        MARKET_FEE_BPS = b.comment("Poplatok trhoviska z obchodu medzi účastníkmi, platí predávajúci (100 = 1 %).").defineInRange("fee_bps", m.feeBps(), 0, 2_000);
+        MARKET_ORDER_DAYS = b.comment("Po koľkých dňoch vyprší nevybavená objednávka.").defineInRange("order_days", m.orderDays(), 1, 28);
+        MARKET_MAX_ORDERS = b.comment("Max. otvorených objednávok jedného hráča.").defineInRange("max_orders", m.maxOrders(), 1, 50);
+        MARKET_NPC_SUPPLY = b.comment("Dodávka okolitých NPC výrobcov za deň v % spotreby.").defineInRange("npc_supply_pct", m.npcSupplyPct(), 0, 200);
+        MARKET_REVERSION = b.comment("Návrat zásoby k cieľu za deň v % rozdielu.").defineInRange("reversion_pct", m.reversionPct(), 0, 100);
+        CITY_BUDGET = b.comment("Rozpočet mesta; prebytok nad ním spláca dlh u CB.").defineInRange("city_budget", m.cityBudget(), 0, 100_000_000L);
+        CITY_DEBT_LIMIT = b.comment("Najväčší dlh mesta u CB na výkup tovaru.").defineInRange("city_debt_limit", m.cityDebtLimit(), 0, 100_000_000L);
         b.pop();
 
         b.comment("Evidencia").push("records");
@@ -101,6 +145,19 @@ public final class EconomyConfig {
         if (!SPEC.isLoaded()) return BankRules.DEFAULTS;
         return new BankRules(CARD_FEE.get(), TERMINAL_FEE.get(), PAYMENT_FEE_BPS.get(), ATM_DAILY_LIMIT.get(), INSTANT_LIMIT.get(),
                 VAULT_TARGET.get(), ORDER_DELAY_DAYS.get());
+    }
+
+    public static MarketRules marketRules() {
+        if (!SPEC.isLoaded()) return MarketRules.DEFAULTS;
+        MarketRules d = MarketRules.DEFAULTS;
+        return new MarketRules(MarketGood.parseAll(MARKET_GOODS.get()), MARKET_SPREAD_BPS.get(), MARKET_ELASTICITY.get(), MARKET_MIN_FACTOR.get(),
+                MARKET_MAX_FACTOR.get(), MARKET_MAX_STOCK.get(), MARKET_FEE_BPS.get(), MARKET_ORDER_DAYS.get(), MARKET_MAX_ORDERS.get(),
+                MARKET_NPC_SUPPLY.get(), MARKET_REVERSION.get(), CITY_BUDGET.get(), CITY_DEBT_LIMIT.get(), d.historyDays());
+    }
+
+    public static RateRules rateRules() {
+        if (!SPEC.isLoaded()) return RateRules.DEFAULTS;
+        return new RateRules(INFLATION_TARGET_BPS.get(), RATE_STEP_BPS.get(), RATE_MIN_BPS.get(), RATE_MAX_BPS.get());
     }
 
     public static int periodDays() { return SPEC.isLoaded() ? PERIOD_DAYS.get() : 7; }

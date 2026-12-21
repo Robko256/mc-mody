@@ -121,7 +121,7 @@ public final class CentralBank {
     /** Úver CB banke za základnú sadzbu: vznikajú nové peniaze. */
     public TxResult issueLoan(Ledger ledger, EventJournal events, String bankAccountId, long amount, long day, long time, String requestId) {
         Account bank = ledger.account(bankAccountId);
-        if (bank == null || bank.kind() != AccountKind.BANK) return TxResult.rejected(TxResult.Reject.UNKNOWN_ACCOUNT);
+        if (bank == null || (bank.kind() != AccountKind.BANK && bank.kind() != AccountKind.CITY)) return TxResult.rejected(TxResult.Reject.UNKNOWN_ACCOUNT);
         TxResult result = ledger.transfer(TxType.CB_LOAN, Ledger.ISSUANCE, bankAccountId, amount, "", requestId, day, time);
         if (result.ok()) {
             loans.merge(bankAccountId, amount, Long::sum);
@@ -166,10 +166,39 @@ public final class CentralBank {
                 paid += e.getValue()[1];
             }
             events.record(newDay, "buyback_period", EventVisibility.PUBLIC, "", paid, data);
-            // Košík cien a trh ešte neexistujú (ďalší míľnik), sadzba sa zatiaľ len oznamuje.
-            events.record(newDay, "cb_rate", EventVisibility.PUBLIC, "", baseRateBps, Map.of("changed", "false"));
         }
         rollWindow(newDay, periodDays);
+    }
+
+    // ---------------------------------------------------------------- sadzba podľa inflácie (míľnik 3)
+
+    /** Záznam o sadzbe: deň, sadzba po rozhodnutí, inflácia košíka za obdobie (bázické body). */
+    public record RateRecord(long day, int rateBps, long inflationBps) {
+    }
+
+    public static final int RATE_HISTORY = 26;
+    private final java.util.ArrayDeque<RateRecord> rateHistory = new java.util.ArrayDeque<>();
+
+    public List<RateRecord> rateHistory() { return List.copyOf(rateHistory); }
+
+    public void restoreRateHistory(List<RateRecord> saved) {
+        rateHistory.clear();
+        rateHistory.addAll(saved);
+    }
+
+    /**
+     * Raz za obdobie: CB porovná infláciu košíka cien mestského trhu s cieľom a posunie základnú sadzbu
+     * ({@link RateRules}). Rozhodnutie je verejné ({@code cb_rate}, nástenka).
+     */
+    public void reviewRate(EventJournal events, long day, long inflationBps, RateRules rules) {
+        int old = baseRateBps;
+        baseRateBps = rules.next(old, inflationBps);
+        rateHistory.addLast(new RateRecord(day, baseRateBps, inflationBps));
+        while (rateHistory.size() > RATE_HISTORY) rateHistory.removeFirst();
+        events.record(day, "cb_rate", EventVisibility.PUBLIC, "", baseRateBps, Map.of(
+                "changed", Boolean.toString(old != baseRateBps),
+                "previous", Integer.toString(old),
+                "inflation_bps", Long.toString(inflationBps)));
     }
 
     private void rollWindow(long day, int periodDays) {
