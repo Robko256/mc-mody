@@ -209,7 +209,7 @@
   "realms_economy.company.wages": "Wages",
   "realms_economy.company.costs": "Other costs",
   "realms_economy.company.profit": "Profit",
-  "realms_economy.company.balance": "Company balance",
+  "realms_economy.company.balance": "Firm account",
   "realms_economy.company.explain": "What it means",
   "realms_economy.company.graph_days": "profit by day",
   "realms_economy.company.terminals": "Terminals: %s",

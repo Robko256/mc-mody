@@ -272,7 +272,11 @@ public final class ReviewCapture {
         view(id, "top", "Register firiem – šikmo zhora", 0.5 + 2.9, 0.5 + 2.9, 135, 28);
         view(id, "east", "Register firiem – z boku", 0.5 + 3.4, 0.5, 90, 12);
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
-        server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.DIAMOND, 40)));
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            EconomyService.state(srv).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE,
+                    EconomyService.account(p).id(), 20_000, "", "", 0, 0);
+        });
 
         open(pos, "register firiem", sk.realms.economy.client.CompanyScreen.class);
         guiShot("company_registry", "empty", "Moje firmy – hráč ešte nemá firmu", null, null);
@@ -286,9 +290,9 @@ public final class ReviewCapture {
         guiShot("company_registry", "step2", "Založenie, krok 2: právna forma", null, "Hráč stlačí „Ďalej“");
         companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.MONEYLENDER, sk.realms.economy.client.CompanyScreen.Page.STEP2));
         guiShot("company_registry", "step2_limited", "Krok 2: nebankovka – živnosť a 1-os. s.r.o. nie sú dovolené", null, "Hráč zvolil nebankovku");
-        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
+        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 1_000));
         guiShot("company_registry", "step3_short", "Krok 3: imanie pod minimom – tlačidlo nepustí ďalej", null, "Hráč zadá malé imanie");
-        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 600));
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 6_000));
         guiShot("company_registry", "step3", "Založenie, krok 3: meno, imanie a zhrnutie", null, "Hráč vyplní meno a imanie");
         companyClient(sk.realms.economy.client.CompanyScreen::found);
         waitTicks(10);
@@ -299,10 +303,10 @@ public final class ReviewCapture {
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
             EconomyState st = EconomyService.state(srv);
             sk.realms.economy.core.company.Company c = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst();
-            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 10);
+            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 80);
             String customer = st.playerAccount(java.util.UUID.nameUUIDFromBytes("review-customer".getBytes()), "Zákazník", 0).id();
-            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 5_000, "", "", 0, 0);
-            long[] sales = {40, 75, 20, 90, 130, 60, 110};
+            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 50_000, "", "", 0, 0);
+            long[] sales = {400, 750, 200, 900, 1_300, 600, 1_100};
             long start = st.lastProcessedDay();
             for (int i = 0; i < sales.length; i++) {
                 long d = start + i;
@@ -319,12 +323,12 @@ public final class ReviewCapture {
         guiShot("company_registry", "result_last", "Výsledok za 7 dní: tržby, mzdy, náklady, zisk, graf a veta", null, "Hráč stlačí „Minulých 7 dní“");
         companyClient(s -> {
             s.show(sk.realms.economy.client.CompanyScreen.Page.MONEY);
-            s.setAmount("150");
+            s.setAmount("1500");
         });
-        guiShot("company_registry", "money", "Peniaze – vklad a výber, posledné pohyby", null, "Hráč klikne na záložku „Peniaze“ a napíše 150");
+        guiShot("company_registry", "money", "Peniaze – vklad a výber, posledné pohyby", null, "Hráč klikne na záložku „Peniaze“ a napíše 1 500");
         companyClient(s -> s.money(sk.realms.economy.net.CompanyRequest.WITHDRAW));
         waitTicks(10);
-        guiShot("company_registry", "money_withdrawn", "Peniaze – po výbere 150", null, "Hráč stlačí „Vybrať 150“");
+        guiShot("company_registry", "money_withdrawn", "Peniaze – po výbere 1 500", null, "Hráč stlačí „Vybrať 1 500“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
         guiShot("company_registry", "staff", "Ľudia – 3 NPC pracovníci a mzdy", null, "Hráč klikne na záložku „Ľudia“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.INFO));

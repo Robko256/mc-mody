@@ -7,7 +7,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -60,8 +59,10 @@ public final class CompanyGameTests {
         return EconomyService.state(helper.getLevel().getServer());
     }
 
-    private static void earn(ServerPlayer player, int diamonds) {
-        EconomyService.sell(player, new ItemStack(Items.DIAMOND, diamonds));
+    /** Peniaze na účet hráča (nové peniaze ako pri výkupe), aby test nezávisel od výkupných cien. */
+    private static void earn(ServerPlayer player, long amount) {
+        EconomyService.state(player.level().getServer()).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK,
+                sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(player).id(), amount, "", "", 0, 0);
     }
 
     private static CompanyMenu registry(GameTestHelper helper, ServerPlayer player, int id) {
@@ -81,27 +82,27 @@ public final class CompanyGameTests {
     static void foundRegister(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
         ServerPlayer stranger = player(helper);
-        earn(owner, 40);
+        earn(owner, 100_000);
         CompanyMenu menu = registry(helper, owner, 1);
         helper.assertTrue(menu.stillValid(owner), "Menu registra nie je platné");
         long before = EconomyService.account(owner).balance();
-        Company c = found(helper, owner, menu, "Dielňa Test", 500);
+        Company c = found(helper, owner, menu, "Dielňa Test", 5_000);
         menu.handle(owner, new CompanyRequest(menu.containerId, CompanyRequest.FOUND, "Dielňa Test", CompanyType.WORKSHOP.ordinal(),
-                LegalForm.LLC.ordinal(), 500));
+                LegalForm.LLC.ordinal(), 5_000));
         helper.assertTrue(CompanyService.companiesOf(owner).size() == 1, "Dvojklik založil druhú firmu");
         long fee = state(helper).companies().rules().registryFee();
-        helper.assertTrue(EconomyService.account(owner).balance() == before - 500 - fee, "Z účtu odišla iná suma");
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 500, "Imanie nie je na účte firmy");
+        helper.assertTrue(EconomyService.account(owner).balance() == before - 5_000 - fee, "Z účtu odišla iná suma");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000, "Imanie nie je na účte firmy");
 
         CompanySnapshot snap = menu.buildSnapshot(owner);
         helper.assertTrue(snap.detail() != null && snap.detail().id().equals(c.id()), "Karta firmy chýba po založení");
-        menu.handle(owner, new CompanyRequest(menu.containerId, CompanyRequest.WITHDRAW, "", 0, 0, 200));
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 300, "Výber z firmy nesedí");
+        menu.handle(owner, new CompanyRequest(menu.containerId, CompanyRequest.WITHDRAW, "", 0, 0, 2_000));
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 3_000, "Výber z firmy nesedí");
 
         CompanyMenu foreign = new CompanyMenu(2, stranger.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
         foreign.handle(stranger, new CompanyRequest(2, CompanyRequest.SELECT, c.id(), 0, 0, 0));
-        foreign.handle(stranger, new CompanyRequest(2, CompanyRequest.WITHDRAW, "", 0, 0, 100));
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 300, "Cudzí hráč vybral peniaze firmy");
+        foreign.handle(stranger, new CompanyRequest(2, CompanyRequest.WITHDRAW, "", 0, 0, 1_000));
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 3_000, "Cudzí hráč vybral peniaze firmy");
         helper.assertTrue(foreign.buildSnapshot(stranger).detail() == null, "Cudzí hráč vidí kartu firmy");
         helper.assertTrue(state(helper).ledger().checksum() == 0, "Kniha nesedí");
         helper.succeed();
@@ -111,10 +112,10 @@ public final class CompanyGameTests {
     static void terminalRevenue(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
         ServerPlayer customer = player(helper);
-        earn(owner, 40);
-        earn(customer, 10);
+        earn(owner, 100_000);
+        earn(customer, 1_000);
         CompanyMenu menu = registry(helper, owner, 1);
-        Company c = found(helper, owner, menu, "Krčma Test", 500);
+        Company c = found(helper, owner, menu, "Krčma Test", 5_000);
         menu.handle(owner, new CompanyRequest(1, CompanyRequest.TERMINAL, "", 0, 0, 0));
         TerminalData data = null;
         for (ItemStack stack : owner.getInventory().getNonEquipmentItems()) {
@@ -122,7 +123,7 @@ public final class CompanyGameTests {
         }
         helper.assertTrue(data != null, "Terminál firmy chýba");
         long fee = sk.realms.economy.config.EconomyConfig.bankRules().terminalFee();
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 500 - fee, "Poplatok za terminál neplatila firma");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000 - fee, "Poplatok za terminál neplatila firma");
 
         helper.setBlock(new BlockPos(1, 0, 0), EconomyContent.BANK_COUNTER.get());
         new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(),
@@ -138,7 +139,7 @@ public final class CompanyGameTests {
         pay.buildSnapshot(customer);
         helper.assertTrue(pay.clickMenuButton(customer, TerminalMenu.BUTTON_PAY), "Platba zlyhala");
         long paymentFee = sk.realms.economy.config.EconomyConfig.bankRules().paymentFee(100);
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 500 - fee + 100 - paymentFee, "Platba neprišla firme");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000 - fee + 100 - paymentFee, "Platba neprišla firme");
         helper.assertTrue(EconomyService.account(owner).balance() == ownerBalance, "Platba išla hráčovi namiesto firmy");
         long day = EconomyService.day(helper.getLevel().getServer());
         helper.assertTrue(state(helper).companies().currentPeriod(c.id(), day).revenue() == 100, "Tržba sa nezapísala do výsledku");
@@ -149,17 +150,17 @@ public final class CompanyGameTests {
     /** Mzdy každý deň z účtu firmy, výsledok za obdobie, zatvorenie vráti zostatok. */
     static void wagesAndClose(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
-        earn(owner, 40);
+        earn(owner, 100_000);
         CompanyMenu menu = registry(helper, owner, 1);
-        Company c = found(helper, owner, menu, "Statok Test", 500);
-        menu.handle(owner, new CompanyRequest(1, CompanyRequest.NPC_WORKERS, "", 3, 0, 10));
+        Company c = found(helper, owner, menu, "Statok Test", 5_000);
+        menu.handle(owner, new CompanyRequest(1, CompanyRequest.NPC_WORKERS, "", 3, 0, 80));
         helper.assertTrue(state(helper).companies().employees(c.id()).size() == 1, "NPC pracovníci nenastúpili");
         EconomyState state = state(helper);
         long start = state.lastProcessedDay();
         long household0 = state.ledger().balance(CompanyService.NPC_WORKERS_ACCOUNT);
         int period = state.companies().rules().periodDays();
         for (int i = 1; i <= period; i++) state.advanceTo(start + i, period);
-        helper.assertTrue(state.ledger().balance(CompanyService.NPC_WORKERS_ACCOUNT) - household0 == 30L * period, "Mzdy NPC nesedia");
+        helper.assertTrue(state.ledger().balance(CompanyService.NPC_WORKERS_ACCOUNT) - household0 == 240L * period, "Mzdy NPC nesedia");
         helper.assertTrue(state.companies().lastReport(c.id()).isPresent(), "Výsledok za obdobie nevznikol");
         long rest = state.ledger().balance(c.accountId());
         long before = EconomyService.account(owner).balance();
