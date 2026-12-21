@@ -233,7 +233,7 @@ public final class NpcEconomy {
         Map<NpcFirm, Long> rawDemand = new HashMap<>();
         long[] sectorDemand = new long[Sector.values().length];
         long[] sectorSold = new long[Sector.values().length];
-        Map<HouseholdGroup, long[]> wanted = householdDemand(rules, capacity, index, cash);
+        Map<HouseholdGroup, long[]> wanted = householdDemand(rules, capacity, index, cash, day);
         List<Leg> sales = new ArrayList<>();
         Map<HouseholdGroup, Long> spent = new HashMap<>();
         Map<HouseholdGroup, long[]> boughtUnits = new HashMap<>();
@@ -435,29 +435,40 @@ public final class NpcEconomy {
         return eff;
     }
 
+    /**
+     * Mzdy: každý deň sa odpracované mzdy pripíšu firme ako záväzok, vyplácajú sa raz za {@link NpcRules#wagePeriodDays}
+     * dní (predvolene týždenne). Firma, ktorá na výplatu nemá, si požičia; čo nevyplatí, prepadne
+     * a ľudia odídu (pomer vyplatenia ide do prispôsobenia firiem).
+     */
     private Map<NpcFirm, Double> payWages(Ledger ledger, EventJournal events, NpcRules rules, List<NpcFirm> active,
                                           double[] fill, Map<String, Long> cash, long day) {
         Map<NpcFirm, Double> paidRatio = new HashMap<>();
+        boolean payday = rules.wagePeriodDays <= 1 || day % rules.wagePeriodDays == 0;
         double[] payroll = new double[HouseholdClass.values().length];
         List<Leg> legs = new ArrayList<>();
         long totalPaid = 0;
         for (NpcFirm f : active) {
             int[] mix = rules.workerMix[f.sector().ordinal()];
-            double[] parts = new double[mix.length];
-            double bill = 0;
-            for (int c = 0; c < mix.length; c++) {
-                parts[c] = f.workers() * mix[c] / (double) BPS * fill[c] * rules.wage[c];
-                bill += parts[c];
-            }
-            long due = Math.round(bill);
+            long[] owed = f.wagesOwed();
+            for (int c = 0; c < mix.length; c++) owed[c] += Math.round(f.workers() * mix[c] / (double) BPS * fill[c] * rules.wage[c]);
+            long due = f.wagesOwedTotal();
             if (due <= 0) continue;
-            if (cash.get(f.accountId()) < due) borrow(ledger, events, rules, f, due * 7 - cash.get(f.accountId()), cash, day);
+            // Firma si požičia včas, aby na výplatu mala (najviac na 7 dní miezd dopredu).
+            long weekBill = Math.max(due, due * rules.wagePeriodDays / Math.max(1, daysSincePayday(rules, day)));
+            if (cash.get(f.accountId()) < due) borrow(ledger, events, rules, f, weekBill - cash.get(f.accountId()), cash, day);
             long available = cash.get(f.accountId());
+            if (!payday) {
+                paidRatio.put(f, Math.min(1.0, available / (double) due));
+                continue;
+            }
             long paid = Math.min(available, due);
             double ratio = paid / (double) due;
             paidRatio.put(f, ratio);
+            for (int c = 0; c < mix.length; c++) {
+                payroll[c] += owed[c] * ratio;
+                owed[c] = 0;
+            }
             if (paid <= 0) continue;
-            for (int c = 0; c < mix.length; c++) payroll[c] += parts[c] * ratio;
             cash.merge(f.accountId(), -paid, Long::sum);
             f.addCost(paid);
             legs.add(new Leg(f.accountId(), clearingAccountId(), paid));
@@ -482,6 +493,12 @@ public final class NpcEconomy {
         return paidRatio;
     }
 
+    private static long daysSincePayday(NpcRules rules, long day) {
+        if (rules.wagePeriodDays <= 1) return 1;
+        long d = day % rules.wagePeriodDays;
+        return d == 0 ? rules.wagePeriodDays : d;
+    }
+
     /**
      * Úver od banky firmy. Banka požičiava z vkladov (úver vytvorí nové peniaze na účte firmy), no len kým jej rezervy
      * pokrývajú povinnú časť všetkých vkladov vrátane nového úveru. Firma má limit podľa mzdových nákladov.
@@ -504,7 +521,10 @@ public final class NpcEconomy {
 
     // ---------------------------------------------------------------- dopyt a trh
 
-    private Map<HouseholdGroup, long[]> householdDemand(NpcRules rules, Map<NpcFirm, Long> capacity, int[] index, Map<String, Long> cash) {
+    private Map<HouseholdGroup, long[]> householdDemand(NpcRules rules, Map<NpcFirm, Long> capacity, int[] index, Map<String, Long> cash,
+                                                        long day) {
+        // Výplata je raz za týždeň: domácnosť si peniaze rozloží do ďalšej výplaty, aby jej nedošli pred koncom týždňa.
+        long daysLeft = rules.wagePeriodDays <= 1 ? 1 : rules.wagePeriodDays - day % rules.wagePeriodDays;
         Map<HouseholdGroup, long[]> out = new LinkedHashMap<>();
         Sector[] priority = {Sector.FOOD, Sector.HOUSING, Sector.CRAFTS};
         long[] price = new long[Sector.values().length];
@@ -513,7 +533,7 @@ public final class NpcEconomy {
             long[] units = new long[Sector.values().length];
             int c = g.householdClass().ordinal();
             int t = g.temperament().ordinal();
-            long budget = cash.get(g.accountId());
+            long budget = cash.get(g.accountId()) / Math.max(1, daysLeft);
             for (Sector s : priority) {
                 if (price[s.ordinal()] <= 0) continue;
                 long want = (long) g.households() * rules.needs[c][s.ordinal()];

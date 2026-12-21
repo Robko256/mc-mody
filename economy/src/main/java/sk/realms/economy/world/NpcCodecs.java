@@ -95,13 +95,14 @@ public final class NpcCodecs {
         f.restore(d.active(), (int) at(v, 2), at(v, 3), (int) at(v, 4), at(v, 5), at(v, 6), at(v, 7), at(v, 8), at(v, 9),
                 at(v, 10), at(v, 11), at(v, 12));
         f.restoreDistress((int) at(v, 13));
+        for (int c = 0; c < 3; c++) f.wagesOwed()[c] = at(v, 14 + c);
         f.owners().putAll(d.owners());
         f.setCompanyId(d.companyId());
         return f;
     }, f -> new FirmData(new FirmHead(f.id(), f.sector(), f.style(), f.bankId(), f.nameKey(), f.nameArg(), f.founding(),
             f.foundedDay()), f.active(), List.of((long) f.workers(), f.priceCenti(), (long) f.scarcityBps(), f.loan(),
             (long) f.lossWeeks(), f.demandToday(), f.soldToday(), f.capacityToday(), f.revenueWeek(), f.costsWeek(),
-            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress()), new LinkedHashMap<>(f.owners()), f.companyId()));
+            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress(), f.wagesOwed()[0], f.wagesOwed()[1], f.wagesOwed()[2]), new LinkedHashMap<>(f.owners()), f.companyId()));
 
     private static final Codec<NpcEconomy.DaySummary> DAY = Codec.LONG.listOf().xmap(
             v -> new NpcEconomy.DaySummary(at(v, 0), (int) at(v, 1), at(v, 2), at(v, 3), at(v, 4), at(v, 5), (int) at(v, 6), (int) at(v, 7)),

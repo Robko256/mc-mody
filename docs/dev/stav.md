@@ -3,7 +3,8 @@
 ## 2026-12-21 – NPC ekonomika: napojenie na Firmy a cenník (PR #7)
 **Stav:** main (PR 6 Firmy) zlúčený do vetvy; NPC firmy zapísané v registri cez `registerNpc` (a.s./s.r.o., `OwnerKind.NPC`), účty registra, zánik = `close`; spoločné TxType (WAGE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND, COMPANY_CAPITAL). Cenník v reálnych eurách schválený: mzdy 80/150/400 €, ceny NPC v celých eurách (`priceStepCenti`), NPC_SEED 575 000 € (s pokladnicou 25 000 € = dotácia 600 000 €). Banky pri nízkych rezervách zvyšujú úrok (oprava samovoľného krachu). Tabuľka firiem upravená pre väčšie čísla.
 **Testy:** JUnit 62/62 (+ register NPC firiem), GameTesty 17/17, snímky SK/EN bez prekrytí. Lokálne configy `run*/config/realms_economy-npc.toml` treba zmazať, inak držia staré mzdy.
-**Ďalší krok:** po PR 9 (bankovky, „%s €“) skontrolovať snímky; rozdelenie dotácie od trhu.
+Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRules.wagePeriodDays = 7`, záväzok `NpcFirm.wagesOwed`, rozpočet domácnosti do výplaty). JUnit 63/63, GameTesty 17/17.
+**Ďalší krok:** schválenie PR 7 a intervalu miezd zakladateľom.
 
 ## 2026-12-21 – NPC ekonomika, 2. kolo (PR #7)
 **Stav:** zapracované 4 rozhodnutia zakladateľa (docs/economy/26): postupný krach firiem aj zakladajúcich (stupne 1–3, udalosti), dividendy podľa podielov vlastníkov, úvery z vkladov s povinnými rezervami (úverový účet `bank:<id>:credit`, `Ledger.openCreditAccount`), panika/run, núdzový úver CB, krach banky s prevzatím. Dotácia mesta čaká na cenník (vlákno trhu). UI redizajn rieši samostatné vlákno.

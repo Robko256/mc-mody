@@ -13,6 +13,8 @@ public final class NpcRules {
     /** Rozdelenie domácností triedy medzi povahy (súčet 10 000). */
     public int[] temperamentBps = {2_500, 2_000, 2_500, 3_000};
     /** Denná mzda pracujúceho podľa triedy. */
+    /** Výplata miezd raz za toľko herných dní (predvolene 7 = týždenne, nastaviteľné); sadzba {@link #wage} je za deň. */
+    public int wagePeriodDays = 7;
     public long[] wage = {80, 150, 400};
     /** Počiatočné úspory na domácnosť podľa triedy (vzniknú raz pri prvom dni sveta). */
     public long[] seedSavings = {281, 1_688, 11_250};

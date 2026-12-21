@@ -142,14 +142,16 @@ class NpcEconomyTest {
     void shortageFoundsNewFirmAndFailingFirmGoesBankrupt() {
         NpcRules rules = NpcRules.defaults();
         // Mesto s veľkým dopytom po remeslách a firmou, ktorá ich nestíha vyrábať.
-        rules.needs[HouseholdClass.POOR.ordinal()][Sector.CRAFTS.ordinal()] = 200;
+        // (Stredná trieda a bohatí si to môžu dovoliť – domácnosti míňajú len to, čo si rozložia do výplaty.)
+        rules.needs[HouseholdClass.MIDDLE.ordinal()][Sector.CRAFTS.ordinal()] = 400;
+        rules.needs[HouseholdClass.RICH.ordinal()][Sector.CRAFTS.ordinal()] = 1_500;
         World w = world(rules);
         w.run(1, 7);
         List<NpcFirm> founded = w.npc().firms().stream().filter(f -> !f.founding()).toList();
         assertFalse(founded.isEmpty(), "nová firma");
         NpcFirm firm = founded.getFirst();
         assertTrue(w.ledger().balance(firm.accountId()) > 0);
-        assertEquals(1, w.events().recent(100, e -> e.type().equals("npc_firm_founded")).size());
+        assertEquals(1, w.events().recent(1_000, e -> e.type().equals("npc_firm_founded")).size());
 
         // Firma bez tržieb krachuje postupne: ťažkosti → reštrukturalizácia → konkurz → zánik; platí aj pre zakladajúce.
         NpcRules noMining = NpcRules.defaults();
@@ -176,6 +178,17 @@ class NpcEconomyTest {
         assertTrue(mine.distress() > 0 || !mine.active(), "zakladajúca firma bez odbytu tiež upadá");
         assertEquals(0, b.ledger().checksum());
         for (Account a : b.ledger().accounts()) if (!a.mayGoNegative()) assertTrue(a.balance() >= 0, a.id());
+    }
+
+    @Test
+    void wagesArePaidWeekly() {
+        World w = world(NpcRules.defaults());
+        w.run(1, 21);
+        List<sk.realms.economy.core.Transaction> wages = w.ledger().journal().stream().filter(t -> t.type() == TxType.WAGE).toList();
+        assertEquals(3, wages.size(), "výplata raz za 7 dní");
+        for (sk.realms.economy.core.Transaction t : wages) assertEquals(0, t.gameDay() % 7, "deň výplaty " + t.gameDay());
+        // Domácnosť si výplatu rozloží: potreby sú pokryté aj deň pred výplatou.
+        assertTrue(w.npc().history().getLast().fulfilledBps() > 9_000, "potreby pred výplatou");
     }
 
     @Test

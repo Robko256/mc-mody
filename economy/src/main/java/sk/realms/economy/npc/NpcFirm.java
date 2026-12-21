@@ -14,6 +14,8 @@ public final class NpcFirm {
     private final java.util.Map<String, Integer> owners = new java.util.LinkedHashMap<>();
     /** Ťažkosti: 0 = v poriadku, 1 = ťažkosti, 2 = reštrukturalizácia, 3 = konkurz. */
     private int distress;
+    /** Odpracované, ešte nevyplatené mzdy podľa triedy (mzdy sa vyplácajú raz za 7 dní). */
+    private final long[] wagesOwed = new long[3];
     /** Kľúč prekladu názvu; pri založených firmách vzor s menom zakladateľa v {@link #nameArg}. */
     private final String nameKey;
     private final String nameArg;
@@ -109,6 +111,14 @@ public final class NpcFirm {
     void close() { active = false; workers = 0; }
 
     public void restoreDistress(int value) { distress = value; }
+
+    public long[] wagesOwed() { return wagesOwed; }
+
+    public long wagesOwedTotal() {
+        long sum = 0;
+        for (long v : wagesOwed) sum += v;
+        return sum;
+    }
 
     public void restore(boolean active, int scarcity, long loan, int lossWeeks, long demand, long sold, long capacity,
                  long revenueWeek, long costsWeek, long lastRevenue, long lastProfit, long lastDividend) {
