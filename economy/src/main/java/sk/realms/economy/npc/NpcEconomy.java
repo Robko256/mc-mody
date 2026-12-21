@@ -999,14 +999,12 @@ public final class NpcEconomy {
                     owed -= principal;
                 }
             }
-            // Úrok z vkladov banka platí z úrokov z úverov: bez výnosu ho znižuje, aby si nejedla kapitál.
+            // Banka s nízkymi rezervami bojuje o vklady vyšším úrokom (lacnejšie než strácať rezervy odlivom vkladov).
+            // Banka s dostatkom rezerv a bez výnosu z úverov úrok znižuje, aby si nejedla kapitál.
             boolean losing = b.interestEarnedWeek() < b.interestPaidWeek();
-            if (capital < b.targetCapital() * 4 / 5 || (losing && capital < b.targetCapital() * 3 / 2)) {
-                b.setDepositRate(b.depositRateBps() - 2);
-            } else if (capital > b.targetCapital() * 3 / 2 && !losing) {
-                b.setDepositRate(Math.min(60, b.depositRateBps() + 2));
-            }
-            if (capital < b.targetCapital() / 2) b.setReputation(b.reputation() - 1);
+            if (capital < b.targetCapital() * 4 / 5) b.setDepositRate(Math.min(60, b.depositRateBps() + 2));
+            else if (capital > b.targetCapital() * 3 / 2 || losing) b.setDepositRate(b.depositRateBps() - 2);
+            if (capital < b.targetCapital() / 4) b.setReputation(b.reputation() - 1);
             else if (capital >= b.targetCapital() && owed == 0 && b.reputation() < 80) b.setReputation(b.reputation() + 1);
             events.record(day, "npc_bank_week", EventVisibility.PUBLIC, b.accountId(), capital, Map.of(
                     "bank", b.id(), "deposits", Long.toString(allDeposits(ledger, b.id())),
