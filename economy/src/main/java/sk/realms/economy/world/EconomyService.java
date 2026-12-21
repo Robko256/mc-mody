@@ -5,7 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.config.EconomyConfig;
-import sk.realms.economy.content.CoinItem;
+import sk.realms.economy.content.BanknoteItem;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.BuybackRule;
 import sk.realms.economy.core.CentralBank;
@@ -51,8 +51,8 @@ public final class EconomyService {
         return EconomyConfig.buybackRules().get(itemId(stack));
     }
 
-    public static long coinValue(ItemStack stack) {
-        if (!(stack.getItem() instanceof CoinItem coin)) return 0;
+    public static long cashValue(ItemStack stack) {
+        if (!(stack.getItem() instanceof BanknoteItem coin)) return 0;
         return Math.multiplyExact(coin.value(), (long) stack.getCount());
     }
 
@@ -94,6 +94,7 @@ public final class EconomyService {
         long day = day(server);
         EconomySavedData data = EconomySavedData.get(server);
         if (data.state().lastProcessedDay() < day) {
+            data.state().companies().setRules(EconomyConfig.companyRules());
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules());
             data.setDirty();
         }

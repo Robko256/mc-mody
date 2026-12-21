@@ -32,11 +32,14 @@ public final class RealmsEconomy {
 
     public RealmsEconomy(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC);
+        modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, EconomyConfig::onLoad);
         EconomyContent.register(modBus);
+        sk.realms.economy.content.CompanyContent.register(modBus);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
         sk.realms.economy.dev.BankGameTests.register(modBus);
+        sk.realms.economy.dev.CompanyGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

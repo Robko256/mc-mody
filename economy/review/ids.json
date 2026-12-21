@@ -1,9 +1,9 @@
 {
   "block:central_bank_counter": "EC-B01",
   "block:dev_strongbox": "EC-B90",
-  "item:copper_coin": "EC-P01",
-  "item:silver_coin": "EC-P02",
-  "item:gold_coin": "EC-P03",
+  "item:banknote_1": "EC-P01",
+  "item:banknote_10": "EC-P02",
+  "item:banknote_100": "EC-P03",
   "inventory": "EC-P00",
   "gui:central_bank_counter": "EC-GUI01",
   "gui:central_bank_counter:widgets": [
@@ -156,6 +156,34 @@
     {
       "id": "D",
       "name": "Správa o výsledku"
+    }
+  ],
+  "block:company_registry": "EC-B05",
+  "gui:company_registry": "EC-GUI05",
+  "gui:company_registry:regions": [
+    {
+      "id": "A",
+      "name": "Záložky Moje firmy / Register mesta"
+    },
+    {
+      "id": "B",
+      "name": "Karty firiem so zostatkom a trendom"
+    },
+    {
+      "id": "C",
+      "name": "Register mesta (všetky firmy)"
+    },
+    {
+      "id": "D",
+      "name": "Založenie: 3 kroky (typ, forma, meno a imanie)"
+    },
+    {
+      "id": "E",
+      "name": "Firma: záložky Výsledok / Peniaze / Ľudia / Údaje"
+    },
+    {
+      "id": "F",
+      "name": "Výsledok: 5 čísel, graf, veta vysvetlenia"
     }
   ]
 }

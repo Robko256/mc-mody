@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "K": "minecraft:book",
+    "F": "minecraft:feather",
+    "S": "#minecraft:wooden_slabs",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "KFK",
+    "SSS",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_economy:company_registry"
+  }
+}

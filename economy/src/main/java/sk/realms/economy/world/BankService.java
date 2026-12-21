@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
-import sk.realms.economy.content.CoinItem;
+import sk.realms.economy.content.BanknoteItem;
 import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.content.PaymentCardItem;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
@@ -95,10 +95,10 @@ public final class BankService {
     }
 
     private static EconomyService.Outcome deposit(ServerPlayer player, ItemStack stack, String channel) {
-        if (stack.isEmpty() || !(stack.getItem() instanceof CoinItem)) return fail(TxResult.Reject.NOT_ACCEPTED);
+        if (stack.isEmpty() || !(stack.getItem() instanceof BanknoteItem)) return fail(TxResult.Reject.NOT_ACCEPTED);
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
-        long amount = EconomyService.coinValue(stack);
+        long amount = EconomyService.cashValue(stack);
         CommercialBank.Result r = state.cityBank().deposit(state.ledger(), state.events(), account.id(), amount, channel, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         stack.setCount(0);
@@ -124,9 +124,9 @@ public final class BankService {
         long total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
-            if (stack.getItem() instanceof CoinItem coin) {
+            if (stack.getItem() instanceof BanknoteItem coin) {
                 have.merge(coin.denomination(), (long) stack.getCount(), Long::sum);
-                total = Math.addExact(total, EconomyService.coinValue(stack));
+                total = Math.addExact(total, EconomyService.cashValue(stack));
             }
         }
         if (total < amount) return fail(TxResult.Reject.NOT_ENOUGH_COINS);
@@ -162,7 +162,7 @@ public final class BankService {
             long left = e.getValue();
             for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
                 ItemStack stack = inv.getItem(i);
-                if (stack.getItem() instanceof CoinItem coin && coin.denomination() == e.getKey()) {
+                if (stack.getItem() instanceof BanknoteItem coin && coin.denomination() == e.getKey()) {
                     int n = (int) Math.min(left, stack.getCount());
                     stack.shrink(n);
                     left -= n;
@@ -290,7 +290,10 @@ public final class BankService {
         CardData card = findCard(payer);
         if (card == null) return fail(TxResult.Reject.CARD_INVALID);
         Account account = EconomyService.account(payer);
-        String merchantAccount = Ledger.playerAccountId(java.util.UUID.fromString(data.owner()));
+        // Terminál firmy: platba ide na účet firmy (tržba), inak na účet hráča – majiteľa terminálu.
+        String merchantAccount = state.companies().terminalCompany(data.id())
+                .map(sk.realms.economy.core.company.Company::accountId)
+                .orElse(Ledger.playerAccountId(java.util.UUID.fromString(data.owner())));
         if (!state.ledger().hasAccount(merchantAccount)) {
             state.playerAccount(java.util.UUID.fromString(data.owner()), data.ownerName(), day(payer));
         }

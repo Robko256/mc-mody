@@ -10,7 +10,7 @@ import java.util.Map;
  * @param gameDay  herný deň (24000 tickov hrania)
  * @param type     typ, napr. {@code buyback}, {@code daily_summary}; kľúč šablóny {@code realms_economy.event.<type>}
  * @param subject  hlavný aktér (ID účtu) alebo prázdne
- * @param amount   hlavná suma v zlatých (0, ak nedáva zmysel)
+ * @param amount   hlavná suma v € (0, ak nedáva zmysel)
  * @param data     doplnkové údaje pre šablónu (text → text)
  */
 public record EconomicEvent(long id, long gameDay, String type, EventVisibility visibility, String subject, long amount, Map<String, String> data) {
