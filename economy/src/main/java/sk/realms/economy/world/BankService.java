@@ -1,9 +1,11 @@
 package sk.realms.economy.world;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.config.EconomyConfig;
@@ -98,6 +100,75 @@ public final class BankService {
         CommercialBank.Result r = state.cityBank().deposit(state.ledger(), state.events(), account.id(), amount, channel, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         stack.setCount(0);
+        return ok("realms_economy.msg.deposited", amount);
+    }
+
+    /**
+     * Vklad napísanej sumy: banka si vezme mince z inventára (od najväčších), a ak sa suma nedá zložiť presne,
+     * vydá drobné. Do knihy ide len čistá suma, takže mince v obehu klesnú presne o vklad.
+     */
+    public static EconomyService.Outcome depositFromInventory(ServerPlayer player, long amount, boolean atm) {
+        if (amount <= 0) return fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
+        if (atm) {
+            CardData card = findCard(player);
+            if (card == null || !state(player).cityBank().cardValid(player.getUUID().toString(), card.number())) {
+                return fail(TxResult.Reject.CARD_INVALID);
+            }
+        }
+        Inventory inv = player.getInventory();
+        Denomination[] byValue = Denomination.values().clone();
+        java.util.Arrays.sort(byValue, (a, b) -> Long.compare(b.value(), a.value()));
+        Map<Denomination, Long> have = new EnumMap<>(Denomination.class);
+        long total = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (stack.getItem() instanceof CoinItem coin) {
+                have.merge(coin.denomination(), (long) stack.getCount(), Long::sum);
+                total = Math.addExact(total, EconomyService.coinValue(stack));
+            }
+        }
+        if (total < amount) return fail(TxResult.Reject.NOT_ENOUGH_COINS);
+        Map<Denomination, Long> take = new EnumMap<>(Denomination.class);
+        long rest = amount;
+        for (Denomination d : byValue) {
+            long n = Math.min(have.getOrDefault(d, 0L), rest / d.value());
+            if (n > 0) {
+                take.put(d, n);
+                rest -= n * d.value();
+            }
+        }
+        long change = 0;
+        if (rest > 0) {
+            // Zostali len mince väčšie ako zvyšok – vezmi najmenšiu z nich a vráť drobné.
+            for (int k = byValue.length - 1; k >= 0; k--) {
+                Denomination d = byValue[k];
+                if (have.getOrDefault(d, 0L) > take.getOrDefault(d, 0L) && d.value() >= rest) {
+                    take.merge(d, 1L, Long::sum);
+                    change = d.value() - rest;
+                    rest = 0;
+                    break;
+                }
+            }
+            if (rest > 0) return fail(TxResult.Reject.NOT_ENOUGH_COINS);
+        }
+        EconomyState state = state(player);
+        Account account = EconomyService.account(player);
+        CommercialBank.Result r = state.cityBank().deposit(state.ledger(), state.events(), account.id(), amount, atm ? "atm" : "branch",
+                day(player), time(player), null);
+        if (!r.ok()) return fail(r.reason());
+        for (Map.Entry<Denomination, Long> e : take.entrySet()) {
+            long left = e.getValue();
+            for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
+                ItemStack stack = inv.getItem(i);
+                if (stack.getItem() instanceof CoinItem coin && coin.denomination() == e.getKey()) {
+                    int n = (int) Math.min(left, stack.getCount());
+                    stack.shrink(n);
+                    left -= n;
+                }
+            }
+        }
+        if (change > 0) giveCoins(player, change);
+        inv.setChanged();
         return ok("realms_economy.msg.deposited", amount);
     }
 

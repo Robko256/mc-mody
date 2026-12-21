@@ -33,7 +33,9 @@ public record TxResult(Status status, Transaction tx, Reject reason) {
         /** Objednané mince ešte nedorazili. */
         NOT_READY,
         /** Objednávka neexistuje alebo patrí inému klientovi. */
-        NO_ORDER;
+        NO_ORDER,
+        /** Hráč nemá v inventári mince na zadaný vklad. */
+        NOT_ENOUGH_COINS;
 
         public String translationKey() {
             return "realms_economy.reject." + name().toLowerCase(java.util.Locale.ROOT);

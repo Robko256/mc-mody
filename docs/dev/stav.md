@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – míľnik 2, pripomienky zakladateľa (vetva `claude/project-thread-fi98at`, PR #4)
+**Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa.
+**Zadanie:** bankomat na dva bloky, dlhší výpis, sumu napísať (nie len klikať), bloky „bez duše“.
+**Zmeny:** `content/AtmBlock` (dvojblok ako dvere, loot len zo spodnej polovice), nové modely a textúry cez `tools/art/bank_models.py` + headless Blockbench (každá stena vlastná kresba, `parent: block/block`, modely `atm_lower`/`atm_upper`, model predmetu bankomatu s oboma polovicami). Políčko na sumu (`client/AmountInput`, paket `net/AmountRequest` klient → server, server overuje ako tlačidlá): výber, vklad z inventára s vydaním drobných (`BankService.depositFromInventory`), ohlásenie napísanej sumy, cena terminálu. Celý výpis cez okno (50 pohybov, config `records.bank_statement_lines`, posúvanie, zostatok po pohybe). Nové odmietnutie `NOT_ENOUGH_COINS`. GUI pobočky a bankomatu prerobené.
+**Testy:** JUnit OK, GameTesty 13/13 (nové `bank_typed_amounts`, `bank_atm_two_blocks`), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť PR #2, #3, #4; potom míľnik 3 (trh v meste, trhovisko, nástenka).
+
 ## 2026-12-20 – Fáza 1, míľnik 2: Mestská banka, bankomat, terminál (vetva `claude/project-thread-fi98at`)
 **Stav:** hotové a otestované automaticky, screenshoty z hry v SK aj EN. Čaká sa na vizuálne schválenie a herný test zakladateľa ([návod](test-milnik-2.md)). Rozhodnutia a návrhy sú v [docs/economy/21](../economy/21-milnik-2-banka.md). Vetva stojí nad PR #2 a #3.
 

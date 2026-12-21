@@ -32,9 +32,7 @@ import sk.realms.economy.menu.BankMenu;
  */
 public class BankMachineBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<BankMachineBlock> BRANCH_CODEC = simpleCodec(p -> new BankMachineBlock(BankMenu.Mode.BRANCH, p));
-    public static final MapCodec<BankMachineBlock> ATM_CODEC = simpleCodec(p -> new BankMachineBlock(BankMenu.Mode.ATM, p));
     private static final VoxelShape BRANCH_SHAPE = Block.box(0, 0, 0, 16, 15, 16);
-    private static final VoxelShape ATM_SHAPE = Block.box(1, 0, 1, 15, 16, 15);
 
     private final BankMenu.Mode mode;
 
@@ -48,7 +46,7 @@ public class BankMachineBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return mode == BankMenu.Mode.ATM ? ATM_CODEC : BRANCH_CODEC;
+        return BRANCH_CODEC;
     }
 
     @Override
@@ -73,7 +71,7 @@ public class BankMachineBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return mode == BankMenu.Mode.ATM ? ATM_SHAPE : BRANCH_SHAPE;
+        return BRANCH_SHAPE;
     }
 
     @Override

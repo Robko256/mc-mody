@@ -21,6 +21,7 @@ import sk.realms.economy.core.BankRules;
 import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.Transaction;
+import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.net.BankSnapshot;
 import sk.realms.economy.world.BankService;
 import sk.realms.economy.world.EconomyService;
@@ -38,6 +39,7 @@ public class BankMenu extends AbstractContainerMenu {
     public static final long[] ATM_AMOUNTS = {10, 20, 50, 100};
     public static final int BUTTON_CARD = 5;
     public static final int BUTTON_TERMINAL = 6;
+    /** Ohlásenie pevnej sumy {@link #ORDER_AMOUNT} (staré tlačidlo; v GUI sa ohlasuje napísaná suma). */
     public static final int BUTTON_ORDER = 7;
     public static final int BUTTON_COLLECT = 8;
     public static final int BUTTON_CANCEL = 9;
@@ -60,6 +62,8 @@ public class BankMenu extends AbstractContainerMenu {
         }
     };
     private BankSnapshot snapshot;
+    /** Len na klientovi: slot je skrytý, kým je otvorený celý výpis (prekrýva ho). */
+    private boolean coinSlotHidden;
     private EconomyService.Outcome lastOutcome;
 
     /** Klientsky konštruktor. */
@@ -77,6 +81,11 @@ public class BankMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
                 return stack.getItem() instanceof CoinItem;
             }
+
+            @Override
+            public boolean isActive() {
+                return !coinSlotHidden;
+            }
         });
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
     }
@@ -88,6 +97,8 @@ public class BankMenu extends AbstractContainerMenu {
     public BankSnapshot snapshot() { return snapshot; }
 
     public void applySnapshot(BankSnapshot snapshot) { this.snapshot = snapshot; }
+
+    public void setCoinSlotHidden(boolean hidden) { this.coinSlotHidden = hidden; }
 
     @Override
     public boolean clickMenuButton(Player clicker, int buttonId) {
@@ -110,6 +121,29 @@ public class BankMenu extends AbstractContainerMenu {
             lastOutcome = BankService.cancelLatestOrder(sp);
         } else {
             return false;
+        }
+        broadcastChanges();
+        sendSnapshot(sp);
+        return true;
+    }
+
+    /**
+     * Akcia s napísanou sumou (výber, vklad z inventára, ohlásenie). Rovnaké pravidlá ako tlačidlá: limity bankomatu,
+     * okamžitý limit pobočky, karta, zostatok – všetko overí {@link BankService} a kniha.
+     */
+    public boolean typedAction(ServerPlayer sp, int action, long amount) {
+        if (!stillValid(sp) || amount <= 0) return false;
+        boolean atm = mode == Mode.ATM;
+        switch (action) {
+            case AmountRequest.WITHDRAW -> lastOutcome = atm ? BankService.withdrawAtAtm(sp, amount) : BankService.withdrawAtBranch(sp, amount);
+            case AmountRequest.DEPOSIT -> lastOutcome = BankService.depositFromInventory(sp, amount, atm);
+            case AmountRequest.ORDER -> {
+                if (atm) return false;
+                lastOutcome = BankService.orderCash(sp, amount);
+            }
+            default -> {
+                return false;
+            }
         }
         broadcastChanges();
         sendSnapshot(sp);
@@ -147,7 +181,7 @@ public class BankMenu extends AbstractContainerMenu {
         List<BankSnapshot.Order> orders = new ArrayList<>();
         for (CommercialBank.CashOrder o : bank.ordersOf(owner)) orders.add(new BankSnapshot.Order(o.id(), o.amount(), o.readyDay()));
         List<BankSnapshot.Line> lines = new ArrayList<>();
-        for (Transaction tx : state.ledger().statement(account.id(), EconomyConfig.statementLines())) {
+        for (Transaction tx : state.ledger().statement(account.id(), EconomyConfig.bankStatementLines())) {
             lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(account.id())));
         }
         EconomyService.Outcome o = lastOutcome;

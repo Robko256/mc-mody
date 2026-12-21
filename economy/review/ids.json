@@ -54,7 +54,7 @@
     "Výber 500 zl.",
     "Vydať kartu",
     "Vydať terminál",
-    "Ohlásiť 1 000 zl.",
+    "Ohlásiť (napísaná suma)",
     "Vyzdvihnúť",
     "Zrušiť výber"
   ],
@@ -69,11 +69,11 @@
     },
     {
       "id": "C",
-      "name": "Výber hotovosti (bez ohlásenia do 500 zl.)"
+      "name": "Suma: políčko na písanie, Vybrať / Vložiť / Ohlásiť a rýchly výber"
     },
     {
       "id": "D",
-      "name": "Výpis z účtu"
+      "name": "Výpis z účtu (krátky) a tlačidlo Celý výpis s posúvaním"
     },
     {
       "id": "E",
@@ -107,11 +107,11 @@
     },
     {
       "id": "C",
-      "name": "Výber kartou a denný limit"
+      "name": "Suma: políčko na písanie, Vybrať / Vložiť a rýchly výber"
     },
     {
       "id": "D",
-      "name": "Výpis z účtu"
+      "name": "Výpis z účtu (krátky) a tlačidlo Celý výpis s posúvaním"
     },
     {
       "id": "E",

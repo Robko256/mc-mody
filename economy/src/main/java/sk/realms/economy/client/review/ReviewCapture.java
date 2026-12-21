@@ -34,6 +34,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -49,6 +50,7 @@ import sk.realms.economy.core.BuybackRule;
 import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.menu.BankMenu;
+import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.menu.TerminalMenu;
 import sk.realms.economy.world.EconomyService;
@@ -127,15 +129,20 @@ public final class ReviewCapture {
         for (int i = 0; i < blocks.size(); i++) {
             Identifier id = blocks.get(i);
             int x = i * 6;
+            boolean tall = id.equals(EconomyContent.ATM.getId());
+            boolean facing = BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().hasProperty(HorizontalDirectionalBlock.FACING);
             command("fill " + (x - 2) + " -60 -3 " + (x + 2) + " -56 3 minecraft:air",
-                    "setblock " + x + " -60 0 " + id + "[facing=south]",
-                    "setblock " + x + " -60 0 " + id);
+                    "setblock " + x + " -60 0 " + id + (facing ? "[facing=south]" : ""));
+            if (tall) command("setblock " + x + " -59 0 " + id + "[facing=south,half=upper]");
             client("skryť HUD", mc -> mc.options.hideGui = true);
-            view(id, "south", "Pohľad z juhu", x + 0.5, 2.7, 180, 25);
-            view(id, "east", "Pohľad z východu", x + 3.2, 0.5, 90, 25);
-            view(id, "north", "Pohľad zo severu", x + 0.5, -1.7, 0, 25);
-            view(id, "west", "Pohľad zo západu", x - 2.2, 0.5, -90, 25);
-            view(id, "top", "Šikmo zhora", x + 2.4, 2.4, 135, 40);
+            // Dvojblok (bankomat) fotí z väčšej diaľky a menej zhora, aby bol celý v zábere.
+            double d = tall ? 3.4 : 2.2;
+            float pitch = tall ? 12 : 25;
+            view(id, "south", "Pohľad z juhu", x + 0.5, 0.5 + d, 180, pitch);
+            view(id, "east", "Pohľad z východu", x + 0.5 + d, 0.5, 90, pitch);
+            view(id, "north", "Pohľad zo severu", x + 0.5, 0.5 - d, 0, pitch);
+            view(id, "west", "Pohľad zo západu", x + 0.5 - d, 0.5, -90, pitch);
+            view(id, "top", "Šikmo zhora", x + 0.5 + d * 0.85, 0.5 + d * 0.85, 135, tall ? 30 : 40);
         }
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
 
@@ -190,7 +197,8 @@ public final class ReviewCapture {
         BlockPos shop = new BlockPos(12, -60, 0);
         command("fill -2 -60 -3 14 -56 3 minecraft:air",
                 "setblock 0 -60 0 " + EconomyContent.BANK_COUNTER.getId() + "[facing=south]",
-                "setblock 4 -60 0 " + EconomyContent.ATM.getId() + "[facing=south]");
+                "setblock 4 -60 0 " + EconomyContent.ATM.getId() + "[facing=south]",
+                "setblock 4 -59 0 " + EconomyContent.ATM.getId() + "[facing=south,half=upper]");
         // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 zl.
         server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.EMERALD, 32)));
 
@@ -202,6 +210,13 @@ public final class ReviewCapture {
         guiShot("bank_counter", "start", "Prepážka Mestskej banky – zostatok z výkupu CB, bez karty", null, null);
         button(3);
         guiShot("bank_counter", "withdrawn", "Výber 100 zl. z trezoru banky", 3, null);
+        typeAmount("37");
+        guiShot("bank_counter", "typed", "Napísaná suma 37 zl. v políčku", null, "Hráč napíše 37");
+        submit(AmountRequest.WITHDRAW);
+        guiShot("bank_counter", "typed_withdrawn", "Výber napísanej sumy 37 zl.", null, "Hráč stlačí „Vybrať“");
+        typeAmount("25");
+        submit(AmountRequest.DEPOSIT);
+        guiShot("bank_counter", "typed_deposited", "Vklad napísanej sumy 25 zl. z mincí v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
         input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
         guiShot("bank_counter", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
         button(BankMenu.BUTTON_DEPOSIT);
@@ -215,12 +230,23 @@ public final class ReviewCapture {
         guiShot("bank_counter", "card_issued", "Vydaná platobná karta (poplatok)", BankMenu.BUTTON_CARD, null);
         button(BankMenu.BUTTON_TERMINAL);
         guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", BankMenu.BUTTON_TERMINAL, null);
-        button(BankMenu.BUTTON_ORDER);
-        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 000 zl. – suma zablokovaná, mince zajtra", BankMenu.BUTTON_ORDER, null);
+        typeAmount("1200");
+        submit(AmountRequest.ORDER);
+        guiShot("bank_counter", "order_placed", "Ohlásený výber napísanej sumy 1 200 zl. – suma zablokovaná, mince zajtra", null, "Hráč napíše 1200 a stlačí „Ohlásiť“");
         button(BankMenu.BUTTON_COLLECT);
         guiShot("bank_counter", "order_not_ready", "Vyzdvihnutie v ten istý deň (tlačidlo neaktívne)", null, "Hráč skúsi vyzdvihnúť hneď");
         button(BankMenu.BUTTON_CANCEL);
         guiShot("bank_counter", "order_cancelled", "Zrušený ohlásený výber – peniaze späť na účte", BankMenu.BUTTON_CANCEL, null);
+        // Viac pohybov, aby sa dal ukázať posúvaný celý výpis.
+        for (int i = 1; i <= 6; i++) {
+            sendAmount(AmountRequest.WITHDRAW, 10L * i);
+            sendAmount(AmountRequest.DEPOSIT, 5L * i);
+        }
+        statement(true, 0);
+        guiShot("bank_counter", "statement_full", "Celý výpis: deň, pohyb, suma a zostatok po pohybe", null, "Hráč klikne „Celý výpis“");
+        statement(true, 10);
+        guiShot("bank_counter", "statement_scrolled", "Celý výpis posunutý kolieskom na staršie pohyby", null, "Hráč posunie kolieskom");
+        statement(false, 0);
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(atm, "bankomat", BankScreen.class);
@@ -228,6 +254,9 @@ public final class ReviewCapture {
         button(4);
         button(4);
         guiShot("atm", "withdrawn", "Dva výbery po 100 zl.", 4, null);
+        typeAmount("35");
+        submit(AmountRequest.WITHDRAW);
+        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 35 zl. kartou", null, "Hráč napíše 35 a stlačí „Vybrať“");
         button(4);
         button(4);
         guiShot("atm", "limit", "Denný limit bankomatu vyčerpaný", 4, null);
@@ -257,6 +286,17 @@ public final class ReviewCapture {
         button(4);
         button(4);
         guiShot("payment_terminal", "owner_price", "Cena nastavená na 120 zl. (+100, +10, +10)", 4, null);
+        client("napísať cenu", mc -> {
+            if (mc.screen instanceof TerminalScreen t) t.setTypedPrice("249");
+        });
+        waitTicks(5);
+        guiShot("payment_terminal", "owner_typing", "Majiteľ píše cenu 249 zl.", null, "Hráč napíše 249");
+        client("nastaviť cenu", mc -> {
+            if (mc.screen instanceof TerminalScreen t) t.setTyped();
+        });
+        waitTicks(10);
+        guiShot("payment_terminal", "owner_typed", "Napísaná cena 249 zl. nastavená", null, "Hráč stlačí „Nastaviť“");
+        sendAmount(AmountRequest.PRICE, 120);
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(shop, "terminál – zákazník", TerminalScreen.class);
@@ -344,6 +384,38 @@ public final class ReviewCapture {
             if (player.containerMenu instanceof BankMenu menu) menu.getSlot(0).set(stack.get());
         });
         waitTicks(10);
+    }
+
+    private void typeAmount(String value) {
+        client("napísať " + value, mc -> {
+            if (mc.screen instanceof BankScreen b) b.setTypedAmount(value);
+        });
+        waitTicks(5);
+    }
+
+    /** Stlačí tlačidlo pri políčku sumy (Vybrať / Vložiť / Ohlásiť). */
+    private void submit(int action) {
+        client("odoslať sumu", mc -> {
+            if (mc.screen instanceof BankScreen b) b.typed(action);
+        });
+        waitTicks(10);
+    }
+
+    /** Rovnaký paket, aký pošle tlačidlo pri políčku sumy. */
+    private void sendAmount(int action, long amount) {
+        client("odoslať sumu " + amount, mc -> net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
+                new AmountRequest(mc.player.containerMenu.containerId, action, amount)));
+        waitTicks(10);
+    }
+
+    private void statement(boolean open, int scroll) {
+        client("výpis " + open + " " + scroll, mc -> {
+            if (mc.screen instanceof BankScreen b) {
+                b.openStatement(open);
+                for (int i = 0; i < scroll; i++) b.mouseScrolled(0, 0, 0, -1);
+            }
+        });
+        waitTicks(5);
     }
 
     private void button(int id) {

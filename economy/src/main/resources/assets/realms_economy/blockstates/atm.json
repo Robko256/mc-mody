@@ -1,18 +1,33 @@
 {
   "variants": {
-    "facing=north": {
-      "model": "realms_economy:block/atm"
+    "facing=north,half=lower": {
+      "model": "realms_economy:block/atm_lower"
     },
-    "facing=east": {
-      "model": "realms_economy:block/atm",
+    "facing=east,half=lower": {
+      "model": "realms_economy:block/atm_lower",
       "y": 90
     },
-    "facing=south": {
-      "model": "realms_economy:block/atm",
+    "facing=south,half=lower": {
+      "model": "realms_economy:block/atm_lower",
       "y": 180
     },
-    "facing=west": {
-      "model": "realms_economy:block/atm",
+    "facing=west,half=lower": {
+      "model": "realms_economy:block/atm_lower",
+      "y": 270
+    },
+    "facing=north,half=upper": {
+      "model": "realms_economy:block/atm_upper"
+    },
+    "facing=east,half=upper": {
+      "model": "realms_economy:block/atm_upper",
+      "y": 90
+    },
+    "facing=south,half=upper": {
+      "model": "realms_economy:block/atm_upper",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "realms_economy:block/atm_upper",
       "y": 270
     }
   }

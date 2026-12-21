@@ -27,6 +27,9 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
     public record Line(long day, int type, long net) {
     }
 
+    /** Horná hranica riadkov výpisu v jednom pakete (ochrana klienta pred nezmyselnou dĺžkou). */
+    public static final int MAX_LINES = 100;
+
     public static final Type<BankSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "bank_snapshot"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BankSnapshot> STREAM_CODEC = StreamCodec.of(BankSnapshot::write, BankSnapshot::read);
@@ -77,7 +80,7 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         int orderCount = Math.min(buf.readVarInt(), 16);
         List<Order> orders = new ArrayList<>(orderCount);
         for (int i = 0; i < orderCount; i++) orders.add(new Order(buf.readVarLong(), buf.readVarLong(), buf.readVarLong()));
-        int lines = Math.min(buf.readVarInt(), 32);
+        int lines = Math.min(buf.readVarInt(), MAX_LINES);
         List<Line> statement = new ArrayList<>(lines);
         for (int i = 0; i < lines; i++) statement.add(new Line(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
         return new BankSnapshot(id, mode, day, balance, card, cardNumber, atmRemaining, atmLimit, instant, cardFee, terminalFee, input,

@@ -88,6 +88,17 @@ public class TerminalMenu extends AbstractContainerMenu {
         return true;
     }
 
+    /** Vlastník napísal cenu do políčka. Cudzí hráč cenu meniť nesmie. */
+    public boolean typedPrice(ServerPlayer sp, long price) {
+        if (!stillValid(sp)) return false;
+        PaymentTerminalBlockEntity be = terminal();
+        if (be == null || !isOwner(sp, be)) return false;
+        be.setPrice(price);
+        lastOutcome = null;
+        sendSnapshot(sp);
+        return true;
+    }
+
     /** Server pošle zákazníkovi aktuálnu cenu; jedine túto cenu potom zákazník môže zaplatiť. */
     public void sendSnapshot(ServerPlayer sp) {
         TerminalSnapshot s = buildSnapshot(sp);

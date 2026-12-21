@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "realms_economy:block/atm"
+    "model": "realms_economy:item/atm"
   }
 }

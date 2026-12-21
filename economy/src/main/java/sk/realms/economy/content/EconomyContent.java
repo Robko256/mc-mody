@@ -55,8 +55,8 @@ public final class EconomyContent {
             p -> new BankMachineBlock(BankMenu.Mode.BRANCH, p),
             p -> p.mapColor(MapColor.WOOD).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> BANK_COUNTER_ITEM = ITEMS.registerSimpleBlockItem(BANK_COUNTER);
-    public static final DeferredBlock<BankMachineBlock> ATM = BLOCKS.registerBlock("atm",
-            p -> new BankMachineBlock(BankMenu.Mode.ATM, p),
+    public static final DeferredBlock<AtmBlock> ATM = BLOCKS.registerBlock("atm",
+            AtmBlock::new,
             p -> p.mapColor(MapColor.STONE).strength(3.5F, 9.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion());
     public static final DeferredItem<BlockItem> ATM_ITEM = ITEMS.registerSimpleBlockItem(ATM);
     public static final DeferredBlock<PaymentTerminalBlock> PAYMENT_TERMINAL = BLOCKS.registerBlock("payment_terminal",

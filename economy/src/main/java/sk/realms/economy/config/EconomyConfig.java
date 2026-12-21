@@ -18,6 +18,7 @@ public final class EconomyConfig {
     public static final ModConfigSpec.IntValue JOURNAL_LIMIT;
     public static final ModConfigSpec.IntValue EVENT_LIMIT;
     public static final ModConfigSpec.IntValue STATEMENT_LINES;
+    public static final ModConfigSpec.IntValue BANK_STATEMENT_LINES;
     public static final ModConfigSpec.LongValue CARD_FEE;
     public static final ModConfigSpec.LongValue TERMINAL_FEE;
     public static final ModConfigSpec.IntValue PAYMENT_FEE_BPS;
@@ -62,6 +63,8 @@ public final class EconomyConfig {
         JOURNAL_LIMIT = b.comment("Koľko posledných transakcií uchovať v histórii.").defineInRange("journal_limit", 20_000, 100, 1_000_000);
         EVENT_LIMIT = b.comment("Koľko posledných ekonomických udalostí uchovať (pre nástenku a noviny).").defineInRange("event_limit", 2_000, 100, 100_000);
         STATEMENT_LINES = b.comment("Počet riadkov výpisu v pokladni.").defineInRange("statement_lines", 5, 1, 5);
+        BANK_STATEMENT_LINES = b.comment("Koľko posledných pohybov ukáže výpis v Mestskej banke (posúva sa kolieskom).")
+                .defineInRange("bank_statement_lines", 50, 5, 100);
         b.pop();
         SPEC = b.build();
     }
@@ -105,4 +108,6 @@ public final class EconomyConfig {
     public static int journalLimit() { return SPEC.isLoaded() ? JOURNAL_LIMIT.get() : 20_000; }
     public static int eventLimit() { return SPEC.isLoaded() ? EVENT_LIMIT.get() : 2_000; }
     public static int statementLines() { return SPEC.isLoaded() ? STATEMENT_LINES.get() : 5; }
+
+    public static int bankStatementLines() { return SPEC.isLoaded() ? BANK_STATEMENT_LINES.get() : 50; }
 }

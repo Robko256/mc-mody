@@ -2,13 +2,17 @@ package sk.realms.economy.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.content.PaymentTerminalBlockEntity;
 import sk.realms.economy.menu.TerminalMenu;
+import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.net.TerminalSnapshot;
 
 /**
@@ -26,6 +30,8 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
 
     private final Button[] stepButtons = new Button[TerminalMenu.STEPS.length];
     private Button resetButton;
+    private Button setPriceButton;
+    private EditBox priceBox;
     private Button payButton;
 
     public TerminalScreen(TerminalMenu menu, Inventory inventory, Component title) {
@@ -43,11 +49,37 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
             stepButtons[i] = addRenderableWidget(Button.builder(Component.literal((step > 0 ? "+" : "") + step), b -> click(id))
                     .bounds(leftPos + 8 + i * 30, topPos + 74, 28, 14).build());
         }
+        // Majiteľ môže cenu aj napísať.
+        String old = priceBox == null ? "" : priceBox.getValue();
+        priceBox = addRenderableWidget(AmountInput.create(font, leftPos + 9, topPos + 93, 56, 12));
+        priceBox.setValue(old);
+        priceBox.setResponder(v -> refreshButtons());
+        setPriceButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.set_price"), b -> setTyped())
+                .bounds(leftPos + 69, topPos + 92, 58, 14).build());
         resetButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.reset"), b -> click(TerminalMenu.BUTTON_RESET))
-                .bounds(leftPos + 8, topPos + 92, 88, 14).build());
+                .bounds(leftPos + 130, topPos + 92, 58, 14).build());
         payButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.pay"), b -> click(TerminalMenu.BUTTON_PAY))
                 .bounds(leftPos + 8, topPos + 74, 180, 20).build());
         refreshButtons();
+    }
+
+    /** Pre scenár screenshotov: napíše cenu do políčka. */
+    public void setTypedPrice(String value) {
+        priceBox.setValue(value);
+        priceBox.setFocused(true);
+        refreshButtons();
+    }
+
+    /** Rovnaké ako stlačenie „Nastaviť“. */
+    public void setTyped() {
+        AmountInput.send(menu.containerId, AmountRequest.PRICE, AmountInput.value(priceBox));
+        priceBox.setValue("");
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (priceBox != null && AmountInput.consumesKey(priceBox, event)) return true;
+        return super.keyPressed(event);
     }
 
     private void click(int buttonId) {
@@ -66,6 +98,10 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         boolean owner = s != null && s.owner();
         for (Button b : stepButtons) b.visible = owner;
         resetButton.visible = owner;
+        priceBox.visible = owner;
+        setPriceButton.visible = owner;
+        long typed = AmountInput.value(priceBox);
+        setPriceButton.active = owner && typed > 0 && typed <= PaymentTerminalBlockEntity.MAX_PRICE;
         payButton.visible = s != null && !owner;
         payButton.active = s != null && !owner && s.registered() && !s.paid() && s.cardOk() && s.price() > 0 && s.balance() >= s.price();
     }
@@ -92,7 +128,7 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         if (!s.registered()) {
             text(graphics, Component.translatable("realms_economy.reject.terminal_invalid"), 8, 99, 180, RED);
         } else if (s.owner()) {
-            text(graphics, Component.translatable("realms_economy.terminal.owner_hint"), 100, 95, 88, INK_SOFT);
+            if (s.messageKey().isEmpty()) text(graphics, Component.translatable("realms_economy.terminal.owner_hint"), 8, 114, 180, INK_SOFT);
         } else {
             Component card = s.cardOk()
                     ? Component.translatable("realms_economy.terminal.balance", CounterScreen.money(s.balance()))
