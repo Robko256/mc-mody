@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:book",
+    "F": "#minecraft:wool",
+    "P": "#minecraft:planks",
+    "L": "#minecraft:logs"
+  },
+  "pattern": [
+    "FBF",
+    "PPP",
+    "L L"
+  ],
+  "result": {
+    "id": "realms_civilization:town_hall"
+  }
+}

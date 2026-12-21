@@ -1,0 +1,84 @@
+package sk.realms.civilization;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+import sk.realms.civilization.config.CivilizationConfig;
+import sk.realms.civilization.content.CivContent;
+import sk.realms.civilization.content.TownHallBlock;
+import sk.realms.civilization.content.WarehouseBlock;
+import sk.realms.civilization.dev.CivGameTests;
+import sk.realms.civilization.net.CivNetwork;
+import sk.realms.civilization.world.CitizenEntity;
+import sk.realms.civilization.world.CivilizationService;
+
+/**
+ * Vstupný bod modu REALMS Civilization.
+ *
+ * <p>Míľnik C1 – založenie osady: radnica (stred územia), kronika, centrálny sklad, dvaja zakladajúci obyvatelia,
+ * bývanie podľa postelí, denná spotreba jedla a príchod nových obyvateľov. Bez povinnej závislosti na Economy.</p>
+ */
+@Mod(RealmsCivilization.MODID)
+public final class RealmsCivilization {
+    public static final String MODID = "realms_civilization";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public RealmsCivilization(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, CivilizationConfig.SPEC);
+        CivContent.register(modBus);
+        CivGameTests.register(modBus);
+        modBus.addListener(CivNetwork::register);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, RealmsCivilization::onPlace);
+        NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsCivilization::onBreak);
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
+            if (e.getEntity() instanceof CitizenEntity c && e.getLevel() instanceof ServerLevel sl && !CivilizationService.acceptBody(sl, c)) {
+                e.setCanceled(true);
+            }
+        });
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            sk.realms.civilization.client.CivClient.init(modBus);
+        }
+        LOGGER.info("REALMS Civilization načítaný (míľnik C1: založenie osady).");
+    }
+
+    /** Radnicu nemožno položiť tam, kde by vznikla neplatná osada; postele a sklady v území sa hneď započítajú. */
+    private static void onPlace(BlockEvent.EntityPlaceEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level)) return;
+        var block = e.getPlacedBlock().getBlock();
+        if (block instanceof TownHallBlock && e.getEntity() instanceof ServerPlayer player) {
+            String problem = CivilizationService.placementProblem(player, e.getPos(), CivilizationConfig.territoryRadius());
+            if (problem != null) {
+                e.setCanceled(true);
+                player.sendSystemMessage(Component.translatable(problem));
+            }
+        } else if (block instanceof net.minecraft.world.level.block.BedBlock) {
+            CivilizationService.markRescan(level, e.getPos());
+        }
+    }
+
+    private static void onBreak(BreakBlockEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)) return;
+        var block = e.getState().getBlock();
+        if ((block instanceof TownHallBlock || block instanceof WarehouseBlock) && !CivilizationService.mayBreak(player, e.getPos())) {
+            e.setCanceled(true);
+            e.setNotifyClient(true);
+            player.sendSystemMessage(Component.translatable("realms_civilization.break.not_owner"));
+        } else if (block instanceof net.minecraft.world.level.block.BedBlock) {
+            CivilizationService.markRescan(level, e.getPos());
+        }
+    }
+}

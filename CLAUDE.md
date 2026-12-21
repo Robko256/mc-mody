@@ -4,14 +4,14 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 
 ## Stav
 - Aktuálne: **Economy (MAGNÁT)** – Fáza 1: míľnik 1 (peniaze, kniha, CB, výkup) schválený; míľnik 2 (Mestská banka: prepážka so službami, dvojblokový bankomat s hotovosťou, farebná platobná karta, terminál s napísanou cenou, celý výpis) hotový, čaká na schválenie; potom budova CB zo základného kameňa. Ďalšie míľniky len podľa zadania zakladateľa.
-- Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
+- **Civilization** (mod `realms_civilization`, `civilization/`): míľnik C1 Založenie osady hotový, čaká na schválenie ([docs/civilization/12](docs/civilization/12-milnik-c1-osada.md)). Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
 - Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
-- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
+- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika
 - Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25 (Temurin, `/opt/jdk-25`), Gradle 9.2.1 wrapper, ModDevGradle 2.0.151. Cieľovú verziu MC nemeň bez súhlasu zakladateľa.

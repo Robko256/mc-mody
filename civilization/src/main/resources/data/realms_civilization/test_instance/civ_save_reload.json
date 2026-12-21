@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "realms_civilization:civ_save_reload",
+  "max_ticks": 60,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_civilization:plot"
+}

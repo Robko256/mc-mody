@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – Civilization C1: Založenie osady (vetva `claude/project-thread-htyv1o`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN (25 + 25, texty nepretekajú). Čaká na schválenie zakladateľa. Popis: [docs/civilization/12](../civilization/12-milnik-c1-osada.md).
+**Zmeny:** nový mod `civilization/` (`realms_civilization`): radnica, sklad, kronika, obyvatelia (vlastný renderer, 12 vzhľadov), bývanie z postelí, jedlo, príchod obyvateľov, obrazovka radnice, `api/CivilizationApi`. Modely a textúry `tools/art/civ_assets.py`, scenár snímok v `client/review/ReviewCapture`, náhľad `tools/review/civ_artifact.py`. Economy nezmenené.
+**Testy:** JUnit 11/11, GameTesty 8/8 (`./gradlew :civilization:runGameTestServer`), build OK.
+**Ďalší krok:** po schválení C2 (staviteľ a prvý dom zo skladu).
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.
