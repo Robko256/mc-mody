@@ -156,7 +156,19 @@ public final class CompanyRegistry implements CompanyApi {
     public CompanyReport currentPeriod(String companyId, long day) {
         Book book = books.get(companyId);
         if (book == null) return null;
-        return buildReport(companyId, book, book.periodStart, Math.max(book.periodStart, day));
+        CompanyReport r = buildReport(companyId, book, book.periodStart, Math.max(book.periodStart, day));
+        // Mzdy sa vyplácajú až na konci obdobia; rozpracované obdobie ukáže, koľko už firma dlhuje.
+        long accrued = 0;
+        for (Employment e : book.employees) accrued += earned(e, book, day + 1);
+        if (accrued == 0) return r;
+        return new CompanyReport(r.companyId(), r.fromDay(), r.toDay(), r.revenue(), r.wages() + accrued, r.costs(), r.ownerNet(),
+                r.balanceEnd(), r.dailyProfit(), r.headcount(), r.unpaidWages(), r.verdict());
+    }
+
+    /** Mzda, ktorú zamestnanec zarobil v tomto období za dni pred dňom {@code untilDay}. */
+    private static long earned(Employment e, Book book, long untilDay) {
+        long days = untilDay - Math.max(e.hiredDay(), book.periodStart);
+        return days <= 0 ? 0 : e.dailyCost() * days;
     }
 
     public Book book(String companyId) { return books.get(companyId); }
@@ -288,7 +300,10 @@ public final class CompanyRegistry implements CompanyApi {
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (employment.payeeAccountId().equals(c.accountId())) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
         Book book = books.get(companyId);
-        boolean replaced = book.employees.removeIf(e -> e.employeeId().equals(employment.employeeId()));
+        // Zmena počtu alebo mzdy: doterajšie odpracované dni sa vyplatia podľa starej mzdy, nová platí odo dňa zmeny.
+        List<Employment> old = book.employees.stream().filter(e -> e.employeeId().equals(employment.employeeId())).toList();
+        settle(c, old, book, day, day);
+        boolean replaced = book.employees.removeAll(old) && !old.isEmpty();
         book.employees.add(employment);
         events.record(day, replaced ? "employee_updated" : "employee_hired", EventVisibility.PRIVATE, c.accountId(),
                 employment.dailyWage(), Map.of("company", companyId, "employee", employment.employeeId(),
@@ -301,9 +316,11 @@ public final class CompanyRegistry implements CompanyApi {
         Company c = companies.get(companyId);
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         Book book = books.get(companyId);
-        if (!book.employees.removeIf(e -> e.employeeId().equals(employeeId))) {
-            return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
-        }
+        Employment gone = book.employees.stream().filter(e -> e.employeeId().equals(employeeId)).findFirst().orElse(null);
+        if (gone == null) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        // Pri odchode dostane zamestnanec mzdu za odpracované dni tohto obdobia (ak na ňu firma má).
+        settle(c, List.of(gone), book, day, day);
+        book.employees.remove(gone);
         book.unpaidStreak.remove(employeeId);
         events.record(day, "employee_dismissed", EventVisibility.PRIVATE, c.accountId(), 0,
                 Map.of("company", companyId, "employee", employeeId));
@@ -315,6 +332,8 @@ public final class CompanyRegistry implements CompanyApi {
         Company c = companies.get(companyId);
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        Book openBook = books.get(companyId);
+        settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ledger.balance(c.accountId());
         TxResult tx = null;
         if (balance > 0) {
@@ -337,26 +356,44 @@ public final class CompanyRegistry implements CompanyApi {
     // ------------------------------------------------------------------ denná dávka
 
     /**
-     * Nový herný deň: vyplatí mzdy za predchádzajúci deň a po uplynutí obdobia uzavrie výsledok.
+     * Nový herný deň: na konci obdobia (raz za {@code periodDays}, predvolene 7 dní) vyplatí mzdy za odpracované dni
+     * a uzavrie výsledok. Sadzba mzdy je za deň, výplata týždenná (zakladateľ 21.12.2026).
      * Cena: O(firmy + zamestnanci), žiadne prehľadávanie denníka transakcií.
      */
     public void onNewDay(long newDay) {
         for (Company c : List.copyOf(companies.values())) {
             if (!c.active()) continue;
             Book book = books.get(c.id());
-            payWages(c, book, newDay);
-            if (newDay - book.periodStart >= rules.periodDays()) closePeriod(c, book, newDay);
+            if (newDay - book.periodStart >= rules.periodDays()) {
+                payWages(c, book, newDay);
+                closePeriod(c, book, newDay);
+            }
         }
     }
 
-    private void payWages(Company c, Book book, long day) {
-        if (book.employees.isEmpty()) return;
+    /** Výplata: mzdy za obdobie zaúčtované v jeho poslednom dni, aby patrili do výsledku toho obdobia. */
+    private void payWages(Company c, Book book, long newDay) {
+        List<Employment> quitting = settle(c, List.copyOf(book.employees), book, newDay, newDay - 1);
+        for (Employment e : quitting) {
+            book.employees.remove(e);
+            book.unpaidStreak.remove(e.employeeId());
+            events.record(newDay, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
+                    Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
+        }
+    }
+
+    /**
+     * Vyplatí zamestnancom mzdu za dni obdobia pred {@code untilDay} jednou transakciou (dátum {@code bookDay}).
+     * Čo firma nezaplatí, zapíše sa ako nezaplatené; vráti NPC, ktorí kvôli tomu odchádzajú.
+     */
+    private List<Employment> settle(Company c, List<Employment> who, Book book, long untilDay, long bookDay) {
+        List<Employment> quitting = new ArrayList<>();
+        if (who.isEmpty()) return quitting;
         long available = ledger.balance(c.accountId());
         List<Leg> legs = new ArrayList<>();
         long unpaid = 0;
-        List<Employment> quitting = new ArrayList<>();
-        for (Employment e : book.employees) {
-            long cost = e.dailyCost();
+        for (Employment e : who) {
+            long cost = earned(e, book, untilDay);
             if (cost == 0) continue;
             if (cost <= available && ledger.hasAccount(e.payeeAccountId())) {
                 legs.add(new Leg(c.accountId(), e.payeeAccountId(), cost));
@@ -365,20 +402,15 @@ public final class CompanyRegistry implements CompanyApi {
             } else {
                 unpaid += cost;
                 int streak = book.unpaidStreak.merge(e.employeeId(), 1, Integer::sum);
-                if (e.npc() && streak >= rules.unpaidDaysToQuit()) quitting.add(e);
+                if (e.npc() && streak >= rules.unpaidPaydaysToQuit()) quitting.add(e);
             }
         }
-        if (!legs.isEmpty()) ledger.post(TxType.WAGE, legs, "wages:" + c.id(), "", day, 0);
+        if (!legs.isEmpty()) ledger.post(TxType.WAGE, legs, "wages:" + c.id(), "", bookDay, 0);
         if (unpaid > 0) {
-            book.days.computeIfAbsent(day, d -> new DayTotals()).unpaid += unpaid;
-            events.record(day, "wages_unpaid", EventVisibility.PRIVATE, c.accountId(), unpaid, Map.of("company", c.id()));
+            book.days.computeIfAbsent(bookDay, d -> new DayTotals()).unpaid += unpaid;
+            events.record(bookDay, "wages_unpaid", EventVisibility.PRIVATE, c.accountId(), unpaid, Map.of("company", c.id()));
         }
-        for (Employment e : quitting) {
-            book.employees.remove(e);
-            book.unpaidStreak.remove(e.employeeId());
-            events.record(day, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
-                    Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
-        }
+        return quitting;
     }
 
     private void closePeriod(Company c, Book book, long newDay) {

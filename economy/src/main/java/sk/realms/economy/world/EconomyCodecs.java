@@ -12,6 +12,7 @@ import sk.realms.economy.core.Account;
 import sk.realms.economy.core.AccountKind;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.core.CentralBank;
+import sk.realms.economy.core.CityMarket;
 import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.EconomicEvent;
 import sk.realms.economy.core.EconomyState;
@@ -85,8 +86,14 @@ public final class EconomyCodecs {
             l -> new LedgerData(new ArrayList<>(l.accounts()), l.journal(), l.nextTxId(), new LinkedHashMap<>(l.processedRequests())));
 
     private record CentralBankData(int rate, long window, Map<String, Integer> sold, Map<String, List<Long>> stats,
-                                   Map<String, Long> loans, long today) {
+                                   Map<String, Long> loans, long today, List<CentralBank.RateRecord> rates) {
     }
+
+    public static final Codec<CentralBank.RateRecord> RATE_RECORD = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.fieldOf("day").forGetter(CentralBank.RateRecord::day),
+            Codec.INT.fieldOf("rate_bps").forGetter(CentralBank.RateRecord::rateBps),
+            Codec.LONG.optionalFieldOf("inflation_bps", 0L).forGetter(CentralBank.RateRecord::inflationBps)
+    ).apply(i, CentralBank.RateRecord::new));
 
     private static final Codec<CentralBankData> CB_DATA = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("rate_bps").forGetter(CentralBankData::rate),
@@ -94,7 +101,8 @@ public final class EconomyCodecs {
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("sold", Map.of()).forGetter(CentralBankData::sold),
             Codec.unboundedMap(Codec.STRING, Codec.LONG.listOf()).optionalFieldOf("stats", Map.of()).forGetter(CentralBankData::stats),
             Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("loans", Map.of()).forGetter(CentralBankData::loans),
-            Codec.LONG.optionalFieldOf("bought_today", 0L).forGetter(CentralBankData::today)
+            Codec.LONG.optionalFieldOf("bought_today", 0L).forGetter(CentralBankData::today),
+            RATE_RECORD.listOf().optionalFieldOf("rate_history", List.of()).forGetter(CentralBankData::rates)
     ).apply(i, CentralBankData::new));
 
     public static final Codec<CentralBank> CENTRAL_BANK = CB_DATA.xmap(d -> {
@@ -102,12 +110,13 @@ public final class EconomyCodecs {
         Map<String, long[]> stats = new LinkedHashMap<>();
         d.stats().forEach((k, v) -> stats.put(k, new long[] {v.size() > 0 ? v.get(0) : 0, v.size() > 1 ? v.get(1) : 0}));
         cb.restore(d.rate(), d.window(), new HashMap<>(d.sold()), stats, new LinkedHashMap<>(d.loans()), d.today());
+        cb.restoreRateHistory(d.rates());
         return cb;
     }, cb -> {
         Map<String, List<Long>> stats = new LinkedHashMap<>();
         cb.windowStats().forEach((k, v) -> stats.put(k, List.of(v[0], v[1])));
         return new CentralBankData(cb.baseRateBps(), cb.windowIndex(), new HashMap<>(cb.soldInWindow()), stats,
-                new LinkedHashMap<>(cb.loans()), cb.boughtToday());
+                new LinkedHashMap<>(cb.loans()), cb.boughtToday(), cb.rateHistory());
     });
 
     private record EventsData(List<EconomicEvent> events, long nextId) {
@@ -168,8 +177,60 @@ public final class EconomyCodecs {
             b.nextOrderId(), b.feesToday(), b.paymentsToday()), new LinkedHashMap<>(b.cards()), new LinkedHashMap<>(b.terminals()),
             new LinkedHashMap<>(b.atmUsedToday()), new ArrayList<>(b.orders())));
 
-    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank, long lastDay,
-                             Optional<sk.realms.economy.core.company.CompanyRegistry> companies) {
+    // ---------------------------------------------------------------- mestský trh (schéma 3)
+
+    public static final Codec<CityMarket.Order> MARKET_ORDER = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.fieldOf("id").forGetter(CityMarket.Order::id),
+            Codec.STRING.fieldOf("owner").forGetter(CityMarket.Order::owner),
+            Codec.STRING.fieldOf("account").forGetter(CityMarket.Order::account),
+            Codec.STRING.fieldOf("good").forGetter(CityMarket.Order::good),
+            enumCodec(CityMarket.Side.class).fieldOf("side").forGetter(CityMarket.Order::side),
+            Codec.LONG.fieldOf("price").forGetter(CityMarket.Order::price),
+            Codec.LONG.fieldOf("qty").forGetter(CityMarket.Order::qty),
+            Codec.LONG.fieldOf("day").forGetter(CityMarket.Order::day),
+            Codec.LONG.optionalFieldOf("filled", 0L).forGetter(CityMarket.Order::filled),
+            Codec.LONG.optionalFieldOf("settled", 0L).forGetter(CityMarket.Order::settled)
+    ).apply(i, CityMarket.Order::new));
+
+    public static final Codec<CityMarket.DayStat> DAY_STAT = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.fieldOf("day").forGetter(CityMarket.DayStat::day),
+            Codec.LONG.fieldOf("mid").forGetter(CityMarket.DayStat::mid),
+            Codec.LONG.optionalFieldOf("volume", 0L).forGetter(CityMarket.DayStat::volume),
+            Codec.LONG.optionalFieldOf("top_trader", 0L).forGetter(CityMarket.DayStat::topTrader)
+    ).apply(i, CityMarket.DayStat::new));
+
+    private static final Codec<Map<String, Map<String, Long>>> NESTED_LONGS =
+            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.LONG));
+
+    private record MarketData(Map<String, Long> stock, List<CityMarket.Order> orders, Map<String, Map<String, Long>> warehouse,
+                              Map<String, List<CityMarket.DayStat>> history, Map<String, Long> volume,
+                              Map<String, Map<String, Long>> traders, long nextOrder) {
+    }
+
+    public static final Codec<CityMarket> MARKET = RecordCodecBuilder.<MarketData>create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("stock", Map.of()).forGetter(MarketData::stock),
+            MARKET_ORDER.listOf().optionalFieldOf("orders", List.of()).forGetter(MarketData::orders),
+            NESTED_LONGS.optionalFieldOf("warehouse", Map.of()).forGetter(MarketData::warehouse),
+            Codec.unboundedMap(Codec.STRING, DAY_STAT.listOf()).optionalFieldOf("history", Map.of()).forGetter(MarketData::history),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("volume_today", Map.of()).forGetter(MarketData::volume),
+            NESTED_LONGS.optionalFieldOf("traders_today", Map.of()).forGetter(MarketData::traders),
+            Codec.LONG.optionalFieldOf("next_order", 1L).forGetter(MarketData::nextOrder)
+    ).apply(i, MarketData::new)).xmap(d -> {
+        CityMarket m = new CityMarket();
+        m.restore(d.stock(), d.orders(), d.warehouse(), d.history(), d.volume(), d.traders(), d.nextOrder());
+        return m;
+    }, m -> {
+        Map<String, List<CityMarket.DayStat>> h = new LinkedHashMap<>();
+        m.historyAll().forEach((k, v) -> h.put(k, List.copyOf(v)));
+        Map<String, Map<String, Long>> w = new LinkedHashMap<>();
+        m.warehouse().forEach((k, v) -> w.put(k, new LinkedHashMap<>(v)));
+        Map<String, Map<String, Long>> t = new LinkedHashMap<>();
+        m.traderToday().forEach((k, v) -> t.put(k, new LinkedHashMap<>(v)));
+        return new MarketData(new LinkedHashMap<>(m.stock()), List.copyOf(m.orders()), w, h, new LinkedHashMap<>(m.volumeToday()), t, m.nextOrderId());
+    });
+
+    private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank,
+                             Optional<CityMarket> market, long lastDay, Optional<sk.realms.economy.core.company.CompanyRegistry> companies) {
     }
 
     public static final Codec<EconomyState> STATE = RecordCodecBuilder.<StateData>create(i -> i.group(
@@ -179,13 +240,16 @@ public final class EconomyCodecs {
             EVENTS.fieldOf("events").forGetter(StateData::events),
             // Schéma 1 (míľnik 1) banku nemá – vznikne nová Mestská banka s počiatočnou zásobou mincí.
             BANK.optionalFieldOf("city_bank").forGetter(StateData::bank),
+            // Schéma 1–2 trh nemá – vznikne nový mestský trh so zásobou v rovnováhe.
+            MARKET.optionalFieldOf("city_market").forGetter(StateData::market),
             Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay),
             // Svet bez firiem (míľnik 1–2) dostane prázdny register.
             CompanyCodecs.REGISTRY.optionalFieldOf("companies").forGetter(StateData::companies)
     ).apply(i, StateData::new)).xmap(
             d -> new EconomyState(d.ledger(), d.cb(), d.events(),
                     d.bank().orElseGet(() -> EconomyState.newCityBank(EconomyConfig.bankRules())),
+                    d.market().orElseGet(CityMarket::new), EconomyConfig.marketRules(),
                     d.companies().orElseGet(sk.realms.economy.core.company.CompanyRegistry::new), d.lastDay()),
             s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), Optional.of(s.cityBank()),
-                    s.lastProcessedDay(), Optional.of(s.companies())));
+                    Optional.of(s.market()), s.lastProcessedDay(), Optional.of(s.companies())));
 }

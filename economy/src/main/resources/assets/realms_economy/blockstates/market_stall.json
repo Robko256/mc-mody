@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "color=red,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=orange,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=yellow,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=green,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=blue,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=purple,facing=north,half=lower": {
+      "model": "realms_economy:block/market_stall_lower"
+    },
+    "color=red,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_red"
+    },
+    "color=orange,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_orange"
+    },
+    "color=yellow,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_yellow"
+    },
+    "color=green,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_green"
+    },
+    "color=blue,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_blue"
+    },
+    "color=purple,facing=north,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_purple"
+    },
+    "color=red,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=orange,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=yellow,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=green,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=blue,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=purple,facing=east,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 90
+    },
+    "color=red,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_red",
+      "y": 90
+    },
+    "color=orange,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_orange",
+      "y": 90
+    },
+    "color=yellow,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_yellow",
+      "y": 90
+    },
+    "color=green,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_green",
+      "y": 90
+    },
+    "color=blue,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_blue",
+      "y": 90
+    },
+    "color=purple,facing=east,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_purple",
+      "y": 90
+    },
+    "color=red,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=orange,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=yellow,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=green,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=blue,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=purple,facing=south,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 180
+    },
+    "color=red,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_red",
+      "y": 180
+    },
+    "color=orange,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_orange",
+      "y": 180
+    },
+    "color=yellow,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_yellow",
+      "y": 180
+    },
+    "color=green,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_green",
+      "y": 180
+    },
+    "color=blue,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_blue",
+      "y": 180
+    },
+    "color=purple,facing=south,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_purple",
+      "y": 180
+    },
+    "color=red,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=orange,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=yellow,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=green,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=blue,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=purple,facing=west,half=lower": {
+      "model": "realms_economy:block/market_stall_lower",
+      "y": 270
+    },
+    "color=red,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_red",
+      "y": 270
+    },
+    "color=orange,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_orange",
+      "y": 270
+    },
+    "color=yellow,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_yellow",
+      "y": 270
+    },
+    "color=green,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_green",
+      "y": 270
+    },
+    "color=blue,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_blue",
+      "y": 270
+    },
+    "color=purple,facing=west,half=upper": {
+      "model": "realms_economy:block/market_stall_upper_purple",
+      "y": 270
+    }
+  }
+}

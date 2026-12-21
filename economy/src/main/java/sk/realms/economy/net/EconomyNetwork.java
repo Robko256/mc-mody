@@ -3,6 +3,8 @@ package sk.realms.economy.net;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import sk.realms.economy.menu.BankMenu;
+import sk.realms.economy.menu.BoardMenu;
+import sk.realms.economy.menu.MarketMenu;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.menu.TerminalMenu;
 
@@ -34,6 +36,20 @@ public final class EconomyNetwork {
                     && payload.action() == AmountRequest.PRICE) {
                 menu.typedPrice(sp, payload.amount());
             }
+        });
+        registrar.playToClient(MarketSnapshot.TYPE, MarketSnapshot.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof MarketMenu menu && menu.containerId == payload.containerId()) {
+                menu.applySnapshot(payload);
+            }
+        });
+        registrar.playToClient(BoardSnapshot.TYPE, BoardSnapshot.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof BoardMenu menu && menu.containerId == payload.containerId()) {
+                menu.applySnapshot(payload);
+            }
+        });
+        registrar.playToServer(MarketRequest.TYPE, MarketRequest.STREAM_CODEC, (payload, context) -> {
+            if (!payload.valid() || !(context.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+            if (sp.containerMenu instanceof MarketMenu menu && menu.containerId == payload.containerId()) menu.request(sp, payload);
         });
         registrar.playToClient(TerminalSnapshot.TYPE, TerminalSnapshot.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof TerminalMenu menu && menu.containerId == payload.containerId()) {
