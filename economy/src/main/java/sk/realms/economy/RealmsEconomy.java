@@ -1,19 +1,28 @@
 package sk.realms.economy;
 
 import com.mojang.logging.LogUtils;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
+import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.dev.DevContent;
 import sk.realms.economy.dev.DevGameTests;
+import sk.realms.economy.dev.EconomyGameTests;
+import sk.realms.economy.net.EconomyNetwork;
+import sk.realms.economy.world.EconomyService;
 
 /**
  * Vstupný bod modu REALMS Economy (MAGNÁT).
  *
- * <p>Stav: technická kostra pripravená pre Fázu 1. Ekonomické mechaniky ešte nie sú implementované
- * (čaká sa na finálne zadanie Fázy 1). Obsahuje len vývojový skúšobný blok a GameTest,
- * ktoré overujú pipeline modelov, textúr, buildu a testov.</p>
+ * <p>Fáza 1, míľnik 1: mena (zlatý), mince, účty, jedna účtovná kniha s históriou, fiktívna centrálna banka,
+ * kontrolovaný vznik a zánik peňazí, výkup vzácnych surovín, pokladňa CB a denník ekonomických udalostí.</p>
  */
 @Mod(RealmsEconomy.MODID)
 public final class RealmsEconomy {
@@ -21,8 +30,16 @@ public final class RealmsEconomy {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public RealmsEconomy(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC);
+        EconomyContent.register(modBus);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
-        LOGGER.info("REALMS Economy načítaný (kostra, bez ekonomických mechaník).");
+        EconomyGameTests.register(modBus);
+        modBus.addListener(EconomyNetwork::register);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            sk.realms.economy.client.EconomyClient.init(modBus);
+        }
+        LOGGER.info("REALMS Economy načítaný (míľnik 1: peniaze a finančný základ).");
     }
 }

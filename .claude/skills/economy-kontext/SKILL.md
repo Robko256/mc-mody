@@ -13,7 +13,7 @@ Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sad
 - Mince = predmet, razí len fiktívna centrálna banka (CB). Bežné účty v bankách; väčšina peňazí je zostatok.
 - Platba cez terminál (vydáva banka pod svojou značkou, poplatok). Výber v pobočke/bankomate; cudzí bankomat = poplatok. Hotovosť obmedzená (banka objedná mince od CB, doručenie do 1 herného dňa; veľký výber ohlásiť).
 - Karta funguje len vo vlastnej sieti banky; aliancie bánk môžu zdieľať siete.
-- Nové peniaze: úvery CB bankám + výkup diamantov, smaragdov (lacnejšie lapis) s limitom za 7 dní a klesajúcou cenou. Nie železo/zlato.
+- Nové peniaze: úvery CB bankám + výkup diamantov a smaragdov (lapis nie, 20.12.2026) s limitom za 7 dní a klesajúcou cenou. Nie železo/zlato.
 - CB: sadzba podľa inflácie (košík cien), povinné rezervy (nezverejnené), zúčtovanie medzi bankami raz denne + medzibankový trh, licencie a dohľad (pokuta → obmedzenie → odobratie, verejne), fond ochrany vkladov + záchrana veľkej banky. Zisky CB do pokladnice sveta. Cieľ inflácie nastavenie servera, predvolene mierna.
 - Jedna mena teraz, meny civilizácií neskôr.
 
@@ -54,6 +54,9 @@ Vrstva 1 vplyv (pre všetkých): rastie s veľkosťou; zásahy stoja vplyv – p
 
 ## Vydavateľstvo a médiá (19) – koncepcia sa ešte dokončuje
 Firma „vydavateľstvo“ (s.r.o./a.s.): tlačiareň, papier, atrament, NPC redaktori, stánky. Obsah generuje systém zo šablón z herných dát (bez AI/API); fakty/komentár/odhad oddelené; vlastník volí titulku. Príjmy: predaj, predplatné (7 dní), reklama, povinné oznámenia. Vydanie predvolene raz za 2 herné dni. Médiá: Noviny (najvyššia dôvera), Magazín (rebríček magnátov), Plagáty. Vyradené: bulvár, hlásateľ, kurzová tabuľa. Čitatelia (NPC) reagujú hneď, ostatní s oneskorením; klebeta, ktorá sa nepotvrdí, znižuje dôveru. Skrytá holubia pošta pre vlastníkov so spravodajskou licenciou (o 1 deň skôr). Noviny ako predmet = kópia záznamu. **Fáza 1: len mestská nástenka zadarmo (cenník, sadzba); vydavateľstvo až Fáza 3.** Governance neskôr: médiá silne ovplyvňujú verejnú mienku NPC.
+
+## Implementované (20)
+Míľnik 1: mena zlatý (zl.), mince 1/10/100, jedna podvojná kniha (`core/Ledger`), CB (výkup, úvery API, hotovosť v obehu), pokladňa CB, denník udalostí (`EconomicEventPosted`). Podrobne docs/economy/20.
 
 ## Fáza 1 (17)
 Mince, účty, CB; pobočka, bankomat, terminál; trh v meste a trhovisko; zakladanie firiem; banka hráča s konfigurátorom; NPC domácnosti a 1–2 NPC banky; výpis a výsledok firmy. Mestská nástenka (19). Singleplayer, jedno mesto. Technika: MC 26.1.2, NeoForge 26.1.2.130, Java 25, mod `realms_economy` v `economy/`.
