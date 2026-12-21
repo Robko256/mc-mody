@@ -1,5 +1,40 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
+**Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
+**Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.
+**Testy:** JUnit OK, GameTesty 13/13, build OK.
+**Ďalší krok:** návrh budovy CB zo základného kameňa na schválenie; po schválení zlúčiť PR #2, #3, #4.
+
+## 2026-12-21 – míľnik 2, pripomienky zakladateľa (vetva `claude/project-thread-fi98at`, PR #4)
+**Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa.
+**Zadanie:** bankomat na dva bloky, dlhší výpis, sumu napísať (nie len klikať), bloky „bez duše“.
+**Zmeny:** `content/AtmBlock` (dvojblok ako dvere, loot len zo spodnej polovice), nové modely a textúry cez `tools/art/bank_models.py` + headless Blockbench (každá stena vlastná kresba, `parent: block/block`, modely `atm_lower`/`atm_upper`, model predmetu bankomatu s oboma polovicami). Políčko na sumu (`client/AmountInput`, paket `net/AmountRequest` klient → server, server overuje ako tlačidlá): výber, vklad z inventára s vydaním drobných (`BankService.depositFromInventory`), ohlásenie napísanej sumy, cena terminálu. Celý výpis cez okno (50 pohybov, config `records.bank_statement_lines`, posúvanie, zostatok po pohybe). Nové odmietnutie `NOT_ENOUGH_COINS`. GUI pobočky a bankomatu prerobené.
+**Testy:** JUnit OK, GameTesty 13/13 (nové `bank_typed_amounts`, `bank_atm_two_blocks`), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť PR #2, #3, #4; potom míľnik 3 (trh v meste, trhovisko, nástenka).
+
+## 2026-12-20 – Fáza 1, míľnik 2: Mestská banka, bankomat, terminál (vetva `claude/project-thread-fi98at`)
+**Stav:** hotové a otestované automaticky, screenshoty z hry v SK aj EN. Čaká sa na vizuálne schválenie a herný test zakladateľa ([návod](test-milnik-2.md)). Rozhodnutia a návrhy sú v [docs/economy/21](../economy/21-milnik-2-banka.md). Vetva stojí nad PR #2 a #3.
+
+**Implementované:** Mestská banka (jedna NPC banka, účty `bank:city` a `bank:city:orders` v jednej knihe). Prepážka (blok): vklad, výber z trezoru do 500 zl., vydanie karty (5 zl.) a terminálu (25 zl.), ohlásený výber 1 000 zl. s vyzdvihnutím na druhý deň a zrušením. Trezor s dennou objednávkou mincí od CB. Bankomat (blok): len s platnou kartou, limit 300 zl. na kartu a deň, vklad. Platobná karta (kópia záznamu; nová zneplatní starú, cudzí hráč ju nepoužije). Platobný terminál (blok s BE; položí ho len majiteľ, pri rozbití vypadne s údajmi). Majiteľ nastaví cenu, zákazník zaplatí kartou, poplatok 1 % platí obchodník, zmena ceny počas platby sa odmietne, na jedno otvorenie prejde jedna platba. Pokladňa CB už len vykupuje (vklad a výber sú v banke). Nové udalosti pre nástenku a noviny. Config `city_bank`. Schéma uloženia 2 s migráciou sveta z míľnika 1. Modely cez headless Blockbench (`tools/art/gen_bank_assets.py`), JAR `realms_economy-0.0.2-dev.jar`.
+
+**Testy:**
+- JUnit 38/38 (`CommercialBankTest` 13: karty, terminály, platby, odmietnutia, trezor, bankomat a limit, ohlásený výber, uloženie a migrácia, poplatky).
+- GameTesty 11/11: prepážka, bankomat s kartou a bez nej, stará a cudzia karta, terminál (platba, dvojklik, zmena ceny, rozbitie s údajmi), uloženie a načítanie banky. Pôvodné testy sú upravené pre pokladňu bez hotovosti.
+- `./gradlew build` OK. Screenshoty: `tools/review/capture.sh economy "sk_sk en_us"` bez chýb.
+
+**Známe obmedzenia:** terminál prijíma len kartu (platba mincami a cudzia banka prídu s druhou bankou). Trezor je spoločný pre prepážku aj bankomaty. Ohlásený výber má jednu pevnú sumu (1 000 zl.). Platbu terminálom si sám v singleplayeri nevyskúšaš (sám sebe nezaplatíš), treba druhého hráča cez LAN.
+
+**Ďalší krok:** po schválení míľnik 3 Fázy 1, teda trh v meste a trhovisko (17, bod 2) a mestská nástenka (cenník, sadzba).
+
+## 2026-12-20 – vizuálne schvaľovanie bez spúšťania hry (vetva `claude/project-thread-9mmaof`)
+**Stav:** hotové. Zakladateľ zrušil samostatnú „Review Studio“ aplikáciu; ostáva len artefakt v Claude ([postup](review-workflow.md)).
+**Zmeny:** `client/review/ReviewCapture.java` (automatické screenshoty z reálneho klienta, len s `realms.review.capture`), run `reviewCapture` + `tools/review/capture.sh` (Xvfb), `tools/review/artifact.py`, `economy/review/ids.json`, `ReviewDataExportTest` (čísla výkupu a scenár hráča), GameTest XML report, predvolené pravidlá výkupu presunuté do `BuybackRule` (config ich len používa).
+**Testy:** JUnit 25/25, GameTest 7/7, snímanie 20 screenshotov bez chýb.
+**Opravené podľa screenshotov (pripomienka zakladateľa „text netextuje“):** kratšie texty výkupu, tlačidiel výberu a odmietnutí, tlačidlá výberu posunuté pod nadpis, správa o výsledku len v ľavom stĺpci; každý dynamický text sa pri nedostatku miesta skráti s „…“ (`CounterScreen.text`).
+**Doplnené:** lapis vyradený z výkupu (zlúčené z PR #2); anglické texty – mena „fl.“ (florin), percentá podľa jazyka, kratšie texty; screenshoty v SK aj EN. Zakladateľ: „inak som spoko“ – míľnik 1 vizuálne schválený.
+**Ďalší krok:** zlúčiť PR #2 a #3, potom míľnik 2 podľa zadania.
+
 ## 2026-12-20 – Fáza 1, míľnik 1: peniaze a finančný základ (vetva `claude/project-thread-4krjzk`)
 **Stav:** hotové a otestované automaticky; čaká na herný test zakladateľa ([návod](test-milnik-1.md)). Rozhodnutia a návrhy: [docs/economy/20](../economy/20-milnik-1-peniaze.md).
 

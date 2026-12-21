@@ -38,6 +38,25 @@ class AssetIntegrityTest {
         }
     }
 
+    /** Minecraft odmietne model s kockou mimo -16..32 – v hre by bola fialovo-čierna kocka. */
+    @Test
+    void modelElementsStayInsideAllowedRange() throws IOException {
+        try (Stream<Path> models = Files.walk(ASSETS.resolve("models"))) {
+            for (Path model : models.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject json = JsonParser.parseString(Files.readString(model)).getAsJsonObject();
+                if (!json.has("elements")) continue;
+                for (var el : json.getAsJsonArray("elements")) {
+                    for (String key : new String[]{"from", "to"}) {
+                        for (var v : el.getAsJsonObject().getAsJsonArray(key)) {
+                            float f = v.getAsFloat();
+                            org.junit.jupiter.api.Assertions.assertTrue(f >= -16 && f <= 32, model + ": súradnica " + f + " mimo -16..32");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void slovakAndEnglishTranslationsHaveSameKeys() throws IOException {
         JsonObject sk = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/sk_sk.json"))).getAsJsonObject();
@@ -49,12 +68,27 @@ class AssetIntegrityTest {
     void everyItemDefinitionPointsToExistingModel() throws IOException {
         try (Stream<Path> items = Files.list(ASSETS.resolve("items"))) {
             for (Path item : items.toList()) {
-                String model = JsonParser.parseString(Files.readString(item)).getAsJsonObject()
-                        .getAsJsonObject("model").get("model").getAsString();
-                assertTrue(model.startsWith("realms_economy:"), item + " -> " + model);
-                Path json = ASSETS.resolve("models").resolve(model.substring("realms_economy:".length()) + ".json");
-                assertTrue(Files.exists(json), item + " -> chýba " + json);
+                java.util.List<String> models = new java.util.ArrayList<>();
+                collectModels(JsonParser.parseString(Files.readString(item)).getAsJsonObject().getAsJsonObject("model"), models);
+                assertTrue(!models.isEmpty(), item + " nemá žiadny model");
+                for (String model : models) {
+                    assertTrue(model.startsWith("realms_economy:"), item + " -> " + model);
+                    Path json = ASSETS.resolve("models").resolve(model.substring("realms_economy:".length()) + ".json");
+                    assertTrue(Files.exists(json), item + " -> chýba " + json);
+                }
             }
+        }
+    }
+
+    /** Prejde aj vetvy „select“ (napr. farby karty) a pozbiera všetky odkazy na modely. */
+    private static void collectModels(com.google.gson.JsonElement node, java.util.List<String> out) {
+        if (node == null) return;
+        if (node.isJsonArray()) {
+            for (var e : node.getAsJsonArray()) collectModels(e, out);
+        } else if (node.isJsonObject()) {
+            JsonObject o = node.getAsJsonObject();
+            if (o.has("type") && "minecraft:model".equals(o.get("type").getAsString())) out.add(o.get("model").getAsString());
+            for (var e : o.entrySet()) if (e.getValue().isJsonObject() || e.getValue().isJsonArray()) collectModels(e.getValue(), out);
         }
     }
 }

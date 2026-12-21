@@ -1,0 +1,55 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "cases": [
+      {
+        "when": "green",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_green"
+        }
+      },
+      {
+        "when": "blue",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_blue"
+        }
+      },
+      {
+        "when": "burgundy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_burgundy"
+        }
+      },
+      {
+        "when": "black",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_black"
+        }
+      },
+      {
+        "when": "gold",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_gold"
+        }
+      },
+      {
+        "when": "silver",
+        "model": {
+          "type": "minecraft:model",
+          "model": "realms_economy:item/payment_card_silver"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "realms_economy:item/payment_card"
+    }
+  }
+}

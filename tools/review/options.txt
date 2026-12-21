@@ -1,0 +1,13 @@
+lang:sk_sk
+guiScale:2
+onboardAccessibility:false
+skipMultiplayerWarning:true
+joinedFirstServer:true
+tutorialStep:none
+pauseOnLostFocus:false
+narrator:0
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+fov:0.0
+fullscreen:false

@@ -55,6 +55,16 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // JUnit XML pre CI a REALMS Review Studio.
+            programArguments.addAll '--report', file('build/test-results/gametest/TEST-gametest.xml').getAbsolutePath()
+        }
+
+        // Automatické snímky z reálneho klienta pre REALMS Review Studio (tools/review/capture.sh, Xvfb).
+        reviewCapture {
+            client()
+            gameDirectory = project.file('run-review')
+            systemProperty 'realms.review.capture', file('build/review-captures').getAbsolutePath()
+            programArguments.addAll '--width', '1280', '--height', '720'
         }
 
         data {
@@ -173,5 +183,22 @@ dependencies {
 }
 tasks.named('test', Test) {
     useJUnitPlatform()
+    systemProperty 'realms.review.data', file('build/review-data').getAbsolutePath()
     systemProperty 'realms.projectDir', project.projectDir.absolutePath
 }
+
+// Čistý štart snímania: nový svet a pevné nastavenia klienta (slovenčina, mierka GUI 2, bez úvodných obrazoviek).
+def reviewRunDir = file('run-review')
+def reviewOptions = rootProject.file('tools/review/options.txt')
+def reviewCaptures = file('build/review-captures')
+def gametestReports = file('build/test-results/gametest')
+tasks.register('prepareReviewCapture') {
+    doLast {
+        new File(reviewRunDir, 'saves').deleteDir()
+        reviewCaptures.deleteDir()
+        reviewRunDir.mkdirs()
+        java.nio.file.Files.copy(reviewOptions.toPath(), new File(reviewRunDir, 'options.txt').toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+tasks.matching { it.name == 'runReviewCapture' }.configureEach { dependsOn 'prepareReviewCapture' }
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { doFirst { gametestReports.mkdirs() } }

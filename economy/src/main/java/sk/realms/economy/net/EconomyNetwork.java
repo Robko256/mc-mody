@@ -2,9 +2,14 @@ package sk.realms.economy.net;
 
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import sk.realms.economy.menu.BankMenu;
 import sk.realms.economy.menu.CounterMenu;
+import sk.realms.economy.menu.TerminalMenu;
 
-/** Sieťové payloady Economy. Klient smie posielať len vanilla kliknutia na tlačidlá menu. */
+/**
+ * Sieťové payloady Economy. Klient posiela len vanilla kliknutia na tlačidlá menu a {@link AmountRequest}
+ * (napísaná suma); obe server overí rovnako.
+ */
 public final class EconomyNetwork {
     private EconomyNetwork() {
     }
@@ -13,6 +18,25 @@ public final class EconomyNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(CounterSnapshot.TYPE, CounterSnapshot.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof CounterMenu menu && menu.containerId == payload.containerId()) {
+                menu.applySnapshot(payload);
+            }
+        });
+        registrar.playToClient(BankSnapshot.TYPE, BankSnapshot.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof BankMenu menu && menu.containerId == payload.containerId()) {
+                menu.applySnapshot(payload);
+            }
+        });
+        registrar.playToServer(AmountRequest.TYPE, AmountRequest.STREAM_CODEC, (payload, context) -> {
+            if (!payload.valid() || !(context.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
+            if (sp.containerMenu instanceof BankMenu menu && menu.containerId == payload.containerId()) {
+                menu.typedAction(sp, payload.action(), payload.amount());
+            } else if (sp.containerMenu instanceof TerminalMenu menu && menu.containerId == payload.containerId()
+                    && payload.action() == AmountRequest.PRICE) {
+                menu.typedPrice(sp, payload.amount());
+            }
+        });
+        registrar.playToClient(TerminalSnapshot.TYPE, TerminalSnapshot.STREAM_CODEC, (payload, context) -> {
+            if (context.player().containerMenu instanceof TerminalMenu menu && menu.containerId == payload.containerId()) {
                 menu.applySnapshot(payload);
             }
         });

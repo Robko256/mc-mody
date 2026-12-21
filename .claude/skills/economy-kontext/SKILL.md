@@ -56,7 +56,8 @@ Vrstva 1 vplyv (pre všetkých): rastie s veľkosťou; zásahy stoja vplyv – p
 Firma „vydavateľstvo“ (s.r.o./a.s.): tlačiareň, papier, atrament, NPC redaktori, stánky. Obsah generuje systém zo šablón z herných dát (bez AI/API); fakty/komentár/odhad oddelené; vlastník volí titulku. Príjmy: predaj, predplatné (7 dní), reklama, povinné oznámenia. Vydanie predvolene raz za 2 herné dni. Médiá: Noviny (najvyššia dôvera), Magazín (rebríček magnátov), Plagáty. Vyradené: bulvár, hlásateľ, kurzová tabuľa. Čitatelia (NPC) reagujú hneď, ostatní s oneskorením; klebeta, ktorá sa nepotvrdí, znižuje dôveru. Skrytá holubia pošta pre vlastníkov so spravodajskou licenciou (o 1 deň skôr). Noviny ako predmet = kópia záznamu. **Fáza 1: len mestská nástenka zadarmo (cenník, sadzba); vydavateľstvo až Fáza 3.** Governance neskôr: médiá silne ovplyvňujú verejnú mienku NPC.
 
 ## Implementované (20)
-Míľnik 1: mena zlatý (zl.), mince 1/10/100, jedna podvojná kniha (`core/Ledger`), CB (výkup, úvery API, hotovosť v obehu), pokladňa CB, denník udalostí (`EconomicEventPosted`). Podrobne docs/economy/20.
+Míľnik 1: mena zlatý (zl.; EN florin fl.), mince 1/10/100, jedna podvojná kniha (`core/Ledger`), CB (výkup, úvery API, hotovosť v obehu), pokladňa CB (len výkup), denník udalostí (`EconomicEventPosted`). Podrobne docs/economy/20.
+Míľnik 2: Mestská banka (`core/CommercialBank`): prepážka, bankomat (karta, limit 300/deň), trezor s objednávkou mincí od CB, ohlásený výber, platobná karta (kópia, nová zneplatní starú), terminál (poplatok 1 % platí obchodník). Podrobne docs/economy/21.
 
 ## Fáza 1 (17)
 Mince, účty, CB; pobočka, bankomat, terminál; trh v meste a trhovisko; zakladanie firiem; banka hráča s konfigurátorom; NPC domácnosti a 1–2 NPC banky; výpis a výsledok firmy. Mestská nástenka (19). Singleplayer, jedno mesto. Technika: MC 26.1.2, NeoForge 26.1.2.130, Java 25, mod `realms_economy` v `economy/`.

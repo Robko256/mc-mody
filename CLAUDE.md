@@ -3,7 +3,7 @@
 Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- Aktuálne: **Economy (MAGNÁT)** – Fáza 1, míľnik 1 (peniaze, účty, účtovná kniha, CB, výkup, pokladňa CB) hotový, čaká na herný test. Ďalšie míľniky len podľa zadania zakladateľa.
+- Aktuálne: **Economy (MAGNÁT)** – Fáza 1: míľnik 1 (peniaze, kniha, CB, výkup) schválený; míľnik 2 (Mestská banka: prepážka so službami, dvojblokový bankomat s hotovosťou, farebná platobná karta, terminál s napísanou cenou, celý výpis) hotový, čaká na schválenie; potom budova CB zo základného kameňa. Ďalšie míľniky len podľa zadania zakladateľa.
 - Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
@@ -22,7 +22,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 
 ## Pravidlá práce
 - Jeden míľnik = jedna session. Na začiatku plan mode, na konci zápis do `docs/dev/stav.md` (stav, testy, zmeny, ďalší krok).
-- Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest), zakladateľ otestuje v hre.
+- Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest). Zakladateľ schvaľuje vizuál a mechaniky cez artefakt so skutočnými screenshotmi z hry (`docs/dev/review-workflow.md`, `tools/review/`), v hre testuje len hrateľné míľniky. Žiadna samostatná review aplikácia.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
 - Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh).
 - Výstup Gradle skracuje hook na 80 riadkov a vypíše `[trim-build] gradle exit code`; plný log `/tmp/realms-gradle-last.log` čítaj len cez grep/tail.

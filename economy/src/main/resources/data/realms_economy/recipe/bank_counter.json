@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:iron_bars",
+    "K": "minecraft:book",
+    "C": "minecraft:chest",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "BBB",
+    "KCK",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_economy:bank_counter"
+  }
+}

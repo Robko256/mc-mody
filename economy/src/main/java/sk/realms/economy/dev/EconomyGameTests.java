@@ -171,8 +171,9 @@ public final class EconomyGameTests {
         menu.clickMenuButton(player, CounterMenu.BUTTON_INPUT);
         helper.assertTrue(account.balance() == afterSell, "Dvojklik pripísal peniaze dvakrát");
 
-        helper.assertTrue(menu.clickMenuButton(player, 2), "Výber 10 zl. cez menu zlyhal");
-        helper.assertTrue(account.balance() == afterSell - 10 && count(player, EconomyContent.SILVER_COIN.get()) == 1, "Výber cez menu nesedí");
+        // Od míľnika 2 pokladňa CB hotovosť nevydáva ani neprijíma (je v Mestskej banke).
+        helper.assertTrue(!menu.clickMenuButton(player, 2) && account.balance() == afterSell, "Pokladňa CB vydala hotovosť");
+        helper.assertTrue(!CounterMenu.accepts(new ItemStack(EconomyContent.SILVER_COIN.get())), "Pokladňa CB prijíma mince");
 
         // Predmet ponechaný v slote sa pri zatvorení vráti hráčovi.
         menu.getSlot(0).set(new ItemStack(Items.EMERALD, 3));

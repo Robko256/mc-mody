@@ -1,0 +1,161 @@
+{
+  "block:central_bank_counter": "EC-B01",
+  "block:dev_strongbox": "EC-B90",
+  "item:copper_coin": "EC-P01",
+  "item:silver_coin": "EC-P02",
+  "item:gold_coin": "EC-P03",
+  "inventory": "EC-P00",
+  "gui:central_bank_counter": "EC-GUI01",
+  "gui:central_bank_counter:widgets": [
+    "Vložiť / predať"
+  ],
+  "gui:central_bank_counter:regions": [
+    {
+      "id": "A",
+      "name": "Karta zostatku (zostatok, deň, sadzba CB)"
+    },
+    {
+      "id": "B",
+      "name": "Vstupný slot a náhľad vkladu/výkupu"
+    },
+    {
+      "id": "C",
+      "name": "Riadok výkupných cien CB"
+    },
+    {
+      "id": "D",
+      "name": "Výpis z účtu"
+    },
+    {
+      "id": "E",
+      "name": "Odkaz na hotovosť v Mestskej banke"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku akcie"
+    },
+    {
+      "id": "G",
+      "name": "Inventár hráča"
+    }
+  ],
+  "mechanic:buyback": "EC-M01",
+  "mechanic:scenario": "EC-M02",
+  "block:bank_counter": "EC-B02",
+  "block:atm": "EC-B03",
+  "block:payment_terminal": "EC-B04",
+  "item:payment_card": "EC-P04",
+  "gui:bank_counter": "EC-GUI02",
+  "gui:bank_counter:widgets": [
+    "Zelená",
+    "Modrá",
+    "Bordová",
+    "Čierna",
+    "Zlatá",
+    "Strieborná",
+    "Vydať kartu",
+    "Vydať terminál",
+    "Suma na ohlásenie",
+    "Ohlásiť",
+    "Vyzdvihnúť",
+    "Zrušiť výber",
+    "Celý výpis"
+  ],
+  "gui:bank_counter:regions": [
+    {
+      "id": "A",
+      "name": "Karta zostatku a podmienky banky (limit bankomatu, poplatky)"
+    },
+    {
+      "id": "B",
+      "name": "Platobná karta: výber farby, vydanie a prefarbenie"
+    },
+    {
+      "id": "C",
+      "name": "Platobný terminál pre obchodníka"
+    },
+    {
+      "id": "D",
+      "name": "Veľký výber ohlásený vopred (napísaná suma, vyzdvihnutie, zrušenie)"
+    },
+    {
+      "id": "E",
+      "name": "Výpis z účtu (krátky) a Celý výpis s posúvaním"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "G",
+      "name": "Inventár hráča"
+    }
+  ],
+  "gui:atm": "EC-GUI03",
+  "gui:atm:widgets": [
+    "Vložiť mince",
+    "Suma",
+    "Vybrať (napísaná suma)",
+    "Vložiť (napísaná suma)",
+    "Výber 10 zl.",
+    "Výber 20 zl.",
+    "Výber 50 zl.",
+    "Výber 100 zl.",
+    "Celý výpis"
+  ],
+  "gui:atm:regions": [
+    {
+      "id": "A",
+      "name": "Zostatok a stav karty"
+    },
+    {
+      "id": "B",
+      "name": "Vklad mincí"
+    },
+    {
+      "id": "C",
+      "name": "Suma: políčko na písanie, Vybrať / Vložiť a rýchly výber"
+    },
+    {
+      "id": "D",
+      "name": "Výpis z účtu (krátky) a tlačidlo Celý výpis s posúvaním"
+    },
+    {
+      "id": "E",
+      "name": "Pomoc"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "G",
+      "name": "Inventár hráča"
+    }
+  ],
+  "gui:payment_terminal": "EC-GUI04",
+  "gui:payment_terminal:widgets": [
+    "Cena",
+    "Nastaviť",
+    "Vynulovať",
+    "Zaplatiť kartou"
+  ],
+  "gui:payment_terminal:regions": [
+    {
+      "id": "A",
+      "name": "Príjemca a číslo terminálu"
+    },
+    {
+      "id": "B",
+      "name": "Cena a poplatok banky"
+    },
+    {
+      "id": "C",
+      "name": "Napísaná cena (majiteľ) / platba kartou (zákazník)"
+    },
+    {
+      "id": "D",
+      "name": "Správa o výsledku"
+    }
+  ]
+}

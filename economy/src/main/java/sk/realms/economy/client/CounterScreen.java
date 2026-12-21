@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -30,7 +31,6 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
     private static final int BRASS = 0xFF8A6420;
 
     private Button actionButton;
-    private final Button[] withdrawButtons = new Button[CounterMenu.WITHDRAW_AMOUNTS.length];
 
     public CounterScreen(CounterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, W, H);
@@ -43,12 +43,6 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         super.init();
         actionButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.counter.action"), b -> click(CounterMenu.BUTTON_INPUT))
                 .bounds(leftPos + 150, topPos + 16, 90, 20).build());
-        for (int i = 0; i < withdrawButtons.length; i++) {
-            final int id = i + 1;
-            withdrawButtons[i] = addRenderableWidget(Button.builder(
-                            Component.translatable("realms_economy.counter.withdraw_amount", money(CounterMenu.WITHDRAW_AMOUNTS[i])), b -> click(id))
-                    .bounds(leftPos + 158, topPos + 98 + i * 14, 82, 13).build());
-        }
         refreshButtons();
     }
 
@@ -66,15 +60,11 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         CounterSnapshot s = menu.snapshot();
         if (actionButton == null) return;
         int kind = s == null ? CounterSnapshot.INPUT_NONE : s.inputKind();
-        actionButton.active = kind == CounterSnapshot.INPUT_COINS || kind == CounterSnapshot.INPUT_SELL;
+        actionButton.active = kind == CounterSnapshot.INPUT_SELL;
         actionButton.setMessage(Component.translatable(switch (kind) {
-            case CounterSnapshot.INPUT_COINS -> "realms_economy.counter.deposit";
             case CounterSnapshot.INPUT_SELL, CounterSnapshot.INPUT_LIMIT -> "realms_economy.counter.sell";
             default -> "realms_economy.counter.action";
         }));
-        for (int i = 0; i < withdrawButtons.length; i++) {
-            withdrawButtons[i].active = s != null && s.balance() >= CounterMenu.WITHDRAW_AMOUNTS[i];
-        }
     }
 
     @Override
@@ -111,7 +101,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             case CounterSnapshot.INPUT_REFUSED -> Component.translatable("realms_economy.counter.input_refused");
             default -> Component.translatable("realms_economy.counter.input_hint");
         };
-        graphics.text(font, info, 128, 42, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? RED : INK_SOFT, false);
+        text(graphics, info, 128, 42, 112, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? RED : INK_SOFT, false);
 
         // Výkupné ceny CB
         graphics.text(font, Component.translatable("realms_economy.counter.buyback_title"), 8, 58, BRASS, false);
@@ -121,7 +111,7 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             Component line = r.remaining() > 0
                     ? Component.translatable("realms_economy.counter.rate", money(r.nextPrice()), r.remaining())
                     : Component.translatable("realms_economy.counter.rate_limit");
-            graphics.text(font, line, 26 + i * 80, 72, r.remaining() > 0 ? INK : RED, false);
+            text(graphics, line, 26 + i * 80, 72, 60, r.remaining() > 0 ? INK : RED, false);
         }
 
         // Výpis z účtu
@@ -139,16 +129,26 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             y += 10;
         }
 
-        // Výber
-        graphics.text(font, Component.translatable("realms_economy.counter.withdraw"), 158, 88, BRASS, false);
+        // Hotovosť je od míľnika 2 v Mestskej banke.
+        graphics.text(font, Component.translatable("realms_economy.counter.cash_title"), 158, 88, BRASS, false);
+        for (int i = 0; i < 4; i++) {
+            text(graphics, Component.translatable("realms_economy.counter.cash_hint." + i), 158, 100 + i * 11, 82, INK_SOFT, false);
+        }
 
-        // Výsledok poslednej akcie
+        // Výsledok poslednej akcie (len ľavý stĺpec – vpravo sú tlačidlá výberu)
         if (!s.messageKey().isEmpty()) {
-            graphics.text(font, Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), 8, 150, s.messageOk() ? GREEN : RED, false);
+            text(graphics, Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), 8, 150, 142, s.messageOk() ? GREEN : RED, false);
         }
     }
 
-    /** 1234567 → „1 234 567 zl.“ (bežná medzera, vanilla font). */
+    /** Text, ktorý sa nikdy nevykreslí mimo svojej oblasti: pri nedostatku miesta sa skráti s „…“. */
+    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color, boolean shadow) {
+        String s = text.getString();
+        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, maxWidth - font.width("…")) + "…";
+        graphics.text(font, s, x, y, color, shadow);
+    }
+
+    /** 1234567 → „1 234 567 zl.“ / „1 234 567 fl.“ podľa jazyka (bežná medzera, vanilla font). */
     static String money(long amount) {
         String digits = Long.toString(Math.abs(amount));
         StringBuilder sb = new StringBuilder();
@@ -156,10 +156,10 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             if (i > 0 && (digits.length() - i) % 3 == 0) sb.append(' ');
             sb.append(digits.charAt(i));
         }
-        return (amount < 0 ? "-" : "") + sb + " zl.";
+        return I18n.get("realms_economy.currency", (amount < 0 ? "-" : "") + sb);
     }
 
     static String percent(int bps) {
-        return (bps / 100) + "," + String.format("%02d", bps % 100) + " %";
+        return I18n.get("realms_economy.percent", bps / 100, String.format("%02d", bps % 100));
     }
 }
