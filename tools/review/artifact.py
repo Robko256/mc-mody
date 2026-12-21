@@ -11,6 +11,7 @@ import base64
 import html
 import io
 import json
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -44,6 +45,8 @@ def main(module, title, out):
     lang_en = json.loads((res / ns / "lang/en_us.json").read_text("utf-8"))
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     shots = caps["shots"]
+    # REVIEW_ONLY=city,central_bank_counter → len tieto obrazovky, bez blokov a predmetov (náhľad jednej časti).
+    only = [x for x in os.environ.get("REVIEW_ONLY", "").split(",") if x]
 
     def img(shot, folder=None):
         im = Image.open((folder or cap_dir) / shot["file"])
@@ -64,8 +67,9 @@ def main(module, title, out):
     for sh in shots:
         if sh["kind"] == "world":
             blocks.setdefault(sh["subject"], []).append(sh)
-    parts.append("<h2>Bloky</h2>")
-    for subject, views in blocks.items():
+    if not only:
+        parts.append("<h2>Bloky</h2>")
+    for subject, views in ([] if only else blocks.items()):
         name = subject.split(":")[1]
         bid = ids.get(f"block:{name}", "?")
         thumbs = "".join(
@@ -77,8 +81,9 @@ def main(module, title, out):
                      f'<div class="views">{thumbs}</div><details><summary>Textúra (zväčšená)</summary>{texhtml}</details></section>')
 
     # ---- predmety
-    parts.append("<h2>Predmety</h2><div class='items'>")
-    for key, iid in ids.items():
+    if not only:
+        parts.append("<h2>Predmety</h2><div class='items'>")
+    for key, iid in ([] if only else ids.items()):
         if not key.startswith("item:"):
             continue
         name = key[5:]
@@ -87,8 +92,9 @@ def main(module, title, out):
             continue
         parts.append(f'<div class="card item" id="{esc(iid)}"><span class="id">{esc(iid)}</span><img class="px" src="{uri(Image.open(tex))}" alt="">'
                      f'<b>{esc(lang.get(f"item.{ns}.{name}", name))}</b><span class="muted">EN: {esc(lang_en.get(f"item.{ns}.{name}", "chýba"))}</span></div>')
-    parts.append("</div>")
-    inv = next((s for s in shots if s["kind"] == "inventory"), None)
+    if not only:
+        parts.append("</div>")
+    inv = None if only else next((s for s in shots if s["kind"] == "inventory"), None)
     if inv:
         parts.append(f'<figure class="card"><img src="{uri(img(inv)[0])}" alt="inventár"><figcaption>{esc(ids.get("inventory", ""))} Screenshot z hry: predmety modu v inventári (survival)</figcaption></figure>')
 
@@ -97,7 +103,7 @@ def main(module, title, out):
     for lang_code in langs:
         lshots = json.loads((cap_root / lang_code / "captures.json").read_text("utf-8"))["shots"]
         for sh in lshots:
-            if sh["kind"] == "gui":
+            if sh["kind"] == "gui" and (not only or sh["screen"] in only):
                 screens.setdefault((sh["screen"], lang_code), []).append(sh)
     gui_data = {}
     parts.append("<h2>Obrazovky</h2>")

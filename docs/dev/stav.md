@@ -1,5 +1,23 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – NPC ekonomika: napojenie na Firmy a cenník (PR #7)
+**Stav:** main (PR 6 Firmy) zlúčený do vetvy; NPC firmy zapísané v registri cez `registerNpc` (a.s./s.r.o., `OwnerKind.NPC`), účty registra, zánik = `close`; spoločné TxType (WAGE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND, COMPANY_CAPITAL). Cenník v reálnych eurách schválený: mzdy 80/150/400 €, ceny NPC v celých eurách (`priceStepCenti`), NPC_SEED 575 000 € (s pokladnicou 25 000 € = dotácia 600 000 €). Banky pri nízkych rezervách zvyšujú úrok (oprava samovoľného krachu). Tabuľka firiem upravená pre väčšie čísla.
+**Testy:** JUnit 62/62 (+ register NPC firiem), GameTesty 17/17, snímky SK/EN bez prekrytí. Lokálne configy `run*/config/realms_economy-npc.toml` treba zmazať, inak držia staré mzdy.
+Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRules.wagePeriodDays = 7`, záväzok `NpcFirm.wagesOwed`, rozpočet domácnosti do výplaty). JUnit 63/63, GameTesty 17/17.
+**Ďalší krok:** schválenie PR 7 a intervalu miezd zakladateľom.
+
+## 2026-12-21 – NPC ekonomika, 2. kolo (PR #7)
+**Stav:** zapracované 4 rozhodnutia zakladateľa (docs/economy/26): postupný krach firiem aj zakladajúcich (stupne 1–3, udalosti), dividendy podľa podielov vlastníkov, úvery z vkladov s povinnými rezervami (úverový účet `bank:<id>:credit`, `Ledger.openCreditAccount`), panika/run, núdzový úver CB, krach banky s prevzatím. Dotácia mesta čaká na cenník (vlákno trhu). UI redizajn rieši samostatné vlákno.
+**Testy:** JUnit 50/50 (NpcEconomyTest 11: + úver tvorí peniaze, run a krach Kupeckej banky / záchrana Mestskej, dividendy vlastníkom, stupne krachu), GameTesty 14/14, build OK. Simulácia 720 dní bez zásahu: stabilná, žiadny krach.
+**Ďalší krok:** napojiť mzdy a ceny NPC na cenník cez `MarketPort`; po PR 6 registerNpc a spoločné TxType.
+
+## 2026-12-21 – Fáza 1: NPC ekonomika (vetva `claude/project-thread-e5yn90`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/26](../economy/26-milnik-npc-ekonomika.md).
+**Zmeny:** balík `npc/` (12 skupín domácností, Kupecká banka, 8 NPC firiem z konceptu burzy, denná a 7-dňová dávka, rozhrania `MarketPort`, `BankOffer`, dočasné `FirmRecord`), `world/NpcSavedData` + `NpcCodecs` (samostatný súbor), `config/NpcConfig` (`realms_economy-npc.toml`), `world/NpcService` (dávka po CB a banke), obrazovka `client/CityScreen` + payloady `CityRequest`/`CitySnapshot`, tlačidlo „Ekonomika mesta“ v pokladni CB, TxType `NPC_*`, scéna snímok `REVIEW_SCENE=npc`.
+**Testy:** JUnit 47/47 (nové `NpcEconomyTest` 8: súčet = 0, rok stability, presun vkladov, trhový index, vznik a krach firmy, uloženie), GameTesty 14/14 (nový `npc_city_economy`), build OK.
+**Ďalší krok:** po zlúčení PR 6 napojiť NPC firmy na register firiem a spoločné TxType; trh napojiť cez `MarketPort`.
+
+
 ## 2026-12-21 – Fáza 1, míľnik 3: trh v meste, trhovisko, mestská nástenka (vetva `claude/project-thread-vm5jx5`)
 **Stav:** schválené zakladateľom 21.12. a zlúčené do main (PR #8), vrátane cenníka v celých eurách, dotácie mesta 600 000 €, smaragdu ako 13. tovaru a bankoviek € ([návod na test](test-milnik-3.md)). Rozhodnutia a návrhy: [docs/economy/27](../economy/27-milnik-3-trh.md). Míľnik 2 bol schválený a zlúčený (PR #2–#4).
 **Implementované:** `core/CityMarket` – 12 tovarov (config `market.goods`), cena mesta podľa zásoby (pružnosť, rozpätie predaj/kúpa), denná dávka (spotreba obyvateľov, dodávka NPC, návrat k rovnováhe), trhovisko hráčov: okamžitý nákup/predaj (najlepšia ponuka z knihy alebo od mesta), objednávky s limitom ceny (peniaze/tovar v úschove, vypršanie po 7 dňoch, max 10), poplatok 1 % platí predávajúci do pokladnice mesta, sklad trhoviska (kúpený tovar čaká, vyzdvihnutie). Pokladnica mesta `city:city` (rovnaký účet ako firmy v PR #6) si pri nedostatku požičia od CB do limitu 20 000, prebytok nad rozpočet spláca. Sadzba CB raz za 7 dní podľa inflácie košíka cien (`RateRules`). Bloky Trhovisko a Mestská nástenka (dvojbloky, recepty), obrazovka trhu a nástenka (cenník s grafom 14 dní, sadzba CB s vysvetlením a indexom košíka). Udalosti `market_daily`, `market_order_expired`, `cb_rate` pre nástenku/noviny. Schéma uloženia 3.

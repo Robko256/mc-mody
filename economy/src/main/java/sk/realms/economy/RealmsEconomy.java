@@ -33,6 +33,7 @@ public final class RealmsEconomy {
 
     public RealmsEconomy(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.NpcConfig.SPEC, MODID + "-npc.toml");
         modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, EconomyConfig::onLoad);
         EconomyContent.register(modBus);
         sk.realms.economy.content.CompanyContent.register(modBus);
@@ -40,6 +41,7 @@ public final class RealmsEconomy {
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
         sk.realms.economy.dev.BankGameTests.register(modBus);
+        sk.realms.economy.dev.NpcGameTests.register(modBus);
         sk.realms.economy.dev.MarketGameTests.register(modBus);
         sk.realms.economy.dev.CompanyGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);

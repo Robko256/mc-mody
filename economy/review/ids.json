@@ -158,6 +158,27 @@
       "name": "Správa o výsledku"
     }
   ],
+  "gui:city": "EC-GUI08",
+  "gui:city:widgets": [
+    "Domácnosti",
+    "Banky",
+    "Firmy",
+    "Späť"
+  ],
+  "gui:city:regions": [
+    {
+      "id": "A",
+      "name": "Karty tried domácností (počet, práca, mzdy, výdavky, úspory)"
+    },
+    {
+      "id": "B",
+      "name": "Graf 30 dní (práca, potreby) / ako si ľudia vyberajú banku / tabuľka firiem"
+    },
+    {
+      "id": "C",
+      "name": "Veta vysvetlenia"
+    }
+  ],
   "block:company_registry": "EC-B05",
   "gui:company_registry": "EC-GUI05",
   "gui:company_registry:regions": [

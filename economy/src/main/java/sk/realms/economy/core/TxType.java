@@ -43,7 +43,15 @@ public enum TxType {
     /** Úrok z úveru alebo vkladu (u platiteľa náklad, u príjemcu tržba). */
     INTEREST,
     /** Dividenda / výplata zisku vlastníkom (aj NPC firmy). Nie je náklad. */
-    DIVIDEND;
+    DIVIDEND,
+    /** Počiatočný majetok NPC mesta (úspory domácností, kapitál firiem a bánk): raz pri prvom dni sveta. */
+    NPC_SEED,
+    /** Nákupy domácností u NPC firiem (jedlo, remeslá a služby, bývanie). */
+    NPC_SALES,
+    /** Nákup surovín medzi NPC firmami. */
+    NPC_INPUTS,
+    /** Krach NPC firmy alebo banky: zvyšok peňazí veriteľom a vlastníkom, odpis úveru, prevzatie vkladov. */
+    NPC_BANKRUPTCY;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

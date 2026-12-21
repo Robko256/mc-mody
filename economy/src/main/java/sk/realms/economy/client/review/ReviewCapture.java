@@ -138,6 +138,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("npc")) {
+            npcScript();
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -392,6 +397,34 @@ public final class ReviewCapture {
         cbView("hall", "Sála z galérie: luster, prepážky CB za mrežami, trezor", 101.6, -51.4, 13.2, -140, 22);
         cbView("counters", "Prepážky CB a trezor zblízka", 105.5, -58.5, 11.5, 160, 10);
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
+    }
+
+    /** Ekonomika mesta: 40 dní NPC ekonomiky, potom tlačidlo v pokladni CB a tri záložky. */
+    private void npcScript() {
+        server(srv -> {
+            var state = EconomyService.state(srv);
+            var city = sk.realms.economy.world.NpcService.city(srv);
+            city.setRegistry(state.companies());
+            long start = city.lastProcessedDay();
+            for (long d = start + 1; d <= start + 40; d++) city.onNewDay(state.ledger(), state.events(), state.centralBank(), sk.realms.economy.config.NpcConfig.rules(), d);
+        });
+        BlockPos pos = new BlockPos(0, -60, 0);
+        command("fill -2 -60 -3 2 -56 3 minecraft:air", "setblock 0 -60 0 " + EconomyContent.CENTRAL_BANK_COUNTER.getId() + "[facing=south]", "tp @a 0.5 -60 2.2 180 35");
+        waitTicks(20);
+        client("otvoriť pokladňu", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
+        until("obrazovka pokladne", mc -> mc.screen instanceof CounterScreen s && s.getMenu().snapshot() != null);
+        waitTicks(10);
+        guiShot("central_bank_counter", "city_button", "Pokladňa CB s tlačidlom „Ekonomika mesta“", null, null);
+        client("ekonomika mesta", mc -> sk.realms.economy.client.CityScreen.request());
+        until("obrazovka mesta", mc -> mc.screen instanceof sk.realms.economy.client.CityScreen);
+        waitTicks(10);
+        guiShot("city", "households", "Domácnosti: 3 triedy (12 skupín), graf práce a potrieb za 30 dní", null, "Hráč klikne „Ekonomika mesta“");
+        client("záložka banky", mc -> ((sk.realms.economy.client.CityScreen) mc.screen).setTab(1));
+        guiShot("city", "banks", "Banky: Mestská a Kupecká banka, podiely vkladov, ako si ľudia vyberajú", null, "Hráč klikne „Banky“");
+        client("záložka firmy", mc -> ((sk.realms.economy.client.CityScreen) mc.screen).setTab(2));
+        guiShot("city", "firms", "Firmy: 8 firiem mesta, odvetvie a typ, ľudia, cena, zisk za 7 dní", null, "Hráč klikne „Firmy“");
+        client("zavrieť", mc -> mc.setScreen(null));
     }
 
     private void cbView(String name, String title, double x, double y, double z, float yaw, float pitch) {
