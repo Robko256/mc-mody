@@ -128,7 +128,7 @@ public final class EconomyConfig {
         CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
         CO_LIGHT_FEE = b.comment("Poplatok za ľahkú licenciu.").defineInRange("light_license_fee", c.lightLicenseFee(), 0, 1_000_000L);
         CO_FULL_FEE = b.comment("Poplatok za plnú licenciu.").defineInRange("full_license_fee", c.fullLicenseFee(), 0, 10_000_000L);
-        CO_UNPAID_DAYS = b.comment("Po koľkých dňoch bez mzdy NPC pracovníci odídu.").defineInRange("unpaid_days_to_quit", c.unpaidDaysToQuit(), 1, 30);
+        CO_UNPAID_DAYS = b.comment("Po koľkých nevyplatených výplatách (mzdy sa vyplácajú raz za period_days) NPC pracovníci odídu.").defineInRange("unpaid_paydays_to_quit", c.unpaidPaydaysToQuit(), 1, 30);
         CO_NAME_RESERVE = b.comment("Koľko dní ostane meno zatvorenej firmy obsadené.").defineInRange("name_reserve_days", c.nameReserveDays(), 0, 365);
         CO_BANKS = b.comment("Dá sa založiť banka? (Zapne míľnik Banka hráča.)").define("banks_enabled", c.banksEnabled());
         CO_PRICES_VERSION = b.comment("Verzia cenníka (nemeniť). Nižšia hodnota = pri štarte sa sumy imania a poplatkov nastavia na aktuálny cenník.")
