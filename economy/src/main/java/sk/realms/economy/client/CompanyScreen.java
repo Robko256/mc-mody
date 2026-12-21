@@ -56,7 +56,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private static final int LIST_Y = 82;
     private static final int LIST_ROW = 15;
     private static final int FORM_Y = Ui.RTOP;
-    private static final int FORM_H = 32;
+    private static final int FORM_H = 42;
     private static final int STAFF_ROWS = 9;
     private static final int LINES = 14;
 
@@ -743,8 +743,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
 
     private void registerHeader(GuiGraphicsExtractor g, int x0, int y) {
         int x1 = x0 + Ui.PAGE_W;
-        Ui.label(g, font, tr("company.col_name"), x0, y, 78, Ui.INK_SOFT);
-        Ui.label(g, font, tr("company.col_type"), x0 + 82, y, 90, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.col_name"), x0, y, 82, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.col_type"), x0 + 84, y, 90, Ui.INK_SOFT);
         Ui.rule(g, x0, x1, y + 9);
     }
 
@@ -760,8 +760,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             int x1 = x0 + Ui.PAGE_W;
             int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
             Component name = e.npc() ? tr("company.npc_name", e.name()) : Component.literal(e.name());
-            Ui.text(g, font, name, x0, y, 78, e.npc() ? Ui.INK_SOFT : Ui.INK);
-            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 82, y, x1 - x0 - 82, Ui.INK);
+            Ui.text(g, font, name, x0, y, 82, e.npc() ? Ui.INK_SOFT : Ui.INK);
+            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 84, y, x1 - x0 - 84, Ui.INK);
         }
         pagerLabel(g, registerPage, s.register().size(), REG_ROWS, R0, R1, Ui.ACTION_Y);
     }
@@ -805,11 +805,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     boolean allowed = forms().contains(f);
                     String min = allowed ? tr("company.from", CounterScreen.money(minCapital(s, type, f))).getString()
                             : tr("company.form_not_for").getString();
-                    int mw = Ui.width(font, min);
                     Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
                     Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            R0 + 6, fy + 16, R1 - R0 - 12 - mw - 6, Ui.INK_SOFT);
-                    Ui.textRight(g, font, min, R1 - 6, fy + 16, allowed ? Ui.INK : Ui.INK_SOFT);
+                            R0 + 6, fy + 15, R1 - R0 - 12, Ui.INK_SOFT);
+                    Ui.text(g, font, Component.literal(min), R0 + 6, fy + 26, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
                 }
             }
             case STEP3 -> {
