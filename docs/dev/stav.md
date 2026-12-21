@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – Fáza 1, bod 4: banka hráča (vetva `claude/project-thread-l6olt0`)
+**Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/29](../economy/29-banka-hraca.md). Vetva obsahuje PR 7 (NPC) a UI Kniha (vetva 6i1iq0).
+**Zmeny:** `npc/BankProducts`, `LoanRequest`, rozšírené `NpcBank`/`NpcEconomy` (banka hráča, produkty, automat úverov, refinancovanie firiem, dohľad CB), `world/PlayerBankService` + `PlayerBankNet`, payloady `PlayerBankSnapshot`/`PlayerBankRequest`, bloky `PlayerBankBranchBlock`/`PlayerBankAtmBlock` + `BankLinkBlockEntity`, `client/PlayerBankScreen`, viac bánk v `EconomyState` (domovská banka hráča, schéma 5), TxType `INTERBANK`, `CompanyRegistry.setWithdrawFloor`. Drobné zásahy do `BankMenu`/`BankScreen` (banka siete bloku). Scéna snímok `REVIEW_SCENE=pbank`.
+**Testy:** JUnit 85/85 (`PlayerBankTest` 10), GameTesty 23/23, snímky SK/EN 13+13 bez skrátených textov.
+**Ďalší krok:** schválenie náhľadu; potom Fáza 1 Economy hotová – burza a fondy (docs/economy/22) podľa zadania.
 
 ## 2026-12-21 – UI Kniha na všetkých obrazovkách Economy (PR #12, vetva `claude/project-thread-6i1iq0`)
 **Stav:** Šimon zvolil smer „Hlavná kniha“ a písmo Kniha 3 (Texturina, Vollkorn, Tiny5; OFL). Rámec `client/ui/` (FramedScreen, Ui, UiButton, `Ui.book`) a všetky obrazovky prenesené: bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko (stužky Obchod / Moje objednávky, 13 tovarov naraz), nástenka (13 riadkov, graf vpravo), Ekonomika mesta. Polia bez tieňa. Pravidlá a popis: [docs/economy/28](../economy/28-ui-system.md). Čaká na schválenie náhľadu https://claude.ai/artifact/L6bp8ChVV99ciuEbFRBLfx.

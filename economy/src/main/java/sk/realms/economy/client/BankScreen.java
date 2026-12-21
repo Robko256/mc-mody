@@ -59,8 +59,14 @@ public class BankScreen extends FramedScreen<BankMenu> {
     private int scroll;
 
     public BankScreen(BankMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, Component.translatable(menu.mode() == BankMenu.Mode.ATM
+        super(menu, inventory, playerBank(title) ? title : Component.translatable(menu.mode() == BankMenu.Mode.ATM
                 ? "realms_economy.ui.bank.atm_title" : "realms_economy.ui.bank.branch_title"), menu.mode() == BankMenu.Mode.ATM);
+    }
+
+    /** Bankomat a prepážka banky hráča nesú v názve meno banky (inak Mestská banka). */
+    private static boolean playerBank(Component title) {
+        return title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().startsWith("container.realms_economy.player_bank");
     }
 
     private boolean atm() {

@@ -51,7 +51,9 @@ public enum TxType {
     /** Nákup surovín medzi NPC firmami. */
     NPC_INPUTS,
     /** Krach NPC firmy alebo banky: zvyšok peňazí veriteľom a vlastníkom, odpis úveru, prevzatie vkladov. */
-    NPC_BANKRUPTCY;
+    NPC_BANKRUPTCY,
+    /** Zúčtovanie medzi bankami (presun rezerv za presunuté vklady, prevzatie úveru pri prechode firmy). Nie je zisk ani náklad. */
+    INTERBANK;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

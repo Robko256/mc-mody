@@ -28,7 +28,9 @@ public enum CompanyRefusal {
     /** Zamestnanec už vo firme pracuje / nepracuje. */
     EMPLOYEE_CONFLICT,
     /** Suma je nulová, záporná alebo mimo limitu. */
-    AMOUNT_INVALID;
+    AMOUNT_INVALID,
+    /** Banka: výber by znížil kapitál pod minimum licencie alebo rezervy pod povinnú časť vkladov. */
+    BANK_MINIMUM;
 
     public String translationKey() {
         return "realms_economy.company.refusal." + name().toLowerCase(Locale.ROOT);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "realms_economy:bank_counter",
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:red_dye"
+  },
+  "pattern": [
+    "GRG",
+    "GBG"
+  ],
+  "result": {
+    "id": "realms_economy:player_bank_branch"
+  }
+}

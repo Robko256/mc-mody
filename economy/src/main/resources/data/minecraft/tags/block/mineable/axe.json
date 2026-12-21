@@ -2,6 +2,7 @@
   "values": [
     "realms_economy:central_bank_counter",
     "realms_economy:bank_counter",
-    "realms_economy:payment_terminal"
+    "realms_economy:payment_terminal",
+    "realms_economy:player_bank_branch"
   ]
 }

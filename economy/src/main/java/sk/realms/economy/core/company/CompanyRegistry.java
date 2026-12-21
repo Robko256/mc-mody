@@ -86,6 +86,13 @@ public final class CompanyRegistry implements CompanyApi {
     public void setRules(CompanyRules rules) { this.rules = rules == null ? CompanyRules.DEFAULTS : rules; }
     public CompanyRules rules() { return rules; }
 
+    /** Najmenší zostatok, pod ktorý vlastník nesmie vybrať (banka hráča: minimum licencie a povinné rezervy). */
+    private java.util.function.ToLongFunction<Company> withdrawFloor = c -> 0;
+
+    public void setWithdrawFloor(java.util.function.ToLongFunction<Company> f) { withdrawFloor = f == null ? c -> 0 : f; }
+
+    public long withdrawFloor(Company c) { return Math.max(0, withdrawFloor.applyAsLong(c)); }
+
     public static String cityAccountId(String cityId) { return "city:" + cityId; }
 
     // ------------------------------------------------------------------ čítanie
@@ -286,6 +293,8 @@ public final class CompanyRegistry implements CompanyApi {
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (amount <= 0) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        long floor = withdrawFloor(c);
+        if (floor > 0 && ledger.balance(c.accountId()) - amount < floor) return CompanyResult.refused(CompanyRefusal.BANK_MINIMUM);
         TxResult tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, amount, "withdraw:" + companyId, requestId, day, time);
         if (tx.status() == TxResult.Status.REJECTED) {
             return CompanyResult.refused(tx.reason() == TxResult.Reject.INSUFFICIENT_FUNDS ? CompanyRefusal.COMPANY_FUNDS : CompanyRefusal.AMOUNT_INVALID);

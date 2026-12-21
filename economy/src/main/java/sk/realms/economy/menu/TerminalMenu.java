@@ -105,8 +105,8 @@ public class TerminalMenu extends AbstractContainerMenu {
     public TerminalSnapshot buildSnapshot(ServerPlayer sp) {
         PaymentTerminalBlockEntity be = terminal();
         EconomyState state = EconomyService.state(sp.level().getServer());
-        CommercialBank bank = state.cityBank();
         TerminalData data = be == null ? null : be.data();
+        CommercialBank bank = data == null || state.bank(data.bank()) == null ? state.cityBank() : state.bank(data.bank());
         long price = be == null ? 0 : be.price();
         quotedPrice = price;
         boolean owner = be != null && isOwner(sp, be);

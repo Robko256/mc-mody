@@ -241,5 +241,39 @@
     }
   ],
   "mechanic:market": "EC-M05",
-  "mechanic:cb_rate": "EC-M06"
+  "mechanic:cb_rate": "EC-M06",
+  "block:player_bank_branch": "EC-B08",
+  "block:player_bank_atm": "EC-B09",
+  "gui:player_bank": "EC-GUI09",
+  "gui:player_bank:regions": [
+    {
+      "id": "A",
+      "name": "Záložky vlastníka: Prehľad, Produkty, Úvery, Peniaze, Klienti"
+    },
+    {
+      "id": "B",
+      "name": "Prehľad: rezervy, povinné rezervy, vklady, klienti, úvery, sieť"
+    },
+    {
+      "id": "C",
+      "name": "Produkty: 3 šablóny a 8 nastavení, úprava písanou hodnotou"
+    },
+    {
+      "id": "D",
+      "name": "Úvery: žiadosti nad limit automatu, detail, Schváliť/Zamietnuť"
+    },
+    {
+      "id": "E",
+      "name": "Peniaze: výber nad povinné minimum, vklad"
+    },
+    {
+      "id": "F",
+      "name": "Klienti / Môj účet: presun účtu do banky"
+    },
+    {
+      "id": "G",
+      "name": "Správa o výsledku"
+    }
+  ],
+  "gui:player_bank_atm": "EC-GUI10"
 }

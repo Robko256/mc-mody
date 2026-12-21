@@ -56,6 +56,10 @@ public final class NpcEconomy {
     private long nextFirmNo = 1;
     private MarketPort market = MarketPort.NONE;
     private CompanyApi registry;
+    /** Vklady hráčov, ktorí majú účet v danej banke (banka hráča); nastaví služba sveta. */
+    private java.util.function.ToLongFunction<String> clientDeposits = id -> 0;
+    /** Krach banky hráča: služba sveta presunie účty hráčov do nástupníckej banky. */
+    private java.util.function.BiConsumer<NpcBank, NpcBank> onPlayerBankFailed = (a, b) -> { };
 
     public NpcEconomy(String city) {
         this.city = city;
@@ -119,6 +123,230 @@ public final class NpcEconomy {
     /** Register firiem mesta (PR 6): NPC firmy sa v ňom zapíšu ako {@code OwnerKind.NPC}. Bez registra (JUnit) bežia samy. */
     public void setRegistry(CompanyApi api) { registry = api; }
 
+    /** Vklady hráčov podľa banky (hráč má účet v jednej banke; banka hráča ich počíta do povinných rezerv). */
+    public void setClientDeposits(java.util.function.ToLongFunction<String> f) { clientDeposits = f == null ? id -> 0 : f; }
+
+    public void onPlayerBankFailed(java.util.function.BiConsumer<NpcBank, NpcBank> f) { onPlayerBankFailed = f == null ? (a, b) -> { } : f; }
+
+    /**
+     * Týždeň banky hráča: úrok sporiaceho účtu na sporiacu časť vkladov (len skupiny nad minimálnym vkladom),
+     * poplatok za bežný účet od každej domácnosti klienta. Banka platí úroky nanajvýš z toho, čo má.
+     */
+    private void playerBankWeek(NpcRules rules, NpcBank b, Map<String, Long> cash, List<Leg> interest, List<Leg> fees) {
+        BankProducts p = b.products();
+        List<Leg> legs = new ArrayList<>();
+        long total = 0;
+        for (HouseholdGroup g : groups) {
+            int share = g.share(b.id());
+            if (share <= 0) continue;
+            long inBank = cash.get(g.accountId()) * share / BPS;
+            long perHousehold = cash.get(g.accountId()) / Math.max(1, g.households());
+            long savings = inBank * savingsShareBps(rules, g) / BPS;
+            if (perHousehold * savingsShareBps(rules, g) / BPS >= p.savingsMin()) {
+                long amount = savings * p.savingsRateBps() / BPS;
+                if (amount > 0) {
+                    legs.add(new Leg(b.accountId(), g.accountId(), amount));
+                    total += amount;
+                }
+            }
+            long households = (long) g.households() * share / BPS;
+            long fee = Math.min(cash.get(g.accountId()), households * p.currentFee());
+            if (fee > 0) {
+                fees.add(new Leg(g.accountId(), b.accountId(), fee));
+                cash.merge(g.accountId(), -fee, Long::sum);
+                cash.merge(b.accountId(), fee, Long::sum);
+                b.addFees(fee);
+            }
+        }
+        if (total > 0 && total <= cash.get(b.accountId())) {
+            for (Leg leg : legs) cash.merge(leg.to(), leg.amount(), Long::sum);
+            cash.merge(b.accountId(), -total, Long::sum);
+            b.addInterestPaid(total);
+            interest.addAll(legs);
+        }
+    }
+
+    /**
+     * Firmy prechádzajú k banke s lacnejším úverom (aspoň o {@link NpcRules#firmSwitchBps}): najviac jedna firma
+     * týždenne do každej banky. Firma s úverom prejde len vtedy, ak nová banka úver prevezme (refinancovanie) a jej
+     * automat ho schváli. Vklad firmy sa vyrovná medzi bankami.
+     */
+    private void switchFirmBanks(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        java.util.Set<String> took = new java.util.HashSet<>();
+        for (NpcFirm f : activeFirms()) {
+            NpcBank current = bank(f.bankId());
+            if (f.distress() > 0) continue;
+            NpcBank best = null;
+            for (NpcBank b : banks) {
+                if (!b.active() || b == current || took.contains(b.id()) || b.network() <= 0) continue;
+                if (current != null && current.active() && b.loanRateBps() + rules.firmSwitchBps > current.loanRateBps()) continue;
+                if (best == null || b.loanRateBps() < best.loanRateBps()) best = b;
+            }
+            if (best == null) continue;
+            long debt = f.loan();
+            if (debt > 0) {
+                if (debt > loanRoom(ledger, rules, best)) continue;
+                if (best.isPlayer()) {
+                    BankProducts p = best.products();
+                    long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
+                    if (debt > p.autoApproveMax() || p.weeklyInstallment(debt) * BPS > revenue * p.maxInstallmentBps()) continue;
+                }
+            }
+            List<Leg> legs = new ArrayList<>();
+            if (debt > 0 && current != null) legs.add(new Leg(best.creditAccountId(), current.creditAccountId(), debt));
+            long deposit = Math.max(0, ledger.balance(f.accountId()));
+            if (deposit > 0 && current != null && current.active()) {
+                legs.add(new Leg(current.accountId(), best.accountId(), Math.min(deposit, Math.max(0, ledger.balance(current.accountId())))));
+            }
+            legs.removeIf(l -> l.amount() <= 0);
+            if (!legs.isEmpty()) {
+                TxResult r = ledger.post(TxType.INTERBANK, legs, "firm switch " + f.id(), null, day, day * 24_000L);
+                if (r.status() == TxResult.Status.REJECTED) continue;
+            }
+            String from = f.bankId();
+            f.setBank(best.id());
+            took.add(best.id());
+            events.record(day, "npc_firm_switched_bank", EventVisibility.PUBLIC, f.accountId(), debt, Map.of(
+                    "firm", f.id(), "from", from, "to", best.id()));
+        }
+    }
+
+    /**
+     * Dohľad CB raz za 7 dní nad bankami hráčov: rezervy pod povinnou časťou vkladov = verejné upozornenie
+     * a strata reputácie; tretie upozornenie po sebe = pokuta 1 % kapitálu do pokladnice sveta. Rezervy v poriadku
+     * znížia počet upozornení.
+     */
+    private void supervise(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        for (NpcBank b : banks) {
+            if (!b.isPlayer() || !b.active()) continue;
+            long reserves = ledger.balance(b.accountId());
+            long required = requiredReserves(ledger, rules, b.id());
+            if (reserves >= required) {
+                b.setSupervisionStrikes(b.supervisionStrikes() - 1);
+                continue;
+            }
+            b.setSupervisionStrikes(b.supervisionStrikes() + 1);
+            b.setReputation(b.reputation() - 3);
+            long fine = 0;
+            if (b.supervisionStrikes() >= 3) {
+                fine = Math.max(0, reserves) / 100;
+                if (fine > 0) ledger.transfer(TxType.FEE, b.accountId(), Ledger.TREASURY, fine, "cb fine " + b.id(), null, day, day * 24_000L);
+            }
+            events.record(day, fine > 0 ? "cb_supervision_fine" : "cb_supervision_warning", EventVisibility.PUBLIC, b.accountId(),
+                    fine, Map.of("bank", b.id(), "strikes", Integer.toString(b.supervisionStrikes())));
+        }
+    }
+
+    // ---------------------------------------------------------------- banka hráča (17, bod 4)
+
+    /** ID banky hráča podľa firmy. */
+    public static String playerBankId(String companyId) { return "p" + companyId; }
+
+    /**
+     * Zaradí novú banku hráča medzi banky mesta (po založení firmy typu BANK s plnou licenciou). Klientov dostane,
+     * až keď otvorí pobočku alebo bankomat. Opakované volanie vráti existujúcu banku.
+     */
+    public NpcBank addPlayerBank(Ledger ledger, NpcRules rules, String companyId, String owner, String name, long day) {
+        NpcBank existing = playerBankOf(companyId);
+        if (existing != null) return existing;
+        NpcBank b = NpcBank.player(playerBankId(companyId), companyId, owner, name, rules.playerBankReputation);
+        banks.add(b);
+        for (HouseholdGroup g : groups) g.bankShares().putIfAbsent(b.id(), 0);
+        ledger.openCreditAccount(b.creditAccountId(), owner, "bank.player.credit", day);
+        return b;
+    }
+
+    public NpcBank playerBankOf(String companyId) {
+        for (NpcBank b : banks) if (b.isPlayer() && b.companyId().equals(companyId)) return b;
+        return null;
+    }
+
+    public List<NpcBank> playerBanks() {
+        List<NpcBank> out = new ArrayList<>();
+        for (NpcBank b : banks) if (b.isPlayer()) out.add(b);
+        return out;
+    }
+
+    /** Povinné rezervy (nezverejnené): časť všetkých vkladov banky. */
+    public long requiredReserves(Ledger ledger, NpcRules rules, String bankId) {
+        return allDeposits(ledger, bankId) * rules.reserveRatioBps / BPS;
+    }
+
+    /** Koľko ešte banka smie požičať, aby rezervy pokryli povinnú časť vkladov. */
+    public long loanRoom(Ledger ledger, NpcRules rules, NpcBank bank) {
+        long reserves = ledger.balance(bank.accountId()) - rules.bankMinCapital;
+        return Math.max(0, reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(ledger, bank.id()));
+    }
+
+    /** Úvery banky po firmách (pre prehľad vlastníka). */
+    public List<NpcFirm> borrowers(String bankId) {
+        List<NpcFirm> out = new ArrayList<>();
+        for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId) && f.loan() > 0) out.add(f);
+        return out;
+    }
+
+    /** Počet domácností, ktoré majú v banke vklady (prepočet podielov na domácnosti). */
+    public int clients(String bankId) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += (long) g.households() * g.share(bankId);
+        return (int) (sum / BPS);
+    }
+
+    public enum LoanDecision { APPROVED, NO_REQUEST, NO_ROOM, FIRM_GONE, REJECTED }
+
+    /** Vlastník schválil žiadosť o úver nad hranicou automatu: úver sa poskytne hneď, ak to rezervy dovolia. */
+    public LoanDecision approveLoan(Ledger ledger, EventJournal events, NpcRules rules, String bankId, String firmId, long day) {
+        NpcBank bank = bank(bankId);
+        LoanRequest req = bank == null ? null : pendingOf(bank, firmId);
+        if (req == null) return LoanDecision.NO_REQUEST;
+        NpcFirm f = firm(firmId);
+        bank.pending().remove(req);
+        if (f == null || !f.active() || !f.bankId().equals(bankId)) return LoanDecision.FIRM_GONE;
+        long amount = Math.min(req.amount(), loanRoom(ledger, rules, bank));
+        if (amount <= 0) return LoanDecision.NO_ROOM;
+        TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "loan " + f.id(),
+                null, day, day * 24_000L);
+        if (!result.ok()) return LoanDecision.NO_ROOM;
+        f.addLoan(amount);
+        events.record(day, "player_bank_loan", EventVisibility.PRIVATE, bank.accountId(), amount, Map.of(
+                "bank", bank.id(), "firm", f.id(), "by", "owner"));
+        return LoanDecision.APPROVED;
+    }
+
+    public LoanDecision rejectLoan(EventJournal events, String bankId, String firmId, long day) {
+        NpcBank bank = bank(bankId);
+        LoanRequest req = bank == null ? null : pendingOf(bank, firmId);
+        if (req == null) return LoanDecision.NO_REQUEST;
+        bank.pending().remove(req);
+        events.record(day, "player_bank_loan_rejected", EventVisibility.PRIVATE, bank.accountId(), req.amount(), Map.of(
+                "bank", bank.id(), "firm", firmId, "by", "owner"));
+        return LoanDecision.REJECTED;
+    }
+
+    private static LoanRequest pendingOf(NpcBank bank, String firmId) {
+        for (LoanRequest r : bank.pending()) if (r.firmId().equals(firmId)) return r;
+        return null;
+    }
+
+    /** Časť peňazí domácnosti, ktorú má na sporiacom účte (podľa triedy). */
+    static int savingsShareBps(NpcRules rules, HouseholdGroup g) {
+        return rules.savingsShareBps[g.householdClass().ordinal()];
+    }
+
+    /**
+     * Ponuka banky pre skupinu v bázických bodoch za 7 dní: NPC banka = úrok z vkladov; banka hráča = úrok sporiaceho
+     * účtu na sporiacej časti (ak domácnosť splní minimálny vklad) mínus poplatok za bežný účet voči peniazom domácnosti.
+     */
+    double offerBps(NpcRules rules, NpcBank b, HouseholdGroup g, long groupMoney) {
+        if (!b.isPlayer()) return b.depositRateBps();
+        BankProducts p = b.products();
+        long perHousehold = groupMoney / Math.max(1, g.households());
+        long savings = perHousehold * savingsShareBps(rules, g) / BPS;
+        double rate = savings >= p.savingsMin() ? p.savingsRateBps() * (double) savingsShareBps(rules, g) / BPS : 0;
+        double fee = perHousehold <= 0 ? 0 : p.currentFee() * (double) BPS / perHousehold;
+        return rate - fee;
+    }
+
     public NpcBank bank(String id) {
         for (NpcBank b : banks) if (b.id().equals(id)) return b;
         return null;
@@ -146,7 +374,7 @@ public final class NpcEconomy {
     public long allDeposits(Ledger ledger, String bankId) {
         long sum = deposits(ledger, bankId);
         for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId)) sum += Math.max(0, ledger.balance(f.accountId()));
-        return sum;
+        return sum + clientDeposits.applyAsLong(bankId);
     }
 
     /** Úvery banky firmám (kladné číslo). */
@@ -159,7 +387,7 @@ public final class NpcEconomy {
         long sum = 0;
         for (HouseholdGroup g : groups) sum += cash.get(g.accountId()) * g.share(bankId) / BPS;
         for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId)) sum += Math.max(0, cash.getOrDefault(f.accountId(), 0L));
-        return sum;
+        return sum + clientDeposits.applyAsLong(bankId);
     }
 
     public long householdMoney(Ledger ledger) {
@@ -511,12 +739,39 @@ public final class NpcEconomy {
         long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
         long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
         if (amount <= 0) return;
+        if (bank.isPlayer() && !autoApprove(rules, bank, f, amount, events, day)) return;
         TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
                 null, day, day * 24_000L);
         if (!result.ok()) return;
         f.addLoan(amount);
         cash.merge(f.accountId(), amount, Long::sum);
         events.record(day, "npc_firm_loan", EventVisibility.PRIVATE, f.accountId(), amount, Map.of("bank", bank.id()));
+        if (bank.isPlayer()) events.record(day, "player_bank_loan", EventVisibility.PRIVATE, bank.accountId(), amount, Map.of(
+                "bank", bank.id(), "firm", f.id(), "by", "auto"));
+    }
+
+    /**
+     * Automat schvaľovania banky hráča (12, bod 3): úver do hranice vlastníka schváli, ak týždenná splátka celého dlhu
+     * nepresiahne zvolenú časť týždenných tržieb firmy. Väčší úver zapíše ako žiadosť pre vlastníka.
+     */
+    private boolean autoApprove(NpcRules rules, NpcBank bank, NpcFirm f, long amount, EventJournal events, long day) {
+        BankProducts p = bank.products();
+        if (amount > p.autoApproveMax()) {
+            LoanRequest old = pendingOf(bank, f.id());
+            if (old != null) bank.pending().remove(old);
+            bank.pending().add(new LoanRequest(f.id(), amount, old == null ? day : old.day()));
+            if (old == null) events.record(day, "player_bank_loan_request", EventVisibility.PRIVATE, bank.accountId(), amount,
+                    Map.of("bank", bank.id(), "firm", f.id()));
+            return false;
+        }
+        long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
+        long installment = p.weeklyInstallment(f.loan() + amount);
+        if (installment * BPS > revenue * p.maxInstallmentBps()) {
+            if (day % 7 == 0) events.record(day, "player_bank_loan_declined", EventVisibility.PRIVATE, bank.accountId(), amount,
+                    Map.of("bank", bank.id(), "firm", f.id(), "installment", Long.toString(installment)));
+            return false;
+        }
+        return true;
     }
 
     // ---------------------------------------------------------------- dopyt a trh
@@ -678,22 +933,32 @@ public final class NpcEconomy {
 
     /** Cieľové podiely bánk pre skupinu podľa povahy: úrok, sieť, reputácia (súčet 10 000). Banka v panike stráca dôveru. */
     int[] targetShares(NpcRules rules, HouseholdGroup g) {
+        return targetShares(rules, g, 0);
+    }
+
+    /** Banka hráča bez pobočky a bankomatu nemá kde prijať klientov (podiel 0). Ponuka s poplatkom môže byť záporná. */
+    int[] targetShares(NpcRules rules, HouseholdGroup g, long groupMoney) {
         int n = banks.size();
         int[] out = new int[n];
         if (n == 0) return out;
         double maxRate = 1;
         double maxNet = 1;
-        for (NpcBank b : banks) {
+        double[] offer = new double[n];
+        for (int i = 0; i < n; i++) {
+            NpcBank b = banks.get(i);
             if (!b.active()) continue;
-            maxRate = Math.max(maxRate, b.depositRateBps());
+            offer[i] = offerBps(rules, b, g, groupMoney);
+            maxRate = Math.max(maxRate, offer[i]);
             maxNet = Math.max(maxNet, b.network());
         }
         int[] w = rules.bankWeights[g.temperament().ordinal()];
         double[] score = new double[n];
         for (int i = 0; i < n; i++) {
             NpcBank b = banks.get(i);
-            if (!b.active()) continue;
-            double s = 0.15 + (w[0] * b.depositRateBps() / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
+            if (!b.active() || (b.isPlayer() && b.network() <= 0)) continue;
+            double rate = Math.max(-maxRate, offer[i]);
+            double s = 0.15 + (w[0] * rate / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
+            s = Math.max(0.01, s);
             if (panic(b)) s *= g.temperament() == Temperament.LOYAL ? 0.5 : 0.1;
             score[i] = s * s;
         }
@@ -710,8 +975,9 @@ public final class NpcEconomy {
     private void shiftBankShares(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
         updatePanic(ledger, rules);
         long[] moved = new long[banks.size()];
+        List<Leg> penalties = new ArrayList<>();
         for (HouseholdGroup g : groups) {
-            int[] target = targetShares(rules, g);
+            int[] target = targetShares(rules, g, ledger.balance(g.accountId()));
             int speed = rules.switchSpeedBps[g.temperament().ordinal()];
             boolean anyPanic = false;
             for (NpcBank b : banks) anyPanic |= panic(b) && g.share(b.id()) > 0;
@@ -727,8 +993,19 @@ public final class NpcEconomy {
                 int before = g.share(banks.get(i).id());
                 g.bankShares().put(banks.get(i).id(), (int) split[i]);
                 moved[i] += balance * (split[i] - before) / BPS;
+                NpcBank b = banks.get(i);
+                // Sankcia za predčasný výber zo sporiaceho účtu banky hráča pri odchode do inej banky.
+                if (b.isPlayer() && b.active() && split[i] < before && b.products().earlyWithdrawalBps() > 0) {
+                    long out = balance * (before - split[i]) / BPS * savingsShareBps(rules, g) / BPS;
+                    long fee = out * b.products().earlyWithdrawalBps() / BPS;
+                    if (fee > 0) {
+                        penalties.add(new Leg(g.accountId(), b.accountId(), fee));
+                        b.addFees(fee);
+                    }
+                }
             }
         }
+        post(ledger, events, TxType.FEE, penalties, "early withdrawal", day);
         settle(ledger, events, cb, rules, day, moved);
     }
 
@@ -754,7 +1031,7 @@ public final class NpcEconomy {
             for (int j = 0; j < parts.length; j++) {
                 if (parts[j] > 0 && j != i && banks.get(j).active()) legs.add(new Leg(payer.accountId(), banks.get(j).accountId(), parts[j]));
             }
-            post(ledger, events, TxType.TRANSFER, legs, "interbank " + payer.id(), day);
+            post(ledger, events, TxType.INTERBANK, legs, "interbank " + payer.id(), day);
         }
     }
 
@@ -816,6 +1093,11 @@ public final class NpcEconomy {
         }
         for (NpcFirm f : firms) if (f.bankId().equals(failed.id())) f.setBank(heir.id());
         failed.fail(day);
+        failed.pending().clear();
+        if (failed.isPlayer()) {
+            onPlayerBankFailed.accept(failed, heir);
+            if (registry != null) registry.close(failed.companyId(), heir.accountId(), day, day * 24_000L);
+        }
         events.record(day, "npc_bank_failed", EventVisibility.PUBLIC, failed.accountId(), lost, Map.of(
                 "bank", failed.id(), "heir", heir.id(), "loans", Long.toString(Math.max(0, book))));
     }
@@ -830,6 +1112,7 @@ public final class NpcEconomy {
 
         // Úroky z úverov firiem bankám (výnos banky = jej kapitál).
         List<Leg> interest = new ArrayList<>();
+        List<Leg> fees = new ArrayList<>();
         for (NpcFirm f : activeFirms()) {
             NpcBank b = bank(f.bankId());
             if (b == null || f.loan() <= 0) continue;
@@ -845,6 +1128,10 @@ public final class NpcEconomy {
         // Úroky z vkladov domácnostiam (banka platí z vlastného kapitálu, nanajvýš čo má).
         for (NpcBank b : banks) {
             if (!b.active()) continue;
+            if (b.isPlayer()) {
+                playerBankWeek(rules, b, cash, interest, fees);
+                continue;
+            }
             List<Leg> legs = new ArrayList<>();
             long total = 0;
             for (HouseholdGroup g : groups) {
@@ -862,6 +1149,7 @@ public final class NpcEconomy {
             }
         }
         post(ledger, events, TxType.INTEREST, interest, "npc interest", day);
+        post(ledger, events, TxType.FEE, fees, "bank fees", day);
 
         // Splátky (istina zaniká na úverovom účte banky), dividendy vlastníkom podľa podielov a výsledok firiem.
         List<Leg> repay = new ArrayList<>();
@@ -871,7 +1159,18 @@ public final class NpcEconomy {
             long reserve = dailyCost * rules.reserveDays;
             long surplus = cash.get(f.accountId()) - reserve;
             NpcBank b = bank(f.bankId());
-            if (surplus > 0 && f.loan() > 0 && b != null) {
+            if (b != null && b.isPlayer() && f.loan() > 0) {
+                // Úver banky hráča: aspoň splátka podľa dĺžky úveru z konfigurátora, nanajvýš čo firma má.
+                long minimum = (f.loan() + b.products().loanTermWeeks() - 1) / Math.max(1, b.products().loanTermWeeks());
+                long amount = Math.min(f.loan(), Math.max(minimum, surplus > 0 ? surplus * rules.loanRepayBps / BPS : 0));
+                amount = Math.min(amount, Math.max(0, cash.get(f.accountId())));
+                if (amount > 0) {
+                    repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
+                    cash.merge(f.accountId(), -amount, Long::sum);
+                    f.reduceLoan(amount);
+                    surplus -= amount;
+                }
+            } else if (surplus > 0 && f.loan() > 0 && b != null) {
                 long amount = Math.min(f.loan(), Math.max(1, surplus * rules.loanRepayBps / BPS));
                 repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
                 cash.merge(f.accountId(), -amount, Long::sum);
@@ -905,6 +1204,8 @@ public final class NpcEconomy {
 
         distress(ledger, events, cb, rules, day, cash);
         foundFirm(ledger, events, rules, day, cash);
+        switchFirmBanks(ledger, events, rules, day);
+        supervise(ledger, events, rules, day);
         adjustBanks(ledger, events, cb, rules, day);
         java.util.Arrays.fill(demandWeek, 0);
         java.util.Arrays.fill(soldWeek, 0);
@@ -1060,6 +1361,18 @@ public final class NpcEconomy {
             // Banka s nízkymi rezervami bojuje o vklady vyšším úrokom (lacnejšie než strácať rezervy odlivom vkladov).
             // Banka s dostatkom rezerv a bez výnosu z úverov úrok znižuje, aby si nejedla kapitál.
             boolean losing = b.interestEarnedWeek() < b.interestPaidWeek();
+            if (b.isPlayer()) {
+                // Banka hráča: sadzby určuje vlastník, reputácia rastie s históriou bez problémov.
+                if (b.supervisionStrikes() == 0 && owed == 0 && b.network() > 0 && b.reputation() < 80) b.setReputation(b.reputation() + 1);
+                events.record(day, "player_bank_week", EventVisibility.PRIVATE, b.accountId(), capital, Map.of(
+                        "bank", b.id(), "deposits", Long.toString(allDeposits(ledger, b.id())),
+                        "loans", Long.toString(loans(ledger, b.id())), "cb_loan", Long.toString(owed),
+                        "fees", Long.toString(b.feesWeek()), "reputation", Integer.toString(b.reputation()),
+                        "interest_paid", Long.toString(b.interestPaidWeek()), "interest_earned", Long.toString(b.interestEarnedWeek())));
+                b.resetWeek();
+                b.pending().removeIf(r -> day - r.day() > LoanRequest.EXPIRE_DAYS * 3L);
+                continue;
+            }
             if (capital < b.targetCapital() * 4 / 5) b.setDepositRate(Math.min(60, b.depositRateBps() + 2));
             else if (capital > b.targetCapital() * 3 / 2 || losing) b.setDepositRate(b.depositRateBps() - 2);
             if (capital < b.targetCapital() / 4) b.setReputation(b.reputation() - 1);
