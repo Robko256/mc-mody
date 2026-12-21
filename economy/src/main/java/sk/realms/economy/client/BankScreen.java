@@ -2,16 +2,14 @@ package sk.realms.economy.client;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CoinItem;
 import sk.realms.economy.core.TxType;
@@ -20,69 +18,44 @@ import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.net.BankSnapshot;
 
 /**
- * Obrazovka Mestskej banky v dvoch podobách.
+ * Mestská banka v jednotnom rámci UI (schválený návrh 21.12.2026).
  * <ul>
- *   <li><b>Bankomat</b>: hotovosť – vklad mincí (slot alebo napísaná suma), výber (rýchle tlačidlá alebo napísaná suma), krátky výpis.</li>
- *   <li><b>Prepážka</b>: služby banky – platobná karta s výberom farby, terminál, veľký (ohlásený) výber, podmienky banky.
- *       Hotovosť na prepážke nie je (zakladateľ 21.12.).</li>
+ *   <li><b>Bankomat</b> – záložky Výber, Vklad (s inventárom a slotom na mince), Výpis.</li>
+ *   <li><b>Prepážka</b> – služby banky: Karta, Terminál, Veľký výber, Podmienky. Hotovosť je len v bankomate.</li>
  * </ul>
- * Obe majú celý výpis cez okno (posúva sa kolieskom). Čísla prichádzajú zo servera ({@link BankSnapshot}).
+ * Čísla prichádzajú zo servera ({@link BankSnapshot}); klient nič nepočíta autoritatívne.
  */
-public class BankScreen extends AbstractContainerScreen<BankMenu> {
-    private static final Identifier BRANCH_BG = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/bank_counter.png");
-    private static final Identifier ATM_BG = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/atm.png");
-    private static final int W = 248;
-    private static final int H = 246;
-    private static final int INK = 0xFF3A2614;
-    private static final int INK_SOFT = 0xFF6B5034;
-    private static final int GREEN = 0xFF2E6B2E;
-    private static final int RED = 0xFF8B2020;
-    private static final int ACCENT = 0xFF2F5A3A;
-    private static final int PAPER = 0xFFEEE2C4;
-    private static final int PAPER_ROW = 0xFFE4D5B0;
-    private static final int BRASS = 0xFFB08434;
-    private static final int BRASS_DARK = 0xFF7A5A24;
-    private static final int BRASS_HI = 0xFFF0D07A;
+public class BankScreen extends FramedScreen<BankMenu> {
+    public static final int TAB_WITHDRAW = 0;
+    public static final int TAB_DEPOSIT = 1;
+    public static final int TAB_STATEMENT = 2;
+    public static final int TAB_CARD = 0;
+    public static final int TAB_TERMINAL = 1;
+    public static final int TAB_LARGE = 2;
+    public static final int TAB_TERMS = 3;
+
     /** Farby vzoriek kariet (rovnaké ako textúry predmetu). */
     private static final int[] SWATCH = {0xFF2E5A3A, 0xFF2E3F6E, 0xFF6E2430, 0xFF28282E, 0xFFC4963C, 0xFFA0A4AC};
+    private static final int SWATCH_X = 200;
+    private static final int SWATCH_Y = 36;
+    private static final int SWATCH_STEP = 22;
+    private static final int ROWS = 9;
+    private static final int ROWS_Y = 68;
 
-    /** Celý výpis: panel cez hornú časť okna (nad inventárom), riadky po 10 px. */
-    private static final int PANEL_X0 = 6;
-    private static final int PANEL_Y0 = 14;
-    private static final int PANEL_X1 = 242;
-    private static final int PANEL_Y1 = 160;
-    private static final int ROWS_Y = 44;
-    private static final int ROWS = 10;
-    /** Vzorky farieb na prepážke. */
-    private static final int SWATCH_X = 10;
-    private static final int SWATCH_Y = 71;
-    private static final int SWATCH_STEP = 17;
-
-    // Bankomat
-    private Button depositButton;
-    private final Button[] withdrawButtons = new Button[4];
-    private Button typedWithdraw;
-    private Button typedDeposit;
-    // Prepážka
-    private final Button[] colorButtons = new Button[CardColor.values().length];
-    private Button cardButton;
-    private Button terminalButton;
-    private Button typedOrder;
-    private Button collectButton;
-    private Button cancelButton;
-    // Spoločné
     private EditBox amountBox;
-    private Button fullStatementButton;
-    private Button closeStatement;
-    private Button scrollUp;
-    private Button scrollDown;
-    private boolean statementOpen;
+    private String amountText = "";
+    private UiButton primaryButton;
+    private UiButton secondaryButton;
+    private UiButton collectButton;
+    private UiButton cancelButton;
+    private UiButton pagePrev;
+    private UiButton pageNext;
+    private final UiButton[] swatches = new UiButton[CardColor.values().length];
     private int scroll;
 
     public BankScreen(BankMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, W, H);
-        this.titleLabelX = 8;
-        this.titleLabelY = 6;
+        super(menu, inventory, Component.translatable(menu.mode() == BankMenu.Mode.ATM
+                ? "realms_economy.ui.bank.atm_title" : "realms_economy.ui.bank.branch_title"), menu.mode() == BankMenu.Mode.ATM);
     }
 
     private boolean atm() {
@@ -90,97 +63,119 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
     }
 
     @Override
-    protected void init() {
-        super.init();
-        String old = amountBox == null ? "" : amountBox.getValue();
-        if (atm()) initAtm(); else initBranch();
-        amountBox.setValue(old);
-        amountBox.setResponder(s -> refreshButtons());
-
-        // Ovládanie celého výpisu.
-        closeStatement = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.statement_close"), b -> openStatement(false))
-                .bounds(leftPos + 186, topPos + 16, 52, 12).build());
-        scrollUp = addRenderableWidget(Button.builder(Component.literal("▲"), b -> scrollBy(-ROWS))
-                .bounds(leftPos + 212, topPos + 145, 13, 12).build());
-        scrollDown = addRenderableWidget(Button.builder(Component.literal("▼"), b -> scrollBy(ROWS))
-                .bounds(leftPos + 226, topPos + 145, 13, 12).build());
-        openStatement(statementOpen);
+    protected List<Component> tabs() {
+        if (atm()) return List.of(tr("ui.tab.withdraw"), tr("ui.tab.deposit"), tr("ui.tab.statement"));
+        return List.of(tr("ui.tab.card"), tr("ui.tab.terminal"), tr("ui.tab.large"), tr("ui.tab.terms"));
     }
 
-    private void initAtm() {
-        int x = leftPos;
-        int y = topPos;
-        depositButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.deposit"), b -> click(BankMenu.BUTTON_DEPOSIT))
-                .bounds(x + 150, y + 16, 90, 20).build());
-        amountBox = addRenderableWidget(AmountInput.create(font, x + 9, y + 70, 60, 12));
-        typedWithdraw = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.withdraw_typed"),
-                b -> typed(AmountRequest.WITHDRAW)).bounds(x + 73, y + 69, 50, 14).build());
-        typedDeposit = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.deposit_typed"),
-                b -> typed(AmountRequest.DEPOSIT)).bounds(x + 126, y + 69, 50, 14).build());
-        long[] amounts = menu.amounts();
-        for (int i = 0; i < withdrawButtons.length; i++) {
-            final int id = i + 1;
-            withdrawButtons[i] = addRenderableWidget(Button.builder(Component.literal(CounterScreen.money(amounts[i])), b -> click(id))
-                    .bounds(x + 8 + i * 59, y + 86, 56, 12).build());
-        }
-        fullStatementButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.statement_full"), b -> openStatement(true))
-                .bounds(x + 90, y + 103, 60, 11).build());
+    @Override
+    protected boolean showsInventory(int tab) {
+        return atm() && tab == TAB_DEPOSIT;
     }
 
-    private void initBranch() {
-        int x = leftPos;
-        int y = topPos;
-        // Platobná karta: vzorky farieb (prázdne tlačidlá, farbu dokreslí extractLabels) a vydanie.
-        for (int i = 0; i < colorButtons.length; i++) {
-            final int id = BankMenu.BUTTON_COLOR + i;
-            colorButtons[i] = addRenderableWidget(Button.builder(Component.translatable(CardColor.byIndex(i).translationKey()), b -> click(id))
-                    .bounds(x + SWATCH_X + i * SWATCH_STEP, y + SWATCH_Y, 15, 15).build());
-            colorButtons[i].setMessage(Component.empty());
+    @Override
+    protected void beforeTabChange(int from, int to) {
+        if (amountBox != null) amountText = amountBox.getValue();
+        scroll = 0;
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        amountBox = null;
+        primaryButton = secondaryButton = collectButton = cancelButton = pagePrev = pageNext = null;
+        java.util.Arrays.fill(swatches, null);
+        menu.setCoinSlotHidden(!(atm() && tab == TAB_DEPOSIT));
+        if (atm()) {
+            switch (tab) {
+                case TAB_WITHDRAW -> {
+                    amountBox = amountBox(72, 82, 64);
+                    long[] amounts = menu.amounts();
+                    for (int i = 0; i < amounts.length; i++) {
+                        long value = amounts[i];
+                        button(140 + i * 43, 82, 40, 14, Component.literal(CounterScreen.money(value)), UiButton.Kind.SECONDARY,
+                                () -> setTypedAmount(Long.toString(value)));
+                    }
+                    primaryButton = primary(130, Component.empty(), () -> typed(AmountRequest.WITHDRAW));
+                }
+                case TAB_DEPOSIT -> {
+                    amountBox = amountBox(72, 106, 64);
+                    secondaryButton = button(140, 106, 100, 14, tr("ui.atm.deposit_typed_btn"), UiButton.Kind.SECONDARY,
+                            () -> typed(AmountRequest.DEPOSIT));
+                    primaryButton = primary(130, Component.empty(), () -> click(BankMenu.BUTTON_DEPOSIT));
+                }
+                default -> {
+                    pagePrev = button(72, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("◀"), UiButton.Kind.SECONDARY, () -> scrollBy(-ROWS));
+                    pageNext = button(140, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("▶"), UiButton.Kind.SECONDARY, () -> scrollBy(ROWS));
+                }
+            }
+        } else {
+            switch (tab) {
+                case TAB_CARD -> {
+                    for (int i = 0; i < swatches.length; i++) {
+                        final int id = BankMenu.BUTTON_COLOR + i;
+                        swatches[i] = button(SWATCH_X + (i % 3) * SWATCH_STEP, SWATCH_Y + (i / 3) * SWATCH_STEP, 19, 19,
+                                Component.empty(), UiButton.Kind.SECONDARY, () -> click(id));
+                    }
+                    primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_CARD));
+                }
+                case TAB_TERMINAL -> primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_TERMINAL));
+                case TAB_LARGE -> {
+                    amountBox = amountBox(72, 52, 80);
+                    collectButton = button(196, 92, 64, 16, tr("bank.collect_button"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_COLLECT));
+                    cancelButton = button(264, 92, 44, 16, tr("ui.large.cancel"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_CANCEL));
+                    primaryButton = primary(170, Component.empty(), () -> typed(AmountRequest.ORDER));
+                }
+                default -> {
+                }
+            }
         }
-        cardButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.card_button"), b -> click(BankMenu.BUTTON_CARD))
-                .bounds(x + 158, y + 62, 82, 16).build());
-        terminalButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.terminal_button"), b -> click(BankMenu.BUTTON_TERMINAL))
-                .bounds(x + 158, y + 81, 82, 16).build());
-        // Veľký výber: napísaná suma, mince pripravené na ďalší deň.
-        amountBox = addRenderableWidget(AmountInput.create(font, x + 9, y + 116, 70, 12));
-        typedOrder = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.order_typed"),
-                b -> typed(AmountRequest.ORDER)).bounds(x + 83, y + 115, 64, 14).build());
-        collectButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.collect_button"), b -> click(BankMenu.BUTTON_COLLECT))
-                .bounds(x + 158, y + 104, 82, 14).build());
-        cancelButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.cancel_button"), b -> click(BankMenu.BUTTON_CANCEL))
-                .bounds(x + 158, y + 121, 82, 14).build());
-        fullStatementButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.statement_full"), b -> openStatement(true))
-                .bounds(x + 158, y + 142, 82, 14).build());
+        refreshButtons();
+    }
+
+    private EditBox amountBox(int x, int y, int w) {
+        EditBox box = addRenderableWidget(AmountInput.create(font, gx(x), gy(y), w, 14));
+        box.setValue(amountText);
+        box.setResponder(v -> {
+            amountText = v;
+            refreshButtons();
+        });
+        return box;
+    }
+
+    private static Component tr(String key, Object... args) {
+        return Component.translatable("realms_economy." + key, args);
     }
 
     private void click(int buttonId) {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId);
     }
 
-    /** Rovnaké ako stlačenie tlačidla pri políčku (aj pre scenár screenshotov). */
+    /** Odošle napísanú sumu (aj pre scenár screenshotov). */
     public void typed(int action) {
-        AmountInput.send(menu.containerId, action, AmountInput.value(amountBox));
-        amountBox.setValue("");
+        long value = AmountInput.value(amountBox);
+        AmountInput.send(menu.containerId, action, value);
+        if (amountBox != null) amountBox.setValue("");
+        amountText = "";
     }
 
-    /** Pre scenár screenshotov: napíše sumu do políčka. */
+    /** Napíše sumu do políčka aktuálnej záložky (aj pre scenár screenshotov). */
     public void setTypedAmount(String value) {
-        amountBox.setValue(value);
-        amountBox.setFocused(true);
+        amountText = value;
+        if (amountBox != null) {
+            amountBox.setValue(value);
+            amountBox.setFocused(true);
+            setFocused(amountBox);
+        }
         refreshButtons();
     }
 
-    /** Prepne celý výpis. Kým je otvorený, ostatné ovládanie a slot na mince sú skryté. */
+    /** Bankomat: otvorí záložku Výpis (true) alebo Výber (false). Ponechané pre scenár screenshotov. */
     public void openStatement(boolean open) {
-        statementOpen = open;
-        menu.setCoinSlotHidden(open);
-        if (!open) scroll = 0;
-        if (open && amountBox != null) amountBox.setFocused(false);
-        refreshButtons();
+        if (atm()) selectTab(open ? TAB_STATEMENT : TAB_WITHDRAW);
     }
 
     public boolean statementOpen() {
-        return statementOpen;
+        return atm() && tab() == TAB_STATEMENT;
     }
 
     private void scrollBy(int delta) {
@@ -192,7 +187,7 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-        if (statementOpen) {
+        if (statementOpen()) {
             scrollBy(scrollY > 0 ? -1 : (scrollY < 0 ? 1 : 0));
             return true;
         }
@@ -201,10 +196,6 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (statementOpen && event.isEscape()) {
-            openStatement(false);
-            return true;
-        }
         if (amountBox != null && AmountInput.consumesKey(amountBox, event)) return true;
         return super.keyPressed(event);
     }
@@ -226,201 +217,234 @@ public class BankScreen extends AbstractContainerScreen<BankMenu> {
         return total;
     }
 
+    private boolean cardOk(BankSnapshot s) {
+        return s != null && s.cardState() == BankSnapshot.CARD_OK;
+    }
+
     private void refreshButtons() {
-        if (amountBox == null || closeStatement == null) return;
         BankSnapshot s = menu.snapshot();
-        boolean main = !statementOpen;
-        long typedAmount = AmountInput.value(amountBox);
-        amountBox.visible = main;
-        fullStatementButton.visible = main;
-        fullStatementButton.active = s != null && !s.statement().isEmpty();
+        long typed = amountBox == null ? 0 : AmountInput.value(amountBox);
+        String money = typed > 0 ? CounterScreen.money(typed) : "";
         if (atm()) {
-            boolean cardOk = s != null && s.cardState() == BankSnapshot.CARD_OK;
-            depositButton.visible = main;
-            depositButton.active = s != null && s.inputAmount() > 0 && cardOk;
-            typedWithdraw.visible = main;
-            typedDeposit.visible = main;
-            typedWithdraw.active = s != null && cardOk && typedAmount > 0 && s.balance() >= typedAmount && s.atmRemaining() >= typedAmount;
-            typedDeposit.active = s != null && cardOk && typedAmount > 0 && coinsInInventory() >= typedAmount;
-            long[] amounts = menu.amounts();
-            for (int i = 0; i < withdrawButtons.length; i++) {
-                withdrawButtons[i].visible = main;
-                withdrawButtons[i].active = s != null && cardOk && s.balance() >= amounts[i] && s.atmRemaining() >= amounts[i];
+            switch (tab()) {
+                case TAB_WITHDRAW -> {
+                    primaryButton.setMessage(tr("ui.atm.withdraw_btn", money).copy());
+                    primaryButton.active = cardOk(s) && typed > 0 && s.balance() >= typed && s.atmRemaining() >= typed;
+                    amountBox.setEditable(cardOk(s));
+                }
+                case TAB_DEPOSIT -> {
+                    long in = s == null ? 0 : s.inputAmount();
+                    primaryButton.setMessage(tr("ui.atm.deposit_btn", in > 0 ? CounterScreen.money(in) : ""));
+                    primaryButton.active = cardOk(s) && in > 0;
+                    secondaryButton.active = cardOk(s) && typed > 0 && coinsInInventory() >= typed;
+                }
+                default -> {
+                    int lines = s == null ? 0 : s.statement().size();
+                    pagePrev.active = scroll > 0;
+                    pageNext.active = scroll + ROWS < lines;
+                }
             }
         } else {
-            for (Button b : colorButtons) b.visible = main;
-            cardButton.visible = main;
-            terminalButton.visible = main;
-            typedOrder.visible = main;
-            collectButton.visible = main;
-            cancelButton.visible = main;
-            cardButton.active = s != null && s.balance() >= s.cardFee();
-            terminalButton.active = s != null && s.balance() >= s.terminalFee();
-            typedOrder.active = s != null && typedAmount > 0 && s.balance() >= typedAmount;
-            boolean anyOrder = s != null && !s.orders().isEmpty();
-            collectButton.active = anyOrder && s.orders().stream().anyMatch(o -> o.readyDay() <= s.day());
-            cancelButton.active = anyOrder;
-        }
-        int lines = s == null ? 0 : s.statement().size();
-        closeStatement.visible = statementOpen;
-        scrollUp.visible = statementOpen;
-        scrollDown.visible = statementOpen;
-        scrollUp.active = scroll > 0;
-        scrollDown.active = scroll + ROWS < lines;
-    }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, atm() ? ATM_BG : BRANCH_BG, leftPos, topPos, 0.0F, 0.0F, W, H, 256, 256);
-        if (statementOpen) {
-            int x0 = leftPos + PANEL_X0;
-            int y0 = topPos + PANEL_Y0;
-            int x1 = leftPos + PANEL_X1;
-            int y1 = topPos + PANEL_Y1;
-            graphics.fill(x0, y0, x1, y1, BRASS_DARK);
-            graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, BRASS);
-            graphics.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PAPER);
-            for (int i = 0; i < ROWS; i += 2) {
-                int ry = topPos + ROWS_Y + i * 10 - 1;
-                graphics.fill(x0 + 3, ry, x1 - 3, ry + 10, PAPER_ROW);
+            switch (tab()) {
+                case TAB_CARD -> {
+                    long fee = s == null ? 0 : s.cardFee();
+                    primaryButton.setMessage(tr(cardOk(s) ? "ui.card.reissue" : "ui.card.issue", CounterScreen.money(fee)));
+                    primaryButton.active = s != null && s.balance() >= fee;
+                    int sel = s == null ? 0 : s.cardColor();
+                    for (int i = 0; i < swatches.length; i++) swatches[i].selected(i == sel);
+                }
+                case TAB_TERMINAL -> {
+                    long fee = s == null ? 0 : s.terminalFee();
+                    primaryButton.setMessage(tr("ui.term.buy", CounterScreen.money(fee)));
+                    primaryButton.active = s != null && s.balance() >= fee;
+                }
+                case TAB_LARGE -> {
+                    primaryButton.setMessage(typed > 0
+                            ? Component.literal(tr("ui.large.order").getString() + " · " + money) : tr("ui.large.order"));
+                    primaryButton.active = s != null && typed > 0 && s.balance() >= typed;
+                    boolean anyOrder = s != null && !s.orders().isEmpty();
+                    collectButton.visible = anyOrder;
+                    cancelButton.visible = anyOrder;
+                    collectButton.active = anyOrder && s.orders().stream().anyMatch(o -> o.readyDay() <= s.day());
+                    cancelButton.active = anyOrder;
+                }
+                default -> {
+                }
             }
-            graphics.fill(x0 + 3, topPos + ROWS_Y - 3, x1 - 3, topPos + ROWS_Y - 2, BRASS);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        graphics.text(font, title, titleLabelX, titleLabelY, INK, false);
+    protected List<Chip> chips() {
         BankSnapshot s = menu.snapshot();
-        if (statementOpen && s != null) {
-            fullStatement(graphics, s);
-            return;
-        }
-        if (s == null) {
-            graphics.text(font, Component.translatable("realms_economy.counter.loading"), 12, 30, INK_SOFT, false);
-            return;
-        }
-        // Karta zostatku (obe podoby)
-        graphics.text(font, Component.translatable("realms_economy.counter.balance"), 12, 19, INK_SOFT, false);
-        graphics.text(font, Component.literal(CounterScreen.money(s.balance())), 12, 31, INK, false);
+        if (s == null) return List.of();
         Component card = switch (s.cardState()) {
-            case BankSnapshot.CARD_OK -> Component.translatable("realms_economy.bank.card_ok", s.cardNumber());
-            case BankSnapshot.CARD_MISSING -> Component.translatable("realms_economy.bank.card_missing");
-            case BankSnapshot.CARD_INVALID -> Component.translatable("realms_economy.bank.card_invalid");
-            default -> Component.translatable("realms_economy.bank.card_none");
+            case BankSnapshot.CARD_OK -> tr("bank.card_ok", s.cardNumber());
+            case BankSnapshot.CARD_MISSING -> tr("bank.card_missing");
+            case BankSnapshot.CARD_INVALID -> tr("bank.card_invalid");
+            default -> tr("bank.card_none");
         };
-        text(graphics, card, 12, 44, 98, s.cardState() == BankSnapshot.CARD_OK ? GREEN : (atm() ? RED : INK_SOFT));
-        if (atm()) atmLabels(graphics, s); else branchLabels(graphics, s);
+        return List.of(new Chip(card, cardOk(s) ? Ui.GREEN_CHIP : Ui.RED_CHIP),
+                new Chip(tr("ui.chip.account", CounterScreen.money(s.balance())), Ui.HEADER_TEXT));
+    }
+
+    @Override
+    protected Status status() {
+        BankSnapshot s = menu.snapshot();
+        if (s == null) return new Status(tr("counter.loading"), true);
         if (!s.messageKey().isEmpty()) {
-            text(graphics, Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount())), 8, 150, 142, s.messageOk() ? GREEN : RED);
+            return new Status(Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount())), s.messageOk());
         }
+        return new Status(tr("ui.atm.status"), true);
     }
 
-    private void atmLabels(GuiGraphicsExtractor graphics, BankSnapshot s) {
-        Component info = s.inputAmount() > 0
-                ? Component.translatable("realms_economy.bank.input_coins", CounterScreen.money(s.inputAmount()))
-                : Component.translatable("realms_economy.bank.input_hint");
-        text(graphics, info, 128, 42, 112, INK_SOFT);
-        text(graphics, Component.translatable("realms_economy.bank.atm_withdraw", CounterScreen.money(s.atmRemaining()), CounterScreen.money(s.atmLimit())),
-                8, 59, 232, ACCENT);
-
-        // Krátky výpis (ľavý stĺpec)
-        graphics.text(font, Component.translatable("realms_economy.bank.statement_short"), 8, 105, ACCENT, false);
-        if (s.statement().isEmpty()) {
-            graphics.text(font, Component.translatable("realms_economy.counter.statement_empty"), 10, 117, INK_SOFT, false);
-        }
-        int y = 117;
-        int shown = 0;
-        for (BankSnapshot.Line line : s.statement()) {
-            if (shown++ >= 3) break;
-            statementLine(graphics, line, 10, 34, 148, y);
-            y += 10;
-        }
-        graphics.text(font, Component.translatable("realms_economy.bank.atm_title"), 158, 105, ACCENT, false);
-        for (int i = 0; i < 4; i++) {
-            text(graphics, Component.translatable("realms_economy.bank.atm_hint." + i), 158, 116 + i * 10, 82, INK_SOFT);
-        }
-    }
-
-    private void branchLabels(GuiGraphicsExtractor graphics, BankSnapshot s) {
-        // Podmienky banky (pravá karta hore) – čísla z pravidiel banky
-        graphics.text(font, Component.translatable("realms_economy.bank.rules_title"), 129, 18, ACCENT, false);
-        text(graphics, Component.translatable("realms_economy.bank.rules.atm", CounterScreen.money(s.atmLimit())), 129, 28, 110, INK_SOFT);
-        text(graphics, Component.translatable("realms_economy.bank.rules.terminal", CounterScreen.money(s.terminalFee())), 129, 37, 110, INK_SOFT);
-        text(graphics, Component.translatable("realms_economy.bank.rules.payment", CounterScreen.percent(s.paymentFeeBps())), 129, 46, 110, INK_SOFT);
-
-        // Platobná karta
-        text(graphics, Component.translatable("realms_economy.bank.card_section", CounterScreen.money(s.cardFee())), 8, 60, 142, ACCENT);
-        CardColor selected = CardColor.byIndex(s.cardColor());
-        for (int i = 0; i < SWATCH.length; i++) {
-            int x0 = SWATCH_X + i * SWATCH_STEP + 2;
-            int y0 = SWATCH_Y + 2;
-            graphics.fill(x0, y0, x0 + 11, y0 + 11, SWATCH[i]);
-            graphics.fill(x0 + 2, y0 + 3, x0 + 5, y0 + 6, BRASS_HI);
-            if (i == selected.ordinal()) {
-                graphics.fill(x0 - 2, y0 - 2, x0 + 13, y0 - 1, BRASS_HI);
-                graphics.fill(x0 - 2, y0 + 12, x0 + 13, y0 + 13, BRASS_HI);
-                graphics.fill(x0 - 2, y0 - 2, x0 - 1, y0 + 13, BRASS_HI);
-                graphics.fill(x0 + 12, y0 - 2, x0 + 13, y0 + 13, BRASS_HI);
+    @Override
+    protected void drawTab(GuiGraphicsExtractor g, int tab) {
+        BankSnapshot s = menu.snapshot();
+        if (s == null) return;
+        if (atm()) {
+            switch (tab) {
+                case TAB_WITHDRAW -> drawWithdraw(g, s);
+                case TAB_DEPOSIT -> drawDeposit(g, s);
+                default -> drawStatement(g, s);
+            }
+        } else {
+            switch (tab) {
+                case TAB_CARD -> drawCard(g, s);
+                case TAB_TERMINAL -> drawTerminal(g, s);
+                case TAB_LARGE -> drawLarge(g, s);
+                default -> drawTerms(g, s);
             }
         }
-        text(graphics, Component.translatable("realms_economy.bank.card_color", Component.translatable(selected.translationKey())), 10, 90, 140, INK);
-
-        // Veľký výber
-        graphics.text(font, Component.translatable("realms_economy.bank.order_section"), 8, 105, ACCENT, false);
-        if (!s.orders().isEmpty()) {
-            BankSnapshot.Order o = s.orders().getFirst();
-            Component text = o.readyDay() <= s.day()
-                    ? Component.translatable("realms_economy.bank.order_ready", CounterScreen.money(o.amount()))
-                    : Component.translatable("realms_economy.bank.order_waiting", CounterScreen.money(o.amount()), o.readyDay());
-            text(graphics, text, 8, 136, 142, o.readyDay() <= s.day() ? GREEN : INK_SOFT);
-        } else {
-            text(graphics, Component.translatable("realms_economy.bank.order_hint"), 8, 136, 142, INK_SOFT);
-        }
     }
 
-    /** Celý výpis: deň, pohyb, suma a zostatok po pohybe (dopočítaný spätne od aktuálneho zostatku). */
-    private void fullStatement(GuiGraphicsExtractor graphics, BankSnapshot s) {
-        List<BankSnapshot.Line> lines = s.statement();
-        text(graphics, Component.translatable("realms_economy.bank.statement_title", lines.size()), 12, 19, 170, INK);
-        graphics.text(font, Component.translatable("realms_economy.bank.statement_col_day"), 12, 33, INK_SOFT, false);
-        graphics.text(font, Component.translatable("realms_economy.bank.statement_col_type"), 42, 33, INK_SOFT, false);
-        Component amountCol = Component.translatable("realms_economy.bank.statement_col_amount");
-        graphics.text(font, amountCol, 170 - font.width(amountCol), 33, INK_SOFT, false);
-        Component balanceCol = Component.translatable("realms_economy.bank.statement_col_balance");
-        graphics.text(font, balanceCol, 236 - font.width(balanceCol), 33, INK_SOFT, false);
+    private void drawWithdraw(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("ui.atm.left"), 72, 24, 236, Ui.INK_SOFT);
+        int w = Ui.big(g, font, CounterScreen.money(s.atmRemaining()), 72, 36, 150, Ui.INK);
+        Ui.text(g, font, tr("ui.atm.of", CounterScreen.money(s.atmLimit())), 72 + w + 6, 44, 236 - w - 6, Ui.INK_SOFT);
+        Ui.bar(g, 72, 57, 160, 6, s.atmLimit() <= 0 ? 0 : (double) s.atmRemaining() / s.atmLimit(), Ui.GREEN);
+        if (!cardOk(s)) {
+            Ui.text(g, font, tr("ui.atm.need_card"), 72, 104, 236, Ui.RED);
+            Ui.text(g, font, tr("ui.atm.need_card2"), 72, 116, 236, Ui.INK_SOFT);
+        }
+        Ui.text(g, font, tr("bank.amount_field"), 72, 71, 236, Ui.INK_SOFT);
+        Ui.text(g, font, tr("ui.atm.withdraw_hint"), 72, 148, 236, Ui.INK_SOFT);
+    }
 
+    private void drawDeposit(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("ui.atm.put_coins"), 72, 24, 236, Ui.INK_SOFT);
+        Ui.text(g, font, tr("ui.atm.in_slot"), 102, 38, 200, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.inputAmount()), 102, 50, 200, Ui.INK);
+        Ui.text(g, font, tr("ui.atm.or_typed"), 72, 94, 236, Ui.INK_SOFT);
+        Ui.text(g, font, tr("ui.atm.change_hint"), 72, 126, 236, Ui.INK_SOFT);
+        if (!cardOk(s)) Ui.text(g, font, tr("ui.atm.need_card"), 72, 148, 236, Ui.RED);
+    }
+
+    private void drawStatement(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("counter.balance"), 72, 24, 236, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.balance()), 72, 35, 236, Ui.INK);
+        g.text(font, tr("bank.statement_col_day"), 72, 56, Ui.INK_SOFT, false);
+        g.text(font, tr("bank.statement_col_type"), 98, 56, Ui.INK_SOFT, false);
+        Ui.textRight(g, font, tr("bank.statement_col_amount").getString(), 252, 56, Ui.INK_SOFT);
+        Ui.textRight(g, font, tr("bank.statement_col_balance").getString(), 310, 56, Ui.INK_SOFT);
+        g.fill(72, 65, 312, 66, Ui.RULE);
+        List<BankSnapshot.Line> lines = s.statement();
+        if (lines.isEmpty()) g.text(font, tr("counter.statement_empty"), 72, ROWS_Y, Ui.INK_SOFT, false);
         long balance = s.balance();
         for (int i = 0; i < lines.size() && i < scroll + ROWS; i++) {
             BankSnapshot.Line line = lines.get(i);
             if (i >= scroll) {
                 int y = ROWS_Y + (i - scroll) * 10;
-                statementLine(graphics, line, 12, 42, 170, y);
-                String bal = CounterScreen.money(balance);
-                graphics.text(font, bal, 236 - font.width(bal), y, INK, false);
+                if ((i - scroll) % 2 == 1) g.fill(72, y - 1, 312, y + 9, Ui.PAPER_DIM);
+                TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
+                g.text(font, tr("counter.statement_day", line.day()), 72, y, Ui.INK_SOFT, false);
+                String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
+                Ui.text(g, font, Component.translatable(type.translationKey()), 98, y, 252 - font.width(amount) - 104, Ui.INK);
+                Ui.textRight(g, font, amount, 252, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
+                Ui.textRight(g, font, CounterScreen.money(balance), 310, y, Ui.INK);
             }
             balance -= line.net();
         }
-        if (lines.isEmpty()) {
-            graphics.text(font, Component.translatable("realms_economy.counter.statement_empty"), 12, ROWS_Y, INK_SOFT, false);
-        }
-        int from = lines.isEmpty() ? 0 : scroll + 1;
+        int pages = Math.max(1, (lines.size() + ROWS - 1) / ROWS);
+        int page = Math.min(pages, scroll / ROWS + 1);
+        String p = tr("ui.page", page, pages).getString();
+        g.text(font, p, 116 - font.width(p) / 2, Ui.ACTION_Y + 5, Ui.INK, false);
         int to = Math.min(lines.size(), scroll + ROWS);
-        text(graphics, Component.translatable("realms_economy.bank.statement_range", from, to, lines.size()), 12, 148, 196, INK_SOFT);
+        Ui.text(g, font, tr("bank.statement_range", lines.isEmpty() ? 0 : scroll + 1, to, lines.size()), 166, Ui.ACTION_Y + 5, 146, Ui.INK_SOFT);
     }
 
-    private void statementLine(GuiGraphicsExtractor graphics, BankSnapshot.Line line, int dayX, int typeX, int amountRight, int y) {
-        TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
-        graphics.text(font, Component.translatable("realms_economy.counter.statement_day", line.day()), dayX, y, INK_SOFT, false);
-        String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
-        text(graphics, Component.translatable(type.translationKey()), typeX, y, amountRight - font.width(amount) - typeX - 4, INK);
-        graphics.text(font, amount, amountRight - font.width(amount), y, line.net() >= 0 ? GREEN : RED, false);
+    private void drawCard(GuiGraphicsExtractor g, BankSnapshot s) {
+        int sel = Math.floorMod(s.cardColor(), SWATCH.length);
+        // Obrázok karty vo zvolenej farbe.
+        g.fill(72, 24, 186, 92, Ui.INK_DARK);
+        g.fill(73, 25, 185, 91, SWATCH[sel]);
+        g.fill(73, 87, 185, 91, 0x40000000);
+        g.text(font, tr("ui.card.bank"), 79, 30, 0xFFFFFFFF, false);
+        g.fill(79, 44, 95, 55, Ui.BRASS_DARK);
+        g.fill(80, 45, 94, 54, Ui.BRASS);
+        g.text(font, tr("ui.card.word"), 79, 66, 0xFFFFFFFF, false);
+        if (cardOk(s)) Ui.text(g, font, Component.literal(s.cardNumber()), 79, 77, 100, 0xFFE8E8E8);
+        Ui.text(g, font, tr("ui.card.color"), SWATCH_X, 25, 100, Ui.INK_SOFT);
+        for (int i = 0; i < SWATCH.length; i++) {
+            int x0 = SWATCH_X + (i % 3) * SWATCH_STEP + 3;
+            int y0 = SWATCH_Y + (i / 3) * SWATCH_STEP + 3;
+            g.fill(x0, y0, x0 + 13, y0 + 13, SWATCH[i]);
+        }
+        Ui.text(g, font, Component.translatable(CardColor.byIndex(sel).translationKey()), SWATCH_X, 82, 110, Ui.INK);
+        g.textWithWordWrap(font, tr(cardOk(s) ? "ui.card.hint_has" : "ui.card.hint_new"), 72, 104, 236, Ui.INK_SOFT, false);
     }
 
-    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
-        String s = text.getString();
-        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, maxWidth - font.width("…")) + "…";
-        graphics.text(font, s, x, y, color, false);
+    private void drawTerminal(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("ui.term.what"), 72, 24, 236, Ui.INK);
+        Ui.card(g, 72, 36, 312, 76);
+        Ui.text(g, font, tr("ui.term.l1"), 77, 41, 230, Ui.INK);
+        Ui.text(g, font, tr("ui.term.l2"), 77, 52, 230, Ui.INK);
+        Ui.text(g, font, tr("ui.term.l3", CounterScreen.percent(s.paymentFeeBps())), 77, 63, 230, Ui.INK);
+        Ui.text(g, font, tr("terminal.price"), 72, 86, 236, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.terminalFee()), 72, 97, 236, Ui.INK);
+    }
+
+    private void drawLarge(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("ui.large.hint"), 72, 24, 236, Ui.INK_SOFT);
+        Ui.text(g, font, tr("ui.large.hint2"), 72, 35, 236, Ui.INK_SOFT);
+        Ui.text(g, font, tr("ui.large.list"), 72, 78, 236, Ui.INK_SOFT);
+        if (s.orders().isEmpty()) {
+            Ui.text(g, font, tr("ui.large.none"), 72, 96, 236, Ui.INK);
+            return;
+        }
+        int y = 90;
+        for (int i = 0; i < s.orders().size() && i < 4; i++) {
+            BankSnapshot.Order o = s.orders().get(i);
+            boolean ready = o.readyDay() <= s.day();
+            Component t = ready ? tr("ui.large.ready", CounterScreen.money(o.amount()))
+                    : tr("ui.large.waiting", CounterScreen.money(o.amount()), o.readyDay());
+            Ui.text(g, font, t, 77, y + 6, i == 0 ? 116 : 230, ready ? Ui.GREEN : Ui.INK);
+            y += 22;
+        }
+    }
+
+    @Override
+    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
+        BankSnapshot s = menu.snapshot();
+        if (s == null || atm() || tab != TAB_LARGE) return;
+        for (int i = 0; i < s.orders().size() && i < 4; i++) Ui.card(g, 72, 90 + i * 22, 312, 110 + i * 22);
+    }
+
+    private void drawTerms(GuiGraphicsExtractor g, BankSnapshot s) {
+        Ui.text(g, font, tr("ui.terms.title"), 72, 24, 236, Ui.INK);
+        Component[][] cells = {
+                {tr("ui.terms.atm"), tr("ui.terms.per_day", CounterScreen.money(s.atmLimit()))},
+                {tr("ui.terms.card"), Component.literal(CounterScreen.money(s.cardFee()))},
+                {tr("ui.terms.terminal"), Component.literal(CounterScreen.money(s.terminalFee()))},
+                {tr("ui.terms.payment"), Component.literal(CounterScreen.percent(s.paymentFeeBps()))},
+                {tr("ui.terms.large"), tr("ui.terms.large_v")},
+        };
+        for (int i = 0; i < cells.length; i++) {
+            int x = 72 + (i % 2) * 122;
+            int y = 38 + (i / 2) * 36;
+            Ui.card(g, x, y, x + 118, y + 32);
+            Ui.text(g, font, cells[i][0], x + 5, y + 5, 108, Ui.INK_SOFT);
+            Ui.text(g, font, cells[i][1], x + 5, y + 18, 108, Ui.INK);
+        }
     }
 }

@@ -46,112 +46,91 @@
   "block:payment_terminal": "EC-B04",
   "item:payment_card": "EC-P04",
   "gui:bank_counter": "EC-GUI02",
-  "gui:bank_counter:widgets": [
-    "Zelená",
-    "Modrá",
-    "Bordová",
-    "Čierna",
-    "Zlatá",
-    "Strieborná",
-    "Vydať kartu",
-    "Vydať terminál",
-    "Suma na ohlásenie",
-    "Ohlásiť",
-    "Vyzdvihnúť",
-    "Zrušiť výber",
-    "Celý výpis"
-  ],
+  "gui:bank_counter:widgets": [],
   "gui:bank_counter:regions": [
     {
       "id": "A",
-      "name": "Karta zostatku a podmienky banky (limit bankomatu, poplatky)"
+      "name": "Hlavička: miesto, stav karty, účet"
     },
     {
       "id": "B",
-      "name": "Platobná karta: výber farby, vydanie a prefarbenie"
+      "name": "Záložky: Karta, Terminál, Veľký výber, Podmienky"
     },
     {
       "id": "C",
-      "name": "Platobný terminál pre obchodníka"
+      "name": "Karta: obrázok vo zvolenej farbe, vzorky farieb, vydanie"
     },
     {
       "id": "D",
-      "name": "Veľký výber ohlásený vopred (napísaná suma, vyzdvihnutie, zrušenie)"
+      "name": "Terminál: čo robí, cena, kúpa"
     },
     {
       "id": "E",
-      "name": "Výpis z účtu (krátky) a Celý výpis s posúvaním"
+      "name": "Veľký výber: napísaná suma, ohlásené výbery, vyzdvihnutie, zrušenie"
     },
     {
       "id": "F",
-      "name": "Správa o výsledku"
+      "name": "Podmienky banky: limity a poplatky"
     },
     {
       "id": "G",
-      "name": "Inventár hráča"
+      "name": "Hlavné tlačidlo záložky (mosadzné)"
+    },
+    {
+      "id": "H",
+      "name": "Správa o výsledku"
     }
   ],
   "gui:atm": "EC-GUI03",
-  "gui:atm:widgets": [
-    "Vložiť mince",
-    "Suma",
-    "Vybrať (napísaná suma)",
-    "Vložiť (napísaná suma)",
-    "Výber 10 zl.",
-    "Výber 20 zl.",
-    "Výber 50 zl.",
-    "Výber 100 zl.",
-    "Celý výpis"
-  ],
+  "gui:atm:widgets": [],
   "gui:atm:regions": [
     {
       "id": "A",
-      "name": "Zostatok a stav karty"
+      "name": "Hlavička: miesto, stav karty, účet"
     },
     {
       "id": "B",
-      "name": "Vklad mincí"
+      "name": "Záložky: Výber, Vklad, Výpis"
     },
     {
       "id": "C",
-      "name": "Suma: políčko na písanie, Vybrať / Vložiť a rýchly výber"
+      "name": "Výber: denný limit, suma, rýchle sumy"
     },
     {
       "id": "D",
-      "name": "Výpis z účtu (krátky) a tlačidlo Celý výpis s posúvaním"
+      "name": "Vklad: slot na mince, vklad z inventára"
     },
     {
       "id": "E",
-      "name": "Pomoc"
+      "name": "Výpis: zostatok, pohyby po stranách"
     },
     {
       "id": "F",
-      "name": "Správa o výsledku"
+      "name": "Hlavné tlačidlo záložky (mosadzné)"
     },
     {
       "id": "G",
-      "name": "Inventár hráča"
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "H",
+      "name": "Inventár hráča (len vo Vklade)"
     }
   ],
   "gui:payment_terminal": "EC-GUI04",
-  "gui:payment_terminal:widgets": [
-    "Cena",
-    "Nastaviť",
-    "Vynulovať",
-    "Zaplatiť kartou"
-  ],
+  "gui:payment_terminal:widgets": [],
   "gui:payment_terminal:regions": [
     {
       "id": "A",
-      "name": "Príjemca a číslo terminálu"
+      "name": "Hlavička"
     },
     {
       "id": "B",
-      "name": "Cena a poplatok banky"
+      "name": "Majiteľ: cena, poplatok, napísaná cena / Zákazník: príjemca a suma"
     },
     {
       "id": "C",
-      "name": "Napísaná cena (majiteľ) / platba kartou (zákazník)"
+      "name": "Hlavné tlačidlo: Nastaviť cenu / Zaplatiť kartou"
     },
     {
       "id": "D",
