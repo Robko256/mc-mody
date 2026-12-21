@@ -55,3 +55,6 @@ Zakladateľ po kontrole Economy dokumentov potvrdil návrat k dizajnu Civilizati
 
 ## Stav Economy (20. 12. 2026, Claude)
 Koncept Economy je uzavretý: dokumenty [docs/economy/01–18](economy/) (základ, centrálna banka, trh a obchod, burza, regulácia, firmy, nehnuteľnosti, banka, poisťovňa, investičná spoločnosť, holding, NPC ekonomika, prvá verzia, finančný imperátor). Ďalší krok: zadanie pre Claude Code na Fázu 1 podľa [17-prva-verzia.md](economy/17-prva-verzia.md). Ladenie čísel až po prototype.
+
+## Civilization – hlavné oblasti koncepčne prebraté (21. 12. 2026)
+Hybridná logistika, rozšíriteľné sklady, kuriéri/vozíky/povozy, vplyv ciest a nastaviteľné priority potvrdené. Námorná doprava bude prepojená do spoločnej logistiky cez prístav a Maritime, bez duplikácie objednávok alebo zásob. Následuje technický audit a hrateľné míľniky; nie tvrdenie o dokončenej implementácii. [Pracovný návrh](civilization/11-implementation-roadmap.md).
