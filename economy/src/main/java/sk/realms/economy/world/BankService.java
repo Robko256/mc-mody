@@ -9,9 +9,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
 import sk.realms.economy.content.CoinItem;
 import sk.realms.economy.content.EconomyContent;
+import sk.realms.economy.content.PaymentCardItem;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
 import sk.realms.economy.content.TerminalData;
 import sk.realms.economy.core.Account;
@@ -233,7 +235,7 @@ public final class BankService {
 
     // ---------------------------------------------------------------- karty a terminály
 
-    public static EconomyService.Outcome issueCard(ServerPlayer player) {
+    public static EconomyService.Outcome issueCard(ServerPlayer player, CardColor color) {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
         String owner = player.getUUID().toString();
@@ -241,9 +243,21 @@ public final class BankService {
                 owner, account.id(), day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         ItemStack card = new ItemStack(EconomyContent.PAYMENT_CARD.get());
-        card.set(EconomyContent.CARD_DATA.get(), new CardData(CommercialBank.CITY_BANK, owner, player.getGameProfile().name(), r.number()));
+        PaymentCardItem.apply(card, new CardData(CommercialBank.CITY_BANK, owner, player.getGameProfile().name(), r.number(), color.id()));
         player.getInventory().placeItemBackInInventory(card);
         return ok("realms_economy.msg.card_issued", EconomyConfig.bankRules().cardFee());
+    }
+
+    /** Prefarbí platnú kartu hráča (len vzhľad, zadarmo). Vráti false, ak hráč pri sebe platnú kartu nemá. */
+    public static boolean recolorCard(ServerPlayer player, CardColor color) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            CardData data = stack.get(EconomyContent.CARD_DATA.get());
+            if (data == null || !data.bank().equals(CommercialBank.CITY_BANK)) continue;
+            if (!state(player).cityBank().cardValid(player.getUUID().toString(), data.number())) continue;
+            PaymentCardItem.apply(stack, data.withColor(color));
+            return true;
+        }
+        return false;
     }
 
     public static EconomyService.Outcome issueTerminal(ServerPlayer player) {

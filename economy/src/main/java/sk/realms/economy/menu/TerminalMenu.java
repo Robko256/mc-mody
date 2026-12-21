@@ -25,7 +25,6 @@ import sk.realms.economy.world.EconomyService;
  * Zákazník zaplatí len cenu, ktorú mu server naposledy ukázal; dvojklik sa zapíše raz.
  */
 public class TerminalMenu extends AbstractContainerMenu {
-    public static final long[] STEPS = {-100, -10, -1, 1, 10, 100};
     public static final int BUTTON_RESET = 6;
     public static final int BUTTON_PAY = 7;
 
@@ -68,10 +67,7 @@ public class TerminalMenu extends AbstractContainerMenu {
         if (!(clicker instanceof ServerPlayer sp) || !stillValid(clicker)) return false;
         PaymentTerminalBlockEntity be = terminal();
         if (be == null) return false;
-        if (buttonId >= 0 && buttonId < STEPS.length && isOwner(sp, be)) {
-            be.setPrice(be.price() + STEPS[buttonId]);
-            lastOutcome = null;
-        } else if (buttonId == BUTTON_RESET && isOwner(sp, be)) {
+        if (buttonId == BUTTON_RESET && isOwner(sp, be)) {
             be.setPrice(0);
             lastOutcome = null;
         } else if (buttonId == BUTTON_PAY && !isOwner(sp, be)) {

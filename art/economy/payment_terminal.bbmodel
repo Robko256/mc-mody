@@ -98,7 +98,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "546355be-b353-4e85-847a-5031a8712b7a"
+			"uuid": "a81ecce2-9718-4d40-8519-e97d088d7205"
 		},
 		{
 			"name": "keypad",
@@ -182,7 +182,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "fe774c2d-464c-45e2-9cb2-276e63e8e583"
+			"uuid": "2e9f513c-f1eb-4fb1-abd4-544faf5b75c9"
 		},
 		{
 			"name": "keys",
@@ -266,7 +266,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "baeb0b15-d785-40d9-81ff-18c20ef66510"
+			"uuid": "d8004c15-e411-4239-a341-c96cbb3d958a"
 		},
 		{
 			"name": "tower",
@@ -350,7 +350,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "939a2cc7-4a6f-42bb-b1c4-69a461cc9541"
+			"uuid": "f5c41031-7840-4ede-92b1-c3a20a42a246"
 		},
 		{
 			"name": "display",
@@ -434,7 +434,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "62a77a06-d391-4f94-ae3a-78b50e08b5d9"
+			"uuid": "7e4a3e5b-ea76-4ef1-ab56-86a36cd11da7"
 		},
 		{
 			"name": "roll",
@@ -518,7 +518,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "ce573b08-38b6-434d-aa9b-5b9be7ed6ddc"
+			"uuid": "97213f1a-8bef-406f-909c-93228856c451"
 		},
 		{
 			"name": "stamp_foot",
@@ -602,7 +602,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "1f661d4f-83cc-4f47-9ac0-c1b8f36f5eaa"
+			"uuid": "d00297b4-1baf-44ae-8a48-30e3eaee5980"
 		},
 		{
 			"name": "stamp_handle",
@@ -686,7 +686,7 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "51245fac-9ae5-4bc0-9670-1d01ba546010"
+			"uuid": "c978d149-836f-46c9-a09c-e2d43830ccff"
 		},
 		{
 			"name": "stamp_knob",
@@ -770,24 +770,24 @@
 				}
 			},
 			"type": "cube",
-			"uuid": "e6cbc394-3ff8-4e09-a3d4-aff8a944a2e3"
+			"uuid": "64aa5f27-5dee-43a1-a828-89da1c7ae994"
 		}
 	],
 	"groups": [],
 	"outliner": [
-		"546355be-b353-4e85-847a-5031a8712b7a",
-		"fe774c2d-464c-45e2-9cb2-276e63e8e583",
-		"baeb0b15-d785-40d9-81ff-18c20ef66510",
-		"939a2cc7-4a6f-42bb-b1c4-69a461cc9541",
-		"62a77a06-d391-4f94-ae3a-78b50e08b5d9",
-		"ce573b08-38b6-434d-aa9b-5b9be7ed6ddc",
-		"1f661d4f-83cc-4f47-9ac0-c1b8f36f5eaa",
-		"51245fac-9ae5-4bc0-9670-1d01ba546010",
-		"e6cbc394-3ff8-4e09-a3d4-aff8a944a2e3"
+		"a81ecce2-9718-4d40-8519-e97d088d7205",
+		"2e9f513c-f1eb-4fb1-abd4-544faf5b75c9",
+		"d8004c15-e411-4239-a341-c96cbb3d958a",
+		"f5c41031-7840-4ede-92b1-c3a20a42a246",
+		"7e4a3e5b-ea76-4ef1-ab56-86a36cd11da7",
+		"97213f1a-8bef-406f-909c-93228856c451",
+		"d00297b4-1baf-44ae-8a48-30e3eaee5980",
+		"c978d149-836f-46c9-a09c-e2d43830ccff",
+		"64aa5f27-5dee-43a1-a828-89da1c7ae994"
 	],
 	"textures": [
 		{
-			"uuid": "8d1c63b6-b0bd-4a94-a174-1b92d0f0fd5e",
+			"uuid": "45b7fc76-88aa-4b04-a86b-0bbf948d73f2",
 			"name": "payment_terminal",
 			"source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAD7klEQVR4nO2YQWwbRRRA30aO5W6dYmo3JXZwJXApBRG1PaAqXACh0gOckFAOgQOqRIU45cABRRxQVDjBoT0gEeWUQ5EoQoAq8CFCPVhwaaNQEUhTiRrXURzb2ibOZnEq4GDNeta7jp1ARIT+u8zM3//H/8/Mnz+ycf7Fp/5iFylZNotLFpmBGItLFom+COU1x22HHk1i2w0dgMce7se2bQqVmmesKFRqDMajOPX7mKYJgG3bmKbptgCxaMT9BrhyJfvix9sGQCg3X/xHAdacTQCikd5A+fCTR8gMeG0SfRHfPGqBlMOD8SiFSo3rt+4CcObkEbI37gCQ7j/AQqHqWRjVV22450/P/LquTk/nELcmGun1Ba/L2/2w7pjaffDulD5XUB+gvOZQXnO26XWT0I4tt4kKUh1VRSNgyx13WjBFa9Cdxu0INZ1oOqDnk55XQd9a7XU99a1TUJmBmNs3TZOF30sMxqNb2gzGoz7/dJz6/UB/1NizAKXqPaB5vJSCkkP7XKs5m9Sce76jqWyTD4Q9lyDgXoI6ehoA7iUIMHw86etfvXHH8EW9A3qgGbi6uBRB8kbAmx6daKS3rXwn6Lt/6miKfGmVfGmVU0dT5OaL5EurO5o3CGMoHd/VMjiXr/wrO7VbhNKHD7qDrfJdoV8uQXdB6xx7nVB+uerJR9u23SATmgyaweu1Xw8y6M7Y6xijz3lfgq07XixV21YJgGT/QVfeim536eOXGR+fZmJi1NOeG3ki0LH3L95y+4tLludFWKjUfGO9kiwuWVz76k3fnOPj01z6Ju9JyZBt25x75RBvfFTQxH8wNTbI5JWVwOD08dztoufH2+n9dvN6YDt5+edAW9jeBRpUbl8YuQxANjvF02NjnA2wCwFMXlmhP7wBNGuyCt5Nh5aypeRKX5WxdosRxOyzj3Pi+1+6Dqgb9HJ6OtN4C7z31uuBwQMY1uy7XVeBqVe/dPvOMw9RttYxwwZla52hYynmfm2824eOpSguW5StdS58epH6RsOpumMTjphuP/pg0v0W3hcDoKeaJZedYfjM8+SyM5we+ZD6huXRD++LeVo1b92xufDOB92GA0Aol50BIJmMUSxaPoV2ch3TNN3gAYrLDf1EbD+zuewWljd9Eic/w9VrRaDRRtJN+8xxWJz32+h88t1P2yq7xtsvpbs+AY8sNB8o1ZMHKFvrpJOHyBdXSMT2A1C21gHc8cRnP+zpd4Cx2/8HdOL8a6n/5HdPjH5rABiz02e3tQCff21hmiaxvrCb5yrnAZKHY4H9vX4SBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQBEEQhP8TfwOxSB25xyj3ewAAAABJRU5ErkJggg==",
 			"path": "",

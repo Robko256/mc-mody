@@ -25,6 +25,15 @@ Zadanie: „bankomat by mal byť vysoký dva bloky, výpis by mal byť dlhší n
 - **Návrh Claude:** napísaný vklad berie mince z inventára od najväčších; keď sa suma nedá zložiť presne, banka vezme najbližšiu väčšiu mincu a vráti drobné. Do knihy ide len napísaná suma. Ohlásiť sa dá ľubovoľná napísaná suma (predtým pevne 1 000 zl.). Počet riadkov celého výpisu: config `records.bank_statement_lines` (5–100, predvolene 50).
 - **Návrh Claude:** nové modely všetkých troch blokov: každá stena má vlastnú kresbu (1 texel = 1 pixel, 16 na blok), rámové výplne s fazetou, mosadzné kovanie, tesaný kameň, kniha, kalamár a mince na pulte prepážky, pečiatka a kotúč s papierom pri termináli.
 
+## Pripomienky zakladateľa 21.12.2026, 2. kolo (zapracované)
+Zadanie: terminál a bankomat sa páčia; karta len „Platobná karta“ vo farbe podľa hráča; limity podľa banky; prepážka iná funkcia, hotovosť v bankomate; terminál len písať (bez +/−); CB ako inštitúcia s úrovňou.
+- **Dohodnuté:** predmet sa volá **Platobná karta**; farbu (zelená, modrá, bordová, čierna, zlatá, strieborná) si hráč vyberie pri prepážke. Prefarbenie platnej karty je zadarmo a kartu nezneplatní.
+- **Dohodnuté:** **hotovosť len v bankomate** (vklad, výber, napísaná suma). Prepážka = služby banky: karta, terminál, veľký ohlásený výber a podmienky banky.
+- **Dohodnuté:** limity a poplatky určuje banka (dnes config `city_bank`, neskôr konfigurátor banky hráča). Prepážka ich ukazuje v rámčeku „Podmienky banky“.
+- **Dohodnuté:** cena na termináli sa **len píše** („Nastaviť“, „Vynulovať“), tlačidlá ±1/10/100 zrušené.
+- **Dohodnuté:** CB bude **budova zo základného kameňa** (hráč položí kameň, dodá materiál, postaví sa reprezentačná budova so stĺpmi, sálou, prepážkami, trezorom a bankomatmi). Návrh príde na schválenie osobitne.
+- **Návrh Claude:** opravený model bankomatu v ruke a inventári (prvky mimo povoleného rozsahu −16..32 spôsobili fialovo-čiernu ikonu); JUnit test teraz rozsah stráži.
+
 ## Evidencia pre nástenku a noviny
 Nové udalosti (`EconomicEventPosted`): `card_issued`, `terminal_issued`, `card_payment`, `cash_withdrawn` a `cash_deposited` (s kanálom branch/atm/order), `cash_order_placed`, `cash_order_cancelled`, `bank_coins_ordered`, `bank_coins_delivered` a verejný denný prehľad banky `bank_daily` (platby, poplatky, počet kariet a terminálov, kapitál).
 

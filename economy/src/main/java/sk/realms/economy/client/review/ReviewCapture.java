@@ -150,6 +150,9 @@ public final class ReviewCapture {
         command("clear @a", "gamemode survival @a");
         BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals(RealmsEconomy.MODID)).sorted()
                 .forEach(id -> command("give @a " + id + " " + (id.getPath().startsWith("payment_") ? 1 : 64)));
+        for (sk.realms.economy.content.CardColor c : sk.realms.economy.content.CardColor.values()) {
+            command("give @a " + EconomyContent.PAYMENT_CARD.getId() + "[minecraft:custom_model_data={strings:[\"" + c.id() + "\"]}] 1");
+        }
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);
@@ -207,59 +210,58 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(counter, "prepážka", BankScreen.class);
-        guiShot("bank_counter", "start", "Prepážka Mestskej banky – zostatok z výkupu CB, bez karty", null, null);
-        button(3);
-        guiShot("bank_counter", "withdrawn", "Výber 100 zl. z trezoru banky", 3, null);
-        typeAmount("37");
-        guiShot("bank_counter", "typed", "Napísaná suma 37 zl. v políčku", null, "Hráč napíše 37");
-        submit(AmountRequest.WITHDRAW);
-        guiShot("bank_counter", "typed_withdrawn", "Výber napísanej sumy 37 zl.", null, "Hráč stlačí „Vybrať“");
-        typeAmount("25");
-        submit(AmountRequest.DEPOSIT);
-        guiShot("bank_counter", "typed_deposited", "Vklad napísanej sumy 25 zl. z mincí v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
-        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
-        guiShot("bank_counter", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
-        button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("bank_counter", "deposited", "Po stlačení „Vložiť mince“", BankMenu.BUTTON_DEPOSIT, null);
-        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 30));
-        guiShot("bank_counter", "counterfeit_preview", "30 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
-        button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("bank_counter", "counterfeit", "Odmietnutý vklad nevydaných mincí", BankMenu.BUTTON_DEPOSIT, null);
-        input(() -> ItemStack.EMPTY);
+        guiShot("bank_counter", "start", "Prepážka – služby banky (karta, terminál, veľký výber), hotovosť je v bankomate", null, null);
+        button(BankMenu.BUTTON_COLOR + 1);
+        guiShot("bank_counter", "color_selected", "Výber farby karty (modrá)", 1, null);
         button(BankMenu.BUTTON_CARD);
-        guiShot("bank_counter", "card_issued", "Vydaná platobná karta (poplatok)", BankMenu.BUTTON_CARD, null);
+        guiShot("bank_counter", "card_issued", "Vydaná modrá platobná karta (poplatok)", 6, null);
+        button(BankMenu.BUTTON_COLOR + 4);
+        guiShot("bank_counter", "card_recolored", "Karta prefarbená na zlatú (zadarmo)", 4, null);
         button(BankMenu.BUTTON_TERMINAL);
-        guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", BankMenu.BUTTON_TERMINAL, null);
+        guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", 7, null);
         typeAmount("1200");
+        guiShot("bank_counter", "order_typing", "Veľký výber: hráč píše 1 200 zl.", null, "Hráč napíše 1200");
         submit(AmountRequest.ORDER);
-        guiShot("bank_counter", "order_placed", "Ohlásený výber napísanej sumy 1 200 zl. – suma zablokovaná, mince zajtra", null, "Hráč napíše 1200 a stlačí „Ohlásiť“");
+        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 200 zl. – suma zablokovaná, mince zajtra", null, "Hráč stlačí „Ohlásiť“");
         button(BankMenu.BUTTON_COLLECT);
         guiShot("bank_counter", "order_not_ready", "Vyzdvihnutie v ten istý deň (tlačidlo neaktívne)", null, "Hráč skúsi vyzdvihnúť hneď");
         button(BankMenu.BUTTON_CANCEL);
-        guiShot("bank_counter", "order_cancelled", "Zrušený ohlásený výber – peniaze späť na účte", BankMenu.BUTTON_CANCEL, null);
-        // Viac pohybov, aby sa dal ukázať posúvaný celý výpis.
-        for (int i = 1; i <= 6; i++) {
-            sendAmount(AmountRequest.WITHDRAW, 10L * i);
-            sendAmount(AmountRequest.DEPOSIT, 5L * i);
-        }
-        statement(true, 0);
-        guiShot("bank_counter", "statement_full", "Celý výpis: deň, pohyb, suma a zostatok po pohybe", null, "Hráč klikne „Celý výpis“");
-        statement(true, 10);
-        guiShot("bank_counter", "statement_scrolled", "Celý výpis posunutý kolieskom na staršie pohyby", null, "Hráč posunie kolieskom");
-        statement(false, 0);
+        guiShot("bank_counter", "order_cancelled", "Zrušený ohlásený výber – peniaze späť na účte", 11, null);
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(atm, "bankomat", BankScreen.class);
         guiShot("atm", "card_ok", "Bankomat s platnou kartou – denný limit", null, "Hráč má kartu v inventári");
         button(4);
-        button(4);
-        guiShot("atm", "withdrawn", "Dva výbery po 100 zl.", 4, null);
-        typeAmount("35");
+        guiShot("atm", "withdrawn", "Výber 100 zl.", 7, null);
+        typeAmount("37");
+        guiShot("atm", "typed", "Napísaná suma 37 zl. v políčku", null, "Hráč napíše 37");
         submit(AmountRequest.WITHDRAW);
-        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 35 zl. kartou", null, "Hráč napíše 35 a stlačí „Vybrať“");
+        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 37 zl.", null, "Hráč stlačí „Vybrať“");
+        typeAmount("25");
+        submit(AmountRequest.DEPOSIT);
+        guiShot("atm", "typed_deposited", "Vklad napísanej sumy 25 zl. z mincí v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
+        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
+        guiShot("atm", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
+        button(BankMenu.BUTTON_DEPOSIT);
+        guiShot("atm", "deposited", "Po stlačení „Vložiť mince“", 0, null);
+        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 30));
+        guiShot("atm", "counterfeit_preview", "30 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
+        button(BankMenu.BUTTON_DEPOSIT);
+        guiShot("atm", "counterfeit", "Odmietnutý vklad nevydaných mincí", 0, null);
+        input(() -> ItemStack.EMPTY);
+        // Viac pohybov, aby sa dal ukázať posúvaný celý výpis.
+        for (int i = 1; i <= 5; i++) {
+            sendAmount(AmountRequest.WITHDRAW, 5L * i);
+            sendAmount(AmountRequest.DEPOSIT, 2L * i);
+        }
+        statement(true, 0);
+        guiShot("atm", "statement_full", "Celý výpis: deň, pohyb, suma a zostatok po pohybe", null, "Hráč klikne „Celý výpis“");
+        statement(true, 10);
+        guiShot("atm", "statement_scrolled", "Celý výpis posunutý kolieskom na staršie pohyby", null, "Hráč posunie kolieskom");
+        statement(false, 0);
         button(4);
         button(4);
-        guiShot("atm", "limit", "Denný limit bankomatu vyčerpaný", 4, null);
+        guiShot("atm", "limit", "Denný limit bankomatu vyčerpaný", 7, null);
         client("zavrieť", mc -> mc.setScreen(null));
 
         // Vlastný terminál (hráč je majiteľ) – položený s údajmi z vydaného predmetu.
@@ -281,35 +283,30 @@ public final class ReviewCapture {
             placeTerminal(srv, shop, new TerminalData(CommercialBank.CITY_BANK, issued.number(), merchant.toString(), "Kupec Matej"), 120);
         });
         open(terminal, "terminál – majiteľ", TerminalScreen.class);
-        guiShot("payment_terminal", "owner_empty", "Vlastný terminál – majiteľ nastavuje cenu", null, null);
-        button(5);
-        button(4);
-        button(4);
-        guiShot("payment_terminal", "owner_price", "Cena nastavená na 120 zl. (+100, +10, +10)", 4, null);
+        guiShot("payment_terminal", "owner_empty", "Vlastný terminál – majiteľ píše cenu", null, null);
         client("napísať cenu", mc -> {
-            if (mc.screen instanceof TerminalScreen t) t.setTypedPrice("249");
+            if (mc.screen instanceof TerminalScreen t) t.setTypedPrice("120");
         });
         waitTicks(5);
-        guiShot("payment_terminal", "owner_typing", "Majiteľ píše cenu 249 zl.", null, "Hráč napíše 249");
+        guiShot("payment_terminal", "owner_typing", "Majiteľ napísal 120 zl.", null, "Hráč napíše 120");
         client("nastaviť cenu", mc -> {
             if (mc.screen instanceof TerminalScreen t) t.setTyped();
         });
         waitTicks(10);
-        guiShot("payment_terminal", "owner_typed", "Napísaná cena 249 zl. nastavená", null, "Hráč stlačí „Nastaviť“");
-        sendAmount(AmountRequest.PRICE, 120);
+        guiShot("payment_terminal", "owner_price", "Cena 120 zl. nastavená", null, "Hráč stlačí „Nastaviť“");
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(shop, "terminál – zákazník", TerminalScreen.class);
         guiShot("payment_terminal", "customer", "Terminál obchodníka – zákazník s kartou", null, "Hráč otvorí terminál iného klienta");
         button(TerminalMenu.BUTTON_PAY);
-        guiShot("payment_terminal", "paid", "Zaplatené kartou (poplatok banky platí obchodník)", TerminalMenu.BUTTON_PAY, null);
+        guiShot("payment_terminal", "paid", "Zaplatené kartou (poplatok banky platí obchodník)", 3, null);
         client("zavrieť", mc -> mc.setScreen(null));
         open(shop, "terminál – zmena ceny", TerminalScreen.class);
         server(srv -> {
             if (srv.overworld().getBlockEntity(shop) instanceof PaymentTerminalBlockEntity be) be.setPrice(150);
         });
         button(TerminalMenu.BUTTON_PAY);
-        guiShot("payment_terminal", "price_changed", "Obchodník zmenil cenu, kým zákazník platil – platba odmietnutá", TerminalMenu.BUTTON_PAY, null);
+        guiShot("payment_terminal", "price_changed", "Obchodník zmenil cenu, kým zákazník platil – platba odmietnutá", 3, null);
         client("zavrieť", mc -> mc.setScreen(null));
     }
 

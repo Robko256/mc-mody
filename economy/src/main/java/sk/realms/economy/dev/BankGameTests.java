@@ -22,6 +22,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
 import sk.realms.economy.content.CoinItem;
 import sk.realms.economy.content.EconomyContent;
@@ -95,6 +96,11 @@ public final class BankGameTests {
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.getItem() instanceof CoinItem) stack.setCount(0);
     }
 
+    private static ItemStack cardStack(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) if (stack.is(EconomyContent.PAYMENT_CARD.get())) return stack;
+        return ItemStack.EMPTY;
+    }
+
     /** Peniaze na účet výkupom (jediná cesta vzniku peňazí v survivale). */
     private static void earn(ServerPlayer player, int diamonds) {
         EconomyService.sell(player, new ItemStack(Items.DIAMOND, diamonds));
@@ -106,7 +112,7 @@ public final class BankGameTests {
         return new BankMenu(mode, 1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(rel)));
     }
 
-    /** Prepážka: vklad, výber z trezoru, veľký výber len s ohlásením, karta a terminál za poplatok. */
+    /** Prepážka: bez hotovosti, karta s výberom farby, terminál za poplatok, veľký výber len s ohlásením. */
     static void branchCounter(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         BankMenu menu = menu(helper, player, BankMenu.Mode.BRANCH, BlockPos.ZERO);
@@ -117,21 +123,24 @@ public final class BankGameTests {
         CommercialBank bank = state(helper).cityBank();
         long vault = bank.vaultCash();
 
-        helper.assertTrue(menu.clickMenuButton(player, 3), "Výber 100 zl. zlyhal");
-        helper.assertTrue(coins(player) == 100 && account.balance() == start - 100 && bank.vaultCash() == vault - 100, "Výber z trezoru nesedí");
-        // Vklad mincí cez slot prepážky.
-        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-            if (stack.getItem() instanceof CoinItem) {
-                menu.getSlot(0).set(stack.copy());
-                stack.setCount(0);
-            }
-        }
-        helper.assertTrue(menu.clickMenuButton(player, BankMenu.BUTTON_DEPOSIT), "Vklad zlyhal");
-        helper.assertTrue(menu.getSlot(0).getItem().isEmpty() && account.balance() == start && bank.vaultCash() == vault, "Vklad nesedí");
+        // Hotovosť je len v bankomate: prepážka nevydá ani neprijme mince (tlačidlo, napísaná suma ani slot).
+        helper.assertTrue(!menu.clickMenuButton(player, 3) && !menu.typedAction(player, AmountRequest.WITHDRAW, 50)
+                && !menu.typedAction(player, AmountRequest.DEPOSIT, 1) && coins(player) == 0 && account.balance() == start && bank.vaultCash() == vault,
+                "Prepážka pracovala s hotovosťou");
+        helper.assertTrue(!menu.getSlot(0).mayPlace(new ItemStack(EconomyContent.GOLD_COIN.get())), "Slot prepážky prijal mince");
 
         // Karta a terminál: poplatky idú banke, predmety sú kópie záznamov.
+        // Farba karty: hráč si ju vyberie pred vydaním a neskôr ju zadarmo zmení.
+        menu.clickMenuButton(player, BankMenu.BUTTON_COLOR + CardColor.BLUE.ordinal());
         helper.assertTrue(menu.clickMenuButton(player, BankMenu.BUTTON_CARD), "Vydanie karty zlyhalo");
         helper.assertTrue(count(player, EconomyContent.PAYMENT_CARD.get()) == 1, "Karta nebola vydaná");
+        helper.assertTrue("blue".equals(cardStack(player).get(EconomyContent.CARD_DATA.get()).color()), "Karta nemá vybranú farbu");
+        long afterCard = account.balance();
+        menu.clickMenuButton(player, BankMenu.BUTTON_COLOR + CardColor.GOLD.ordinal());
+        ItemStack card = cardStack(player);
+        helper.assertTrue("gold".equals(card.get(EconomyContent.CARD_DATA.get()).color())
+                && "gold".equals(card.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).getString(0))
+                && account.balance() == afterCard, "Prefarbenie karty nesedí");
         helper.assertTrue(menu.clickMenuButton(player, BankMenu.BUTTON_TERMINAL), "Vydanie terminálu zlyhalo");
         helper.assertTrue(count(player, EconomyContent.PAYMENT_TERMINAL_ITEM.get()) == 1, "Terminál nebol vydaný");
         long fees = EconomyConfigView.cardFee() + EconomyConfigView.terminalFee();
@@ -223,9 +232,7 @@ public final class BankGameTests {
         be.setData(data);
         ContainerLevelAccess access = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(rel));
         TerminalMenu owner = new TerminalMenu(3, merchant.getInventory(), access);
-        owner.clickMenuButton(merchant, 5); // +100
-        owner.clickMenuButton(merchant, 4); // +10
-        owner.clickMenuButton(merchant, 4); // +10
+        helper.assertTrue(owner.typedPrice(merchant, 120), "Majiteľ nenapísal cenu");
         helper.assertTrue(be.price() == 120, "Cena terminálu nesedí: " + be.price());
         helper.assertTrue(!owner.clickMenuButton(merchant, TerminalMenu.BUTTON_PAY), "Majiteľ zaplatil sám sebe");
 
@@ -235,7 +242,7 @@ public final class BankGameTests {
         long m0 = merch.balance();
         long bank0 = state(helper).ledger().balance(state(helper).cityBank().accountId());
         TerminalMenu pay = new TerminalMenu(4, customer.getInventory(), access);
-        helper.assertTrue(!pay.clickMenuButton(customer, 5), "Zákazník zmenil cenu");
+        helper.assertTrue(!pay.typedPrice(customer, 5) && be.price() == 120, "Zákazník zmenil cenu");
         pay.buildSnapshot(customer); // zákazník vidí 120
         helper.assertTrue(pay.clickMenuButton(customer, TerminalMenu.BUTTON_PAY), "Platba zlyhala");
         pay.clickMenuButton(customer, TerminalMenu.BUTTON_PAY); // dvojklik
@@ -247,7 +254,7 @@ public final class BankGameTests {
         // Cena sa zmení po tom, čo ju zákazník videl → platba odmietnutá.
         TerminalMenu second = new TerminalMenu(5, customer.getInventory(), access);
         second.buildSnapshot(customer);
-        owner.clickMenuButton(merchant, 3); // +1 → 121
+        owner.typedPrice(merchant, 121);
         second.clickMenuButton(customer, TerminalMenu.BUTTON_PAY);
         helper.assertTrue(cust.balance() == c0 - 120, "Zaplatila sa zmenená cena");
         helper.assertTrue(state(helper).events().recent(10, e -> e.type().equals("card_payment")).size() >= 1, "Platba nebola zaevidovaná");
@@ -312,8 +319,12 @@ public final class BankGameTests {
         CommercialBank bank = state(helper).cityBank();
         long vault = bank.vaultCash();
 
+        // Hotovosť len v bankomate s kartou.
+        branch.clickMenuButton(player, BankMenu.BUTTON_CARD);
+        BankMenu atm = menu(helper, player, BankMenu.Mode.ATM, new BlockPos(2, 0, 0));
+        start = account.balance();
         // Výber 37 zl. napísaním: presne 37 v minciach (10+10+10+1×7).
-        helper.assertTrue(branch.typedAction(player, AmountRequest.WITHDRAW, 37), "Napísaný výber zlyhal");
+        helper.assertTrue(atm.typedAction(player, AmountRequest.WITHDRAW, 37), "Napísaný výber zlyhal");
         helper.assertTrue(coins(player) == 37 && account.balance() == start - 37 && bank.vaultCash() == vault - 37, "Napísaný výber nesedí");
 
         // Vklad 35 zl. napísaním, keď má hráč len jednu 100-zlatku: banka vezme 100 a vydá 65 drobných.
@@ -321,7 +332,7 @@ public final class BankGameTests {
         player.getInventory().add(new ItemStack(EconomyContent.GOLD_COIN.get(), 1));
         long before = account.balance();
         long cashBefore = state(helper).ledger().balance(sk.realms.economy.core.Ledger.CASH);
-        helper.assertTrue(branch.typedAction(player, AmountRequest.DEPOSIT, 35), "Napísaný vklad zlyhal");
+        helper.assertTrue(atm.typedAction(player, AmountRequest.DEPOSIT, 35), "Napísaný vklad zlyhal");
         helper.assertTrue(account.balance() == before + 35, "Vklad nepripísal 35 zl.: " + (account.balance() - before));
         helper.assertTrue(coins(player) == 65, "Drobné nesedia: " + coins(player));
         helper.assertTrue(count(player, EconomyContent.GOLD_COIN.get()) == 0, "Stovka ostala v inventári");
@@ -330,31 +341,29 @@ public final class BankGameTests {
 
         // Vklad viac, ako má hráč mincí: odmietnuté, nič sa nezmení.
         long b2 = account.balance();
-        branch.typedAction(player, AmountRequest.DEPOSIT, 1_000);
+        atm.typedAction(player, AmountRequest.DEPOSIT, 1_000);
         helper.assertTrue(account.balance() == b2 && coins(player) == 65, "Vklad bez mincí niečo zmenil");
-        helper.assertTrue("realms_economy.reject.not_enough_coins".equals(branch.buildSnapshot(player).messageKey()), "Chýba hláška o minciach");
+        helper.assertTrue("realms_economy.reject.not_enough_coins".equals(atm.buildSnapshot(player).messageKey()), "Chýba hláška o minciach");
 
         // Výber nad okamžitý limit pobočky: treba ohlásiť; ohlásenie napísanej sumy zablokuje peniaze.
         long big = EconomyConfigView.instantLimit() + 1;
         while (account.balance() < big + 10) earn(player, 10);
         long b3 = account.balance();
-        branch.typedAction(player, AmountRequest.WITHDRAW, big);
+        atm.typedAction(player, AmountRequest.WITHDRAW, big);
         helper.assertTrue(account.balance() == b3, "Veľký výber prešiel bez ohlásenia");
         helper.assertTrue(branch.typedAction(player, AmountRequest.ORDER, big) && account.balance() == b3 - big, "Ohlásenie napísanej sumy nesedí");
         helper.assertTrue(bank.ordersOf(player.getUUID().toString()).size() == 1, "Ohlásený výber chýba");
 
-        // Bankomat: napísaný výber len s kartou a do denného limitu.
-        BankMenu atm = menu(helper, player, BankMenu.Mode.ATM, new BlockPos(2, 0, 0));
-        long b4 = account.balance();
-        atm.typedAction(player, AmountRequest.WITHDRAW, 15);
-        helper.assertTrue(account.balance() == b4, "Bankomat vydal peniaze bez karty");
-        branch.clickMenuButton(player, BankMenu.BUTTON_CARD);
+        // Bankomat: napísaný výber do denného limitu; bez karty nič.
         long b5 = account.balance();
-        helper.assertTrue(atm.typedAction(player, AmountRequest.WITHDRAW, 15) && account.balance() == b5 - 15, "Napísaný výber z bankomatu zlyhal");
         atm.typedAction(player, AmountRequest.WITHDRAW, EconomyConfigView.atmLimit());
-        helper.assertTrue(account.balance() == b5 - 15, "Bankomat prekročil denný limit");
+        helper.assertTrue(account.balance() == b5, "Bankomat prekročil denný limit");
+        ServerPlayer noCard = player(helper);
+        BankMenu atm2 = new BankMenu(BankMenu.Mode.ATM, 7, noCard.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(2, 0, 0))));
+        atm2.typedAction(noCard, AmountRequest.WITHDRAW, 1);
+        helper.assertTrue(coins(noCard) == 0, "Bankomat vydal peniaze bez karty");
         helper.assertTrue(!atm.typedAction(player, AmountRequest.ORDER, 100), "Bankomat prijal ohlásenie");
-        helper.assertTrue(!branch.typedAction(player, AmountRequest.WITHDRAW, 0), "Nulová suma prešla");
+        helper.assertTrue(!atm.typedAction(player, AmountRequest.WITHDRAW, 0), "Nulová suma prešla");
 
         // Terminál: cenu napíše len majiteľ.
         ServerPlayer stranger = player(helper);

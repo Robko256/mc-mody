@@ -28,7 +28,6 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
     private static final int RED = 0xFF8B2020;
     private static final int ACCENT = 0xFF2F5A3A;
 
-    private final Button[] stepButtons = new Button[TerminalMenu.STEPS.length];
     private Button resetButton;
     private Button setPriceButton;
     private EditBox priceBox;
@@ -43,21 +42,15 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
     @Override
     protected void init() {
         super.init();
-        for (int i = 0; i < stepButtons.length; i++) {
-            final int id = i;
-            long step = TerminalMenu.STEPS[i];
-            stepButtons[i] = addRenderableWidget(Button.builder(Component.literal((step > 0 ? "+" : "") + step), b -> click(id))
-                    .bounds(leftPos + 8 + i * 30, topPos + 74, 28, 14).build());
-        }
-        // Majiteľ môže cenu aj napísať.
+        // Majiteľ cenu napíše (zakladateľ 21.12.: bez tlačidiel +/−).
         String old = priceBox == null ? "" : priceBox.getValue();
-        priceBox = addRenderableWidget(AmountInput.create(font, leftPos + 9, topPos + 93, 56, 12));
+        priceBox = addRenderableWidget(AmountInput.create(font, leftPos + 9, topPos + 75, 58, 12));
         priceBox.setValue(old);
         priceBox.setResponder(v -> refreshButtons());
         setPriceButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.set_price"), b -> setTyped())
-                .bounds(leftPos + 69, topPos + 92, 58, 14).build());
+                .bounds(leftPos + 70, topPos + 74, 52, 14).build());
         resetButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.reset"), b -> click(TerminalMenu.BUTTON_RESET))
-                .bounds(leftPos + 130, topPos + 92, 58, 14).build());
+                .bounds(leftPos + 125, topPos + 74, 63, 14).build());
         payButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.pay"), b -> click(TerminalMenu.BUTTON_PAY))
                 .bounds(leftPos + 8, topPos + 74, 180, 20).build());
         refreshButtons();
@@ -96,7 +89,6 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         TerminalSnapshot s = menu.snapshot();
         if (payButton == null) return;
         boolean owner = s != null && s.owner();
-        for (Button b : stepButtons) b.visible = owner;
         resetButton.visible = owner;
         priceBox.visible = owner;
         setPriceButton.visible = owner;
@@ -128,7 +120,7 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
         if (!s.registered()) {
             text(graphics, Component.translatable("realms_economy.reject.terminal_invalid"), 8, 99, 180, RED);
         } else if (s.owner()) {
-            if (s.messageKey().isEmpty()) text(graphics, Component.translatable("realms_economy.terminal.owner_hint"), 8, 114, 180, INK_SOFT);
+            text(graphics, Component.translatable("realms_economy.terminal.owner_hint"), 8, 96, 180, INK_SOFT);
         } else {
             Component card = s.cardOk()
                     ? Component.translatable("realms_economy.terminal.balance", CounterScreen.money(s.balance()))

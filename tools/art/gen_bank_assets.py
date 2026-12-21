@@ -50,7 +50,19 @@ def border(px, x0, y0, x1, y1, light, dark):
         put(px, x1 - 1, y, dark)
 
 
-def card_item():
+CARD_COLORS = {
+    # farba: (tmavá, stredná, svetlá) – stredná je plocha karty
+    "green": (GREEN_DARK, GREEN[1], GREEN_HI),
+    "blue": ((30, 42, 86), (46, 63, 110), (88, 108, 162)),
+    "burgundy": ((70, 20, 30), (110, 36, 48), (156, 72, 84)),
+    "black": ((18, 18, 22), (40, 40, 46), (86, 86, 96)),
+    "gold": ((120, 86, 28), (196, 150, 60), (240, 208, 122)),
+    "silver": ((104, 108, 118), (160, 164, 172), (212, 216, 224)),
+}
+
+
+def card_item(colors=None):
+    dark, mid, light = colors or CARD_COLORS["green"]
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     px = img.load()
     for y in range(4, 13):
@@ -58,13 +70,13 @@ def card_item():
             corner = (x in (1, 14)) and (y in (4, 12))
             if corner:
                 continue
-            put(px, x, y, GREEN[1])
+            put(px, x, y, mid)
     for x in range(2, 14):
-        put(px, x, 4, GREEN_HI)
-        put(px, x, 12, GREEN_DARK)
+        put(px, x, 4, light)
+        put(px, x, 12, dark)
     for y in range(5, 12):
-        put(px, 1, y, GREEN_HI)
-        put(px, 14, y, GREEN_DARK)
+        put(px, 1, y, light)
+        put(px, 14, y, dark)
     rect(px, 3, 6, 6, 9, BRASS[1])  # mosadzný „čip“ – pečať banky
     put(px, 3, 6, BRASS_HI)
     put(px, 5, 8, BRASS[0])
@@ -77,7 +89,7 @@ def card_item():
     return img
 
 
-def bank_gui(rng, frame_colors, accent):
+def bank_gui(rng, frame_colors, accent, branch=False):
     """GUI 248×246 Mestskej banky (pobočka aj bankomat): rám, pergamen, karta zostatku, slot na mince,
     riadok so sumou (y 56–101), výpis vľavo a služby vpravo (y 101–160), inventár hráča."""
     W, H = 248, 246
@@ -100,9 +112,10 @@ def bank_gui(rng, frame_colors, accent):
         put(px, x, 56, BRASS[0])
         put(px, x, 101, BRASS[0])
         put(px, x, 160, BRASS[0])
-    for y in range(103, 158):
+    for y in list(range(103, 158)) + (list(range(58, 99)) if branch else []):
         put(px, 153, y, BRASS[0])
-    base.slot(px, 129, 17)
+    if not branch:
+        base.slot(px, 129, 17)  # slot na mince len v bankomate (hotovosť je len tam)
     for row in range(3):
         for col in range(9):
             base.slot(px, 43 + col * 18, 163 + row * 18)
@@ -188,13 +201,22 @@ def atm_item_model(root):
     """Model bankomatu v ruke/inventári: obe polovice nad sebou, zmenšené."""
     lower = json.loads((root / f"{MODEL_DIR}/block/atm_lower.json").read_text())
     upper = json.loads((root / f"{MODEL_DIR}/block/atm_upper.json").read_text())
-    elements = list(lower["elements"])
+    # Súradnice modelu musia byť v rozsahu -16..32, inak sa model nenačíta (fialovo-čierna kocka).
+    # Hrot strechy siaha do y 34, preto celý bankomat posunieme o 2 nadol.
+    elements = []
+    for el in lower["elements"]:
+        el = json.loads(json.dumps(el))
+        el["from"][1] -= 2
+        el["to"][1] -= 2
+        if "rotation" in el and "origin" in el["rotation"]:
+            el["rotation"]["origin"][1] -= 2
+        elements.append(el)
     for el in upper["elements"]:
         el = json.loads(json.dumps(el))
-        el["from"][1] += 16
-        el["to"][1] += 16
+        el["from"][1] += 14
+        el["to"][1] += 14
         if "rotation" in el and "origin" in el["rotation"]:
-            el["rotation"]["origin"][1] += 16
+            el["rotation"]["origin"][1] += 14
         for face in el["faces"].values():
             face["texture"] = "#1"
         elements.append(el)
@@ -204,7 +226,7 @@ def atm_item_model(root):
         "textures": {"0": "realms_economy:block/atm_lower", "1": "realms_economy:block/atm_upper", "particle": "realms_economy:block/atm_lower"},
         "elements": elements,
         "display": {
-            "gui": {"rotation": [30, 225, 0], "translation": [0, -3.5, 0], "scale": [0.4, 0.4, 0.4]},
+            "gui": {"rotation": [30, 225, 0], "translation": [0, -3, 0], "scale": [0.4, 0.4, 0.4]},
             "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.2, 0.2, 0.2]},
             "fixed": {"rotation": [0, 0, 0], "translation": [0, -4, 0], "scale": [0.35, 0.35, 0.35]},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 1.5, 0], "scale": [0.25, 0.25, 0.25]},
@@ -223,7 +245,8 @@ def main():
     rng = random.Random(20261221)
     outputs = {
         "payment_card.png": (card_item(), "item"),
-        "bank_counter_gui.png": (bank_gui(rng, [WALNUT_DARK] + WALNUT, GREEN), "gui/bank_counter.png"),
+        **{f"payment_card_{c}.png": (card_item(v), "item") for c, v in CARD_COLORS.items()},
+        "bank_counter_gui.png": (bank_gui(rng, [WALNUT_DARK] + WALNUT, GREEN, branch=True), "gui/bank_counter.png"),
         "atm_gui.png": (bank_gui(rng, [IRON_DARK] + IRON, GREEN), "gui/atm.png"),
         "payment_terminal_gui.png": (terminal_gui(rng), "gui/payment_terminal.png"),
     }

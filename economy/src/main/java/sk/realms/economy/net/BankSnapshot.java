@@ -11,6 +11,7 @@ import sk.realms.economy.RealmsEconomy;
 /** Server → klient: čo zobrazí prepážka alebo bankomat Mestskej banky. Klient nič nepočíta. */
 public record BankSnapshot(int containerId, int mode, long day, long balance, int cardState, String cardNumber,
                            long atmRemaining, long atmLimit, long instantLimit, long cardFee, long terminalFee, long inputAmount,
+                           int cardColor, int paymentFeeBps,
                            List<Order> orders, List<Line> statement,
                            String messageKey, long messageAmount, boolean messageOk) implements CustomPacketPayload {
 
@@ -47,6 +48,8 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         buf.writeVarLong(s.cardFee);
         buf.writeVarLong(s.terminalFee);
         buf.writeVarLong(s.inputAmount);
+        buf.writeVarInt(s.cardColor);
+        buf.writeVarInt(s.paymentFeeBps);
         buf.writeVarInt(s.orders.size());
         for (Order o : s.orders) {
             buf.writeVarLong(o.id);
@@ -77,13 +80,15 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         long cardFee = buf.readVarLong();
         long terminalFee = buf.readVarLong();
         long input = buf.readVarLong();
+        int cardColor = buf.readVarInt();
+        int feeBps = buf.readVarInt();
         int orderCount = Math.min(buf.readVarInt(), 16);
         List<Order> orders = new ArrayList<>(orderCount);
         for (int i = 0; i < orderCount; i++) orders.add(new Order(buf.readVarLong(), buf.readVarLong(), buf.readVarLong()));
         int lines = Math.min(buf.readVarInt(), MAX_LINES);
         List<Line> statement = new ArrayList<>(lines);
         for (int i = 0; i < lines; i++) statement.add(new Line(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
-        return new BankSnapshot(id, mode, day, balance, card, cardNumber, atmRemaining, atmLimit, instant, cardFee, terminalFee, input,
+        return new BankSnapshot(id, mode, day, balance, card, cardNumber, atmRemaining, atmLimit, instant, cardFee, terminalFee, input, cardColor, feeBps,
                 orders, statement, buf.readUtf(128), buf.readVarLong(), buf.readBoolean());
     }
 

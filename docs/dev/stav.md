@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
+**Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
+**Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.
+**Testy:** JUnit OK, GameTesty 13/13, build OK.
+**Ďalší krok:** návrh budovy CB zo základného kameňa na schválenie; po schválení zlúčiť PR #2, #3, #4.
+
 ## 2026-12-21 – míľnik 2, pripomienky zakladateľa (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa.
 **Zadanie:** bankomat na dva bloky, dlhší výpis, sumu napísať (nie len klikať), bloky „bez duše“.

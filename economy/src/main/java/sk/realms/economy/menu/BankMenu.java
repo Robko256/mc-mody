@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
 import sk.realms.economy.content.CoinItem;
 import sk.realms.economy.content.EconomyContent;
@@ -43,6 +44,8 @@ public class BankMenu extends AbstractContainerMenu {
     public static final int BUTTON_ORDER = 7;
     public static final int BUTTON_COLLECT = 8;
     public static final int BUTTON_CANCEL = 9;
+    /** Výber farby karty: ID 20 + poradie farby ({@link CardColor}). Platnú kartu prefarbí hneď a zadarmo. */
+    public static final int BUTTON_COLOR = 20;
     /** Ohlásený výber v pobočke (ilustračná suma). */
     public static final long ORDER_AMOUNT = 1_000;
 
@@ -65,6 +68,8 @@ public class BankMenu extends AbstractContainerMenu {
     /** Len na klientovi: slot je skrytý, kým je otvorený celý výpis (prekrýva ho). */
     private boolean coinSlotHidden;
     private EconomyService.Outcome lastOutcome;
+    /** Farba karty vybraná na prepážke (predvolene farba karty, ktorú hráč nesie). */
+    private CardColor color;
 
     /** Klientsky konštruktor. */
     public BankMenu(Mode mode, int containerId, Inventory inventory) {
@@ -79,18 +84,26 @@ public class BankMenu extends AbstractContainerMenu {
         addSlot(new Slot(input, 0, INPUT_X, INPUT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() instanceof CoinItem;
+                return mode == Mode.ATM && stack.getItem() instanceof CoinItem;
             }
 
             @Override
             public boolean isActive() {
-                return !coinSlotHidden;
+                return mode == Mode.ATM && !coinSlotHidden;
             }
         });
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
     }
 
     public Mode mode() { return mode; }
+
+    private CardColor color() {
+        if (color == null) {
+            CardData card = player instanceof ServerPlayer sp ? BankService.findCard(sp) : null;
+            color = card == null ? CardColor.GREEN : CardColor.byId(card.color());
+        }
+        return color;
+    }
 
     public long[] amounts() { return mode == Mode.ATM ? ATM_AMOUNTS : BRANCH_AMOUNTS; }
 
@@ -104,13 +117,19 @@ public class BankMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player clicker, int buttonId) {
         if (!(clicker instanceof ServerPlayer sp) || !stillValid(clicker)) return false;
         long[] amounts = amounts();
-        if (buttonId == BUTTON_DEPOSIT) {
-            lastOutcome = mode == Mode.ATM ? BankService.depositAtAtm(sp, input.getItem(0)) : BankService.depositAtBranch(sp, input.getItem(0));
+        // Hotovosť (vklad a výber) je len v bankomate; prepážka poskytuje služby banky (zadanie zakladateľa 21.12.).
+        if (mode == Mode.ATM && buttonId == BUTTON_DEPOSIT) {
+            lastOutcome = BankService.depositAtAtm(sp, input.getItem(0));
             input.setChanged();
-        } else if (buttonId >= 1 && buttonId <= amounts.length) {
-            lastOutcome = mode == Mode.ATM ? BankService.withdrawAtAtm(sp, amounts[buttonId - 1]) : BankService.withdrawAtBranch(sp, amounts[buttonId - 1]);
+        } else if (mode == Mode.ATM && buttonId >= 1 && buttonId <= amounts.length) {
+            lastOutcome = BankService.withdrawAtAtm(sp, amounts[buttonId - 1]);
+        } else if (mode == Mode.BRANCH && buttonId >= BUTTON_COLOR && buttonId < BUTTON_COLOR + CardColor.values().length) {
+            color = CardColor.byIndex(buttonId - BUTTON_COLOR);
+            lastOutcome = BankService.recolorCard(sp, color)
+                    ? new EconomyService.Outcome(true, "realms_economy.msg.card_recolored", 0, 0)
+                    : null;
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_CARD) {
-            lastOutcome = BankService.issueCard(sp);
+            lastOutcome = BankService.issueCard(sp, color());
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_TERMINAL) {
             lastOutcome = BankService.issueTerminal(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_ORDER) {
@@ -135,8 +154,14 @@ public class BankMenu extends AbstractContainerMenu {
         if (!stillValid(sp) || amount <= 0) return false;
         boolean atm = mode == Mode.ATM;
         switch (action) {
-            case AmountRequest.WITHDRAW -> lastOutcome = atm ? BankService.withdrawAtAtm(sp, amount) : BankService.withdrawAtBranch(sp, amount);
-            case AmountRequest.DEPOSIT -> lastOutcome = BankService.depositFromInventory(sp, amount, atm);
+            case AmountRequest.WITHDRAW -> {
+                if (!atm) return false;
+                lastOutcome = BankService.withdrawAtAtm(sp, amount);
+            }
+            case AmountRequest.DEPOSIT -> {
+                if (!atm) return false;
+                lastOutcome = BankService.depositFromInventory(sp, amount, true);
+            }
             case AmountRequest.ORDER -> {
                 if (atm) return false;
                 lastOutcome = BankService.orderCash(sp, amount);
@@ -186,7 +211,8 @@ public class BankMenu extends AbstractContainerMenu {
         }
         EconomyService.Outcome o = lastOutcome;
         return new BankSnapshot(containerId, mode.ordinal(), day, account.balance(), cardState, card == null ? "" : card.displayNumber(),
-                atmLeft, rules.atmDailyLimit(), rules.instantLimit(), rules.cardFee(), rules.terminalFee(), inputAmount, orders, lines,
+                atmLeft, rules.atmDailyLimit(), rules.instantLimit(), rules.cardFee(), rules.terminalFee(), inputAmount,
+                mode == Mode.BRANCH ? color().ordinal() : 0, rules.paymentFeeBps(), orders, lines,
                 o == null ? "" : o.messageKey(), o == null ? 0 : o.amount(), o != null && o.ok());
     }
 
