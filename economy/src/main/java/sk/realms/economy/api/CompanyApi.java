@@ -33,6 +33,12 @@ public interface CompanyApi {
     /** Založí firmu: overí meno, formu a imanie, prevedie imanie a poplatky, zapíše do registra, vydá licenciu. */
     CompanyResult found(FoundingRequest request, long day, long time);
 
+    /**
+     * Zapíše NPC firmu (16) bez poplatkov a bez minima imania; licencia sa vydá podľa typu. Počiatočný majetok
+     * jej NPC ekonomika pošle sama ({@code COMPANY_CAPITAL}). Meno musí byť v meste voľné.
+     */
+    CompanyResult registerNpc(String name, CompanyType type, LegalForm form, String owner, String cityId, long day);
+
     Optional<Company> company(String companyId);
 
     /** Verejný register mesta (meno, typ, forma, licencia, stav – nie zostatky). */
