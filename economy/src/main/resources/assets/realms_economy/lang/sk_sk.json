@@ -474,7 +474,7 @@
   "realms_economy.ui.atm.or_typed": "Alebo napíš sumu z bankoviek pri sebe:",
   "realms_economy.ui.atm.deposit_typed_btn": "Vložiť z inventára",
   "realms_economy.ui.atm.change_hint": "Drobné vráti do inventára.",
-  "realms_economy.ui.atm.status": "Vyber si stužku nad knihou.",
+  "realms_economy.ui.atm.status": "Vyber si záložku hore.",
   "realms_economy.ui.card.bank": "MESTSKÁ BANKA",
   "realms_economy.ui.card.word": "KARTA",
   "realms_economy.ui.card.color": "Farba",
@@ -626,5 +626,6 @@
   "realms_economy.counter.subtitle": "Centrálna banka",
   "realms_economy.counter.heading": "Pokladňa",
   "realms_economy.company.from": "od %s",
-  "realms_economy.market.order_row": "%s ks po %s"
+  "realms_economy.market.order_row": "%s ks po %s",
+  "realms_economy.ui.atm.sign": "BANKOMAT"
 }

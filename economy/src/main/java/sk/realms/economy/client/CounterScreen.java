@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.core.TxType;
@@ -24,6 +25,11 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
 
     public CounterScreen(CounterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, true);
+    }
+
+    @Override
+    protected Skin skin() {
+        return Skin.BANK;
     }
 
     @Override

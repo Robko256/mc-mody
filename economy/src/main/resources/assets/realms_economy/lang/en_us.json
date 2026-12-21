@@ -474,7 +474,7 @@
   "realms_economy.ui.atm.or_typed": "Or type an amount from banknotes you carry:",
   "realms_economy.ui.atm.deposit_typed_btn": "From inventory",
   "realms_economy.ui.atm.change_hint": "Change goes back to your inventory.",
-  "realms_economy.ui.atm.status": "Pick a ribbon above the book.",
+  "realms_economy.ui.atm.status": "Pick a tab at the top.",
   "realms_economy.ui.card.bank": "CITY BANK",
   "realms_economy.ui.card.word": "CARD",
   "realms_economy.ui.card.color": "Colour",
@@ -626,5 +626,6 @@
   "realms_economy.counter.subtitle": "Central bank",
   "realms_economy.counter.heading": "Counter",
   "realms_economy.company.from": "from %s",
-  "realms_economy.market.order_row": "%s pcs at %s"
+  "realms_economy.market.order_row": "%s pcs at %s",
+  "realms_economy.ui.atm.sign": "ATM"
 }

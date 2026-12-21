@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.menu.BoardMenu;
 import sk.realms.economy.net.BoardSnapshot;
@@ -34,6 +35,11 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
 
     public BoardScreen(BoardMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, false);
+    }
+
+    @Override
+    protected Skin skin() {
+        return Skin.BOARD;
     }
 
     @Override
