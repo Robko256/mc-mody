@@ -80,8 +80,9 @@ Raz za 7 herných dní: firma zverejní zisk za týždeň, dlh a dividendu; divi
 - Udalosť zmení zisk firiem sektora o ±5–25 % na 3–7 dní a jednorazovo náladu.
 - Príklady: neúroda / bohatá úroda (Potraviny), nová žila / zával (Baníctvo), veľká objednávka mesta / nedostatok dreva (Remeslá), stavebný rozmach / požiar skladu (Stavby a sklady).
 
-### Návrh – výber firiem, keď ich bude na burze veľa (napr. 25+)
-- **Výber pravidlom (predvolený):** spoločnosť nastaví pravidlo, NPC správca ho drží sám – sektor(y), typ (stabilná/rastová/špekulatívna), počet firiem (napr. top 5), zoradenie (podľa hodnoty, dividendy, rastu), váhy rovnaké alebo podľa trhovej hodnoty. Zodpovedá schválenému „vlastník určí stratégiu, správca ju vykonáva“ ([14](14-investicna-spolocnost.md)). Keď firma pravidlo prestane spĺňať alebo príde nová, správca výber upraví pri týždennom prepočte.
+### Výber firiem, keď ich bude na burze veľa (napr. 25+)
+**Dohodnuté (Šimon 21.12.):** hlavný spôsob je výber pravidlom, napr. podľa výkonu. Ručný výber je len doplnok.
+- **Výber pravidlom (predvolený):** spoločnosť nastaví pravidlo, NPC správca ho drží sám – sektor(y), typ (stabilná/rastová/špekulatívna), počet firiem (napr. top 5), zoradenie (podľa výkonu ceny za 7 / 28 dní, dividendy, hodnoty, rastu zisku), váhy rovnaké alebo podľa trhovej hodnoty. Zodpovedá schválenému „vlastník určí stratégiu, správca ju vykonáva“ ([14](14-investicna-spolocnost.md)). Keď firma pravidlo prestane spĺňať alebo príde nová, správca výber upraví pri týždennom prepočte.
 - **Ručný výber (doplnok):** zoznam firiem s filtrom (sektor, typ), zoradením a stránkovaním; zaškrtnúť konkrétne firmy. Hotové voľby: celá burza, celý sektor, všetky stabilné.
 - Výkon: 25 alebo 100 firiem je stále jeden dávkový prepočet za deň – nie je to problém.
 
