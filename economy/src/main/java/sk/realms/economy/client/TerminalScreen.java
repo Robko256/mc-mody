@@ -47,17 +47,17 @@ public class TerminalScreen extends FramedScreen<TerminalMenu> {
         resetButton = null;
         if (owner) {
             // Majiteľ cenu napíše (zakladateľ 21.12.: bez tlačidiel +/−).
-            priceBox = addRenderableWidget(AmountInput.create(font, gx(10), gy(98), 90, 14));
+            priceBox = addRenderableWidget(AmountInput.create(font, gx(Ui.RX0), gy(Ui.RTOP + 12), 90, 16));
             priceBox.setValue(priceText);
             priceBox.setResponder(v -> {
                 priceText = v;
                 refreshButtons();
             });
             primaryButton = primary(120, tr("ui.terminal.set_btn"), this::setTyped);
-            resetButton = button(136, Ui.ACTION_Y, 80, Ui.ACTION_H, tr("terminal.reset"), UiButton.Kind.SECONDARY,
+            resetButton = button(Ui.RX0 + 124, Ui.ACTION_Y, 52, Ui.ACTION_H, tr("terminal.reset"), UiButton.Kind.SECONDARY,
                     () -> click(TerminalMenu.BUTTON_RESET));
         } else {
-            primaryButton = primary(200, Component.empty(), () -> click(TerminalMenu.BUTTON_PAY));
+            primaryButton = primary(Ui.RX1 - Ui.RX0, Component.empty(), () -> click(TerminalMenu.BUTTON_PAY));
         }
         refreshButtons();
     }
@@ -141,16 +141,19 @@ public class TerminalScreen extends FramedScreen<TerminalMenu> {
     protected void drawTab(GuiGraphicsExtractor g, int tab) {
         TerminalSnapshot s = menu.snapshot();
         if (s == null) return;
+        int lw = Ui.PAGE_W;
+        int rw = Ui.RX1 - Ui.RX0;
         if (s.owner()) {
-            Ui.text(g, font, tr("ui.terminal.owner_title"), 10, 24, 300, Ui.INK_SOFT);
-            Ui.big(g, font, CounterScreen.money(s.price()), 10, 36, 300, Ui.INK);
-            Ui.text(g, font, tr("ui.terminal.fee_line", CounterScreen.percent(s.feeBps()), CounterScreen.money(s.fee())), 10, 58, 300, Ui.INK_SOFT);
-            Ui.text(g, font, tr("bank.amount_field"), 10, 87, 300, Ui.INK_SOFT);
+            Ui.label(g, font, tr("ui.terminal.owner_title"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
+            Ui.big(g, font, CounterScreen.money(s.price()), Ui.LX0, Ui.TOP + 10, lw, Ui.INK);
+            Ui.wrap(g, font, tr("ui.terminal.fee_line", CounterScreen.percent(s.feeBps()), CounterScreen.money(s.fee())), Ui.LX0, Ui.TOP + 36, lw, Ui.INK_SOFT, 2);
+            Ui.label(g, font, tr("bank.amount_field"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
         } else {
-            Ui.text(g, font, tr("ui.terminal.recipient"), 10, 24, 300, Ui.INK_SOFT);
-            Ui.text(g, font, Component.literal(s.ownerName() + " · " + s.terminalId()), 10, 35, 300, Ui.INK);
-            Ui.text(g, font, tr("ui.terminal.to"), 10, 54, 300, Ui.INK_SOFT);
-            Ui.big(g, font, CounterScreen.money(s.price()), 10, 66, 300, Ui.INK);
+            Ui.label(g, font, tr("ui.terminal.recipient"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
+            Ui.bold(g, font, Component.literal(s.ownerName()), Ui.LX0, Ui.TOP + 11, lw, Ui.INK);
+            Ui.text(g, font, Component.literal(String.valueOf(s.terminalId())), Ui.LX0, Ui.TOP + 23, lw, Ui.INK_SOFT);
+            Ui.label(g, font, tr("ui.terminal.to"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
+            Ui.big(g, font, CounterScreen.money(s.price()), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
         }
     }
 }

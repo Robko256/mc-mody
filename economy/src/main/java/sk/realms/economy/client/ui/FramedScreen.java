@@ -32,7 +32,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     }
 
     protected FramedScreen(T menu, Inventory inventory, Component title, boolean hasInventoryPanel) {
-        super(menu, inventory, title, Ui.W, Ui.BODY_H + (hasInventoryPanel ? Ui.INVENTORY_H : 0));
+        super(menu, inventory, title, Ui.W, Ui.H);
         this.hasInventoryPanel = hasInventoryPanel;
     }
 
@@ -111,32 +111,59 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         return addRenderableWidget(new UiButton(gx(x), gy(y), w, h, text, kind, b -> action.run()));
     }
 
-    /** Ľavý okraj obsahu: za pásom záložiek, alebo pri okne bez záložiek hneď pri ráme. */
-    protected int cx0() {
-        return tabs().isEmpty() ? 10 : Ui.CX0;
+    /** Hlavná akcia (červená pečiatka), vždy na rovnakom mieste: pravá strana dole. */
+    protected UiButton primary(int w, Component text, Runnable action) {
+        return button(Ui.RX0, Ui.ACTION_Y, w, Ui.ACTION_H, text, UiButton.Kind.PRIMARY, action);
     }
 
-    /** Hlavná akcia záložky (mosadzná), vždy na rovnakom mieste vľavo dole. */
-    protected UiButton primary(int w, Component text, Runnable action) {
-        return button(cx0(), Ui.ACTION_Y, w, Ui.ACTION_H, text, UiButton.Kind.PRIMARY, action);
+    /** Nadpis ľavej strany: názov záložky, alebo názov okna, ak záložky nie sú. */
+    protected Component heading() {
+        List<Component> t = tabs();
+        return t.isEmpty() ? title : t.get(Math.min(tab, t.size() - 1));
     }
+
+    /** Drobný riadok nad nadpisom ľavej strany (predvolene názov okna, napr. „Mestská banka · Bankomat“). */
+    protected Component subtitle() {
+        return tabs().isEmpty() ? Component.empty() : title;
+    }
+
+    /** Polia na písanie: kreslia sa bez čierneho rámu vanilla, ako riadok v knihe. */
+    private final List<int[]> fields = new java.util.ArrayList<>();
 
     @Override
     protected void init() {
         super.init();
         List<Component> names = tabs();
+        int x = 18;
         for (int i = 0; i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
-            addRenderableWidget(new UiButton(gx(Ui.TAB_X), gy(Ui.TAB_Y + i * Ui.TAB_STEP), Ui.TAB_W, Ui.TAB_H, names.get(i),
-                    UiButton.Kind.TAB, b -> selectTab(index)).selected(i == tab));
+            int w = Math.min(96, Ui.width(font, names.get(i).getString(), Ui.LABEL) + 20);
+            addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))
+                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).selected(i == tab));
+            x += w + 3;
         }
         if (menu instanceof HideableInventory h) h.setInventoryShown(inventoryVisible());
         initTab(tab);
+        fields.clear();
+        for (var child : children()) {
+            if (child instanceof net.minecraft.client.gui.components.EditBox box && box.isBordered()) {
+                fields.add(new int[]{box.getX(), box.getY(), box.getWidth(), box.getHeight()});
+                box.setBordered(false);
+                box.setTextColor(Ui.INK);
+                box.setTextColorUneditable(Ui.INK_DISABLED);
+                box.setX(box.getX() + 4);
+                box.setY(box.getY() + (box.getHeight() - 8) / 2);
+                box.setWidth(box.getWidth() - 8);
+            }
+        }
     }
 
     protected boolean inventoryVisible() {
         return hasInventoryPanel && showsInventory(tab);
     }
+
+    /** Inventár sa kreslí na pravej strane – podtrieda tam vtedy nekreslí nič iné ako popis nad ním. */
+    protected static final int INVENTORY_TOP = Ui.INVENTORY_Y - 12;
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
@@ -144,44 +171,58 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         int x = leftPos;
-        int y = topPos;
-        int bottom = y + Ui.BODY_H + (inventoryVisible() ? Ui.INVENTORY_H : 0);
-        // Rám: tmavé drevo, pergamen, svetlá linka.
-        g.fill(x, y, x + Ui.W, bottom, Ui.WOOD);
-        g.fill(x + 2, y + 2, x + Ui.W - 2, bottom - 2, Ui.RULE);
-        g.fill(x + 3, y + 3, x + Ui.W - 3, bottom - 3, Ui.PAPER);
-        // Hlavička.
-        g.fill(x + 2, y + 2, x + Ui.W - 2, y + Ui.HEADER_H, Ui.WOOD);
-        // Pás záložiek.
-        if (!tabs().isEmpty()) g.fill(x + Ui.RAIL_X0 + 1, y + Ui.HEADER_H, x + Ui.RAIL_X1, y + Ui.STATUS_Y - 1, Ui.RAIL);
-        // Riadok so správou.
-        g.fill(x + 3, y + Ui.STATUS_Y - 1, x + Ui.W - 3, y + Ui.STATUS_Y, Ui.RULE);
-        if (inventoryVisible()) {
-            g.fill(x + 3, y + Ui.BODY_H - 1, x + Ui.W - 3, y + Ui.BODY_H, Ui.RULE);
+        int y = topPos + Ui.BOOK_Y;
+        int x1 = leftPos + Ui.W;
+        int y1 = topPos + Ui.H;
+        // Väzba z kože, okraje strán (vrstvy papiera), strany, chrbát.
+        g.fill(x, y, x1, y1, Ui.LEATHER_DARK);
+        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, Ui.LEATHER);
+        g.fill(x + 1, y + 1, x1 - 1, y + 2, Ui.LEATHER_HI);
+        g.fill(x + 4, y + 3, x1 - 4, y1 - 2, Ui.PAGE_EDGE);
+        g.fill(x + 5, y + 3, x1 - 5, y1 - 4, 0xFFCDB88A);
+        g.fill(x + 6, y + 3, x + Ui.SPINE - 1, y1 - 5, Ui.PAGE);
+        g.fill(x + Ui.SPINE + 1, y + 3, x1 - 6, y1 - 5, Ui.PAGE);
+        int[] shade = {0x30000000, 0x22000000, 0x18000000, 0x10000000, 0x0A000000, 0x05000000};
+        for (int i = 0; i < shade.length; i++) {
+            g.fill(x + Ui.SPINE - 2 - i * 2, y + 3, x + Ui.SPINE - i * 2, y1 - 5, shade[i]);
+            g.fill(x + Ui.SPINE + 1 + i * 2, y + 3, x + Ui.SPINE + 3 + i * 2, y1 - 5, shade[i]);
+        }
+        g.fill(x + Ui.SPINE - 1, y + 2, x + Ui.SPINE + 1, y1 - 3, Ui.LEATHER_DARK);
+        Ui.corner(g, x, y, 1, 1);
+        Ui.corner(g, x1, y, -1, 1);
+        Ui.corner(g, x, y1, 1, -1);
+        Ui.corner(g, x1, y1, -1, -1);
+        // Linka pod nadpisom ľavej strany.
+        g.fill(leftPos + Ui.LX0, topPos + Ui.RULE_Y, leftPos + Ui.LX1, topPos + Ui.RULE_Y + 1, Ui.RULE);
+        for (int[] f : fields) {
+            g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
+            g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);
         }
         g.pose().pushMatrix();
-        g.pose().translate(x, y);
+        g.pose().translate(leftPos, topPos);
         drawTabBackground(g, tab);
         g.pose().popMatrix();
         for (Slot slot : menu.slots) {
-            if (slot.isActive()) Ui.slot(g, x + slot.x, y + slot.y);
+            if (slot.isActive()) Ui.slot(g, leftPos + slot.x, topPos + slot.y);
         }
     }
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
-        // Čipy sprava, nadpis zľava do zvyšného miesta.
-        int right = Ui.W - 6;
+        // Čipy (účet, karta) vpravo nad knihou na tmavom štítku.
+        int right = Ui.W - 4;
         for (Chip chip : chips()) {
-            String s = Ui.fit(font, chip.text().getString(), 110);
-            int w = font.width(s) + 8;
-            g.fill(right - w, 4, right, 14, Ui.CHIP);
-            g.text(font, s, right - w + 4, 5, chip.color(), false);
-            right -= w + 4;
+            String s = Ui.fit(font, chip.text().getString(), 120, Ui.LABEL);
+            int w = Ui.width(font, s, Ui.LABEL) + 8;
+            g.fill(right - w, 1, right, 12, Ui.CHIP);
+            g.text(font, Ui.in(Ui.LABEL, s), right - w + 4, 3, chip.color(), false);
+            right -= w + 3;
         }
-        Ui.text(g, font, title, 8, 5, right - 12, Ui.HEADER_TEXT);
+        Component sub = subtitle();
+        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, Ui.INK);
         drawTab(g, tab);
         Status st = status();
-        if (st != null) Ui.text(g, font, st.text(), 8, Ui.STATUS_Y + 3, Ui.W - 16, st.ok() ? Ui.GREEN : Ui.RED);
+        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);
     }
 }

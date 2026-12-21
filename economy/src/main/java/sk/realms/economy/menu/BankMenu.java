@@ -50,11 +50,11 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
     public static final long ORDER_AMOUNT = 1_000;
 
     /** Slot na mince v záložke Vklad (jednotný rámec UI, okno 320 bodov). */
-    public static final int INPUT_X = 76;
-    public static final int INPUT_Y = 42;
-    /** Inventár v paneli pod rámom (zhodné s {@code Ui.INVENTORY_X/Y}). */
-    public static final int INVENTORY_X = 80;
-    public static final int INVENTORY_Y = 206;
+    public static final int INPUT_X = 16;
+    public static final int INPUT_Y = 72;
+    /** Inventár na pravej strane knihy (zhodné s {@code Ui.INVENTORY_X/Y}). */
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final Mode mode;
     private final ContainerLevelAccess access;

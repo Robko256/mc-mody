@@ -36,11 +36,15 @@ public class BankScreen extends FramedScreen<BankMenu> {
 
     /** Farby vzoriek kariet (rovnaké ako textúry predmetu). */
     private static final int[] SWATCH = {0xFF2E5A3A, 0xFF2E3F6E, 0xFF6E2430, 0xFF28282E, 0xFFC4963C, 0xFFA0A4AC};
-    private static final int SWATCH_X = 200;
-    private static final int SWATCH_Y = 36;
-    private static final int SWATCH_STEP = 22;
-    private static final int ROWS = 9;
-    private static final int ROWS_Y = 68;
+    private static final int SWATCH_X = Ui.LX0;
+    private static final int SWATCH_Y = 154;
+    private static final int SWATCH_STEP = 24;
+    /** Výpis cez dvojstranu: riadky vľavo pod zostatkom a vpravo od vrchu. */
+    private static final int ROWS_LEFT = 9;
+    private static final int ROWS_RIGHT = 14;
+    private static final int ROWS = ROWS_LEFT + ROWS_RIGHT;
+    private static final int LEFT_ROWS_Y = 98;
+    private static final int RIGHT_ROWS_Y = 36;
 
     private EditBox amountBox;
     private String amountText = "";
@@ -88,24 +92,24 @@ public class BankScreen extends FramedScreen<BankMenu> {
         if (atm()) {
             switch (tab) {
                 case TAB_WITHDRAW -> {
-                    amountBox = amountBox(72, 82, 64);
+                    amountBox = amountBox(Ui.RX0, 76, 84);
                     long[] amounts = menu.amounts();
                     for (int i = 0; i < amounts.length; i++) {
                         long value = amounts[i];
-                        button(140 + i * 43, 82, 40, 14, Component.literal(CounterScreen.money(value)), UiButton.Kind.SECONDARY,
+                        button(Ui.RX0 + i * 44, 100, 41, 16, Component.literal(CounterScreen.money(value)), UiButton.Kind.SECONDARY,
                                 () -> setTypedAmount(Long.toString(value)));
                     }
                     primaryButton = primary(130, Component.empty(), () -> typed(AmountRequest.WITHDRAW));
                 }
                 case TAB_DEPOSIT -> {
-                    amountBox = amountBox(72, 106, 64);
-                    secondaryButton = button(140, 106, 100, 14, tr("ui.atm.deposit_typed_btn"), UiButton.Kind.SECONDARY,
+                    amountBox = amountBox(Ui.LX0, 128, 70);
+                    secondaryButton = button(Ui.LX0 + 74, 128, 102, 16, tr("ui.atm.deposit_typed_btn"), UiButton.Kind.SECONDARY,
                             () -> typed(AmountRequest.DEPOSIT));
                     primaryButton = primary(130, Component.empty(), () -> click(BankMenu.BUTTON_DEPOSIT));
                 }
                 default -> {
-                    pagePrev = button(72, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("◀"), UiButton.Kind.SECONDARY, () -> scrollBy(-ROWS));
-                    pageNext = button(140, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("▶"), UiButton.Kind.SECONDARY, () -> scrollBy(ROWS));
+                    pagePrev = button(Ui.LX0, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("◀"), UiButton.Kind.SECONDARY, () -> scrollBy(-ROWS));
+                    pageNext = button(Ui.LX0 + 64, Ui.ACTION_Y, 20, Ui.ACTION_H, Component.literal("▶"), UiButton.Kind.SECONDARY, () -> scrollBy(ROWS));
                 }
             }
         } else {
@@ -113,16 +117,15 @@ public class BankScreen extends FramedScreen<BankMenu> {
                 case TAB_CARD -> {
                     for (int i = 0; i < swatches.length; i++) {
                         final int id = BankMenu.BUTTON_COLOR + i;
-                        swatches[i] = button(SWATCH_X + (i % 3) * SWATCH_STEP, SWATCH_Y + (i / 3) * SWATCH_STEP, 19, 19,
-                                Component.empty(), UiButton.Kind.SECONDARY, () -> click(id));
+                        swatches[i] = button(SWATCH_X + i * SWATCH_STEP, SWATCH_Y, 20, 20, Component.empty(), UiButton.Kind.SECONDARY, () -> click(id));
                     }
                     primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_CARD));
                 }
                 case TAB_TERMINAL -> primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_TERMINAL));
                 case TAB_LARGE -> {
-                    amountBox = amountBox(72, 52, 80);
-                    collectButton = button(196, 92, 64, 16, tr("bank.collect_button"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_COLLECT));
-                    cancelButton = button(264, 92, 44, 16, tr("ui.large.cancel"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_CANCEL));
+                    amountBox = amountBox(Ui.LX0, 112, 90);
+                    collectButton = button(Ui.RX0, 172, 96, 16, tr("bank.collect_button"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_COLLECT));
+                    cancelButton = button(Ui.RX0 + 100, 172, 60, 16, tr("ui.large.cancel"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_CANCEL));
                     primaryButton = primary(170, Component.empty(), () -> typed(AmountRequest.ORDER));
                 }
                 default -> {
@@ -318,108 +321,134 @@ public class BankScreen extends FramedScreen<BankMenu> {
         }
     }
 
+    private static final int LW = Ui.PAGE_W;
+    private static final int RW = Ui.RX1 - Ui.RX0;
+
+    /** Pravá strana hore: zostatok účtu. */
+    private void drawBalance(GuiGraphicsExtractor g, BankSnapshot s, int y) {
+        Ui.label(g, font, tr("counter.balance"), Ui.RX0, y, RW, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.balance()), Ui.RX0, y + 10, RW, Ui.INK);
+    }
+
     private void drawWithdraw(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("ui.atm.left"), 72, 24, 236, Ui.INK_SOFT);
-        int w = Ui.big(g, font, CounterScreen.money(s.atmRemaining()), 72, 36, 150, Ui.INK);
-        Ui.text(g, font, tr("ui.atm.of", CounterScreen.money(s.atmLimit())), 72 + w + 6, 44, 236 - w - 6, Ui.INK_SOFT);
-        Ui.bar(g, 72, 57, 160, 6, s.atmLimit() <= 0 ? 0 : (double) s.atmRemaining() / s.atmLimit(), Ui.GREEN);
+        Ui.label(g, font, tr("ui.atm.left"), Ui.LX0, Ui.TOP, LW, Ui.INK_SOFT);
+        int w = Ui.big(g, font, CounterScreen.money(s.atmRemaining()), Ui.LX0, Ui.TOP + 10, 120, Ui.INK);
+        Ui.text(g, font, tr("ui.atm.of", CounterScreen.money(s.atmLimit())), Ui.LX0 + w + 6, Ui.TOP + 18, LW - w - 6, Ui.INK_SOFT);
+        Ui.bar(g, Ui.LX0, Ui.TOP + 36, LW, 7, s.atmLimit() <= 0 ? 0 : (double) s.atmRemaining() / s.atmLimit(), Ui.GREEN);
         if (!cardOk(s)) {
-            Ui.text(g, font, tr("ui.atm.need_card"), 72, 104, 236, Ui.RED);
-            Ui.text(g, font, tr("ui.atm.need_card2"), 72, 116, 236, Ui.INK_SOFT);
+            Ui.text(g, font, tr("ui.atm.need_card"), Ui.LX0, Ui.TOP + 56, LW, Ui.RED);
+            Ui.wrap(g, font, tr("ui.atm.need_card2"), Ui.LX0, Ui.TOP + 68, LW, Ui.INK_SOFT, 3);
         }
-        Ui.text(g, font, tr("bank.amount_field"), 72, 71, 236, Ui.INK_SOFT);
-        Ui.text(g, font, tr("ui.atm.withdraw_hint"), 72, 148, 236, Ui.INK_SOFT);
+        drawBalance(g, s, Ui.RTOP);
+        Ui.label(g, font, tr("bank.amount_field"), Ui.RX0, 66, RW, Ui.INK_SOFT);
+        Ui.wrap(g, font, tr("ui.atm.withdraw_hint"), Ui.RX0, 126, RW, Ui.INK_SOFT, 3);
     }
 
     private void drawDeposit(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("ui.atm.put_coins"), 72, 24, 236, Ui.INK_SOFT);
-        Ui.text(g, font, tr("ui.atm.in_slot"), 102, 38, 200, Ui.INK_SOFT);
-        Ui.big(g, font, CounterScreen.money(s.inputAmount()), 102, 50, 200, Ui.INK);
-        Ui.text(g, font, tr("ui.atm.or_typed"), 72, 94, 236, Ui.INK_SOFT);
-        Ui.text(g, font, tr("ui.atm.change_hint"), 72, 126, 236, Ui.INK_SOFT);
-        if (!cardOk(s)) Ui.text(g, font, tr("ui.atm.need_card"), 72, 148, 236, Ui.RED);
+        Ui.text(g, font, tr("ui.atm.put_coins"), Ui.LX0, Ui.TOP, LW, Ui.INK);
+        Ui.label(g, font, tr("ui.atm.in_slot"), Ui.LX0 + 26, BankMenu.INPUT_Y - 2, LW - 26, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.inputAmount()), Ui.LX0 + 26, BankMenu.INPUT_Y + 7, LW - 26, Ui.INK);
+        Ui.wrap(g, font, tr("ui.atm.or_typed"), Ui.LX0, 104, LW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("ui.atm.change_hint"), Ui.LX0, 150, LW, Ui.INK_SOFT, 2);
+        if (!cardOk(s)) Ui.text(g, font, tr("ui.atm.need_card"), Ui.LX0, 178, LW, Ui.RED);
+        drawBalance(g, s, Ui.RTOP);
+        Ui.label(g, font, tr("ui.atm.inventory"), Ui.RX0, INVENTORY_TOP, RW, Ui.INK_SOFT);
+    }
+
+    private void statementHeader(GuiGraphicsExtractor g, int x0, int y) {
+        int x1 = x0 + LW;
+        Ui.label(g, font, tr("bank.statement_col_day"), x0, y, 26, Ui.INK_SOFT);
+        Ui.label(g, font, tr("bank.statement_col_type"), x0 + 36, y, 60, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("bank.statement_col_amount").getString(), x1 - 52, y, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("bank.statement_col_balance").getString(), x1, y, Ui.INK_SOFT);
+        Ui.rule(g, x0, x1, y + 9);
     }
 
     private void drawStatement(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("counter.balance"), 72, 24, 236, Ui.INK_SOFT);
-        Ui.big(g, font, CounterScreen.money(s.balance()), 72, 35, 236, Ui.INK);
-        g.text(font, tr("bank.statement_col_day"), 72, 56, Ui.INK_SOFT, false);
-        g.text(font, tr("bank.statement_col_type"), 98, 56, Ui.INK_SOFT, false);
-        Ui.textRight(g, font, tr("bank.statement_col_amount").getString(), 252, 56, Ui.INK_SOFT);
-        Ui.textRight(g, font, tr("bank.statement_col_balance").getString(), 310, 56, Ui.INK_SOFT);
-        g.fill(72, 65, 312, 66, Ui.RULE);
+        Ui.label(g, font, tr("counter.balance"), Ui.LX0, Ui.TOP, LW, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.balance()), Ui.LX0, Ui.TOP + 10, LW, Ui.INK);
+        statementHeader(g, Ui.LX0, LEFT_ROWS_Y - 12);
+        statementHeader(g, Ui.RX0, Ui.RTOP);
         List<BankSnapshot.Line> lines = s.statement();
-        if (lines.isEmpty()) g.text(font, tr("counter.statement_empty"), 72, ROWS_Y, Ui.INK_SOFT, false);
+        if (lines.isEmpty()) Ui.text(g, font, tr("counter.statement_empty"), Ui.LX0, LEFT_ROWS_Y, LW, Ui.INK_SOFT);
         long balance = s.balance();
         for (int i = 0; i < lines.size() && i < scroll + ROWS; i++) {
             BankSnapshot.Line line = lines.get(i);
             if (i >= scroll) {
-                int y = ROWS_Y + (i - scroll) * 10;
-                if ((i - scroll) % 2 == 1) g.fill(72, y - 1, 312, y + 9, Ui.PAPER_DIM);
+                int k = i - scroll;
+                int x0 = k < ROWS_LEFT ? Ui.LX0 : Ui.RX0;
+                int y = k < ROWS_LEFT ? LEFT_ROWS_Y + k * Ui.LINE : RIGHT_ROWS_Y + (k - ROWS_LEFT) * Ui.LINE;
+                int x1 = x0 + LW;
+                if (k % 2 == 1) g.fill(x0, y - 2, x1, y + 9, 0x18A07840);
                 TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
-                g.text(font, tr("counter.statement_day", line.day()), 72, y, Ui.INK_SOFT, false);
+                Ui.text(g, font, tr("counter.statement_day", line.day()), x0, y, 34, Ui.INK_SOFT);
                 String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
-                Ui.text(g, font, Component.translatable(type.translationKey()), 98, y, 252 - font.width(amount) - 104, Ui.INK);
-                Ui.textRight(g, font, amount, 252, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
-                Ui.textRight(g, font, CounterScreen.money(balance), 310, y, Ui.INK);
+                Ui.text(g, font, Component.translatable(type.translationKey()), x0 + 36, y, LW - 36 - 52 - Ui.width(font, amount) - 4, Ui.INK);
+                Ui.textRight(g, font, amount, x1 - 52, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
+                Ui.textRight(g, font, CounterScreen.money(balance), x1, y, Ui.INK);
             }
             balance -= line.net();
         }
         int pages = Math.max(1, (lines.size() + ROWS - 1) / ROWS);
         int page = Math.min(pages, scroll / ROWS + 1);
         String p = tr("ui.page", page, pages).getString();
-        g.text(font, p, 116 - font.width(p) / 2, Ui.ACTION_Y + 5, Ui.INK, false);
+        Ui.text(g, font, p, Ui.LX0 + 42 - Ui.width(font, p) / 2, Ui.ACTION_Y + 4, 40, Ui.INK);
         int to = Math.min(lines.size(), scroll + ROWS);
-        Ui.text(g, font, tr("bank.statement_range", lines.isEmpty() ? 0 : scroll + 1, to, lines.size()), 166, Ui.ACTION_Y + 5, 146, Ui.INK_SOFT);
+        Ui.text(g, font, tr("bank.statement_range", lines.isEmpty() ? 0 : scroll + 1, to, lines.size()), Ui.LX0 + 92, Ui.ACTION_Y + 4, LW - 92, Ui.INK_SOFT);
     }
 
     private void drawCard(GuiGraphicsExtractor g, BankSnapshot s) {
         int sel = Math.floorMod(s.cardColor(), SWATCH.length);
         // Obrázok karty vo zvolenej farbe.
-        g.fill(72, 24, 186, 92, Ui.INK_DARK);
-        g.fill(73, 25, 185, 91, SWATCH[sel]);
-        g.fill(73, 87, 185, 91, 0x40000000);
-        g.text(font, tr("ui.card.bank"), 79, 30, 0xFFFFFFFF, false);
-        g.fill(79, 44, 95, 55, Ui.BRASS_DARK);
-        g.fill(80, 45, 94, 54, Ui.BRASS);
-        g.text(font, tr("ui.card.word"), 79, 66, 0xFFFFFFFF, false);
-        if (cardOk(s)) Ui.text(g, font, Component.literal(s.cardNumber()), 79, 77, 100, 0xFFE8E8E8);
-        Ui.text(g, font, tr("ui.card.color"), SWATCH_X, 25, 100, Ui.INK_SOFT);
+        int x0 = Ui.LX0 + 8;
+        int y0 = Ui.TOP + 4;
+        g.fill(x0, y0, x0 + 140, y0 + 84, Ui.INK_DARK);
+        g.fill(x0 + 1, y0 + 1, x0 + 139, y0 + 83, SWATCH[sel]);
+        g.fill(x0 + 1, y0 + 1, x0 + 139, y0 + 2, 0x40FFFFFF);
+        g.fill(x0 + 1, y0 + 78, x0 + 139, y0 + 83, 0x40000000);
+        Ui.label(g, font, tr("ui.card.bank"), x0 + 8, y0 + 8, 124, 0xFFFFFFFF);
+        g.fill(x0 + 8, y0 + 24, x0 + 26, y0 + 37, Ui.BRASS_DARK);
+        g.fill(x0 + 9, y0 + 25, x0 + 25, y0 + 36, Ui.BRASS);
+        Ui.title(g, font, tr("ui.card.word"), x0 + 8, y0 + 46, 124, 0xFFFFFFFF);
+        if (cardOk(s)) Ui.label(g, font, Component.literal(s.cardNumber()), x0 + 8, y0 + 66, 124, 0xFFE8E8E8);
+        Ui.label(g, font, tr("ui.card.color"), SWATCH_X, SWATCH_Y - 11, 60, Ui.INK_SOFT);
+        Ui.text(g, font, Component.translatable(CardColor.byIndex(sel).translationKey()), SWATCH_X + 64, SWATCH_Y - 12, LW - 64, Ui.INK);
         for (int i = 0; i < SWATCH.length; i++) {
-            int x0 = SWATCH_X + (i % 3) * SWATCH_STEP + 3;
-            int y0 = SWATCH_Y + (i / 3) * SWATCH_STEP + 3;
-            g.fill(x0, y0, x0 + 13, y0 + 13, SWATCH[i]);
+            int sx = SWATCH_X + i * SWATCH_STEP + 4;
+            g.fill(sx, SWATCH_Y + 4, sx + 12, SWATCH_Y + 16, SWATCH[i]);
         }
-        Ui.text(g, font, Component.translatable(CardColor.byIndex(sel).translationKey()), SWATCH_X, 82, 110, Ui.INK);
-        g.textWithWordWrap(font, tr(cardOk(s) ? "ui.card.hint_has" : "ui.card.hint_new"), 72, 104, 236, Ui.INK_SOFT, false);
+        Ui.wrap(g, font, tr(cardOk(s) ? "ui.card.hint_has" : "ui.card.hint_new"), Ui.RX0, Ui.RTOP, RW, Ui.INK, 5);
+        Ui.label(g, font, tr("ui.terms.card"), Ui.RX0, 150, RW, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.cardFee()), Ui.RX0, 160, RW, Ui.INK);
     }
 
     private void drawTerminal(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("ui.term.what"), 72, 24, 236, Ui.INK);
-        Ui.card(g, 72, 36, 312, 76);
-        Ui.text(g, font, tr("ui.term.l1"), 77, 41, 230, Ui.INK);
-        Ui.text(g, font, tr("ui.term.l2"), 77, 52, 230, Ui.INK);
-        Ui.text(g, font, tr("ui.term.l3", CounterScreen.percent(s.paymentFeeBps())), 77, 63, 230, Ui.INK);
-        Ui.text(g, font, tr("terminal.price"), 72, 86, 236, Ui.INK_SOFT);
-        Ui.big(g, font, CounterScreen.money(s.terminalFee()), 72, 97, 236, Ui.INK);
+        Ui.text(g, font, tr("ui.term.what"), Ui.LX0, Ui.TOP, LW, Ui.INK);
+        int y = Ui.TOP + 16;
+        y += Ui.wrap(g, font, tr("ui.term.l1"), Ui.LX0, y, LW, Ui.INK_SOFT, 3) + 4;
+        y += Ui.wrap(g, font, tr("ui.term.l2"), Ui.LX0, y, LW, Ui.INK_SOFT, 3) + 4;
+        Ui.wrap(g, font, tr("ui.term.l3", CounterScreen.percent(s.paymentFeeBps())), Ui.LX0, y, LW, Ui.INK_SOFT, 3);
+        drawBalance(g, s, Ui.RTOP);
+        Ui.label(g, font, tr("terminal.price"), Ui.RX0, 150, RW, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.terminalFee()), Ui.RX0, 160, RW, Ui.INK);
     }
 
     private void drawLarge(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("ui.large.hint"), 72, 24, 236, Ui.INK_SOFT);
-        Ui.text(g, font, tr("ui.large.hint2"), 72, 35, 236, Ui.INK_SOFT);
-        Ui.text(g, font, tr("ui.large.list"), 72, 78, 236, Ui.INK_SOFT);
+        int y = Ui.TOP;
+        y += Ui.wrap(g, font, tr("ui.large.hint"), Ui.LX0, y, LW, Ui.INK, 2) + 2;
+        Ui.wrap(g, font, tr("ui.large.hint2"), Ui.LX0, y, LW, Ui.INK_SOFT, 3);
+        Ui.label(g, font, tr("bank.amount_field"), Ui.LX0, 102, LW, Ui.INK_SOFT);
+        Ui.label(g, font, tr("ui.large.list"), Ui.RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         if (s.orders().isEmpty()) {
-            Ui.text(g, font, tr("ui.large.none"), 72, 96, 236, Ui.INK);
+            Ui.text(g, font, tr("ui.large.none"), Ui.RX0, Ui.RTOP + 14, RW, Ui.INK);
             return;
         }
-        int y = 90;
-        for (int i = 0; i < s.orders().size() && i < 4; i++) {
+        for (int i = 0; i < s.orders().size() && i < 5; i++) {
             BankSnapshot.Order o = s.orders().get(i);
             boolean ready = o.readyDay() <= s.day();
             Component t = ready ? tr("ui.large.ready", CounterScreen.money(o.amount()))
                     : tr("ui.large.waiting", CounterScreen.money(o.amount()), o.readyDay());
-            Ui.text(g, font, t, 77, y + 6, i == 0 ? 116 : 230, ready ? Ui.GREEN : Ui.INK);
-            y += 22;
+            Ui.text(g, font, t, Ui.RX0 + 5, Ui.RTOP + 18 + i * 24, RW - 10, ready ? Ui.GREEN : Ui.INK);
         }
     }
 
@@ -427,24 +456,25 @@ public class BankScreen extends FramedScreen<BankMenu> {
     protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
         BankSnapshot s = menu.snapshot();
         if (s == null || atm() || tab != TAB_LARGE) return;
-        for (int i = 0; i < s.orders().size() && i < 4; i++) Ui.card(g, 72, 90 + i * 22, 312, 110 + i * 22);
+        for (int i = 0; i < s.orders().size() && i < 5; i++) Ui.card(g, Ui.RX0, Ui.RTOP + 12 + i * 24, Ui.RX1, Ui.RTOP + 32 + i * 24);
     }
 
     private void drawTerms(GuiGraphicsExtractor g, BankSnapshot s) {
-        Ui.text(g, font, tr("ui.terms.title"), 72, 24, 236, Ui.INK);
-        Component[][] cells = {
+        Component[][] rows = {
                 {tr("ui.terms.atm"), tr("ui.terms.per_day", CounterScreen.money(s.atmLimit()))},
                 {tr("ui.terms.card"), Component.literal(CounterScreen.money(s.cardFee()))},
                 {tr("ui.terms.terminal"), Component.literal(CounterScreen.money(s.terminalFee()))},
                 {tr("ui.terms.payment"), Component.literal(CounterScreen.percent(s.paymentFeeBps()))},
                 {tr("ui.terms.large"), tr("ui.terms.large_v")},
         };
-        for (int i = 0; i < cells.length; i++) {
-            int x = 72 + (i % 2) * 122;
-            int y = 38 + (i / 2) * 36;
-            Ui.card(g, x, y, x + 118, y + 32);
-            Ui.text(g, font, cells[i][0], x + 5, y + 5, 108, Ui.INK_SOFT);
-            Ui.text(g, font, cells[i][1], x + 5, y + 18, 108, Ui.INK);
+        Ui.text(g, font, tr("ui.terms.title"), Ui.LX0, Ui.TOP, LW, Ui.INK_SOFT);
+        for (int i = 0; i < rows.length; i++) {
+            int y = Ui.TOP + 18 + i * 18;
+            String v = rows[i][1].getString();
+            Ui.text(g, font, rows[i][0], Ui.LX0, y, LW - Ui.width(font, v, Ui.BOLD) - 6, Ui.INK);
+            Ui.boldRight(g, font, v, Ui.LX1, y, Ui.INK);
+            Ui.rule(g, Ui.LX0, Ui.LX1, y + 12);
         }
+        drawBalance(g, s, Ui.RTOP);
     }
 }

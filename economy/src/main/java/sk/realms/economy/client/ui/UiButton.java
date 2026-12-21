@@ -40,6 +40,25 @@ public class UiButton extends Button {
         return selected;
     }
 
+    /** Stužka: farba podľa poradia sekcie. */
+    private int ribbonColor = Ui.RIBBON[0];
+
+    public UiButton ribbon(int color) {
+        this.ribbonColor = color;
+        return this;
+    }
+
+    /** Skosenie ako v Minecrafte: svetlý ľavý horný okraj, tmavý pravý dolný. */
+    private static void bevel(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int face, int light, int dark, int edge) {
+        g.fill(x0 + 1, y0, x1 - 1, y1, edge);
+        g.fill(x0, y0 + 1, x1, y1 - 1, edge);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, face);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, light);
+        g.fill(x0 + 1, y0 + 1, x0 + 2, y1 - 1, light);
+        g.fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, dark);
+        g.fill(x1 - 2, y0 + 1, x1 - 1, y1 - 1, dark);
+    }
+
     @Override
     protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         int x0 = getX();
@@ -47,37 +66,50 @@ public class UiButton extends Button {
         int x1 = x0 + getWidth();
         int y1 = y0 + getHeight();
         boolean hot = active && isHoveredOrFocused();
+        Font font = Minecraft.getInstance().font;
+        if (kind == Kind.TAB) {
+            // Stužka nad knihou: vybraná siaha hlbšie do strany, koniec so stupňovitým výrezom.
+            int bottom = y1 + (selected ? 6 : 0);
+            int c = hot && !selected ? lighten(ribbonColor) : ribbonColor;
+            g.fill(x0, y0, x1, bottom, c);
+            g.fill(x0, y0, x1, y0 + 1, lighten(c));
+            g.fill(x0, y0, x0 + 1, bottom, lighten(c));
+            g.fill(x1 - 1, y0, x1, bottom, 0x40000000);
+            int mid = (x0 + x1) / 2;
+            g.fill(mid - 4, bottom - 2, mid + 4, bottom, Ui.PAGE);
+            g.fill(mid - 2, bottom - 4, mid + 2, bottom - 2, Ui.PAGE);
+            Ui.coin(g, x0 + 5, y0 + 5);
+            String label = Ui.fit(font, getMessage().getString(), getWidth() - 18, Ui.LABEL);
+            g.text(font, Ui.in(Ui.LABEL, label), x0 + 14, y0 + 4, 0xFFF4E6C6, false);
+            return;
+        }
         int text;
         switch (kind) {
             case PRIMARY -> {
-                g.fill(x0, y0, x1, y1, Ui.INK_DARK);
-                g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, active ? (hot ? Ui.BRASS_HI : Ui.BRASS) : Ui.DISABLED);
-                if (active) {
-                    g.fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, Ui.BRASS_DARK);
-                    g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, Ui.BRASS_LIGHT);
-                }
-                text = active ? Ui.INK_DARK : Ui.INK_DISABLED;
+                if (active) bevel(g, x0, y0, x1, y1, hot ? Ui.STAMP_HI : Ui.STAMP, 0x60FFFFFF, Ui.STAMP_DARK, Ui.INK_DARK);
+                else bevel(g, x0, y0, x1, y1, Ui.DISABLED, 0x40FFFFFF, 0x30000000, Ui.CARD_EDGE);
+                text = active ? 0xFFFBEED2 : Ui.INK_DISABLED;
             }
             case DANGER -> {
-                g.fill(x0, y0, x1, y1, Ui.INK_DARK);
-                g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, active ? (hot ? Ui.RED_HI : Ui.RED) : Ui.DISABLED);
-                if (active) g.fill(x0 + 1, y1 - 2, x1 - 1, y1 - 1, Ui.RED_DARK);
-                text = active ? 0xFFFFFFFF : Ui.INK_DISABLED;
-            }
-            case TAB -> {
-                g.fill(x0, y0, x1, y1, selected ? Ui.WOOD : Ui.WOOD_SOFT);
-                g.fill(x0 + 1, y0 + 1, selected ? x1 : x1 - 1, y1 - 1, selected ? Ui.PAPER : (hot ? Ui.TAB_HI : Ui.TAB));
-                text = Ui.INK;
+                if (active) bevel(g, x0, y0, x1, y1, hot ? 0xFF3A2A1A : Ui.INK, 0x40FFFFFF, 0xFF000000, Ui.INK_DARK);
+                else bevel(g, x0, y0, x1, y1, Ui.DISABLED, 0x40FFFFFF, 0x30000000, Ui.CARD_EDGE);
+                text = active ? Ui.RED_CHIP : Ui.INK_DISABLED;
             }
             default -> {
-                g.fill(x0, y0, x1, y1, selected ? Ui.INK_DARK : Ui.WOOD_SOFT);
-                g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, !active ? Ui.PAPER_DIM : (selected ? Ui.ROW_SELECTED : (hot ? Ui.PAPER_HI : Ui.PAPER)));
+                int face = !active ? Ui.PAPER_DIM : (selected ? Ui.ROW_SELECTED : (hot ? Ui.PAPER_HI : 0xFFE9D6AA));
+                bevel(g, x0, y0, x1, y1, face, 0xFFFFF6DC, 0xFFB39563, selected ? Ui.STAMP : Ui.WOOD_SOFT);
                 text = active ? Ui.INK : Ui.INK_DISABLED;
             }
         }
-        Font font = Minecraft.getInstance().font;
-        String label = Ui.fit(font, getMessage().getString(), getWidth() - (kind == Kind.TAB ? 5 : 6));
-        int tx = kind == Kind.TAB ? x0 + 4 : x0 + (getWidth() - font.width(label)) / 2;
-        g.text(font, label, tx, y0 + (getHeight() - 8) / 2, text, false);
+        String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
+        int tx = x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2;
+        g.text(font, Ui.in(Ui.BOLD, label), tx, y0 + (getHeight() - 9) / 2, text, false);
+    }
+
+    private static int lighten(int c) {
+        int r = Math.min(255, ((c >> 16) & 0xFF) + 24);
+        int gg = Math.min(255, ((c >> 8) & 0xFF) + 24);
+        int b = Math.min(255, (c & 0xFF) + 24);
+        return (c & 0xFF000000) | (r << 16) | (gg << 8) | b;
     }
 }

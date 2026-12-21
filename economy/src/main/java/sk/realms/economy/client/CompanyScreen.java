@@ -38,20 +38,27 @@ import sk.realms.economy.net.CompanySnapshot;
 public class CompanyScreen extends FramedScreen<CompanyMenu> {
     public enum Page { HOME, REGISTER, STEP1, STEP2, STEP3, RESULT, MONEY, STAFF, INFO }
 
-    private static final int X0 = Ui.CX0;
-    private static final int X1 = Ui.CX1;
+    /** Ľavá a pravá strana knihy. */
+    private static final int X0 = Ui.LX0;
+    private static final int X1 = Ui.LX1;
+    private static final int R0 = Ui.RX0;
+    private static final int R1 = Ui.RX1;
     private static final int CARDS = 4;
-    private static final int CARD_Y = 22;
+    private static final int CARD_Y = Ui.TOP;
     private static final int CARD_H = 30;
-    private static final int REG_ROWS = 9;
-    private static final int REG_Y = 37;
-    private static final int PAGER_Y = 144;
-    private static final int LIST_Y = 50;
-    private static final int LIST_ROW = 14;
-    private static final int FORM_Y = 50;
-    private static final int FORM_H = 27;
-    private static final int STAFF_ROWS = 4;
-    private static final int LINES = 6;
+    /** Register cez dvojstranu: riadky vľavo a pokračovanie vpravo. */
+    private static final int REG_LEFT = 11;
+    private static final int REG_RIGHT = 14;
+    private static final int REG_ROWS = REG_LEFT + REG_RIGHT;
+    private static final int REG_Y = 68;
+    private static final int REG_RY = 36;
+    private static final int PAGER_Y = 178;
+    private static final int LIST_Y = 82;
+    private static final int LIST_ROW = 15;
+    private static final int FORM_Y = Ui.RTOP;
+    private static final int FORM_H = 32;
+    private static final int STAFF_ROWS = 9;
+    private static final int LINES = 14;
 
     private Page page = Page.HOME;
     private boolean showLast;
@@ -316,19 +323,19 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         choiceButtons.clear();
 
         if (companyPage()) {
-            button(Ui.TAB_X, 160, Ui.TAB_W, 18, tr("ui.company.back"), UiButton.Kind.SECONDARY, () -> show(Page.HOME));
+            button(X0, Ui.ACTION_Y, 90, Ui.ACTION_H, tr("ui.company.back"), UiButton.Kind.SECONDARY, () -> show(Page.HOME));
         }
         switch (page) {
             case HOME -> {
-                pager();
-                primaryButton = primary(240, tr("company.found_open"), this::startFounding);
+                pager(X0, X1, PAGER_Y);
+                primaryButton = primary(R1 - R0, tr("company.found_open"), this::startFounding);
             }
-            case REGISTER -> pager();
+            case REGISTER -> pager(R0, R1, Ui.ACTION_Y);
             case STEP1 -> {
                 List<CompanyCategory> cats = categories();
                 for (int i = 0; i < cats.size(); i++) {
                     CompanyCategory c = cats.get(i);
-                    choiceButtons.add(button(X0, LIST_Y + i * LIST_ROW, 100, LIST_ROW - 2, Component.translatable(c.translationKey()),
+                    choiceButtons.add(button(X0, LIST_Y + i * LIST_ROW, X1 - X0, LIST_ROW - 2, Component.translatable(c.translationKey()),
                             UiButton.Kind.SECONDARY, () -> chooseType(typesOf(c).getFirst(), Page.STEP1)).selected(c == type().category()));
                 }
                 List<CompanyType> types = typesOf(type().category());
@@ -336,64 +343,64 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     CompanyType t = types.get(i);
                     Component name = t.requiredLicense() == LicenseKind.NONE ? Component.translatable(t.translationKey())
                             : tr("company.type_licensed", Component.translatable(t.translationKey()));
-                    choiceButtons.add(button(X0 + 104, LIST_Y + i * LIST_ROW, 136, LIST_ROW - 2, name, UiButton.Kind.SECONDARY,
+                    choiceButtons.add(button(R0, Ui.RTOP + 13 + i * LIST_ROW, R1 - R0, LIST_ROW - 2, name, UiButton.Kind.SECONDARY,
                             () -> chooseType(t, Page.STEP1)).selected(t == type()));
                 }
-                primaryButton = primary(130, tr("company.next"), () -> show(Page.STEP2));
+                primaryButton = primary(110, tr("company.next"), () -> show(Page.STEP2));
             }
             case STEP2 -> {
-                primaryButton = primary(130, tr("company.next"), () -> {
+                primaryButton = primary(110, tr("company.next"), () -> {
                     if (values.getOrDefault("capital", "").isEmpty()) {
                         CompanySnapshot s = menu.snapshot();
                         if (s != null) values.put("capital", Long.toString(minCapital(s, type(), form())));
                     }
                     show(Page.STEP3);
                 });
-                button(X1 - 80, Ui.ACTION_Y, 80, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP1));
+                button(R1 - 62, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP1));
             }
             case STEP3 -> {
-                nameBox = edit("name", X0, 48, 240, 32, tr("company.name_hint"), false);
-                capitalBox = edit("capital", X0, 84, 90, 9, tr("bank.amount_hint"), true);
-                primaryButton = primary(150, Component.empty(), this::found);
-                button(X1 - 80, Ui.ACTION_Y, 80, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP2));
+                nameBox = edit("name", X0, 92, X1 - X0, 32, tr("company.name_hint"), false);
+                capitalBox = edit("capital", X0, 144, 90, 9, tr("bank.amount_hint"), true);
+                primaryButton = primary(110, Component.empty(), this::found);
+                button(R1 - 62, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP2));
             }
             case RESULT -> {
-                periodNow = button(X0, 34, 116, 13, tr("company.show_current"), UiButton.Kind.SECONDARY, () -> togglePeriod(false));
-                periodLast = button(X0 + 120, 34, 116, 13, tr("company.show_last"), UiButton.Kind.SECONDARY, () -> togglePeriod(true));
+                periodNow = button(X0, Ui.TOP, 86, 15, tr("company.show_current"), UiButton.Kind.SECONDARY, () -> togglePeriod(false));
+                periodLast = button(X0 + 90, Ui.TOP, 86, 15, tr("company.show_last"), UiButton.Kind.SECONDARY, () -> togglePeriod(true));
             }
             case MONEY -> {
-                amountBox = edit("amount", X0, 68, 76, 9, tr("bank.amount_hint"), true);
-                depositButton = button(X0 + 80, 67, 78, 14, tr("company.deposit"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.DEPOSIT));
-                withdrawButton = button(X0 + 162, 67, 78, 14, tr("company.withdraw"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.WITHDRAW));
+                amountBox = edit("amount", X0, 140, X1 - X0, 9, tr("bank.amount_hint"), true);
+                depositButton = button(X0, 162, 86, 16, tr("company.deposit"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.DEPOSIT));
+                withdrawButton = button(X0 + 90, 162, 86, 16, tr("company.withdraw"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.WITHDRAW));
             }
             case STAFF -> {
-                workersBox = edit("workers", X0, 44, 30, 2, Component.literal("0"), true);
-                wageBox = edit("wage", X0 + 68, 44, 40, 6, Component.literal("80"), true);
-                workersButton = button(X1 - 80, 43, 80, 14, tr("company.workers_set"), UiButton.Kind.SECONDARY, this::setWorkers);
-                playerBox = edit("player", X0, 74, 92, 16, tr("company.player_hint"), false);
-                playerWageBox = edit("playerWage", X0 + 96, 74, 30, 6, Component.literal("80"), true);
-                hireButton = button(X1 - 80, 73, 80, 14, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
+                workersBox = edit("workers", X0, 66, 30, 2, Component.literal("0"), true);
+                wageBox = edit("wage", X0 + 66, 66, 44, 6, Component.literal("80"), true);
+                workersButton = button(X0, 86, 86, 16, tr("company.workers_set"), UiButton.Kind.SECONDARY, this::setWorkers);
+                playerBox = edit("player", X0, 124, 92, 16, tr("company.player_hint"), false);
+                playerWageBox = edit("playerWage", X0 + 96, 124, 40, 6, Component.literal("80"), true);
+                hireButton = button(X0, 144, 86, 16, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
                 for (int i = 0; i < STAFF_ROWS; i++) {
                     final int row = i;
-                    dismissButtons.add(button(X1 - 62, 104 + i * 12, 58, 11, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
+                    dismissButtons.add(button(R1 - 60, REG_RY - 2 + i * 15, 60, 13, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
                 }
             }
             case INFO -> {
-                terminalButton = button(X0, 108, 146, 16, Component.empty(), UiButton.Kind.SECONDARY,
+                terminalButton = button(R0, 62, R1 - R0, 16, Component.empty(), UiButton.Kind.SECONDARY,
                         () -> send(CompanyRequest.TERMINAL, "", 0, 0, 0));
-                closeButton = button(X0, 142, 146, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
+                closeButton = button(R0, 150, R1 - R0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
             }
         }
         refresh();
     }
 
-    private void pager() {
-        pagePrev = button(X0, PAGER_Y, 20, 14, Component.literal("◀"), UiButton.Kind.SECONDARY, () -> turnPage(-1));
-        pageNext = button(X1 - 20, PAGER_Y, 20, 14, Component.literal("▶"), UiButton.Kind.SECONDARY, () -> turnPage(1));
+    private void pager(int x0, int x1, int y) {
+        pagePrev = button(x0, y, 20, 16, Component.literal("◀"), UiButton.Kind.SECONDARY, () -> turnPage(-1));
+        pageNext = button(x1 - 20, y, 20, 16, Component.literal("▶"), UiButton.Kind.SECONDARY, () -> turnPage(1));
     }
 
     private EditBox edit(String key, int x, int y, int w, int maxLength, Component hint, boolean digits) {
-        EditBox box = new EditBox(font, gx(x), gy(y), w, 12, hint);
+        EditBox box = new EditBox(font, gx(x), gy(y), w, 16, hint);
         box.setMaxLength(maxLength);
         if (digits) box.setFilter(v -> v.isEmpty() || v.chars().allMatch(Character::isDigit));
         box.setHint(hint);
@@ -460,7 +467,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
 
     /** Karta právnej formy pod myšou (ordinal {@link LegalForm}), inak -1. */
     private static int formAt(int rx, int ry) {
-        if (rx < X0 || rx >= X1 || ry < FORM_Y) return -1;
+        if (rx < R0 || rx >= R1 || ry < FORM_Y) return -1;
         int i = (ry - FORM_Y) / FORM_H;
         return i < LegalForm.values().length && (ry - FORM_Y) % FORM_H < FORM_H - 3 ? i : -1;
     }
@@ -522,7 +529,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 // Suma na tlačidle len ak sa zmestí; inak len sloveso (suma je v políčku vedľa).
                 Component dep = tr("company.deposit_n", m);
                 Component wd = tr("company.withdraw_n", m);
-                boolean fits = amount > 0 && font.width(dep) <= 72 && font.width(wd) <= 72;
+                boolean fits = amount > 0 && Ui.width(font, dep.getString(), Ui.BOLD) <= 80 && Ui.width(font, wd.getString(), Ui.BOLD) <= 80;
                 depositButton.setMessage(fits ? dep : tr("company.deposit"));
                 withdrawButton.setMessage(fits ? wd : tr("company.withdraw"));
             }
@@ -608,6 +615,26 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     // ------------------------------------------------------------------ kreslenie
 
     @Override
+    protected Component heading() {
+        CompanySnapshot s = menu.snapshot();
+        if (companyPage() && s != null && s.detail() != null) return Component.literal(s.detail().name());
+        return super.heading();
+    }
+
+    @Override
+    protected Component subtitle() {
+        CompanySnapshot s = menu.snapshot();
+        if (companyPage() && s != null && s.detail() != null) {
+            CompanySnapshot.Detail d = s.detail();
+            return d.status() == CompanyStatus.ACTIVE.ordinal()
+                    ? tr("company.row_sub", Component.translatable(CompanyType.values()[d.type()].translationKey()),
+                            Component.translatable(LegalForm.values()[d.form()].translationKey()))
+                    : Component.translatable(CompanyStatus.values()[d.status()].translationKey());
+        }
+        return super.subtitle();
+    }
+
+    @Override
     protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
         CompanySnapshot s = menu.snapshot();
         if (s == null) return;
@@ -620,42 +647,35 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 for (int i = 0; i < CARDS && off + i < s.companies().size(); i++) {
                     int cy = CARD_Y + i * CARD_H;
                     boolean act = s.companies().get(off + i).status() == CompanyStatus.ACTIVE.ordinal();
-                    g.fill(X0, cy, X1, cy + CARD_H - 3, hover == off + i ? Ui.WOOD : Ui.CARD_EDGE);
+                    g.fill(X0, cy, X1, cy + CARD_H - 3, hover == off + i ? Ui.STAMP : Ui.CARD_EDGE);
                     g.fill(X0 + 1, cy + 1, X1 - 1, cy + CARD_H - 4, hover == off + i ? Ui.PAPER_HI : (act ? Ui.PAPER_CARD : Ui.PAPER_DIM));
-                    g.fill(X0 + 1, cy + 1, X0 + 4, cy + CARD_H - 4, act ? Ui.GREEN : Ui.INK_SOFT);
+                    g.fill(X0 + 1, cy + 1, X0 + 3, cy + CARD_H - 4, act ? Ui.GREEN : Ui.INK_SOFT);
                 }
             }
             case REGISTER -> {
                 int off = registerOffset(s);
                 for (int i = 0; i < REG_ROWS && off + i < s.register().size(); i++) {
-                    if (i % 2 == 1) g.fill(X0, REG_Y + i * 11 - 1, X1, REG_Y + i * 11 + 10, Ui.PAPER_DIM);
+                    int x0 = i < REG_LEFT ? X0 : R0;
+                    int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
+                    if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + 9, 0x18A07840);
                 }
             }
-            case STEP1 -> Ui.card(g, X0, 134, X1, 160);
+            case STEP1 -> Ui.card(g, R0, 158, R1, 190);
             case STEP2 -> {
                 int hf = formAt(rx, ry);
                 for (LegalForm f : LegalForm.values()) {
                     int cy = FORM_Y + f.ordinal() * FORM_H;
                     boolean allowed = forms().contains(f);
                     boolean on = allowed && f == form();
-                    g.fill(X0, cy, X1, cy + FORM_H - 3, on ? Ui.INK_DARK : (allowed && hf == f.ordinal() ? Ui.WOOD : Ui.CARD_EDGE));
-                    g.fill(X0 + 1, cy + 1, X1 - 1, cy + FORM_H - 4,
+                    g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.WOOD_SOFT : Ui.CARD_EDGE));
+                    g.fill(R0 + 1, cy + 1, R1 - 1, cy + FORM_H - 4,
                             !allowed ? Ui.PAPER_DIM : (on ? Ui.ROW_SELECTED : (hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD)));
                 }
             }
-            case STEP3 -> Ui.card(g, X0, 100, X1, 148);
-            case RESULT -> {
-                Ui.card(g, X0, 60, X0 + 136, 122);
-                Ui.card(g, X0 + 140, 60, X1, 122);
-                Ui.card(g, X0, 126, X1, 182);
+            case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);
+            case RESULT -> Ui.card(g, R0, 132, R1, 192);
+            default -> {
             }
-            case MONEY -> {
-                Ui.card(g, X0, 34, X0 + 118, 62);
-                Ui.card(g, X0 + 122, 34, X1, 62);
-                Ui.card(g, X0, 108, X1, 182);
-            }
-            case STAFF -> Ui.card(g, X0, 90, X1, 156);
-            case INFO -> Ui.card(g, X0, 34, X1, 102);
         }
     }
 
@@ -674,27 +694,30 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         }
     }
 
-    private void pagerLabel(GuiGraphicsExtractor g, int current, int count, int perPage) {
+    private void pagerLabel(GuiGraphicsExtractor g, int current, int count, int perPage, int x0, int x1, int y) {
         if (count <= perPage) return;
         int pages = (count + perPage - 1) / perPage;
-        centered(g, tr("company.page", current + 1, pages), (X0 + X1) / 2, PAGER_Y + 3, 190, Ui.INK_SOFT);
+        centered(g, tr("company.page", current + 1, pages), (x0 + x1) / 2, y + 4, x1 - x0 - 50, Ui.INK_SOFT);
     }
 
     private void homeLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
+        Ui.label(g, font, tr("counter.balance"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(s.playerBalance()), R0, Ui.RTOP + 10, R1 - R0, Ui.INK);
+        Ui.wrap(g, font, tr("company.none"), R0, 70, R1 - R0, Ui.INK_SOFT, 5);
         if (s.companies().isEmpty()) {
-            centered(g, tr("company.none_title"), (X0 + X1) / 2, 40, 230, Ui.GREEN);
-            wrapCentered(g, tr("company.none"), (X0 + X1) / 2, 58, 220, Ui.INK_SOFT, 4);
+            Ui.bold(g, font, tr("company.none_title"), X0, Ui.TOP, X1 - X0, Ui.GREEN);
             return;
         }
         int off = homeOffset(s);
-        int right = X1 - 6;
+        int right = X1 - 5;
         for (int i = 0; i < CARDS && off + i < s.companies().size(); i++) {
             CompanySnapshot.Row r = s.companies().get(off + i);
             int y = CARD_Y + i * CARD_H;
             boolean act = r.status() == CompanyStatus.ACTIVE.ordinal();
             String money = CounterScreen.money(r.balance());
-            Ui.text(g, font, Component.literal(r.name()), X0 + 8, y + 4, right - X0 - 8 - font.width(money) - 8, act ? Ui.INK : Ui.INK_SOFT);
-            g.text(font, money, right - font.width(money), y + 4, act ? Ui.INK : Ui.INK_SOFT, false);
+            int mw = Ui.width(font, money, Ui.BOLD);
+            Ui.bold(g, font, Component.literal(r.name()), X0 + 7, y + 4, right - X0 - 7 - mw - 6, act ? Ui.INK : Ui.INK_SOFT);
+            Ui.boldRight(g, font, money, right, y + 4, act ? Ui.INK : Ui.INK_SOFT);
             Component sub = act ? Component.translatable(CompanyType.values()[r.type()].translationKey())
                     : Component.translatable(CompanyStatus.values()[r.status()].translationKey());
             Component trend;
@@ -712,43 +735,51 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 trend = tr("company.trend_loss", CounterScreen.money(-r.lastProfit()));
                 color = Ui.RED;
             }
-            int tw = Math.min(150, font.width(trend.getString()));
-            Ui.text(g, font, sub, X0 + 8, y + 15, right - X0 - 8 - tw - 8, Ui.INK_SOFT);
-            Ui.text(g, font, trend, right - tw, y + 15, 150, color);
+            int tw = Math.min(100, Ui.width(font, trend.getString()));
+            Ui.text(g, font, sub, X0 + 7, y + 15, right - X0 - 7 - tw - 6, Ui.INK_SOFT);
+            Ui.text(g, font, trend, right - tw, y + 15, 100, color);
         }
-        pagerLabel(g, homePage, s.companies().size(), CARDS);
+        pagerLabel(g, homePage, s.companies().size(), CARDS, X0, X1, PAGER_Y);
+    }
+
+    private void registerHeader(GuiGraphicsExtractor g, int x0, int y) {
+        int x1 = x0 + Ui.PAGE_W;
+        Ui.label(g, font, tr("company.col_name"), x0, y, 84, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.col_type"), x0 + 88, y, 60, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("company.col_form").getString(), x1, y, Ui.INK_SOFT);
+        Ui.rule(g, x0, x1, y + 9);
     }
 
     private void registerLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
-        g.text(font, tr("company.col_name"), X0 + 2, 24, Ui.INK_SOFT, false);
-        g.text(font, tr("company.col_type"), X0 + 100, 24, Ui.INK_SOFT, false);
-        Ui.textRight(g, font, tr("company.col_form").getString(), X1 - 2, 24, Ui.INK_SOFT);
-        g.fill(X0, 33, X1, 34, Ui.RULE);
-        if (s.register().isEmpty()) wrapCentered(g, tr("company.register_empty"), (X0 + X1) / 2, 60, 220, Ui.INK_SOFT, 3);
+        Ui.text(g, font, tr("company.register_count", s.register().size()), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
+        registerHeader(g, X0, REG_Y - 12);
+        registerHeader(g, R0, Ui.RTOP);
+        if (s.register().isEmpty()) Ui.wrap(g, font, tr("company.register_empty"), X0, REG_Y, X1 - X0, Ui.INK_SOFT, 3);
         int off = registerOffset(s);
         for (int i = 0; i < REG_ROWS && off + i < s.register().size(); i++) {
             CompanySnapshot.Entry e = s.register().get(off + i);
-            int y = REG_Y + i * 11;
+            int x0 = i < REG_LEFT ? X0 : R0;
+            int x1 = x0 + Ui.PAGE_W;
+            int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
             String form = Component.translatable(LegalForm.values()[e.form()].shortKey()).getString();
             Component name = e.npc() ? tr("company.npc_name", e.name()) : Component.literal(e.name());
-            Ui.text(g, font, name, X0 + 2, y, 94, e.npc() ? Ui.INK_SOFT : Ui.INK);
-            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), X0 + 100, y,
-                    X1 - 2 - X0 - 100 - font.width(form) - 6, Ui.INK);
-            Ui.textRight(g, font, form, X1 - 2, y, Ui.INK_SOFT);
+            Ui.text(g, font, name, x0, y, 84, e.npc() ? Ui.INK_SOFT : Ui.INK);
+            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 88, y,
+                    x1 - x0 - 88 - Ui.width(font, form) - 4, Ui.INK);
+            Ui.textRight(g, font, form, x1, y, Ui.INK_SOFT);
         }
-        pagerLabel(g, registerPage, s.register().size(), REG_ROWS);
-        centered(g, tr("company.register_count", s.register().size()), (X0 + X1) / 2, 166, 236, Ui.INK_SOFT);
+        pagerLabel(g, registerPage, s.register().size(), REG_ROWS, R0, R1, Ui.ACTION_Y);
     }
 
     private void steps(GuiGraphicsExtractor g) {
         int current = page.ordinal() - Page.STEP1.ordinal();
         String[] keys = {"company.step1", "company.step2", "company.step3"};
         for (int i = 0; i < 3; i++) {
-            int x = X0 + i * 80;
-            int color = i < current ? Ui.GREEN : (i == current ? Ui.BRASS_DARK : Ui.INK_SOFT);
-            g.fill(x, 22, x + 11, 33, color);
-            g.text(font, i < current ? "✔" : Integer.toString(i + 1), x + 3, 24, Ui.PAPER, false);
-            Ui.text(g, font, tr(keys[i]), x + 14, 24, 64, i == current ? Ui.INK : Ui.INK_SOFT);
+            int x = X0 + i * 59;
+            int color = i < current ? Ui.GREEN : (i == current ? Ui.STAMP : Ui.INK_SOFT);
+            g.fill(x, Ui.TOP, x + 10, Ui.TOP + 10, color);
+            Ui.label(g, font, Component.literal(i < current ? "✔" : Integer.toString(i + 1)), x + 3, Ui.TOP + 1, 8, Ui.PAPER);
+            Ui.label(g, font, tr(keys[i]), x + 13, Ui.TOP + 1, 44, i == current ? Ui.INK : Ui.INK_SOFT);
         }
     }
 
@@ -759,66 +790,60 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         LicenseKind license = type.requiredLicense();
         switch (page) {
             case STEP1 -> {
-                Ui.text(g, font, tr("company.step1_q"), X0, 38, 240, Ui.INK);
+                Ui.wrap(g, font, tr("company.step1_q"), X0, 68, X1 - X0, Ui.INK, 1);
+                Ui.label(g, font, tr("company.col_type"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
                 if (type == CompanyType.BANK && !s.banksEnabled()) {
-                    wrap(g, tr("company.bank_later"), X0 + 4, 137, 232, Ui.RED, 2);
+                    Ui.wrap(g, font, tr("company.bank_later"), R0 + 4, 162, R1 - R0 - 8, Ui.RED, 2);
                 } else {
-                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), 137);
+                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0, R1, 163);
                     kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)) + " · "
-                            + tr("company.minimum_from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), 148);
+                            + tr("company.minimum_from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0, R1, 176);
                 }
             }
             case STEP2 -> {
-                Ui.text(g, font, tr("company.step2_q_for", Component.translatable(type.translationKey())), X0, 38, 240, Ui.INK);
+                int y = 70;
+                y += Ui.wrap(g, font, tr("company.step2_q_for", Component.translatable(type.translationKey())), X0, y, X1 - X0, Ui.INK, 3) + 8;
+                kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), X0, X1, y);
+                kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), X0, X1, y + 12);
                 for (LegalForm f : LegalForm.values()) {
-                    int y = FORM_Y + f.ordinal() * FORM_H;
+                    int fy = FORM_Y + f.ordinal() * FORM_H;
                     boolean allowed = forms().contains(f);
                     String min = allowed ? tr("company.minimum", CounterScreen.money(minCapital(s, type, f))).getString()
                             : tr("company.form_not_for").getString();
-                    Ui.text(g, font, Component.translatable(f.translationKey()), X0 + 6, y + 4, 228 - font.width(min) - 10, allowed ? Ui.INK : Ui.INK_SOFT);
-                    Ui.textRight(g, font, min, X1 - 6, y + 4, allowed ? Ui.INK : Ui.INK_SOFT);
+                    int mw = Ui.width(font, min);
+                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12 - mw - 6, allowed ? Ui.INK : Ui.INK_SOFT);
+                    Ui.textRight(g, font, min, R1 - 6, fy + 4, allowed ? Ui.INK : Ui.INK_SOFT);
                     Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            X0 + 6, y + 14, 228, Ui.INK_SOFT);
+                            R0 + 6, fy + 16, R1 - R0 - 12, Ui.INK_SOFT);
                 }
             }
             case STEP3 -> {
-                Ui.text(g, font, tr("company.step3_name"), X0, 38, 240, Ui.INK);
-                Ui.text(g, font, tr("company.name_rules"), X0, 63, 240, Ui.INK_SOFT);
-                Ui.text(g, font, tr("company.capital_label"), X0, 74, 240, Ui.INK);
+                Ui.label(g, font, tr("company.step3_name"), X0, 80, X1 - X0, Ui.INK_SOFT);
+                Ui.wrap(g, font, tr("company.name_rules"), X0, 111, X1 - X0, Ui.INK_SOFT, 2);
+                Ui.label(g, font, tr("company.capital_label"), X0, 132, X1 - X0, Ui.INK_SOFT);
                 long min = minCapital(s, type, form);
-                Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0 + 96, 86, 144, Ui.INK_SOFT);
+                Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0 + 96, 148, X1 - X0 - 96, Ui.INK_SOFT);
                 long capital = number(values.get("capital"));
                 long fees = fees(s, type);
                 kvRow(g, "company.sum_type", Component.translatable(type.translationKey()).getString()
-                        + " · " + Component.translatable(form.shortKey()).getString(), 104);
-                kvRow(g, "company.sum_capital", CounterScreen.money(capital), 115);
-                kvRow(g, "company.terms_fees", CounterScreen.money(fees), 126);
-                kvRow(g, "company.terms_total", CounterScreen.money(capital + fees), 137);
+                        + " · " + Component.translatable(form.shortKey()).getString(), R0 + 5, R1 - 5, Ui.RTOP + 5);
+                kvRow(g, "company.sum_capital", CounterScreen.money(capital), R0 + 5, R1 - 5, Ui.RTOP + 17);
+                kvRow(g, "company.terms_fees", CounterScreen.money(fees), R0 + 5, R1 - 5, Ui.RTOP + 29);
+                kvRow(g, "company.terms_total", CounterScreen.money(capital + fees), R0 + 5, R1 - 5, Ui.RTOP + 41);
                 Component problem = foundingProblem(s);
-                if (problem != null) Ui.text(g, font, problem, X0, 151, 240, Ui.RED);
-                else Ui.text(g, font, tr("company.after"), X0, 151, 240, Ui.GREEN);
+                if (problem != null) Ui.wrap(g, font, problem, R0, 86, R1 - R0, Ui.RED, 3);
+                else Ui.wrap(g, font, tr("company.after"), R0, 86, R1 - R0, Ui.GREEN, 3);
             }
             default -> {
             }
         }
     }
 
-    /** Riadok „popis …… hodnota“ v rámiku cez celú šírku obsahu. */
-    private void kvRow(GuiGraphicsExtractor g, String key, String value, int y) {
-        String v = Ui.fit(font, value, 170);
-        Ui.text(g, font, tr(key), X0 + 5, y, 230 - font.width(v) - 8, Ui.INK_SOFT);
-        Ui.textRight(g, font, v, X1 - 5, y, Ui.INK);
-    }
-
-    private void companyHeader(GuiGraphicsExtractor g, CompanySnapshot.Detail d) {
-        Component sub = d.status() == CompanyStatus.ACTIVE.ordinal()
-                ? tr("company.row_sub", Component.translatable(CompanyType.values()[d.type()].translationKey()),
-                        Component.translatable(LegalForm.values()[d.form()].translationKey()))
-                : Component.translatable(CompanyStatus.values()[d.status()].translationKey());
-        Ui.text(g, font, Component.literal(d.name()), X0, 22, 240, Ui.INK);
-        // Druhý riadok len ak sa zmestí – inak by zavadzal ovládaniu.
-        if (page == Page.INFO || page == Page.STAFF) return;
-        Ui.text(g, font, Component.literal("· ").append(sub), X0 + 4 + font.width(Ui.fit(font, d.name(), 120)), 22, 236 - font.width(Ui.fit(font, d.name(), 120)), Ui.INK_SOFT);
+    /** Riadok „popis …… hodnota“. */
+    private void kvRow(GuiGraphicsExtractor g, String key, String value, int x0, int x1, int y) {
+        String v = Ui.fit(font, value, (x1 - x0) * 2 / 3, Ui.BOLD);
+        Ui.text(g, font, tr(key), x0, y, x1 - x0 - Ui.width(font, v, Ui.BOLD) - 6, Ui.INK_SOFT);
+        Ui.boldRight(g, font, v, x1, y, Ui.INK);
     }
 
     private CompanyReport report(CompanySnapshot.Detail d) {
@@ -828,25 +853,28 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private void resultLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) {
-            g.text(font, tr("counter.loading"), X0, 40, Ui.INK_SOFT, false);
+            Ui.text(g, font, tr("counter.loading"), X0, Ui.TOP + 20, X1 - X0, Ui.INK_SOFT);
             return;
         }
-        companyHeader(g, d);
         CompanyReport r = report(d);
         boolean last = showLast && d.last() != null;
-        Ui.text(g, font, tr(last ? "company.period_last" : "company.period_now", r.fromDay(), r.toDay()), X0, 50, 240, Ui.INK_SOFT);
-        row(g, "company.revenue", r.revenue(), 64, Ui.GREEN);
-        row(g, "company.wages", -r.wages(), 75, r.wages() > 0 ? Ui.RED : Ui.INK);
-        row(g, "company.costs", -r.costs(), 86, r.costs() > 0 ? Ui.RED : Ui.INK);
-        g.fill(X0 + 4, 97, X0 + 132, 98, Ui.RULE);
-        row(g, "company.profit", r.profit(), 100, r.profit() >= 0 ? Ui.GREEN : Ui.RED);
-        row(g, "company.balance", d.balance(), 111, Ui.INK);
-        Ui.text(g, font, tr("company.graph_days"), X0 + 144, 64, 92, Ui.INK_SOFT);
-        bars(g, r, X0 + 145, 74, 91, 44);
-        Ui.text(g, font, tr("company.explain"), X0 + 4, 129, 232, Ui.GREEN);
+        Ui.text(g, font, tr(last ? "company.period_last" : "company.period_now", r.fromDay(), r.toDay()), X0, 74, X1 - X0, Ui.INK_SOFT);
+        row(g, "company.revenue", r.revenue(), 90, Ui.GREEN);
+        row(g, "company.wages", -r.wages(), 102, r.wages() > 0 ? Ui.RED : Ui.INK);
+        row(g, "company.costs", -r.costs(), 114, r.costs() > 0 ? Ui.RED : Ui.INK);
+        g.fill(X0, 126, X1, 127, Ui.INK_SOFT);
+        g.fill(X0, 128, X1, 129, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.profit"), X0, 136, 80, Ui.INK);
+        String p = (r.profit() > 0 ? "+" : "") + CounterScreen.money(r.profit());
+        int pw = Ui.width(font, p, Ui.BIG);
+        Ui.big(g, font, p, X1 - Math.min(pw, X1 - X0 - 60), 132, X1 - X0 - 60, r.profit() >= 0 ? Ui.GREEN : Ui.RED);
+        row(g, "company.balance", d.balance(), 160, Ui.INK);
+        Ui.label(g, font, tr("company.graph_days"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
+        bars(g, r, R0, Ui.RTOP + 12, R1 - R0, 92);
+        Ui.bold(g, font, tr("company.explain"), R0 + 5, 136, R1 - R0 - 10, Ui.INK);
         Component verdict = Component.translatable(r.verdict().translationKey(), CounterScreen.money(Math.abs(r.profit())),
                 CounterScreen.money(r.unpaidWages()), CounterScreen.money(r.wages()));
-        wrap(g, verdict, X0 + 4, 140, 232, Ui.INK, 4);
+        Ui.wrap(g, font, verdict, R0 + 5, 149, R1 - R0 - 10, Ui.INK, 4);
     }
 
     /** Stĺpcový graf zisku po dňoch: nad čiarou zisk (zelená), pod ňou strata (červená). */
@@ -860,123 +888,92 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         for (int i = 0; i < daily.size() && i < 7; i++) {
             long v = daily.get(i);
             int len = (int) Math.round((double) Math.abs(v) / max * (h / 2 - 2));
-            int bx = x + i * slot + 1;
-            if (v > 0) g.fill(bx, mid - len, bx + slot - 2, mid, Ui.GREEN);
-            else if (v < 0) g.fill(bx, mid + 1, bx + slot - 2, mid + 1 + len, Ui.RED);
+            int bx = x + i * slot + 2;
+            if (v > 0) {
+                g.fill(bx, mid - len, bx + slot - 4, mid, Ui.GREEN);
+                g.fill(bx, mid - len, bx + slot - 4, mid - len + 1, 0x50FFFFFF);
+            } else if (v < 0) {
+                g.fill(bx, mid + 1, bx + slot - 4, mid + 1 + len, Ui.RED);
+            }
         }
     }
 
     private void row(GuiGraphicsExtractor g, String key, long value, int y, int color) {
         String v = (value > 0 && !key.endsWith("balance") ? "+" : "") + CounterScreen.money(value);
-        Ui.text(g, font, tr(key), X0 + 4, y, 124 - font.width(v), Ui.INK_SOFT);
-        Ui.textRight(g, font, v, X0 + 132, y, color);
+        Ui.text(g, font, tr(key), X0, y, X1 - X0 - Ui.width(font, v) - 6, Ui.INK_SOFT);
+        Ui.textRight(g, font, v, X1, y, color);
     }
 
     private void moneyLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
-        companyHeader(g, d);
-        Ui.text(g, font, tr("company.balance"), X0 + 4, 37, 110, Ui.INK_SOFT);
-        Ui.text(g, font, Component.literal(CounterScreen.money(d.balance())), X0 + 4, 49, 110, Ui.INK);
-        Ui.text(g, font, tr("company.your_balance"), X0 + 126, 37, 110, Ui.INK_SOFT);
-        Ui.text(g, font, Component.literal(CounterScreen.money(s.playerBalance())), X0 + 126, 49, 110, Ui.INK);
-        if (d.status() == CompanyStatus.ACTIVE.ordinal()) wrap(g, tr("company.money_hint"), X0, 86, 240, Ui.INK_SOFT, 2);
-        Ui.text(g, font, tr("company.movements"), X0 + 4, 111, 232, Ui.GREEN);
-        if (d.statement().isEmpty()) Ui.text(g, font, tr("company.movements_none"), X0 + 4, 123, 232, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.balance"), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
+        Ui.big(g, font, CounterScreen.money(d.balance()), X0, Ui.TOP + 10, X1 - X0, Ui.INK);
+        Ui.label(g, font, tr("company.your_balance"), X0, 90, X1 - X0, Ui.INK_SOFT);
+        Ui.bold(g, font, Component.literal(CounterScreen.money(s.playerBalance())), X0, 100, X1 - X0, Ui.INK);
+        if (d.status() == CompanyStatus.ACTIVE.ordinal()) Ui.wrap(g, font, tr("company.money_hint"), X0, 114, X1 - X0, Ui.INK_SOFT, 2);
+        Ui.label(g, font, tr("company.movements"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
+        Ui.rule(g, R0, R1, Ui.RTOP + 9);
+        if (d.statement().isEmpty()) Ui.text(g, font, tr("company.movements_none"), R0, REG_RY, R1 - R0, Ui.INK_SOFT);
         for (int i = 0; i < LINES && i < d.statement().size(); i++) {
             CompanySnapshot.Line l = d.statement().get(i);
-            int y = 123 + i * 9;
+            int y = REG_RY + i * Ui.LINE;
             String v = (l.net() > 0 ? "+" : "") + CounterScreen.money(l.net());
-            g.text(font, tr("company.day_short", l.day()), X0 + 4, y, Ui.INK_SOFT, false);
+            Ui.text(g, font, tr("company.day_short", l.day()), R0, y, 40, Ui.INK_SOFT);
             TxType[] types = TxType.values();
-            Ui.text(g, font, Component.translatable(types[Math.floorMod(l.type(), types.length)].translationKey()), X0 + 52, y,
-                    X1 - 4 - X0 - 52 - font.width(v) - 8, Ui.INK);
-            Ui.textRight(g, font, v, X1 - 4, y, l.net() >= 0 ? Ui.GREEN : Ui.RED);
+            Ui.text(g, font, Component.translatable(types[Math.floorMod(l.type(), types.length)].translationKey()), R0 + 42, y,
+                    R1 - R0 - 42 - Ui.width(font, v) - 6, Ui.INK);
+            Ui.textRight(g, font, v, R1, y, l.net() >= 0 ? Ui.GREEN : Ui.RED);
         }
     }
 
     private void staffLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
-        companyHeader(g, d);
-        Ui.text(g, font, tr("company.npc_workers"), X0, 33, 240, Ui.GREEN);
-        Ui.text(g, font, tr("company.count"), X0 + 34, 46, 30, Ui.INK_SOFT);
-        Ui.text(g, font, tr("company.per_day"), X0 + 112, 46, 44, Ui.INK_SOFT);
-        Ui.text(g, font, tr("company.player_workers"), X0, 63, 240, Ui.GREEN);
-        Ui.text(g, font, tr("company.per_day"), X0 + 130, 76, 28, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.npc_workers"), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.count"), X0 + 34, 70, 30, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.per_day"), X0 + 114, 70, 60, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.player_workers"), X0, 112, X1 - X0, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.per_day"), X0 + 140, 128, 36, Ui.INK_SOFT);
+        Ui.wrap(g, font, tr("company.staff_hint"), X0, 166, X1 - X0, Ui.INK_SOFT, 2);
         long total = 0;
         for (CompanySnapshot.Employee e : d.employees()) total += e.wage() * e.headcount();
-        Ui.text(g, font, tr("company.staff_list"), X0 + 4, 93, 110, Ui.GREEN);
-        Component sum = tr("company.staff_total", CounterScreen.money(total));
-        Ui.text(g, font, sum, X1 - 4 - Math.min(120, font.width(sum.getString())), 93, 120, Ui.INK);
-        if (d.employees().isEmpty()) Ui.text(g, font, tr("company.staff_none"), X0 + 4, 106, 230, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.staff_list"), R0, Ui.RTOP, 80, Ui.INK_SOFT);
+        String sum = tr("company.staff_total", CounterScreen.money(total)).getString();
+        Ui.boldRight(g, font, Ui.fit(font, sum, 96, Ui.BOLD), R1, Ui.RTOP - 1, Ui.INK);
+        Ui.rule(g, R0, R1, Ui.RTOP + 9);
+        if (d.employees().isEmpty()) Ui.text(g, font, tr("company.staff_none"), R0, REG_RY, R1 - R0, Ui.INK_SOFT);
         for (int i = 0; i < Math.min(STAFF_ROWS, d.employees().size()); i++) {
             CompanySnapshot.Employee e = d.employees().get(i);
-            int y = 106 + i * 12;
+            int y = REG_RY + i * 15;
             Component who = e.npc() ? tr("company.npc_row", e.headcount()) : Component.literal(e.name());
             String wage = tr("company.wage_row", CounterScreen.money(e.wage())).getString();
-            int wr = X1 - 68;
-            Ui.text(g, font, who, X0 + 4, y, wr - X0 - 4 - font.width(wage) - 8, Ui.INK);
+            int wr = R1 - 64;
+            Ui.text(g, font, who, R0, y, wr - R0 - Ui.width(font, wage) - 6, Ui.INK);
             Ui.textRight(g, font, wage, wr, y, Ui.INK_SOFT);
         }
-        wrap(g, tr("company.staff_hint"), X0, 160, 240, Ui.INK_SOFT, 2);
     }
 
     private void infoLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
-        companyHeader(g, d);
-        kvRow(g, "company.sum_type", Component.translatable(CompanyType.values()[d.type()].translationKey()).getString(), 37);
-        kvRow(g, "company.form_label", Component.translatable(LegalForm.values()[d.form()].translationKey()).getString(), 48);
-        kvRow(g, "company.terms_license", Component.translatable(LicenseKind.values()[d.license()].translationKey()).getString(), 59);
-        kvRow(g, "company.sum_capital", CounterScreen.money(d.capital()), 70);
-        kvRow(g, "company.founded", tr("company.day_short", d.foundedDay()).getString(), 81);
-        kvRow(g, "company.terminals_label", Integer.toString(d.terminals()), 92);
+        int y = Ui.TOP;
+        kvRow(g, "company.sum_type", Component.translatable(CompanyType.values()[d.type()].translationKey()).getString(), X0, X1, y);
+        kvRow(g, "company.form_label", Component.translatable(LegalForm.values()[d.form()].translationKey()).getString(), X0, X1, y + 14);
+        kvRow(g, "company.terms_license", Component.translatable(LicenseKind.values()[d.license()].translationKey()).getString(), X0, X1, y + 28);
+        kvRow(g, "company.sum_capital", CounterScreen.money(d.capital()), X0, X1, y + 42);
+        kvRow(g, "company.founded", tr("company.day_short", d.foundedDay()).getString(), X0, X1, y + 56);
+        kvRow(g, "company.terminals_label", Integer.toString(d.terminals()), X0, X1, y + 70);
         if (d.status() != CompanyStatus.ACTIVE.ordinal()) return;
-        wrap(g, tr("company.terminal_hint"), X0 + 152, 106, 88, Ui.INK_SOFT, 3);
-        if (confirmClose) wrap(g, tr("company.close_warn", CounterScreen.money(d.balance())), X0 + 152, 138, 88, Ui.RED, 4);
-        else wrap(g, tr("company.close_hint"), X0 + 152, 140, 88, Ui.INK_SOFT, 4);
+        Ui.wrap(g, font, tr("company.terminal_hint"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT, 3);
+        if (confirmClose) Ui.wrap(g, font, tr("company.close_warn", CounterScreen.money(d.balance())), R0, 96, R1 - R0, Ui.RED, 4);
+        else Ui.wrap(g, font, tr("company.close_hint"), R0, 96, R1 - R0, Ui.INK_SOFT, 4);
     }
 
     // ------------------------------------------------------------------ text
 
     private void centered(GuiGraphicsExtractor g, Component c, int cx, int y, int maxWidth, int color) {
         String s = Ui.fit(font, c.getString(), maxWidth);
-        g.text(font, s, cx - font.width(s) / 2, y, color, false);
-    }
-
-    private List<String> lines(String text, int maxWidth) {
-        List<String> out = new ArrayList<>();
-        StringBuilder line = new StringBuilder();
-        for (String word : text.split(" ")) {
-            String next = line.isEmpty() ? word : line + " " + word;
-            if (font.width(next) > maxWidth && !line.isEmpty()) {
-                out.add(line.toString());
-                line = new StringBuilder(word);
-            } else {
-                line = new StringBuilder(next);
-            }
-        }
-        if (!line.isEmpty()) out.add(line.toString());
-        return out;
-    }
-
-    /** Zalomenie po slovách do {@code maxLines} riadkov (posledný sa prípadne skráti „…“). */
-    private void wrap(GuiGraphicsExtractor g, Component c, int x, int y, int maxWidth, int color, int maxLines) {
-        List<String> ls = lines(c.getString(), maxWidth);
-        for (int i = 0; i < ls.size() && i < maxLines; i++) {
-            String line = ls.get(i);
-            if (i == maxLines - 1 && ls.size() > maxLines) line = String.join(" ", ls.subList(i, ls.size()));
-            g.text(font, Ui.fit(font, line, maxWidth), x, y + i * 10, color, false);
-        }
-    }
-
-    private void wrapCentered(GuiGraphicsExtractor g, Component c, int cx, int y, int maxWidth, int color, int maxLines) {
-        List<String> ls = lines(c.getString(), maxWidth);
-        for (int i = 0; i < ls.size() && i < maxLines; i++) {
-            String line = ls.get(i);
-            if (i == maxLines - 1 && ls.size() > maxLines) line = String.join(" ", ls.subList(i, ls.size()));
-            centered(g, Component.literal(line), cx, y + i * 10, maxWidth, color);
-        }
+        Ui.text(g, font, s, cx - Ui.width(font, s) / 2, y, maxWidth, color);
     }
 }
