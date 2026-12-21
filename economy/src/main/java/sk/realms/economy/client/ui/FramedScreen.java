@@ -31,6 +31,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     public record Chip(Component text, int color) {
     }
 
+    /** Pravý okraj poslednej stužky; čipy sa kreslia len napravo od nej. */
+    private int ribbonsEnd;
+
     protected FramedScreen(T menu, Inventory inventory, Component title, boolean hasInventoryPanel) {
         super(menu, inventory, title, Ui.W, Ui.H);
         this.hasInventoryPanel = hasInventoryPanel;
@@ -137,11 +140,12 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         int x = 18;
         for (int i = 0; i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
-            int w = Math.min(96, Ui.width(font, names.get(i).getString(), Ui.LABEL) + 20);
+            int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.LABEL) + 20);
             addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))
-                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).selected(i == tab));
+                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).skin(skin()).selected(i == tab));
             x += w + 3;
         }
+        ribbonsEnd = x;
         if (menu instanceof HideableInventory h) h.setInventoryShown(inventoryVisible());
         initTab(tab);
         fields.clear();
@@ -159,6 +163,11 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         }
     }
 
+    /** Vzhľad miesta (rám a záložky); obsah a rozloženie sú rovnaké pre všetky. */
+    protected Skin skin() {
+        return Skin.BOOK;
+    }
+
     protected boolean inventoryVisible() {
         return hasInventoryPanel && showsInventory(tab);
     }
@@ -171,7 +180,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         super.extractBackground(g, mouseX, mouseY, a);
         this.mouseX = mouseX;
         this.mouseY = mouseY;
-        Ui.book(g, leftPos, topPos);
+        skin().frame(g, leftPos, topPos);
         for (int[] f : fields) {
             g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
             g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);
@@ -192,6 +201,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         for (Chip chip : chips()) {
             String s = Ui.fit(font, chip.text().getString(), 120, Ui.LABEL);
             int w = Ui.width(font, s, Ui.LABEL) + 8;
+            if (right - w < ribbonsEnd + 2) break;
             g.fill(right - w, 1, right, 12, Ui.CHIP);
             g.text(font, Ui.in(Ui.LABEL, s), right - w + 4, 3, chip.color(), false);
             right -= w + 3;

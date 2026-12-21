@@ -14,7 +14,7 @@ import sk.realms.economy.RealmsEconomy;
 /**
  * Vzhľad REALMS „Kniha“ (zvolený zakladateľom 21.12.2026, variant písma 3 – kupecká):
  * otvorená účtovná kniha, vľavo zoznam/prehľad, vpravo detail a akcia, sekcie ako stužky nad knihou.
- * Písmo: nadpisy Texturina, text a sumy Vollkorn, drobné štítky pixelové Tiny5 (licencie OFL v {@code economy/licenses}).
+ * Písmo: text, sumy a nadpisy Source Serif 4, drobné štítky písmom Minecraftu (licencie OFL v {@code economy/licenses}).
  * Toto je JEDINÉ miesto, kde sa určujú farby, písma a rozmery – obrazovky ich len používajú.
  * Všetky súradnice sú v bodoch GUI, relatívne k ľavému hornému rohu okna.
  */
@@ -137,7 +137,7 @@ public final class Ui {
         return fit(font, s, maxWidth, BODY);
     }
 
-    /** Text písmom knihy (Vollkorn). */
+    /** Text písmom knihy (Source Serif 4). */
     public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, color, false);
     }
@@ -167,7 +167,7 @@ public final class Ui {
         g.text(font, in(LABEL, s), right - width(font, s, LABEL), y, color, false);
     }
 
-    /** Nadpis (Texturina). */
+    /** Nadpis (Source Serif 4, tučné). */
     public static void title(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, color, false);
     }
@@ -236,6 +236,68 @@ public final class Ui {
         if (fw > 0) {
             g.fill(x0 + 1, y0 + 1, x0 + 1 + fw, y0 + h - 1, color);
             g.fill(x0 + 1, y0 + 1, x0 + 1 + fw, y0 + 2, 0x40FFFFFF);
+        }
+    }
+
+    /** Úsečka grafu hrúbky 2 px (čiarový graf je jednotný pre všetky obrazovky). */
+    public static void segment(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
+        int steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+        for (int i = 0; i <= steps; i++) {
+            int x = x0 + (x1 - x0) * i / steps;
+            int y = y0 + (y1 - y0) * i / steps;
+            g.fill(x, y, x + 2, y + 2, color);
+        }
+    }
+
+    /**
+     * Čiarový graf hodnôt v obdĺžniku (x0, y0)–(x1, y1): bodkované pomocné čiary, čiara, posledný bod zvýraznený.
+     * Pri {@code zero} je os na nule a body pod nulou sú červené (zisk/strata), inak sa rozsah prispôsobí hodnotám.
+     */
+    public static void lineChart(GuiGraphicsExtractor g, java.util.List<Long> values, int x0, int y0, int x1, int y1, int color, boolean zero) {
+        for (int x = x0; x < x1; x += 4) {
+            g.fill(x, y0, x + 2, y0 + 1, RULE);
+            g.fill(x, (y0 + y1) / 2, x + 2, (y0 + y1) / 2 + 1, RULE);
+        }
+        int n = values.size();
+        if (n == 0) {
+            rule(g, x0, x1, y1);
+            return;
+        }
+        long min = values.stream().mapToLong(Long::longValue).min().orElse(0);
+        long max = values.stream().mapToLong(Long::longValue).max().orElse(1);
+        long lo;
+        long hi;
+        if (zero) {
+            long m = Math.max(1, Math.max(Math.abs(min), Math.abs(max)));
+            lo = -m;
+            hi = m;
+        } else {
+            long pad = Math.max(1, (max - min) / 4);
+            lo = Math.max(0, min - pad);
+            hi = max + pad;
+        }
+        long span = Math.max(1, hi - lo);
+        int h = y1 - y0 - 2;
+        int base = zero ? y0 + (int) ((hi) * h / span) : y1;
+        g.fill(x0, base, x1, base + 1, zero ? WOOD_SOFT : RULE);
+        int px = -1;
+        int py = -1;
+        for (int i = 0; i < n; i++) {
+            int x = n == 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0 - 2) / (n - 1);
+            int y = y0 + (int) ((hi - values.get(i)) * h / span);
+            if (px >= 0) segment(g, px, py, x, y, color);
+            px = x;
+            py = y;
+        }
+        for (int i = 0; i < n; i++) {
+            int x = n == 1 ? (x0 + x1) / 2 : x0 + i * (x1 - x0 - 2) / (n - 1);
+            int y = y0 + (int) ((hi - values.get(i)) * h / span);
+            boolean last = i == n - 1;
+            if (zero || last) {
+                int c = zero ? (values.get(i) >= 0 ? GREEN : RED) : BRASS_DARK;
+                g.fill(x - 1, y - 1, x + 3, y + 3, last ? INK_DARK : c);
+                g.fill(x, y, x + 2, y + 2, c);
+            }
         }
     }
 

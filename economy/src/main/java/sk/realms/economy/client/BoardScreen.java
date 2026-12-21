@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.menu.BoardMenu;
 import sk.realms.economy.net.BoardSnapshot;
@@ -34,6 +35,11 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
 
     public BoardScreen(BoardMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, false);
+    }
+
+    @Override
+    protected Skin skin() {
+        return Skin.BOARD;
     }
 
     @Override
@@ -187,28 +193,14 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
         graph(g, s.basket(), 0xFF2B3F5C);
     }
 
-    /** Stĺpcový graf na pravej strane: posledný stĺpec je zvýraznený. */
+    /** Čiarový graf na pravej strane (jednotný graf rámca). */
     private void graph(GuiGraphicsExtractor g, List<Long> values, int color) {
-        int x0 = Ui.RX0;
-        int x1 = Ui.RX1;
-        Ui.rule(g, x0, x1, GRAPH_Y1);
         if (values.isEmpty()) {
-            Ui.text(g, font, Component.translatable("realms_economy.board.no_history"), x0 + 2, GRAPH_Y1 - 14, x1 - x0, Ui.INK_SOFT);
+            Ui.rule(g, Ui.RX0, Ui.RX1, GRAPH_Y1);
+            Ui.text(g, font, Component.translatable("realms_economy.board.no_history"), Ui.RX0 + 2, GRAPH_Y1 - 14, Ui.RX1 - Ui.RX0, Ui.INK_SOFT);
             return;
         }
-        long min = values.stream().mapToLong(Long::longValue).min().orElse(0);
-        long max = values.stream().mapToLong(Long::longValue).max().orElse(1);
-        long lo = Math.max(0, min - Math.max(1, (max - min) / 4));
-        long span = Math.max(1, max - lo);
-        int n = values.size();
-        int slot = Math.max(2, Math.min(16, (x1 - x0) / Math.max(1, n)));
-        int bar = Math.max(1, slot - 2);
-        int x = x1 - n * slot;
-        for (int i = 0; i < n; i++) {
-            int h = (int) Math.max(1, (values.get(i) - lo) * (GRAPH_Y1 - GRAPH_Y0) / span);
-            int bx = x + i * slot;
-            g.fill(bx, GRAPH_Y1 - h, bx + bar, GRAPH_Y1, i == n - 1 ? Ui.BRASS_DARK : color);
-        }
+        Ui.lineChart(g, values, Ui.RX0, GRAPH_Y0, Ui.RX1, GRAPH_Y1, color, false);
     }
 
     private void row(GuiGraphicsExtractor g, Component label, String value, int y, int valueColor) {

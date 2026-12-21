@@ -7,6 +7,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
@@ -31,6 +32,11 @@ public class TerminalScreen extends FramedScreen<TerminalMenu> {
 
     private static Component tr(String key, Object... args) {
         return Component.translatable("realms_economy." + key, args);
+    }
+
+    @Override
+    protected Skin skin() {
+        return Skin.TERMINAL;
     }
 
     @Override

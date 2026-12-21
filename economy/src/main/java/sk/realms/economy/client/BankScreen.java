@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.content.CardColor;
@@ -70,6 +71,11 @@ public class BankScreen extends FramedScreen<BankMenu> {
 
     private boolean atm() {
         return menu.mode() == BankMenu.Mode.ATM;
+    }
+
+    @Override
+    protected Skin skin() {
+        return menu.mode() == sk.realms.economy.menu.BankMenu.Mode.ATM ? Skin.ATM : Skin.BANK;
     }
 
     @Override

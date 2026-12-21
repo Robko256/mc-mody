@@ -1,1 +1,1 @@
-{"providers":[{"type":"space","advances":{" ":3}},{"type":"ttf","file":"realms_economy:tiny5.ttf","size":8.0,"oversample":4.0,"shift":[0.0,1.0],"skip":" "},{"type":"reference","id":"minecraft:include/default"}]}
+{"providers":[{"type":"reference","id":"minecraft:include/space"},{"type":"reference","id":"minecraft:include/default"},{"type":"reference","id":"minecraft:include/unifont"}]}

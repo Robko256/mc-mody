@@ -47,16 +47,18 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private static final int CARD_Y = Ui.TOP;
     private static final int CARD_H = 42;
     /** Register cez dvojstranu: riadky vľavo a pokračovanie vpravo. */
-    private static final int REG_LEFT = 10;
-    private static final int REG_RIGHT = 14;
+    private static final int REG_LEFT = 5;
+    private static final int REG_RIGHT = 7;
     private static final int REG_ROWS = REG_LEFT + REG_RIGHT;
     private static final int REG_Y = 78;
     private static final int REG_RY = 36;
+    /** Riadok registra: meno a pod ním typ firmy. */
+    private static final int REG_H = 21;
     private static final int PAGER_Y = 178;
     private static final int LIST_Y = 82;
     private static final int LIST_ROW = 15;
     private static final int FORM_Y = Ui.RTOP;
-    private static final int FORM_H = 32;
+    private static final int FORM_H = 42;
     private static final int STAFF_ROWS = 9;
     private static final int LINES = 14;
 
@@ -656,8 +658,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 int off = registerOffset(s);
                 for (int i = 0; i < REG_ROWS && off + i < s.register().size(); i++) {
                     int x0 = i < REG_LEFT ? X0 : R0;
-                    int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
-                    if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + 9, 0x18A07840);
+                    int y = i < REG_LEFT ? REG_Y + i * REG_H : REG_RY + (i - REG_LEFT) * REG_H;
+                    if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, 0x18A07840);
                 }
             }
             case STEP1 -> Ui.card(g, R0, 158, R1, 190);
@@ -743,8 +745,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
 
     private void registerHeader(GuiGraphicsExtractor g, int x0, int y) {
         int x1 = x0 + Ui.PAGE_W;
-        Ui.label(g, font, tr("company.col_name"), x0, y, 84, Ui.INK_SOFT);
-        Ui.label(g, font, tr("company.col_type"), x0 + 88, y, 60, Ui.INK_SOFT);
+        Ui.label(g, font, Component.literal(tr("company.col_name").getString() + " · " + tr("company.col_type").getString()), x0, y, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.rule(g, x0, x1, y + 9);
     }
 
@@ -758,10 +759,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             CompanySnapshot.Entry e = s.register().get(off + i);
             int x0 = i < REG_LEFT ? X0 : R0;
             int x1 = x0 + Ui.PAGE_W;
-            int y = i < REG_LEFT ? REG_Y + i * Ui.LINE : REG_RY + (i - REG_LEFT) * Ui.LINE;
+            int y = i < REG_LEFT ? REG_Y + i * REG_H : REG_RY + (i - REG_LEFT) * REG_H;
             Component name = e.npc() ? tr("company.npc_name", e.name()) : Component.literal(e.name());
-            Ui.text(g, font, name, x0, y, 84, e.npc() ? Ui.INK_SOFT : Ui.INK);
-            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0 + 88, y, x1 - x0 - 88, Ui.INK);
+            Ui.bold(g, font, name, x0, y, Ui.PAGE_W, e.npc() ? Ui.INK_SOFT : Ui.INK);
+            Ui.text(g, font, Component.translatable(CompanyType.values()[e.type()].translationKey()), x0, y + 10, Ui.PAGE_W, Ui.INK_SOFT);
         }
         pagerLabel(g, registerPage, s.register().size(), REG_ROWS, R0, R1, Ui.ACTION_Y);
     }
@@ -805,11 +806,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     boolean allowed = forms().contains(f);
                     String min = allowed ? tr("company.from", CounterScreen.money(minCapital(s, type, f))).getString()
                             : tr("company.form_not_for").getString();
-                    int mw = Ui.width(font, min);
-                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12 - mw - 6, allowed ? Ui.INK : Ui.INK_SOFT);
-                    Ui.textRight(g, font, min, R1 - 6, fy + 4, allowed ? Ui.INK : Ui.INK_SOFT);
+                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
                     Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            R0 + 6, fy + 16, R1 - R0 - 12, Ui.INK_SOFT);
+                            R0 + 6, fy + 15, R1 - R0 - 12, Ui.INK_SOFT);
+                    Ui.text(g, font, Component.literal(min), R0 + 6, fy + 26, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
                 }
             }
             case STEP3 -> {
@@ -871,25 +871,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         Ui.wrap(g, font, verdict, R0 + 5, 149, R1 - R0 - 10, Ui.INK, 4);
     }
 
-    /** Stĺpcový graf zisku po dňoch: nad čiarou zisk (zelená), pod ňou strata (červená). */
+    /** Čiarový graf zisku po dňoch: os na nule, body nad ňou zelené, pod ňou červené. */
     private void bars(GuiGraphicsExtractor g, CompanyReport r, int x, int y, int w, int h) {
         List<Long> daily = r.dailyProfit();
-        long max = 1;
-        for (long v : daily) max = Math.max(max, Math.abs(v));
-        int mid = y + h / 2;
-        g.fill(x, mid, x + w, mid + 1, Ui.WOOD_SOFT);
-        int slot = w / 7;
-        for (int i = 0; i < daily.size() && i < 7; i++) {
-            long v = daily.get(i);
-            int len = (int) Math.round((double) Math.abs(v) / max * (h / 2 - 2));
-            int bx = x + i * slot + 2;
-            if (v > 0) {
-                g.fill(bx, mid - len, bx + slot - 4, mid, Ui.GREEN);
-                g.fill(bx, mid - len, bx + slot - 4, mid - len + 1, 0x50FFFFFF);
-            } else if (v < 0) {
-                g.fill(bx, mid + 1, bx + slot - 4, mid + 1 + len, Ui.RED);
-            }
-        }
+        Ui.lineChart(g, daily.size() > 7 ? daily.subList(0, 7) : daily, x, y, x + w, y + h, Ui.INK_SOFT, true);
     }
 
     private void row(GuiGraphicsExtractor g, String key, long value, int y, int color) {

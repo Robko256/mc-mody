@@ -52,7 +52,7 @@ def main(module, title, out):
         im = Image.open((folder or cap_dir) / shot["file"])
         s = shot.get("gui_scale", 1)
         if shot.get("gui"):
-            g, m = shot["gui"], 3
+            g, m = shot["gui"], 34
             box = ((g["x"] - m) * s, (g["y"] - m) * s, (g["x"] + g["w"] + m) * s, (g["y"] + g["h"] + m) * s)
             return im.crop(box), box, s
         if shot["kind"] == "world":

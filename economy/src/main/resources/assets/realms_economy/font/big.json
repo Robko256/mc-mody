@@ -1,1 +1,1 @@
-{"providers":[{"type":"space","advances":{" ":6}},{"type":"ttf","file":"realms_economy:vollkorn_bold.ttf","size":20.0,"oversample":4.0,"shift":[0.0,7.0],"skip":" "},{"type":"reference","id":"minecraft:include/default"}]}
+{"providers":[{"type":"space","advances":{" ":6}},{"type":"ttf","file":"realms_economy:sourceserif_bold.ttf","size":20.0,"oversample":4.0,"shift":[0.0,7.0],"skip":" "},{"type":"reference","id":"minecraft:include/default"}]}

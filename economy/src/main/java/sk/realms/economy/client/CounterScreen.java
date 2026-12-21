@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.core.TxType;
@@ -24,6 +25,11 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
 
     public CounterScreen(CounterMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, true);
+    }
+
+    @Override
+    protected Skin skin() {
+        return Skin.BANK;
     }
 
     @Override
@@ -100,7 +106,7 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
         List<CounterSnapshot.Rate> rates = s.rates();
         for (int i = 0; i < rates.size() && i < 3; i++) {
             var item = BuiltInRegistries.ITEM.getValue(Identifier.parse(rates.get(i).item()));
-            g.item(new ItemStack(item), Ui.RX0 + i * 59, 80);
+            g.item(new ItemStack(item), Ui.RX0 + i * 59, 77);
         }
     }
 
@@ -137,14 +143,14 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
             default -> Component.translatable("realms_economy.counter.input_hint");
         };
         Ui.wrap(g, font, info, Ui.RX0 + 24, Ui.RTOP + 2, rw - 24, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? Ui.RED : Ui.INK, 2);
-        Ui.label(g, font, Component.translatable("realms_economy.counter.buyback_title"), Ui.RX0, 70, rw, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.counter.buyback_title"), Ui.RX0, 66, rw, Ui.INK_SOFT);
         List<CounterSnapshot.Rate> rates = s.rates();
         for (int i = 0; i < rates.size() && i < 3; i++) {
             CounterSnapshot.Rate r = rates.get(i);
             Component line = r.remaining() > 0
                     ? Component.translatable("realms_economy.counter.rate", money(r.nextPrice()), r.remaining())
                     : Component.translatable("realms_economy.counter.rate_limit");
-            Ui.text(g, font, line, Ui.RX0 + i * 59, 98, 56, r.remaining() > 0 ? Ui.INK : Ui.RED);
+            Ui.text(g, font, line, Ui.RX0 + i * 59, 94, 56, r.remaining() > 0 ? Ui.INK : Ui.RED);
         }
         Ui.label(g, font, Component.translatable("realms_economy.ui.atm.inventory"), Ui.RX0, INVENTORY_TOP, rw, Ui.INK_SOFT);
     }

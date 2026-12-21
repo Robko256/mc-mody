@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.net.CitySnapshot;
@@ -69,9 +70,9 @@ public class CityScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             int index = i;
             Component name = Component.translatable(keys[i]);
-            int w = Math.min(96, Ui.width(font, name.getString(), Ui.LABEL) + 20);
+            int w = Math.min(112, Ui.width(font, name.getString(), Ui.LABEL) + 20);
             tabs[i] = addRenderableWidget(new UiButton(left + x, top, w, 16, name, UiButton.Kind.TAB, b -> setTab(index))
-                    .ribbon(Ui.RIBBON[i]));
+                    .ribbon(Ui.RIBBON[i]).skin(Skin.CITY));
             x += w + 3;
         }
         addRenderableWidget(new UiButton(left + Ui.RX1 - 80, top + Ui.ACTION_Y, 80, Ui.ACTION_H, Component.translatable("realms_economy.city.back"),
@@ -100,7 +101,7 @@ public class CityScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
-        Ui.book(g, left, top);
+        Skin.CITY.frame(g, left, top);
         if (tab == TAB_FIRMS) {
             for (int i = 0; i < FIRM_ROWS; i += 2) {
                 int y = top + FIRM_Y - 2 + i * FIRM_ROW;
@@ -174,8 +175,8 @@ public class CityScreen extends Screen {
             for (int i = 1; i < h.size(); i++) {
                 int x0 = px + (i - 1) * pw / (h.size() - 1);
                 int x1 = px + i * pw / (h.size() - 1);
-                segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
-                segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
+                Ui.segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
+                Ui.segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
             }
         }
         Ui.wrap(g, font, Component.translatable(householdsWhy(h)), Ui.RX0, py + ph + 8, rw, Ui.INK, 4);
@@ -273,14 +274,6 @@ public class CityScreen extends Screen {
         Ui.boldRight(g, font, value, x1, y, Ui.INK);
     }
 
-    private static void segment(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
-        int steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
-        for (int i = 0; i <= steps; i++) {
-            int x = x0 + (x1 - x0) * i / steps;
-            int y = y0 + (y1 - y0) * i / steps;
-            g.fill(x, y, x + 1, y + 1, color);
-        }
-    }
 
     private static String pct(int bps) {
         return I18n.get("realms_economy.city.pct", Math.round(bps / 100.0));

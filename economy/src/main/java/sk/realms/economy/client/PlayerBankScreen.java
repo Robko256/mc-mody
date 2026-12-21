@@ -79,6 +79,11 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     }
 
     @Override
+    protected sk.realms.economy.client.ui.Skin skin() {
+        return sk.realms.economy.client.ui.Skin.BANK;
+    }
+
+    @Override
     protected Component subtitle() {
         return tr("pbank.subtitle", title.getString());
     }
