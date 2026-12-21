@@ -274,6 +274,11 @@ public final class ReviewCapture {
         });
         waitTicks(5);
         guiShot("notice_board", "graph", "Graf ceny kameňa (prebytok → cena klesá)", null, "Hráč klikne na riadok");
+        client("druhá strana", mc -> {
+            if (mc.screen instanceof BoardScreen b) b.select(MarketService.rules().indexOf("minecraft:emerald"));
+        });
+        waitTicks(5);
+        guiShot("notice_board", "page2", "Druhá strana cenníka: koža a smaragd (13. tovar)", null, "Hráč klikne „Ďalšie tovary »“");
         client("sadzba", mc -> {
             if (mc.screen instanceof BoardScreen b) b.showRate(true);
         });

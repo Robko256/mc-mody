@@ -3,6 +3,7 @@ package sk.realms.economy.client;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -44,12 +45,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
     private static final int GRID_X = 8;
     private static final int GRID_Y = 16;
     private static final int GRID_COLS = 6;
+    /** Miest v mriežke; pri viac tovaroch je posledné miesto prepínač strán. */
+    static final int SLOTS = 12;
     private static final int CARD_X = 124;
     private static final int RIGHT = 240;
     private static final int ROWS = 10;
     private static final int ROWS_Y = 40;
 
-    private final Button[] goodButtons = new Button[24];
+    private final Button[] goodButtons = new Button[SLOTS];
+    /** Strana mriežky tovarov; -1 = ešte nenastavená (nastaví sa podľa vybraného tovaru). */
+    private int page = -1;
     private Button collectButton;
     private Button ordersButton;
     private Button buyButton;
@@ -77,10 +82,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
         String oldPrice = priceBox == null ? "" : priceBox.getValue();
         int goods = MarketService.rules().goods().size();
         for (int i = 0; i < goodButtons.length; i++) {
-            final int id = MarketMenu.BUTTON_SELECT + i;
-            goodButtons[i] = addRenderableWidget(Button.builder(Component.empty(), b -> click(id))
+            final int slot = i;
+            goodButtons[i] = addRenderableWidget(Button.builder(Component.empty(), b -> clickSlot(slot))
                     .bounds(x + GRID_X + (i % GRID_COLS) * 18, y + GRID_Y + (i / GRID_COLS) * 18, 18, 18).build());
-            goodButtons[i].visible = i < goods && i < 12;
+            goodButtons[i].visible = slotGood(i, goods) >= 0 || isPager(i, goods);
         }
         collectButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.collect"), b -> click(MarketMenu.BUTTON_COLLECT))
                 .bounds(x + 8, y + 84, 110, 13).build());
@@ -143,6 +148,47 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
         String sign = bps > 0 ? "+" : bps < 0 ? "−" : "±";
         long a = Math.abs(bps);
         return sign + I18n.get("realms_economy.percent", a / 100, String.format("%02d", a % 100));
+    }
+
+    /** Tovarov na jednu stranu mriežky: všetky, ak sa zmestia, inak o jeden menej kvôli prepínaču strán. */
+    static int perPage(int n) {
+        return n > SLOTS ? SLOTS - 1 : SLOTS;
+    }
+
+    static int pages(int n) {
+        return Math.max(1, (n + perPage(n) - 1) / perPage(n));
+    }
+
+    private int page(int n) {
+        if (page < 0) {
+            MarketSnapshot s = menu.snapshot();
+            page = s == null ? 0 : s.selected() / perPage(n);
+        }
+        return Math.min(page, pages(n) - 1);
+    }
+
+    private static boolean isPager(int slot, int n) {
+        return n > SLOTS && slot == SLOTS - 1;
+    }
+
+    /** Poradie tovaru v katalógu na mieste {@code slot} aktuálnej strany, alebo -1. */
+    private int slotGood(int slot, int n) {
+        int per = perPage(n);
+        if (slot >= per) return -1;
+        int index = page(n) * per + slot;
+        return index < n ? index : -1;
+    }
+
+    private void clickSlot(int slot) {
+        MarketSnapshot s = menu.snapshot();
+        int n = s == null ? MarketService.rules().goods().size() : s.goods().size();
+        if (isPager(slot, n)) {
+            page = (page(n) + 1) % pages(n);
+            refreshButtons();
+            return;
+        }
+        int index = slotGood(slot, n);
+        if (index >= 0) click(MarketMenu.BUTTON_SELECT + index);
     }
 
     private void click(int buttonId) {
@@ -215,8 +261,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
         if (unitsBox == null || closeOrders == null) return;
         MarketSnapshot s = menu.snapshot();
         boolean main = !ordersOpen;
-        int goods = s == null ? 0 : Math.min(12, s.goods().size());
-        for (int i = 0; i < goodButtons.length; i++) goodButtons[i].visible = main && i < goods;
+        int goods = s == null ? 0 : s.goods().size();
+        for (int i = 0; i < goodButtons.length; i++) goodButtons[i].visible = main && (slotGood(i, goods) >= 0 || isPager(i, goods));
+        if (goods > SLOTS) goodButtons[SLOTS - 1].setTooltip(Tooltip.create(
+                Component.translatable("realms_economy.board.more", page(goods) + 1, pages(goods))));
         MarketSnapshot.Good g = s == null || s.goods().isEmpty() ? null : s.goods().get(Math.min(s.selected(), s.goods().size() - 1));
         long units = units();
         long price = parsePrice(priceBox.getValue());
@@ -269,9 +317,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
             return;
         }
         // Mriežka tovarov
-        for (int i = 0; i < Math.min(12, s.goods().size()); i++) {
-            int gx = GRID_X + (i % GRID_COLS) * 18 + 1;
-            int gy = GRID_Y + (i / GRID_COLS) * 18 + 1;
+        int n = s.goods().size();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            int gx = GRID_X + (slot % GRID_COLS) * 18 + 1;
+            int gy = GRID_Y + (slot / GRID_COLS) * 18 + 1;
+            if (isPager(slot, n)) {
+                graphics.text(font, "»", gx + 8 - font.width("»") / 2, gy + 4, ACCENT, false);
+                continue;
+            }
+            int i = slotGood(slot, n);
+            if (i < 0) continue;
             graphics.item(new ItemStack(MarketService.item(s.goods().get(i).item())), gx, gy);
             if (i == s.selected()) {
                 graphics.outline(gx - 1, gy - 1, 18, 18, 0xFFF0D07A);

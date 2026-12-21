@@ -448,5 +448,6 @@
   "realms_economy.company.step2_q_for": "Pick a legal form for: %s",
   "realms_economy.company.form_not_for": "not for this type",
   "realms_economy.company.liability_short_limited": "You are liable only up to your capital.",
-  "realms_economy.company.liability_short_full": "You are fully liable, no capital needed."
+  "realms_economy.company.liability_short_full": "You are fully liable, no capital needed.",
+  "realms_economy.board.more": "More goods » page %s/%s"
 }

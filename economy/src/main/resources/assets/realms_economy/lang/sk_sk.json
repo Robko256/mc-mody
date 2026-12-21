@@ -448,5 +448,6 @@
   "realms_economy.company.step2_q_for": "Vyber právnu formu pre: %s",
   "realms_economy.company.form_not_for": "pre tento typ nie",
   "realms_economy.company.liability_short_limited": "Ručíš len vkladom (imaním).",
-  "realms_economy.company.liability_short_full": "Ručíš celým majetkom, imanie netreba."
+  "realms_economy.company.liability_short_full": "Ručíš celým majetkom, imanie netreba.",
+  "realms_economy.board.more": "Ďalšie tovary » strana %s/%s"
 }

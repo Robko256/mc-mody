@@ -34,7 +34,8 @@ public record MarketGood(String id, Category category, long basePrice, long targ
             new MarketGood("minecraft:iron_ingot", Category.CRAFT, 1200, 192, 12),
             new MarketGood("minecraft:coal", Category.CRAFT, 300, 384, 32),
             new MarketGood("minecraft:white_wool", Category.CRAFT, 500, 192, 12),
-            new MarketGood("minecraft:leather", Category.CRAFT, 1000, 128, 8));
+            new MarketGood("minecraft:leather", Category.CRAFT, 1000, 128, 8),
+            new MarketGood("minecraft:emerald", Category.CRAFT, 5000, 64, 2));
 
     /** Zápis do configu: {@code id;KATEGÓRIA;základná cena v stotinách;cieľová zásoba;spotreba za deň}. */
     public String toConfig() {

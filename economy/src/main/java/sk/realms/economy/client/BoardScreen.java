@@ -40,6 +40,8 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
     private Button rateTab;
     private boolean rateOpen;
     private int selected;
+    /** Strana cenníka, keď je tovarov viac ako riadkov. */
+    private int page;
 
     public BoardScreen(BoardMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, W, H);
@@ -70,6 +72,8 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
     /** Vyberie tovar pre graf (aj pre scenár screenshotov). */
     public void select(int index) {
         selected = Math.max(0, index);
+        BoardSnapshot s = menu.snapshot();
+        if (s != null) page = selected / MarketScreen.perPage(s.goods().size());
     }
 
     @Override
@@ -78,9 +82,17 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
         if (!rateOpen && s != null) {
             int row = ((int) event.y() - topPos - ROW_Y + 1) / ROW_H;
             int rx = (int) event.x() - leftPos;
-            if (rx >= 8 && rx <= 240 && event.y() >= topPos + ROW_Y - 1 && row >= 0 && row < Math.min(12, s.goods().size())) {
-                selected = row;
-                return true;
+            int n = s.goods().size();
+            if (rx >= 8 && rx <= 240 && event.y() >= topPos + ROW_Y - 1 && row >= 0 && row < MarketScreen.SLOTS) {
+                if (n > MarketScreen.SLOTS && row == MarketScreen.SLOTS - 1) {
+                    page = (page + 1) % MarketScreen.pages(n);
+                    return true;
+                }
+                int index = rowGood(row, n);
+                if (index >= 0) {
+                    selected = index;
+                    return true;
+                }
             }
         }
         return super.mouseClicked(event, doubleClick);
@@ -92,9 +104,11 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
         graphics.blit(RenderPipelines.GUI_TEXTURED, BG, leftPos, topPos, 0.0F, 0.0F, W, H, 256, 256);
         BoardSnapshot s = menu.snapshot();
         if (s == null || rateOpen) return;
-        for (int i = 0; i < Math.min(12, s.goods().size()); i++) {
+        int n = s.goods().size();
+        for (int i = 0; i < MarketScreen.SLOTS; i++) {
+            if (rowGood(i, n) < 0 && !(n > MarketScreen.SLOTS && i == MarketScreen.SLOTS - 1)) continue;
             int y = topPos + ROW_Y - 1 + i * ROW_H;
-            if (i == selected) graphics.fill(leftPos + 8, y, leftPos + 240, y + ROW_H, 0xFFE8CF8C);
+            if (rowGood(i, n) == selected) graphics.fill(leftPos + 8, y, leftPos + 240, y + ROW_H, 0xFFE8CF8C);
             else if (i % 2 == 0) graphics.fill(leftPos + 8, y, leftPos + 240, y + ROW_H, 0x22704020);
         }
     }
@@ -116,9 +130,16 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
         rightText(graphics, Component.translatable("realms_economy.board.col_buys").getString(), 182, 19, MarketScreen.INK_SOFT);
         rightText(graphics, Component.translatable("realms_economy.board.col_change").getString(), 237, 19, MarketScreen.INK_SOFT);
         List<MarketSnapshot.Good> goods = s.goods();
-        for (int i = 0; i < Math.min(12, goods.size()); i++) {
+        int n = goods.size();
+        if (n > MarketScreen.SLOTS) {
+            Component more = Component.translatable("realms_economy.board.more", Math.min(page, MarketScreen.pages(n) - 1) + 1, MarketScreen.pages(n));
+            text(graphics, more, 12, ROW_Y + (MarketScreen.SLOTS - 1) * ROW_H, 224, MarketScreen.ACCENT);
+        }
+        for (int row = 0; row < MarketScreen.SLOTS; row++) {
+            int i = rowGood(row, n);
+            if (i < 0) continue;
             MarketSnapshot.Good g = goods.get(i);
-            int y = ROW_Y + i * ROW_H;
+            int y = ROW_Y + row * ROW_H;
             text(graphics, new ItemStack(MarketService.item(g.item())).getHoverName(), 12, y, 92, MarketScreen.INK);
             rightText(graphics, g.ask() > 0 ? MarketScreen.priceShort(g.ask()) : "–", 140, y, MarketScreen.INK);
             rightText(graphics, g.bid() > 0 ? MarketScreen.priceShort(g.bid()) : "–", 182, y, MarketScreen.INK);
@@ -130,6 +151,14 @@ public class BoardScreen extends AbstractContainerScreen<BoardMenu> {
         text(graphics, Component.translatable("realms_economy.board.graph_good",
                 new ItemStack(MarketService.item(g.item())).getHoverName(), MarketScreen.price(g.mid())), 12, 155, 224, MarketScreen.ACCENT);
         graph(graphics, sel < s.history().size() ? s.history().get(sel) : List.of(), 0xFF7A2A1E);
+    }
+
+    /** Poradie tovaru v riadku {@code row} aktuálnej strany, alebo -1. */
+    private int rowGood(int row, int n) {
+        int per = MarketScreen.perPage(n);
+        if (row >= per) return -1;
+        int index = Math.min(page, MarketScreen.pages(n) - 1) * per + row;
+        return index < n ? index : -1;
     }
 
     private void rate(GuiGraphicsExtractor graphics, BoardSnapshot s) {
