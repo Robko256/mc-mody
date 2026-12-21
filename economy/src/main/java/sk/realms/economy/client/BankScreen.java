@@ -11,7 +11,7 @@ import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.content.CardColor;
-import sk.realms.economy.content.CoinItem;
+import sk.realms.economy.content.BanknoteItem;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.menu.BankMenu;
 import sk.realms.economy.net.AmountRequest;
@@ -212,7 +212,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
         Inventory inv = minecraft.player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack stack = inv.getItem(i);
-            if (stack.getItem() instanceof CoinItem coin) total += coin.value() * stack.getCount();
+            if (stack.getItem() instanceof BanknoteItem coin) total += coin.value() * stack.getCount();
         }
         return total;
     }

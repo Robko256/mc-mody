@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – mena € a bankovky (vetva `claude/project-thread-hm1lly`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie PR.
+**Zadanie:** zakladateľ najprv chcel diamantový štandard, potom ho zrušil: mena € bez krytia, žiadne mince. Karta = „Karta“/„Card“.
+**Zmeny:** bankovky 1/10/100 € (`BanknoteItem`, `Denomination` ONE/TEN/HUNDRED, alias starých mincí v registri), textúry bankoviek, texty SK/EN (€, hotovosť, bankovky). Pravidlá CB z míľnika 1 sa nemenia. Dokument [25](../economy/25-mena-euro.md).
+**Testy:** JUnit 39/39, GameTesty 13/13 (nová kontrola aliasu mincí), build OK, snímanie SK + EN bez chýb.
+**Ďalší krok:** po schválení zlúčiť; ostatné vlákna používajú € a bankovky.
 ## 2026-12-21 – Firmy, 2. kolo (register v2)
 **Stav:** blok registra je dvojblok; obrazovka prerobená na záložky (Moje firmy / Register mesta), založenie v 3 krokoch a firmu so 4 záložkami (docs/economy/24, časť „Úprava po spätnej väzbe“). Snapshot nesie register mesta, výpis firmy a trend zisku.
 **Testy:** `./gradlew build` OK, GameTesty 16/16, snímky `REVIEW_SCENE=firmy` SK aj EN po 20, bez skrátených textov (grep „[review] skrátený text“).

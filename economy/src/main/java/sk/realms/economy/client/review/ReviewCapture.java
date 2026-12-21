@@ -272,7 +272,11 @@ public final class ReviewCapture {
         view(id, "top", "Register firiem – šikmo zhora", 0.5 + 2.9, 0.5 + 2.9, 135, 28);
         view(id, "east", "Register firiem – z boku", 0.5 + 3.4, 0.5, 90, 12);
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
-        server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.DIAMOND, 40)));
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            EconomyService.state(srv).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE,
+                    EconomyService.account(p).id(), 20_000, "", "", 0, 0);
+        });
 
         open(pos, "register firiem", sk.realms.economy.client.CompanyScreen.class);
         guiShot("company_registry", "empty", "Moje firmy – hráč ešte nemá firmu", null, null);
@@ -286,9 +290,9 @@ public final class ReviewCapture {
         guiShot("company_registry", "step2", "Založenie, krok 2: právna forma", null, "Hráč stlačí „Ďalej“");
         companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.MONEYLENDER, sk.realms.economy.client.CompanyScreen.Page.STEP2));
         guiShot("company_registry", "step2_limited", "Krok 2: nebankovka – živnosť a 1-os. s.r.o. nie sú dovolené", null, "Hráč zvolil nebankovku");
-        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
+        companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 1_000));
         guiShot("company_registry", "step3_short", "Krok 3: imanie pod minimom – tlačidlo nepustí ďalej", null, "Hráč zadá malé imanie");
-        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 600));
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 6_000));
         guiShot("company_registry", "step3", "Založenie, krok 3: meno, imanie a zhrnutie", null, "Hráč vyplní meno a imanie");
         companyClient(sk.realms.economy.client.CompanyScreen::found);
         waitTicks(10);
@@ -299,10 +303,10 @@ public final class ReviewCapture {
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
             EconomyState st = EconomyService.state(srv);
             sk.realms.economy.core.company.Company c = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst();
-            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 10);
+            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 80);
             String customer = st.playerAccount(java.util.UUID.nameUUIDFromBytes("review-customer".getBytes()), "Zákazník", 0).id();
-            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 5_000, "", "", 0, 0);
-            long[] sales = {40, 75, 20, 90, 130, 60, 110};
+            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 50_000, "", "", 0, 0);
+            long[] sales = {400, 750, 200, 900, 1_300, 600, 1_100};
             long start = st.lastProcessedDay();
             for (int i = 0; i < sales.length; i++) {
                 long d = start + i;
@@ -319,12 +323,12 @@ public final class ReviewCapture {
         guiShot("company_registry", "result_last", "Výsledok za 7 dní: tržby, mzdy, náklady, zisk, graf a veta", null, "Hráč stlačí „Minulých 7 dní“");
         companyClient(s -> {
             s.show(sk.realms.economy.client.CompanyScreen.Page.MONEY);
-            s.setAmount("150");
+            s.setAmount("1500");
         });
-        guiShot("company_registry", "money", "Peniaze – vklad a výber, posledné pohyby", null, "Hráč klikne na záložku „Peniaze“ a napíše 150");
+        guiShot("company_registry", "money", "Peniaze – vklad a výber, posledné pohyby", null, "Hráč klikne na záložku „Peniaze“ a napíše 1 500");
         companyClient(s -> s.money(sk.realms.economy.net.CompanyRequest.WITHDRAW));
         waitTicks(10);
-        guiShot("company_registry", "money_withdrawn", "Peniaze – po výbere 150", null, "Hráč stlačí „Vybrať 150“");
+        guiShot("company_registry", "money_withdrawn", "Peniaze – po výbere 1 500", null, "Hráč stlačí „Vybrať 1 500“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
         guiShot("company_registry", "staff", "Ľudia – 3 NPC pracovníci a mzdy", null, "Hráč klikne na záložku „Ľudia“");
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.INFO));
@@ -354,7 +358,7 @@ public final class ReviewCapture {
                 "setblock 0 -60 0 " + EconomyContent.BANK_COUNTER.getId() + "[facing=south]",
                 "setblock 4 -60 0 " + EconomyContent.ATM.getId() + "[facing=south]",
                 "setblock 4 -59 0 " + EconomyContent.ATM.getId() + "[facing=south,half=upper]");
-        // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 zl.
+        // Ďalší príjem z výkupu CB (smaragdy), aby sa dal ukázať ohlásený výber nad 1 000 €
         server(srv -> EconomyService.sell(srv.getPlayerList().getPlayers().getFirst(), new ItemStack(Items.EMERALD, 32)));
 
         open(atm, "bankomat", BankScreen.class);
@@ -375,9 +379,9 @@ public final class ReviewCapture {
         guiShot("bank_counter", "terminal_issued", "Vydaný platobný terminál (poplatok)", 4, null);
         tab(BankScreen.TAB_LARGE);
         typeAmount("1200");
-        guiShot("bank_counter", "order_typing", "Veľký výber: hráč píše 1 200 zl.", null, "Hráč napíše 1200");
+        guiShot("bank_counter", "order_typing", "Veľký výber: hráč píše 1 200 €", null, "Hráč napíše 1200");
         submit(AmountRequest.ORDER);
-        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 200 zl. – suma zablokovaná, mince zajtra", null, "Hráč stlačí „Ohlásiť“");
+        guiShot("bank_counter", "order_placed", "Ohlásený výber 1 200 € – suma zablokovaná, hotovosť zajtra", null, "Hráč stlačí „Ohlásiť“");
         button(BankMenu.BUTTON_COLLECT);
         guiShot("bank_counter", "order_not_ready", "Vyzdvihnutie v ten istý deň (tlačidlo neaktívne)", null, "Hráč skúsi vyzdvihnúť hneď");
         button(BankMenu.BUTTON_CANCEL);
@@ -389,23 +393,23 @@ public final class ReviewCapture {
         open(atm, "bankomat", BankScreen.class);
         guiShot("atm", "card_ok", "Bankomat s platnou kartou – denný limit", null, "Hráč má kartu v inventári");
         button(4);
-        guiShot("atm", "withdrawn", "Výber 100 zl.", null, "Hráč vyberie 100 zl.");
+        guiShot("atm", "withdrawn", "Výber 100 €", null, "Hráč vyberie 100 €");
         typeAmount("37");
-        guiShot("atm", "typed", "Napísaná suma 37 zl. v políčku", null, "Hráč napíše 37");
+        guiShot("atm", "typed", "Napísaná suma 37 € v políčku", null, "Hráč napíše 37");
         submit(AmountRequest.WITHDRAW);
-        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 37 zl.", null, "Hráč stlačí „Vybrať“");
+        guiShot("atm", "typed_withdrawn", "Výber napísanej sumy 37 €", null, "Hráč stlačí „Vybrať“");
         tab(BankScreen.TAB_DEPOSIT);
         typeAmount("25");
         submit(AmountRequest.DEPOSIT);
-        guiShot("atm", "typed_deposited", "Vklad napísanej sumy 25 zl. z mincí v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
-        input(() -> new ItemStack(EconomyContent.SILVER_COIN.get(), 5));
-        guiShot("atm", "deposit_preview", "5 strieborných mincí v slote – náhľad vkladu", null, "Hráč vloží 5 strieborných mincí");
+        guiShot("atm", "typed_deposited", "Vklad napísanej sumy 25 € z bankoviek v inventári (s vydaním drobných)", null, "Hráč napíše 25 a stlačí „Vložiť“");
+        input(() -> new ItemStack(EconomyContent.BANKNOTE_10.get(), 5));
+        guiShot("atm", "deposit_preview", "5 bankoviek po 10 € v slote – náhľad vkladu", null, "Hráč vloží 5 bankoviek po 10 €");
         button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("atm", "deposited", "Po stlačení „Vložiť“", 5, null);
-        input(() -> new ItemStack(EconomyContent.GOLD_COIN.get(), 30));
-        guiShot("atm", "counterfeit_preview", "30 zlatých mincí, ktoré CB nevydala (napr. /give)", null, "Hráč vloží mince získané mimo hry");
+        guiShot("atm", "deposited", "Po stlačení „Vložiť hotovosť“", 5, null);
+        input(() -> new ItemStack(EconomyContent.BANKNOTE_100.get(), 30));
+        guiShot("atm", "counterfeit_preview", "30 bankoviek po 100 €, ktoré CB nevydala (napr. /give)", null, "Hráč vloží bankovky získané mimo hry");
         button(BankMenu.BUTTON_DEPOSIT);
-        guiShot("atm", "counterfeit", "Odmietnutý vklad nevydaných mincí", 5, null);
+        guiShot("atm", "counterfeit", "Odmietnutý vklad nevydaných bankoviek", 5, null);
         input(() -> ItemStack.EMPTY);
         // Viac pohybov, aby sa dal ukázať posúvaný celý výpis.
         for (int i = 1; i <= 5; i++) {
@@ -448,12 +452,12 @@ public final class ReviewCapture {
             if (mc.screen instanceof TerminalScreen t) t.setTypedPrice("120");
         });
         waitTicks(5);
-        guiShot("payment_terminal", "owner_typing", "Majiteľ napísal 120 zl.", null, "Hráč napíše 120");
+        guiShot("payment_terminal", "owner_typing", "Majiteľ napísal 120 €", null, "Hráč napíše 120");
         client("nastaviť cenu", mc -> {
             if (mc.screen instanceof TerminalScreen t) t.setTyped();
         });
         waitTicks(10);
-        guiShot("payment_terminal", "owner_price", "Cena 120 zl. nastavená", null, "Hráč stlačí „Nastaviť“");
+        guiShot("payment_terminal", "owner_price", "Cena 120 € nastavená", null, "Hráč stlačí „Nastaviť“");
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(shop, "terminál – zákazník", TerminalScreen.class);

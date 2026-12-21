@@ -368,10 +368,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             }
             case STAFF -> {
                 workersBox = edit("workers", X0, 44, 30, 2, Component.literal("0"), true);
-                wageBox = edit("wage", X0 + 68, 44, 40, 6, Component.literal("10"), true);
+                wageBox = edit("wage", X0 + 68, 44, 40, 6, Component.literal("80"), true);
                 workersButton = button(X1 - 80, 43, 80, 14, tr("company.workers_set"), UiButton.Kind.SECONDARY, this::setWorkers);
                 playerBox = edit("player", X0, 74, 92, 16, tr("company.player_hint"), false);
-                playerWageBox = edit("playerWage", X0 + 96, 74, 30, 6, Component.literal("10"), true);
+                playerWageBox = edit("playerWage", X0 + 96, 74, 30, 6, Component.literal("80"), true);
                 hireButton = button(X1 - 80, 73, 80, 14, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
                 for (int i = 0; i < STAFF_ROWS; i++) {
                     final int row = i;
@@ -519,8 +519,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 depositButton.active = s != null && amount > 0 && s.playerBalance() >= amount;
                 withdrawButton.active = d != null && amount > 0 && d.balance() >= amount;
                 String m = CounterScreen.money(amount);
-                depositButton.setMessage(amount > 0 ? tr("company.deposit_n", m) : tr("company.deposit"));
-                withdrawButton.setMessage(amount > 0 ? tr("company.withdraw_n", m) : tr("company.withdraw"));
+                // Suma na tlačidle len ak sa zmestí; inak len sloveso (suma je v políčku vedľa).
+                Component dep = tr("company.deposit_n", m);
+                Component wd = tr("company.withdraw_n", m);
+                boolean fits = amount > 0 && font.width(dep) <= 72 && font.width(wd) <= 72;
+                depositButton.setMessage(fits ? dep : tr("company.deposit"));
+                withdrawButton.setMessage(fits ? wd : tr("company.withdraw"));
             }
             case STAFF -> {
                 workersBox.visible = wageBox.visible = workersButton.visible = active;

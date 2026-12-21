@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "realms_economy:item/silver_coin"
+    "model": "realms_economy:item/banknote_100"
   }
 }
