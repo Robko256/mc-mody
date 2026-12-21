@@ -203,7 +203,7 @@
   "realms_economy.market.buy": "Kúpiť hneď",
   "realms_economy.market.sell": "Predať hneď",
   "realms_economy.market.order_buy": "Objednať kúpu",
-  "realms_economy.market.order_sell": "Ponúknuť predaj",
+  "realms_economy.market.order_sell": "Dať na predaj",
   "realms_economy.market.hint": "Cena za kus je nepovinná.",
   "realms_economy.market.msg.bought": "Kúpené: %2$s ks za %1$s, čaká v sklade.",
   "realms_economy.market.msg.sold": "Predané: %2$s ks za %1$s",
