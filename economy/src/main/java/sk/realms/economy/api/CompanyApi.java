@@ -10,6 +10,7 @@ import sk.realms.economy.core.company.CompanyResult;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.Employment;
 import sk.realms.economy.core.company.FoundingRequest;
+import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.LicenseKind;
 import sk.realms.economy.core.company.OwnerKind;
 
