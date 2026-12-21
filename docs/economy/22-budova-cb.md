@@ -9,7 +9,11 @@
 - Nemusí byť obrovská; dôležité sú **detaily a duša**, aj v interiéri. Na to môžu vzniknúť vlastné dekoračné bloky.
 - Prvý návrh vzhľadu (klasicistický chrám nižšie) zakladateľ zamietol („príšerné“). Referencie poslal 21.12.: biela klasicistická banka so stĺpmi a štítom, fantasy banka s vežami, hodinami a zástavami, dvojpodlažné biele priečelie s vysokými oknami, podzemná sála s lustrom, stredoveká kamenná banka s kupolou (súbory v projekte `economy/cb-referencie/`).
 
-## Návrh Claude – vzhľad, verzia 2 (21.12., na schválenie)
+## Stav (21.12.2026)
+- Verziu 2 zakladateľ zamietol („vyzerá hrozne“, z referencií sa nič neprevzalo) a vzhľad CB **odložil**. Pokladňa CB zostáva zatiaľ samostatným blokom.
+- Poučenie pre ďalší pokus: referencie stoja na hĺbke fasády (viac vrstiev, schody a dosky ako rímsy a rámy, vystupujúce piliere, presahy striech). Rovné steny z generátora to nedosiahnu; buď stavať s hĺbkou po prvkoch, alebo použiť licencovanú schematiku od staviteľa.
+
+## Návrh Claude – vzhľad, verzia 2 (zamietnutá)
 - Stredoveká banka podľa referencií: kamenné prízemie (machové a popraskané tehly), hrázdené poschodie, strmá bridlicová strecha s vikiermi a komínom, vstupná veža s hodinami (skutočné hodiny v rámoch) a ihlanom so zástavou, dve nárožné vežičky so zástavami, portál s trojkrídlovými dverami, lampy, kvetináče, bankomaty pri vchode.
 - Interiér: dvojpodlažná sála s galériou, luster so sviečkami a lampášmi, trámy, prepážky CB za mrežami, trezor s kovovým kolesom, zlato a smaragdy, knižnice, lavice, rastliny, koberec.
 - Rozmer ~21 × 19, veža ~33 blokov. Generátor `tools/art/cb_building.py` (v1 je v histórii gitu).
