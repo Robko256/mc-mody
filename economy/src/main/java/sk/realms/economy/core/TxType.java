@@ -23,7 +23,15 @@ public enum TxType {
     /** Ohlásený veľký výber: suma sa zablokuje na účte objednávok banky, mince sú pripravené na druhý deň. */
     CASH_ORDER,
     /** Zrušenie ohláseného výberu: zablokovaná suma sa vráti na účet. */
-    CASH_ORDER_CANCEL;
+    CASH_ORDER_CANCEL,
+    /** Vklad vlastníka do firmy (imanie pri založení, neskoršie vklady). */
+    COMPANY_CAPITAL,
+    /** Výber zisku vlastníkom z firmy (pri a.s. neskôr dividenda). */
+    COMPANY_WITHDRAWAL,
+    /** Denná mzda: firma → zamestnanec. */
+    WAGE,
+    /** Poplatok mestu za zápis do registra alebo licenciu. */
+    REGISTRY_FEE;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);
