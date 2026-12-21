@@ -5,6 +5,7 @@
 - **Žiadne mince.** Hotovosť sú len **bankovky 1 €, 10 € a 100 €** (nominály navrhol Claude ako najmenší počet, ktorý pokryje celé eurá; zakladateľ ich môže zmeniť).
 - **Mena nie je ničím krytá.** Diamantový štandard, o ktorom sa v ten deň rozhodovalo (parita, rezerva, výmena za diamanty), zakladateľ zrušil: „Budú len € a nebudú ničím kryté.“
 - Vznik a zánik peňazí ostáva podľa míľnika 1 (docs/economy/04, 20): výkup diamantov a smaragdov CB s limitom a klesajúcou cenou, úvery CB bankám.
+- Podľa schváleného cenníka v reálnych eurách: karta 10 €, terminál 300 € (`BankRules.DEFAULTS`, config `city_bank`).
 - Predmet karty sa volá **Karta** (EN **Card**), nie „Platobná karta“.
 
 ## Implementácia

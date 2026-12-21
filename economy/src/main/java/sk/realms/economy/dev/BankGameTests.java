@@ -216,7 +216,7 @@ public final class BankGameTests {
         ServerPlayer customer = player(helper);
         helper.setBlock(new BlockPos(1, 0, 0), EconomyContent.BANK_COUNTER.get());
         ContainerLevelAccess branchAccess = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 0, 0)));
-        earn(merchant, 2);
+        earn(merchant, 12); // terminál stojí 300 €
         earn(customer, 10);
         new BankMenu(BankMenu.Mode.BRANCH, 1, merchant.getInventory(), branchAccess).clickMenuButton(merchant, BankMenu.BUTTON_TERMINAL);
         new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(), branchAccess).clickMenuButton(customer, BankMenu.BUTTON_CARD);

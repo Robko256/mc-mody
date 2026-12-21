@@ -13,7 +13,7 @@ package sk.realms.economy.core;
  */
 public record BankRules(long cardFee, long terminalFee, int paymentFeeBps, long atmDailyLimit, long instantLimit,
                         long vaultTarget, int orderDelayDays) {
-    public static final BankRules DEFAULTS = new BankRules(5, 25, 100, 300, 500, 2_000, 1);
+    public static final BankRules DEFAULTS = new BankRules(10, 300, 100, 300, 500, 2_000, 1);
 
     /** Poplatok z platby (zaokrúhlený nadol; malé platby sú bez poplatku). */
     public long paymentFee(long amount) {

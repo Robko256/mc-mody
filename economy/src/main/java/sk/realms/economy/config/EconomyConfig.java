@@ -61,7 +61,7 @@ public final class EconomyConfig {
 
         BankRules d = BankRules.DEFAULTS;
         b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v €.").push("city_bank");
-        CARD_FEE = b.comment("Poplatok za vydanie platobnej karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
+        CARD_FEE = b.comment("Poplatok za vydanie karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
         TERMINAL_FEE = b.comment("Poplatok za vydanie platobného terminálu.").defineInRange("terminal_fee", d.terminalFee(), 0, 1_000_000L);
         PAYMENT_FEE_BPS = b.comment("Poplatok banky z platby terminálom v bázických bodoch (100 = 1 %), platí obchodník.")
                 .defineInRange("payment_fee_bps", d.paymentFeeBps(), 0, 5_000);
