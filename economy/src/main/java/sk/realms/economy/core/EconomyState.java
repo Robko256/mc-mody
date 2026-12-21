@@ -3,6 +3,8 @@ package sk.realms.economy.core;
 import java.util.Map;
 import java.util.UUID;
 
+import sk.realms.economy.core.company.CompanyRegistry;
+
 /**
  * Celý ekonomický stav sveta (účtovná kniha, centrálna banka, denník udalostí). Bez závislosti na Minecrafte,
  * aby sa dal testovať v JUnit. V hre ho drží {@code EconomySavedData}.
@@ -14,15 +16,23 @@ public final class EconomyState {
     private final CentralBank centralBank;
     private final EventJournal events;
     private final CommercialBank cityBank;
+    private final CompanyRegistry companies;
     private long lastProcessedDay;
 
     public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank, long lastProcessedDay) {
+        this(ledger, centralBank, events, cityBank, new CompanyRegistry(), lastProcessedDay);
+    }
+
+    public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank,
+                        CompanyRegistry companies, long lastProcessedDay) {
         this.ledger = ledger;
         this.centralBank = centralBank;
         this.events = events;
         this.cityBank = cityBank;
+        this.companies = companies;
         this.lastProcessedDay = lastProcessedDay;
         cityBank.ensureAccounts(ledger, lastProcessedDay);
+        companies.attach(ledger, events);
     }
 
     public static EconomyState fresh(int baseRateBps) {
@@ -46,6 +56,8 @@ public final class EconomyState {
     /** Fáza 1: jediná (NPC) banka, ktorá vedie účty hráčov. */
     public CommercialBank cityBank() { return cityBank; }
     public long lastProcessedDay() { return lastProcessedDay; }
+    /** Register firiem (hráčske aj NPC firmy), {@link sk.realms.economy.api.CompanyApi}. */
+    public CompanyRegistry companies() { return companies; }
 
     /** Vráti účet hráča; pri prvom použití ho otvorí (jeden hráč = jeden účet, nikdy duplicitný). */
     public Account playerAccount(UUID player, String name, long day) {
@@ -74,6 +86,7 @@ public final class EconomyState {
             lastProcessedDay++;
             centralBank.onNewDay(ledger, events, lastProcessedDay, periodDays);
             cityBank.onNewDay(ledger, events, rules, lastProcessedDay);
+            companies.onNewDay(lastProcessedDay);
             processed++;
         }
         return processed;
