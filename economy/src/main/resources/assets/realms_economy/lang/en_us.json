@@ -174,7 +174,6 @@
   "realms_economy.reject.no_goods": "You don't have that many goods.",
   "realms_economy.reject.order_limit": "Too many open orders.",
   "realms_economy.reject.city_no_funds": "The town has no money left to buy.",
-  "realms_economy.market.price_short": "%s.%s",
   "realms_economy.market.none": "none",
   "realms_economy.market.city_sells": "Town sells",
   "realms_economy.market.city_buys": "Town buys",

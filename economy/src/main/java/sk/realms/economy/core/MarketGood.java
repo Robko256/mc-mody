@@ -21,20 +21,20 @@ public record MarketGood(String id, Category category, long basePrice, long targ
         if (basePrice <= 0 || targetStock <= 0 || dailyConsumption < 0) throw new IllegalArgumentException("Neplatný tovar " + id);
     }
 
-    /** Ilustračný katalóg Fázy 1 (12 tovarov, kotva: pšenica 1 €, robotník 15 € za deň). Čísla sa ladia v configu. */
+    /** Ilustračný katalóg Fázy 1 (12 tovarov, reálne eurá: pšenica 2 €, chlieb 6 €, robotník 80 € za deň). Čísla sa ladia v configu. */
     public static final List<MarketGood> DEFAULTS = List.of(
-            new MarketGood("minecraft:wheat", Category.FOOD, 100, 640, 64),
-            new MarketGood("minecraft:bread", Category.FOOD, 400, 320, 32),
-            new MarketGood("minecraft:carrot", Category.FOOD, 100, 480, 48),
-            new MarketGood("minecraft:potato", Category.FOOD, 100, 480, 48),
-            new MarketGood("minecraft:oak_log", Category.BUILDING, 200, 512, 48),
+            new MarketGood("minecraft:wheat", Category.FOOD, 200, 640, 64),
+            new MarketGood("minecraft:bread", Category.FOOD, 600, 320, 32),
+            new MarketGood("minecraft:carrot", Category.FOOD, 200, 480, 48),
+            new MarketGood("minecraft:potato", Category.FOOD, 200, 480, 48),
+            new MarketGood("minecraft:oak_log", Category.BUILDING, 400, 512, 48),
             new MarketGood("minecraft:cobblestone", Category.BUILDING, 100, 1280, 128),
-            new MarketGood("minecraft:bricks", Category.BUILDING, 500, 256, 16),
-            new MarketGood("minecraft:glass", Category.BUILDING, 200, 256, 16),
-            new MarketGood("minecraft:iron_ingot", Category.CRAFT, 800, 192, 12),
-            new MarketGood("minecraft:coal", Category.CRAFT, 200, 384, 32),
-            new MarketGood("minecraft:white_wool", Category.CRAFT, 300, 192, 12),
-            new MarketGood("minecraft:leather", Category.CRAFT, 500, 128, 8));
+            new MarketGood("minecraft:bricks", Category.BUILDING, 800, 256, 16),
+            new MarketGood("minecraft:glass", Category.BUILDING, 300, 256, 16),
+            new MarketGood("minecraft:iron_ingot", Category.CRAFT, 1200, 192, 12),
+            new MarketGood("minecraft:coal", Category.CRAFT, 300, 384, 32),
+            new MarketGood("minecraft:white_wool", Category.CRAFT, 500, 192, 12),
+            new MarketGood("minecraft:leather", Category.CRAFT, 1000, 128, 8));
 
     /** Zápis do configu: {@code id;KATEGÓRIA;základná cena v stotinách;cieľová zásoba;spotreba za deň}. */
     public String toConfig() {

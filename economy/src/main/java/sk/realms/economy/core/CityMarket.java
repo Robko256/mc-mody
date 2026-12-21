@@ -42,6 +42,8 @@ public final class CityMarket {
     public static final long MAX_UNITS = 36L * 64;
     /** Najvyššia cena za kus (stotiny zl.). */
     public static final long MAX_PRICE = 100_000_000L;
+    /** Jedno euro v stotinách; všetky ceny trhu sú jeho násobky. */
+    public static final long EURO = 100;
     /** Najmenej dní histórie, ktoré sa uchovajú aj pri menšom nastavení (7-dňový priemer pre fondy). */
     private static final int MIN_HISTORY = 8;
 
@@ -182,19 +184,27 @@ public final class CityMarket {
         double ratio = g.targetStock() / (double) Math.max(1, s);
         double f = Math.pow(ratio, r.elasticityPct() / 100.0);
         f = Math.max(r.minFactorPct() / 100.0, Math.min(r.maxFactorPct() / 100.0, f));
-        return Math.max(1, Math.round(g.basePrice() * f));
+        // Ceny sú vždy celé eurá (zakladateľ 21.12.: „nikde nemať centy“); vnútorne v stotinách kvôli kompatibilite.
+        return Math.max(EURO, Math.round(g.basePrice() * f / EURO) * EURO);
     }
 
-    /** Za koľko mesto predá kus pri zásobe {@code s}; 0 = mesto nemá. */
+    /** Polovica rozpätia mesta v celých eurách (pri lacnom tovare môže byť 0 – mesto predáva aj kupuje za strednú cenu). */
+    private static long halfSpread(long mid, MarketRules r) {
+        return Math.round(mid / (double) EURO * r.spreadBps() / 10_000.0) * EURO;
+    }
+
+    /** Za koľko mesto predá kus pri zásobe {@code s} (celé eurá); 0 = mesto nemá čo predať. */
     public static long askAt(MarketGood g, long s, MarketRules r) {
         if (s <= 0) return 0;
-        return ceilDiv(midAt(g, s, r) * (10_000 + r.spreadBps()), 10_000);
+        long mid = midAt(g, s, r);
+        return mid + halfSpread(mid, r);
     }
 
-    /** Za koľko mesto vykúpi kus pri zásobe {@code s}; 0 = mesto už nekupuje (sklad plný). */
+    /** Za koľko mesto vykúpi kus pri zásobe {@code s} (celé eurá); 0 = mesto už nekupuje (sklad plný). */
     public static long bidAt(MarketGood g, long s, MarketRules r) {
         if (s >= g.targetStock() * r.maxStockPct() / 100) return 0;
-        return Math.max(1, midAt(g, s, r) * (10_000 - r.spreadBps()) / 10_000);
+        long mid = midAt(g, s, r);
+        return Math.max(EURO, mid - halfSpread(mid, r));
     }
 
     public long mid(String good, MarketRules r) {
@@ -458,6 +468,7 @@ public final class CityMarket {
     public Result placeOrder(Ctx c, String owner, String account, String good, Side side, long units, long price) {
         MarketGood g = c.rules().good(good);
         if (g == null) return Result.fail(TxResult.Reject.NOT_ACCEPTED);
+        price = price / EURO * EURO; // cena objednávky v celých eurách
         if (units <= 0 || units > MAX_UNITS || price <= 0 || price > MAX_PRICE) return Result.fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
         if (!c.ledger().hasAccount(account)) return Result.fail(TxResult.Reject.UNKNOWN_ACCOUNT);
         if (ordersOf(owner).size() >= c.rules().maxOrders()) return Result.fail(TxResult.Reject.ORDER_LIMIT);

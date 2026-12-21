@@ -24,7 +24,7 @@ public record MarketRules(List<MarketGood> goods, int spreadBps, int elasticityP
                           int maxStockPct, int feeBps, int orderDays, int maxOrders, int npcSupplyPct, int reversionPct,
                           long cityBudget, long cityDebtLimit, int historyDays) {
     public static final MarketRules DEFAULTS = new MarketRules(MarketGood.DEFAULTS, 1000, 70, 30, 300, 300, 100, 7, 10, 80, 5,
-            5_000, 50_000, 28);
+            25_000, 250_000, 28);
 
     public MarketGood good(String id) {
         for (MarketGood g : goods) if (g.id().equals(id)) return g;

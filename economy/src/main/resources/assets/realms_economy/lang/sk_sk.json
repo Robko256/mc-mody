@@ -174,7 +174,6 @@
   "realms_economy.reject.no_goods": "Toľko tovaru nemáš.",
   "realms_economy.reject.order_limit": "Máš priveľa otvorených objednávok.",
   "realms_economy.reject.city_no_funds": "Mesto už nemá peniaze na výkup.",
-  "realms_economy.market.price_short": "%s,%s",
   "realms_economy.market.none": "nemá",
   "realms_economy.market.city_sells": "Mesto predá",
   "realms_economy.market.city_buys": "Mesto kúpi",

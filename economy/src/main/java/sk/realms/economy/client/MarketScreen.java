@@ -114,45 +114,29 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
         openOrders(ordersOpen);
     }
 
+    /** Cena za kus sa píše v celých eurách (bez centov). */
     static boolean validPriceText(String s) {
-        if (s.isEmpty()) return true;
-        int sep = 0;
-        int decimals = 0;
-        for (char ch : s.toCharArray()) {
-            if (ch == ',' || ch == '.') {
-                if (++sep > 1) return false;
-            } else if (Character.isDigit(ch)) {
-                if (sep == 1 && ++decimals > 2) return false;
-            } else {
-                return false;
-            }
-        }
-        return true;
+        return s.length() <= 7 && s.chars().allMatch(Character::isDigit);
     }
 
-    /** Cena za kus z políčka v stotinách (0 = prázdne). */
+    /** Napísaná cena v celých eurách → vnútorné stotiny. */
     static long parsePrice(String s) {
         if (s.isEmpty()) return 0;
-        String[] p = s.replace(',', '.').split("\\.", -1);
         try {
-            long whole = p[0].isEmpty() ? 0 : Long.parseLong(p[0]);
-            String frac = p.length > 1 ? (p[1] + "00").substring(0, 2) : "00";
-            return whole * 100 + Long.parseLong(frac);
+            return Long.parseLong(s) * 100;
         } catch (NumberFormatException e) {
             return 0;
         }
     }
 
-    /** Cena za kus (stotiny) ako text, napr. „2,10 zl.“. */
+    /** Cena s menou, vždy celé eurá (názov a symbol meny z kľúča realms_economy.currency). */
     static String price(long cents) {
-        String whole = CounterScreen.money(cents / 100).replaceAll("[^0-9 ]", "").trim();
-        // Názov a symbol meny z jedného miesta (kľúč realms_economy.currency), desatinný oddeľovač podľa jazyka.
-        return I18n.get("realms_economy.currency", I18n.get("realms_economy.market.price_short", whole, String.format("%02d", Math.abs(cents % 100))));
+        return CounterScreen.money(cents / 100);
     }
 
-    /** Cena bez meny (pre úzke stĺpce). */
+    /** Cena bez meny (pre úzke stĺpce), celé eurá. */
     static String priceShort(long cents) {
-        return I18n.get("realms_economy.market.price_short", cents / 100, String.format("%02d", Math.abs(cents % 100)));
+        return Long.toString(cents / 100);
     }
 
     static String changeText(long bps) {

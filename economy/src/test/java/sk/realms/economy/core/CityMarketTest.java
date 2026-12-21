@@ -46,7 +46,7 @@ class CityMarketTest {
 
     @Test
     void priceFollowsStock() {
-        MarketGood g = R.good(WHEAT);
+        MarketGood g = R.good(IRON);  // drahší tovar: pri lacnom je rozpätie v celých eurách 0
         long low = CityMarket.midAt(g, g.targetStock() / 4, R);
         long target = CityMarket.midAt(g, g.targetStock(), R);
         long high = CityMarket.midAt(g, g.targetStock() * 2, R);
@@ -60,18 +60,18 @@ class CityMarketTest {
 
     @Test
     void buyFromCityGoesToWarehouseAndRaisesPrice() {
-        long stock = market.stockOf(WHEAT);
-        long ask = market.ask(WHEAT, R);
-        CityMarket.Quote q = market.quoteBuy(WHEAT, 64, R);
-        CityMarket.Result r = market.buyNow(ctx(), aliceId, alice, WHEAT, 64, Long.MAX_VALUE);
+        long stock = market.stockOf(IRON);
+        long ask = market.ask(IRON, R);
+        CityMarket.Quote q = market.quoteBuy(IRON, 32, R);
+        CityMarket.Result r = market.buyNow(ctx(), aliceId, alice, IRON, 32, Long.MAX_VALUE);
         assertTrue(r.ok());
-        assertEquals(64, r.units());
+        assertEquals(32, r.units());
         assertEquals(q.amount(), r.amount());
         assertEquals(1_000 - r.amount(), state.ledger().balance(alice));
         assertEquals(r.amount(), state.ledger().balance(CityMarket.TREASURY));
-        assertEquals(64, market.warehouseOf(aliceId, WHEAT));
-        assertEquals(stock - 64, market.stockOf(WHEAT));
-        assertTrue(market.ask(WHEAT, R) > ask, "Nákup nezvýšil cenu");
+        assertEquals(32, market.warehouseOf(aliceId, IRON));
+        assertEquals(stock - 32, market.stockOf(IRON));
+        assertTrue(market.ask(IRON, R) > ask, "Nákup nezvýšil cenu");
         assertConsistent();
     }
 
@@ -149,20 +149,20 @@ class CityMarketTest {
 
     @Test
     void buyOrderEscrowIsExactAfterPartialFills() {
-        long price = market.bid(WHEAT, R) + 1;  // nad výkupom mesta, pod predajom mesta
-        CityMarket.Result order = market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 33, price);
+        long price = market.bid(IRON, R) + CityMarket.EURO;  // nad výkupom mesta, pod predajom mesta
+        CityMarket.Result order = market.placeOrder(ctx(), aliceId, alice, IRON, CityMarket.Side.BUY, 33, price);
         assertTrue(order.ok());
         assertEquals(33, order.rested());
         assertEquals(CityMarket.ceilDiv(33 * price, 100), state.ledger().balance(CityMarket.ESCROW));
         assertConsistent();
         // Bob predáva po častiach: dostane cenu objednávky Alice, nie nižší výkup mesta.
-        market.addToWarehouse(bobId, WHEAT, 40);
+        market.addToWarehouse(bobId, IRON, 40);
         for (int i = 0; i < 3; i++) {
-            CityMarket.Result s = market.sellNow(ctx(), bobId, bob, WHEAT, 7, 0);
+            CityMarket.Result s = market.sellNow(ctx(), bobId, bob, IRON, 7, 0);
             assertTrue(s.ok());
             assertConsistent();
         }
-        assertEquals(21, market.warehouseOf(aliceId, WHEAT));
+        assertEquals(21, market.warehouseOf(aliceId, IRON));
         long aliceBefore = state.ledger().balance(alice);
         CityMarket.Result cancel = market.cancel(ctx(), aliceId, order.orderId());
         assertTrue(cancel.ok());
@@ -183,17 +183,17 @@ class CityMarketTest {
         assertTrue(market.buyNow(ctx(), aliceId, alice, IRON, 1, Long.MAX_VALUE).ok());
         assertEquals(stock - 1, market.stockOf(IRON));
         for (int i = 1; i < R.maxOrders(); i++) {
-            assertTrue(market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 1, 1).ok());
+            assertTrue(market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 1, CityMarket.EURO).ok());
         }
-        assertEquals(TxResult.Reject.ORDER_LIMIT, market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 1, 1).reason());
+        assertEquals(TxResult.Reject.ORDER_LIMIT, market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 1, CityMarket.EURO).reason());
         assertEquals(TxResult.Reject.NO_OFFER, market.buyNow(ctx(), aliceId, alice, IRON, 1, 1).reason(), "Limit ceny nebol dodržaný");
         assertConsistent();
     }
 
     @Test
     void dailyBatchRecordsHistoryConsumesAndExpiresOrders() {
-        long price = market.bid(WHEAT, R) + 1;
-        assertTrue(market.placeOrder(ctx(), aliceId, alice, WHEAT, CityMarket.Side.BUY, 10, price).ok());
+        long price = market.bid(IRON, R) + CityMarket.EURO;
+        assertTrue(market.placeOrder(ctx(), aliceId, alice, IRON, CityMarket.Side.BUY, 10, price).ok());
         long stock = market.stockOf(WHEAT);
         assertTrue(market.buyNow(ctx(), bobId, bob, WHEAT, 100, Long.MAX_VALUE).ok());
         state.advanceTo(1, 7);

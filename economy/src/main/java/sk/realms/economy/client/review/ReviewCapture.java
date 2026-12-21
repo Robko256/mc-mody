@@ -225,7 +225,7 @@ public final class ReviewCapture {
             long ironPrice = (market.bid(iron, rules) + market.ask(iron, rules)) / 2;
             market.addToWarehouse(merchant.toString(), iron, 24);
             market.placeOrder(c, merchant.toString(), account, iron, CityMarket.Side.SELL, 24, ironPrice);
-            market.placeOrder(c, merchant.toString(), account, "minecraft:wheat", CityMarket.Side.BUY, 64, market.bid("minecraft:wheat", rules) + 15);
+            market.placeOrder(c, merchant.toString(), account, "minecraft:wheat", CityMarket.Side.BUY, 64, market.bid("minecraft:wheat", rules) + 100);
             player.getInventory().add(new ItemStack(Items.IRON_INGOT, 12));
             player.getInventory().add(new ItemStack(Items.WHEAT, 48));
         });
@@ -245,8 +245,8 @@ public final class ReviewCapture {
         marketSend(MarketRequest.SELL);
         guiShot("market_stall", "sold", "Predaných 32 ks pšenice z inventára (najvyššia ponuka: hráč alebo mesto)", null, "Hráč napíše 32 a stlačí „Predať“");
         button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:bread"));
-        typeMarket("20", "5,00");
-        guiShot("market_stall", "order_typing", "Objednávka kúpy: 20 chlebov po 5,00", null, "Hráč napíše 20 a cenu 5,00");
+        typeMarket("20", "5");
+        guiShot("market_stall", "order_typing", "Objednávka kúpy: 20 chlebov po 5 €", null, "Hráč napíše 20 a cenu 5");
         marketSend(MarketRequest.ORDER_BUY);
         guiShot("market_stall", "order_placed", "Objednávka kúpy čaká na trhovisku (peniaze zablokované)", null, "Hráč stlačí „Ponúknuť kúpu“");
         typeMarket("16", "");
