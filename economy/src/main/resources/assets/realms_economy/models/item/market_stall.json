@@ -6,7 +6,7 @@
 	],
 	"textures": {
 		"0": "realms_economy:block/market_stall_lower",
-		"1": "realms_economy:block/market_stall_upper",
+		"1": "realms_economy:block/market_stall_upper_red",
 		"particle": "realms_economy:block/market_stall_lower"
 	},
 	"elements": [

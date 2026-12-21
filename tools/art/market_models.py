@@ -185,7 +185,8 @@ def stall_lower_cubes():
     ]
 
 
-def stall_upper_cubes():
+def stall_upper_cubes(RED=RED, RED_DARK=RED_DARK):
+    """Vrch stánku vo farbe majiteľa: markíza, lem a vlajka. Štít s menom je prázdny – meno kreslí renderer."""
     def awning(face, f, c):
         # Pruhované plátno: pruhy idú od zadu dopredu, šev a mierny tieň.
         for y in range(f.h):
@@ -219,20 +220,34 @@ def stall_upper_cubes():
             f.put(x, 0, OAK_LIGHT)
 
     def sign(face, f, c):
-        if face in ("north", "south"):  # vývesný štít: zlatý klas na tmavom dreve s rámom
-            oak(f, vertical=False, base=SPRUCE)
-            f.bevel(0, 0, f.w, f.h, SPRUCE_HI, SPRUCE_DARK)
-            cx = f.w // 2
-            for y in range(1, f.h - 1):
-                f.put(cx, y, WHEAT[1])
-            for y in range(1, f.h - 2, 1):
-                f.put(cx - 1, y + (y % 2), WHEAT[0])
-                f.put(cx + 1, y + ((y + 1) % 2), WHEAT[2])
-            f.put(cx, 1, (250, 226, 140))
-            f.put(1, 1, GOLD_COIN[1])
-            f.put(f.w - 2, f.h - 2, GOLD_COIN[1])
+        if face in ("north", "south"):  # štít s menom majiteľa: svetlá doska v tmavom ráme (meno kreslí renderer)
+            for y in range(f.h):
+                for x in range(f.w):
+                    f.put(x, y, CREAM[(x * 3 + y * 5 + f.rng.randint(0, 1)) % 3])
+            f.bevel(0, 0, f.w, f.h, SPRUCE_DARK, SPRUCE_DARK)
+            for x in range(1, f.w - 1):
+                f.put(x, 1, RED[1])
+                f.put(x, f.h - 2, RED[1])
+            f.put(1, 1, BRASS_HI)
+            f.put(f.w - 2, 1, BRASS_HI)
         else:
             f.noise(SPRUCE)
+
+    def flag(face, f, c):  # vlajka v farbe stánku, viditeľná ponad rad stánkov
+        for y in range(f.h):
+            for x in range(f.w):
+                col = RED[(x + y) % 3]
+                if y in (0, f.h - 1):
+                    col = RED_DARK
+                if face in ("north", "south") and (x + y) % 5 == 0:
+                    col = tuple(min(255, v + 18) for v in col)
+                f.put(x, y, col)
+        if face in ("north", "south") and f.w > 4:
+            f.rect(f.w // 2 - 1, f.h // 2 - 1, f.w // 2 + 1, f.h // 2 + 1, GOLD_COIN[1])
+
+    def flag_pole(face, f, c):
+        f.noise(SPRUCE)
+        f.put(0, 0, BRASS_HI)
 
     def chain(face, f, c):
         for y in range(f.h):
@@ -267,9 +282,11 @@ def stall_upper_cubes():
         ("awning", [-1, 12, -2], [17, 13, 17], awning, tilt),
         ("valance", [-1, 9.5, -1.5], [17, 12, -0.5], valance, tilt),
         ("front_rail", [2, 7, 0], [14, 8, 2], rail, None),
-        ("chain_l", [5, 4, 0.75], [5.5, 7, 1.25], chain, None),
-        ("chain_r", [10.5, 4, 0.75], [11, 7, 1.25], chain, None),
-        ("sign", [4, 0.5, 0.5], [12, 4.5, 1.5], sign, None),
+        ("sign", [1, 13.25, 14.5], [14, 18.75, 15.5], sign, None),
+        ("sign_cap", [0.5, 18.75, 14.25], [14.5, 19.5, 15.75], rail, None),
+        ("flag_pole", [14.5, 13, 14.5], [15.5, 27, 15.5], flag_pole, None),
+        ("pole_cap", [14.25, 27, 14.25], [15.75, 27.75, 15.75], scale_pole, None),
+        ("flag", [7.5, 20.5, 14.75], [14.5, 26, 15.25], flag, None),
         ("scale_pole", [11, 0, 11], [12, 3, 12], scale_pole, None),
         ("beam", [8, 3, 11.25], [15, 3.5, 11.75], beam, None),
         ("string_l", [8.75, 1.5, 11.25], [9.25, 3, 11.75], string, None),
@@ -448,9 +465,81 @@ def board_upper_cubes():
     ]
 
 
+def board_big_cubes():
+    """Veľká nástenka 3×3 bloky: model je v strednom bloku (súradnice −16..32), zem je y = −16."""
+    lower = {n: fn for n, _, _, fn, _ in board_lower_cubes()}
+    upper = {n: fn for n, _, _, fn, _ in board_upper_cubes()}
+
+    def frame(face, f, c):
+        frame_paint(face, f)
+
+    def header(face, f, c):  # erbová tabuľa „Mestská nástenka“: červený štít so zlatým lemom a písmom
+        f.noise(RED)
+        if face != "north":
+            return
+        f.bevel(0, 0, f.w, f.h, BRASS_HI, BRASS_DARK)
+        for x in range(2, f.w - 2):
+            if (x * 7) % 5 not in (0,) and x % 4 != 3:
+                f.put(x, f.h // 2, GOLD_COIN[2])
+                if x % 2 == 0:
+                    f.put(x, f.h // 2 - 1, GOLD_COIN[1])
+        f.rect(f.w // 2 - 1, 1, f.w // 2 + 1, f.h - 1, CREAM[0])
+
+    def small_note(face, f, c):
+        f.noise(CREAM)
+        if face != "north":
+            return
+        writing(f, 1, 1, f.w - 1, f.h - 1)
+        f.put(f.w // 2, 0, IRON_HI)
+
+    def plinth(face, f, c):
+        stone(f, course=3)
+        if face == "up":
+            f.rect(0, 0, f.w, f.h, (176, 172, 162))
+
+    def beam(face, f, c):
+        oak(f, vertical=False, base=SPRUCE)
+        for x in range(f.w):
+            f.put(x, 0, SPRUCE_HI)
+
+    roof_l = {"axis": "x", "angle": -22.5, "origin": [8, 28.5, 8]}
+    roof_r = {"axis": "x", "angle": 22.5, "origin": [8, 28.5, 8]}
+    return [
+        ("plinth_l", [-15.5, -16, 4.5], [-8.5, -13, 11.5], plinth, None),
+        ("plinth_r", [24.5, -16, 4.5], [31.5, -13, 11.5], plinth, None),
+        ("post_l", [-14.5, -13, 6], [-9.5, 28, 10], post, None),
+        ("post_r", [25.5, -13, 6], [30.5, 28, 10], post, None),
+        ("beam", [-9.5, -9, 7], [25.5, -7, 9.5], beam, None),
+        ("frame", [-9.5, -6, 7], [25.5, 26, 9.5], frame, None),
+        ("cork", [-8, -4.5, 6.5], [24, 24.5, 7], cork, None),
+        ("header", [-3, 20, 6], [19, 24, 6.5], header, None),
+        ("price_list", [-7, 2, 6.25], [5, 18.5, 6.5], upper["price_list"], None),
+        ("graph_note", [7, 9.5, 6.25], [22.5, 18.5, 6.5], upper["graph_note"], None),
+        ("coin_note", [7, 0.5, 6.25], [14, 8, 6.5], lower["coin_note"], None),
+        ("notice", [15.5, 0, 6.25], [22.5, 8, 6.5], lower["notice"], None),
+        ("note_a", [-7, -3.5, 6.25], [-1, 1, 6.5], small_note, None),
+        ("note_b", [0.5, -3, 6.25], [5.5, 0.5, 6.5], small_note, None),
+        ("crate", [-1, -16, 2.5], [5, -12, 7], lower["crate"], None),
+        ("scroll", [6, -16, 3.5], [10, -14.5, 6.5], lower["scroll"], None),
+        ("roof_front", [-16, 28, 1], [32, 29, 8.25], upper["roof_front"], roof_l),
+        ("roof_back", [-16, 28, 7.75], [32, 29, 15], upper["roof_front"], roof_r),
+        ("ridge", [-16, 29, 7.25], [32, 30.5, 8.75], upper["ridge"], None),
+        ("finial_l", [-16, 30.5, 7.5], [-15, 32, 8.5], upper["finial_l"], None),
+        ("finial_r", [31, 30.5, 7.5], [32, 32, 8.5], upper["finial_l"], None),
+    ]
+
+STALL_COLORS = {
+    "red": (RED, RED_DARK),
+    "orange": ([(214, 112, 40), (226, 126, 52), (200, 100, 34)], (150, 70, 22)),
+    "yellow": ([(222, 186, 52), (232, 198, 70), (208, 172, 44)], (160, 128, 30)),
+    "green": ([(70, 130, 60), (82, 144, 70), (60, 116, 52)], (40, 84, 34)),
+    "blue": ([(52, 92, 170), (62, 104, 184), (46, 82, 154)], (30, 56, 110)),
+    "purple": ([(120, 64, 150), (134, 76, 164), (108, 56, 136)], (76, 38, 96)),
+}
+
 MODELS = {
     "market_stall_lower": (stall_lower_cubes, 64, "market_stall_lower", 3101),
-    "market_stall_upper": (stall_upper_cubes, 64, "market_stall_upper", 3102),
-    "notice_board_lower": (board_lower_cubes, 64, "notice_board_lower", 3103),
-    "notice_board_upper": (board_upper_cubes, 64, "notice_board_upper", 3104),
+    **{f"market_stall_upper_{name}": ((lambda p=p, d=d: stall_upper_cubes(p, d)), 64, f"market_stall_upper_{name}", 3102)
+       for name, (p, d) in STALL_COLORS.items()},
+    "notice_board_big": (board_big_cubes, 128, "notice_board_big", 3105),
 }

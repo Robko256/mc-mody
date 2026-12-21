@@ -10,6 +10,8 @@ public final class EconomyClient {
     }
 
     public static void init(IEventBus modBus) {
+        modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
+                event -> event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new));
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);

@@ -83,6 +83,8 @@ public final class EconomyContent {
             MarketStallBlock::new,
             p -> p.mapColor(MapColor.WOOD).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredItem<BlockItem> MARKET_STALL_ITEM = ITEMS.registerSimpleBlockItem(MARKET_STALL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MarketStallBlockEntity>> MARKET_STALL_BE =
+            BLOCK_ENTITIES.register("market_stall", () -> new BlockEntityType<>(MarketStallBlockEntity::new, Set.of(MARKET_STALL.get())));
     public static final DeferredBlock<NoticeBoardBlock> NOTICE_BOARD = BLOCKS.registerBlock("notice_board",
             NoticeBoardBlock::new,
             p -> p.mapColor(MapColor.WOOD).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion());

@@ -235,5 +235,8 @@
   "realms_economy.event.market_order_expired": "Objednávka na trhovisku vypršala.",
   "realms_economy.market.balance": "Zostatok: %s",
   "realms_economy.market.carried": "Pri sebe: %s ks",
-  "realms_economy.market.fee_line": "Poplatok %s platí predávajúci."
+  "realms_economy.market.fee_line": "Poplatok %s platí predávajúci.",
+  "container.realms_economy.market_stall_of": "Stánok: %s",
+  "realms_economy.market.stall_city": "Mestský stánok",
+  "realms_economy.market.stall_not_owner": "Prefarbiť môže len majiteľ stánku."
 }

@@ -114,6 +114,8 @@ def tall_item_model(root, name, lower_tex, upper_tex):
                 el["rotation"]["origin"][1] += dy
             for face in el["faces"].values():
                 face["texture"] = tex
+            if max(el["to"]) > 32:  # vlajka stánku by v predmete vyšla mimo rozsahu – ikona je bez nej
+                continue
             elements.append(el)
     for el in elements:
         for k in ("from", "to"):
@@ -137,6 +139,20 @@ def tall_item_model(root, name, lower_tex, upper_tex):
     (root / f"{MODEL_DIR}/item/{name}.json").write_text(json.dumps(model, indent="\t") + "\n")
 
 
+def big_item_model(root, name, block_model):
+    """Model predmetu veľkej nástenky 3×3: ten istý model bloku, v ruke a v inventári zmenšený."""
+    model = json.loads((root / f"{MODEL_DIR}/block/{block_model}.json").read_text())
+    model["display"] = {
+        "gui": {"rotation": [30, 225, 0], "translation": [0, -0.5, 0], "scale": [0.2, 0.2, 0.2]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.12, 0.12, 0.12]},
+        "fixed": {"rotation": [0, 0, 0], "translation": [0, -1, 0], "scale": [0.22, 0.22, 0.22]},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 1.5, 0], "scale": [0.14, 0.14, 0.14]},
+        "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -1, 0], "scale": [0.18, 0.18, 0.18]},
+        "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, -1, 0], "scale": [0.18, 0.18, 0.18]},
+    }
+    (root / f"{MODEL_DIR}/item/{name}.json").write_text(json.dumps(model, indent="\t") + "\n")
+
+
 def main():
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     art = root / "art/economy"
@@ -152,8 +168,8 @@ def main():
     for name in market_models.MODELS:
         print(name, bank.build_model(root, name, with_models)[:300].replace("\n", " "))
     if with_models:
-        tall_item_model(root, "market_stall", "market_stall_lower", "market_stall_upper")
-        tall_item_model(root, "notice_board", "notice_board_lower", "notice_board_upper")
+        tall_item_model(root, "market_stall", "market_stall_lower", "market_stall_upper_red")
+        big_item_model(root, "notice_board", "notice_board_big")
 
 
 if __name__ == "__main__":

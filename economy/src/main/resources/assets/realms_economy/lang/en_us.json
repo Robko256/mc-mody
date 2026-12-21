@@ -235,5 +235,8 @@
   "realms_economy.event.market_order_expired": "A market order expired.",
   "realms_economy.market.balance": "Balance: %s",
   "realms_economy.market.carried": "Carried: %s",
-  "realms_economy.market.fee_line": "Fee %s is paid by the seller."
+  "realms_economy.market.fee_line": "Fee %s is paid by the seller.",
+  "container.realms_economy.market_stall_of": "Stall: %s",
+  "realms_economy.market.stall_city": "Town stall",
+  "realms_economy.market.stall_not_owner": "Only the stall owner can recolor it."
 }

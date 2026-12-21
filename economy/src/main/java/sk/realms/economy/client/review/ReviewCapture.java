@@ -152,15 +152,20 @@ public final class ReviewCapture {
             command("fill " + (x - 2) + " -60 -3 " + (x + 2) + " -56 3 minecraft:air",
                     "setblock " + x + " -60 0 " + id + (facing ? "[facing=south]" : ""));
             if (tall) command("setblock " + x + " -59 0 " + id + "[facing=south,half=upper]");
+            boolean big = id.equals(EconomyContent.NOTICE_BOARD.getId());
+            if (big) {
+                BlockPos origin = new BlockPos(x, -60, 0);
+                server(srv -> sk.realms.economy.content.NoticeBoardBlock.placeAt(srv.overworld(), EconomyContent.NOTICE_BOARD.get(), origin, Direction.SOUTH));
+            }
             client("skryť HUD", mc -> mc.options.hideGui = true);
             // Dvojblok (bankomat) fotí z väčšej diaľky a menej zhora, aby bol celý v zábere.
-            double d = tall ? 3.4 : 2.2;
-            float pitch = tall ? 12 : 25;
+            double d = big ? 5.2 : tall ? 3.4 : 2.2;
+            float pitch = big ? 4 : tall ? 12 : 25;
             view(id, "south", "Pohľad z juhu", x + 0.5, 0.5 + d, 180, pitch);
             view(id, "east", "Pohľad z východu", x + 0.5 + d, 0.5, 90, pitch);
             view(id, "north", "Pohľad zo severu", x + 0.5, 0.5 - d, 0, pitch);
             view(id, "west", "Pohľad zo západu", x + 0.5 - d, 0.5, -90, pitch);
-            view(id, "top", "Šikmo zhora", x + 0.5 + d * 0.85, 0.5 + d * 0.85, 135, tall ? 30 : 40);
+            view(id, "top", "Šikmo zhora", x + 0.5 + d * 0.85, 0.5 + d * 0.85, 135, big ? 20 : tall ? 30 : 40);
         }
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
 
@@ -193,7 +198,7 @@ public final class ReviewCapture {
         command("fill 17 -60 5 27 -56 11 minecraft:air");
         server(srv -> {
             TallBlock.placeAt(srv.overworld(), EconomyContent.MARKET_STALL.get(), stall, Direction.SOUTH);
-            TallBlock.placeAt(srv.overworld(), EconomyContent.NOTICE_BOARD.get(), board, Direction.SOUTH);
+            sk.realms.economy.content.NoticeBoardBlock.placeAt(srv.overworld(), EconomyContent.NOTICE_BOARD.get(), board, Direction.SOUTH);
             ServerPlayer player = srv.getPlayerList().getPlayers().getFirst();
             EconomyService.sell(player, new ItemStack(Items.DIAMOND, 16));
             EconomyState state = EconomyService.state(srv);
@@ -269,6 +274,53 @@ public final class ReviewCapture {
         waitTicks(5);
         guiShot("notice_board", "rate", "Sadzba CB podľa inflácie košíka cien, s vysvetlením", null, "Hráč klikne „Sadzba CB“");
         client("zavrieť", mc -> mc.setScreen(null));
+        stallRow();
+    }
+
+    /** Rad piatich stánkov rôznych majiteľov a farieb: meno na štíte a ponúkaný tovar na pulte. */
+    private void stallRow() {
+        command("fill 15 -60 12 27 -54 22 minecraft:air");
+        String[][] owners = {
+                {"Kupec Matej", "blue", "minecraft:iron_ingot", "minecraft:coal"},
+                {"Pekárka Anna", "yellow", "minecraft:bread", "minecraft:wheat", "minecraft:carrot"},
+                {"", "red"},
+                {"Tkáč Juraj", "purple", "minecraft:white_wool", "minecraft:leather"},
+                {"Kamenár Ondrej", "green", "minecraft:cobblestone", "minecraft:bricks", "minecraft:glass"}};
+        server(srv -> {
+            EconomyState state = EconomyService.state(srv);
+            MarketRules rules = MarketService.rules();
+            CityMarket market = state.market();
+            for (int i = 0; i < owners.length; i++) {
+                BlockPos pos = new BlockPos(18 + i, -60, 14);
+                TallBlock.placeAt(srv.overworld(), EconomyContent.MARKET_STALL.get(), pos, Direction.SOUTH);
+                sk.realms.economy.content.MarketStallBlock.recolor(srv.overworld(), pos,
+                        sk.realms.economy.content.StallColor.valueOf(owners[i][1].toUpperCase(java.util.Locale.ROOT)));
+                if (owners[i][0].isEmpty()) continue;
+                java.util.UUID id = java.util.UUID.nameUUIDFromBytes(("review-" + owners[i][0]).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                String account = state.playerAccount(id, owners[i][0], EconomyService.day(srv)).id();
+                CityMarket.Ctx c = state.marketCtx(rules, state.lastProcessedDay(), 0);
+                for (int g = 2; g < owners[i].length; g++) {
+                    String good = owners[i][g];
+                    if (market.ordersOf(id.toString()).stream().anyMatch(o -> o.good().equals(good))) continue;
+                    market.addToWarehouse(id.toString(), good, 16);
+                    market.placeOrder(c, id.toString(), account, good, CityMarket.Side.SELL, 16, market.ask(good, rules));
+                }
+                if (srv.overworld().getBlockEntity(pos) instanceof sk.realms.economy.content.MarketStallBlockEntity be) {
+                    be.setOwner(id, owners[i][0]);
+                    be.refresh(srv.overworld());
+                }
+            }
+        });
+        waitTicks(10);
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        Identifier stallId = EconomyContent.MARKET_STALL.getId();
+        command("tp @a 20.5 -60 21.5 180 6");
+        waitTicks(30);
+        shot("block/market_stall/row", "Rad stánkov: meno majiteľa na štíte, farba podľa majiteľa, ponúkaný tovar na pulte", "world", stallId.toString(), null);
+        command("tp @a 19.5 -60 17.5 180 -4");
+        waitTicks(30);
+        shot("block/market_stall/sign", "Detail: štít s menom a tovar na pulte", "world", stallId.toString(), null);
+        client("zobraziť HUD", mc -> mc.options.hideGui = false);
     }
 
     private void typeMarket(String units, String price) {

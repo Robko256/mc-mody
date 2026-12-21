@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.content.EconomyContent;
+import sk.realms.economy.content.NoticeBoardBlock;
 import sk.realms.economy.content.TallBlock;
 import sk.realms.economy.core.CityMarket;
 import sk.realms.economy.core.EconomyState;
@@ -158,8 +159,17 @@ public final class MarketGameTests {
         BlockPos stall = BlockPos.ZERO;
         BlockPos board = new BlockPos(2, 0, 0);
         TallBlock.placeAt(helper.getLevel(), EconomyContent.MARKET_STALL.get(), helper.absolutePos(stall), Direction.SOUTH);
-        TallBlock.placeAt(helper.getLevel(), EconomyContent.NOTICE_BOARD.get(), helper.absolutePos(board), Direction.SOUTH);
+        NoticeBoardBlock.placeAt(helper.getLevel(), EconomyContent.NOTICE_BOARD.get(), helper.absolutePos(board), Direction.SOUTH);
         helper.assertTrue(helper.getBlockState(stall.above()).getValue(TallBlock.HALF) == DoubleBlockHalf.UPPER, "Vrch stánku chýba");
+        for (int part = 0; part < 9; part++) {
+            BlockPos p = NoticeBoardBlock.partPos(helper.absolutePos(board), Direction.SOUTH, part);
+            helper.assertTrue(helper.getLevel().getBlockState(p).is(EconomyContent.NOTICE_BOARD.get())
+                    && helper.getLevel().getBlockState(p).getValue(NoticeBoardBlock.PART) == part, "Nástenke chýba časť " + part);
+        }
+        BoardMenu topMenu = new BoardMenu(2, player(helper).getInventory(), ContainerLevelAccess.create(helper.getLevel(),
+                NoticeBoardBlock.originOf(NoticeBoardBlock.partPos(helper.absolutePos(board), Direction.SOUTH, 8),
+                        helper.getLevel().getBlockState(NoticeBoardBlock.partPos(helper.absolutePos(board), Direction.SOUTH, 8)))));
+        helper.assertTrue(topMenu.stillValid(player(helper)), "Nástenka z hornej časti neotvorí menu");
         ServerPlayer player = player(helper);
         MarketMenu menu = new MarketMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(stall.above())));
         helper.assertTrue(menu.stillValid(player), "Menu stánku z hornej polovice nie je platné");
