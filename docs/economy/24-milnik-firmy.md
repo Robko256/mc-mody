@@ -47,3 +47,9 @@ Zakladateľ: UI chaotické, register bude chaotický, blok má byť vyšší (ni
   - **firma so 4 záložkami**: Výsledok (prepínač toto obdobie / minulých 7 dní, 5 čísel, graf, veta), Peniaze (zostatky, vklad/výber so sumou na tlačidle, posledné pohyby), Ľudia, Údaje (licencia, imanie, založenie, terminál za poplatok, zatvorenie s potvrdením).
 - Vzor (záložky + kroky + karty) je podklad pre jednotný UI systém Economy (vlákno „Zjednotiť a sprehľadniť UI Economy“); register sa mu neskôr prispôsobí.
 - **Dohodnuté 21.12.** (zakladateľ schválil cenník v reálnych eurách bez centov), v configu `companies`: register 150 €, ľahká licencia 1 000 €, plná 50 000 €, min. imanie s.r.o. 5 000 €, a.s. 25 000 €, s plnou licenciou 500 000 €. Terminál 300 € je poplatok banky (config `bank.terminal_fee`), mení ho vlákno banky/meny. Starší config (bez `prices_version` = 2) sa pri štarte raz prepíše na nový cenník, takže existujúci svet netreba mazať.
+
+## Výplata miezd týždenne (zakladateľ 21.12.)
+- Sadzba mzdy ostáva za deň (robotník 80 €/deň), výplata je raz za obdobie výsledku (7 herných dní) za odpracované dni, zaúčtovaná v poslednom dni obdobia (patrí do jeho výsledku).
+- Rozpracované obdobie ukazuje mzdy, ktoré firma už dlhuje (zarobené, ešte nevyplatené).
+- Pri prepustení, zmene počtu/mzdy alebo zatvorení firmy sa odpracované dni vyplatia hneď.
+- Keď firma na výplatu nemá, NPC pracovníci odídu po 1 nevyplatenej výplate (config `unpaid_paydays_to_quit`); výsledok to vysvetlí vetou.

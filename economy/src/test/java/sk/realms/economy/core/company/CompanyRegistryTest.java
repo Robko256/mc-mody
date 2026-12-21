@@ -91,7 +91,7 @@ class CompanyRegistryTest {
     }
 
     @Test
-    void wagesDailyAndWeeklyReport() {
+    void wagesWeeklyAndReport() {
         Company c = found("Dielňa Alice", CompanyType.WORKSHOP, LegalForm.SINGLE_MEMBER_LLC, 300, "").company();
         reg.employ(c.id(), new Employment(bob, bob, false, 1, 10, 1), 1);
         // Tržba: zákazník zaplatí firme.
@@ -99,8 +99,8 @@ class CompanyRegistryTest {
         state.ledger().transfer(TxType.FEE, c.accountId(), "bank:city", 1, "", "", 2, 0);
         state.advanceTo(1, 7);
         for (long d = 2; d <= 8; d++) state.advanceTo(d, 7);
-        // Mzda sa platí na začiatku každého dňa: dni 1..8 = 8 × 10.
-        assertEquals(80, state.ledger().balance(bob));
+        // Sadzba za deň, výplata raz za obdobie: dni 1..7 = 7 × 10, vyplatené pri prechode na deň 8.
+        assertEquals(70, state.ledger().balance(bob));
         CompanyReport report = reg.lastReport(c.id()).orElseThrow();
         assertEquals(1, report.fromDay());
         assertEquals(7, report.toDay());
@@ -111,8 +111,9 @@ class CompanyRegistryTest {
         assertEquals(300, report.ownerNet());
         assertEquals(7, report.dailyProfit().size());
         assertEquals(CompanyReport.Verdict.PROFIT, report.verdict());
-        // Deň 8 už patrí do nového obdobia.
+        // Deň 8 už patrí do nového obdobia: rozpracované obdobie ukazuje zarobenú, ešte nevyplatenú mzdu.
         assertEquals(10, reg.currentPeriod(c.id(), 8).wages());
+        assertEquals(70, state.ledger().balance(bob));
         assertEquals(0, state.ledger().checksum());
     }
 
@@ -120,13 +121,15 @@ class CompanyRegistryTest {
     void unpaidNpcWorkersQuit() {
         Company c = found("Farma Alice", CompanyType.FARM, LegalForm.SOLE_TRADER, 0, "").company();
         state.ledger().openAccount("household:city:poor_cautious", sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "", 0);
+        reg.setRules(new CompanyRules(0, 200, 500, 2_000, 500, 10_000, 20, 50, 500, 1, 7, 7, false));
         reg.employ(c.id(), new Employment("household:city:poor_cautious", "household:city:poor_cautious", true, 3, 10, 1), 1);
-        state.advanceTo(1, 7);
-        state.advanceTo(2, 7);
+        for (long d = 1; d <= 7; d++) state.advanceTo(d, 7);
+        // Pred výplatou NPC ostávajú, aj keď firma nemá peniaze.
         assertEquals(1, reg.employees(c.id()).size());
-        state.advanceTo(3, 7);
+        state.advanceTo(8, 7);
+        // Výplata (deň 8) sa nepodarila → NPC odišli, výsledok obdobia hlási nezaplatené mzdy.
         assertTrue(reg.employees(c.id()).isEmpty());
-        assertEquals(CompanyReport.Verdict.UNPAID_WAGES, reg.currentPeriod(c.id(), 3).verdict());
+        assertEquals(CompanyReport.Verdict.UNPAID_WAGES, reg.lastReport(c.id()).orElseThrow().verdict());
     }
 
     @Test
