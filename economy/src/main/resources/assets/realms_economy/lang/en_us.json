@@ -515,5 +515,15 @@
   "realms_economy.ui.company.back": "◂ List",
   "realms_economy.board.more": "More goods » page %s/%s",
   "realms_economy.ui.atm.inventory": "Your inventory",
-  "realms_economy.counter.cash_line": "Cash (deposit and withdrawal) is at the City Bank."
+  "realms_economy.counter.cash_line": "Cash (deposit and withdrawal) is at the City Bank.",
+  "realms_economy.board.col_good": "Goods",
+  "realms_economy.board.graph_label": "Mid price",
+  "realms_economy.board.change_line": "Change over 7 days: %s",
+  "realms_economy.board.click_hint": "Click goods on the left to see their chart.",
+  "realms_economy.market.tab_trade": "Trade",
+  "realms_economy.market.tab_orders": "My orders",
+  "realms_economy.market.stored_label": "In market storage",
+  "realms_economy.market.carried_label": "Carried",
+  "realms_economy.market.pieces": "%s pcs",
+  "realms_economy.market.orders_count": "Open orders"
 }

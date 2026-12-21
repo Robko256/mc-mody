@@ -515,5 +515,15 @@
   "realms_economy.ui.company.back": "◂ Zoznam",
   "realms_economy.board.more": "Ďalšie tovary » strana %s/%s",
   "realms_economy.ui.atm.inventory": "Tvoj inventár",
-  "realms_economy.counter.cash_line": "Hotovosť (vklad a výber) je v Mestskej banke."
+  "realms_economy.counter.cash_line": "Hotovosť (vklad a výber) je v Mestskej banke.",
+  "realms_economy.board.col_good": "Tovar",
+  "realms_economy.board.graph_label": "Stredná cena",
+  "realms_economy.board.change_line": "Zmena za 7 dní: %s",
+  "realms_economy.board.click_hint": "Klikni na tovar vľavo a uvidíš jeho graf.",
+  "realms_economy.market.tab_trade": "Obchod",
+  "realms_economy.market.tab_orders": "Moje objednávky",
+  "realms_economy.market.stored_label": "V sklade trhoviska",
+  "realms_economy.market.carried_label": "Pri sebe",
+  "realms_economy.market.pieces": "%s ks",
+  "realms_economy.market.orders_count": "Otvorené objednávky"
 }
