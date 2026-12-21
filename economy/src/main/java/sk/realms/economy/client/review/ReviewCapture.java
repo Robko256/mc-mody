@@ -281,9 +281,11 @@ public final class ReviewCapture {
         companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.client.CompanyScreen.Page.STEP1));
         guiShot("company_registry", "step1", "Založenie, krok 1: typ firmy", null, "Hráč stlačí „+ Založiť novú firmu“");
         companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.client.CompanyScreen.Page.STEP1));
-        guiShot("company_registry", "step1_license", "Krok 1: typ s ľahkou licenciou (strážna služba)", null, "Hráč listuje typmi ▶");
+        guiShot("company_registry", "step1_license", "Krok 1: odvetvie Služby, typ s ľahkou licenciou (strážna služba)", null, "Hráč klikne na Služby a na typ");
         companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.client.CompanyScreen.Page.STEP2));
         guiShot("company_registry", "step2", "Založenie, krok 2: právna forma", null, "Hráč stlačí „Ďalej“");
+        companyClient(s -> s.chooseType(sk.realms.economy.core.company.CompanyType.MONEYLENDER, sk.realms.economy.client.CompanyScreen.Page.STEP2));
+        guiShot("company_registry", "step2_limited", "Krok 2: nebankovka – živnosť a 1-os. s.r.o. nie sú dovolené", null, "Hráč zvolil nebankovku");
         companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 100));
         guiShot("company_registry", "step3_short", "Krok 3: imanie pod minimom – tlačidlo nepustí ďalej", null, "Hráč zadá malé imanie");
         companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 600));

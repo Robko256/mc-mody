@@ -333,7 +333,7 @@
   "realms_economy.company.step1": "Typ",
   "realms_economy.company.step2": "Forma",
   "realms_economy.company.step3": "Meno, imanie",
-  "realms_economy.company.step1_q": "Čím sa bude firma živiť?",
+  "realms_economy.company.step1_q": "Vyber odvetvie a potom typ firmy:",
   "realms_economy.company.step2_q": "Akú právnu formu chceš?",
   "realms_economy.company.step3_name": "Meno firmy",
   "realms_economy.company.minimum_from": "Imanie najmenej (od)",
@@ -369,5 +369,10 @@
   "realms_economy.company.form_short.single_member_llc": "1-os. s.r.o.",
   "realms_economy.company.form_short.llc": "s.r.o.",
   "realms_economy.company.form_short.joint_stock": "a.s.",
-  "realms_economy.company.min_capital": "Minimálne imanie"
+  "realms_economy.company.min_capital": "Minimálne imanie",
+  "realms_economy.company.type_licensed": "%s · licencia",
+  "realms_economy.company.step2_q_for": "Vyber právnu formu pre: %s",
+  "realms_economy.company.form_not_for": "pre tento typ nie",
+  "realms_economy.company.liability_short_limited": "Ručíš len vkladom (imaním).",
+  "realms_economy.company.liability_short_full": "Ručíš celým majetkom, imanie netreba."
 }

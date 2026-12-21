@@ -333,7 +333,7 @@
   "realms_economy.company.step1": "Type",
   "realms_economy.company.step2": "Form",
   "realms_economy.company.step3": "Name, capital",
-  "realms_economy.company.step1_q": "What will the firm do?",
+  "realms_economy.company.step1_q": "Pick a sector, then a firm type:",
   "realms_economy.company.step2_q": "Which legal form?",
   "realms_economy.company.step3_name": "Firm name",
   "realms_economy.company.minimum_from": "Minimum capital (from)",
@@ -369,5 +369,10 @@
   "realms_economy.company.form_short.single_member_llc": "1-p. Ltd",
   "realms_economy.company.form_short.llc": "Ltd",
   "realms_economy.company.form_short.joint_stock": "PLC",
-  "realms_economy.company.min_capital": "Minimum capital"
+  "realms_economy.company.min_capital": "Minimum capital",
+  "realms_economy.company.type_licensed": "%s · licence",
+  "realms_economy.company.step2_q_for": "Pick a legal form for: %s",
+  "realms_economy.company.form_not_for": "not for this type",
+  "realms_economy.company.liability_short_limited": "You are liable only up to your capital.",
+  "realms_economy.company.liability_short_full": "You are fully liable, no capital needed."
 }

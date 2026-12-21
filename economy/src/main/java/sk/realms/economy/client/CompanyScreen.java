@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.CompanyCategory;
 import sk.realms.economy.core.company.CompanyReport;
 import sk.realms.economy.core.company.CompanyStatus;
 import sk.realms.economy.core.company.CompanyType;
@@ -75,10 +76,6 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
     // Založenie
     private Button stepPrev;
     private Button stepNext;
-    private Button typePrev;
-    private Button typeNext;
-    private Button formPrev;
-    private Button formNext;
     private EditBox nameBox;
     private EditBox capitalBox;
     private Button foundButton;
@@ -151,10 +148,6 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
         // Založenie: spoločné tlačidlá krokov
         stepPrev = button(Component.translatable("realms_economy.company.prev"), b -> stepBack(), x + 8, y + 184, 76, 18);
         stepNext = button(Component.translatable("realms_economy.company.next"), b -> stepForward(), x + 172, y + 184, 76, 18);
-        typePrev = button(Component.literal("◀"), b -> { typeIndex--; formIndex = 0; refresh(); }, x + 10, y + 64, 20, 20);
-        typeNext = button(Component.literal("▶"), b -> { typeIndex++; formIndex = 0; refresh(); }, x + 226, y + 64, 20, 20);
-        formPrev = button(Component.literal("◀"), b -> { formIndex--; refresh(); }, x + 10, y + 64, 20, 20);
-        formNext = button(Component.literal("▶"), b -> { formIndex++; refresh(); }, x + 226, y + 64, 20, 20);
         nameBox = edit(x + 10, y + 52, 236, 32, Component.translatable("realms_economy.company.name_hint"), false);
         capitalBox = edit(x + 10, y + 90, 90, 9, Component.translatable("realms_economy.bank.amount_hint"), true);
         foundButton = button(Component.empty(), b -> found(), x + 108, y + 184, 140, 18);
@@ -377,6 +370,28 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
                 }
             }
             CompanySnapshot s = menu.snapshot();
+            if (page == Page.STEP1) {
+                List<CompanyCategory> cats = categories();
+                int ci = listRow(rx, ry, 8, 112, cats.size());
+                if (ci >= 0) {
+                    chooseType(typesOf(cats.get(ci)).getFirst(), Page.STEP1);
+                    return true;
+                }
+                List<CompanyType> types = typesOf(type().category());
+                int ti = listRow(rx, ry, 116, 248, types.size());
+                if (ti >= 0) {
+                    chooseType(types.get(ti), Page.STEP1);
+                    return true;
+                }
+            }
+            if (page == Page.STEP2) {
+                int fi = formAt(rx, ry);
+                if (fi >= 0 && forms().contains(LegalForm.values()[fi])) {
+                    formIndex = forms().indexOf(LegalForm.values()[fi]);
+                    refresh();
+                    return true;
+                }
+            }
             if (page == Page.HOME && s != null) {
                 int i = cardAt(rx, ry, s);
                 if (i >= 0) {
@@ -386,6 +401,37 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private static final int LIST_Y = 54;
+    private static final int LIST_ROW = 14;
+    private static final int FORM_Y = 54;
+    private static final int FORM_H = 29;
+
+    private static List<CompanyCategory> categories() {
+        List<CompanyCategory> out = new ArrayList<>();
+        for (CompanyType t : foundable()) if (!out.contains(t.category())) out.add(t.category());
+        return out;
+    }
+
+    private static List<CompanyType> typesOf(CompanyCategory c) {
+        List<CompanyType> out = new ArrayList<>();
+        for (CompanyType t : foundable()) if (t.category() == c) out.add(t);
+        return out;
+    }
+
+    /** Riadok zoznamu (kategórie alebo typy) pod myšou, inak -1. */
+    private static int listRow(int rx, int ry, int x1, int x2, int count) {
+        if (rx < x1 || rx >= x2 || ry < LIST_Y) return -1;
+        int i = (ry - LIST_Y) / LIST_ROW;
+        return i < count && (ry - LIST_Y) % LIST_ROW < LIST_ROW - 2 ? i : -1;
+    }
+
+    /** Karta právnej formy pod myšou (ordinal {@link LegalForm}), inak -1. */
+    private static int formAt(int rx, int ry) {
+        if (rx < 8 || rx >= 248 || ry < FORM_Y) return -1;
+        int i = (ry - FORM_Y) / FORM_H;
+        return i < LegalForm.values().length && (ry - FORM_Y) % FORM_H < FORM_H - 3 ? i : -1;
     }
 
     private int cardAt(int rx, int ry, CompanySnapshot s) {
@@ -435,13 +481,6 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
         stepPrev.visible = wizard();
         stepNext.visible = page == Page.STEP1 || page == Page.STEP2;
         stepNext.active = s != null && !(type() == CompanyType.BANK && !s.banksEnabled());
-        typePrev.visible = page == Page.STEP1;
-        typeNext.visible = page == Page.STEP1;
-        boolean manyForms = forms().size() > 1;
-        formPrev.visible = page == Page.STEP2;
-        formNext.visible = page == Page.STEP2;
-        formPrev.active = manyForms;
-        formNext.active = manyForms;
         nameBox.visible = page == Page.STEP3;
         capitalBox.visible = page == Page.STEP3;
         foundButton.visible = page == Page.STEP3;
@@ -584,9 +623,31 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
                     if (i % 2 == 0) g.fill(x0 + 8, y0 + REG_Y + i * 11 - 1, x0 + 248, y0 + REG_Y + i * 11 + 10, PAPER_ROW);
                 }
             }
-            case STEP1, STEP2 -> {
-                box(g, x0 + 34, y0 + 56, x0 + 222, y0 + 92);
-                box(g, x0 + 8, y0 + 98, x0 + 248, y0 + 176);
+            case STEP1 -> {
+                List<CompanyCategory> cats = categories();
+                int hc = listRow(rx, ry, 8, 112, cats.size());
+                for (int i = 0; i < cats.size(); i++) {
+                    boolean on = cats.get(i) == type().category();
+                    listCell(g, x0 + 8, y0 + LIST_Y + i * LIST_ROW, 104, on, hc == i);
+                }
+                List<CompanyType> types = typesOf(type().category());
+                int ht = listRow(rx, ry, 116, 248, types.size());
+                for (int i = 0; i < types.size(); i++) {
+                    listCell(g, x0 + 116, y0 + LIST_Y + i * LIST_ROW, 132, types.get(i) == type(), ht == i);
+                }
+                box(g, x0 + 8, y0 + 142, x0 + 248, y0 + 180);
+            }
+            case STEP2 -> {
+                int hf = formAt(rx, ry);
+                for (LegalForm f : LegalForm.values()) {
+                    int cy = y0 + FORM_Y + f.ordinal() * FORM_H;
+                    boolean allowed = forms().contains(f);
+                    boolean on = allowed && f == form();
+                    g.fill(x0 + 8, cy, x0 + 248, cy + FORM_H - 3, on ? ACCENT : (allowed && hf == f.ordinal() ? BRASS : BRASS_DARK));
+                    g.fill(x0 + 9, cy + 1, x0 + 247, cy + FORM_H - 4,
+                            !allowed ? PAPER_DARK : (on ? PAPER_HOVER : (hf == f.ordinal() ? PAPER_HOVER : PAPER_ROW)));
+                    if (on) g.fill(x0 + 9, cy + 1, x0 + 12, cy + FORM_H - 4, ACCENT);
+                }
             }
             case STEP3 -> box(g, x0 + 8, y0 + 108, x0 + 248, y0 + 172);
             case RESULT -> {
@@ -603,6 +664,13 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
             case INFO -> box(g, x0 + 8, y0 + 58, x0 + 248, y0 + 128);
             default -> { }
         }
+    }
+
+    /** Bunka zoznamu na výber: zvolená má zelený okraj a pásik, pod myšou svetlejšia. */
+    private static void listCell(GuiGraphicsExtractor g, int x, int y, int w, boolean selected, boolean hover) {
+        g.fill(x, y, x + w, y + LIST_ROW - 2, selected ? ACCENT : (hover ? BRASS : BRASS_DARK));
+        g.fill(x + 1, y + 1, x + w - 1, y + LIST_ROW - 3, selected || hover ? PAPER_HOVER : PAPER_ROW);
+        if (selected) g.fill(x + 1, y + 1, x + 4, y + LIST_ROW - 3, ACCENT);
     }
 
     private static void box(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2) {
@@ -733,33 +801,39 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
         LicenseKind license = type.requiredLicense();
         switch (page) {
             case STEP1 -> {
-                g.text(font, Component.translatable("realms_economy.company.step1_q"), 10, 42, ACCENT, false);
-                centered(g, Component.translatable(type.translationKey()), 128, 61, 180, INK);
-                centered(g, Component.translatable(type.category().translationKey()), 128, 72, 180, INK_SOFT);
-                CompanyType[] all = foundable();
-                Component n = Component.translatable("realms_economy.company.page", Math.floorMod(typeIndex, all.length) + 1, all.length);
-                centered(g, n, 128, 82, 180, INK_SOFT);
-                kvRow(g, "realms_economy.company.terms_license", Component.translatable(license.translationKey()).getString(), 104);
-                kvRow(g, "realms_economy.company.minimum_from", CounterScreen.money(minCapital(s, type, type.allowedForms().iterator().next())), 116);
-                kvRow(g, "realms_economy.company.terms_fees", CounterScreen.money(fees(s, type)), 128);
+                g.text(font, Component.translatable("realms_economy.company.step1_q"), 10, 41, ACCENT, false);
+                List<CompanyCategory> cats = categories();
+                for (int i = 0; i < cats.size(); i++) {
+                    boolean on = cats.get(i) == type.category();
+                    text(g, Component.translatable(cats.get(i).translationKey()), 14, LIST_Y + i * LIST_ROW + 2, 96, on ? INK : INK_SOFT);
+                }
+                List<CompanyType> types = typesOf(type.category());
+                for (int i = 0; i < types.size(); i++) {
+                    CompanyType t = types.get(i);
+                    Component name = t.requiredLicense() == LicenseKind.NONE ? Component.translatable(t.translationKey())
+                            : Component.translatable("realms_economy.company.type_licensed", Component.translatable(t.translationKey()));
+                    text(g, name, 122, LIST_Y + i * LIST_ROW + 2, 124, t == type ? INK : INK_SOFT);
+                }
                 if (type == CompanyType.BANK && !s.banksEnabled()) {
-                    wrap(g, Component.translatable("realms_economy.company.bank_later"), 14, 144, 228, RED, 3);
-                } else if (license != LicenseKind.NONE) {
-                    wrap(g, Component.translatable("realms_economy.company.needs_license",
-                            Component.translatable(license.translationKey()), CounterScreen.money(licenseFee(s, type))), 14, 144, 228, INK_SOFT, 3);
+                    wrap(g, Component.translatable("realms_economy.company.bank_later"), 14, 147, 228, RED, 3);
                 } else {
-                    wrap(g, Component.translatable("realms_economy.company.no_license"), 14, 144, 228, INK_SOFT, 3);
+                    kvRow(g, "realms_economy.company.terms_license", Component.translatable(license.translationKey()).getString(), 146);
+                    kvRow(g, "realms_economy.company.minimum_from", CounterScreen.money(minCapital(s, type, forms().getFirst())), 157);
+                    kvRow(g, "realms_economy.company.terms_fees", CounterScreen.money(fees(s, type)), 168);
                 }
             }
             case STEP2 -> {
-                g.text(font, Component.translatable("realms_economy.company.step2_q"), 10, 42, ACCENT, false);
-                centered(g, Component.translatable(form.translationKey()), 128, 62, 180, INK);
-                centered(g, Component.translatable("realms_economy.company.chosen", Component.translatable(type.translationKey())), 128, 76, 180, INK_SOFT);
-                wrap(g, Component.translatable(form.limitedLiability() ? "realms_economy.company.liability_limited"
-                        : "realms_economy.company.liability_full"), 14, 104, 228, INK, 2);
-                kvRow(g, "realms_economy.company.min_capital", CounterScreen.money(minCapital(s, type, form)), 128);
-                if (forms().size() < LegalForm.values().length) {
-                    wrap(g, Component.translatable("realms_economy.company.forms_limited", forms().size()), 14, 144, 228, INK_SOFT, 3);
+                Component q = Component.translatable("realms_economy.company.step2_q_for", Component.translatable(type.translationKey()));
+                text(g, q, 10, 41, 236, ACCENT);
+                for (LegalForm f : LegalForm.values()) {
+                    int y = FORM_Y + f.ordinal() * FORM_H;
+                    boolean allowed = forms().contains(f);
+                    String min = allowed ? Component.translatable("realms_economy.company.minimum", CounterScreen.money(minCapital(s, type, f))).getString()
+                            : Component.translatable("realms_economy.company.form_not_for").getString();
+                    text(g, Component.translatable(f.translationKey()), 16, y + 4, 228 - font.width(min) - 16, allowed ? INK : INK_SOFT);
+                    g.text(font, min, 242 - font.width(min), y + 4, allowed ? INK : INK_SOFT, false);
+                    text(g, Component.translatable(f.limitedLiability() ? "realms_economy.company.liability_short_limited"
+                            : "realms_economy.company.liability_short_full"), 16, y + 15, 226, INK_SOFT);
                 }
             }
             case STEP3 -> {
