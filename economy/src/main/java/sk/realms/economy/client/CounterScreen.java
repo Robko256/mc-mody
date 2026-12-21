@@ -43,6 +43,8 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         super.init();
         actionButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.counter.action"), b -> click(CounterMenu.BUTTON_INPUT))
                 .bounds(leftPos + 150, topPos + 16, 90, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("realms_economy.counter.city"), b -> CityScreen.request())
+                .bounds(leftPos + 156, topPos + 146, 86, 16).build());
         refreshButtons();
     }
 

@@ -35,6 +35,12 @@ public final class EconomyNetwork {
                 menu.typedPrice(sp, payload.amount());
             }
         });
+        registrar.playToServer(CityRequest.TYPE, CityRequest.STREAM_CODEC, (payload, context) -> {
+            if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection.hasChannel(CitySnapshot.TYPE)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, sk.realms.economy.world.NpcService.snapshot(sp.level().getServer()));
+            }
+        });
+        registrar.playToClient(CitySnapshot.TYPE, CitySnapshot.STREAM_CODEC, (payload, context) -> sk.realms.economy.client.CityScreen.accept(payload));
         registrar.playToClient(TerminalSnapshot.TYPE, TerminalSnapshot.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof TerminalMenu menu && menu.containerId == payload.containerId()) {
                 menu.applySnapshot(payload);

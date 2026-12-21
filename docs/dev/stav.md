@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-21 – Fáza 1: NPC ekonomika (vetva `claude/project-thread-e5yn90`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/26](../economy/26-milnik-npc-ekonomika.md).
+**Zmeny:** balík `npc/` (12 skupín domácností, Kupecká banka, 8 NPC firiem z konceptu burzy, denná a 7-dňová dávka, rozhrania `MarketPort`, `BankOffer`, dočasné `FirmRecord`), `world/NpcSavedData` + `NpcCodecs` (samostatný súbor), `config/NpcConfig` (`realms_economy-npc.toml`), `world/NpcService` (dávka po CB a banke), obrazovka `client/CityScreen` + payloady `CityRequest`/`CitySnapshot`, tlačidlo „Ekonomika mesta“ v pokladni CB, TxType `NPC_*`, scéna snímok `REVIEW_SCENE=npc`.
+**Testy:** JUnit 47/47 (nové `NpcEconomyTest` 8: súčet = 0, rok stability, presun vkladov, trhový index, vznik a krach firmy, uloženie), GameTesty 14/14 (nový `npc_city_economy`), build OK.
+**Ďalší krok:** po zlúčení PR 6 napojiť NPC firmy na register firiem a spoločné TxType; trh napojiť cez `MarketPort`.
+
 ## 2026-12-21 – míľnik 2, 2. kolo pripomienok (vetva `claude/project-thread-fi98at`, PR #4)
 **Stav:** zapracované a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie; potom návrh budovy CB.
 **Zmeny:** oprava ikony bankomatu (model predmetu v rozsahu −16..32 + JUnit kontrola), `content/CardColor` a farba v `CardData` (6 farieb, `custom_model_data` + select model), prepážka bez hotovosti (karta, prefarbenie, terminál, ohlásený výber, podmienky banky), hotovosť len v bankomate, terminál len napísaná cena.

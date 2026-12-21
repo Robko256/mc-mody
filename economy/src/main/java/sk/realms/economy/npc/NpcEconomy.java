@@ -161,6 +161,7 @@ public final class NpcEconomy {
     }
 
     public void onNewDay(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        lastProcessedDay = Math.max(lastProcessedDay, day);
         ensureAccounts(ledger, day);
         if (!seeded) seed(ledger, events, rules, day);
         Random rnd = new Random(SEED_BASE ^ (day * 0x9E3779B97F4A7C15L));
