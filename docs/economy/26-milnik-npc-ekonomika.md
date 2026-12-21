@@ -28,7 +28,7 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 1. **Veľkosť mesta:** 200 domácností (120 / 60 / 20), mzdy 6 / 14 / 30 € za deň. Zamestnanosť sa ustáli okolo 70 %, potreby sú naplnené na ~99 %.
 2. ~~Zakladajúce firmy nekrachujú~~ – nahradené rozhodnutím o postupnom krachu.
 3. Firma drží rezervu na 5 dní nákladov, dividenda je 80 % prebytku nad ňou a nevypláca sa v ťažkostiach.
-4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka bez výnosu z úverov znižuje úrok z vkladov (až na 0), aby si nejedla kapitál; núdzový úver CB spláca, keď má kapitál nad cieľom.
+4. ~~Banky požičiavajú len z kapitálu~~ – nahradené rozhodnutím o úveroch z vkladov. Banka s nízkymi rezervami zvyšuje úrok z vkladov (bojuje o vklady), banka s dostatkom rezerv a bez výnosu z úverov ho znižuje (až na 0), aby si nejedla kapitál; v pokojnom meste tak banka sama od seba nekrachuje (overené 720 dní pri súčasných aj navrhnutých cenách); núdzový úver CB spláca, keď má kapitál nad cieľom.
 5. **Počiatočný majetok mesta** vznikne raz pri prvom dni (úspory domácností, kapitál firiem a bánk, spolu ~41 000 €), zapíše sa verejne.
 6. Úrok bánk sa udáva za 7 dní (Mestská 0,10 %, Kupecká 0,25 %).
 
