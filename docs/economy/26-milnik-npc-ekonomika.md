@@ -34,3 +34,6 @@ Stav k 2026-12-21. Vetva `claude/project-thread-e5yn90`. Čísla sú ilustračn�
 
 ## Po zlúčení PR 6 (firmy)
 NPC firmy sa zapíšu do spoločného registra ako `OwnerKind.NPC` cez `registerNpc(...)`; typy transakcií prejdú na spoločné `WAGE`, `LOAN`, `LOAN_REPAYMENT`, `INTEREST`, `DIVIDEND`, `COMPANY_CAPITAL`. Účty (`company:<id>`, `household:city:<trieda>_<povaha>`) sa nemenia.
+
+## Po zlúčení vlákna meny (diamantový štandard)
+Parita 1 diamant = 10 €, kniha v celých eurách (NPC už účtuje v celých eurách; centy sú len vnútorná presnosť cien). Počiatočný majetok mesta 41 000 € kryje rezerva CB 1 640 diamantov (40 %). Založenie mesta (`NPC_SEED`) prejde na `CentralBank.issueEndowment`; pri zmene majetku mesta treba sumu oznámiť vláknu meny. Mzdy a ceny NPC sa napoja na cenník z vlákna trhu cez `MarketPort`.
