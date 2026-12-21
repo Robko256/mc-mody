@@ -3,34 +3,44 @@ package sk.realms.economy.core;
 import java.util.Map;
 import java.util.UUID;
 
+import sk.realms.economy.core.company.CompanyRegistry;
+
 /**
  * Celý ekonomický stav sveta (účtovná kniha, centrálna banka, denník udalostí). Bez závislosti na Minecrafte,
  * aby sa dal testovať v JUnit. V hre ho drží {@code EconomySavedData}.
  */
 public final class EconomyState {
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
 
     private final Ledger ledger;
     private final CentralBank centralBank;
     private final EventJournal events;
     private final CommercialBank cityBank;
     private final CityMarket market;
+    private final CompanyRegistry companies;
     private long lastProcessedDay;
 
     public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank, long lastProcessedDay) {
-        this(ledger, centralBank, events, cityBank, new CityMarket(), MarketRules.DEFAULTS, lastProcessedDay);
+        this(ledger, centralBank, events, cityBank, new CityMarket(), MarketRules.DEFAULTS, new CompanyRegistry(), lastProcessedDay);
     }
 
-    /** Míľnik 3: s mestským trhom (svet zo schémy 1–2 dostane nový trh so zásobou v rovnováhe). */
+    public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank,
+                        CompanyRegistry companies, long lastProcessedDay) {
+        this(ledger, centralBank, events, cityBank, new CityMarket(), MarketRules.DEFAULTS, companies, lastProcessedDay);
+    }
+
+    /** Míľnik 3: s mestským trhom (svet zo schémy 1–2 dostane nový trh so zásobou v rovnováhe) a registrom firiem. */
     public EconomyState(Ledger ledger, CentralBank centralBank, EventJournal events, CommercialBank cityBank, CityMarket market,
-                        MarketRules marketRules, long lastProcessedDay) {
+                        MarketRules marketRules, CompanyRegistry companies, long lastProcessedDay) {
         this.ledger = ledger;
         this.centralBank = centralBank;
         this.events = events;
         this.cityBank = cityBank;
         this.market = market;
+        this.companies = companies;
         this.lastProcessedDay = lastProcessedDay;
         cityBank.ensureAccounts(ledger, lastProcessedDay);
+        companies.attach(ledger, events);
         market.ensure(ledger, marketRules, lastProcessedDay);
     }
 
@@ -43,7 +53,7 @@ public final class EconomyState {
     }
 
     public static EconomyState fresh(int baseRateBps, BankRules rules, MarketRules marketRules) {
-        return new EconomyState(new Ledger(), new CentralBank(baseRateBps), new EventJournal(), newCityBank(rules), new CityMarket(), marketRules, 0);
+        return new EconomyState(new Ledger(), new CentralBank(baseRateBps), new EventJournal(), newCityBank(rules), new CityMarket(), marketRules, new CompanyRegistry(), 0);
     }
 
     /** Mestská banka nového sveta (alebo sveta z míľnika 1 bez bánk) s počiatočnou zásobou mincí v trezore. */
@@ -66,6 +76,8 @@ public final class EconomyState {
         return new CityMarket.Ctx(ledger, events, centralBank, rules, day, time);
     }
     public long lastProcessedDay() { return lastProcessedDay; }
+    /** Register firiem (hráčske aj NPC firmy), {@link sk.realms.economy.api.CompanyApi}. */
+    public CompanyRegistry companies() { return companies; }
 
     /** Vráti účet hráča; pri prvom použití ho otvorí (jeden hráč = jeden účet, nikdy duplicitný). */
     public Account playerAccount(UUID player, String name, long day) {
@@ -104,6 +116,7 @@ public final class EconomyState {
             if (lastProcessedDay % Math.max(1, periodDays) == 0) {
                 centralBank.reviewRate(events, lastProcessedDay, market.inflationBps(periodDays), rateRules);
             }
+            companies.onNewDay(lastProcessedDay);
             processed++;
         }
         return processed;

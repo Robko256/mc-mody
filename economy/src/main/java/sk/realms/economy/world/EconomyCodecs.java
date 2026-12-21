@@ -230,7 +230,7 @@ public final class EconomyCodecs {
     });
 
     private record StateData(int schema, Ledger ledger, CentralBank cb, EventJournal events, Optional<CommercialBank> bank,
-                             Optional<CityMarket> market, long lastDay) {
+                             Optional<CityMarket> market, long lastDay, Optional<sk.realms.economy.core.company.CompanyRegistry> companies) {
     }
 
     public static final Codec<EconomyState> STATE = RecordCodecBuilder.<StateData>create(i -> i.group(
@@ -242,11 +242,14 @@ public final class EconomyCodecs {
             BANK.optionalFieldOf("city_bank").forGetter(StateData::bank),
             // Schéma 1–2 trh nemá – vznikne nový mestský trh so zásobou v rovnováhe.
             MARKET.optionalFieldOf("city_market").forGetter(StateData::market),
-            Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay)
+            Codec.LONG.optionalFieldOf("last_day", 0L).forGetter(StateData::lastDay),
+            // Svet bez firiem (míľnik 1–2) dostane prázdny register.
+            CompanyCodecs.REGISTRY.optionalFieldOf("companies").forGetter(StateData::companies)
     ).apply(i, StateData::new)).xmap(
             d -> new EconomyState(d.ledger(), d.cb(), d.events(),
                     d.bank().orElseGet(() -> EconomyState.newCityBank(EconomyConfig.bankRules())),
-                    d.market().orElseGet(CityMarket::new), EconomyConfig.marketRules(), d.lastDay()),
+                    d.market().orElseGet(CityMarket::new), EconomyConfig.marketRules(),
+                    d.companies().orElseGet(sk.realms.economy.core.company.CompanyRegistry::new), d.lastDay()),
             s -> new StateData(EconomyState.SCHEMA_VERSION, s.ledger(), s.centralBank(), s.events(), Optional.of(s.cityBank()),
-                    Optional.of(s.market()), s.lastProcessedDay()));
+                    Optional.of(s.market()), s.lastProcessedDay(), Optional.of(s.companies())));
 }

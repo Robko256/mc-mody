@@ -290,7 +290,10 @@ public final class BankService {
         CardData card = findCard(payer);
         if (card == null) return fail(TxResult.Reject.CARD_INVALID);
         Account account = EconomyService.account(payer);
-        String merchantAccount = Ledger.playerAccountId(java.util.UUID.fromString(data.owner()));
+        // Terminál firmy: platba ide na účet firmy (tržba), inak na účet hráča – majiteľa terminálu.
+        String merchantAccount = state.companies().terminalCompany(data.id())
+                .map(sk.realms.economy.core.company.Company::accountId)
+                .orElse(Ledger.playerAccountId(java.util.UUID.fromString(data.owner())));
         if (!state.ledger().hasAccount(merchantAccount)) {
             state.playerAccount(java.util.UUID.fromString(data.owner()), data.ownerName(), day(payer));
         }

@@ -11,7 +11,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 |---|---|---|---|
 | 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
 | 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming obnovený; návrh výstavby a územného plánovania. Economy dizajn paralelne. |
-| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Neskôr. |
+| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Koncepčný brainstorming ([dizajn](governance/01-design.md)). |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
 | 6 | Magic | Nadprirodzené systémy, magické organizácie, artefakty a magické vzdelávanie. | Neskôr. |

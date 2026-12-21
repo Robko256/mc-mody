@@ -8,6 +8,7 @@ import sk.realms.economy.core.BuybackRule;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.MarketRules;
 import sk.realms.economy.core.RateRules;
+import sk.realms.economy.core.company.CompanyRules;
 
 /**
  * Nastavenia servera (súbor {@code serverconfig/realms_economy-server.toml} vo svete).
@@ -46,6 +47,18 @@ public final class EconomyConfig {
     public static final ModConfigSpec.IntValue MARKET_REVERSION;
     public static final ModConfigSpec.LongValue CITY_BUDGET;
     public static final ModConfigSpec.LongValue CITY_DEBT_LIMIT;
+    public static final ModConfigSpec.LongValue CO_MIN_SOLE;
+    public static final ModConfigSpec.LongValue CO_MIN_SINGLE_LLC;
+    public static final ModConfigSpec.LongValue CO_MIN_LLC;
+    public static final ModConfigSpec.LongValue CO_MIN_JSC;
+    public static final ModConfigSpec.LongValue CO_MIN_LIGHT;
+    public static final ModConfigSpec.LongValue CO_MIN_FULL;
+    public static final ModConfigSpec.LongValue CO_REGISTRY_FEE;
+    public static final ModConfigSpec.LongValue CO_LIGHT_FEE;
+    public static final ModConfigSpec.LongValue CO_FULL_FEE;
+    public static final ModConfigSpec.IntValue CO_UNPAID_DAYS;
+    public static final ModConfigSpec.IntValue CO_NAME_RESERVE;
+    public static final ModConfigSpec.BooleanValue CO_BANKS;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
 
     private record RuleValues(ModConfigSpec.LongValue base, ModConfigSpec.LongValue floor,
@@ -101,6 +114,20 @@ public final class EconomyConfig {
         MARKET_REVERSION = b.comment("Návrat zásoby k cieľu za deň v % rozdielu.").defineInRange("reversion_pct", m.reversionPct(), 0, 100);
         CITY_BUDGET = b.comment("Rozpočet mesta; prebytok nad ním spláca dlh u CB.").defineInRange("city_budget", m.cityBudget(), 0, 100_000_000L);
         CITY_DEBT_LIMIT = b.comment("Najväčší dlh mesta u CB na výkup tovaru.").defineInRange("city_debt_limit", m.cityDebtLimit(), 0, 100_000_000L);
+        CompanyRules c = CompanyRules.DEFAULTS;
+        b.comment("Register firiem: imanie, poplatky mestu, mzdy. Sumy v zlatých. Výsledok firmy za period_days.").push("companies");
+        CO_MIN_SOLE = b.comment("Minimálne imanie živnosti.").defineInRange("min_capital_sole_trader", c.minCapitalSoleTrader(), 0, 100_000_000L);
+        CO_MIN_SINGLE_LLC = b.comment("Minimálne imanie jednoosobovej s.r.o.").defineInRange("min_capital_single_llc", c.minCapitalSingleLlc(), 0, 100_000_000L);
+        CO_MIN_LLC = b.comment("Minimálne imanie s.r.o.").defineInRange("min_capital_llc", c.minCapitalLlc(), 0, 100_000_000L);
+        CO_MIN_JSC = b.comment("Minimálne imanie a.s.").defineInRange("min_capital_joint_stock", c.minCapitalJointStock(), 0, 100_000_000L);
+        CO_MIN_LIGHT = b.comment("Minimálne imanie firmy s ľahkou licenciou.").defineInRange("min_capital_light_license", c.minCapitalLight(), 0, 100_000_000L);
+        CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
+        CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
+        CO_LIGHT_FEE = b.comment("Poplatok za ľahkú licenciu.").defineInRange("light_license_fee", c.lightLicenseFee(), 0, 1_000_000L);
+        CO_FULL_FEE = b.comment("Poplatok za plnú licenciu.").defineInRange("full_license_fee", c.fullLicenseFee(), 0, 10_000_000L);
+        CO_UNPAID_DAYS = b.comment("Po koľkých dňoch bez mzdy NPC pracovníci odídu.").defineInRange("unpaid_days_to_quit", c.unpaidDaysToQuit(), 1, 30);
+        CO_NAME_RESERVE = b.comment("Koľko dní ostane meno zatvorenej firmy obsadené.").defineInRange("name_reserve_days", c.nameReserveDays(), 0, 365);
+        CO_BANKS = b.comment("Dá sa založiť banka? (Zapne míľnik Banka hráča.)").define("banks_enabled", c.banksEnabled());
         b.pop();
 
         b.comment("Evidencia").push("records");
@@ -158,6 +185,13 @@ public final class EconomyConfig {
     public static RateRules rateRules() {
         if (!SPEC.isLoaded()) return RateRules.DEFAULTS;
         return new RateRules(INFLATION_TARGET_BPS.get(), RATE_STEP_BPS.get(), RATE_MIN_BPS.get(), RATE_MAX_BPS.get());
+    }
+
+    public static CompanyRules companyRules() {
+        if (!SPEC.isLoaded()) return CompanyRules.DEFAULTS;
+        return new CompanyRules(CO_MIN_SOLE.get(), CO_MIN_SINGLE_LLC.get(), CO_MIN_LLC.get(), CO_MIN_JSC.get(), CO_MIN_LIGHT.get(),
+                CO_MIN_FULL.get(), CO_REGISTRY_FEE.get(), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(), CO_UNPAID_DAYS.get(),
+                CO_NAME_RESERVE.get(), PERIOD_DAYS.get(), CO_BANKS.get());
     }
 
     public static int periodDays() { return SPEC.isLoaded() ? PERIOD_DAYS.get() : 7; }

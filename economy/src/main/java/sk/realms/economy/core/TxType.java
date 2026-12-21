@@ -27,7 +27,23 @@ public enum TxType {
     /** Obchod na mestskom trhu alebo trhovisku (s mestom alebo iným účastníkom; poplatok trhoviska v tej istej transakcii). */
     MARKET_TRADE,
     /** Zábezpeka kúpnej objednávky na trhovisku (zablokovanie alebo vrátenie). */
-    MARKET_ESCROW;
+    MARKET_ESCROW,
+    /** Vklad vlastníka do firmy (imanie pri založení, neskoršie vklady). */
+    COMPANY_CAPITAL,
+    /** Výber zisku vlastníkom z firmy (pri a.s. neskôr dividenda). */
+    COMPANY_WITHDRAWAL,
+    /** Denná mzda: firma → zamestnanec. */
+    WAGE,
+    /** Poplatok mestu za zápis do registra alebo licenciu. */
+    REGISTRY_FEE,
+    /** Úver komerčnej banky (aj banky hráča) klientovi alebo firme. Nie je zisk. */
+    LOAN,
+    /** Splátka istiny úveru komerčnej banke. Nie je náklad. */
+    LOAN_REPAYMENT,
+    /** Úrok z úveru alebo vkladu (u platiteľa náklad, u príjemcu tržba). */
+    INTEREST,
+    /** Dividenda / výplata zisku vlastníkom (aj NPC firmy). Nie je náklad. */
+    DIVIDEND;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

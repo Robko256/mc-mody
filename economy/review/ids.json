@@ -158,11 +158,39 @@
       "name": "Správa o výsledku"
     }
   ],
-  "block:market_stall": "EC-B05",
-  "block:notice_board": "EC-B06",
-  "item:market_stall": "EC-P05",
-  "item:notice_board": "EC-P06",
-  "gui:market_stall": "EC-GUI05",
+  "block:company_registry": "EC-B05",
+  "gui:company_registry": "EC-GUI05",
+  "gui:company_registry:regions": [
+    {
+      "id": "A",
+      "name": "Záložky Moje firmy / Register mesta"
+    },
+    {
+      "id": "B",
+      "name": "Karty firiem so zostatkom a trendom"
+    },
+    {
+      "id": "C",
+      "name": "Register mesta (všetky firmy)"
+    },
+    {
+      "id": "D",
+      "name": "Založenie: 3 kroky (typ, forma, meno a imanie)"
+    },
+    {
+      "id": "E",
+      "name": "Firma: záložky Výsledok / Peniaze / Ľudia / Údaje"
+    },
+    {
+      "id": "F",
+      "name": "Výsledok: 5 čísel, graf, veta vysvetlenia"
+    }
+  ],
+  "block:market_stall": "EC-B06",
+  "block:notice_board": "EC-B07",
+  "item:market_stall": "EC-P06",
+  "item:notice_board": "EC-P07",
+  "gui:market_stall": "EC-GUI06",
   "gui:market_stall:regions": [
     {
       "id": "A",
@@ -193,7 +221,7 @@
       "name": "Inventár hráča"
     }
   ],
-  "gui:notice_board": "EC-GUI06",
+  "gui:notice_board": "EC-GUI07",
   "gui:notice_board:regions": [
     {
       "id": "A",
