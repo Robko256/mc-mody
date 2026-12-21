@@ -1,72 +1,90 @@
 package sk.realms.economy.client;
 
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.content.PaymentTerminalBlockEntity;
 import sk.realms.economy.menu.TerminalMenu;
 import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.net.TerminalSnapshot;
 
 /**
- * Obrazovka platobného terminálu. Majiteľ nastavuje cenu, zákazník vidí príjemcu, cenu a zaplatí kartou.
+ * Platobný terminál v jednotnom rámci UI. Jedna úloha, preto bez záložiek:
+ * majiteľ napíše cenu, zákazník vidí príjemcu a cenu a zaplatí kartou.
  */
-public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
-    private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/payment_terminal.png");
-    private static final int W = 196;
-    private static final int H = 132;
-    private static final int INK = 0xFF3A2614;
-    private static final int INK_SOFT = 0xFF6B5034;
-    private static final int GREEN = 0xFF2E6B2E;
-    private static final int RED = 0xFF8B2020;
-    private static final int ACCENT = 0xFF2F5A3A;
-
-    private Button resetButton;
-    private Button setPriceButton;
+public class TerminalScreen extends FramedScreen<TerminalMenu> {
+    private UiButton primaryButton;
+    private UiButton resetButton;
     private EditBox priceBox;
-    private Button payButton;
+    private String priceText = "";
+    private Boolean builtForOwner;
 
     public TerminalScreen(TerminalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, W, H);
-        this.titleLabelX = 8;
-        this.titleLabelY = 6;
+        super(menu, inventory, Component.translatable("realms_economy.ui.terminal_title"), false);
+    }
+
+    private static Component tr(String key, Object... args) {
+        return Component.translatable("realms_economy." + key, args);
     }
 
     @Override
-    protected void init() {
-        super.init();
-        // Majiteľ cenu napíše (zakladateľ 21.12.: bez tlačidiel +/−).
-        String old = priceBox == null ? "" : priceBox.getValue();
-        priceBox = addRenderableWidget(AmountInput.create(font, leftPos + 9, topPos + 75, 58, 12));
-        priceBox.setValue(old);
-        priceBox.setResponder(v -> refreshButtons());
-        setPriceButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.set_price"), b -> setTyped())
-                .bounds(leftPos + 70, topPos + 74, 52, 14).build());
-        resetButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.reset"), b -> click(TerminalMenu.BUTTON_RESET))
-                .bounds(leftPos + 125, topPos + 74, 63, 14).build());
-        payButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.terminal.pay"), b -> click(TerminalMenu.BUTTON_PAY))
-                .bounds(leftPos + 8, topPos + 74, 180, 20).build());
+    protected Skin skin() {
+        return Skin.TERMINAL;
+    }
+
+    @Override
+    protected List<Component> tabs() {
+        return List.of();
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        TerminalSnapshot s = menu.snapshot();
+        boolean owner = s != null && s.owner();
+        builtForOwner = s == null ? null : owner;
+        priceBox = null;
+        resetButton = null;
+        if (owner) {
+            // Majiteľ cenu napíše (zakladateľ 21.12.: bez tlačidiel +/−).
+            priceBox = addRenderableWidget(AmountInput.create(font, gx(Ui.RX0), gy(Ui.RTOP + 12), 90, 16));
+            priceBox.setValue(priceText);
+            priceBox.setResponder(v -> {
+                priceText = v;
+                refreshButtons();
+            });
+            primaryButton = primary(108, tr("ui.terminal.set_btn"), this::setTyped);
+            resetButton = button(Ui.RX0 + 112, Ui.ACTION_Y, 64, Ui.ACTION_H, tr("terminal.reset"), UiButton.Kind.SECONDARY,
+                    () -> click(TerminalMenu.BUTTON_RESET));
+        } else {
+            primaryButton = primary(Ui.RX1 - Ui.RX0, Component.empty(), () -> click(TerminalMenu.BUTTON_PAY));
+        }
         refreshButtons();
     }
 
     /** Pre scenár screenshotov: napíše cenu do políčka. */
     public void setTypedPrice(String value) {
-        priceBox.setValue(value);
-        priceBox.setFocused(true);
+        priceText = value;
+        if (priceBox != null) {
+            priceBox.setValue(value);
+            priceBox.setFocused(true);
+            setFocused(priceBox);
+        }
         refreshButtons();
     }
 
-    /** Rovnaké ako stlačenie „Nastaviť“. */
+    /** Rovnaké ako stlačenie „Nastaviť cenu“. */
     public void setTyped() {
+        if (priceBox == null) return;
         AmountInput.send(menu.containerId, AmountRequest.PRICE, AmountInput.value(priceBox));
         priceBox.setValue("");
+        priceText = "";
     }
 
     @Override
@@ -82,59 +100,66 @@ public class TerminalScreen extends AbstractContainerScreen<TerminalMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        TerminalSnapshot s = menu.snapshot();
+        // Rola (majiteľ/zákazník) príde zo servera až po otvorení – vtedy sa ovládanie postaví znova.
+        if (s != null && (builtForOwner == null || builtForOwner != s.owner())) rebuildWidgets();
         refreshButtons();
     }
 
     private void refreshButtons() {
         TerminalSnapshot s = menu.snapshot();
-        if (payButton == null) return;
-        boolean owner = s != null && s.owner();
-        resetButton.visible = owner;
-        priceBox.visible = owner;
-        setPriceButton.visible = owner;
-        long typed = AmountInput.value(priceBox);
-        setPriceButton.active = owner && typed > 0 && typed <= PaymentTerminalBlockEntity.MAX_PRICE;
-        payButton.visible = s != null && !owner;
-        payButton.active = s != null && !owner && s.registered() && !s.paid() && s.cardOk() && s.price() > 0 && s.balance() >= s.price();
-    }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F, W, H, 256, 256);
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        graphics.text(font, title, titleLabelX, titleLabelY, INK, false);
-        TerminalSnapshot s = menu.snapshot();
+        if (primaryButton == null) return;
         if (s == null) {
-            graphics.text(font, Component.translatable("realms_economy.counter.loading"), 12, 30, INK_SOFT, false);
+            primaryButton.active = false;
             return;
         }
-        text(graphics, Component.translatable("realms_economy.terminal.recipient", s.ownerName(), s.terminalId()), 12, 20, 172, INK_SOFT);
-        graphics.text(font, Component.translatable("realms_economy.terminal.price"), 12, 34, INK_SOFT, false);
-        graphics.text(font, Component.literal(CounterScreen.money(s.price())), 12, 46, INK, false);
-        text(graphics, Component.translatable("realms_economy.terminal.fee", CounterScreen.percent(s.feeBps()), CounterScreen.money(s.fee())),
-                12, 58, 160, INK_SOFT);
-        if (!s.registered()) {
-            text(graphics, Component.translatable("realms_economy.reject.terminal_invalid"), 8, 99, 180, RED);
-        } else if (s.owner()) {
-            text(graphics, Component.translatable("realms_economy.terminal.owner_hint"), 8, 96, 180, INK_SOFT);
+        if (s.owner()) {
+            long typed = AmountInput.value(priceBox);
+            primaryButton.active = typed > 0 && typed <= PaymentTerminalBlockEntity.MAX_PRICE;
         } else {
-            Component card = s.cardOk()
-                    ? Component.translatable("realms_economy.terminal.balance", CounterScreen.money(s.balance()))
-                    : Component.translatable("realms_economy.terminal.no_card");
-            text(graphics, card, 8, 99, 180, s.cardOk() ? ACCENT : RED);
-        }
-        if (!s.messageKey().isEmpty()) {
-            text(graphics, Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount())), 8, 114, 180, s.messageOk() ? GREEN : RED);
+            primaryButton.setMessage(tr("ui.terminal.pay_btn", s.price() > 0 ? CounterScreen.money(s.price()) : ""));
+            primaryButton.active = s.registered() && !s.paid() && s.cardOk() && s.price() > 0 && s.balance() >= s.price();
         }
     }
 
-    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
-        String s = text.getString();
-        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, maxWidth - font.width("…")) + "…";
-        graphics.text(font, s, x, y, color, false);
+    @Override
+    protected List<Chip> chips() {
+        TerminalSnapshot s = menu.snapshot();
+        if (s == null || s.owner()) return List.of();
+        return s.cardOk()
+                ? List.of(new Chip(tr("ui.chip.account", CounterScreen.money(s.balance())), Ui.HEADER_TEXT))
+                : List.of(new Chip(tr("bank.card_none"), Ui.RED_CHIP));
+    }
+
+    @Override
+    protected Status status() {
+        TerminalSnapshot s = menu.snapshot();
+        if (s == null) return new Status(tr("counter.loading"), true);
+        if (!s.messageKey().isEmpty()) {
+            return new Status(Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount())), s.messageOk());
+        }
+        if (!s.registered()) return new Status(tr("reject.terminal_invalid"), false);
+        if (s.owner()) return new Status(tr("terminal.owner_hint"), true);
+        return s.cardOk() ? null : new Status(tr("terminal.no_card"), false);
+    }
+
+    @Override
+    protected void drawTab(GuiGraphicsExtractor g, int tab) {
+        TerminalSnapshot s = menu.snapshot();
+        if (s == null) return;
+        int lw = Ui.PAGE_W;
+        int rw = Ui.RX1 - Ui.RX0;
+        if (s.owner()) {
+            Ui.label(g, font, tr("ui.terminal.owner_title"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
+            Ui.big(g, font, CounterScreen.money(s.price()), Ui.LX0, Ui.TOP + 10, lw, Ui.INK);
+            Ui.wrap(g, font, tr("ui.terminal.fee_line", CounterScreen.percent(s.feeBps()), CounterScreen.money(s.fee())), Ui.LX0, Ui.TOP + 36, lw, Ui.INK_SOFT, 2);
+            Ui.label(g, font, tr("bank.amount_field"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
+        } else {
+            Ui.label(g, font, tr("ui.terminal.recipient"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
+            Ui.bold(g, font, Component.literal(s.ownerName()), Ui.LX0, Ui.TOP + 11, lw, Ui.INK);
+            Ui.text(g, font, Component.literal(String.valueOf(s.terminalId())), Ui.LX0, Ui.TOP + 23, lw, Ui.INK_SOFT);
+            Ui.label(g, font, tr("ui.terminal.to"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
+            Ui.big(g, font, CounterScreen.money(s.price()), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
+        }
     }
 }

@@ -32,8 +32,8 @@ public class MarketMenu extends AbstractContainerMenu {
     /** Zrušenie objednávky: 200 + poradie v zozname „moje objednávky“ (ako ho naposledy poslal server). */
     public static final int BUTTON_CANCEL = 200;
 
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 164;
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final ContainerLevelAccess access;
     private final Player player;

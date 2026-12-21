@@ -30,10 +30,10 @@ import sk.realms.economy.world.EconomyService;
  */
 public class CounterMenu extends AbstractContainerMenu {
     public static final int BUTTON_INPUT = 0;
-    public static final int INPUT_X = 130;
-    public static final int INPUT_Y = 18;
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 164;
+    public static final int INPUT_X = 212;
+    public static final int INPUT_Y = 26;
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final ContainerLevelAccess access;
     private final Player player;
