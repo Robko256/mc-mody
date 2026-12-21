@@ -6,6 +6,14 @@
 **Testy:** JUnit 11/11, GameTesty 8/8 (`./gradlew :civilization:runGameTestServer`), build OK.
 **Ďalší krok:** po schválení C2 (staviteľ a prvý dom zo skladu).
 
+## 2026-12-21 – Fáza 1, míľnik 3: trh v meste, trhovisko, mestská nástenka (vetva `claude/project-thread-vm5jx5`)
+**Stav:** schválené zakladateľom 21.12. a zlúčené do main (PR #8), vrátane cenníka v celých eurách, dotácie mesta 600 000 €, smaragdu ako 13. tovaru a bankoviek € ([návod na test](test-milnik-3.md)). Rozhodnutia a návrhy: [docs/economy/27](../economy/27-milnik-3-trh.md). Míľnik 2 bol schválený a zlúčený (PR #2–#4).
+**Implementované:** `core/CityMarket` – 12 tovarov (config `market.goods`), cena mesta podľa zásoby (pružnosť, rozpätie predaj/kúpa), denná dávka (spotreba obyvateľov, dodávka NPC, návrat k rovnováhe), trhovisko hráčov: okamžitý nákup/predaj (najlepšia ponuka z knihy alebo od mesta), objednávky s limitom ceny (peniaze/tovar v úschove, vypršanie po 7 dňoch, max 10), poplatok 1 % platí predávajúci do pokladnice mesta, sklad trhoviska (kúpený tovar čaká, vyzdvihnutie). Pokladnica mesta `city:city` (rovnaký účet ako firmy v PR #6) si pri nedostatku požičia od CB do limitu 20 000, prebytok nad rozpočet spláca. Sadzba CB raz za 7 dní podľa inflácie košíka cien (`RateRules`). Bloky Trhovisko a Mestská nástenka (dvojbloky, recepty), obrazovka trhu a nástenka (cenník s grafom 14 dní, sadzba CB s vysvetlením a indexom košíka). Udalosti `market_daily`, `market_order_expired`, `cb_rate` pre nástenku/noviny. Schéma uloženia 3.
+**Testy:** JUnit 51/51 (nový `CityMarketTest` 12), GameTesty 18/18 (5 nových trhových), build OK, snímanie SK + EN 25 snímok bez chýb a bez skrátených textov (obrazovky trhu/nástenky hlásia skrátený text do logu).
+**2. kolo (21.12., pripomienky zakladateľa):** nástenka = tabuľa 3×3 bloky (`NoticeBoardBlock` s `part` 0–8, model len v strednej časti), stánok s majiteľom (`MarketStallBlockEntity`, `MarketStallRenderer`: meno na štíte nad markízou, ponúkaný tovar na pulte), farba markízy a vlajky farbivom (`StallColor`, 6 farieb), ceny ako v reálnom svete v celých eurách aj pri pohybe trhu (CityMarket.EURO, chlieb 6 €, robotník 80 €/deň), cena objednávky sa píše v celých eurách. Snímky SK/EN 27/27 vrátane radu 5 stánkov. Celý cenník a dotácia mesta čakajú na schválenie (artefakt).
+**Konflikty pri zlučovaní:** PR #6 (rovnaký `AccountKind.CITY`, nové `TxType`) a vlákno meny € (spoločné kľúče „zl.“, smaragd ako bežný tovar) – vyriešiť pri zlučovaní poradím.
+**Ďalší krok:** po schválení zlúčiť; potom firmy (PR #6) a NPC domácnosti nakupujúce na trhu (`CityMarket.buyNow/sellNow`, `referencePrice` pre fondy).
+
 ## 2026-12-21 – mena € a bankovky (vetva `claude/project-thread-hm1lly`)
 **Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie PR.
 **Zadanie:** zakladateľ najprv chcel diamantový štandard, potom ho zrušil: mena € bez krytia, žiadne mince. Karta = „Karta“/„Card“.
