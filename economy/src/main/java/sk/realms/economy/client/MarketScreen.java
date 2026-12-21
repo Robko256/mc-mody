@@ -31,10 +31,8 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     private static final int GRID_Y = Ui.TOP;
     private static final int CELL = 19;
     private static final int ROWS = 10;
-    private static final int ROW_H = 13;
-    private static final int LIST_Y = Ui.TOP + 11;
-    private static final int C_QTY = Ui.LX0 + 100;
-    private static final int C_PRICE = Ui.LX0 + 134;
+    private static final int ROW_H = 14;
+    private static final int LIST_Y = Ui.TOP + 3;
     private static final int TRADE_W = 86;
 
     private final UiButton[] goodButtons = new UiButton[SLOTS];
@@ -112,7 +110,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     private void initOrders() {
         for (int i = 0; i < ROWS; i++) {
             final int id = MarketMenu.BUTTON_CANCEL + i;
-            cancelButtons[i] = button(Ui.LX1 - 38, LIST_Y - 3 + i * ROW_H, 38, 12, Component.translatable("realms_economy.market.cancel"),
+            cancelButtons[i] = button(Ui.LX1 - 42, LIST_Y - 3 + i * ROW_H, 42, 12, Component.translatable("realms_economy.market.cancel"),
                     UiButton.Kind.DANGER, () -> click(id));
         }
     }
@@ -339,9 +337,9 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
         y += Ui.LINE;
         if (s.buyers().isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.market.no_buyers"), Ui.LX0, y, Ui.PAGE_W, Ui.INK_SOFT);
         else row(g, Component.translatable("realms_economy.market.buyer_line", s.buyers().getFirst().qty()), price(s.buyers().getFirst().price()), y, Ui.INK);
-        y += Ui.LINE + 4;
+        y += Ui.LINE + 2;
         Ui.rule(g, Ui.LX0, Ui.LX1, y);
-        y += 5;
+        y += 3;
         row(g, Component.translatable("realms_economy.market.stored_label"), I18n.get("realms_economy.market.pieces", good.stored()), y, Ui.INK);
         row(g, Component.translatable("realms_economy.market.carried_label"), I18n.get("realms_economy.market.pieces", inInventory(good.item())), y + Ui.LINE, Ui.INK_SOFT);
 
@@ -353,20 +351,24 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     }
 
     private void ordersPage(GuiGraphicsExtractor g, MarketSnapshot s) {
-        Ui.label(g, font, Component.translatable("realms_economy.market.col_good"), Ui.LX0, Ui.TOP, 70, Ui.INK_SOFT);
-        Ui.labelRight(g, font, I18n.get("realms_economy.market.col_qty"), C_QTY, Ui.TOP, Ui.INK_SOFT);
-        Ui.labelRight(g, font, I18n.get("realms_economy.market.col_price"), C_PRICE, Ui.TOP, Ui.INK_SOFT);
         List<MarketSnapshot.MyOrder> orders = s.orders();
-        if (orders.isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.market.orders_empty"), Ui.LX0, LIST_Y, Ui.PAGE_W, Ui.INK_SOFT);
+        if (orders.isEmpty()) Ui.wrap(g, font, Component.translatable("realms_economy.market.orders_empty"), Ui.LX0, LIST_Y, Ui.PAGE_W, Ui.INK_SOFT, 2);
         for (int i = 0; i < orders.size() && i < ROWS; i++) {
             MarketSnapshot.MyOrder o = orders.get(i);
             int y = LIST_Y + i * ROW_H;
-            String name = o.good() >= 0 && o.good() < s.goods().size()
-                    ? new ItemStack(MarketService.item(s.goods().get(o.good()).item())).getHoverName().getString() : "?";
+            if (o.good() >= 0 && o.good() < s.goods().size()) {
+                // Ikona tovaru (12 px) namiesto názvu – názvy sú dlhé, ikona sa zmestí vždy.
+                g.pose().pushMatrix();
+                g.pose().translate(Ui.LX0, y - 3);
+                g.pose().scale(0.75F, 0.75F);
+                g.item(new ItemStack(MarketService.item(s.goods().get(o.good()).item())), 0, 0);
+                g.pose().popMatrix();
+            }
             Component side = Component.translatable(o.side() == 0 ? "realms_economy.market.side_buy" : "realms_economy.market.side_sell");
-            Ui.text(g, font, Component.literal(side.getString() + " " + name), Ui.LX0, y, 72, o.side() == 0 ? Ui.GREEN : Ui.STAMP);
-            Ui.textRight(g, font, Long.toString(o.remaining()), C_QTY, y, Ui.INK);
-            Ui.textRight(g, font, price(o.price()), C_PRICE, y, Ui.INK);
+            int sw = Ui.width(font, side.getString(), Ui.BOLD);
+            Ui.bold(g, font, side, Ui.LX0 + 16, y, 60, o.side() == 0 ? Ui.GREEN : Ui.STAMP);
+            Ui.text(g, font, Component.translatable("realms_economy.market.order_row", o.remaining(), price(o.price())),
+                    Ui.LX0 + 16 + Math.min(60, sw) + 4, y, Ui.LX1 - 44 - (Ui.LX0 + 20 + Math.min(60, sw)), Ui.INK);
         }
         int rw = Ui.RX1 - Ui.RX0;
         Ui.label(g, font, Component.translatable("realms_economy.market.orders_count"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);

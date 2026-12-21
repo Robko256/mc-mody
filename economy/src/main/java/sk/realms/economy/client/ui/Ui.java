@@ -14,7 +14,7 @@ import sk.realms.economy.RealmsEconomy;
 /**
  * Vzhľad REALMS „Kniha“ (zvolený zakladateľom 21.12.2026, variant písma 3 – kupecká):
  * otvorená účtovná kniha, vľavo zoznam/prehľad, vpravo detail a akcia, sekcie ako stužky nad knihou.
- * Písmo: nadpisy Texturina, text a sumy Vollkorn, drobné štítky pixelové Tiny5 (licencie OFL v {@code economy/licenses}).
+ * Písmo: text, sumy a nadpisy Source Serif 4, drobné štítky písmom Minecraftu (licencie OFL v {@code economy/licenses}).
  * Toto je JEDINÉ miesto, kde sa určujú farby, písma a rozmery – obrazovky ich len používajú.
  * Všetky súradnice sú v bodoch GUI, relatívne k ľavému hornému rohu okna.
  */
@@ -137,7 +137,7 @@ public final class Ui {
         return fit(font, s, maxWidth, BODY);
     }
 
-    /** Text písmom knihy (Vollkorn). */
+    /** Text písmom knihy (Source Serif 4). */
     public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, color, false);
     }
@@ -167,7 +167,7 @@ public final class Ui {
         g.text(font, in(LABEL, s), right - width(font, s, LABEL), y, color, false);
     }
 
-    /** Nadpis (Texturina). */
+    /** Nadpis (Source Serif 4, tučné). */
     public static void title(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, color, false);
     }

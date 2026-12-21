@@ -69,7 +69,7 @@ public class CityScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             int index = i;
             Component name = Component.translatable(keys[i]);
-            int w = Math.min(96, Ui.width(font, name.getString(), Ui.LABEL) + 20);
+            int w = Math.min(112, Ui.width(font, name.getString(), Ui.LABEL) + 20);
             tabs[i] = addRenderableWidget(new UiButton(left + x, top, w, 16, name, UiButton.Kind.TAB, b -> setTab(index))
                     .ribbon(Ui.RIBBON[i]));
             x += w + 3;

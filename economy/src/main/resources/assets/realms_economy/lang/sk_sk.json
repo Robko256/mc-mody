@@ -237,7 +237,7 @@
   "realms_economy.board.inflation": "Ceny košíka za %s dní",
   "realms_economy.board.target": "Cieľ centrálnej banky",
   "realms_economy.board.rate_explain": "Keď ceny rastú rýchlejšie ako cieľ, CB sadzbu zvýši: úvery zdražejú a ceny sa upokoja. Keď ceny klesajú, sadzbu zníži.",
-  "realms_economy.board.basket_title": "Index cien košíka, posledných %s dní",
+  "realms_economy.board.basket_title": "Index košíka, %s dní",
   "realms_economy.event.market_daily": "Mestský trh: index cien košíka %s.",
   "realms_economy.event.market_order_expired": "Objednávka na trhovisku vypršala.",
   "realms_economy.market.balance": "Zostatok: %s",
@@ -294,7 +294,7 @@
   "realms_economy.company.close": "Zatvoriť firmu",
   "realms_economy.company.close_confirm": "Naozaj zatvoriť?",
   "realms_economy.company.staff_title": "Ľudia: %s",
-  "realms_economy.company.npc_workers": "NPC pracovníci (počet a mzda na deň)",
+  "realms_economy.company.npc_workers": "NPC pracovníci",
   "realms_economy.company.count": "ľudí",
   "realms_economy.company.per_day": "/ deň",
   "realms_economy.company.workers_set": "Nastaviť",
@@ -567,7 +567,7 @@
   "realms_economy.city.firm.workers": "Ľudia",
   "realms_economy.city.firm.price": "Cena",
   "realms_economy.city.firm.profit": "Zisk 7 d.",
-  "realms_economy.city.why.firms": "Firiem: %s, nových: %s, skrachovaných: %s. Cena = náklady + marža.",
+  "realms_economy.city.why.firms": "Firiem: %s, nové: %s, krachy: %s.",
   "realms_economy.npc.class.poor": "Chudobní",
   "realms_economy.npc.class.middle": "Stredná trieda",
   "realms_economy.npc.class.rich": "Bohatí",
@@ -625,5 +625,6 @@
   "realms_economy.npc.distress.3": "konkurz",
   "realms_economy.counter.subtitle": "Centrálna banka",
   "realms_economy.counter.heading": "Pokladňa",
-  "realms_economy.company.from": "od %s"
+  "realms_economy.company.from": "od %s",
+  "realms_economy.market.order_row": "%s ks po %s"
 }
