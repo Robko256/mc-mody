@@ -31,7 +31,7 @@ import sk.realms.economy.world.EconomyService;
  * Menu prepážky (pobočky) a bankomatu Mestskej banky. Jeden slot na mince (vklad) a tlačidlá. Všetky akcie
  * vykonáva server v {@link #clickMenuButton}; klient len zobrazuje {@link BankSnapshot}.
  */
-public class BankMenu extends AbstractContainerMenu {
+public class BankMenu extends AbstractContainerMenu implements HideableInventory {
     public enum Mode { BRANCH, ATM }
 
     public static final int BUTTON_DEPOSIT = 0;
@@ -49,10 +49,12 @@ public class BankMenu extends AbstractContainerMenu {
     /** Ohlásený výber v pobočke (ilustračná suma). */
     public static final long ORDER_AMOUNT = 1_000;
 
-    public static final int INPUT_X = 130;
-    public static final int INPUT_Y = 18;
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 164;
+    /** Slot na mince v záložke Vklad (jednotný rámec UI, okno 320 bodov). */
+    public static final int INPUT_X = 16;
+    public static final int INPUT_Y = 72;
+    /** Inventár na pravej strane knihy (zhodné s {@code Ui.INVENTORY_X/Y}). */
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final Mode mode;
     private final ContainerLevelAccess access;
@@ -65,8 +67,10 @@ public class BankMenu extends AbstractContainerMenu {
         }
     };
     private BankSnapshot snapshot;
-    /** Len na klientovi: slot je skrytý, kým je otvorený celý výpis (prekrýva ho). */
+    /** Len na klientovi: slot na mince je skrytý mimo záložky Vklad. */
     private boolean coinSlotHidden;
+    /** Len na klientovi: inventár hráča je skrytý v záložkách bez predmetov (na prepážke vždy). */
+    private boolean inventoryShown = true;
     private EconomyService.Outcome lastOutcome;
     /** Farba karty vybraná na prepážke (predvolene farba karty, ktorú hráč nesie). */
     private CardColor color;
@@ -92,7 +96,29 @@ public class BankMenu extends AbstractContainerMenu {
                 return mode == Mode.ATM && !coinSlotHidden;
             }
         });
-        addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+        // Ako addStandardInventorySlots (najprv 3 rady, potom rýchly pás), ale so skrývaním podľa záložky.
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new PlayerSlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) addSlot(new PlayerSlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
+    }
+
+    private final class PlayerSlot extends Slot {
+        PlayerSlot(Inventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return inventoryShown;
+        }
+    }
+
+    @Override
+    public void setInventoryShown(boolean shown) {
+        this.inventoryShown = shown;
     }
 
     public Mode mode() { return mode; }

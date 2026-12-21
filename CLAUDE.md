@@ -25,6 +25,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest). Zakladateľ schvaľuje vizuál a mechaniky cez artefakt so skutočnými screenshotmi z hry (`docs/dev/review-workflow.md`, `tools/review/`), v hre testuje len hrateľné míľniky. Žiadna samostatná review aplikácia.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
 - Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh).
+- **UI je povinne jednotné**: každá obrazovka dedí zo spoločného rámca `economy/.../client/ui/` (dnes `FramedScreen`), vzhľad sa mení len tam. Žiadne vlastné pozadia/tlačidlá na obrazovke, žiadne výbery šípkami. Pravidlá a zvolený smer: `docs/economy/28-ui-system.md`.
 - Výstup Gradle skracuje hook na 80 riadkov a vypíše `[trim-build] gradle exit code`; plný log `/tmp/realms-gradle-last.log` čítaj len cez grep/tail.
 - Externé nástroje len pripnuté verzie s overenou licenciou. Žiadne tajné kľúče v repozitári.
 

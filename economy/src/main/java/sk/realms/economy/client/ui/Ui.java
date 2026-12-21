@@ -1,0 +1,248 @@
+package sk.realms.economy.client.ui;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import sk.realms.economy.RealmsEconomy;
+
+/**
+ * Vzhľad REALMS „Kniha“ (zvolený zakladateľom 21.12.2026, variant písma 3 – kupecká):
+ * otvorená účtovná kniha, vľavo zoznam/prehľad, vpravo detail a akcia, sekcie ako stužky nad knihou.
+ * Písmo: nadpisy Texturina, text a sumy Vollkorn, drobné štítky pixelové Tiny5 (licencie OFL v {@code economy/licenses}).
+ * Toto je JEDINÉ miesto, kde sa určujú farby, písma a rozmery – obrazovky ich len používajú.
+ * Všetky súradnice sú v bodoch GUI, relatívne k ľavému hornému rohu okna.
+ */
+public final class Ui {
+    private Ui() {
+    }
+
+    private static final org.slf4j.Logger LOG = LogUtils.getLogger();
+    private static final Set<String> CUT = ConcurrentHashMap.newKeySet();
+
+    // ---------------------------------------------------------------- písma
+    public static final FontDescription BODY = font("body");
+    public static final FontDescription BOLD = font("bold");
+    public static final FontDescription BIG = font("big");
+    public static final FontDescription TITLE = font("title");
+    public static final FontDescription LABEL = font("label");
+
+    private static FontDescription font(String name) {
+        return new FontDescription.Resource(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, name));
+    }
+
+    public static MutableComponent in(FontDescription f, Component c) {
+        return c.copy().withStyle(s -> s.withFont(f));
+    }
+
+    public static MutableComponent in(FontDescription f, String s) {
+        return Component.literal(s).withStyle(st -> st.withFont(f));
+    }
+
+    public static int width(Font font, String s, FontDescription f) {
+        return font.width(in(f, s));
+    }
+
+    public static int width(Font font, String s) {
+        return width(font, s, BODY);
+    }
+
+    // ---------------------------------------------------------------- farby
+    public static final int LEATHER = 0xFF4A2C18;
+    public static final int LEATHER_HI = 0xFF6B4527;
+    public static final int LEATHER_DARK = 0xFF2E1A0D;
+    public static final int PAGE = 0xFFF4E7C7;
+    public static final int PAGE_EDGE = 0xFFE3D1A6;
+    public static final int METAL = 0xFF8F7A52;
+    public static final int METAL_HI = 0xFFD8C99C;
+    public static final int METAL_DARK = 0xFF4F3F22;
+
+    public static final int WOOD = LEATHER;
+    public static final int WOOD_SOFT = 0xFF8A6A3A;
+    public static final int PAPER = PAGE;
+    public static final int PAPER_HI = 0xFFFBF2DA;
+    public static final int PAPER_DIM = 0xFFEADBB4;
+    public static final int PAPER_CARD = 0xFFFAF1DC;
+    public static final int RULE = 0xFFC2A473;
+    public static final int CARD_EDGE = 0xFFB99A66;
+    public static final int RAIL = 0xFFE2CFA4;
+    public static final int ROW_SELECTED = 0xFFEAD2B6;
+    public static final int INK = 0xFF2A1D10;
+    public static final int INK_DARK = 0xFF1E140A;
+    public static final int INK_SOFT = 0xFF7A5C33;
+    public static final int INK_DISABLED = 0xFF9C8E76;
+    public static final int HEADER_TEXT = 0xFFF1E2BC;
+    public static final int CHIP = 0xD0241910;
+    public static final int STAMP = 0xFF7B2A20;
+    public static final int STAMP_HI = 0xFF92352A;
+    public static final int STAMP_DARK = 0xFF4A1610;
+    public static final int BRASS = 0xFFD9A92B;
+    public static final int BRASS_LIGHT = 0xFFF3D36B;
+    public static final int BRASS_DARK = 0xFF9A7318;
+    public static final int DISABLED = 0xFFD6CBB2;
+    public static final int GREEN = 0xFF2F5D2A;
+    public static final int GREEN_CHIP = 0xFF9FD39A;
+    public static final int RED = 0xFF9B2C1F;
+    public static final int RED_CHIP = 0xFFE7A39B;
+    /** Farby stužiek (sekcie) v poradí. */
+    public static final int[] RIBBON = {0xFF7B2A20, 0xFF2F4F2A, 0xFF2B3F5C, 0xFF7A5A1A, 0xFF4E2F5C};
+
+    // ---------------------------------------------------------------- rozmery knihy
+    /** Okno: kniha 400 × 226 a nad ňou pás so stužkami (14). Zmestí sa aj pri predvolenej mierke GUI (480 × 270). */
+    public static final int W = 400;
+    public static final int H = 240;
+    public static final int BOOK_Y = 14;
+    public static final int SPINE = 200;
+    /** Ľavá strana (zoznam, prehľad) a pravá strana (detail, akcia). */
+    public static final int LX0 = 14;
+    public static final int LX1 = 190;
+    public static final int RX0 = 210;
+    public static final int RX1 = 386;
+    public static final int PAGE_W = LX1 - LX0;
+    /** Ľavá strana: drobný nadpis bloku, nadpis sekcie, linka, začiatok obsahu. */
+    public static final int SUB_Y = 21;
+    public static final int HEAD_Y = 31;
+    public static final int RULE_Y = 47;
+    public static final int TOP = 53;
+    /** Pravá strana: začiatok obsahu. */
+    public static final int RTOP = 23;
+    /** Hlavná akcia vpravo dole a riadok so správou pod ňou. */
+    public static final int ACTION_Y = 200;
+    public static final int ACTION_H = 16;
+    public static final int STATUS_Y = 223;
+    public static final int BOTTOM = 196;
+    /** Inventár hráča na pravej strane (zhodné s menu). */
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
+    public static final int MAX_TABS = 5;
+    /** Výška riadku textu. */
+    public static final int LINE = 11;
+
+    // ---------------------------------------------------------------- text
+    /** Skráti text na šírku s „…“ (nič nepreteká). Skrátenie zapíše do logu kvôli kontrole screenshotov. */
+    public static String fit(Font font, String s, int maxWidth, FontDescription f) {
+        if (maxWidth <= 0) return "";
+        if (width(font, s, f) <= maxWidth) return s;
+        if (CUT.add(s)) LOG.info("[review] skrátený text ({} bodov): {}", maxWidth, s);
+        String cut = font.substrByWidth(in(f, s), Math.max(0, maxWidth - width(font, "…", f))).getString();
+        return cut + "…";
+    }
+
+    public static String fit(Font font, String s, int maxWidth) {
+        return fit(font, s, maxWidth, BODY);
+    }
+
+    /** Text písmom knihy (Vollkorn). */
+    public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
+        g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, color, false);
+    }
+
+    public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) {
+        g.text(font, in(BODY, fit(font, s, maxWidth, BODY)), x, y, color, false);
+    }
+
+    public static void bold(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
+        g.text(font, in(BOLD, fit(font, c.getString(), maxWidth, BOLD)), x, y, color, false);
+    }
+
+    public static void textRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
+        g.text(font, in(BODY, s), right - width(font, s), y, color, false);
+    }
+
+    public static void boldRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
+        g.text(font, in(BOLD, s), right - width(font, s, BOLD), y, color, false);
+    }
+
+    /** Drobný pixelový štítok (hlavičky stĺpcov, popisy) – kúsok Minecraftu v knihe. */
+    public static void label(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
+        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y, color, false);
+    }
+
+    public static void labelRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
+        g.text(font, in(LABEL, s), right - width(font, s, LABEL), y, color, false);
+    }
+
+    /** Nadpis (Texturina). */
+    public static void title(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
+        g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, color, false);
+    }
+
+    /** Veľké číslo. Vráti šírku v bodoch GUI. */
+    public static int big(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) {
+        String t = fit(font, s, maxWidth, BIG);
+        g.text(font, in(BIG, t), x, y, color, false);
+        return width(font, t, BIG);
+    }
+
+    /** Zalomený text písmom knihy. Vráti výšku. */
+    public static int wrap(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int w, int color, int maxLines) {
+        var lines = font.split(in(BODY, c), w);
+        int n = Math.min(lines.size(), maxLines);
+        if (lines.size() > maxLines && CUT.add(c.getString())) LOG.info("[review] skrátený text ({} riadkov): {}", maxLines, c.getString());
+        for (int i = 0; i < n; i++) g.text(font, lines.get(i), x, y + i * LINE, color, false);
+        return n * LINE;
+    }
+
+    // ---------------------------------------------------------------- tvary
+    /** Karta: svetlejší papier s tenkým okrajom. */
+    public static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        g.fill(x0, y0, x1, y1, CARD_EDGE);
+        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, PAPER_CARD);
+    }
+
+    /** Linka v knihe. */
+    public static void rule(GuiGraphicsExtractor g, int x0, int x1, int y) {
+        g.fill(x0, y, x1, y + 1, RULE);
+    }
+
+    /** Ukazovateľ (napr. denný limit) s pixelovým okrajom. */
+    public static void bar(GuiGraphicsExtractor g, int x0, int y0, int w, int h, double fraction, int color) {
+        g.fill(x0, y0, x0 + w, y0 + h, METAL_DARK);
+        g.fill(x0 + 1, y0 + 1, x0 + w - 1, y0 + h - 1, RAIL);
+        int fw = (int) Math.round((w - 2) * Math.max(0, Math.min(1, fraction)));
+        if (fw > 0) {
+            g.fill(x0 + 1, y0 + 1, x0 + 1 + fw, y0 + h - 1, color);
+            g.fill(x0 + 1, y0 + 1, x0 + 1 + fw, y0 + 2, 0x40FFFFFF);
+        }
+    }
+
+    /** Slot predmetu – vtlačený do papiera. */
+    public static void slot(GuiGraphicsExtractor g, int x, int y) {
+        g.fill(x - 1, y - 1, x + 17, y + 17, METAL_DARK);
+        g.fill(x, y, x + 17, y + 17, PAPER_HI);
+        g.fill(x, y, x + 16, y + 16, 0xFFD9C79C);
+    }
+
+    /** Pixelové kovanie rohu knihy v tvare L; (x, y) je vonkajší roh, dx/dy smer dovnútra (+1/−1). */
+    public static void corner(GuiGraphicsExtractor g, int x, int y, int dx, int dy) {
+        int s = 10;
+        int t = 4;
+        int x0 = dx > 0 ? x : x - s;
+        int y0 = dy > 0 ? y : y - s;
+        int hx0 = x0;
+        int hy0 = dy > 0 ? y : y - t;
+        int vx0 = dx > 0 ? x : x - t;
+        int vy0 = y0;
+        g.fill(hx0, hy0, hx0 + s, hy0 + t, METAL);
+        g.fill(vx0, vy0, vx0 + t, vy0 + s, METAL);
+        g.fill(hx0, hy0, hx0 + s, hy0 + 1, METAL_HI);
+        g.fill(vx0, vy0, vx0 + 1, vy0 + s, METAL_HI);
+        g.fill(hx0, hy0 + t - 1, hx0 + s, hy0 + t, METAL_DARK);
+        g.fill(vx0 + t - 1, vy0, vx0 + t, vy0 + s, METAL_DARK);
+    }
+
+    /** Pixelová minca (ikona stužky), 6 × 6. */
+    public static void coin(GuiGraphicsExtractor g, int x, int y) {
+        g.fill(x + 1, y, x + 5, y + 6, BRASS);
+        g.fill(x, y + 1, x + 6, y + 5, BRASS);
+        g.fill(x + 1, y + 1, x + 3, y + 2, BRASS_LIGHT);
+        g.fill(x + 1, y + 1, x + 2, y + 3, BRASS_LIGHT);
+        g.fill(x + 3, y + 5, x + 5, y + 6, BRASS_DARK);
+        g.fill(x + 5, y + 3, x + 6, y + 5, BRASS_DARK);
+    }
+}
