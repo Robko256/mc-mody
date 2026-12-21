@@ -67,6 +67,16 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
     }
 
     @Override
+    protected Component subtitle() {
+        return Component.translatable("realms_economy.counter.subtitle");
+    }
+
+    @Override
+    protected Component heading() {
+        return Component.translatable("realms_economy.counter.heading");
+    }
+
+    @Override
     protected List<Chip> chips() {
         CounterSnapshot s = menu.snapshot();
         if (s == null) return List.of();

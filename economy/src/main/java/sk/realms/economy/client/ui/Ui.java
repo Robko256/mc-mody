@@ -189,6 +189,34 @@ public final class Ui {
     }
 
     // ---------------------------------------------------------------- tvary
+    /** Otvorená kniha REALMS (väzba, strany, chrbát, kovania) s ľavým horným rohom okna v {@code left, top}. */
+    public static void book(GuiGraphicsExtractor g, int left, int top) {
+        int x = left;
+        int y = top + BOOK_Y;
+        int x1 = left + W;
+        int y1 = top + H;
+        // Väzba z kože, okraje strán (vrstvy papiera), strany, chrbát.
+        g.fill(x, y, x1, y1, LEATHER_DARK);
+        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, LEATHER);
+        g.fill(x + 1, y + 1, x1 - 1, y + 2, LEATHER_HI);
+        g.fill(x + 4, y + 3, x1 - 4, y1 - 2, PAGE_EDGE);
+        g.fill(x + 5, y + 3, x1 - 5, y1 - 4, 0xFFCDB88A);
+        g.fill(x + 6, y + 3, x + SPINE - 1, y1 - 5, PAGE);
+        g.fill(x + SPINE + 1, y + 3, x1 - 6, y1 - 5, PAGE);
+        int[] shade = {0x30000000, 0x22000000, 0x18000000, 0x10000000, 0x0A000000, 0x05000000};
+        for (int i = 0; i < shade.length; i++) {
+            g.fill(x + SPINE - 2 - i * 2, y + 3, x + SPINE - i * 2, y1 - 5, shade[i]);
+            g.fill(x + SPINE + 1 + i * 2, y + 3, x + SPINE + 3 + i * 2, y1 - 5, shade[i]);
+        }
+        g.fill(x + SPINE - 1, y + 2, x + SPINE + 1, y1 - 3, LEATHER_DARK);
+        corner(g, x, y, 1, 1);
+        corner(g, x1, y, -1, 1);
+        corner(g, x, y1, 1, -1);
+        corner(g, x1, y1, -1, -1);
+        // Linka pod nadpisom ľavej strany.
+        g.fill(left + LX0, top + RULE_Y, left + LX1, top + RULE_Y + 1, RULE);
+    }
+
     /** Karta: svetlejší papier s tenkým okrajom. */
     public static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
         g.fill(x0, y0, x1, y1, CARD_EDGE);

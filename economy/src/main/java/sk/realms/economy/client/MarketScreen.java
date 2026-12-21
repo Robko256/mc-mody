@@ -2,121 +2,119 @@ package sk.realms.economy.client;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.menu.MarketMenu;
 import sk.realms.economy.net.MarketRequest;
 import sk.realms.economy.net.MarketSnapshot;
 import sk.realms.economy.world.MarketService;
 
 /**
- * Trhovisko (trhový stánok). Hore mriežka tovarov a karta vybraného tovaru (ceny mesta, zásoba), pod ňou zostatok,
- * sklad a najlepšie ponuky hráčov, dole množstvo a cena za kus s tlačidlami. „Moje objednávky“ sa otvoria cez celé okno.
- * Ceny prichádzajú zo servera ({@link MarketSnapshot}), klient nič nepočíta.
+ * Trhovisko (trhový stánok) v knihe REALMS. Stužka <b>Obchod</b>: vľavo mriežka tovarov, ceny mesta, zásoba,
+ * ponuky hráčov a sklad; vpravo množstvo a cena za kus, štyri obchody a inventár. Stužka <b>Moje objednávky</b>:
+ * vľavo zoznam so zrušením, vpravo poplatok a lehota. Ceny prichádzajú zo servera ({@link MarketSnapshot}).
  */
-public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
-    /** Skrátené texty sa hlásia do logu raz (kontrola screenshotov). */
-    private static final java.util.Set<String> TRUNCATED = new java.util.HashSet<>();
-    private static final Identifier BG = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/market_stall.png");
-    private static final int W = 248;
-    private static final int H = 246;
-    static final int INK = 0xFF3A2614;
-    static final int INK_SOFT = 0xFF6B5034;
-    static final int GREEN = 0xFF2E6B2E;
-    static final int RED = 0xFF8B2020;
-    static final int ACCENT = 0xFF7A2A1E;
-    static final int PAPER = 0xFFEEE2C4;
-    static final int PAPER_ROW = 0xFFE4D5B0;
-    static final int BRASS = 0xFFB08434;
-    static final int BRASS_DARK = 0xFF7A5A24;
-    static final int BRASS_HI = 0xFFF0D07A;
-
-    private static final int GRID_X = 8;
-    private static final int GRID_Y = 16;
-    private static final int GRID_COLS = 6;
-    /** Miest v mriežke; pri viac tovaroch je posledné miesto prepínač strán. */
-    static final int SLOTS = 12;
-    private static final int CARD_X = 124;
-    private static final int RIGHT = 240;
+public class MarketScreen extends FramedScreen<MarketMenu> {
+    /** Miest v mriežke tovarov (9 × 2); pri viac tovaroch je posledné miesto prepínač strán. */
+    static final int SLOTS = 18;
+    private static final int GRID_COLS = 9;
+    private static final int GRID_X = Ui.LX0 - 1;
+    private static final int GRID_Y = Ui.TOP;
+    private static final int CELL = 19;
     private static final int ROWS = 10;
-    private static final int ROWS_Y = 40;
+    private static final int ROW_H = 13;
+    private static final int LIST_Y = Ui.TOP + 11;
+    private static final int C_QTY = Ui.LX0 + 100;
+    private static final int C_PRICE = Ui.LX0 + 134;
+    private static final int TRADE_W = 86;
 
-    private final Button[] goodButtons = new Button[SLOTS];
+    private final UiButton[] goodButtons = new UiButton[SLOTS];
     /** Strana mriežky tovarov; -1 = ešte nenastavená (nastaví sa podľa vybraného tovaru). */
     private int page = -1;
-    private Button collectButton;
-    private Button ordersButton;
-    private Button buyButton;
-    private Button sellButton;
-    private Button orderBuyButton;
-    private Button orderSellButton;
+    private UiButton collectButton;
+    private UiButton buyButton;
+    private UiButton sellButton;
+    private UiButton orderBuyButton;
+    private UiButton orderSellButton;
     private EditBox unitsBox;
     private EditBox priceBox;
-    private Button closeOrders;
-    private final Button[] cancelButtons = new Button[ROWS];
-    private boolean ordersOpen;
+    private String oldUnits = "16";
+    private String oldPrice = "";
+    private final UiButton[] cancelButtons = new UiButton[ROWS];
 
     public MarketScreen(MarketMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, W, H);
-        this.titleLabelX = 8;
-        this.titleLabelY = 6;
+        super(menu, inventory, title, true);
     }
 
     @Override
-    protected void init() {
-        super.init();
-        int x = leftPos;
-        int y = topPos;
-        String oldUnits = unitsBox == null ? "" : unitsBox.getValue();
-        String oldPrice = priceBox == null ? "" : priceBox.getValue();
-        int goods = MarketService.rules().goods().size();
-        for (int i = 0; i < goodButtons.length; i++) {
-            final int slot = i;
-            goodButtons[i] = addRenderableWidget(Button.builder(Component.empty(), b -> clickSlot(slot))
-                    .bounds(x + GRID_X + (i % GRID_COLS) * 18, y + GRID_Y + (i / GRID_COLS) * 18, 18, 18).build());
-            goodButtons[i].visible = slotGood(i, goods) >= 0 || isPager(i, goods);
-        }
-        collectButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.collect"), b -> click(MarketMenu.BUTTON_COLLECT))
-                .bounds(x + 8, y + 84, 110, 13).build());
-        ordersButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.orders", 0), b -> openOrders(true))
-                .bounds(x + CARD_X, y + 84, RIGHT - CARD_X, 13).build());
+    protected List<Component> tabs() {
+        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"));
+    }
 
-        unitsBox = addRenderableWidget(new EditBox(font, x + 44, y + 102, 34, 12, Component.translatable("realms_economy.market.units")));
+    @Override
+    protected boolean showsInventory(int tab) {
+        return true;
+    }
+
+    @Override
+    protected void beforeTabChange(int from, int to) {
+        saveValues();
+    }
+
+    private void saveValues() {
+        if (unitsBox != null) oldUnits = unitsBox.getValue();
+        if (priceBox != null) oldPrice = priceBox.getValue();
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        unitsBox = null;
+        priceBox = null;
+        java.util.Arrays.fill(goodButtons, null);
+        java.util.Arrays.fill(cancelButtons, null);
+        collectButton = buyButton = sellButton = orderBuyButton = orderSellButton = null;
+        if (tab == 0) initTrade(); else initOrders();
+        refreshButtons();
+    }
+
+    private void initTrade() {
+        for (int i = 0; i < SLOTS; i++) {
+            final int slot = i;
+            goodButtons[i] = button(GRID_X + (i % GRID_COLS) * CELL, GRID_Y + (i / GRID_COLS) * CELL, 18, 18, Component.empty(),
+                    UiButton.Kind.SECONDARY, () -> clickSlot(slot));
+        }
+        collectButton = button(Ui.LX0, Ui.ACTION_Y, Ui.PAGE_W, Ui.ACTION_H, Component.translatable("realms_economy.market.collect"),
+                UiButton.Kind.SECONDARY, () -> click(MarketMenu.BUTTON_COLLECT));
+        unitsBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(Ui.RTOP + 10), 60, 14, Component.translatable("realms_economy.market.units")));
         unitsBox.setMaxLength(4);
         unitsBox.setFilter(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
         unitsBox.setValue(oldUnits.isEmpty() ? "16" : oldUnits);
-        priceBox = addRenderableWidget(new EditBox(font, x + 172, y + 102, 52, 12, Component.translatable("realms_economy.market.price_field")));
+        priceBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0 + 90), gy(Ui.RTOP + 10), 86, 14, Component.translatable("realms_economy.market.price_field")));
         priceBox.setMaxLength(9);
         priceBox.setFilter(MarketScreen::validPriceText);
         priceBox.setValue(oldPrice);
-        buyButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.buy"), b -> send(MarketRequest.BUY))
-                .bounds(x + 8, y + 117, 115, 14).build());
-        sellButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.sell"), b -> send(MarketRequest.SELL))
-                .bounds(x + 125, y + 117, 115, 14).build());
-        orderBuyButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.order_buy"), b -> send(MarketRequest.ORDER_BUY))
-                .bounds(x + 8, y + 132, 115, 14).build());
-        orderSellButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.order_sell"), b -> send(MarketRequest.ORDER_SELL))
-                .bounds(x + 125, y + 132, 115, 14).build());
+        int y = Ui.RTOP + 32;
+        buyButton = button(Ui.RX0, y, TRADE_W, 16, Component.translatable("realms_economy.market.buy"), UiButton.Kind.PRIMARY, () -> send(MarketRequest.BUY));
+        sellButton = button(Ui.RX1 - TRADE_W, y, TRADE_W, 16, Component.translatable("realms_economy.market.sell"), UiButton.Kind.PRIMARY, () -> send(MarketRequest.SELL));
+        orderBuyButton = button(Ui.RX0, y + 19, TRADE_W, 16, Component.translatable("realms_economy.market.order_buy"), UiButton.Kind.SECONDARY, () -> send(MarketRequest.ORDER_BUY));
+        orderSellButton = button(Ui.RX1 - TRADE_W, y + 19, TRADE_W, 16, Component.translatable("realms_economy.market.order_sell"), UiButton.Kind.SECONDARY, () -> send(MarketRequest.ORDER_SELL));
+    }
 
-        closeOrders = addRenderableWidget(Button.builder(Component.translatable("realms_economy.bank.statement_close"), b -> openOrders(false))
-                .bounds(x + 186, y + 16, 52, 12).build());
+    private void initOrders() {
         for (int i = 0; i < ROWS; i++) {
             final int id = MarketMenu.BUTTON_CANCEL + i;
-            cancelButtons[i] = addRenderableWidget(Button.builder(Component.translatable("realms_economy.market.cancel"), b -> click(id))
-                    .bounds(x + 190, y + ROWS_Y - 1 + i * 11, 48, 11).build());
+            cancelButtons[i] = button(Ui.LX1 - 38, LIST_Y - 3 + i * ROW_H, 38, 12, Component.translatable("realms_economy.market.cancel"),
+                    UiButton.Kind.DANGER, () -> click(id));
         }
-        openOrders(ordersOpen);
     }
 
     /** Cena za kus sa píše v celých eurách (bez centov). */
@@ -206,6 +204,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
     /** Odošle obchod (aj pre scenár screenshotov). Okamžitý obchod s napísanou cenou = limit ceny. */
     public void send(int action) {
+        if (unitsBox == null) return;
         long units = units();
         long price = parsePrice(priceBox.getValue());
         if (units > 0) ClientPacketDistributor.sendToServer(new MarketRequest(menu.containerId, action, units, price));
@@ -213,30 +212,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
     /** Pre scenár screenshotov: napíše množstvo a cenu. */
     public void setTyped(String units, String price) {
+        if (unitsBox == null) selectTab(0);
         unitsBox.setValue(units);
         priceBox.setValue(price);
         refreshButtons();
     }
 
     public void openOrders(boolean open) {
-        ordersOpen = open;
-        if (open) {
-            unitsBox.setFocused(false);
-            priceBox.setFocused(false);
-        }
-        refreshButtons();
-    }
-
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (ordersOpen && event.isEscape()) {
-            openOrders(false);
-            return true;
-        }
-        for (EditBox box : new EditBox[] {unitsBox, priceBox}) {
-            if (box != null && box.isFocused() && (box.keyPressed(event) || box.canConsumeInput()) && !event.isEscape()) return true;
-        }
-        return super.keyPressed(event);
+        selectTab(open ? 1 : 0);
     }
 
     @Override
@@ -258,158 +241,144 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
     }
 
     private void refreshButtons() {
-        if (unitsBox == null || closeOrders == null) return;
         MarketSnapshot s = menu.snapshot();
-        boolean main = !ordersOpen;
         int goods = s == null ? 0 : s.goods().size();
-        for (int i = 0; i < goodButtons.length; i++) goodButtons[i].visible = main && (slotGood(i, goods) >= 0 || isPager(i, goods));
+        if (tab() == 1) {
+            int open = s == null ? 0 : s.orders().size();
+            for (int i = 0; i < cancelButtons.length; i++) if (cancelButtons[i] != null) cancelButtons[i].visible = i < open;
+            return;
+        }
+        if (unitsBox == null) return;
+        for (int i = 0; i < goodButtons.length; i++) {
+            int index = slotGood(i, goods);
+            goodButtons[i].visible = index >= 0 || isPager(i, goods);
+            goodButtons[i].selected(s != null && index >= 0 && index == s.selected());
+        }
         if (goods > SLOTS) goodButtons[SLOTS - 1].setTooltip(Tooltip.create(
                 Component.translatable("realms_economy.board.more", page(goods) + 1, pages(goods))));
         MarketSnapshot.Good g = s == null || s.goods().isEmpty() ? null : s.goods().get(Math.min(s.selected(), s.goods().size() - 1));
         long units = units();
         long price = parsePrice(priceBox.getValue());
         long have = g == null ? 0 : g.stored() + inInventory(g.item());
-        for (Button b : new Button[] {collectButton, ordersButton, buyButton, sellButton, orderBuyButton, orderSellButton}) b.visible = main;
-        unitsBox.visible = main;
-        priceBox.visible = main;
         collectButton.active = g != null && g.stored() > 0;
         int open = s == null ? 0 : s.orders().size();
-        ordersButton.setMessage(Component.translatable("realms_economy.market.orders", open));
-        ordersButton.active = s != null;
         buyButton.active = g != null && units > 0 && s.balance() > 0;
         sellButton.active = g != null && units > 0 && have >= units;
         boolean canOrder = s != null && open < s.maxOrders() && price > 0 && units > 0;
         orderBuyButton.active = canOrder && s.balance() * 100 >= units * price;
         orderSellButton.active = canOrder && have >= units;
-        closeOrders.visible = ordersOpen;
-        for (int i = 0; i < cancelButtons.length; i++) cancelButtons[i].visible = ordersOpen && i < open;
+    }
+
+    private MarketSnapshot.Good good(MarketSnapshot s) {
+        return s.goods().get(Math.min(s.selected(), s.goods().size() - 1));
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BG, leftPos, topPos, 0.0F, 0.0F, W, H, 256, 256);
-        if (ordersOpen) {
-            int x0 = leftPos + 6;
-            int y0 = topPos + 14;
-            int x1 = leftPos + 242;
-            int y1 = topPos + 160;
-            graphics.fill(x0, y0, x1, y1, BRASS_DARK);
-            graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, BRASS);
-            graphics.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PAPER);
-            for (int i = 0; i < ROWS; i += 2) {
-                int ry = topPos + ROWS_Y - 2 + i * 11;
-                graphics.fill(x0 + 3, ry, x1 - 3, ry + 11, PAPER_ROW);
-            }
-        }
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        graphics.text(font, title, titleLabelX, titleLabelY, INK, false);
+    protected Component heading() {
         MarketSnapshot s = menu.snapshot();
-        if (s == null || s.goods().isEmpty()) {
-            graphics.text(font, Component.translatable("realms_economy.counter.loading"), 12, 30, INK_SOFT, false);
-            return;
+        if (tab() == 0 && s != null && !s.goods().isEmpty()) return new ItemStack(MarketService.item(good(s).item())).getHoverName();
+        return super.heading();
+    }
+
+    @Override
+    protected List<Chip> chips() {
+        MarketSnapshot s = menu.snapshot();
+        if (s == null) return List.of();
+        return List.of(new Chip(Component.translatable("realms_economy.market.balance", CounterScreen.money(s.balance())), Ui.HEADER_TEXT));
+    }
+
+    @Override
+    protected Status status() {
+        MarketSnapshot s = menu.snapshot();
+        if (s == null) return new Status(Component.translatable("realms_economy.counter.loading"), true);
+        if (tab() == 0 && !s.messageKey().isEmpty()) {
+            return new Status(Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount()), s.messageUnits(),
+                    s.messageKey().endsWith("order_placed") ? price(s.messageAmount()) : ""), s.messageOk());
         }
-        if (ordersOpen) {
-            ordersPanel(graphics, s);
-            return;
+        return null;
+    }
+
+    @Override
+    protected void drawTab(GuiGraphicsExtractor g, int tab) {
+        MarketSnapshot s = menu.snapshot();
+        if (s == null || s.goods().isEmpty()) return;
+        if (tab == 1) {
+            ordersPage(g, s);
+        } else {
+            tradePage(g, s);
         }
-        // Mriežka tovarov
+        Ui.label(g, font, Component.translatable("realms_economy.ui.atm.inventory"), Ui.RX0, INVENTORY_TOP, Ui.RX1 - Ui.RX0, Ui.INK_SOFT);
+    }
+
+    private void tradePage(GuiGraphicsExtractor g, MarketSnapshot s) {
         int n = s.goods().size();
         for (int slot = 0; slot < SLOTS; slot++) {
-            int gx = GRID_X + (slot % GRID_COLS) * 18 + 1;
-            int gy = GRID_Y + (slot / GRID_COLS) * 18 + 1;
+            int x = GRID_X + (slot % GRID_COLS) * CELL + 1;
+            int y = GRID_Y + (slot / GRID_COLS) * CELL + 1;
             if (isPager(slot, n)) {
-                graphics.text(font, "»", gx + 8 - font.width("»") / 2, gy + 4, ACCENT, false);
+                Ui.bold(g, font, Component.literal("»"), x + 5, y + 4, 10, Ui.STAMP);
                 continue;
             }
             int i = slotGood(slot, n);
-            if (i < 0) continue;
-            graphics.item(new ItemStack(MarketService.item(s.goods().get(i).item())), gx, gy);
-            if (i == s.selected()) {
-                graphics.outline(gx - 1, gy - 1, 18, 18, 0xFFF0D07A);
-                graphics.outline(gx - 2, gy - 2, 20, 20, 0xFF7A5A24);
-            }
+            if (i >= 0) g.item(new ItemStack(MarketService.item(s.goods().get(i).item())), x, y);
         }
-        MarketSnapshot.Good g = s.goods().get(Math.min(s.selected(), s.goods().size() - 1));
-        ItemStack stack = new ItemStack(MarketService.item(g.item()));
+        MarketSnapshot.Good good = good(s);
+        int y = GRID_Y + 2 * CELL + 6;
+        row(g, Component.translatable("realms_economy.market.city_sells"), good.ask() > 0 ? price(good.ask()) : I18n.get("realms_economy.market.none"), y, Ui.INK);
+        row(g, Component.translatable("realms_economy.market.city_buys"), good.bid() > 0 ? price(good.bid()) : I18n.get("realms_economy.market.none"), y + Ui.LINE, Ui.INK);
+        int[] levelColor = {Ui.RED, 0xFF8A5A14, Ui.GREEN, 0xFF2B3F5C};
+        row(g, Component.translatable("realms_economy.market.stock"), I18n.get("realms_economy.market.stock_level." + good.stockLevel()),
+                y + 2 * Ui.LINE, levelColor[Math.max(0, Math.min(3, good.stockLevel()))]);
+        y += 3 * Ui.LINE + 4;
+        Ui.rule(g, Ui.LX0, Ui.LX1, y);
+        y += 5;
+        Ui.label(g, font, Component.translatable("realms_economy.market.players"), Ui.LX0, y, Ui.PAGE_W, Ui.INK_SOFT);
+        y += 10;
+        if (s.sellers().isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.market.no_sellers"), Ui.LX0, y, Ui.PAGE_W, Ui.INK_SOFT);
+        else row(g, Component.translatable("realms_economy.market.seller_line", s.sellers().getFirst().qty()), price(s.sellers().getFirst().price()), y, Ui.INK);
+        y += Ui.LINE;
+        if (s.buyers().isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.market.no_buyers"), Ui.LX0, y, Ui.PAGE_W, Ui.INK_SOFT);
+        else row(g, Component.translatable("realms_economy.market.buyer_line", s.buyers().getFirst().qty()), price(s.buyers().getFirst().price()), y, Ui.INK);
+        y += Ui.LINE + 4;
+        Ui.rule(g, Ui.LX0, Ui.LX1, y);
+        y += 5;
+        row(g, Component.translatable("realms_economy.market.stored_label"), I18n.get("realms_economy.market.pieces", good.stored()), y, Ui.INK);
+        row(g, Component.translatable("realms_economy.market.carried_label"), I18n.get("realms_economy.market.pieces", inInventory(good.item())), y + Ui.LINE, Ui.INK_SOFT);
 
-        // Zostatok v hlavičke vpravo
-        String bal = I18n.get("realms_economy.market.balance", CounterScreen.money(s.balance()));
-        graphics.text(font, bal, RIGHT - font.width(bal), 6, INK, false);
-
-        // Karta tovaru: ceny mesta a zásoba
-        text(graphics, stack.getHoverName(), CARD_X, 17, RIGHT - CARD_X, ACCENT);
-        row(graphics, Component.translatable("realms_economy.market.city_sells"),
-                g.ask() > 0 ? price(g.ask()) : I18n.get("realms_economy.market.none"), 27, INK);
-        row(graphics, Component.translatable("realms_economy.market.city_buys"),
-                g.bid() > 0 ? price(g.bid()) : I18n.get("realms_economy.market.none"), 36, INK);
-        int[] levelColor = {RED, 0xFF8A5A14, GREEN, 0xFF2F4F7A};
-        row(graphics, Component.translatable("realms_economy.market.stock"),
-                I18n.get("realms_economy.market.stock_level." + g.stockLevel()), 45, levelColor[Math.max(0, Math.min(3, g.stockLevel()))]);
-
-        // Sklad trhoviska a inventár (vľavo)
-        text(graphics, Component.translatable("realms_economy.market.stored", g.stored()), 8, 60, 110, INK);
-        text(graphics, Component.translatable("realms_economy.market.carried", inInventory(g.item())), 8, 71, 110, INK_SOFT);
-
-        // Ponuky hráčov (vpravo): najlepšia predajná a kúpna, cena za kus vpravo
-        text(graphics, Component.translatable("realms_economy.market.players"), CARD_X, 58, RIGHT - CARD_X, INK_SOFT);
-        if (s.sellers().isEmpty()) text(graphics, Component.translatable("realms_economy.market.no_sellers"), CARD_X, 67, RIGHT - CARD_X, INK_SOFT);
-        else row(graphics, Component.translatable("realms_economy.market.seller_line", s.sellers().getFirst().qty()), priceShort(s.sellers().getFirst().price()), 67, INK);
-        if (s.buyers().isEmpty()) text(graphics, Component.translatable("realms_economy.market.no_buyers"), CARD_X, 76, RIGHT - CARD_X, INK_SOFT);
-        else row(graphics, Component.translatable("realms_economy.market.buyer_line", s.buyers().getFirst().qty()), priceShort(s.buyers().getFirst().price()), 76, INK);
-
-        // Obchod
-        graphics.text(font, Component.translatable("realms_economy.market.units"), 9, 104, INK_SOFT, false);
-        Component priceLabel = Component.translatable("realms_economy.market.price_field");
-        graphics.text(font, priceLabel, 168 - font.width(priceLabel), 104, INK_SOFT, false);
-        if (!s.messageKey().isEmpty()) {
-            text(graphics, Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount()), s.messageUnits(),
-                    s.messageKey().endsWith("order_placed") ? price(s.messageAmount()) : ""), 8, 150, 232, s.messageOk() ? GREEN : RED);
-        } else {
-            text(graphics, Component.translatable("realms_economy.market.hint"), 8, 150, 232, INK_SOFT);
-        }
+        // Pravá strana: obchod.
+        int rw = Ui.RX1 - Ui.RX0;
+        Ui.label(g, font, Component.translatable("realms_economy.market.units"), Ui.RX0, Ui.RTOP, 60, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.market.price_field"), Ui.RX0 + 90, Ui.RTOP, 86, Ui.INK_SOFT);
+        Ui.wrap(g, font, Component.translatable("realms_economy.market.hint"), Ui.RX0, Ui.RTOP + 71, rw, Ui.INK_SOFT, 1);
     }
 
-    private void ordersPanel(GuiGraphicsExtractor graphics, MarketSnapshot s) {
-        text(graphics, Component.translatable("realms_economy.market.orders_title", s.orders().size(), s.maxOrders()), 12, 19, 170, INK);
-        graphics.text(font, Component.translatable("realms_economy.market.col_good"), 12, 30, INK_SOFT, false);
-        Component qtyCol = Component.translatable("realms_economy.market.col_qty");
-        graphics.text(font, qtyCol, 134 - font.width(qtyCol), 30, INK_SOFT, false);
-        Component priceCol = Component.translatable("realms_economy.market.col_price");
-        graphics.text(font, priceCol, 184 - font.width(priceCol), 30, INK_SOFT, false);
+    private void ordersPage(GuiGraphicsExtractor g, MarketSnapshot s) {
+        Ui.label(g, font, Component.translatable("realms_economy.market.col_good"), Ui.LX0, Ui.TOP, 70, Ui.INK_SOFT);
+        Ui.labelRight(g, font, I18n.get("realms_economy.market.col_qty"), C_QTY, Ui.TOP, Ui.INK_SOFT);
+        Ui.labelRight(g, font, I18n.get("realms_economy.market.col_price"), C_PRICE, Ui.TOP, Ui.INK_SOFT);
         List<MarketSnapshot.MyOrder> orders = s.orders();
-        if (orders.isEmpty()) graphics.text(font, Component.translatable("realms_economy.market.orders_empty"), 12, ROWS_Y + 1, INK_SOFT, false);
+        if (orders.isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.market.orders_empty"), Ui.LX0, LIST_Y, Ui.PAGE_W, Ui.INK_SOFT);
         for (int i = 0; i < orders.size() && i < ROWS; i++) {
             MarketSnapshot.MyOrder o = orders.get(i);
-            int y = ROWS_Y + 1 + i * 11;
+            int y = LIST_Y + i * ROW_H;
             String name = o.good() >= 0 && o.good() < s.goods().size()
                     ? new ItemStack(MarketService.item(s.goods().get(o.good()).item())).getHoverName().getString() : "?";
             Component side = Component.translatable(o.side() == 0 ? "realms_economy.market.side_buy" : "realms_economy.market.side_sell");
-            text(graphics, Component.literal(side.getString() + " " + name), 12, y, 96, o.side() == 0 ? GREEN : ACCENT);
-            String qty = Long.toString(o.remaining());
-            graphics.text(font, qty, 134 - font.width(qty), y, INK, false);
-            String p = priceShort(o.price());
-            graphics.text(font, p, 184 - font.width(p), y, INK, false);
+            Ui.text(g, font, Component.literal(side.getString() + " " + name), Ui.LX0, y, 72, o.side() == 0 ? Ui.GREEN : Ui.STAMP);
+            Ui.textRight(g, font, Long.toString(o.remaining()), C_QTY, y, Ui.INK);
+            Ui.textRight(g, font, price(o.price()), C_PRICE, y, Ui.INK);
         }
-        text(graphics, Component.translatable("realms_economy.market.fee_line", CounterScreen.percent(s.feeBps())), 12, 140, 226, INK_SOFT);
-        text(graphics, Component.translatable("realms_economy.market.orders_hint", MarketService.rules().orderDays()), 12, 150, 226, INK_SOFT);
+        int rw = Ui.RX1 - Ui.RX0;
+        Ui.label(g, font, Component.translatable("realms_economy.market.orders_count"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
+        Ui.big(g, font, orders.size() + " / " + s.maxOrders(), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
+        int y = Ui.RTOP + 36;
+        y += Ui.wrap(g, font, Component.translatable("realms_economy.market.fee_line", CounterScreen.percent(s.feeBps())), Ui.RX0, y, rw, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, Component.translatable("realms_economy.market.orders_hint", MarketService.rules().orderDays()), Ui.RX0, y, rw, Ui.INK_SOFT, 2);
     }
 
-    private void row(GuiGraphicsExtractor graphics, Component label, String value, int y, int valueColor) {
-        int vw = font.width(value);
-        text(graphics, label, CARD_X, y, RIGHT - CARD_X - vw - 4, INK_SOFT);
-        graphics.text(font, value, RIGHT - vw, y, valueColor, false);
-    }
-
-    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
-        String str = text.getString();
-        if (font.width(str) > maxWidth) {
-            if (TRUNCATED.add(str)) sk.realms.economy.RealmsEconomy.LOGGER.warn("[review] skrátený text: {}", str);
-            str = font.plainSubstrByWidth(str, maxWidth - font.width("…")) + "…";
-        }
-        graphics.text(font, str, x, y, color, false);
+    private void row(GuiGraphicsExtractor g, Component label, String value, int y, int valueColor) {
+        int vw = Ui.width(font, value, Ui.BOLD);
+        Ui.text(g, font, label, Ui.LX0, y, Ui.PAGE_W - vw - 6, Ui.INK_SOFT);
+        Ui.boldRight(g, font, value, Ui.LX1, y, valueColor);
     }
 }

@@ -364,8 +364,8 @@ public class BankScreen extends FramedScreen<BankMenu> {
     private void statementHeader(GuiGraphicsExtractor g, int x0, int y) {
         int x1 = x0 + LW;
         Ui.label(g, font, tr("bank.statement_col_day"), x0, y, 26, Ui.INK_SOFT);
-        Ui.label(g, font, tr("bank.statement_col_type"), x0 + 36, y, 60, Ui.INK_SOFT);
-        Ui.labelRight(g, font, tr("bank.statement_col_amount").getString(), x1 - 52, y, Ui.INK_SOFT);
+        Ui.label(g, font, tr("bank.statement_col_type"), x0 + 30, y, 60, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("bank.statement_col_amount").getString(), x1 - 46, y, Ui.INK_SOFT);
         Ui.labelRight(g, font, tr("bank.statement_col_balance").getString(), x1, y, Ui.INK_SOFT);
         Ui.rule(g, x0, x1, y + 9);
     }
@@ -387,10 +387,10 @@ public class BankScreen extends FramedScreen<BankMenu> {
                 int x1 = x0 + LW;
                 if (k % 2 == 1) g.fill(x0, y - 2, x1, y + 9, 0x18A07840);
                 TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
-                Ui.text(g, font, tr("counter.statement_day", line.day()), x0, y, 34, Ui.INK_SOFT);
+                Ui.text(g, font, tr("counter.statement_day", line.day()), x0, y, 30, Ui.INK_SOFT);
                 String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
-                Ui.text(g, font, Component.translatable(type.translationKey()), x0 + 36, y, LW - 36 - 52 - Ui.width(font, amount) - 4, Ui.INK);
-                Ui.textRight(g, font, amount, x1 - 52, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
+                Ui.text(g, font, Component.translatable(type.translationKey()), x0 + 30, y, LW - 30 - 46 - Ui.width(font, amount) - 4, Ui.INK);
+                Ui.textRight(g, font, amount, x1 - 46, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
                 Ui.textRight(g, font, CounterScreen.money(balance), x1, y, Ui.INK);
             }
             balance -= line.net();

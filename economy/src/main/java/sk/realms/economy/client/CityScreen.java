@@ -3,11 +3,12 @@ package sk.realms.economy.client;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.net.CitySnapshot;
 import sk.realms.economy.net.CityRequest;
 import sk.realms.economy.npc.FirmStyle;
@@ -15,32 +16,24 @@ import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.economy.npc.Sector;
 
 /**
- * Obrazovka „Ekonomika mesta“ (otvára sa z pokladne CB): domácnosti, banky a firmy mesta. Karty s pár číslami,
- * graf za 30 dní a jedna veta vysvetlenia; všetky čísla prichádzajú zo servera ({@link CitySnapshot}).
+ * „Ekonomika mesta“ v knihe REALMS (otvára sa z pokladne CB): stužky Domácnosti, Banky, Firmy. Vľavo čísla,
+ * vpravo graf alebo pokračovanie tabuľky a jedna veta vysvetlenia; všetky čísla prichádzajú zo servera
+ * ({@link CitySnapshot}). Obrazovka nie je kontajner, preto kreslí knihu sama cez {@link Ui#book}.
  */
 public class CityScreen extends Screen {
     public static final int TAB_HOUSEHOLDS = 0;
     public static final int TAB_BANKS = 1;
     public static final int TAB_FIRMS = 2;
-    private static final int W = 340;
-    private static final int H = 226;
-    private static final int WOOD = 0xFF5A3A1E;
-    private static final int WOOD_DARK = 0xFF3B2612;
-    private static final int PAPER = 0xFFEADBB4;
-    private static final int PAPER_CARD = 0xFFF3E7C6;
-    private static final int PAPER_ROW = 0xFFE2D0A4;
-    private static final int BRASS = 0xFF8A6420;
-    private static final int INK = 0xFF3A2614;
-    private static final int INK_SOFT = 0xFF6B5034;
-    private static final int GREEN = 0xFF2E6B2E;
-    private static final int RED = 0xFF8B2020;
+    private static final int FIRM_Y = Ui.TOP + 11;
+    private static final int FIRM_ROW = 12;
+    private static final int FIRM_ROWS = 11;
 
     private final Screen parent;
     private CitySnapshot snapshot;
     private int tab;
     private int left;
     private int top;
-    private final Button[] tabs = new Button[3];
+    private final UiButton[] tabs = new UiButton[3];
 
     public CityScreen(CitySnapshot snapshot, Screen parent) {
         super(Component.translatable("realms_economy.city.title"));
@@ -64,21 +57,25 @@ public class CityScreen extends Screen {
 
     public void setTab(int value) {
         tab = Math.max(0, Math.min(2, value));
-        for (int i = 0; i < tabs.length; i++) if (tabs[i] != null) tabs[i].active = i != tab;
+        for (int i = 0; i < tabs.length; i++) if (tabs[i] != null) tabs[i].selected(i == tab);
     }
 
     @Override
     protected void init() {
-        left = (width - W) / 2;
-        top = (height - H) / 2;
+        left = (width - Ui.W) / 2;
+        top = (height - Ui.H) / 2;
         String[] keys = {"realms_economy.city.tab.households", "realms_economy.city.tab.banks", "realms_economy.city.tab.firms"};
+        int x = 18;
         for (int i = 0; i < 3; i++) {
             int index = i;
-            tabs[i] = addRenderableWidget(Button.builder(Component.translatable(keys[i]), b -> setTab(index))
-                    .bounds(left + 8 + i * 84, top + 18, 80, 16).build());
+            Component name = Component.translatable(keys[i]);
+            int w = Math.min(96, Ui.width(font, name.getString(), Ui.LABEL) + 20);
+            tabs[i] = addRenderableWidget(new UiButton(left + x, top, w, 16, name, UiButton.Kind.TAB, b -> setTab(index))
+                    .ribbon(Ui.RIBBON[i]));
+            x += w + 3;
         }
-        addRenderableWidget(Button.builder(Component.translatable("realms_economy.city.back"), b -> back())
-                .bounds(left + W - 64, top + 18, 56, 16).build());
+        addRenderableWidget(new UiButton(left + Ui.RX1 - 80, top + Ui.ACTION_Y, 80, Ui.ACTION_H, Component.translatable("realms_economy.city.back"),
+                UiButton.Kind.SECONDARY, b -> back()));
         setTab(tab);
     }
 
@@ -103,70 +100,85 @@ public class CityScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
-        g.fill(left, top, left + W, top + H, WOOD_DARK);
-        g.fill(left + 1, top + 1, left + W - 1, top + H - 1, WOOD);
-        g.fill(left + 4, top + 4, left + W - 4, top + H - 4, PAPER);
+        Ui.book(g, left, top);
+        if (tab == TAB_FIRMS) {
+            for (int i = 0; i < FIRM_ROWS; i += 2) {
+                int y = top + FIRM_Y - 2 + i * FIRM_ROW;
+                g.fill(left + Ui.LX0 - 2, y, left + Ui.LX1 + 2, y + FIRM_ROW, 0x14704020);
+                g.fill(left + Ui.RX0 - 2, y, left + Ui.RX1 + 2, y + FIRM_ROW, 0x14704020);
+            }
+        }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractRenderState(g, mouseX, mouseY, a);
         CitySnapshot s = snapshot;
-        text(g, Component.translatable("realms_economy.city.heading", s.day()), left + 8, top + 7, W - 16, INK);
+        g.pose().pushMatrix();
+        g.pose().translate(left, top);
+        String day = Ui.fit(font, I18n.get("realms_economy.board.day", s.day()), 120, Ui.LABEL);
+        int dw = Ui.width(font, day, Ui.LABEL) + 8;
+        g.fill(Ui.W - 4 - dw, 1, Ui.W - 4, 12, Ui.CHIP);
+        g.text(font, Ui.in(Ui.LABEL, day), Ui.W - dw, 3, Ui.HEADER_TEXT, false);
+        Ui.text(g, font, title, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.title(g, font, tabs[tab].getMessage(), Ui.LX0, Ui.HEAD_Y, Ui.PAGE_W, Ui.INK);
         switch (tab) {
             case TAB_BANKS -> banks(g, s);
             case TAB_FIRMS -> firms(g, s);
             default -> households(g, s);
         }
+        g.pose().popMatrix();
     }
 
     // ---------------------------------------------------------------- domácnosti
 
     private void households(GuiGraphicsExtractor g, CitySnapshot s) {
         List<CitySnapshot.ClassRow> rows = s.classes();
+        int half = Ui.PAGE_W / 2;
         for (int i = 0; i < rows.size() && i < 3; i++) {
             CitySnapshot.ClassRow r = rows.get(i);
-            int x = left + 8 + i * 110;
-            int y = top + 40;
-            card(g, x, y, 106, 74);
-            text(g, Component.translatable("realms_economy.npc.class." + HouseholdClass.values()[i].key()), x + 4, y + 4, 98, BRASS);
-            line(g, "realms_economy.city.hh.count", Integer.toString(r.households()), x, y + 16, INK);
-            line(g, "realms_economy.city.hh.employed", pct(r.households() == 0 ? 0 : r.employed() * 10_000 / r.households()), x, y + 27, INK);
+            int y = Ui.TOP + i * 47;
+            Ui.card(g, Ui.LX0 - 3, y - 2, Ui.LX1 + 3, y + 42);
+            String count = I18n.get("realms_economy.city.hh.count") + " " + r.households();
+            Ui.labelRight(g, font, count, Ui.LX1 - 1, y + 2, Ui.INK_SOFT);
+            Ui.bold(g, font, Component.translatable("realms_economy.npc.class." + HouseholdClass.values()[i].key()), Ui.LX0, y,
+                    Ui.PAGE_W - Ui.width(font, count, Ui.LABEL) - 6, Ui.INK);
             // Na jednu domácnosť (mzda na pracujúceho), aby sa čísla dali porovnať s cenníkom.
             int hh = Math.max(1, r.households());
-            line(g, "realms_economy.city.hh.income", CounterScreen.money(r.employed() == 0 ? 0 : r.income() / r.employed()), x, y + 38, INK);
-            line(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending() / hh), x, y + 49, INK);
-            line(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money() / hh), x, y + 60, r.money() > 0 ? INK : RED);
+            kv(g, "realms_economy.city.hh.employed", pct(r.households() == 0 ? 0 : r.employed() * 10_000 / r.households()), Ui.LX0, y + 14, half - 6, Ui.INK);
+            kv(g, "realms_economy.city.hh.income", CounterScreen.money(r.employed() == 0 ? 0 : r.income() / r.employed()), Ui.LX0 + half, y + 14, half, Ui.INK);
+            kv(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending() / hh), Ui.LX0, y + 26, half - 6, Ui.INK);
+            kv(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money() / hh), Ui.LX0 + half, y + 26, half, r.money() > 0 ? Ui.INK : Ui.RED);
         }
-        // Graf 30 dní: zamestnanosť a naplnenie potrieb.
-        int gx = left + 8;
-        int gy = top + 120;
-        int gw = W - 16;
-        int gh = 74;
-        card(g, gx, gy, gw, gh);
-        text(g, Component.translatable("realms_economy.city.graph"), gx + 4, gy + 4, gw - 120, BRASS);
-        text(g, Component.translatable("realms_economy.city.graph.employment"), gx + gw - 114, gy + 4, 56, GREEN);
-        text(g, Component.translatable("realms_economy.city.graph.needs"), gx + gw - 56, gy + 4, 52, BRASS);
+        // Pravá strana: graf 30 dní (zamestnanosť a naplnenie potrieb) a veta, prečo.
+        int rw = Ui.RX1 - Ui.RX0;
+        Ui.label(g, font, Component.translatable("realms_economy.city.graph"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
+        int lx = Ui.RX0;
+        g.fill(lx, Ui.RTOP + 13, lx + 8, Ui.RTOP + 15, Ui.GREEN);
+        Ui.text(g, font, Component.translatable("realms_economy.city.graph.employment"), lx + 11, Ui.RTOP + 10, 70, Ui.GREEN);
+        g.fill(lx + 88, Ui.RTOP + 13, lx + 96, Ui.RTOP + 15, Ui.BRASS_DARK);
+        Ui.text(g, font, Component.translatable("realms_economy.city.graph.needs"), lx + 99, Ui.RTOP + 10, 76, Ui.BRASS_DARK);
         List<CitySnapshot.Day> h = s.history();
-        int px = gx + 6;
-        int pw = gw - 12;
-        int py = gy + 18;
-        int ph = gh - 24;
-        g.fill(px, py + ph, px + pw, py + ph + 1, INK_SOFT);
-        // Pomocné čiary 50 % a 100 %.
+        int px = Ui.RX0;
+        int pw = rw;
+        int py = Ui.RTOP + 28;
+        int ph = 96;
+        Ui.rule(g, px, px + pw, py + ph);
         for (int x = px; x < px + pw; x += 4) {
-            g.fill(x, py, x + 2, py + 1, PAPER_ROW);
-            g.fill(x, py + ph / 2, x + 2, py + ph / 2 + 1, PAPER_ROW);
+            g.fill(x, py, x + 2, py + 1, Ui.RULE);
+            g.fill(x, py + ph / 2, x + 2, py + ph / 2 + 1, Ui.RULE);
         }
+        Ui.labelRight(g, font, "100 %", Ui.RX1, py + 2, Ui.INK_SOFT);
+        Ui.labelRight(g, font, "50 %", Ui.RX1, py + ph / 2 + 2, Ui.INK_SOFT);
         if (h.size() >= 2) {
             for (int i = 1; i < h.size(); i++) {
                 int x0 = px + (i - 1) * pw / (h.size() - 1);
                 int x1 = px + i * pw / (h.size() - 1);
-                segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, GREEN);
-                segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, BRASS);
+                segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
+                segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
             }
         }
-        footer(g, Component.translatable(householdsWhy(h)));
+        Ui.wrap(g, font, Component.translatable(householdsWhy(h)), Ui.RX0, py + ph + 8, rw, Ui.INK, 4);
     }
 
     private static String householdsWhy(List<CitySnapshot.Day> h) {
@@ -182,114 +194,83 @@ public class CityScreen extends Screen {
 
     private void banks(GuiGraphicsExtractor g, CitySnapshot s) {
         List<CitySnapshot.BankRow> rows = s.banks();
+        int rw = Ui.RX1 - Ui.RX0;
         for (int i = 0; i < rows.size() && i < 2; i++) {
             CitySnapshot.BankRow b = rows.get(i);
-            int x = left + 8 + i * 165;
-            int y = top + 40;
-            int w = 159;
-            card(g, x, y, w, 96);
-            text(g, Component.translatable("realms_economy." + b.nameKey()), x + 4, y + 4, w - 8, BRASS);
-            wide(g, "realms_economy.city.bank.deposits", CounterScreen.money(b.deposits()), x, y + 16, w);
-            wide(g, "realms_economy.city.bank.share", pct(b.shareBps()), x, y + 27, w);
-            // Podiel ako pruh.
-            g.fill(x + 4, y + 38, x + w - 4, y + 42, PAPER_ROW);
-            g.fill(x + 4, y + 38, x + 4 + (w - 8) * b.shareBps() / 10_000, y + 42, i == 0 ? BRASS : GREEN);
-            wide(g, "realms_economy.city.bank.rate", CounterScreen.percent(b.rateBps()), x, y + 46, w);
-            wide(g, "realms_economy.city.bank.network", Integer.toString(b.network()), x, y + 57, w);
-            wide(g, "realms_economy.city.bank.reputation", b.reputation() + "/100", x, y + 68, w);
-            wide(g, "realms_economy.city.bank.capital", CounterScreen.money(b.capital()), x, y + 79, w);
+            int x0 = i == 0 ? Ui.LX0 : Ui.RX0;
+            int x1 = i == 0 ? Ui.LX1 : Ui.RX1;
+            int y = i == 0 ? Ui.TOP : Ui.RTOP;
+            int w = x1 - x0;
+            Ui.bold(g, font, Component.translatable("realms_economy." + b.nameKey()), x0, y, w, i == 0 ? Ui.STAMP : Ui.GREEN);
+            wide(g, "realms_economy.city.bank.deposits", CounterScreen.money(b.deposits()), x0, x1, y + 12);
+            wide(g, "realms_economy.city.bank.share", pct(b.shareBps()), x0, x1, y + 23);
+            Ui.bar(g, x0, y + 34, w, 6, b.shareBps() / 10_000.0, i == 0 ? Ui.STAMP : Ui.GREEN);
+            wide(g, "realms_economy.city.bank.rate", CounterScreen.percent(b.rateBps()), x0, x1, y + 44);
+            wide(g, "realms_economy.city.bank.network", Integer.toString(b.network()), x0, x1, y + 55);
+            wide(g, "realms_economy.city.bank.reputation", b.reputation() + "/100", x0, x1, y + 66);
+            wide(g, "realms_economy.city.bank.capital", CounterScreen.money(b.capital()), x0, x1, y + 77);
         }
-        int y = top + 142;
-        card(g, left + 8, y, W - 16, 54);
-        text(g, Component.translatable("realms_economy.city.bank.how"), left + 12, y + 4, W - 24, BRASS);
+        // Ľavá strana dole: ako sa domácnosti rozhodujú.
+        int y = Ui.TOP + 92;
+        Ui.rule(g, Ui.LX0, Ui.LX1, y);
+        Ui.label(g, font, Component.translatable("realms_economy.city.bank.how"), Ui.LX0, y + 4, Ui.PAGE_W, Ui.INK_SOFT);
         String[] t = {"cautious", "greedy", "loyal", "comfort"};
         for (int i = 0; i < 4; i++) {
-            int cx = left + 12 + (i % 2) * 162;
-            int cy = y + 16 + (i / 2) * 12;
-            text(g, Component.translatable("realms_economy.city.temperament." + t[i]), cx, cy, 158, INK);
+            Ui.text(g, font, Component.translatable("realms_economy.city.temperament." + t[i]), Ui.LX0, y + 14 + i * Ui.LINE, Ui.PAGE_W, Ui.INK);
         }
-        text(g, Component.translatable("realms_economy.city.bank.note"), left + 12, y + 40, W - 24, INK_SOFT);
-        footer(g, Component.translatable("realms_economy.city.why.banks"));
+        // Pravá strana dole: poznámka a veta, prečo.
+        int ry = Ui.RTOP + 94;
+        Ui.rule(g, Ui.RX0, Ui.RX1, ry);
+        ry += 5;
+        ry += Ui.wrap(g, font, Component.translatable("realms_economy.city.bank.note"), Ui.RX0, ry, rw, Ui.INK_SOFT, 3) + 4;
+        Ui.wrap(g, font, Component.translatable("realms_economy.city.why.banks"), Ui.RX0, ry, rw, Ui.INK, 4);
     }
 
     // ---------------------------------------------------------------- firmy
 
     private void firms(GuiGraphicsExtractor g, CitySnapshot s) {
-        int x = left + 8;
-        int y = top + 40;
-        int w = W - 16;
-        card(g, x, y, w, 156);
-        // Stĺpce: firma | odvetvie | typ | ľudia | cena za kus | zisk za 7 dní (pravé okraje číselných stĺpcov).
-        int cName = x + 4, cSector = x + 118, cStyle = x + 170, cStaff = x + 236, cPrice = x + 266, cProfit = x + w - 4;
-        text(g, Component.translatable("realms_economy.city.firm.name"), cName, y + 4, 112, BRASS);
-        text(g, Component.translatable("realms_economy.city.firm.sector"), cSector, y + 4, 50, BRASS);
-        text(g, Component.translatable("realms_economy.city.firm.style"), cStyle, y + 4, 40, BRASS);
-        right(g, Component.translatable("realms_economy.city.firm.workers").getString(), cStaff, y + 4, BRASS);
-        right(g, Component.translatable("realms_economy.city.firm.price").getString(), cPrice, y + 4, BRASS);
-        right(g, Component.translatable("realms_economy.city.firm.profit").getString(), cProfit, y + 4, BRASS);
-        int ry = y + 16;
+        // Tabuľka cez obe strany: vľavo firma | odvetvie | typ, vpravo ľudia | cena za kus | zisk za 7 dní.
+        int cName = Ui.LX0, cSector = Ui.LX0 + 118, cStyle = Ui.RX0;
+        int cStaff = Ui.RX0 + 72, cPrice = Ui.RX0 + 112, cProfit = Ui.RX1;
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.name"), cName, Ui.TOP, 114, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.sector"), cSector, Ui.TOP, Ui.LX1 - cSector, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.city.firm.style"), cStyle, Ui.TOP, 44, Ui.INK_SOFT);
+        Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.workers"), cStaff, Ui.TOP, Ui.INK_SOFT);
+        Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.price"), cPrice, Ui.TOP, Ui.INK_SOFT);
+        Ui.labelRight(g, font, I18n.get("realms_economy.city.firm.profit"), cProfit, Ui.TOP, Ui.INK_SOFT);
+        int ry = FIRM_Y;
         int shown = 0;
         for (CitySnapshot.FirmRow f : s.firms()) {
-            if (shown >= 11) break;
-            if (shown % 2 == 0) g.fill(x + 2, ry - 1, x + w - 2, ry + 11, PAPER_ROW);
+            if (shown >= FIRM_ROWS) break;
             Component name = f.nameArg().isEmpty() ? Component.translatable(f.nameKey())
                     : Component.translatable(f.nameKey(), Component.translatable("realms_economy.npc.founder." + f.nameArg()));
-            text(g, name, cName, ry + 1, 112, f.founding() ? INK : GREEN);
-            text(g, Component.translatable("realms_economy.npc.sector." + Sector.values()[f.sector()].key()), cSector, ry + 1, 50, INK_SOFT);
-            text(g, Component.translatable("realms_economy.npc.style." + FirmStyle.values()[f.style()].key()), cStyle, ry + 1, 40, INK_SOFT);
-            right(g, Integer.toString(f.workers()), cStaff, ry + 1, INK);
-            right(g, price(f.priceCenti()), cPrice, ry + 1, INK);
+            Ui.text(g, font, name, cName, ry, 114, f.founding() ? Ui.INK : Ui.GREEN);
+            Ui.text(g, font, Component.translatable("realms_economy.npc.sector." + Sector.values()[f.sector()].key()), cSector, ry, Ui.LX1 - cSector, Ui.INK_SOFT);
+            Ui.text(g, font, Component.translatable("realms_economy.npc.style." + FirmStyle.values()[f.style()].key()), cStyle, ry, 44, Ui.INK_SOFT);
+            Ui.textRight(g, font, Integer.toString(f.workers()), cStaff, ry, Ui.INK);
+            Ui.textRight(g, font, price(f.priceCenti()), cPrice, ry, Ui.INK);
             String profit = (f.lastProfit() > 0 ? "+" : "") + CounterScreen.money(f.lastProfit());
-            right(g, profit, cProfit, ry + 1, f.lastProfit() >= 0 ? GREEN : RED);
-            ry += 12;
+            Ui.boldRight(g, font, profit, cProfit, ry, f.lastProfit() >= 0 ? Ui.GREEN : Ui.RED);
+            ry += FIRM_ROW;
             shown++;
         }
-        footer(g, Component.translatable("realms_economy.city.why.firms", s.firms().size(), s.founded(), s.bankrupt()));
+        Ui.wrap(g, font, Component.translatable("realms_economy.city.why.firms", s.firms().size(), s.founded(), s.bankrupt()),
+                Ui.RX0, Ui.RTOP, Ui.RX1 - Ui.RX0, Ui.INK, 2);
     }
 
     // ---------------------------------------------------------------- pomocné kreslenie
 
-    private void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        g.fill(x, y, x + w, y + h, BRASS);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, PAPER_CARD);
+    /** Dvojica popis (štítok) a hodnota (tučne) pod ním. */
+    private void kv(GuiGraphicsExtractor g, String key, String value, int x, int y, int w, int color) {
+        int vw = Ui.width(font, value, Ui.BOLD);
+        Ui.text(g, font, Component.translatable(key), x, y, w - vw - 4, Ui.INK_SOFT);
+        Ui.boldRight(g, font, value, x + w, y, color);
     }
 
-    /** Riadok karty: popis vľavo, hodnota vpravo (karta šírky 106). */
-    private void line(GuiGraphicsExtractor g, String key, String value, int x, int y, int color) {
-        int vw = font.width(value);
-        text(g, Component.translatable(key), x + 4, y, 98 - vw - 4, INK_SOFT);
-        g.text(font, value, x + 102 - vw, y, color, false);
-    }
-
-    private void wide(GuiGraphicsExtractor g, String key, String value, int x, int y, int w) {
-        int vw = font.width(value);
-        text(g, Component.translatable(key), x + 4, y, w - 12 - vw, INK_SOFT);
-        g.text(font, value, x + w - 4 - vw, y, INK, false);
-    }
-
-    private void right(GuiGraphicsExtractor g, String value, int rightX, int y, int color) {
-        g.text(font, value, rightX - font.width(value), y, color, false);
-    }
-
-    /** Veta vysvetlenia dole: zalomí sa na najviac 2 riadky, zvyšok sa skráti. */
-    private void footer(GuiGraphicsExtractor g, Component text) {
-        List<net.minecraft.util.FormattedCharSequence> lines = font.split(text, W - 16);
-        for (int i = 0; i < lines.size() && i < 2; i++) {
-            if (i == 1 && lines.size() > 2) {
-                text(g, Component.literal(lineText(lines.get(1)) + " " + lineText(lines.get(2))), left + 8, top + H - 24 + i * 10, W - 16, INK);
-            } else {
-                g.text(font, lines.get(i), left + 8, top + H - 24 + i * 10, INK, false);
-            }
-        }
-    }
-
-    private static String lineText(net.minecraft.util.FormattedCharSequence seq) {
-        StringBuilder sb = new StringBuilder();
-        seq.accept((index, style, codePoint) -> {
-            sb.appendCodePoint(codePoint);
-            return true;
-        });
-        return sb.toString();
+    private void wide(GuiGraphicsExtractor g, String key, String value, int x0, int x1, int y) {
+        int vw = Ui.width(font, value, Ui.BOLD);
+        Ui.text(g, font, Component.translatable(key), x0, y, x1 - x0 - vw - 6, Ui.INK_SOFT);
+        Ui.boldRight(g, font, value, x1, y, Ui.INK);
     }
 
     private static void segment(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color) {
@@ -299,13 +280,6 @@ public class CityScreen extends Screen {
             int y = y0 + (y1 - y0) * i / steps;
             g.fill(x, y, x + 1, y + 1, color);
         }
-    }
-
-    /** Text, ktorý sa nikdy nevykreslí mimo svojej oblasti: pri nedostatku miesta sa skráti s „…“. */
-    private void text(GuiGraphicsExtractor g, Component text, int x, int y, int maxWidth, int color) {
-        String s = text.getString();
-        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, Math.max(0, maxWidth - font.width("…"))) + "…";
-        g.text(font, s, x, y, color, false);
     }
 
     private static String pct(int bps) {

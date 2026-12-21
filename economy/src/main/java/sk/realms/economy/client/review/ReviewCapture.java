@@ -288,7 +288,7 @@ public final class ReviewCapture {
             if (mc.screen instanceof BoardScreen b) b.select(MarketService.rules().indexOf("minecraft:emerald"));
         });
         waitTicks(5);
-        guiShot("notice_board", "page2", "Druhá strana cenníka: koža a smaragd (13. tovar)", null, "Hráč klikne „Ďalšie tovary »“");
+        guiShot("notice_board", "page2", "Smaragd (13. tovar) v cenníku a jeho graf", null, "Hráč klikne na smaragd");
         client("sadzba", mc -> {
             if (mc.screen instanceof BoardScreen b) b.showRate(true);
         });
