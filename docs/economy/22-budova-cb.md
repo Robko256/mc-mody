@@ -9,6 +9,12 @@
 - Nemusí byť obrovská; dôležité sú **detaily a duša**, aj v interiéri. Na to môžu vzniknúť vlastné dekoračné bloky.
 - Prvý návrh vzhľadu (klasicistický chrám nižšie) zakladateľ zamietol („príšerné“). Referencie poslal 21.12.: biela klasicistická banka so stĺpmi a štítom, fantasy banka s vežami, hodinami a zástavami, dvojpodlažné biele priečelie s vysokými oknami, podzemná sála s lustrom, stredoveká kamenná banka s kupolou (súbory v projekte `economy/cb-referencie/`).
 
+## Návrh Claude – vzhľad, verzia 2 (21.12., na schválenie)
+- Stredoveká banka podľa referencií: kamenné prízemie (machové a popraskané tehly), hrázdené poschodie, strmá bridlicová strecha s vikiermi a komínom, vstupná veža s hodinami (skutočné hodiny v rámoch) a ihlanom so zástavou, dve nárožné vežičky so zástavami, portál s trojkrídlovými dverami, lampy, kvetináče, bankomaty pri vchode.
+- Interiér: dvojpodlažná sála s galériou, luster so sviečkami a lampášmi, trámy, prepážky CB za mrežami, trezor s kovovým kolesom, zlato a smaragdy, knižnice, lavice, rastliny, koberec.
+- Rozmer ~21 × 19, veža ~33 blokov. Generátor `tools/art/cb_building.py` (v1 je v histórii gitu).
+- Ďalší krok po schválení smeru: vlastné dekoračné bloky (ciferník, trezorové dvere, mince a vrecia, váhy, pečiatky, luster).
+
 ## Návrh Claude – vzhľad (zamietnutá prvá verzia) (prvá verzia, `tools/art/cb_building.py`)
 - Klasicistický chrám peňazí: 25 × 23 blokov, výška 20 vrátane kupoly. Kamenný sokel so schodiskom cez celé priečelie, portikus so 6 kremennými stĺpmi, trojuholníkový štít so zlatým znakom, bridlicová strecha (rovnaká ako strieška bankomatu), medená kupola s lucernou nad halou.
 - Vnútri: sála so šachovnicovou podlahou a červeným kobercom, 4 prepážky CB za mrežami (výkup), trezor so železnými dverami v osi vstupu, lustre na reťaziach, lavice. Bankomaty Mestskej banky: 2 v portiku pri vstupe, 2 v sále.

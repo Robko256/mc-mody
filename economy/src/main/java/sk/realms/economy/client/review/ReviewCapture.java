@@ -185,7 +185,7 @@ public final class ReviewCapture {
     /** Návrh budovy CB (tools/art/cb_building.py → economy/review/cb_building.txt): postaví ju z vanilla blokov a odfotí. */
     private void cbScript() {
         int ox = 100, oy = -60, oz = 0;
-        command("fill " + (ox - 2) + " " + oy + " " + (oz - 3) + " " + (ox + 26) + " " + (oy + 22) + " " + (oz + 24) + " minecraft:air",
+        command("fill " + (ox - 2) + " " + oy + " " + (oz - 3) + " " + (ox + 26) + " " + (oy + 31) + " " + (oz + 24) + " minecraft:air",
                 "fill " + (ox - 8) + " " + (oy - 1) + " " + (oz + 22) + " " + (ox + 32) + " " + (oy - 1) + " " + (oz + 30) + " minecraft:gravel");
         server(srv -> {
             Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("../review/cb_building.txt");
@@ -193,7 +193,14 @@ public final class ReviewCapture {
                 for (String line : Files.readAllLines(file)) {
                     if (line.isBlank()) continue;
                     String[] p = line.split(" ", 4);
-                    String cmd = "setblock " + (ox + Integer.parseInt(p[0])) + " " + (oy + Integer.parseInt(p[1])) + " " + (oz + Integer.parseInt(p[2])) + " " + p[3];
+                    String at = (ox + Integer.parseInt(p[0])) + " " + (oy + Integer.parseInt(p[1])) + " " + (oz + Integer.parseInt(p[2]));
+                    String cmd;
+                    if (p[3].startsWith("summon:")) {
+                        String[] e = p[3].substring(7).split(" ", 2);
+                        cmd = "summon " + e[0] + " " + at + (e.length > 1 ? " " + e[1] : "");
+                    } else {
+                        cmd = "setblock " + at + " " + p[3];
+                    }
                     srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), cmd);
                 }
             } catch (IOException e) {
@@ -203,12 +210,12 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         client("skryť HUD", mc -> mc.options.hideGui = true);
         waitTicks(40);
-        cbView("front", "Priečelie so stĺporadím (z juhu)", 112.5, -51, 47, 180, 8);
-        cbView("oblique", "Šikmo spredu (juhozápad)", 86, -46, 40, -140, 16);
-        cbView("aerial", "Zhora zozadu (severovýchod)", 140, -34, -20, 45, 28);
-        cbView("side", "Bočná stena s oknami (západ)", 72, -52, 9, -90, 8);
-        cbView("portico", "Portikus a bankomaty pri vstupe", 112.5, -56, 24.5, 180, 6);
-        cbView("hall", "Hala: prepážky CB za mrežami, trezor, lustre", 112.5, -56.2, 13.3, 180, 8);
+        cbView("front", "Priečelie: vstupná veža s hodinami, nárožné vežičky, bankomaty", 110.5, -49, 46, 180, 12);
+        cbView("oblique", "Šikmo spredu (juhozápad)", 86, -46, 38, -140, 18);
+        cbView("aerial", "Zhora zozadu (severovýchod)", 136, -36, -18, 45, 28);
+        cbView("entrance", "Vstup: portál, lampy, bankomaty, kvetináče", 110.5, -58, 27, 180, -8);
+        cbView("hall", "Sála z galérie: luster, prepážky CB za mrežami, trezor", 101.6, -51.4, 13.2, -140, 22);
+        cbView("counters", "Prepážky CB a trezor zblízka", 105.5, -58.5, 11.5, 160, 10);
         client("zobraziť HUD", mc -> mc.options.hideGui = false);
     }
 

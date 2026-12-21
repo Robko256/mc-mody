@@ -1,37 +1,32 @@
 #!/usr/bin/env python3
-"""Návrh budovy Centrálnej banky (CB) zo základného kameňa – deterministický generátor.
+"""Návrh budovy Centrálnej banky (CB) – verzia 2 podľa referencií zakladateľa (21.12.2026).
 
-Výstup:
-  economy/review/cb_building.txt  – riadky „x y z blok“ (relatívne od rohu stavby),
-                                    používa ich ReviewCapture na snímky návrhu z hry
-  economy/review/cb_building.json – zoznam materiálu (počty blokov) pre návrh a budúce stavenisko
+Stredoveká/renesančná banka s dušou: kamenné prízemie, hrázdené poschodie, strmá bridlicová strecha,
+vstupná veža s hodinami a ihlanom, dve nárožné vežičky so zástavami. Vnútri dvojpodlažná sála s galériou,
+veľkým lustrom, prepážkami CB za mrežami, trezorom so zlatom, lavicami, knihami a rastlinami.
+CB sa stavia automaticky (zakladateľ 21.12.), hráč nič nedodáva.
 
-Súradnice: x 0..24 (západ → východ), z 0..21 (zadná stena → schody), y 0 = terén.
-Priečelie so stĺporadím je na juhu (+z).
+Výstup: economy/review/cb_building.txt – riadky „x y z blok“ alebo „x y z summon:<entita> <nbt>“
+(relatívne od rohu stavby), economy/review/cb_building.json – súhrn blokov.
+Súradnice: x 0..20 (západ → východ), z 0 (zadná strana) .. 19 (schody), y 0 = podlaha na teréne.
 """
 import json
 from collections import Counter
 from pathlib import Path
 
-W = 24            # posledné x
-HALL_Z = (0, 14)  # hala
-PORTICO_Z = (15, 18)
-FLOOR = 3         # podlaha haly a portika
-TOP = 12          # rímsa / strop
-ROOF_LAYERS = 7
-
 blocks: dict[tuple[int, int, int], str] = {}
+entities: list[str] = []
 
 
-def put(x, y, z, state):
-    blocks[(x, y, z)] = state
+def put(x, y, z, s):
+    blocks[(x, y, z)] = s
 
 
-def box(x0, y0, z0, x1, y1, z1, state):
-    for x in range(x0, x1 + 1):
-        for y in range(y0, y1 + 1):
-            for z in range(z0, z1 + 1):
-                put(x, y, z, state)
+def box(x0, y0, z0, x1, y1, z1, s):
+    for x in range(min(x0, x1), max(x0, x1) + 1):
+        for y in range(min(y0, y1), max(y0, y1) + 1):
+            for z in range(min(z0, z1), max(z0, z1) + 1):
+                put(x, y, z, s)
 
 
 def clear(x0, y0, z0, x1, y1, z1):
@@ -41,197 +36,315 @@ def clear(x0, y0, z0, x1, y1, z1):
                 blocks.pop((x, y, z), None)
 
 
-# --- podstavec (sokel) a schodisko
-# dutý sokel: len obvod (vnútro pod podlahou zostane terén)
-for y in range(0, FLOOR - 1):
-    for x in range(0, W + 1):
-        put(x, y, 0, "minecraft:stone_bricks")
-        put(x, y, PORTICO_Z[1], "minecraft:stone_bricks")
-    for z in range(0, PORTICO_Z[1] + 1):
-        put(0, y, z, "minecraft:stone_bricks")
-        put(W, y, z, "minecraft:stone_bricks")
-for i, z in enumerate((19, 20, 21)):
-    y = FLOOR - 1 - i
-    box(3, 0, z, 21, y - 1, z, "minecraft:stone_bricks") if y > 0 else None
-    box(3, y, z, 21, y, z, "minecraft:stone_brick_stairs[facing=north]")
-    put(2, y, z, "minecraft:stone_bricks")
-    put(22, y, z, "minecraft:stone_bricks")
-    box(2, 0, z, 2, y, z, "minecraft:stone_bricks")
-    box(22, 0, z, 22, y, z, "minecraft:stone_bricks")
-# lampy pri schodoch
-for x in (2, 22):
-    put(x, FLOOR - 1 - 2 + 1, 21, "minecraft:stone_brick_wall")
-    put(x, FLOOR - 1 - 2 + 2, 21, "minecraft:lantern")
+def stone(x, y, z):
+    """Kamenné tehly s pár machovými a popraskanými (deterministicky)."""
+    h = (x * 73856093 ^ y * 19349663 ^ z * 83492791) % 100
+    if h < 9 and y < 4:
+        return "minecraft:mossy_stone_bricks"
+    return "minecraft:cracked_stone_bricks" if h < 15 else "minecraft:stone_bricks"
 
-# --- podlaha: šachovnica v hale, leštený andezit v portiku
-for x in range(0, W + 1):
-    for z in range(HALL_Z[0], HALL_Z[1] + 1):
-        put(x, FLOOR - 1, z, "minecraft:polished_diorite" if (x + z) % 2 == 0 else "minecraft:polished_andesite")
-    for z in range(PORTICO_Z[0], PORTICO_Z[1] + 1):
-        put(x, FLOOR - 1, z, "minecraft:polished_andesite")
-# červený koberec od dverí k trezoru
-for z in range(5, HALL_Z[1] + 1):
-    put(12, FLOOR, z, "minecraft:red_carpet")
 
-# --- obvodové steny haly
-for y in range(FLOOR, TOP + 1):
-    for x in range(0, W + 1):
-        for z in (HALL_Z[0], HALL_Z[1]):
-            put(x, y, z, "minecraft:calcite")
-    for z in range(HALL_Z[0], HALL_Z[1] + 1):
-        for x in (0, W):
-            put(x, y, z, "minecraft:calcite")
-# sokel stien, rímsa
-for x in range(0, W + 1):
-    for z in (HALL_Z[0], HALL_Z[1]):
-        put(x, FLOOR, z, "minecraft:stone_bricks")
-for z in range(HALL_Z[0], HALL_Z[1] + 1):
-    for x in (0, W):
-        put(x, FLOOR, z, "minecraft:stone_bricks")
-# pilastre na bočných stenách
-for z in (0, 5, 9, 14):
-    for x in (0, W):
-        box(x, FLOOR, z, x, TOP - 1, z, "minecraft:stone_bricks")
-        put(x, TOP - 1, z, "minecraft:chiseled_stone_bricks")
-# vysoké okná
-for zs in ((2, 3), (6, 7), (11, 12)):
-    for z in zs:
-        for x in (0, W):
-            box(x, FLOOR + 2, z, x, FLOOR + 6, z, "minecraft:glass_pane")
-            put(x, FLOOR + 1, z, "minecraft:stone_brick_slab[type=top]")
-for xs in ((4, 5), (19, 20)):
-    for x in xs:
-        box(x, FLOOR + 2, 0, x, FLOOR + 6, 0, "minecraft:glass_pane")
-# priečelie haly: dvere a okná do portika
-clear(11, FLOOR, 14, 13, FLOOR + 4, 14)
-put(11, FLOOR + 4, 14, "minecraft:stone_brick_stairs[facing=west,half=top]")
-put(13, FLOOR + 4, 14, "minecraft:stone_brick_stairs[facing=east,half=top]")
-put(12, FLOOR + 5, 14, "minecraft:chiseled_stone_bricks")
-for xs in ((5, 6), (18, 19)):
-    for x in xs:
-        box(x, FLOOR + 2, 14, x, FLOOR + 6, 14, "minecraft:glass_pane")
+X0, X1, Z0, Z1 = 0, 20, 2, 14      # hlavné teleso
+GF, BAND, UF, TOPB = 6, 7, 12, 13  # prízemie do y6, rímsa y7, poschodie y8–12, trám y13
+CX = 10
 
-# --- portikus: 6 stĺpov, kladie
-for x in (2, 6, 9, 15, 18, 22):
-    put(x, FLOOR, 18, "minecraft:chiseled_stone_bricks")
-    box(x, FLOOR + 1, 18, x, TOP - 2, 18, "minecraft:quartz_pillar")
-    put(x, TOP - 1, 18, "minecraft:chiseled_quartz_block")
-box(0, TOP, PORTICO_Z[0], W, TOP, PORTICO_Z[1], "minecraft:stone_bricks")
-box(0, TOP, 18, W, TOP, 18, "minecraft:polished_andesite")
-# rohové piliere portika
-for x in (0, W):
-    box(x, FLOOR, 15, x, TOP - 1, 15, "minecraft:stone_bricks")
+# ---------------------------------------------------------------- podlaha
+for x in range(X0, X1 + 1):
+    for z in range(Z0, Z1 + 1):
+        edge = x in (X0 + 1, X1 - 1) or z in (Z0 + 1, Z1 - 1)
+        put(x, 0, z, "minecraft:spruce_planks" if edge else ("minecraft:calcite" if (x + z) % 2 == 0 else "minecraft:polished_deepslate"))
 
-# --- štíty (predný nad stĺpmi, zadný) a strecha z bridlice
-for k in range(ROOF_LAYERS):
-    y = TOP + 1 + k
-    for z in (0, 18):
-        for x in range(2 * k + 1, W - 2 * k):
-            put(x, y, z, "minecraft:calcite")
-# znak CB v štíte
-put(12, TOP + 3, 18, "minecraft:gold_block")
-put(11, TOP + 3, 18, "minecraft:chiseled_quartz_block")
-put(13, TOP + 3, 18, "minecraft:chiseled_quartz_block")
-put(12, TOP + 2, 18, "minecraft:chiseled_quartz_block")
-for k in range(ROOF_LAYERS):
-    y = TOP + 1 + k
-    for z in range(-1, 20):
-        xl, xr = 2 * k - 1, W - 2 * k + 1
-        if xl >= xr:
-            continue
-        put(xl, y, z, "minecraft:deepslate_tile_slab[type=bottom]")
-        put(xr, y, z, "minecraft:deepslate_tile_slab[type=bottom]")
-        if xl + 1 < xr - 1:
-            put(xl + 1, y, z, "minecraft:deepslate_tile_stairs[facing=east]")
-            put(xr - 1, y, z, "minecraft:deepslate_tile_stairs[facing=west]")
-        elif xl + 1 == xr - 1:
-            put(xl + 1, y, z, "minecraft:deepslate_tiles")
-        if xl + 2 <= xr - 2:
-            put(xl + 2, y, z, "minecraft:deepslate_tiles")
-            put(xr - 2, y, z, "minecraft:deepslate_tiles")
-# hrebeň
-for z in range(-1, 20):
-    put(12, TOP + ROOF_LAYERS, z, "minecraft:deepslate_tile_slab[type=bottom]")
 
-# --- interiér: prepážky CB, mreže, trezor, bankomaty, svetlo
-for x in range(1, W):
-    if 10 <= x <= 14:
+# ---------------------------------------------------------------- obvodové steny
+def wall(x, z, axis):
+    put(x, 0, z, "minecraft:cobbled_deepslate")
+    for y in range(1, GF + 1):
+        put(x, y, z, stone(x, y, z))
+    put(x, BAND, z, f"minecraft:dark_oak_log[axis={axis}]")
+    for y in range(BAND + 1, UF + 1):
+        put(x, y, z, "minecraft:calcite")
+    put(x, TOPB, z, f"minecraft:dark_oak_log[axis={axis}]")
+
+
+for x in range(X0, X1 + 1):
+    wall(x, Z0, "x")
+    wall(x, Z1, "x")
+for z in range(Z0, Z1 + 1):
+    wall(X0, z, "z")
+    wall(X1, z, "z")
+# hrázdenie: stĺpiky na poschodí
+for x in (X0, 4, 7, 13, 16, X1):
+    for z in (Z0, Z1):
+        box(x, BAND + 1, z, x, UF, z, "minecraft:stripped_dark_oak_log[axis=y]")
+for z in (Z0, 6, 10, Z1):
+    for x in (X0, X1):
+        box(x, BAND + 1, z, x, UF, z, "minecraft:stripped_dark_oak_log[axis=y]")
+# nárožné kvádre
+for x in (X0, X1):
+    for z in (Z0, Z1):
+        box(x, 1, z, x, GF, z, "minecraft:polished_andesite")
+
+
+def window_low(x, z, face):
+    box(x, 2, z, x, 5, z, "minecraft:glass_pane")
+    put(x, 6, z, "minecraft:chiseled_stone_bricks")
+    out = z + 1 if face == "south" else z - 1
+    put(x, 1, out, "minecraft:stone_brick_slab[type=top]")
+    put(x, 2, out, "minecraft:potted_red_tulip" if x % 2 else "minecraft:potted_azure_bluet")
+
+
+def window_up(x, z, face):
+    box(x, 9, z, x, 11, z, "minecraft:glass_pane")
+    out = z + 1 if face == "south" else z - 1
+    put(x, 8, out, f"minecraft:spruce_trapdoor[facing={face},half=top]")
+    put(x, 9, out, "minecraft:flowering_azalea_leaves[persistent=true]")
+
+
+for x in (2, 5, 15, 18):
+    window_low(x, Z1, "south")
+    window_low(x, Z0, "north")
+for x in (2, 5, 9, 11, 15, 18):
+    window_up(x, Z0, "north")
+for x in (2, 5, 15, 18):
+    window_up(x, Z1, "south")
+for z in (4, 8, 12):
+    for x in (X0, X1):
+        box(x, 2, z, x, 5, z, "minecraft:glass_pane")
+        box(x, 9, z, x, 11, z, "minecraft:glass_pane")
+
+# ---------------------------------------------------------------- strecha (strmá, hrebeň pozdĺž x)
+RIDGE_Y = TOPB + 1 + 6
+for i in range(7):
+    y = TOPB + 1 + i
+    for x in range(X0 - 1, X1 + 2):
+        put(x, y, Z1 + 1 - i, "minecraft:deepslate_tile_stairs[facing=north]")
+        put(x, y, Z0 - 1 + i, "minecraft:deepslate_tile_stairs[facing=south]")
+for x in range(X0 - 1, X1 + 2):
+    put(x, RIDGE_Y, 8, "minecraft:deepslate_tile_slab[type=bottom]")
+    put(x, RIDGE_Y - 1, 8, "minecraft:deepslate_tiles")
+# štíty na bokoch: hrázdené trojuholníky
+for i in range(6):
+    y = TOPB + 1 + i
+    for z in range(Z0 + i, Z1 - i + 1):
+        for x in (X0, X1):
+            put(x, y, z, "minecraft:stripped_dark_oak_log[axis=y]" if z == 8 else "minecraft:calcite")
+for x in (X0, X1):
+    put(x, TOPB + 3, 8, "minecraft:glass_pane")
+# vikiere na prednej strane strechy
+for dx in (4, 16):
+    for y in range(TOPB + 1, TOPB + 4):
+        for x in (dx - 1, dx + 1):
+            put(x, y, Z1 - 1, "minecraft:calcite")
+        clear(dx, y, Z1 - 1, dx, y, Z1)
+    box(dx, TOPB + 1, Z1 - 1, dx, TOPB + 2, Z1 - 1, "minecraft:glass_pane")
+    put(dx - 2, TOPB + 4, Z1 - 1, "minecraft:deepslate_tile_stairs[facing=east]")
+    put(dx - 1, TOPB + 4, Z1 - 1, "minecraft:deepslate_tile_stairs[facing=east]")
+    put(dx, TOPB + 4, Z1 - 1, "minecraft:deepslate_tiles")
+    put(dx, TOPB + 5, Z1 - 1, "minecraft:deepslate_tile_slab[type=bottom]")
+    put(dx + 1, TOPB + 4, Z1 - 1, "minecraft:deepslate_tile_stairs[facing=west]")
+    put(dx + 2, TOPB + 4, Z1 - 1, "minecraft:deepslate_tile_stairs[facing=west]")
+# komín
+box(17, TOPB + 4, 5, 17, RIDGE_Y + 2, 5, "minecraft:bricks")
+put(17, RIDGE_Y + 3, 5, "minecraft:campfire[lit=false]")
+
+# ---------------------------------------------------------------- vstupná veža s hodinami
+TX0, TX1, TZ0, TZ1 = 8, 12, 12, 17
+TTOP = 22
+clear(TX0, 1, TZ0, TX1, RIDGE_Y + 1, TZ1)
+for y in range(0, TTOP + 1):
+    for x in range(TX0, TX1 + 1):
+        for z in range(TZ0, TZ1 + 1):
+            corner = x in (TX0, TX1) and z in (TZ0, TZ1)
+            if x in (TX0, TX1) or z in (TZ0, TZ1):
+                if y == 0:
+                    s = "minecraft:cobbled_deepslate"
+                elif y <= 14:
+                    s = "minecraft:polished_andesite" if corner else stone(x, y, z)
+                elif y in (15, 21):
+                    s = "minecraft:dark_oak_log[axis=y]" if corner else "minecraft:dark_oak_planks"
+                else:
+                    s = "minecraft:dark_oak_log[axis=y]" if corner else "minecraft:calcite"
+                put(x, y, z, s)
+            elif y == 0:
+                put(x, y, z, "minecraft:spruce_planks")
+# prechod z veže do haly
+clear(TX0 + 1, 1, TZ0, TX1 - 1, 5, Z1)
+# portál: oblúk a trojkrídlové dvere
+clear(CX - 1, 1, TZ1, CX + 1, 5, TZ1)
+for x, hinge in ((CX - 1, "left"), (CX, "right"), (CX + 1, "right")):
+    put(x, 1, TZ1, f"minecraft:dark_oak_door[facing=north,half=lower,hinge={hinge}]")
+    put(x, 2, TZ1, f"minecraft:dark_oak_door[facing=north,half=upper,hinge={hinge}]")
+    put(x, 3, TZ1, "minecraft:dark_oak_planks")
+put(CX - 1, 4, TZ1, "minecraft:stone_brick_stairs[facing=east,half=top]")
+put(CX + 1, 4, TZ1, "minecraft:stone_brick_stairs[facing=west,half=top]")
+put(CX, 4, TZ1, "minecraft:dark_oak_planks")
+put(CX, 5, TZ1, "minecraft:chiseled_stone_bricks")
+put(CX, 8, TZ1 + 1, "minecraft:blue_wall_banner[facing=south]")
+box(CX, 10, TZ1, CX, 12, TZ1, "minecraft:glass_pane")
+for x in (TX0, TX1):
+    box(x, 9, 15, x, 11, 15, "minecraft:glass_pane")
+# hodiny na troch stranách: ciferník a skutočné hodiny v ráme
+for face, (fx, fz) in {"south": (CX, TZ1), "east": (TX1, 15), "west": (TX0, 15)}.items():
+    for d in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            s = "minecraft:smooth_quartz" if (d or dy) else "minecraft:gold_block"
+            if face == "south":
+                put(fx + d, 18 + dy, fz, s)
+            else:
+                put(fx, 18 + dy, fz + d, s)
+    ox, oz, facing = {"south": (0, 1, 3), "east": (1, 0, 5), "west": (-1, 0, 4)}[face]
+    entities.append(f"{fx + ox} 18 {fz + oz} summon:item_frame {{Facing:{facing}b,Fixed:1b,Invisible:1b,Item:{{id:\"minecraft:clock\",count:1}}}}")
+# ochodza a ihlan
+for x in range(TX0 - 1, TX1 + 2):
+    for z in range(TZ0 - 1, TZ1 + 2):
+        if x in (TX0 - 1, TX1 + 1) or z in (TZ0 - 1, TZ1 + 1):
+            put(x, TTOP, z, "minecraft:dark_oak_slab[type=top]")
+            put(x, TTOP + 1, z, "minecraft:dark_oak_fence")
+y = TTOP + 1
+for inset, kind in ((0, "stairs"), (0, "full"), (1, "stairs"), (1, "full"), (2, "stairs")):
+    xa, xb, za, zb = TX0 + inset, TX1 - inset, TZ0 + inset, TZ1 - inset
+    for x in range(xa, xb + 1):
+        for z in range(za, zb + 1):
+            on_edge = x in (xa, xb) or z in (za, zb)
+            if kind == "full" or not on_edge:
+                put(x, y, z, "minecraft:deepslate_tiles")
+            else:
+                f = "north" if z == zb else "south" if z == za else "west" if x == xb else "east"
+                put(x, y, z, f"minecraft:deepslate_tile_stairs[facing={f}]")
+    y += 1
+for i in range(3):
+    put(CX, y + i, 14, "minecraft:deepslate_tiles")
+    put(CX, y + i, 15, "minecraft:deepslate_tiles")
+put(CX, y + 3, 14, "minecraft:dark_oak_fence")
+put(CX, y + 4, 14, "minecraft:dark_oak_fence")
+put(CX, y + 5, 14, "minecraft:blue_banner[rotation=4]")
+
+# ---------------------------------------------------------------- nárožné vežičky so zástavami
+for cx in (X0, X1):
+    cz = Z1
+    for y in range(0, 17):
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                corner = dx and dz
+                if y == 0:
+                    s = "minecraft:cobbled_deepslate"
+                elif y <= 12:
+                    s = "minecraft:polished_andesite" if corner else stone(cx + dx, y, cz + dz)
+                elif y == 13:
+                    s = "minecraft:dark_oak_planks"
+                else:
+                    s = "minecraft:dark_oak_log[axis=y]" if corner else "minecraft:calcite"
+                put(cx + dx, y, cz + dz, s)
+    for dx, dz in ((0, 1), (1, 0), (-1, 0)):
+        box(cx + dx, 14, cz + dz, cx + dx, 15, cz + dz, "minecraft:glass_pane")
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            f = "north" if dz == 1 else "south" if dz == -1 else ("west" if dx == 1 else "east")
+            put(cx + dx, 17, cz + dz, "minecraft:deepslate_tiles" if not (dx or dz) else f"minecraft:deepslate_tile_stairs[facing={f}]")
+    box(cx, 18, cz, cx, 20, cz, "minecraft:deepslate_tiles")
+    put(cx, 21, cz, "minecraft:dark_oak_fence")
+    put(cx, 22, cz, "minecraft:blue_banner[rotation=4]")
+
+# ---------------------------------------------------------------- schody, lampy, bankomaty, záhon
+box(TX0 - 1, 0, 18, TX1 + 1, 0, 18, "minecraft:stone_bricks")
+box(TX0 - 1, 0, 19, TX1 + 1, 0, 19, "minecraft:stone_brick_stairs[facing=north]")
+for x in (TX0 - 1, TX1 + 1):
+    box(x, 1, 18, x, 2, 18, "minecraft:stone_brick_wall")
+    put(x, 3, 18, "minecraft:lantern")
+for x in (6, 14):
+    put(x, 1, Z1 + 1, "realms_economy:atm[facing=south,half=lower]")
+    put(x, 2, Z1 + 1, "realms_economy:atm[facing=south,half=upper]")
+for x in (3, 4, 16, 17):
+    put(x, 1, Z1 + 1, "minecraft:azalea_leaves[persistent=true]")
+for x in (X0 - 2, X1 + 2):
+    put(x, 0, Z1 + 2, "minecraft:flowering_azalea_leaves[persistent=true]")
+
+# ---------------------------------------------------------------- interiér
+# galéria (vzadu a po bokoch) so zábradlím
+for x in range(X0 + 1, X1):
+    for z in range(Z0 + 1, Z0 + 4):
+        put(x, BAND, z, "minecraft:dark_oak_slab[type=top]")
+    put(x, BAND + 1, Z0 + 4, "minecraft:dark_oak_fence")
+for z in range(Z0 + 4, Z1):
+    for x in (X0 + 1, X0 + 2, X1 - 2, X1 - 1):
+        put(x, BAND, z, "minecraft:dark_oak_slab[type=top]")
+    put(X0 + 3, BAND + 1, z, "minecraft:dark_oak_fence")
+    put(X1 - 3, BAND + 1, z, "minecraft:dark_oak_fence")
+# trámy pod strechou
+for x in (4, 7, 13, 16):
+    box(x, TOPB, Z0 + 1, x, TOPB, Z1 - 1, "minecraft:dark_oak_log[axis=z]")
+# prepážky CB za mrežami (rad z = 7), v strede prechod k trezoru
+for x in range(X0 + 1, X1):
+    if x == CX:
         continue
-    put(x, FLOOR, 5, "minecraft:dark_oak_planks")
-    box(x, FLOOR + 1, 5, x, FLOOR + 2, 5, "minecraft:iron_bars")
-for x in (3, 7, 17, 21):
-    put(x, FLOOR, 5, "realms_economy:central_bank_counter[facing=south]")
-    clear(x, FLOOR + 1, 5, x, FLOOR + 1, 5)
-# trezor (železná komora so železnými dverami)
-box(10, FLOOR, 1, 14, FLOOR + 5, 5, "minecraft:polished_deepslate")
-box(10, FLOOR, 5, 14, FLOOR + 3, 5, "minecraft:iron_block")
-clear(11, FLOOR, 2, 13, FLOOR + 4, 4)
-clear(12, FLOOR, 5, 12, FLOOR + 1, 5)
-put(12, FLOOR, 5, "minecraft:iron_door[facing=north,half=lower]")
-put(12, FLOOR + 1, 5, "minecraft:iron_door[facing=north,half=upper]")
-put(11, FLOOR, 2, "minecraft:barrel[facing=south]")
-put(13, FLOOR, 2, "minecraft:barrel[facing=south]")
-put(12, FLOOR, 2, "minecraft:gold_block")
-# bankomaty: dva v portiku pri dverách, dva v hale
-for x in (9, 15):
-    put(x, FLOOR, 15, "realms_economy:atm[facing=south,half=lower]")
-    put(x, FLOOR + 1, 15, "realms_economy:atm[facing=south,half=upper]")
-for x, f in ((1, "east"), (W - 1, "west")):
-    put(x, FLOOR, 10, f"realms_economy:atm[facing={f},half=lower]")
-    put(x, FLOOR + 1, 10, f"realms_economy:atm[facing={f},half=upper]")
-# lustre
-for x, z in ((6, 9), (18, 9)):
-    box(x, FLOOR + 6, z, x, TOP + 1, z, "minecraft:chain")
-    put(x, FLOOR + 5, z, "minecraft:lantern[hanging=true]")
-# lavice pre klientov
-for x in (4, 5, 19, 20):
-    put(x, FLOOR, 12, "minecraft:spruce_stairs[facing=south]")
+    put(x, 1, 7, "minecraft:dark_oak_planks")
+    put(x, 2, 7, "minecraft:dark_oak_slab[type=bottom]")
+    box(x, 3, 7, x, 4, 7, "minecraft:iron_bars")
+    put(x, 5, 7, "minecraft:dark_oak_slab[type=bottom]")
+for x in (3, 7, 13, 17):
+    put(x, 1, 7, "realms_economy:central_bank_counter[facing=south]")
+    clear(x, 2, 7, x, 4, 7)
+    put(x, 5, 7, "minecraft:dark_oak_planks")
+    put(x, 4, 8, "minecraft:lantern[hanging=true]")
+    put(x, 5, 8, "minecraft:chain")
+put(CX, 5, 7, "minecraft:dark_oak_planks")
+# trezor v zadnej stene: kovové dvere s kolesom, zlato a smaragdy za prepážkami
+for dx, dy in ((-1, 1), (0, 1), (1, 1), (-1, 2), (1, 2), (-1, 3), (0, 3), (1, 3)):
+    put(CX + dx, dy, Z0 + 1, "minecraft:iron_block")
+put(CX, 2, Z0 + 1, "minecraft:heavy_core")
+put(CX, 4, Z0 + 1, "minecraft:chiseled_stone_bricks")
+for x, s in ((3, "minecraft:gold_block"), (4, "minecraft:raw_gold_block"), (5, "minecraft:barrel[facing=up]"),
+             (15, "minecraft:barrel[facing=up]"), (16, "minecraft:gold_block"), (17, "minecraft:chest[facing=south]")):
+    put(x, 1, Z0 + 1, s)
+put(4, 2, Z0 + 1, "minecraft:gold_block")
+put(16, 2, Z0 + 1, "minecraft:emerald_block")
+put(6, 1, Z0 + 2, "minecraft:lectern[facing=south,has_book=true]")
+put(14, 1, Z0 + 2, "minecraft:cartography_table")
+# knižnice so sviečkami po bokoch
+for z in (9, 10, 11):
+    for x in (X0 + 1, X1 - 1):
+        box(x, 1, z, x, 3, z, "minecraft:bookshelf")
+    put(X0 + 1, 4, z, "minecraft:candle[candles=3,lit=true]" if z == 10 else "minecraft:potted_fern")
+    put(X1 - 1, 4, z, "minecraft:candle[candles=3,lit=true]" if z == 10 else "minecraft:potted_fern")
+# lavice pre klientov a rastliny
+for x in (4, 5, 6, 14, 15, 16):
+    put(x, 1, 11, "minecraft:spruce_stairs[facing=north]")
+for x, z in ((3, 13), (17, 13), (3, 11), (17, 11)):
+    put(x, 1, z, "minecraft:potted_azalea_bush")
+# koberec od dverí k trezoru
+for z in range(8, TZ1):
+    put(CX, 1, z, "minecraft:red_carpet")
+for x in (CX - 1, CX + 1):
+    put(x, 1, 8, "minecraft:red_carpet")
+# zástavy nad trezorom
+for x in (CX - 3, CX + 3):
+    put(x, 11, Z0 + 1, "minecraft:blue_wall_banner[facing=south]")
+# veľký luster: drevený rám, sviečky a lampáše
+LZ = 10
+box(CX, 10, LZ, CX, RIDGE_Y - 2, LZ, "minecraft:chain")
+for dx in (-1, 0, 1):
+    for dz in (-1, 0, 1):
+        put(CX + dx, 9, LZ + dz, "minecraft:dark_oak_slab[type=top]" if (dx or dz) else "minecraft:dark_oak_planks")
+for dx, dz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+    put(CX + dx, 10, LZ + dz, "minecraft:candle[candles=4,lit=true]")
+    put(CX + dx, 8, LZ + dz, "minecraft:lantern[hanging=true]")
+put(CX, 8, LZ, "minecraft:chain")
+put(CX, 7, LZ, "minecraft:lantern[hanging=true]")
+# menšie lustre nad galériou
+for x, z in ((5, 5), (15, 5)):
+    box(x, 10, z, x, TOPB + 3, z, "minecraft:chain")
+    put(x, 9, z, "minecraft:lantern[hanging=true]")
 
-# kupola nad halou: valec s oknami a medená kopula s lucernou
-import math
-CX, CZ = 12, 7
-DRUM_Y0, DRUM_Y1 = TOP + 5, TOP + 9
-for y in range(TOP + 1, DRUM_Y1 + 1):
-    for x in range(CX - 4, CX + 5):
-        for z in range(CZ - 4, CZ + 5):
-            d = math.hypot(x - CX, z - CZ)
-            if d <= 3.6:
-                blocks.pop((x, y, z), None)
-            if 2.6 < d <= 3.6 and y >= DRUM_Y0 - 1:
-                window = (y in (DRUM_Y0 + 1, DRUM_Y0 + 2)) and (x == CX or z == CZ or abs(x - CX) == abs(z - CZ))
-                put(x, y, z, "minecraft:glass_pane" if window else ("minecraft:stone_bricks" if y in (DRUM_Y0 - 1, DRUM_Y1) else "minecraft:calcite"))
-for y in range(DRUM_Y1 + 1, DRUM_Y1 + 5):
-    r = math.sqrt(max(0.0, 3.6 ** 2 - ((y - DRUM_Y1) * 0.95) ** 2))
-    for x in range(CX - 4, CX + 5):
-        for z in range(CZ - 4, CZ + 5):
-            d = math.hypot(x - CX, z - CZ)
-            if r - 1.0 < d <= r:
-                put(x, y, z, "minecraft:waxed_oxidized_cut_copper")
-            elif d <= r - 1.0:
-                blocks.pop((x, y, z), None)
-top_y = DRUM_Y1 + 4
-put(CX, top_y, CZ, "minecraft:waxed_oxidized_cut_copper")
-put(CX, top_y + 1, CZ, "minecraft:gold_block")
-put(CX, top_y + 2, CZ, "minecraft:lightning_rod")
-# strop haly pod kupolou: veľký luster
-box(CX, FLOOR + 7, CZ, CX, DRUM_Y1 + 3, CZ, "minecraft:chain")
-put(CX, FLOOR + 6, CZ, "minecraft:lantern[hanging=true]")
-
-# zástavy na priečelí a živý plot pri schodoch
-for x in (8, 16):
-    put(x, FLOOR + 5, 15, "minecraft:blue_wall_banner[facing=south]")
-for x in (0, 1, 23, 24):
-    for z in (19, 20):
-        put(x, 0, z, "minecraft:flowering_azalea_leaves[persistent=true]")
-
-# --- výstup
+# ---------------------------------------------------------------- výstup
 root = Path(__file__).resolve().parents[2]
 out_dir = root / "economy" / "review"
-cmds = [f"{x} {y} {z} {s}" for (x, y, z), s in sorted(blocks.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0]))]
-(out_dir / "cb_building.txt").write_text("\n".join(cmds) + "\n")
+lines = [f"{x} {y} {z} {s}" for (x, y, z), s in sorted(blocks.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0]))]
+(out_dir / "cb_building.txt").write_text("\n".join(lines + entities) + "\n")
 mats = Counter(s.split("[")[0] for s in blocks.values())
-(out_dir / "cb_building.json").write_text(json.dumps({"size": [W + 1, TOP + ROOF_LAYERS + 1, 23], "blocks": len(blocks),
+xs = [k[0] for k in blocks]
+ys = [k[1] for k in blocks]
+zs = [k[2] for k in blocks]
+size = [max(xs) - min(xs) + 1, max(ys) - min(ys) + 1, max(zs) - min(zs) + 1]
+(out_dir / "cb_building.json").write_text(json.dumps({"version": 2, "size": size, "blocks": len(blocks),
                                                        "materials": dict(mats.most_common())}, indent=2) + "\n")
-print(len(blocks), "blokov")
-for k, v in mats.most_common():
-    print(f"{v:5d}  {k}")
+print(len(blocks), "blokov, rozmer", size)
