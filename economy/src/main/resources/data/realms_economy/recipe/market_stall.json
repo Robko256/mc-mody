@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "R": "minecraft:red_wool",
+    "W": "minecraft:white_wool",
+    "F": "minecraft:oak_fence",
+    "P": "minecraft:oak_planks",
+    "C": "minecraft:chest"
+  },
+  "pattern": [
+    "RWR",
+    "F F",
+    "PCP"
+  ],
+  "result": {
+    "id": "realms_economy:market_stall"
+  }
+}

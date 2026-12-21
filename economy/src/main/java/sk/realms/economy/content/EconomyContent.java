@@ -22,6 +22,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.core.Denomination;
 import sk.realms.economy.menu.BankMenu;
+import sk.realms.economy.menu.BoardMenu;
+import sk.realms.economy.menu.MarketMenu;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.menu.TerminalMenu;
 
@@ -77,6 +79,22 @@ public final class EconomyContent {
     public static final DeferredHolder<MenuType<?>, MenuType<TerminalMenu>> TERMINAL_MENU = MENUS.register("payment_terminal",
             () -> new MenuType<>(TerminalMenu::new, FeatureFlags.VANILLA_SET));
 
+    // --- Míľnik 3: mestský trh, trhovisko, nástenka ---
+    public static final DeferredBlock<MarketStallBlock> MARKET_STALL = BLOCKS.registerBlock("market_stall",
+            MarketStallBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> MARKET_STALL_ITEM = ITEMS.registerSimpleBlockItem(MARKET_STALL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MarketStallBlockEntity>> MARKET_STALL_BE =
+            BLOCK_ENTITIES.register("market_stall", () -> new BlockEntityType<>(MarketStallBlockEntity::new, Set.of(MARKET_STALL.get())));
+    public static final DeferredBlock<NoticeBoardBlock> NOTICE_BOARD = BLOCKS.registerBlock("notice_board",
+            NoticeBoardBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2.0F, 3.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> NOTICE_BOARD_ITEM = ITEMS.registerSimpleBlockItem(NOTICE_BOARD);
+    public static final DeferredHolder<MenuType<?>, MenuType<MarketMenu>> MARKET_MENU = MENUS.register("market_stall",
+            () -> new MenuType<>(MarketMenu::new, FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<BoardMenu>> BOARD_MENU = MENUS.register("notice_board",
+            () -> new MenuType<>(BoardMenu::new, FeatureFlags.VANILLA_SET));
+
     public static final DeferredHolder<MenuType<?>, MenuType<CounterMenu>> COUNTER_MENU = MENUS.register("central_bank_counter",
             () -> new MenuType<>(CounterMenu::new, FeatureFlags.VANILLA_SET));
 
@@ -92,6 +110,8 @@ public final class EconomyContent {
                         output.accept(CENTRAL_BANK_COUNTER_ITEM.get());
                         output.accept(BANK_COUNTER_ITEM.get());
                         output.accept(ATM_ITEM.get());
+                        output.accept(MARKET_STALL_ITEM.get());
+                        output.accept(NOTICE_BOARD_ITEM.get());
                     })
                     .build());
 

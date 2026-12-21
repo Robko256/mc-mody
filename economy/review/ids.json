@@ -158,7 +158,7 @@
       "name": "Správa o výsledku"
     }
   ],
-  "gui:city": "EC-GUI06",
+  "gui:city": "EC-GUI08",
   "gui:city:widgets": [
     "Domácnosti",
     "Banky",
@@ -206,5 +206,61 @@
       "id": "F",
       "name": "Výsledok: 5 čísel, graf, veta vysvetlenia"
     }
-  ]
+  ],
+  "block:market_stall": "EC-B06",
+  "block:notice_board": "EC-B07",
+  "item:market_stall": "EC-P06",
+  "item:notice_board": "EC-P07",
+  "gui:market_stall": "EC-GUI06",
+  "gui:market_stall:regions": [
+    {
+      "id": "A",
+      "name": "Mriežka tovarov (12 tovarov mesta)"
+    },
+    {
+      "id": "B",
+      "name": "Karta tovaru: mesto predá/kúpi, zásoba mesta"
+    },
+    {
+      "id": "C",
+      "name": "Sklad trhoviska a tovar pri sebe, vyzdvihnutie"
+    },
+    {
+      "id": "D",
+      "name": "Najlepšie ponuky hráčov, moje objednávky"
+    },
+    {
+      "id": "E",
+      "name": "Množstvo, cena za kus, kúpiť/predať hneď, objednávky"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "G",
+      "name": "Inventár hráča"
+    }
+  ],
+  "gui:notice_board": "EC-GUI07",
+  "gui:notice_board:regions": [
+    {
+      "id": "A",
+      "name": "Cenník: mesto predá/kúpi, zmena za 7 dní"
+    },
+    {
+      "id": "B",
+      "name": "Graf strednej ceny vybraného tovaru"
+    },
+    {
+      "id": "C",
+      "name": "Sadzba CB, posledné rozhodnutie, inflácia košíka, cieľ"
+    },
+    {
+      "id": "D",
+      "name": "Vysvetlenie a graf indexu cien košíka"
+    }
+  ],
+  "mechanic:market": "EC-M05",
+  "mechanic:cb_rate": "EC-M06"
 }

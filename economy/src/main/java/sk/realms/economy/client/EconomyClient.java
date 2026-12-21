@@ -10,11 +10,15 @@ public final class EconomyClient {
     }
 
     public static void init(IEventBus modBus) {
+        modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
+                event -> event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new));
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
             event.register(EconomyContent.TERMINAL_MENU.get(), TerminalScreen::new);
+            event.register(EconomyContent.MARKET_MENU.get(), MarketScreen::new);
+            event.register(EconomyContent.BOARD_MENU.get(), BoardScreen::new);
             event.register(sk.realms.economy.content.CompanyContent.COMPANY_MENU.get(), CompanyScreen::new);
         });
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
