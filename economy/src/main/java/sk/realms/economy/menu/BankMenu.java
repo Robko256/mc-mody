@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.content.CardColor;
 import sk.realms.economy.content.CardData;
-import sk.realms.economy.content.CoinItem;
+import sk.realms.economy.content.BanknoteItem;
 import sk.realms.economy.content.EconomyContent;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.BankRules;
@@ -84,7 +84,7 @@ public class BankMenu extends AbstractContainerMenu {
         addSlot(new Slot(input, 0, INPUT_X, INPUT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return mode == Mode.ATM && stack.getItem() instanceof CoinItem;
+                return mode == Mode.ATM && stack.getItem() instanceof BanknoteItem;
             }
 
             @Override
@@ -201,7 +201,7 @@ public class BankMenu extends AbstractContainerMenu {
         long atmLeft = card != null && cardState == BankSnapshot.CARD_OK ? bank.atmRemaining(rules, card.number()) : 0;
 
         ItemStack stack = input.getItem(0);
-        long inputAmount = stack.getItem() instanceof CoinItem ? EconomyService.coinValue(stack) : 0;
+        long inputAmount = stack.getItem() instanceof BanknoteItem ? EconomyService.cashValue(stack) : 0;
 
         List<BankSnapshot.Order> orders = new ArrayList<>();
         for (CommercialBank.CashOrder o : bank.ordersOf(owner)) orders.add(new BankSnapshot.Order(o.id(), o.amount(), o.readyDay()));
@@ -225,7 +225,7 @@ public class BankMenu extends AbstractContainerMenu {
             moved = stack.copy();
             if (slotIndex == 0) {
                 if (!moveItemStackTo(stack, 1, 37, true)) return ItemStack.EMPTY;
-            } else if (stack.getItem() instanceof CoinItem) {
+            } else if (stack.getItem() instanceof BanknoteItem) {
                 if (!moveItemStackTo(stack, 0, 1, false)) return ItemStack.EMPTY;
             } else if (slotIndex < 28) {
                 if (!moveItemStackTo(stack, 28, 37, false)) return ItemStack.EMPTY;

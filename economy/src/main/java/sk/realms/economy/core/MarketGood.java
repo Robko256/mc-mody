@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tovar mestského trhu. Ceny sú v stotinách zlatého (100 = 1 zl.), aby sa dali presne počítať ceny za kus aj pri
- * lacnom tovare; do účtovnej knihy ide vždy celá suma v zlatých.
+ * Tovar mestského trhu. Ceny sú v stotinách eura (100 = 1 €), aby sa dali presne počítať ceny za kus aj pri
+ * lacnom tovare; do účtovnej knihy ide vždy celá suma v eurách.
  *
  * @param id               ID predmetu (napr. {@code minecraft:wheat})
  * @param category         skupina spotreby obyvateľov
- * @param basePrice        základná cena kusu (stotiny zl.) pri zásobe na cieľovej úrovni
+ * @param basePrice        základná cena kusu (stotiny eura) pri zásobe na cieľovej úrovni
  * @param targetStock      zásoba, ktorú mesto chce mať (pri nej je cena základná)
  * @param dailyConsumption spotreba obyvateľov za herný deň (kusy)
  */

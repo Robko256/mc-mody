@@ -41,6 +41,8 @@ Zakladateľ preferuje kompaktné regióny s bližšími mestami/osadami a rezerv
 Zakladateľ chce pozastaviť Civilization a dokončiť Economy, pretože súvislosti miezd, pracovného trhu, zdravotníctva a verejných rozpočtov už vyžadujú pevné integračné hranice. Pokračovať v existujúcom Economy projekte, neprepisovať ho a nepredpokladať jeho reálny stav. Civilization ostáva koncepčne samostatný, s minimálnym vymeniteľným ekonomickým fallbackom. Po návrate [otvorené rozhodnutia Civilization](civilization/02-open-decisions.md): výstavba a územie; logistika posledná.
 
 ## Nápad do backlogu: noviny a spravodajstvo (20. 12. 2026)
+Ďalšie nápady naprieč modmi: [napady.md](napady.md).
+
 Zakladateľ spomenul noviny. Zatiaľ len koncept, nie ďalší schválený mod ani zmena poradia. Návrh: spoločný systém udalostí a periodických vydaní, fyzické čitateľné noviny/kronika a nástenka. Economy poskytne vysvetliteľné správy o cenách, podnikoch a obchode; Civilization miestne projekty, personálne zmeny, školstvo a obyvateľstvo; Governance vyhlásenia, voľby a zákony; Religion, Maritime, Magic a World ďalšie udalosti po integrácii. Vydavateľstvo/tlačiareň ako voliteľný podnik, možnosť nezávislých novín alebo vlastnej hráčskej redakcie až podľa potreby. Text vytváraný pravidlami z existujúcich dát/šablón, nie nutnosť LLM alebo plateného API. Oddeliť fakty, názory a hypotézy, nevymýšľať neexistujúce udalosti; historické vydania majú trvalý simulačný dátum. Nepridávať povinný hut, nové závislosti ani rozsiahle textové simulácie. Najprv dokončiť Economy; detail navrhnúť neskôr.
 
 ### Spresnenie novín a Governance – otvorený návrh

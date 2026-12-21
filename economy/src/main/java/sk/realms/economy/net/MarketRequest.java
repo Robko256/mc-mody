@@ -11,7 +11,7 @@ import sk.realms.economy.core.CityMarket;
  * Klient → server: hráč na trhovisku napísal množstvo (a cenu) a stlačil tlačidlo. Len požiadavka – tovar, peniaze,
  * limit objednávok aj ceny overí server ({@link sk.realms.economy.world.MarketService}).
  *
- * @param price cena za kus v stotinách zl. (0 = okamžitý obchod bez limitu)
+ * @param price cena za kus v stotinách eura (0 = okamžitý obchod bez limitu)
  */
 public record MarketRequest(int containerId, int action, long units, long price) implements CustomPacketPayload {
     public static final int BUY = 0;

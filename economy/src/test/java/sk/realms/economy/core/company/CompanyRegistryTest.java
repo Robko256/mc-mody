@@ -27,6 +27,8 @@ class CompanyRegistryTest {
     void setUp() {
         state = EconomyState.fresh(300);
         reg = state.companies();
+        // Logika registra sa testuje na malých číslach, nezávisle od cenníka v configu.
+        reg.setRules(new CompanyRules(0, 200, 500, 2_000, 500, 10_000, 20, 50, 500, 3, 7, 7, false));
         alice = state.playerAccount(aliceId, "Alice", 0).id();
         bob = state.playerAccount(UUID.randomUUID(), "Bob", 0).id();
         give(alice, 5_000);

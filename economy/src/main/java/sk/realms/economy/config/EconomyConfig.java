@@ -59,6 +59,9 @@ public final class EconomyConfig {
     public static final ModConfigSpec.IntValue CO_UNPAID_DAYS;
     public static final ModConfigSpec.IntValue CO_NAME_RESERVE;
     public static final ModConfigSpec.BooleanValue CO_BANKS;
+    public static final ModConfigSpec.IntValue CO_PRICES_VERSION;
+    /** Verzia cenníka firiem: 2 = reálne eurá (21.12.2026). Starší config sa pri načítaní prepíše na nové predvolené sumy. */
+    public static final int COMPANY_PRICES_VERSION = 2;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
 
     private record RuleValues(ModConfigSpec.LongValue base, ModConfigSpec.LongValue floor,
@@ -80,14 +83,14 @@ public final class EconomyConfig {
         RATE_MAX_BPS = b.comment("Najvyššia sadzba CB.").defineInRange("rate_max_bps", rr.maxBps(), 0, 10_000);
         b.pop();
 
-        b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v zlatých.").push("buyback");
+        b.comment("Výkup vzácnych surovín centrálnou bankou (vznik nových peňazí). Ceny v €.").push("buyback");
         rule(b, "diamond", BuybackRule.DIAMOND);
         rule(b, "emerald", BuybackRule.EMERALD);
         b.pop();
 
         BankRules d = BankRules.DEFAULTS;
-        b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v zlatých.").push("city_bank");
-        CARD_FEE = b.comment("Poplatok za vydanie platobnej karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
+        b.comment("Mestská banka (NPC): pobočka, bankomat, karty a terminály. Sumy v €.").push("city_bank");
+        CARD_FEE = b.comment("Poplatok za vydanie karty.").defineInRange("card_fee", d.cardFee(), 0, 1_000_000L);
         TERMINAL_FEE = b.comment("Poplatok za vydanie platobného terminálu.").defineInRange("terminal_fee", d.terminalFee(), 0, 1_000_000L);
         PAYMENT_FEE_BPS = b.comment("Poplatok banky z platby terminálom v bázických bodoch (100 = 1 %), platí obchodník.")
                 .defineInRange("payment_fee_bps", d.paymentFeeBps(), 0, 5_000);
@@ -99,7 +102,7 @@ public final class EconomyConfig {
         b.pop();
 
         MarketRules m = MarketRules.DEFAULTS;
-        b.comment("Mestský trh a trhovisko. Ceny tovarov v stotinách zlatého (150 = 1,50 zl.).").push("market");
+        b.comment("Mestský trh a trhovisko. Ceny tovarov v stotinách eura, len celé eurá (600 = 6 €).").push("market");
         MARKET_GOODS = b.comment("Tovary: id;FOOD|BUILDING|CRAFT;základná cena;cieľová zásoba;spotreba za deň")
                 .defineListAllowEmpty("goods", MarketGood.defaultConfig(), () -> "minecraft:wheat;FOOD;150;640;64", o -> o instanceof String);
         MARKET_SPREAD_BPS = b.comment("Prirážka/zrážka mesta k strednej cene (1000 = 10 %).").defineInRange("spread_bps", m.spreadBps(), 0, 5_000);
@@ -115,7 +118,7 @@ public final class EconomyConfig {
         CITY_BUDGET = b.comment("Rozpočet mesta; prebytok nad ním spláca dlh u CB.").defineInRange("city_budget", m.cityBudget(), 0, 100_000_000L);
         CITY_DEBT_LIMIT = b.comment("Najväčší dlh mesta u CB na výkup tovaru.").defineInRange("city_debt_limit", m.cityDebtLimit(), 0, 100_000_000L);
         CompanyRules c = CompanyRules.DEFAULTS;
-        b.comment("Register firiem: imanie, poplatky mestu, mzdy. Sumy v zlatých. Výsledok firmy za period_days.").push("companies");
+        b.comment("Register firiem: imanie, poplatky mestu, mzdy. Sumy v celých eurách (cenník 21.12.2026). Výsledok firmy za period_days.").push("companies");
         CO_MIN_SOLE = b.comment("Minimálne imanie živnosti.").defineInRange("min_capital_sole_trader", c.minCapitalSoleTrader(), 0, 100_000_000L);
         CO_MIN_SINGLE_LLC = b.comment("Minimálne imanie jednoosobovej s.r.o.").defineInRange("min_capital_single_llc", c.minCapitalSingleLlc(), 0, 100_000_000L);
         CO_MIN_LLC = b.comment("Minimálne imanie s.r.o.").defineInRange("min_capital_llc", c.minCapitalLlc(), 0, 100_000_000L);
@@ -128,6 +131,8 @@ public final class EconomyConfig {
         CO_UNPAID_DAYS = b.comment("Po koľkých dňoch bez mzdy NPC pracovníci odídu.").defineInRange("unpaid_days_to_quit", c.unpaidDaysToQuit(), 1, 30);
         CO_NAME_RESERVE = b.comment("Koľko dní ostane meno zatvorenej firmy obsadené.").defineInRange("name_reserve_days", c.nameReserveDays(), 0, 365);
         CO_BANKS = b.comment("Dá sa založiť banka? (Zapne míľnik Banka hráča.)").define("banks_enabled", c.banksEnabled());
+        CO_PRICES_VERSION = b.comment("Verzia cenníka (nemeniť). Nižšia hodnota = pri štarte sa sumy imania a poplatkov nastavia na aktuálny cenník.")
+                .defineInRange("prices_version", 0, 0, 1_000);
         b.pop();
 
         b.comment("Evidencia").push("records");
@@ -201,4 +206,22 @@ public final class EconomyConfig {
     public static int statementLines() { return SPEC.isLoaded() ? STATEMENT_LINES.get() : 5; }
 
     public static int bankStatementLines() { return SPEC.isLoaded() ? BANK_STATEMENT_LINES.get() : 50; }
+
+    /** Pri načítaní configu: starý cenník (zlaté) prepíše na aktuálne predvolené sumy v eurách, raz. */
+    public static void onLoad(net.neoforged.fml.event.config.ModConfigEvent event) {
+        if (event.getConfig().getSpec() != SPEC || CO_PRICES_VERSION.get() >= COMPANY_PRICES_VERSION) return;
+        CompanyRules d = CompanyRules.DEFAULTS;
+        CO_MIN_SOLE.set(d.minCapitalSoleTrader());
+        CO_MIN_SINGLE_LLC.set(d.minCapitalSingleLlc());
+        CO_MIN_LLC.set(d.minCapitalLlc());
+        CO_MIN_JSC.set(d.minCapitalJointStock());
+        CO_MIN_LIGHT.set(d.minCapitalLight());
+        CO_MIN_FULL.set(d.minCapitalFull());
+        CO_REGISTRY_FEE.set(d.registryFee());
+        CO_LIGHT_FEE.set(d.lightLicenseFee());
+        CO_FULL_FEE.set(d.fullLicenseFee());
+        CO_PRICES_VERSION.set(COMPANY_PRICES_VERSION);
+        SPEC.save();
+        sk.realms.economy.RealmsEconomy.LOGGER.info("REALMS Economy: cenník firiem prevedený na eurá (verzia {}).", COMPANY_PRICES_VERSION);
+    }
 }

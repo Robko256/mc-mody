@@ -23,7 +23,7 @@ import java.util.Map;
  *       ({@link DayStat}) – pre cenník s grafom, košík inflácie CB a neskôr zmiešaný fond (docs/economy/22).</li>
  * </ul>
  *
- * <p>Ceny sú v stotinách zlatého za kus; do knihy ide vždy celá suma v zlatých (kúpa nahor, predaj nadol).
+ * <p>Ceny sú v stotinách eura za kus (vždy celé eurá); do knihy ide vždy celá suma v eurách (kúpa nahor, predaj nadol).
  * Mesto platí výkup zo svojho rozpočtu ({@link #TREASURY}); keď nestačí, požičia si od CB (nové peniaze, s limitom).
  * Volá sa len zo serverového vlákna.</p>
  *
@@ -40,7 +40,7 @@ public final class CityMarket {
     public static final String ESCROW = "city:city:market_escrow";
     /** Najviac kusov v jednej objednávke (36 stackov). */
     public static final long MAX_UNITS = 36L * 64;
-    /** Najvyššia cena za kus (stotiny zl.). */
+    /** Najvyššia cena za kus (stotiny eura). */
     public static final long MAX_PRICE = 100_000_000L;
     /** Jedno euro v stotinách; všetky ceny trhu sú jeho násobky. */
     public static final long EURO = 100;
@@ -53,7 +53,7 @@ public final class CityMarket {
     public record Ctx(Ledger ledger, EventJournal events, CentralBank cb, MarketRules rules, long day, long time) {
     }
 
-    /** Objednávka na trhovisku. {@code settled} = koľko zlatých sa z nej už vyrovnalo (presné zaokrúhlenie po častiach). */
+    /** Objednávka na trhovisku. {@code settled} = koľko eur sa z nej už vyrovnalo (presné zaokrúhlenie po častiach). */
     public static final class Order {
         private final long id;
         private final String owner;
@@ -84,7 +84,7 @@ public final class CityMarket {
         public String account() { return account; }
         public String good() { return good; }
         public Side side() { return side; }
-        /** Limitná cena za kus (stotiny zl.). */
+        /** Limitná cena za kus (stotiny eura). */
         public long price() { return price; }
         public long qty() { return qty; }
         public long day() { return day; }
@@ -92,12 +92,12 @@ public final class CityMarket {
         public long settled() { return settled; }
         public long remaining() { return qty - filled; }
 
-        /** Suma v zlatých za ďalších {@code units} kusov: rozdiel kumulatívnych súm zaokrúhlených nahor (súčet sedí presne). */
+        /** Suma v eurách za ďalších {@code units} kusov: rozdiel kumulatívnych súm zaokrúhlených nahor (súčet sedí presne). */
         long costOf(long units) {
             return ceilDiv(Math.multiplyExact(filled + units, price), 100) - settled;
         }
 
-        /** Zábezpeka celej objednávky v zlatých. */
+        /** Zábezpeka celej objednávky v eurách. */
         long escrowTotal() {
             return ceilDiv(Math.multiplyExact(qty, price), 100);
         }
@@ -114,7 +114,7 @@ public final class CityMarket {
         static Result fail(TxResult.Reject reason) { return new Result(reason, 0, 0, 0, 0); }
     }
 
-    /** Ponuka bez zmeny stavu: koľko kusov a za koľko zlatých. */
+    /** Ponuka bez zmeny stavu: koľko kusov a za koľko eur. */
     public record Quote(long units, long amount) {
     }
 
@@ -179,7 +179,7 @@ public final class CityMarket {
 
     // ---------------------------------------------------------------- ceny mesta
 
-    /** Stredná cena kusu pri zásobe {@code s} (stotiny zl.). */
+    /** Stredná cena kusu pri zásobe {@code s} (stotiny eura). */
     public static long midAt(MarketGood g, long s, MarketRules r) {
         double ratio = g.targetStock() / (double) Math.max(1, s);
         double f = Math.pow(ratio, r.elasticityPct() / 100.0);

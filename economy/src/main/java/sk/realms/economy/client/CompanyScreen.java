@@ -163,10 +163,10 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
 
         // Firma: Ľudia
         workersBox = edit(x + 10, y + 72, 30, 2, Component.literal("0"), true);
-        wageBox = edit(x + 78, y + 72, 44, 6, Component.literal("10"), true);
+        wageBox = edit(x + 78, y + 72, 44, 6, Component.literal("80"), true);
         workersButton = button(Component.translatable("realms_economy.company.workers_set"), b -> setWorkers(), x + 172, y + 70, 76, 16);
         playerBox = edit(x + 10, y + 108, 92, 16, Component.translatable("realms_economy.company.player_hint"), false);
-        playerWageBox = edit(x + 106, y + 108, 30, 6, Component.literal("10"), true);
+        playerWageBox = edit(x + 106, y + 108, 30, 6, Component.literal("80"), true);
         hireButton = button(Component.translatable("realms_economy.company.hire"), b -> hirePlayer(), x + 172, y + 106, 76, 16);
         for (int i = 0; i < dismissButtons.length; i++) {
             final int row = i;
@@ -508,8 +508,12 @@ public class CompanyScreen extends AbstractContainerScreen<CompanyMenu> {
         depositButton.active = s != null && amount > 0 && s.playerBalance() >= amount;
         withdrawButton.active = d != null && amount > 0 && d.balance() >= amount;
         if (s != null && amount > 0) {
-            depositButton.setMessage(Component.translatable("realms_economy.company.deposit_n", CounterScreen.money(amount)));
-            withdrawButton.setMessage(Component.translatable("realms_economy.company.withdraw_n", CounterScreen.money(amount)));
+            // Suma na tlačidle len ak sa zmestí; inak len sloveso (suma je v políčku vedľa).
+            Component dep = Component.translatable("realms_economy.company.deposit_n", CounterScreen.money(amount));
+            Component wd = Component.translatable("realms_economy.company.withdraw_n", CounterScreen.money(amount));
+            boolean fits = font.width(dep) <= 68 && font.width(wd) <= 68;
+            depositButton.setMessage(fits ? dep : Component.translatable("realms_economy.company.deposit"));
+            withdrawButton.setMessage(fits ? wd : Component.translatable("realms_economy.company.withdraw"));
         } else {
             depositButton.setMessage(Component.translatable("realms_economy.company.deposit"));
             withdrawButton.setMessage(Component.translatable("realms_economy.company.withdraw"));

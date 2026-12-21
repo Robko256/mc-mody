@@ -17,7 +17,7 @@ public final class CentralBank {
     private long windowIndex;
     /** predajca|surovina → predané kusy v aktuálnom 7-dňovom období. */
     private final Map<String, Integer> soldInWindow = new HashMap<>();
-    /** surovina → [kusy, vyplatené zl.] v aktuálnom období (pre týždenný prehľad). */
+    /** surovina → [kusy, vyplatené €] v aktuálnom období (pre týždenný prehľad). */
     private final Map<String, long[]> windowStats = new LinkedHashMap<>();
     /** účet banky → nesplatená istina úveru od CB. */
     private final Map<String, Long> loans = new LinkedHashMap<>();
