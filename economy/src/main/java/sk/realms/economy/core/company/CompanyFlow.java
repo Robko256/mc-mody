@@ -3,7 +3,8 @@ package sk.realms.economy.core.company;
 import sk.realms.economy.core.TxType;
 
 /**
- * Kategória pohybu na účte firmy pre výsledok hospodárenia. Register firiem triedi pohyby sám podľa typu transakcie,
+ * Kategória pohybu na účte firmy pre výsledok hospodárenia. Register triedi pohyby sám podľa typu transakcie, po nohách
+ * (aj pri viacnohých transakciách cez zúčtovací účet),
  * takže iné časti (trh, NPC, banka hráča) len posielajú peniaze na účet firmy a nemusia nič hlásiť.
  */
 public enum CompanyFlow {
@@ -21,8 +22,8 @@ public enum CompanyFlow {
     /** Zaradí pohyb na účte firmy. {@code incoming} = peniaze prišli na účet firmy. */
     public static CompanyFlow classify(TxType type, boolean incoming) {
         return switch (type) {
-            case COMPANY_CAPITAL, COMPANY_WITHDRAWAL -> OWNER;
-            case CB_LOAN, CB_LOAN_REPAYMENT -> FINANCING;
+            case COMPANY_CAPITAL, COMPANY_WITHDRAWAL, DIVIDEND -> OWNER;
+            case CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT -> FINANCING;
             case WAGE -> incoming ? REVENUE : WAGES;
             default -> incoming ? REVENUE : COSTS;
         };

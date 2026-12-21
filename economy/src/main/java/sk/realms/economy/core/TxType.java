@@ -31,7 +31,15 @@ public enum TxType {
     /** Denná mzda: firma → zamestnanec. */
     WAGE,
     /** Poplatok mestu za zápis do registra alebo licenciu. */
-    REGISTRY_FEE;
+    REGISTRY_FEE,
+    /** Úver komerčnej banky (aj banky hráča) klientovi alebo firme. Nie je zisk. */
+    LOAN,
+    /** Splátka istiny úveru komerčnej banke. Nie je náklad. */
+    LOAN_REPAYMENT,
+    /** Úrok z úveru alebo vkladu (u platiteľa náklad, u príjemcu tržba). */
+    INTEREST,
+    /** Dividenda / výplata zisku vlastníkom (aj NPC firmy). Nie je náklad. */
+    DIVIDEND;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);
