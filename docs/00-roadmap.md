@@ -28,7 +28,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 ## Schválený model optimalizácie sveta
 - Fyzická simulácia v okolí hráča / načítaných relevantných chunkov: viditeľní obyvatelia, stavitelia, pracoviská, lode v prístave, obchodníci.
 - Abstraktná simulácia mimo aktívnej oblasti: produkcia, populácia, obchod, zásielky a stav cestovania. Nepresúvať fyzicky každého kuriéra alebo obchodníka tisíce blokov medzi mestami; nevynucovať načítanie celej trasy.
-- Zásielka je dátový záznam (obsah, vlastník, pôvod, cieľ, stav, čas). Pri doručení sa materiál presunie iba raz; pri načítanom prístave možno zobraziť príchod lode/vykladanie. Animácia nesmie byť druhým zdrojom tovaru. Presný model vnútromestskej logistiky je otvorený a odložený na koniec Civilization dizajnu.
+- Zásielka je dátový záznam (obsah, vlastník, pôvod, cieľ, stav, čas). Pri doručení sa materiál presunie iba raz; pri načítanom prístave možno zobraziť príchod lode/vykladanie. Animácia nesmie byť druhým zdrojom tovaru. Vnútromestská logistika: hybrid B schválený 21. 12. 2026; viditeľní kuriéri a povozy, nenulový čas a kapacita, bez blokovania dodávky zaseknutou vizuálnou entitou. Detaily v Civilization §12 zostávajú otvorené.
 - Budúce technické požiadavky: server autoritatívny, obmedzené tick rozpočty, dávková práca, perzistencia, bezpečný save/reload, bez nárastu vynútene načítaných chunkov a bez offline produkcie pri vypnutej hre bez výslovne schváleného pravidla. Výkon preukázať testovaním na MacBooku Air M4; nesľubovať výsledok bez merania.
 
 ## Postup práce
@@ -55,3 +55,6 @@ Zakladateľ po kontrole Economy dokumentov potvrdil návrat k dizajnu Civilizati
 
 ## Stav Economy (20. 12. 2026, Claude)
 Koncept Economy je uzavretý: dokumenty [docs/economy/01–18](economy/) (základ, centrálna banka, trh a obchod, burza, regulácia, firmy, nehnuteľnosti, banka, poisťovňa, investičná spoločnosť, holding, NPC ekonomika, prvá verzia, finančný imperátor). Ďalší krok: zadanie pre Claude Code na Fázu 1 podľa [17-prva-verzia.md](economy/17-prva-verzia.md). Ladenie čísel až po prototype.
+
+## Civilization – hlavné oblasti koncepčne prebraté (21. 12. 2026)
+Hybridná logistika, rozšíriteľné sklady, kuriéri/vozíky/povozy, vplyv ciest a nastaviteľné priority potvrdené. Námorná doprava bude prepojená do spoločnej logistiky cez prístav a Maritime, bez duplikácie objednávok alebo zásob. Následuje technický audit a hrateľné míľniky; nie tvrdenie o dokončenej implementácii. [Pracovný návrh](civilization/11-implementation-roadmap.md).
