@@ -10,6 +10,8 @@ import sk.realms.economy.npc.FirmStyle;
 import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.NpcBank;
+import sk.realms.economy.npc.BankProducts;
+import sk.realms.economy.npc.LoanRequest;
 import sk.realms.economy.npc.NpcEconomy;
 import sk.realms.economy.npc.NpcFirm;
 import sk.realms.economy.npc.NpcState;
@@ -47,21 +49,50 @@ public final class NpcCodecs {
     }, g -> new GroupData(g.householdClass(), g.temperament(), g.households(), new LinkedHashMap<>(g.bankShares()),
             List.of((long) g.employed(), g.income(), g.spending(), (long) g.fulfilledBps())));
 
-    private record BankData(String id, List<Long> values) {
+    private record BankData(String id, List<Long> values, java.util.Optional<PlayerBankData> player) {
     }
+
+    /** Banka hráča: firma, vlastník, meno, produkty z konfigurátora, sieť a čakajúce žiadosti o úver. */
+    private record PlayerBankData(String companyId, String owner, String name, List<Long> products, List<Long> values,
+                                  List<LoanRequest> pending) {
+    }
+
+    private static final Codec<LoanRequest> LOAN_REQUEST = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("firm").forGetter(LoanRequest::firmId),
+            Codec.LONG.fieldOf("amount").forGetter(LoanRequest::amount),
+            Codec.LONG.fieldOf("day").forGetter(LoanRequest::day)
+    ).apply(i, LoanRequest::new));
+
+    private static final Codec<PlayerBankData> PLAYER_BANK = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("company").forGetter(PlayerBankData::companyId),
+            Codec.STRING.optionalFieldOf("owner", "").forGetter(PlayerBankData::owner),
+            Codec.STRING.optionalFieldOf("name", "").forGetter(PlayerBankData::name),
+            Codec.LONG.listOf().optionalFieldOf("products", List.of()).forGetter(PlayerBankData::products),
+            Codec.LONG.listOf().optionalFieldOf("values", List.of()).forGetter(PlayerBankData::values),
+            LOAN_REQUEST.listOf().optionalFieldOf("pending", List.of()).forGetter(PlayerBankData::pending)
+    ).apply(i, PlayerBankData::new));
 
     private static final Codec<NpcBank> BANK = RecordCodecBuilder.<BankData>create(i -> i.group(
             Codec.STRING.fieldOf("id").forGetter(BankData::id),
-            Codec.LONG.listOf().fieldOf("values").forGetter(BankData::values)
+            Codec.LONG.listOf().fieldOf("values").forGetter(BankData::values),
+            PLAYER_BANK.optionalFieldOf("player").forGetter(BankData::player)
     ).apply(i, BankData::new)).xmap(d -> {
         List<Long> v = d.values();
         NpcBank b = new NpcBank(d.id(), 0, 0, 0, 0, 0);
         b.restore((int) at(v, 0), (int) at(v, 1), (int) at(v, 2), (int) at(v, 3), at(v, 4), at(v, 5), at(v, 6));
         b.restoreState(v.size() <= 7 || at(v, 7) != 0, at(v, 8), (int) at(v, 9));
+        d.player().ifPresent(p -> {
+            List<Long> pv = p.values();
+            b.restorePlayer(p.companyId(), p.owner(), p.name(), BankProducts.fromList(p.products()), (int) at(pv, 0),
+                    (int) at(pv, 1), (int) at(pv, 2), at(pv, 3), at(pv, 4), p.pending());
+        });
         return b;
     }, b -> new BankData(b.id(), List.of((long) b.depositRateBps(), (long) b.loanRateBps(), (long) b.network(),
             (long) b.reputation(), b.targetCapital(), b.interestPaidWeek(), b.interestEarnedWeek(),
-            b.active() ? 1L : 0L, b.failedDay(), (long) b.panicDays())));
+            b.active() ? 1L : 0L, b.failedDay(), (long) b.panicDays()),
+            b.isPlayer() ? java.util.Optional.of(new PlayerBankData(b.companyId(), b.owner(), b.displayName(),
+                    b.products().toList(), List.of((long) b.branches(), (long) b.atms(), (long) b.supervisionStrikes(),
+                    b.feesWeek(), b.lastWeekProfit()), List.copyOf(b.pending()))) : java.util.Optional.empty()));
 
     private record FirmHead(String id, Sector sector, FirmStyle style, String bank, String nameKey, String nameArg,
                             boolean founding, long founded) {

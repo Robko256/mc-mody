@@ -72,6 +72,12 @@ public final class NpcRules {
     public int failureHaircutBps = 3_000;
     /** Najväčší núdzový úver CB NPC banke (okrem Mestskej banky, ktorú CB zachráni vždy – systémová banka). */
     public long cbEmergencyLimit = 36_000;
+    /** Banka hráča: počiatočná reputácia novej banky (NPC banky 50–70). */
+    public int playerBankReputation = 40;
+    /** Časť peňazí domácnosti na sporiacom účte podľa triedy (chudobní, stredná, bohatí); zvyšok je bežný účet. */
+    public int[] savingsShareBps = {2_000, 4_000, 6_000};
+    /** O koľko musí byť úver inej banky lacnejší (bps za 7 dní), aby k nej NPC firma prešla. */
+    public int firmSwitchBps = 5;
     /** Pod touto reputáciou alebo pri nedostatku rezerv vypukne panika: ľudia berú vklady rýchlejšie. */
     public int panicReputation = 30;
     public int panicSpeedMultiplier = 4;

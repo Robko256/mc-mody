@@ -79,6 +79,19 @@ public final class EconomyContent {
     public static final DeferredHolder<MenuType<?>, MenuType<TerminalMenu>> TERMINAL_MENU = MENUS.register("payment_terminal",
             () -> new MenuType<>(TerminalMenu::new, FeatureFlags.VANILLA_SET));
 
+    // --- Míľnik 4: banka hráča (pobočka a bankomat v sieti banky hráča) ---
+    public static final DeferredBlock<PlayerBankBranchBlock> PLAYER_BANK_BRANCH = BLOCKS.registerBlock("player_bank_branch",
+            PlayerBankBranchBlock::new,
+            p -> p.mapColor(MapColor.COLOR_GREEN).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> PLAYER_BANK_BRANCH_ITEM = ITEMS.registerSimpleBlockItem(PLAYER_BANK_BRANCH);
+    public static final DeferredBlock<PlayerBankAtmBlock> PLAYER_BANK_ATM = BLOCKS.registerBlock("player_bank_atm",
+            PlayerBankAtmBlock::new,
+            p -> p.mapColor(MapColor.COLOR_GREEN).strength(3.5F, 9.0F).sound(SoundType.STONE).requiresCorrectToolForDrops().noOcclusion());
+    public static final DeferredItem<BlockItem> PLAYER_BANK_ATM_ITEM = ITEMS.registerSimpleBlockItem(PLAYER_BANK_ATM);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BankLinkBlockEntity>> BANK_LINK_BE =
+            BLOCK_ENTITIES.register("player_bank_link", () -> new BlockEntityType<>(BankLinkBlockEntity::new,
+                    Set.of(PLAYER_BANK_BRANCH.get(), PLAYER_BANK_ATM.get())));
+
     // --- Míľnik 3: mestský trh, trhovisko, nástenka ---
     public static final DeferredBlock<MarketStallBlock> MARKET_STALL = BLOCKS.registerBlock("market_stall",
             MarketStallBlock::new,
@@ -110,6 +123,8 @@ public final class EconomyContent {
                         output.accept(CENTRAL_BANK_COUNTER_ITEM.get());
                         output.accept(BANK_COUNTER_ITEM.get());
                         output.accept(ATM_ITEM.get());
+                        output.accept(PLAYER_BANK_BRANCH_ITEM.get());
+                        output.accept(PLAYER_BANK_ATM_ITEM.get());
                         output.accept(MARKET_STALL_ITEM.get());
                         output.accept(NOTICE_BOARD_ITEM.get());
                     })

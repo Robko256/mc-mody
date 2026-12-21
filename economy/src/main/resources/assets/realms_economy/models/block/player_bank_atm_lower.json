@@ -1,0 +1,7 @@
+{
+  "parent": "realms_economy:block/atm_lower",
+  "textures": {
+    "0": "realms_economy:block/player_bank_atm_lower",
+    "particle": "realms_economy:block/player_bank_atm_lower"
+  }
+}

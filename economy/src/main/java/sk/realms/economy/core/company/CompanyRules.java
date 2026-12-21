@@ -21,7 +21,7 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
                            long minCapitalJointStock, long minCapitalLight, long minCapitalFull, long registryFee,
                            long lightLicenseFee, long fullLicenseFee, int unpaidPaydaysToQuit, int nameReserveDays,
                            int periodDays, boolean banksEnabled) {
-    public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000, 1, 7, 7, false);
+    public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000, 1, 7, 7, true);
 
     public CompanyRules {
         periodDays = Math.max(1, Math.min(7, periodDays));

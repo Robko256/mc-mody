@@ -61,7 +61,7 @@ public final class EconomyConfig {
     public static final ModConfigSpec.BooleanValue CO_BANKS;
     public static final ModConfigSpec.IntValue CO_PRICES_VERSION;
     /** Verzia cenníka firiem: 2 = reálne eurá (21.12.2026). Starší config sa pri načítaní prepíše na nové predvolené sumy. */
-    public static final int COMPANY_PRICES_VERSION = 2;
+    public static final int COMPANY_PRICES_VERSION = 3;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
 
     private record RuleValues(ModConfigSpec.LongValue base, ModConfigSpec.LongValue floor,
@@ -220,6 +220,8 @@ public final class EconomyConfig {
         CO_REGISTRY_FEE.set(d.registryFee());
         CO_LIGHT_FEE.set(d.lightLicenseFee());
         CO_FULL_FEE.set(d.fullLicenseFee());
+        // Verzia 3: míľnik Banka hráča zapína zakladanie bánk aj v starších svetoch.
+        CO_BANKS.set(d.banksEnabled());
         CO_PRICES_VERSION.set(COMPANY_PRICES_VERSION);
         SPEC.save();
         sk.realms.economy.RealmsEconomy.LOGGER.info("REALMS Economy: cenník firiem prevedený na eurá (verzia {}).", COMPANY_PRICES_VERSION);

@@ -1,0 +1,7 @@
+{
+  "parent": "realms_economy:block/bank_counter",
+  "textures": {
+    "0": "realms_economy:block/player_bank_branch",
+    "particle": "realms_economy:block/player_bank_branch"
+  }
+}

@@ -46,13 +46,21 @@ public final class CommercialBank {
     private final Map<Long, Long> atmUsedToday = new LinkedHashMap<>();
     private final List<CashOrder> orders = new ArrayList<>();
 
+    private final String account;
+
     public CommercialBank(String id) {
+        this(id, "bank:" + id);
+    }
+
+    /** Banka s vlastným účtom príjmov; banka hráča má príjmy na účte svojej firmy ({@code company:<id>}). */
+    public CommercialBank(String id, String account) {
         this.id = id;
+        this.account = account == null || account.isEmpty() ? "bank:" + id : account;
     }
 
     public String id() { return id; }
     /** Účet banky: príjmy z poplatkov (vlastný kapitál banky). */
-    public String accountId() { return "bank:" + id; }
+    public String accountId() { return account; }
     /** Účet zablokovaných súm ohlásených výberov. */
     public String ordersAccountId() { return "bank:" + id + ":orders"; }
     public String nameKey() { return "bank." + id; }
@@ -71,7 +79,7 @@ public final class CommercialBank {
 
     /** Otvorí účty banky v knihe (idempotentné). */
     public void ensureAccounts(Ledger ledger, long day) {
-        ledger.openAccount(accountId(), AccountKind.BANK, "", nameKey(), day);
+        if (!ledger.hasAccount(accountId())) ledger.openAccount(accountId(), AccountKind.BANK, "", nameKey(), day);
         ledger.openAccount(ordersAccountId(), AccountKind.BANK, "", nameKey() + ".orders", day);
     }
 

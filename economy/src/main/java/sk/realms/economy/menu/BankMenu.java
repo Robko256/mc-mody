@@ -97,6 +97,23 @@ public class BankMenu extends AbstractContainerMenu {
 
     public Mode mode() { return mode; }
 
+    /** Banka, ktorej sieti patrí tento blok (Mestská banka alebo banka hráča). Len na serveri. */
+    private String networkBank = sk.realms.economy.core.CommercialBank.CITY_BANK;
+
+    public void setNetworkBank(String bankId) { networkBank = bankId == null || bankId.isEmpty() ? sk.realms.economy.core.CommercialBank.CITY_BANK : bankId; }
+
+    public String networkBank() { return networkBank; }
+
+    /** Služby banky dostane len jej klient (karta funguje len vo vlastnej sieti banky). */
+    private boolean clientHere(ServerPlayer sp) {
+        String home = EconomyService.state(sp.level().getServer()).homeBankId(sp.getUUID().toString());
+        if (home.equals(networkBank)) return true;
+        lastOutcome = new EconomyService.Outcome(false, "realms_economy.msg.other_bank", 0, 0);
+        broadcastChanges();
+        sendSnapshot(sp);
+        return false;
+    }
+
     private CardColor color() {
         if (color == null) {
             CardData card = player instanceof ServerPlayer sp ? BankService.findCard(sp) : null;
@@ -116,6 +133,7 @@ public class BankMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player clicker, int buttonId) {
         if (!(clicker instanceof ServerPlayer sp) || !stillValid(clicker)) return false;
+        if (!clientHere(sp)) return true;
         long[] amounts = amounts();
         // Hotovosť (vklad a výber) je len v bankomate; prepážka poskytuje služby banky (zadanie zakladateľa 21.12.).
         if (mode == Mode.ATM && buttonId == BUTTON_DEPOSIT) {
@@ -152,6 +170,7 @@ public class BankMenu extends AbstractContainerMenu {
      */
     public boolean typedAction(ServerPlayer sp, int action, long amount) {
         if (!stillValid(sp) || amount <= 0) return false;
+        if (!clientHere(sp)) return true;
         boolean atm = mode == Mode.ATM;
         switch (action) {
             case AmountRequest.WITHDRAW -> {
@@ -188,7 +207,7 @@ public class BankMenu extends AbstractContainerMenu {
 
     public BankSnapshot buildSnapshot(ServerPlayer sp) {
         EconomyState state = EconomyService.state(sp.level().getServer());
-        CommercialBank bank = state.cityBank();
+        CommercialBank bank = state.bank(networkBank) == null ? state.cityBank() : state.bank(networkBank);
         BankRules rules = EconomyConfig.bankRules();
         Account account = EconomyService.account(sp);
         long day = EconomyService.day(sp.level().getServer());
@@ -241,7 +260,8 @@ public class BankMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player clicker) {
-        return stillValid(access, clicker, mode == Mode.ATM ? EconomyContent.ATM.get() : EconomyContent.BANK_COUNTER.get());
+        return access.evaluate((level, pos) -> level.getBlockState(pos).getBlock() instanceof sk.realms.economy.content.BankMachineBlock b
+                && b.mode() == mode && clicker.isWithinBlockInteractionRange(pos, 4.0), true);
     }
 
     @Override
