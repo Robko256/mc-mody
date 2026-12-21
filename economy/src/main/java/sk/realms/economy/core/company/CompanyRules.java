@@ -1,7 +1,7 @@
 package sk.realms.economy.core.company;
 
 /**
- * Ilustračné pravidlá registra firiem (serverový config, sekcia {@code companies}). Sumy v zlatých.
+ * Pravidlá registra firiem (serverový config, sekcia {@code companies}). Sumy v celých eurách.
  *
  * @param minCapitalSoleTrader   minimálne imanie živnosti
  * @param minCapitalSingleLlc    minimálne imanie 1-os. s.r.o.
@@ -21,7 +21,7 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
                            long minCapitalJointStock, long minCapitalLight, long minCapitalFull, long registryFee,
                            long lightLicenseFee, long fullLicenseFee, int unpaidDaysToQuit, int nameReserveDays,
                            int periodDays, boolean banksEnabled) {
-    public static final CompanyRules DEFAULTS = new CompanyRules(0, 200, 500, 2_000, 500, 10_000, 20, 50, 500, 3, 7, 7, false);
+    public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000, 3, 7, 7, false);
 
     public CompanyRules {
         periodDays = Math.max(1, Math.min(7, periodDays));
