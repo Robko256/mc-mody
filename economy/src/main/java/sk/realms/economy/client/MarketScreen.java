@@ -157,7 +157,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     static String changeText(long bps) {
         String sign = bps > 0 ? "+" : bps < 0 ? "−" : "±";
         long a = Math.abs(bps);
-        return sign + I18n.get("realms_economy.percent", a / 100, String.format("%02d", a % 100));
+        return sign + (a % 100 == 0 ? a / 100 + " %" : I18n.get("realms_economy.percent", a / 100, String.format("%02d", a % 100)));
     }
 
     /** Tovarov na jednu stranu mriežky: všetky, ak sa zmestia, inak o jeden menej kvôli prepínaču strán. */

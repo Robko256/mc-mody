@@ -1815,5 +1815,15 @@
   "realms_economy.board.news.market_end.city_feast": "The feast is over.",
   "realms_economy.board.news.market_end.rich_harvest": "The surplus harvest is gone.",
   "realms_economy.board.news.market_end.new_vein": "The new vein is mined out.",
-  "realms_economy.board.news.market_end.merchant_ship": "The merchant ship has sailed."
+  "realms_economy.board.news.market_end.merchant_ship": "The merchant ship has sailed.",
+  "realms_economy.market_event.drought": "Drought",
+  "realms_economy.market_event.mill_fire": "Mill burned",
+  "realms_economy.market_event.sawmill_fire": "Sawmill fire",
+  "realms_economy.market_event.mine_collapse": "Mine collapse",
+  "realms_economy.market_event.sheep_plague": "Sheep plague",
+  "realms_economy.market_event.building_boom": "Building boom",
+  "realms_economy.market_event.city_feast": "City feast",
+  "realms_economy.market_event.rich_harvest": "Rich harvest",
+  "realms_economy.market_event.new_vein": "New vein",
+  "realms_economy.market_event.merchant_ship": "Merchant ship"
 }

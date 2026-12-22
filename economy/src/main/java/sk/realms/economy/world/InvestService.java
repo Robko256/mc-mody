@@ -250,6 +250,12 @@ public final class InvestService {
         }
     }
 
+    /** Výnos, ktorý je práve na ceste na účet; keď žiadny nie je, dnešný výnos. */
+    private static long pending(InvestMarket market, String account, String fund, long today) {
+        for (InvestMarket.Payout x : market.payouts) if (x.account().equals(account) && x.fund().equals(fund)) return x.amount();
+        return today;
+    }
+
     /** O koľko herných hodín príde výnos na účet; −1 = nič nie je na ceste. */
     private static int coming(ServerPlayer p, InvestMarket market, String account, String fund) {
         long now = p.level().getServer().overworld().getGameTime();
@@ -325,7 +331,7 @@ public final class InvestService {
             v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
                     market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
                     f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f),
-                    h != null && h.payout, h == null ? 0 : h.dayGain, coming(p, market, account, f.id)));
+                    h != null && h.payout, h == null ? 0 : pending(market, account, f.id, h.dayGain), coming(p, market, account, f.id)));
         }
         for (Company co : CompanyService.companiesOf(p)) {
             boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;

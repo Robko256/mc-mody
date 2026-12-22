@@ -50,7 +50,7 @@ public final class MarketEvents {
 
     /** Udalosť od dňa {@code start} do {@code end} vrátane; {@code force} = sila v % (70 až 130). */
     public record Event(Kind kind, long start, long end, int force) {
-        boolean on(long day) { return day >= start && day <= end; }
+        public boolean on(long day) { return day >= start && day <= end; }
     }
 
     public List<Event> events = new ArrayList<>();

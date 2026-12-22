@@ -1815,5 +1815,15 @@
   "realms_economy.board.news.market_end.city_feast": "Oslavy sa skončili.",
   "realms_economy.board.news.market_end.rich_harvest": "Prebytok úrody sa minul.",
   "realms_economy.board.news.market_end.new_vein": "Nová žila je vyťažená.",
-  "realms_economy.board.news.market_end.merchant_ship": "Kupecká loď odplávala."
+  "realms_economy.board.news.market_end.merchant_ship": "Kupecká loď odplávala.",
+  "realms_economy.market_event.drought": "Neúroda",
+  "realms_economy.market_event.mill_fire": "Vyhorel mlyn",
+  "realms_economy.market_event.sawmill_fire": "Horí píla",
+  "realms_economy.market_event.mine_collapse": "Zával v bani",
+  "realms_economy.market_event.sheep_plague": "Mor oviec",
+  "realms_economy.market_event.building_boom": "Stavia sa",
+  "realms_economy.market_event.city_feast": "Mestský sviatok",
+  "realms_economy.market_event.rich_harvest": "Bohatá úroda",
+  "realms_economy.market_event.new_vein": "Nová žila",
+  "realms_economy.market_event.merchant_ship": "Kupecká loď"
 }

@@ -32,6 +32,7 @@ public class MarketStallBlockEntity extends BlockEntity {
     private @Nullable UUID owner;
     private String ownerName = "";
     private List<String> shown = List.of();
+    private String event = "";
 
     public MarketStallBlockEntity(BlockPos pos, BlockState state) {
         super(EconomyContent.MARKET_STALL_BE.get(), pos, state);
@@ -43,6 +44,9 @@ public class MarketStallBlockEntity extends BlockEntity {
 
     /** ID predmetov, ktoré majiteľ ponúka (najviac {@link #MAX_SHOWN}), v poradí ponúk. */
     public List<String> shown() { return shown; }
+
+    /** Udalosť na trhu, ktorú okolo stánku vidno; prázdne = bežný deň. */
+    public String event() { return event; }
 
     public void setOwner(UUID owner, String name) {
         this.owner = owner;
@@ -65,7 +69,9 @@ public class MarketStallBlockEntity extends BlockEntity {
                 if (now.size() >= MAX_SHOWN) break;
             }
         }
-        if (!now.equals(shown)) {
+        String today = CommerceService.eventToday(level.getServer());
+        if (!now.equals(shown) || !today.equals(event)) {
+            event = today;
             shown = List.copyOf(now);
             sync();
         }
@@ -97,6 +103,7 @@ public class MarketStallBlockEntity extends BlockEntity {
             }
         }).orElse(null);
         ownerName = input.getStringOr("owner_name", "");
+        event = input.getStringOr("event", "");
         String list = input.getStringOr("shown", "");
         shown = list.isEmpty() ? List.of() : List.of(list.split(","));
     }
@@ -106,6 +113,7 @@ public class MarketStallBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         if (owner != null) output.putString("owner", owner.toString());
         output.putString("owner_name", ownerName);
+        output.putString("event", event);
         output.putString("shown", String.join(",", shown));
     }
 

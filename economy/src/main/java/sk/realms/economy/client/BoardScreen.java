@@ -151,7 +151,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             Ui.text(g, font, new ItemStack(MarketService.item(good.item())).getHoverName(), Ui.LX0, y, 84, Ui.INK);
             Ui.textRight(g, font, good.ask() > 0 ? MarketScreen.priceShort(good.ask()) : "–", C_SELLS, y, Ui.INK);
             Ui.textRight(g, font, good.bid() > 0 ? MarketScreen.priceShort(good.bid()) : "–", C_BUYS, y, Ui.INK);
-            Ui.textRight(g, font, MarketScreen.changeText(good.change7()), Ui.LX1, y,
+            Ui.textRight(g, font, MarketScreen.changeText(Math.abs(good.change7()) >= 1_000 ? Math.round(good.change7() / 100F) * 100 : good.change7()), Ui.LX1, y,
                     good.change7() > 0 ? Ui.RED : good.change7() < 0 ? Ui.GREEN : Ui.INK_SOFT);
         }
         // Pravá strana: vybraný tovar a graf.

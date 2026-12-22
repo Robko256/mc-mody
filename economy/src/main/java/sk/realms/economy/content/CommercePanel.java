@@ -83,22 +83,28 @@ public abstract class CommercePanel extends PanelBlock implements EntityBlock {
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
     }
 
-    /** Brána trhoviska, 3×3; stredom sa dá prejsť. */
+    /** Brána trhoviska, 7×5; prejde sa ňou celým stredom medzi stĺpmi. */
     public static class Gate extends CommercePanel {
         public static final MapCodec<Gate> CODEC = simpleCodec(Gate::new);
-        private static final VoxelShape POST_LEFT = Block.box(0, 0, 4, 8, 16, 12), POST_RIGHT = Block.box(8, 0, 4, 16, 16, 12), BEAM = Block.box(0, 2, 3, 16, 16, 13);
+        public static final IntegerProperty PART35 = IntegerProperty.create("part", 0, 34);
+        private static final VoxelShape POST_LEFT = Block.box(3, 0, 1, 15, 16, 15), POST_RIGHT = Block.box(1, 0, 1, 13, 16, 15),
+                BEAM_LOW = Block.box(0, 9, 1, 16, 16, 15), BEAM = Block.box(0, 0, 0, 16, 15, 16);
 
         public Gate(Properties p) { super(p, CommerceMenu.Kind.MARKETPLACE); }
 
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
-        @Override protected IntegerProperty part() { return FinancePanel.PART9; }
-        @Override protected int dataPart() { return 4; }
+        @Override protected IntegerProperty part() { return PART35; }
+        @Override protected int cols() { return 7; }
+        @Override protected int rows() { return 5; }
+        @Override protected int dataPart() { return 31; }
 
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             int p = state.getValue(part());
-            return p / 3 == 2 ? rotate(BEAM, state.getValue(FACING)) : p % 3 == 1 ? Shapes.empty()
-                    : rotate(p % 3 == 0 ? POST_LEFT : POST_RIGHT, state.getValue(FACING));
+            int col = p % 7, row = p / 7;
+            if (row == 4) return rotate(BEAM, state.getValue(FACING));
+            if (col == 0 || col == 6) return rotate(col == 0 ? POST_LEFT : POST_RIGHT, state.getValue(FACING));
+            return row == 3 ? rotate(BEAM_LOW, state.getValue(FACING)) : Shapes.empty();
         }
     }
 }

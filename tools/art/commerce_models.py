@@ -17,30 +17,45 @@ def counter():
     c += [([33, 18, 17], [45, 24, 29], plain(BRASS, BRASS_HI, BRASS_DARK)), ([35, 24, 22], [43, 30, 28], plain(BRASS, BRASS_HI, BRASS_DARK)), ([36, 25.4, 21.6], [42, 28.6, 22], plain([CREAM[1]], INK, INK)), ([34, 18.6, 15], [44, 21, 17], W(False))]
     c += [([35 + i * 2.6, 22, 15.6], [36.6 + i * 2.6, 23.4, 17], plain([WHITE])) for i in range(4)]
     c += [([25, 18, 20], [31, 26, 27], plain([(196, 168, 118), (184, 156, 106)], (218, 192, 142), (140, 114, 72))), ([26, 26, 21.4], [30, 27.4, 25.6], plain([(160, 130, 84)])),
-          ([25.4, 18, 14], [31, 18.6, 18.4], plain(PARCH, WHITE, PARCH_DARK)), ([26, 18.6, 15], [30, 18.8, 15.5], plain([INK])), ([26, 18.6, 16.4], [29, 18.8, 16.9], plain([INK]))]
+          ([23.8, 18, 12.4], [32.6, 26, 13.4], plain(SLATE, (150, 110, 60), (110, 76, 40))), ([26, 18, 13.4], [30.4, 19, 17], W(False))]
     return c
 
 
+# Brána má 7×5 blokov: súradnice x 0–112, y 0–80, z 0–48. Kusy sú rozdelené tak, aby každý ležal v dosahu svojej nosnej časti.
+SLATE = [(38, 46, 52), (42, 51, 57), (35, 42, 48)]
+FLAGS = [RED, CANVAS, [(58, 104, 160), (66, 114, 172)], [(214, 168, 56), (224, 180, 70)], [(70, 128, 72), (80, 140, 80)]]
 def gate():
-    """Drevená brána s kamennými pätkami, štítom na meno, pruhovanou strieškou a lampášmi."""
-    def stripes(face, f):
-        for x in range(f.w):
-            for y in range(f.h): f.put(x, y, RED[(x + y) % 3] if x // 4 % 2 == 0 else CANVAS[(x * 3 + y) % 3])
-    c = []
-    for x in (0, 40):
-        c += [([x, 0, 19], [x + 8, 4, 29], lambda face, f: stone(f)), ([x + 1, 4, 20], [x + 7, 34, 28], W()), ([x + .4, 9, 19.4], [x + 7.6, 10.4, 28.6], B), ([x + .4, 27, 19.4], [x + 7.6, 28.4, 28.6], B)]
-    # Vzpery do oblúka.
-    for i in range(4): c += [([7 + i * 2, 27 + i * 2, 22], [9.4 + i * 2, 30 + i * 2, 26], W()), ([38.6 - i * 2, 27 + i * 2, 22], [41 - i * 2, 30 + i * 2, 26], W())]
-    c += [([0, 34, 20], [48, 43, 28], W(False)), ([5, 34.6, 19], [43, 42.4, 20], plain(WALNUT, BRASS[1], BRASS_DARK)), ([5, 34.6, 28], [43, 42.4, 29], plain(WALNUT, BRASS[1], BRASS_DARK))]
-    # Strieška v troch stupňoch so zúbkami.
-    c += [([0, 43, 14], [48, 44.6, 34], stripes), ([0, 44.6, 17], [48, 46.2, 31], stripes), ([0, 46.2, 20], [48, 47.8, 28], stripes)]
-    for i in range(12): c.append(([i * 4 + .3, 41.4, 14], [i * 4 + 3.7, 43, 14.6], plain(RED if i % 2 == 0 else CANVAS)))
-    for x in (2, 42):  # lampáše
-        c += [([x + 1.4, 30, 14.6], [x + 2.6, 30.8, 20], I), ([x + 1.6, 28.6, 15.4], [x + 2.4, 30, 16.2], I), ([x, 23, 13.8], [x + 4, 28, 17.8], plain([(255, 214, 120), (255, 232, 160)], IRON_DARK, IRON_DARK)), ([x - .4, 28, 13.4], [x + 4.4, 28.8, 18.2], I), ([x - .4, 22.2, 13.4], [x + 4.4, 23, 18.2], I)]
-    # Debničky pri pätkách.
-    c += [([.6, 0, 11], [7.4, 5, 18], crate), ([1.4, 5, 12], [3.6, 7, 14.2], plain([(196, 60, 46)], (226, 100, 80))), ([4, 5, 13], [6.2, 7, 15.2], plain([(206, 150, 50)], (236, 190, 90))), ([2.6, 5, 15], [4.8, 7, 17.2], plain(LEAF)),
-          ([40.6, 0, 11.4], [47, 6.4, 18], plain([(196, 168, 118), (184, 156, 106)], (218, 192, 142), (140, 114, 72))), ([42, 6.4, 13], [45.6, 7.6, 16.6], plain([(222, 190, 96), (208, 172, 80)]))]
-    return c
+    """Vysoká brána ako v schválenom návrhu: kamenné pätky, hrubé stĺpy, trám s menom, strieška, lampáše a vlajočky."""
+    out = {}
+    def post(m):
+        X = lambda a, b: [a, b] if m > 0 else [112 - b, 112 - a]
+        def q(x0, y0, z0, x1, y1, z1, p): a = X(x0, x1); return ([a[0], y0, z0], [a[1], y1, z1], p)
+        S = lambda face, f: stone(f)
+        low = [q(2, 0, 16, 16, 3, 32, S), q(3, 3, 17, 15, 12, 31, S), q(2.4, 12, 16.4, 15.6, 14, 31.6, S), q(4, 14, 18, 14, 44, 30, W()), q(3.5, 22, 17.5, 14.5, 23.6, 30.5, B)]
+        # Debničky s tovarom pri pätke, z vonkajšej strany nízko, aby sa dalo prejsť.
+        low += [q(1, 0, 6, 9, 6, 14.6, crate), q(9.6, 0, 7.4, 16.6, 5, 14.6, plain([(196, 168, 118), (184, 156, 106)], (218, 192, 142), (140, 114, 72)))]
+        low += [q(1.8 + (k % 3) * 2.3, 6, 7 + k // 3 * 3.4, 3.8 + (k % 3) * 2.3, 8, 9.4 + k // 3 * 3.4, plain([[(196, 60, 46)], [(206, 150, 50)], LEAF][k % 3])) for k in range(6)]
+        high = [q(4, 44, 18, 14, 58, 30, W()), q(3.5, 48, 17.5, 14.5, 49.6, 30.5, B)]
+        high += [q(14 + k * 2.6, 46 + k * 3, 21, 17 + k * 2.6, 50 + k * 3, 27, W()) for k in range(4)]
+        # Lampáš na konzole.
+        high += [q(8.4, 45, 12, 9.6, 46, 18, I), q(8.6, 43, 12.4, 9.4, 45, 13.2, I), q(7, 37, 10.8, 11, 42, 14.8, plain([(255, 214, 120), (255, 232, 160)], IRON_DARK, IRON_DARK)), q(6.6, 42, 10.4, 11.4, 43, 15.2, I), q(6.6, 36, 10.4, 11.4, 37, 15.2, I)]
+        return low, high
+    (a, b), (c, d) = post(1), post(-1)
+    out["market_gate_0"], out["market_gate_1"], out["market_gate_2"], out["market_gate_3"] = (a, 7), (b, 21), (c, 13), (d, 27)
+    for n, (x0, x1, part) in enumerate(((0, 37, 22), (37, 75, 24), (75, 112, 26))):
+        k = [([x0, 58, 18], [x1, 74, 30], W(False)), ([x0, 57, 17], [x1, 58.6, 31], W(False)), ([x0, 74, 14], [x1, 76, 34], W(False)), ([x0, 76, 17], [x1, 78, 31], W(False)), ([x0, 78, 20], [x1, 79.6, 28], W(False))]
+        lo, hi = max(x0, 14), min(x1, 98)
+        for z0, z1 in ((17, 18), (30, 31)):
+            k += [([lo, 60, z0], [hi, 72.6, z1], plain(WALNUT)), ([lo, 59.4, z0 - .2], [hi, 60.4, z1 + .2], B), ([lo, 72.2, z0 - .2], [hi, 73.2, z1 + .2], B)]
+        if n != 1: e = 14 if n == 0 else 97; k += [([e, 59.4, 16.8], [e + 1, 73.2, 31.2], B)]
+        # Vlajočky na šnúre: v strede visia nižšie.
+        for i in range(12):
+            x = 17 + i * 6.6
+            if not x0 <= x < x1: continue
+            y = 56 - 4 * math.sin(math.pi * (x - 14) / 84); p = plain(FLAGS[i % 5])
+            k += [([x - .4, y, 23.7], [min(x + 6.6, 98), y + .5, 24.3], plain([(120, 96, 66)])), ([x + .6, y - 2, 23.8], [x + 5, y, 24.2], p), ([x + 1.4, y - 4, 23.8], [x + 4.2, y - 2, 24.2], p), ([x + 2.2, y - 5.4, 23.8], [x + 3.4, y - 4, 24.2], p)]
+        out[f"market_gate_{n + 4}"] = (k, part)
+    return out
 
 
 def deal():
@@ -60,13 +75,45 @@ def deal():
     return c
 
 
+# ---------------------------------------------------------------- udalosti na trhu: veci pred stánkami, kreslí ich hra len počas udalosti
+def boxes(full):
+    c = []
+    for x, z in ((3, 20), (18, 24)):
+        c += [([x, 0, z], [x + 13, 1.4, z + 13], oak), ([x, 1.4, z], [x + 1.2, 8, z + 13], oak), ([x + 11.8, 1.4, z], [x + 13, 8, z + 13], oak), ([x, 1.4, z], [x + 13, 7, z + 1.2], oak), ([x, 1.4, z + 11.8], [x + 13, 8, z + 13], oak)]
+        if full: c.append(([x + 1.2, 1.4, z + 1.2], [x + 11.8, 6.4, z + 11.8], plain([(222, 190, 96), (208, 172, 80), (196, 158, 70)])))
+    return c
+def post_sign(cols): return [([37, 0, 24], [39, 28, 26], W()), ([30, 16, 22.6], [48, 28, 24], plain(cols, WALNUT_HI, WALNUT_DARK))]
+def scarce():
+    c = boxes(False); r = random.Random(2)
+    for _ in range(26): x, z = r.uniform(4, 28), r.uniform(12, 36); c.append(([x, .1 if z < 20 else 1.5, z], [x + r.uniform(2, 6), .6 if z < 20 else 2.2, z + .7], plain([(176, 140, 70), (150, 112, 54)])))
+    return c + post_sign([(196, 60, 46), (186, 54, 42)])
+def plenty(): return boxes(True) + [([5, 0, 11], [13, 8, 18], plain([(196, 168, 118), (184, 156, 106)], (218, 192, 142), (140, 114, 72))), ([7, 8, 12.4], [11, 9.4, 16.6], plain([(160, 130, 84)]))] + post_sign([(56, 112, 62), (50, 104, 56)])
+def feast():
+    c = [([3, 0, 20], [15, 14, 32], oak), ([2.6, 3, 19.6], [15.4, 4.4, 32.4], I), ([2.6, 10, 19.6], [15.4, 11.4, 32.4], I), ([1, 14, 18], [30, 15.6, 34], plain(CANVAS, WHITE, (186, 172, 140))), ([18, 0, 20], [28, 14, 32], oak),
+         ([5, 15.6, 22], [13, 19.4, 30], plain([(244, 238, 226)], WHITE, (216, 150, 150))), ([5, 15.6, 22], [13, 17, 30.1], plain([(176, 108, 62)]))]
+    c += [([6 + i * 2.6, 19.4, 23 + i % 2 * 4], [7.6 + i * 2.6, 20.8, 24.6 + i % 2 * 4], plain([(206, 50, 44)])) for i in range(3)]
+    for x in (17, 21.4, 25.6): c += [([x, 15.6, 22], [x + 3, 20, 25], plain([(176, 128, 74), (166, 118, 66)], (206, 160, 104), (110, 74, 40))), ([x + .3, 20, 22.3], [x + 2.7, 20.8, 24.7], plain([WHITE])), ([x + 1, 16.8, 21], [x + 2, 19, 22], plain([(110, 74, 40)]))]
+    return c + post_sign([NAVY[1], NAVY[0]])
+def garland():
+    c = [([16, 14, 23.8], [32, 14.5, 24.2], plain([(120, 96, 66)]))]
+    for i in range(4): x = 16.2 + i * 4; c += [([x, 12, 23.8], [x + 3.4, 14, 24.2], plain(FLAGS[i])), ([x + .6, 10.4, 23.8], [x + 2.8, 12, 24.2], plain(FLAGS[i])), ([x + 1.2, 9.2, 23.8], [x + 2.2, 10.4, 24.2], plain(FLAGS[i]))]
+    return c
+
+
 if __name__ == "__main__":
-    emit("shop_counter", move(counter(), sz=.7), 256)
-    emit("market_gate", gate(), 256)
-    emit("contract_table", move(deal(), sz=.62), 256)
-    for n, part, parts, scale, lift in (("shop_counter", 1, 3, .32, -1), ("market_gate", 4, 9, .31, 0), ("contract_table", 1, 3, .32, -1)):
+    emit("shop_counter", move(counter(), sz=.7), 256, (16, 0, 16))
+    G = gate()
+    for n, (cubes, part) in G.items(): emit(n, cubes, 256, (part % 7 * 16, part // 7 * 16, 16))
+    q = 47 / 112  # zmenšenina celej brány pre inventár
+    emit("market_gate", [([a[0] * q, a[1] * q, 24 + (a[2] - 24) * q], [b[0] * q, b[1] * q, 24 + (b[2] - 24) * q], p) for cubes, _ in G.values() for a, b, p in cubes], 256)
+    item("market_gate", "market_gate", .31, 0)
+    for n, f in (("event_scarce", scarce), ("event_plenty", plenty), ("event_feast", feast), ("event_garland", garland)):
+        emit(n, f(), 256, (16, 0, 16)); write(f"items/{n}.json", {"model": {"type": "minecraft:model", "model": f"realms_economy:block/{n}"}})
+    emit("contract_table", move(deal(), sz=.62), 256, (16, 0, 16))
+    for n, part, parts, scale, lift in (("shop_counter", 1, 3, .32, -4), ("contract_table", 1, 3, .32, -4)):
         states(n, parts, lambda p, s: n if p == part else None)
         item(n, n, scale, lift)
+    states("market_gate", 35, lambda p, s: next((n for n, (_, part) in G.items() if part == p), None))
     NEW = {"shop_counter": (["SGS", "PXP", "PPP"], {"S": "#minecraft:wooden_slabs", "G": "minecraft:gold_ingot", "X": "minecraft:chest", "P": "#minecraft:planks"}),
            "market_gate": (["WRW", "SLS", "C C"], {"W": "minecraft:white_wool", "R": "minecraft:red_wool", "S": "#minecraft:logs", "L": "minecraft:lantern", "C": "minecraft:cobblestone"}),
            "contract_table": (["FIB", "PPP", "S S"], {"F": "minecraft:feather", "I": "minecraft:ink_sac", "B": "minecraft:paper", "P": "#minecraft:planks", "S": "minecraft:stick"})}

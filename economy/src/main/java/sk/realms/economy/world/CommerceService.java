@@ -20,6 +20,7 @@ import sk.realms.economy.commerce.CommerceRules;
 import sk.realms.economy.commerce.CommerceState;
 import sk.realms.economy.commerce.DealBook;
 import sk.realms.economy.commerce.ForwardBook;
+import sk.realms.economy.commerce.MarketEvents;
 import sk.realms.economy.commerce.PlaceBook;
 import sk.realms.economy.commerce.ShopBook;
 import sk.realms.economy.commerce.ShopProduct;
@@ -87,7 +88,7 @@ public final class CommerceService {
     static void tick(MinecraftServer server, long day) {
         CommerceState s = state(server);
         if (!NpcConfig.enabled() || s.lastDay >= day || FinanceService.lastDay(server) < day) return;
-        s.onNewDay(FinanceService.ctx(server), CommerceConfig.rules());
+        s.onNewDay(FinanceService.ctx(server, day), CommerceConfig.rules());
         dirty(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             for (ForwardBook.Contract k : s.forwards.closedOn(day, p.getUUID().toString())) p.sendSystemMessage(closed(k, p.getUUID().toString()));
@@ -114,6 +115,14 @@ public final class CommerceService {
         if (!s.places.places.isEmpty()) s.places.touch(key(level, pos), owner, name, CommerceConfig.rules().placeRadius(), EconomyService.day(level.getServer()));
     }
 
+    /** Udalosť, ktorú dnes na trhu vidno (najnovšia prebiehajúca), inak prázdne. */
+    public static String eventToday(MinecraftServer server) {
+        CommerceState s = state(server);
+        String out = "";
+        for (MarketEvents.Event e : s.events.events) if (e.on(Math.max(s.lastDay, EconomyService.day(server)))) out = e.kind().key();
+        return out;
+    }
+
     public static void removeStall(ServerLevel level, BlockPos pos) { state(level.getServer()).places.removeStall(key(level, pos)); }
 
     /** Trhovisko, ku ktorému stánok patrí; {@code null} = mestské. */
@@ -136,6 +145,8 @@ public final class CommerceService {
     public static final class Sign {
         public String name = "";
         public String note = "";
+        /** Cena prvého tovaru na pulte, píše sa na tabuľku. */
+        public long price;
         public List<String> items = new ArrayList<>();
         public int[] crowd = new int[3];
         public int[] bought = new int[3];
@@ -157,6 +168,7 @@ public final class CommerceService {
                 if (shop != null) {
                     sign.name = name(server, shop.company);
                     for (ShopBook.Line l : shop.lines) if (l.stock > 0 && sign.items.size() < 4) sign.items.add(l.item);
+                    for (ShopBook.Line l : shop.lines) if (l.stock > 0 && sign.price == 0) sign.price = l.price;
                     sign.crowd = shop.visitors.clone();
                     sign.bought = shop.bought.clone();
                 }

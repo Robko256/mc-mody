@@ -66,7 +66,7 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
     public static class State extends BlockEntityRenderState {
         Direction facing = Direction.NORTH;
         CommercePanel kind;
-        String name = "", note = "";
+        String name = "", note = "", label = "";
         List<ItemStackRenderState> goods = List.of();
         List<Figure> figures = List.of();
     }
@@ -83,6 +83,11 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         state.facing = be.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         state.name = sign.name;
         state.note = sign.note;
+        state.label = "";
+        if (panel instanceof CommercePanel.Counter && !sign.items.isEmpty()) {
+            state.label = new ItemStack(MarketService.item(sign.items.getFirst())).getHoverName().getString();
+            state.note = sk.realms.economy.world.CompanyService.money(sign.price).getString();
+        }
         state.goods = new ArrayList<>();
         int seed = (int) be.getBlockPos().asLong();
         for (String id : sign.items) {
@@ -90,7 +95,11 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
             items.updateForTopItem(item, new ItemStack(MarketService.item(id)), ItemDisplayContext.FIXED, be.getLevel(), null, seed++);
             state.goods.add(item);
         }
-        state.figures = panel instanceof CommercePanel.Counter ? customers(be, sign, state.facing, partialTicks) : List.of();
+        state.figures = List.of();
+        if (panel instanceof CommercePanel.Counter && !sign.name.isEmpty()) {
+            state.figures = new ArrayList<>(customers(be, sign, state.facing, partialTicks));
+            seller(be, state, partialTicks);
+        }
     }
 
     // ---------------------------------------------------------------- zákazníci
@@ -134,6 +143,29 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         return out;
     }
 
+    /** Predavač za pultom, ak je tam voľno; cez noc má zavreté. */
+    private void seller(CommerceBlockEntity be, State state, float partial) {
+        Level level = be.getLevel();
+        BlockPos p = be.getBlockPos().relative(state.facing.getOpposite());
+        if (level.isDarkOutside() || !level.getBlockState(p).getCollisionShape(level, p).isEmpty() || !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) return;
+        Villager[] cast = cast(be, level);
+        if (cast == null) return;
+        Villager v = cast[FIGURES];
+        v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION).getOrThrow(VillagerProfession.BUTCHER))
+                .withType(level.registryAccess().lookupOrThrow(Registries.VILLAGER_TYPE).getOrThrow(VillagerType.PLAINS)));
+        v.tickCount = (int) level.getGameTime();
+        EntityRenderState s = entities.extractEntity(v, partial);
+        if (s instanceof LivingEntityRenderState l) {
+            l.bodyRot = 180;
+            l.yRot = (float) Math.sin((level.getGameTime() + partial) / 37) * 18;
+            l.xRot = 6;
+        }
+        s.lightCoords = net.minecraft.client.renderer.LevelRenderer.getLightCoords(level, p);
+        s.nameTag = null;
+        s.shadowPieces.clear();
+        state.figures.add(new Figure(s, 0, -1.0F));
+    }
+
     /** Pred pultom musí byť miesto, inak by postavy stáli v stene. */
     private static boolean free(Level level, BlockPos pos, Direction facing) {
         for (int i = 1; i <= 3; i++) {
@@ -148,8 +180,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
 
     private static Villager @Nullable [] cast(CommerceBlockEntity be, Level level) {
         if (be.cache instanceof Villager[] v && v[0].level() == level) return v;
-        Villager[] v = new Villager[FIGURES];
-        for (int i = 0; i < FIGURES; i++) {
+        Villager[] v = new Villager[FIGURES + 1];
+        for (int i = 0; i < v.length; i++) {
             v[i] = EntityType.VILLAGER.create(level, EntitySpawnReason.LOAD);
             if (v[i] == null) return null;
         }
@@ -188,6 +220,11 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
             case CommercePanel.Counter c -> {
                 text(state, pose, out, state.name, SIGN_Y, SIGN_Z, 2.3F, 0.2F, 0xFFF6E7BE);
                 goods(state, pose, out);
+                pose.pushPose();
+                pose.translate(SLATE_X, 0, 0);
+                text(state, pose, out, state.label, TOP_Y + 0.345F, SLATE_Z, 0.46F, 0.13F, 0xFFE8ECE4);
+                text(state, pose, out, state.note, TOP_Y + 0.185F, SLATE_Z, 0.46F, 0.13F, 0xFFE8ECE4);
+                pose.popPose();
                 for (Figure f : state.figures) {
                     pose.pushPose();
                     // Model postavy pozerá na juh; k pultu sa otočí o pol kruhu.
@@ -197,7 +234,12 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
                     pose.popPose();
                 }
             }
-            case CommercePanel.Gate g -> text(state, pose, out, state.name, GATE_Y, GATE_Z, 2.2F, 0.3F, 0xFFF6E7BE);
+            case CommercePanel.Gate g -> {
+                text(state, pose, out, state.name, GATE_Y, GATE_Z, 4.9F, 0.5F, 0xFFF3D36B);
+                // Kto odchádza, vidí meno aj zvnútra trhoviska.
+                pose.mulPose(Axis.YP.rotationDegrees(180));
+                text(state, pose, out, state.name, GATE_Y, GATE_Z, 4.9F, 0.5F, 0xFFF3D36B);
+            }
             default -> {
             }
         }
@@ -218,7 +260,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
     }
 
     /** Miesta zhodné s modelmi {@code shop_counter} a {@code market_gate} (tools/art/commerce_models.py). */
-    private static final float SIGN_Y = 9.4F / 16, SIGN_Z = 8.15F / 16, TOP_Y = 18F / 16, GATE_Y = 38.5F / 16, GATE_Z = 5.15F / 16;
+    private static final float SIGN_Y = 9.4F / 16, SIGN_Z = 8.15F / 16, TOP_Y = 18F / 16, GATE_Y = 2.3F / 16, GATE_Z = 7.15F / 16;
+    private static final float SLATE_X = -4.2F / 16, SLATE_Z = 8.2F / 16;
 
     @Override
     public AABB getRenderBoundingBox(CommerceBlockEntity be) { return new AABB(be.getBlockPos()).inflate(4, 2, 4); }
