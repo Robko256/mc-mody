@@ -40,17 +40,17 @@ import sk.realms.economy.world.PlayerBankService;
  * Spoločný základ auditových testov: náhodné operácie, zneužitia, dlhá simulácia a meranie výkonu.
  */
 public final class AuditWorld {
-    public final EconomyState state = EconomyState.fresh(300);
-    public final NpcEconomy npc = NpcEconomy.create(NpcRules.defaults());
+    public EconomyState state = EconomyState.fresh(300);
+    public NpcEconomy npc = NpcEconomy.create(NpcRules.defaults());
     public final NpcRules npcRules = NpcRules.defaults();
-    public final InvestMarket invest = new InvestMarket();
-    public final FinanceState finance = new FinanceState();
-    public final CommerceState commerce = new CommerceState();
-    public final PowerState power = new PowerState();
-    public final CapitalState capital = new CapitalState();
+    public InvestMarket invest = new InvestMarket();
+    public FinanceState finance = new FinanceState();
+    public CommerceState commerce = new CommerceState();
+    public PowerState power = new PowerState();
+    public CapitalState capital = new CapitalState();
     public final CapitalRules capitalRules = CapitalRules.DEFAULTS;
     public final CommerceRules commerceRules = CommerceRules.DEFAULTS;
-    public final Random random;
+    public Random random;
     public long day;
 
     public record Player(String id, String name, String account) {
@@ -61,6 +61,35 @@ public final class AuditWorld {
     public AuditWorld(long seed) {
         Tuning.clear();
         random = new Random(seed);
+        attach();
+    }
+
+    /** Svet po „reštarte servera“: všetko prejde cez tie isté kodeky ako pri uložení sveta. */
+    public static AuditWorld reloaded(AuditWorld w, long seed) {
+        AuditWorld n = new AuditWorld(seed, w);
+        return n;
+    }
+
+    private static <T> T trip(com.mojang.serialization.Codec<T> codec, T value) {
+        var json = codec.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, value).getOrThrow();
+        return codec.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+    }
+
+    private AuditWorld(long seed, AuditWorld w) {
+        random = new Random(seed);
+        state = trip(sk.realms.economy.world.EconomyCodecs.STATE, w.state);
+        npc = trip(sk.realms.economy.world.NpcCodecs.CITY, w.npc);
+        invest = trip(sk.realms.economy.world.InvestSavedData.STATE, w.invest);
+        finance = trip(sk.realms.economy.world.FinanceSavedData.STATE, w.finance);
+        commerce = trip(sk.realms.economy.world.CommerceSavedData.STATE, w.commerce);
+        power = trip(sk.realms.economy.world.PowerSavedData.STATE, w.power);
+        capital = trip(sk.realms.economy.world.CapitalSavedData.STATE, w.capital);
+        day = w.day;
+        players.addAll(w.players);
+        attach();
+    }
+
+    private void attach() {
         npc.setRegistry(state.companies());
         state.companies().setListed(invest.listings::containsKey);
         finance.wire(state.companies());

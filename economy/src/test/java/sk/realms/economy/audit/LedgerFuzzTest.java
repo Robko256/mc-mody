@@ -100,7 +100,7 @@ class LedgerFuzzTest {
     }
 
     /** Jedna náhodná operácia; vráti jej názov. */
-    private String op(AuditWorld w, Random r, List<Player> ps) {
+    static String op(AuditWorld w, Random r, List<Player> ps) {
         Player p = ps.get(r.nextInt(ps.size())), q = ps.get(r.nextInt(ps.size()));
         long a = amount(r);
         List<MarketGood> goods = w.marketRules().goods();
