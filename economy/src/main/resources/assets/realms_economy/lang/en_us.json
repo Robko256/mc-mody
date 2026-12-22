@@ -1600,7 +1600,7 @@
   "realms_economy.shop.trait.advert": "Adverts",
   "realms_economy.shop.trait.price": "Low price",
   "realms_economy.shop.versus_hint": "The mark is the city average. A good name grows slowly and falls fast.",
-  "realms_economy.shop.bought": "How many of those who came bought",
+  "realms_economy.shop.bought": "Share of visitors who bought",
   "realms_economy.shop.nobody": "did not come",
   "realms_economy.shop.name_change": "Good name yesterday",
   "realms_economy.shop.said": "What they say",

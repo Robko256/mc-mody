@@ -717,9 +717,10 @@ public final class ReviewCapture {
         });
         waitTicks(10);
         server(ReviewCapture::commerceState);
+        server(srv -> onlyEvent(srv, sk.realms.economy.commerce.MarketEvents.Kind.DROUGHT));
         waitTicks(130);
         client("skryť HUD", mc -> mc.options.hideGui = true);
-        for (String n : List.of("shop/inside", "shop/counter", "shop/street", "place/gate", "place/side", "deal/table", "events/drought")) scene(views, n);
+        for (String n : List.of("shop/inside", "shop/counter", "shop/goods", "shop/street", "place/gate", "place/side", "deal/table", "events/drought")) scene(views, n);
         server(srv -> onlyEvent(srv, sk.realms.economy.commerce.MarketEvents.Kind.RICH_HARVEST));
         waitTicks(110);
         scene(views, "events/harvest");
