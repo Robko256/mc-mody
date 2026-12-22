@@ -11,7 +11,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 |---|---|---|---|
 | 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
 | 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming obnovený; návrh výstavby a územného plánovania. Economy dizajn paralelne. |
-| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Koncepčný brainstorming ([dizajn](governance/01-design.md)). |
+| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Hlavné dizajnové oblasti koncepčne prebraté ([dizajn](governance/01-design.md)); [pracovné míľniky](governance/02-implementation-roadmap.md). |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
 | 6 | Magic | Nadprirodzené systémy, magické organizácie, artefakty a magické vzdelávanie. | Neskôr. |
@@ -60,3 +60,6 @@ Koncept Economy je uzavretý: dokumenty [docs/economy/01–18](economy/) (zákla
 
 ## Civilization – hlavné oblasti koncepčne prebraté (21. 12. 2026)
 Hybridná logistika, rozšíriteľné sklady, kuriéri/vozíky/povozy, vplyv ciest a nastaviteľné priority potvrdené. Námorná doprava bude prepojená do spoločnej logistiky cez prístav a Maritime, bez duplikácie objednávok alebo zásob. Následuje technický audit a hrateľné míľniky; nie tvrdenie o dokončenej implementácii. [Pracovný návrh](civilization/11-implementation-roadmap.md).
+
+## Governance – stav k 22. 12. 2026
+Hlavné tematické oblasti koncepčne prebraté: ústavné šablóny a voľba režimu, jednotný súd, voliteľná regulácia, voľby a populačné mandáty, modulárne medzinárodné organizácie, hybridná vojenská simulácia a dynamická mapa. Platné rozhodnutia sú v [01-design.md](governance/01-design.md). [Pracovný návrh hrateľných míľnikov](governance/02-implementation-roadmap.md) nie je schválením implementácie; presné pravidlá, integrácie a technický audit ostávajú otvorené. Economy implementuje Claude Code samostatne. Ďalší modul v schválenom poradí: Religion.
