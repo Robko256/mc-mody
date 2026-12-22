@@ -32,6 +32,13 @@ public class RegisterScreen extends FinanceScreen {
     @Override
     protected void widgets(int tab, View v) {
         Person p = at(v.people, person);
+        if (tab == TAB_ME) { // čo je po splatnosti, dá sa zaplatiť rovno pri registri
+            v.loans.stream().filter(l -> l.owed() > 0).findFirst().ifPresent(l -> {
+                main = button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr("pay_now", money(l.owed())), sk.realms.economy.client.ui.UiButton.Kind.PRIMARY,
+                        () -> send(FinanceRequest.REPAY, "", Long.toString(l.id()), 0, 0, l.owed()));
+                main.active = v.balance >= l.owed();
+            });
+        }
         if (tab != TAB_CHECK || p == null || p.grade() >= 0) return;
         main = primary(PW, tr("lookup", money(v.lookupFee)), () -> send(FinanceRequest.LOOKUP, p.key(), "", 0, 0, 0));
         main.active = v.balance >= v.lookupFee;
@@ -80,7 +87,7 @@ public class RegisterScreen extends FinanceScreen {
         right(g, tr("open"), Integer.toString(p.open()), 87, Ui.INK);
         right(g, tr("debt"), money(p.debt()), 99, Ui.INK);
         right(g, tr("worst"), days(p.worst()), 111, p.worst() > 0 ? Ui.RED : Ui.INK);
-        right(g, tr("thirds"), p.thirds() + " / " + p.defaults(), 123, p.thirds() + p.defaults() > 0 ? Ui.RED : Ui.INK);
+        right(g, tr("thirds"), Integer.toString(p.thirds() + p.defaults()), 123, p.thirds() + p.defaults() > 0 ? Ui.RED : Ui.INK);
     }
 
     private void drawCheck(GuiGraphicsExtractor g, View v) {

@@ -14,7 +14,7 @@ public final class EconomyClient {
                 event -> {
                     event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.ExchangeContent.EXCHANGE_BE.get(), ExchangeBoardRenderer::new);
-                    event.registerBlockEntityRenderer(sk.realms.economy.content.FinanceContent.FINANCE_BE.get(), TradeBoardRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.FinanceContent.FINANCE_BE.get(), FinanceSignRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CommerceContent.COMMERCE_BE.get(), ShopRenderer::new);
                 });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
@@ -31,6 +31,7 @@ public final class EconomyClient {
             sk.realms.economy.content.FinanceContent.MENU.values().forEach(m -> event.register(m.get(), FinanceScreen::create));
             sk.realms.economy.content.CommerceContent.MENU.values().forEach(m -> event.register(m.get(), CommerceScreen::create));
         });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }

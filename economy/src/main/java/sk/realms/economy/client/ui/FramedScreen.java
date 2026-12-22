@@ -42,6 +42,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     /** Názvy záložiek (najviac {@link Ui#MAX_TABS}). */
     protected abstract List<Component> tabs();
 
+    /** Obsah záložky cez celú obrazovku bez rámu, záložiek a hlavičky (veľká mapa). Kreslenie ostáva v súradniciach okna. */
+    protected boolean fullPage() { return false; }
+
     /** Pridá ovládacie prvky aktuálnej záložky (súradnice cez {@link #gx}/{@link #gy}). */
     protected abstract void initTab(int tab);
 
@@ -138,7 +141,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         super.init();
         List<Component> names = tabs();
         int x = 18;
-        for (int i = 0; i < names.size() && i < Ui.MAX_TABS; i++) {
+        for (int i = 0; !fullPage() && i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
             int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.LABEL) + 20);
             addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))
@@ -180,7 +183,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         super.extractBackground(g, mouseX, mouseY, a);
         this.mouseX = mouseX;
         this.mouseY = mouseY;
-        skin().frame(g, leftPos, topPos);
+        if (!fullPage()) skin().frame(g, leftPos, topPos);
         for (int[] f : fields) {
             g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
             g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);
@@ -196,6 +199,10 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor g, int xm, int ym) {
+        if (fullPage()) {
+            drawTab(g, tab);
+            return;
+        }
         // Čipy (účet, karta) vpravo nad knihou na tmavom štítku.
         int right = Ui.W - 4;
         for (Chip chip : chips()) {

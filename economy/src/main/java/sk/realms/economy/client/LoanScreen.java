@@ -106,6 +106,7 @@ public class LoanScreen extends FinanceScreen {
             default -> {
                 MyBank b = at(v.myBanks, myBank);
                 if (b == null) return;
+                if (typed.isEmpty()) typed = Long.toString(b.fee());
                 amountBox(LX0, 180, 60, 3);
                 button(LX0 + 66, 180, 110, 16, tr("save_fee"), UiButton.Kind.PRIMARY, () -> send(FinanceRequest.REMINDER_FEE, b.id(), "", 0, 0, amount())).active = !v.remote;
                 Debtor d = at(b.debtors(), debtor);
@@ -236,7 +237,7 @@ public class LoanScreen extends FinanceScreen {
             Ui.rule(g, RX0, RX1, 111);
             right(g, tr("overdue"), money(l.owed()), 117, Ui.RED);
             right(g, tr("late"), days(l.late()), 129, Ui.RED);
-            right(g, tr("reminders"), l.reminders() + " / 3", 141, Ui.RED);
+            right(g, tr("reminders"), Integer.toString(l.reminders()), 141, Ui.RED);
         } else {
             Ui.wrap(g, font, tr(l.status() == 1 ? "paid_hint" : "auto_hint"), RX0, 114, PW, Ui.INK_SOFT, 4);
         }

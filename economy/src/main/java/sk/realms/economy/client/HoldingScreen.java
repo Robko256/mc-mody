@@ -159,8 +159,70 @@ public class HoldingScreen extends FinanceScreen {
         }
     }
 
+    private static final int[] SHIELD = {0xFF223662, 0xFF962824, 0xFF2F6B3A, 0xFF966828, 0xFF5C3870, 0xFF28686F, 0xFF783C22, 0xFF404654};
+    private static final int[][] LEAVES = {{0xFFBE9E3A, 0xFFCEAE48, 0xFFAC8A2E}, {0xFF3E7A3A, 0xFF4A8C42, 0xFF589C4C}, {0xFF70462F, 0xFF623C2A, 0xFF7E5036}};
+
+    /** Skupina ako strom z bloku: kmeň je holding, každý konár s erbom jedna dcéra; listy ukazujú, ako sa jej darí. */
+    private void tree(GuiGraphicsExtractor g, Holding h) {
+        int mid = (LX0 + LX1) / 2, page = Math.floorMod(daughterPage, Math.max(1, (h.daughters().size() + 7) / 8));
+        g.fill(LX0, 50, LX1, 169, 0xFFE4E6D2);
+        g.fill(LX0, 162, LX1, 169, 0xFFB9C58E);
+        for (int y = 52; y < 162; y++) { // zlatý kmeň sa dole rozširuje
+            int w = 3 + (y > 146 ? (y - 146) / 3 : 0);
+            g.fill(mid - w, y, mid + w, y + 1, y % 5 == 0 ? Ui.BRASS_DARK : Ui.BRASS);
+            g.fill(mid - w, y, mid - w + 1, y + 1, Ui.BRASS_LIGHT);
+            g.fill(mid + w - 1, y, mid + w, y + 1, Ui.BRASS_DARK);
+        }
+        leaves(g, mid, 53, 46, LEAVES[1], 5);
+        List<Daughter> shown = h.daughters().subList(page * 8, Math.min(h.daughters().size(), page * 8 + 8));
+        for (int i = 0; i < shown.size(); i++) {
+            Daughter d = shown.get(i);
+            int at = page * 8 + i, side = i % 2 == 0 ? -1 : 1, y = 60 + i / 2 * 27, w = 78, x = side < 0 ? LX0 + 1 : LX1 - 1 - w;
+            for (int k = 0; k <= 10; k++) { // konár od kmeňa hore k erbu
+                int bx = mid + side * (3 + k), by = y + 16 - k;
+                g.fill(bx, by, bx + 2, by + 3, k % 3 == 0 ? Ui.BRASS_LIGHT : Ui.BRASS);
+            }
+            int state = d.cash() <= 0 ? 2 : d.profit() < 0 ? 0 : 1;
+            leaves(g, x + (side < 0 ? w - 6 : 6), y + 3, 9, LEAVES[state], at + 3);
+            leaves(g, x + w / 2, y, state == 2 ? 10 : 34, LEAVES[state], at + 11);
+            leaves(g, x + (side < 0 ? 8 : w - 8), y + 4, state == 2 ? 3 : 10, LEAVES[state], at + 21);
+            boolean on = at == daughter;
+            int top = y + 3, c = SHIELD[i % 8];
+            g.fill(x, top, x + w, top + 22, on ? 0xFFFFE27A : Ui.BRASS_DARK);
+            g.fill(x + 1, top + 1, x + w - 1, top + 21, Ui.BRASS);
+            g.fill(x + 2, top + 2, x + w - 2, top + 20, c);
+            g.fill(x + 2, top + 2, x + w - 2, top + 3, 0x40FFFFFF);
+            row(g, x, top, w, 22, false, () -> selectDaughter(at));
+            String n = name(d.name()).getString();
+            float k = Math.min(1, (w - 9F) / Ui.width(font, n, Ui.BOLD)); // dlhé meno sa zmenší, neskráti
+            g.pose().pushMatrix();
+            g.pose().translate(x + 5, top + 2 + (1 - k) * 5);
+            g.pose().scale(k, k);
+            Ui.bold(g, font, Component.literal(n), 0, 0, 400, 0xFFFFF4DC);
+            g.pose().popMatrix();
+            Ui.text(g, font, d.cash() <= 0 ? tr("dry") : Component.literal(signed(d.profit())), x + 5, top + 11, w - 8, state == 1 ? 0xFFBDE8A8 : 0xFFFFB8A0);
+        }
+        if (h.daughters().size() > 8) {
+            row(g, mid - 22, 158, 44, 12, false, () -> daughterPage++);
+            Ui.text(g, font, common("more"), mid - 16, 159, 40, Ui.STAMP);
+        }
+    }
+
+    /** Chumáč lístia; tvar závisí len od semena, takže sa nehýbe. */
+    private static void leaves(GuiGraphicsExtractor g, int x, int y, int n, int[] colors, int seed) {
+        java.util.Random r = new java.util.Random(seed);
+        int spread = n > 15 ? 30 : 12;
+        for (int i = 0; i < n; i++) {
+            int a = x + (int) (r.nextGaussian() * spread * 0.45), b = y + (int) (r.nextGaussian() * 3.2), s = 4 + r.nextInt(4);
+            a = Math.max(LX0 + 1, Math.min(LX1 - s - 1, a));
+            b = Math.max(51, b);
+            g.fill(a, b, a + s, b + s, colors[i % 3]);
+            g.fill(a, b, a + s, b + 1, 0x30FFFFFF);
+        }
+    }
+
     private void drawGroup(GuiGraphicsExtractor g, Holding h, Daughter d) {
-        list(g, h, 4, false);
+        tree(g, h);
         Ui.rule(g, LX0, LX1, 171);
         long profit = h.daughters().stream().mapToLong(Daughter::profit).sum();
         left(g, tr("group_profit"), signed(profit), 176, tone(profit));

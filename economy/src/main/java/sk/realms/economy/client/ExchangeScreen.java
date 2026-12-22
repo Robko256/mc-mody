@@ -671,7 +671,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         boolean reports = f.profits().size() >= v.listingReports && good >= v.listingProfitable;
         condition(g, 50, tr("firm.cond_form"), "", f.jointStock());
         condition(g, 62, tr("firm.cond_capital", money(v.listingCapital)), money(f.capital()), f.capital() >= v.listingCapital);
-        condition(g, 74, tr("firm.cond_reports", v.listingProfitable, v.listingReports), String.valueOf(good), reports);
+        condition(g, 74, tr("firm.cond_reports", v.listingReports, v.listingProfitable * 100 / v.listingReports), f.profits().isEmpty() ? "–" : good * 100 / f.profits().size() + " %", reports);
         condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", v.balance >= v.listingFee || f.check() == 0);
         Ui.rule(g, RX0, RX1, 100);
         long n = amount();

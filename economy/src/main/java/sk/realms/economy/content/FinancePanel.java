@@ -30,6 +30,7 @@ import sk.realms.economy.menu.FinanceMenu;
  * registra, tabuľa, voz a smerovník obchodnej stanice. Model nesie jedna stredná časť, ostatné sú len tvar na klikanie.
  */
 public abstract class FinancePanel extends PanelBlock implements EntityBlock {
+    public static final IntegerProperty PART20 = IntegerProperty.create("part", 0, 19);
     public static final IntegerProperty PART9 = IntegerProperty.create("part", 0, 8);
     public static final IntegerProperty PART3 = IntegerProperty.create("part", 0, 2);
     public static final IntegerProperty PART2 = IntegerProperty.create("part", 0, 1);
@@ -38,7 +39,7 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
     public static final BooleanProperty HOME = BooleanProperty.create("home");
     /** Časti stromu s konármi v poradí dcér. */
-    public static final int[] BRANCHES = {3, 5, 6, 8};
+    public static final int[] BRANCHES = {6, 8, 11, 13, 5, 9, 10, 14};
 
     private final FinanceMenu.Kind kind;
 
@@ -112,7 +113,7 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
         @Override protected IntegerProperty part() { return PART9; }
     }
 
-    /** Zlatý strom holdingu, 3×3; konáre ukazujú, ako sa darí prvým štyrom dcéram majiteľa stromu. */
+    /** Zlatý strom holdingu, 5×4; konáre s erbom ukazujú, ako sa darí prvým ôsmim dcéram majiteľa stromu. */
     public static class Tree extends FinancePanel {
         public static final MapCodec<Tree> CODEC = codecOf(Tree::new);
 
@@ -122,8 +123,10 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
         }
 
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
-        @Override protected IntegerProperty part() { return PART9; }
-        @Override protected int dataPart() { return 4; }
+        @Override protected IntegerProperty part() { return PART20; }
+        @Override protected int cols() { return 5; }
+        @Override protected int rows() { return 4; }
+        @Override protected int dataPart() { return 7; }
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -133,7 +136,9 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
 
         @Override
         protected VoxelShape shape(int part, Direction facing) {
-            return part == 1 ? Block.box(0, 0, 0, 16, 12, 16) : part % 3 == 1 ? Block.box(4, 0, 4, 12, 16, 12) : Block.box(2, 0, 2, 14, 16, 14);
+            int col = part % 5, row = part / 5;
+            if (row == 0) return col == 2 ? Block.box(0, 0, 0, 16, 12, 16) : net.minecraft.world.phys.shapes.Shapes.empty();
+            return col == 2 && row < 3 ? Block.box(4, 0, 4, 12, 16, 12) : Block.box(1, 0, 3, 15, 16, 13);
         }
     }
 
@@ -224,6 +229,7 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
 
         @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
         @Override protected IntegerProperty part() { return PART3; }
+        @Override protected int dataPart() { return 1; }
         @Override protected int cols() { return 1; }
         @Override protected VoxelShape shape(int part, Direction facing) { return POST; }
     }

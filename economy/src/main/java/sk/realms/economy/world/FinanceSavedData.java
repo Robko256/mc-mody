@@ -15,7 +15,7 @@ import sk.realms.economy.finance.FinanceState;
  */
 public final class FinanceSavedData extends SavedData {
     private static final Gson GSON = new Gson();
-    public static final Codec<FinanceState> STATE = Codec.STRING.xmap(s -> GSON.fromJson(s, FinanceState.class), GSON::toJson);
+    public static final Codec<FinanceState> STATE = LongText.CODEC.xmap(s -> GSON.fromJson(s, FinanceState.class), GSON::toJson);
     public static final Codec<FinanceSavedData> CODEC = STATE.fieldOf("state").codec().xmap(FinanceSavedData::new, FinanceSavedData::state);
     public static final SavedDataType<FinanceSavedData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "finance"), FinanceSavedData::new, CODEC);

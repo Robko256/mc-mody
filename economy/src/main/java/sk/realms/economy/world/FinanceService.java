@@ -273,7 +273,7 @@ public final class FinanceService {
     }
 
     private static List<FinanceSnapshot.Zone> zones(List<Zone> zones) {
-        return zones.stream().map(z -> new FinanceSnapshot.Zone(z.sx, z.sy, z.sz, z.value, z.wood, z.dark, z.lava, z.water)).toList();
+        return zones.stream().map(z -> new FinanceSnapshot.Zone(z.sx, z.sy, z.sz, z.value, z.wood, z.dark, z.lava, z.water, HouseSketch.kind(z), HouseSketch.of(z, List.of(), 0))).toList();
     }
 
     private static String companyName(Ctx c, String id) { return c.companies().company(id).map(Company::name).orElse(""); }
@@ -307,7 +307,8 @@ public final class FinanceService {
                 sums.entrySet().stream().sorted((m, n) -> Long.compare(n.getValue()[1], m.getValue()[1])).limit(6)
                         .forEach(e -> items.add(new FinanceSnapshot.Item(e.getKey(), (int) e.getValue()[0], e.getValue()[1] / 100)));
                 v.claims.addFirst(new FinanceSnapshot.Claim(k.id, x.id, k.zone, k.cause, k.day, InsuranceBook.euros(k),
-                        k.status == InsuranceBook.NEW ? InsuranceBook.deductible(x, k) : k.deductible, x.terms.payout, k.status, k.repaired, k.cells.size(), k.paid, items));
+                        k.status == InsuranceBook.NEW ? InsuranceBook.deductible(x, k) : k.deductible, x.terms.payout, k.status, k.repaired, k.cells.size(), k.paid, items,
+                        k.status == InsuranceBook.PAID ? null : HouseSketch.of(z, k.cells, k.repaired)));
             }
         }
         for (Company co : CompanyService.companiesOf(p)) {
@@ -315,7 +316,23 @@ public final class FinanceService {
             InsuranceBook.Insurer i = b.insurer(co.id());
             int policies = (int) b.policies.stream().filter(x -> x.insurer.equals(co.id())).count();
             v.mine.add(new FinanceSnapshot.MyInsurer(co.id(), co.name(), terms(i.terms), i.clients, policies, i.lastPremiums, i.lastClaims,
-                    c.ledger().balance(co.accountId()), b.insured(co.id()), List.copyOf(i.profits)));
+                    c.ledger().balance(co.accountId()), b.insured(co.id()), List.copyOf(i.profits), i.damaged));
+        }
+        // Na mapu patria vlastné domy a domy klientov vlastnej poisťovne; cudzie zmluvy hráč nevidí.
+        Set<String> own = new java.util.HashSet<>();
+        for (FinanceSnapshot.MyInsurer m : v.mine) own.add(m.id());
+        String dim = p.level().dimension().identifier().toString();
+        for (InsuranceBook.Policy x : b.policies) {
+            boolean mine = x.owner.equals(owner);
+            if (!mine && !own.contains(x.insurer)) continue;
+            List<InsuranceBook.Claim> open = b.claimsOf(x.id);
+            for (int i = 0; i < x.zones.size() && v.houses.size() < 600; i++) {
+                Zone z = x.zones.get(i);
+                if (!z.dim.equals(dim)) continue;
+                int at = i, state = x.unpaidSince >= 0 ? 2 : 0;
+                for (InsuranceBook.Claim k : open) if (k.zone == at && k.status <= InsuranceBook.REPAIRING) state = k.status == InsuranceBook.NEW ? 1 : 3;
+                v.houses.add(new FinanceSnapshot.House(x.id, i, x.ownerName, mine, z.x, z.z, z.sx, z.sz, state, z.value, b.premium(x), HouseSketch.kind(z)));
+            }
         }
     }
 

@@ -142,7 +142,7 @@ public final class CommerceGameTests {
         build(helper, CommerceContent.MARKET_GATE.get());
         CommerceMenu menu = open(helper, p, CommerceMenu.Kind.MARKETPLACE);
         ok(helper, menu, p, CommerceRequest.OPEN_PLACE, co.id(), 0, 0, 0);
-        ok(helper, menu, p, CommerceRequest.FEE, "", 0, 0, 500);
+        ok(helper, menu, p, CommerceRequest.FEE, "", 0, 0, 250);
         helper.assertTrue(!act(menu, p, CommerceRequest.FEE, "", 0, 0, 9_999), "Privysoký poplatok neprejde");
         CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.MARKETPLACE);
         helper.assertTrue(!act(foreign, guest, CommerceRequest.FEE, "", 0, 0, 0), "Cudzí hráč pravidlá nemení");
@@ -150,7 +150,7 @@ public final class CommerceGameTests {
         CommerceService.touchStall(helper.getLevel(), stall, guest.getUUID().toString(), "Hosť");
         String where = CommerceService.key(helper.getLevel(), stall);
         PlaceBook.Place place = CommerceService.placeOfStall(server(helper), where);
-        helper.assertTrue(place != null && place.company.equals(co.id()) && place.feeBps == 500, "Stánok patrí k bráne vo svojom okolí");
+        helper.assertTrue(place != null && place.company.equals(co.id()) && place.feeBps == 250, "Stánok patrí k bráne vo svojom okolí");
         CommerceService.removeStall(helper.getLevel(), stall);
         helper.assertTrue(CommerceService.placeOfStall(server(helper), where) == null, "Zbúraný stánok sa odhlási");
         BlockPos gate = helper.absolutePos(AT);

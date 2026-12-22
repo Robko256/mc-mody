@@ -15,7 +15,7 @@ import sk.realms.economy.commerce.CommerceState;
  */
 public final class CommerceSavedData extends SavedData {
     private static final Gson GSON = new Gson();
-    public static final Codec<CommerceState> STATE = Codec.STRING.xmap(s -> GSON.fromJson(s, CommerceState.class), GSON::toJson);
+    public static final Codec<CommerceState> STATE = LongText.CODEC.xmap(s -> GSON.fromJson(s, CommerceState.class), GSON::toJson);
     public static final Codec<CommerceSavedData> CODEC = STATE.fieldOf("state").codec().xmap(CommerceSavedData::new, CommerceSavedData::state);
     public static final SavedDataType<CommerceSavedData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "commerce"), CommerceSavedData::new, CODEC);

@@ -52,6 +52,10 @@ public final class FinanceContent {
     public static final DeferredBlock<HazardTapeBlock> HAZARD_TAPE = BLOCKS.registerBlock("hazard_tape", HazardTapeBlock::new,
             p -> p.mapColor(MapColor.COLOR_RED).instabreak().sound(SoundType.WOOL).noOcclusion().noCollision().noLootTable().pushReaction(PushReaction.DESTROY));
 
+    /** Lešenie, materiál a trosky pri oprave domu: stavia aj odprace ich hra, nič z nich nepadne. */
+    public static final DeferredBlock<RepairPropBlock> REPAIR_PROP = BLOCKS.registerBlock("repair_prop", RepairPropBlock::new,
+            p -> p.mapColor(MapColor.WOOD).instabreak().sound(SoundType.SCAFFOLDING).noOcclusion().noCollision().noLootTable().pushReaction(PushReaction.DESTROY));
+
     public static final DeferredItem<FinanceItem.Notebook> SURVEY_NOTEBOOK = tab(ITEMS.registerItem("survey_notebook", FinanceItem.Notebook::new, p -> p.stacksTo(1)));
     public static final DeferredItem<FinanceItem> INSURANCE_POLICY = paper("insurance_policy", FinanceMenu.Kind.INSURANCE);
     public static final DeferredItem<FinanceItem> WAYBILL = paper("waybill", FinanceMenu.Kind.TRADE);
@@ -67,7 +71,7 @@ public final class FinanceContent {
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FinanceBlockEntity>> FINANCE_BE = BLOCK_ENTITIES.register("finance",
-            () -> new BlockEntityType<>(FinanceBlockEntity::new, Set.of(HOLDING_TREE.get(), TRADE_BOARD.get(), TRADE_CART.get(), INSURANCE_PLAQUE.get())));
+            () -> new BlockEntityType<>(FinanceBlockEntity::new, Set.of(HOLDING_TREE.get(), TRADE_BOARD.get(), TRADE_CART.get(), INSURANCE_PLAQUE.get(), TRADE_SIGNPOST.get())));
 
     private FinanceContent() {
     }
@@ -108,6 +112,8 @@ public final class FinanceContent {
                 sk.realms.economy.client.EconomyClientHooks.financeUpdated();
             }
         });
+        registrar.playToClient(sk.realms.economy.net.SurveyOverlay.TYPE, sk.realms.economy.net.SurveyOverlay.STREAM_CODEC,
+                (payload, context) -> sk.realms.economy.client.EconomyClientHooks.survey(payload.data()));
         registrar.playToServer(FinanceRequest.TYPE, FinanceRequest.STREAM_CODEC, (payload, context) -> {
             if (!payload.valid() || !(context.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
             if (sp.containerMenu instanceof FinanceMenu menu && menu.containerId == payload.containerId()) menu.handle(sp, payload);
