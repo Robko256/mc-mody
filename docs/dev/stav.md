@@ -1,11 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-22 – Fáza 2, míľnik 2: poisťovňa, holding, úverový register, obchod medzi mestami (vetva `claude/project-thread-7zp3uq`)
-**Stav:** návrhy schválené zakladateľom, celý míľnik naprogramovaný; prvý náhľad zakladateľ vrátil (neviditeľná obhliadka, mapa pre 150 domov, osekaná grafika), prerobené, čaká na schválenie druhého náhľadu. Pravidlá a predpoklady: [docs/economy/31](../economy/31-faza-2-milnik-2.md).
+**Stav:** návrhy schválené zakladateľom, celý míľnik naprogramovaný; prvý náhľad zakladateľ vrátil (neviditeľná obhliadka, mapa pre 150 domov, osekaná grafika), prerobené, druhý náhľad schválený 22. 12. 20:05, zlúčené do main (PR #19). Pravidlá a predpoklady: [docs/economy/31](../economy/31-faza-2-milnik-2.md).
 **Zmeny:** jadro `finance/` (`InsuranceBook`, `HoldingBook`, `CreditBook`, `TradeBook`), svet `world/FinanceService` + `FinanceWorld` + `FinanceSavedData`, bloky `content/FinancePanel` a spol., `menu/FinanceMenu`, `net/FinanceRequest`/`FinanceSnapshot`, obrazovky `client/FinanceScreen` → `InsuranceScreen`, `HoldingScreen`, `RegisterScreen`, `LoanScreen`, `TradeScreen`, `FinanceSignRenderer`, `SurveyRenderer`, `ui/TownMap`, `ui/HousePicture`. `LongText` opravil stratu stavu pri JSON nad 65 535 bajtov (burza aj financie). Úvery sa otvárajú z prepážky banky. Modely `tools/art/finance_models.py`. Snímky `REVIEW_SCENE=m2` (scéna `tools/review/m2_scene.py`).
 **Testy:** JUnit 118/118, GameTesty 35/35 (8 nových `finance_*`), build OK, snímky `REVIEW_SCENE=m2` SK aj EN po 36 bez chýb a bez skrátených textov. Ručne v hre netestované.
 **Pozor:** ceny sa neladili (neskorší audit). Obsah zničenej truhlice poisťovňa nehradí.
-**Ďalší krok:** schválenie náhľadu a zlúčenie; potom zvyšok Fázy 2 podľa zadania.
+**Ďalší krok:** zvyšok Fázy 2 podľa zadania.
 
 ## 2026-12-22 – NPC klienti investičných spoločností (vetva `claude/project-thread-e6nnt9`)
 **Stav:** hotové a otestované automaticky, čaká na schválenie zakladateľa. PR #17 (burza, fondy, makléri) schválený a zlúčený do main. Pravidlá: [docs/economy/30](../economy/30-faza-2.md), odsek Domácnosti ako klienti.
