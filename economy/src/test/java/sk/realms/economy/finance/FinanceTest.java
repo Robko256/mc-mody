@@ -227,6 +227,23 @@ class FinanceTest {
         assertEquals(0, i.clients, "desaťnásobná cena klientov odplaší");
     }
 
+    /** Prvý deň sveta, kým mesto ešte nemá otvorené účty domácností a firiem: oprava domu nesmie skončiť „nemáš peniaze“. */
+    @Test
+    void repairWorksBeforeTheCityHasAccounts() {
+        state = EconomyState.fresh(300);
+        npc = NpcEconomy.create(NpcRules.defaults());
+        npc.setRegistry(state.companies());
+        market = new InvestMarket();
+        f = new FinanceState();
+        f.wire(state.companies());
+        alice = state.playerAccount(id, "Alice", 0).id();
+        day = 0;
+        give(alice, 1_000);
+        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(0))).ok());
+        InsuranceBook.Claim k = f.insurance.damage(ctx(), f.insurance.policies.getFirst(), 0, InsuranceBook.CREEPER, "", List.of(0, 1, 2, 4));
+        assertEquals(Refusal.NONE, f.insurance.settle(ctx(), alice, owner, k.id, false).refusal());
+    }
+
     @Test
     void moneyPayoutExcludesBlocksAndCulpritPaysBack() {
         Company co = found("Istota", CompanyType.INSURANCE, LegalForm.JOINT_STOCK, 150_000);

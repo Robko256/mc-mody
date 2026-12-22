@@ -30,5 +30,5 @@
 Zarábaš príliš rýchlo alebo pomaly? Nudí ťa čakanie na 7. deň? Kde si nevedel, čo ďalej? Stačí snímka a jedna veta.
 
 ## Overené a neoverené
-**Overené:** 183 testov pravidiel, 53 testov v hre bez zlyhania. V skutočnom klientovi (Linux) som vyrobil všetkých 29 receptov a prešiel kroky 1 až 5. Hotový JAR sa načítal na čistom serveri NeoForge.
+**Overené:** 184 testov pravidiel, 53 testov v hre bez zlyhania. V skutočnom klientovi (Linux) som vyrobil všetkých 29 receptov a prešiel kroky 1 až 5. Hotový JAR sa načítal na čistom serveri NeoForge.
 **Neoverené:** beh na Macu, dvaja hráči naraz, viachodinové hranie. Tempo zarábania je odhad zo simulácií.
