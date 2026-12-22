@@ -1,42 +1,64 @@
 # 32 – Zvyšok Economy: návrhy (fáza 3 a odložené veci)
 
-**Stav 22. 12. 2026: NÁVRH, čaká na schválenie zakladateľa. Žiadna herná logika nie je naprogramovaná.** Schválené rozhodnutia sú v [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md), [19](19-vydavatelstvo.md), [30](30-faza-2.md); tu je len to, čo navrhlo vlákno. Čísla na obrazovkách sú ukážkové, ladia sa v audite.
+**Stav 22. 12. 2026, 19:00: míľnik 3 (firmy a trh) SCHVÁLENÝ zakladateľom so zmenou „zákazníci nevyberajú len podľa ceny“. Míľniky 4 a 5 upravené podľa jeho pripomienok, čakajú na schválenie. Nič nie je naprogramované.** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
 
-## Poradie (návrh)
+## Dohodnuté so zakladateľom (22. 12.)
+1. **Cena nesmie byť jediný dôvod nákupu.** Hra učí postaviť firmu tak, aby k nej ľudia chodili aj pri vyššej cene a aby si tú cenu obhájila. Platí pre všetky firmy vrátane novín (najčítanejšie a najrozšírenejšie noviny môžu stáť viac). Hra hráčovi neradí zlacniť.
+2. **Výnos z fondu** je na účte do 3 herných hodín, nie raz za 7 dní.
+3. **Názvy:** firma sa všade volá svojím názvom, nie menom hráča.
+4. **Magazín sa ruší.** Rebríček je strana v novinách. Každé mesto má jedny štátne (mestské) noviny, ďalšie zakladajú len hráči.
+5. **Ťahy magnátov sú náhodné**, nie raz za 7 dní.
+6. **Šachový stôl** môže mať každý hráč, ale len ukazuje jeho postavenie na trhu. Zasahovať do trhu môže **len operátor**, nikto iný.
+7. **Private equity neukazuje dopredu výsledok** ani dnešnú hodnotu firmy. Hráč má podnik spoznať a rozhodnúť sa správne.
+8. **Cudzie meny** (perla, groš, zmenáreň) až s modom Governance.
+9. **Audítor** schválený.
+10. Všetky mody sa pripravujú na podvody a ich odhalenie: [02-podvody-a-odhalenie](../02-podvody-a-odhalenie.md).
+
+## Poradie
 | Míľnik | Obsah | Závisí od |
 |---|---|---|
-| 3 Firmy a trh | predajňa s NPC zákazníkmi, súkromné trhovisko, udalosti na trhu, dodávka vopred, zmluvný stôl hráčov, výplata výnosov z fondov, strop vplyvu 20 % | nič |
-| 4 Noviny, magnáti, vplyv | vydavateľstvo, magazín, plagáty, holubia pošta, 3 magnáti, prevzatie, vplyv, cisárska pečať | míľnik 3 (udalosti) |
-| 5 Fondy, meny, dlhy | private equity, hedge, infraštruktúra, zmenáreň, dlhopisy, nebankovka, exekútor, audítor | míľnik 2 (obchod medzi mestami), 4 (magnáti) |
+| 3 Firmy a trh (schválené) | predajňa so zákazníkmi, súkromné trhovisko, udalosti na trhu, dodávka vopred, zmluvný stôl hráčov, výplata výnosov z fondov, strop vplyvu 20 % | míľnik 2 dokončený |
+| 4 Noviny, magnáti, postavenie | mestské noviny, vydavateľstvo hráča, plagáty, holubia pošta, 3 magnáti, prevzatie, šachový stôl, cisárska pečať operátora | míľnik 3 |
+| 5 Fondy a dlhy | private equity, hedge, infraštruktúra, dlhopisy, nebankovka, exekútor, audítor | míľniky 2 a 4 |
 
-## Otázky na zakladateľa (s odporúčaním)
-1. Poradie troch míľnikov vyššie – áno.
-2. NPC obyvatelia nakupujú vo firmách hráča (dnes firma zarába len terminálom od hráčov, zamestnanci len stoja peniaze, [24](24-milnik-firmy.md) bod 6) – áno, ako prvé.
-3. Magnát smie útočiť na hráča – áno; prevziať môže len firmu na burze, ponuka trvá 7 dní.
-4. Private equity: malý vklad cez banku alebo investičnú spoločnosť, peniaze zamknuté do konca fondu; hedge a infraštruktúra len vysoký vklad.
-5. Perla (Prístavné) a groš (Horné mesto) už teraz, ale len ako cudzie bankovky na kúpu a predaj; účty, mzdy a ceny doma ostávajú v €. Účtovná kniha ostane v jednej mene.
+## Ako si zákazníci vyberajú (návrh k bodu 1, pre míľnik 3)
+Rovnaký princíp ako výber banky v [16](16-npc-ekonomika.md): trhové podiely, nie víťaz berie všetko. Každá trieda domácností hodnotí firmu podľa šiestich vecí:
 
-## Podoba vo svete
-Pult s tovarom a zákazníkmi · brána trhoviska so stánkami · prázdne debny a tabuľa pri neúrode, vlajky pri sviatku · stôl s dvoma pečaťami · tlačiarenský lis, stánok Kuriér, plagátová plocha, holubník · koč magnáta pri registri firiem · šachový stôl (figúrky = inštitúcie) · presýpacie hodiny PE fondu, arbitrážne váhy, mýtna závora · zmenáreň s mrežou a kurzovou tabuľou · pečať exekútora na dverách.
+| Vec | Z čoho vzniká | Čo to stojí |
+|---|---|---|
+| Kvalita | suroviny, zručnosť zamestnancov, vybavenie predajne | drahšie suroviny, vyššie mzdy |
+| Dobré meno | spokojné nákupy; rastie pomaly, padá rýchlo | čas |
+| Vždy na sklade | zásoba a dosť predavačov | peniaze viazané v tovare |
+| Blízko domova | počet predajní (sieť) | nájom, predavači |
+| Reklama | inzeráty a plagáty | platba vydavateľstvu |
+| Cena | hráč | marža |
 
-## Navrhnuté pravidlá
-- **Predajňa:** dopyt sektora sa delí medzi NPC firmy a hráča rovnako ako dnes medzi NPC firmy (cena, kapacita); kapacitu dávajú predavači. Služby predávajú miesta.
+- Chudobní dávajú najväčšiu váhu cene, stredná trieda pomeru ceny a kvality, bohatí kvalite a menu. Lacná cesta teda ostáva možná, ale nie je jediná.
+- Domácnosť porovná cenu s tým, čo za ňu dostane. Vyššia cena drží, kým ju kvalita a meno unesú; pri zhoršení kvality pri rovnakej cene meno padá.
+- Každá výhoda stojí peniaze, aby nestačilo len zdražieť. Domácnosti stále míňajú len to, čo majú.
+- Rovnaký vzorec používajú aj NPC firmy a pri novinách je „sieť“ počet stánkov a „kvalita“ rýchlosť a dôvera. Drahší je potom aj inzerát.
+- Obrazovka ukazuje fakty (kto kúpil, čo hovoria, porovnanie s priemerom), nie radu, čo urobiť.
+
+## Pravidlá
+- **Zásada pre všetky rozhodnutia:** hra ukáže fakty a stopy, nie výsledok vopred. Platí pre private equity, hedge, infraštruktúru aj pôžičky.
+- **Fondy:** výnos sa počíta v dennej dávke, na účet príde do 3 herných hodín.
 - **Súkromné trhovisko:** jedna spoločná kniha objednávok s mestom, poplatok ide trhovisku, kde bola objednávka zadaná; vlastník určí poplatok 0–3 %, nájom, skladné a kto smie predávať.
-- **Udalosti:** menia zásobu v `CityMarket`, náznak deň vopred na nástenke.
-- **Dodávka vopred:** záloha 10 % z oboch strán, porušenie = prepadnutie.
-- **Zmluvný stôl:** výmena jednou transakciou; zmena ponuky zruší obe pečate.
+- **Udalosti na trhu:** náhodné, menia zásobu v `CityMarket`, náznak deň vopred na nástenke.
+- **Dodávka vopred:** záloha 10 % z oboch strán, porušenie = prepadnutie. **Zmluvný stôl:** výmena jednou transakciou; zmena ponuky zruší obe pečate.
 - **Strop 20 %:** obchody jedného hráča nad 20 % objemu sa do zložky fondu nerátajú, opakovanie zverejní CB.
-- **Noviny:** správy vždy pravdivé, klamať sa dá len v označenom komentári. Holubia pošta sa v rozhraní nespomína; holubník je pre ostatných ozdoba.
-- **Magnáti:** nad 30 % akcií povinná ponuka všetkým; pri krachu dražba firiem.
-- **Vplyv:** zásah je anonymný, kým ho neodhalia; posun ceny najviac 8 % na 3 dni.
-- **PE** trvá 56 dní; **hedge** len arbitráž; **infraštruktúra** zatiaľ ako záznam (kratšia cesta na mape obchodu, závora pri stanici).
-- **Exekútor:** len zástava, lehota 3 dni; nikdy inventár hráča.
+- **Noviny:** správy vždy pravdivé, komentár označený. Mestské noviny patria mestu, sú lacné a základné; hráč si cenu svojich určuje sám. Magnáti noviny nezakladajú. Holubia pošta sa v rozhraní nespomína.
+- **Magnáti:** každý herný deň v náhodnú hodinu hodí hra za každého kockou. Šanca závisí od povahy, peňazí a príležitosti; môže urobiť dva ťahy za deň, alebo dva týždne nič. Výpočet ostáva v dennej dávke. Nad 30 % akcií povinná ponuka všetkým, na obranu 7 dní; mimo burzy prevziať nemôžu. Pri krachu dražba firiem.
+- **Šachový stôl:** figúrky = podiely hráča a súperov, história, dôvod zmeny. Body vplyvu sa rušia, nikto ich nezbiera.
+- **Cisárska pečať:** len operátor (v hre pre jedného hráča majiteľ sveta). Nedá sa vyrobiť, kúpiť ani vidieť v ponukách. Zásahy idú do denníka.
+- **Private equity** (56 dní, malý vklad zamknutý do konca): každá firma má skrytý pravý problém, všetky stopy (výkazy, sklad, ľudia) naň sedia. Preverenie stojí peniaze a odkryje ďalšie stopy. Dopad kroku ukáže až ďalší výkaz; na konci hra vysvetlí, čo bol problém a čo rozhodnutie spôsobilo.
+- **Hedge:** ceny z iných miest v €, so zdržaním správy; zisk si hráč počíta sám. **Infraštruktúra** zatiaľ ako záznam (kratšia cesta na mape obchodu, závora pri stanici).
+- **Exekútor:** len zástava, lehota 3 dni; nikdy inventár hráča. **Audítor:** známka firmy, lacnejšie dlhopisy, vyššia šanca odhaliť podvod.
 
 ## Čaká na iné mody
 - **Civilization:** pozemky, developer, hypotéky a realitný fond na domoch, budovy firiem a magnátov, fyzické mosty, výroba zamestnancov, skutočné postavy obyvateľov.
-- **Governance:** tlak na mesto, monopol, lobing, dane, súd, štátna mena, verejná mienka.
-- **World a Maritime:** navštíviteľné mestá, karavány s prepadnutím, prístavy, lode, ďalšie meny.
+- **Governance:** cudzie meny a zmenáreň, štátna mena, tlak na mesto, monopol, lobing, dane, súd, verejná mienka.
+- **World a Maritime:** navštíviteľné mestá, karavány s prepadnutím, prístavy, lode.
 - Budova CB ostáva odložená.
 
 ## Ukážka
-`python3 tools/art/concept_m3.py .` (modely a scény, pomôcky v `concept_kit.py`) a `REVIEW_SCENE=navrhy3 tools/review/capture.sh economy sk_sk`. Obrazovky kreslí `client/review/RestConceptScreen` (len snímky), nové vzhľady v `Skin`: PRESS, INFLUENCE, FX, SHOP. Vetva je len ukážka a do main sa nezlučuje celá.
+Náhľad: https://claude.ai/artifact/938cCujf9k3eS98Rrh52DY. `python3 tools/art/concept_m3.py .` (modely a scény, pomôcky v `concept_kit.py`) a `REVIEW_SCENE=navrhy3 tools/review/capture.sh economy sk_sk`. Obrazovky kreslí `client/review/RestConceptScreen` (len snímky), nové vzhľady v `Skin`: PRESS, INFLUENCE, SHOP (FX a scéna zmenárne počkajú na Governance). Vetva je len ukážka a do main sa nezlučuje celá.

@@ -325,7 +325,7 @@ view("bridge", "Most postavený z peňazí infraštruktúrneho fondu", x - 4.2, 
 # 10 súkromné trhovisko
 x += SP; fill(x - 7, -1, -6, x + 13, -1, 8, "stone_bricks"); fill(x - 7, -1, -6, x + 13, -1, -6, "polished_andesite")
 for px in (x - 2, x + 8): fill(px, 0, 1, px + 0, 4, 1, "stripped_spruce_log"); b(px, 0, 1, "stone_bricks"); b(px, 3, 2, "wall_torch[facing=south]")
-fill(x - 3, 5, 1, x + 9, 5, 1, "dark_oak_planks"); fill(x - 3, 6, 1, x + 9, 6, 1, "dark_oak_slab"); fill(x - 1, 4, 1, x + 7, 4, 1, "dark_oak_slab[type=top]"); text("TRŽNICA U ŠIMONA", x + 3.5, 5.2, 2.03, 2.8, "#f3d36b")
+fill(x - 3, 5, 1, x + 9, 5, 1, "dark_oak_planks"); fill(x - 3, 6, 1, x + 9, 6, 1, "dark_oak_slab"); fill(x - 1, 4, 1, x + 7, 4, 1, "dark_oak_slab[type=top]"); text("TRŽNICA POD LIPOU", x + 3.5, 5.2, 2.03, 2.8, "#f3d36b")
 [stall(x - 1 + i * 2, -2, c) for i, c in enumerate(("green", "yellow", "blue", "red", "green"))]; [stall(x - 5 + i * 14 + (i > 0), 0, "green") for i in range(2)]
 fill(x - 5, 0, -5, x - 4, 1, -5, "barrel"); fill(x + 10, 0, -5, x + 11, 2, -5, "barrel"); [person(x + a, c, yy, pr) for a, c, yy, pr in ((.6, .2, 190, "farmer"), (3.2, .5, 170, "fisherman"), (5.6, .1, 185, "leatherworker"), (1.6, 3.6, 0, "mason"))]
 view("mymarket", "Súkromné trhovisko hráča", x + 3.5, 2.6, 9.3, 180, 0)
@@ -343,7 +343,7 @@ view("chess", "Šachový stôl: figúrky sú banky, firmy, noviny a magnáti", x
 x += SP; room(x, -6, 10, "white_terracotta", "spruce_planks"); show("counter", x + 5, 2.0, -2.2, 0, 1.35)
 for sy in (1, 2): fill(x + 1, sy, -5, x + 9, sy, -5, "spruce_trapdoor[half=bottom,facing=south]")
 for i, it in enumerate(("bread", "bread", "cookie", "cake", "pumpkin_pie", "bread", "honey_bottle", "wheat", "bread")): item(it, x + 1.5 + i, 1.5, -4.6, .55); item(("bread", "wheat", "bread", "pumpkin_pie", "bread", "cookie", "bread", "cake", "honey_bottle")[i], x + 1.5 + i, 2.5, -4.6, .55)
-fill(x + 4, 0, -4, x + 6, 0, -4, "spruce_slab"); L.append(f'summon villager {x + 5.5} {Y + .5} -3.7 {{NoAI:1b,Silent:1b,Rotation:[0f,0f],VillagerData:{{profession:"minecraft:butcher",level:4,type:"minecraft:plains"}}}}'); person(x + 2.6, -.2, 200, "shepherd"); person(x + 8.6, -.4, 150, "mason"); caption("chlieb\n7 €", (x + 5, 2.0, -2.2), (25, 21.5, 13), 0, 1.35, .8, LIGHT)
+fill(x + 4, 0, -4, x + 6, 0, -4, "spruce_slab"); L.append(f'summon villager {x + 5.5} {Y + .5} -3.7 {{NoAI:1b,Silent:1b,Rotation:[0f,0f],VillagerData:{{profession:"minecraft:butcher",level:4,type:"minecraft:plains"}}}}'); person(x + 2.6, -.2, 200, "shepherd"); person(x + 8.6, -.4, 150, "mason"); caption("chlieb\n8 €", (x + 5, 2.0, -2.2), (25, 21.5, 13), 0, 1.35, .8, LIGHT)
 view("shop", "Predajňa hráča", x + 5.5, 1.5, 2.6, 180, 7)
 # 15 pozemky
 x += SP; cottage(x - 13, -6); tree_(x + 13, -7, 6); tree_(x - 3, -10)
