@@ -57,6 +57,11 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
         selectTab(rate ? 1 : 0);
     }
 
+    /** Prepne na správy (scenár screenshotov). */
+    public void showNews() {
+        selectTab(2);
+    }
+
     /** Vyberie tovar pre graf (aj pre scenár screenshotov). */
     public void select(int index) {
         selected = Math.max(0, index);

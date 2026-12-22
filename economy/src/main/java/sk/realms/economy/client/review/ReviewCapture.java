@@ -731,6 +731,7 @@ public final class ReviewCapture {
         BlockPos shop = new BlockPos(5, -60, -2), gate = new BlockPos(63, -60, 1), table = new BlockPos(105, -60, -2);
         openCommerce(shop, 0);
         com(s -> ((sk.realms.economy.client.ShopScreen) s).select("minecraft:bread"));
+        com(s -> s.type("10"));
         guiShot("shop", "counter", "Pult: vlastná cena, koľko sa predalo a čo zostalo zo včerajška", null, "Majiteľ klikne na pult");
         com(s -> s.selectTab(1));
         guiShot("shop", "customers", "Zákazníci: prečo prišli, kto kúpil a čo hovoria", null, "Majiteľ klikne „Zákazníci“");
@@ -774,6 +775,7 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.setScreen(null));
         server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
         open(new BlockPos(160, -60, 0), "nástenka", BoardScreen.class);
+        client("správy", mc -> ((BoardScreen) mc.screen).showNews());
         guiShot("notice_board", "hint", "Nástenka: náznak deň pred udalosťou a správa, keď začne", null, "Hráč klikne na nástenku");
         client("zavrieť", mc -> mc.setScreen(null));
         server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));

@@ -147,11 +147,17 @@ public class MarketStallRenderer implements BlockEntityRenderer<MarketStallBlock
             item.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
-        int width = Math.max(1, font.width(state.eventName));
-        float scale = Math.min(0.2F / 8F, 1.0F / width);
+        // Dlhší názov ide do dvoch riadkov, aby sa dal prečítať z diaľky.
+        String[] words = font.width(state.eventName) > 40 ? state.eventName.split(" ", 2) : new String[] {state.eventName};
+        int width = 1;
+        for (String w : words) width = Math.max(width, font.width(w));
+        float scale = Math.min(0.18F / 8F, 1.0F / width);
         pose.translate(-15F / 16F, 22F / 16F, 1.4F / 16F + 0.006F);
         pose.scale(scale, -scale, scale);
-        out.submitText(pose, -width / 2F, -4F, net.minecraft.network.chat.Component.literal(state.eventName).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, state.lightCoords, 0xFFFFF2D8, 0, 0);
+        for (int i = 0; i < words.length; i++) {
+            out.submitText(pose, -font.width(words[i]) / 2F, -4F + (i - (words.length - 1) / 2F) * 10F, net.minecraft.network.chat.Component.literal(words[i]).getVisualOrderText(),
+                    false, Font.DisplayMode.POLYGON_OFFSET, state.lightCoords, 0xFFFFF2D8, 0, 0);
+        }
         pose.popPose();
     }
 

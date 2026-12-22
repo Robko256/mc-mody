@@ -181,7 +181,9 @@ public final class Ui {
 
     /** Zalomený text písmom knihy. Vráti výšku. */
     public static int wrap(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int w, int color, int maxLines) {
-        var lines = font.split(in(BODY, c), w);
+        // Číslo sa nesmie na konci riadka odtrhnúť od svojej jednotky („8 / %“, „1 / 500 €“).
+        String whole = c.getString(), joined = whole.replaceAll("(?<=\\d) (?=[\\d%€])", "\u00a0");
+        var lines = font.split(in(BODY, joined.equals(whole) ? c : Component.literal(joined)), w);
         int n = Math.min(lines.size(), maxLines);
         if (lines.size() > maxLines && CUT.add(c.getString())) LOG.info("[review] skrátený text ({} riadkov): {}", maxLines, c.getString());
         for (int i = 0; i < n; i++) g.text(font, lines.get(i), x, y + i * LINE, color, false);
