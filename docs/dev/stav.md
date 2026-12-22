@@ -3,8 +3,8 @@
 ## 2026-12-22 – NPC klienti investičných spoločností (vetva `claude/project-thread-e6nnt9`)
 **Stav:** hotové a otestované automaticky, čaká na schválenie zakladateľa. PR #17 (burza, fondy, makléri) schválený a zlúčený do main. Pravidlá: [docs/economy/30](../economy/30-faza-2.md), odsek Domácnosti ako klienti.
 **Zmeny:** `invest/NpcInvestors` (týždenná dávka), `InvestMarket` (počet klientov, zárobok za 7 dní, `npcOrder`), `InvestRules.npcInvestBps` + `funds.npc_invest_bps`, v záložke Moje fondy počet klientov a poplatky za 7 dní.
-**Testy:** JUnit 99/99, GameTesty 27/27. Simulácia 168 dní: zamestnanosť 62,0 % (bez klientov 62,5 %), ceny rovnaké.
-**Pozor:** mesto s 200 domácnosťami dá vo všetkých fondoch asi 57 000 až 85 000 €, spoločnosť s 500 000 € imaním na nich zarobí rádovo desiatky eur týždenne.
+**Testy:** JUnit 100/100, GameTesty 27/27. Simulácia 168 dní: zamestnanosť 62,0 % (bez klientov 62,5 %), ceny rovnaké.
+**Pozor:** mesto s 200 domácnosťami dá vo všetkých fondoch asi 57 000 až 85 000 €, spoločnosť na nich zarobí rádovo desiatky eur týždenne. Preto zakladateľ 22.12. znížil imanie investičnej spoločnosti na 50 000 € a licenciu na 5 000 €.
 **Ďalší krok:** schválenie; návrhy míľnika 2 robí samostatné vlákno.
 
 ## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)

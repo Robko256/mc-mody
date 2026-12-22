@@ -654,7 +654,7 @@ public final class ReviewCapture {
             long day = EconomyService.day(srv);
             state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, acc.id(), 900_000)), "review", null, day, 0);
             review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 60_000);
-            review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 500_000);
+            review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 50_000);
             review(state, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 2_000);
             for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) {
                 if (c.type() == sk.realms.economy.core.company.CompanyType.CONSTRUCTION) state.companies().book(c.id()).profits.addAll(List.of(2_100L, 2_600L, -300L, 3_200L));

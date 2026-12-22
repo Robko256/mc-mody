@@ -12,6 +12,8 @@ package sk.realms.economy.core.company;
  * @param registryFee            poplatok mestu za zápis do registra
  * @param lightLicenseFee        poplatok za ľahkú licenciu
  * @param fullLicenseFee         poplatok za plnú licenciu
+ * @param minCapitalInvestment   minimálne imanie investičnej spoločnosti (plná licencia, nižšie sumy než banka)
+ * @param investmentLicenseFee   poplatok za licenciu investičnej spoločnosti
  * @param unpaidPaydaysToQuit    po koľkých nevyplatených výplatách (raz za obdobie) NPC pracovníci odídu
  * @param nameReserveDays        ako dlho ostane meno zatvorenej firmy obsadené
  * @param periodDays             dĺžka obdobia výsledku firmy (max. 7, 10)
@@ -19,9 +21,11 @@ package sk.realms.economy.core.company;
  */
 public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, long minCapitalLlc,
                            long minCapitalJointStock, long minCapitalLight, long minCapitalFull, long registryFee,
-                           long lightLicenseFee, long fullLicenseFee, int unpaidPaydaysToQuit, int nameReserveDays,
+                           long lightLicenseFee, long fullLicenseFee, long minCapitalInvestment, long investmentLicenseFee,
+                           int unpaidPaydaysToQuit, int nameReserveDays,
                            int periodDays, boolean banksEnabled) {
-    public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000, 1, 7, 7, true);
+    public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000,
+            50_000, 5_000, 1, 7, 7, true);
 
     public CompanyRules {
         periodDays = Math.max(1, Math.min(7, periodDays));
@@ -39,7 +43,7 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
         long byLicense = switch (type.requiredLicense()) {
             case NONE -> 0;
             case LIGHT -> minCapitalLight;
-            case FULL -> minCapitalFull;
+            case FULL -> type == CompanyType.INVESTMENT_COMPANY ? minCapitalInvestment : minCapitalFull;
         };
         return Math.max(byForm, byLicense);
     }
@@ -49,7 +53,7 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
         long license = switch (type.requiredLicense()) {
             case NONE -> 0;
             case LIGHT -> lightLicenseFee;
-            case FULL -> fullLicenseFee;
+            case FULL -> type == CompanyType.INVESTMENT_COMPANY ? investmentLicenseFee : fullLicenseFee;
         };
         return registryFee + license;
     }

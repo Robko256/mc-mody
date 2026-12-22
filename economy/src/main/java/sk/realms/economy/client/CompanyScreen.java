@@ -636,7 +636,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         long byLicense = switch (type.requiredLicense()) {
             case NONE -> 0;
             case LIGHT -> s.rules().get(4);
-            case FULL -> s.rules().get(5);
+            case FULL -> s.rules().get(type == CompanyType.INVESTMENT_COMPANY ? 9 : 5);
         };
         return Math.max(byForm, byLicense);
     }
@@ -645,7 +645,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         return switch (type.requiredLicense()) {
             case NONE -> 0;
             case LIGHT -> s.rules().get(7);
-            case FULL -> s.rules().get(8);
+            case FULL -> s.rules().get(type == CompanyType.INVESTMENT_COMPANY ? 10 : 8);
         };
     }
 

@@ -217,7 +217,7 @@ class InvestMarketTest {
     void playerInvestmentCompanyEarnsFees() {
         give(alice, 1_000_000);
         run(1);
-        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
         assertTrue(market.createFund(ctx(), id.toString(), c.id(), FundType.EQUITY).ok());
         assertEquals(InvestMarket.Refusal.ALREADY, market.createFund(ctx(), id.toString(), c.id(), FundType.EQUITY).refusal());
         Fund f = market.fund(c.id() + "_equity");
@@ -235,7 +235,7 @@ class InvestMarketTest {
     void brokerExecutesNextDayForFee() {
         give(alice, 1_000_000);
         run(8);
-        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
         assertTrue(market.setBrokerFee(ctx(), id.toString(), c.id(), 200).ok());
         assertEquals(InvestMarket.Refusal.NOT_OWNER, market.setBrokerFee(ctx(), "bob", c.id(), 0).refusal());
         String bob = state.playerAccount(UUID.randomUUID(), "Bob", day).id();
@@ -287,7 +287,7 @@ class InvestMarketTest {
         rules = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 10_000);
         give(alice, 1_000_000);
         run(1);
-        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
         for (FundType t : FundType.values()) assertTrue(market.createFund(ctx(), id.toString(), c.id(), t).ok());
         market.funds.values().stream().filter(f -> f.companyId.equals(c.id())).forEach(f -> f.manageBps = f.entryBps = 50);
         long before = state.ledger().balance(c.accountId());
