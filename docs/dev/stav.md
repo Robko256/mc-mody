@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Tvrdý audit Economy (vetva `test/fable-audit`, nezlúčené)
+**Stav:** audit hotový, čaká na rozhodnutie zakladateľa o návrhoch. Denník, čísla, návrhy a zoznam neovereného: [docs/dev/test-fable.md](test-fable.md).
+**Zmeny:** testy `economy/src/test/.../audit/` (`AuditWorld`, `LedgerFuzzTest`, `ExploitTest`, `RestartTest`, `StrategySimTest`, `NpcLongRunTest`, `PerformanceTest`). Opravy: `CityMarket.payAt` (Z1), `CompanyRegistry.relatedPayer` + `InvestMarket.redeem` (Z2), `PlayerBankService.moveAccount` (Z3, mení pravidlo z docs/economy/29), `HoldingBook.attach` (H1), `CreditBook.sharePledgesOf` + `StandingBook.onNewDay` (výkon).
+**Testy:** JUnit 180/180, GameTesty 52/52. Ručne v hre netestované.
+**Pozor:** Z4 (falošné tržby s komplicom → vstup na burzu tlačí peniaze) je neopravená, potrebuje dizajnové rozhodnutie (návrh N1).
+**Ďalší krok:** zakladateľ rozhodne o N1 – N6; potom oprava Z4 a zlúčenie vetvy.
+
 ## 2026-12-22 – Fáza 2, míľnik 5: veľké fondy a dlhy (vetva `claude/project-thread-0e7ie1`)
 **Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #22). Pravidlá a predpoklady: [docs/economy/35](../economy/35-faza-2-milnik-5.md).
 **Zmeny:** jadro `capital/` (`FundBook`, `EquityBook`, `HedgeBook`, `InfraBook`, `BondBook`, `LenderBook`, `BailiffBook`, `AuditBook`, `TraceBook`), svet `world/CapitalService` + `CapitalSavedData`, `config/CapitalConfig` (`realms_economy-fondy.toml`), bloky `content/Capital*`, `SealBlock`, `net/Capital*`, obrazovky `client/CapitalScreen` → `Equity/Hedge/Infra/Lender/Bailiff/Audit/ServiceScreen`, `BondPages` v `ExchangeScreen`, mýto a cesta v `TradeScreen`, `CapitalRenderer`. Modely `tools/art/capital_models.py`, snímky `REVIEW_SCENE=m5` (`tools/review/m5_scene.py`).
