@@ -1,6 +1,7 @@
 """Modely, textúry a stavy blokov míľnika 2: poisťovňa, holding, úverový register, obchodná stanica.
 
 Kocky sú v priestore 48×48×48 px (stred = nosná časť bloku), predok = sever. Spustenie: python3 tools/art/finance_models.py"""
+import math
 import json, random, sys
 from pathlib import Path
 from PIL import Image
@@ -311,8 +312,25 @@ states("insurance_plaque", 0, lambda p, s: f"insurance_plaque_{s['state']}", [((
 states("repair_prop", 0, lambda p, s: f"repair_prop_{s['kind']}", [(("kind", i),) for i in range(7)])
 states("reminder_letter", 0, lambda p, s: f"reminder_letter_{s['level']}", [(("level", i),) for i in range(1, 4)])
 write("blockstates/hazard_tape.json", {"variants": {"": {"model": "realms_economy:block/hazard_tape"}}})
-for n, m, sc, up in (("insurance_table", "insurance_table", .32, -1), ("credit_register", "credit_register", .29, 0), ("holding_tree", "holding_tree", .3, 0), ("holding_portrait", "holding_portrait", .48, -3.6), ("trade_board", "trade_board", .31, 0),
+for n, m, sc, up in (("insurance_table", "insurance_table", .32, -1), ("credit_register", "credit_register", .29, 0), ("holding_portrait", "holding_portrait", .48, -3.6), ("trade_board", "trade_board", .31, 0),
                      ("trade_cart", "trade_cart", .33, 1), ("trade_signpost", "trade_signpost", .33, 0), ("insurance_plaque", "insurance_plaque_0", .62, -1)): item(n, m, sc, up)
+
+def tree_item(scale):
+    """Strom je väčší než jeden model, preto je predmet zložený z kmeňa, koruny a štyroch zelených konárov; každá časť má posun podľa svojho miesta."""
+    parts = [("holding_tree", 32, 16), ("holding_tree_crown", 32, 48)] + [(f"holding_tree_{i}_1", BRANCH[i][0][0] * 16, BRANCH[i][0][1] * 16) for i in range(4)]
+    show = {"gui": ((24, 205, 0), (0, 0, 0), 1), "ground": ((0, 0, 0), (0, 3, 0), .6), "fixed": ((0, 180, 0), (0, 0, 0), 1), "thirdperson_righthand": ((75, 45, 0), (0, 2.5, 0), .8),
+            "firstperson_righthand": ((0, 45, 0), (0, 0, 0), .8), "firstperson_lefthand": ((0, 225, 0), (0, 0, 0), .8)}
+    for k, (model, x, y) in enumerate(parts):
+        display = {}
+        for name, ((rx, ry, _), t, f) in show.items():
+            s, a, b = scale * f, math.radians(rx), math.radians(ry); vx, vy = (x - 32) * s, (y - 24) * s
+            hx, hz = vx * math.cos(b), -vx * math.sin(b)
+            at = (hx, vy * math.cos(a) - hz * math.sin(a), vy * math.sin(a) + hz * math.cos(a))
+            display[name] = {"rotation": [rx, ry, 0], "translation": [round(p + q, 3) for p, q in zip(t, at)], "scale": [s] * 3}
+        write(f"models/item/holding_tree_{k}.json", {"parent": f"realms_economy:block/{model}", "display": display})
+    write("items/holding_tree.json", {"model": {"type": "minecraft:composite", "models": [{"type": "minecraft:model", "model": f"realms_economy:item/holding_tree_{k}"} for k in range(len(parts))]}})
+    (RES / "models/item/holding_tree.json").unlink(missing_ok=True)
+tree_item(.25)
 
 DATA = ROOT / "economy/src/main/resources/data"
 def data(path, d): p = DATA / path; p.write_text(json.dumps(d, indent=2) + "\n")
