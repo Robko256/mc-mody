@@ -106,8 +106,20 @@ public final class PlayerBankService {
     public static EconomyService.Outcome moveAccount(ServerPlayer p, String bankId) {
         MinecraftServer server = server(p);
         NpcEconomy city = wire(server);
-        EconomyState state = EconomyService.state(server);
-        String uuid = p.getUUID().toString();
+        EconomyService.account(p);
+        EconomyService.Outcome out = moveAccount(EconomyService.state(server), city, NpcConfig.rules(), p.getUUID(), bankId, EconomyService.day(server),
+                server.overworld().getGameTime());
+        if (out.ok()) dirty(server);
+        return out;
+    }
+
+    /**
+     * Presun účtu bez Minecraftu (JUnit). S účtom prejde medzi bankami len povinná rezerva za jeho zostatok
+     * ({@link NpcRules#reserveRatioBps}), nie celý zostatok: inak by nová banka dostala 100 % krytie, jej vlastník by si 90 %
+     * vybral ako „voľné rezervy“ a chýbajúce peniaze by Mestskej banke doplnila centrálna banka (peniaze z ničoho).
+     */
+    public static EconomyService.Outcome moveAccount(EconomyState state, NpcEconomy city, NpcRules rules, java.util.UUID player, String bankId, long day, long time) {
+        String uuid = player.toString();
         String from = state.homeBankId(uuid);
         if (from.equals(bankId)) return fail("realms_economy.pbank.msg.already_client");
         NpcBank target = city.bank(bankId);
@@ -115,25 +127,18 @@ public final class PlayerBankService {
         CommercialBank old = state.bank(from);
         if (old != null && !old.ordersOf(uuid).isEmpty()) return fail("realms_economy.pbank.msg.orders_pending");
         NpcBank source = city.bank(from);
-        long balance = Math.max(0, EconomyService.account(p).balance());
+        long balance = Math.max(0, state.ledger().balance(Ledger.playerAccountId(player)));
         String sourceAccount = source == null ? old.accountId() : source.accountId();
         long have = Math.max(0, state.ledger().balance(sourceAccount));
-        if (have < balance && from.equals(CommercialBank.CITY_BANK)) {
-            // Mestská banka je systémová: chýbajúce rezervy jej požičia CB (rovnako ako pri rune v NPC ekonomike).
-            state.centralBank().issueLoan(state.ledger(), state.events(), sourceAccount, balance - have, EconomyService.day(server),
-                    server.overworld().getGameTime(), null);
-            have = Math.max(0, state.ledger().balance(sourceAccount));
-        }
-        long move = Math.min(balance, have);
+        long backing = balance / 10_000 * rules.reserveRatioBps + balance % 10_000 * rules.reserveRatioBps / 10_000;
+        long move = Math.min(backing, have);
         if (move > 0) {
-            TxResult r = state.ledger().transfer(TxType.INTERBANK, sourceAccount, target.accountId(), move, "account move " + uuid,
-                    null, EconomyService.day(server), server.overworld().getGameTime());
+            TxResult r = state.ledger().transfer(TxType.INTERBANK, sourceAccount, target.accountId(), move, "account move " + uuid, null, day, time);
             if (!r.ok()) return fail(r.reason().translationKey());
         }
         state.setHomeBank(uuid, bankId);
-        state.events().record(EconomyService.day(server), "account_moved", sk.realms.economy.core.EventVisibility.PRIVATE,
-                Ledger.playerAccountId(p.getUUID()), balance, java.util.Map.of("from", from, "to", bankId));
-        dirty(server);
+        state.events().record(day, "account_moved", sk.realms.economy.core.EventVisibility.PRIVATE,
+                Ledger.playerAccountId(player), balance, java.util.Map.of("from", from, "to", bankId));
         return ok("realms_economy.pbank.msg.moved", balance);
     }
 

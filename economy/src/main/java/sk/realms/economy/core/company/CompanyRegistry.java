@@ -563,17 +563,33 @@ public final class CompanyRegistry implements CompanyApi {
 
     private void onTransaction(Transaction tx) {
         for (Leg leg : tx.legs()) {
-            book(leg.to(), tx, leg.amount(), true);
-            book(leg.from(), tx, leg.amount(), false);
+            book(leg.to(), tx, leg.amount(), true, leg.from());
+            book(leg.from(), tx, leg.amount(), false, leg.to());
         }
     }
 
-    private void book(String accountId, Transaction tx, long amount, boolean incoming) {
+    /**
+     * Platí firme jej vlastník alebo iná firma toho istého vlastníka? Také príjmy nie sú tržby (inak by si majiteľ
+     * nákupom vo vlastnej predajni vyrobil zisk, hodnotu akcií aj úverový limit z ničoho); rátajú sa ako vklad vlastníka.
+     */
+    private boolean relatedPayer(String companyId, String payerAccount) {
+        Company c = companies.get(companyId);
+        if (c == null || c.ownerKind() != OwnerKind.PLAYER) return false;
+        if (payerAccount.equals("player:" + c.owner())) return true;
+        if (!payerAccount.startsWith(Company.ACCOUNT_PREFIX)) return false;
+        Company other = companies.get(payerAccount.substring(Company.ACCOUNT_PREFIX.length()));
+        return other != null && other.ownedBy(OwnerKind.PLAYER, c.owner());
+    }
+
+    private void book(String accountId, Transaction tx, long amount, boolean incoming, String other) {
         if (!accountId.startsWith(Company.ACCOUNT_PREFIX)) return;
-        Book book = books.get(accountId.substring(Company.ACCOUNT_PREFIX.length()));
+        String companyId = accountId.substring(Company.ACCOUNT_PREFIX.length());
+        Book book = books.get(companyId);
         if (book == null) return;
         DayTotals t = book.days.computeIfAbsent(tx.gameDay(), d -> new DayTotals());
-        switch (CompanyFlow.classify(tx.type(), incoming)) {
+        CompanyFlow flow = CompanyFlow.classify(tx.type(), incoming);
+        if (flow == CompanyFlow.REVENUE && relatedPayer(companyId, other)) flow = CompanyFlow.OWNER;
+        switch (flow) {
             case REVENUE -> t.revenue += amount;
             case WAGES -> t.wages += amount;
             case COSTS -> t.costs += amount;

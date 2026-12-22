@@ -263,6 +263,17 @@ public final class CityMarket {
         return Math.max(EURO, mid - halfSpread(mid, r));
     }
 
+    /**
+     * Koľko mesto zaplatí za kus, ktorý príde pri zásobe {@code s}: cena po obchode, nie pred ním. Nákup kusu zo zásoby
+     * {@code s + 1} stojí {@code askAt(s + 1)}, takže nákup a hneď spätný predaj nikdy nezarobí, ani keď má lacný tovar nulové rozpätie.
+     */
+    static long payAt(MarketGood g, long s, MarketRules r) {
+        long now = bidAt(g, s, r);
+        if (now == 0) return 0;
+        long midAfter = midAt(g, s + 1, r);
+        return Math.min(now, Math.max(EURO, midAfter - halfSpread(midAfter, r)));
+    }
+
     public long mid(String good, MarketRules r) {
         MarketGood g = r.good(good);
         return g == null ? 0 : midAt(g, stockOf(good), r);
@@ -368,7 +379,7 @@ public final class CityMarket {
         long total = 0;
         long n = 0;
         while (n < units) {
-            long b = bidAt(g, s + n, r);
+            long b = payAt(g, s + n, r);
             if (b == 0) break;
             total += b;
             n++;
@@ -465,7 +476,7 @@ public final class CityMarket {
             Order best = bestOpposite(good, Side.SELL, owner);
             if (best != null && best.price < limit) best = null;
             long s = stockOf(good);
-            long cityBid = bidAt(g, s, c.rules());
+            long cityBid = payAt(g, s, c.rules());
             boolean city = cityBid > 0 && cityBid >= limit;
             if (best != null && (!city || best.price >= cityBid)) {
                 long f = Math.min(left, best.remaining());
@@ -491,7 +502,7 @@ public final class CityMarket {
                 long total = 0;
                 long n = 0;
                 while (n < left) {
-                    long b = bidAt(g, s + n, c.rules());
+                    long b = payAt(g, s + n, c.rules());
                     if (b == 0 || b < limit || (best != null && b < best.price)) break;
                     if (!cityCanPay(c, (total + b) / 100)) { cityBroke = true; break; }
                     total += b;

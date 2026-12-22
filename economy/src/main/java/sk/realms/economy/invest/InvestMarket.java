@@ -524,8 +524,9 @@ public final class InvestMarket {
         long short_ = gross - c.ledger().balance(f.accountId());
         if (short_ > 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, MARKET_ACCOUNT, f.accountId(), short_, "settle " + fundId, "", c.day(), c.time());
         List<Leg> legs = new ArrayList<>();
-        if (pay > 0) legs.add(new Leg(f.accountId(), account, pay));
-        if (fee > 0) legs.add(new Leg(f.accountId(), managerAccount(c, f), fee));
+        // Poplatok platí klient zo svojho výberu (nie fond), aby register firiem vedel, od koho tržba prišla.
+        if (gross > 0) legs.add(new Leg(f.accountId(), account, gross));
+        if (fee > 0) legs.add(new Leg(account, managerAccount(c, f), fee));
         TxResult tx = c.ledger().post(TxType.FUND_REDEEM, legs, "redeem " + fundId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.AMOUNT);
         if (managed(c, f)) earn(f.companyId, fee);

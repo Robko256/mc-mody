@@ -200,8 +200,11 @@ class InvestMarketTest {
     void inflatedProfitsCannotPrintMoney() {
         run(1);
         Company c = company(CompanyType.BAKERY, LegalForm.JOINT_STOCK, 50_000);
+        // Nafúknuté tržby od spriazneného hráča (platby samotného vlastníka sa za tržby nepočítajú, audit Z2).
+        String friend = state.playerAccount(UUID.randomUUID(), "Kamoš", day).id();
+        give(friend, 400_000);
         for (int i = 0; i < 4; i++) {
-            state.ledger().transfer(TxType.TRANSFER, alice, c.accountId(), 100_000, "", "", day, 0);
+            state.ledger().transfer(TxType.TRANSFER, friend, c.accountId(), 100_000, "", "", day, 0);
             run(7);
         }
         long wealth = state.ledger().balance(alice) + state.ledger().balance(c.accountId());
