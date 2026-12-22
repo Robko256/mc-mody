@@ -334,8 +334,11 @@ class FinanceTest {
 
     @Test
     void householdsDoNotRunOutOfMoney() {
+        run(60);
+        long early = npc.householdMoney(state.ledger());
         run(200);
-        assertTrue(npc.householdMoney(state.ledger()) > 230_000, "dividendy trhu sa vracajú domácnostiam");
+        long late = npc.householdMoney(state.ledger());
+        assertTrue(late > early * 85 / 100, () -> "domácnosti majú " + late + " z " + early);
     }
 
     @Test

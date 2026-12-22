@@ -58,6 +58,8 @@ public final class EconomyConfig {
     public static final ModConfigSpec.LongValue CO_REGISTRY_FEE;
     public static final ModConfigSpec.LongValue CO_LIGHT_FEE;
     public static final ModConfigSpec.LongValue CO_FULL_FEE;
+    public static final ModConfigSpec.LongValue CO_MIN_INVEST;
+    public static final ModConfigSpec.LongValue CO_INVEST_FEE;
     public static final ModConfigSpec.IntValue CO_UNPAID_DAYS;
     public static final ModConfigSpec.IntValue CO_NAME_RESERVE;
     public static final ModConfigSpec.BooleanValue CO_BANKS;
@@ -132,6 +134,8 @@ public final class EconomyConfig {
         CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
         CO_LIGHT_FEE = b.comment("Poplatok za ľahkú licenciu.").defineInRange("light_license_fee", c.lightLicenseFee(), 0, 1_000_000L);
         CO_FULL_FEE = b.comment("Poplatok za plnú licenciu.").defineInRange("full_license_fee", c.fullLicenseFee(), 0, 10_000_000L);
+        CO_MIN_INVEST = b.comment("Minimálne imanie investičnej spoločnosti.").defineInRange("min_capital_investment", c.minCapitalInvestment(), 0, 1_000_000_000L);
+        CO_INVEST_FEE = b.comment("Poplatok za licenciu investičnej spoločnosti.").defineInRange("investment_license_fee", c.investmentLicenseFee(), 0, 10_000_000L);
         CO_UNPAID_DAYS = b.comment("Po koľkých nevyplatených výplatách (mzdy sa vyplácajú raz za period_days) NPC pracovníci odídu.").defineInRange("unpaid_paydays_to_quit", c.unpaidPaydaysToQuit(), 1, 30);
         CO_NAME_RESERVE = b.comment("Koľko dní ostane meno zatvorenej firmy obsadené.").defineInRange("name_reserve_days", c.nameReserveDays(), 0, 365);
         CO_BANKS = b.comment("Dá sa založiť banka? (Zapne míľnik Banka hráča.)").define("banks_enabled", c.banksEnabled());
@@ -199,7 +203,8 @@ public final class EconomyConfig {
     public static CompanyRules companyRules() {
         if (!SPEC.isLoaded()) return CompanyRules.DEFAULTS;
         return new CompanyRules(CO_MIN_SOLE.get(), CO_MIN_SINGLE_LLC.get(), CO_MIN_LLC.get(), CO_MIN_JSC.get(), CO_MIN_LIGHT.get(),
-                CO_MIN_FULL.get(), CO_REGISTRY_FEE.get(), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(), CO_UNPAID_DAYS.get(),
+                CO_MIN_FULL.get(), CO_REGISTRY_FEE.get(), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(),
+                CO_MIN_INVEST.get(), CO_INVEST_FEE.get(), CO_UNPAID_DAYS.get(),
                 CO_NAME_RESERVE.get(), PERIOD_DAYS.get(), CO_BANKS.get(), CO_MIN_INSURER.get(), CO_INSURER_FEE.get());
     }
 

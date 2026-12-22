@@ -724,21 +724,28 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             Ui.text(g, font, fundName(i), LX0, y, 100, Ui.INK);
             Ui.textRight(g, font, f == null ? tr("manage.closed").getString() : money(f.assets()), LX1, y, f == null ? Ui.INK_SOFT : Ui.GREEN);
         }
+        kv(g, tr("manage.earned"), money(c.earnedWeek()), LX0, LX1, 217, c.earnedWeek() > 0 ? Ui.GREEN : Ui.INK);
         long fee = 0;
-        for (ExchangeSnapshot.Broker b : v.brokers) if (b.id().equals(c.id())) fee = b.feeBps();
+        int brokerClients = 0;
+        for (ExchangeSnapshot.Broker b : v.brokers) {
+            if (!b.id().equals(c.id())) continue;
+            fee = b.feeBps();
+            brokerClients = b.clients();
+        }
         row(g, LX0 - 2, 120, Ui.PAGE_W + 4, 11, manageType == MANAGE_BROKER, () -> selectManaged(MANAGE_BROKER));
         Ui.text(g, font, tr("manage.broker"), LX0, 121, 120, Ui.INK);
         Ui.textRight(g, font, percent(fee), LX1, 121, Ui.GREEN);
         if (manageType == MANAGE_BROKER) {
             Ui.label(g, font, tr("manage.settings_broker"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
             Ui.title(g, font, tr("manage.broker"), RX0, Ui.RTOP + 10, RW, Ui.INK);
-            kv(g, tr("manage.broker_fee"), percent(fee), RX0, RX1, 54, Ui.INK);
+            kv(g, tr("manage.broker_fee"), percent(fee), RX0, RX1, 47, Ui.INK);
+            kv(g, tr("manage.broker_clients"), Integer.toString(brokerClients), RX0, RX1, 58, Ui.INK);
             Ui.label(g, font, tr("manage.broker_range", percent(InvestMarket.MAX_BROKER_BPS)), RX0, 71, RW, Ui.INK_SOFT);
             Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 106, RW, Ui.INK_SOFT, 7);
             return;
         }
         Fund f = managed();
-        Ui.label(g, font, tr(f == null ? "manage.not_open" : "manage.settings"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.label(g, font, f == null ? tr("manage.not_open") : tr("manage.settings", f.clients()), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, fundName(manageType), RX0, Ui.RTOP + 10, RW, Ui.INK);
         if (f == null) {
             Ui.wrap(g, font, tr("fund.desc." + types[manageType].key()), RX0, 52, RW, Ui.INK, 3);

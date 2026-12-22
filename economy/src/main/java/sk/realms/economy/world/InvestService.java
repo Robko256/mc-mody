@@ -261,9 +261,10 @@ public final class InvestService {
         v.remote = remote;
         v.broker = market.brokerOf(c, account);
         v.brokerBps = market.brokerBps(rules, v.broker);
-        v.brokers.add(new ExchangeSnapshot.Broker("", "", rules.cityBrokerBps()));
+        v.brokers.add(new ExchangeSnapshot.Broker("", "", rules.cityBrokerBps(), market.brokerClients(c, "")));
         for (Company co : c.companies().all()) {
-            if (InvestMarket.canBroker(co)) v.brokers.add(new ExchangeSnapshot.Broker(co.id(), co.name(), market.brokerBps(rules, co.id())));
+            if (InvestMarket.canBroker(co)) v.brokers.add(new ExchangeSnapshot.Broker(co.id(), co.name(), market.brokerBps(rules, co.id()),
+                    market.brokerClients(c, co.id())));
         }
         for (sk.realms.economy.invest.BrokerOrder o : market.orders) {
             if (o.account.equals(account)) {
@@ -291,7 +292,7 @@ public final class InvestService {
             boolean mine = co != null && co.active() && co.ownedBy(OwnerKind.PLAYER, p.getUUID().toString());
             v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
                     market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
-                    f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks)));
+                    f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f)));
         }
         for (Company co : CompanyService.companiesOf(p)) {
             boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;
@@ -301,7 +302,7 @@ public final class InvestService {
                     c.ledger().balance(co.accountId()), c.companies().profits(co.id()), l != null,
                     l != null ? 0 : market.listingCheck(c, co.id()).ordinal(),
                     l != null ? l.price * Listing.SHARES / 100 : market.estimate(c, co) * Listing.SHARES / 100,
-                    l == null ? 0 : market.shares(c, l, account)));
+                    l == null ? 0 : market.shares(c, l, account), market.earnedWeek(co.id())));
         }
         if (outcome != null) {
             v.message = outcome.messageKey();

@@ -138,7 +138,8 @@ public class CompanyMenu extends AbstractContainerMenu {
         }
         List<Long> r = List.of(rules.minCapitalSoleTrader(), rules.minCapitalSingleLlc(), rules.minCapitalLlc(),
                 rules.minCapitalJointStock(), rules.minCapitalLight(), rules.minCapitalFull(), rules.registryFee(),
-                rules.lightLicenseFee(), rules.fullLicenseFee(), rules.minCapitalInsurer(), rules.insurerLicenseFee());
+                rules.lightLicenseFee(), rules.fullLicenseFee(), rules.minCapitalInvestment(), rules.investmentLicenseFee(),
+                rules.minCapitalInsurer(), rules.insurerLicenseFee());
         EconomyService.Outcome o = lastOutcome;
         return new CompanySnapshot(containerId, day, account.balance(), r, rules.banksEnabled(),
                 EconomyConfig.bankRules().terminalFee(), rows, register, detail,

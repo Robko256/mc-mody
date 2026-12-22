@@ -18,6 +18,7 @@ import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.npc.FirmStyle;
+import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.NpcEconomy;
 import sk.realms.economy.npc.NpcFirm;
 import sk.realms.economy.npc.Sector;
@@ -79,6 +80,11 @@ public final class InvestMarket {
     public Map<String, String> brokers = new LinkedHashMap<>();
     /** Poplatok za pokyn, ktorý si určila investičná spoločnosť. */
     public Map<String, Integer> brokerFees = new LinkedHashMap<>();
+
+    /** Maklér, cez ktorého domácnosti tento týždeň obchodovali: účet skupiny → firma (prázdne = Mestská investičná). */
+    public Map<String, String> npcBrokers = new LinkedHashMap<>();
+    /** Poplatky od klientov, ktoré spoločnosť zarobila za posledných 7 dní (dnešok je posledný). */
+    public Map<String, List<Long>> earned = new LinkedHashMap<>();
 
     public static final int MAX_ORDERS = 10;
     public static final int DEFAULT_BROKER_BPS = 50;
@@ -213,6 +219,58 @@ public final class InvestMarket {
         return !id.isEmpty() && c.companies().company(id).filter(InvestMarket::canBroker).isPresent() ? id : "";
     }
 
+    /** Mestská investičná (prázdne) a všetky činné investičné spoločnosti. */
+    List<String> activeBrokers(Ctx c) {
+        List<String> out = new ArrayList<>();
+        out.add("");
+        for (Company co : c.companies().all()) if (canBroker(co)) out.add(co.id());
+        return out;
+    }
+
+    /** Či má fond činného správcu; do fondu zatvorenej spoločnosti domácnosti nevkladajú a postupne z neho odídu. */
+    boolean managed(Ctx c, Fund f) { return f.companyId.isEmpty() || !activeBroker(c, f.companyId).isEmpty(); }
+
+    private void earn(String companyId, long amount) {
+        if (companyId.isEmpty() || amount <= 0) return;
+        List<Long> days = earned.computeIfAbsent(companyId, k -> new ArrayList<>(List.of(0L)));
+        days.set(days.size() - 1, days.getLast() + amount);
+    }
+
+    public long earnedWeek(String companyId) {
+        return earned.getOrDefault(companyId, List.of()).stream().mapToLong(Long::longValue).sum();
+    }
+
+    /** Domácnosti a hráči, ktorí majú peniaze vo fonde. */
+    public int clients(Ctx c, Fund f) {
+        int n = 0;
+        java.util.Set<String> groups = new java.util.HashSet<>();
+        for (HouseholdGroup g : c.npc().groups()) {
+            groups.add(g.accountId());
+            n += NpcInvestors.households(this, g, f);
+        }
+        for (String account : f.holders.keySet()) if (!groups.contains(account)) n++;
+        return n;
+    }
+
+    /** Domácnosti, ktoré tento týždeň obchodovali cez makléra, a hráči, ktorí si ho vybrali. */
+    public int brokerClients(Ctx c, String broker) {
+        int n = 0;
+        for (HouseholdGroup g : c.npc().groups()) if (broker.equals(npcBrokers.get(g.accountId()))) n += g.households();
+        for (String b : brokers.values()) if (b.equals(broker)) n++;
+        return n;
+    }
+
+    /** Pokyn domácností: vykoná sa hneď v dennej dávke, poplatok dostane maklér. */
+    void npcOrder(Ctx c, String account, String listingId, boolean buy, long n, String broker) {
+        BrokerOrder o = new BrokerOrder();
+        o.account = account;
+        o.listing = listingId;
+        o.buy = buy;
+        o.shares = n;
+        o.broker = broker;
+        execute(c, o);
+    }
+
     public int brokerBps(InvestRules r, String broker) {
         return broker.isEmpty() ? r.cityBrokerBps() : brokerFees.getOrDefault(broker, DEFAULT_BROKER_BPS);
     }
@@ -293,7 +351,10 @@ public final class InvestMarket {
         if (!r.ok()) return r;
         if (fee > 0) {
             String to = o.broker.isEmpty() ? MARKET_ACCOUNT : Company.accountId(o.broker);
-            if (c.ledger().transfer(TxType.BROKER_FEE, o.account, to, fee, "order " + o.id, "", c.day(), c.time()).ok()) o.fee = fee;
+            if (c.ledger().transfer(TxType.BROKER_FEE, o.account, to, fee, "order " + o.id, "", c.day(), c.time()).ok()) {
+                o.fee = fee;
+                earn(o.broker, fee);
+            }
         }
         return Result.ok(o.buy ? r.amount() + o.fee : r.amount() - o.fee);
     }
@@ -432,6 +493,7 @@ public final class InvestMarket {
         if (fee > 0) legs.add(new Leg(account, managerAccount(c, f), fee));
         TxResult tx = c.ledger().post(TxType.FUND_INVEST, legs, "invest " + fundId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.FUNDS);
+        if (managed(c, f)) earn(f.companyId, fee);
         Fund.Holding h = f.holders.computeIfAbsent(account, a -> new Fund.Holding());
         h.units += net * 10_000_000L / f.nav;
         h.cost += net;
@@ -459,6 +521,7 @@ public final class InvestMarket {
         if (fee > 0) legs.add(new Leg(f.accountId(), managerAccount(c, f), fee));
         TxResult tx = c.ledger().post(TxType.FUND_REDEEM, legs, "redeem " + fundId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.AMOUNT);
+        if (managed(c, f)) earn(f.companyId, fee);
         h.units -= units;
         h.cost -= cost;
         if (h.units <= 0) f.holders.remove(account);
@@ -524,6 +587,10 @@ public final class InvestMarket {
         Random rnd = new Random(seed * 31 + day * 0x9E3779B97F4A7C15L);
         ensureAccounts(c.ledger(), day);
         ensureCityFunds();
+        for (List<Long> days : earned.values()) {
+            days.add(0L);
+            while (days.size() > 7) days.remove(0);
+        }
         syncListings(c);
         rollShocks(c, rnd);
         double stockReturn = updatePrices(c, rnd);
@@ -533,6 +600,10 @@ public final class InvestMarket {
         commodity.add(Math.max(-0.03, Math.min(0.03, c.inflationBps() / 10_000.0 / 7)));
         while (commodity.size() > 7) commodity.remove(0);
         updateFunds(c, rnd);
+        // Deň po výplate a týždenných výkazoch, prvýkrát až keď sa na burze obchoduje.
+        if (day % 7 == 1 && !index.isEmpty() && c.rules().npcInvestBps() > 0 && listings.values().stream().anyMatch(l -> !l.halted)) {
+            NpcInvestors.week(this, c, rnd);
+        }
     }
 
     private void syncListings(Ctx c) {
@@ -725,6 +796,7 @@ public final class InvestMarket {
         String manager = managerAccount(c, f);
         if (managerFee > 0 && !manager.equals(MARKET_ACCOUNT)) {
             c.ledger().transfer(TxType.FUND_FEE, MARKET_ACCOUNT, manager, managerFee, "fee " + f.id, "", c.day(), c.time());
+            earn(f.companyId, managerFee);
         }
     }
 }
