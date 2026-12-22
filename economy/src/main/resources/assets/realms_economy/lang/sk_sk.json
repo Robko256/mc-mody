@@ -2276,7 +2276,7 @@
   "realms_economy.seal.info.2": "Pri magnátoch je ich najbližší ťah a hodina.",
   "realms_economy.seal.info.3": "Percento pri dcérskej firme hovorí, ako veľmi je podozrivá z vyvádzania peňazí.",
   "realms_economy.seal.info.days": "%s. až %s. deň",
-  "realms_economy.seal.info.hour": "%s. hodina",
+  "realms_economy.seal.info.hour": "%s. hod.",
   "realms_economy.seal.log.mine": "Čo som zmenil",
   "realms_economy.seal.log.line": "%s. deň: %s",
   "realms_economy.seal.log.none": "Zatiaľ si do ničoho nezasiahol.",
@@ -2634,5 +2634,6 @@
   "realms_economy.press.nature.trader_f": "obchodníčka",
   "realms_economy.press.nature.aggressive_f.title": "Povaha: agresívna",
   "realms_economy.press.nature.financier_f.title": "Povaha: finančníčka",
-  "realms_economy.press.nature.trader_f.title": "Povaha: obchodníčka"
+  "realms_economy.press.nature.trader_f.title": "Povaha: obchodníčka",
+  "realms_economy.exchange.takeover.no_shares": "Nikto akcie nepredáva"
 }

@@ -1169,6 +1169,13 @@ public final class ReviewCapture {
                 // Barón nazbieral podiel v tehelni a dal verejnú ponuku.
                 var m = s.magnates.get("kral");
                 state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, m.account(), 120_000)), "review", null, d, 0);
+                // Ostatní predali späť na trh, aby bolo o čo bojovať.
+                var holders = market.listings.get(brick).holders;
+                for (String h : List.copyOf(holders.keySet())) {
+                    if (h.equals(sk.realms.economy.invest.InvestMarket.MARKET_ACCOUNT) || h.equals(m.account()) || h.equals(account)) continue;
+                    long n = market.shares(c.investCtx(), market.listings.get(brick), h);
+                    if (n > 0 && !h.startsWith("fund:")) market.transfer(c.investCtx(), brick, h, sk.realms.economy.invest.InvestMarket.MARKET_ACCOUNT, n);
+                }
                 long have = market.shares(c.investCtx(), market.listings.get(brick), m.account());
                 if (have < 310) market.transfer(c.investCtx(), brick, sk.realms.economy.invest.InvestMarket.MARKET_ACCOUNT, m.account(), 310 - have);
                 var bid = new sk.realms.economy.power.MagnateBook.Bid();

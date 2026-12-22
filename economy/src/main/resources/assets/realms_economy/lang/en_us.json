@@ -2634,5 +2634,6 @@
   "realms_economy.press.nature.financier_f": "financier",
   "realms_economy.press.nature.financier_f.title": "Nature: financier",
   "realms_economy.press.nature.trader_f": "trader",
-  "realms_economy.press.nature.trader_f.title": "Nature: trader"
+  "realms_economy.press.nature.trader_f.title": "Nature: trader",
+  "realms_economy.exchange.takeover.no_shares": "Nobody is selling shares"
 }

@@ -684,7 +684,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private void refreshDefence(ExchangeSnapshot.View v, Firm f, ExchangeSnapshot.Takeover t, long n) {
         switch (defence) {
             case DEFEND_BUY -> {
-                main.setMessage(t.buy() > 0 ? tr("takeover.buy", t.buy(), money(t.cost())) : tr("takeover.majority"));
+                main.setMessage(t.buy() > 0 ? tr("takeover.buy", t.buy(), money(t.cost())) : tr(t.owners().getFirst().shares() * 2 > Listing.SHARES ? "takeover.majority" : "takeover.no_shares"));
                 main.active = t.buy() > 0 && t.cost() <= v.balance;
             }
             case DEFEND_ALLY -> {
