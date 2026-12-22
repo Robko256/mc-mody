@@ -35,8 +35,8 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
                          List<Line> statement) {
     }
 
-    /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná. */
-    public static final int RULES = 9;
+    /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná; investičná spoločnosť imanie, licencia. */
+    public static final int RULES = 11;
     public static final int MAX_ROWS = 32;
     public static final int MAX_EMPLOYEES = 32;
     public static final int MAX_REGISTER = 200;

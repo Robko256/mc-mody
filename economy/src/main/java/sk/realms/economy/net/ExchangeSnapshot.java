@@ -24,16 +24,16 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
 
     public record Fund(String id, String company, int type, long nav, List<Long> history, int risk, int entryBps, int manageBps, int perfBps,
                        int exitBps, long value, long cost, long assets, boolean mine, int mix, int mixStocks, boolean hedge,
-                       boolean wholeMarket, int sector, int style, int top, List<String> picks) {
+                       boolean wholeMarket, int sector, int style, int top, List<String> picks, int clients) {
     }
 
     /** Moja a.s. alebo investičná spoločnosť. {@code check} = dôvod, prečo nemôže na burzu (ordinal), {@code value} = odhad celej firmy. */
     public record Firm(String id, String name, boolean jointStock, boolean investment, long capital, long balance, List<Long> profits,
-                       boolean listed, int check, long value, long shares) {
+                       boolean listed, int check, long value, long shares, long earnedWeek) {
     }
 
     /** Maklér, cez ktorého idú pokyny z knihy. {@code id} prázdne = Mestská investičná. */
-    public record Broker(String id, String name, int feeBps) {
+    public record Broker(String id, String name, int feeBps, int clients) {
     }
 
     /** Pokyn hráča; {@code refusal} = ordinal dôvodu odmietnutia, {@code doneDay} −1 = čaká. */

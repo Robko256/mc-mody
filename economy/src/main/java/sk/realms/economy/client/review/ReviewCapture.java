@@ -654,7 +654,7 @@ public final class ReviewCapture {
             long day = EconomyService.day(srv);
             state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, acc.id(), 900_000)), "review", null, day, 0);
             review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 60_000);
-            review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 500_000);
+            review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 50_000);
             review(state, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 2_000);
             for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) {
                 if (c.type() == sk.realms.economy.core.company.CompanyType.CONSTRUCTION) state.companies().book(c.id()).profits.addAll(List.of(2_100L, 2_600L, -300L, 3_200L));
@@ -666,6 +666,9 @@ public final class ReviewCapture {
             long start = city.lastProcessedDay();
             String invest = sk.realms.economy.world.CompanyService.companiesOf(p).stream()
                     .filter(c -> c.type() == sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY).findFirst().orElseThrow().id();
+            for (var type : List.of(sk.realms.economy.invest.FundType.MONEY, sk.realms.economy.invest.FundType.MIXED, sk.realms.economy.invest.FundType.EQUITY)) {
+                sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 7, invest, "", type.ordinal(), 0));
+            }
             for (long d = start + 1; d <= start + 39; d++) {
                 sk.realms.economy.world.PlayerBankService.wire(state, city, rules, d);
                 city.onNewDay(state.ledger(), state.events(), state.centralBank(), rules, d);
@@ -735,12 +738,11 @@ public final class ReviewCapture {
         client("otvoriť fondy", mc -> {
             String company = mc.screen instanceof sk.realms.economy.client.ExchangeScreen s
                     ? s.getMenu().view().firms.stream().filter(f -> f.investment()).findFirst().orElseThrow().id() : "";
-            exchangeRequest(mc, 7, company, "", 2, 0);
-            exchangeRequest(mc, 7, company, "", 3, 0);
+            exchangeRequest(mc, 7, company, "", 1, 0);
         });
         waitTicks(12);
         exchange(s -> s.selectManaged(2));
-        guiShot("exchange", "manage_mixed", "Nastavenie zmiešaného fondu: poplatky, zloženie, zaistenie", null, "Majiteľ klikne na zmiešaný fond");
+        guiShot("exchange", "manage_mixed", "Zmiešaný fond: koľko má klientov, poplatky, zloženie a príjem spoločnosti za 7 dní", null, "Majiteľ klikne na zmiešaný fond");
         exchange(s -> s.selectManaged(3));
         client("pravidlo", mc -> {
             var f = ((sk.realms.economy.client.ExchangeScreen) mc.screen).getMenu().view().funds.stream().filter(x -> x.mine() && x.type() == 3).findFirst().orElseThrow();
@@ -753,7 +755,7 @@ public final class ReviewCapture {
         });
         guiShot("exchange", "manage_equity", "Nastavenie akciového fondu: poplatky, výber pravidlom alebo ručne", null, "Majiteľ klikne na akciový fond");
         exchange(s -> s.selectManaged(5));
-        guiShot("exchange", "manage_broker", "Moje fondy: poplatok, za ktorý spoločnosť vykonáva pokyny", null, "Majiteľ klikne „Maklérske pokyny“");
+        guiShot("exchange", "manage_broker", "Maklérske pokyny: poplatok a koľko klientov cez spoločnosť obchoduje", null, "Majiteľ klikne „Maklérske pokyny“");
         client("zavrieť", mc -> mc.setScreen(null));
         command("gamemode survival @a", "clear @a", "give @a " + sk.realms.economy.content.ExchangeContent.BROKER_BOOK.getId() + " 1");
         server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));

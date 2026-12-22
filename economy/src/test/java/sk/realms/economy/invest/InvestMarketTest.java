@@ -23,7 +23,7 @@ import sk.realms.economy.world.InvestSavedData;
 
 /** Burza, fondy a vstup hráčskych firiem na skutočnej NPC ekonomike v jednej knihe. */
 class InvestMarketTest {
-    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
+    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
     private EconomyState state;
     private NpcEconomy npc;
     private InvestMarket market;
@@ -113,7 +113,7 @@ class InvestMarketTest {
 
     @Test
     void pricesMoveAtMostTenPercentADay() {
-        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
+        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
         run(120);
         for (Listing l : market.listings.values()) {
             for (int i = 1; i < l.history.size(); i++) {
@@ -127,7 +127,7 @@ class InvestMarketTest {
 
     @Test
     void sectorEventHasHintOneDayAhead() {
-        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
+        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
         run(1);
         for (Shock s : market.shocks) {
             assertEquals(day, s.hintDay());
@@ -217,7 +217,7 @@ class InvestMarketTest {
     void playerInvestmentCompanyEarnsFees() {
         give(alice, 1_000_000);
         run(1);
-        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
         assertTrue(market.createFund(ctx(), id.toString(), c.id(), FundType.EQUITY).ok());
         assertEquals(InvestMarket.Refusal.ALREADY, market.createFund(ctx(), id.toString(), c.id(), FundType.EQUITY).refusal());
         Fund f = market.fund(c.id() + "_equity");
@@ -235,7 +235,7 @@ class InvestMarketTest {
     void brokerExecutesNextDayForFee() {
         give(alice, 1_000_000);
         run(8);
-        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
         assertTrue(market.setBrokerFee(ctx(), id.toString(), c.id(), 200).ok());
         assertEquals(InvestMarket.Refusal.NOT_OWNER, market.setBrokerFee(ctx(), "bob", c.id(), 0).refusal());
         String bob = state.playerAccount(UUID.randomUUID(), "Bob", day).id();
@@ -279,6 +279,53 @@ class InvestMarketTest {
         assertTrue(market.cancelOrder(bob, market.orders.getLast().id).ok());
         run(15);
         assertTrue(market.orders.stream().noneMatch(BrokerOrder::pending));
+    }
+
+    /** Domácnosti si vyberajú fond aj makléra podľa poplatkov a výsledkov; spoločnosť z nich má príjem. */
+    @Test
+    void householdsBecomeClientsOfCheaperCompany() {
+        rules = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 10_000);
+        give(alice, 1_000_000);
+        run(1);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);
+        for (FundType t : FundType.values()) assertTrue(market.createFund(ctx(), id.toString(), c.id(), t).ok());
+        market.funds.values().stream().filter(f -> f.companyId.equals(c.id())).forEach(f -> f.manageBps = f.entryBps = 50);
+        long before = state.ledger().balance(c.accountId());
+        run(84);
+        long own = 0, city = 0;
+        for (Fund f : market.funds.values()) {
+            if (f.companyId.isEmpty()) city += f.assets(); else own += f.assets();
+        }
+        assertTrue(own > 0 && city > 0, "obe spoločnosti majú klientov");
+        assertTrue(market.earnedWeek(c.id()) > 0);
+        assertTrue(state.ledger().balance(c.accountId()) > before);
+        assertEquals(10_000, owners());
+        for (Fund f : market.funds.values()) assertTrue(Math.abs(f.assets() - state.ledger().balance(f.accountId())) <= 12, f.id);
+
+        // Zdraženie na maximum klientov odplaší.
+        long cheap = own;
+        market.funds.values().stream().filter(f -> f.companyId.equals(c.id())).forEach(f -> {
+            f.manageBps = 300;
+            f.entryBps = 500;
+            f.perfBps = 2_000;
+        });
+        market.setBrokerFee(ctx(), id.toString(), c.id(), 300);
+        run(84);
+        long expensive = market.funds.values().stream().filter(f -> f.companyId.equals(c.id())).mapToLong(Fund::assets).sum();
+        assertTrue(expensive < cheap / 2, cheap + " -> " + expensive);
+        assertEquals(0, state.ledger().checksum());
+    }
+
+    /** Domácnosti nekupujú hráčske firmy a na burze nechajú akcie aj pre hráčov. */
+    @Test
+    void householdsLeaveSharesForPlayers() {
+        rules = InvestRules.DEFAULTS;
+        run(200);
+        for (Listing l : market.listings.values()) {
+            assertTrue(l.halted || market.shares(ctx(), l, InvestMarket.MARKET_ACCOUNT) >= 200, l.id);
+        }
+        assertEquals(10_000, owners());
+        assertEquals(0, state.ledger().checksum());
     }
 
     @Test
