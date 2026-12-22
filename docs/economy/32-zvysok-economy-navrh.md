@@ -1,6 +1,6 @@
 # 32 – Zvyšok Economy: návrhy (fáza 3 a odložené veci)
 
-**Stav 22. 12. 2026: míľnik 3 (firmy a trh) schválený so zmenou „zákazníci nevyberajú len podľa ceny“ a naprogramovaný, pravidlá sú v [33](33-faza-2-milnik-3.md). Míľniky 4 a 5 upravené podľa pripomienok zakladateľa, čakajú na schválenie a nie sú naprogramované.** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
+**Stav 22. 12. 2026: míľnik 3 (firmy a trh) schválený a v main ([33](33-faza-2-milnik-3.md)). Míľnik 4 schválený a naprogramovaný, pravidlá sú v [34](34-faza-2-milnik-4.md). Míľnik 5 čaká na schválenie a nie je naprogramovaný.** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
 
 ## Dohodnuté so zakladateľom (22. 12.)
 1. **Cena nesmie byť jediný dôvod nákupu.** Hra učí postaviť firmu tak, aby k nej ľudia chodili aj pri vyššej cene a aby si tú cenu obhájila. Platí pre všetky firmy vrátane novín (najčítanejšie a najrozšírenejšie noviny môžu stáť viac). Hra hráčovi neradí zlacniť.
@@ -21,7 +21,7 @@
 | Míľnik | Obsah | Závisí od |
 |---|---|---|
 | 3 Firmy a trh (schválené) | predajňa so zákazníkmi, súkromné trhovisko, udalosti na trhu, dodávka vopred, zmluvný stôl hráčov, výplata výnosov z fondov, strop vplyvu 20 % | míľnik 2 dokončený |
-| 4 Noviny, magnáti, postavenie | mestské noviny, vydavateľstvo hráča, plagáty, holubia pošta, 3 magnáti, prevzatie, šachový stôl, cisárska pečať operátora | míľnik 3 |
+| 4 Noviny, magnáti, postavenie (schválené) | mestské noviny, vydavateľstvo hráča, plagáty, holubia pošta, 3 magnáti, prevzatie, šachový stôl, cisárska pečať operátora | míľnik 3 |
 | 5 Fondy a dlhy | private equity, hedge, infraštruktúra, dlhopisy, nebankovka, exekútor, audítor | míľniky 2 a 4 |
 
 ## Ako si zákazníci vyberajú (návrh k bodu 1, pre míľnik 3)

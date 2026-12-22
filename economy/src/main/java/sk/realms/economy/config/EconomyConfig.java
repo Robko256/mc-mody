@@ -8,6 +8,7 @@ import sk.realms.economy.core.BuybackRule;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.MarketRules;
 import sk.realms.economy.core.RateRules;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.company.CompanyRules;
 
 /**
@@ -188,11 +189,11 @@ public final class EconomyConfig {
     }
 
     public static MarketRules marketRules() {
-        if (!SPEC.isLoaded()) return MarketRules.DEFAULTS;
+        if (!SPEC.isLoaded()) return Tuning.market(MarketRules.DEFAULTS);
         MarketRules d = MarketRules.DEFAULTS;
-        return new MarketRules(MarketGood.parseAll(MARKET_GOODS.get()), MARKET_SPREAD_BPS.get(), MARKET_ELASTICITY.get(), MARKET_MIN_FACTOR.get(),
+        return Tuning.market(new MarketRules(MarketGood.parseAll(MARKET_GOODS.get()), MARKET_SPREAD_BPS.get(), MARKET_ELASTICITY.get(), MARKET_MIN_FACTOR.get(),
                 MARKET_MAX_FACTOR.get(), MARKET_MAX_STOCK.get(), MARKET_FEE_BPS.get(), MARKET_ORDER_DAYS.get(), MARKET_MAX_ORDERS.get(),
-                MARKET_NPC_SUPPLY.get(), MARKET_REVERSION.get(), CITY_BUDGET.get(), CITY_DEBT_LIMIT.get(), d.historyDays());
+                MARKET_NPC_SUPPLY.get(), MARKET_REVERSION.get(), CITY_BUDGET.get(), CITY_DEBT_LIMIT.get(), d.historyDays()));
     }
 
     public static RateRules rateRules() {
@@ -203,7 +204,7 @@ public final class EconomyConfig {
     public static CompanyRules companyRules() {
         if (!SPEC.isLoaded()) return CompanyRules.DEFAULTS;
         return new CompanyRules(CO_MIN_SOLE.get(), CO_MIN_SINGLE_LLC.get(), CO_MIN_LLC.get(), CO_MIN_JSC.get(), CO_MIN_LIGHT.get(),
-                CO_MIN_FULL.get(), CO_REGISTRY_FEE.get(), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(),
+                CO_MIN_FULL.get(), Tuning.get("city.registry", CO_REGISTRY_FEE.get()), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(),
                 CO_MIN_INVEST.get(), CO_INVEST_FEE.get(), CO_UNPAID_DAYS.get(),
                 CO_NAME_RESERVE.get(), PERIOD_DAYS.get(), CO_BANKS.get(), CO_MIN_INSURER.get(), CO_INSURER_FEE.get());
     }

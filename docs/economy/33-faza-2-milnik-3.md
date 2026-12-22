@@ -1,6 +1,6 @@
 # 33 – Fáza 2, míľnik 3: firmy a trh
 
-**Stav 22. 12. 2026: naprogramované, čaká na schválenie náhľadu.** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md). Čísla sú v `realms_economy-obchod.toml`, ladia sa až v audite.
+**Stav 22. 12. 2026: schválené zakladateľom a zlúčené do main (PR #20).** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md). Čísla sú v `realms_economy-obchod.toml`, ladia sa až v audite.
 
 ## Čo pribudlo
 | Vec | V hre | Kód |

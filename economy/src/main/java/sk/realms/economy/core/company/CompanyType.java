@@ -48,7 +48,9 @@ public enum CompanyType {
     /** Zakladať sa nedá: register vedie centrálna banka. Typ ostáva kvôli uloženým poradiam. */
     CREDIT_REGISTRY(CompanyCategory.FINANCE, Forms.COMPANY, LicenseKind.LIGHT, 2),
     // Vlastníctvo
-    HOLDING(CompanyCategory.OWNERSHIP, Forms.JSC, LicenseKind.NONE, 1);
+    HOLDING(CompanyCategory.OWNERSHIP, Forms.JSC, LicenseKind.NONE, 1),
+    /** Vydavateľstvo novín (míľnik 4). Na konci kvôli uloženým poradiam. */
+    PUBLISHER(CompanyCategory.SERVICES, Forms.COMPANY, LicenseKind.NONE, 1);
 
     private final CompanyCategory category;
     private final Set<LegalForm> forms;

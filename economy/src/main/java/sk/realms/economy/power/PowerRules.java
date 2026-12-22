@@ -1,0 +1,21 @@
+package sk.realms.economy.power;
+
+/**
+ * Čísla míľnika 4 (config {@code realms_economy-noviny.toml}); ladia sa v audite.
+ *
+ * @param issueDays        raz za koľko dní vyjde vydanie
+ * @param cityPrice        cena mestských novín
+ * @param people           koľko čitateľov má priemerná domácnosť
+ * @param paperCenti       papier a atrament na jeden výtlačok (stotiny eura)
+ * @param readerPrice      predplatné pre hráča na 7 dní v násobku ceny (percentá bežnej ceny štyroch vydaní)
+ * @param licenseFee       spravodajská licencia
+ * @param licenseReach     koľko mesta musia noviny čítať, aby ju dostali (bázické body)
+ * @param adValueCenti     koľko je pre firmu hodný jeden čitateľ inzerátu (stotiny eura)
+ * @param moveBps          základná šanca magnáta na ťah za deň
+ * @param offerBps         od akého podielu musí kupujúci ponúknuť cenu všetkým
+ * @param offerDays        koľko dní má majiteľ na obranu
+ */
+public record PowerRules(int issueDays, long cityPrice, int people, int paperCenti, int readerPrice, long licenseFee, int licenseReach,
+                         int adValueCenti, int moveBps, int offerBps, int offerDays) {
+    public static final PowerRules DEFAULTS = new PowerRules(2, 2, 3, 120, 65, 4_000, 3_000, 60, 1_600, 3_000, 7);
+}

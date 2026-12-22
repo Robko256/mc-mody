@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:brick",
+    "W": "minecraft:white_terracotta",
+    "H": "minecraft:hay_block",
+    "L": "#minecraft:logs"
+  },
+  "pattern": [
+    "BBB",
+    "WHW",
+    " L "
+  ],
+  "result": {
+    "id": "realms_economy:dovecote"
+  }
+}

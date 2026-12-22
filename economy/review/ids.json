@@ -343,5 +343,22 @@
   "gui:deal": "EC-GUI21",
   "block:shop_counter": "EC-B19",
   "block:market_gate": "EC-B20",
-  "block:contract_table": "EC-B21"
+  "block:contract_table": "EC-B21",
+  "gui:press": "EC-GUI22",
+  "gui:read": "EC-GUI23",
+  "gui:offer": "EC-GUI24",
+  "gui:chess": "EC-GUI25",
+  "gui:seal": "EC-GUI26",
+  "block:printing_press": "EC-B22",
+  "block:news_stand": "EC-B23",
+  "block:poster_board": "EC-B24",
+  "block:dovecote": "EC-B25",
+  "block:chess_table": "EC-B26",
+  "item:newspaper": "EC-P06",
+  "item:pigeon_message": "EC-P07",
+  "item:imperial_seal": "EC-P08",
+  "mechanic:press": "EC-M11",
+  "mechanic:magnates": "EC-M12",
+  "mechanic:takeover": "EC-M13",
+  "mechanic:seal": "EC-M14"
 }

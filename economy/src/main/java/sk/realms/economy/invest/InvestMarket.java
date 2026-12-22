@@ -453,7 +453,7 @@ public final class InvestMarket {
         return Result.ok(0);
     }
 
-    static Sector sectorOf(CompanyType type) {
+    public static Sector sectorOf(CompanyType type) {
         return switch (type) {
             case FARM, FISHERY, BAKERY, BREWERY, TAVERN, RESTAURANT -> Sector.FOOD;
             case FORESTRY, MINING -> Sector.MINING;

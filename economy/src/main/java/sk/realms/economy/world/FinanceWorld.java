@@ -721,6 +721,7 @@ public final class FinanceWorld {
     private static void letters(MinecraftServer server) {
         CreditBook b = FinanceService.state(server).credit;
         if (b.letters.isEmpty()) return;
+        b.letters.removeIf(l -> l.owner().length() != 36); // dlžník nie je hráč (magnát)
         for (CreditBook.Letter l : List.copyOf(b.letters)) {
             if (!(server.getPlayerList().getPlayer(UUID.fromString(l.owner())) instanceof ServerPlayer p)) continue;
             b.letters.remove(l);

@@ -91,7 +91,15 @@ public enum TxType {
     /** Dodávka vopred: záloha, vrátenie, prepadnutie a platba za tovar. */
     FORWARD,
     /** Výmena na zmluvnom stole medzi dvoma hráčmi. */
-    CONTRACT;
+    CONTRACT,
+    /** Predaj a predplatné novín. */
+    PRESS_SALE,
+    /** Inzerát alebo plagát: firma → vydavateľ. */
+    ADVERT,
+    /** Papier, atrament a mestský náklad novín. */
+    PRESS_COST,
+    /** Zásah operátora cisárskou pečaťou: peniaze vydá alebo stiahne centrálna banka. */
+    OPERATOR;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

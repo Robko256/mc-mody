@@ -23,7 +23,6 @@ import sk.realms.economy.menu.CommerceMenu;
 /** Bloky míľnika 3 (docs/economy/33): pult predajne, brána súkromného trhoviska a zmluvný stôl. Model nesie stredná časť. */
 public abstract class CommercePanel extends PanelBlock implements EntityBlock {
     /** Poloha časti v svete (pre testy a scénu snímok). */
-    public BlockPos pos(BlockPos origin, Direction facing, int part) { return partPos(origin, facing, part, cols()); }
 
     private final CommerceMenu.Kind kind;
 

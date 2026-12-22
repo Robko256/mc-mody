@@ -41,6 +41,17 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
     public record Order(long id, String name, boolean npc, boolean buy, long shares, long day, long doneDay, int refusal, long amount, long fee) {
     }
 
+    /** Vlastník akcií ako slovo ({@link sk.realms.economy.power.Words}) a počet akcií. */
+    public record Slice(String word, long shares) {
+    }
+
+    /**
+     * Ponuka na prevzatie mojej firmy: kto a za koľko (centy za akciu), dokedy, ako sú akcie rozdelené (ja, kupujúci, domácnosti, fondy
+     * a ostatní), koľko mi chýba na väčšinu a za koľko sa to dá kúpiť, a šanca, že pomôže spojenec.
+     */
+    public record Takeover(String id, String bidder, long price, long until, List<Slice> owners, long mine, long buy, long cost, String ally, boolean asked, int help) {
+    }
+
     public static final class View {
         /** Otvorené z maklérskej knihy (obchody idú cez makléra na ďalší deň). */
         public boolean remote;
@@ -65,6 +76,9 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public List<Stock> stocks = new ArrayList<>();
         public List<Fund> funds = new ArrayList<>();
         public List<Firm> firms = new ArrayList<>();
+        public List<Takeover> takeovers = new ArrayList<>();
+        /** Od akého podielu musí kupujúci ponúknuť rovnakú cenu všetkým. */
+        public int offerBps;
         public String message = "";
         public long messageAmount;
         public boolean messageOk;

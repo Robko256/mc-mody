@@ -52,6 +52,7 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
     protected int rows() { return ROWS; }
 
     public final int parts() { return cols() * rows(); }
+    public final BlockPos pos(BlockPos origin, Direction facing, int part) { return partPos(origin, facing, part, cols()); }
 
     /** Spodný stred – miesto, kam hráč tabuľu položil. */
     public final int origin() { return cols() / 2; }

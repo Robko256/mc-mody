@@ -92,6 +92,11 @@ public final class ShopBook {
     /** Dobré meno NPC firiem. */
     public Map<String, Double> npcNames = new LinkedHashMap<>();
 
+    /** Kto predáva reklamu; bez vydavateľstiev mesto (plagáty a vyvolávač). */
+    public interface AdDesk { boolean pay(Finance.Ctx c, String from, long amount); }
+
+    public transient AdDesk ads;
+
     /** Dnešné ponuky (len počas dávky). */
     private transient Map<Storefront, Line> today = new LinkedHashMap<>();
     private transient Map<Storefront, Shop> owners = new HashMap<>();
@@ -356,7 +361,7 @@ public final class ShopBook {
         long rent = r.shopRent() * s.places.size();
         long ad = r.advertCost().get(Math.min(s.advert, r.advertCost().size() - 1));
         if (c.pay(TxType.SHOP_COST, account, c.cityTreasury(), rent, "shop rent")) s.running += rent;
-        boolean advertised = ad > 0 && c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert");
+        boolean advertised = ad > 0 && (ads == null ? c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert") : ads.pay(c, account, ad));
         if (advertised) s.running += ad;
         double target = advertised ? s.advert / (double) (r.advertCost().size() - 1) : 0;
         s.reach += (target - s.reach) * 0.25;
