@@ -338,6 +338,11 @@ public final class CreditBook {
         l.bank = found.isEmpty() ? sk.realms.economy.core.CommercialBank.CITY_BANK : found.getFirst().data().get("heir");
     }
 
+    /** Dlžník prestane splácať a banka siahne na zástavu hneď (rozhodol operátor). */
+    public void forceDefault(Ctx c, Loan l) {
+        if (l.status == Loan.ACTIVE) seize(c, l, entries.computeIfAbsent(l.borrower, k -> new Entry()));
+    }
+
     /** Po 14 dňoch: banka predá zástavu, siahne na účet a zvyšok odpíše; dlžník ho ďalej dlhuje. */
     private void seize(Ctx c, Loan l, Entry e) {
         NpcBank bank = c.npc().bank(l.bank);

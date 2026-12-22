@@ -1,6 +1,7 @@
 package sk.realms.economy.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.invest.InvestRules;
 
 /**
@@ -54,8 +55,8 @@ public final class BurzaConfig {
     /** Pravidlá z configu (bez načítaného configu predvolené). */
     public static InvestRules rules() {
         if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
-        return new InvestRules(SPREAD.get(), EVENT_CHANCE.get(), CRISIS_CHANCE.get(), MARKET_HOLD.get(), LISTING_FEE.get(),
+        return new InvestRules(SPREAD.get(), Tuning.get("exchange.event", EVENT_CHANCE.get()), Tuning.get("exchange.crisis", CRISIS_CHANCE.get()), MARKET_HOLD.get(), Tuning.get("exchange.fee", LISTING_FEE.get()),
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),
-                NPC_INVEST.get());
+                Tuning.get("people.invest", NPC_INVEST.get()));
     }
 }

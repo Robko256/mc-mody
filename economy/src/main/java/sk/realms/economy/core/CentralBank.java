@@ -29,6 +29,8 @@ public final class CentralBank {
     }
 
     public int baseRateBps() { return baseRateBps; }
+    /** Zásah operátora; ďalšia pravidelná kontrola sadzby pokračuje od novej hodnoty. */
+    public void setBaseRate(int bps) { baseRateBps = Math.max(0, bps); }
     public long windowIndex() { return windowIndex; }
     public Map<String, Integer> soldInWindow() { return soldInWindow; }
     public Map<String, long[]> windowStats() { return windowStats; }

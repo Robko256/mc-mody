@@ -26,9 +26,21 @@ public final class CommerceState {
     public MarketEvents events = new MarketEvents();
     public FairPrice fair = new FairPrice();
 
+    /** Ako noviny a operátor menia dopyt po tovare (1 = bežný); dodá ho míľnik 4. */
+    public transient java.util.function.BiFunction<String, Long, Double> demand;
+
+    private CityMarket.Supply supply() {
+        CityMarket.Supply base = events.supply();
+        if (demand == null) return base;
+        return (good, day) -> {
+            CityMarket.Change x = base.at(good, day);
+            return new CityMarket.Change(x.supply(), x.demand() * demand.apply(good, day), x.shock());
+        };
+    }
+
     /** Napojí predajne, trhoviská a udalosti na NPC ekonomiku a trh (lacné, len odkazy). */
     public void wire(Supplier<Finance.Ctx> ctx, CommerceRules rules, sk.realms.economy.core.EconomyState economy, sk.realms.economy.npc.NpcEconomy npc) {
-        economy.market().setSupply(events.supply());
+        economy.market().setSupply(supply());
         economy.market().setFundInflation(fair::inflationBps);
         economy.companies().setStocked(id -> shops.shops.containsKey(id) && shops.shops.get(id).stock() > 0);
         npc.setShops(port(ctx, rules));

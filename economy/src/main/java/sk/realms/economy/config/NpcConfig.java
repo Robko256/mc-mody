@@ -3,6 +3,7 @@ package sk.realms.economy.config;
 import java.util.ArrayList;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.economy.npc.NpcRules;
 
@@ -58,7 +59,7 @@ public final class NpcConfig {
     /** Pravidlá z configu (bez načítaného configu predvolené). */
     public static NpcRules rules() {
         NpcRules r = NpcRules.defaults();
-        if (!SPEC.isLoaded()) return r;
+        if (!SPEC.isLoaded()) return tuned(r);
         for (int i = 0; i < 3; i++) {
             r.households[i] = HOUSEHOLDS[i].get();
             r.wage[i] = WAGE[i].get();
@@ -72,6 +73,12 @@ public final class NpcConfig {
         banks.set(0, new NpcRules.BankDefaults(city.id(), CITY_DEPOSIT_RATE.get(), city.loanRateBps(), CITY_NETWORK.get(), city.reputation(), city.capital()));
         banks.set(1, new NpcRules.BankDefaults(merchant.id(), MERCHANT_DEPOSIT_RATE.get(), merchant.loanRateBps(), MERCHANT_NETWORK.get(), merchant.reputation(), merchant.capital()));
         r.banks = List.copyOf(banks);
+        return tuned(r);
+    }
+
+    /** Mzdy, ktoré prepísal operátor. */
+    private static NpcRules tuned(NpcRules r) {
+        for (int i = 0; i < 3; i++) r.wage[i] = Tuning.get("people.wage." + i, r.wage[i]);
         return r;
     }
 }

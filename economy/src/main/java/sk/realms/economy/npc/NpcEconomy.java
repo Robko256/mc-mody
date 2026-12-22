@@ -1050,7 +1050,7 @@ public final class NpcEconomy {
             int scarcity = f.scarcityBps() + (short_ ? 200 : -200);
             if (f.style() == FirmStyle.SPECULATIVE) scarcity += (int) Math.round((rnd.nextDouble() * 2 - 1) * 150);
             f.setScarcity(Math.max(0, Math.min(3_000, scarcity)));
-            f.setPrice(fairPrice(rules, f, miningPrice));
+            f.setPrice(step(rules, fairPrice(rules, f, miningPrice) * (BPS - Math.max(0, Math.min(8_000, priceCut.applyAsInt(f)))) / BPS));
         }
     }
 
@@ -1063,6 +1063,34 @@ public final class NpcEconomy {
     }
 
     // ---------------------------------------------------------------- banky
+
+    // ---------------------------------------------------------------- noviny, magnáti a pečať operátora (míľnik 4)
+
+    private java.util.function.ToIntFunction<NpcFirm> priceCut = f -> 0;
+
+    /** Cenová vojna: o koľko bázických bodov firma dnes predáva pod svojou cenou. */
+    public void setPriceCut(java.util.function.ToIntFunction<NpcFirm> f) { priceCut = f == null ? x -> 0 : f; }
+
+    /** Posun dobrého mena banky (správa v novinách, zásah operátora). */
+    public void setReputation(NpcBank b, int value) { b.setReputation(value); }
+
+    /** Ľudia začnú vyberať vklady z tejto banky. */
+    public void startPanic(NpcBank b, int days) { if (b.active()) b.setPanicDays(Math.max(b.panicDays(), days)); }
+
+    public void setWorkers(NpcFirm f, int n) { if (f.active()) f.setWorkers(Math.max(1, n)); }
+
+    public void setPrice(NpcFirm f, long centi) { if (f.active()) f.setPrice(centi); }
+
+    public void setDepositRate(NpcBank b, int bps) { if (!b.isPlayer()) b.setDepositRate(bps); }
+
+    /** Okamžitý krach firmy so všetkými bežnými následkami (veritelia, vlastníci, banka). */
+    public void crash(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, NpcFirm f, long day) {
+        if (!f.active()) return;
+        Map<String, Long> cash = new HashMap<>();
+        for (NpcFirm x : firms) cash.put(x.accountId(), ledger.balance(x.accountId()));
+        for (NpcBank b : banks) cash.put(b.accountId(), ledger.balance(b.accountId()));
+        closeFirm(ledger, events, cb, rules, f, day, cash);
+    }
 
     /** Je banka v panike? (Nízka reputácia alebo rezervy pod povinnou časťou vkladov.) */
     public boolean panic(NpcBank b) { return b.active() && b.panicDays() > 0; }
@@ -1452,6 +1480,13 @@ public final class NpcEconomy {
             if (investor == null || cash.get(g.accountId()) > cash.get(investor.accountId())) investor = g;
         }
         if (investor == null || cash.get(investor.accountId()) < rules.foundingCapital * 2) return;
+        NpcFirm firm = found(ledger, events, rules, day, best, investor.accountId(), rules.foundingCapital, bestShortage);
+        if (firm != null) cash.merge(investor.accountId(), -rules.foundingCapital, Long::sum);
+    }
+
+    /** Založí NPC firmu za peniaze jedného účtu (najbohatší alebo magnát); {@code null}, ak nemá peniaze alebo je mesto plné. */
+    public NpcFirm found(Ledger ledger, EventJournal events, NpcRules rules, long day, Sector best, String investor, long capital, long bestShortage) {
+        if (activeFirms().size() >= rules.cityFirmLimit() || ledger.balance(investor) < capital) return null;
         NpcBank lender = null;
         for (NpcBank b : banks) if (b.active() && (lender == null || b.loanRateBps() < lender.loanRateBps())) lender = b;
         long no = nextFirmNo++;
@@ -1463,17 +1498,17 @@ public final class NpcEconomy {
         firm.setPrice(fairPrice(rules, firm, avgPrice(Sector.MINING, null, null)));
         if (registry != null) register(firm, day);
         ledger.openAccount(firm.accountId(), AccountKind.COMPANY, "", firm.nameKey(), day);
-        TxResult result = ledger.transfer(TxType.COMPANY_CAPITAL, investor.accountId(), firm.accountId(), rules.foundingCapital,
+        TxResult result = ledger.transfer(TxType.COMPANY_CAPITAL, investor, firm.accountId(), capital,
                 "npc founding " + firm.id(), "npc-found:" + city + ":" + no, day, day * 24_000L);
         if (!result.ok()) {
             firm.close();
-            return;
+            return null;
         }
-        cash.merge(investor.accountId(), -rules.foundingCapital, Long::sum);
-        firm.owners().put(investor.accountId(), BPS);
-        events.record(day, "npc_firm_founded", EventVisibility.PUBLIC, firm.accountId(), rules.foundingCapital, Map.of(
+        firm.owners().put(investor, BPS);
+        events.record(day, "npc_firm_founded", EventVisibility.PUBLIC, firm.accountId(), capital, Map.of(
                 "firm", firm.id(), "sector", best.key(), "founder", founder, "style", style.key(),
                 "shortage_bps", Long.toString(bestShortage)));
+        return firm;
     }
 
     /**
