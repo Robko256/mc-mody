@@ -466,6 +466,7 @@ public final class PowerService {
         v.licenseFee = r.licenseFee();
         v.licenseReach = r.licenseReach();
         v.people = PressBook.population(c, r);
+        v.cityReachBps = PressBook.reachBps(c, s.press.city());
         if (x == null) {
             for (Company co : CompanyService.companiesOf(p)) if (co.active() && co.type() == CompanyType.PUBLISHER) v.firms.add(new PowerSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));
             return;
@@ -491,7 +492,6 @@ public final class PowerService {
         v.ready = x.ready;
         v.books = x.last;
         v.reachBps = PressBook.reachBps(c, x);
-        v.cityReachBps = PressBook.reachBps(c, s.press.city());
         v.trustBps = (int) Math.round(x.trust * 10_000);
         v.qualityBps = (int) Math.round(s.press.quality(c, x) * 10_000);
         v.networkBps = (int) Math.round(PressBook.network(x) * 10_000);

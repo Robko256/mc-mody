@@ -70,7 +70,7 @@ public class PressScreen extends PowerScreen {
                 if (s != null) main = primary(PW, tr(v.ready ? "print_change" : "print"), () -> send(PowerRequest.PRINT, "", comment(view()), 0, chosen(view()).id));
             }
             case TAB_ADS, TAB_SALES -> {
-                amountBox(LX0, 121, 92, 6);
+                amountBox(LX0, 126, 92, 6);
                 // Druhá cena na záložke má akciu hneď za prvou (PRICE, SUBSCRIPTION a AD_PRICE, POSTER_PRICE).
                 main = primary(PW, Component.empty(), () -> send((tab() == TAB_ADS ? PowerRequest.AD_PRICE : PowerRequest.PRICE) + which, "", 0, 0, amount()));
             }
@@ -122,7 +122,7 @@ public class PressScreen extends PowerScreen {
             two(g, 65 + i * 25, f.name(), tr("firm_kind").getString(), money(f.balance()), "", Ui.INK, Ui.INK, i == Math.min(firm, v.firms.size() - 1), () -> pick(() -> firm = at));
         }
         label(g, tr("how"), RX0, Ui.RTOP);
-        for (int i = 0, y = 35; i < 4; i++) y += Ui.wrap(g, font, tr("how." + i, percent(v.cityReachBps)), RX0, y, PW, Ui.INK, 4) + 6;
+        for (int i = 0, y = 35; i < 4; i++) y += Ui.wrap(g, font, tr("how." + i, whole(v.cityReachBps)), RX0, y, PW, Ui.INK, 4) + 6;
     }
 
     // ---------------------------------------------------------------- vydanie
@@ -159,10 +159,10 @@ public class PressScreen extends PowerScreen {
             right(g, tr("row.wages"), minus(b.wages), 106, Ui.RED);
         }
         Ui.rule(g, RX0, RX1, 121);
-        right(g, tr("reach"), percent(v.reachBps), 126, Ui.INK);
+        right(g, tr("reach"), whole(v.reachBps), 126, Ui.INK);
         Ui.bar(g, RX0, 139, PW, 9, v.reachBps / 10_000.0, Ui.GREEN);
-        right(g, tr("trust"), percent(v.trustBps / 100 * 100), 153, Ui.INK);
-        Ui.wrap(g, font, tr("city", money(v.cityPrice), percent(v.cityReachBps / 100 * 100)), RX0, 168, PW, Ui.INK_SOFT, 3);
+        right(g, tr("trust"), whole(v.trustBps), 153, Ui.INK);
+        Ui.wrap(g, font, tr("city", money(v.cityPrice), whole(v.cityReachBps)), RX0, 168, PW, Ui.INK_SOFT, 3);
     }
 
     // ---------------------------------------------------------------- inzeráty a predaj
@@ -174,25 +174,25 @@ public class PressScreen extends PowerScreen {
             int at = i;
             two(g, 64 + i * 24, tr("price." + key[i]).getString(), tr("price." + key[i] + ".sub").getString(), money(price(v, tab, i)), "", Ui.INK, Ui.INK, i == which, () -> pick(() -> which = at));
         }
-        label(g, tr("price." + key[which] + ".new"), LX0, 111);
+        label(g, tr("price." + key[which] + ".new"), LX0, 115);
     }
 
     private void ads(GuiGraphicsExtractor g, View v) {
         PressBook.Books b = v.books;
         prices(g, v, TAB_ADS, "ad", "poster");
-        Ui.rule(g, LX0, LX1, 144);
-        Ui.wrap(g, font, tr("ads.note"), LX0, 150, PW, Ui.INK_SOFT, 6);
+        Ui.rule(g, LX0, LX1, 148);
+        Ui.wrap(g, font, tr("ads.note"), LX0, 154, PW, Ui.INK_SOFT, 6);
         label(g, tr("ads.last"), RX0, Ui.RTOP);
         big(g, money(b.adverts + b.posters + b.shopAdverts), tr("per_issue"), 33, Ui.INK);
-        right(g, tr("ads.sold"), percent(b.adCount * 10_000L / PressBook.AD_SLOTS), 58, b.adCount > 0 ? Ui.INK : Ui.RED);
+        right(g, tr("ads.sold"), whole(b.adCount * 10_000L / PressBook.AD_SLOTS), 58, b.adCount > 0 ? Ui.INK : Ui.RED);
         right(g, tr("ads.money"), money(b.adverts), 70, Ui.INK);
         int boards = (int) v.places.stream().filter(Place::board).count();
-        right(g, tr("posters.sold"), percent(b.posterCount * 10_000L / Math.max(1, boards * PressBook.POSTERS)), 82, b.posterCount > 0 ? Ui.INK : Ui.RED);
+        right(g, tr("posters.sold"), whole(b.posterCount * 10_000L / Math.max(1, boards * PressBook.POSTERS)), 82, b.posterCount > 0 ? Ui.INK : Ui.RED);
         right(g, tr("posters.money"), money(b.posters), 94, Ui.INK);
         right(g, tr("ads.shops"), money(b.shopAdverts), 106, Ui.INK);
         Ui.rule(g, RX0, RX1, 121);
         right(g, tr("ads.seen"), Integer.toString(b.sold + b.subscribers), 126, Ui.INK);
-        right(g, tr("trust"), percent(v.trustBps / 100 * 100), 138, Ui.INK);
+        right(g, tr("trust"), whole(v.trustBps), 138, Ui.INK);
         String why = b.day < 0 ? "none" : b.adCount == 0 ? "empty" : boards == 0 ? "no_board" : "full";
         Ui.wrap(g, font, tr("ads.why." + why), RX0, 153, PW, Ui.INK_SOFT, 4);
     }
@@ -200,11 +200,11 @@ public class PressScreen extends PowerScreen {
     private void sales(GuiGraphicsExtractor g, View v) {
         PressBook.Books b = v.books;
         prices(g, v, TAB_SALES, "copy", "sub");
-        Ui.rule(g, LX0, LX1, 144);
+        Ui.rule(g, LX0, LX1, 148);
         long stands = v.places.stream().filter(x -> !x.board()).count();
-        left(g, tr("stands"), Long.toString(stands), 150, stands > 0 ? Ui.INK : Ui.RED);
-        left(g, tr("boards"), Long.toString(v.places.size() - stands), 162, Ui.INK);
-        Ui.wrap(g, font, tr("places.note"), LX0, 177, PW, Ui.INK_SOFT, 4);
+        left(g, tr("stands"), Long.toString(stands), 154, stands > 0 ? Ui.INK : Ui.RED);
+        left(g, tr("boards"), Long.toString(v.places.size() - stands), 166, Ui.INK);
+        Ui.wrap(g, font, tr("places.note"), LX0, 181, PW, Ui.INK_SOFT, 4);
         label(g, tr("sales.last"), RX0, Ui.RTOP);
         big(g, Integer.toString(b.sold + b.subscribers), tr("sales.copies"), 33, Ui.INK);
         right(g, tr("sales.stand"), Integer.toString(b.sold), 58, Ui.INK);
@@ -214,14 +214,14 @@ public class PressScreen extends PowerScreen {
         label(g, tr("sales.chart"), RX0, 102);
         if (v.reach.size() > 1) Ui.lineChart(g, v.reach.stream().map(Integer::longValue).toList(), RX0, 114, RX1, 162, Ui.GREEN, false);
         else Ui.wrap(g, font, tr("sales.chart_later"), RX0, 116, PW, Ui.INK_SOFT, 3);
-        right(g, tr("reach"), percent(v.reachBps), 170, Ui.INK);
-        right(g, tr("reach_city"), percent(v.cityReachBps), 182, Ui.INK_SOFT);
+        right(g, tr("reach"), whole(v.reachBps), 170, Ui.INK);
+        right(g, tr("reach_city"), whole(v.cityReachBps), 182, Ui.INK_SOFT);
     }
 
     // ---------------------------------------------------------------- redakcia
 
     private void trait(GuiGraphicsExtractor g, int y, String key, int bps, String note) {
-        left(g, tr(key), percent(bps / 100 * 100), y, Ui.INK);
+        left(g, tr(key), whole(bps), y, Ui.INK);
         Ui.bar(g, LX0, y + 12, PW, 8, bps / 10_000.0, Ui.GREEN);
         Ui.text(g, font, note, LX0, y + 22, PW, Ui.INK_SOFT);
     }
@@ -236,7 +236,7 @@ public class PressScreen extends PowerScreen {
         Ui.title(g, font, tr(v.license ? "license.has" : "license.none"), RX0, 33, PW, v.license ? Ui.GREEN : Ui.INK);
         Ui.wrap(g, font, tr("license.what"), RX0, 54, PW, Ui.INK, 5);
         Ui.rule(g, RX0, RX1, 113);
-        right(g, tr("license.reach", percent(v.licenseReach)), percent(v.reachBps), 118, v.reachBps >= v.licenseReach ? Ui.GREEN : Ui.RED);
+        right(g, tr("license.reach", whole(v.licenseReach)), whole(v.reachBps), 118, v.reachBps >= v.licenseReach ? Ui.GREEN : Ui.RED);
         right(g, tr("license.fee"), money(v.licenseFee), 130, Ui.INK);
         right(g, tr("account"), money(v.firms.getFirst().balance()), 142, Ui.INK);
         Ui.wrap(g, font, tr(v.early ? "license.early" : v.license ? "license.no_cote" : "license.later"), RX0, 158, PW, v.early ? Ui.GREEN : Ui.INK_SOFT, 3);

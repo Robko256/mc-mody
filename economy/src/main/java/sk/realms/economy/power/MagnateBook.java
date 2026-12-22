@@ -343,7 +343,7 @@ public final class MagnateBook {
         long n = Math.min(Math.min(120, cash * 35 / Math.max(1, best.price)), c.invest().shares(c.investCtx(), best, InvestMarket.MARKET_ACCOUNT));
         if (n < 3 || !c.invest().buy(c.investCtx(), m.account(), best.id, n).ok()) return false;
         long now = before + n;
-        tell(c, m, "magnate_buys", now >= 250 ? 2 : 1, "firm:" + best.id, 1, m.word(), Words.listing(c, best), Words.percent(now * 10));
+        tell(c, m, "magnate_buys", now >= 250 ? 2 : 1, "firm:" + best.id, 1, m.word(), Words.listing(c, best), Words.whole(now * 10));
         if (over(r, before, now)) start(c, r, m.account(), best, m);
         return true;
     }
@@ -386,7 +386,7 @@ public final class MagnateBook {
         NpcFirm f = mine.get(c.random().nextInt(mine.size()));
         int cut = 1_200 + c.random().nextInt(1_300);
         wars.put(f.id(), new War(cut, c.day() + 4 + c.random().nextInt(6), m.id));
-        tell(c, m, "magnate_war", 2, "firm:" + f.id(), -1, m.word(), Words.firm(f), Words.percent(cut / 100 * 100L));
+        tell(c, m, "magnate_war", 2, "firm:" + f.id(), -1, m.word(), Words.firm(f), Words.whole(cut / 100 * 100L));
         return true;
     }
 
@@ -567,7 +567,7 @@ public final class MagnateBook {
         if (b.forced > 0) PowerState.operatorMoney(c, b.bidder, Math.max(0, take * b.price / 100 + 1 - c.ledger().balance(b.bidder)));
         pull(c, l, b.bidder, take, b.price);
         control(c, l, b.bidder);
-        tell(c, m, "takeover_won", 3, "firm:" + l.id, 0, who, Words.listing(c, l), Words.percent((mine + take) * 10));
+        tell(c, m, "takeover_won", 3, "firm:" + l.id, 0, who, Words.listing(c, l), Words.whole((mine + take) * 10));
     }
 
     /** Domácnosti a trh predajú kupujúcemu za jeho cenu. */
@@ -638,7 +638,7 @@ public final class MagnateBook {
         long n = Math.min(Math.min(200, free(c, l)), c.ledger().balance(best.account()) * 60 / Math.max(1, l.price));
         if (n < 5 || !c.invest().buy(c.investCtx(), best.account(), l.id, n).ok()) return Result.no(Refusal.REFUSED);
         best.like(player, -5);
-        tell(c, best, "takeover_ally", 2, "firm:" + l.id, 0, best.word(), Words.listing(c, l), Words.percent(n * 10));
+        tell(c, best, "takeover_ally", 2, "firm:" + l.id, 0, best.word(), Words.listing(c, l), Words.whole(n * 10));
         return Result.ok(n);
     }
 
@@ -670,7 +670,7 @@ public final class MagnateBook {
             bids.remove(listing);
             control(c, l, b.bidder);
             Magnate m = byAccount(b.bidder);
-            tell(c, m, "takeover_won", 3, "firm:" + l.id, 0, m == null ? Words.text(c.ledger().account(b.bidder).name()) : m.word(), Words.listing(c, l), Words.percent(holds(c, all.finance(), l, b.bidder) * 10));
+            tell(c, m, "takeover_won", 3, "firm:" + l.id, 0, m == null ? Words.text(c.ledger().account(b.bidder).name()) : m.word(), Words.listing(c, l), Words.whole(holds(c, all.finance(), l, b.bidder) * 10));
         }
         return Result.ok(cost);
     }

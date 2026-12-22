@@ -56,7 +56,13 @@ public class SealScreen extends PowerScreen {
     // ---------------------------------------------------------------- výber (volá ho aj scenár snímok)
 
     public void pickCategory(int c) { pick(() -> { category = c; page = 0; }); }
-    public void pickNumber(String id) { pick(() -> number = id); }
+    public void pickNumber(String id) {
+        pick(() -> {
+            number = id;
+            List<Num> l = view().numbers.get(category);
+            for (int i = 0; i < l.size(); i++) if (l.get(i).id().equals(id)) page = i / ROWS;
+        });
+    }
     public void pickTarget(String id) { pick(() -> { target = id; fate = -1; choosing = false; page = 0; }); }
     public void pickFate(int i) { pick(() -> { fate = i; choosing = false; page = 0; }); }
     public void choose() { pick(() -> { choosing = true; page = 0; }); }
@@ -358,7 +364,7 @@ public class SealScreen extends PowerScreen {
         for (int i = 0; i < rows && p * rows + i < v.secrets.size(); i++) {
             Row r = v.secrets.get(p * rows + i);
             String value = secret(r.value());
-            Ui.text(g, font, word(r.word()), LX0, 65 + i * 12, PW - Ui.width(font, value, Ui.BOLD) - 5, Ui.INK_SOFT);
+            Ui.text(g, font, secretName(r), LX0, 65 + i * 12, PW - Ui.width(font, value, Ui.BOLD) - 5, Ui.INK_SOFT);
             Ui.boldRight(g, font, value, LX1, 65 + i * 12, r.changeBps() == PressBook.FLAT ? Ui.INK : color(r.changeBps()));
         }
         label(g, tr("info.how"), RX0, Ui.RTOP);
@@ -366,12 +372,18 @@ public class SealScreen extends PowerScreen {
         for (int i = 0; i < 4; i++) y += Ui.wrap(g, font, tr("info." + i), RX0, y, PW, i == 3 ? Ui.STAMP : Ui.INK, 5) + 6;
     }
 
+    /** Pri magnátovi aj druh ťahu ({@code h:}), aby vpravo ostala len hodina. */
+    private String secretName(Row r) {
+        int cut = r.value().indexOf('|');
+        return r.value().startsWith("h:") && cut > 0 ? word(r.word()) + ": " + power("power.move." + r.value().substring(2, cut)).getString() : word(r.word());
+    }
+
     /** {@code d:} dni udalosti, {@code h:} druh ťahu a hodina, inak bežné slovo. */
     private String secret(String w) {
         int cut = w.indexOf('|');
         if (cut < 0 || !w.startsWith("d:") && !w.startsWith("h:")) return word(w);
         String a = w.substring(2, cut), b = w.substring(cut + 1);
-        return w.startsWith("d:") ? tr("info.days", a, b).getString() : tr("info.hour", power("power.move." + a), b).getString();
+        return w.startsWith("d:") ? tr("info.days", a, b).getString() : tr("info.hour", b).getString();
     }
 
     // ---------------------------------------------------------------- denník
@@ -383,7 +395,7 @@ public class SealScreen extends PowerScreen {
 
     private static String title(SealBook.Entry e) { return e.number.isEmpty() ? power(e.word).getString() : name(e.word, e.subject); }
 
-    private String after(SealBook.Entry e) { return !e.number.isEmpty() ? value(e.unit, e.after) : e.strength > 0 ? tr("strength." + e.strength).getString().toLowerCase(java.util.Locale.ROOT) : ""; }
+    private String after(SealBook.Entry e) { return !e.number.isEmpty() ? value(e.unit, e.after) : e.strength > 0 ? tr("strength.of." + e.strength).getString() : ""; }
 
     private void log(GuiGraphicsExtractor g, View v) {
         if (v.log.isEmpty()) {

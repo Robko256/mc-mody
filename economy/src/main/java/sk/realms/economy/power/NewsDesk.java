@@ -59,7 +59,7 @@ final class NewsDesk {
         if (best.isEmpty()) return;
         long was = before(c, best), now = market.mid(best, c.marketRules());
         book.add(c.day(), now > was ? "price_up" : "price_down", "market", move > 0.35 ? 3 : 2, "good:" + best, now > was ? -1 : 1,
-                Words.item(best), Words.money(was / 100), Words.money(now / 100), Words.percent(Math.round(Math.abs(now / (double) was - 1) * 10_000)));
+                Words.item(best), Words.money(was / 100), Words.money(now / 100), Words.whole(Math.round(Math.abs(now / (double) was - 1) * 10_000)));
     }
 
     private static void story(PressBook book, Finance.Ctx c, PowerState all, EconomicEvent e) {
@@ -77,17 +77,17 @@ final class NewsDesk {
             }
             case "npc_firm_founded" -> { if (f != null) book.add(day, type, "city", 1, target, 1, firm, Words.key("npc.sector." + f.sector().key())); }
             case "npc_firm_bankrupt" -> { if (f != null) book.add(day, type, "exchange", 3, target, -1, firm, Words.bank(b), Words.money(e.amount())); }
-            case "npc_firm_distress" -> { if (f != null) book.add(day, type, "exchange", 2, target, -1, firm, Words.text(d.getOrDefault("laid_off", "0")), Words.money(num(d.get("debt")))); }
+            case "npc_firm_distress" -> { if (f != null && !book.told(day, type, target)) book.add(day, type, "exchange", 2, target, -1, firm, Words.text(d.getOrDefault("laid_off", "0"))); }
             case "npc_firm_week" -> {
                 if (f == null || f.lastWeekRevenue() <= 0 || Math.abs(e.amount()) * 100 / f.lastWeekRevenue() < 14) return;
                 if (book.stories.stream().anyMatch(s -> s.type.startsWith("firm_") && s.day == day)) return;
                 boolean up = e.amount() > 0;
                 book.add(day, up ? "firm_profit" : "firm_loss", "exchange", 1, target, up ? 1 : -1, firm, Words.money(Math.abs(e.amount())),
-                        Words.percent(Math.abs(e.amount()) * 10_000 / f.lastWeekRevenue()));
+                        Words.whole(Math.abs(e.amount()) * 10_000 / f.lastWeekRevenue()));
             }
-            case "npc_bank_emergency", "npc_bank_rescued" -> { if (b != null) book.add(day, "bank_debts", "exchange", 3, "bank:" + b.id(), -1, Words.bank(b), Words.money(e.amount())); }
+            case "npc_bank_emergency", "npc_bank_rescued" -> { if (b != null && !book.told(day, "bank_debts", "bank:" + b.id())) book.add(day, "bank_debts", "exchange", 3, "bank:" + b.id(), -1, Words.bank(b), Words.money(e.amount())); }
             case "npc_bank_failed" -> { if (b != null) book.add(day, type, "exchange", 3, "", 0, Words.bank(b), Words.bank(c.npc().bank(d.get("heir"))), Words.money(e.amount())); }
-            case "exchange_crisis", "exchange_boom" -> book.add(day, type, "exchange", 3, "", 0, Words.percent(Math.abs(e.amount())));
+            case "exchange_crisis", "exchange_boom" -> book.add(day, type, "exchange", 3, "", 0, Words.whole(Math.abs(e.amount())));
             case "exchange_listed", "company_sold", "holding_caught", "fund_opened" -> book.add(day, type, type.startsWith("exchange") ? "exchange" : "city", 2, "", 0, name, Words.money(e.amount()));
             case "exchange_dividend" -> book.add(day, type, "exchange", 1, "", 0, name, Words.money(e.amount()));
             case "company_founded" -> { if ("PLAYER".equalsIgnoreCase(d.getOrDefault("owner_kind", "NPC"))) book.add(day, type, "city", 1, "", 0, name); }
@@ -120,7 +120,7 @@ final class NewsDesk {
     static Story quiet(PressBook book, Finance.Ctx c) {
         var h = c.npc().history();
         int work = h.isEmpty() ? 9_000 : h.getLast().employmentBps();
-        return book.add(c.day(), "quiet", "city", 1, "", 0, Words.percent(work), Words.money(c.economy().market().mid("minecraft:bread", c.marketRules()) / 100));
+        return book.add(c.day(), "quiet", "city", 1, "", 0, Words.whole(work), Words.money(c.economy().market().mid("minecraft:bread", c.marketRules()) / 100));
     }
 
     static void pages(PressBook.Issue i, Finance.Ctx c, PowerState all) {
@@ -136,10 +136,10 @@ final class NewsDesk {
         while (i.exchange.size() > 12) i.exchange.removeLast();
         var h = c.npc().history();
         if (!h.isEmpty()) {
-            i.city.add(new Row(Words.key("press.city.work"), Words.percent(h.getLast().employmentBps()), PressBook.FLAT));
+            i.city.add(new Row(Words.key("press.city.work"), Words.whole(h.getLast().employmentBps()), PressBook.FLAT));
         }
         i.city.add(new Row(Words.key("press.city.rate"), Words.percent(c.economy().centralBank().baseRateBps()), PressBook.FLAT));
-        i.city.add(new Row(Words.key("press.city.inflation"), Words.percent(market.inflationBps(7)), PressBook.FLAT));
+        i.city.add(new Row(Words.key("press.city.inflation"), Words.whole(market.inflationBps(7)), PressBook.FLAT));
         i.city.add(new Row(Words.key("press.city.treasury"), Words.money(c.ledger().balance(c.cityTreasury())), PressBook.FLAT));
         i.city.add(new Row(Words.key("press.city.firms"), Words.text(Integer.toString(c.npc().activeFirms().size())), PressBook.FLAT));
         for (NpcBank b : c.npc().banks()) if (b.active()) i.city.add(new Row(Words.bank(b), Words.percent(b.depositRateBps()), PressBook.FLAT));

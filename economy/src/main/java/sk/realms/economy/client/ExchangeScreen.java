@@ -119,6 +119,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private Firm firm() {
         List<Firm> all = firms(false);
         for (Firm f : all) if (f.id().equals(firm)) return f;
+        // Firma, o ktorú sa bojuje, má prednosť.
+        for (Firm f : all) if (view().takeovers.stream().anyMatch(t -> t.id().equals(f.id()))) return f;
         return all.isEmpty() ? null : all.getFirst();
     }
 
@@ -269,7 +271,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 if (takeover() != null) {
                     if (defence == DEFEND_DIVIDEND) amountBox(RX0, 172, 80, 9);
                     main = primary(RW, Component.empty(), this::defend);
-                    return;
+                    break;
                 }
                 amountBox(RX0, BOX_Y, 80, 9);
                 if (f.listed()) {
@@ -730,12 +732,12 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.label(g, font, tr("takeover.wants", bidder), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         long market = 0;
         for (Stock s : v.stocks) if (s.id().equals(f.id())) market = s.price();
-        int w = Ui.big(g, font, price(t.price()), RX0, 33, RW, Ui.INK);
+        int w = Ui.big(g, font, money(t.price() / 100), RX0, 33, RW, Ui.INK);
         Ui.text(g, font, tr("takeover.per_share", price(market)), RX0 + w + 7, 39, RW - w - 7, Ui.INK_SOFT);
         kv(g, tr("takeover.mine", t.mine()), money(t.mine() * t.price() / 100), RX0, RX1, 58, Ui.INK);
         kv(g, tr("takeover.until"), LedgerScreen.in(t.until() - v.day), RX0, RX1, 70, Ui.RED);
         long theirs = t.owners().get(1).shares();
-        kv(g, tr("takeover.missing"), percent(Math.max(0, Listing.SHARES / 2 + 1 - theirs) * 10_000 / Listing.SHARES), RX0, RX1, 82, Ui.INK);
+        kv(g, tr("takeover.missing"), percent(Math.ceilDiv(Math.max(0, Listing.SHARES / 2 + 1 - theirs) * 100, Listing.SHARES) * 100), RX0, RX1, 82, Ui.INK);
         Ui.rule(g, RX0, RX1, 97);
         switch (defence) {
             case DEFEND_ALLY -> {

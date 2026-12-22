@@ -367,6 +367,11 @@ public final class PressBook {
         return out;
     }
 
+    /** O tej istej veci (firma, banka, tovar) sa rovnaká správa neopakuje skôr než po troch dňoch. */
+    boolean told(long day, String type, String target) {
+        return !target.isEmpty() && stories.stream().anyMatch(s -> s.type.equals(type) && s.target.equals(target) && s.day > day - 4);
+    }
+
     public Story add(long day, String type, String topic, int strength, String target, int tone, String... args) {
         Story s = new Story();
         s.id = nextStory++;
@@ -522,6 +527,12 @@ public final class PressBook {
         for (HouseholdGroup g : groups) {
             long part = amount * Math.max(0, c.ledger().balance(g.accountId())) / money;
             if (part > 0 && c.pay(TxType.PRESS_SALE, g.accountId(), to, part, "paper")) paid += part;
+        }
+        // Zvyšok po zaokrúhlení doplatí skupina, ktorá naň má.
+        for (HouseholdGroup g : groups) {
+            if (paid >= amount) break;
+            long rest = Math.min(amount - paid, Math.max(0, c.ledger().balance(g.accountId())));
+            if (rest > 0 && c.pay(TxType.PRESS_SALE, g.accountId(), to, rest, "paper")) paid += rest;
         }
         return paid;
     }

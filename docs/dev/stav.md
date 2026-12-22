@@ -1,7 +1,7 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-22 – Fáza 2, míľnik 3: firmy a trh (vetva `claude/project-thread-0e7ie1`)
-**Stav:** naprogramované, čaká na schválenie náhľadu. Pravidlá a predpoklady: [docs/economy/33](../economy/33-faza-2-milnik-3.md), zadanie a návrhy míľnikov 4 a 5: [docs/economy/32](../economy/32-zvysok-economy-navrh.md), podvody pre všetky mody: [docs/02](../02-podvody-a-odhalenie.md).
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #20). Pravidlá a predpoklady: [docs/economy/33](../economy/33-faza-2-milnik-3.md), zadanie a návrhy míľnikov 4 a 5: [docs/economy/32](../economy/32-zvysok-economy-navrh.md), podvody pre všetky mody: [docs/02](../02-podvody-a-odhalenie.md).
 **Zmeny:** jadro `commerce/` (`ShopBook`, `PlaceBook`, `MarketEvents`, `ForwardBook`, `DealBook`, `CommerceRules`), `npc/Appeal` (výber predajne podľa 6 vlastností), svet `world/CommerceService` + `CommerceSavedData`, bloky `content/CommerceContent`, `net/Commerce*`, obrazovky `Shop/Marketplace/Forward/DealScreen`, `ShopRenderer` (predavač, zákazníci), udalosti v `MarketStallRenderer`, výnosy fondov a strop 20 % v `InvestMarket`, pevné poradie dennej dávky `EconomyService.advance`. `Ui.wrap` netrhá číslo od jednotky. Modely `tools/art/commerce_models.py`, snímky `REVIEW_SCENE=m3` (scéna `tools/review/m3_scene.py`).
 **Testy:** JUnit 138 a GameTesty (41/41, 6 nových `commerce_*`) prešli, snímky SK aj EN po 28 bez chýb a bez skrátených textov. Ručne v hre netestované.
 **Pozor:** ceny sa neladili (neskorší audit).

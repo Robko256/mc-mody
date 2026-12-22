@@ -25,6 +25,9 @@ public final class Words {
 
     public static String percent(long bps) { return "p:" + bps; }
 
+    /** Podiely a zmeny sa píšu v celých percentách; desatiny majú len úroky. */
+    public static String whole(long bps) { return percent(Math.round(bps / 100.0) * 100); }
+
     public static String item(String id) { return "i:" + id; }
 
     public static String firm(NpcFirm f) { return "f:" + f.nameKey() + "|" + f.nameArg(); }

@@ -17,7 +17,7 @@ public final class PowerText {
             case 'k' -> Component.translatable(v);
             case 'f' -> {
                 int cut = v.indexOf('|');
-                yield cut < 0 ? Component.translatable(v) : Component.translatable(v.substring(0, cut), v.substring(cut + 1));
+                yield cut < 0 ? Component.translatable(v) : Component.translatable(v.substring(0, cut), cut + 1 == v.length() ? "" : Component.translatable("realms_economy.npc.founder." + v.substring(cut + 1)));
             }
             case 'i' -> new ItemStack(MarketService.item(v)).getHoverName().copy();
             case 'm' -> CompanyService.money(number(v)).copy();

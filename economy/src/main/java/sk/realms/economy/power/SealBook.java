@@ -333,7 +333,7 @@ public final class SealBook {
             p.told = true;
             boolean up = p.target > p.from;
             all.press.add(c.day(), "fate_" + n.topic() + (up ? "_up" : "_down"), n.topic().equals("goods") ? "market" : n.topic().equals("city") || n.topic().equals("people") ? "city" : "exchange",
-                    3, target(p.number), 0, n.subject().isEmpty() ? Words.key(n.key()) : n.subject(), Words.percent(p.from == 0 ? 10_000 : Math.abs(v - p.from) * 10_000 / p.from));
+                    3, target(p.number), 0, n.subject().isEmpty() ? Words.key(n.key()) : n.subject(), Words.whole(p.from == 0 ? 10_000 : Math.abs(v - p.from) * 10_000 / p.from));
         }
         if (day >= p.days) {
             plans.remove(p);
@@ -449,7 +449,7 @@ public final class SealBook {
         }
         for (MagnateBook.Bid b : all.magnates.bids.values()) {
             Listing l = c.invest().listings.get(b.listing);
-            if (l != null) out.add(new PressBook.Row(Words.key("power.info.tendered"), Words.percent(b.tendered * 10), PressBook.FLAT));
+            if (l != null) out.add(new PressBook.Row(Words.key("power.info.tendered"), Words.whole(b.tendered * 10), PressBook.FLAT));
         }
         List<Listing> firms = new ArrayList<>(c.invest().listings.values());
         firms.sort(java.util.Comparator.comparingDouble((Listing l) -> -Math.abs(l.value / (double) Math.max(1, l.price) - 1)));
@@ -458,7 +458,7 @@ public final class SealBook {
         all.finance().holding.groups.forEach((h, g) -> g.daughters.forEach((d, x) -> {
             if (x.suspicion > 0) suspects.put(d, x.suspicion);
         }));
-        suspects.forEach((d, s) -> out.add(new PressBook.Row(Words.company(c, d), Words.percent(s * 100L), PressBook.FLAT)));
+        suspects.forEach((d, s) -> out.add(new PressBook.Row(Words.company(c, d), Words.whole(s * 100L), PressBook.FLAT)));
         return out;
     }
 }

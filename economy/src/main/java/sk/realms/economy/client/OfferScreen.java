@@ -42,7 +42,7 @@ public class OfferScreen extends PowerScreen {
         left(g, tr("workers"), Integer.toString(o.workers()), 120, Ui.INK);
         Ui.rule(g, LX0, LX1, 135);
         Ui.wrap(g, font, tr("what"), LX0, 141, PW, Ui.INK_SOFT, 6);
-        label(g, power("press.nature." + o.nature() + ".title"), RX0, Ui.RTOP);
+        label(g, power("press." + natureKey(o.magnate(), o.nature()) + ".title"), RX0, Ui.RTOP);
         Ui.title(g, font, power("magnate." + o.magnate()), RX0, 33, PW, Ui.INK);
         Ui.wrap(g, font, tr("says." + o.nature()), RX0, 54, PW, Ui.INK, 4);
         Ui.rule(g, RX0, RX1, 102);

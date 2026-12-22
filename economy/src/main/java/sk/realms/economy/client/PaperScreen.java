@@ -25,7 +25,8 @@ import sk.realms.economy.world.PowerText;
 public class PaperScreen extends PowerScreen {
     public static final int TAB_FRONT = 0, TAB_MARKET = 1, TAB_EXCHANGE = 2, TAB_CITY = 3, TAB_RANKING = 4;
     private static final int RANKS = 4;
-    private int rank;
+    /** −1 = najvyšší iný než ja. */
+    private int rank = -1;
     private int page;
     private boolean asking;
     private int kind;
@@ -63,7 +64,7 @@ public class PaperScreen extends PowerScreen {
         });
     }
 
-    private Rank rank(View v) { return v.issue == null ? null : at(v.issue.ranking, rank); }
+    private Rank rank(View v) { return v.issue == null ? null : at(v.issue.ranking, rank < 0 ? firstOther(v.issue.ranking, v.me) : rank); }
 
     private Partner partner(View v) {
         Rank r = rank(v);
@@ -129,7 +130,9 @@ public class PaperScreen extends PowerScreen {
     private void front(GuiGraphicsExtractor g, View v) {
         PressBook.Issue i = v.issue;
         Engraving.draw(g, i.head.type, i.head.topic, LX0, 53, LX1, 108);
-        Ui.title(g, font, PowerText.story(i.head, "title"), LX0, 112, PW, Ui.INK);
+        Component title = PowerText.story(i.head, "title");
+        if (Ui.width(font, title.getString(), Ui.TITLE) <= PW) Ui.title(g, font, title, LX0, 112, PW, Ui.INK);
+        else Ui.bold(g, font, title, LX0, 114, PW, Ui.INK);
         Ui.wrap(g, font, PowerText.story(i.head, "body"), LX0, 130, PW, Ui.INK, 6);
         Ui.wrap(g, font, PowerText.story(i.head, "why"), LX0, 200, PW, Ui.INK_SOFT, 2);
         int y;
@@ -178,7 +181,7 @@ public class PaperScreen extends PowerScreen {
         int y = 53;
         for (Row r : rows.stream().limit(13).toList()) {
             String c = change && r.changeBps() != PressBook.FLAT ? change(r.changeBps() / 100 * 100) : "";
-            Ui.text(g, font, word(r.word()), LX0, y, change ? 90 : PW - Ui.width(font, word(r.value()), Ui.BOLD) - 5, Ui.INK);
+            Ui.text(g, font, word(r.word()), LX0, y, change ? PW - 47 - Ui.width(font, word(r.value()), Ui.BOLD) : PW - Ui.width(font, word(r.value()), Ui.BOLD) - 5, Ui.INK);
             Ui.boldRight(g, font, word(r.value()), change ? LX1 - 42 : LX1, y, Ui.INK);
             if (change) Ui.textRight(g, font, c, LX1, y, color(r.changeBps() / 100));
             y += 13;
@@ -209,8 +212,8 @@ public class PaperScreen extends PowerScreen {
             int at = p * RANKS + i;
             Rank r = all.get(at);
             boolean me = r.account.equals(v.me);
-            two(g, 53 + i * 26, (at + 1) + ". " + (me ? tr("you").getString() : word(r.word)), tr(me ? "your_wealth" : r.nature.isEmpty() ? "player" : "nature." + r.nature).getString(), money(r.wealth),
-                    tr("trend." + (r.trend + 1)).getString(), me ? Ui.STAMP : Ui.INK, color(r.trend), at == Math.min(rank, all.size() - 1), () -> pickRank(at));
+            two(g, 53 + i * 26, (at + 1) + ". " + (me ? tr("you").getString() : word(r.word)), tr(me ? "your_wealth" : r.nature.isEmpty() ? "player" : natureKey(r.account, r.nature)).getString(), money(r.wealth),
+                    tr("trend." + (r.trend + 1)).getString(), me ? Ui.STAMP : Ui.INK, color(r.trend), r == rank(v), () -> pickRank(at));
         }
         Ui.rule(g, LX0, LX1, 169);
         if (v.offers.isEmpty()) Ui.wrap(g, font, tr("ranking.note"), LX0, 175, PW, Ui.INK_SOFT, 4);
@@ -226,7 +229,7 @@ public class PaperScreen extends PowerScreen {
 
     private void detail(GuiGraphicsExtractor g, View v, Rank r) {
         boolean me = r.account.equals(v.me);
-        label(g, tr(me ? "your_wealth" : r.nature.isEmpty() ? "player" : "nature." + r.nature + ".title"), RX0, Ui.RTOP);
+        label(g, tr(me ? "your_wealth" : r.nature.isEmpty() ? "player" : natureKey(r.account, r.nature) + ".title"), RX0, Ui.RTOP);
         Ui.title(g, font, lit(me ? tr("you").getString() : word(r.word)), RX0, 33, PW, Ui.INK);
         int y = 54;
         for (Row o : r.owns) {

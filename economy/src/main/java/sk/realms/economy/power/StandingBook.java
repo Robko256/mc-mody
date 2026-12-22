@@ -150,6 +150,11 @@ public final class StandingBook {
         CompanyRegistry.Book b = c.companies().book(co.id());
         long sum = 0;
         if (b != null) for (var e : b.days.entrySet()) if (e.getKey() > c.day() - 8) sum += e.getValue().revenue;
+        // Po uzávierke sa denné tržby začnú odznova, chýbajúce dni doplní posledný výkaz.
+        if (b != null && b.lastReport != null) {
+            long days = Math.max(1, b.lastReport.toDay() - b.lastReport.fromDay()), missing = 7 - Math.clamp(c.day() - b.lastReport.toDay(), 0, 7);
+            sum += b.lastReport.revenue() * Math.min(days, missing) / days;
+        }
         return sum;
     }
 
@@ -182,8 +187,8 @@ public final class StandingBook {
             if (d >= 100 && (up == null || d > change(up.id()))) up = co;
             if (d <= -100 && (down == null || d < change(down.id()))) down = co;
         }
-        if (up != null) out.add(Fact.of("share_up_" + of(up.type()), Words.text(up.name()), Words.percent(change(up.id()))));
-        if (down != null) out.add(Fact.of("share_down_" + of(down.type()), Words.text(down.name()), Words.percent(-change(down.id()))));
+        if (up != null) out.add(Fact.of("share_up_" + of(up.type()), Words.text(up.name()), Words.whole(change(up.id()))));
+        if (down != null) out.add(Fact.of("share_down_" + of(down.type()), Words.text(down.name()), Words.whole(-change(down.id()))));
         List<Parts> h = wealth.getOrDefault(account, List.of());
         if (out.size() < 2 && h.size() > 1) {
             int best = -1;
@@ -213,13 +218,13 @@ public final class StandingBook {
             long was = h.size() < 2 ? r.wealth : h.get(Math.max(0, h.size() - TREND_DAYS)).total();
             long d = r.wealth - was;
             r.trend = Math.abs(d) * 200 < Math.abs(was) ? 0 : Long.signum(d);
-            for (Company co : companies(c, a)) r.owns.add(new PressBook.Row(Words.text(co.name()), Words.percent(10_000), PressBook.FLAT));
+            for (Company co : companies(c, a)) r.owns.add(new PressBook.Row(Words.text(co.name()), Words.whole(10_000), PressBook.FLAT));
             for (Listing l : c.invest().listings.values()) {
                 long n = MagnateBook.holds(c, all.finance(), l, a);
-                if (n >= 20) r.owns.add(new PressBook.Row(Words.listing(c, l), Words.percent(n * 10), PressBook.FLAT));
+                if (n >= 20) r.owns.add(new PressBook.Row(Words.listing(c, l), Words.whole(n * 10), PressBook.FLAT));
             }
             for (NpcFirm f : c.npc().activeFirms()) {
-                if (!c.invest().listings.containsKey(f.id()) && f.owners().containsKey(a)) r.owns.add(new PressBook.Row(Words.firm(f), Words.percent(f.owners().get(a)), PressBook.FLAT));
+                if (!c.invest().listings.containsKey(f.id()) && f.owners().containsKey(a)) r.owns.add(new PressBook.Row(Words.firm(f), Words.whole(f.owners().get(a)), PressBook.FLAT));
             }
             r.owns.sort(Comparator.comparingLong((PressBook.Row x) -> Long.parseLong(x.value().substring(2))).reversed());
             while (r.owns.size() > 3) r.owns.removeLast();

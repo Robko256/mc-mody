@@ -158,12 +158,12 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
         }
         if (!state.name.isEmpty()) {
             int w = Math.max(1, font.width(state.name));
-            float scale = Math.min(4.6F * STAND / 16 / 8, 27F * STAND / 16 / w);
+            float scale = Math.min(4.1F * STAND / 16 / 8, 27F * STAND / 16 / w);
             pose.pushPose();
             pose.translate(0, 45F * STAND / 16, (10 - 24) * STAND_DEEP / 16 - 0.01F);
             pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.scale(scale, -scale, scale);
-            out.submitText(pose, -w / 2F, -4F, Component.literal(state.name).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, state.lightCoords, 0xFFF3D36B, 0, 0);
+            out.submitText(pose, -w / 2F, -3.2F, Component.literal(state.name).getVisualOrderText(), false, Font.DisplayMode.POLYGON_OFFSET, state.lightCoords, 0xFFF3D36B, 0, 0);
             pose.popPose();
         }
         pose.popPose();

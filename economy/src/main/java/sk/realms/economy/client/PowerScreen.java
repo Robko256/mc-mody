@@ -60,7 +60,20 @@ public abstract class PowerScreen extends LedgerScreen<PowerMenu> {
         Ui.text(g, font, b, RX0, y + 11, PW, Ui.INK_SOFT);
     }
 
-    protected static String change(long bps) { return (bps > 0 ? "+" : bps < 0 ? "−" : "") + percent(Math.abs(bps)); }
+    protected static String change(long bps) { return (bps > 0 ? "+" : bps < 0 ? "−" : "") + whole(Math.abs(bps)); }
+
+    /** Podiely, dôvera a zmeny sú v celých percentách; desatiny majú len úroky. */
+    protected static String whole(long bps) { return percent(Math.round(bps / 100.0) * 100); }
+
+    /** Kľúč povahy magnáta v správnom rode; {@code account} je účet alebo len meno magnáta. */
+    protected static String natureKey(String account, String nature) {
+        return "nature." + nature + (java.util.Set.of("zlata", "hedviga", "rozalia").contains(account.substring(account.indexOf(':') + 1)) ? "_f" : "");
+    }
+
+    protected static int firstOther(java.util.List<sk.realms.economy.power.StandingBook.Rank> l, String me) {
+        for (int i = 0; i < l.size(); i++) if (!l.get(i).account.equals(me)) return i;
+        return 0;
+    }
 
     protected static int color(long v) { return v > 0 ? Ui.GREEN : v < 0 ? Ui.RED : Ui.INK_SOFT; }
 }

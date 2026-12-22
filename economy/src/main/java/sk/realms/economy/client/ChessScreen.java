@@ -19,7 +19,8 @@ public class ChessScreen extends PowerScreen {
     public static final int TAB_STANDING = 0, TAB_RIVALS = 1, TAB_HISTORY = 2;
     private static final int ROWS = 4;
     private int hold;
-    private int rival;
+    /** −1 = najvyšší iný než ja. */
+    private int rival = -1;
     private int page;
 
     public ChessScreen(PowerMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "standing"); }
@@ -56,7 +57,7 @@ public class ChessScreen extends PowerScreen {
         for (int i = 0; i < ROWS && p * ROWS + i < v.holds.size(); i++) {
             int at = p * ROWS + i;
             Hold h = v.holds.get(at);
-            two(g, 64 + i * 25, h.name(), tr("of." + h.of()).getString(), percent(h.bps()), change(h.change()), Ui.INK, color(h.change()), at == Math.min(hold, v.holds.size() - 1), () -> pickHold(at));
+            two(g, 64 + i * 25, h.name(), tr("of." + h.of()).getString(), whole(h.bps()), change(h.change()), Ui.INK, color(h.change()), at == Math.min(hold, v.holds.size() - 1), () -> pickHold(at));
         }
     }
 
@@ -81,6 +82,8 @@ public class ChessScreen extends PowerScreen {
         else Ui.lineChart(g, values, RX0, y0, RX1, y1, values.getLast() >= values.getFirst() ? Ui.GREEN : Ui.RED, false);
     }
 
+    private Rank rival(View v) { return at(v.ranking, rival < 0 ? firstOther(v.ranking, v.me) : rival); }
+
     private void rivals(GuiGraphicsExtractor g, View v) {
         if (v.ranking.isEmpty()) {
             empty(g, tr("tomorrow_long"));
@@ -92,9 +95,9 @@ public class ChessScreen extends PowerScreen {
             Rank r = v.ranking.get(at);
             boolean me = r.account.equals(v.me);
             two(g, 53 + i * 26, (at + 1) + ". " + (me ? power("press.you").getString() : word(r.word)), nature(r, me), money(r.wealth), power("press.trend." + (r.trend + 1)).getString(),
-                    me ? Ui.STAMP : Ui.INK, color(r.trend), at == Math.min(rival, v.ranking.size() - 1), () -> pickRival(at));
+                    me ? Ui.STAMP : Ui.INK, color(r.trend), r == rival(v), () -> pickRival(at));
         }
-        Rank r = at(v.ranking, rival), me = v.ranking.stream().filter(x -> x.account.equals(v.me)).findFirst().orElse(null);
+        Rank r = rival(v), me = v.ranking.stream().filter(x -> x.account.equals(v.me)).findFirst().orElse(null);
         label(g, tr("versus"), RX0, Ui.RTOP);
         Ui.title(g, font, lit(r == me ? power("press.you").getString() : word(r.word)), RX0, 33, PW, Ui.INK);
         long top = Math.max(1, Math.max(r.wealth, me == null ? 0 : me.wealth));
@@ -116,7 +119,7 @@ public class ChessScreen extends PowerScreen {
         if (!r.move.isEmpty()) Ui.wrap(g, font, PowerText.news(r.move, "note", r.moveArgs), RX0, 182, PW, Ui.INK_SOFT, 3);
     }
 
-    private static String nature(Rank r, boolean me) { return power(me ? "press.your_wealth" : r.nature.isEmpty() ? "press.player" : "press.nature." + r.nature).getString(); }
+    private static String nature(Rank r, boolean me) { return power(me ? "press.your_wealth" : r.nature.isEmpty() ? "press.player" : "press." + natureKey(r.account, r.nature)).getString(); }
 
     private void history(GuiGraphicsExtractor g, View v) {
         holds(g, v);
