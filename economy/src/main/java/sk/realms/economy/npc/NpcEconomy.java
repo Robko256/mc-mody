@@ -297,6 +297,16 @@ public final class NpcEconomy {
         return (int) (sum / BPS);
     }
 
+    /** Banka vymohla od NPC firmy časť dlhu (upomienka): najviac polovicu peňazí na jej účte. Vráti splatenú sumu. */
+    public long collectLoan(Ledger ledger, NpcFirm f, long amount, long day) {
+        NpcBank b = bank(f.bankId());
+        long pay = Math.min(Math.min(amount, f.loan()), Math.max(0, ledger.balance(f.accountId()) / 2));
+        if (b == null || pay <= 0) return 0;
+        if (!ledger.transfer(TxType.LOAN_REPAYMENT, f.accountId(), b.creditAccountId(), pay, "reminder " + f.id(), null, day, day * 24_000L).ok()) return 0;
+        f.reduceLoan(pay);
+        return pay;
+    }
+
     public enum LoanDecision { APPROVED, NO_REQUEST, NO_ROOM, FIRM_GONE, REJECTED }
 
     /** Vlastník schválil žiadosť o úver nad hranicou automatu: úver sa poskytne hneď, ak to rezervy dovolia. */

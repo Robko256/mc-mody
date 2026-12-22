@@ -67,7 +67,7 @@ class CompanyRegistryTest {
         assertEquals(CompanyRefusal.FORM_NOT_ALLOWED, found("Banka Alice", CompanyType.MONEYLENDER, LegalForm.SOLE_TRADER, 1_000, "").refusal());
         assertEquals(CompanyRefusal.CAPITAL_TOO_LOW, found("Obchod Alice", CompanyType.SHOP, LegalForm.JOINT_STOCK, 1_999, "").refusal());
         assertEquals(CompanyRefusal.TYPE_NOT_AVAILABLE, found("Banka Alice", CompanyType.BANK, LegalForm.JOINT_STOCK, 10_000, "").refusal());
-        assertEquals(CompanyRefusal.TYPE_NOT_AVAILABLE, found("Holding Alice", CompanyType.HOLDING, LegalForm.JOINT_STOCK, 3_000, "").refusal());
+        assertEquals(CompanyRefusal.TYPE_NOT_AVAILABLE, found("Register Alice", CompanyType.CREDIT_REGISTRY, LegalForm.JOINT_STOCK, 3_000, "").refusal());
         assertEquals(CompanyRefusal.INSUFFICIENT_FUNDS, found("Obchod Alice", CompanyType.SHOP, LegalForm.LLC, 4_990, "").refusal());
         assertTrue(found("Obchod Alice", CompanyType.SHOP, LegalForm.SOLE_TRADER, 0, "").ok());
         assertEquals(CompanyRefusal.NAME_TAKEN, found("  obchod   ALICE ", CompanyType.FARM, LegalForm.SOLE_TRADER, 0, "").refusal());

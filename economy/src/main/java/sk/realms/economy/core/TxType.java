@@ -67,7 +67,21 @@ public enum TxType {
     /** Poplatok za vstup firmy na burzu (mestu). */
     LISTING_FEE,
     /** Poplatok maklérovi za vykonaný pokyn: tržba investičnej spoločnosti. */
-    BROKER_FEE;
+    BROKER_FEE,
+    /** Poistné: klient → poisťovňa (aj zaistné poisťovne zaisťovni). */
+    INSURANCE_PREMIUM,
+    /** Poistné plnenie: poisťovňa → klient alebo stavbári; podiel zaisťovne a náhrada od vinníka. */
+    INSURANCE_CLAIM,
+    /** Presun z dcéry do holdingu za služby, majetok alebo pôžičku (tunelovanie). */
+    GROUP_TRANSFER,
+    /** Obchod s cudzím mestom: platba za vývoz alebo dovoz. */
+    FOREIGN_TRADE,
+    /** Doprava medzi mestami. */
+    FREIGHT,
+    /** Pokuta a vrátenie peňazí po kontrole centrálnej banky. */
+    FINE,
+    /** Plat najatého manažéra. */
+    MANAGER_PAY;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);
