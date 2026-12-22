@@ -1,6 +1,6 @@
 # 31 – Fáza 2, míľnik 2: poisťovňa, holding, úverový register, obchod medzi mestami
 
-**Dohodnuté:** návrhy schválil zakladateľ 22. 12. 2026 („ok to to schvaľujem“) vrátane všetkých štyroch odporúčaní nižšie. Základné rozhodnutia sú v [30](30-faza-2.md). Časť „Ako je to urobené“ rozhodlo vlákno a čaká na schválenie náhľadu. Ceny sa teraz neladia, prejde ich neskorší audit.
+**Dohodnuté:** návrhy schválil zakladateľ 22. 12. 2026 („ok to to schvaľujem“) vrátane všetkých štyroch odporúčaní nižšie. Základné rozhodnutia sú v [30](30-faza-2.md). Časť „Ako je to urobené“ rozhodlo vlákno, zakladateľ schválil druhý náhľad 22. 12. 2026. Ceny sa teraz neladia, prejde ich neskorší audit.
 
 ## Dohodnuté štyri otázky
 1. Úvery hráčom a ich firmám so zástavou sú súčasťou míľnika.
