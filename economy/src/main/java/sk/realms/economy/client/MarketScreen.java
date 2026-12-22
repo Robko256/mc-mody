@@ -61,12 +61,20 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
 
     @Override
     protected List<Component> tabs() {
-        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"));
+        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"),
+                Component.translatable("realms_economy.market.tab_forward"));
     }
 
     @Override
     protected boolean showsInventory(int tab) {
         return true;
+    }
+
+    /** Dodávky vopred majú vlastné okno; záložka ho len otvorí. */
+    @Override
+    public void selectTab(int index) {
+        if (index == 2) click(MarketMenu.BUTTON_FORWARD);
+        else super.selectTab(index);
     }
 
     @Override
@@ -149,7 +157,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
     static String changeText(long bps) {
         String sign = bps > 0 ? "+" : bps < 0 ? "−" : "±";
         long a = Math.abs(bps);
-        return sign + I18n.get("realms_economy.percent", a / 100, String.format("%02d", a % 100));
+        return sign + (a % 100 == 0 ? a / 100 + " %" : I18n.get("realms_economy.percent", a / 100, String.format("%02d", a % 100)));
     }
 
     /** Tovarov na jednu stranu mriežky: všetky, ak sa zmestia, inak o jeden menej kvôli prepínaču strán. */

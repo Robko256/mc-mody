@@ -95,6 +95,18 @@ public final class CompanyRegistry implements CompanyApi {
         return CompanyResult.ok(changed, tx);
     }
 
+    private java.util.function.Predicate<String> stocked = id -> false;
+
+    /** Firma s tovarom v predajni sa nedá zatvoriť, kým si ho majiteľ nevezme. */
+    public void setStocked(java.util.function.Predicate<String> f) { stocked = f == null ? id -> false : f; }
+
+    /** Zmena majiteľa (predaj celej firmy na zmluvnom stole). Účet, meno, zamestnanci, dlhy aj výsledky ostávajú firme. */
+    public Company transfer(String companyId, OwnerKind kind, String owner) {
+        Company c = companies.get(companyId).withOwner(kind, owner);
+        companies.put(companyId, c);
+        return c;
+    }
+
     /** Zvýšenie základného imania: vlastník vloží peniaze a imanie v registri sa zvýši. */
     public CompanyResult raiseCapital(String companyId, String fromAccountId, long amount, String requestId, long day, long time) {
         CompanyResult r = deposit(companyId, fromAccountId, amount, requestId, day, time);
@@ -418,6 +430,7 @@ public final class CompanyRegistry implements CompanyApi {
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
         if (indebted.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_LOAN);
+        if (stocked.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_STOCK);
         Book openBook = books.get(companyId);
         settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ledger.balance(c.accountId());

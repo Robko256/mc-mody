@@ -1,0 +1,247 @@
+package sk.realms.economy.dev;
+
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.commerce.CommerceState;
+import sk.realms.economy.commerce.ForwardBook;
+import sk.realms.economy.commerce.PlaceBook;
+import sk.realms.economy.commerce.ShopBook;
+import sk.realms.economy.content.CommerceContent;
+import sk.realms.economy.content.CommercePanel;
+import sk.realms.economy.content.PanelBlock;
+import sk.realms.economy.core.Account;
+import sk.realms.economy.core.EconomyState;
+import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.FoundingRequest;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.menu.CommerceMenu;
+import sk.realms.economy.net.CommerceRequest;
+import sk.realms.economy.world.CommerceSavedData;
+import sk.realms.economy.world.CommerceService;
+import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.MarketService;
+
+/** GameTesty míľnika 3: predajňa, trhovisko so stánkom, dodávka vopred, zmluvný stôl, bloky a uloženie. */
+public final class CommerceGameTests {
+    private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
+
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SHOP = TESTS.register("commerce_shop", () -> CommerceGameTests::shop);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACE = TESTS.register("commerce_marketplace", () -> CommerceGameTests::marketplace);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FORWARD = TESTS.register("commerce_forward", () -> CommerceGameTests::forward);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DEAL = TESTS.register("commerce_deal", () -> CommerceGameTests::deal);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BLOCKS = TESTS.register("commerce_blocks", () -> CommerceGameTests::blocks);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SAVE = TESTS.register("commerce_save_reload", () -> CommerceGameTests::saveReload);
+
+    private static final BlockPos AT = new BlockPos(1, 1, 1);
+    private static final String BREAD = "minecraft:bread";
+
+    private CommerceGameTests() {
+    }
+
+    public static void register(IEventBus modBus) { TESTS.register(modBus); }
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper helper, long money) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        BlockPos origin = helper.absolutePos(AT);
+        p.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() - 2.5);
+        Account acc = EconomyService.account(p);
+        if (money > 0) eco(helper).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, acc.id(), money)), "test", null, EconomyService.day(server(helper)), 0);
+        return p;
+    }
+
+    private static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
+    private static EconomyState eco(GameTestHelper helper) { return EconomyService.state(server(helper)); }
+    private static CommerceState state(GameTestHelper helper) { return CommerceService.state(server(helper)); }
+
+    private static void build(GameTestHelper helper, PanelBlock block) {
+        BlockPos pos = helper.absolutePos(AT);
+        for (BlockPos q : BlockPos.betweenClosed(pos.offset(-1, 0, 0), pos.offset(1, 2, 0))) helper.getLevel().setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+        PanelBlock.placeAt(helper.getLevel(), block, pos, Direction.NORTH);
+    }
+
+    private static CommerceMenu open(GameTestHelper helper, ServerPlayer p, CommerceMenu.Kind kind) {
+        CommerceMenu.open(p, kind, helper.getLevel(), helper.absolutePos(AT));
+        if (!(p.containerMenu instanceof CommerceMenu menu)) throw helper.assertionException("Okno " + kind + " sa neotvorilo");
+        return menu;
+    }
+
+    private static boolean act(CommerceMenu menu, ServerPlayer p, int action, String id, int a, int b, long amount) {
+        menu.handle(p, new CommerceRequest(menu.containerId, action, id, a, b, amount));
+        return menu.lastOutcome() != null && menu.lastOutcome().ok();
+    }
+
+    private static void ok(GameTestHelper helper, CommerceMenu menu, ServerPlayer p, int action, String id, int a, int b, long amount) {
+        helper.assertTrue(act(menu, p, action, id, a, b, amount), "Akcia " + action + " má prejsť: " + (menu.lastOutcome() == null ? "null" : menu.lastOutcome().messageKey()));
+    }
+
+    private static Company found(GameTestHelper helper, ServerPlayer p, String name, CompanyType type) {
+        String account = EconomyService.account(p).id();
+        var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, LegalForm.SINGLE_MEMBER_LLC, OwnerKind.PLAYER, p.getUUID().toString(), account, 10_000,
+                "city", "city", "commerce-gt-" + name + p.getUUID()), EconomyService.day(server(helper)), 0);
+        if (r.company() == null) throw helper.assertionException("Firma " + name + " nevznikla: " + r.refusal());
+        return r.company();
+    }
+
+    private static void ledger(GameTestHelper helper) { helper.assertTrue(eco(helper).ledger().checksum() == 0, "Kniha musí sedieť"); }
+
+    /** Tovar ide z inventára na pult, cudzí hráč ho kúpi, kusy ani peniaze nepribudnú. */
+    private static void shop(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 50_000);
+        ServerPlayer guest = player(helper, 1_000);
+        Company co = found(helper, p, "Pekáreň", CompanyType.BAKERY);
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        CommerceMenu menu = open(helper, p, CommerceMenu.Kind.SHOP);
+        CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.SHOP);
+        helper.assertTrue(!act(foreign, guest, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0), "Cudziu firmu otvoriť nejde");
+        ok(helper, menu, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        helper.assertTrue(!act(menu, p, CommerceRequest.PUT, BREAD, 0, 0, 5), "Bez tovaru sa na pult nič nedá");
+        p.getInventory().add(new ItemStack(Items.BREAD, 20));
+        ok(helper, menu, p, CommerceRequest.PUT, BREAD, 0, 0, 15);
+        helper.assertTrue(MarketService.countInInventory(p, Items.BREAD) == 5, "Z inventára odíde 15 kusov");
+        ok(helper, menu, p, CommerceRequest.PRICE, BREAD, 0, 0, 9);
+        helper.assertTrue(!act(foreign, guest, CommerceRequest.TAKE, BREAD, 0, 0, 5), "Cudzí hráč z pultu brať nesmie");
+        long before = eco(helper).ledger().balance(co.accountId());
+        ok(helper, foreign, guest, CommerceRequest.BUY, BREAD, 0, 0, 4);
+        helper.assertTrue(MarketService.countInInventory(guest, Items.BREAD) == 4 && eco(helper).ledger().balance(co.accountId()) == before + 36, "Nákup za 36 € má sedieť");
+        helper.assertTrue(!act(foreign, guest, CommerceRequest.BUY, BREAD, 0, 0, 12), "Viac, než je na pulte, sa kúpiť nedá");
+        ok(helper, menu, p, CommerceRequest.TAKE, BREAD, 0, 0, 64);
+        helper.assertTrue(MarketService.countInInventory(p, Items.BREAD) == 16, "Späť príde zvyšných 11 kusov");
+        ShopBook.Shop s = state(helper).shops.shops.get(co.id());
+        helper.assertTrue(s.line(BREAD) != null && s.line(BREAD).stock == 0, "Pult je prázdny");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Stánok v dosahu patrí trhovisku, pravidlá mení len majiteľ a po zbúraní brány trhovisko zanikne. */
+    private static void marketplace(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 50_000);
+        ServerPlayer guest = player(helper, 0);
+        Company co = found(helper, p, "Trh", CompanyType.MARKETPLACE);
+        build(helper, CommerceContent.MARKET_GATE.get());
+        CommerceMenu menu = open(helper, p, CommerceMenu.Kind.MARKETPLACE);
+        ok(helper, menu, p, CommerceRequest.OPEN_PLACE, co.id(), 0, 0, 0);
+        ok(helper, menu, p, CommerceRequest.FEE, "", 0, 0, 250);
+        helper.assertTrue(!act(menu, p, CommerceRequest.FEE, "", 0, 0, 9_999), "Privysoký poplatok neprejde");
+        CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.MARKETPLACE);
+        helper.assertTrue(!act(foreign, guest, CommerceRequest.FEE, "", 0, 0, 0), "Cudzí hráč pravidlá nemení");
+        BlockPos stall = helper.absolutePos(new BlockPos(4, 1, 1));
+        CommerceService.touchStall(helper.getLevel(), stall, guest.getUUID().toString(), "Hosť");
+        String where = CommerceService.key(helper.getLevel(), stall);
+        PlaceBook.Place place = CommerceService.placeOfStall(server(helper), where);
+        helper.assertTrue(place != null && place.company.equals(co.id()) && place.feeBps == 250, "Stánok patrí k bráne vo svojom okolí");
+        CommerceService.removeStall(helper.getLevel(), stall);
+        helper.assertTrue(CommerceService.placeOfStall(server(helper), where) == null, "Zbúraný stánok sa odhlási");
+        BlockPos gate = helper.absolutePos(AT);
+        helper.getLevel().getBlockState(gate).getBlock().playerWillDestroy(helper.getLevel(), gate, helper.getLevel().getBlockState(gate), p);
+        helper.getLevel().setBlock(gate, Blocks.AIR.defaultBlockState(), 3);
+        helper.assertTrue(state(helper).places.at(CommerceService.key(helper.getLevel(), gate)) == null, "Bez brány trhovisko nie je");
+        helper.succeed();
+    }
+
+    /** Dopyt, podpis a dodanie medzi dvoma hráčmi: zálohy sa vrátia, tovar a peniaze sa vymenia raz. */
+    private static void forward(GameTestHelper helper) {
+        ServerPlayer buyer = player(helper, 10_000), seller = player(helper, 10_000);
+        String iron = "minecraft:iron_ingot";
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        CommerceMenu b = open(helper, buyer, CommerceMenu.Kind.FORWARD), s = open(helper, seller, CommerceMenu.Kind.FORWARD);
+        ok(helper, b, buyer, CommerceRequest.POST, iron, 3, 100, 15);
+        ForwardBook.Contract k = state(helper).forwards.contracts.stream().filter(x -> x.buyer.equals(buyer.getUUID().toString())).findFirst().orElseThrow();
+        helper.assertTrue(k.deposit == 150 && EconomyService.account(buyer).balance() == 9_850, "Kupujúci zloží zálohu 10 %");
+        helper.assertTrue(!act(b, buyer, CommerceRequest.SIGN, "", 0, 0, k.id), "Vlastný dopyt sa podpísať nedá");
+        ok(helper, s, seller, CommerceRequest.SIGN, "", 0, 0, k.id);
+        helper.assertTrue(!act(s, seller, CommerceRequest.DELIVER, "", 0, 0, k.id), "Bez tovaru v sklade sa nedodá");
+        eco(helper).market().addToWarehouse(seller.getUUID().toString(), iron, 100);
+        ok(helper, s, seller, CommerceRequest.DELIVER, "", 0, 0, k.id);
+        helper.assertTrue(!act(s, seller, CommerceRequest.DELIVER, "", 0, 0, k.id), "Druhýkrát sa dodať nedá");
+        helper.assertTrue(EconomyService.account(buyer).balance() == 8_500 && EconomyService.account(seller).balance() == 11_500, "Zaplatí sa presne 1 500 €");
+        helper.assertTrue(eco(helper).market().warehouseOf(buyer.getUUID().toString(), iron) == 100 && eco(helper).market().warehouseOf(seller.getUUID().toString(), iron) == 0, "Tovar zmení majiteľa");
+        helper.assertTrue(state(helper).forwards.escrowOwed() == eco(helper).ledger().balance(ForwardBook.ESCROW), "Zálohy v knihe sedia");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Firma a tovar za peniaze; zmena ponuky po pečati druhú stranu nechytí do pasce. */
+    private static void deal(GameTestHelper helper) {
+        ServerPlayer a = player(helper, 50_000), b = player(helper, 50_000);
+        Company co = found(helper, a, "Dielňa", CompanyType.WORKSHOP);
+        eco(helper).market().addToWarehouse(a.getUUID().toString(), "minecraft:coal", 64);
+        build(helper, CommerceContent.CONTRACT_TABLE.get());
+        CommerceMenu ma = open(helper, a, CommerceMenu.Kind.DEAL), mb = open(helper, b, CommerceMenu.Kind.DEAL);
+        ServerPlayer third = player(helper, 100);
+        CommerceMenu mc = open(helper, third, CommerceMenu.Kind.DEAL);
+        helper.assertTrue(!act(mc, third, CommerceRequest.MONEY, "", 0, 0, 10), "Tretí hráč k stolu nesadne");
+        long wasA = EconomyService.account(a).balance(), wasB = EconomyService.account(b).balance();
+        ok(helper, ma, a, CommerceRequest.FIRM, co.id(), 1, 0, 0);
+        ok(helper, ma, a, CommerceRequest.GOOD, "minecraft:coal", 0, 0, 64);
+        ok(helper, mb, b, CommerceRequest.MONEY, "", 0, 0, 12_000);
+        ok(helper, mb, b, CommerceRequest.SEAL, "", 0, 0, 0);
+        ok(helper, ma, a, CommerceRequest.GOOD, "minecraft:coal", 0, 0, 0);
+        ok(helper, ma, a, CommerceRequest.SEAL, "", 0, 0, 0);
+        helper.assertTrue(EconomyService.account(b).balance() == wasB, "Zmena ponuky zruší obe pečate");
+        ok(helper, ma, a, CommerceRequest.GOOD, "minecraft:coal", 0, 0, 64);
+        ok(helper, ma, a, CommerceRequest.SEAL, "", 0, 0, 0);
+        ok(helper, mb, b, CommerceRequest.SEAL, "", 0, 0, 0);
+        helper.assertTrue(EconomyService.account(a).balance() == wasA + 12_000 && EconomyService.account(b).balance() == wasB - 12_000, "Peniaze prejdú naraz");
+        helper.assertTrue(eco(helper).companies().company(co.id()).orElseThrow().owner().equals(b.getUUID().toString()), "Firma má nového majiteľa");
+        helper.assertTrue(eco(helper).market().warehouseOf(b.getUUID().toString(), "minecraft:coal") == 64, "Uhlie je v sklade kupujúceho");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Veľké bloky sa postavia celé a rozbitím jednej časti zmiznú. */
+    private static void blocks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, 0);
+        int x = 2;
+        for (CommercePanel b : List.<CommercePanel>of(CommerceContent.SHOP_COUNTER.get(), CommerceContent.MARKET_GATE.get(), CommerceContent.CONTRACT_TABLE.get())) {
+            BlockPos o = helper.absolutePos(new BlockPos(x, 2, 40));
+            PanelBlock.placeAt(level, b, o, Direction.SOUTH);
+            for (int i = 0; i < b.parts(); i++) helper.assertTrue(level.getBlockState(b.pos(o, Direction.SOUTH, i)).is(b), b + " chýba časť " + i);
+            BlockPos last = b.pos(o, Direction.SOUTH, b.parts() - 1);
+            level.getBlockState(last).getBlock().playerWillDestroy(level, last, level.getBlockState(last), p);
+            level.setBlock(last, Blocks.AIR.defaultBlockState(), 3);
+            for (int i = 0; i < b.parts(); i++) helper.assertTrue(level.getBlockState(b.pos(o, Direction.SOUTH, i)).isAir(), b + " ostala časť " + i);
+            x += 5;
+        }
+        helper.succeed();
+    }
+
+    private static void saveReload(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 50_000);
+        Company co = found(helper, p, "Krám", CompanyType.SHOP);
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        CommerceMenu menu = open(helper, p, CommerceMenu.Kind.SHOP);
+        ok(helper, menu, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        p.getInventory().add(new ItemStack(Items.BREAD, 10));
+        ok(helper, menu, p, CommerceRequest.PUT, BREAD, 0, 0, 10);
+        ok(helper, menu, p, CommerceRequest.MATERIALS, "", 2, 0, 0);
+        var tag = CommerceSavedData.TYPE.codec().encodeStart(NbtOps.INSTANCE, CommerceSavedData.get(server(helper))).getOrThrow();
+        helper.assertTrue(tag instanceof CompoundTag, "Uložené dáta majú byť NBT");
+        CommerceState back = CommerceSavedData.TYPE.codec().parse(NbtOps.INSTANCE, tag).getOrThrow().state();
+        ShopBook.Shop s = back.shops.shops.get(co.id());
+        helper.assertTrue(s != null && s.materials == 2 && s.line(BREAD).stock == 10 && s.places.contains(menu.where()), "Predajňa sa má po načítaní zhodovať");
+        helper.succeed();
+    }
+}

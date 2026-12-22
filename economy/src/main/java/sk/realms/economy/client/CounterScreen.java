@@ -166,7 +166,9 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
         return I18n.get("realms_economy.currency", (amount < 0 ? "-" : "") + sb);
     }
 
+    /** Celé percentá bez desatín („20 %“), inak dve desatinné miesta. */
     static String percent(int bps) {
+        if (bps % 100 == 0) return bps / 100 + " %";
         return I18n.get("realms_economy.percent", bps / 100, String.format("%02d", bps % 100));
     }
 }

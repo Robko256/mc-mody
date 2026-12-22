@@ -57,6 +57,11 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
         selectTab(rate ? 1 : 0);
     }
 
+    /** Prepne na správy (scenár screenshotov). */
+    public void showNews() {
+        selectTab(2);
+    }
+
     /** Vyberie tovar pre graf (aj pre scenár screenshotov). */
     public void select(int index) {
         selected = Math.max(0, index);
@@ -151,7 +156,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             Ui.text(g, font, new ItemStack(MarketService.item(good.item())).getHoverName(), Ui.LX0, y, 84, Ui.INK);
             Ui.textRight(g, font, good.ask() > 0 ? MarketScreen.priceShort(good.ask()) : "–", C_SELLS, y, Ui.INK);
             Ui.textRight(g, font, good.bid() > 0 ? MarketScreen.priceShort(good.bid()) : "–", C_BUYS, y, Ui.INK);
-            Ui.textRight(g, font, MarketScreen.changeText(good.change7()), Ui.LX1, y,
+            Ui.textRight(g, font, MarketScreen.changeText(Math.abs(good.change7()) >= 1_000 ? Math.round(good.change7() / 100F) * 100 : good.change7()), Ui.LX1, y,
                     good.change7() > 0 ? Ui.RED : good.change7() < 0 ? Ui.GREEN : Ui.INK_SOFT);
         }
         // Pravá strana: vybraný tovar a graf.
@@ -180,6 +185,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
                 key += (n.amount() > 0 ? ".up." : ".down.") + n.variant();
                 subject = Component.translatable("realms_economy.npc.sector." + n.subject());
             }
+            if (n.type().startsWith("market_")) key += "." + n.subject();
             Ui.label(g, font, Component.translatable("realms_economy.board.day", n.day()), x, y, Ui.PAGE_W, Ui.INK_SOFT);
             Ui.wrap(g, font, Component.translatable(key, subject, CounterScreen.money(n.amount())), x, y + 10, Ui.PAGE_W,
                     n.type().equals("exchange_crisis") ? Ui.RED : n.type().equals("exchange_boom") ? Ui.GREEN : Ui.INK, 2);

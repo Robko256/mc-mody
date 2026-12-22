@@ -143,6 +143,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("m3")) {
+            commerceScript();
+            finish();
+            return;
+        }
         if (scene.equals("npc")) {
             npcScript();
             finish();
@@ -666,6 +671,278 @@ public final class ReviewCapture {
         waitTicks(20);
         shot("inventory", "Predmety míľnika 2", "inventory", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    // ---------------------------------------------------------------- míľnik 3
+
+    /** Míľnik 3 (predajňa, trhovisko, udalosti, dodávka vopred, zmluvný stôl, výnos fondov): scéna z tools/review/m3_scene.py. */
+    private void commerceScript() {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("scene.txt"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        java.util.Map<String, String[]> views = new java.util.LinkedHashMap<>();
+        for (String l : lines) if (l.startsWith("VIEW ")) views.put(l.substring(5).split("\\|")[0], l.substring(5).split("\\|"));
+        command("gamemode creative @a", "forceload add -16 -16 223 16");
+        waitTicks(40);
+        command(lines.stream().filter(l -> !l.matches("(VIEW|PANEL|STALL|BOARD|EXCHANGE) .*")).toArray(String[]::new));
+        server(srv -> {
+            var level = srv.overworld();
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            for (String l : lines) {
+                String[] t = l.split(" ");
+                switch (t[0]) {
+                    case "PANEL" -> sk.realms.economy.content.PanelBlock.placeAt(level, (sk.realms.economy.content.PanelBlock) BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("realms_economy", t[1])),
+                            new BlockPos(Integer.parseInt(t[2]), Integer.parseInt(t[3]), Integer.parseInt(t[4])), Direction.SOUTH);
+                    case "BOARD" -> sk.realms.economy.content.NoticeBoardBlock.placeAt(level, EconomyContent.NOTICE_BOARD.get(), new BlockPos(Integer.parseInt(t[1]), -60, Integer.parseInt(t[2])), Direction.SOUTH);
+                    case "EXCHANGE" -> sk.realms.economy.content.ExchangeBlock.placeAt(level, sk.realms.economy.content.ExchangeContent.EXCHANGE.get(), new BlockPos(Integer.parseInt(t[1]), -60, Integer.parseInt(t[2])), Direction.SOUTH);
+                    case "STALL" -> {
+                        BlockPos pos = new BlockPos(Integer.parseInt(t[1]), -60, Integer.parseInt(t[2]));
+                        TallBlock.placeAt(level, EconomyContent.MARKET_STALL.get(), pos, Direction.SOUTH);
+                        for (var color : sk.realms.economy.content.StallColor.values()) {
+                            if (!color.getSerializedName().equals(t[3])) continue;
+                            for (BlockPos q : List.of(pos, pos.above())) level.setBlock(q, level.getBlockState(q).setValue(sk.realms.economy.content.MarketStallBlock.COLOR, color), 2);
+                        }
+                        if (level.getBlockEntity(pos) instanceof sk.realms.economy.content.MarketStallBlockEntity be) {
+                            if (t[4].equals("me")) be.setOwner(p.getUUID(), p.getGameProfile().name());
+                            else be.setOwner(friend(t[4]), t[4]);
+                        }
+                    }
+                    default -> {
+                    }
+                }
+            }
+        });
+        waitTicks(10);
+        server(ReviewCapture::commerceState);
+        server(srv -> onlyEvent(srv, sk.realms.economy.commerce.MarketEvents.Kind.DROUGHT));
+        waitTicks(130);
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        for (String n : List.of("shop/inside", "shop/counter", "shop/goods", "shop/street", "place/gate", "place/side", "deal/table", "events/drought")) scene(views, n);
+        server(srv -> onlyEvent(srv, sk.realms.economy.commerce.MarketEvents.Kind.RICH_HARVEST));
+        waitTicks(110);
+        scene(views, "events/harvest");
+        server(srv -> onlyEvent(srv, sk.realms.economy.commerce.MarketEvents.Kind.CITY_FEAST));
+        waitTicks(110);
+        scene(views, "events/feast");
+        client("HUD", mc -> mc.options.hideGui = false);
+
+        BlockPos shop = new BlockPos(5, -60, -2), gate = new BlockPos(63, -60, 1), table = new BlockPos(105, -60, -2);
+        openCommerce(shop, 0);
+        com(s -> ((sk.realms.economy.client.ShopScreen) s).select("minecraft:bread"));
+        com(s -> s.type("10"));
+        guiShot("shop", "counter", "Pult: vlastná cena, koľko sa predalo a čo zostalo zo včerajška", null, "Majiteľ klikne na pult");
+        com(s -> s.selectTab(1));
+        guiShot("shop", "customers", "Zákazníci: prečo prišli, kto kúpil a čo hovoria", null, "Majiteľ klikne „Zákazníci“");
+        com(s -> s.selectTab(2));
+        com(s -> s.type("32"));
+        guiShot("shop", "stock", "Sklad: tovar z inventára na pult, dopĺňanie z trhoviska", null, "Majiteľ klikne „Sklad“");
+        com(s -> s.selectTab(3));
+        guiShot("shop", "quality", "Kvalita: suroviny, vybavenie, predavači a reklama", null, "Majiteľ klikne „Kvalita“");
+        openCommerce(new BlockPos(180, -60, 0), 0);
+        guiShot("shop", "new", "Prázdny pult: ktorá firma tu otvorí predajňu", null, "Hráč klikne na nový pult");
+        server(srv -> strangerShop(srv, true));
+        openCommerce(shop, 0);
+        com(s -> s.type("4"));
+        guiShot("shop", "buyer", "Nákup v cudzej predajni", null, "Iný hráč klikne na pult");
+        server(srv -> strangerShop(srv, false));
+        openCommerce(gate, 0);
+        guiShot("marketplace", "overview", "Trhovisko: kto tu predáva a koľko vlastník zarobil", null, "Majiteľ klikne na bránu");
+        com(s -> s.selectTab(1));
+        com(s -> s.type("90"));
+        guiShot("marketplace", "fees", "Poplatok z predaja, nájom a skladné", null, "Majiteľ klikne „Poplatky“");
+        com(s -> s.selectTab(2));
+        guiShot("marketplace", "sellers", "Kto smie na trhovisku predávať", null, "Majiteľ klikne „Predajcovia“");
+        openForward(gate);
+        guiShot("forward", "demand", "Dopyty: mesto a hráči kupujú dopredu za dohodnutú cenu", null, "Hráč klikne „Vopred“ v stánku");
+        com(s -> s.selectTab(1));
+        guiShot("forward", "mine", "Moje zmluvy: čo mám dodať a dokedy", null, "Hráč klikne „Moje zmluvy“");
+        com(s -> s.selectTab(2));
+        com(s -> ((sk.realms.economy.client.ForwardScreen) s).fill("200", "14"));
+        guiShot("forward", "post", "Vlastný dopyt so zálohou 10 %", null, "Hráč klikne „Vypísať dopyt“");
+        openCommerce(table, 0);
+        guiShot("deal", "table", "Zmluvný stôl: čo dáva každá strana a kto už zapečatil", null, "Hráč klikne na zmluvný stôl");
+        com(s -> s.selectTab(1));
+        com(s -> ((sk.realms.economy.client.DealScreen) s).choose(1));
+        com(s -> s.type("50"));
+        guiShot("deal", "add", "Čo dám na stôl: peniaze, tovar zo skladu, akcie alebo celú firmu", null, "Hráč klikne „Čo dám na stôl“");
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        open(new BlockPos(65, -60, -4), "stánok", MarketScreen.class);
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:wheat"));
+        guiShot("market_stall", "forward_tab", "Stánok trhoviska: spoločné ponuky a záložka Vopred", null, "Hráč klikne na stánok");
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        open(new BlockPos(160, -60, 0), "nástenka", BoardScreen.class);
+        client("správy", mc -> ((BoardScreen) mc.screen).showNews());
+        guiShot("notice_board", "hint", "Nástenka: náznak deň pred udalosťou a správa, keď začne", null, "Hráč klikne na nástenku");
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        // V ukážke deň sveta nebeží, preto sa čas výplaty nastaví tesne pred snímkou.
+        server(srv -> {
+            long soon = srv.overworld().getGameTime() + 2_400;
+            sk.realms.economy.world.InvestService.market(srv).payouts.replaceAll(x -> new sk.realms.economy.invest.InvestMarket.Payout(x.account(), x.fund(), x.amount(), soon));
+        });
+        open(new BlockPos(210, -60, 0), "burza", sk.realms.economy.client.ExchangeScreen.class);
+        exchange(s -> s.selectTab(sk.realms.economy.client.ExchangeScreen.TAB_PORTFOLIO));
+        exchange(s -> s.selectHeld("city_bond"));
+        guiShot("exchange", "payout", "Výnos z fondu: na účet do 3 hodín, alebo nechať rásť; strop vplyvu 20 %", null, "Hráč klikne na svoj fond v portfóliu");
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        command("clear @a", "gamemode survival @a");
+        for (String i : List.of("shop_counter", "market_gate", "contract_table", "market_stall")) command("give @a realms_economy:" + i + " 1");
+        waitTicks(60);
+        client("inventár", mc -> { mc.gui.getChat().clearMessages(true); mc.setScreen(new InventoryScreen(mc.player)); });
+        waitTicks(20);
+        shot("inventory", "Predmety míľnika 3", "inventory", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private static java.util.UUID friend(String name) { return java.util.UUID.nameUUIDFromBytes(("review-" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+
+    private static sk.realms.economy.commerce.CommerceState commerce(MinecraftServer srv) { return sk.realms.economy.world.CommerceService.state(srv); }
+
+    private static void onlyEvent(MinecraftServer srv, sk.realms.economy.commerce.MarketEvents.Kind kind) {
+        var s = commerce(srv);
+        s.events.events.clear();
+        s.events.events.add(new sk.realms.economy.commerce.MarketEvents.Event(kind, s.lastDay, s.lastDay + 3, 100));
+    }
+
+    /** Dočasne prepíše majiteľa pekárne, aby bolo vidno pohľad cudzieho zákazníka. */
+    private static void strangerShop(MinecraftServer srv, boolean on) {
+        ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+        var state = EconomyService.state(srv);
+        String id = commerce(srv).shops.shops.keySet().iterator().next();
+        state.companies().transfer(id, sk.realms.economy.core.company.OwnerKind.PLAYER, on ? friend("Lucka").toString() : p.getUUID().toString());
+    }
+
+    private void openCommerce(BlockPos pos, int tab) {
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        BlockPos hit = commercePart(pos);
+        command("tp @a " + (hit.getX() + 0.5) + " -60 " + (hit.getZ() + 2.2) + " 180 35");
+        waitTicks(15);
+        client("otvoriť okno", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(hit), Direction.SOUTH, hit, false)));
+        until("okno", mc -> mc.screen instanceof sk.realms.economy.client.CommerceScreen s && s.getMenu().view() != null);
+        waitTicks(10);
+        client("chat", mc -> mc.gui.getChat().clearMessages(true));
+        if (tab > 0) com(s -> s.selectTab(tab));
+    }
+
+    /** Stred brány je prázdny, kliká sa na stĺp. */
+    private static BlockPos commercePart(BlockPos pos) { return pos.getX() == 63 ? pos.east(3) : pos; }
+
+    private void openForward(BlockPos pos) {
+        server(srv -> sk.realms.economy.menu.CommerceMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.CommerceMenu.Kind.FORWARD, srv.overworld(), commercePart(pos)));
+        until("vopred", mc -> mc.screen instanceof sk.realms.economy.client.ForwardScreen s && s.getMenu().view() != null);
+        waitTicks(10);
+    }
+
+    private void com(Consumer<sk.realms.economy.client.CommerceScreen> action) {
+        client("okno", mc -> action.accept((sk.realms.economy.client.CommerceScreen) mc.screen));
+        waitTicks(5);
+    }
+
+    /** Ukážkový svet: tri firmy hráča, dvaja iní hráči a 30 dní hospodárstva skutočnou dennou dávkou. */
+    private static void commerceState(MinecraftServer srv) {
+        EconomyState state = EconomyService.state(srv);
+        ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+        String account = EconomyService.account(p).id(), owner = p.getUUID().toString(), name = p.getGameProfile().name();
+        MarketRules market = MarketService.rules();
+        state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 150_000)), "review", null, 0, 0);
+        var llc = sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC;
+        review(state, p, "U troch klasov", sk.realms.economy.core.company.CompanyType.BAKERY, llc, 30_000);
+        review(state, p, "Tržnica pod lipou", sk.realms.economy.core.company.CompanyType.MARKETPLACE, llc, 15_000);
+        review(state, p, "Dielňa pri moste", sk.realms.economy.core.company.CompanyType.WORKSHOP, llc, 12_000);
+        java.util.Map<String, String> ids = new java.util.HashMap<>();
+        for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
+        String bakery = ids.get("U troch klasov"), place = ids.get("Tržnica pod lipou"), workshop = ids.get("Dielňa pri moste");
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, bakery, 3, 150);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, workshop, 1, 80);
+        java.util.Map<String, String> accounts = new java.util.HashMap<>();
+        for (String f : List.of("Lucka", "Marek")) {
+            String a = state.playerAccount(friend(f), f, 0).id();
+            accounts.put(f, a);
+            state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, a, 40_000)), "review", null, 0, 0);
+        }
+        var s = commerce(srv);
+        s.seed = 20261222;
+        var level = srv.overworld();
+        var ctx = sk.realms.economy.world.FinanceService.ctx(srv);
+        var rules = sk.realms.economy.config.CommerceConfig.rules();
+        ok(s.shops.open(ctx, bakery, sk.realms.economy.world.CommerceService.key(level, new BlockPos(5, -60, -2))));
+        ok(s.shops.open(ctx, bakery, sk.realms.economy.world.CommerceService.key(level, new BlockPos(30, -60, -1))));
+        ok(s.places.open(ctx, place, sk.realms.economy.world.CommerceService.key(level, new BlockPos(63, -60, 1))));
+        s.places.fee(s.places.places.get(place), 200);
+        var shop = s.shops.shops.get(bakery);
+        ok(s.shops.materials(rules, shop, 1));
+        ok(s.shops.advert(rules, shop, 2));
+        ok(s.shops.upgrade(ctx, rules, shop));
+        long start = Math.max(state.lastProcessedDay(), s.lastDay);
+        for (long d = start + 1; d <= start + 30; d++) {
+            for (Object[] g : new Object[][]{{"minecraft:bread", 9L, 420}, {"minecraft:pumpkin_pie", 14L, 90}, {"minecraft:cookie", 4L, 160}, {"minecraft:cake", 31L, 30}}) {
+                var line = shop.line((String) g[0]);
+                int want = (Integer) g[2] - (line == null ? 0 : line.stock);
+                if (want > 0) ok(s.shops.put(ctx, rules, shop, (String) g[0], want));
+                ok(s.shops.price(shop, (String) g[0], (Long) g[1]));
+            }
+            if (d == start + 30) shop.line("minecraft:cake").stock = 0;
+            if (d == start + 1) for (int[] at : new int[][]{{59, -4}, {61, -4}, {63, -4}, {65, -4}, {67, -4}}) {
+                if (level.getBlockEntity(new BlockPos(at[0], -60, at[1])) instanceof sk.realms.economy.content.MarketStallBlockEntity be) be.refresh(level);
+            }
+            // Dvaja predajcovia na trhovisku hráča: poplatok ide jeho firme.
+            var venue = s.places.venue(s.places.places.get(place));
+            var mc = state.marketCtx(market, d, 0).at(venue);
+            for (Object[] o : new Object[][]{{"Lucka", "minecraft:wheat", 120}, {"Marek", "minecraft:iron_ingot", 30}}) {
+                String who = friend((String) o[0]).toString(), good = (String) o[1];
+                if (!state.market().ordersOf(who).isEmpty()) continue;
+                state.market().addToWarehouse(who, good, (Integer) o[2]);
+                state.market().placeOrder(mc, who, accounts.get((String) o[0]), good, CityMarket.Side.SELL, (Integer) o[2], (state.market().bid(good, market) + state.market().ask(good, market)) / 2);
+            }
+            if (d == start + 12) {
+                sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 2, "city_equity", "", 0, 8_000));
+                sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 2, "city_bond", "", 0, 5_000));
+            }
+            if (d == start + 27) s.events.events.clear();
+            EconomyService.advance(srv, d);
+            if (d == start + 27) {
+                s.events.events.clear();
+                s.events.plan(state.events(), sk.realms.economy.commerce.MarketEvents.Kind.DROUGHT, d, 6, 110);
+            }
+            if (d == start + 29) s.events.plan(state.events(), sk.realms.economy.commerce.MarketEvents.Kind.MINE_COLLAPSE, d + 1, 4, 100);
+        }
+        var c = sk.realms.economy.world.FinanceService.ctx(srv);
+        // Dodávky vopred: Lucka kupuje, hráč jednu zmluvu podpísal, jednu vypísal.
+        ok(s.forwards.post(c, rules, friend("Lucka").toString(), "Lucka", accounts.get("Lucka"), "minecraft:wheat", 300, 5, 7));
+        ok(s.forwards.post(c, rules, friend("Marek").toString(), "Marek", accounts.get("Marek"), "minecraft:oak_log", 200, 8, 14));
+        ok(s.forwards.sign(c, s.forwards.nextId - 1, owner, name, account));
+        ok(s.forwards.post(c, rules, owner, name, account, "minecraft:coal", 150, 8, 14));
+        // Zmluvný stôl: hráč predáva dielňu s tovarom, Marek platí.
+        for (Object[] g : new Object[][]{{"minecraft:oak_log", 240}, {"minecraft:wheat", 90}}) state.market().addToWarehouse(owner, (String) g[0], (Integer) g[1]);
+        String table = sk.realms.economy.world.CommerceService.key(level, new BlockPos(105, -60, -2)), marek = friend("Marek").toString();
+        var f = finance(srv);
+        s.deals.sit(table, owner, name, account, c.day());
+        s.deals.sit(table, marek, "Marek", accounts.get("Marek"), c.day());
+        ok(s.deals.firm(c, f, table, owner, workshop, true));
+        ok(s.deals.good(c, table, owner, "minecraft:oak_log", 200));
+        ok(s.deals.money(c, table, marek, 16_500));
+        ok(s.deals.seal(c, f, table, marek));
+        // Výnos fondu je na ceste: čas udalosti počíta s dňom sveta, ktorý v ukážke ešte nebeží.
+        var invest = sk.realms.economy.world.InvestService.market(srv);
+        long now = srv.overworld().getGameTime();
+        invest.payouts.replaceAll(x -> new sk.realms.economy.invest.InvestMarket.Payout(x.account(), x.fund(), x.amount(), now + 72_000));
+        p.getInventory().add(new ItemStack(Items.BREAD, 64));
+        p.getInventory().add(new ItemStack(Items.CAKE, 1));
+        for (var be : List.of(new BlockPos(5, -60, -2), new BlockPos(30, -60, -1))) {
+            if (level.getBlockEntity(be) instanceof sk.realms.economy.content.CommerceBlockEntity x) sk.realms.economy.world.CommerceService.refresh(level, x);
+        }
+        sk.realms.economy.world.FinanceService.dirty(srv);
+    }
+
+    private static void ok(sk.realms.economy.commerce.Commerce.Result r) {
+        if (!r.ok()) throw new IllegalStateException("ukážkové dáta: " + r.refusal());
     }
 
     private void scene(java.util.Map<String, String[]> views, String name) {
@@ -1278,6 +1555,7 @@ public final class ReviewCapture {
         if (screen instanceof TerminalScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof MarketScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof sk.realms.economy.client.ExchangeScreen s) return s.getMenu().view() != null;
+        if (screen instanceof sk.realms.economy.client.CommerceScreen s) return s.getMenu().view() != null;
         if (screen instanceof BoardScreen s) return s.getMenu().snapshot() != null;
         if (screen instanceof sk.realms.economy.client.FinanceScreen s) return s.getMenu().view() != null;
         if (screen instanceof sk.realms.economy.client.CompanyScreen s) return s.getMenu().snapshot() != null;

@@ -1,5 +1,7 @@
 # Economy – finančný imperátor (nefér výhoda)
 
+> **Zmena 22. 12. 2026 (zakladateľ):** vrstva 1 (vplyv pre všetkých) sa ruší. Zasahovať do trhu môže len operátor. Šachový stôl môže mať každý, ale len ukazuje postavenie hráča. Pozri [32](32-zvysok-economy-navrh.md).
+
 Stav k 2026-12-20. **Schválené zakladateľom.** Zámer: zakladateľ ako finančný imperátor – najlepší a najbohatší hráč, ktorý má kontrolu nad trhom a hýbe ním v prospech svojich firiem (zároveň podniká a ostatným hráčom v konečnom dôsledku pomáha).
 
 ## Vrstva 1 – vplyv (herná mechanika, pre všetkých)

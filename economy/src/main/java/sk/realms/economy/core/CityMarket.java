@@ -49,8 +49,29 @@ public final class CityMarket {
 
     public enum Side { BUY, SELL }
 
-    /** Prostredie jednej operácie (kniha, denník, CB, pravidlá, čas). */
-    public record Ctx(Ledger ledger, EventJournal events, CentralBank cb, MarketRules rules, long day, long time) {
+    /** Prostredie jednej operácie (kniha, denník, CB, pravidlá, čas, trhovisko, pri ktorom účastník stojí). */
+    public record Ctx(Ledger ledger, EventJournal events, CentralBank cb, MarketRules rules, long day, long time, Venue venue) {
+        public Ctx(Ledger ledger, EventJournal events, CentralBank cb, MarketRules rules, long day, long time) {
+            this(ledger, events, cb, rules, day, time, Venue.CITY);
+        }
+
+        public Ctx at(Venue v) { return new Ctx(ledger, events, cb, rules, day, time, v); }
+    }
+
+    /**
+     * Trhovisko, kde sa predáva: účet, ktorému patrí poplatok z predaja, a jeho sadzba. Kniha objednávok je jedna pre celé
+     * mesto; poplatok platí predávajúci tam, kde predaj zadal.
+     */
+    public record Venue(String account, int feeBps) {
+        /** Mestské trhovisko: poplatok podľa pravidiel mesta do jeho pokladnice. */
+        public static final Venue CITY = new Venue("", 0);
+
+        public boolean city() { return account.isEmpty(); }
+
+        long fee(MarketRules r, long amount) { return city() ? r.fee(amount) : amount * feeBps / 10_000; }
+
+        /** Kto poplatok dostane; ak trhovisko medzitým zaniklo, mesto. */
+        String payee(Ledger ledger) { return city() || !ledger.hasAccount(account) ? TREASURY : account; }
     }
 
     /** Objednávka na trhovisku. {@code settled} = koľko eur sa z nej už vyrovnalo (presné zaokrúhlenie po častiach). */
@@ -65,8 +86,15 @@ public final class CityMarket {
         private final long day;
         private long filled;
         private long settled;
+        /** Trhovisko, na ktorom objednávka vznikla; jemu patrí poplatok z predaja. */
+        private final Venue venue;
 
         public Order(long id, String owner, String account, String good, Side side, long price, long qty, long day, long filled, long settled) {
+            this(id, owner, account, good, side, price, qty, day, filled, settled, Venue.CITY);
+        }
+
+        public Order(long id, String owner, String account, String good, Side side, long price, long qty, long day, long filled, long settled, Venue venue) {
+            this.venue = venue;
             this.id = id;
             this.owner = owner;
             this.account = account;
@@ -79,6 +107,7 @@ public final class CityMarket {
             this.settled = settled;
         }
 
+        public Venue venue() { return venue; }
         public long id() { return id; }
         public String owner() { return owner; }
         public String account() { return account; }
@@ -129,6 +158,33 @@ public final class CityMarket {
     private final Map<String, Long> volumeToday = new HashMap<>();
     private final Map<String, Map<String, Long>> traderToday = new HashMap<>();
     private long nextOrderId = 1;
+    private Supply supply = Supply.USUAL;
+    /** Najväčší obchodník uzavretého dňa podľa tovaru (len do ďalšej dávky, neukladá sa). */
+    private final Map<String, String> topTrader = new HashMap<>();
+
+    /** Zmena zásobovania jedného tovaru: násobok dodávky a spotreby a jednorazová zmena v podiele cieľovej zásoby. */
+    public record Change(double supply, double demand, double shock) {
+        public static final Change NONE = new Change(1, 1, 0);
+    }
+
+    /** Udalosti na trhu (míľnik 3) menia zásobu tovaru. */
+    public interface Supply {
+        Supply USUAL = (good, day) -> Change.NONE;
+
+        Change at(String good, long day);
+    }
+
+    public void setSupply(Supply s) { supply = s == null ? Supply.USUAL : s; }
+
+    public String topTrader(String good) { return topTrader.getOrDefault(good, ""); }
+
+    /** Tovar dodaný mestu mimo trhu (dodávka vopred) alebo vydaný z jeho skladu; vráti, koľko sa naozaj presunulo. */
+    public long moveCityStock(String good, long units) {
+        long have = stockOf(good);
+        long moved = units >= 0 ? units : -Math.min(have, -units);
+        stock.put(good, have + moved);
+        return moved;
+    }
 
     // ---------------------------------------------------------------- stav a obnova
 
@@ -346,10 +402,10 @@ public final class CityMarket {
                 long f = Math.min(Math.min(left, best.remaining()), maxCum - best.filled);
                 if (f <= 0) { poor = true; break; }
                 long amount = best.costOf(f);
-                long fee = c.rules().fee(amount);
+                long fee = best.venue.fee(c.rules(), amount);
                 List<Leg> legs = new ArrayList<>();
                 if (amount > 0) legs.add(new Leg(account, best.account, amount));
-                if (fee > 0) legs.add(new Leg(best.account, TREASURY, fee));
+                if (fee > 0) legs.add(new Leg(best.account, best.venue.payee(c.ledger()), fee));
                 if (!legs.isEmpty()) {
                     TxResult tx = c.ledger().post(TxType.MARKET_TRADE, legs, good + " x" + f, null, c.day(), c.time());
                     if (!tx.ok()) { poor = true; break; }
@@ -358,6 +414,7 @@ public final class CityMarket {
                 best.settled += amount;
                 addToWarehouse(owner, good, f);
                 trade(good, owner, best.owner, f);
+                sold(best.venue, amount, fee);
                 if (best.remaining() == 0) orders.remove(best);
                 left -= f;
                 spent += amount;
@@ -413,10 +470,10 @@ public final class CityMarket {
             if (best != null && (!city || best.price >= cityBid)) {
                 long f = Math.min(left, best.remaining());
                 long amount = best.costOf(f);
-                long fee = c.rules().fee(amount);
+                long fee = c.venue().fee(c.rules(), amount);
                 List<Leg> legs = new ArrayList<>();
                 if (amount > 0) legs.add(new Leg(ESCROW, account, amount));
-                if (fee > 0) legs.add(new Leg(account, TREASURY, fee));
+                if (fee > 0) legs.add(new Leg(account, c.venue().payee(c.ledger()), fee));
                 if (!legs.isEmpty()) {
                     TxResult tx = c.ledger().post(TxType.MARKET_TRADE, legs, good + " x" + f, null, c.day(), c.time());
                     if (!tx.ok()) break;
@@ -426,6 +483,7 @@ public final class CityMarket {
                 takeFromWarehouse(owner, good, f);
                 addToWarehouse(best.owner, good, f);
                 trade(good, owner, best.owner, f);
+                sold(c.venue(), amount, fee);
                 if (best.remaining() == 0) orders.remove(best);
                 left -= f;
                 earned += amount - fee;
@@ -484,7 +542,7 @@ public final class CityMarket {
         long amount = now.ok() ? now.amount() : 0;
         long rest = units - done;
         if (rest <= 0) return new Result(TxResult.Reject.NONE, done, amount, 0, 0);
-        Order order = new Order(nextOrderId, owner, account, good, side, price, rest, c.day(), 0, 0);
+        Order order = new Order(nextOrderId, owner, account, good, side, price, rest, c.day(), 0, 0, c.venue());
         if (side == Side.BUY) {
             TxResult tx = c.ledger().transfer(TxType.MARKET_ESCROW, account, ESCROW, order.escrowTotal(), good + " #" + order.id(), null, c.day(), c.time());
             if (!tx.ok()) return new Result(done > 0 ? TxResult.Reject.NONE : tx.reason(), done, amount, 0, 0);
@@ -513,6 +571,29 @@ public final class CityMarket {
         }
         orders.remove(order);
         return new Result(TxResult.Reject.NONE, order.remaining(), refund, 0, order.id);
+    }
+
+    /** Predaj hráčov cez súkromné trhovisko od poslednej dávky: účet → {suma predaja, poplatok}. */
+    /** Inflácia pre fondy, očistená o vplyv jedného hráča; bez napojenia bežná inflácia trhu. */
+    private java.util.function.@org.jspecify.annotations.Nullable IntToLongFunction fundInflation;
+
+    public void setFundInflation(java.util.function.IntToLongFunction f) { fundInflation = f; }
+
+    public long fundInflationBps(int days) { return fundInflation == null ? inflationBps(days) : fundInflation.applyAsLong(days); }
+
+    private final Map<String, long[]> venueSales = new HashMap<>();
+
+    private void sold(Venue v, long amount, long fee) {
+        if (v.city()) return;
+        long[] t = venueSales.computeIfAbsent(v.account(), k -> new long[2]);
+        t[0] += amount;
+        t[1] += fee;
+    }
+
+    /** Vyberie súčty predaja trhoviska (volá sa raz za deň). */
+    public long[] drainVenueSales(String account) {
+        long[] t = venueSales.remove(account);
+        return t == null ? new long[2] : t;
     }
 
     private void trade(String good, String a, String b, long units) {
@@ -562,10 +643,13 @@ public final class CityMarket {
             h.addLast(new DayStat(c.day(), mid, volumeToday.getOrDefault(g.id(), 0L), top));
             while (h.size() > Math.max(MIN_HISTORY, r.historyDays())) h.removeFirst();
             data.put("mid:" + g.id(), Long.toString(mid));
-            // Spotreba obyvateľov a dodávka okolitých NPC výrobcov (zásoba sa pomaly vracia k cieľu).
-            long after = Math.max(0, s - g.dailyConsumption());
-            long supply = g.dailyConsumption() * r.npcSupplyPct() / 100 + Math.max(0, (g.targetStock() - after) * r.reversionPct() / 100);
-            stock.put(g.id(), after + supply);
+            topTrader.put(g.id(), traders.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(""));
+            // Spotreba obyvateľov a dodávka okolitých NPC výrobcov (zásoba sa pomaly vracia k cieľu); udalosti menia oboje.
+            Change x = supply.at(g.id(), c.day());
+            long start = Math.max(0, s + Math.round(g.targetStock() * x.shock()));
+            long after = Math.max(0, start - Math.round(g.dailyConsumption() * x.demand()));
+            long delivered = g.dailyConsumption() * r.npcSupplyPct() / 100 + Math.max(0, (g.targetStock() - after) * r.reversionPct() / 100);
+            stock.put(g.id(), after + Math.round(delivered * x.supply()));
         }
         volumeToday.clear();
         traderToday.clear();

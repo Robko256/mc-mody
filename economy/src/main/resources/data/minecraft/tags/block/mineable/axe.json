@@ -12,6 +12,9 @@
     "realms_economy:trade_board",
     "realms_economy:trade_cart",
     "realms_economy:trade_signpost",
-    "realms_economy:insurance_plaque"
+    "realms_economy:insurance_plaque",
+    "realms_economy:shop_counter",
+    "realms_economy:market_gate",
+    "realms_economy:contract_table"
   ]
 }

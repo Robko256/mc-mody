@@ -18,7 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -34,6 +34,10 @@ public enum Skin {
             case HOLDING -> 0xFFF5EEDC;
             case REGISTER -> 0xFFF3EDDD;
             case TRADE -> 0xFFF0E3C6;
+            case PRESS -> 0xFFF1EDE1;
+            case INFLUENCE -> 0xFFF1E8D6;
+            case FX -> 0xFFEDF1EA;
+            case SHOP -> 0xFFF7EBD2;
             default -> Ui.PAGE;
         };
     }
@@ -60,6 +64,10 @@ public enum Skin {
             case HOLDING -> plate(g, x, y, x1, y1, 0xFF1F3B2C, 0xFF12241B, Ui.BRASS_LIGHT, 0xFF1F3B2C);
             case REGISTER -> plate(g, x, y, x1, y1, 0xFF52372A, 0xFF22160E, Ui.BRASS_DARK, 0xFF2E1F16);
             case TRADE -> plate(g, x, y, x1, y1, 0xFF9E7A48, 0xFF4A3218, 0xFF6E4E2A, 0xFFB03A30);
+            case PRESS -> plate(g, x, y, x1, y1, 0xFF2B2A2C, 0xFF111012, 0xFFB9B2A2, 0xFF2B2A2C);
+            case INFLUENCE -> plate(g, x, y, x1, y1, 0xFF43204A, 0xFF1E0D22, Ui.BRASS_LIGHT, 0xFF43204A);
+            case FX -> plate(g, x, y, x1, y1, 0xFF24606C, 0xFF12343B, Ui.BRASS, 0xFF24606C);
+            case SHOP -> plate(g, x, y, x1, y1, 0xFFB98A55, 0xFF5E3F1F, 0xFF7A5530, 0xFF7A5530);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
     }
@@ -434,6 +442,91 @@ public enum Skin {
                     }
                 }
             }
+            case PRESS -> {
+                // Tlačiarenský lis: čierny rám, hore šnúra so sušiacimi sa výtlačkami.
+                block(g, x - 12, top - 4, x1 + 12, y1 + 12, 0xFF3A3130);
+                g.fill(x - 8, y1 + 7, x1 + 8, y1 + 9, 0xFF8A8478);
+                g.fill(x - 4, top - 33, x - 1, top - 4, 0xFF5E3F1F);
+                g.fill(x1 + 1, top - 33, x1 + 4, top - 4, 0xFF5E3F1F);
+                g.fill(x - 4, top - 31, x1 + 4, top - 30, 0xFFCDBB92);
+                for (int i = 0; i < 9; i++) {
+                    int px = x + 10 + i * 43, h = i % 3 == 1 ? 25 : 23;
+                    block(g, px, top - 30, px + 32, top - 30 + h, 0xFFF1EDE1);
+                    g.fill(px + 3, top - 27, px + 29, top - 24, 0xFF2A1D10);
+                    g.fill(px + 3, top - 22, px + 14, top - 14, i % 2 == 0 ? 0xFF8C3A2E : 0xFF46587A);
+                    for (int k = 0; k < 4; k++) g.fill(px + 17, top - 22 + k * 3, px + 29 - k % 2 * 3, top - 21 + k * 3, 0xFFA89C84);
+                    g.fill(px + 6, top - 32, px + 8, top - 28, 0xFFB08A54);
+                    g.fill(px + 24, top - 32, px + 26, top - 28, 0xFFB08A54);
+                }
+            }
+            case INFLUENCE -> {
+                // Šachovnica okolo okna, nad ním figúrky: veža banky, dom firmy, kráľ s korunou.
+                block(g, x - 14, top - 5, x1 + 14, y1 + 14, 0xFF2A1420);
+                for (int i = 0; i * 10 < x1 - x + 20; i++) {
+                    int px = x - 10 + i * 10;
+                    g.fill(px, top - 4, Math.min(px + 10, x1 + 10), top + 1, i % 2 == 0 ? 0xFFE6D8B4 : 0xFF6A4630);
+                    g.fill(px, y1 + 6, Math.min(px + 10, x1 + 10), y1 + 12, i % 2 == 1 ? 0xFFE6D8B4 : 0xFF6A4630);
+                }
+                for (int i = 0; i < 9; i++) {
+                    int cx = x + 26 + i * 43, b = top - 5, c = i < 5 ? 0xFFE8C468 : 0xFF8C8092, d = i < 5 ? 0xFFB98A2E : 0xFF5E5466;
+                    g.fill(cx - 9, b - 3, cx + 9, b, d);
+                    if (i == 4) {
+                        g.fill(cx - 5, b - 20, cx + 5, b - 3, c);
+                        g.fill(cx - 8, b - 24, cx + 8, b - 19, c);
+                        for (int k = -8; k <= 6; k += 7) g.fill(cx + k, b - 29, cx + k + 3, b - 23, Ui.BRASS_LIGHT);
+                        g.fill(cx - 1, b - 22, cx + 1, b - 20, 0xFF9B2C1F);
+                    } else if (i % 3 == 0) {
+                        for (int k = -7; k <= 5; k += 4) g.fill(cx + k, b - 13, cx + k + 2, b - 3, c);
+                        g.fill(cx - 9, b - 16, cx + 9, b - 13, c);
+                        for (int k = 0; k < 5; k++) g.fill(cx - 8 + k * 2, b - 17 - k, cx + 8 - k * 2, b - 16 - k, c);
+                    } else if (i % 3 == 1) {
+                        g.fill(cx - 3, b - 12, cx + 3, b - 3, c);
+                        g.fill(cx - 5, b - 19, cx + 5, b - 12, c);
+                        g.fill(cx - 7, b - 20, cx + 7, b - 18, d);
+                        g.fill(cx - 4, b - 24, cx + 4, b - 19, d);
+                    } else {
+                        g.fill(cx - 6, b - 11, cx + 6, b - 3, c);
+                        for (int k = 0; k < 6; k++) g.fill(cx - 8 + k, b - 12 - k, cx + 8 - k, b - 11 - k, d);
+                    }
+                }
+            }
+            case FX -> {
+                // Zmenáreň: mosadzná mreža nad pultom, za ňou bankovky troch mien.
+                block(g, x - 12, top - 4, x1 + 12, y1 + 12, 0xFF52372A);
+                g.fill(x - 8, y1 + 7, x1 + 8, y1 + 9, Ui.BRASS);
+                block(g, x + 4, top - 32, x1 - 4, top - 4, 0xFF1D2A2C);
+                int[] note = {0xFF7FA070, 0xFF469AA6, 0xFF9A704A}, hi = {0xFFC6DCB6, 0xFFB6E2E6, 0xFFE6C898};
+                for (int i = 0; i < 9; i++) for (int k = 0; k < 2 + i % 3; k++) {
+                    int px = x + 14 + i * 41, py = top - 13 - k * 5;
+                    block(g, px + k % 2 * 2, py, px + 30 + k % 2 * 2, py + 9, note[i % 3]);
+                    g.fill(px + 13 + k % 2 * 2, py + 3, px + 17 + k % 2 * 2, py + 7, hi[i % 3]);
+                }
+                for (int bx = x + 10; bx < x1 - 8; bx += 14) g.fill(bx, top - 31, bx + 2, top - 5, Ui.BRASS_DARK);
+                g.fill(x + 2, top - 34, x1 - 2, top - 30, Ui.BRASS);
+                g.fill(x + 2, top - 31, x1 - 2, top - 30, Ui.BRASS_DARK);
+            }
+            case SHOP -> {
+                // Predajňa: polica s chlebom, koláčmi a fľašami nad pultom.
+                block(g, x - 12, top - 4, x1 + 12, y1 + 12, 0xFF8B6234);
+                for (int gy = top + 6; gy < y1 + 10; gy += 12) g.fill(x - 11, gy, x1 + 11, gy + 1, 0xFF6E4E2A);
+                block(g, x - 6, top - 9, x1 + 6, top - 4, 0xFF7A5530);
+                for (int bx : new int[]{x + 40, x1 - 48}) block(g, bx, top - 4, bx + 8, top + 2, 0xFF5E3F1F);
+                for (int i = 0; i < 12; i++) {
+                    int px = x + 6 + i * 32, b = top - 9;
+                    if (i % 4 == 0 || i % 4 == 1) {
+                        block(g, px, b - 10, px + 25, b, 0xFFC98A42);
+                        g.fill(px + 2, b - 12, px + 23, b - 9, 0xFFDDA45A);
+                        for (int k = 0; k < 3; k++) g.fill(px + 5 + k * 6, b - 11, px + 7 + k * 6, b - 6, 0xFF8C5A28);
+                    } else if (i % 4 == 2) {
+                        block(g, px + 2, b - 12, px + 22, b, 0xFF9A5A34);
+                        g.fill(px + 2, b - 14, px + 22, b - 8, 0xFFFBF2DA);
+                        for (int k = 0; k < 3; k++) g.fill(px + 5 + k * 6, b - 16, px + 8 + k * 6, b - 13, 0xFFB8322A);
+                    } else for (int k = 0; k < 2; k++) {
+                        block(g, px + 2 + k * 12, b - 14, px + 12 + k * 12, b, k == 0 ? 0xFFE0A030 : 0xFF6BAA52);
+                        g.fill(px + 5 + k * 12, b - 18, px + 9 + k * 12, b - 14, 0xFFCDBB92);
+                    }
+                }
+            }
             case TRADE -> {
                 // Voz: plachta nad oknom, korba okolo neho, dole kolesá.
                 int cx = (x + x1) / 2;
@@ -539,8 +632,9 @@ public enum Skin {
                 label = 0xFFE2E6DE;
                 x0 += 4;
             }
-            case INSURANCE, HOLDING, REGISTER, TRADE -> {
-                int base = this == INSURANCE ? 0xFF22365C : this == HOLDING ? 0xFF1F3B2C : this == REGISTER ? 0xFF66452E : 0xFF8B6234;
+            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP -> {
+                int base = this == INSURANCE ? 0xFF22365C : this == HOLDING ? 0xFF1F3B2C : this == REGISTER ? 0xFF66452E
+                        : this == PRESS ? 0xFF3A393D : this == INFLUENCE ? 0xFF54295C : this == FX ? 0xFF24606C : 0xFF8B6234;
                 int c = selected || hot ? lighten(base) : base;
                 g.fill(x0, y0, x1, bottom, Ui.BRASS_DARK);
                 g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": "minecraft:feather",
+    "I": "minecraft:ink_sac",
+    "B": "minecraft:paper",
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "FIB",
+    "PPP",
+    "S S"
+  ],
+  "result": {
+    "id": "realms_economy:contract_table"
+  }
+}

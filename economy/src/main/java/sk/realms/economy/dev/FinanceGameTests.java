@@ -122,6 +122,10 @@ public final class FinanceGameTests {
         return n;
     }
 
+    private static int items(ServerLevel level, BlockPos o) {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(10)).size();
+    }
+
     /** Creeper vyhodí dom do vzduchu: žiadne padnuté dosky, páska, po súhlase stavbári vrátia každý blok. */
     private static void repair(GameTestHelper helper) {
         ServerPlayer p = player(helper, 10_000);
@@ -130,6 +134,7 @@ public final class FinanceGameTests {
         ServerLevel level = helper.getLevel();
         var creeper = EntityType.CREEPER.create(level, EntitySpawnReason.EVENT);
         creeper.setPos(o.getX() + 2.5, o.getY() + 1, o.getZ() + 2.5);
+        int before = items(level, o); // vedľajší test môže mať svoje veci na zemi
         level.explode(creeper, o.getX() + 2.5, o.getY() + 1.2, o.getZ() + 2.5, 3F, Level.ExplosionInteraction.TNT);
         int left = planks(level, o);
         helper.assertTrue(left < 82, "Výbuch má zničiť časť domu");
@@ -137,7 +142,7 @@ public final class FinanceGameTests {
         helper.assertTrue(claims.size() == 1 && claims.getFirst().cause == InsuranceBook.CREEPER, "Má vzniknúť jedna škoda s príčinou creeper");
         InsuranceBook.Claim claim = claims.getFirst();
         helper.assertTrue(claim.cells.size() == 82 - left, "Škoda má presne zničené bloky");
-        int drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(10)).size();
+        int drops = items(level, o) - before;
         helper.assertTrue(drops == 0, "Z poistených blokov nesmie nič padnúť, padlo " + drops);
         ok(helper, (FinanceMenu) p.containerMenu, p, FinanceRequest.SETTLE, Long.toString(claim.id), "", 0, 0, 0);
         helper.succeedWhen(() -> {

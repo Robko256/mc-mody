@@ -62,11 +62,13 @@ public final class FinanceService {
 
     public static Ctx ctx(FinanceState f, EconomyState state, NpcEconomy npc, InvestMarket market, long day) {
         InvestMarket.Ctx invest = new InvestMarket.Ctx(state.ledger(), state.events(), state.companies(), npc, BurzaConfig.rules(),
-                state.centralBank().baseRateBps(), state.market().inflationBps(EconomyConfig.periodDays()), day);
+                state.centralBank().baseRateBps(), state.market().fundInflationBps(EconomyConfig.periodDays()), day);
         return new Ctx(state, npc, NpcConfig.rules(), market, invest, EconomyConfig.marketRules(), FinanceConfig.rules(), new Random(f.seed * 31 + day * 7_919 + f.trade.nextId), day);
     }
 
-    public static Ctx ctx(MinecraftServer server) {
+    public static Ctx ctx(MinecraftServer server) { return ctx(server, Math.max(EconomyService.day(server), state(server).lastDay)); }
+
+    static Ctx ctx(MinecraftServer server, long day) {
         EconomyState state = EconomyService.state(server);
         state.companies().setRules(EconomyConfig.companyRules());
         NpcEconomy npc = PlayerBankService.wire(server);
@@ -74,13 +76,13 @@ public final class FinanceService {
         f.wire(state.companies());
         InvestMarket market = InvestSavedData.get(server).state();
         state.companies().setListed(market.listings::containsKey);
-        return ctx(f, state, npc, market, Math.max(EconomyService.day(server), f.lastDay));
+        return ctx(f, state, npc, market, day);
     }
 
     static void tick(MinecraftServer server, long day) {
         FinanceState f = state(server);
         if (!NpcConfig.enabled() || f.lastDay >= day || InvestService.lastDay(server) < day) return;
-        f.onNewDay(ctx(server));
+        f.onNewDay(ctx(server, day));
         dirty(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.containerMenu instanceof FinanceMenu menu) menu.refreshIfNewDay(p);
     }

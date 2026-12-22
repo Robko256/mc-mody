@@ -98,6 +98,9 @@ public final class NpcFirm {
     void addLoan(long amount) { loan += amount; }
     void reduceLoan(long amount) { loan = Math.max(0, loan - amount); }
     void setDay(long demand, long sold, long capacity) { demandToday = demand; soldToday = sold; capacityToday = capacity; }
+    /** Príjem a náklad mimo dávky NPC ekonomiky (predajne a trhoviská hráčov); peniaze presunul volajúci. */
+    public void earn(long amount) { addRevenue(amount); }
+    public void charge(long amount) { addCost(amount); }
     void addRevenue(long amount) { revenueWeek += amount; }
     void addCost(long amount) { costsWeek += amount; }
     void closeWeek(long dividend) {

@@ -34,7 +34,9 @@ public enum CompanyRefusal {
     /** Firma je na burze: peniaze vlastníkom len dividendou, zatvoriť až po stiahnutí z burzy. */
     LISTED,
     /** Firma má nesplatený úver: najprv ho treba splatiť. */
-    HAS_LOAN;
+    HAS_LOAN,
+    /** V predajni firmy ešte leží tovar. */
+    HAS_STOCK;
 
     public String translationKey() {
         return "realms_economy.company.refusal." + name().toLowerCase(Locale.ROOT);
