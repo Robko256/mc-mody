@@ -28,7 +28,9 @@ public final class InsuranceBook {
     /** Poistiť sa dá najviac desaťnásobok peňazí poisťovne. */
     public static final int LEVERAGE = 10;
     public static final int MAX_ZONES = 4;
-    static final long NPC_VALUE = 8_000;
+    public static final long NPC_VALUE = 8_000;
+    /** Najviac domácností z mesta v jednej poisťovni. */
+    static final int MAX_CLIENTS = 200;
 
     public static final int REPAIR = 0, MONEY = 1, CHOICE = 2;
 
@@ -60,6 +62,8 @@ public final class InsuranceBook {
         public Terms terms = new Terms();
         /** NPC klienti (záznamy) a výsledok týždňa. */
         public int clients;
+        /** Koľko z nich malo škodu posledný týždeň. */
+        public int damaged;
         public long premiums;
         public long claims;
         public long lastPremiums;
@@ -404,6 +408,7 @@ public final class InsuranceBook {
             history.values().removeIf(n -> n <= 0);
         }
         if (c.day() % 7 != 0) return;
+        for (String id : available(c)) insurer(id); // nová poisťovňa získava klientov, aj keď do nej majiteľ ešte neprišiel
         for (Map.Entry<String, Insurer> x : insurers.entrySet()) {
             Insurer i = x.getValue();
             if (!x.getKey().equals(CITY)) npcClients(c, x.getKey(), i);
@@ -428,9 +433,11 @@ public final class InsuranceBook {
 
     private void npcClients(Ctx c, String id, Insurer i) {
         double price = Math.max(0.2, relativePrice(i.terms));
-        int target = (int) Math.max(0, Math.min(60, Math.round(18 / (price * price))));
-        int room = (int) Math.min(60, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / NPC_VALUE);
-        i.clients = Math.max(0, i.clients + Math.max(-3, Math.min(Math.min(3, room), target - i.clients)));
+        int target = (int) Math.max(0, Math.min(MAX_CLIENTS, Math.round(18 / (price * price))));
+        int room = (int) Math.min(MAX_CLIENTS, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / NPC_VALUE);
+        int step = Math.max(3, i.clients / 10);
+        i.clients = Math.max(0, i.clients + Math.max(-step, Math.min(Math.min(step, room), target - i.clients)));
+        i.damaged = 0;
         if (i.clients == 0) return;
         List<HouseholdGroup> groups = c.npc().groups();
         long each = Math.max(1, Math.round(NPC_VALUE * i.terms.base / 10_000.0 * (1 + (i.terms.wood * 0.5 + i.terms.dark * 0.4 + i.terms.lava * 0.1 - i.terms.water * 0.3) / 100)));
@@ -449,6 +456,7 @@ public final class InsuranceBook {
             long pay = Math.min(damage, Math.max(0, c.ledger().balance(account(id))));
             c.pay(TxType.INSURANCE_CLAIM, account(id), groups.get(n % groups.size()).accountId(), pay, "npc claim");
             i.claims += net;
+            i.damaged++;
         }
     }
 }

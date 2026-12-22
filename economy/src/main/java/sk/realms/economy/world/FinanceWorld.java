@@ -13,7 +13,6 @@ import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -55,11 +54,13 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.content.FinanceBlockEntity;
 import sk.realms.economy.content.FinanceContent;
 import sk.realms.economy.content.FinancePanel;
 import sk.realms.economy.content.FinanceWallBlock;
+import sk.realms.economy.content.RepairPropBlock;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
@@ -74,6 +75,7 @@ import sk.realms.economy.finance.InsuranceBook.Policy;
 import sk.realms.economy.finance.Loan;
 import sk.realms.economy.finance.TradeBook;
 import sk.realms.economy.finance.Zone;
+import sk.realms.economy.net.SurveyOverlay;
 
 /**
  * Míľnik 2 vo svete: obhliadka domu zápisníkom, zápis príčiny škody (výbuch, oheň, blesk, cudzí hráč), oprava
@@ -86,8 +88,9 @@ public final class FinanceWorld {
     /** Práca stavbárov: cena bloku v zmluve je materiál krát toto číslo. */
     private static final int LABOUR = 3;
 
-    /** Riziko nájdené pri obhliadke, zvýraznené na mieste. */
-    private record Risk(BlockPos pos, int color) {
+    /** Riziká nájdené pri obhliadke jednej časti; klient ich ukáže priamo na stavbe. */
+    private static final class Risks {
+        final List<BlockPos> wood = new ArrayList<>(), dark = new ArrayList<>(), lava = new ArrayList<>(), water = new ArrayList<>();
     }
 
     private record Ignition(ResourceKey<Level> dim, BlockPos pos, long time, int cause, String player) {
@@ -101,7 +104,8 @@ public final class FinanceWorld {
 
     // Len za behu servera: rozpísané rohy, riziká na obrazovke, požiare a bloky bez dropu.
     private static final Map<UUID, BlockPos> CORNERS = new HashMap<>();
-    private static final Map<UUID, List<Risk>> RISKS = new HashMap<>();
+    private static final Map<Zone, Risks> RISKS = new java.util.WeakHashMap<>();
+    private static final Map<UUID, String> OVERLAYS = new HashMap<>();
     private static final List<Ignition> IGNITIONS = new ArrayList<>();
     private static final Map<String, Fire> FIRES = new HashMap<>();
     private static final Set<Long> NO_DROPS = new HashSet<>();
@@ -133,6 +137,7 @@ public final class FinanceWorld {
         bus.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
             CORNERS.clear();
             RISKS.clear();
+            OVERLAYS.clear();
             IGNITIONS.clear();
             FIRES.clear();
             NO_DROPS.clear();
@@ -171,7 +176,6 @@ public final class FinanceWorld {
 
     public static void clearSurvey(ServerPlayer p) {
         CORNERS.remove(p.getUUID());
-        RISKS.remove(p.getUUID());
         FinanceService.state(p.level().getServer()).insurance.drafts.remove(p.getUUID().toString());
         FinanceService.dirty(p.level().getServer());
         tell(p, Component.translatable("realms_economy.finance.msg.survey_cleared"));
@@ -189,13 +193,13 @@ public final class FinanceWorld {
             tell(p, Component.translatable(Finance.Refusal.TOO_BIG.translationKey()));
             return null;
         }
-        List<Risk> risks = new ArrayList<>();
+        Risks risks = new Risks();
         Zone zone = read(level, x, y, z, sx, sy, sz, risks);
         if (zone.value <= 0) {
             tell(p, Component.translatable(Finance.Refusal.NO_ZONE.translationKey()));
             return null;
         }
-        RISKS.put(p.getUUID(), risks);
+        RISKS.put(zone, risks);
         FinanceState f = state(level);
         String owner = p.getUUID().toString();
         Policy renewed = f.insurance.resurvey(FinanceService.ctx(level.getServer()), owner, zone);
@@ -225,11 +229,10 @@ public final class FinanceWorld {
         return false;
     }
 
-    private static Zone read(ServerLevel level, int x, int y, int z, int sx, int sy, int sz, List<Risk> risks) {
+    private static Zone read(ServerLevel level, int x, int y, int z, int sx, int sy, int sz, Risks risks) {
         Zone zone = Zone.of(dim(level), x, y, z, sx, sy, sz);
         long flammable = 0, total = 0;
         int dark = 0;
-        List<BlockPos> wood = new ArrayList<>();
         BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
         for (int i = 0; i < zone.size(); i++) {
             q.set(zone.cellX(i), zone.cellY(i), zone.cellZ(i));
@@ -240,26 +243,25 @@ public final class FinanceWorld {
                 total++;
                 if (s.ignitedByLava()) {
                     flammable++;
-                    if (level.getBlockState(q.above()).isAir()) wood.add(q.immutable());
+                    if (level.canSeeSky(q.above())) risks.wood.add(q.immutable());
                 }
             } else if (s.isAir() && level.getBrightness(LightLayer.BLOCK, q) == 0 && !level.canSeeSky(q) && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) {
                 dark++;
-                if (dark <= 40) risks.add(new Risk(q.immutable(), 0x6A3FA0));
+                risks.dark.add(q.immutable());
             }
         }
         zone.seal();
         zone.wood = flammable * 100 > total * 35;
         zone.dark = dark >= 4;
-        if (zone.wood) wood.stream().limit(60).forEach(w -> risks.add(new Risk(w, 0xE08A2E)));
         for (BlockPos n : BlockPos.betweenClosed(x - 8, y - 4, z - 8, x + sx + 7, y + sy + 3, z + sz + 7)) {
             var fluid = level.getFluidState(n);
             if (fluid.isEmpty()) continue;
             if (fluid.is(FluidTags.LAVA)) {
                 zone.lava = true;
-                if (risks.size() < 160) risks.add(new Risk(n.immutable(), 0xE23B2A));
+                risks.lava.add(n.immutable());
             } else if (fluid.is(FluidTags.WATER)) {
                 zone.water = true;
-                if (risks.size() < 160) risks.add(new Risk(n.immutable(), 0x3F8FD2));
+                risks.water.add(n.immutable());
             }
         }
         return zone;
@@ -356,6 +358,7 @@ public final class FinanceWorld {
         FinanceService.dirty(level.getServer());
         if (f.insurance.claims.size() == before) return;
         tape(level, p.zones.get(zone), k);
+        adjuster(level, p.zones.get(zone), k);
         if (level.getServer().getPlayerList().getPlayer(UUID.fromString(p.owner)) instanceof ServerPlayer sp) {
             sp.sendSystemMessage(Component.translatable("realms_economy.finance.claim.new", Component.translatable("realms_economy.finance.cause." + cause)));
         }
@@ -368,13 +371,109 @@ public final class FinanceWorld {
             BlockPos pos = new BlockPos(z.x + corner[0], z.y, z.z + corner[1]);
             for (int up = 0; up < 4; up++) {
                 BlockPos q = pos.above(up);
-                if (level.isLoaded(q) && level.getBlockState(q).canBeReplaced() && level.getFluidState(q).isEmpty() && level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP)) {
-                    level.setBlock(q, FinanceContent.HAZARD_TAPE.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-                    k.tape.add(pack(level, q));
-                    break;
-                }
+                if (prop(level, q, FinanceContent.HAZARD_TAPE.get().defaultBlockState(), k)) break;
             }
         }
+    }
+
+    /** Postaví dočasný blok škody alebo opravy, len na voľné miesto mimo poistených blokov (tie musia ostať voľné pre stavbárov). */
+    private static boolean prop(ServerLevel level, BlockPos q, BlockState block, Claim k) {
+        if (!level.isLoaded(q) || !level.getBlockState(q).canBeReplaced() || !level.getFluidState(q).isEmpty()) return false;
+        BlockState below = level.getBlockState(q.below());
+        boolean onScaffold = below.is(FinanceContent.REPAIR_PROP.get()) && below.getValue(RepairPropBlock.KIND) == RepairPropBlock.SCAFFOLD;
+        var ground = below.getCollisionShape(level, q.below()); // cestička je o pixel nižšia, ale stáť sa na nej dá
+        if (!onScaffold && (ground.isEmpty() || ground.max(Direction.Axis.Y) < 0.9)) return false;
+        boolean[] insured = {false};
+        cells(level, q, (p, zone, cell) -> insured[0] = true);
+        if (insured[0]) return false;
+        level.setBlock(q, block, Block.UPDATE_CLIENTS);
+        k.tape.add(pack(level, q));
+        return true;
+    }
+
+    /** Miesto škody: stena časti, ku ktorej je škoda najbližšie, jej stred a najvyšší zničený blok. */
+    private record Site(Direction out, BlockPos foot, int height) {
+        static Site of(Zone z, Claim k) {
+            double x = 0, zz = 0;
+            int top = 0;
+            for (int cell : k.cells) {
+                x += z.cellX(cell) + 0.5;
+                zz += z.cellZ(cell) + 0.5;
+                top = Math.max(top, z.cellY(cell) - z.y + 1);
+            }
+            x /= k.cells.size();
+            zz /= k.cells.size();
+            double[] gap = {z.z + z.sz - zz, zz - z.z, x - z.x, z.x + z.sx - x};
+            Direction[] side = {Direction.SOUTH, Direction.NORTH, Direction.WEST, Direction.EAST};
+            int best = 0;
+            for (int i = 1; i < 4; i++) if (gap[i] < gap[best] - 0.75) best = i;
+            BlockPos foot = switch (side[best]) {
+                case SOUTH -> BlockPos.containing(x, z.y, z.z + z.sz);
+                case NORTH -> BlockPos.containing(x, z.y, z.z - 1);
+                case WEST -> BlockPos.containing(z.x - 1, z.y, zz);
+                default -> BlockPos.containing(z.x + z.sx, z.y, zz);
+            };
+            return new Site(side[best], foot, top);
+        }
+    }
+
+    private static BlockState prop(int kind, Direction facing) {
+        return FinanceContent.REPAIR_PROP.get().defaultBlockState().setValue(RepairPropBlock.KIND, kind).setValue(HorizontalDirectionalBlock.FACING, facing);
+    }
+
+    /** Dymiace trosky pred stenou a likvidátor poisťovne so zápisníkom. */
+    private static void adjuster(ServerLevel level, Zone z, Claim k) {
+        Site s = Site.of(z, k);
+        Direction side = s.out.getClockWise();
+        for (int[] at : new int[][]{{-2, 1}, {1, 1}, {0, 2}, {-1, 2}, {3, 1}, {-3, 2}, {2, 3}, {4, 2}}) prop(level, s.foot.relative(side, at[0]).relative(s.out, at[1]), prop(RepairPropBlock.DEBRIS, s.out), k);
+        for (int i = -4; i <= 4; i++) { // páska pred poškodenou stenou
+            for (int up = 0; up < 2; up++) if (prop(level, s.foot.relative(side, i).relative(s.out, 4).above(up), prop(i % 4 == 0 ? RepairPropBlock.POST : RepairPropBlock.RIBBON, s.out), k)) break;
+        }
+        worker(level, z, s.foot.relative(side, 2).relative(s.out, 2), s.out.getOpposite(), VillagerProfession.CARTOGRAPHER, new ItemStack(FinanceContent.SURVEY_NOTEBOOK.get()));
+    }
+
+    /** Lešenie po výšku škody, materiál a dvaja stavbári. Trosky sa pri tom odpracú. */
+    private static void buildingSite(ServerLevel level, Zone z, Claim k) {
+        k.tape.removeIf(at -> {
+            BlockPos q = unpack(at);
+            if (!level.isLoaded(q) || level.getBlockState(q).getOptionalValue(RepairPropBlock.KIND).orElse(-1) != RepairPropBlock.DEBRIS) return false;
+            level.setBlock(q, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            return true;
+        });
+        dismiss(level, z);
+        Site s = Site.of(z, k);
+        Direction side = s.out.getClockWise();
+        for (int i = -2; i <= 2; i++) { // popri stene; kde stojí krík alebo presah strechy, o blok ďalej
+            BlockPos base = s.foot.relative(side, i);
+            if (!prop(level, base.relative(s.out), prop(RepairPropBlock.SCAFFOLD, s.out), k)) continue;
+            for (int up = 1; up < Math.min(8, s.height); up++) if (!prop(level, base.relative(s.out).above(up), prop(RepairPropBlock.SCAFFOLD, s.out), k)) break;
+        }
+        int[][] at = {{-4, 2, RepairPropBlock.PLANKS}, {-3, 2, RepairPropBlock.BRICKS}, {3, 2, RepairPropBlock.BARREL}, {4, 2, RepairPropBlock.PLANKS}, {4, 3, RepairPropBlock.BRICKS}};
+        for (int[] m : at) prop(level, s.foot.relative(side, m[0]).relative(s.out, m[1]), prop(m[2], s.out), k);
+        worker(level, z, s.foot.relative(side, -1).relative(s.out, 3), s.out.getOpposite(), VillagerProfession.MASON, new ItemStack(Items.BRICK));
+        worker(level, z, s.foot.relative(side, 2).relative(s.out, 3), s.out.getOpposite(), VillagerProfession.TOOLSMITH, new ItemStack(Items.IRON_AXE));
+    }
+
+    private static void dismiss(ServerLevel level, Zone z) {
+        for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(z.x, z.y, z.z, z.x + z.sx, z.y + z.sy, z.z + z.sz).inflate(6), v -> v.entityTags().contains(BUILDER))) v.discard();
+    }
+
+    private static void worker(ServerLevel level, Zone z, BlockPos spot, Direction looks, ResourceKey<VillagerProfession> job, ItemStack tool) {
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot);
+        if (Math.abs(at.getY() - z.y) > 3) return;
+        Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+        if (v == null) return;
+        v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess(), job).withLevel(3));
+        v.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        v.setYRot(looks.toYRot());
+        v.setYHeadRot(looks.toYRot());
+        v.setYBodyRot(looks.toYRot());
+        v.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tool);
+        v.setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
+        v.setNoAi(true);
+        v.setInvulnerable(true);
+        v.addTag(BUILDER);
+        level.addFreshEntity(v);
     }
 
     private static void broken(BreakBlockEvent e) {
@@ -485,7 +584,7 @@ public final class FinanceWorld {
             int cell = k.cells.get(k.repaired);
             BlockPos pos = new BlockPos(z.cellX(cell), z.cellY(cell), z.cellZ(cell));
             if (!level.isLoaded(pos)) return;
-            if (k.repaired == 0) builders(level, z, k);
+            if (k.repaired == 0) buildingSite(level, z, k);
             BlockState now = level.getBlockState(pos);
             BlockState back = z.insured(cell) ? parse(z.stateOf(cell)) : null;
             if (back == null || !now.canBeReplaced() && !now.is(BlockTags.FIRE)) {
@@ -509,29 +608,11 @@ public final class FinanceWorld {
         }
         f.cleanup.addAll(k.tape);
         k.tape.clear();
-        for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(z.x, z.y, z.z, z.x + z.sx, z.y + z.sy, z.z + z.sz).inflate(6), v -> v.entityTags().contains(BUILDER))) v.discard();
+        dismiss(level, z);
         FinanceSavedData.get(level.getServer()).setDirty();
         Policy p = f.insurance.policy(k.policy);
         if (p != null && level.getServer().getPlayerList().getPlayer(UUID.fromString(p.owner)) instanceof ServerPlayer sp) {
             sp.sendSystemMessage(Component.translatable("realms_economy.finance.claim.done"));
-        }
-    }
-
-    private static void builders(ServerLevel level, Zone z, Claim k) {
-        for (int i = 0; i < 2; i++) {
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(z.x + z.sx / 3 + i * 2, 0, z.z + z.sz + 1));
-            if (Math.abs(at.getY() - z.y) > 3) continue;
-            Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
-            if (v == null) return;
-            v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.MASON).withLevel(3));
-            v.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            v.setYRot(180);
-            v.setYHeadRot(180);
-            v.setYBodyRot(180);
-            v.setNoAi(true);
-            v.setInvulnerable(true);
-            v.addTag(BUILDER);
-            level.addFreshEntity(v);
         }
     }
 
@@ -541,36 +622,99 @@ public final class FinanceWorld {
         long time = server.overworld().getGameTime();
         if (time % REPAIR_TICKS == 0) repairs(server);
         if (time % 40 == 7 && !FIRES.isEmpty()) fires(server);
-        if (time % 20 == 3) outlines(server);
+        if (time % 10 == 3) overlays(server);
         if (time % 100 == 11) {
             letters(server);
             cleanup(server);
         }
     }
 
-    /** Hráč so zápisníkom v ruke vidí obrys rozpísaných častí a farebné riziká (len on). */
-    private static void outlines(MinecraftServer server) {
+    /** Hráč so zápisníkom v ruke vidí na stavbe časti domu, riziká s prirážkou a rozpísaný roh (len on). Posiela sa len zmena. */
+    private static void overlays(MinecraftServer server) {
+        OVERLAYS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (!p.getMainHandItem().is(FinanceContent.SURVEY_NOTEBOOK.get())) continue;
-            ServerLevel level = p.level();
-            BlockPos corner = CORNERS.get(p.getUUID());
-            if (corner != null) dust(level, p, 0xF2D27A, corner.getX() + 0.5, corner.getY() + 1.1, corner.getZ() + 0.5);
-            for (Risk r : RISKS.getOrDefault(p.getUUID(), List.of())) dust(level, p, r.color, r.pos.getX() + 0.5, r.pos.getY() + 1.05, r.pos.getZ() + 0.5);
-            for (Zone z : FinanceService.state(server).insurance.drafts.getOrDefault(p.getUUID().toString(), List.of())) {
-                if (z.dim.equals(dim(level))) edges(level, p, z);
-            }
+            if (!p.getMainHandItem().is(FinanceContent.SURVEY_NOTEBOOK.get()) || !p.connection.hasChannel(SurveyOverlay.TYPE)) continue;
+            SurveyOverlay.Data d = overlay(p);
+            if (!GSON.toJson(d).equals(OVERLAYS.put(p.getUUID(), GSON.toJson(d)))) PacketDistributor.sendToPlayer(p, new SurveyOverlay(d));
         }
     }
 
-    private static void edges(ServerLevel level, ServerPlayer p, Zone z) {
-        double step = Math.max(z.sx, z.sz) <= 16 ? 0.5 : 1;
-        for (double i = 0; i <= z.sx; i += step) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + i, z.y + y, z.z + w);
-        for (double i = 0; i <= z.sz; i += step) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sx}) dust(level, p, 0x4F86D8, z.x + w, z.y + y, z.z + i);
-        for (double i = 0; i <= z.sy; i += step) for (int w : new int[]{0, z.sx}) for (int q : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + w, z.y + i, z.z + q);
+    static SurveyOverlay.Data overlay(ServerPlayer p) {
+        ServerLevel level = p.level();
+        SurveyOverlay.Data d = new SurveyOverlay.Data();
+        d.dim = dim(level);
+        BlockPos corner = CORNERS.get(p.getUUID());
+        if (corner != null) d.corner = new SurveyOverlay.Box(corner.getX(), corner.getY(), corner.getZ(), 1, 1, 1);
+        InsuranceBook book = state(level).insurance;
+        InsuranceBook.Terms t = book.insurer(InsuranceBook.CITY).terms;
+        int index = 0;
+        for (Zone z : book.drafts.getOrDefault(p.getUUID().toString(), List.of())) {
+            index++;
+            if (!z.dim.equals(d.dim) || !level.isLoaded(new BlockPos(z.x, z.y, z.z)) || !level.isLoaded(new BlockPos(z.x + z.sx, z.y, z.z + z.sz))) continue;
+            d.marks.add(new SurveyOverlay.Mark(SurveyOverlay.PART, index, z.value, List.of(new SurveyOverlay.Box(z.x, z.y, z.z, z.sx, z.sy, z.sz))));
+            Risks r = RISKS.computeIfAbsent(z, k -> { // po reštarte servera sa riziká nájdu znova
+                Risks found = new Risks();
+                read(level, z.x, z.y, z.z, z.sx, z.sy, z.sz, found);
+                return found;
+            });
+            if (z.wood) mark(d, SurveyOverlay.WOOD, index, t.wood, boxes(r.wood, 40));
+            if (z.dark) mark(d, SurveyOverlay.DARK, index, t.dark, room(level, z, r.dark));
+            if (z.lava) mark(d, SurveyOverlay.LAVA, index, t.lava, boxes(r.lava, 12));
+            if (z.water) mark(d, SurveyOverlay.WATER, index, -t.water, boxes(r.water, 12));
+        }
+        return d;
     }
 
-    private static void dust(ServerLevel level, ServerPlayer p, int color, double x, double y, double z) {
-        level.sendParticles(p, new DustParticleOptions(color, 1.6F), true, false, x, y, z, 1, 0, 0, 0, 0);
+    private static void mark(SurveyOverlay.Data d, int kind, int index, long pct, List<SurveyOverlay.Box> boxes) {
+        if (!boxes.isEmpty()) d.marks.add(new SurveyOverlay.Mark(kind, index, pct, boxes));
+    }
+
+    /** Spojí bloky do čo najväčších kvádrov (najprv v z, potom v x, nakoniec vo výške); väčšie idú prvé. */
+    static List<SurveyOverlay.Box> boxes(List<BlockPos> blocks, int limit) {
+        Set<BlockPos> left = new java.util.TreeSet<>(blocks);
+        List<SurveyOverlay.Box> out = new ArrayList<>();
+        while (!left.isEmpty()) {
+            BlockPos o = left.iterator().next();
+            int sx = 1, sy = 1, sz = 1;
+            while (left.contains(o.offset(0, 0, sz))) sz++;
+            while (has(left, o.offset(sx, 0, 0), 1, 1, sz)) sx++;
+            while (has(left, o.offset(0, sy, 0), sx, 1, sz)) sy++;
+            for (BlockPos q : BlockPos.betweenClosed(o, o.offset(sx - 1, sy - 1, sz - 1))) left.remove(q);
+            out.add(new SurveyOverlay.Box(o.getX(), o.getY(), o.getZ(), sx, sy, sz));
+        }
+        out.sort(java.util.Comparator.comparingInt((SurveyOverlay.Box b) -> b.sx() * b.sy() * b.sz()).reversed());
+        return out.size() > limit ? List.copyOf(out.subList(0, limit)) : out;
+    }
+
+    private static boolean has(Set<BlockPos> set, BlockPos o, int sx, int sy, int sz) {
+        for (BlockPos q : BlockPos.betweenClosed(o, o.offset(sx - 1, sy - 1, sz - 1))) if (!set.contains(q)) return false;
+        return true;
+    }
+
+    /** Tma sa meria na podlahe; rám ukáže celý tmavý priestor toho poschodia, kde je jej najviac. */
+    private static List<SurveyOverlay.Box> room(ServerLevel level, Zone z, List<BlockPos> dark) {
+        Map<Integer, Integer> floors = new HashMap<>();
+        for (BlockPos q : dark) floors.merge(q.getY(), 1, Integer::sum);
+        if (floors.isEmpty()) return List.of();
+        int y = floors.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos q : dark) {
+            if (q.getY() != y) continue;
+            x0 = Math.min(x0, q.getX());
+            x1 = Math.max(x1, q.getX());
+            z0 = Math.min(z0, q.getZ());
+            z1 = Math.max(z1, q.getZ());
+        }
+        SurveyOverlay.Box b = new SurveyOverlay.Box(x0, y, z0, x1 - x0 + 1, 1, z1 - z0 + 1);
+        int h = 1;
+        while (h < 5 && y + h < z.y + z.sy && open(level, b, h)) h++;
+        return List.of(new SurveyOverlay.Box(x0, y, z0, b.sx(), h, b.sz()));
+    }
+
+    private static boolean open(ServerLevel level, SurveyOverlay.Box b, int h) {
+        int air = 0;
+        for (BlockPos q : BlockPos.betweenClosed(b.x(), b.y() + h, b.z(), b.x() + b.sx() - 1, b.y() + h, b.z() + b.sz() - 1)) if (level.getBlockState(q).isAir()) air++;
+        return air * 2 > b.sx() * b.sz();
     }
 
     /** Doručí upomienky hráčom, ktorí sú na serveri: list do inventára a na dom pri mieste oživenia. */
@@ -645,7 +789,10 @@ public final class FinanceWorld {
             if (level == null) return true;
             if (!level.isLoaded(pos)) return false;
             BlockState b = level.getBlockState(pos);
-            if (b.is(FinanceContent.HAZARD_TAPE.get()) || b.is(FinanceContent.REMINDER_LETTER.get())) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (b.is(FinanceContent.HAZARD_TAPE.get())) { // škoda vyplatená alebo zmluva zrušená: likvidátor odíde s páskou
+                for (Villager v : level.getEntitiesOfClass(Villager.class, new AABB(pos).inflate(12), v -> v.entityTags().contains(BUILDER))) v.discard();
+            }
+            if (b.is(FinanceContent.HAZARD_TAPE.get()) || b.is(FinanceContent.REPAIR_PROP.get()) || b.is(FinanceContent.REMINDER_LETTER.get())) level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             return true;
         });
         if (changed) FinanceSavedData.get(server).setDirty();
@@ -717,6 +864,7 @@ public final class FinanceWorld {
             }
         } else if (s.getBlock() instanceof FinancePanel.Tree tree) {
             int[] leaves = leaves(level, f, be.owner());
+            be.setText(GSON.toJson(daughters(level, f, be.owner())));
             BlockPos origin = FinancePanel.originOf(pos, s);
             for (int i = 0; i < FinancePanel.BRANCHES.length; i++) {
                 BlockPos q = tree.pos(origin, s.getValue(HorizontalDirectionalBlock.FACING), FinancePanel.BRANCHES[i]);
@@ -724,6 +872,16 @@ public final class FinanceWorld {
                 if (x.is(tree) && x.getValue(FinancePanel.LEAF) != leaves[i]) level.setBlock(q, x.setValue(FinancePanel.LEAF, leaves[i]), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         }
+    }
+
+    /** Mená dcér na erboch stromu v poradí konárov (NPC firma má kľúč prekladu). */
+    private static List<String> daughters(ServerLevel level, FinanceState f, String owner) {
+        Finance.Ctx c = FinanceService.ctx(level.getServer());
+        for (Company h : c.companies().ownedBy(OwnerKind.PLAYER, owner)) {
+            if (!h.active() || h.type() != CompanyType.HOLDING || !f.holding.groups.containsKey(h.id())) continue;
+            return f.holding.groups.get(h.id()).daughters.keySet().stream().limit(FinancePanel.BRANCHES.length).map(id -> HoldingBook.name(c, id)).toList();
+        }
+        return List.of();
     }
 
     private static int[] leaves(ServerLevel level, FinanceState f, String owner) {

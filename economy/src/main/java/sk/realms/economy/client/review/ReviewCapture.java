@@ -567,10 +567,10 @@ public final class ReviewCapture {
         });
         waitTicks(80);
         scene(views, "insurance/damage");
-        BlockPos table = new BlockPos(53, -60, -2), tree = new BlockPos(77, -60, -4), portrait = new BlockPos(74, -59, -5), register = new BlockPos(124, -60, -5), board = new BlockPos(170, -60, 0);
+        BlockPos table = new BlockPos(53, -60, -2), tree = new BlockPos(77, -60, -4), portrait = new BlockPos(73, -59, -5), register = new BlockPos(124, -60, -5), board = new BlockPos(170, -60, 0);
         client("HUD", mc -> mc.options.hideGui = false);
         openFinance(table);
-        fin(s -> s.selectTab(2));
+        fin(s -> s.selectTab(3));
         guiShot("insurance", "claim", "Škoda: čo sa stalo, čo je zničené a čo poisťovňa uhradí", null, "Hráč klikne „Škody“");
         financeRequest(sk.realms.economy.net.FinanceRequest.SETTLE, () -> Long.toString(finView().claims.getFirst().id()), "", 0, 0, 0);
         waitTicks(20);
@@ -584,7 +584,7 @@ public final class ReviewCapture {
         scene(views, "insurance/repair");
         client("HUD", mc -> mc.options.hideGui = false);
         openFinance(table);
-        fin(s -> s.selectTab(2));
+        fin(s -> s.selectTab(3));
         guiShot("insurance", "repairing", "Škoda počas opravy: koľko blokov je už vrátených", null, "Hráč klikne „Škody“");
         client("skryť HUD", mc -> { mc.options.hideGui = true; mc.setScreen(null); });
         // Obhliadka so zápisníkom v ruke.
@@ -595,11 +595,28 @@ public final class ReviewCapture {
         client("HUD", mc -> mc.options.hideGui = false);
 
         openFinance(table);
-        guiShot("insurance", "sign", "Poistiť: časti domu, čo obhliadka našla a cena u každej poisťovne", null, "Hráč klikne na mapový stôl");
         fin(s -> s.selectTab(1));
+        guiShot("insurance", "sign", "Poistiť: časti domu, čo obhliadka našla a cena u každej poisťovne", null, "Hráč klikne na mapový stôl");
+        fin(s -> s.selectTab(2));
         guiShot("insurance", "policies", "Zmluvy: čo je poistené, koľko stojí a kedy sa platí", null, "Hráč klikne „Zmluvy“");
-        fin(s -> s.selectTab(3));
+        fin(s -> s.selectTab(4));
         guiShot("insurance", "mine", "Moja poisťovňa: vlastné ceny, prirážky a výsledok týždňa", null, "Majiteľ poisťovne klikne „Moja poisťovňa“");
+        openFinance(table);
+        waitTicks(40);
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).selectHouse(1));
+        guiShot("insurance", "map", "Mapa: skutočný terén mesta a poistené domy na svojich miestach", null, "Hráč klikne na mapový stôl");
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).selectHouse(-1));
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).showClients(true));
+        guiShot("insurance", "map_clients", "Štvrť klientov vlastnej poisťovne", null, "Majiteľ poisťovne klikne „Klienti“");
+        server(ReviewCapture::manyHouses);
+        openFinance(table);
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).showClients(true));
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).showWide(true));
+        guiShot("insurance", "map_clients_150", "Skúška so 150 klientmi: horiace domy mali škodu", null, "Majiteľ poisťovne klikne „Celá obrazovka“");
+        openFinance(table);
+        fin(s -> ((sk.realms.economy.client.InsuranceScreen) s).showWide(true));
+        waitTicks(40);
+        guiShot("insurance", "map_150", "Skúška so 150 poistenými domami na celej obrazovke", null, "Hráč klikne „Celá obrazovka“");
         openFinance(tree);
         guiShot("holding", "group", "Skupina: dcéry, výsledky a kto ich vedie", null, "Hráč klikne na strom holdingu");
         fin(s -> s.selectTab(1));
@@ -660,6 +677,32 @@ public final class ReviewCapture {
         command("gamemode creative @a");
     }
 
+    /** Skúška mapy: ďalších 148 zmlúv rozhodených po okolí (bez stavieb vo svete). */
+    private static void manyHouses(MinecraftServer srv) {
+        var f = finance(srv);
+        var first = f.insurance.policies.getFirst();
+        java.util.Random r = new java.util.Random(5);
+        f.insurance.insurers.forEach((id, i) -> {
+            if (!id.equals(sk.realms.economy.finance.InsuranceBook.CITY)) {
+                i.clients = 150;
+                i.damaged = 5;
+            }
+        });
+        for (int i = 0; i < 148; i++) {
+            var p = new sk.realms.economy.finance.InsuranceBook.Policy();
+            p.id = f.insurance.nextId++;
+            p.owner = first.owner;
+            p.ownerName = first.ownerName;
+            p.nextPay = 1_000;
+            if (i % 19 == 4) p.unpaidSince = 30;
+            var z = sk.realms.economy.finance.Zone.of(first.zones.getFirst().dim, -90 + i % 19 * 17 + r.nextInt(5), 0, -72 + i / 19 * 19 + r.nextInt(5), 9, 9, 7);
+            z.put(0, "minecraft:stone", 400_000 + r.nextInt(900_000));
+            z.seal();
+            p.zones.add(z);
+            f.insurance.policies.add(p);
+        }
+    }
+
     private static sk.realms.economy.finance.FinanceState finance(MinecraftServer srv) { return sk.realms.economy.world.FinanceService.state(srv); }
 
     private static sk.realms.economy.net.FinanceSnapshot.View finView() { return ((sk.realms.economy.client.FinanceScreen) Minecraft.getInstance().screen).getMenu().view(); }
@@ -713,7 +756,7 @@ public final class ReviewCapture {
         String h = ids.get("Šimon Holding"), brick = ids.get("Tehelňa Šimon"), bakery = ids.get("Pekáreň U Šimona"), fish = ids.get("Rybárske cechy");
         long start = city.lastProcessedDay();
         var ctx = sk.realms.economy.world.FinanceService.ctx(srv);
-        for (String d : List.of(brick, bakery, fish)) f.holding.attach(ctx, h, owner, d);
+        for (String d : List.of(brick, bakery, fish, ids.get("Drevorubači"), ids.get("Šimonova banka"))) f.holding.attach(ctx, h, owner, d);
         f.holding.manage(ctx, h, owner, brick, 3, 1, 4);
         f.holding.manage(ctx, h, owner, bakery, 2, 2, 0);
         f.credit.take(ctx, sk.realms.economy.core.company.Company.accountId(brick), owner, "city", 100, 8, 0, "", 0);

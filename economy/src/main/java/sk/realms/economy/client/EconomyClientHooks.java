@@ -12,6 +12,9 @@ public final class EconomyClientHooks {
         if (Minecraft.getInstance().screen instanceof FinanceScreen screen) screen.refreshView();
     }
 
+    /** Obhliadka domu sa zmenila. */
+    public static void survey(sk.realms.economy.net.SurveyOverlay.Data data) { SurveyRenderer.set(data); }
+
     /** Prišiel nový prehľad burzy: prekresli otvorenú obrazovku. */
     public static void exchangeUpdated() {
         if (Minecraft.getInstance().screen instanceof ExchangeScreen screen) screen.refreshView();

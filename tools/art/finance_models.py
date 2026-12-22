@@ -120,32 +120,45 @@ def map_table():
 
 
 # ---------------------------------------------------------------- holding
+# Strom má 5×4 bloky: súradnice x 0–80, y 0–64, z 0–48, kmeň v strede (40, 24). Každý konár patrí jednej dcére a leží celý v dosahu jednej časti.
 T = lambda face, f: brass(f, False)
 def trunk():
-    r = random.Random(4); c = [([12, 0, 14], [36, 3, 34], plain(MARBLE, WHITE, (160, 156, 148))), ([14, 3, 16], [34, 9, 32], plain(MARBLE, WHITE, (160, 156, 148))), ([13, 9, 15], [35, 11, 33], B),
-        ([17, 5, 15.5], [31, 8, 16], art(["ggggggggg"], {"g": BRASS[1]}, plain([NAVY[0]])))]
-    for _ in range(26):
-        x, z = r.uniform(15, 31), r.uniform(17, 29); c.append(([x, 11, z], [x + 2, 11.6 + r.random() * 1.6, z + 2], plain([GOLD_COIN[_ % 3]])))
-    path = [(24, 11), (24, 14), (23.4, 17), (23, 20), (23.4, 23), (24, 26), (24.4, 29), (24, 32), (24, 35)]
-    for i, (x, y) in enumerate(path): s = 3 - i * .22; c.append(([x - s, y, 24 - s], [x + s, y + 3, 24 + s], T))
-    leaves(c, r, 24, 38, 24, LEAF, 34, 6); c += [([21.5, 43, 21.5], [26.5, 45, 26.5], T), ([23, 45, 23], [25, 48, 25], T)]
+    r = random.Random(4); c = [([26, 0, 11], [54, 3, 37], plain(MARBLE, WHITE, (160, 156, 148))), ([28, 3, 13], [52, 9, 35], plain(MARBLE, WHITE, (160, 156, 148))), ([27, 9, 12], [53, 11, 36], B),
+        ([31, 4, 12.5], [49, 8, 13], art(["g.g.g.g.g.g.g", ".g.g.g.g.g.g."], {"g": BRASS[1]}, plain([NAVY[0]], BRASS_HI, BRASS[0])))]
+    for i in range(34):
+        x, z = r.uniform(29, 49), r.uniform(14, 32); c.append(([x, 11, z], [x + 2.2, 11.6 + r.random() * 1.8, z + 2.2], plain([GOLD_COIN[i % 3]])))
+    for dx, dz in ((-5, 0), (5, 0), (0, -5), (0, 5), (-4, -4), (4, 4)): c.append(([40 + dx - 1.6, 11, 24 + dz - 1.6], [40 + dx + 1.6, 14, 24 + dz + 1.6], T))
+    path = [40, 40.3, 39.6, 39, 39.2, 40, 40.6, 40.4, 40]
+    for i, x in enumerate(path): s = 4.2 - i * .26; c.append(([x - s, 11 + i * 4, 24 - s], [x + s, 15 + i * 4, 24 + s], T))
     return c
-def leaves(c, r, x, y, z, cols, n=22, s=5.0, xs=(0, 48), ys=(0, 48)):
+def crown():
+    r = random.Random(7); c = [([37.8, 46.5, 21.8], [42.2, 54, 26.2], T)]
+    leaves(c, r, 40, 51, 24, LEAF, 60, 8.5, (16, 64), (33, 63)); leaves(c, r, 40, 57, 24, [(126, 176, 84), LEAF[3]], 12, 5, (16, 64), (33, 63))
+    return c
+def leaves(c, r, x, y, z, cols, n=22, s=5.0, xs=(0, 48), ys=(0, 48), near=1):
     for i in range(n):
-        a, b, d, w = r.gauss(0, s * .52), r.gauss(0, s * .36), r.gauss(0, s * .5), r.uniform(2.4, 4.6)
-        lo = [max(xs[0], min(xs[1] - 5, x + a - w / 2)), max(ys[0], min(ys[1] - 5, y + b - w / 2 + 2)), max(0, min(43, z + d - w / 2))]
+        a, b, d, w = r.gauss(0, s * .52), r.gauss(0, s * .36), r.gauss(0, s * .5), r.uniform(2.6, 5.2)
+        lo = [max(xs[0], min(xs[1] - 6, x + a - w / 2)), max(ys[0], min(ys[1] - 6, y + b - w / 2 + 2)), max(near, min(42, z + d - w / 2))]
         c.append((lo, [v + w for v in lo], plain([cols[i % len(cols)], cols[(i + 1) % len(cols)]])))
-def branch(part, state):
-    """Jeden konár: 0 holý, 1 darí sa, 2 prerába, 3 suchý (bez peňazí)."""
-    y, dx, n, sh, m = {3: (20, -1, 7, NAVY, 24), 5: (17, 1, 7, (WALNUT[0], WALNUT[1]), 22), 6: (30, -1, 4, RED, 22), 8: (28, 1, 6, GREEN, 26)}[part]
-    r = random.Random(part * 10 + state); c = []; x = z = 24; rise = .7 if n > 5 else 1.2; paint = plain(DEAD) if state == 3 else T
-    for i in range(n): x += dx * 2; z -= .24; yy = y + i * rise; c.append(([x - 1.3, yy, z - 1.3], [x + 1.3, yy + 2.4, z + 1.3], paint))
-    yy = y + n * rise
+# časť: (stĺpec, riadok), kde konár vyrastá, kam rastie, farba erbu. Poradie = poradie dcér.
+SHIELD_W, SHIELD_H = 15, 8
+BRANCH = [((1, 1), (38, 24), (23, 34), NAVY), ((3, 1), (42, 25), (57, 34), RED), ((1, 2), (38, 36), (22, 51), GREEN), ((3, 2), (42, 38), (58, 51), [(150, 104, 40), (162, 114, 46)]),
+          ((0, 1), (24, 30), (8, 22), [(92, 56, 112), (102, 64, 124)]), ((4, 1), (56, 30), (72, 22), [(40, 104, 112), (46, 116, 124)]), ((0, 2), (24, 45), (8, 42), [(120, 60, 34), (132, 68, 40)]), ((4, 2), (56, 45), (72, 42), [(64, 70, 84), (72, 78, 92)])]
+def branch(i, state):
+    """Jeden konár s erbom: 0 holý, 1 darí sa, 2 prerába, 3 suchý (bez peňazí)."""
+    (col, row), (x0, y0), (x1, y1), sh = BRANCH[i]; xs, ys = (max(0, col * 16 - 16), min(80, col * 16 + 32)), (max(0, row * 16 - 16), min(64, row * 16 + 32))
+    r = random.Random(i * 10 + state); c = []; paint = plain(DEAD) if state == 3 else T; n = 11; z = 24
+    for k in range(n):
+        t = k / (n - 1); x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * (1 - (1 - t) ** 1.6); z = 24 - 7 * t; w = 1.9 - t * .8
+        c.append(([x - 1.7, y, z - w], [x + 1.7, y + 2 * w, z + w], paint))
     if state == 0: return c
-    xs, ys = ((0, 32) if dx < 0 else (16, 48)), ((0, 48) if part < 6 else (16, 48))
-    leaves(c, r, x, yy + 1, z, {1: LEAF, 2: SICK, 3: DEAD}[state], {1: m, 2: m * 2 // 3, 3: 4}[state], 5.4, xs, ys)
-    x, yy, z = max(3, min(45, x + dx)), yy - 8, z - 3; cols = list(sh) if state < 3 else [(90, 84, 80)]
-    c += [([x - .3, yy + 5, z - .3], [x + .3, yy + 8, z + .3], T), ([x - 3, yy, z - .6], [x + 3, yy + 5, z + .6], plain(cols, BRASS_HI, BRASS[0])), ([x - 2, yy - 1.5, z - .6], [x + 2, yy, z + .6], plain(cols)), ([x - 1, yy + 1, z - 1], [x + 1, yy + 3, z - .6], plain([GOLD_COIN[1]]))]
+    n = {1: 34, 2: 22, 3: 4}[state]; cols = {1: LEAF, 2: SICK, 3: DEAD}[state]
+    leaves(c, r, x1, y1 + 2, z + 2, cols, n, 7.4, xs, ys, 14); leaves(c, r, (x0 + x1) / 2, (y0 + y1) / 2 + 4, 22, cols, n // 3, 5, xs, ys, 14)
+    if state == 1:
+        for k in range(3): a = r.uniform(-6, 6); c.append(([max(xs[0], min(xs[1] - 3, x1 + a)), y1 - 1 + k, 12.5], [max(xs[0], min(xs[1] - 3, x1 + a)) + 2.4, y1 + 1.4 + k, 14.5], plain([GOLD_COIN[k]])))
+    cols = list(sh) if state < 3 else [(90, 84, 80), (98, 92, 88)]; sx = max(xs[0] + 8, min(xs[1] - 8, x1)); top = y1 - 2
+    c += [([sx - 5, top - 1, 11.7], [sx - 4.4, top + 5, 12.3], T), ([sx + 4.4, top - 1, 11.7], [sx + 5, top + 5, 12.3], T),
+          ([sx - SHIELD_W / 2, top - 1 - SHIELD_H, 11.2], [sx + SHIELD_W / 2, top - 1, 12.8], plain(cols, BRASS_HI, BRASS[0])), ([sx - 5, top - 2.6 - SHIELD_H, 11.4], [sx + 5, top - 1 - SHIELD_H, 12.6], plain([BRASS[1]], BRASS_HI))]
     return c
 FACE = ["....kkkkkk....", "....kkkkkk....", "....krrrrk....", "..kkkkkkkkkk..", "....ssssss....", "....sesses....", "....ssssss....", "....sbbbbs....", ".....bbbb.....", "...nnwbbwnn...", "..nnnnwwnnnn..", ".nnnnnwynnnnn.", ".nnnnnwwnnnnn.", ".nnnnnwynnnnn.", ".nnyynwwnnnnn.", ".nnyynwynnnnn."]
 PC = {"k": (28, 26, 30), "r": RED[1], "s": (222, 178, 140), "e": (40, 32, 30), "b": (120, 82, 52), "n": NAVY[1], "w": WHITE, "y": GOLD_COIN[1]}
@@ -203,10 +216,7 @@ def wagon():
 def signpost():
     arm = plain([(188, 148, 94), (182, 142, 88), (194, 154, 100)], (222, 186, 130), (120, 86, 48))
     c = [([19, 0, 19], [29, 2, 29], lambda face, f: stone(f)), ([20.5, 2, 20.5], [27.5, 5, 27.5], lambda face, f: stone(f)), ([22.5, 5, 22.5], [25.5, 45, 25.5], W()), ([21.5, 45, 21.5], [26.5, 46.5, 26.5], B), ([23, 46.5, 23], [25, 48, 25], B)]
-    ink = {"k": (58, 38, 20), "b": (44, 84, 120), "r": (150, 40, 36)}
-    port = art(["......k.....................", ".....kkk....................", "......k...........rr..rr..rr", "...k..k..k........rr..rr..rr", "bb..kkkkk..bb...............", "..bb..bb..bb................"], ink, arm, True)
-    high = art(["......k.....................", ".....kkk...k................", "....kkkkk.kkk...rr.rr.rr.rr.", "...kkkkkkkkkkk..rr.rr.rr.rr.", "..kkkkkkkkkkkkk.............", "............................"], ink, arm, True)
-    c += [([4, 34, 20.5], [40, 41, 22.5], port), ([40, 35, 20.5], [42, 40, 22.5], arm), ([42, 36.3, 20.5], [44, 38.7, 22.5], arm), ([8, 24, 20.5], [44, 31, 22.5], high), ([6, 25, 20.5], [8, 30, 22.5], arm), ([4, 26.3, 20.5], [6, 28.7, 22.5], arm)]
+    c += [([4, 34, 20.5], [40, 41, 22.5], arm), ([40, 35, 20.5], [42, 40, 22.5], arm), ([42, 36.3, 20.5], [44, 38.7, 22.5], arm), ([8, 24, 20.5], [44, 31, 22.5], arm), ([6, 25, 20.5], [8, 30, 22.5], arm), ([4, 26.3, 20.5], [6, 28.7, 22.5], arm)]
     c += [([25.5, 15, 23.4], [34, 16.2, 24.6], I), ([31, 9, 22], [35, 14, 26], plain([(255, 214, 120), (255, 232, 160)], IRON_DARK, IRON_DARK)), ([30.5, 14, 21.5], [35.5, 15, 26.5], I), ([30.5, 8, 21.5], [35.5, 9, 26.5], I)]
     return c
 def chalk():
@@ -221,14 +231,40 @@ def tape():
     s = lambda face, f: [f.rect(x, y, x + 1, y + 1, RED[1] if (x + y) // 3 % 2 else WHITE) for x in range(f.w) for y in range(f.h)]
     return [([22.5, 16, 22.5], [25.5, 30, 25.5], s), ([21, 16, 21], [27, 17.5, 27], I), ([16, 25, 23.7], [22.5, 28, 24.3], s), ([25.5, 25, 23.7], [32, 28, 24.3], s),
             ([19, 26, 21.6], [29, 32, 22.4], art(["....kk....", "....kk....", "..........", "....kk...."], {"k": INK}, plain([(240, 190, 60), (232, 180, 50)], (255, 220, 120), (150, 104, 20))))]
+def prop_scaffold():
+    pole, deck = plain([(196, 158, 92), (184, 146, 82)], (220, 186, 120), (138, 104, 56)), plain([(168, 130, 80), (158, 122, 72)], (196, 158, 104), (112, 82, 46))
+    c = [([x, 16, z], [x + 2, 32, z + 2], pole) for x in (16, 30) for z in (16, 30)] + [([16, 30, 16 + i * 4], [32, 31.5, 19.6 + i * 4], deck) for i in range(4)]
+    return c + [([16, 23, 16.4], [32, 24.4, 17.6], pole), ([16, 23, 30.4], [32, 24.4, 31.6], pole), ([16.4, 26, 18], [17.6, 27.4, 30], pole)]
+def prop_planks():
+    c = []
+    for y in range(4):
+        for i in range(3): a = 17.5 + i * 4.4; c.append((([17, 16 + y * 2.2, a], [31, 18 + y * 2.2, a + 4]) if y % 2 else ([a, 16 + y * 2.2, 17], [a + 4, 18 + y * 2.2, 31])) + (oak,))
+    return c
+def prop_bricks():
+    c = [([17, 16, 17], [31, 17.2, 31], oak)]; r = random.Random(9)
+    for y in range(4):
+        for i in range(3 if y < 3 else 2):
+            for k in range(2): c.append(([18 + i * 4.2 + r.random() * .5, 17.2 + y * 2.2, 18 + k * 6.2], [21.6 + i * 4.2, 19.2 + y * 2.2, 23.6 + k * 6.2], plain([(150 + 12 * (i % 2), 72, 54), (140, 64, 48)], (184, 104, 82), (100, 44, 34))))
+    return c
+def prop_barrel():
+    return [([18.5, 16, 18.5], [29.5, 28, 29.5], oak), ([18.1, 18, 18.1], [29.9, 19.2, 29.9], I), ([18.1, 25, 18.1], [29.9, 26.2, 29.9], I), ([22, 28, 22], [26, 28.8, 26], I),
+            ([22.4, 28.8, 22.4], [25.6, 32, 25.6], plain([(255, 214, 120), (255, 232, 160)], IRON_DARK, IRON_DARK))]
+def prop_debris():
+    r = random.Random(12); COAL = [(38, 32, 30), (50, 42, 38), (30, 26, 26)]
+    c = [([18 + r.random() * 9, 16, 18 + r.random() * 9], None, None) for _ in range(9)]
+    c = [(a, [a[0] + r.uniform(2, 5), 16 + r.uniform(1, 3.4), a[2] + r.uniform(2, 5)], plain(COAL)) for a, _, _ in c]
+    return c + [([17, 16, 22], [31, 18, 24.4], plain([(62, 44, 32), (44, 34, 28)])), ([22, 17, 17.5], [24.4, 19, 30.5], plain([(54, 40, 32), (36, 30, 28)])), ([21, 18, 21], [23, 19, 23], plain([(250, 130, 40), (255, 190, 70)])), ([26, 17, 26], [27.6, 18, 27.6], plain([(250, 130, 40)]))]
+def prop_post(): return tape()[:4]
+def prop_ribbon(): return [([16, 25, 23.7], [32, 28, 24.3], lambda face, f: [f.rect(x, y, x + 1, y + 1, RED[1] if (x + y) // 3 % 2 else WHITE) for x in range(f.w) for y in range(f.h)])]
 GREY, GREY_HI = [(112, 114, 118), (120, 122, 126), (104, 106, 110)], (160, 162, 166)
 
 
-emit("insurance_table", move(map_table(), dz=-4, sy=.95, sz=.75), 512, (16, 0, 16))
+emit("insurance_table", move(map_table(), dz=-1.5, sy=.95, sz=.94), 512, (16, 0, 16))
 emit("credit_register", move(cabinet(), dz=-4.8, sz=.8), 512)
-emit("holding_tree", trunk(), 512)
-for part, at in ((3, (0, 16, 16)), (5, (32, 16, 16)), (6, (0, 32, 16)), (8, (32, 32, 16))):
-    for state in range(4): emit(f"holding_tree_{part}_{state}", branch(part, state), 128, at)
+emit("holding_tree", trunk(), 512, (32, 16, 16))
+emit("holding_tree_crown", crown(), 256, (32, 48, 16))
+for i, ((col, row), *_) in enumerate(BRANCH):
+    for state in range(4): emit(f"holding_tree_{i}_{state}", branch(i, state), 256, (col * 16, row * 16, 16))
 emit("holding_portrait", move(portrait(), dy=-10, dz=7, sx=.8), 128, (16, 0, 16))
 emit("holding_portrait_open", move(portrait_open(), dy=-9, dz=7, sx=.72), 256, (16, 0, 16))
 emit("trade_board", move(chalk(), dz=6, sx=1.28), 256)
@@ -236,9 +272,11 @@ emit("trade_cart", wagon(), 512)
 emit("trade_cart_away", cart_away(), 256)
 emit("trade_signpost", signpost(), 256)
 for i, m in enumerate((mark(NAVY, NAVY_HI), mark(NAVY, NAVY_HI, True), mark(GREY, GREY_HI))): emit(f"insurance_plaque_{i}", move(m, dy=6.7, dz=8, sx=.72, sy=.72), 256)
-for i, m in enumerate((letter(PARCH_DARK, PARCH, 1), letter((206, 158, 60), [(240, 214, 140), (234, 206, 128)], 2), letter(RED[1], [(236, 200, 184), (230, 190, 174)], 3))):
-    emit(f"reminder_letter_{i + 1}", move(m, dy=7.2, dz=8, sx=.7, sy=.7), 128)
+for i, (k, m) in enumerate(zip((.78, .88, 1), (letter(PARCH_DARK, PARCH, 1), letter((206, 158, 60), [(240, 214, 140), (234, 206, 128)], 2), letter(RED[1], [(236, 200, 184), (230, 190, 174)], 3)))):
+    emit(f"reminder_letter_{i + 1}", move(m, dy=(8 - 24 * k) + 16, dz=8, sx=k, sy=k), 128)
 emit("hazard_tape", tape(), 128)
+PROPS = (prop_scaffold, prop_planks, prop_bricks, prop_barrel, prop_debris, prop_post, prop_ribbon)
+for i, m in enumerate(PROPS): emit(f"repair_prop_{i}", m(), 128)
 
 # ---------------------------------------------------------------- stavy blokov a predmety blokov
 TURN = {"north": 0, "east": 90, "south": 180, "west": 270}
@@ -263,15 +301,17 @@ def item(name, model, scale, lift=0.0):
         "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [scale * .8] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [scale * .8] * 3}}})
 states("insurance_table", 3, lambda p, s: "insurance_table" if p == 1 else None)
 states("credit_register", 9, lambda p, s: "credit_register" if p == 4 else None)
-states("holding_tree", 9, lambda p, s: "holding_tree" if p == 4 else f"holding_tree_{p}_{s['leaf']}" if p in (3, 5, 6, 8) else None, [(("leaf", i),) for i in range(4)])
+HOST = {row * 5 + col: i for i, ((col, row), *_) in enumerate(BRANCH)}
+states("holding_tree", 20, lambda p, s: "holding_tree" if p == 7 else "holding_tree_crown" if p == 17 else f"holding_tree_{HOST[p]}_{s['leaf']}" if p in HOST else None, [(("leaf", i),) for i in range(4)])
 states("holding_portrait", 2, lambda p, s: ("holding_portrait_open" if s["open"] == "true" else "holding_portrait") if p == 0 else None, [(("open", o),) for o in ("false", "true")])
 states("trade_board", 9, lambda p, s: "trade_board" if p == 4 else None)
 states("trade_cart", 9, lambda p, s: ("trade_cart" if s["home"] == "true" else "trade_cart_away") if p == 4 else None, [(("home", o),) for o in ("false", "true")])
 states("trade_signpost", 3, lambda p, s: "trade_signpost" if p == 1 else None)
 states("insurance_plaque", 0, lambda p, s: f"insurance_plaque_{s['state']}", [(("state", i),) for i in range(3)])
+states("repair_prop", 0, lambda p, s: f"repair_prop_{s['kind']}", [(("kind", i),) for i in range(7)])
 states("reminder_letter", 0, lambda p, s: f"reminder_letter_{s['level']}", [(("level", i),) for i in range(1, 4)])
 write("blockstates/hazard_tape.json", {"variants": {"": {"model": "realms_economy:block/hazard_tape"}}})
-for n, m, sc, up in (("insurance_table", "insurance_table", .32, -1), ("credit_register", "credit_register", .29, 0), ("holding_tree", "holding_tree", .32, 0), ("holding_portrait", "holding_portrait", .48, -3.6), ("trade_board", "trade_board", .31, 0),
+for n, m, sc, up in (("insurance_table", "insurance_table", .32, -1), ("credit_register", "credit_register", .29, 0), ("holding_tree", "holding_tree", .3, 0), ("holding_portrait", "holding_portrait", .48, -3.6), ("trade_board", "trade_board", .31, 0),
                      ("trade_cart", "trade_cart", .33, 1), ("trade_signpost", "trade_signpost", .33, 0), ("insurance_plaque", "insurance_plaque_0", .62, -1)): item(n, m, sc, up)
 
 DATA = ROOT / "economy/src/main/resources/data"
