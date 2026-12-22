@@ -19,6 +19,7 @@ public final class BurzaConfig {
     private static final ModConfigSpec.IntValue LISTING_PROFITABLE;
     private static final ModConfigSpec.IntValue LISTING_FLOAT;
     private static final ModConfigSpec.IntValue RATE_DAYS;
+    private static final ModConfigSpec.IntValue CITY_BROKER;
 
     static {
         InvestRules d = InvestRules.DEFAULTS;
@@ -39,6 +40,9 @@ public final class BurzaConfig {
         b.comment("Fondy").push("funds");
         RATE_DAYS = b.comment("Sadzba centrálnej banky je výnos za toľkoto herných dní.").defineInRange("rate_days", d.rateDays(), 1, 365);
         b.pop();
+        b.comment("Makléri").push("brokers");
+        CITY_BROKER = b.comment("Poplatok Mestskej investičnej za pokyn z maklérskej knihy.").defineInRange("city_fee_bps", d.cityBrokerBps(), 0, 1_000);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -49,6 +53,6 @@ public final class BurzaConfig {
     public static InvestRules rules() {
         if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
         return new InvestRules(SPREAD.get(), EVENT_CHANCE.get(), CRISIS_CHANCE.get(), MARKET_HOLD.get(), LISTING_FEE.get(),
-                LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get());
+                LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get());
     }
 }

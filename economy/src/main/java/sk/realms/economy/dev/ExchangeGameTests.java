@@ -53,6 +53,9 @@ public final class ExchangeGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SAVE =
             TESTS.register("exchange_save_reload", () -> ExchangeGameTests::saveReload);
 
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BROKER_BOOK =
+            TESTS.register("exchange_broker_book", () -> ExchangeGameTests::brokerBook);
+
     private ExchangeGameTests() {
     }
 
@@ -99,6 +102,42 @@ public final class ExchangeGameTests {
         l.holders.put(InvestMarket.MARKET_ACCOUNT, Listing.SHARES);
         market.listings.put(id, l);
         market.marketOutlay.put(id, -1_000_000L);
+    }
+
+    /** Tabuľa má 15 častí a údaje v strede; z knihy vznikne len pokyn, ktorý sa nedá podať bez knihy v inventári. */
+    static void brokerBook(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 10_000);
+        InvestMarket market = InvestService.market(helper.getLevel().getServer());
+        testListing(market, "gt_book");
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 1, 1));
+        ExchangeBlock.placeAt(helper.getLevel(), ExchangeContent.EXCHANGE.get(), pos, Direction.NORTH);
+        for (int part = 0; part < 15; part++) {
+            var state = helper.getLevel().getBlockState(ExchangeBlock.partPos(pos, Direction.NORTH, part));
+            helper.assertTrue(state.is(ExchangeContent.EXCHANGE.get()) && state.getValue(ExchangeBlock.PART) == part, "Tabuli chýba časť " + part);
+        }
+        BlockPos center = ExchangeBlock.partPos(pos, Direction.NORTH, ExchangeBlock.CENTER);
+        helper.assertTrue(helper.getLevel().getBlockEntity(center) instanceof sk.realms.economy.content.ExchangeBlockEntity, "Tabuľa nemá údaje o kurzoch");
+        if (helper.getLevel().getBlockEntity(center) instanceof sk.realms.economy.content.ExchangeBlockEntity board) {
+            board.refresh(helper.getLevel());
+            helper.assertTrue(board.data().rows.stream().anyMatch(r -> r.name().equals("gt_book") && r.price() == 2_000), "Kurz nie je na tabuli");
+        }
+        helper.getLevel().destroyBlock(ExchangeBlock.partPos(pos, Direction.NORTH, 14), false);
+        helper.assertTrue(helper.getLevel().getBlockState(pos).isAir(), "Po rozbití časti ostala tabuľa stáť");
+
+        ExchangeMenu book = ExchangeMenu.remote(1, p.getInventory());
+        helper.assertTrue(!book.stillValid(p), "Okno knihy funguje bez knihy");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(ExchangeContent.BROKER_BOOK.get()));
+        long before = EconomyService.account(p).balance();
+        ok(helper, book, p, ExchangeRequest.BUY, "gt_book", 10);
+        helper.assertTrue(EconomyService.account(p).balance() == before, "Pokyn nemá hneď brať peniaze");
+        var mine = market.orders.stream().filter(o -> o.listing.equals("gt_book")).toList();
+        helper.assertTrue(mine.size() == 1 && mine.getFirst().pending(), "Pokyn nečaká na nový deň");
+        ok(helper, book, p, ExchangeRequest.CANCEL_ORDER, "", mine.getFirst().id);
+        book.handle(p, new ExchangeRequest(1, ExchangeRequest.LIST, "gt_book", "", 0, 100));
+        helper.assertTrue(!book.lastOutcome().ok(), "Vstup na burzu má ísť len pri tabuli");
+        market.listings.remove("gt_book");
+        market.marketOutlay.remove("gt_book");
+        helper.succeed();
     }
 
     static void trade(GameTestHelper helper) {

@@ -647,13 +647,6 @@ public final class ReviewCapture {
             sk.realms.economy.content.CompanyRegistryBlock.placeAt(srv.overworld(), registry, Direction.SOUTH);
             sk.realms.economy.content.NoticeBoardBlock.placeAt(srv.overworld(), EconomyContent.NOTICE_BOARD.get(), board, Direction.SOUTH);
         });
-        client("skryť HUD", mc -> mc.options.hideGui = true);
-        view(id, "south", "Burza – spredu: maklérsky pult a kurzová tabuľa so zvonom", 0.5, 3.4, 180, 12);
-        view(id, "top", "Burza – šikmo zhora", 0.5 + 2.6, 0.5 + 2.6, 135, 30);
-        view(id, "east", "Burza – z boku", 0.5 + 3.4, 0.5, 90, 12);
-        view(id, "north", "Burza – zozadu", 0.5, -2.4, 0, 12);
-        client("zobraziť HUD", mc -> mc.options.hideGui = false);
-
         server(srv -> {
             EconomyState state = EconomyService.state(srv);
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
@@ -671,7 +664,9 @@ public final class ReviewCapture {
             market.seed = 20261222;
             var rules = sk.realms.economy.config.NpcConfig.rules();
             long start = city.lastProcessedDay();
-            for (long d = start + 1; d <= start + 40; d++) {
+            String invest = sk.realms.economy.world.CompanyService.companiesOf(p).stream()
+                    .filter(c -> c.type() == sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY).findFirst().orElseThrow().id();
+            for (long d = start + 1; d <= start + 39; d++) {
                 sk.realms.economy.world.PlayerBankService.wire(state, city, rules, d);
                 city.onNewDay(state.ledger(), state.events(), state.centralBank(), rules, d);
                 sk.realms.economy.world.InvestService.advance(market, state, city, d);
@@ -682,9 +677,31 @@ public final class ReviewCapture {
                             new sk.realms.economy.net.ExchangeRequest(0, 2, "city_equity", "", 0, 3_000))) {
                         sk.realms.economy.world.InvestService.handle(p, r);
                     }
+                    sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 10, invest, "", 0, 0), true);
                 }
+                if (d == start + 37) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 0, "zlaty_klas", "", 0, 30), true);
+                if (d == start + 38) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 1, "kovacsky_cech", "", 0, 20), true);
             }
+            refreshBoard(srv, pos);
         });
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        waitTicks(10);
+        view(id, "south", "Kurzová tabuľa – bežný deň: ceny, denná zmena a vývoj celej burzy", 0.5, 4.6, 180, 0);
+        view(id, "top", "Kurzová tabuľa – šikmo: polica makléra, lampáše, rám", 0.5 + 2.6, 0.5 + 3.4, 145, 8);
+        view(id, "north", "Kurzová tabuľa – zozadu", 0.5, -3.6, 0, 0);
+        server(srv -> {
+            EconomyState state = EconomyService.state(srv);
+            var city = sk.realms.economy.world.PlayerBankService.wire(srv);
+            var market = sk.realms.economy.world.InvestService.market(srv);
+            var rules = sk.realms.economy.config.NpcConfig.rules();
+            long d = market.lastDay + 1;
+            sk.realms.economy.world.PlayerBankService.wire(state, city, rules, d);
+            city.onNewDay(state.ledger(), state.events(), state.centralBank(), rules, d);
+            sk.realms.economy.world.InvestService.advance(market, state, city, d);
+            refreshBoard(srv, pos);
+        });
+        view(id, "east", "Kurzová tabuľa – prvý deň krízy", 0.5, 4.6, 180, 0);
+        client("zobraziť HUD", mc -> mc.options.hideGui = false);
         open(pos, "burzu", sk.realms.economy.client.ExchangeScreen.class);
         guiShot("exchange", "stocks", "Akcie: firmy na burze, cena, zmena za deň, graf a výkaz", null, "Hráč klikne na blok Burza");
         exchange(s -> {
@@ -735,6 +752,27 @@ public final class ReviewCapture {
             s.type("5");
         });
         guiShot("exchange", "manage_equity", "Nastavenie akciového fondu: poplatky, výber pravidlom alebo ručne", null, "Majiteľ klikne na akciový fond");
+        exchange(s -> s.selectManaged(5));
+        guiShot("exchange", "manage_broker", "Moje fondy: poplatok, za ktorý spoločnosť vykonáva pokyny", null, "Majiteľ klikne „Maklérske pokyny“");
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("gamemode survival @a", "clear @a", "give @a " + sk.realms.economy.content.ExchangeContent.BROKER_BOOK.getId() + " 1");
+        server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
+        waitTicks(10);
+        client("otvoriť knihu", mc -> {
+            mc.player.getInventory().setSelectedSlot(0);
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        });
+        until("maklérska kniha", mc -> mc.screen instanceof sk.realms.economy.client.ExchangeScreen s && s.getMenu().view() != null);
+        waitTicks(10);
+        exchange(s -> {
+            s.selectStock("modra_nit");
+            s.type("20");
+        });
+        guiShot("broker_book", "order", "Maklérska kniha: pokyn na nákup, vykoná sa zajtra za novú cenu", null, "Hráč klikne s knihou v ruke");
+        client("pokyn", mc -> exchangeRequest(mc, 0, "modra_nit", "", 0, 20));
+        waitTicks(12);
+        tab(3);
+        guiShot("broker_book", "broker", "Výber makléra a moje pokyny: čakajúce aj vybavené", null, "Hráč klikne „Maklér“");
         client("zavrieť", mc -> mc.setScreen(null));
 
         open(registry, "register", sk.realms.economy.client.CompanyScreen.class);
@@ -758,11 +796,11 @@ public final class ReviewCapture {
         guiShot("notice_board", "exchange", "Nástenka, záložka Burza: náznaky, krízy, vstupy a dividendy", null, "Hráč klikne „Burza“ na nástenke");
         client("zavrieť", mc -> mc.setScreen(null));
         server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
-        command("clear @a", "gamemode survival @a", "give @a " + id + " 1");
+        command("clear @a", "gamemode survival @a", "give @a " + id + " 1", "give @a " + sk.realms.economy.content.ExchangeContent.BROKER_BOOK.getId() + " 1");
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);
-        shot("inventory", "Predmet Burza v inventári", "inventory", null, null);
+        shot("inventory", "Kurzová tabuľa a maklérska kniha v inventári", "inventory", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
     }
 
@@ -771,6 +809,11 @@ public final class ReviewCapture {
         var r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest(name, type, form, sk.realms.economy.core.company.OwnerKind.PLAYER,
                 p.getUUID().toString(), EconomyService.account(p).id(), capital, "city", "city", "review-" + name), 0, 0);
         if (!r.ok()) throw new IllegalStateException(name + ": " + r.refusal());
+    }
+
+    private static void refreshBoard(net.minecraft.server.MinecraftServer srv, BlockPos pos) {
+        BlockPos center = sk.realms.economy.content.ExchangeBlock.partPos(pos, Direction.SOUTH, sk.realms.economy.content.ExchangeBlock.CENTER);
+        if (srv.overworld().getBlockEntity(center) instanceof sk.realms.economy.content.ExchangeBlockEntity board) board.refresh(srv.overworld());
     }
 
     private void exchange(Consumer<sk.realms.economy.client.ExchangeScreen> action) {

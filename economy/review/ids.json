@@ -306,5 +306,22 @@
   ],
   "mechanic:exchange": "EC-M07",
   "mechanic:funds": "EC-M08",
-  "mechanic:legal_form": "EC-M09"
+  "mechanic:legal_form": "EC-M09",
+  "gui:broker_book": "EC-GUI12",
+  "gui:broker_book:regions": [
+    {
+      "id": "A",
+      "name": "Pokyn na akcie: odhad ceny a poplatok makléra"
+    },
+    {
+      "id": "B",
+      "name": "Výber makléra"
+    },
+    {
+      "id": "C",
+      "name": "Moje pokyny: čakajúce a vybavené"
+    }
+  ],
+  "item:broker_book": "EC-P05",
+  "mechanic:broker": "EC-M10"
 }

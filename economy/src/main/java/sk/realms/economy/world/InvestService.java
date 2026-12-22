@@ -61,6 +61,21 @@ public final class InvestService {
         NpcSavedData.get(server).setDirty();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.containerMenu instanceof ExchangeMenu menu) menu.refreshIfNewDay(p);
+            report(p, data.state(), day);
+        }
+    }
+
+    /** Správa hráčovi o pokynoch, ktoré jeho maklér dnes vybavil. */
+    private static void report(ServerPlayer p, InvestMarket market, long day) {
+        if (market.orders.isEmpty()) return;
+        String account = EconomyService.account(p).id();
+        for (sk.realms.economy.invest.BrokerOrder o : market.orders) {
+            if (o.doneDay != day || !o.account.equals(account)) continue;
+            var name = net.minecraft.network.chat.Component.translatable(o.name);
+            p.sendSystemMessage(o.refusal == InvestMarket.Refusal.NONE
+                    ? net.minecraft.network.chat.Component.translatable("realms_economy.exchange.broker.done." + (o.buy ? "buy" : "sell"), o.shares, name, o.amount)
+                    : net.minecraft.network.chat.Component.translatable("realms_economy.exchange.broker.failed", name,
+                            net.minecraft.network.chat.Component.translatable(o.refusal.translationKey())));
         }
     }
 
@@ -91,7 +106,16 @@ public final class InvestService {
 
     // ---------------------------------------------------------------- akcie hráča
 
-    public static EconomyService.Outcome handle(ServerPlayer p, ExchangeRequest r) {
+    /** Čo sa dá robiť z maklérskej knihy; správa firmy a fondov ostáva pri kurzovej tabuli. */
+    private static final java.util.Set<Integer> REMOTE = java.util.Set.of(ExchangeRequest.BUY, ExchangeRequest.SELL, ExchangeRequest.INVEST,
+            ExchangeRequest.REDEEM, ExchangeRequest.BROKER, ExchangeRequest.CANCEL_ORDER);
+
+    public static EconomyService.Outcome handle(ServerPlayer p, ExchangeRequest r) { return handle(p, r, false); }
+
+    public static EconomyService.Outcome handle(ServerPlayer p, ExchangeRequest r, boolean remote) {
+        if (remote && !REMOTE.contains(r.action())) {
+            return new EconomyService.Outcome(false, InvestMarket.Refusal.AT_BOARD.translationKey(), 0, 0);
+        }
         MinecraftServer server = p.level().getServer();
         InvestMarket market = market(server);
         InvestMarket.Ctx c = ctx(p);
@@ -99,8 +123,8 @@ public final class InvestService {
         String owner = p.getUUID().toString();
         InvestMarket.ensureAccounts(c.ledger(), c.day());
         InvestMarket.Result result = switch (r.action()) {
-            case ExchangeRequest.BUY -> market.buy(c, account, r.id(), r.amount());
-            case ExchangeRequest.SELL -> market.sell(c, account, r.id(), r.amount());
+            case ExchangeRequest.BUY -> remote ? market.order(c, account, r.id(), true, r.amount()) : market.buy(c, account, r.id(), r.amount());
+            case ExchangeRequest.SELL -> remote ? market.order(c, account, r.id(), false, r.amount()) : market.sell(c, account, r.id(), r.amount());
             case ExchangeRequest.INVEST -> market.invest(c, account, r.id(), r.amount());
             case ExchangeRequest.REDEEM -> market.redeem(c, account, r.id(), r.amount());
             case ExchangeRequest.LIST -> market.list(c, account, owner, r.id(), r.amount());
@@ -109,16 +133,20 @@ public final class InvestService {
             case ExchangeRequest.CREATE_FUND -> r.a() < FundType.values().length
                     ? market.createFund(c, owner, r.id(), FundType.values()[r.a()]) : null;
             case ExchangeRequest.SET_FUND, ExchangeRequest.PICK -> setFund(p, market, r);
+            case ExchangeRequest.BROKER -> market.chooseBroker(c, account, r.id());
+            case ExchangeRequest.CANCEL_ORDER -> market.cancelOrder(account, r.amount());
+            case ExchangeRequest.BROKER_FEE -> market.setBrokerFee(c, owner, r.id(), r.amount());
             default -> null;
         };
         if (result == null) return null;
         dirty(server);
-        String key = result.ok() ? "realms_economy.exchange.msg." + MESSAGES[r.action()] : result.refusal().translationKey();
+        String key = result.ok() ? "realms_economy.exchange.msg."
+                + (remote && r.action() <= ExchangeRequest.SELL ? "ordered" : MESSAGES[r.action()]) : result.refusal().translationKey();
         return new EconomyService.Outcome(result.ok(), key, result.amount(), 0);
     }
 
     private static final String[] MESSAGES = {"bought", "sold", "invested", "redeemed", "listed", "dividend", "delisted", "fund_created",
-            "fund_set", "fund_set"};
+            "fund_set", "fund_set", "broker", "order_cancelled", "fund_set"};
 
     private static InvestMarket.Result setFund(ServerPlayer p, InvestMarket market, ExchangeRequest r) {
         Fund f = market.fund(r.id());
@@ -191,13 +219,57 @@ public final class InvestService {
 
     // ---------------------------------------------------------------- prehľad
 
-    public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome) {
+    /** Údaje pre kurzovú tabuľu vo svete (JSON): kurzy, vývoj indexu a nálada trhu. */
+    public static String board(MinecraftServer server) {
+        InvestMarket market = market(server);
+        BoardData d = new BoardData();
+        for (Listing l : market.listings.values()) {
+            d.rows.add(new BoardData.Row(l.npc ? l.name + ".short" : l.name, l.halted ? 0 : l.price, l.changeBps()));
+        }
+        d.index.addAll(market.index);
+        Shock crisis = market.crisis(Math.max(EconomyService.day(server), market.lastDay));
+        d.mood = crisis == null ? 0 : Integer.signum(crisis.effectBps());
+        return GSON.toJson(d);
+    }
+
+    private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
+
+    /** Čo ukazuje tabuľa; {@code price} v centoch, 0 = ešte sa neobchoduje. */
+    public static final class BoardData {
+        public record Row(String name, long price, long day) {
+        }
+
+        public List<Row> rows = new ArrayList<>();
+        public List<Long> index = new ArrayList<>();
+        public int mood;
+
+        public static BoardData parse(String json) {
+            BoardData d = json.isEmpty() ? null : GSON.fromJson(json, BoardData.class);
+            return d == null ? new BoardData() : d;
+        }
+    }
+
+    public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome) { return view(p, outcome, false); }
+
+    public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome, boolean remote) {
         InvestMarket market = market(p.level().getServer());
         InvestMarket.Ctx c = ctx(p);
         InvestRules rules = c.rules();
         String account = EconomyService.account(p).id();
         ExchangeSnapshot.View v = new ExchangeSnapshot.View();
         v.day = c.day();
+        v.remote = remote;
+        v.broker = market.brokerOf(c, account);
+        v.brokerBps = market.brokerBps(rules, v.broker);
+        v.brokers.add(new ExchangeSnapshot.Broker("", "", rules.cityBrokerBps()));
+        for (Company co : c.companies().all()) {
+            if (InvestMarket.canBroker(co)) v.brokers.add(new ExchangeSnapshot.Broker(co.id(), co.name(), market.brokerBps(rules, co.id())));
+        }
+        for (sk.realms.economy.invest.BrokerOrder o : market.orders) {
+            if (o.account.equals(account)) {
+                v.orders.addFirst(new ExchangeSnapshot.Order(o.id, o.name, o.npc, o.buy, o.shares, o.day, o.doneDay, o.refusal.ordinal(), o.amount, o.fee));
+            }
+        }
         v.balance = c.ledger().balance(account);
         v.spreadBps = rules.spreadBps();
         v.listingFee = rules.listingFee();

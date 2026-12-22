@@ -23,7 +23,7 @@ import sk.realms.economy.world.InvestSavedData;
 
 /** Burza, fondy a vstup hráčskych firiem na skutočnej NPC ekonomike v jednej knihe. */
 class InvestMarketTest {
-    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28);
+    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
     private EconomyState state;
     private NpcEconomy npc;
     private InvestMarket market;
@@ -113,7 +113,7 @@ class InvestMarketTest {
 
     @Test
     void pricesMoveAtMostTenPercentADay() {
-        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28);
+        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
         run(120);
         for (Listing l : market.listings.values()) {
             for (int i = 1; i < l.history.size(); i++) {
@@ -127,7 +127,7 @@ class InvestMarketTest {
 
     @Test
     void sectorEventHasHintOneDayAhead() {
-        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28);
+        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
         run(1);
         for (Shock s : market.shocks) {
             assertEquals(day, s.hintDay());
@@ -229,6 +229,56 @@ class InvestMarketTest {
         assertEquals(before + 300, state.ledger().balance(c.accountId()));
         run(14);
         assertTrue(state.ledger().balance(c.accountId()) > before + 300, "poplatok za správu");
+    }
+
+    @Test
+    void brokerExecutesNextDayForFee() {
+        give(alice, 1_000_000);
+        run(8);
+        Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 500_000);
+        assertTrue(market.setBrokerFee(ctx(), id.toString(), c.id(), 200).ok());
+        assertEquals(InvestMarket.Refusal.NOT_OWNER, market.setBrokerFee(ctx(), "bob", c.id(), 0).refusal());
+        String bob = state.playerAccount(UUID.randomUUID(), "Bob", day).id();
+        give(bob, 50_000);
+        assertEquals(InvestMarket.Refusal.NOT_FOUND, market.chooseBroker(ctx(), bob, "nikto").refusal());
+        assertTrue(market.chooseBroker(ctx(), bob, c.id()).ok());
+        Listing l = first();
+        assertTrue(market.order(ctx(), bob, l.id, true, 50).ok());
+        assertEquals(50_000, state.ledger().balance(bob));
+        long firm = state.ledger().balance(c.accountId());
+        run(1);
+        BrokerOrder done = market.orders.getFirst();
+        assertFalse(done.pending());
+        assertEquals(InvestMarket.Refusal.NONE, done.refusal);
+        assertEquals(50, market.shares(ctx(), l, bob));
+        long cost = market.buyCost(rules, l, 50);
+        assertEquals((cost * 200 + 9_999) / 10_000, done.fee);
+        assertEquals(cost + done.fee, done.amount);
+        assertEquals(50_000 - done.amount, state.ledger().balance(bob));
+        assertEquals(firm + done.fee, state.ledger().balance(c.accountId()));
+        // Predaj viac, než hráč má, sa nedá podať ani rozdelený na dva pokyny.
+        assertTrue(market.order(ctx(), bob, l.id, false, 30).ok());
+        assertEquals(InvestMarket.Refusal.NOT_ENOUGH_SHARES, market.order(ctx(), bob, l.id, false, 30).refusal());
+        run(1);
+        assertEquals(20, market.shares(ctx(), l, bob));
+        assertEquals(0, state.ledger().checksum());
+    }
+
+    @Test
+    void brokerRefusesOrderWithoutMoney() {
+        run(8);
+        String bob = state.playerAccount(UUID.randomUUID(), "Bob", day).id();
+        give(bob, 5);
+        assertTrue(market.order(ctx(), bob, first().id, true, 100).ok());
+        run(1);
+        assertEquals(InvestMarket.Refusal.FUNDS, market.orders.getFirst().refusal);
+        assertEquals(5, state.ledger().balance(bob));
+        for (int i = 0; i < InvestMarket.MAX_ORDERS; i++) assertTrue(market.order(ctx(), bob, first().id, true, 1).ok());
+        assertEquals(InvestMarket.Refusal.TOO_MANY_ORDERS, market.order(ctx(), bob, first().id, true, 1).refusal());
+        assertFalse(market.cancelOrder(alice, market.orders.getLast().id).ok());
+        assertTrue(market.cancelOrder(bob, market.orders.getLast().id).ok());
+        run(15);
+        assertTrue(market.orders.stream().noneMatch(BrokerOrder::pending));
     }
 
     @Test

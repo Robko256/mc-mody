@@ -1,15 +1,15 @@
-"""Model bloku Burza (dvojblok): maklérsky pult a kurzová tabuľa so zvonom.
+"""Model kurzovej tabule burzy, 5×3 bloky (docs/economy/30).
 
 Rovnaký postup ako tools/art/bank_models.py: každá stena má vlastnú namaľovanú plochu v atlase 1:1, pevný seed,
-predok = sever (strana k hráčovi).
-Pult: kamenný sokel, orechové telo s bordovým čalúnením a mosadznými klincami, zelené súkno s mosadzným lemom,
-otvorená kniha obchodov, stĺpiky mincí, zväzok lístkov a páska s kurzami, ktorá visí cez hranu.
-Tabuľa: dva sústružené stĺpiky, bridlicová tabuľa s kriedovým grafom a kurzami v mosadznom ráme, rímsa,
-strieška so zlatým zvonom, ktorým sa otvára obchodovanie, a dva lampáše.
-"""
-from bank_models import (BRASS, BRASS_DARK, BRASS_HI, GOLD_COIN, INK, IRON, IRON_DARK, PARCH, PARCH_DARK, RED_WAX,
-                         STONE_HI, WALNUT, WALNUT_DARK, WALNUT_DEEP, WALNUT_HI, WALNUT_LIGHT, brass, stone, wood)
+predok = sever (strana k hráčovi). Bridlica v mosadznom a orechovom ráme, dole polica makléra so súknom, knihou
+obchodov, lístkami a mincami, zvonček, hore rímsa s erbom, po stranách lampáše. Kurzy, graf a farbu krízy kreslí v hre
+ExchangeBoardRenderer; kriedový graf na textúre vidno len na predmete a z diaľky.
 
+Model bloku smie mať súradnice len −16..32, preto sa tabuľa (x 0..80, y 0..48) krája na tri časti: ľavé dva stĺpce,
+stred a pravé dva stĺpce.
+"""
+from bank_models import (BRASS, BRASS_DARK, BRASS_HI, GOLD_COIN, INK, IRON_DARK, PARCH, PARCH_DARK, RED_WAX,
+                         WALNUT, WALNUT_DARK, WALNUT_DEEP, WALNUT_HI, WALNUT_LIGHT, brass, wood)
 WINE = [(104, 28, 36), (116, 34, 42), (92, 24, 32)]
 WINE_DARK = (62, 14, 20)
 WINE_HI = (150, 56, 62)
@@ -39,45 +39,55 @@ def quilt(f, x0, y0, x1, y1):
             f.put(x, y, c)
 
 
-def desk_cubes():
-    def plinth(face, f, c):
-        stone(f, oy=13)
+def board_cubes():
+    def back(face, f, c):
+        wood(f, vertical=False)
+
+    def slate(face, f, c):
+        f.noise(SLATE)
+        if face != "north":
+            return
+        for y in range(4, f.h, 5):
+            for x in range(1, f.w, 3):
+                f.put(x, y, SLATE_HI)
+        y = f.h - 9  # kriedový graf – rastie, s poklesmi
+        for x in range(1, f.w - 1):
+            y = max(4, min(f.h - 4, y + f.rng.choice((-1, -1, 0, 0, 1))))
+            f.put(x, y, CHALK)
+            f.put(x, y + 1, CHALK_DIM)
+
+    def rail(face, f, c):
+        wood(f, vertical=False, base=[WALNUT[1], WALNUT_LIGHT, WALNUT[2]])
         for x in range(f.w):
-            f.put(x, 0, STONE_HI)
+            f.put(x, 0, WALNUT_HI)
+            f.put(x, f.h - 1, WALNUT_DEEP)
 
-    def body(face, f, c):
-        wood(f)
-        if face in ("north", "south", "east", "west"):
-            f.sunk(2, 1, f.w - 2, f.h - 1, WALNUT_LIGHT, WALNUT_DEEP)
-            quilt(f, 3, 2, f.w - 3, f.h - 2)
+    def inlay(face, f, c):  # mosadzná lišta s klincami medzi rámom a bridlicou
+        for y in range(f.h):
             for x in range(f.w):
-                f.put(x, 0, WALNUT_DEEP)
+                f.put(x, y, BRASS_HI if (x + y) % 6 == 0 else BRASS[(x + y) % len(BRASS)])
 
-    def pilaster(face, f, c):
+    def post(face, f, c):
         wood(f, base=[WALNUT[1], WALNUT[2], WALNUT_LIGHT])
         for y in range(f.h):
             f.put(0, y, WALNUT_HI)
             f.put(f.w - 1, y, WALNUT_DARK)
-        for x in range(f.w):
-            f.put(x, 0, BRASS_HI)
-            f.put(x, 1, BRASS[1])
-            f.put(x, f.h - 1, BRASS_DARK)
+        for y in (1, f.h // 2, f.h - 3):
+            f.rect(0, y, f.w, y + 1, BRASS[2])
+            f.rect(0, y + 1, f.w, y + 2, BRASS_DARK)
 
-    def top(face, f, c):
+    def panel(face, f, c):  # bordové čalúnenie pod policou
+        quilt(f, 0, 0, f.w, f.h)
+
+    def felt(face, f, c):
+        f.noise(FELT)
         if face == "up":
-            f.noise(FELT)
-            for x in range(2, f.w - 2):
-                f.put(x, 2, FELT_HI)
-            for (x0, y0, x1, y1, col) in ((0, 0, f.w, f.h, WALNUT_LIGHT), (1, 1, f.w - 1, f.h - 1, BRASS[2])):
-                f.bevel(x0, y0, x1, y1, col, BRASS_DARK if col is BRASS[2] else WALNUT_DARK)
-        else:
-            wood(f, vertical=False)
-            for x in range(f.w):
-                f.put(x, 0, BRASS_HI if x % 5 else BRASS[1])
+            for x in range(0, f.w, 2):
+                f.put(x, 0, FELT_HI)
 
     def ledger(face, f, c):
-        if face == "up":  # otvorená kniha: dve strany, chrbát, stĺpce čísel, záložka
-            f.noise(PARCH)
+        f.noise(PARCH)
+        if face == "up":
             m = f.w // 2
             for y in range(f.h):
                 f.put(m, y, PARCH_DARK)
@@ -87,9 +97,7 @@ def desk_cubes():
                 for x in range(2, f.w - 2):
                     if x != m and f.rng.random() < 0.62:
                         f.put(x, y, INK if f.rng.random() < 0.7 else RED_WAX)
-            f.put(m + 1, f.h - 1, RED_WAX)
         else:
-            f.noise(PARCH)
             for x in range(f.w):
                 f.put(x, f.h - 1, WINE_DARK)
 
@@ -101,134 +109,80 @@ def desk_cubes():
 
     def slips(face, f, c):
         f.noise(PARCH)
-        if face == "up":
+        if face in ("north", "up"):
             for x in range(1, f.w - 1):
-                f.put(x, 1, INK)
+                f.put(x, 0, INK)
             f.put(f.w - 1, f.h - 1, UP)
             f.put(0, f.h - 1, DOWN)
-        else:
-            for x in range(f.w):
-                if (x + f.h) % 2:
-                    f.put(x, 0, PARCH_DARK)
 
-    def tape(face, f, c):  # páska s kurzami cez hranu pultu
-        f.noise([PARCH[0], PARCH[2]])
-        for y in range(f.h):
-            for x in range(f.w):
-                if y % 3 == 1 and (x + y // 3) % 3 != 2:
-                    f.put(x, y, INK)
-                if y % 3 == 2 and x == f.w - 1:
-                    f.put(x, y, UP if (y // 3) % 2 else DOWN)
-
-    return [
-        ("plinth", [0, 0, 1], [16, 2, 16], plinth, None),
-        ("body", [1, 2, 3], [15, 13, 15], body, None),
-        ("pilaster_l", [0, 2, 2], [2, 13, 4], pilaster, None),
-        ("pilaster_r", [14, 2, 2], [16, 13, 4], pilaster, None),
-        ("pilaster_bl", [0, 2, 14], [2, 13, 16], pilaster, None),
-        ("pilaster_br", [14, 2, 14], [16, 13, 16], pilaster, None),
-        ("top", [0, 13, 0], [16, 15, 16], top, None),
-        ("ledger", [6, 15, 2], [14, 16, 7], ledger, None),
-        ("coins_a", [2, 15, 5], [4, 18, 7], coins, None),
-        ("coins_b", [4, 15, 4], [6, 17, 6], coins, None),
-        ("slips", [11, 15, 7.5], [15, 16, 9.5], slips, None),
-        ("tape", [2, 9, -0.5], [5, 15.5, 0], tape, None),
-        ("tape_top", [2, 15, -0.5], [5, 15.5, 4], tape, None),
-    ]
-
-
-def board_cubes():
-    def foot(face, f, c):
-        wood(f, base=[WALNUT[0], WALNUT[1], WALNUT_DARK])
-        for x in range(f.w):
-            f.put(x, 0, WALNUT_HI)
-
-    def post(face, f, c):
-        wood(f, base=[WALNUT[1], WALNUT[2], WALNUT_LIGHT])
-        for y in range(f.h):
-            f.put(0, y, WALNUT_HI)
-            if f.w > 1:
-                f.put(f.w - 1, y, WALNUT_DARK)
-        for y in (1, f.h - 3):
-            f.rect(0, y, f.w, y + 1, BRASS[2])
-            f.rect(0, y + 1, f.w, y + 2, BRASS_DARK)
-
-    def slate(face, f, c):
-        f.noise(SLATE)
-        if face not in ("north", "south"):
-            return
-        f.bevel(0, 0, f.w, f.h, BRASS_HI, BRASS_DARK)
-        for y in range(2, f.h - 1, 3):
-            for x in range(1, f.w - 1, 2):
-                f.put(x, y, SLATE_HI)
-        line = [7, 6, 7, 5, 6, 4, 5, 3, 4, 2, 2]  # kriedový graf – rastie, s poklesmi
-        prev = line[0]
-        for i, y in enumerate(line[: f.w - 2]):
-            for yy in range(min(prev, y) + 1, max(prev, y)):
-                f.put(1 + i, yy, CHALK_DIM)
-            f.put(1 + i, y, CHALK)
-            prev = y
-        for i, up in enumerate((1, 1, 0, 1, 0)):  # kurzy pod grafom
-            f.put(1 + i * 2, f.h - 2, UP if up else DOWN)
-            f.put(2 + i * 2, f.h - 2, CHALK_DIM)
-
-    def cornice(face, f, c):
-        wood(f, vertical=False, base=[WALNUT[1], WALNUT_LIGHT, WALNUT[2]])
-        for x in range(f.w):
-            f.put(x, 0, WALNUT_HI)
-            f.put(x, f.h - 1, BRASS[1] if x % 3 else BRASS_HI)
-
-    def arch(face, f, c):
+    def finial(face, f, c):
         brass(f, horizontal=False)
 
     def bell(face, f, c):
-        if face == "down":
-            f.noise([BRASS_DARK, (60, 40, 14)])
-            return
         for y in range(f.h):
             for x in range(f.w):
-                f.put(x, y, GOLD_COIN[0] if x else GOLD_COIN[1])
-            f.put(f.w - 1, y, GOLD_COIN[2])
+                f.put(x, y, GOLD_COIN[1 if x == 0 else 2 if x == f.w - 1 else 0])
         f.put(0, 0, BRASS_HI)
         for x in range(f.w):
             f.put(x, f.h - 1, BRASS_DARK)
-
-    def clapper(face, f, c):
-        f.noise([IRON_DARK, IRON[0]])
 
     def lamp(face, f, c):
         f.noise(LAMP)
         for x in range(f.w):
             f.put(x, 0, IRON_DARK)
+            f.put(x, f.h - 1, IRON_DARK)
 
     def shield(face, f, c):  # znak burzy: šípka hore na bordovom poli
         f.noise(WINE)
-        if face == "north":
-            f.bevel(0, 0, f.w, f.h, BRASS_HI, BRASS[0])
-            f.put(1, 2, BRASS_HI)
-            f.put(2, 1, BRASS_HI)
-        else:
+        if face != "north":
             f.noise([BRASS[0]])
+            return
+        f.bevel(0, 0, f.w, f.h, BRASS_HI, BRASS[0])
+        for i, (x, y) in enumerate(((2, 5), (3, 4), (4, 5), (5, 4), (6, 3), (7, 2))):
+            f.put(x, y, CHALK)
+        f.put(6, 2, CHALK)
+        f.put(7, 3, CHALK)
 
-    return [
-        ("foot", [0, 0, 9], [16, 1, 14], foot, None),
-        ("post_l", [0, 1, 10], [2, 12, 13], post, None),
-        ("post_r", [14, 1, 10], [16, 12, 13], post, None),
-        ("slate", [2, 1, 11], [14, 12, 12], slate, None),
-        ("cornice", [-1, 12, 9], [17, 14, 14], cornice, None),
-        ("arch_l", [5, 14, 11], [6, 18, 12], arch, None),
-        ("arch_r", [10, 14, 11], [11, 18, 12], arch, None),
-        ("arch_t", [5, 18, 11], [11, 19, 12], arch, None),
-        ("bell_top", [7, 17, 10.5], [9, 18, 12.5], bell, None),
-        ("bell", [6.5, 15, 10], [9.5, 17, 13], bell, None),
-        ("clapper", [7.5, 14.5, 11], [8.5, 15, 12], clapper, None),
-        ("lamp_l", [0, 8, 8], [2, 11, 10], lamp, None),
-        ("lamp_r", [14, 8, 8], [16, 11, 10], lamp, None),
-        ("shield", [6, 11, 8], [10, 14, 9], shield, None),
+    out = [
+        ("back", [1, 5, 13], [79, 45, 16], back, None),
+        ("slate", [4, 8, 12], [76, 42, 13], slate, None),
+        ("inlay_b", [4, 7, 11], [76, 8, 13], inlay, None),
+        ("inlay_t", [4, 42, 11], [76, 43, 13], inlay, None),
+        ("apron", [2, 2, 12.5], [78, 5, 15.5], panel, None),
+        ("shelf", [0, 5, 8], [80, 7, 16], rail, None),
+        ("felt", [2, 7, 8.5], [78, 7.5, 11], felt, None),
+        ("cornice", [0, 43, 10], [80, 45, 16], rail, None),
+        ("cornice_top", [0, 45, 9], [80, 46, 16], rail, None),
+        ("post_l", [0, 0, 10], [4, 43, 16], post, None),
+        ("post_r", [76, 0, 10], [80, 43, 16], post, None),
+        ("ledger", [58, 7.5, 8.2], [68, 8.5, 11.8], ledger, None),
+        ("coins_a", [10, 7.5, 9], [12, 10.5, 11], coins, None),
+        ("coins_b", [12.5, 7.5, 8.6], [14.5, 9.5, 10.6], coins, None),
+        ("slips_a", [20, 7.5, 9], [24, 8.5, 11], slips, None),
+        ("slips_b", [50, 7.5, 9], [54, 8.5, 11], slips, None),
+        ("lamp_l", [0.5, 35, 7], [3.5, 39, 10], lamp, None),
+        ("lamp_r", [76.5, 35, 7], [79.5, 39, 10], lamp, None),
+        ("shield", [35, 41, 8.5], [45, 48, 9.5], shield, None),
+        ("finial_l", [0.5, 46, 11], [3.5, 48, 14], finial, None),
+        ("finial_r", [76.5, 46, 11], [79.5, 48, 14], finial, None),
+        ("bell_base", [15, 7.5, 8.5], [19, 8.5, 11.5], bell, None),
+        ("bell_dome", [16, 8.5, 9], [18, 10.5, 11], bell, None),
     ]
+    return out
+
+
+def section(x0, x1, origin):
+    """Časť tabule medzi x0 a x1; {origin} = ľavý okraj bloku, ktorý ju kreslí (stredný riadok, y −16..32)."""
+    out = []
+    for name, a, b, painter, rot in board_cubes():
+        lo, hi = max(a[0], x0), min(b[0], x1)
+        if hi - lo > 0.01:
+            out.append((name, [lo - origin, a[1] - 16, a[2]], [hi - origin, b[1] - 16, b[2]], painter, rot))
+    return out
 
 
 MODELS = {
-    "exchange_lower": (desk_cubes, 64, "exchange_lower", 3101),
-    "exchange_upper": (board_cubes, 64, "exchange_upper", 3102),
+    "exchange_left": (lambda: section(0, 32, 0), 128, "exchange_left", 3101),
+    "exchange_center": (lambda: section(32, 48, 32), 128, "exchange_center", 3102),
+    "exchange_right": (lambda: section(48, 80, 64), 128, "exchange_right", 3103),
 }

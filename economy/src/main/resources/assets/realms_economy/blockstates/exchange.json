@@ -1,33 +1,228 @@
 {
   "variants": {
-    "facing=north,half=lower": {
-      "model": "realms_economy:block/exchange_lower"
+    "facing=north,part=0": {
+      "model": "realms_economy:block/exchange_part"
     },
-    "facing=east,half=lower": {
-      "model": "realms_economy:block/exchange_lower",
+    "facing=north,part=1": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=2": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=3": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=4": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=5": {
+      "model": "realms_economy:block/exchange_left"
+    },
+    "facing=north,part=6": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=7": {
+      "model": "realms_economy:block/exchange_center"
+    },
+    "facing=north,part=8": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=9": {
+      "model": "realms_economy:block/exchange_right"
+    },
+    "facing=north,part=10": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=11": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=12": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=13": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=north,part=14": {
+      "model": "realms_economy:block/exchange_part"
+    },
+    "facing=east,part=0": {
+      "model": "realms_economy:block/exchange_part",
       "y": 90
     },
-    "facing=south,half=lower": {
-      "model": "realms_economy:block/exchange_lower",
+    "facing=east,part=1": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=2": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=3": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=4": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=5": {
+      "model": "realms_economy:block/exchange_left",
+      "y": 90
+    },
+    "facing=east,part=6": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=7": {
+      "model": "realms_economy:block/exchange_center",
+      "y": 90
+    },
+    "facing=east,part=8": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=9": {
+      "model": "realms_economy:block/exchange_right",
+      "y": 90
+    },
+    "facing=east,part=10": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=11": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=12": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=13": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=east,part=14": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 90
+    },
+    "facing=south,part=0": {
+      "model": "realms_economy:block/exchange_part",
       "y": 180
     },
-    "facing=west,half=lower": {
-      "model": "realms_economy:block/exchange_lower",
+    "facing=south,part=1": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=2": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=3": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=4": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=5": {
+      "model": "realms_economy:block/exchange_left",
+      "y": 180
+    },
+    "facing=south,part=6": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=7": {
+      "model": "realms_economy:block/exchange_center",
+      "y": 180
+    },
+    "facing=south,part=8": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=9": {
+      "model": "realms_economy:block/exchange_right",
+      "y": 180
+    },
+    "facing=south,part=10": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=11": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=12": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=13": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=south,part=14": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 180
+    },
+    "facing=west,part=0": {
+      "model": "realms_economy:block/exchange_part",
       "y": 270
     },
-    "facing=north,half=upper": {
-      "model": "realms_economy:block/exchange_upper"
+    "facing=west,part=1": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
     },
-    "facing=east,half=upper": {
-      "model": "realms_economy:block/exchange_upper",
-      "y": 90
+    "facing=west,part=2": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
     },
-    "facing=south,half=upper": {
-      "model": "realms_economy:block/exchange_upper",
-      "y": 180
+    "facing=west,part=3": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
     },
-    "facing=west,half=upper": {
-      "model": "realms_economy:block/exchange_upper",
+    "facing=west,part=4": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=5": {
+      "model": "realms_economy:block/exchange_left",
+      "y": 270
+    },
+    "facing=west,part=6": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=7": {
+      "model": "realms_economy:block/exchange_center",
+      "y": 270
+    },
+    "facing=west,part=8": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=9": {
+      "model": "realms_economy:block/exchange_right",
+      "y": 270
+    },
+    "facing=west,part=10": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=11": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=12": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=13": {
+      "model": "realms_economy:block/exchange_part",
+      "y": 270
+    },
+    "facing=west,part=14": {
+      "model": "realms_economy:block/exchange_part",
       "y": 270
     }
   }

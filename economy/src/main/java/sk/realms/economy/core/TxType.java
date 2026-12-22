@@ -65,7 +65,9 @@ public enum TxType {
     /** Poplatok fondu (vstupný, správa, z výnosu, výstupný): tržba investičnej spoločnosti. */
     FUND_FEE,
     /** Poplatok za vstup firmy na burzu (mestu). */
-    LISTING_FEE;
+    LISTING_FEE,
+    /** Poplatok maklérovi za vykonaný pokyn: tržba investičnej spoločnosti. */
+    BROKER_FEE;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

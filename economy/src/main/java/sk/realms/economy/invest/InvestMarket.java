@@ -42,7 +42,8 @@ public final class InvestMarket {
     /** Dôvod odmietnutia; kľúč prekladu {@code realms_economy.exchange.refusal.<name>}. */
     public enum Refusal {
         NONE, NOT_FOUND, NOT_TRADING, NO_SHARES, NOT_ENOUGH_SHARES, FUNDS, AMOUNT, NOT_OWNER, NOT_JOINT_STOCK,
-        CAPITAL, REPORTS, FLOAT, MARKET_LIMIT, ALREADY, NOT_ALL_SHARES, NOT_INVESTMENT_COMPANY, COMPANY_FUNDS;
+        CAPITAL, REPORTS, FLOAT, MARKET_LIMIT, ALREADY, NOT_ALL_SHARES, NOT_INVESTMENT_COMPANY, COMPANY_FUNDS,
+        AT_BOARD, TOO_MANY_ORDERS;
 
         public String translationKey() { return "realms_economy.exchange.refusal." + name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -70,6 +71,18 @@ public final class InvestMarket {
     public List<Double> commodity = new ArrayList<>();
     /** Denný výnos indexu burzy (pre fondy a obrazovku). */
     public List<Long> index = new ArrayList<>();
+
+    /** Pokyny maklérom (čakajúce a vybavené za posledných 14 dní). */
+    public List<BrokerOrder> orders = new ArrayList<>();
+    public long nextOrder = 1;
+    /** Vybraný maklér hráča: účet → firma (prázdne = Mestská investičná). */
+    public Map<String, String> brokers = new LinkedHashMap<>();
+    /** Poplatok za pokyn, ktorý si určila investičná spoločnosť. */
+    public Map<String, Integer> brokerFees = new LinkedHashMap<>();
+
+    public static final int MAX_ORDERS = 10;
+    public static final int DEFAULT_BROKER_BPS = 50;
+    public static final int MAX_BROKER_BPS = 300;
 
     // ---------------------------------------------------------------- prístup
 
@@ -169,6 +182,105 @@ public final class InvestMarket {
 
     private void impact(Listing l, long n) {
         l.orderImpact = Math.max(-0.02, Math.min(0.02, l.orderImpact + n * 0.2 / Listing.SHARES));
+    }
+
+    // ---------------------------------------------------------------- makléri (obchod na diaľku z knihy)
+
+    /** Či firma smie byť maklérom: činná investičná spoločnosť s licenciou. */
+    public static boolean canBroker(Company co) {
+        return co.active() && co.type() == CompanyType.INVESTMENT_COMPANY && co.licensed();
+    }
+
+    /** Maklér hráča; ak spoločnosť medzitým zanikla, zastúpi ju Mestská investičná. */
+    public String brokerOf(Ctx c, String account) { return activeBroker(c, brokers.getOrDefault(account, "")); }
+
+    private static String activeBroker(Ctx c, String id) {
+        return !id.isEmpty() && c.companies().company(id).filter(InvestMarket::canBroker).isPresent() ? id : "";
+    }
+
+    public int brokerBps(InvestRules r, String broker) {
+        return broker.isEmpty() ? r.cityBrokerBps() : brokerFees.getOrDefault(broker, DEFAULT_BROKER_BPS);
+    }
+
+    public Result chooseBroker(Ctx c, String account, String broker) {
+        if (!activeBroker(c, broker).equals(broker)) return Result.no(Refusal.NOT_FOUND);
+        brokers.put(account, broker);
+        return Result.ok(0);
+    }
+
+    public Result setBrokerFee(Ctx c, String owner, String companyId, long bps) {
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        if (!canBroker(co)) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
+        brokerFees.put(companyId, (int) Math.max(0, Math.min(MAX_BROKER_BPS, bps)));
+        return Result.ok(0);
+    }
+
+    /** Podá pokyn; vykoná ho {@link #executeOrders} po prepočte cien ďalšieho dňa. */
+    public Result order(Ctx c, String account, String listingId, boolean buy, long n) {
+        Listing l = listings.get(listingId);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
+        long pending = 0;
+        long selling = 0;
+        for (BrokerOrder o : orders) {
+            if (!o.pending() || !o.account.equals(account)) continue;
+            pending++;
+            if (!o.buy && o.listing.equals(listingId)) selling += o.shares;
+        }
+        if (pending >= MAX_ORDERS) return Result.no(Refusal.TOO_MANY_ORDERS);
+        if (!buy && selling + n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
+        BrokerOrder o = new BrokerOrder();
+        o.id = nextOrder++;
+        o.account = account;
+        o.listing = listingId;
+        o.name = l.name;
+        o.npc = l.npc;
+        o.buy = buy;
+        o.shares = n;
+        o.broker = brokerOf(c, account);
+        o.day = c.day();
+        orders.add(o);
+        return Result.ok(0);
+    }
+
+    public Result cancelOrder(String account, long id) {
+        return orders.removeIf(o -> o.id == id && o.pending() && o.account.equals(account)) ? Result.ok(0) : Result.no(Refusal.NOT_FOUND);
+    }
+
+    private void executeOrders(Ctx c) {
+        orders.removeIf(o -> !o.pending() && o.doneDay < c.day() - 14);
+        for (BrokerOrder o : orders) {
+            if (!o.pending() || o.day >= c.day()) continue;
+            o.doneDay = c.day();
+            o.broker = activeBroker(c, o.broker);
+            Result r = execute(c, o);
+            o.refusal = r.refusal();
+            o.amount = r.amount();
+        }
+    }
+
+    private Result execute(Ctx c, BrokerOrder o) {
+        int bps = brokerBps(c.rules(), o.broker);
+        Listing l = listings.get(o.listing);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        Result r;
+        long fee;
+        if (o.buy) {
+            fee = ceil(buyCost(c.rules(), l, o.shares) * bps, 10_000);
+            if (c.ledger().balance(o.account) < buyCost(c.rules(), l, o.shares) + fee) return Result.no(Refusal.FUNDS);
+            r = buy(c, o.account, o.listing, o.shares);
+        } else {
+            r = sell(c, o.account, o.listing, o.shares);
+            fee = Math.min(r.amount(), ceil(r.amount() * bps, 10_000));
+        }
+        if (!r.ok()) return r;
+        if (fee > 0) {
+            String to = o.broker.isEmpty() ? MARKET_ACCOUNT : Company.accountId(o.broker);
+            if (c.ledger().transfer(TxType.BROKER_FEE, o.account, to, fee, "order " + o.id, "", c.day(), c.time()).ok()) o.fee = fee;
+        }
+        return Result.ok(o.buy ? r.amount() + o.fee : r.amount() - o.fee);
     }
 
     // ---------------------------------------------------------------- vstup hráčskych firiem
@@ -400,6 +512,7 @@ public final class InvestMarket {
         syncListings(c);
         rollShocks(c, rnd);
         double stockReturn = updatePrices(c, rnd);
+        executeOrders(c);
         index.add(Math.round(stockReturn * 10_000));
         while (index.size() > HISTORY) index.remove(0);
         commodity.add(Math.max(-0.03, Math.min(0.03, c.inflationBps() / 10_000.0 / 7)));

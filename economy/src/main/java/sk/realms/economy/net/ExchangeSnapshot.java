@@ -32,7 +32,21 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
                        boolean listed, int check, long value, long shares) {
     }
 
+    /** Maklér, cez ktorého idú pokyny z knihy. {@code id} prázdne = Mestská investičná. */
+    public record Broker(String id, String name, int feeBps) {
+    }
+
+    /** Pokyn hráča; {@code refusal} = ordinal dôvodu odmietnutia, {@code doneDay} −1 = čaká. */
+    public record Order(long id, String name, boolean npc, boolean buy, long shares, long day, long doneDay, int refusal, long amount, long fee) {
+    }
+
     public static final class View {
+        /** Otvorené z maklérskej knihy (obchody idú cez makléra na ďalší deň). */
+        public boolean remote;
+        public String broker = "";
+        public int brokerBps;
+        public List<Broker> brokers = new ArrayList<>();
+        public List<Order> orders = new ArrayList<>();
         public long day;
         public long balance;
         public int spreadBps;

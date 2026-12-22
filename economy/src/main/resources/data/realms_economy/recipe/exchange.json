@@ -5,13 +5,13 @@
     "B": "minecraft:bell",
     "G": "minecraft:gold_ingot",
     "K": "minecraft:book",
-    "C": "minecraft:green_wool",
+    "D": "minecraft:deepslate",
     "P": "#minecraft:planks"
   },
   "pattern": [
     "GBG",
-    "KCK",
-    "PPP"
+    "DDD",
+    "PKP"
   ],
   "result": {
     "id": "realms_economy:exchange"

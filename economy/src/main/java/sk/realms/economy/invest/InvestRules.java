@@ -14,9 +14,10 @@ package sk.realms.economy.invest;
  * @param listingProfitable  koľko z nich musí byť ziskových
  * @param listingMinFloatBps najmenej toľko akcií ide do predaja
  * @param rateDays           sadzba CB je výnos za toľkoto herných dní
+ * @param cityBrokerBps      poplatok Mestskej investičnej za pokyn z maklérskej knihy
  */
 public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps, int marketHoldBps, long listingFee,
                           long listingMinCapital, int listingReports, int listingProfitable, int listingMinFloatBps,
-                          int rateDays) {
-    public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 28);
+                          int rateDays, int cityBrokerBps) {
+    public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100);
 }
