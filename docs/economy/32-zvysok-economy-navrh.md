@@ -1,6 +1,6 @@
 # 32 – Zvyšok Economy: návrhy (fáza 3 a odložené veci)
 
-**Stav 22. 12. 2026: míľnik 3 (firmy a trh) schválený a v main ([33](33-faza-2-milnik-3.md)). Míľnik 4 schválený a v main ([34](34-faza-2-milnik-4.md)). Míľnik 5 schválený na tvorbu a naprogramovaný, pravidlá sú v [35](35-faza-2-milnik-5.md).** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
+**Stav 22. 12. 2026: míľnik 3 (firmy a trh) schválený a v main ([33](33-faza-2-milnik-3.md)). Míľnik 4 schválený a v main ([34](34-faza-2-milnik-4.md)). Míľnik 5 schválený a v main ([35](35-faza-2-milnik-5.md)).** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
 
 ## Dohodnuté so zakladateľom (22. 12.)
 1. **Cena nesmie byť jediný dôvod nákupu.** Hra učí postaviť firmu tak, aby k nej ľudia chodili aj pri vyššej cene a aby si tú cenu obhájila. Platí pre všetky firmy vrátane novín (najčítanejšie a najrozšírenejšie noviny môžu stáť viac). Hra hráčovi neradí zlacniť.

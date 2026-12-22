@@ -1,6 +1,6 @@
 # 35 – Fáza 2, míľnik 5: veľké fondy a dlhy
 
-**Stav 22. 12. 2026: naprogramované, čaká na schválenie náhľadu.** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md), princíp podvodov v [02](../02-podvody-a-odhalenie.md). Čísla sú v `realms_economy-fondy.toml`, ladia sa až v audite.
+**Stav 22. 12. 2026: schválené zakladateľom a v main (PR #22).** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md), princíp podvodov v [02](../02-podvody-a-odhalenie.md). Čísla sú v `realms_economy-fondy.toml`, ladia sa až v audite.
 
 **Zásada:** hra ukáže fakty a stopy, nikdy nie výsledok vopred.
 
