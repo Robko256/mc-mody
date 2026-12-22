@@ -14,9 +14,9 @@ import sk.realms.economy.menu.ExchangeMenu;
 /** Návrhy obrazoviek zvyšku Economy (docs/economy/32) s ukážkovými číslami; len na snímky, nič nerobia. */
 public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
     private static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, PW = Ui.PAGE_W;
-    static final String[] NAMES = {"issue", "read", "magnates", "takeover", "pe", "hedge", "infra", "mymarket", "forward", "deal", "customers", "influence", "emperor", "payout", "shop", "bonds", "lender"};
-    private static final String[] TITLE = {"Vydavateľstvo Kuriér", "Kuriér, číslo 21", "Mestské noviny", "Burza", "Zvolen Invest", "Zvolen Invest", "Zvolen Invest", "Tržnica Pod lipou", "Trhovisko", "Zmluvný stôl", "Pekáreň Zlatá kôrka", "Šachový stôl", "Cisárska pečať", "Burza", "Pekáreň Zlatá kôrka", "Burza", "Rýchla pôžička"};
-    private static final Skin[] SKIN = {Skin.PRESS, Skin.PRESS, Skin.PRESS, Skin.EXCHANGE, Skin.EXCHANGE, Skin.EXCHANGE, Skin.EXCHANGE, Skin.MARKET, Skin.MARKET, Skin.BOOK, Skin.SHOP, Skin.INFLUENCE, Skin.INFLUENCE, Skin.EXCHANGE, Skin.SHOP, Skin.EXCHANGE, Skin.BANK};
+    static final String[] NAMES = {"issue", "read", "magnates", "takeover", "pe", "hedge", "infra", "mymarket", "forward", "deal", "customers", "influence", "emperor", "payout", "shop", "bonds", "lender", "numbers", "future"};
+    private static final String[] TITLE = {"Vydavateľstvo Kuriér", "Kuriér, číslo 21", "Mestské noviny", "Burza", "Zvolen Invest", "Zvolen Invest", "Zvolen Invest", "Tržnica Pod lipou", "Trhovisko", "Zmluvný stôl", "Pekáreň Zlatá kôrka", "Šachový stôl", "Cisárska pečať", "Burza", "Pekáreň Zlatá kôrka", "Burza", "Rýchla pôžička", "Cisárska pečať", "Cisárska pečať"};
+    private static final Skin[] SKIN = {Skin.PRESS, Skin.PRESS, Skin.PRESS, Skin.EXCHANGE, Skin.EXCHANGE, Skin.EXCHANGE, Skin.EXCHANGE, Skin.MARKET, Skin.MARKET, Skin.BOOK, Skin.SHOP, Skin.INFLUENCE, Skin.INFLUENCE, Skin.EXCHANGE, Skin.SHOP, Skin.EXCHANGE, Skin.BANK, Skin.INFLUENCE, Skin.INFLUENCE};
     private static final String[][] TABS = {
             {"Vydanie", "Inzeráty", "Predaj", "Redakcia"},
             {"Titulka", "Trh", "Burza", "Mesto", "Rebríček"},
@@ -30,12 +30,14 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
             {"Výmena", "Podiel", "Pôžička"},
             {"Pult", "Zákazníci", "Sklad"},
             {"Postavenie", "Súperi", "História"},
-            {"Trh", "Banky", "Udalosti", "Informácie", "Denník"},
+            {"Čísla", "Vývoj", "Udalosti", "Informácie", "Denník"},
             {"Akcie", "Fondy", "Portfólio", "Moja firma", "Moje fondy"},
             {"Pult", "Zákazníci", "Sklad"},
             {"Akcie", "Fondy", "Portfólio", "Moja firma", "Moje fondy"},
-            {"Žiadosti", "Dlžníci", "Exekúcie"},};
-    private static final int[] TAB = {0, 0, 4, 3, 0, 0, 0, 0, 2, 0, 1, 0, 2, 1, 0, 3, 0};
+            {"Žiadosti", "Dlžníci", "Exekúcie"},
+            {"Čísla", "Vývoj", "Udalosti", "Informácie", "Denník"},
+            {"Čísla", "Vývoj", "Udalosti", "Informácie", "Denník"}};
+    private static final int[] TAB = {0, 0, 4, 3, 0, 0, 0, 0, 2, 0, 1, 0, 2, 1, 0, 3, 0, 0, 1};
     private final int page;
     private boolean opened;
 
@@ -252,6 +254,25 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
             case 16 -> { // lender
                 main(176, "Požičať 800 €");
             }
+            case 17 -> { // numbers
+                small(LX0 + 0, 53, 56, "Trh", true);
+                small(LX0 + 60, 53, 56, "Banky", false);
+                small(LX0 + 120, 53, 56, "Firmy", false);
+                small(LX0 + 0, 72, 56, "Burza", false);
+                small(LX0 + 60, 72, 56, "Ľudia", false);
+                small(LX0 + 120, 72, 56, "Mesto", false);
+                main(176, "Nastaviť 18 €");
+            }
+            case 18 -> { // future
+                small(LX0 + 0, 140, 41, "3", false);
+                small(LX0 + 45, 140, 41, "7", false);
+                small(LX0 + 90, 140, 41, "14", true);
+                small(LX0 + 135, 140, 41, "28", false);
+                small(LX0 + 0, 176, 56, "Rovno", false);
+                small(LX0 + 60, 176, 56, "Kolísať", true);
+                small(LX0 + 120, 176, 56, "Skokom", false);
+                main(176, "Naplánovať");
+            }
             default -> { }
         }
     }
@@ -340,7 +361,7 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
             }
             case 4 -> { // pe
                 lab(g, "Private equity Obnova I", LX0, Ui.TOP);
-                kv(g, "Do konca fondu", "31 z 56 dní", LX0, LX1, 65, Ui.INK);
+                kv(g, "Fond končí o 25 dní", "55 %", LX0, LX1, 65, Ui.INK);
                 Ui.bar(g, LX0, 78, PW, 9, 0.55, Ui.BRASS);
                 two(g, LX0, 95, "Tkáčovňa Modrá niť", "kúpená za 22 000 €", "rozhodni", "výkaz dnes", Ui.STAMP, Ui.INK_SOFT, true);
                 two(g, LX0, 121, "Prístavné sklady", "kúpené za 40 000 €", "čaká", "výkaz o 4 dni", Ui.INK_SOFT, Ui.INK_SOFT, false);
@@ -349,9 +370,9 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
                 Ui.wrap(g, font, t("Koľko firma stojí dnes, nevie nikto. Dozvieš sa to, až keď ju niekto kúpi."), LX0, 173, PW, Ui.INK_SOFT, 3);
                 lab(g, "Tkáčovňa Modrá niť", RX0, 23);
                 Ui.title(g, font, t("Čo o nej viem"), RX0, 33, PW, Ui.INK);
-                kv(g, "Tržby za 4 výkazy", "klesli o tretinu", RX0, RX1, 54, Ui.INK);
+                kv(g, "Tržby za 4 výkazy", "−33 %", RX0, RX1, 54, Ui.INK);
                 kv(g, "Látka v sklade", "na 40 dní", RX0, RX1, 66, Ui.INK);
-                kv(g, "Odišli tkáči", "2 z 5", RX0, RX1, 78, Ui.INK);
+                kv(g, "Odišlo tkáčov", "40 %", RX0, RX1, 78, Ui.INK);
                 Ui.wrap(g, font, t("Tkáčka Eva: „Majster kupuje farby, ktoré ľudia nechcú.“"), RX0, 91, PW, Ui.STAMP, 2);
                 Ui.rule(g, RX0, RX1, 117);
                 lab(g, "Čo s ňou urobím", RX0, 121);
@@ -382,7 +403,7 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
             }
             case 6 -> { // infra
                 lab(g, "Infraštruktúrny fond", LX0, Ui.TOP);
-                two(g, LX0, 65, "Most cez rieku", "vybraté 27 200 z 40 000 €", "68 %", "", Ui.STAMP, Ui.INK_SOFT, true);
+                two(g, LX0, 65, "Most cez rieku", "vybraté 27 200 €", "68 %", "", Ui.STAMP, Ui.INK_SOFT, true);
                 Ui.bar(g, LX0, 92, PW, 9, 0.68, Ui.BRASS);
                 two(g, LX0, 108, "Cesta do Horného mesta", "hotová, vypláca investorov", "+1,8 %", "za 7 dní", Ui.GREEN, Ui.INK_SOFT, false);
                 two(g, LX0, 134, "Prístavné mólo", "lode až s modom Maritime", "čaká", "", Ui.INK_SOFT, Ui.INK_SOFT, false);
@@ -430,7 +451,7 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
                 kv(g, "Dohodnutá cena", "5 €", RX0, RX1, 70, Ui.GREEN);
                 kv(g, "Záloha každej strany", "250 €", RX0, RX1, 82, Ui.INK);
                 Ui.rule(g, RX0, RX1, 97);
-                kv(g, "Mám v sklade", "180 z 500 ks", RX0, RX1, 103, Ui.INK);
+                kv(g, "Mám v sklade", "36 %", RX0, RX1, 103, Ui.INK);
                 Ui.bar(g, RX0, 116, PW, 9, 0.36, Ui.STAMP);
                 Ui.wrap(g, font, t("Keď nedodáš, záloha prepadne kupcovi. Keď kupec nezaplatí, ostane tebe. Cena sa už nezmení, ani keby drevo zdraželo."), RX0, 133, PW, Ui.INK_SOFT, 5);
             }
@@ -463,10 +484,10 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
                 Ui.wrap(g, font, t("Čiarka je priemer ostatných pekární. Meno rastie pomaly a padá rýchlo. Horší chlieb za tú istú cenu ľudia spoznajú."), LX0, 170, PW, Ui.INK_SOFT, 4);
                 lab(g, "Cena chleba", RX0, 23);
                 big(g, "8 €", "inde ho majú za 6 €", 33, Ui.INK);
-                lab(g, "Kto dnes kúpil", RX0, 57);
-                kv(g, "Bohatí", "31 z 34", RX0, RX1, 69, Ui.GREEN);
-                kv(g, "Stredná trieda", "52 z 58", RX0, RX1, 81, Ui.GREEN);
-                kv(g, "Chudobní", "13 z 28", RX0, RX1, 93, Ui.RED);
+                lab(g, "Koľko z nich dnes kúpilo", RX0, 57);
+                kv(g, "Bohatí", "91 %", RX0, RX1, 69, Ui.GREEN);
+                kv(g, "Stredná trieda", "90 %", RX0, RX1, 81, Ui.GREEN);
+                kv(g, "Chudobní", "46 %", RX0, RX1, 93, Ui.RED);
                 Ui.rule(g, RX0, RX1, 108);
                 lab(g, "Čo hovoria", RX0, 113);
                 Ui.wrap(g, font, t("„Je drahší, ale čerstvý a nikdy nechýba.“"), RX0, 125, PW, Ui.INK, 2);
@@ -576,6 +597,42 @@ public final class RestConceptScreen extends FramedScreen<ExchangeMenu> {
                 Ui.rule(g, RX0, RX1, 97);
                 lab(g, "Keď nezaplatí", RX0, 102);
                 Ui.wrap(g, font, t("Exekútor zapečatí zástavu, po 3 dňoch ju predá na trhovisku a nechá si 15 %. Exekútorom môže byť aj tvoja firma."), RX0, 114, PW, Ui.INK_SOFT, 5);
+            }
+            case 17 -> { // numbers
+                Ui.rule(g, LX0, LX1, 95);
+                two(g, LX0, 101, "Cena železa", "kus na trhovisku", "12 €", "", Ui.INK, Ui.INK_SOFT, true);
+                two(g, LX0, 127, "Zásoba železa", "v sklade mesta", "340 ks", "", Ui.INK, Ui.INK_SOFT, false);
+                two(g, LX0, 153, "Dopyt po železe", "oproti bežnému dňu", "104 %", "", Ui.INK, Ui.INK_SOFT, false);
+                two(g, LX0, 179, "Poplatok trhoviska", "z každého predaja", "1 %", "", Ui.INK, Ui.INK_SOFT, false);
+                lab(g, "Cena železa teraz", RX0, 23);
+                big(g, "12 €", "určil ju trh", 33, Ui.INK);
+                lab(g, "Nová hodnota (€)", RX0, 58);
+                field(g, "18", RX0, 69, 92);
+                kv(g, "Zmena", "+50 %", RX0, RX1, 94, Ui.STAMP);
+                Ui.rule(g, RX0, RX1, 109);
+                lab(g, "Čo potom", RX0, 114);
+                check(g, RX0, 126, "Pustiť ju späť trhu", false);
+                check(g, RX0, 138, "Držať 5 dní", true);
+                check(g, RX0, 150, "Zamknúť natrvalo", false);
+                Ui.wrap(g, font, t("Pôvodné číslo ostane v denníku, vrátiš ho jedným klikom."), RX0, 166, PW, Ui.INK_SOFT, 2);
+            }
+            case 18 -> { // future
+                lab(g, "Čo sa má vyvinúť", LX0, Ui.TOP);
+                two(g, LX0, 64, "Akcia Tehelne Hlinisko", "teraz 71 €", "zmeniť", "", Ui.STAMP, Ui.INK_SOFT, true);
+                lab(g, "Kam má dôjsť (€)", LX0, 93);
+                field(g, "99", LX0, 104, 92);
+                Ui.boldRight(g, font, "+39 %", LX1, 108, Ui.GREEN);
+                lab(g, "Za koľko dní", LX0, 128);
+                lab(g, "Akou cestou", LX0, 164);
+                lab(g, "Takto sa to vyvinie", RX0, 23);
+                big(g, "99 €", "o 14 dní", 33, Ui.GREEN);
+                Ui.lineChart(g, List.of(66L, 68L, 67L, 70L, 69L, 71L, 71L, 74L, 73L, 78L, 82L, 80L, 86L, 91L, 89L, 95L, 99L), RX0, 60, RX1, 112, Ui.GREEN, false);
+                Ui.rule(g, RX0, RX1, 119);
+                lab(g, "Ako isté to je", RX0, 124);
+                check(g, RX0, 136, "Stane sa to určite", true);
+                check(g, RX0, 148, "Šanca 80 %, zvyšok trh", false);
+                check(g, RX0, 160, "Dať tomu dôvod v novinách", true);
+                
             }
             default -> { }
         }

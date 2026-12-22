@@ -14,6 +14,9 @@
 9. **Audítor** schválený.
 10. Všetky mody sa pripravujú na podvody a ich odhalenie: [02-podvody-a-odhalenie](../02-podvody-a-odhalenie.md).
 
+11. **Nikde žiadne zlomky, všade percentá.** Pomer sa píše ako 40 %, nie „2 z 5“ ani „tretina“. Platí pre všetky mody (pravidlo v [28](28-ui-system.md)).
+12. **Operátor mení aj konkrétne čísla a určí, ako sa čo vyvinie**, nielen udalosti.
+
 ## Poradie
 | Míľnik | Obsah | Závisí od |
 |---|---|---|
@@ -49,6 +52,8 @@ Rovnaký princíp ako výber banky v [16](16-npc-ekonomika.md): trhové podiely,
 - **Noviny:** správy vždy pravdivé, komentár označený. Mestské noviny patria mestu, sú lacné a základné; hráč si cenu svojich určuje sám. Magnáti noviny nezakladajú. Holubia pošta sa v rozhraní nespomína.
 - **Magnáti:** každý herný deň v náhodnú hodinu hodí hra za každého kockou. Šanca závisí od povahy, peňazí a príležitosti; môže urobiť dva ťahy za deň, alebo dva týždne nič. Výpočet ostáva v dennej dávke. Nad 30 % akcií povinná ponuka všetkým, na obranu 7 dní; mimo burzy prevziať nemôžu. Pri krachu dražba firiem.
 - **Šachový stôl:** figúrky = podiely hráča a súperov, história, dôvod zmeny. Body vplyvu sa rušia, nikto ich nezbiera.
+- **Pečať, Čísla:** každá hodnota v Economy sa dá prepísať (trh, banky, firmy, burza, ľudia, mesto). Po zmene ju operátor pustí späť trhu, drží zvolený počet dní, alebo zamkne. Pôvodná hodnota ostane v denníku a dá sa vrátiť. Vypočítané hodnoty (zisk, cena akcie) dostanú pevnú hodnotu navrch výpočtu. Peniaze na účte sa menia len zápisom v účtovnej knihe („zásah operátora“, vydá alebo stiahne CB), aby kniha vždy sedela.
+- **Pečať, Vývoj:** cieľová hodnota, počet dní, cesta (rovno, kolísať, skokom), istota (určite alebo šanca v %) a dôvod do novín. Rovnako sa určí výsledok jednorazovej veci: kto vyhrá prevzatie, čo spraví magnát, či dlžník zaplatí, či firma skrachuje. Plán sa dá zrušiť; prepočet ostáva v dennej dávke.
 - **Cisárska pečať:** len operátor (v hre pre jedného hráča majiteľ sveta). Nedá sa vyrobiť, kúpiť ani vidieť v ponukách. Zásahy idú do denníka.
 - **Private equity** (56 dní, malý vklad zamknutý do konca): každá firma má skrytý pravý problém, všetky stopy (výkazy, sklad, ľudia) naň sedia. Preverenie stojí peniaze a odkryje ďalšie stopy. Dopad kroku ukáže až ďalší výkaz; na konci hra vysvetlí, čo bol problém a čo rozhodnutie spôsobilo.
 - **Hedge:** ceny z iných miest v €, so zdržaním správy; zisk si hráč počíta sám. **Infraštruktúra** zatiaľ ako záznam (kratšia cesta na mape obchodu, závora pri stanici).

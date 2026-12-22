@@ -11,6 +11,7 @@
 2. Vzhľad (farby, písmo, rámy, rozloženie) sa mení len v rámci. Zmena rámca sa tým prenesie na všetky obrazovky naraz.
 3. Veľa údajov = zoznam + detail, filter, zoradenie, stránky; nie dlhé stĺpce v malom okne.
 4. Texty sa nesmú skracovať ani pretekať: `Ui.fit` loguje `[review] skrátený text`, pred odovzdaním grep v logoch snímok SK aj EN.
+5. **Žiadne zlomky, všade percentá** (Šimon 22.12.): „40 %“, nie „2 z 5“, „tretina“ ani „polovica“. Skutočné množstvá (kusy, dni, strany zoznamu) ostávajú číslom.
 - 21.12. 13:20 Šimon zvolil smer **A Hlavná kniha** (z 3 smerov, https://claude.ai/artifact/Cpsd1qc7RYnormAAb5U2rB): stále pocit MC, ale „nie všade kocky“, moderný stredovek. 13:24 zvolil písmo **Kniha 3 · kupecká**: nadpisy Texturina, text Vollkorn, štítky Tiny5 (všetky OFL, licencie v `economy/licenses/`). Čísla a sumy vždy Vollkorn (pixelové písma nemajú istý €).
 - 13:29 Šimon: „urob to tak, ako si navrhol“ → Kniha na všetkých obrazovkách Economy (bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko, nástenka, Ekonomika mesta).
 
