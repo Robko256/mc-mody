@@ -12,6 +12,11 @@ public final class EconomyClientHooks {
         if (Minecraft.getInstance().screen instanceof FinanceScreen screen) screen.refreshView();
     }
 
+    /** Prišiel nový prehľad predajne, trhoviska, dodávky vopred alebo zmluvného stola. */
+    public static void commerceUpdated() {
+        if (Minecraft.getInstance().screen instanceof CommerceScreen screen) screen.refreshView();
+    }
+
     /** Prišiel nový prehľad burzy: prekresli otvorenú obrazovku. */
     public static void exchangeUpdated() {
         if (Minecraft.getInstance().screen instanceof ExchangeScreen screen) screen.refreshView();

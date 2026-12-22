@@ -62,7 +62,7 @@ public final class FinanceService {
 
     public static Ctx ctx(FinanceState f, EconomyState state, NpcEconomy npc, InvestMarket market, long day) {
         InvestMarket.Ctx invest = new InvestMarket.Ctx(state.ledger(), state.events(), state.companies(), npc, BurzaConfig.rules(),
-                state.centralBank().baseRateBps(), state.market().inflationBps(EconomyConfig.periodDays()), day);
+                state.centralBank().baseRateBps(), state.market().fundInflationBps(EconomyConfig.periodDays()), day);
         return new Ctx(state, npc, NpcConfig.rules(), market, invest, EconomyConfig.marketRules(), FinanceConfig.rules(), new Random(f.seed * 31 + day * 7_919 + f.trade.nextId), day);
     }
 

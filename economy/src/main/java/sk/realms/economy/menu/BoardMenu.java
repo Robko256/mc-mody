@@ -68,7 +68,7 @@ public class BoardMenu extends AbstractContainerMenu {
         List<BoardSnapshot.News> news = new ArrayList<>();
         for (var e : InvestService.news(state, EconomyService.day(sp.level().getServer()), 8)) {
             boolean sector = e.type().equals("exchange_hint");
-            news.add(new BoardSnapshot.News(e.gameDay(), e.type(), e.data().getOrDefault(sector ? "sector" : "name", e.data().getOrDefault("city", "")), e.amount(),
+            news.add(new BoardSnapshot.News(e.gameDay(), e.type(), e.data().getOrDefault(sector ? "sector" : "name", e.data().getOrDefault("city", e.data().getOrDefault("kind", ""))), e.amount(),
                     Integer.parseInt(e.data().getOrDefault("text", "0"))));
         }
         return new BoardSnapshot(containerId, Math.max(EconomyService.day(sp.level().getServer()), state.lastProcessedDay()), MarketMenu.goodRows(market, rules, ""), history,

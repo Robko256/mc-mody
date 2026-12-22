@@ -61,12 +61,20 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
 
     @Override
     protected List<Component> tabs() {
-        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"));
+        return List.of(Component.translatable("realms_economy.market.tab_trade"), Component.translatable("realms_economy.market.tab_orders"),
+                Component.translatable("realms_economy.market.tab_forward"));
     }
 
     @Override
     protected boolean showsInventory(int tab) {
         return true;
+    }
+
+    /** Dodávky vopred majú vlastné okno; záložka ho len otvorí. */
+    @Override
+    public void selectTab(int index) {
+        if (index == 2) click(MarketMenu.BUTTON_FORWARD);
+        else super.selectTab(index);
     }
 
     @Override

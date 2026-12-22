@@ -288,7 +288,8 @@ public final class ShopBook {
             Appeal.Traits t = traits(c.npcRules(), r, c.companies(), s);
             for (Line l : s.lines) {
                 ShopProduct p = r.product(l.item);
-                if (p == null || p.sector() != sector) continue;
+                // Keď sa naraz dobieha viac dní, na pult sa pozerá len raz.
+                if (p == null || p.sector() != sector || today.containsValue(l)) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
                 double size = serves / (double) Math.max(1, sameSector) * p.unit() / c.npcRules().productivity[sector.ordinal()];

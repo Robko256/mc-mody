@@ -29,6 +29,7 @@ public final class CommerceState {
     /** Napojí predajne, trhoviská a udalosti na NPC ekonomiku a trh (lacné, len odkazy). */
     public void wire(Supplier<Finance.Ctx> ctx, CommerceRules rules, sk.realms.economy.core.EconomyState economy, sk.realms.economy.npc.NpcEconomy npc) {
         economy.market().setSupply(events.supply());
+        economy.market().setFundInflation(fair::inflationBps);
         economy.companies().setStocked(id -> shops.shops.containsKey(id) && shops.shops.get(id).stock() > 0);
         npc.setShops(port(ctx, rules));
     }
@@ -64,9 +65,11 @@ public final class CommerceState {
         public Map<String, Long> published = new LinkedHashMap<>();
         /** Najväčší podiel hráča na obchode s jedným tovarom včera, v bázických bodoch. */
         public Map<String, Integer> share = new LinkedHashMap<>();
+        public long lastDay = -1;
         static final int STRIKES = 3;
 
         public void onNewDay(CityMarket market, MarketRules rules, int capBps, long day, java.util.function.BiConsumer<String, Integer> publish) {
+            lastDay = day;
             share.clear();
             double sum = 0;
             int n = 0;

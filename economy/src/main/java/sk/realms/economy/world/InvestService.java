@@ -87,7 +87,7 @@ public final class InvestService {
 
     private static InvestMarket.Ctx ctx(EconomyState state, NpcEconomy city, long day) {
         return new InvestMarket.Ctx(state.ledger(), state.events(), state.companies(), city, BurzaConfig.rules(),
-                state.centralBank().baseRateBps(), state.market().inflationBps(EconomyConfig.periodDays()), day);
+                state.centralBank().baseRateBps(), state.market().fundInflationBps(EconomyConfig.periodDays()), day);
     }
 
     private static InvestMarket.Ctx ctx(ServerPlayer p) {
@@ -108,7 +108,7 @@ public final class InvestService {
 
     /** Čo sa dá robiť z maklérskej knihy; správa firmy a fondov ostáva pri kurzovej tabuli. */
     private static final java.util.Set<Integer> REMOTE = java.util.Set.of(ExchangeRequest.BUY, ExchangeRequest.SELL, ExchangeRequest.INVEST,
-            ExchangeRequest.REDEEM, ExchangeRequest.BROKER, ExchangeRequest.CANCEL_ORDER);
+            ExchangeRequest.REDEEM, ExchangeRequest.BROKER, ExchangeRequest.CANCEL_ORDER, ExchangeRequest.PAYOUT);
 
     public static EconomyService.Outcome handle(ServerPlayer p, ExchangeRequest r) { return handle(p, r, false); }
 
@@ -135,6 +135,7 @@ public final class InvestService {
             case ExchangeRequest.SET_FUND, ExchangeRequest.PICK -> setFund(p, market, r);
             case ExchangeRequest.BROKER -> market.chooseBroker(c, account, r.id());
             case ExchangeRequest.CANCEL_ORDER -> market.cancelOrder(account, r.amount());
+            case ExchangeRequest.PAYOUT -> market.payout(account, r.id(), r.a() == 1);
             case ExchangeRequest.BROKER_FEE -> market.setBrokerFee(c, owner, r.id(), r.amount());
             default -> null;
         };
@@ -146,7 +147,7 @@ public final class InvestService {
     }
 
     private static final String[] MESSAGES = {"bought", "sold", "invested", "redeemed", "listed", "dividend", "delisted", "fund_created",
-            "fund_set", "fund_set", "broker", "order_cancelled", "fund_set"};
+            "fund_set", "fund_set", "broker", "order_cancelled", "fund_set", "payout"};
 
     private static InvestMarket.Result setFund(ServerPlayer p, InvestMarket market, ExchangeRequest r) {
         Fund f = market.fund(r.id());
@@ -249,6 +250,35 @@ public final class InvestService {
         }
     }
 
+    /** O koľko herných hodín príde výnos na účet; −1 = nič nie je na ceste. */
+    private static int coming(ServerPlayer p, InvestMarket market, String account, String fund) {
+        long now = p.level().getServer().overworld().getGameTime();
+        for (InvestMarket.Payout x : market.payouts) {
+            if (x.account().equals(account) && x.fund().equals(fund)) return (int) Math.max(1, (x.at() - now + 999) / 1_000);
+        }
+        return -1;
+    }
+
+    /** Výnosy, ktorých čas prišiel: na účet a správa hráčovi. Volá sa každý tik, väčšinou nerobí nič. */
+    static void payouts(MinecraftServer server) {
+        InvestMarket market = market(server);
+        if (market.payouts.isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        if (market.payouts.stream().noneMatch(x -> x.at() <= now)) return;
+        EconomyState state = EconomyService.state(server);
+        InvestMarket.Ctx c = ctx(state, NpcSavedData.get(server).state().city(), Math.max(EconomyService.day(server), lastDay(server)));
+        for (InvestMarket.Payout x : market.payDue(c, now)) {
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                if (!EconomyService.account(p).id().equals(x.account())) continue;
+                Fund f = market.fund(x.fund());
+                p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_economy.exchange.payout.arrived",
+                        net.minecraft.network.chat.Component.translatable(f.type.translationKey()), CompanyService.money(x.amount())));
+                if (p.containerMenu instanceof ExchangeMenu menu) menu.sendSnapshot(p);
+            }
+        }
+        dirty(server);
+    }
+
     public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome) { return view(p, outcome, false); }
 
     public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome, boolean remote) {
@@ -272,6 +302,8 @@ public final class InvestService {
             }
         }
         v.balance = c.ledger().balance(account);
+        v.influenceBps = CommerceService.state(p.level().getServer()).fair.share.getOrDefault(p.getUUID().toString(), 0);
+        v.influenceCapBps = sk.realms.economy.config.CommerceConfig.rules().influenceBps();
         v.spreadBps = rules.spreadBps();
         v.listingFee = rules.listingFee();
         v.listingCapital = rules.listingMinCapital();
@@ -292,7 +324,8 @@ public final class InvestService {
             boolean mine = co != null && co.active() && co.ownedBy(OwnerKind.PLAYER, p.getUUID().toString());
             v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
                     market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
-                    f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f)));
+                    f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f),
+                    h != null && h.payout, h == null ? 0 : h.dayGain, coming(p, market, account, f.id)));
         }
         for (Company co : CompanyService.companiesOf(p)) {
             boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;
@@ -319,5 +352,6 @@ public final class InvestService {
 
     private static final java.util.Set<String> NEWS = java.util.Set.of("exchange_hint", "exchange_crisis", "exchange_boom",
             "exchange_listed", "exchange_delisted", "exchange_dividend", "fund_opened",
-            "loan_default", "holding_caught", "trade_storm", "trade_shortage", "trade_glut");
+            "loan_default", "holding_caught", "trade_storm", "trade_shortage", "trade_glut",
+            "market_hint", "market_start", "market_end", "company_sold", "fund_manipulation");
 }

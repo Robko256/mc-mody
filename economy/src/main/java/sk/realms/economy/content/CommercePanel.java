@@ -1,0 +1,104 @@
+package sk.realms.economy.content;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.menu.CommerceMenu;
+
+/** Bloky míľnika 3 (docs/economy/33): pult predajne, brána súkromného trhoviska a zmluvný stôl. Model nesie stredná časť. */
+public abstract class CommercePanel extends PanelBlock implements EntityBlock {
+    /** Poloha časti v svete (pre testy a scénu snímok). */
+    public BlockPos pos(BlockPos origin, Direction facing, int part) { return partPos(origin, facing, part, cols()); }
+
+    private final CommerceMenu.Kind kind;
+
+    protected CommercePanel(Properties properties, CommerceMenu.Kind kind) {
+        super(properties);
+        this.kind = kind;
+    }
+
+    @Override protected int cols() { return 3; }
+
+    @Override
+    protected void open(ServerPlayer player, Level level, BlockPos origin) { CommerceMenu.open(player, kind, level, origin); }
+
+    /** Časť, ktorá nesie model a údaje. */
+    protected abstract int dataPart();
+
+    public BlockPos dataPos(BlockPos origin, Direction facing) { return partPos(origin, facing, dataPart(), cols()); }
+
+    @Override
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return state.getValue(part()) == dataPart() ? new CommerceBlockEntity(pos, state) : null;
+    }
+
+    @Override
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) { return CommerceBlockEntity.ticker(level); }
+
+    /** Nízky trojblok: pult a stôl. */
+    private abstract static class Low extends CommercePanel {
+        private final VoxelShape shape;
+
+        Low(Properties p, CommerceMenu.Kind kind, int height) {
+            super(p, kind);
+            shape = Block.box(0, 0, 0, 16, height, 16);
+        }
+
+        @Override protected IntegerProperty part() { return FinancePanel.PART3; }
+        @Override protected int rows() { return 1; }
+        @Override protected int dataPart() { return 1; }
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape; }
+    }
+
+    /** Pult predajne, 3×1. */
+    public static class Counter extends Low {
+        public static final MapCodec<Counter> CODEC = simpleCodec(Counter::new);
+
+        public Counter(Properties p) { super(p, CommerceMenu.Kind.SHOP, 16); }
+
+        @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+    }
+
+    /** Zmluvný stôl, 3×1. */
+    public static class DealTable extends Low {
+        public static final MapCodec<DealTable> CODEC = simpleCodec(DealTable::new);
+
+        public DealTable(Properties p) { super(p, CommerceMenu.Kind.DEAL, 16); }
+
+        @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+    }
+
+    /** Brána trhoviska, 3×3; stredom sa dá prejsť. */
+    public static class Gate extends CommercePanel {
+        public static final MapCodec<Gate> CODEC = simpleCodec(Gate::new);
+        private static final VoxelShape POST_LEFT = Block.box(0, 0, 4, 8, 16, 12), POST_RIGHT = Block.box(8, 0, 4, 16, 16, 12), BEAM = Block.box(0, 2, 3, 16, 16, 13);
+
+        public Gate(Properties p) { super(p, CommerceMenu.Kind.MARKETPLACE); }
+
+        @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+        @Override protected IntegerProperty part() { return FinancePanel.PART9; }
+        @Override protected int dataPart() { return 4; }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            int p = state.getValue(part());
+            return p / 3 == 2 ? rotate(BEAM, state.getValue(FACING)) : p % 3 == 1 ? Shapes.empty()
+                    : rotate(p % 3 == 0 ? POST_LEFT : POST_RIGHT, state.getValue(FACING));
+        }
+    }
+}

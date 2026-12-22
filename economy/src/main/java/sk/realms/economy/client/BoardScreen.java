@@ -180,6 +180,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
                 key += (n.amount() > 0 ? ".up." : ".down.") + n.variant();
                 subject = Component.translatable("realms_economy.npc.sector." + n.subject());
             }
+            if (n.type().startsWith("market_")) key += "." + n.subject();
             Ui.label(g, font, Component.translatable("realms_economy.board.day", n.day()), x, y, Ui.PAGE_W, Ui.INK_SOFT);
             Ui.wrap(g, font, Component.translatable(key, subject, CounterScreen.money(n.amount())), x, y + 10, Ui.PAGE_W,
                     n.type().equals("exchange_crisis") ? Ui.RED : n.type().equals("exchange_boom") ? Ui.GREEN : Ui.INK, 2);

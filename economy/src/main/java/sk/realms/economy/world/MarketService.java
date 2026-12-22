@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import sk.realms.economy.commerce.PlaceBook;
 import sk.realms.economy.config.EconomyConfig;
 import sk.realms.economy.core.Account;
 import sk.realms.economy.core.CityMarket;
@@ -40,7 +41,9 @@ public final class MarketService {
 
     public static CityMarket.Ctx ctx(ServerPlayer p) {
         MinecraftServer s = server(p);
-        return state(p).marketCtx(rules(), EconomyService.day(s), s.overworld().getGameTime());
+        CityMarket.Ctx c = state(p).marketCtx(rules(), EconomyService.day(s), s.overworld().getGameTime());
+        PlaceBook.Place place = place(p);
+        return place == null ? c : c.at(CommerceService.state(s).places.venue(place));
     }
 
     public static Item item(String id) {
@@ -60,7 +63,7 @@ public final class MarketService {
         return n;
     }
 
-    private static void removeFromInventory(ServerPlayer p, Item item, long units) {
+    static void removeFromInventory(ServerPlayer p, Item item, long units) {
         Inventory inv = p.getInventory();
         long left = units;
         for (int i = 0; i < inv.getContainerSize() && left > 0; i++) {
@@ -75,7 +78,7 @@ public final class MarketService {
     }
 
     /** Koľko kusov sa ešte zmestí do inventára (bez odhadzovania na zem). */
-    private static long space(ServerPlayer p, Item item) {
+    static long space(ServerPlayer p, Item item) {
         Inventory inv = p.getInventory();
         int max = new ItemStack(item).getMaxStackSize();
         long free = 0;
@@ -84,6 +87,34 @@ public final class MarketService {
             else if (plain(stack, item)) free += Math.max(0, Math.min(max, stack.getMaxStackSize()) - stack.getCount());
         }
         return free;
+    }
+
+    /** Súkromné trhovisko, pri ktorého stánku hráč stojí; {@code null} = mestské. */
+    public static PlaceBook.@org.jspecify.annotations.Nullable Place place(ServerPlayer p) {
+        return p.containerMenu instanceof sk.realms.economy.menu.MarketMenu m ? CommerceService.placeOfStall(server(p), m.where()) : null;
+    }
+
+    /** Prečo hráč pri tomto stánku predávať nemôže ({@code null} = môže). */
+    private static EconomyService.Outcome closed(ServerPlayer p) {
+        PlaceBook.Place place = place(p);
+        if (place == null) return null;
+        var c = FinanceService.ctx(server(p));
+        String id = p.getUUID().toString();
+        PlaceBook places = CommerceService.state(server(p)).places;
+        for (PlaceBook.Stall s : place.stalls.values()) {
+            if (s.owner.equals(id) && s.owes > 0 && !places.collect(c, place, s)) return new EconomyService.Outcome(false, "realms_economy.commerce.refusal.rent_owed", s.owes, 0);
+        }
+        return places.maySell(c, place, id, p.getGameProfile().name()) ? null : new EconomyService.Outcome(false, "realms_economy.commerce.refusal.not_invited", 0, 0);
+    }
+
+    /** Vloží predmety do inventára; volajúci si vopred overil miesto ({@link #space}). */
+    static void give(ServerPlayer p, Item item, long units) {
+        int max = new ItemStack(item).getMaxStackSize();
+        for (long left = units; left > 0; ) {
+            int n = (int) Math.min(left, max);
+            p.getInventory().add(new ItemStack(item, n));
+            left -= n;
+        }
     }
 
     private static EconomyService.Outcome fail(TxResult.Reject reason) {
@@ -126,6 +157,8 @@ public final class MarketService {
         MarketGood g = good(goodIndex);
         if (g == null) return fail(TxResult.Reject.NOT_ACCEPTED);
         if (units <= 0 || units > CityMarket.MAX_UNITS) return fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
+        EconomyService.Outcome closed = closed(p);
+        if (closed != null) return closed;
         CityMarket market = state(p).market();
         if (!stock(p, market, g.id(), units)) return fail(TxResult.Reject.NO_GOODS);
         Account account = EconomyService.account(p);
@@ -141,6 +174,8 @@ public final class MarketService {
         CityMarket market = state(p).market();
         String owner = p.getUUID().toString();
         if (market.ordersOf(owner).size() >= rules().maxOrders()) return fail(TxResult.Reject.ORDER_LIMIT);
+        EconomyService.Outcome closed = side == CityMarket.Side.SELL ? closed(p) : null;
+        if (closed != null) return closed;
         if (side == CityMarket.Side.SELL && !stock(p, market, g.id(), units)) return fail(TxResult.Reject.NO_GOODS);
         Account account = EconomyService.account(p);
         CityMarket.Result r = market.placeOrder(ctx(p), owner, account.id(), g.id(), side, units, price);
@@ -172,13 +207,7 @@ public final class MarketService {
         long room = space(p, item);
         if (room <= 0) return new EconomyService.Outcome(false, "realms_economy.market.msg.no_space", 0, 0);
         long taken = market.takeFromWarehouse(owner, g.id(), room);
-        long left = taken;
-        int max = new ItemStack(item).getMaxStackSize();
-        while (left > 0) {
-            int n = (int) Math.min(left, max);
-            p.getInventory().add(new ItemStack(item, n));
-            left -= n;
-        }
+        give(p, item, taken);
         return new EconomyService.Outcome(true, "realms_economy.market.msg.collected", 0, (int) taken);
     }
 }

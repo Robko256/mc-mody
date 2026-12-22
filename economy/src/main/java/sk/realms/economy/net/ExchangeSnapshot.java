@@ -24,7 +24,8 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
 
     public record Fund(String id, String company, int type, long nav, List<Long> history, int risk, int entryBps, int manageBps, int perfBps,
                        int exitBps, long value, long cost, long assets, boolean mine, int mix, int mixStocks, boolean hedge,
-                       boolean wholeMarket, int sector, int style, int top, List<String> picks, int clients) {
+                       boolean wholeMarket, int sector, int style, int top, List<String> picks, int clients,
+                       boolean payout, long dayGain, int comingHours) {
     }
 
     /** Moja a.s. alebo investičná spoločnosť. {@code check} = dôvod, prečo nemôže na burzu (ordinal), {@code value} = odhad celej firmy. */
@@ -49,6 +50,9 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public List<Order> orders = new ArrayList<>();
         public long day;
         public long balance;
+        /** Môj najväčší včerajší podiel na obchode s jedným tovarom a strop, ktorý sa počíta do fondov. */
+        public int influenceBps;
+        public int influenceCapBps;
         public int spreadBps;
         public long listingFee;
         public long listingCapital;

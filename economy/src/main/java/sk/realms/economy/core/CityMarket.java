@@ -574,6 +574,13 @@ public final class CityMarket {
     }
 
     /** Predaj hráčov cez súkromné trhovisko od poslednej dávky: účet → {suma predaja, poplatok}. */
+    /** Inflácia pre fondy, očistená o vplyv jedného hráča; bez napojenia bežná inflácia trhu. */
+    private java.util.function.@org.jspecify.annotations.Nullable IntToLongFunction fundInflation;
+
+    public void setFundInflation(java.util.function.IntToLongFunction f) { fundInflation = f; }
+
+    public long fundInflationBps(int days) { return fundInflation == null ? inflationBps(days) : fundInflation.applyAsLong(days); }
+
     private final Map<String, long[]> venueSales = new HashMap<>();
 
     private void sold(Venue v, long amount, long fee) {

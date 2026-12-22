@@ -1,0 +1,40 @@
+package sk.realms.economy.net;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import sk.realms.economy.RealmsEconomy;
+
+/**
+ * Klient → server: žiadosť predajne, trhoviska, dodávky vopred alebo zmluvného stola. Význam polí určuje akcia; miesto
+ * (pult, bránu, stôl) pozná server z otvoreného okna.
+ */
+public record CommerceRequest(int containerId, int action, String id, int a, int b, long amount) implements CustomPacketPayload {
+    // predajňa
+    public static final int OPEN_SHOP = 0, PRICE = 1, PUT = 2, TAKE = 3, REFILL = 4, REMOVE_LINE = 5, MATERIALS = 6, ADVERT = 7, UPGRADE = 8, BUY = 9;
+    // trhovisko
+    public static final int OPEN_PLACE = 20, FEE = 21, RENT = 22, STORAGE = 23, ACCESS = 24, INVITE = 25;
+    // dodávka vopred
+    public static final int POST = 30, SIGN = 31, WITHDRAW = 32, DELIVER = 33;
+    // zmluvný stôl
+    public static final int MONEY = 40, GOOD = 41, SHARES = 42, FIRM = 43, SEAL = 44, UNSEAL = 45, LEAVE = 46;
+
+    public static final Type<CommerceRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "commerce_request"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, CommerceRequest> STREAM_CODEC = StreamCodec.of(
+            (buf, r) -> {
+                buf.writeVarInt(r.containerId);
+                buf.writeVarInt(r.action);
+                buf.writeUtf(r.id, 96);
+                buf.writeVarInt(r.a);
+                buf.writeVarInt(r.b);
+                buf.writeVarLong(r.amount);
+            },
+            buf -> new CommerceRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(96), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
+
+    public boolean valid() { return action >= 0 && action <= LEAVE && a >= 0 && b >= 0 && amount >= 0 && amount <= AmountRequest.MAX; }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+}

@@ -39,7 +39,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     /** Riadok „Maklérske pokyny“ pod piatimi fondmi v záložke Moje fondy. */
     private static final int MANAGE_BROKER = FundType.values().length;
     private static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, RW = Ui.RX1 - Ui.RX0;
-    private static final int STOCK_ROWS = 11, FUND_ROWS = 6, HOLDING_ROWS = 8, BOX_Y = 176, BROKER_ROWS = 6, ORDER_ROWS = 7;
+    private static final int STOCK_ROWS = 11, FUND_ROWS = 6, HOLDING_ROWS = 8, BOX_Y = 176, BROKER_ROWS = 6, ORDER_ROWS = 7, PW_FUND = 112;
 
     /** Klikateľné miesto v obsahu (riadok zoznamu, zaškrtávacie políčko); obnovuje sa pri každom kreslení. */
     private record Zone(int x, int y, int w, int h, Runnable action) {
@@ -49,6 +49,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private final List<Zone> zones = new ArrayList<>();
     private String stock = "";
     private String fund = "";
+    private String held = "";
     private String firm = "";
     private int manageType;
     private int field;
@@ -135,6 +136,13 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         return null;
     }
 
+    /** Fond vybraný v portfóliu; {@code null} = ukazuje sa rozdelenie peňazí. */
+    private Fund held() {
+        if (view() != null) for (Fund f : view().funds) if (f.id().equals(held) && f.value() > 0) return f;
+        return null;
+    }
+
+    public void selectHeld(String id) { held = id; changed(); }
     public void selectStock(String id) { stock = id; changed(); }
     public void selectFund(String id) { fund = id; changed(); }
     public void selectFirm(String id) { firm = id; changed(); }
@@ -225,6 +233,19 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 main = primary(86, Component.empty(), () -> send(ExchangeRequest.INVEST, fund().id(), "", 0, amount()));
                 second = button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, Component.empty(), UiButton.Kind.SECONDARY,
                         () -> send(ExchangeRequest.REDEEM, fund().id(), "", 0, amount()));
+            }
+            case TAB_PORTFOLIO -> {
+                Fund f = held();
+                if (f == null) return;
+                button(RX0, 69, 86, 16, tr("payout.pay"), f.payout() ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                        () -> send(ExchangeRequest.PAYOUT, f.id(), "", 1, 0));
+                button(RX0 + 90, 69, 86, 16, tr("payout.grow"), f.payout() ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY,
+                        () -> send(ExchangeRequest.PAYOUT, f.id(), "", 0, 0));
+                main = primary(PW_FUND, tr("payout.open"), () -> {
+                    selectTab(TAB_FUNDS);
+                    selectFund(f.id());
+                });
+                button(RX0 + PW_FUND + 4, Ui.ACTION_Y, RW - PW_FUND - 4, Ui.ACTION_H, tr("payout.back"), UiButton.Kind.SECONDARY, () -> selectHeld(""));
             }
             case TAB_FIRM -> {
                 Firm f = firm();
@@ -500,7 +521,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     }
 
     private void drawPortfolio(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
-        record Holding(Component name, long value, long gain, Runnable open) {
+        record Holding(Component name, long value, long gain, boolean on, Runnable open) {
         }
         List<Holding> all = new ArrayList<>();
         long stocks = 0, funds = 0, gain = 0;
@@ -511,7 +532,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             // Akcie, ktoré hráč dostal ako zakladateľ, nemajú kúpnu cenu – zisk sa pri nich neráta.
             long g0 = s.cost() > 0 ? value - s.cost() : 0;
             gain += g0;
-            all.add(new Holding(shortName(s), value, g0, () -> {
+            all.add(new Holding(shortName(s), value, g0, false, () -> {
                 selectTab(TAB_STOCKS);
                 selectStock(s.id());
             }));
@@ -520,10 +541,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             if (f.value() <= 0) continue;
             funds += f.value();
             gain += f.value() - f.cost();
-            all.add(new Holding(fundName(f.type()), f.value(), f.value() - f.cost(), () -> {
-                selectTab(TAB_FUNDS);
-                selectFund(f.id());
-            }));
+            all.add(new Holding(fundName(f.type()), f.value(), f.value() - f.cost(), f == held(), () -> selectHeld(f.id())));
         }
         Ui.label(g, font, tr("portfolio.value"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.big(g, font, money(stocks + funds), LX0, Ui.TOP + 10, Ui.PAGE_W, Ui.INK);
@@ -534,12 +552,16 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         for (int i = 0; i < HOLDING_ROWS && holdingPage * HOLDING_ROWS + i < all.size(); i++) {
             Holding h = all.get(holdingPage * HOLDING_ROWS + i);
             int y = 103 + i * 12;
-            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 12, false, h.open);
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 12, h.on, h.open);
             Ui.text(g, font, h.name, LX0, y, Ui.PAGE_W - 46 - Ui.width(font, money(h.value)) - 4, Ui.INK);
             Ui.textRight(g, font, money(h.value), LX1 - 46, y, Ui.INK);
             Ui.textRight(g, font, signed(h.gain), LX1, y, tone(h.gain));
         }
 
+        if (held() != null) {
+            drawPayout(g, v, held());
+            return;
+        }
         Ui.label(g, font, tr("portfolio.split"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         long total = Math.max(1, v.balance + stocks + funds);
         long[] parts = {v.balance, stocks, funds};
@@ -552,6 +574,22 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         }
         Ui.rule(g, RX0, RX1, 132);
         Ui.wrap(g, font, tr("portfolio.hint"), RX0, 139, RW, Ui.INK_SOFT, 7);
+    }
+
+    /** Čo sa deje s výnosom fondu a koľko z obchodov hráča sa smie premietnuť do cien pre fondy. */
+    private void drawPayout(GuiGraphicsExtractor g, ExchangeSnapshot.View v, Fund f) {
+        Ui.label(g, font, fundName(f.type()), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        int w = Ui.big(g, font, signed(f.dayGain()), RX0, 33, RW, tone(f.dayGain()));
+        Ui.text(g, font, f.comingHours() >= 0 ? tr("payout.coming", f.comingHours()) : tr("payout.today"), RX0 + w + 7, 39, RW - w - 7, Ui.INK_SOFT);
+        Ui.label(g, font, tr("payout.what"), RX0, 58, RW, Ui.INK_SOFT);
+        Ui.wrap(g, font, tr(f.payout() ? "payout.pay_hint" : "payout.grow_hint"), RX0, 89, RW, Ui.INK_SOFT, 3);
+        Ui.rule(g, RX0, RX1, 126);
+        Ui.label(g, font, tr("payout.influence"), RX0, 131, RW, Ui.INK_SOFT);
+        kv(g, tr("payout.my_share"), percent(v.influenceBps), RX0, RX1, 142, v.influenceBps > v.influenceCapBps ? Ui.RED : Ui.INK);
+        Ui.bar(g, RX0, 154, RW, 7, Math.min(1, v.influenceBps / 10_000.0), v.influenceBps > v.influenceCapBps ? Ui.RED : Ui.GREEN);
+        int cap = RX0 + RW * v.influenceCapBps / 10_000;
+        g.fill(cap, 152, cap + 2, 163, Ui.INK);
+        Ui.wrap(g, font, tr("payout.influence_hint", percent(v.influenceCapBps)), RX0, 166, RW, Ui.INK_SOFT, 3);
     }
 
     private static Component brokerName(String name) { return name.isEmpty() ? tr("fund.city") : Component.literal(name); }
@@ -633,7 +671,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         boolean reports = f.profits().size() >= v.listingReports && good >= v.listingProfitable;
         condition(g, 50, tr("firm.cond_form"), "", f.jointStock());
         condition(g, 62, tr("firm.cond_capital", money(v.listingCapital)), money(f.capital()), f.capital() >= v.listingCapital);
-        condition(g, 74, tr("firm.cond_reports", v.listingProfitable, v.listingReports), good + " / " + f.profits().size(), reports);
+        condition(g, 74, tr("firm.cond_reports", v.listingProfitable, v.listingReports), String.valueOf(good), reports);
         condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", v.balance >= v.listingFee || f.check() == 0);
         Ui.rule(g, RX0, RX1, 100);
         long n = amount();
@@ -641,7 +679,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         kv(g, tr("firm.sold_part"), n > 0 ? percent(Math.min(n, Listing.SHARES) * 10_000 / Listing.SHARES) : "–", RX0, RX1, 116, Ui.INK);
         kv(g, tr("firm.i_get"), n > 0 ? money(Math.min(n, Listing.SHARES) * f.value() / Listing.SHARES * (10_000 - v.spreadBps) / 10_000) : "–",
                 RX0, RX1, 127, Ui.STAMP);
-        Ui.wrap(g, font, tr("firm.float_hint", minFloat(v), Listing.SHARES), RX0, 141, RW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("firm.float_hint", minFloat(v)), RX0, 141, RW, Ui.INK_SOFT, 2);
         Ui.label(g, font, tr("firm.float"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
     }
 

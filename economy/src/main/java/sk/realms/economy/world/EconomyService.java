@@ -93,15 +93,19 @@ public final class EconomyService {
     public static void tick(MinecraftServer server) {
         long day = day(server);
         EconomySavedData data = EconomySavedData.get(server);
+        CommerceService.wire(server);
         if (data.state().lastProcessedDay() < day) {
             data.state().companies().setRules(EconomyConfig.companyRules());
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules(), EconomyConfig.marketRules(), EconomyConfig.rateRules());
             data.setDirty();
         }
+        CommerceService.beforeFunds(server, day);
         InvestService.beforeTick(server, data.state());
         NpcService.tick(server, data, day);
         InvestService.tick(server, data, day);
         FinanceService.tick(server, day);
+        CommerceService.tick(server, day);
+        InvestService.payouts(server);
         FinanceWorld.tick(server);
     }
 }
