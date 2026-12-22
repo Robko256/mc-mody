@@ -122,6 +122,7 @@ public final class InvestService {
         String account = EconomyService.account(p).id();
         String owner = p.getUUID().toString();
         InvestMarket.ensureAccounts(c.ledger(), c.day());
+        if (r.action() >= ExchangeRequest.BOND_ASK) return CapitalService.bonds(p, r);
         if (r.action() >= ExchangeRequest.ALLY) return PowerService.defend(p, r);
         InvestMarket.Result result = switch (r.action()) {
             case ExchangeRequest.BUY -> remote ? market.order(c, account, r.id(), true, r.amount()) : market.buy(c, account, r.id(), r.amount());
@@ -345,6 +346,7 @@ public final class InvestService {
                     l == null ? 0 : market.shares(c, l, account), market.earnedWeek(co.id())));
         }
         if (!remote) PowerService.takeovers(p, v);
+        if (!remote) CapitalService.bonds(p, v);
         if (outcome != null) {
             v.message = outcome.messageKey();
             v.messageAmount = outcome.amount();

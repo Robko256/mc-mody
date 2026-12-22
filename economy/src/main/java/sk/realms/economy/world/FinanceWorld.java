@@ -152,14 +152,14 @@ public final class FinanceWorld {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dim)));
     }
 
-    private static String pack(Level level, BlockPos p) { return dim(level) + "|" + p.getX() + "|" + p.getY() + "|" + p.getZ(); }
+    static String pack(Level level, BlockPos p) { return dim(level) + "|" + p.getX() + "|" + p.getY() + "|" + p.getZ(); }
 
-    private static BlockPos unpack(String s) {
+    static BlockPos unpack(String s) {
         String[] t = s.split("\\|");
         return new BlockPos(Integer.parseInt(t[1]), Integer.parseInt(t[2]), Integer.parseInt(t[3]));
     }
 
-    private static @Nullable ServerLevel levelOf(MinecraftServer server, String s) { return level(server, s.substring(0, s.indexOf('|'))); }
+    static @Nullable ServerLevel levelOf(MinecraftServer server, String s) { return level(server, s.substring(0, s.indexOf('|'))); }
 
     // ---------------------------------------------------------------- obhliadka
 

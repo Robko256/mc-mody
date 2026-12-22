@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:green_wool",
+    "L": "minecraft:lantern",
+    "B": "minecraft:book",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "WLB",
+    "PPP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_economy:office_desk"
+  }
+}

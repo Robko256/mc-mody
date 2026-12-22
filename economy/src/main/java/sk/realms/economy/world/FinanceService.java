@@ -461,6 +461,10 @@ public final class FinanceService {
             if (s.owner.equals(owner)) v.shipments.add(new FinanceSnapshot.Shipment(s.city, s.export, s.good, s.units, s.money, s.departed, s.arrives, s.insured, s.prepaid, s.status));
         }
         v.freightBps = c.rules().freightBps();
+        for (TradeBook.City city : TradeBook.City.values()) {
+            v.roadDays.add(b.days(city));
+            v.tolls.add(b.roads().toll(city));
+        }
         v.insuranceBps = c.rules().cargoInsuranceBps();
         v.lossBps = c.rules().lossBps();
     }

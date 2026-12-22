@@ -1,6 +1,6 @@
 # Podvody a ich odhalenie – spoločný princíp pre všetky mody
 
-Stav k 2026-12-22. Zámer je **dohodnutý so zakladateľom**, pravidlá a tabuľka sú **návrh**. Nič sa zatiaľ neprogramuje; dokument určuje, na čo má byť každý mod pripravený.
+Stav k 2026-12-22. Zámer je **dohodnutý so zakladateľom**, pravidlá a tabuľka sú **návrh**. Prvé použitie je v Economy, míľnik 5 ([35](economy/35-faza-2-milnik-5.md)); inak dokument určuje, na čo má byť každý mod pripravený.
 
 ## Zámer (zakladateľ)
 Mody majú časom uniesť korupciu, podvádzanie a podobné praktiky. Hra ukazuje, že sa to deje a ako to škodí, nie ako návod. Hlavné ponaučenie: ani po dlhom úspechu sa podvod nedá tajiť navždy. Vzniká tým zaujímavé podhubie pre príbehy.

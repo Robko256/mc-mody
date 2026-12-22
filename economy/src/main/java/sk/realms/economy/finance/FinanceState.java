@@ -19,8 +19,13 @@ public final class FinanceState {
 
     /** Napojí register firiem: firma s dlhom sa nedá zatvoriť. */
     public void wire(sk.realms.economy.core.company.CompanyRegistry companies) {
-        companies.setIndebted(id -> credit.debt(Company.accountId(id)) > 0);
+        companies.setIndebted(id -> credit.debt(Company.accountId(id)) > 0 || debts != null && debts.applyAsLong(id) > 0);
     }
+
+    /** Ďalšie dlhy firmy (dlhopisy). */
+    private transient java.util.function.ToLongFunction<String> debts;
+
+    public void setDebts(java.util.function.ToLongFunction<String> f) { debts = f; }
 
     /** Denná dávka po NPC ekonomike a burze. */
     public void onNewDay(Ctx c) {

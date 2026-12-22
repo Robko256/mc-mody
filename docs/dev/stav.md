@@ -1,7 +1,14 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Fáza 2, míľnik 5: veľké fondy a dlhy (vetva `claude/project-thread-0e7ie1`)
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #22). Pravidlá a predpoklady: [docs/economy/35](../economy/35-faza-2-milnik-5.md).
+**Zmeny:** jadro `capital/` (`FundBook`, `EquityBook`, `HedgeBook`, `InfraBook`, `BondBook`, `LenderBook`, `BailiffBook`, `AuditBook`, `TraceBook`), svet `world/CapitalService` + `CapitalSavedData`, `config/CapitalConfig` (`realms_economy-fondy.toml`), bloky `content/Capital*`, `SealBlock`, `net/Capital*`, obrazovky `client/CapitalScreen` → `Equity/Hedge/Infra/Lender/Bailiff/Audit/ServiceScreen`, `BondPages` v `ExchangeScreen`, mýto a cesta v `TradeScreen`, `CapitalRenderer`. Modely `tools/art/capital_models.py`, snímky `REVIEW_SCENE=m5` (`tools/review/m5_scene.py`).
+**Testy:** JUnit 169 a GameTesty 52/52 (6 nových `capital_*`) prešli, snímky SK aj EN po 34 bez chýb a bez skrátených textov. Ručne v hre netestované.
+**Pozor:** ceny sa neladili. Pre audit: hedge fond s nákladom väčším, než mesto za týždeň kúpi, ľahko prerobí.
+**Ďalší krok:** audit čísel celej Economy podľa zadania zakladateľa.
+
 ## 2026-12-22 – Fáza 2, míľnik 4: noviny, magnáti, postavenie, cisárska pečať (vetva `claude/project-thread-0e7ie1`)
-**Stav:** naprogramované, čaká na schválenie náhľadu. Pravidlá a predpoklady: [docs/economy/34](../economy/34-faza-2-milnik-4.md).
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #21). Pravidlá a predpoklady: [docs/economy/34](../economy/34-faza-2-milnik-4.md).
 **Zmeny:** jadro `power/` (`PressBook`, `NewsDesk`, `MagnateBook`, `StandingBook`, `SealBook`, `Numbers`, `Words`), svet `world/PowerService` + `PowerSavedData` + `MagnateVisits`, `config/PowerConfig` (`realms_economy-noviny.toml`), bloky a predmety `content/Power*`, `net/Power*`, obrazovky `client/PowerScreen` → `Press/Paper/Offer/Chess/SealScreen`, `Engraving`, `PressRenderer`, prevzatie v `ExchangeScreen`. Modely `tools/art/power_models.py`, snímky `REVIEW_SCENE=m4` (`tools/review/m4_scene.py`, spoločné pomôcky `scene_kit.py`).
 **Testy:** JUnit 156 a GameTesty 46/46 prešli, snímky SK aj EN po 38 bez chýb a bez skrátených textov. Ručne v hre netestované.
 **Pozor:** ceny sa neladili (neskorší audit). V ukážkovom svete Mestská banka po 35 dňoch prišla o rezervy; pre audit.

@@ -59,8 +59,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private boolean statusHidden;
     private String typed = "";
     private EditBox box;
-    private UiButton main;
+    UiButton main;
     private UiButton second;
+    /** Záložky Fondy a Moja firma sa dajú prepnúť na dlhopisy. */
+    private boolean bonds;
+    private final BondPages bondPages = new BondPages(this);
 
     public ExchangeScreen(ExchangeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, false);
@@ -89,6 +92,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     /** Prehľad zo servera. */
     public void refreshView() {
+        if (bondTab() && view() != null && view().message.isEmpty()) {
+            // Odpoveď na záujem investorov nesmie zobrať kurzor z políčka so sumou.
+            refresh();
+            return;
+        }
         statusHidden = false;
         confirm = false;
         rebuildWidgets();
@@ -166,7 +174,40 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     }
     public void selectManaged(int type) { manageType = type; field = 0; changed(); }
 
-    private void changed() {
+    private boolean bondTab() { return bonds && !menu.isRemote() && (tab() == TAB_FUNDS || tab() == TAB_FIRM); }
+
+    public void showBonds(boolean on) {
+        bonds = on;
+        changed();
+    }
+
+    String chosenFirm() { return firm; }
+
+    BondPages bondPages() { return bondPages; }
+
+    public void pickBond(int i) { bondPages.pickBond(i); }
+
+    /** Prestaví tlačidlá a nechá napísanú sumu. */
+    void rebuild() {
+        statusHidden = true;
+        rebuildWidgets();
+    }
+
+    UiButton act(int w, Component text, Runnable action) { return primary(w, text, action); }
+
+    void small(int x, int y, int w, Component text, boolean on, Runnable action) {
+        button(x, y, w, 16, text, on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, action);
+    }
+
+    /** Prepínač „Dlhopisy“ vpravo pri nadpise ľavej strany. */
+    private void bondSwitch(GuiGraphicsExtractor g) {
+        String text = BondPages.tr(bonds ? tab() == TAB_FUNDS ? "to_funds" : "to_shares" : "to_bonds").getString();
+        int w = Ui.width(font, text);
+        row(g, LX1 - w - 2, 37, w + 4, 12, false, () -> showBonds(!bonds));
+        Ui.textRight(g, font, text, LX1, 38, Ui.STAMP);
+    }
+
+    void changed() {
         typed = "";
         confirm = false;
         statusHidden = true;
@@ -180,11 +221,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         refresh();
     }
 
-    private void send(int action, String id, String target, int a, long amount) {
+    void send(int action, String id, String target, int a, long amount) {
         ClientPacketDistributor.sendToServer(new ExchangeRequest(menu.containerId, action, id, target, a, amount));
     }
 
-    private long amount() {
+    long amount() {
         if (box == null || box.getValue().isEmpty()) return 0;
         long v = PlayerBankScreen.parse(box.getValue(), false);
         return v < 0 ? 0 : Math.min(v, AmountRequest.MAX);
@@ -232,6 +273,12 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         main = second = null;
         ExchangeSnapshot.View v = view();
         if (v == null) return;
+        if (bondTab()) {
+            if (tab == TAB_FIRM) bondPages.issueWidgets(v);
+            else bondPages.buyWidgets(v);
+            refresh();
+            return;
+        }
         switch (page(tab)) {
             case TAB_STOCKS -> {
                 if (stock() == null) return;
@@ -307,7 +354,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         refresh();
     }
 
-    private void amountBox(int x, int y, int w, int max) {
+    void amountBox(int x, int y, int w, int max) {
         box = addRenderableWidget(AmountInput.create(font, gx(x), gy(y), w, 16));
         box.setHint(Component.empty());
         box.setMaxLength(max);
@@ -332,6 +379,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     private void refresh() {
         ExchangeSnapshot.View v = view();
         if (v == null || main == null) return;
+        if (bondTab()) {
+            if (tab() == TAB_FIRM) bondPages.refreshIssue(v);
+            else bondPages.refreshBuy(v);
+            return;
+        }
         long n = amount();
         switch (page(tab())) {
             case TAB_STOCKS -> {
@@ -400,7 +452,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     // ---------------------------------------------------------------- kreslenie
 
-    private void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
+    void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
         if (selected) g.fill(x, y, x + w, y + h, Ui.ROW_SELECTED);
@@ -415,14 +467,14 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.text(g, font, text, x + 11, y, w - 11, on ? Ui.INK : Ui.INK_SOFT);
     }
 
-    private void kv(GuiGraphicsExtractor g, Component label, String value, int x0, int x1, int y, int color) {
+    void kv(GuiGraphicsExtractor g, Component label, String value, int x0, int x1, int y, int color) {
         int vw = Ui.width(font, value, Ui.BOLD);
         Ui.text(g, font, label, x0, y, x1 - x0 - vw - 5, Ui.INK_SOFT);
         Ui.boldRight(g, font, value, x1, y, color);
     }
 
     /** Riadok „ďalšie » 1/2“ pod zoznamom; vráti použitú stranu. */
-    private int pager(GuiGraphicsExtractor g, int page, int count, int rows, int y, java.util.function.IntConsumer turn) {
+    int pager(GuiGraphicsExtractor g, int page, int count, int rows, int y, java.util.function.IntConsumer turn) {
         int pages = Math.max(1, (count + rows - 1) / rows);
         int p = Math.floorMod(page, pages);
         if (pages > 1) {
@@ -448,6 +500,12 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         zones.clear();
         ExchangeSnapshot.View v = view();
         if (v == null) return;
+        if (!v.remote && (tab == TAB_FUNDS || tab == TAB_FIRM)) bondSwitch(g);
+        if (bondTab()) {
+            if (tab == TAB_FIRM) bondPages.drawIssue(g, font, v);
+            else bondPages.drawBuy(g, font, v);
+            return;
+        }
         switch (page(tab)) {
             case TAB_STOCKS -> drawStocks(g, v);
             case TAB_FUNDS -> drawFunds(g, v);

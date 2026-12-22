@@ -2,11 +2,13 @@ package sk.realms.economy.power;
 
 import java.util.ArrayList;
 import java.util.List;
+import sk.realms.economy.capital.InfraBook;
 import sk.realms.economy.commerce.ShopBook;
 import sk.realms.economy.core.CityMarket;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance;
 import sk.realms.economy.invest.Listing;
@@ -70,6 +72,8 @@ public final class Numbers {
                     if (s != null) out.add(num("name|" + co.id(), "name", w, Unit.PERCENT, Math.round(s.name * 10_000), 0, 10_000, "firm"));
                     PressBook.Paper p = all.press.paper(co.id());
                     if (p != null) out.add(num("paper|" + co.id(), "paper_trust", w, Unit.PERCENT, Math.round(p.trust * 10_000), 0, 10_000, "firm"));
+                    if (all.capital() != null && co.type() == CompanyType.AUDITOR) out.add(num("auditor|" + co.id(), "auditor", w, Unit.PERCENT, all.capital().audits.name(co.id()), 500, 10_000, "firm"));
+                    if (all.capital() != null && co.type() == CompanyType.INVESTMENT_COMPANY) out.add(num("fundtrust|" + co.id(), "fundtrust", w, Unit.PERCENT, all.capital().funds.trust(co.id()), 500, 10_000, "firm"));
                 }
                 for (NpcFirm f : c.npc().activeFirms()) {
                     String w = Words.firm(f);
@@ -98,6 +102,11 @@ public final class Numbers {
             case CITY -> {
                 out.add(num("treasury|", "treasury", "", Unit.EURO, c.ledger().balance(c.cityTreasury()), 0, MONEY, "city"));
                 out.add(num("registry|", "registry", "", Unit.EURO, Tuning.get("city.registry", c.companies().rules().registryFee()), 0, 1_000_000, "city"));
+                if (all.capital() != null) {
+                    for (InfraBook.Site x : all.capital().infra.sites) {
+                        if (x.project.city != null) out.add(num("traffic|" + x.project.name(), "traffic", x.project.word(), Unit.PIECES, Math.round(x.traffic), 0, 1_000, "city"));
+                    }
+                }
                 out.add(num("citypaper|", "citypaper", "", Unit.PERCENT, Math.round(all.press.city().trust * 10_000), 0, 10_000, "city"));
             }
         }
@@ -112,7 +121,7 @@ public final class Numbers {
         return switch (id.split("\\|", 2)[0]) {
             case "price", "stock", "demand", "fee" -> Category.MARKET;
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
-            case "company", "name", "paper", "cash", "workers", "firmprice" -> Category.FIRMS;
+            case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis" -> Category.EXCHANGE;
             case "money", "wage", "invest" -> Category.PEOPLE;
             default -> Category.CITY;
@@ -167,6 +176,9 @@ public final class Numbers {
             case "firmprice" -> c.npc().setPrice(c.npc().firm(of), v * 100);
             case "share" -> share(c.invest().listings.get(of), v * 100);
             case "money" -> people(c, HouseholdClass.valueOf(of), v);
+            case "auditor" -> all.capital().audits.names.put(of, (int) v);
+            case "fundtrust" -> all.capital().funds.trust.put(of, (int) v);
+            case "traffic" -> all.capital().infra.site(InfraBook.Project.valueOf(of)).traffic = v;
             case "treasury" -> money(c, c.cityTreasury(), v);
             default -> {
             }
