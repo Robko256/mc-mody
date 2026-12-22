@@ -295,11 +295,7 @@ class InvestMarketTest {
         long own = 0, city = 0;
         for (Fund f : market.funds.values()) {
             if (f.companyId.isEmpty()) city += f.assets(); else own += f.assets();
-            System.out.println(f.id + " assets " + f.assets() + " clients " + market.clients(ctx(), f) + " nav " + f.nav);
         }
-        System.out.println("households " + npc.householdMoney(state.ledger()) + " earned/week " + market.earnedWeek(c.id())
-                + " total " + (state.ledger().balance(c.accountId()) - before) + " firms " + npc.activeFirms().size()
-                + " float " + market.listings.values().stream().map(l -> market.shares(ctx(), l, InvestMarket.MARKET_ACCOUNT)).toList());
         assertTrue(own > 0 && city > 0, "obe spoločnosti majú klientov");
         assertTrue(market.earnedWeek(c.id()) > 0);
         assertTrue(state.ledger().balance(c.accountId()) > before);
@@ -316,7 +312,6 @@ class InvestMarketTest {
         market.setBrokerFee(ctx(), id.toString(), c.id(), 300);
         run(84);
         long expensive = market.funds.values().stream().filter(f -> f.companyId.equals(c.id())).mapToLong(Fund::assets).sum();
-        System.out.println("cheap " + cheap + " expensive " + expensive + " households " + npc.householdMoney(state.ledger()));
         assertTrue(expensive < cheap / 2, cheap + " -> " + expensive);
         assertEquals(0, state.ledger().checksum());
     }

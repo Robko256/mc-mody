@@ -44,11 +44,11 @@ Fáza 2 sa robí vo veľkých míľnikoch, jeden PR na míľnik:
 - **Firma na burze** vypláca zisk len dividendou všetkým akcionárom. Vybrať peniaze, zmeniť formu alebo firmu zatvoriť sa dá až po stiahnutí z burzy, keď majiteľ kúpi späť všetky akcie. Zvýšiť imanie sa dá aj na burze.
 - **Fondy:** peňažný (sadzba CB), dlhopisový (mesto a firmy), zmiešaný (dlhopisy, akcie, suroviny, zaistenie), akciový (celá burza, pravidlo odbor/typ/najlepších N, alebo vlastný výber; zvyšok svetový trh), realitný (stavebné firmy a nájmy). Sadzba CB = výnos za 28 dní. Od začiatku existuje päť fondov Mestskej investičnej (NPC).
 - **Investičná spoločnosť** hráča: typ v registri, plná licencia (500 000 € imanie, 50 000 € licencia, ako banka). Otvorí ktorýkoľvek z piatich fondov a nastaví poplatky: vstup 0–5 %, správa 0–3 % za 28 dní, z výnosu 0–20 %, výstup 0–3 %. Peniaze klientov sú na účte `fund:<id>` oddelene od majetku spoločnosti.
+- **Domácnosti ako klienti** (`NpcInvestors`): raz za 7 dní stredná vrstva chce mať vo fondoch asi 25 % majetku a bohatá asi 55 %, upravené povahou (chamtivý viac, opatrný menej), v kríze o 30 % menej. Povaha určí druh fondu, spoločnosť vyberie výnos po poplatkoch; mladý fond sa posudzuje podľa rovnakého fondu Mestskej investičnej. Presunie sa najviac štvrtina rozdielu za týždeň. Každá skupina zadá aj jeden pokyn na akcie cez makléra vybraného podľa poplatku. Hráčske firmy nekupujú (inak by sa nedali stiahnuť z burzy) a z každej NPC firmy nechajú aspoň 20 % na burze pre hráčov. Vypnúť alebo zosilniť sa to dá v `funds.npc_invest_bps`.
 - **Nastavenia:** `serverconfig/realms_economy-burza.toml`.
 
 ### Vedome vynechané z konceptu [22](22-burza-a-fondy-koncept.md)
 - Strop 20 % vplyvu jedného hráča na dáta fondov a pokuta CB (zatiaľ ich chráni 7-dňový priemer a denný strop surovín), výkupná cena CB ako dno surovín.
-- NPC zatiaľ nevkladajú peniaze do fondov hráča, klientmi fondov aj maklérov sú len hráči. V hre pre jedného tak hráčska spoločnosť nemá cudzích klientov.
 
 ## Testy
 JUnit `InvestMarketTest`; GameTesty `exchange_trade`, `exchange_listing`, `exchange_save_reload`, `exchange_broker_book`; snímky `REVIEW_SCENE=burza tools/review/capture.sh economy "sk_sk en_us"`.

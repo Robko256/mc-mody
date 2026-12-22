@@ -1,7 +1,14 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – NPC klienti investičných spoločností (vetva `claude/project-thread-e6nnt9`)
+**Stav:** hotové a otestované automaticky, čaká na schválenie zakladateľa. PR #17 (burza, fondy, makléri) schválený a zlúčený do main. Pravidlá: [docs/economy/30](../economy/30-faza-2.md), odsek Domácnosti ako klienti.
+**Zmeny:** `invest/NpcInvestors` (týždenná dávka), `InvestMarket` (počet klientov, zárobok za 7 dní, `npcOrder`), `InvestRules.npcInvestBps` + `funds.npc_invest_bps`, v záložke Moje fondy počet klientov a poplatky za 7 dní.
+**Testy:** JUnit 99/99, GameTesty 27/27. Simulácia 168 dní: zamestnanosť 62,0 % (bez klientov 62,5 %), ceny rovnaké.
+**Pozor:** mesto s 200 domácnosťami dá vo všetkých fondoch asi 57 000 až 85 000 €, spoločnosť s 500 000 € imaním na nich zarobí rádovo desiatky eur týždenne.
+**Ďalší krok:** schválenie; návrhy míľnika 2 robí samostatné vlákno.
+
 ## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)
-**Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
+**Stav:** schválené zakladateľom 22.12. a zlúčené do main (PR #17). Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
 **Zmeny:** balík `invest/` (`InvestMarket` = burza a fondy v jednej dennej dávke po NPC), `world/InvestService` + `InvestSavedData` (JSON v `invest.dat`), `config/BurzaConfig`, kurzová tabuľa 5×3 `ExchangeBlock` (základ `PanelBlock` spoločný s nástenkou, údaje `ExchangeBlockEntity`, kreslí `ExchangeBoardRenderer`), maklérska kniha `BrokerBookItem` a pokyny `BrokerOrder`, `ExchangeContent`, `menu/ExchangeMenu`, `net/ExchangeRequest`/`ExchangeSnapshot`, `client/ExchangeScreen`, `Skin.EXCHANGE`; `CompanyRegistry.changeForm/raiseCapital/profits/setListed` a tlačidlá v registri (Údaje); `NpcEconomy.setDemandShock`; tretia záložka nástenky (správy z burzy). Nové TxType `SHARE_TRADE`, `FUND_*`, `LISTING_FEE`. Modely `tools/art/exchange_models.py`.
 **Testy:** JUnit 97/97 (nový `InvestMarketTest` 13), GameTesty 27/27 (nové `exchange_trade`, `exchange_listing`, `exchange_save_reload`, `exchange_broker_book`), build OK, snímky `REVIEW_SCENE=burza` SK aj EN po 23 bez chýb a bez skrátených textov.
 **Ďalší krok:** schválenie náhľadu a zlúčenie; potom míľnik 2 Fázy 2 (poisťovňa, holding, úverový register, obchod medzi mestami).
