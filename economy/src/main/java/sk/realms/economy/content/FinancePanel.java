@@ -79,7 +79,6 @@ public abstract class FinancePanel extends PanelBlock implements EntityBlock {
     }
 
     /** Pozícia časti (pre testy, snímky a živé časti stromu). */
-    public BlockPos pos(BlockPos origin, Direction facing, int part) { return partPos(origin, facing, part, cols()); }
 
     protected VoxelShape shape(int part, Direction facing) { return Block.box(0, 0, 0, 16, 16, 16); }
 

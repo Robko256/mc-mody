@@ -15,6 +15,11 @@
     "realms_economy:insurance_plaque",
     "realms_economy:shop_counter",
     "realms_economy:market_gate",
-    "realms_economy:contract_table"
+    "realms_economy:contract_table",
+    "realms_economy:printing_press",
+    "realms_economy:news_stand",
+    "realms_economy:poster_board",
+    "realms_economy:dovecote",
+    "realms_economy:chess_table"
   ]
 }

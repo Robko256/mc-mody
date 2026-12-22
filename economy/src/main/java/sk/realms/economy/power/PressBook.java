@@ -54,6 +54,8 @@ public final class PressBook {
         public long headline;
         public int comment;
         public boolean ready;
+        /** Posledná správa, ktorú redakcia dostala vopred do ruky. */
+        public long told;
         public Books last = new Books();
         public List<Issue> issues = new ArrayList<>();
         public List<Promise> promises = new ArrayList<>();

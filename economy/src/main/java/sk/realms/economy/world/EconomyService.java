@@ -99,6 +99,7 @@ public final class EconomyService {
     /** Denná dávka všetkých častí v pevnom poradí; volá sa každý tik, počíta len pri novom dni. */
     public static void advance(MinecraftServer server, long day) {
         EconomySavedData data = EconomySavedData.get(server);
+        PowerService.wire(server);
         CommerceService.wire(server);
         if (data.state().lastProcessedDay() < day) {
             data.state().companies().setRules(EconomyConfig.companyRules());
@@ -111,5 +112,6 @@ public final class EconomyService {
         InvestService.tick(server, data, day);
         FinanceService.tick(server, day);
         CommerceService.tick(server, day);
+        PowerService.tick(server, day);
     }
 }

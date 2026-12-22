@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:blue_wool",
+    "W": "minecraft:white_wool",
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "BWB",
+    "S S",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_economy:news_stand"
+  }
+}

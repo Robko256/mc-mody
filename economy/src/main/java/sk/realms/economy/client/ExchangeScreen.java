@@ -21,6 +21,7 @@ import sk.realms.economy.menu.ExchangeMenu;
 import sk.realms.economy.net.AmountRequest;
 import sk.realms.economy.net.ExchangeRequest;
 import sk.realms.economy.net.ExchangeSnapshot;
+import sk.realms.economy.world.PowerText;
 import sk.realms.economy.net.ExchangeSnapshot.Firm;
 import sk.realms.economy.net.ExchangeSnapshot.Fund;
 import sk.realms.economy.net.ExchangeSnapshot.Stock;
@@ -145,7 +146,22 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     public void selectHeld(String id) { held = id; changed(); }
     public void selectStock(String id) { stock = id; changed(); }
     public void selectFund(String id) { fund = id; changed(); }
-    public void selectFirm(String id) { firm = id; changed(); }
+    public void selectFirm(String id) { firm = id; firmList = false; changed(); }
+
+    /** Obrana pri prevzatí: dokúpiť, požiadať spojenca, dividenda, prijať ponuku. */
+    public static final int DEFEND_BUY = 0, DEFEND_ALLY = 1, DEFEND_DIVIDEND = 2, DEFEND_SELL = 3;
+    private int defence;
+    private boolean firmList;
+
+    public void selectDefence(int i) { defence = i; changed(); }
+
+    /** Ponuka na prevzatie vybranej firmy; má prednosť pred zoznamom firiem, kým sa hráč k zoznamu nevráti. */
+    private ExchangeSnapshot.Takeover takeover() {
+        Firm f = firm();
+        if (f == null || firmList) return null;
+        for (ExchangeSnapshot.Takeover t : view().takeovers) if (t.id().equals(f.id())) return t;
+        return null;
+    }
     public void selectManaged(int type) { manageType = type; field = 0; changed(); }
 
     private void changed() {
@@ -250,6 +266,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             case TAB_FIRM -> {
                 Firm f = firm();
                 if (f == null) return;
+                if (takeover() != null) {
+                    if (defence == DEFEND_DIVIDEND) amountBox(RX0, 172, 80, 9);
+                    main = primary(RW, Component.empty(), this::defend);
+                    return;
+                }
                 amountBox(RX0, BOX_Y, 80, 9);
                 if (f.listed()) {
                     main = primary(110, Component.empty(), () -> send(ExchangeRequest.DIVIDEND, f.id(), "", 0, amount()));
@@ -334,6 +355,10 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             }
             case TAB_FIRM -> {
                 Firm f = firm();
+                if (takeover() != null) {
+                    refreshDefence(v, f, takeover(), n);
+                    return;
+                }
                 if (f.listed()) {
                     main.setMessage(tr("firm.pay_dividend"));
                     main.active = n > 0 && n <= f.balance();
@@ -638,7 +663,102 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         }
     }
 
+    private void defend() {
+        ExchangeSnapshot.Takeover t = takeover();
+        if (t == null) return;
+        switch (defence) {
+            case DEFEND_BUY -> send(ExchangeRequest.BUY, t.id(), "", 0, t.buy());
+            case DEFEND_ALLY -> send(ExchangeRequest.ALLY, t.id(), "", 0, 0);
+            case DEFEND_DIVIDEND -> send(ExchangeRequest.DIVIDEND, t.id(), "", 0, amount());
+            default -> {
+                if (!confirm) {
+                    confirm = true;
+                    refresh();
+                } else send(ExchangeRequest.TENDER, t.id(), "", 0, 0);
+            }
+        }
+    }
+
+    private void refreshDefence(ExchangeSnapshot.View v, Firm f, ExchangeSnapshot.Takeover t, long n) {
+        switch (defence) {
+            case DEFEND_BUY -> {
+                main.setMessage(t.buy() > 0 ? tr("takeover.buy", t.buy(), money(t.cost())) : tr("takeover.majority"));
+                main.active = t.buy() > 0 && t.cost() <= v.balance;
+            }
+            case DEFEND_ALLY -> {
+                main.setMessage(tr("takeover.ask"));
+                main.active = !t.asked();
+            }
+            case DEFEND_DIVIDEND -> {
+                main.setMessage(tr("firm.pay_dividend"));
+                main.active = n > 0 && n <= f.balance();
+            }
+            default -> {
+                main.setMessage(confirm ? tr("takeover.confirm") : tr("takeover.sell", money(t.mine() * t.price() / 100)));
+                main.active = t.mine() > 0;
+            }
+        }
+    }
+
+    private void drawTakeover(GuiGraphicsExtractor g, ExchangeSnapshot.View v, Firm f, ExchangeSnapshot.Takeover t) {
+        Ui.label(g, font, tr("takeover.owners", f.name()), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT);
+        int[] color = {Ui.GREEN, Ui.RED, Ui.BRASS, 0xFF46587A};
+        g.fill(LX0, 65, LX1, 79, Ui.INK);
+        long before = 0;
+        for (int i = 0; i < t.owners().size(); i++) {
+            long shares = t.owners().get(i).shares();
+            int from = LX0 + 1 + (int) (before * (Ui.PAGE_W - 2) / Listing.SHARES);
+            before += shares;
+            int to = LX0 + 1 + (int) (before * (Ui.PAGE_W - 2) / Listing.SHARES);
+            if (to > from) g.fill(from, 66, before >= Listing.SHARES ? LX1 - 1 : Math.max(from, to - 1), 78, color[i]);
+            kv(g, PowerText.word(t.owners().get(i).word()), percent(shares * 10_000 / Listing.SHARES), LX0, LX1, 84 + i * 12, i == 0 ? Ui.GREEN : i == 1 ? Ui.RED : Ui.INK);
+        }
+        Ui.rule(g, LX0, LX1, 135);
+        Ui.label(g, font, tr("takeover.can"), LX0, 140, Ui.PAGE_W, Ui.INK_SOFT);
+        for (int i = 0; i < 4; i++) {
+            int at = i;
+            check(g, LX0, 152 + i * 12, Ui.PAGE_W, tr("takeover.do." + i), defence == i, () -> selectDefence(at));
+        }
+        if (firms(false).size() > 1) {
+            row(g, LX0 - 2, 209, Ui.PAGE_W + 4, 12, false, () -> {
+                firmList = true;
+                changed();
+            });
+            Ui.text(g, font, tr("takeover.others_firms"), LX0, 210, Ui.PAGE_W, Ui.STAMP);
+        }
+        Component bidder = PowerText.word(t.bidder());
+        Ui.label(g, font, tr("takeover.wants", bidder), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        long market = 0;
+        for (Stock s : v.stocks) if (s.id().equals(f.id())) market = s.price();
+        int w = Ui.big(g, font, price(t.price()), RX0, 33, RW, Ui.INK);
+        Ui.text(g, font, tr("takeover.per_share", price(market)), RX0 + w + 7, 39, RW - w - 7, Ui.INK_SOFT);
+        kv(g, tr("takeover.mine", t.mine()), money(t.mine() * t.price() / 100), RX0, RX1, 58, Ui.INK);
+        kv(g, tr("takeover.until"), LedgerScreen.in(t.until() - v.day), RX0, RX1, 70, Ui.RED);
+        long theirs = t.owners().get(1).shares();
+        kv(g, tr("takeover.missing"), percent(Math.max(0, Listing.SHARES / 2 + 1 - theirs) * 10_000 / Listing.SHARES), RX0, RX1, 82, Ui.INK);
+        Ui.rule(g, RX0, RX1, 97);
+        switch (defence) {
+            case DEFEND_ALLY -> {
+                Ui.label(g, font, tr("takeover.ally"), RX0, 102, RW, Ui.INK_SOFT);
+                Ui.wrap(g, font, t.asked() ? tr("takeover.ally_asked", PowerText.word(t.ally())) : tr("takeover.ally_hint", percent(t.help() * 100L)), RX0, 114, RW, Ui.INK_SOFT, 5);
+            }
+            case DEFEND_DIVIDEND -> {
+                Ui.label(g, font, tr("firm.dividend_amount"), RX0, 102, RW, Ui.INK_SOFT);
+                Ui.wrap(g, font, tr("takeover.dividend_hint", money(f.balance())), RX0, 114, RW, Ui.INK_SOFT, 5);
+            }
+            default -> {
+                Ui.label(g, font, tr("takeover.why"), RX0, 102, RW, Ui.INK_SOFT);
+                Ui.wrap(g, font, tr("takeover.why_text", percent(v.offerBps)), RX0, 114, RW, Ui.INK_SOFT, 5);
+            }
+        }
+        if (defence != DEFEND_DIVIDEND) Ui.wrap(g, font, tr("takeover.private"), RX0, 174, RW, Ui.STAMP, 2);
+    }
+
     private void drawFirm(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        if (takeover() != null) {
+            drawTakeover(g, v, firm(), takeover());
+            return;
+        }
         List<Firm> all = firms(false);
         if (all.isEmpty()) {
             Ui.wrap(g, font, tr("firm.none"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 5);
@@ -651,8 +771,9 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             int y = Ui.TOP + i * 24;
             row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 23, o == f, () -> selectFirm(o.id()));
             Ui.bold(g, font, Component.literal(o.name()), LX0, y, Ui.PAGE_W, Ui.INK);
-            Ui.text(g, font, tr(o.listed() ? "firm.is_listed" : o.check() == 0 ? "firm.is_ready" : "firm.not_ready"), LX0, y + 11, Ui.PAGE_W,
-                    o.listed() || o.check() == 0 ? Ui.GREEN : Ui.INK_SOFT);
+            boolean wanted = v.takeovers.stream().anyMatch(t -> t.id().equals(o.id()));
+            Ui.text(g, font, tr(wanted ? "firm.is_wanted" : o.listed() ? "firm.is_listed" : o.check() == 0 ? "firm.is_ready" : "firm.not_ready"), LX0, y + 11, Ui.PAGE_W,
+                    wanted ? Ui.RED : o.listed() || o.check() == 0 ? Ui.GREEN : Ui.INK_SOFT);
         }
         Ui.wrap(g, font, tr("firm.rule"), LX0, 201, Ui.PAGE_W, Ui.INK_SOFT, 3);
 

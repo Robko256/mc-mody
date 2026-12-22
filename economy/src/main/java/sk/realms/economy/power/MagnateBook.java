@@ -118,6 +118,8 @@ public final class MagnateBook {
     /** Kedy príde nový magnát namiesto skrachovaného. */
     public List<Long> arrivals = new ArrayList<>();
     public int nextName;
+    /** Hráči, ktorí už povinnú ponuku dali ({@code účet|firma}). */
+    public java.util.Set<String> obliged = new java.util.LinkedHashSet<>();
 
     private static final String[] NEWCOMERS = {"sirotka", "hedviga", "vagner", "rozalia", "drozd"};
 
@@ -201,6 +203,7 @@ public final class MagnateBook {
         ensure(c);
         wars.values().removeIf(w -> w.until() < c.day());
         offers.removeIf(o -> o.until < c.day() || c.companies().company(o.company).map(x -> !x.active() || !x.owner().equals(o.owner)).orElse(true));
+        watch(c, r, all.finance());
         for (Bid b : List.copyOf(bids.values())) bidDay(c, r, all, b);
         collect(c, all);
         for (Magnate m : active()) {
@@ -271,7 +274,7 @@ public final class MagnateBook {
     }
 
     /** Vykoná ťahy, na ktoré prišla hodina. {@code tick} = čas dňa v tikoch. */
-    boolean due(Finance.Ctx c, PowerRules r, PowerState all, long tick) {
+    public boolean due(Finance.Ctx c, PowerRules r, PowerState all, long tick) {
         boolean any = false;
         for (Planned p : List.copyOf(planned)) {
             if (p.day > c.day() || p.day == c.day() && p.hour * 1_000L > tick) continue;
@@ -590,15 +593,28 @@ public final class MagnateBook {
         else c.companies().transfer(l.id, OwnerKind.NPC, account);
     }
 
-    /** Hráč kúpil akcie na burze: nad hranicou musí ponúknuť rovnakú cenu všetkým. */
-    public void bought(Finance.Ctx c, PowerRules r, FinanceState f, String account, String listing, long n) {
-        Listing l = c.invest().listings.get(listing);
-        if (l == null) return;
-        long now = holds(c, f, l, account);
-        Company co = l.npc ? null : c.companies().company(l.id).orElse(null);
-        if (co != null && ownerAccount(co).equals(account)) return;
-        if (now > 500 && !l.npc && now - n <= 500) control(c, l, account);
-        else if (over(r, now - n, now)) start(c, r, account, l, null);
+    /**
+     * Hráči kupujú na burze, cez makléra aj cez svoje firmy. Raz za deň sa preto porovná, čo držia spolu: nad hranicou musia
+     * ponúknuť rovnakú cenu všetkým, nad polovicou firmu vedú.
+     */
+    private void watch(Finance.Ctx c, PowerRules r, FinanceState f) {
+        List<String> players = new ArrayList<>();
+        for (var a : c.ledger().accounts()) if (a.kind() == AccountKind.PLAYER) players.add(a.id());
+        for (Listing l : List.copyOf(c.invest().listings.values())) {
+            Company co = l.npc ? null : c.companies().company(l.id).orElse(null);
+            for (String p : players) {
+                String key = p + "|" + l.id;
+                long n = holds(c, f, l, p);
+                for (Company h : c.companies().ownedBy(OwnerKind.PLAYER, p.substring(7))) if (!h.id().equals(l.id)) n += holds(c, f, l, h.accountId());
+                boolean owner = co != null && ownerAccount(co).equals(p);
+                if (owner || n * 10 <= r.offerBps()) {
+                    obliged.remove(key);
+                    continue;
+                }
+                if (co != null && n > Listing.SHARES / 2) control(c, l, p);
+                else if (n <= Listing.SHARES / 2 && obliged.add(key)) start(c, r, p, l, null);
+            }
+        }
     }
 
     // ---------------------------------------------------------------- obrana
@@ -703,7 +719,6 @@ public final class MagnateBook {
                         || !c.invest().buy(c.investCtx(), m.account(), listing, amount).ok()) return Result.no(Refusal.REFUSED);
                 var mine = c.invest().buy(c.investCtx(), account, listing, amount);
                 m.like(player, 8);
-                bought(c, r, all.finance(), account, listing, amount);
                 tell(c, m, "magnate_joint", 2, "firm:" + listing, 1, m.word(), Words.text(c.ledger().account(account).name()), Words.listing(c, l));
                 return Result.ok(mine.amount());
             }

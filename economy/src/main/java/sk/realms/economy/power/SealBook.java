@@ -439,7 +439,7 @@ public final class SealBook {
     /** Čo hráči nevidia: skutočná hodnota firiem, udalosti a ťahy, ktoré ešte len prídu, a kto hrá nečisto. */
     public static List<PressBook.Row> secrets(Finance.Ctx c, PowerState all) {
         List<PressBook.Row> out = new ArrayList<>();
-        for (MarketEvents.Event e : all.marketEvents()) out.add(new PressBook.Row(Words.key("commerce.event." + e.kind().key()), "d:" + e.start() + "|" + e.end(), PressBook.FLAT));
+        for (MarketEvents.Event e : all.marketEvents()) out.add(new PressBook.Row(Words.key("market_event." + e.kind().key()), "d:" + e.start() + "|" + e.end(), PressBook.FLAT));
         for (Shock s : c.invest().shocks) if (s.end() >= c.day()) {
             out.add(new PressBook.Row(Words.key(s.sector() < 0 ? "power.info.whole_market" : "npc.sector." + sk.realms.economy.npc.Sector.values()[s.sector()].key()), "d:" + s.start() + "|" + s.end(), s.effectBps()));
         }
