@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "#minecraft:leaves",
+    "G": "minecraft:gold_ingot",
+    "S": "#minecraft:logs",
+    "Q": "minecraft:quartz_block"
+  },
+  "pattern": [
+    "LGL",
+    "GSG",
+    "QQQ"
+  ],
+  "result": {
+    "id": "realms_economy:holding_tree"
+  }
+}

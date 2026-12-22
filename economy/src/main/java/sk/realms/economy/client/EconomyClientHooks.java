@@ -7,6 +7,14 @@ public final class EconomyClientHooks {
     private EconomyClientHooks() {
     }
 
+    /** Prišiel nový prehľad okna míľnika 2. */
+    public static void financeUpdated() {
+        if (Minecraft.getInstance().screen instanceof FinanceScreen screen) screen.refreshView();
+    }
+
+    /** Obhliadka domu sa zmenila. */
+    public static void survey(sk.realms.economy.net.SurveyOverlay.Data data) { SurveyRenderer.set(data); }
+
     /** Prišiel nový prehľad burzy: prekresli otvorenú obrazovku. */
     public static void exchangeUpdated() {
         if (Minecraft.getInstance().screen instanceof ExchangeScreen screen) screen.refreshView();

@@ -1,0 +1,389 @@
+package sk.realms.economy.finance;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.core.CityMarket;
+import sk.realms.economy.core.EconomicEvent;
+import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.finance.Finance.Ctx;
+import sk.realms.economy.finance.Finance.Refusal;
+import sk.realms.economy.finance.Finance.Result;
+import sk.realms.economy.invest.Listing;
+import sk.realms.economy.npc.NpcBank;
+import sk.realms.economy.npc.NpcFirm;
+
+/**
+ * Úvery hráčom a ich firmám a úverový register centrálnej banky (docs/economy/31). Známka A–E sa mení len podľa
+ * splácania. Upomienky chodia po 1., 3. a 7. dni meškania, po 14 dňoch prepadne zástava a zvyšok banka vymáha.
+ */
+public final class CreditBook {
+    public static final int START_GRADE = 2, WORST = 4;
+    public static final long MIN_LOAN = 100;
+    public static final int MAX_LOANS = 5;
+    private static final int[] REMINDER_DAYS = {1, 3, 7};
+    public static final int SEIZE_DAYS = 14;
+
+    /** Záznam v registri. */
+    public static final class Entry {
+        public int grade = START_GRADE;
+        public long cleanSince;
+        public long worstDelay;
+        public int thirds;
+        public int defaults;
+        public List<Lookup> lookups = new ArrayList<>();
+    }
+
+    public record Lookup(String who, long day) {
+    }
+
+    /** Upomienka, ktorú má svet doručiť (list na dvere a do inventára). */
+    public record Letter(long loan, String owner, int level, long owed, String bank) {
+    }
+
+    public long nextId = 1;
+    public List<Loan> loans = new ArrayList<>();
+    public Map<String, Entry> entries = new LinkedHashMap<>();
+    /** Zaplatené nahliadnutia: účet žiadateľa → dlžník → deň (platí 7 dní). */
+    public Map<String, Map<String, Long>> checked = new LinkedHashMap<>();
+    /** Banky hráčov, ktoré upomienky neposielajú automaticky. */
+    public List<String> manualBanks = new ArrayList<>();
+    public Map<String, Long> reminderFees = new LinkedHashMap<>();
+    /** Posledná upomienka NPC firme: firma → deň. */
+    public Map<String, Long> npcReminded = new LinkedHashMap<>();
+    public List<Letter> letters = new ArrayList<>();
+    /** Kde visí list s upomienkou: úver → {@code dim|x|y|z}. */
+    public Map<Long, String> posted = new LinkedHashMap<>();
+
+    // ---------------------------------------------------------------- register
+
+    public Entry entry(String account) { return entries.get(account); }
+
+    public int grade(String account) {
+        Entry e = entries.get(account);
+        return e == null ? START_GRADE : e.grade;
+    }
+
+    /** Známka NPC firmy podľa jej skutočného stavu. */
+    public static int grade(NpcFirm f) {
+        if (f.distress() >= 2) return 4;
+        if (f.distress() == 1) return 3;
+        if (f.lossWeeks() > 0) return 2;
+        return f.loan() > Math.max(1, f.lastWeekRevenue()) * 2 ? 1 : 0;
+    }
+
+    public List<Loan> of(String account) {
+        List<Loan> out = new ArrayList<>();
+        for (Loan l : loans) if (l.borrower.equals(account)) out.add(l);
+        return out;
+    }
+
+    public Loan loan(long id) {
+        for (Loan l : loans) if (l.id == id) return l;
+        return null;
+    }
+
+    public long debt(String account) {
+        long sum = 0;
+        for (Loan l : loans) if (l.open() && l.borrower.equals(account)) sum += l.left + l.owedInterest;
+        return sum;
+    }
+
+    public Result lookup(Ctx c, String viewer, String viewerName, String subject) {
+        if (c.npc().firm(subject) == null && !entries.containsKey(subject)) return Result.no(Refusal.NOT_FOUND);
+        if (seen(viewer, subject, c.day())) return Result.no(Refusal.ALREADY);
+        if (!c.pay(TxType.FEE, viewer, c.cityTreasury(), c.rules().lookupFee(), "register")) return Result.no(Refusal.FUNDS);
+        checked.computeIfAbsent(viewer, k -> new LinkedHashMap<>()).put(subject, c.day());
+        Entry e = entries.get(subject);
+        if (e != null) {
+            e.lookups.addFirst(new Lookup(viewerName, c.day()));
+            while (e.lookups.size() > 6) e.lookups.removeLast();
+        }
+        return Result.ok(c.rules().lookupFee());
+    }
+
+    public boolean seen(String viewer, String subject, long day) {
+        Long d = checked.getOrDefault(viewer, Map.of()).get(subject);
+        return d != null && day - d < 7;
+    }
+
+    // ---------------------------------------------------------------- nový úver
+
+    /** Koľko dá banka bez zástavy: podľa známky, firme najviac dva týždne jej tržieb; mínus úvery, ktoré už má. */
+    public long freeLimit(Ctx c, String account) {
+        long limit = FinanceRules.UNSECURED[grade(account)];
+        if (account.startsWith(Company.ACCOUNT_PREFIX)) {
+            var report = c.companies().lastReport(account.substring(Company.ACCOUNT_PREFIX.length())).orElse(null);
+            limit = report == null ? 0 : Math.min(limit, report.revenue() * 2);
+        }
+        for (Loan l : loans) if (l.open() && l.borrower.equals(account) && l.collateral == Loan.NONE) limit -= l.left;
+        return Math.max(0, limit);
+    }
+
+    /** Hodnota zástavy pre banku: tovar podľa výkupnej ceny, akcie najviac 50 % hodnoty podľa výsledkov firmy. */
+    public long collateralValue(Ctx c, int kind, String id, long units) {
+        if (units <= 0) return 0;
+        if (kind == Loan.GOODS) return c.economy().market().bid(id, c.marketRules()) * units / 100 * c.rules().collateralPct() / 100;
+        if (kind == Loan.SHARES) {
+            Listing l = c.invest().listings.get(id);
+            return l == null || l.halted ? 0 : l.value * units / 100 / 2;
+        }
+        return 0;
+    }
+
+    public int rate(NpcBank bank, String account) {
+        return Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
+    }
+
+    public Result take(Ctx c, String account, String owner, String bankId, long amount, int weeks, int kind, String pledge, long units) {
+        NpcBank bank = c.npc().bank(bankId);
+        if (bank == null || !bank.active()) return Result.no(Refusal.NOT_FOUND);
+        if (amount < MIN_LOAN || weeks < 1 || weeks > 26) return Result.no(Refusal.AMOUNT);
+        if (grade(account) >= WORST) return Result.no(Refusal.GRADE);
+        if (of(account).stream().filter(Loan::open).count() >= MAX_LOANS) return Result.no(Refusal.TOO_MANY);
+        if (of(account).stream().anyMatch(l -> l.owed() > 0)) return Result.no(Refusal.PAY_FIRST);
+        if (kind == Loan.GOODS && c.economy().market().warehouseOf(owner, pledge) < units) return Result.no(Refusal.NO_GOODS);
+        if (kind == Loan.SHARES) {
+            Listing l = c.invest().listings.get(pledge);
+            if (l == null || c.invest().shares(c.investCtx(), l, account) < units) return Result.no(Refusal.NO_SHARES);
+        }
+        long limit = kind == Loan.NONE ? freeLimit(c, account) : collateralValue(c, kind, pledge, units);
+        if (amount > limit) return Result.no(Refusal.LIMIT);
+        if (bank.isPlayer() && amount > bank.products().autoApproveMax()) return Result.no(Refusal.AUTO_LIMIT);
+        if (amount > c.npc().loanRoom(c.ledger(), c.npcRules(), bank)) return Result.no(Refusal.BANK_ROOM);
+        Loan l = new Loan();
+        l.id = nextId++;
+        l.borrower = account;
+        l.owner = owner;
+        l.bank = bankId;
+        l.principal = l.left = amount;
+        l.weeks = weeks;
+        l.rateBps = rate(bank, account);
+        l.day = c.day();
+        l.nextDue = c.day() + 7;
+        l.collateral = kind;
+        l.pledge = kind == Loan.NONE ? "" : pledge;
+        l.pledgeUnits = kind == Loan.NONE ? 0 : units;
+        c.ledger().openCreditAccount(bank.creditAccountId(), "", "bank." + bank.id() + ".credit", c.day());
+        if (!c.pay(TxType.LOAN, bank.creditAccountId(), account, amount, "loan " + l.id)) return Result.no(Refusal.BANK_ROOM);
+        if (kind == Loan.GOODS) c.economy().market().takeFromWarehouse(owner, pledge, units);
+        if (kind == Loan.SHARES) {
+            c.ledger().openAccount(l.pledgeAccount(), AccountKind.BANK, owner, "pledge", c.day());
+            c.invest().transfer(c.investCtx(), pledge, account, l.pledgeAccount(), units);
+        }
+        loans.add(l);
+        Entry e = entries.computeIfAbsent(account, k -> new Entry());
+        if (e.cleanSince == 0) e.cleanSince = c.day();
+        return Result.ok(amount);
+    }
+
+    /** Splatí {@code amount} (0 = všetko): najprv dlžné, potom istinu vopred. */
+    public Result repay(Ctx c, long loanId, String account, long amount) {
+        Loan l = loan(loanId);
+        if (l == null || !l.open() || !l.borrower.equals(account)) return Result.no(Refusal.NOT_FOUND);
+        long total = l.left + l.owedInterest;
+        long pay = amount <= 0 ? total : Math.min(amount, total);
+        if (c.ledger().balance(account) < pay) return Result.no(Refusal.FUNDS);
+        settle(c, l, pay, account);
+        return Result.ok(pay);
+    }
+
+    /** Rozdelí platbu na úrok (výnos banky) a istinu (zanikne na úverovom účte). */
+    private void settle(Ctx c, Loan l, long pay, String from) {
+        NpcBank bank = c.npc().bank(l.bank);
+        long interest = Math.min(pay, l.owedInterest);
+        if (interest > 0 && c.pay(TxType.INTEREST, from, bank.accountId(), interest, "loan " + l.id)) {
+            l.owedInterest -= interest;
+            bank.addInterestEarned(interest);
+        }
+        long principal = Math.min(pay - interest, l.left);
+        if (principal > 0 && c.pay(TxType.LOAN_REPAYMENT, from, l.status == Loan.RECOVERY ? bank.accountId() : bank.creditAccountId(), principal, "loan " + l.id)) {
+            l.left -= principal;
+            l.owedPrincipal = Math.max(0, Math.min(l.left, l.owedPrincipal - principal));
+        }
+        if (l.owed() == 0 && l.lateSince >= 0) {
+            l.lateSince = -1;
+            l.reminders = 0;
+            Entry e = entries.computeIfAbsent(l.borrower, k -> new Entry());
+            e.cleanSince = c.day();
+        }
+        if (l.left == 0 && l.owedInterest == 0) close(c, l);
+    }
+
+    private void close(Ctx c, Loan l) {
+        l.status = Loan.PAID;
+        l.doneDay = c.day();
+        release(c, l);
+    }
+
+    /** Vráti zástavu dlžníkovi (aj dividendy, ktoré medzitým prišli na zastavené akcie). */
+    private void release(Ctx c, Loan l) {
+        if (l.collateral == Loan.GOODS) c.economy().market().addToWarehouse(l.owner, l.pledge, l.pledgeUnits);
+        if (l.collateral == Loan.SHARES) {
+            c.invest().transfer(c.investCtx(), l.pledge, l.pledgeAccount(), l.borrower, l.pledgeUnits);
+            c.pay(TxType.TRANSFER, l.pledgeAccount(), l.borrower, c.ledger().balance(l.pledgeAccount()), "pledge " + l.id);
+        }
+        l.pledgeUnits = 0;
+    }
+
+    // ---------------------------------------------------------------- upomienky
+
+    public long reminderFee(Ctx c, String bankId) { return reminderFees.getOrDefault(bankId, c.rules().reminderFee()); }
+
+    /** Vlastník banky pošle ďalšiu upomienku skôr, než by ju poslal automat (najviac jedna za deň). */
+    public Result remind(Ctx c, NpcBank bank, String subject) {
+        NpcFirm f = c.npc().firm(subject);
+        if (f != null) {
+            if (!f.bankId().equals(bank.id()) || f.loan() <= 0 || f.distress() == 0) return Result.no(Refusal.NOT_FOUND);
+            if (c.day() - npcReminded.getOrDefault(subject, -10L) < 3) return Result.no(Refusal.TOO_EARLY);
+            npcReminded.put(subject, c.day());
+            return Result.ok(c.npc().collectLoan(c.ledger(), f, bank.products().weeklyInstallment(f.loan()), c.day()));
+        }
+        Loan l = parse(subject);
+        if (l == null || !l.bank.equals(bank.id()) || l.owed() == 0 || l.status != Loan.ACTIVE) return Result.no(Refusal.NOT_FOUND);
+        if (l.reminders >= 3 || l.lateDays(c.day()) < l.reminders) return Result.no(Refusal.TOO_EARLY);
+        send(c, l);
+        return Result.ok(l.owed());
+    }
+
+    /** Banka odpustí, čo je po splatnosti: úrok zanikne, istina sa presunie na koniec. */
+    public Result forgive(Ctx c, NpcBank bank, String subject) {
+        Loan l = parse(subject);
+        if (l == null || !l.bank.equals(bank.id()) || l.owed() == 0) return Result.no(Refusal.NOT_FOUND);
+        long amount = l.owed();
+        l.owedInterest = l.owedPrincipal = 0;
+        l.lateSince = -1;
+        l.reminders = 0;
+        if (l.left == 0) close(c, l);
+        return Result.ok(amount);
+    }
+
+    private Loan parse(String id) {
+        try {
+            return loan(Long.parseLong(id));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private void send(Ctx c, Loan l) {
+        l.reminders++;
+        if (l.reminders == 3) {
+            Entry e = entries.computeIfAbsent(l.borrower, k -> new Entry());
+            e.thirds++;
+            e.grade = Math.min(WORST, e.grade + 1);
+            e.cleanSince = c.day();
+            l.owedInterest += reminderFee(c, l.bank);
+        }
+        letters.add(new Letter(l.id, l.owner, l.reminders, l.owed(), l.bank));
+    }
+
+    // ---------------------------------------------------------------- denná dávka
+
+    void onNewDay(Ctx c) {
+        for (Loan l : loans) {
+            if (!l.open()) continue;
+            adopt(c, l);
+            if (l.status == Loan.RECOVERY) {
+                long pay = Math.min(l.left, c.ledger().balance(l.borrower) / 4);
+                if (pay > 0) settle(c, l, pay, l.borrower);
+                continue;
+            }
+            if (c.day() >= l.nextDue) {
+                l.nextDue += 7;
+                l.owedInterest += l.interest();
+                l.owedPrincipal = Math.min(l.left, l.owedPrincipal + Finance.ceil(l.principal, l.weeks));
+            }
+            if (l.owed() == 0) continue;
+            long pay = Math.min(l.owed(), c.ledger().balance(l.borrower));
+            if (pay > 0) settle(c, l, pay, l.borrower);
+            if (!l.open() || l.owed() == 0) continue;
+            if (l.lateSince < 0) l.lateSince = c.day();
+            long late = l.lateDays(c.day());
+            Entry e = entries.computeIfAbsent(l.borrower, k -> new Entry());
+            e.worstDelay = Math.max(e.worstDelay, late);
+            e.cleanSince = c.day();
+            if (!manualBanks.contains(l.bank) && l.reminders < 3 && late >= REMINDER_DAYS[l.reminders]) send(c, l);
+            if (late >= SEIZE_DAYS) seize(c, l, e);
+        }
+        for (Map.Entry<String, Entry> x : entries.entrySet()) {
+            Entry e = x.getValue();
+            boolean open = of(x.getKey()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
+            if (!open && e.grade > 0 && c.day() - e.cleanSince >= c.rules().cleanDays()) {
+                e.grade--;
+                e.cleanSince = c.day();
+            }
+        }
+        entries.entrySet().removeIf(x -> {
+            List<Loan> all = of(x.getKey());
+            return all.stream().noneMatch(Loan::open)
+                    && all.stream().mapToLong(l -> l.doneDay).max().orElse(0) + c.rules().forgetDays() <= c.day();
+        });
+        loans.removeIf(l -> !l.open() && l.doneDay + c.rules().forgetDays() <= c.day());
+        checked.values().forEach(m -> m.values().removeIf(d -> c.day() - d >= 7));
+        checked.values().removeIf(Map::isEmpty);
+    }
+
+    /** Keď banka skrachovala, úver patrí tej, ktorá ju prevzala (jej účet už má celú knihu úverov). */
+    private void adopt(Ctx c, Loan l) {
+        NpcBank b = c.npc().bank(l.bank);
+        if (b != null && b.active()) return;
+        String failed = l.bank;
+        List<EconomicEvent> found = c.events().recent(1, e -> e.type().equals("npc_bank_failed") && failed.equals(e.data().get("bank")));
+        l.bank = found.isEmpty() ? sk.realms.economy.core.CommercialBank.CITY_BANK : found.getFirst().data().get("heir");
+    }
+
+    /** Po 14 dňoch: banka predá zástavu, siahne na účet a zvyšok odpíše; dlžník ho ďalej dlhuje. */
+    private void seize(Ctx c, Loan l, Entry e) {
+        NpcBank bank = c.npc().bank(l.bank);
+        e.defaults++;
+        e.grade = WORST;
+        long got = 0;
+        if (l.collateral == Loan.GOODS && l.pledgeUnits > 0) {
+            CityMarket m = c.economy().market();
+            String holder = "bank:" + l.bank;
+            m.addToWarehouse(holder, l.pledge, l.pledgeUnits);
+            long left = l.pledgeUnits;
+            while (left > 0) {
+                var r = m.sellNow(c.economy().marketCtx(c.marketRules(), c.day(), c.time()), holder, bank.accountId(), l.pledge, Math.min(left, CityMarket.MAX_UNITS), 0);
+                if (r.units() <= 0) break;
+                got += r.amount();
+                left -= r.units();
+            }
+        } else if (l.collateral == Loan.SHARES && l.pledgeUnits > 0) {
+            var r = c.invest().sell(c.investCtx(), l.pledgeAccount(), l.pledge, l.pledgeUnits);
+            if (!r.ok()) c.invest().transfer(c.investCtx(), l.pledge, l.pledgeAccount(), bank.accountId(), l.pledgeUnits);
+            long money = c.ledger().balance(l.pledgeAccount());
+            if (money > 0 && c.pay(TxType.TRANSFER, l.pledgeAccount(), bank.accountId(), money, "pledge " + l.id)) got += money;
+        }
+        l.pledgeUnits = 0;
+        l.status = Loan.RECOVERY;
+        long recovered = Math.min(got, l.left);
+        // Celá istina zmizne z úverov banky: čo nepokryla zástava, je jej strata (vymožené potom ide na jej účet).
+        long book = Math.min(l.left, Math.max(0, c.ledger().balance(bank.accountId())));
+        c.pay(TxType.LOAN_REPAYMENT, bank.accountId(), bank.creditAccountId(), book, "write-off " + l.id);
+        l.left -= recovered;
+        l.owedPrincipal = l.left;
+        // Prebytok z predaja zástavy patrí dlžníkovi.
+        if (got > recovered) c.pay(TxType.TRANSFER, bank.accountId(), l.borrower, got - recovered, "surplus " + l.id);
+        c.companies().company(l.borrower.startsWith(Company.ACCOUNT_PREFIX) ? l.borrower.substring(Company.ACCOUNT_PREFIX.length()) : "")
+                .filter(co -> co.form() == LegalForm.SOLE_TRADER && co.ownerKind() == OwnerKind.PLAYER)
+                .ifPresent(co -> l.borrower = "player:" + co.owner()); // živnostník ručí celým majetkom
+        if (!l.borrower.isEmpty()) {
+            Entry owner = entries.computeIfAbsent(l.borrower, k -> new Entry());
+            owner.grade = WORST;
+            owner.cleanSince = c.day();
+        }
+        if (l.left == 0) {
+            l.owedInterest = 0;
+            l.status = Loan.PAID;
+            l.doneDay = c.day();
+        }
+        c.publicEvent("loan_default", l.borrower, l.principal, Map.of("name", c.ledger().account(l.borrower).name(), "bank", l.bank));
+    }
+}

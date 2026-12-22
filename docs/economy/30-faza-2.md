@@ -19,18 +19,18 @@ Fáza 2 sa robí vo veľkých míľnikoch, jeden PR na míľnik:
 - Dole len a.s. → s.r.o., mimo burzy a so súhlasom vlastníkov. Späť na živnosť sa nedá.
 - Imanie sa dá kedykoľvek zvýšiť.
 
-### Poisťovňa (ďalší míľnik)
+### Poisťovňa (míľnik 2, [31](31-faza-2-milnik-2.md))
 - Prirážky a výluky si naceňuje majiteľ poisťovne, nie hra. Spôsob plnenia (oprava blokov alebo peniaze) volí poisťovňa v zmluve.
 - Väčší dom: viac zón v jednej zmluve (návrh).
 
-### Holding (ďalší míľnik)
+### Holding (míľnik 2, [31](31-faza-2-milnik-2.md))
 - Vedie ho NPC manažér podľa cieľa, ktorý nastaví vlastník (expanzia, zisk, rast…); niektoré veci si vlastník určí sám. Lepší manažér stojí viac (výchova na univerzitách neskôr, Civilization).
 - Holding nemá byť drahý, ale musí mať jasný účel. Šimon: „na tunelovanie“ – teda možné, ale s rizikom odhalenia. Nelegálne tunelovanie ako širšia herná mechanika príde neskôr.
 
-### Úverový register (ďalší míľnik)
+### Úverový register (míľnik 2, [31](31-faza-2-milnik-2.md))
 - Vedie ho centrálna banka, poplatok za nahliadnutie určuje mesto (neskôr štát). Banka vie posielať upomienky.
 
-### Obchod medzi mestami (ďalší míľnik)
+### Obchod medzi mestami (míľnik 2, [31](31-faza-2-milnik-2.md))
 - Dve vzdialené NPC mestá s vlastným trhom.
 
 ## Ako je urobený míľnik 1 (rozhodnuté vláknom, čaká na schválenie náhľadu)

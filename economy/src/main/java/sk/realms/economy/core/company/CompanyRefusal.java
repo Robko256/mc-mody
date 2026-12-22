@@ -32,7 +32,9 @@ public enum CompanyRefusal {
     /** Banka: výber by znížil kapitál pod minimum licencie alebo rezervy pod povinnú časť vkladov. */
     BANK_MINIMUM,
     /** Firma je na burze: peniaze vlastníkom len dividendou, zatvoriť až po stiahnutí z burzy. */
-    LISTED;
+    LISTED,
+    /** Firma má nesplatený úver: najprv ho treba splatiť. */
+    HAS_LOAN;
 
     public String translationKey() {
         return "realms_economy.company.refusal." + name().toLowerCase(Locale.ROOT);

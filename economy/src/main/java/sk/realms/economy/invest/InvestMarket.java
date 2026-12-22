@@ -134,6 +134,21 @@ public final class InvestMarket {
         }
     }
 
+    /** Bezplatný prevod akcií medzi účtami jedného majiteľa (holding, zástava banky). Vráti počet prevedených. */
+    public long transfer(Ctx c, String listingId, String from, String to, long n) {
+        Listing l = listings.get(listingId);
+        if (l == null || from.equals(to)) return 0;
+        long held = shares(c, l, from);
+        long moved = Math.min(n, held);
+        if (moved <= 0) return 0;
+        long cost = l.costs.getOrDefault(from, 0L) * moved / held;
+        l.costs.merge(from, -cost, Long::sum);
+        if (l.costs.getOrDefault(from, 0L) <= 0) l.costs.remove(from);
+        l.costs.merge(to, cost, Long::sum);
+        move(c, l, from, to, moved);
+        return moved;
+    }
+
     public long buyCost(InvestRules r, Listing l, long n) {
         return Math.max(1, ceil(n * l.price * (10_000 + r.spreadBps()), 1_000_000));
     }

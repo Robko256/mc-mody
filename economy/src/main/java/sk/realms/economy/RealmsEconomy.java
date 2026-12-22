@@ -25,7 +25,8 @@ import sk.realms.economy.world.EconomyService;
  * kontrolovaný vznik a zánik peňazí, výkup vzácnych surovín, pokladňa CB a denník ekonomických udalostí.
  * Míľnik 2: Mestská banka (NPC) – prepážka, bankomat, trezor, platobná karta a terminál.
  * Míľnik 3: mestský trh (ceny podľa zásob a spotreby), trhovisko s objednávkami a skladom, mestská nástenka, sadzba CB podľa cien.
- * Fáza 2, míľnik 1: burza, päť fondov, investičná spoločnosť, vstup hráčskych firiem na burzu a zmena právnej formy.</p>
+ * Fáza 2, míľnik 1: burza, päť fondov, investičná spoločnosť, vstup hráčskych firiem na burzu a zmena právnej formy.
+ * Fáza 2, míľnik 2: poisťovňa, holding s manažérmi, úvery a úverový register, obchod s dvoma cudzími mestami.</p>
  */
 @Mod(RealmsEconomy.MODID)
 public final class RealmsEconomy {
@@ -36,10 +37,13 @@ public final class RealmsEconomy {
         container.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC);
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.NpcConfig.SPEC, MODID + "-npc.toml");
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.BurzaConfig.SPEC, MODID + "-burza.toml");
+        container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.FinanceConfig.SPEC, MODID + "-financie.toml");
         modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, EconomyConfig::onLoad);
         EconomyContent.register(modBus);
         sk.realms.economy.content.CompanyContent.register(modBus);
         sk.realms.economy.content.ExchangeContent.register(modBus);
+        sk.realms.economy.content.FinanceContent.register(modBus);
+        sk.realms.economy.world.FinanceWorld.register(NeoForge.EVENT_BUS);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
@@ -49,11 +53,12 @@ public final class RealmsEconomy {
         sk.realms.economy.dev.MarketGameTests.register(modBus);
         sk.realms.economy.dev.CompanyGameTests.register(modBus);
         sk.realms.economy.dev.ExchangeGameTests.register(modBus);
+        sk.realms.economy.dev.FinanceGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.economy.client.EconomyClient.init(modBus);
         }
-        LOGGER.info("REALMS Economy načítaný (Fáza 2: burza a fondy).");
+        LOGGER.info("REALMS Economy načítaný (Fáza 2: burza, poisťovňa, holding, register a obchod medzi mestami).");
     }
 }

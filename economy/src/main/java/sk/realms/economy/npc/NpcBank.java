@@ -107,7 +107,7 @@ public final class NpcBank implements BankOffer {
     void setReputation(int value) { reputation = Math.max(0, Math.min(100, value)); }
     void setNetwork(int value) { network = Math.max(0, value); }
     void addInterestPaid(long amount) { interestPaidWeek += amount; }
-    void addInterestEarned(long amount) { interestEarnedWeek += amount; }
+    public void addInterestEarned(long amount) { interestEarnedWeek += amount; }
     void resetWeek() {
         lastWeekProfit = interestEarnedWeek + feesWeek - interestPaidWeek;
         interestPaidWeek = 0;
