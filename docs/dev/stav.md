@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)
+**Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
+**Zmeny:** balík `invest/` (`InvestMarket` = burza a fondy v jednej dennej dávke po NPC), `world/InvestService` + `InvestSavedData` (JSON v `invest.dat`), `config/BurzaConfig`, blok `ExchangeBlock` + `ExchangeContent`, `menu/ExchangeMenu`, `net/ExchangeRequest`/`ExchangeSnapshot`, `client/ExchangeScreen`, `Skin.EXCHANGE`; `CompanyRegistry.changeForm/raiseCapital/profits/setListed` a tlačidlá v registri (Údaje); `NpcEconomy.setDemandShock`; tretia záložka nástenky (správy z burzy). Nové TxType `SHARE_TRADE`, `FUND_*`, `LISTING_FEE`. Modely `tools/art/exchange_models.py`.
+**Testy:** JUnit 95/95 (nový `InvestMarketTest` 11), GameTesty 26/26 (nové `exchange_trade`, `exchange_listing`, `exchange_save_reload`), build OK, snímky `REVIEW_SCENE=burza` SK aj EN po 20 bez chýb a bez skrátených textov.
+**Ďalší krok:** schválenie náhľadu a zlúčenie; potom míľnik 2 Fázy 2 (poisťovňa, holding, úverový register, obchod medzi mestami).
+
 ## 2026-12-21 – Fáza 1, bod 4: banka hráča (vetva `claude/project-thread-l6olt0`)
 **Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/29](../economy/29-banka-hraca.md). Vetva obsahuje PR 7 (NPC) a UI Kniha (vetva 6i1iq0).
 **Zmeny:** `npc/BankProducts`, `LoanRequest`, rozšírené `NpcBank`/`NpcEconomy` (banka hráča, produkty, automat úverov, refinancovanie firiem, dohľad CB), `world/PlayerBankService` + `PlayerBankNet`, payloady `PlayerBankSnapshot`/`PlayerBankRequest`, bloky `PlayerBankBranchBlock`/`PlayerBankAtmBlock` + `BankLinkBlockEntity`, `client/PlayerBankScreen`, viac bánk v `EconomyState` (domovská banka hráča, schéma 5), TxType `INTERBANK`, `CompanyRegistry.setWithdrawFloor`. Drobné zásahy do `BankMenu`/`BankScreen` (banka siete bloku). Scéna snímok `REVIEW_SCENE=pbank`.

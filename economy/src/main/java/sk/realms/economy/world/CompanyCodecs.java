@@ -89,7 +89,8 @@ public final class CompanyCodecs {
                     r.ownerNet(), r.balanceEnd(), r.headcount(), r.unpaidWages()), r.dailyProfit(), r.verdict()));
 
     private record BookData(long periodStart, long closedDay, List<Employment> employees, Map<String, Integer> streak,
-                            Map<String, CompanyRegistry.DayTotals> days, Optional<CompanyReport> last, List<Long> terminals) {
+                            Map<String, CompanyRegistry.DayTotals> days, Optional<CompanyReport> last, List<Long> terminals,
+                            List<Long> profits) {
     }
 
     private static final Codec<CompanyRegistry.Book> BOOK = RecordCodecBuilder.<BookData>create(i -> i.group(
@@ -99,7 +100,8 @@ public final class CompanyCodecs {
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("unpaid_streak", Map.of()).forGetter(BookData::streak),
             Codec.unboundedMap(Codec.STRING, DAY).optionalFieldOf("days", Map.of()).forGetter(BookData::days),
             REPORT.optionalFieldOf("last_report").forGetter(BookData::last),
-            Codec.LONG.listOf().optionalFieldOf("terminals", List.of()).forGetter(BookData::terminals)
+            Codec.LONG.listOf().optionalFieldOf("terminals", List.of()).forGetter(BookData::terminals),
+            Codec.LONG.listOf().optionalFieldOf("profits", List.of()).forGetter(BookData::profits)
     ).apply(i, BookData::new)).xmap(d -> {
         CompanyRegistry.Book book = new CompanyRegistry.Book();
         book.periodStart = d.periodStart();
@@ -109,12 +111,13 @@ public final class CompanyCodecs {
         for (Map.Entry<String, CompanyRegistry.DayTotals> e : d.days().entrySet()) book.days.put(Long.parseLong(e.getKey()), e.getValue());
         book.lastReport = d.last().orElse(null);
         book.terminals.addAll(d.terminals());
+        book.profits.addAll(d.profits());
         return book;
     }, b -> {
         Map<String, CompanyRegistry.DayTotals> days = new LinkedHashMap<>();
         for (Map.Entry<Long, CompanyRegistry.DayTotals> e : b.days.entrySet()) days.put(Long.toString(e.getKey()), e.getValue());
         return new BookData(b.periodStart, b.closedDay, new ArrayList<>(b.employees), new LinkedHashMap<>(b.unpaidStreak),
-                days, Optional.ofNullable(b.lastReport), new ArrayList<>(b.terminals));
+                days, Optional.ofNullable(b.lastReport), new ArrayList<>(b.terminals), new ArrayList<>(b.profits));
     });
 
     private record RegistryData(List<Company> companies, Map<String, CompanyRegistry.Book> books, Map<String, String> requests) {

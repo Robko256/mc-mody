@@ -53,7 +53,19 @@ public enum TxType {
     /** Krach NPC firmy alebo banky: zvyšok peňazí veriteľom a vlastníkom, odpis úveru, prevzatie vkladov. */
     NPC_BANKRUPTCY,
     /** Zúčtovanie medzi bankami (presun rezerv za presunuté vklady, prevzatie úveru pri prechode firmy). Nie je zisk ani náklad. */
-    INTERBANK;
+    INTERBANK,
+    /** Kúpa alebo predaj akcií na burze (aj primárna ponuka hráčskej firmy). */
+    SHARE_TRADE,
+    /** Vklad klienta do fondu. */
+    FUND_INVEST,
+    /** Výber z fondu. */
+    FUND_REDEEM,
+    /** Denné vyrovnanie hodnoty fondu s trhom (zisk alebo strata klientov). */
+    FUND_SETTLEMENT,
+    /** Poplatok fondu (vstupný, správa, z výnosu, výstupný): tržba investičnej spoločnosti. */
+    FUND_FEE,
+    /** Poplatok za vstup firmy na burzu (mestu). */
+    LISTING_FEE;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

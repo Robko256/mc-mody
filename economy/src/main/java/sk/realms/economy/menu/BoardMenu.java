@@ -18,6 +18,7 @@ import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.MarketRules;
 import sk.realms.economy.net.BoardSnapshot;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.InvestService;
 import sk.realms.economy.world.MarketService;
 
 /** Menu mestskej nástenky: len čítanie verejných údajov (cenník, sadzba CB). Prepínanie záložiek a výber tovaru je na klientovi. */
@@ -64,9 +65,15 @@ public class BoardMenu extends AbstractContainerMenu {
         int previous = rates.size() >= 2 ? rates.get(rates.size() - 2).rateBps() : EconomyConfig.baseRateBps();
         long rateDay = rates.isEmpty() ? 0 : rates.getLast().day();
         long inflation = rates.isEmpty() ? market.inflationBps(EconomyConfig.periodDays()) : rates.getLast().inflationBps();
+        List<BoardSnapshot.News> news = new ArrayList<>();
+        for (var e : InvestService.news(state, EconomyService.day(sp.level().getServer()), 8)) {
+            boolean sector = e.type().equals("exchange_hint");
+            news.add(new BoardSnapshot.News(e.gameDay(), e.type(), e.data().getOrDefault(sector ? "sector" : "name", ""), e.amount(),
+                    Integer.parseInt(e.data().getOrDefault("text", "0"))));
+        }
         return new BoardSnapshot(containerId, Math.max(EconomyService.day(sp.level().getServer()), state.lastProcessedDay()), MarketMenu.goodRows(market, rules, ""), history,
                 cb.baseRateBps(), rates.isEmpty() ? cb.baseRateBps() : previous, rateDay, inflation, EconomyConfig.rateRules().targetBps(),
-                EconomyConfig.periodDays(), basket, rates);
+                EconomyConfig.periodDays(), basket, rates, news);
     }
 
     @Override

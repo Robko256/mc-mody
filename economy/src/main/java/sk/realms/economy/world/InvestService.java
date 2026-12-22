@@ -1,0 +1,249 @@
+package sk.realms.economy.world;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import sk.realms.economy.config.BurzaConfig;
+import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.config.NpcConfig;
+import sk.realms.economy.core.EconomicEvent;
+import sk.realms.economy.core.EconomyState;
+import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyRefusal;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.invest.Fund;
+import sk.realms.economy.invest.FundType;
+import sk.realms.economy.invest.InvestMarket;
+import sk.realms.economy.invest.InvestRules;
+import sk.realms.economy.invest.Listing;
+import sk.realms.economy.invest.Shock;
+import sk.realms.economy.menu.ExchangeMenu;
+import sk.realms.economy.net.ExchangeRequest;
+import sk.realms.economy.net.ExchangeSnapshot;
+import sk.realms.economy.npc.FirmStyle;
+import sk.realms.economy.npc.NpcEconomy;
+import sk.realms.economy.npc.Sector;
+
+/** Burza a fondy na serveri: denná dávka po NPC ekonomike, akcie hráča s overením a prehľad pre obrazovku. */
+public final class InvestService {
+    private InvestService() {
+    }
+
+    public static InvestMarket market(MinecraftServer server) {
+        return InvestSavedData.get(server).state();
+    }
+
+    public static long lastDay(MinecraftServer server) {
+        return market(server).lastDay;
+    }
+
+    /** Napojí burzu na mesto a register: udalosti menia dopyt, firmy na burze majú obmedzený výber a zatvorenie. */
+    static void wire(InvestMarket market, EconomyState state, NpcEconomy city) {
+        state.companies().setListed(market.listings::containsKey);
+        city.setDemandShock(sector -> market.demandBps(sector, city.lastProcessedDay() + 1));
+    }
+
+    /** Pred NPC ekonomikou: napojenie (lacné, len odkazy). */
+    static void beforeTick(MinecraftServer server, EconomyState state) {
+        wire(market(server), state, NpcSavedData.get(server).state().city());
+    }
+
+    static void tick(MinecraftServer server, EconomySavedData economy, long day) {
+        InvestSavedData data = InvestSavedData.get(server);
+        NpcEconomy city = NpcSavedData.get(server).state().city();
+        if (!NpcConfig.enabled() || data.state().lastDay >= day || city.lastProcessedDay() < day) return;
+        advance(data.state(), economy.state(), city, day);
+        data.setDirty();
+        economy.setDirty();
+        NpcSavedData.get(server).setDirty();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.containerMenu instanceof ExchangeMenu menu) menu.refreshIfNewDay(p);
+        }
+    }
+
+    /** Jeden deň burzy (aj pre testy a scenár snímok). */
+    public static void advance(InvestMarket market, EconomyState state, NpcEconomy city, long day) {
+        wire(market, state, city);
+        market.onNewDay(ctx(state, city, day));
+    }
+
+    private static InvestMarket.Ctx ctx(EconomyState state, NpcEconomy city, long day) {
+        return new InvestMarket.Ctx(state.ledger(), state.events(), state.companies(), city, BurzaConfig.rules(),
+                state.centralBank().baseRateBps(), state.market().inflationBps(EconomyConfig.periodDays()), day);
+    }
+
+    private static InvestMarket.Ctx ctx(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
+        EconomyState state = EconomyService.state(server);
+        state.companies().setRules(EconomyConfig.companyRules());
+        return ctx(state, NpcSavedData.get(server).state().city(),
+                Math.max(EconomyService.day(server), lastDay(server)));
+    }
+
+    private static void dirty(MinecraftServer server) {
+        InvestSavedData.get(server).setDirty();
+        EconomySavedData.get(server).setDirty();
+        NpcSavedData.get(server).setDirty();
+    }
+
+    // ---------------------------------------------------------------- akcie hráča
+
+    public static EconomyService.Outcome handle(ServerPlayer p, ExchangeRequest r) {
+        MinecraftServer server = p.level().getServer();
+        InvestMarket market = market(server);
+        InvestMarket.Ctx c = ctx(p);
+        String account = EconomyService.account(p).id();
+        String owner = p.getUUID().toString();
+        InvestMarket.ensureAccounts(c.ledger(), c.day());
+        InvestMarket.Result result = switch (r.action()) {
+            case ExchangeRequest.BUY -> market.buy(c, account, r.id(), r.amount());
+            case ExchangeRequest.SELL -> market.sell(c, account, r.id(), r.amount());
+            case ExchangeRequest.INVEST -> market.invest(c, account, r.id(), r.amount());
+            case ExchangeRequest.REDEEM -> market.redeem(c, account, r.id(), r.amount());
+            case ExchangeRequest.LIST -> market.list(c, account, owner, r.id(), r.amount());
+            case ExchangeRequest.DIVIDEND -> market.dividend(c, owner, r.id(), r.amount());
+            case ExchangeRequest.DELIST -> market.delist(c, account, owner, r.id());
+            case ExchangeRequest.CREATE_FUND -> r.a() < FundType.values().length
+                    ? market.createFund(c, owner, r.id(), FundType.values()[r.a()]) : null;
+            case ExchangeRequest.SET_FUND, ExchangeRequest.PICK -> setFund(p, market, r);
+            default -> null;
+        };
+        if (result == null) return null;
+        dirty(server);
+        String key = result.ok() ? "realms_economy.exchange.msg." + MESSAGES[r.action()] : result.refusal().translationKey();
+        return new EconomyService.Outcome(result.ok(), key, result.amount(), 0);
+    }
+
+    private static final String[] MESSAGES = {"bought", "sold", "invested", "redeemed", "listed", "dividend", "delisted", "fund_created",
+            "fund_set", "fund_set"};
+
+    private static InvestMarket.Result setFund(ServerPlayer p, InvestMarket market, ExchangeRequest r) {
+        Fund f = market.fund(r.id());
+        if (f == null) return new InvestMarket.Result(InvestMarket.Refusal.NOT_FOUND, 0);
+        if (f.companyId.isEmpty() || CompanyService.owned(p, f.companyId).filter(Company::active).isEmpty()) {
+            return new InvestMarket.Result(InvestMarket.Refusal.NOT_OWNER, 0);
+        }
+        int v = (int) Math.max(-1, Math.min(10_000, r.amount()));
+        if (r.action() == ExchangeRequest.PICK) {
+            if (!market.listings.containsKey(r.target())) return new InvestMarket.Result(InvestMarket.Refusal.NOT_FOUND, 0);
+            if (!f.picks.remove(r.target())) f.picks.add(r.target());
+            f.wholeMarket = false;
+        } else {
+            switch (r.a()) {
+                case 0 -> f.entryBps = v;
+                case 1 -> f.manageBps = v;
+                case 2 -> f.perfBps = v;
+                case 3 -> f.exitBps = v;
+                case 4 -> f.mix = v;
+                case 5 -> f.mixStocks = v;
+                case 6 -> f.hedge = v > 0;
+                case 7 -> {
+                    f.wholeMarket = v > 0;
+                    if (f.wholeMarket) f.picks.clear();
+                }
+                case 8 -> {
+                    f.sector = v < Sector.values().length ? v : -1;
+                    rule(f);
+                }
+                case 9 -> {
+                    f.style = v < FirmStyle.values().length ? v : -1;
+                    rule(f);
+                }
+                case 10 -> {
+                    f.top = v;
+                    rule(f);
+                }
+                default -> {
+                    return null;
+                }
+            }
+        }
+        InvestMarket.clamp(f);
+        return new InvestMarket.Result(InvestMarket.Refusal.NONE, 0);
+    }
+
+    /** Zmena pravidla výberu vypne celý trh aj ručný výber. */
+    private static void rule(Fund f) {
+        f.wholeMarket = false;
+        f.picks.clear();
+    }
+
+    // ---------------------------------------------------------------- právna forma a imanie (register firiem)
+
+    public static EconomyService.Outcome changeForm(ServerPlayer p, String companyId, LegalForm next) {
+        if (CompanyService.owned(p, companyId).isEmpty()) return CompanyService.refused(CompanyRefusal.NOT_OWNER);
+        InvestMarket.Ctx c = ctx(p);
+        var r = c.companies().changeForm(companyId, next, EconomyService.account(p).id(), c.day(), c.day() * EconomyService.TICKS_PER_DAY);
+        dirty(p.level().getServer());
+        return r.ok() ? CompanyService.ok("realms_economy.company.msg.form_changed", 0) : CompanyService.refused(r.refusal());
+    }
+
+    public static EconomyService.Outcome raiseCapital(ServerPlayer p, String companyId, long amount) {
+        if (CompanyService.owned(p, companyId).isEmpty()) return CompanyService.refused(CompanyRefusal.NOT_OWNER);
+        InvestMarket.Ctx c = ctx(p);
+        var r = c.companies().raiseCapital(companyId, EconomyService.account(p).id(), amount, null, c.day(), c.day() * EconomyService.TICKS_PER_DAY);
+        dirty(p.level().getServer());
+        return r.ok() ? CompanyService.ok("realms_economy.company.msg.capital_raised", amount) : CompanyService.refused(r.refusal());
+    }
+
+    // ---------------------------------------------------------------- prehľad
+
+    public static ExchangeSnapshot.View view(ServerPlayer p, EconomyService.Outcome outcome) {
+        InvestMarket market = market(p.level().getServer());
+        InvestMarket.Ctx c = ctx(p);
+        InvestRules rules = c.rules();
+        String account = EconomyService.account(p).id();
+        ExchangeSnapshot.View v = new ExchangeSnapshot.View();
+        v.day = c.day();
+        v.balance = c.ledger().balance(account);
+        v.spreadBps = rules.spreadBps();
+        v.listingFee = rules.listingFee();
+        v.listingCapital = rules.listingMinCapital();
+        v.listingReports = rules.listingReports();
+        v.listingProfitable = rules.listingProfitable();
+        v.listingFloatBps = rules.listingMinFloatBps();
+        Shock crisis = market.crisis(c.day());
+        v.crisisBps = crisis == null ? 0 : crisis.effectBps();
+        v.index.addAll(market.index);
+        for (Listing l : market.listings.values()) {
+            v.stocks.add(new ExchangeSnapshot.Stock(l.id, l.npc, l.name, l.sector.ordinal(), l.style.ordinal(), l.price, l.changeBps(),
+                    l.changeBps(7), List.copyOf(l.history), List.copyOf(l.profits), l.debt, l.dividend, l.halted,
+                    market.shares(c, l, InvestMarket.MARKET_ACCOUNT), market.shares(c, l, account), l.costs.getOrDefault(account, 0L)));
+        }
+        for (Fund f : market.funds.values()) {
+            Company co = f.companyId.isEmpty() ? null : c.companies().company(f.companyId).orElse(null);
+            Fund.Holding h = f.holders.get(account);
+            boolean mine = co != null && co.active() && co.ownedBy(OwnerKind.PLAYER, p.getUUID().toString());
+            v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
+                    market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
+                    f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks)));
+        }
+        for (Company co : CompanyService.companiesOf(p)) {
+            boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;
+            if (!co.active()) continue;
+            Listing l = market.listings.get(co.id());
+            v.firms.add(new ExchangeSnapshot.Firm(co.id(), co.name(), co.form() == LegalForm.JOINT_STOCK, investment, co.capital(),
+                    c.ledger().balance(co.accountId()), c.companies().profits(co.id()), l != null,
+                    l != null ? 0 : market.listingCheck(c, co.id()).ordinal(),
+                    l != null ? l.price * Listing.SHARES / 100 : market.estimate(c, co) * Listing.SHARES / 100,
+                    l == null ? 0 : market.shares(c, l, account)));
+        }
+        if (outcome != null) {
+            v.message = outcome.messageKey();
+            v.messageAmount = outcome.amount();
+            v.messageOk = outcome.ok();
+        }
+        return v;
+    }
+
+    /** Správy z burzy pre nástenku: náznaky, krízy, vstupy, dividendy a nové fondy za posledných 14 dní, najnovšie prvé. */
+    public static List<EconomicEvent> news(EconomyState state, long day, int max) {
+        return state.events().recent(max, e -> e.gameDay() >= day - 14 && NEWS.contains(e.type()));
+    }
+
+    private static final java.util.Set<String> NEWS = java.util.Set.of("exchange_hint", "exchange_crisis", "exchange_boom",
+            "exchange_listed", "exchange_delisted", "exchange_dividend", "fund_opened");
+}

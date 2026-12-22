@@ -1,0 +1,54 @@
+package sk.realms.economy.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+import sk.realms.economy.invest.InvestRules;
+
+/**
+ * Nastavenia burzy a fondov (súbor {@code serverconfig/realms_economy-burza.toml} vo svete). Podmienky vstupu na
+ * burzu bude neskôr určovať vláda (Governance); dovtedy ich drží tento súbor.
+ */
+public final class BurzaConfig {
+    public static final ModConfigSpec SPEC;
+    private static final ModConfigSpec.IntValue SPREAD;
+    private static final ModConfigSpec.IntValue EVENT_CHANCE;
+    private static final ModConfigSpec.IntValue CRISIS_CHANCE;
+    private static final ModConfigSpec.IntValue MARKET_HOLD;
+    private static final ModConfigSpec.LongValue LISTING_FEE;
+    private static final ModConfigSpec.LongValue LISTING_CAPITAL;
+    private static final ModConfigSpec.IntValue LISTING_REPORTS;
+    private static final ModConfigSpec.IntValue LISTING_PROFITABLE;
+    private static final ModConfigSpec.IntValue LISTING_FLOAT;
+    private static final ModConfigSpec.IntValue RATE_DAYS;
+
+    static {
+        InvestRules d = InvestRules.DEFAULTS;
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        b.comment("Burza: ceny akcií sa prepočítajú raz za herný deň. Sadzby v bázických bodoch (100 = 1 %).").push("market");
+        SPREAD = b.comment("Rozpätie burzy na každú stranu (nákup drahšie, predaj lacnejšie).").defineInRange("spread_bps", d.spreadBps(), 0, 1_000);
+        EVENT_CHANCE = b.comment("Šanca udalosti v sektore za deň.").defineInRange("event_chance_bps", d.eventChanceBps(), 0, 10_000);
+        CRISIS_CHANCE = b.comment("Šanca krízy alebo rozmachu celého trhu za deň.").defineInRange("crisis_chance_bps", d.crisisChanceBps(), 0, 10_000);
+        MARKET_HOLD = b.comment("Podiel NPC firmy, ktorý sa pri zápise dá na burzu (nový svet).").defineInRange("market_hold_bps", d.marketHoldBps(), 0, 10_000);
+        b.pop();
+        b.comment("Podmienky vstupu hráčskej firmy na burzu (len a.s.).").push("listing");
+        LISTING_FEE = b.comment("Poplatok mestu v eurách.").defineInRange("fee", d.listingFee(), 0L, 1_000_000_000L);
+        LISTING_CAPITAL = b.comment("Najmenšie základné imanie v eurách.").defineInRange("min_capital", d.listingMinCapital(), 0L, 1_000_000_000L);
+        LISTING_REPORTS = b.comment("Koľko posledných týždenných výkazov sa posudzuje.").defineInRange("reports", d.listingReports(), 0, 4);
+        LISTING_PROFITABLE = b.comment("Koľko z nich musí byť ziskových.").defineInRange("profitable", d.listingProfitable(), 0, 4);
+        LISTING_FLOAT = b.comment("Najmenší podiel akcií v predaji.").defineInRange("min_float_bps", d.listingMinFloatBps(), 10, 10_000);
+        b.pop();
+        b.comment("Fondy").push("funds");
+        RATE_DAYS = b.comment("Sadzba centrálnej banky je výnos za toľkoto herných dní.").defineInRange("rate_days", d.rateDays(), 1, 365);
+        b.pop();
+        SPEC = b.build();
+    }
+
+    private BurzaConfig() {
+    }
+
+    /** Pravidlá z configu (bez načítaného configu predvolené). */
+    public static InvestRules rules() {
+        if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
+        return new InvestRules(SPREAD.get(), EVENT_CHANCE.get(), CRISIS_CHANCE.get(), MARKET_HOLD.get(), LISTING_FEE.get(),
+                LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get());
+    }
+}

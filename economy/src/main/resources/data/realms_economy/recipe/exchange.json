@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:bell",
+    "G": "minecraft:gold_ingot",
+    "K": "minecraft:book",
+    "C": "minecraft:green_wool",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "GBG",
+    "KCK",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_economy:exchange"
+  }
+}

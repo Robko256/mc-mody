@@ -34,6 +34,73 @@ import sk.realms.economy.core.TxType;
 public final class CompanyRegistry implements CompanyApi {
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N} .&'-]{3,32}");
     private static final int REQUEST_MEMORY = 1_024;
+    public static final int PROFIT_HISTORY = 4;
+
+    /** Firmy na burze: výber zisku nahrádza dividenda a zatvoriť sa dá až po stiahnutí z burzy. */
+    private java.util.function.Predicate<String> listed = id -> false;
+
+    public void setListed(java.util.function.Predicate<String> f) { listed = f == null ? id -> false : f; }
+
+    public boolean listed(String companyId) { return listed.test(companyId); }
+
+    public List<Long> profits(String companyId) {
+        Book b = books.get(companyId);
+        return b == null ? List.of() : List.copyOf(b.profits);
+    }
+
+    /** Poplatky za zmenu právnej formy (schválené 22.12.2026). */
+    public static final long FORM_FEE = 150;
+    public static final long FORM_FEE_JOINT_STOCK = 1_000;
+
+    public static long formFee(LegalForm next) { return next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE; }
+
+    /** Smie sa firma typu {@code type} zmeniť z {@code from} na {@code next}? (Nahor, medzi s.r.o., alebo a.s. → s.r.o.) */
+    public static boolean canChange(CompanyType type, LegalForm from, LegalForm next) {
+        return next != null && next != from && type.allows(next) && next != LegalForm.SOLE_TRADER;
+    }
+
+    /** Koľko vlastník zaplatí pri zmene formy: poplatok a doplatok imania na minimum novej formy. */
+    public long formChangeCost(Company c, LegalForm next) {
+        return formFee(next) + Math.max(0, rules.minCapital(c.type(), next) - c.capital());
+    }
+
+    /**
+     * Zmena právnej formy: hore (živnosť → s.r.o. → a.s.) vždy, keď ju typ dovoľuje; dole len a.s. → s.r.o.
+     * mimo burzy. Späť na živnosť sa nedá. Prenáša sa všetko (účet, meno, zamestnanci, výsledky).
+     */
+    public CompanyResult changeForm(String companyId, LegalForm next, String fundingAccountId, long day, long time) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (!canChange(c.type(), c.form(), next)) {
+            return CompanyResult.refused(CompanyRefusal.FORM_NOT_ALLOWED);
+        }
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
+        long fee = formFee(next);
+        long topUp = Math.max(0, rules.minCapital(c.type(), next) - c.capital());
+        if (ledger.balance(fundingAccountId) < fee + topUp) return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
+        TxResult tx = ledger.transfer(TxType.REGISTRY_FEE, fundingAccountId, cityAccountId(c.cityId()), fee, "form:" + companyId, "", day, time);
+        if (topUp > 0) {
+            tx = ledger.transfer(TxType.COMPANY_CAPITAL, fundingAccountId, c.accountId(), topUp, "capital:" + companyId, "", day, time);
+        }
+        Company changed = c.withForm(next, c.capital() + topUp);
+        companies.put(companyId, changed);
+        events.record(day, "company_form_changed", EventVisibility.PUBLIC, c.accountId(), fee,
+                Map.of("company", companyId, "name", c.name(), "form", next.name()));
+        return CompanyResult.ok(changed, tx);
+    }
+
+    /** Zvýšenie základného imania: vlastník vloží peniaze a imanie v registri sa zvýši. */
+    public CompanyResult raiseCapital(String companyId, String fromAccountId, long amount, String requestId, long day, long time) {
+        CompanyResult r = deposit(companyId, fromAccountId, amount, requestId, day, time);
+        if (!r.ok() || r.tx() == null || r.tx().status() == TxResult.Status.DUPLICATE) return r;
+        Company c = companies.get(companyId);
+        Company changed = c.withForm(c.form(), c.capital() + amount);
+        companies.put(companyId, changed);
+        events.record(day, "company_capital_raised", EventVisibility.PUBLIC, c.accountId(), amount,
+                Map.of("company", companyId, "name", c.name()));
+        return CompanyResult.ok(changed, r.tx());
+    }
 
     /** Súčty jedného dňa na účte firmy. */
     public static final class DayTotals {
@@ -66,6 +133,8 @@ public final class CompanyRegistry implements CompanyApi {
         /** Platobné terminály banky, ktorých platby idú na účet firmy. */
         public final List<Long> terminals = new ArrayList<>();
         public CompanyReport lastReport;
+        /** Zisky posledných uzavretých výsledkov (najnovší posledný, najviac {@link #PROFIT_HISTORY}). */
+        public final List<Long> profits = new ArrayList<>();
     }
 
     private final Map<String, Company> companies = new LinkedHashMap<>();
@@ -293,6 +362,7 @@ public final class CompanyRegistry implements CompanyApi {
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (amount <= 0) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
         long floor = withdrawFloor(c);
         if (floor > 0 && ledger.balance(c.accountId()) - amount < floor) return CompanyResult.refused(CompanyRefusal.BANK_MINIMUM);
         TxResult tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, amount, "withdraw:" + companyId, requestId, day, time);
@@ -341,6 +411,7 @@ public final class CompanyRegistry implements CompanyApi {
         Company c = companies.get(companyId);
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
         Book openBook = books.get(companyId);
         settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ledger.balance(c.accountId());
@@ -425,6 +496,8 @@ public final class CompanyRegistry implements CompanyApi {
     private void closePeriod(Company c, Book book, long newDay) {
         CompanyReport report = buildReport(c.id(), book, book.periodStart, newDay - 1);
         book.lastReport = report;
+        book.profits.add(report.profit());
+        while (book.profits.size() > PROFIT_HISTORY) book.profits.remove(0);
         // Mzdy dňa newDay už patria do nového obdobia.
         DayTotals today = book.days.get(newDay);
         book.days.clear();

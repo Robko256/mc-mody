@@ -275,5 +275,36 @@
       "name": "Správa o výsledku"
     }
   ],
-  "gui:player_bank_atm": "EC-GUI10"
+  "gui:player_bank_atm": "EC-GUI10",
+  "block:exchange": "EC-B10",
+  "gui:exchange": "EC-GUI11",
+  "gui:exchange:regions": [
+    {
+      "id": "A",
+      "name": "Akcie: zoznam firiem, graf, výkaz, kúpa a predaj"
+    },
+    {
+      "id": "B",
+      "name": "Fondy: riziko, poplatky, vklad a výber"
+    },
+    {
+      "id": "C",
+      "name": "Portfólio: hodnota, zisk, rozloženie peňazí"
+    },
+    {
+      "id": "D",
+      "name": "Moja firma: podmienky, vstup na burzu, dividenda"
+    },
+    {
+      "id": "E",
+      "name": "Moje fondy: poplatky, zloženie, výber firiem"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    }
+  ],
+  "mechanic:exchange": "EC-M07",
+  "mechanic:funds": "EC-M08",
+  "mechanic:legal_form": "EC-M09"
 }
