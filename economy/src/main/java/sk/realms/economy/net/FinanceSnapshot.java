@@ -90,6 +90,9 @@ public record FinanceSnapshot(int containerId, View view) implements CustomPacke
         public List<News> news = new ArrayList<>();
         public List<Shipment> shipments = new ArrayList<>();
         public int freightBps;
+        /** Dni cesty a mýto za voz pre každé mesto; most a nová cesta ich menia. */
+        public List<Integer> roadDays = new ArrayList<>();
+        public List<Long> tolls = new ArrayList<>();
         public int insuranceBps;
         public int lossBps;
     }

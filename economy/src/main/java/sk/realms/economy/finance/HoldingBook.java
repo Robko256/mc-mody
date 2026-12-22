@@ -68,6 +68,11 @@ public final class HoldingBook {
 
     public Map<String, Group> groups = new LinkedHashMap<>();
 
+    /** Prezrel nedávno účty dcéry audítor? Presun potom vyjde najavo skôr. */
+    private transient java.util.function.Predicate<String> audited;
+
+    public void setAudited(java.util.function.Predicate<String> f) { audited = f; }
+
     public Group group(String holdingId) { return groups.computeIfAbsent(holdingId, k -> new Group()); }
 
     // ---------------------------------------------------------------- skupina
@@ -197,7 +202,7 @@ public final class HoldingBook {
     }
 
     private void audit(Ctx c, String holdingId, String companyId, Daughter d) {
-        if (d.suspicion > 0 && d.siphonedTotal() > 0 && c.random().nextInt(100) < auditChance(c.rules(), d.suspicion)) {
+        if (d.suspicion > 0 && d.siphonedTotal() > 0 && c.random().nextInt(100) < (audited != null && audited.test(companyId) ? Math.min(95, auditChance(c.rules(), d.suspicion) * 2) : auditChance(c.rules(), d.suspicion))) {
             Company h = c.companies().company(holdingId).orElse(null);
             long back = d.siphonedTotal();
             long fine = back * c.rules().finePct() / 100;

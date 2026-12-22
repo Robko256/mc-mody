@@ -52,6 +52,16 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
     public record Takeover(String id, String bidder, long price, long until, List<Slice> owners, long mine, long buy, long cost, String ally, boolean asked, int help) {
     }
 
+    /** Dlhopis v ponuke, môj alebo vydaný mojou firmou; {@code word} = kto si požičal. */
+    public record Bond(long id, String word, String company, int grade, long asked, long raised, int rateBps, int days, long due, long next, long free, long until, long mine, int status, boolean late) { }
+
+    /** {@code bankBps} = úrok, za ktorý by firme na 28 dní požičala banka. */
+    public record Issuer(String id, int grade, long debt, boolean may, int bankBps) { }
+
+    public record Survey(String company, long amount, int rateBps, int days, long homes, long funds, String magnate, long magnateMoney) {
+        public long total() { return homes + funds + magnateMoney; }
+    }
+
     public static final class View {
         /** Otvorené z maklérskej knihy (obchody idú cez makléra na ďalší deň). */
         public boolean remote;
@@ -79,6 +89,13 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public List<Takeover> takeovers = new ArrayList<>();
         /** Od akého podielu musí kupujúci ponúknuť rovnakú cenu všetkým. */
         public int offerBps;
+
+        // ---- dlhopisy
+        public List<Bond> bonds = new ArrayList<>();
+        /** Moje firmy, ktoré môžu vydať dlhopisy, a záujem investorov o poslednú otázku. */
+        public List<Issuer> issuers = new ArrayList<>();
+        public Survey survey;
+        public long auditFee;
         public String message = "";
         public long messageAmount;
         public boolean messageOk;

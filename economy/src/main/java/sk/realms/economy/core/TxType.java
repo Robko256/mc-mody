@@ -99,7 +99,27 @@ public enum TxType {
     /** Papier, atrament a mestský náklad novín. */
     PRESS_COST,
     /** Zásah operátora cisárskou pečaťou: peniaze vydá alebo stiahne centrálna banka. */
-    OPERATOR;
+    OPERATOR,
+    /** Kúpa alebo predaj firmy private equity fondom. */
+    FUND_DEAL,
+    /** Náklady veľkého fondu: preverenie, rozhodnutia vo firmách, stavba a údržba. */
+    FUND_COST,
+    /** Výsledok firiem vo fonde za týždeň. */
+    FUND_INCOME,
+    /** Mýto za voz na novej ceste alebo moste. */
+    TOLL,
+    /** Predaj dlhopisov: investor → ten, kto si požičal. Nie je zisk. */
+    BOND_ISSUE,
+    /** Splatenie dlhopisov. Nie je náklad. */
+    BOND_REPAY,
+    /** Predaj zástavy exekútorom. */
+    PLEDGE_SALE,
+    /** Odmena exekútora. */
+    BAILIFF_FEE,
+    /** Audit účtov firmy. */
+    AUDIT_FEE,
+    /** Úplatok; v knihe ostane navždy. */
+    BRIBE;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

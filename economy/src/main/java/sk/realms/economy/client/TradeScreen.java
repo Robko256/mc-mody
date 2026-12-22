@@ -56,7 +56,7 @@ public class TradeScreen extends FinanceScreen {
 
     private static boolean storm(View v, int city) { return v.news.stream().anyMatch(n -> n.city() == city && n.good().isEmpty()); }
 
-    private static int daysTo(View v, int city) { return CITY[city].days + (storm(v, city) ? 1 : 0); }
+    private static int daysTo(View v, int city) { return v.roadDays.get(city) + (storm(v, city) ? 1 : 0); }
 
     private static long price(Good g, int city) { return TradeBook.unitPrice(g.base(), g.factor().get(city), g.pressure().get(city)); }
 
@@ -97,7 +97,7 @@ public class TradeScreen extends FinanceScreen {
         if (tab() != TAB_SEND || main == null) return;
         TradeBook.Quote q = quote(v);
         Firm f = at(v.firms, firm);
-        long now = q.freight() + q.insurance() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
+        long now = v.tolls.get(city) + q.freight() + q.insurance() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
         long n = amount();
         main.active = n > 0 && n <= 2_304 && f.balance() >= now && (!export || at(v.goods, good).stock() >= n);
     }
@@ -181,15 +181,17 @@ public class TradeScreen extends FinanceScreen {
         long n = Math.min(amount(), 2_304);
         // Predané doma by tovar vyniesol domácu cenu; dovezený sa dá doma predať. Porovnáva sa s ňou.
         long home = n * x.home();
-        long gain = export ? q.exportNet() - home : home - q.importCost();
+        long toll = n > 0 ? v.tolls.get(city) : 0;
+        long gain = (export ? q.exportNet() - home : home - q.importCost()) - toll;
         label(g, tr("against_home"), RX0, Ui.RTOP);
         big(g, signed(gain), Component.literal(in(q.days())), 33, tone(gain));
         right(g, tr(export ? "sale" : "purchase", n, money(price(x, city))), signed(export ? q.goods() : -q.goods()), 58, Ui.INK);
-        right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), 70, Ui.INK);
-        right(g, tr("bank_fee"), minus(q.bank()), 82, Ui.INK);
-        right(g, tr("cargo"), minus(q.insurance()), 94, Ui.INK);
+        right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), toll > 0 ? 68 : 70, Ui.INK);
+        right(g, tr("bank_fee"), minus(q.bank()), toll > 0 ? 78 : 82, Ui.INK);
+        right(g, tr("cargo"), minus(q.insurance()), toll > 0 ? 88 : 94, Ui.INK);
+        if (toll > 0) right(g, tr("toll"), minus(toll), 98, Ui.INK);
         Ui.rule(g, RX0, RX1, 109);
-        right(g, tr(export ? "net" : "cost"), money(export ? q.exportNet() : q.importCost()), 114, Ui.INK);
+        right(g, tr(export ? "net" : "cost"), money(export ? q.exportNet() - toll : q.importCost() + toll), 114, Ui.INK);
         right(g, tr("at_home"), money(home), 126, Ui.INK);
         Ui.rule(g, RX0, RX1, 141);
         List<Shipment> on = v.shipments.stream().filter(s -> s.status() == TradeBook.TRAVELLING).toList();
@@ -252,7 +254,7 @@ public class TradeScreen extends FinanceScreen {
         }
         int hx = x0 + 38, hy = y0 + 126;
         int[][] at = {{x0 + 124, y0 + 92}, {x0 + 50, y0 + 46}};
-        for (int[] c : at) road(g, hx, hy, c[0], c[1]);
+        for (int i = 0; i < 2; i++) road(g, hx, hy, at[i][0], at[i][1], v.roadDays.get(i) < CITY[i].days);
         town(g, at[1][0], at[1][1], 0xFF46587A, cityName(1).getString() + " · " + days(daysTo(v, 1)), -30);
         town(g, at[0][0], at[0][1], 0xFF2F7A86, cityName(0).getString() + " · " + days(daysTo(v, 0)), -34);
         town(g, hx, hy, 0xFF8C3A2E, tr("my_town").getString(), 4);
@@ -265,7 +267,19 @@ public class TradeScreen extends FinanceScreen {
         for (int i = 0; i < 2; i++) if (storm(v, i)) Ui.text(g, font, tr("storm_mark"), at[i][0] - 14, at[i][1] + 4, 60, Ui.RED);
     }
 
-    private void road(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+    private void road(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, boolean built) {
+        if (built) {
+            // Postavená cesta alebo most: plná čiara so závorou v polovici.
+            for (int i = 0; i <= 120; i++) {
+                int x = x0 + (x1 - x0) * i / 120, y = y0 + (y1 - y0) * i / 120;
+                g.fill(x - 2, y - 2, x + 3, y + 2, 0xFF8A7A5E);
+                g.fill(x - 1, y - 1, x + 2, y + 1, 0xFFF0E4C6);
+            }
+            int mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+            g.fill(mx - 8, my - 8, mx - 5, my + 4, Ui.INK);
+            for (int i = 0; i < 4; i++) g.fill(mx - 5 + i * 4, my - 6, mx - 1 + i * 4, my - 3, i % 2 == 0 ? Ui.STAMP : 0xFFFBF2DA);
+            return;
+        }
         for (int i = 0; i <= 20; i += 2) {
             int x = x0 + (x1 - x0) * i / 20, y = y0 + (y1 - y0) * i / 20;
             g.fill(x - 1, y - 1, x + 2, y + 1, Ui.STAMP);

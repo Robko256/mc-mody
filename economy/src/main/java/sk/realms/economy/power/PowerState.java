@@ -20,6 +20,12 @@ public final class PowerState {
 
     private transient CommerceState commerce;
     private transient FinanceState finance;
+    private transient sk.realms.economy.capital.CapitalState capital;
+
+    /** Veľké fondy a dlhy (míľnik 5); pečať mení aj ich čísla. */
+    public sk.realms.economy.capital.CapitalState capital() { return capital; }
+
+    public void setCapital(sk.realms.economy.capital.CapitalState c) { capital = c; }
 
     public FinanceState finance() { return finance; }
     public ShopBook shops() { return commerce.shops; }

@@ -60,6 +60,15 @@ public final class CreditBook {
     /** Kde visí list s upomienkou: úver → {@code dim|x|y|z}. */
     public Map<Long, String> posted = new LinkedHashMap<>();
 
+    /** Exekútor, ktorý predáva zástavu, si z nej berie odmenu (docs/economy/35). */
+    public interface Bailiff {
+        void sold(Ctx c, Loan l, String from, long got);
+    }
+
+    private transient Bailiff bailiff;
+
+    public void setBailiff(Bailiff b) { bailiff = b; }
+
     // ---------------------------------------------------------------- register
 
     public Entry entry(String account) { return entries.get(account); }
@@ -365,6 +374,11 @@ public final class CreditBook {
             if (!r.ok()) c.invest().transfer(c.investCtx(), l.pledge, l.pledgeAccount(), bank.accountId(), l.pledgeUnits);
             long money = c.ledger().balance(l.pledgeAccount());
             if (money > 0 && c.pay(TxType.TRANSFER, l.pledgeAccount(), bank.accountId(), money, "pledge " + l.id)) got += money;
+        }
+        if (bailiff != null && got > 0) {
+            long before = c.ledger().balance(bank.accountId());
+            bailiff.sold(c, l, bank.accountId(), got);
+            got -= before - c.ledger().balance(bank.accountId());
         }
         l.pledgeUnits = 0;
         l.status = Loan.RECOVERY;

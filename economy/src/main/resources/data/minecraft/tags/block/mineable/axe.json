@@ -20,6 +20,10 @@
     "realms_economy:news_stand",
     "realms_economy:poster_board",
     "realms_economy:dovecote",
-    "realms_economy:chess_table"
+    "realms_economy:chess_table",
+    "realms_economy:fund_hourglass",
+    "realms_economy:fund_scales",
+    "realms_economy:toll_gate",
+    "realms_economy:office_desk"
   ]
 }

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"realms_economy:block/bailiff_seal_0"},"facing=east":{"model":"realms_economy:block/bailiff_seal_0","y":90},"facing=south":{"model":"realms_economy:block/bailiff_seal_0","y":180},"facing=west":{"model":"realms_economy:block/bailiff_seal_0","y":270}}}

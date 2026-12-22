@@ -1,6 +1,6 @@
 # 34 – Fáza 2, míľnik 4: noviny, magnáti, postavenie a cisárska pečať
 
-**Stav 22. 12. 2026: naprogramované, čaká na schválenie náhľadu.** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md). Čísla sú v `realms_economy-noviny.toml`, ladia sa až v audite.
+**Stav 22. 12. 2026: schválené zakladateľom a v main (PR #21).** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md). Čísla sú v `realms_economy-noviny.toml`, ladia sa až v audite.
 
 ## Čo pribudlo
 | Vec | V hre | Kód |

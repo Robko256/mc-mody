@@ -42,6 +42,7 @@ public final class RealmsEconomy {
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.FinanceConfig.SPEC, MODID + "-financie.toml");
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.CommerceConfig.SPEC, MODID + "-obchod.toml");
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.PowerConfig.SPEC, MODID + "-noviny.toml");
+        container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.CapitalConfig.SPEC, MODID + "-fondy.toml");
         modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, EconomyConfig::onLoad);
         EconomyContent.register(modBus);
         sk.realms.economy.content.CompanyContent.register(modBus);
@@ -49,6 +50,7 @@ public final class RealmsEconomy {
         sk.realms.economy.content.FinanceContent.register(modBus);
         sk.realms.economy.content.CommerceContent.register(modBus);
         sk.realms.economy.content.PowerContent.register(modBus);
+        sk.realms.economy.content.CapitalContent.register(modBus);
         sk.realms.economy.world.FinanceWorld.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PowerService.register(NeoForge.EVENT_BUS);
         DevContent.register(modBus);
@@ -63,6 +65,7 @@ public final class RealmsEconomy {
         sk.realms.economy.dev.FinanceGameTests.register(modBus);
         sk.realms.economy.dev.CommerceGameTests.register(modBus);
         sk.realms.economy.dev.PowerGameTests.register(modBus);
+        sk.realms.economy.dev.CapitalGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

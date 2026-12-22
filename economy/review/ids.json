@@ -360,5 +360,20 @@
   "mechanic:press": "EC-M11",
   "mechanic:magnates": "EC-M12",
   "mechanic:takeover": "EC-M13",
-  "mechanic:seal": "EC-M14"
+  "mechanic:seal": "EC-M14",
+  "gui:equity": "EC-GUI27",
+  "gui:hedge": "EC-GUI28",
+  "gui:infra": "EC-GUI29",
+  "gui:lender": "EC-GUI30",
+  "gui:bailiff": "EC-GUI31",
+  "gui:audit": "EC-GUI32",
+  "gui:service": "EC-GUI33",
+  "block:fund_hourglass": "EC-B27",
+  "block:fund_scales": "EC-B28",
+  "block:toll_gate": "EC-B29",
+  "block:office_desk": "EC-B30",
+  "block:bailiff_seal": "EC-B31",
+  "item:bond": "EC-P09",
+  "mechanic:bonds": "EC-M15",
+  "mechanic:traces": "EC-M16"
 }
