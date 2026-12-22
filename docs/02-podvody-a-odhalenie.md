@@ -20,7 +20,7 @@ Mody majú časom uniesť korupciu, podvádzanie a podobné praktiky. Hra ukazuj
 |---|---|---|
 | Economy | tunelovanie holdingu, skrášlené výkazy, zneužitie informácií na burze, pyramídový fond | audítor, centrálna banka, noviny |
 | Civilization | predražená stavba, horší materiál, čierna práca | stavebný dozor, obyvatelia |
-| Governance | úplatok, zákazka pre známeho, daňový únik | súd, opozícia, noviny |
+| [Governance](governance/01-design.md) (kap. 8) | úplatok, zákazka pre známeho, daňový únik | súd, opozícia, noviny |
 | Religion | zneužitie darov | veriaci, rada |
 | Maritime | pašovanie, poistený a schválne potopený náklad | prístavná stráž, poisťovňa |
 | Magic | falošné artefakty | cech |

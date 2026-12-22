@@ -336,5 +336,12 @@
   "block:trade_board": "EC-B15",
   "block:trade_cart": "EC-B16",
   "block:trade_signpost": "EC-B17",
-  "block:insurance_plaque": "EC-B18"
+  "block:insurance_plaque": "EC-B18",
+  "gui:shop": "EC-GUI18",
+  "gui:marketplace": "EC-GUI19",
+  "gui:forward": "EC-GUI20",
+  "gui:deal": "EC-GUI21",
+  "block:shop_counter": "EC-B19",
+  "block:market_gate": "EC-B20",
+  "block:contract_table": "EC-B21"
 }

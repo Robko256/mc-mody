@@ -1,6 +1,6 @@
 # 32 – Zvyšok Economy: návrhy (fáza 3 a odložené veci)
 
-**Stav 22. 12. 2026, 19:00: míľnik 3 (firmy a trh) SCHVÁLENÝ zakladateľom so zmenou „zákazníci nevyberajú len podľa ceny“. Míľniky 4 a 5 upravené podľa jeho pripomienok, čakajú na schválenie. Nič nie je naprogramované.** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
+**Stav 22. 12. 2026: míľnik 3 (firmy a trh) schválený so zmenou „zákazníci nevyberajú len podľa ceny“ a naprogramovaný, pravidlá sú v [33](33-faza-2-milnik-3.md). Míľniky 4 a 5 upravené podľa pripomienok zakladateľa, čakajú na schválenie a nie sú naprogramované.** Čísla na obrazovkách sú ukážkové, ladia sa v audite. Kde sa tento dokument líši od [14](14-investicna-spolocnost.md), [16](16-npc-ekonomika.md), [18](18-imperator.md) a [19](19-vydavatelstvo.md), platí tento.
 
 ## Dohodnuté so zakladateľom (22. 12.)
 1. **Cena nesmie byť jediný dôvod nákupu.** Hra učí postaviť firmu tak, aby k nej ľudia chodili aj pri vyššej cene a aby si tú cenu obhájila. Platí pre všetky firmy vrátane novín (najčítanejšie a najrozšírenejšie noviny môžu stáť viac). Hra hráčovi neradí zlacniť.
@@ -66,4 +66,4 @@ Rovnaký princíp ako výber banky v [16](16-npc-ekonomika.md): trhové podiely,
 - Budova CB ostáva odložená.
 
 ## Ukážka
-Náhľad: https://claude.ai/artifact/938cCujf9k3eS98Rrh52DY. `python3 tools/art/concept_m3.py .` (modely a scény, pomôcky v `concept_kit.py`) a `REVIEW_SCENE=navrhy3 tools/review/capture.sh economy sk_sk`. Obrazovky kreslí `client/review/RestConceptScreen` (len snímky), nové vzhľady v `Skin`: PRESS, INFLUENCE, SHOP (FX a scéna zmenárne počkajú na Governance). Vetva je len ukážka a do main sa nezlučuje celá.
+Náhľad: https://claude.ai/artifact/938cCujf9k3eS98Rrh52DY. Skripty ukážky nie sú v repozitári, sú v úložisku projektu `economy/navrhy-zvysok/kod/`.
