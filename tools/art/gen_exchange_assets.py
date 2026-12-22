@@ -21,7 +21,7 @@ def blockstate(root):
             model = {5: "exchange_left", 7: "exchange_center", 9: "exchange_right"}.get(part, "exchange_part")
             variants[f"facing={facing},part={part}"] = {"model": f"realms_economy:block/{model}", **({"y": y} if y else {})}
     (root / RES / "blockstates/exchange.json").write_text(json.dumps({"variants": variants}, indent=2) + "\n")
-    part = {"textures": {"particle": "realms_economy:block/exchange_left"}, "elements": []}
+    part = {"texture_size": [128, 128], "textures": {"particle": "realms_economy:block/exchange_left"}, "elements": []}
     (root / RES / "models/block/exchange_part.json").write_text(json.dumps(part, indent=2) + "\n")
 
 

@@ -1,4 +1,8 @@
 {
+  "texture_size": [
+    128,
+    128
+  ],
   "textures": {
     "particle": "realms_economy:block/exchange_left"
   },
