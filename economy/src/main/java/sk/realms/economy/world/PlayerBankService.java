@@ -63,6 +63,7 @@ public final class PlayerBankService {
             }
         });
         registry.setWithdrawFloor(c -> {
+            if (c.type() == CompanyType.INSURANCE) return registry.rules().minCapitalInsurer();
             if (c.type() != CompanyType.BANK) return 0;
             NpcBank b = city.playerBankOf(c.id());
             long required = b == null ? 0 : city.requiredReserves(state.ledger(), rules, b.id());

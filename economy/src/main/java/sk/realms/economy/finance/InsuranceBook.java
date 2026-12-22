@@ -105,12 +105,18 @@ public final class InsuranceBook {
         /** Účet hráča, ktorý škodu spôsobil; poisťovňa ju od neho vymáha. */
         public String culprit = "";
         public long recovered;
+        /** Páska okolo škody ({@code dim|x|y|z}). */
+        public List<String> tape = new ArrayList<>();
     }
 
     public long nextId = 1;
     public Map<String, Insurer> insurers = new LinkedHashMap<>();
     public List<Policy> policies = new ArrayList<>();
     public List<Claim> claims = new ArrayList<>();
+    /** Rozpísané obhliadky hráčov (časti domu, ktoré ešte nie sú v zmluve). */
+    public Map<String, List<Zone>> drafts = new LinkedHashMap<>();
+    /** Vyplatené škody hráča; prirážka ide s ním aj do novej zmluvy a raz za 28 dní o jednu klesne. */
+    public Map<String, Integer> history = new LinkedHashMap<>();
 
     static void ensureAccounts(Ctx c) {
         c.ledger().openCreditAccount(CITY_ACCOUNT, "", "insurer.city", c.day());
@@ -197,6 +203,7 @@ public final class InsuranceBook {
         for (int i = 0; i < 7; i++) p.terms.set(i, t.get(i));
         p.terms.payout = t.payout;
         p.insurer = insurer;
+        p.claimsPaid = history.getOrDefault(owner, 0);
         ensureAccounts(c);
         long premium = premium(p);
         if (!collect(c, p, account, premium)) return Result.no(Refusal.FUNDS);
@@ -210,16 +217,40 @@ public final class InsuranceBook {
         return Result.ok(premium);
     }
 
+    /** Nová obhliadka po prestavbe: nahradí časť, s ktorou sa prekrýva. Vráti zmluvu, alebo {@code null}, ak sa nehodí. */
+    public Policy resurvey(Ctx c, String owner, Zone zone) {
+        for (Policy p : of(owner)) {
+            for (int i = 0; i < p.zones.size(); i++) {
+                Zone old = p.zones.get(i);
+                if (!old.overlaps(zone)) continue;
+                int at = i;
+                boolean open = claims.stream().anyMatch(k -> k.policy == p.id && k.zone == at && (k.status == NEW || k.status == REPAIRING));
+                boolean clash = policies.stream().flatMap(x -> x.zones.stream()).anyMatch(z -> z != old && z.overlaps(zone));
+                if (open || clash || zone.value - old.value > room(c, p.insurer)) return null;
+                p.zones.set(i, zone);
+                claims.removeIf(k -> k.policy == p.id && k.zone == at); // vybavené škody patrili starej obhliadke
+                return p;
+            }
+        }
+        return null;
+    }
+
     private boolean collect(Ctx c, Policy p, String account, long premium) {
         if (!c.pay(TxType.INSURANCE_PREMIUM, account, account(p.insurer), premium, "policy " + p.id)) return false;
-        earned(c, p.insurer, premium);
+        earned(c, p.insurer, premium, reinsured(c, p.insurer, account));
         return true;
     }
 
-    private void earned(Ctx c, String insurer, long premium) {
+    /** Zaisťovňa sa nepodieľa na zmluve, kde si majiteľ poisťuje dom sám u seba: ani poistným, ani škodou. */
+    private boolean reinsured(Ctx c, String insurer, String clientAccount) {
+        return insurer(insurer).terms.reinsured
+                && c.companies().company(insurer).filter(co -> !clientAccount.equals("player:" + co.owner())).isPresent();
+    }
+
+    private void earned(Ctx c, String insurer, long premium, boolean reinsured) {
         Insurer i = insurer(insurer);
         long own = premium;
-        if (i.terms.reinsured) {
+        if (reinsured) {
             long part = premium * REINSURANCE_PCT / 100;
             if (c.pay(TxType.INSURANCE_PREMIUM, account(insurer), REINSURER, part, "reinsurance")) own -= part;
         }
@@ -305,11 +336,12 @@ public final class InsuranceBook {
         long cover = total - own;
         String from = account(p.insurer);
         Insurer i = insurer(p.insurer);
-        if (!p.insurer.equals(CITY) && c.ledger().balance(from) + (i.terms.reinsured ? cover * REINSURANCE_PCT / 100 : 0) < cover) return Result.no(Refusal.INSURER_FUNDS);
+        boolean re = reinsured(c, p.insurer, account);
+        if (!p.insurer.equals(CITY) && c.ledger().balance(from) + (re ? cover * REINSURANCE_PCT / 100 : 0) < cover) return Result.no(Refusal.INSURER_FUNDS);
         String builders = money ? null : builders(c);
         if (!money && !c.pay(TxType.INSURANCE_CLAIM, account, builders, own, "claim " + k.id)) return Result.no(Refusal.FUNDS);
         long net = cover;
-        if (i.terms.reinsured) {
+        if (re) {
             long part = cover * REINSURANCE_PCT / 100;
             if (c.pay(TxType.INSURANCE_CLAIM, REINSURER, from, part, "reinsurance")) net -= part;
         }
@@ -318,12 +350,14 @@ public final class InsuranceBook {
         k.paid = cover;
         k.deductible = own;
         p.claimsPaid++;
+        history.merge(owner, 1, Integer::sum);
         if (money) {
             k.status = PAID;
             Zone z = p.zones.get(k.zone);
             for (int cell : k.cells) z.exclude(cell);
         } else {
             k.status = REPAIRING;
+            java.util.Collections.sort(k.cells); // stavbári idú zdola hore
         }
         if (!k.culprit.isEmpty() && c.ledger().hasAccount(k.culprit)) {
             long back = Math.min(cover, Math.max(0, c.ledger().balance(k.culprit)));
@@ -364,6 +398,11 @@ public final class InsuranceBook {
         }
         claims.removeIf(k -> k.status >= PAID && k.day + 28 <= c.day());
         insurers.keySet().removeIf(id -> !id.equals(CITY) && c.companies().company(id).filter(InsuranceBook::canInsure).isEmpty());
+        if (c.day() % 28 == 0) {
+            for (Policy p : policies) p.claimsPaid = Math.max(0, p.claimsPaid - 1);
+            history.replaceAll((k, n) -> n - 1);
+            history.values().removeIf(n -> n <= 0);
+        }
         if (c.day() % 7 != 0) return;
         for (Map.Entry<String, Insurer> x : insurers.entrySet()) {
             Insurer i = x.getValue();
@@ -399,7 +438,7 @@ public final class InsuranceBook {
         for (int n = 0; n < i.clients; n++) {
             HouseholdGroup g = groups.get(n % groups.size());
             if (!c.pay(TxType.INSURANCE_PREMIUM, g.accountId(), account(id), each, "npc policy")) continue;
-            earned(c, id, each);
+            earned(c, id, each, i.terms.reinsured);
             paying++;
         }
         for (int n = 0; n < paying; n++) {

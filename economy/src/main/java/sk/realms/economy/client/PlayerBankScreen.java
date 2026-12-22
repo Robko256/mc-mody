@@ -99,7 +99,9 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         valueBox = null;
         primaryButton = secondaryButton = null;
         switch (logical(tab)) {
+            case TAB_OVERVIEW -> primary(Ui.PAGE_W, Component.translatable("realms_economy.loan.open_owner"), () -> send(PlayerBankRequest.OPEN_LOANS, 0, 0, ""));
             case TAB_PRODUCTS -> {
+                if (!owner()) primary(Ui.PAGE_W, Component.translatable("realms_economy.loan.open"), () -> send(PlayerBankRequest.OPEN_LOANS, 0, 0, ""));
                 if (owner()) {
                     BankProducts.Template[] all = BankProducts.Template.values();
                     for (int i = 0; i < all.length; i++) {

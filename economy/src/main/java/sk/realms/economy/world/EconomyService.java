@@ -101,5 +101,7 @@ public final class EconomyService {
         InvestService.beforeTick(server, data.state());
         NpcService.tick(server, data, day);
         InvestService.tick(server, data, day);
+        FinanceService.tick(server, day);
+        FinanceWorld.tick(server);
     }
 }

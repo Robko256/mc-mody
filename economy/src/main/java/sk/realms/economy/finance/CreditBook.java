@@ -57,6 +57,8 @@ public final class CreditBook {
     /** Posledná upomienka NPC firme: firma → deň. */
     public Map<String, Long> npcReminded = new LinkedHashMap<>();
     public List<Letter> letters = new ArrayList<>();
+    /** Kde visí list s upomienkou: úver → {@code dim|x|y|z}. */
+    public Map<Long, String> posted = new LinkedHashMap<>();
 
     // ---------------------------------------------------------------- register
 

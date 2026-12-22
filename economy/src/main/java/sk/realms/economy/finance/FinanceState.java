@@ -14,6 +14,8 @@ public final class FinanceState {
     public InsuranceBook insurance = new InsuranceBook();
     public HoldingBook holding = new HoldingBook();
     public TradeBook trade = new TradeBook();
+    /** Páska a listy, ktoré treba zo sveta zložiť, keď sa ich miesto načíta ({@code dim|x|y|z}). */
+    public java.util.List<String> cleanup = new java.util.ArrayList<>();
 
     /** Napojí register firiem: firma s dlhom sa nedá zatvoriť. */
     public void wire(sk.realms.economy.core.company.CompanyRegistry companies) {

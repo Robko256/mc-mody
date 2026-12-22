@@ -93,7 +93,9 @@ public final class TradeBook {
 
     private static String key(City city, String good) { return city.ordinal() + ":" + good; }
 
-    private double factor(Ctx c, City city, String good) {
+    public double pressureOf(City city, String good) { return pressure.getOrDefault(key(city, good), 0.0); }
+
+    public double factor(Ctx c, City city, String good) {
         double f = city.pct(good) / 100.0 * (1 + drift.getOrDefault(key(city, good), 0.0));
         for (News n : news) if (n.city == city.ordinal() && n.good.equals(good)) f *= n.pct / 100.0;
         // Obchodná bilancia: komu mesto dlhuje veľa, od toho kupuje lacnejšie.
@@ -105,23 +107,33 @@ public final class TradeBook {
     public long price(Ctx c, City city, String good) {
         MarketGood g = c.marketRules().good(good);
         if (g == null) return 0;
-        return Math.max(1, Math.round(g.basePrice() * factor(c, city, good) * (1 - pressure.getOrDefault(key(city, good), 0.0)) / 100));
+        return unitPrice(g.basePrice(), factor(c, city, good), pressureOf(city, good));
     }
 
-    private long total(Ctx c, City city, MarketGood g, long units, boolean export) {
-        double p = pressure.getOrDefault(key(city, g.id()), 0.0);
-        double half = units / (8.0 * g.targetStock());
-        double avg = export ? Math.max(0.3, 1 - p - half) : Math.min(3, 1 - p + half);
-        return Math.max(1, Math.round(g.basePrice() * factor(c, city, g.id()) * avg * units / 100));
+    public static long unitPrice(long base, double factor, double pressure) { return Math.max(1, Math.round(base * factor * (1 - pressure) / 100)); }
+
+    /** Cena celého nákladu: každý ďalší kus cenu trochu posunie, preto sa ráta priemer. */
+    static long total(long base, double factor, double pressure, long target, long units, boolean export) {
+        double half = units / (8.0 * target);
+        double avg = export ? Math.max(0.3, 1 - pressure - half) : Math.min(3, 1 - pressure + half);
+        return Math.max(1, Math.round(base * factor * avg * units / 100));
     }
 
     public Quote quote(Ctx c, City city, String good, long units, boolean export, boolean insured, boolean prepaid) {
         MarketGood g = c.marketRules().good(good);
-        if (g == null || units <= 0) return new Quote(0, 0, 0, 0, city.days);
-        long value = total(c, city, g, units, export);
+        if (g == null) return new Quote(0, 0, 0, 0, city.days);
+        return quote(g.basePrice(), factor(c, city, good), pressureOf(city, good), g.targetStock(), units, export, insured, prepaid,
+                c.rules().freightBps(), c.rules().cargoInsuranceBps(), city.days + (storm(city) ? 1 : 0));
+    }
+
+    /** Ten istý výpočet používa obrazovka na predbežné čísla. */
+    public static Quote quote(long base, double factor, double pressure, long target, long units, boolean export, boolean insured, boolean prepaid,
+                              int freightBps, int insuranceBps, int days) {
+        if (units <= 0) return new Quote(0, 0, 0, 0, days);
+        long value = total(base, factor, pressure, target, units, export);
         if (export && prepaid) value = value * PREPAID_PCT / 100;
-        return new Quote(value, Finance.ceil(value * c.rules().freightBps(), 10_000), export && !prepaid ? Finance.ceil(value * BANK_FEE_BPS, 10_000) : 0,
-                insured ? Finance.ceil(value * c.rules().cargoInsuranceBps(), 10_000) : 0, city.days + (storm(city) ? 1 : 0));
+        return new Quote(value, Finance.ceil(value * freightBps, 10_000), export && !prepaid ? Finance.ceil(value * BANK_FEE_BPS, 10_000) : 0,
+                insured ? Finance.ceil(value * insuranceBps, 10_000) : 0, days);
     }
 
     public boolean storm(City city) { return news.stream().anyMatch(n -> n.city == city.ordinal() && n.good.isEmpty()); }

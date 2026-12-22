@@ -140,6 +140,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
                     cancelButton = button(Ui.RX0 + 100, 172, 60, 16, tr("ui.large.cancel"), UiButton.Kind.SECONDARY, () -> click(BankMenu.BUTTON_CANCEL));
                     primaryButton = primary(170, Component.empty(), () -> typed(AmountRequest.ORDER));
                 }
+                case TAB_TERMS -> primary(Ui.PAGE_W, Component.translatable("realms_economy.loan.open"), () -> click(BankMenu.BUTTON_LOANS));
                 default -> {
                 }
             }
