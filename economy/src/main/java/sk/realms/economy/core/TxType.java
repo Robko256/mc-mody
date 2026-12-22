@@ -81,7 +81,17 @@ public enum TxType {
     /** Pokuta a vrátenie peňazí po kontrole centrálnej banky. */
     FINE,
     /** Plat najatého manažéra. */
-    MANAGER_PAY;
+    MANAGER_PAY,
+    /** Nákup hráča pri pulte predajne. */
+    SHOP_SALE,
+    /** Náklady predajne: nájom, reklama, lepšie suroviny, vybavenie. */
+    SHOP_COST,
+    /** Nájom stánku, poplatok a skladné súkromného trhoviska, jeho údržba. */
+    MARKET_RENT,
+    /** Dodávka vopred: záloha, vrátenie, prepadnutie a platba za tovar. */
+    FORWARD,
+    /** Výmena na zmluvnom stole medzi dvoma hráčmi. */
+    CONTRACT;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

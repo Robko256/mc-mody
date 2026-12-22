@@ -190,7 +190,11 @@ public final class EconomyCodecs {
             Codec.LONG.fieldOf("qty").forGetter(CityMarket.Order::qty),
             Codec.LONG.fieldOf("day").forGetter(CityMarket.Order::day),
             Codec.LONG.optionalFieldOf("filled", 0L).forGetter(CityMarket.Order::filled),
-            Codec.LONG.optionalFieldOf("settled", 0L).forGetter(CityMarket.Order::settled)
+            Codec.LONG.optionalFieldOf("settled", 0L).forGetter(CityMarket.Order::settled),
+            RecordCodecBuilder.<CityMarket.Venue>create(v -> v.group(
+                    Codec.STRING.fieldOf("account").forGetter(CityMarket.Venue::account),
+                    Codec.INT.fieldOf("fee_bps").forGetter(CityMarket.Venue::feeBps)
+            ).apply(v, CityMarket.Venue::new)).optionalFieldOf("venue", CityMarket.Venue.CITY).forGetter(CityMarket.Order::venue)
     ).apply(i, CityMarket.Order::new));
 
     public static final Codec<CityMarket.DayStat> DAY_STAT = RecordCodecBuilder.create(i -> i.group(

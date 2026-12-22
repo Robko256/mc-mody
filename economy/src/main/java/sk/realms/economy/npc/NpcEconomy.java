@@ -125,6 +125,11 @@ public final class NpcEconomy {
     /** Pripojí trh v meste (míľnik „trh“). Bez neho platí index 100 %. */
     public void setMarket(MarketPort port) { market = port == null ? MarketPort.NONE : port; }
 
+    private ShopPort shops = ShopPort.NONE;
+
+    /** Pripojí predajne hráčov a trhoviská: domácnosti si vyberajú medzi nimi a NPC firmami podľa {@link Appeal}. */
+    public void setShops(ShopPort port) { shops = port == null ? ShopPort.NONE : port; }
+
     /** Register firiem mesta (PR 6): NPC firmy sa v ňom zapíšu ako {@code OwnerKind.NPC}. Bez registra (JUnit) bežia samy. */
     public void setRegistry(CompanyApi api) { registry = api; }
 
@@ -477,6 +482,8 @@ public final class NpcEconomy {
         long[] sectorDemand = new long[Sector.values().length];
         long[] sectorSold = new long[Sector.values().length];
         Map<HouseholdGroup, long[]> wanted = householdDemand(rules, capacity, index, cash, day);
+        Map<HouseholdGroup, long[]> needed = new LinkedHashMap<>();
+        wanted.forEach((g, u) -> needed.put(g, u.clone()));
         List<Leg> sales = new ArrayList<>();
         Map<HouseholdGroup, Long> spent = new HashMap<>();
         Map<HouseholdGroup, long[]> boughtUnits = new HashMap<>();
@@ -485,16 +492,20 @@ public final class NpcEconomy {
             long demand = 0;
             for (long[] w : wanted.values()) demand += w[s.ordinal()];
             sectorDemand[s.ordinal()] = demand;
-            Map<NpcFirm, Long> sold = allocate(rules, s, demand, capacity, index, rawDemand);
+            // Najprv predajne hráčov (celé kusy za celé eurá), zvyšok dopytu ide k NPC firmám.
+            long shopUnits = shopping(rules, s, wanted, capacity, index, cash, spent, boughtUnits, sales, rnd);
+            long[] byClass = classDemand(wanted, s);
+            Map<NpcFirm, Long> sold = allocate(rules, s, byClass, capacity, index, rawDemand);
             long soldUnits = 0;
             double revenue = 0;
             for (Map.Entry<NpcFirm, Long> e : sold.entrySet()) {
                 soldUnits += e.getValue();
                 revenue += e.getValue() * effectivePrice(e.getKey(), index) / (double) BPS;
             }
-            sectorSold[s.ordinal()] = soldUnits;
-            if (demand == 0 || soldUnits == 0) continue;
-            double fulfilled = soldUnits / (double) demand;
+            sectorSold[s.ordinal()] = soldUnits + shopUnits;
+            long rest = byClass[0] + byClass[1] + byClass[2];
+            if (rest == 0 || soldUnits == 0) continue;
+            double fulfilled = soldUnits / (double) rest;
             double avgPaid = revenue / soldUnits; // zlatých za stotinu jednotky
             long total = 0;
             for (Map.Entry<HouseholdGroup, long[]> e : wanted.entrySet()) {
@@ -534,7 +545,7 @@ public final class NpcEconomy {
             inputDemand += need;
         }
         sectorDemand[Sector.MINING.ordinal()] = inputDemand;
-        Map<NpcFirm, Long> minerSold = allocate(rules, Sector.MINING, inputDemand, capacity, index, rawDemand);
+        Map<NpcFirm, Long> minerSold = allocate(rules, Sector.MINING, new long[]{inputDemand}, capacity, index, rawDemand);
         long minedUnits = 0;
         double minedValue = 0;
         for (Map.Entry<NpcFirm, Long> e : minerSold.entrySet()) {
@@ -579,7 +590,7 @@ public final class NpcEconomy {
             f.setDay(raw, soldOf(f, rawDemand, capacity), capacity.getOrDefault(f, 0L));
         }
         adaptFirms(rules, active, fill, paidRatio, rnd);
-        recordGroups(rules, fill, wanted, boughtUnits, spent);
+        recordGroups(rules, fill, needed, boughtUnits, spent);
         shiftBankShares(ledger, events, cb, rules, day);
 
         if (day % 7 == 0) weekly(ledger, events, cb, rules, day);
@@ -826,24 +837,133 @@ public final class NpcEconomy {
         return out;
     }
 
+    /** Dopyt sektora podľa tried domácností. */
+    private static long[] classDemand(Map<HouseholdGroup, long[]> wanted, Sector s) {
+        long[] out = new long[HouseholdClass.values().length];
+        wanted.forEach((g, u) -> out[g.householdClass().ordinal()] += u[s.ordinal()]);
+        return out;
+    }
+
+    /** Váha NPC firmy pri výbere triedy; suroviny kupujú remeslá len podľa ceny. */
+    private double pull(NpcRules rules, NpcFirm f, HouseholdClass c, double avg, int[] index) {
+        double ratio = effectivePrice(f, index) / Math.max(1, avg);
+        if (!f.sector().consumer()) return Math.sqrt(Math.max(1, f.workers())) * Math.pow(1 / Math.max(0.01, ratio), rules.priceElasticity);
+        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio));
+    }
+
     /**
-     * Rozdelí dopyt sektora medzi firmy podľa kapacity a ceny (trhové podiely, nie víťaz berie všetko). Do
-     * {@code rawDemand} zapíše nekrátený dopyt po firme (podklad pre nábor).
+     * Nákupy v predajniach hráčov. Každá trieda rozdelí svoj dopyt medzi predajne a NPC firmy podľa {@link Appeal}; predajňa
+     * predá najviac toľko, koľko má na pulte a koľko stihnú predavači. Zníži {@code wanted} o nakúpené a o minuté peniaze.
+     *
+     * @return predané množstvo v stotinách jednotky
      */
-    private Map<NpcFirm, Long> allocate(NpcRules rules, Sector s, long demand, Map<NpcFirm, Long> capacity, int[] index,
+    private long shopping(NpcRules rules, Sector s, Map<HouseholdGroup, long[]> wanted, Map<NpcFirm, Long> capacity, int[] index,
+                          Map<String, Long> cash, Map<HouseholdGroup, Long> spent, Map<HouseholdGroup, long[]> boughtUnits,
+                          List<Leg> sales, Random rnd) {
+        long avg = avgPrice(s, capacity, index);
+        if (avg <= 0) return 0;
+        List<Storefront> fronts = shops.open(s, avg);
+        if (fronts.isEmpty()) return 0;
+        long[] demand = classDemand(wanted, s);
+        HouseholdClass[] classes = HouseholdClass.values();
+        // Záujem o každú predajňu.
+        for (HouseholdClass c : classes) {
+            int k = c.ordinal();
+            double npc = 0;
+            for (NpcFirm f : capacity.keySet()) if (f.sector() == s) npc += pull(rules, f, c, avg, index);
+            double[] w = new double[fronts.size()];
+            double all = npc;
+            for (int i = 0; i < w.length; i++) {
+                Storefront f = fronts.get(i);
+                w[i] = Appeal.weight(c, f.traits, f.size, ratio(f, avg));
+                all += w[i];
+            }
+            if (all <= 0) continue;
+            for (int i = 0; i < w.length; i++) {
+                Storefront f = fronts.get(i);
+                double usual = Appeal.weight(c, f.traits, f.size, Math.min(1, ratio(f, avg)));
+                f.wanted[k] = whole(demand[k] * w[i] / all / f.unit, rnd);
+                f.visitors[k] = Math.max(f.wanted[k], (int) Math.round(demand[k] * usual / (all - w[i] + usual) / f.unit));
+            }
+        }
+        // Predaj po kusoch: keď tovar alebo predavači nestačia, dostane sa na každú triedu pomerne.
+        long[] units = new long[classes.length];
+        long[] money = new long[classes.length];
+        for (Storefront f : fronts) {
+            int asked = f.wanted[0] + f.wanted[1] + f.wanted[2];
+            int can = Math.min(asked, Math.min(f.stock, f.till.left));
+            if (can <= 0) continue;
+            long[] split = apportion(can, toDoubles(f.wanted));
+            for (int k = 0; k < split.length; k++) {
+                long budget = demand[k] * avg / BPS - money[k];
+                int n = (int) Math.max(0, Math.min(split[k], Math.min(budget / f.price, (demand[k] - units[k]) / f.unit)));
+                long pay = n * f.price;
+                if (n == 0 || !charge(classes[k], s, wanted, pay, cash, spent, sales)) continue;
+                f.bought[k] = n;
+                f.till.left -= n;
+                units[k] += (long) n * f.unit;
+                money[k] += pay;
+                sales.add(new Leg(clearingAccountId(), f.account, pay));
+            }
+        }
+        // Zvyšok dopytu pre NPC firmy: čo ešte treba a na čo ešte ostali peniaze.
+        long sum = 0;
+        for (Map.Entry<HouseholdGroup, long[]> e : wanted.entrySet()) {
+            int k = e.getKey().householdClass().ordinal();
+            if (units[k] == 0) continue;
+            long w = e.getValue()[s.ordinal()];
+            double left = Math.min(demand[k] - units[k], (demand[k] * (double) avg / BPS - money[k]) * BPS / avg) / demand[k];
+            e.getValue()[s.ordinal()] = (long) (w * Math.max(0, left));
+            boughtUnits.computeIfAbsent(e.getKey(), g -> new long[Sector.values().length])[s.ordinal()] += units[k] * w / demand[k];
+        }
+        for (long u : units) sum += u;
+        return sum;
+    }
+
+    private static double ratio(Storefront f, long avg) { return f.price * (double) BPS / (avg * (double) f.unit); }
+
+    /** Celé kusy: zvyšok rozhodne náhoda, aby aj malý záujem občas znamenal zákazníka. */
+    private static int whole(double v, Random rnd) { return (int) Math.floor(v + rnd.nextDouble()); }
+
+    /** Stiahne sumu od skupín triedy podľa ich dopytu; {@code false} a nič, ak spolu nemajú dosť. */
+    private boolean charge(HouseholdClass c, Sector s, Map<HouseholdGroup, long[]> wanted, long pay, Map<String, Long> cash,
+                           Map<HouseholdGroup, Long> spent, List<Leg> sales) {
+        List<HouseholdGroup> members = new ArrayList<>();
+        for (HouseholdGroup g : wanted.keySet()) if (g.householdClass() == c && wanted.get(g)[s.ordinal()] > 0) members.add(g);
+        double[] w = new double[members.size()];
+        for (int i = 0; i < w.length; i++) w[i] = wanted.get(members.get(i))[s.ordinal()];
+        if (w.length == 0) return false;
+        long[] split = apportion(pay, w);
+        for (int i = 0; i < w.length; i++) if (cash.get(members.get(i).accountId()) < split[i]) return false;
+        for (int i = 0; i < w.length; i++) {
+            if (split[i] <= 0) continue;
+            cash.merge(members.get(i).accountId(), -split[i], Long::sum);
+            spent.merge(members.get(i), split[i], Long::sum);
+            sales.add(new Leg(members.get(i).accountId(), clearingAccountId(), split[i]));
+        }
+        return true;
+    }
+
+    /**
+     * Rozdelí dopyt sektora (podľa tried) medzi firmy podľa toho, čo ponúkajú a za koľko (trhové podiely, nie víťaz berie
+     * všetko). Do {@code rawDemand} zapíše nekrátený dopyt po firme (podklad pre nábor).
+     */
+    private Map<NpcFirm, Long> allocate(NpcRules rules, Sector s, long[] byClass, Map<NpcFirm, Long> capacity, int[] index,
                                         Map<NpcFirm, Long> rawDemand) {
         Map<NpcFirm, Long> sold = new LinkedHashMap<>();
         List<NpcFirm> sellers = new ArrayList<>();
         for (NpcFirm f : capacity.keySet()) if (f.sector() == s) sellers.add(f);
+        long demand = 0;
+        for (long d : byClass) demand += d;
         if (sellers.isEmpty() || demand <= 0) return sold;
         double avg = avgPrice(s, capacity, index);
         double[] weight = new double[sellers.size()];
-        double sum = 0;
-        for (int i = 0; i < weight.length; i++) {
-            NpcFirm f = sellers.get(i);
-            // Váha = odmocnina veľkosti firmy × cenová konkurencieschopnosť (veľký nevyhráva všetko).
-            weight[i] = Math.sqrt(Math.max(1, f.workers())) * Math.pow(avg / Math.max(1, effectivePrice(f, index)), rules.priceElasticity);
-            sum += weight[i];
+        double sum = demand;
+        for (int k = 0; k < byClass.length; k++) {
+            double[] w = new double[weight.length];
+            double all = 0;
+            for (int i = 0; i < w.length; i++) all += w[i] = pull(rules, sellers.get(i), HouseholdClass.values()[k], avg, index);
+            for (int i = 0; i < w.length; i++) weight[i] += byClass[k] * w[i] / all;
         }
         long[] left = new long[weight.length];
         long remaining = demand;

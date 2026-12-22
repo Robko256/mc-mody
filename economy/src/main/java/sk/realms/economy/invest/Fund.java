@@ -18,6 +18,10 @@ public final class Fund {
     public static final class Holding {
         public long units;
         public long cost;
+        /** Výnos chodí na účet; inak ostáva vo fonde a rastie s ním. */
+        public boolean payout;
+        /** Posledný denný výnos v eurách (aj záporný) pre obrazovku. */
+        public long dayGain;
     }
 
     public String id;

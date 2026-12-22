@@ -86,6 +86,8 @@ public final class InvestMarket {
     /** Poplatky od klientov, ktoré spoločnosť zarobila za posledných 7 dní (dnešok je posledný). */
     public Map<String, List<Long>> earned = new LinkedHashMap<>();
 
+    /** Do koľkých tikov po prepočte príde výnos na účet: 3 herné hodiny. */
+    public static final int PAYOUT_TICKS = 3_000;
     public static final int MAX_ORDERS = 10;
     public static final int DEFAULT_BROKER_BPS = 50;
     public static final int MAX_BROKER_BPS = 300;
@@ -495,13 +497,18 @@ public final class InvestMarket {
         if (!tx.ok()) return Result.no(Refusal.FUNDS);
         if (managed(c, f)) earn(f.companyId, fee);
         Fund.Holding h = f.holders.computeIfAbsent(account, a -> new Fund.Holding());
+        // Hráčovi výnos predvolene chodí na účet, domácnosti ho nechávajú rásť.
+        if (h.units == 0) h.payout = account.startsWith("player:");
         h.units += net * 10_000_000L / f.nav;
         h.cost += net;
         return Result.ok(amount);
     }
 
     /** Výber z fondu; {@code amount} ≤ 0 alebo nad hodnotu = všetko. Vráti vyplatenú sumu po poplatkoch. */
-    public Result redeem(Ctx c, String account, String fundId, long amount) {
+    public Result redeem(Ctx c, String account, String fundId, long amount) { return redeem(c, account, fundId, amount, -1); }
+
+    /** {@code principal} = koľko z vyplatenej sumy sú vložené peniaze (−1 = pomerne); zvyšok je výnos, z ktorého je poplatok. */
+    private Result redeem(Ctx c, String account, String fundId, long amount, long principal) {
         Fund f = funds.get(fundId);
         if (f == null) return Result.no(Refusal.NOT_FOUND);
         Fund.Holding h = f.holders.get(account);
@@ -509,7 +516,7 @@ public final class InvestMarket {
         if (h == null || value <= 0) return Result.no(Refusal.AMOUNT);
         long gross = amount <= 0 || amount >= value ? value : amount;
         long units = gross == value ? h.units : Math.min(h.units, ceil(gross * 10_000_000L, f.nav));
-        long cost = units == h.units ? h.cost : h.cost * units / h.units;
+        long cost = principal >= 0 ? principal : units == h.units ? h.cost : h.cost * units / h.units;
         long perf = Math.max(0, gross - cost) * f.perfBps / 10_000;
         long fee = perf + gross * f.exitBps / 10_000;
         long pay = gross - fee;
@@ -526,6 +533,58 @@ public final class InvestMarket {
         h.cost -= cost;
         if (h.units <= 0) f.holders.remove(account);
         return Result.ok(pay);
+    }
+
+    // ---------------------------------------------------------------- výplata výnosu
+
+    /** Výnos, ktorý príde na účet v danom čase (tik sveta). */
+    public record Payout(String account, String fund, long amount, long at) {
+    }
+
+    /** Výnosy na ceste: počítajú sa v dennej dávke, na účet prídu do troch herných hodín. */
+    public List<Payout> payouts = new ArrayList<>();
+
+    /** Voľba klienta: výnos vyplácať, alebo nechať rásť. */
+    public Result payout(String account, String fundId, boolean on) {
+        Fund f = funds.get(fundId);
+        Fund.Holding h = f == null ? null : f.holders.get(account);
+        if (h == null) return Result.no(Refusal.NOT_FOUND);
+        h.payout = on;
+        return Result.ok(0);
+    }
+
+    /** Denný výnos každého podielu; kto chce vyplácať, dostane zisk nad vložené peniaze (strata sa najprv dorovná). */
+    private void gains(Fund f, long before, long day, int within, Random rnd) {
+        for (Map.Entry<String, Fund.Holding> e : f.holders.entrySet()) {
+            Fund.Holding h = e.getValue();
+            long value = f.value(e.getKey());
+            h.dayGain = value - (h.units * before + 5_000_000L) / 10_000_000L;
+            long profit = value - h.cost;
+            if (h.payout && profit > 0 && payouts.stream().noneMatch(p -> p.account.equals(e.getKey()) && p.fund.equals(f.id))) {
+                payouts.add(new Payout(e.getKey(), f.id, profit, day * 24_000L + 200 + rnd.nextInt(Math.max(1, within - 200))));
+            }
+        }
+    }
+
+    /** Vyplatí výnosy, ktorých čas prišiel. Poplatok z výnosu je rovnaký ako pri výbere. */
+    public List<Payout> payDue(Ctx c, long time) {
+        List<Payout> paid = new ArrayList<>();
+        for (Payout p : List.copyOf(payouts)) {
+            if (p.at > time) continue;
+            payouts.remove(p);
+            Fund f = funds.get(p.fund);
+            Fund.Holding h = f == null ? null : f.holders.get(p.account);
+            if (h == null || !h.payout) continue;
+            long cost = h.cost;
+            long gross = Math.min(p.amount, f.value(p.account) - cost);
+            if (gross <= 0) continue;
+            Result r = redeem(c, p.account, p.fund, gross, 0);
+            Fund.Holding left = f.holders.get(p.account);
+            // Vyplatil sa len výnos, vložené peniaze ostávajú rovnaké.
+            if (left != null) left.cost = cost;
+            if (r.ok()) paid.add(new Payout(p.account, p.fund, r.amount(), p.at));
+        }
+        return paid;
     }
 
     /** Poplatky idú spoločnosti; pri Mestskej investičnej (alebo zatvorenej) späť NPC investorom. */
@@ -762,7 +821,9 @@ public final class InvestMarket {
             };
             long aumBefore = f.assets();
             double fee = f.manageBps / 10_000.0 / 28;
+            long before = f.nav;
             f.nav = Math.max(10_000, Math.round(f.nav * (1 + r - fee)));
+            gains(f, before, c.day(), PAYOUT_TICKS, rnd);
             f.history.add(f.nav);
             while (f.history.size() > HISTORY) f.history.remove(0);
             settle(c, f, Math.round(aumBefore * fee));
