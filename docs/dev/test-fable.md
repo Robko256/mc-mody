@@ -69,7 +69,9 @@ Test: `audit/PerformanceTest` (N hráčov, každý firma s 3 zamestnancami, úve
 **V1 (opravené):** rebríček majetku (`power/`) prechádzal pre každého hráča a každú akciu všetky úvery a pre každú firmu všetky firmy. `CreditBook.sharePledgesOf` (zoznam podľa dlžníka) a jeden prechod firiem v `StandingBook.onNewDay`. Správanie sa nemení (JUnit 180/180, GameTesty 52/52).
 **Zostáva:** časť „moc“ (noviny, magnáti) stále rastie rýchlejšie než počet firiem: pri 3 000 firmách 420 ms z 496 ms. Pre súkromný server (desiatky firiem) je dávka pod 10 ms. 7-dňová dávka nie je výrazne drahšia než denná.
 
-## Návrhy (nič z toho som nemenil)
+## Návrhy
+**Stav 22. 12. (neskôr): N1 až N6 vyriešené, Z4 opravená, pozri [docs/economy/36](../economy/36-uzavretie-economy.md).** Pôvodné znenie návrhov:
+
 - **N1 – Z4, vstup na burzu.** Varianty: (a) peniaze z predaja akcií pri vstupe idú na účet firmy, nie majiteľovi, a dividenda je 4 týždne po vstupe najviac zisk posledného výkazu; (b) do ziskov pre burzu sa nerátajú tržby od hráča, ktorému majiteľ v tom istom období poslal peniaze; (c) trh zaplatí pri vstupe najviac 1× priemerný týždenný zisk namiesto hotovosti firmy. Odporúčam (a) + (b). Pri (a) by dvojica zo simulácie získala 0 € namiesto 170 636 €.
 - **N2 – magnáti.** Magnát nech míňa: týždenne 2 – 3 % hotovosti späť domácnostiam (spotreba, mzdy služobníctva) alebo strop hotovosti 60 000 € a zvyšok do nových firiem. Cieľ: domácnosti neklesnú pod 150 000 €.
 - **N3 – výnosy z ničoho.** Fondy mesta: výnos naviazať na sadzbu CB (dnes 13 – 42 % ročne pri sadzbe 0,5 – 2,9 %). Dividendy z NPC firiem platiť z účtu firmy, nie z `market:city`.

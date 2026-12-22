@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
+**Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).
+**Zmeny:** `InvestMarket` (peniaze zo vstupu firme, `marketRoom`), `CompanyRegistry` (točené peniaze, strop mzdy), `CreditBook` (spoločný limit), `MagnateBook.live`, `BankService.saveCash`, `world/PlayerEvents` (recepty, uloženie pri odchode), účtovník (`Employment.ACCOUNTANT`, `CompanyService.accountants`), scéna `REVIEW_SCENE=hrac` (celá cesta nového hráča, všetky recepty), `hracb` (skrátená). Záložka „dev“ je len vo vývojovom prostredí.
+**Testy:** JUnit 183/183, GameTesty 53/53. V skutočnom klientovi prešla cesta nového hráča; hotový JAR sa načíta na čistom serveri NeoForge.
+**Pozor:** neoverené: Mac, dvaja prihlásení hráči, dlhé hranie. Držba všetkých NPC akcií vynáša +45 až +78 % ročne.
+**Ďalší krok:** pripomienky z hrania, potom zlúčenie.
+
 ## 2026-12-22 – Tvrdý audit Economy (vetva `test/fable-audit`, nezlúčené)
 **Stav:** audit hotový, čaká na rozhodnutie zakladateľa o návrhoch. Denník, čísla, návrhy a zoznam neovereného: [docs/dev/test-fable.md](test-fable.md).
 **Zmeny:** testy `economy/src/test/.../audit/` (`AuditWorld`, `LedgerFuzzTest`, `ExploitTest`, `RestartTest`, `StrategySimTest`, `NpcLongRunTest`, `PerformanceTest`). Opravy: `CityMarket.payAt` (Z1), `CompanyRegistry.relatedPayer` + `InvestMarket.redeem` (Z2), `PlayerBankService.moveAccount` (Z3, mení pravidlo z docs/economy/29), `HoldingBook.attach` (H1), `CreditBook.sharePledgesOf` + `StandingBook.onNewDay` (výkon).

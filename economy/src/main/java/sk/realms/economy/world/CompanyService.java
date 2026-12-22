@@ -150,7 +150,7 @@ public final class CompanyService {
                 CompanyReport now = state.companies().currentPeriod(c.id(), day);
                 long balance = state.ledger().balance(c.accountId());
                 if (now.wages() > balance) warn(p, c, "wages", balance, now.wages());
-                if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
+                else if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
                 long owed = 0;
                 for (Loan l : FinanceService.state(server).credit.loans) if (l.open() && l.borrower.equals(c.accountId())) owed += l.owed();
                 if (owed > 0) warn(p, c, "debt", owed, 0);

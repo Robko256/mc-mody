@@ -231,6 +231,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         show(Page.RESULT);
     }
 
+    public void setStaff(String workers, String wage) {
+        if (workersBox != null) workersBox.setValue(workers);
+        if (wageBox != null) wageBox.setValue(wage);
+    }
+
     public void setAmount(String value) {
         values.put("amount", value);
         if (amountBox != null) amountBox.setValue(value);
@@ -732,7 +737,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, 0x18A07840);
                 }
             }
-            case STEP1 -> Ui.card(g, R0, 158, R1, 190);
+            case STEP1 -> Ui.card(g, R0, 154, R1, 196);
             case STEP2 -> {
                 int hf = formAt(rx, ry);
                 for (LegalForm f : LegalForm.values()) {
@@ -861,9 +866,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 if (type == CompanyType.BANK && !s.banksEnabled()) {
                     Ui.wrap(g, font, tr("company.bank_later"), R0 + 4, 162, R1 - R0 - 8, Ui.RED, 2);
                 } else {
-                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0, R1, 163);
-                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0, R1, 175);
-                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0, R1, 187);
+                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0 + 5, R1 - 5, 159);
+                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0 + 5, R1 - 5, 171);
+                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0 + 5, R1 - 5, 183);
                 }
             }
             case STEP2 -> {
