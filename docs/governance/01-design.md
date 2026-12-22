@@ -51,3 +51,6 @@ Modulárne organizácie s nastaviteľnými právomocami a úrovňou integrácie:
 
 ## 7. Obrana a vojny – schválená voľba C (22. 12. 2026)
 Hybridná simulácia vojenských jednotiek: fyzické NPC v aktívnych oblastiach, abstraktná simulácia mimo nich; nevyžadovať načítanie celej mapy ani duplicitné jednotky. Zakladateľ výslovne preferuje dynamickú strategickú mapu, ktorá sa priebežne vyvíja podľa priebehu vojny, namiesto samotných statických štatistík konfliktu. Pracovné návrhy na doladenie: mapa polohy jednotiek, aktívnych konfliktov, hraníc, dočasnej kontroly územia a prímerí; odlíšiť vojenskú kontrolu od právneho vlastníctva a suverenity. Presné mechaniky mapy, riadenia jednotiek, výsledkov konfliktu a integrácie s World/Maritime/Civilization zostávajú otvorené. Ochrana svetov a nastavenia servera sú samostatné od politického konfliktu.
+
+## 8. Korupcia, zneužívanie moci a finančná kriminalita – otvorená agenda (22. 12. 2026)
+Zakladateľ upozornil, že Governance nemožno uzavrieť bez korupcie, tunelovania a príbuzných praktík. Koncepcia ostáva otvorená. Navrhnúť herné mechaniky zneužívania verejnej funkcie, konfliktov záujmov, finančných deliktov, kontroly a vyšetrovania, politických a právnych následkov, prepojenia s Economy a médiami; odlíšiť bežné legálne herné pôsobenie od cheatov, nezasahovať do technickej ochrany sveta. Presné mechaniky zatiaľ neschválené.
