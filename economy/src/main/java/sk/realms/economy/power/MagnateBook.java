@@ -141,7 +141,7 @@ public final class MagnateBook {
     /** Akcie účtu aj s tými, ktoré dal do zálohy. */
     public static long holds(Finance.Ctx c, FinanceState f, Listing l, String account) {
         long n = c.invest().shares(c.investCtx(), l, account);
-        for (Loan x : f.credit.loans) if (x.open() && x.borrower.equals(account) && x.collateral == Loan.SHARES && x.pledge.equals(l.id)) n += x.pledgeUnits;
+        for (Loan x : f.credit.sharePledgesOf(account)) if (x.open() && x.pledge.equals(l.id)) n += x.pledgeUnits;
         return n;
     }
 

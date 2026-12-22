@@ -86,6 +86,26 @@ public final class CreditBook {
         return f.loan() > Math.max(1, f.lastWeekRevenue()) * 2 ? 1 : 0;
     }
 
+    private transient Map<String, List<Loan>> sharePledges;
+    private transient List<Loan> indexedList;
+    private transient int indexedSize = -1;
+    private transient long indexedNextId = -1;
+
+    /**
+     * Úvery účtu so zástavou akcií (aj splatené – volajúci si overí {@link Loan#open()}). Zoznam sa prepočíta len vtedy, keď úver
+     * pribudne alebo ubudne; rebríček majetku sa naň pýta pre každého hráča a každú akciu.
+     */
+    public List<Loan> sharePledgesOf(String account) {
+        if (sharePledges == null || indexedList != loans || indexedSize != loans.size() || indexedNextId != nextId) {
+            sharePledges = new java.util.HashMap<>();
+            for (Loan l : loans) if (l.collateral == Loan.SHARES) sharePledges.computeIfAbsent(l.borrower, k -> new ArrayList<>()).add(l);
+            indexedList = loans;
+            indexedSize = loans.size();
+            indexedNextId = nextId;
+        }
+        return sharePledges.getOrDefault(account, List.of());
+    }
+
     public List<Loan> of(String account) {
         List<Loan> out = new ArrayList<>();
         for (Loan l : loans) if (l.borrower.equals(account)) out.add(l);
@@ -393,6 +413,7 @@ public final class CreditBook {
         c.companies().company(l.borrower.startsWith(Company.ACCOUNT_PREFIX) ? l.borrower.substring(Company.ACCOUNT_PREFIX.length()) : "")
                 .filter(co -> co.form() == LegalForm.SOLE_TRADER && co.ownerKind() == OwnerKind.PLAYER)
                 .ifPresent(co -> l.borrower = "player:" + co.owner()); // živnostník ručí celým majetkom
+        sharePledges = null; // dlžník sa mohol zmeniť
         if (!l.borrower.isEmpty()) {
             Entry owner = entries.computeIfAbsent(l.borrower, k -> new Entry());
             owner.grade = WORST;

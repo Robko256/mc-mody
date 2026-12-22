@@ -148,17 +148,35 @@ public final class AuditWorld {
     }
 
     /** Jeden herný deň všetkých častí. */
+    /** Čas jednotlivých častí dennej dávky v nanosekundách (pre meranie výkonu). */
+    public final long[] phase = new long[7];
+    public static final String[] PHASES = {"jadro+trh", "NPC", "burza", "financie", "obchod", "moc", "kapitál"};
+
     public void nextDay() {
         day++;
         wire();
+        long t = System.nanoTime();
         state.advanceTo(day, 7, BankRules.DEFAULTS, marketRules(), RateRules.DEFAULTS);
+        t = lap(0, t);
         npc.onNewDay(ledger(), state.events(), state.centralBank(), npcRules, day);
+        t = lap(1, t);
         invest.onNewDay(investCtx());
         invest.payDue(investCtx(), day * 24_000L + InvestMarket.PAYOUT_TICKS);
+        t = lap(2, t);
         finance.onNewDay(ctx());
+        t = lap(3, t);
         commerce.onNewDay(ctx(), commerceRules);
+        t = lap(4, t);
         power.onNewDay(ctx(), PowerRules.DEFAULTS);
+        t = lap(5, t);
         capital.onNewDay(ctx(), capitalRules);
+        lap(6, t);
+    }
+
+    private long lap(int i, long since) {
+        long now = System.nanoTime();
+        phase[i] += now - since;
+        return now;
     }
 
     public void run(int days) { for (int i = 0; i < days; i++) nextDay(); }
