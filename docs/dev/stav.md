@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Fáza 2, míľnik 2: návrhy na schválenie (vetva `claude/project-thread-7zp3uq`)
+**Stav:** len návrhy (11 obrazoviek, 9 scén, 7 predmetov), žiadna herná logika. Rozhodnutia a otázky: [docs/economy/31](../economy/31-faza-2-milnik-2-navrh.md). Skúšobné modely `concept_*` pred zlúčením nahradiť skutočnými blokmi.
+**Testy:** snímanie `REVIEW_SCENE=navrhy` SK bez chýb a bez skrátených textov; JUnit a GameTesty nespustené (logika sa nemenila).
+**Ďalší krok:** schválenie zakladateľom, potom implementácia.
+
 ## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)
 **Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
 **Zmeny:** balík `invest/` (`InvestMarket` = burza a fondy v jednej dennej dávke po NPC), `world/InvestService` + `InvestSavedData` (JSON v `invest.dat`), `config/BurzaConfig`, kurzová tabuľa 5×3 `ExchangeBlock` (základ `PanelBlock` spoločný s nástenkou, údaje `ExchangeBlockEntity`, kreslí `ExchangeBoardRenderer`), maklérska kniha `BrokerBookItem` a pokyny `BrokerOrder`, `ExchangeContent`, `menu/ExchangeMenu`, `net/ExchangeRequest`/`ExchangeSnapshot`, `client/ExchangeScreen`, `Skin.EXCHANGE`; `CompanyRegistry.changeForm/raiseCapital/profits/setListed` a tlačidlá v registri (Údaje); `NpcEconomy.setDemandShock`; tretia záložka nástenky (správy z burzy). Nové TxType `SHARE_TRADE`, `FUND_*`, `LISTING_FEE`. Modely `tools/art/exchange_models.py`.

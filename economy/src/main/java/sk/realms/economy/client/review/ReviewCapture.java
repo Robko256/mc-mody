@@ -138,6 +138,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("navrhy")) {
+            conceptScript();
+            finish();
+            return;
+        }
         if (scene.equals("npc")) {
             npcScript();
             finish();
@@ -514,6 +519,46 @@ public final class ReviewCapture {
         command("tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
         waitTicks(60);
         shot("cb/" + name, title, "world", "realms_economy:central_bank_building", null);
+    }
+
+    /** Návrhy míľnika 2: scény zo súboru run-review/concept.txt (tools/art/concept_m2.py) a obrazovky s ukážkovými číslami. */
+    private void conceptScript() {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("concept.txt"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        command("gamemode spectator @a", "forceload add 0 -16 239 16");
+        waitTicks(40);
+        command(lines.stream().filter(l -> !l.startsWith("VIEW ") && !l.startsWith("ITEM ")).toArray(String[]::new));
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        waitTicks(40);
+        for (String l : lines) {
+            if (!l.startsWith("VIEW ")) continue;
+            String[] v = l.substring(5).split("\\|");
+            command("tp @a " + v[2] + " " + v[3] + " " + v[4] + " " + v[5] + " " + v[6]);
+            waitTicks(60);
+            shot(v[0], v[1], "block", v[0], null);
+        }
+        client("HUD", mc -> mc.options.hideGui = false);
+        command("clear @a", "gamemode survival @a");
+        for (String l : lines) if (l.startsWith("ITEM ")) command("give @a " + l.substring(5));
+        waitTicks(10);
+        client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        waitTicks(20);
+        shot("items", "Predmety", "inventory", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("clear @a", "gamemode spectator @a", "tp @a 8.6 -57.4 8.6 157 4");
+        waitTicks(40);
+        String[] names = {"ins_client", "ins_owner", "hold_group", "hold_transfer", "reg_check", "reg_reminders", "trade_prices", "trade_send", "ins_claim", "reg_mine", "trade_map"};
+        for (int i = 0; i < names.length; i++) {
+            final int page = i;
+            client("návrh " + i, mc -> { mc.gui.getChat().clearMessages(true); mc.setScreen(new ConceptScreen(mc.player.getInventory(), page)); });
+            waitTicks(10);
+            shot("gui/" + names[i], names[i], "gui", names[i], null);
+        }
+        client("zavrieť", mc -> mc.setScreen(null));
     }
 
     private void finish() {
