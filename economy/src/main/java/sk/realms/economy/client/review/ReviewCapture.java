@@ -138,6 +138,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("navrhy3")) {
+            restConceptScript();
+            finish();
+            return;
+        }
         if (scene.equals("npc")) {
             npcScript();
             finish();
@@ -514,6 +519,36 @@ public final class ReviewCapture {
         command("tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
         waitTicks(60);
         shot("cb/" + name, title, "world", "realms_economy:central_bank_building", null);
+    }
+
+    /** Návrhy zvyšku Economy: scény zo súboru run-review/concept3.txt (tools/art/concept_m3.py) a obrazovky s ukážkovými číslami. */
+    private void restConceptScript() {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("concept3.txt"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        command("gamemode spectator @a", "forceload add -16 -16 639 16");
+        waitTicks(60);
+        command(lines.stream().filter(l -> !l.startsWith("VIEW ")).toArray(String[]::new));
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        waitTicks(40);
+        for (String l : lines) {
+            if (!l.startsWith("VIEW ")) continue;
+            String[] v = l.substring(5).split("\\|");
+            command("tp @a " + v[2] + " " + v[3] + " " + v[4] + " " + v[5] + " " + v[6]);
+            waitTicks(60);
+            shot(v[0], v[1], "world", v[0], null);
+        }
+        client("HUD", mc -> mc.options.hideGui = false);
+        for (int i = 0; i < RestConceptScreen.NAMES.length; i++) {
+            final int page = i;
+            client("návrh " + i, mc -> { mc.gui.getChat().clearMessages(true); mc.setScreen(new RestConceptScreen(mc.player.getInventory(), page)); });
+            waitTicks(10);
+            shot("gui/" + RestConceptScreen.NAMES[i], RestConceptScreen.NAMES[i], "gui", RestConceptScreen.NAMES[i], null);
+        }
+        client("zavrieť", mc -> mc.setScreen(null));
     }
 
     private void finish() {

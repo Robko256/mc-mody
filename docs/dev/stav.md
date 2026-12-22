@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Návrhy zvyšku Economy (vetva `claude/project-thread-0e7ie1`)
+**Stav:** len návrhy, čakajú na schválenie zakladateľa. Žiadna herná logika. Zápis: [docs/economy/32](../economy/32-zvysok-economy-navrh.md).
+**Zmeny:** `tools/art/concept_kit.py`, `tools/art/concept_m3.py`, `client/review/RestConceptScreen`, vzhľady PRESS/INFLUENCE/FX/SHOP v `Skin`, scéna snímok `REVIEW_SCENE=navrhy3`.
+**Testy:** snímky SK 33 bez chýb a bez skrátených textov; JUnit a GameTesty sa nespúšťali (herný kód sa nemenil).
+**Ďalší krok:** odpovede na 5 otázok, potom míľnik 3 po dokončení míľnika 2.
+
 ## 2026-12-22 – NPC klienti investičných spoločností (vetva `claude/project-thread-e6nnt9`)
 **Stav:** hotové a otestované automaticky, čaká na schválenie zakladateľa. PR #17 (burza, fondy, makléri) schválený a zlúčený do main. Pravidlá: [docs/economy/30](../economy/30-faza-2.md), odsek Domácnosti ako klienti.
 **Zmeny:** `invest/NpcInvestors` (týždenná dávka), `InvestMarket` (počet klientov, zárobok za 7 dní, `npcOrder`), `InvestRules.npcInvestBps` + `funds.npc_invest_bps`, v záložke Moje fondy počet klientov a poplatky za 7 dní.
