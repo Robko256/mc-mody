@@ -256,7 +256,7 @@ public final class HoldingBook {
 
     public static int workers(Ctx c, String companyId) {
         int n = 0;
-        for (Employment e : c.companies().employees(companyId)) if (e.npc()) n += e.headcount();
+        for (Employment e : c.companies().employees(companyId)) if (e.npc() && !e.accountant()) n += e.headcount();
         return n;
     }
 

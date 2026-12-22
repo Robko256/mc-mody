@@ -74,6 +74,7 @@ public class CompanyMenu extends AbstractContainerMenu {
             case CompanyRequest.NPC_WORKERS -> lastOutcome = CompanyService.setNpcWorkers(sp, selected, r.a(), r.amount());
             case CompanyRequest.HIRE_PLAYER -> lastOutcome = CompanyService.hirePlayer(sp, selected, r.text(), r.amount());
             case CompanyRequest.DISMISS -> lastOutcome = CompanyService.dismiss(sp, selected, r.text());
+            case CompanyRequest.ACCOUNTANT -> lastOutcome = CompanyService.toggleAccountant(sp, selected);
             case CompanyRequest.CLOSE -> lastOutcome = CompanyService.close(sp, selected);
             case CompanyRequest.TERMINAL -> lastOutcome = CompanyService.issueTerminal(sp, selected);
             case CompanyRequest.CHANGE_FORM -> {

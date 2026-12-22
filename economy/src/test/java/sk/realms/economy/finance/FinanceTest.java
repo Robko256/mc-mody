@@ -99,9 +99,9 @@ class FinanceTest {
     @Test
     void loanWithoutCollateralFollowsGrade() {
         var c = ctx();
-        assertEquals(Refusal.LIMIT, f.credit.take(c, alice, owner, bank, 3_001, 4, Loan.NONE, "", 0).refusal());
-        assertTrue(f.credit.take(c, alice, owner, bank, 3_000, 4, Loan.NONE, "", 0).ok());
-        assertEquals(3_000, balance(alice));
+        assertEquals(Refusal.LIMIT, f.credit.take(c, alice, owner, bank, 10_001, 4, Loan.NONE, "", 0).refusal());
+        assertTrue(f.credit.take(c, alice, owner, bank, 10_000, 4, Loan.NONE, "", 0).ok());
+        assertEquals(10_000, balance(alice));
         assertEquals(0, f.credit.freeLimit(c, alice));
         give(alice, 1_000);
         run(29);

@@ -28,6 +28,8 @@ public record CompanyRequest(int containerId, int action, String text, int a, in
     /** Zmena právnej formy vybranej firmy ({@code b} = nová forma). */
     public static final int CHANGE_FORM = 9;
     public static final int RAISE_CAPITAL = 10;
+    /** Najme alebo prepustí plateného účtovníka vybranej firmy. */
+    public static final int ACCOUNTANT = 11;
     public static final int MAX_TEXT = 64;
 
     public static final Type<CompanyRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "company_request"));
@@ -44,7 +46,7 @@ public record CompanyRequest(int containerId, int action, String text, int a, in
             buf -> new CompanyRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MAX_TEXT), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
 
     public boolean valid() {
-        return action >= FOUND && action <= RAISE_CAPITAL && amount >= 0 && amount <= AmountRequest.MAX && a >= 0 && b >= 0;
+        return action >= FOUND && action <= ACCOUNTANT && amount >= 0 && amount <= AmountRequest.MAX && a >= 0 && b >= 0;
     }
 
     @Override

@@ -43,6 +43,7 @@ public final class DevContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
-        TABS.register(modBus);
+        // Testovacia debnička nemá v hre čo robiť: záložka je len vo vývojovom prostredí.
+        if (!net.neoforged.fml.loading.FMLEnvironment.isProduction()) TABS.register(modBus);
     }
 }

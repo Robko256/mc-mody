@@ -65,6 +65,7 @@ public final class EconomyConfig {
     public static final ModConfigSpec.IntValue CO_NAME_RESERVE;
     public static final ModConfigSpec.BooleanValue CO_BANKS;
     public static final ModConfigSpec.IntValue CO_PRICES_VERSION;
+    public static final ModConfigSpec.LongValue CO_ACCOUNTANT;
     /** Verzia cenníka firiem: 2 = reálne eurá (21.12.2026). Starší config sa pri načítaní prepíše na nové predvolené sumy. */
     public static final int COMPANY_PRICES_VERSION = 3;
     private static final Map<String, RuleValues> BUYBACK = new LinkedHashMap<>();
@@ -140,6 +141,7 @@ public final class EconomyConfig {
         CO_UNPAID_DAYS = b.comment("Po koľkých nevyplatených výplatách (mzdy sa vyplácajú raz za period_days) NPC pracovníci odídu.").defineInRange("unpaid_paydays_to_quit", c.unpaidPaydaysToQuit(), 1, 30);
         CO_NAME_RESERVE = b.comment("Koľko dní ostane meno zatvorenej firmy obsadené.").defineInRange("name_reserve_days", c.nameReserveDays(), 0, 365);
         CO_BANKS = b.comment("Dá sa založiť banka? (Zapne míľnik Banka hráča.)").define("banks_enabled", c.banksEnabled());
+        CO_ACCOUNTANT = b.comment("Denná mzda plateného účtovníka firmy v eurách (denné upozornenia na stratu, výplaty a dlh).").defineInRange("accountant_wage", 120L, 1L, 100_000L);
         CO_PRICES_VERSION = b.comment("Verzia cenníka (nemeniť). Nižšia hodnota = pri štarte sa sumy imania a poplatkov nastavia na aktuálny cenník.")
                 .defineInRange("prices_version", 0, 0, 1_000);
         b.pop();

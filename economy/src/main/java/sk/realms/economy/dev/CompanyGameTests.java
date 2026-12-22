@@ -40,6 +40,9 @@ public final class CompanyGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> WAGES =
             TESTS.register("company_wages_close", () -> CompanyGameTests::wagesAndClose);
 
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ACCOUNTANT =
+            TESTS.register("company_accountant_recipes", () -> CompanyGameTests::accountantAndRecipes);
+
     private CompanyGameTests() {
     }
 
@@ -144,6 +147,26 @@ public final class CompanyGameTests {
         long day = EconomyService.day(helper.getLevel().getServer());
         helper.assertTrue(state(helper).companies().currentPeriod(c.id(), day).revenue() == 100, "Tržba sa nezapísala do výsledku");
         helper.assertTrue(state(helper).ledger().checksum() == 0, "Kniha nesedí");
+        helper.succeed();
+    }
+
+    /** Účtovník sa dá najať aj prepustiť, nepočíta sa medzi predavačov; nový hráč pozná recepty blokov. */
+    static void accountantAndRecipes(GameTestHelper helper) {
+        ServerPlayer owner = player(helper);
+        earn(owner, 100_000);
+        CompanyMenu menu = registry(helper, owner, 1);
+        Company c = found(helper, owner, menu, "Uctovnik Test", 5_000);
+        CompanyRequest toggle = new CompanyRequest(1, CompanyRequest.ACCOUNTANT, "", 0, 0, 0);
+        menu.handle(owner, toggle);
+        var companies = state(helper).companies();
+        helper.assertTrue(companies.employees(c.id()).stream().anyMatch(sk.realms.economy.core.company.Employment::accountant), "Účtovník nenastúpil");
+        helper.assertTrue(sk.realms.economy.commerce.ShopBook.workers(companies, c.id()) == 0, "Účtovník sa ráta ako predavač");
+        menu.handle(owner, toggle);
+        helper.assertTrue(companies.employees(c.id()).isEmpty(), "Účtovník neodišiel");
+        sk.realms.economy.world.PlayerEvents.unlockRecipes(owner);
+        var key = net.minecraft.resources.ResourceKey.create(Registries.RECIPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "central_bank_counter"));
+        helper.assertTrue(owner.getRecipeBook().contains(key), "Recept pokladne CB nie je v knihe receptov");
         helper.succeed();
     }
 

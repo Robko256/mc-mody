@@ -143,14 +143,37 @@ public final class CreditBook {
 
     // ---------------------------------------------------------------- nový úver
 
-    /** Koľko dá banka bez zástavy: podľa známky, firme najviac dva týždne jej tržieb; mínus úvery, ktoré už má. */
+    /** Hráč a všetky jeho firmy: pre banku sú jeden dlžník, inak by si každou novou firmou vzal nový úver bez zástavy. */
+    private static List<String> group(Ctx c, String account) {
+        String owner = account.startsWith("player:") ? account.substring(7) : "";
+        if (account.startsWith(Company.ACCOUNT_PREFIX)) {
+            owner = c.companies().company(account.substring(Company.ACCOUNT_PREFIX.length()))
+                    .filter(co -> co.ownerKind() == OwnerKind.PLAYER).map(Company::owner).orElse("");
+        }
+        if (owner.isEmpty()) return List.of(account);
+        List<String> out = new ArrayList<>(List.of("player:" + owner));
+        for (Company co : c.companies().ownedBy(OwnerKind.PLAYER, owner)) out.add(co.accountId());
+        return out;
+    }
+
+    /** Známka, na ktorú pozerá banka pri úvere bez zástavy: najhoršia zo známok hráča a jeho firiem, ktoré už v registri sú. */
+    private int groupGrade(Ctx c, String account) {
+        int worst = grade(account);
+        for (String a : group(c, account)) if (entries.containsKey(a)) worst = Math.max(worst, grade(a));
+        return worst;
+    }
+
+    /** Koľko dá banka bez zástavy: podľa známky, firme najviac dva týždne jej tržieb; mínus úvery, ktoré už hráč a jeho firmy majú. */
     public long freeLimit(Ctx c, String account) {
-        long limit = FinanceRules.UNSECURED[grade(account)];
+        long limit = c.rules().unsecured(groupGrade(c, account));
+        long used = 0;
+        List<String> group = group(c, account);
+        for (Loan l : loans) if (l.open() && l.collateral == Loan.NONE && group.contains(l.borrower)) used += l.left;
+        limit -= used;
         if (account.startsWith(Company.ACCOUNT_PREFIX)) {
             var report = c.companies().lastReport(account.substring(Company.ACCOUNT_PREFIX.length())).orElse(null);
             limit = report == null ? 0 : Math.min(limit, report.revenue() * 2);
         }
-        for (Loan l : loans) if (l.open() && l.borrower.equals(account) && l.collateral == Loan.NONE) limit -= l.left;
         return Math.max(0, limit);
     }
 

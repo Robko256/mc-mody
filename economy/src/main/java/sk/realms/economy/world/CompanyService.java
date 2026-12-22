@@ -12,6 +12,7 @@ import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyRefusal;
+import sk.realms.economy.core.company.CompanyReport;
 import sk.realms.economy.core.company.CompanyRegistry;
 import sk.realms.economy.core.company.CompanyResult;
 import sk.realms.economy.core.company.CompanyType;
@@ -19,6 +20,7 @@ import sk.realms.economy.core.company.Employment;
 import sk.realms.economy.core.company.FoundingRequest;
 import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.finance.Loan;
 
 /**
  * Herné operácie registra firiem s hráčom (overenie vlastníka, účet hráča, predmety). Pravidlá a peniaze rieši
@@ -32,6 +34,7 @@ public final class CompanyService {
      * Kým NPC ekonomika nebeží, účet sa otvorí tu s rovnakým ID, takže sa nič neprerába.
      */
     public static final String NPC_WORKERS_ACCOUNT = "household:city:poor_cautious";
+    public static final String ACCOUNTANT_ACCOUNT = "household:city:middle_cautious";
     public static final int MAX_NPC_WORKERS = 50;
 
     private CompanyService() {
@@ -125,6 +128,39 @@ public final class CompanyService {
         worker.sendSystemMessage(Component.translatable("realms_economy.company.msg.you_were_hired", res.company().name(),
                 money(wage)));
         return ok("realms_economy.company.msg.player_hired", wage);
+    }
+
+    /** Najme účtovníka, alebo ho prepustí, ak už vo firme je. */
+    public static EconomyService.Outcome toggleAccountant(ServerPlayer p, String companyId) {
+        if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        CompanyRegistry r = registry(p);
+        if (r.employees(companyId).stream().anyMatch(Employment::accountant)) return dismiss(p, companyId, Employment.ACCOUNTANT);
+        long wage = EconomyConfig.CO_ACCOUNTANT.get();
+        state(p).ledger().openAccount(ACCOUNTANT_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.middle_cautious", day(p));
+        CompanyResult res = r.employ(companyId, new Employment(Employment.ACCOUNTANT, ACCOUNTANT_ACCOUNT, true, 1, wage, day(p)), day(p));
+        return res.ok() ? ok("realms_economy.company.msg.accountant_hired", wage) : refused(res.refusal());
+    }
+
+    /** Raz za herný deň: účtovníci napíšu majiteľom, ktorí sú v hre, čo ich firmu ohrozuje. Keď je všetko v poriadku, mlčia. */
+    static void accountants(MinecraftServer server, long day) {
+        EconomyState state = EconomyService.state(server);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            for (Company c : companiesOf(p)) {
+                if (!c.active() || state.companies().employees(c.id()).stream().noneMatch(Employment::accountant)) continue;
+                CompanyReport now = state.companies().currentPeriod(c.id(), day);
+                long balance = state.ledger().balance(c.accountId());
+                if (now.wages() > balance) warn(p, c, "wages", balance, now.wages());
+                if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
+                long owed = 0;
+                for (Loan l : FinanceService.state(server).credit.loans) if (l.open() && l.borrower.equals(c.accountId())) owed += l.owed();
+                if (owed > 0) warn(p, c, "debt", owed, 0);
+            }
+        }
+    }
+
+    private static void warn(ServerPlayer p, Company c, String what, long a, long b) {
+        p.sendSystemMessage(Component.translatable("realms_economy.company.accountant." + what, c.name(), money(a), money(b))
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
     }
 
     public static EconomyService.Outcome dismiss(ServerPlayer p, String companyId, String employeeId) {

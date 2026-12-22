@@ -28,7 +28,7 @@ import sk.realms.economy.npc.Sector;
  *
  * <p>Protistranou obchodov a fondov je účet NPC investorov {@link #MARKET_ACCOUNT}. Smie ísť do mínusu (peniaze
  * od CB), takže všetky zisky a straty sú vidieť v jednej knihe. Pri hráčskych firmách smie trh do akcií vložiť
- * najviac toľko, koľko má firma na účte, inak by sa dali nafúknutými ziskami tlačiť peniaze.</p>
+ * najviac toľko, koľko na jeho akcie pripadá z peňazí firmy, inak by sa dali nafúknutými ziskami tlačiť peniaze.</p>
  *
  * <p>Trieda nie je vláknovo bezpečná; volá sa len zo serverového vlákna. Ukladá sa ako JSON ({@code InvestSavedData}).</p>
  */
@@ -187,7 +187,7 @@ public final class InvestMarket {
         if (n <= 0 || n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
         long money = sellProceeds(c.rules(), l, n);
         if (money <= 0) return Result.no(Refusal.AMOUNT);
-        if (!l.npc && marketOutlay.getOrDefault(l.id, 0L) + money > marketRoom(c, l)) return Result.no(Refusal.MARKET_LIMIT);
+        if (!l.npc && marketOutlay.getOrDefault(l.id, 0L) + money > marketRoom(c, l, n)) return Result.no(Refusal.MARKET_LIMIT);
         TxResult tx = c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, account, money, "sell " + l.id, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.AMOUNT);
         long held = shares(c, l, account);
@@ -198,9 +198,26 @@ public final class InvestMarket {
         return Result.ok(money);
     }
 
-    /** Koľko najviac smie trh držať v hráčskej firme: peniaze na jej účte. */
-    private long marketRoom(Ctx c, Listing l) {
-        return Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+    /**
+     * Koľko najviac smie mať trh vložené v hráčskej firme, keď kúpi ďalších {@code n} akcií: časť peňazí firmy, ktorá na jeho
+     * akcie pripadá. Aj keby majiteľ firmu hneď potom vyprázdnil dividendou, trh dostane späť, čo zaplatil (audit Z4).
+     */
+    private long marketRoom(Ctx c, Listing l, long n) {
+        long cash = Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+        return cash * (shares(c, l, MARKET_ACCOUNT) + n) / Listing.SHARES;
+    }
+
+    /**
+     * Koľko NPC investori zaplatia firme pri vstupe na burzu: hodnota podľa výsledkov, najviac podiel na jej peniazoch po vstupe
+     * a nikdy viac, než už firma na účte má.
+     */
+    public long proceeds(Ctx c, Company co, long floatShares) { return proceeds(c, prospectus(c, co), floatShares); }
+
+    private long proceeds(Ctx c, Listing l, long floatShares) {
+        long byValue = sellProceeds(c.rules(), l, floatShares);
+        long cash = Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+        long claim = floatShares >= Listing.SHARES ? cash : cash * floatShares / (Listing.SHARES - floatShares);
+        return Math.min(byValue, Math.min(cash, claim));
     }
 
     private void impact(Listing l, long n) {
@@ -391,7 +408,7 @@ public final class InvestMarket {
     /** Odhad ceny jednej akcie firmy (v centoch), keby dnes vstúpila na burzu. */
     public long estimate(Ctx c, Company co) { return prospectus(c, co).price; }
 
-    /** Vstup na burzu: {@code floatShares} akcií kúpia NPC investori za hodnotu podľa výsledkov. */
+    /** Vstup na burzu: {@code floatShares} akcií kúpia NPC investori. Peniaze dostane firma, nie majiteľ; z jej účtu ide aj poplatok. */
     public Result list(Ctx c, String account, String owner, String companyId, long floatShares) {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
@@ -403,13 +420,16 @@ public final class InvestMarket {
         Listing l = prospectus(c, co);
         l.history.add(l.price);
         l.holders.put(account, Listing.SHARES);
-        long money = sellProceeds(c.rules(), l, floatShares);
-        if (money > marketRoom(c, l)) return Result.no(Refusal.MARKET_LIMIT);
+        long money = proceeds(c, l, floatShares);
+        if (money <= 0) return Result.no(Refusal.MARKET_LIMIT);
         long fee = c.rules().listingFee();
-        if (c.ledger().balance(account) + money < fee) return Result.no(Refusal.FUNDS);
-        if (money > 0) c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, account, money, "ipo " + companyId, "", c.day(), c.time());
-        c.ledger().transfer(TxType.LISTING_FEE, account, CompanyRegistry.cityAccountId(co.cityId()), fee, "listing " + companyId, "",
-                c.day(), c.time());
+        if (c.ledger().balance(co.accountId()) + money < fee) return Result.no(Refusal.COMPANY_FUNDS);
+        c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, co.accountId(), money, "ipo " + companyId, "", c.day(), c.time());
+        if (fee > 0) {
+            c.ledger().transfer(TxType.LISTING_FEE, co.accountId(), CompanyRegistry.cityAccountId(co.cityId()), fee, "listing " + companyId, "",
+                    c.day(), c.time());
+        }
+        c.companies().capWages(companyId, c.rules().listedMaxWage(), c.day());
         listings.put(companyId, l);
         move(c, l, account, MARKET_ACCOUNT, floatShares);
         marketOutlay.put(companyId, money);
@@ -436,6 +456,7 @@ public final class InvestMarket {
         }
         TxResult tx = c.ledger().post(TxType.DIVIDEND, legs, "dividend " + companyId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.AMOUNT);
+        for (Leg leg : legs) if (leg.to().equals(MARKET_ACCOUNT)) marketOutlay.merge(companyId, -leg.amount(), Long::sum);
         l.dividend = amount;
         c.events().record(c.day(), "exchange_dividend", EventVisibility.PUBLIC, co.accountId(), amount, Map.of("name", co.name()));
         return Result.ok(amount);

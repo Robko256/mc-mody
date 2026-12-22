@@ -23,7 +23,7 @@ import sk.realms.economy.world.InvestSavedData;
 
 /** Burza, fondy a vstup hráčskych firiem na skutočnej NPC ekonomike v jednej knihe. */
 class InvestMarketTest {
-    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
+    private static final InvestRules CALM = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0, 800);
     private EconomyState state;
     private NpcEconomy npc;
     private InvestMarket market;
@@ -113,7 +113,7 @@ class InvestMarketTest {
 
     @Test
     void pricesMoveAtMostTenPercentADay() {
-        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
+        rules = new InvestRules(100, 3_000, 1_000, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0, 800);
         run(120);
         for (Listing l : market.listings.values()) {
             for (int i = 1; i < l.history.size(); i++) {
@@ -127,7 +127,7 @@ class InvestMarketTest {
 
     @Test
     void sectorEventHasHintOneDayAhead() {
-        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0);
+        rules = new InvestRules(100, 10_000, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 0, 800);
         run(1);
         for (Shock s : market.shocks) {
             assertEquals(day, s.hintDay());
@@ -208,8 +208,13 @@ class InvestMarketTest {
             run(7);
         }
         long wealth = state.ledger().balance(alice) + state.ledger().balance(c.accountId());
-        assertEquals(InvestMarket.Refusal.MARKET_LIMIT, market.list(ctx(), alice, id.toString(), c.id(), 1_000).refusal());
+        long own = state.ledger().balance(alice);
+        long cash = state.ledger().balance(c.accountId());
         assertTrue(market.list(ctx(), alice, id.toString(), c.id(), 50).ok());
+        long paid = market.marketOutlay.get(c.id());
+        assertEquals(own, state.ledger().balance(alice), "peniaze zo vstupu patria firme, nie majiteľovi");
+        assertEquals(cash + paid - 10_000, state.ledger().balance(c.accountId()));
+        assertTrue(paid <= cash * 50 / 950, "trh nezaplatí viac, než je jeho podiel na peniazoch firmy");
         while (market.sell(ctx(), alice, c.id(), 10).ok()) { }
         long received = market.marketOutlay.get(c.id());
         assertTrue(received <= state.ledger().balance(c.accountId()));
@@ -287,7 +292,7 @@ class InvestMarketTest {
     /** Domácnosti si vyberajú fond aj makléra podľa poplatkov a výsledkov; spoločnosť z nich má príjem. */
     @Test
     void householdsBecomeClientsOfCheaperCompany() {
-        rules = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 10_000);
+        rules = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 28, 100, 10_000, 800);
         give(alice, 1_000_000);
         run(1);
         Company c = company(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK, 50_000);

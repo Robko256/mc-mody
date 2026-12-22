@@ -92,6 +92,7 @@ public final class AuditWorld {
     private void attach() {
         npc.setRegistry(state.companies());
         state.companies().setListed(invest.listings::containsKey);
+        state.companies().setListedMaxWage(sk.realms.economy.invest.InvestRules.DEFAULTS.listedMaxWage());
         finance.wire(state.companies());
         InvestMarket.ensureAccounts(state.ledger(), 0);
         state.ledger().addListener(tx -> {

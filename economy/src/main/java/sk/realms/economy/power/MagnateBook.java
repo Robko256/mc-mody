@@ -207,7 +207,7 @@ public final class MagnateBook {
         for (Bid b : List.copyOf(bids.values())) bidDay(c, r, all, b);
         collect(c, all);
         for (Magnate m : active()) {
-            live(c, all, m);
+            live(c, r, all, m);
             if (!m.active) continue;
             for (int i = 0; i < 2; i++) {
                 if (c.random().nextInt(10_000) >= chance(c, r, all, m)) continue;
@@ -253,7 +253,7 @@ public final class MagnateBook {
     }
 
     /** Splátky rieši úverový register; tu zvyšok života: výdavky, nedostatok peňazí a krach. */
-    private void live(Finance.Ctx c, PowerState all, Magnate m) {
+    private void live(Finance.Ctx c, PowerRules r, PowerState all, Magnate m) {
         long cash = c.ledger().balance(m.account());
         boolean seized = all.finance().credit.of(m.account()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
         if (seized || wealth(c, all.finance(), m) < 3_000) {
@@ -264,11 +264,23 @@ public final class MagnateBook {
         for (Loan l : all.finance().credit.of(m.account())) if (l.open()) due += l.installment();
         if (due > 0 && cash < due * 2) sell(c, all, m, due * 3);
         if (c.day() % 7 == 0) {
-            // Dom, služobníctvo a hostiny platí remeselníkom.
+            // Dom a hostiny platí remeselníkom, služobníctvu a stavbárom mzdy: peniaze sa vracajú domácnostiam (audit N2).
+            long spend = cash * r.spendBps() / 10_000 + Math.max(0, cash - r.cashCap()) / 2;
             List<NpcFirm> crafts = c.npc().activeFirms().stream().filter(f -> f.sector() == Sector.CRAFTS).toList();
             for (NpcFirm f : crafts) {
-                long part = cash / 60 / crafts.size();
-                if (part > 0 && c.pay(TxType.NPC_SALES, m.account(), f.accountId(), part, "magnate")) f.earn(part);
+                long part = Math.min(spend / 4, cash / 60) / crafts.size();
+                if (part > 0 && c.pay(TxType.NPC_SALES, m.account(), f.accountId(), part, "magnate")) {
+                    f.earn(part);
+                    spend -= part;
+                }
+            }
+            int people = 0;
+            for (HouseholdGroup g : c.npc().groups()) if (g.householdClass() != HouseholdClass.RICH) people += g.households();
+            if (people == 0) return;
+            long budget = spend;
+            for (HouseholdGroup g : c.npc().groups()) {
+                long part = g.householdClass() == HouseholdClass.RICH ? 0 : budget * g.households() / people;
+                if (part > 0) c.pay(TxType.WAGE, m.account(), g.accountId(), part, "magnate");
             }
         }
     }
