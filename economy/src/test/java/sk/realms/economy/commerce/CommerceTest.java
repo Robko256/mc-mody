@@ -175,6 +175,47 @@ class CommerceTest {
         assertTrue(good.line(BREAD).usual < 8 && a[3] > 100, () -> "bežne " + good.line(BREAD).usual + ", predané " + a[3]);
     }
 
+    /** Poctivo postavená firma s chlebom o 50 % drahším zarobí viac než lacná slabá firma vedľa, hoci predá menej kusov. */
+    @Test
+    void dearerButBetterShopEarnsMoreThanCheapOne() {
+        long[][] r = rivals(9, 6);
+        assertTrue(r[0][0] > r[1][0], () -> "zostane po surovinách, reklame a nájme " + r[0][0] + " / " + r[1][0]);
+        assertTrue(r[0][1] < r[1][1] && r[0][2] > r[1][2], () -> "kusy " + r[0][1] + " / " + r[1][1] + ", prišlo " + r[0][2] + " / " + r[1][2]);
+    }
+
+    /** Rovnaká vyššia cena: slabá firma si ju neobháji. */
+    @Test
+    void ordinaryShopCannotDefendTheSamePrice() {
+        long[][] r = rivals(8, 8);
+        assertTrue(r[0][1] > 3 * r[1][1], () -> "kusy " + r[0][1] + " / " + r[1][1]);
+    }
+
+    /** Dobrá a slabá pekáreň vedľa seba, posledných 20 zo 40 dní: {zostane po nákladoch predajne, predané kusy, prišlo ľudí}. */
+    private long[][] rivals(long goodPrice, long weakPrice) {
+        ShopBook.Shop good = bakery("Zlatá kôrka", aliceId, alice, "a");
+        ShopBook.Shop weak = bakery("Lacný chlieb", bobId, bob, "b");
+        staff(good, 3, 150);
+        staff(weak, 3, 80);
+        good.materials = 2;
+        good.equipment = 3;
+        good.advert = 2;
+        good.line(BREAD).price = goodPrice;
+        weak.line(BREAD).price = weakPrice;
+        List<ShopBook.Shop> both = List.of(good, weak);
+        long[][] sum = new long[2][3];
+        for (int d = 0; d < 40; d++) {
+            for (ShopBook.Shop x : both) x.line(BREAD).stock = 2_000;
+            run(1);
+            for (int i = 0; i < 2 && d >= 20; i++) {
+                ShopBook.Shop x = both.get(i);
+                sum[i][0] += x.revenue - x.materialsCost - x.running;
+                sum[i][1] += x.soldItems;
+                sum[i][2] += x.visitors[0] + x.visitors[1] + x.visitors[2];
+            }
+        }
+        return sum;
+    }
+
     @Test
     void classesWeighPriceDifferently() {
         Appeal.Traits usual = new Appeal.Traits(0.5, 0.5, 0.5, 0.5, 0.5), top = new Appeal.Traits(0.95, 0.9, 0.95, 0.6, 0.6);

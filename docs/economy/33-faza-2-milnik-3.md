@@ -15,6 +15,7 @@
 ## Ako si ľudia vyberajú
 Domácnosť hodnotí šesť vecí: kvalita, dobré meno, tovar na sklade, blízkosť, reklama a cena. Váhy sa líšia podľa triedy a podiel na trhu sa delí podľa príťažlivosti, takže najlacnejší neberie všetko. NPC firmy počíta ten istý vzorec. Obrazovka ukazuje, čo sa stalo (kto prišiel, kto kúpil, čo hovorí), nikdy neradí meniť cenu.
 
+- **Vyššia cena sa dá obhájiť.** Do polovice cesty medzi bežnou cenou a hranicou triedy cena neodrádza a lepšia firma má hranicu vyššie. Test `dearerButBetterShopEarnsMoreThanCheapOne`: dobrá pekáreň za 9 € zarobí viac než slabá za 6 €, hoci predá menej kusov. Pri rovnakej cene 8 € predá slabá firma výrazne menej.
 - Meno rastie pomaly zo spokojných nákupov a padá rýchlo pri prázdnom pulte alebo slabej kvalite za vysokú cenu.
 - Domácnosti nedostanú žiadne peniaze navyše. Čo minú u hráča, neminú u NPC firmy.
 - Zákazníci pred pultom sú len obraz: je ich toľko, koľko ľudí včera prišlo, tovar v ruke má len ten, kto kúpil. Vo svete nevzniká žiadna postava.
@@ -35,6 +36,8 @@ Domácnosť hodnotí šesť vecí: kvalita, dobré meno, tovar na sklade, blízk
 - Na zmluvnom stole a vopred sa obchoduje len tovar z katalógu trhu. Banky, poisťovne, holdingy, živnosti a firmy na burze sa celé predať nedajú; akcie áno.
 - Ponuka na zmluvnom stole ostane, aj keď hráč odíde. Kto nič neponúka, uvoľní miesto.
 - Pomer sa v celej hre píše v %. Čísla strán („strana 1/2“) ostávajú.
+
+- **Pre audit:** „Zisk“ na pulte neobsahuje hodnotu tovaru, ktorý hráč priniesol. Pekáreň s 3 predavačmi, ktorá predáva len chlieb kúpený na trhu za 5 €, je pri dnešných mzdách v strate; zarába na vlastnej výrobe alebo širšom sortimente.
 
 ## Uloženie
 `realms_economy_commerce.dat` (stav bez peňazí, delený na kúsky ako v míľniku 2). Peniaze sú len v účtovnej knihe. Denná dávka má pevné poradie v `EconomyService.advance`.

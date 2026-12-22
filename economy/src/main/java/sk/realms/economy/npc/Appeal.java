@@ -48,7 +48,7 @@ public final class Appeal {
     }
 
     /** Najvyšší pomer k bežnej cene, pri ktorom táto trieda ešte nakúpi. */
-    public static double limit(HouseholdClass c, Traits t) { return LIMIT[c.ordinal()] * (0.6 + 0.8 * value(c, t)); }
+    public static double limit(HouseholdClass c, Traits t) { return LIMIT[c.ordinal()] * (0.4 + 1.2 * value(c, t)); }
 
     /**
      * Váha firmy pri výbere triedy.
@@ -59,8 +59,8 @@ public final class Appeal {
     public static double weight(HouseholdClass c, Traits t, double size, double ratio) {
         double r = Math.max(0.2, ratio);
         double max = limit(c, t);
-        // Pod polovicou hranice cena neprekáža, potom záujem klesá a na hranici sa stráca.
-        double patience = r <= 1 ? 1 : Math.max(0, Math.min(1, (max - r) / Math.max(0.05, max - 1)));
+        // Do polovice cesty medzi bežnou cenou a hranicou cena neodrádza, potom záujem klesá a na hranici sa stráca.
+        double patience = r <= 1 ? 1 : Math.max(0, Math.min(1, 2 * (max - r) / Math.max(0.05, max - 1)));
         return Math.sqrt(Math.max(0, size)) * Math.pow(1 / r, PRICE[c.ordinal()])
                 * Math.pow(Math.max(0.05, value(c, t)) / USUAL, VALUE[c.ordinal()]) * patience;
     }
