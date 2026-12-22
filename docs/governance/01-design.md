@@ -48,3 +48,6 @@ Zakladateľ odmietol navrhnuté populačné pásma. Schválený základ je 1 kre
 
 ## 6. Diplomacia a medzinárodné organizácie – schválená voľba C (21. 12. 2026)
 Modulárne organizácie s nastaviteľnými právomocami a úrovňou integrácie: od jednoduchej obchodnej aliancie po nadnárodnú úniu s vlastnými inštitúciami, spoločným rozpočtom a prípadne menou cez Economy. NPC krajiny a hráčske štáty ako účastníci; konkrétne kategórie zmlúv, úroveň autonómneho uzatvárania, diplomacia, veľvyslanectvá, členstvo a presná integrácia sú pracovné návrhy. Neimplementovať samostatné paralelné ekonomické alebo menové systémy.
+
+## 7. Obrana a vojny – schválená voľba C (22. 12. 2026)
+Hybridná simulácia vojenských jednotiek: fyzické NPC v aktívnych oblastiach, abstraktná simulácia mimo nich; nevyžadovať načítanie celej mapy ani duplicitné jednotky. Zakladateľ výslovne preferuje dynamickú strategickú mapu, ktorá sa priebežne vyvíja podľa priebehu vojny, namiesto samotných statických štatistík konfliktu. Pracovné návrhy na doladenie: mapa polohy jednotiek, aktívnych konfliktov, hraníc, dočasnej kontroly územia a prímerí; odlíšiť vojenskú kontrolu od právneho vlastníctva a suverenity. Presné mechaniky mapy, riadenia jednotiek, výsledkov konfliktu a integrácie s World/Maritime/Civilization zostávajú otvorené. Ochrana svetov a nastavenia servera sú samostatné od politického konfliktu.
