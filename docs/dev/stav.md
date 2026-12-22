@@ -4,6 +4,7 @@
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).
 **Zmeny:** `InvestMarket` (peniaze zo vstupu firme, `marketRoom`), `CompanyRegistry` (točené peniaze, strop mzdy), `CreditBook` (spoločný limit), `MagnateBook.live`, `BankService.saveCash`, `world/PlayerEvents` (recepty, uloženie pri odchode), účtovník (`Employment.ACCOUNTANT`, `CompanyService.accountants`), scéna `REVIEW_SCENE=hrac` (celá cesta nového hráča, všetky recepty), `hracb` (skrátená). Záložka „dev“ je len vo vývojovom prostredí.
 **Testy:** JUnit 183/183, GameTesty 53/53. V skutočnom klientovi prešla cesta nového hráča; hotový JAR sa načíta na čistom serveri NeoForge.
+**Výkon:** denná dávka pri 1 000 firmách 67 → 21 ms, pri 3 000 firmách 659 → 126 ms (`MagnateBook.watch` a `CreditBook.onNewDay` hľadali firmy a úvery pre každého zvlášť; CI na tom zlyhalo).
 **Pozor:** neoverené: Mac, dvaja prihlásení hráči, dlhé hranie. Držba všetkých NPC akcií vynáša +45 až +78 % ročne.
 **Ďalší krok:** pripomienky z hrania, potom zlúčenie.
 

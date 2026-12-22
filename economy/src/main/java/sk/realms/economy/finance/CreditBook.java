@@ -363,16 +363,18 @@ public final class CreditBook {
             if (!manualBanks.contains(l.bank) && l.reminders < 3 && late >= REMINDER_DAYS[l.reminders]) send(c, l);
             if (late >= SEIZE_DAYS) seize(c, l, e);
         }
+        Map<String, List<Loan>> byBorrower = new java.util.HashMap<>();
+        for (Loan l : loans) byBorrower.computeIfAbsent(l.borrower, k -> new ArrayList<>()).add(l);
         for (Map.Entry<String, Entry> x : entries.entrySet()) {
             Entry e = x.getValue();
-            boolean open = of(x.getKey()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
+            boolean open = byBorrower.getOrDefault(x.getKey(), List.of()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
             if (!open && e.grade > 0 && c.day() - e.cleanSince >= c.rules().cleanDays()) {
                 e.grade--;
                 e.cleanSince = c.day();
             }
         }
         entries.entrySet().removeIf(x -> {
-            List<Loan> all = of(x.getKey());
+            List<Loan> all = byBorrower.getOrDefault(x.getKey(), List.of());
             return all.stream().noneMatch(Loan::open)
                     && all.stream().mapToLong(l -> l.doneDay).max().orElse(0) + c.rules().forgetDays() <= c.day();
         });

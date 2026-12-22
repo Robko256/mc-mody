@@ -614,10 +614,13 @@ public final class MagnateBook {
         for (var a : c.ledger().accounts()) if (a.kind() == AccountKind.PLAYER) players.add(a.id());
         for (Listing l : List.copyOf(c.invest().listings.values())) {
             Company co = l.npc ? null : c.companies().company(l.id).orElse(null);
+            // Firmy podľa majiteľa naraz; hľadať ich pre každého hráča zvlášť rástlo s druhou mocninou počtu firiem.
+            Map<String, List<Company>> firms = new java.util.HashMap<>();
+            for (Company x : c.companies().all()) if (x.ownerKind() == OwnerKind.PLAYER) firms.computeIfAbsent(x.owner(), k -> new ArrayList<>()).add(x);
             for (String p : players) {
                 String key = p + "|" + l.id;
                 long n = holds(c, f, l, p);
-                for (Company h : c.companies().ownedBy(OwnerKind.PLAYER, p.substring(7))) if (!h.id().equals(l.id)) n += holds(c, f, l, h.accountId());
+                for (Company h : firms.getOrDefault(p.substring(7), List.of())) if (!h.id().equals(l.id)) n += holds(c, f, l, h.accountId());
                 boolean owner = co != null && ownerAccount(co).equals(p);
                 if (owner || n * 10 <= r.offerBps()) {
                     obliged.remove(key);
