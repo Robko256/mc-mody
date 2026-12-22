@@ -1,0 +1,715 @@
+package sk.realms.economy.invest;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import sk.realms.economy.core.EventJournal;
+import sk.realms.economy.core.EventVisibility;
+import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.TxResult;
+import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.Company;
+import sk.realms.economy.core.company.CompanyRegistry;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.npc.FirmStyle;
+import sk.realms.economy.npc.NpcEconomy;
+import sk.realms.economy.npc.NpcFirm;
+import sk.realms.economy.npc.Sector;
+
+/**
+ * Burza a fondy mesta (docs/economy/22). Jeden dávkový prepočet raz za herný deň, po NPC ekonomike.
+ *
+ * <p>Protistranou obchodov a fondov je účet NPC investorov {@link #MARKET_ACCOUNT}. Smie ísť do mínusu (peniaze
+ * od CB), takže všetky zisky a straty sú vidieť v jednej knihe. Pri hráčskych firmách smie trh do akcií vložiť
+ * najviac toľko, koľko má firma na účte, inak by sa dali nafúknutými ziskami tlačiť peniaze.</p>
+ *
+ * <p>Trieda nie je vláknovo bezpečná; volá sa len zo serverového vlákna. Ukladá sa ako JSON ({@code InvestSavedData}).</p>
+ */
+public final class InvestMarket {
+    public static final String MARKET_ACCOUNT = "market:city";
+    public static final int HISTORY = Listing.HISTORY;
+    private static final double[] MULTIPLE = {12, 18, 25};
+    private static final double[] NOISE = {0.01, 0.025, 0.05};
+    private static final double[] REVERT = {0.25, 0.15, 0.08};
+    public static final long MIN_INVEST = 10;
+
+    /** Dôvod odmietnutia; kľúč prekladu {@code realms_economy.exchange.refusal.<name>}. */
+    public enum Refusal {
+        NONE, NOT_FOUND, NOT_TRADING, NO_SHARES, NOT_ENOUGH_SHARES, FUNDS, AMOUNT, NOT_OWNER, NOT_JOINT_STOCK,
+        CAPITAL, REPORTS, FLOAT, MARKET_LIMIT, ALREADY, NOT_ALL_SHARES, NOT_INVESTMENT_COMPANY, COMPANY_FUNDS,
+        AT_BOARD, TOO_MANY_ORDERS;
+
+        public String translationKey() { return "realms_economy.exchange.refusal." + name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    public record Result(Refusal refusal, long amount) {
+        static Result ok(long amount) { return new Result(Refusal.NONE, amount); }
+        static Result no(Refusal r) { return new Result(r, 0); }
+        public boolean ok() { return refusal == Refusal.NONE; }
+    }
+
+    /** Všetko, čo burza číta a kam píše. */
+    public record Ctx(Ledger ledger, EventJournal events, CompanyRegistry companies, NpcEconomy npc, InvestRules rules,
+                      int rateBps, long inflationBps, long day) {
+        long time() { return day * 24_000L; }
+    }
+
+    public long seed = 1;
+    public long lastDay = -1;
+    public Map<String, Listing> listings = new LinkedHashMap<>();
+    public Map<String, Fund> funds = new LinkedHashMap<>();
+    public List<Shock> shocks = new ArrayList<>();
+    /** Čisté peniaze, ktoré trh vložil do akcií hráčskej firmy (kúpil − predal). */
+    public Map<String, Long> marketOutlay = new LinkedHashMap<>();
+    /** Posledných 7 denných výnosov surovín (priemer chráni pred manipuláciou). */
+    public List<Double> commodity = new ArrayList<>();
+    /** Denný výnos indexu burzy (pre fondy a obrazovku). */
+    public List<Long> index = new ArrayList<>();
+
+    /** Pokyny maklérom (čakajúce a vybavené za posledných 14 dní). */
+    public List<BrokerOrder> orders = new ArrayList<>();
+    public long nextOrder = 1;
+    /** Vybraný maklér hráča: účet → firma (prázdne = Mestská investičná). */
+    public Map<String, String> brokers = new LinkedHashMap<>();
+    /** Poplatok za pokyn, ktorý si určila investičná spoločnosť. */
+    public Map<String, Integer> brokerFees = new LinkedHashMap<>();
+
+    public static final int MAX_ORDERS = 10;
+    public static final int DEFAULT_BROKER_BPS = 50;
+    public static final int MAX_BROKER_BPS = 300;
+
+    // ---------------------------------------------------------------- prístup
+
+    public static void ensureAccounts(Ledger ledger, long day) {
+        ledger.openCreditAccount(MARKET_ACCOUNT, "", "exchange.market", day);
+    }
+
+    /** Dopyt po sektore podľa udalostí a krízy, 10 000 = bez zmeny. */
+    public int demandBps(Sector sector, long day) {
+        int bps = 10_000;
+        for (Shock s : shocks) if (s.active(day) && (s.sector() < 0 || s.sector() == sector.ordinal())) bps += s.effectBps();
+        return Math.max(4_000, Math.min(17_000, bps));
+    }
+
+    public Shock crisis(long day) {
+        for (Shock s : shocks) if (s.sector() < 0 && s.active(day)) return s;
+        return null;
+    }
+
+    public NpcFirm firm(NpcEconomy npc, String id) {
+        for (NpcFirm f : npc.firms()) if (f.id().equals(id)) return f;
+        return null;
+    }
+
+    /** Koľko akcií firmy drží účet. */
+    public long shares(Ctx c, Listing l, String account) {
+        if (!l.npc) return l.holders.getOrDefault(account, 0L);
+        NpcFirm f = firm(c.npc(), l.id);
+        return f == null ? 0 : f.owners().getOrDefault(account, 0) / 10;
+    }
+
+    private void move(Ctx c, Listing l, String from, String to, long n) {
+        if (l.npc) {
+            Map<String, Integer> owners = firm(c.npc(), l.id).owners();
+            int bps = (int) (n * 10);
+            owners.merge(from, -bps, Integer::sum);
+            owners.merge(to, bps, Integer::sum);
+            if (owners.getOrDefault(from, 0) <= 0) owners.remove(from);
+        } else {
+            l.holders.merge(from, -n, Long::sum);
+            l.holders.merge(to, n, Long::sum);
+            if (l.holders.getOrDefault(from, 0L) <= 0) l.holders.remove(from);
+        }
+    }
+
+    public long buyCost(InvestRules r, Listing l, long n) {
+        return Math.max(1, ceil(n * l.price * (10_000 + r.spreadBps()), 1_000_000));
+    }
+
+    public long sellProceeds(InvestRules r, Listing l, long n) {
+        return n * l.price * (10_000 - r.spreadBps()) / 1_000_000;
+    }
+
+    private static long ceil(long a, long b) { return (a + b - 1) / b; }
+
+    // ---------------------------------------------------------------- obchod s akciami
+
+    public Result buy(Ctx c, String account, String listingId, long n) {
+        Listing l = listings.get(listingId);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
+        if (shares(c, l, MARKET_ACCOUNT) < n) return Result.no(Refusal.NO_SHARES);
+        long cost = buyCost(c.rules(), l, n);
+        if (c.ledger().balance(account) < cost) return Result.no(Refusal.FUNDS);
+        TxResult tx = c.ledger().transfer(TxType.SHARE_TRADE, account, MARKET_ACCOUNT, cost, "buy " + l.id, "", c.day(), c.time());
+        if (!tx.ok()) return Result.no(Refusal.FUNDS);
+        move(c, l, MARKET_ACCOUNT, account, n);
+        l.costs.merge(account, cost, Long::sum);
+        if (!l.npc) marketOutlay.merge(l.id, -cost, Long::sum);
+        impact(l, n);
+        return Result.ok(cost);
+    }
+
+    public Result sell(Ctx c, String account, String listingId, long n) {
+        Listing l = listings.get(listingId);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (n <= 0 || n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
+        long money = sellProceeds(c.rules(), l, n);
+        if (money <= 0) return Result.no(Refusal.AMOUNT);
+        if (!l.npc && marketOutlay.getOrDefault(l.id, 0L) + money > marketRoom(c, l)) return Result.no(Refusal.MARKET_LIMIT);
+        TxResult tx = c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, account, money, "sell " + l.id, "", c.day(), c.time());
+        if (!tx.ok()) return Result.no(Refusal.AMOUNT);
+        long held = shares(c, l, account);
+        l.costs.computeIfPresent(account, (a, cost) -> held == n ? null : cost - cost * n / held);
+        move(c, l, account, MARKET_ACCOUNT, n);
+        if (!l.npc) marketOutlay.merge(l.id, money, Long::sum);
+        impact(l, -n);
+        return Result.ok(money);
+    }
+
+    /** Koľko najviac smie trh držať v hráčskej firme: peniaze na jej účte. */
+    private long marketRoom(Ctx c, Listing l) {
+        return Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+    }
+
+    private void impact(Listing l, long n) {
+        l.orderImpact = Math.max(-0.02, Math.min(0.02, l.orderImpact + n * 0.2 / Listing.SHARES));
+    }
+
+    // ---------------------------------------------------------------- makléri (obchod na diaľku z knihy)
+
+    /** Či firma smie byť maklérom: činná investičná spoločnosť s licenciou. */
+    public static boolean canBroker(Company co) {
+        return co.active() && co.type() == CompanyType.INVESTMENT_COMPANY && co.licensed();
+    }
+
+    /** Maklér hráča; ak spoločnosť medzitým zanikla, zastúpi ju Mestská investičná. */
+    public String brokerOf(Ctx c, String account) { return activeBroker(c, brokers.getOrDefault(account, "")); }
+
+    private static String activeBroker(Ctx c, String id) {
+        return !id.isEmpty() && c.companies().company(id).filter(InvestMarket::canBroker).isPresent() ? id : "";
+    }
+
+    public int brokerBps(InvestRules r, String broker) {
+        return broker.isEmpty() ? r.cityBrokerBps() : brokerFees.getOrDefault(broker, DEFAULT_BROKER_BPS);
+    }
+
+    public Result chooseBroker(Ctx c, String account, String broker) {
+        if (!activeBroker(c, broker).equals(broker)) return Result.no(Refusal.NOT_FOUND);
+        brokers.put(account, broker);
+        return Result.ok(0);
+    }
+
+    public Result setBrokerFee(Ctx c, String owner, String companyId, long bps) {
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        if (!canBroker(co)) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
+        brokerFees.put(companyId, (int) Math.max(0, Math.min(MAX_BROKER_BPS, bps)));
+        return Result.ok(0);
+    }
+
+    /** Podá pokyn; vykoná ho {@link #executeOrders} po prepočte cien ďalšieho dňa. */
+    public Result order(Ctx c, String account, String listingId, boolean buy, long n) {
+        Listing l = listings.get(listingId);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (l.halted) return Result.no(Refusal.NOT_TRADING);
+        if (n <= 0 || n > Listing.SHARES) return Result.no(Refusal.AMOUNT);
+        long pending = 0;
+        long selling = 0;
+        for (BrokerOrder o : orders) {
+            if (!o.pending() || !o.account.equals(account)) continue;
+            pending++;
+            if (!o.buy && o.listing.equals(listingId)) selling += o.shares;
+        }
+        if (pending >= MAX_ORDERS) return Result.no(Refusal.TOO_MANY_ORDERS);
+        if (!buy && selling + n > shares(c, l, account)) return Result.no(Refusal.NOT_ENOUGH_SHARES);
+        BrokerOrder o = new BrokerOrder();
+        o.id = nextOrder++;
+        o.account = account;
+        o.listing = listingId;
+        o.name = l.name;
+        o.npc = l.npc;
+        o.buy = buy;
+        o.shares = n;
+        o.broker = brokerOf(c, account);
+        o.day = c.day();
+        orders.add(o);
+        return Result.ok(0);
+    }
+
+    public Result cancelOrder(String account, long id) {
+        return orders.removeIf(o -> o.id == id && o.pending() && o.account.equals(account)) ? Result.ok(0) : Result.no(Refusal.NOT_FOUND);
+    }
+
+    private void executeOrders(Ctx c) {
+        orders.removeIf(o -> !o.pending() && o.doneDay < c.day() - 14);
+        for (BrokerOrder o : orders) {
+            if (!o.pending() || o.day >= c.day()) continue;
+            o.doneDay = c.day();
+            o.broker = activeBroker(c, o.broker);
+            Result r = execute(c, o);
+            o.refusal = r.refusal();
+            o.amount = r.amount();
+        }
+    }
+
+    private Result execute(Ctx c, BrokerOrder o) {
+        int bps = brokerBps(c.rules(), o.broker);
+        Listing l = listings.get(o.listing);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        Result r;
+        long fee;
+        if (o.buy) {
+            fee = ceil(buyCost(c.rules(), l, o.shares) * bps, 10_000);
+            if (c.ledger().balance(o.account) < buyCost(c.rules(), l, o.shares) + fee) return Result.no(Refusal.FUNDS);
+            r = buy(c, o.account, o.listing, o.shares);
+        } else {
+            r = sell(c, o.account, o.listing, o.shares);
+            fee = Math.min(r.amount(), ceil(r.amount() * bps, 10_000));
+        }
+        if (!r.ok()) return r;
+        if (fee > 0) {
+            String to = o.broker.isEmpty() ? MARKET_ACCOUNT : Company.accountId(o.broker);
+            if (c.ledger().transfer(TxType.BROKER_FEE, o.account, to, fee, "order " + o.id, "", c.day(), c.time()).ok()) o.fee = fee;
+        }
+        return Result.ok(o.buy ? r.amount() + o.fee : r.amount() - o.fee);
+    }
+
+    // ---------------------------------------------------------------- vstup hráčskych firiem
+
+    /** Prečo firma (ešte) nemôže na burzu, alebo {@link Refusal#NONE}. */
+    public Refusal listingCheck(Ctx c, String companyId) {
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.active()) return Refusal.NOT_FOUND;
+        if (listings.containsKey(companyId)) return Refusal.ALREADY;
+        if (co.form() != LegalForm.JOINT_STOCK) return Refusal.NOT_JOINT_STOCK;
+        if (co.capital() < c.rules().listingMinCapital()) return Refusal.CAPITAL;
+        List<Long> profits = c.companies().profits(companyId);
+        if (profits.size() < c.rules().listingReports()
+                || profits.stream().filter(p -> p > 0).count() < c.rules().listingProfitable()) return Refusal.REPORTS;
+        return Refusal.NONE;
+    }
+
+    private Listing prospectus(Ctx c, Company co) {
+        Listing l = new Listing();
+        l.id = co.id();
+        l.name = co.name();
+        l.sector = sectorOf(co.type());
+        l.style = FirmStyle.STABLE;
+        l.profits = new ArrayList<>(c.companies().profits(co.id()));
+        l.value = earningsValue(l, 0, c.ledger().balance(co.accountId()));
+        l.price = l.value;
+        return l;
+    }
+
+    /** Odhad ceny jednej akcie firmy (v centoch), keby dnes vstúpila na burzu. */
+    public long estimate(Ctx c, Company co) { return prospectus(c, co).price; }
+
+    /** Vstup na burzu: {@code floatShares} akcií kúpia NPC investori za hodnotu podľa výsledkov. */
+    public Result list(Ctx c, String account, String owner, String companyId, long floatShares) {
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        Refusal check = listingCheck(c, companyId);
+        if (check != Refusal.NONE) return Result.no(check);
+        if (floatShares < Listing.SHARES * c.rules().listingMinFloatBps() / 10_000 || floatShares > Listing.SHARES) {
+            return Result.no(Refusal.FLOAT);
+        }
+        Listing l = prospectus(c, co);
+        l.history.add(l.price);
+        l.holders.put(account, Listing.SHARES);
+        long money = sellProceeds(c.rules(), l, floatShares);
+        if (money > marketRoom(c, l)) return Result.no(Refusal.MARKET_LIMIT);
+        long fee = c.rules().listingFee();
+        if (c.ledger().balance(account) + money < fee) return Result.no(Refusal.FUNDS);
+        if (money > 0) c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, account, money, "ipo " + companyId, "", c.day(), c.time());
+        c.ledger().transfer(TxType.LISTING_FEE, account, CompanyRegistry.cityAccountId(co.cityId()), fee, "listing " + companyId, "",
+                c.day(), c.time());
+        listings.put(companyId, l);
+        move(c, l, account, MARKET_ACCOUNT, floatShares);
+        marketOutlay.put(companyId, money);
+        c.events().record(c.day(), "exchange_listed", EventVisibility.PUBLIC, co.accountId(), money,
+                Map.of("company", companyId, "name", co.name(), "shares", Long.toString(floatShares)));
+        return Result.ok(money);
+    }
+
+    /** Dividenda hráčskej a.s.: suma z účtu firmy sa rozdelí akcionárom podľa počtu akcií. */
+    public Result dividend(Ctx c, String owner, String companyId, long amount) {
+        Listing l = listings.get(companyId);
+        Company co = c.companies().company(companyId).orElse(null);
+        if (l == null || l.npc || co == null) return Result.no(Refusal.NOT_FOUND);
+        if (!co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        if (amount <= 0) return Result.no(Refusal.AMOUNT);
+        if (c.ledger().balance(co.accountId()) < amount) return Result.no(Refusal.COMPANY_FUNDS);
+        List<Leg> legs = new ArrayList<>();
+        long left = amount;
+        int i = 0;
+        for (Map.Entry<String, Long> e : l.holders.entrySet()) {
+            long part = ++i == l.holders.size() ? left : amount * e.getValue() / Listing.SHARES;
+            left -= part;
+            if (part > 0) legs.add(new Leg(co.accountId(), e.getKey(), part));
+        }
+        TxResult tx = c.ledger().post(TxType.DIVIDEND, legs, "dividend " + companyId, "", c.day(), c.time());
+        if (!tx.ok()) return Result.no(Refusal.AMOUNT);
+        l.dividend = amount;
+        c.events().record(c.day(), "exchange_dividend", EventVisibility.PUBLIC, co.accountId(), amount, Map.of("name", co.name()));
+        return Result.ok(amount);
+    }
+
+    public Result delist(Ctx c, String account, String owner, String companyId) {
+        Listing l = listings.get(companyId);
+        if (l == null || l.npc) return Result.no(Refusal.NOT_FOUND);
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        if (shares(c, l, account) < Listing.SHARES) return Result.no(Refusal.NOT_ALL_SHARES);
+        listings.remove(companyId);
+        marketOutlay.remove(companyId);
+        c.events().record(c.day(), "exchange_delisted", EventVisibility.PUBLIC, co.accountId(), 0, Map.of("name", co.name()));
+        return Result.ok(0);
+    }
+
+    static Sector sectorOf(CompanyType type) {
+        return switch (type) {
+            case FARM, FISHERY, BAKERY, BREWERY, TAVERN, RESTAURANT -> Sector.FOOD;
+            case FORESTRY, MINING -> Sector.MINING;
+            case CONSTRUCTION, DEVELOPER, HOTEL, TRANSPORT -> Sector.HOUSING;
+            default -> Sector.CRAFTS;
+        };
+    }
+
+    // ---------------------------------------------------------------- fondy
+
+    public Fund fund(String id) { return funds.get(id); }
+
+    /** Fondy Mestskej investičnej (NPC): všetkých päť, aby sa dalo investovať hneď. */
+    private void ensureCityFunds() {
+        for (FundType t : FundType.values()) funds.computeIfAbsent("city_" + t.key(), id -> new Fund(id, "", t));
+    }
+
+    public Result createFund(Ctx c, String owner, String companyId, FundType type) {
+        Company co = c.companies().company(companyId).orElse(null);
+        if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
+        if (co.type() != CompanyType.INVESTMENT_COMPANY || !co.licensed()) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
+        String id = companyId + "_" + type.key();
+        if (funds.containsKey(id)) return Result.no(Refusal.ALREADY);
+        funds.put(id, new Fund(id, companyId, type));
+        c.events().record(c.day(), "fund_opened", EventVisibility.PUBLIC, co.accountId(), 0, Map.of("name", co.name(), "type", type.name()));
+        return Result.ok(0);
+    }
+
+    public Result invest(Ctx c, String account, String fundId, long amount) {
+        Fund f = funds.get(fundId);
+        if (f == null) return Result.no(Refusal.NOT_FOUND);
+        if (amount < MIN_INVEST) return Result.no(Refusal.AMOUNT);
+        if (c.ledger().balance(account) < amount) return Result.no(Refusal.FUNDS);
+        long fee = amount * f.entryBps / 10_000;
+        long net = amount - fee;
+        c.ledger().openAccount(f.accountId(), sk.realms.economy.core.AccountKind.BANK, "", "fund." + f.type.key(), c.day());
+        List<Leg> legs = new ArrayList<>();
+        legs.add(new Leg(account, f.accountId(), net));
+        if (fee > 0) legs.add(new Leg(account, managerAccount(c, f), fee));
+        TxResult tx = c.ledger().post(TxType.FUND_INVEST, legs, "invest " + fundId, "", c.day(), c.time());
+        if (!tx.ok()) return Result.no(Refusal.FUNDS);
+        Fund.Holding h = f.holders.computeIfAbsent(account, a -> new Fund.Holding());
+        h.units += net * 10_000_000L / f.nav;
+        h.cost += net;
+        return Result.ok(amount);
+    }
+
+    /** Výber z fondu; {@code amount} ≤ 0 alebo nad hodnotu = všetko. Vráti vyplatenú sumu po poplatkoch. */
+    public Result redeem(Ctx c, String account, String fundId, long amount) {
+        Fund f = funds.get(fundId);
+        if (f == null) return Result.no(Refusal.NOT_FOUND);
+        Fund.Holding h = f.holders.get(account);
+        long value = f.value(account);
+        if (h == null || value <= 0) return Result.no(Refusal.AMOUNT);
+        long gross = amount <= 0 || amount >= value ? value : amount;
+        long units = gross == value ? h.units : Math.min(h.units, ceil(gross * 10_000_000L, f.nav));
+        long cost = units == h.units ? h.cost : h.cost * units / h.units;
+        long perf = Math.max(0, gross - cost) * f.perfBps / 10_000;
+        long fee = perf + gross * f.exitBps / 10_000;
+        long pay = gross - fee;
+        // Od posledného vyrovnania sa mohla suma na účte fondu líšiť o zaokrúhlenie.
+        long short_ = gross - c.ledger().balance(f.accountId());
+        if (short_ > 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, MARKET_ACCOUNT, f.accountId(), short_, "settle " + fundId, "", c.day(), c.time());
+        List<Leg> legs = new ArrayList<>();
+        if (pay > 0) legs.add(new Leg(f.accountId(), account, pay));
+        if (fee > 0) legs.add(new Leg(f.accountId(), managerAccount(c, f), fee));
+        TxResult tx = c.ledger().post(TxType.FUND_REDEEM, legs, "redeem " + fundId, "", c.day(), c.time());
+        if (!tx.ok()) return Result.no(Refusal.AMOUNT);
+        h.units -= units;
+        h.cost -= cost;
+        if (h.units <= 0) f.holders.remove(account);
+        return Result.ok(pay);
+    }
+
+    /** Poplatky idú spoločnosti; pri Mestskej investičnej (alebo zatvorenej) späť NPC investorom. */
+    private String managerAccount(Ctx c, Fund f) {
+        Company co = f.companyId.isEmpty() ? null : c.companies().company(f.companyId).orElse(null);
+        return co != null && co.active() ? co.accountId() : MARKET_ACCOUNT;
+    }
+
+    /** Nastavenie fondu vlastníkom; rozsahy poplatkov dáva hra, výšku spoločnosť. */
+    public static void clamp(Fund f) {
+        f.entryBps = Math.max(0, Math.min(500, f.entryBps));
+        f.manageBps = Math.max(0, Math.min(300, f.manageBps));
+        f.perfBps = Math.max(0, Math.min(2_000, f.perfBps));
+        f.exitBps = Math.max(0, Math.min(300, f.exitBps));
+        f.mix = Math.max(0, Math.min(100, f.mix));
+        f.mixStocks = Math.max(0, Math.min(100 - (f.type == FundType.MIXED ? f.mix : 0), f.mixStocks));
+        f.top = Math.max(0, Math.min(25, f.top));
+    }
+
+    /** Firmy, do ktorých akciový fond práve investuje. */
+    public List<Listing> selection(Fund f) {
+        List<Listing> all = new ArrayList<>();
+        for (Listing l : listings.values()) if (!l.halted) all.add(l);
+        if (f.wholeMarket) return all;
+        if (!f.picks.isEmpty()) {
+            all.removeIf(l -> !f.picks.contains(l.id));
+            return all;
+        }
+        all.removeIf(l -> (f.sector >= 0 && l.sector.ordinal() != f.sector) || (f.style >= 0 && l.style.ordinal() != f.style));
+        all.sort(Comparator.comparingLong((Listing l) -> l.changeBps(7)).reversed());
+        return f.top > 0 && all.size() > f.top ? new ArrayList<>(all.subList(0, f.top)) : all;
+    }
+
+    /** Známka rizika 1–7. */
+    public int risk(Fund f) {
+        return switch (f.type) {
+            case MONEY -> 1;
+            case BOND -> f.mix >= 50 ? 2 : 3;
+            case MIXED -> {
+                int risky = 100 - f.mix;
+                int r = 3 + (risky >= 50 ? 1 : 0) + (risky >= 75 ? 1 : 0) - (f.hedge ? 1 : 0);
+                yield Math.max(2, Math.min(5, r));
+            }
+            case EQUITY -> {
+                List<Listing> s = selection(f);
+                long speculative = s.stream().filter(l -> l.style == FirmStyle.SPECULATIVE).count();
+                yield s.size() <= 2 && speculative > 0 ? 7 : speculative * 3 > s.size() || s.size() <= 2 ? 6 : 5;
+            }
+            case REAL_ESTATE -> 4;
+        };
+    }
+
+    // ---------------------------------------------------------------- denná dávka
+
+    public void onNewDay(Ctx c) {
+        long day = c.day();
+        if (day <= lastDay) return;
+        lastDay = day;
+        Random rnd = new Random(seed * 31 + day * 0x9E3779B97F4A7C15L);
+        ensureAccounts(c.ledger(), day);
+        ensureCityFunds();
+        syncListings(c);
+        rollShocks(c, rnd);
+        double stockReturn = updatePrices(c, rnd);
+        executeOrders(c);
+        index.add(Math.round(stockReturn * 10_000));
+        while (index.size() > HISTORY) index.remove(0);
+        commodity.add(Math.max(-0.03, Math.min(0.03, c.inflationBps() / 10_000.0 / 7)));
+        while (commodity.size() > 7) commodity.remove(0);
+        updateFunds(c, rnd);
+    }
+
+    private void syncListings(Ctx c) {
+        for (NpcFirm f : c.npc().firms()) {
+            if (!f.founding()) continue;
+            Listing l = listings.get(f.id());
+            if (f.active() && l == null && c.npc().seeded()) {
+                l = new Listing();
+                l.id = f.id();
+                l.npc = true;
+                l.name = f.nameKey();
+                l.sector = f.sector();
+                l.style = f.style();
+                l.halted = true;
+                listings.put(l.id, l);
+                takeFloat(f, c.rules().marketHoldBps());
+            } else if (!f.active() && l != null) {
+                listings.remove(f.id());
+                c.events().record(c.day(), "exchange_delisted", EventVisibility.PUBLIC, f.accountId(), 0, Map.of("name", f.nameKey()));
+            }
+        }
+        listings.values().removeIf(l -> !l.npc && c.companies().company(l.id).map(co -> !co.active()).orElse(true));
+    }
+
+    /** NPC investori pri zápise firmy na burzu odkúpia od domácností časť akcií (po celých akciách = 10 bázických bodov). */
+    private void takeFloat(NpcFirm f, int bps) {
+        Map<String, Integer> owners = f.owners();
+        int total = owners.values().stream().mapToInt(Integer::intValue).sum();
+        if (total <= 0) return;
+        int taken = 0;
+        for (String holder : new ArrayList<>(owners.keySet())) {
+            int part = (int) ((long) owners.get(holder) * bps / total / 10 * 10);
+            if (part <= 0) continue;
+            owners.merge(holder, -part, Integer::sum);
+            taken += part;
+        }
+        owners.merge(MARKET_ACCOUNT, taken, Integer::sum);
+    }
+
+    private void rollShocks(Ctx c, Random rnd) {
+        long day = c.day();
+        shocks.removeIf(s -> s.end() < day - 7);
+        for (Sector sector : Sector.values()) {
+            boolean recent = shocks.stream().anyMatch(s -> s.sector() == sector.ordinal() && (s.end() >= day || day - s.hintDay() < 7));
+            if (recent || rnd.nextInt(10_000) >= c.rules().eventChanceBps()) continue;
+            int effect = (500 + rnd.nextInt(2_001)) * (rnd.nextBoolean() ? 1 : -1);
+            Shock s = new Shock(sector.ordinal(), day, day + 1, day + 3 + rnd.nextInt(5), effect, rnd.nextInt(2));
+            shocks.add(s);
+            c.events().record(day, "exchange_hint", EventVisibility.PUBLIC, "", effect > 0 ? 1 : -1,
+                    Map.of("sector", sector.key(), "up", Boolean.toString(effect > 0), "text", Integer.toString(s.text())));
+        }
+        boolean running = shocks.stream().anyMatch(s -> s.sector() < 0 && s.end() >= day);
+        if (!running && rnd.nextInt(10_000) < c.rules().crisisChanceBps()) {
+            int effect = (2_000 + rnd.nextInt(2_001)) * (rnd.nextBoolean() ? 1 : -1);
+            shocks.add(new Shock(-1, day, day, day + 7 + rnd.nextInt(22), effect, 0));
+            c.events().record(day, effect > 0 ? "exchange_boom" : "exchange_crisis", EventVisibility.PUBLIC, "", effect, Map.of());
+        }
+    }
+
+    private long earningsValue(Listing l, long debt, long cash) {
+        double avg = l.profits.stream().mapToLong(Long::longValue).average().orElse(0);
+        long earnings = Math.round((avg * MULTIPLE[l.style.ordinal()] - debt) * 100 / Listing.SHARES);
+        long floor = Math.max(100, cash * 100 / Listing.SHARES / 2);
+        return Math.max(floor, earnings);
+    }
+
+    /** Vráti denný výnos indexu (váhy podľa trhovej hodnoty) vrátane dividend. */
+    private double updatePrices(Ctx c, Random rnd) {
+        long day = c.day();
+        double sum = 0;
+        double weight = 0;
+        for (Listing l : listings.values()) {
+            double dividendYield = 0;
+            boolean fresh = false;
+            long cash;
+            if (l.npc) {
+                NpcFirm f = firm(c.npc(), l.id);
+                cash = c.ledger().balance(f.accountId());
+                if (day % 7 == 0) {
+                    l.profits.add(f.lastWeekProfit());
+                    l.debt = f.loan();
+                    l.dividend = f.lastDividend();
+                    fresh = true;
+                }
+            } else {
+                cash = c.ledger().balance(Company.accountId(l.id));
+                var report = c.companies().lastReport(l.id).orElse(null);
+                if (report != null && report.toDay() > l.reportDay) {
+                    l.profits = new ArrayList<>(c.companies().profits(l.id));
+                    l.reportDay = report.toDay();
+                }
+            }
+            while (l.profits.size() > 4) l.profits.remove(0);
+            long previous = l.price;
+            if (!l.profits.isEmpty()) l.value = earningsValue(l, l.debt, cash);
+            if (l.halted) {
+                if (!fresh) continue;
+                // Prvý výkaz otvorí obchodovanie priamo na hodnote (predtým sa s akciou neobchoduje).
+                l.halted = false;
+                l.price = l.value;
+                l.history.add(l.price);
+                continue;
+            }
+            int style = l.style.ordinal();
+            double noise = (rnd.nextDouble() * 2 - 1) * NOISE[style];
+            double shock = 0;
+            for (Shock s : shocks) {
+                if (s.start() == day && (s.sector() < 0 || s.sector() == l.sector.ordinal())) shock += s.effectBps() / 20_000.0;
+            }
+            l.mood = l.mood * (1 - REVERT[style]) + noise + shock + l.orderImpact;
+            l.mood = Math.max(-0.5, Math.min(0.5, l.mood));
+            l.orderImpact = 0;
+            long target = Math.round(l.value * (1 + l.mood));
+            l.price = Math.max(100, Math.max(ceil(previous * 9, 10), Math.min(previous * 11 / 10, target)));
+            l.history.add(l.price);
+            while (l.history.size() > HISTORY) l.history.remove(0);
+            if (fresh && l.dividend > 0) dividendYield = l.dividend * 100.0 / Listing.SHARES / previous;
+            double cap = previous;
+            sum += cap * ((l.price - previous) / (double) previous + dividendYield);
+            weight += cap;
+        }
+        return weight == 0 ? 0 : sum / weight;
+    }
+
+    private void updateFunds(Ctx c, Random rnd) {
+        double rate = c.rateBps() / 10_000.0 / c.rules().rateDays();
+        Shock crisis = crisis(c.day());
+        boolean bad = crisis != null && crisis.effectBps() < 0;
+        long city = c.ledger().balance(CompanyRegistry.cityAccountId(c.npc().city()));
+        double cityBond = rate + (city > 0 ? 0.01 : 0.025) / c.rules().rateDays();
+        double debtPremium = 0.01;
+        int firms = 0;
+        double debts = 0;
+        for (Listing l : listings.values()) {
+            firms++;
+            debts += Math.min(0.05, l.debt / 200_000.0);
+        }
+        if (firms > 0) debtPremium += debts / firms;
+        double corpBond = rate + debtPremium / c.rules().rateDays() - (bad ? 0.002 : 0);
+        double commodityReturn = commodity.stream().mapToDouble(Double::doubleValue).average().orElse(0);
+        double stocks = index.isEmpty() ? 0 : index.get(index.size() - 1) / 10_000.0;
+        // Vonkajší svet: jedno náhodné číslo za deň pre všetkých.
+        double world = (rnd.nextDouble() * 2 - 1) * 0.015 + 0.0005 + (bad ? -0.01 : 0);
+        for (Fund f : funds.values()) {
+            double bonds = (f.type == FundType.BOND ? f.mix : 60) / 100.0;
+            double bondReturn = bonds * cityBond + (1 - bonds) * corpBond;
+            double r = switch (f.type) {
+                case MONEY -> rate;
+                case BOND -> bondReturn;
+                case MIXED -> {
+                    double risky = (f.mix * bondReturn + f.mixStocks * stocks + (100 - f.mix - f.mixStocks) * commodityReturn) / 100.0;
+                    yield f.hedge ? (rate + risky) / 2 : risky;
+                }
+                case EQUITY -> f.mix / 100.0 * selectionReturn(f) + (1 - f.mix / 100.0) * world;
+                case REAL_ESTATE -> 0.6 * sectorReturn(Sector.HOUSING) + 0.4 * (rate + 0.04 / c.rules().rateDays());
+            };
+            long aumBefore = f.assets();
+            double fee = f.manageBps / 10_000.0 / 28;
+            f.nav = Math.max(10_000, Math.round(f.nav * (1 + r - fee)));
+            f.history.add(f.nav);
+            while (f.history.size() > HISTORY) f.history.remove(0);
+            settle(c, f, Math.round(aumBefore * fee));
+        }
+    }
+
+    private double selectionReturn(Fund f) {
+        double sum = 0;
+        List<Listing> s = selection(f);
+        for (Listing l : s) sum += l.changeBps() / 10_000.0;
+        return s.isEmpty() ? 0 : sum / s.size();
+    }
+
+    private double sectorReturn(Sector sector) {
+        double sum = 0;
+        int n = 0;
+        for (Listing l : listings.values()) {
+            if (l.sector != sector || l.halted) continue;
+            sum += l.changeBps() / 10_000.0;
+            n++;
+        }
+        return n == 0 ? 0 : sum / n;
+    }
+
+    /** Účet fondu má mať presne toľko, koľko majú podiely; rozdiel a poplatok za správu vyrovná trh. */
+    private void settle(Ctx c, Fund f, long managerFee) {
+        if (!c.ledger().hasAccount(f.accountId())) return;
+        long diff = f.assets() - c.ledger().balance(f.accountId());
+        if (diff > 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, MARKET_ACCOUNT, f.accountId(), diff, "settle " + f.id, "", c.day(), c.time());
+        if (diff < 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, f.accountId(), MARKET_ACCOUNT, -diff, "settle " + f.id, "", c.day(), c.time());
+        String manager = managerAccount(c, f);
+        if (managerFee > 0 && !manager.equals(MARKET_ACCOUNT)) {
+            c.ledger().transfer(TxType.FUND_FEE, MARKET_ACCOUNT, manager, managerFee, "fee " + f.id, "", c.day(), c.time());
+        }
+    }
+}

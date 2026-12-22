@@ -18,7 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -29,6 +29,7 @@ public enum Skin {
             case BOARD -> 0xFFF6EFDC;
             case MARKET -> 0xFFEEDDB8;
             case CITY -> 0xFFF3E9D2;
+            case EXCHANGE -> 0xFFF2EADB;
             default -> Ui.PAGE;
         };
     }
@@ -50,6 +51,7 @@ public enum Skin {
             case BOARD -> board(g, x, y, x1, y1);
             case MARKET -> market(g, x, y, x1, y1);
             case CITY -> city(g, x, y, x1, y1);
+            case EXCHANGE -> exchange(g, x, y, x1, y1);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
     }
@@ -229,6 +231,20 @@ public enum Skin {
         g.fill(sx + 2, sy + 2, sx + 4, sy + 3, 0x50FFFFFF);
     }
 
+    private void exchange(GuiGraphicsExtractor g, int x, int y, int x1, int y1) {
+        // Maklérsky pult: bordová koža s prešívaním a klincami, dva listy v mosadznom leme, uprostred zelené súkno.
+        g.fill(x, y, x1, y1, 0xFF2A0C12);
+        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, 0xFF6B1E28);
+        for (int ny = y + 8; ny < y1 - 4; ny += 9) {
+            g.fill(x + 2, ny, x + 4, ny + 2, Ui.BRASS);
+            g.fill(x1 - 4, ny, x1 - 2, ny + 2, Ui.BRASS);
+        }
+        lip(g, x + 5, y + 2, x + Ui.SPINE, y1 - 4);
+        lip(g, x + Ui.SPINE, y + 2, x1 - 5, y1 - 4);
+        panels(g, x, y, x1, y1, paper());
+        g.fill(x + Ui.SPINE - 1, y + 2, x + Ui.SPINE + 1, y1 - 4, 0xFF22543A);
+    }
+
     // ---------------------------------------------------------------- obrys mimo okna
 
     /** Výrazný obrys miesta mimo okna (stĺpy, skriňa, markíza…), aby sa miesta na prvý pohľad líšili. */
@@ -310,6 +326,29 @@ public enum Skin {
                 g.fill(x - 20, y1 + 6, x1 + 20, y1 + 14, 0xFF5E3F1F);
                 g.fill(x - 19, y1 + 7, x1 + 19, y1 + 13, 0xFF9C7140);
             }
+            case EXCHANGE -> {
+                // Kurzová tabuľa: bridlica s kriedovým grafom v orechovom ráme, hore zvon, dole mosadzná lišta pultu.
+                g.fill(x - 12, top - 30, x1 + 12, y1 + 12, 0xFF22160E);
+                g.fill(x - 11, top - 29, x1 + 11, y1 + 11, 0xFF52372A);
+                g.fill(x - 11, top - 29, x1 + 11, top - 28, 0xFF7C573C);
+                g.fill(x - 6, top - 25, x1 + 6, top - 4, Ui.BRASS_DARK);
+                g.fill(x - 5, top - 24, x1 + 5, top - 5, 0xFF262E34);
+                for (int gy = top - 20; gy < top - 6; gy += 5) {
+                    for (int gx = x - 3; gx < x1 + 3; gx += 6) g.fill(gx, gy, gx + 2, gy + 1, 0xFF3C484F);
+                }
+                int[] h = {4, 6, 5, 8, 7, 5, 9, 11, 9, 12, 10, 7, 8, 11, 13, 12, 14};
+                int step = (x1 - x - 4) / (h.length - 1);
+                for (int i = 1; i < h.length; i++) {
+                    Ui.segment(g, x + (i - 1) * step, top - 8 - h[i - 1], x + i * step, top - 8 - h[i], h[i] >= h[i - 1] ? 0xFF74C878 : 0xFFE06858);
+                }
+                int bx = (x + x1) / 2;
+                g.fill(bx - 1, top - 38, bx + 1, top - 35, Ui.BRASS_DARK);
+                g.fill(bx - 4, top - 36, bx + 4, top - 33, Ui.BRASS_LIGHT);
+                g.fill(bx - 6, top - 33, bx + 6, top - 30, Ui.BRASS);
+                g.fill(bx - 8, top - 30, bx + 8, top - 28, Ui.BRASS_DARK);
+                g.fill(x - 11, y1 + 6, x1 + 11, y1 + 9, Ui.BRASS);
+                g.fill(x - 11, y1 + 8, x1 + 11, y1 + 9, Ui.BRASS_DARK);
+            }
             case CITY -> {
                 // Široký modrý okraj listiny so zlatými rohovými ozdobami.
                 g.fill(x - 10, top - 4, x1 + 10, y1 + 10, 0xFF0F1724);
@@ -346,7 +385,7 @@ public enum Skin {
     /** Záložka nad rámom v tvare podľa miesta. Vybraná siaha nižšie a splýva s plochou. */
     public void tab(GuiGraphicsExtractor g, Font font, int x0, int y0, int x1, int y1, boolean selected, boolean hot,
                     int color, String text) {
-        int bottom = y1 + (selected ? 6 : 0);
+        int bottom = y1 + (selected ? this == EXCHANGE ? 2 : 6 : 0);
         int label;
         switch (this) {
             case BANK, ATM, TERMINAL -> {
@@ -380,6 +419,15 @@ public enum Skin {
                     for (int zx = x0; zx < x1; zx += 6) g.fill(zx + 2, bottom, Math.min(x1, zx + 4), bottom + 2, c);
                 }
                 label = 0xFFF4E6C6;
+                x0 += 4;
+            }
+            case EXCHANGE -> {
+                // Bridlicová tabuľka s kriedovým nápisom.
+                int c = selected ? 0xFF3E4B53 : hot ? 0xFF36424A : 0xFF262E34;
+                g.fill(x0, y0, x1, bottom, Ui.BRASS_DARK);
+                g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);
+                g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, selected ? Ui.BRASS_LIGHT : Ui.BRASS);
+                label = 0xFFE2E6DE;
                 x0 += 4;
             }
             case CITY -> {

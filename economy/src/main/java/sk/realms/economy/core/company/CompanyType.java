@@ -44,7 +44,7 @@ public enum CompanyType {
     BAILIFF(CompanyCategory.FINANCE, Forms.ALL, LicenseKind.LIGHT, 1),
     AUDITOR(CompanyCategory.FINANCE, Forms.COMPANY, LicenseKind.LIGHT, 1),
     INSURANCE(CompanyCategory.FINANCE, Forms.JSC, LicenseKind.FULL, 2),
-    INVESTMENT_COMPANY(CompanyCategory.FINANCE, Forms.LLC_UP, LicenseKind.FULL, 2),
+    INVESTMENT_COMPANY(CompanyCategory.FINANCE, Forms.LLC_UP, LicenseKind.FULL, 1),
     CREDIT_REGISTRY(CompanyCategory.FINANCE, Forms.COMPANY, LicenseKind.LIGHT, 2),
     // Vlastníctvo
     HOLDING(CompanyCategory.OWNERSHIP, Forms.JSC, LicenseKind.NONE, 2);

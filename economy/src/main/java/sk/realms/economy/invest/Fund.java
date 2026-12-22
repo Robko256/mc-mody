@@ -1,0 +1,72 @@
+package sk.realms.economy.invest;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Fond ako dátový záznam. Podiel klienta je v tisícinách, hodnota podielu (NAV) v desaťtisícinách eura.
+ * Peniaze klientov sú na účte {@code fund:<id>}, oddelené od majetku spoločnosti.
+ */
+public final class Fund {
+    public static final long NAV_START = 1_000_000L; // 100 €
+
+    /** Podiel klienta: počet (v tisícinách) a koľko za ne zaplatil (pre poplatok z výnosu). */
+    public static final class Holding {
+        public long units;
+        public long cost;
+    }
+
+    public String id;
+    /** Investičná spoločnosť v registri; prázdne = Mestská investičná (NPC). */
+    public String companyId = "";
+    public FundType type;
+    public long nav = NAV_START;
+    public List<Long> history = new ArrayList<>();
+    public Map<String, Holding> holders = new LinkedHashMap<>();
+    /** Poplatky: vstupný a výstupný %, správa za 28 dní, podiel z výnosu. */
+    public int entryBps = 100;
+    public int manageBps = 100;
+    public int perfBps = 1_000;
+    public int exitBps = 0;
+    /** Dlhopisový: podiel mestských dlhopisov. Zmiešaný: dlhopisy (mix), akcie (mixStocks), zvyšok suroviny. Akciový: domáce firmy. */
+    public int mix = 50;
+    public int mixStocks = 30;
+    /** Zmiešaný: polovica majetku v peňažnom trhu. */
+    public boolean hedge;
+    /** Akciový: kopíruje celú burzu (ignoruje pravidlo a ručný výber). */
+    public boolean wholeMarket = true;
+    /** Akciový, pravidlo: sektor (−1 = všetky), typ (−1 = všetky), koľko najlepších (0 = všetky). */
+    public int sector = -1;
+    public int style = -1;
+    public int top = 0;
+    /** Akciový, ručný výber (má prednosť pred pravidlom, keď nie je prázdny). */
+    public Set<String> picks = new LinkedHashSet<>();
+
+    public Fund() {
+    }
+
+    public Fund(String id, String companyId, FundType type) {
+        this.id = id;
+        this.companyId = companyId == null ? "" : companyId;
+        this.type = type;
+        if (type == FundType.MIXED) mix = 40;
+        if (type == FundType.EQUITY) mix = 80;
+    }
+
+    public String accountId() { return "fund:" + id; }
+
+    public long value(String account) {
+        Holding h = holders.get(account);
+        return h == null ? 0 : (h.units * nav + 5_000_000L) / 10_000_000L;
+    }
+
+    public long assets() {
+        long sum = 0;
+        for (String account : holders.keySet()) sum += value(account);
+        return sum;
+    }
+}

@@ -1,0 +1,791 @@
+package sk.realms.economy.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
+import sk.realms.economy.invest.FundType;
+import sk.realms.economy.invest.InvestMarket;
+import sk.realms.economy.invest.Listing;
+import sk.realms.economy.menu.ExchangeMenu;
+import sk.realms.economy.net.AmountRequest;
+import sk.realms.economy.net.ExchangeRequest;
+import sk.realms.economy.net.ExchangeSnapshot;
+import sk.realms.economy.net.ExchangeSnapshot.Firm;
+import sk.realms.economy.net.ExchangeSnapshot.Fund;
+import sk.realms.economy.net.ExchangeSnapshot.Stock;
+import sk.realms.economy.npc.FirmStyle;
+import sk.realms.economy.npc.Sector;
+
+/**
+ * Burza mesta: Akcie (zoznam, graf, kúpa a predaj), Fondy (riziko, poplatky, vklad a výber), Portfólio (čo mám a či
+ * zarábam), Moja firma (podmienky a vstup na burzu, dividenda) a Moje fondy (investičná spoločnosť nastavuje fondy).
+ * Z maklérskej knihy ({@link ExchangeMenu#isRemote}) sú to Akcie, Fondy, Portfólio a Maklér: akcie sa obchodujú pokynom na
+ * ďalší deň, správa firmy a fondov je len pri kurzovej tabuli.
+ * Ceny a zostatky posiela server; suma na tlačidle je len výpočet z nich pre hráča.
+ */
+public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
+    public static final int TAB_STOCKS = 0, TAB_FUNDS = 1, TAB_PORTFOLIO = 2, TAB_FIRM = 3, TAB_MANAGE = 4, TAB_BROKER = 5;
+    /** Riadok „Maklérske pokyny“ pod piatimi fondmi v záložke Moje fondy. */
+    private static final int MANAGE_BROKER = FundType.values().length;
+    private static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, RW = Ui.RX1 - Ui.RX0;
+    private static final int STOCK_ROWS = 11, FUND_ROWS = 6, HOLDING_ROWS = 8, BOX_Y = 176, BROKER_ROWS = 6, ORDER_ROWS = 7;
+
+    /** Klikateľné miesto v obsahu (riadok zoznamu, zaškrtávacie políčko); obnovuje sa pri každom kreslení. */
+    private record Zone(int x, int y, int w, int h, Runnable action) {
+        boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+    }
+
+    private final List<Zone> zones = new ArrayList<>();
+    private String stock = "";
+    private String fund = "";
+    private String firm = "";
+    private int manageType;
+    private int field;
+    private int stockPage, fundPage, holdingPage, brokerPage;
+    private boolean confirm;
+    private boolean statusHidden;
+    private String typed = "";
+    private EditBox box;
+    private UiButton main;
+    private UiButton second;
+
+    public ExchangeScreen(ExchangeMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, false);
+    }
+
+    private static Component tr(String key, Object... args) {
+        return Component.translatable("realms_economy.exchange." + key, args);
+    }
+
+    private static String money(long v) { return CounterScreen.money(v); }
+
+    private static String percent(long bps) { return CounterScreen.percent((int) bps); }
+
+    private static String change(long bps) { return MarketScreen.changeText(bps); }
+
+    /** Cena akcie v centoch → „12,34 €“ (jediné miesto s centami: cena za kus, platí sa v celých eurách). */
+    static String price(long cents) {
+        return I18n.get("realms_economy.exchange.price", cents / 100, String.format("%02d", cents % 100));
+    }
+
+    private static int tone(long v) { return v > 0 ? Ui.GREEN : v < 0 ? Ui.RED : Ui.INK_SOFT; }
+
+    private static String signed(long v) { return (v > 0 ? "+" : "") + money(v); }
+
+    private ExchangeSnapshot.View view() { return menu.view(); }
+
+    /** Prehľad zo servera. */
+    public void refreshView() {
+        statusHidden = false;
+        confirm = false;
+        rebuildWidgets();
+    }
+
+    // ---------------------------------------------------------------- výber
+
+    private Stock stock() {
+        ExchangeSnapshot.View v = view();
+        if (v == null || v.stocks.isEmpty()) return null;
+        for (Stock s : v.stocks) if (s.id().equals(stock)) return s;
+        return v.stocks.getFirst();
+    }
+
+    private Fund fund() {
+        ExchangeSnapshot.View v = view();
+        if (v == null || v.funds.isEmpty()) return null;
+        for (Fund f : v.funds) if (f.id().equals(fund)) return f;
+        return v.funds.getFirst();
+    }
+
+    private List<Firm> firms(boolean investment) {
+        List<Firm> out = new ArrayList<>();
+        if (view() != null) for (Firm f : view().firms) if (!investment || f.investment()) out.add(f);
+        return out;
+    }
+
+    private Firm firm() {
+        List<Firm> all = firms(false);
+        for (Firm f : all) if (f.id().equals(firm)) return f;
+        return all.isEmpty() ? null : all.getFirst();
+    }
+
+    /** Investičná spoločnosť hráča (spravuje sa prvá; ďalšie sa vyberú v záložke Moja firma). */
+    private Firm company() {
+        List<Firm> all = firms(true);
+        for (Firm f : all) if (f.id().equals(firm)) return f;
+        return all.isEmpty() ? null : all.getFirst();
+    }
+
+    private Fund managed() {
+        Firm c = company();
+        if (c == null || manageType == MANAGE_BROKER) return null;
+        String id = c.id() + "_" + FundType.values()[manageType].key();
+        for (Fund f : view().funds) if (f.id().equals(id)) return f;
+        return null;
+    }
+
+    public void selectStock(String id) { stock = id; changed(); }
+    public void selectFund(String id) { fund = id; changed(); }
+    public void selectFirm(String id) { firm = id; changed(); }
+    public void selectManaged(int type) { manageType = type; field = 0; changed(); }
+
+    private void changed() {
+        typed = "";
+        confirm = false;
+        statusHidden = true;
+        rebuildWidgets();
+    }
+
+    /** Napíše hodnotu do políčka (aj pre scenár screenshotov). */
+    public void type(String value) {
+        typed = value;
+        if (box != null) box.setValue(value);
+        refresh();
+    }
+
+    private void send(int action, String id, String target, int a, long amount) {
+        ClientPacketDistributor.sendToServer(new ExchangeRequest(menu.containerId, action, id, target, a, amount));
+    }
+
+    private long amount() {
+        if (box == null || box.getValue().isEmpty()) return 0;
+        long v = PlayerBankScreen.parse(box.getValue(), false);
+        return v < 0 ? 0 : Math.min(v, AmountRequest.MAX);
+    }
+
+    // ---------------------------------------------------------------- rám
+
+    @Override
+    protected Skin skin() { return menu.isRemote() ? Skin.BOOK : Skin.EXCHANGE; }
+
+    /** Obsah záložky podľa poradia: v knihe je na štvrtom mieste Maklér. */
+    private int page(int tab) { return menu.isRemote() && tab == TAB_FIRM ? TAB_BROKER : tab; }
+
+    @Override
+    protected List<Component> tabs() {
+        if (menu.isRemote()) return List.of(tr("tab.stocks"), tr("tab.funds"), tr("tab.portfolio"), tr("tab.broker"));
+        return List.of(tr("tab.stocks"), tr("tab.funds"), tr("tab.portfolio"), tr("tab.firm"), tr("tab.manage"));
+    }
+
+    @Override
+    protected void beforeTabChange(int from, int to) {
+        typed = "";
+        confirm = false;
+        statusHidden = true;
+        zones.clear();
+    }
+
+    @Override
+    protected List<Chip> chips() {
+        ExchangeSnapshot.View v = view();
+        return v == null ? List.of() : List.of(new Chip(Component.literal(money(v.balance)), Ui.HEADER_TEXT));
+    }
+
+    @Override
+    protected Status status() {
+        ExchangeSnapshot.View v = view();
+        if (v == null) return new Status(Component.translatable("realms_economy.counter.loading"), true);
+        if (statusHidden || v.message.isEmpty()) return null;
+        return new Status(Component.translatable(v.message, money(v.messageAmount)), v.messageOk);
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        box = null;
+        main = second = null;
+        ExchangeSnapshot.View v = view();
+        if (v == null) return;
+        switch (page(tab)) {
+            case TAB_STOCKS -> {
+                if (stock() == null) return;
+                amountBox(RX0, BOX_Y, 52, 4);
+                int[] quick = {10, 50, 100};
+                for (int i = 0; i < quick.length; i++) {
+                    int n = quick[i];
+                    button(RX0 + 58 + i * 40, BOX_Y, 37, 16, Component.literal(Integer.toString(n)), UiButton.Kind.SECONDARY, () -> type(Integer.toString(n)));
+                }
+                main = primary(86, Component.empty(), () -> send(ExchangeRequest.BUY, stock().id(), "", 0, amount()));
+                second = button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, Component.empty(), UiButton.Kind.SECONDARY,
+                        () -> send(ExchangeRequest.SELL, stock().id(), "", 0, amount()));
+            }
+            case TAB_FUNDS -> {
+                if (fund() == null) return;
+                amountBox(RX0, BOX_Y, 80, 9);
+                main = primary(86, Component.empty(), () -> send(ExchangeRequest.INVEST, fund().id(), "", 0, amount()));
+                second = button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, Component.empty(), UiButton.Kind.SECONDARY,
+                        () -> send(ExchangeRequest.REDEEM, fund().id(), "", 0, amount()));
+            }
+            case TAB_FIRM -> {
+                Firm f = firm();
+                if (f == null) return;
+                amountBox(RX0, BOX_Y, 80, 9);
+                if (f.listed()) {
+                    main = primary(110, Component.empty(), () -> send(ExchangeRequest.DIVIDEND, f.id(), "", 0, amount()));
+                    second = button(RX0 + 114, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("firm.delist"), UiButton.Kind.SECONDARY,
+                            () -> send(ExchangeRequest.DELIST, f.id(), "", 0, 0));
+                } else {
+                    main = primary(RW, Component.empty(), this::goPublic);
+                }
+            }
+            case TAB_MANAGE -> {
+                Firm c = company();
+                if (c == null) return;
+                if (manageType == MANAGE_BROKER) {
+                    amountBox(RX0, 82, 60, 4);
+                    box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    button(RX0 + 66, 82, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
+                        long fee = PlayerBankScreen.parse(typed, true);
+                        typed = "";
+                        if (fee >= 0) send(ExchangeRequest.BROKER_FEE, c.id(), "", 0, fee);
+                    });
+                } else if (managed() == null) {
+                    main = primary(RW, tr("manage.open"), () -> send(ExchangeRequest.CREATE_FUND, c.id(), "", manageType, 0));
+                } else {
+                    amountBox(RX0, fieldBoxY(), 60, 6);
+                    box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    button(RX0 + 66, fieldBoxY(), 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, this::saveField);
+                }
+            }
+            default -> {
+            }
+        }
+        refresh();
+    }
+
+    private void amountBox(int x, int y, int w, int max) {
+        box = addRenderableWidget(AmountInput.create(font, gx(x), gy(y), w, 16));
+        box.setHint(Component.empty());
+        box.setMaxLength(max);
+        box.setValue(typed);
+        box.setResponder(s -> {
+            typed = s;
+            confirm = false;
+            refresh();
+        });
+    }
+
+    /** Vstup na burzu sa potvrdzuje druhým kliknutím (poplatok a predaj časti firmy). */
+    public void goPublic() {
+        if (!confirm) {
+            confirm = true;
+            refresh();
+            return;
+        }
+        send(ExchangeRequest.LIST, firm().id(), "", 0, amount());
+    }
+
+    private void refresh() {
+        ExchangeSnapshot.View v = view();
+        if (v == null || main == null) return;
+        long n = amount();
+        switch (page(tab())) {
+            case TAB_STOCKS -> {
+                Stock s = stock();
+                long cost = Math.max(1, (n * s.price() * (10_000 + v.spreadBps) + 999_999) / 1_000_000);
+                long proceeds = n * s.price() * (10_000 - v.spreadBps) / 1_000_000;
+                if (v.remote) {
+                    // Pokyn: dnešná cena je len odhad, k nej poplatok makléra.
+                    cost += (cost * v.brokerBps + 9_999) / 10_000;
+                    proceeds -= Math.min(proceeds, (proceeds * v.brokerBps + 9_999) / 10_000);
+                }
+                main.setMessage(n > 0 ? tr(v.remote ? "buy_about" : "buy_for", money(cost)) : tr("buy"));
+                main.active = !s.halted() && n > 0 && n <= s.available() && cost <= v.balance;
+                second.setMessage(n > 0 ? tr(v.remote ? "sell_about" : "sell_for", money(proceeds)) : tr("sell"));
+                second.active = !s.halted() && n > 0 && n <= s.shares() && proceeds > 0;
+            }
+            case TAB_FUNDS -> {
+                Fund f = fund();
+                main.setMessage(tr("fund.invest"));
+                main.active = n >= InvestMarket.MIN_INVEST && n <= v.balance;
+                second.setMessage(n == 0 || n >= f.value() ? tr("fund.redeem_all") : tr("fund.redeem"));
+                second.active = f.value() > 0;
+            }
+            case TAB_FIRM -> {
+                Firm f = firm();
+                if (f.listed()) {
+                    main.setMessage(tr("firm.pay_dividend"));
+                    main.active = n > 0 && n <= f.balance();
+                    second.active = f.shares() == Listing.SHARES;
+                } else {
+                    main.setMessage(confirm ? tr("firm.confirm", money(v.listingFee)) : tr("firm.go_public"));
+                    main.active = f.check() == 0 && n >= minFloat(v) && n <= Listing.SHARES;
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static long minFloat(ExchangeSnapshot.View v) { return Listing.SHARES * v.listingFloatBps / 10_000; }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (box != null && AmountInput.consumesKey(box, event)) return true;
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0) {
+            double mx = event.x() - leftPos;
+            double my = event.y() - topPos;
+            for (Zone z : List.copyOf(zones)) {
+                if (z.has(mx, my)) {
+                    z.action.run();
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    // ---------------------------------------------------------------- kreslenie
+
+    private void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
+        Zone z = new Zone(x, y, w, h, action);
+        zones.add(z);
+        if (selected) g.fill(x, y, x + w, y + h, Ui.ROW_SELECTED);
+        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, 0x20704020);
+    }
+
+    private void check(GuiGraphicsExtractor g, int x, int y, int w, Component text, boolean on, Runnable action) {
+        row(g, x, y - 1, w, 11, false, action);
+        g.fill(x + 1, y + 1, x + 8, y + 8, Ui.INK_SOFT);
+        g.fill(x + 2, y + 2, x + 7, y + 7, Ui.PAPER_HI);
+        if (on) g.fill(x + 3, y + 3, x + 6, y + 6, Ui.STAMP);
+        Ui.text(g, font, text, x + 11, y, w - 11, on ? Ui.INK : Ui.INK_SOFT);
+    }
+
+    private void kv(GuiGraphicsExtractor g, Component label, String value, int x0, int x1, int y, int color) {
+        int vw = Ui.width(font, value, Ui.BOLD);
+        Ui.text(g, font, label, x0, y, x1 - x0 - vw - 5, Ui.INK_SOFT);
+        Ui.boldRight(g, font, value, x1, y, color);
+    }
+
+    /** Riadok „ďalšie » 1/2“ pod zoznamom; vráti použitú stranu. */
+    private int pager(GuiGraphicsExtractor g, int page, int count, int rows, int y, java.util.function.IntConsumer turn) {
+        int pages = Math.max(1, (count + rows - 1) / rows);
+        int p = Math.floorMod(page, pages);
+        if (pages > 1) {
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 11, false, () -> turn.accept((p + 1) % pages));
+            Ui.text(g, font, tr("more", p + 1, pages), LX0, y, Ui.PAGE_W, Ui.STAMP);
+        }
+        return p;
+    }
+
+    private static Component sector(int i) { return Component.translatable("realms_economy.npc.sector." + Sector.values()[i].key()); }
+
+    private static Component style(int i) { return Component.translatable("realms_economy.npc.style." + FirmStyle.values()[i].key()); }
+
+    private static Component fundName(int type) { return Component.translatable(FundType.values()[type].translationKey()); }
+
+    /** Krátke meno NPC firmy do úzkych stĺpcov; hráčske firmy majú len jedno meno. */
+    private static Component shortName(Stock s) { return Component.translatable(s.npc() ? s.name() + ".short" : s.name()); }
+
+    private static Component manager(Fund f) { return f.company().isEmpty() ? tr("fund.city") : Component.literal(f.company()); }
+
+    @Override
+    protected void drawTab(GuiGraphicsExtractor g, int tab) {
+        zones.clear();
+        ExchangeSnapshot.View v = view();
+        if (v == null) return;
+        switch (page(tab)) {
+            case TAB_STOCKS -> drawStocks(g, v);
+            case TAB_FUNDS -> drawFunds(g, v);
+            case TAB_PORTFOLIO -> drawPortfolio(g, v);
+            case TAB_FIRM -> drawFirm(g, v);
+            case TAB_BROKER -> drawBroker(g, v);
+            default -> drawManage(g, v);
+        }
+    }
+
+    private void drawStocks(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        Stock sel = stock();
+        if (sel == null) {
+            Ui.wrap(g, font, tr("stocks.empty"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 4);
+            return;
+        }
+        Ui.label(g, font, tr("col.firm"), LX0, Ui.TOP, 80, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("col.price").getString(), LX1 - 48, Ui.TOP, Ui.INK_SOFT);
+        Ui.labelRight(g, font, tr("col.day").getString(), LX1, Ui.TOP, Ui.INK_SOFT);
+        stockPage = pager(g, stockPage, v.stocks.size(), STOCK_ROWS, Ui.TOP + 12 + STOCK_ROWS * 11, p -> stockPage = p);
+        for (int i = 0; i < STOCK_ROWS && stockPage * STOCK_ROWS + i < v.stocks.size(); i++) {
+            Stock s = v.stocks.get(stockPage * STOCK_ROWS + i);
+            int y = Ui.TOP + 11 + i * 11;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 11, s == sel, () -> selectStock(s.id()));
+            String p = s.halted() ? "–" : price(s.price());
+            int room = Ui.PAGE_W - 48 - Ui.width(font, p) - 4;
+            Component full = Component.translatable(s.name());
+            Ui.text(g, font, Ui.width(font, full.getString()) <= room ? full : shortName(s), LX0, y, room, s.shares() > 0 ? Ui.STAMP : Ui.INK);
+            Ui.textRight(g, font, p, LX1 - 48, y, Ui.INK);
+            Ui.textRight(g, font, s.halted() ? "–" : change(s.day()), LX1, y, tone(s.day()));
+        }
+        Ui.rule(g, LX0, LX1, 200);
+        long idx = v.index.isEmpty() ? 0 : v.index.getLast();
+        kv(g, tr("index_today"), change(idx), LX0, LX1, 205, tone(idx));
+        if (v.crisisBps != 0) Ui.text(g, font, tr(v.crisisBps < 0 ? "crisis" : "boom"), LX0, 217, Ui.PAGE_W, v.crisisBps < 0 ? Ui.RED : Ui.GREEN);
+
+        Ui.label(g, font, tr("stock.kind", sector(sel.sector()), style(sel.style())), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.title(g, font, Component.translatable(sel.name()), RX0, Ui.RTOP + 10, RW, Ui.INK);
+        if (sel.halted()) {
+            Ui.wrap(g, font, tr("stock.waiting"), RX0, 52, RW, Ui.INK_SOFT, 3);
+        } else {
+            int w = Ui.big(g, font, price(sel.price()), RX0, 47, RW, Ui.INK);
+            Ui.text(g, font, tr("stock.week", change(sel.week())), RX0 + w + 8, 53, RW - w - 8, tone(sel.week()));
+            Ui.lineChart(g, sel.history(), RX0, 72, RX1, 116, Ui.STAMP, false);
+        }
+        long profit = sel.profits().isEmpty() ? 0 : sel.profits().getLast();
+        kv(g, tr("stock.profit"), sel.profits().isEmpty() ? "–" : signed(profit), RX0, RX1, 121, tone(profit));
+        kv(g, tr("stock.dividend"), money(sel.dividend()), RX0, RX1, 132, Ui.INK);
+        kv(g, tr("stock.debt"), money(sel.debt()), RX0, RX1, 143, sel.debt() > 0 ? Ui.RED : Ui.INK);
+        kv(g, tr("stock.owned"), tr("stock.owned_of", sel.shares(), sel.available()).getString(), RX0, RX1, 154, Ui.INK);
+        Ui.label(g, font, tr("stock.count"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
+        if (v.remote && status() == null) Ui.text(g, font, tr("broker.tomorrow", percent(v.brokerBps)), RX0, Ui.STATUS_Y, RW, Ui.INK_SOFT);
+    }
+
+    private void drawFunds(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        Fund sel = fund();
+        if (sel == null) {
+            Ui.wrap(g, font, tr("stocks.empty"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 4);
+            return;
+        }
+        fundPage = pager(g, fundPage, v.funds.size(), FUND_ROWS, Ui.TOP + 4 + FUND_ROWS * 25, p -> fundPage = p);
+        for (int i = 0; i < FUND_ROWS && fundPage * FUND_ROWS + i < v.funds.size(); i++) {
+            Fund f = v.funds.get(fundPage * FUND_ROWS + i);
+            int y = Ui.TOP + i * 25;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 24, f == sel, () -> selectFund(f.id()));
+            long r = fundReturn(f);
+            String rs = change(r);
+            Ui.bold(g, font, fundName(f.type()), LX0, y, Ui.PAGE_W - Ui.width(font, rs) - 6, Ui.INK);
+            Ui.textRight(g, font, rs, LX1, y, tone(r));
+            Ui.text(g, font, manager(f), LX0, y + 11, 104, Ui.INK_SOFT);
+            Ui.textRight(g, font, f.value() > 0 ? money(f.value()) : tr("fund.risk_short", f.risk()).getString(), LX1, y + 11,
+                    f.value() > 0 ? Ui.STAMP : Ui.INK_SOFT);
+        }
+        Ui.text(g, font, tr("fund.return_hint"), LX0, 218, Ui.PAGE_W, Ui.INK_SOFT);
+
+        Ui.label(g, font, manager(sel), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.title(g, font, fundName(sel.type()), RX0, Ui.RTOP + 10, RW, Ui.INK);
+        Ui.wrap(g, font, tr("fund.desc." + FundType.values()[sel.type()].key()), RX0, 48, RW, Ui.INK, 2);
+        Ui.lineChart(g, sel.history(), RX0, 75, RX1, 108, 0xFF2B3F5C, false);
+        Ui.text(g, font, tr("fund.risk"), RX0, 113, 60, Ui.INK_SOFT);
+        for (int i = 1; i <= 7; i++) {
+            int x = RX1 - 7 * 11 + (i - 1) * 11;
+            int c = i > sel.risk() ? Ui.RAIL : sel.risk() <= 2 ? Ui.GREEN : sel.risk() <= 4 ? Ui.BRASS_DARK : Ui.RED;
+            g.fill(x, 113, x + 9, 121, Ui.INK_SOFT);
+            g.fill(x + 1, 114, x + 8, 120, c);
+        }
+        kv(g, tr("fund.fee_entry"), percent(sel.entryBps()) + " / " + percent(sel.exitBps()), RX0, RX1, 125, Ui.INK);
+        kv(g, tr("fund.fee_manage"), percent(sel.manageBps()) + " / " + percent(sel.perfBps()), RX0, RX1, 136, Ui.INK);
+        kv(g, tr("fund.mine"), money(sel.value()), RX0, RX1, 147, sel.value() > 0 ? Ui.STAMP : Ui.INK);
+        Ui.label(g, font, tr("fund.amount"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
+    }
+
+    /** Zmena hodnoty podielu od začiatku histórie (najviac 28 dní). */
+    private static long fundReturn(Fund f) {
+        if (f.history().size() < 2) return 0;
+        long first = f.history().getFirst();
+        return first == 0 ? 0 : (f.nav() - first) * 10_000 / first;
+    }
+
+    private void drawPortfolio(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        record Holding(Component name, long value, long gain, Runnable open) {
+        }
+        List<Holding> all = new ArrayList<>();
+        long stocks = 0, funds = 0, gain = 0;
+        for (Stock s : v.stocks) {
+            if (s.shares() <= 0) continue;
+            long value = s.shares() * s.price() / 100;
+            stocks += value;
+            // Akcie, ktoré hráč dostal ako zakladateľ, nemajú kúpnu cenu – zisk sa pri nich neráta.
+            long g0 = s.cost() > 0 ? value - s.cost() : 0;
+            gain += g0;
+            all.add(new Holding(shortName(s), value, g0, () -> {
+                selectTab(TAB_STOCKS);
+                selectStock(s.id());
+            }));
+        }
+        for (Fund f : v.funds) {
+            if (f.value() <= 0) continue;
+            funds += f.value();
+            gain += f.value() - f.cost();
+            all.add(new Holding(fundName(f.type()), f.value(), f.value() - f.cost(), () -> {
+                selectTab(TAB_FUNDS);
+                selectFund(f.id());
+            }));
+        }
+        Ui.label(g, font, tr("portfolio.value"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.big(g, font, money(stocks + funds), LX0, Ui.TOP + 10, Ui.PAGE_W, Ui.INK);
+        kv(g, tr("portfolio.gain"), signed(gain), LX0, LX1, 84, tone(gain));
+        Ui.rule(g, LX0, LX1, 97);
+        if (all.isEmpty()) Ui.wrap(g, font, tr("portfolio.empty"), LX0, 104, Ui.PAGE_W, Ui.INK_SOFT, 5);
+        holdingPage = pager(g, holdingPage, all.size(), HOLDING_ROWS, 104 + HOLDING_ROWS * 12, p -> holdingPage = p);
+        for (int i = 0; i < HOLDING_ROWS && holdingPage * HOLDING_ROWS + i < all.size(); i++) {
+            Holding h = all.get(holdingPage * HOLDING_ROWS + i);
+            int y = 103 + i * 12;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 12, false, h.open);
+            Ui.text(g, font, h.name, LX0, y, Ui.PAGE_W - 46 - Ui.width(font, money(h.value)) - 4, Ui.INK);
+            Ui.textRight(g, font, money(h.value), LX1 - 46, y, Ui.INK);
+            Ui.textRight(g, font, signed(h.gain), LX1, y, tone(h.gain));
+        }
+
+        Ui.label(g, font, tr("portfolio.split"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        long total = Math.max(1, v.balance + stocks + funds);
+        long[] parts = {v.balance, stocks, funds};
+        int[] colors = {Ui.BRASS_DARK, Ui.STAMP, 0xFF2B3F5C};
+        String[] keys = {"portfolio.cash", "portfolio.stocks", "portfolio.funds"};
+        for (int i = 0; i < 3; i++) {
+            int y = 38 + i * 30;
+            kv(g, tr(keys[i]), money(parts[i]), RX0, RX1, y, Ui.INK);
+            Ui.bar(g, RX0, y + 12, RW, 9, parts[i] / (double) total, colors[i]);
+        }
+        Ui.rule(g, RX0, RX1, 132);
+        Ui.wrap(g, font, tr("portfolio.hint"), RX0, 139, RW, Ui.INK_SOFT, 7);
+    }
+
+    private static Component brokerName(String name) { return name.isEmpty() ? tr("fund.city") : Component.literal(name); }
+
+    /** Vľavo makléri s poplatkom (klik = vybrať), vpravo moje pokyny od najnovšieho. */
+    private void drawBroker(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        brokerPage = pager(g, brokerPage, v.brokers.size(), BROKER_ROWS, Ui.TOP + 2 + BROKER_ROWS * 23, p -> brokerPage = p);
+        for (int i = 0; i < BROKER_ROWS && brokerPage * BROKER_ROWS + i < v.brokers.size(); i++) {
+            ExchangeSnapshot.Broker b = v.brokers.get(brokerPage * BROKER_ROWS + i);
+            boolean mine = b.id().equals(v.broker);
+            int y = Ui.TOP + i * 23;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 22, mine, () -> {
+                statusHidden = false;
+                send(ExchangeRequest.BROKER, b.id(), "", 0, 0);
+            });
+            Ui.bold(g, font, brokerName(b.name()), LX0, y, Ui.PAGE_W - 48, Ui.INK);
+            Ui.textRight(g, font, percent(b.feeBps()), LX1, y, Ui.INK);
+            Ui.text(g, font, tr(mine ? "broker.mine" : "broker.choose"), LX0, y + 10, Ui.PAGE_W, mine ? Ui.GREEN : Ui.INK_SOFT);
+        }
+        Ui.wrap(g, font, tr("broker.hint"), LX0, 196, Ui.PAGE_W, Ui.INK_SOFT, 3);
+
+        Ui.label(g, font, tr("broker.orders"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        if (v.orders.isEmpty()) Ui.wrap(g, font, tr("broker.no_orders"), RX0, 38, RW, Ui.INK_SOFT, 5);
+        for (int i = 0; i < Math.min(ORDER_ROWS, v.orders.size()); i++) {
+            ExchangeSnapshot.Order o = v.orders.get(i);
+            int y = 36 + i * 26;
+            boolean pending = o.doneDay() < 0;
+            boolean ok = o.refusal() == 0;
+            String right = pending || !ok ? "" : signed(o.buy() ? -o.amount() : o.amount());
+            Ui.bold(g, font, tr(o.buy() ? "broker.buy" : "broker.sell", o.shares(), Component.translatable(o.npc() ? o.name() + ".short" : o.name())),
+                    RX0, y, RW - Ui.width(font, right) - 6, Ui.INK);
+            Ui.textRight(g, font, right, RX1, y, tone(o.buy() ? -1 : 1));
+            if (pending) {
+                String cancel = tr("broker.cancel").getString();
+                int w = Ui.width(font, cancel);
+                Ui.text(g, font, tr("broker.waiting"), RX0, y + 11, RW - w - 8, Ui.INK_SOFT);
+                row(g, RX1 - w - 2, y + 10, w + 4, 11, false, () -> {
+                    statusHidden = false;
+                    send(ExchangeRequest.CANCEL_ORDER, "", "", 0, o.id());
+                });
+                Ui.textRight(g, font, cancel, RX1, y + 11, Ui.STAMP);
+            } else {
+                Ui.text(g, font, ok ? tr("broker.done", o.doneDay(), money(o.fee())) : Component.translatable(
+                        InvestMarket.Refusal.values()[o.refusal()].translationKey()), RX0, y + 11, RW, ok ? Ui.GREEN : Ui.RED);
+            }
+        }
+    }
+
+    private void drawFirm(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        List<Firm> all = firms(false);
+        if (all.isEmpty()) {
+            Ui.wrap(g, font, tr("firm.none"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 5);
+            Ui.wrap(g, font, tr("firm.why", money(v.listingFee)), RX0, Ui.RTOP, RW, Ui.INK, 12);
+            return;
+        }
+        Firm f = firm();
+        for (int i = 0; i < Math.min(6, all.size()); i++) {
+            Firm o = all.get(i);
+            int y = Ui.TOP + i * 24;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 23, o == f, () -> selectFirm(o.id()));
+            Ui.bold(g, font, Component.literal(o.name()), LX0, y, Ui.PAGE_W, Ui.INK);
+            Ui.text(g, font, tr(o.listed() ? "firm.is_listed" : o.check() == 0 ? "firm.is_ready" : "firm.not_ready"), LX0, y + 11, Ui.PAGE_W,
+                    o.listed() || o.check() == 0 ? Ui.GREEN : Ui.INK_SOFT);
+        }
+        Ui.wrap(g, font, tr("firm.rule"), LX0, 201, Ui.PAGE_W, Ui.INK_SOFT, 3);
+
+        Ui.label(g, font, tr(f.listed() ? "firm.on_exchange" : "firm.conditions"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.title(g, font, Component.literal(f.name()), RX0, Ui.RTOP + 10, RW, Ui.INK);
+        if (f.listed()) {
+            Ui.big(g, font, money(f.value()), RX0, 50, RW, Ui.INK);
+            Ui.text(g, font, tr("firm.market_value"), RX0, 74, RW, Ui.INK_SOFT);
+            kv(g, tr("firm.my_share"), percent(f.shares() * 10_000 / Listing.SHARES), RX0, RX1, 90, Ui.INK);
+            kv(g, tr("firm.account"), money(f.balance()), RX0, RX1, 101, Ui.INK);
+            Ui.wrap(g, font, tr("firm.dividend_hint"), RX0, 117, RW, Ui.INK_SOFT, 4);
+            Ui.label(g, font, tr("firm.dividend_amount"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
+            return;
+        }
+        long good = f.profits().stream().filter(p -> p > 0).count();
+        boolean reports = f.profits().size() >= v.listingReports && good >= v.listingProfitable;
+        condition(g, 50, tr("firm.cond_form"), "", f.jointStock());
+        condition(g, 62, tr("firm.cond_capital", money(v.listingCapital)), money(f.capital()), f.capital() >= v.listingCapital);
+        condition(g, 74, tr("firm.cond_reports", v.listingProfitable, v.listingReports), good + " / " + f.profits().size(), reports);
+        condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", v.balance >= v.listingFee || f.check() == 0);
+        Ui.rule(g, RX0, RX1, 100);
+        long n = amount();
+        kv(g, tr("firm.estimate"), f.profits().isEmpty() ? "–" : money(f.value()), RX0, RX1, 105, Ui.INK);
+        kv(g, tr("firm.sold_part"), n > 0 ? percent(Math.min(n, Listing.SHARES) * 10_000 / Listing.SHARES) : "–", RX0, RX1, 116, Ui.INK);
+        kv(g, tr("firm.i_get"), n > 0 ? money(Math.min(n, Listing.SHARES) * f.value() / Listing.SHARES * (10_000 - v.spreadBps) / 10_000) : "–",
+                RX0, RX1, 127, Ui.STAMP);
+        Ui.wrap(g, font, tr("firm.float_hint", minFloat(v), Listing.SHARES), RX0, 141, RW, Ui.INK_SOFT, 2);
+        Ui.label(g, font, tr("firm.float"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
+    }
+
+    private void condition(GuiGraphicsExtractor g, int y, Component text, String value, boolean ok) {
+        g.fill(RX0, y + 1, RX0 + 7, y + 8, ok ? Ui.GREEN : Ui.RED);
+        g.fill(RX0 + 1, y + 2, RX0 + 6, y + 3, 0x60FFFFFF);
+        kv(g, text, value, RX0 + 11, RX1, y, ok ? Ui.GREEN : Ui.RED);
+    }
+
+    // ---------------------------------------------------------------- moje fondy
+
+    /** Pole nastavenia: číslo na serveri ({@link ExchangeRequest#SET_FUND}), kľúč, hodnota. Percentá bez desatín majú {@code whole}. */
+    private record Setting(int id, String key, long value, int kind) {
+        static final int BPS = 0, PERCENT = 1, COUNT = 2;
+    }
+
+    private static List<Setting> settings(Fund f) {
+        List<Setting> s = new ArrayList<>(List.of(new Setting(0, "entry", f.entryBps(), Setting.BPS), new Setting(1, "manage", f.manageBps(), Setting.BPS),
+                new Setting(2, "perf", f.perfBps(), Setting.BPS), new Setting(3, "exit", f.exitBps(), Setting.BPS)));
+        switch (FundType.values()[f.type()]) {
+            case BOND -> s.add(new Setting(4, "mix_bond", f.mix(), Setting.PERCENT));
+            case MIXED -> {
+                s.add(new Setting(4, "mix_mixed", f.mix(), Setting.PERCENT));
+                s.add(new Setting(5, "mix_stocks", f.mixStocks(), Setting.PERCENT));
+            }
+            case EQUITY -> {
+                s.add(new Setting(4, "mix_equity", f.mix(), Setting.PERCENT));
+                s.add(new Setting(10, "top", f.top(), Setting.COUNT));
+            }
+            default -> {
+            }
+        }
+        return s;
+    }
+
+    private static String format(Setting s) {
+        return switch (s.kind) {
+            case Setting.BPS -> percent(s.value);
+            case Setting.PERCENT -> s.value + " %";
+            default -> s.value == 0 ? tr("manage.all").getString() : Long.toString(s.value);
+        };
+    }
+
+    private int fieldBoxY() {
+        Fund f = managed();
+        return 52 + (f == null ? 0 : settings(f).size()) * 11 + 4;
+    }
+
+    public void selectField(int i) {
+        field = i;
+        typed = "";
+        rebuildWidgets();
+    }
+
+    public void saveField() {
+        Fund f = managed();
+        if (f == null) return;
+        Setting s = settings(f).get(Math.min(field, settings(f).size() - 1));
+        long v = PlayerBankScreen.parse(typed, s.kind == Setting.BPS);
+        if (v < 0) return;
+        typed = "";
+        send(ExchangeRequest.SET_FUND, f.id(), "", s.id, v);
+    }
+
+    private void drawManage(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
+        Firm c = company();
+        if (c == null) {
+            Ui.wrap(g, font, tr("manage.none"), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 8);
+            Ui.wrap(g, font, tr("manage.why"), RX0, Ui.RTOP, RW, Ui.INK, 12);
+            return;
+        }
+        Ui.bold(g, font, Component.literal(c.name()), LX0, Ui.TOP, Ui.PAGE_W, Ui.STAMP);
+        FundType[] types = FundType.values();
+        for (int i = 0; i < types.length; i++) {
+            final int index = i;
+            Fund f = null;
+            for (Fund o : v.funds) if (o.id().equals(c.id() + "_" + types[i].key())) f = o;
+            int y = 66 + i * 11;
+            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 11, i == manageType, () -> selectManaged(index));
+            Ui.text(g, font, fundName(i), LX0, y, 100, Ui.INK);
+            Ui.textRight(g, font, f == null ? tr("manage.closed").getString() : money(f.assets()), LX1, y, f == null ? Ui.INK_SOFT : Ui.GREEN);
+        }
+        long fee = 0;
+        for (ExchangeSnapshot.Broker b : v.brokers) if (b.id().equals(c.id())) fee = b.feeBps();
+        row(g, LX0 - 2, 120, Ui.PAGE_W + 4, 11, manageType == MANAGE_BROKER, () -> selectManaged(MANAGE_BROKER));
+        Ui.text(g, font, tr("manage.broker"), LX0, 121, 120, Ui.INK);
+        Ui.textRight(g, font, percent(fee), LX1, 121, Ui.GREEN);
+        if (manageType == MANAGE_BROKER) {
+            Ui.label(g, font, tr("manage.settings_broker"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+            Ui.title(g, font, tr("manage.broker"), RX0, Ui.RTOP + 10, RW, Ui.INK);
+            kv(g, tr("manage.broker_fee"), percent(fee), RX0, RX1, 54, Ui.INK);
+            Ui.label(g, font, tr("manage.broker_range", percent(InvestMarket.MAX_BROKER_BPS)), RX0, 71, RW, Ui.INK_SOFT);
+            Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 106, RW, Ui.INK_SOFT, 7);
+            return;
+        }
+        Fund f = managed();
+        Ui.label(g, font, tr(f == null ? "manage.not_open" : "manage.settings"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.title(g, font, fundName(manageType), RX0, Ui.RTOP + 10, RW, Ui.INK);
+        if (f == null) {
+            Ui.wrap(g, font, tr("fund.desc." + types[manageType].key()), RX0, 52, RW, Ui.INK, 3);
+            Ui.wrap(g, font, tr("manage.open_hint"), RX0, 92, RW, Ui.INK_SOFT, 6);
+            return;
+        }
+        List<Setting> settings = settings(f);
+        field = Math.min(field, settings.size() - 1);
+        for (int i = 0; i < settings.size(); i++) {
+            Setting s = settings.get(i);
+            final int index = i;
+            int y = 51 + i * 11;
+            row(g, RX0 - 2, y - 1, RW + 4, 11, i == field, () -> selectField(index));
+            kv(g, tr("manage." + s.key), format(s), RX0, RX1, y, Ui.INK);
+        }
+        int below = fieldBoxY() + 24;
+        FundType type = types[f.type()];
+        Ui.rule(g, LX0, LX1, 133);
+        if (type == FundType.EQUITY) {
+            Ui.label(g, font, tr("manage.rule"), LX0, 136, Ui.PAGE_W, Ui.INK_SOFT);
+            int cw = 88;
+            boolean manual = !f.picks().isEmpty();
+            check(g, LX0, 147, cw, tr("manage.whole"), f.wholeMarket(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 7, 1));
+            for (int i = -1; i < Sector.values().length; i++) {
+                final int s = i;
+                check(g, LX0, 169 + i * 11, cw, i < 0 ? tr("manage.all_sectors") : sector(i), !f.wholeMarket() && !manual && f.sector() == i,
+                        () -> send(ExchangeRequest.SET_FUND, f.id(), "", 8, s));
+            }
+            for (int i = -1; i < FirmStyle.values().length; i++) {
+                final int s = i;
+                check(g, LX0 + cw, 169 + i * 11, cw, i < 0 ? tr("manage.all_styles") : style(i), !f.wholeMarket() && !manual && f.style() == i,
+                        () -> send(ExchangeRequest.SET_FUND, f.id(), "", 9, s));
+            }
+            Ui.label(g, font, tr("manage.picks"), RX0, below - 2, RW, Ui.INK_SOFT);
+            for (int i = 0; i < Math.min(12, v.stocks.size()); i++) {
+                Stock s = v.stocks.get(i);
+                check(g, RX0 + (i % 2) * 89, below + 9 + i / 2 * 11, 87, shortName(s), f.picks().contains(s.id()),
+                        () -> send(ExchangeRequest.PICK, f.id(), s.id(), 0, 0));
+            }
+        } else {
+            Ui.wrap(g, font, tr("fund.desc." + type.key()), LX0, 138, Ui.PAGE_W, Ui.INK_SOFT, 4);
+            if (type == FundType.MIXED) {
+                check(g, RX0, below, RW, tr("manage.hedge"), f.hedge(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 6, f.hedge() ? 0 : 1));
+                Ui.wrap(g, font, tr("manage.hedge_hint", 100 - f.mix() - f.mixStocks()), RX0, below + 14, RW, Ui.INK_SOFT, 3);
+            } else {
+                Ui.wrap(g, font, tr("manage.fee_hint"), RX0, below, RW, Ui.INK_SOFT, 4);
+            }
+        }
+    }
+}

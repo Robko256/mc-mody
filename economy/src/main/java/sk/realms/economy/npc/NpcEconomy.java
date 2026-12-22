@@ -117,6 +117,11 @@ public final class NpcEconomy {
     public long[] soldWeek() { return soldWeek; }
     public String clearingAccountId() { return "household:" + city + ":clearing"; }
 
+    /** Udalosti a krízy burzy (docs/economy/22): dopyt po sektore v bázických bodoch, 10 000 = bez zmeny. */
+    private java.util.function.ToIntFunction<Sector> demandShock = s -> BPS;
+
+    public void setDemandShock(java.util.function.ToIntFunction<Sector> shock) { demandShock = shock == null ? s -> BPS : shock; }
+
     /** Pripojí trh v meste (míľnik „trh“). Bez neho platí index 100 %. */
     public void setMarket(MarketPort port) { market = port == null ? MarketPort.NONE : port; }
 
@@ -514,7 +519,7 @@ public final class NpcEconomy {
         for (NpcFirm f : active) {
             if (f.sector() != Sector.CRAFTS) continue;
             long sold = soldOf(f, rawDemand, capacity);
-            long need = sold * rules.craftsInputBps / BPS;
+            long need = sold * rules.craftsInputBps / BPS * demandShock.applyAsInt(Sector.MINING) / BPS;
             inputUnits.put(f, need);
             inputDemand += need;
         }
@@ -797,6 +802,7 @@ public final class NpcEconomy {
                     long extraMoney = budget * rules.wealthSpendBps[t] / BPS;
                     want += extraMoney * BPS / price[s.ordinal()];
                 }
+                want = want * demandShock.applyAsInt(s) / BPS;
                 long cost = ceilDiv(want * price[s.ordinal()], BPS);
                 if (cost > budget) {
                     want = budget * BPS / price[s.ordinal()];

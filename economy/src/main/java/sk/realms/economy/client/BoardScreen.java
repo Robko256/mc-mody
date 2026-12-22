@@ -44,7 +44,8 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
 
     @Override
     protected List<Component> tabs() {
-        return List.of(Component.translatable("realms_economy.board.tab_prices"), Component.translatable("realms_economy.board.tab_rate"));
+        return List.of(Component.translatable("realms_economy.board.tab_prices"), Component.translatable("realms_economy.board.tab_rate"),
+                Component.translatable("realms_economy.board.tab_exchange"));
     }
 
     @Override
@@ -122,7 +123,11 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             Ui.text(g, font, Component.translatable("realms_economy.counter.loading"), Ui.LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT);
             return;
         }
-        if (tab == 1) rate(g, s); else prices(g, s);
+        switch (tab) {
+            case 1 -> rate(g, s);
+            case 2 -> news(g, s);
+            default -> prices(g, s);
+        }
     }
 
     private void prices(GuiGraphicsExtractor g, BoardSnapshot s) {
@@ -160,6 +165,25 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
                 Ui.RX0, Ui.RTOP + 54, rw, good.change7() > 0 ? Ui.RED : good.change7() < 0 ? Ui.GREEN : Ui.INK_SOFT);
         graph(g, sel < s.history().size() ? s.history().get(sel) : List.of(), Ui.STAMP);
         Ui.wrap(g, font, Component.translatable("realms_economy.board.click_hint"), Ui.RX0, 192, rw, Ui.INK_SOFT, 2);
+    }
+
+    /** Správy z burzy: najnovšie vľavo hore, najviac osem. */
+    private void news(GuiGraphicsExtractor g, BoardSnapshot s) {
+        if (s.news().isEmpty()) Ui.wrap(g, font, Component.translatable("realms_economy.board.news.none"), Ui.LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT, 4);
+        for (int i = 0; i < Math.min(8, s.news().size()); i++) {
+            BoardSnapshot.News n = s.news().get(i);
+            int x = i < 4 ? Ui.LX0 : Ui.RX0;
+            int y = i < 4 ? Ui.TOP + i * 42 : Ui.RTOP + (i - 4) * 42;
+            String key = "realms_economy.board.news." + n.type();
+            Component subject = Component.translatable(n.subject());
+            if (n.type().equals("exchange_hint")) {
+                key += (n.amount() > 0 ? ".up." : ".down.") + n.variant();
+                subject = Component.translatable("realms_economy.npc.sector." + n.subject());
+            }
+            Ui.label(g, font, Component.translatable("realms_economy.board.day", n.day()), x, y, Ui.PAGE_W, Ui.INK_SOFT);
+            Ui.wrap(g, font, Component.translatable(key, subject, CounterScreen.money(n.amount())), x, y + 10, Ui.PAGE_W,
+                    n.type().equals("exchange_crisis") ? Ui.RED : n.type().equals("exchange_boom") ? Ui.GREEN : Ui.INK, 2);
+        }
     }
 
     /** Poradie tovaru v riadku {@code row} aktuálnej strany, alebo -1. */

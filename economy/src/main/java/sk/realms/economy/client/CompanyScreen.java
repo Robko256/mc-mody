@@ -18,6 +18,7 @@ import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.CompanyCategory;
 import sk.realms.economy.core.company.CompanyReport;
+import sk.realms.economy.core.company.CompanyRegistry;
 import sk.realms.economy.core.company.CompanyStatus;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.LegalForm;
@@ -90,6 +91,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private UiButton closeButton;
     private UiButton pagePrev;
     private UiButton pageNext;
+    /** Zmena formy a zvýšenie imania (záložka Údaje). */
+    private EditBox raiseBox;
+    private UiButton raiseButton;
+    private final List<UiButton> formButtons = new ArrayList<>();
+    private LegalForm confirmForm;
     private final List<UiButton> dismissButtons = new ArrayList<>();
     private final List<UiButton> choiceButtons = new ArrayList<>();
 
@@ -132,6 +138,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     protected void beforeTabChange(int from, int to) {
         saveValues();
         confirmClose = false;
+        confirmForm = null;
         if (companyPage()) {
             page = new Page[]{Page.RESULT, Page.MONEY, Page.STAFF, Page.INFO}[to];
         } else if (to == 2) {
@@ -258,6 +265,39 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         CompanySnapshot s = menu.snapshot();
         if (s == null || s.detail() == null || row >= s.detail().employees().size()) return;
         send(CompanyRequest.DISMISS, s.detail().employees().get(row).id(), 0, 0, 0);
+    }
+
+    public void changeForm(LegalForm next) {
+        if (confirmForm != next) {
+            confirmForm = next;
+            refresh();
+            return;
+        }
+        confirmForm = null;
+        send(CompanyRequest.CHANGE_FORM, "", 0, next.ordinal(), 0);
+    }
+
+    private void raiseCapital() {
+        long amount = number(raiseBox.getValue());
+        if (amount <= 0) return;
+        send(CompanyRequest.RAISE_CAPITAL, "", 0, 0, amount);
+        raiseBox.setValue("");
+    }
+
+    /** Formy, na ktoré sa vybraná firma môže zmeniť (rovnaké pravidlo ako server). */
+    private List<LegalForm> nextForms() {
+        CompanySnapshot s = menu.snapshot();
+        CompanySnapshot.Detail d = s == null ? null : s.detail();
+        List<LegalForm> out = new ArrayList<>();
+        if (d == null || d.status() != CompanyStatus.ACTIVE.ordinal()) return out;
+        for (LegalForm f : LegalForm.values()) {
+            if (CompanyRegistry.canChange(CompanyType.values()[d.type()], LegalForm.values()[d.form()], f)) out.add(f);
+        }
+        return out;
+    }
+
+    private static long formCost(CompanySnapshot s, CompanySnapshot.Detail d, LegalForm next) {
+        return CompanyRegistry.formFee(next) + Math.max(0, minCapital(s, CompanyType.values()[d.type()], next) - d.capital());
     }
 
     public void closeCompany() {
@@ -388,9 +428,17 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 }
             }
             case INFO -> {
+                formButtons.clear();
+                List<LegalForm> next = nextForms();
+                for (int i = 0; i < next.size(); i++) {
+                    LegalForm f = next.get(i);
+                    formButtons.add(button(X0, 146 + i * 17, X1 - X0, 15, Component.empty(), UiButton.Kind.SECONDARY, () -> changeForm(f)));
+                }
+                raiseBox = edit("raise", R0, 96, 60, 9, Component.empty(), true);
+                raiseButton = button(R0 + 66, 96, R1 - R0 - 66, 16, tr("company.raise_capital"), UiButton.Kind.SECONDARY, this::raiseCapital);
                 terminalButton = button(R0, 62, R1 - R0, 16, Component.empty(), UiButton.Kind.SECONDARY,
                         () -> send(CompanyRequest.TERMINAL, "", 0, 0, 0));
-                closeButton = button(R0, 150, R1 - R0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
+                closeButton = button(R0, 168, R1 - R0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
             }
         }
         refresh();
@@ -436,7 +484,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        for (EditBox box : new EditBox[]{nameBox, capitalBox, amountBox, workersBox, wageBox, playerBox, playerWageBox}) {
+        for (EditBox box : new EditBox[]{nameBox, capitalBox, amountBox, workersBox, wageBox, playerBox, playerWageBox, raiseBox}) {
             if (box != null && AmountInput.consumesKey(box, event)) return true;
         }
         return super.keyPressed(event);
@@ -549,6 +597,21 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     terminalButton.setMessage(tr("company.terminal_for", CounterScreen.money(s.terminalFee())));
                     terminalButton.active = d != null && d.balance() >= s.terminalFee();
                 }
+                List<LegalForm> next = nextForms();
+                if (next.size() != formButtons.size()) {
+                    // Po zmene formy (nový prehľad zo servera) treba iné tlačidlá.
+                    rebuildWidgets();
+                    return;
+                }
+                for (int i = 0; i < formButtons.size(); i++) {
+                    LegalForm f = next.get(i);
+                    long cost = formCost(s, d, f);
+                    formButtons.get(i).setMessage(tr(confirmForm == f ? "company.form_confirm" : "company.form_change",
+                            Component.translatable(f.shortKey()), CounterScreen.money(cost)));
+                    formButtons.get(i).active = s.playerBalance() >= cost;
+                }
+                raiseBox.visible = raiseButton.visible = active;
+                raiseButton.active = s != null && number(raiseBox.getValue()) > 0 && number(raiseBox.getValue()) <= s.playerBalance();
                 closeButton.setMessage(tr(confirmClose ? "company.close_confirm" : "company.close"));
             }
             default -> {
@@ -943,9 +1006,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         kvRow(g, "company.founded", tr("company.day_short", d.foundedDay()).getString(), X0, X1, y + 56);
         kvRow(g, "company.terminals_label", Integer.toString(d.terminals()), X0, X1, y + 70);
         if (d.status() != CompanyStatus.ACTIVE.ordinal()) return;
+        Ui.label(g, font, tr(nextForms().isEmpty() ? "company.form_none" : "company.form_title"), X0, 136, X1 - X0, Ui.INK_SOFT);
+        Ui.label(g, font, tr("company.raise_title"), R0, 85, R1 - R0, Ui.INK_SOFT);
         Ui.wrap(g, font, tr("company.terminal_hint"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT, 3);
-        if (confirmClose) Ui.wrap(g, font, tr("company.close_warn", CounterScreen.money(d.balance())), R0, 96, R1 - R0, Ui.RED, 4);
-        else Ui.wrap(g, font, tr("company.close_hint"), R0, 96, R1 - R0, Ui.INK_SOFT, 4);
+        if (confirmClose) Ui.wrap(g, font, tr("company.close_warn", CounterScreen.money(d.balance())), R0, 120, R1 - R0, Ui.RED, 4);
+        else Ui.wrap(g, font, tr("company.close_hint"), R0, 120, R1 - R0, Ui.INK_SOFT, 4);
     }
 
     // ------------------------------------------------------------------ text

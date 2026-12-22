@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)
+**Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
+**Zmeny:** balík `invest/` (`InvestMarket` = burza a fondy v jednej dennej dávke po NPC), `world/InvestService` + `InvestSavedData` (JSON v `invest.dat`), `config/BurzaConfig`, kurzová tabuľa 5×3 `ExchangeBlock` (základ `PanelBlock` spoločný s nástenkou, údaje `ExchangeBlockEntity`, kreslí `ExchangeBoardRenderer`), maklérska kniha `BrokerBookItem` a pokyny `BrokerOrder`, `ExchangeContent`, `menu/ExchangeMenu`, `net/ExchangeRequest`/`ExchangeSnapshot`, `client/ExchangeScreen`, `Skin.EXCHANGE`; `CompanyRegistry.changeForm/raiseCapital/profits/setListed` a tlačidlá v registri (Údaje); `NpcEconomy.setDemandShock`; tretia záložka nástenky (správy z burzy). Nové TxType `SHARE_TRADE`, `FUND_*`, `LISTING_FEE`. Modely `tools/art/exchange_models.py`.
+**Testy:** JUnit 97/97 (nový `InvestMarketTest` 13), GameTesty 27/27 (nové `exchange_trade`, `exchange_listing`, `exchange_save_reload`, `exchange_broker_book`), build OK, snímky `REVIEW_SCENE=burza` SK aj EN po 23 bez chýb a bez skrátených textov.
+**Ďalší krok:** schválenie náhľadu a zlúčenie; potom míľnik 2 Fázy 2 (poisťovňa, holding, úverový register, obchod medzi mestami).
+
 ## 2026-12-21 – Fáza 1, bod 4: banka hráča (vetva `claude/project-thread-l6olt0`)
 **Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/29](../economy/29-banka-hraca.md). Vetva obsahuje PR 7 (NPC) a UI Kniha (vetva 6i1iq0).
 **Zmeny:** `npc/BankProducts`, `LoanRequest`, rozšírené `NpcBank`/`NpcEconomy` (banka hráča, produkty, automat úverov, refinancovanie firiem, dohľad CB), `world/PlayerBankService` + `PlayerBankNet`, payloady `PlayerBankSnapshot`/`PlayerBankRequest`, bloky `PlayerBankBranchBlock`/`PlayerBankAtmBlock` + `BankLinkBlockEntity`, `client/PlayerBankScreen`, viac bánk v `EconomyState` (domovská banka hráča, schéma 5), TxType `INTERBANK`, `CompanyRegistry.setWithdrawFloor`. Drobné zásahy do `BankMenu`/`BankScreen` (banka siete bloku). Scéna snímok `REVIEW_SCENE=pbank`.

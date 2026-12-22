@@ -59,6 +59,10 @@ public record Company(String id, String name, CompanyType type, LegalForm form, 
         return new Company(id, name, type, form, ownerKind, owner, cityId, bankId, capital, license, foundedDay, next);
     }
 
+    public Company withForm(LegalForm next, long nextCapital) {
+        return new Company(id, name, type, next, ownerKind, owner, cityId, bankId, nextCapital, license, foundedDay, status);
+    }
+
     public Company withLicense(LicenseKind next) {
         return new Company(id, name, type, form, ownerKind, owner, cityId, bankId, capital, next, foundedDay, status);
     }

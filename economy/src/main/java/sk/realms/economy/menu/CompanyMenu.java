@@ -24,6 +24,7 @@ import sk.realms.economy.net.CompanyRequest;
 import sk.realms.economy.net.CompanySnapshot;
 import sk.realms.economy.world.CompanyService;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.InvestService;
 
 /**
  * Menu registra firiem (blok „Register firiem“). Bez slotov; všetky akcie prichádzajú ako {@link CompanyRequest}
@@ -75,6 +76,12 @@ public class CompanyMenu extends AbstractContainerMenu {
             case CompanyRequest.DISMISS -> lastOutcome = CompanyService.dismiss(sp, selected, r.text());
             case CompanyRequest.CLOSE -> lastOutcome = CompanyService.close(sp, selected);
             case CompanyRequest.TERMINAL -> lastOutcome = CompanyService.issueTerminal(sp, selected);
+            case CompanyRequest.CHANGE_FORM -> {
+                LegalForm[] forms = LegalForm.values();
+                if (r.b() >= forms.length) return;
+                lastOutcome = InvestService.changeForm(sp, selected, forms[r.b()]);
+            }
+            case CompanyRequest.RAISE_CAPITAL -> lastOutcome = InvestService.raiseCapital(sp, selected, r.amount());
             default -> {
                 return;
             }
