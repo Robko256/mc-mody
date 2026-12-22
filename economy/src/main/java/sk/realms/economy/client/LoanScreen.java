@@ -60,6 +60,21 @@ public class LoanScreen extends FinanceScreen {
     /** Koľko kusov treba založiť, aby zástava pokryla sumu. */
     private static long units(Pledge p, long amount) { return Math.min(p.units(), Math.max(1, (amount * 100 + p.unit() - 1) / p.unit() + (amount > 0 ? 1 : 0))); }
 
+    private boolean opened;
+
+    /** Prvý výber: najlacnejšia banka, ktorá má čo požičať. */
+    @Override
+    public void refreshView() {
+        View v = view();
+        if (!opened && v != null) {
+            opened = true;
+            for (int i = 0; i < v.banks.size(); i++) if (full(v.banks.get(bank)) || !full(v.banks.get(i)) && v.banks.get(i).rates().getFirst() < v.banks.get(bank).rates().getFirst()) bank = i;
+        }
+        super.refreshView();
+    }
+
+    private static boolean full(Bank b) { return b.room() < CreditBook.MIN_LOAN; }
+
     public void selectBorrower(int i) { keep(() -> { borrower = i; pledge = -1; }); }
     public void selectBank(int i) { keep(() -> bank = i); }
     public void selectPledge(int i) { keep(() -> pledge = i); }
@@ -155,12 +170,12 @@ public class LoanScreen extends FinanceScreen {
             one(g, 65 + i * 12, b.name(), grade(b.grade()), RegisterScreen.dark(b.grade()), at == borrower, () -> selectBorrower(at));
         }
         label(g, tr("bank"), LX0, 117);
-        int q = pager(g, bankPage, v.banks.size(), 2, 153, x -> bankPage = x);
-        int rows = v.banks.size() > 3 ? 2 : 3;
+        int rows = v.banks.size() > 3 ? 2 : 3; // stránkovanie zaberie tretí riadok
+        int q = pager(g, bankPage, v.banks.size(), rows, 153, x -> bankPage = x);
         for (int i = 0; i < rows && (rows == 3 ? i : q * 2 + i) < v.banks.size(); i++) {
             int at = rows == 3 ? i : q * 2 + i;
             Bank b = v.banks.get(at);
-            one(g, 129 + i * 12, Component.translatable(b.name()).getString(), percent(b.rates().get(Math.min(borrower, b.rates().size() - 1))), Ui.INK, at == bank, () -> selectBank(at));
+            one(g, 129 + i * 12, Component.translatable(b.name()).getString(), full(b) ? tr("bank_full").getString() : percent(b.rates().get(Math.min(borrower, b.rates().size() - 1))), full(b) ? Ui.RED : Ui.INK, at == bank, () -> selectBank(at));
         }
         label(g, tr("weeks"), LX0, 167);
         Borrower who = at(v.borrowers, borrower);

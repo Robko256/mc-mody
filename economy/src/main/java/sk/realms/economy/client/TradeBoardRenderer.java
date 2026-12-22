@@ -25,7 +25,7 @@ import sk.realms.economy.world.FinanceWorld;
 
 /** Píše kriedou na tabuľu obchodnej stanice najbližšie príchody a odchody vozov. Súradnice sú v pixeloch bloku, stred x = 0. */
 public class TradeBoardRenderer implements BlockEntityRenderer<FinanceBlockEntity, TradeBoardRenderer.State> {
-    private static final float LEFT = -18.5F, RIGHT = 18.5F, TOP = 21.5F, ROW = 4.1F, TEXT = 0.27F, TITLE = 0.4F;
+    private static final float LEFT = -18.5F, RIGHT = 18.5F, TOP = 21.5F, ROW = 4.1F, TEXT = 0.2F, TITLE = 0.4F;
     private static final int CHALK = 0xFFE8ECE4, DIM = 0xFF9AA8AA, GOLD = 0xFFF2D27A, WARN = 0xFFF07C68;
 
     private final Font font;
@@ -85,7 +85,7 @@ public class TradeBoardRenderer implements BlockEntityRenderer<FinanceBlockEntit
     }
 
     /** Predok bridlice voči stredu bloku (zhodný s modelom {@code trade_board}). */
-    private static final float FRONT = -2.4F;
+    private static final float FRONT = -4.92F;
 
     @Override
     public AABB getRenderBoundingBox(FinanceBlockEntity be) { return new AABB(be.getBlockPos()).inflate(2, 1, 2); }

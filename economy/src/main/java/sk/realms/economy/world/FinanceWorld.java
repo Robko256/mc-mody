@@ -563,13 +563,14 @@ public final class FinanceWorld {
     }
 
     private static void edges(ServerLevel level, ServerPlayer p, Zone z) {
-        for (int i = 0; i <= z.sx; i += 1) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + i, z.y + y, z.z + w);
-        for (int i = 0; i <= z.sz; i += 1) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sx}) dust(level, p, 0x4F86D8, z.x + w, z.y + y, z.z + i);
-        for (int i = 0; i <= z.sy; i += 1) for (int w : new int[]{0, z.sx}) for (int q : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + w, z.y + i, z.z + q);
+        double step = Math.max(z.sx, z.sz) <= 16 ? 0.5 : 1;
+        for (double i = 0; i <= z.sx; i += step) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + i, z.y + y, z.z + w);
+        for (double i = 0; i <= z.sz; i += step) for (int y : new int[]{0, z.sy}) for (int w : new int[]{0, z.sx}) dust(level, p, 0x4F86D8, z.x + w, z.y + y, z.z + i);
+        for (double i = 0; i <= z.sy; i += step) for (int w : new int[]{0, z.sx}) for (int q : new int[]{0, z.sz}) dust(level, p, 0x4F86D8, z.x + w, z.y + i, z.z + q);
     }
 
     private static void dust(ServerLevel level, ServerPlayer p, int color, double x, double y, double z) {
-        level.sendParticles(p, new DustParticleOptions(color, 1.1F), true, false, x, y, z, 1, 0, 0, 0, 0);
+        level.sendParticles(p, new DustParticleOptions(color, 1.6F), true, false, x, y, z, 1, 0, 0, 0, 0);
     }
 
     /** Doručí upomienky hráčom, ktorí sú na serveri: list do inventára a na dom pri mieste oživenia. */
@@ -724,8 +725,6 @@ public final class FinanceWorld {
             }
         }
     }
-
-    
 
     private static int[] leaves(ServerLevel level, FinanceState f, String owner) {
         int[] out = new int[FinancePanel.BRANCHES.length];

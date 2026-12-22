@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "P": "minecraft:painting",
+    "I": "minecraft:iron_ingot",
+    "X": "minecraft:chest"
+  },
+  "pattern": [
+    "GPG",
+    "IXI",
+    "GIG"
+  ],
+  "result": {
+    "id": "realms_economy:holding_portrait"
+  }
+}

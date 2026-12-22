@@ -323,5 +323,18 @@
     }
   ],
   "item:broker_book": "EC-P05",
-  "mechanic:broker": "EC-M10"
+  "mechanic:broker": "EC-M10",
+  "gui:insurance": "EC-GUI13",
+  "gui:holding": "EC-GUI14",
+  "gui:credit_register": "EC-GUI15",
+  "gui:loans": "EC-GUI16",
+  "gui:trade": "EC-GUI17",
+  "block:insurance_table": "EC-B11",
+  "block:holding_tree": "EC-B12",
+  "block:holding_portrait": "EC-B13",
+  "block:credit_register": "EC-B14",
+  "block:trade_board": "EC-B15",
+  "block:trade_cart": "EC-B16",
+  "block:trade_signpost": "EC-B17",
+  "block:insurance_plaque": "EC-B18"
 }

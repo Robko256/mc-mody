@@ -114,14 +114,14 @@ public class TradeScreen extends FinanceScreen {
 
     private void drawPrices(GuiGraphicsExtractor g, View v) {
         Ui.label(g, font, tr("good"), LX0, Ui.TOP, 60, Ui.INK_SOFT);
-        int[] col = {LX0 + 84, LX0 + 132, LX1};
+        int[] col = {LX0 + 104, LX0 + 146, LX1};
         String[] head = {tr("home").getString(), tr("short.0").getString(), tr("short.1").getString()};
         for (int i = 0; i < 3; i++) Ui.labelRight(g, font, head[i], col[i], Ui.TOP, i - 1 == city ? Ui.STAMP : Ui.INK_SOFT);
         for (int i = 0; i < Math.min(13, v.goods.size()); i++) {
             int at = i, y = 64 + i * 11;
             Good x = v.goods.get(i);
             row(g, LX0 - 2, y, PW + 4, 11, i == good, () -> pick(() -> good = at));
-            Ui.text(g, font, item(x.id()), LX0, y, 62, Ui.INK);
+            Ui.text(g, font, item(x.id()), LX0, y, 101 - Ui.width(font, money(x.home())), Ui.INK);
             for (int k = 0; k < 3; k++) {
                 long p = k == 0 ? x.home() : price(x, k - 1);
                 Ui.boldRight(g, font, money(p), col[k], y, k == 0 || p == x.home() ? Ui.INK : p > x.home() ? Ui.GREEN : Ui.RED);
@@ -132,7 +132,7 @@ public class TradeScreen extends FinanceScreen {
         Ui.wrap(g, font, tr("about." + city), RX0, 54, PW, Ui.INK, 3);
         right(g, tr("travel"), days(daysTo(v, city)), 92, Ui.INK);
         right(g, tr("freight"), percent(v.freightBps), 104, Ui.INK);
-        right(g, tr("loss"), percent(v.lossBps * (storm(v, city) ? 5 / 2 : 1)), 116, Ui.RED);
+        right(g, tr("loss"), percent(storm(v, city) ? v.lossBps * 5 / 2 : v.lossBps), 116, Ui.RED);
         Ui.rule(g, RX0, RX1, 131);
         label(g, tr("news"), RX0, 136);
         if (v.news.isEmpty()) Ui.text(g, font, tr("calm"), RX0, 148, PW, Ui.INK_SOFT);
@@ -185,9 +185,9 @@ public class TradeScreen extends FinanceScreen {
         label(g, tr("against_home"), RX0, Ui.RTOP);
         big(g, signed(gain), Component.literal(in(q.days())), 33, tone(gain));
         right(g, tr(export ? "sale" : "purchase", n, money(price(x, city))), signed(export ? q.goods() : -q.goods()), 58, Ui.INK);
-        right(g, tr("freight_pct", percent(v.freightBps)), "−" + money(q.freight()), 70, Ui.INK);
-        right(g, tr("bank_fee"), "−" + money(q.bank()), 82, Ui.INK);
-        right(g, tr("cargo"), "−" + money(q.insurance()), 94, Ui.INK);
+        right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), 70, Ui.INK);
+        right(g, tr("bank_fee"), minus(q.bank()), 82, Ui.INK);
+        right(g, tr("cargo"), minus(q.insurance()), 94, Ui.INK);
         Ui.rule(g, RX0, RX1, 109);
         right(g, tr(export ? "net" : "cost"), money(export ? q.exportNet() : q.importCost()), 114, Ui.INK);
         right(g, tr("at_home"), money(home), 126, Ui.INK);
@@ -253,7 +253,7 @@ public class TradeScreen extends FinanceScreen {
         int hx = x0 + 38, hy = y0 + 126;
         int[][] at = {{x0 + 124, y0 + 92}, {x0 + 50, y0 + 46}};
         for (int[] c : at) road(g, hx, hy, c[0], c[1]);
-        town(g, at[1][0], at[1][1], 0xFF46587A, cityName(1).getString() + " · " + days(daysTo(v, 1)), 4);
+        town(g, at[1][0], at[1][1], 0xFF46587A, cityName(1).getString() + " · " + days(daysTo(v, 1)), -30);
         town(g, at[0][0], at[0][1], 0xFF2F7A86, cityName(0).getString() + " · " + days(daysTo(v, 0)), -34);
         town(g, hx, hy, 0xFF8C3A2E, tr("my_town").getString(), 4);
         for (Shipment s : v.shipments) {
@@ -262,7 +262,7 @@ public class TradeScreen extends FinanceScreen {
             if (!s.export()) f = 1 - f;
             cart(g, hx + (int) ((at[s.city()][0] - hx) * f), hy + (int) ((at[s.city()][1] - hy) * f), s == sel);
         }
-        for (int i = 0; i < 2; i++) if (storm(v, i)) Ui.text(g, font, tr("storm_mark"), at[i][0] - 14, at[i][1] - (i == 0 ? 46 : 30), 60, Ui.RED);
+        for (int i = 0; i < 2; i++) if (storm(v, i)) Ui.text(g, font, tr("storm_mark"), at[i][0] - 14, at[i][1] + 4, 60, Ui.RED);
     }
 
     private void road(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "D": "minecraft:deepslate",
+    "I": "minecraft:ink_sac"
+  },
+  "pattern": [
+    "PPP",
+    "SDS",
+    "SIS"
+  ],
+  "result": {
+    "id": "realms_economy:trade_board"
+  }
+}

@@ -73,7 +73,10 @@ public abstract class FinanceScreen extends FramedScreen<FinanceMenu> {
 
     protected static String money(long v) { return CounterScreen.money(v); }
 
-    protected static String signed(long v) { return (v > 0 ? "+" : "") + money(v); }
+    /** Náklad so znamienkom mínus; nula bez neho. */
+    protected static String minus(long v) { return (v > 0 ? "−" : "") + money(v); }
+
+    protected static String signed(long v) { return v < 0 ? minus(-v) : (v > 0 ? "+" : "") + money(v); }
 
     protected static String percent(long bps) { return CounterScreen.percent((int) bps); }
 

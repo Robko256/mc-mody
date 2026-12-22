@@ -219,7 +219,7 @@ public class InsuranceScreen extends FinanceScreen {
             boolean done = i < now || i == 0 || i == now && now == steps.length - 1;
             g.fill(RX0 + 1, y, RX0 + 13, y + 12, Ui.INK_SOFT);
             g.fill(RX0 + 2, y + 1, RX0 + 12, y + 11, done ? Ui.GREEN : i == now ? Ui.BRASS : Ui.PAPER_HI);
-            Ui.text(g, font, tr("step." + steps[i]), RX0 + 20, y + 1, 110, done ? Ui.GREEN : Ui.INK);
+            Ui.text(g, font, tr("step." + steps[i]), RX0 + 20, y + 1, PW - 20, done ? Ui.GREEN : Ui.INK);
             if (i == 2 && c.status() == InsuranceBook.REPAIRING) Ui.boldRight(g, font, c.repaired() + " / " + c.total(), RX1, y + 1, Ui.STAMP);
         }
         if (c.status() == InsuranceBook.NEW) Ui.wrap(g, font, tr("settle_hint." + c.payout()), RX0, 168, PW, Ui.INK_SOFT, 3);
@@ -246,7 +246,7 @@ public class InsuranceScreen extends FinanceScreen {
         long profit = m.premiums() - m.claims();
         big(g, signed(profit), tr("profit"), 34, tone(profit));
         right(g, tr("premiums", m.clients() + m.policies()), money(m.premiums()), 58, Ui.INK);
-        right(g, tr("paid_claims"), "−" + money(m.claims()), 70, Ui.RED);
+        right(g, tr("paid_claims"), minus(m.claims()), 70, Ui.RED);
         right(g, tr("capital"), money(m.capital()), 82, Ui.INK);
         right(g, tr("insured"), money(m.insured()), 94, Ui.INK);
         label(g, tr("how_pay"), RX0, 111);

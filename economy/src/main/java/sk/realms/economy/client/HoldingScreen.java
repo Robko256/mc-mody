@@ -178,11 +178,11 @@ public class HoldingScreen extends FinanceScreen {
         label(g, tr("goal"), RX0, 48);
         label(g, tr("manager"), RX0, 98);
         for (int i = 0; i <= 5; i++) {
-            int n = i, w = i == 0 ? 30 : 17, x = i == 0 ? RX0 : RX0 + 14 + i * 20;
+            int n = i, w = i == 0 ? 30 : 15, x = i == 0 ? RX0 : RX0 + 16 + i * 17;
             row(g, x, 109, w, 14, false, () -> keep(() -> level = n));
             g.fill(x, 109, x + w, 123, Ui.INK_SOFT);
             g.fill(x + 1, 110, x + w - 1, 122, level == i || i > 0 && i < level ? Ui.BRASS : Ui.PAPER_HI);
-            Ui.bold(g, font, i == 0 ? tr("me") : Component.literal("" + i), x + (i == 0 ? 6 : 6), 111, w - 6, Ui.INK);
+            Ui.bold(g, font, i == 0 ? tr("me") : Component.literal("" + i), x + (i == 0 ? 6 : 5), 111, w - 6, Ui.INK);
         }
         Ui.boldRight(g, font, level == 0 ? money(0) : money(HoldingBook.SALARY[level - 1]), RX1, 106, Ui.INK);
         Ui.textRight(g, font, tr("weekly").getString(), RX1, 117, Ui.INK_SOFT);
@@ -195,7 +195,7 @@ public class HoldingScreen extends FinanceScreen {
                 int bit = 1 << i;
                 check(g, RX0 + i % 2 * 90, 141 + i / 2 * 12, 86, tr("own." + flags[i]), (own & bit) != 0, () -> keep(() -> own ^= bit));
             }
-            Ui.wrap(g, font, tr("goal_hint." + goal), RX0, 168, PW, Ui.INK_SOFT, 2);
+            Ui.wrap(g, font, tr("goal_hint." + goal), RX0, 165, PW, Ui.INK_SOFT, 2);
         }
         if (!d.note().isEmpty()) Ui.text(g, font, tr("note." + d.note()), RX0, 188, PW, Ui.STAMP);
     }

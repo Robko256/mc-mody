@@ -247,7 +247,8 @@ public final class FinanceService {
         v.balance = c.ledger().balance(account);
         v.name = p.getGameProfile().name();
         v.remote = menu.remote();
-        for (Company co : CompanyService.companiesOf(p)) if (co.active()) v.firms.add(new FinanceSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));
+        // výrobné firmy prvé: vozy posielajú hlavne ony
+        for (Company co : CompanyService.companiesOf(p).stream().sorted(java.util.Comparator.comparing(x -> x.type().financial() || x.type() == CompanyType.HOLDING)).toList()) if (co.active()) v.firms.add(new FinanceSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));
         switch (menu.kind()) {
             case INSURANCE -> insurance(v, f.insurance, c, p);
             case HOLDING, PORTRAIT -> holding(v, f, c, p);
