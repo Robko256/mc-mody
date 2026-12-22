@@ -44,6 +44,8 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
     public static final int BUTTON_ORDER = 7;
     public static final int BUTTON_COLLECT = 8;
     public static final int BUTTON_CANCEL = 9;
+    /** Okno úverov tejto banky (docs/economy/31). */
+    public static final int BUTTON_LOANS = 10;
     /** Výber farby karty: ID 20 + poradie farby ({@link CardColor}). Platnú kartu prefarbí hneď a zadarmo. */
     public static final int BUTTON_COLOR = 20;
     /** Ohlásený výber v pobočke (ilustračná suma). */
@@ -182,6 +184,9 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
             lastOutcome = BankService.collectOrders(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_CANCEL) {
             lastOutcome = BankService.cancelLatestOrder(sp);
+        } else if (mode == Mode.BRANCH && buttonId == BUTTON_LOANS) {
+            access.execute((level, pos) -> FinanceMenu.open(sp, FinanceMenu.Kind.LOANS, level, pos, null, networkBank));
+            return true;
         } else {
             return false;
         }

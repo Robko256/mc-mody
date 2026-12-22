@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:white_wool",
+    "B": "minecraft:barrel",
+    "X": "minecraft:minecart",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "WWW",
+    "BXB",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_economy:trade_cart"
+  }
+}

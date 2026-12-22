@@ -43,6 +43,11 @@ public final class CompanyRegistry implements CompanyApi {
 
     public boolean listed(String companyId) { return listed.test(companyId); }
 
+    /** Firmy s nesplateným úverom sa nedajú zatvoriť (inak by dlh zmizol). */
+    private java.util.function.Predicate<String> indebted = id -> false;
+
+    public void setIndebted(java.util.function.Predicate<String> f) { indebted = f == null ? id -> false : f; }
+
     public List<Long> profits(String companyId) {
         Book b = books.get(companyId);
         return b == null ? List.of() : List.copyOf(b.profits);
@@ -412,6 +417,7 @@ public final class CompanyRegistry implements CompanyApi {
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
+        if (indebted.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_LOAN);
         Book openBook = books.get(companyId);
         settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ledger.balance(c.accountId());

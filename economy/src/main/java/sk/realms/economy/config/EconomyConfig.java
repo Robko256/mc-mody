@@ -53,6 +53,8 @@ public final class EconomyConfig {
     public static final ModConfigSpec.LongValue CO_MIN_JSC;
     public static final ModConfigSpec.LongValue CO_MIN_LIGHT;
     public static final ModConfigSpec.LongValue CO_MIN_FULL;
+    private static final ModConfigSpec.LongValue CO_MIN_INSURER;
+    private static final ModConfigSpec.LongValue CO_INSURER_FEE;
     public static final ModConfigSpec.LongValue CO_REGISTRY_FEE;
     public static final ModConfigSpec.LongValue CO_LIGHT_FEE;
     public static final ModConfigSpec.LongValue CO_FULL_FEE;
@@ -126,7 +128,9 @@ public final class EconomyConfig {
         CO_MIN_LLC = b.comment("Minimálne imanie s.r.o.").defineInRange("min_capital_llc", c.minCapitalLlc(), 0, 100_000_000L);
         CO_MIN_JSC = b.comment("Minimálne imanie a.s.").defineInRange("min_capital_joint_stock", c.minCapitalJointStock(), 0, 100_000_000L);
         CO_MIN_LIGHT = b.comment("Minimálne imanie firmy s ľahkou licenciou.").defineInRange("min_capital_light_license", c.minCapitalLight(), 0, 100_000_000L);
-        CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka, poisťovňa).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
+        CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
+        CO_MIN_INSURER = b.comment("Minimálne imanie poisťovne.").defineInRange("min_capital_insurer", c.minCapitalInsurer(), 0, 1_000_000_000L);
+        CO_INSURER_FEE = b.comment("Licencia poisťovne.").defineInRange("insurer_license_fee", c.insurerLicenseFee(), 0, 10_000_000L);
         CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
         CO_LIGHT_FEE = b.comment("Poplatok za ľahkú licenciu.").defineInRange("light_license_fee", c.lightLicenseFee(), 0, 1_000_000L);
         CO_FULL_FEE = b.comment("Poplatok za plnú licenciu.").defineInRange("full_license_fee", c.fullLicenseFee(), 0, 10_000_000L);
@@ -201,7 +205,7 @@ public final class EconomyConfig {
         return new CompanyRules(CO_MIN_SOLE.get(), CO_MIN_SINGLE_LLC.get(), CO_MIN_LLC.get(), CO_MIN_JSC.get(), CO_MIN_LIGHT.get(),
                 CO_MIN_FULL.get(), CO_REGISTRY_FEE.get(), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(),
                 CO_MIN_INVEST.get(), CO_INVEST_FEE.get(), CO_UNPAID_DAYS.get(),
-                CO_NAME_RESERVE.get(), PERIOD_DAYS.get(), CO_BANKS.get());
+                CO_NAME_RESERVE.get(), PERIOD_DAYS.get(), CO_BANKS.get(), CO_MIN_INSURER.get(), CO_INSURER_FEE.get());
     }
 
     public static int periodDays() { return SPEC.isLoaded() ? PERIOD_DAYS.get() : 7; }

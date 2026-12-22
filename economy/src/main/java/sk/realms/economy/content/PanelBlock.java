@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Veľká tabuľa z viacerých blokov, vysoká tri bloky a široká {@link #cols()} (nástenka 3×3, burza 5×3).
+ * Veľká tabuľa z viacerých blokov, vysoká {@link #rows()} a široká {@link #cols()} (nástenka 3×3, burza 5×3).
  * <p>Vlastnosť {@link #part()} = riadok × šírka + stĺpec, riadok 0 je pri zemi. Položí sa na miesto spodného stredu
  * ({@link #origin()}). Rozbitím ktorejkoľvek časti zmizne celá tabuľa a padne jeden predmet.
  */
@@ -48,7 +48,10 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
     /** Otvorí obrazovku; {@code origin} = spodný stred. */
     protected abstract void open(ServerPlayer player, Level level, BlockPos origin);
 
-    public final int parts() { return cols() * ROWS; }
+    /** Výška v blokoch (predvolene {@link #ROWS}). */
+    protected int rows() { return ROWS; }
+
+    public final int parts() { return cols() * rows(); }
 
     /** Spodný stred – miesto, kam hráč tabuľu položil. */
     public final int origin() { return cols() / 2; }
@@ -70,7 +73,7 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
         Level level = context.getLevel();
         BlockPos origin = context.getClickedPos();
         Direction facing = context.getHorizontalDirection().getOpposite();
-        if (origin.getY() + 2 > level.getMaxY()) return null;
+        if (origin.getY() + rows() - 1 > level.getMaxY()) return null;
         for (int part = 0; part < parts(); part++) {
             if (part == origin()) continue;
             if (!level.getBlockState(partPos(origin, facing, part, cols())).canBeReplaced(context)) return null;
