@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-22 – Budova CB, návrh vzhľadu v3 (vetva `claude/project-thread-jdca0i`)
+**Stav:** len návrh, čaká na schválenie zakladateľa. Popis: [docs/economy/23](../economy/23-budova-cb.md).
+**Zmeny:** `tools/art/cb/` (nahrádza `cb_building.py`), scéna `cb`/`cbloop` v `ReviewCapture`. Do JAR-u nepribudli žiadne bloky.
+**Testy:** 22 snímok z hry bez chýb; FPS nemerané, v hre ručne netestované.
+**Ďalší krok:** po schválení vzhľadu vlastné bloky a automatické postavenie vo svete.
+
 ## 2026-12-22 – Fáza 2, míľnik 5: veľké fondy a dlhy (vetva `claude/project-thread-0e7ie1`)
 **Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #22). Pravidlá a predpoklady: [docs/economy/35](../economy/35-faza-2-milnik-5.md).
 **Zmeny:** jadro `capital/` (`FundBook`, `EquityBook`, `HedgeBook`, `InfraBook`, `BondBook`, `LenderBook`, `BailiffBook`, `AuditBook`, `TraceBook`), svet `world/CapitalService` + `CapitalSavedData`, `config/CapitalConfig` (`realms_economy-fondy.toml`), bloky `content/Capital*`, `SealBlock`, `net/Capital*`, obrazovky `client/CapitalScreen` → `Equity/Hedge/Infra/Lender/Bailiff/Audit/ServiceScreen`, `BondPages` v `ExchangeScreen`, mýto a cesta v `TradeScreen`, `CapitalRenderer`. Modely `tools/art/capital_models.py`, snímky `REVIEW_SCENE=m5` (`tools/review/m5_scene.py`).
