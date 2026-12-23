@@ -23,6 +23,7 @@ public final class BurzaConfig {
     private static final ModConfigSpec.IntValue RATE_DAYS;
     private static final ModConfigSpec.IntValue CITY_BROKER;
     private static final ModConfigSpec.IntValue NPC_INVEST;
+    private static final ModConfigSpec.IntValue YEARS_STABLE, YEARS_GROWTH, YEARS_SPECULATIVE, PROFIT_WEEKS, SWING, YEAR_MIN, YEAR_MAX, WORLD, PLAYER_WEEKS, START;
 
     static {
         InvestRules d = InvestRules.DEFAULTS;
@@ -33,6 +34,18 @@ public final class BurzaConfig {
         CRISIS_CHANCE = b.comment("Šanca krízy alebo rozmachu celého trhu za deň.").defineInRange("crisis_chance_bps", d.crisisChanceBps(), 0, 10_000);
         MARKET_HOLD = b.comment("Podiel NPC firmy, ktorý sa pri zápise dá na burzu (nový svet).").defineInRange("market_hold_bps", d.marketHoldBps(), 0, 10_000);
         b.pop();
+        b.comment("Ocenenie akcií mestských firiem. Výnos akcie za herný rok (cena + dividendy) ostáva v pásme year_min_pct až year_max_pct; výnimkou je firma v reštrukturalizácii a krach.").push("pricing");
+        YEARS_STABLE = b.comment("Stabilná firma stojí toľko ročných ziskov akcionárov (16 = dividenda asi 5 % ročne).").defineInRange("years_stable", d.yearsStable(), 1, 200);
+        YEARS_GROWTH = b.comment("To isté pre rastovú firmu.").defineInRange("years_growth", d.yearsGrowth(), 1, 200);
+        YEARS_SPECULATIVE = b.comment("To isté pre špekulatívnu firmu.").defineInRange("years_speculative", d.yearsSpeculative(), 1, 200);
+        PROFIT_WEEKS = b.comment("Z koľkých týždenných výkazov sa ráta, ako sa firme práve darí.").defineInRange("profit_weeks", d.profitWeeks(), 1, 52);
+        SWING = b.comment("Ako silno kolíše nálada trhu v % (100 = bežne, 0 = vôbec).").defineInRange("swing_pct", d.swingPct(), 0, 300);
+        YEAR_MIN = b.comment("Najhorší výnos akcie zdravej firmy za herný rok v %.").defineInRange("year_min_pct", d.yearMinPct(), -90, 0);
+        YEAR_MAX = b.comment("Najlepší výnos akcie za herný rok v % (vrátane dividend).").defineInRange("year_max_pct", d.yearMaxPct(), 0, 500);
+        WORLD = b.comment("Ročný rast zahraničných akcií v akciovom fonde (100 = 1 %).").defineInRange("world_drift_bps", d.worldDriftBps(), -2_000, 2_000);
+        PLAYER_WEEKS = b.comment("Firma hráča na burze stojí toľko priemerných týždenných ziskov.").defineInRange("player_firm_weeks", d.playerFirmWeeks(), 1, 1_000);
+        START = b.comment("Bežný zisk novej mestskej firmy sa odhadne na toľko % prvého výkazu.").defineInRange("start_pct", d.startPct(), 1, 100);
+        b.pop();
         b.comment("Podmienky vstupu hráčskej firmy na burzu (len a.s.).").push("listing");
         LISTING_FEE = b.comment("Poplatok mestu v eurách.").defineInRange("fee", d.listingFee(), 0L, 1_000_000_000L);
         LISTING_CAPITAL = b.comment("Najmenšie základné imanie v eurách.").defineInRange("min_capital", d.listingMinCapital(), 0L, 1_000_000_000L);
@@ -42,7 +55,7 @@ public final class BurzaConfig {
         LISTED_WAGE = b.comment("Najvyššia denná mzda hráča vo firme na burze v eurách.").defineInRange("max_player_wage", d.listedMaxWage(), 1L, 1_000_000L);
         b.pop();
         b.comment("Fondy").push("funds");
-        RATE_DAYS = b.comment("Sadzba centrálnej banky (a prirážky dlhopisov a nájmov) je výnos fondu za toľkoto herných dní. Viac dní = nižšie výnosy.").defineInRange("rate_days", d.rateDays(), 1, 365);
+        RATE_DAYS = b.comment("Sadzba centrálnej banky (a prirážky dlhopisov a nájmov) je výnos fondu za toľkoto herných dní (364 = sadzba je ročný výnos). Viac dní = nižšie výnosy.").defineInRange("rate_days", d.rateDays(), 1, 365);
         NPC_INVEST = b.comment("Ako veľmi domácnosti investujú cez fondy a maklérov (10 000 = bežne, 0 = vôbec).").defineInRange("npc_invest_bps", d.npcInvestBps(), 0, 15_000);
         b.pop();
         b.comment("Makléri").push("brokers");
@@ -59,6 +72,8 @@ public final class BurzaConfig {
         if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
         return new InvestRules(SPREAD.get(), Tuning.get("exchange.event", EVENT_CHANCE.get()), Tuning.get("exchange.crisis", CRISIS_CHANCE.get()), MARKET_HOLD.get(), Tuning.get("exchange.fee", LISTING_FEE.get()),
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),
-                Tuning.get("people.invest", NPC_INVEST.get()), LISTED_WAGE.get());
+                Tuning.get("people.invest", NPC_INVEST.get()), LISTED_WAGE.get(),
+                YEARS_STABLE.get(), YEARS_GROWTH.get(), YEARS_SPECULATIVE.get(), PROFIT_WEEKS.get(), SWING.get(), YEAR_MIN.get(), YEAR_MAX.get(), WORLD.get(),
+                PLAYER_WEEKS.get(), START.get());
     }
 }

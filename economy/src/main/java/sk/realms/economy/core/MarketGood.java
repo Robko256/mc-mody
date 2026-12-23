@@ -24,7 +24,7 @@ public record MarketGood(String id, Category category, long basePrice, long targ
     /** Ilustračný katalóg Fázy 1 (12 tovarov, reálne eurá: pšenica 2 €, chlieb 6 €, robotník 80 € za deň). Čísla sa ladia v configu. */
     public static final List<MarketGood> DEFAULTS = List.of(
             new MarketGood("minecraft:wheat", Category.FOOD, 200, 640, 64),
-            new MarketGood("minecraft:bread", Category.FOOD, 600, 320, 32),
+            new MarketGood("minecraft:bread", Category.FOOD, 800, 320, 32),
             new MarketGood("minecraft:carrot", Category.FOOD, 200, 480, 48),
             new MarketGood("minecraft:potato", Category.FOOD, 200, 480, 48),
             new MarketGood("minecraft:oak_log", Category.BUILDING, 400, 512, 48),

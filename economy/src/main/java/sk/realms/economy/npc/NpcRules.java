@@ -48,6 +48,11 @@ public final class NpcRules {
     /** Firma drží rezervu na toľko dní nákladov; nad ňu raz za 7 dní vypláca dividendu. */
     public int reserveDays = 5;
     public int dividendPayoutBps = 8_000;
+    /**
+     * Akú časť výplaty dostanú akcionári ako dividendu; zvyšok sú podiely na zisku pre rodiny zakladateľov a ľudí firmy.
+     * Od tohto čísla závisí cena akcií: firma na burze stojí toľko rokov zisku, ktorý patrí akcionárom, koľko určuje burza.
+     */
+    public int shareholderBps = 200;
     /** Najvyšší úver firmy v dňoch mzdových nákladov. */
     public int maxLoanDays = 30;
     /** Banka nepožičia pod túto hranicu vlastného kapitálu. */
@@ -55,6 +60,11 @@ public final class NpcRules {
     /** Splátka istiny z prebytku nad rezervu raz za 7 dní. */
     public int loanRepayBps = 2_500;
 
+    /** Mesto si drží túto rezervu; z prebytku nad ňou raz za 7 dní minie túto časť na služby pre domácnosti. */
+    public long cityReserve = 25_000;
+    public int citySpendBps = 2_500;
+    /** Banka mesta raz za 7 dní vyplatí vlastníkom túto časť kapitálu nad rezervu (jeden a pol násobok cieľa). */
+    public int bankPayoutBps = 2_500;
     /** Najviac firiem: jedna na toľko domácností, a najviac na sektor. */
     public int householdsPerFirm = 20;
     public int maxFirmsPerSector = 4;

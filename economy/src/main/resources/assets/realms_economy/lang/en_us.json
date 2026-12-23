@@ -893,7 +893,7 @@
   "realms_economy.exchange.manage.save": "Save",
   "realms_economy.exchange.manage.all": "all",
   "realms_economy.exchange.manage.entry": "Entry fee",
-  "realms_economy.exchange.manage.manage": "Management per 28 days",
+  "realms_economy.exchange.manage.manage": "Management per year",
   "realms_economy.exchange.manage.perf": "Performance fee",
   "realms_economy.exchange.manage.exit": "Exit fee",
   "realms_economy.exchange.manage.mix_bond": "City bonds",

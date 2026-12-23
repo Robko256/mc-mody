@@ -106,6 +106,11 @@ public final class NpcEconomy {
     // ---------------------------------------------------------------- prístup
 
     public String city() { return city; }
+
+    /** Podiel výplaty, ktorý patrí akcionárom (z pravidiel poslednej dávky); burza ním oceňuje firmy. */
+    private int shareholderBps = NpcRules.defaults().shareholderBps;
+
+    public int shareholderBps() { return shareholderBps; }
     public List<HouseholdGroup> groups() { return Collections.unmodifiableList(groups); }
     public List<NpcFirm> firms() { return Collections.unmodifiableList(firms); }
     public List<NpcBank> banks() { return Collections.unmodifiableList(banks); }
@@ -456,6 +461,7 @@ public final class NpcEconomy {
         lastProcessedDay = Math.max(lastProcessedDay, day);
         registerFirms(ledger, day);
         ensureAccounts(ledger, day);
+        shareholderBps = rules.shareholderBps;
         if (!seeded) seed(ledger, events, rules, day);
         Random rnd = new Random(SEED_BASE ^ (day * 0x9E3779B97F4A7C15L));
         Map<String, Long> cash = new HashMap<>();
@@ -891,7 +897,8 @@ public final class NpcEconomy {
         long[] money = new long[classes.length];
         for (Storefront f : fronts) {
             int asked = f.wanted[0] + f.wanted[1] + f.wanted[2];
-            int can = Math.min(asked, Math.min(f.stock, f.till.left));
+            // Kapacita predavačov je v nákupoch: drahší (väčší) tovar jej minie viac, inak by torty vyniesli trikrát viac než chlieb.
+            int can = Math.min(asked, Math.min(f.stock, f.till.left / f.unit));
             if (can <= 0) continue;
             long[] split = apportion(can, toDoubles(f.wanted));
             for (int k = 0; k < split.length; k++) {
@@ -900,7 +907,7 @@ public final class NpcEconomy {
                 long pay = n * f.price;
                 if (n == 0 || !charge(classes[k], s, wanted, pay, cash, spent, sales)) continue;
                 f.bought[k] = n;
-                f.till.left -= n;
+                f.till.left -= n * f.unit;
                 units[k] += (long) n * f.unit;
                 money[k] += pay;
                 sales.add(new Leg(clearingAccountId(), f.account, pay));
@@ -1318,6 +1325,7 @@ public final class NpcEconomy {
         // Splátky (istina zaniká na úverovom účte banky), dividendy vlastníkom podľa podielov a výsledok firiem.
         List<Leg> repay = new ArrayList<>();
         List<Leg> dividends = new ArrayList<>();
+        List<Leg> shares = new ArrayList<>();
         for (NpcFirm f : activeFirms()) {
             long dailyCost = Math.max(1, f.costsWeek() / 7);
             long reserve = dailyCost * rules.reserveDays;
@@ -1343,7 +1351,46 @@ public final class NpcEconomy {
             }
             long dividend = 0;
             if (surplus > 0 && f.revenueWeek() > f.costsWeek() && f.distress() == 0 && !f.owners().isEmpty()) {
-                long total = surplus * rules.dividendPayoutBps / BPS;
+                long payout = surplus * rules.dividendPayoutBps / BPS;
+                // Väčšinu výplaty dostanú rodiny zakladateľov a ľudia firmy ako podiel na zisku; akcionárom patrí zvyšok.
+                long total = payout * rules.shareholderBps / BPS;
+                long family = payout - total;
+                // Rodiny = domácnosti a magnáti medzi vlastníkmi; podiel akcií, ktorý drží burza, hráči a fondy, pripadne domácnostiam.
+                List<String> kin = new ArrayList<>();
+                List<Double> kw = new ArrayList<>();
+                double held = 0;
+                for (Map.Entry<String, Integer> o : f.owners().entrySet()) {
+                    if (o.getValue() <= 0 || !o.getKey().startsWith("household:") && !o.getKey().startsWith("magnate:")) continue;
+                    kin.add(o.getKey());
+                    kw.add((double) o.getValue());
+                    held += o.getValue();
+                }
+                double rest = Math.max(0, BPS - held);
+                double classes = 0;
+                for (HouseholdGroup g : groups) classes += rules.ownershipBps[g.householdClass().ordinal()] * (double) g.households();
+                for (HouseholdGroup g : groups) {
+                    double w = classes <= 0 ? 0 : rest * rules.ownershipBps[g.householdClass().ordinal()] * g.households() / classes;
+                    if (w <= 0) continue;
+                    int at = kin.indexOf(g.accountId());
+                    if (at >= 0) kw.set(at, kw.get(at) + w);
+                    else {
+                        kin.add(g.accountId());
+                        kw.add(w);
+                    }
+                }
+                if (family > 0 && !kin.isEmpty()) {
+                    double[] weights = new double[kin.size()];
+                    for (int i = 0; i < weights.length; i++) weights[i] = kw.get(i);
+                    long[] part = apportion(family, weights);
+                    for (int i = 0; i < part.length; i++) {
+                        if (part[i] <= 0) continue;
+                        shares.add(new Leg(f.accountId(), kin.get(i), part[i]));
+                        cash.merge(kin.get(i), part[i], Long::sum);
+                        cash.merge(f.accountId(), -part[i], Long::sum);
+                    }
+                } else {
+                    total = payout;
+                }
                 List<String> holders = new ArrayList<>(f.owners().keySet());
                 double[] w = new double[holders.size()];
                 for (int i = 0; i < w.length; i++) w[i] = f.owners().get(holders.get(i));
@@ -1365,12 +1412,14 @@ public final class NpcEconomy {
         }
         post(ledger, events, TxType.LOAN_REPAYMENT, repay, "npc repay", day);
         post(ledger, events, TxType.DIVIDEND, dividends, "npc dividends", day);
+        post(ledger, events, TxType.DIVIDEND, shares, "npc profit shares", day);
 
         distress(ledger, events, cb, rules, day, cash);
         foundFirm(ledger, events, rules, day, cash);
         switchFirmBanks(ledger, events, rules, day);
         supervise(ledger, events, rules, day);
         adjustBanks(ledger, events, cb, rules, day);
+        payBack(ledger, events, cb, rules, day);
         java.util.Arrays.fill(demandWeek, 0);
         java.util.Arrays.fill(soldWeek, 0);
     }
@@ -1515,6 +1564,42 @@ public final class NpcEconomy {
      * NPC banka: pri nízkom kapitáli zníži úrok z vkladov a stráca reputáciu, pri vysokom úrok zvýši.
      * Núdzový úver CB spláca, keď má kapitál nad cieľom.
      */
+    /**
+     * Peniaze sa nesmú hromadiť tam, kde ich nikto nemíňa: mesto raz za 7 dní minie časť prebytku nad rozpočet na služby
+     * a verejné práce (rovnako každej domácnosti) a mestská banka vyplatí časť kapitálu nad rezervu svojim vlastníkom
+     * (strednej a bohatej vrstve podľa úspor). Bez toho domácnosti za pár rokov schudobnejú.
+     */
+    private void payBack(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        String treasury = sk.realms.economy.core.company.CompanyRegistry.cityAccountId(city);
+        long cityDebt = cb == null ? 0 : cb.loans().getOrDefault(treasury, 0L);
+        long surplus = ledger.hasAccount(treasury) ? ledger.balance(treasury) - rules.cityReserve : 0;
+        if (cityDebt == 0 && surplus > 0 && rules.citySpendBps > 0) {
+            double[] w = new double[groups.size()];
+            for (int i = 0; i < w.length; i++) w[i] = groups.get(i).households();
+            long[] split = apportion(surplus * rules.citySpendBps / BPS, w);
+            List<Leg> legs = new ArrayList<>();
+            for (int i = 0; i < split.length; i++) if (split[i] > 0) legs.add(new Leg(treasury, groups.get(i).accountId(), split[i]));
+            post(ledger, events, TxType.WAGE, legs, "city services", day);
+        }
+        if (rules.bankPayoutBps <= 0) return;
+        for (NpcBank b : banks) {
+            if (!b.active() || b.isPlayer()) continue;
+            if (cb != null && cb.loans().getOrDefault(b.accountId(), 0L) > 0) continue;
+            long keep = Math.max(b.targetCapital() * 3 / 2, rules.bankMinCapital + allDeposits(ledger, b.id()) * rules.reserveRatioBps / BPS * 2);
+            long extra = (ledger.balance(b.accountId()) - keep) * rules.bankPayoutBps / BPS;
+            if (extra <= 0) continue;
+            double[] w = new double[groups.size()];
+            for (int i = 0; i < w.length; i++) {
+                HouseholdGroup g = groups.get(i);
+                w[i] = g.householdClass().ordinal() == 0 ? 0 : Math.max(0, ledger.balance(g.accountId())) + 1;
+            }
+            long[] split = apportion(extra, w);
+            List<Leg> legs = new ArrayList<>();
+            for (int i = 0; i < split.length; i++) if (split[i] > 0) legs.add(new Leg(b.accountId(), groups.get(i).accountId(), split[i]));
+            post(ledger, events, TxType.DIVIDEND, legs, "bank dividend " + b.id(), day);
+        }
+    }
+
     private void adjustBanks(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
         for (NpcBank b : banks) {
             if (!b.active()) continue;

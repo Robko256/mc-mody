@@ -30,8 +30,18 @@ public final class Listing {
     /** Vplyv dnešných objednávok hráčov na náladu (strop ±2 % za deň). */
     public double orderImpact;
     public List<Long> history = new ArrayList<>();
+    /** Cena na konci každého týždňa za posledný herný rok (najstaršia prvá); drží ročné pásmo výnosu. */
+    public List<Long> yearly = new ArrayList<>();
+    /** Dividenda na akciu v centoch za každý týždeň posledného roka; strop ročného pásma ráta aj s ňou. */
+    public List<Long> paid = new ArrayList<>();
+    /** Dnešná dividenda ako podiel ceny (len v deň výkazu); pre fondy.*/
+    public transient double dayYield;
     /** Zisky posledných výkazov (najnovší posledný). */
     public List<Long> profits = new ArrayList<>();
+    /** Bežný týždenný zisk akcionárov mestskej firmy (pomalý priemer); 0 = ešte neznámy. */
+    public double normal;
+    /** Dlhá nálada okolo akcie (logaritmus násobku hodnoty); mení sa náhodne a pomaly sa vracia k nule. */
+    public double trend;
     public long debt;
     public long dividend;
     public long reportDay = -1;

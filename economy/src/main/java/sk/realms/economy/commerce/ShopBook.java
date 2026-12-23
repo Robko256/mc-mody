@@ -277,6 +277,14 @@ public final class ShopBook {
         return s.places.isEmpty() ? 0 : r.serveOwner() + r.serveWorker() * workers(companies, s.company);
     }
 
+    /** To isté so zručnosťou: lepšie platený predavač obslúži viac ľudí (robotník o niečo menej, majster o tretinu viac). */
+    public static int serves(CommerceRules r, NpcRules npc, CompanyRegistry companies, Shop s) {
+        if (s.places.isEmpty()) return 0;
+        int n = workers(companies, s.company);
+        double pace = n == 0 ? 1 : (100 - r.skillServePct() / 2.0 + r.skillServePct() * skill(npc, companies, s.company)) / 100.0;
+        return r.serveOwner() + (int) Math.round(r.serveWorker() * n * pace);
+    }
+
     private static boolean active(Finance.Ctx c, Shop s) {
         return !s.places.isEmpty() && c.companies().company(s.company).map(Company::active).orElse(false);
     }
@@ -288,8 +296,8 @@ public final class ShopBook {
         List<Storefront> out = new ArrayList<>();
         for (Shop s : shops.values()) {
             if (!active(c, s)) continue;
-            int serves = serves(r, c.companies(), s);
-            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves));
+            int serves = serves(r, c.npcRules(), c.companies(), s);
+            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves * r.serveUnit()));
             long sameSector = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
             Appeal.Traits t = traits(c.npcRules(), r, c.companies(), s);
             for (Line l : s.lines) {
@@ -298,7 +306,7 @@ public final class ShopBook {
                 if (p == null || p.sector() != sector || today.containsValue(l)) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
-                double size = serves / (double) Math.max(1, sameSector) * p.unit() / c.npcRules().productivity[sector.ordinal()];
+                double size = serves / (double) Math.max(1, sameSector) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
                 Storefront f = new Storefront(Company.accountId(s.company), t, p.unit(), l.price, l.stock, till, size);
                 today.put(f, l);
                 owners.put(f, s);

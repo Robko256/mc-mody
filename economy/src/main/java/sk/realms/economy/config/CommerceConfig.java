@@ -18,6 +18,7 @@ public final class CommerceConfig {
     private static final ModConfigSpec.IntValue EVENT;
     private static final ModConfigSpec.IntValue FORWARD;
     private static final ModConfigSpec.IntValue INFLUENCE;
+    private static final ModConfigSpec.IntValue SKILL, MATERIALS_1, MATERIALS_2, SERVE_UNIT;
 
     static {
         CommerceRules d = CommerceRules.DEFAULTS;
@@ -25,9 +26,13 @@ public final class CommerceConfig {
         b.comment("Predajne hráčov").push("shop");
         PRODUCTS = b.comment("Tovar, ktorý domácnosti kupujú: predmet;FOOD alebo CRAFTS;stotiny dennej potreby na kus.")
                 .defineListAllowEmpty("products", d.products().stream().map(ShopProduct::toConfig).toList(), () -> "", o -> o instanceof String);
-        OWNER = b.comment("Koľko kusov denne predá majiteľ sám.").defineInRange("serve_owner", d.serveOwner(), 0, 10_000);
-        WORKER = b.comment("Koľko kusov denne pridá jeden predavač.").defineInRange("serve_worker", d.serveWorker(), 1, 10_000);
+        OWNER = b.comment("Koľko zákazníkov denne obslúži majiteľ sám.").defineInRange("serve_owner", d.serveOwner(), 0, 10_000);
+        WORKER = b.comment("Koľko zákazníkov denne pridá jeden predavač.").defineInRange("serve_worker", d.serveWorker(), 1, 10_000);
         RENT = b.comment("Nájom jedného pultu za deň.").defineInRange("rent", d.shopRent(), 0L, 100_000L);
+        SERVE_UNIT = b.comment("Jeden obslúžený zákazník kúpi toľkoto dennej potreby (40 = 40 %, asi jeden chlieb). Drahší tovar zaberie viac kapacity.").defineInRange("serve_unit_pct", d.serveUnit(), 1, 1_000);
+        SKILL = b.comment("O koľko % viac ľudí obslúži majster než nevyučený predavač.").defineInRange("skill_serve_pct", d.skillServePct(), 0, 200);
+        MATERIALS_1 = b.comment("Lepšie suroviny: príplatok z bežnej ceny predaného kusu (100 = 1 %).").defineInRange("materials_better_bps", d.materialsBps().get(1), 0, 10_000);
+        MATERIALS_2 = b.comment("Najlepšie suroviny: príplatok z bežnej ceny predaného kusu (100 = 1 %).").defineInRange("materials_best_bps", d.materialsBps().get(2), 0, 10_000);
         b.pop();
         b.comment("Súkromné trhoviská").push("marketplace");
         RADIUS = b.comment("Do koľkých blokov od brány patria stánky trhovisku.").defineInRange("radius", d.placeRadius(), 4, 128);
@@ -56,7 +61,7 @@ public final class CommerceConfig {
             parsed = ShopProduct.parseAll(lines);
             parsedFrom = lines;
         }
-        return new CommerceRules(parsed, OWNER.get(), WORKER.get(), RENT.get(), d.materialsBps(), d.equipmentCost(), d.advertCost(), RADIUS.get(),
-                UPKEEP.get(), TENANT.get(), EVENT.get(), FORWARD.get(), INFLUENCE.get());
+        return new CommerceRules(parsed, OWNER.get(), WORKER.get(), RENT.get(), List.of(0, MATERIALS_1.get(), MATERIALS_2.get()), d.equipmentCost(), d.advertCost(), RADIUS.get(),
+                UPKEEP.get(), TENANT.get(), EVENT.get(), FORWARD.get(), INFLUENCE.get(), SKILL.get(), SERVE_UNIT.get());
     }
 }

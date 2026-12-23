@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Sector;
  */
 public record ShopProduct(String item, Sector sector, int unit) {
     public static final List<ShopProduct> DEFAULTS = List.of(
-            food("bread", 32), food("pumpkin_pie", 53), food("cookie", 11), food("cake", 130), food("apple", 11), food("baked_potato", 16),
+            food("bread", 42), food("pumpkin_pie", 53), food("cookie", 11), food("cake", 130), food("apple", 11), food("baked_potato", 16),
             food("cooked_beef", 74), food("cooked_porkchop", 68), food("cooked_chicken", 53), food("cooked_mutton", 58), food("cooked_cod", 42),
             food("cooked_salmon", 53), food("mushroom_stew", 48), food("beetroot_soup", 42), food("rabbit_stew", 80), food("honey_bottle", 42),
             craft("candle", 8), craft("book", 20), craft("lantern", 28), craft("glass_bottle", 5), craft("flower_pot", 8), craft("bucket", 60),

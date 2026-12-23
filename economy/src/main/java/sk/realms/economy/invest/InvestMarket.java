@@ -35,7 +35,10 @@ import sk.realms.economy.npc.Sector;
 public final class InvestMarket {
     public static final String MARKET_ACCOUNT = "market:city";
     public static final int HISTORY = Listing.HISTORY;
-    private static final double[] MULTIPLE = {12, 18, 25};
+    /** Dlhá nálada okolo akcie: denný krok podľa typu firmy a ako pomaly sa vracia k nule (dni). */
+    private static final double[] DRIFT = {0.007, 0.010, 0.014};
+    private static final double DRIFT_DAYS = 250;
+    private static final double NORMAL_WEEKS = 156;
     private static final double[] NOISE = {0.01, 0.025, 0.05};
     private static final double[] REVERT = {0.25, 0.15, 0.08};
     public static final long MIN_INVEST = 10;
@@ -88,6 +91,8 @@ public final class InvestMarket {
 
     /** Do koľkých tikov po prepočte príde výnos na účet: 3 herné hodiny. */
     public static final int PAYOUT_TICKS = 3_000;
+    /** Poplatok za správu fondu je v % za herný rok. */
+    public static final int MANAGE_DAYS = 364;
     public static final int MAX_ORDERS = 10;
     public static final int DEFAULT_BROKER_BPS = 50;
     public static final int MAX_BROKER_BPS = 300;
@@ -400,7 +405,7 @@ public final class InvestMarket {
         l.sector = sectorOf(co.type());
         l.style = FirmStyle.STABLE;
         l.profits = new ArrayList<>(c.companies().profits(co.id()));
-        l.value = earningsValue(l, 0, c.ledger().balance(co.accountId()));
+        l.value = earningsValue(c.rules(), l, 0, c.ledger().balance(co.accountId()));
         l.price = l.value;
         return l;
     }
@@ -687,7 +692,11 @@ public final class InvestMarket {
         }
     }
 
+    /** Firmy, ktoré dnes z burzy vypadli krachom: akciové fondy, ktoré ich držali, o ne prídu. */
+    private transient List<Listing> gone = new ArrayList<>();
+
     private void syncListings(Ctx c) {
+        gone = new ArrayList<>();
         for (NpcFirm f : c.npc().firms()) {
             if (!f.founding()) continue;
             Listing l = listings.get(f.id());
@@ -703,6 +712,7 @@ public final class InvestMarket {
                 takeFloat(f, c.rules().marketHoldBps());
             } else if (!f.active() && l != null) {
                 listings.remove(f.id());
+                if (!l.halted) gone.add(l);
                 c.events().record(c.day(), "exchange_delisted", EventVisibility.PUBLIC, f.accountId(), 0, Map.of("name", f.nameKey()));
             }
         }
@@ -744,11 +754,19 @@ public final class InvestMarket {
         }
     }
 
-    private long earningsValue(Listing l, long debt, long cash) {
+    /**
+     * Hodnota akcie v centoch. Mestská firma: toľko rokov bežného zisku akcionárov, koľko určujú pravidlá, upravené podľa toho,
+     * ako sa jej darí teraz oproti jej bežnému zisku (tlmene, o −20 až +25 %, aby zlý štvrťrok nebol koniec sveta).
+     * Firma hráča: násobok priemerného týždenného zisku mínus dlh.
+     */
+    private long earningsValue(InvestRules r, Listing l, long debt, long cash) {
         double avg = l.profits.stream().mapToLong(Long::longValue).average().orElse(0);
-        long earnings = Math.round((avg * MULTIPLE[l.style.ordinal()] - debt) * 100 / Listing.SHARES);
         long floor = Math.max(100, cash * 100 / Listing.SHARES / 2);
-        return Math.max(floor, earnings);
+        if (!l.npc) return Math.max(floor, Math.round((avg * r.playerFirmWeeks() - debt) * 100 / Listing.SHARES));
+        if (l.normal <= 0) return Math.max(100, Math.round(avg * r.multiple(l.style.ordinal()) * 100 / Listing.SHARES));
+        // Prvého pol roka sa firma hodnotí len podľa bežného zisku: začiatky sú nadpriemerné a o firme veľa nehovoria.
+        double form = l.yearly.size() < 26 ? 1 : Math.max(0.8, Math.min(1.25, Math.pow(Math.max(0, avg) / l.normal, 0.25)));
+        return Math.max(100, Math.round(l.normal * form * r.multiple(l.style.ordinal()) * 100 / Listing.SHARES));
     }
 
     /** Vráti denný výnos indexu (váhy podľa trhovej hodnoty) vrátane dividend. */
@@ -759,12 +777,23 @@ public final class InvestMarket {
         for (Listing l : listings.values()) {
             double dividendYield = 0;
             boolean fresh = false;
+            boolean troubled = false;
+            double trouble = 1;
             long cash;
+            l.dayYield = 0;
             if (l.npc) {
                 NpcFirm f = firm(c.npc(), l.id);
+                troubled = f.distress() > 1;
+                // Ťažkosti a reštrukturalizácia sú v cene skôr, než firma skončí: kto si to všimne, stihne predať.
+                trouble = f.distress() <= 0 ? 1 : f.distress() == 1 ? 0.9 : 0.65;
                 cash = c.ledger().balance(f.accountId());
                 if (day % 7 == 0) {
-                    l.profits.add(f.lastWeekProfit());
+                    // Zisk, ktorý patrí akcionárom (po podieloch rodín zakladateľov).
+                    long profit = f.lastWeekProfit() * c.npc().shareholderBps() / 10_000;
+                    l.profits.add(profit);
+                    // Bežný zisk sa mení pomaly (roky); nová firma začína pod prvým výkazom, lebo začiatky bývajú nadpriemerné.
+                    if (l.normal <= 0) l.normal = Math.max(1, profit * c.rules().startPct() / 100.0);
+                    else l.normal = Math.max(1, l.normal + (profit - l.normal) / NORMAL_WEEKS);
                     l.debt = f.loan();
                     l.dividend = f.lastDividend();
                     fresh = true;
@@ -777,19 +806,20 @@ public final class InvestMarket {
                     l.reportDay = report.toDay();
                 }
             }
-            while (l.profits.size() > 4) l.profits.remove(0);
+            while (l.profits.size() > Math.max(1, c.rules().profitWeeks())) l.profits.remove(0);
             long previous = l.price;
-            if (!l.profits.isEmpty()) l.value = earningsValue(l, l.debt, cash);
+            if (!l.profits.isEmpty()) l.value = earningsValue(c.rules(), l, l.debt, cash);
             if (l.halted) {
                 if (!fresh) continue;
                 // Prvý výkaz otvorí obchodovanie priamo na hodnote (predtým sa s akciou neobchoduje).
                 l.halted = false;
                 l.price = l.value;
                 l.history.add(l.price);
+                l.yearly.add(l.price);
                 continue;
             }
             int style = l.style.ordinal();
-            double noise = (rnd.nextDouble() * 2 - 1) * NOISE[style];
+            double noise = (rnd.nextDouble() * 2 - 1) * NOISE[style] * c.rules().swingPct() / 100.0;
             double shock = 0;
             for (Shock s : shocks) {
                 if (s.start() == day && (s.sector() < 0 || s.sector() == l.sector.ordinal())) shock += s.effectBps() / 20_000.0;
@@ -797,11 +827,34 @@ public final class InvestMarket {
             l.mood = l.mood * (1 - REVERT[style]) + noise + shock + l.orderImpact;
             l.mood = Math.max(-0.5, Math.min(0.5, l.mood));
             l.orderImpact = 0;
-            long target = Math.round(l.value * (1 + l.mood));
+            if (l.npc) l.trend += -l.trend / DRIFT_DAYS + rnd.nextGaussian() * DRIFT[style] * c.rules().swingPct() / 100.0;
+            long target = Math.round(l.value * trouble * (1 + l.mood) * Math.exp(l.trend));
             l.price = Math.max(100, Math.max(ceil(previous * 9, 10), Math.min(previous * 11 / 10, target)));
+            // Ročné pásmo: cena sa od ceny spred roka nevzdiali viac, než dovoľujú pravidlá. Firma v ťažkostiach dno nemá.
+            if (!l.yearly.isEmpty()) {
+                long low = Long.MAX_VALUE, high = 0, paid = 0;
+                for (long p : l.yearly) {
+                    low = Math.min(low, p);
+                    high = Math.max(high, p);
+                }
+                for (long d : l.paid) paid += d;
+                // Od najnižšej ceny roka najviac o yearMaxPct vrátane dividend, od najvyššej najviac o yearMinPct nadol.
+                long bottom = troubled ? 100 : Math.round(high * (100 + c.rules().yearMinPct()) / 100.0);
+                long top = Math.max(bottom, Math.round(low * (100 + c.rules().yearMaxPct()) / 100.0) - paid);
+                long banded = Math.max(bottom, Math.min(top, l.price));
+                // Ani pásmo nepohne cenou o viac než desatinu za deň.
+                l.price = Math.max(100, Math.max(ceil(previous * 9, 10), Math.min(previous * 11 / 10, banded)));
+            }
+            if (day % 7 == 0) {
+                l.yearly.add(l.price);
+                while (l.yearly.size() > 52) l.yearly.remove(0);
+                l.paid.add(l.npc && fresh ? l.dividend * 100 / Listing.SHARES : 0);
+                while (l.paid.size() > 52) l.paid.remove(0);
+            }
             l.history.add(l.price);
             while (l.history.size() > HISTORY) l.history.remove(0);
             if (fresh && l.dividend > 0) dividendYield = l.dividend * 100.0 / Listing.SHARES / previous;
+            l.dayYield = dividendYield;
             double cap = previous;
             sum += cap * ((l.price - previous) / (double) previous + dividendYield);
             weight += cap;
@@ -823,11 +876,11 @@ public final class InvestMarket {
             debts += Math.min(0.05, l.debt / 200_000.0);
         }
         if (firms > 0) debtPremium += debts / firms;
-        double corpBond = rate + debtPremium / c.rules().rateDays() - (bad ? 0.002 : 0);
+        double corpBond = rate + debtPremium / c.rules().rateDays() - (bad ? 0.0004 : 0);
         double commodityReturn = commodity.stream().mapToDouble(Double::doubleValue).average().orElse(0);
         double stocks = index.isEmpty() ? 0 : index.get(index.size() - 1) / 10_000.0;
         // Vonkajší svet: jedno náhodné číslo za deň pre všetkých.
-        double world = (rnd.nextDouble() * 2 - 1) * 0.015 + 0.0005 + (bad ? -0.01 : 0);
+        double world = (rnd.nextDouble() * 2 - 1) * 0.012 + c.rules().worldDriftBps() / 10_000.0 / 364 + (bad ? -0.004 : 0);
         for (Fund f : funds.values()) {
             double bonds = (f.type == FundType.BOND ? f.mix : 60) / 100.0;
             double bondReturn = bonds * cityBond + (1 - bonds) * corpBond;
@@ -842,21 +895,31 @@ public final class InvestMarket {
                 case REAL_ESTATE -> 0.6 * sectorReturn(Sector.HOUSING) + 0.4 * (rate + 0.04 / c.rules().rateDays());
             };
             long aumBefore = f.assets();
-            double fee = f.manageBps / 10_000.0 / 28;
+            double fee = f.manageBps / 10_000.0 / MANAGE_DAYS;
             long before = f.nav;
             f.nav = Math.max(10_000, Math.round(f.nav * (1 + r - fee)));
             gains(f, before, c.day(), PAYOUT_TICKS, rnd);
             f.history.add(f.nav);
             while (f.history.size() > HISTORY) f.history.remove(0);
-            settle(c, f, Math.round(aumBefore * fee));
+            // Poplatok za správu sa zbiera po centoch, aby malý fond neplatil nič len kvôli zaokrúhleniu.
+            f.feeOwed += aumBefore * fee;
+            long due = (long) Math.floor(f.feeOwed);
+            f.feeOwed -= due;
+            settle(c, f, due);
         }
     }
 
     private double selectionReturn(Fund f) {
         double sum = 0;
         List<Listing> s = selection(f);
-        for (Listing l : s) sum += l.changeBps() / 10_000.0;
-        return s.isEmpty() ? 0 : sum / s.size();
+        for (Listing l : s) sum += l.changeBps() / 10_000.0 + l.dayYield;
+        int lost = 0;
+        for (Listing l : gone) {
+            boolean held = f.wholeMarket || (!f.picks.isEmpty() ? f.picks.contains(l.id)
+                    : (f.sector < 0 || l.sector.ordinal() == f.sector) && (f.style < 0 || l.style.ordinal() == f.style) && f.top == 0);
+            if (held) lost++;
+        }
+        return s.size() + lost == 0 ? 0 : (sum - lost) / (s.size() + lost);
     }
 
     private double sectorReturn(Sector sector) {
@@ -864,7 +927,7 @@ public final class InvestMarket {
         int n = 0;
         for (Listing l : listings.values()) {
             if (l.sector != sector || l.halted) continue;
-            sum += l.changeBps() / 10_000.0;
+            sum += l.changeBps() / 10_000.0 + l.dayYield;
             n++;
         }
         return n == 0 ? 0 : sum / n;

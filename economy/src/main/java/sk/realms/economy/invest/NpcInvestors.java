@@ -93,7 +93,7 @@ final class NpcInvestors {
     static double score(InvestMarket market, Fund f, Temperament temperament) {
         Fund city = market.funds.get("city_" + f.type.key());
         double own = past(f);
-        double peer = city == null || city == f ? own : past(city) + city.manageBps - f.manageBps;
+        double peer = city == null || city == f ? own : past(city) + (city.manageBps - f.manageBps) * 28.0 / InvestMarket.MANAGE_DAYS;
         double known = Math.min(1, f.history.size() / 28.0);
         double r = Math.max(-500, Math.min(500, known * own + (1 - known) * peer));
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;
@@ -144,7 +144,7 @@ final class NpcInvestors {
         }
         if (best == null) return;
         long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000;
-        long n = money * 100 / best.price;
+        long n = (long) Math.floor(money * 100.0 / best.price + rnd.nextDouble());
         long free = market.shares(c, best, InvestMarket.MARKET_ACCOUNT);
         n = Math.min(n, buy ? free - KEEP_AVAILABLE : Math.min(MARKET_MAX - free, market.shares(c, best, g.accountId())));
         if (n > 0) market.npcOrder(c, g.accountId(), best.id, buy, n, broker);

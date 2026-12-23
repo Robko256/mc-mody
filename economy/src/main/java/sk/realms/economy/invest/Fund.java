@@ -31,9 +31,11 @@ public final class Fund {
     public long nav = NAV_START;
     public List<Long> history = new ArrayList<>();
     public Map<String, Holding> holders = new LinkedHashMap<>();
-    /** Poplatky: vstupný a výstupný %, správa za 28 dní, podiel z výnosu. */
+    /** Poplatky: vstupný a výstupný %, správa za herný rok, podiel z výnosu. */
     public int entryBps = 100;
     public int manageBps = 100;
+    /** Nazbieraný poplatok za správu, ktorý ešte nedal celé euro. */
+    public double feeOwed;
     public int perfBps = 1_000;
     public int exitBps = 0;
     /** Dlhopisový: podiel mestských dlhopisov. Zmiešaný: dlhopisy (mix), akcie (mixStocks), zvyšok suroviny. Akciový: domáce firmy. */
