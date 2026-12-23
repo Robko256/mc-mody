@@ -410,7 +410,7 @@
   "realms_governance.government.none": "The council is not elected here, so there is no coalition. The chancellor leads the government; see the state administration.",
   "realms_governance.government.majority": "Governing coalition",
   "realms_governance.government.share": "%s%% of seats",
-  "realms_governance.government.text": "The strongest party governs with its closest allies. Without a majority it is harder.",
+  "realms_governance.government.text": "The strongest party governs with its closest allies.",
   "realms_governance.government.head": "The head of state appoints the government here; council parties decide on laws.",
   "realms_governance.coalition": "Governing parties",
   "realms_governance.coalition.role": "Role",
