@@ -57,7 +57,8 @@ def hanging(cells):
     return out
 
 
-def main(src: Path, res: Path):
+def register(src: Path):
+    """Stavby z podkladov, čísla tvarov {(sada, tvar): (blok, číslo)} a celý register {blok: tvary}."""
     venues = []
     for d in sorted(src.iterdir()):
         if (d / "plan.json").exists(): venues.append((json.loads((d / "meta.json").read_text()), json.loads((d / "plan.json").read_text())))
@@ -71,10 +72,14 @@ def main(src: Path, res: Path):
     full = {b: sorted(v) for b, v in reg.items()}
     for i, k in enumerate(own): full.setdefault(f"biz_own_{i // sada.OWN}", []).append(k)
     for b, v in reg.items(): where.update({(b, k): (b, i) for i, k in enumerate(sorted(v))})
-    for b in full: full[b] = sorted(full[b])
+    return venues, where, {b: sorted(v) for b, v in full.items()}
+
+
+def main(src: Path, res: Path):
+    venues, where, full = register(src)
     tmp = src / "sada_mod.json"
     tmp.write_text(json.dumps(full))
-    print({b: n for b, n in sada.export(tmp, res).items()}, "ozdôb", len(own))
+    print({b: n for b, n in sada.export(tmp, res).items()}, "ozdôb", sum(b == "own" for b, _ in where))
     d = res / "data/realms_economy/podniky"
     index = []
     for m, p in venues:

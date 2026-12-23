@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "#minecraft:logs",
+  "result": {
+    "id": "realms_economy:city_trade_frame_cross",
+    "count": 2
+  }
+}

@@ -2,6 +2,7 @@
 # Skutočné snímky z Minecraft klienta (bez displeja: Xvfb + Mesa llvmpipe).
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
 # Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete), podniky (návrhy stavieb podnikov, tools/art/podniky), stavby (tie isté stavby tak, ako ich postaví mod, obrys a výber).
+# Civilization: REVIEW_SCENE=stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami) alebo mesto (jeho katalóg aj cesty).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -16,8 +17,8 @@ for L in $LANGS; do
   echo "${REVIEW_SCENE:-}" > "$MOD/run-review/review-scene.txt"
   if [ -f "tools/review/${REVIEW_SCENE:-}_scene.py" ]; then python3 "tools/review/${REVIEW_SCENE}_scene.py" "$MOD/run-review/scene.txt"; fi
   case "${REVIEW_SCENE:-}" in cb) python3 tools/art/cb/building.py "$MOD/run-review/cb_views.txt" ;;
-    podniky|stavby) python3 tools/art/podniky/main.py "$MOD/run-review/podniky"; (cd "$MOD/run-review/podniky" && ls -d */ | tr -d / > queue)
-      if [ "$REVIEW_SCENE" = stavby ]; then echo "*gui" >> "$MOD/run-review/podniky/queue"; rm -rf "$MOD/run-review/resourcepacks/podnik"; fi ;; esac
+    podniky|stavby) [ "$MOD" = civilization ] || { python3 tools/art/podniky/main.py "$MOD/run-review/podniky"; (cd "$MOD/run-review/podniky" && ls -d */ | tr -d / > queue)
+      if [ "$REVIEW_SCENE" = stavby ]; then echo "*gui" >> "$MOD/run-review/podniky/queue"; rm -rf "$MOD/run-review/resourcepacks/podnik"; fi; } ;; esac
   timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" \
     ./gradlew ":$MOD:runReviewCapture" --no-parallel --max-workers=2 --console=plain
   test -s "$OUT/captures.json"

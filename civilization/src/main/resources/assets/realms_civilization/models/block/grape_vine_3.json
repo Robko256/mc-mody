@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "realms_civilization:block/grape_vine_3"
+  }
+}

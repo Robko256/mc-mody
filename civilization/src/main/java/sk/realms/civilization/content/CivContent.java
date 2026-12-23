@@ -1,0 +1,161 @@
+package sk.realms.civilization.content;
+
+import com.mojang.serialization.Codec;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import sk.realms.civilization.RealmsCivilization;
+import sk.realms.civilization.build.BuildOrder;
+import sk.realms.civilization.menu.CivMenu;
+import sk.realms.civilization.menu.Place;
+import sk.realms.civilization.world.CitizenEntity;
+
+/** Registrácia obsahu Civilization (radnica, sklad, kronika, obyvateľ, menu). */
+public final class CivContent {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RealmsCivilization.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsCivilization.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RealmsCivilization.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsCivilization.MODID);
+    private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(RealmsCivilization.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RealmsCivilization.MODID);
+
+    public static final DeferredBlock<TownHallBlock> TOWN_HALL = BLOCKS.registerBlock("town_hall", TownHallBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(3.0F, 6.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<BlockItem> TOWN_HALL_ITEM = ITEMS.registerSimpleBlockItem(TOWN_HALL, p -> p.stacksTo(1));
+    public static final DeferredBlock<WarehouseBlock> WAREHOUSE = BLOCKS.registerBlock("warehouse", WarehouseBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredItem<BlockItem> WAREHOUSE_ITEM = ITEMS.registerSimpleBlockItem(WAREHOUSE);
+    public static final DeferredBlock<DeskBlock> DRAFTING_TABLE = BLOCKS.registerBlock("drafting_table", p -> new DeskBlock(p, Place.BUILDER, 16), p -> wooden(p));
+    public static final DeferredItem<BlockItem> DRAFTING_TABLE_ITEM = ITEMS.registerSimpleBlockItem(DRAFTING_TABLE);
+    public static final DeferredBlock<DeskBlock> HOME_BOOK = BLOCKS.registerBlock("home_book", p -> new DeskBlock(p, Place.HOME, 14), p -> wooden(p));
+    public static final DeferredItem<BlockItem> HOME_BOOK_ITEM = ITEMS.registerSimpleBlockItem(HOME_BOOK);
+    public static final DeferredBlock<ShelfBlock> STORAGE_SHELF = BLOCKS.registerBlock("storage_shelf", ShelfBlock::new, p -> wooden(p));
+    public static final DeferredItem<BlockItem> STORAGE_SHELF_ITEM = ITEMS.registerSimpleBlockItem(STORAGE_SHELF);
+    public static final DeferredBlock<SiteBoardBlock> SITE_BOARD = BLOCKS.registerBlock("site_board", SiteBoardBlock::new, p -> wooden(p).noLootTable());
+    public static final DeferredItem<BuildingPlanItem> BUILDING_PLAN = ITEMS.registerItem("building_plan", BuildingPlanItem::new, p -> p.stacksTo(1));
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RealmsCivilization.MODID);
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<BuildOrder>> BUILD_ORDER =
+            COMPONENTS.registerComponentType("build_order", b -> b.persistent(BuildOrder.CODEC).networkSynchronized(BuildOrder.STREAM_CODEC));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShelfBlockEntity>> SHELF_BE =
+            BLOCK_ENTITIES.register("storage_shelf", () -> new BlockEntityType<>(ShelfBlockEntity::new, Set.of(STORAGE_SHELF.get())));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SiteBoardBlockEntity>> SITE_BOARD_BE =
+            BLOCK_ENTITIES.register("site_board", () -> new BlockEntityType<>(SiteBoardBlockEntity::new, Set.of(SITE_BOARD.get())));
+    // C3: pracoviská
+    public static final DeferredBlock<DeskBlock> SAWHORSE = desk("sawhorse", Place.WORK, 13);
+    public static final DeferredBlock<DeskBlock> GRANARY = desk("granary", Place.WORK, 16);
+    public static final DeferredBlock<DeskBlock> STOVE = BLOCKS.registerBlock("stove", p -> new DeskBlock(p, Place.WORK, 16),
+            p -> p.mapColor(MapColor.STONE).strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
+    public static final DeferredBlock<DeskBlock> TAP = desk("tap", Place.TAVERN, 16);
+    public static final DeferredBlock<DeskBlock> BREW_VAT = desk("brew_vat", Place.WORK, 16);
+    public static final DeferredBlock<PropBlock> FEEDER = BLOCKS.registerBlock("feeder", p -> new PropBlock(p, 9), p -> wooden(p));
+    public static final DeferredBlock<PropBlock> SCARECROW = BLOCKS.registerBlock("scarecrow", p -> new PropBlock(p, 16), p -> wooden(p));
+    public static final DeferredBlock<GrapeVineBlock> GRAPE_VINE = BLOCKS.registerBlock("grape_vine", GrapeVineBlock::new,
+            p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    // Vybavenie nie je pevný blok (forceSolidOff), inak by sa vyšliapaný chodník pod ním zmenil na hlinu.
+    // Pouličné vybavenie: železné k dlažbe, drevené k chodníku. Hráč ho môže klásť aj sám.
+    public static final DeferredBlock<StreetPartBlock> STREET_LAMP = BLOCKS.registerBlock("street_lamp", p -> new StreetPartBlock(p, 4, 15), p -> iron(p).lightLevel(st -> 15));
+    public static final DeferredBlock<StreetPostBlock> STREET_POST = BLOCKS.registerBlock("street_post", StreetPostBlock::new, p -> iron(p).forceSolidOff());
+    public static final DeferredBlock<StreetPartBlock> PATH_LAMP = BLOCKS.registerBlock("path_lamp", p -> new StreetPartBlock(p, 4, 13), p -> wooden(p).lightLevel(st -> 15));
+    public static final DeferredBlock<StreetPostBlock> PATH_POST = BLOCKS.registerBlock("path_post", StreetPostBlock::new, p -> wooden(p).forceSolidOff());
+    public static final DeferredBlock<PropBlock> STREET_BENCH = BLOCKS.registerBlock("street_bench", p -> new PropBlock(p, 8), p -> wooden(p).forceSolidOff());
+    public static final DeferredBlock<PropBlock> STREET_PLANTER = BLOCKS.registerBlock("street_planter", p -> new PropBlock(p, 10),
+            p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().forceSolidOff());
+    /** Nesie tabuľky zo štyroch strán, preto sa ráta ako pevná opora. */
+    public static final DeferredBlock<StreetPartBlock> SIGNPOST = BLOCKS.registerBlock("signpost", p -> new StreetPartBlock(p, 2, 16), p -> iron(p).forceSolidOn());
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> STREET_DRAIN = BLOCKS.registerBlock("street_drain", net.minecraft.world.level.block.Block::new,
+            p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
+    public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
+            .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
+    public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
+            p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
+    public static final DeferredItem<DrinkItem> BEER = drink("beer", 1), WINE = drink("wine", 2), BRANDY = drink("brandy", 3);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, RealmsCivilization.MODID);
+    /** Podnapitosť hráča v percentách. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> DRUNK = ATTACHMENTS.register("drunk",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("percent"), v -> v > 0).build());
+
+    private static DeferredBlock<DeskBlock> desk(String name, Place place, double height) {
+        return BLOCKS.registerBlock(name, p -> new DeskBlock(p, place, height), p -> wooden(p));
+    }
+
+    private static DeferredItem<DrinkItem> drink(String name, int order) {
+        return ITEMS.registerItem(name, p -> new DrinkItem(p, order - 1), p -> p.stacksTo(16).component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
+    }
+
+    public static final DeferredItem<ChronicleItem> CHRONICLE = ITEMS.registerItem("chronicle", ChronicleItem::new, p -> p.stacksTo(1));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WarehouseBlockEntity>> WAREHOUSE_BE =
+            BLOCK_ENTITIES.register("warehouse", () -> new BlockEntityType<>(WarehouseBlockEntity::new, Set.of(WAREHOUSE.get())));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CitizenEntity>> CITIZEN = ENTITIES.registerEntityType("citizen",
+            CitizenEntity::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<CivMenu>> TOWN_HALL_MENU = MENUS.register("town_hall",
+            () -> new MenuType<>(CivMenu::new, FeatureFlags.VANILLA_SET));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("civilization", () ->
+            CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.realms_civilization.civilization"))
+                    .icon(() -> TOWN_HALL_ITEM.get().getDefaultInstance())
+                    .displayItems((params, output) -> {
+                        output.accept(TOWN_HALL_ITEM.get());
+                        output.accept(WAREHOUSE_ITEM.get());
+                        output.accept(STORAGE_SHELF_ITEM.get());
+                        output.accept(DRAFTING_TABLE_ITEM.get());
+                        output.accept(HOME_BOOK_ITEM.get());
+                        WORK_ITEMS.forEach(i -> output.accept(i.get()));
+                        STREET_ITEMS.forEach(i -> output.accept(i.get()));
+                        output.accept(GRAPES.get());
+                        output.accept(BEER.get());
+                        output.accept(WINE.get());
+                        output.accept(BRANDY.get());
+                        output.accept(CHRONICLE.get());
+                    })
+                    .build());
+
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties wooden(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties iron(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.METAL).strength(2.0F, 6.0F).sound(SoundType.LANTERN).noOcclusion();
+    }
+
+    private CivContent() {
+    }
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        MENUS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        ENTITIES.register(modBus);
+        TABS.register(modBus);
+        COMPONENTS.register(modBus);
+        ATTACHMENTS.register(modBus);
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CITIZEN.get(), CitizenEntity.attributes().build()));
+    }
+}

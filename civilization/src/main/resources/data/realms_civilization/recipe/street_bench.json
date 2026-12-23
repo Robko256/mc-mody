@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "N": "minecraft:iron_nugget"
+  },
+  "pattern": [
+    "P  ",
+    "PPP",
+    "N N"
+  ],
+  "result": {
+    "id": "realms_civilization:street_bench"
+  }
+}

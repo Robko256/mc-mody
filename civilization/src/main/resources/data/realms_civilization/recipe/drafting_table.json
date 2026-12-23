@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "F": "minecraft:paper",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "LFL",
+    "PPP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:drafting_table"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "#c:chests/wooden",
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "PIP",
+    "CPC",
+    "PIP"
+  ],
+  "result": {
+    "id": "realms_civilization:warehouse"
+  }
+}

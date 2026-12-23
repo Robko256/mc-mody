@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "base=false": {
+      "model": "realms_civilization:block/street_post"
+    },
+    "base=true": {
+      "model": "realms_civilization:block/street_post_base"
+    }
+  }
+}

@@ -190,6 +190,7 @@ def build(path):
                 p = d["palette"][ids[y * sz * sx + z * sx + x]]
                 s = convert(p["Name"], te.get((x, y, z), {}), p.get("Properties", {}))
                 c = (x - ox, y - ground - 1, z - oz)
+                if s == "air" and c[1] < 0: UNDER.add(c)
                 if s is None or (s == "air" and c[1] < 0): continue
                 if s == "dirt" and c[1] == -1 and p["Name"].startswith("structurize"): s = "grass_block"
                 if isinstance(s, tuple): frame_cell(*c, *s[1:])
@@ -201,6 +202,7 @@ def build(path):
     for i, deg in enumerate((35, 215)): outside(("ext", "ext2", "ext3", "ext4")[i], ("Pohľad 1", "Pohľad 2", "Pohľad 3", "Pohľad 4")[i], H + 1, W, deg, .22, k=.84, at=(0, H * .42, 0))
 
 
+UNDER = set()                                               # vzduch pod úrovňou trávy (pivnice), potrebuje ho plány.py
 PACKS = {"medievaloak": "Stredoveký dub", "medievalspruce": "Stredoveký smrek", "medievaldarkoak": "Stredoveký tmavý dub", "medievalbirch": "Stredoveká breza", "nordic": "Severský",
          "caledonia": "Kaledónia", "colonial": "Koloniálny", "fortress": "Pevnosť", "shire": "Kraj", "acacia": "Mestská savana", "birch": "Mestská breza", "ancientathens": "Antické Atény",
          "pagoda": "Pagoda", "sandstone": "Púštna oáza", "incan": "Incký", "lostcity": "Stratené mesto", "warped": "Holandský", "darkoak": "Stromové domy, tmavý dub",

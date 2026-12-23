@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "S": "minecraft:stick",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    " N ",
+    "SIS",
+    " I "
+  ],
+  "result": {
+    "id": "realms_civilization:signpost"
+  }
+}

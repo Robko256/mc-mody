@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "W": "minecraft:wheat",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "P P",
+    "PWP",
+    "S S"
+  ],
+  "result": {
+    "id": "realms_civilization:feeder"
+  }
+}

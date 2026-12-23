@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:book",
+    "S": "#minecraft:wooden_slabs",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " B ",
+    "SSS",
+    " P "
+  ],
+  "result": {
+    "id": "realms_civilization:home_book"
+  }
+}

@@ -415,15 +415,15 @@ def write_models(reg: dict, assets: Path, dump):
         dump(bd / f"{b}.json", {"variants": var})
 
 
-def export(reg_path: Path, res: Path, spare=False):
-    """Zapíše sadu do zdrojov modu: modely, textúry, stavy blokov a tvary (`podniky/sada.txt`)."""
+def export(reg_path: Path, res: Path, spare=False, clean=True):
+    """Zapíše sadu do zdrojov modu: modely, textúry, stavy blokov a tvary (`podniky/sada.txt`). clean=False: poradie tvarov je dané a plány stavieb ostanú."""
     reg = json.loads(reg_path.read_text())
     a, d = res / "assets/realms_economy", res / "data/realms_economy/podniky"
     for p in (a / "models/block/biz", a / "textures/block/biz", d):
-        if p.exists(): shutil.rmtree(p)
-        p.mkdir(parents=True)
+        if p.exists() and (clean or p != d): shutil.rmtree(p)
+        p.mkdir(parents=True, exist_ok=True)
     for f in (a / "blockstates").glob("biz_*.json"): f.unlink()
-    reg = {b: sorted(reg.get(b, [])) for b in ROLES if b in reg or spare}      # poradie nezávisí od toho, ktorá stavba sa vygenerovala prvá
+    reg = {b: sorted(reg.get(b, [])) if clean else reg[b] for b in ROLES if b in reg or spare}      # poradie nezávisí od toho, ktorá stavba sa vygenerovala prvá
     write_models(reg, a, lambda p, o: p.write_text(json.dumps(o, separators=(",", ":"))))
     used = {t.split("/")[-1] for f in (a / "models/block/biz").glob("*.json") for t in json.loads(f.read_text())["textures"].values() if "block/biz/" in t}
     td = a / "textures/block/biz"
