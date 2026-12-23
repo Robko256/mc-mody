@@ -1,0 +1,29 @@
+# Jednotný UI systém REALMS (všetky obrazovky)
+
+## Dohodnuté
+- 21.12.2026 Šimon: UI/UX obrazoviek je chaotické a s pribúdajúcimi údajmi bude horšie. Štýl pergamen/drevo sa páči.
+- 21.12. schválený rámec v1 (`client/ui/FramedScreen`, `Ui`, `UiButton`): hlavička s účtom, záložky (1 záložka = 1 úloha), obsah, jedno hlavné tlačidlo so slovesom a sumou, správa o výsledku dole, inventár len kde treba.
+- Žiadne výbery šípkami ◀ hodnota ▶. Voľby sú viditeľné naraz a priamo klikateľné (zoznam, mriežka).
+- 21.12. 13:09 Šimon: chce **vlastný vizuálny jazyk REALMS**, nie vzhľad oficiálneho Minecraft GUI. Musí sa automaticky premietnuť do všetkých míľnikov (banka, firmy, NPC, trh, mena, nástenka, CB) a byť povinný pre budúce.
+
+## Pravidlá (povinné pre každý míľnik)
+1. Každá obrazovka Economy (a ďalších modulov) dedí zo spoločného rámca v `client/ui/`. Žiadna obrazovka si nekreslí vlastné pozadie, tlačidlá, farby ani písmo.
+2. Vzhľad (farby, písmo, rámy, rozloženie) sa mení len v rámci. Zmena rámca sa tým prenesie na všetky obrazovky naraz.
+3. Veľa údajov = zoznam + detail, filter, zoradenie, stránky; nie dlhé stĺpce v malom okne.
+4. Texty sa nesmú skracovať ani pretekať: `Ui.fit` loguje `[review] skrátený text`, pred odovzdaním grep v logoch snímok SK aj EN.
+5. **Žiadne zlomky, všade percentá** (Šimon 22.12.): „40 %“, nie „2 z 5“, „tretina“ ani „polovica“. Skutočné množstvá (kusy, dni, strany zoznamu) ostávajú číslom.
+- 21.12. 13:20 Šimon zvolil smer **A Hlavná kniha** (z 3 smerov, https://claude.ai/artifact/Cpsd1qc7RYnormAAb5U2rB): stále pocit MC, ale „nie všade kocky“, moderný stredovek. 13:24 zvolil písmo **Kniha 3 · kupecká**: nadpisy Texturina, text Vollkorn, štítky Tiny5 (všetky OFL, licencie v `economy/licenses/`). Čísla a sumy vždy Vollkorn (pixelové písma nemajú istý €).
+- 13:29 Šimon: „urob to tak, ako si navrhol“ → Kniha na všetkých obrazovkách Economy (bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko, nástenka, Ekonomika mesta).
+
+## Ako vyzerá Kniha (implementácia)
+- Otvorená kniha 400×240 GUI px (`Ui.W/H`, `Ui.book`): koža, okraje strán, chrbát, pixelové kovania rohov. Ľavá strana `LX0..LX1`, pravá `RX0..RX1` (176 px).
+- Stužky nad knihou = záložky (`UiButton.Kind.TAB`, farba `Ui.RIBBON`, max 5). Čipy (deň, zostatok, karta) vpravo hore na tmavom štítku.
+- Ľavá strana: podnadpis (`subtitle()`), nadpis tučným Source Serif (`heading()`), linka, obsah od `Ui.TOP`. Pravá strana od `Ui.RTOP`; inventár vpravo dole (`Ui.INVENTORY_X/Y` = 217/118, rovnaké čísla v menu).
+- Hlavné tlačidlo = červená pečať (`PRIMARY`), vedľajšie bledé (`SECONDARY`), nevratné tmavé s červeným textom (`DANGER`). Polia na písanie ako riadok v knihe. Správa o výsledku vpravo dole (`status()`).
+- Písma: `assets/realms_economy/font/{body,bold,big,title,label}.json`, v kóde `Ui.BODY/BOLD/BIG/TITLE/LABEL`; pomocné `Ui.text/bold/big/title/label/wrap/fit`.
+- Obrazovka s kontajnerom dedí `FramedScreen`; obrazovka bez kontajnera (Ekonomika mesta) kreslí `Ui.book` a používa tie isté `UiButton` a `Ui` pomocné metódy.
+- 21.12. 15:41 Šimon: písmo Kniha 3 je v hre „hrozné“, treba čitateľnejšie. Zmena: text, sumy a nadpisy **Source Serif 4** (Medium/Bold, bežné číslice; Vollkorn mal staré číslice „1 211“ ako „I 2II“), štítky písmom Minecraftu (ostré pixely). Texturina, Vollkorn a Tiny5 odstránené.
+- 21.12. 16:14 Šimon: písmo „už je lepšie“, ale banka, terminál a nástenka nemôžu všetky vyzerať ako kniha, „všetko sa musí líšiť“. Zmena: `client/ui/Skin` – každé miesto má vlastný rám, obrys mimo okna a tvar záložiek, rozloženie a obsah ostávajú spoločné:
+  - kniha = register firiem; banka (prepážka, pokladňa CB) = kamenné stĺpy, mramorový pult, mosadzná mriežka; bankomat = oceľová skriňa so štítom a výdajom; terminál = tmavé zariadenie s farebnými tlačidlami a bločkom; nástenka = dubový rám, korok, pripnuté listy, lístky ako záložky; trhovisko = stĺpiky a pruhovaná markíza, vlajky ako záložky; Ekonomika mesta = úradná listina s modrým rámom a pečaťou.
+  - Nová obrazovka si vyberie existujúci `Skin` (alebo sa pridá nový v `Skin.java`); vlastné kreslenie rámu v obrazovke je zakázané.
+- **Mapa a celá obrazovka** (22. 12.): `client/ui/TownMap` je spoločná mapa (ťahanie, približovanie, zhluky, filter), `client/ui/HousePicture` náčrt stavby z jej blokov. Obrazovka, ktorá potrebuje celé okno, prepíše `FramedScreen.fullPage()`.

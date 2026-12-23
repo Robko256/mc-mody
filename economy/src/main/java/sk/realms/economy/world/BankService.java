@@ -47,6 +47,13 @@ public final class BankService {
         return server(player).overworld().getGameTime();
     }
 
+    /** Banka, v ktorej má hráč účet (Mestská banka alebo banka hráča). Karty a terminály platia len v jej sieti. */
+    public static CommercialBank home(ServerPlayer player) {
+        EconomyState state = state(player);
+        CommercialBank bank = state.bank(state.homeBankId(player.getUUID().toString()));
+        return bank == null ? home(player) : bank;
+    }
+
     private static EconomyService.Outcome fail(TxResult.Reject reason) {
         return new EconomyService.Outcome(false, reason.translationKey(), 0, 0);
     }
@@ -55,13 +62,14 @@ public final class BankService {
         return new EconomyService.Outcome(true, key, amount, 0);
     }
 
-    /** Prvá karta Mestskej banky v inventári hráča (platná alebo nie). */
+    /** Prvá karta banky hráča (kde má účet) v inventári (platná alebo nie). */
     public static @Nullable CardData findCard(ServerPlayer player) {
         CardData found = null;
+        CommercialBank home = home(player);
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             CardData data = stack.get(EconomyContent.CARD_DATA.get());
-            if (data == null || !data.bank().equals(CommercialBank.CITY_BANK)) continue;
-            if (state(player).cityBank().cardValid(player.getUUID().toString(), data.number())) return data;
+            if (data == null || !data.bank().equals(home.id())) continue;
+            if (home.cardValid(player.getUUID().toString(), data.number())) return data;
             if (found == null) found = data;
         }
         return found;
@@ -88,7 +96,7 @@ public final class BankService {
     /** Vklad do bankomatu: len s platnou kartou. */
     public static EconomyService.Outcome depositAtAtm(ServerPlayer player, ItemStack stack) {
         CardData card = findCard(player);
-        if (card == null || !state(player).cityBank().cardValid(player.getUUID().toString(), card.number())) {
+        if (card == null || !home(player).cardValid(player.getUUID().toString(), card.number())) {
             return fail(TxResult.Reject.CARD_INVALID);
         }
         return deposit(player, stack, "atm");
@@ -99,7 +107,7 @@ public final class BankService {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
         long amount = EconomyService.cashValue(stack);
-        CommercialBank.Result r = state.cityBank().deposit(state.ledger(), state.events(), account.id(), amount, channel, day(player), time(player), null);
+        CommercialBank.Result r = home(player).deposit(state.ledger(), state.events(), account.id(), amount, channel, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         stack.setCount(0);
         return ok("realms_economy.msg.deposited", amount);
@@ -113,7 +121,7 @@ public final class BankService {
         if (amount <= 0) return fail(TxResult.Reject.NON_POSITIVE_AMOUNT);
         if (atm) {
             CardData card = findCard(player);
-            if (card == null || !state(player).cityBank().cardValid(player.getUUID().toString(), card.number())) {
+            if (card == null || !home(player).cardValid(player.getUUID().toString(), card.number())) {
                 return fail(TxResult.Reject.CARD_INVALID);
             }
         }
@@ -155,7 +163,7 @@ public final class BankService {
         }
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
-        CommercialBank.Result r = state.cityBank().deposit(state.ledger(), state.events(), account.id(), amount, atm ? "atm" : "branch",
+        CommercialBank.Result r = home(player).deposit(state.ledger(), state.events(), account.id(), amount, atm ? "atm" : "branch",
                 day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         for (Map.Entry<Denomination, Long> e : take.entrySet()) {
@@ -177,7 +185,7 @@ public final class BankService {
     public static EconomyService.Outcome withdrawAtBranch(ServerPlayer player, long amount) {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
-        CommercialBank.Result r = state.cityBank().withdrawAtBranch(state.ledger(), state.events(), EconomyConfig.bankRules(),
+        CommercialBank.Result r = home(player).withdrawAtBranch(state.ledger(), state.events(), EconomyConfig.bankRules(),
                 account.id(), amount, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         giveCoins(player, amount);
@@ -189,7 +197,7 @@ public final class BankService {
         CardData card = findCard(player);
         if (card == null) return fail(TxResult.Reject.CARD_INVALID);
         Account account = EconomyService.account(player);
-        CommercialBank.Result r = state.cityBank().withdrawAtAtm(state.ledger(), state.events(), EconomyConfig.bankRules(),
+        CommercialBank.Result r = home(player).withdrawAtAtm(state.ledger(), state.events(), EconomyConfig.bankRules(),
                 player.getUUID().toString(), account.id(), card.number(), amount, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         giveCoins(player, amount);
@@ -199,7 +207,7 @@ public final class BankService {
     public static EconomyService.Outcome orderCash(ServerPlayer player, long amount) {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
-        CommercialBank.Result r = state.cityBank().orderCash(state.ledger(), state.events(), EconomyConfig.bankRules(),
+        CommercialBank.Result r = home(player).orderCash(state.ledger(), state.events(), EconomyConfig.bankRules(),
                 player.getUUID().toString(), account.id(), amount, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         return ok("realms_economy.msg.order_placed", amount);
@@ -208,7 +216,7 @@ public final class BankService {
     /** Vyzdvihne všetky pripravené ohlásené výbery. */
     public static EconomyService.Outcome collectOrders(ServerPlayer player) {
         EconomyState state = state(player);
-        CommercialBank bank = state.cityBank();
+        CommercialBank bank = home(player);
         String owner = player.getUUID().toString();
         List<CommercialBank.CashOrder> mine = bank.ordersOf(owner);
         if (mine.isEmpty()) return fail(TxResult.Reject.NO_ORDER);
@@ -226,9 +234,9 @@ public final class BankService {
     public static EconomyService.Outcome cancelLatestOrder(ServerPlayer player) {
         EconomyState state = state(player);
         String owner = player.getUUID().toString();
-        List<CommercialBank.CashOrder> mine = state.cityBank().ordersOf(owner);
+        List<CommercialBank.CashOrder> mine = home(player).ordersOf(owner);
         if (mine.isEmpty()) return fail(TxResult.Reject.NO_ORDER);
-        CommercialBank.Result r = state.cityBank().cancelOrder(state.ledger(), state.events(), owner, mine.getLast().id(), day(player), time(player));
+        CommercialBank.Result r = home(player).cancelOrder(state.ledger(), state.events(), owner, mine.getLast().id(), day(player), time(player));
         if (!r.ok()) return fail(r.reason());
         return ok("realms_economy.msg.order_cancelled", r.number());
     }
@@ -239,11 +247,11 @@ public final class BankService {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
         String owner = player.getUUID().toString();
-        CommercialBank.Result r = state.cityBank().issueCard(state.ledger(), state.events(), EconomyConfig.bankRules(),
+        CommercialBank.Result r = home(player).issueCard(state.ledger(), state.events(), EconomyConfig.bankRules(),
                 owner, account.id(), day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         ItemStack card = new ItemStack(EconomyContent.PAYMENT_CARD.get());
-        PaymentCardItem.apply(card, new CardData(CommercialBank.CITY_BANK, owner, player.getGameProfile().name(), r.number(), color.id()));
+        PaymentCardItem.apply(card, new CardData(home(player).id(), owner, player.getGameProfile().name(), r.number(), color.id()));
         player.getInventory().placeItemBackInInventory(card);
         return ok("realms_economy.msg.card_issued", EconomyConfig.bankRules().cardFee());
     }
@@ -252,8 +260,8 @@ public final class BankService {
     public static boolean recolorCard(ServerPlayer player, CardColor color) {
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             CardData data = stack.get(EconomyContent.CARD_DATA.get());
-            if (data == null || !data.bank().equals(CommercialBank.CITY_BANK)) continue;
-            if (!state(player).cityBank().cardValid(player.getUUID().toString(), data.number())) continue;
+            if (data == null || !data.bank().equals(home(player).id())) continue;
+            if (!home(player).cardValid(player.getUUID().toString(), data.number())) continue;
             PaymentCardItem.apply(stack, data.withColor(color));
             return true;
         }
@@ -264,10 +272,10 @@ public final class BankService {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
         String owner = player.getUUID().toString();
-        CommercialBank.Result r = state.cityBank().issueTerminal(state.ledger(), state.events(), EconomyConfig.bankRules(),
+        CommercialBank.Result r = home(player).issueTerminal(state.ledger(), state.events(), EconomyConfig.bankRules(),
                 owner, account.id(), day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
-        player.getInventory().placeItemBackInInventory(terminalItem(new TerminalData(CommercialBank.CITY_BANK, r.number(), owner, player.getGameProfile().name())));
+        player.getInventory().placeItemBackInInventory(terminalItem(new TerminalData(home(player).id(), r.number(), owner, player.getGameProfile().name())));
         return ok("realms_economy.msg.terminal_issued", EconomyConfig.bankRules().terminalFee());
     }
 
@@ -283,9 +291,12 @@ public final class BankService {
      */
     public static EconomyService.Outcome pay(ServerPlayer payer, PaymentTerminalBlockEntity terminal, long expectedPrice, String requestId) {
         TerminalData data = terminal.data();
-        if (data == null || !data.bank().equals(CommercialBank.CITY_BANK)) return fail(TxResult.Reject.TERMINAL_INVALID);
+        if (data == null) return fail(TxResult.Reject.TERMINAL_INVALID);
         EconomyState state = state(payer);
-        CommercialBank bank = state.cityBank();
+        CommercialBank bank = state.bank(data.bank());
+        if (bank == null) return fail(TxResult.Reject.TERMINAL_INVALID);
+        // Karta platí len v sieti svojej banky: zákazník musí mať účet v banke terminálu.
+        if (!bank.id().equals(home(payer).id())) return fail(TxResult.Reject.CARD_INVALID);
         if (!data.owner().equals(bank.terminalOwner(data.id()))) return fail(TxResult.Reject.TERMINAL_INVALID);
         CardData card = findCard(payer);
         if (card == null) return fail(TxResult.Reject.CARD_INVALID);

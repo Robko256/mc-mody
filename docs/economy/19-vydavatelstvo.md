@@ -1,5 +1,7 @@
 # Economy – vydavateľstvo a médiá
 
+> **Zmena 22. 12. 2026 (zakladateľ):** magazín sa ruší, rebríček je strana v novinách. Každé mesto má jedny štátne noviny, ďalšie zakladajú len hráči. Čítanejšie a rozšírenejšie noviny môžu byť drahšie. Pozri [32](32-zvysok-economy-navrh.md).
+
 Stav k 2026-12-20. **Dohodnuté so zakladateľom (médiá); body 1–5 návrh Claude, platí bez námietky.** Nadväzuje na koncept novín v [roadmape](../00-roadmap.md) (backlog) a na [imperátora](18-imperator.md). Princíp: noviny = rýchlosť informácií; kto ich číta, reaguje skôr; kto ich vlastní, rozhoduje, čo sa ľudia dozvedia.
 
 1. **Firma:** typ „vydavateľstvo“ z katalógu, forma s.r.o. alebo a.s. Potrebuje tlačiareň, papier a atrament (suroviny z trhu), redaktorov (NPC), predajné miesta.

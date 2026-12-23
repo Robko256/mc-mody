@@ -31,7 +31,7 @@ import sk.realms.economy.world.EconomyService;
  * Menu prepážky (pobočky) a bankomatu Mestskej banky. Jeden slot na mince (vklad) a tlačidlá. Všetky akcie
  * vykonáva server v {@link #clickMenuButton}; klient len zobrazuje {@link BankSnapshot}.
  */
-public class BankMenu extends AbstractContainerMenu {
+public class BankMenu extends AbstractContainerMenu implements HideableInventory {
     public enum Mode { BRANCH, ATM }
 
     public static final int BUTTON_DEPOSIT = 0;
@@ -44,15 +44,19 @@ public class BankMenu extends AbstractContainerMenu {
     public static final int BUTTON_ORDER = 7;
     public static final int BUTTON_COLLECT = 8;
     public static final int BUTTON_CANCEL = 9;
+    /** Okno úverov tejto banky (docs/economy/31). */
+    public static final int BUTTON_LOANS = 10;
     /** Výber farby karty: ID 20 + poradie farby ({@link CardColor}). Platnú kartu prefarbí hneď a zadarmo. */
     public static final int BUTTON_COLOR = 20;
     /** Ohlásený výber v pobočke (ilustračná suma). */
     public static final long ORDER_AMOUNT = 1_000;
 
-    public static final int INPUT_X = 130;
-    public static final int INPUT_Y = 18;
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 164;
+    /** Slot na mince v záložke Vklad (jednotný rámec UI, okno 320 bodov). */
+    public static final int INPUT_X = 16;
+    public static final int INPUT_Y = 72;
+    /** Inventár na pravej strane knihy (zhodné s {@code Ui.INVENTORY_X/Y}). */
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final Mode mode;
     private final ContainerLevelAccess access;
@@ -65,8 +69,10 @@ public class BankMenu extends AbstractContainerMenu {
         }
     };
     private BankSnapshot snapshot;
-    /** Len na klientovi: slot je skrytý, kým je otvorený celý výpis (prekrýva ho). */
+    /** Len na klientovi: slot na mince je skrytý mimo záložky Vklad. */
     private boolean coinSlotHidden;
+    /** Len na klientovi: inventár hráča je skrytý v záložkách bez predmetov (na prepážke vždy). */
+    private boolean inventoryShown = true;
     private EconomyService.Outcome lastOutcome;
     /** Farba karty vybraná na prepážke (predvolene farba karty, ktorú hráč nesie). */
     private CardColor color;
@@ -92,10 +98,49 @@ public class BankMenu extends AbstractContainerMenu {
                 return mode == Mode.ATM && !coinSlotHidden;
             }
         });
-        addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+        // Ako addStandardInventorySlots (najprv 3 rady, potom rýchly pás), ale so skrývaním podľa záložky.
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new PlayerSlot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) addSlot(new PlayerSlot(inventory, col, INVENTORY_X + col * 18, INVENTORY_Y + 58));
+    }
+
+    private final class PlayerSlot extends Slot {
+        PlayerSlot(Inventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return inventoryShown;
+        }
+    }
+
+    @Override
+    public void setInventoryShown(boolean shown) {
+        this.inventoryShown = shown;
     }
 
     public Mode mode() { return mode; }
+
+    /** Banka, ktorej sieti patrí tento blok (Mestská banka alebo banka hráča). Len na serveri. */
+    private String networkBank = sk.realms.economy.core.CommercialBank.CITY_BANK;
+
+    public void setNetworkBank(String bankId) { networkBank = bankId == null || bankId.isEmpty() ? sk.realms.economy.core.CommercialBank.CITY_BANK : bankId; }
+
+    public String networkBank() { return networkBank; }
+
+    /** Služby banky dostane len jej klient (karta funguje len vo vlastnej sieti banky). */
+    private boolean clientHere(ServerPlayer sp) {
+        String home = EconomyService.state(sp.level().getServer()).homeBankId(sp.getUUID().toString());
+        if (home.equals(networkBank)) return true;
+        lastOutcome = new EconomyService.Outcome(false, "realms_economy.msg.other_bank", 0, 0);
+        broadcastChanges();
+        sendSnapshot(sp);
+        return false;
+    }
 
     private CardColor color() {
         if (color == null) {
@@ -116,6 +161,7 @@ public class BankMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player clicker, int buttonId) {
         if (!(clicker instanceof ServerPlayer sp) || !stillValid(clicker)) return false;
+        if (!clientHere(sp)) return true;
         long[] amounts = amounts();
         // Hotovosť (vklad a výber) je len v bankomate; prepážka poskytuje služby banky (zadanie zakladateľa 21.12.).
         if (mode == Mode.ATM && buttonId == BUTTON_DEPOSIT) {
@@ -138,6 +184,9 @@ public class BankMenu extends AbstractContainerMenu {
             lastOutcome = BankService.collectOrders(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_CANCEL) {
             lastOutcome = BankService.cancelLatestOrder(sp);
+        } else if (mode == Mode.BRANCH && buttonId == BUTTON_LOANS) {
+            access.execute((level, pos) -> FinanceMenu.open(sp, FinanceMenu.Kind.LOANS, level, pos, null, networkBank));
+            return true;
         } else {
             return false;
         }
@@ -152,6 +201,7 @@ public class BankMenu extends AbstractContainerMenu {
      */
     public boolean typedAction(ServerPlayer sp, int action, long amount) {
         if (!stillValid(sp) || amount <= 0) return false;
+        if (!clientHere(sp)) return true;
         boolean atm = mode == Mode.ATM;
         switch (action) {
             case AmountRequest.WITHDRAW -> {
@@ -188,7 +238,7 @@ public class BankMenu extends AbstractContainerMenu {
 
     public BankSnapshot buildSnapshot(ServerPlayer sp) {
         EconomyState state = EconomyService.state(sp.level().getServer());
-        CommercialBank bank = state.cityBank();
+        CommercialBank bank = state.bank(networkBank) == null ? state.cityBank() : state.bank(networkBank);
         BankRules rules = EconomyConfig.bankRules();
         Account account = EconomyService.account(sp);
         long day = EconomyService.day(sp.level().getServer());
@@ -241,7 +291,8 @@ public class BankMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player clicker) {
-        return stillValid(access, clicker, mode == Mode.ATM ? EconomyContent.ATM.get() : EconomyContent.BANK_COUNTER.get());
+        return access.evaluate((level, pos) -> level.getBlockState(pos).getBlock() instanceof sk.realms.economy.content.BankMachineBlock b
+                && b.mode() == mode && clicker.isWithinBlockInteractionRange(pos, 4.0), true);
     }
 
     @Override

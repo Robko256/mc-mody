@@ -91,12 +91,29 @@ public final class EconomyService {
 
     /** Raz za tick: ak sa začal nový ekonomický deň, spracuje dennú (a 7-dňovú) dávku. */
     public static void tick(MinecraftServer server) {
-        long day = day(server);
+        advance(server, day(server));
+        InvestService.payouts(server);
+        FinanceWorld.tick(server);
+    }
+
+    /** Denná dávka všetkých častí v pevnom poradí; volá sa každý tik, počíta len pri novom dni. */
+    public static void advance(MinecraftServer server, long day) {
         EconomySavedData data = EconomySavedData.get(server);
+        PowerService.wire(server);
+        CommerceService.wire(server);
+        CapitalService.wire(server);
         if (data.state().lastProcessedDay() < day) {
             data.state().companies().setRules(EconomyConfig.companyRules());
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules(), EconomyConfig.marketRules(), EconomyConfig.rateRules());
             data.setDirty();
         }
+        CommerceService.beforeFunds(server, day);
+        InvestService.beforeTick(server, data.state());
+        NpcService.tick(server, data, day);
+        InvestService.tick(server, data, day);
+        FinanceService.tick(server, day);
+        CommerceService.tick(server, day);
+        PowerService.tick(server, day);
+        CapitalService.tick(server, day);
     }
 }

@@ -1,0 +1,1663 @@
+package sk.realms.economy.npc;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import sk.realms.economy.core.AccountKind;
+import sk.realms.economy.api.CompanyApi;
+import sk.realms.economy.core.CentralBank;
+import sk.realms.economy.core.company.CompanyResult;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.EventJournal;
+import sk.realms.economy.core.EventVisibility;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.TxResult;
+import sk.realms.economy.core.TxType;
+
+/**
+ * NPC ekonomika jedného mesta (docs/economy/16, Fáza 1 bod 5): 12 skupín domácností, NPC banky a NPC firmy.
+ *
+ * <p>Všetko sa počíta raz za herný deň v jednej dávke ({@link #onNewDay}); úroky, dividendy, výsledky firiem, vznik
+ * a krach firiem raz za 7 dní. Peniaze sú len zostatky v jednej účtovnej knihe – každý pohyb je transakcia, súčet
+ * zostatkov ostáva 0. Denné toky idú cez zúčtovací účet mesta v niekoľkých transakciách s viacerými nohami, aby
+ * história knihy nerástla s počtom domácností a firiem.</p>
+ *
+ * Trieda nie je vláknovo bezpečná; volá sa len zo serverového vlákna.
+ */
+public final class NpcEconomy {
+    public static final int SCHEMA_VERSION = 1;
+    public static final String CITY = "city";
+    public static final int HISTORY_DAYS = 30;
+    private static final int BPS = 10_000;
+    private static final long SEED_BASE = 0x5EED_CAFEL;
+    private static final String[] FOUNDER_NAMES = {
+            "novak", "horvath", "kovac", "balaz", "toth", "simko", "varga", "lukac", "molnar", "hudak", "polak", "kral"};
+
+    /** Denný súhrn mesta pre graf a nástenku. */
+    public record DaySummary(long day, int employmentBps, long householdMoney, long foodPrice, long craftsPrice,
+                             long housingPrice, int fulfilledBps, int activeFirms) {
+    }
+
+    private final String city;
+    private final List<HouseholdGroup> groups = new ArrayList<>();
+    private final List<NpcFirm> firms = new ArrayList<>();
+    private final List<NpcBank> banks = new ArrayList<>();
+    private final ArrayDeque<DaySummary> history = new ArrayDeque<>();
+    private final long[] demandWeek = new long[Sector.values().length];
+    private final long[] soldWeek = new long[Sector.values().length];
+    private boolean seeded;
+    private long lastProcessedDay;
+    private long nextFirmNo = 1;
+    private MarketPort market = MarketPort.NONE;
+    private CompanyApi registry;
+    /** Vklady hráčov, ktorí majú účet v danej banke (banka hráča); nastaví služba sveta. */
+    private java.util.function.ToLongFunction<String> clientDeposits = id -> 0;
+    /** Krach banky hráča: služba sveta presunie účty hráčov do nástupníckej banky. */
+    private java.util.function.BiConsumer<NpcBank, NpcBank> onPlayerBankFailed = (a, b) -> { };
+
+    public NpcEconomy(String city) {
+        this.city = city;
+    }
+
+    /** Nové mesto podľa pravidiel. Účty a počiatočný majetok vzniknú pri prvom dni ({@link #onNewDay}). */
+    public static NpcEconomy create(NpcRules rules) {
+        NpcEconomy economy = new NpcEconomy(CITY);
+        for (HouseholdClass c : HouseholdClass.values()) {
+            long[] split = apportion(rules.households[c.ordinal()], toDoubles(rules.temperamentBps));
+            for (Temperament t : Temperament.values()) {
+                economy.groups.add(new HouseholdGroup(CITY, c, t, (int) split[t.ordinal()]));
+            }
+        }
+        for (NpcRules.BankDefaults b : rules.banks) {
+            economy.banks.add(new NpcBank(b.id(), b.depositRateBps(), b.loanRateBps(), b.network(), b.reputation(), b.capital()));
+        }
+        for (NpcRules.FirmDefaults f : rules.firms) {
+            NpcFirm firm = new NpcFirm(f.id(), f.sector(), f.style(), f.bankId(), "realms_economy.firm." + f.id(), "",
+                    true, 0, f.workers(), 1);
+            economy.firms.add(firm);
+        }
+        for (NpcFirm firm : economy.firms) firm.setPrice(economy.fairPrice(rules, firm, economy.avgPrice(Sector.MINING, null, null)));
+        // Vlastníci zakladajúcich firiem: domácnosti podľa triedy a počtu domácností (podiely sa neskôr dajú predať na burze).
+        for (NpcFirm firm : economy.firms) {
+            List<HouseholdGroup> holders = new ArrayList<>();
+            List<Double> weights = new ArrayList<>();
+            for (HouseholdGroup g : economy.groups) {
+                double w = rules.ownershipBps[g.householdClass().ordinal()] * (double) g.households();
+                if (w > 0) {
+                    holders.add(g);
+                    weights.add(w);
+                }
+            }
+            double[] w = new double[weights.size()];
+            for (int i = 0; i < w.length; i++) w[i] = weights.get(i);
+            long[] split = apportion(BPS, w);
+            for (int i = 0; i < split.length; i++) if (split[i] > 0) firm.owners().put(holders.get(i).accountId(), (int) split[i]);
+        }
+        for (HouseholdGroup g : economy.groups) economy.setInitialShares(rules, g);
+        return economy;
+    }
+
+    // ---------------------------------------------------------------- prístup
+
+    public String city() { return city; }
+    public List<HouseholdGroup> groups() { return Collections.unmodifiableList(groups); }
+    public List<NpcFirm> firms() { return Collections.unmodifiableList(firms); }
+    public List<NpcBank> banks() { return Collections.unmodifiableList(banks); }
+    public List<DaySummary> history() { return List.copyOf(history); }
+    public boolean seeded() { return seeded; }
+    public long lastProcessedDay() { return lastProcessedDay; }
+    public long nextFirmNo() { return nextFirmNo; }
+    public long[] demandWeek() { return demandWeek; }
+    public long[] soldWeek() { return soldWeek; }
+    public String clearingAccountId() { return "household:" + city + ":clearing"; }
+
+    /** Udalosti a krízy burzy (docs/economy/22): dopyt po sektore v bázických bodoch, 10 000 = bez zmeny. */
+    private java.util.function.ToIntFunction<Sector> demandShock = s -> BPS;
+
+    public void setDemandShock(java.util.function.ToIntFunction<Sector> shock) { demandShock = shock == null ? s -> BPS : shock; }
+
+    /** Pripojí trh v meste (míľnik „trh“). Bez neho platí index 100 %. */
+    public void setMarket(MarketPort port) { market = port == null ? MarketPort.NONE : port; }
+
+    private ShopPort shops = ShopPort.NONE;
+
+    /** Pripojí predajne hráčov a trhoviská: domácnosti si vyberajú medzi nimi a NPC firmami podľa {@link Appeal}. */
+    public void setShops(ShopPort port) { shops = port == null ? ShopPort.NONE : port; }
+
+    /** Register firiem mesta (PR 6): NPC firmy sa v ňom zapíšu ako {@code OwnerKind.NPC}. Bez registra (JUnit) bežia samy. */
+    public void setRegistry(CompanyApi api) { registry = api; }
+
+    /** Vklady hráčov podľa banky (hráč má účet v jednej banke; banka hráča ich počíta do povinných rezerv). */
+    public void setClientDeposits(java.util.function.ToLongFunction<String> f) { clientDeposits = f == null ? id -> 0 : f; }
+
+    public void onPlayerBankFailed(java.util.function.BiConsumer<NpcBank, NpcBank> f) { onPlayerBankFailed = f == null ? (a, b) -> { } : f; }
+
+    /**
+     * Týždeň banky hráča: úrok sporiaceho účtu na sporiacu časť vkladov (len skupiny nad minimálnym vkladom),
+     * poplatok za bežný účet od každej domácnosti klienta. Banka platí úroky nanajvýš z toho, čo má.
+     */
+    private void playerBankWeek(NpcRules rules, NpcBank b, Map<String, Long> cash, List<Leg> interest, List<Leg> fees) {
+        BankProducts p = b.products();
+        List<Leg> legs = new ArrayList<>();
+        long total = 0;
+        for (HouseholdGroup g : groups) {
+            int share = g.share(b.id());
+            if (share <= 0) continue;
+            long inBank = cash.get(g.accountId()) * share / BPS;
+            long perHousehold = cash.get(g.accountId()) / Math.max(1, g.households());
+            long savings = inBank * savingsShareBps(rules, g) / BPS;
+            if (perHousehold * savingsShareBps(rules, g) / BPS >= p.savingsMin()) {
+                long amount = savings * p.savingsRateBps() / BPS;
+                if (amount > 0) {
+                    legs.add(new Leg(b.accountId(), g.accountId(), amount));
+                    total += amount;
+                }
+            }
+            long households = (long) g.households() * share / BPS;
+            long fee = Math.min(cash.get(g.accountId()), households * p.currentFee());
+            if (fee > 0) {
+                fees.add(new Leg(g.accountId(), b.accountId(), fee));
+                cash.merge(g.accountId(), -fee, Long::sum);
+                cash.merge(b.accountId(), fee, Long::sum);
+                b.addFees(fee);
+            }
+        }
+        if (total > 0 && total <= cash.get(b.accountId())) {
+            for (Leg leg : legs) cash.merge(leg.to(), leg.amount(), Long::sum);
+            cash.merge(b.accountId(), -total, Long::sum);
+            b.addInterestPaid(total);
+            interest.addAll(legs);
+        }
+    }
+
+    /**
+     * Firmy prechádzajú k banke s lacnejším úverom (aspoň o {@link NpcRules#firmSwitchBps}): najviac jedna firma
+     * týždenne do každej banky. Firma s úverom prejde len vtedy, ak nová banka úver prevezme (refinancovanie) a jej
+     * automat ho schváli. Vklad firmy sa vyrovná medzi bankami.
+     */
+    private void switchFirmBanks(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        java.util.Set<String> took = new java.util.HashSet<>();
+        for (NpcFirm f : activeFirms()) {
+            NpcBank current = bank(f.bankId());
+            if (f.distress() > 0) continue;
+            NpcBank best = null;
+            for (NpcBank b : banks) {
+                if (!b.active() || b == current || took.contains(b.id()) || b.network() <= 0) continue;
+                if (current != null && current.active() && b.loanRateBps() + rules.firmSwitchBps > current.loanRateBps()) continue;
+                if (best == null || b.loanRateBps() < best.loanRateBps()) best = b;
+            }
+            if (best == null) continue;
+            long debt = f.loan();
+            if (debt > 0) {
+                if (debt > loanRoom(ledger, rules, best)) continue;
+                if (best.isPlayer()) {
+                    BankProducts p = best.products();
+                    long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
+                    if (debt > p.autoApproveMax() || p.weeklyInstallment(debt) * BPS > revenue * p.maxInstallmentBps()) continue;
+                }
+            }
+            List<Leg> legs = new ArrayList<>();
+            if (debt > 0 && current != null) legs.add(new Leg(best.creditAccountId(), current.creditAccountId(), debt));
+            long deposit = Math.max(0, ledger.balance(f.accountId()));
+            if (deposit > 0 && current != null && current.active()) {
+                legs.add(new Leg(current.accountId(), best.accountId(), Math.min(deposit, Math.max(0, ledger.balance(current.accountId())))));
+            }
+            legs.removeIf(l -> l.amount() <= 0);
+            if (!legs.isEmpty()) {
+                TxResult r = ledger.post(TxType.INTERBANK, legs, "firm switch " + f.id(), null, day, day * 24_000L);
+                if (r.status() == TxResult.Status.REJECTED) continue;
+            }
+            String from = f.bankId();
+            f.setBank(best.id());
+            took.add(best.id());
+            events.record(day, "npc_firm_switched_bank", EventVisibility.PUBLIC, f.accountId(), debt, Map.of(
+                    "firm", f.id(), "from", from, "to", best.id()));
+        }
+    }
+
+    /**
+     * Dohľad CB raz za 7 dní nad bankami hráčov: rezervy pod povinnou časťou vkladov = verejné upozornenie
+     * a strata reputácie; tretie upozornenie po sebe = pokuta 1 % kapitálu do pokladnice sveta. Rezervy v poriadku
+     * znížia počet upozornení.
+     */
+    private void supervise(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        for (NpcBank b : banks) {
+            if (!b.isPlayer() || !b.active()) continue;
+            long reserves = ledger.balance(b.accountId());
+            long required = requiredReserves(ledger, rules, b.id());
+            if (reserves >= required) {
+                b.setSupervisionStrikes(b.supervisionStrikes() - 1);
+                continue;
+            }
+            b.setSupervisionStrikes(b.supervisionStrikes() + 1);
+            b.setReputation(b.reputation() - 3);
+            long fine = 0;
+            if (b.supervisionStrikes() >= 3) {
+                fine = Math.max(0, reserves) / 100;
+                if (fine > 0) ledger.transfer(TxType.FEE, b.accountId(), Ledger.TREASURY, fine, "cb fine " + b.id(), null, day, day * 24_000L);
+            }
+            events.record(day, fine > 0 ? "cb_supervision_fine" : "cb_supervision_warning", EventVisibility.PUBLIC, b.accountId(),
+                    fine, Map.of("bank", b.id(), "strikes", Integer.toString(b.supervisionStrikes())));
+        }
+    }
+
+    // ---------------------------------------------------------------- banka hráča (17, bod 4)
+
+    /** ID banky hráča podľa firmy. */
+    public static String playerBankId(String companyId) { return "p" + companyId; }
+
+    /**
+     * Zaradí novú banku hráča medzi banky mesta (po založení firmy typu BANK s plnou licenciou). Klientov dostane,
+     * až keď otvorí pobočku alebo bankomat. Opakované volanie vráti existujúcu banku.
+     */
+    public NpcBank addPlayerBank(Ledger ledger, NpcRules rules, String companyId, String owner, String name, long day) {
+        NpcBank existing = playerBankOf(companyId);
+        if (existing != null) return existing;
+        NpcBank b = NpcBank.player(playerBankId(companyId), companyId, owner, name, rules.playerBankReputation);
+        banks.add(b);
+        for (HouseholdGroup g : groups) g.bankShares().putIfAbsent(b.id(), 0);
+        ledger.openCreditAccount(b.creditAccountId(), owner, "bank.player.credit", day);
+        return b;
+    }
+
+    public NpcBank playerBankOf(String companyId) {
+        for (NpcBank b : banks) if (b.isPlayer() && b.companyId().equals(companyId)) return b;
+        return null;
+    }
+
+    public List<NpcBank> playerBanks() {
+        List<NpcBank> out = new ArrayList<>();
+        for (NpcBank b : banks) if (b.isPlayer()) out.add(b);
+        return out;
+    }
+
+    /** Povinné rezervy (nezverejnené): časť všetkých vkladov banky. */
+    public long requiredReserves(Ledger ledger, NpcRules rules, String bankId) {
+        return allDeposits(ledger, bankId) * rules.reserveRatioBps / BPS;
+    }
+
+    /** Koľko ešte banka smie požičať, aby rezervy pokryli povinnú časť vkladov. */
+    public long loanRoom(Ledger ledger, NpcRules rules, NpcBank bank) {
+        long reserves = ledger.balance(bank.accountId()) - rules.bankMinCapital;
+        return Math.max(0, reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(ledger, bank.id()));
+    }
+
+    /** Úvery banky po firmách (pre prehľad vlastníka). */
+    public List<NpcFirm> borrowers(String bankId) {
+        List<NpcFirm> out = new ArrayList<>();
+        for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId) && f.loan() > 0) out.add(f);
+        return out;
+    }
+
+    /** Počet domácností, ktoré majú v banke vklady (prepočet podielov na domácnosti). */
+    public int clients(String bankId) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += (long) g.households() * g.share(bankId);
+        return (int) (sum / BPS);
+    }
+
+    /** Banka vymohla od NPC firmy časť dlhu (upomienka): najviac polovicu peňazí na jej účte. Vráti splatenú sumu. */
+    public long collectLoan(Ledger ledger, NpcFirm f, long amount, long day) {
+        NpcBank b = bank(f.bankId());
+        long pay = Math.min(Math.min(amount, f.loan()), Math.max(0, ledger.balance(f.accountId()) / 2));
+        if (b == null || pay <= 0) return 0;
+        if (!ledger.transfer(TxType.LOAN_REPAYMENT, f.accountId(), b.creditAccountId(), pay, "reminder " + f.id(), null, day, day * 24_000L).ok()) return 0;
+        f.reduceLoan(pay);
+        return pay;
+    }
+
+    public enum LoanDecision { APPROVED, NO_REQUEST, NO_ROOM, FIRM_GONE, REJECTED }
+
+    /** Vlastník schválil žiadosť o úver nad hranicou automatu: úver sa poskytne hneď, ak to rezervy dovolia. */
+    public LoanDecision approveLoan(Ledger ledger, EventJournal events, NpcRules rules, String bankId, String firmId, long day) {
+        NpcBank bank = bank(bankId);
+        LoanRequest req = bank == null ? null : pendingOf(bank, firmId);
+        if (req == null) return LoanDecision.NO_REQUEST;
+        NpcFirm f = firm(firmId);
+        bank.pending().remove(req);
+        if (f == null || !f.active() || !f.bankId().equals(bankId)) return LoanDecision.FIRM_GONE;
+        long amount = Math.min(req.amount(), loanRoom(ledger, rules, bank));
+        if (amount <= 0) return LoanDecision.NO_ROOM;
+        TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "loan " + f.id(),
+                null, day, day * 24_000L);
+        if (!result.ok()) return LoanDecision.NO_ROOM;
+        f.addLoan(amount);
+        events.record(day, "player_bank_loan", EventVisibility.PRIVATE, bank.accountId(), amount, Map.of(
+                "bank", bank.id(), "firm", f.id(), "by", "owner"));
+        return LoanDecision.APPROVED;
+    }
+
+    public LoanDecision rejectLoan(EventJournal events, String bankId, String firmId, long day) {
+        NpcBank bank = bank(bankId);
+        LoanRequest req = bank == null ? null : pendingOf(bank, firmId);
+        if (req == null) return LoanDecision.NO_REQUEST;
+        bank.pending().remove(req);
+        events.record(day, "player_bank_loan_rejected", EventVisibility.PRIVATE, bank.accountId(), req.amount(), Map.of(
+                "bank", bank.id(), "firm", firmId, "by", "owner"));
+        return LoanDecision.REJECTED;
+    }
+
+    private static LoanRequest pendingOf(NpcBank bank, String firmId) {
+        for (LoanRequest r : bank.pending()) if (r.firmId().equals(firmId)) return r;
+        return null;
+    }
+
+    /** Časť peňazí domácnosti, ktorú má na sporiacom účte (podľa triedy). */
+    static int savingsShareBps(NpcRules rules, HouseholdGroup g) {
+        return rules.savingsShareBps[g.householdClass().ordinal()];
+    }
+
+    /**
+     * Ponuka banky pre skupinu v bázických bodoch za 7 dní: NPC banka = úrok z vkladov; banka hráča = úrok sporiaceho
+     * účtu na sporiacej časti (ak domácnosť splní minimálny vklad) mínus poplatok za bežný účet voči peniazom domácnosti.
+     */
+    double offerBps(NpcRules rules, NpcBank b, HouseholdGroup g, long groupMoney) {
+        if (!b.isPlayer()) return b.depositRateBps();
+        BankProducts p = b.products();
+        long perHousehold = groupMoney / Math.max(1, g.households());
+        long savings = perHousehold * savingsShareBps(rules, g) / BPS;
+        double rate = savings >= p.savingsMin() ? p.savingsRateBps() * (double) savingsShareBps(rules, g) / BPS : 0;
+        double fee = perHousehold <= 0 ? 0 : p.currentFee() * (double) BPS / perHousehold;
+        return rate - fee;
+    }
+
+    public NpcBank bank(String id) {
+        for (NpcBank b : banks) if (b.id().equals(id)) return b;
+        return null;
+    }
+
+    public NpcFirm firm(String id) {
+        for (NpcFirm f : firms) if (f.id().equals(id)) return f;
+        return null;
+    }
+
+    public List<NpcFirm> activeFirms() {
+        List<NpcFirm> out = new ArrayList<>();
+        for (NpcFirm f : firms) if (f.active()) out.add(f);
+        return out;
+    }
+
+    /** Vklady domácností v banke (zostatky skupín × podiel banky). */
+    public long deposits(Ledger ledger, String bankId) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += ledger.balance(g.accountId()) * g.share(bankId) / BPS;
+        return sum;
+    }
+
+    /** Všetky vklady v banke: domácnosti + účty NPC firiem, ktoré banka vedie (podklad pre povinné rezervy). */
+    public long allDeposits(Ledger ledger, String bankId) {
+        long sum = deposits(ledger, bankId);
+        for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId)) sum += Math.max(0, ledger.balance(f.accountId()));
+        return sum + clientDeposits.applyAsLong(bankId);
+    }
+
+    /** Úvery banky firmám (kladné číslo). */
+    public long loans(Ledger ledger, String bankId) {
+        NpcBank b = bank(bankId);
+        return b == null ? 0 : Math.max(0, -ledger.balance(b.creditAccountId()));
+    }
+
+    private long allDeposits(Map<String, Long> cash, String bankId) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += cash.get(g.accountId()) * g.share(bankId) / BPS;
+        for (NpcFirm f : firms) if (f.active() && f.bankId().equals(bankId)) sum += Math.max(0, cash.getOrDefault(f.accountId(), 0L));
+        return sum + clientDeposits.applyAsLong(bankId);
+    }
+
+    public long householdMoney(Ledger ledger) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += ledger.balance(g.accountId());
+        return sum;
+    }
+
+    // ---------------------------------------------------------------- obnova z uloženia
+
+    public void restore(boolean seeded, long lastDay, long nextFirmNo, List<HouseholdGroup> savedGroups, List<NpcFirm> savedFirms,
+                        List<NpcBank> savedBanks, List<DaySummary> savedHistory, long[] demand, long[] sold) {
+        this.seeded = seeded;
+        this.lastProcessedDay = lastDay;
+        this.nextFirmNo = Math.max(1, nextFirmNo);
+        groups.clear();
+        groups.addAll(savedGroups);
+        firms.clear();
+        firms.addAll(savedFirms);
+        banks.clear();
+        banks.addAll(savedBanks);
+        history.clear();
+        history.addAll(savedHistory);
+        System.arraycopy(demand, 0, demandWeek, 0, Math.min(demand.length, demandWeek.length));
+        System.arraycopy(sold, 0, soldWeek, 0, Math.min(sold.length, soldWeek.length));
+    }
+
+    // ---------------------------------------------------------------- denná dávka
+
+    /**
+     * Posunie NPC ekonomiku na {@code currentDay}; každý deň spracuje práve raz. Pri vypnutej hre čas nebeží, preto
+     * sa nič nedobieha (najviac 1 deň naraz, rovnako ako {@code EconomyState}).
+     */
+    public int advanceTo(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long currentDay) {
+        if (currentDay - lastProcessedDay > 1) lastProcessedDay = currentDay - 1;
+        int processed = 0;
+        while (lastProcessedDay < currentDay) {
+            lastProcessedDay++;
+            onNewDay(ledger, events, cb, rules, lastProcessedDay);
+            processed++;
+        }
+        return processed;
+    }
+
+    public void onNewDay(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        lastProcessedDay = Math.max(lastProcessedDay, day);
+        registerFirms(ledger, day);
+        ensureAccounts(ledger, day);
+        if (!seeded) seed(ledger, events, rules, day);
+        Random rnd = new Random(SEED_BASE ^ (day * 0x9E3779B97F4A7C15L));
+        Map<String, Long> cash = new HashMap<>();
+        for (NpcFirm f : firms) cash.put(f.accountId(), ledger.balance(f.accountId()));
+        for (HouseholdGroup g : groups) cash.put(g.accountId(), ledger.balance(g.accountId()));
+        for (NpcBank b : banks) cash.put(b.accountId(), ledger.balance(b.accountId()));
+
+        List<NpcFirm> active = activeFirms();
+        double[] fill = laborFill(rules, active);
+        Map<NpcFirm, Double> paidRatio = payWages(ledger, events, rules, active, fill, cash, day);
+
+        // Kapacita firiem dnes.
+        Map<NpcFirm, Long> capacity = new LinkedHashMap<>();
+        for (NpcFirm f : active) {
+            double noise = 1 + (rnd.nextDouble() * 2 - 1) * noiseFor(f.style());
+            double eff = effectiveWorkers(rules, f, fill) * paidRatio.getOrDefault(f, 1.0);
+            capacity.put(f, Math.max(0, Math.round(eff * rules.productivity[f.sector().ordinal()] * noise)));
+        }
+        int[] index = new int[Sector.values().length];
+        for (Sector s : Sector.values()) index[s.ordinal()] = Math.max(1, market.priceIndexBps(city, s, day));
+
+        // Dopyt domácností a nákupy.
+        Map<NpcFirm, Long> rawDemand = new HashMap<>();
+        long[] sectorDemand = new long[Sector.values().length];
+        long[] sectorSold = new long[Sector.values().length];
+        Map<HouseholdGroup, long[]> wanted = householdDemand(rules, capacity, index, cash, day);
+        Map<HouseholdGroup, long[]> needed = new LinkedHashMap<>();
+        wanted.forEach((g, u) -> needed.put(g, u.clone()));
+        List<Leg> sales = new ArrayList<>();
+        Map<HouseholdGroup, Long> spent = new HashMap<>();
+        Map<HouseholdGroup, long[]> boughtUnits = new HashMap<>();
+        for (Sector s : Sector.values()) {
+            if (!s.consumer()) continue;
+            long demand = 0;
+            for (long[] w : wanted.values()) demand += w[s.ordinal()];
+            sectorDemand[s.ordinal()] = demand;
+            // Najprv predajne hráčov (celé kusy za celé eurá), zvyšok dopytu ide k NPC firmám.
+            long shopUnits = shopping(rules, s, wanted, capacity, index, cash, spent, boughtUnits, sales, rnd);
+            long[] byClass = classDemand(wanted, s);
+            Map<NpcFirm, Long> sold = allocate(rules, s, byClass, capacity, index, rawDemand);
+            long soldUnits = 0;
+            double revenue = 0;
+            for (Map.Entry<NpcFirm, Long> e : sold.entrySet()) {
+                soldUnits += e.getValue();
+                revenue += e.getValue() * effectivePrice(e.getKey(), index) / (double) BPS;
+            }
+            sectorSold[s.ordinal()] = soldUnits + shopUnits;
+            long rest = byClass[0] + byClass[1] + byClass[2];
+            if (rest == 0 || soldUnits == 0) continue;
+            double fulfilled = soldUnits / (double) rest;
+            double avgPaid = revenue / soldUnits; // zlatých za stotinu jednotky
+            long total = 0;
+            for (Map.Entry<HouseholdGroup, long[]> e : wanted.entrySet()) {
+                HouseholdGroup g = e.getKey();
+                long units = Math.round(e.getValue()[s.ordinal()] * fulfilled);
+                long pay = Math.min(cash.get(g.accountId()), Math.round(units * avgPaid));
+                if (pay <= 0) continue;
+                cash.merge(g.accountId(), -pay, Long::sum);
+                spent.merge(g, pay, Long::sum);
+                boughtUnits.computeIfAbsent(g, k -> new long[Sector.values().length])[s.ordinal()] += units;
+                sales.add(new Leg(g.accountId(), clearingAccountId(), pay));
+                total += pay;
+            }
+            List<NpcFirm> sellers = new ArrayList<>(sold.keySet());
+            double[] weights = new double[sellers.size()];
+            for (int i = 0; i < sellers.size(); i++) weights[i] = sold.get(sellers.get(i)) * (double) effectivePrice(sellers.get(i), index);
+            long[] receipts = apportion(total, weights);
+            for (int i = 0; i < sellers.size(); i++) {
+                if (receipts[i] <= 0) continue;
+                NpcFirm f = sellers.get(i);
+                cash.merge(f.accountId(), receipts[i], Long::sum);
+                f.addRevenue(receipts[i]);
+                sales.add(new Leg(clearingAccountId(), f.accountId(), receipts[i]));
+            }
+            market.reportConsumption(city, s, soldUnits, total, day);
+        }
+        post(ledger, events, TxType.NPC_SALES, sales, "npc sales", day);
+
+        // Suroviny: remeslá kupujú od baníctva.
+        long inputDemand = 0;
+        Map<NpcFirm, Long> inputUnits = new LinkedHashMap<>();
+        for (NpcFirm f : active) {
+            if (f.sector() != Sector.CRAFTS) continue;
+            long sold = soldOf(f, rawDemand, capacity);
+            long need = sold * rules.craftsInputBps / BPS * demandShock.applyAsInt(Sector.MINING) / BPS;
+            inputUnits.put(f, need);
+            inputDemand += need;
+        }
+        sectorDemand[Sector.MINING.ordinal()] = inputDemand;
+        Map<NpcFirm, Long> minerSold = allocate(rules, Sector.MINING, new long[]{inputDemand}, capacity, index, rawDemand);
+        long minedUnits = 0;
+        double minedValue = 0;
+        for (Map.Entry<NpcFirm, Long> e : minerSold.entrySet()) {
+            minedUnits += e.getValue();
+            minedValue += e.getValue() * effectivePrice(e.getKey(), index) / (double) BPS;
+        }
+        sectorSold[Sector.MINING.ordinal()] = minedUnits;
+        if (minedUnits > 0 && inputDemand > 0) {
+            List<Leg> inputs = new ArrayList<>();
+            double fulfilled = minedUnits / (double) inputDemand;
+            double avg = minedValue / minedUnits;
+            long total = 0;
+            for (Map.Entry<NpcFirm, Long> e : inputUnits.entrySet()) {
+                NpcFirm buyer = e.getKey();
+                long pay = Math.min(cash.get(buyer.accountId()), Math.round(e.getValue() * fulfilled * avg));
+                if (pay <= 0) continue;
+                cash.merge(buyer.accountId(), -pay, Long::sum);
+                buyer.addCost(pay);
+                inputs.add(new Leg(buyer.accountId(), clearingAccountId(), pay));
+                total += pay;
+            }
+            List<NpcFirm> sellers = new ArrayList<>(minerSold.keySet());
+            double[] weights = new double[sellers.size()];
+            for (int i = 0; i < sellers.size(); i++) weights[i] = minerSold.get(sellers.get(i)) * (double) effectivePrice(sellers.get(i), index);
+            long[] receipts = apportion(total, weights);
+            for (int i = 0; i < sellers.size(); i++) {
+                if (receipts[i] <= 0) continue;
+                cash.merge(sellers.get(i).accountId(), receipts[i], Long::sum);
+                sellers.get(i).addRevenue(receipts[i]);
+                inputs.add(new Leg(clearingAccountId(), sellers.get(i).accountId(), receipts[i]));
+            }
+            post(ledger, events, TxType.NPC_INPUTS, inputs, "npc inputs", day);
+        }
+
+        // Štatistika dňa a prispôsobenie firiem.
+        for (Sector s : Sector.values()) {
+            demandWeek[s.ordinal()] += sectorDemand[s.ordinal()];
+            soldWeek[s.ordinal()] += sectorSold[s.ordinal()];
+        }
+        for (NpcFirm f : active) {
+            long raw = rawDemand.getOrDefault(f, 0L);
+            f.setDay(raw, soldOf(f, rawDemand, capacity), capacity.getOrDefault(f, 0L));
+        }
+        adaptFirms(rules, active, fill, paidRatio, rnd);
+        recordGroups(rules, fill, needed, boughtUnits, spent);
+        shiftBankShares(ledger, events, cb, rules, day);
+
+        if (day % 7 == 0) weekly(ledger, events, cb, rules, day);
+        recordDay(ledger, events, rules, day, fill);
+    }
+
+    // ---------------------------------------------------------------- účty a počiatočný stav
+
+    /**
+     * Zapíše NPC firmy do registra mesta (raz). Firma, ktorá už má peniaze na starom účte {@code company:<id>},
+     * ostane mimo registra, aby sa peniaze nestratili.
+     */
+    private void registerFirms(Ledger ledger, long day) {
+        if (registry == null) return;
+        for (NpcFirm f : firms) {
+            if (!f.active() || !f.companyId().isEmpty()) continue;
+            if (ledger.account(f.accountId()) != null && ledger.balance(f.accountId()) != 0) continue;
+            register(f, day);
+        }
+    }
+
+    private void register(NpcFirm f, long day) {
+        String base = NpcNames.registryName(f);
+        CompanyResult r = registry.registerNpc(base, NpcNames.companyType(f), f.founding() ? LegalForm.JOINT_STOCK : LegalForm.LLC,
+                "npc:" + city, city, day);
+        if (!r.ok()) r = registry.registerNpc(base + " " + f.id().replace("new_", ""), NpcNames.companyType(f), LegalForm.LLC,
+                "npc:" + city, city, day);
+        if (r.ok() && r.company() != null) f.setCompanyId(r.company().id());
+    }
+
+    private void ensureAccounts(Ledger ledger, long day) {
+        ledger.openAccount(clearingAccountId(), AccountKind.HOUSEHOLD, "", "npc.clearing", day);
+        for (HouseholdGroup g : groups) ledger.openAccount(g.accountId(), AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), day);
+        for (NpcBank b : banks) {
+            ledger.openAccount(b.accountId(), AccountKind.BANK, "", b.nameKey(), day);
+            ledger.openCreditAccount(b.creditAccountId(), "", b.nameKey() + ".credit", day);
+        }
+        for (NpcFirm f : firms) ledger.openAccount(f.accountId(), AccountKind.COMPANY, "", f.nameKey(), day);
+    }
+
+    /** Raz za život sveta: počiatočné úspory domácností, kapitál firiem a bánk (nové peniaze od CB, verejne zapísané). */
+    private void seed(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        List<Leg> legs = new ArrayList<>();
+        long total = 0;
+        for (HouseholdGroup g : groups) {
+            long amount = (long) g.households() * rules.seedSavings[g.householdClass().ordinal()];
+            if (amount > 0) legs.add(new Leg(Ledger.ISSUANCE, g.accountId(), amount));
+            total += amount;
+        }
+        for (NpcRules.FirmDefaults fd : rules.firms) {
+            NpcFirm f = firm(fd.id());
+            if (f != null && fd.capital() > 0) {
+                legs.add(new Leg(Ledger.ISSUANCE, f.accountId(), fd.capital()));
+                total += fd.capital();
+            }
+        }
+        for (NpcBank b : banks) {
+            if (b.targetCapital() > 0) {
+                legs.add(new Leg(Ledger.ISSUANCE, b.accountId(), b.targetCapital()));
+                total += b.targetCapital();
+            }
+        }
+        TxResult result = ledger.post(TxType.NPC_SEED, legs, "npc seed " + city, "npc-seed:" + city, day, day * 24_000L);
+        seeded = result.status() != TxResult.Status.REJECTED;
+        events.record(day, "npc_city_founded", EventVisibility.PUBLIC, city, total, Map.of(
+                "households", Integer.toString(rules.totalHouseholds()), "firms", Integer.toString(firms.size()),
+                "banks", Integer.toString(banks.size())));
+    }
+
+    private void setInitialShares(NpcRules rules, HouseholdGroup g) {
+        int[] target = targetShares(rules, g);
+        g.bankShares().clear();
+        for (int i = 0; i < banks.size(); i++) g.bankShares().put(banks.get(i).id(), target[i]);
+    }
+
+    // ---------------------------------------------------------------- práca a mzdy
+
+    /** Aká časť dopytu firiem po pracovníkoch danej triedy sa dá obsadiť (domácností je obmedzene). */
+    private double[] laborFill(NpcRules rules, List<NpcFirm> active) {
+        double[] demand = new double[HouseholdClass.values().length];
+        for (NpcFirm f : active) {
+            int[] mix = rules.workerMix[f.sector().ordinal()];
+            for (int c = 0; c < demand.length; c++) demand[c] += f.workers() * mix[c] / (double) BPS;
+        }
+        double[] fill = new double[demand.length];
+        for (int c = 0; c < demand.length; c++) {
+            fill[c] = demand[c] <= 0 ? 1 : Math.min(1, rules.households[c] / demand[c]);
+        }
+        return fill;
+    }
+
+    private static double effectiveWorkers(NpcRules rules, NpcFirm f, double[] fill) {
+        int[] mix = rules.workerMix[f.sector().ordinal()];
+        double eff = 0;
+        for (int c = 0; c < mix.length; c++) eff += f.workers() * mix[c] / (double) BPS * fill[c];
+        return eff;
+    }
+
+    /**
+     * Mzdy: každý deň sa odpracované mzdy pripíšu firme ako záväzok, vyplácajú sa raz za {@link NpcRules#wagePeriodDays}
+     * dní (predvolene týždenne). Firma, ktorá na výplatu nemá, si požičia; čo nevyplatí, prepadne
+     * a ľudia odídu (pomer vyplatenia ide do prispôsobenia firiem).
+     */
+    private Map<NpcFirm, Double> payWages(Ledger ledger, EventJournal events, NpcRules rules, List<NpcFirm> active,
+                                          double[] fill, Map<String, Long> cash, long day) {
+        Map<NpcFirm, Double> paidRatio = new HashMap<>();
+        boolean payday = rules.wagePeriodDays <= 1 || day % rules.wagePeriodDays == 0;
+        double[] payroll = new double[HouseholdClass.values().length];
+        List<Leg> legs = new ArrayList<>();
+        long totalPaid = 0;
+        for (NpcFirm f : active) {
+            int[] mix = rules.workerMix[f.sector().ordinal()];
+            long[] owed = f.wagesOwed();
+            for (int c = 0; c < mix.length; c++) owed[c] += Math.round(f.workers() * mix[c] / (double) BPS * fill[c] * rules.wage[c]);
+            long due = f.wagesOwedTotal();
+            if (due <= 0) continue;
+            // Firma si požičia včas, aby na výplatu mala (najviac na 7 dní miezd dopredu).
+            long weekBill = Math.max(due, due * rules.wagePeriodDays / Math.max(1, daysSincePayday(rules, day)));
+            if (cash.get(f.accountId()) < due) borrow(ledger, events, rules, f, weekBill - cash.get(f.accountId()), cash, day);
+            long available = cash.get(f.accountId());
+            if (!payday) {
+                paidRatio.put(f, Math.min(1.0, available / (double) due));
+                continue;
+            }
+            long paid = Math.min(available, due);
+            double ratio = paid / (double) due;
+            paidRatio.put(f, ratio);
+            for (int c = 0; c < mix.length; c++) {
+                payroll[c] += owed[c] * ratio;
+                owed[c] = 0;
+            }
+            if (paid <= 0) continue;
+            cash.merge(f.accountId(), -paid, Long::sum);
+            f.addCost(paid);
+            legs.add(new Leg(f.accountId(), clearingAccountId(), paid));
+            totalPaid += paid;
+        }
+        if (totalPaid == 0) return paidRatio;
+        // Mzdy triedy sa rozdelia medzi jej skupiny podľa počtu domácností (zamestnanosť je v triede rovnaká).
+        long[] perClass = apportion(totalPaid, payroll);
+        for (HouseholdClass c : HouseholdClass.values()) {
+            List<HouseholdGroup> members = groupsOf(c);
+            double[] w = new double[members.size()];
+            for (int i = 0; i < w.length; i++) w[i] = members.get(i).households();
+            long[] split = apportion(perClass[c.ordinal()], w);
+            for (int i = 0; i < split.length; i++) {
+                if (split[i] <= 0) continue;
+                HouseholdGroup g = members.get(i);
+                cash.merge(g.accountId(), split[i], Long::sum);
+                legs.add(new Leg(clearingAccountId(), g.accountId(), split[i]));
+            }
+        }
+        post(ledger, events, TxType.WAGE, legs, "npc wages", day);
+        return paidRatio;
+    }
+
+    private static long daysSincePayday(NpcRules rules, long day) {
+        if (rules.wagePeriodDays <= 1) return 1;
+        long d = day % rules.wagePeriodDays;
+        return d == 0 ? rules.wagePeriodDays : d;
+    }
+
+    /**
+     * Úver od banky firmy. Banka požičiava z vkladov (úver vytvorí nové peniaze na účte firmy), no len kým jej rezervy
+     * pokrývajú povinnú časť všetkých vkladov vrátane nového úveru. Firma má limit podľa mzdových nákladov.
+     */
+    private void borrow(Ledger ledger, EventJournal events, NpcRules rules, NpcFirm f, long wanted, Map<String, Long> cash, long day) {
+        NpcBank bank = bank(f.bankId());
+        if (bank == null || !bank.active() || wanted <= 0 || f.distress() >= 2) return;
+        long limit = Math.round(rules.wagePerWorker(f.sector()) * Math.max(1, f.workers()) * rules.maxLoanDays);
+        long reserves = cash.getOrDefault(bank.accountId(), 0L) - rules.bankMinCapital;
+        long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
+        long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
+        if (amount <= 0) return;
+        if (bank.isPlayer() && !autoApprove(rules, bank, f, amount, events, day)) return;
+        TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
+                null, day, day * 24_000L);
+        if (!result.ok()) return;
+        f.addLoan(amount);
+        cash.merge(f.accountId(), amount, Long::sum);
+        events.record(day, "npc_firm_loan", EventVisibility.PRIVATE, f.accountId(), amount, Map.of("bank", bank.id()));
+        if (bank.isPlayer()) events.record(day, "player_bank_loan", EventVisibility.PRIVATE, bank.accountId(), amount, Map.of(
+                "bank", bank.id(), "firm", f.id(), "by", "auto"));
+    }
+
+    /**
+     * Automat schvaľovania banky hráča (12, bod 3): úver do hranice vlastníka schváli, ak týždenná splátka celého dlhu
+     * nepresiahne zvolenú časť týždenných tržieb firmy. Väčší úver zapíše ako žiadosť pre vlastníka.
+     */
+    private boolean autoApprove(NpcRules rules, NpcBank bank, NpcFirm f, long amount, EventJournal events, long day) {
+        BankProducts p = bank.products();
+        if (amount > p.autoApproveMax()) {
+            LoanRequest old = pendingOf(bank, f.id());
+            if (old != null) bank.pending().remove(old);
+            bank.pending().add(new LoanRequest(f.id(), amount, old == null ? day : old.day()));
+            if (old == null) events.record(day, "player_bank_loan_request", EventVisibility.PRIVATE, bank.accountId(), amount,
+                    Map.of("bank", bank.id(), "firm", f.id()));
+            return false;
+        }
+        long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
+        long installment = p.weeklyInstallment(f.loan() + amount);
+        if (installment * BPS > revenue * p.maxInstallmentBps()) {
+            if (day % 7 == 0) events.record(day, "player_bank_loan_declined", EventVisibility.PRIVATE, bank.accountId(), amount,
+                    Map.of("bank", bank.id(), "firm", f.id(), "installment", Long.toString(installment)));
+            return false;
+        }
+        return true;
+    }
+
+    // ---------------------------------------------------------------- dopyt a trh
+
+    private Map<HouseholdGroup, long[]> householdDemand(NpcRules rules, Map<NpcFirm, Long> capacity, int[] index, Map<String, Long> cash,
+                                                        long day) {
+        // Výplata je raz za týždeň: domácnosť si peniaze rozloží do ďalšej výplaty, aby jej nedošli pred koncom týždňa.
+        long daysLeft = rules.wagePeriodDays <= 1 ? 1 : rules.wagePeriodDays - day % rules.wagePeriodDays;
+        Map<HouseholdGroup, long[]> out = new LinkedHashMap<>();
+        Sector[] priority = {Sector.FOOD, Sector.HOUSING, Sector.CRAFTS};
+        long[] price = new long[Sector.values().length];
+        for (Sector s : Sector.values()) price[s.ordinal()] = avgPrice(s, capacity, index);
+        for (HouseholdGroup g : groups) {
+            long[] units = new long[Sector.values().length];
+            int c = g.householdClass().ordinal();
+            int t = g.temperament().ordinal();
+            long budget = cash.get(g.accountId()) / Math.max(1, daysLeft);
+            for (Sector s : priority) {
+                if (price[s.ordinal()] <= 0) continue;
+                long want = (long) g.households() * rules.needs[c][s.ordinal()];
+                if (s == Sector.CRAFTS) {
+                    want = want * rules.craftsNeedBps[t] / BPS;
+                    long extraMoney = budget * rules.wealthSpendBps[t] / BPS;
+                    want += extraMoney * BPS / price[s.ordinal()];
+                }
+                want = want * demandShock.applyAsInt(s) / BPS;
+                long cost = ceilDiv(want * price[s.ordinal()], BPS);
+                if (cost > budget) {
+                    want = budget * BPS / price[s.ordinal()];
+                    cost = want * price[s.ordinal()] / BPS;
+                }
+                units[s.ordinal()] = Math.max(0, want);
+                budget -= cost;
+            }
+            out.put(g, units);
+        }
+        return out;
+    }
+
+    /** Dopyt sektora podľa tried domácností. */
+    private static long[] classDemand(Map<HouseholdGroup, long[]> wanted, Sector s) {
+        long[] out = new long[HouseholdClass.values().length];
+        wanted.forEach((g, u) -> out[g.householdClass().ordinal()] += u[s.ordinal()]);
+        return out;
+    }
+
+    /** Váha NPC firmy pri výbere triedy; suroviny kupujú remeslá len podľa ceny. */
+    private double pull(NpcRules rules, NpcFirm f, HouseholdClass c, double avg, int[] index) {
+        double ratio = effectivePrice(f, index) / Math.max(1, avg);
+        if (!f.sector().consumer()) return Math.sqrt(Math.max(1, f.workers())) * Math.pow(1 / Math.max(0.01, ratio), rules.priceElasticity);
+        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio));
+    }
+
+    /**
+     * Nákupy v predajniach hráčov. Každá trieda rozdelí svoj dopyt medzi predajne a NPC firmy podľa {@link Appeal}; predajňa
+     * predá najviac toľko, koľko má na pulte a koľko stihnú predavači. Zníži {@code wanted} o nakúpené a o minuté peniaze.
+     *
+     * @return predané množstvo v stotinách jednotky
+     */
+    private long shopping(NpcRules rules, Sector s, Map<HouseholdGroup, long[]> wanted, Map<NpcFirm, Long> capacity, int[] index,
+                          Map<String, Long> cash, Map<HouseholdGroup, Long> spent, Map<HouseholdGroup, long[]> boughtUnits,
+                          List<Leg> sales, Random rnd) {
+        long avg = avgPrice(s, capacity, index);
+        if (avg <= 0) return 0;
+        List<Storefront> fronts = shops.open(s, avg);
+        if (fronts.isEmpty()) return 0;
+        long[] demand = classDemand(wanted, s);
+        HouseholdClass[] classes = HouseholdClass.values();
+        // Záujem o každú predajňu.
+        for (HouseholdClass c : classes) {
+            int k = c.ordinal();
+            double npc = 0;
+            for (NpcFirm f : capacity.keySet()) if (f.sector() == s) npc += pull(rules, f, c, avg, index);
+            double[] w = new double[fronts.size()];
+            double all = npc;
+            for (int i = 0; i < w.length; i++) {
+                Storefront f = fronts.get(i);
+                w[i] = Appeal.weight(c, f.traits, f.size, ratio(f, avg));
+                all += w[i];
+            }
+            if (all <= 0) continue;
+            for (int i = 0; i < w.length; i++) {
+                Storefront f = fronts.get(i);
+                double usual = Appeal.weight(c, f.traits, f.size, Math.min(1, ratio(f, avg)));
+                f.wanted[k] = whole(demand[k] * w[i] / all / f.unit, rnd);
+                f.visitors[k] = Math.max(f.wanted[k], (int) Math.round(demand[k] * usual / (all - w[i] + usual) / f.unit));
+            }
+        }
+        // Predaj po kusoch: keď tovar alebo predavači nestačia, dostane sa na každú triedu pomerne.
+        long[] units = new long[classes.length];
+        long[] money = new long[classes.length];
+        for (Storefront f : fronts) {
+            int asked = f.wanted[0] + f.wanted[1] + f.wanted[2];
+            int can = Math.min(asked, Math.min(f.stock, f.till.left));
+            if (can <= 0) continue;
+            long[] split = apportion(can, toDoubles(f.wanted));
+            for (int k = 0; k < split.length; k++) {
+                long budget = demand[k] * avg / BPS - money[k];
+                int n = (int) Math.max(0, Math.min(split[k], Math.min(budget / f.price, (demand[k] - units[k]) / f.unit)));
+                long pay = n * f.price;
+                if (n == 0 || !charge(classes[k], s, wanted, pay, cash, spent, sales)) continue;
+                f.bought[k] = n;
+                f.till.left -= n;
+                units[k] += (long) n * f.unit;
+                money[k] += pay;
+                sales.add(new Leg(clearingAccountId(), f.account, pay));
+            }
+        }
+        // Zvyšok dopytu pre NPC firmy: čo ešte treba a na čo ešte ostali peniaze.
+        long sum = 0;
+        for (Map.Entry<HouseholdGroup, long[]> e : wanted.entrySet()) {
+            int k = e.getKey().householdClass().ordinal();
+            if (units[k] == 0) continue;
+            long w = e.getValue()[s.ordinal()];
+            double left = Math.min(demand[k] - units[k], (demand[k] * (double) avg / BPS - money[k]) * BPS / avg) / demand[k];
+            e.getValue()[s.ordinal()] = (long) (w * Math.max(0, left));
+            boughtUnits.computeIfAbsent(e.getKey(), g -> new long[Sector.values().length])[s.ordinal()] += units[k] * w / demand[k];
+        }
+        for (long u : units) sum += u;
+        return sum;
+    }
+
+    private static double ratio(Storefront f, long avg) { return f.price * (double) BPS / (avg * (double) f.unit); }
+
+    /** Celé kusy: zvyšok rozhodne náhoda, aby aj malý záujem občas znamenal zákazníka. */
+    private static int whole(double v, Random rnd) { return (int) Math.floor(v + rnd.nextDouble()); }
+
+    /** Stiahne sumu od skupín triedy podľa ich dopytu; {@code false} a nič, ak spolu nemajú dosť. */
+    private boolean charge(HouseholdClass c, Sector s, Map<HouseholdGroup, long[]> wanted, long pay, Map<String, Long> cash,
+                           Map<HouseholdGroup, Long> spent, List<Leg> sales) {
+        List<HouseholdGroup> members = new ArrayList<>();
+        for (HouseholdGroup g : wanted.keySet()) if (g.householdClass() == c && wanted.get(g)[s.ordinal()] > 0) members.add(g);
+        double[] w = new double[members.size()];
+        for (int i = 0; i < w.length; i++) w[i] = wanted.get(members.get(i))[s.ordinal()];
+        if (w.length == 0) return false;
+        long[] split = apportion(pay, w);
+        for (int i = 0; i < w.length; i++) if (cash.get(members.get(i).accountId()) < split[i]) return false;
+        for (int i = 0; i < w.length; i++) {
+            if (split[i] <= 0) continue;
+            cash.merge(members.get(i).accountId(), -split[i], Long::sum);
+            spent.merge(members.get(i), split[i], Long::sum);
+            sales.add(new Leg(members.get(i).accountId(), clearingAccountId(), split[i]));
+        }
+        return true;
+    }
+
+    /**
+     * Rozdelí dopyt sektora (podľa tried) medzi firmy podľa toho, čo ponúkajú a za koľko (trhové podiely, nie víťaz berie
+     * všetko). Do {@code rawDemand} zapíše nekrátený dopyt po firme (podklad pre nábor).
+     */
+    private Map<NpcFirm, Long> allocate(NpcRules rules, Sector s, long[] byClass, Map<NpcFirm, Long> capacity, int[] index,
+                                        Map<NpcFirm, Long> rawDemand) {
+        Map<NpcFirm, Long> sold = new LinkedHashMap<>();
+        List<NpcFirm> sellers = new ArrayList<>();
+        for (NpcFirm f : capacity.keySet()) if (f.sector() == s) sellers.add(f);
+        long demand = 0;
+        for (long d : byClass) demand += d;
+        if (sellers.isEmpty() || demand <= 0) return sold;
+        double avg = avgPrice(s, capacity, index);
+        double[] weight = new double[sellers.size()];
+        double sum = demand;
+        for (int k = 0; k < byClass.length; k++) {
+            double[] w = new double[weight.length];
+            double all = 0;
+            for (int i = 0; i < w.length; i++) all += w[i] = pull(rules, sellers.get(i), HouseholdClass.values()[k], avg, index);
+            for (int i = 0; i < w.length; i++) weight[i] += byClass[k] * w[i] / all;
+        }
+        long[] left = new long[weight.length];
+        long remaining = demand;
+        for (int i = 0; i < weight.length; i++) {
+            NpcFirm f = sellers.get(i);
+            long share = Math.round(demand * weight[i] / sum);
+            rawDemand.put(f, share);
+            long cap = capacity.getOrDefault(f, 0L);
+            long take = Math.min(cap, share);
+            sold.put(f, take);
+            left[i] = cap - take;
+            remaining -= take;
+        }
+        // Druhé kolo: nesplnený dopyt k firmám s voľnou kapacitou.
+        for (int i = 0; i < weight.length && remaining > 0; i++) {
+            long take = Math.min(left[i], remaining);
+            if (take <= 0) continue;
+            sold.merge(sellers.get(i), take, Long::sum);
+            remaining -= take;
+        }
+        return sold;
+    }
+
+    private long soldOf(NpcFirm f, Map<NpcFirm, Long> rawDemand, Map<NpcFirm, Long> capacity) {
+        return Math.min(rawDemand.getOrDefault(f, 0L), capacity.getOrDefault(f, 0L));
+    }
+
+    private static long effectivePrice(NpcFirm f, int[] index) {
+        return Math.max(1, f.priceCenti() * index[f.sector().ordinal()] / BPS);
+    }
+
+    /** Priemerná cena sektora vážená kapacitou (stotiny zlatého za jednotku); 0, ak sektor nemá firmu. */
+    private long avgPrice(Sector s, Map<NpcFirm, Long> capacity, int[] index) {
+        double sum = 0;
+        double weight = 0;
+        for (NpcFirm f : firms) {
+            if (!f.active() || f.sector() != s) continue;
+            double w = capacity == null ? Math.max(1, f.workers()) : Math.max(1, capacity.getOrDefault(f, 0L));
+            sum += (index == null ? f.priceCenti() : effectivePrice(f, index)) * w;
+            weight += w;
+        }
+        return weight == 0 ? 0 : Math.round(sum / weight);
+    }
+
+    /** Priemerná cena sektora bez trhového indexu (pre obrazovku a nástenku). */
+    public long sectorPrice(Sector s) { return avgPrice(s, null, null); }
+
+    /** Zaokrúhli cenu v stotinách na krok cenníka (pri {@code priceStepCenti = 100} celé eurá). */
+    private static long step(NpcRules rules, long centi) {
+        long step = Math.max(1, rules.priceStepCenti);
+        return Math.max(step, (centi + step / 2) / step * step);
+    }
+
+    // ---------------------------------------------------------------- prispôsobenie firiem
+
+    private long fairPrice(NpcRules rules, NpcFirm f, long miningPrice) {
+        double labor = rules.wagePerWorker(f.sector()) * 100.0 * BPS / rules.productivity[f.sector().ordinal()];
+        double input = f.sector() == Sector.CRAFTS ? miningPrice * rules.craftsInputBps / (double) BPS : 0;
+        int competitors = 0;
+        for (NpcFirm o : firms) if (o.active() && o.sector() == f.sector()) competitors++;
+        int margin = rules.marginBps[f.sector().ordinal()] - rules.competitorDiscountBps * Math.max(0, competitors - 1);
+        if (f.style() == FirmStyle.SPECULATIVE) margin += 500;
+        margin = Math.max(rules.minMarginBps, margin);
+        return step(rules, Math.round((labor / 100.0 + input) * (BPS + margin) / BPS * (BPS + f.scarcityBps()) / BPS));
+    }
+
+    private void adaptFirms(NpcRules rules, List<NpcFirm> active, double[] fill, Map<NpcFirm, Double> paidRatio, Random rnd) {
+        long miningPrice = avgPrice(Sector.MINING, null, null);
+        for (NpcFirm f : active) {
+            double perWorker = rules.productivity[f.sector().ordinal()] * Math.max(0.1, effectiveWorkers(rules, f, fill) / Math.max(1, f.workers()));
+            int target = (int) Math.ceil(f.demandToday() * 1.05 / perWorker);
+            double speed = switch (f.style()) {
+                case STABLE -> 0.10;
+                case GROWTH -> 0.15;
+                case SPECULATIVE -> 0.20;
+            };
+            int diff = target - f.workers();
+            int step = (int) Math.round(diff * speed);
+            if (step == 0 && diff != 0) step = Integer.signum(diff);
+            if (paidRatio.getOrDefault(f, 1.0) < 1.0) step = Math.min(step, -Math.max(1, f.workers() / 10));
+            f.setWorkers(Math.max(1, f.workers() + step));
+            // Nedostatok tovaru zvyšuje cenu, nadbytok ju vracia k nákladom + marži.
+            boolean short_ = f.demandToday() > f.capacityToday() * 105 / 100;
+            int scarcity = f.scarcityBps() + (short_ ? 200 : -200);
+            if (f.style() == FirmStyle.SPECULATIVE) scarcity += (int) Math.round((rnd.nextDouble() * 2 - 1) * 150);
+            f.setScarcity(Math.max(0, Math.min(3_000, scarcity)));
+            f.setPrice(step(rules, fairPrice(rules, f, miningPrice) * (BPS - Math.max(0, Math.min(8_000, priceCut.applyAsInt(f)))) / BPS));
+        }
+    }
+
+    private static double noiseFor(FirmStyle style) {
+        return switch (style) {
+            case STABLE -> 0.02;
+            case GROWTH -> 0.04;
+            case SPECULATIVE -> 0.10;
+        };
+    }
+
+    // ---------------------------------------------------------------- banky
+
+    // ---------------------------------------------------------------- noviny, magnáti a pečať operátora (míľnik 4)
+
+    private java.util.function.ToIntFunction<NpcFirm> priceCut = f -> 0;
+
+    /** Cenová vojna: o koľko bázických bodov firma dnes predáva pod svojou cenou. */
+    public void setPriceCut(java.util.function.ToIntFunction<NpcFirm> f) { priceCut = f == null ? x -> 0 : f; }
+
+    /** Posun dobrého mena banky (správa v novinách, zásah operátora). */
+    public void setReputation(NpcBank b, int value) { b.setReputation(value); }
+
+    /** Ľudia začnú vyberať vklady z tejto banky. */
+    public void startPanic(NpcBank b, int days) { if (b.active()) b.setPanicDays(Math.max(b.panicDays(), days)); }
+
+    public void setWorkers(NpcFirm f, int n) { if (f.active()) f.setWorkers(Math.max(1, n)); }
+
+    public void setPrice(NpcFirm f, long centi) { if (f.active()) f.setPrice(centi); }
+
+    public void setDepositRate(NpcBank b, int bps) { if (!b.isPlayer()) b.setDepositRate(bps); }
+
+    /** Okamžitý krach firmy so všetkými bežnými následkami (veritelia, vlastníci, banka). */
+    public void crash(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, NpcFirm f, long day) {
+        if (!f.active()) return;
+        Map<String, Long> cash = new HashMap<>();
+        for (NpcFirm x : firms) cash.put(x.accountId(), ledger.balance(x.accountId()));
+        for (NpcBank b : banks) cash.put(b.accountId(), ledger.balance(b.accountId()));
+        closeFirm(ledger, events, cb, rules, f, day, cash);
+    }
+
+    /** Je banka v panike? (Nízka reputácia alebo rezervy pod povinnou časťou vkladov.) */
+    public boolean panic(NpcBank b) { return b.active() && b.panicDays() > 0; }
+
+    /** Cieľové podiely bánk pre skupinu podľa povahy: úrok, sieť, reputácia (súčet 10 000). Banka v panike stráca dôveru. */
+    int[] targetShares(NpcRules rules, HouseholdGroup g) {
+        return targetShares(rules, g, 0);
+    }
+
+    /** Banka hráča bez pobočky a bankomatu nemá kde prijať klientov (podiel 0). Ponuka s poplatkom môže byť záporná. */
+    int[] targetShares(NpcRules rules, HouseholdGroup g, long groupMoney) {
+        int n = banks.size();
+        int[] out = new int[n];
+        if (n == 0) return out;
+        double maxRate = 1;
+        double maxNet = 1;
+        double[] offer = new double[n];
+        for (int i = 0; i < n; i++) {
+            NpcBank b = banks.get(i);
+            if (!b.active()) continue;
+            offer[i] = offerBps(rules, b, g, groupMoney);
+            maxRate = Math.max(maxRate, offer[i]);
+            maxNet = Math.max(maxNet, b.network());
+        }
+        int[] w = rules.bankWeights[g.temperament().ordinal()];
+        double[] score = new double[n];
+        for (int i = 0; i < n; i++) {
+            NpcBank b = banks.get(i);
+            if (!b.active() || (b.isPlayer() && b.network() <= 0)) continue;
+            double rate = Math.max(-maxRate, offer[i]);
+            double s = 0.15 + (w[0] * rate / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
+            s = Math.max(0.01, s);
+            if (panic(b)) s *= g.temperament() == Temperament.LOYAL ? 0.5 : 0.1;
+            score[i] = s * s;
+        }
+        long[] split = apportion(BPS, score);
+        for (int i = 0; i < n; i++) out[i] = (int) split[i];
+        return out;
+    }
+
+    /**
+     * Vklady sa presúvajú pomaly: každý deň len časť rozdielu k cieľu (verný takmer vôbec, pri panike rýchlo).
+     * Presunuté vklady banka vyrovná z rezerv banke, kam odišli (zúčtovanie medzi bankami). Keď rezervy nestačia,
+     * požiada CB o núdzový úver; Mestskú banku CB zachráni vždy, inú banku len do limitu – potom banka skrachuje.
+     */
+    private void shiftBankShares(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        updatePanic(ledger, rules);
+        long[] moved = new long[banks.size()];
+        List<Leg> penalties = new ArrayList<>();
+        for (HouseholdGroup g : groups) {
+            int[] target = targetShares(rules, g, ledger.balance(g.accountId()));
+            int speed = rules.switchSpeedBps[g.temperament().ordinal()];
+            boolean anyPanic = false;
+            for (NpcBank b : banks) anyPanic |= panic(b) && g.share(b.id()) > 0;
+            if (anyPanic) speed = Math.min(BPS, speed * (g.temperament() == Temperament.LOYAL ? 2 : rules.panicSpeedMultiplier));
+            double[] next = new double[banks.size()];
+            for (int i = 0; i < banks.size(); i++) {
+                int current = g.share(banks.get(i).id());
+                next[i] = current + (target[i] - current) * (double) speed / BPS;
+            }
+            long[] split = apportion(BPS, next);
+            long balance = ledger.balance(g.accountId());
+            for (int i = 0; i < banks.size(); i++) {
+                int before = g.share(banks.get(i).id());
+                g.bankShares().put(banks.get(i).id(), (int) split[i]);
+                moved[i] += balance * (split[i] - before) / BPS;
+                NpcBank b = banks.get(i);
+                // Sankcia za predčasný výber zo sporiaceho účtu banky hráča pri odchode do inej banky.
+                if (b.isPlayer() && b.active() && split[i] < before && b.products().earlyWithdrawalBps() > 0) {
+                    long out = balance * (before - split[i]) / BPS * savingsShareBps(rules, g) / BPS;
+                    long fee = out * b.products().earlyWithdrawalBps() / BPS;
+                    if (fee > 0) {
+                        penalties.add(new Leg(g.accountId(), b.accountId(), fee));
+                        b.addFees(fee);
+                    }
+                }
+            }
+        }
+        post(ledger, events, TxType.FEE, penalties, "early withdrawal", day);
+        settle(ledger, events, cb, rules, day, moved);
+    }
+
+    /** Zúčtovanie medzi bankami: banky, z ktorých vklady odišli, pošlú rezervy bankám, kam prišli. */
+    private void settle(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day, long[] moved) {
+        long inflow = 0;
+        for (long m : moved) if (m > 0) inflow += m;
+        if (inflow == 0) return;
+        double[] weights = new double[moved.length];
+        for (int i = 0; i < moved.length; i++) weights[i] = Math.max(0, moved[i]);
+        for (int i = 0; i < moved.length; i++) {
+            if (moved[i] >= 0) continue;
+            NpcBank payer = banks.get(i);
+            if (!payer.active()) continue;
+            long due = -moved[i];
+            long have = ledger.balance(payer.accountId());
+            if (have < due && !emergencyLoan(ledger, events, cb, rules, payer, due - have, day)) {
+                failBank(ledger, events, rules, payer, day);
+                continue;
+            }
+            long[] parts = apportion(due, weights);
+            List<Leg> legs = new ArrayList<>();
+            for (int j = 0; j < parts.length; j++) {
+                if (parts[j] > 0 && j != i && banks.get(j).active()) legs.add(new Leg(payer.accountId(), banks.get(j).accountId(), parts[j]));
+            }
+            post(ledger, events, TxType.INTERBANK, legs, "interbank " + payer.id(), day);
+        }
+    }
+
+    /** Panika (run na banku): reputácia pod hranicou alebo rezervy pod povinnou časťou vkladov. Trvá aspoň 3 dni. */
+    private void updatePanic(Ledger ledger, NpcRules rules) {
+        for (NpcBank b : banks) {
+            if (!b.active()) continue;
+            long reserves = ledger.balance(b.accountId());
+            boolean shortReserves = reserves * BPS < (long) rules.reserveRatioBps * allDeposits(ledger, b.id()) / 2;
+            if (b.reputation() < rules.panicReputation || shortReserves) b.setPanicDays(Math.max(b.panicDays(), 3));
+            else b.setPanicDays(b.panicDays() - 1);
+        }
+    }
+
+    /** Núdzový úver CB banke. Mestská banka je systémová – CB ju zachráni vždy; iná banka len do limitu. */
+    private boolean emergencyLoan(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, NpcBank b, long amount, long day) {
+        if (cb == null) return false;
+        boolean systemic = b.id().equals("city");
+        long already = cb.loans().getOrDefault(b.accountId(), 0L);
+        if (!systemic && already + amount > rules.cbEmergencyLimit) return false;
+        TxResult result = cb.issueLoan(ledger, events, b.accountId(), amount, day, day * 24_000L, null);
+        if (!result.ok()) return false;
+        b.setReputation(b.reputation() - 5);
+        events.record(day, systemic ? "npc_bank_rescued" : "npc_bank_emergency", EventVisibility.PUBLIC, b.accountId(), amount,
+                Map.of("bank", b.id()));
+        return true;
+    }
+
+    /**
+     * Krach banky: vkladatelia prídu o časť vkladov v nej, zvyšok aj s rezervami a úvermi firiem prevezme najsilnejšia
+     * fungujúca banka (podiely a firmy sa presunú k nej).
+     */
+    private void failBank(Ledger ledger, EventJournal events, NpcRules rules, NpcBank failed, long day) {
+        NpcBank heir = null;
+        for (NpcBank b : banks) {
+            if (b == failed || !b.active()) continue;
+            if (heir == null || ledger.balance(b.accountId()) > ledger.balance(heir.accountId())) heir = b;
+        }
+        if (heir == null) return; // posledná banka v meste nesmie zaniknúť
+        List<Leg> legs = new ArrayList<>();
+        long lost = 0;
+        for (HouseholdGroup g : groups) {
+            long inBank = ledger.balance(g.accountId()) * g.share(failed.id()) / BPS;
+            long haircut = inBank * rules.failureHaircutBps / BPS;
+            if (haircut > 0) {
+                legs.add(new Leg(g.accountId(), heir.accountId(), haircut));
+                lost += haircut;
+            }
+        }
+        long reserves = ledger.balance(failed.accountId());
+        if (reserves > 0) legs.add(new Leg(failed.accountId(), heir.accountId(), reserves));
+        long book = -ledger.balance(failed.creditAccountId());
+        if (book > 0) legs.add(new Leg(heir.creditAccountId(), failed.creditAccountId(), book));
+        post(ledger, events, TxType.NPC_BANKRUPTCY, legs, "bank failure " + failed.id(), day);
+        for (HouseholdGroup g : groups) {
+            int share = g.share(failed.id());
+            g.bankShares().put(failed.id(), 0);
+            g.bankShares().merge(heir.id(), share, Integer::sum);
+        }
+        for (NpcFirm f : firms) if (f.bankId().equals(failed.id())) f.setBank(heir.id());
+        failed.fail(day);
+        failed.pending().clear();
+        if (failed.isPlayer()) {
+            onPlayerBankFailed.accept(failed, heir);
+            if (registry != null) registry.close(failed.companyId(), heir.accountId(), day, day * 24_000L);
+        }
+        events.record(day, "npc_bank_failed", EventVisibility.PUBLIC, failed.accountId(), lost, Map.of(
+                "bank", failed.id(), "heir", heir.id(), "loans", Long.toString(Math.max(0, book))));
+    }
+
+    // ---------------------------------------------------------------- 7-dňová dávka
+
+    private void weekly(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        Map<String, Long> cash = new HashMap<>();
+        for (NpcFirm f : firms) cash.put(f.accountId(), ledger.balance(f.accountId()));
+        for (HouseholdGroup g : groups) cash.put(g.accountId(), ledger.balance(g.accountId()));
+        for (NpcBank b : banks) cash.put(b.accountId(), ledger.balance(b.accountId()));
+
+        // Úroky z úverov firiem bankám (výnos banky = jej kapitál).
+        List<Leg> interest = new ArrayList<>();
+        List<Leg> fees = new ArrayList<>();
+        for (NpcFirm f : activeFirms()) {
+            NpcBank b = bank(f.bankId());
+            if (b == null || f.loan() <= 0) continue;
+            long due = Math.max(1, f.loan() * b.loanRateBps() / BPS);
+            long pay = Math.min(due, cash.get(f.accountId()));
+            if (pay <= 0) continue;
+            cash.merge(f.accountId(), -pay, Long::sum);
+            cash.merge(b.accountId(), pay, Long::sum);
+            f.addCost(pay);
+            b.addInterestEarned(pay);
+            interest.add(new Leg(f.accountId(), b.accountId(), pay));
+        }
+        // Úroky z vkladov domácnostiam (banka platí z vlastného kapitálu, nanajvýš čo má).
+        for (NpcBank b : banks) {
+            if (!b.active()) continue;
+            if (b.isPlayer()) {
+                playerBankWeek(rules, b, cash, interest, fees);
+                continue;
+            }
+            List<Leg> legs = new ArrayList<>();
+            long total = 0;
+            for (HouseholdGroup g : groups) {
+                long amount = cash.get(g.accountId()) * g.share(b.id()) / BPS * b.depositRateBps() / BPS;
+                if (amount > 0) {
+                    legs.add(new Leg(b.accountId(), g.accountId(), amount));
+                    total += amount;
+                }
+            }
+            if (total > 0 && total <= cash.get(b.accountId())) {
+                for (Leg leg : legs) cash.merge(leg.to(), leg.amount(), Long::sum);
+                cash.merge(b.accountId(), -total, Long::sum);
+                b.addInterestPaid(total);
+                interest.addAll(legs);
+            }
+        }
+        post(ledger, events, TxType.INTEREST, interest, "npc interest", day);
+        post(ledger, events, TxType.FEE, fees, "bank fees", day);
+
+        // Splátky (istina zaniká na úverovom účte banky), dividendy vlastníkom podľa podielov a výsledok firiem.
+        List<Leg> repay = new ArrayList<>();
+        List<Leg> dividends = new ArrayList<>();
+        for (NpcFirm f : activeFirms()) {
+            long dailyCost = Math.max(1, f.costsWeek() / 7);
+            long reserve = dailyCost * rules.reserveDays;
+            long surplus = cash.get(f.accountId()) - reserve;
+            NpcBank b = bank(f.bankId());
+            if (b != null && b.isPlayer() && f.loan() > 0) {
+                // Úver banky hráča: aspoň splátka podľa dĺžky úveru z konfigurátora, nanajvýš čo firma má.
+                long minimum = (f.loan() + b.products().loanTermWeeks() - 1) / Math.max(1, b.products().loanTermWeeks());
+                long amount = Math.min(f.loan(), Math.max(minimum, surplus > 0 ? surplus * rules.loanRepayBps / BPS : 0));
+                amount = Math.min(amount, Math.max(0, cash.get(f.accountId())));
+                if (amount > 0) {
+                    repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
+                    cash.merge(f.accountId(), -amount, Long::sum);
+                    f.reduceLoan(amount);
+                    surplus -= amount;
+                }
+            } else if (surplus > 0 && f.loan() > 0 && b != null) {
+                long amount = Math.min(f.loan(), Math.max(1, surplus * rules.loanRepayBps / BPS));
+                repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
+                cash.merge(f.accountId(), -amount, Long::sum);
+                f.reduceLoan(amount);
+                surplus -= amount;
+            }
+            long dividend = 0;
+            if (surplus > 0 && f.revenueWeek() > f.costsWeek() && f.distress() == 0 && !f.owners().isEmpty()) {
+                long total = surplus * rules.dividendPayoutBps / BPS;
+                List<String> holders = new ArrayList<>(f.owners().keySet());
+                double[] w = new double[holders.size()];
+                for (int i = 0; i < w.length; i++) w[i] = f.owners().get(holders.get(i));
+                long[] split = apportion(total, w);
+                for (int i = 0; i < split.length; i++) {
+                    if (split[i] <= 0) continue;
+                    dividends.add(new Leg(f.accountId(), holders.get(i), split[i]));
+                    cash.merge(holders.get(i), split[i], Long::sum);
+                    dividend += split[i];
+                }
+                cash.merge(f.accountId(), -dividend, Long::sum);
+            }
+            f.closeWeek(dividend);
+            events.record(day, "npc_firm_week", EventVisibility.PUBLIC, f.accountId(), f.lastWeekProfit(), Map.of(
+                    "firm", f.id(), "sector", f.sector().key(), "style", f.style().key(),
+                    "revenue", Long.toString(f.lastWeekRevenue()), "dividend", Long.toString(dividend),
+                    "workers", Integer.toString(f.workers()), "price", Long.toString(f.priceCenti()),
+                    "debt", Long.toString(f.loan()), "distress", Integer.toString(f.distress())));
+        }
+        post(ledger, events, TxType.LOAN_REPAYMENT, repay, "npc repay", day);
+        post(ledger, events, TxType.DIVIDEND, dividends, "npc dividends", day);
+
+        distress(ledger, events, cb, rules, day, cash);
+        foundFirm(ledger, events, rules, day, cash);
+        switchFirmBanks(ledger, events, rules, day);
+        supervise(ledger, events, rules, day);
+        adjustBanks(ledger, events, cb, rules, day);
+        java.util.Arrays.fill(demandWeek, 0);
+        java.util.Arrays.fill(soldWeek, 0);
+    }
+
+    /**
+     * Postupný krach (platí aj pre zakladajúce firmy mesta): týždeň so stratou a bez rezervy na mzdy posunie firmu
+     * o stupeň nižšie – 1 ťažkosti, 2 reštrukturalizácia (banka už nepožičia, prepúšťa), 3 konkurz (posledná šanca,
+     * prepúšťa). Ďalší zlý týždeň v konkurze = zánik. Ziskový týždeň vráti firmu o stupeň vyššie.
+     */
+    private void distress(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day, Map<String, Long> cash) {
+        for (NpcFirm f : activeFirms()) {
+            long dailyBill = Math.round(rules.wagePerWorker(f.sector()) * Math.max(1, f.workers()));
+            boolean trouble = f.lastWeekProfit() <= 0 && cash.get(f.accountId()) < dailyBill * rules.reserveDays;
+            if (!trouble) {
+                if (f.distress() > 0 && f.lastWeekProfit() > 0) {
+                    f.setDistress(f.distress() - 1);
+                    events.record(day, "npc_firm_recovering", EventVisibility.PUBLIC, f.accountId(), f.distress(), Map.of(
+                            "firm", f.id(), "stage", Integer.toString(f.distress())));
+                }
+                continue;
+            }
+            if (f.distress() >= 3) {
+                closeFirm(ledger, events, cb, rules, f, day, cash);
+                continue;
+            }
+            f.setDistress(f.distress() + 1);
+            int layoff = rules.distressLayoffBps[Math.min(rules.distressLayoffBps.length - 1, f.distress() - 1)];
+            int before = f.workers();
+            if (layoff > 0) f.setWorkers(Math.max(1, (int) (before - (long) before * layoff / BPS)));
+            events.record(day, "npc_firm_distress", EventVisibility.PUBLIC, f.accountId(), f.distress(), Map.of(
+                    "debt", Long.toString(f.loan()),
+                    "firm", f.id(), "stage", Integer.toString(f.distress()), "workers", Integer.toString(f.workers()),
+                    "laid_off", Integer.toString(before - f.workers())));
+        }
+    }
+
+    /** Zánik firmy: zvyšok peňazí ide na splátku úveru, nesplatenú časť odpíše banka zo svojho kapitálu. */
+    private void closeFirm(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, NpcFirm f, long day,
+                           Map<String, Long> cash) {
+        NpcBank b = bank(f.bankId());
+        long rest = cash.get(f.accountId());
+        List<Leg> legs = new ArrayList<>();
+        long recovered = 0;
+        if (rest > 0 && b != null && f.loan() > 0) {
+            recovered = Math.min(rest, f.loan());
+            legs.add(new Leg(f.accountId(), b.creditAccountId(), recovered));
+        }
+        long leftover = rest - recovered;
+        if (leftover > 0 && !f.owners().isEmpty()) {
+            // Čo zostane po veriteľoch, dostanú vlastníci podľa podielov.
+            List<String> holders = new ArrayList<>(f.owners().keySet());
+            double[] w = new double[holders.size()];
+            for (int i = 0; i < w.length; i++) w[i] = f.owners().get(holders.get(i));
+            long[] split = apportion(leftover, w);
+            for (int i = 0; i < split.length; i++) if (split[i] > 0) legs.add(new Leg(f.accountId(), holders.get(i), split[i]));
+        }
+        long lost = b == null ? 0 : f.loan() - recovered;
+        if (lost > 0) {
+            long capital = ledger.balance(b.accountId());
+            if (capital < lost) emergencyLoan(ledger, events, cb, rules, b, lost - capital, day);
+            long writeOff = Math.min(lost, ledger.balance(b.accountId()));
+            if (writeOff > 0) legs.add(new Leg(b.accountId(), b.creditAccountId(), writeOff));
+            lost -= writeOff;
+        }
+        post(ledger, events, TxType.NPC_BANKRUPTCY, legs, "npc bankruptcy " + f.id(), day);
+        for (Leg leg : legs) {
+            cash.merge(leg.from(), -leg.amount(), Long::sum);
+            cash.merge(leg.to(), leg.amount(), Long::sum);
+        }
+        long written = f.loan() - recovered;
+        f.reduceLoan(f.loan());
+        f.close();
+        if (registry != null && !f.companyId().isEmpty()) registry.close(f.companyId(), clearingAccountId(), day, day * 24_000L);
+        if (b != null && written > 0) b.setReputation(b.reputation() - 2);
+        events.record(day, "npc_firm_bankrupt", EventVisibility.PUBLIC, f.accountId(), written, Map.of(
+                "firm", f.id(), "sector", f.sector().key(), "bank", f.bankId(), "recovered", Long.toString(recovered)));
+        // Banka nemá čím odpísať stratu a CB ju nezachránila = krach banky (nesplatená časť prejde na nástupcu).
+        if (b != null && lost > 0 && b.active()) failBank(ledger, events, rules, b, day);
+    }
+
+    /** Nová firma vznikne v sektore, ktorý 7 dní nestíha dopyt a je ziskový; kapitál vložia najbohatší. */
+    private void foundFirm(Ledger ledger, EventJournal events, NpcRules rules, long day, Map<String, Long> cash) {
+        List<NpcFirm> active = activeFirms();
+        if (active.size() >= rules.cityFirmLimit()) return;
+        Sector best = null;
+        long bestShortage = 0;
+        for (Sector s : Sector.values()) {
+            long demand = demandWeek[s.ordinal()];
+            if (demand <= 0) continue;
+            long shortage = (demand - soldWeek[s.ordinal()]) * BPS / demand;
+            int count = 0;
+            long profit = 0;
+            for (NpcFirm f : active) {
+                if (f.sector() != s) continue;
+                count++;
+                profit += f.lastWeekProfit();
+            }
+            if (count >= rules.maxFirmsPerSector || profit <= 0 || shortage < rules.foundingShortageBps) continue;
+            if (shortage > bestShortage) {
+                best = s;
+                bestShortage = shortage;
+            }
+        }
+        if (best == null) return;
+        HouseholdGroup investor = null;
+        for (HouseholdGroup g : groupsOf(HouseholdClass.RICH)) {
+            if (investor == null || cash.get(g.accountId()) > cash.get(investor.accountId())) investor = g;
+        }
+        if (investor == null || cash.get(investor.accountId()) < rules.foundingCapital * 2) return;
+        NpcFirm firm = found(ledger, events, rules, day, best, investor.accountId(), rules.foundingCapital, bestShortage);
+        if (firm != null) cash.merge(investor.accountId(), -rules.foundingCapital, Long::sum);
+    }
+
+    /** Založí NPC firmu za peniaze jedného účtu (najbohatší alebo magnát); {@code null}, ak nemá peniaze alebo je mesto plné. */
+    public NpcFirm found(Ledger ledger, EventJournal events, NpcRules rules, long day, Sector best, String investor, long capital, long bestShortage) {
+        if (activeFirms().size() >= rules.cityFirmLimit() || ledger.balance(investor) < capital) return null;
+        NpcBank lender = null;
+        for (NpcBank b : banks) if (b.active() && (lender == null || b.loanRateBps() < lender.loanRateBps())) lender = b;
+        long no = nextFirmNo++;
+        String founder = FOUNDER_NAMES[(int) ((no - 1) % FOUNDER_NAMES.length)];
+        FirmStyle style = no % 3 == 0 ? FirmStyle.SPECULATIVE : (no % 2 == 0 ? FirmStyle.GROWTH : FirmStyle.STABLE);
+        NpcFirm firm = new NpcFirm("new_" + no, best, style, lender == null ? "" : lender.id(),
+                "realms_economy.npc.new_firm." + best.key(), founder, false, day, 3, 1);
+        firms.add(firm);
+        firm.setPrice(fairPrice(rules, firm, avgPrice(Sector.MINING, null, null)));
+        if (registry != null) register(firm, day);
+        ledger.openAccount(firm.accountId(), AccountKind.COMPANY, "", firm.nameKey(), day);
+        TxResult result = ledger.transfer(TxType.COMPANY_CAPITAL, investor, firm.accountId(), capital,
+                "npc founding " + firm.id(), "npc-found:" + city + ":" + no, day, day * 24_000L);
+        if (!result.ok()) {
+            firm.close();
+            return null;
+        }
+        firm.owners().put(investor, BPS);
+        events.record(day, "npc_firm_founded", EventVisibility.PUBLIC, firm.accountId(), capital, Map.of(
+                "firm", firm.id(), "sector", best.key(), "founder", founder, "style", style.key(),
+                "shortage_bps", Long.toString(bestShortage)));
+        return firm;
+    }
+
+    /**
+     * NPC banka: pri nízkom kapitáli zníži úrok z vkladov a stráca reputáciu, pri vysokom úrok zvýši.
+     * Núdzový úver CB spláca, keď má kapitál nad cieľom.
+     */
+    private void adjustBanks(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        for (NpcBank b : banks) {
+            if (!b.active()) continue;
+            long capital = ledger.balance(b.accountId());
+            long owed = cb == null ? 0 : cb.loans().getOrDefault(b.accountId(), 0L);
+            if (owed > 0 && capital > b.targetCapital()) {
+                long principal = Math.min(owed, capital - b.targetCapital());
+                long fee = Math.max(0, principal * cb.baseRateBps() / BPS);
+                if (principal + fee > capital) fee = 0;
+                if (cb.repayLoan(ledger, events, b.accountId(), principal, fee, day, day * 24_000L, null).ok()) {
+                    capital = ledger.balance(b.accountId());
+                    owed -= principal;
+                }
+            }
+            // Banka s nízkymi rezervami bojuje o vklady vyšším úrokom (lacnejšie než strácať rezervy odlivom vkladov).
+            // Banka s dostatkom rezerv a bez výnosu z úverov úrok znižuje, aby si nejedla kapitál.
+            boolean losing = b.interestEarnedWeek() < b.interestPaidWeek();
+            if (b.isPlayer()) {
+                // Banka hráča: sadzby určuje vlastník, reputácia rastie s históriou bez problémov.
+                if (b.supervisionStrikes() == 0 && owed == 0 && b.network() > 0 && b.reputation() < 80) b.setReputation(b.reputation() + 1);
+                events.record(day, "player_bank_week", EventVisibility.PRIVATE, b.accountId(), capital, Map.of(
+                        "bank", b.id(), "deposits", Long.toString(allDeposits(ledger, b.id())),
+                        "loans", Long.toString(loans(ledger, b.id())), "cb_loan", Long.toString(owed),
+                        "fees", Long.toString(b.feesWeek()), "reputation", Integer.toString(b.reputation()),
+                        "interest_paid", Long.toString(b.interestPaidWeek()), "interest_earned", Long.toString(b.interestEarnedWeek())));
+                b.resetWeek();
+                b.pending().removeIf(r -> day - r.day() > LoanRequest.EXPIRE_DAYS * 3L);
+                continue;
+            }
+            if (capital < b.targetCapital() * 4 / 5) b.setDepositRate(Math.min(60, b.depositRateBps() + 2));
+            else if (capital > b.targetCapital() * 3 / 2 || losing) b.setDepositRate(b.depositRateBps() - 2);
+            if (capital < b.targetCapital() / 4) b.setReputation(b.reputation() - 1);
+            else if (capital >= b.targetCapital() && owed == 0 && b.reputation() < 80) b.setReputation(b.reputation() + 1);
+            events.record(day, "npc_bank_week", EventVisibility.PUBLIC, b.accountId(), capital, Map.of(
+                    "bank", b.id(), "deposits", Long.toString(allDeposits(ledger, b.id())),
+                    "loans", Long.toString(loans(ledger, b.id())), "cb_loan", Long.toString(owed),
+                    "deposit_rate_bps", Integer.toString(b.depositRateBps()), "reputation", Integer.toString(b.reputation()),
+                    "interest_paid", Long.toString(b.interestPaidWeek()), "interest_earned", Long.toString(b.interestEarnedWeek())));
+            b.resetWeek();
+        }
+    }
+
+    // ---------------------------------------------------------------- štatistika
+
+    private void recordGroups(NpcRules rules, double[] fill, Map<HouseholdGroup, long[]> wanted,
+                              Map<HouseholdGroup, long[]> bought, Map<HouseholdGroup, Long> spent) {
+        double[] employed = new double[HouseholdClass.values().length];
+        for (NpcFirm f : activeFirms()) {
+            int[] mix = rules.workerMix[f.sector().ordinal()];
+            for (int c = 0; c < mix.length; c++) employed[c] += f.workers() * mix[c] / (double) BPS * fill[c];
+        }
+        for (HouseholdGroup g : groups) {
+            int c = g.householdClass().ordinal();
+            double rate = rules.households[c] == 0 ? 0 : Math.min(1, employed[c] / rules.households[c]);
+            int emp = (int) Math.round(g.households() * rate);
+            long income = Math.round(emp * (double) rules.wage[c]);
+            long need = 0;
+            long got = 0;
+            long[] w = wanted.get(g);
+            long[] b = bought.getOrDefault(g, new long[Sector.values().length]);
+            for (Sector s : Sector.values()) {
+                if (!s.consumer()) continue;
+                long base = (long) g.households() * rules.needs[c][s.ordinal()];
+                need += base;
+                got += Math.min(base, b[s.ordinal()]);
+            }
+            int fulfilled = need == 0 ? BPS : (int) (got * BPS / need);
+            g.setDay(emp, income, spent.getOrDefault(g, 0L), w == null ? 0 : fulfilled);
+        }
+    }
+
+    private void recordDay(Ledger ledger, EventJournal events, NpcRules rules, long day, double[] fill) {
+        int employed = 0;
+        int households = 0;
+        long fulfilledWeighted = 0;
+        for (HouseholdGroup g : groups) {
+            employed += g.employed();
+            households += g.households();
+            fulfilledWeighted += (long) g.fulfilledBps() * g.households();
+        }
+        int employmentBps = households == 0 ? 0 : employed * BPS / households;
+        int fulfilled = households == 0 ? 0 : (int) (fulfilledWeighted / households);
+        DaySummary summary = new DaySummary(day, employmentBps, householdMoney(ledger), step(rules, sectorPrice(Sector.FOOD)),
+                step(rules, sectorPrice(Sector.CRAFTS)), step(rules, sectorPrice(Sector.HOUSING)), fulfilled, activeFirms().size());
+        history.addLast(summary);
+        while (history.size() > HISTORY_DAYS) history.removeFirst();
+        events.record(day, "npc_city_daily", EventVisibility.PUBLIC, city, summary.householdMoney(), Map.of(
+                "employment_bps", Integer.toString(employmentBps), "fulfilled_bps", Integer.toString(fulfilled),
+                "food_price", Long.toString(summary.foodPrice()), "crafts_price", Long.toString(summary.craftsPrice()),
+                "housing_price", Long.toString(summary.housingPrice()), "firms", Integer.toString(summary.activeFirms())));
+    }
+
+    // ---------------------------------------------------------------- pomocné
+
+    public List<HouseholdGroup> groupsOf(HouseholdClass c) {
+        List<HouseholdGroup> out = new ArrayList<>();
+        for (HouseholdGroup g : groups) if (g.householdClass() == c) out.add(g);
+        return out;
+    }
+
+    private void post(Ledger ledger, EventJournal events, TxType type, List<Leg> legs, String memo, long day) {
+        if (legs.isEmpty()) return;
+        TxResult result = ledger.post(type, legs, memo, null, day, day * 24_000L);
+        if (!result.ok()) {
+            // Nemalo by nastať (sumy sú vopred obmedzené zostatkami). Nič sa nezapísalo – zaznamenať a pokračovať.
+            events.record(day, "npc_tx_rejected", EventVisibility.PRIVATE, city, legs.size(), Map.of(
+                    "type", type.name(), "reason", result.reason().name()));
+        }
+    }
+
+    private static long ceilDiv(long a, long b) { return (a + b - 1) / b; }
+
+    private static double[] toDoubles(int[] values) {
+        double[] out = new double[values.length];
+        for (int i = 0; i < values.length; i++) out[i] = values[i];
+        return out;
+    }
+
+    /** Rozdelí celé číslo podľa váh metódou najväčších zvyškov (súčet výsledku = {@code total}). */
+    static long[] apportion(long total, double[] weights) {
+        long[] out = new long[weights.length];
+        if (weights.length == 0 || total <= 0) return out;
+        double sum = 0;
+        for (double w : weights) sum += Math.max(0, w);
+        if (sum <= 0) {
+            out[0] = total;
+            return out;
+        }
+        long used = 0;
+        double[] rest = new double[weights.length];
+        for (int i = 0; i < weights.length; i++) {
+            double exact = total * Math.max(0, weights[i]) / sum;
+            out[i] = (long) Math.floor(exact);
+            rest[i] = exact - out[i];
+            used += out[i];
+        }
+        while (used < total) {
+            int best = 0;
+            for (int i = 1; i < rest.length; i++) if (rest[i] > rest[best]) best = i;
+            out[best]++;
+            rest[best] = -1;
+            used++;
+        }
+        return out;
+    }
+}

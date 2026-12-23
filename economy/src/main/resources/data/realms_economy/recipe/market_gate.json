@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:white_wool",
+    "R": "minecraft:red_wool",
+    "S": "#minecraft:logs",
+    "L": "minecraft:lantern",
+    "C": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "WRW",
+    "SLS",
+    "C C"
+  ],
+  "result": {
+    "id": "realms_economy:market_gate"
+  }
+}

@@ -2,6 +2,28 @@
   "values": [
     "realms_economy:central_bank_counter",
     "realms_economy:bank_counter",
-    "realms_economy:payment_terminal"
+    "realms_economy:exchange",
+    "realms_economy:payment_terminal",
+    "realms_economy:player_bank_branch",
+    "realms_economy:insurance_table",
+    "realms_economy:holding_tree",
+    "realms_economy:holding_portrait",
+    "realms_economy:credit_register",
+    "realms_economy:trade_board",
+    "realms_economy:trade_cart",
+    "realms_economy:trade_signpost",
+    "realms_economy:insurance_plaque",
+    "realms_economy:shop_counter",
+    "realms_economy:market_gate",
+    "realms_economy:contract_table",
+    "realms_economy:printing_press",
+    "realms_economy:news_stand",
+    "realms_economy:poster_board",
+    "realms_economy:dovecote",
+    "realms_economy:chess_table",
+    "realms_economy:fund_hourglass",
+    "realms_economy:fund_scales",
+    "realms_economy:toll_gate",
+    "realms_economy:office_desk"
   ]
 }

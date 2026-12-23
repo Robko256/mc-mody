@@ -34,6 +34,90 @@ import sk.realms.economy.core.TxType;
 public final class CompanyRegistry implements CompanyApi {
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N} .&'-]{3,32}");
     private static final int REQUEST_MEMORY = 1_024;
+    public static final int PROFIT_HISTORY = 4;
+
+    /** Firmy na burze: výber zisku nahrádza dividenda a zatvoriť sa dá až po stiahnutí z burzy. */
+    private java.util.function.Predicate<String> listed = id -> false;
+
+    public void setListed(java.util.function.Predicate<String> f) { listed = f == null ? id -> false : f; }
+
+    public boolean listed(String companyId) { return listed.test(companyId); }
+
+    /** Firmy s nesplateným úverom sa nedajú zatvoriť (inak by dlh zmizol). */
+    private java.util.function.Predicate<String> indebted = id -> false;
+
+    public void setIndebted(java.util.function.Predicate<String> f) { indebted = f == null ? id -> false : f; }
+
+    public List<Long> profits(String companyId) {
+        Book b = books.get(companyId);
+        return b == null ? List.of() : List.copyOf(b.profits);
+    }
+
+    /** Poplatky za zmenu právnej formy (schválené 22.12.2026). */
+    public static final long FORM_FEE = 150;
+    public static final long FORM_FEE_JOINT_STOCK = 1_000;
+
+    public static long formFee(LegalForm next) { return next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE; }
+
+    /** Smie sa firma typu {@code type} zmeniť z {@code from} na {@code next}? (Nahor, medzi s.r.o., alebo a.s. → s.r.o.) */
+    public static boolean canChange(CompanyType type, LegalForm from, LegalForm next) {
+        return next != null && next != from && type.allows(next) && next != LegalForm.SOLE_TRADER;
+    }
+
+    /** Koľko vlastník zaplatí pri zmene formy: poplatok a doplatok imania na minimum novej formy. */
+    public long formChangeCost(Company c, LegalForm next) {
+        return formFee(next) + Math.max(0, rules.minCapital(c.type(), next) - c.capital());
+    }
+
+    /**
+     * Zmena právnej formy: hore (živnosť → s.r.o. → a.s.) vždy, keď ju typ dovoľuje; dole len a.s. → s.r.o.
+     * mimo burzy. Späť na živnosť sa nedá. Prenáša sa všetko (účet, meno, zamestnanci, výsledky).
+     */
+    public CompanyResult changeForm(String companyId, LegalForm next, String fundingAccountId, long day, long time) {
+        Company c = companies.get(companyId);
+        if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
+        if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (!canChange(c.type(), c.form(), next)) {
+            return CompanyResult.refused(CompanyRefusal.FORM_NOT_ALLOWED);
+        }
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
+        long fee = formFee(next);
+        long topUp = Math.max(0, rules.minCapital(c.type(), next) - c.capital());
+        if (ledger.balance(fundingAccountId) < fee + topUp) return CompanyResult.refused(CompanyRefusal.INSUFFICIENT_FUNDS);
+        TxResult tx = ledger.transfer(TxType.REGISTRY_FEE, fundingAccountId, cityAccountId(c.cityId()), fee, "form:" + companyId, "", day, time);
+        if (topUp > 0) {
+            tx = ledger.transfer(TxType.COMPANY_CAPITAL, fundingAccountId, c.accountId(), topUp, "capital:" + companyId, "", day, time);
+        }
+        Company changed = c.withForm(next, c.capital() + topUp);
+        companies.put(companyId, changed);
+        events.record(day, "company_form_changed", EventVisibility.PUBLIC, c.accountId(), fee,
+                Map.of("company", companyId, "name", c.name(), "form", next.name()));
+        return CompanyResult.ok(changed, tx);
+    }
+
+    private java.util.function.Predicate<String> stocked = id -> false;
+
+    /** Firma s tovarom v predajni sa nedá zatvoriť, kým si ho majiteľ nevezme. */
+    public void setStocked(java.util.function.Predicate<String> f) { stocked = f == null ? id -> false : f; }
+
+    /** Zmena majiteľa (predaj celej firmy na zmluvnom stole). Účet, meno, zamestnanci, dlhy aj výsledky ostávajú firme. */
+    public Company transfer(String companyId, OwnerKind kind, String owner) {
+        Company c = companies.get(companyId).withOwner(kind, owner);
+        companies.put(companyId, c);
+        return c;
+    }
+
+    /** Zvýšenie základného imania: vlastník vloží peniaze a imanie v registri sa zvýši. */
+    public CompanyResult raiseCapital(String companyId, String fromAccountId, long amount, String requestId, long day, long time) {
+        CompanyResult r = deposit(companyId, fromAccountId, amount, requestId, day, time);
+        if (!r.ok() || r.tx() == null || r.tx().status() == TxResult.Status.DUPLICATE) return r;
+        Company c = companies.get(companyId);
+        Company changed = c.withForm(c.form(), c.capital() + amount);
+        companies.put(companyId, changed);
+        events.record(day, "company_capital_raised", EventVisibility.PUBLIC, c.accountId(), amount,
+                Map.of("company", companyId, "name", c.name()));
+        return CompanyResult.ok(changed, r.tx());
+    }
 
     /** Súčty jedného dňa na účte firmy. */
     public static final class DayTotals {
@@ -66,6 +150,8 @@ public final class CompanyRegistry implements CompanyApi {
         /** Platobné terminály banky, ktorých platby idú na účet firmy. */
         public final List<Long> terminals = new ArrayList<>();
         public CompanyReport lastReport;
+        /** Zisky posledných uzavretých výsledkov (najnovší posledný, najviac {@link #PROFIT_HISTORY}). */
+        public final List<Long> profits = new ArrayList<>();
     }
 
     private final Map<String, Company> companies = new LinkedHashMap<>();
@@ -85,6 +171,13 @@ public final class CompanyRegistry implements CompanyApi {
 
     public void setRules(CompanyRules rules) { this.rules = rules == null ? CompanyRules.DEFAULTS : rules; }
     public CompanyRules rules() { return rules; }
+
+    /** Najmenší zostatok, pod ktorý vlastník nesmie vybrať (banka hráča: minimum licencie a povinné rezervy). */
+    private java.util.function.ToLongFunction<Company> withdrawFloor = c -> 0;
+
+    public void setWithdrawFloor(java.util.function.ToLongFunction<Company> f) { withdrawFloor = f == null ? c -> 0 : f; }
+
+    public long withdrawFloor(Company c) { return Math.max(0, withdrawFloor.applyAsLong(c)); }
 
     public static String cityAccountId(String cityId) { return "city:" + cityId; }
 
@@ -156,7 +249,19 @@ public final class CompanyRegistry implements CompanyApi {
     public CompanyReport currentPeriod(String companyId, long day) {
         Book book = books.get(companyId);
         if (book == null) return null;
-        return buildReport(companyId, book, book.periodStart, Math.max(book.periodStart, day));
+        CompanyReport r = buildReport(companyId, book, book.periodStart, Math.max(book.periodStart, day));
+        // Mzdy sa vyplácajú až na konci obdobia; rozpracované obdobie ukáže, koľko už firma dlhuje.
+        long accrued = 0;
+        for (Employment e : book.employees) accrued += earned(e, book, day + 1);
+        if (accrued == 0) return r;
+        return new CompanyReport(r.companyId(), r.fromDay(), r.toDay(), r.revenue(), r.wages() + accrued, r.costs(), r.ownerNet(),
+                r.balanceEnd(), r.dailyProfit(), r.headcount(), r.unpaidWages(), r.verdict());
+    }
+
+    /** Mzda, ktorú zamestnanec zarobil v tomto období za dni pred dňom {@code untilDay}. */
+    private static long earned(Employment e, Book book, long untilDay) {
+        long days = untilDay - Math.max(e.hiredDay(), book.periodStart);
+        return days <= 0 ? 0 : e.dailyCost() * days;
     }
 
     public Book book(String companyId) { return books.get(companyId); }
@@ -274,6 +379,9 @@ public final class CompanyRegistry implements CompanyApi {
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (amount <= 0) return CompanyResult.refused(CompanyRefusal.AMOUNT_INVALID);
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
+        long floor = withdrawFloor(c);
+        if (floor > 0 && ledger.balance(c.accountId()) - amount < floor) return CompanyResult.refused(CompanyRefusal.BANK_MINIMUM);
         TxResult tx = ledger.transfer(TxType.COMPANY_WITHDRAWAL, c.accountId(), toAccountId, amount, "withdraw:" + companyId, requestId, day, time);
         if (tx.status() == TxResult.Status.REJECTED) {
             return CompanyResult.refused(tx.reason() == TxResult.Reject.INSUFFICIENT_FUNDS ? CompanyRefusal.COMPANY_FUNDS : CompanyRefusal.AMOUNT_INVALID);
@@ -288,7 +396,10 @@ public final class CompanyRegistry implements CompanyApi {
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (employment.payeeAccountId().equals(c.accountId())) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
         Book book = books.get(companyId);
-        boolean replaced = book.employees.removeIf(e -> e.employeeId().equals(employment.employeeId()));
+        // Zmena počtu alebo mzdy: doterajšie odpracované dni sa vyplatia podľa starej mzdy, nová platí odo dňa zmeny.
+        List<Employment> old = book.employees.stream().filter(e -> e.employeeId().equals(employment.employeeId())).toList();
+        settle(c, old, book, day, day);
+        boolean replaced = book.employees.removeAll(old) && !old.isEmpty();
         book.employees.add(employment);
         events.record(day, replaced ? "employee_updated" : "employee_hired", EventVisibility.PRIVATE, c.accountId(),
                 employment.dailyWage(), Map.of("company", companyId, "employee", employment.employeeId(),
@@ -301,9 +412,11 @@ public final class CompanyRegistry implements CompanyApi {
         Company c = companies.get(companyId);
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         Book book = books.get(companyId);
-        if (!book.employees.removeIf(e -> e.employeeId().equals(employeeId))) {
-            return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
-        }
+        Employment gone = book.employees.stream().filter(e -> e.employeeId().equals(employeeId)).findFirst().orElse(null);
+        if (gone == null) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        // Pri odchode dostane zamestnanec mzdu za odpracované dni tohto obdobia (ak na ňu firma má).
+        settle(c, List.of(gone), book, day, day);
+        book.employees.remove(gone);
         book.unpaidStreak.remove(employeeId);
         events.record(day, "employee_dismissed", EventVisibility.PRIVATE, c.accountId(), 0,
                 Map.of("company", companyId, "employee", employeeId));
@@ -315,6 +428,11 @@ public final class CompanyRegistry implements CompanyApi {
         Company c = companies.get(companyId);
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
+        if (listed(companyId)) return CompanyResult.refused(CompanyRefusal.LISTED);
+        if (indebted.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_LOAN);
+        if (stocked.test(companyId)) return CompanyResult.refused(CompanyRefusal.HAS_STOCK);
+        Book openBook = books.get(companyId);
+        settle(c, List.copyOf(openBook.employees), openBook, day, day);
         long balance = ledger.balance(c.accountId());
         TxResult tx = null;
         if (balance > 0) {
@@ -337,26 +455,44 @@ public final class CompanyRegistry implements CompanyApi {
     // ------------------------------------------------------------------ denná dávka
 
     /**
-     * Nový herný deň: vyplatí mzdy za predchádzajúci deň a po uplynutí obdobia uzavrie výsledok.
+     * Nový herný deň: na konci obdobia (raz za {@code periodDays}, predvolene 7 dní) vyplatí mzdy za odpracované dni
+     * a uzavrie výsledok. Sadzba mzdy je za deň, výplata týždenná (zakladateľ 21.12.2026).
      * Cena: O(firmy + zamestnanci), žiadne prehľadávanie denníka transakcií.
      */
     public void onNewDay(long newDay) {
         for (Company c : List.copyOf(companies.values())) {
             if (!c.active()) continue;
             Book book = books.get(c.id());
-            payWages(c, book, newDay);
-            if (newDay - book.periodStart >= rules.periodDays()) closePeriod(c, book, newDay);
+            if (newDay - book.periodStart >= rules.periodDays()) {
+                payWages(c, book, newDay);
+                closePeriod(c, book, newDay);
+            }
         }
     }
 
-    private void payWages(Company c, Book book, long day) {
-        if (book.employees.isEmpty()) return;
+    /** Výplata: mzdy za obdobie zaúčtované v jeho poslednom dni, aby patrili do výsledku toho obdobia. */
+    private void payWages(Company c, Book book, long newDay) {
+        List<Employment> quitting = settle(c, List.copyOf(book.employees), book, newDay, newDay - 1);
+        for (Employment e : quitting) {
+            book.employees.remove(e);
+            book.unpaidStreak.remove(e.employeeId());
+            events.record(newDay, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
+                    Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
+        }
+    }
+
+    /**
+     * Vyplatí zamestnancom mzdu za dni obdobia pred {@code untilDay} jednou transakciou (dátum {@code bookDay}).
+     * Čo firma nezaplatí, zapíše sa ako nezaplatené; vráti NPC, ktorí kvôli tomu odchádzajú.
+     */
+    private List<Employment> settle(Company c, List<Employment> who, Book book, long untilDay, long bookDay) {
+        List<Employment> quitting = new ArrayList<>();
+        if (who.isEmpty()) return quitting;
         long available = ledger.balance(c.accountId());
         List<Leg> legs = new ArrayList<>();
         long unpaid = 0;
-        List<Employment> quitting = new ArrayList<>();
-        for (Employment e : book.employees) {
-            long cost = e.dailyCost();
+        for (Employment e : who) {
+            long cost = earned(e, book, untilDay);
             if (cost == 0) continue;
             if (cost <= available && ledger.hasAccount(e.payeeAccountId())) {
                 legs.add(new Leg(c.accountId(), e.payeeAccountId(), cost));
@@ -365,25 +501,22 @@ public final class CompanyRegistry implements CompanyApi {
             } else {
                 unpaid += cost;
                 int streak = book.unpaidStreak.merge(e.employeeId(), 1, Integer::sum);
-                if (e.npc() && streak >= rules.unpaidDaysToQuit()) quitting.add(e);
+                if (e.npc() && streak >= rules.unpaidPaydaysToQuit()) quitting.add(e);
             }
         }
-        if (!legs.isEmpty()) ledger.post(TxType.WAGE, legs, "wages:" + c.id(), "", day, 0);
+        if (!legs.isEmpty()) ledger.post(TxType.WAGE, legs, "wages:" + c.id(), "", bookDay, 0);
         if (unpaid > 0) {
-            book.days.computeIfAbsent(day, d -> new DayTotals()).unpaid += unpaid;
-            events.record(day, "wages_unpaid", EventVisibility.PRIVATE, c.accountId(), unpaid, Map.of("company", c.id()));
+            book.days.computeIfAbsent(bookDay, d -> new DayTotals()).unpaid += unpaid;
+            events.record(bookDay, "wages_unpaid", EventVisibility.PRIVATE, c.accountId(), unpaid, Map.of("company", c.id()));
         }
-        for (Employment e : quitting) {
-            book.employees.remove(e);
-            book.unpaidStreak.remove(e.employeeId());
-            events.record(day, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
-                    Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
-        }
+        return quitting;
     }
 
     private void closePeriod(Company c, Book book, long newDay) {
         CompanyReport report = buildReport(c.id(), book, book.periodStart, newDay - 1);
         book.lastReport = report;
+        book.profits.add(report.profit());
+        while (book.profits.size() > PROFIT_HISTORY) book.profits.remove(0);
         // Mzdy dňa newDay už patria do nového obdobia.
         DayTotals today = book.days.get(newDay);
         book.days.clear();

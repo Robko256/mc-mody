@@ -7,7 +7,7 @@ description: Skrátený prehľad schválených rozhodnutí MAGNÁT Economy (peni
 Zdroj pravdy sú `docs/economy/03–19`. Čísla sú ilustračné, ladí sa až po prototype. Princíp: moderné finančné mechanizmy v stredovekom svete; každý podnik zarába hlavne vlastníkovi; sloboda s následkami; hráč nič neúčtuje – hra počíta a vysvetľuje (edukácia).
 
 ## Čas
-Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sadzba CB, ťahy NPC magnátov raz za 7 herných dní (maximum). Pri vypnutej hre nič.
+Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sadzba CB raz za 7 herných dní (maximum); ťahy NPC magnátov náhodne, hod v dennej dávke. Pri vypnutej hre nič.
 
 ## Peniaze (03, 04)
 - **Mena € (21.12.2026, docs/economy/25):** bez krytia, žiadne mince; hotovosť = bankovky 1/10/100 € (vydáva len CB). Predmet karty = „Karta“/„Card“. Bežné účty v bankách; väčšina peňazí je zostatok.
@@ -23,7 +23,7 @@ Herný deň = 20 min. Mzdy, nájmy, úroky denne. Poistné, výsledok firmy, sad
 ## Trh (05, 06, 07)
 - Mesto: cena podľa zásob, spotreby obyvateľov a udalostí. Trhovisko: hráči, NPC firmy, mesto; objednávky okamžité, s limitom, dodávka vopred. Tovar v sklade trhoviska. Mestské + súkromné trhovisko. Cenník s grafom.
 - Medzi mestami: zásielka (dátový záznam, príde o pár dní), neskôr karavány. Protistrany: NPC obchodné domy → cudzie mestá → civilizácie (World). Vyváža len podnik, faktórie. Riziká: meškanie/straty. Platba: záruka banky (akreditív). Fyzické služby len pobočkou, papierové aj na diaľku.
-- Burza: akcie + dlhopisy. NPC burza + burza investičnej spoločnosti (a.s.). Vstup: podmienky, hráčske firmy schvaľuje vlastník burzy s odporúčaním systému. Cena: trh + NPC investori + nálady. Dividendy: predstavenstvo (volí valné zhromaždenie, NPC manažéri). Prevzatie: povinná ponuka nad prah. Obchoduje sa cez investičnú spoločnosť. Slepé párovanie objednávok.
+- Burza: akcie + dlhopisy. NPC burza + burza investičnej spoločnosti (a.s.). Vstup: podmienky, hráčske firmy schvaľuje vlastník burzy s odporúčaním systému. Cena: trh + NPC investori + nálady. Dividendy: predstavenstvo (volí valné zhromaždenie, NPC manažéri). Prevzatie: povinná ponuka nad prah. Obchoduje sa cez investičnú spoločnosť. Slepé párovanie objednávok. V kóde od Fázy 2 (docs/economy/30): hráčska a.s. na burzu pri imaní ≥ 50 000 €, 3 zo 4 ziskových výkazov, ≥ 5 % akcií, poplatok 10 000 €; zmena formy živnosť → s.r.o. → a.s.
 
 ## Firmy (09, 03)
 Katalóg typov (prvovýroba, remeslá, stavebníctvo, developer, obchod, doprava, služby, hotel, SBS, financie, holding). Formy: živnosť, 1-os. s.r.o., s.r.o., a.s.; finančné firmy nie živnosť; banka a poisťovňa len a.s.; holding len a.s. Plná licencia (banka, poisťovňa, investičná spoločnosť) / ľahká (nebankovka – nesmie brať vklady, zmenáreň, SBS, exekútor, audítor, úverový register). Doplnkové činnosti namiesto nových firiem. Založenie: typ+forma → peniaze → register → prevádzka → ľudia; bez limitu počtu. Pri vypnutej hre nič.
@@ -61,3 +61,6 @@ Míľnik 2: Mestská banka (`core/CommercialBank`): prepážka, bankomat (karta,
 
 ## Fáza 1 (17)
 Mince, účty, CB; pobočka, bankomat, terminál; trh v meste a trhovisko; zakladanie firiem; banka hráča s konfigurátorom; NPC domácnosti a 1–2 NPC banky; výpis a výsledok firmy. Mestská nástenka (19). Singleplayer, jedno mesto. Technika: MC 26.1.2, NeoForge 26.1.2.130, Java 25, mod `realms_economy` v `economy/`.
+
+## Zmeny zakladateľa 22. 12. 2026 (docs/economy/32, majú prednosť pred textom vyššie)
+Zákazníci nevyberajú len podľa ceny: kvalita, meno, zásoba, blízkosť, reklama, cena (platí pre všetky firmy aj noviny); hra neradí zlacniť. Výnos z fondu na účte do 3 herných hodín. Firma sa volá svojím názvom, nie menom hráča. Žiadny magazín; jedny mestské noviny na mesto, ďalšie len hráči. Ťahy magnátov náhodné. Šachový stôl len ukazuje postavenie, zasahovať do trhu môže len operátor, body vplyvu zrušené. Private equity neukazuje hodnotu ani výsledok vopred. Cudzie meny až s Governance. Nikde zlomky, všade %. Operátor vie prepísať každé číslo a určiť, ako sa čo vyvinie. Podvody zanechávajú stopy a raz sa odhalia (docs/02).

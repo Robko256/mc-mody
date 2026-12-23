@@ -10,7 +10,7 @@ import static sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC;
 
 /**
  * Katalóg typov firiem (09) s povolenými právnymi formami a licenciou. Typy označené {@code phase = 2} sú v katalógu
- * kvôli stabilným ID, ale založiť sa dajú až s ich modulom (poisťovňa, investičná spoločnosť, holding, úverový register).
+ * kvôli stabilným ID, ale založiť sa nedajú.
  * Kľúč prekladu: {@code realms_economy.company.type.<name lowercase>}.
  */
 public enum CompanyType {
@@ -43,11 +43,14 @@ public enum CompanyType {
     MONEYLENDER(CompanyCategory.FINANCE, Forms.LLC_UP, LicenseKind.LIGHT, 1),
     BAILIFF(CompanyCategory.FINANCE, Forms.ALL, LicenseKind.LIGHT, 1),
     AUDITOR(CompanyCategory.FINANCE, Forms.COMPANY, LicenseKind.LIGHT, 1),
-    INSURANCE(CompanyCategory.FINANCE, Forms.JSC, LicenseKind.FULL, 2),
-    INVESTMENT_COMPANY(CompanyCategory.FINANCE, Forms.LLC_UP, LicenseKind.FULL, 2),
+    INSURANCE(CompanyCategory.FINANCE, Forms.JSC, LicenseKind.FULL, 1),
+    INVESTMENT_COMPANY(CompanyCategory.FINANCE, Forms.LLC_UP, LicenseKind.FULL, 1),
+    /** Zakladať sa nedá: register vedie centrálna banka. Typ ostáva kvôli uloženým poradiam. */
     CREDIT_REGISTRY(CompanyCategory.FINANCE, Forms.COMPANY, LicenseKind.LIGHT, 2),
     // Vlastníctvo
-    HOLDING(CompanyCategory.OWNERSHIP, Forms.JSC, LicenseKind.NONE, 2);
+    HOLDING(CompanyCategory.OWNERSHIP, Forms.JSC, LicenseKind.NONE, 1),
+    /** Vydavateľstvo novín (míľnik 4). Na konci kvôli uloženým poradiam. */
+    PUBLISHER(CompanyCategory.SERVICES, Forms.COMPANY, LicenseKind.NONE, 1);
 
     private final CompanyCategory category;
     private final Set<LegalForm> forms;

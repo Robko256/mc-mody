@@ -22,8 +22,8 @@ public enum CompanyFlow {
     /** Zaradí pohyb na účte firmy. {@code incoming} = peniaze prišli na účet firmy. */
     public static CompanyFlow classify(TxType type, boolean incoming) {
         return switch (type) {
-            case COMPANY_CAPITAL, COMPANY_WITHDRAWAL, DIVIDEND -> OWNER;
-            case CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT -> FINANCING;
+            case COMPANY_CAPITAL, COMPANY_WITHDRAWAL, DIVIDEND, OPERATOR -> OWNER;
+            case CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT, INTERBANK, BOND_ISSUE, BOND_REPAY -> FINANCING;
             case WAGE -> incoming ? REVENUE : WAGES;
             default -> incoming ? REVENUE : COSTS;
         };

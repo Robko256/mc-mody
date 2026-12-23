@@ -11,16 +11,31 @@ public final class EconomyClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
-                event -> event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new));
+                event -> {
+                    event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.ExchangeContent.EXCHANGE_BE.get(), ExchangeBoardRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.FinanceContent.FINANCE_BE.get(), FinanceSignRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.CommerceContent.COMMERCE_BE.get(), ShopRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.PowerContent.POWER_BE.get(), PressRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
+                });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
+            event.register(EconomyContent.PLAYER_BANK_MENU.get(), PlayerBankScreen::new);
             event.register(EconomyContent.TERMINAL_MENU.get(), TerminalScreen::new);
             event.register(EconomyContent.MARKET_MENU.get(), MarketScreen::new);
             event.register(EconomyContent.BOARD_MENU.get(), BoardScreen::new);
             event.register(sk.realms.economy.content.CompanyContent.COMPANY_MENU.get(), CompanyScreen::new);
+            event.register(sk.realms.economy.content.ExchangeContent.EXCHANGE_MENU.get(), ExchangeScreen::new);
+            event.register(sk.realms.economy.content.ExchangeContent.BROKER_MENU.get(), ExchangeScreen::new);
+            sk.realms.economy.content.FinanceContent.MENU.values().forEach(m -> event.register(m.get(), FinanceScreen::create));
+            sk.realms.economy.content.CommerceContent.MENU.values().forEach(m -> event.register(m.get(), CommerceScreen::create));
+            sk.realms.economy.content.PowerContent.MENU.values().forEach(m -> event.register(m.get(), PowerScreen::create));
+            sk.realms.economy.content.CapitalContent.MENU.values().forEach(m -> event.register(m.get(), CapitalScreen::create));
         });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }

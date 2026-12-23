@@ -3,8 +3,8 @@
 Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- Aktuálne: **Economy (MAGNÁT)** – Fáza 1: míľniky 1–2 (peniaze, banka), Firmy (docs/economy/24), mena € (docs/economy/25) a míľnik 3 (trh v meste, trhovisko, mestská nástenka, docs/economy/27) v main; NPC ekonomika čaká na schválenie; potom banka hráča (firma typu BANK). Od 21.12. mena **€ bez krytia, bankovky 1/10/100 €, žiadne mince**, ceny v celých eurách. Budova CB odložená (pokladňa CB ostáva blokom). Koncept burzy a fondov schválený (docs/economy/22), implementácia neskôr. Ďalšie míľniky len podľa zadania zakladateľa.
-- **Civilization** (mod `realms_civilization`, `civilization/`): míľnik C1 Založenie osady hotový, čaká na schválenie ([docs/civilization/12](docs/civilization/12-milnik-c1-osada.md)). Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
+- Aktuálne: **Economy (MAGNÁT)** – **Fáza 2, míľnik 1** (burza, 5 fondov, investičná spoločnosť, firmy na burze, zmena formy, docs/economy/30) v main; **míľnik 2** (poisťovňa, holding, úverový register s úvermi, obchod medzi mestami, docs/economy/31) v main. **Míľnik 3** (predajňa, trhovisko hráča, udalosti, dodávka vopred, zmluvný stôl, docs/economy/33) v main. **Míľnik 4** (noviny, magnáti, prevzatie firiem, šachový stôl, cisárska pečať, docs/economy/34) v main. **Míľnik 5** (private equity, hedge, infraštruktúra, dlhopisy, nebankovka, exekútor, audítor, stopy po podvodoch, docs/economy/35) v main. Fáza 1 hotová: míľniky 1–2 (peniaze, banka), Firmy (docs/economy/24), mena € (docs/economy/25) a míľnik 3 (trh v meste, trhovisko, mestská nástenka, docs/economy/27) a NPC ekonomika (docs/economy/26) v main; banka hráča (docs/economy/29) tiež. Od 21.12. mena **€ bez krytia, bankovky 1/10/100 €, žiadne mince**, ceny v celých eurách. Budova CB odložená (pokladňa CB ostáva blokom). Ďalšie míľniky len podľa zadania zakladateľa.
+- **Civilization** (mod `realms_civilization`, `civilization/`): C1 Založenie osady v PR 13 (docs/civilization/12), koncept celého modu v docs/civilization/13; nové funkcie až po schválení konceptu. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
@@ -25,6 +25,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest). Zakladateľ schvaľuje vizuál a mechaniky cez artefakt so skutočnými screenshotmi z hry (`docs/dev/review-workflow.md`, `tools/review/`), v hre testuje len hrateľné míľniky. Žiadna samostatná review aplikácia.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
 - Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh).
+- **UI je povinne jednotné**: každá obrazovka dedí zo spoločného rámca `economy/.../client/ui/` (dnes `FramedScreen`), vzhľad sa mení len tam. Žiadne vlastné pozadia/tlačidlá na obrazovke, žiadne výbery šípkami. Pravidlá a zvolený smer: `docs/economy/28-ui-system.md`.
 - Výstup Gradle skracuje hook na 80 riadkov a vypíše `[trim-build] gradle exit code`; plný log `/tmp/realms-gradle-last.log` čítaj len cez grep/tail.
 - Externé nástroje len pripnuté verzie s overenou licenciou. Žiadne tajné kľúče v repozitári.
 

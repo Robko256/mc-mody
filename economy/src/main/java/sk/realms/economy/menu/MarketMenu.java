@@ -27,13 +27,15 @@ import sk.realms.economy.world.MarketService;
  */
 public class MarketMenu extends AbstractContainerMenu {
     public static final int BUTTON_COLLECT = 1;
+    /** Otvorí dodávky vopred. */
+    public static final int BUTTON_FORWARD = 2;
     /** Výber tovaru: 100 + poradie v katalógu. */
     public static final int BUTTON_SELECT = 100;
     /** Zrušenie objednávky: 200 + poradie v zozname „moje objednávky“ (ako ho naposledy poslal server). */
     public static final int BUTTON_CANCEL = 200;
 
-    public static final int INVENTORY_X = 44;
-    public static final int INVENTORY_Y = 164;
+    public static final int INVENTORY_X = 217;
+    public static final int INVENTORY_Y = 118;
 
     private final ContainerLevelAccess access;
     private final Player player;
@@ -54,6 +56,9 @@ public class MarketMenu extends AbstractContainerMenu {
         addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
     }
 
+    /** Miesto stánku; prázdne = okno bez bloku. */
+    public String where() { return access.evaluate(sk.realms.economy.world.CommerceService::key).orElse(""); }
+
     public MarketSnapshot snapshot() { return snapshot; }
 
     public void applySnapshot(MarketSnapshot snapshot) { this.snapshot = snapshot; }
@@ -64,6 +69,10 @@ public class MarketMenu extends AbstractContainerMenu {
     public boolean clickMenuButton(Player clicker, int buttonId) {
         if (!(clicker instanceof ServerPlayer sp) || !stillValid(clicker)) return false;
         int goods = MarketService.rules().goods().size();
+        if (buttonId == BUTTON_FORWARD) {
+            access.execute((level, pos) -> CommerceMenu.open(sp, CommerceMenu.Kind.FORWARD, level, pos));
+            return true;
+        }
         if (buttonId >= BUTTON_SELECT && buttonId < BUTTON_SELECT + goods) {
             selected = buttonId - BUTTON_SELECT;
             lastOutcome = null;
@@ -128,7 +137,7 @@ public class MarketMenu extends AbstractContainerMenu {
         shownOrders = ids;
         EconomyService.Outcome o = lastOutcome;
         return new MarketSnapshot(containerId, EconomyService.day(sp.level().getServer()), EconomyService.account(sp).balance(), selected,
-                rules.feeBps(), goods, sellers, buyers, mine, rules.maxOrders(),
+                MarketService.ctx(sp).venue().city() ? rules.feeBps() : MarketService.ctx(sp).venue().feeBps(), goods, sellers, buyers, mine, rules.maxOrders(),
                 o == null ? "" : o.messageKey(), o == null ? 0 : o.amount(), o == null ? 0 : o.units(), o != null && o.ok());
     }
 

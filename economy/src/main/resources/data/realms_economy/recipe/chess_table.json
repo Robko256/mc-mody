@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "K": "minecraft:black_dye",
+    "P": "#minecraft:planks",
+    "L": "#minecraft:logs"
+  },
+  "pattern": [
+    "GKG",
+    "PPP",
+    " L "
+  ],
+  "result": {
+    "id": "realms_economy:chess_table"
+  }
+}

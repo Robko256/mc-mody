@@ -46,116 +46,116 @@
   "block:payment_terminal": "EC-B04",
   "item:payment_card": "EC-P04",
   "gui:bank_counter": "EC-GUI02",
-  "gui:bank_counter:widgets": [
-    "Zelená",
-    "Modrá",
-    "Bordová",
-    "Čierna",
-    "Zlatá",
-    "Strieborná",
-    "Vydať kartu",
-    "Vydať terminál",
-    "Suma na ohlásenie",
-    "Ohlásiť",
-    "Vyzdvihnúť",
-    "Zrušiť výber",
-    "Celý výpis"
-  ],
+  "gui:bank_counter:widgets": [],
   "gui:bank_counter:regions": [
     {
       "id": "A",
-      "name": "Karta zostatku a podmienky banky (limit bankomatu, poplatky)"
+      "name": "Hlavička: miesto, stav karty, účet"
     },
     {
       "id": "B",
-      "name": "Platobná karta: výber farby, vydanie a prefarbenie"
+      "name": "Záložky: Karta, Terminál, Veľký výber, Podmienky"
     },
     {
       "id": "C",
-      "name": "Platobný terminál pre obchodníka"
+      "name": "Karta: obrázok vo zvolenej farbe, vzorky farieb, vydanie"
     },
     {
       "id": "D",
-      "name": "Veľký výber ohlásený vopred (napísaná suma, vyzdvihnutie, zrušenie)"
+      "name": "Terminál: čo robí, cena, kúpa"
     },
     {
       "id": "E",
-      "name": "Výpis z účtu (krátky) a Celý výpis s posúvaním"
+      "name": "Veľký výber: napísaná suma, ohlásené výbery, vyzdvihnutie, zrušenie"
     },
     {
       "id": "F",
-      "name": "Správa o výsledku"
+      "name": "Podmienky banky: limity a poplatky"
     },
     {
       "id": "G",
-      "name": "Inventár hráča"
+      "name": "Hlavné tlačidlo záložky (mosadzné)"
+    },
+    {
+      "id": "H",
+      "name": "Správa o výsledku"
     }
   ],
   "gui:atm": "EC-GUI03",
-  "gui:atm:widgets": [
-    "Vložiť mince",
-    "Suma",
-    "Vybrať (napísaná suma)",
-    "Vložiť (napísaná suma)",
-    "Výber 10 zl.",
-    "Výber 20 zl.",
-    "Výber 50 zl.",
-    "Výber 100 zl.",
-    "Celý výpis"
-  ],
+  "gui:atm:widgets": [],
   "gui:atm:regions": [
     {
       "id": "A",
-      "name": "Zostatok a stav karty"
+      "name": "Hlavička: miesto, stav karty, účet"
     },
     {
       "id": "B",
-      "name": "Vklad mincí"
+      "name": "Záložky: Výber, Vklad, Výpis"
     },
     {
       "id": "C",
-      "name": "Suma: políčko na písanie, Vybrať / Vložiť a rýchly výber"
+      "name": "Výber: denný limit, suma, rýchle sumy"
     },
     {
       "id": "D",
-      "name": "Výpis z účtu (krátky) a tlačidlo Celý výpis s posúvaním"
+      "name": "Vklad: slot na mince, vklad z inventára"
     },
     {
       "id": "E",
-      "name": "Pomoc"
+      "name": "Výpis: zostatok, pohyby po stranách"
     },
     {
       "id": "F",
-      "name": "Správa o výsledku"
+      "name": "Hlavné tlačidlo záložky (mosadzné)"
     },
     {
       "id": "G",
-      "name": "Inventár hráča"
+      "name": "Správa o výsledku"
+    },
+    {
+      "id": "H",
+      "name": "Inventár hráča (len vo Vklade)"
     }
   ],
   "gui:payment_terminal": "EC-GUI04",
-  "gui:payment_terminal:widgets": [
-    "Cena",
-    "Nastaviť",
-    "Vynulovať",
-    "Zaplatiť kartou"
-  ],
+  "gui:payment_terminal:widgets": [],
   "gui:payment_terminal:regions": [
     {
       "id": "A",
-      "name": "Príjemca a číslo terminálu"
+      "name": "Hlavička"
     },
     {
       "id": "B",
-      "name": "Cena a poplatok banky"
+      "name": "Majiteľ: cena, poplatok, napísaná cena / Zákazník: príjemca a suma"
     },
     {
       "id": "C",
-      "name": "Napísaná cena (majiteľ) / platba kartou (zákazník)"
+      "name": "Hlavné tlačidlo: Nastaviť cenu / Zaplatiť kartou"
     },
     {
       "id": "D",
       "name": "Správa o výsledku"
+    }
+  ],
+  "gui:city": "EC-GUI08",
+  "gui:city:widgets": [
+    "Domácnosti",
+    "Banky",
+    "Firmy",
+    "Späť"
+  ],
+  "gui:city:regions": [
+    {
+      "id": "A",
+      "name": "Karty tried domácností (počet, práca, mzdy, výdavky, úspory)"
+    },
+    {
+      "id": "B",
+      "name": "Graf 30 dní (práca, potreby) / ako si ľudia vyberajú banku / tabuľka firiem"
+    },
+    {
+      "id": "C",
+      "name": "Veta vysvetlenia"
     }
   ],
   "block:company_registry": "EC-B05",
@@ -241,5 +241,139 @@
     }
   ],
   "mechanic:market": "EC-M05",
-  "mechanic:cb_rate": "EC-M06"
+  "mechanic:cb_rate": "EC-M06",
+  "block:player_bank_branch": "EC-B08",
+  "block:player_bank_atm": "EC-B09",
+  "gui:player_bank": "EC-GUI09",
+  "gui:player_bank:regions": [
+    {
+      "id": "A",
+      "name": "Záložky vlastníka: Prehľad, Produkty, Úvery, Peniaze, Klienti"
+    },
+    {
+      "id": "B",
+      "name": "Prehľad: rezervy, povinné rezervy, vklady, klienti, úvery, sieť"
+    },
+    {
+      "id": "C",
+      "name": "Produkty: 3 šablóny a 8 nastavení, úprava písanou hodnotou"
+    },
+    {
+      "id": "D",
+      "name": "Úvery: žiadosti nad limit automatu, detail, Schváliť/Zamietnuť"
+    },
+    {
+      "id": "E",
+      "name": "Peniaze: výber nad povinné minimum, vklad"
+    },
+    {
+      "id": "F",
+      "name": "Klienti / Môj účet: presun účtu do banky"
+    },
+    {
+      "id": "G",
+      "name": "Správa o výsledku"
+    }
+  ],
+  "gui:player_bank_atm": "EC-GUI10",
+  "block:exchange": "EC-B10",
+  "gui:exchange": "EC-GUI11",
+  "gui:exchange:regions": [
+    {
+      "id": "A",
+      "name": "Akcie: zoznam firiem, graf, výkaz, kúpa a predaj"
+    },
+    {
+      "id": "B",
+      "name": "Fondy: riziko, poplatky, vklad a výber"
+    },
+    {
+      "id": "C",
+      "name": "Portfólio: hodnota, zisk, rozloženie peňazí"
+    },
+    {
+      "id": "D",
+      "name": "Moja firma: podmienky, vstup na burzu, dividenda"
+    },
+    {
+      "id": "E",
+      "name": "Moje fondy: poplatky, zloženie, výber firiem"
+    },
+    {
+      "id": "F",
+      "name": "Správa o výsledku"
+    }
+  ],
+  "mechanic:exchange": "EC-M07",
+  "mechanic:funds": "EC-M08",
+  "mechanic:legal_form": "EC-M09",
+  "gui:broker_book": "EC-GUI12",
+  "gui:broker_book:regions": [
+    {
+      "id": "A",
+      "name": "Pokyn na akcie: odhad ceny a poplatok makléra"
+    },
+    {
+      "id": "B",
+      "name": "Výber makléra"
+    },
+    {
+      "id": "C",
+      "name": "Moje pokyny: čakajúce a vybavené"
+    }
+  ],
+  "item:broker_book": "EC-P05",
+  "mechanic:broker": "EC-M10",
+  "gui:insurance": "EC-GUI13",
+  "gui:holding": "EC-GUI14",
+  "gui:credit_register": "EC-GUI15",
+  "gui:loans": "EC-GUI16",
+  "gui:trade": "EC-GUI17",
+  "block:insurance_table": "EC-B11",
+  "block:holding_tree": "EC-B12",
+  "block:holding_portrait": "EC-B13",
+  "block:credit_register": "EC-B14",
+  "block:trade_board": "EC-B15",
+  "block:trade_cart": "EC-B16",
+  "block:trade_signpost": "EC-B17",
+  "block:insurance_plaque": "EC-B18",
+  "gui:shop": "EC-GUI18",
+  "gui:marketplace": "EC-GUI19",
+  "gui:forward": "EC-GUI20",
+  "gui:deal": "EC-GUI21",
+  "block:shop_counter": "EC-B19",
+  "block:market_gate": "EC-B20",
+  "block:contract_table": "EC-B21",
+  "gui:press": "EC-GUI22",
+  "gui:read": "EC-GUI23",
+  "gui:offer": "EC-GUI24",
+  "gui:chess": "EC-GUI25",
+  "gui:seal": "EC-GUI26",
+  "block:printing_press": "EC-B22",
+  "block:news_stand": "EC-B23",
+  "block:poster_board": "EC-B24",
+  "block:dovecote": "EC-B25",
+  "block:chess_table": "EC-B26",
+  "item:newspaper": "EC-P06",
+  "item:pigeon_message": "EC-P07",
+  "item:imperial_seal": "EC-P08",
+  "mechanic:press": "EC-M11",
+  "mechanic:magnates": "EC-M12",
+  "mechanic:takeover": "EC-M13",
+  "mechanic:seal": "EC-M14",
+  "gui:equity": "EC-GUI27",
+  "gui:hedge": "EC-GUI28",
+  "gui:infra": "EC-GUI29",
+  "gui:lender": "EC-GUI30",
+  "gui:bailiff": "EC-GUI31",
+  "gui:audit": "EC-GUI32",
+  "gui:service": "EC-GUI33",
+  "block:fund_hourglass": "EC-B27",
+  "block:fund_scales": "EC-B28",
+  "block:toll_gate": "EC-B29",
+  "block:office_desk": "EC-B30",
+  "block:bailiff_seal": "EC-B31",
+  "item:bond": "EC-P09",
+  "mechanic:bonds": "EC-M15",
+  "mechanic:traces": "EC-M16"
 }

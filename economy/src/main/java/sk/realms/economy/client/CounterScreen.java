@@ -2,47 +2,52 @@ package sk.realms.economy.client;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.client.ui.FramedScreen;
+import sk.realms.economy.client.ui.Skin;
+import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.UiButton;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.net.CounterSnapshot;
 
 /**
- * Obrazovka pokladne centrálnej banky: karta zostatku, vklad/výkup, výber hotovosti, výpis z účtu.
+ * Pokladňa centrálnej banky v knihe REALMS: vľavo zostatok a výpis, vpravo výkup (priehradka, ceny CB) a inventár.
  * Všetky čísla prichádzajú zo servera ({@link CounterSnapshot}); klient nič nepočíta.
  */
-public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
-    private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/central_bank_counter.png");
-    private static final int W = 248;
-    private static final int H = 246;
-    private static final int INK = 0xFF3A2614;
-    private static final int INK_SOFT = 0xFF6B5034;
-    private static final int GREEN = 0xFF2E6B2E;
-    private static final int RED = 0xFF8B2020;
-    private static final int BRASS = 0xFF8A6420;
-
-    private Button actionButton;
+public class CounterScreen extends FramedScreen<CounterMenu> {
+    private UiButton actionButton;
 
     public CounterScreen(CounterMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, W, H);
-        this.titleLabelX = 8;
-        this.titleLabelY = 6;
+        super(menu, inventory, title, true);
     }
 
     @Override
-    protected void init() {
-        super.init();
-        actionButton = addRenderableWidget(Button.builder(Component.translatable("realms_economy.counter.action"), b -> click(CounterMenu.BUTTON_INPUT))
-                .bounds(leftPos + 150, topPos + 16, 90, 20).build());
+    protected Skin skin() {
+        return Skin.BANK;
+    }
+
+    @Override
+    protected List<Component> tabs() {
+        return List.of();
+    }
+
+    @Override
+    protected boolean showsInventory(int tab) {
+        return true;
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        actionButton = button(Ui.RX0, 48, Ui.RX1 - Ui.RX0, 16, Component.translatable("realms_economy.counter.action"),
+                UiButton.Kind.PRIMARY, () -> click(CounterMenu.BUTTON_INPUT));
+        button(Ui.RX0, Ui.ACTION_Y, Ui.RX1 - Ui.RX0, Ui.ACTION_H, Component.translatable("realms_economy.counter.city"),
+                UiButton.Kind.SECONDARY, CityScreen::request);
         refreshButtons();
     }
 
@@ -68,32 +73,68 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0.0F, 0.0F, W, H, 256, 256);
+    protected Component subtitle() {
+        return Component.translatable("realms_economy.counter.subtitle");
+    }
+
+    @Override
+    protected Component heading() {
+        return Component.translatable("realms_economy.counter.heading");
+    }
+
+    @Override
+    protected List<Chip> chips() {
+        CounterSnapshot s = menu.snapshot();
+        if (s == null) return List.of();
+        return List.of(new Chip(Component.translatable("realms_economy.counter.day_rate", s.day(), percent(s.rateBps())), Ui.HEADER_TEXT));
+    }
+
+    @Override
+    protected Status status() {
+        CounterSnapshot s = menu.snapshot();
+        if (s == null) return new Status(Component.translatable("realms_economy.counter.loading"), true);
+        if (!s.messageKey().isEmpty()) {
+            return new Status(Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), s.messageOk());
+        }
+        return null;
+    }
+
+    @Override
+    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
         CounterSnapshot s = menu.snapshot();
         if (s == null) return;
         List<CounterSnapshot.Rate> rates = s.rates();
         for (int i = 0; i < rates.size() && i < 3; i++) {
             var item = BuiltInRegistries.ITEM.getValue(Identifier.parse(rates.get(i).item()));
-            graphics.item(new ItemStack(item), leftPos + 8 + i * 80, topPos + 68);
+            g.item(new ItemStack(item), Ui.RX0 + i * 59, 77);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int xm, int ym) {
-        graphics.text(font, title, titleLabelX, titleLabelY, INK, false);
+    protected void drawTab(GuiGraphicsExtractor g, int tab) {
         CounterSnapshot s = menu.snapshot();
-        if (s == null) {
-            graphics.text(font, Component.translatable("realms_economy.counter.loading"), 12, 30, INK_SOFT, false);
-            return;
+        if (s == null) return;
+        int lw = Ui.PAGE_W;
+        int rw = Ui.RX1 - Ui.RX0;
+        // Ľavá strana: zostatok a výpis z účtu.
+        Ui.label(g, font, Component.translatable("realms_economy.counter.balance"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
+        Ui.big(g, font, money(s.balance()), Ui.LX0, Ui.TOP + 10, lw, Ui.INK);
+        Ui.label(g, font, Component.translatable("realms_economy.counter.statement"), Ui.LX0, 90, lw, Ui.INK_SOFT);
+        Ui.rule(g, Ui.LX0, Ui.LX1, 99);
+        if (s.statement().isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.counter.statement_empty"), Ui.LX0, 104, lw, Ui.INK_SOFT);
+        int y = 104;
+        for (int i = 0; i < s.statement().size() && i < 8; i++) {
+            CounterSnapshot.Line line = s.statement().get(i);
+            TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
+            String amount = (line.net() > 0 ? "+" : "") + money(line.net());
+            Ui.text(g, font, Component.translatable("realms_economy.counter.statement_day", line.day()), Ui.LX0, y, 30, Ui.INK_SOFT);
+            Ui.text(g, font, Component.translatable(type.translationKey()), Ui.LX0 + 32, y, lw - 32 - Ui.width(font, amount) - 6, Ui.INK);
+            Ui.textRight(g, font, amount, Ui.LX1, y, line.net() >= 0 ? Ui.GREEN : Ui.RED);
+            y += Ui.LINE;
         }
-        // Karta zostatku
-        graphics.text(font, Component.translatable("realms_economy.counter.balance"), 12, 19, INK_SOFT, false);
-        graphics.text(font, Component.literal(money(s.balance())), 12, 31, INK, false);
-        graphics.text(font, Component.translatable("realms_economy.counter.day_rate", s.day(), percent(s.rateBps())), 12, 44, INK_SOFT, false);
+        Ui.wrap(g, font, Component.translatable("realms_economy.counter.cash_line"), Ui.LX0, 200, lw, Ui.INK_SOFT, 2);
 
-        // Vstup
+        // Pravá strana: priehradka a výkup CB.
         Component info = switch (s.inputKind()) {
             case CounterSnapshot.INPUT_COINS -> Component.translatable("realms_economy.counter.input_coins", money(s.inputAmount()));
             case CounterSnapshot.INPUT_SELL -> Component.translatable("realms_economy.counter.input_sell", s.inputUnits(), money(s.inputAmount()));
@@ -101,51 +142,17 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
             case CounterSnapshot.INPUT_REFUSED -> Component.translatable("realms_economy.counter.input_refused");
             default -> Component.translatable("realms_economy.counter.input_hint");
         };
-        text(graphics, info, 128, 42, 112, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? RED : INK_SOFT, false);
-
-        // Výkupné ceny CB
-        graphics.text(font, Component.translatable("realms_economy.counter.buyback_title"), 8, 58, BRASS, false);
+        Ui.wrap(g, font, info, Ui.RX0 + 24, Ui.RTOP + 2, rw - 24, s.inputKind() >= CounterSnapshot.INPUT_LIMIT ? Ui.RED : Ui.INK, 2);
+        Ui.label(g, font, Component.translatable("realms_economy.counter.buyback_title"), Ui.RX0, 66, rw, Ui.INK_SOFT);
         List<CounterSnapshot.Rate> rates = s.rates();
         for (int i = 0; i < rates.size() && i < 3; i++) {
             CounterSnapshot.Rate r = rates.get(i);
             Component line = r.remaining() > 0
                     ? Component.translatable("realms_economy.counter.rate", money(r.nextPrice()), r.remaining())
                     : Component.translatable("realms_economy.counter.rate_limit");
-            text(graphics, line, 26 + i * 80, 72, 60, r.remaining() > 0 ? INK : RED, false);
+            Ui.text(g, font, line, Ui.RX0 + i * 59, 94, 56, r.remaining() > 0 ? Ui.INK : Ui.RED);
         }
-
-        // Výpis z účtu
-        graphics.text(font, Component.translatable("realms_economy.counter.statement"), 8, 88, BRASS, false);
-        if (s.statement().isEmpty()) {
-            graphics.text(font, Component.translatable("realms_economy.counter.statement_empty"), 10, 100, INK_SOFT, false);
-        }
-        int y = 100;
-        for (CounterSnapshot.Line line : s.statement()) {
-            TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
-            graphics.text(font, Component.translatable("realms_economy.counter.statement_day", line.day()), 10, y, INK_SOFT, false);
-            graphics.text(font, Component.translatable(type.translationKey()), 34, y, INK, false);
-            String amount = (line.net() > 0 ? "+" : "") + money(line.net());
-            graphics.text(font, amount, 148 - font.width(amount), y, line.net() >= 0 ? GREEN : RED, false);
-            y += 10;
-        }
-
-        // Hotovosť je od míľnika 2 v Mestskej banke.
-        graphics.text(font, Component.translatable("realms_economy.counter.cash_title"), 158, 88, BRASS, false);
-        for (int i = 0; i < 4; i++) {
-            text(graphics, Component.translatable("realms_economy.counter.cash_hint." + i), 158, 100 + i * 11, 82, INK_SOFT, false);
-        }
-
-        // Výsledok poslednej akcie (len ľavý stĺpec – vpravo sú tlačidlá výberu)
-        if (!s.messageKey().isEmpty()) {
-            text(graphics, Component.translatable(s.messageKey(), money(s.messageAmount()), s.messageUnits()), 8, 150, 142, s.messageOk() ? GREEN : RED, false);
-        }
-    }
-
-    /** Text, ktorý sa nikdy nevykreslí mimo svojej oblasti: pri nedostatku miesta sa skráti s „…“. */
-    private void text(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color, boolean shadow) {
-        String s = text.getString();
-        if (font.width(s) > maxWidth) s = font.plainSubstrByWidth(s, maxWidth - font.width("…")) + "…";
-        graphics.text(font, s, x, y, color, shadow);
+        Ui.label(g, font, Component.translatable("realms_economy.ui.atm.inventory"), Ui.RX0, INVENTORY_TOP, rw, Ui.INK_SOFT);
     }
 
     /** 1234567 → „1 234 567 €“ (bežná medzera, vanilla font). */
@@ -159,7 +166,9 @@ public class CounterScreen extends AbstractContainerScreen<CounterMenu> {
         return I18n.get("realms_economy.currency", (amount < 0 ? "-" : "") + sb);
     }
 
+    /** Celé percentá bez desatín („20 %“), inak dve desatinné miesta. */
     static String percent(int bps) {
+        if (bps % 100 == 0) return bps / 100 + " %";
         return I18n.get("realms_economy.percent", bps / 100, String.format("%02d", bps % 100));
     }
 }

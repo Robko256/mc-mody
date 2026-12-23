@@ -6,6 +6,83 @@
 **Testy:** JUnit 11/11, GameTesty 8/8 (`./gradlew :civilization:runGameTestServer`), build OK.
 **Ďalší krok:** po schválení C2 (staviteľ a prvý dom zo skladu).
 
+## 2026-12-22 – Budova CB, návrh vzhľadu v3 (vetva `claude/project-thread-jdca0i`)
+**Stav:** len návrh, čaká na schválenie zakladateľa. Popis: [docs/economy/23](../economy/23-budova-cb.md).
+**Zmeny:** `tools/art/cb/` (nahrádza `cb_building.py`), scéna `cb`/`cbloop` v `ReviewCapture`. Do JAR-u nepribudli žiadne bloky.
+**Testy:** 22 snímok z hry bez chýb; FPS nemerané, v hre ručne netestované.
+**Ďalší krok:** po schválení vzhľadu vlastné bloky a automatické postavenie vo svete.
+
+## 2026-12-22 – Fáza 2, míľnik 5: veľké fondy a dlhy (vetva `claude/project-thread-0e7ie1`)
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #22). Pravidlá a predpoklady: [docs/economy/35](../economy/35-faza-2-milnik-5.md).
+**Zmeny:** jadro `capital/` (`FundBook`, `EquityBook`, `HedgeBook`, `InfraBook`, `BondBook`, `LenderBook`, `BailiffBook`, `AuditBook`, `TraceBook`), svet `world/CapitalService` + `CapitalSavedData`, `config/CapitalConfig` (`realms_economy-fondy.toml`), bloky `content/Capital*`, `SealBlock`, `net/Capital*`, obrazovky `client/CapitalScreen` → `Equity/Hedge/Infra/Lender/Bailiff/Audit/ServiceScreen`, `BondPages` v `ExchangeScreen`, mýto a cesta v `TradeScreen`, `CapitalRenderer`. Modely `tools/art/capital_models.py`, snímky `REVIEW_SCENE=m5` (`tools/review/m5_scene.py`).
+**Testy:** JUnit 169 a GameTesty 52/52 (6 nových `capital_*`) prešli, snímky SK aj EN po 34 bez chýb a bez skrátených textov. Ručne v hre netestované.
+**Pozor:** ceny sa neladili. Pre audit: hedge fond s nákladom väčším, než mesto za týždeň kúpi, ľahko prerobí.
+**Ďalší krok:** audit čísel celej Economy podľa zadania zakladateľa.
+
+## 2026-12-22 – Fáza 2, míľnik 4: noviny, magnáti, postavenie, cisárska pečať (vetva `claude/project-thread-0e7ie1`)
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #21). Pravidlá a predpoklady: [docs/economy/34](../economy/34-faza-2-milnik-4.md).
+**Zmeny:** jadro `power/` (`PressBook`, `NewsDesk`, `MagnateBook`, `StandingBook`, `SealBook`, `Numbers`, `Words`), svet `world/PowerService` + `PowerSavedData` + `MagnateVisits`, `config/PowerConfig` (`realms_economy-noviny.toml`), bloky a predmety `content/Power*`, `net/Power*`, obrazovky `client/PowerScreen` → `Press/Paper/Offer/Chess/SealScreen`, `Engraving`, `PressRenderer`, prevzatie v `ExchangeScreen`. Modely `tools/art/power_models.py`, snímky `REVIEW_SCENE=m4` (`tools/review/m4_scene.py`, spoločné pomôcky `scene_kit.py`).
+**Testy:** JUnit 156 a GameTesty 46/46 prešli, snímky SK aj EN po 38 bez chýb a bez skrátených textov. Ručne v hre netestované.
+**Pozor:** ceny sa neladili (neskorší audit). V ukážkovom svete Mestská banka po 35 dňoch prišla o rezervy; pre audit.
+**Ďalší krok:** schválenie náhľadu a zlúčenie; míľnik 5 (veľké fondy a dlhy) len po schválení zakladateľom.
+
+## 2026-12-22 – Fáza 2, míľnik 3: firmy a trh (vetva `claude/project-thread-0e7ie1`)
+**Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #20). Pravidlá a predpoklady: [docs/economy/33](../economy/33-faza-2-milnik-3.md), zadanie a návrhy míľnikov 4 a 5: [docs/economy/32](../economy/32-zvysok-economy-navrh.md), podvody pre všetky mody: [docs/02](../02-podvody-a-odhalenie.md).
+**Zmeny:** jadro `commerce/` (`ShopBook`, `PlaceBook`, `MarketEvents`, `ForwardBook`, `DealBook`, `CommerceRules`), `npc/Appeal` (výber predajne podľa 6 vlastností), svet `world/CommerceService` + `CommerceSavedData`, bloky `content/CommerceContent`, `net/Commerce*`, obrazovky `Shop/Marketplace/Forward/DealScreen`, `ShopRenderer` (predavač, zákazníci), udalosti v `MarketStallRenderer`, výnosy fondov a strop 20 % v `InvestMarket`, pevné poradie dennej dávky `EconomyService.advance`. `Ui.wrap` netrhá číslo od jednotky. Modely `tools/art/commerce_models.py`, snímky `REVIEW_SCENE=m3` (scéna `tools/review/m3_scene.py`).
+**Testy:** JUnit 138 a GameTesty (41/41, 6 nových `commerce_*`) prešli, snímky SK aj EN po 28 bez chýb a bez skrátených textov. Ručne v hre netestované.
+**Pozor:** ceny sa neladili (neskorší audit).
+**Ďalší krok:** schválenie náhľadu a zlúčenie, potom míľnik 4 (noviny, magnáti, postavenie na trhu), ak ho zakladateľ schváli.
+
+## 2026-12-22 – Fáza 2, míľnik 2: poisťovňa, holding, úverový register, obchod medzi mestami (vetva `claude/project-thread-7zp3uq`)
+**Stav:** návrhy schválené zakladateľom, celý míľnik naprogramovaný; prvý náhľad zakladateľ vrátil (neviditeľná obhliadka, mapa pre 150 domov, osekaná grafika), prerobené, druhý náhľad schválený 22. 12. 20:05, zlúčené do main (PR #19). Pravidlá a predpoklady: [docs/economy/31](../economy/31-faza-2-milnik-2.md).
+**Zmeny:** jadro `finance/` (`InsuranceBook`, `HoldingBook`, `CreditBook`, `TradeBook`), svet `world/FinanceService` + `FinanceWorld` + `FinanceSavedData`, bloky `content/FinancePanel` a spol., `menu/FinanceMenu`, `net/FinanceRequest`/`FinanceSnapshot`, obrazovky `client/FinanceScreen` → `InsuranceScreen`, `HoldingScreen`, `RegisterScreen`, `LoanScreen`, `TradeScreen`, `FinanceSignRenderer`, `SurveyRenderer`, `ui/TownMap`, `ui/HousePicture`. `LongText` opravil stratu stavu pri JSON nad 65 535 bajtov (burza aj financie). Úvery sa otvárajú z prepážky banky. Modely `tools/art/finance_models.py`. Snímky `REVIEW_SCENE=m2` (scéna `tools/review/m2_scene.py`).
+**Testy:** JUnit 118/118, GameTesty 35/35 (8 nových `finance_*`), build OK, snímky `REVIEW_SCENE=m2` SK aj EN po 36 bez chýb a bez skrátených textov. Ručne v hre netestované.
+**Pozor:** ceny sa neladili (neskorší audit). Obsah zničenej truhlice poisťovňa nehradí.
+**Ďalší krok:** zvyšok Fázy 2 podľa zadania.
+
+## 2026-12-22 – NPC klienti investičných spoločností (vetva `claude/project-thread-e6nnt9`)
+**Stav:** hotové a otestované automaticky, čaká na schválenie zakladateľa. PR #17 (burza, fondy, makléri) schválený a zlúčený do main. Pravidlá: [docs/economy/30](../economy/30-faza-2.md), odsek Domácnosti ako klienti.
+**Zmeny:** `invest/NpcInvestors` (týždenná dávka), `InvestMarket` (počet klientov, zárobok za 7 dní, `npcOrder`), `InvestRules.npcInvestBps` + `funds.npc_invest_bps`, v záložke Moje fondy počet klientov a poplatky za 7 dní.
+**Testy:** JUnit 100/100, GameTesty 27/27. Simulácia 168 dní: zamestnanosť 62,0 % (bez klientov 62,5 %), ceny rovnaké.
+**Pozor:** mesto s 200 domácnosťami dá vo všetkých fondoch asi 57 000 až 85 000 €, spoločnosť na nich zarobí rádovo desiatky eur týždenne. Preto zakladateľ 22.12. znížil imanie investičnej spoločnosti na 50 000 € a licenciu na 5 000 €.
+**Ďalší krok:** schválenie; návrhy míľnika 2 robí samostatné vlákno.
+
+## 2026-12-22 – Fáza 2, míľnik 1: burza, fondy, zmena právnej formy (vetva `claude/project-thread-e6nnt9`)
+**Stav:** schválené zakladateľom 22.12. a zlúčené do main (PR #17). Rozhodnutia, predpoklady a vynechané veci: [docs/economy/30](../economy/30-faza-2.md).
+**Zmeny:** balík `invest/` (`InvestMarket` = burza a fondy v jednej dennej dávke po NPC), `world/InvestService` + `InvestSavedData` (JSON v `invest.dat`), `config/BurzaConfig`, kurzová tabuľa 5×3 `ExchangeBlock` (základ `PanelBlock` spoločný s nástenkou, údaje `ExchangeBlockEntity`, kreslí `ExchangeBoardRenderer`), maklérska kniha `BrokerBookItem` a pokyny `BrokerOrder`, `ExchangeContent`, `menu/ExchangeMenu`, `net/ExchangeRequest`/`ExchangeSnapshot`, `client/ExchangeScreen`, `Skin.EXCHANGE`; `CompanyRegistry.changeForm/raiseCapital/profits/setListed` a tlačidlá v registri (Údaje); `NpcEconomy.setDemandShock`; tretia záložka nástenky (správy z burzy). Nové TxType `SHARE_TRADE`, `FUND_*`, `LISTING_FEE`. Modely `tools/art/exchange_models.py`.
+**Testy:** JUnit 97/97 (nový `InvestMarketTest` 13), GameTesty 27/27 (nové `exchange_trade`, `exchange_listing`, `exchange_save_reload`, `exchange_broker_book`), build OK, snímky `REVIEW_SCENE=burza` SK aj EN po 23 bez chýb a bez skrátených textov.
+**Ďalší krok:** schválenie náhľadu a zlúčenie; potom míľnik 2 Fázy 2 (poisťovňa, holding, úverový register, obchod medzi mestami).
+
+## 2026-12-21 – Fáza 1, bod 4: banka hráča (vetva `claude/project-thread-l6olt0`)
+**Stav:** hotové a otestované automaticky, snímky SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/29](../economy/29-banka-hraca.md). Vetva obsahuje PR 7 (NPC) a UI Kniha (vetva 6i1iq0).
+**Zmeny:** `npc/BankProducts`, `LoanRequest`, rozšírené `NpcBank`/`NpcEconomy` (banka hráča, produkty, automat úverov, refinancovanie firiem, dohľad CB), `world/PlayerBankService` + `PlayerBankNet`, payloady `PlayerBankSnapshot`/`PlayerBankRequest`, bloky `PlayerBankBranchBlock`/`PlayerBankAtmBlock` + `BankLinkBlockEntity`, `client/PlayerBankScreen`, viac bánk v `EconomyState` (domovská banka hráča, schéma 5), TxType `INTERBANK`, `CompanyRegistry.setWithdrawFloor`. Drobné zásahy do `BankMenu`/`BankScreen` (banka siete bloku). Scéna snímok `REVIEW_SCENE=pbank`.
+**Testy:** JUnit 85/85 (`PlayerBankTest` 10), GameTesty 23/23, snímky SK/EN 13+13 bez skrátených textov.
+**Ďalší krok:** schválenie náhľadu; potom Fáza 1 Economy hotová – burza a fondy (docs/economy/22) podľa zadania.
+
+## 2026-12-21 – UI Kniha na všetkých obrazovkách Economy (PR #12, vetva `claude/project-thread-6i1iq0`)
+**Stav:** Šimon zvolil smer „Hlavná kniha“ a písmo Kniha 3 (Texturina, Vollkorn, Tiny5; OFL). Rámec `client/ui/` (FramedScreen, Ui, UiButton, `Ui.book`) a všetky obrazovky prenesené: bankomat, prepážka, terminál, register firiem, pokladňa CB, trhovisko (stužky Obchod / Moje objednávky, 13 tovarov naraz), nástenka (13 riadkov, graf vpravo), Ekonomika mesta. Polia bez tieňa. Pravidlá a popis: [docs/economy/28](../economy/28-ui-system.md). Čaká na schválenie náhľadu https://claude.ai/artifact/L6bp8ChVV99ciuEbFRBLfx.
+**Testy:** build OK, GameTesty 22/22, snímky SK/EN (scény default 93, firmy 21, npc 4) bez chýb a bez skrátených textov.
+**Potom (21.12. odpoludnia):** písmo zmenené na Source Serif 4 + štítky písmom Minecraftu (Kniha 3 bola v hre nečitateľná), každé miesto má vlastný `Skin` (banka, bankomat, terminál, nástenka, trhovisko, mesto, kniha), všetky grafy čiarové (`Ui.lineChart`). Šimon schválil 16:46, PR 12 zlúčený do main.
+**Ďalší krok:** PR 15 (banka hráča) zlúčiť s main a dokončiť.
+
+## 2026-12-21 – NPC ekonomika: napojenie na Firmy a cenník (PR #7)
+**Stav:** main (PR 6 Firmy) zlúčený do vetvy; NPC firmy zapísané v registri cez `registerNpc` (a.s./s.r.o., `OwnerKind.NPC`), účty registra, zánik = `close`; spoločné TxType (WAGE, LOAN, LOAN_REPAYMENT, INTEREST, DIVIDEND, COMPANY_CAPITAL). Cenník v reálnych eurách schválený: mzdy 80/150/400 €, ceny NPC v celých eurách (`priceStepCenti`), NPC_SEED 575 000 € (s pokladnicou 25 000 € = dotácia 600 000 €). Banky pri nízkych rezervách zvyšujú úrok (oprava samovoľného krachu). Tabuľka firiem upravená pre väčšie čísla.
+**Testy:** JUnit 62/62 (+ register NPC firiem), GameTesty 17/17, snímky SK/EN bez prekrytí. Lokálne configy `run*/config/realms_economy-npc.toml` treba zmazať, inak držia staré mzdy.
+Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRules.wagePeriodDays = 7`, záväzok `NpcFirm.wagesOwed`, rozpočet domácnosti do výplaty). JUnit 63/63, GameTesty 17/17.
+**Ďalší krok:** schválenie PR 7 a intervalu miezd zakladateľom.
+
+## 2026-12-21 – NPC ekonomika, 2. kolo (PR #7)
+**Stav:** zapracované 4 rozhodnutia zakladateľa (docs/economy/26): postupný krach firiem aj zakladajúcich (stupne 1–3, udalosti), dividendy podľa podielov vlastníkov, úvery z vkladov s povinnými rezervami (úverový účet `bank:<id>:credit`, `Ledger.openCreditAccount`), panika/run, núdzový úver CB, krach banky s prevzatím. Dotácia mesta čaká na cenník (vlákno trhu). UI redizajn rieši samostatné vlákno.
+**Testy:** JUnit 50/50 (NpcEconomyTest 11: + úver tvorí peniaze, run a krach Kupeckej banky / záchrana Mestskej, dividendy vlastníkom, stupne krachu), GameTesty 14/14, build OK. Simulácia 720 dní bez zásahu: stabilná, žiadny krach.
+**Ďalší krok:** napojiť mzdy a ceny NPC na cenník cez `MarketPort`; po PR 6 registerNpc a spoločné TxType.
+
+## 2026-12-21 – Fáza 1: NPC ekonomika (vetva `claude/project-thread-e5yn90`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN. Čaká na schválenie zakladateľa. Rozhodnutia a návrhy: [docs/economy/26](../economy/26-milnik-npc-ekonomika.md).
+**Zmeny:** balík `npc/` (12 skupín domácností, Kupecká banka, 8 NPC firiem z konceptu burzy, denná a 7-dňová dávka, rozhrania `MarketPort`, `BankOffer`, dočasné `FirmRecord`), `world/NpcSavedData` + `NpcCodecs` (samostatný súbor), `config/NpcConfig` (`realms_economy-npc.toml`), `world/NpcService` (dávka po CB a banke), obrazovka `client/CityScreen` + payloady `CityRequest`/`CitySnapshot`, tlačidlo „Ekonomika mesta“ v pokladni CB, TxType `NPC_*`, scéna snímok `REVIEW_SCENE=npc`.
+**Testy:** JUnit 47/47 (nové `NpcEconomyTest` 8: súčet = 0, rok stability, presun vkladov, trhový index, vznik a krach firmy, uloženie), GameTesty 14/14 (nový `npc_city_economy`), build OK.
+**Ďalší krok:** po zlúčení PR 6 napojiť NPC firmy na register firiem a spoločné TxType; trh napojiť cez `MarketPort`.
+
+
 ## 2026-12-21 – Fáza 1, míľnik 3: trh v meste, trhovisko, mestská nástenka (vetva `claude/project-thread-vm5jx5`)
 **Stav:** schválené zakladateľom 21.12. a zlúčené do main (PR #8), vrátane cenníka v celých eurách, dotácie mesta 600 000 €, smaragdu ako 13. tovaru a bankoviek € ([návod na test](test-milnik-3.md)). Rozhodnutia a návrhy: [docs/economy/27](../economy/27-milnik-3-trh.md). Míľnik 2 bol schválený a zlúčený (PR #2–#4).
 **Implementované:** `core/CityMarket` – 12 tovarov (config `market.goods`), cena mesta podľa zásoby (pružnosť, rozpätie predaj/kúpa), denná dávka (spotreba obyvateľov, dodávka NPC, návrat k rovnováhe), trhovisko hráčov: okamžitý nákup/predaj (najlepšia ponuka z knihy alebo od mesta), objednávky s limitom ceny (peniaze/tovar v úschove, vypršanie po 7 dňoch, max 10), poplatok 1 % platí predávajúci do pokladnice mesta, sklad trhoviska (kúpený tovar čaká, vyzdvihnutie). Pokladnica mesta `city:city` (rovnaký účet ako firmy v PR #6) si pri nedostatku požičia od CB do limitu 20 000, prebytok nad rozpočet spláca. Sadzba CB raz za 7 dní podľa inflácie košíka cien (`RateRules`). Bloky Trhovisko a Mestská nástenka (dvojbloky, recepty), obrazovka trhu a nástenka (cenník s grafom 14 dní, sadzba CB s vysvetlením a indexom košíka). Udalosti `market_daily`, `market_order_expired`, `cb_rate` pre nástenku/noviny. Schéma uloženia 3.

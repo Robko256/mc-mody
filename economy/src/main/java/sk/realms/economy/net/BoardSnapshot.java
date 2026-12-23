@@ -14,9 +14,13 @@ import sk.realms.economy.RealmsEconomy;
  */
 public record BoardSnapshot(int containerId, long day, List<MarketSnapshot.Good> goods, List<List<Long>> history,
                             int rateBps, int previousRateBps, long rateDay, long inflationBps, int targetBps, int periodDays,
-                            List<Long> basket, List<Rate> rates) implements CustomPacketPayload {
+                            List<Long> basket, List<Rate> rates, List<News> news) implements CustomPacketPayload {
 
     public record Rate(long day, int rateBps, long inflationBps) {
+    }
+
+    /** Správa z burzy: typ udalosti a údaje pre vetu (meno alebo sektor, suma, varianta textu). */
+    public record News(long day, String type, String subject, long amount, int variant) {
     }
 
     public static final Type<BoardSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "board_snapshot"));
@@ -54,6 +58,14 @@ public record BoardSnapshot(int containerId, long day, List<MarketSnapshot.Good>
             buf.writeVarInt(r.rateBps);
             buf.writeLong(r.inflationBps);
         }
+        buf.writeVarInt(s.news.size());
+        for (News n : s.news) {
+            buf.writeVarLong(n.day);
+            buf.writeUtf(n.type, 64);
+            buf.writeUtf(n.subject, 64);
+            buf.writeLong(n.amount);
+            buf.writeVarInt(n.variant);
+        }
     }
 
     private static BoardSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -75,7 +87,10 @@ public record BoardSnapshot(int containerId, long day, List<MarketSnapshot.Good>
         int r = Math.min(buf.readVarInt(), 64);
         List<Rate> rates = new ArrayList<>();
         for (int i = 0; i < r; i++) rates.add(new Rate(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
-        return new BoardSnapshot(id, day, goods, history, rate, prev, rateDay, infl, target, period, basket, rates);
+        int m = Math.min(buf.readVarInt(), 32);
+        List<News> news = new ArrayList<>();
+        for (int i = 0; i < m; i++) news.add(new News(buf.readVarLong(), buf.readUtf(64), buf.readUtf(64), buf.readLong(), buf.readVarInt()));
+        return new BoardSnapshot(id, day, goods, history, rate, prev, rateDay, infl, target, period, basket, rates, news);
     }
 
     @Override
