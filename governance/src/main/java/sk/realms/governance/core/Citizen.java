@@ -12,5 +12,8 @@ public final class Citizen {
     /** Hlas v najbližších voľbách do rady a hlavy štátu; −1 = nevybral si a hlasuje za vlastnú stranu. */
     public int vote = -1, headVote = -1;
 
+    /** Do ktorého dňa platí zákaz úradu a zákaz podnikania; 0 = žiadny. */
+    public long officeBan, businessBan;
+
     public boolean citizen() { return since >= 0; }
 }

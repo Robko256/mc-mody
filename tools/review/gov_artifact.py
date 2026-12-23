@@ -11,9 +11,10 @@ from pathlib import Path
 from PIL import Image
 
 SECTIONS = [
-    ("politika", "Politika (nové)", ["gui/strana_nova", "gui/strany", "gui/kampan", "gui/vysledky", "gui/vysledky_hlava", "gui/vlada", "gui/zakony", "gui/zakon_vysledok", "gui/obcania", "gui/ustava_volby", "block/ballot_box"]),
+    ("financie", "Dane, rozpočet a súd (nové)", ["gui/pokladnica", "gui/dane", "gui/dane_pravidla", "gui/rozpocet", "gui/sud_spory", "gui/sud_zaloba", "gui/sud_caka", "gui/imperator", "block/treasury"]),
+    ("politika", "Politika", ["gui/strana_nova", "gui/strany", "gui/kampan", "gui/vysledky", "gui/vysledky_hlava", "gui/vlada", "gui/zakony", "gui/zakon_vysledok", "gui/obcania", "gui/ustava_volby", "block/ballot_box"]),
     ("zalozenie", "Založenie štátu", ["gui/zalozenie_vlada", "gui/zalozenie_system", "gui/zalozenie_vlajka", "gui/zalozenie_zhrnutie"]),
-    ("sprava", "Správa štátu", ["gui/stat", "gui/ustava", "gui/ustava_forma", "gui/rada", "gui/rada_vysledok", "gui/urady", "gui/sud", "gui/vlajka"]),
+    ("sprava", "Správa štátu", ["gui/stat", "gui/ustava", "gui/ustava_forma", "gui/rada", "gui/rada_vysledok", "gui/urady", "gui/vlajka"]),
     ("bloky", "Bloky a predmety", ["block/state_desk", "block/judge_bench", "block/charter_stand", "block/state_flag", "inventory"]),
 ]
 STYLE = """

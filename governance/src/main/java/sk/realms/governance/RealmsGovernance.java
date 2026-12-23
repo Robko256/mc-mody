@@ -21,7 +21,7 @@ import sk.realms.governance.dev.GovGameTests;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.world.GovService;
 
-/** Vstupný bod modu REALMS Governance. G1: štát, ústava, úrady, súd a vlajka (docs/governance/04); G2: občania, strany, voľby, vláda a zákony (05). */
+/** Vstupný bod modu REALMS Governance. G1: štát, ústava, úrady, súd a vlajka (docs/governance/04); G2: občania, strany, voľby, vláda a zákony (05); G3: dane, rozpočet a súd (06). */
 @Mod(RealmsGovernance.MODID)
 public final class RealmsGovernance {
     public static final String MODID = "realms_governance";

@@ -12,11 +12,13 @@ T = {
     "block.realms_governance.charter_stand": ("Stojan s ústavou", "Constitution Stand"),
     "block.realms_governance.ballot_box": ("Volebná urna", "Ballot Box"),
     "block.realms_governance.state_flag": ("Štátna vlajka", "State Flag"),
+    "block.realms_governance.treasury": ("Štátna pokladnica", "State Treasury"),
     "item.realms_governance.state_seal": ("Štátna pečať", "State Seal"),
     "container.realms_governance.desk": ("Štátny stôl", "State Desk"),
     "container.realms_governance.court": ("Sudcovský stolec", "Judge's Bench"),
     "container.realms_governance.charter": ("Stojan s ústavou", "Constitution Stand"),
     "container.realms_governance.ballot": ("Politika", "Politics"),
+    "container.realms_governance.treasury": ("Financie štátu", "State Finances"),
     "container.realms_governance.seal": ("Štátna pečať", "State Seal"),
 }
 def put(prefix, table):
@@ -199,7 +201,7 @@ put("done.", {"citizen": ("Si občan štátu.", "You are a citizen."), "party": 
     "flag": ("Vlajka je vyvesená.", "The flag is raised."), "amend": ("Nová ústava platí.", "The new charter is in force."), "chancellor": ("Kancelár je v úrade.", "The chancellor is in office."),
     "judge": ("Sudca je v úrade.", "The judge is in office."), "withdraw": ("Návrh je stiahnutý.", "The motion is withdrawn."), "force": ("Návrh je presadený.", "The motion is forced through.")})
 put("", {
-    "to_politics": ("Strany, voľby a zákony", "Parties, elections, laws"), "to_state": ("Správa štátu", "State administration"), "sure": ("Naozaj?", "Really?"),
+    "to_politics": ("Politika", "Politics"), "to_state": ("Správa štátu", "Administration"), "to_finance": ("Financie", "Finances"), "sure": ("Naozaj?", "Really?"),
     "articles.politics": ("Ďalej: systém, voľby a občania", "Next: system, elections, citizens"), "articles.power": ("Späť: rozdelenie moci", "Back: who holds power"),
     "seating": ("Zloženie rady", "Council seats"), "suffrage": ("Kto volí", "Who votes"), "wait": ("Občianstvo po", "Citizenship after"), "age": ("Vek voliča", "Voting age"), "years": ("%s rokov", "%s years"),
     "term": ("Voľby každých", "Elections every"), "threshold": ("Hranica do rady", "Entry threshold"), "initiative": ("Návrhy NPC", "NPC motions"), "initiative.on": ("povolené", "allowed"), "initiative.off": ("vypnuté", "off"),
@@ -263,10 +265,79 @@ put("law.", {
     "ballot": ("Hlasovanie", "Voting"), "ballot.text": ("Či je vidno, kto koho volí.", "Whether votes can be seen."), "ballot.0": ("tajné", "secret"), "ballot.1": ("verejné", "public"),
     "ballot.0.text": ("Každý volí podľa seba.", "Everyone votes freely."), "ballot.1.text": ("Ľudia sa boja ukázať nesúhlas, preto vládne strany získajú viac hlasov.", "People fear to show dissent, so governing parties gain votes."),
 })
+# ---------------------------------------------------------------- G3: financie, súd, Political Imperator
+put("tab.", {"treasury": ("Príjmy", "Income"), "taxes": ("Dane", "Taxes"), "budget": ("Rozpočet", "Budget"), "court": ("Súd", "Court"), "imperator": ("Imperátor", "Imperator")})
+put("tax.", {
+    "income": ("Daň z príjmu", "Income tax"), "profit": ("Daň zo zisku", "Profit tax"), "sales": ("Daň z predaja", "Sales tax"), "land": ("Daň z pozemkov", "Land tax"),
+    "income.text": ("Strhne sa každý deň zo mzdy, podielov na zisku a úrokov. Platia ju obyvatelia aj hráči.", "Taken daily from wages, dividends and interest. Paid by residents and players."),
+    "profit.text": ("Firmy ju platia raz za 7 dní zo zisku. Kto je v strate, neplatí nič.", "Companies pay it every 7 days from profit. Those at a loss pay nothing."),
+    "sales.text": ("Firmy ju pridajú k cenám, takže ju zaplatí každý, kto nakupuje.", "Companies add it to prices, so every shopper pays it."),
+    "land.text": ("Raz za 7 dní z hodnoty domov a podnikov. Chudobní ju neplatia, bohatí najviac.", "Every 7 days from the value of homes and businesses. The poor are exempt, the rich pay most."),
+    "valid": ("platí dnes", "in force"), "change": ("namiesto %s %%", "instead of %s%%"), "effect": ("Čo to spraví", "What it does"), "mood": ("Dane v nálade ľudí", "Taxes in the mood"), "hidden": ("Zatajená daň", "Hidden tax"),
+    "brought": ("Vynieslo za 7 dní", "Raised in 7 days"), "rules": ("Pravidlá daní", "Tax rules"), "enact": ("Zmeniť daň", "Change the tax"), "propose": ("Navrhnúť daň", "Propose the tax"), "today": ("Dnešná sadzba", "Current rate")})
+put("spend.", {
+    "welfare": ("Sociálne dávky", "Welfare"), "services": ("Školy a lekári", "Schools, doctors"), "works": ("Stavby a cesty", "Public works"), "support": ("Pomoc firmám", "Aid to firms"), "order": ("Stráže a úrady", "Guards, offices"),
+    "welfare.text": ("Peniaze dostanú najchudobnejšie domácnosti a hneď ich minú na jedlo.", "The poorest households get the money and spend it on food at once."),
+    "services.text": ("Platy učiteľov a lekárov. Ľudí poteší zo všetkého najviac.", "Wages of teachers and doctors. Pleases people the most."),
+    "works.text": ("Zákazky pre remeselné firmy, teda aj práca pre ich ľudí.", "Contracts for craft companies, and so jobs for their people."),
+    "support.text": ("Peniaze pre tri najslabšie firmy v meste, aby neskrachovali.", "Money for the three weakest companies so they do not go under."),
+    "order.text": ("Stráže a výber daní. Čím viac dostanú, tým menej daní sa zatají a tým viac podvodov skončí na súde.", "Guards and tax collectors. The more they get, the less tax is hidden and the more frauds end in court.")})
+put("budget.", {"rest": ("Ostane v pokladnici", "Kept in the treasury"), "over": ("Rozdal si navyše", "Over the limit"), "income": ("Priemerný denný príjem", "Average daily income"), "share": ("Z toho každý deň", "Of that every day"),
+    "mood": ("Služby v nálade ľudí", "Services in the mood"), "enact": ("Zmeniť rozpočet", "Change the budget"), "propose": ("Navrhnúť rozpočet", "Propose the budget")})
+put("treasury.", {"in": ("Príjem za 7 dní", "Income in 7 days"), "out": ("Výdavky za 7 dní", "Spending in 7 days"), "other": ("Pokuty a poplatky", "Fines and fees"), "chart": ("Príjem a výdavky, 28 dní", "Income and spending, 28 days"),
+    "evasion": ("Zatajené dane", "Hidden taxes"), "hoard": ("Peniaze mesta v pokladnici", "City money held here"), "debt": ("Tvoj dlh", "Your debt"), "give": ("Vložiť", "Deposit"),
+    "warning": ("V pokladnici leží priveľa peňazí. Mestu chýbajú, preto ľudia menej nakupujú a firmy krachujú. Pridaj do rozpočtu.", "Too much money lies in the treasury. The city lacks it, so people buy less and companies fail. Raise the budget."),
+    "text": ("Čo rozpočet nerozdelí, ostane tu. Do pokladnice môže prispieť každý.", "Whatever the budget does not spend stays here. Anyone may contribute."),
+    "no_city": ("Dane mesta vyberá najstarší štát. Tento štát žije z vkladov.", "The oldest state collects the city's taxes. This state lives on deposits.")})
+put("", {"money.open": ("Hlasuje sa. %s. Odhad súhlasu %s %%.", "Voting now. %s. Expected support %s%%."), "grant": ("Jednorazovo na tento účel", "One-off payment for this"), "grant.send": ("Poslať", "Send"),
+    "motion.tax": ("%s: %s %%", "%s: %s%%"), "motion.budget": ("Nový rozpočet", "New budget"), "mood.taxes": ("Dane", "Taxes"), "mood.services": ("Služby štátu", "Public services"),
+    "reason.taxes": ("vzťah k daniam", "views on taxes"), "reason.budget": ("na čo idú peniaze", "where the money goes"),
+    "pardon": ("Udeliť milosť", "Grant a pardon"), "who.debt": ("dlh %s", "owes %s"), "who.banned": ("zákaz", "banned"),
+    "court.text": ("Hráč môže žiadať späť peniaze, ktoré inému zaplatil. Dôkazom je účtovná kniha. O tri dni rozhodne sudca podľa dôkazov, svojich schopností a poctivosti.", "A player may claim back money paid to another. The ledger is the evidence. After three days the judge decides by evidence, skill and honesty.")})
+put("suits.", {"none": ("Súd zatiaľ nič nerieši.", "The court has no cases yet.")})
+put("suit.", {
+    "refund": ("Vrátenie peňazí", "Refund"), "tax": ("Zatajené dane", "Hidden taxes"), "firms": ("Spor dvoch firiem", "Company dispute"), "upheld": ("vyhovené", "upheld"), "dismissed": ("zamietnuté", "dismissed"),
+    "new": ("Podať žalobu", "File a suit"), "file": ("Podať, poplatok %s", "File, fee %s"), "plaintiff": ("Žaluje", "Plaintiff"), "defendant": ("Žalovaný", "Defendant"), "claim": ("Žiada", "Claim"), "evidence": ("Dôkazy", "Evidence"),
+    "answer": ("Odpoveď", "Answer"), "answer.firm": ("rozhodne súd", "up to the court"), "answer.none": ("mlčí", "silent"), "answer.yes": ("uznáva", "admits"), "answer.no": ("popiera", "denies"),
+    "admit": ("Uznať", "Admit"), "deny": ("Poprieť", "Deny"), "you": ("Žaloba smeruje na teba. Kto poprie, čo účtovná kniha jasne ukazuje, zaplatí aj pokutu.", "You are being sued. Denying what the ledger clearly shows costs an extra fine."),
+    "open": ("Sudca váži dôkazy a odpoveď žalovaného.", "The judge weighs the evidence and the defendant's answer."), "awarded": ("Priznané", "Awarded"), "fine": ("Pokuta pre štát", "Fine to the state"),
+    "nobody": ("Štát zatiaľ nepozná iného hráča. Žalovať sa dá ten, kto býva na jeho území.", "The state knows no other player yet. Only players who live on its land can be sued."),
+    "against": ("Koho", "Whom"), "more": ("Ďalší ľudia", "More people"), "amount": ("Koľko žiadaš späť", "Amount to return"), "rules": ("Pomôže ti, čo si mu za 28 dní zaplatil.", "What you paid them in 28 days counts.")})
+put("verdict.", {"evidence": ("Rozhodli dôkazy.", "The evidence decided."), "admitted": ("Žalovaný sa priznal.", "The defendant admitted it."), "bias": ("Dôkazy hovorili inak. Sudca nadŕžal bohatšiemu.", "The evidence said otherwise. The judge favoured the richer side."),
+    "mistake": ("Dôkazy hovorili inak. Sudca sa zmýlil.", "The evidence said otherwise. The judge made a mistake.")})
+put("imperator.", {
+    "off": ("Vypnuté. Hráš podľa pravidiel štátu.", "Off. You play by the rules of the state."),
+    "text": ("Vedomé podvádzanie pre zakladateľa, oddelené od bežnej politiky. Zapneš udržanie pri moci, okamžité návrhy, víťaza volieb, náladu ľudí aj peniaze z ničoho. Každé použitie ostane navždy v kronike.",
+             "Deliberate cheating for the founder, kept apart from ordinary politics: staying in power, instant motions, picking the election winner, the public mood and money from nothing. Every use stays in the chronicle forever."),
+    "enable": ("Zapnúť Imperátora", "Enable Imperator"), "disable": ("Vypnúť Imperátora", "Disable Imperator"), "guard": ("Ostanem hlavou štátu", "I stay head of state"), "instant": ("Moje návrhy platia hneď", "My motions pass at once"),
+    "winner": ("Voľby vyhrá", "Election winner"), "mood": ("Nastaviť náladu", "Set the mood"), "mood.set": ("Nastaviť na %s", "Set to %s"), "money": ("Peniaze z ničoho", "Money from nothing"), "mint": ("Do pokladnice", "To treasury"),
+    "chronicle": ("Každý zásah uvidia ostatní v kronike štátu.", "Others see every use in the chronicle of the state.")})
+put("law.", {
+    "scale": ("Typ dane z príjmu", "Income tax type"), "scale.text": ("Či všetci platia rovnaké percento.", "Whether everyone pays the same share."), "scale.0": ("rovnaká", "flat"), "scale.1": ("progresívna", "progressive"),
+    "scale.0.text": ("Chudobný aj bohatý platí rovnaké percento.", "Rich and poor pay the same percentage."), "scale.1.text": ("Chudobní platia polovicu sadzby, bohatí o polovicu viac.", "The poor pay half the rate, the rich half as much again."),
+    "food": ("Jedlo", "Food"), "food.text": ("Či sa daň z predaja platí aj z jedla.", "Whether sales tax applies to food."), "food.0": ("zdanené", "taxed"), "food.1": ("bez dane", "tax free"),
+    "food.0.text": ("Jedlo je zdanené ako ostatný tovar.", "Food is taxed like other goods."), "food.1.text": ("Jedlo je lacnejšie, ľudia sú spokojnejší, štát vyberie menej.", "Food is cheaper and people happier, but the state collects less.")})
+put("record.", {
+    "motion.tax": ("Podaný návrh dane: %s.", "A tax change was proposed by %s."), "motion.budget": ("Podaný návrh rozpočtu: %s.", "A budget was proposed by %s."),
+    "tax.income": ("Daň z príjmu je %s %%.", "Income tax is now %s%%."), "tax.profit": ("Daň zo zisku je %s %%.", "Profit tax is now %s%%."), "tax.sales": ("Daň z predaja je %s %%.", "Sales tax is now %s%%."), "tax.land": ("Daň z pozemkov je %s %%.", "Land tax is now %s%%."),
+    "budget": ("Nový rozpočet rozdeľuje %s %% príjmu.", "The new budget spends %s%% of income."), "bailiff": ("Exekútor vymáha dlh, %s: %s €.", "The bailiff collects a debt, %s: €%s."), "banned": ("Zákaz úradu a podnikania: %s.", "Banned from office and business: %s."),
+    "pardon": ("Milosť dostáva %s.", "%s was pardoned."), "suit.upheld": ("Súd vyhovel žalobe. %s proti %s.", "The court upheld a suit. %s v %s."), "suit.dismissed": ("Súd zamietol žalobu. %s proti %s.", "The court dismissed a suit. %s v %s."),
+    "deposit": ("Do pokladnice prispieva %s: %s €.", "%s gave the treasury €%s."), "grant": ("Mimoriadny výdavok štátu: %s €.", "Extraordinary state spending: €%s."),
+    "cheat.on": ("Zakladateľ zapol Political Imperator.", "The founder enabled Political Imperator."), "cheat.off": ("Zakladateľ vypol Political Imperator.", "The founder disabled Political Imperator."), "cheat.guard": ("Imperátor: zmena udržania pri moci.", "Imperator: staying in power changed."),
+    "cheat.instant": ("Imperátor: zmena okamžitých návrhov.", "Imperator: instant motions changed."), "cheat.winner": ("Imperátor: zásah do volieb.", "Imperator: election tampering."), "cheat.mood": ("Imperátor: zásah do nálady ľudí.", "Imperator: the mood was set."), "cheat.mint": ("Imperátor: z ničoho vzniklo %s €.", "Imperator: €%s came from nothing.")})
+put("refusal.", {"amount": ("Táto suma sa nedá použiť.", "This amount cannot be used."), "budget": ("Rozpočet nesmie prekročiť 100 %.", "The budget cannot exceed 100%."), "banned": ("Máš zákaz zastávať úrad.", "You are banned from office."), "cheats_off": ("Political Imperator je vypnutý.", "Political Imperator is off.")})
+put("done.", {"tax": ("Nová daň platí.", "The new tax is in force."), "budget": ("Nový rozpočet platí.", "The new budget is in force."), "grant": ("Peniaze sú vyplatené.", "The money is paid out."), "deposit": ("Pokladnica prijala vklad.", "The treasury got your deposit."),
+    "sue": ("Žaloba je podaná.", "The suit is filed."), "answer": ("Súd pozná tvoju odpoveď.", "The court has your answer."), "pardon": ("Milosť je udelená.", "The pardon is granted."), "cheat": ("Vykonané, zapísané v kronike.", "Done and recorded."), "mint": ("Peniaze sú v pokladnici.", "The money is in the treasury.")})
+put("notice.", {"tax_up": ("Štát %s zvyšuje daň. %s.", "%s raises a tax: %s."), "tax_down": ("Štát %s znižuje daň. %s.", "%s lowers a tax: %s.")})
 put("configuration.", {"title": ("REALMS Governance", "REALMS Governance")})
 
 # Noviny a nástenka sú v Economy, preto sú tam aj ich texty.
 E = {
+    "tx.tax": ("Daň", "Tax"), "tx.state_spending": ("Výdavok štátu", "State spending"), "company.refusal.banned": ("Máš zákaz podnikať.", "You are banned from business."),
+    "news.tax.income": ("daň z príjmu", "income tax"), "news.tax.profit": ("daň zo zisku", "profit tax"), "news.tax.sales": ("daň z predaja", "sales tax"), "news.tax.land": ("daň z pozemkov", "land tax"),
+    "board.news.state_tax_up": ("%s zvyšuje daň.", "%s raises a tax."), "board.news.state_tax_down": ("%s znižuje daň.", "%s lowers a tax."),
+    "news.state_tax_up.title": ("Dane idú hore", "Taxes go up"), "news.state_tax_up.sub": ("%s: %s, nová sadzba %s", "%s: %s, new rate %s"), "news.state_tax_up.body": ("V štáte %s sa zvyšuje %s. Nová sadzba je %s.", "%s raises the %s. The new rate is %s."), "news.state_tax_up.why": ("Prečo: štát chce viac peňazí na výdavky.", "Why: the state wants more to spend."),
+    "news.state_tax_down.title": ("Dane idú dole", "Taxes go down"), "news.state_tax_down.sub": ("%s: %s, nová sadzba %s", "%s: %s, new rate %s"), "news.state_tax_down.body": ("V štáte %s sa znižuje %s. Nová sadzba je %s.", "%s lowers the %s. The new rate is %s."), "news.state_tax_down.why": ("Prečo: ľuďom a firmám má ostať viac.", "Why: people and firms should keep more."),
     "board.news.state_founded": ("Vznikol nový štát: %s.", "A new state is born: %s."), "board.news.state_constitution": ("%s má novú ústavu.", "%s has a new constitution."),
     "board.news.state_election": ("%s má po voľbách novú radu.", "%s has elected a new council."), "board.news.state_head": ("%s: po voľbách je známa hlava štátu.", "%s: the head of state has been decided."),
     "board.news.state_government": ("%s má novú vládu.", "%s has a new government."), "board.news.state_crisis": ("%s je bez vlády.", "%s is without a government."), "board.news.state_law": ("%s mení zákon.", "%s changes a law."),

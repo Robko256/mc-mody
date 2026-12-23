@@ -23,6 +23,7 @@ import sk.realms.governance.core.Party;
 import sk.realms.governance.core.Person;
 import sk.realms.governance.core.State;
 import sk.realms.governance.menu.GovMenu;
+import sk.realms.governance.menu.Window;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.net.GovNetwork.Action;
 import sk.realms.governance.net.GovView;
@@ -62,13 +63,21 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
     protected String councilName(Constitution c) { return c.councilName.isEmpty() ? text("assembly." + key(c.form)) : c.councilName; }
 
     protected String motionName(Motion m) {
+        if (m.tax != null) return text("motion.tax", text("tax." + key(m.tax)), m.option);
         return m.person != null ? text("motion." + key(m.kind), m.person.name) : m.law != null ? text("motion.law", text("law." + key(m.law))) : text("motion." + key(m.kind));
     }
 
     protected void send(Action action, int number, String text) { ClientPacketDistributor.sendToServer(GovNetwork.Request.of(menu.containerId, action, number, text)); }
 
-    /** Prechod medzi správou štátu a politikou. */
-    protected void switchButton(String key) { button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr(key), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, 0, "")); }
+    /** Prechod do ostatných dvoch okien štátu. */
+    protected void switchButtons() {
+        int x = LX0;
+        for (Window w : Window.values()) {
+            if (w == menu.window()) continue;
+            button(x, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
+            x += 90;
+        }
+    }
 
     @Override
     public boolean keyPressed(KeyEvent event) {

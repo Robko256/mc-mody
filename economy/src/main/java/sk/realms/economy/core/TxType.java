@@ -121,7 +121,11 @@ public enum TxType {
     /** Úplatok; v knihe ostane navždy. */
     BRIBE,
     /** Stavba budovy podniku: firma → mesto (stavbári a materiál). Je to majetok, nie náklad dňa. */
-    CONSTRUCTION;
+    CONSTRUCTION,
+    /** Daň: hráč, domácnosti alebo firma → štátna pokladnica (Governance). */
+    TAX,
+    /** Výdavok štátu: pokladnica → domácnosti alebo firmy (Governance). */
+    STATE_SPENDING;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GIG","WCW","SSS"],"key":{"G":"minecraft:gold_ingot","I":"minecraft:iron_ingot","C":"minecraft:chest","S":"minecraft:stone","W":"#minecraft:planks"},"result":{"id":"realms_governance:treasury"}}

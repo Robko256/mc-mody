@@ -61,8 +61,29 @@ public final class State {
     public int mood = 55, badDays;
     public List<Integer> moods = new ArrayList<>();
     public Map<String, Integer> moodWhy = new LinkedHashMap<>();
+    /** Sadzby daní v % a rozdelenie výdavkov v % denného príjmu. */
+    public Map<Tax, Integer> taxes = new EnumMap<>(Tax.class);
+    public Map<Spend, Integer> budget = new EnumMap<>(Spend.class);
+    public List<FiscalDay> fiscal = new ArrayList<>();
+    /** Prvá transakcia, ktorú štát ešte nezdanil. */
+    public long taxCursor;
+    /** Zisk firiem od posledného týždňa: účet → suma. */
+    public Map<String, Long> profits = new HashMap<>();
+    /** Koľko % daní NPC tajili naposledy. */
+    public int evasion;
+    public List<Debt> debts = new ArrayList<>();
+    public List<Suit> suits = new ArrayList<>();
+    public int nextSuit = 1;
+    public Imperator imperator = new Imperator();
     /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
     public int distrust;
+
+    public int tax(Tax t) { return Math.max(0, Math.min(Tax.MAX, taxes.getOrDefault(t, 0))); }
+
+    public int budget(Spend x) { return Math.max(0, Math.min(100, budget.getOrDefault(x, 0))); }
+
+    /** O hlavu štátu sa súťaží; záruka vedenia (Political Imperator) súťaž vypne. */
+    public boolean headContested() { return constitution.headContested() && !(imperator.on && imperator.guard); }
 
     public int law(Law l) { return Math.max(0, Math.min(l.order.length - 1, laws.getOrDefault(l, 0))); }
 
@@ -108,7 +129,7 @@ public final class State {
     /** Presadiť sa dá otvorený návrh alebo zamietnutý, kým k tej istej veci neprišiel novší. Iné návrhy (aj od NPC) tomu nebránia. */
     public boolean forceable(Motion m) {
         if (m.status == Motion.Status.OPEN) return true;
-        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law);
+        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law && o.tax == m.tax);
     }
 
     public void record(long day, String key, String... args) {

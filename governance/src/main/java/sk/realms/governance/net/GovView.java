@@ -36,8 +36,18 @@ public final class GovView {
     public List<Politics.Runner> runners = new ArrayList<>();
     /** Počet hráčov v stranách. */
     public Map<Integer, Integer> members = new HashMap<>();
+    /** Ľudia, ktorých štát pozná (bez hráča samého), pre súd a milosť. */
+    public List<Who> people = new ArrayList<>();
+    /** Koľko % peňazí mesta leží v pokladnici; −1 = štát nemá mesto. */
+    public int hoard = -1;
+    /** Smie zakladateľ zapnúť Political Imperator. */
+    public boolean imperator;
     public String message = "";
     public boolean ok;
+
+    /** Hráč známy štátu; zákazy a dlh voči štátu vidí každý. */
+    public record Who(String id, String name, long officeBan, long businessBan, long debt) {
+    }
 
     /** Návrh od hráča: pri založení celý, pri zmene ústavy alebo vlajky len jeho časť. */
     public static final class Draft {

@@ -34,10 +34,18 @@ public final class Voting {
             if (was.form != now.form) out.put("tradition", -8);
             if (was.council != now.council) out.put("council", now.council ? 12 : councillor ? -45 : -10);
         } else if (m.kind == Motion.Kind.LAW && m.law != null) {
-            int was = m.law.order[s.law(m.law)], now = m.law.order[m.option];
-            out.put("law", (Math.abs(was - v.order) - Math.abs(now - v.order)) / 2);
+            int was = m.law.order[s.law(m.law)], now = m.law.order[m.option], view = m.law.view(v);
+            out.put("law", (Math.abs(was - view) - Math.abs(now - view)) / 2);
             // Kto je spokojný, nechce nič meniť.
             out.put("mood", (50 - s.mood) / 5);
+        } else if (m.kind == Motion.Kind.TAX && m.tax != null) {
+            int was = s.tax(m.tax), want = m.tax.wanted(v.market);
+            out.put("taxes", Politics.clamp((Math.abs(was - want) - Math.abs(m.option - want)) * 2, -40, 40));
+            out.put("mood", m.option > was ? (s.mood - 55) / 4 : (55 - s.mood) / 4);
+        } else if (m.kind == Motion.Kind.BUDGET && m.budget != null) {
+            int gain = 0;
+            for (Spend x : Spend.values()) gain += (m.budget.getOrDefault(x, 0) - s.budget(x)) * (x == Spend.ORDER ? v.order - 45 : 55 - Math.abs(x.left - (100 - v.market)));
+            out.put("budget", Politics.clamp(gain / 60, -40, 40));
         } else if (m.kind == Motion.Kind.CONFIDENCE) {
             out.put("government", s.coalition.contains(v.party) ? -22 : 16);
             out.put("mood", (50 - s.mood) / 2);

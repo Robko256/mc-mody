@@ -15,6 +15,7 @@ public final class GovClient {
         modBus.addListener(RegisterMenuScreensEvent.class, e -> {
             e.register(GovContent.MENU.get(), GovScreen::new);
             e.register(GovContent.POLITICS.get(), PoliticsScreen::new);
+            e.register(GovContent.FINANCE.get(), FinanceScreen::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
         ReviewCapture.initIfEnabled();
