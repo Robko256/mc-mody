@@ -34,10 +34,10 @@ def banka1():
     g = fs["n"][0]
     for i in (2, 7): window(g.at(i, 6, 0), 2, 2, hood="flat")
     door(g.at(8, 0, 0), 3)
+    fill(-4, 10, -3, 4, 10, 3, AIR); fill(-5, 10, -4, 5, 10, -4, "white_concrete"); fill(-5, 10, 4, 5, 10, 4, "white_concrete"); fill(-5, 10, -4, -5, 10, 4, "white_concrete"); fill(5, 10, -4, 5, 10, 4, "white_concrete")
     smooth(11, "slate", sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d))
     for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): gable_end(g, 9, sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d), 11, "white_concrete")
     for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): window(g.at(4, 1, 0), 1, 2, hood="arch")
-    fill(-4, 10, -3, 4, 10, 3, AIR); fill(-5, 10, -4, 5, 10, -4, "white_concrete"); fill(-5, 10, 4, 5, 10, 4, "white_concrete"); fill(-5, 10, -4, -5, 10, 4, "white_concrete"); fill(5, 10, -4, 5, 10, 4, "white_concrete")
     chimney(4, -3, 11, 17, 1, 1)
     # vnútro
     beams(-4, -3, 4, 3, 4)

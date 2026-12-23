@@ -73,7 +73,7 @@ def investicna8():
         for y in range(7, 13): put(x, y, z, AIR)
     for g in (Frame(-1, 14, 2), Frame(2, 14, 1, "e"), Frame(1, 14, -2, "n"), Frame(-2, 14, -1, "w")): arch(g, 3, 2, SM, "glass", trim=None)
     smooth(17, "green", oct_sub(0, 0, 2.6, lambda d: 1.7 * d if d > 0 else .4 * d, 1), t=.3); finial(Frame(0, 21, 0), 1.2)
-    sign(Frame(-3, 5, 7), 112, "INVESTÍCIE", 1, 3, z=21); fill(-1, 0, 9, 1, 0, 9, "polished_andesite_slab[type=bottom]")
+    sign(Frame(-3, 5, 7), 112, "INVESTÍCIE", 1, -5, z=21); fill(-1, 0, 9, 1, 0, 9, "polished_andesite_slab[type=bottom]")
     exchange_wall(-5, 0); desks(-2, -2, 1, "FONDY", npcs=2); stairs(5, 1, 3, "n", 6)
     r = Room(-5, -1, 4, 5, 1, 5, "Pavilón s tabuľou kurzov"); r.keep |= {(5, z) for z in range(-4, 5)}; waiting(r); r.put(lambda f: plant(f, 4), 1, 1, n=4, back=False); lounge(r); r.rug(2)
     u = Room(-4, -4, 4, 4, 7, 4, "Salónik s výhľadom"); lounge(u); u.centre(3, 3, lambda g: panel(g.at(1, 0, 1), "contract_table", 3, 1)); u.centre(1, 1, telescope)
