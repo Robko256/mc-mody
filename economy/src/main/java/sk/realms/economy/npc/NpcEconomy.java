@@ -68,7 +68,10 @@ public final class NpcEconomy {
     /** Nové mesto podľa pravidiel. Účty a počiatočný majetok vzniknú pri prvom dni ({@link #onNewDay}). */
     public static NpcEconomy create(NpcRules rules) {
         NpcEconomy economy = new NpcEconomy(CITY);
-        for (HouseholdClass c : HouseholdClass.values()) {
+        economy.baseWage = rules.baseWage;
+        economy.school = rules.school;
+        economy.university = rules.university;
+        for (Education c : Education.values()) {
             long[] split = apportion(rules.households[c.ordinal()], toDoubles(rules.temperamentBps));
             for (Temperament t : Temperament.values()) {
                 economy.groups.add(new HouseholdGroup(CITY, c, t, (int) split[t.ordinal()]));
@@ -88,7 +91,7 @@ public final class NpcEconomy {
             List<HouseholdGroup> holders = new ArrayList<>();
             List<Double> weights = new ArrayList<>();
             for (HouseholdGroup g : economy.groups) {
-                double w = rules.ownershipBps[g.householdClass().ordinal()] * (double) g.households();
+                double w = rules.ownershipBps[g.education().ordinal()] * (double) g.households();
                 if (w > 0) {
                     holders.add(g);
                     weights.add(w);
@@ -106,6 +109,86 @@ public final class NpcEconomy {
     // ---------------------------------------------------------------- prístup
 
     public String city() { return city; }
+
+    // ---------------------------------------------------------------- trh práce (docs/economy/40)
+
+    /** Základná mzda mesta: denná mzda človeka bez vzdelania. Hýbe ju nezamestnanosť a ceny, raz za 7 dní. */
+    private double baseWage;
+    private int school = -1;
+    private int university = -1;
+    private double lastPriceLevel;
+    private int students;
+    private final double[] idle = new double[Education.values().length];
+    private final double[] supplyNow = new double[Education.values().length];
+    private int[] playerJobsNow;
+    private java.util.function.Supplier<int[]> playerJobs = () -> new int[Education.values().length];
+
+    /** Umiestnenie ľudí na miesta: {@code fill} je obsadenosť miest stupňa, {@code placed[vzdelanie][stupeň miesta]} v NPC firmách. */
+    record Labor(double[] fill, double[][] placed, double[][] atPlayers, double[] supply, double[] idle) {
+    }
+
+    public double baseWage() { return baseWage; }
+    public long baseWageEuro() { return Math.max(1, Math.round(baseWage)); }
+    public int school() { return Math.max(0, school); }
+    public int university() { return Math.max(0, university); }
+    public void setSchool(int v) { school = Math.max(0, Math.min(100, v)); }
+    public void setUniversity(int v) { university = Math.max(0, Math.min(100, v)); }
+    public void setBaseWage(double v) { baseWage = Math.max(1, v); }
+    /** Koľko ľudí práve dobieha vzdelanie, ktoré škola a univerzita mesta dovolia. */
+    public int students() { return students; }
+    public double lastPriceLevel() { return lastPriceLevel; }
+    public void restoreLabor(double wage, int school, int university, double priceLevel, int students) {
+        this.baseWage = wage;
+        this.school = school;
+        this.university = university;
+        this.lastPriceLevel = priceLevel;
+        this.students = students;
+    }
+
+    /** Pracovné miesta vo firmách hráčov podľa stupňa (ľudí berú z toho istého trhu práce ako NPC firmy). */
+    public void setPlayerJobs(java.util.function.Supplier<int[]> jobs) { playerJobs = jobs == null ? () -> new int[Education.values().length] : jobs; }
+
+    /** Bežná denná mzda v meste za prácu daného stupňa (bez príplatku odvetvia, keď {@code sector} chýba). */
+    public long marketWage(NpcRules rules, int level, Sector sector) {
+        return rules.wage(baseWage > 0 ? baseWage : rules.baseWage, Math.max(0, Math.min(Education.values().length - 1, level)), sector);
+    }
+
+    /** Voľní ľudia, ktorí zvládnu prácu daného stupňa (vrátane vzdelanejších bez práce). */
+    public int freeWorkers(int level) {
+        double sum = 0;
+        for (int e = Math.max(0, level); e < idle.length; e++) sum += idle[e];
+        return (int) Math.floor(sum + 1e-6);
+    }
+
+    /** Nezamestnanosť ľudí s daným vzdelaním (10 000 = všetci). */
+    public int unemploymentBps(Education e) {
+        double s = supplyNow[e.ordinal()];
+        return s <= 0 ? 0 : (int) Math.round(idle[e.ordinal()] * BPS / s);
+    }
+
+    public int unemploymentBps() {
+        double s = 0, u = 0;
+        for (int e = 0; e < idle.length; e++) {
+            s += supplyNow[e];
+            u += idle[e];
+        }
+        return s <= 0 ? 0 : (int) Math.round(u * BPS / s);
+    }
+
+    public int households(Education e) {
+        int n = 0;
+        for (HouseholdGroup g : groups) if (g.education() == e) n += g.households();
+        return n;
+    }
+
+    /** O koľko sú pevné sumy hry vyššie než pri mzde, ku ktorej sú napísané (10 000 = rovnako). */
+    public int wageIndexBps(NpcRules rules) {
+        double base = baseWage > 0 ? baseWage : rules.baseWage;
+        return (int) Math.max(100, Math.round(base * BPS / Math.max(1, rules.referenceWage)));
+    }
+
+    /** Finančná gramotnosť mesta: ako veľmi domácnosti investujú (10 000 = bežne). Dáva ju škola a univerzita. */
+    public int literacyBps() { return 5_000 + 50 * school() + 75 * university(); }
 
     /** Podiel výplaty, ktorý patrí akcionárom (z pravidiel poslednej dávky); burza ním oceňuje firmy. */
     private int shareholderBps = NpcRules.defaults().shareholderBps;
@@ -191,10 +274,13 @@ public final class NpcEconomy {
         for (NpcFirm f : activeFirms()) {
             NpcBank current = bank(f.bankId());
             if (f.distress() > 0) continue;
+            // Firma bez úveru sa sťahuje len pri výraznom rozdiele (trojnásobok hranice); inak by banka s o málo drahším
+            // úverom prišla o všetky vklady firiem a s nimi o rezervy.
+            int needed = f.loan() > 0 ? rules.firmSwitchBps : rules.firmSwitchBps * 3;
             NpcBank best = null;
             for (NpcBank b : banks) {
                 if (!b.active() || b == current || took.contains(b.id()) || b.network() <= 0) continue;
-                if (current != null && current.active() && b.loanRateBps() + rules.firmSwitchBps > current.loanRateBps()) continue;
+                if (current != null && current.active() && b.loanRateBps() + needed > current.loanRateBps()) continue;
                 if (best == null || b.loanRateBps() < best.loanRateBps()) best = b;
             }
             if (best == null) continue;
@@ -470,8 +556,22 @@ public final class NpcEconomy {
         for (NpcBank b : banks) cash.put(b.accountId(), ledger.balance(b.accountId()));
 
         List<NpcFirm> active = activeFirms();
-        double[] fill = laborFill(rules, active);
-        Map<NpcFirm, Double> paidRatio = payWages(ledger, events, rules, active, fill, cash, day);
+        if (baseWage <= 0) baseWage = rules.baseWage;
+        if (school < 0) school = rules.school;
+        if (university < 0) university = rules.university;
+        if (registry != null) playerJobsNow = registry.npcJobs();
+        Labor labor = labor(rules, active);
+        double[] fill = labor.fill();
+        if (registry != null) {
+            long[] wages = new long[Education.values().length];
+            int[] free = new int[wages.length];
+            for (int i = 0; i < wages.length; i++) {
+                wages[i] = marketWage(rules, i, null);
+                free[i] = freeWorkers(i);
+            }
+            registry.setLabor(wages, free);
+        }
+        Map<NpcFirm, Double> paidRatio = payWages(ledger, events, rules, active, labor, cash, day);
 
         // Kapacita firiem dnes.
         Map<NpcFirm, Long> capacity = new LinkedHashMap<>();
@@ -597,10 +697,13 @@ public final class NpcEconomy {
             f.setDay(raw, soldOf(f, rawDemand, capacity), capacity.getOrDefault(f, 0L));
         }
         adaptFirms(rules, active, fill, paidRatio, rnd);
-        recordGroups(rules, fill, needed, boughtUnits, spent);
+        recordGroups(rules, labor, needed, boughtUnits, spent);
         shiftBankShares(ledger, events, cb, rules, day);
 
-        if (day % 7 == 0) weekly(ledger, events, cb, rules, day);
+        if (day % 7 == 0) {
+            laborWeek(ledger, events, cb, rules, day);
+            weekly(ledger, events, cb, rules, day);
+        }
         recordDay(ledger, events, rules, day, fill);
     }
 
@@ -643,7 +746,7 @@ public final class NpcEconomy {
         List<Leg> legs = new ArrayList<>();
         long total = 0;
         for (HouseholdGroup g : groups) {
-            long amount = (long) g.households() * rules.seedSavings[g.householdClass().ordinal()];
+            long amount = (long) g.households() * rules.seedSavings[g.education().ordinal()];
             if (amount > 0) legs.add(new Leg(Ledger.ISSUANCE, g.accountId(), amount));
             total += amount;
         }
@@ -675,18 +778,46 @@ public final class NpcEconomy {
 
     // ---------------------------------------------------------------- práca a mzdy
 
-    /** Aká časť dopytu firiem po pracovníkoch danej triedy sa dá obsadiť (domácností je obmedzene). */
-    private double[] laborFill(NpcRules rules, List<NpcFirm> active) {
-        double[] demand = new double[HouseholdClass.values().length];
+    /**
+     * Trh práce dňa. Ľudia najprv obsadia miesta svojho stupňa; kto ostane, berie voľné miesto o stupeň nižšie
+     * (vzdelanejší skôr). Miesto vyššieho stupňa človek s nižším vzdelaním nezvládne. Firmy hráčov majú prednosť:
+     * ľudí si vybrali menovite a platia im dohodnutú mzdu.
+     */
+    private Labor labor(NpcRules rules, List<NpcFirm> active) {
+        int n = Education.values().length;
+        double[] supply = new double[n], firms = new double[n], free = new double[n], fill = new double[n];
+        double[][] placed = new double[n][n], atPlayers = new double[n][n];
+        for (HouseholdGroup g : groups) supply[g.education().ordinal()] += g.households();
         for (NpcFirm f : active) {
             int[] mix = rules.workerMix[f.sector().ordinal()];
-            for (int c = 0; c < demand.length; c++) demand[c] += f.workers() * mix[c] / (double) BPS;
+            for (int j = 0; j < n; j++) firms[j] += f.workers() * mix[j] / (double) BPS;
         }
-        double[] fill = new double[demand.length];
-        for (int c = 0; c < demand.length; c++) {
-            fill[c] = demand[c] <= 0 ? 1 : Math.min(1, rules.households[c] / demand[c]);
+        int[] players = playerJobsNow != null ? playerJobsNow : playerJobs.get();
+        double[] open = new double[n], openPlayers = new double[n];
+        for (int j = 0; j < n; j++) {
+            free[j] = supply[j];
+            openPlayers[j] = j < players.length ? Math.max(0, players[j]) : 0;
+            open[j] = firms[j];
         }
-        return fill;
+        for (int pass = 0; pass < 2; pass++) {
+            double[] jobs = pass == 0 ? openPlayers : open;
+            double[][] into = pass == 0 ? atPlayers : placed;
+            for (int round = 0; round < 2; round++) {
+                for (int e = n - 1; e >= 0; e--) {
+                    for (int j = round == 0 ? e : e - 1; j >= (round == 0 ? e : 0) && free[e] > 0; j--) {
+                        double take = Math.min(free[e], jobs[j]);
+                        if (take <= 0) continue;
+                        into[e][j] += take;
+                        free[e] -= take;
+                        jobs[j] -= take;
+                    }
+                }
+            }
+        }
+        for (int j = 0; j < n; j++) fill[j] = firms[j] <= 0 ? 1 : Math.min(1, (firms[j] - open[j]) / firms[j]);
+        System.arraycopy(free, 0, idle, 0, n);
+        System.arraycopy(supply, 0, supplyNow, 0, n);
+        return new Labor(fill, placed, atPlayers, supply, free);
     }
 
     private static double effectiveWorkers(NpcRules rules, NpcFirm f, double[] fill) {
@@ -702,16 +833,17 @@ public final class NpcEconomy {
      * a ľudia odídu (pomer vyplatenia ide do prispôsobenia firiem).
      */
     private Map<NpcFirm, Double> payWages(Ledger ledger, EventJournal events, NpcRules rules, List<NpcFirm> active,
-                                          double[] fill, Map<String, Long> cash, long day) {
+                                          Labor labor, Map<String, Long> cash, long day) {
+        double[] fill = labor.fill();
         Map<NpcFirm, Double> paidRatio = new HashMap<>();
         boolean payday = rules.wagePeriodDays <= 1 || day % rules.wagePeriodDays == 0;
-        double[] payroll = new double[HouseholdClass.values().length];
+        double[] payroll = new double[Education.values().length];
         List<Leg> legs = new ArrayList<>();
         long totalPaid = 0;
         for (NpcFirm f : active) {
             int[] mix = rules.workerMix[f.sector().ordinal()];
             long[] owed = f.wagesOwed();
-            for (int c = 0; c < mix.length; c++) owed[c] += Math.round(f.workers() * mix[c] / (double) BPS * fill[c] * rules.wage[c]);
+            for (int c = 0; c < mix.length; c++) owed[c] += Math.round(f.workers() * mix[c] / (double) BPS * fill[c] * rules.wage(baseWage, c, f.sector()));
             long due = f.wagesOwedTotal();
             if (due <= 0) continue;
             // Firma si požičia včas, aby na výplatu mala (najviac na 7 dní miezd dopredu).
@@ -736,20 +868,36 @@ public final class NpcEconomy {
             totalPaid += paid;
         }
         if (totalPaid == 0) return paidRatio;
-        // Mzdy triedy sa rozdelia medzi jej skupiny podľa počtu domácností (zamestnanosť je v triede rovnaká).
-        long[] perClass = apportion(totalPaid, payroll);
-        for (HouseholdClass c : HouseholdClass.values()) {
-            List<HouseholdGroup> members = groupsOf(c);
-            double[] w = new double[members.size()];
-            for (int i = 0; i < w.length; i++) w[i] = members.get(i).households();
-            long[] split = apportion(perClass[c.ordinal()], w);
-            for (int i = 0; i < split.length; i++) {
-                if (split[i] <= 0) continue;
-                HouseholdGroup g = members.get(i);
-                cash.merge(g.accountId(), split[i], Long::sum);
-                legs.add(new Leg(clearingAccountId(), g.accountId(), split[i]));
+        // Mzdy za miesta stupňa dostanú ľudia, ktorí na nich pracujú (aj vzdelanejší, ktorí vzali horšiu prácu);
+        // v rámci vzdelania sa delia medzi skupiny podľa počtu domácností.
+        long[] perLevel = apportion(totalPaid, payroll);
+        Map<HouseholdGroup, Long> pay = new LinkedHashMap<>();
+        for (int j = 0; j < perLevel.length; j++) {
+            if (perLevel[j] <= 0) continue;
+            List<HouseholdGroup> members = new ArrayList<>();
+            List<Double> weights = new ArrayList<>();
+            for (HouseholdGroup g : groups) {
+                int e = g.education().ordinal();
+                double w = labor.supply()[e] <= 0 ? 0 : labor.placed()[e][j] * g.households() / labor.supply()[e];
+                if (w <= 0) continue;
+                members.add(g);
+                weights.add(w);
             }
+            if (members.isEmpty()) {
+                for (HouseholdGroup g : groups) if (g.education().ordinal() == j) {
+                    members.add(g);
+                    weights.add((double) g.households() + 1);
+                }
+            }
+            double[] w = new double[members.size()];
+            for (int i = 0; i < w.length; i++) w[i] = weights.get(i);
+            long[] split = apportion(perLevel[j], w);
+            for (int i = 0; i < split.length; i++) if (split[i] > 0) pay.merge(members.get(i), split[i], Long::sum);
         }
+        pay.forEach((g, amount) -> {
+            cash.merge(g.accountId(), amount, Long::sum);
+            legs.add(new Leg(clearingAccountId(), g.accountId(), amount));
+        });
         post(ledger, events, TxType.WAGE, legs, "npc wages", day);
         return paidRatio;
     }
@@ -767,7 +915,7 @@ public final class NpcEconomy {
     private void borrow(Ledger ledger, EventJournal events, NpcRules rules, NpcFirm f, long wanted, Map<String, Long> cash, long day) {
         NpcBank bank = bank(f.bankId());
         if (bank == null || !bank.active() || wanted <= 0 || f.distress() >= 2) return;
-        long limit = Math.round(rules.wagePerWorker(f.sector()) * Math.max(1, f.workers()) * rules.maxLoanDays);
+        long limit = Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()) * rules.maxLoanDays);
         long reserves = cash.getOrDefault(bank.accountId(), 0L) - rules.bankMinCapital;
         long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
         long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
@@ -828,7 +976,7 @@ public final class NpcEconomy {
                 if (s == Sector.CRAFTS) {
                     want = want * rules.craftsNeedBps[t] / BPS;
                     // Z úspor nad rezervu (toľko, koľko domácnosť minie za rezervné týždne) ide časť denne na remeslá a služby.
-                    long reserve = (long) g.households() * rules.wage[c] * rules.wagePeriodDays * rules.reserveWeeks;
+                    long reserve = (long) g.households() * rules.wage(baseWage, g.education().ordinal(), null) * rules.wagePeriodDays * rules.reserveWeeks;
                     long extraMoney = Math.min(budget, Math.max(0, cash.get(g.accountId()) - reserve) * rules.wealthSpendBps[t] / BPS);
                     want += extraMoney * BPS / price[s.ordinal()];
                 }
@@ -1030,7 +1178,7 @@ public final class NpcEconomy {
     // ---------------------------------------------------------------- prispôsobenie firiem
 
     private long fairPrice(NpcRules rules, NpcFirm f, long miningPrice) {
-        double labor = rules.wagePerWorker(f.sector()) * 100.0 * BPS / rules.productivity[f.sector().ordinal()];
+        double labor = rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * 100.0 * BPS / rules.productivity[f.sector().ordinal()];
         double input = miningPrice * rules.inputBps(f.sector()) / (double) BPS;
         int competitors = 0;
         for (NpcFirm o : firms) if (o.active() && o.sector() == f.sector()) competitors++;
@@ -1043,7 +1191,8 @@ public final class NpcEconomy {
     private void adaptFirms(NpcRules rules, List<NpcFirm> active, double[] fill, Map<NpcFirm, Double> paidRatio, Random rnd) {
         long miningPrice = avgPrice(Sector.MINING, null, null);
         for (NpcFirm f : active) {
-            double perWorker = rules.productivity[f.sector().ordinal()] * Math.max(0.1, effectiveWorkers(rules, f, fill) / Math.max(1, f.workers()));
+            // Keď v meste nie sú ľudia, ďalšie voľné miesta výrobu nezvýšia: firma ich vypisuje len o málo viac, než by stačilo.
+            double perWorker = rules.productivity[f.sector().ordinal()] * Math.max(0.85, effectiveWorkers(rules, f, fill) / Math.max(1, f.workers()));
             int target = (int) Math.ceil(f.demandToday() * 1.05 / perWorker);
             double speed = switch (f.style()) {
                 case STABLE -> 0.10;
@@ -1370,9 +1519,9 @@ public final class NpcEconomy {
                 }
                 double rest = Math.max(0, BPS - held);
                 double classes = 0;
-                for (HouseholdGroup g : groups) classes += rules.ownershipBps[g.householdClass().ordinal()] * (double) g.households();
+                for (HouseholdGroup g : groups) classes += rules.ownershipBps[g.education().ordinal()] * (double) g.households();
                 for (HouseholdGroup g : groups) {
-                    double w = classes <= 0 ? 0 : rest * rules.ownershipBps[g.householdClass().ordinal()] * g.households() / classes;
+                    double w = classes <= 0 ? 0 : rest * rules.ownershipBps[g.education().ordinal()] * g.households() / classes;
                     if (w <= 0) continue;
                     int at = kin.indexOf(g.accountId());
                     if (at >= 0) kw.set(at, kw.get(at) + w);
@@ -1434,7 +1583,7 @@ public final class NpcEconomy {
      */
     private void distress(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day, Map<String, Long> cash) {
         for (NpcFirm f : activeFirms()) {
-            long dailyBill = Math.round(rules.wagePerWorker(f.sector()) * Math.max(1, f.workers()));
+            long dailyBill = Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()));
             boolean trouble = f.lastWeekProfit() <= 0 && cash.get(f.accountId()) < dailyBill * rules.reserveDays;
             if (!trouble) {
                 if (f.distress() > 0 && f.lastWeekProfit() > 0) {
@@ -1645,20 +1794,153 @@ public final class NpcEconomy {
         }
     }
 
+    // ---------------------------------------------------------------- týždeň trhu práce
+
+    /**
+     * Raz za 7 dní: mesto vyplatí podporu ľuďom bez práce, základná mzda sa pohne podľa nezamestnanosti a cien,
+     * ľudia dobiehajú vzdelanie, ktoré škola a univerzita dovolia, a skupiny sa zaradia do tried podľa majetku a príjmu.
+     */
+    private void laborWeek(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
+        String treasury = sk.realms.economy.core.company.CompanyRegistry.cityAccountId(city);
+        // Podpora: z pokladnice mesta, kým má z čoho.
+        long benefit = 0;
+        if (rules.benefitBps > 0 && ledger.hasAccount(treasury)) {
+            double[] w = new double[groups.size()];
+            double people = 0;
+            for (int i = 0; i < w.length; i++) people += w[i] = groups.get(i).unemployed();
+            long want = Math.round(people * baseWage * 7 * rules.benefitBps / BPS);
+            benefit = Math.min(want, Math.max(0, ledger.balance(treasury)));
+            if (benefit > 0) {
+                long[] split = apportion(benefit, w);
+                List<Leg> legs = new ArrayList<>();
+                for (int i = 0; i < split.length; i++) if (split[i] > 0) legs.add(new Leg(treasury, groups.get(i).accountId(), split[i]));
+                post(ledger, events, TxType.WAGE, legs, "city benefit", day);
+            }
+        }
+        // Základná mzda.
+        int unemployment = unemploymentBps();
+        double step = (rules.naturalUnemploymentBps - unemployment) / 100.0 * rules.wageSensitivityBps;
+        step = Math.max(-rules.wageMaxStepBps, Math.min(rules.wageMaxStepBps, step));
+        double level = 0;
+        for (Sector s : Sector.values()) if (s.consumer()) level += avgPrice(s, null, null);
+        double pass = 0;
+        if (lastPriceLevel > 0 && level > 0) pass = Math.max(-50, Math.min(50, (level / lastPriceLevel - 1) * rules.wagePricePassBps));
+        lastPriceLevel = level;
+        double before = baseWage;
+        baseWage = Math.max(1, baseWage * (1 + (step + pass) / BPS));
+        study(ledger, rules, day);
+        classify(ledger, rules);
+        events.record(day, "npc_labor_week", EventVisibility.PUBLIC, city, baseWageEuro(), Map.of(
+                "unemployment_bps", Integer.toString(unemployment), "base_wage_before", Long.toString(Math.round(before)),
+                "benefit", Long.toString(benefit), "students", Integer.toString(students)));
+    }
+
+    /** Vzdelanie mesta sa pomaly blíži k tomu, čo dovolí škola a univerzita. Človek si pri postupe berie svoje úspory. */
+    private void study(Ledger ledger, NpcRules rules, long day) {
+        int n = Education.values().length;
+        int total = 0;
+        int[] count = new int[n];
+        for (HouseholdGroup g : groups) {
+            count[g.education().ordinal()] += g.households();
+            total += g.households();
+        }
+        int[] target = rules.educationTarget(total, school(), university());
+        students = 0;
+        for (int k = n - 1; k >= 1; k--) {
+            int have = 0, want = 0;
+            for (int e = k; e < n; e++) {
+                have += count[e];
+                want += target[e];
+            }
+            int gap = want - have;
+            if (gap > 0) {
+                students += gap;
+                int moved = move(ledger, k - 1, k, Math.max(1, Math.round(gap * rules.educationSpeedBps / (float) BPS)), day);
+                count[k - 1] -= moved;
+                count[k] += moved;
+            } else if (gap < 0) {
+                int moved = move(ledger, k, k - 1, Math.max(1, Math.round(-gap * rules.educationSpeedBps / (float) BPS / 4)), day);
+                count[k] -= moved;
+                count[k - 1] += moved;
+            }
+        }
+    }
+
+    private int move(Ledger ledger, int from, int to, int people, long day) {
+        int moved = 0;
+        for (int i = 0; i < people; i++) {
+            HouseholdGroup src = null;
+            for (HouseholdGroup g : groups) {
+                if (g.education().ordinal() == from && g.households() > 1 && (src == null || g.households() > src.households())) src = g;
+            }
+            if (src == null) break;
+            HouseholdGroup dst = null;
+            for (HouseholdGroup g : groups) if (g.education().ordinal() == to && g.temperament() == src.temperament()) dst = g;
+            if (dst == null) break;
+            long money = Math.max(0, ledger.balance(src.accountId())) / src.households();
+            if (money > 0) ledger.transfer(TxType.TRANSFER, src.accountId(), dst.accountId(), money, "education", null, day, day * 24_000L);
+            src.setHouseholds(src.households() - 1);
+            dst.setHouseholds(dst.households() + 1);
+            moved++;
+        }
+        return moved;
+    }
+
+    /** Trieda skupiny: týždenný príjem domácnosti plus osmina úspor, v násobkoch týždennej základnej mzdy. */
+    private void classify(Ledger ledger, NpcRules rules) {
+        double week = Math.max(1, baseWage * 7);
+        HouseholdGroup top = null, low = null;
+        double topScore = 0, lowScore = 0;
+        boolean rich = false, poor = false;
+        for (HouseholdGroup g : groups) {
+            if (g.households() <= 0) continue;
+            double income = (g.income() * 7.0 + g.unemployed() * baseWage * 7 * rules.benefitBps / BPS) / g.households();
+            double score = (income + Math.max(0, ledger.balance(g.accountId())) / (double) g.households() / 8) / week * BPS;
+            HouseholdClass now = g.householdClass();
+            double up = 1.1, down = 0.9;
+            HouseholdClass next = now;
+            if (now == HouseholdClass.POOR && score >= rules.classMiddleBps * up) next = score >= rules.classRichBps * up ? HouseholdClass.RICH : HouseholdClass.MIDDLE;
+            else if (now == HouseholdClass.MIDDLE && score >= rules.classRichBps * up) next = HouseholdClass.RICH;
+            else if (now == HouseholdClass.MIDDLE && score < rules.classMiddleBps * down) next = HouseholdClass.POOR;
+            else if (now == HouseholdClass.RICH && score < rules.classRichBps * down) next = score < rules.classMiddleBps * down ? HouseholdClass.POOR : HouseholdClass.MIDDLE;
+            g.setHouseholdClass(next);
+            if (top == null || score > topScore) {
+                top = g;
+                topScore = score;
+            }
+            if (low == null || score < lowScore) {
+                low = g;
+                lowScore = score;
+            }
+            rich |= next == HouseholdClass.RICH;
+            poor |= next == HouseholdClass.POOR;
+        }
+        // V meste je vždy niekto najbohatší a niekto najchudobnejší.
+        if (!rich && top != null) top.setHouseholdClass(HouseholdClass.RICH);
+        if (!poor && low != null && low != top) low.setHouseholdClass(HouseholdClass.POOR);
+    }
+
     // ---------------------------------------------------------------- štatistika
 
-    private void recordGroups(NpcRules rules, double[] fill, Map<HouseholdGroup, long[]> wanted,
+    private void recordGroups(NpcRules rules, Labor labor, Map<HouseholdGroup, long[]> wanted,
                               Map<HouseholdGroup, long[]> bought, Map<HouseholdGroup, Long> spent) {
-        double[] employed = new double[HouseholdClass.values().length];
-        for (NpcFirm f : activeFirms()) {
-            int[] mix = rules.workerMix[f.sector().ordinal()];
-            for (int c = 0; c < mix.length; c++) employed[c] += f.workers() * mix[c] / (double) BPS * fill[c];
+        int n = Education.values().length;
+        double[] working = new double[n], earned = new double[n];
+        for (int e = 0; e < n; e++) {
+            for (int j = 0; j < n; j++) {
+                double people = labor.placed()[e][j] + labor.atPlayers()[e][j];
+                working[e] += people;
+                earned[e] += people * rules.wage(baseWage, j, null);
+            }
         }
         for (HouseholdGroup g : groups) {
             int c = g.householdClass().ordinal();
-            double rate = rules.households[c] == 0 ? 0 : Math.min(1, employed[c] / rules.households[c]);
+            int e = g.education().ordinal();
+            double supply = labor.supply()[e];
+            double rate = supply <= 0 ? 0 : Math.min(1, working[e] / supply);
             int emp = (int) Math.round(g.households() * rate);
-            long income = Math.round(emp * (double) rules.wage[c]);
+            long income = supply <= 0 ? 0 : Math.round(earned[e] * g.households() / supply);
+            g.setUnemployed(g.households() - emp);
             long need = 0;
             long got = 0;
             long[] w = wanted.get(g);

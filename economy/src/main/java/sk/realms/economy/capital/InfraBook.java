@@ -17,7 +17,7 @@ import sk.realms.economy.power.Words;
  */
 public final class InfraBook {
     public enum Project {
-        BRIDGE(City.PORT, 40_000, 8, 300, 55), ROAD(City.HIGH, 55_000, 10, 350, 42), PIER(null, 0, 0, 0, 0);
+        BRIDGE(City.PORT, 120_000, 8, 300, 55), ROAD(City.HIGH, 165_000, 10, 350, 42), PIER(null, 0, 0, 0, 0);
 
         public final City city;
         public final long cost;
@@ -39,7 +39,7 @@ public final class InfraBook {
     }
 
     public static final int IDLE = 0, RAISING = 1, BUILDING = 2, OPEN = 3, PAID_OFF = 4;
-    public static final int[] TOLLS = {20, 40, 60};
+    public static final int[] TOLLS = {60, 120, 180};
 
     /** Týždeň prevádzky: koľko vozov prešlo, koľko išlo okolo a čo ostalo. */
     public record Week(long day, int used, int around, long toll, long upkeep, long paid) {
@@ -51,7 +51,7 @@ public final class InfraBook {
         public String fund = "";
         public long started = -1;
         public long opens = -1;
-        public int toll = 40;
+        public int toll = 120;
         /** Vozy za 7 dní; po otvorení pribúdajú, lebo cesta je kratšia. */
         public double traffic;
         public int used;
@@ -115,7 +115,7 @@ public final class InfraBook {
     }
 
     /** Aká časť vozov si za mýto kúpi kratšiu cestu; zvyšok ide okolo zadarmo. */
-    static double share(int toll) { return Capital.clamp(1.17 - toll * 0.0115, 0.1, 1); }
+    static double share(int toll) { return Capital.clamp(1.17 - toll * 0.0115 / 3, 0.1, 1); }
 
     void onNewDay(Ctx c, CapitalRules r, CapitalState all) {
         for (Site s : sites) {

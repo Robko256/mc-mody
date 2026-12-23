@@ -244,16 +244,30 @@ public final class ShopBook {
 
     /** Zručnosť predavačov podľa mzdy: robotník, vyučený, majster. Bez zamestnancov predáva majiteľ. */
     public static double skill(NpcRules npc, CompanyRegistry companies, String company) {
-        long pay = 0;
+        double sum = 0;
         int n = 0;
         for (Employment e : companies.employees(company)) {
             if (e.accountant()) continue;
-            pay += e.dailyCost();
+            sum += skill(companies, e) * e.headcount();
             n += e.headcount();
         }
-        if (n == 0) return 0.45;
-        double wage = pay / (double) n;
-        long low = npc.wage[0], mid = npc.wage[1], high = npc.wage[2];
+        return n == 0 ? 0.45 : sum / n;
+    }
+
+    private static final double[] LEVEL_SKILL = {0.40, 0.70, 0.90, 1.0};
+
+    /**
+     * Zručnosť ľudí jedného záznamu. NPC ľudia so zvoleným stupňom: zručnosť stupňa, upravená o to, či firma platí
+     * pod bežnou mzdou mesta alebo nad ňou (lepšie platení sa viac snažia, najviac +10 %). Inak sa odhadne zo mzdy.
+     */
+    static double skill(CompanyRegistry companies, Employment e) {
+        double wage = e.dailyWage();
+        if (e.npc() && e.level() >= 0) {
+            int level = Math.min(LEVEL_SKILL.length - 1, e.level());
+            double ratio = wage / Math.max(1.0, companies.marketWage(level));
+            return Math.min(1, LEVEL_SKILL[level] * Math.max(0.5, Math.min(1.1, ratio)));
+        }
+        long low = companies.marketWage(0), mid = companies.marketWage(1), high = companies.marketWage(3);
         if (wage < low) return 0.4 * wage / low;
         if (wage < mid) return 0.4 + 0.3 * (wage - low) / Math.max(1, mid - low);
         return Math.min(1, 0.7 + 0.3 * (wage - mid) / Math.max(1, high - mid));

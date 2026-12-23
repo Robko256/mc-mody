@@ -149,9 +149,9 @@ class CompanyRegistryTest {
     @Test
     void unpaidNpcWorkersQuit() {
         Company c = found("Farma Alice", CompanyType.FARM, LegalForm.SOLE_TRADER, 0, "").company();
-        state.ledger().openAccount("household:city:poor_cautious", sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "", 0);
+        state.ledger().openAccount("household:city:none_cautious", sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "", 0);
         reg.setRules(new CompanyRules(0, 200, 500, 2_000, 500, 10_000, 20, 50, 500, 3_000, 100, 1, 7, 7, false));
-        reg.employ(c.id(), new Employment("household:city:poor_cautious", "household:city:poor_cautious", true, 3, 10, 1), 1);
+        reg.employ(c.id(), new Employment("household:city:none_cautious", "household:city:none_cautious", true, 3, 10, 1), 1);
         for (long d = 1; d <= 7; d++) state.advanceTo(d, 7);
         // Pred výplatou NPC ostávajú, aj keď firma nemá peniaze.
         assertEquals(1, reg.employees(c.id()).size());

@@ -33,8 +33,14 @@ public final class CompanyService {
      * Kam idú mzdy NPC pracovníkov: účet skupiny domácností z NPC ekonomiky (schéma {@code household:city:<trieda>_<povaha>}).
      * Kým NPC ekonomika nebeží, účet sa otvorí tu s rovnakým ID, takže sa nič neprerába.
      */
-    public static final String NPC_WORKERS_ACCOUNT = "household:city:poor_cautious";
-    public static final String ACCOUNTANT_ACCOUNT = "household:city:middle_cautious";
+    public static final String NPC_WORKERS_ACCOUNT = "household:city:none_cautious";
+
+    /** Účet domácností, ktorým ide mzda ľudí daného stupňa. */
+    public static String workersAccount(int level) {
+        var e = sk.realms.economy.npc.Education.values();
+        return "household:city:" + e[Math.max(0, Math.min(e.length - 1, level))].key() + "_cautious";
+    }
+    public static final String ACCOUNTANT_ACCOUNT = "household:city:trained_cautious";
     public static final int MAX_NPC_WORKERS = 50;
 
     private CompanyService() {
@@ -101,7 +107,8 @@ public final class CompanyService {
     }
 
     /** Nastaví počet NPC pracovníkov a ich dennú mzdu (0 ľudí = prepustiť všetkých). */
-    public static EconomyService.Outcome setNpcWorkers(ServerPlayer p, String companyId, int headcount, long wage) {
+    public static EconomyService.Outcome setNpcWorkers(ServerPlayer p, String companyId, int headcount, int level, long wage) {
+        level = Math.max(0, Math.min(3, level));
         if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
         if (headcount < 0 || headcount > MAX_NPC_WORKERS || wage < 0) return refused(CompanyRefusal.AMOUNT_INVALID);
         CompanyRegistry r = registry(p);
@@ -110,8 +117,13 @@ public final class CompanyService {
             return res.ok() ? ok("realms_economy.company.msg.workers_dismissed", 0) : refused(res.refusal());
         }
         if (wage == 0) return refused(CompanyRefusal.AMOUNT_INVALID);
-        state(p).ledger().openAccount(NPC_WORKERS_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.poor_cautious", day(p));
-        CompanyResult res = r.employ(companyId, new Employment(NPC_WORKERS, NPC_WORKERS_ACCOUNT, true, headcount, wage, day(p)), day(p));
+        // Ľudia sa berú z trhu práce mesta: keď nie sú voľní, prídu len za mzdu zreteľne nad bežnou.
+        int have = 0;
+        for (Employment e : r.employees(companyId)) if (NPC_WORKERS.equals(e.employeeId()) && r.levelOf(e) == level) have = e.headcount();
+        if (headcount - have > r.freeWorkers(level) && wage * 100 < r.marketWage(level) * CompanyRegistry.POACH_PCT) return refused(CompanyRefusal.NO_WORKERS);
+        String account = workersAccount(level);
+        state(p).ledger().openAccount(account, AccountKind.HOUSEHOLD, "", "npc.group." + account.substring(account.lastIndexOf(':') + 1), day(p));
+        CompanyResult res = r.employ(companyId, new Employment(NPC_WORKERS, account, true, headcount, wage, day(p), level), day(p));
         return res.ok() ? new EconomyService.Outcome(true, "realms_economy.company.msg.workers_set", wage, headcount) : refused(res.refusal());
     }
 
@@ -135,9 +147,9 @@ public final class CompanyService {
         if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
         CompanyRegistry r = registry(p);
         if (r.employees(companyId).stream().anyMatch(Employment::accountant)) return dismiss(p, companyId, Employment.ACCOUNTANT);
-        long wage = EconomyConfig.CO_ACCOUNTANT.get();
-        state(p).ledger().openAccount(ACCOUNTANT_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.middle_cautious", day(p));
-        CompanyResult res = r.employ(companyId, new Employment(Employment.ACCOUNTANT, ACCOUNTANT_ACCOUNT, true, 1, wage, day(p)), day(p));
+        long wage = sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get());
+        state(p).ledger().openAccount(ACCOUNTANT_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.trained_cautious", day(p));
+        CompanyResult res = r.employ(companyId, new Employment(Employment.ACCOUNTANT, ACCOUNTANT_ACCOUNT, true, 1, wage, day(p), 1), day(p));
         return res.ok() ? ok("realms_economy.company.msg.accountant_hired", wage) : refused(res.refusal());
     }
 

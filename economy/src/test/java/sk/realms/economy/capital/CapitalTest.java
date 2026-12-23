@@ -136,7 +136,7 @@ class CapitalTest {
                 assertTrue(s.funds.open(ctx(), rules, aliceId, f.company, Kind.EQUITY, 200, 2_000).ok());
                 f = s.funds.of(f.company, Kind.EQUITY);
             }
-            invest(f, alice, 150_000);
+            invest(f, alice, 450_000);
             var firms = s.equity.offers().stream().limit(2).map(x -> x.id).toList();
             for (long id : firms) assertTrue(s.equity.buy(ctx(), rules, f, id).ok());
             EquityBook.Firm a = s.equity.get(firms.get(0)), b = s.equity.get(firms.get(1));
@@ -216,7 +216,7 @@ class CapitalTest {
         assertEquals(Refusal.LATER, s.funds.invest(ctx(), rules, s, alice, f.id, 5_000).refusal());
         assertTrue(s.infra.start(ctx(), f, 0).ok());
         assertEquals(Refusal.LATER, s.infra.start(ctx(), f, InfraBook.Project.PIER.ordinal()).refusal());
-        invest(f, alice, 100_000);
+        invest(f, alice, 120_000);
         InfraBook.Site bridge = s.infra.site(InfraBook.Project.BRIDGE);
         assertEquals(0, s.infra.missing(ctx(), f)); // viac, než stojí, fond nepustí
         int before = finance.trade.days(City.PORT);
@@ -225,15 +225,15 @@ class CapitalTest {
         run(8);
         assertEquals(InfraBook.OPEN, bridge.state);
         assertEquals(before - 1, finance.trade.days(City.PORT));
-        s.infra.toll(f, 0, 40);
+        s.infra.toll(f, 0, 120);
         int days = 0;
         while (bridge.state == InfraBook.OPEN && days++ < 400) run(1);
         System.out.println("most splatený za " + days + " dní, vrátené " + bridge.returned);
         assertEquals(InfraBook.PAID_OFF, bridge.state);
         assertTrue(f.holders.get(alice).back > 48_000);
-        assertEquals(Refusal.NOT_OWNER, s.infra.toll(f, 0, 60).refusal());
-        assertTrue(InfraBook.share(20) * 20 < InfraBook.share(40) * 40);
-        assertTrue(InfraBook.share(60) < InfraBook.share(40));
+        assertEquals(Refusal.NOT_OWNER, s.infra.toll(f, 0, 180).refusal());
+        assertTrue(InfraBook.share(60) * 60 < InfraBook.share(120) * 120);
+        assertTrue(InfraBook.share(180) < InfraBook.share(120));
     }
 
     // ---------------------------------------------------------------- dlhy

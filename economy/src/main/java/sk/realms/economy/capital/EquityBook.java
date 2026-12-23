@@ -23,7 +23,7 @@ public final class EquityBook {
 
     /** Kroky v poradí problémov, ktoré riešia; posledné dva neriešia nič. */
     public enum Step {
-        LEADER(1_500), BRANCH(800), TOOLS(3_000), WAGES(900), LOCKS(600), ADVERT(1_200), CHEAPER(0), SELL(0);
+        LEADER(4_500), BRANCH(2_400), TOOLS(9_000), WAGES(2_700), LOCKS(1_800), ADVERT(3_600), CHEAPER(0), SELL(0);
 
         final long cost;
 
@@ -37,7 +37,7 @@ public final class EquityBook {
 
     public static final int NAMES = 12, PROBES = 3, MAX_FIRMS = 4, OFFERS = 4;
     /** Preverenie: ľudia, sklad, účtovné knihy. */
-    public static final long[] PROBE_COST = {150, 200, 300};
+    public static final long[] PROBE_COST = {450, 600, 900};
 
     public record Done(int step, long day, long cost) {
     }
@@ -92,8 +92,8 @@ public final class EquityBook {
         /** Čo by za firmu dal kupec; hráč to nikdy nevidí. */
         long worth() { return Math.round(base * (0.45 + 0.6 * health)); }
 
-        public long stepCost(int step) { long c = Step.values()[step].cost; return c == 0 ? 0 : Capital.round(c * base / 40_000.0, 50); }
-        public long probeCost(int i) { return Capital.round(PROBE_COST[i] * base / 40_000.0, 10); }
+        public long stepCost(int step) { long c = Step.values()[step].cost; return c == 0 ? 0 : Capital.round(c * base / 120_000.0, 50); }
+        public long probeCost(int i) { return Capital.round(PROBE_COST[i] * base / 120_000.0, 10); }
     }
 
     public long nextId = 1;
@@ -124,7 +124,7 @@ public final class EquityBook {
         // V ponuke nemajú všetky firmy ten istý problém.
         for (Firm o : offers()) if (problems.size() > 2) problems.remove(o.problem);
         f.problem = problems.get(rnd.nextInt(problems.size()));
-        f.base = Capital.round(30_000 + rnd.nextInt(45_000), 1_000);
+        f.base = Capital.round(90_000 + rnd.nextInt(135_000), 1_000);
         f.health = 0.28 + rnd.nextDouble() * 0.14;
         f.price = Capital.round(f.worth() * (0.92 + rnd.nextDouble() * 0.2), 500);
         f.until = day + 10 + rnd.nextInt(8);

@@ -54,7 +54,7 @@ final class NpcInvestors {
         long wealth = c.ledger().balance(account);
         for (Fund f : market.funds.values()) wealth += f.value(account);
         double target = wealth * (CLASS_BPS[g.householdClass().ordinal()] / 10_000.0) * (TEMPERAMENT_BPS[t] / 10_000.0)
-                * (c.rules().npcInvestBps() / 10_000.0) * (bad ? CRISIS_BPS / 10_000.0 : 1);
+                * (c.rules().npcInvestBps() / 10_000.0) * (c.npc().literacyBps() / 10_000.0) * (bad ? CRISIS_BPS / 10_000.0 : 1);
         List<Fund> buy = new ArrayList<>();
         List<Long> amounts = new ArrayList<>();
         for (FundType type : FundType.values()) {
@@ -143,7 +143,7 @@ final class NpcInvestors {
             }
         }
         if (best == null) return;
-        long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000;
+        long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000 * c.npc().literacyBps() / 10_000;
         long n = (long) Math.floor(money * 100.0 / best.price + rnd.nextDouble());
         long free = market.shares(c, best, InvestMarket.MARKET_ACCOUNT);
         n = Math.min(n, buy ? free - KEEP_AVAILABLE : Math.min(MARKET_MAX - free, market.shares(c, best, g.accountId())));

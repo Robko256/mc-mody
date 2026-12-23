@@ -23,6 +23,13 @@ import java.util.List;
 public record MarketRules(List<MarketGood> goods, int spreadBps, int elasticityPct, int minFactorPct, int maxFactorPct,
                           int maxStockPct, int feeBps, int orderDays, int maxOrders, int npcSupplyPct, int reversionPct,
                           long cityBudget, long cityDebtLimit, int historyDays) {
+    /** Rozpočet mesta na výkup a jeho dlhový strop pri inej cenovej hladine; ceny tovarov sa nemenia. */
+    public MarketRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        return new MarketRules(goods, spreadBps, elasticityPct, minFactorPct, maxFactorPct, maxStockPct, feeBps, orderDays, maxOrders, npcSupplyPct,
+                reversionPct, PriceLevel.scale(cityBudget, bps), PriceLevel.scale(cityDebtLimit, bps), historyDays);
+    }
+
     public static final MarketRules DEFAULTS = new MarketRules(MarketGood.DEFAULTS, 1000, 70, 30, 300, 300, 100, 7, 10, 80, 5,
             25_000, 250_000, 28);
 

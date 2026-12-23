@@ -3,8 +3,7 @@ package sk.realms.economy.config;
 import java.util.ArrayList;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import sk.realms.economy.core.Tuning;
-import sk.realms.economy.npc.HouseholdClass;
+import sk.realms.economy.npc.Education;
 import sk.realms.economy.npc.NpcRules;
 
 /**
@@ -14,9 +13,12 @@ import sk.realms.economy.npc.NpcRules;
 public final class NpcConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue ENABLED;
-    private static final ModConfigSpec.IntValue[] HOUSEHOLDS = new ModConfigSpec.IntValue[3];
-    private static final ModConfigSpec.LongValue[] WAGE = new ModConfigSpec.LongValue[3];
-    private static final ModConfigSpec.LongValue[] SEED = new ModConfigSpec.LongValue[3];
+    private static final ModConfigSpec.IntValue[] HOUSEHOLDS = new ModConfigSpec.IntValue[4];
+    private static final ModConfigSpec.IntValue[] WAGE_LEVEL = new ModConfigSpec.IntValue[4];
+    private static final ModConfigSpec.LongValue[] SEED = new ModConfigSpec.LongValue[4];
+    private static final ModConfigSpec.LongValue BASE_WAGE, REFERENCE_WAGE;
+    private static final ModConfigSpec.IntValue NATURAL_UNEMPLOYMENT, WAGE_SENSITIVITY, WAGE_MAX_STEP, WAGE_PRICE_PASS, BENEFIT, SCHOOL, UNIVERSITY,
+            EDUCATION_SPEED, CLASS_MIDDLE, CLASS_RICH;
     private static final ModConfigSpec.IntValue HOUSEHOLDS_PER_FIRM;
     private static final ModConfigSpec.IntValue MAX_FIRMS_PER_SECTOR;
     private static final ModConfigSpec.IntValue CITY_DEPOSIT_RATE;
@@ -32,13 +34,27 @@ public final class NpcConfig {
         b.comment("NPC ekonomika mesta: domácnosti, NPC banky a NPC firmy. Prepočet raz za herný deň.").push("npc");
         ENABLED = b.comment("Zapnúť NPC ekonomiku.").define("enabled", true);
         b.pop();
-        b.comment("Domácnosti (12 skupín: 3 triedy × 4 povahy). Sumy v zlatých za herný deň.").push("households");
-        for (HouseholdClass c : HouseholdClass.values()) {
+        b.comment("Domácnosti (16 skupín: 4 stupne vzdelania × 4 povahy). Triedu (chudobní, stredná, bohatí) určuje majetok a príjem.").push("households");
+        for (Education c : Education.values()) {
             int i = c.ordinal();
-            HOUSEHOLDS[i] = b.comment("Počet domácností triedy " + c.key() + " (nový svet).").defineInRange("count_" + c.key(), d.households[i], 0, 100_000);
-            WAGE[i] = b.comment("Denná mzda pracujúceho triedy " + c.key() + ".").defineInRange("wage_" + c.key(), d.wage[i], 0, 100_000L);
-            SEED[i] = b.comment("Počiatočné úspory domácnosti triedy " + c.key() + " (nový svet).").defineInRange("seed_" + c.key(), d.seedSavings[i], 0, 1_000_000L);
+            HOUSEHOLDS[i] = b.comment("Počet domácností so vzdelaním " + c.key() + " (nový svet).").defineInRange("count_" + c.key(), d.households[i], 0, 100_000);
+            WAGE_LEVEL[i] = b.comment("Mzda za prácu stupňa " + c.key() + " ako násobok základnej mzdy (10 000 = 100 %).").defineInRange("wage_level_bps_" + c.key(), d.wageLevelBps[i], 1, 1_000_000);
+            SEED[i] = b.comment("Počiatočné úspory domácnosti so vzdelaním " + c.key() + " (nový svet).").defineInRange("seed_" + c.key(), d.seedSavings[i], 0, 10_000_000L);
         }
+        CLASS_MIDDLE = b.comment("Stredná trieda: týždenný príjem plus osmina úspor aspoň toľko týždenných základných miezd (10 000 = 1).").defineInRange("class_middle_bps", d.classMiddleBps, 1, 10_000_000);
+        CLASS_RICH = b.comment("Bohatí: to isté, vyššia hranica.").defineInRange("class_rich_bps", d.classRichBps, 1, 10_000_000);
+        b.pop();
+        b.comment("Trh práce mesta: mzda = základná mzda × stupeň × odvetvie; základná mzda sa hýbe raz za 7 dní.").push("labor");
+        BASE_WAGE = b.comment("Základná denná mzda nového mesta v eurách (človek bez vzdelania).").defineInRange("base_wage", d.baseWage, 1L, 1_000_000L);
+        REFERENCE_WAGE = b.comment("Základná mzda, ku ktorej sú napísané pevné sumy v nastaveniach (zápis firmy, licencie, imania, nájmy). Pri inej mzde mesta sa sumy prepočítajú v rovnakom pomere.").defineInRange("reference_wage", d.referenceWage, 1L, 1_000_000L);
+        NATURAL_UNEMPLOYMENT = b.comment("Nezamestnanosť, pri ktorej sa mzda nehýbe (100 = 1 %).").defineInRange("natural_unemployment_bps", d.naturalUnemploymentBps, 0, 10_000);
+        WAGE_SENSITIVITY = b.comment("Zmena mzdy za 7 dní za každý percentuálny bod rozdielu nezamestnanosti (100 = 1 %).").defineInRange("wage_sensitivity_bps", d.wageSensitivityBps, 0, 1_000);
+        WAGE_MAX_STEP = b.comment("Najväčšia zmena mzdy za 7 dní z trhu práce (100 = 1 %).").defineInRange("wage_max_step_bps", d.wageMaxStepBps, 0, 2_000);
+        WAGE_PRICE_PASS = b.comment("Akú časť zmeny cien mzdy dobehnú o týždeň neskôr (100 = 1 %).").defineInRange("wage_price_pass_bps", d.wagePricePassBps, 0, 10_000);
+        BENEFIT = b.comment("Podpora mesta pre človeka bez práce ako podiel základnej mzdy (100 = 1 %).").defineInRange("benefit_bps", d.benefitBps, 0, 10_000);
+        SCHOOL = b.comment("Škola nového mesta (0–100): koľko ľudí sa vyučí a stane majstrami.").defineInRange("school", d.school, 0, 100);
+        UNIVERSITY = b.comment("Univerzita nového mesta (0–100): koľko odborníkov a ako veľmi ľudia investujú.").defineInRange("university", d.university, 0, 100);
+        EDUCATION_SPEED = b.comment("Ako rýchlo sa vzdelanie blíži k tomu, čo škola dovolí (100 = 1 % rozdielu za 7 dní).").defineInRange("education_speed_bps", d.educationSpeedBps, 0, 10_000);
         b.pop();
         b.comment("NPC firmy").push("firms");
         HOUSEHOLDS_PER_FIRM = b.comment("Mesto unesie jednu firmu na toľko domácností.").defineInRange("households_per_firm", d.householdsPerFirm, 1, 10_000);
@@ -70,11 +86,23 @@ public final class NpcConfig {
     public static NpcRules rules() {
         NpcRules r = NpcRules.defaults();
         if (!SPEC.isLoaded()) return tuned(r);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             r.households[i] = HOUSEHOLDS[i].get();
-            r.wage[i] = WAGE[i].get();
+            r.wageLevelBps[i] = WAGE_LEVEL[i].get();
             r.seedSavings[i] = SEED[i].get();
         }
+        r.baseWage = BASE_WAGE.get();
+        r.referenceWage = REFERENCE_WAGE.get();
+        r.naturalUnemploymentBps = NATURAL_UNEMPLOYMENT.get();
+        r.wageSensitivityBps = WAGE_SENSITIVITY.get();
+        r.wageMaxStepBps = WAGE_MAX_STEP.get();
+        r.wagePricePassBps = WAGE_PRICE_PASS.get();
+        r.benefitBps = BENEFIT.get();
+        r.school = SCHOOL.get();
+        r.university = UNIVERSITY.get();
+        r.educationSpeedBps = EDUCATION_SPEED.get();
+        r.classMiddleBps = CLASS_MIDDLE.get();
+        r.classRichBps = CLASS_RICH.get();
         r.householdsPerFirm = HOUSEHOLDS_PER_FIRM.get();
         r.maxFirmsPerSector = MAX_FIRMS_PER_SECTOR.get();
         r.shareholderBps = SHAREHOLDER.get();
@@ -92,9 +120,7 @@ public final class NpcConfig {
         return tuned(r);
     }
 
-    /** Mzdy, ktoré prepísal operátor. */
     private static NpcRules tuned(NpcRules r) {
-        for (int i = 0; i < 3; i++) r.wage[i] = Tuning.get("people.wage." + i, r.wage[i]);
         return r;
     }
 }

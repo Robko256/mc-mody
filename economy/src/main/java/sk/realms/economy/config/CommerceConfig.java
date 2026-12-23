@@ -29,7 +29,7 @@ public final class CommerceConfig {
         OWNER = b.comment("Koľko zákazníkov denne obslúži majiteľ sám.").defineInRange("serve_owner", d.serveOwner(), 0, 10_000);
         WORKER = b.comment("Koľko zákazníkov denne pridá jeden predavač.").defineInRange("serve_worker", d.serveWorker(), 1, 10_000);
         RENT = b.comment("Nájom jedného pultu za deň.").defineInRange("rent", d.shopRent(), 0L, 100_000L);
-        SERVE_UNIT = b.comment("Jeden obslúžený zákazník kúpi toľkoto dennej potreby (40 = 40 %, asi jeden chlieb). Drahší tovar zaberie viac kapacity.").defineInRange("serve_unit_pct", d.serveUnit(), 1, 1_000);
+        SERVE_UNIT = b.comment("Jeden obslúžený zákazník kúpi toľkoto dennej potreby (35 = 35 %, asi tri chleby). Drahší tovar zaberie viac kapacity.").defineInRange("serve_unit_pct", d.serveUnit(), 1, 1_000);
         RENT_BPS = b.comment("Nájom predajne z dennej tržby (100 = 1 %). Platí sa mestu, ktoré ho vracia domácnostiam.").defineInRange("rent_turnover_bps", d.rentBps(), 0, 9_000);
         WHOLESALE = b.comment("Veľkoobchod: mestskí výrobcovia dodajú tovar predajni za toľko % bežnej ceny (0 = len z trhoviska).").defineInRange("wholesale_pct", d.wholesalePct(), 0, 100);
         SKILL = b.comment("O koľko % viac ľudí obslúži majster než nevyučený predavač.").defineInRange("skill_serve_pct", d.skillServePct(), 0, 200);
@@ -55,7 +55,9 @@ public final class CommerceConfig {
     private static List<? extends String> parsedFrom;
     private static List<ShopProduct> parsed = ShopProduct.DEFAULTS;
 
-    public static CommerceRules rules() {
+    public static CommerceRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static CommerceRules rulesRaw() {
         CommerceRules d = CommerceRules.DEFAULTS;
         if (!SPEC.isLoaded()) return d;
         List<? extends String> lines = PRODUCTS.get();

@@ -1,6 +1,6 @@
-# 40 – Návrh: mzdy a ceny podľa trhu práce (23.12.2026)
+# 40 – Mzdy a ceny podľa trhu práce (23.12.2026)
 
-Stav: **Návrh na schválenie.** Nič z tohto dokumentu nie je naprogramované okrem bodu 6.
+Stav: **Dohodnuté a naprogramované.** Zakladateľ schválil celý návrh 23.12. („Áno, celý návrh“). Čísla zvolil Claude a overil simuláciou; skutočný stav kódu je v bode 7, body 1–6 sú pôvodný návrh.
 
 Zadanie zakladateľa (23.12.): tri pevné mzdy podľa triedy sú nefér a povrchné; chudobný človek so vzdelaním, ktorý nenájde prácu, musí byť možný. Ak tovar nejde zlacniť pod 1 €, majú stúpnuť mzdy. Nič nesmie byť nastavené pevne: v novom meste sa všetko vyvíja od ekonomiky a vplyvov, inak by všetci išli do bohatého mesta.
 
@@ -38,3 +38,29 @@ Je to jeden veľký míľnik: prepis domácností v mestskej ekonomike (dnes 12 
 - **Imanie podľa mesta.** Banka potrebuje polovicu úspor domácností mesta, poisťovňa 16 %, investičná spoločnosť 8 %, nikdy nie menej než a.s. (25 000 €). Licencia je desatina imania. Peniaze hráčov sa do toho nerátajú, aby si hráč vlastným vkladom nezdvihol latku. Pri dnešnom meste (úspory domácností 250–450 tis. €) je to banka 125–225 tis. €, poisťovňa 40–72 tis. €, investičná spoločnosť 25–36 tis. €. V meste s úsporami 1 mil. € je banka 500 000 €. Nastavenie `bank_capital_city_bps`, `insurer_capital_city_bps`, `investment_capital_city_bps`, `license_capital_bps`; nula vráti pevné sumy.
 - **Ročný úrok** na obrazovke mesta a pri žiadosti o úver (týždenný úrok × 8 týždňov).
 - **Poistné** 0,25 % hodnoty týždenne (2 % ročne) namiesto 1 %, škody domácností štyrikrát zriedkavejšie. Poisťovňa hráča potom zarobí asi 2 500 € ročne, čo je pri novom imaní 40–72 tis. € asi 3–6 %.
+
+## 7. Ako je to naprogramované (23.12.)
+**Dohodnuté (schválil zakladateľ):** vzdelanie namiesto triedy, trh práce, základná mzda 240 €, pevné sumy v násobkoch mzdy mesta.
+
+**Čísla (zvolil Claude, všetky v configu `realms_economy-npc.toml`, sekcie `households` a `labor`):**
+- Domácnosti podľa vzdelania: 100 bez vzdelania, 68 vyučených, 25 majstrov, 7 odborníkov; každý stupeň má 4 povahy (16 skupín).
+- Mzda = základná mzda mesta × stupeň (1 / 1,6 / 2,5 / 4) × odvetvie (potraviny 0,9; bane 1,2; remeslá 1,0; stavby 1,05). Na začiatku 240 / 384 / 600 / 960 € za deň.
+- Základná mzda sa mení raz za 7 dní: prirodzená nezamestnanosť 6 %, za každý bod pod ňou +0,1 % (nad ňou −0,1 %), najviac ±1 % týždenne, plus 20 % zmeny cien. V simulácii rastie asi o 1,5–2 % za herný rok.
+- Práca: človek najprv hľadá miesto svojho stupňa, potom voľné nižšie (za nižšiu mzdu). Firmy hráčov majú pri obsadzovaní prednosť. Kto ostane bez práce, dostane podporu mesta 30 % základnej mzdy, kým má mesto v pokladnici peniaze.
+- Hráč: pri prijímaní vyberie stupeň kliknutím; obrazovka ukáže bežnú mzdu a počet voľných ľudí. Keď voľní nie sú, prídu len za mzdu aspoň 110 % bežnej. Pri mzde pod 85 % bežnej odíde každý týždeň štvrtina ľudí. Vzdelanejší predavači obslúžia viac (40 / 70 / 90 / 100 % zručnosti).
+- Trieda (chudobná, stredná, bohatá) sa počíta raz za 7 dní z príjmu a úspor: hranice 1,4- a 3,5-násobok základnej mzdy, vždy je aspoň jedna skupina chudobná a jedna bohatá.
+- Vzdelávanie: mesto má čísla školy a univerzity 0–100 (zatiaľ ich mení len operátor pečaťou, budovy prídu neskôr). Určujú cieľové rozdelenie vzdelania; ľudia postupujú 2 % rozdielu týždenne. Finančná gramotnosť = 50 % + 0,5 % za bod školy + 0,75 % za bod univerzity; násobí, koľko domácnosti investujú (pri 40/40 je to 100 %).
+- **Cenová hladina mesta** = základná mzda / 80. Ňou sa násobia všetky pevné sumy z configu (zápis firmy, licencie, imania, nájmy, poplatky, poistné sumy, limity úverov, výkupné ceny CB). Na začiatku ×3: zápis firmy 450 €, s.r.o. 15 000 €, a.s. 75 000 €, diamant vo výkupe 120 €. Keď mzdy v meste rastú, sumy rastú s nimi. Čitateľská cena novín a ceny tovaru hráčov sa nenásobia.
+- NPC ekonomika je asi 4× väčšia (úspory, kapitál firiem a bánk), jednotky tovaru v predajniach sú menšie, takže chlieb ostal 8–9 € (asi 3,5 % dennej mzdy robotníka).
+- Imanie finančných firiem: banka 35 %, poisťovňa 12 %, investičná spoločnosť 6 % úspor domácností mesta (asi 410 / 140 / 83 tis. €), licencia 10 % imania.
+- Mýto na stavbách infraštruktúry 60 / 120 / 180 €.
+- NPC firma bez úveru mení banku len pri rozdiele úrokov aspoň 0,15 %, inak by Mestská banka prišla o vklady firiem a potrebovala záchranu CB.
+
+**Overené simuláciou (12 svetov × 6 herných rokov, ročne):** akcia zdravej firmy medián +13 % (−34 až +58, 28 % stratových rokov), dividenda 5 %, akciový fond +11 % (−4 až +27), zmiešaný +5 % (−3 až +17), realitný +5 %, dlhopisový 2,8 %, peňažný 0,9 %. Pekáreň z imania 30 000 €: dobrá s vlastným tovarom +88 %, slabá +60 %, dobrá z veľkoobchodu +22 %, slabá +6 %. Poisťovňa hráča 5,5–8,6 % ročne, investičná spoločnosť 1,9 %, banka 1,1–1,3 %.
+
+**Otvorené:**
+- Banka hráča zarába len na poplatkoch, lebo NPC firmy si požičiavajú iba vtedy, keď nemajú na výplaty (úvery v simulácii 0). Údaj 2,6 % z tretieho kola bol chybne zmeraný (rátali sa rezervy z vkladov). Návrh: NPC firmy si budú brať úver na rozšírenie výroby.
+- Mnohé sumy Fázy 2 napísané priamo v kóde (private equity, magnáti, limity nebankovky) sú zdvihnuté pevne ×3 a nesledujú mzdu mesta.
+- Škola a univerzita nemajú budovu ani cenu; sú to len čísla mesta.
+- Staré svety sa nenačítajú a `config/realms_economy-*.toml` treba zmazať.
+

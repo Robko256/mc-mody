@@ -26,8 +26,17 @@ import java.util.List;
 public record CommerceRules(List<ShopProduct> products, int serveOwner, int serveWorker, long shopRent, List<Integer> materialsBps,
                             List<Long> equipmentCost, List<Long> advertCost, int placeRadius, long stallUpkeep, int tenantTradeBps,
                             int eventBps, int forwardBps, int influenceBps, int skillServePct, int serveUnit, int rentBps, int wholesalePct) {
+    /** Nájom, vybavenie, reklama a údržba stánku pri inej cenovej hladine mesta. */
+    public CommerceRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        return new CommerceRules(products, serveOwner, serveWorker, sk.realms.economy.core.PriceLevel.scale(shopRent, bps), materialsBps,
+                sk.realms.economy.core.PriceLevel.scale(equipmentCost, bps), sk.realms.economy.core.PriceLevel.scale(advertCost, bps), placeRadius,
+                sk.realms.economy.core.PriceLevel.scale(stallUpkeep, bps), tenantTradeBps, eventBps, forwardBps, influenceBps, skillServePct, serveUnit,
+                rentBps, wholesalePct);
+    }
+
     public static final CommerceRules DEFAULTS = new CommerceRules(ShopProduct.DEFAULTS, 20, 25, 10, List.of(0, 600, 1_400),
-            List.of(400L, 1_500L, 5_000L), List.of(0L, 20L, 60L, 150L), 24, 30, 1_500, 1_400, 1_000, 2_000, 150, 40, 1_000, 45);
+            List.of(400L, 1_500L, 5_000L), List.of(0L, 20L, 60L, 150L), 24, 30, 1_500, 1_400, 1_000, 2_000, 150, 35, 1_000, 45);
 
     public ShopProduct product(String item) {
         for (ShopProduct p : products) if (p.item().equals(item)) return p;

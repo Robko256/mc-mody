@@ -216,7 +216,7 @@ class FinanceTest {
         Company co = found("Istota", CompanyType.INSURANCE, LegalForm.JOINT_STOCK, 150_000);
         assertTrue(f.insurance.available(ctx()).contains(co.id()));
         assertTrue(f.insurance.setTerm(ctx(), owner, co.id(), 8, 1).ok());
-        run(70);
+        run(140);
         var i = f.insurance.insurer(co.id());
         assertTrue(i.clients > 5, () -> "klientov " + i.clients);
         long sum = i.profits.stream().mapToLong(Long::longValue).sum();

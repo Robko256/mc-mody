@@ -73,7 +73,9 @@ public final class BurzaConfig {
     }
 
     /** Pravidlá z configu (bez načítaného configu predvolené). */
-    public static InvestRules rules() {
+    public static InvestRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static InvestRules rulesRaw() {
         if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
         return new InvestRules(SPREAD.get(), Tuning.get("exchange.event", EVENT_CHANCE.get()), Tuning.get("exchange.crisis", CRISIS_CHANCE.get()), MARKET_HOLD.get(), Tuning.get("exchange.fee", LISTING_FEE.get()),
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),

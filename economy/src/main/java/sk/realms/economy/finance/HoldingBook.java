@@ -29,8 +29,9 @@ public final class HoldingBook {
     public static final long[] SALARY = {300, 560, 1_050, 1_750, 2_800};
     public static final int[] SKILL = {100, 112, 125, 140, 160};
     /** Hodnota práce jedného NPC robotníka za deň pri úrovni 1 (stotiny eura) a jeho mzda. */
-    static final long WORK_VALUE = 13_000;
-    static final long WAGE = 80;
+    static final long WORK_VALUE = 39_000;
+    /** Manažér dcéry najíma ľudí bez vzdelania za bežnú mzdu mesta. */
+    static long wage(Ctx c) { return c.companies().marketWage(0); }
     /** Akú časť peňazí domácností za deň firma s takým manažérom predá (v stotinách percenta). */
     static final int[] DEMAND_BPS = {15, 19, 25, 34, 46};
     public static final int MAX_DAUGHTERS = 8;
@@ -267,7 +268,7 @@ public final class HoldingBook {
     private void work(Ctx c, Company co, Daughter d, int rivals) {
         int workers = workers(c, co.id());
         if (workers == 0) return;
-        d.weekCosts += workers * WAGE;
+        d.weekCosts += workers * wage(c);
         long made = workers * WORK_VALUE * SKILL[d.manager - 1] / 100;
         List<String> goods = goods(co.type());
         if ((d.own & OWN_SALE) != 0 && !goods.isEmpty()) {
@@ -314,7 +315,7 @@ public final class HoldingBook {
             boolean idle = !own && d.demand * 100 < each * workers * 85;
             int next = workers;
             if (d.goal != HOLD || workers == 0) {
-                if (worth && cash > (workers + step) * WAGE * 7 * 2) next = Math.min(50, workers + step);
+                if (worth && cash > (workers + step) * wage(c) * 7 * 2) next = Math.min(50, workers + step);
                 else if (idle) next = Math.max(1, workers - 1);
             }
             if (next != workers) {
@@ -322,13 +323,13 @@ public final class HoldingBook {
                 d.note = next > workers ? "hired" : "fired";
             }
         }
-        if ((d.own & OWN_LOANS) == 0 && d.goal == EXPAND && cash < workers * WAGE * 7 * 2) {
-            long want = Math.min(5_000, s.credit.freeLimit(c, co.accountId()));
+        if ((d.own & OWN_LOANS) == 0 && d.goal == EXPAND && cash < workers * wage(c) * 7 * 2) {
+            long want = Math.min(15_000, s.credit.freeLimit(c, co.accountId()));
             if (want >= 500 && s.credit.take(c, co.accountId(), co.owner(), c.npc().banks().getFirst().id(), want, 8, Loan.NONE, "", 0).ok()) d.note = "loan";
         }
         if ((d.own & OWN_DIVIDENDS) == 0 && profit > 0) {
             int pct = switch (d.goal) { case EXPAND -> 0; case PROFIT -> 80; case GROW -> 30; default -> 100; };
-            long reserve = workers * WAGE * 7;
+            long reserve = workers * wage(c) * 7;
             long pay = Math.min(profit * pct / 100, Math.min(free(c, co.id()), cash) - reserve);
             d.lastDividend = pay > 0 && dividend(c, holdingId, co.owner(), co.id(), pay).ok() ? pay : 0;
         }
@@ -336,7 +337,7 @@ public final class HoldingBook {
 
     static void hire(Ctx c, Company co, int n) {
         String account = sk.realms.economy.world.CompanyService.NPC_WORKERS_ACCOUNT;
-        c.companies().employ(co.id(), new Employment(sk.realms.economy.world.CompanyService.NPC_WORKERS, account, true, n, WAGE, c.day()), c.day());
+        c.companies().employ(co.id(), new Employment(sk.realms.economy.world.CompanyService.NPC_WORKERS, account, true, n, wage(c), c.day(), 0), c.day());
     }
 
     // ---------------------------------------------------------------- denná dávka

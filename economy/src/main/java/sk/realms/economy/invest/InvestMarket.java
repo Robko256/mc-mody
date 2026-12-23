@@ -796,7 +796,8 @@ public final class InvestMarket {
                     long profit = f.lastWeekProfit() * c.npc().shareholderBps() / 10_000;
                     l.profits.add(profit);
                     // Bežný zisk sa mení pomaly (roky); nová firma začína pod prvým výkazom, lebo začiatky bývajú nadpriemerné.
-                    if (l.normal <= 0) l.normal = Math.max(1, profit * c.rules().startPct() / 100.0);
+                    // Stratový prvý týždeň o bežnom zisku nič nehovorí: firma sa dovtedy hodnotí podľa priemeru výkazov.
+                    if (l.normal <= 0) l.normal = profit > 0 ? Math.max(1, profit * c.rules().startPct() / 100.0) : 0;
                     else l.normal = Math.max(1, l.normal + (profit - l.normal) / (NORMAL_YEARS * c.rules().weeks()));
                     l.debt = f.loan();
                     l.dividend = f.lastDividend();
@@ -883,7 +884,7 @@ public final class InvestMarket {
         double debts = 0;
         for (Listing l : listings.values()) {
             firms++;
-            debts += Math.min(0.05, l.debt / 200_000.0);
+            debts += Math.min(0.05, l.debt / 600_000.0);
         }
         if (firms > 0) debtPremium += debts / firms;
         double corpBond = rate + debtPremium / c.rules().rateDays() - (bad ? 0.0004 : 0);

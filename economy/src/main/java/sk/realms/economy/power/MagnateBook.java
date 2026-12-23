@@ -35,7 +35,7 @@ public final class MagnateBook {
 
     /** Čo hráč magnátovi navrhne. */
     public static final int JOINT = 0, BORROW = 1, PACT = 2;
-    public static final long PACT_FEE = 2_000;
+    public static final long PACT_FEE = 6_000;
     public static final int LOAN_DAYS = 14, LOAN_BPS = 1_000;
 
     public static final class Magnate {
@@ -232,7 +232,7 @@ public final class MagnateBook {
     int chance(Finance.Ctx c, PowerRules r, PowerState all, Magnate m) {
         double nature = switch (m.nature) { case AGGRESSIVE -> 1.4; case FINANCIER -> 0.9; case TRADER -> 1.1; };
         long cash = c.ledger().balance(m.account());
-        double money = cash < 3_000 ? 0.4 : cash < 15_000 ? 0.9 : 1.2;
+        double money = cash < 9_000 ? 0.4 : cash < 45_000 ? 0.9 : 1.2;
         boolean cheap = c.invest().listings.values().stream().anyMatch(l -> !l.halted && l.price * 100 < l.value * 85);
         return (int) (r.moveBps() * nature * money * (cheap ? 1.4 : 1));
     }
@@ -244,7 +244,7 @@ public final class MagnateBook {
             case TRADER -> new int[]{28, 24, 18, 4, 18, 8};
         };
         long cash = c.ledger().balance(m.account());
-        if (cash < 4_000) w = new int[]{5, 0, 15, 0, 0, 40};
+        if (cash < 12_000) w = new int[]{5, 0, 15, 0, 0, 40};
         int sum = 0;
         for (int x : w) sum += x;
         int roll = c.random().nextInt(sum);
@@ -256,7 +256,7 @@ public final class MagnateBook {
     private void live(Finance.Ctx c, PowerRules r, PowerState all, Magnate m) {
         long cash = c.ledger().balance(m.account());
         boolean seized = all.finance().credit.of(m.account()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
-        if (seized || wealth(c, all.finance(), m) < 3_000) {
+        if (seized || wealth(c, all.finance(), m) < 9_000) {
             bankrupt(c, all, m);
             return;
         }
@@ -313,7 +313,7 @@ public final class MagnateBook {
             case BID -> bid(c, r, all, m);
             case OFFER -> offer(c, all, m);
             case LOAN -> loan(c, all, m);
-            case SELL -> sell(c, all, m, 5_000);
+            case SELL -> sell(c, all, m, 15_000);
         };
     }
 
@@ -363,7 +363,7 @@ public final class MagnateBook {
     static boolean over(PowerRules r, long before, long now) { return before * 10 <= r.offerBps() && now * 10 > r.offerBps() && now <= Listing.SHARES / 2; }
 
     private boolean rival(Finance.Ctx c, PowerState all, Magnate m) {
-        long capital = Math.min(16_000, c.ledger().balance(m.account()) * 40 / 100);
+        long capital = Math.min(48_000, c.ledger().balance(m.account()) * 40 / 100);
         if (capital < c.npcRules().foundingCapital) return false;
         // Ide tam, kde zarába hráč; inak do odvetvia s najväčším ziskom.
         Sector best = null;
@@ -448,9 +448,9 @@ public final class MagnateBook {
         long value = all.finance().credit.collateralValue(c, Loan.SHARES, best.id, units);
         NpcBank from = null;
         for (NpcBank b : c.npc().banks()) if (b.active() && !b.isPlayer() && (from == null || b.loanRateBps() < from.loanRateBps())) from = b;
-        if (from == null || value < 1_000) return false;
+        if (from == null || value < 3_000) return false;
         long amount = Math.min(value, c.npc().loanRoom(c.ledger(), c.npcRules(), from)) / 100 * 100;
-        if (amount < 1_000 || !all.finance().credit.take(c, m.account(), "", from.id(), amount, 8, Loan.SHARES, best.id, units).ok()) return false;
+        if (amount < 3_000 || !all.finance().credit.take(c, m.account(), "", from.id(), amount, 8, Loan.SHARES, best.id, units).ok()) return false;
         tell(c, m, "magnate_loan", 2, "", 0, m.word(), Words.bank(from), Words.money(amount), Words.listing(c, best));
         return true;
     }

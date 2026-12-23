@@ -38,6 +38,16 @@ public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps
                           int yearsStable, int yearsGrowth, int yearsSpeculative, int profitWeeks, int swingPct,
                           int yearMinPct, int yearMaxPct, int worldDriftBps, int playerFirmWeeks, int startPct,
                           int growthBps, int rentBps, int realSectorPct, boolean reinvest) {
+    /** Poplatok za vstup na burzu, najmenšie imanie a strop mzdy pri inej cenovej hladine mesta. */
+    public InvestRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> sk.realms.economy.core.PriceLevel.scale(v, bps);
+        return new InvestRules(spreadBps, eventChanceBps, crisisChanceBps, marketHoldBps, f.applyAsLong(listingFee), f.applyAsLong(listingMinCapital),
+                listingReports, listingProfitable, listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, f.applyAsLong(listedMaxWage),
+                yearsStable, yearsGrowth, yearsSpeculative, profitWeeks, swingPct, yearMinPct, yearMaxPct, worldDriftBps, playerFirmWeeks, startPct,
+                growthBps, rentBps, realSectorPct, reinvest);
+    }
+
     public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 56, 100, 10_000, 800);
 
     /** Staršie volanie bez čísel ocenenia: predvolené hodnoty. */
@@ -45,7 +55,7 @@ public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps
                        long listingMinCapital, int listingReports, int listingProfitable, int listingMinFloatBps,
                        int rateDays, int cityBrokerBps, int npcInvestBps, long listedMaxWage) {
         this(spreadBps, eventChanceBps, crisisChanceBps, marketHoldBps, listingFee, listingMinCapital, listingReports, listingProfitable,
-                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 300, 500, 30, true);
+                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 200, 500, 30, true);
     }
 
     /** Herný rok v týždňoch (predvolene 8). */

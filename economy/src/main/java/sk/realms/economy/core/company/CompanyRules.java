@@ -1,5 +1,7 @@
 package sk.realms.economy.core.company;
 
+import sk.realms.economy.core.PriceLevel;
+
 /**
  * Pravidlá registra firiem (serverový config, sekcia {@code companies}). Sumy v celých eurách.
  *
@@ -26,6 +28,16 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
                            long lightLicenseFee, long fullLicenseFee, long minCapitalInvestment, long investmentLicenseFee,
                            int unpaidPaydaysToQuit, int nameReserveDays,
                            int periodDays, boolean banksEnabled, long minCapitalInsurer, long insurerLicenseFee) {
+    /** Pravidlá pri inej cenovej hladine mesta: imania a poplatky sa prepočítajú, lehoty ostávajú. */
+    public CompanyRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> PriceLevel.scale(v, bps);
+        return new CompanyRules(f.applyAsLong(minCapitalSoleTrader), f.applyAsLong(minCapitalSingleLlc), f.applyAsLong(minCapitalLlc),
+                f.applyAsLong(minCapitalJointStock), f.applyAsLong(minCapitalLight), f.applyAsLong(minCapitalFull), f.applyAsLong(registryFee),
+                f.applyAsLong(lightLicenseFee), f.applyAsLong(fullLicenseFee), f.applyAsLong(minCapitalInvestment), f.applyAsLong(investmentLicenseFee),
+                unpaidPaydaysToQuit, nameReserveDays, periodDays, banksEnabled, f.applyAsLong(minCapitalInsurer), f.applyAsLong(insurerLicenseFee));
+    }
+
     public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000,
             50_000, 5_000, 1, 7, 7, true);
 

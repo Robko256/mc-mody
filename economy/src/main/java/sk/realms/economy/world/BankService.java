@@ -103,7 +103,7 @@ public final class BankService {
     }
 
     /** Od tejto sumy sa po výbere a vklade hneď uloží inventár aj kniha. */
-    private static final long SAVE_FROM = 1_000;
+    private static final long SAVE_FROM = 3_000;
 
     /**
      * Hotovosť je v inventári, peniaze v knihe: keby server spadol medzi dvoma uloženiami, vrátilo by sa len jedno z nich

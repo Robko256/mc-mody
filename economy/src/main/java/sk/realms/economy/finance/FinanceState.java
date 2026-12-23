@@ -39,7 +39,7 @@ public final class FinanceState {
     }
 
     /** Zásoba, ktorú si trh burzy nechá na výkup akcií; zvyšok patrí domácnostiam. */
-    static final long MARKET_RESERVE = 25_000;
+    static final long MARKET_RESERVE = 75_000;
 
     /**
      * Trh burzy drží akcie NPC firiem a dividendy z nich sa na jeho účte len hromadili, takže mesto pomaly chudobnelo

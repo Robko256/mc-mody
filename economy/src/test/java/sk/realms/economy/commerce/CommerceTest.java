@@ -143,7 +143,7 @@ class CommerceTest {
         long before = state.ledger().balance(account);
         run(1);
         ShopBook.Line l = shop.line(BREAD);
-        assertTrue(shop.soldItems > 0 && shop.soldItems <= rules.serveOwner(), () -> "predané " + shop.soldItems);
+        assertTrue(shop.soldItems > 0 && shop.soldItems <= rules.serveOwner() * 4, () -> "predané " + shop.soldItems);
         assertEquals(2_000 - shop.soldItems, l.stock);
         assertEquals(shop.soldItems * l.price, shop.revenue);
         assertEquals(before + shop.revenue - shop.materialsCost - shop.running, state.ledger().balance(account));

@@ -26,7 +26,7 @@ import sk.realms.economy.invest.Listing;
  * vlastnosťou {@code balance.seeds}.
  */
 class BalanceSimTest {
-    static final long START = 200_000;
+    static final long START = 600_000;
     static final int YEAR = 56;
     /** Predajne sa merajú dlhšie (meno sa buduje týždne) a prepočítajú na herný rok. */
     static final int SHOP_DAYS = 364;
@@ -64,7 +64,7 @@ class BalanceSimTest {
     // ---------------------------------------------------------------- financie
 
     private void finance(long seed) {
-        AuditWorld w = new AuditWorld(seed);
+        AuditWorld w = new AuditWorld(seed, 30_000);
         w.invest.seed = seed * 7_919 + 13;
         w.run(WARMUP);
         long supply0 = w.moneySupply();
@@ -82,7 +82,7 @@ class BalanceSimTest {
         List<Listing> ls = open(w);
         for (Listing l : ls) buyMax(w, holder.account(), l, START / ls.size());
         long invested = START - w.balance(holder.account());
-        String fraudCo = w.found(fraud, "Fasáda", CompanyType.SHOP, LegalForm.JOINT_STOCK, 60_000);
+        String fraudCo = w.found(fraud, "Fasáda", CompanyType.SHOP, LegalForm.JOINT_STOCK, 180_000);
         long playersIn = 0;
         for (Player p : w.players) playersIn += w.wealth(p);
 
@@ -109,20 +109,20 @@ class BalanceSimTest {
                             if (have > 0 && worth >= 100) w.finance.credit.take(c, debtor.account(), debtor.id(), b.id(), worth, 26, Loan.SHARES, l.id, have);
                         }
                     }
-                    if (!open.isEmpty()) buyMax(w, debtor.account(), open.get((d / 7) % open.size()), w.balance(debtor.account()) - 2_000);
+                    if (!open.isEmpty()) buyMax(w, debtor.account(), open.get((d / 7) % open.size()), w.balance(debtor.account()) - 6_000);
                 }
                 // podvodník s komplicom: točené tržby, potom vstup na burzu
                 if (d % 7 == 3 && w.state.companies().company(fraudCo).map(Company::active).orElse(false)) {
                     String acc = Company.accountId(fraudCo);
-                    long amount = Math.min(150_000, w.balance(mate.account()));
+                    long amount = Math.min(450_000, w.balance(mate.account()));
                     w.ledger().transfer(TxType.CARD_PAYMENT, mate.account(), acc, amount, "tovar", null, w.day, 0);
-                    w.state.companies().withdraw(fraudCo, fraud.account(), Math.max(0, w.balance(acc) - 60_000), null, w.day, 0);
+                    w.state.companies().withdraw(fraudCo, fraud.account(), Math.max(0, w.balance(acc) - 180_000), null, w.day, 0);
                     w.ledger().transfer(TxType.TRANSFER, fraud.account(), mate.account(), Math.min(w.balance(fraud.account()), amount), "späť", null, w.day, 0);
                     if (!w.invest.listings.containsKey(fraudCo) && w.invest.listingCheck(ic, fraudCo) == InvestMarket.Refusal.NONE) {
                         w.state.companies().deposit(fraudCo, fraud.account(), w.balance(fraud.account()), null, w.day, 0);
                         var lr = w.invest.list(ic, fraud.account(), fraud.id(), fraudCo, 300);
-                        w.invest.dividend(ic, fraud.id(), fraudCo, Math.max(0, w.balance(acc) - 60_000));
-                        if (!lr.ok()) w.state.companies().withdraw(fraudCo, fraud.account(), Math.max(0, w.balance(acc) - 60_000), null, w.day, 0);
+                        w.invest.dividend(ic, fraud.id(), fraudCo, Math.max(0, w.balance(acc) - 180_000));
+                        if (!lr.ok()) w.state.companies().withdraw(fraudCo, fraud.account(), Math.max(0, w.balance(acc) - 180_000), null, w.day, 0);
                     }
                 }
                 w.nextDay();
@@ -212,22 +212,22 @@ class BalanceSimTest {
         double best = -1e9;
         String bestLine = "";
         for (double mult : setup.prices()) {
-            AuditWorld w = new AuditWorld(seed);
+            AuditWorld w = new AuditWorld(seed, 30_000);
             w.invest.seed = seed * 7_919 + 13;
             w.run(WARMUP);
             Player p = w.player("pekar");
             w.grant(p.account(), START);
-            long capital = 30_000;
+            long capital = 90_000;
             String id = w.found(p, "Pekáreň", CompanyType.BAKERY, LegalForm.LLC, capital);
             var shops = w.commerce.shops;
             shops.open(w.ctx(), id, "a");
             ShopBook.Shop shop = shops.shops.get(id);
-            shops.put(w.ctx(), w.commerceRules, shop, item, ownGoods ? 400 : 1);
-            w.state.companies().employ(id, new Employment("npc:workers", w.npc.groups().getFirst().accountId(), true, 3, w.npcRules.wage[setup.wageClass()], w.day), w.day);
+            shops.put(w.ctx(), w.commerceRules, shop, item, ownGoods ? 1_000 : 1);
+            w.state.companies().employ(id, new Employment("npc:workers", w.npc.groups().getFirst().accountId(), true, 3, w.npc.marketWage(w.npcRules, setup.wageClass(), null), w.day, setup.wageClass()), w.day);
             shop.materials = setup.materials();
             shop.advert = setup.advert();
             for (int i = 0; i < setup.equipment(); i++) shops.upgrade(w.ctx(), w.commerceRules, shop);
-            if (!ownGoods) shops.refill(w.ctx(), shop, item, 200);
+            if (!ownGoods) shops.refill(w.ctx(), shop, item, 600);
             long start = w.wealth(p);
             List<String> bad = new ArrayList<>();
             long sold = 0, revenue = 0;
@@ -235,7 +235,7 @@ class BalanceSimTest {
             for (int d = 0; d < SHOP_DAYS; d++) {
                 ShopBook.Line l = shop.line(item);
                 if (l != null) {
-                    if (ownGoods) l.stock = 400;
+                    if (ownGoods) l.stock = 1_000;
                     if (l.usual > 0) l.price = Math.max(1, Math.round(l.usual * mult));
                 }
                 w.nextDay();
@@ -293,7 +293,7 @@ class BalanceSimTest {
     void longRunWithoutPlayers() {
         StringBuilder out = new StringBuilder();
         for (long seed = 1; seed <= Math.min(3, SEEDS); seed++) {
-            AuditWorld w = new AuditWorld(seed);
+            AuditWorld w = new AuditWorld(seed, 30_000);
             w.invest.seed = seed * 7_919 + 13;
             for (int d = 0; d <= 26 * YEAR; d++) {
                 if (d == 28 || d > 0 && d % (13 * YEAR) == 0) {

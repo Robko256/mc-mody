@@ -136,20 +136,21 @@ public class CityScreen extends Screen {
     private void households(GuiGraphicsExtractor g, CitySnapshot s) {
         List<CitySnapshot.ClassRow> rows = s.classes();
         int half = Ui.PAGE_W / 2;
-        for (int i = 0; i < rows.size() && i < 3; i++) {
+        for (int i = 0; i < rows.size() && i < 4; i++) {
             CitySnapshot.ClassRow r = rows.get(i);
-            int y = Ui.TOP + i * 47;
-            Ui.card(g, Ui.LX0 - 3, y - 2, Ui.LX1 + 3, y + 42);
+            int y = Ui.TOP + i * 36;
+            Ui.card(g, Ui.LX0 - 3, y - 2, Ui.LX1 + 3, y + 32);
             String count = I18n.get("realms_economy.city.hh.count") + " " + r.households();
             Ui.labelRight(g, font, count, Ui.LX1 - 1, y + 2, Ui.INK_SOFT);
-            Ui.bold(g, font, Component.translatable("realms_economy.npc.class." + HouseholdClass.values()[i].key()), Ui.LX0, y,
+            Ui.bold(g, font, Component.translatable("realms_economy.npc.edu." + sk.realms.economy.npc.Education.values()[i].key()), Ui.LX0, y,
                     Ui.PAGE_W - Ui.width(font, count, Ui.LABEL) - 6, Ui.INK);
-            // Na jednu domácnosť (mzda na pracujúceho), aby sa čísla dali porovnať s cenníkom.
+            // Mzda je bežná mzda stupňa v meste; úspory na jednu domácnosť, aby sa čísla dali porovnať s cenníkom.
             int hh = Math.max(1, r.households());
-            kv(g, "realms_economy.city.hh.employed", pct(r.households() == 0 ? 0 : r.employed() * 10_000 / r.households()), Ui.LX0, y + 14, half - 6, Ui.INK);
-            kv(g, "realms_economy.city.hh.income", CounterScreen.money(r.employed() == 0 ? 0 : r.income() / r.employed()), Ui.LX0 + half, y + 14, half, Ui.INK);
-            kv(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending() / hh), Ui.LX0, y + 26, half - 6, Ui.INK);
-            kv(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money() / hh), Ui.LX0 + half, y + 26, half, r.money() > 0 ? Ui.INK : Ui.RED);
+            int working = r.households() == 0 ? 0 : Math.min(10_000, r.employed() * 10_000 / r.households());
+            kv(g, "realms_economy.city.hh.employed", pct(working), Ui.LX0, y + 11, half - 6, working < 8_500 ? Ui.RED : Ui.INK);
+            kv(g, "realms_economy.city.hh.income", CounterScreen.money(r.wage()), Ui.LX0 + half, y + 11, half, Ui.INK);
+            kv(g, "realms_economy.city.hh.spending", CounterScreen.money(r.spending() / hh), Ui.LX0, y + 21, half - 6, Ui.INK);
+            kv(g, "realms_economy.city.hh.savings", CounterScreen.money(r.money() / hh), Ui.LX0 + half, y + 21, half, r.money() > 0 ? Ui.INK : Ui.RED);
         }
         // Pravá strana: graf 30 dní (zamestnanosť a naplnenie potrieb) a veta, prečo.
         int rw = Ui.RX1 - Ui.RX0;
@@ -175,11 +176,16 @@ public class CityScreen extends Screen {
             for (int i = 1; i < h.size(); i++) {
                 int x0 = px + (i - 1) * pw / (h.size() - 1);
                 int x1 = px + i * pw / (h.size() - 1);
-                Ui.segment(g, x0, py + ph - h.get(i - 1).employmentBps() * ph / 10_000, x1, py + ph - h.get(i).employmentBps() * ph / 10_000, Ui.GREEN);
+                Ui.segment(g, x0, py + ph - Math.min(10_000, h.get(i - 1).employmentBps()) * ph / 10_000, x1, py + ph - Math.min(10_000, h.get(i).employmentBps()) * ph / 10_000, Ui.GREEN);
                 Ui.segment(g, x0, py + ph - h.get(i - 1).fulfilledBps() * ph / 10_000, x1, py + ph - h.get(i).fulfilledBps() * ph / 10_000, Ui.BRASS_DARK);
             }
         }
-        Ui.wrap(g, font, Component.translatable(householdsWhy(h)), Ui.RX0, py + ph + 8, rw, Ui.INK, 4);
+        // Trh práce mesta: od základnej mzdy sa odvíjajú mzdy všetkých stupňov aj pevné sumy v hre.
+        int hw = rw / 2;
+        kv(g, "realms_economy.city.labor.base", CounterScreen.money(s.baseWage()), Ui.RX0, py + ph + 7, rw, Ui.INK);
+        kv(g, "realms_economy.city.labor.idle", pct(s.unemploymentBps()), Ui.RX0, py + ph + 18, hw - 6, s.unemploymentBps() > 1_200 ? Ui.RED : Ui.INK);
+        kv(g, "realms_economy.city.labor.students", Integer.toString(s.students()), Ui.RX0 + hw, py + ph + 18, hw, Ui.INK);
+        Ui.wrap(g, font, Component.translatable(householdsWhy(h)), Ui.RX0, py + ph + 31, rw, Ui.INK, 2);
     }
 
     private static String householdsWhy(List<CitySnapshot.Day> h) {

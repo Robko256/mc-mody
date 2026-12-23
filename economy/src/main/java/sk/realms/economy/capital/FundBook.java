@@ -31,7 +31,7 @@ public final class FundBook {
     public static final int WINDOW = 7;
     /** Poplatok za výber mimo okna (hedge) a z rozostavaného projektu. */
     public static final int HEDGE_FEE = 1_000, INFRA_FEE = 1_500;
-    public static final long MAX_ASSETS = 500_000;
+    public static final long MAX_ASSETS = 1_500_000;
 
     public static final class Holder {
         public long units;

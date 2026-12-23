@@ -13,7 +13,11 @@
 
 **Štvrté kolo (23.12.):** imanie finančných firiem podľa úspor domácností mesta, ročný úrok na obrazovke mesta a úverov, poistné na štvrtinu. Návrh nového systému miezd a cien: `docs/economy/40-navrh-mzdy-a-ceny.md` (nenaprogramované). JUnit 188, GameTesty 53.
 
-**Ďalší krok:** schválenie návrhu miezd (docs 40), potom samostatný míľnik. Obrazovky s ročným úrokom treba pozrieť na snímkach.
+**Piate kolo (23.12.) – prerábka miezd a cien (docs/economy/40, bod 7):** zakladateľ schválil celý návrh. Vzdelanie (4 stupne) namiesto triedy, trh práce so základnou mzdou mesta 240 €, podpora, škola a univerzita, finančná gramotnosť, cenová hladina mesta (`core/PriceLevel`, všetky pevné sumy z configu × základná mzda / 80), NPC ekonomika ×4. Hlavné súbory: `npc/Education`, `npc/NpcEconomy` (`labor`, `laborWeek`), `npc/NpcRules`, `config/NpcConfig`, `core/company/CompanyRegistry`, `world/CompanyService`, `client/CompanyScreen` (výber stupňa), `client/CityScreen`, pravidlá `*.scaled(bps)`. Simulácie `audit/LaborSimTest`, `BalanceSimTest`, `InstitutionSimTest`. Snímky: `REVIEW_SCENE=mzdy`. JUnit 189, GameTesty 53.
+
+**Pozor:** staré svety sa nenačítajú, `config/realms_economy-*.toml` treba zmazať. GameTesty sú písané na sumy pri hladine ×3.
+
+**Ďalší krok:** pripomienky zakladateľa; otvorené veci v docs/economy/40 (banka hráča bez úverov firmám, sumy Fázy 2 v kóde, budovy školy a univerzity).
 
 ## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).

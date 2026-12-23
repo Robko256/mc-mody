@@ -31,6 +31,12 @@ import sk.realms.economy.core.company.OwnerKind;
  */
 public interface CompanyApi {
 
+    /** Trh práce mesta oznámi bežné denné mzdy podľa stupňa a počet voľných ľudí, ktorí daný stupeň zvládnu. */
+    default void setLabor(long[] wages, int[] free) { }
+
+    /** Miesta, ktoré majú firmy hráčov obsadené NPC ľuďmi, podľa stupňa. */
+    default int[] npcJobs() { return new int[4]; }
+
     /** Založí firmu: overí meno, formu a imanie, prevedie imanie a poplatky, zapíše do registra, vydá licenciu. */
     CompanyResult found(FoundingRequest request, long day, long time);
 

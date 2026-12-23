@@ -279,7 +279,7 @@ public final class StandingBook {
             if (e.getValue().magnate().equals(m.id) && f != null) r.facts.add(Fact.of("war", Words.firm(f)));
         }
         long cash = c.ledger().balance(m.account());
-        if (cash < 5_000) r.facts.add(Fact.of("poor"));
+        if (cash < 15_000) r.facts.add(Fact.of("poor"));
         else if (cash > 40_000) r.facts.add(Fact.of("rich", Words.money(cash / 1_000 * 1_000)));
         if (r.facts.isEmpty()) r.facts.add(Fact.of("quiet"));
         while (r.facts.size() > 2) r.facts.removeLast();
