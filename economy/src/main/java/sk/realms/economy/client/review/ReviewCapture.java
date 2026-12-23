@@ -133,9 +133,8 @@ public final class ReviewCapture {
 
         // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len návrh budovy CB.
         String scene = readScene();
-        if (scene.equals("cb")) {
-            cbScript();
-            finish();
+        if (scene.equals("cb") || scene.equals("cbloop")) {
+            cbScript(scene.equals("cbloop"));
             return;
         }
         if (scene.equals("m2")) {
@@ -397,41 +396,100 @@ public final class ReviewCapture {
         }
     }
 
-    /** Návrh budovy CB (tools/art/cb_building.py → economy/review/cb_building.txt): postaví ju z vanilla blokov a odfotí. */
-    private void cbScript() {
-        int ox = 100, oy = -60, oz = 0;
-        command("fill " + (ox - 2) + " " + oy + " " + (oz - 3) + " " + (ox + 26) + " " + (oy + 31) + " " + (oz + 24) + " minecraft:air",
-                "fill " + (ox - 8) + " " + (oy - 1) + " " + (oz + 22) + " " + (ox + 32) + " " + (oy - 1) + " " + (oz + 30) + " minecraft:gravel");
-        server(srv -> {
-            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("../review/cb_building.txt");
+    /**
+     * Návrh budovy CB (tools/art/cb): postaví ju zo súboru run-review/cb_building.txt a prototypového resource packu
+     * run-review/resourcepacks/cb a odfotí pohľady zo súboru. Scéna „cbloop“ po snímkach čaká na súbor run-review/cb-go
+     * a stavbu znovu načíta (rýchle ladenie bez reštartu); obsah „stop“ hru ukončí.
+     */
+    private void cbScript(boolean loop) {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath();
+        Path file = dir.resolve("cb_building.txt");
+        client("veľkosť okna", mc -> {
+            String[] size = System.getenv().getOrDefault("REVIEW_SIZE", "1280x720").split("x");
+            mc.getWindow().setWindowed(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+            mc.getResourcePackRepository().reload();
+            mc.getResourcePackRepository().addPack("file/cb");
+            mc.options.hideGui = true;
+            mc.options.renderDistance().set(10);
+            mc.reloadResourcePacks();
+        });
+        waitTicks(10);
+        until("resource pack", mc -> mc.getOverlay() == null);
+        command("gamemode spectator @a", "forceload add -48 -48 47 63");
+        waitTicks(40);
+        server(srv -> cbPlace(srv.overworld(), file));
+        waitTicks(60);
+        steps.add(mc -> {
+            // Pohľady sa čítajú až teraz, aby ich slučka mohla meniť; pridajú sa na koniec radu.
             try {
-                for (String line : Files.readAllLines(file)) {
-                    if (line.isBlank()) continue;
-                    String[] p = line.split(" ", 4);
-                    String at = (ox + Integer.parseInt(p[0])) + " " + (oy + Integer.parseInt(p[1])) + " " + (oz + Integer.parseInt(p[2]));
-                    String cmd;
-                    if (p[3].startsWith("summon:")) {
-                        String[] e = p[3].substring(7).split(" ", 2);
-                        cmd = "summon " + e[0] + " " + at + (e.length > 1 ? " " + e[1] : "");
-                    } else {
-                        cmd = "setblock " + at + " " + p[3];
-                    }
-                    srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), cmd);
+                for (String l : Files.readAllLines(file)) {
+                    if (!l.startsWith("VIEW ")) continue;
+                    String[] v = l.substring(5).split("\\|");
+                    client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+                    command("time set " + v[8], "tp @a " + v[2] + " " + (Double.parseDouble(v[3]) - 60) + " " + v[4] + " " + v[5] + " " + v[6]);
+                    waitTicks(40);
+                    shot("cb/" + v[0], v[1], "world", "realms_economy:central_bank_building", null);
                 }
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
+            if (!loop) {
+                finish();
+                return true;
+            }
+            Path go = dir.resolve("cb-go");
+            steps.add(c -> {
+                if (pendingWrites > 0) return false;
+                writeIndex(null);
+                return true;
+            });
+            steps.add(c -> {
+                if (!Files.isRegularFile(go)) return false;
+                try {
+                    boolean stop = Files.readString(go).trim().equals("stop");
+                    Files.delete(go);
+                    if (stop) finish();
+                    else cbScript(true);
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                return true;
+            });
+            return true;
         });
-        command("gamemode spectator @a");
-        client("skryť HUD", mc -> mc.options.hideGui = true);
-        waitTicks(40);
-        cbView("front", "Priečelie: vstupná veža s hodinami, nárožné vežičky, bankomaty", 110.5, -49, 46, 180, 12);
-        cbView("oblique", "Šikmo spredu (juhozápad)", 86, -46, 38, -140, 18);
-        cbView("aerial", "Zhora zozadu (severovýchod)", 136, -36, -18, 45, 28);
-        cbView("entrance", "Vstup: portál, lampy, bankomaty, kvetináče", 110.5, -58, 27, 180, -8);
-        cbView("hall", "Sála z galérie: luster, prepážky CB za mrežami, trezor", 101.6, -51.4, 13.2, -140, 22);
-        cbView("counters", "Prepážky CB a trezor zblízka", 105.5, -58.5, 11.5, 160, 10);
-        client("zobraziť HUD", mc -> mc.options.hideGui = false);
+    }
+
+    /** Vyčistí stavenisko a položí bloky bez susedských aktualizácií; tvary schodov, plotov a tabúľ sa dopočítajú na konci. */
+    private static void cbPlace(net.minecraft.server.level.ServerLevel level, Path file) {
+        int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.LinkedHashMap<>();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -48; x < 48; x++) for (int z = -48; z < 64; z++) for (int y = -4; y < 62; y++)
+            plan.put(new BlockPos(x, y - 60, z), y >= 0 ? air : y == -1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        List<BlockPos> shaped = new ArrayList<>();
+        List<String> summons = new ArrayList<>();
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String[] p = line.split(" ", 4);
+                if (p[0].equals("ENT")) {
+                    String[] e = line.split(" ", 6);
+                    summons.add("summon " + e[4] + " " + e[1] + " " + (Double.parseDouble(e[2]) - 60) + " " + e[3] + " " + e[5]);
+                } else if (!p[0].equals("VIEW") && !line.isBlank()) {
+                    BlockPos pos = new BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 60, Integer.parseInt(p[2]));
+                    plan.put(pos, net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, p[3], true).blockState());
+                    if (p[3].contains("_stairs") || p[3].contains("_fence") || p[3].contains("_pane") || p[3].contains("_bars") || p[3].contains("deepslate_tile_wall") || p[3].contains("quartz_wall")) shaped.add(pos);
+                }
+            }
+        } catch (IOException | com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        MinecraftServer srv = level.getServer();
+        srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "kill @e[type=!minecraft:player]");
+        plan.forEach((pos, state) -> {
+            if (level.getBlockState(pos) != state) level.setBlock(pos, state, flags);
+        });
+        for (BlockPos pos : shaped) level.setBlock(pos, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), flags);
+        for (String s : summons) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), s);
     }
 
     /** Ekonomika mesta: 40 dní NPC ekonomiky, potom tlačidlo v pokladni CB a tri záložky. */
@@ -533,12 +591,6 @@ public final class ReviewCapture {
         waitTicks(10);
         guiShot("player_bank_atm", "home", "Bankomat banky hráča po presune účtu (názov banky v hlavičke)", null, "Hráč klikne na bankomat svojej banky");
         client("zavrieť", mc -> mc.setScreen(null));
-    }
-
-    private void cbView(String name, String title, double x, double y, double z, float yaw, float pitch) {
-        command("tp @a " + x + " " + y + " " + z + " " + yaw + " " + pitch);
-        waitTicks(60);
-        shot("cb/" + name, title, "world", "realms_economy:central_bank_building", null);
     }
 
     /** Míľnik 2 (poisťovňa, holding, register, obchod): scéna zo súboru run-review/scene.txt (tools/review/m2_scene.py) a skutočné obrazovky. */
