@@ -3,7 +3,7 @@
 ## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
 **Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.
 
-**Testy:** JUnit 188 OK, GameTesty 53/53, `BalanceSimTest` (12 seedov × 2 roky, 3 seedy × 4 roky).
+**Testy:** JUnit 186 OK, GameTesty 53/53, `BalanceSimTest` (12 seedov × 2 roky, 3 seedy × 4 roky).
 
 **Zmeny:** nový model ceny akcií (2 % zisku akcionárom, ročné pásmo −25/+40 %), fondy s ročnou sadzbou a poplatkom, kolobeh mesto/banky → domácnosti, kapacita a zručnosť predajní, nové hodnoty v configu.
 
