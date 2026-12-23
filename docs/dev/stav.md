@@ -14,6 +14,24 @@
 **Pozor:** neoverené: FPS na Macu, dvaja hráči. Budova sa doplní aj do existujúceho sveta.
 **Ďalší krok:** pripomienky zakladateľa; zlúčenie po PR 23.
 
+## 2026-12-23 (popoludnie) – Civilization: návrhy stavieb C2
+- 9 návrhov (malý dom, rodinný dom, radnica × 3 štýly), snímky z hry v náhľade konceptu https://claude.ai/artifact/BWMiLwPYBEzYAm3hDmvK2d. Generátor `tools/art/civ/` = PR 27 (draft, nad PR 26).
+- Náhľad má nové poradie míľnikov (rodiny C4, peniaze C6) a plán pre 1000 obyvateľov.
+- Ďalší krok: zakladateľ vyberie štýly; potom sklad, stavebný úrad, úrovne rastu, doplnky ulice. Kód modu sa nemenil.
+
+## 2026-12-23 – Civilization: kontrola C1/C2 a koncept celého modu (vetva `claude/project-thread-htyv1o`, PR 13)
+**Stav:** C1 skontrolované a opravené, PR 13 nezlúčený (čaká na zakladateľa). Koncept celého modu čaká na schválenie: [docs/civilization/13](../civilization/13-koncept-celeho-modu.md), náhľad https://claude.ai/artifact/BWMiLwPYBEzYAm3hDmvK2d (zdroj `/mnt/project-files/civilization/koncept/`). Nové funkcie neprogramovať pred schválením a odpoveďami na 6 otázok (§9).
+**Zmeny:** radnica sa kontroluje pred položením (predtým po položení zmizla), posledný známy stav skladu pre kroniku na diaľku, jedlo len pri načítaných skladoch, posteľ hráča mimo bývania, zákaz portálu a piestu, odomykanie receptov, zlúčený main.
+**Testy:** build OK, JUnit OK, GameTesty 12/12 (nové: `civ_new_player_path`, `civ_player_bed`, `civ_stock_cache`), snímky z hry SK 25 bez chýb. EN snímky som po opravách nespúšťal (pribudol 1 text).
+**Neoverené:** stovky obyvateľov, MacBook Air M4, viac hráčov, dlhé hranie, členitý terén.
+**Ďalší krok:** po schválení konceptu C2 (staviteľ a prvý dom) podľa docs/civilization/13; z patchu `/mnt/project-files/civilization/c2-rozrobene/` prevziať len `BuildPlan` a účtovanie materiálu.
+
+## 2026-12-21 – Civilization C1: Založenie osady (vetva `claude/project-thread-htyv1o`)
+**Stav:** hotové a otestované automaticky, screenshoty SK aj EN (25 + 25, texty nepretekajú). Čaká na schválenie zakladateľa. Popis: [docs/civilization/12](../civilization/12-milnik-c1-osada.md).
+**Zmeny:** nový mod `civilization/` (`realms_civilization`): radnica, sklad, kronika, obyvatelia (vlastný renderer, 12 vzhľadov), bývanie z postelí, jedlo, príchod obyvateľov, obrazovka radnice, `api/CivilizationApi`. Modely a textúry `tools/art/civ_assets.py`, scenár snímok v `client/review/ReviewCapture`, náhľad `tools/review/civ_artifact.py`. Economy nezmenené.
+**Testy:** JUnit 11/11, GameTesty 8/8 (`./gradlew :civilization:runGameTestServer`), build OK.
+**Ďalší krok:** po schválení C2 (staviteľ a prvý dom zo skladu).
+
 ## 2026-12-22 – Budova CB, návrh vzhľadu v3 (vetva `claude/project-thread-jdca0i`)
 **Stav:** vzhľad schválený, zlúčené do main (PR #24). Popis: [docs/economy/23](../economy/23-budova-cb.md).
 **Zmeny:** `tools/art/cb/` (nahrádza `cb_building.py`), scéna `cb`/`cbloop` v `ReviewCapture`. Do JAR-u nepribudli žiadne bloky.

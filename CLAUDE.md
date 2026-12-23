@@ -5,14 +5,14 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 ## Stav
 - **Economy uzavretá na prvé hranie** (docs/economy/36, vetva `claude/project-thread-va8f9e`, nezlúčená do main, čaká na zakladateľa).
 - Aktuálne: **Economy (MAGNÁT)** – **Fáza 2, míľnik 1** (burza, 5 fondov, investičná spoločnosť, firmy na burze, zmena formy, docs/economy/30) v main; **míľnik 2** (poisťovňa, holding, úverový register s úvermi, obchod medzi mestami, docs/economy/31) v main. **Míľnik 3** (predajňa, trhovisko hráča, udalosti, dodávka vopred, zmluvný stôl, docs/economy/33) v main. **Míľnik 4** (noviny, magnáti, prevzatie firiem, šachový stôl, cisárska pečať, docs/economy/34) v main. **Míľnik 5** (private equity, hedge, infraštruktúra, dlhopisy, nebankovka, exekútor, audítor, stopy po podvodoch, docs/economy/35) v main. Fáza 1 hotová: míľniky 1–2 (peniaze, banka), Firmy (docs/economy/24), mena € (docs/economy/25) a míľnik 3 (trh v meste, trhovisko, mestská nástenka, docs/economy/27) a NPC ekonomika (docs/economy/26) v main; banka hráča (docs/economy/29) tiež. Od 21.12. mena **€ bez krytia, bankovky 1/10/100 €, žiadne mince**, ceny v celých eurách. Budova CB (stavia sa sama, funkčné bloky, docs/economy/23) vo vetve `claude/project-thread-jdca0i`, čaká na PR 23. Ďalšie míľniky len podľa zadania zakladateľa.
-- Civilization: koncept a stavby miest (docs/civilization/13, 15); stavebné bloky miest `city_*` sú v mode Economy ako spoločná sada (PR 27). Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
+- **Civilization** (mod `realms_civilization`, `civilization/`): od 23. 12. beží naplno, ruší poradie „najprv Economy“. C1 Založenie osady (docs/civilization/12), koncept a poradie míľnikov (docs/civilization/13), zamerania miest a bloky `city_*` (docs/civilization/15). Aktuálne C2 Staviteľ a prvý dom (docs/civilization/16). Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
 - Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
-- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
+- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika
 - Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25 (Temurin, `/opt/jdk-25`), Gradle 9.2.1 wrapper, ModDevGradle 2.0.151. Cieľovú verziu MC nemeň bez súhlasu zakladateľa.
