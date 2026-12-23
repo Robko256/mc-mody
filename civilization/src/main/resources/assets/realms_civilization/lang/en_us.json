@@ -70,6 +70,7 @@
   "realms_civilization.stock.title": "Stock in all warehouses",
   "realms_civilization.stock.unloaded": "Warehouses are far away (not loaded). Visit the settlement.",
   "realms_civilization.stock.empty": "The warehouses are empty.",
+  "realms_civilization.stock.stale": "Last known state (warehouses are far away): slots %s/%s, warehouses: %s",
   "realms_civilization.stock.slots": "Used slots %s/%s, warehouses: %s",
   "realms_civilization.problem.no_food": "No food – put food in the warehouse.",
   "realms_civilization.citizens.title": "Citizens (%s)",

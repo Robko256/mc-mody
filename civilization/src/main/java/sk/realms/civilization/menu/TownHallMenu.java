@@ -106,11 +106,13 @@ public class TownHallMenu extends AbstractContainerMenu {
         List<Citizen> citizens = CivilizationService.state(server).citizensOf(s);
         long day = CivilizationService.day(server);
         int per = CivilizationConfig.nutritionPerDay();
-        long food = CivilizationService.foodInStock(level, s);
+        boolean stale = !CivilizationService.allWarehousesLoaded(level, s);
+        Settlement.StockCache cache = CivilizationService.stockState(level, s);
+        long food = cache.food();
         long daysTenths = FoodStore.daysTenths(food, citizens.size(), per);
         int homeless = (int) citizens.stream().filter(c -> c.home() == null).count();
         int hungry = (int) citizens.stream().filter(Citizen::hungry).count();
-        int[] slots = CivilizationService.slots(level, s);
+        int[] slots = {cache.slotsUsed(), cache.slotsTotal()};
         Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation());
 
         List<TownHallSnapshot.ProblemLine> problems = new ArrayList<>();
@@ -126,13 +128,10 @@ public class TownHallMenu extends AbstractContainerMenu {
                     c.home() != null, c.hungry(), sleeping));
         }
         List<TownHallSnapshot.StockLine> stock = new ArrayList<>();
-        CivilizationService.stock(level, s).entrySet().stream()
-                .sorted(Map.Entry.<Item, Long>comparingByValue(Comparator.reverseOrder()))
-                .limit(TownHallSnapshot.MAX_STOCK)
-                .forEach(e -> stock.add(new TownHallSnapshot.StockLine(BuiltInRegistries.ITEM.getKey(e.getKey()).toString(), e.getValue())));
+        for (Settlement.StockCache.Line l : cache.stock()) stock.add(new TownHallSnapshot.StockLine(l.item(), l.count()));
         return new TownHallSnapshot(containerId, s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), slots[0], slots[1],
-                food, daysTenths, s.migrationOpen(), status.ordinal(), problems, lines, stock);
+                food, daysTenths, s.migrationOpen(), status.ordinal(), stale, problems, lines, stock);
     }
 
     @Override

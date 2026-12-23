@@ -70,6 +70,7 @@
   "realms_civilization.stock.title": "Zásoby vo všetkých skladoch",
   "realms_civilization.stock.unloaded": "Sklady sú ďaleko (nenačítané). Zásoby uvidíš pri osade.",
   "realms_civilization.stock.empty": "Sklady sú prázdne.",
+  "realms_civilization.stock.stale": "Posledný známy stav (sklady sú ďaleko): sloty %s/%s, skladov: %s",
   "realms_civilization.stock.slots": "Obsadené sloty %s/%s, skladov: %s",
   "realms_civilization.problem.no_food": "V sklade nie je jedlo – vlož doň jedlo.",
   "realms_civilization.citizens.title": "Obyvatelia (%s)",

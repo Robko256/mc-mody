@@ -12,7 +12,7 @@ import sk.realms.civilization.RealmsCivilization;
 public record TownHallSnapshot(int containerId, String name, String ownerName, boolean owner, long day, int radius,
                                boolean townHall, int population, int beds, int homeless, int warehouses,
                                int slotsUsed, int slotsTotal, long food, long foodDaysTenths, boolean migrationOpen,
-                               int migration, List<ProblemLine> problems, List<CitizenLine> citizens,
+                               int migration, boolean stale, List<ProblemLine> problems, List<CitizenLine> citizens,
                                List<StockLine> stock) implements CustomPacketPayload {
     public static final int MAX_CITIZENS = 200;
     public static final int MAX_STOCK = 64;
@@ -47,6 +47,7 @@ public record TownHallSnapshot(int containerId, String name, String ownerName, b
         buf.writeLong(s.foodDaysTenths);
         buf.writeBoolean(s.migrationOpen);
         buf.writeVarInt(s.migration);
+        buf.writeBoolean(s.stale);
         buf.writeVarInt(s.problems.size());
         for (ProblemLine p : s.problems) {
             buf.writeVarInt(p.problem);
@@ -87,6 +88,7 @@ public record TownHallSnapshot(int containerId, String name, String ownerName, b
         long days = buf.readLong();
         boolean open = buf.readBoolean();
         int migration = buf.readVarInt();
+        boolean stale = buf.readBoolean();
         int n = Math.min(buf.readVarInt(), 16);
         List<ProblemLine> problems = new ArrayList<>(n);
         for (int i = 0; i < n; i++) problems.add(new ProblemLine(buf.readVarInt(), buf.readVarInt()));
@@ -97,7 +99,7 @@ public record TownHallSnapshot(int containerId, String name, String ownerName, b
         List<StockLine> stock = new ArrayList<>(n);
         for (int i = 0; i < n; i++) stock.add(new StockLine(buf.readUtf(128), buf.readVarLong()));
         return new TownHallSnapshot(id, name, ownerName, owner, day, radius, hall, pop, beds, homeless, wh, used, total,
-                food, days, open, migration, problems, citizens, stock);
+                food, days, open, migration, stale, problems, citizens, stock);
     }
 
     @Override

@@ -3,7 +3,9 @@ package sk.realms.civilization.core;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -28,8 +30,10 @@ public final class Settlement {
             Codec.LONG.fieldOf("last_arrival_day").forGetter(s -> s.lastArrivalDay),
             UUIDUtil.CODEC.listOf().fieldOf("citizens").forGetter(s -> s.citizens),
             BlockPos.CODEC.listOf().fieldOf("beds").forGetter(s -> s.beds),
-            BlockPos.CODEC.listOf().fieldOf("warehouses").forGetter(s -> s.warehouses)
-    ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses) -> {
+            BlockPos.CODEC.listOf().fieldOf("warehouses").forGetter(s -> s.warehouses),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
+            StockCache.CODEC.optionalFieldOf("stock_cache", StockCache.EMPTY).forGetter(s -> s.stockCache)
+    ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, stockCache) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
         s.migrationOpen = open;
@@ -37,6 +41,8 @@ public final class Settlement {
         s.citizens.addAll(citizens);
         s.beds.addAll(beds);
         s.warehouses.addAll(warehouses);
+        s.playerBeds.putAll(playerBeds);
+        s.stockCache = stockCache;
         return s;
     }));
 
@@ -53,6 +59,26 @@ public final class Settlement {
     private final List<UUID> citizens = new ArrayList<>();
     private final List<BlockPos> beds = new ArrayList<>();
     private final List<BlockPos> warehouses = new ArrayList<>();
+    /** Postele, v ktorých majú hráči bod oživenia: nepatria do bývania obyvateľov. */
+    private final Map<UUID, BlockPos> playerBeds = new LinkedHashMap<>();
+    private StockCache stockCache = StockCache.EMPTY;
+
+    /** Posledný známy stav skladov (kronika na diaľku, keď sklady nie sú načítané). */
+    public record StockCache(long food, int slotsUsed, int slotsTotal, List<Line> stock) {
+        public static final StockCache EMPTY = new StockCache(0, 0, 0, List.of());
+
+        public record Line(String item, long count) {
+            public static final Codec<Line> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    Codec.STRING.fieldOf("item").forGetter(Line::item),
+                    Codec.LONG.fieldOf("count").forGetter(Line::count)).apply(i, Line::new));
+        }
+
+        public static final Codec<StockCache> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.LONG.fieldOf("food").forGetter(StockCache::food),
+                Codec.INT.fieldOf("slots_used").forGetter(StockCache::slotsUsed),
+                Codec.INT.fieldOf("slots_total").forGetter(StockCache::slotsTotal),
+                Line.CODEC.listOf().fieldOf("stock").forGetter(StockCache::stock)).apply(i, StockCache::new));
+    }
 
     public Settlement(UUID id, String name, UUID owner, String ownerName, BlockPos center, int radius, long foundedDay) {
         this.id = id;
@@ -85,6 +111,9 @@ public final class Settlement {
     public List<UUID> citizens() { return citizens; }
     public List<BlockPos> beds() { return beds; }
     public List<BlockPos> warehouses() { return warehouses; }
+    public Map<UUID, BlockPos> playerBeds() { return playerBeds; }
+    public StockCache stockCache() { return stockCache; }
+    public void setStockCache(StockCache cache) { this.stockCache = cache; }
 
     /** Leží blok v území osady (štvorec okolo radnice, ľubovoľná výška)? */
     public boolean contains(BlockPos pos) {

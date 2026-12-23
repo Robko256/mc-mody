@@ -114,6 +114,12 @@ public class CitizenEntity extends PathfinderMob {
         return super.hurtServer(level, source, damage);
     }
 
+    /** Obyvateľ neopúšťa Svet portálom (telo v inej dimenzii by osada nevedela nájsť ani obnoviť). */
+    @Override
+    public boolean canUsePortal(boolean ignorePassenger) {
+        return false;
+    }
+
     @Override
     public boolean removeWhenFarAway(double distSqr) {
         return false;

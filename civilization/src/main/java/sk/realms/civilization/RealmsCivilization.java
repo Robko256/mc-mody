@@ -49,23 +49,22 @@ public final class RealmsCivilization {
                 e.setCanceled(true);
             }
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) {
+                CivilizationService.respawnChanged(sp.level().getServer(), sp.getUUID(), e.getSpawnLevel() == net.minecraft.world.level.Level.OVERWORLD ? e.getNewSpawn() : null);
+            }
+        });
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.civilization.client.CivClient.init(modBus);
         }
         LOGGER.info("REALMS Civilization načítaný (míľnik C1: založenie osady).");
     }
 
-    /** Radnicu nemožno položiť tam, kde by vznikla neplatná osada; postele a sklady v území sa hneď započítajú. */
+    /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */
     private static void onPlace(BlockEvent.EntityPlaceEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
         var block = e.getPlacedBlock().getBlock();
-        if (block instanceof TownHallBlock && e.getEntity() instanceof ServerPlayer player) {
-            String problem = CivilizationService.placementProblem(player, e.getPos(), CivilizationConfig.territoryRadius());
-            if (problem != null) {
-                e.setCanceled(true);
-                player.sendSystemMessage(Component.translatable(problem));
-            }
-        } else if (block instanceof net.minecraft.world.level.block.BedBlock) {
+        if (block instanceof net.minecraft.world.level.block.BedBlock) {
             CivilizationService.markRescan(level, e.getPos());
         }
     }

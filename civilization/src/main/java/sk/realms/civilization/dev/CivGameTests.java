@@ -52,6 +52,9 @@ public final class CivGameTests {
         TESTS.register("civ_town_hall_relink", () -> CivGameTests::townHallRelink);
         TESTS.register("civ_save_reload", () -> CivGameTests::saveReload);
         TESTS.register("civ_sleep_in_bed", () -> CivGameTests::sleepInBed);
+        TESTS.register("civ_player_bed", () -> CivGameTests::playerBed);
+        TESTS.register("civ_stock_cache", () -> CivGameTests::stockCache);
+        TESTS.register("civ_new_player_path", () -> CivGameTests::newPlayerPath);
     }
 
     private CivGameTests() {
@@ -215,6 +218,83 @@ public final class CivGameTests {
         helper.assertTrue(c.body() != null && !c.body().equals(old) && level.getEntity(c.body()) instanceof CitizenEntity, "Telo sa neobnovilo");
         long bodies = level.getEntities(CivContent.CITIZEN.get(), e -> c.id().equals(e.citizenId())).size();
         helper.assertTrue(bodies == 1, "Obyvateľ má " + bodies + " tiel");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Posteľ, v ktorej má hráč bod oživenia, nedostane obyvateľ; po zrušení bodu sa vráti do bývania. */
+    static void playerBed(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        bed(helper, 1, 2);
+        bed(helper, 3, 2);
+        BlockPos mine = helper.absolutePos(new BlockPos(1, 1, 1));
+        player.setRespawnPosition(new ServerPlayer.RespawnConfig(net.minecraft.world.level.storage.LevelData.RespawnData.of(level.dimension(), mine, 0F, 0F), false), false);
+        CivilizationService.rescan(level, s);
+        helper.assertTrue(!s.beds().contains(mine), "Posteľ hráča sa počíta do bývania obyvateľov");
+        helper.assertTrue(s.beds().size() == 1, "Lôžok má byť 1, je " + s.beds().size());
+        helper.assertTrue(state(helper).citizensOf(s).stream().noneMatch(c -> mine.equals(c.home())), "Obyvateľ dostal posteľ hráča");
+        player.setRespawnPosition(null, false);
+        CivilizationService.rescan(level, s);
+        helper.assertTrue(s.beds().size() == 2, "Po zrušení bodu oživenia majú byť 2 lôžka, je " + s.beds().size());
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Posledný známy stav skladu sa zapamätá a prežije uloženie (kronika ďaleko od osady). */
+    static void stockCache(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        WarehouseBlockEntity w = warehouse(helper, 2, 6);
+        w.setItem(0, new ItemStack(Items.BREAD, 10));
+        CivilizationService.rescan(level, s);
+        Settlement.StockCache cache = CivilizationService.stockState(level, s);
+        helper.assertTrue(cache.food() == 50 && cache.slotsUsed() == 1 && cache.slotsTotal() == 54 && cache.stock().size() == 1, "Stav skladu nesedí: " + cache);
+        var json = Settlement.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, s).getOrThrow();
+        Settlement back = Settlement.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+        helper.assertTrue(back.stockCache().equals(cache), "Posledný známy stav skladu sa neuložil");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cesta nového hráča: recepty existujú, radnicu položí ako predmet, osada vznikne, druhú radnicu hra odmietne. */
+    static void newPlayerPath(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerLevel level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+        for (String id : new String[]{"town_hall", "warehouse", "chronicle"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", id));
+            helper.assertTrue(recipes.byKey(key).isPresent(), "Chýba recept " + id);
+            var adv = level.getServer().getAdvancements().get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", "recipes/" + id));
+            helper.assertTrue(adv != null, "Recept " + id + " sa hráčovi neodomkne (chýba advancement)");
+        }
+        for (int x = 0; x <= 2 * R; x++) for (int z = 0; z <= 2 * R; z++) helper.setBlock(x, 0, z, Blocks.STONE);
+        BlockPos floor = helper.absolutePos(new BlockPos(R, 0, R));
+        player.setPos(floor.getX() + 2.5, floor.getY() + 1, floor.getZ() + 0.5);
+        ItemStack hall = new ItemStack(CivContent.TOWN_HALL_ITEM.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hall);
+        var hit = new net.minecraft.world.phys.BlockHitResult(floor.getCenter().add(0, 0.5, 0), Direction.UP, floor, false);
+        // Testy bežia vedľa seba: počas položenia má územie testovací polomer, aby nezasiahlo susedné testy.
+        int radius = sk.realms.civilization.config.CivilizationConfig.TERRITORY_RADIUS.get();
+        sk.realms.civilization.config.CivilizationConfig.TERRITORY_RADIUS.set(8);
+        net.minecraft.world.InteractionResult result;
+        try {
+            result = hall.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+        } finally {
+            sk.realms.civilization.config.CivilizationConfig.TERRITORY_RADIUS.set(radius);
+        }
+        helper.assertTrue(result.consumesAction(), "Radnica sa nedala položiť: " + result);
+        helper.assertTrue(level.getBlockState(floor.above()).is(CivContent.TOWN_HALL.get()), "Radnica po položení zmizla");
+        Settlement s = state(helper).ownedBy(player.getUUID()).orElse(null);
+        helper.assertTrue(s != null && s.center().equals(floor.above()), "Položením radnice nevznikla osada");
+        helper.assertTrue(state(helper).citizensOf(s).size() == 2, "Neprišli dvaja zakladatelia");
+        helper.assertTrue(count(player, CivContent.CHRONICLE.get()) == 1, "Hráč nedostal kroniku");
+        helper.assertTrue(s.townHall(), "Osada po položení radnice nemá radnicu");
+        helper.assertTrue(CivilizationService.placementProblem(player, floor.above().east(3), s.radius()) != null, "Druhá radnica toho istého hráča prešla");
+        level.setBlock(floor.above(), Blocks.AIR.defaultBlockState(), 3);
         cleanup(helper, s);
         helper.succeed();
     }

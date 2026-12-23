@@ -230,7 +230,17 @@ public final class CivilizationService {
                 }
             }
         }
+        // Posteľ, v ktorej má hráč bod oživenia, je jeho: obyvatelia ju nedostanú.
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            ServerPlayer.RespawnConfig respawn = player.getRespawnConfig();
+            BlockPos at = respawn == null || respawn.respawnData().globalPos().dimension() != Level.OVERWORLD ? null : respawn.respawnData().globalPos().pos();
+            if (at != null && s.contains(at)) s.playerBeds().put(player.getUUID(), at.immutable());
+            else s.playerBeds().remove(player.getUUID());
+        }
+        s.playerBeds().values().removeIf(p -> loaded.contains(net.minecraft.world.level.ChunkPos.pack(p.getX() >> 4, p.getZ() >> 4)) && !beds.contains(p));
+        beds.removeAll(s.playerBeds().values());
         keepUnloaded(s.beds(), loaded, beds);
+        beds.removeAll(s.playerBeds().values());
         keepUnloaded(s.warehouses(), loaded, warehouses);
         s.beds().clear();
         s.beds().addAll(beds);
@@ -244,6 +254,38 @@ public final class CivilizationService {
         for (BlockPos p : old) {
             if (!loaded.contains(net.minecraft.world.level.ChunkPos.pack(p.getX() >> 4, p.getZ() >> 4)) && !into.contains(p)) into.add(p);
         }
+    }
+
+    /** Hráč si zmenil bod oživenia: prepočítaj postele osád, ktorých sa to týka. */
+    public static void respawnChanged(MinecraftServer server, UUID player, BlockPos newSpawn) {
+        for (Settlement s : state(server).settlements()) {
+            if (s.playerBeds().containsKey(player) || newSpawn != null && s.contains(newSpawn)) PENDING_SCAN.add(s.id());
+        }
+    }
+
+    public static boolean allWarehousesLoaded(ServerLevel level, Settlement s) {
+        for (BlockPos p : s.warehouses()) if (!level.isLoaded(p)) return false;
+        return true;
+    }
+
+    /**
+     * Stav skladov osady. Ak sú všetky sklady načítané, spočíta sa naživo a zapamätá; inak sa vráti posledný
+     * známy stav (hráč s kronikou ďaleko od osady nesmie vidieť „prázdny sklad“).
+     */
+    public static Settlement.StockCache stockState(ServerLevel level, Settlement s) {
+        if (!allWarehousesLoaded(level, s)) return s.stockCache();
+        int[] slots = slots(level, s);
+        List<Settlement.StockCache.Line> lines = new ArrayList<>();
+        stock(level, s).entrySet().stream()
+                .sorted(Map.Entry.<Item, Long>comparingByValue(java.util.Comparator.reverseOrder()))
+                .limit(64)
+                .forEach(e -> lines.add(new Settlement.StockCache.Line(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getKey()).toString(), e.getValue())));
+        Settlement.StockCache now = new Settlement.StockCache(foodInStock(level, s), slots[0], slots[1], lines);
+        if (!now.equals(s.stockCache())) {
+            s.setStockCache(now);
+            dirty(level.getServer());
+        }
+        return now;
     }
 
     /** Načítané sklady osady (nenačítané sa nedajú čítať ani z nich jesť). */
@@ -375,8 +417,9 @@ public final class CivilizationService {
         rescan(level, s);
         List<Citizen> citizens = state(server).citizensOf(s);
         int per = CivilizationConfig.nutritionPerDay();
-        eat(level, s, citizens, per);
-        long food = foodInStock(level, s);
+        // Jedlo sa odpočíta len vtedy, keď sú všetky sklady načítané; inak by obyvatelia „hladovali“ pri plnom sklade.
+        if (allWarehousesLoaded(level, s)) eat(level, s, citizens, per);
+        long food = stockState(level, s).food();
         Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation());
         if (status == Migration.Status.ARRIVES) {
             Random rng = new Random(s.id().getMostSignificantBits() ^ day * 31L);

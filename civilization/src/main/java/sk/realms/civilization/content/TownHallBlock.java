@@ -46,6 +46,14 @@ public class TownHallBlock extends HorizontalDirectionalBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // Kontrola pred položením: udalosť položenia prichádza až po setPlacedBy (osada by už bola založená).
+        if (context.getPlayer() instanceof ServerPlayer player) {
+            String problem = CivilizationService.placementProblem(player, context.getClickedPos(), sk.realms.civilization.config.CivilizationConfig.territoryRadius());
+            if (problem != null) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(problem));
+                return null;
+            }
+        }
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
 

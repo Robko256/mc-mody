@@ -255,7 +255,7 @@ public class TownHallScreen extends AbstractContainerScreen<TownHallMenu> {
             int iy = 58 + (i / STOCK_COLS) * 21;
             g.text(font, n, ix + 17 - font.width(n), iy + 9, 0xFFFFFFFF, true);
         }
-        text(g, Component.translatable("realms_civilization.stock.slots", s.slotsUsed(), s.slotsTotal(), s.warehouses()), 10, 194, 236, INK_SOFT);
+        text(g, Component.translatable(s.stale() ? "realms_civilization.stock.stale" : "realms_civilization.stock.slots", s.slotsUsed(), s.slotsTotal(), s.warehouses()), 10, 194, 236, INK_SOFT);
     }
 
     private static String compact(long n) {
