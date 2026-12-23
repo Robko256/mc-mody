@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "F": "#minecraft:small_flowers",
+    "C": "minecraft:cobblestone",
+    "D": "minecraft:dirt"
+  },
+  "pattern": [
+    "F F",
+    "CDC",
+    "CCC"
+  ],
+  "result": {
+    "id": "realms_civilization:street_planter"
+  }
+}

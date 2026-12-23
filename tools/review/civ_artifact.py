@@ -27,7 +27,7 @@ WORK = [
 ]
 # Cesty a štýl Hlavné mesto (scéna mesto).
 ROADS = [
-    ("cesty", "Cesty", ["svet/cesty_chodnik", "svet/cesty_dlazba", "svet/cesty_chodnik_zblizka", "svet/cesty_svah", "svet/cesty_lavka"]),
+    ("cesty", "Ulice a námestie", ["svet/infra_"]),
     ("vnutri", "Vnútri budov", ["vnutri/"]),
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "", []),
@@ -79,15 +79,15 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    sections = WORK if "svet/pole" in shots else ROADS if "svet/cesty_dlazba" in shots else SECTIONS
+    sections = WORK if "svet/pole" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
     for sid, head, prefixes in sections:
-        names = [n for p in prefixes for n in shots if n == p or p.endswith("/") and n.startswith(p)]
+        names = [n for p in prefixes for n in shots if n == p or p.endswith(("/", "_")) and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
     built = {s["name"]: s for s in load(houses)["shots"]}
     rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if f"stavby/{f}_house" in built or f"stavby/{f}_farm" in built)
     parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg stavieb</h2>{rows}</section>')
     parts = [p for p in parts if "<figure" in p]
-    top = shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
+    top = shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
     hero = figure(town, top)
     nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")] if any(f'id="{i}"' in p for p in parts))
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

@@ -11,6 +11,9 @@
     "realms_civilization:tap",
     "realms_civilization:brew_vat",
     "realms_civilization:feeder",
-    "realms_civilization:scarecrow"
+    "realms_civilization:scarecrow",
+    "realms_civilization:path_lamp",
+    "realms_civilization:path_post",
+    "realms_civilization:street_bench"
   ]
 }

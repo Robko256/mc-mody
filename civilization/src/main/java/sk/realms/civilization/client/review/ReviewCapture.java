@@ -48,6 +48,7 @@ import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
 import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.core.Fitting;
 import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.client.CivScreen;
 import sk.realms.civilization.content.CivContent;
@@ -193,6 +194,12 @@ public final class ReviewCapture {
     private void look(Vec3 eye, Vec3 at) {
         Vec3 v = at.subtract(eye);
         command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
+    }
+
+    /** Pohľad na miesto, ktoré je známe až počas scenára. */
+    private static void lookNow(MinecraftServer srv, Vec3 eye, Vec3 at) {
+        Vec3 v = at.subtract(eye);
+        player(srv).connection.teleport(eye.x, eye.y - 1.62, eye.z, (float) Math.toDegrees(Math.atan2(-v.x, v.z)), (float) -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())));
     }
 
     // ---------------------------------------------------------------- osada
@@ -370,6 +377,9 @@ public final class ReviewCapture {
 
     // ---------------------------------------------------------------- Hlavné mesto a cesty
 
+    private volatile BlockPos signAt;
+    private volatile Fitting benchAt;
+
     /** Osada v štýle Hlavné mesto na nerovnom teréne: chodník, dlažba, cesta v práci a obrazovka ciest. */
     private void roadScript() {
         BlockPos hall = new BlockPos(0, -60, 0);
@@ -402,32 +412,48 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         look(new Vec3(4, -4, 40), new Vec3(1, -60, 4));
         waitTicks(100);
-        shot("svet/cesty_chodnik", "Vyšliapané chodníky vznikli samy: od každej budovy k radnici", "world", null, null);
-        look(new Vec3(10, -53, 30), new Vec3(6, -59, 8));
+        shot("svet/infra_chodnik", "Chodníky s drevenými lampášmi, stromami a námestím", "world", null, null);
+        look(new Vec3(1, -53, 13), new Vec3(0, -58, -4));
         waitTicks(40);
-        shot("svet/cesty_chodnik_zblizka", "Chodník zblízka", "world", null, null);
+        shot("svet/infra_chodnik_zblizka", "Námestie pri chodníkoch", "world", null, null);
         server(srv -> {
             RoadService.restyle(osada(srv), RoadStyle.PAVED);
             RoadService.devRush(srv.overworld(), osada(srv));
+            Settlement s = osada(srv);
+            StringBuilder b = new StringBuilder();
+            for (Fitting f : s.fittings()) b.append(f.kind).append(' ').append(f.pos.toShortString()).append(f.pending() ? " ! " : "; ");
+            System.out.println("INFRA " + b);
         });
         look(new Vec3(4, -4, 40), new Vec3(1, -60, 4));
         waitTicks(60);
-        shot("svet/cesty_dlazba", "Dlažba z kameňa zo skladu: schody na svahu a lávka cez vodu", "world", null, null);
+        shot("svet/infra_dlazba", "Dlažba: železné lampy, hlavná ulica s obrubníkom a kanálmi", "world", null, null);
+        look(new Vec3(1, -53, 13), new Vec3(0, -58, -4));
+        waitTicks(40);
+        shot("svet/infra_namestie", "Námestie s fontánou pred radnicou", "world", null, null);
+        look(new Vec3(3.5, -57.5, 16), new Vec3(0, -59, 2));
+        waitTicks(40);
+        shot("svet/infra_ulica", "Hlavná ulica z výšky očí", "world", null, null);
+        server(srv -> {
+            for (Fitting f : osada(srv).fittings()) if (f.kind == Fitting.Kind.SIGN) signAt = f.pos;
+            for (Fitting f : osada(srv).fittings()) if (f.kind == Fitting.Kind.BENCH) benchAt = f;
+        });
+        server(srv -> { if (signAt == null) errors.add("chýba smerovník"); else lookNow(srv, Vec3.atCenterOf(signAt).add(1.6, 2.4, 2.4), Vec3.atCenterOf(signAt).add(0, 2, 0)); });
+        waitTicks(40);
+        shot("svet/infra_smerovnik", "Smerovník na križovatke", "world", null, null);
+        server(srv -> lookNow(srv, Vec3.atCenterOf(benchAt.pos).add(benchAt.dir.getStepX() * 3.5 + 1.5, 2.2, benchAt.dir.getStepZ() * 3.5 + 1.5), Vec3.atCenterOf(benchAt.pos)));
+        waitTicks(40);
+        shot("svet/infra_lavicka", "Lavička s kvetináčom", "world", null, null);
         look(new Vec3(4, -55, 20), new Vec3(-7, -61, 11));
         waitTicks(40);
-        shot("svet/cesty_lavka", "Lávka cez vodu", "world", null, null);
-        look(new Vec3(8, -55, 23), new Vec3(14, -59, 12));
+        shot("svet/infra_lavka", "Lávka so zábradlím a lampášmi", "world", null, null);
+        command("time set 18000");
+        look(new Vec3(4, -4, 40), new Vec3(1, -60, 4));
+        waitTicks(60);
+        shot("svet/infra_noc", "Tá istá osada v noci", "world", null, null);
+        look(new Vec3(1, -53, 13), new Vec3(0, -58, -4));
         waitTicks(40);
-        shot("svet/cesty_svah", "Schody na svahu", "world", null, null);
-        look(new Vec3(9, -56, 9), new Vec3(-1, -50, -14));
-        waitTicks(40);
-        shot("svet/hlavne_mesto", "Námestie Hlavného mesta: radnica pod kupolou", "world", null, null);
-        inside("capital_town_hall", CivContent.TOWN_HALL.get(), "capital_radnica", "Radnica zvnútra");
-        inside("capital_warehouse", CivContent.STORAGE_SHELF.get(), "capital_sklad", "Sklad zvnútra");
-        inside("capital_house", CivContent.HOME_BOOK.get(), "capital_dom", "Dom zvnútra");
-        inside("capital_kitchen", CivContent.STOVE.get(), "capital_kuchyna", "Kuchyňa zvnútra");
-        inside("capital_tavern", CivContent.TAP.get(), "capital_krcma", "Krčma zvnútra");
-        inside("capital_brewery", CivContent.BREW_VAT.get(), "capital_pivovar", "Pivovar zvnútra");
+        shot("svet/infra_noc_namestie", "Námestie v noci", "world", null, null);
+        command("time set 5000");
 
         // Nová cesta, ktorú hráč nakreslil a stavitelia ju práve kladú.
         server(srv -> {
@@ -437,7 +463,7 @@ public final class ReviewCapture {
         command("gamemode creative @a");
         desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
         tab(CivScreen.Tab.ROADS);
-        guiShot("cesty", "Cesty: mapa, povrch a prepojenie budov");
+        guiShot("cesty", "Infraštruktúra: mapa s lampami, osvetlenie a zapínanie častí");
         client("vybrať cestu", mc -> ((CivScreen) mc.screen).showRoad(2));
         guiShot("cesty_vyber", "Cesty: vybraná cesta");
         client("zrušiť výber", mc -> ((CivScreen) mc.screen).showRoad(-1));

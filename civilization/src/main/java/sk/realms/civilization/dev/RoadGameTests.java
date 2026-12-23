@@ -18,7 +18,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.Cost;
 import sk.realms.civilization.core.Material;
+import sk.realms.civilization.build.InfraService;
 import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.core.Fitting;
+import sk.realms.civilization.core.Infra;
 import sk.realms.civilization.core.Road;
 import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.core.Settlement;
@@ -45,12 +48,16 @@ final class RoadGameTests {
         }
         Settlement s = new Settlement(UUID.randomUUID(), "", player.getUUID(), "test", c, 21, 0);
         CivGameTests.state(h).addSettlement(s);
+        // Testy ciest počítajú suroviny na dielik; vybavenie ulíc má vlastný test.
+        s.setInfra(0);
         for (Material m : Material.values()) s.stock().add(new ItemStackTemplate(m.item()), 5000, Stock.Reason.PLAYER, 0);
         return s;
     }
 
-    private static Site build(GameTestHelper h, Settlement s, int x, int z, Direction facing) {
-        Site site = new Site(UUID.randomUUID(), s.id(), CivGameTests.Hut.HUT.id(), s.center().offset(x, 0, z), facing);
+    private static Site build(GameTestHelper h, Settlement s, int x, int z, Direction facing) { return build(h, s, CivGameTests.Hut.HUT.id(), x, z, facing); }
+
+    private static Site build(GameTestHelper h, Settlement s, String plan, int x, int z, Direction facing) {
+        Site site = new Site(UUID.randomUUID(), s.id(), plan, s.center().offset(x, 0, z), facing);
         CivGameTests.state(h).sites().add(site);
         BoundingBox b = site.box();
         RoadService.cut(h.getLevel(), s, b.minX(), b.minZ(), b.maxX(), b.maxZ());
@@ -67,12 +74,14 @@ final class RoadGameTests {
     private static boolean in(BoundingBox b, BlockPos p) { return p.getX() >= b.minX() && p.getX() <= b.maxX() && p.getZ() >= b.minZ() && p.getZ() <= b.maxZ(); }
 
     /** Od osi každej cesty sa dá po cestách dôjsť k radnici. */
-    private static boolean linked(Settlement s) {
+    private static boolean linked(Settlement s) { return linked(s, s.hall()); }
+
+    private static boolean linked(Settlement s, BlockPos hall) {
         Set<Long> all = new HashSet<>(), seen = new HashSet<>();
         for (Road r : s.roads()) for (BlockPos p : r.line) all.add(BlockPos.asLong(p.getX(), 0, p.getZ()));
         List<Long> todo = new java.util.ArrayList<>();
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos p = s.hall().relative(d, 2);
+            BlockPos p = hall.relative(d, 2);
             if (all.contains(BlockPos.asLong(p.getX(), 0, p.getZ()))) todo.add(BlockPos.asLong(p.getX(), 0, p.getZ()));
         }
         while (!todo.isEmpty()) {
@@ -191,6 +200,101 @@ final class RoadGameTests {
         h.assertTrue(problem.isEmpty(), problem);
         h.succeedWhen(() -> {
             h.assertTrue(s.roads().getFirst().finished(), "Čata cestu nedokončila: " + s.roads().getFirst().percent() + " %");
+            clear(h, s);
+        });
+    }
+
+    private static java.util.Map<Material, Long> stock(Settlement s) {
+        java.util.Map<Material, Long> out = new java.util.EnumMap<>(Material.class);
+        for (Material m : Material.values()) out.put(m, s.stock().units(m));
+        return out;
+    }
+
+    private static List<Fitting> of(Settlement s, Fitting.Kind kind) { return s.fittings().stream().filter(f -> f.kind == kind).toList(); }
+
+    /** Lampy, hlavná ulica, námestie, zeleň, smerovníky a zábradlia vzniknú samy, hráčove zmeny ostanú a vypnutie vráti suroviny na dielik. */
+    static void infra(GameTestHelper h) {
+        Settlement s = town(h);
+        ServerLevel level = h.getLevel();
+        BlockPos c = s.center();
+        for (int x = -13; x <= -10; x++) for (int z = -21; z <= 21; z++) level.setBlock(c.offset(x, -1, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+        build(h, s, CivGameTests.Hut.HALL.id(), 0, -16, Direction.SOUTH);
+        build(h, s, -18, 6, Direction.EAST);
+        for (int x : new int[]{-6, 3, 12, 18}) build(h, s, x, 18, Direction.NORTH);
+        RoadService.devRush(level, s);
+        java.util.Map<Material, Long> before = stock(s);
+        s.setInfra(Infra.ALL);
+        s.replan = true;
+        RoadService.devRush(level, s);
+        h.assertTrue(s.fittings().stream().noneMatch(Fitting::pending), "Vybavenie ulíc nie je hotové");
+        // Zábradlia patria k lávke, postavili sa už s cestou.
+        for (Fitting.Kind k : new Fitting.Kind[]{Fitting.Kind.LAMP, Fitting.Kind.RAIL, Fitting.Kind.SIGN, Fitting.Kind.BENCH, Fitting.Kind.TREE, Fitting.Kind.WELL}) h.assertTrue(!of(s, k).isEmpty(), "Chýba " + k);
+        h.assertTrue(InfraService.squareRoad(s) != null, "Pred radnicou nie je námestie");
+        h.assertTrue(s.roads().stream().anyMatch(r -> !r.site.equals(Road.SQUARE) && r.tiles.stream().anyMatch(Road.Tile::edge)), "Hlavná ulica sa nerozšírila");
+        Set<Long> axis = new HashSet<>();
+        for (Road r : s.roads()) for (BlockPos p : r.line) axis.add(BlockPos.asLong(p.getX(), 0, p.getZ()));
+        for (Fitting f : s.fittings()) {
+            h.assertTrue(!axis.contains(BlockPos.asLong(f.pos.getX(), 0, f.pos.getZ())), f.kind + " stojí uprostred cesty");
+            for (Site x : CivGameTests.state(h).sitesOf(s.id())) h.assertTrue(!in(x.box(), f.pos), f.kind + " stojí v dome");
+        }
+        Fitting sign = of(s, Fitting.Kind.SIGN).getFirst();
+        int words = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockEntity(sign.pos.above(2).relative(d)) instanceof net.minecraft.world.level.block.entity.SignBlockEntity b && !b.getFrontText().getMessage(0, false).getString().isEmpty()) words++;
+        h.assertTrue(words >= 2, "Smerovník je prázdny");
+        // Do plochy môžu doletieť predmety zo susedných testov, preto sa pozerá len na veci z ulice.
+        List<String> loose = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(c).inflate(22)).stream().map(e -> e.getItem().getItem())
+                .filter(i -> i == net.minecraft.world.item.Items.SPRUCE_SIGN || i == net.minecraft.world.item.Items.SPRUCE_FENCE || i == net.minecraft.world.item.Items.LANTERN
+                        || sk.realms.civilization.content.CivContent.STREET_ITEMS.stream().anyMatch(x -> x.get() == i)).map(Object::toString).toList();
+        h.assertTrue(loose.isEmpty(), "Pri stavbe vypadli predmety: " + loose);
+
+        var ops = RegistryOps.create(JsonOps.INSTANCE, level.registryAccess());
+        Settlement back = Settlement.CODEC.parse(ops, Settlement.CODEC.encodeStart(ops, s).getOrThrow()).getOrThrow();
+        h.assertTrue(back.fittings().size() == s.fittings().size() && back.infra() == s.infra() && back.fittings().getFirst().pos.equals(s.fittings().getFirst().pos) && back.fittings().getFirst().done, "Vybavenie sa neuložilo");
+
+        // Zbúraná lampa sa neobnoví, prerobená ostane aj po zmene povrchu, ostatné dostanú železné vyhotovenie.
+        Fitting broken = of(s, Fitting.Kind.LAMP).get(0), changed = of(s, Fitting.Kind.LAMP).get(1), plain = of(s, Fitting.Kind.LAMP).get(2);
+        java.util.Map<Material, Long> full = stock(s);
+        for (int y = 2; y >= 0; y--) level.setBlock(broken.pos.above(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(changed.pos.above(2), Blocks.SEA_LANTERN.defaultBlockState(), Block.UPDATE_ALL);
+        s.replan = true;
+        RoadService.devRush(level, s);
+        h.assertTrue(level.getBlockState(broken.pos).isAir() && stock(s).equals(full), "Zbúraná lampa sa obnovila");
+        RoadService.restyle(s, RoadStyle.PAVED);
+        RoadService.devRush(level, s);
+        h.assertTrue(level.getBlockState(changed.pos.above(2)).is(Blocks.SEA_LANTERN), "Hráčova lampa sa prepísala");
+        h.assertTrue(level.getBlockState(of(s, Fitting.Kind.WELL).getFirst().pos).is(Blocks.WATER), "Studňa na námestí chýba");
+        for (Road r : s.roads()) for (Road.Tile t : r.tiles) if (t.form() != Road.BRIDGE) h.assertTrue(level.getBlockState(t.pos()).getBlock() != Blocks.DIRT, "Pod vybavením ostala hlina");
+        h.assertTrue(level.getBlockState(plain.pos.above(3)).is(sk.realms.civilization.content.CivContent.STREET_LAMP.get()), "Lampa pri dlažbe nie je železná: " + level.getBlockState(plain.pos.above(3)));
+        RoadService.restyle(s, RoadStyle.PATH);
+        RoadService.devRush(level, s);
+        h.assertTrue(level.getBlockState(plain.pos.above(2)).is(sk.realms.civilization.content.CivContent.PATH_LAMP.get()) && level.getBlockState(plain.pos.above(3)).isAir(), "Lampa pri chodníku nie je drevená");
+        // Vrátiť hráčove zásahy, potom musí vypnutie vrátiť presne všetko.
+        for (Fitting f : List.of(broken, changed)) {
+            level.setBlock(f.pos, sk.realms.civilization.content.CivContent.PATH_POST.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(f.pos.above(), sk.realms.civilization.content.CivContent.PATH_POST.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(f.pos.above(2), sk.realms.civilization.content.CivContent.PATH_LAMP.get().defaultBlockState(), Block.UPDATE_ALL);
+        }
+        for (Infra i : Infra.values()) h.assertTrue(InfraService.toggle(level, s, i).isEmpty(), "Vypnutie " + i);
+        RoadService.devRush(level, s);
+        h.assertTrue(s.fittings().stream().allMatch(f -> f.kind == Fitting.Kind.RAIL) && InfraService.squareRoad(s) == null, "Vypnuté vybavenie ostalo");
+        h.assertTrue(stock(s).equals(before), "Suroviny nesedia: " + stock(s) + " / " + before);
+        h.assertTrue(linked(s, s.roads().getFirst().line.getFirst().relative(Direction.NORTH, 2)) || linked(s, s.roads().getFirst().line.getFirst().relative(Direction.WEST, 2)), "Cesty sa po vypnutí prerušili");
+        clear(h, s);
+        h.succeed();
+    }
+
+    /** V noci je na celej osi ciest svetlo, takže sa tam nerodia príšery. */
+    static void light(GameTestHelper h) {
+        Settlement s = town(h);
+        ServerLevel level = h.getLevel();
+        s.setInfra(Infra.ALL);
+        build(h, s, 16, 10, Direction.WEST);
+        build(h, s, -18, -10, Direction.EAST);
+        RoadService.devRush(level, s);
+        h.succeedWhen(() -> {
+            s.litAt = 0;
+            int lit = InfraService.lit(level, s);
+            h.assertTrue(lit == 100, "Osvetlených je len " + lit + " % ciest, lámp " + of(s, Fitting.Kind.LAMP).size());
             clear(h, s);
         });
     }

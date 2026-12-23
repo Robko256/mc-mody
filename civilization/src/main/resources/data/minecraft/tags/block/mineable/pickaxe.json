@@ -1,5 +1,10 @@
 {
   "values": [
-    "realms_civilization:stove"
+    "realms_civilization:stove",
+    "realms_civilization:street_lamp",
+    "realms_civilization:street_post",
+    "realms_civilization:street_planter",
+    "realms_civilization:signpost",
+    "realms_civilization:street_drain"
   ]
 }

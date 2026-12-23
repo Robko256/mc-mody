@@ -30,6 +30,8 @@ import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Problem;
+import sk.realms.civilization.core.Infra;
+import sk.realms.civilization.core.Road;
 import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
@@ -430,6 +432,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                             .selected(r.ordinal() == s.roadStyle());
                 }
                 CivSnapshot.RoadLine r = road(s);
+                if (r == null) for (Infra i : Infra.values()) {
+                    boolean on = (s.streets().mask() & i.bit()) != 0;
+                    button(Ui.RX1 - 52, INFRA_Y + i.ordinal() * 17, 52, 15, Component.translatable(on ? "realms_civilization.infra.on" : "realms_civilization.infra.off"), UiButton.Kind.SECONDARY,
+                            () -> send(CivAction.Kind.INFRA, null, i.ordinal(), "")).selected(on);
+                }
                 if (r == null) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.road.connect"), UiButton.Kind.PRIMARY, () -> send(CivAction.Kind.ROAD_ALL, null, 0, ""))
                         .active = s.roadStyle() != RoadStyle.OFF.ordinal() && s.sites().stream().anyMatch(x -> x.state() == Site.State.DONE.ordinal());
                 else button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable(confirm ? "realms_civilization.land.remove_sure" : "realms_civilization.road.remove"), UiButton.Kind.DANGER, () -> {
@@ -837,6 +844,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     /** Krátke trhnutie myšou je klik, nie nová cesta. */
     private boolean longDrag() { return drag != null && Math.abs(drag[2] - drag[0]) + Math.abs(drag[3] - drag[1]) >= 4; }
 
+    private static final int INFRA_Y = 100;
+
     private void roads(GuiGraphicsExtractor g, CivSnapshot s) {
         land(g, s);
         for (CivSnapshot.RoadLine r : s.roads()) {
@@ -845,6 +854,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 int x = map.px(roadX(s, c)), y = map.py(roadZ(s, c));
                 g.fill(x, y, x + 2, y + 2, on ? 0xFFFFFFFF : r.percent() < 100 ? 0xFFE0A030 : 0xFF7A4A1E);
             }
+        }
+        for (int c : s.streets().lamps()) {
+            int x = map.px(roadX(s, c)), y = map.py(roadZ(s, c));
+            g.fill(x - 1, y - 1, x + 2, y + 2, 0xFF5A3A10);
+            g.fill(x, y, x + 1, y + 1, 0xFFFFE070);
         }
         if (longDrag()) {
             int n = Math.max(Math.abs(drag[2] - drag[0]), Math.abs(drag[3] - drag[1]));
@@ -858,20 +872,28 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private void roadText(GuiGraphicsExtractor g, CivSnapshot s) {
         Ui.title(g, font, Component.translatable("realms_civilization.tab.roads"), Ui.RX0, Ui.RTOP, sub == null ? 176 : 112, Ui.INK);
         Ui.label(g, font, Component.translatable("realms_civilization.road.surface"), Ui.RX0, 43, 176, SOFT);
-        int y = 76;
-        y += Ui.wrap(g, font, Component.translatable("realms_civilization.road.about." + RoadStyle.values()[s.roadStyle()].name().toLowerCase(java.util.Locale.ROOT)), Ui.RX0, y, 176, Ui.INK, 4) + 8;
+        int y = 75;
         CivSnapshot.RoadLine r = road(s);
         if (longDrag()) {
             Ui.wrap(g, font, Component.translatable("realms_civilization.road.drop"), Ui.RX0, y, 176, Ui.GREEN, 2);
         } else if (r != null) {
             Blueprint b = plan(s, r.site());
-            Ui.bold(g, font, b == null ? Component.translatable("realms_civilization.road.drawn") : Component.translatable("realms_civilization.road.to", Component.translatable(b.kind().translationKey())), Ui.RX0, y, 176, Ui.INK);
+            Ui.bold(g, font, r.site().equals(Road.SQUARE) ? Component.translatable("realms_civilization.infra.square") : b == null ? Component.translatable("realms_civilization.road.drawn") : Component.translatable("realms_civilization.road.to", Component.translatable(b.kind().translationKey())), Ui.RX0, y, 176, Ui.INK);
             row(g, "realms_civilization.road.length", tr("realms_civilization.road.blocks", r.cells().size()), Ui.RX0, Ui.RX1, y + 15, Ui.INK);
             row(g, "realms_civilization.road.laid", r.percent() + " %", Ui.RX0, Ui.RX1, y + 29, Ui.INK);
             Ui.bar(g, Ui.RX0, y + 43, 176, 6, r.percent() / 100.0, Ui.GREEN);
             if (r.waiting()) Ui.text(g, font, tr("realms_civilization.road.waiting"), Ui.RX0, y + 53, 176, Ui.RED);
         } else {
-            Ui.wrap(g, font, Component.translatable("realms_civilization.road.help"), Ui.RX0, y, 176, SOFT, 6);
+            int lit = s.streets().lit();
+            row(g, "realms_civilization.infra.lit", lit + " %", Ui.RX0, Ui.RX1, y, Ui.INK);
+            Ui.bar(g, Ui.RX0, y + 13, 176, 6, lit / 100.0, lit >= 80 ? Ui.GREEN : Ui.RED);
+            for (Infra i : Infra.values()) {
+                int p = s.streets().percent().get(i.ordinal()), at = INFRA_Y + 3 + i.ordinal() * 17;
+                Ui.text(g, font, tr(i.translationKey()), Ui.RX0, at, 92, Ui.INK);
+                Ui.textRight(g, font, p < 0 ? "–" : p + " %", Ui.RX1 - 56, at, p >= 100 ? Ui.GREEN : SOFT);
+            }
+            if (s.streets().waiting()) Ui.text(g, font, tr("realms_civilization.infra.waiting"), Ui.RX0, INFRA_Y + 86, 176, Ui.RED);
+            else Ui.text(g, font, tr("realms_civilization.infra.help"), Ui.RX0, INFRA_Y + 86, 176, SOFT);
         }
     }
 

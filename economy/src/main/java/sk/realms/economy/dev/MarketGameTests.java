@@ -91,15 +91,17 @@ public final class MarketGameTests {
         return MarketService.countInInventory(p, item);
     }
 
+    /** Skoršie testy posúvajú dni a náhodné udalosti (sucho, nová žila) menia zásoby; tu ide o obchod pri bežnej zásobe. */
+    private static void usualStock(CityMarket market, String... goods) {
+        for (String good : goods) market.moveCityStock(good, MarketService.rules().good(good).targetStock() - market.stockOf(good));
+    }
+
     /** Predaj mestu z inventára, nákup od mesta do skladu, vyzdvihnutie; tovar s vlastným menom sa nepredá. */
     static void cityTrade(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         String owner = player.getUUID().toString();
         CityMarket market = state(helper).market();
-        // Skoršie testy posúvajú dni a náhodné udalosti (sucho, nová žila) menia zásoby; tu ide o obchod pri bežnej zásobe.
-        for (String good : List.of("minecraft:iron_ingot", "minecraft:wheat")) {
-            market.moveCityStock(good, MarketService.rules().good(good).targetStock() - market.stockOf(good));
-        }
+        usualStock(market, "minecraft:iron_ingot", "minecraft:wheat");
         long before = EconomyService.account(player).balance();
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 20));
         EconomyService.Outcome sold = MarketService.sell(player, index("minecraft:iron_ingot"), 20, 0);
@@ -132,6 +134,7 @@ public final class MarketGameTests {
         CityMarket market = state(helper).market();
         MarketRules rules = MarketService.rules();
         String iron = "minecraft:iron_ingot";
+        usualStock(market, iron);
         long price = (market.bid(iron, rules) + market.ask(iron, rules)) / 2;
         seller.getInventory().add(new ItemStack(Items.IRON_INGOT, 10));
         EconomyService.Outcome placed = MarketService.order(seller, index(iron), CityMarket.Side.SELL, 10, price);

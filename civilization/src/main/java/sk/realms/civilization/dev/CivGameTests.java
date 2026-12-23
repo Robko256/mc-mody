@@ -70,6 +70,8 @@ public final class CivGameTests {
         TESTS.register("civ_build_placement", () -> WorkGameTests.loud(CivGameTests::buildPlacement));
         TESTS.register("civ_roads", () -> WorkGameTests.loud(RoadGameTests::roads));
         TESTS.register("civ_road_shaping", () -> WorkGameTests.loud(RoadGameTests::shaping));
+        TESTS.register("civ_infra", () -> WorkGameTests.loud(RoadGameTests::infra));
+        TESTS.register("civ_infra_light", () -> WorkGameTests.loud(RoadGameTests::light));
         TESTS.register("civ_road_crew", () -> WorkGameTests.loud(RoadGameTests::crew));
         TESTS.register("civ_build_crew", () -> WorkGameTests.loud(CivGameTests::buildCrew));
         TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
@@ -316,13 +318,16 @@ public final class CivGameTests {
 
     /** Malá búda 3 × 4 pre testy: podlaha, kamenné steny, dvere, posteľ a drevená strecha; vznikne až pri teste, v hre sa neobjaví. */
     static final class Hut {
-        static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", List.of(
+        private static final List<String> SHELL = List.of(
             "P minecraft:oak_planks", "P realms_economy:city_trade_ashlar", "P realms_economy:city_trade_door[facing=south,half=lower]", "P realms_economy:city_trade_door[facing=south,half=upper]",
             "P minecraft:red_bed[facing=north,part=foot]", "P minecraft:red_bed[facing=north,part=head]", "P minecraft:oak_slab[type=bottom]",
             "B 0 -1 0 3 0", "B 0 -1 1 3 0", "B 0 -1 2 3 0", "B 0 -1 3 3 0",
             "B 0 0 0 3 1", "B 0 0 1 1 1", "B 1 0 1 1 5", "B 2 0 1 1 1", "B 0 0 2 1 1", "B 1 0 2 1 4", "B 2 0 2 1 1", "B 0 0 3 1 1", "B 1 0 3 1 2", "B 2 0 3 1 1",
             "B 0 1 0 3 1", "B 0 1 1 1 1", "B 2 1 1 1 1", "B 0 1 2 1 1", "B 2 1 2 1 1", "B 0 1 3 1 1", "B 1 1 3 1 3", "B 2 1 3 1 1",
-            "B 0 2 0 3 6", "B 0 2 1 3 6", "B 0 2 2 3 6", "B 0 2 3 3 6"));
+            "B 0 2 0 3 6", "B 0 2 1 3 6", "B 0 2 2 3 6", "B 0 2 3 3 6");
+        static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", SHELL);
+        /** Tá istá búda ako radnica (test námestia). */
+        static final Blueprint HALL = Blueprint.devRegister("test_hall trade town_hall 0 0 2 3 -1 2 south 1 0 3", SHELL);
     }
 
     private static void materials(Settlement s) {
@@ -464,7 +469,7 @@ public final class CivGameTests {
         BlockPos center = helper.absolutePos(new BlockPos(24, 9, 24));
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
-        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut).toList();
+        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
         helper.assertTrue(plans.size() == 70, "Plánov má byť 70, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {

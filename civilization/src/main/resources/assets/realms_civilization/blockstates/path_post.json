@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "base=false": {
+      "model": "realms_civilization:block/path_post"
+    },
+    "base=true": {
+      "model": "realms_civilization:block/path_post_base"
+    }
+  }
+}

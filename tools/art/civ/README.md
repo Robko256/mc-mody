@@ -30,3 +30,4 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 ## Plány v mode (C2)
 - `plany.py` zapíše 30 plánov do `civilization/src/main/resources/data/realms_civilization/stavby/` (treba klon MineColonies, pozri vyššie). Od 23. 12. 2026 smú byť upravené plány v súkromnom repozitári.
 - `bloky_c2.py` modely, textúry a recepty blokov Civilization; `katalog.py` obrázky katalógu zo snímok z hry.
+- `bloky_ulice.py` pouličné vybavenie (lampy, lavička, kvetináč, smerovník, kanál); spúšťať po `bloky_c2.py` a `bloky_c3.py`. Snímky: `REVIEW_SCENE=cesty`.

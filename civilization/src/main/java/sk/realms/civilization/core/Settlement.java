@@ -35,7 +35,7 @@ public final class Settlement {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
             BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
-            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked))))
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings))))
     ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
@@ -58,6 +58,8 @@ public final class Settlement {
             s.roadStyle = d.streets.style;
             s.roads.addAll(d.streets.roads);
             s.unlinked.addAll(d.streets.unlinked);
+            s.infra = d.streets.infra;
+            s.fittings.addAll(d.streets.fittings);
         });
         return s;
     }));
@@ -92,6 +94,14 @@ public final class Settlement {
     private final List<Road> roads = new ArrayList<>();
     /** Budovy, ktoré čakajú na cestu (terén ešte nie je načítaný). */
     private final List<UUID> unlinked = new ArrayList<>();
+    /** Zapnuté časti infraštruktúry (bity {@link Infra}). */
+    private int infra = Infra.ALL;
+    private final List<Fitting> fittings = new ArrayList<>();
+    /** Sieť ciest sa zmenila, vybavenie ulíc treba rozvrhnúť znova (neukladá sa). */
+    public boolean replan = true;
+    /** Posledné meranie osvetlenia ciest v percentách a kedy bolo (neukladá sa). */
+    public int lit;
+    public long litAt;
 
     /** Posledná verzia zásob ukázaná na regáloch (neukladá sa). */
     public int shownVersion = -1;
@@ -102,15 +112,17 @@ public final class Settlement {
                 Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
                 Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
                 Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests),
-                Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of())).forGetter(PeopleData::streets)).apply(i, PeopleData::new));
+                Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of(), Infra.ALL, List.of())).forGetter(PeopleData::streets)).apply(i, PeopleData::new));
     }
 
-    /** Cesty osady. */
-    private record Streets(RoadStyle style, List<Road> roads, List<UUID> unlinked) {
+    /** Cesty osady a ich vybavenie. */
+    private record Streets(RoadStyle style, List<Road> roads, List<UUID> unlinked, int infra, List<Fitting> fittings) {
         static final Codec<Streets> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(RoadStyle::valueOf, RoadStyle::name).fieldOf("style").forGetter(Streets::style),
                 Road.CODEC.listOf().fieldOf("roads").forGetter(Streets::roads),
-                UUIDUtil.CODEC.listOf().fieldOf("unlinked").forGetter(Streets::unlinked)).apply(i, Streets::new));
+                UUIDUtil.CODEC.listOf().fieldOf("unlinked").forGetter(Streets::unlinked),
+                Codec.INT.optionalFieldOf("infra", Infra.ALL).forGetter(Streets::infra),
+                Fitting.CODEC.listOf().optionalFieldOf("fittings", List.of()).forGetter(Streets::fittings)).apply(i, Streets::new));
     }
 
     /** Údaje od míľnika C2 (codec má najviac 16 polí). */
@@ -169,6 +181,10 @@ public final class Settlement {
     public void setRoadStyle(RoadStyle style) { roadStyle = style; }
     public List<Road> roads() { return roads; }
     public List<UUID> unlinked() { return unlinked; }
+    public int infra() { return infra; }
+    public boolean has(Infra i) { return (infra & i.bit()) != 0; }
+    public void setInfra(int mask) { infra = mask & Infra.ALL; }
+    public List<Fitting> fittings() { return fittings; }
 
     /** Leží blok v území osady (štvorec okolo radnice, ľubovoľná výška)? */
     public boolean contains(BlockPos pos) {

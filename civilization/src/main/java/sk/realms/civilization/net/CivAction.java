@@ -32,7 +32,8 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Povrch ciest ({@code amount} = poradie v {@code RoadStyle}). */ ROAD_STYLE,
         /** Prepojí budovy bez cesty s radnicou. */ ROAD_ALL,
         /** Nová cesta; {@code text} = „0 x0 z0 x1 z1“. */ ROAD_ADD,
-        /** Zruší cestu {@code target}. */ ROAD_DEL
+        /** Zruší cestu {@code target}. */ ROAD_DEL,
+        /** Zapne alebo vypne časť infraštruktúry {@code amount} (poradie v {@code Infra}). */ INFRA
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

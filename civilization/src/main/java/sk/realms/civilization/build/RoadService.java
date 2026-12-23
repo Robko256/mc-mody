@@ -37,6 +37,7 @@ import sk.realms.civilization.core.Focus;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Road;
 import sk.realms.civilization.core.RoadStyle;
+import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.world.CivSavedData;
@@ -48,8 +49,10 @@ import sk.realms.civilization.world.CivilizationService;
  */
 public final class RoadService {
     /** Bez odovzdania zmeny susedom nič nevypadne. */
-    private static final int LAY = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
+    static final int LAY = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS;
     private static final int STEP = 10, KNOWN = 3, CLIMB = 14, TURN = 5, LEAVES = 20, NARROW = 4, WATER = 60;
+    /** Každé koľké políčko krajnice hlavnej ulice je kanál. */
+    private static final int DRAIN_EVERY = 9;
     private static final int RETRY_TICKS = 200;
     private static final Map<Focus, Block[]> PAVING = new HashMap<>();
 
@@ -65,14 +68,14 @@ public final class RoadService {
     }
 
     /** Dlažba mesta: dva bloky plochy a schody. */
-    private static Block[] paving(Focus f) {
+    static Block[] paving(Focus f) {
         return PAVING.computeIfAbsent(f, k -> k == Focus.CAPITAL ? new Block[]{Blocks.STONE_BRICKS, Blocks.SMOOTH_STONE, Blocks.STONE_BRICK_STAIRS}
                 : new Block[]{block("realms_economy:city_" + k.key() + "_ashlar"), Blocks.STONE_BRICKS, block("realms_economy:city_" + k.key() + "_ashlar_stairs")});
     }
 
     /** Povrch, ktorý kladie čata (chodník, dlažba, lávka). */
     public static boolean surface(BlockState s) {
-        if (s.is(Blocks.DIRT_PATH) || s.is(Blocks.GRAVEL) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.SPRUCE_PLANKS)) return true;
+        if (s.is(Blocks.DIRT_PATH) || s.is(Blocks.GRAVEL) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.SPRUCE_PLANKS) || s.is(Blocks.POLISHED_ANDESITE) || s.is(CivContent.STREET_DRAIN.get())) return true;
         return paved(s);
     }
 
@@ -86,16 +89,18 @@ public final class RoadService {
         int r = Math.floorMod(t.pos().getX() * 7919 ^ t.pos().getZ() * 104729 ^ (t.pos().getX() * t.pos().getZ()) * 31, 100);
         if (s.roadStyle() != RoadStyle.PAVED) return (r < 72 ? Blocks.DIRT_PATH : r < 86 ? Blocks.COARSE_DIRT : Blocks.GRAVEL).defaultBlockState();
         Block[] p = paving(s.focus());
-        if (t.form() != Road.FLAT) return p[2].defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue(t.form()));
+        if (t.stair() >= 0) return p[2].defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue(t.stair()));
+        if (t.form() == Road.DRAIN) return CivContent.STREET_DRAIN.get().defaultBlockState();
+        if (t.form() == Road.KERB) return Blocks.POLISHED_ANDESITE.defaultBlockState();
         return p[r < 74 ? 0 : 1].defaultBlockState();
     }
 
     // ------------------------------------------------------------------ terén
 
-    private enum Ground { LAND, WATER, BLOCKED }
+    enum Ground { LAND, WATER, BLOCKED }
 
     /** Čo smie byť nad cestou: vzduch a zeleň, ktorá sa pri práci odstráni. */
-    private static boolean passable(BlockState s) {
+    static boolean passable(BlockState s) {
         return s.getFluidState().isEmpty() && (s.isAir() || s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.FLOWERS) || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM));
     }
 
@@ -108,12 +113,12 @@ public final class RoadService {
     }
 
     /** Všetko, čo hľadanie trasy potrebuje vedieť o osade. */
-    private static final class Town {
+    static final class Town {
         final ServerLevel level;
         final Settlement s;
         final List<BoundingBox> boxes = new ArrayList<>();
         final List<sk.realms.civilization.core.Zone> zones = new ArrayList<>();
-        final Set<Long> tiles = new HashSet<>(), lines = new HashSet<>();
+        final Set<Long> tiles = new HashSet<>(), flats = new HashSet<>(), lines = new HashSet<>();
         boolean unloaded;
 
         Town(ServerLevel level, Settlement s) {
@@ -125,9 +130,15 @@ public final class RoadService {
                 zones.addAll(x.workplace().zones);
             }
             for (Road r : s.roads()) {
-                r.tiles.forEach(t -> tiles.add(t.pos().asLong()));
+                r.tiles.forEach(t -> {
+                    tiles.add(t.pos().asLong());
+                    flats.add(flat(t.pos()));
+                });
                 r.line.forEach(p -> lines.add(flat(p)));
+                // Po námestí sa chodí krížom-krážom, okrem fontány.
+                if (r.site.equals(Road.SQUARE)) r.tiles.forEach(t -> lines.add(flat(t.pos())));
             }
+            for (var f : s.fittings()) if (f.kind.group == sk.realms.civilization.core.Infra.SQUARE) InfraService.parts(s, f).keySet().forEach(p -> lines.remove(flat(p)));
         }
 
         boolean closed(int x, int z) {
@@ -157,7 +168,7 @@ public final class RoadService {
         }
     }
 
-    private static long flat(BlockPos p) { return BlockPos.asLong(p.getX(), 0, p.getZ()); }
+    static long flat(BlockPos p) { return BlockPos.asLong(p.getX(), 0, p.getZ()); }
 
     // ------------------------------------------------------------------ trasa
 
@@ -240,14 +251,45 @@ public final class RoadService {
         return new ArrayList<>(out.values());
     }
 
-    private static Direction toward(BlockPos a, BlockPos b) {
+    static Direction toward(BlockPos a, BlockPos b) {
         return Direction.getApproximateNearest(b.getX() - a.getX(), 0, b.getZ() - a.getZ());
+    }
+
+    /** Rozšíri cestu o krajnicu tam, kde je hlavnou ulicou. Vráti, či pribudli políčka. */
+    static boolean widen(Town t, Road r, Set<Long> main) {
+        List<BlockPos> line = r.line;
+        int before = r.tiles.size();
+        for (int i = 0; i < line.size(); i++) {
+            BlockPos p = line.get(i);
+            if (!main.contains(flat(p)) || t.level.getBlockState(p).is(Blocks.SPRUCE_PLANKS) || t.level.getBlockState(p).getFluidState().is(FluidTags.WATER)) continue;
+            Direction in = i > 0 ? toward(line.get(i - 1), p) : null, go = i + 1 < line.size() ? toward(p, line.get(i + 1)) : null;
+            int form = Road.FLAT;
+            for (Road.Tile x : r.tiles) if (x.pos().equals(p)) form = x.form();
+            if (form == Road.BRIDGE) continue;
+            Set<BlockPos> sides = new java.util.LinkedHashSet<>();
+            if (in != null && go != null && in != go) {
+                for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) if (Math.max(Math.abs(x), Math.abs(z)) == 2) sides.add(p.offset(x, 0, z));
+            } else for (Direction d : new Direction[]{in, go}) {
+                if (d == null) continue;
+                sides.add(p.relative(d.getClockWise(), 2));
+                sides.add(p.relative(d.getCounterClockWise(), 2));
+            }
+            for (BlockPos q : sides) {
+                if (t.flats.contains(flat(q)) || t.lines.contains(flat(q)) || t.closed(q.getX(), q.getZ())) continue;
+                BlockPos g = t.near(q.getX(), q.getY(), q.getZ(), 1);
+                if (g == null || t.at(g) != Ground.LAND) continue;
+                t.flats.add(flat(q));
+                t.tiles.add(q.asLong());
+                r.tiles.add(new Road.Tile(q, form >= 0 ? Road.EDGE_STAIR + form : i % DRAIN_EVERY == DRAIN_EVERY / 2 ? Road.DRAIN : Road.KERB));
+            }
+        }
+        return r.tiles.size() != before;
     }
 
     // ------------------------------------------------------------------ zadanie
 
     /** Prvé políčko pred pozemkom budovy v smere od vchodu. */
-    private static @Nullable BlockPos gate(Town t, Site site) {
+    static @Nullable BlockPos gate(Town t, Site site) {
         Blueprint plan = Blueprint.get(site.plan());
         if (plan == null) return null;
         BlockPos p = plan.entrance(site.origin(), site.facing()).atY(site.origin().getY() - 1);
@@ -256,13 +298,13 @@ public final class RoadService {
         return t.closed(p.getX(), p.getZ()) ? null : t.near(p.getX(), p.getY(), p.getZ(), BuildSite.MAX_CUT);
     }
 
-    private static @Nullable Site hall(CivilizationState state, Settlement s) {
+    static @Nullable Site hall(CivilizationState state, Settlement s) {
         for (Site x : state.sitesOf(s.id())) if (x.done() && x.kind() == Blueprint.Kind.TOWN_HALL) return x;
         return null;
     }
 
     /** Miesta pri radnici, ku ktorým majú viesť cesty. */
-    private static Set<Long> hallGoals(Town t, @Nullable Site hall) {
+    static Set<Long> hallGoals(Town t, @Nullable Site hall) {
         Set<Long> out = new HashSet<>();
         if (hall != null) {
             BlockPos g = gate(t, hall);
@@ -301,6 +343,7 @@ public final class RoadService {
             // Prvá budova v osade s radnicou je radnica sama: niet kam ísť.
             if (goals.isEmpty() && site == hall || goals.contains(flat(start))) {
                 s.unlinked().remove(site.id());
+                s.replan = true;
                 return;
             }
             line = route(t, start, goals);
@@ -318,6 +361,7 @@ public final class RoadService {
     }
 
     private static void add(Settlement s, UUID site, Town t, List<BlockPos> line) {
+        s.replan = true;
         s.roads().add(new Road(UUID.randomUUID(), site, line, tiles(t, line)));
     }
 
@@ -332,6 +376,7 @@ public final class RoadService {
         List<Road.Tile> tiles = tiles(t, line);
         if (tiles.isEmpty()) return "realms_civilization.road.exists";
         s.roads().add(new Road(UUID.randomUUID(), Road.DRAWN, line, tiles));
+        s.replan = true;
         return "";
     }
 
@@ -350,6 +395,7 @@ public final class RoadService {
             r.done = 0;
             r.relay = true;
         }
+        InfraService.restyle(s);
     }
 
     /** Zruší cestu: na jej mieste je zase tráva a dlažba sa vráti do skladu. */
@@ -359,12 +405,13 @@ public final class RoadService {
             for (Road.Tile t : r.tiles) if (!level.isLoaded(t.pos())) return "realms_civilization.road.far";
             for (int i = 0; i < r.tiles.size(); i++) if (i < r.done || r.relay) lift(level, s, r.tiles.get(i));
             s.roads().remove(r);
+            InfraService.removed(level, s, r);
             return "";
         }
         return "realms_civilization.road.blocked";
     }
 
-    private static void lift(ServerLevel level, Settlement s, Road.Tile t) {
+    static void lift(ServerLevel level, Settlement s, Road.Tile t) {
         BlockState now = level.getBlockState(t.pos());
         if (!surface(now)) return;
         Cost c = Cost.of(now);
@@ -380,6 +427,7 @@ public final class RoadService {
             for (Road.Tile t : r.cut(x0, z0, x1, z1)) if (level.isLoaded(t.pos())) lift(level, s, t);
             any |= r.line.size() + r.tiles.size() != before;
         }
+        s.replan |= InfraService.cut(level, s, x0, z0, x1, z1) | any;
         if (!any) return;
         s.roads().removeIf(r -> r.line.isEmpty() && r.tiles.isEmpty());
         Set<UUID> owners = new HashSet<>();
@@ -387,10 +435,11 @@ public final class RoadService {
         for (Site x : CivilizationService.state(level.getServer()).sitesOf(s.id())) if (x.done() && owners.contains(x.id())) connect(level, s, x);
     }
 
-    /** Leží na mieste políčko cesty osady (nie hráčova dlažba)? */
+    /** Leží na mieste políčko cesty alebo vybavenie ulice (nie hráčova stavba)? */
     public static LongPredicate known(Settlement s) {
         Set<Long> tiles = new HashSet<>();
         for (Road r : s.roads()) for (Road.Tile t : r.tiles) tiles.add(t.pos().asLong());
+        for (var f : s.fittings()) if (f.done) InfraService.parts(s, f).keySet().forEach(p -> tiles.add(p.asLong()));
         return tiles::contains;
     }
 
@@ -401,9 +450,12 @@ public final class RoadService {
         CivilizationState state = CivilizationService.state(server);
         boolean retry = server.getTickCount() % RETRY_TICKS == 0;
         boolean step = server.getTickCount() % Math.max(1, CivilizationConfig.ticksPerBlock() / 2) == 0;
-        if (!retry && (!step || level.isDarkOutside())) return;
+        boolean plan = server.getTickCount() % 20 == 0;
+        if (!retry && !plan && (!step || level.isDarkOutside())) return;
         for (Settlement s : state.settlements()) {
             if (retry) s.roads().forEach(r -> r.waiting = false);
+            if (retry) s.fittings().forEach(f -> f.waiting = false);
+            if (plan && s.replan) InfraService.plan(level, s);
             if (retry) for (UUID id : List.copyOf(s.unlinked())) {
                 Site x = state.site(id);
                 if (x == null) s.unlinked().remove(id);
@@ -411,14 +463,14 @@ public final class RoadService {
             }
             if (!step || level.isDarkOutside() || work(s) == null) continue;
             if (state.citizensOf(s).stream().noneMatch(c -> c.job() == Job.BUILDER)) continue;
-            if (advance(level, s, 1) > 0) CivSavedData.get(server).setDirty();
+            if (advance(level, s, 1) > 0 || InfraService.advance(level, s, 1) > 0) CivSavedData.get(server).setDirty();
         }
     }
 
     /** Políčko, na ktorom sa práve robí (kam chodia voľní stavitelia), alebo {@code null}. */
     public static @Nullable BlockPos work(Settlement s) {
         for (Road r : s.roads()) if (!r.finished() && !r.waiting) return r.tiles.get(r.done).pos();
-        return null;
+        return InfraService.work(s);
     }
 
     /** Položí najviac {@code count} políčok. Vráti počet položených. */
@@ -450,14 +502,14 @@ public final class RoadService {
         if (!mine && !now.canBeReplaced() && (!BuildSite.natural(now) || now.is(BlockTags.LOGS))) return false;
         for (int y = 1; y <= 2; y++) {
             BlockState over = level.getBlockState(p.above(y));
-            if (!passable(over) && (r.relay || !BuildSite.natural(over) || over.is(BlockTags.LOGS) || !over.getFluidState().isEmpty())) return false;
+            if (!passable(over) && !InfraService.furniture(over) && (r.relay || !BuildSite.natural(over) || over.is(BlockTags.LOGS) || !over.getFluidState().isEmpty())) return false;
         }
         if (t.form() == Road.BRIDGE && !mine && !now.getFluidState().is(FluidTags.WATER)) return false;
         Cost c = Cost.of(want), back = mine ? Cost.of(now) : Cost.FREE;
         long day = CivilizationService.day(level.getServer());
         if (!c.free() && !s.stock().takeUnits(c.material(), c.units(), day)) return null;
         if (!back.free()) s.stock().giveUnits(back.material(), back.units(), day);
-        for (int y = 2; y >= 1; y--) if (!level.getBlockState(p.above(y)).isAir()) level.setBlock(p.above(y), Blocks.AIR.defaultBlockState(), LAY);
+        for (int y = 2; y >= 1; y--) if (!level.getBlockState(p.above(y)).isAir() && !InfraService.furniture(level.getBlockState(p.above(y)))) level.setBlock(p.above(y), Blocks.AIR.defaultBlockState(), LAY);
         if (level.getBlockState(p.above(3)).is(BlockTags.LEAVES)) level.setBlock(p.above(3), Blocks.AIR.defaultBlockState(), LAY);
         if (t.form() != Road.BRIDGE && level.getBlockState(p.below()).canBeReplaced()) level.setBlock(p.below(), Blocks.DIRT.defaultBlockState(), LAY);
         level.setBlock(p, want, LAY);
@@ -468,6 +520,12 @@ public final class RoadService {
     /** Len testy a snímky: dokončí hneď všetky cesty, na ktoré je materiál. */
     public static void devRush(ServerLevel level, Settlement s) {
         s.roads().forEach(r -> r.waiting = false);
-        advance(level, s, Integer.MAX_VALUE);
+        s.fittings().forEach(f -> f.waiting = false);
+        // Rozšírenie prerábanej cesty počká na druhé kolo.
+        for (int i = 0; i < 3; i++) {
+            if (s.replan) InfraService.plan(level, s);
+            advance(level, s, Integer.MAX_VALUE);
+        }
+        InfraService.advance(level, s, Integer.MAX_VALUE);
     }
 }

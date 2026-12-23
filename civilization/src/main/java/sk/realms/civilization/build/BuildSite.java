@@ -46,7 +46,7 @@ public final class BuildSite {
                     // Pod najnižším blokom plánu už na ničom nezáleží, ak je tam pevná zem.
                     if (ground && y < b.minY()) break;
                     if (!s.getFluidState().isEmpty()) return "realms_civilization.place.water";
-                    if (!natural(s) && !(RoadService.surface(s) && road.test(p.asLong()))) return "realms_civilization.place.occupied";
+                    if (!natural(s) && !((RoadService.surface(s) || InfraService.furniture(s)) && road.test(p.asLong()))) return "realms_civilization.place.occupied";
                     if (ground) continue;
                     if (s.canBeReplaced() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.getCollisionShape(level, p).isEmpty()) continue;
                     ground = true;

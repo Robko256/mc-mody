@@ -116,6 +116,17 @@ public class CitizenEntity extends PathfinderMob {
         teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
+    /** Po ceste sa chodí rýchlejšie: po chodníku o 10 %, po dlažbe o 25 %. */
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (tickCount % 10 != 0) return;
+        var ground = getBlockStateOn();
+        double speed = !sk.realms.civilization.build.RoadService.surface(ground) ? 0.5 : ground.is(net.minecraft.world.level.block.Blocks.DIRT_PATH) || ground.is(net.minecraft.world.level.block.Blocks.GRAVEL) || ground.is(net.minecraft.world.level.block.Blocks.COARSE_DIRT) ? 0.55 : 0.625;
+        var attribute = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (attribute.getBaseValue() != speed) attribute.setBaseValue(speed);
+    }
+
     private void hold(ItemStack stack) {
         if (!ItemStack.isSameItem(getMainHandItem(), stack)) setItemSlot(EquipmentSlot.MAINHAND, stack);
     }

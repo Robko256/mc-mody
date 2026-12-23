@@ -61,6 +61,12 @@ public record Cost(Material material, int units) {
             case "flower_pot" -> { return c(Material.CLAY, 4); }
             case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }
+            case "street_lamp" -> { return c(Material.IRON, 4); }
+            case "street_post" -> { return c(Material.IRON, 1); }
+            case "path_lamp" -> { return c(Material.COAL, 2); }
+            case "path_post" -> { return c(Material.WOOD, 1); }
+            case "street_bench", "signpost" -> { return c(Material.WOOD, 4); }
+            case "street_planter", "street_drain" -> { return c(Material.STONE, 4); }
             case "ladder" -> { return c(Material.WOOD, 1); }
             default -> { }
         }

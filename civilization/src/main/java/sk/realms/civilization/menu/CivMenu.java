@@ -23,7 +23,10 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
+import sk.realms.civilization.build.InfraService;
 import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.core.Fitting;
+import sk.realms.civilization.core.Infra;
 import sk.realms.civilization.core.Road;
 import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.config.CivilizationConfig;
@@ -251,6 +254,11 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 String problem = RoadService.remove(server.overworld(), s, a.target());
                 yield problem.isEmpty() || refuse(problem);
             }
+            case INFRA -> {
+                if (a.amount() < 0 || a.amount() >= Infra.values().length) yield false;
+                String problem = InfraService.toggle(server.overworld(), s, Infra.values()[a.amount()]);
+                yield problem.isEmpty() || refuse(problem);
+            }
             case ACCEPT -> {
                 String problem = CivilizationService.accept(server.overworld(), s, a.target());
                 yield problem.isEmpty() || refuse(problem);
@@ -416,16 +424,25 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         for (Guest g : s.guests()) guests.add(new CivSnapshot.GuestLine(g.citizen().id(), g.citizen().fullName(), g.citizen().female(), g.citizen().age(time), g.trade().ordinal(),
                 g.citizen().skill(g.trade()), g.wish(), g.count(), s.stock().count(g.wish()), (int) Math.max(0, g.leaves() - day)));
         List<CivSnapshot.RoadLine> roads = new ArrayList<>();
-        int size = s.radius() * 2 + 1;
         for (Road r : s.roads()) {
             List<Integer> cells = new ArrayList<>();
-            for (BlockPos p : r.line) cells.add((p.getX() - s.center().getX() + s.radius()) * size + p.getZ() - s.center().getZ() + s.radius());
+            for (BlockPos p : r.line) cells.add(cell(s, p));
+            if (r.site.equals(Road.SQUARE)) for (Road.Tile t : r.tiles) cells.add(cell(s, t.pos()));
             roads.add(new CivSnapshot.RoadLine(r.id, r.site, r.percent(), r.waiting, cells));
         }
+        List<Integer> lamps = new ArrayList<>(), parts = new ArrayList<>();
+        for (Fitting f : s.fittings()) if (f.kind == Fitting.Kind.LAMP && f.done) lamps.add(cell(s, f.pos));
+        for (Infra i : Infra.values()) parts.add(InfraService.percent(s, i));
+        CivSnapshot.Streets streets = new CivSnapshot.Streets(s.infra(), InfraService.lit(sp.level().getServer().overworld(), s), s.fittings().stream().anyMatch(f -> f.waiting), parts, lamps);
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets);
+    }
+
+    /** Miesto v území osady ako jedno číslo: stĺpec × strana územia + riadok. */
+    private static int cell(Settlement s, BlockPos p) {
+        return (p.getX() - s.center().getX() + s.radius()) * (s.radius() * 2 + 1) + p.getZ() - s.center().getZ() + s.radius();
     }
 
     @Override

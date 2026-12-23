@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:glass_pane",
+    "T": "minecraft:torch"
+  },
+  "pattern": [
+    "NIN",
+    "GTG",
+    "NIN"
+  ],
+  "result": {
+    "id": "realms_civilization:street_lamp"
+  }
+}

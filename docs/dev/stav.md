@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Civilization: infraštruktúra osady (vetva `claude/project-thread-xzdv5o`, PR 33)
+**Stav:** hotové, zlúčiť po zelenom CI (podľa pokynu zakladateľa z 23. 12. sa na schválenie nečaká). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md), časť Infraštruktúra.
+**Zmeny:** lampy, hlavné ulice, námestie s fontánou, lavičky, stromy, smerovníky, zábradlia, obrazovka Infraštruktúra (`core/Fitting`, `core/Infra`, `build/InfraService`, `tools/art/civ/bloky_ulice.py`). Tri testy Economy, ktoré padali náhodne, opravené.
+**Testy:** GameTesty Civilization 94/94, Economy 62/62, JUnit bez chýb, 14 snímok z hry. Neoverené: výkon na Macu, kopcovitý svet, viac hráčov, ručné hranie.
+**Ďalší krok:** C4 ľudia a rodiny (docs/civilization/13).
+
 ## 2026-12-23 – Civilization: automatické cesty a štýl Hlavné mesto (vetva `claude/project-thread-xzdv5o`, PR 33, obsahuje C2 aj C3)
-**Stav:** hotové, čaká na schválenie náhľadu; C3 schválené, nezlučovať bez zakladateľa. Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md).
+**Stav:** štýl aj C3 schválené, cesty doplnené o infraštruktúru (vyššie). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md).
 **Zmeny:** cesty od každej budovy k radnici (chodník, dlažba, schody, lávky), mapa ciest v Stavbách, zameranie `capital` s 10 budovami podľa pochválených stavieb Economy (`tools/art/civ/palac.py`), do stavebnej sady pribudli tvary na koniec.
 **Testy:** JUnit, GameTesty 92/92 a 62/62, 26 snímok z hry bez chýb. Ručne v hre, FPS na Macu a obyčajný svet neoverené.
 **Pozor:** po `podniky/plany.py` treba spustiť aj `mesto.py` a `civ/palac.py`.

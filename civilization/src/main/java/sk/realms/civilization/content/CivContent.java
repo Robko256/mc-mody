@@ -72,6 +72,21 @@ public final class CivContent {
     public static final DeferredBlock<PropBlock> SCARECROW = BLOCKS.registerBlock("scarecrow", p -> new PropBlock(p, 16), p -> wooden(p));
     public static final DeferredBlock<GrapeVineBlock> GRAPE_VINE = BLOCKS.registerBlock("grape_vine", GrapeVineBlock::new,
             p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    // Vybavenie nie je pevný blok (forceSolidOff), inak by sa vyšliapaný chodník pod ním zmenil na hlinu.
+    // Pouličné vybavenie: železné k dlažbe, drevené k chodníku. Hráč ho môže klásť aj sám.
+    public static final DeferredBlock<StreetPartBlock> STREET_LAMP = BLOCKS.registerBlock("street_lamp", p -> new StreetPartBlock(p, 4, 15), p -> iron(p).lightLevel(st -> 15));
+    public static final DeferredBlock<StreetPostBlock> STREET_POST = BLOCKS.registerBlock("street_post", StreetPostBlock::new, p -> iron(p).forceSolidOff());
+    public static final DeferredBlock<StreetPartBlock> PATH_LAMP = BLOCKS.registerBlock("path_lamp", p -> new StreetPartBlock(p, 4, 13), p -> wooden(p).lightLevel(st -> 15));
+    public static final DeferredBlock<StreetPostBlock> PATH_POST = BLOCKS.registerBlock("path_post", StreetPostBlock::new, p -> wooden(p).forceSolidOff());
+    public static final DeferredBlock<PropBlock> STREET_BENCH = BLOCKS.registerBlock("street_bench", p -> new PropBlock(p, 8), p -> wooden(p).forceSolidOff());
+    public static final DeferredBlock<PropBlock> STREET_PLANTER = BLOCKS.registerBlock("street_planter", p -> new PropBlock(p, 10),
+            p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().forceSolidOff());
+    /** Nesie tabuľky zo štyroch strán, preto sa ráta ako pevná opora. */
+    public static final DeferredBlock<StreetPartBlock> SIGNPOST = BLOCKS.registerBlock("signpost", p -> new StreetPartBlock(p, 2, 16), p -> iron(p).forceSolidOn());
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> STREET_DRAIN = BLOCKS.registerBlock("street_drain", net.minecraft.world.level.block.Block::new,
+            p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
+    public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
+            .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
@@ -112,6 +127,7 @@ public final class CivContent {
                         output.accept(DRAFTING_TABLE_ITEM.get());
                         output.accept(HOME_BOOK_ITEM.get());
                         WORK_ITEMS.forEach(i -> output.accept(i.get()));
+                        STREET_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(GRAPES.get());
                         output.accept(BEER.get());
                         output.accept(WINE.get());
@@ -122,6 +138,10 @@ public final class CivContent {
 
     private static net.minecraft.world.level.block.state.BlockBehaviour.Properties wooden(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
         return p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion();
+    }
+
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties iron(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.METAL).strength(2.0F, 6.0F).sound(SoundType.LANTERN).noOcclusion();
     }
 
     private CivContent() {
