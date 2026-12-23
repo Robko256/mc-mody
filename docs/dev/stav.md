@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G5: susedné krajiny a majetok štátu (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/08](../governance/08-milnik-g5-svet.md).
+**Zmeny:** `core/Diplomacy` (vzťahy, zmluvy, clá, spolky), `world/StateProperty` (akcie, znárodnenie, fond, dlhopisy), okno `WorldScreen`, blok Glóbus; v Economy clo na zásielkach (`TradeBook.Customs`), `BondBook.issueState`, `Skin.WORLD`. Prepínanie okien štátu má dva riadky. Oprava: súdne spory ukazujú mená firiem, nie ich kľúče.
+**Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
+**Ďalší krok:** G6 (krízy, štrajky, prevraty, tajná služba, zločin, šľachta).
+
 ## 2026-12-23 – Governance G4: korupcia, lobing a vyšetrovanie (vetva `claude/project-thread-kqzkr6`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/07](../governance/07-milnik-g4-korupcia.md).
 **Zmeny:** `core/Graft`, `core/Deal`, zákony WATCH a LOBBY, okno `ShadowScreen`, blok Spisová skriňa; v Economy `Skin.SHADOW` a správy `state_rumour`, `state_charged`, `state_guilty`.

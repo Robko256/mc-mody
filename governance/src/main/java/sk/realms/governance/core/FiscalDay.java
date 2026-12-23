@@ -6,6 +6,8 @@ public final class FiscalDay {
     public long[] in = new long[Tax.values().length], out = new long[Spend.values().length];
     /** Pokuty, súdne poplatky a dary. */
     public long other;
+    /** Clá, príspevky spolku a jeho výplaty; môže byť aj záporné. */
+    public long abroad;
     /** Prirážky a peniaze, ktoré si vzali ľudia pri moci. */
     public long lost;
     /** Koľko daní dnes ušlo a koľko zarobili domácnosti. */

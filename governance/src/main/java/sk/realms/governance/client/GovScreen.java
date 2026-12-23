@@ -303,10 +303,10 @@ public class GovScreen extends StateScreen {
 
         label(g, tr("chronicle"), RX0, Ui.RTOP);
         int ry = Ui.RTOP + 12, bottom = head() ? 165 : 208, i = s.records.size() - 1 - records;
-        while (i >= 0 && ry + 34 <= bottom) {
+        while (i >= 0 && ry + 45 <= bottom) {
             State.Entry e = s.records.get(i--);
             label(g, tr("day", e.day()), RX0, ry);
-            ry += 10 + Ui.wrap(g, font, record(e), RX0, ry + 10, PW, Ui.INK, 2) + 3;
+            ry += 10 + Ui.wrap(g, font, record(e), RX0, ry + 10, PW, Ui.INK, 3) + 3;
         }
         int shown = s.records.size() - records - 1 - i;
         if (i >= 0 || records > 0) {
@@ -316,7 +316,7 @@ public class GovScreen extends StateScreen {
     }
 
     private Component record(State.Entry e) {
-        if (!e.key().startsWith("law.")) return tr("record." + e.key(), e.args().toArray());
+        if (!e.key().startsWith("law.")) return tr("record." + e.key(), e.args().stream().map(StateScreen::land).toArray());
         return tr("record.law", text(e.key().substring(0, e.key().lastIndexOf('.'))), text(e.key()));
     }
 

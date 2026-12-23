@@ -48,14 +48,17 @@ import sk.realms.governance.client.FinanceScreen;
 import sk.realms.governance.client.GovScreen;
 import sk.realms.governance.client.PoliticsScreen;
 import sk.realms.governance.client.ShadowScreen;
+import sk.realms.governance.client.WorldScreen;
 import sk.realms.governance.client.StateScreen;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Deal;
+import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
 import sk.realms.governance.core.Law;
+import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.State;
@@ -71,7 +74,7 @@ public final class ReviewCapture {
     private static final int TIMEOUT_TICKS = 20 * 30;
     /** Sieň stojí mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
     private static final int X = 400, Y = -60, Z = 400;
-    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5), ARCHIVE = new BlockPos(X - 6, Y + 1, Z + 6);
+    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5), ARCHIVE = new BlockPos(X - 6, Y + 1, Z + 6), GLOBE = new BlockPos(X + 6, Y + 1, Z + 6);
 
     private static final java.util.UUID DEBTOR = new java.util.UUID(7, 7);
 
@@ -134,6 +137,7 @@ public final class ReviewCapture {
         politics();
         finance();
         shadow();
+        abroad();
         world();
         finish();
     }
@@ -156,7 +160,7 @@ public final class ReviewCapture {
             c.add("setblock " + at(x, 6, -1) + " lantern[hanging=true]");
         }
         command(c.toArray(new String[0]));
-        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"), "setblock " + at(-6, 1, 6) + gov("archive", "south"),
+        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"), "setblock " + at(-6, 1, 6) + gov("archive", "south"), "setblock " + at(6, 1, 6) + gov("globe", "south"),
                 "setblock " + at(-3, 1, 0) + gov("state_flag", "south"), "setblock " + at(3, 1, 0) + gov("state_flag", "south"),
                 "setblock " + at(-6, 1, 10) + gov("state_flag", "south"), "setblock " + at(6, 1, 10) + gov("state_flag", "south"));
         server(srv -> EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 4_200, "review", null, 0, 0));
@@ -428,6 +432,101 @@ public final class ReviewCapture {
         close();
     }
 
+    private void globe(int land, int pact, int row, int part, int duty, String sum) {
+        client("výber", mc -> {
+            WorldScreen s = (WorldScreen) mc.screen;
+            s.show(land, pact, row, part, duty);
+            if (sum != null) s.type(sum);
+        });
+        waitTicks(5);
+    }
+
+    /** Okno Svet: krajiny, zmluvy, spolok a majetok štátu; nakoniec clo v obchodnej stanici Economy. */
+    private void abroad() {
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            s.constitution.powers.put(Power.TREATIES, Holder.HEAD);
+            s.constitution.powers.put(Power.TAXES, Holder.HEAD);
+            EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), 600_000, "review", null, GovService.day(srv), 0);
+            Diplomacy.relation(GovService.realm(srv), Diplomacy.key(s), "port").value = 74;
+        });
+        open(GLOBE);
+        globe(1, 0, 0, 0, 20, null);
+        guiShot("krajiny", "Susedné krajiny: vzťah, dôvody a clo");
+        press();
+        guiShot("krajiny_clo", "Nové clo platí hneď");
+        tab(1);
+        globe(0, 1, 0, 0, -1, null);
+        guiShot("zmluva_ponuka", "Voľný obchod: odhad, či sused súhlasí a prečo");
+        press();
+        globe(0, 3, 0, 0, -1, "8000");
+        guiShot("dar", "Dar z pokladnice zlepší vzťah");
+        press();
+        close();
+        days(1);
+        open(GLOBE);
+        tab(1);
+        globe(0, 1, 0, 0, -1, null);
+        guiShot("zmluva_plati", "Platná zmluva sa dá vypovedať alebo porušiť");
+        tab(2);
+        guiShot("spolok_zalozenie", "Založenie medzinárodného spolku");
+        server(srv -> GovService.realm(srv).league(GovService.realm(srv).states.getFirst(), player(srv).getUUID(), Motion.FOUND, "Spolok miest", GovService.day(srv)));
+        close();
+        open(GLOBE);
+        tab(2);
+        globe(0, 0, 1, 0, -1, null);
+        guiShot("spolok_pozvanie", "Pozvánka do spolku s odhadom súhlasu");
+        server(srv -> GovService.realm(srv).leagues.getFirst().members.add("port"));
+        close();
+        open(GLOBE);
+        tab(2);
+        globe(0, 0, 0, 0, -1, null);
+        guiShot("spolok", "Spolok: stupeň, členovia a príspevok");
+        tab(3);
+        globe(0, 0, 0, 0, -1, "20");
+        guiShot("majetok_akcie", "Štátne podiely vo firmách a znárodnenie");
+        press();
+        globe(0, 0, 0, 1, -1, "50000");
+        guiShot("majetok_fond", "Štátny investičný fond");
+        press();
+        globe(0, 0, 0, 2, -1, "20000");
+        press();
+        guiShot("majetok_dlhopisy", "Štátne dlhopisy");
+        tab(0);
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            GovService.realm(srv).embargo(s, player(srv).getUUID(), "high", true, GovService.day(srv));
+        });
+        close();
+        open(GLOBE);
+        globe(1, 0, 0, 0, -1, null);
+        guiShot("embargo", "Embargo: hranica je zavretá, vzťah padá");
+        close();
+        open(DESK);
+        guiShot("stat_svet", "Prehľad štátu s piatimi oknami");
+        close();
+        server(srv -> GovService.realm(srv).states.getFirst().embargo.clear());
+        BlockPos trade = new BlockPos(X + 8, Y + 1, Z + 9);
+        command("setblock " + at(8, 1, 9) + " realms_economy:trade_board[facing=south]", "tp @a " + (trade.getX() + .5) + " " + trade.getY() + " " + (trade.getZ() + 2.5) + " 180 30");
+        waitTicks(20);
+        client("obchod", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(trade), Direction.SOUTH, trade, false)));
+        until("obchodná stanica", mc -> mc.screen instanceof sk.realms.economy.client.TradeScreen s && s.getMenu().view() != null);
+        waitTicks(12);
+        client("mesto", mc -> ((sk.realms.economy.client.TradeScreen) mc.screen).select(1, 1));
+        waitTicks(5);
+        guiShot("obchod_ceny", "Obchodná stanica Economy ukazuje clo");
+        client("poslať", mc -> {
+            var s = (sk.realms.economy.client.TradeScreen) mc.screen;
+            s.selectTab(1);
+            s.setExport(false);
+            s.type("64");
+        });
+        waitTicks(5);
+        guiShot("obchod_clo", "Clo je súčasťou výpočtu zásielky");
+        close();
+        command("setblock " + at(8, 1, 9) + " air");
+    }
+
     private void world() {
         command("gamemode spectator @a");
         look(new Vec3(X + 5.5, Y + 4.2, Z + 13), new Vec3(X - .5, Y + 2.6, Z));
@@ -436,9 +535,9 @@ public final class ReviewCapture {
         look(new Vec3(X - 1.5, Y + 3.2, Z + 13.4), new Vec3(X - 5.6, Y + 2.2, Z + 10));
         waitTicks(25);
         shot("svet/vlajka", "Vlajka na stožiari sa vlní", "world", null, null);
-        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury", "archive"};
-        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica", "Spisová skriňa"};
-        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY, ARCHIVE};
+        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury", "archive", "globe"};
+        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica", "Spisová skriňa", "Glóbus"};
+        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY, ARCHIVE, GLOBE};
         for (int i = 0; i < ids.length; i++) {
             Vec3 p = Vec3.atCenterOf(places[i]);
             double far = i == 3 ? 2 : 1;
@@ -447,7 +546,7 @@ public final class ReviewCapture {
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
         command("clear @a", "gamemode survival @a");
-        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
+        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);

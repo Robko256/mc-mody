@@ -188,17 +188,19 @@ public class FinanceScreen extends StateScreen {
         State s = state();
         List<FiscalDay> all = s.fiscal, week = all.subList(Math.max(0, all.size() - Realm.WEEK), all.size());
         long[] in = new long[TAXES], out = new long[Spend.values().length];
-        long other = 0;
+        long other = 0, abroad = 0;
         for (FiscalDay d : week) {
             for (int i = 0; i < in.length; i++) in[i] += d.in[i];
             for (int i = 0; i < out.length; i++) out[i] += d.out[i];
             other += d.other;
+            abroad += d.abroad;
         }
         int y = Ui.TOP;
         label(g, tr("treasury.in"), LX0, y);
         for (Tax t : Tax.values()) amount(g, y += 11, text("tax." + key(t)), in[t.ordinal()], in, GREEN);
         left(g, tr("treasury.other"), money(other), y += 11, Ui.INK);
-        label(g, tr("treasury.out"), LX0, y += 17);
+        left(g, tr("treasury.abroad"), signed(abroad), y += 11, abroad < 0 ? Ui.RED : Ui.INK);
+        label(g, tr("treasury.out"), LX0, y += 15);
         for (Spend x : Spend.values()) amount(g, y += 11, text("spend." + key(x)), out[x.ordinal()], out, RED);
 
         big(g, money(view().treasury), tr("treasury"), Ui.RTOP, Ui.INK);
@@ -324,7 +326,7 @@ public class FinanceScreen extends StateScreen {
         for (int i = p * SUITS; i < Math.min(all.size(), (p + 1) * SUITS); i++) {
             Suit x = all.get(all.size() - 1 - i);
             int index = i;
-            two(g, y, text("suit." + key(x.kind)), x.defendant, money(x.claim), x.status == Suit.Status.OPEN ? in(x.due - view().day) : text("suit." + key(x.status)), Ui.INK,
+            two(g, y, text("suit." + key(x.kind)), land(x.defendant), money(x.claim), x.status == Suit.Status.OPEN ? in(x.due - view().day) : text("suit." + key(x.status)), Ui.INK,
                     x.status == Suit.Status.UPHELD ? Ui.GREEN : x.status == Suit.Status.DISMISSED ? Ui.RED : Ui.INK_SOFT, suit == i, () -> pick(() -> suit = index));
             y += 24;
         }
@@ -340,8 +342,8 @@ public class FinanceScreen extends StateScreen {
             return;
         }
         y = title(g, text("suit." + key(x.kind)), Ui.RTOP);
-        line(g, text("suit.plaintiff"), x.plaintiff, y);
-        line(g, text("suit.defendant"), x.defendant, y + 12);
+        line(g, text("suit.plaintiff"), land(x.plaintiff), y);
+        line(g, text("suit.defendant"), land(x.defendant), y + 12);
         line(g, text("suit.claim"), money(x.claim), y + 24);
         y += 42;
         label(g, tr("suit.evidence"), RX0, y);

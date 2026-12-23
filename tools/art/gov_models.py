@@ -184,6 +184,30 @@ def archive():
     return c
 
 
+def globe():
+    """Glóbus štátnika: nízka skrinka so zvitkami máp, mosadzný stojan s poludníkom a vrstvená guľa s moriami a pevninou."""
+    sea, land, sand = [(63, 134, 160), (58, 126, 152), (70, 142, 168)], [(124, 154, 74), (112, 142, 66), (136, 164, 84)], [(185, 154, 85), (174, 144, 78)]
+    def earth(face, f):
+        f.noise(sea)
+        for y in range(f.h):
+            for x in range(f.w):
+                v = (x * 7 + y * 5 + {"north": 0, "south": 9, "east": 4, "west": 13}.get(face, 6)) % 17
+                if v < 6 and (x + y) % 5 != 4: f.put(x, y, land[v % 3])
+                elif v == 6: f.put(x, y, sand[0])
+    c = [([2.5, 0, 2.5], [13.5, 1.2, 13.5], W(False)), ([3.2, 1.2, 3.2], [12.8, 4.6, 12.8], panelled), ([2.8, 4.6, 2.8], [13.2, 5.4, 13.2], W(False)), ([2.7, 4.8, 2.6], [13.3, 5.2, 2.9], B)]
+    for x in (4.4, 7.2, 10): c.append(([x, 2, 2.4], [x + 1.6, 3.6, 5], plain(PARCH, PARCH[2], PARCH_DARK)))
+    c += [([6, 5.4, 6], [10, 6, 10], B), ([7.4, 6, 7.4], [8.6, 7.2, 8.6], B)]
+    # Guľa z vrstiev; stred je v (8, 13, 8).
+    for y0, y1, r in ((8.4, 9.2, 2.4), (9.2, 10.4, 3.5), (10.4, 15.6, 4.3), (15.6, 16.8, 3.5), (16.8, 17.6, 2.4)): c.append(([8 - r, y0, 8 - r], [8 + r, y1, 8 + r], earth))
+    for r in (3.4,): c += [([8 - r, 10.9, 8 - 4.8], [8 + r, 15.1, 8 + 4.8], earth), ([8 - 4.8, 10.9, 8 - r], [8 + 4.8, 15.1, 8 + r], earth)]
+    # Mosadzný poludník a obzor.
+    c += [([7.7, 7.2, 2.4], [8.3, 7.9, 13.6], B), ([7.7, 18.1, 2.4], [8.3, 18.8, 13.6], B), ([7.7, 7.9, 2.4], [8.3, 18.1, 3], B), ([7.7, 7.9, 13], [8.3, 18.1, 13.6], B), ([7.6, 17.6, 7.6], [8.4, 19.4, 8.4], B),
+          ([2.4, 12.7, 2.4], [13.6, 13.3, 3.1], B), ([2.4, 12.7, 12.9], [13.6, 13.3, 13.6], B), ([2.4, 12.7, 3.1], [3.1, 13.3, 12.9], B), ([12.9, 12.7, 3.1], [13.6, 13.3, 12.9], B)]
+    for x in (2.5, 12.8):
+        for z in (2.5, 12.8): c.append(([x, 5.4, z], [x + .7, 12.7, z + .7], W()))
+    return c
+
+
 def emit(name, cubes, size=128):
     rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
     for a, b, paint, *turn in cubes:
@@ -232,9 +256,10 @@ block("charter_stand", stand(), .72, 0, ([" B ", " W ", "SSS"], {"B": "minecraft
 block("ballot_box", urn(), .74, 0, (["IPI", "WWW", "WRW"], {"I": "minecraft:iron_nugget", "P": "minecraft:paper", "R": "minecraft:red_dye", "W": PLANKS}, "minecraft:paper"))
 block("treasury", vault(), .68, -1, (["GIG", "WCW", "SSS"], {"G": "minecraft:gold_ingot", "I": "minecraft:iron_ingot", "C": "minecraft:chest", "S": "minecraft:stone", "W": PLANKS}, "minecraft:gold_ingot"))
 block("archive", archive(), .66, -1.5, (["GIG", "WCW", "WCW"], {"G": "minecraft:glass_pane", "I": "minecraft:gold_ingot", "C": "minecraft:book", "W": PLANKS}, "minecraft:book"))
+block("globe", globe(), .7, -1.5, (["GIG", " M ", "WWW"], {"G": "minecraft:gold_nugget", "I": "minecraft:iron_ingot", "M": "minecraft:paper", "W": PLANKS}, "minecraft:paper"))
 block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
 craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
-write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag")]})
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "state_flag")]})
 
 SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
         "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]
