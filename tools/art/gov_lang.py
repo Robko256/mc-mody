@@ -1,0 +1,298 @@
+"""Texty modu Governance (sk_sk, en_us) a jeho správy v novinách a na nástenke Economy.
+Každý riadok = kľúč: (slovensky, anglicky). Spustenie: python3 tools/art/gov_lang.py"""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+G = "realms_governance."
+T = {
+    "itemGroup.realms_governance.governance": ("REALMS Governance", "REALMS Governance"),
+    "block.realms_governance.state_desk": ("Štátny stôl", "State Desk"),
+    "block.realms_governance.judge_bench": ("Sudcovský stolec", "Judge's Bench"),
+    "block.realms_governance.charter_stand": ("Stojan s ústavou", "Constitution Stand"),
+    "block.realms_governance.ballot_box": ("Volebná urna", "Ballot Box"),
+    "block.realms_governance.state_flag": ("Štátna vlajka", "State Flag"),
+    "item.realms_governance.state_seal": ("Štátna pečať", "State Seal"),
+    "container.realms_governance.desk": ("Štátny stôl", "State Desk"),
+    "container.realms_governance.court": ("Sudcovský stolec", "Judge's Bench"),
+    "container.realms_governance.charter": ("Stojan s ústavou", "Constitution Stand"),
+    "container.realms_governance.ballot": ("Politika", "Politics"),
+    "container.realms_governance.seal": ("Štátna pečať", "State Seal"),
+}
+def put(prefix, table):
+    for k, v in table.items(): T[G + prefix + k] = v if isinstance(v, tuple) else (v, v)
+
+put("", {
+    "border.enter": ("Vstupuješ do štátu %s", "You are entering %s"),
+    "border.leave": ("Opúšťaš štát %s", "You are leaving %s"),
+    "court.outside": ("Súd tu nevznikne: postav stolec na území svojho štátu.", "No court here: place the bench on your state's land."),
+    "court.placed": ("Súd štátu %s odteraz zasadá tu.", "The court of %s now sits here."),
+    "open.overworld": ("Štát sa dá založiť len v obyčajnom svete.", "A state can only be founded in the Overworld."),
+    "open.outside": ("Stôl stojí mimo tvojho štátu. Druhý štát založiť nemôžeš.", "This desk is outside your state. You cannot found a second one."),
+    "open.no_state": ("Na tomto mieste nie je žiadny štát.", "There is no state here."),
+    "open.seal_empty": ("Pečať je bez znaku: najprv založ štát pri štátnom stole.", "The seal is blank: found a state at a State Desk first."),
+    "break.not_head": ("Štátne bloky tu smie zbúrať len hlava štátu.", "Only the head of state may break state blocks here."),
+})
+put("tab.", {"form": ("Vláda", "Rule"), "power": ("Systém", "System"), "flag": ("Vlajka", "Flag"), "found": ("Založiť", "Found"),
+             "state": ("Štát", "State"), "constitution": ("Ústava", "Charter"), "offices": ("Úrady", "Offices"), "council": ("Rada", "Council")})
+put("", {
+    "sub.founding": ("Založenie štátu, krok %s zo %s", "Founding a state, step %s of %s"),
+    "sub.constitution": ("%s. verzia, platí od dňa %s", "Version %s, in force since day %s"),
+    "field": ("Pole na písanie", "Text field"),
+    "next": ("Ďalej", "Next"), "found": ("Založiť štát za %s", "Found the state for %s"),
+    "found.text": ("Vklad sa nestratí: prejde z tvojho účtu do štátnej pokladnice. Stred štátu bude tento stôl.",
+                   "The deposit is not lost: it moves from your account to the state treasury. This desk becomes the centre of the state."),
+    "name_hint": ("Napíš názov štátu", "Name your state"),
+    "who_decides": ("Kto rozhoduje", "Who decides"), "next_head": ("Nová hlava", "Next head"),
+    "model": ("Hospodárstvo", "Economy"), "regime": ("Režim hry", "Play mode"), "form": ("Forma vlády", "Form of rule"),
+    "market": ("trh %s %%", "market %s%%"), "state_name": ("Názov štátu", "Name of the state"),
+    "head_title": ("Titul hlavy", "Head's title"), "council_name": ("Názov rady", "Name of the council"), "names": ("Vlastné názvy", "Custom names"),
+    "names.text": ("Prázdne pole znamená bežný názov podľa formy vlády.", "An empty field keeps the usual name for this form of rule."),
+    "council": ("Rada", "Council"), "none": ("žiadna", "none"), "territory": ("Územie", "Territory"), "blocks": ("%1$s × %1$s blokov", "%1$s × %1$s blocks"),
+    "people": ("Obyvatelia", "Population"), "deposit": ("Vklad", "Deposit"), "your_account": ("Tvoj účet", "Your account"),
+    "treasury": ("Pokladnica", "Treasury"), "centre": ("Stred", "Centre"), "founded_day": ("Založený", "Founded"), "day": ("deň %s", "day %s"),
+    "chronicle": ("Kronika", "Chronicle"), "older": ("Staršie zápisy", "Older entries"), "newest": ("Späť na najnovšie", "Back to the newest"),
+    "rename": ("Premenovať", "Rename"), "amend": ("Zmeniť ústavu", "Amend"), "propose": ("Navrhnúť zmenu", "Propose"), "discard": ("Zahodiť", "Discard"),
+    "appoint": ("Vymenovať", "Appoint"), "nominate": ("Navrhnúť do úradu", "Nominate"), "withdraw": ("Stiahnuť", "Withdraw"),
+    "force": ("Presadiť", "Force through"), "force_sure": ("Naozaj presadiť?", "Really force it?"), "raise": ("Vyvesiť vlajku", "Raise the flag"),
+    "amend_pending": ("O zmene ústavy sa už hlasuje.", "An amendment is awaiting its vote."),
+    "appoint_pending": ("O tomto úrade sa už rozhoduje.", "This office is already being decided."),
+    "decides": ("Rozhoduje: %s", "Decided by: %s"),
+    "vacant": ("neobsadený", "vacant"),
+    "vacant.text": ("Úrad je prázdny. Kým sa neobsadí, rozhoduje zaň hlava štátu.", "The office is vacant. Until it is filled, the head of state decides in its place."),
+    "office.chancellor": ("Kancelár", "Chancellor"), "office.judge": ("Sudca", "Judge"), "since": ("od dňa %s", "since day %s"),
+    "chancellor.text": ("Kancelár vedie vládu a rozhoduje tam, kde to ústava dáva vláde.", "The chancellor decides on behalf of the government."),
+    "court.desk": ("Súd zasadá pri štátnom stole, kým nepostavíš sudcovský stolec.", "The court sits at the State Desk until you place a Judge's Bench."),
+    "court.at": ("Súd zasadá na mieste %s, %s, %s.", "The court sits at %s, %s, %s."),
+    "coalition.appoints": ("Kancelárom je predseda najsilnejšej vládnej strany. Vládu zostavuje parlament po voľbách; padne, keď jej rada vysloví nedôveru.", "The chancellor is the leader of the strongest governing party. Parliament forms the government after elections; it falls when the council votes no confidence."),
+    "candidates": ("Uchádzači", "Candidates"), "candidates.new": ("Noví uchádzači: %s", "New candidates: %s"),
+    "candidate.a": ("Schopnosť %s %%, poctivosť %s %%", "Skill %s%%, honesty %s%%"),
+    "candidate.b": ("Pevná ruka %s %%, trh %s %%", "Firm hand %s%%, market %s%%"),
+    "trait.skill": ("Schopnosť", "Skill"), "trait.honesty": ("Poctivosť", "Honesty"), "trait.loyalty": ("Oddanosť", "Loyalty"),
+    "trait.order": ("Pevná ruka", "Firm hand"), "trait.market_view": ("Voľný trh", "Free market"),
+    "no_council": ("Štát nemá radu. Zriadiš ju v ústave.", "The state has no council. Set one up in the charter."),
+    "seats": ("Kreslá: %s, oddaných hlave %s %%", "Seats: %s, loyal to the head %s%%"),
+    "renewal": ("Nové zloženie: %s", "New members: %s"),
+    "motions": ("Návrhy", "Motions"), "motions.none": ("Zatiaľ žiadny návrh.", "No motions yet."),
+    "motions.text": ("Keď navrhneš zmenu ústavy alebo človeka do úradu a ústava to nedáva hlave štátu, rozhodne sa o tom na začiatku ďalšieho dňa. Tu uvidíš odhad, výsledok aj hlavný dôvod.",
+                     "When you propose an amendment or an appointment that is not yours to decide, the vote takes place at the start of the next day. The estimate, the result and the main reason appear here."),
+    "motion.law": ("Zákon: %s", "Law: %s"), "motion.confidence": ("Nedôvera vláde", "No confidence"), "proposed_by": ("Navrhuje", "Proposed by"),
+    "motion.amend": ("Zmena ústavy", "Amendment"), "motion.chancellor": ("Kancelár: %s", "Chancellor: %s"), "motion.judge": ("Sudca: %s", "Judge: %s"),
+    "decided_by": ("Rozhoduje", "Decided by"), "needed": ("Treba súhlas", "Needed"), "estimate": ("odhad súhlasu", "expected support"), "in_favour": ("hlasov za", "in favour"),
+    "changes": ("Čo sa zmení", "What changes"), "change": ("%s: %s", "%s: %s"), "changes.more": ("a ďalšie zmeny: %s", "and more changes: %s"),
+    "why": ("Za hlasovali najmä pre: %s", "Main reason for: %s"), "why_not": ("Proti hlasovali najmä pre: %s", "Main reason against: %s"),
+    "vote_tomorrow": ("Rozhodne sa na začiatku ďalšieho dňa.", "It will be decided at the start of the next day."),
+    "status.open": ("Čaká na hlasovanie", "Awaiting the vote"), "status.passed": ("Prijatý", "Passed"), "status.rejected": ("Zamietnutý", "Rejected"),
+    "status.forced": ("Presadený mocou", "Forced through"), "status.withdrawn": ("Stiahnutý", "Withdrawn"),
+    "status.passed.text": ("Návrh platí.", "The motion is in force."), "status.rejected.text": ("Návrh neprešiel. Môžeš ho upraviť a podať znova.", "The motion failed. You can change it and submit it again."),
+    "status.forced.text": ("Zakladateľ návrh presadil proti pravidlám ústavy. V kronike to ostane.", "The founder forced the motion through against the charter. The chronicle remembers."),
+    "status.withdrawn.text": ("Návrh bol stiahnutý pred hlasovaním.", "The motion was withdrawn before the vote."),
+    "flag.layout": ("Rozloženie", "Layout"), "flag.emblem": ("Znak", "Emblem"),
+    "flag.a": ("Prvá", "First"), "flag.b": ("Druhá", "Second"), "flag.c": ("Tretia", "Third"), "flag.mark": ("Znak", "Emblem"),
+    "flag.text": ("Vlajka štátu. Meniť ju môže len hlava štátu; na stožiaroch sa zmení sama.", "The flag of the state. Only the head of state may change it; flagpoles update on their own."),
+})
+put("form.", {
+    "absolute_monarchy": ("Absolútna monarchia", "Absolute monarchy"), "constitutional_monarchy": ("Konštitučná monarchia", "Limited monarchy"),
+    "presidential_republic": ("Prezidentská republika", "Presidential republic"), "parliamentary_republic": ("Parlamentná republika", "Parliamentary republic"),
+    "aristocracy": ("Aristokracia", "Aristocracy"), "plutocracy": ("Plutokracia", "Plutocracy"), "merchant_republic": ("Kupecká republika", "Merchant republic"),
+    "meritocracy": ("Meritokracia", "Meritocracy"), "dictatorship": ("Diktatúra", "Dictatorship"), "theocracy": ("Teokracia", "Theocracy"),
+    "church_state": ("Cirkevný štát", "Church state"), "necrocracy": ("Nekrokracia", "Necrocracy")})
+put("form.short.", {k[len(G + "form."):]: v for k, v in list(T.items()) if k.startswith(G + "form.") and not k.startswith(G + "form.short")} | {
+    "absolute_monarchy": ("Absol. monarchia", "Abs. monarchy"), "constitutional_monarchy": ("Konšt. monarchia", "Limited monarchy"),
+    "presidential_republic": ("Prezidentská rep.", "Presidential rep."), "parliamentary_republic": ("Parlamentná rep.", "Parliamentary rep."),
+    "merchant_republic": ("Kupecká rep.", "Merchant rep.")})
+put("form.", {
+    "absolute_monarchy.text": ("Panovník rozhoduje o všetkom sám a hneď. Nikto ho nebrzdí, ale ani nekryje.", "The monarch decides everything alone and at once. Nobody slows them down, nobody shares the blame."),
+    "constitutional_monarchy.text": ("Panovník reprezentuje, zákony a dane schvaľuje parlament a krajinu riadi vláda.", "The monarch represents, parliament passes laws and taxes, the government runs the country."),
+    "presidential_republic.text": ("Silný prezident riadi štát, kongres drží zákony a dane. Ústavu menia občania.", "A strong president runs the state, congress holds laws and taxes. Citizens change the charter."),
+    "parliamentary_republic.text": ("Hlavné slovo má parlament. Vláda hospodári a menuje, prezident dohliada.", "Parliament has the main say. The government spends and appoints, the president oversees."),
+    "aristocracy.text": ("Vládnu staré rody cez snem. Hlava štátu menuje a jedná s cudzinou.", "Old houses rule through the diet. The head of state appoints and deals with foreigners."),
+    "plutocracy.text": ("Rozhodujú najbohatší. Zákony píše zbor boháčov, peniaze drží jeho predseda.", "The richest decide. Their assembly writes the laws, its chair holds the money."),
+    "merchant_republic.text": ("Kupci vedú štát ako dobrý obchod. Dóža jedná s cudzinou, senát drží zvyšok.", "Merchants run the state like good business. The doge deals abroad, the senate holds the rest."),
+    "meritocracy.text": ("Úrady patria najschopnejším. Riadi vláda odborníkov, radu tvoria učenci.", "Offices belong to the ablest. A government of experts runs the state, scholars sit in council."),
+    "dictatorship.text": ("Vodca drží všetku moc silou a nástupcu určí tiež sila. Rada neexistuje.", "The leader holds all power by force, and force will pick the successor. There is no council."),
+    "theocracy.text": ("Štát vedie viera. Zákony vykladá najvyšší kňaz, financie spravuje vláda.", "Faith leads the state. The high priest interprets the law, the government handles money."),
+    "church_state.text": ("Štátom je sama cirkev. Zákony dáva patriarcha, dane a ústavu stráži konzistórium.", "The church is the state. The patriarch gives laws, the consistory guards taxes and the charter."),
+    "necrocracy.text": ("Vládne večný mŕtvy vládca, nástupca sa nehľadá. Bežné výdavky robí vláda.", "An eternal dead ruler reigns and no successor is sought. The government handles daily spending."),
+})
+put("title.", {"absolute_monarchy": ("Panovník", "Monarch"), "constitutional_monarchy": ("Panovník", "Monarch"), "presidential_republic": ("Prezident", "President"),
+    "parliamentary_republic": ("Prezident", "President"), "aristocracy": ("Knieža", "Prince"), "plutocracy": ("Predseda", "Chair"), "merchant_republic": ("Dóža", "Doge"),
+    "meritocracy": ("Prvý občan", "First citizen"), "dictatorship": ("Vodca", "Leader"), "theocracy": ("Najvyšší kňaz", "High priest"), "church_state": ("Patriarcha", "Patriarch"), "necrocracy": ("Večný vládca", "Eternal ruler")})
+put("assembly.", {"absolute_monarchy": ("Kráľovská rada", "Royal council"), "constitutional_monarchy": ("Parlament", "Parliament"), "presidential_republic": ("Kongres", "Congress"),
+    "parliamentary_republic": ("Parlament", "Parliament"), "aristocracy": ("Snem", "Diet"), "plutocracy": ("Zbor boháčov", "Wealth assembly"), "merchant_republic": ("Senát", "Senate"),
+    "meritocracy": ("Rada učencov", "Scholars"), "dictatorship": ("Poradný zbor", "Advisory body"), "theocracy": ("Rada kňazov", "Priests"), "church_state": ("Konzistórium", "Consistory"), "necrocracy": ("Rada tieňov", "Shadow council")})
+put("power.", {
+    "laws": ("Zákony", "Laws"), "taxes": ("Dane", "Taxes"), "budget": ("Rozpočet", "Budget"), "appoint": ("Menovanie", "Appointments"), "treaties": ("Zmluvy", "Treaties"), "amend": ("Zmena ústavy", "Amendments"),
+    "laws.text": ("Kto schvaľuje a mení zákony štátu.", "Who passes, changes and repeals the laws of the state."),
+    "taxes.text": ("Kto určuje, aké dane sa platia a koľko.", "Who sets which taxes are paid and how much."),
+    "budget.text": ("Kto rozhoduje, na čo pôjdu peniaze z pokladnice.", "Who decides what the treasury is spent on."),
+    "appoint.text": ("Kto schvaľuje kancelára a sudcu.", "Who approves the chancellor and the judge."),
+    "treaties.text": ("Kto uzatvára zmluvy s inými štátmi.", "Who signs treaties with other states."),
+    "amend.text": ("Kto smie zmeniť ústavu. Rada, vláda aj občania potrebujú 60 % hlasov.", "Who may change the charter. Council, government and citizens need 60% of votes."),
+})
+put("holder.", {
+    "head": ("Hlava štátu", "Head of state"), "government": ("Vláda", "Government"), "council": ("Rada", "Council"), "people": ("Občania", "Citizens"),
+    "head.text": ("Platí hneď, bez hlasovania.", "Takes effect at once, without a vote."),
+    "government.text": ("Rozhodne kancelár podľa svojej povahy. Bez kancelára rozhoduje hlava štátu.", "The chancellor decides by their own character. With no chancellor, the head of state decides."),
+    "council.text": ("Hlasuje sa na začiatku ďalšieho dňa. Každý má vlastný názor.", "The vote is at the start of the next day. Each member has their own view."),
+    "people.text": ("Ľudové hlasovanie na začiatku ďalšieho dňa. Účasť je vždy 100 %.", "A referendum at the start of the next day. Turnout is always 100%."),
+})
+put("council.", {"text": ("Rada hlasuje o tom, čo jej ústava dá. Má 1 kreslo na každých 20 obyvateľov, vždy nepárny počet a najviac 149.", "The council votes on what the charter gives it. One seat per 20 people, always an odd number, at most 149."),
+    "yes": ("Štát má radu", "The state has a council"), "no": ("Štát je bez rady", "The state has no council")})
+put("choice.", {
+    "inherit": ("dedičstvo", "inheritance"), "people": ("voľby", "elections"), "council": ("voľba rady", "council vote"), "wealth": ("majetok", "wealth"),
+    "merit": ("zásluhy", "merit"), "faith": ("viera", "faith"), "force": ("sila", "force"), "eternal": ("nikdy", "never"),
+    "inherit.text": ("Po hlave štátu nastúpi dedič.", "An heir follows the head of state."), "people.text": ("Novú hlavu štátu zvolia občania.", "Citizens elect the next head."),
+    "council.text": ("Novú hlavu štátu zvolí rada.", "The council elects the next head."), "wealth.text": ("Nastúpi najbohatší občan.", "The richest citizen takes over."),
+    "merit.text": ("Nastúpi najschopnejší človek v úrade.", "The ablest official takes over."), "faith.text": ("Nástupcu určí cirkev.", "The church names the successor."),
+    "force.text": ("Nastúpi ten, kto moc udrží.", "Whoever can hold power takes over."), "eternal.text": ("Vládca je večný, nástupca nebude.", "The ruler is eternal; there is no successor."),
+})
+put("model.", {
+    "capitalism": ("Kapitalizmus", "Capitalism"), "mercantilism": ("Merkantilizmus", "Mercantilism"), "mixed": ("Zmiešané", "Mixed"),
+    "feudalism": ("Feudalizmus", "Feudalism"), "socialism": ("Socializmus", "Socialism"), "communism": ("Komunizmus", "Communism"),
+    "capitalism.text": ("Trh rozhoduje takmer o všetkom. Štát vyberá málo a málo aj dáva.", "The market decides nearly everything. The state takes little and gives little."),
+    "mercantilism.text": ("Štát podporuje vlastných obchodníkov a vývoz, dovoz brzdí.", "The state backs its own merchants and exports and holds imports back."),
+    "mixed.text": ("Súkromné firmy popri štátnych službách. Zlatá stredná cesta.", "Private firms next to public services. The middle road."),
+    "feudalism.text": ("Pôda patrí pánom, ľud im odvádza časť úrody a práce.", "Land belongs to lords; people give them part of their crops and work."),
+    "socialism.text": ("Hlavné odvetvia riadi štát, drobné podnikanie ostáva ľuďom.", "The state runs the main industries, small business stays with the people."),
+    "communism.text": ("Všetko patrí všetkým a rozdeľuje štát. Trh nerozhoduje.", "Everything belongs to everyone and the state shares it out. The market does not decide."),
+})
+put("regime.", {
+    "sovereign": ("Suverénny", "Sovereign"), "sandbox": ("Podľa pravidiel", "By the rules"),
+    "sovereign.text": ("Zakladateľ môže presadiť aj návrh, ktorý neprešiel. Zapíše sa to do kroniky.", "The founder may force through even a rejected motion. The chronicle records it."),
+    "sandbox.text": ("Ústava platí aj pre teba. Čo neprejde, to sa nestane.", "The charter binds you too. What does not pass does not happen."),
+})
+put("reason.", {"loyalty": ("vzťah k hlave štátu", "loyalty to the head"), "power": ("rozdelenie moci", "balance of power"), "regime": ("režim hry", "the play mode"),
+    "economy": ("hospodárstvo", "the economy"), "tradition": ("úcta k tradícii", "respect for tradition"), "council": ("osud rady", "fate of the council"),
+    "law": ("vzťah k slobode a poriadku", "views on freedom and order"), "mood": ("nálada v štáte", "the public mood"), "government": ("vzťah k vláde", "stance on the government"), "party": ("línia strany", "the party line"),
+    "skill": ("schopnosti človeka", "the person's skill"), "honesty": ("poctivosť človeka", "the person's honesty"), "view": ("názory človeka", "the person's views")})
+put("record.", {
+    "law": ("Nové znenie. %s: %s.", "New wording. %s: %s."), "second_round": ("Nerozhodlo sa, zajtra je druhé kolo.", "No decision; a second round follows tomorrow."),
+    "election": ("Voľby vyhráva %s, %s %% hlasov.", "%s wins the election with %s%% of votes."), "head": ("Novou hlavou štátu je %s, %s %% hlasov.", "The new head of state is %s, %s%% of votes."),
+    "head_stays": ("Hlavou štátu ostáva %s, %s %% hlasov.", "%s remains head of state, %s%% of votes."), "government": ("Vládu vedie %s, %s.", "%s leads the government, %s."),
+    "fallen": ("Vláda padla. Viedol ju: %s.", "The government fell. Its leader was %s."), "early": ("Vypísané predčasné voľby.", "Early elections were called."),
+    "citizen": ("Občianstvo získava %s.", "%s became a citizen."), "party": ("Vznikla strana %s, vedie ju %s.", "The party %s was founded, led by %s."),
+    "party_leader": ("Strana %s má nové vedenie: %s.", "The party %s has a new leader: %s."), "coalition_in": ("Do vlády vstúpila strana %s.", "%s joined the government."),
+    "coalition_out": ("Z vlády odišla strana %s.", "%s left the government."), "motion.law": ("Podaný návrh zákona: %s.", "A law was proposed by %s."), "motion.confidence": ("Návrh na nedôveru vláde: %s.", "No confidence motion by %s."),
+    "founded": ("Vznikol štát %s. Zakladateľom je %s.", "The state of %s was founded by %s."), "judge": ("Nová tvár súdu: %s.", "New face of the court: %s."),
+    "chancellor": ("Nová tvár vlády: %s.", "New face of the government: %s."), "flag": ("Štát má novú vlajku.", "The state has a new flag."),
+    "court": ("Súd dostal vlastné sídlo.", "The court has a seat of its own."), "council": ("Zasadla nová rada, kresiel: %s.", "A new council convened, seats: %s."),
+    "rejected": ("Návrh neprešiel, za bolo %s %%.", "A motion failed with %s%% in favour."),
+    "motion.amend": ("Podaný návrh na zmenu ústavy.", "An amendment was proposed."), "motion.chancellor": ("Návrh na kancelára: %s.", "Nominated as chancellor: %s."), "motion.judge": ("Návrh na sudcu: %s.", "Nominated as judge: %s."),
+    "amended.head": ("Hlava štátu zmenila ústavu, platí %s. verzia.", "The head of state amended the charter, version %s."),
+    "amended.government": ("Vláda schválila %s. verziu ústavy.", "The government approved charter version %s."),
+    "amended.council": ("Rada schválila %s. verziu ústavy.", "The council approved charter version %s."),
+    "amended.people": ("Občania schválili %s. verziu ústavy.", "Citizens approved charter version %s."),
+    "amended.forced": ("Zakladateľ mocou presadil %s. verziu ústavy.", "The founder forced through charter version %s."),
+})
+put("refusal.", {"not_citizen": ("Smie to len občan.", "Only citizens may do this."), "too_soon": ("Ešte tu nežiješ dosť dlho.", "You have not lived here long enough."),
+    "law_forbids": ("Zákon to nedovoľuje.", "The law forbids it."), "cap": ("Prekročíš strop kampane.", "This exceeds the campaign cap."), "full": ("Viac strán sa už nezmestí.", "There is no room for more parties."),
+    "unwilling": ("Strana do vlády nechce.", "The party refuses to join."), "campaign_on": ("Počas kampane sa program nemení.", "The programme is fixed during a campaign."),
+    "no_election": ("O tomto sa tu nevolí.", "There is no such election here."), "coalition": ("Kancelára určuje koalícia.", "The coalition picks the chancellor."),"name": ("Napíš názov, aspoň 2 znaky.", "Enter a name of 2 or more letters."), "name_taken": ("Taký štát už existuje.", "That name is taken."), "has_state": ("Svoj štát už máš.", "You already have a state."),
+    "overlap": ("Územie zasahuje do iného štátu.", "The land overlaps another state."), "money": ("Na účte nemáš dosť peňazí.", "Not enough money in your account."),
+    "not_head": ("Smie to len hlava štátu.", "Only the head of state may do this."), "not_found": ("To už neplatí.", "This is no longer available."), "same": ("Nič sa nezmenilo.", "Nothing has changed."),
+    "pending": ("O tom sa už rozhoduje.", "This is already being decided."), "not_sovereign": ("Režim hry to nedovoľuje.", "The play mode forbids it.")})
+put("done.", {"citizen": ("Si občan štátu.", "You are a citizen."), "party": ("Strana vznikla.", "The party is founded."), "join": ("Si v strane.", "You joined the party."), "leave": ("Nie si už v strane.", "You left the party."),
+    "program": ("Program je zmenený.", "The programme is changed."), "campaign": ("Kampaň je zaplatená.", "The campaign is paid."), "vote": ("Tvoj hlas je zapísaný.", "Your vote is recorded."), "vote_head": ("Tvoj hlas je zapísaný.", "Your vote is recorded."),
+    "law": ("Zákon platí.", "The law is in force."), "line": ("Rozhodnutie je zapísané.", "The decision is recorded."), "confidence": ("O dôvere sa bude hlasovať.", "A confidence vote will follow."),
+    "coalition": ("Vládna koalícia sa zmenila.", "The coalition has changed."), "call": ("Voľby budú o týždeň.", "Elections are in a week."), "switch": ("Hotovo.", "Done."),"founded": ("Štát vznikol.", "The state is founded."), "proposed": ("Návrh čaká na hlasovanie.", "The motion awaits the vote."), "rename": ("Štát má nový názov.", "The state has a new name."),
+    "flag": ("Vlajka je vyvesená.", "The flag is raised."), "amend": ("Nová ústava platí.", "The new charter is in force."), "chancellor": ("Kancelár je v úrade.", "The chancellor is in office."),
+    "judge": ("Sudca je v úrade.", "The judge is in office."), "withdraw": ("Návrh je stiahnutý.", "The motion is withdrawn."), "force": ("Návrh je presadený.", "The motion is forced through.")})
+put("", {
+    "to_politics": ("Strany, voľby a zákony", "Parties, elections, laws"), "to_state": ("Správa štátu", "State administration"), "sure": ("Naozaj?", "Really?"),
+    "articles.politics": ("Ďalej: systém, voľby a občania", "Next: system, elections, citizens"), "articles.power": ("Späť: rozdelenie moci", "Back: who holds power"),
+    "seating": ("Zloženie rady", "Council seats"), "suffrage": ("Kto volí", "Who votes"), "wait": ("Občianstvo po", "Citizenship after"), "age": ("Vek voliča", "Voting age"), "years": ("%s rokov", "%s years"),
+    "term": ("Voľby každých", "Elections every"), "threshold": ("Hranica do rady", "Entry threshold"), "initiative": ("Návrhy NPC", "NPC motions"), "initiative.on": ("povolené", "allowed"), "initiative.off": ("vypnuté", "off"),
+    "initiative.text": ("Povolené: NPC strany raz za týždeň samy navrhnú zákon a pri zlej nálade aj nedôveru vláde. Vypnuté: navrhujú len hráči.", "Allowed: once a week NPC parties propose a law, and in bad times a no confidence vote. Off: only players propose."),
+    "wait.text": ("Koľko dní musí hráč aj prisťahovaný obyvateľ žiť v štáte, kým sa stane občanom a smie voliť.", "How many days a player or newcomer must live in the state before becoming a citizen with a vote."),
+    "age.text": ("Čím vyšší vek, tým menej voličov. Hráč sa vždy ráta ako dospelý.", "The higher the age, the fewer voters. Players always count as adults."),
+    "term.text": ("Dĺžka volebného obdobia. Po ňom sa obnoví rada a v režime podľa pravidiel aj hlava štátu.", "The length of a term. After it the council is renewed and, when playing by the rules, so is the head of state."),
+    "threshold.text": ("Strana s menším podielom hlasov nedostane kreslo. Vyššia hranica znamená menej strán a stabilnejšiu vládu.", "A party with a smaller share gets no seat. A higher threshold means fewer parties and steadier governments."),
+    "next_election": ("Najbližšie voľby: %s", "Next election: %s"), "vote.yes": ("Za", "For"), "vote.no": ("Proti", "Against"), "waits_for": ("Čaká na rozhodnutie: %s. Bez odpovede návrh po týždni padá.", "Awaiting: %s. Without an answer the motion lapses in a week."),
+    "party": ("Strana", "Party"), "party.none": ("bez strany", "no party"), "party.new": ("Založiť vlastnú stranu", "Found your own party"), "party.new.text": ("Vyber farbu a program.", "Pick a colour and a programme."),
+    "party.name_hint": ("Názov strany", "Party name"), "party.found": ("Založiť stranu", "Found the party"), "party.join": ("Vstúpiť do strany", "Join the party"), "party.leave": ("Odísť", "Leave"), "party.program": ("Zmeniť program", "Set programme"),
+    "party.leader": ("Predseda", "Leader"), "party.players": ("Hráči v strane", "Player members"), "seats.short": ("Kreslá v rade", "Council seats"), "program": ("Program", "Programme"),
+    "parties.none": ("V štáte sa nevolí, preto tu nie sú strany. Vzniknú, keď ústava zavedie voľby.", "There are no elections here, so there are no parties. They appear once the charter introduces elections."),
+    "parties.text": ("Strany súperia o kreslá v rade. Voliči vyberajú tú, ktorá má k ich názorom najbližšie, a pozerajú aj na kampaň, predsedu a na to, ako sa im žije.", "Parties compete for council seats. Voters pick the one closest to their views and also weigh the campaign, the leader and how life is going."),
+    "map.order": ("Pevná ruka", "Firm hand"), "map.market": ("Voľný trh", "Free market"), "map.edit": ("Vyber kliknutím na mapu.", "Click the map to choose."), "map.text": ("Ostatné body sú súperi.", "Other dots are rivals."),
+    "elections.none": ("V tomto štáte sa nevolí.", "There are no elections in this state."), "elections.text": ("Voľby zavedieš v ústave: rada zložená z volieb, alebo voľba hlavy štátu občanmi.", "Introduce elections in the charter: an elected council, or a head of state elected by citizens."),
+    "elections.next": ("Najbližšie voľby", "Next election"), "elections.voters": ("Voliči", "Voters"), "elections.council": ("Rada", "Council"), "elections.head": ("Hlava štátu", "Head of state"), "poll": ("Prieskum", "Poll"),
+    "election.call": ("Vypísať predčasné voľby", "Call early elections"),
+    "vote.cast": ("Dať svoj hlas", "Cast your vote"), "vote.text": ("Hlas môžeš meniť až do volieb.", "You can change your vote until election day."), "vote.yours": ("Toto je tvoj hlas.", "This is your vote."),
+    "vote.default": ("Je to tvoja strana. Dostane tvoj hlas, aj keď nič neurobíš.", "This is your party. It gets your vote even if you do nothing."), "vote.not_citizen": ("Voliť smú len občania. Občianstvo nájdeš v záložke Občania.", "Only citizens vote. See the Citizens tab."),
+    "vote.by_council": ("Hlavu štátu volí rada, nie občania.", "The council elects the head of state, not the citizens."), "independent": ("Kandiduje bez strany.", "Runs without a party."),
+    "campaign.strength": ("Kampaň", "Campaign"), "campaign.amount": ("Prispieť na kampaň", "Pay for the campaign"), "campaign.pay": ("Zaplatiť", "Pay"), "campaign.text": ("Platíš zo svojho účtu ľuďom v meste.", "Paid from your account to people in the city."), "campaign.cap": ("Zákon ešte dovolí minúť %s.", "The law still allows %s."),
+    "results": ("Voľby do rady", "Council election"), "results.head": ("Voľba hlavy štátu", "Election of the head"), "results.show": ("Výsledky volieb", "Election results"), "results.none": ("Ešte sa nevolilo.", "No election has been held yet."),
+    "results.first": ("prvé kolo", "first round"), "results.second": ("druhé kolo", "second round"), "results.votes": ("Hlasy", "Votes"), "results.share": ("Hlasy", "Votes"), "results.seats": ("Kreslá", "Seats"), "results.open": ("Nerozhodlo sa, volí sa znova ďalší deň.", "Undecided, voting repeats the next day."), "results.older": ("Staršie výsledky", "Older results"),
+    "government": ("Vláda", "Government"), "government.none": ("Rada tu nevzniká z volieb, preto nie je ani koalícia. Vládu vedie kancelár, ktorého nájdeš v správe štátu.", "The council is not elected here, so there is no coalition. The chancellor leads the government; see the state administration."),
+    "government.majority": ("Vládna koalícia", "Governing coalition"), "government.share": ("%s %% kresiel", "%s%% of seats"), "government.text": ("Najsilnejšia strana vládne s tými, čo sú jej najbližší. Bez väčšiny je to ťažšie.", "The strongest party governs with its closest allies. Without a majority it is harder."),
+    "government.head": ("Vládu tu menuje hlava štátu, strany v rade rozhodujú o zákonoch.", "The head of state appoints the government here; council parties decide on laws."),
+    "coalition": ("Vládne strany", "Governing parties"), "coalition.role": ("Postavenie", "Role"), "coalition.in": ("vo vláde", "in government"), "coalition.out": ("opozícia", "opposition"), "coalition.will": ("Ochota vládnuť spolu", "Will to govern together"),
+    "coalition.invite": ("Prizvať do vlády", "Invite to government"), "coalition.end": ("Ukončiť spojenectvo", "End the alliance"), "confidence": ("Navrhnúť nedôveru", "Propose no confidence"), "confidence.open": ("O dôvere vláde sa hlasuje na začiatku ďalšieho dňa.", "The confidence vote is at the start of the next day."),
+    "law.enact": ("Zmeniť zákon", "Change the law"), "law.propose": ("Navrhnúť zákon", "Propose the law"), "law.voting": ("hlasuje sa", "voting"), "law.open": ("Hlasuje sa o znení: %s. Odhad súhlasu %s %%.", "Voting on: %s. Expected support %s%%."),
+    "mood": ("Verejná mienka", "Public mood"), "mood.why": ("Čo ju ovplyvňuje", "What drives it"), "mood.none": ("Nálada sa počíta od ďalšieho dňa.", "The mood is counted from the next day."),
+    "mood.supply": ("Zásobovanie domácností", "Household supplies"), "mood.jobs": ("Práca", "Jobs"), "mood.laws": ("Zákony", "Laws"), "mood.government": ("Program vlády", "Government programme"), "mood.power": ("Rozdelenie moci", "Balance of power"), "mood.distrust": ("Presadené silou", "Forced decisions"),
+    "citizenship": ("Občianstvo", "Citizenship"), "citizen.you": ("Ty", "You"), "citizen.status": ("Občan", "Citizen"), "citizen.since": ("od dňa %s", "since day %s"), "citizen.become": ("Stať sa občanom", "Become a citizen"),
+    "citizen.left": ("Do občianstva ostáva", "Left until citizenship"), "citizen.text": ("Smieš voliť, vstúpiť do strany alebo založiť vlastnú.", "You may vote, join a party or found your own."),
+    "citizen.wait": ("Deň sa ráta, keď si na jeho začiatku na území štátu.", "A day counts when you are on the state's land as it begins."),
+})
+put("tab.", {"parties": ("Strany", "Parties"), "elections": ("Voľby", "Votes"), "government": ("Vláda", "Cabinet"), "laws": ("Zákony", "Laws"), "citizens": ("Občania", "People")})
+put("notice.", {"election": ("Voľby v štáte %s vyhráva %s.", "Election in %s won by %s."), "head": ("Hlava štátu %s po voľbách: %s.", "Head of state of %s after the election: %s."), "government": ("Vládu štátu %s vedie %s.", "The government of %s is led by %s."),
+    "crisis": ("Vláda štátu %s padla. Viedol ju: %s.", "The government of %s fell. Its leader was %s."), "campaign": ("V štáte %s sa začala kampaň, voľby sú o týždeň.%s", "The campaign has begun in %s; elections are in a week.%s")})
+put("seating.", {
+    "election": ("voľby", "elections"), "head": ("určí hlava", "head's choice"), "birth": ("staré rody", "old houses"), "wealth": ("bohatstvo", "wealth"), "merit": ("schopnosti", "merit"), "faith": ("viera", "faith"),
+    "election.text": ("Kreslá sa delia medzi strany podľa hlasov. Z väčšiny vzíde vláda.", "Seats are shared among parties by votes. The majority forms the government."), "head.text": ("Radcov si vyberá hlava štátu, preto sú jej oddaní.", "The head of state picks the members, so they are loyal."),
+    "birth.text": ("V rade sedia staré rody. Majú radi poriadok a tradíciu.", "Old houses hold the seats. They like order and tradition."), "wealth.text": ("V rade sedia najbohatší. Chránia trh.", "The richest hold the seats. They protect the market."),
+    "merit.text": ("V rade sedia najschopnejší.", "The ablest hold the seats."), "faith.text": ("V rade sedí duchovenstvo. Je poctivejšie a prísnejšie.", "The clergy hold the seats. They are more honest and stricter.")})
+put("suffrage.", {
+    "all": ("všetci občania", "all citizens"), "owners": ("majetní", "property owners"), "wealthy": ("najbohatší", "the richest"), "learned": ("vzdelaní", "the educated"),
+    "all.text": ("Hlas má každý dospelý občan.", "Every adult citizen has a vote."), "owners.text": ("Volí polovica občanov s väčším majetkom. Prídu si na svoje strany blízke trhu.", "The better-off half of citizens votes. This helps parties close to the market."),
+    "wealthy.text": ("Volí len najbohatších 10 % občanov.", "Only the richest 10% of citizens vote."), "learned.text": ("Volí najvzdelanejších 30 % občanov.", "The most educated 30% of citizens vote.")})
+put("law.", {
+    "press": ("Tlač", "Press"), "press.text": ("Čo smú písať noviny o štáte.", "What newspapers may write about the state."), "press.0": ("slobodná", "free"), "press.1": ("pod dohľadom", "supervised"), "press.2": ("cenzúra", "censorship"),
+    "press.0.text": ("Noviny píšu o všetkom, aj o páde vlády.", "Newspapers report everything, even the fall of a government."), "press.1.text": ("Noviny píšu o všetkom, ale úrady ich sledujú. Ľuďom s láskou k slobode to prekáža.", "Newspapers report everything but officials watch them. Freedom lovers mind."),
+    "press.2.text": ("O pádoch vlády a výhrach opozície sa nepíše, kampaň opozície má polovičnú silu.", "Falls of governments and opposition wins go unreported; opposition campaigns have half the strength."),
+    "parties": ("Politické strany", "Political parties"), "parties.text": ("Kto smie založiť stranu a kandidovať.", "Who may found a party and run."), "parties.0": ("slobodné", "free"), "parties.1": ("žiadne nové", "no new ones"), "parties.2": ("jediná strana", "single party"),
+    "parties.0.text": ("Stranu smie založiť každý občan.", "Any citizen may found a party."), "parties.1.text": ("Kandidujú len strany, ktoré už existujú.", "Only existing parties may run."), "parties.2.text": ("Vo voľbách je len strana hlavy štátu alebo najsilnejšia vládna strana.", "Only the head's party or the strongest governing party is on the ballot."),
+    "campaign": ("Volebná kampaň", "Election campaign"), "campaign.text": ("Koľko smie strana minúť pred voľbami.", "How much a party may spend before elections."), "campaign.0": ("bez limitu", "no limit"), "campaign.1": ("strop 500 €", "cap of €500"), "campaign.2": ("zakázaná", "banned"),
+    "campaign.0.text": ("Kto má peniaze, má väčší hlas.", "Money speaks louder."), "campaign.1.text": ("Hráči smú za jednu stranu zaplatiť najviac 500 € na jedny voľby.", "Players may spend at most €500 per party per election."), "campaign.2.text": ("Nikto neagituje, rozhodujú programy a nálada.", "Nobody campaigns; programmes and the mood decide."),
+    "petition": ("Právo navrhovať", "Right to propose"), "petition.text": ("Kto okrem hlavy štátu a kancelára smie podať návrh zákona alebo ústavy.", "Who may propose laws or amendments besides the head and the chancellor."), "petition.0": ("každý občan", "any citizen"), "petition.1": ("predsedovia strán", "party leaders"), "petition.2": ("nikto ďalší", "nobody else"),
+    "petition.0.text": ("Návrh môže podať každý hráč, ktorý je občanom.", "Any player who is a citizen may propose."), "petition.1.text": ("Návrh môže podať len predseda strany.", "Only party leaders may propose."), "petition.2.text": ("Zákony navrhuje len moc.", "Only those in power propose laws."),
+    "early": ("Predčasné voľby", "Early elections"), "early.text": ("Kedy sa volí skôr ako na konci obdobia.", "When voting happens before the term ends."), "early.0": ("po páde vlády", "when government falls"), "early.1": ("aj pri zlej nálade", "also in bad times"), "early.2": ("nikdy", "never"),
+    "early.0.text": ("Keď vláda padne alebo ich vypíše hlava štátu, volí sa o týždeň.", "When the government falls or the head calls them, voting is in a week."), "early.1.text": ("Voľby vyvolá aj týždeň s verejnou mienkou pod 25 %.", "A week of public mood below 25% also triggers elections."), "early.2.text": ("Po páde vlády skúsi zostaviť novú iná strana.", "After a fall another party tries to form a government."),
+    "ballot": ("Hlasovanie", "Voting"), "ballot.text": ("Či je vidno, kto koho volí.", "Whether votes can be seen."), "ballot.0": ("tajné", "secret"), "ballot.1": ("verejné", "public"),
+    "ballot.0.text": ("Každý volí podľa seba.", "Everyone votes freely."), "ballot.1.text": ("Ľudia sa boja ukázať nesúhlas, preto vládne strany získajú viac hlasov.", "People fear to show dissent, so governing parties gain votes."),
+})
+put("configuration.", {"title": ("REALMS Governance", "REALMS Governance")})
+
+# Noviny a nástenka sú v Economy, preto sú tam aj ich texty.
+E = {
+    "board.news.state_founded": ("Vznikol nový štát: %s.", "A new state is born: %s."), "board.news.state_constitution": ("%s má novú ústavu.", "%s has a new constitution."),
+    "board.news.state_election": ("%s má po voľbách novú radu.", "%s has elected a new council."), "board.news.state_head": ("%s: po voľbách je známa hlava štátu.", "%s: the head of state has been decided."),
+    "board.news.state_government": ("%s má novú vládu.", "%s has a new government."), "board.news.state_crisis": ("%s je bez vlády.", "%s is without a government."), "board.news.state_law": ("%s mení zákon.", "%s changes a law."),
+    "news.state_election.title": ("Rozhodli voľby", "The election is decided"), "news.state_election.sub": ("%s: vyhráva %s", "%s: %s wins"),
+    "news.state_election.body": ("V štáte %s získala najviac hlasov strana %s, spolu %s.", "In %s the most votes went to %s, %s in total."), "news.state_election.why": ("Prečo: ľudia hlasujú podľa programu aj podľa toho, ako sa im žije.", "Why: people vote by programme and by how they live."),
+    "news.state_head.title": ("Hlava štátu po voľbách", "Head of state elected"), "news.state_head.sub": ("%s: %s", "%s: %s"),
+    "news.state_head.body": ("Štát %s povedie %s. Podiel hlasov bol %s.", "%s will be led by %s, with %s of the votes."), "news.state_head.why": ("Prečo: skončilo sa volebné obdobie.", "Why: the term has ended."),
+    "news.state_government.title": ("Nová vláda", "A new government"), "news.state_government.sub": ("%s: na čele je %s", "%s: led by %s"),
+    "news.state_government.body": ("Vládu v štáte %s zostavil kancelár, ktorým je %s. V rade má podporu %s kresiel.", "The government of %s was formed by %s, with the support of %s of council seats."), "news.state_government.why": ("Prečo: vládne ten, kto si nájde väčšinu.", "Why: whoever finds a majority governs."),
+    "news.state_crisis.title": ("Vláda padla", "The government has fallen"), "news.state_crisis.sub": ("%s bez kancelára", "%s without a chancellor"),
+    "news.state_crisis.body": ("Rada v štáte %s vyslovila vláde nedôveru. Doteraz ju viedol kancelár, ktorým bol %s.", "The council of %s voted no confidence in the government led by %s."), "news.state_crisis.why": ("Prečo: vláda stratila podporu rady.", "Why: the government lost the council."),
+    "news.state_law.title": ("Zákon sa mení", "A law changes"), "news.state_law.sub": ("%s má nové pravidlá", "%s has new rules"),
+    "news.state_law.body": ("V štáte %s odo dneška platí nové znenie zákona.", "A new wording of a law is in force in %s from today."), "news.state_law.why": ("Prečo: zmenili sa pomery síl.", "Why: the balance of power has shifted."),
+    "news.state_founded.title": ("Vznikol nový štát", "A new state is born"), "news.state_founded.sub": ("%s má ústavu aj vlajku", "%s has a charter and a flag"),
+    "news.state_founded.body": ("Štát %s dnes prijal prvú ústavu. Pokladnica dostala prvý vklad a súd prvého sudcu.", "The state of %s adopted its first charter today. The treasury received its first deposit and the court its first judge."),
+    "news.state_founded.why": ("Prečo: niekto sa rozhodol vládnuť.", "Why: somebody decided to rule."),
+    "news.state_constitution.title": ("Nová ústava", "A new constitution"), "news.state_constitution.sub": ("%s mení pravidlá", "%s changes the rules"),
+    "news.state_constitution.body": ("V štáte %s odo dneška platí nová ústava.", "A new constitution is in force in %s from today."),
+    "news.state_constitution.why": ("Prečo: moc sa rozdeľuje nanovo.", "Why: power is being divided anew."),
+}
+for i, lang in enumerate(("sk_sk", "en_us")):
+    p = ROOT / f"governance/src/main/resources/assets/realms_governance/lang/{lang}.json"; p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({k: v[i] for k, v in T.items()}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    p = ROOT / f"economy/src/main/resources/assets/realms_economy/lang/{lang}.json"; s = p.read_text(encoding="utf-8"); old = json.loads(s)
+    add = {f"realms_economy.{k}": v[i] for k, v in E.items() if f"realms_economy.{k}" not in old}
+    if add:
+        body = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in add.items())
+        p.write_text(s.rstrip()[:-1].rstrip() + ",\n" + body + "\n}\n", encoding="utf-8"); json.loads(p.read_text(encoding="utf-8"))
+print(len(T), "textov")

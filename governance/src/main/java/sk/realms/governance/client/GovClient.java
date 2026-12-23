@@ -1,0 +1,22 @@
+package sk.realms.governance.client;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import sk.realms.governance.client.review.ReviewCapture;
+import sk.realms.governance.content.GovContent;
+
+/** Klientska registrácia (len na klientovi). */
+public final class GovClient {
+    private GovClient() {
+    }
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> {
+            e.register(GovContent.MENU.get(), GovScreen::new);
+            e.register(GovContent.POLITICS.get(), PoliticsScreen::new);
+        });
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
+        ReviewCapture.initIfEnabled();
+    }
+}

@@ -109,8 +109,8 @@ public final class ExchangeGameTests {
         ServerPlayer p = player(helper, 10_000);
         InvestMarket market = InvestService.market(helper.getLevel().getServer());
         testListing(market, "gt_book");
-        // Vysoko nad plochou: tabuľa je širšia než plocha testu a pri zemi do nej zasahujú stavby susedných testov.
-        BlockPos pos = helper.absolutePos(new BlockPos(3, 20, 1));
+        // Vysoko nad ostatnými testami: tabuľa široká 5 blokov by sa inak dotkla tabule alebo stavby susedného testu a rozpadla sa.
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 150, 1));
         ExchangeBlock.placeAt(helper.getLevel(), ExchangeContent.EXCHANGE.get(), pos, Direction.NORTH);
         for (int part = 0; part < 15; part++) {
             var state = helper.getLevel().getBlockState(ExchangeBlock.partPos(pos, Direction.NORTH, part));

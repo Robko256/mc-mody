@@ -3,7 +3,7 @@
 ## 2026-12-23 – Civilization: infraštruktúra osady (vetva `claude/project-thread-xzdv5o`, PR 33)
 **Stav:** hotové, zlúčiť po zelenom CI (podľa pokynu zakladateľa z 23. 12. sa na schválenie nečaká). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md), časť Infraštruktúra.
 **Zmeny:** lampy, hlavné ulice, námestie s fontánou, lavičky, stromy, smerovníky, zábradlia, obrazovka Infraštruktúra (`core/Fitting`, `core/Infra`, `build/InfraService`, `tools/art/civ/bloky_ulice.py`). Tri testy Economy, ktoré padali náhodne, opravené.
-**Testy:** GameTesty Civilization 94/94, Economy 62/62, JUnit bez chýb, 14 snímok z hry. Neoverené: výkon na Macu, kopcovitý svet, viac hráčov, ručné hranie.
+**Testy:** po spojení s Governance GameTesty Civilization 94/94, Economy 62/62, Governance 71/71, JUnit bez chýb, 14 snímok z hry. Neoverené: výkon na Macu, kopcovitý svet, viac hráčov, ručné hranie.
 **Ďalší krok:** C4 ľudia a rodiny (docs/civilization/13).
 
 ## 2026-12-23 – Civilization: automatické cesty a štýl Hlavné mesto (vetva `claude/project-thread-xzdv5o`, PR 33, obsahuje C2 aj C3)
@@ -26,6 +26,18 @@
 **Testy:** JUnit a GameTesty 78/78 (oba mody; každá stavba v 4 natočeniach postavená a zbúraná bez straty a duplikácie), 59 snímok z hry bez chýb. Ručne v hre netestované.
 **Pozor:** staré C1 sklady sa prevedú do evidencie pri prvom prehľadaní osady; Civilization odteraz vyžaduje Economy.
 **Ďalší krok:** pripomienky zakladateľa; C3 práca a jedlo na ďalšej vetve.
+
+## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
+**Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
+**Testy:** JUnit Governance 23/23, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** po schválení zlúčiť, potom G3 (dane, rozpočet, súdne spory, Political Imperator).
+
+## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
+**Stav:** náhľad schválený 23. 12. 2026, zlúčené do main (PR 35). Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
+**Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.
+**Testy:** JUnit Governance 11/11, GameTesty 67/67 (5 nových `gov_*`), snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** G2 (občianstvo, strany, voľby, zákony).
 
 ## 2026-12-23 – Vzhľad „Finančné mesto“ pre stavby podnikov (vetva `claude/project-thread-wl2si9`)
 **Stav:** hotové, čaká na schválenie vzhľadu. Popis: [docs/economy/37](../economy/37-stavby-podnikov.md).

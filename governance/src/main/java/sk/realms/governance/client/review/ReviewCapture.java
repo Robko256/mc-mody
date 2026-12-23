@@ -1,0 +1,478 @@
+package sk.realms.governance.client.review;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.FileUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.TxType;
+import sk.realms.economy.world.EconomyService;
+import sk.realms.governance.RealmsGovernance;
+import sk.realms.governance.client.GovScreen;
+import sk.realms.governance.client.PoliticsScreen;
+import sk.realms.governance.client.StateScreen;
+import sk.realms.governance.core.Choice;
+import sk.realms.governance.core.Flag;
+import sk.realms.governance.core.Form;
+import sk.realms.governance.core.Holder;
+import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.State;
+import sk.realms.governance.world.GovService;
+
+/**
+ * Automatické snímky z reálneho klienta pre vizuálny náhľad míľnika (len vývoj, vlastnosť {@code realms.review.governance}).
+ * Plochý svet: malá trónna sieň, založenie štátu, správa štátu s hlasovaním, súd a bloky zblízka.
+ */
+public final class ReviewCapture {
+    public static final String PROPERTY = "realms.review.governance";
+    private static final int TIMEOUT_TICKS = 20 * 30;
+    /** Sieň stojí mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
+    private static final int X = 400, Y = -60, Z = 400;
+    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5);
+
+    private final Path out;
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private final JsonArray shots = new JsonArray();
+    private final List<String> errors = new ArrayList<>();
+    private int pendingWrites;
+    private int ticks;
+    private boolean started;
+    private int stepTicks;
+
+    private ReviewCapture(Path out) {
+        this.out = out;
+    }
+
+    public static void initIfEnabled() {
+        String dir = System.getProperty(PROPERTY);
+        if (dir == null || dir.isBlank()) return;
+        ReviewCapture capture = new ReviewCapture(Path.of(dir));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
+        RealmsGovernance.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);
+    }
+
+    private void script() {
+        client("jazyk", mc -> {
+            Path file = mc.gameDirectory.toPath().resolve("review-lang.txt");
+            try {
+                String lang = Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+                if (!lang.isEmpty() && !lang.equals(mc.getLanguageManager().getSelected())) {
+                    mc.getLanguageManager().setSelected(lang);
+                    mc.options.languageCode = lang;
+                    mc.reloadResourcePacks();
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        waitTicks(5);
+        until("hlavné menu", mc -> mc.getOverlay() == null && mc.screen != null && mc.level == null && ticks > 20);
+        client("nový plochý svet", mc -> {
+            mc.options.onboardAccessibility = false;
+            try {
+                String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
+                LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261221L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        until("hráč vo svete", mc -> mc.player != null && mc.level != null && mc.screen == null);
+        command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false",
+                "gamerule spawn_mobs false");
+        waitTicks(60);
+
+        client("skryť HUD", mc -> mc.options.hideGui = true);
+        hall();
+        founding();
+        state();
+        politics();
+        world();
+        finish();
+    }
+
+    private static String at(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
+
+    private static String gov(String id, String facing) { return " realms_governance:" + id + "[facing=" + facing + "]"; }
+
+    /** Trónna sieň: kamenná podlaha, stĺpy, karmínový koberec a záves za stolom. Vchod je na juhu. */
+    private void hall() {
+        command("gamemode creative @a", "tp @a " + at(0, 1, 6) + " 180 10");
+        waitTicks(40);
+        List<String> c = new ArrayList<>(List.of("fill " + at(-9, 0, -4) + " " + at(9, 0, 12) + " polished_andesite", "fill " + at(-1, 1, 2) + " " + at(1, 1, 12) + " red_carpet",
+                "fill " + at(-9, 1, -4) + " " + at(9, 7, -4) + " stone_bricks", "fill " + at(-9, 1, -4) + " " + at(-9, 7, 6) + " stone_bricks", "fill " + at(9, 1, -4) + " " + at(9, 7, 6) + " stone_bricks",
+                "fill " + at(-3, 1, -3) + " " + at(3, 6, -3) + " red_wool", "fill " + at(-3, 7, -3) + " " + at(3, 7, -3) + " gold_block", "fill " + at(-9, 8, -4) + " " + at(9, 8, 2) + " dark_oak_planks",
+                "fill " + at(-2, 0, -2) + " " + at(2, 0, 1) + " polished_blackstone"));
+        for (int x : new int[]{-8, -4, 4, 8}) c.add("fill " + at(x, 1, -3) + " " + at(x, 7, -3) + " quartz_pillar");
+        for (int x : new int[]{-6, 6}) {
+            c.add("setblock " + at(x, 7, -1) + " chain");
+            c.add("setblock " + at(x, 6, -1) + " lantern[hanging=true]");
+        }
+        command(c.toArray(new String[0]));
+        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"),
+                "setblock " + at(-3, 1, 0) + gov("state_flag", "south"), "setblock " + at(3, 1, 0) + gov("state_flag", "south"),
+                "setblock " + at(-6, 1, 10) + gov("state_flag", "south"), "setblock " + at(6, 1, 10) + gov("state_flag", "south"));
+        server(srv -> EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 4_200, "review", null, 0, 0));
+    }
+
+    private void founding() {
+        open(DESK);
+        set(0, 0, Form.CONSTITUTIONAL_MONARCHY, null, null);
+        guiShot("zalozenie_vlada", "Založenie, krok 1: forma vlády");
+        tab(1);
+        guiShot("zalozenie_system", "Založenie, krok 2: hospodárstvo a režim hry");
+        tab(2);
+        set(0, 0, null, Flag.of(Flag.Layout.CHEVRON, 2, 0, 1, Flag.Emblem.CROWN, 4), null);
+        guiShot("zalozenie_vlajka", "Založenie, krok 3: vlajka");
+        tab(3);
+        set(0, 0, null, null, "Horné Kráľovstvo");
+        guiShot("zalozenie_zhrnutie", "Založenie, krok 4: názov a vklad");
+        client("založiť", mc -> screen(mc).pressMain());
+        until("štát vznikol", mc -> mc.screen instanceof GovScreen s && s.getMenu().view() != null && s.getMenu().view().state != null);
+        waitTicks(10);
+    }
+
+    private void state() {
+        server(srv -> GovService.courtPlaced(player(srv), BENCH));
+        guiShot("stat", "Prehľad štátu s kronikou");
+        tab(1);
+        set(Power.TAXES.ordinal(), 0, null, null, null);
+        client("dane občanom", mc -> screen(mc).hold(Power.TAXES, Holder.PEOPLE));
+        guiShot("ustava", "Ústava: kto o čom rozhoduje");
+        set(9, 0, null, null, null);
+        guiShot("ustava_forma", "Ústava: zmena formy vlády");
+        set(13, 0, null, null, null);
+        guiShot("ustava_volby", "Ústava: kto volí, ako často a od akého veku");
+        client("dane občanom", mc -> screen(mc).hold(Power.TAXES, Holder.PEOPLE));
+        client("navrhnúť", mc -> screen(mc).pressMain());
+        waitTicks(15);
+        tab(3);
+        guiShot("rada", "Rada: návrh čaká na hlasovanie, odhad súhlasu");
+        server(srv -> GovService.advance(srv, GovService.day(srv) + 1));
+        close();
+        open(DESK);
+        tab(3);
+        guiShot("rada_vysledok", "Rada: výsledok hlasovania s dôvodmi");
+        tab(2);
+        guiShot("urady", "Úrady: kancelár a uchádzači");
+        client("kancelár", mc -> screen(mc).pressMain());
+        waitTicks(15);
+        tab(4);
+        guiShot("vlajka", "Vlajka štátu");
+        close();
+        open(BENCH);
+        set(0, 1, null, null, null);
+        guiShot("sud", "Sudcovský stolec: súd a uchádzači");
+        close();
+    }
+
+    private static PoliticsScreen politics(Minecraft mc) {
+        if (mc.screen instanceof PoliticsScreen s) return s;
+        throw new IllegalStateException("Okno politiky nie je otvorené: " + mc.screen);
+    }
+
+    private void choose(int party, int vote, boolean head, int law, int option, String name) {
+        client("výber", mc -> politics(mc).show(party, vote, head, law, option, name));
+        waitTicks(5);
+    }
+
+    private void press() {
+        client("hlavné tlačidlo", mc -> window(mc).pressMain());
+        waitTicks(15);
+    }
+
+    /** Dni idú naozaj (čas sveta), aby sedeli dátumy aj denná dávka Economy. */
+    private void days(int n) {
+        for (int i = 0; i < n; i++) {
+            server(srv -> srv.getWorldData().overworldData().setGameTime(srv.overworld().getGameTime() + 24_000));
+            waitTicks(25);
+        }
+    }
+
+    private void politics() {
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            s.constitution.choice = Choice.PEOPLE;
+            s.constitution.regime = Regime.SANDBOX;
+        });
+        open(BALLOT);
+        choose(-1, -1, false, 0, 0, "Kráľovská strana");
+        guiShot("strana_nova", "Založenie vlastnej strany a výber programu na mape");
+        press();
+        guiShot("strany", "Strany: prieskum a program");
+        tab(1);
+        choose(6, 6, false, 0, 0, null);
+        client("suma", mc -> politics(mc).type("500"));
+        waitTicks(5);
+        guiShot("kampan", "Hlas a príspevok na kampaň");
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            GovService.realm(srv).campaign(s, player(srv).getUUID(), 700);
+            s.electionDay = GovService.day(srv) + 3;
+        });
+        close();
+        days(4);
+        open(BALLOT);
+        tab(1);
+        guiShot("vysledky", "Výsledky volieb do rady");
+        choose(0, -1, true, 0, 0, null);
+        guiShot("vysledky_hlava", "Voľba hlavy štátu");
+        tab(2);
+        choose(2, -1, false, 0, 0, null);
+        guiShot("vlada", "Vláda: rada podľa strán a koalícia");
+        tab(3);
+        choose(6, -1, false, 1, 1, null);
+        guiShot("zakony", "Zákony: znenia a ich účinok");
+        press();
+        days(1);
+        close();
+        open(BALLOT);
+        tab(4);
+        guiShot("obcania", "Občania: verejná mienka a jej príčiny");
+        close();
+        open(DESK);
+        tab(3);
+        guiShot("zakon_vysledok", "Rada: hlasovanie o zákone");
+        close();
+    }
+
+    private void world() {
+        command("gamemode spectator @a");
+        look(new Vec3(X + 5.5, Y + 4.2, Z + 13), new Vec3(X - .5, Y + 2.6, Z));
+        waitTicks(50);
+        shot("svet/sien", "Trónna sieň: štátny stôl, súd, ústava a vlajky", "world", null, null);
+        look(new Vec3(X - 1.5, Y + 3.2, Z + 13.4), new Vec3(X - 5.6, Y + 2.2, Z + 10));
+        waitTicks(25);
+        shot("svet/vlajka", "Vlajka na stožiari sa vlní", "world", null, null);
+        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box"};
+        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna"};
+        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT};
+        for (int i = 0; i < ids.length; i++) {
+            Vec3 p = Vec3.atCenterOf(places[i]);
+            double far = i == 3 ? 2 : 1;
+            look(p.add(1.2 * far, 1.1, 1.9 * far), p.add(i == 3 ? .5 : 0, i == 3 ? .7 : .1, 0));
+            waitTicks(25);
+            shot("block/" + ids[i], names[i], "world", ids[i], null);
+        }
+        command("clear @a", "gamemode survival @a");
+        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
+        waitTicks(10);
+        client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        waitTicks(20);
+        shot("inventory", "Predmety modu v inventári", "inventory", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private void look(Vec3 eye, Vec3 at) {
+        Vec3 v = at.subtract(eye);
+        command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
+    }
+
+    private static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
+
+    private static StateScreen window(Minecraft mc) {
+        if (mc.screen instanceof StateScreen s) return s;
+        throw new IllegalStateException("Okno štátu nie je otvorené: " + mc.screen);
+    }
+
+    private static GovScreen screen(Minecraft mc) {
+        if (mc.screen instanceof GovScreen s) return s;
+        throw new IllegalStateException("Okno štátu nie je otvorené: " + mc.screen);
+    }
+
+    /** Otvorenie skutočným kliknutím na blok. */
+    private void open(BlockPos pos) {
+        command("tp @a " + (pos.getX() + .5) + " " + pos.getY() + " " + (pos.getZ() + 2.5) + " 180 30");
+        waitTicks(10);
+        client("otvoriť", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
+        until("obrazovka", mc -> mc.screen instanceof StateScreen s && s.getMenu().view() != null);
+        waitTicks(12);
+    }
+
+    private void close() {
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+    }
+
+    private void tab(int tab) {
+        client("záložka " + tab, mc -> window(mc).selectTab(tab));
+        waitTicks(5);
+    }
+
+    private void set(int article, int office, Form form, Flag flag, String name) {
+        client("výber", mc -> screen(mc).show(article, office, form, flag, name));
+        waitTicks(5);
+    }
+
+    private interface Step {
+        boolean run(Minecraft mc);
+    }
+
+    private void until(String name, Predicate<Minecraft> condition) {
+        steps.add(mc -> {
+            if (condition.test(mc)) return true;
+            if (stepTicks > TIMEOUT_TICKS) throw new IllegalStateException("Časový limit: " + name);
+            return false;
+        });
+    }
+
+    private void client(String name, Consumer<Minecraft> action) {
+        steps.add(mc -> {
+            action.accept(mc);
+            return true;
+        });
+    }
+
+    private void waitTicks(int n) {
+        steps.add(mc -> stepTicks >= n);
+    }
+
+    private void server(Consumer<MinecraftServer> action) {
+        client("server", mc -> {
+            MinecraftServer server = mc.getSingleplayerServer();
+            server.execute(() -> action.accept(server));
+        });
+        waitTicks(5);
+    }
+
+    private void command(String... commands) {
+        server(server -> {
+            for (String c : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), c);
+        });
+    }
+
+    private void guiShot(String state, String title) {
+        shot("gui/" + state, title, "gui", state, meta -> meta.addProperty("state", state));
+    }
+
+    private void finish() {
+        steps.add(mc -> {
+            if (pendingWrites > 0 && stepTicks < 200) return false;
+            writeIndex(null);
+            mc.stop();
+            return true;
+        });
+    }
+
+    private void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
+        waitTicks(3);
+        client("snímka " + name, mc -> {
+            String file = name.replace('/', '_') + ".png";
+            JsonObject meta = new JsonObject();
+            meta.addProperty("name", name);
+            meta.addProperty("file", file);
+            meta.addProperty("title", title);
+            meta.addProperty("kind", kind);
+            if (subject != null) meta.addProperty("subject", subject);
+            meta.addProperty("gui_scale", mc.getWindow().getGuiScale());
+            var cam = mc.gameRenderer.getMainCamera();
+            RealmsGovernance.LOGGER.info("[review] {} kamera {} {} hráč {} {}", name, cam.position(), cam.entity(), mc.player.position(), mc.gameMode.getPlayerMode());
+            Screen screen = mc.screen;
+            if (screen instanceof AbstractContainerScreen<?> acs) {
+                JsonObject box = new JsonObject();
+                box.addProperty("x", acs.getGuiLeft());
+                box.addProperty("y", acs.getGuiTop());
+                box.addProperty("w", acs.getXSize());
+                box.addProperty("h", acs.getYSize());
+                meta.add("gui", box);
+                JsonArray widgets = new JsonArray();
+                for (var child : screen.children()) {
+                    if (child instanceof AbstractWidget w && w.visible) {
+                        JsonObject o = new JsonObject();
+                        o.addProperty("text", w.getMessage().getString());
+                        o.addProperty("active", w.active);
+                        widgets.add(o);
+                    }
+                }
+                meta.add("widgets", widgets);
+            }
+            if (extra != null) extra.accept(meta);
+            shots.add(meta);
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(out);
+                    img.writeToFile(out.resolve(file));
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+        });
+        waitTicks(5);
+    }
+
+    private void writeIndex(String failure) {
+        JsonObject root = new JsonObject();
+        root.addProperty("mod", RealmsGovernance.MODID);
+        root.addProperty("source", "Minecraft klient (NeoForge, Xvfb + Mesa llvmpipe)");
+        root.addProperty("lang", Minecraft.getInstance().getLanguageManager().getSelected());
+        root.add("shots", shots);
+        JsonArray errs = new JsonArray();
+        errors.forEach(errs::add);
+        if (failure != null) errs.add(failure);
+        root.add("errors", errs);
+        try {
+            Files.createDirectories(out);
+            Files.writeString(out.resolve("captures.json"), new GsonBuilder().setPrettyPrinting().create().toJson(root));
+        } catch (IOException e) {
+            RealmsGovernance.LOGGER.error("[review] Nepodarilo sa zapísať captures.json", e);
+        }
+    }
+
+    private void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!started) {
+            if (mc.getOverlay() != null || mc.screen == null) return;
+            started = true;
+            script();
+        }
+        ticks++;
+        stepTicks++;
+        try {
+            Step step = steps.peekFirst();
+            if (step != null && step.run(mc)) {
+                steps.pollFirst();
+                stepTicks = 0;
+            }
+        } catch (RuntimeException e) {
+            RealmsGovernance.LOGGER.error("[review] Snímanie zlyhalo", e);
+            steps.clear();
+            writeIndex(e.toString());
+            mc.stop();
+        }
+    }
+}

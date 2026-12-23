@@ -1,0 +1,100 @@
+package sk.realms.governance.menu;
+
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jspecify.annotations.Nullable;
+import sk.realms.governance.content.GovBlock;
+import sk.realms.governance.content.GovContent;
+import sk.realms.governance.net.GovNetwork;
+import sk.realms.governance.net.GovView;
+import sk.realms.governance.world.GovService;
+
+/** Okno štátu bez slotov. {@code state} je {@code null} pri zakladaní; akcie vykoná {@link GovService}. */
+public class GovMenu extends AbstractContainerMenu {
+    /** Okno politiky (strany, voľby, vláda, zákony, občania) namiesto správy štátu. */
+    private final boolean politics;
+    private Place place = Place.DESK;
+    private @Nullable UUID state;
+    private @Nullable BlockPos pos;
+    private @Nullable GovView view;
+    private String message = "";
+    private boolean ok;
+    private long sentDay = -1;
+
+    public GovMenu(int containerId, boolean politics) {
+        super(politics ? GovContent.POLITICS.get() : GovContent.MENU.get(), containerId);
+        this.politics = politics;
+    }
+
+    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos) { return of(containerId, place, state, pos, false); }
+
+    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos, boolean politics) {
+        GovMenu m = new GovMenu(containerId, politics);
+        m.place = place;
+        m.state = state;
+        m.pos = pos;
+        return m;
+    }
+
+    public static void open(ServerPlayer sp, Place place, @Nullable UUID state, @Nullable BlockPos pos, boolean politics) {
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> of(id, place, state, pos, politics),
+                Component.translatable("container.realms_governance." + (politics ? "ballot" : place.name().toLowerCase(java.util.Locale.ROOT)))));
+        if (sp.containerMenu instanceof GovMenu m) m.send(sp);
+    }
+
+    public Place place() { return place; }
+    public @Nullable UUID state() { return state; }
+    public @Nullable BlockPos pos() { return pos; }
+    public void founded(UUID id) { state = id; }
+
+    public @Nullable GovView view() { return view; }
+    public void setView(GovView view) { this.view = view; }
+
+    /** Výsledok poslednej akcie pre riadok so správou. */
+    public void say(String key, boolean ok) {
+        message = key;
+        this.ok = ok;
+    }
+
+    public void handle(ServerPlayer sp, GovNetwork.Request r) {
+        GovNetwork.Action[] actions = GovNetwork.Action.values();
+        if (!stillValid(sp) || r.action() < 0 || r.action() >= actions.length) return;
+        if (actions[r.action()] == GovNetwork.Action.SWITCH) {
+            if (state != null) open(sp, place, state, pos, !politics);
+            return;
+        }
+        GovService.handle(sp, this, actions[r.action()], r);
+        send(sp);
+    }
+
+    public void send(ServerPlayer sp) {
+        sentDay = GovService.day(sp.level().getServer());
+        if (sp.connection == null || !sp.connection.hasChannel(GovNetwork.Snapshot.TYPE)) return;
+        GovView v = GovService.view(sp, this);
+        v.message = message;
+        v.ok = ok;
+        PacketDistributor.sendToPlayer(sp, new GovNetwork.Snapshot(containerId, GovNetwork.GSON.toJson(v)));
+    }
+
+    /** Nový deň mohol rozhodnúť návrh. */
+    public void refresh(ServerPlayer sp) {
+        if (sentDay == GovService.day(sp.level().getServer())) return;
+        message = "";
+        send(sp);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return pos == null || player.level().getBlockState(pos).getBlock() instanceof GovBlock && player.isWithinBlockInteractionRange(pos, 4.0);
+    }
+}
