@@ -35,7 +35,9 @@ public final class PowerConfig {
     private PowerConfig() {
     }
 
-    public static PowerRules rules() {
+    public static PowerRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static PowerRules rulesRaw() {
         if (!SPEC.isLoaded()) return PowerRules.DEFAULTS;
         return new PowerRules(ISSUE.get(), CITY.get(), PEOPLE.get(), PAPER.get(), READER.get(), LICENSE.get(), REACH.get(), ADVERT.get(), MOVE.get(), OFFER.get(), OFFER_DAYS.get(),
                 SPEND.get(), CASH_CAP.get());

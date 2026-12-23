@@ -43,6 +43,7 @@ class RestartTest {
             a.nextDay();
             b.nextDay();
             Map<String, Long> x = balances(a), y = balances(b);
+            sameNewFirms(x, y);
             if (!x.equals(y)) {
                 StringBuilder sb = new StringBuilder("deň po načítaní " + (d + 1) + ":");
                 int n = 0;
@@ -52,5 +53,20 @@ class RestartTest {
             }
         }
         assertTrue(b.violations().isEmpty(), b.violations().toString());
+    }
+
+    /** Firma NPC založená po načítaní dostane v každom svete iné náhodné číslo; porovnáva sa preto podľa zostatku. */
+    private static void sameNewFirms(Map<String, Long> x, Map<String, Long> y) {
+        java.util.List<String> onlyX = new java.util.ArrayList<>(), onlyY = new java.util.ArrayList<>();
+        for (String k : x.keySet()) if (k.startsWith("company:") && !y.containsKey(k)) onlyX.add(k);
+        for (String k : y.keySet()) if (k.startsWith("company:") && !x.containsKey(k)) onlyY.add(k);
+        rename(x, onlyX);
+        rename(y, onlyY);
+    }
+
+    private static void rename(Map<String, Long> m, java.util.List<String> keys) {
+        keys.sort(java.util.Comparator.comparing((String k) -> m.get(k)).thenComparing(k -> k));
+        int n = 0;
+        for (String k : keys) m.put("company:new" + n++, m.remove(k));
     }
 }

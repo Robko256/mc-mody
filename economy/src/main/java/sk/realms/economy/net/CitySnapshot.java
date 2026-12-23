@@ -13,14 +13,14 @@ import sk.realms.economy.RealmsEconomy;
  * Len to, čo by videl obyvateľ alebo investor; klient nič nepočíta.
  */
 public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, List<BankRow> banks, List<FirmRow> firms,
-                           int founded, int bankrupt) implements CustomPacketPayload {
+                           int founded, int bankrupt, long baseWage, int unemploymentBps, int students) implements CustomPacketPayload {
 
     /** Deň grafu: zamestnanosť (bázické body), peniaze domácností, naplnenie potrieb. */
     public record Day(long day, int employmentBps, long money, int fulfilledBps) {
     }
 
-    /** Trieda domácností spolu (4 povahy). */
-    public record ClassRow(int households, int employed, long money, long spending, long income, int fulfilledBps) {
+    /** Domácnosti jedného stupňa vzdelania spolu (4 povahy); {@code wage} je bežná denná mzda stupňa v meste. */
+    public record ClassRow(int households, int employed, long money, long spending, long income, int fulfilledBps, long wage) {
     }
 
     public record BankRow(String nameKey, long deposits, int shareBps, int rateBps, int network, int reputation, long capital) {
@@ -50,6 +50,7 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
             buf.writeVarLong(c.spending());
             buf.writeVarLong(c.income());
             buf.writeVarInt(c.fulfilledBps());
+            buf.writeVarLong(c.wage());
         }
         buf.writeVarInt(s.banks.size());
         for (BankRow b : s.banks) {
@@ -76,6 +77,9 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
         }
         buf.writeVarInt(s.founded);
         buf.writeVarInt(s.bankrupt);
+        buf.writeVarLong(s.baseWage);
+        buf.writeVarInt(s.unemploymentBps);
+        buf.writeVarInt(s.students);
     }
 
     private static CitySnapshot read(RegistryFriendlyByteBuf buf) {
@@ -86,7 +90,7 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
         }
         List<ClassRow> classes = new ArrayList<>();
         for (int i = Math.min(8, buf.readVarInt()); i > 0; i--) {
-            classes.add(new ClassRow(buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt()));
+            classes.add(new ClassRow(buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarLong()));
         }
         List<BankRow> banks = new ArrayList<>();
         for (int i = Math.min(16, buf.readVarInt()); i > 0; i--) {
@@ -97,7 +101,7 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
             firms.add(new FirmRow(buf.readUtf(), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(),
                     buf.readLong(), buf.readLong(), buf.readUtf(), buf.readBoolean()));
         }
-        return new CitySnapshot(day, history, classes, banks, firms, buf.readVarInt(), buf.readVarInt());
+        return new CitySnapshot(day, history, classes, banks, firms, buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt());
     }
 
     @Override

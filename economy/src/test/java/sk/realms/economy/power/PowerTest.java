@@ -168,7 +168,8 @@ class PowerTest {
         assertTrue(s.seal.event(ctx(), s, "op", SealBook.Event.DROUGHT, 3, "", true).ok());
         NewsDesk.gather(s.press, ctx(), s);
         assertTrue(s.press.available(ctx(), p).stream().anyMatch(x -> x.type.equals("event.drought")));
-        assertTrue(s.press.available(ctx(), s.press.city()).stream().noneMatch(x -> x.type.equals("event.drought")), "Mesto to vie až v ten deň");
+        // Staršie sucho (z bežného diania) mesto poznať môže; ide o to, ktoré sa ešte len chystá.
+        assertTrue(s.press.available(ctx(), s.press.city()).stream().noneMatch(x -> x.type.equals("event.drought") && x.publicDay > ctx().day()), "Mesto to vie až v ten deň");
     }
 
     @Test

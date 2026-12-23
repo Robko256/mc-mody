@@ -75,7 +75,7 @@ public final class CompanyGameTests {
 
     private static Company found(GameTestHelper helper, ServerPlayer owner, CompanyMenu menu, String name, long capital) {
         menu.handle(owner, new CompanyRequest(menu.containerId, CompanyRequest.FOUND, name, CompanyType.WORKSHOP.ordinal(),
-                LegalForm.LLC.ordinal(), capital));
+                LegalForm.LLC.ordinal(), capital * 3));
         Company c = CompanyService.companiesOf(owner).stream().filter(x -> x.name().equals(name)).findFirst().orElse(null);
         helper.assertTrue(c != null, "Firma " + name + " nevznikla");
         return c;
@@ -94,18 +94,18 @@ public final class CompanyGameTests {
                 LegalForm.LLC.ordinal(), 5_000));
         helper.assertTrue(CompanyService.companiesOf(owner).size() == 1, "Dvojklik založil druhú firmu");
         long fee = state(helper).companies().rules().registryFee();
-        helper.assertTrue(EconomyService.account(owner).balance() == before - 5_000 - fee, "Z účtu odišla iná suma");
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000, "Imanie nie je na účte firmy");
+        helper.assertTrue(EconomyService.account(owner).balance() == before - 15_000 - fee, "Z účtu odišla iná suma");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 15_000, "Imanie nie je na účte firmy");
 
         CompanySnapshot snap = menu.buildSnapshot(owner);
         helper.assertTrue(snap.detail() != null && snap.detail().id().equals(c.id()), "Karta firmy chýba po založení");
         menu.handle(owner, new CompanyRequest(menu.containerId, CompanyRequest.WITHDRAW, "", 0, 0, 2_000));
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 3_000, "Výber z firmy nesedí");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 13_000, "Výber z firmy nesedí");
 
         CompanyMenu foreign = new CompanyMenu(2, stranger.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
         foreign.handle(stranger, new CompanyRequest(2, CompanyRequest.SELECT, c.id(), 0, 0, 0));
         foreign.handle(stranger, new CompanyRequest(2, CompanyRequest.WITHDRAW, "", 0, 0, 1_000));
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 3_000, "Cudzí hráč vybral peniaze firmy");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 13_000, "Cudzí hráč vybral peniaze firmy");
         helper.assertTrue(foreign.buildSnapshot(stranger).detail() == null, "Cudzí hráč vidí kartu firmy");
         helper.assertTrue(state(helper).ledger().checksum() == 0, "Kniha nesedí");
         helper.succeed();
@@ -126,7 +126,7 @@ public final class CompanyGameTests {
         }
         helper.assertTrue(data != null, "Terminál firmy chýba");
         long fee = sk.realms.economy.config.EconomyConfig.bankRules().terminalFee();
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000 - fee, "Poplatok za terminál neplatila firma");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 15_000 - fee, "Poplatok za terminál neplatila firma");
 
         helper.setBlock(new BlockPos(1, 0, 0), EconomyContent.BANK_COUNTER.get());
         new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(),
@@ -142,7 +142,7 @@ public final class CompanyGameTests {
         pay.buildSnapshot(customer);
         helper.assertTrue(pay.clickMenuButton(customer, TerminalMenu.BUTTON_PAY), "Platba zlyhala");
         long paymentFee = sk.realms.economy.config.EconomyConfig.bankRules().paymentFee(100);
-        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 5_000 - fee + 100 - paymentFee, "Platba neprišla firme");
+        helper.assertTrue(state(helper).ledger().balance(c.accountId()) == 15_000 - fee + 100 - paymentFee, "Platba neprišla firme");
         helper.assertTrue(EconomyService.account(owner).balance() == ownerBalance, "Platba išla hráčovi namiesto firmy");
         long day = EconomyService.day(helper.getLevel().getServer());
         helper.assertTrue(state(helper).companies().currentPeriod(c.id(), day).revenue() == 100, "Tržba sa nezapísala do výsledku");
@@ -173,20 +173,20 @@ public final class CompanyGameTests {
     /** Mzdy každý deň z účtu firmy, výsledok za obdobie, zatvorenie vráti zostatok. */
     static void wagesAndClose(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
-        earn(owner, 100_000);
+        earn(owner, 300_000);
         CompanyMenu menu = registry(helper, owner, 1);
         Company c = found(helper, owner, menu, "Statok Test", 50_000);
-        menu.handle(owner, new CompanyRequest(1, CompanyRequest.NPC_WORKERS, "", 3, 0, 80));
+        menu.handle(owner, new CompanyRequest(1, CompanyRequest.NPC_WORKERS, "", 3, 0, 240));
         helper.assertTrue(state(helper).companies().employees(c.id()).size() == 1, "NPC pracovníci nenastúpili");
         EconomyState state = state(helper);
         long start = state.lastProcessedDay();
-        long household0 = state.ledger().balance(CompanyService.NPC_WORKERS_ACCOUNT);
+        long household0 = state.ledger().balance(CompanyService.workersAccount(0));
         int period = state.companies().rules().periodDays();
         // Stav je spoločný pre všetky testy: iný test ho mohol posunúť pred deň servera, v ktorom firma vznikla.
         // Výplata preto príde v prvý spracovaný deň po uplynutí obdobia a pokrýva všetky dni od založenia.
         long payday = Math.max(start + 1, c.foundedDay() + period);
         for (long d = start + 1; d <= payday; d++) state.advanceTo(d, period);
-        helper.assertTrue(state.ledger().balance(CompanyService.NPC_WORKERS_ACCOUNT) - household0 == 240L * (payday - c.foundedDay()), "Mzdy NPC nesedia");
+        helper.assertTrue(state.ledger().balance(CompanyService.workersAccount(0)) - household0 == 720L * (payday - c.foundedDay()), "Mzdy NPC nesedia");
         helper.assertTrue(state.companies().lastReport(c.id()).isPresent(), "Výsledok za obdobie nevznikol");
         long rest = state.ledger().balance(c.accountId());
         long before = EconomyService.account(owner).balance();

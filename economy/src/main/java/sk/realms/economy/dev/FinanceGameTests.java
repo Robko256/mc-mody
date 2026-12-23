@@ -213,7 +213,7 @@ public final class FinanceGameTests {
 
     private static Company found(GameTestHelper helper, ServerPlayer p, String name, CompanyType type, LegalForm form, long capital) {
         String account = EconomyService.account(p).id();
-        var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, form, OwnerKind.PLAYER, p.getUUID().toString(), account, capital,
+        var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, form, OwnerKind.PLAYER, p.getUUID().toString(), account, capital * 3,
                 "city", "city", "finance-gt-" + name + p.getUUID()), EconomyService.day(server(helper)), 0);
         if (r.company() == null) throw helper.assertionException("Firma " + name + " nevznikla: " + r.refusal());
         return r.company();

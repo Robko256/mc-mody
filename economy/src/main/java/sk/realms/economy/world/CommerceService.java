@@ -395,7 +395,7 @@ public final class CommerceService {
         v.books = new CommerceSnapshot.Books(s.lastDay, s.revenue, s.materialsCost, s.refillCost, s.wages, s.running, s.profit(), s.soldItems, visitors, Math.max(0, visitors - bought),
                 s.leftPrice, s.leftStock, pct, list(ShopBook.traits(c.npcRules(), rules, c.companies(), s).values()),
                 list(ShopBook.others(c.npc().activeFirms(), ShopBook.sectors(co.type()), st.port(() -> c, rules))), (int) Math.round(s.nameChange * 10_000),
-                List.copyOf(s.profits), s.materials, s.equipment, s.advert, ShopBook.workers(c.companies(), s.company), ShopBook.serves(rules, c.companies(), s), s.places.size(),
+                List.copyOf(s.profits), s.materials, s.equipment, s.advert, ShopBook.workers(c.companies(), s.company), ShopBook.serves(rules, c.npcRules(), c.companies(), s), s.places.size(),
                 c.ledger().balance(co.accountId()), s.equipment < rules.equipmentCost().size() ? rules.equipmentCost().get(s.equipment) : 0);
         for (ShopProduct x : rules.products()) {
             if (!ShopBook.sells(co.type(), x)) continue;

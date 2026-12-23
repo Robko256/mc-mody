@@ -54,4 +54,18 @@ class CompanyModelTest {
         assertEquals(500, r.profit());
         assertEquals(5_000, r.marginBps());
     }
+
+    @org.junit.jupiter.api.Test
+    void financialCapitalFollowsTheSizeOfTheCity() {
+        CompanyRules small = CompanyRules.DEFAULTS.forCity(200_000, 2_500, 800, 400, 1_000);
+        CompanyRules rich = CompanyRules.DEFAULTS.forCity(2_000_000, 2_500, 800, 400, 1_000);
+        org.junit.jupiter.api.Assertions.assertEquals(50_000, small.minCapital(CompanyType.BANK, LegalForm.JOINT_STOCK));
+        org.junit.jupiter.api.Assertions.assertEquals(500_000, rich.minCapital(CompanyType.BANK, LegalForm.JOINT_STOCK));
+        org.junit.jupiter.api.Assertions.assertEquals(5_000 + small.registryFee(), small.foundingFees(CompanyType.BANK));
+        // Poisťovňa ani investičná spoločnosť nikdy nestoja menej než obyčajná a.s.
+        org.junit.jupiter.api.Assertions.assertEquals(25_000, small.minCapital(CompanyType.INSURANCE, LegalForm.JOINT_STOCK));
+        org.junit.jupiter.api.Assertions.assertEquals(80_000, rich.minCapital(CompanyType.INVESTMENT_COMPANY, LegalForm.JOINT_STOCK));
+        // Nula vypne prepočet: platia pevné sumy.
+        org.junit.jupiter.api.Assertions.assertEquals(CompanyRules.DEFAULTS, CompanyRules.DEFAULTS.forCity(1, 0, 0, 0, 1_000));
+    }
 }

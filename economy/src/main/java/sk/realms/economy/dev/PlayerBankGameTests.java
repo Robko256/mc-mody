@@ -59,9 +59,11 @@ public final class PlayerBankGameTests {
         EconomyState state = EconomyService.state(helper.getLevel().getServer());
         Account acc = EconomyService.account(player);
         long day = EconomyService.day(helper.getLevel().getServer());
-        state.ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, acc.id(), 700_000)), "test", null, day, 0);
+        // Imanie banky sa odvíja od úspor domácností mesta, ktoré iné testy v spoločnom svete menia.
+        long capital = Math.max(600_000, state.companies().rules().minCapitalFull());
+        state.ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, acc.id(), capital + 100_000)), "test", null, day, 0);
         CompanyResult r = state.companies().found(new FoundingRequest(name, CompanyType.BANK, LegalForm.JOINT_STOCK, OwnerKind.PLAYER,
-                player.getUUID().toString(), acc.id(), 600_000, "city", "city", "gt-" + name), day, 0);
+                player.getUUID().toString(), acc.id(), capital, "city", "city", "gt-" + name), day, 0);
         helper.assertTrue(r.ok(), "Založenie banky zlyhalo: " + r.refusal());
         NpcBank bank = PlayerBankService.ownedBy(player);
         helper.assertTrue(bank != null, "Banka sa nezaradila medzi banky mesta");

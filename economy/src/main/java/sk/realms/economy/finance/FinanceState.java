@@ -39,14 +39,14 @@ public final class FinanceState {
     }
 
     /** Zásoba, ktorú si trh burzy nechá na výkup akcií; zvyšok patrí domácnostiam. */
-    static final long MARKET_RESERVE = 25_000;
+    static final long MARKET_RESERVE = 75_000;
 
     /**
      * Trh burzy drží akcie NPC firiem a dividendy z nich sa na jeho účte len hromadili, takže mesto pomaly chudobnelo
      * (24 000 € za 28 dní). Raz za 7 dní preto prebytok dostanú domácnosti podľa toho, koľko majú.
      */
     private static void recirculate(Ctx c) {
-        long extra = c.ledger().balance(InvestMarket.MARKET_ACCOUNT) - MARKET_RESERVE;
+        long extra = c.ledger().balance(InvestMarket.MARKET_ACCOUNT) - sk.realms.economy.core.PriceLevel.live(MARKET_RESERVE);
         long money = c.npc().householdMoney(c.ledger());
         if (extra <= 0 || money <= 0) return;
         for (HouseholdGroup g : c.npc().groups()) {

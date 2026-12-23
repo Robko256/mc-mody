@@ -20,7 +20,7 @@ import sk.realms.economy.finance.Finance.Result;
 public final class TradeBook {
     public static final int BANK_FEE_BPS = 100;
     public static final int PREPAID_PCT = 95;
-    static final String CARRIERS = "household:city:poor_cautious";
+    static final String CARRIERS = "household:city:none_cautious";
 
     /** Mestá: cena voči bežnej cene doma v % (poradie ako {@link MarketGood#DEFAULTS}). */
     public enum City {
@@ -121,7 +121,7 @@ public final class TradeBook {
         double f = city.pct(good) / 100.0 * (1 + drift.getOrDefault(key(city, good), 0.0));
         for (News n : news) if (n.city == city.ordinal() && n.good.equals(good)) f *= n.pct / 100.0;
         // Obchodná bilancia: komu mesto dlhuje veľa, od toho kupuje lacnejšie.
-        double balance = -c.ledger().balance(city.account()) / 400_000.0;
+        double balance = -c.ledger().balance(city.account()) / 1_200_000.0;
         return f * (1 - Math.max(-0.25, Math.min(0.25, balance)));
     }
 
@@ -177,7 +177,7 @@ public final class TradeBook {
         c.ledger().openCreditAccount(city.account(), "", "trade." + city.name().toLowerCase(java.util.Locale.ROOT), c.day());
         if (export && prepaid) c.pay(TxType.FOREIGN_TRADE, city.account(), co.accountId(), q.goods(), good + " x" + units);
         if (!export) c.pay(TxType.FOREIGN_TRADE, co.accountId(), city.account(), q.goods(), good + " x" + units);
-        c.ledger().openAccount(CARRIERS, sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "household.city.poor_cautious", c.day());
+        c.ledger().openAccount(CARRIERS, sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "household.city.none_cautious", c.day());
         c.pay(TxType.FREIGHT, co.accountId(), CARRIERS, q.freight(), city.name());
         if (toll > 0) roads().used(city, co.accountId(), toll);
         InsuranceBook.ensureAccounts(c);

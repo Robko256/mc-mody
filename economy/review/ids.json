@@ -302,6 +302,14 @@
     {
       "id": "F",
       "name": "Správa o výsledku"
+    },
+    {
+      "id": "G",
+      "name": "Moje fondy / Emisie dlhopisov: provízia, najhoršia známka, dobré meno a zariadené emisie"
+    },
+    {
+      "id": "H",
+      "name": "Moje fondy / Pobočky a peniaze: cudzie mestá, vklady odtiaľ, voľné peniaze spoločnosti"
     }
   ],
   "mechanic:exchange": "EC-M07",

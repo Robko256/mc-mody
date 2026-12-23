@@ -23,7 +23,7 @@ public enum CompanyFlow {
     public static CompanyFlow classify(TxType type, boolean incoming) {
         return switch (type) {
             case COMPANY_CAPITAL, COMPANY_WITHDRAWAL, DIVIDEND, OPERATOR -> OWNER;
-            case SHARE_TRADE, LISTING_FEE, CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT, INTERBANK, BOND_ISSUE, BOND_REPAY, CONSTRUCTION -> FINANCING;
+            case SHARE_TRADE, LISTING_FEE, CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT, INTERBANK, BOND_ISSUE, BOND_REPAY, CONSTRUCTION, OWN_FUND -> FINANCING;
             case WAGE -> incoming ? REVENUE : WAGES;
             default -> incoming ? REVENUE : COSTS;
         };

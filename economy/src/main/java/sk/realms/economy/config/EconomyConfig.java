@@ -55,6 +55,7 @@ public final class EconomyConfig {
     public static final ModConfigSpec.LongValue CO_MIN_LIGHT;
     public static final ModConfigSpec.LongValue CO_MIN_FULL;
     private static final ModConfigSpec.LongValue CO_MIN_INSURER;
+    private static final ModConfigSpec.IntValue CO_SCALE_BANK, CO_SCALE_INSURER, CO_SCALE_INVEST, CO_SCALE_LICENSE;
     private static final ModConfigSpec.LongValue CO_INSURER_FEE;
     public static final ModConfigSpec.LongValue CO_REGISTRY_FEE;
     public static final ModConfigSpec.LongValue CO_LIGHT_FEE;
@@ -131,6 +132,10 @@ public final class EconomyConfig {
         CO_MIN_JSC = b.comment("Minimálne imanie a.s.").defineInRange("min_capital_joint_stock", c.minCapitalJointStock(), 0, 100_000_000L);
         CO_MIN_LIGHT = b.comment("Minimálne imanie firmy s ľahkou licenciou.").defineInRange("min_capital_light_license", c.minCapitalLight(), 0, 100_000_000L);
         CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
+        CO_SCALE_BANK = b.comment("Imanie banky ako podiel z úspor domácností mesta (100 = 1 %; 0 = pevná suma min_capital_full).").defineInRange("bank_capital_city_bps", 1_200, 0, 10_000);
+        CO_SCALE_INSURER = b.comment("Imanie poisťovne ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("insurer_capital_city_bps", 500, 0, 10_000);
+        CO_SCALE_INVEST = b.comment("Imanie investičnej spoločnosti ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("investment_capital_city_bps", 300, 0, 10_000);
+        CO_SCALE_LICENSE = b.comment("Licencia finančnej firmy ako podiel z jej imania (100 = 1 %).").defineInRange("license_capital_bps", 1_000, 0, 10_000);
         CO_MIN_INSURER = b.comment("Minimálne imanie poisťovne.").defineInRange("min_capital_insurer", c.minCapitalInsurer(), 0, 1_000_000_000L);
         CO_INSURER_FEE = b.comment("Licencia poisťovne.").defineInRange("insurer_license_fee", c.insurerLicenseFee(), 0, 10_000_000L);
         CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
@@ -177,20 +182,28 @@ public final class EconomyConfig {
         for (Map.Entry<String, RuleValues> e : BUYBACK.entrySet()) {
             RuleValues v = e.getValue();
             BuybackRule d = v.defaults();
-            out.put(e.getKey(), SPEC.isLoaded()
+            BuybackRule raw = SPEC.isLoaded()
                     ? new BuybackRule(d.material(), v.base().get(), v.floor().get(), v.limit().get(), v.decay().get())
-                    : d);
+                    : d;
+            // Výkupná cena sleduje mzdy mesta, inak by prvé peniaze nového hráča stratili hodnotu oproti všetkému ostatnému.
+            int level = sk.realms.economy.core.PriceLevel.bps();
+            out.put(e.getKey(), new BuybackRule(raw.material(), sk.realms.economy.core.PriceLevel.scale(raw.basePrice(), level),
+                    sk.realms.economy.core.PriceLevel.scale(raw.floorPrice(), level), raw.weeklyLimit(), raw.decayBasisPoints()));
         }
         return out;
     }
 
-    public static BankRules bankRules() {
+    public static BankRules bankRules() { return bankRulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static BankRules bankRulesRaw() {
         if (!SPEC.isLoaded()) return BankRules.DEFAULTS;
         return new BankRules(CARD_FEE.get(), TERMINAL_FEE.get(), PAYMENT_FEE_BPS.get(), ATM_DAILY_LIMIT.get(), INSTANT_LIMIT.get(),
                 VAULT_TARGET.get(), ORDER_DELAY_DAYS.get());
     }
 
-    public static MarketRules marketRules() {
+    public static MarketRules marketRules() { return marketRulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static MarketRules marketRulesRaw() {
         if (!SPEC.isLoaded()) return Tuning.market(MarketRules.DEFAULTS);
         MarketRules d = MarketRules.DEFAULTS;
         return Tuning.market(new MarketRules(MarketGood.parseAll(MARKET_GOODS.get()), MARKET_SPREAD_BPS.get(), MARKET_ELASTICITY.get(), MARKET_MIN_FACTOR.get(),
@@ -203,7 +216,15 @@ public final class EconomyConfig {
         return new RateRules(INFLATION_TARGET_BPS.get(), RATE_STEP_BPS.get(), RATE_MIN_BPS.get(), RATE_MAX_BPS.get());
     }
 
-    public static CompanyRules companyRules() {
+    /** Pravidlá firiem pre mesto, ktorého domácnosti majú úspory {@code cityMoney} eur (imanie finančných firiem rastie s mestom). */
+    public static CompanyRules companyRules(long cityMoney) {
+        if (!SPEC.isLoaded()) return companyRules().forCity(cityMoney, 1_200, 500, 300, 1_000);
+        return companyRules().forCity(cityMoney, CO_SCALE_BANK.get(), CO_SCALE_INSURER.get(), CO_SCALE_INVEST.get(), CO_SCALE_LICENSE.get());
+    }
+
+    public static CompanyRules companyRules() { return companyRulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static CompanyRules companyRulesRaw() {
         if (!SPEC.isLoaded()) return CompanyRules.DEFAULTS;
         return new CompanyRules(CO_MIN_SOLE.get(), CO_MIN_SINGLE_LLC.get(), CO_MIN_LLC.get(), CO_MIN_JSC.get(), CO_MIN_LIGHT.get(),
                 CO_MIN_FULL.get(), Tuning.get("city.registry", CO_REGISTRY_FEE.get()), CO_LIGHT_FEE.get(), CO_FULL_FEE.get(),

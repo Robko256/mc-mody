@@ -104,7 +104,7 @@ public final class EconomyService {
         CapitalService.wire(server);
         boolean newDay = data.state().lastProcessedDay() < day;
         if (newDay) {
-            data.state().companies().setRules(EconomyConfig.companyRules());
+            data.state().companies().setRules(EconomyConfig.companyRules(data.state().ledger().householdMoney()));
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules(), EconomyConfig.marketRules(), EconomyConfig.rateRules());
             data.setDirty();
         }

@@ -31,7 +31,7 @@ public final class FundBook {
     public static final int WINDOW = 7;
     /** Poplatok za výber mimo okna (hedge) a z rozostavaného projektu. */
     public static final int HEDGE_FEE = 1_000, INFRA_FEE = 1_500;
-    public static final long MAX_ASSETS = 500_000;
+    public static final long MAX_ASSETS = 1_500_000;
 
     public static final class Holder {
         public long units;
@@ -219,7 +219,12 @@ public final class FundBook {
 
     void onNewDay(Ctx c, CapitalRules r, CapitalState s) {
         for (BigFund f : funds) {
-            if (f.closed) continue;
+            if (f.closed) {
+                // Peniaze, ktoré dorazia po rozpustení (vymožený úver), patria podielnikom.
+                long late = Capital.balance(c, f.account());
+                if (late > 0) distribute(c, f, late);
+                continue;
+            }
             if (!Capital.active(c, f.company) && f.kind != Kind.INFRA && f.ends != c.day()) f.ends = c.day(); // zrušená spoločnosť: fond sa rozpustí
             if (accepts(r, s, f, c.day())) clients(c, r, s, f);
             if (c.day() % 7 == 0) {
@@ -234,7 +239,7 @@ public final class FundBook {
 
     /** Domácnosti vkladajú podľa dôvery v spoločnosť a povahy; do private equity aj strední a chudobní. */
     private void clients(Ctx c, CapitalRules r, CapitalState s, BigFund f) {
-        long room = f.kind == Kind.INFRA ? s.infra.missing(c, f) : MAX_ASSETS - book(c, s, f);
+        long room = f.kind == Kind.INFRA ? s.infra.missing(c, f) : sk.realms.economy.core.PriceLevel.live(MAX_ASSETS) - book(c, s, f);
         for (HouseholdGroup g : c.npc().groups()) {
             if (f.kind != Kind.EQUITY && g.householdClass() != HouseholdClass.RICH) continue;
             if (room <= 0) return;

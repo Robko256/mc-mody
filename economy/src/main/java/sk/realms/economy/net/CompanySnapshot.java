@@ -26,7 +26,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
     public record Line(long day, int type, long net) {
     }
 
-    public record Employee(String id, String name, boolean npc, int headcount, long wage) {
+    public record Employee(String id, String name, boolean npc, int headcount, long wage, int level) {
     }
 
     /** Karta vybranej firmy. {@code last} je null, kým neprebehlo prvé obdobie; {@code buildings} = stavby podniku, ktoré firme stoja. */
@@ -35,8 +35,8 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
                          List<Line> statement, int buildings) {
     }
 
-    /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná; investičná spoločnosť imanie, licencia; poisťovňa imanie, licencia. */
-    public static final int RULES = 13;
+    /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná; investičná spoločnosť imanie, licencia; poisťovňa imanie, licencia; bežná denná mzda 4 stupňov vzdelania; voľní ľudia 4 stupňov. */
+    public static final int RULES = 21;
     public static final int MAX_ROWS = 32;
     public static final int MAX_EMPLOYEES = 32;
     public static final int MAX_REGISTER = 200;
@@ -135,6 +135,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
                 buf.writeBoolean(e.npc);
                 buf.writeVarInt(e.headcount);
                 buf.writeVarLong(e.wage);
+                buf.writeVarInt(e.level + 1);
             }
             int lines = Math.min(d.statement.size(), MAX_LINES);
             buf.writeVarInt(lines);
@@ -189,7 +190,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             int emps = Math.min(buf.readVarInt(), MAX_EMPLOYEES);
             List<Employee> employees = new ArrayList<>(emps);
             for (int i = 0; i < emps; i++) {
-                employees.add(new Employee(buf.readUtf(64), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarLong()));
+                employees.add(new Employee(buf.readUtf(64), buf.readUtf(64), buf.readBoolean(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt() - 1));
             }
             int lines = Math.min(buf.readVarInt(), MAX_LINES);
             List<Line> statement = new ArrayList<>(lines);

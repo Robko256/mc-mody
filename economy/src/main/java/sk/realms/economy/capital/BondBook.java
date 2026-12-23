@@ -14,18 +14,19 @@ import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.CreditBook;
 import sk.realms.economy.finance.Finance.Ctx;
 import sk.realms.economy.invest.Fund;
-import sk.realms.economy.invest.FundType;
 import sk.realms.economy.npc.NpcFirm;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.power.Words;
 
-/** Dlhopisy firiem a mesta (docs/economy/35): pôžička priamo od ľudí. Úrok chodí raz za 28 dní, na konci sa vráti celá suma. */
+/** Dlhopisy firiem a mesta (docs/economy/35): pôžička priamo od ľudí. Úrok chodí raz za 7 dní, na konci sa vráti celá suma. */
 public final class BondBook {
     public static final int[] DAYS = {28, 56, 112}, RATES = {400, 600, 800};
-    public static final int PERIOD = 28, OFFER_DAYS = 7, GRACE = 3;
-    public static final long MIN = 1_000, STEP = 100;
+    public static final int PERIOD = 7, OFFER_DAYS = 7, GRACE = 3;
+    public static final long MIN = 3_000, STEP = 100;
     public static final int RUNNING = 0, PAID = 1, DEFAULT = 2;
     /** Úrok za 28 dní, pri ktorom investori firme s danou známkou požičajú; posledný je bez známky. */
+    /** Za koľko dní je {@code rateBps}; vypláca sa z neho pomerná časť každých {@link #PERIOD} dní. */
+    public static final int RATE_DAYS = 28;
     static final int[] FAIR = {300, 450, 650, 1_000, 1_800, 800};
 
     public static final class Bond {
@@ -45,9 +46,14 @@ public final class BondBook {
         public Map<String, Long> holders = new LinkedHashMap<>();
         public int status = RUNNING;
         public long lateSince = -1;
+        /** Emisia cez investičnú spoločnosť: kto ju zariadil (prázdne = Mestská investičná), za akú províziu a koľko firma ešte neinvestovala. */
+        public boolean arranged;
+        public String arranger = "";
+        public int feeBps;
+        public long toSpend;
 
         public long left() { return holders.values().stream().mapToLong(Long::longValue).sum(); }
-        public long interest() { return left() * rateBps / 10_000; }
+        public long interest() { return left() * rateBps * PERIOD / RATE_DAYS / 10_000; }
         /** Čo je ešte voľné pre ďalších investorov. */
         public long free(long day) { return status == RUNNING && lateSince < 0 && day < issued + OFFER_DAYS ? asked - raised : 0; }
     }
@@ -71,7 +77,7 @@ public final class BondBook {
     /** Koľko firma unesie: peniaze na účte a štyri týždne tržieb. */
     static long cover(Ctx c, String account) {
         long money = Capital.balance(c, account);
-        if (!account.startsWith(Company.ACCOUNT_PREFIX)) return Math.max(money, 60_000);
+        if (!account.startsWith(Company.ACCOUNT_PREFIX)) return Math.max(money, 180_000);
         String id = account.substring(Company.ACCOUNT_PREFIX.length());
         long revenue = c.companies().lastReport(id).map(r -> r.revenue()).orElse(0L);
         for (NpcFirm f : c.npc().firms()) if (f.accountId().equals(account)) revenue = f.lastWeekRevenue();
@@ -98,8 +104,7 @@ public final class BondBook {
             homes += x;
         }
         for (Fund f : c.invest().funds.values()) {
-            if (f.type != FundType.BOND && f.type != FundType.MIXED) continue;
-            long x = down(Capital.balance(c, f.accountId()) * 0.10 * want);
+            long x = down(Math.min(EmissionDesk.room(c, r, f), Capital.balance(c, f.accountId()) * 0.10 * want));
             if (x > 0) parts.put(f.accountId(), x);
             funds += x;
         }
@@ -143,7 +148,7 @@ public final class BondBook {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!may(co)) return Result.no(Refusal.WRONG_COMPANY);
-        if (amount < MIN || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
+        if (amount < sk.realms.economy.core.PriceLevel.live(MIN) || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
         if (bonds.stream().anyMatch(b -> b.issuer.equals(co.accountId()) && (b.status == DEFAULT || b.lateSince >= 0))) return Result.no(Refusal.LOCKED);
         if (bonds.stream().filter(b -> b.issuer.equals(co.accountId()) && b.status == RUNNING).count() >= 3) return Result.no(Refusal.TOO_MANY);
         return issue(c, r, s, co.accountId(), Words.text(co.name()), s.audits.grade(co.accountId(), c.day()), amount, rateBps, days, false);
@@ -151,7 +156,7 @@ public final class BondBook {
 
     private Result issue(Ctx c, CapitalRules r, CapitalState s, String issuer, String word, int grade, long amount, int rateBps, int days, boolean keep) {
         Survey x = survey(c, r, s, issuer, grade, amount, rateBps, days);
-        if (x.total() < Math.min(MIN, amount) && !keep) return Result.no(Refusal.NO_INTEREST);
+        if (x.total() < Math.min(sk.realms.economy.core.PriceLevel.live(MIN), amount) && !keep) return Result.no(Refusal.NO_INTEREST);
         Bond b = new Bond();
         b.id = nextId++;
         b.issuer = issuer;
@@ -163,31 +168,35 @@ public final class BondBook {
         b.issued = c.day();
         b.due = c.day() + days;
         b.nextInterest = c.day() + PERIOD;
-        for (Map.Entry<String, Long> e : x.parts.entrySet()) lend(c, b, e.getKey(), e.getValue());
+        for (Map.Entry<String, Long> e : x.parts.entrySet()) lend(c, s, b, e.getKey(), e.getValue());
         bonds.add(b);
         Capital.news(c, "bond_issued", "exchange", 2, 0, word, Words.money(b.raised), Words.percent(rateBps));
         return Result.ok(b.raised);
     }
 
-    private static boolean lend(Ctx c, Bond b, String account, long amount) {
+    boolean lend(Ctx c, CapitalState s, Bond b, String account, long amount) {
         if (amount <= 0 || !c.pay(TxType.BOND_ISSUE, account, b.issuer, amount, "bond " + b.id)) return false;
         b.holders.merge(account, amount, Long::sum);
         b.raised += amount;
+        Fund f = fund(c, account);
+        if (f != null) f.lent += amount;
+        s.desk.commission(c, b, amount);
         return true;
     }
 
     /** Hráč si kúpi z voľnej časti. */
-    public Result buy(Ctx c, String account, long id, long amount) {
+    public Result buy(Ctx c, CapitalState s, String account, long id, long amount) {
         Bond b = get(id);
         if (b == null) return Result.no(Refusal.NOT_FOUND);
         if (amount < STEP) return Result.no(Refusal.AMOUNT);
         if (amount > b.free(c.day())) return Result.no(Refusal.LIMIT);
-        return lend(c, b, account, amount) ? Result.ok(amount) : Result.no(Refusal.FUNDS);
+        return lend(c, s, b, account, amount) ? Result.ok(amount) : Result.no(Refusal.FUNDS);
     }
 
     // ---------------------------------------------------------------- denná dávka
 
     void onNewDay(Ctx c, CapitalRules r, CapitalState s) {
+        s.desk.renew(c, r, s, bonds.stream().filter(b -> b.arranged && b.status == RUNNING && c.day() >= b.due).toList());
         for (Bond b : bonds) {
             if (b.status == PAID) continue;
             if (b.status == DEFAULT) {
@@ -196,30 +205,33 @@ public final class BondBook {
             }
             boolean end = c.day() >= b.due;
             if (!end && c.day() < b.nextInterest && b.lateSince < 0) continue;
-            long interest = b.interest(), need = interest + (end ? b.left() : 0);
+            long interest = c.day() >= b.nextInterest ? b.interest() : 0, need = interest + (end ? b.left() : 0);
             if (Capital.balance(c, b.issuer) < need) {
                 if (b.lateSince < 0) b.lateSince = c.day();
                 else if (c.day() - b.lateSince >= GRACE) fail(c, s, b);
                 continue;
             }
             b.lateSince = -1;
-            pay(c, b, interest, TxType.INTEREST);
-            b.nextInterest += PERIOD;
+            if (interest > 0) payInterest(c, b, interest);
             if (!end) continue;
             pay(c, b, b.left(), TxType.BOND_REPAY);
             b.status = PAID;
+            s.desk.finished(b, true);
         }
         bonds.removeIf(b -> b.status == PAID && b.due + 28 < c.day());
-        if (c.day() < 5) return;
-        boolean city = bonds.stream().anyMatch(b -> b.issuer.equals(c.cityTreasury()) && b.status == RUNNING);
-        if (!city && c.random().nextInt(12) == 0) issue(c, r, s, c.cityTreasury(), Words.key("capital.bond.city"), 0, 15_000 + c.random().nextInt(4) * 5_000, 400, 56, true);
-        if (c.random().nextInt(14) != 0 || bonds.stream().filter(b -> b.status == RUNNING).count() > 6) return;
-        List<NpcFirm> firms = c.npc().activeFirms().stream().filter(f -> f.distress() < 2 && debt(f.accountId()) == 0 && f.lastWeekRevenue() > 1_000).toList();
-        if (firms.isEmpty()) return;
-        NpcFirm f = firms.get(c.random().nextInt(firms.size()));
-        int grade = CreditBook.grade(f);
-        long amount = Capital.round(Math.min(20_000, f.lastWeekRevenue() * 1.5), 1_000);
-        issue(c, r, s, f.accountId(), Words.firm(f), grade, amount, grade <= 0 ? 400 : grade == 1 ? 600 : 800, c.random().nextBoolean() ? 28 : 56, true);
+        s.desk.onNewDay(c, r, s);
+    }
+
+    void payInterest(Ctx c, Bond b, long interest) {
+        pay(c, b, interest, TxType.INTEREST);
+        NpcFirm f = b.arranged ? EmissionDesk.firm(c, b.issuer) : null;
+        if (f != null) f.charge(interest);
+        b.nextInterest += PERIOD;
+    }
+
+    /** Bežný fond podľa účtu; {@code null} = domácnosť, hráč, magnát alebo veľký fond. */
+    static Fund fund(Ctx c, String account) {
+        return account.startsWith("fund:") ? c.invest().funds.get(account.substring(5)) : null;
     }
 
     private static void pay(Ctx c, Bond b, long amount, TxType type) {
@@ -228,14 +240,81 @@ public final class BondBook {
             long mine = e.getValue(), part = of <= 0 ? 0 : (long) ((double) left * mine / of);
             left -= part;
             of -= mine;
-            if (part > 0 && c.pay(type, b.issuer, e.getKey(), part, "bond " + b.id) && type == TxType.BOND_REPAY) e.setValue(mine - part);
+            if (part <= 0 || !c.pay(type, b.issuer, e.getKey(), part, "bond " + b.id)) continue;
+            if (type == TxType.BOND_REPAY) e.setValue(mine - part);
+            received(c, b, e.getKey(), part, type == TxType.BOND_REPAY);
         }
         b.holders.values().removeIf(v -> v <= 0);
     }
 
+    /** Fondu prišli peniaze: istina zníži požičané, úrok a to, čo sa vymohlo z odpísaného dlhopisu, je výnos podielnikov. */
+    private static void received(Ctx c, Bond b, String account, long amount, boolean principal) {
+        Fund f = fund(c, account);
+        if (f == null) return;
+        if (principal && b.status != DEFAULT) f.lent -= amount;
+        else c.invest().accrue(f, amount);
+    }
+
+    /** Dlhopis sa neplatí: fondy odpíšu, čo im ešte chýba, a podielnici o to prídu hneď. */
+    private static void writeOff(Ctx c, Bond b) {
+        for (Map.Entry<String, Long> e : b.holders.entrySet()) {
+            Fund f = fund(c, e.getKey());
+            if (f == null) continue;
+            f.lent -= e.getValue();
+            c.invest().accrue(f, -e.getValue());
+        }
+    }
+
+    // ---------------------------------------------------------------- NPC ekonomika
+
+    /** Čo o dlhopisoch potrebuje vedieť NPC ekonomika. */
+    sk.realms.economy.npc.BondPort port(java.util.function.Supplier<Ctx> ctx, CapitalState s) {
+        return new sk.realms.economy.npc.BondPort() {
+            @Override public Map<String, Long> debts() { return sum(b -> b.status == RUNNING ? b.left() : 0); }
+            @Override public Map<String, Long> unspent() { return sum(b -> b.status == RUNNING ? b.toSpend : 0); }
+            @Override public Map<String, Long> close(String account, long money) { return closing(ctx.get(), s, account, money); }
+        };
+    }
+
+    private Map<String, Long> sum(java.util.function.ToLongFunction<Bond> value) {
+        Map<String, Long> out = new java.util.HashMap<>();
+        for (Bond b : bonds) {
+            long v = value.applyAsLong(b);
+            if (v > 0) out.merge(b.issuer, v, Long::sum);
+        }
+        return out;
+    }
+
+    private Map<String, Long> closing(Ctx c, CapitalState s, String account, long money) {
+        Map<String, Long> out = new LinkedHashMap<>();
+        long of = debt(account), left = Math.min(money, of);
+        for (Bond b : bonds) {
+            if (b.status == PAID || !b.issuer.equals(account)) continue;
+            for (Map.Entry<String, Long> e : b.holders.entrySet()) {
+                long mine = e.getValue(), part = of <= 0 ? 0 : (long) ((double) left * mine / of);
+                left -= part;
+                of -= mine;
+                if (part <= 0) continue;
+                out.merge(e.getKey(), part, Long::sum);
+                e.setValue(mine - part);
+                received(c, b, e.getKey(), part, true);
+            }
+            if (b.status == RUNNING) {
+                writeOff(c, b);
+                b.status = DEFAULT;
+                s.desk.finished(b, false);
+                Capital.news(c, "bond_default", "exchange", 3, -1, b.word, Words.money(b.left()));
+            }
+            b.due = Math.min(b.due, c.day());
+        }
+        return out;
+    }
+
     /** Po troch dňoch bez peňazí: investori berú všetko, čo na účte je, a známka spadne. */
     private void fail(Ctx c, CapitalState s, Bond b) {
+        writeOff(c, b);
         b.status = DEFAULT;
+        s.desk.finished(b, false);
         s.audits.fall(c, b.issuer, b.word);
         if (b.issuer.startsWith(Company.ACCOUNT_PREFIX)) {
             CreditBook.Entry e = s.finance().credit.entries.computeIfAbsent(b.issuer, k -> new CreditBook.Entry());

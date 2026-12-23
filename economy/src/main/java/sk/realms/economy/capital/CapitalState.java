@@ -22,6 +22,7 @@ public final class CapitalState {
     public HedgeBook hedge = new HedgeBook();
     public InfraBook infra = new InfraBook();
     public BondBook bonds = new BondBook();
+    public EmissionDesk desk = new EmissionDesk();
     public LenderBook lender = new LenderBook();
     public BailiffBook bailiffs = new BailiffBook();
     public AuditBook audits = new AuditBook();
@@ -42,6 +43,8 @@ public final class CapitalState {
         f.trade.setRoads(infra.roads(c, this));
         f.credit.setBailiff((ctx, l, from, got) -> bailiffs.bankSale(ctx, r, l, from, got));
         f.holding.setAudited(id -> audits.fresh(id, c.get().day()));
+        Ctx now = c.get();
+        now.npc().setBonds(bonds.port(c, this), r.boostPct(), r.emissionDays());
         f.setDebts(id -> bonds.debt(Company.accountId(id)));
     }
 

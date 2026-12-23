@@ -95,8 +95,10 @@ public final class Numbers {
                     long sum = 0;
                     for (HouseholdGroup g : c.npc().groupsOf(k)) sum += Math.max(0, c.ledger().balance(g.accountId()));
                     out.add(num("money|" + k.name(), "money", w, Unit.EURO, sum, 0, MONEY, "people"));
-                    out.add(num("wage|" + k.ordinal(), "wage", w, Unit.EURO, c.npcRules().wage[k.ordinal()], 1, 100_000, "people"));
                 }
+                out.add(num("basewage|", "basewage", "", Unit.EURO, c.npc().baseWageEuro(), 1, 100_000, "people"));
+                out.add(num("school|", "school", "", Unit.PIECES, c.npc().school(), 0, 100, "people"));
+                out.add(num("university|", "university", "", Unit.PIECES, c.npc().university(), 0, 100, "people"));
                 out.add(num("invest|", "invest", "", Unit.PERCENT, c.investCtx().rules().npcInvestBps(), 0, 10_000, "people"));
             }
             case CITY -> {
@@ -123,7 +125,7 @@ public final class Numbers {
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
             case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis" -> Category.EXCHANGE;
-            case "money", "wage", "invest" -> Category.PEOPLE;
+            case "money", "basewage", "school", "university", "invest" -> Category.PEOPLE;
             default -> Category.CITY;
         };
     }
@@ -144,7 +146,6 @@ public final class Numbers {
             case "xfee" -> "exchange.fee";
             case "xevent" -> "exchange.event";
             case "xcrisis" -> "exchange.crisis";
-            case "wage" -> "people.wage." + s[1];
             case "invest" -> "people.invest";
             case "registry" -> "city.registry";
             default -> null;
@@ -176,6 +177,9 @@ public final class Numbers {
             case "firmprice" -> c.npc().setPrice(c.npc().firm(of), v * 100);
             case "share" -> share(c.invest().listings.get(of), v * 100);
             case "money" -> people(c, HouseholdClass.valueOf(of), v);
+            case "basewage" -> c.npc().setBaseWage(v);
+            case "school" -> c.npc().setSchool((int) v);
+            case "university" -> c.npc().setUniversity((int) v);
             case "auditor" -> all.capital().audits.names.put(of, (int) v);
             case "fundtrust" -> all.capital().funds.trust.put(of, (int) v);
             case "traffic" -> all.capital().infra.site(InfraBook.Project.valueOf(of)).traffic = v;

@@ -1,5 +1,7 @@
 package sk.realms.economy.core.company;
 
+import sk.realms.economy.core.PriceLevel;
+
 /**
  * Pravidlá registra firiem (serverový config, sekcia {@code companies}). Sumy v celých eurách.
  *
@@ -26,6 +28,16 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
                            long lightLicenseFee, long fullLicenseFee, long minCapitalInvestment, long investmentLicenseFee,
                            int unpaidPaydaysToQuit, int nameReserveDays,
                            int periodDays, boolean banksEnabled, long minCapitalInsurer, long insurerLicenseFee) {
+    /** Pravidlá pri inej cenovej hladine mesta: imania a poplatky sa prepočítajú, lehoty ostávajú. */
+    public CompanyRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> PriceLevel.scale(v, bps);
+        return new CompanyRules(f.applyAsLong(minCapitalSoleTrader), f.applyAsLong(minCapitalSingleLlc), f.applyAsLong(minCapitalLlc),
+                f.applyAsLong(minCapitalJointStock), f.applyAsLong(minCapitalLight), f.applyAsLong(minCapitalFull), f.applyAsLong(registryFee),
+                f.applyAsLong(lightLicenseFee), f.applyAsLong(fullLicenseFee), f.applyAsLong(minCapitalInvestment), f.applyAsLong(investmentLicenseFee),
+                unpaidPaydaysToQuit, nameReserveDays, periodDays, banksEnabled, f.applyAsLong(minCapitalInsurer), f.applyAsLong(insurerLicenseFee));
+    }
+
     public static final CompanyRules DEFAULTS = new CompanyRules(0, 5_000, 5_000, 25_000, 5_000, 500_000, 150, 1_000, 50_000,
             50_000, 5_000, 1, 7, 7, true);
 
@@ -40,6 +52,28 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
     public CompanyRules {
         periodDays = Math.max(1, Math.min(7, periodDays));
         unpaidPaydaysToQuit = Math.max(1, unpaidPaydaysToQuit);
+    }
+
+    /**
+     * Pravidlá pre mesto danej veľkosti: imanie banky, poisťovne a investičnej spoločnosti je podiel z úspor domácností
+     * mesta (bázické body; 0 = pevná suma), licencia je podiel z imania. Malé mesto tak má malé banky, bohaté veľké.
+     */
+    public CompanyRules forCity(long cityMoney, int bankBps, int insurerBps, int investmentBps, int licenseBps) {
+        long bank = share(cityMoney, bankBps, minCapitalFull, minCapitalJointStock), insurer = share(cityMoney, insurerBps, minCapitalInsurer, minCapitalJointStock),
+                investment = share(cityMoney, investmentBps, minCapitalInvestment, minCapitalLlc);
+        return new CompanyRules(minCapitalSoleTrader, minCapitalSingleLlc, minCapitalLlc, minCapitalJointStock, minCapitalLight, bank, registryFee,
+                lightLicenseFee, fee(bank, bankBps, licenseBps, fullLicenseFee), investment, fee(investment, investmentBps, licenseBps, investmentLicenseFee),
+                unpaidPaydaysToQuit, nameReserveDays, periodDays, banksEnabled, insurer, fee(insurer, insurerBps, licenseBps, insurerLicenseFee));
+    }
+
+    private long share(long cityMoney, int bps, long fixed, long floor) {
+        if (bps <= 0) return fixed;
+        // Zaokrúhlené na tisíce, nikdy menej než imanie právnej formy, ktorú firma musí mať.
+        return Math.max(floor, Math.round(Math.max(0, cityMoney) * (bps / 10_000.0) / 1_000) * 1_000);
+    }
+
+    private static long fee(long capital, int bps, int licenseBps, long fixed) {
+        return bps <= 0 || licenseBps <= 0 ? fixed : Math.max(100, capital * licenseBps / 10_000 / 100 * 100);
     }
 
     /** Minimálne imanie pre typ a formu (vyššie z minima formy a minima licencie). */

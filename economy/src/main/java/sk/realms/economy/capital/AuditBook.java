@@ -95,7 +95,7 @@ public final class AuditBook {
         if (losses >= 3) bad += 2;
         else if (losses >= 1) bad++;
         if (profits.size() < 2) bad++; // firma bez histórie nemôže mať najlepšiu známku
-        if (money < 2_000) bad++;
+        if (money < 6_000) bad++;
         if (s.finance().credit.entry(account) != null) bad += Math.max(0, s.finance().credit.grade(account) - 2);
         for (HoldingBook.Group g : s.finance().holding.groups.values()) if (g.daughters.containsKey(companyId) && g.daughters.get(companyId).suspicion >= 30) bad++;
         return Math.min(4, bad);
@@ -116,7 +116,7 @@ public final class AuditBook {
         int truth = truth(c, s, companyId), grade = truth;
         if (cook && truth > 0) {
             grade = truth - 1;
-            s.traces.add(c, companyId, owner, TraceBook.Kind.BOOKS, 20, Math.max(1_000, s.bonds.debt(co.accountId()) / 10));
+            s.traces.add(c, companyId, owner, TraceBook.Kind.BOOKS, 20, Math.max(3_000, s.bonds.debt(co.accountId()) / 10));
         }
         Opinion o = new Opinion();
         o.grade = grade;
@@ -180,7 +180,7 @@ public final class AuditBook {
         // Časť firiem ukazuje v knihách tovar, ktorý v sklade nie je.
         boolean cooked = rnd.nextInt(100) < 30;
         o.truth = cooked ? 3 + rnd.nextInt(2) : Math.min(4, rnd.nextInt(3) + (f.lossWeeks() > 0 ? 1 : 0));
-        long revenue = Math.max(2_000, f.lastWeekRevenue());
+        long revenue = Math.max(6_000, f.lastWeekRevenue());
         for (int i = 0; i < 4; i++) {
             boolean loss = !cooked && i < o.truth && o.truth >= 2;
             o.profits.add(Capital.round(revenue * (0.05 + rnd.nextDouble() * 0.12), 10) * (loss ? -1 : 1));

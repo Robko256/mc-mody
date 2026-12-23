@@ -47,7 +47,8 @@ public final class CompanyCodecs {
             Codec.BOOL.optionalFieldOf("npc", false).forGetter(Employment::npc),
             Codec.INT.optionalFieldOf("headcount", 1).forGetter(Employment::headcount),
             Codec.LONG.fieldOf("wage").forGetter(Employment::dailyWage),
-            Codec.LONG.optionalFieldOf("hired", 0L).forGetter(Employment::hiredDay)
+            Codec.LONG.optionalFieldOf("hired", 0L).forGetter(Employment::hiredDay),
+            Codec.INT.optionalFieldOf("level", -1).forGetter(Employment::level)
     ).apply(i, Employment::new));
 
     private static final Codec<CompanyRegistry.DayTotals> DAY = Codec.LONG.listOf().xmap(

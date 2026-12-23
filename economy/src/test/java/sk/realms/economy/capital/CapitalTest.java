@@ -30,6 +30,7 @@ import sk.realms.economy.finance.Finance;
 import sk.realms.economy.finance.FinanceRules;
 import sk.realms.economy.finance.FinanceState;
 import sk.realms.economy.finance.TradeBook.City;
+import sk.realms.economy.invest.Fund;
 import sk.realms.economy.invest.InvestMarket;
 import sk.realms.economy.invest.InvestRules;
 import sk.realms.economy.npc.NpcEconomy;
@@ -136,7 +137,7 @@ class CapitalTest {
                 assertTrue(s.funds.open(ctx(), rules, aliceId, f.company, Kind.EQUITY, 200, 2_000).ok());
                 f = s.funds.of(f.company, Kind.EQUITY);
             }
-            invest(f, alice, 150_000);
+            invest(f, alice, 450_000);
             var firms = s.equity.offers().stream().limit(2).map(x -> x.id).toList();
             for (long id : firms) assertTrue(s.equity.buy(ctx(), rules, f, id).ok());
             EquityBook.Firm a = s.equity.get(firms.get(0)), b = s.equity.get(firms.get(1));
@@ -216,7 +217,7 @@ class CapitalTest {
         assertEquals(Refusal.LATER, s.funds.invest(ctx(), rules, s, alice, f.id, 5_000).refusal());
         assertTrue(s.infra.start(ctx(), f, 0).ok());
         assertEquals(Refusal.LATER, s.infra.start(ctx(), f, InfraBook.Project.PIER.ordinal()).refusal());
-        invest(f, alice, 100_000);
+        invest(f, alice, 120_000);
         InfraBook.Site bridge = s.infra.site(InfraBook.Project.BRIDGE);
         assertEquals(0, s.infra.missing(ctx(), f)); // viac, než stojí, fond nepustí
         int before = finance.trade.days(City.PORT);
@@ -225,15 +226,15 @@ class CapitalTest {
         run(8);
         assertEquals(InfraBook.OPEN, bridge.state);
         assertEquals(before - 1, finance.trade.days(City.PORT));
-        s.infra.toll(f, 0, 40);
+        s.infra.toll(f, 0, 120);
         int days = 0;
         while (bridge.state == InfraBook.OPEN && days++ < 400) run(1);
         System.out.println("most splatený za " + days + " dní, vrátené " + bridge.returned);
         assertEquals(InfraBook.PAID_OFF, bridge.state);
         assertTrue(f.holders.get(alice).back > 48_000);
-        assertEquals(Refusal.NOT_OWNER, s.infra.toll(f, 0, 60).refusal());
-        assertTrue(InfraBook.share(20) * 20 < InfraBook.share(40) * 40);
-        assertTrue(InfraBook.share(60) < InfraBook.share(40));
+        assertEquals(Refusal.NOT_OWNER, s.infra.toll(f, 0, 180).refusal());
+        assertTrue(InfraBook.share(60) * 60 < InfraBook.share(120) * 120);
+        assertTrue(InfraBook.share(180) < InfraBook.share(120));
     }
 
     // ---------------------------------------------------------------- dlhy
@@ -247,16 +248,117 @@ class CapitalTest {
         assertEquals(x.total(), r.amount());
         BondBook.Bond b = s.bonds.bonds.getLast();
         long free = b.free(day);
-        if (free >= 1_000) assertTrue(s.bonds.buy(ctx(), bob, b.id, 1_000).ok());
+        if (free >= 1_000) assertTrue(s.bonds.buy(ctx(), s, bob, b.id, 1_000).ok());
         assertTrue(s.bonds.survey(ctx(), rules, s, account, -1, 20_000, 400, 56).total() < x.total());
         assertTrue(s.bonds.debt(account) >= r.amount());
         assertTrue(state.companies().found(new FoundingRequest("x", CompanyType.WORKSHOP, LegalForm.LLC, OwnerKind.PLAYER, aliceId, alice, 1, "city", "city", null), day, 0).company() == null);
         long bobs = balance(bob);
         run(29);
-        if (free >= 1_000) assertEquals(bobs + 80, balance(bob), 2);
+        if (free >= 1_000) assertEquals(bobs + 80, balance(bob), 4);
         run(30);
         assertEquals(BondBook.PAID, b.status);
         assertEquals(0, s.bonds.debt(account));
+    }
+
+    /** Fond s peniazmi klienta, z ktorých môže požičiavať. */
+    private Fund bondFund(long money) {
+        market.onNewDay(investCtx());
+        Fund f = market.funds.get("city_bond");
+        assertTrue(market.invest(investCtx(), bob, f.id, money).ok());
+        return f;
+    }
+
+    private void fundsMatch() {
+        for (Fund f : market.funds.values()) {
+            long lent = s.bonds.bonds.stream().filter(b -> b.status == BondBook.RUNNING).mapToLong(b -> b.holders.getOrDefault(f.accountId(), 0L)).sum();
+            assertEquals(lent, f.lent, f.id);
+        }
+    }
+
+    @Test
+    void emissionMovesFundMoneyToTheFirmAndPaysTheArranger() {
+        money(bob, 1_000_000);
+        Fund f = bondFund(1_000_000);
+        String id = found(aliceId, alice, "Dlhopisy", CompanyType.INVESTMENT_COMPANY, LegalForm.LLC, 60_000), account = Company.accountId(id);
+        assertEquals(Refusal.AMOUNT, s.desk.set(ctx(), aliceId, id, false, 600).refusal());
+        assertEquals(Refusal.NOT_OWNER, s.desk.set(ctx(), bobId, id, false, 200).refusal());
+        assertTrue(s.desk.set(ctx(), aliceId, id, false, 200).ok());
+        s.desk.service(id).name = 100;
+        var firm = npc.activeFirms().getFirst();
+        long assets = f.assets(), cash = balance(f.accountId()), mine = balance(account);
+        BondBook.Bond b = null;
+        // Vyberá sa podľa provízie a mena; s najlepším menom a nižšou províziou nás firma skôr či neskôr vyberie.
+        for (int i = 0; i < 20 && (b == null || !b.arranger.equals(id)); i++) {
+            long before = balance(firm.accountId()), fundBefore = balance(f.accountId());
+            long raised = s.desk.emit(ctx(), rules, s, firm.accountId(), "x", 0, 20_000, 300, null);
+            assertTrue(raised > 0 && raised <= 18_000);
+            b = s.bonds.bonds.getLast();
+            assertEquals(before + raised - raised * b.feeBps / 10_000, balance(firm.accountId()), 5);
+            assertEquals(b.holders.get(f.accountId()), fundBefore - balance(f.accountId()));
+            assertTrue(b.free(day) >= 2_000);
+        }
+        assertEquals(id, b.arranger);
+        assertEquals(mine + b.raised * 200 / 10_000, balance(account), 5);
+        assertEquals(s.desk.service(id).earned, balance(account) - mine);
+        assertEquals(assets, f.assets());
+        assertEquals(cash, balance(f.accountId()) + f.lent);
+        fundsMatch();
+        long interest = b.interest();
+        assertEquals(b.raised * 300 / 10_000 / 4, interest);
+        long nav = f.nav;
+        s.bonds.payInterest(ctx(), b, interest);
+        assertTrue(f.nav > nav);
+        assertEquals(f.assets(), balance(f.accountId()) + f.lent, 5);
+    }
+
+    @Test
+    void bankruptFirmCostsTheFundButOwnersComeLast() {
+        money(bob, 1_000_000);
+        Fund f = bondFund(1_000_000);
+        var firm = npc.activeFirms().getFirst();
+        s.wire(this::ctx, rules, finance, power);
+        assertTrue(s.desk.emit(ctx(), rules, s, firm.accountId(), "x", 2, 500_000, 550, null) > 0);
+        BondBook.Bond b = s.bonds.bonds.getLast();
+        long lent = f.lent, before = f.assets(), account = balance(f.accountId());
+        assertTrue(lent > 0);
+        // Peniaze firmy zmizli skôr, než skrachovala: investori dostanú len časť.
+        long left = 40_000 + firm.loan();
+        state.ledger().transfer(TxType.TRANSFER, firm.accountId(), alice, balance(firm.accountId()) - left, "test", null, day, 0);
+        npc.crash(state.ledger(), state.events(), state.centralBank(), NpcRules.defaults(), firm, day);
+        assertEquals(BondBook.DEFAULT, b.status);
+        assertEquals(0, f.lent);
+        long got = balance(f.accountId()) - account;
+        assertTrue(got > 0 && got < lent);
+        assertEquals(before - (lent - got), f.assets(), 200);
+        assertEquals(0, balance(firm.accountId()));
+        fundsMatch();
+    }
+
+    @Test
+    void renewedBondKeepsTheFundMoneyLent() {
+        money(bob, 1_000_000);
+        Fund f = bondFund(1_000_000);
+        String city = ctx().cityTreasury();
+        money(city, 200_000);
+        assertTrue(s.desk.emit(ctx(), rules, s, city, "x", 0, 90_000, 250, null) > 0);
+        BondBook.Bond old = s.bonds.bonds.getLast();
+        run(EmissionDesk.DAYS);
+        assertEquals(BondBook.PAID, old.status);
+        assertTrue(s.bonds.bonds.stream().anyMatch(b -> b != old && b.issuer.equals(city) && b.status == BondBook.RUNNING && b.issued == day));
+        assertTrue(f.lent > 0);
+        fundsMatch();
+        assertEquals(f.assets(), balance(f.accountId()) + f.lent, 50);
+    }
+
+    @Test
+    void cheaperArrangerWithABetterNameIsChosenMoreOften() {
+        assertTrue(EmissionDesk.weight(200, 60) > EmissionDesk.weight(300, 60));
+        assertTrue(EmissionDesk.weight(300, 80) > EmissionDesk.weight(300, 60));
+        // Znížiť províziu pod 2 % sa už neoplatí, keď je meno rovnaké ako mestské.
+        double city = EmissionDesk.weight(EmissionDesk.FEE_CITY, EmissionDesk.NAME_CITY);
+        java.util.function.IntToDoubleFunction income = fee -> fee * EmissionDesk.weight(fee, 60) / (EmissionDesk.weight(fee, 60) + city);
+        assertTrue(income.applyAsDouble(200) > income.applyAsDouble(100));
+        assertTrue(income.applyAsDouble(200) > income.applyAsDouble(500));
     }
 
     @Test

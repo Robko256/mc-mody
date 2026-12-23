@@ -91,6 +91,13 @@ public final class Ledger {
         return sum;
     }
 
+    /** Úspory domácností mesta: miera toho, aké je mesto bohaté (peniaze hráčov sa nerátajú). */
+    public long householdMoney() {
+        long sum = 0;
+        for (Account account : accounts.values()) if (account.id().startsWith("household:")) sum += Math.max(0, account.balance());
+        return sum;
+    }
+
     public long cashInCirculation() { return balance(CASH); }
 
     /** Súčet všetkých zostatkov – musí byť vždy 0. */

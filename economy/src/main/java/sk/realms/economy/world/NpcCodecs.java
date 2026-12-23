@@ -30,24 +30,29 @@ public final class NpcCodecs {
         return Codec.STRING.xmap(name -> Enum.valueOf(type, name), Enum::name);
     }
 
-    private record GroupData(HouseholdClass cls, Temperament temp, int households, Map<String, Integer> shares,
-                             List<Long> day) {
+    private record GroupData(sk.realms.economy.npc.Education edu, HouseholdClass cls, Temperament temp, int households, Map<String, Integer> shares,
+                             List<Long> day, Map<String, Long> loans) {
     }
 
     private static final Codec<HouseholdGroup> GROUP = RecordCodecBuilder.<GroupData>create(i -> i.group(
+            enumCodec(sk.realms.economy.npc.Education.class).fieldOf("education").forGetter(GroupData::edu),
             enumCodec(HouseholdClass.class).fieldOf("class").forGetter(GroupData::cls),
             enumCodec(Temperament.class).fieldOf("temperament").forGetter(GroupData::temp),
             Codec.INT.fieldOf("households").forGetter(GroupData::households),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("shares", Map.of()).forGetter(GroupData::shares),
-            Codec.LONG.listOf().optionalFieldOf("day", List.of()).forGetter(GroupData::day)
+            Codec.LONG.listOf().optionalFieldOf("day", List.of()).forGetter(GroupData::day),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("loans", Map.of()).forGetter(GroupData::loans)
     ).apply(i, GroupData::new)).xmap(d -> {
-        HouseholdGroup g = new HouseholdGroup(NpcEconomy.CITY, d.cls(), d.temp(), d.households());
+        HouseholdGroup g = new HouseholdGroup(NpcEconomy.CITY, d.edu(), d.temp(), d.households());
+        g.setHouseholdClass(d.cls());
         g.bankShares().putAll(d.shares());
+        g.loans().putAll(d.loans());
         List<Long> day = d.day();
         if (day.size() >= 4) g.restore((int) (long) day.get(0), day.get(1), day.get(2), (int) (long) day.get(3));
+        if (day.size() >= 5) g.restoreUnemployed((int) (long) day.get(4));
         return g;
-    }, g -> new GroupData(g.householdClass(), g.temperament(), g.households(), new LinkedHashMap<>(g.bankShares()),
-            List.of((long) g.employed(), g.income(), g.spending(), (long) g.fulfilledBps())));
+    }, g -> new GroupData(g.education(), g.householdClass(), g.temperament(), g.households(), new LinkedHashMap<>(g.bankShares()),
+            List.of((long) g.employed(), g.income(), g.spending(), (long) g.fulfilledBps(), (long) g.unemployed()), new LinkedHashMap<>(g.loans())));
 
     private record BankData(String id, List<Long> values, java.util.Optional<PlayerBankData> player) {
     }
@@ -126,14 +131,14 @@ public final class NpcCodecs {
         f.restore(d.active(), (int) at(v, 2), at(v, 3), (int) at(v, 4), at(v, 5), at(v, 6), at(v, 7), at(v, 8), at(v, 9),
                 at(v, 10), at(v, 11), at(v, 12));
         f.restoreDistress((int) at(v, 13));
-        for (int c = 0; c < 3; c++) f.wagesOwed()[c] = at(v, 14 + c);
+        for (int c = 0; c < 4; c++) f.wagesOwed()[c] = at(v, 14 + c);
         f.owners().putAll(d.owners());
         f.setCompanyId(d.companyId());
         return f;
     }, f -> new FirmData(new FirmHead(f.id(), f.sector(), f.style(), f.bankId(), f.nameKey(), f.nameArg(), f.founding(),
             f.foundedDay()), f.active(), List.of((long) f.workers(), f.priceCenti(), (long) f.scarcityBps(), f.loan(),
             (long) f.lossWeeks(), f.demandToday(), f.soldToday(), f.capacityToday(), f.revenueWeek(), f.costsWeek(),
-            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress(), f.wagesOwed()[0], f.wagesOwed()[1], f.wagesOwed()[2]), new LinkedHashMap<>(f.owners()), f.companyId()));
+            f.lastWeekRevenue(), f.lastWeekProfit(), f.lastDividend(), (long) f.distress(), f.wagesOwed()[0], f.wagesOwed()[1], f.wagesOwed()[2], f.wagesOwed()[3]), new LinkedHashMap<>(f.owners()), f.companyId()));
 
     private static final Codec<NpcEconomy.DaySummary> DAY = Codec.LONG.listOf().xmap(
             v -> new NpcEconomy.DaySummary(at(v, 0), (int) at(v, 1), at(v, 2), at(v, 3), at(v, 4), at(v, 5), (int) at(v, 6), (int) at(v, 7)),
@@ -142,7 +147,7 @@ public final class NpcCodecs {
 
     private record CityData(String city, boolean seeded, long lastDay, long nextFirm, List<HouseholdGroup> groups,
                             List<NpcFirm> firms, List<NpcBank> banks, List<NpcEconomy.DaySummary> history,
-                            List<Long> demand, List<Long> sold) {
+                            List<Long> demand, List<Long> sold, List<Double> labor) {
     }
 
     private static final Codec<CityData> CITY_FIELDS_A = RecordCodecBuilder.create(i -> i.group(
@@ -155,16 +160,20 @@ public final class NpcCodecs {
             BANK.listOf().optionalFieldOf("banks", List.of()).forGetter(CityData::banks),
             DAY.listOf().optionalFieldOf("history", List.of()).forGetter(CityData::history),
             Codec.LONG.listOf().optionalFieldOf("demand_week", List.of()).forGetter(CityData::demand),
-            Codec.LONG.listOf().optionalFieldOf("sold_week", List.of()).forGetter(CityData::sold)
+            Codec.LONG.listOf().optionalFieldOf("sold_week", List.of()).forGetter(CityData::sold),
+            Codec.DOUBLE.listOf().optionalFieldOf("labor", List.of()).forGetter(CityData::labor)
     ).apply(i, CityData::new));
 
     public static final Codec<NpcEconomy> CITY = CITY_FIELDS_A.xmap(d -> {
         NpcEconomy e = new NpcEconomy(d.city());
         e.restore(d.seeded(), d.lastDay(), d.nextFirm(), new ArrayList<>(d.groups()), new ArrayList<>(d.firms()),
                 new ArrayList<>(d.banks()), d.history(), toArray(d.demand()), toArray(d.sold()));
+        List<Double> l = d.labor();
+        if (l.size() >= 5) e.restoreLabor(l.get(0), (int) (double) l.get(1), (int) (double) l.get(2), l.get(3), (int) (double) l.get(4));
         return e;
     }, e -> new CityData(e.city(), e.seeded(), e.lastProcessedDay(), e.nextFirmNo(), e.groups(), e.firms(), e.banks(),
-            e.history(), toList(e.demandWeek()), toList(e.soldWeek())));
+            e.history(), toList(e.demandWeek()), toList(e.soldWeek()),
+            List.of(e.baseWage(), (double) e.school(), (double) e.university(), e.lastPriceLevel(), (double) e.students())));
 
     private record StateData(int schema, NpcEconomy city) {
     }

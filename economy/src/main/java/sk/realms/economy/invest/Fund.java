@@ -27,13 +27,20 @@ public final class Fund {
     public String id;
     /** Investičná spoločnosť v registri; prázdne = Mestská investičná (NPC). */
     public String companyId = "";
+    /** Koľko fond požičal v dlhopisoch firiem a mesta: účet fondu + požičané = majetok podielnikov. */
+    public long lent;
     public FundType type;
     public long nav = NAV_START;
     public List<Long> history = new ArrayList<>();
     public Map<String, Holding> holders = new LinkedHashMap<>();
-    /** Poplatky: vstupný a výstupný %, správa za 28 dní, podiel z výnosu. */
+    /** Poplatky: vstupný a výstupný %, správa za herný rok, podiel z výnosu. */
+    /** Bežný ročný poplatok za správu podľa typu fondu: peňažný najmenej, akciový najviac. */
+    public static final int[] MANAGE_DEFAULT = {30, 80, 150, 200, 180};
+
     public int entryBps = 100;
     public int manageBps = 100;
+    /** Nazbieraný poplatok za správu, ktorý ešte nedal celé euro. */
+    public double feeOwed;
     public int perfBps = 1_000;
     public int exitBps = 0;
     /** Dlhopisový: podiel mestských dlhopisov. Zmiešaný: dlhopisy (mix), akcie (mixStocks), zvyšok suroviny. Akciový: domáce firmy. */
@@ -56,8 +63,12 @@ public final class Fund {
     public Fund(String id, String companyId, FundType type) {
         this.id = id;
         this.companyId = companyId == null ? "" : companyId;
+        this.manageBps = MANAGE_DEFAULT[type.ordinal()];
         this.type = type;
-        if (type == FundType.MIXED) mix = 40;
+        if (type == FundType.MIXED) {
+            mix = 40;
+            mixStocks = 50;
+        }
         if (type == FundType.EQUITY) mix = 80;
     }
 
@@ -66,6 +77,16 @@ public final class Fund {
     public long value(String account) {
         Holding h = holders.get(account);
         return h == null ? 0 : (h.units * nav + 5_000_000L) / 10_000_000L;
+    }
+
+    /** Najviac, koľko smie fond požičať: {@code pct} % jeho dlhopisovej časti (zmiešaný fond so zaistením má polovicu). */
+    public long lendable(int pct) {
+        int part = switch (type) {
+            case BOND -> 100;
+            case MIXED -> hedge ? mix / 2 : mix;
+            default -> 0;
+        };
+        return part == 0 ? 0 : assets() * part / 100 * pct / 100;
     }
 
     public long assets() {

@@ -20,7 +20,11 @@ public record ExchangeRequest(int containerId, int action, String id, String tar
             CREATE_FUND = 7, SET_FUND = 8, PICK = 9, BROKER = 10, CANCEL_ORDER = 11, BROKER_FEE = 12, PAYOUT = 13,
             ALLY = 14, TENDER = 15,
             /** Dlhopisy: {@code a} = úrok v bázických bodoch · 1000 + dni; otázka na záujem nič nemení. */
-            BOND_ASK = 16, BOND_ISSUE = 17, BOND_BUY = 18, AUDIT = 19;
+            BOND_ASK = 16, BOND_ISSUE = 17, BOND_BUY = 18, AUDIT = 19,
+            /** Emisná služba investičnej spoločnosti: {@code amount} = provízia v bázických bodoch alebo najhoršia prijatá známka. */
+            DESK_FEE = 20, DESK_WORST = 21,
+            /** Pobočka v cudzom meste: {@code a} = mesto. Vlastné peniaze spoločnosti: {@code a} = druh fondu + 1, 0 = nikam. */
+            BRANCH_OPEN = 22, BRANCH_CLOSE = 23, KEEP = 24;
 
     public static final Type<ExchangeRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "exchange_request"));
 
@@ -36,7 +40,7 @@ public record ExchangeRequest(int containerId, int action, String id, String tar
             buf -> new ExchangeRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(96), buf.readUtf(96), buf.readVarInt(), buf.readVarLong()));
 
     public boolean valid() {
-        return action >= BUY && action <= AUDIT && a >= 0 && amount >= -1 && amount <= AmountRequest.MAX;
+        return action >= BUY && action <= KEEP && a >= 0 && amount >= -1 && amount <= AmountRequest.MAX;
     }
 
     @Override

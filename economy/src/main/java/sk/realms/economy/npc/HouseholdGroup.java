@@ -4,24 +4,29 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Skupina domácností mesta (trieda × povaha). Peniaze skupiny sú zostatok jedného účtu v knihe; podiely bánk hovoria,
+ * Skupina domácností mesta (vzdelanie × povaha). Trieda skupiny sa počíta z majetku a príjmu a časom sa mení. Peniaze skupiny sú zostatok jedného účtu v knihe; podiely bánk hovoria,
  * aká časť vkladov skupiny je v ktorej banke (posúvajú sa pomaly podľa atraktivity bánk).
  */
 public final class HouseholdGroup {
     private final String city;
-    private final HouseholdClass householdClass;
+    private final Education education;
+    private HouseholdClass householdClass;
+    private int unemployed;
     private final Temperament temperament;
     private int households;
     private final Map<String, Integer> bankShares = new LinkedHashMap<>();
+    /** Úvery domácností skupiny (bývanie, spotreba) podľa banky; istina je na úverovom účte banky. */
+    private final Map<String, Long> loans = new LinkedHashMap<>();
     // Posledný deň (pre obrazovku a nástenku).
     private int employed;
     private long income;
     private long spending;
     private int fulfilledBps = 10_000;
 
-    public HouseholdGroup(String city, HouseholdClass householdClass, Temperament temperament, int households) {
+    public HouseholdGroup(String city, Education education, Temperament temperament, int households) {
         this.city = city;
-        this.householdClass = householdClass;
+        this.education = education;
+        this.householdClass = education.startClass();
         this.temperament = temperament;
         this.households = households;
     }
@@ -29,10 +34,23 @@ public final class HouseholdGroup {
     public String city() { return city; }
     public HouseholdClass householdClass() { return householdClass; }
     public Temperament temperament() { return temperament; }
-    public String key() { return householdClass.key() + "_" + temperament.key(); }
+    public Education education() { return education; }
+    public String key() { return education.key() + "_" + temperament.key(); }
+    /** Koľko domácností skupiny je dnes bez práce. */
+    public int unemployed() { return unemployed; }
+    public void setHouseholdClass(HouseholdClass c) { householdClass = c; }
+    void setUnemployed(int n) { unemployed = Math.max(0, n); }
+    public void restoreUnemployed(int n) { setUnemployed(n); }
     public String accountId() { return "household:" + city + ":" + key(); }
     public int households() { return households; }
     public Map<String, Integer> bankShares() { return bankShares; }
+    public Map<String, Long> loans() { return loans; }
+    public long loan(String bankId) { return loans.getOrDefault(bankId, 0L); }
+    public long loanTotal() {
+        long sum = 0;
+        for (long v : loans.values()) sum += v;
+        return sum;
+    }
     public int employed() { return employed; }
     public long income() { return income; }
     public long spending() { return spending; }
