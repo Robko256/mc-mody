@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Skutočné snímky z Minecraft klienta (bez displeja: Xvfb + Mesa llvmpipe).
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
-# Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete).
+# Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete), podniky (návrhy stavieb podnikov, tools/art/podniky).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,7 +15,8 @@ for L in $LANGS; do
   mkdir -p "$MOD/run-review" && echo "$L" > "$MOD/run-review/review-lang.txt"
   echo "${REVIEW_SCENE:-}" > "$MOD/run-review/review-scene.txt"
   if [ -f "tools/review/${REVIEW_SCENE:-}_scene.py" ]; then python3 "tools/review/${REVIEW_SCENE}_scene.py" "$MOD/run-review/scene.txt"; fi
-  case "${REVIEW_SCENE:-}" in cb) python3 tools/art/cb/building.py "$MOD/run-review/cb_views.txt" ;; esac
+  case "${REVIEW_SCENE:-}" in cb) python3 tools/art/cb/building.py "$MOD/run-review/cb_views.txt" ;;
+    podniky) python3 tools/art/podniky/main.py "$MOD/run-review/podniky"; (cd "$MOD/run-review/podniky" && ls -d */ | tr -d / > queue) ;; esac
   timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" \
     ./gradlew ":$MOD:runReviewCapture" --no-parallel --max-workers=2 --console=plain
   test -s "$OUT/captures.json"

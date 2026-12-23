@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Návrhy stavieb podnikov (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
+**Stav:** 15 návrhov (banka, poisťovňa, investičná spoločnosť po 5) čaká na schválenie vzhľadu. Prehľad a ceny: [docs/economy/37](../economy/37-stavby-podnikov.md).
+**Zmeny:** `tools/art/podniky/`, scény `podniky` a `podnikyloop` v `ReviewCapture`, `capture.sh`. V hre ani v JAR-e nič nové.
+**Testy:** všetkých 15 stavieb postavených a odfotených v skutočnom klientovi. JUnit a GameTesty sa nespúšťali, herný kód sa nemenil. FPS nemerané.
+**Ďalší krok:** po schválení vlastné bloky, výber v obrazovke podniku a samostavba.
+
 ## 2026-12-23 – Budova CB s funkčnými blokmi (vetva `claude/project-thread-jdca0i`, nad PR 23)
 **Stav:** hotové, čaká na zakladateľa. PR stojí na vetve uzavretia Economy, zlúčiť až po nej. Funkcie, dekorácia a predpoklady: [docs/economy/23](../economy/23-budova-cb.md).
 **Zmeny:** bloky `content/Central*`, svet `world/CentralBank*` (hľadanie miesta, postupná stavba, ochrana, služby, schránky), `config/CentralConfig`, obrazovky `CentralBookScreen`, `NotesScreen`, `DepositBoxScreen`, `CentralBankRenderer` (dvere trezoru, ručičky). Generátor `tools/art/cb/` zapisuje priamo do zdrojov modu. Scény `cb` a `cbworld`, `cbloop` zrušená.

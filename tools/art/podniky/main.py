@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Návrhy stavieb pre podniky hráča. Použitie: python3 tools/art/podniky/main.py <priečinok> [stavba …] (bez mien všetky, súbežne)."""
+import json, subprocess, sys, time
+from pathlib import Path
+import lib, proto, banka, poistovna, investicna
+
+out = Path(sys.argv[1])
+names = sys.argv[2:] or list(lib.VENUES)
+if len(names) > 1:
+    todo, run, bad = list(names), [], 0
+    while todo or run:
+        while todo and len(run) < 3: run.append((todo[0], subprocess.Popen([sys.executable, __file__, str(out), todo.pop(0)])))
+        time.sleep(.1)
+        for n, p in [r for r in run if r[1].poll() is not None]:
+            bad |= p.returncode
+            run.remove((n, p))
+    sys.exit(bad)
+# blok modu: (dielikov v jednom kuse, 1, 2 až 4, 5 a viac)
+PARTS = {"player_bank_branch": (1, "pobočka banky", "pobočky banky", "pobočiek banky"), "player_bank_atm": (2, "bankomat", "bankomaty", "bankomatov"),
+         "contract_table": (3, "zmluvný stôl", "zmluvné stoly", "zmluvných stolov"), "credit_register": (9, "úverový register", "úverové registre", "úverových registrov"),
+         "holding_tree": (20, "strom holdingu", "stromy holdingu", "stromov holdingu"), "insurance_table": (3, "mapový stôl", "mapové stoly", "mapových stolov"),
+         "insurance_plaque": (1, "značka poisťovne", "značky poisťovne", "značiek poisťovne"), "trade_board": (9, "obchodná tabuľa", "obchodné tabule", "obchodných tabúľ"),
+         "exchange": (15, "kurzová tabuľa", "kurzové tabule", "kurzových tabúľ"), "fund_hourglass": (12, "presýpacie hodiny fondu", "presýpacie hodiny fondu", "presýpacích hodín fondu"),
+         "fund_scales": (25, "váhy dvoch miest", "váhy dvoch miest", "váh dvoch miest"), "chess_table": (3, "šachový stôl", "šachové stoly", "šachových stolov")}
+
+
+def functional(states):
+    n = {}
+    for s in states:
+        if s.startswith("realms_economy:"): n[s.split(":")[1].split("[")[0]] = n.get(s.split(":")[1].split("[")[0], 0) + 1
+    out = []
+    for k, (p, a, b, c) in PARTS.items():
+        if k in n: q = n[k] // p; out.append(f"{q} {a if q == 1 else b if q < 5 else c}")
+    return out
+
+
+def price(s):
+    """Cena bloku v eurách rovnako ako v poisťovni (FinanceWorld.price): materiál krát 3 za prácu."""
+    if any(w in s for w in ("grass", "dirt", "leaves", "light[", "air")) and "stairs" not in s: return 0
+    m = 8 if s.startswith("bricks") else 1 if "spruce" in s or "oak" in s else 3 if "brick" in s or "glass" in s or "terracotta" in s else 2
+    return m * 3
+
+
+v = lib.VENUES[names[0]]
+v["fn"]()
+for late in lib.LATE: late()
+lib.meadow()
+cells, models, dropped = proto.export(out / names[0], v["name"])
+solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]
+xs, ys, zs = zip(*[k for k in solid if k[1] >= 0])
+meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "price": round((sum(price(lib.kit.blocks[k]) for k in solid) + cells * 6) / 1000) * 1000, "height": max(max(ys), max(b[4] for b in lib.kit.boxes) / 16)}
+meta["blocks"] = functional(lib.kit.blocks.values())
+(out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
+print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, zahodené", dropped, "výška", round(meta["height"]), "rozsah", min(xs), max(xs), min(zs), max(zs))
