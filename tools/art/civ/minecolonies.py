@@ -192,11 +192,13 @@ def build(path):
                     put(*c, s); used.add(s.split("[")[0])
     proto.CARRIERS[:] = [c for c in ALL_CARRIERS if c not in used]
     H, W = sy - ground, max(sx, sz)
-    for i, deg in enumerate((35, 215, 125, 305)): outside(("ext", "ext2", "ext3", "ext4")[i], ("Pohľad 1", "Pohľad 2", "Pohľad 3", "Pohľad 4")[i], H + 1, W, deg, .22, k=.84, at=(0, H * .42, 0))
+    for i, deg in enumerate((35, 215)): outside(("ext", "ext2", "ext3", "ext4")[i], ("Pohľad 1", "Pohľad 2", "Pohľad 3", "Pohľad 4")[i], H + 1, W, deg, .22, k=.84, at=(0, H * .42, 0))
 
 
-PACKS = {"medievaloak": "Stredoveký dub", "medievalspruce": "Stredoveký smrek", "caledonia": "Kaledónia", "nordic": "Severský", "colonial": "Koloniálny", "fortress": "Pevnosť", "shire": "Kraj",
-         "medievaldarkoak": "Stredoveký tmavý dub", "medievalbirch": "Stredoveká breza"}
+PACKS = {"medievaloak": "Stredoveký dub", "medievalspruce": "Stredoveký smrek", "medievaldarkoak": "Stredoveký tmavý dub", "medievalbirch": "Stredoveká breza", "nordic": "Severský",
+         "caledonia": "Kaledónia", "colonial": "Koloniálny", "fortress": "Pevnosť", "shire": "Kraj", "acacia": "Mestská savana", "birch": "Mestská breza", "ancientathens": "Antické Atény",
+         "pagoda": "Pagoda", "sandstone": "Púštna oáza", "incan": "Incký", "lostcity": "Stratené mesto", "warped": "Holandský", "darkoak": "Stromové domy, tmavý dub",
+         "jungle": "Stromové domy, džungľa", "original": "Pôvodný"}
 KINDS = (("fundamentals/residence", "Dom", (1, 3, 5)), ("fundamentals/townhall", "Radnica", (5,)), ("fundamentals/tavern", "Krčma", (3,)), ("fundamentals/builder", "Stavebný úrad", (3,)),
          ("craftsmanship/storage/warehouse", "Sklad", (3,)), ("military/barracks", "Kasárne", (5,)), ("education/university", "Univerzita", (5,)))
 for pack, pname in PACKS.items():
