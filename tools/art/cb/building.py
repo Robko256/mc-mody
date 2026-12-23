@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Budova Centrálnej banky, verzia 3 (návrh). Os x = 0, predok na juh (+z), y = 0 prvý blok nad trávou, podlaha sály y = 3.
+"""Budova Centrálnej banky. Os x = 0, predok na juh (+z), y = 0 prvý blok nad trávou, podlaha sály y = 3.
 
-Použitie: python3 tools/art/cb/building.py <run-review priečinok>  → cb_building.txt + resourcepacks/cb
+Použitie: python3 tools/art/cb/building.py [súbor s pohľadmi pre snímky]
+Zapíše modely, textúry, stavy blokov a stavbu do economy/src/main/resources; po zmene sa budova v existujúcich svetoch prestavia sama.
 """
 import sys
 from pathlib import Path
+import kit
 from parts import *
 
+LOT = (-25, -19, 25, 34)      # pozemok, ktorý si banka zarovná a stráži
 V = -4                      # podlaha trezoru
 F1, F2, EAVE = 3, 10, 17    # chôdza v sále, na galérii, začiatok strechy
 
@@ -204,7 +207,7 @@ def facade():
     for x in (-8, -5, -2, 2, 5, 8): pedestal(Frame(x, 10, 8), ball=False)
     both(lambda: balustrade(Frame(9, 10, 8, "e"), 24))
     # francúzske okno nad vchodom
-    window(Frame(-1, 10, 6), 3, 5, arch=True, hood="none")
+    window(Frame(-1, 10, 6), 3, 5, arch=True, hood="none", door=42)       # stredné krídlo je otvorené na balkón
     hanging_lamp(Frame(0, 12, 9), 32)
     # schodisko so soklami a levmi
     for i in range(6):
@@ -341,6 +344,8 @@ def turret():
     for i in range(14):
         dx, dz = steps[(i + 1) % 8]
         put(cx + dx, 3 + i // 2, cz + dz, f"spruce_slab[type={'top' if i % 2 else 'bottom'}]")
+    for dx, dz in ((-1, 1), (-1, 0), (-2, 1), (-2, 0), (-2, -1)):     # podesta pri dverách na galériu
+        put(cx + dx, 9, cz + dz, "spruce_slab[type=top]")
     light(cx - 1, 6, cz, 13)
     light(cx - 1, 13, cz, 13)
     light(cx, 21, cz - 1, 15)
@@ -488,11 +493,12 @@ def hall():
     # prepážky po stranách
     @both
     def tellers():
-        t = Frame(7, 3, -8, "w")
-        teller(t, 4)
-        t = Frame(7, 3, -3, "w")
-        teller(t, 4)
-        for z in (-6, 0): person(9.0, 3, z - .4, 90, "librarian" if z else "cartographer", 5)
+        for z, r in ((-8, "register" if kit._mirror else "buyback"), (-3, "city" if kit._mirror else "exchange")):
+            t = Frame(7, 3, z, "w")
+            with role(r):
+                teller(t, 4)
+                teller_sign(t, 4, r)
+            clerk(9.0, 3, z + 2 - .4 + (z == -3), 90, r, "cartographer" if z == -3 else "librarian", 5)
         # police medzi oknami a pracovný stôl
         for z in (-8, -4, 0): ledger_shelf(Frame(10, 3, z, "w"), 1, 5, z + 20)
         for z in (-7, -2, 3): hanging_lamp(Frame(9, 7, z), 16)
@@ -506,49 +512,65 @@ def hall():
         plant(Frame(6, 3, -9), 7, 1.2)
         rope_post(Frame(2, 3, 1), None)
         writing_desk(Frame(5, 3, 1))
-        person(5.6, 3, 2.7, 180, "none")
+        clerk(5.6, 3, 2.7, 180, "writing")
         # zástavy medzi stĺpmi galérie
-        for z in (-7, -2):
+        for z in (-4, 2):
             banner(Frame(6, 8, z, "w"))
     # trezorová stena
     fill(-6, 3, -10, 6, 8, -10, "tuff_bricks")
     fill(-10, 3, -10, -7, 8, -10, "smooth_quartz")
     fill(7, 3, -10, 10, 8, -10, "smooth_quartz")
+    fill(-2, 3, -10, 2, 7, -10, AIR)
     v = Frame(0, 5, -10)
-    vault_door(v)
+    vault_frame(v)
+    vault_disc()
     for x in (-6, -4, 4, 6): pilaster(Frame(x, 3, -9), 6, w=10, d=4)
     for x in (-5, 5):
         p = Frame(x, 3, -9)
         p.box(-4, 6, 0, 20, 84, 1.5, "blue_dark")
         wall_lamp(Frame(x, 6, -9))
         gold_bars(Frame(x, 3, -9), 3, 5, 1, 2)
-    # dozorná stráž: váhy pred trezorom
-    both(lambda: statue_scales(Frame(4, 3, -9).at(0, 0, 0)) if False else None)
     # koberec
     rug(-1, 1, 1, 5, 3)
     rug(-3, -9, 3, -9, 3)
-    both(lambda: bench(Frame(5, 3, -7, "e").at(0, 0, 0), 2) if False else None)
+    both(lambda: bench(Frame(5, 10, 5, "n"), 2))
+    # tabuľa so sadzbou na hrane galérie
+    b = Frame(0, 9, -10)
+    b.box(-58, -3, 20, 74, 15, 24, "gold_dark")
+    with role("rate"):
+        b.box(-56, -1, 21, 72, 13, 25, "blue_dark")
+        b.box(-59, 15, 20, 75, 17, 26, "gold")
+        anchor(b, "rate", 8, 6, 25, 122, 7)
+    ledger_shelf(Frame(-2, 3, -13), 4, 5, 9)            # archív oproti otvoreným dverám
+    # schody do trezoru za kruhovými dverami
+    for i in range(6):
+        fill(2 + i, 3 - i, -13, 2 + i, 2, -12, AIR)
+        fill(2 + i, 2 - i, -13, 2 + i, 2 - i, -12, "polished_blackstone_brick_stairs[facing=west,half=bottom]")
+    fill(8, -3, -13, 9, 2, -12, AIR)
+    fill(8, -4, -13, 9, -4, -12, "polished_deepslate")
+    fill(8, -3, -11, 8, -1, -11, AIR)
+    balustrade(Frame(2, 3, -11), 128)
+    for x in (2, 9): pedestal(Frame(x, 3, -11), ball=False)
+    for x in (-6, 0, 6): hanging_lamp(Frame(x, 7, -12), 16)
+    light(8, -1, -12, 14)
     # zadná galéria: pracovňa guvernéra
     g = Frame(-1, 10, -12)
-    g.box(-6, 12, 0, 54, 15, 22, "wood")
-    g.box(-8, 15, -2, 56, 17, 24, "wood_light")
-    for a in (-4, 36): g.box(a, 0, 2, a + 16, 12, 20, DOK)
-    g.box(12, 3, 18, 36, 12, 20, SPR)
-    g.box(18, 5, 20, 30, 10, 21, "gold")
-    g.box(14, 17, 6, 26, 17.6, 16, "paper")
-    g.box(30, 17, 6, 38, 20, 14, "leather")
-    desk_lamp(g, 4, 17, 10)
-    coins(g.at(2, 1, 0), 5, 4, 1, 4, 14)
+    with role("desk"):
+        g.box(-6, 12, 0, 54, 15, 22, "wood")
+        g.box(-8, 15, -2, 56, 17, 24, "wood_light")
+        for a in (-4, 36): g.box(a, 0, 2, a + 16, 12, 20, DOK)
+        g.box(12, 3, 18, 36, 12, 20, SPR)
+        g.box(18, 5, 20, 30, 10, 21, "gold")
+        g.box(14, 17, 6, 26, 17.6, 16, "paper")
+        g.box(30, 17, 6, 38, 20, 14, "leather")
+        desk_lamp(g, 4, 17, 10)
+        coins(g.at(2, 1, 0), 5, 4, 1, 4, 14)
     both(lambda: plant(Frame(4, 10, -13), 11, 1.2))
-    person(.5, 10, -12.7, 0, "librarian", 5)
+    clerk(.5, 10, -12.7, 0, "desk", "librarian", 5)
     light(0, 12, -11, 14)
     both(lambda: hanging_lamp(Frame(4, 13, -11), 28))
-    # návštevníci
-    person(-5.2, 3, 3.6, -150, "farmer")
     rug(-4, -13, 4, -11, 10)
     both(lambda: rug(8, -9, 9, 2, 10))
-    person(4.8, 3, -5.5, -90, "none", 1)
-    person(-4.6, 3, -2.2, 90, "mason", 2)
 
 
 def banner(f):
@@ -561,9 +583,9 @@ def banner(f):
 
 def vault():
     fill(-9, -4, -12, 9, 1, 4, lambda x, y, z: "deepslate_bricks" if hsh(x, y, z) < 80 else "deepslate_tiles")
-    fill(-8, -3, -11, 8, 1, 3, AIR)
+    fill(-8, -3, -10, 8, 1, 3, AIR)
     for x in range(-8, 9):
-        for z in range(-11, 4):
+        for z in range(-10, 4):
             put(x, -4, z, "polished_deepslate" if (x + z) % 2 else "polished_blackstone_bricks")
             if abs(x) == 4 or z in (-8, 0): put(x, -4, z, "waxed_cut_copper")
     @both
@@ -572,14 +594,13 @@ def vault():
         deposit_boxes(Frame(8, -3, -8, "w"), 9, 4)
         for z in (-10, -6, -2, 2):
             hanging_lamp(Frame(6, 0, z), 14)
-        for x in (5, 7): gold_bars(Frame(x, -3, -11), 3, 5)
+        for x in (5, 7): gold_bars(Frame(x, -3, -10), 3, 5)
         money_sack(Frame(6, -3, -10), 8, 8)
-        put(6, -3, 3, "chest[facing=north]")
-        put(7, -3, 3, "chest[facing=north]")
+        for x in (6, 7): gold_bars(Frame(x, -3, 3), 3, 4)
         money_sack(Frame(5, -3, 2), 5, 9, 0, 1.2)
         coins(Frame(5, -3, 1), 7, 3)
         coins(Frame(6, -3, 1), 7, 8)
-    deposit_boxes(Frame(-3, -3, -11), 7, 4)
+    deposit_boxes(Frame(-3, -3, -10), 7, 4)
     # kruhové pódium s kopou zlata pod otvorom
     p = Frame(0, -3, -4)
     p.oct(8, 8, 44, 0, 4, "marble_dark")
@@ -643,8 +664,6 @@ def garden():
             for z in range(-30, 46):
                 h = hsh(x, 13, z)
                 if x > 15 and h < 26: put(x, 0, z, "short_grass" if h < 20 else ("dandelion", "poppy", "cornflower", "oxeye_daisy")[h % 4])
-    person(-1.5, 0, 23, 170, "weaponsmith")
-    person(1.6, 0, 26.5, 160, "none")
 
 
 def fountain(x, y, z):
@@ -665,7 +684,7 @@ def tree(x, z):
     fill(x, 0, z, x, h, z, "oak_log[axis=y]")
 
 
-def main(out):
+def main(views_file=None):
     shell()
     mansard()
     portico_roof()
@@ -673,6 +692,7 @@ def main(out):
     flag(12, 39, 4)
     flag(-12, 39, 4)
     clock_tower()
+    clock_hands()
     vault()
     # podlaha sály nad trezorom ostáva (y = 2)
     facade()
@@ -702,8 +722,11 @@ def main(out):
     look("vault_door", "Trezorové dvere", (.5, 6.6, -6.2), (.5, 5.7, -10), 78)
     look("back", "Zadná strana so služobnou bránou", (12, 4, -30), (-.5, 13, -12), 85)
     look("dusk", "Podvečer", (-4.6, 2.6, 31), (1, 17, 2), 82, 12900)
-    out = Path(out)
-    export(out / "cb_building.txt", out / "resourcepacks" / "cb", None)
+    look("vault_stairs", "Za dverami: schody do trezoru", (-1.2, 5.2, -10.8), (6, 0, -12.6), 85)
+    look("balcony", "Balkón nad vchodom", (-5.4, 11.7, 8.2), (1, 10.6, 7.2), 80)
+    look("deposit", "Bezpečnostné schránky", (4, -1.2, -4), (8.5, -1.6, -5), 80)
+    export(Path(__file__).resolve().parents[3] / "economy/src/main/resources", LOT)
+    if views_file: Path(views_file).write_text("\n".join(views) + "\n")
 
 
-if __name__ == "__main__": main(sys.argv[1])
+if __name__ == "__main__": main(*sys.argv[1:2])

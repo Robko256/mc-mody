@@ -1,0 +1,1 @@
+{"textures":{"t0":"minecraft:block/quartz_block_bottom","particle":"minecraft:block/quartz_block_bottom"},"elements":[{"from":[0,0,14],"to":[2,5,16],"faces":{"east":{"uv":[0,11,2,16],"texture":"#t0"},"north":{"uv":[14,11,16,16],"texture":"#t0"},"up":{"uv":[0,14,2,16],"texture":"#t0"}}}]}

@@ -1,0 +1,1 @@
+{"textures":{"t0":"minecraft:block/deepslate_bricks","particle":"minecraft:block/deepslate_bricks"},"elements":[{"from":[0,0,15],"to":[13.0,3,16],"faces":{"down":{"uv":[0,0,13.0,1],"texture":"#t0"},"east":{"uv":[0,13,1,16],"texture":"#t0"},"north":{"uv":[3.0,13,16.0,16],"texture":"#t0"},"up":{"uv":[0,15,13.0,16],"texture":"#t0"}}}]}

@@ -1,0 +1,1 @@
+{"textures":{"t0":"minecraft:block/spruce_planks","particle":"minecraft:block/spruce_planks"},"elements":[{"from":[0,4,15],"to":[4,8,16],"faces":{"down":{"uv":[0,0,4,1],"texture":"#t0"},"east":{"uv":[0,8,1,12],"texture":"#t0"},"north":{"uv":[12,8,16,12],"texture":"#t0"},"up":{"uv":[0,15,4,16],"texture":"#t0"}}}]}

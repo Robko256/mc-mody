@@ -18,9 +18,14 @@ public final class EconomyClient {
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CommerceContent.COMMERCE_BE.get(), ShopRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.PowerContent.POWER_BE.get(), PressRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.CentralBankContent.BLOCK_ENTITY.get(), CentralBankRenderer::new);
+                    event.registerEntityRenderer(sk.realms.economy.content.CentralBankContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
                 });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
+            event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralBookScreen::new);
+            event.register(sk.realms.economy.content.CentralBankContent.NOTES_MENU.get(), NotesScreen::new);
+            event.register(sk.realms.economy.content.CentralBankContent.BOX_MENU.get(), DepositBoxScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
             event.register(EconomyContent.PLAYER_BANK_MENU.get(), PlayerBankScreen::new);

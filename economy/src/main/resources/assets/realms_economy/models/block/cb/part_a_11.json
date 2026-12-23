@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/cb/marble_dark","particle":"realms_economy:block/cb/marble_dark"},"elements":[{"from":[0,0,12],"to":[10.5,4,16],"faces":{"east":{"uv":[0,12,4,16],"texture":"#t0"},"north":{"uv":[5.5,12,16.0,16],"texture":"#t0"},"up":{"uv":[0,12,10.5,16],"texture":"#t0"}}}]}
