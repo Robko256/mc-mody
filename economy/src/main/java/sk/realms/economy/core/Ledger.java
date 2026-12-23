@@ -166,6 +166,29 @@ public final class Ledger {
 
     public List<Transaction> journal() { return List.copyOf(journal); }
 
+    /** Transakcie od dňa {@code fromDay}, najnovšie prvé (bez kopírovania celej histórie). */
+    public Iterable<Transaction> recent(long fromDay) {
+        return () -> new Iterator<>() {
+            private final Iterator<Transaction> it = journal.descendingIterator();
+            private Transaction next = step();
+
+            private Transaction step() {
+                Transaction t = it.hasNext() ? it.next() : null;
+                return t == null || t.gameDay() < fromDay ? null : t;
+            }
+
+            @Override
+            public boolean hasNext() { return next != null; }
+
+            @Override
+            public Transaction next() {
+                Transaction t = next;
+                next = step();
+                return t;
+            }
+        };
+    }
+
     public long nextTxId() { return nextTxId; }
 
     public Map<String, Long> processedRequests() { return Collections.unmodifiableMap(processedRequests); }

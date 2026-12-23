@@ -1,5 +1,7 @@
 # 29 – Banka hráča (Fáza 1, bod 4)
 
+> Zmenené 22. 12. 2026, platí [36](36-uzavretie-economy.md): pri presune účtu prejde len povinná rezerva 10 %, nie celý zostatok.
+
 Posledný míľnik Fázy 1 Economy. Vetva `claude/project-thread-l6olt0`, obsahuje PR 7 (NPC ekonomika) a PR 12 (UI Kniha).
 
 ## Dohodnuté (zadanie zakladateľa, 21.12.2026)

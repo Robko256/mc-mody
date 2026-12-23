@@ -102,7 +102,8 @@ public final class EconomyService {
         PowerService.wire(server);
         CommerceService.wire(server);
         CapitalService.wire(server);
-        if (data.state().lastProcessedDay() < day) {
+        boolean newDay = data.state().lastProcessedDay() < day;
+        if (newDay) {
             data.state().companies().setRules(EconomyConfig.companyRules());
             data.state().advanceTo(day, EconomyConfig.periodDays(), EconomyConfig.bankRules(), EconomyConfig.marketRules(), EconomyConfig.rateRules());
             data.setDirty();
@@ -115,5 +116,6 @@ public final class EconomyService {
         CommerceService.tick(server, day);
         PowerService.tick(server, day);
         CapitalService.tick(server, day);
+        if (newDay) CompanyService.accountants(server, day);
     }
 }

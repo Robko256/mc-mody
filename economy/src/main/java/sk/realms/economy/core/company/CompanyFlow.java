@@ -16,14 +16,14 @@ public enum CompanyFlow {
     COSTS,
     /** Vklad vlastníka (imanie) alebo výber zisku vlastníkom / dividenda – nie je zisk ani strata. */
     OWNER,
-    /** Prijatý úver a splátka istiny – nie je zisk ani strata (úrok je náklad). */
+    /** Prijatý úver a splátka istiny, obchod s akciami a jednorazový vstup na burzu – nie je zisk ani strata (úrok je náklad). */
     FINANCING;
 
     /** Zaradí pohyb na účte firmy. {@code incoming} = peniaze prišli na účet firmy. */
     public static CompanyFlow classify(TxType type, boolean incoming) {
         return switch (type) {
             case COMPANY_CAPITAL, COMPANY_WITHDRAWAL, DIVIDEND, OPERATOR -> OWNER;
-            case CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT, INTERBANK, BOND_ISSUE, BOND_REPAY -> FINANCING;
+            case SHARE_TRADE, LISTING_FEE, CB_LOAN, CB_LOAN_REPAYMENT, LOAN, LOAN_REPAYMENT, INTERBANK, BOND_ISSUE, BOND_REPAY -> FINANCING;
             case WAGE -> incoming ? REVENUE : WAGES;
             default -> incoming ? REVENUE : COSTS;
         };

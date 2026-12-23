@@ -11,6 +11,9 @@ public final class FinanceConfig {
     private static final ModConfigSpec.IntValue FORGET;
     private static final ModConfigSpec.IntValue COLLATERAL;
     private static final ModConfigSpec.LongValue REMINDER;
+    private static final ModConfigSpec.LongValue UNSECURED_A;
+    private static final ModConfigSpec.LongValue UNSECURED_B;
+    private static final ModConfigSpec.LongValue UNSECURED_C;
     private static final ModConfigSpec.IntValue AUDIT;
     private static final ModConfigSpec.IntValue FINE;
     private static final ModConfigSpec.IntValue FREIGHT;
@@ -26,6 +29,9 @@ public final class FinanceConfig {
         FORGET = b.comment("Koľko dní po splatení posledného úveru záznam zmizne.").defineInRange("forget_days", d.forgetDays(), 1, 1_000);
         COLLATERAL = b.comment("Koľko % z výkupnej ceny tovaru banka požičia.").defineInRange("collateral_pct", d.collateralPct(), 0, 100);
         REMINDER = b.comment("Poplatok za tretiu upomienku (banka hráča si ho nastaví sama).").defineInRange("reminder_fee", d.reminderFee(), 0L, 100_000L);
+        UNSECURED_A = b.comment("Najvyšší úver bez zástavy pre známku A. Platí spolu pre hráča a všetky jeho firmy.").defineInRange("unsecured_a", d.unsecuredA(), 0L, 10_000_000L);
+        UNSECURED_B = b.comment("To isté pre známku B.").defineInRange("unsecured_b", d.unsecuredB(), 0L, 10_000_000L);
+        UNSECURED_C = b.comment("To isté pre známku C (nový klient).").defineInRange("unsecured_c", d.unsecuredC(), 0L, 10_000_000L);
         b.pop();
         b.comment("Presuny peňazí v holdingu").push("holding");
         AUDIT = b.comment("Týždenná šanca kontroly = podozrenie krát toto číslo v %.").defineInRange("audit_factor_pct", d.auditFactorPct(), 0, 100);
@@ -44,6 +50,7 @@ public final class FinanceConfig {
 
     public static FinanceRules rules() {
         if (!SPEC.isLoaded()) return FinanceRules.DEFAULTS;
-        return new FinanceRules(LOOKUP.get(), CLEAN.get(), FORGET.get(), COLLATERAL.get(), REMINDER.get(), AUDIT.get(), FINE.get(), FREIGHT.get(), LOSS.get(), CARGO.get());
+        return new FinanceRules(LOOKUP.get(), CLEAN.get(), FORGET.get(), COLLATERAL.get(), REMINDER.get(), AUDIT.get(), FINE.get(), FREIGHT.get(), LOSS.get(), CARGO.get(),
+                UNSECURED_A.get(), UNSECURED_B.get(), UNSECURED_C.get());
     }
 }

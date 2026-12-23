@@ -92,7 +92,8 @@ public final class PlayerBankGameTests {
         long reservesBefore = state.ledger().balance(bank.accountId());
         helper.assertTrue(PlayerBankService.moveAccount(player, bank.id()).ok(), "Presun účtu zlyhal");
         helper.assertTrue(state.homeBankId(player.getUUID().toString()).equals(bank.id()), "Domovská banka sa nezmenila");
-        helper.assertTrue(state.ledger().balance(bank.accountId()) == reservesBefore + balance, "Rezervy neprišli s účtom");
+        // S účtom prejde povinná rezerva (10 %), nie celý zostatok (audit Z3).
+        helper.assertTrue(state.ledger().balance(bank.accountId()) == reservesBefore + balance / 10, "Rezervy neprišli s účtom");
 
         BankMenu counter = new BankMenu(BankMenu.Mode.BRANCH, 2, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), branch));
         counter.setNetworkBank(bank.id());

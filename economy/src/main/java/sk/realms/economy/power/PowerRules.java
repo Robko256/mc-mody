@@ -14,8 +14,11 @@ package sk.realms.economy.power;
  * @param moveBps          základná šanca magnáta na ťah za deň
  * @param offerBps         od akého podielu musí kupujúci ponúknuť cenu všetkým
  * @param offerDays        koľko dní má majiteľ na obranu
+ * @param spendBps         koľko z hotovosti magnát týždenne minie v meste (služobníctvo, hostiny; bázické body)
+ * @param cashCap          nad túto hotovosť míňa polovicu prebytku týždenne (stavby, dary mestu)
  */
 public record PowerRules(int issueDays, long cityPrice, int people, int paperCenti, int readerPrice, long licenseFee, int licenseReach,
-                         int adValueCenti, int moveBps, int offerBps, int offerDays) {
-    public static final PowerRules DEFAULTS = new PowerRules(2, 2, 3, 120, 65, 4_000, 3_000, 60, 1_600, 3_000, 7);
+                         int adValueCenti, int moveBps, int offerBps, int offerDays,
+                         int spendBps, long cashCap) {
+    public static final PowerRules DEFAULTS = new PowerRules(2, 2, 3, 120, 65, 4_000, 3_000, 60, 1_600, 3_000, 7, 300, 60_000);
 }

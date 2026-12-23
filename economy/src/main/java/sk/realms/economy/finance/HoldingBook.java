@@ -96,8 +96,10 @@ public final class HoldingBook {
         if (g.daughters.size() >= MAX_DAUGHTERS) return Result.no(Refusal.TOO_MANY);
         if (c.invest().listings.containsKey(companyId)) {
             // Akcie, ktoré má hráč na sebe, prejdú do holdingu; vlastníkom ostáva ten istý človek.
+            // Najprv sa overí kontrola; pri odmietnutí ostanú akcie tam, kde boli.
+            Listing l = c.invest().listings.get(companyId);
+            if (share(c, holdingId, companyId) + c.invest().shares(c.investCtx(), l, "player:" + owner) < CONTROL) return Result.no(Refusal.NO_SHARES);
             c.invest().transfer(c.investCtx(), companyId, "player:" + owner, Company.accountId(holdingId), Listing.SHARES);
-            if (share(c, holdingId, companyId) < CONTROL) return Result.no(Refusal.NO_SHARES);
         } else {
             Company d = c.companies().company(companyId).orElse(null);
             if (d == null || !d.active() || !d.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
@@ -254,7 +256,7 @@ public final class HoldingBook {
 
     public static int workers(Ctx c, String companyId) {
         int n = 0;
-        for (Employment e : c.companies().employees(companyId)) if (e.npc()) n += e.headcount();
+        for (Employment e : c.companies().employees(companyId)) if (e.npc() && !e.accountant()) n += e.headcount();
         return n;
     }
 

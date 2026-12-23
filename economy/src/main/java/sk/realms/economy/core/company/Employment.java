@@ -13,10 +13,15 @@ package sk.realms.economy.core.company;
  */
 public record Employment(String employeeId, String payeeAccountId, boolean npc, int headcount, long dailyWage,
                          long hiredDay) {
+    /** Platený účtovník: nepracuje vo výrobe ani v predajni, len denne kontroluje účet firmy. */
+    public static final String ACCOUNTANT = "npc:accountant";
+
     public Employment {
         if (headcount <= 0) throw new IllegalArgumentException("headcount");
         if (dailyWage < 0) throw new IllegalArgumentException("dailyWage");
     }
+
+    public boolean accountant() { return ACCOUNTANT.equals(employeeId); }
 
     /** Celková denná mzda za tento záznam. */
     public long dailyCost() {

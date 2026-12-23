@@ -6,6 +6,21 @@
 **Testy:** 22 snímok z hry bez chýb; FPS nemerané, v hre ručne netestované.
 **Ďalší krok:** po schválení vzhľadu vlastné bloky a automatické postavenie vo svete.
 
+## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
+**Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).
+**Zmeny:** `InvestMarket` (peniaze zo vstupu firme, `marketRoom`), `CompanyRegistry` (točené peniaze, strop mzdy), `CreditBook` (spoločný limit), `MagnateBook.live`, `BankService.saveCash`, `world/PlayerEvents` (recepty, uloženie pri odchode), účtovník (`Employment.ACCOUNTANT`, `CompanyService.accountants`), scéna `REVIEW_SCENE=hrac` (celá cesta nového hráča, všetky recepty), `hracb` (skrátená). Záložka „dev“ je len vo vývojovom prostredí.
+**Testy:** JUnit 184/184, GameTesty 53/53. V skutočnom klientovi prešla cesta nového hráča; hotový JAR sa načíta na čistom serveri NeoForge.
+**Výkon:** denná dávka pri 1 000 firmách 67 → 21 ms, pri 3 000 firmách 659 → 126 ms (`MagnateBook.watch` a `CreditBook.onNewDay` hľadali firmy a úvery pre každého zvlášť; CI na tom zlyhalo).
+**Pozor:** neoverené: Mac, dvaja prihlásení hráči, dlhé hranie. Držba všetkých NPC akcií vynáša +45 až +78 % ročne.
+**Ďalší krok:** pripomienky z hrania, potom zlúčenie.
+
+## 2026-12-22 – Tvrdý audit Economy (vetva `test/fable-audit`, nezlúčené)
+**Stav:** audit hotový, čaká na rozhodnutie zakladateľa o návrhoch. Denník, čísla, návrhy a zoznam neovereného: [docs/dev/test-fable.md](test-fable.md).
+**Zmeny:** testy `economy/src/test/.../audit/` (`AuditWorld`, `LedgerFuzzTest`, `ExploitTest`, `RestartTest`, `StrategySimTest`, `NpcLongRunTest`, `PerformanceTest`). Opravy: `CityMarket.payAt` (Z1), `CompanyRegistry.relatedPayer` + `InvestMarket.redeem` (Z2), `PlayerBankService.moveAccount` (Z3, mení pravidlo z docs/economy/29), `HoldingBook.attach` (H1), `CreditBook.sharePledgesOf` + `StandingBook.onNewDay` (výkon).
+**Testy:** JUnit 180/180, GameTesty 52/52. Ručne v hre netestované.
+**Pozor:** Z4 (falošné tržby s komplicom → vstup na burzu tlačí peniaze) je neopravená, potrebuje dizajnové rozhodnutie (návrh N1).
+**Ďalší krok:** zakladateľ rozhodne o N1 – N6; potom oprava Z4 a zlúčenie vetvy.
+
 ## 2026-12-22 – Fáza 2, míľnik 5: veľké fondy a dlhy (vetva `claude/project-thread-0e7ie1`)
 **Stav:** schválené zakladateľom 22. 12. a zlúčené do main (PR #22). Pravidlá a predpoklady: [docs/economy/35](../economy/35-faza-2-milnik-5.md).
 **Zmeny:** jadro `capital/` (`FundBook`, `EquityBook`, `HedgeBook`, `InfraBook`, `BondBook`, `LenderBook`, `BailiffBook`, `AuditBook`, `TraceBook`), svet `world/CapitalService` + `CapitalSavedData`, `config/CapitalConfig` (`realms_economy-fondy.toml`), bloky `content/Capital*`, `SealBlock`, `net/Capital*`, obrazovky `client/CapitalScreen` → `Equity/Hedge/Infra/Lender/Bailiff/Audit/ServiceScreen`, `BondPages` v `ExchangeScreen`, mýto a cesta v `TradeScreen`, `CapitalRenderer`. Modely `tools/art/capital_models.py`, snímky `REVIEW_SCENE=m5` (`tools/review/m5_scene.py`).

@@ -1,5 +1,7 @@
 # 30 – Fáza 2 Economy: rozhodnutia a míľniky
 
+> Zmenené 22. 12. 2026, platí [36](36-uzavretie-economy.md): peniaze zo vstupu na burzu dostane firma, strop mzdy, polovičné výnosy fondov.
+
 Fáza 2 sa robí vo veľkých míľnikoch, jeden PR na míľnik:
 1. **Burza, investičná spoločnosť, 5 fondov, vstup hráčskych firiem na burzu, zmena právnej formy** (tento dokument, hotové).
 2. Poisťovňa, holding, úverový register, obchod medzi mestami (dohodnuté nižšie, kód ešte nie je).

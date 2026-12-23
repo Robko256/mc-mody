@@ -43,6 +43,20 @@ public final class CompanyRegistry implements CompanyApi {
 
     public boolean listed(String companyId) { return listed.test(companyId); }
 
+    private long listedMaxWage = Long.MAX_VALUE;
+
+    /** Najvyššia denná mzda hráča vo firme na burze; vyšším platom by majiteľ obišiel dividendu a ostatných akcionárov. */
+    public void setListedMaxWage(long wage) { listedMaxWage = wage <= 0 ? Long.MAX_VALUE : wage; }
+
+    /** Pri vstupe na burzu klesnú vyššie mzdy hráčov na strop; doterajšie dni sa vyplatia podľa starej mzdy. */
+    public void capWages(String companyId, long max, long day) {
+        for (Employment e : employees(companyId)) {
+            if (!e.npc() && e.dailyWage() > max) {
+                employ(companyId, new Employment(e.employeeId(), e.payeeAccountId(), false, e.headcount(), max, day), day);
+            }
+        }
+    }
+
     /** Firmy s nesplateným úverom sa nedajú zatvoriť (inak by dlh zmizol). */
     private java.util.function.Predicate<String> indebted = id -> false;
 
@@ -395,6 +409,7 @@ public final class CompanyRegistry implements CompanyApi {
         if (c == null) return CompanyResult.refused(CompanyRefusal.NO_SUCH_COMPANY);
         if (!c.active()) return CompanyResult.refused(CompanyRefusal.NOT_ACTIVE);
         if (employment.payeeAccountId().equals(c.accountId())) return CompanyResult.refused(CompanyRefusal.EMPLOYEE_CONFLICT);
+        if (!employment.npc() && employment.dailyWage() > listedMaxWage && listed(companyId)) return CompanyResult.refused(CompanyRefusal.WAGE_CAP);
         Book book = books.get(companyId);
         // Zmena počtu alebo mzdy: doterajšie odpracované dni sa vyplatia podľa starej mzdy, nová platí odo dňa zmeny.
         List<Employment> old = book.employees.stream().filter(e -> e.employeeId().equals(employment.employeeId())).toList();
@@ -563,17 +578,108 @@ public final class CompanyRegistry implements CompanyApi {
 
     private void onTransaction(Transaction tx) {
         for (Leg leg : tx.legs()) {
-            book(leg.to(), tx, leg.amount(), true);
-            book(leg.from(), tx, leg.amount(), false);
+            book(leg.to(), tx, leg.amount(), true, leg.from());
+            book(leg.from(), tx, leg.amount(), false, leg.to());
+        }
+        returned(tx);
+    }
+
+    /**
+     * Platí firme jej vlastník alebo iná firma toho istého vlastníka? Také príjmy nie sú tržby (inak by si majiteľ
+     * nákupom vo vlastnej predajni vyrobil zisk, hodnotu akcií aj úverový limit z ničoho); rátajú sa ako vklad vlastníka.
+     */
+    private boolean relatedPayer(String companyId, String payerAccount) {
+        Company c = companies.get(companyId);
+        if (c == null || c.ownerKind() != OwnerKind.PLAYER) return false;
+        if (payerAccount.equals("player:" + c.owner())) return true;
+        if (!payerAccount.startsWith(Company.ACCOUNT_PREFIX)) return false;
+        Company other = companies.get(payerAccount.substring(Company.ACCOUNT_PREFIX.length()));
+        return other != null && other.ownedBy(OwnerKind.PLAYER, c.owner());
+    }
+
+    /** Hráč, ktorému patrí účet (jeho vlastný alebo účet jeho firmy); prázdne = mesto, domácnosť, NPC. */
+    private String playerBehind(String account) {
+        if (account.startsWith("player:")) return account.substring(7);
+        if (!account.startsWith(Company.ACCOUNT_PREFIX)) return "";
+        Company c = companies.get(account.substring(Company.ACCOUNT_PREFIX.length()));
+        return c == null || c.ownerKind() != OwnerKind.PLAYER ? "" : c.owner();
+    }
+
+    /** Koľko dní dozadu sa hľadajú peniaze, ktoré sa medzi dvoma hráčmi len točia dokola (štyri výkazy, z ktorých ráta burza). */
+    private static final int RETURN_DAYS = 28;
+
+    /**
+     * Vrátené peniaze (audit Z4): keď majiteľ firmy v posledných 28 dňoch poslal hráčovi peniaze a ten nimi platí jeho firme, nie sú
+     * to tržby; rovnako keď ich majiteľ pošle späť až potom. Vráti, o koľko touto transakciou narástli peniaze, ktoré obehli dokola.
+     * Kniha sa prechádza len pri platbe medzi dvoma hráčmi.
+     */
+    private void returned(Transaction tx) {
+        for (Leg leg : tx.legs()) {
+            String from = playerBehind(leg.from());
+            String to = playerBehind(leg.to());
+            if (from.isEmpty() || to.isEmpty() || from.equals(to)) continue;
+            if (sale(tx, leg)) circle(tx, leg, to, from, Company.accountId(companyOf(leg.to())), true);
+            // Majiteľ (from) vracia hráčovi (to), ktorý mu predtým „nakupoval“.
+            String shop = gift(tx, leg) ? lastShop(tx, from, to) : "";
+            if (!shop.isEmpty() && !shop.equals(leg.from())) circle(tx, leg, from, to, shop, false);
         }
     }
 
-    private void book(String accountId, Transaction tx, long amount, boolean incoming) {
+    private static String companyOf(String account) { return account.substring(Company.ACCOUNT_PREFIX.length()); }
+
+    /** Platba hráča firme iného hráča, ktorá by inak bola tržbou. */
+    private boolean sale(Transaction tx, Leg leg) {
+        return leg.to().startsWith(Company.ACCOUNT_PREFIX) && CompanyFlow.classify(tx.type(), true) == CompanyFlow.REVENUE;
+    }
+
+    /** Peniaze, ktoré by sa mohli vrátiť dokola. Mzda, dividenda a úrok sú odmena, nie vrátené peniaze. */
+    private static boolean gift(Transaction tx, Leg leg) {
+        return switch (tx.type()) {
+            case WAGE, DIVIDEND, INTEREST -> false;
+            default -> true;
+        };
+    }
+
+    /** Firma hráča {@code owner}, ktorej {@code buyer} naposledy platil. */
+    private String lastShop(Transaction now, String owner, String buyer) {
+        for (Transaction t : ledger.recent(now.gameDay() - RETURN_DAYS)) {
+            if (t.id() == now.id()) continue;
+            for (Leg l : t.legs()) if (sale(t, l) && playerBehind(l.to()).equals(owner) && playerBehind(l.from()).equals(buyer)) return l.to();
+        }
+        return "";
+    }
+
+    private void circle(Transaction tx, Leg leg, String owner, String buyer, String shopAccount, boolean paid) {
+        long sales = 0;
+        long back = 0;
+        for (Transaction t : ledger.recent(tx.gameDay() - RETURN_DAYS)) {
+            if (t.id() == tx.id()) continue;
+            for (Leg l : t.legs()) {
+                if (sale(t, l) && playerBehind(l.to()).equals(owner) && playerBehind(l.from()).equals(buyer)) sales += l.amount();
+                // Čo zaplatila sama predajňa, má už v nákladoch.
+                else if (gift(t, l) && !l.from().equals(shopAccount) && playerBehind(l.from()).equals(owner) && playerBehind(l.to()).equals(buyer)) back += l.amount();
+            }
+        }
+        long before = Math.min(sales, back);
+        long after = paid ? Math.min(sales + leg.amount(), back) : Math.min(sales, back + leg.amount());
+        long fake = after - before;
+        Book book = books.get(companyOf(shopAccount));
+        if (fake <= 0 || book == null) return;
+        DayTotals t = book.days.computeIfAbsent(tx.gameDay(), d -> new DayTotals());
+        if (paid) t.revenue -= fake;
+        else t.costs += fake;
+        t.ownerNet += fake;
+    }
+
+    private void book(String accountId, Transaction tx, long amount, boolean incoming, String other) {
         if (!accountId.startsWith(Company.ACCOUNT_PREFIX)) return;
-        Book book = books.get(accountId.substring(Company.ACCOUNT_PREFIX.length()));
+        String companyId = accountId.substring(Company.ACCOUNT_PREFIX.length());
+        Book book = books.get(companyId);
         if (book == null) return;
         DayTotals t = book.days.computeIfAbsent(tx.gameDay(), d -> new DayTotals());
-        switch (CompanyFlow.classify(tx.type(), incoming)) {
+        CompanyFlow flow = CompanyFlow.classify(tx.type(), incoming);
+        if (flow == CompanyFlow.REVENUE && relatedPayer(companyId, other)) flow = CompanyFlow.OWNER;
+        switch (flow) {
             case REVENUE -> t.revenue += amount;
             case WAGES -> t.wages += amount;
             case COSTS -> t.costs += amount;

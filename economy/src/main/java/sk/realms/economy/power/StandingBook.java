@@ -74,13 +74,18 @@ public final class StandingBook {
     // ---------------------------------------------------------------- výpočet
 
     public static Parts parts(Finance.Ctx c, FinanceState f, String account) {
+        return parts(c, f, account, null, null);
+    }
+
+    /** Ako {@link #parts(Finance.Ctx, FinanceState, String)}, ale s vopred spočítanými firmami a dlhmi (denná dávka pre všetkých naraz). */
+    private static Parts parts(Finance.Ctx c, FinanceState f, String account, Map<String, List<Company>> firms, Map<String, Long> debts) {
         Parts p = new Parts();
         p.cash = Math.max(0, c.ledger().balance(account));
         p.shares = MagnateBook.shareValue(c, f, account);
-        p.debt = f.credit.debt(account);
+        p.debt = debts == null ? f.credit.debt(account) : debts.getOrDefault(account, 0L);
         for (Fund x : c.invest().funds.values()) p.funds += x.value(account);
-        for (Company co : companies(c, account)) {
-            p.debt += f.credit.debt(co.accountId());
+        for (Company co : firms == null ? companies(c, account) : firms.getOrDefault(account, List.of())) {
+            p.debt += debts == null ? f.credit.debt(co.accountId()) : debts.getOrDefault(co.accountId(), 0L);
             p.firms += Math.max(0, c.ledger().balance(co.accountId())) + MagnateBook.shareValue(c, f, co.accountId());
         }
         return p;
@@ -100,14 +105,25 @@ public final class StandingBook {
         List<String> who = accounts(c, all);
         wealth.keySet().retainAll(who);
         place.keySet().retainAll(who);
-        for (String a : who) push(wealth.computeIfAbsent(a, k -> new ArrayList<>()), parts(c, all.finance(), a));
+        // Firmy a dlhy sa spočítajú raz pre všetkých; inak by dávka rástla s druhou mocninou počtu firiem.
+        Map<String, List<Company>> firms = new java.util.HashMap<>();
+        Map<Sector, Long> sectors = new java.util.EnumMap<>(Sector.class);
+        for (Company co : c.companies().all()) {
+            if (!co.active()) continue;
+            if (co.ownerKind() == OwnerKind.PLAYER && co.type() != CompanyType.BANK) sectors.merge(InvestMarket.sectorOf(co.type()), revenue(c, co), Long::sum);
+            if (c.companies().listed(co.id())) continue;
+            firms.computeIfAbsent(co.ownerKind() == OwnerKind.PLAYER ? "player:" + co.owner() : co.owner(), k -> new ArrayList<>()).add(co);
+        }
+        Map<String, Long> debts = new java.util.HashMap<>();
+        for (sk.realms.economy.finance.Loan l : all.finance().credit.loans) if (l.open()) debts.merge(l.borrower, l.left + l.owedInterest, Long::sum);
+        for (String a : who) push(wealth.computeIfAbsent(a, k -> new ArrayList<>()), parts(c, all.finance(), a, firms, debts));
         who.sort(Comparator.comparingLong((String a) -> last(wealth.get(a)).total()).reversed());
         for (int i = 0; i < who.size(); i++) push(place.computeIfAbsent(who.get(i), k -> new ArrayList<>()), i + 1);
         List<String> alive = new ArrayList<>();
         for (Company co : c.companies().all()) {
             if (!co.active() || co.ownerKind() != OwnerKind.PLAYER) continue;
             alive.add(co.id());
-            push(share.computeIfAbsent(co.id(), k -> new ArrayList<>()), shareBps(c, all, co));
+            push(share.computeIfAbsent(co.id(), k -> new ArrayList<>()), shareBps(c, all, co, sectors));
         }
         share.keySet().retainAll(alive);
     }
@@ -128,7 +144,9 @@ public final class StandingBook {
     }
 
     /** Podiel firmy na jej trhu: vklady, čitatelia alebo tržby odvetvia za 7 dní. */
-    public static int shareBps(Finance.Ctx c, PowerState all, Company co) {
+    public static int shareBps(Finance.Ctx c, PowerState all, Company co) { return shareBps(c, all, co, null); }
+
+    private static int shareBps(Finance.Ctx c, PowerState all, Company co, Map<Sector, Long> playerRevenue) {
         if (co.type() == CompanyType.BANK) {
             NpcBank b = c.npc().playerBankOf(co.id());
             long sum = 0;
@@ -141,7 +159,8 @@ public final class StandingBook {
         }
         Sector s = InvestMarket.sectorOf(co.type());
         long mine = revenue(c, co), sum = 0;
-        for (Company x : c.companies().all()) if (x.active() && x.ownerKind() == OwnerKind.PLAYER && x.type() != CompanyType.BANK && InvestMarket.sectorOf(x.type()) == s) sum += revenue(c, x);
+        if (playerRevenue != null) sum = playerRevenue.getOrDefault(s, 0L);
+        else for (Company x : c.companies().all()) if (x.active() && x.ownerKind() == OwnerKind.PLAYER && x.type() != CompanyType.BANK && InvestMarket.sectorOf(x.type()) == s) sum += revenue(c, x);
         for (NpcFirm f : c.npc().activeFirms()) if (f.sector() == s) sum += f.lastWeekRevenue() > 0 ? f.lastWeekRevenue() : f.revenueWeek();
         return sum <= 0 ? 0 : (int) (mine * 10_000 / sum);
     }
