@@ -8,7 +8,9 @@ public final class Suit {
         /** Štát proti firme, ktorá tajila dane. */
         TAX,
         /** Spor dvoch firiem. */
-        FIRMS
+        FIRMS,
+        /** Štát proti človeku podozrivému z korupcie ({@link Deal}). */
+        GRAFT
     }
 
     public enum Status { OPEN, UPHELD, DISMISSED }
@@ -28,4 +30,6 @@ public final class Suit {
     /** Prečo súd rozhodol takto (kľúč {@code verdict.*}). */
     public String why = "";
     public String judge = "";
+    /** Kúpený sudca: kladné = za žalobcu. Klient to nedostane. */
+    public int lean;
 }

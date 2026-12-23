@@ -22,9 +22,9 @@ import sk.realms.economy.npc.NpcRules;
 
 /** Dane, rozpočet a súd na skutočnej NPC ekonomike mesta: peniaze sedia na euro a sadzby majú merateľný dôsledok. */
 class FiscalTest {
-    private static final UUID ME = new UUID(7, 7), OTHER = new UUID(8, 8);
+    static final UUID ME = new UUID(7, 7), OTHER = new UUID(8, 8);
 
-    private static final class World {
+    static final class World {
         final EconomyState eco = EconomyState.fresh(300);
         final NpcRules rules = NpcRules.defaults();
         final NpcEconomy npc = NpcEconomy.create(rules);

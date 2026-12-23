@@ -7,6 +7,13 @@
 **Pozor:** `palac.py` pridal tvary na koniec stavebnej sady Economy (1 714), staré čísla ostali.
 **Ďalší krok:** C5 remeslá, kuriéri a priority (docs/civilization/13).
 
+## 2026-12-23 – Governance G4: korupcia, lobing a vyšetrovanie (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/07](../governance/07-milnik-g4-korupcia.md).
+**Zmeny:** `core/Graft`, `core/Deal`, zákony WATCH a LOBBY, okno `ShadowScreen`, blok Spisová skriňa; v Economy `Skin.SHADOW` a správy `state_rumour`, `state_charged`, `state_guilty`.
+**Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** G5 (susedné štáty, zmluvy, organizácie, štátne firmy).
+
+
 ## 2026-12-23 – Civilization: infraštruktúra osady (vetva `claude/project-thread-xzdv5o`, PR 33)
 **Stav:** hotové, zlúčiť po zelenom CI (podľa pokynu zakladateľa z 23. 12. sa na schválenie nečaká). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md), časť Infraštruktúra.
 **Zmeny:** lampy, hlavné ulice, námestie s fontánou, lavičky, stromy, smerovníky, zábradlia, obrazovka Infraštruktúra (`core/Fitting`, `core/Infra`, `build/InfraService`, `tools/art/civ/bloky_ulice.py`). Tri testy Economy, ktoré padali náhodne, opravené.
@@ -35,7 +42,7 @@
 **Ďalší krok:** pripomienky zakladateľa; C3 práca a jedlo na ďalšej vetve.
 
 ## 2026-12-23 – Governance G3: dane, rozpočet, súd, Political Imperator (vetva `claude/project-thread-kqzkr6`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/06](../governance/06-milnik-g3-dane-a-sud.md).
+**Stav:** zlúčené do main (PR 38). Popis, predpoklady a merania: [docs/governance/06](../governance/06-milnik-g3-dane-a-sud.md).
 **Zmeny:** `core/Fiscal`, `Court`, `Imperator`, okno `FinanceScreen`, blok Štátna pokladnica; v Economy typy `TAX` a `STATE_SPENDING`, daň v cene, `api/BusinessBan`, správy `state_tax_*`.
 **Testy:** JUnit a GameTesty 74/74, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G4 (korupcia, lobing, vyšetrovanie).

@@ -15,5 +15,9 @@ public final class Citizen {
     /** Do ktorého dňa platí zákaz úradu a zákaz podnikania; 0 = žiadny. */
     public long officeBan, businessBan;
 
+    /** Kedy si naposledy zaplatil vyšetrovateľa a koľko vecí ten našiel. */
+    public long probe;
+    public int probed;
+
     public boolean citizen() { return since >= 0; }
 }

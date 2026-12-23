@@ -1,5 +1,6 @@
 package sk.realms.governance.world;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.world.EconomySavedData;
@@ -27,14 +29,19 @@ import sk.realms.governance.config.GovernanceConfig;
 import sk.realms.governance.content.GovBlock;
 import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Deal;
 import sk.realms.governance.core.Fiscal;
+import sk.realms.governance.core.Graft;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
+import sk.realms.governance.core.Person;
 import sk.realms.governance.core.Politics;
+import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
+import sk.realms.governance.core.Suit;
 import sk.realms.governance.core.Tax;
 import sk.realms.governance.core.Voting;
 import sk.realms.governance.menu.GovMenu;
@@ -91,7 +98,7 @@ public final class GovService {
             if (here != null) realm.resident(here, sp.getUUID(), sp.getGameProfile().name());
         }
         for (State s : List.copyOf(realm.states)) {
-            realm.newDay(s, population(server, s), day, pulse(server, s), realm.states.getFirst() == s ? env(server) : null);
+            realm.newDay(s, population(server, s), day, pulse(server, s), env(server, s));
             if (Politics.active(s) && s.electionDay - day == Politics.CAMPAIGN) notice(server, s, "campaign", "");
         }
         deliver(server, realm);
@@ -99,9 +106,10 @@ public final class GovService {
         GovSavedData.get(server).setDirty();
     }
 
-    private static Fiscal.Env env(MinecraftServer server) {
+    /** Ekonomika sveta pre štát; mesto z Economy patrí najstaršiemu štátu. */
+    private static Fiscal.Env env(MinecraftServer server, State s) {
         EconomyState eco = EconomyService.state(server);
-        return new Fiscal.Env(eco.ledger(), NpcService.city(server), eco.companies(), day(server));
+        return new Fiscal.Env(eco.ledger(), NpcService.city(server), eco.companies(), day(server), realm(server).states.getFirst() == s);
     }
 
     /** Daň z predaja v cenách firiem mesta a zákaz podnikania od súdu; napojí sa pri štarte sveta. */
@@ -202,7 +210,7 @@ public final class GovService {
             sp.sendOverlayMessage(Component.translatable(place == Place.DESK ? "realms_governance.open.outside" : "realms_governance.open.no_state"));
             return;
         }
-        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : Window.STATE);
+        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : Window.STATE);
     }
 
     public static void openSeal(ServerPlayer sp) {
@@ -246,9 +254,43 @@ public final class GovService {
             long debt = s.debts.stream().filter(d -> d.who.equals(id.toString()) && d.to.equals(s.account())).mapToLong(d -> d.left).sum();
             v.people.add(new GovView.Who(id.toString(), c.name, c.officeBan, c.businessBan, debt));
         });
-        if (realm(server).states.getFirst() == s) v.hoard = Fiscal.hoard(env(server), s);
+        if (realm(server).states.getFirst() == s) v.hoard = Fiscal.hoard(env(server, s), s);
+        shadow(v, s, sp);
         v.imperator = s.founder.equals(sp.getUUID()) && GovernanceConfig.imperator();
         return v;
+    }
+
+    /** Zákulisie: vlastné obchody vidí hráč celé, cudzie až od chvíle, keď o nich píšu noviny. */
+    private static void shadow(GovView v, State s, ServerPlayer sp) {
+        UUID who = sp.getUUID();
+        String me = who.toString();
+        for (Motion m : s.motions) {
+            if (m.status != Motion.Status.OPEN) continue;
+            List<Long> prices = new ArrayList<>();
+            List<Integer> trails = new ArrayList<>();
+            List<Person> all = m.bought.isEmpty() ? Graft.buyable(s, m) : List.of();
+            long sum = 0;
+            for (int i = 0; i < all.size(); i++) {
+                prices.add(sum += Graft.price(all.get(i)));
+                trails.add(Graft.trail(all.subList(0, i + 1)));
+            }
+            boolean mine = s.deals.stream().anyMatch(d -> d.byId.equals(me) && d.kind == Deal.Kind.BRIBE && !d.heads.isEmpty() && m.bought.containsKey(d.heads.getFirst()));
+            v.offers.put(m.id, new GovView.Offer(Graft.points(s, m.lobbyFor), Graft.points(s, m.lobbyAgainst), mine, prices, trails));
+        }
+        if (s.judge != null && s.judge.player == null) for (Suit x : s.suits)
+            if (x.status == Suit.Status.OPEN && x.lean == 0 && (x.plaintiffId.equals(me) || x.defendantId.equals(me))) v.judges.put(x.id, Graft.judgePrice(s.judge));
+        for (var c : EconomyService.state(sp.level().getServer()).companies().ownedBy(OwnerKind.PLAYER, me)) if (c.active()) v.firms.add(new GovView.Firm(c.id(), c.name()));
+        v.spends = who.equals(Realm.decidingPlayer(s, Realm.decider(s, Power.BUDGET)));
+        v.keys = s.isHead(who) || s.chancellorIs(who);
+        v.probeCost = Graft.probeCost();
+        v.probeWait = v.me.probe == 0 ? 0 : Math.max(0, v.me.probe + Graft.PROBE_WAIT - v.day);
+        for (Deal d : s.deals.reversed()) {
+            boolean mine = d.byId.equals(me), open = d.status != Deal.Status.HIDDEN && d.status != Deal.Status.RUMOUR;
+            if (!mine && d.status == Deal.Status.HIDDEN) continue;
+            boolean all = mine || open;
+            v.cases.add(new GovView.Case(d.id, d.kind, d.status, d.by, all ? d.with : "", all ? d.amount : 0, all ? d.gain : 0, d.day, (int) Math.min(100, d.evidence),
+                    mine && d.active() ? Graft.daysLeft(s, d) : -1, d.covers, mine, mine ? Graft.coverCost(d) : 0, mine ? Graft.confessCost(d) : 0));
+        }
     }
 
     private static @Nullable UUID uuid(String text) {
@@ -339,10 +381,10 @@ public final class GovService {
             }
             case GRANT -> {
                 Spend to = java.util.Arrays.stream(Spend.values()).filter(x -> x.name().equals(r.text())).findFirst().orElse(null);
-                yield to == null || realm.states.getFirst() != s ? Realm.Refusal.NOT_FOUND : realm.grant(s, who, to, r.number(), env(server));
+                yield to == null || realm.states.getFirst() != s ? Realm.Refusal.NOT_FOUND : realm.grant(s, who, to, r.number(), env(server, s));
             }
             case DEPOSIT -> deposit(sp, s, r.number());
-            case SUE -> uuid(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.sue(s, who, uuid(r.text()), r.number(), env(server));
+            case SUE -> uuid(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.sue(s, who, uuid(r.text()), r.number(), env(server, s));
             case ANSWER -> realm.answer(s, who, r.number(), r.text().equals("yes"));
             case PARDON -> uuid(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.pardon(s, who, uuid(r.text()), day);
             case CHEAT -> {
@@ -350,6 +392,23 @@ public final class GovService {
                 yield c == null ? Realm.Refusal.NOT_FOUND : !GovernanceConfig.imperator() ? Realm.Refusal.CHEATS_OFF : realm.cheat(s, who, c, r.number(), day);
             }
             case MINT -> mint(sp, s, r.number());
+            case LOBBY -> {
+                String[] t = r.text().split(",");
+                yield t.length != 2 || !t[0].matches("\\d{1,9}") ? Realm.Refusal.NOT_FOUND : realm.lobby(s, who, Integer.parseInt(t[0]), t[1].equals("yes"), r.number(), env(server, s));
+            }
+            case BRIBE -> {
+                String[] t = r.text().split(",");
+                yield t.length != 2 || !t[0].matches("\\d{1,9}") ? Realm.Refusal.NOT_FOUND : realm.bribe(s, who, Integer.parseInt(t[0]), t[1].equals("yes"), r.number(), env(server, s));
+            }
+            case BRIBE_JUDGE -> realm.bribeJudge(s, who, r.number(), env(server, s));
+            case CONTRACT -> {
+                String[] t = r.text().split(",");
+                yield t.length != 2 || !t[1].matches("\\d{1,3}") ? Realm.Refusal.NOT_FOUND : realm.contract(s, who, t[0], r.number(), Integer.parseInt(t[1]), env(server, s));
+            }
+            case SKIM -> realm.skim(s, who, r.number(), env(server, s));
+            case COVER -> realm.cover(s, who, r.number(), env(server, s));
+            case CONFESS -> realm.confess(s, who, r.number(), env(server, s));
+            case PROBE -> realm.probe(s, who, env(server, s));
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         };
         boolean waits = switch (action) {
@@ -357,7 +416,8 @@ public final class GovService {
             default -> false;
         };
         tell(menu, out, waits ? "proposed" : action.name().toLowerCase(java.util.Locale.ROOT));
-        if (out != Realm.Refusal.NONE) return;
+        // Poctivý sudca úplatok ohlási a márne vyšetrovanie stálo peniaze; aj to treba uložiť.
+        if (out != Realm.Refusal.NONE && out != Realm.Refusal.HONEST && out != Realm.Refusal.CLEAN) return;
         deliver(server, realm);
         EconomySavedData.get(server).setDirty();
         GovSavedData.get(server).setDirty();

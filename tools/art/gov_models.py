@@ -148,6 +148,42 @@ def vault():
     return c
 
 
+LAMP, LAMP_HI, LAMP_LO = [(46, 107, 71), (52, 116, 78), (40, 96, 63)], (95, 163, 119), (22, 58, 38)
+def drawer(face, f):
+    """Zásuvka so štítkom."""
+    wood(f, False)
+    if face != "north": return
+    f.bevel(0, 0, f.w, f.h, WALNUT_HI, WALNUT_DARK)
+    m = f.w // 2
+    f.rect(m - 2, 0, m + 2, 2, PARCH[0]); f.rect(m - 1, 1, m + 1, 2, SCRIPT)
+def folder(col, seal=False):
+    def p(face, f):
+        f.noise(col)
+        if face == "up" and f.w > 4 and f.h > 4:
+            f.rect(1, 1, f.w - 1, 2, SCRIPT); f.rect(1, 3, f.w - 2, 4, SCRIPT)
+            if seal: f.rect(f.w - 3, f.h - 3, f.w - 1, f.h - 1, RED_WAX)
+    return p
+
+
+def archive():
+    """Spisová skriňa vyšetrovateľa: tri zásuvky (jedna vysunutá so spismi), lupa, spisy a stolná lampa."""
+    paper, red, tan = folder(PARCH), folder(CRIMSON), folder([(201, 180, 134), (192, 170, 124), (208, 188, 144)], True)
+    c = [([1, 0, 3], [15, 1.4, 16], W(False)), ([1.6, 1.4, 4], [14.4, 11.4, 15.6], panelled), ([1, 11.4, 2.8], [15, 12.6, 16], W(False)), ([.8, 11.8, 2.6], [15.2, 12.2, 2.9], B)]
+    for x in (1.2, 13.4): c.append(([x, 1.4, 3.4], [x + 1.4, 11.4, 4.8], W()))
+    for i, y in enumerate((1.8, 5, 8.2)):
+        z = .9 if i == 1 else 3.2
+        c += [([2.8, y, z], [13.2, y + 2.8, z + .9], drawer), ([6.8, y + .5, z - .5], [9.2, y + 1.1, z], B)]
+    # Vysunutá zásuvka so zakladačmi.
+    c += [([3, 5, 1.8], [13, 5.3, 4], W(False)), ([3, 5.3, 1.8], [3.4, 7.4, 4], W()), ([12.6, 5.3, 1.8], [13, 7.4, 4], W())]
+    for i, z in enumerate((2, 2.6, 3.2)): c.append(([3.8, 5.3, z], [12.2, 8.3 - i * .2, z + .35], [paper, red, tan][i]))
+    # Spisy a lupa.
+    c += [([2, 12.6, 5], [8, 13.2, 13], tan), ([2.4, 13.2, 5.6], [8, 13.7, 13.2], red), ([1.9, 13.7, 5.2], [7.6, 14.2, 12.8], paper),
+          ([3, 14.2, 6.6], [6, 14.5, 7], B), ([3, 14.2, 9.2], [6, 14.5, 9.6], B), ([2.6, 14.2, 7], [3, 14.5, 9.2], B), ([6, 14.2, 7], [6.4, 14.5, 9.2], B), ([3, 14.2, 7], [6, 14.3, 9.2], plain([(180, 206, 214), (196, 218, 224)])), ([4.2, 14.2, 9.6], [4.8, 14.6, 12.6], plain([WALNUT_DARK]))]
+    # Lampa so zeleným tienidlom.
+    c += [([9.8, 12.6, 9], [13.8, 13.3, 13], B), ([11.4, 13.3, 10.6], [12.2, 18, 11.4], B), ([9, 18, 8.6], [14.6, 20.4, 13.4], plain(LAMP, LAMP_HI, LAMP_LO)), ([9.8, 20.4, 9.4], [13.8, 21, 12.6], plain(LAMP, LAMP_HI, LAMP_LO)), ([10.6, 17.4, 9.8], [13, 18, 12.2], plain([(255, 233, 168)]))]
+    return c
+
+
 def emit(name, cubes, size=128):
     rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
     for a, b, paint, *turn in cubes:
@@ -195,9 +231,10 @@ block("judge_bench", bench(), .6, -2, (["WIW", "SWS", "S S"], {"I": "minecraft:i
 block("charter_stand", stand(), .72, 0, ([" B ", " W ", "SSS"], {"B": "minecraft:book", "S": "minecraft:stone_slab", "W": PLANKS}, "minecraft:book"))
 block("ballot_box", urn(), .74, 0, (["IPI", "WWW", "WRW"], {"I": "minecraft:iron_nugget", "P": "minecraft:paper", "R": "minecraft:red_dye", "W": PLANKS}, "minecraft:paper"))
 block("treasury", vault(), .68, -1, (["GIG", "WCW", "SSS"], {"G": "minecraft:gold_ingot", "I": "minecraft:iron_ingot", "C": "minecraft:chest", "S": "minecraft:stone", "W": PLANKS}, "minecraft:gold_ingot"))
+block("archive", archive(), .66, -1.5, (["GIG", "WCW", "WCW"], {"G": "minecraft:glass_pane", "I": "minecraft:gold_ingot", "C": "minecraft:book", "W": PLANKS}, "minecraft:book"))
 block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
 craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
-write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "state_flag")]})
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag")]})
 
 SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
         "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]

@@ -35,7 +35,7 @@ import sk.realms.governance.net.GovView;
 public class FinanceScreen extends StateScreen {
     private static final int COURT = 3, CHART_DAYS = 28, SUITS = 5, PEOPLE = 5, TAXES = Tax.values().length, HOARD = 30;
     private static final int GREEN = 0xFF4E8A3A, RED = 0xFF9B2C1F, GOLD = 0xFFD9A92B, BLUE = 0xFF2F6FA8;
-    private static final Law[] ECONOMIC = Arrays.stream(Law.values()).filter(Law::economic).toArray(Law[]::new);
+    private static final Law[] ECONOMIC = {Law.SCALE, Law.FOOD};
 
     private @Nullable GovView seen;
     private final Map<Tax, Integer> rates = new EnumMap<>(Tax.class);
@@ -80,12 +80,6 @@ public class FinanceScreen extends StateScreen {
     @Override
     protected Component subtitle() { return loaded() ? Component.literal(state().name) : Component.empty(); }
 
-    private boolean may() { return view().propose == Realm.Refusal.NONE; }
-
-    private boolean iDecide(Power p) { return minecraft.player.getUUID().equals(Realm.decidingPlayer(state(), Realm.decider(state(), p))); }
-
-    private String me() { return minecraft.player.getUUID().toString(); }
-
     private @Nullable Law law() { return tax < TAXES ? null : ECONOMIC[tax - TAXES]; }
 
     private @Nullable Suit selected() {
@@ -128,7 +122,7 @@ public class FinanceScreen extends StateScreen {
                     return;
                 }
                 Suit x = selected();
-                if (x == null || x.status != Suit.Status.OPEN || !x.defendantId.equals(me())) return;
+                if (x == null || x.status != Suit.Status.OPEN || !x.defendantId.equals(myId())) return;
                 button(RX0, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.admit"), Boolean.TRUE.equals(x.admitted) ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "yes"));
                 button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.deny"), Boolean.FALSE.equals(x.admitted) ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "no"));
             }
@@ -177,8 +171,6 @@ public class FinanceScreen extends StateScreen {
 
     private int total() { return parts.values().stream().mapToInt(Integer::intValue).sum(); }
 
-    private @Nullable Motion open(Law l) { return state().motions.stream().filter(m -> m.law == l && m.status == Motion.Status.OPEN).findFirst().orElse(null); }
-
     @Override
     protected void drawLoaded(GuiGraphicsExtractor g, int tab) {
         switch (tab) {
@@ -219,7 +211,7 @@ public class FinanceScreen extends StateScreen {
             return;
         }
         right(g, tr("treasury.hoard"), view().hoard + " %", y + 12, view().hoard >= HOARD ? Ui.RED : Ui.INK);
-        long debt = s.debts.stream().filter(d -> d.who.equals(me())).mapToLong(d -> d.left).sum();
+        long debt = s.debts.stream().filter(d -> d.who.equals(myId())).mapToLong(d -> d.left).sum();
         if (debt > 0) right(g, tr("treasury.debt"), money(debt), y += 12, Ui.RED);
         if (view().hoard >= HOARD) Ui.wrap(g, font, tr("treasury.warning"), RX0, y + 30, PW, Ui.RED, 4);
         else para(g, tr("treasury.text"), y + 30, 4);
@@ -249,17 +241,6 @@ public class FinanceScreen extends StateScreen {
 
     // ---------------------------------------------------------------- dane
 
-    /** Stupnica s 11 políčkami; kliknutím sa vyberie hodnota, tmavá značka je platná hodnota. */
-    private void scale(GuiGraphicsExtractor g, int x0, int y, int step, int now, int valid, boolean edit, int color, IntConsumer change) {
-        for (int i = 0; i <= 10; i++) {
-            int x = x0 + i * 16, value = i * step;
-            g.fill(x, y, x + 15, y + 9, Ui.CARD_EDGE);
-            g.fill(x + 1, y + 1, x + 14, y + 8, i == 0 ? now == 0 ? Ui.INK_SOFT : Ui.PAPER_CARD : value <= now ? color : Ui.PAPER_CARD);
-            if (value == valid) g.fill(x + 2, y + 9, x + 13, y + 11, Ui.INK);
-            if (edit) row(g, x, y - 1, 16, 12, false, () -> change.accept(value));
-        }
-    }
-
     private void taxes(GuiGraphicsExtractor g) {
         State s = state();
         int y = Ui.TOP;
@@ -285,7 +266,7 @@ public class FinanceScreen extends StateScreen {
         }
         Law l = law();
         if (l != null) {
-            rule(g, l);
+            rule(g, l, option, v -> pick(() -> option = v));
             return;
         }
         Tax t = Tax.values()[tax];
@@ -303,26 +284,6 @@ public class FinanceScreen extends StateScreen {
         right(g, tr("tax.hidden"), hidden + " %", y += 12, hidden > 25 ? Ui.RED : Ui.INK);
         right(g, tr("tax.brought"), money(s.fiscal.subList(Math.max(0, s.fiscal.size() - Realm.WEEK), s.fiscal.size()).stream().mapToLong(d -> d.in[t.ordinal()]).sum()), y += 12, Ui.INK);
         note(g, s.open(Motion.Kind.TAX), Power.TAXES, y + 18);
-    }
-
-    /** Pod návrhom: čo sa už hlasuje, kto rozhodne alebo prečo hráč nesmie. */
-    private void note(GuiGraphicsExtractor g, @Nullable Motion m, Power p, int y) {
-        if (m != null) para(g, tr("money.open", motionName(m), view().estimates.getOrDefault(m.id, 0)), y, 3);
-        else if (may()) para(g, tr("decides", holder(state().constitution, Realm.decider(state(), p))), y, 2);
-        else para(g, tr("refusal." + key(view().propose)), y, 2);
-    }
-
-    private void rule(GuiGraphicsExtractor g, Law l) {
-        State s = state();
-        int y = para(g, tr("law." + key(l) + ".text"), title(g, text("law." + key(l)), Ui.RTOP), 4) + 5;
-        for (int o = 0; o < l.order.length; o++) {
-            int value = o;
-            if (may()) check(g, RX0, y, PW, tr("law." + key(l) + "." + o), option == o, () -> pick(() -> option = value));
-            else Ui.text(g, font, tr("law." + key(l) + "." + o), RX0 + 12, y, PW - 12, o == s.law(l) ? Ui.INK : Ui.INK_DISABLED);
-            y += 12;
-        }
-        y = para(g, tr("law." + key(l) + "." + (may() ? option : s.law(l)) + ".text"), y + 5, 4) + 8;
-        note(g, open(l), Power.LAWS, y);
     }
 
     // ---------------------------------------------------------------- rozpočet
@@ -389,7 +350,7 @@ public class FinanceScreen extends StateScreen {
         y += 27;
         if (x.status == Suit.Status.OPEN) {
             line(g, text("suit.answer"), text(x.defendantId.isEmpty() ? "suit.answer.firm" : x.admitted == null ? "suit.answer.none" : x.admitted ? "suit.answer.yes" : "suit.answer.no"), y);
-            para(g, tr(x.defendantId.equals(me()) ? "suit.you" : "suit.open"), y + 16, 4);
+            para(g, tr(x.defendantId.equals(myId()) ? "suit.you" : "suit.open"), y + 16, 4);
             return;
         }
         Ui.bold(g, font, tr("suit." + key(x.status)), RX0, y, PW, x.status == Suit.Status.UPHELD ? Ui.GREEN : Ui.RED);

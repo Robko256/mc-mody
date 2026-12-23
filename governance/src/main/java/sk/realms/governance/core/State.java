@@ -74,6 +74,11 @@ public final class State {
     public List<Debt> debts = new ArrayList<>();
     public List<Suit> suits = new ArrayList<>();
     public int nextSuit = 1;
+    /** Korupcia; klient dostane len vlastné obchody a to, čo je verejné. */
+    public List<Deal> deals = new ArrayList<>();
+    public int nextDeal = 1;
+    /** Škandály moci v náladách ľudí; denne slabnú. */
+    public int scandal;
     public Imperator imperator = new Imperator();
     /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
     public int distrust;
