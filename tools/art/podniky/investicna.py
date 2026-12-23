@@ -1,5 +1,5 @@
-"""Investičná spoločnosť: päť stavieb od maklérskej kancelárie po dvojvežové sídlo."""
-from lib import *
+"""Investičná spoločnosť: maklérska kancelária, pasáž, klub a dvojvežové sídlo; burzová hala bokom."""
+from interier import *
 
 DS = mix(("deepslate_bricks", 88), ("cracked_deepslate_bricks", 12))
 
@@ -13,18 +13,19 @@ def pit(cx, cz, y, r, n=3):
     cyl(cx, cz, y, 0, 1, r - n * 14, "blue", 0, 8); cyl(cx, cz, y, 1, 1.6, r - n * 14 - 3, "gold", r - n * 14 - 5, 4)
 
 
-@podnik("Investičná spoločnosť", 1, "Maklérska kancelária", "11 × 10", ["1 kurzová tabuľa", "stôl makléra"], "Úzky bridlicový dom s okrúhlou nárožnou vežičkou. Dole živé kurzy, hore stôl makléra.")
+@podnik("Investičná spoločnosť", 1, "Maklérska kancelária", "11 × 10", ["1 kurzová tabuľa", "stôl makléra"], "Bridlicový dom s presklenou nárožnou vežičkou. Dole živé kurzy, hore stôl makléra.")
 def investicna1():
     theme("petrol", ("lime", "lime_shade"))
-    fill(-5, -1, -5, 5, 0, 4, "deepslate_bricks")
-    room(-5, -5, 5, 4, 1, 10, lambda x, y, z: DS(x, y, z) if y < 6 else "smooth_quartz")
+    style(door='dark_oak', sill='dark_oak', trim='polished_deepslate', lintel='polished_deepslate', glass='cyan_stained_glass_pane', pillar='polished_deepslate', awning='waxed_oxidized_copper_trapdoor', roof='deepslate_tile')
+    fill(-5, -1, -5, 5, 0, 4, "polished_deepslate")
+    room(-5, -5, 5, 4, 1, 10, lambda x, y, z: "polished_deepslate" if y < 6 else "smooth_quartz")
     fill(-4, 0, -4, 4, 0, 3, checker("polished_blackstone", "smooth_quartz")); fill(-4, 6, -4, 4, 6, 3, "spruce_planks"); fill(-4, 10, -4, 4, 10, 3, "spruce_planks")
     fs = faces(-5, -5, 5, 4, 1)
     f = fs["s"][0]
     plinth(fs, 10, 4, gaps=(("s", 74, 134),)); quoins(fs, 5, sides="nw"); band(fs, 80, 7, gold=True); band(fs, 146, 11, dent=True, gold=True)
-    shopfront(f.at(1, 0, 0), 3, 3); door(f.at(5, 0, 0), 4, 1); window(f.at(7, 1, 0), 1, 3, hood="flat")
+    shopfront(f.at(1, 0, 0), 3, 3); door(f.at(5, 0, 0), 4, 1, False); window(f.at(7, 1, 0), 1, 3, hood="flat")
     sign(f.at(1, 3, 0), 60, "INVESTÍCIE", 1, 17)
-    for i in (1, 5): arch(f.at(i, 6, 0), 2, 3, "minecraft:block/quartz_block_bottom", "glass"); flower_box(f.at(i, 6, 1), 32)
+    for i in (1, 4): arch(f.at(i, 6, 0), 2, 3, "minecraft:block/quartz_block_bottom", "glass"); flower_box(f.at(i, 6, 1), 32)
     hang_sign(f.at(0, 3, 1), "chart")
     for k in "ew":
         g = fs[k][0]
@@ -32,43 +33,40 @@ def investicna1():
     g = fs["n"][0]
     for i in (2, 7): window(g.at(i, 6, 0), 2, 3, hood="flat")
     door(g.at(7, 0, 0), 3); window(g.at(2, 1, 0), 2, 3, hood="flat")
-    # nárožná vežička na konzole
-    cx, cz, c = 5, 4, (12, 12)
-    for i in range(6): cyl(cx, cz, 4, i * 5 - 14, i * 5 - 9, 8 + i * 4.6, "lime" if i % 2 else "lime_shade", 0, 4, c)
-    for y in range(4, 14): put(cx, y, cz, AIR)
-    n = len(kit.boxes)
-    cyl(cx, cz, 5, 0, 100, 30, "white", 24, 4, c)
-    m = len(kit.boxes)
-    for ax, az, sz in ((12, 40, 1), (40, 12, 0), (32, 32, 2)): x, z = cx * 16 + ax, cz * 16 + az; carve(n, x - 9, 5 * 16 + 24, z - 9, x + 9, 5 * 16 + 74, z + 9)
-    cyl(cx, cz, 5, 24, 74, 27, "glass", 26, 4, c)
-    for y0, y1, r, t in ((0, 4, 33, "lime"), (4, 6, 32, "gold"), (20, 24, 33, "lime"), (74, 78, 32, "lime"), (88, 91, 33, "gold"), (91, 95, 35, "lime")): cyl(cx, cz, 5, y0, y1, r, t, 24, 4, c)
-    for a in range(8): Frame(cx, 5, cz).box(12 + math.cos(a * .785 + .39) * 29 - 2, 24, 12 + math.sin(a * .785 + .39) * 29 - 2, 12 + math.cos(a * .785 + .39) * 29 + 2, 74, 12 + math.sin(a * .785 + .39) * 29 + 2, "lime_shade")
-    for a in (0, 1, 2): Frame(cx, 5, cz).box(12 + (30, 21, 0)[a] - 4, 8, 12 + (0, 21, 30)[a] - 4, 12 + (30, 21, 0)[a] + 1, 18, 12 + (0, 21, 30)[a] + 1, "blue")
-    cone(cx, cz, 11, 34, 96, ("slate_roof", "slate_roof2"), c, bell=.3)
-    for y in range(6, 10): fill(4, y, 3, 4, y, 3, AIR)
-    put(cx, 6, cz, "spruce_slab[type=top]"); light(cx, 8, cz, 14)
-    # strecha
-    roof(-5, -5, 5, 4, 11, 5, lambda h: -.6 + h * .24 if h < 3 else .12 + (h - 3) * 1.7)
-    for i in (1, 6): dormer(f.at(i, 12, 0))
-    dormer(fs["e"][0].at(5, 12, 0)); dormer(fs["w"][0].at(4, 12, 0)); dormer(fs["n"][0].at(4, 12, 0)); chimney(-4, -2, 13, 18)
-    # vnútro
+    # nárožná vežička z blokov: presklený prstenec v oboch horných podlažiach
+    cx, cz = 5, 4
+    for x in range(cx - 2, cx + 3):
+        for z in range(cz - 2, cz + 3):
+            t = max(abs(x - cx), abs(z - cz), (abs(x - cx) + abs(z - cz)) * .72)
+            if t > 2.3 or x < 5 and z < 4: continue
+            if t < 1.5: put(x, 5, z, "polished_deepslate")
+            for y in range(6, 15): put(x, y, z, "spruce_planks" if t < 1.5 and y in (6, 10) else AIR if t < 1.5 else "polished_deepslate" if y in (6, 10, 14) else "cyan_stained_glass" if y in (8, 9, 12, 13) else "smooth_quartz")
+    smooth(15, "slate", oct_sub(cx, cz, 2.3, lambda d: 2.7 * d if d > 0 else .5 * d, 1), t=.4); finial(Frame(cx, 20, cz), 1)
+    light(cx, 8, cz, 14)
+    # strecha: hladká, dva vikiere do ulice
+    tw = {(x, z) for x in range(3, 8) for z in range(2, 7) if max(abs(x - cx), abs(z - cz), (abs(x - cx) + abs(z - cz)) * .72) <= 2.3 and (x > 4 or z > 3)}
+    smooth(11, "slate", sub(-5, -5, 5, 4, None, 1, 1, 0, lambda d: .5 * d if d < 0 else 2.6 * d if d < 1.6 else 4.16 + (d - 1.6) * .5), hole=tw)
+    dormer(f.at(2, 10, 0))
+    chimney(-4, -2, 13, 18)
+    # vnútro: prepážka makléra, stôl makléra, analytici pod strechou
+    LAMP[0] = "globe"
     fitout(-4, -4, 4, 3, 1, 5); fitout(-4, -4, 4, 3, 7, 9); beams(-4, -4, 4, 3, 5)
-    panel(Frame(-1, 2, -4), "exchange", 5, 3); fill(-4, 1, -4, 2, 1, -4, "dark_oak_planks")
-    teller(Frame(-4, 1, -1), 3); npc(-2.5, 1, -1.8, 0, level=5); desk_lamp(Frame(-4, 2, -4), 8, 0, 8); painting(Frame(-4, 1, 0, "e"), 26, 22, -4, 28, "chart")
-    flight(4, 1, 1, "n", 6); fill(4, 6, -3, 4, 6, 0, AIR); railing(Frame(3, 7, 0, "e"), 64)
-    rug(-1, 1, 1, 3, 1); plant(Frame(-4, 1, 3), 3); armchair(Frame(2, 1, 2, "w")); lamps(5, ((-2, 1), (1, 1)), 2); light(0, 3, -2, 14)
-    desk(Frame(-2, 7, 0), 2); npc(-1, 7, -.4, 0, level=5); chair(Frame(-1, 7, 2, "n")); ledger_shelf(Frame(-4, 7, -4), 4, 3, 2); round_table(Frame(4, 7, 3))
-    armchair(Frame(1, 7, 3, "n")); globe(Frame(-4, 7, 3)); painting(Frame(-4, 7, 0, "e"), 28, 20, -6, 22, "portrait"); rug(-2, 1, 0, 3, 7); lamps(9, ((-1, 1), (2, -1)), 2)
+    panel(Frame(-1, 2, -4), "exchange", 5, 3); fill(-3, 1, -4, 1, 1, -4, "dark_oak_planks")
+    teller(Frame(-4, 1, -1), 5); npc(-2.5, 1, -1.8, 0, level=5); npc(-.5, 1, -1.8, 0, "cartographer")
+    stairs(4, 1, 2, "n", 6); stairs(-4, 7, 2, "n", 4)
+    both(lambda: light(3, 3, 2, 13)); r = Room(-4, 0, 3, 3, 1, 5, "Kurzová tabuľa"); waiting(r); r.rug(1)
+    u = Room(-4, -4, 4, 3, 7, 3, "Stôl makléra", "contract_table"); u.keep |= {(-3, -2), (-2, -2), (-2, -1), (-3, -3)}; broker(u); fill_rest(u, 2)
+    k = Room(-3, -3, 3, 2, 11, 4, "Analytici pod strechou"); office(k); archive(k)
     street(-8, 5, 9, 11); fill(0, 0, 5, 0, 0, 5, "polished_andesite_slab[type=bottom]"); lamp_post(-7, 0, 8); lamp_post(8, 0, 9); bed(-7, 5, -5, 5); hedge(-7, -5, -7, 4); hedge(7, -5, 7, 3); tree(-12, 0); tree(12, -4)
     outside("ext", "Z ulice", 21, 16, 38, .12)
     outside("ext2", "Priečelie", 11, 14, -20, .02, at=(0, 5, 4))
-    look("in1", "Kurzová tabuľa", (1.6, 3.6, 3.4), (-1.6, 2.8, -4), 80)
-    look("in2", "Stôl makléra", (3, 9, -2.4), (-1.8, 7.8, 1.4), 82)
+    peek(r, "in1"); peek(u, "in2"); peek(k, "in3", corner=3)
 
 
 @podnik("Investičná spoločnosť", 2, "Presklená pasáž", "13 × 19", ["2 kurzové tabule", "zmluvný stôl"], "Ulička pod sklenenou klenbou s maklérskymi priehradkami po stranách. Na konci veľká tabuľa kurzov.")
 def investicna2():
     theme("petrol", ("lime", "lime_shade"), wood=("iron_dark", "petrol_dark"))
+    style(modern=False, trim='smooth_quartz')
     X, Z0, Z1 = 6, -10, 8
     fill(-X, -1, Z0, X, 0, Z1, "polished_blackstone_bricks")
     room(-X, Z0, X, Z1, 1, 9, "smooth_quartz")
@@ -84,7 +82,7 @@ def investicna2():
         for y in range(1, 10): put(x, y, Z1, AIR)
     for y in range(1, 10): put(-6, y, Z1, "polished_blackstone_bricks"); put(6, y, Z1, "polished_blackstone_bricks")
     W = 13 * 16
-    f.box(16, 0, 7, W - 16, 12, 12, "petrol_dark"); carve_from = len(kit.boxes)
+    carve_from = len(kit.boxes); f.box(16, 0, 7, W - 16, 12, 12, "petrol_dark")
     f.box(16, 12, 8, W - 16, 60, 9, "glass"); f.box(16, 72, 8, W - 16, 144, 9, "glass")
     for x in (0, 32, 64, 80 - 4, W - 80 + 4, W - 64, W - 32, W):
         x = min(max(x, 6), W - 6)
@@ -150,7 +148,7 @@ def investicna2():
         for z in (-6, 0, 5): ledger_shelf(Frame(5, 6, z - 1, "w"), 2, 3, z)
         round_table(Frame(4, 6, 1), item="lamp") if not kit._mirror else armchair(Frame(4, 6, 1, "w"))
     # koniec: tabuľa
-    panel(Frame(0, 2, -9), "exchange", 5, 3); fill(-2, 1, -9, 2, 1, -9, "polished_blackstone"); price_board(Frame(-2, 6, -9), 5, 3, "TRH", 4)
+    panel(Frame(0, 2, -9), "exchange", 5, 3); fill(-2, 1, -9, 2, 1, -9, "polished_blackstone"); price_board(Frame(-2, 6, -9), 5, 3, "TRH", 4, False)
     panel(Frame(0, 1, -5), "contract_table", 3, 1); both(lambda: plant(Frame(1, 1, 6), 3, 1.2)); rug(-1, -3, 1, 4, 1)
     for i in range(5): put(-5, 1 + i, -4 - i, "spruce_stairs[facing=north,half=bottom]"); fill(-5, 1, -4 - i, -5, i, -4 - i, "dark_oak_planks") if i else None
     fill(-5, 5, -7, -5, 5, -4, AIR); 
@@ -169,6 +167,7 @@ def investicna2():
 @podnik("Investičná spoločnosť", 3, "Klub investorov", "23 × 17", ["1 kurzová tabuľa", "šachový stôl", "2 zmluvné stoly", "presýpacie hodiny fondu"], "Biela vila v záhrade. Knižnica s kozubom, šachový salónik, fondová miestnosť a terasa.")
 def investicna3():
     theme("petrol", ("white", "lime"))
+    style(modern=False, trim='smooth_quartz')
     WQ, WT = "smooth_quartz", "minecraft:block/quartz_block_bottom"
     fill(-11, -1, -8, 11, 1, 8, "stone_bricks")
     Y = 2
@@ -210,8 +209,8 @@ def investicna3():
     sign(Frame(-2, 12, 14), 80, "KLUB", 1, 2, z=6)
     fill(-3, 0, 14, 3, 1, 14, "stone_bricks"); fill(-3, 1, 14, 3, 1, 14, "smooth_quartz"); fill(-3, 0, 15, 3, 0, 15, "smooth_quartz"); fill(-3, 1, 15, 3, 1, 15, "smooth_quartz_slab[type=bottom]"); fill(-3, 0, 16, 3, 0, 16, "smooth_quartz_slab[type=bottom]"); fill(-2, 0, 13, 2, 1, 13, "smooth_quartz")
     # strecha s kupolkou
-    roof(-11, -8, 11, 8, 13, 5, lambda h: -.9 + h * 1.25, row=4)
-    fill(-2, 16, -2, 2, 19, 2, WQ)
+    smooth(13, "slate", sub(-11, -8, 11, 8, None, 1, 1, 0, lambda d: min(4.6, (d + .3) / 1.35)), hole={(x, z) for x in range(-2, 3) for z in range(-2, 3)})
+    fill(-2, 16, -2, 2, 19, 2, lambda x, y, z: WQ if y == 19 or max(abs(x), abs(z)) == 2 else AIR); fill(-1, 13, -1, 1, 18, 1, AIR)
     for k, (g, L) in faces(-2, -2, 2, 2, 18).items(): arch(g.at(1, 0, 0), 3, 2, WT, "glass", trim=None, rise=14, warm=True); g.box(-4, 32, 0, 84, 38, 21, "white"); g.box(-3, 30, 0, 83, 32, 19, "gold"); [g.box(a, 0, 15, a + 6, 30, 19, "lime") for a in (0, 74)]
     dome(0, 0, 20, 46, 40, ("slate_roof", "slate_roof2"), t=46); Frame(0, 20, 0).box(-34, 0, -34, 50, 6, 50, "white"); finial(Frame(0, 22, 0).at(0, 0, 0), 1.6); flag(0, 23, 0, 52, 24)
     both(lambda: (chimney(9, -2, 14, 19, 1, 2)))
@@ -223,7 +222,7 @@ def investicna3():
         if i: fill(-1, Y, -1 - i, 0, Y + i - 1, -1 - i, WQ)
     fill(-1, 7, -6, 0, 7, -6, "smooth_quartz_stairs[facing=north,half=bottom]"); fill(-1, Y, -6, 0, 6, -6, WQ); fill(-1, 7, -5, 0, 7, -2, AIR)
     railing(Frame(1, 8, -2, "e"), 64); railing(Frame(-2, 8, -5, "w"), 64); railing(Frame(-1, 8, -1), 32)
-    statue_scales(Frame(2, Y, 5)); plant(Frame(-2, Y, 5), 4, 1.3); tall_clock(Frame(-3, Y, 0, "e")); rug(-1, 1, 1, 6, Y); chandelier(Frame(0, 11, 3), 24, 10)
+    statue_scales(Frame(2, Y, 5)); plant(Frame(-2, Y, 5), 4, 1.3); tall_clock(Frame(-3, Y, 0, "e")); rug(-1, 1, 1, 6, Y)
     # knižnica vľavo
     for z, w in ((-7, 5),): ledger_shelf(Frame(-9, Y, z), 5, 4, 3)
     ledger_shelf(Frame(-10, Y, 1, "e"), 1, 4, 5); fireplace(Frame(-5, Y, -1, "w"), 5)
@@ -233,10 +232,19 @@ def investicna3():
     # fondy vpravo
     panel(Frame(7, Y + 1, -7), "exchange", 5, 3); fill(5, Y, -7, 9, Y, -7, "dark_oak_planks"); panel(Frame(9, Y, 3, "w"), "fund_hourglass", 3, 4); panel(Frame(7, Y, -2), "contract_table", 3, 1); npc(7.5, Y, -3.2, 0, level=5); both(lambda: None); chair(Frame(7, Y, 0, "n")); chair(Frame(8, Y, 0, "n"))
     lamps(6, ((7, -4), (7, 4)), 2); rug(6, -3, 8, 0, Y); plant(Frame(5, Y, 7), 6, 1.2)
-    # poschodie
-    meeting(Frame(-9, 8, 2), 5); ledger_shelf(Frame(-9, 8, -7), 5, 4, 6); lamps(11, ((-8, 2), (-5, 2), (-7, -4)), 2); painting(Frame(-10, 8, -1, "e"), 44, 28, -8, 24, "ship")
-    desk(Frame(6, 8, 2), 3); npc(7.5, 8, 1.6, 0, level=5); chair(Frame(6, 8, 4, "n")); chair(Frame(8, 8, 4, "n")); panel(Frame(7, 8, -7), "contract_table", 3, 1); ledger_shelf(Frame(10, 8, -4, "w"), 3, 4, 9); lamps(11, ((7, 3), (7, -3)), 2); rug(5, 1, 9, 5, 8)
     fitout(-10, -7, -5, 7, Y, 6); fitout(5, -7, 10, 7, Y, 6); fitout(-3, -7, 3, 7, Y, 6, sides="we", plaster="petrol_v"); fitout(-10, -7, 10, 7, 8, 11)
+    # poschodie: každá izba má svoj účel; pod kupolou súkromný salónik
+    LAMP[0] = "globe"
+    for x in (-4, 4): partition(x, -7, x, 7, 8, 4, ((x, 4),), "stripped_dark_oak_wood")
+    for a, b in ((-10, -5), (5, 10)): partition(a, 0, b, 0, 8, 4, ((-7 if a < 0 else 7, 0),), "stripped_dark_oak_wood")
+    stairs(3, 8, 1, "n", 5)
+    K = {}
+    for x0, z0, x1, z1, y, h, nm, fn in ((-10, -7, -5, 7, Y, 5, "Knižnica a šach", None), (5, -7, 10, 7, Y, 5, "Predaj fondov", None), (-3, 1, 3, 7, Y, 5, "Hala", None),
+                                         (-10, 1, -5, 7, 8, 4, "Porady členov", board), (-10, -7, -5, -1, 8, 4, "Archív výnosov", archive), (5, 1, 10, 7, 8, 4, "Správca fondov", lambda r: office(r, True)), (5, -7, 10, -1, 8, 4, "Maklérska izba", broker),
+                                         (-3, 0, 3, 7, 8, 4, "Čitáreň nad vchodom", waiting), (-8, -4, 0, 4, 13, 3, "Súkromný salónik pod kupolou", lounge), (1, 0, 8, 4, 13, 3, "Vinotéka klubu", kitchen)):
+        r = Room(x0, z0, x1, z1, y, h, nm); K[nm] = r
+        if fn: fn(r)
+        fill_rest(r, 2)
     # záhrada
     fill(-2, -1, 14, 2, -1, 27, mix(("smooth_stone", 60), ("polished_andesite", 40)))
     street(-13, -10, 13, -9); fill(-13, -1, -10, -12, -1, 13, PAVE); fill(12, -1, -10, 13, -1, 13, PAVE); fill(-13, -1, 9, 13, -1, 13, PAVE)
@@ -248,12 +256,12 @@ def investicna3():
     outside("ext2", "Portikus", 15, 18, -28, .02, at=(0, 7.6, 10))
     look("in1", "Knižnica s kozubom", (-8.7, 5, 6.6), (-6.4, 3.4, -3), 85)
     look("in2", "Fondová miestnosť", (6.3, 5, 6.4), (8, 3.4, -4), 85)
-    look("in3", "Hala", (.5, 5, 6), (.5, 4.8, -4), 88)
+    peek(K["Súkromný salónik pod kupolou"], "in3"); peek(K["Správca fondov"], "in4")
     for y, z in ((5, 5), (5, 1), (6, -6), (10, 0)): light(0, y, z, 15)
 
 
-@podnik("Investičná spoločnosť", 4, "Obchodná hala", "25 × 33", ["3 kurzové tabule", "váhy dvoch miest", "3 zmluvné stoly", "8 pultov makléra"], "Burzový dom s veľkým oblúkovým oknom a sklenenou klenbou nad obchodným kruhom. Galéria pre klientov.")
-def investicna4():
+@podnik("Burza", 3, "Obchodná hala", "25 × 33", ["3 kurzové tabule", "váhy dvoch miest", "3 zmluvné stoly", "8 pultov makléra"], "Burzový dom s veľkým oblúkovým oknom a sklenenou klenbou nad obchodným kruhom. Galéria pre klientov.")
+def burza1():
     theme("petrol", ("sand", "sand_shade"))
     X, Z0, Z1 = 12, -17, 14
     BK = "brown_terracotta"
@@ -370,6 +378,7 @@ def investicna4():
 @podnik("Investičná spoločnosť", 5, "Dvojvežové sídlo", "33 × 21", ["4 kurzové tabule", "presýpacie hodiny fondu", "váhy dvoch miest", "4 zmluvné stoly", "strom holdingu"], "Najväčšie sídlo v ponuke: dve bridlicové veže spojené presklenou halou a mostom vo výške. V korune zasadačka.")
 def investicna5():
     theme("petrol", ("lime", "lime_shade"))
+    style(modern=False, trim='smooth_quartz')
     BD, BT = mix(("deepslate_bricks", 100)), "minecraft:block/deepslate_bricks"
     F = 1
     fill(-17, -1, -10, 17, 0, 10, "polished_blackstone_bricks")
@@ -399,8 +408,7 @@ def investicna5():
                 if j % 3 == 2: g.box(-6, j * 80 + 70, 14, L * 16 + 6, j * 80 + 76, 25, "lime"); g.box(-5, j * 80 + 68, 14, L * 16 + 5, j * 80 + 70, 24, "gold")
             g.box(-6, H - 12, 14, L * 16 + 6, H - 4, 26, "lime"); g.box(-5, H - 15, 14, L * 16 + 5, H - 12, 24, "gold")
         Y = F + N * 5
-        bl = lambda h: -.1 + h * .42 if h < 5 else 2 + (h - 5) ** 1.3 * .32
-        roof(x0 + 1, -7, x1 - 1, 7, Y, 10, bl, ("cop_roof", "cop_roof2"), core="waxed_oxidized_cut_copper")
+        smooth(Y, "copper", sub(x0 + 1, -7, x1 - 1, 7, None, 1, 0, 0, lambda d: (d + .1) / .42 if d < 2 else min(9.4, 5 + ((d - 2) / .32) ** .77)))
         for k, (g, L) in faces(x0 + 1, -7, x1 - 1, 7, Y).items():
             c = L * 8
             for dx in ((0,) if L < 12 else (-56, 0, 56)):
@@ -458,26 +466,27 @@ def investicna5():
     pit(0, 0, F, 44, 2); bell(Frame(0, F, 0).at(0, 0, 0), 1.4, frame=False); chandelier(Frame(0, 10, 0), 32, 180); rug(-1, 4, 1, 6, F)
     for x, y, z in ((0, 4, 3), (0, 4, -3), (0, 8, 3), (0, 8, -4), (0, 12, 0)): light(x, y, z, 15)
     fitout(-5, -7, 5, 6, F, 13, sides="we")
-    # poschodia veží
+    # poschodia veží: účel každého poschodia zdola nahor
+    LAMP[0] = "globe"; got = {}
+    PLAN = {1: ((waiting, "Predaj fondov"), (mail, "Podateľňa"), (office, "Správa fondov"), (broker, "Maklérska sála"), (archive, "Archív zmlúv"), (maproom, "Obchod medzi mestami"), (kitchen, "Jedáleň zamestnancov"), (lounge, "Salónik klientov"), (board, "Predstavenstvo")),
+            -1: ((waiting, "Predaj akcií"), (office, "Analytici"), (broker, "Obchodovanie"), (office, "Dlhopisy"), (archive, "Výkazy firiem"), (vault, "Úschova cenných papierov"), (lambda r: office(r, True), "Riaditeľ"))}
     for s in (1, -1):
         x0 = 7 if s > 0 else -15
         for j in range(HE[s]):
             y = F + j * 5
             fitout(x0, -7, x0 + 8, 7, y, y + 3, sides="nswe"); beams(x0, -7, x0 + 8, 7, y + 3, every=5)
-            lamps(y + 3, ((x0 + 3, -3), (x0 + 3, 3)), 2); light(x0 + 6, y + 1, 5, 12); light(x0 + 6, y + 2, -4, 12)
-            if j < HE[s] - 1:
-                zz = -7
-                for i in range(5): put(x0 + 7 - i, y + i, zz, "spruce_stairs[facing=west,half=bottom]")
-                fill(x0 + 4, y + 4, zz, x0 + 6, y + 4, zz, AIR); railing(Frame(x0 + 3, y + 5, zz + 1), 64)
+        for j in range(HE[s] - 1): stairs(x0 + 7, F + j * 5, -7, "w", 5)
+        lift(x0, -7, [F + j * 5 for j in range(HE[s])])
+        for j, (fn, nm) in enumerate(PLAN[s]):
+            y = F + j * 5
             if j == 0:
                 teller(Frame(x0 + 4, y, -3 if s > 0 else 2, "w" if s > 0 else "e"), 6); npc(x0 + (5.6 if s > 0 else 3.4), y, .5, 90 if s > 0 else -90); counter_sign(Frame(x0 + 4, y, -3 if s > 0 else 2, "w" if s > 0 else "e"), 96, "FONDY" if s > 0 else "AKCIE"); ledger_shelf(Frame(x0 + (8 if s > 0 else 0), y, -3 if s > 0 else 2, "w" if s > 0 else "e"), 6, 4, 4)
-            elif j == HE[s] - 1:
-                meeting(Frame(x0 + 2, y, 1), 5); both(lambda: None); painting(Frame(x0 + 2, y, -7), 70, 34, 4, 14, "chart", seed=4); plant(Frame(x0, y, 7), 3); plant(Frame(x0 + 8, y, 7), 5)
-                if s > 0: panel(Frame(x0 + 4, y, 6, "n"), "holding_tree", 5, 4)
-            elif j == 3 and s > 0: panel(Frame(x0 + 4, y, 6, "n"), "fund_hourglass", 3, 4); panel(Frame(x0 + 4, y, 0), "contract_table", 3, 1); npc(x0 + 4.5, y, -1.2, 0, level=5)
-            elif j == 3: panel(Frame(x0 + 4, y, 0), "contract_table", 3, 1); price_board(Frame(x0 + 6, y, 7, "n"), 5, 3, "TRH", 3)
-            elif j % 2: desk(Frame(x0 + 1, y, -2), 2); desk(Frame(x0 + 5, y, -2), 2); desk(Frame(x0 + 1, y, 3), 2); desk(Frame(x0 + 5, y, 3), 2); npc(x0 + 2, y, -2.4, 0); npc(x0 + 6, y, 2.6, 0, "cartographer"); filing(Frame(x0 + 8, y, 0, "w"), 2, 2)
-            else: panel(Frame(x0 + 4, y, 6, "n"), "exchange", 5, 3) if j == 2 else ledger_shelf(Frame(x0 + 6, y, 7, "n"), 5, 3, j); desk(Frame(x0 + 3, y, 0), 3); npc(x0 + 4.5, y, -.6, 0, level=5); armchair(Frame(x0 + 1, y, 2, "e")); armchair(Frame(x0 + 7, y, 2, "w")); rug(x0 + 3, 2, x0 + 5, 4, y)
+            if nm == "Predstavenstvo": panel(Frame(x0 + 4, y, 7, "n"), "holding_tree", 5, 4)
+            if nm == "Správa fondov": panel(Frame(x0 + 4, y, 7, "n"), "fund_hourglass", 3, 4)
+            if nm in ("Maklérska sála", "Obchodovanie"): panel(Frame(x0 + 4, y, 7, "n"), "exchange", 5, 3)
+            if nm in ("Salónik klientov", "Dlhopisy"): panel(Frame(x0 + 5, y, 3), "contract_table", 3, 1)
+            r = Room(x0, -5, x0 + 8, 7, y, 4, nm); r.keep |= {(x0 + 1, z) for z in range(-5, 8)}; fn(r); fill_rest(r, 3); got[nm] = r
+    s = 1
     street(-21, 11, 21, 22); both(lambda: (fill(18, -1, -12, 20, -1, 10, PAVE), lamp_post(5, 0, 14), lamp_post(14, 0, 14), bed(9, 17, 16, 20), cypress(19, 7), cypress(19, 0), cypress(19, -7), tree(25, 8), tree(25, -6)))
     fill(-3, 0, 8, 3, 0, 10, "polished_blackstone_bricks"); fill(-3, 0, 11, 3, 0, 11, "polished_blackstone_brick_slab[type=bottom]"); both(lambda: lion(Frame(5, 1, 10)))
     outside("ext", "Celé sídlo", 62, 44, 27, .08)
@@ -485,5 +494,5 @@ def investicna5():
     outside("top", "Most medzi vežami", 28, 34, 32, .14, at=(0, 31, 0))
     look("in1", "Hala", (.5, 4.2, 6.4), (.5, 5.6, -6), 95)
     look("in2", "Fondy pri prepážke", (7.6, 3.4, 6.4), (12, 2.2, -2), 82)
-    look("in3", "Kancelária poschodia", (15.2, 13.2, 6.6), (9.6, 11.8, -2), 85)
+    peek(got["Maklérska sála"], "in3"); peek(got["Predstavenstvo"], "in5")
     look("in4", "Vnútri mosta", (-5, 28.4, 0.5), (6, 27.4, .5), 80)

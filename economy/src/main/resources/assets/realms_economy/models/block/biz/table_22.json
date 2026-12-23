@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/wood_light","particle":"realms_economy:block/biz/wood_light"},"elements":[{"from":[0,12,15.5],"to":[0.5,14,16],"faces":{"down":{"uv":[0,0,0.5,0.5],"texture":"#t0"},"east":{"uv":[0,2,0.5,4],"texture":"#t0"},"north":{"uv":[15.5,2,16.0,4],"texture":"#t0"},"up":{"uv":[0,15.5,0.5,16.0],"texture":"#t0"}}}]}

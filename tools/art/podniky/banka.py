@@ -1,17 +1,18 @@
 """Komerčná banka: päť stavieb od rohovej pobočky po centrálu."""
-from lib import *
+from interier import *
 
 
 def wood_floor(x0, z0, x1, z1, y, s="spruce_planks"): fill(x0, y, z0, x1, y, z1, s)
 
 
-@podnik("Komerčná banka", 1, "Rohová pobočka", "11 × 9", ["1 pobočka banky", "1 bankomat"], "Malý mestský dom s výkladom a arkierom. Dole prepážka, hore kancelária vedúceho.")
+@podnik("Komerčná banka", 1, "Rohová pobočka", "11 × 9", ["1 pobočka banky", "1 bankomat"], "Biely dom na tufovom prízemí s nárožiami z bledého duba a medenou strechou. Dole prepážka, hore kancelária vedúceho.")
 def banka1():
-    theme("green", ("cream", "sand_shade"))
+    theme("green", ("cream", "sand_shade")); LAMP[0] = "lantern"
+    style(door='pale_oak', sill='pale_oak', trim='polished_tuff', lintel='polished_tuff', pillar='stripped_pale_oak_log[axis=y]', spandrel='waxed_oxidized_copper', glass='light_gray_stained_glass_pane', roof='waxed_oxidized_cut_copper')
     X, Z = 5, 4
-    fill(-X, -1, -Z, X, 0, Z, "stone_bricks")
-    brick = mix(("bricks", 100))
-    room(-X, -Z, X, Z, 1, 9, lambda x, y, z: brick(x, y, z) if y < 6 else "smooth_sandstone")
+    fill(-X, -1, -Z, X, 0, Z, "polished_deepslate")
+    brick = mix(("polished_tuff", 100))
+    room(-X, -Z, X, Z, 1, 9, lambda x, y, z: brick(x, y, z) if y < 6 else "white_concrete")
     fill(-4, 0, -3, 4, 0, 3, checker("smooth_quartz", "polished_andesite", "dark_prismarine", (-4, -3, 4, 3)))
     wood_floor(-4, -3, 4, 3, 5); wood_floor(-4, -3, 4, 3, 10)
     fs = faces(-X, -Z, X, Z, 1)
@@ -33,240 +34,42 @@ def banka1():
     g = fs["n"][0]
     for i in (2, 7): window(g.at(i, 6, 0), 2, 2, hood="flat")
     door(g.at(8, 0, 0), 3)
-    prof = lambda h: -.7 + h * .2 if h < 1 else -.5 + (h - 1) * .62
-    roof(-X, -Z, X, Z, 10, 5, prof)
-    fill(-3, 14, -2, 3, 14, 2, "polished_deepslate")
-    for k, (g, L) in faces(-3, -2, 3, 2, 15).items(): cresting(g, L * 16)
-    for i in (2, 7): dormer(f.at(i, 11, 0))
-    for g in (fs["e"][0], fs["w"][0], fs["n"][0]): dormer(g.at(fs["e"][1] // 2 - 1 if g.f != "n" else 4, 11, 0))
-    chimney(4, -3, 11, 16, 1, 1)
+    fill(-4, 10, -3, 4, 10, 3, AIR); fill(-5, 10, -4, 5, 10, -4, "white_concrete"); fill(-5, 10, 4, 5, 10, 4, "white_concrete"); fill(-5, 10, -4, -5, 10, 4, "white_concrete"); fill(5, 10, -4, 5, 10, 4, "white_concrete")
+    smooth(11, "slate", sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d))
+    for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): gable_end(g, 9, sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d), 11, "white_concrete")
+    for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): window(g.at(4, 1, 0), 1, 2, hood="arch")
+    chimney(4, -3, 11, 17, 1, 1)
     # vnútro
     beams(-4, -3, 4, 3, 4)
     fitout(-4, -3, 4, 3, 1, 4); fitout(-4, -3, 4, 3, 6, 9)
-    teller(Frame(-3, 1, -1), 2); mod(Frame(-1, 1, -1), "player_bank_branch"); teller(Frame(0, 1, -1), 2)
-    counter_sign(Frame(-3, 1, -1), 80, "PREPÁŽKA")
+    teller(Frame(-4, 1, -1), 3); mod(Frame(-1, 1, -1), "player_bank_branch"); teller(Frame(0, 1, -1), 2)
+    counter_sign(Frame(-3, 1, -1), 80, "PREPÁŽKA", 58)
     npc(-1.5, 1, -1.6, 0); npc(.5, 1, -1.6, 0, "cartographer")
     safe(Frame(-4, 1, -3), 2, 2); ledger_shelf(Frame(-2, 1, -3), 2, 3, 4)
     gold_bars(Frame(-4, 3, -3), 2, 3, 1, 1)
-    flight(4, 1, -3, "w", 5); fill(0, 5, -3, 3, 5, -3, AIR)
-    for i in range(5): put(4 - i, 5 if i == 4 else 1 + i, -3, "spruce_stairs[facing=west,half=bottom]")
+    stairs(4, 1, -3, "w", 5); fill(3, 1, -1, 4, 3, -1, AIR)
     bench(Frame(-4, 1, 3, "e"), 2); plant(Frame(-4, 1, 0), 3); writing_desk(Frame(3, 1, 2, "w"))
     painting(Frame(4, 1, 0, "w"), 30, 24, -8, 30, "land"); rug(-1, 1, 1, 3, 1)
-    lamps(4, ((-2, 1), (2, 1)), 2); light(0, 3, -2, 13)
-    railing(Frame(0, 6, -2), 64)
     desk(Frame(-3, 6, 0), 2); npc(-2, 6, -.4, 0, level=5)
     chair(Frame(-2, 6, 2, "n")); armchair(Frame(2, 6, 2, "w")); round_table(Frame(2, 6, 1))
     ledger_shelf(Frame(-4, 6, -3), 3, 3, 2); plant(Frame(4, 6, 3), 5); rug(-3, 1, 0, 3, 6)
     painting(Frame(-4, 6, 1, "e"), 28, 22, -6, 26, "portrait")
-    lamps(9, ((-2, 0), (2, 1)), 2)
+    r = Room(-4, 0, 4, 3, 1, 4, "Prepážka"); fill_rest(r, 1)
+    u = Room(-4, -2, 4, 3, 6, 4, "Kancelária vedúceho"); fill_rest(u, 2)
     # okolie
-    street(-8, 5, 8, 11); fill(-1, 0, 5, 1, 0, 5, "smooth_sandstone_slab[type=bottom]")
+    street(-8, 5, 8, 11); fill(-1, 0, 5, 1, 0, 5, "polished_tuff_slab[type=bottom]")
     for x in (-7, 7): lamp_post(x, 0, 9)
     bed(-8, 5, -6, 7); bed(6, 5, 8, 7); hedge(-7, -4, -7, 3); hedge(7, -4, 7, 3); tree(12, 1); tree(-12, -3)
     outside("ext", "Z ulice", 20, 17, 32, .16)
     outside("ext2", "Vchod, výklad a bankomat", 9, 13, -28, .02, at=(0, 4.4, 5))
-    look("in1", "Prepážka", (3.6, 3.3, 2.9), (-2, 2.3, -2), 75)
-    look("in2", "Kancelária vedúceho", (4.2, 8.3, -.6), (-2.6, 7.3, .8), 75)
-
-
-@podnik("Komerčná banka", 2, "Meštianska banka", "11 × 15", ["2 pobočky banky", "2 bankomaty"], "Tehlový dom so stupňovitým štítom. Prízemie so sálou a trezorovou stenou, úvery na poschodí, vedenie pod strechou.")
-def banka2():
-    theme("green", ("sand", "sand_shade"))
-    X, Z = 5, 7
-    fill(-X, -1, -Z, X, 0, Z, "stone_bricks")
-    brick = mix(("bricks", 100))
-    room(-X, -Z, X, Z, 1, 16, brick)
-    fill(-4, 0, -6, 4, 0, 6, checker("smooth_quartz", "polished_blackstone", "dark_prismarine", (-4, -6, 4, 6)))
-    for y in (6, 11, 16): wood_floor(-4, -6, 4, 6, y)
-    fs = faces(-X, -Z, X, Z, 1)
-    f = fs["s"][0]
-    plinth(fs, 12, gaps=(("s", 58, 118), ("s", 124, 164)))
-    for k, (g, L) in fs.items():                          # pieskovcové pásy v tehle
-        for y in range(0, 15):
-            if y % 5 in (1, 3): g.box(-1.2, y * 16 + 4, 15, L * 16 + 1.2, y * 16 + 8, 17.2, Q)
-    quoins(fs, 15)
-    band(fs, 80, 6, gold=True); band(fs, 160, 6); band(fs, 238, 8, dent=True, sides="ew")
-    arch(f.at(4, 0, 0), 3, 5, "minecraft:block/bricks", "door")
-    arch(f.at(1, 1, 0), 2, 3, "minecraft:block/bricks", "glass")
-    for i in (8, 9): atm(f.at(i, 0, 0))
-    fill(3, 1, 6, 4, 3, 6, "spruce_planks")
-    big_coin(f, 20, 74, 16, 136)
-    for j in (1, 2):
-        for i, w in ((1, 2), (8, 2)): arch(f.at(i, j * 5 + 1, 0), w, 3, "minecraft:block/bricks", "glass")
-    arch(f.at(4, 6, 0), 3, 4, "minecraft:block/bricks", "glass"); arch(f.at(4, 11, 0), 3, 4, "minecraft:block/bricks", "glass")
-    for i in (1, 8): flower_box(f.at(i, 11, 1), 32)
-    b = f.at(3, 6, 1)                                     # balkón
-    b.box(-4, -6, 0, 84, 0, 15, Q); b.box(-3, -9, 0, 83, -6, 13, QL)
-    for a in (0, 26, 48, 72): b.box(a, -20, 0, a + 7, -9, 5, QL); b.box(a, -13, 5, a + 7, -9, 11, QL)
-    railing(b.at(0, 0, 0), 80); railing(Frame(-3 + 5, 7, 8, "e").at(0, 0, 0), 14); railing(Frame(-2, 7, 8, "w").at(0, 0, 0), 14)
-    sign(b.at(0, 0, 0), 80, "BANKA", 1, -14, z=15)
-    # stupňovitý štít vpredu aj vzadu
-    prof = lambda h: h * .78 - .1
-    for g in (f.at(0, 15, 0), fs["n"][0].at(0, 15, 0)):
-        for i in range(6):
-            a, y = i * 16 + (0 if i < 5 else 4), i * 20
-            g.box(a, y, 3, 176 - a, y + 20, 16, "minecraft:block/bricks")
-            for p, q in ((a - 2, a + 18), (158 - a, 178 - a)): g.box(p, y + 20, 0, q, y + 23, 19, Q); g.box(p + 1, y + 23, 1, q - 1, y + 25, 18, QL)
-            g.box(a, y + 4, 16, 176 - a, y + 8, 17.2, Q)
-        g.box(74, 120, 0, 102, 128, 18, Q); g.box(80, 128, 4, 96, 134, 14, QL)
-        g.oct(88, 9, 4, 134, 138, "gold_dark"); g.oct(88, 9, 6, 138, 148, "gold")
-        for i in (0, 4): 
-            for a in (i * 16 + 8, 168 - i * 16): g.oct(a, 9, 3, i * 20 + 25, i * 20 + 28, Q); g.oct(a, 9, 4.5, i * 20 + 28, i * 20 + 36, QL)
-        emblem(g, 34, 88, 62, "coin"); g.box(84, 88, 16, 92, 104, 17, "soot"); g.box(82, 86, 16, 94, 88, 19, Q)
-    roof(-X, -Z + 1, X, Z - 1, 16, 8, prof, ("clay_roof", "clay_roof2"), axis="z", over=0, core="terracotta")
-    ridge(Frame(0, 23, 6, "e").at(0, 0, 0), 208, "clay_roof2")
-    f.box(84, 316, 16, 92, 324, 36, DOK); f.oct(88, 32, 3, 306, 316, "iron_dark"); f.box(87, 290, 31, 89, 306, 33, "rope")
-    for k in "ew":
-        g = fs[k][0]
-        for i in (2, 7, 11):
-            for j in (0, 1, 2): window(g.at(i, j * 5 + 1, 0), 2, 3, hood="flat")
-        dormer(g.at(3, 15, 0)); dormer(g.at(10, 15, 0))
-    chimney(3, -4, 18, 24, 1, 2)
-    g = fs["n"][0]
-    door(g.at(8, 0, 0), 3)
-    for i in (2,): window(g.at(i, 6, 0), 3, 3, hood="flat"); window(g.at(i, 11, 0), 3, 3, hood="flat")
-    # vnútro: prízemie
-    fitout(-4, -6, 4, 6, 1, 5); fitout(-4, -6, 4, 6, 7, 10); fitout(-4, -6, 4, 6, 12, 15)
-    beams(-4, -6, 4, 6, 5); beams(-4, -6, 4, 6, 10); beams(-4, -6, 4, 6, 15)
-    teller(Frame(-2, 1, 4, "e"), 3); mod(Frame(-2, 1, 1, "e"), "player_bank_branch"); teller(Frame(-2, 1, 0, "e"), 3)
-    counter_sign(Frame(-2, 1, 3, "e"), 64, "VKLADY"); counter_sign(Frame(-2, 1, -1, "e"), 48, "ÚVERY")
-    npc(-2.5, 1, 3.5, -90); npc(-2.5, 1, -.5, -90, "cartographer")
-    ledger_shelf(Frame(-4, 1, 4, "e"), 2, 4, 3); filing(Frame(-4, 1, 0, "e"), 2, 3)
-    fill(-4, 1, -4, 2, 5, -4, "tuff_bricks"); vault_door(Frame(-1, 3, -4))
-    deposit_boxes(Frame(-4, 1, -6), 6, 4); gold_bars(Frame(-4, 1, -5), 3, 4)
-    flight(4, 1, 3, "n", 6); fill(4, 6, -1, 4, 6, 2, AIR); flight(4, 7, 3, "n", 5); fill(4, 11, 0, 4, 11, 2, AIR)
-    railing(Frame(3, 7, 2, "e"), 60); railing(Frame(3, 12, 2, "e"), 48)
-    bench(Frame(3, 1, 0, "w"), 2); plant(Frame(3, 1, 5), 9); rug(0, -2, 1, 5, 1)
-    lamps(5, ((0, 4), (0, 0), (-3, 2)), 2); light(0, 3, -5)
-    # poschodie: úvery
-    desk(Frame(-3, 7, 3), 2); npc(-2, 7, 2.6, 0, "cartographer"); chair(Frame(-2, 7, 5, "n"))
-    desk(Frame(-3, 7, -2), 2); npc(-2, 7, -2.4, 0); chair(Frame(-2, 7, 0, "n")); chair(Frame(-3, 7, 0, "n"))
-    ledger_shelf(Frame(-4, 7, -6), 5, 3, 7); filing(Frame(-4, 7, 1, "e"), 1, 2); painting(Frame(-4, 7, -3, "e"), 30, 24, -8, 26, "chart")
-    rug(-1, -4, 1, 5, 7); lamps(10, ((-1, 3), (-1, -2)), 2); plant(Frame(2, 7, -6), 2)
-    # podkrovie: vedenie
-    meeting(Frame(-3, 12, 3), 4); desk(Frame(-2, 12, -4), 2); npc(-1, 12, -4.4, 0, level=5)
-    fireplace(Frame(-4, 12, 0, "e"), 4); armchair(Frame(1, 12, -1, "w")); ledger_shelf(Frame(-4, 12, -6), 2, 3, 5); ledger_shelf(Frame(1, 12, -6), 2, 3, 8)
-    lamps(15, ((-1, 3), (-1, -3)), 2)
-    street(-8, 8, 8, 14)
-    for x in (-7, 7): lamp_post(x, 0, 11)
-    bench(Frame(-7, 0, 9, "s"), 2); hedge(-7, -7, -7, 7); hedge(7, -7, 7, 7); tree(12, 2); tree(-13, 5); tree(-12, -7)
-    outside("ext", "Z ulice", 27, 17, 34, .14)
-    outside("ext2", "Portál, balkón a bankomaty", 12, 14, -25, .03, at=(0, 6, 8))
-    look("in1", "Sála a trezorová stena", (2.4, 3.6, 5.8), (-1, 2.8, -4), 85)
-    look("in2", "Úvery na poschodí", (2.4, 9.4, 5.6), (-2, 7.8, -3), 85)
-    look("in3", "Vedenie", (2.4, 14.4, 5.4), (-2.2, 13, -1.5), 85)
-
-
-@podnik("Komerčná banka", 3, "Arkádová banka", "23 × 21", ["3 pobočky banky", "4 bankomaty", "zmluvný stôl"], "Pieskovcový palác s krytou arkádou, dvojpodlažnou sálou pod presklenou strechou a okrúhlym trezorom.")
-def banka3():
-    theme("green", ("sand", "sand_shade"))
-    fill(-11, -1, -11, 11, 0, 9, "cut_sandstone")
-    W1, W2 = "cut_sandstone", "smooth_sandstone"
-    SS = "minecraft:block/sandstone_top"
-    room(-11, -11, 11, 9, 1, 13, lambda x, y, z: W1 if y < 7 else W2)
-    fill(-10, 1, 6, 10, 6, 6, W2); fill(-10, 0, -10, 10, 0, 8, checker("smooth_quartz", "polished_granite"))
-    for x in range(-6, 7):
-        for z in range(-5, 6):
-            m = max(abs(x), abs(z))
-            if m == 5 or (abs(x) == 6): put(x, 0, z, "polished_blackstone")
-            elif m == 2: put(x, 0, z, "waxed_cut_copper")
-    fill(-10, 7, -10, 10, 7, 8, "spruce_planks"); fill(-6, 7, -5, 6, 7, 5, AIR); fill(-10, 13, -10, 10, 13, 8, "dark_oak_planks"); fill(-3, 13, -4, 3, 13, 4, AIR)
-    fs = faces(-11, -11, 11, 9, 1)
-    f = fs["s"][0]
-    plinth(fs, 14, 4, gaps=[("s", (2 + 4 * i) * 16 - 6, (5 + 4 * i) * 16 + 6) for i in range(5)])
-    quoins(fs, 6, d=2.4)
-    band(fs, 92, 10, 1.1, gold=True, dent=True); band(fs, 190, 16, 1.3, gold=True, dent=True)
-    for k, (g, L) in fs.items(): g.box(-2, 7 * 16 + 6, 15, L * 16 + 2, 7 * 16 + 12, 18, QL)
-    for i in range(5):
-        arch(f.at(2 + 4 * i, 0, 0), 3, 5, SS, "open")
-        arch(f.at(2 + 4 * i, 8, 0), 3, 4, SS, "glass")
-        if i in (0, 4): flower_box(f.at(2 + 4 * i, 8, 1), 48)
-    for i in range(6):
-        g = f.at(4 * i, 7, 1) if i < 5 else f.at(22, 7, 1)
-        g = Frame(-11 + (4 * i + 1 if 0 < i < 5 else 0 if i == 0 else 22), 8, 10)
-        pilaster(g, 5, w=9, d=4)
-    for i in range(4): emblem(f, 14, (5.5 + 4 * i) * 16 + 0, 74, "coin")
-    b = f.at(5, 7, 1)                                     # balkón nad stredom
-    b.box(8, 3, 0, 200, 10, 20, Q); b.box(10, 0, 0, 198, 3, 17, QL)
-    for a in (20, 60, 100, 140, 180): b.box(a, -14, 0, a + 8, 0, 6, QL); b.box(a, -7, 6, a + 8, 0, 14, Q)
-    balustrade(Frame(-6, 8, 10).at(0, 0, 0), 208, y=10)
-    sign(f.at(6, 5, 0), 176, "SPORITEĽŇA", 1, 13, z=31)
-    # vnútorná stena arkády
-    g = Frame(-11, 1, 6)
-    arch(g.at(10, 0, 0), 3, 5, SS, "door")
-    for i in (3, 4, 18, 19): atm(g.at(i, 0, 0))
-    for i in (7, 14): window(g.at(i, 1, 0), 2, 3, hood="flat")
-    for x in range(-10, 11, 4): hanging_lamp(Frame(x, 5, 8), 16)
-    for x in (-6, 6): bench(Frame(x + 1, 1, 7, "n"), 2)
-    for x in (-10, 10): fill(x, 1, 5, x, 1, 5, AIR)
-    for k in "ew":
-        g = fs[k][0]
-        for i in (4, 9, 15):
-            window(g.at(i, 1, 0), 3, 4, hood="gable"); arch(g.at(i, 8, 0), 3, 4, SS, "glass")
-    g = fs["n"][0]
-    for i in (2, 6, 14, 18): window(g.at(i, 8, 0), 3, 3, hood="flat")
-    for i in (2, 18): window(g.at(i, 1, 0), 2, 3, hood="flat")
-    arch(g.at(10, 8, 0), 3, 4, SS, "glass")
-    # strecha a svetlík
-    roof(-11, -11, 11, 9, 14, 3, lambda h: -.9 + h * 1.9, ("clay_roof", "clay_roof2"), core="terracotta", row=4, well=(-3, -4, 3, 4))
-    fill(-5, 16, -6, 5, 16, 6, lambda x, y, z: "smooth_sandstone"); fill(-3, 14, -4, 3, 16, 4, AIR); room(-4, -5, 4, 5, 14, 17, W2)
-    sk = faces(-4, -5, 4, 5, 17)
-    for k, (g, L) in sk.items(): g.box(-3, 10, 15, L * 16 + 3, 16, 20, Q)
-    barrel(-4, 4, -5, 5, 18, 56)
-    for z, fc in ((-5, "n"), (5, "s")):                   # čelá svetlíka
-        g = Frame(-4 if fc == "s" else 4, 18, z, fc)
-        for k in range(14):
-            w = round(72 * math.sqrt(1 - (k / 14) ** 2))
-            g.box(72 - w, k * 4, 9, 72 + w, k * 4 + 4, 10, "glass")
-        for a in (-48, -24, 0, 24, 48): g.box(72 + a - 1, 0, 8, 72 + a + 1, 56 * math.sqrt(1 - (a / 72) ** 2), 12, "iron_dark")
-        g.box(0, 0, 7, 144, 3, 13, "iron_dark")
-    both(lambda: chimney(9, -8, 15, 18, 1, 2))
-    # sála
-    for x in (-6, 6):
-        for z in (-5, 0, 5): column(x, z, 1, 6, r=5.5); column(x, z, 8, 12, r=4.5)
-    for g, L in ((Frame(-6, 7, -6), 13), (Frame(6, 7, 6, "n"), 13), (Frame(-7, 7, 5, "e"), 11), (Frame(7, 7, -5, "w"), 11)):
-        g.box(0, 0, 16, L * 16, 5, 19, Q); g.box(0, 5, 16, L * 16, 11, 21, QL); g.box(0, 11, 16, L * 16, 16, 23, Q); g.box(0, 9.5, 16, L * 16, 11, 22, "gold")
-        balustrade(g.at(0, 1, 0), L * 16)
-    chandelier(Frame(0, 10, 0), 34, 70)
-    @both
-    def side():
-        teller(Frame(7, 1, -5, "w"), 4); mod(Frame(7, 1, -1, "w"), "player_bank_branch"); teller(Frame(7, 1, 0, "w"), 4)
-        for z in (-4, 0, 3): ledger_shelf(Frame(10, 1, z - 1, "w"), 1, 5, z)
-        npc(8.6, 1, -2.5, 90); npc(8.6, 1, 2.5, 90, "cartographer")
-        lamps(6, ((9, -3), (9, 2)), 2); lamps(12, ((9, -4), (9, 2)), 6)
-        ledger_shelf(Frame(10, 8, -6, "w"), 2, 4, 4); desk(Frame(9, 8, -1, "w"), 2, seat=True); npc(9.7, 8, 0, 90)
-        plant(Frame(5, 1, 5), 3, 1.1); rope_post(Frame(3, 1, 3), None)
-        hanging_lamp(Frame(4, 5, 5), 24)
-    counter_sign(Frame(7, 1, -4, "w"), 48, "VKLADY"); counter_sign(Frame(7, 1, 1, "w"), 48, "KARTY")
-    counter_sign(Frame(-7, 1, 3, "e"), 48, "ÚVERY"); counter_sign(Frame(-7, 1, -2, "e"), 48, "FIRMY")
-    fill(-10, 1, -6, 10, 6, -6, "tuff_bricks"); vault_door(Frame(0, 3, -6))
-    for x in (-5, -3, 3, 5): pilaster(Frame(x, 1, -5), 6, w=10, d=4)
-    for x in (-4, 4): wall_lamp(Frame(x, 4, -5)); gold_bars(Frame(x, 1, -5), 3, 5)
-    deposit_boxes(Frame(-7, 1, -10), 15, 4)
-    for x in (-6, -4, 4, 6): gold_bars(Frame(x, 1, -8), 3, 5)
-    money_sack(Frame(2, 1, -9), 8, 8); lamps(5, ((-4, -8), (0, -8), (4, -8)), 16)
-    # schody na galériu: v rohu za arkádou
-    fill(-10, 7, 7, -4, 7, 8, "spruce_planks")
-    flight(-10, 1, -9, "e", 7, w=1); fill(-9, 7, -9, -5, 7, -9, AIR); fill(-10, 1, -6, -10, 3, -6, AIR); railing(Frame(-9, 8, -8), 80)
-    # galéria: zmluvná miestnosť nad arkádou
-    panel(Frame(0, 8, 8, "n"), "contract_table", 3, 1)
-    rug(-3, 7, 3, 7, 8); both(lambda: armchair(Frame(4, 8, 8, "n"))); both(lambda: plant(Frame(6, 8, 8), 5))
-    rug(-1, -4, 1, 5, 1)
-    street(-14, 10, 14, 18); fill(-14, -1, -13, -12, -1, 9, PAVE); fill(12, -1, -13, 14, -1, 9, PAVE)
-    fill(-10, 0, 10, 10, 0, 10, "smooth_sandstone_slab[type=bottom]")
-    both(lambda: (lamp_post(10, 0, 14), bed(6, 16, 12, 18), cypress(13, 11, 6), cypress(13, 4, 6), cypress(13, -4, 6), tree(19, 6), tree(19, -8)))
-    for x in (-5, 5): bench(Frame(x, 0, 16, "s" if x > 9 else "n"), 2)
-    outside("ext", "Z námestia", 22, 30, 32, .24, k=.95)
-    outside("ext2", "Arkáda", 11, 22, -24, .05, at=(-1, 5.4, 9))
-    outside("top", "Presklený svetlík", 13, 23, -38, .75, at=(0, 13, 0))
-    look("in1", "Sála od vchodu", (.5, 4.6, 5.2), (.5, 5.4, -6), 95)
-    look("in2", "Z galérie", (-8.2, 10.4, 5), (3, 5, -5), 80)
+    peek(r, "in1"); peek(u, "in2")
 
 
 @podnik("Komerčná banka", 4, "Banka s kupolou", "27 × 21", ["4 pobočky banky", "6 bankomatov", "úverový register", "zmluvný stôl"], "Reprezentačný dom s medenou kupolou. Kruhový pult pod kupolou, trezor v osi, kancelárie v krídlach.")
 def banka4():
     theme("green", ("lime", "lime_shade"))
-    LB, LM = mix(("calcite", 100)), "minecraft:block/calcite"
+    style(modern=False, trim='smooth_quartz', roof='waxed_oxidized_cut_copper')
+    LB, LM = mix(("white_concrete", 100)), "minecraft:block/white_concrete"
     fill(-14, -1, -11, 14, 1, 10, mix(("polished_andesite", 55), ("stone_bricks", 45)))
     F = 2
     room(-13, -10, 13, 9, F, 11, LB)
@@ -398,15 +201,20 @@ def banka4():
         balustrade(Frame(8, 7, -9, "w"), 18 * 16)
         teller(Frame(9, F, -2, "w"), 4); npc(10.6, F, 0, 90, "cartographer")
         ledger_shelf(Frame(12, F, -3, "w"), 6, 4, 6)
-        flight(12, F, 7, "n", 5); fill(12, 6, 3, 12, 6, 6, AIR); railing(Frame(11, 7, 6, "e"), 64)
         desk(Frame(11, 7, -2, "w"), 2); npc(11.8, 7, -1, 90); chair(Frame(9, 7, -2, "e")); ledger_shelf(Frame(12, 7, -7, "w"), 4, 4, 2)
-        lamps(10, ((10, -5), (10, 0), (10, 5)), 2); lamps(5, ((10, -5), (10, 0), (10, 5)), 2)
         bench(Frame(6, F, 8, "n"), 2); plant(Frame(4, F, 7), 6, 1.3)
     panel(Frame(11, F, -7, "w"), "credit_register", 3, 3); counter_sign(Frame(9, F, -2, "w"), 64, "ÚVERY"); counter_sign(Frame(-9, F, 1, "e"), 64, "KARTY")
     panel(Frame(-10, F, -6, "s"), "contract_table", 3, 1)
     for x, z in ((0, 5), (5, 0), (-5, 0), (0, -5), (4, 4), (-4, 4)): light(x, 6, z, 15)
     for a in range(0, 8): light(round(math.cos(a * .785) * 4), 17, round(math.sin(a * .785) * 4), 15)
     rug(-1, 5, 1, 8, F)
+    for x in (12, -12): stairs(x, F, 7, "n", 5)
+    LAMP[0] = "globe"
+    a = Room(9, -9, 12, 8, 7, 4, "Úvery v krídle"); office(a); fill_rest(a, 3)
+    b = Room(-12, -9, -9, 8, 7, 4, "Riaditeľstvo v krídle"); office(b); fill_rest(b, 3)
+    c = Room(9, -9, 12, 8, F, 4, "Prepážky vpravo"); archive(c)
+    d = Room(-12, -9, -9, 8, F, 4, "Prepážky vľavo"); archive(d)
+    m = Room(-7, -7, 7, 8, F, 8, "Kruhová sála"); m.put(lambda f: bench(f, 2), 2, 1, n=3); m.put(lambda f: plant(f, 3), 1, 1, n=4)
     street(-17, 11, 17, 21); fill(-17, -1, -13, -15, -1, 10, PAVE); fill(15, -1, -13, 17, -1, 10, PAVE)
     both(lambda: (lamp_post(7, 0, 17), bed(10, 14, 15, 18), lamp_post(16, 0, 12), hedge(15, -9, 15, 8), tree(21, 8), tree(21, -6)))
     outside("ext", "Z námestia", 33, 32, 32, .2, k=.95)
@@ -414,12 +222,13 @@ def banka4():
     outside("top", "Kupola", 18, 26, -40, .5, at=(0, 20, 0))
     look("in1", "Kruhová sála", (.5, 4.8, 6.6), (.5, 5.6, -6), 88)
     look("in2", "Pohľad do kupoly", (4.4, 4.6, 4.4), (-1, 18, -2), 90)
-    look("in3", "Kancelária v krídle", (9.4, 9, -8.4), (11, 7.8, 0), 85)
+    peek(a, "in3", "Úvery v krídle")
 
 
 @podnik("Komerčná banka", 5, "Banková centrála", "25 × 21", ["6 pobočiek banky", "8 bankomatov", "úverový register", "2 zmluvné stoly", "strom holdingu"], "Korporátna veža: dvojpodlažná hala, päť poschodí kancelárií, zasadačka predstavenstva pod medenou korunou.")
 def banka5():
     theme("green", ("sand", "sand_shade"), wood=("minecraft:block/dark_oak_planks", "minecraft:block/spruce_planks"))
+    style(modern=False, trim='smooth_quartz')
     S, SS = "smooth_sandstone", "minecraft:block/sandstone_top"
     F = 1
     fill(-13, -1, -11, 13, 0, 11, "polished_blackstone_bricks")
@@ -504,45 +313,29 @@ def banka5():
     fill(-4, F, -7, 4, 9, -7, "polished_blackstone_bricks"); emblem(Frame(0, 5, -7), 60, 8, 20, "coin"); panel(Frame(0, F, -6), "credit_register", 3, 3)
     for x in (-3, 3): wall_lamp(Frame(x, 4, -6))
     rug(-1, -2, 1, 9, F)
-    # schodisko: jadro vzadu
-    def stairs(y, n, x=3):
-        flight(x, y, -6 if y > 16 else -9, "w", n); fill(x - n + 1, y + n - 1, -6 if y > 16 else -9, x - 1, y + n - 1, -6 if y > 16 else -9, AIR)
-        for i in range(n): put(x - i, y + i, -6 if y > 16 else -9, "spruce_stairs[facing=west,half=bottom]")
-        railing(Frame(x - n + 1, y + n, (-6 if y > 16 else -9) + 1), n * 16 - 16)
-    stairs(1, 10, 9); 
-    flight(9, 11, -9, "w", 6); fill(4, 15, -9, 8, 16, -9, AIR)
-    for y in (17, 22, 27, 32, 37): stairs(y, 5)
-    # poschodie nad halou
-    @both
-    def p2():
-        for z in (-5, -1, 3): desk(Frame(5, 11, z), 2); npc(6, 11, z - .4, 0, ("librarian", "cartographer")[z % 2])
-        filing(Frame(11, 11, -4, "w"), 3, 2); ledger_shelf(Frame(11, 11, 2, "w"), 3, 3, 3); plant(Frame(10, 11, 8), 2)
-        lamps(14, ((6, -4), (6, 0), (6, 4)), 2)
-    rug(-2, -6, 2, 8, 11); panel(Frame(0, 11, -3), "contract_table", 3, 1); lamps(14, ((0, 5), (0, -3)), 2)
-    fitout(-11, -9, 11, 9, 11, 14)
-    for y in (17, 22, 27, 32): fitout(-7, -7, 7, 7, y, y + 3); beams(-7, -7, 7, 7, y + 3, every=4)
-    for y in (37, 42): fitout(-5, -5, 5, 5, y, y + 3); beams(-5, -5, 5, 5, y + 3, every=5)
-    # dlhé zástavy na drieku
-    for x in (-4, 0, 4): long_banner(Frame(x, 35, 9, "s"), 12, 100)
-    # kancelárske poschodia
+    # schodisko: jadro vzadu, na terase dvere do veže
+    LAMP[0] = "globe"
+    fill(-11, 10, -9, 11, 10, 9, "dark_prismarine"); stairs(10, 1, -9, "w", 10); stairs(9, 11, -9, "w", 6)
+    wipe(1, 17, -9, 3, 20, -7); fill(1, 17, -8, 3, 20, -8, S); door(Frame(2, 17, -8, "n"), 3, 1, False)
+    for y in (17, 22, 27, 32, 37): stairs(3, y, -5, "w", 5)
+    stairs(3, 42, 3, "w", 5)
+    lift(-3, -3, (1, 11, 17, 22, 27, 32, 37, 42, 47))
+    PL = ((office, "Úvery"), (archive, "Archív zmlúv"), (office, "Firemní klienti"), (kitchen, "Kuchynka"), (mail, "Podateľňa"), (broker, "Dealing"), (office, "Rezervy a riziko"), (lounge, "Salónik klientov"))
+    see = {}
+    partition(-11, -4, 11, -4, 11, 4, ((-7, -4), (0, -4), (7, -4)), "stripped_dark_oak_wood")
+    for x in (-4, 4): partition(x, -3, x, 9, 11, 4, (), "stripped_dark_oak_wood")
+    for x0, x1, fn, nm in ((-11, -5, archive, "Hlavný archív"), (-3, 3, board, "Schvaľovanie úverov"), (5, 11, office, "Oddelenie úverov")):
+        q = Room(x0, -3, x1, 9, 11, 4, nm); fn(q); fill_rest(q, 3); see[nm] = q
+    q = Room(-11, -8, 11, -5, 11, 4, "Chodba s čakárňou"); waiting(q); fill_rest(q, 2)
     for i, y in enumerate((17, 22, 27, 32)):
-        @both
-        def fl():
-            if i % 2 == 0:
-                desk(Frame(3, y, 0), 2); desk(Frame(3, y, 4), 2); npc(4, y, -.4, 0); npc(4, y, 3.6, 0, "cartographer")
-                filing(Frame(7, y, -1, "w"), 2, 2); plant(Frame(7, y, 7), y)
-            else:
-                meeting(Frame(2, y, 4), 4) if not kit._mirror else (desk(Frame(3, y, 1), 2), armchair(Frame(4, y, 5, "w")), round_table(Frame(3, y, 5), item="coins"))
-                ledger_shelf(Frame(7, y, -3, "w"), 4, 3, y)
-            lamps(y + 3, ((4, 1), (4, 5)), 2)
-        painting(Frame(-6, y, -7), 34, 26, 0, 20, ("chart", "land", "map", "house")[i]); rug(-1, -4, 1, 6, y)
-    # vedenie
-    for y in (37,):
-        desk(Frame(-1, y, 0), 3); npc(.5, y, -.6, 0, level=5); both(lambda: armchair(Frame(2, y, 3, "n"))); both(lambda: ledger_shelf(Frame(5, y, -3, "w"), 5, 3, 4))
-        rug(-2, 1, 2, 4, y); lamps(y + 3, ((-3, 1), (3, 1)), 2)
-    meeting(Frame(-3, 42, 1), 7); lamps(45, ((-3, 1), (0, 1), (3, 1)), 2); both(lambda: plant(Frame(5, 42, 5), 4)); painting(Frame(-3, 42, -5), 90, 34, 10, 12, "map")
-    fill(-1, 41, -5, 2, 41, -5, "spruce_planks")
-    panel(Frame(0, 47, -3), "holding_tree", 5, 4); lamps(50, ((-2, 2), (2, 2)), 2); both(lambda: armchair(Frame(2, 47, 2, "n")))
+        partition(-7, -2, 7, -2, y, 4, ((-4, -2), (4, -2)), "stripped_dark_oak_wood"); partition(0, -1, 0, 7, y, 4, (), "stripped_dark_oak_wood")
+        for j, (x0, x1) in enumerate(((-7, -1), (1, 7))):
+            fn, nm = PL[i * 2 + j]
+            q = Room(x0, -1, x1, 7, y, 4, nm); fn(q); fill_rest(q, 3); see[nm] = q
+        q = Room(-7, -7, 7, -3, y, 4, f"Vestibul {i + 1}"); waiting(q); fill_rest(q, 1)
+    v = Room(-5, -4, 5, 5, 37, 4, "Generálny riaditeľ"); office(v, True); fill_rest(v, 3)
+    z = Room(-5, -4, 5, 5, 42, 4, "Predstavenstvo"); board(z); fill_rest(z, 2)
+    panel(Frame(0, 47, -3), "holding_tree", 5, 4); h = Room(-3, -3, 3, 3, 47, 4, "Strom holdingu"); h.put(armchair, 1, 1, n=2, back=False)
     street(-16, 11, 16, 20); fill(-16, -1, -13, -14, -1, 10, PAVE); fill(14, -1, -13, 16, -1, 10, PAVE)
     fill(-4, 0, 11, 4, 0, 11, "smooth_sandstone_slab[type=bottom]")
     both(lambda: (lamp_post(6, 0, 15), lamp_post(14, 0, 15), bed(8, 17, 13, 19), cypress(15, 6), cypress(15, 0), cypress(15, -6), tree(20, 12), tree(21, -4)))
@@ -550,5 +343,4 @@ def banka5():
     outside("ext2", "Vstup z ulice", 19, 27, -26, .02, at=(0, 9, 11))
     outside("top", "Koruna", 26, 14, -35, .3, at=(0, 49, 0))
     look("in1", "Hala", (.5, 4.2, 9.2), (.5, 5, -7), 95)
-    look("in2", "Kancelárie", (-6.4, 19.4, 7), (3, 18, -1), 90)
-    look("in3", "Zasadačka", (5, 44.6, 4.8), (-2, 43, -1), 90)
+    peek(see["Dealing"], "in2"); peek(z, "in3")

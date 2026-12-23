@@ -1,6 +1,7 @@
 {
   "values": [
     "realms_economy:atm",
-    "realms_economy:player_bank_atm"
+    "realms_economy:player_bank_atm",
+    "realms_economy:lift"
   ]
 }

@@ -240,10 +240,10 @@ def make_textures(d: Path):
 
 # ---------------------------------------------------------------- export
 def _full(s):
-    n = s.split("[")[0].split(":")[-1]
-    if s.startswith("realms_economy"): return False
+    n = s.split("[")[0].split(":")[-1].replace("light_gray_", "").replace("light_blue_", "")
+    if s.startswith("realms_economy"): return s == "realms_economy:lift"
     bad = ("stairs", "slab", "pane", "fence", "wall", "lantern", "chain", "door", "bars", "carpet", "candle", "potted", "leaves", "light", "rod",
-           "torch", "flower", "tulip", "azalea", "grass", "fern", "bush", "bluet", "daisy", "poppy", "button", "head", "banner", "barrel_", "chest", "lectern", "glass", "bell", "path", "cornflower", "allium", "lilac", "peony", "rose", "vine", "ivy", "petals", "orchid")
+           "torch", "flower", "tulip", "azalea", "grass", "fern", "bush", "bluet", "daisy", "poppy", "button", "head", "banner", "barrel_", "chest", "lectern", "glass", "bell", "path", "cornflower", "allium", "lilac", "peony", "rose", "vine", "ivy", "petals", "orchid", "_bed", "cauldron")
     return not any(b in n for b in bad)
 
 

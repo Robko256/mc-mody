@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/leaf","particle":"realms_economy:block/biz/leaf"},"elements":[{"from":[14.248,14.0,6.204],"to":[16,16,9.804],"faces":{"down":{"uv":[14.248,6.196,16.0,9.796],"texture":"#t0"},"north":{"uv":[0,0,1.752,2.0],"texture":"#t0"},"south":{"uv":[14.248,0,16.0,2.0],"texture":"#t0"},"west":{"uv":[6.204,0,9.804,2.0],"texture":"#t0"}}}]}
