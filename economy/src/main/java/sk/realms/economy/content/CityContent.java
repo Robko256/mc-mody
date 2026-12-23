@@ -44,7 +44,7 @@ public final class CityContent {
             DeferredBlock<Block> block = BLOCKS.registerBlock(part.id(), p -> create(part, p), p -> {
                 BlockBehaviour.Properties q = glass ? p.strength(0.3F).sound(SoundType.GLASS).noOcclusion()
                         : wood ? p.mapColor(MapColor.WOOD).strength(2F, 3F).sound(SoundType.WOOD)
-                        : p.mapColor(MapColor.STONE).strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops();
+                        : p.mapColor(mapColor(part.id())).strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops();
                 if (part.kind().equals("trapdoor") || part.kind().equals("door")) q = q.noOcclusion();
                 if (part.kind().equals("wall")) q = q.forceSolidOn();
                 return q;
@@ -61,6 +61,13 @@ public final class CityContent {
             .build());
 
     private CityContent() {
+    }
+
+    /** Farba na mape a v náhľade stavby: strechy majú farbu svojho mesta, steny farbu kameňa či omietky. */
+    private static MapColor mapColor(String id) {
+        if (!id.contains("_tile")) return id.contains("_industry") ? MapColor.DEEPSLATE : id.contains("_harbor") ? MapColor.STONE : MapColor.SAND;
+        return id.contains("_trade") ? MapColor.COLOR_RED : id.contains("_finance") ? MapColor.WARPED_STEM : id.contains("_university") ? MapColor.TERRACOTTA_BLUE
+                : id.contains("_harbor") ? MapColor.COLOR_LIGHT_BLUE : id.contains("_craft") ? MapColor.COLOR_BROWN : MapColor.DEEPSLATE;
     }
 
     private static Block create(CityParts.Part part, BlockBehaviour.Properties p) {

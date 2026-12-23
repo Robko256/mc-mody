@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": "minecraft:hay_block",
+    "S": "minecraft:stick",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    " H ",
+    "SWS",
+    " S "
+  ],
+  "result": {
+    "id": "realms_civilization:scarecrow"
+  }
+}

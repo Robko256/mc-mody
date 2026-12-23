@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "T": "minecraft:torch"
+  },
+  "pattern": [
+    "PPP",
+    "STS",
+    " P "
+  ],
+  "result": {
+    "id": "realms_civilization:path_lamp"
+  }
+}

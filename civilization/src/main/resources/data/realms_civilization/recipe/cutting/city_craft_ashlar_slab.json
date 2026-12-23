@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:stone_bricks",
+  "result": {
+    "id": "realms_economy:city_craft_ashlar_slab",
+    "count": 2
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:barrel",
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " B ",
+    "PIP",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:tap"
+  }
+}

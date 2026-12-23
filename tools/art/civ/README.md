@@ -21,3 +21,13 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 - Snímky: `CIV_SET=mc tools/art/civ/capture.sh <balík>_<stavba><úroveň> …` (napr. `nordic_residence5`).
 - **Licencia: GPL-3.0** (kód aj plány). Súkromný mod bez povinností; pri zverejnení musia plány a mod s nimi
   ísť pod GPL-3.0 so zdrojmi a autormi, alebo sa nahradia vlastnými.
+
+## Hlavné mesto (vlastný štýl zo stavebnice podnikov)
+- `palac.py` postaví 10 budov zamerania `capital` a pridá ich nové tvary **na koniec** stavebnej sady Economy (doterajšie čísla sa nemenia).
+  Postup: `python3 tools/art/podniky/main.py /tmp/podniky --mod`, potom `python3 tools/art/civ/palac.py /tmp/podniky`.
+  Po každom `podniky/plany.py` treba spustiť aj `mesto.py` a `palac.py`. Snímky: `REVIEW_SCENE=mesto` (aj cesty), len cesty `REVIEW_SCENE=cesty`.
+
+## Plány v mode (C2)
+- `plany.py` zapíše 30 plánov do `civilization/src/main/resources/data/realms_civilization/stavby/` (treba klon MineColonies, pozri vyššie). Od 23. 12. 2026 smú byť upravené plány v súkromnom repozitári.
+- `bloky_c2.py` modely, textúry a recepty blokov Civilization; `katalog.py` obrázky katalógu zo snímok z hry.
+- `bloky_ulice.py` pouličné vybavenie (lampy, lavička, kvetináč, smerovník, kanál); spúšťať po `bloky_c2.py` a `bloky_c3.py`. Snímky: `REVIEW_SCENE=cesty`.

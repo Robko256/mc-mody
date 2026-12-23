@@ -1,0 +1,31 @@
+"""Obrázky katalógu stavieb v hre zo skutočných snímok (REVIEW_SCENE=stavby tools/review/capture.sh civilization sk_sk).
+
+Použitie: python3 -I tools/art/civ/katalog.py <koreň repozitára>
+Výstup: civilization/.../textures/gui/stavby/<zameranie>_<druh>.png (352 × 168, paleta 128 farieb).
+"""
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+W, H = 352, 168
+
+
+def main(root: Path):
+    src = root / "civilization/build/review-captures/sk_sk"
+    out = root / "civilization/src/main/resources/assets/realms_civilization/textures/gui/stavby"
+    out.mkdir(parents=True, exist_ok=True)
+    shots = [s for s in json.loads((src / "captures.json").read_text(encoding="utf-8"))["shots"] if s["name"].startswith("stavby/")]
+    for s in shots:
+        im = Image.open(src / s["file"]).convert("RGB")
+        w = im.width * 7 // 8
+        h = w * H // W
+        x, y = (im.width - w) // 2, (im.height - h) // 2
+        im = im.crop((x, y, x + w, y + h)).resize((W, H), Image.LANCZOS)
+        im.quantize(128, dither=Image.Dither.NONE).save(out / (s["name"].split("/")[1] + ".png"))
+    print(len(shots), "obrázkov")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

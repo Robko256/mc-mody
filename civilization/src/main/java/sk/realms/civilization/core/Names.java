@@ -1,0 +1,41 @@
+package sk.realms.civilization.core;
+
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Mená obyvateľov (stredoeurópsky stredovek/renesancia, vlastný zoznam). Ženské priezvisko sa tvorí slovenskou
+ * prechyľovacou koncovkou. Rovnaké pre SK aj EN – mená sa neprekladajú.
+ */
+public final class Names {
+    static final List<String> MALE = List.of("Adam", "Benedikt", "Ctibor", "Dobroslav", "Eliáš", "Filip", "Gregor", "Henrich",
+            "Imrich", "Jakub", "Kliment", "Ladislav", "Matej", "Mikuláš", "Ondrej", "Pavol", "Radoslav", "Samuel", "Šimon",
+            "Tomáš", "Urban", "Václav", "Vavrinec", "Vojtech", "Zoltán");
+    static final List<String> FEMALE = List.of("Agáta", "Barbora", "Cecília", "Dorota", "Eva", "Františka", "Hedviga", "Ilona",
+            "Johana", "Katarína", "Ľudmila", "Magdaléna", "Margita", "Mária", "Nora", "Otília", "Rozália", "Sabína", "Terézia",
+            "Uršuľa", "Veronika", "Vilma", "Zuzana", "Žofia", "Alžbeta");
+    /** Priezvisko v mužskom tvare; ženský tvar podľa {@link #feminine}. */
+    static final List<String> SURNAMES = List.of("Kováč", "Mlynár", "Tesár", "Kolár", "Hrnčiar", "Sedlár", "Rybár", "Bednár",
+            "Krajčír", "Pekár", "Debnár", "Šuster", "Richter", "Novák", "Horváth", "Lipa", "Breza", "Javor", "Sokol",
+            "Holub", "Vrana", "Kameník", "Zlatník", "Kollár", "Tkáč", "Malý", "Biely", "Dlhý", "Strnisko", "Polák");
+
+    private Names() {
+    }
+
+    public static String first(Random rng, boolean female) {
+        List<String> list = female ? FEMALE : MALE;
+        return list.get(rng.nextInt(list.size()));
+    }
+
+    public static String surname(Random rng, boolean female) {
+        String base = SURNAMES.get(rng.nextInt(SURNAMES.size()));
+        return female ? feminine(base) : base;
+    }
+
+    /** Kováč → Kováčová, Malý → Malá, Lipa → Lipová, Strnisko → Strnisková. */
+    public static String feminine(String surname) {
+        if (surname.endsWith("ý")) return surname.substring(0, surname.length() - 1) + "á";
+        if (surname.endsWith("a") || surname.endsWith("o")) return surname.substring(0, surname.length() - 1) + "ová";
+        return surname + "ová";
+    }
+}

@@ -12,4 +12,5 @@ rootProject.name = 'realms'
 
 // Každý mod REALMS je samostatný subprojekt s vlastným JAR-om a bez povinnej závislosti na iných moduloch.
 include 'economy'
+include 'civilization'
 include 'governance'

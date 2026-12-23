@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Plány stavieb osady pre mod Civilization: tvary MineColonies (GPL-3.0, upravené) v blokoch miest `city_*`.
+
+Použitie: python3 tools/art/civ/plany.py [plán …]   (bez mien všetky, súbežne). Klon plánov podľa README (MC_BLUEPRINTS).
+Zapisuje `civilization/src/main/resources/data/realms_civilization/stavby/<zameranie>_<druh>.txt` a zoznam `stavby.txt`.
+Riadky plánu: `P stav`, `B x y z počet číslo_stavu` (rad v smere x). Bod (0, 0, 0) je prvý blok nad trávou.
+Zoznam: id zameranie druh x0 z0 x1 z1 najnižšie najvyššie predok dvere_x dvere_y dvere_z.
+"""
+import collections, os, subprocess, sys
+from pathlib import Path
+import zamerania as zm
+import minecolonies as mc
+import kontrola
+
+RES = Path(__file__).resolve().parents[3] / "civilization/src/main/resources/data/realms_civilization/stavby"
+KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("fundamentals/{a}residence5", "home_book"), "builder": ("fundamentals/{a}builder2", "drafting_table"),
+         "warehouse": ("craftsmanship/storage/{a}warehouse2", "warehouse"), "town_hall": ("fundamentals/{a}townhall5", "town_hall"),
+         # C3: práca a jedlo
+         "forester": ("fundamentals/{a}lumberjack3", "sawhorse"), "farm": ("agriculture/horticulture/{a}farmer3", "granary"), "kitchen": ("fundamentals/{a}cook3", "stove"),
+         "tavern": ("fundamentals/tavern2", "tap"), "brewery": ("craftsmanship/luxury/alchemist3", "brew_vat")}
+# Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
+CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
+         "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
+         "nether_wart_block": "hay_block[axis=y]", "soul_sand": "coarse_dirt", "brewing_stand": "flower_pot", "carved_pumpkin": "hay_block[axis=y]"}
+CHANGED = {("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
+LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
+SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
+kit = zm.kit
+
+themed = mc.convert
+def marked(name, td, p):
+    if name.startswith("minecolonies:blockhut"): return "lectern[facing=%s,hut]" % p.get("facing", "north")
+    return themed(name, td, p)
+mc.convert = marked
+
+
+def front(B, x0, z0, x1, z1):
+    """Strana s vchodom z ulice: dvere, pred ktorými je voľno a nič nad hlavou."""
+    air = lambda c: c not in B or B[c] == "minecraft:air" or any(w in B[c] for w in ("carpet", "torch", "flower", "grass]", "short_grass"))
+    votes, doors = collections.Counter(), {}
+    for (x, y, z), s in B.items():
+        if "door[" not in s or "trapdoor" in s or "half=lower" not in s or not -1 <= y <= 4: continue
+        axis = s.split("facing=")[1].split(",")[0].split("]")[0]
+        for side in (axis, {"north": "south", "south": "north", "west": "east", "east": "west"}[axis]):
+            dx, dz = SIDE[side]
+            for k in (1, 2, 3, 4):
+                c = (x + dx * k, z + dz * k)
+                if not air((c[0], y + 1, c[1])): break
+                if not any((c[0], h, c[1]) in B for h in range(y + 2, y + 30)):
+                    edge = {"north": z - z0, "south": z1 - z, "west": x - x0, "east": x1 - x}[side]
+                    votes[side] += 100 - edge * 4
+                    doors.setdefault(side, []).append((edge, (x, y, z)))
+                    break
+    if not votes: return None
+    side = votes.most_common(1)[0][0]
+    return side, min(doors[side])[1]
+
+
+def side_of(s):
+    f = s.split("facing=")[1].split(",")[0].split("]")[0] if "facing=" in s else "north"
+    return f if f in SIDE else "north"
+
+
+def plan(key, kind):
+    rel, hut = KINDS[kind]
+    t = zm.Z[key]
+    rel = CHANGED.get((key, kind)) or t["pack"] + "/" + rel.format(a="alt" if t.get("alt") else "")
+    mc.UNDER.clear()
+    zm.themed_build(key, rel)
+    B = {c: CHEAP.get(s, CHEAP.get(s.split("[")[0], s)) for c, s in kit.blocks.items() if s != "air"}
+    under = set(mc.UNDER)
+    if (key, kind) not in CHANGED and rel.endswith("warehouse2") and key in LOWYARD:
+        # Dvor týchto skladov je v pláne o blok nižšie než dom: bez zdvihnutia by z cesty boli jamy v tráve.
+        B, under = {(x, y + 1, z): s for (x, y, z), s in B.items()}, {(x, y + 1, z) for x, y, z in under if y < -1}
+    if kind == "builder" and key in LOWYARD:
+        # Pod strechou úradu je dlážka, nie tráva a hlina.
+        planks = collections.Counter(s for s in B.values() if s.split("[")[0].endswith("_planks")).most_common(1)[0][0]
+        roofed = {(x, z) for (x, y, z), s in B.items() if y >= 2 and "torch" not in s}
+        for (x, y, z), s in list(B.items()):
+            if y == -1 and (x, z) in roofed and s.split("[")[0] in ("dirt_path", "gravel", "coarse_dirt", "grass_block", "dirt"): B[x, y, z] = planks
+    used = [c for c, s in B.items() if s.endswith(",hut]")]
+    for c in used: B[c] = f"realms_civilization:{hut}[" + B[c].split("[")[1].replace(",hut", "")
+    if kind == "warehouse":
+        for c, s in B.items():
+            if s.startswith("barrel"): B[c] = "realms_civilization:storage_shelf"
+    if kind == "brewery":
+        for c, s in B.items():
+            if s.split("[")[0] in ("barrel", "cauldron"): B[c] = "realms_civilization:brew_vat[facing=%s]" % side_of(s)
+    B = {c: s.replace("soul_campfire", "campfire").replace("potted_crimson_roots", "potted_fern") for c, s in B.items()}
+    # Zem pod trávnikom je zem sveta: pod prvou vrstvou necháme len to, čo nie je hlina.
+    for c in [c for c, s in B.items() if c[1] < -1 and s.split("[")[0] in ("dirt", "grass_block", "coarse_dirt", "stone")]: del B[c]
+    solid = [c for c, s in B.items() if c[1] >= -1 and s.split("[")[0] not in ("dirt", "grass_block", "short_grass")]
+    x0, x1, z0, z1 = min(c[0] for c in solid), max(c[0] for c in solid), min(c[2] for c in solid), max(c[2] for c in solid)
+    B = {c: s if ":" in s.split("[")[0] else "minecraft:" + s for c, s in B.items() if x0 <= c[0] <= x1 and z0 <= c[2] <= z1}
+    for x, y, z in under:                                # pivnica: vzduch, pod ktorým je ešte niečo postavené
+        if (x, y, z) not in B and x0 <= x <= x1 and z0 <= z <= z1 and any((x, h, z) in B for h in range(y - 8, y)): B[x, y, z] = "minecraft:air"
+    side, door = front(B, x0, z0, x1, z1) or ("south", (0, 0, z1))
+    pal, lines, run = {}, [], None
+    for (x, y, z), s in sorted(B.items(), key=lambda i: (i[0][1], i[0][2], i[0][0])):
+        q = pal.setdefault(s, len(pal))
+        if run and run[1:3] == [y, z] and run[4] == q and run[0] + run[3] == x: run[3] += 1; continue
+        if run: lines.append("B " + " ".join(map(str, run)))
+        run = [x, y, z, 1, q]
+    lines.append("B " + " ".join(map(str, run)))
+    pid = zm.TID[key] + "_" + kind
+    RES.mkdir(parents=True, exist_ok=True)
+    (RES / (pid + ".txt")).write_text("\n".join(["P " + s for s in pal] + lines) + "\n")
+    print("IDX", pid, zm.TID[key], kind, x0, z0, x1, z1, min(c[1] for c in B), max(c[1] for c in B), side, *door)
+    R = zm.REPORT
+    print("INFO", pid, len(B), "blokov, prístup", R["dostupne"], "%, postele", R["postele"], "pult", len(used), "predok", side)
+
+
+if __name__ == "__main__":
+    todo = sys.argv[1:] or [f"{k}/{kind}" for k in zm.Z for kind in KINDS]
+    if len(todo) == 1: plan(*todo[0].split("/")); sys.exit()
+    run, idx = [], {}
+    order = list(todo)
+    while todo or run:
+        while todo and len(run) < (os.cpu_count() or 2): n = todo.pop(0); run.append((n, subprocess.Popen([sys.executable, __file__, n], stdout=subprocess.PIPE, text=True)))
+        n, p = run.pop(0)
+        out = p.communicate()[0]
+        if p.returncode: sys.exit(f"{n} zlyhalo")
+        for line in out.splitlines():
+            if line.startswith("IDX "): idx[n] = line[4:]
+            elif line.startswith("INFO "): print(line[5:], flush=True)
+    # Pri čiastočnom prepočte ostanú ostatné riadky zoznamu nezmenené.
+    lst = RES / "stavby.txt"
+    rows = {l.split(" ")[0]: l for l in (lst.read_text().splitlines() if lst.exists() else [])}
+    rows.update({idx[n].split(" ")[0]: idx[n] for n in order})
+    lst.write_text("\n".join(rows.values()) + "\n")

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/brew_vat"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/brew_vat",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/brew_vat",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/brew_vat",
+      "y": 270
+    }
+  }
+}

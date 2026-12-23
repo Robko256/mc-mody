@@ -1,0 +1,54 @@
+package sk.realms.civilization.net;
+
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStackTemplate;
+import sk.realms.civilization.RealmsCivilization;
+
+/** Klient → server: jedna akcia v správe osady. Právo a platnosť vždy overuje server. */
+public record CivAction(int containerId, int kind, UUID target, int amount, String text, Optional<ItemStackTemplate> item) implements CustomPacketPayload {
+    public enum Kind {
+        /** Pravidlo príchodu nových obyvateľov ({@code amount} = poradie v {@code MigrationMode}). */ MIGRATION,
+        /** {@code text} = nové meno osady. */ RENAME,
+        /** {@code amount} = poradie zamerania. */ FOCUS,
+        /** Obyvateľ {@code target} dostane prácu {@code amount}. */ JOB,
+        /** Stavba {@code target} sa posunie v poradí o {@code amount}. */ MOVE_SITE,
+        /** Zbúra stavbu {@code target}. */ RAZE,
+        /** Dá hráčovi stavebný plán {@code text}. */ TAKE_PLAN,
+        /** Vydá {@code amount} kusov {@code item} zo skladu. */ TAKE,
+        /** Vloží do skladu tovar z kurzora. */ PUT_HELD,
+        /** Vloží do skladu celý batoh (rýchly pás nie). */ PUT_ALL,
+        /** Pracovisko {@code target} má mať {@code amount} ľudí. */ STAFF,
+        /** Pivovar {@code target} bude variť nápoj {@code amount}. */ PRODUCT,
+        /** Pracovisko {@code target} dostane pozemok; {@code text} = „využitie x0 z0 x1 z1“. */ ZONE_ADD,
+        /** Zruší pozemok {@code target}. */ ZONE_DEL,
+        /** Prácu obyvateľa {@code target} opäť určuje radnica; bez {@code target} zapne či vypne rozdeľovanie v osade. */ AUTO,
+        /** Usadí hosťa krčmy {@code target}. */ ACCEPT,
+        /** Povrch ciest ({@code amount} = poradie v {@code RoadStyle}). */ ROAD_STYLE,
+        /** Prepojí budovy bez cesty s radnicou. */ ROAD_ALL,
+        /** Nová cesta; {@code text} = „0 x0 z0 x1 z1“. */ ROAD_ADD,
+        /** Zruší cestu {@code target}. */ ROAD_DEL,
+        /** Zapne alebo vypne časť infraštruktúry {@code amount} (poradie v {@code Infra}). */ INFRA
+    }
+
+    public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, CivAction> STREAM_CODEC = StreamCodec.of((buf, a) -> {
+        buf.writeVarInt(a.containerId).writeVarInt(a.kind).writeUUID(a.target);
+        buf.writeVarInt(a.amount).writeUtf(a.text, 64);
+        ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).encode(buf, a.item);
+    }, buf -> new CivAction(buf.readVarInt(), buf.readVarInt(), buf.readUUID(), buf.readVarInt(), buf.readUtf(64), ByteBufCodecs.optional(ItemStackTemplate.STREAM_CODEC).decode(buf)));
+
+    public static CivAction of(int containerId, Kind kind, UUID target, int amount, String text) {
+        return new CivAction(containerId, kind.ordinal(), target == null ? CivSnapshot.NONE : target, amount, text, Optional.empty());
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

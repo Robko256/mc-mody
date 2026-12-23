@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/street_planter"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/street_planter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/street_planter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/street_planter",
+      "y": 270
+    }
+  }
+}
