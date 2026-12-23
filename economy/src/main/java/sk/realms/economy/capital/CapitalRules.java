@@ -21,5 +21,12 @@ package sk.realms.economy.capital;
  */
 public record CapitalRules(long equityMin, long hedgeMin, long infraMin, int equityDays, int raiseDays, int earlyFeeBps, int infraReturnPct, int tradeFeeBps,
                            long auditFee, int auditDays, int sealDays, int bailiffBps, int traceBps, int finePct, int npcBps) {
+    public CapitalRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> sk.realms.economy.core.PriceLevel.scale(v, bps);
+        return new CapitalRules(f.applyAsLong(equityMin), f.applyAsLong(hedgeMin), f.applyAsLong(infraMin), equityDays, raiseDays, earlyFeeBps,
+                infraReturnPct, tradeFeeBps, f.applyAsLong(auditFee), auditDays, sealDays, bailiffBps, traceBps, finePct, npcBps);
+    }
+
     public static final CapitalRules DEFAULTS = new CapitalRules(100, 10_000, 5_000, 56, 14, 2_000, 130, 500, 400, 56, 3, 1_500, 4, 150, 10_000);
 }

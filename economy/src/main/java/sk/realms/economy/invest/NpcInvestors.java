@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Temperament;
  */
 final class NpcInvestors {
     /** Časť majetku (peniaze + fondy), ktorú chce mať trieda vo fondoch. */
-    private static final int[] CLASS_BPS = {0, 2_500, 5_500};
+    private static final int[] CLASS_BPS = {4_000, 7_000, 9_000};
     /** Násobok podľa povahy: opatrný, chamtivý, verný, pohodlný. */
     private static final int[] TEMPERAMENT_BPS = {7_000, 14_000, 10_000, 8_000};
     /** Rozdelenie podľa druhu fondu (peňažný, dlhopisový, zmiešaný, akciový, realitný). */
@@ -25,9 +25,11 @@ final class NpcInvestors {
     /** O koľko výnosu (bps za 28 dní) sa líšia ponuky, aby si jedna získala zhruba 2,7× viac klientov. */
     private static final double[] SENSITIVITY = {80, 40, 160, 100};
     /** Náskok známej Mestskej investičnej v rovnakých jednotkách. */
-    private static final int[] CITY_TRUST = {60, 0, 100, 30};
+    private static final int[] CITY_TRUST = {30, 0, 50, 15};
     /** Za týždeň sa presunie najviac štvrtina rozdielu, v kríze cieľ klesne. */
     private static final int WEEKLY_STEP = 4;
+    /** Dôvera, ktorú si fond spoločnosti vybuduje za TRACK_YEARS rokov bez straty (bps do skóre). */
+    private static final double TRACK_BPS = 120, TRACK_YEARS = 3;
     private static final int CRISIS_BPS = 7_000;
     /** Pokyn na akcie: časť hotovosti skupiny; trhu ostane dosť akcií pre hráčov. */
     private static final int ORDER_BPS = 200;
@@ -54,7 +56,7 @@ final class NpcInvestors {
         long wealth = c.ledger().balance(account);
         for (Fund f : market.funds.values()) wealth += f.value(account);
         double target = wealth * (CLASS_BPS[g.householdClass().ordinal()] / 10_000.0) * (TEMPERAMENT_BPS[t] / 10_000.0)
-                * (c.rules().npcInvestBps() / 10_000.0) * (bad ? CRISIS_BPS / 10_000.0 : 1);
+                * (c.rules().npcInvestBps() / 10_000.0) * (c.npc().literacyBps() / 10_000.0) * (bad ? CRISIS_BPS / 10_000.0 : 1);
         List<Fund> buy = new ArrayList<>();
         List<Long> amounts = new ArrayList<>();
         for (FundType type : FundType.values()) {
@@ -93,11 +95,13 @@ final class NpcInvestors {
     static double score(InvestMarket market, Fund f, Temperament temperament) {
         Fund city = market.funds.get("city_" + f.type.key());
         double own = past(f);
-        double peer = city == null || city == f ? own : past(city) + city.manageBps - f.manageBps;
+        double peer = city == null || city == f ? own : past(city) + (city.manageBps - f.manageBps) * 28.0 / market.yearDays;
         double known = Math.min(1, f.history.size() / 28.0);
         double r = Math.max(-500, Math.min(500, known * own + (1 - known) * peer));
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;
-        return r - fees + (f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : 0);
+        // Meno sa buduje: fond spoločnosti, ktorý roky funguje a neprerába, získava dôveru nad rámec Mestskej investičnej.
+        double track = f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : own >= 0 ? TRACK_BPS * Math.min(1, f.history.size() / (TRACK_YEARS * (double) market.yearDays)) : 0;
+        return r - fees + track;
     }
 
     private static double past(Fund f) {
@@ -129,7 +133,7 @@ final class NpcInvestors {
         for (Listing l : market.listings.values()) {
             if (!l.npc || l.halted) continue;
             long free = market.shares(c, l, InvestMarket.MARKET_ACCOUNT);
-            if (buy ? free <= KEEP_AVAILABLE : free >= MARKET_MAX || market.shares(c, l, g.accountId()) <= 0) continue;
+            if (buy ? free <= sk.realms.economy.core.PriceLevel.live(KEEP_AVAILABLE) : free >= sk.realms.economy.core.PriceLevel.live(MARKET_MAX) || market.shares(c, l, g.accountId()) <= 0) continue;
             double s = switch (g.temperament()) {
                 case GREEDY -> l.changeBps(7);
                 case CAUTIOUS -> -Math.abs(l.changeBps(7));
@@ -143,10 +147,10 @@ final class NpcInvestors {
             }
         }
         if (best == null) return;
-        long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000;
-        long n = money * 100 / best.price;
+        long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000 * c.npc().literacyBps() / 10_000;
+        long n = (long) Math.floor(money * 100.0 / best.price + rnd.nextDouble());
         long free = market.shares(c, best, InvestMarket.MARKET_ACCOUNT);
-        n = Math.min(n, buy ? free - KEEP_AVAILABLE : Math.min(MARKET_MAX - free, market.shares(c, best, g.accountId())));
+        n = Math.min(n, buy ? free - sk.realms.economy.core.PriceLevel.live(KEEP_AVAILABLE) : Math.min(sk.realms.economy.core.PriceLevel.live(MARKET_MAX) - free, market.shares(c, best, g.accountId())));
         if (n > 0) market.npcOrder(c, g.accountId(), best.id, buy, n, broker);
     }
 

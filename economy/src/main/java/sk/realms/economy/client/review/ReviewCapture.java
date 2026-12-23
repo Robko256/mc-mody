@@ -191,6 +191,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("mzdy")) {
+            wagesScript();
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -773,11 +778,42 @@ public final class ReviewCapture {
         client("ekonomika mesta", mc -> sk.realms.economy.client.CityScreen.request());
         until("obrazovka mesta", mc -> mc.screen instanceof sk.realms.economy.client.CityScreen);
         waitTicks(10);
-        guiShot("city", "households", "Domácnosti: 3 triedy (12 skupín), graf práce a potrieb za 30 dní", null, "Hráč klikne „Ekonomika mesta“");
+        guiShot("city", "households", "Domácnosti podľa vzdelania (4 stupne), trh práce mesta a graf za 30 dní", null, "Hráč klikne „Ekonomika mesta“");
         client("záložka banky", mc -> ((sk.realms.economy.client.CityScreen) mc.screen).setTab(1));
         guiShot("city", "banks", "Banky: Mestská a Kupecká banka, podiely vkladov, ako si ľudia vyberajú", null, "Hráč klikne „Banky“");
         client("záložka firmy", mc -> ((sk.realms.economy.client.CityScreen) mc.screen).setTab(2));
         guiShot("city", "firms", "Firmy: 8 firiem mesta, odvetvie a typ, ľudia, cena, zisk za 7 dní", null, "Hráč klikne „Firmy“");
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    /** Prerábka miezd: trh práce na obrazovke mesta a výber stupňa vzdelania pri prijímaní ľudí. */
+    private void wagesScript() {
+        npcScript();
+        waitTicks(10);
+        BlockPos pos = new BlockPos(0, -60, 0);
+        Identifier id = sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId();
+        command("fill -3 -60 -3 3 -56 3 minecraft:air", "setblock 0 -60 0 " + id + "[facing=south]",
+                "setblock 0 -59 0 " + id + "[facing=south,half=upper]");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            EconomyState st = EconomyService.state(srv);
+            st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE,
+                    EconomyService.account(p).id(), 200_000, "", "", 0, 0);
+            review(st, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 60_000);
+            sk.realms.economy.core.company.Company c = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst();
+            var o = sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 1, st.companies().marketWage(1) * 115 / 100);
+            if (!o.ok()) throw new IllegalStateException("workers: " + o.messageKey());
+        });
+        open(pos, "register firiem", sk.realms.economy.client.CompanyScreen.class);
+        companyClient(s -> s.select(0));
+        waitTicks(10);
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
+        guiShot("company_registry", "staff", "Ľudia: stupeň vzdelania sa vyberá kliknutím, pod ním bežná mzda v meste a počet voľných ľudí", null, "Hráč klikne na záložku „Ľudia“");
+        companyClient(s -> {
+            s.setStaff("2", "");
+            s.setStaffLevel(3);
+        });
+        guiShot("company_registry", "staff_expert", "Ľudia: po kliknutí na „Odborníci“ sa mzda predvyplní bežnou mzdou odborníka", null, "Hráč klikne „Odborníci“ a napíše 2");
         client("zavrieť", mc -> mc.setScreen(null));
     }
 
@@ -1187,8 +1223,8 @@ public final class ReviewCapture {
         java.util.Map<String, String> ids = new java.util.HashMap<>();
         for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
         String bakery = ids.get("U troch klasov"), place = ids.get("Tržnica pod lipou"), workshop = ids.get("Dielňa pri moste");
-        sk.realms.economy.world.CompanyService.setNpcWorkers(p, bakery, 3, 150);
-        sk.realms.economy.world.CompanyService.setNpcWorkers(p, workshop, 1, 80);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, bakery, 3, 1, 400);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, workshop, 1, 0, 240);
         java.util.Map<String, String> accounts = new java.util.HashMap<>();
         for (String f : List.of("Lucka", "Marek")) {
             String a = state.playerAccount(friend(f), f, 0).id();
@@ -1455,8 +1491,8 @@ public final class ReviewCapture {
         java.util.Map<String, String> ids = new java.util.HashMap<>();
         for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
         String courier = ids.get("Kuriér"), brick = ids.get("Tehelňa Hlinisko"), bakery = ids.get("U troch klasov");
-        sk.realms.economy.world.CompanyService.setNpcWorkers(p, courier, 3, 150);
-        sk.realms.economy.world.CompanyService.setNpcWorkers(p, brick, 2, 80);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, courier, 3, 1, 400);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, brick, 2, 0, 240);
         state.companies().book(brick).profits.addAll(List.of(2_100L, 2_600L, 1_900L, 3_200L));
         var s = sk.realms.economy.world.PowerService.state(srv);
         var market = sk.realms.economy.world.InvestService.market(srv);
@@ -1678,7 +1714,7 @@ public final class ReviewCapture {
         java.util.Map<String, String> ids = new java.util.HashMap<>();
         for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
         String kotva = ids.get("Fondy Kotva"), vrana = ids.get("Pôžičky Vrana"), havran = ids.get("Exekúcie Havran"), sova = ids.get("Audit Sova"), brick = ids.get("Tehelňa Hlinisko"), roast = ids.get("Pražiareň Zrnko");
-        sk.realms.economy.world.CompanyService.setNpcWorkers(p, brick, 2, 80);
+        sk.realms.economy.world.CompanyService.setNpcWorkers(p, brick, 2, 0, 240);
         var s = sk.realms.economy.world.CapitalService.state(srv);
         s.seed = 20261222;
         var r = sk.realms.economy.config.CapitalConfig.rules();
@@ -2020,7 +2056,7 @@ public final class ReviewCapture {
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
             EconomyState st = EconomyService.state(srv);
             sk.realms.economy.core.company.Company c = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst();
-            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 80);
+            sk.realms.economy.world.CompanyService.setNpcWorkers(p, c.id(), 3, 0, 240);
             String customer = st.playerAccount(java.util.UUID.nameUUIDFromBytes("review-customer".getBytes()), "Zákazník", 0).id();
             st.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, customer, 50_000, "", "", 0, 0);
             long[] sales = {400, 750, 200, 900, 1_300, 600, 1_100};

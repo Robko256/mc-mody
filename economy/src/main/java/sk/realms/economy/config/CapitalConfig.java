@@ -37,7 +37,9 @@ public final class CapitalConfig {
     private CapitalConfig() {
     }
 
-    public static CapitalRules rules() {
+    public static CapitalRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static CapitalRules rulesRaw() {
         if (!SPEC.isLoaded()) return CapitalRules.DEFAULTS;
         return new CapitalRules(EQUITY.get(), HEDGE.get(), INFRA.get(), DAYS.get(), RAISE.get(), EARLY.get(), RETURN.get(), TRADE.get(), AUDIT.get(), AUDIT_DAYS.get(),
                 SEAL.get(), BAILIFF.get(), TRACE.get(), FINE.get(), NPC.get());

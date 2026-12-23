@@ -164,7 +164,7 @@ public final class ExchangeGameTests {
     }
 
     static void listing(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 200_000);
+        ServerPlayer p = player(helper, 600_000);
         EconomyState state = state(helper);
         CompanyRegistry reg = state.companies();
         reg.setRules(EconomyConfig.companyRules());
@@ -178,9 +178,9 @@ public final class ExchangeGameTests {
         helper.assertTrue(InvestService.changeForm(p, id, LegalForm.LLC).ok(), "Živnosť → s.r.o. zlyhalo");
         helper.assertTrue(InvestService.changeForm(p, id, LegalForm.JOINT_STOCK).ok(), "s.r.o. → a.s. zlyhalo");
         helper.assertTrue(!InvestService.changeForm(p, id, LegalForm.SOLE_TRADER).ok(), "Späť na živnosť sa nesmie dať");
-        helper.assertTrue(InvestService.raiseCapital(p, id, 25_000).ok(), "Zvýšenie imania zlyhalo");
+        helper.assertTrue(InvestService.raiseCapital(p, id, 75_000).ok(), "Zvýšenie imania zlyhalo");
         Company c = reg.company(id).orElseThrow();
-        helper.assertTrue(c.form() == LegalForm.JOINT_STOCK && c.capital() == 50_000, "Forma alebo imanie: " + c.form() + " " + c.capital());
+        helper.assertTrue(c.form() == LegalForm.JOINT_STOCK && c.capital() == 150_000, "Forma alebo imanie: " + c.form() + " " + c.capital());
 
         ExchangeMenu menu = open(helper, p);
         menu.handle(p, new ExchangeRequest(1, ExchangeRequest.LIST, id, "", 0, 100));

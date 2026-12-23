@@ -27,8 +27,8 @@ public final class LenderBook {
     public static final int PEOPLE = 14;
 
     /** Koho hra ponúka: bežná suma, zárobok za deň a zástava (0 bez zástavy, inak druh veci). */
-    private static final int[][] PERSON = {{800, 80, 1}, {1_500, 110, 2}, {600, 95, 0}, {1_200, 130, 3}, {400, 60, 0}, {2_000, 160, 4}, {900, 85, 5},
-            {700, 75, 6}, {1_800, 140, 7}, {500, 70, 0}, {1_000, 90, 8}, {2_400, 170, 9}, {650, 80, 10}, {1_300, 120, 0}};
+    private static final int[][] PERSON = {{2_400, 240, 1}, {4_500, 330, 2}, {1_800, 285, 0}, {3_600, 390, 3}, {1_200, 180, 0}, {6_000, 480, 4}, {2_700, 255, 5},
+            {2_100, 225, 6}, {5_400, 420, 7}, {1_500, 210, 0}, {3_000, 270, 8}, {7_200, 510, 9}, {1_950, 240, 10}, {3_900, 360, 0}};
 
     public static final class Applicant {
         public long id;
@@ -105,9 +105,9 @@ public final class LenderBook {
         a.id = nextId++;
         a.person = free.get(rnd.nextInt(free.size()));
         int[] p = PERSON[a.person];
-        a.amount = Capital.round(p[0] * (0.75 + rnd.nextDouble() * 0.6), 50);
-        a.earns = Capital.round(p[1] * (0.85 + rnd.nextDouble() * 0.3), 5);
-        a.owes = rnd.nextInt(4) == 0 ? 0 : Capital.round(p[0] * (0.2 + rnd.nextDouble() * 1.5), 50);
+        a.amount = Capital.round(sk.realms.economy.core.PriceLevel.live(p[0]) * (0.75 + rnd.nextDouble() * 0.6), 50);
+        a.earns = Capital.round(sk.realms.economy.core.PriceLevel.live(p[1]) * (0.85 + rnd.nextDouble() * 0.3), 5);
+        a.owes = rnd.nextInt(4) == 0 ? 0 : Capital.round(sk.realms.economy.core.PriceLevel.live(p[0]) * (0.2 + rnd.nextDouble() * 1.5), 50);
         a.pledge = p[2];
         a.pledgeValue = a.pledge == 0 ? 0 : Capital.round(a.amount * (0.7 + rnd.nextDouble() * 0.8), 50);
         a.grade = a.owes > a.earns * 8 ? 4 : 3;
@@ -122,7 +122,7 @@ public final class LenderBook {
         Company co = c.companies().company(company).orElse(null);
         if (co == null || !co.active() || co.type() != CompanyType.MONEYLENDER || co.ownerKind() != OwnerKind.PLAYER) return Result.no(Refusal.NOT_FOUND);
         if (co.owner().equals(player)) return Result.no(Refusal.WRONG_COMPANY);
-        if (amount < 50 || amount > 50_000) return Result.no(Refusal.AMOUNT);
+        if (amount < sk.realms.economy.core.PriceLevel.live(150) || amount > sk.realms.economy.core.PriceLevel.live(150_000)) return Result.no(Refusal.AMOUNT);
         if (units > 0 && c.economy().market().warehouseOf(player, good) < units) return Result.no(Refusal.NO_GOODS);
         if (applicants.stream().anyMatch(a -> a.player.equals(player)) || loans.stream().anyMatch(l -> l.status < PAID && l.who.player.equals(player))) return Result.no(Refusal.ALREADY);
         Applicant a = new Applicant();

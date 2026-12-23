@@ -48,7 +48,9 @@ public final class FinanceConfig {
     private FinanceConfig() {
     }
 
-    public static FinanceRules rules() {
+    public static FinanceRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static FinanceRules rulesRaw() {
         if (!SPEC.isLoaded()) return FinanceRules.DEFAULTS;
         return new FinanceRules(LOOKUP.get(), CLEAN.get(), FORGET.get(), COLLATERAL.get(), REMINDER.get(), AUDIT.get(), FINE.get(), FREIGHT.get(), LOSS.get(), CARGO.get(),
                 UNSECURED_A.get(), UNSECURED_B.get(), UNSECURED_C.get());

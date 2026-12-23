@@ -104,8 +104,10 @@ public final class CapitalGameTests {
     }
 
     private static Company found(GameTestHelper helper, ServerPlayer p, String name, CompanyType type, long capital) {
+        // Imanie a zápis sú v násobkoch mzdy mesta (trojnásobok súm, na ktoré sú testy písané); rozdiel hráč dostane navyše.
+        give(helper, EconomyService.account(p).id(), capital * 2 + eco(helper).companies().rules().registryFee() * 2 / 3);
         var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, LegalForm.LLC, OwnerKind.PLAYER, p.getUUID().toString(),
-                EconomyService.account(p).id(), capital, "city", "city", "capital-gt-" + name + p.getUUID()), day(helper), 0);
+                EconomyService.account(p).id(), capital * 3, "city", "city", "capital-gt-" + name + p.getUUID()), day(helper), 0);
         if (r.company() == null) throw helper.assertionException("Firma " + name + " nevznikla: " + r.refusal());
         return r.company();
     }

@@ -66,7 +66,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private static final int LIST_ROW = 15;
     private static final int FORM_Y = Ui.RTOP;
     private static final int FORM_H = 42;
-    private static final int STAFF_ROWS = 9;
+    private static final int STAFF_ROWS = 5;
+    private static final int STAFF_ROW_H = 22;
     private static final int LINES = 14;
     private static final int VENUE_ROW = 14;
     /** Obrázok stavby (textúra 528 × 240) cez celú pravú stranu. */
@@ -86,7 +87,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private EditBox capitalBox;
     private EditBox amountBox;
     private EditBox workersBox;
+    private int staffLevel;
     private EditBox wageBox;
+    private final List<UiButton> levelButtons = new ArrayList<>();
     private EditBox playerBox;
     private EditBox playerWageBox;
     private UiButton primaryButton;
@@ -276,9 +279,29 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         setWorkers();
     }
 
+    /** Bežná denná mzda stupňa vzdelania v meste (zo servera); kým nie je obraz, východisková. */
+    private long usualWage(int level) {
+        CompanySnapshot s = menu.snapshot();
+        return s == null || s.rules().size() <= 13 + level ? 240 : Math.max(1, s.rules().get(13 + level));
+    }
+
+    private long freeWorkers(int level) {
+        CompanySnapshot s = menu.snapshot();
+        return s == null || s.rules().size() <= 17 + level ? 0 : s.rules().get(17 + level);
+    }
+
+    private void chooseLevel(int level) {
+        staffLevel = level;
+        values.put("wage", Long.toString(usualWage(level)));
+        if (wageBox != null) wageBox.setValue(values.get("wage"));
+        refresh();
+    }
+
+    public void setStaffLevel(int level) { chooseLevel(Math.max(0, Math.min(3, level))); }
+
     private void setWorkers() {
         saveValues();
-        send(CompanyRequest.NPC_WORKERS, "", (int) Math.min(Integer.MAX_VALUE, number(values.get("workers"))), 0, number(values.get("wage")));
+        send(CompanyRequest.NPC_WORKERS, "", (int) Math.min(Integer.MAX_VALUE, number(values.get("workers"))), staffLevel, number(values.get("wage")));
     }
 
     private void hirePlayer() {
@@ -483,17 +506,26 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 withdrawButton = button(X0 + 90, 162, 86, 16, tr("company.withdraw"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.WITHDRAW));
             }
             case STAFF -> {
-                workersBox = edit("workers", X0, 66, 30, 2, Component.literal("0"), true);
-                wageBox = edit("wage", X0 + 66, 66, 44, 6, Component.literal("80"), true);
-                workersButton = button(X0, 86, 86, 16, tr("company.workers_set"), UiButton.Kind.SECONDARY, this::setWorkers);
-                playerBox = edit("player", X0, 124, 92, 16, tr("company.player_hint"), false);
-                playerWageBox = edit("playerWage", X0 + 96, 124, 40, 6, Component.literal("80"), true);
-                hireButton = button(X0, 144, 86, 16, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
-                accountantButton = button(X0 + 90, 144, 86, 16, tr("company.accountant_hire"), UiButton.Kind.SECONDARY,
+                // Stupeň vzdelania sa vyberá kliknutím; mzda sa predvyplní bežnou mzdou stupňa v meste.
+                levelButtons.clear();
+                for (int i = 0; i < 4; i++) {
+                    final int level = i;
+                    levelButtons.add(button(X0 + (i % 2) * 90, 63 + (i / 2) * 14, 86, 13,
+                            Component.translatable("realms_economy.npc.edu." + sk.realms.economy.npc.Education.values()[i].key()),
+                            UiButton.Kind.SECONDARY, () -> chooseLevel(level)));
+                }
+                if (values.getOrDefault("wage", "").isEmpty()) values.put("wage", Long.toString(usualWage(staffLevel)));
+                workersBox = edit("workers", X0, 93, 30, 2, Component.literal("0"), true);
+                wageBox = edit("wage", X0 + 66, 93, 44, 6, Component.literal(Long.toString(usualWage(staffLevel))), true);
+                workersButton = button(X0, 123, 86, 16, tr("company.workers_set"), UiButton.Kind.SECONDARY, this::setWorkers);
+                playerBox = edit("player", X0, 154, 92, 16, tr("company.player_hint"), false);
+                playerWageBox = edit("playerWage", X0 + 96, 154, 40, 6, Component.literal(Long.toString(usualWage(0))), true);
+                hireButton = button(X0, 174, 86, 16, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
+                accountantButton = button(X0 + 90, 174, 86, 16, tr("company.accountant_hire"), UiButton.Kind.SECONDARY,
                         () -> send(CompanyRequest.ACCOUNTANT, "", 0, 0, 0));
                 for (int i = 0; i < STAFF_ROWS; i++) {
                     final int row = i;
-                    dismissButtons.add(button(R1 - 60, REG_RY - 2 + i * 15, 60, 13, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
+                    dismissButtons.add(button(R1 - 60, REG_RY + 3 + i * STAFF_ROW_H, 60, 13, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
                 }
             }
             case VENUE -> {
@@ -672,6 +704,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             }
             case STAFF -> {
                 workersBox.visible = wageBox.visible = workersButton.visible = active;
+                for (int i = 0; i < levelButtons.size(); i++) {
+                    levelButtons.get(i).visible = active;
+                    levelButtons.get(i).selected(i == staffLevel);
+                }
                 playerBox.visible = playerWageBox.visible = hireButton.visible = active;
                 workersButton.active = !workersBox.getValue().isEmpty() && (number(workersBox.getValue()) == 0 || number(wageBox.getValue()) > 0);
                 hireButton.active = playerBox.getValue().trim().length() >= 3 && number(playerWageBox.getValue()) > 0;
@@ -1092,11 +1128,14 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
         Ui.label(g, font, tr("company.npc_workers"), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
-        Ui.text(g, font, tr("company.count"), X0 + 34, 70, 30, Ui.INK_SOFT);
-        Ui.text(g, font, tr("company.per_day"), X0 + 114, 70, 60, Ui.INK_SOFT);
-        Ui.label(g, font, tr("company.player_workers"), X0, 112, X1 - X0, Ui.INK_SOFT);
-        Ui.text(g, font, tr("company.per_day"), X0 + 140, 128, 36, Ui.INK_SOFT);
-        Ui.wrap(g, font, tr("company.staff_hint", CounterScreen.money(EconomyConfig.CO_ACCOUNTANT.get())), X0, 164, X1 - X0, Ui.INK_SOFT, 3);
+        Ui.text(g, font, tr("company.count"), X0 + 34, 97, 30, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.per_day"), X0 + 114, 97, 60, Ui.INK_SOFT);
+        String free = tr("company.level_free", freeWorkers(staffLevel)).getString();
+        Ui.text(g, font, tr("company.level_wage", CounterScreen.money(usualWage(staffLevel))), X0, 112, X1 - X0 - Ui.width(font, free) - 6, Ui.INK_SOFT);
+        Ui.textRight(g, font, free, X1, 112, freeWorkers(staffLevel) > 0 ? Ui.INK_SOFT : Ui.RED);
+        Ui.label(g, font, tr("company.player_workers"), X0, 144, X1 - X0, Ui.INK_SOFT);
+        Ui.text(g, font, tr("company.per_day"), X0 + 140, 158, 36, Ui.INK_SOFT);
+        Ui.wrap(g, font, tr("company.staff_hint", CounterScreen.money(sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()))), R0, REG_RY + STAFF_ROWS * STAFF_ROW_H + 2, R1 - R0, Ui.INK_SOFT, 3);
         long total = 0;
         for (CompanySnapshot.Employee e : d.employees()) total += e.wage() * e.headcount();
         Ui.label(g, font, tr("company.staff_list"), R0, Ui.RTOP, 80, Ui.INK_SOFT);
@@ -1105,12 +1144,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         if (d.employees().isEmpty()) Ui.text(g, font, tr("company.staff_none"), R0, REG_RY, R1 - R0, Ui.INK_SOFT);
         for (int i = 0; i < Math.min(STAFF_ROWS, d.employees().size()); i++) {
             CompanySnapshot.Employee e = d.employees().get(i);
-            int y = REG_RY + i * 15;
-            Component who = Employment.ACCOUNTANT.equals(e.id()) ? tr("company.accountant") : e.npc() ? tr("company.npc_row", e.headcount()) : Component.literal(e.name());
-            String wage = tr("company.wage_row", CounterScreen.money(e.wage())).getString();
-            int wr = R1 - 64;
-            Ui.text(g, font, who, R0, y, wr - R0 - Ui.width(font, wage) - 6, Ui.INK);
-            Ui.textRight(g, font, wage, wr, y, Ui.INK_SOFT);
+            int y = REG_RY + i * STAFF_ROW_H;
+            Component who = Employment.ACCOUNTANT.equals(e.id()) ? tr("company.accountant")
+                    : e.npc() ? tr("company.npc_row_level", e.headcount(), Component.translatable("realms_economy.npc.edu."
+                    + sk.realms.economy.npc.Education.values()[Math.max(0, Math.min(3, e.level()))].key())) : Component.literal(e.name());
+            Ui.text(g, font, who, R0, y, R1 - 64 - R0, Ui.INK);
+            Ui.text(g, font, tr("company.wage_row", CounterScreen.money(e.wage())), R0, y + 10, R1 - 64 - R0, Ui.INK_SOFT);
         }
     }
 

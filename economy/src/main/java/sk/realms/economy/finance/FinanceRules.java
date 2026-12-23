@@ -19,6 +19,13 @@ package sk.realms.economy.finance;
  */
 public record FinanceRules(long lookupFee, int cleanDays, int forgetDays, int collateralPct, long reminderFee, int auditFactorPct, int finePct,
                            int freightBps, int lossBps, int cargoInsuranceBps, long unsecuredA, long unsecuredB, long unsecuredC) {
+    public FinanceRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> sk.realms.economy.core.PriceLevel.scale(v, bps);
+        return new FinanceRules(f.applyAsLong(lookupFee), cleanDays, forgetDays, collateralPct, f.applyAsLong(reminderFee), auditFactorPct, finePct,
+                freightBps, lossBps, cargoInsuranceBps, f.applyAsLong(unsecuredA), f.applyAsLong(unsecuredB), f.applyAsLong(unsecuredC));
+    }
+
     public static final FinanceRules DEFAULTS = new FinanceRules(5, 28, 56, 60, 25, 35, 50, 400, 200, 150, 60_000, 25_000, 10_000);
 
     /** Úver bez zástavy podľa známky A–E (0–4); D a E bez zástavy nedostanú nič. */

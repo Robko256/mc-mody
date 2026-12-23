@@ -46,6 +46,39 @@ public final class CompanyRegistry implements CompanyApi {
     private long listedMaxWage = Long.MAX_VALUE;
 
     /** Najvyššia denná mzda hráča vo firme na burze; vyšším platom by majiteľ obišiel dividendu a ostatných akcionárov. */
+    private long[] marketWage = {240, 384, 600, 960};
+    private int[] freeWorkers = {1_000, 1_000, 1_000, 1_000};
+    /** Pod touto časťou bežnej mzdy začnú NPC ľudia odchádzať (percentá). */
+    public static final int LEAVE_BELOW_PCT = 85;
+    /** Za takúto mzdu oproti bežnej prídu ľudia aj od iných firiem, keď v meste nie sú voľní (percentá). */
+    public static final int POACH_PCT = 110;
+
+    @Override
+    public void setLabor(long[] wages, int[] free) {
+        marketWage = wages.clone();
+        freeWorkers = free.clone();
+    }
+
+    /** Bežná denná mzda v meste za prácu stupňa. */
+    public long marketWage(int level) { return marketWage[Math.max(0, Math.min(marketWage.length - 1, level))]; }
+
+    public int freeWorkers(int level) { return freeWorkers[Math.max(0, Math.min(freeWorkers.length - 1, level))]; }
+
+    /** Stupeň práce záznamu; pri neurčenom podľa mzdy (najvyšší stupeň, na ktorý mzda stačí). */
+    public int levelOf(Employment e) {
+        if (e.level() >= 0) return Math.min(marketWage.length - 1, e.level());
+        int level = 0;
+        for (int i = 1; i < marketWage.length; i++) if (e.dailyWage() >= marketWage[i]) level = i;
+        return level;
+    }
+
+    @Override
+    public int[] npcJobs() {
+        int[] out = new int[marketWage.length];
+        for (Book b : books.values()) for (Employment e : b.employees) if (e.npc()) out[levelOf(e)] += e.headcount();
+        return out;
+    }
+
     public void setListedMaxWage(long wage) { listedMaxWage = wage <= 0 ? Long.MAX_VALUE : wage; }
 
     /** Pri vstupe na burzu klesnú vyššie mzdy hráčov na strop; doterajšie dni sa vyplatia podľa starej mzdy. */
@@ -71,7 +104,7 @@ public final class CompanyRegistry implements CompanyApi {
     public static final long FORM_FEE = 150;
     public static final long FORM_FEE_JOINT_STOCK = 1_000;
 
-    public static long formFee(LegalForm next) { return next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE; }
+    public static long formFee(LegalForm next) { return sk.realms.economy.core.PriceLevel.of(next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE); }
 
     /** Smie sa firma typu {@code type} zmeniť z {@code from} na {@code next}? (Nahor, medzi s.r.o., alebo a.s. → s.r.o.) */
     public static boolean canChange(CompanyType type, LegalForm from, LegalForm next) {
@@ -493,6 +526,17 @@ public final class CompanyRegistry implements CompanyApi {
             book.unpaidStreak.remove(e.employeeId());
             events.record(newDay, "employee_quit", EventVisibility.PRIVATE, c.accountId(), e.dailyCost(),
                     Map.of("company", c.id(), "employee", e.employeeId(), "headcount", Integer.toString(e.headcount())));
+        }
+        // Ľudia so zvoleným stupňom, ktorým firma platí zreteľne menej, než je v meste bežné, postupne odchádzajú.
+        for (Employment e : List.copyOf(book.employees)) {
+            if (!e.npc() || e.accountant() || e.level() < 0 || e.dailyWage() * 100 >= marketWage(e.level()) * LEAVE_BELOW_PCT) continue;
+            int leave = Math.max(1, e.headcount() / 4);
+            book.employees.remove(e);
+            if (e.headcount() > leave) {
+                book.employees.add(new Employment(e.employeeId(), e.payeeAccountId(), true, e.headcount() - leave, e.dailyWage(), e.hiredDay(), e.level()));
+            }
+            events.record(newDay, "workers_left", EventVisibility.PRIVATE, c.accountId(), marketWage(e.level()),
+                    Map.of("company", c.id(), "left", Integer.toString(leave), "wage", Long.toString(e.dailyWage())));
         }
     }
 

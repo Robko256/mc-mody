@@ -31,9 +31,14 @@ public final class Fund {
     public long nav = NAV_START;
     public List<Long> history = new ArrayList<>();
     public Map<String, Holding> holders = new LinkedHashMap<>();
-    /** Poplatky: vstupný a výstupný %, správa za 28 dní, podiel z výnosu. */
+    /** Poplatky: vstupný a výstupný %, správa za herný rok, podiel z výnosu. */
+    /** Bežný ročný poplatok za správu podľa typu fondu: peňažný najmenej, akciový najviac. */
+    public static final int[] MANAGE_DEFAULT = {30, 80, 150, 200, 180};
+
     public int entryBps = 100;
     public int manageBps = 100;
+    /** Nazbieraný poplatok za správu, ktorý ešte nedal celé euro. */
+    public double feeOwed;
     public int perfBps = 1_000;
     public int exitBps = 0;
     /** Dlhopisový: podiel mestských dlhopisov. Zmiešaný: dlhopisy (mix), akcie (mixStocks), zvyšok suroviny. Akciový: domáce firmy. */
@@ -56,8 +61,12 @@ public final class Fund {
     public Fund(String id, String companyId, FundType type) {
         this.id = id;
         this.companyId = companyId == null ? "" : companyId;
+        this.manageBps = MANAGE_DEFAULT[type.ordinal()];
         this.type = type;
-        if (type == FundType.MIXED) mix = 40;
+        if (type == FundType.MIXED) {
+            mix = 40;
+            mixStocks = 50;
+        }
         if (type == FundType.EQUITY) mix = 80;
     }
 

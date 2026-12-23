@@ -2,7 +2,7 @@ package sk.realms.economy.npc;
 
 /** Jeden tovar v predajni hráča na jeden deň: ponuka pre NPC domácnosti a po dávke výsledok po triedach. */
 public final class Storefront {
-    /** Spoločná kapacita predavačov jednej firmy (koľko kusov dnes ešte stihnú predať). */
+    /** Spoločná kapacita predavačov jednej firmy: koľko dennej potreby (stotiny jednotky) dnes ešte stihnú predať. */
     public static final class Till {
         public int left;
 

@@ -23,7 +23,7 @@ import sk.realms.economy.power.Words;
 public final class BondBook {
     public static final int[] DAYS = {28, 56, 112}, RATES = {400, 600, 800};
     public static final int PERIOD = 28, OFFER_DAYS = 7, GRACE = 3;
-    public static final long MIN = 1_000, STEP = 100;
+    public static final long MIN = 3_000, STEP = 100;
     public static final int RUNNING = 0, PAID = 1, DEFAULT = 2;
     /** Úrok za 28 dní, pri ktorom investori firme s danou známkou požičajú; posledný je bez známky. */
     static final int[] FAIR = {300, 450, 650, 1_000, 1_800, 800};
@@ -71,7 +71,7 @@ public final class BondBook {
     /** Koľko firma unesie: peniaze na účte a štyri týždne tržieb. */
     static long cover(Ctx c, String account) {
         long money = Capital.balance(c, account);
-        if (!account.startsWith(Company.ACCOUNT_PREFIX)) return Math.max(money, 60_000);
+        if (!account.startsWith(Company.ACCOUNT_PREFIX)) return Math.max(money, 180_000);
         String id = account.substring(Company.ACCOUNT_PREFIX.length());
         long revenue = c.companies().lastReport(id).map(r -> r.revenue()).orElse(0L);
         for (NpcFirm f : c.npc().firms()) if (f.accountId().equals(account)) revenue = f.lastWeekRevenue();
@@ -143,7 +143,7 @@ public final class BondBook {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!may(co)) return Result.no(Refusal.WRONG_COMPANY);
-        if (amount < MIN || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
+        if (amount < sk.realms.economy.core.PriceLevel.live(MIN) || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
         if (bonds.stream().anyMatch(b -> b.issuer.equals(co.accountId()) && (b.status == DEFAULT || b.lateSince >= 0))) return Result.no(Refusal.LOCKED);
         if (bonds.stream().filter(b -> b.issuer.equals(co.accountId()) && b.status == RUNNING).count() >= 3) return Result.no(Refusal.TOO_MANY);
         return issue(c, r, s, co.accountId(), Words.text(co.name()), s.audits.grade(co.accountId(), c.day()), amount, rateBps, days, false);
@@ -151,7 +151,7 @@ public final class BondBook {
 
     private Result issue(Ctx c, CapitalRules r, CapitalState s, String issuer, String word, int grade, long amount, int rateBps, int days, boolean keep) {
         Survey x = survey(c, r, s, issuer, grade, amount, rateBps, days);
-        if (x.total() < Math.min(MIN, amount) && !keep) return Result.no(Refusal.NO_INTEREST);
+        if (x.total() < Math.min(sk.realms.economy.core.PriceLevel.live(MIN), amount) && !keep) return Result.no(Refusal.NO_INTEREST);
         Bond b = new Bond();
         b.id = nextId++;
         b.issuer = issuer;
@@ -212,13 +212,13 @@ public final class BondBook {
         bonds.removeIf(b -> b.status == PAID && b.due + 28 < c.day());
         if (c.day() < 5) return;
         boolean city = bonds.stream().anyMatch(b -> b.issuer.equals(c.cityTreasury()) && b.status == RUNNING);
-        if (!city && c.random().nextInt(12) == 0) issue(c, r, s, c.cityTreasury(), Words.key("capital.bond.city"), 0, 15_000 + c.random().nextInt(4) * 5_000, 400, 56, true);
+        if (!city && c.random().nextInt(12) == 0) issue(c, r, s, c.cityTreasury(), Words.key("capital.bond.city"), 0, 45_000 + c.random().nextInt(4) * 15_000, 400, 56, true);
         if (c.random().nextInt(14) != 0 || bonds.stream().filter(b -> b.status == RUNNING).count() > 6) return;
-        List<NpcFirm> firms = c.npc().activeFirms().stream().filter(f -> f.distress() < 2 && debt(f.accountId()) == 0 && f.lastWeekRevenue() > 1_000).toList();
+        List<NpcFirm> firms = c.npc().activeFirms().stream().filter(f -> f.distress() < 2 && debt(f.accountId()) == 0 && f.lastWeekRevenue() > 3_000).toList();
         if (firms.isEmpty()) return;
         NpcFirm f = firms.get(c.random().nextInt(firms.size()));
         int grade = CreditBook.grade(f);
-        long amount = Capital.round(Math.min(20_000, f.lastWeekRevenue() * 1.5), 1_000);
+        long amount = Capital.round(Math.min(60_000, f.lastWeekRevenue() * 1.5), 1_000);
         issue(c, r, s, f.accountId(), Words.firm(f), grade, amount, grade <= 0 ? 400 : grade == 1 ? 600 : 800, c.random().nextBoolean() ? 28 : 56, true);
     }
 

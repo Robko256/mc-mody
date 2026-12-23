@@ -195,7 +195,7 @@ class FinanceTest {
         wood.wood = true;
         assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(wood)).ok());
         InsuranceBook.Policy p = f.insurance.policies.getFirst();
-        assertEquals(12, f.insurance.premium(p));
+        assertEquals(2, f.insurance.premium(p));
         assertFalse(p.covers(day));
         assertTrue(p.covers(day + 1));
         assertEquals(Refusal.OVERLAP, f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(5))).refusal());
@@ -216,7 +216,7 @@ class FinanceTest {
         Company co = found("Istota", CompanyType.INSURANCE, LegalForm.JOINT_STOCK, 150_000);
         assertTrue(f.insurance.available(ctx()).contains(co.id()));
         assertTrue(f.insurance.setTerm(ctx(), owner, co.id(), 8, 1).ok());
-        run(70);
+        run(140);
         var i = f.insurance.insurer(co.id());
         assertTrue(i.clients > 5, () -> "klientov " + i.clients);
         long sum = i.profits.stream().mapToLong(Long::longValue).sum();

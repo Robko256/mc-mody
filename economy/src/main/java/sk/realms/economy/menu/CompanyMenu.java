@@ -71,7 +71,7 @@ public class CompanyMenu extends AbstractContainerMenu {
             }
             case CompanyRequest.DEPOSIT -> lastOutcome = CompanyService.deposit(sp, selected, r.amount());
             case CompanyRequest.WITHDRAW -> lastOutcome = CompanyService.withdraw(sp, selected, r.amount());
-            case CompanyRequest.NPC_WORKERS -> lastOutcome = CompanyService.setNpcWorkers(sp, selected, r.a(), r.amount());
+            case CompanyRequest.NPC_WORKERS -> lastOutcome = CompanyService.setNpcWorkers(sp, selected, r.a(), r.b(), r.amount());
             case CompanyRequest.HIRE_PLAYER -> lastOutcome = CompanyService.hirePlayer(sp, selected, r.text(), r.amount());
             case CompanyRequest.DISMISS -> lastOutcome = CompanyService.dismiss(sp, selected, r.text());
             case CompanyRequest.ACCOUNTANT -> lastOutcome = CompanyService.toggleAccountant(sp, selected);
@@ -100,7 +100,7 @@ public class CompanyMenu extends AbstractContainerMenu {
     public CompanySnapshot buildSnapshot(ServerPlayer sp) {
         EconomyState state = EconomyService.state(sp.level().getServer());
         CompanyRegistry registry = state.companies();
-        CompanyRules rules = EconomyConfig.companyRules();
+        CompanyRules rules = EconomyConfig.companyRules(state.ledger().householdMoney());
         long day = EconomyService.day(sp.level().getServer());
         Account account = EconomyService.account(sp);
 
@@ -127,7 +127,7 @@ public class CompanyMenu extends AbstractContainerMenu {
             for (Employment e : registry.employees(c.id())) {
                 Account payee = state.ledger().account(e.payeeAccountId());
                 String name = e.npc() ? "" : (payee == null ? e.employeeId() : payee.name());
-                employees.add(new CompanySnapshot.Employee(e.employeeId(), name, e.npc(), e.headcount(), e.dailyWage()));
+                employees.add(new CompanySnapshot.Employee(e.employeeId(), name, e.npc(), e.headcount(), e.dailyWage(), e.level()));
             }
             CompanyRegistry.Book book = registry.book(c.id());
             List<CompanySnapshot.Line> lines = new ArrayList<>();
@@ -139,10 +139,12 @@ public class CompanyMenu extends AbstractContainerMenu {
                     book == null ? 0 : book.terminals.size(), c.foundedDay(), registry.currentPeriod(c.id(), day),
                     registry.lastReport(c.id()).orElse(null), employees, lines, sk.realms.economy.world.VenueData.get(sp.level().getServer()).of(c.id()).size());
         }
-        List<Long> r = List.of(rules.minCapitalSoleTrader(), rules.minCapitalSingleLlc(), rules.minCapitalLlc(),
+        List<Long> r = new java.util.ArrayList<>(List.of(rules.minCapitalSoleTrader(), rules.minCapitalSingleLlc(), rules.minCapitalLlc(),
                 rules.minCapitalJointStock(), rules.minCapitalLight(), rules.minCapitalFull(), rules.registryFee(),
                 rules.lightLicenseFee(), rules.fullLicenseFee(), rules.minCapitalInvestment(), rules.investmentLicenseFee(),
-                rules.minCapitalInsurer(), rules.insurerLicenseFee());
+                rules.minCapitalInsurer(), rules.insurerLicenseFee()));
+        for (int level = 0; level < 4; level++) r.add(registry.marketWage(level));
+        for (int level = 0; level < 4; level++) r.add((long) registry.freeWorkers(level));
         EconomyService.Outcome o = lastOutcome;
         return new CompanySnapshot(containerId, day, account.balance(), r, rules.banksEnabled(),
                 EconomyConfig.bankRules().terminalFee(), rows, register, detail,

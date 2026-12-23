@@ -13,13 +13,13 @@ import sk.realms.economy.npc.Sector;
  */
 public record ShopProduct(String item, Sector sector, int unit) {
     public static final List<ShopProduct> DEFAULTS = List.of(
-            food("bread", 32), food("pumpkin_pie", 53), food("cookie", 11), food("cake", 130), food("apple", 11), food("baked_potato", 16),
-            food("cooked_beef", 74), food("cooked_porkchop", 68), food("cooked_chicken", 53), food("cooked_mutton", 58), food("cooked_cod", 42),
-            food("cooked_salmon", 53), food("mushroom_stew", 48), food("beetroot_soup", 42), food("rabbit_stew", 80), food("honey_bottle", 42),
-            craft("candle", 8), craft("book", 20), craft("lantern", 28), craft("glass_bottle", 5), craft("flower_pot", 8), craft("bucket", 60),
-            craft("shears", 45), craft("white_wool", 10), craft("white_carpet", 9), craft("white_bed", 60), craft("painting", 30), craft("chest", 14),
-            craft("leather_boots", 70), craft("leather_chestplate", 140), craft("iron_pickaxe", 70), craft("iron_axe", 70), craft("iron_hoe", 48),
-            craft("iron_shovel", 32), craft("clock", 240));
+            food("bread", 10), food("pumpkin_pie", 13), food("cookie", 3), food("cake", 31), food("apple", 3), food("baked_potato", 4),
+            food("cooked_beef", 18), food("cooked_porkchop", 16), food("cooked_chicken", 13), food("cooked_mutton", 14), food("cooked_cod", 10),
+            food("cooked_salmon", 13), food("mushroom_stew", 11), food("beetroot_soup", 10), food("rabbit_stew", 19), food("honey_bottle", 10),
+            craft("candle", 2), craft("book", 4), craft("lantern", 6), craft("glass_bottle", 1), craft("flower_pot", 2), craft("bucket", 13),
+            craft("shears", 10), craft("white_wool", 2), craft("white_carpet", 2), craft("white_bed", 13), craft("painting", 7), craft("chest", 3),
+            craft("leather_boots", 15), craft("leather_chestplate", 30), craft("iron_pickaxe", 15), craft("iron_axe", 15), craft("iron_hoe", 10),
+            craft("iron_shovel", 7), craft("clock", 52));
 
     private static ShopProduct food(String id, int unit) { return new ShopProduct("minecraft:" + id, Sector.FOOD, unit); }
 

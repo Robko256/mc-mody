@@ -15,7 +15,7 @@ public final class NpcFirm {
     /** Ťažkosti: 0 = v poriadku, 1 = ťažkosti, 2 = reštrukturalizácia, 3 = konkurz. */
     private int distress;
     /** Odpracované, ešte nevyplatené mzdy podľa triedy (mzdy sa vyplácajú raz za 7 dní). */
-    private final long[] wagesOwed = new long[3];
+    private final long[] wagesOwed = new long[4];
     /** Kľúč prekladu názvu; pri založených firmách vzor s menom zakladateľa v {@link #nameArg}. */
     private final String nameKey;
     private final String nameArg;

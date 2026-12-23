@@ -246,7 +246,7 @@ public class HoldingScreen extends FinanceScreen {
             g.fill(x + 1, 110, x + w - 1, 122, level == i || i > 0 && i < level ? Ui.BRASS : Ui.PAPER_HI);
             Ui.bold(g, font, i == 0 ? tr("me") : Component.literal("" + i), x + (i == 0 ? 6 : 5), 111, w - 6, Ui.INK);
         }
-        Ui.boldRight(g, font, level == 0 ? money(0) : money(HoldingBook.SALARY[level - 1]), RX1, 106, Ui.INK);
+        Ui.boldRight(g, font, level == 0 ? money(0) : money(sk.realms.economy.core.PriceLevel.live(HoldingBook.SALARY[level - 1])), RX1, 106, Ui.INK);
         Ui.textRight(g, font, tr("weekly").getString(), RX1, 117, Ui.INK_SOFT);
         if (level == 0) {
             Ui.wrap(g, font, tr("me_hint"), RX0, 132, PW, Ui.INK_SOFT, 4);

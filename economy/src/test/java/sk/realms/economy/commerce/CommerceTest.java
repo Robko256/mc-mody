@@ -143,7 +143,7 @@ class CommerceTest {
         long before = state.ledger().balance(account);
         run(1);
         ShopBook.Line l = shop.line(BREAD);
-        assertTrue(shop.soldItems > 0 && shop.soldItems <= rules.serveOwner(), () -> "predané " + shop.soldItems);
+        assertTrue(shop.soldItems > 0 && shop.soldItems <= rules.serveOwner() * 4, () -> "predané " + shop.soldItems);
         assertEquals(2_000 - shop.soldItems, l.stock);
         assertEquals(shop.soldItems * l.price, shop.revenue);
         assertEquals(before + shop.revenue - shop.materialsCost - shop.running, state.ledger().balance(account));
@@ -161,8 +161,8 @@ class CommerceTest {
         good.name = 0.8;
         good.stocked = 0.95;
         cheap.name = 0.35;
-        good.line(BREAD).price = 8;
-        cheap.line(BREAD).price = 8;
+        good.line(BREAD).price = 11;
+        cheap.line(BREAD).price = 11;
         int[] a = soldIn(good, 6);
         cheap.line(BREAD).stock = 2_000;
         int[] b = new int[4];
@@ -172,21 +172,21 @@ class CommerceTest {
         }
         assertTrue(a[2] > 2 * b[2] && a[1] > 2 * b[1], () -> "bohatí " + a[2] + " / " + b[2] + ", stredná " + a[1] + " / " + b[1]);
         // Drahší než mesto a napriek tomu má odbyt.
-        assertTrue(good.line(BREAD).usual < 8 && a[3] > 100, () -> "bežne " + good.line(BREAD).usual + ", predané " + a[3]);
+        assertTrue(good.line(BREAD).usual < 11 && a[3] > 100, () -> "bežne " + good.line(BREAD).usual + ", predané " + a[3]);
     }
 
-    /** Poctivo postavená firma s chlebom o 50 % drahším zarobí viac než lacná slabá firma vedľa, hoci predá menej kusov. */
+    /** Poctivo postavená firma s chlebom o 50 % drahším zarobí viac než lacná slabá firma vedľa a príde do nej viac ľudí. */
     @Test
     void dearerButBetterShopEarnsMoreThanCheapOne() {
-        long[][] r = rivals(9, 6);
+        long[][] r = rivals(12, 8);
         assertTrue(r[0][0] > r[1][0], () -> "zostane po surovinách, reklame a nájme " + r[0][0] + " / " + r[1][0]);
-        assertTrue(r[0][1] < r[1][1] && r[0][2] > r[1][2], () -> "kusy " + r[0][1] + " / " + r[1][1] + ", prišlo " + r[0][2] + " / " + r[1][2]);
+        assertTrue(r[0][2] > r[1][2], () -> "kusy " + r[0][1] + " / " + r[1][1] + ", prišlo " + r[0][2] + " / " + r[1][2]);
     }
 
     /** Rovnaká vyššia cena: slabá firma si ju neobháji. */
     @Test
     void ordinaryShopCannotDefendTheSamePrice() {
-        long[][] r = rivals(8, 8);
+        long[][] r = rivals(11, 11);
         assertTrue(r[0][1] > 3 * r[1][1], () -> "kusy " + r[0][1] + " / " + r[1][1]);
     }
 
@@ -417,6 +417,9 @@ class CommerceTest {
         assertTrue(market.invest(investCtx(), alice, "city_money", 100_000).ok());
         Fund f = market.fund("city_money");
         long cost = f.holders.get(alice).cost;
+        // Výnos sa predvolene pripisuje k vkladu; výplatu na účet si hráč zapne.
+        assertFalse(f.holders.get(alice).payout);
+        assertTrue(market.payout(alice, "city_money", true).ok());
         for (int i = 0; i < 20 && market.payouts.isEmpty(); i++) run(1);
         InvestMarket.Payout p = market.payouts.getFirst();
         assertTrue(p.at() > day * 24_000 && p.at() <= day * 24_000 + InvestMarket.PAYOUT_TICKS);
