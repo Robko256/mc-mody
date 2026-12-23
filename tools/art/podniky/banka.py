@@ -5,13 +5,14 @@ from interier import *
 def wood_floor(x0, z0, x1, z1, y, s="spruce_planks"): fill(x0, y, z0, x1, y, z1, s)
 
 
-@podnik("Komerčná banka", 1, "Rohová pobočka", "11 × 9", ["1 pobočka banky", "1 bankomat"], "Malý mestský dom s výkladom a arkierom. Dole prepážka, hore kancelária vedúceho.")
+@podnik("Komerčná banka", 1, "Rohová pobočka", "11 × 9", ["1 pobočka banky", "1 bankomat"], "Biely dom na tufovom prízemí s nárožiami z bledého duba a medenou strechou. Dole prepážka, hore kancelária vedúceho.")
 def banka1():
     theme("green", ("cream", "sand_shade")); LAMP[0] = "lantern"
+    style(door='pale_oak', sill='pale_oak', trim='polished_tuff', lintel='polished_tuff', pillar='stripped_pale_oak_log[axis=y]', spandrel='waxed_oxidized_copper', glass='light_gray_stained_glass_pane', roof='waxed_oxidized_cut_copper')
     X, Z = 5, 4
-    fill(-X, -1, -Z, X, 0, Z, "stone_bricks")
-    brick = mix(("bricks", 100))
-    room(-X, -Z, X, Z, 1, 9, lambda x, y, z: brick(x, y, z) if y < 6 else "smooth_sandstone")
+    fill(-X, -1, -Z, X, 0, Z, "polished_deepslate")
+    brick = mix(("polished_tuff", 100))
+    room(-X, -Z, X, Z, 1, 9, lambda x, y, z: brick(x, y, z) if y < 6 else "white_concrete")
     fill(-4, 0, -3, 4, 0, 3, checker("smooth_quartz", "polished_andesite", "dark_prismarine", (-4, -3, 4, 3)))
     wood_floor(-4, -3, 4, 3, 5); wood_floor(-4, -3, 4, 3, 10)
     fs = faces(-X, -Z, X, Z, 1)
@@ -34,9 +35,9 @@ def banka1():
     for i in (2, 7): window(g.at(i, 6, 0), 2, 2, hood="flat")
     door(g.at(8, 0, 0), 3)
     smooth(11, "slate", sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d))
-    for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): gable_end(g, 9, sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d), 11, "smooth_sandstone")
+    for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): gable_end(g, 9, sub(-X, -Z, X, Z, "x", 1, 1, 0, lambda d: .9 + (.35 if d < 0 else .95) * d), 11, "white_concrete")
     for g in (Frame(-X, 11, -Z, "w"), Frame(X, 11, Z, "e")): window(g.at(4, 1, 0), 1, 2, hood="arch")
-    fill(-4, 10, -3, 4, 10, 3, AIR); fill(-5, 10, -4, 5, 10, -4, "smooth_sandstone"); fill(-5, 10, 4, 5, 10, 4, "smooth_sandstone"); fill(-5, 10, -4, -5, 10, 4, "smooth_sandstone"); fill(5, 10, -4, 5, 10, 4, "smooth_sandstone")
+    fill(-4, 10, -3, 4, 10, 3, AIR); fill(-5, 10, -4, 5, 10, -4, "white_concrete"); fill(-5, 10, 4, 5, 10, 4, "white_concrete"); fill(-5, 10, -4, -5, 10, 4, "white_concrete"); fill(5, 10, -4, 5, 10, 4, "white_concrete")
     chimney(4, -3, 11, 17, 1, 1)
     # vnútro
     beams(-4, -3, 4, 3, 4)
@@ -46,7 +47,7 @@ def banka1():
     npc(-1.5, 1, -1.6, 0); npc(.5, 1, -1.6, 0, "cartographer")
     safe(Frame(-4, 1, -3), 2, 2); ledger_shelf(Frame(-2, 1, -3), 2, 3, 4)
     gold_bars(Frame(-4, 3, -3), 2, 3, 1, 1)
-    stairs(4, 1, -3, "w", 5); fill(3, 1, -1, 4, 3, -1, AIR); step(f.at(5, 1, 0))
+    stairs(4, 1, -3, "w", 5); fill(3, 1, -1, 4, 3, -1, AIR)
     bench(Frame(-4, 1, 3, "e"), 2); plant(Frame(-4, 1, 0), 3); writing_desk(Frame(3, 1, 2, "w"))
     painting(Frame(4, 1, 0, "w"), 30, 24, -8, 30, "land"); rug(-1, 1, 1, 3, 1)
     desk(Frame(-3, 6, 0), 2); npc(-2, 6, -.4, 0, level=5)
@@ -56,7 +57,7 @@ def banka1():
     r = Room(-4, 0, 4, 3, 1, 4, "Prepážka"); fill_rest(r, 1)
     u = Room(-4, -2, 4, 3, 6, 4, "Kancelária vedúceho"); fill_rest(u, 2)
     # okolie
-    street(-8, 5, 8, 11); fill(-1, 0, 5, 1, 0, 5, "smooth_sandstone_slab[type=bottom]")
+    street(-8, 5, 8, 11); fill(-1, 0, 5, 1, 0, 5, "polished_tuff_slab[type=bottom]")
     for x in (-7, 7): lamp_post(x, 0, 9)
     bed(-8, 5, -6, 7); bed(6, 5, 8, 7); hedge(-7, -4, -7, 3); hedge(7, -4, 7, 3); tree(12, 1); tree(-12, -3)
     outside("ext", "Z ulice", 20, 17, 32, .16)
@@ -67,7 +68,8 @@ def banka1():
 @podnik("Komerčná banka", 4, "Banka s kupolou", "27 × 21", ["4 pobočky banky", "6 bankomatov", "úverový register", "zmluvný stôl"], "Reprezentačný dom s medenou kupolou. Kruhový pult pod kupolou, trezor v osi, kancelárie v krídlach.")
 def banka4():
     theme("green", ("lime", "lime_shade"))
-    LB, LM = mix(("calcite", 100)), "minecraft:block/calcite"
+    style(modern=False, trim='smooth_quartz', roof='waxed_oxidized_cut_copper')
+    LB, LM = mix(("white_concrete", 100)), "minecraft:block/white_concrete"
     fill(-14, -1, -11, 14, 1, 10, mix(("polished_andesite", 55), ("stone_bricks", 45)))
     F = 2
     room(-13, -10, 13, 9, F, 11, LB)
@@ -226,6 +228,7 @@ def banka4():
 @podnik("Komerčná banka", 5, "Banková centrála", "25 × 21", ["6 pobočiek banky", "8 bankomatov", "úverový register", "2 zmluvné stoly", "strom holdingu"], "Korporátna veža: dvojpodlažná hala, päť poschodí kancelárií, zasadačka predstavenstva pod medenou korunou.")
 def banka5():
     theme("green", ("sand", "sand_shade"), wood=("minecraft:block/dark_oak_planks", "minecraft:block/spruce_planks"))
+    style(modern=False, trim='smooth_quartz')
     S, SS = "smooth_sandstone", "minecraft:block/sandstone_top"
     F = 1
     fill(-13, -1, -11, 13, 0, 11, "polished_blackstone_bricks")
@@ -316,6 +319,7 @@ def banka5():
     wipe(1, 17, -9, 3, 20, -7); fill(1, 17, -8, 3, 20, -8, S); door(Frame(2, 17, -8, "n"), 3, 1, False)
     for y in (17, 22, 27, 32, 37): stairs(3, y, -5, "w", 5)
     stairs(3, 42, 3, "w", 5)
+    lift(-3, -3, (1, 11, 17, 22, 27, 32, 37, 42, 47))
     PL = ((office, "Úvery"), (archive, "Archív zmlúv"), (office, "Firemní klienti"), (kitchen, "Kuchynka"), (mail, "Podateľňa"), (broker, "Dealing"), (office, "Rezervy a riziko"), (lounge, "Salónik klientov"))
     see = {}
     partition(-11, -4, 11, -4, 11, 4, ((-7, -4), (0, -4), (7, -4)), "stripped_dark_oak_wood")

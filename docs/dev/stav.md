@@ -1,9 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-23 – Návrhy stavieb podnikov (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
-**Stav:** druhé kolo, 30 návrhov (po 10) + hala pre burzu, čaká na schválenie vzhľadu. Prehľad, ceny a technika: [docs/economy/37](../economy/37-stavby-podnikov.md).
-**Zmeny:** stavebná sada blokov `biz_*` v mode, nový vzhľad troch prepážok, `tools/art/podniky/` s auditom, scény `podniky` a `podnikyloop`.
-**Testy:** `./gradlew build` (JUnit vrátane `VenueSetTest`) a GameTesty (vrátane `venue_set`) prešli, audit všetkých stavieb bez chýb. FPS nemerané.
+**Stav:** tretie kolo, 30 návrhov (po 10) + hala pre burzu, čaká na schválenie vzhľadu. Prehľad, ceny a technika: [docs/economy/37](../economy/37-stavby-podnikov.md).
+**Zmeny:** strechy a fasády z bežných blokov hry (`bloky.py`), 7 nových moderných stavieb (`moderne.py`), blok výťahu `LiftBlock`; z druhého kola stavebná sada `biz_*`, nový vzhľad troch prepážok, `tools/art/podniky/` s auditom, scény `podniky` a `podnikyloop`.
+**Testy:** `./gradlew build` (JUnit vrátane `VenueSetTest`) a GameTesty (60/60, vrátane `venue_set` a `venue_lift`) prešli, audit všetkých stavieb bez chýb. FPS nemerané.
 **Ďalší krok:** po schválení výber v obrazovke podniku, samostavba a bloky z jednorazových ozdôb.
 
 ## 2026-12-23 – Budova CB s funkčnými blokmi (vetva `claude/project-thread-jdca0i`, nad PR 23)

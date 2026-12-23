@@ -3408,6 +3408,8 @@
   "block.realms_economy.cb_vault_door": "Dvere trezora",
   "block.realms_economy.cb_vault_frame": "Rám trezora",
   "block.realms_economy.cb_writing_desk": "Písací pult",
+  "block.realms_economy.lift": "Výťah",
+  "realms_economy.lift.floor": "Poschodie %s z %s · skok = hore, prikrčenie = dole",
   "block.realms_economy.biz_lamp": "Svietidlo",
   "block.realms_economy.biz_glow": "Ohnisko",
   "block.realms_economy.biz_seat": "Sedadlo",

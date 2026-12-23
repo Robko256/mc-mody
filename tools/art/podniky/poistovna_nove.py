@@ -10,16 +10,17 @@ def desk_hall(z, x0, x1, sign_="POISTKY", y=1, npcs=1):
     for i in range(npcs): npc(x0 + (x1 - x0 + 1) * (i + .5) / npcs, y, z - .8, 0, "cartographer")
 
 
-@podnik("Poisťovňa", 1, "Roľnícka pobočka", "11 × 11", [], "Zrub s krytou verandou a dreveným šindľom. Poisťuje úrodu, dobytok a stodoly; hore spí strážnik.")
+@podnik("Poisťovňa", 1, "Roľnícka pobočka", "11 × 11", [], "Biely dom na tufovom sokli s krytou verandou, tmavou strechou a medenými okenicami. Poisťuje úrodu, dobytok a stodoly; hore spí strážnik.")
 def poistovna1():
     theme("burg", ("lime", "lime_shade")); LAMP[0] = "basket"
+    style(door='spruce', sill='spruce', trim='spruce', lintel=None, shutter='waxed_oxidized_copper', glass='glass_pane', roof='deepslate_tile')
     X, Z = 5, 5
-    log = lambda x, y, z: "stripped_spruce_log[axis=x]" if abs(z) == Z and abs(x) < X else "stripped_spruce_log[axis=z]" if abs(x) == X and abs(z) < Z else "dark_oak_log[axis=y]"
-    ys, top = levels(-X, -Z, X, Z, (4,), log, "spruce_planks", base="cobblestone", plaster=None)
+    log = lambda x, y, z: "stripped_spruce_log[axis=y]" if abs(z) == Z and abs(x) == X else "polished_tuff" if y < 2 else "white_concrete"
+    ys, top = levels(-X, -Z, X, Z, (4,), log, "spruce_planks", base="polished_tuff", plaster=None)
     q = sub(-X, -Z, X, Z, "x", 1, 1)
     v = (( -X - 1, Z + 1, X + 2, Z + 5), lambda x, z: -1 + (Z + 2 - z) * .4 if Z + 1 <= z <= Z + 5 and -X - 1 <= x <= X + 2 else None)
     smooth(top, "wood", q, v)
-    for g in (Frame(-X, top, -Z, "w"), Frame(X, top, Z, "e")): gable_end(g, 11, q, top, "spruce_planks"); gable_frame(g, q, top, 11, (40, 136), (32,)); window(g.at(5, 1, 0), 1, 2, hood=None)
+    for g in (Frame(-X, top, -Z, "w"), Frame(X, top, Z, "e")): gable_end(g, 11, q, top, "stripped_spruce_wood"); window(g.at(5, 1, 0), 1, 2, hood=None)
     fs = faces(-X, -Z, X, Z, 0)
     s, e, n, w = (fs[k][0] for k in "senw")
     # veranda
@@ -32,7 +33,7 @@ def poistovna1():
     sign(Frame(-3, 4, Z + 4), 112, "POISŤOVŇA", 1, 5, z=2)
     for g in (e, w): rows(g, 2, (2, 7), lambda h: window(h, 2, 2, hood=None))
     window(n.at(4, 2, 0), 3, 2, hood=None); mod(s.at(6, 2, 1), "insurance_plaque")
-    chimney(-4, -3, 6, 13, 1, 1, "cobblestone")
+    chimney(-4, -3, 6, 13, 1, 1, "polished_tuff")
     desk_hall(-1, -4, 2); fill(3, 1, -1, 3, 2, -1, AIR); stairs(4, 1, 4, "n", 5)
     k = Room(-4, -4, 2, -2, 1, 4, "Archív zmlúv"); archive(k)
     r = Room(-4, 0, 3, 4, 1, 4, "Miestnosť klientov", "insurance_table"); r.put(lambda f: fireplace(f, 4), 3, 4, 2, sides="we"); waiting(r); r.rug(1)
@@ -47,20 +48,17 @@ def poistovna1():
 @podnik("Poisťovňa", 1, "Hrázdený dom s presahom", "11 × 13", [], "Mestský hrázdený dom, každé poschodie presahuje nad ulicu. Dole mapový stôl, hore likvidácia škôd, pod strechou archív.")
 def poistovna2():
     theme("burg", ("sand", "sand_shade")); LAMP[0] = "lantern"
+    style(door='mangrove', sill='mangrove', trim='polished_deepslate', lintel=None, glass='light_gray_stained_glass_pane', roof='deepslate_tile')
     X, Z = 4, 5
-    PL = "white_terracotta"
-    ys, _ = levels(-X, -Z, X, Z, (4,), mix(("cobblestone", 60), ("stone_bricks", 40)), checker("polished_granite", "polished_andesite"), plaster="cream")
+    PL = lambda x, y, z: "stripped_dark_oak_log[axis=y]" if y in (5, 10) or (abs(x) == 5 and z in (-5, 6)) or (abs(z) in (5, 6) and x in (-2, 2)) or (abs(x) == 5 and z in (-1, 2)) else "white_concrete"
+    ys, _ = levels(-X, -Z, X, Z, (4,), "polished_deepslate", checker("polished_granite", "polished_andesite"), base="polished_deepslate", plaster="cream")
     # presahujúce poschodia
     room(-5, -5, 5, 6, 5, 10, PL); fill(-4, 5, -4, 4, 5, 5, "spruce_planks"); fill(-4, 10, -4, 4, 10, 5, "spruce_planks"); fitout(-4, -4, 4, 5, 6, 9)
     q = sub(-5, -5, 5, 6, "z", 1.3, 1)
     smooth(11, "clay", q)
-    for g in (Frame(-5, 11, 6), Frame(5, 11, -5, "n")): gable_end(g, 11, q, 11, PL); gable_frame(g, q, 11, 11, (32, 60, 116, 144), (40, 76)); window(g.at(5, 1, 0), 1, 2, hood=None)
+    for g in (Frame(-5, 11, 6), Frame(5, 11, -5, "n")): gable_end(g, 11, q, 11, PL); window(g.at(5, 1, 0), 1, 2, hood=None)
     s2, e2, n2, w2 = (faces(-5, -5, 5, 6, 0)[k][0] for k in "senw")
-    for g, L in ((s2, 11), (e2, 12), (n2, 11), (w2, 12)):
-        W = L * 16
-        timber(g.at(0, 5, 0), L, 6, [3, W - 3] + [W * i / 4 for i in (1, 2, 3)], ((8, 20, W / 4 - 6, 76), (W - 8, 20, W * 3 / 4 + 6, 76)), (0, 91))
-        for i in range(1, L, 2): g.box(i * 16 - 3, 72, 0, i * 16 + 3, 80, 20, DOK) if g is s2 else None
-    for g, ix in ((s2, (1, 4, 8)), (n2, (2, 7)), (e2, (2, 8)), (w2, (2, 8))): rows(g, 7, ix, lambda h: window(h, 2 if h.x != -1 else 3, 2, hood=None, box=g is s2))
+    for g, ix in ((s2, (1, 4, 8)), (n2, (1, 8)), (e2, (5,)), (w2, (5,))): rows(g, 7, ix, lambda h: window(h, 2 if h.x != -1 else 3, 2, hood=None, box=g is s2))
     fs = faces(-X, -Z, X, Z, 0)
     s, e, n, w = (fs[k][0] for k in "senw")
     door(s.at(6, 1, 0), 3, 1, False); shopfront(s.at(1, 1, 0), 4, 3, awn=False); mod(s.at(7, 2, 1), "insurance_plaque")
@@ -78,26 +76,26 @@ def poistovna2():
     peek(r, "in1", "Mapový stôl a priehradka"); peek(a, "in2"); peek(b, "in3", corner=3)
 
 
-@podnik("Poisťovňa", 1, "Biela pobočka so zvonicou", "13 × 11", [], "Bielený dom s modrou strechou a zvonicou, ktorá zvoní pri požiari. Vedro a sekera sú vždy poruke.")
+@podnik("Poisťovňa", 1, "Biela pobočka so zvonicou", "13 × 11", [], "Biely betónový dom s tyrkysovou strechou a zvonicou, ktorá zvoní pri požiari. Vedro a sekera sú vždy poruke.")
 def poistovna6():
     theme("burg", ("white", "lime")); LAMP[0] = "globe"
+    style(door='warped', sill='warped', trim='smooth_quartz', lintel=None, shutter='warped', glass='light_blue_stained_glass_pane', roof='dark_prismarine')
     X, Z = 6, 5
-    W = "calcite"
-    ys, top = levels(-X, -Z, X, Z, (4, 3), W, checker("blue_terracotta", "smooth_quartz"), "oak_planks", plaster="white")
+    W = "white_concrete"
+    ys, top = levels(-X, -Z, X, Z, (4, 3), W, checker("dark_prismarine", "smooth_quartz"), "oak_planks", plaster="white")
     smooth(top, "blue", sub(-X, -Z, X, Z, None, .75, 1))
     fs = faces(-X, -Z, X, Z, 0)
     s, e, n, w = (fs[k][0] for k in "senw")
     # zvonica nad vchodom
-    fill(-2, 1, Z, 2, 15, Z, W); fill(-1, 10, Z + 0, 1, 12, Z, AIR); fill(-2, 9, Z - 1, 2, 9, Z, W)
+    fill(-2, 1, Z, 2, 15, Z, W); fill(-1, 10, Z + 0, 1, 12, Z, AIR); sada.roofs -= {(x, y, Z) for x in (-1, 0, 1) for y in (10, 11, 12, 13)}; fill(-2, 9, Z - 1, 2, 9, Z, W)
     c = Frame(-2, 0, Z)
     arch(c.at(1, 10, 0), 3, 4, "minecraft:block/calcite", "open", d=3); bell(Frame(0, 11, Z), 1.0, False); Frame(-1, 13, Z).box(0, 2, 6, 48, 6, 10, DOK)
     for i in range(4): c.box(i * 8 - 3, 16 * 16 + i * 5, 0, 83 - i * 8, 16 * 16 + i * 5 + 5, 18, Q if i % 2 else QL)
     finial(Frame(0, 17, Z), .8)
     arch(c.at(1, 1, 0), 3, 4, "minecraft:block/calcite", "door"); emblem(c.at(0, 5, 0), 26, 40, 50, "shield")
-    for i in (1, 9): arch(s.at(i, 2, 0), 3, 3, "minecraft:block/calcite", "glass"); window(s.at(i, 7, 0), 3, 2, hood=None, box=True)
+    for i in (1, 9): arch(s.at(i, 2, 0), 3, 3, "minecraft:block/calcite", "glass"); window(s.at(i, 7, 0), 3, 2, hood=None)
     for g in (e, w): rows(g, 2, (2, 6), lambda h: arch(h, 3, 3, "minecraft:block/calcite", "glass")); rows(g, 7, (2, 7), lambda h: window(h, 2, 2, hood=None))
     rows(n, 7, (2, 9), lambda h: window(h, 2, 2, hood=None)); rows(n, 2, (5,), lambda h: window(h, 3, 2, hood=None))
-    for k, (g, L) in fs.items(): g.box(-1.5, 0 + 16, 15, L * 16 + 1.5, 28, 17.5, "blue_dark"); 
     sign(s.at(1, 6, 0), 48, "KRYTIE", 1, -10); sign(s.at(9, 6, 0), 48, "ŠKODY", 1, -10)
     mod(s.at(8, 2, 1), "insurance_plaque")
     desk_hall(-1, -5, -1, "POISTKY"); desk_hall(-1, 1, 3, "ŠKODY"); fill(0, 1, -1, 0, 3, -1, AIR); fill(4, 1, -1, 5, 3, -1, AIR)
@@ -113,11 +111,12 @@ def poistovna6():
     peek(r, "in1", "Prízemie"); peek(a, "in2"); peek(b, "in3")
 
 
-@podnik("Poisťovňa", 1, "Mestský dom s výklenkom", "9 × 13", [], "Štíhly dom z tmavočervených tehál so zaobleným výklenkom cez tri podlažia a slivkovou manzardou. Hodí sa do radovej ulice.")
+@podnik("Poisťovňa", 1, "Mestský dom s výklenkom", "9 × 13", [], "Štíhly dom zo červenej terakoty so zaobleným výklenkom cez tri podlažia a tmavou manzardou. Hodí sa do radovej ulice.")
 def poistovna7():
     theme("burg", ("cream", "sand_shade")); LAMP[0] = "globe"
+    style(door='dark_oak', sill='dark_oak', trim='smooth_quartz', lintel=None, pillar='smooth_quartz', glass='light_gray_stained_glass_pane', awning='dark_oak_trapdoor', roof='deepslate_tile')
     X, Z = 4, 6
-    W = "red_nether_bricks"
+    W = "red_terracotta"
     ys, top = levels(-X, -Z, X, Z, (4, 4, 4), W, checker("smooth_quartz", "red_terracotta"), plaster="cream")
     prof = lambda d: 2.6 * d if d < 1.5 else 3.9 + (d - 1.5) * .5
     smooth(top, "plum", sub(-X, -Z, X, Z, None, 1, 0, 0, prof))
@@ -126,11 +125,11 @@ def poistovna7():
     # osemhranný výklenok
     for y0 in (6, 11):
         fill(-3, y0, Z, 0, y0 + 3, Z, AIR)
-        for x, z in ((-3, 7), (0, 7), (-2, 8), (-1, 8)): put(x, y0 - 1, z, "cut_sandstone"); put(x, y0, z, W); put(x, y0 + 3, z, "cut_sandstone")
-        put(-2, y0 - 1, 7, "spruce_planks"); put(-1, y0 - 1, 7, "spruce_planks"); fill(-2, y0 + 3, 7, -1, y0 + 3, 7, "cut_sandstone")
+        for x, z in ((-3, 7), (0, 7), (-2, 8), (-1, 8)): put(x, y0 - 1, z, "smooth_quartz"); put(x, y0, z, W); put(x, y0 + 3, z, "smooth_quartz")
+        put(-2, y0 - 1, 7, "spruce_planks"); put(-1, y0 - 1, 7, "spruce_planks"); fill(-2, y0 + 3, 7, -1, y0 + 3, 7, "smooth_quartz")
         window(Frame(-2, y0 + 1, 8), 2, 2, hood=None); window(Frame(0, y0 + 1, 7, "e"), 1, 2, hood=None); window(Frame(-3, y0 + 1, 7, "w"), 1, 2, hood=None)
-    fill(-2, 10, 7, -1, 10, 7, "spruce_planks"); fill(-2, 4, 7, -1, 4, 7, "cut_sandstone")
-    fill(-3, 15, 7, 0, 15, 7, "cut_sandstone_slab[type=bottom]"); fill(-2, 15, 8, -1, 15, 8, "cut_sandstone_slab[type=bottom]")
+    fill(-2, 10, 7, -1, 10, 7, "spruce_planks"); fill(-2, 4, 7, -1, 4, 7, "smooth_quartz")
+    fill(-3, 15, 7, 0, 15, 7, "smooth_quartz_slab[type=bottom]"); fill(-2, 15, 8, -1, 15, 8, "smooth_quartz_slab[type=bottom]")
     door(s.at(6, 1, 0), 3, 1); shopfront(s.at(1, 1, 0), 4, 3, awn=True)
     for y in (7, 12): window(s.at(6, y, 0), 2, 2, hood="gable", box=True)
     for y in (2, 7, 12): rows(n, y, (1, 5), lambda h: window(h, 2, 2)); [rows(g, y, (4, 9), lambda h: window(h, 2, 2)) for g in (e, w)] if y > 2 else None
@@ -150,23 +149,24 @@ def poistovna7():
     peek(r, "in1", "Prízemie"); peek(a, "in2"); peek(b, "in3")
 
 
-@podnik("Poisťovňa", 2, "Severská sieň", "17 × 19", [], "Drevená sieň s tromi strechami nad sebou a dračími hlavami. Vysoká hala s ohniskom, ochodza s kanceláriami.")
+@podnik("Poisťovňa", 2, "Severská sieň", "17 × 19", [], "Severská sieň z betónu, bridlice a medi, nehorľavá zvonka aj pri blesku. Tri strechy nad sebou a dračie hlavy. Vysoká hala s ohniskom, ochodza s kanceláriami.")
 def poistovna8():
     theme("burg", ("lime", "lime_shade"), wood=(DOK, SPR)); LAMP[0] = "ring"
+    style(door='waxed_oxidized_copper', sill=None, trim='polished_deepslate', lintel=None, glass='orange_stained_glass_pane', roof=(('polished_deepslate', 0), ('deepslate_tile', 0.4), ('waxed_oxidized_cut_copper', 0.8)), rim='waxed_cut_copper')
     X, Z = 8, 9
-    V = lambda x, y, z: "dark_oak_log[axis=y]" if (x + z) % 4 == 0 else "stripped_dark_oak_wood"
-    fill(-X, -1, -Z, X, 0, Z, "cobblestone"); room(-X, -Z, X, Z, 1, 5, V); fill(-X + 1, 0, -Z + 1, X - 1, 0, Z - 1, "spruce_planks")
+    V = lambda x, y, z: "polished_deepslate" if (x + z) % 4 == 0 else "waxed_cut_copper" if y in (5, 11) else "light_gray_concrete"
+    fill(-X, -1, -Z, X, 0, Z, "polished_deepslate"); room(-X, -Z, X, Z, 1, 5, V); fill(-X + 1, 0, -Z + 1, X - 1, 0, Z - 1, "spruce_planks")
     fitout(-7, -8, 7, 8, 1, 5, plaster=None)
     room(-5, -6, 5, 6, 6, 11, V); fill(-7, 6, -8, 7, 6, 8, lambda x, y, z: "spruce_planks" if (abs(x) > 5 or abs(z) > 6) else blocks.get((x, y, z), AIR))
     # plášť medzi prízemím a hornou loďou: strop ochodze
     q1 = sub(-X, -Z, X, Z, None, .9, 1); q2 = sub(-5, -6, 5, 6, "z", 1.6, 1, 0, None, 2)
     smooth(6, "wood", q1, hole={(x, z) for x in range(-5, 6) for z in range(-6, 7)})
     smooth(12, "wood", q2)
-    for g in (Frame(-5, 12, 6), Frame(5, 12, -6, "n")): gable_end(g, 11, q2, 12, "spruce_planks"); gable_frame(g, q2, 12, 11, (40, 72, 104, 136), (44, 84)); window(g.at(5, 2, 0), 1, 3, hood=None)
+    for g in (Frame(-5, 12, 6), Frame(5, 12, -6, "n")): gable_end(g, 11, q2, 12, "waxed_oxidized_copper"); window(g.at(5, 2, 0), 1, 3, hood=None)
     # vežička na hrebeni
-    room(-1, -1, 1, 1, 17, 21, "stripped_dark_oak_wood"); fill(0, 17, 0, 0, 21, 0, AIR)
+    room(-1, -1, 1, 1, 17, 21, "waxed_oxidized_copper"); fill(0, 17, 0, 0, 21, 0, AIR)
     for k, (g, L) in faces(-1, -1, 1, 1, 0).items(): window(g.at(1, 20, 0), 1, 1, hood=None)
-    q3 = sub(-1, -1, 1, 1, None, 2.6, 1); smooth(22, "wood", q3); finial(Frame(0, 26, 0), 1)
+    q3 = sub(-1, -1, 1, 1, None, 2.6, 1); smooth(22, "wood", q3); finial(Frame(0, 26, 0), 1); sada.roofs -= {(0, y, 0) for y in range(17, 22)}
     for z, fc in ((8, "s"), (-8, "n")):                      # dračie hlavy
         f = Frame(0, 20, z, fc)
         for i in range(5): f.box(6 - i * .3, i * 5 - 4, i * 3, 10 + i * .3, i * 5 + 2, i * 3 + 6, "gold_dark")
@@ -175,8 +175,8 @@ def poistovna8():
     s, e, n, w = (fs[k][0] for k in "senw")
     arch(s.at(7, 1, 0), 3, 4, "minecraft:block/dark_oak_planks", "door"); 
     p = sub(-2, Z - 1, 2, Z + 1, "z", 1.4, 0, 0, None, 1)
-    for x in (-2, 2): fill(x, 0, Z + 2, x, 0, Z + 2, "cobblestone"); Frame(x, 1, Z + 2).box(4, 0, 4, 12, 64, 12, DOK)
-    smooth(5, "wood", sub(-2, Z + 1, 2, Z + 2, "z", 1.3, 1, 0, None, 1)); gable_end(Frame(-2, 5, Z + 2), 5, sub(-2, Z + 1, 2, Z + 2, "z", 1.3, 1, 0, None, 1), 5, "spruce_planks"); emblem(Frame(-2, 5, Z + 2), 18, 40, 12, "shield", 17)
+    for x in (-2, 2): fill(x, 0, Z + 2, x, 0, Z + 2, "polished_deepslate"); fill(x, 1, Z + 2, x, 4, Z + 2, "polished_deepslate")
+    smooth(5, "wood", sub(-2, Z + 1, 2, Z + 2, "z", 1.3, 1, 0, None, 1)); gable_end(Frame(-2, 5, Z + 2), 5, sub(-2, Z + 1, 2, Z + 2, "z", 1.3, 1, 0, None, 1), 5, "waxed_oxidized_copper"); emblem(Frame(-2, 5, Z + 2), 18, 40, 12, "shield", 17)
     for g, ix in ((s, (2, 13)), (n, (3, 12)), (e, (3, 8, 13)), (w, (3, 8, 13))): rows(g, 2, ix, lambda h: window(h, 2, 3, hood=None))
     f2 = faces(-5, -6, 5, 6, 0)
     for k in "ew": rows(f2[k][0], 9, (2, 6, 9), lambda h: window(h, 2 if h.x else 2, 2, hood=None))
@@ -184,7 +184,7 @@ def poistovna8():
     sign(Frame(-3, 11, 6), 112, "POISŤOVŇA", 1, 0, z=19); mod(s.at(6, 2, 1), "insurance_plaque")
     # sieň: stĺpy, ohnisko, ochodza
     for x in (-5, 5):
-        for z in (-6, -2, 2, 6): fill(x, 1, z, x, 5, z, "stripped_dark_oak_log[axis=y]")
+        for z in (-6, -2, 2, 6): fill(x, 1, z, x, 5, z, "polished_deepslate")
     fill(-4, 6, -5, 4, 6, 5, AIR); fill(-5, 6, -6, 5, 6, 6, lambda x, y, z: V(x, y, z) if abs(x) == 5 or abs(z) == 6 else AIR)
     fill(-4, 6, -5, 4, 6, -2, "spruce_planks"); fitout(-4, -5, 4, 5, 7, 11, plaster=None, crown=False)
     for i in range(-4, 5, 1): railing(Frame(i, 7, -2), 16, DOK, SPR)
@@ -202,13 +202,14 @@ def poistovna8():
     look("in1", "Sieň s ohniskom", (.5, 3.6, 8), (.5, 3.2, -3), 92); peek(a, "in2"); peek(k, "in3")
 
 
-@podnik("Poisťovňa", 2, "Kláštorný dvor", "25 × 23", [], "Štyri krídla okolo záhrady s krížovou chodbou a studňou. Tichá budova pre životné a nemocenské poistky.")
+@podnik("Poisťovňa", 2, "Kláštorný dvor", "25 × 23", [], "Biele krídla s medenou strechou okolo záhrady s krížovou chodbou a studňou. Tichá budova pre životné a nemocenské poistky.")
 def poistovna9():
     theme("burg", ("sand", "sand_shade")); LAMP[0] = "basket"
+    style(door='cherry', sill='cherry', trim='smooth_quartz', lintel=None, glass='glass_pane', roof='waxed_cut_copper')
     X, Z = 12, 11
-    W = mix(("smooth_sandstone", 60), ("cut_sandstone", 40)); SS = "minecraft:block/sandstone_top"
-    fill(-X, -1, -Z, X, 0, Z, "cut_sandstone")
-    room(-X, -Z, X, Z, 1, 5, W); fill(-X + 1, 0, -Z + 1, X - 1, 0, Z - 1, checker("polished_granite", "smooth_sandstone")); fill(-X + 1, 5, -Z + 1, X - 1, 5, Z - 1, "spruce_planks")
+    W = lambda x, y, z: "light_blue_terracotta" if y < 2 else "white_concrete"; SS = "minecraft:block/sandstone_top"
+    fill(-X, -1, -Z, X, 0, Z, "polished_andesite")
+    room(-X, -Z, X, Z, 1, 5, W); fill(-X + 1, 0, -Z + 1, X - 1, 0, Z - 1, checker("polished_granite", "smooth_quartz")); fill(-X + 1, 5, -Z + 1, X - 1, 5, Z - 1, "spruce_planks")
     room(-7, -6, 7, 6, 1, 5, W)
     fill(-6, 1, -5, 6, 5, 5, AIR); fill(-4, 0, -3, 4, 0, 3, "grass_block"); fill(-4, -1, -3, 4, -1, 3, "dirt")
     # krížová chodba: arkáda okolo záhrady
@@ -222,7 +223,7 @@ def poistovna9():
         a = min(x + X + 1, X + 2 - x, z + Z + 1, Z + 2 - z) - 1                  # od vonkajšej steny
         b = max(abs(x - .5) - 4.5, abs(z - .5) - 3.5)                           # od okraja záhrady
         return min(a * .8, b * .8)
-    surface({(x, z) for x in range(-X - 1, X + 2) for z in range(-Z - 1, Z + 2) if not (-4 <= x <= 4 and -3 <= z <= 3)}, h, 6, "clay")
+    bloky.roof({(x, z) for x in range(-X - 1, X + 2) for z in range(-Z - 1, Z + 2) if not (-4 <= x <= 4 and -3 <= z <= 3)}, h, 6, bloky.S["roof"])
     fill(-6, 5, -5, 6, 5, 5, lambda x, y, z: "spruce_planks" if abs(x) > 4 or abs(z) > 3 else AIR)
     fs = faces(-X, -Z, X, Z, 0)
     s, e, n, w = (fs[k][0] for k in "senw")
@@ -237,10 +238,10 @@ def poistovna9():
     for g, ix in ((s, (2, 6, 16, 20)), (n, (2, 7, 11, 15, 20)), (e, (3, 8, 12, 17)), (w, (3, 8, 12, 17))): rows(g, 2, ix, lambda h_: arch(h_, 3, 3, SS, "glass"))
     mod(s.at(10, 2, 1), "insurance_plaque")
     # priečky krídel a dvere do krížovej chodby
-    for x0, z0, x1, z1, d in ((-7, 6, 7, 6, ((0, 6), (-5, 6), (5, 6))), (-7, -6, 7, -6, ((0, -6), (-5, -6), (5, -6))), (-7, -5, -7, 5, ((-7, 0),)), (7, -5, 7, 5, ((7, 0),))): partition(x0, z0, x1, z1, 1, 4, d, "smooth_sandstone")
-    for x in (-3, 3): partition(x, 7, x, 10, 1, 4, ((x, 8),), "smooth_sandstone"); partition(x, -10, x, -7, 1, 4, ((x, -8),), "smooth_sandstone")
+    for x0, z0, x1, z1, d in ((-7, 6, 7, 6, ((0, 6), (-5, 6), (5, 6))), (-7, -6, 7, -6, ((0, -6), (-5, -6), (5, -6))), (-7, -5, -7, 5, ((-7, 0),)), (7, -5, 7, 5, ((7, 0),))): partition(x0, z0, x1, z1, 1, 4, d, "smooth_quartz")
+    for x in (-3, 3): partition(x, 7, x, 10, 1, 4, ((x, 8),), "smooth_quartz"); partition(x, -10, x, -7, 1, 4, ((x, -8),), "smooth_quartz")
     for x in (-1, 1):
-        for z in (-6, 6): partition(*((8, z, 11, z) if x > 0 else (-11, z, -8, z)), 1, 4, (((9 if x > 0 else -9), z),), "smooth_sandstone")
+        for z in (-6, 6): partition(*((8, z, 11, z) if x > 0 else (-11, z, -8, z)), 1, 4, (((9 if x > 0 else -9), z),), "smooth_quartz")
     fitout(-11, -10, 11, -7, 1, 4); fitout(-11, 7, 11, 10, 1, 4); fitout(-11, -5, -8, 5, 1, 4); fitout(8, -5, 11, 5, 1, 4)
     g = Frame(0, 1, 0)                                         # studňa a záhrada
     cyl(0, 0, 0, 0, 14, 20, Q, 14); cyl(0, 0, 0, 0, 8, 14, "sea"); [Frame(x, 0, 0).box(7, 14, 7, 9, 44, 9, DOK) for x in (-1, 1)]; smooth(3, "clay", sub(-1, 0, 1, 0, "x", 1, 1, 0, None, 0), t=.2)
@@ -259,11 +260,12 @@ def poistovna9():
     peek(got["Životné poistky"], "in2"); peek(got["Mapa rizík"], "in3")
 
 
-@podnik("Poisťovňa", 2, "Zámoček poisťovne", "23 × 17", [], "Svetlý zámoček so štyrmi okrúhlymi vežičkami a modrou strechou. Schodisková hala, salónik klientov, pracovne vo vežiach.")
+@podnik("Poisťovňa", 2, "Zámoček poisťovne", "23 × 17", [], "Zámoček z bieleho betónu s tyrkysovými pásmi so štyrmi okrúhlymi vežičkami a tyrkysovou strechou. Schodisková hala, salónik klientov, pracovne vo vežiach.")
 def poistovna10():
     theme("burg", ("cream", "sand_shade")); LAMP[0] = "globe"
+    style(door='dark_oak', sill='dark_oak', trim='smooth_quartz', lintel='smooth_quartz', pillar='polished_deepslate', glass='light_blue_stained_glass_pane', roof='warped')
     X, Z = 9, 6
-    W = "calcite"; SS = "minecraft:block/calcite"
+    W = lambda x, y, z: "polished_deepslate" if y < 2 else "dark_prismarine" if y in (6, 11, 15) else "white_concrete"; SS = "minecraft:block/calcite"
     ys, top = levels(-X, -Z, X, Z, (5, 4), W, checker("smooth_quartz", "polished_granite"), "oak_planks", plaster="cream")
     prof = lambda d: 1.7 * d
     q = sub(-X, -Z, X, Z, None, 1.7, 1, 0, lambda d: min(1.7 * d, 8.5))
@@ -291,7 +293,7 @@ def poistovna10():
     s, e, n, w = (fs[k][0] for k in "senw")
     # stredný rizalit so štítom
     fill(-3, 1, Z + 1, 3, 11, Z + 1, W); fill(-2, 1, Z, 2, 5, Z, AIR); fill(-2, 7, Z, 2, 10, Z, AIR); fill(-3, 0, Z + 1, 3, 0, Z + 1, "polished_andesite"); fill(-3, 6, Z, 3, 6, Z + 1, W)
-    gable_end(Frame(-3, 12, Z + 1), 7, sub(-3, Z - 3, 3, Z + 1, "z", 1.3, 0, 0, None, 0), 12, "calcite")
+    gable_end(Frame(-3, 12, Z + 1), 7, sub(-3, Z - 3, 3, Z + 1, "z", 1.3, 0, 0, None, 0), 12, "white_concrete")
     m = Frame(-3, 0, Z + 1)
     arch(m.at(2, 1, 0), 3, 5, SS, "door"); arch(m.at(2, 7, 0), 3, 4, SS, "glass"); emblem(m.at(3, 12, 0), 26, 8, 26, "shield"); sign(m.at(0, 6, 0), 112, "POISŤOVŇA", 1, -7, z=23)
     for i in (3, 13): window(s.at(i, 2, 0), 3, 3, hood="gable"); window(s.at(i, 8, 0), 3, 2, hood="flat", box=True)
@@ -321,8 +323,9 @@ def poistovna10():
 @podnik("Poisťovňa", 3, "Veža poisťovne", "21 × 21", [], "Štíhla vápencová veža s hodinami a požiarnou hliadkou na vrchole. Šesť poschodí kancelárií nad verejnou sálou, svetlo v každom rohu.")
 def poistovna5():
     theme("burg", ("lime", "lime_shade")); LAMP[0] = "globe"
+    style(door='mangrove', sill=None, trim='smooth_quartz', lintel=None, spandrel='red_terracotta', glass='light_gray_stained_glass_pane', roof='waxed_oxidized_cut_copper')
     X = 10
-    W, SM = "calcite", "minecraft:block/calcite"
+    W, SM = "white_concrete", "minecraft:block/calcite"
     ys, top = levels(-X, -X, X, X, (6,), W, checker("smooth_quartz", "polished_granite", "polished_blackstone", (-9, -9, 9, 9)), "smooth_quartz", plaster="cream")
     fs = faces(-X, -X, X, X, 0)
     s, e, n, w = (fs[k][0] for k in "senw")
@@ -370,6 +373,7 @@ def poistovna5():
     stairs(4, 1, -3, "w", 7)
     for j in range(N): stairs(3, y0 + j * 5, -5, "w", 5)
     stairs(4, yt, -5, "w", 6)
+    lift(-5, -5, [1, *(y0 + j * 5 for j in range(N)), yt, yl])
     r = Room(-9, -1, 9, 9, 1, 6, "Verejná sála"); panel(Frame(-7, 1, 3, "e"), "insurance_table", 3, 1); panel(Frame(7, 1, 3, "w"), "contract_table", 3, 1); r.put(lambda f: bench(f, 2), 2, 1, n=4); r.put(lambda f: plant(f, 5), 1, 1, n=4); r.rug(3)
     k = Room(-9, -9, 9, -5, 1, 6, "Zázemie a archív"); archive(k); fill_rest(k, 2)
     PL = ((mail, "Podateľňa"), (office, "Poistky majetku"), (office, "Likvidácia škôd"), (maproom, "Mapa rizík"), (archive, "Archív zmlúv"), (board, "Zasadačka predstavenstva"))
@@ -384,3 +388,4 @@ def poistovna5():
     outside("ext2", "Vstup z ulice", 16, 24, -24, .02, at=(0, 7, 10))
     outside("top", "Hodiny a hliadka", 28, 16, -32, .22, at=(0, yt + 10, 0))
     peek(r, "in1", "Verejná sála"); peek(got["Mapa rizík"], "in2"); peek(h, "in3")
+    look("in4", "Výťah: svietiaci blok v podlahe", (-1.4, y0 + 2.8, -1.2), (-4.6, y0 + .2, -4.8), 75)

@@ -3408,6 +3408,8 @@
   "block.realms_economy.cb_vault_door": "Vault door",
   "block.realms_economy.cb_vault_frame": "Vault frame",
   "block.realms_economy.cb_writing_desk": "Writing desk",
+  "block.realms_economy.lift": "Lift",
+  "realms_economy.lift.floor": "Floor %s of %s · jump = up, sneak = down",
   "block.realms_economy.biz_lamp": "Lamp",
   "block.realms_economy.biz_glow": "Hearth",
   "block.realms_economy.biz_seat": "Seat",

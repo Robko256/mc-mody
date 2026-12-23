@@ -1,10 +1,11 @@
 """Zariadenie miestností podľa účelu, schodiská, automatické osvetlenie a kontrola hotovej stavby (audit)."""
 from collections import deque
 from lib import *
+import bloky
 from lib import _full
 
 ROOMS = []                    # všetky miestnosti stavby pre dozariadenie a audit
-SOFT = ("carpet", "flower", "tulip", "grass", "poppy", "dandelion", "torch", "light[", "button", "daisy", "bluet", "allium", "cornflower")
+SOFT = ("carpet", "flower", "tulip", "grass", "poppy", "dandelion", "torch", "light[", "button", "daisy", "bluet", "allium", "cornflower", "_door[")
 _D = {"s": (0, 1), "n": (0, -1), "e": (1, 0), "w": (-1, 0)}
 
 
@@ -33,6 +34,7 @@ class Room:
                 if not inside:
                     if (x in (x0 - 1, x1 + 1)) == (z in (z0 - 1, z1 + 1)): continue
                     if solid(c) or solid((x, y + 1, z)): continue
+                    if any(k in blocks.get(c, "") for k in ("glass", "_bars", "_wall[", "_fence")): continue                                 # presklená stena
                     if c in sada.items and (sada.items[c][0] not in ("biz_door", "biz_window") or top_of(sada.grid(sada.items[c][1])) > 2): continue      # okno až po zem nie sú dvere
                     dx, dz = (1 if x < x0 else -1 if x > x1 else 0), (1 if z < z0 else -1 if z > z1 else 0)
                     open_.setdefault((dx, dz), []).append((x, z))
@@ -64,7 +66,7 @@ class Room:
                 x, _, z = f.cell(a, 0, q)
                 if (x, z) in self.keep or not (self.r[0] <= x <= self.r[2] and self.r[1] <= z <= self.r[3]): return False
                 if any(busy((x, self.y + j, z)) for j in range(max(hh, 2))): return False
-            slope = any(sada.items.get(f.cell(a, j, -q), ("",))[0].startswith("biz_roof") for q in (1, 2) for j in range(-1, hh + 1))      # v podkroví stačí za chrbtom šikmina
+            slope = any(is_roof(f.cell(a, j, -q)) for q in (1, 2) for j in range(-1, hh + 1))      # v podkroví stačí za chrbtom šikmina
             if back and not slope and any(not solid(f.cell(a, j, -1)) for j in range(hh)): return False
         return True
 
@@ -108,7 +110,7 @@ class Room:
                 else: put(*c, col + "_carpet")
 
 
-RUGS = {"green": ("green", "brown"), "burg": ("red", "brown"), "petrol": ("cyan", "blue"), "blue": ("blue", "gray")}
+RUGS = {"green": ("green", "brown"), "burg": ("red", "brown"), "petrol": ("cyan", "gray"), "blue": ("blue", "gray")}
 
 
 def _paint(r, kinds="land ship house portrait chart map".split(), n=1):
@@ -282,7 +284,7 @@ def stairs(x, y, z, d, n, w=1, mat="spruce", rail=True):
             sada.items.pop((a, y + i, c), None)
             for k in range(1, 4):
                 q = (a, y + i + k, c)
-                if sada.items.get(q, ("",))[0].startswith("biz_roof"): continue
+                if is_roof(q): continue
                 put(*q, AIR); sada.items.pop(q, None)
                 if y + i + k == y + n - 1: hole.add((a, c))
             LATE.append(lambda a=a, c=c, Y=y + i: carve(0, a * 16 + 3, Y * 16 + 16, c * 16 + 3, a * 16 + 13, Y * 16 + 60, c * 16 + 13))      # trámy a rímsy nad schodmi
@@ -294,6 +296,19 @@ def stairs(x, y, z, d, n, w=1, mat="spruce", rail=True):
                 q = (a + ex, c + ez)
                 if q in hole or (f == d) or solid((q[0], Y, q[1])) or not solid((q[0], Y - 1, q[1])): continue
                 if (q[0], Y, q[1]) not in sada.items: railing(Frame(q[0], Y, q[1], f), 16, z0=8)
+
+
+LIFTS = {}                            # stĺpec výťahu → výšky, kde sa dá stáť
+
+
+def lift(x, z, ys):
+    """Výťah: svietiaci podlahový blok na každom poschodí (ys = výšky, kde sa stojí). Volať pred miestnosťami, aby pri ňom ostalo voľno."""
+    LIFTS[(x, z)] = sorted(ys)
+    for y in ys:
+        put(x, y - 1, z, "realms_economy:lift")
+        for j in (0, 1): put(x, y + j, z, AIR); sada.items.pop((x, y + j, z), None)
+        LANDINGS.update({(x, y, z)} | {(x + a, y, z + b) for a, b in _D.values()})
+        LATE.append(lambda y=y: carve(0, x * 16 + 2, y * 16, z * 16 + 2, x * 16 + 14, y * 16 + 32, z * 16 + 14))
 
 
 # ---------------------------------------------------------------- svetlo a audit
@@ -375,7 +390,7 @@ def floors(occ):
     xs = [c[0] for c in occ]; zs = [c[2] for c in occ]
     cover = {}
     for c, o in occ.items():
-        if o == -1 and not any(k in blocks.get(c, "") for k in ("leaves", "_log")) or c in sada.items and sada.items[c][0].startswith("biz_roof"): cover[(c[0], c[2])] = max(cover.get((c[0], c[2]), -99), c[1])
+        if o == -1 and not any(k in blocks.get(c, "") for k in ("leaves", "_log")) or is_roof(c): cover[(c[0], c[2])] = max(cover.get((c[0], c[2]), -99), c[1])
     out = {}
     for c, o in occ.items():
         t = top_of(o)
@@ -396,6 +411,8 @@ def walk(fl, start):
     st = lambda c: "stairs" in blocks.get(c, "")                # zo schodu sa odchádza z jeho hornej hrany
     while q:
         c = q.popleft()
+        for y in LIFTS.get((c[0], c[2]), ()) if c[1] in LIFTS.get((c[0], c[2]), ()) else ():
+            if (c[0], y, c[2]) in fl and (c[0], y, c[2]) not in seen: seen.add((c[0], y, c[2])); q.append((c[0], y, c[2]))
         for dx, dz in _D.values():
             for dy in (-1, 0, 1, -2):
                 n = (c[0] + dx, c[1] + dy, c[2] + dz)
@@ -432,7 +449,7 @@ def autolight(low=8):
     by = {}
     for c in dark: by.setdefault(c[1], set()).add(c)
 
-    steps = {(a + e, y + k, b + g) for (a, y, b), t in blocks.items() if "_stairs" in t for e in (-1, 0, 1) for g in (-1, 0, 1) for k in range(6)}
+    steps = {(a + e, y + k, b + g) for (a, y, b), t in blocks.items() if "_stairs" in t and (a, y, b) not in bloky.ROOF for e in (-1, 0, 1) for g in (-1, 0, 1) for k in range(6)}
 
     def spot(c):
         for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1), (2, 0), (0, 2), (-2, 0), (0, -2)):
@@ -440,7 +457,7 @@ def autolight(low=8):
             for y in range(c[1] + 2, c[1] + 6):
                 if (x, y, z) in occ or (x, y, z) in steps or (x, y, z) in sada.items: break
                 if (x, y - 1, z) in F or F.get((x, y - 2, z), (0,))[0] > 0: continue                      # nad hlavou musí ostať miesto
-                if occ.get((x, y + 1, z)) == -1 or sada.items.get((x, y + 1, z), ("",))[0].startswith("biz_roof"): return x, y, z
+                if occ.get((x, y + 1, z)) == -1 or is_roof((x, y + 1, z)): return x, y, z
         return None
 
     def flood(b, level):

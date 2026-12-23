@@ -606,9 +606,9 @@ def above_roof(b, step=4):
     return [(max(x0, i * step), y, max(z0, j * step), min(x1, (k + 1) * step), y1, min(z1, (l + 1) * step), *rest) for i, j, k, l, y in res if y < y1]
 
 
-def chimney(x, z, y0, y1, w=1, d=1, tex="bricks"):
+def chimney(x, z, y0, y1, w=1, d=1, tex="polished_tuff"):
     cells = [(-a if kit._mirror else a, b) for a in range(x, x + w) for b in range(z, z + d)]
-    while any(sada.items.get((a, y0 - 1, b), ("",))[0].startswith("biz_roof") for a, b in cells): y0 -= 1      # murivo až pod strechu, inak ostane diera
+    while any(is_roof((a, y0 - 1, b)) for a, b in cells): y0 -= 1      # murivo až pod strechu, inak ostane diera
     down = y0
     while y0 - down < 9 and not any((a, down - 1, b) in sada.items or blocks.get((a, down - 1, b), AIR) != AIR for a, b in cells): down -= 1
     if y0 - down < 9 and all(_full(blocks.get((a, down - 1, b), AIR)) for a, b in cells): y0 = down             # komín stojí na podlahe podkrovia, nevisí v streche
@@ -939,7 +939,7 @@ def cypress(x, z, h=6):
         f.oct(8, 8, max(1.5, 8.5 * math.sin(math.pi * min(1, .22 + t * .78)) ** .8), 6 + k * 8, 14 + k * 8, "leaf_dark" if k % 2 else "leaf")
 
 
-PAVE = mix(("stone_bricks", 42), ("polished_andesite", 30), ("andesite", 18), ("smooth_stone", 10))
+PAVE = mix(("polished_andesite", 62), ("smooth_stone", 38))
 
 
 def street(x0, z0, x1, z1, mat=PAVE, curb=True):
@@ -1151,3 +1151,39 @@ def anchor_statue(f):
     f.relief(circle_img(12, 3.6, 6), 2, 57, 7, 9, "iron")
     f.relief(circle_img(36, 14, 18).crop((0, 18, 36, 36)), -10, 28, 6.5, 9.5, "iron")
     for a in (-12, 22): f.box(a, 26, 6, a + 6, 32, 10, "iron")
+
+
+# ---------------------------------------------------------------- obyčajné bloky hry namiesto tvarovaných kusov
+import bloky
+from bloky import dormer, style, stair, slab, trap, full, ring, is_roof
+_KLASIKA = {n: globals()[n] for n in "window office_window door arch shopfront oriel band quoins plinth pier fitout".split()}
+
+
+def _volba(n):
+    def g(*a, **k): return (getattr(bloky, n) if bloky.S["modern"] else _KLASIKA[n])(*a, **k)
+    g.__name__ = n
+    g.__doc__ = getattr(bloky, n).__doc__
+    return g
+
+
+for _n in _KLASIKA: globals()[_n] = _volba(_n)
+
+
+def smooth(y0, mat, *subs, t=0, hole=None, under=True):
+    """Strecha zložená z častí (vyššia plocha vyhráva) zo schodov a polblokov. mat = kľúč z bloky.FAMS, rodina, alebo prechod rodín; sklo ostáva hladké."""
+    def h(x, z):
+        v = [q for q in (g(x, z) for _, g in subs) if q is not None]
+        return max(v) if v else None
+    reg = set()
+    for (a, b, c, d), g in subs:
+        for x in range(a, c):
+            for z in range(b, d):
+                if all(g(x + i, z + j) is not None for i in (0, 1) for j in (0, 1)) and not (hole and (x, z) in hole): reg.add((x, z))
+    if mat == "glass": surface(reg, h, y0, mat, t or .34, under)
+    else: bloky.roof(reg, h, y0, bloky.S["roof"] or bloky.FAMS.get(mat, mat) if isinstance(mat, str) else mat, bloky.S["rim"])
+    return h
+
+
+def gable_end(f, L, sub_, y0, tex, k0=0):
+    """Štítová stena pod časťou strechy `sub_`; f = ľavý dolný blok (y = y0), pri pohľade zvonka."""
+    bloky.gable(f, L, sub_[1], y0, tex, k0)

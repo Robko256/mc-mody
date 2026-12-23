@@ -2,18 +2,27 @@ package sk.realms.economy.content;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 
-/** Stavebná sada podnikov: zdieľané bloky {@code biz_*}, z ktorých sa skladajú predpripravené stavby. Nemajú predmety, kladie ich hra. */
+/** Stavebná sada podnikov: zdieľané bloky {@code biz_*}, z ktorých sa skladajú predpripravené stavby. Okrem výťahu nemajú predmety, kladie ich hra. */
 public final class VenueContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RealmsEconomy.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsEconomy.MODID);
     public static final Map<String, DeferredBlock<VenueBlock>> SET = new LinkedHashMap<>();
+
+    /** Výťah do vysokých budov; ako jediný blok sady sa dá vyrobiť a položiť aj mimo stavieb. */
+    public static final DeferredBlock<LiftBlock> LIFT = BLOCKS.registerBlock("lift", LiftBlock::new,
+            p -> p.mapColor(MapColor.METAL).strength(3F, 6F).sound(SoundType.COPPER).lightLevel(s -> 10).requiresCorrectToolForDrops());
+    public static final DeferredItem<BlockItem> LIFT_ITEM = ITEMS.registerSimpleBlockItem(LIFT);
 
     static {
         for (VenueParts.Entry e : VenueParts.all().values()) {
@@ -34,5 +43,9 @@ public final class VenueContent {
     private VenueContent() {
     }
 
-    public static void register(IEventBus modBus) { BLOCKS.register(modBus); }
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        LiftBlock.register(NeoForge.EVENT_BUS);
+    }
 }

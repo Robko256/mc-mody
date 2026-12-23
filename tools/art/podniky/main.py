@@ -2,7 +2,7 @@
 """Návrhy stavieb pre podniky hráča. Použitie: python3 tools/art/podniky/main.py <priečinok> [stavba …] (bez mien všetky, súbežne)."""
 import json, subprocess, sys, time
 from pathlib import Path
-import lib, interier, proto, banka, banka_nove, poistovna, poistovna_nove, investicna, investicna_nove
+import lib, interier, proto, banka, banka_nove, poistovna, poistovna_nove, investicna, investicna_nove, moderne
 
 out = Path(sys.argv[1])
 names = sys.argv[2:] or list(lib.VENUES)
@@ -45,9 +45,10 @@ v = lib.VENUES[names[0]]
 v["fn"]()
 interier.dense()
 for late in lib.LATE: late()
+lib.bloky.finish()
 added = interier.autolight()
 check = interier.audit(v.get("start") or (0, 1, 12))
-holes = [c for c in lib.sada.roofs if not lib.sada.items.get(c, ("",))[0].startswith("biz_roof") and (lib.kit.blocks.get(c, lib.AIR) == lib.AIR or not lib.kit._full(lib.kit.blocks[c]))]
+holes = [c for c in lib.sada.roofs if not lib.is_roof(c) and (lib.kit.blocks.get(c, lib.AIR) == lib.AIR or not lib.kit._full(lib.kit.blocks[c]))]
 lib.meadow()
 cells, models, dropped = proto.export(out / names[0], v["name"])
 solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]

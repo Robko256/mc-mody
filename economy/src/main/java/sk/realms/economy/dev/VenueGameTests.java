@@ -16,6 +16,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.content.CentralSeat;
+import sk.realms.economy.content.LiftBlock;
 import sk.realms.economy.content.VenueBlock;
 import sk.realms.economy.content.VenueContent;
 
@@ -24,6 +25,8 @@ public final class VenueGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
 
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SET = TESTS.register("venue_set", () -> VenueGameTests::set);
+
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> LIFT = TESTS.register("venue_lift", () -> VenueGameTests::lift);
 
     private VenueGameTests() {
     }
@@ -52,5 +55,28 @@ public final class VenueGameTests {
         h.assertTrue(p.getVehicle() instanceof CentralSeat, "Na stoličku podniku sa dá sadnúť");
         p.stopRiding();
         h.succeed();
+    }
+
+    @SuppressWarnings("removal")
+    private static void lift(GameTestHelper h) {
+        BlockPos a = h.absolutePos(new BlockPos(1, 1, 1)), b = a.above(5), c = a.above(10);
+        for (BlockPos q : new BlockPos[] {a, b, c}) h.getLevel().setBlockAndUpdate(q, VenueContent.LIFT.get().defaultBlockState());
+        h.assertTrue(b.equals(LiftBlock.next(h.getLevel(), a, true)) && LiftBlock.next(h.getLevel(), a, false) == null && LiftBlock.next(h.getLevel(), c, true) == null,
+                "Výťah ide na najbližšie poschodie a za posledným končí");
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.setPos(Vec3.atBottomCenterOf(a.above()));
+        h.assertTrue(LiftBlock.ride(p, true) && p.blockPosition().equals(b.above()), "Skok vyvezie hráča o poschodie vyššie");
+        h.assertTrue(!LiftBlock.ride(p, true), "Hneď po jazde výťah chvíľu počká");
+        h.getLevel().setBlockAndUpdate(b.above(2), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        h.assertTrue(c.equals(LiftBlock.next(h.getLevel(), a, true)), "Zastavané poschodie výťah preskočí");
+        h.getLevel().setBlockAndUpdate(b.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        h.runAfterDelay(12, () -> {
+            p.setPos(Vec3.atBottomCenterOf(b.above()));
+            h.assertTrue(LiftBlock.ride(p, false) && p.blockPosition().equals(a.above()), "Prikrčenie zvezie hráča nižšie");
+            p.setPos(Vec3.atBottomCenterOf(a.above().east(3)));
+            h.assertTrue(!LiftBlock.ride(p, true), "Mimo výťahu sa nič nedeje");
+            h.succeed();
+        });
     }
 }

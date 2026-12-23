@@ -4,98 +4,10 @@ from interier import *
 BR = "minecraft:block/bricks"
 
 
-@podnik("Poisťovňa", 3, "Námorná poisťovňa", "19 × 15", ["1 mapový stôl", "úverový register", "2 obchodné tabule", "značka poisťovne"], "Biely drevený dom s majákom na streche pre zásielky medzi mestami. V sále visí zvon, ktorý ohlasuje stratené lode.")
-def poistovna3():
-    theme("burg", ("white", "lime"))
-    WH = "smooth_quartz"
-    fill(-9, -1, -7, 9, 0, 7, "stone_bricks")
-    room(-9, -7, 9, 7, 1, 11, WH)
-    fill(-8, 0, -6, 8, 0, 6, "dark_oak_planks"); fill(-8, 6, -6, 8, 6, 6, "spruce_planks"); fill(-8, 11, -6, 8, 11, 6, "spruce_planks")
-    fs = faces(-9, -7, 9, 7, 1)
-    f = fs["s"][0]
-    for k, (g, L) in fs.items(): clapboard(g, L, 10); 
-    for k, (g, L) in fs.items():
-        for a, b in ((-2, 9), (L * 16 - 9, L * 16 + 2)): g.box(a, 0, 15, b, 160, 19, "white"); g.box(a - 1, 0, 15, b + 1, 6, 20, "lime"); g.box(a - 1, 154, 15, b + 1, 160, 21, "white")
-        g.box(-2, 82, 15, L * 16 + 2, 90, 19, "white"); g.box(-3, 90, 15, L * 16 + 3, 92, 21, "lime")
-    plinth(fs, 6, 3, "minecraft:block/stone_bricks", gaps=(("s", 118, 186),)); band(fs, 160, 12, gold=True, dent=True)
-    # prízemie: dva arkiere, veranda
-    for i in (2, 14): 
-        oriel(f.at(i, 0, 0), 3, 4, 14, roof_tex="cop_roof"); f.at(i, 0, 0).box(2, -16, 16, 46, 0, 28, "minecraft:block/stone_bricks")
-    door(f.at(8, 0, 0), 4, 3, hood=False)
-    fill(-3, 0, 8, 3, 0, 10, "dark_oak_planks"); fill(-2, 0, 11, 2, 0, 11, "dark_oak_slab[type=bottom]")
-    both(lambda: (column(3, 10, 1, 4, r=4.5, gold=False), column(3, 8, 1, 4, r=4, gold=False)))
-    fill(-3, 5, 8, 3, 5, 10, "smooth_quartz")
-    p = Frame(-3, 5, 10); p.box(-4, 2, -34, 116, 10, 19, Q); p.box(-6, 10, -34, 118, 16, 22, QL); sign(p, 112, "POISŤOVŇA", 1, -2, z=19)
-    balustrade(Frame(-3, 6, 10), 112); balustrade(Frame(3, 6, 10, "e"), 48); balustrade(Frame(-3, 6, 8, "w"), 48)
-    hanging_lamp(Frame(0, 3, 9), 16)
-    arch(f.at(8, 5, 0), 3, 4, "minecraft:block/quartz_block_bottom", "door"); 
-    for i in (2, 5, 12, 15): window(f.at(i, 6, 0), 2, 3, hood="gable" if i in (2, 15) else "flat", box=i in (2, 15))
-    mod(f.at(6, 1, 1), "insurance_plaque", state=1)
-    for k in "ew":
-        g = fs[k][0]
-        for i in (2, 6, 11): window(g.at(i, 1, 0), 2, 3, hood="flat"); window(g.at(i, 6, 0), 2, 3, hood="gable")
-    g = fs["n"][0]
-    for i in (2, 6, 11, 15): window(g.at(i, 6, 0), 2, 3, hood="flat")
-    for i in (2, 11, 15): window(g.at(i, 1, 0), 2, 3, hood="flat")
-    door(g.at(7, 0, 0), 3)
-    # manzardová strecha so zalomením, hrebeň pozdĺž ulice
-    prof = lambda d: 1.84 + 1.4 * d if d < 0 else (d + .7) / .38 if d < .82 else 4 + (d - .82) / 1.55
-    q = sub(-9, -7, 9, 7, "x", 1, 1, 0, prof)
-    smooth(12, "copper", q)
-    for g in (fs["e"][0], fs["w"][0]):
-        h = g.at(0, 11, 0)
-        gable_end(h, 15, q, 12, WH)
-        h.box(94, 14, 16, 146, 70, 17, "white"); h.relief(circle_img(40, 0, 18), 100, 62, 17, 17.6, "glass_warm", 10); h.relief(circle_img(40, 16, 20), 100, 62, 17, 20, "gold"); h.box(119, 24, 17, 121, 60, 19, "gold_dark"); h.box(102, 41, 17, 138, 43, 19, "gold_dark")
-    for i in (2, 15): dormer(f.at(i, 13, 0)); dormer(fs["n"][0].at(i, 13, 0))
-    # maják na hrebeni
-    fill(-2, 18, -2, 2, 20, 2, WH)
-    for k, (g, L) in faces(-2, -2, 2, 2, 18).items():
-        for j in range(10): g.box(0, j * 4 + 4, 16, 80, j * 4 + 7, 17, "white")
-        g.box(-14, 48, 0, 94, 53, 30, Q); g.box(-15, 53, 12, 95, 55, 31, QL)
-        railing(g.at(-1, 3, 1), 112, y=7)
-    cyl(0, 0, 21, 0, 10, 32, "burg"); cyl(0, 0, 21, 10, 44, 26, "glass"); cyl(0, 0, 21, 14, 38, 10, "glow", em=15)
-    for a in range(8): Frame(0, 21, 0).box(8 + math.cos(a * .785) * 27 - 1.3, 10, 8 + math.sin(a * .785) * 27 - 1.3, 8 + math.cos(a * .785) * 27 + 1.3, 44, 8 + math.sin(a * .785) * 27 + 1.3, "iron_dark")
-    cyl(0, 0, 21, 44, 48, 32, "burg"); dome(0, 0, 24, 29, 24, ("burg", "burg_dark"), t=29); finial(Frame(0, 25, 0), 1.2); light(0, 23, 2, 15); light(3, 23, 0, 15)
-    chimney(-6, -2, 17, 22, 1, 2); chimney(6, 1, 17, 22, 1, 2)
-    # vnútro: sála so zvonom
-    fill(-3, 6, -2, 3, 6, 3, AIR)
-    for g, L in ((Frame(-3, 6, -3), 7), (Frame(3, 6, 4, "n"), 7), (Frame(-4, 6, 3, "e"), 6), (Frame(4, 6, -2, "w"), 6)): balustrade(g.at(0, 1, 0), L * 16); g.box(0, 0, 16, L * 16, 16, 18, "white"); g.box(0, 12, 18, L * 16, 14, 19, "gold")
-    P = Frame(0, 1, 0)                                    # kazateľnica so zvonom
-    P.oct(8, 8, 30, 0, 5, DOK); P.oct(8, 8, 26, 5, 8, SPR)
-    for a in range(8): P.box(8 + math.cos(a * .785 + .39) * 22 - 2, 8, 8 + math.sin(a * .785 + .39) * 22 - 2, 8 + math.cos(a * .785 + .39) * 22 + 2, 76, 8 + math.sin(a * .785 + .39) * 22 + 2, "wood_light")
-    P.oct(8, 8, 27, 76, 80, "gold_dark"); P.oct(8, 8, 25, 80, 86, SPR); P.oct(8, 8, 17, 86, 92, DOK); P.oct(8, 8, 4, 92, 100, "gold"); bell(Frame(0, 3, 0), 1.7, frame=False); P.box(7, 54, 7, 9, 77, 9, "iron_dark")
-    @both
-    def hl():
-        for z in (-3, 4): column(4, z, 1, 5, r=4.5, gold=False)
-        lamps(5, ((6, 1), (6, -4), (6, 4)), 2); lamps(10, ((6, 0), (0, 5)), 2)
-        plant(Frame(4, 1, 6), 3)
-    panel(Frame(6, 1, 0, "w"), "insurance_table", 3, 1); npc(7.4, 1, .5, 90, "cartographer", level=5); chair(Frame(5, 1, 0, "e"))
-    teller(Frame(-6, 1, 2, "e"), 4); npc(-6.6, 1, 0.5, -90); counter_sign(Frame(-6, 1, 2, "e"), 64, "ZÁSIELKY"); ledger_shelf(Frame(-8, 1, 1, "e"), 3, 4, 4)
-    ship_model(Frame(5, 1, -5)); painting(Frame(-3, 1, -6), 112, 56, 0, 18, "map", seed=5); globe(Frame(-5, 1, -5))
-    ship_model(Frame(6, 1, 5, "n").at(0, 0, 0)); tall_clock(Frame(-4, 1, -6))
-    fitout(-8, -6, 8, 6, 1, 5); fitout(-8, -6, 8, 6, 7, 10); beams(-8, -6, 8, 6, 10)
-    stairs(8, 1, 2, "n", 6); stairs(-8, 7, 3, "n", 5)
-    # poschodie okolo sály a podkrovie pod majákom
-    panel(Frame(0, 7, -6), "trade_board", 3, 3)
-    hall_ = Room(-8, -6, 8, 6, 1, 5, "Sála so zvonom"); fill_rest(hall_, 3)
-    a = Room(-8, -6, -5, 6, 7, 4, "Likvidátori škôd"); office(a); fill_rest(a, 2)
-    b = Room(5, -6, 8, 6, 7, 4, "Kapitánsky salónik"); b.put(telescope, 1, 2, sides="sen"); lounge(b); fill_rest(b, 2)
-    c = Room(-2, 5, 3, 6, 7, 4, "Galéria"); c.put(lambda f: bench(f, 2), 2, 1, n=2)
-    d = Room(-7, -3, 0, 3, 12, 6, "Podkrovný archív"); archive(d); fill_rest(d, 2); d2 = Room(1, -3, 7, 3, 12, 6, "Izba strážcu majáka"); guard(d2); d2.centre(1, 1, telescope); lounge(d2); fill_rest(d2, 2)
-    street(-12, 8, 12, 17); street(-3, 10, 3, 11)
-    both(lambda: (lamp_post(5, 0, 13), bed(5, 10, 9, 11), hedge(11, -7, 11, 7), rope_post(Frame(4, 0, 16), None), rope_post(Frame(8, 0, 16), None), tree(15, -4)))
-    anchor_statue(Frame(8, 0, 14)); tree(-15, 6)
-    outside("ext", "Z nábrežia", 28, 25, 32, .14)
-    outside("ext2", "Veranda a arkiere", 12, 20, -26, .03, at=(0, 5.6, 8))
-    outside("top", "Maják na streche", 15, 18, -36, .45, at=(0, 19, 0))
-    look("in1", "Sála so zvonom", (-1.4, 4, 5), (1.6, 3, -3), 88)
-    look("in2", "Mapový stôl", (3.7, 3.7, 3), (7.6, 1.8, -2), 80)
-    peek(b, "in3"); peek(d2, "in4", corner=2)
-
-
 @podnik("Poisťovňa", 4, "Palác poisťovne", "35 × 25", ["2 mapové stoly", "3 zmluvné stoly", "úverový register", "značka poisťovne"], "Barokový palác s čestným dvorom. Schodisko v strednej sále, krídlo škôd, krídlo zmlúv, zasadačka nad vchodom.")
 def poistovna4():
     theme("burg", ("white", "lime"))
+    style(modern=False, trim='smooth_quartz')
     OC, OT = "smooth_red_sandstone", "ochre"
     wall = lambda x, y, z: "smooth_sandstone"
     fill(-17, -1, -13, 17, 0, -2, "stone_bricks"); both(lambda: fill(10, -1, -2, 17, 0, 10, "stone_bricks"))
