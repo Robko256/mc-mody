@@ -2,7 +2,9 @@
 """Návrhy stavieb Civilization. Použitie: python3 tools/art/civ/main.py <priečinok> [stavba …] (bez mien všetky, súbežne)."""
 import json, subprocess, sys, time
 from pathlib import Path
-import stavby
+import os
+if os.environ.get('CIV_SET') == 'mc': import minecolonies
+else: import stavby
 import lib, proto
 
 out = Path(sys.argv[1])
@@ -23,6 +25,6 @@ lib.meadow()
 cells, models, dropped = proto.export(out / names[0], v["name"])
 solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[axis=y]", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]
 xs, ys, zs = zip(*[k for k in solid if k[1] >= 0])
-meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "height": max(max(ys), max(b[4] for b in lib.kit.boxes) / 16)}
+meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "height": max([max(ys)] + [b[4] / 16 for b in lib.kit.boxes])}
 (out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
 print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, zahodené", dropped, "výška", round(meta["height"]))

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Snímky návrhov stavieb Civilization cez scénu „podniky“ v Economy (načíta ľubovoľné stavby zo stavebnice).
+# CIV_SET=mc prepne na plány MineColonies (tools/art/civ/minecolonies.py).
 # Použitie: tools/art/civ/capture.sh [stavba …]   Výstup: economy/build/review-captures/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
