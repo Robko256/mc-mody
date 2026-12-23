@@ -156,6 +156,20 @@ class PoliticsTest {
             s.headPerson = null;
             assertTrue(s.isHead(me));
         }
+        int stays = 0;
+        for (int n = 1; n <= 20; n++) {
+            Realm r = new Realm();
+            State s = state(r, n, Form.PRESIDENTIAL_REPUBLIC, Regime.SANDBOX);
+            UUID me = s.founder;
+            assertEquals(Realm.Refusal.NONE, r.foundParty(s, me, "Moja", 5, 48, 52, 0));
+            for (int d = 1; d <= 30; d++) {
+                if (d == 22) r.campaign(s, me, 1_000);
+                r.newDay(s, 600, d, FINE);
+            }
+            if (s.isHead(me)) stays++;
+        }
+        System.out.println("dobré časy s kampaňou: zakladateľ sa udržal " + stays + " z 20");
+        assertTrue(stays > 10);
         System.out.println("zlé časy: zakladateľ prehral " + lost + ", udržal sa " + kept);
         assertTrue(lost > 10);
         Realm r = new Realm();

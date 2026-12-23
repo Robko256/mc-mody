@@ -343,19 +343,25 @@ public class PoliticsScreen extends StateScreen {
     private void results(GuiGraphicsExtractor g) {
         List<Election> all = state().elections.stream().filter(e -> e.head == headVote).toList();
         if (all.isEmpty()) {
-            para(g, tr("results.none"), title(g, text("results"), Ui.RTOP), 6);
+            para(g, tr("results.none"), title(g, text(headVote ? "results.head" : "results"), Ui.RTOP), 6);
             return;
         }
         Election e = all.get(all.size() - 1 - Math.floorMod(result, all.size()));
         int y = title(g, text(e.head ? "results.head" : "results"), Ui.RTOP);
         line(g, text("day", e.day), text(e.round == 1 ? "results.first" : "results.second"), y);
         line(g, text("results.votes"), Integer.toString(e.electorate), y + 12);
-        y += 30;
+        y += 28;
+        boolean seats = !e.head && !e.open;
+        int votesX = seats ? RX1 - 38 : RX1;
+        Ui.labelRight(g, font, text("results.share"), votesX, y, Ui.INK_SOFT);
+        if (seats) Ui.labelRight(g, font, text("results.seats"), RX1, y, Ui.INK_SOFT);
+        y += 11;
         for (Election.Line l : e.lines.subList(0, Math.min(ROWS, e.lines.size()))) {
             swatch(g, RX0, y + 1, rgb(l.color()));
-            String value = e.head || e.open ? e.percent(l) + " %" : text("results.line", e.percent(l), l.seats());
-            Ui.text(g, font, l.name(), RX0 + 13, y, PW - 18 - Ui.width(font, value, Ui.BOLD), Ui.INK);
-            Ui.boldRight(g, font, value, RX1, y, Ui.INK);
+            String share = e.percent(l) + " %";
+            Ui.text(g, font, l.name(), RX0 + 13, y, votesX - RX0 - 18 - Ui.width(font, share, Ui.BOLD), Ui.INK);
+            Ui.boldRight(g, font, share, votesX, y, Ui.INK);
+            if (seats) Ui.boldRight(g, font, Integer.toString(l.seats()), RX1, y, Ui.INK);
             y += 12;
         }
         if (e.open) para(g, tr("results.open"), y + 4, 2);
@@ -379,7 +385,7 @@ public class PoliticsScreen extends StateScreen {
         } else {
             seats(g);
             int own = (int) s.council.stream().filter(p -> s.coalition.contains(p.party)).count();
-            left(g, tr("government.majority"), text("government.share", own, s.council.size()), 113, 2 * own > s.council.size() ? Ui.GREEN : Ui.RED);
+            left(g, tr("government.majority"), text("government.share", Math.round(100F * own / s.council.size())), 113, 2 * own > s.council.size() ? Ui.GREEN : Ui.RED);
             int y = 127;
             for (Party p : s.parties.stream().filter(p -> s.seats(p.id) > 0).sorted(java.util.Comparator.comparingInt(p -> -s.seats(p.id))).limit(6).toList()) {
                 partyRow(g, y, rgb(p.color), p.name, Integer.toString(s.seats(p.id)), s.coalition.contains(p.id) ? Ui.GREEN : Ui.INK, party == p.id, () -> pick(() -> choose(p.id)));
@@ -410,7 +416,7 @@ public class PoliticsScreen extends StateScreen {
             line(g, text("coalition.will"), will(p) + " %", y + 12);
             y += 28;
         }
-        para(g, tr(s.open(Motion.Kind.CONFIDENCE) != null ? "confidence.open" : s.constitution.parliamentary() ? "government.text" : "government.head"), y, 4);
+        para(g, tr(s.open(Motion.Kind.CONFIDENCE) != null ? "confidence.open" : s.constitution.parliamentary() ? "government.text" : "government.head"), y, Math.max(1, (Ui.BOTTOM + 2 - y) / Ui.LINE));
     }
 
     // ---------------------------------------------------------------- zákony
@@ -470,7 +476,7 @@ public class PoliticsScreen extends StateScreen {
             line(g, text("party"), mine() == null ? text("party.none") : mine().name, y + 23);
             para(g, tr("citizen.text"), y + 40, 4);
         } else {
-            line(g, text("citizen.days"), text("citizen.of", me().days, c.wait), y + 11);
+            line(g, text("citizen.left"), days(Math.max(0, c.wait - me().days)), y + 11);
             Ui.bar(g, RX0, y + 25, PW, 9, c.wait == 0 ? 1 : Math.min(1, me().days / (double) c.wait), 0xFF4E8A3A);
             para(g, tr("citizen.wait"), y + 42, 4);
         }

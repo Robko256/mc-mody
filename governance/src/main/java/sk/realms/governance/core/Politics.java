@@ -23,7 +23,7 @@ public final class Politics {
 
     /** Strany, ktoré v novom štáte vzniknú samy; spolu pokrývajú všetky smery. */
     private static final List<Start> STARTS = List.of(new Start("Ľudový zväz", 3, 62, 40), new Start("Strana práce", 1, 42, 16), new Start("Kupecká únia", 4, 40, 84),
-            new Start("Strážcovia poriadku", 2, 86, 60), new Start("Slobodný spolok", 8, 14, 56));
+            new Start("Strana poriadku", 2, 86, 60), new Start("Slobodný spolok", 8, 14, 56));
 
     private Politics() {
     }
@@ -325,6 +325,11 @@ public final class Politics {
                 s.headPerson = won.person;
             }
         }
+        Party own = s.headPerson == null || s.chancellor == null ? null : s.party(s.chancellor.party);
+        if (own != null && s.constitution.parliamentary() && s.chancellor.name.equals(s.headName)) {
+            s.chancellor = deputy(s, own);
+            s.record(day, "government", s.chancellor.name, own.name);
+        }
         s.record(day, same ? "head_stays" : "head", won.name, Integer.toString(e.percent(first)));
         news.add(new Realm.News("state_head", won.name, e.percent(first), true));
     }
@@ -349,9 +354,15 @@ public final class Politics {
             s.coalition.add(p.id);
         }
         if (!s.constitution.parliamentary()) return;
-        s.chancellor = lead.leader;
-        s.record(day, "government", lead.leader.name, lead.name);
-        news.add(new Realm.News("state_government", lead.leader.name, 100 * s.council.stream().filter(p -> s.coalition.contains(p.party)).count() / Math.max(1, s.council.size()), true));
+        s.chancellor = deputy(s, lead);
+        s.record(day, "government", s.chancellor.name, lead.name);
+        news.add(new Realm.News("state_government", s.chancellor.name, 100 * s.council.stream().filter(p -> s.coalition.contains(p.party)).count() / Math.max(1, s.council.size()), true));
+    }
+
+    /** Kancelárom je predseda; ak je NPC a už je hlavou štátu, vládu vedie najschopnejší z jeho ľudí v rade. */
+    private static Person deputy(State s, Party lead) {
+        if (lead.leader.player != null || !lead.leader.name.equals(s.headName)) return lead.leader;
+        return s.council.stream().filter(p -> p.party == lead.id && !p.name.equals(s.headName)).max(Comparator.comparingInt(p -> p.skill)).orElse(lead.leader);
     }
 
     // ------------------------------------------------------------------ verejná mienka

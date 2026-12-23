@@ -261,6 +261,7 @@ public final class GovGameTests {
         ServerPlayer p = player(helper, 5_000);
         GovMenu menu = found(helper, p, far(7), "Volebný", Form.PARLIAMENTARY_REPUBLIC);
         State s = state(helper, menu);
+        s.constitution.initiative = false; // NPC by za obdobie mohli samy prijať ten istý zákon
         GovService.handle(p, menu, Action.PARTY, party(Action.PARTY, "Stred", 48, 52));
         int mine = s.ledBy(p.getUUID()).id;
         act(p, menu, Action.VOTE, mine, "");

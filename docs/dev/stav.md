@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
+**Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
+**Testy:** JUnit Governance 21/21, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** po schválení zlúčiť, potom G3 (dane, rozpočet, súdne spory, Political Imperator).
+
 ## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
 **Stav:** náhľad schválený 23. 12. 2026, zlúčené do main (PR 35). Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
 **Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.

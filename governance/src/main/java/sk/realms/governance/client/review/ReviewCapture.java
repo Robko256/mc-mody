@@ -216,7 +216,7 @@ public final class ReviewCapture {
     /** Dni idú naozaj (čas sveta), aby sedeli dátumy aj denná dávka Economy. */
     private void days(int n) {
         for (int i = 0; i < n; i++) {
-            command("time add 24000");
+            server(srv -> srv.getWorldData().overworldData().setGameTime(srv.overworld().getGameTime() + 24_000));
             waitTicks(25);
         }
     }
@@ -240,7 +240,7 @@ public final class ReviewCapture {
         server(srv -> {
             State s = GovService.realm(srv).states.getFirst();
             GovService.realm(srv).campaign(s, player(srv).getUUID(), 700);
-            s.electionDay = GovService.day(srv) + 2;
+            s.electionDay = GovService.day(srv) + 3;
         });
         close();
         days(4);
