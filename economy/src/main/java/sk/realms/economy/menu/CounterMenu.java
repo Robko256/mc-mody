@@ -21,6 +21,7 @@ import sk.realms.economy.core.CentralBank;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.Transaction;
 import sk.realms.economy.net.CounterSnapshot;
+import sk.realms.economy.world.CentralBankService;
 import sk.realms.economy.world.EconomyService;
 
 /**
@@ -173,7 +174,7 @@ public class CounterMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player clicker) {
-        return stillValid(access, clicker, EconomyContent.CENTRAL_BANK_COUNTER.get());
+        return stillValid(access, clicker, EconomyContent.CENTRAL_BANK_COUNTER.get()) || CentralBankService.near(access, clicker);
     }
 
     @Override

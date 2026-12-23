@@ -1,7 +1,14 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Budova CB s funkčnými blokmi (vetva `claude/project-thread-jdca0i`, nad PR 23)
+**Stav:** hotové, čaká na zakladateľa. PR stojí na vetve uzavretia Economy, zlúčiť až po nej. Funkcie, dekorácia a predpoklady: [docs/economy/23](../economy/23-budova-cb.md).
+**Zmeny:** bloky `content/Central*`, svet `world/CentralBank*` (hľadanie miesta, postupná stavba, ochrana, služby, schránky), `config/CentralConfig`, obrazovky `CentralBookScreen`, `NotesScreen`, `DepositBoxScreen`, `CentralBankRenderer` (dvere trezoru, ručičky). Generátor `tools/art/cb/` zapisuje priamo do zdrojov modu. Scény `cb` a `cbworld`, `cbloop` zrušená.
+**Testy:** JUnit 184/184, GameTesty 58/58 (5 nových `central_*`: stavba, cesta hráča ku každej službe, služby, schránka, ochrana). Samostavba overená v obyčajnom svete (džungľa). Ručne v hre netestované.
+**Pozor:** neoverené: FPS na Macu, dvaja hráči. Budova sa doplní aj do existujúceho sveta.
+**Ďalší krok:** pripomienky zakladateľa; zlúčenie po PR 23.
+
 ## 2026-12-22 – Budova CB, návrh vzhľadu v3 (vetva `claude/project-thread-jdca0i`)
-**Stav:** len návrh, čaká na schválenie zakladateľa. Popis: [docs/economy/23](../economy/23-budova-cb.md).
+**Stav:** vzhľad schválený, zlúčené do main (PR #24). Popis: [docs/economy/23](../economy/23-budova-cb.md).
 **Zmeny:** `tools/art/cb/` (nahrádza `cb_building.py`), scéna `cb`/`cbloop` v `ReviewCapture`. Do JAR-u nepribudli žiadne bloky.
 **Testy:** 22 snímok z hry bez chýb; FPS nemerané, v hre ručne netestované.
 **Ďalší krok:** po schválení vzhľadu vlastné bloky a automatické postavenie vo svete.

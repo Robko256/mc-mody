@@ -1,4 +1,4 @@
-"""Tvarované prvky budovy CB (budúce vlastné bloky): stĺpy, rímsy, okná, hodiny, trezorové dvere, lustre, nábytok."""
+"""Tvarované prvky budovy CB (vlastné bloky modu cb_*): stĺpy, rímsy, okná, hodiny, trezorové dvere, lustre, nábytok."""
 import math
 from PIL import Image, ImageDraw
 from kit import *
@@ -25,6 +25,16 @@ def text_img(t, s=2):
         if c == "Á": d.rectangle([(x + 2) * s, 1, (x + 4) * s - 1, s], fill=255)
         x += len(g[0]) + 1
     return im
+
+
+def with_role(name):
+    """Prvok má v hre funkciu; vnorený prvok inej roly (vrecko v regáli) ju prevezme."""
+    def deco(fn):
+        def wrapped(*a, **k):
+            import kit
+            with role(kit._role or name): fn(*a, **k)
+        return wrapped
+    return deco
 
 
 # ---------------------------------------------------------------- architektúra
@@ -82,26 +92,31 @@ def pilaster(f, h, w=12, d=4, gold=True):
     for v in (a - 1.5, b - 2.5): f.box(v, H - 9, d, v + 4, H - 5, d + 3.5, "gold" if gold else Q)
 
 
-def window(f, w, h, arch=False, hood="flat", box=False, warm=False, wood=SPR):
-    """Okno w×h blokov v stene (f = ľavý dolný blok otvoru): drevený rám, priečky, kamenné ostenie, parapet, nadokenník."""
+def window(f, w, h, arch=False, hood="flat", box=False, warm=False, wood=SPR, door=0):
+    """Okno w×h blokov v stene (f = ľavý dolný blok otvoru): drevený rám, priečky, kamenné ostenie, parapet, nadokenník.
+    door = výška otvoreného stredného krídla v px (prechod na balkón)."""
     for dx in range(w):
         for dy in range(h): f.put(dx, dy, 0, AIR)
     W, H = w * 16, h * 16
     glass = "glass_warm" if warm else "glass"
-    f.box(0, 0, 7, W, H, 8, glass)
+    if door:
+        for a, b, lo in ((0, W / 3, 0), (W / 3, W * 2 / 3, door), (W * 2 / 3, W, 0)): f.box(a, lo, 7, b, H, 8, glass)
+    else: f.box(0, 0, 7, W, H, 8, glass)
     # rám a priečky
     for a, b in ((0, 3), (W - 3, W)): f.box(a, 0, 4, b, H, 11, wood)
-    f.box(3, 0, 4, W - 3, 3, 11, wood)
+    for a, b in ((3, W / 3), (W * 2 / 3, W - 3)) if door else ((3, W - 3),): f.box(a, 0, 4, b, 3, 11, wood)
     f.box(3, H - 3, 4, W - 3, H, 11, wood)
     cols = 2 if w <= 2 else 3
     for i in range(1, cols):
         c = W * i / cols
-        f.box(c - 1.5, 3, 5, c + 1.5, H - 3, 10, wood)
+        o = (-1.5 if c < W / 2 else 1.5) if door else 0      # stĺpik mimo prechodu
+        f.box(c + o - 1.5, 3, 5, c + o + 1.5, H - 3, 10, wood)
     rows = max(2, round(h * 16 / 14))
     for i in range(1, rows):
         c = H * i / rows
         t = 1.5 if i == rows - 1 else .75
-        f.box(3, c - t, 6, W - 3, c + t, 9, wood)
+        for a, b in ((3, W / 3), (W * 2 / 3, W - 3)) if door and c - t < door else ((3, W - 3),): f.box(a, c - t, 6, b, c + t, 9, wood)
+    if door: f.box(W / 3, door, 5, W * 2 / 3, door + 3, 10, wood)
     # kamenné ostenie
     for a, b in ((-5, 0), (W, W + 5)):
         f.box(a, 0, 15, b, H, 18, Q)
@@ -253,7 +268,7 @@ def circle_img(S, r0, r1):
 
 
 def clock(f, S=80):
-    """Vežové hodiny 5×5 blokov: f = stredný blok steny, ciferník vystupuje. Ukazujú 10:10."""
+    """Vežové hodiny 5×5 blokov: f = stredný blok steny, ciferník vystupuje. Ručičky kreslí hra podľa herného času."""
     x0, top = 8 - S / 2, 8 + S / 2
     R = S / 2
     f.relief(circle_img(S, 0, R - 5), x0, top, 16, 17.5, "marble", 11)
@@ -270,14 +285,9 @@ def clock(f, S=80):
             p = [(S / 2 - .5 + math.sin(a) * r + math.cos(a) * k, S / 2 - .5 - math.cos(a) * r + math.sin(a) * k) for r in (R * (.52 if long else .6), R - 9)]
             d.line(p, fill=255, width=2 if long else 3)
     f.relief(im, x0, top, 17.5, 19, "ink")
-    im = Image.new("L", (S, S))
-    d = ImageDraw.Draw(im)
-    for ang, L, w in ((305, .50, 4), (60, .72, 3)):
-        a = math.radians(ang)
-        d.line([(S / 2 - .5 - math.sin(a) * 5, S / 2 - .5 + math.cos(a) * 5), (S / 2 - .5 + math.sin(a) * R * L, S / 2 - .5 - math.cos(a) * R * L)], fill=255, width=w)
-    f.relief(im, x0, top, 19, 20.5, "blue_dark")
     f.oct(8, 8, 3, 5, 11, "gold")
-    f.box(5.5, 5.5, 18, 10.5, 10.5, 22, "gold")
+    f.box(5.5, 5.5, 18, 10.5, 10.5, 19.2, "gold")
+    anchor(f, "clock", 8, 8, 19.2)
 
 
 def coin_img(S):
@@ -399,37 +409,70 @@ def door_leaf(f, W=22, H=70):
 
 
 # ---------------------------------------------------------------- trezor a poklad
-def vault_door(f, S=88):
-    """Kruhové trezorové dvere 5,5 bloku: f = stredný blok steny."""
+def vault_frame(f, S=88):
+    """Rám kruhového trezora: f = stredný blok steny (5 × 5 buniek je otvor), prah, obloženie a pánty. Kotúč je pohyblivý (vault_disc)."""
     x0, top, R = 8 - S / 2, 8 + S / 2, S / 2
     c = lambda a, b: circle_img(S, a, b)
-    f.relief(c(R - 7, R), x0, top, 14, 21, "iron_dark")
-    f.relief(c(R - 4, R - 2), x0, top, 21, 22, "gold")
-    f.relief(c(0, R - 7), x0, top, 14, 19, "steel")
-    f.relief(c(R - 13, R - 9), x0, top, 19, 21, "iron")
-    f.relief(c(R * .48, R * .48 + 2), x0, top, 19, 20.5, "gold")
-    f.relief(c(0, R * .30), x0, top, 19, 22, "iron")
-    f.relief(c(R * .22, R * .30), x0, top, 22, 23, "gold")
-    for i in range(12):                                   # závory
-        a = math.radians(i * 30 + 15)
-        x, y = 8 + math.cos(a) * (R - 11), 8 + math.sin(a) * (R - 11)
-        f.box(x - 2.5, y - 2.5, 20, x + 2.5, y + 2.5, 23, "gold_dark")
-        f.box(x - 1.3, y - 1.3, 23, x + 1.3, y + 1.3, 24, "gold_lit")
-    for i in range(24):
-        a = math.radians(i * 15)
-        x, y = 8 + math.cos(a) * (R - 5.5), 8 + math.sin(a) * (R - 5.5)
-        f.box(x - 1, y - 1, 21, x + 1, y + 1, 22.4, "steel")
-    for k in range(4):                                    # koleso
-        f.box(8 - 17, 8 - 1.3, 25, 8 + 17, 8 + 1.3, 27.5, "gold", 0, ("z", 45 * k, (8, 8, 26)))
-    f.relief(circle_img(28, 11, 14), 8 - 14, 22, 24.6, 28, "gold")
-    f.oct(8, 8, 3, 5, 11, "gold")
-    f.box(5, 5, 22, 11, 11, 29, "gold_lit")
-    for yy in (-22, 22):                                  # pánty
-        f.box(8 - R - 4, 8 + yy - 3, 14, 8 - R + 9, 8 + yy + 3, 22.6, "steel")
-        f.box(8 - R - 5, 8 + yy - 5, 14, 8 - R - 1, 8 + yy + 5, 20, "iron")
-        f.box(8 - R - 4, 8 + yy - 1, 20, 8 - R - 2, 8 + yy + 1, 20.6, "gold")
+    with role("door"):
+        im = circle_img(80, 0, 37.5).point(lambda v: 255 - v)
+        f.relief(im, -32, 48, 0, 16, "minecraft:block/tuff_bricks")
+        f.relief(circle_img(80, 35.5, 37.5), -32, 48, 0, 15, "iron_dark")
+        f.box(-12, -32, 0, 28, -24, 16, "iron_dark")          # prah
+        f.box(-10, -24, 1, 26, -23.5, 15, "steel")
+        for dx in range(-2, 3):
+            for dy in range(-2, 3): ghosts.setdefault(f.cell(dx, dy, 0), "door")
+        anchor(f, "door", 8, 46, 8)
+    with role("vault"):
+        f.relief(c(R - 7, R), x0, top, 16, 21, "iron_dark")
+        f.relief(c(R - 4, R - 2), x0, top, 21, 22, "gold")
+        for i in range(24):
+            a = math.radians(i * 15)
+            x, y = 8 + math.cos(a) * (R - 5.5), 8 + math.sin(a) * (R - 5.5)
+            f.box(x - 1, y - 1, 21, x + 1, y + 1, 22.4, "steel")
+        for yy in (-22, 22):                                  # pánty
+            f.box(8 - R - 4, 8 + yy - 3, 16, 8 - R + 7, 8 + yy + 3, 22.6, "steel")
+            f.box(8 - R - 5, 8 + yy - 5, 16, 8 - R - 1, 8 + yy + 5, 20, "iron")
+            f.box(8 - R - 4, 8 + yy - 1, 20, 8 - R - 2, 8 + yy + 1, 20.6, "gold")
+    # koľajnica za stenou, po ktorej sa kotúč odvalí
+    f.box(-120, -32, -11, 32, -29.5, -4, "iron")
+    f.box(-120, -29.5, -11, 32, -29, -10, "gold_dark")
+    f.box(-120, -29.5, -5, 32, -29, -4, "gold_dark")
 
 
+def vault_disc():
+    """Kotúč trezora (polomer 36 px) so závorami a kolesom z oboch strán; hra ho odvalí."""
+    f, S, R = Frame(0, 0, 0), 72, 36
+    c = lambda a, b: circle_img(S, a, b)
+    with loose("vault_disc", 1.5):
+        f.relief(c(0, R), 8 - R, 8 + R, 5, 11, "steel")
+        for z0, z1, d in ((11, 13, 1), (3, 5, -1)):
+            f.relief(c(R - 6, R - 2), 8 - R, 8 + R, z0, z1, "iron")
+            f.relief(c(R * .58, R * .58 + 2), 8 - R, 8 + R, *((11, 12.5) if d > 0 else (3.5, 5)), "gold")
+            f.relief(c(0, R * .36), 8 - R, 8 + R, *((11, 14) if d > 0 else (2, 5)), "iron")
+            for i in range(12):                               # závory
+                a = math.radians(i * 30 + 15)
+                x, y = 8 + math.cos(a) * (R - 8), 8 + math.sin(a) * (R - 8)
+                f.box(x - 2.5, y - 2.5, *((11,) if d > 0 else (1.5,)), x + 2.5, y + 2.5, 14.5 if d > 0 else 5, "gold_dark")
+            z = (15, 17) if d > 0 else (-1, 1)
+            for k in range(4): f.box(8 - 17, 8 - 1.3, z[0], 8 + 17, 8 + 1.3, z[1], "gold", 0, ("z", 45 * k, (8, 8, 8)))
+            f.relief(circle_img(28, 11, 14), 8 - 14, 22, z[0] - .4, z[1] + .4, "gold")
+            f.box(5, 5, 8 if d > 0 else z[0] - 1, 11, 11, z[1] + 1 if d > 0 else 8, "gold_lit")
+
+
+def clock_hands():
+    """Ručičky ciferníka s polomerom 40 px: ukazujú hore, otáčajú sa okolo (8, 8)."""
+    f = Frame(0, 0, 0)
+    with loose("clock_hour", 1.6):
+        f.box(6, 2, 7.4, 10, 23, 8.8, "blue_dark")
+        f.box(4.5, 21, 7.4, 11.5, 24, 8.8, "blue_dark")
+        f.box(6.5, 24, 7.4, 9.5, 28, 8.8, "blue_dark")
+    with loose("clock_minute", 1.6):
+        f.box(6.7, 0, 8.8, 9.3, 34, 10, "blue_dark")
+        f.box(5.4, 28, 8.8, 10.6, 30, 10, "gold_dark")
+        f.box(5.5, 5.5, 9, 10.5, 10.5, 11.5, "gold")
+
+
+@with_role("gold")
 def gold_bars(f, nx=2, rows=3, x=1, z=2, y=0):
     """Úhľadný stoh zlatých tehličiek."""
     for r in range(rows):
@@ -444,6 +487,7 @@ def gold_bars(f, nx=2, rows=3, x=1, z=2, y=0):
                 f.box(x + .5, y + r * 3, a + .3, x + 13.5, y + r * 3 + 2.7, a + w - .3, ("gold_lit", "gold")[(i + r) % 2])
 
 
+@with_role("gold")
 def coins(f, n=6, seed=0, y=0, a=1, b=15):
     """Komínky a rozsypané mince."""
     r = random.Random(seed)
@@ -452,6 +496,7 @@ def coins(f, n=6, seed=0, y=0, a=1, b=15):
         f.box(x, y, z, x + 3.5, y + h, z + 3.5, r.choice(("gold", "gold_lit", "gold_dark")))
 
 
+@with_role("gold")
 def money_sack(f, cx, cz, y=0, s=1.0):
     f.oct(cx, cz, 5 * s, y, y + 6 * s, "leather")
     f.oct(cx, cz, 4 * s, y + 6 * s, y + 8 * s, "leather")
@@ -460,6 +505,7 @@ def money_sack(f, cx, cz, y=0, s=1.0):
     f.box(cx - 1.5 * s, y + 2 * s, cz + 5 * s, cx + 1.5 * s, y + 5 * s, cz + 5 * s + .5, "gold")
 
 
+@with_role("box")
 def deposit_boxes(f, w, h):
     """Stena bezpečnostných schránok w×h blokov (f = blok pred stenou)."""
     f.box(0, 0, 0, w * 16, h * 16, 3, "iron_dark")
@@ -472,7 +518,7 @@ def deposit_boxes(f, w, h):
 
 
 # ---------------------------------------------------------------- zariadenie sály
-def teller(f, n, clerk=True):
+def teller(f, n):
     """Prepážka CB dlhá n blokov: dubový pult s kazetami, mramorová doska, mosadzná mreža s okienkami, lampa, písacie potreby."""
     W = n * 16
     f.box(0, 0, 3, W, 2, 14, "marble_dark")
@@ -506,6 +552,16 @@ def teller(f, n, clerk=True):
             desk_lamp(f, x + 8, 18, 12.5)
 
 
+def teller_sign(f, n, r):
+    """Tabuľa nad mrežou prepážky; nápis (služba okienka) kreslí hra v jazyku hráča."""
+    c = n * 8
+    for x in (c - 20, c + 18): f.box(x, 48, 7, x + 2, 56, 8, "gold_dark")
+    f.box(c - 29, 55, 5.5, c + 29, 67, 9, "gold_dark")
+    f.box(c - 28, 56, 5, c + 28, 66, 9.6, "blue_dark")
+    f.box(c - 30, 67, 5, c + 30, 68.5, 10, "gold")
+    anchor(f, r, c, 61, 9.6, 52, 6)
+
+
 def desk_lamp(f, cx, y, cz):
     """Bankárska lampa so zeleným sklom."""
     f.box(cx - 2.5, y, cz - 2, cx + 2.5, y + 1, cz + 2, "gold_dark")
@@ -528,6 +584,7 @@ def book_row(f, y, x0=1, x1=15, z0=2, z1=9, seed=0):
         if r.random() < .12: x += 2
 
 
+@with_role("shelf")
 def ledger_shelf(f, w, h, seed=0):
     """Regál účtovných kníh w×h blokov so stĺpikmi a rímsou."""
     W, H = w * 16, h * 16
@@ -549,6 +606,7 @@ def ledger_shelf(f, w, h, seed=0):
             else: book_row(f, y, i * 16 + 2, i * 16 + 14.5, 2, 9, seed * 17 + i * 5 + j)
 
 
+@with_role("seat")
 def bench(f, n):
     """Čalúnená lavica dlhá n blokov."""
     W = n * 16
@@ -594,6 +652,7 @@ def plant(f, seed=0, h=1.0):
     f.box(6.5, 26 * h, 6.5, 9.5, 30 * h, 9.5, "leaf")
 
 
+@with_role("writing")
 def writing_desk(f):
     """Písací pult klienta: kalamár, pero, tlačivá."""
     f.box(1, 14, 2, 31, 16, 14, "marble_dark")

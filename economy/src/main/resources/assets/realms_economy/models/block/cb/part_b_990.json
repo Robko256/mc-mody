@@ -1,0 +1,1 @@
+{"textures":{"t0":"minecraft:block/deepslate_tiles","particle":"minecraft:block/deepslate_tiles"},"elements":[{"from":[0,0,14],"to":[2.0,3,16],"faces":{"down":{"uv":[0,0,2.0,2],"texture":"#t0"},"east":{"uv":[0,13,2,16],"texture":"#t0"},"north":{"uv":[14.0,13,16.0,16],"texture":"#t0"},"up":{"uv":[0,14,2.0,16],"texture":"#t0"}}}]}
