@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "#minecraft:logs",
+  "result": {
+    "id": "realms_economy:city_university_frame_brace",
+    "count": 2
+  }
+}

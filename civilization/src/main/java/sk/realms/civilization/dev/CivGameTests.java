@@ -1,6 +1,7 @@
 package sk.realms.civilization.dev;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -22,21 +24,30 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.civilization.RealmsCivilization;
+import sk.realms.civilization.build.Blueprint;
+import sk.realms.civilization.build.BuildService;
+import sk.realms.civilization.build.BuildSite;
 import sk.realms.civilization.content.CivContent;
-import sk.realms.civilization.content.WarehouseBlockEntity;
+import sk.realms.civilization.content.ShelfBlockEntity;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
+import sk.realms.civilization.core.Job;
+import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
-import sk.realms.civilization.menu.TownHallMenu;
-import sk.realms.civilization.net.TownHallSnapshot;
+import sk.realms.civilization.core.Site;
+import sk.realms.civilization.core.Stock;
+import sk.realms.civilization.menu.CivMenu;
+import sk.realms.civilization.menu.Place;
+import sk.realms.civilization.net.CivAction;
+import sk.realms.civilization.net.CivSnapshot;
 import sk.realms.civilization.world.CitizenEntity;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
 
 /**
- * GameTesty Civilization (míľnik C1). Inštancie v data/realms_civilization/test_instance/.
+ * GameTesty Civilization (míľniky C1 a C2). Inštancie v data/realms_civilization/test_instance/.
  * Každý test si založí vlastnú malú osadu (polomer 4) a na konci ju odstráni.
  */
 public final class CivGameTests {
@@ -53,7 +64,12 @@ public final class CivGameTests {
         TESTS.register("civ_save_reload", () -> CivGameTests::saveReload);
         TESTS.register("civ_sleep_in_bed", () -> CivGameTests::sleepInBed);
         TESTS.register("civ_player_bed", () -> CivGameTests::playerBed);
-        TESTS.register("civ_stock_cache", () -> CivGameTests::stockCache);
+        TESTS.register("civ_stock_ledger", () -> CivGameTests::stockLedger);
+        TESTS.register("civ_build_and_raze", () -> CivGameTests::buildAndRaze);
+        TESTS.register("civ_build_missing_material", () -> CivGameTests::buildMissingMaterial);
+        TESTS.register("civ_build_placement", () -> CivGameTests::buildPlacement);
+        TESTS.register("civ_build_crew", () -> CivGameTests::buildCrew);
+        TESTS.register("civ_build_every_plan", () -> CivGameTests::buildEveryPlan);
         TESTS.register("civ_new_player_path", () -> CivGameTests::newPlayerPath);
     }
 
@@ -94,9 +110,16 @@ public final class CivGameTests {
         helper.setBlock(x, 1, z - 1, foot.setValue(BedBlock.PART, BedPart.HEAD));
     }
 
-    private static WarehouseBlockEntity warehouse(GameTestHelper helper, int x, int z) {
+    private static void warehouse(GameTestHelper helper, int x, int z) {
         helper.setBlock(x, 1, z, CivContent.WAREHOUSE.get());
-        return (WarehouseBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(new BlockPos(x, 1, z)));
+    }
+
+    private static void store(Settlement s, net.minecraft.world.item.Item item, int count) {
+        s.stock().add(new ItemStackTemplate(item), count, Stock.Reason.PLAYER, 0);
+    }
+
+    private static long stored(Settlement s, net.minecraft.world.item.Item item) {
+        return s.stock().count(new ItemStackTemplate(item));
     }
 
     private static int count(ServerPlayer player, net.minecraft.world.item.Item item) {
@@ -171,23 +194,23 @@ public final class CivGameTests {
         bed(helper, 1, 2);
         bed(helper, 3, 2);
         bed(helper, 7, 2);
-        WarehouseBlockEntity wh = warehouse(helper, 6, 6);
-        wh.setItem(0, new ItemStack(Items.BREAD, 10));
+        warehouse(helper, 6, 6);
+        store(s, Items.BREAD, 10);
         CivilizationService.rescan(level, s);
         CivilizationService.runDay(level, s, day + 1);
         // 2 × 6 výživy = 12 → 3 chleby (15); zostane 7 chlebov = 35 ≥ 3 × 6 × 2 = 36? nie → nikto nepríde.
-        helper.assertTrue(wh.getItem(0).getCount() == 7, "Zjedlo sa zlé množstvo chleba: " + wh.getItem(0).getCount());
+        helper.assertTrue(stored(s, Items.BREAD) == 7, "Zjedlo sa zlé množstvo chleba: " + stored(s, Items.BREAD));
         helper.assertTrue(state(helper).citizensOf(s).stream().noneMatch(Citizen::hungry), "Najedení obyvatelia sú hladní");
         helper.assertTrue(state(helper).citizensOf(s).size() == 2, "Prisťahovalec prišiel bez dostatku jedla");
 
-        wh.setItem(1, new ItemStack(Items.COOKED_BEEF, 10));
+        store(s, Items.COOKED_BEEF, 10);
         CivilizationService.runDay(level, s, day + 2);
         List<Citizen> now = state(helper).citizensOf(s);
         helper.assertTrue(now.size() == 3 && now.get(2).role() == Role.SETTLER, "Prisťahovalec neprišiel");
         helper.assertTrue(now.stream().allMatch(c -> c.home() != null), "Prisťahovalec nedostal posteľ");
         helper.assertTrue(level.getEntity(now.get(2).body()) instanceof CitizenEntity, "Prisťahovalec nemá telo");
-        helper.assertTrue(Migration.decide(s, 3, CivilizationService.foodInStock(level, s), day + 2, 6, 2, 200) == Migration.Status.ALREADY_TODAY
-                        || Migration.decide(s, 3, CivilizationService.foodInStock(level, s), day + 2, 6, 2, 200) == Migration.Status.NO_FREE_BED,
+        helper.assertTrue(Migration.decide(s, 3, CivilizationService.food(s), day + 2, 6, 2, 200) == Migration.Status.ALREADY_TODAY
+                        || Migration.decide(s, 3, CivilizationService.food(s), day + 2, 6, 2, 200) == Migration.Status.NO_FREE_BED,
                 "Druhý príchod v ten istý deň nie je zablokovaný");
         s.setMigrationOpen(false);
         bed(helper, 1, 7);
@@ -242,21 +265,218 @@ public final class CivGameTests {
         helper.succeed();
     }
 
-    /** Posledný známy stav skladu sa zapamätá a prežije uloženie (kronika ďaleko od osady). */
-    static void stockCache(GameTestHelper helper) {
+    /** Evidencia: rozbitý pult ani regál zásoby nestratí, kapacita sa ráta z pultov a regálov, uloženie nič nezmení. */
+    static void stockLedger(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Settlement s = found(helper, player);
         ServerLevel level = helper.getLevel();
-        WarehouseBlockEntity w = warehouse(helper, 2, 6);
-        w.setItem(0, new ItemStack(Items.BREAD, 10));
+        warehouse(helper, 2, 6);
+        helper.setBlock(1, 1, 6, CivContent.STORAGE_SHELF.get());
         CivilizationService.rescan(level, s);
-        Settlement.StockCache cache = CivilizationService.stockState(level, s);
-        helper.assertTrue(cache.food() == 50 && cache.slotsUsed() == 1 && cache.slotsTotal() == 54 && cache.stock().size() == 1, "Stav skladu nesedí: " + cache);
-        var json = Settlement.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, s).getOrThrow();
-        Settlement back = Settlement.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
-        helper.assertTrue(back.stockCache().equals(cache), "Posledný známy stav skladu sa neuložil");
+        helper.assertTrue(CivilizationService.capacity(s) == 81, "Kapacita má byť 81, je " + CivilizationService.capacity(s));
+        CivMenu menu = new CivMenu(1, player.getInventory(), s.id(), Place.STORE, helper.absolutePos(new BlockPos(2, 1, 6)));
+        player.getInventory().setItem(9, new ItemStack(Items.BREAD, 40));
+        player.getInventory().setItem(10, new ItemStack(Items.OAK_LOG, 64));
+        player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        menu.act(player, CivAction.of(1, CivAction.Kind.PUT_ALL, null, 0, ""));
+        helper.assertTrue(stored(s, Items.BREAD) == 40 && stored(s, Items.OAK_LOG) == 64 && stored(s, Items.IRON_INGOT) == 0, "Vloženie batoha nesedí");
+        helper.assertTrue(player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(0).getCount() == 5, "Tovar ostal aj v inventári");
+        CivilizationService.rescan(level, s);
+        ShelfBlockEntity shelf = (ShelfBlockEntity) level.getBlockEntity(helper.absolutePos(new BlockPos(1, 1, 6)));
+        helper.assertTrue(shelf.goods().size() == 2 && shelf.goods().getFirst().item().value() == Items.OAK_LOG, "Regál neukazuje zásoby: " + shelf.goods());
+        menu.act(player, new CivAction(1, CivAction.Kind.TAKE.ordinal(), CivSnapshot.NONE, 16, "", Optional.of(new ItemStackTemplate(Items.BREAD))));
+        helper.assertTrue(stored(s, Items.BREAD) == 24 && count(player, Items.BREAD) == 16, "Výber 16 chlebov nesedí");
+        menu.act(player, new CivAction(1, CivAction.Kind.TAKE.ordinal(), CivSnapshot.NONE, -5, "", Optional.of(new ItemStackTemplate(Items.BREAD))));
+        menu.act(player, new CivAction(1, CivAction.Kind.TAKE.ordinal(), CivSnapshot.NONE, 64, "", Optional.of(new ItemStackTemplate(Items.DIAMOND))));
+        helper.assertTrue(stored(s, Items.BREAD) == 24 && count(player, Items.DIAMOND) == 0, "Neplatný výber niečo vydal");
+        for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        menu.act(player, new CivAction(1, CivAction.Kind.TAKE.ordinal(), CivSnapshot.NONE, 16, "", Optional.of(new ItemStackTemplate(Items.BREAD))));
+        helper.assertTrue(stored(s, Items.BREAD) == 24, "Pri plnom inventári tovar zmizol zo skladu");
+        store(s, Items.COBBLESTONE, 78 * 64);
+        menu.act(player, CivAction.of(1, CivAction.Kind.PUT_ALL, null, 0, ""));
+        helper.assertTrue(s.stock().slotsUsed() == 81 && stored(s, Items.STONE) == 64, "Sklad prijal viac, než sa doň zmestí: " + s.stock().slotsUsed());
+        ServerPlayer other = player(helper);
+        CivMenu foreign = new CivMenu(2, other.getInventory(), s.id(), Place.STORE, helper.absolutePos(new BlockPos(2, 1, 6)));
+        helper.assertTrue(!foreign.act(other, new CivAction(2, CivAction.Kind.TAKE.ordinal(), CivSnapshot.NONE, 16, "", Optional.of(new ItemStackTemplate(Items.BREAD)))), "Cudzí hráč vybral tovar");
+        level.destroyBlock(helper.absolutePos(new BlockPos(2, 1, 6)), false);
+        CivilizationService.rescan(level, s);
+        helper.assertTrue(stored(s, Items.BREAD) == 24 && CivilizationService.capacity(s) == 0, "Rozbitím pultu sa zásoby stratili");
+        var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        Settlement back = Settlement.CODEC.parse(ops, Settlement.CODEC.encodeStart(ops, s).getOrThrow()).getOrThrow();
+        helper.assertTrue(back.stock().lines().equals(s.stock().lines()) && back.stock().moves().equals(s.stock().moves()), "Evidencia sa po uložení zmenila");
         cleanup(helper, s);
         helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ stavby
+
+    /** Malá búda 3 × 4 pre testy: podlaha, kamenné steny, dvere, posteľ a drevená strecha. */
+    private static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", List.of(
+            "P minecraft:oak_planks", "P realms_economy:city_trade_ashlar", "P realms_economy:city_trade_door[facing=south,half=lower]", "P realms_economy:city_trade_door[facing=south,half=upper]",
+            "P minecraft:red_bed[facing=north,part=foot]", "P minecraft:red_bed[facing=north,part=head]", "P minecraft:oak_slab[type=bottom]",
+            "B 0 -1 0 3 0", "B 0 -1 1 3 0", "B 0 -1 2 3 0", "B 0 -1 3 3 0",
+            "B 0 0 0 3 1", "B 0 0 1 1 1", "B 1 0 1 1 5", "B 2 0 1 1 1", "B 0 0 2 1 1", "B 1 0 2 1 4", "B 2 0 2 1 1", "B 0 0 3 1 1", "B 1 0 3 1 2", "B 2 0 3 1 1",
+            "B 0 1 0 3 1", "B 0 1 1 1 1", "B 2 1 1 1 1", "B 0 1 2 1 1", "B 2 1 2 1 1", "B 0 1 3 1 1", "B 1 1 3 1 3", "B 2 1 3 1 1",
+            "B 0 2 0 3 6", "B 0 2 1 3 6", "B 0 2 2 3 6", "B 0 2 3 3 6"));
+
+    private static void materials(Settlement s) {
+        store(s, Items.OAK_LOG, 20);
+        store(s, Items.COBBLESTONE, 40);
+        store(s, Items.WHITE_WOOL, 6);
+    }
+
+    private static Site order(GameTestHelper helper, ServerPlayer player, Settlement s) {
+        String problem = BuildSite.order(player, HUT, helper.absolutePos(new BlockPos(0, 1, 0)), Direction.SOUTH);
+        helper.assertTrue(problem.isEmpty(), "Stavbu nemožno zadať: " + problem);
+        return state(helper).sitesOf(s.id()).getLast();
+    }
+
+    /** Búda zo surovín: presná spotreba, posteľ sa započíta, zbúranie vráti presne to isté. */
+    static void buildAndRaze(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        materials(s);
+        long wood = s.stock().units(Material.WOOD), stone = s.stock().units(Material.STONE), wool = s.stock().units(Material.WOOL);
+        Site site = order(helper, player, s);
+        helper.assertTrue(state(helper).citizensOf(s).stream().allMatch(c -> c.job() == Job.BUILDER), "Prvá stavba nezamestnala staviteľov");
+        helper.assertTrue(site.board() != null && level.getBlockState(site.board()).is(CivContent.SITE_BOARD.get()), "Pri stavbe nestojí tabuľa");
+        helper.assertTrue(!BuildSite.order(player, HUT, helper.absolutePos(new BlockPos(1, 1, 0)), Direction.SOUTH).isEmpty(), "Dve stavby sa prekrývajú");
+        BlockPos board = site.board();
+        int left = BuildService.devRush(level, s, site);
+        helper.assertTrue(left == 0 && site.done(), "Stavba nie je hotová, zostáva " + left);
+        helper.assertTrue(level.getBlockState(board).isAir(), "Tabuľa ostala po dokončení");
+        helper.assertBlockPresent(Blocks.RED_BED, new BlockPos(1, 1, 1));
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(1, 0, 1));
+        var need = HUT.materials();
+        // Pod podlahou je po výkope kameň, ktorý ide do skladu ako dlažbová kocka (12 kusov).
+        helper.assertTrue(wood - s.stock().units(Material.WOOD) == need.get(Material.WOOD) && wool - s.stock().units(Material.WOOL) == need.get(Material.WOOL)
+                && stone + 12 * Material.UNITS - s.stock().units(Material.STONE) == need.get(Material.STONE), "Spotreba nesedí s cenou plánu " + need);
+        helper.assertTrue(s.beds().size() == 1 && state(helper).citizensOf(s).stream().anyMatch(c -> c.home() != null), "Do domu sa nikto nenasťahoval");
+        BuildService.raze(level, site);
+        BuildService.devRush(level, s, site);
+        helper.assertTrue(state(helper).sitesOf(s.id()).isEmpty() && s.beds().isEmpty(), "Stavba po zbúraní ostala v evidencii");
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(0, 2, 0));
+        helper.assertTrue(s.stock().units(Material.WOOD) == wood && s.stock().units(Material.WOOL) == wool && s.stock().units(Material.STONE) == stone + 12 * Material.UNITS,
+                "Zbúranie nevrátilo presne spotrebované suroviny");
+        long loose = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(9)).size();
+        helper.assertTrue(loose == 0, "Pri stavbe vypadlo " + loose + " predmetov");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Bez dreva sa postavia aspoň steny, potom stavba čaká a po doplnení sa dokončí; hráčov blok sa neplatí. */
+    static void buildMissingMaterial(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        store(s, Items.COBBLESTONE, 40);
+        Site site = order(helper, player, s);
+        BuildService.devRush(level, s, site);
+        helper.assertTrue(!site.done() && site.status == Site.Status.WAITING_MATERIAL, "Stavba bez dreva nečaká: " + site.status);
+        helper.assertTrue(helper.getBlockState(new BlockPos(0, 2, 0)).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_trade_ashlar"))), "Steny sa nepostavili");
+        var missing = BuildService.missing(s, site);
+        int logs = missing.stream().filter(m -> m[0] == Material.WOOD.ordinal()).mapToInt(m -> m[1]).sum();
+        helper.assertTrue(logs == Material.pieces(HUT.materials().get(Material.WOOD)), "Zoznam chýbajúceho dreva nesedí: " + logs);
+        // Hráč pomôže: položí 12 dosiek podlahy sám.
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 4; z++) helper.setBlock(x, 0, z, Blocks.OAK_PLANKS);
+        store(s, Items.OAK_LOG, 20);
+        store(s, Items.WHITE_WOOL, 6);
+        // Uloženie uprostred stavby: po načítaní sa pokračuje presne tam, kde čata skončila.
+        var ops = level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        Site back = Site.CODEC.parse(ops, Site.CODEC.encodeStart(ops, site).getOrThrow()).getOrThrow();
+        helper.assertTrue(back.plan().equals(site.plan()) && back.origin().equals(site.origin()) && back.state() == Site.State.BUILDING && back.board().equals(site.board()), "Stavba sa po uložení zmenila");
+        BuildService.reset();
+        int left = BuildService.devRush(level, s, site);
+        helper.assertTrue(left == 0 && site.done(), "Stavba sa po doplnení nedokončila, zostáva " + left);
+        helper.assertTrue(80 - s.stock().units(Material.WOOD) == HUT.materials().get(Material.WOOD) - 12, "Dosky položené hráčom sa zaplatili znova");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Miesto stavby: cudzie územie, stojace bloky, truhlica hráča a strmý terén. */
+    static void buildPlacement(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(0, 1, 0));
+        helper.assertTrue("realms_civilization.place.territory".equals(BuildSite.problem(player, HUT, at.west(3), Direction.SOUTH)), "Stavba mimo územia prešla");
+        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, HUT, helper.absolutePos(new BlockPos(3, 1, 2)), Direction.SOUTH)), "Stavba cez radnicu prešla");
+        helper.setBlock(1, 1, 1, Blocks.CHEST);
+        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, HUT, at, Direction.SOUTH)), "Stavba cez truhlicu prešla");
+        helper.setBlock(1, 1, 1, Blocks.WATER);
+        helper.assertTrue("realms_civilization.place.water".equals(BuildSite.problem(player, HUT, at, Direction.SOUTH)), "Stavba do vody prešla");
+        helper.setBlock(1, 1, 1, Blocks.DIRT);
+        helper.assertTrue(BuildSite.problem(player, HUT, at, Direction.SOUTH).isEmpty(), "Kopček hliny stavbu zastavil");
+        helper.assertTrue("realms_civilization.chronicle.no_settlement".equals(BuildSite.problem(player(helper), HUT, at, Direction.SOUTH)), "Hráč bez osady smie stavať");
+        // Truhlica položená až počas stavby sa nezbúra a jej obsah ostane.
+        materials(s);
+        Site site = order(helper, player, s);
+        helper.setBlock(1, 1, 1, Blocks.CHEST);
+        ((net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(helper.absolutePos(new BlockPos(1, 1, 1)))).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        BuildService.devRush(level, s, site);
+        helper.assertTrue(level.getBlockEntity(helper.absolutePos(new BlockPos(1, 1, 1))) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c && c.getItem(0).getCount() == 3, "Čata zbúrala truhlicu hráča");
+        level.setBlock(helper.absolutePos(new BlockPos(1, 1, 1)), Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Stavitelia naozaj stavajú: cez deň dvaja dôjdu na stavbu a dokončia ju zo skladu bez zásahu hráča. */
+    static void buildCrew(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        helper.setTime(1000);
+        materials(s);
+        Site site = order(helper, player, s);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(site.done(), "Čata ešte nedokončila stavbu: " + site.status + " " + site.percent + " %, čata " + site.crew);
+            helper.assertTrue(s.beds().size() == 1, "Hotový dom nemá posteľ");
+            cleanup(helper, s);
+        });
+    }
+
+    private static BlockPos centered(Blueprint plan, BlockPos center, Direction facing) {
+        var c = plan.box(center, facing).getCenter();
+        return center.offset(center.getX() - c.getX(), 0, center.getZ() - c.getZ());
+    }
+
+    /** Každý plán sa dá postaviť celý, má cenu, posteľe, svoj pult a po zbúraní vráti drevo aj vlnu. */
+    static void buildEveryPlan(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos center = helper.absolutePos(new BlockPos(24, 9, 24));
+        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != HUT).toList();
+        helper.assertTrue(plans.size() == 30, "Plánov má byť 30, je " + plans.size());
+        List<String> bad = new java.util.ArrayList<>();
+        for (int i = 0; i < plans.size(); i++) {
+            Blueprint plan = plans.get(i);
+            Direction facing = Direction.Plane.HORIZONTAL.stream().toList().get(i % 4);
+            helper.runAfterDelay(1 + i * 2, () -> {
+                Settlement s = new Settlement(java.util.UUID.randomUUID(), "", player.getUUID(), "test", center, 24, 0);
+                state(helper).addSettlement(s);
+                for (Material m : Material.values()) store(s, m.item(), 20_000);
+                long wood = s.stock().units(Material.WOOD), wool = s.stock().units(Material.WOOL);
+                Site site = new Site(java.util.UUID.randomUUID(), s.id(), plan.id(), centered(plan, center, facing), facing);
+                state(helper).sites().add(site);
+                int left = BuildService.devRush(level, s, site);
+                if (left != 0 || !site.done()) bad.add(plan.id() + " zostáva " + left + ": " + BuildService.devLeft(level, site));
+                if (s.beds().size() != plan.beds()) bad.add(plan.id() + " postele " + s.beds().size() + "/" + plan.beds());
+                if (plan.kind() == Blueprint.Kind.WAREHOUSE && (s.warehouses().size() != 1 || s.shelves().size() < 4)) bad.add(plan.id() + " pulty " + s.warehouses().size() + ", regály " + s.shelves().size());
+                long wrong = plan.layout(facing).stream().filter(x -> !BuildService.matches(level.getBlockState(site.origin().offset(x.at())), x.state())).count();
+                if (wrong != 0) bad.add(plan.id() + " blokov inak ako v pláne: " + wrong);
+                if (plan.kind() == Blueprint.Kind.TOWN_HALL && !s.townHall()) bad.add(plan.id() + " bez úradu");
+                RealmsCivilization.LOGGER.info("[plan] {} {}x{} blokov {} suroviny {} regály {}", plan.id(), plan.width(), plan.depth(), plan.size(), plan.materials(), s.shelves().size());
+                BuildService.raze(level, site);
+                BuildService.devRush(level, s, site);
+                if (state(helper).site(site.id()) != null) bad.add(plan.id() + " sa nezbúral");
+                if (s.stock().units(Material.WOOD) < wood || s.stock().units(Material.WOOL) != wool) bad.add(plan.id() + " po zbúraní chýba drevo " + (wood - s.stock().units(Material.WOOD)) + " vlna " + (wool - s.stock().units(Material.WOOL)));
+                state(helper).removeSettlement(s.id());
+            });
+        }
+        helper.runAfterDelay(2 + plans.size() * 2, () -> {
+            helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
+            helper.succeed();
+        });
     }
 
     /** Cesta nového hráča: recepty existujú, radnicu položí ako predmet, osada vznikne, druhú radnicu hra odmietne. */
@@ -264,7 +484,7 @@ public final class CivGameTests {
         ServerPlayer player = player(helper);
         ServerLevel level = helper.getLevel();
         var recipes = level.getServer().getRecipeManager();
-        for (String id : new String[]{"town_hall", "warehouse", "chronicle"}) {
+        for (String id : new String[]{"town_hall", "warehouse", "chronicle", "drafting_table", "storage_shelf", "home_book"}) {
             var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", id));
             helper.assertTrue(recipes.byKey(key).isPresent(), "Chýba recept " + id);
@@ -324,22 +544,27 @@ public final class CivGameTests {
         ServerPlayer player = player(helper);
         Settlement s = found(helper, player);
         bed(helper, 1, 2);
-        warehouse(helper, 6, 6).setItem(0, new ItemStack(Items.BREAD, 4));
+        warehouse(helper, 6, 6);
+        store(s, Items.BREAD, 4);
         CivilizationService.rescan(helper.getLevel(), s);
-        TownHallMenu menu = new TownHallMenu(1, player.getInventory(), s.id(), helper.absolutePos(new BlockPos(R, 1, R)));
-        TownHallSnapshot snap = menu.buildSnapshot(player);
-        helper.assertTrue(snap.owner() && snap.population() == 2 && snap.beds() == 1 && snap.homeless() == 1, "Čísla prehľadu nesedia");
-        helper.assertTrue(snap.food() == 20 && snap.foodDaysTenths() == 16, "Jedlo v prehľade nesedí: " + snap.food() + " / " + snap.foodDaysTenths());
+        CivMenu menu = new CivMenu(1, player.getInventory(), s.id(), Place.HALL, helper.absolutePos(new BlockPos(R, 1, R)));
+        CivSnapshot snap = menu.buildSnapshot(player);
+        helper.assertTrue(snap.owner() && snap.numbers().population() == 2 && snap.numbers().beds() == 1 && snap.numbers().homeless() == 1, "Čísla prehľadu nesedia");
+        helper.assertTrue(snap.numbers().food() == 20 && snap.numbers().foodDaysTenths() == 16, "Jedlo v prehľade nesedí: " + snap.numbers());
         helper.assertTrue(snap.stock().size() == 1 && snap.stock().get(0).count() == 4, "Zásoby v prehľade nesedia");
         helper.assertTrue(snap.problems().stream().anyMatch(p -> p.problem() == sk.realms.civilization.core.Problem.HOMELESS.ordinal() && p.value() == 1), "Chýba problém „bez postele“");
-        helper.assertTrue(menu.clickMenuButton(player, TownHallMenu.BUTTON_TOGGLE_MIGRATION) && !s.migrationOpen(), "Vlastník nezatvoril príchod");
-        menu.rename(player, "  Nové Mesto§c  ");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.MIGRATION, null, 0, "")) && !s.migrationOpen(), "Vlastník nezatvoril príchod");
+        menu.act(player, CivAction.of(1, CivAction.Kind.RENAME, null, 0, "  Nové Mesto§c  "));
         helper.assertTrue("Nové Mesto".equals(s.name()), "Meno osady nie je očistené: " + s.name());
         ServerPlayer other = player(helper);
-        TownHallMenu foreign = new TownHallMenu(2, other.getInventory(), s.id(), helper.absolutePos(new BlockPos(R, 1, R)));
-        helper.assertTrue(!foreign.clickMenuButton(other, TownHallMenu.BUTTON_TOGGLE_MIGRATION) && !s.migrationOpen(), "Cudzí hráč prepol príchod");
-        foreign.rename(other, "Cudzie");
+        CivMenu foreign = new CivMenu(2, other.getInventory(), s.id(), Place.HALL, helper.absolutePos(new BlockPos(R, 1, R)));
+        helper.assertTrue(!foreign.act(other, CivAction.of(2, CivAction.Kind.MIGRATION, null, 0, "")) && !s.migrationOpen(), "Cudzí hráč prepol príchod");
+        foreign.act(other, CivAction.of(2, CivAction.Kind.RENAME, null, 0, "Cudzie"));
         helper.assertTrue(!foreign.buildSnapshot(other).owner() && "Nové Mesto".equals(s.name()), "Cudzí hráč premenoval osadu");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.FOCUS, null, sk.realms.civilization.core.Focus.CRAFT.ordinal(), "")) && s.focus() == sk.realms.civilization.core.Focus.CRAFT, "Zameranie sa nezmenilo");
+        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house")), "Hráč dostal plán iného zamerania");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
+                && count(player, CivContent.BUILDING_PLAN.get()) == 1, "Hráč nemá práve jeden stavebný plán");
         cleanup(helper, s);
         helper.succeed();
     }
@@ -356,7 +581,7 @@ public final class CivGameTests {
         BlockPos moved = helper.absolutePos(new BlockPos(R + 1, 1, R));
         helper.assertTrue(CivilizationService.placementProblem(player, moved, R) == null, "Novú radnicu v území nemožno položiť");
         CivilizationService.townHallPlaced(player, moved);
-        helper.assertTrue(s.townHall() && s.center().equals(moved), "Osada sa nenapojila na novú radnicu");
+        helper.assertTrue(s.townHall() && s.hall().equals(moved) && s.center().equals(hall), "Osada sa nenapojila na novú radnicu");
         helper.assertTrue(state(helper).citizensOf(s).size() == 2, "Pri presune radnice sa zmenil počet obyvateľov");
         cleanup(helper, s);
         helper.succeed();

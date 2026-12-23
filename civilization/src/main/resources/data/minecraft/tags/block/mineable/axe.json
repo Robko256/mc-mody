@@ -1,6 +1,10 @@
 {
   "values": [
     "realms_civilization:town_hall",
-    "realms_civilization:warehouse"
+    "realms_civilization:warehouse",
+    "realms_civilization:drafting_table",
+    "realms_civilization:storage_shelf",
+    "realms_civilization:home_book",
+    "realms_civilization:site_board"
   ]
 }

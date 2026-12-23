@@ -4,6 +4,9 @@ plugins {
     id 'idea'
 }
 
+// Economy dodáva stavebné bloky miest a rámec obrazoviek.
+evaluationDependsOn(':economy')
+
 version = mod_version
 group = mod_group_id
 
@@ -99,6 +102,9 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        realms_economy {
+            sourceSet(project(':economy').sourceSets.main)
+        }
     }
 
     // JUnit testy s Minecraft/NeoForge triedami na classpath (ModDevGradle unitTest)
@@ -177,6 +183,7 @@ idea {
 
 // Unit testy (JUnit 5) – čistá logika a kontrola aktív, bez spustenia Minecraftu.
 dependencies {
+    implementation project(':economy')
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

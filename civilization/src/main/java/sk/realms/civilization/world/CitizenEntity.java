@@ -31,8 +31,16 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.core.Citizen;
+import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Settlement;
+import sk.realms.civilization.core.Site;
 
 /**
  * Telo obyvateľa vo svete. Všetky údaje (meno, vek, domov) sú v {@link Citizen}; entita nesie len odkaz.
@@ -68,6 +76,7 @@ public class CitizenEntity extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(3, new BuildGoal(this));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.6));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.5));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -86,6 +95,22 @@ public class CitizenEntity extends PathfinderMob {
     public UUID citizenId() { return citizenId; }
     public UUID settlementId() { return settlementId; }
     public int skin() { return entityData.get(SKIN); }
+
+    /** Presun na bezpečné miesto pred vchodom stavby (zaseknutý staviteľ, blok pod nohami). */
+    public void toEntrance(Site site) {
+        Blueprint plan = Blueprint.get(site.plan());
+        if (plan == null) return;
+        BlockPos at = plan.entrance(site.origin(), site.facing());
+        var box = plan.box(site.origin(), site.facing());
+        while (box.isInside(at)) at = at.relative(site.facing());
+        at = level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.relative(site.facing()));
+        getNavigation().stop();
+        teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+    }
+
+    private void hold(ItemStack stack) {
+        if (!ItemStack.isSameItem(getMainHandItem(), stack)) setItemSlot(EquipmentSlot.MAINHAND, stack);
+    }
 
     Citizen citizen() {
         if (citizenId == null || !(level() instanceof ServerLevel sl)) return null;
@@ -144,7 +169,7 @@ public class CitizenEntity extends PathfinderMob {
                         ? Component.translatable("realms_civilization.citizen.no_home")
                         : Component.translatable("realms_civilization.citizen.home", c.home().getX(), c.home().getY(), c.home().getZ());
                 player.sendSystemMessage(Component.translatable("realms_civilization.citizen.info", c.fullName(), c.age(time),
-                        Component.translatable(c.role().translationKey(c.female())), home));
+                        Component.translatable(c.job() == Job.NONE ? c.role().translationKey(c.female()) : c.job().translationKey(c.female())), home));
             }
         }
         return InteractionResult.SUCCESS;
@@ -221,6 +246,103 @@ public class CitizenEntity extends PathfinderMob {
         @Override
         public void stop() {
             mob.getNavigation().stop();
+        }
+    }
+
+    /**
+     * Staviteľ na stavbe: chodí popri práve kladenom bloku, drží jeho materiál a zaháňa sa kladivom; občas si odskočí do
+     * skladu po ďalší náklad. Koľko sa postaví, počíta BuildService, pohyb je obraz práce.
+     */
+    static final class BuildGoal extends Goal {
+        private static final int LOAD_TICKS = 20 * 45;
+        private final CitizenEntity mob;
+        private int ticks;
+        private int stuck;
+        private long shown;
+        private BlockPos store;
+
+        BuildGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private Site site() {
+            Citizen c = mob.citizen();
+            if (c == null || c.job() != Job.BUILDER || c.site == null || mob.level().isDarkOutside()) return null;
+            Site s = CivilizationService.state(((ServerLevel) mob.level()).getServer()).site(c.site);
+            return s == null || s.done() ? null : s;
+        }
+
+        @Override
+        public boolean canUse() { return !mob.isSleeping() && site() != null; }
+
+        @Override
+        public boolean canContinueToUse() { return canUse(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            ticks = mob.getRandom().nextInt(LOAD_TICKS / 2);
+            stuck = 0;
+            store = null;
+        }
+
+        @Override
+        public void tick() {
+            Site site = site();
+            if (site == null) return;
+            ticks++;
+            Blueprint plan = Blueprint.get(site.plan());
+            BoundingBox box = plan.box(site.origin(), site.facing());
+            boolean near = AABB.of(box).inflate(6).contains(mob.position());
+            if (store == null && ticks % LOAD_TICKS == 0 && site.state() == Site.State.BUILDING && near) {
+                Citizen c = mob.citizen();
+                var s = CivilizationService.state(((ServerLevel) mob.level()).getServer()).settlement(c.settlement());
+                store = s.warehouses().stream().filter(w -> w.distSqr(site.origin()) < 40 * 40).findFirst().orElse(null);
+                stuck = 0;
+            }
+            if (store != null) {
+                walk(store, 3);
+                if (mob.blockPosition().distSqr(store) < 9 || stuck > 20 * 15) {
+                    store = null;
+                    stuck = 0;
+                }
+                return;
+            }
+            BlockPos focus = site.focus == null || !box.isInside(site.focus) ? plan.entrance(site.origin(), site.facing()) : site.focus;
+            double dx = mob.getX() - focus.getX() - 0.5, dz = mob.getZ() - focus.getZ() - 0.5;
+            if (near && dx * dx + dz * dz < 25) {
+                stuck = 0;
+                if (dx * dx + dz * dz < 9) mob.getNavigation().stop();
+            } else {
+                walk(focus, near ? 4 : 2);
+                if (!near && stuck > 20 * 30) {
+                    mob.toEntrance(site);
+                    stuck = 0;
+                }
+            }
+            mob.getLookControl().setLookAt(focus.getX() + 0.5, focus.getY() + 0.5, focus.getZ() + 0.5);
+            if (site.held != null && !site.held.isAir()) mob.hold(new ItemStack(site.held.getBlock()));
+            if (near && site.worked != shown && ticks % 6 == 0) {
+                shown = site.worked;
+                mob.swing(InteractionHand.MAIN_HAND);
+            }
+        }
+
+        private void walk(BlockPos to, int reach) {
+            stuck++;
+            if (mob.getNavigation().isDone() || ticks % 40 == 0) {
+                var path = mob.getNavigation().createPath(to, reach);
+                if (path != null) mob.getNavigation().moveTo(path, 0.7);
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
         }
     }
 }

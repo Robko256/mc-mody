@@ -1,36 +1,59 @@
 package sk.realms.civilization.core;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 
 /**
- * Bývanie: každá posteľ v území je jedno lôžko. Obyvateľ si posteľ ponechá, kým existuje; kto ju nemá,
- * dostane voľnú posteľ najbližšie k radnici. Žiadne „1 obyvateľ za úroveň domu“.
+ * Bývanie: každá posteľ v území je jedno lôžko. Obyvateľ si posteľ ponechá, kým existuje; kto ju nemá, dostane voľnú
+ * posteľ v najbližšej budove, takže domácnosti sa sťahujú spolu. Žiadne „1 obyvateľ za úroveň domu“.
  */
 public final class Housing {
     private Housing() {
     }
 
-    /** Priradí postele. Vráti počet obyvateľov bez postele. */
-    public static int assign(Settlement settlement, List<Citizen> citizens) {
+    public static int assign(Settlement settlement, List<Citizen> citizens) { return assign(settlement, citizens, b -> null); }
+
+    /**
+     * Priradí postele. {@code building} povie, v ktorej budove posteľ stojí ({@code null} = mimo stavieb osady).
+     * Vráti počet obyvateľov bez postele.
+     */
+    public static int assign(Settlement settlement, List<Citizen> citizens, Function<BlockPos, Object> building) {
         Set<BlockPos> beds = new HashSet<>(settlement.beds());
         Set<BlockPos> taken = new HashSet<>();
         for (Citizen c : citizens) {
             if (c.home() != null && beds.contains(c.home()) && taken.add(c.home())) continue;
             c.setHome(null);
         }
-        List<BlockPos> free = settlement.beds().stream().filter(b -> !taken.contains(b))
-                .sorted(Comparator.comparingDouble((BlockPos b) -> b.distSqr(settlement.center())).thenComparing(BlockPos::asLong))
-                .toList();
-        int next = 0;
+        Map<BlockPos, Object> where = new HashMap<>();
+        Map<Object, Double> near = new HashMap<>();
+        for (BlockPos b : beds) {
+            Object k = building.apply(b);
+            where.put(b, k == null ? "" : k);
+            near.merge(where.get(b), b.distSqr(settlement.center()), Math::min);
+        }
+        List<BlockPos> free = new ArrayList<>(settlement.beds().stream().filter(b -> !taken.contains(b)).distinct()
+                .sorted(Comparator.comparingDouble((BlockPos b) -> near.get(where.get(b))).thenComparingDouble(b -> b.distSqr(settlement.center())).thenComparing(BlockPos::asLong))
+                .toList());
         int homeless = 0;
         for (Citizen c : citizens) {
             if (c.home() != null) continue;
-            if (next < free.size()) c.setHome(free.get(next++));
-            else homeless++;
+            if (free.isEmpty()) {
+                homeless++;
+                continue;
+            }
+            // Zakladateľský pár býva spolu, ak to ide.
+            Object family = c.role() != Role.FOUNDER ? null : citizens.stream().filter(o -> o != c && o.role() == Role.FOUNDER && o.home() != null)
+                    .map(o -> where.get(o.home())).findFirst().orElse(null);
+            BlockPos bed = free.stream().filter(b -> family != null && family.equals(where.get(b))).findFirst().orElse(free.getFirst());
+            free.remove(bed);
+            c.setHome(bed);
         }
         return homeless;
     }

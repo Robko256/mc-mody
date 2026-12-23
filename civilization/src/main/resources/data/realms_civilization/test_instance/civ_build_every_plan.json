@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_civilization:plans",
+  "function": "realms_civilization:civ_build_every_plan",
+  "max_ticks": 200,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_civilization:plot_big",
+  "sky_access": true
+}

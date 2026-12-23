@@ -63,6 +63,30 @@ class CoreLogicTest {
     }
 
     @Test
+    void foundersMoveIntoOneBuildingTogether() {
+        Settlement s = settlement();
+        Citizen a = citizen(s, true), b = citizen(s, false);
+        BlockPos single = new BlockPos(2, 64, 0), h1 = new BlockPos(20, 64, 0), h2 = new BlockPos(30, 64, 0);
+        s.beds().addAll(List.of(single, h1, h2));
+        a.setHome(h1);
+        Housing.assign(s, List.of(a, b), p -> p.equals(single) ? "A" : "B");
+        assertEquals(h2, b.home(), "Pár nebýva v jednom dome");
+    }
+
+    @Test
+    void siteQueueMovesOnlyWithinOneSettlement() {
+        CivilizationState state = new CivilizationState();
+        Settlement s = settlement();
+        Site a = new Site(UUID.randomUUID(), s.id(), "x", BlockPos.ZERO, net.minecraft.core.Direction.SOUTH), other = new Site(UUID.randomUUID(), UUID.randomUUID(), "x", BlockPos.ZERO, net.minecraft.core.Direction.SOUTH),
+                b = new Site(UUID.randomUUID(), s.id(), "x", BlockPos.ZERO, net.minecraft.core.Direction.SOUTH);
+        state.sites().addAll(List.of(a, other, b));
+        assertTrue(state.moveSite(b, -1));
+        assertEquals(List.of(b, a), state.sitesOf(s.id()));
+        assertFalse(state.moveSite(b, -1));
+        assertEquals(other, state.sites().get(1));
+    }
+
+    @Test
     void foodIsEatenCheapestFirstAndNeverOverdrawn() {
         FoodStore.Slot bread = new FoodStore.Slot(5, 3), beef = new FoodStore.Slot(8, 2), apple = new FoodStore.Slot(4, 1);
         List<FoodStore.Slot> slots = List.of(beef, bread, apple);

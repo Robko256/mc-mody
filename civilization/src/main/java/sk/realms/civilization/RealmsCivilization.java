@@ -18,8 +18,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
-import sk.realms.civilization.content.TownHallBlock;
-import sk.realms.civilization.content.WarehouseBlock;
 import sk.realms.civilization.dev.CivGameTests;
 import sk.realms.civilization.net.CivNetwork;
 import sk.realms.civilization.world.CitizenEntity;
@@ -29,7 +27,9 @@ import sk.realms.civilization.world.CivilizationService;
  * Vstupný bod modu REALMS Civilization.
  *
  * <p>Míľnik C1 – založenie osady: radnica (stred územia), kronika, centrálny sklad, dvaja zakladajúci obyvatelia,
- * bývanie podľa postelí, denná spotreba jedla a príchod nových obyvateľov. Bez povinnej závislosti na Economy.</p>
+ * bývanie podľa postelí, denná spotreba jedla a príchod nových obyvateľov.</p>
+ * <p>Míľnik C2 – staviteľ a prvý dom: sklad ako evidencia, 30 plánov v šiestich zameraniach miest, stavebné čaty.
+ * Stavebné bloky miest a rámec obrazoviek sú z modu Economy, preto je povinnou závislosťou.</p>
  */
 @Mod(RealmsCivilization.MODID)
 public final class RealmsCivilization {
@@ -42,6 +42,7 @@ public final class RealmsCivilization {
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
         NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, RealmsCivilization::onPlace);
         NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsCivilization::onBreak);
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
@@ -57,7 +58,7 @@ public final class RealmsCivilization {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.civilization.client.CivClient.init(modBus);
         }
-        LOGGER.info("REALMS Civilization načítaný (míľnik C1: založenie osady).");
+        LOGGER.info("REALMS Civilization načítaný (míľnik C2: staviteľ a prvý dom).");
     }
 
     /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */
@@ -72,7 +73,7 @@ public final class RealmsCivilization {
     private static void onBreak(BreakBlockEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)) return;
         var block = e.getState().getBlock();
-        if ((block instanceof TownHallBlock || block instanceof WarehouseBlock) && !CivilizationService.mayBreak(player, e.getPos())) {
+        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(MODID) && !CivilizationService.mayBreak(player, e.getPos())) {
             e.setCanceled(true);
             e.setNotifyClient(true);
             player.sendSystemMessage(Component.translatable("realms_civilization.break.not_owner"));

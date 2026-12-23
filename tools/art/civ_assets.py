@@ -1,8 +1,7 @@
 """Civilization – míľnik C1 (založenie osady): originálne textúry a modely.
 
 Radnica (správcovský stôl s mapou územia, kronikou, pečaťou a zástavou osady), centrálny sklad (okovaná truhlica
-s tabuľkou evidencie a vrecami), kronika (predmet), 12 obyvateľov (stredoveké odevy, rôzne pleti a vlasy) a GUI
-prehľadu osady. Každá stena každej kocky má vlastnú plochu v atlase (bank_models.Face/bake), modely sa zapíšu priamo
+s tabuľkou evidencie a vrecami), kronika (predmet), 12 obyvateľov (stredoveké odevy, rôzne pleti a vlasy). Každá stena každej kocky má vlastnú plochu v atlase (bank_models.Face/bake), modely sa zapíšu priamo
 ako Java block model (UV prepočítané na 0–16). Deterministické (pevný seed), žiadne cudzie aktíva.
 
 Použitie: python3 -I tools/art/civ_assets.py <koreň repozitára>
@@ -527,58 +526,11 @@ def citizen_skin(index):
     return img
 
 
-# ------------------------------------------------------------------ GUI prehľadu osady
-
-def gui(rng):
-    W, H = 256, 214
-    img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
-    px = img.load()
-
-    def put(x, y, c):
-        if 0 <= x < 256 and 0 <= y < 256:
-            px[x, y] = (*c[:3], 255)
-
-    for y in range(H):
-        for x in range(W):
-            border = x < 4 or y < 4 or x >= W - 4 or y >= H - 4
-            if border:
-                c = OAK[rng.randint(0, 2)]
-                if x in (0, W - 1) or y in (0, H - 1):
-                    c = OAK_DEEP
-                elif x in (3, W - 4) or y in (3, H - 4):
-                    c = bm.BRASS[1]
-            else:
-                c = bm.PARCH[0] if rng.random() < 0.86 else bm.PARCH[rng.randint(1, 2)]
-            put(x, y, c)
-    # mosadzné rohy
-    for (cx, cy) in ((0, 0), (W - 7, 0), (0, H - 7), (W - 7, H - 7)):
-        for y in range(7):
-            for x in range(7):
-                if x < 2 or y < 2 or x > 4 or y > 4:
-                    put(cx + x, cy + y, bm.BRASS[2] if (x + y) % 3 else bm.BRASS_HI)
-    # hlavička (meno osady) – tmavší pergamen
-    for y in range(4, 19):
-        for x in range(4, W - 4):
-            put(x, y, bm.PARCH[1] if rng.random() < 0.8 else bm.PARCH_DARK)
-    for x in range(4, W - 4):
-        put(x, 19, bm.BRASS[0])
-        put(x, 41, bm.BRASS[0])
-        put(x, 186, bm.BRASS[0])
-    # obsahová plocha s jemným rámom
-    for x in range(7, W - 7):
-        put(x, 43, bm.PARCH_DARK)
-        put(x, 184, bm.PARCH[2])
-    for y in range(43, 185):
-        put(7, y, bm.PARCH_DARK)
-        put(W - 8, y, bm.PARCH[2])
-    return img
-
-
 def main(root):
     root = Path(root)
     assets = root / "civilization/src/main/resources/assets/realms_civilization"
     art = root / "art/civilization"
-    for d in (assets / "textures/block", assets / "textures/item", assets / "textures/entity/citizen", assets / "textures/gui",
+    for d in (assets / "textures/block", assets / "textures/item", assets / "textures/entity/citizen",
               assets / "models/block", art):
         d.mkdir(parents=True, exist_ok=True)
     for name, (cubes_fn, size, tex, seed) in MODELS.items():
@@ -593,7 +545,6 @@ def main(root):
     chronicle_item(random.Random(3103)).save(assets / "textures/item/chronicle.png")
     for i in range(12):
         citizen_skin(i).save(assets / f"textures/entity/citizen/citizen_{i}.png")
-    gui(random.Random(3104)).save(assets / "textures/gui/town_hall.png")
     print("OK", assets)
 
 

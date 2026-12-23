@@ -27,12 +27,14 @@ public final class Citizen {
             Codec.STRING.xmap(s -> Role.valueOf(s), Role::name).fieldOf("role").forGetter(c -> c.role),
             BlockPos.CODEC.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.home)),
             UUIDUtil.CODEC.optionalFieldOf("body").forGetter(c -> Optional.ofNullable(c.body)),
-            Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry)
-    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry) -> {
+            Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
+            Codec.STRING.xmap(Job::valueOf, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job)
+    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
         c.home = home.orElse(null);
         c.body = body.orElse(null);
         c.hungry = hungry;
+        c.job = job;
         return c;
     }));
 
@@ -49,6 +51,9 @@ public final class Citizen {
     /** UUID entity, ktorá je telom obyvateľa; {@code null} = telo treba vytvoriť. */
     private UUID body;
     private boolean hungry;
+    private Job job = Job.NONE;
+    /** Stavba, na ktorej dnes robí (neukladá sa, čaty sa skladajú každú sekundu). */
+    public transient UUID site;
 
     public Citizen(UUID id, UUID settlement, String firstName, String lastName, boolean female, int skin,
                    int ageAtJoin, long joinedTick, Role role) {
@@ -78,6 +83,8 @@ public final class Citizen {
     public void setBody(UUID body) { this.body = body; }
     public boolean hungry() { return hungry; }
     public void setHungry(boolean hungry) { this.hungry = hungry; }
+    public Job job() { return job; }
+    public void setJob(Job job) { this.job = job == null ? Job.NONE : job; }
 
     /** Vek v rokoch podľa odohraného času sveta (spánok ani /time ho neposúvajú). */
     public int age(long gameTime) {

@@ -2,9 +2,7 @@ package sk.realms.civilization.world;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -19,8 +17,9 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.entity.BedBlockEntity;
@@ -30,8 +29,11 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import sk.realms.civilization.RealmsCivilization;
+import sk.realms.civilization.build.BuildService;
+import sk.realms.civilization.build.BuildSite;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
+import sk.realms.civilization.content.ShelfBlockEntity;
 import sk.realms.civilization.content.WarehouseBlockEntity;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
@@ -41,16 +43,20 @@ import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Names;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
-import sk.realms.civilization.menu.TownHallMenu;
+import sk.realms.civilization.core.Site;
+import sk.realms.civilization.core.Stock;
+import sk.realms.civilization.menu.CivMenu;
+import sk.realms.civilization.menu.Place;
 
 /**
- * Herné operácie Civilization na serveri. Simulácia osady beží len vtedy, keď je jej radnica načítaná
- * (hráč je nablízku): denná dávka raz za herný deň (jedlo, príchod obyvateľa, bývanie), kontrola tiel
- * obyvateľov raz za sekundu. Pri vypnutej hre ani mimo dosahu sa nič nepočíta.
+ * Herné operácie Civilization na serveri. Osada žije, kým hra beží, aj keď je hráč ďaleko (zásoby sú evidencia, nie
+ * truhlice); telá a bloky sa menia len v načítanom svete. Denná dávka raz za herný deň (jedlo, príchod obyvateľa, bývanie), kontrola tiel
+ * obyvateľov raz za sekundu. Pri vypnutej hre sa nič nepočíta.
  */
 public final class CivilizationService {
     public static final long TICKS_PER_DAY = 24_000L;
     public static final int SKINS = 12;
+    public static final int WAREHOUSE_SLOTS = 54, SHELF_SLOTS = 27;
     private static final Set<UUID> PENDING_SCAN = new HashSet<>();
 
     private CivilizationService() {
@@ -102,7 +108,7 @@ public final class CivilizationService {
             Settlement s = own.get();
             if (!s.townHall() && s.contains(pos)) {
                 s.setTownHall(true);
-                s.setCenter(pos);
+                s.setHall(pos);
                 dirty(server);
                 player.sendSystemMessage(Component.translatable("realms_civilization.found.relinked", displayName(s)));
             }
@@ -157,7 +163,7 @@ public final class CivilizationService {
 
     public static void townHallRemoved(ServerLevel level, BlockPos pos) {
         for (Settlement s : state(level.getServer()).settlements()) {
-            if (s.center().equals(pos) && s.townHall()) {
+            if (s.hall().equals(pos) && s.townHall()) {
                 s.setTownHall(false);
                 dirty(level.getServer());
             }
@@ -172,12 +178,12 @@ public final class CivilizationService {
     }
 
     public static void openTownHall(ServerPlayer player, BlockPos pos) {
-        Optional<Settlement> s = state(player.level().getServer()).at(pos).filter(x -> x.center().equals(pos));
+        Optional<Settlement> s = state(player.level().getServer()).at(pos).filter(x -> x.hall().equals(pos));
         if (s.isEmpty()) {
             player.sendSystemMessage(Component.translatable("realms_civilization.town_hall.not_linked"));
             return;
         }
-        open(player, s.get(), pos);
+        open(player, s.get(), Place.HALL, pos);
     }
 
     public static void openChronicle(ServerPlayer player) {
@@ -186,13 +192,23 @@ public final class CivilizationService {
             player.sendSystemMessage(Component.translatable("realms_civilization.chronicle.no_settlement"));
             return;
         }
-        open(player, s.get(), null);
+        open(player, s.get(), Place.CHRONICLE, null);
     }
 
-    private static void open(ServerPlayer player, Settlement s, BlockPos hall) {
+    /** Rysovacia doska, sklad alebo kniha domácností: blok patrí osade, v ktorej území stojí. */
+    public static void openBlock(ServerPlayer player, BlockPos pos, Place place) {
+        Optional<Settlement> s = player.level().dimension() != Level.OVERWORLD ? Optional.empty() : state(player.level().getServer()).at(pos);
+        if (s.isEmpty()) {
+            player.sendSystemMessage(Component.translatable("realms_civilization.block.no_settlement"));
+            return;
+        }
+        open(player, s.get(), place, pos);
+    }
+
+    private static void open(ServerPlayer player, Settlement s, Place place, BlockPos pos) {
         UUID id = s.id();
-        player.openMenu(new SimpleMenuProvider((cid, inv, p) -> new TownHallMenu(cid, inv, id, hall), displayName(s)));
-        if (player.containerMenu instanceof TownHallMenu menu) menu.sendSnapshot(player);
+        player.openMenu(new SimpleMenuProvider((cid, inv, p) -> new CivMenu(cid, inv, id, place, pos), displayName(s)));
+        if (player.containerMenu instanceof CivMenu menu) menu.sendSnapshot(player);
     }
 
     // ------------------------------------------------------------------ postele a sklady
@@ -213,6 +229,7 @@ public final class CivilizationService {
         Set<Long> loaded = new HashSet<>();
         List<BlockPos> beds = new ArrayList<>();
         List<BlockPos> warehouses = new ArrayList<>();
+        List<BlockPos> shelves = new ArrayList<>();
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
@@ -224,8 +241,11 @@ public final class CivilizationService {
                     if (be instanceof BedBlockEntity) {
                         BlockState st = be.getBlockState();
                         if (st.getBlock() instanceof BedBlock && st.getValue(BedBlock.PART) == BedPart.HEAD) beds.add(p.immutable());
-                    } else if (be instanceof WarehouseBlockEntity) {
+                    } else if (be instanceof WarehouseBlockEntity w) {
                         warehouses.add(p.immutable());
+                        for (ItemStack old : w.takeOld()) s.stock().add(old, Stock.Reason.PLAYER, day(level.getServer()));
+                    } else if (be instanceof ShelfBlockEntity) {
+                        shelves.add(p.immutable());
                     }
                 }
             }
@@ -246,8 +266,37 @@ public final class CivilizationService {
         s.beds().addAll(beds);
         s.warehouses().clear();
         s.warehouses().addAll(warehouses);
-        Housing.assign(s, state(level.getServer()).citizensOf(s));
+        keepUnloaded(s.shelves(), loaded, shelves);
+        s.shelves().clear();
+        s.shelves().addAll(shelves);
+        house(level.getServer(), s);
+        showGoods(level, s);
         dirty(level.getServer());
+    }
+
+    private static void house(MinecraftServer server, Settlement s) {
+        CivilizationState state = state(server);
+        Housing.assign(s, state.citizensOf(s), b -> {
+            Site site = BuildSite.siteAt(state, s, b);
+            return site == null ? null : site.id();
+        });
+    }
+
+    /** Regály ukazujú skutočný tovar z evidencie: každý ďalší regál ďalšie položky. */
+    static void showGoods(ServerLevel level, Settlement s) {
+        List<Stock.Line> lines = s.stock().lines();
+        int n = 0;
+        for (BlockPos p : s.shelves()) {
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof ShelfBlockEntity shelf) {
+                List<ItemStackTemplate> goods = new ArrayList<>();
+                for (int i = 0; i < ShelfBlockEntity.PLACES && !lines.isEmpty(); i++, n++) {
+                    // Zásoby, ktoré zaberajú viac miest, zaplnia aj viac miest na regáloch.
+                    if (n >= Math.max(lines.size(), s.stock().slotsUsed())) break;
+                    goods.add(lines.get(n % lines.size()).item());
+                }
+                shelf.show(goods);
+            }
+        }
     }
 
     private static void keepUnloaded(List<BlockPos> old, Set<Long> loaded, List<BlockPos> into) {
@@ -263,75 +312,21 @@ public final class CivilizationService {
         }
     }
 
-    public static boolean allWarehousesLoaded(ServerLevel level, Settlement s) {
-        for (BlockPos p : s.warehouses()) if (!level.isLoaded(p)) return false;
-        return true;
-    }
-
-    /**
-     * Stav skladov osady. Ak sú všetky sklady načítané, spočíta sa naživo a zapamätá; inak sa vráti posledný
-     * známy stav (hráč s kronikou ďaleko od osady nesmie vidieť „prázdny sklad“).
-     */
-    public static Settlement.StockCache stockState(ServerLevel level, Settlement s) {
-        if (!allWarehousesLoaded(level, s)) return s.stockCache();
-        int[] slots = slots(level, s);
-        List<Settlement.StockCache.Line> lines = new ArrayList<>();
-        stock(level, s).entrySet().stream()
-                .sorted(Map.Entry.<Item, Long>comparingByValue(java.util.Comparator.reverseOrder()))
-                .limit(64)
-                .forEach(e -> lines.add(new Settlement.StockCache.Line(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getKey()).toString(), e.getValue())));
-        Settlement.StockCache now = new Settlement.StockCache(foodInStock(level, s), slots[0], slots[1], lines);
-        if (!now.equals(s.stockCache())) {
-            s.setStockCache(now);
-            dirty(level.getServer());
-        }
-        return now;
-    }
-
-    /** Načítané sklady osady (nenačítané sa nedajú čítať ani z nich jesť). */
-    public static List<WarehouseBlockEntity> warehouses(ServerLevel level, Settlement s) {
-        List<WarehouseBlockEntity> out = new ArrayList<>();
-        for (BlockPos p : s.warehouses()) {
-            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof WarehouseBlockEntity be) out.add(be);
-        }
-        return out;
-    }
-
-    public static int nutrition(ItemStack stack) {
-        FoodProperties food = stack.get(DataComponents.FOOD);
+    public static int nutrition(ItemStackTemplate item) {
+        if (item.create().is(Items.ROTTEN_FLESH) || item.create().is(Items.SPIDER_EYE)) return 0;
+        FoodProperties food = item.create().get(DataComponents.FOOD);
         return food == null ? 0 : food.nutrition();
     }
 
-    public static long foodInStock(ServerLevel level, Settlement s) {
+    public static long food(Settlement s) {
         long sum = 0;
-        for (WarehouseBlockEntity be : warehouses(level, s)) {
-            for (int i = 0; i < be.getContainerSize(); i++) {
-                ItemStack st = be.getItem(i);
-                sum += (long) nutrition(st) * st.getCount();
-            }
-        }
+        for (Stock.Line l : s.stock().lines()) sum += nutrition(l.item()) * l.count();
         return sum;
     }
 
-    /** Súhrn zásob všetkých skladov osady (najväčšie položky prvé). */
-    public static Map<Item, Long> stock(ServerLevel level, Settlement s) {
-        Map<Item, Long> sum = new LinkedHashMap<>();
-        for (WarehouseBlockEntity be : warehouses(level, s)) {
-            for (int i = 0; i < be.getContainerSize(); i++) {
-                ItemStack st = be.getItem(i);
-                if (!st.isEmpty()) sum.merge(st.getItem(), (long) st.getCount(), Long::sum);
-            }
-        }
-        return sum;
-    }
-
-    public static int[] slots(ServerLevel level, Settlement s) {
-        int used = 0, total = 0;
-        for (WarehouseBlockEntity be : warehouses(level, s)) {
-            total += be.getContainerSize();
-            for (int i = 0; i < be.getContainerSize(); i++) if (!be.getItem(i).isEmpty()) used++;
-        }
-        return new int[]{used, total};
+    /** Miesta v sklade: pult 54, každý regál 27. */
+    public static int capacity(Settlement s) {
+        return s.warehouses().isEmpty() ? 0 : s.warehouses().size() * WAREHOUSE_SLOTS + s.shelves().size() * SHELF_SLOTS;
     }
 
     // ------------------------------------------------------------------ telá obyvateľov
@@ -353,12 +348,12 @@ public final class CivilizationService {
 
     /** Vytvorí chýbajúce telá pri radnici (nový obyvateľ, zaniknuté telo). */
     public static void ensureBodies(ServerLevel level, Settlement s) {
-        if (!level.isLoaded(s.center())) return;
+        if (!level.isLoaded(s.hall())) return;
         for (Citizen c : state(level.getServer()).citizensOf(s)) {
             if (c.body() != null) continue;
             CitizenEntity e = CivContent.CITIZEN.get().create(level, EntitySpawnReason.EVENT);
             if (e == null) continue;
-            BlockPos at = spawnSpot(level, s.center(), c.id().hashCode());
+            BlockPos at = spawnSpot(level, s.hall(), c.id().hashCode());
             e.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360F, 0F);
             e.bind(c, s);
             c.setBody(e.getUUID());
@@ -397,6 +392,7 @@ public final class CivilizationService {
             }
             PENDING_SCAN.clear();
         }
+        BuildService.tick(server);
         long day = day(server);
         boolean newDay = state.lastProcessedDay() < day;
         if (newDay) {
@@ -405,9 +401,12 @@ public final class CivilizationService {
         }
         if (!newDay && server.getTickCount() % 20 != 0) return;
         for (Settlement s : state.settlements()) {
-            if (!level.isLoaded(s.center())) continue;
             if (newDay) runDay(level, s, day);
             ensureBodies(level, s);
+            if (s.shownVersion != s.stock().version() && server.getTickCount() % 40 == 0) {
+                s.shownVersion = s.stock().version();
+                showGoods(level, s);
+            }
         }
     }
 
@@ -417,15 +416,14 @@ public final class CivilizationService {
         rescan(level, s);
         List<Citizen> citizens = state(server).citizensOf(s);
         int per = CivilizationConfig.nutritionPerDay();
-        // Jedlo sa odpočíta len vtedy, keď sú všetky sklady načítané; inak by obyvatelia „hladovali“ pri plnom sklade.
-        if (allWarehousesLoaded(level, s)) eat(level, s, citizens, per);
-        long food = stockState(level, s).food();
+        eat(s, citizens, per, day);
+        long food = food(s);
         Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation());
         if (status == Migration.Status.ARRIVES) {
             Random rng = new Random(s.id().getMostSignificantBits() ^ day * 31L);
             Citizen c = addCitizen(server, s, rng, rng.nextBoolean(), Role.SETTLER, null, 18 + rng.nextInt(30));
             s.setLastArrivalDay(day);
-            Housing.assign(s, state(server).citizensOf(s));
+            house(server, s);
             ensureBodies(level, s);
             ServerPlayer owner = server.getPlayerList().getPlayer(s.owner());
             if (owner != null) owner.sendSystemMessage(Component.translatable("realms_civilization.migration.arrived", c.fullName(), displayName(s)));
@@ -433,29 +431,19 @@ public final class CivilizationService {
         dirty(server);
     }
 
-    /** Každý obyvateľ zje dennú dávku zo skladov osady; kto nedostal, je hladný (zatiaľ bez ďalších následkov). */
-    static void eat(ServerLevel level, Settlement s, List<Citizen> citizens, int per) {
-        List<WarehouseBlockEntity> stores = warehouses(level, s);
+    /** Každý obyvateľ zje dennú dávku z evidencie skladu; kto nedostal, je hladný (zatiaľ bez ďalších následkov). */
+    static void eat(Settlement s, List<Citizen> citizens, int per, long day) {
         List<FoodStore.Slot> slots = new ArrayList<>();
-        List<int[]> where = new ArrayList<>();
-        for (int w = 0; w < stores.size(); w++) {
-            WarehouseBlockEntity be = stores.get(w);
-            for (int i = 0; i < be.getContainerSize(); i++) {
-                ItemStack st = be.getItem(i);
-                int n = nutrition(st);
-                if (n <= 0) continue;
-                slots.add(new FoodStore.Slot(n, st.getCount()));
-                where.add(new int[]{w, i});
-            }
+        List<ItemStackTemplate> what = new ArrayList<>();
+        for (Stock.Line l : s.warehouses().isEmpty() ? List.<Stock.Line>of() : s.stock().lines()) {
+            int n = nutrition(l.item());
+            if (n <= 0) continue;
+            slots.add(new FoodStore.Slot(n, (int) Math.min(Integer.MAX_VALUE, l.count())));
+            what.add(l.item());
         }
         long need = (long) per * citizens.size();
         long eaten = FoodStore.consume(slots, need);
-        for (int k = 0; k < slots.size(); k++) {
-            int taken = slots.get(k).taken();
-            if (taken <= 0) continue;
-            int[] at = where.get(k);
-            stores.get(at[0]).removeItem(at[1], taken);
-        }
+        for (int k = 0; k < slots.size(); k++) if (slots.get(k).taken() > 0) s.stock().take(what.get(k), slots.get(k).taken(), Stock.Reason.EATEN, day);
         long missing = Math.max(0, need - eaten);
         int hungry = (int) Math.min(citizens.size(), (missing + per - 1) / per);
         for (int i = 0; i < citizens.size(); i++) citizens.get(i).setHungry(i >= citizens.size() - hungry);

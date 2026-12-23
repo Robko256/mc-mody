@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:bricks",
+  "result": {
+    "id": "realms_economy:city_trade_plaster",
+    "count": 1
+  }
+}

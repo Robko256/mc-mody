@@ -13,6 +13,8 @@ public final class CivilizationConfig {
     public static final ModConfigSpec.IntValue FOOD_RESERVE_DAYS;
     public static final ModConfigSpec.IntValue LOW_FOOD_DAYS;
     public static final ModConfigSpec.IntValue MAX_POPULATION;
+    public static final ModConfigSpec.IntValue TICKS_PER_BLOCK;
+    public static final ModConfigSpec.IntValue CREW;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -30,6 +32,11 @@ public final class CivilizationConfig {
         LOW_FOOD_DAYS = b.comment("Upozornenie „málo jedla“, ak zásoba vystačí na menej dní.")
                 .defineInRange("low_food_days", 2, 1, 30);
         b.pop();
+        b.comment("Stavby").push("building");
+        TICKS_PER_BLOCK = b.comment("Koľko tickov robí jeden staviteľ na jednom bloku (10 = malý dom za jeden herný deň).")
+                .defineInRange("ticks_per_block", 10, 1, 200);
+        CREW = b.comment("Najviac staviteľov na jednej stavbe.").defineInRange("crew", 3, 1, 8);
+        b.pop();
         SPEC = b.build();
     }
 
@@ -44,5 +51,7 @@ public final class CivilizationConfig {
     public static int nutritionPerDay() { return get(NUTRITION_PER_DAY); }
     public static int foodReserveDays() { return get(FOOD_RESERVE_DAYS); }
     public static int lowFoodDays() { return get(LOW_FOOD_DAYS); }
+    public static int ticksPerBlock() { return get(TICKS_PER_BLOCK); }
+    public static int crew() { return get(CREW); }
     public static int maxPopulation() { return get(MAX_POPULATION); }
 }

@@ -41,11 +41,18 @@ class AssetIntegrityTest {
                 }
             }
         }
-        for (String p : new String[]{"no_town_hall", "no_warehouse", "homeless", "hungry", "no_food", "low_food", "warehouse_full"}) {
+        for (String p : new String[]{"no_town_hall", "no_warehouse", "homeless", "hungry", "no_food", "low_food", "warehouse_full", "no_builder", "no_material"}) {
             assertTrue(skLang.has("realms_civilization.problem." + p));
         }
         for (Migration.Status st : Migration.Status.values()) {
             assertTrue(json(ASSETS.resolve("lang/sk_sk.json")).has(st.translationKey()), "Chýba preklad " + st.translationKey());
+        }
+        for (var v : sk.realms.civilization.core.Material.values()) assertTrue(skLang.has(v.translationKey()), v.translationKey());
+        for (var v : sk.realms.civilization.core.Focus.values()) assertTrue(skLang.has(v.translationKey()), v.translationKey());
+        for (var v : sk.realms.civilization.core.Stock.Reason.values()) assertTrue(skLang.has(v.translationKey()), v.translationKey());
+        for (var v : sk.realms.civilization.core.Site.Status.values()) assertTrue(skLang.has(v.translationKey()), v.translationKey());
+        for (String k : new String[]{"house", "large_house", "builder", "warehouse", "town_hall"}) {
+            assertTrue(skLang.has("realms_civilization.building." + k) && skLang.has("realms_civilization.about." + k), k);
         }
         for (Role r : Role.values()) {
             assertTrue(json(ASSETS.resolve("lang/sk_sk.json")).has(r.translationKey(true)) && json(ASSETS.resolve("lang/sk_sk.json")).has(r.translationKey(false)));
@@ -54,14 +61,13 @@ class AssetIntegrityTest {
 
     @Test
     void modelsAndTexturesExist() {
-        for (String b : new String[]{"town_hall", "warehouse"}) {
+        for (String b : new String[]{"town_hall", "warehouse", "drafting_table", "storage_shelf", "home_book"}) {
             assertTrue(Files.isRegularFile(ASSETS.resolve("blockstates/" + b + ".json")));
             assertTrue(Files.isRegularFile(ASSETS.resolve("models/block/" + b + ".json")));
             assertTrue(Files.isRegularFile(ASSETS.resolve("textures/block/" + b + ".png")));
             assertTrue(Files.isRegularFile(ASSETS.resolve("items/" + b + ".json")));
         }
         assertTrue(Files.isRegularFile(ASSETS.resolve("textures/item/chronicle.png")));
-        assertTrue(Files.isRegularFile(ASSETS.resolve("textures/gui/town_hall.png")));
         for (int i = 0; i < CivilizationService.SKINS; i++) {
             assertTrue(Files.isRegularFile(ASSETS.resolve("textures/entity/citizen/citizen_" + i + ".png")), "Chýba textúra obyvateľa " + i);
         }
@@ -70,7 +76,7 @@ class AssetIntegrityTest {
     /** Prvky modelov musia byť v povolenom rozsahu −16..32 (inak sa model nenačíta). */
     @Test
     void modelElementsWithinBounds() throws IOException {
-        for (String b : new String[]{"town_hall", "warehouse"}) {
+        for (String b : new String[]{"town_hall", "warehouse", "drafting_table", "storage_shelf", "home_book"}) {
             for (var el : json(ASSETS.resolve("models/block/" + b + ".json")).getAsJsonArray("elements")) {
                 for (String k : new String[]{"from", "to"}) {
                     for (var v : el.getAsJsonObject().getAsJsonArray(k)) {

@@ -3,6 +3,7 @@ package sk.realms.civilization.core;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +22,14 @@ public final class CivilizationState {
             Codec.INT.fieldOf("schema").forGetter(s -> SCHEMA),
             Codec.LONG.fieldOf("last_day").forGetter(s -> s.lastProcessedDay),
             Settlement.CODEC.listOf().fieldOf("settlements").forGetter(s -> List.copyOf(s.settlements.values())),
-            Citizen.CODEC.listOf().fieldOf("citizens").forGetter(s -> List.copyOf(s.citizens.values()))
-    ).apply(i, (schema, day, settlements, citizens) -> {
+            Citizen.CODEC.listOf().fieldOf("citizens").forGetter(s -> List.copyOf(s.citizens.values())),
+            Site.CODEC.listOf().optionalFieldOf("sites", List.of()).forGetter(s -> List.copyOf(s.sites))
+    ).apply(i, (schema, day, settlements, citizens, sites) -> {
         CivilizationState s = new CivilizationState();
         s.lastProcessedDay = day;
         settlements.forEach(x -> s.settlements.put(x.id(), x));
         citizens.forEach(c -> s.citizens.put(c.id(), c));
+        s.sites.addAll(sites);
         s.repair();
         return s;
     }));
@@ -34,6 +37,26 @@ public final class CivilizationState {
     private final Map<UUID, Settlement> settlements = new LinkedHashMap<>();
     private final Map<UUID, Citizen> citizens = new LinkedHashMap<>();
     private long lastProcessedDay = -1;
+    /** Stavby všetkých osád; poradie rozostavaných v rámci osady určuje hráč. */
+    private final List<Site> sites = new ArrayList<>();
+
+    public List<Site> sites() { return sites; }
+
+    public List<Site> sitesOf(UUID settlement) { return sites.stream().filter(s -> s.settlement().equals(settlement)).toList(); }
+
+    public Site site(UUID id) {
+        for (Site s : sites) if (s.id().equals(id)) return s;
+        return null;
+    }
+
+    /** Posunie rozostavanú stavbu v poradí osady o jedno miesto. */
+    public boolean moveSite(Site site, int by) {
+        List<Site> queue = sites.stream().filter(s -> s.settlement().equals(site.settlement()) && !s.done()).toList();
+        int at = queue.indexOf(site), to = at + by;
+        if (at < 0 || to < 0 || to >= queue.size()) return false;
+        Collections.swap(sites, sites.indexOf(site), sites.indexOf(queue.get(to)));
+        return true;
+    }
 
     public long lastProcessedDay() { return lastProcessedDay; }
     public void setLastProcessedDay(long day) { this.lastProcessedDay = day; }
@@ -75,11 +98,13 @@ public final class CivilizationState {
     public void removeSettlement(UUID id) {
         Settlement s = settlements.remove(id);
         if (s != null) s.citizens().forEach(citizens::remove);
+        sites.removeIf(x -> x.settlement().equals(id));
     }
 
     /** Opraví nekonzistencie po načítaní (obyvateľ bez osady, dvojité záznamy v zozname). */
     private void repair() {
         citizens.values().removeIf(c -> !settlements.containsKey(c.settlement()));
+        sites.removeIf(p -> !settlements.containsKey(p.settlement()));
         for (Settlement s : settlements.values()) {
             List<UUID> unique = s.citizens().stream().distinct().filter(id -> {
                 Citizen c = citizens.get(id);

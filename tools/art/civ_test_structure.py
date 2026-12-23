@@ -1,6 +1,7 @@
 """Testovacia plocha pre GameTesty Civilization: 9×4×9 (kamenná podlaha, nad ňou vzduch), DataVersion 4790 (MC 26.1.2).
 
-Použitie: python3 -I tools/art/civ_test_structure.py <výstup.nbt>
+Použitie: python3 -I tools/art/civ_test_structure.py <výstup.nbt> [šírka výška hĺbka vrstvy_kameňa]
+Veľká plocha na všetky plány (plot_big): 49 10 49 9
 """
 import gzip
 import struct
@@ -34,14 +35,13 @@ def int_payload(v):
     return struct.pack(">i", v)
 
 
-def main(out):
-    sx, sy, sz = 9, 4, 9
+def main(out, sx=9, sy=4, sz=9, ground=1):
     blocks = []
     for y in range(sy):
         for z in range(sz):
             for x in range(sx):
                 pos = t_list("pos", TAG_INT, [int_payload(x), int_payload(y), int_payload(z)])
-                blocks.append(compound_payload(pos, t_int("state", 0 if y == 0 else 1)))
+                blocks.append(compound_payload(pos, t_int("state", 0 if y < ground else 1)))
     palette = [compound_payload(t_str("Name", "minecraft:stone")), compound_payload(t_str("Name", "minecraft:air"))]
     root = bytes([TAG_COMPOUND]) + name("") + compound_payload(
         t_int("DataVersion", 4790),
@@ -55,4 +55,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], *map(int, sys.argv[2:]))
