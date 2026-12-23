@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " I ",
+    "PPP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:saw_bench"
+  }
+}

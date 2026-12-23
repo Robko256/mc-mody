@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.FileUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
@@ -62,6 +63,7 @@ import sk.realms.civilization.core.Names;
 import sk.realms.civilization.core.People;
 import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.MigrationMode;
+import sk.realms.civilization.core.Priority;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
@@ -158,6 +160,9 @@ public final class ReviewCapture {
         // rodiny = škola, ošetrovňa a cintorín do katalógu a život ľudí (C4), ludia = to isté bez katalógu.
         if (scene.equals("rodiny")) catalogScript(b -> b.kind() == Blueprint.Kind.SCHOOL || b.kind() == Blueprint.Kind.INFIRMARY || b.kind() == Blueprint.Kind.CEMETERY);
         if (scene.equals("rodiny") || scene.equals("ludia")) familyScript();
+        // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
+        if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
+        if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
         finish();
     }
 
@@ -722,6 +727,177 @@ public final class ReviewCapture {
         close();
     }
 
+    // ---------------------------------------------------------------- remeslá a kuriéri (C5)
+
+    private void craftScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            CivilizationState state = CivilizationService.state(srv);
+            Job[] jobs = {Job.CARPENTER, Job.SMITH, Job.MASON, Job.BAKER, Job.MINER, Job.COURIER};
+            List<Citizen> row = new ArrayList<>();
+            for (int i = 0; i < jobs.length; i++) {
+                Site x = new Site(UUID.randomUUID(), s.id(), Blueprint.of(Focus.CAPITAL, Blueprint.Kind.of(jobs[i])).id(), new BlockPos(3000 + i * 60, -60, 3000), Direction.SOUTH);
+                x.setState(Site.State.DONE);
+                state.sites().add(x);
+                for (int k = 0; k < 2; k++) {
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    c.setJob(jobs[i]);
+                    c.setWork(x.id());
+                    c.setChosen(true);
+                    row.add(c);
+                }
+            }
+            rad(srv, row, -6.6, 9, 1.2);
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        command("gamemode spectator @a");
+        look(new Vec3(0, -58.2, 15.2), new Vec3(0, -58.9, 9));
+        waitTicks(40);
+        shot("svet/remeselnici", "Tesári, kováči, kamenári, pekári, baníci a kuriéri", "world", null, null);
+        server(srv -> {
+            CivilizationState state = CivilizationService.state(srv);
+            Settlement s = osada(srv);
+            state.sites().removeIf(x -> x.origin().getX() > 2000);
+            for (Citizen c : List.copyOf(state.citizensOf(s))) if (c.role() != Role.FOUNDER) {
+                if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof Entity e) e.discard();
+                state.removeCitizen(c.id());
+            }
+        });
+        String[] plans = {"capital_town_hall", "capital_smithy", "capital_sawmill", "capital_bakery", "capital_masonry", "capital_house", "capital_warehouse", "capital_mine"};
+        BlockPos[] pins = {new BlockPos(0, -60, -10), new BlockPos(20, -60, 2), new BlockPos(-20, -60, 2), new BlockPos(-22, -60, 28), new BlockPos(20, -60, 28), new BlockPos(0, -60, 30), new BlockPos(-22, -60, -22), new BlockPos(24, -60, -22)};
+        Direction[] sides = {Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.EAST, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.WEST};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), 1_000_000, Stock.Reason.PLAYER, 1);
+            sklad(s, Items.OAK_LOG, 700);
+            sklad(s, Items.COAL, 200);
+            sklad(s, Items.WHEAT, 900);
+            sklad(s, Items.WHITE_WOOL, 40);
+            sklad(s, Items.IRON_INGOT, 40);
+            sklad(s, Items.BREAD, 60);
+            for (int i = 0; i < 24; i++) clovek(srv, i % 2 == 0, Look.random(new java.util.Random(i), i % 2 == 0), 20 + i);
+            s.setAutoJobs(true);
+            stavba(srv, "capital_warehouse").workplace().wanted = 3;
+            stavba(srv, "capital_smithy").workplace().priority = Priority.HIGH;
+            stavba(srv, "capital_mine").workplace().priority = Priority.CRITICAL;
+            CivilizationService.rescan(srv.overworld(), s);
+        });
+        work(260, 3000);
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (Site x : CivilizationService.state(srv).sitesOf(s.id())) sk.realms.civilization.world.SupplyService.release(s, x, 1);
+            for (var e : java.util.Map.of("capital_smithy", Items.IRON_INGOT, "capital_masonry", Items.STONE_BRICKS, "capital_sawmill", Items.OAK_PLANKS).entrySet())
+                stavba(srv, e.getKey()).workplace().outbox.add(new sk.realms.civilization.core.Workplace.Parcel(new ItemStackTemplate(e.getValue()), 60, Stock.Reason.CRAFTED));
+        });
+        waitTicks(25);
+        bodies();
+        waitTicks(200);
+        inside("capital_sawmill", CivContent.SAW_BENCH.get(), "pila", "Píla");
+        inside("capital_smithy", CivContent.FORGE.get(), "kovacna", "Kováčňa");
+        inside("capital_masonry", CivContent.MASON_BENCH.get(), "kamenarstvo", "Kamenárstvo");
+        inside("capital_bakery", CivContent.BREAD_OVEN.get(), "pekaren", "Pekáreň s pecou na chlieb");
+        inside("capital_mine", CivContent.ORE_BOARD.get(), "bana", "Kancelária bane");
+        server(srv -> {
+            Settlement s = osada(srv);
+            var store = stavba(srv, "capital_warehouse").workplace();
+            long now = srv.overworld().getGameTime();
+            var from = stavba(srv, "capital_smithy");
+            store.shipments.clear();
+            Item[] load = {Items.IRON_INGOT, Items.BREAD, Items.OAK_PLANKS};
+            for (int i = 0; i < store.staff.size(); i++) {
+                Citizen c = store.staff.get(i);
+                store.shipments.add(new sk.realms.civilization.core.Shipment(c.id(), from.id(), new ItemStackTemplate(load[i % 3]), 32, Stock.Reason.CRAFTED, now - 2000, now + 1200));
+                if (telo(srv, c) instanceof Entity e) e.snapTo(1.5 + i * 1.8, -60, 5.5 + i * .8, 90, 0);
+            }
+            WorkService.second(srv.overworld(), s, 3000, now);
+        });
+        waitTicks(50);
+        server(srv -> {
+            Citizen c = stavba(srv, "capital_warehouse").workplace().staff.getFirst();
+            Vec3 at = telo(srv, c).position(), way = Vec3.directionFromRotation(0, telo(srv, c).getYRot());
+            Vec3 eye = at.add(way.scale(4.2)).add(0, 2, 0);
+            // Prvý uhol, z ktorého kuriéra nezakrýva lampa ani strom.
+            for (int k = 0; k < 12; k++) {
+                Vec3 e = at.add(way.yRot((k % 2 == 0 ? 1 : -1) * (.35F + k / 2 * .3F)).scale(4)).add(0, 1.9, 0);
+                boolean clear = true;
+                for (double y : new double[]{.3, 1, 1.8}) for (double side : new double[]{-.4, .4}) clear &= srv.overworld().clip(new net.minecraft.world.level.ClipContext(e, at.add(side, y, -side),
+                        net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, telo(srv, c))).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+                if (!clear) continue;
+                eye = e;
+                break;
+            }
+            if (telo(srv, c) instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+            lookNow(srv, eye, at.add(0, 1, 0));
+        });
+        waitTicks(12);
+        shot("svet/kurieri", "Kuriér na ulici mesta", "world", null, null);
+        look(new Vec3(4, -26, 24), new Vec3(30, -58, -22));
+        waitTicks(60);
+        shot("svet/bana", "Baňa", "world", null, null);
+        look(new Vec3(4, -18, 58), new Vec3(1, -60, 10));
+        waitTicks(60);
+        shot("svet/remesla_mesto", "Mesto s dielňami a baňou", "world", null, null);
+
+        command("gamemode creative @a");
+        desk("capital_smithy", CivContent.FORGE.get(), Place.WORK);
+        guiShot("c5_kovacna", "Kováčňa: ľudia, výroba a tovar na odvoz");
+        tab(CivScreen.Tab.GOODS);
+        client("sekera", mc -> ((CivScreen) mc.screen).showGood(3));
+        waitTicks(5);
+        guiShot("c5_vyroba", "Výroba kováčne: zásoba, cieľ a suroviny");
+        close();
+        desk("capital_mine", CivContent.ORE_BOARD.get(), Place.WORK);
+        tab(CivScreen.Tab.GOODS);
+        client("železo", mc -> ((CivScreen) mc.screen).showGood(2));
+        waitTicks(5);
+        guiShot("c5_bana", "Baňa: kvalita ložiska, denná hranica a ďalšia štôlňa");
+        close();
+        desk("capital_warehouse", CivContent.WAREHOUSE.get(), Place.STORE);
+        tab(CivScreen.Tab.SUPPLY);
+        guiShot("c5_zasobovanie", "Zásobovanie: dôležitosť pracovísk a zásielky na ceste");
+        close();
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.WORK);
+        showWork(Blueprint.Kind.SAWMILL, -1);
+        guiShot("c5_praca", "Práca: všetky pracoviská");
+        tab(CivScreen.Tab.CITIZENS);
+        show(null, Blueprint.Kind.SAWMILL, 6);
+        guiShot("c5_obyvatel", "Obyvateľ");
+        client("výber práce", mc -> ((CivScreen) mc.screen).showJobs());
+        waitTicks(5);
+        guiShot("c5_povolania", "Výber práce");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.SMITHY, 0);
+        guiShot("c5_katalog", "Katalóg s dielňami a baňou");
+        close();
+
+        String[] ids = {"saw_bench", "forge", "mason_bench", "bread_oven", "ore_board"}, names = {"Pílový stôl", "Kováčska vyhňa", "Kamenársky stôl", "Pec na chlieb", "Banská tabuľa"};
+        command("tp @a 300 -58 6 180 20", "gamemode spectator @a");
+        waitTicks(60);
+        for (int i = 0; i < ids.length; i++) {
+            int x = 300 + i * 8;
+            command("setblock " + x + " -60 0 " + RealmsCivilization.MODID + ":" + ids[i] + "[facing=south]");
+            look(new Vec3(x + 1.9, -58.2, 2.5), new Vec3(x + .5, -59.3, .5));
+            waitTicks(25);
+            shot("block/" + ids[i], names[i], "world", ids[i], null);
+        }
+    }
+
     // ---------------------------------------------------------------- práca a jedlo (C3)
 
     private static Zone pozemok(MinecraftServer srv, String plan, ZoneUse use, int x0, int z0, int x1, int z1) {
@@ -922,14 +1098,20 @@ public final class ReviewCapture {
         server(srv -> {
             BlockPos at = find(srv, plan, block);
             Vec3 best = Vec3.atCenterOf(at.above(2)), target = Vec3.atCenterOf(at);
-            for (Direction d : Direction.Plane.HORIZONTAL) for (double side : new double[]{0, .5, -.5}) {
+            for (Direction d : Direction.Plane.HORIZONTAL) for (double side : new double[]{0, .25, -.25, .5, -.5, .8, -.8}) {
                 Vec3 dir = d.getUnitVec3().add(d.getClockWise().getUnitVec3().scale(side)).normalize();
                 Vec3 far = null;
                 for (double r = 1; r < 6; r += .25) {
                     Vec3 p = target.add(dir.scale(r)).add(0, 1.35, 0);
                     BlockPos q = BlockPos.containing(p);
-                    if (!srv.overworld().getBlockState(q).getCollisionShape(srv.overworld(), q).isEmpty()) break;
-                    far = target.add(dir.scale(r - .3)).add(0, 1.35, 0);
+                    if (!srv.overworld().getBlockState(q).getCollisionShape(srv.overworld(), q).isEmpty()) {
+                        // Hneď pri pulte býva nábytok, za ním je miestnosť; stena siaha až po strop.
+                        if (r < 2 && srv.overworld().getBlockState(q.above()).getCollisionShape(srv.overworld(), q.above()).isEmpty()) continue;
+                        break;
+                    }
+                    Vec3 eye = target.add(dir.scale(r - .3)).add(0, 1.35, 0);
+                    // Pult musí byť z miesta kamery naozaj vidieť.
+                    if (r >= 1.8 && srv.overworld().clip(new net.minecraft.world.level.ClipContext(eye, target.add(0, .3, 0), net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player(srv))).getBlockPos().equals(at)) far = eye;
                 }
                 if (far != null && far.distanceTo(target) > best.distanceTo(target)) best = far;
             }

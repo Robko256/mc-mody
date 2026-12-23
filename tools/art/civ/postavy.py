@@ -421,6 +421,42 @@ def jobs():
         headwear(l, "cap", cap, 4)
         l.wrap("cap", trim, 1, 2)
         l.save("job_" + name)
+    # C5: remeselníci, baník a kuriér. Zástera, čapica a pás s náradím; kuriér má krošňu na chrbte.
+    for name, front, cap, trim in (("carpenter", (150, 112, 66), (96, 118, 70), (214, 178, 116)), ("smith", (70, 54, 46), (52, 50, 54), (150, 153, 160)), ("mason", (176, 170, 158), (120, 116, 108), (222, 218, 208)), ("baker", (240, 234, 220), (244, 242, 234), (202, 142, 72))):
+        l = Layer(name)
+        apron(l, front)
+        headwear(l, "cap", cap)
+        l.wrap("cap", trim, 1, 2)
+        l.wrap("jacket", (78, 50, 30), 8, 9)
+        for x in (1, 3, 6):
+            l.px("jacket", "front", x, 9, trim)
+        l.save("job_" + name)
+    l = Layer("miner")                                               # žltá prilba s lampou, tmavá vesta
+    for s in SIDES:
+        l.fill("jacket", s, (74, 72, 76), 0, 0, rect("jacket", s)[2], 10)
+    for y in range(8):
+        for x in (1, 6):
+            l.px("jacket", "front", x, y, (214, 168, 62), 5)
+            l.px("jacket", "back", x, y, (214, 168, 62), 5)
+    l.wrap("jacket", (78, 50, 30), 8, 10)
+    headwear(l, "cap", (216, 170, 58))
+    l.wrap("cap", (176, 132, 40), 2, 3)
+    for x in (3, 4):
+        for y in (0, 1):
+            l.px("cap", "front", x, y, (255, 240, 180), 3)
+    l.save("job_miner")
+    l = Layer("courier")                                             # modrá vesta, popruhy a krošňa
+    for s in SIDES:
+        l.fill("jacket", s, (52, 78, 118), 0, 0, rect("jacket", s)[2], 9)
+    for y in range(9):
+        for x in (1, 6):
+            l.px("jacket", "front", x, y, (134, 92, 54), 6)
+    for y in range(1, 9):
+        for x in range(8):
+            l.px("jacket", "back", x, y, (164, 122, 72) if y % 3 else (112, 78, 44), 8)
+    headwear(l, "cap", (44, 66, 102))
+    l.wrap("cap", (212, 170, 72), 1, 2)
+    l.save("job_courier")
 
 
 def main():

@@ -16,6 +16,8 @@
     "realms_civilization:path_post",
     "realms_civilization:street_bench",
     "realms_civilization:teacher_desk",
-    "realms_civilization:medicine_cabinet"
+    "realms_civilization:medicine_cabinet",
+    "realms_civilization:saw_bench",
+    "realms_civilization:ore_board"
   ]
 }

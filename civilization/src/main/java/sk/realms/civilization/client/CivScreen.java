@@ -40,6 +40,8 @@ import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
+import sk.realms.civilization.core.Priority;
+import sk.realms.civilization.core.Recipe;
 import sk.realms.civilization.core.Workplace;
 import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
@@ -47,6 +49,7 @@ import sk.realms.civilization.menu.CivMenu;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
+import sk.realms.civilization.world.WorkService;
 import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
@@ -57,9 +60,9 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY }
 
-    private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19;
+    private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19, GOOD_H = 18;
     private static final int[] TAKE = {1, 16, 64};
 
     private boolean built;
@@ -74,6 +77,9 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private @Nullable Tab sub;
     private @Nullable UUID work, zone, guest, road;
     private ZoneUse use = ZoneUse.WHEAT;
+    /** Vybraný výrobok dielne a výber práce obyvateľa. */
+    private @Nullable Recipe recipe;
+    private boolean picking;
     private String search = "";
     private final TerritoryMap map = new TerritoryMap();
     /** Ťahaný pozemok: začiatok a koniec v blokoch. */
@@ -95,13 +101,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private List<Tab> tabList() {
         return switch (place()) {
             case BUILDER -> List.of(Tab.SITES, Tab.CATALOG, Tab.ROADS);
-            case STORE -> List.of(Tab.STORE, Tab.MOVES);
+            case STORE -> List.of(Tab.STORE, Tab.MOVES, Tab.SUPPLY);
             case HOME -> List.of(Tab.HOME);
             case MEMORIAL -> List.of(Tab.MEMORIAL);
             case WORK -> {
                 CivSnapshot.SiteLine x = hereLine(menu.snapshot());
                 Blueprint b = x == null ? null : Blueprint.get(x.plan());
-                yield b != null && b.kind().land() ? List.of(Tab.WORK, Tab.LAND) : List.of(Tab.WORK);
+                yield b != null && b.kind().land() ? List.of(Tab.WORK, Tab.LAND) : b != null && b.kind().workshop() ? List.of(Tab.WORK, Tab.GOODS) : List.of(Tab.WORK);
             }
             case TAVERN -> List.of(Tab.GUESTS, Tab.WORK);
             default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.WORK, Tab.SITES, Tab.STORE);
@@ -138,6 +144,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private void page(@Nullable Tab t) {
         sub = t;
+        picking = false;
         scroll = 0;
         drag = null;
         rebuildWidgets();
@@ -191,6 +198,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     protected void beforeTabChange(int from, int to) {
         scroll = 0;
         confirm = false;
+        picking = false;
         sub = null;
         drag = null;
     }
@@ -272,7 +280,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private String workShape(CivSnapshot s) {
         CivSnapshot.WorkLine w = work(s);
         CivSnapshot.GuestLine v = guest(s);
-        return (w == null ? "" : w.id().toString() + w.wanted() + w.drink()) + s.works().size() + "|" + s.zones().size() + (zone(s) == null) + "|" + s.roadStyle() + s.roads().size() + (road(s) == null) + "|" + (v == null ? "" : v.id().toString() + (v.have() >= v.count()));
+        return (w == null ? "" : w.id().toString() + w.wanted() + w.drink() + w.craft().priority() + w.craft().level() + (w.craft().digging() > 0) + (current() == Tab.GOODS ? s.materials().hashCode() : "")) + s.works().size() + "|" + s.zones().size() + (zone(s) == null) + "|" + s.roadStyle() + s.roads().size() + (road(s) == null) + "|" + (v == null ? "" : v.id().toString() + (v.have() >= v.count()));
     }
 
     /** Pre scenár snímok: vyberie pracovisko podľa druhu a pozemok na ňom. */
@@ -281,6 +289,38 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (CivSnapshot.WorkLine w : s.works()) if (plan(s, w.id()) != null && plan(s, w.id()).kind() == kind) work = w.id();
         List<CivSnapshot.ZoneLine> own = s.zones().stream().filter(z -> z.site().equals(work)).toList();
         zone = zoneRow < 0 || zoneRow >= own.size() ? null : own.get(zoneRow).id();
+        rebuildWidgets();
+    }
+
+    private CivSnapshot.@Nullable SiteLine line(CivSnapshot s, UUID id) {
+        for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(id)) return x;
+        return null;
+    }
+
+    /** Výrobky vybranej dielne. */
+    private List<Recipe> goods(CivSnapshot s) {
+        CivSnapshot.WorkLine w = work(s);
+        Blueprint b = w == null ? null : plan(s, w.id());
+        return b == null || !b.kind().workshop() ? List.of() : Recipe.of(b.kind().job());
+    }
+
+    private @Nullable Recipe recipe(CivSnapshot s) {
+        List<Recipe> all = goods(s);
+        return all.contains(recipe) ? recipe : all.isEmpty() ? null : all.getFirst();
+    }
+
+    /** O koľko mení cieľ jedno kliknutie. */
+    private static int step(Recipe r) { return r.target >= 64 ? 32 : r.target >= 16 ? 8 : 2; }
+
+    /** Pre scenár snímok: vyberie výrobok a otvorí výber práce obyvateľa. */
+    public void showGood(int row) {
+        List<Recipe> all = goods(menu.snapshot());
+        recipe = all.isEmpty() ? null : all.get(Math.min(row, all.size() - 1));
+        rebuildWidgets();
+    }
+
+    public void showJobs() {
+        picking = true;
         rebuildWidgets();
     }
 
@@ -355,16 +395,23 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     page(Tab.FAMILY);
                 });
                 if (!own || c == null || c.age() < Citizen.ADULT) return;
-                for (int i = 0; i <= Job.values().length; i++) {
-                    Job j = i < Job.values().length ? Job.values()[i] : null;
-                    int x = Ui.RX0 + i % 3 * 59, y = 146 + i / 3 * 17;
-                    if (j == null) {
-                        button(x, y, 57, 15, Component.translatable("realms_civilization.job.auto"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.AUTO, c.id(), 0, "")).selected(!c.chosen());
-                        continue;
-                    }
+                if (!picking) {
+                    button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.job.change"), UiButton.Kind.PRIMARY, () -> {
+                        citizen = c.id();
+                        picking = true;
+                        rebuildWidgets();
+                    });
+                    return;
+                }
+                button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> {
+                    picking = false;
+                    rebuildWidgets();
+                });
+                button(Ui.RX0, 58, 176, 15, Component.translatable("realms_civilization.job.auto_long"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.AUTO, c.id(), 0, "")).selected(!c.chosen());
+                for (Job j : Job.values()) {
                     Blueprint.Kind where = Blueprint.Kind.of(j);
-                    button(x, y, 57, 15, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key()), UiButton.Kind.SECONDARY,
-                            () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.job() == j.ordinal())
+                    button(Ui.RX0 + j.ordinal() % 2 * 89, 78 + j.ordinal() / 2 * 17, 87, 15, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key()), UiButton.Kind.SECONDARY,
+                            () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.chosen() && c.job() == j.ordinal())
                             .active = where == null || s.works().stream().anyMatch(w -> plan(s, w.id()) != null && plan(s, w.id()).kind() == where);
                 }
             }
@@ -376,6 +423,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     work = w.id();
                     page(Tab.LAND);
                 });
+                if (!tabList().contains(Tab.SUPPLY) && place() != Place.WORK && place() != Place.TAVERN) button(Ui.LX0, 193, 176, 15, Component.translatable("realms_civilization.supply.open"), UiButton.Kind.SECONDARY, () -> page(Tab.SUPPLY));
+                if (b.kind().workshop() && !tabList().contains(Tab.GOODS)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.goods.open"), UiButton.Kind.PRIMARY, () -> {
+                    work = w.id();
+                    page(Tab.GOODS);
+                });
+                if (b.kind() == Blueprint.Kind.WAREHOUSE) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.supply.trips"), UiButton.Kind.PRIMARY, () -> page(Tab.SUPPLY));
                 if (b.kind() == Blueprint.Kind.TAVERN && !tabList().contains(Tab.GUESTS)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.work.guests"), UiButton.Kind.PRIMARY, () -> page(Tab.GUESTS));
                 if (!own) return;
                 int seats = b.kind().seats();
@@ -412,6 +465,27 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     confirm = !confirm;
                     rebuildWidgets();
                 });
+            }
+            case GOODS -> {
+                CivSnapshot.WorkLine w = work(s);
+                Recipe r = recipe(s);
+                if (sub != null) button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
+                if (!own || w == null || r == null) return;
+                int step = step(r);
+                button(Ui.RX0, 156, 42, 15, Component.literal("− " + step), UiButton.Kind.SECONDARY, () -> goal(w.id(), r, -step));
+                button(Ui.RX0 + 44, 156, 42, 15, Component.literal("+ " + step), UiButton.Kind.SECONDARY, () -> goal(w.id(), r, step));
+                button(Ui.RX0 + 88, 156, 42, 15, Component.translatable("realms_civilization.goods.off"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.GOAL, w.id(), 0, r.name()));
+                button(Ui.RX0 + 132, 156, 44, 15, Component.translatable("realms_civilization.goods.default"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.GOAL, w.id(), -1, r.name()));
+                if (r.job == Job.MINER) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable(w.craft().level() >= WorkService.MAX_LEVEL ? "realms_civilization.mine.deepest" : "realms_civilization.mine.deepen"), UiButton.Kind.PRIMARY,
+                        () -> send(CivAction.Kind.DEEPEN, w.id(), 0, "")).active = w.craft().digging() == 0 && w.craft().level() < WorkService.MAX_LEVEL
+                        && WorkService.digCost(w.craft().level()).entrySet().stream().allMatch(e -> s.materials().get(e.getKey().ordinal()) >= e.getValue());
+            }
+            case SUPPLY -> {
+                CivSnapshot.WorkLine w = work(s);
+                if (sub != null) button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
+                if (!own || w == null) return;
+                for (Priority p : Priority.values()) button(Ui.RX0 + p.ordinal() % 2 * 89, 66 + p.ordinal() / 2 * 17, 87, 15, Component.translatable(p.translationKey()), UiButton.Kind.SECONDARY,
+                        () -> send(CivAction.Kind.PRIORITY, w.id(), p.ordinal(), "")).selected(w.craft().priority() == p.ordinal());
             }
             case FAMILY, EVENTS -> button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
             case GUESTS -> {
@@ -476,7 +550,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     }).selected(f == now);
                 }
                 for (Blueprint.Kind k : Blueprint.Kind.values()) {
-                    button(Ui.LX0 + k.ordinal() % 3 * 59, 117 + k.ordinal() / 3 * 17, 57, 15, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + k.ordinal() % 3 * 59, 117 + k.ordinal() / 3 * 14, 57, 13, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         kind = k;
                         rebuildWidgets();
                     }).selected(k == kind);
@@ -516,7 +590,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private int listSize(CivSnapshot s) {
         return switch (current()) {
             case CITIZENS -> found(s).size();
-            case WORK -> s.works().size();
+            case WORK, SUPPLY -> s.works().size();
             case GUESTS -> s.guests().size();
             case HOME -> residents(s).size();
             case SITES -> s.sites().size();
@@ -594,10 +668,16 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     return true;
                 }
             }
+            if (current() == Tab.GOODS && y / GOOD_H < goods(s).size()) {
+                recipe = goods(s).get(y / GOOD_H);
+                rebuildWidgets();
+                return true;
+            }
             y -= listTop() - Ui.TOP;
             int row = scroll + y / ROW_H;
             if (y >= 0 && y < page() * ROW_H && row < listSize(s)) {
                 if (current() == Tab.CITIZENS) citizen = found(s).get(row).id();
+                else if (current() == Tab.SUPPLY) work = s.works().get(row).id();
                 else if (current() == Tab.WORK) work = s.works().get(row).id();
                 else if (current() == Tab.GUESTS) guest = s.guests().get(row).id();
                 else if (current() == Tab.SITES) site = s.sites().get(row).id();
@@ -639,6 +719,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return true;
     }
 
+    /** Zmení cieľovú zásobu výrobku. */
+    private void goal(UUID place, Recipe r, int by) {
+        CivSnapshot s = menu.snapshot();
+        CivSnapshot.WorkLine w = work(s);
+        int i = goods(s).indexOf(r);
+        if (w != null && i >= 0) send(CivAction.Kind.GOAL, place, Math.max(0, Math.min(CivMenu.MAX_GOAL, w.craft().goods().get(i * 3) + by)), r.name());
+    }
+
     private void addZone(UUID place, ZoneUse u, int[] d) { send(CivAction.Kind.ZONE_ADD, place, 0, u.ordinal() + " " + d[0] + " " + d[1] + " " + d[2] + " " + d[3]); }
 
     @Override
@@ -668,16 +756,21 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot s = menu.snapshot();
         if (s == null) return;
         Tab t = current();
-        if (t == Tab.CITIZENS || t == Tab.SITES || t == Tab.HOME || t == Tab.WORK || t == Tab.GUESTS) {
+        if (t == Tab.CITIZENS || t == Tab.SITES || t == Tab.HOME || t == Tab.WORK || t == Tab.SUPPLY || t == Tab.GUESTS) {
             int n = listSize(s);
             for (int i = 0; i < page() && scroll + i < n; i++) {
                 int y = listTop() - 2 + i * ROW_H;
-                boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || t == Tab.WORK && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
+                boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || (t == Tab.WORK || t == Tab.SUPPLY) && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
                 if (on) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
                 else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
             }
         }
         if (t == Tab.STORE) grid(g, s);
+        if (t == Tab.GOODS) for (int i = 0; i < goods(s).size(); i++) {
+            int y = Ui.TOP - 2 + i * GOOD_H;
+            if (goods(s).get(i) == recipe(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, 0x14704020);
+        }
         if (t == Tab.WORK && work(s) != null) {
             Blueprint b = plan(s, work(s).id());
             if (b != null) picture(g, b.focus(), b.kind());
@@ -739,6 +832,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case MOVES -> moves(g, s);
             case HOME -> home(g, s);
             case WORK -> works(g, s);
+            case GOODS -> goodsText(g, s);
+            case SUPPLY -> supply(g, s);
             case LAND -> landText(g, s);
             case ROADS -> roadText(g, s);
             case GUESTS -> guests(g, s);
@@ -801,7 +896,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
         people(g, found(s));
         CivSnapshot.CitizenLine c = citizen(s);
         if (c == null) return;
-        Ui.title(g, font, Component.literal(c.name()), Ui.RX0, Ui.RTOP, 176, Ui.INK);
+        Ui.title(g, font, Component.literal(c.name()), Ui.RX0, Ui.RTOP, picking ? 112 : 176, Ui.INK);
+        if (picking) {
+            row(g, "realms_civilization.citizen.job", tr(Job.values()[c.job()].translationKey(c.female())) + (c.job() > Job.BUILDER.ordinal() ? " " + c.skill() + " %" : ""), Ui.RX0, Ui.RX1, Ui.RTOP + 21, Ui.INK);
+            return;
+        }
         int y = Ui.RTOP + 22, x0 = Ui.RX0, x1 = Ui.RX1;
         row(g, "realms_civilization.citizen.age", tr("realms_civilization.citizen.years", c.age()) + (c.role() == Role.FOUNDER.ordinal() ? ", " + tr(Role.FOUNDER.translationKey(c.female())) : ""), x0, x1, y, Ui.INK);
         if (c.age() >= Citizen.ADULT) row(g, "realms_civilization.citizen.job", tr(Job.values()[c.job()].translationKey(c.female())) + (c.job() > Job.BUILDER.ordinal() ? " " + c.skill() + " %" : ""), x0, x1, y += 14, Ui.INK);
@@ -813,7 +912,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (c.age() < Citizen.ADULT) {
             row(g, "realms_civilization.citizen.schooling", c.life().schooling() + " %", x0, x1, y += 14, Ui.INK);
             Ui.wrap(g, font, Component.translatable("realms_civilization.citizen.child_note"), x0, 146, 176, SOFT, 3);
-        } else if (s.owner()) Ui.label(g, font, Component.translatable("realms_civilization.citizen.assign"), x0, 134, 176, SOFT);
+        }
     }
 
     // ------------------------------------------------------------------ rodina a udalosti
@@ -928,7 +1027,96 @@ public class CivScreen extends FramedScreen<CivMenu> {
         row(g, made, tr("realms_civilization.work.made_value", w.today(), w.yesterday()), Ui.RX0, Ui.RX1, 171, Ui.INK);
         if (b.kind().land()) row(g, "realms_civilization.work.zones", tr("realms_civilization.site.lives", s.zones().stream().filter(z -> z.site().equals(w.id())).count(), 4), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.BREWERY) row(g, "realms_civilization.work.vats", w.brewing() == 0 ? "0" : tr("realms_civilization.work.vats_value", w.brewing(), w.ready()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+        if (b.kind() != Blueprint.Kind.WAREHOUSE && b.kind().care() == 0 && b.kind() != Blueprint.Kind.TAVERN && !b.kind().land() && b.kind() != Blueprint.Kind.BREWERY)
+            row(g, "realms_civilization.supply.waiting", Integer.toString(w.craft().waiting()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+        if (b.kind() == Blueprint.Kind.WAREHOUSE) row(g, "realms_civilization.supply.trips", Long.toString(s.trips().stream().filter(x -> x.store().equals(w.id())).count()), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.TAVERN) row(g, "realms_civilization.stat.guests", Integer.toString(s.guests().size()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+    }
+
+    /** Výroba dielne: zásoba a cieľ každého výrobku, vpravo suroviny vybraného; pri bani kvalita ložiska a štôlne. */
+    private void goodsText(GuiGraphicsExtractor g, CivSnapshot s) {
+        CivSnapshot.WorkLine w = work(s);
+        Recipe chosen = recipe(s);
+        if (w == null || chosen == null) return;
+        List<Recipe> all = goods(s);
+        CivSnapshot.SiteLine site = line(s, w.id());
+        long seed = site == null ? 0 : site.at().asLong();
+        boolean mine = chosen.job == Job.MINER;
+        for (int i = 0; i < all.size(); i++) {
+            Recipe r = all.get(i);
+            int y = Ui.TOP - 1 + i * GOOD_H, goal = w.craft().goods().get(i * 3), have = w.craft().goods().get(i * 3 + 1);
+            boolean none = mine && Recipe.quality(r, seed) == 0;
+            g.item(new ItemStack(r.out), Ui.LX0, y);
+            String v = none ? tr("realms_civilization.mine.none") : goal == 0 ? tr("realms_civilization.goods.stopped") : compact(have) + " / " + compact(goal);
+            Ui.textRight(g, font, v, Ui.LX1, y + 4, none || goal == 0 ? SOFT : have >= goal ? Ui.GREEN : Ui.INK);
+            Ui.text(g, font, new ItemStack(r.out).getHoverName().getString(), Ui.LX0 + 20, y + 4, Ui.PAGE_W - 26 - Ui.width(font, v), none ? SOFT : Ui.INK);
+        }
+        int i = all.indexOf(chosen), goal = w.craft().goods().get(i * 3), have = w.craft().goods().get(i * 3 + 1);
+        Ui.title(g, font, new ItemStack(chosen.out).getHoverName(), Ui.RX0, Ui.RTOP, 112, Ui.INK);
+        int y = 50;
+        row(g, "realms_civilization.goods.have", Integer.toString(have), Ui.RX0, Ui.RX1, y, Ui.INK);
+        row(g, "realms_civilization.goods.goal", goal == 0 ? tr("realms_civilization.goods.stopped") : goal + " · " + percent(have, goal), Ui.RX0, Ui.RX1, y += 13, Ui.INK);
+        if (mine) {
+            int q = Recipe.quality(chosen, seed), limit = chosen.limit(seed, w.craft().level());
+            row(g, "realms_civilization.mine.quality", q + " %", Ui.RX0, Ui.RX1, y += 13, q == 0 ? Ui.RED : q >= 100 ? Ui.GREEN : Ui.INK);
+            row(g, "realms_civilization.mine.limit", Integer.toString(limit), Ui.RX0, Ui.RX1, y += 13, Ui.INK);
+            row(g, "realms_civilization.mine.used", percent(w.craft().goods().get(i * 3 + 2), limit), Ui.RX0, Ui.RX1, y += 13, Ui.INK);
+            row(g, "realms_civilization.mine.level", tr("realms_civilization.site.lives", w.craft().level(), WorkService.MAX_LEVEL), Ui.RX0, Ui.RX1, y += 13, Ui.INK);
+            if (w.craft().digging() > 0) {
+                int whole = 1500 * w.craft().level();
+                row(g, "realms_civilization.mine.digging", (whole - w.craft().digging()) * 100 / whole + " %", Ui.RX0, Ui.RX1, 182, Ui.INK);
+            } else if (w.craft().level() < WorkService.MAX_LEVEL) {
+                List<Integer> need = new ArrayList<>();
+                for (Material m : Material.values()) need.add(WorkService.digCost(w.craft().level()).getOrDefault(m, 0));
+                materials(g, need, s.materials(), 175);
+            }
+        } else {
+            Ui.label(g, font, Component.translatable("realms_civilization.goods.recipe", chosen.yield), Ui.RX0, y += 16, 176, SOFT);
+            int x = Ui.RX0;
+            y += 12;
+            for (Recipe.Input in : chosen.inputs) {
+                g.item(new ItemStack(in.icon()), x, y);
+                Ui.text(g, font, in.count() + "×", x + 18, y + 4, 24, Ui.INK);
+                x += 46;
+            }
+            if (chosen.fuel) Ui.wrap(g, font, Component.translatable("realms_civilization.goods.fuel"), Ui.RX0, y + 21, 176, SOFT, 2);
+        }
+        Ui.label(g, font, Component.translatable("realms_civilization.goods.change"), Ui.RX0, 145, 176, SOFT);
+        if (!mine) Ui.wrap(g, font, Component.translatable("realms_civilization.goods.about"), Ui.RX0, 178, 176, SOFT, 3);
+    }
+
+    /** Zásobovanie: dôležitosť pracovísk, tovar čakajúci na odvoz a kuriéri na ceste. */
+    private void supply(GuiGraphicsExtractor g, CivSnapshot s) {
+        if (s.works().isEmpty()) {
+            Ui.wrap(g, font, Component.translatable("realms_civilization.work.empty"), Ui.LX0, Ui.TOP, Ui.PAGE_W, SOFT, 6);
+            return;
+        }
+        for (int i = 0; i < ROWS && scroll + i < s.works().size(); i++) {
+            CivSnapshot.WorkLine w = s.works().get(scroll + i);
+            Blueprint b = plan(s, w.id());
+            Priority p = Priority.values()[w.craft().priority()];
+            String v = tr(p.translationKey());
+            int y = Ui.TOP + 1 + i * ROW_H;
+            Ui.textRight(g, font, v, Ui.LX1, y, p == Priority.CRITICAL ? Ui.RED : p == Priority.NORMAL ? SOFT : Ui.INK);
+            Ui.text(g, font, b == null ? "?" : tr(b.kind().translationKey()), Ui.LX0, y, Ui.PAGE_W - Ui.width(font, v) - 6, Ui.INK);
+        }
+        CivSnapshot.WorkLine w = work(s);
+        Blueprint b = plan(s, w.id());
+        if (b != null) Ui.title(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, Ui.RTOP, 112, Ui.INK);
+        Ui.label(g, font, Component.translatable("realms_civilization.supply.priority"), Ui.RX0, 53, 176, SOFT);
+        row(g, "realms_civilization.supply.waiting", Integer.toString(w.craft().waiting()), Ui.RX0, Ui.RX1, 104, Ui.INK);
+        Ui.bold(g, font, Component.translatable("realms_civilization.supply.trips"), Ui.RX0, 120, 176, Ui.INK);
+        boolean couriers = s.citizens().stream().anyMatch(c -> c.job() == Job.COURIER.ordinal() && !c.work().equals(CivSnapshot.NONE));
+        if (s.trips().isEmpty()) Ui.wrap(g, font, Component.translatable(couriers ? "realms_civilization.supply.idle" : "realms_civilization.supply.none"), Ui.RX0, 134, 176, SOFT, 4);
+        for (int i = 0; i < Math.min(5, s.trips().size()); i++) {
+            CivSnapshot.TripLine t = s.trips().get(i);
+            Blueprint from = plan(s, t.from());
+            int y = 132 + i * 17;
+            g.item(t.item().create(), Ui.RX0, y);
+            String v = t.percent() + " %";
+            Ui.textRight(g, font, v, Ui.RX1, y + 4, SOFT);
+            Ui.text(g, font, t.count() + "× " + (from == null ? "" : tr(from.kind().translationKey()) + ", ") + t.courier(), Ui.RX0 + 20, y + 4, 156 - Ui.width(font, v) - 4, Ui.INK);
+        }
     }
 
     // ------------------------------------------------------------------ pozemky

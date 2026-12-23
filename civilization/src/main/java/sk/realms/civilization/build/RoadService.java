@@ -391,9 +391,9 @@ public final class RoadService {
         s.setRoadStyle(style);
         if (style == RoadStyle.OFF || style == old) return;
         for (Road r : s.roads()) {
-            if (!r.finished()) continue;
+            // Rozostavaná cesta sa položí od začiatku, inak by na nej ostal kus v starom povrchu.
+            if (r.finished()) r.relay = true;
             r.done = 0;
-            r.relay = true;
         }
         InfraService.restyle(s);
     }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/forge"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/forge",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/forge",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/forge",
+      "y": 270
+    }
+  }
+}

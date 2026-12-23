@@ -35,3 +35,7 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 ## Ľudia a rodiny (C4)
 - `postavy.py` vrstvy postáv (pleť, vlasy, odev podľa práce) do `textures/entity/citizen/`; hra ich skladá podľa `core/Look`.
 - `bloky_c4.py` bloky školy, ošetrovne a cintorína, spúšťať po `bloky_ulice.py`. Snímky: `REVIEW_SCENE=ludia`, s katalógom `REVIEW_SCENE=rodiny`, potom `katalog.py`.
+
+## Remeslá a baňa (C5)
+- `plany.py` píla, kováčňa, kamenárstvo, pekáreň a baňa v 6 štýloch, `palac.py` tie isté pre Hlavné mesto. Oheň, láva a kovové bloky sa pri prevode nahradia (`SWAP`).
+- `bloky_c5.py` pílový stôl, vyhňa, kamenársky stôl, pec na chlieb a banská tabuľa, spúšťať po `bloky_c4.py`. Snímky: `REVIEW_SCENE=dielne`, s katalógom `REVIEW_SCENE=remesla`, potom `katalog.py`.

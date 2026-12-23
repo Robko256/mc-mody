@@ -500,6 +500,8 @@ public final class BuildService {
     /** Zbúra stavbu (aj rozostavanú); suroviny sa vrátia do skladu. */
     public static void raze(ServerLevel level, Site site) {
         if (site.state() == Site.State.RAZING) return;
+        var settlement = sk.realms.civilization.world.CivilizationService.state(level.getServer()).settlement(site.settlement());
+        if (settlement != null) sk.realms.civilization.world.SupplyService.release(settlement, site, sk.realms.civilization.world.CivilizationService.day(level.getServer()));
         site.setState(Site.State.RAZING);
         site.setCredit(0);
         site.work = 0;

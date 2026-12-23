@@ -78,6 +78,7 @@ public final class CivGameTests {
         FamilyGameTests.add(TESTS);
         TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
         WorkGameTests.add(TESTS);
+        CraftGameTests.add(TESTS);
     }
 
     private CivGameTests() {
@@ -473,7 +474,7 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 91, "Plánov má byť 91, je " + plans.size());
+        helper.assertTrue(plans.size() == 126, "Plánov má byť 126, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);
@@ -524,7 +525,7 @@ public final class CivGameTests {
         ServerPlayer player = player(helper);
         ServerLevel level = helper.getLevel();
         var recipes = level.getServer().getRecipeManager();
-        for (String id : new String[]{"town_hall", "warehouse", "chronicle", "drafting_table", "storage_shelf", "home_book", "sawhorse", "granary", "stove", "tap", "brew_vat", "feeder", "scarecrow", "teacher_desk", "medicine_cabinet", "memorial_stone", "headstone"}) {
+        for (String id : new String[]{"town_hall", "warehouse", "chronicle", "drafting_table", "storage_shelf", "home_book", "sawhorse", "granary", "stove", "tap", "brew_vat", "feeder", "scarecrow", "teacher_desk", "medicine_cabinet", "memorial_stone", "headstone", "saw_bench", "forge", "mason_bench", "bread_oven", "ore_board"}) {
             var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", id));
             helper.assertTrue(recipes.byKey(key).isPresent(), "Chýba recept " + id);
