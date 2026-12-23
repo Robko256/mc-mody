@@ -1,6 +1,6 @@
 # Civilization – podsvetie (nevestince, alkohol, látky, tajomstvá)
 
-23. 12. 2026. **Koncept, žiadny kód.** Smer zadal zakladateľ, mechaniky sú **návrh** a čakajú na schválenie.
+23. 12. 2026. **Koncept, žiadny kód.** Smer a otázky (§13) schválil zakladateľ; čísla a podrobnosti sú **návrh** a ladia sa po hraní.
 Dopĺňa koncept celého modu (`13-koncept-celeho-modu.md`, PR 13) a drží sa princípu [podvody a ich odhalenie](../02-podvody-a-odhalenie.md).
 Vizuálny náhľad: artefakt „Podsvetie REALMS“.
 
@@ -9,6 +9,10 @@ Vizuálny náhľad: artefakt „Podsvetie REALMS“.
 - Podnik je **nevestinec**, nie nočný klub. Pracujú v ňom tanečnice a tanečníci, tancuje sa, rozpráva a obchoduje s informáciami.
 - **Sex ani nahota v hre nie sú.**
 - Patria sem aj alkohol a drogy, aby hra viac vtiahla.
+- **Vzhľad: len kamenný palác** s pivnicou. V pivnici sa dejú korupčné udalosti. Hrazdený dom a pivnica pod krčmou vypadli.
+- **Zamestnanci sú nútení**: hra má ukázať, aký krutý vie svet byť.
+- **Tanec s poriadnymi animáciami** cez existujúci animačný mod, nie strnulé pohyby.
+- Odpovede na otázky: **1A 2A 3A 4C 5A** (§13).
 - Mod sa verejne vydať neplánuje. Ak sa to zmení, obsah sa upraví.
 
 ## 1. Podsvetie jednou vetou
@@ -17,7 +21,7 @@ Nevestinec zarába na pití a zábave, ale jeho skutočný tovar sú tajomstvá:
 ## 2. Pevné hranice (predpoklady, zapracované do pravidiel hry)
 1. **Len dospelí.** Zamestnať, obslúžiť aj pustiť dnu sa dá iba obyvateľ v dospelom veku. Kontroluje to server nad záznamom obyvateľa, nie obrazovka. Dieťa sa v dome nikdy neobjaví.
 2. **Sex sa neukazuje, nepredáva ani nenaznačuje.** V ponuke je vstup, nápoj, tanec, stôl a rozhovor v salóniku. Postavy sú oblečené.
-3. **Práca je dobrovoľná.** Zmluva, mzda, výpoveď. Zamestnanec môže hosťa odmietnuť. Nútenie k práci v hre nie je.
+3. **Nútenie je dlh, nie sex a nie mučenie.** Ľudí drží v dome dlžná zmluva (§3a). Nútení sú tancovať, obsluhovať a donášať reči. Hra ukazuje, čo to s nimi robí, a nedáva hráčovi žiadne tlačidlo na únos ani bitie.
 4. **Látky sú vymyslené**, bez skutočných názvov, zloženia a postupov.
 5. **Tajomstvá sú len herné fakty** (dlhy, firmy, úplatky v hre). Hra nikdy nečíta čet, súkromné správy ani inventár skutočného hráča.
 6. **Podsvetie neničí stavby** a neberie nič, čo s prípadom nesúvisí. Zhabať sa dá len zakázaný tovar a dôkazy.
@@ -26,14 +30,9 @@ Nevestinec zarába na pití a zábave, ale jeho skutočný tovar sú tajomstvá:
 ## 3. Nevestinec ako podnik
 **Hráč môže byť:** majiteľ, hosť, starosta, ktorý ho povolí alebo stíha, alebo ten, koho v ňom vydierajú. Domy majú aj NPC.
 
-**Tri podoby, každá v troch úrovniach na tej istej parcele** (šenk s pódiom → dom s lóžami → palác):
-| Podoba | Charakter | Výhoda | Slabina |
-|---|---|---|---|
-| Hrazdený dom v uličke | teplý, tesný, ľudový | veľa hostí, veľa klebiet | cez tenké steny počuť |
-| Kamenný palác | galéria, lóže, vlastný dvor | magnáti a radcovia, silné tajomstvá | drahý, všetkým na očiach |
-| Pivnica pod krčmou | klenby, zadný východ | nenápadná, dobrá na čierny tovar | menej hostí, zlý vzduch, hrozí požiar |
+**Kamenný palác** v troch úrovniach na tej istej parcele: prízemie s pódiom → poschodie s galériou a lóžami → celý palác s dvorom. Pivnica je od prvej úrovne. Chodia sem magnáti a radcovia, preto sú tajomstvá silné; je drahý a všetkým na očiach.
 
-**Miestnosti:** vstup, sála s pódiom, výčap, lóže, salónik, šatňa a izby zamestnancov, kancelária, pivnica, zadný východ.
+**Miestnosti:** vstup, sála s pódiom, výčap, lóže, salónik, šatňa a izby zamestnancov, kancelária. Pod zemou vínna pivnica, tajný salón, skrýša so sušiarňou a zadný východ.
 
 **Bloky s funkciou:**
 | Blok | Čo robí |
@@ -48,15 +47,48 @@ Nevestinec zarába na pití a zábave, ale jeho skutočný tovar sú tajomstvá:
 | Falošná stena | skrýša na tovar, pri razii má šancu obstáť |
 | Kvasný sud, pálenica | výroba alkoholu, dozrievanie |
 | Sušiaci rám | spracovanie bylín na látky |
+| Okrúhly stôl v tajnom salóne | miesto korupčných udalostí; pri stole sa podpisuje, platí a licituje |
+| Truhlica zmlúv | dlžné zmluvy ľudí domu; kto ju má, drží ich, a kto ju spáli, oslobodí ich |
 
-**Ľudia:** tanečnica/tanečník, spoločníčka/spoločník (rozpráva sa s hosťami, zbiera reči), výčapník, hudobník, vyhadzovač, správca. Každý má zručnosti **tanec, výrečnosť, mlčanlivosť, vernosť**. Dobre platený človek mlčí. Zle platený odíde ku konkurencii **aj s tým, čo počul**.
+**Ľudia:** tanečnica/tanečník, spoločníčka/spoločník (rozpráva sa s hosťami, zbiera reči), výčapník, hudobník, vyhadzovač, správca. Každý má zručnosti **tanec, výrečnosť, mlčanlivosť, vernosť**. Kto je v dome z donútenia, mlčí zo strachu, nie z vernosti, a raz prehovorí.
+
+### 3a. Nútení ľudia
+- **Ako sa tam dostanú.** Dospelý, ktorý nezvládol dlh (nebankovka, výpalné, závislosť), podpíše dlžnú zmluvu. Zmluvu väčšinou drží niekto z podsvetia a dom si ju odkúpi. Kto kúpi palác, zdedí aj jeho ľudí.
+- **Prečo neodídu.** Dom im k dlhu pripočítava izbu a stravu, takže dlh sotva klesá. Pri dverách stojí vyhadzovač.
+- **Čo hráč vidí.** Na pódiu úsmev, v šatni nie. Unavené postavy, tiché odpovede, listy od rodiny, ktorá ich hľadá. Každý má kartu s menom, minulým povolaním a príbehom dlhu zo skutočných udalostí hry.
+- **Majiteľ si vyberá:** nechať dlh rásť, zmraziť ho, vyplácať mzdu a pustiť po splatení, alebo zmluvu spáliť. Oslobodený človek môže ostať na riadnu zmluvu.
+- **Zvonka sa dá:** vykúpiť človeka, vyviesť ho zadným východom, ukradnúť truhlicu zmlúv, alebo dostať dom pred súd.
+- **Cena útlaku.** Nútený dom je zo začiatku lacnejší. Strach však kazí tanec aj náladu, ľudia utekajú, ochorejú alebo začnú piť, rodiny idú za strážou a každý z nich je **najsilnejší svedok proti majiteľovi**. Riadne platený dom má na začiatku vyššie náklady, dlhodobo zarobí viac.
+
+### 3b. Udalosti v pivnici
+Raz za niekoľko dní sa v tajnom salóne niekto stretne. Vznikne to len vtedy, keď na to v hre je skutočný dôvod.
+| Udalosť | Kto príde | Hráč môže |
+|---|---|---|
+| Úplatok za stavbu | radca a staviteľ | sprostredkovať za podiel, zapísať, prekaziť |
+| Dražba tajomstva | magnáti, Tichá Magda | predať, dražiť, podstrčiť klebetu |
+| Dohoda o cene | dvaja konkurenti z trhu | pridať sa, udať, nakúpiť vopred |
+| Druhá kniha | správca a účtovník | prať peniaze, vyrovnať, spáliť |
+| Odkúpenie zmlúv | bratia Kolárovci | kúpiť dlh a človeka pustiť, odmietnuť, svedčiť |
+| Rokovanie gangov | vodcovia | sprostredkovať mier, postaviť sa na stranu, zavolať stráž |
+Kto sedí pri stole, je zároveň svedok. Každá udalosť vytvorí tajomstvo aj o hráčovi.
+
+### 3c. Tanec a animácie
+Overené na Modrinthe 23. 12. 2026 pre NeoForge 26.1.2:
+| Mod | Verzia | Licencia | Verdikt |
+|---|---|---|---|
+| **GeckoLib** | 5.5.3, stabilná | MIT | **odporúčané** pre postavy domu a neskôr všetkých obyvateľov |
+| AzureLib | 4.1.6, stabilná | MIT | záloha, podobné možnosti |
+| Player Animation Library | 1.3.1, beta | MIT | len ak má tancovať aj hráč |
+| Emotecraft | 3.6.0, beta | GPL-3.0 | nepoužiť: hotový mod na gestá hráčov, prísnejšia licencia |
+
+GeckoLib je knižnica na prehrávanie animácií, **hotové tance neobsahuje**. Tance sa urobia vlastné: postava s ohybným lakťom, kolenom, pásom a krkom, látka a vlasy s oneskorením. Prvá sada: 4 sólové tance, 2 párové, prechody medzi nimi, únava, úklon, hudobníci a 6 reakcií publika. Tempo podľa hudby, každý tanečník začína inde, aby sa nehýbali naraz. Animujú sa len postavy v dohľade. Vzhľad pohybu schváli zakladateľ na videu z hry, nie na obrázku. Ďalšia závislosť znamená druhý súbor v priečinku `mods`; pred použitím sa pripne presná verzia a overí v builde.
 
 **Večer v dome:** lampáš sa zažne → hostia prídu podľa povesti, ceny a nálady (rovnaký výber ako pri predajniach Economy) → pije sa, tancuje, hrá hudba → jazyky sa rozviažu → pred ránom správca zapíše tržbu a reči. Kým je hráč preč, večer sa vypočíta v dennej dávke. Pri vypnutej hre nič.
 
 ## 4. Peniaze
 - Nový typ firmy v registri Economy: **Nevestinec** (živnosť až a.s.). Všetky peniaze sú v účtovnej knihe Economy.
 - **Cieľové zloženie príjmu dobre vedeného domu** (návrh na ladenie): nápoje 45 %, vstup a lóže 25 %, tanec 10 %, informácie 20 %. Sumy v € až po prepočte čísel Economy.
-- **Náklady:** mzdy a podiel zo sprepitného, nápoje, hudba, ochranka, nájom, daň, prípadne výpalné.
+- **Náklady:** mzdy alebo splácanie odkúpených dlhov, nápoje, hudba, ochranka, nájom, daň, prípadne výpalné.
 - **Pitie na dlh:** hosť môže piť na sekeru. Dlh sa vymáha, predá nebankovke, alebo odpustí za reči.
 - **Druhá kasa:** majiteľ môže časť tržby zatajiť. Stopa vzniká sama: výčap vytočil viac, než kniha predala.
 - **Pranie:** dom môže vykázať hostí, ktorí neprišli. Stopa: viac hostí, než je v dome miest.
@@ -108,7 +140,7 @@ Každá dávka má tri časti: **účinok → dojazd → chuť na ďalšiu**. Op
 Cesta tovaru: zber alebo skrytý záhon → sušiaci rám → priekupník alebo dom. Zákaz dvíha cenu aj riziko, povolenie prináša daň a viac závislých na očiach.
 
 ## 8. Následky
-**Návyk 0–100 %** má každý obyvateľ aj hráč (otázka 1). Počíta sa raz za deň.
+**Návyk 0–100 %** má každý obyvateľ aj hráč. Počíta sa raz za deň.
 | Návyk | Obyvateľ | Hráč |
 |---|---|---|
 | do 30 % | občas míňa viac | nič |
@@ -122,6 +154,8 @@ Cesta tovaru: zber alebo skrytý záhon → sušiaci rám → priekupník alebo 
 **Pozornosť stráže** sa neukazuje číslom, len znakmi: strážnik postáva oproti, stály hosť prestal chodiť, výčapník si pýta voľno.
 **Razia:** stráž zabúcha a hráč má minútu: schovať tovar za falošnú stenu, spáliť knihu hostí (prídeš o dlhy aj tajomstvá v nej), ponúknuť peniaze, alebo otvoriť a spolupracovať. Keď hráč nie je pri dome, rozhodne správca podľa povahy. Výsledok: pokuta, zhabanie zakázaného tovaru a dôkazov, zatvorenie na 3 dni, pri dôkazoch súd.
 **Skorumpovaný strážnik** dáva vedieť o raziách. Je to však svedok: postupne chce viac, a keď padne, povie mená. Vyšetrovanie ide po reťazi strážnik → správca → majiteľ → radca.
+
+**Vojny gangov** (rozhodnuté 4C) majú štyri stupne: napätie → výpalné a rozbité sály → otvorená vojna → mier alebo nástupca. Vo vojne umierajú členovia gangov, vyhadzovači a strážnici, môže zahynúť aj dospelý okoloidúci. Deti sa bojov nezúčastňujú a nie sú ich cieľom. Mŕtvy má meno, pohreb a rodinu, ktorá si to pamätá; po vodcovi nastúpi dedič. Mesto vidí prázdne ulice a pokles tržieb všade. Vojna má strop mŕtvych podľa veľkosti osady, aby ju nevyľudnila, a končí mierom v pivnici, zásahom stráže alebo vyčerpaním. Bloky hráča neničí.
 
 **Súperi (NPC):** *Tichá Magda* vedie druhý dom a obchoduje s tajomstvami, *bratia Kolárovci* vyberajú výpalné a pašujú, *Havran* dodáva látky. Štvrte si delia podľa vplyvu v %. Dá sa s nimi spojiť, podplatiť ich, udať alebo vytlačiť lepším podnikom.
 
@@ -146,10 +180,10 @@ Kým Governance nie je, zákon určuje hráč v radnici troma prepínačmi (neve
 | Časť | Obsah | Kedy | Dôvod |
 |---|---|---|---|
 | **P1 Alkohol** | tri nápoje, sud, pálenica, podnapitosť | s C3 (krčma) | krčma ho potrebuje tak či tak |
-| **P2 Nevestinec a tajomstvá** | dom v troch podobách, ľudia, tajomstvá, vydieranie | po C6 (peniaze) | potrebuje dospelých s povahou (C4) a skutočné dlhy a firmy |
-| **P3 Látky a zákon** | látky, návyk, liečba, razie, korupcia, súperi | s C7 (mesto, stráže) | bez stráží a ošetrovne by látky nemali následky |
+| **P2 Nevestinec a tajomstvá** | palác, tanec, nútení ľudia, tajomstvá, vydieranie, udalosti v pivnici | po C6 (peniaze) | potrebuje dospelých s povahou (C4) a skutočné dlhy a firmy |
+| **P3 Látky a zákon** | látky, návyk, liečba, razie, korupcia stráže, vojny gangov | s C7 (mesto, stráže) | bez stráží a ošetrovne by látky nemali následky |
 
-**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
+**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · každý nútený sa dá oslobodiť a nútený dom za 60 dní nezarobí viac než platený · vojna neprekročí strop mŕtvych a nezasiahne dieťa · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
 
 ## 12. Riziká a riešenie
 - **Málo tajomstiev v malej osade.** Dom preto láka aj hostí zvonka: kupcov, magnátov, posádky vozov.
@@ -157,9 +191,9 @@ Kým Governance nie je, zákon určuje hráč v radnici troma prepínačmi (neve
 - **Látky ako čistá výhoda.** Účinok sa opakovaním skracuje; ak pri hraní vyjde iskrík ako povinnosť pre baníka, oslabí sa.
 - **Priveľa systémov naraz.** Preto tri časti; každá je hrateľná sama.
 
-## 13. Zásadné otázky (odporúčanie je vždy A)
-1. **Návyk hráča.** A: platí aj pre hráča, vždy liečiteľný. B: len pre NPC, hráč má iba krátke účinky.
-2. **Hráč proti hráčovi.** A: vydierať sa dajú aj hráči, ale len hernými faktami o ich firmách a dlhoch, server to môže vypnúť. B: len NPC.
-3. **Zákon pred Governance.** A: hráč v radnici prepína povolené / zdanené / zakázané. B: látky sú vždy zakázané, dom vždy povolený.
-4. **Ako ďaleko idú následky.** A: bitky a zranenia, vraždy nie; dlho neliečený závislý môže zomrieť, ak je v svete zapnutá smrť. B: nik nikdy nezomrie. C: aj vojny gangov s mŕtvymi.
-5. **Poradie.** A: tri časti podľa kapitoly 11. B: celé naraz až po C7.
+## 13. Rozhodnutia zakladateľa k otázkam (23. 12. 2026, 12:41)
+1. **A** – návyk platí aj pre hráča, vždy liečiteľný.
+2. **A** – vydierať sa dajú aj hráči, len hernými faktami o ich firmách a dlhoch; server to môže vypnúť.
+3. **A** – kým nie je Governance, hráč v radnici prepína povolené / zdanené / zakázané.
+4. **C** – aj vojny gangov s mŕtvymi. Dlho neliečený závislý môže zomrieť, ak je v svete zapnutá smrť.
+5. **A** – tri časti podľa kapitoly 11.
