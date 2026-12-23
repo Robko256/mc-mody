@@ -43,7 +43,8 @@ import sk.realms.civilization.core.Material;
  */
 public final class Blueprint {
     public enum Kind {
-        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE, TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY;
+        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
+        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6);
 
         private final Job job;
         private final int seats;
@@ -60,6 +61,8 @@ public final class Blueprint {
         /** Najviac ľudí, ktorí tu môžu robiť. */
         public int seats() { return seats; }
         public boolean workplace() { return seats > 0; }
+        /** Dielňa alebo baňa: vyrába podľa cieľových zásob. */
+        public boolean workshop() { return ordinal() >= SAWMILL.ordinal(); }
         /** Má pracovisko vlastné pozemky (polia, lesy)? */
         public boolean land() { return this == FORESTER || this == FARM; }
         public static Kind of(Job job) {

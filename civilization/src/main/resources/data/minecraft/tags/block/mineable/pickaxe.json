@@ -7,6 +7,9 @@
     "realms_civilization:signpost",
     "realms_civilization:street_drain",
     "realms_civilization:memorial_stone",
-    "realms_civilization:headstone"
+    "realms_civilization:headstone",
+    "realms_civilization:forge",
+    "realms_civilization:mason_bench",
+    "realms_civilization:bread_oven"
   ]
 }

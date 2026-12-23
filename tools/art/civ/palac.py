@@ -565,6 +565,97 @@ def cemetery():
         parts.lamp_post(2 * s_, 0, 8)
 
 
+# ---------------------------------------------------------------- C5: remeslá a baňa
+def dielna(L, napis, sz, name, title, T_=5, ground=None):
+    """Spoločná hala remesla: tri oblúky v priečelí, vysoké okná, nápis nad vchodom. Vráti (steny, strop, miestnosť)."""
+    h = L // 2; d = (L - 3) // 2
+    fs, ys, T = telo(-h, -5, h, 5, (T_,), WQ, ground or checker("polished_andesite", "polished_blackstone"), (("s", d * 16 - 2, (d + 3) * 16 + 2),))
+    f = fs["s"][0]
+    arch(f.at(d, 0, 0), 3, 4, TEX, "door")
+    for i in (1, L - 5): arch(f.at(i, 1, 0), 4, 3 if T_ < 6 else 4, TEX, "glass", warm=True)
+    for k in "ew": okna(fs[k][0], 11, 2, 2, 3, (2,), "flat")
+    okna(fs["n"][0], L, 2, 2, 3, (2, 5) if L > 13 else (2,))
+    for i in (0, L - 1): pilaster(f.at(i, 0, 1), T_, w=8, d=3)
+    sign(f.at((L - 7) // 2, 4 if T_ < 6 else 5, 0), 112, napis, 1, 8, z=18)
+    return fs, T, Room(1 - h, -4, h - 1, 4, 1, T_, title)
+
+
+@stavba
+def sawmill():
+    """Píla: hala pod sklenou klenbou a otvorený sklad guľatiny na stĺpoch."""
+    fs, T, R = dielna(13, "PÍLA", 0, "saw_bench", "Pilnica", ground="spruce_planks")
+    atika(-6, -5, 6, 5, T); fill(-3, T - 1, -3, 3, T - 1, 3, AIR); klenba(-3, 3, -3, 3, T, 44)
+    fill(7, -1, -4, 11, 0, 3, "polished_andesite")
+    for z in (-4, 0, 3): column(11, z, 1, 3, r=5)
+    fill(7, 4, -4, 11, 4, 3, WQ); q = Frame(11, 4, 3, "e"); q.box(-3, 0, 0, 131, 2, 18, "gold"); q.box(-3, 2, 0, 131, 10, 19, Q); balustrade(Frame(11, 5, 3, "e"), 128)
+    for z, n in ((-4, 3), (-3, 3), (-2, 2), (1, 3), (2, 2)):
+        for y in range(1, 1 + n): fill(8, y, z, 10, y, z, "stripped_oak_log[axis=x]" if (y + z) % 3 == 0 else "oak_log[axis=x]")
+    praca(R, "saw_bench", sides="nwe"); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(1, 0, 0, "crafting_table")), 2, 2, n=2); interier._small_desk(R); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); fill_rest(R, 2)
+    predpolie(-6, 6, 6)
+
+
+@stavba
+def smithy():
+    """Kováčňa: hala s dvoma komínmi, medenou kupolou nad vyhňou a dvorom s nákovou."""
+    fs, T, R = dielna(13, "KOVÁČ", 0, "forge", "Vyhňa")
+    atika(-6, -5, 6, 5, T)
+    cyl(0, 0, T, 0, 10, 60, Q); cyl(0, 0, T, 10, 28, 54, "lime"); cyl(0, 0, T, 28, 34, 60, "gold"); dome(0, 0, T + 2, 56, 52, ribs=8); finial(Frame(0, T + 5, 0), 1.4)
+    chimney(-5, -4, T, T + 6, 2, 1); chimney(4, -4, T, T + 6, 2, 1)
+    praca(R, "forge", sides="n"); R.put(lambda f: fireplace(f, 5), 3, 5, 2, mid=True, sides="we"); R.put(lambda f: f.put(0, 0, 0, "smithing_table"), 1, 1, n=1); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=3); interier._small_desk(R); fill_rest(R, 2)
+    predpolie(-6, 6, 6)
+
+
+@stavba
+def masonry():
+    """Kamenárstvo: hala s balustrádou a dvor s kvádrami pod altánom."""
+    fs, T, R = dielna(13, "KAMENÁR", 0, "mason_bench", "Dielňa kamenára")
+    atika(-6, -5, 6, 5, T); lucerna(0, 0, T, 1.4)
+    fill(-11, -1, -4, -7, 0, 3, "polished_andesite")
+    for z in (-4, 3): column(-11, z, 1, 3, r=5)
+    fill(-11, 4, -4, -7, 4, 3, WQ); q = Frame(-11, 4, -4, "w"); q.box(-3, 0, 0, 131, 2, 18, "gold"); q.box(-3, 2, 0, 131, 10, 19, Q); balustrade(Frame(-11, 5, -4, "w"), 128)
+    for x, z, n, b in ((-10, -3, 2, "smooth_stone"), (-9, -3, 1, "stone_bricks"), (-10, 0, 1, "polished_andesite"), (-9, 1, 2, "smooth_stone"), (-9, 2, 1, "chiseled_stone_bricks"), (-10, 2, 1, "stone_bricks")): fill(x, 1, z, x, n, z, b)
+    praca(R, "mason_bench", sides="nwe"); R.put(lambda f: f.put(0, 0, 0, "stonecutter[facing=%s]" % FACE[f.f]), 1, 1, n=2); R.put(globe, 1, 2); interier._small_desk(R); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); fill_rest(R, 2)
+    predpolie(-6, 6, 6)
+
+
+@stavba
+def bakery():
+    """Pekáreň: výklady, manzarda s vikiermi a komín pece."""
+    fs, T, R = dielna(13, "PEKÁREŇ", 0, "bread_oven", "Pekáreň s predajňou", ground=checker("smooth_quartz", "polished_granite"))
+    manzarda(-6, -5, 6, 5, T, [("s", 2), ("s", 9), ("n", 2), ("n", 9)], low=True); chimney(-4, -4, T, T + 7, 2, 1)
+    praca(R, "bread_oven", sides="n"); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(1, 0, 0, "smoker[facing=%s]" % FACE[f.f])), 2, 2, n=2); stolovanie(R, 2); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); R.put(lambda f: plant(f, 3), 1, 1, n=2)
+    predpolie(-6, 6, 6)
+
+
+@stavba
+def mine():
+    """Banský podnik: strojovňa a ťažná veža s kolesom nad šachtou, vozíky na koľajach."""
+    fs, T, R = dielna(13, "BAŇA", 0, "ore_board", "Strojovňa")
+    atika(-6, -5, 6, 5, T); chimney(-5, -4, T, T + 6, 2, 1)
+    # ťažná veža nad šachtou vpravo
+    fill(7, -1, -4, 13, -1, 4, "polished_andesite"); fill(9, -6, -1, 11, -1, 1, AIR)
+    for y in range(-6, -1): fill(8, y, -2, 12, y, 2, "stone_bricks"); fill(9, y, -1, 11, y, 1, AIR)
+    fill(9, -6, -1, 11, -6, 1, "polished_andesite");
+    for y in range(-5, 0): put(9, y, 0, "ladder[facing=east]")
+    for x in (8, 12):
+        for z in (-2, 2): fill(x, 0, z, x, 7, z, "dark_oak_log[axis=y]")
+    for y in (3, 7):
+        fill(9, y, -2, 11, y, -2, "dark_oak_log[axis=x]"); fill(9, y, 2, 11, y, 2, "dark_oak_log[axis=x]"); fill(8, y, -1, 8, y, 1, "dark_oak_log[axis=z]"); fill(12, y, -1, 12, y, 1, "dark_oak_log[axis=z]")
+    w = Frame(10, 9, 0, "e")
+    for a in range(16):
+        t = math.tau * a / 16; u, v = 8 + math.cos(t) * 26, 8 + math.sin(t) * 26
+        w.box(u - 6, v - 6, 5, u + 6, v + 6, 11, "gold")
+    for a in range(4):
+        t = math.tau * a / 8
+        for r in (-18, -9, 9, 18): w.box(8 + math.cos(t) * r - 4, 8 + math.sin(t) * r - 4, 6, 8 + math.cos(t) * r + 4, 8 + math.sin(t) * r + 4, 10, "cop_roof")
+    w.box(2, 2, 2, 14, 14, 14, "gold"); fill(10, 1, 0, 10, 7, 0, "iron_chain[axis=y]")
+    for x in range(-1, 14): put(x, 0, 7, "rail[shape=east_west]") if x > 2 else None
+    for x, b in ((8, "coal"), (13, "iron")): put(x, 0, 4, "barrel[facing=up]")
+    praca(R, "ore_board", sides="we"); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]"), f.put(1, 0, 0, "barrel[facing=up]")), 2, 2, n=2); interier._small_desk(R); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); interier._paint(R, ("map", "land"), 2); fill_rest(R, 2)
+    fill(-7, -1, 6, 13, -1, 8, PAVE)
+    for x in (-5, 5): parts.lamp_post(x, 0, 8)
+
+
 # ---------------------------------------------------------------- výstup
 def jedna(name, out):
     """Postaví jednu budovu, skontroluje ju a uloží podklad plánu."""

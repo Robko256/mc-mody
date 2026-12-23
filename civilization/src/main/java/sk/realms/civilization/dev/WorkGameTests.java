@@ -359,11 +359,14 @@ final class WorkGameTests {
         h.assertTrue(!s.guests().isEmpty(), "Do krčmy nikto neprišiel za šesť dní");
         Guest g = s.guests().getFirst();
         s.stock().take(g.wish(), 10_000, Stock.Reason.PLAYER, 0);
+        // Za tie dni sa mohlo narodiť dieťa: voľná má ostať presne jedna posteľ.
+        int people = s.citizens().size();
+        while (s.beds().size() <= people) s.beds().add(s.center().offset(s.beds().size(), 0, -44));
         h.assertTrue("realms_civilization.guest.lacking".equals(CivilizationService.accept(level, s, g.citizen().id())), "Hosť sa usadil bez tovaru");
         s.stock().add(g.wish(), g.count() + 1, Stock.Reason.PLAYER, 0);
         h.assertTrue(CivilizationService.accept(level, s, g.citizen().id()).isEmpty() && s.stock().count(g.wish()) == 1, "Usadenie nesedí");
         Citizen c = state(h).citizen(g.citizen().id());
-        h.assertTrue(c != null && c.role() == Role.SETTLER && c.home() != null && c.skill(g.trade()) >= 15 && s.citizens().size() == 5, "Nový obyvateľ nemá posteľ alebo zručnosť");
+        h.assertTrue(c != null && c.role() == Role.SETTLER && c.home() != null && c.skill(g.trade()) >= 15 && s.citizens().size() == people + 1, "Nový obyvateľ nemá posteľ alebo zručnosť");
         Guest second = CivilizationService.addGuest(level, s, new Random(5), 10);
         s.stock().add(second.wish(), 1000, Stock.Reason.PLAYER, 0);
         h.assertTrue("realms_civilization.migration.no_free_bed".equals(CivilizationService.accept(level, s, second.citizen().id())), "Hosť sa usadil bez voľnej postele");
@@ -445,7 +448,7 @@ final class WorkGameTests {
 
     // ------------------------------------------------------------------ záťaž
 
-    /** Tisíc obyvateľov s dvadsiatimi piatimi pracoviskami: priemerná sekunda, denná dávka a prehľad pre obrazovku. */
+    /** Tisíc obyvateľov so štyridsiatimi deviatimi pracoviskami: priemerná sekunda, denná dávka a prehľad pre obrazovku. */
     private static void thousand(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         Settlement s = town(h, new BlockPos(2_000_000 + 1000 * next++, 64, 2_000_000), 200, player.getUUID(), 1000, 1200);
@@ -460,6 +463,7 @@ final class WorkGameTests {
         for (int i = 0; i < 6; i++) place(h, s, Blueprint.Kind.KITCHEN);
         for (int i = 0; i < 40; i++) place(h, s, Blueprint.Kind.LARGE_HOUSE);
         for (int i = 0; i < 3; i++) place(h, s, i == 0 ? Blueprint.Kind.TAVERN : Blueprint.Kind.BREWERY);
+        for (Blueprint.Kind k : Blueprint.Kind.values()) if (k.workshop() || k == Blueprint.Kind.WAREHOUSE) for (int i = 0; i < 4; i++) place(h, s, k);
         store(s, Items.BREAD, 30_000);
         store(s, Items.OAK_LOG, 500);
         long day = CivilizationService.day(h.getLevel().getServer()) + 1;

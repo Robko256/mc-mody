@@ -35,6 +35,8 @@ import sk.realms.civilization.core.Drink;
 import sk.realms.civilization.core.Guest;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Role;
+import sk.realms.civilization.core.Priority;
+import sk.realms.civilization.core.Recipe;
 import sk.realms.civilization.core.Workplace;
 import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
@@ -261,6 +263,25 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 String problem = InfraService.toggle(server.overworld(), s, Infra.values()[a.amount()]);
                 yield problem.isEmpty() || refuse(problem);
             }
+            case PRIORITY -> {
+                Site x = site(state, s, a.target());
+                if (x == null || !x.working() || a.amount() < 0 || a.amount() >= Priority.values().length) yield false;
+                x.workplace().priority = Priority.values()[a.amount()];
+                yield true;
+            }
+            case GOAL -> {
+                Site x = site(state, s, a.target());
+                Recipe r = Recipe.by(a.text());
+                if (x == null || r == null || !x.working() || x.kind().job() != r.job || a.amount() < -1 || a.amount() > MAX_GOAL) yield false;
+                if (a.amount() < 0) x.workplace().goals.remove(r);
+                else x.workplace().goals.put(r, a.amount());
+                yield true;
+            }
+            case DEEPEN -> {
+                Site x = site(state, s, a.target());
+                String problem = x == null ? "realms_civilization.mine.not_now" : WorkService.deepen(s, x, day);
+                yield problem.isEmpty() || refuse(problem);
+            }
             case ACCEPT -> {
                 String problem = CivilizationService.accept(server.overworld(), s, a.target());
                 yield problem.isEmpty() || refuse(problem);
@@ -271,6 +292,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         sendSnapshot(sp);
         return ok;
     }
+
+    public static final int MAX_GOAL = 9999;
 
     /** Dôvod odmietnutia sa ukáže v obrazovke. */
     private boolean refuse(String reason) {
@@ -406,6 +429,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             }
         }
         List<CivSnapshot.WorkLine> works = new ArrayList<>();
+        List<CivSnapshot.TripLine> trips = new ArrayList<>();
         List<CivSnapshot.ZoneLine> zones = new ArrayList<>();
         long time = level.getGameTime();
         int idle = 0;
@@ -415,7 +439,11 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             int ready = 0;
             for (Workplace.Batch b : w.batches) ready = Math.max(ready, (int) Math.min(100, 100 - Math.max(0, b.ready() - time) * 100 / (b.drink().days() * CivilizationService.TICKS_PER_DAY)));
             long staff = citizens.stream().filter(c -> x.id().equals(c.work())).count();
-            works.add(new CivSnapshot.WorkLine(x.id(), w.status.ordinal(), (int) staff, x.wanted(), w.today, w.yesterday, w.drink.ordinal(), w.batches.size(), ready));
+            works.add(new CivSnapshot.WorkLine(x.id(), w.status.ordinal(), (int) staff, x.wanted(), w.today, w.yesterday, w.drink.ordinal(), w.batches.size(), ready, craft(s, x, w, citizens.size())));
+            for (sk.realms.civilization.core.Shipment t : w.shipments) {
+                Citizen by = state.citizen(t.courier());
+                trips.add(new CivSnapshot.TripLine(x.id(), t.from(), by == null ? "" : by.fullName(), t.item(), t.count(), t.percent(time)));
+            }
             if (w.status.trouble() && x.wanted() > 0) idle++;
             for (Zone z : w.zones) zones.add(new CivSnapshot.ZoneLine(z.id, x.id(), z.use.ordinal(), z.x0, z.z0, z.x1, z.z1, z.percent(CivilizationConfig.growthSpeed()), z.working,
                     z.use.forest() ? z.trees.size() : z.cells, z.blocked == null ? -1 : z.blocked.ordinal()));
@@ -445,7 +473,17 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips);
+    }
+
+    private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {
+        List<Integer> goods = new ArrayList<>();
+        if (x.kind().workshop()) for (Recipe r : Recipe.of(x.kind().job())) {
+            goods.add(w.goal(r, people));
+            goods.add((int) Math.min(Integer.MAX_VALUE, s.stock().count(new ItemStackTemplate(r.out)) + s.way.getOrDefault(r.out, 0L)));
+            goods.add(w.mined.getOrDefault(r, 0));
+        }
+        return new CivSnapshot.Craft(w.priority.ordinal(), w.waiting(), w.level, w.digging, goods);
     }
 
     /** Miesto v území osady ako jedno číslo: stĺpec × strana územia + riadok. */

@@ -16,7 +16,7 @@ import sk.realms.civilization.RealmsCivilization;
 public record CivSnapshot(int containerId, int place, String name, String ownerName, boolean owner, long day, int radius, Numbers numbers,
                           int mode, boolean auto, BlockPos center, String notice, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
                           List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests,
-                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events) implements CustomPacketPayload {
+                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events, List<TripLine> trips) implements CustomPacketPayload {
     public static final int MAX_CITIZENS = 1000, MAX_STOCK = 160;
     public static final UUID NONE = new UUID(0, 0);
 
@@ -39,7 +39,15 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     }
 
     /** Pracovisko {@code id} (stavba): {@code brewing} várky v sudoch, {@code ready} najskoršia z nich v percentách. */
-    public record WorkLine(UUID id, int status, int staff, int wanted, int today, int yesterday, int drink, int brewing, int ready) {
+    public record WorkLine(UUID id, int status, int staff, int wanted, int today, int yesterday, int drink, int brewing, int ready, Craft craft) {
+    }
+
+    /** Dôležitosť, tovar čakajúci na odvoz, štôlne bane, práca do ďalšej štôlne a trojice (cieľ, zásoba, dnes vyťažené) podľa poradia receptov. */
+    public record Craft(int priority, int waiting, int level, int digging, List<Integer> goods) {
+    }
+
+    /** Zásielka na ceste do skladu. */
+    public record TripLine(UUID store, UUID from, String courier, ItemStackTemplate item, int count, int percent) {
     }
 
     /** Pozemok pracoviska {@code site}; {@code status} −1 = bez problému, {@code cells} políčka, stromy alebo zvieratá. */
@@ -132,7 +140,8 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             b.writeVarInt(x.facing);
         });
         list(buf, s.works, (b, w) -> b.writeUUID(w.id).writeVarInt(w.status).writeVarInt(w.staff).writeVarInt(w.wanted).writeVarInt(w.today).writeVarInt(w.yesterday)
-                .writeVarInt(w.drink).writeVarInt(w.brewing).writeVarInt(w.ready));
+                .writeVarInt(w.drink).writeVarInt(w.brewing).writeVarInt(w.ready).writeVarInt(w.craft.priority).writeVarInt(w.craft.waiting).writeVarInt(w.craft.level).writeVarInt(w.craft.digging)
+                .writeCollection(w.craft.goods, (x, v) -> x.writeVarInt(v)));
         list(buf, s.zones, (b, z) -> {
             b.writeUUID(z.id).writeUUID(z.site).writeVarInt(z.use);
             b.writeInt(z.x0);
@@ -161,6 +170,11 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
         buf.writeCollection(s.streets.percent, (b, i) -> b.writeInt(i));
         ints(buf, s.streets.lamps);
         list(buf, s.events, (b, e) -> b.writeVarLong(e.day).writeVarInt(e.kind).writeUtf(e.who, 64).writeUtf(e.other, 64).writeVarInt(e.years));
+        list(buf, s.trips, (b, t) -> {
+            b.writeUUID(t.store).writeUUID(t.from).writeUtf(t.courier, 64);
+            ItemStackTemplate.STREAM_CODEC.encode(b, t.item);
+            b.writeVarInt(t.count).writeVarInt(t.percent);
+        });
     }
 
     private static CivSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -173,12 +187,14 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
                 list(buf, b -> new StockLine(ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarLong())),
                 list(buf, b -> new MoveLine(b.readVarLong(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readLong())),
                 list(buf, b -> new SiteLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ints(b), ints(b), b.readBlockPos(), b.readVarInt())),
-                list(buf, b -> new WorkLine(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt())),
+                list(buf, b -> new WorkLine(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
+                        new Craft(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readList(x -> x.readVarInt())))),
                 list(buf, b -> new ZoneLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readInt())),
                 list(buf, b -> new GuestLine(b.readUUID(), b.readUtf(64), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarLong(), b.readVarInt())),
                 buf.readVarInt(), list(buf, b -> new RoadLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readBoolean(), ints(b))),
                 new Streets(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readList(b -> b.readInt()), ints(buf)),
-                list(buf, b -> new EventLine(b.readVarLong(), b.readVarInt(), b.readUtf(64), b.readUtf(64), b.readVarInt())));
+                list(buf, b -> new EventLine(b.readVarLong(), b.readVarInt(), b.readUtf(64), b.readUtf(64), b.readVarInt())),
+                list(buf, b -> new TripLine(b.readUUID(), b.readUUID(), b.readUtf(64), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt())));
     }
 
     @Override

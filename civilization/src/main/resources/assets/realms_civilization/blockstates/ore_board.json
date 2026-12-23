@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/ore_board"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/ore_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/ore_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/ore_board",
+      "y": 270
+    }
+  }
+}

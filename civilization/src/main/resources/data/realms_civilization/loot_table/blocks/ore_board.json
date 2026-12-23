@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realms_civilization:ore_board"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "realms_civilization:blocks/ore_board"
+}

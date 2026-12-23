@@ -12,7 +12,13 @@ public enum Job {
     INNKEEPER,
     BREWER,
     TEACHER,
-    HEALER;
+    HEALER,
+    CARPENTER,
+    SMITH,
+    MASON,
+    BAKER,
+    MINER,
+    COURIER;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 
@@ -22,6 +28,16 @@ public enum Job {
 
     /** Má toto povolanie vlastné pracovisko? */
     public boolean workplace() { return ordinal() > BUILDER.ordinal(); }
+
+    /** Nástroj, ktorý povolanie opotrebúva, alebo {@code null}. */
+    public net.minecraft.world.item.Item tool() {
+        return switch (this) {
+            case FARMER -> net.minecraft.world.item.Items.IRON_HOE;
+            case FORESTER, CARPENTER -> net.minecraft.world.item.Items.IRON_AXE;
+            case MINER, MASON -> net.minecraft.world.item.Items.IRON_PICKAXE;
+            default -> null;
+        };
+    }
 
     public static Job of(String name) {
         for (Job j : values()) if (j.name().equals(name)) return j;
