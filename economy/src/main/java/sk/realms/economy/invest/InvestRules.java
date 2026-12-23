@@ -31,13 +31,14 @@ package sk.realms.economy.invest;
  * @param realSectorPct      koľko % realitného fondu sleduje akcie stavebných firiem (zvyšok je nájom)
  * @param reinvest           výnos fondu sa hráčovi predvolene pripisuje k vkladu (zložené úročenie)
  * @param playerFirmWeeks    firma hráča na burze stojí toľko týždenných ziskov (jej dividendu určuje majiteľ, nie pravidlo)
+ * @param saveBps            koľko z výplaty posiela domácnosť bez školy do fondov (200 = 2 %); vzdelanejší viac
  */
 public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps, int marketHoldBps, long listingFee,
                           long listingMinCapital, int listingReports, int listingProfitable, int listingMinFloatBps,
                           int rateDays, int cityBrokerBps, int npcInvestBps, long listedMaxWage,
                           int yearsStable, int yearsGrowth, int yearsSpeculative, int profitWeeks, int swingPct,
                           int yearMinPct, int yearMaxPct, int worldDriftBps, int playerFirmWeeks, int startPct,
-                          int growthBps, int rentBps, int realSectorPct, boolean reinvest) {
+                          int growthBps, int rentBps, int realSectorPct, boolean reinvest, int saveBps) {
     /** Poplatok za vstup na burzu, najmenšie imanie a strop mzdy pri inej cenovej hladine mesta. */
     public InvestRules scaled(int bps) {
         if (bps == 10_000) return this;
@@ -45,7 +46,7 @@ public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps
         return new InvestRules(spreadBps, eventChanceBps, crisisChanceBps, marketHoldBps, f.applyAsLong(listingFee), f.applyAsLong(listingMinCapital),
                 listingReports, listingProfitable, listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, f.applyAsLong(listedMaxWage),
                 yearsStable, yearsGrowth, yearsSpeculative, profitWeeks, swingPct, yearMinPct, yearMaxPct, worldDriftBps, playerFirmWeeks, startPct,
-                growthBps, rentBps, realSectorPct, reinvest);
+                growthBps, rentBps, realSectorPct, reinvest, saveBps);
     }
 
     public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 56, 100, 10_000, 800);
@@ -55,7 +56,7 @@ public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps
                        long listingMinCapital, int listingReports, int listingProfitable, int listingMinFloatBps,
                        int rateDays, int cityBrokerBps, int npcInvestBps, long listedMaxWage) {
         this(spreadBps, eventChanceBps, crisisChanceBps, marketHoldBps, listingFee, listingMinCapital, listingReports, listingProfitable,
-                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 200, 500, 30, true);
+                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 200, 500, 30, true, 200);
     }
 
     /** Herný rok v týždňoch (predvolene 8). */

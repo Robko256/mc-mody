@@ -1,7 +1,9 @@
 package sk.realms.economy.invest;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.Temperament;
@@ -36,6 +38,11 @@ final class NpcInvestors {
     private static final long KEEP_AVAILABLE = 200;
     private static final long MARKET_MAX = 450;
 
+    /** Sporenie zo mzdy podľa vzdelania v % základnej sadzby z pravidiel. */
+    private static final int[] SAVE_PCT = {100, 125, 150, 200};
+    /** Na koľko dní príjmu si domácnosť nechá na účte, kým siahne na úspory vo fondoch. */
+    private static final int CASH_DAYS = 7;
+
     private NpcInvestors() {
     }
 
@@ -46,6 +53,7 @@ final class NpcInvestors {
         for (HouseholdGroup g : c.npc().groups()) {
             if (CLASS_BPS[g.householdClass().ordinal()] == 0 || g.households() == 0) continue;
             invest(market, c, g, bad);
+            save(market, c, g);
             order(market, c, g, rnd);
         }
     }
@@ -53,26 +61,21 @@ final class NpcInvestors {
     private static void invest(InvestMarket market, InvestMarket.Ctx c, HouseholdGroup g, boolean bad) {
         String account = g.accountId();
         int t = g.temperament().ordinal();
-        long wealth = c.ledger().balance(account);
-        for (Fund f : market.funds.values()) wealth += f.value(account);
+        long cash = c.ledger().balance(account), inFunds = 0;
+        for (Fund f : market.funds.values()) inFunds += f.value(account);
+        long wealth = cash + inFunds;
         double target = wealth * (CLASS_BPS[g.householdClass().ordinal()] / 10_000.0) * (TEMPERAMENT_BPS[t] / 10_000.0)
                 * (c.rules().npcInvestBps() / 10_000.0) * (c.npc().literacyBps() / 10_000.0) * (bad ? CRISIS_BPS / 10_000.0 : 1);
+        // Zisk a nasporené peniaze sa nepredávajú len preto, aby pomer sedel: fondy sa míňajú, až keď dochádza hotovosť alebo je kríza.
+        if (!bad && cash >= g.income() * CASH_DAYS) target = Math.max(target, inFunds);
         List<Fund> buy = new ArrayList<>();
         List<Long> amounts = new ArrayList<>();
         for (FundType type : FundType.values()) {
-            List<Fund> offers = new ArrayList<>();
-            List<Double> weights = new ArrayList<>();
-            double sum = 0;
-            for (Fund f : market.funds.values()) {
-                if (f.type != type) continue;
-                double w = market.managed(c, f) ? Math.exp(score(market, f, g.temperament()) / SENSITIVITY[t]) : 0;
-                offers.add(f);
-                weights.add(w);
-                sum += w;
-            }
-            for (int i = 0; i < offers.size(); i++) {
-                Fund f = offers.get(i);
-                double want = sum == 0 ? 0 : target * TYPE_BPS[t][type.ordinal()] / 10_000.0 * weights.get(i) / sum;
+            Map<Fund, Double> offers = offers(market, c, type, g.temperament());
+            double sum = offers.values().stream().mapToDouble(Double::doubleValue).sum();
+            for (Map.Entry<Fund, Double> o : offers.entrySet()) {
+                Fund f = o.getKey();
+                double want = sum == 0 ? 0 : target * TYPE_BPS[t][type.ordinal()] / 10_000.0 * o.getValue() / sum;
                 long have = f.value(account);
                 // Malé odchýlky sa neriešia, inak by poplatky zjedli výnos.
                 if (Math.abs(want - have) < want / 10) continue;
@@ -86,6 +89,32 @@ final class NpcInvestors {
             }
         }
         for (int i = 0; i < buy.size(); i++) market.invest(c, account, buy.get(i).id, amounts.get(i));
+    }
+
+    /** Časť týždennej výplaty ide rovno do fondov podľa povahy skupiny. */
+    private static void save(InvestMarket market, InvestMarket.Ctx c, HouseholdGroup g) {
+        long amount = g.income() * 7 * c.rules().saveBps() / 10_000 * SAVE_PCT[g.education().ordinal()] / 100;
+        amount = Math.min(amount, c.ledger().balance(g.accountId()) / 4);
+        int t = g.temperament().ordinal();
+        for (FundType type : FundType.values()) {
+            long part = amount * TYPE_BPS[t][type.ordinal()] / 10_000;
+            if (part < InvestMarket.MIN_INVEST) continue;
+            Map<Fund, Double> offers = offers(market, c, type, g.temperament());
+            double sum = offers.values().stream().mapToDouble(Double::doubleValue).sum();
+            for (Map.Entry<Fund, Double> e : offers.entrySet()) {
+                long x = sum <= 0 ? 0 : Math.round(part * e.getValue() / sum);
+                if (x >= InvestMarket.MIN_INVEST) market.invest(c, g.accountId(), e.getKey().id, x);
+            }
+        }
+    }
+
+    /** Fondy jedného druhu a aký podiel klientov tejto povahy si ich vyberie (váhy). */
+    private static Map<Fund, Double> offers(InvestMarket market, InvestMarket.Ctx c, FundType type, Temperament temperament) {
+        Map<Fund, Double> out = new LinkedHashMap<>();
+        for (Fund f : market.funds.values()) {
+            if (f.type == type) out.put(f, market.managed(c, f) ? Math.exp(score(market, f, temperament) / SENSITIVITY[temperament.ordinal()]) : 0);
+        }
+        return out;
     }
 
     /**

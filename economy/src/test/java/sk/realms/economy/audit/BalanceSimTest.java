@@ -306,6 +306,16 @@ class BalanceSimTest {
                     out.append(String.format("[dlh] seed %d deň %4d: peniaze %,d, domácnosti s fondmi %,d, košík %d %%, firmy %d, sadzba %d | %s%n", seed, d, w.moneySupply(), households(w), basket(w),
                             w.npc.firms().stream().filter(f -> f.active()).count(), w.state.centralBank().baseRateBps(), by));
                 }
+                if (d > 0 && d % YEAR == 0 && d <= 10 * YEAR) {
+                    long lent = 0, funds = 0;
+                    for (Fund f : w.invest.funds.values()) {
+                        lent += f.lent;
+                        funds += f.assets();
+                    }
+                    out.append(String.format("[emi] seed %d rok %d: mzda %.0f, nezamestnanosť %d, fondy %,d, požičané %,d, dlhopisov %d, nesplatených %d, dlhopisový podiel %d, zmiešaný %d, firmy %d, domácnosti %,d%n", seed, d / YEAR, w.npc.baseWage(w.npcRules),
+                            w.npc.unemploymentBps(), funds, lent, w.capital.bonds.bonds.stream().filter(b -> b.status == 0).count(), w.capital.bonds.bonds.stream().filter(b -> b.status == 2).count(),
+                            w.invest.funds.get("city_bond").nav, w.invest.funds.get("city_mixed").nav, w.npc.activeFirms().size(), households(w)));
+                }
                 if (seed == 1 && (d == 28 || d == 26 * YEAR)) out.append("[tok] deň " + d + w.flowReport().replace("\n", "\n[tok]")).append('\n');
                 w.nextDay();
             }

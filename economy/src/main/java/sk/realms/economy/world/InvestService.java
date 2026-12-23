@@ -334,7 +334,7 @@ public final class InvestService {
             v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
                     market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
                     f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f),
-                    h != null && h.payout, h == null ? 0 : pending(market, account, f.id, h.dayGain), coming(p, market, account, f.id)));
+                    h != null && h.payout, h == null ? 0 : pending(market, account, f.id, h.dayGain), coming(p, market, account, f.id), f.lent));
         }
         for (Company co : CompanyService.companiesOf(p)) {
             boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;

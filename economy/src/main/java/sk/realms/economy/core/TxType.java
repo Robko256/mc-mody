@@ -112,6 +112,8 @@ public enum TxType {
     BOND_ISSUE,
     /** Splatenie dlhopisov. Nie je náklad. */
     BOND_REPAY,
+    /** Provízia za zariadenie emisie: ten, kto si požičal → investičná spoločnosť. */
+    BOND_FEE,
     /** Predaj zástavy exekútorom. */
     PLEDGE_SALE,
     /** Odmena exekútora. */

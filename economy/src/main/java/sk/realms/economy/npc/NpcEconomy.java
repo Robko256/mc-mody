@@ -205,6 +205,31 @@ public final class NpcEconomy {
     public long[] soldWeek() { return soldWeek; }
     public String clearingAccountId() { return "household:" + city + ":clearing"; }
 
+    /** Dlhopisy firiem (docs/economy/41); mapy sa čítajú raz pri začiatku dennej dávky. */
+    private transient BondPort bonds = BondPort.NONE;
+    private transient int boostPct, boostDays;
+    private transient Map<String, Long> bondDebt = Map.of(), bondCash = Map.of();
+
+    /** Pripojí dlhopisy: firma s emisiou na {@code days} dní miezd vyrobí o {@code pct} % viac. */
+    public void setBonds(BondPort port, int pct, int days) {
+        bonds = port == null ? BondPort.NONE : port;
+        boostPct = pct;
+        boostDays = days;
+    }
+
+    /** Koľko firma dlhuje na dlhopisoch (stav zo začiatku dňa). */
+    public long bondDebt(NpcFirm f) { return bondDebt.getOrDefault(f.accountId(), 0L); }
+
+    public double baseWage(NpcRules rules) { return baseWage > 0 ? baseWage : rules.baseWage; }
+
+    /** O koľko viac firma vyrobí vďaka tomu, čo z požičaných peňazí už investovala (1 = bez zmeny). */
+    private double boost(NpcRules rules, NpcFirm f) {
+        long invested = bondDebt(f) - bondCash.getOrDefault(f.accountId(), 0L);
+        if (invested <= 0 || boostPct <= 0 || boostDays <= 0) return 1;
+        double full = rules.wagePerWorker(baseWage(rules), f.sector()) * Math.max(1, f.workers()) * boostDays;
+        return 1 + boostPct / 100.0 * Math.min(1, invested / full);
+    }
+
     /** Udalosti a krízy burzy (docs/economy/22): dopyt po sektore v bázických bodoch, 10 000 = bez zmeny. */
     private java.util.function.ToIntFunction<Sector> demandShock = s -> BPS;
 
@@ -547,6 +572,8 @@ public final class NpcEconomy {
 
     public void onNewDay(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
         lastProcessedDay = Math.max(lastProcessedDay, day);
+        bondDebt = bonds.debts();
+        bondCash = bonds.unspent();
         registerFirms(ledger, day);
         ensureAccounts(ledger, day);
         shareholderBps = rules.shareholderBps;
@@ -580,7 +607,7 @@ public final class NpcEconomy {
         for (NpcFirm f : active) {
             double noise = 1 + (rnd.nextDouble() * 2 - 1) * noiseFor(f.style());
             double eff = effectiveWorkers(rules, f, fill) * paidRatio.getOrDefault(f, 1.0);
-            capacity.put(f, Math.max(0, Math.round(eff * rules.productivity[f.sector().ordinal()] * noise)));
+            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise)));
         }
         int[] index = new int[Sector.values().length];
         for (Sector s : Sector.values()) index[s.ordinal()] = Math.max(1, market.priceIndexBps(city, s, day));
@@ -1263,7 +1290,7 @@ public final class NpcEconomy {
         long miningPrice = avgPrice(Sector.MINING, null, null);
         for (NpcFirm f : active) {
             // Keď v meste nie sú ľudia, ďalšie voľné miesta výrobu nezvýšia: firma ich vypisuje len o málo viac, než by stačilo.
-            double perWorker = rules.productivity[f.sector().ordinal()] * Math.max(0.85, effectiveWorkers(rules, f, fill) / Math.max(1, f.workers()));
+            double perWorker = boost(rules, f) * rules.productivity[f.sector().ordinal()] * Math.max(0.85, effectiveWorkers(rules, f, fill) / Math.max(1, f.workers()));
             int target = (int) Math.ceil(f.demandToday() * 1.05 / perWorker);
             double speed = switch (f.style()) {
                 case STABLE -> 0.10;
@@ -1579,7 +1606,8 @@ public final class NpcEconomy {
                     ? Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()) * rules.firmCreditDays) : 0;
             if (line > f.loan()) borrow(ledger, events, rules, f, line - f.loan(), cash, day);
             long kept = Math.min(f.loan(), line), owed = f.loan() - kept;
-            long surplus = cash.get(f.accountId()) - reserve - kept;
+            // Peniaze z dlhopisov sú na investície, nie na splátky ani dividendu.
+            long surplus = cash.get(f.accountId()) - reserve - kept - bondCash.getOrDefault(f.accountId(), 0L);
             if (b != null && b.isPlayer() && owed > 0) {
                 // Úver banky hráča: aspoň splátka podľa dĺžky úveru z konfigurátora, nanajvýš čo firma má.
                 long minimum = (owed + b.products().loanTermWeeks() - 1) / Math.max(1, b.products().loanTermWeeks());
@@ -1681,7 +1709,7 @@ public final class NpcEconomy {
     private void distress(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day, Map<String, Long> cash) {
         for (NpcFirm f : activeFirms()) {
             long dailyBill = Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()));
-            boolean trouble = f.lastWeekProfit() <= 0 && cash.get(f.accountId()) < dailyBill * rules.reserveDays;
+            boolean trouble = f.lastWeekProfit() <= 0 && cash.get(f.accountId()) - bondCash.getOrDefault(f.accountId(), 0L) < dailyBill * rules.reserveDays;
             if (!trouble) {
                 if (f.distress() > 0 && f.lastWeekProfit() > 0) {
                     f.setDistress(f.distress() - 1);
@@ -1717,6 +1745,11 @@ public final class NpcEconomy {
             legs.add(new Leg(f.accountId(), b.creditAccountId(), recovered));
         }
         long leftover = rest - recovered;
+        // Po banke sú na rade investori z dlhopisov, až potom vlastníci.
+        for (Map.Entry<String, Long> e : bonds.close(f.accountId(), Math.max(0, leftover)).entrySet()) {
+            legs.add(new Leg(f.accountId(), e.getKey(), e.getValue()));
+            leftover -= e.getValue();
+        }
         if (leftover > 0 && !f.owners().isEmpty()) {
             // Čo zostane po veriteľoch, dostanú vlastníci podľa podielov.
             List<String> holders = new ArrayList<>(f.owners().keySet());

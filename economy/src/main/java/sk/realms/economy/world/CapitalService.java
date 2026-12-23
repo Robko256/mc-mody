@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.capital.AuditBook;
 import sk.realms.economy.capital.BailiffBook;
 import sk.realms.economy.capital.BondBook;
+import sk.realms.economy.capital.EmissionDesk;
 import sk.realms.economy.capital.Capital.Refusal;
 import sk.realms.economy.capital.Capital.Result;
 import sk.realms.economy.capital.CapitalRules;
@@ -387,10 +388,11 @@ public final class CapitalService {
             case ExchangeRequest.BOND_ISSUE -> done(s.bonds.issue(c, CapitalConfig.rules(), s, me, r.id(), r.amount(), r.a() / 1_000, r.a() % 1_000), "bond_issued");
             case ExchangeRequest.BOND_BUY -> {
                 long id = number(r.target());
-                Result res = s.bonds.buy(c, account, id, r.amount());
+                Result res = s.bonds.buy(c, s, account, id, r.amount());
                 if (res.ok()) give(p, bond(s.bonds.get(id), r.amount()));
                 yield done(res, "bond_bought");
             }
+            case ExchangeRequest.DESK_FEE, ExchangeRequest.DESK_WORST -> done(s.desk.set(c, me, r.id(), r.action() == ExchangeRequest.DESK_WORST, r.amount()), "desk_set");
             case ExchangeRequest.AUDIT -> done(s.audits.order(c, CapitalConfig.rules(), s, me, r.id(), false), "audited");
             default -> null;
         };
@@ -432,6 +434,17 @@ public final class CapitalService {
             if (!co.active()) continue;
             mine.add(co.accountId());
             v.issuers.add(new ExchangeSnapshot.Issuer(co.id(), s.audits.grade(co.accountId(), c.day()), s.bonds.debt(co.accountId()), BondBook.may(co), bank == null ? 0 : s.finance().credit.rate(bank, co.accountId()) * 4));
+        }
+        v.cityDeskBps = EmissionDesk.FEE_CITY;
+        v.cityDeskName = EmissionDesk.NAME_CITY;
+        for (Company co : CompanyService.companiesOf(p)) {
+            if (!sk.realms.economy.invest.InvestMarket.canBroker(co)) continue;
+            EmissionDesk.Service x = s.desk.service(co.id());
+            List<ExchangeSnapshot.Deal> deals = new ArrayList<>();
+            for (BondBook.Bond b : s.bonds.bonds.reversed()) {
+                if (b.arranger.equals(co.id()) && deals.size() < 8) deals.add(new ExchangeSnapshot.Deal(b.word, b.grade, b.raised, b.due, b.status, b.lateSince >= 0));
+            }
+            v.desks.add(new ExchangeSnapshot.Desk(co.id(), x.feeBps, x.name, x.worst, x.count, x.volume, x.earned, x.defaults, deals));
         }
         for (BondBook.Bond b : s.bonds.bonds) {
             long held = b.holders.getOrDefault(account, 0L), free = b.free(c.day());

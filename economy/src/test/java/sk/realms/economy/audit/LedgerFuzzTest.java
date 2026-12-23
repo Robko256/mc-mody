@@ -200,7 +200,7 @@ class LedgerFuzzTest {
             case 47 -> { var f = pick(r, w.capital.funds.funds); if (f != null) w.capital.funds.invest(c, w.capitalRules, w.capital, p.account(), f.id, a); }
             case 48 -> { var f = pick(r, w.capital.funds.funds); if (f != null) w.capital.funds.redeem(c, w.capitalRules, w.capital, p.account(), f.id); }
             case 49 -> w.capital.bonds.issue(c, w.capitalRules, w.capital, p.id(), company, a, r.nextInt(3_000), r.nextInt(200));
-            case 50 -> { var b = pick(r, w.capital.bonds.bonds); if (b != null) w.capital.bonds.buy(c, p.account(), b.id, a); }
+            case 50 -> { var b = pick(r, w.capital.bonds.bonds); if (b != null) w.capital.bonds.buy(c, w.capital, p.account(), b.id, a); }
             case 51 -> w.capital.lender.apply(c, p.id(), p.name(), r.nextBoolean() ? "" : company, a, good, amount(r));
             case 52 -> { var x = pick(r, w.capital.lender.applicants); if (x != null) w.capital.lender.lend(c, w.capital, p.id(), company, x.id); }
             case 53 -> { var x = pick(r, w.capital.lender.loans); if (x != null) w.capital.lender.pay(c, p.id(), x.id); }

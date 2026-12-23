@@ -181,6 +181,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("emisie")) {
+            emissionScript();
+            finish();
+            return;
+        }
         if (scene.equals("burza")) {
             exchangeScript();
             finish();
@@ -2302,6 +2307,44 @@ public final class ReviewCapture {
             if (mc.screen instanceof sk.realms.economy.client.CompanyScreen s) action.accept(s);
         });
         waitTicks(8);
+    }
+
+    /** Emisie dlhopisov (docs/economy/41): dva herné roky mesta s investičnou spoločnosťou hráča. */
+    private void emissionScript() {
+        BlockPos pos = new BlockPos(0, -60, 0);
+        command("fill -3 -60 -3 20 -56 3 minecraft:air");
+        server(srv -> {
+            sk.realms.economy.content.ExchangeBlock.placeAt(srv.overworld(), sk.realms.economy.content.ExchangeContent.EXCHANGE.get(), pos, Direction.SOUTH);
+            EconomyState state = EconomyService.state(srv);
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(p).id(), 300_000)), "review", null, 0, 0);
+            review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.LLC, 60_000);
+            String invest = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst().id();
+            for (int t = 0; t < 5; t++) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 7, invest, "", t, 0));
+            sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 2, invest + "_bond", "", 0, 5_000));
+            long start = Math.max(state.lastProcessedDay(), sk.realms.economy.world.CapitalService.state(srv).lastDay);
+            for (long d = start + 1; d <= start + 120; d++) EconomyService.advance(srv, d);
+        });
+        open(pos, "burzu", sk.realms.economy.client.ExchangeScreen.class);
+        tab(4);
+        exchange(s -> {
+            s.selectManaged(sk.realms.economy.client.ExchangeScreen.MANAGE_DESK);
+            s.type("2,5");
+        });
+        guiShot("exchange", "desk", "Emisie dlhopisov: provízia, prijaté známky, dobré meno a zariadené emisie", null, "Majiteľ investičnej spoločnosti klikne „Moje fondy“ a „Emisie dlhopisov“");
+        client("známka", mc -> exchangeRequest(mc, 21, ((sk.realms.economy.client.ExchangeScreen) mc.screen).getMenu().view().desks.getFirst().company(), "", 0, 1));
+        waitTicks(12);
+        guiShot("exchange", "desk_saved", "Po zmene najhoršej známky: správa o výsledku", null, "Majiteľ klikne na známku B");
+        exchange(s -> s.selectManaged(3));
+        guiShot("exchange", "desk_equity", "Akciový fond po pridaní riadku s emisiami", null, "Majiteľ klikne na akciový fond");
+        exchange(s -> s.selectManaged(1));
+        guiShot("exchange", "desk_bond", "Dlhopisový fond spoločnosti", null, "Majiteľ klikne na dlhopisový fond");
+        tab(1);
+        exchange(s -> s.selectFund("city_bond"));
+        guiShot("exchange", "fund_lent", "Dlhopisový fond: koľko % má požičané firmám a mestu", null, "Hráč klikne „Fondy“ a dlhopisový fond");
+        exchange(s -> s.showBonds(true));
+        guiShot("exchange", "bonds_market", "Dlhopisy v meste: časť emisie si môže kúpiť hocikto", null, "Hráč klikne „Dlhopisy“");
+        client("zavrieť", mc -> mc.setScreen(null));
     }
 
     /** Fáza 2, míľnik 1: blok Burza, 36 dní mesta, akcie, fondy, portfólio, vstup firmy na burzu, vlastné fondy, zmena formy. */

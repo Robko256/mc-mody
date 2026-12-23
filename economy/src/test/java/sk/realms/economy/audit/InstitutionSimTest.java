@@ -78,9 +78,14 @@ class InstitutionSimTest {
                 long aum = 0;
                 for (Fund f : w.invest.funds.values()) if (f.companyId.equals(co)) aum += f.assets();
                 out.append(String.format("[ins] seed %d %s: vložené %,d, zisk po rokoch%s, spolu %.1f %% ročne%s%n", seed, label, capital, years,
-                        (last - start) * 100.0 / capital / YEARS, kind.equals("investicna") ? ", vo fondoch " + String.format("%,d", aum) : note));
+                        (last - start) * 100.0 / capital / YEARS, kind.equals("investicna") ? ", vo fondoch " + String.format("%,d", aum) + emissions(w, co) : note));
             }
         }
         System.out.println(out);
+    }
+
+    private static String emissions(AuditWorld w, String co) {
+        var x = w.capital.desk.service(co);
+        return String.format(", emisie %d za %,d, provízie %,d, meno %d, nesplatené %d", x.count, x.volume, x.earned, x.name, x.defaults);
     }
 }
