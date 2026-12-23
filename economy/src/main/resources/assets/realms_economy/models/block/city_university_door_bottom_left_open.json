@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left_open",
+  "textures": {
+    "bottom": "realms_economy:block/city/university_dvere_dole",
+    "top": "realms_economy:block/city/university_dvere_hore"
+  }
+}
