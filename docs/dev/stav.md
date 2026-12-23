@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Civilization: kontrola C1/C2 a koncept celého modu (vetva `claude/project-thread-htyv1o`, PR 13)
+**Stav:** C1 skontrolované a opravené, PR 13 nezlúčený (čaká na zakladateľa). Koncept celého modu čaká na schválenie: [docs/civilization/13](../civilization/13-koncept-celeho-modu.md), náhľad https://claude.ai/artifact/BWMiLwPYBEzYAm3hDmvK2d (zdroj `/mnt/project-files/civilization/koncept/`). Nové funkcie neprogramovať pred schválením a odpoveďami na 6 otázok (§9).
+**Zmeny:** radnica sa kontroluje pred položením (predtým po položení zmizla), posledný známy stav skladu pre kroniku na diaľku, jedlo len pri načítaných skladoch, posteľ hráča mimo bývania, zákaz portálu a piestu, odomykanie receptov, zlúčený main.
+**Testy:** build OK, JUnit OK, GameTesty 12/12 (nové: `civ_new_player_path`, `civ_player_bed`, `civ_stock_cache`), snímky z hry SK 25 bez chýb. EN snímky som po opravách nespúšťal (pribudol 1 text).
+**Neoverené:** stovky obyvateľov, MacBook Air M4, viac hráčov, dlhé hranie, členitý terén.
+**Ďalší krok:** po schválení konceptu C2 (staviteľ a prvý dom) podľa docs/civilization/13; z patchu `/mnt/project-files/civilization/c2-rozrobene/` prevziať len `BuildPlan` a účtovanie materiálu.
+
 ## 2026-12-21 – Civilization C1: Založenie osady (vetva `claude/project-thread-htyv1o`)
 **Stav:** hotové a otestované automaticky, screenshoty SK aj EN (25 + 25, texty nepretekajú). Čaká na schválenie zakladateľa. Popis: [docs/civilization/12](../civilization/12-milnik-c1-osada.md).
 **Zmeny:** nový mod `civilization/` (`realms_civilization`): radnica, sklad, kronika, obyvatelia (vlastný renderer, 12 vzhľadov), bývanie z postelí, jedlo, príchod obyvateľov, obrazovka radnice, `api/CivilizationApi`. Modely a textúry `tools/art/civ_assets.py`, scenár snímok v `client/review/ReviewCapture`, náhľad `tools/review/civ_artifact.py`. Economy nezmenené.
