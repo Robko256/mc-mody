@@ -64,6 +64,8 @@ public final class Fiscal {
     /** Skutočná sadzba dane z príjmu pre triedu domácností; hráči platia ako stredná trieda. */
     public static int income(State s, HouseholdClass c) {
         int rate = s.tax(Tax.INCOME);
+        // Výsady šľachty: bohatí platia polovicu.
+        if (c == HouseholdClass.RICH && s.law(Law.NOBILITY) == 2) rate /= 2;
         if (s.law(Law.SCALE) == 0) return rate;
         return switch (c) {
             case POOR -> rate / 2;
@@ -80,7 +82,7 @@ public final class Fiscal {
     /** Koľko % dane NPC zatajia: rastie so sadzbou, klesá so strážami a s dobrou náladou. */
     public static int evasion(State s, int rate) {
         if (rate == 0) return 0;
-        return Politics.clamp(2 + Math.max(0, rate - 10) * 8 / 10 + (50 - s.mood) / 5 + s.constitution.model.evasion - guard(s), 0, 70);
+        return Politics.clamp(2 + Math.max(0, rate - 10) * 8 / 10 + (50 - s.mood) / 5 + s.constitution.model.evasion + Mob.smuggling(s) - guard(s), 0, 70);
     }
 
     /** O koľko % stráže a výbercovia znížia podvody. */

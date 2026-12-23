@@ -423,7 +423,126 @@ put("notice.", {"treaty": ("%s podpisuje zmluvu, %s.", "%s signs a treaty with %
 put("refusal.", {"league": ("Krajina už v spolku je.", "Already in a league."), "not_yet": ("Znárodniť sa dá raz za 28 dní.", "Only once every 28 days."), "market": ("Burza teraz nemá záujem.", "The exchange has no interest now.")})
 put("done.", {"treaty": ("Vybavené, zapísané v kronike.", "Done and recorded."), "duty": ("Nové clo platí.", "The new duty applies."), "embargo": ("Hranica je zmenená.", "The border has changed."), "league": ("Vybavené.", "Done."), "gift": ("Dar je odoslaný.", "The gift is sent."), "shares": ("Obchod prebehol.", "The trade went through."), "seize": ("Firma patrí štátu.", "The firm belongs to the state."), "trust": ("Fond je upravený.", "The fund is updated."), "bond": ("Peniaze sú v pokladnici.", "The money is in the treasury.")})
 
+# ---------------------------------------------------------------- G6: krízy, prevraty, tajná služba, podsvetie a rody
+put("", {"to_unrest": ("Stabilita", "Stability"), "unrest": ("Napätie v štáte", "Tension in the state"), "calm": ("Pokoj v štáte", "Peace in the state"), "plots": ("Sprisahania", "Conspiracies"), "plots.none": ("nič nevieš", "none known"),
+    "calm.text": ("Nikto sa nebúri. Keď napätie prekročí %s %%, môže prísť štrajk, protest alebo povstanie. Vľavo vidíš, čo napätie zvyšuje a čo ho drží dole.", "Nobody is rising up. Above %s%% tension a strike, protest or revolt may come. On the left you see what raises it and what holds it down."),
+    "tie.intel": ("Tajné správy", "Secret reports")})
+T["block.realms_governance.alarm_bell"] = ("Poplašný zvon", "Alarm Bell")
+T["container.realms_governance.bell"] = ("Stabilita štátu", "State Stability")
+put("tab.", {"crisis": ("Krízy", "Crises"), "agency": ("Služba", "Agency"), "mob": ("Podsvetie", "Mob"), "houses": ("Rody", "Houses")})
+put("unrest.", {"mood": ("Verejná mienka", "Public mood"), "scandal": ("Škandály", "Scandals"), "distrust": ("Presadené silou", "Forced decisions"), "power": ("Priveľa moci u hlavy štátu", "Too much power at the top"), "press": ("Cenzúra", "Censorship"),
+    "gangs": ("Podsvetie", "Underworld"), "nobles": ("Nespokojné rody", "Unhappy houses"), "guards": ("Stráže a služba", "Guards and agency")})
+put("crisis.", {"none": ("Žiadna kríza", "No crisis"), "past": ("Doterajšie krízy", "Past crises"), "day": ("deň %s, %s", "day %s, %s"),
+    "strike": ("Štrajk", "Strike"), "protest": ("Protest", "Protest"), "revolt": ("Povstanie", "Revolt"), "coup": ("Prevrat", "Coup"),
+    "strike.text": ("Ľudia prestali pracovať. Firmy vyrábajú menej, kým sa nedohodnete.", "People have stopped working. Firms produce less until you agree."),
+    "protest.text": ("Ulice sú plné. Ak sa nič nestane, prerastie to do povstania.", "The streets are full. If nothing happens it will grow into a revolt."),
+    "revolt.text": ("Ľud chce zvrhnúť vládu. Ak vydrží sedem dní, moc sa zmení.", "The people want the rulers gone. After seven days power changes hands."),
+    "coup.text": ("Ozbrojení ľudia idú po vládu. Rozhodne sa na ďalší deň.", "Armed men are coming for power. It will be decided the next day."),
+    "coup.do": ("Zasiahni hneď, alebo sa spoľahni na obranu štátu.", "Strike now, or trust the state's defence."), "watch": ("O odpovedi štátu rozhoduje hlava štátu a kancelár.", "The head of state and the chancellor decide the answer."),
+    "leader": ("Na čele", "Leader"), "strength": ("Sila krízy", "Strength of the crisis"), "stopped": ("Výroba firiem", "Firms' output"), "voting": ("Ustúpili ste. Ľudia čakajú, ako dopadne hlasovanie.", "You gave in. People await the outcome of the vote."),
+    "chance.talk": ("Šanca vyjednávania", "Chance of talks"), "chance.pay": ("Cena upokojenia", "Price of calm"), "chance.crush": ("Šanca zásahu", "Chance of force"),
+    "accept": ("Ustúpiť", "Give in"), "leave": ("Vzdať sa moci", "Step down"), "talk": ("Vyjednávať", "Negotiate"), "pay": ("Zaplatiť", "Pay"), "crush": ("Zasiahnuť", "Use force"),
+    "status.open": ("trvá", "ongoing"), "status.settled": ("dohoda", "settled"), "status.crushed": ("potlačené", "crushed"), "status.faded": ("vyprchalo", "faded"), "status.won": ("zmena moci", "power changed")})
+put("want.", {"tax": ("Žiadajú: %s najviac %s %%.", "They demand: %s at most %s%%."), "law": ("Žiadajú zákon: %s, %s.", "They demand a law: %s, %s."), "budget": ("Žiadajú aspoň %s %% rozpočtu na dávky.", "They demand at least %s%% of the budget for welfare."),
+    "election": ("Žiadajú nové voľby.", "They demand new elections."), "power": ("Žiadajú odchod vládcu.", "They demand the ruler leaves.")})
+put("plot.", {"defence": ("Obrana štátu", "Defence of the state"), "support": ("Tvoja podpora", "Your support"), "trace": ("Stopy, ktoré má štát", "Traces the state has"), "amount": ("Koľko dáš na získanie ľudí", "How much to win people over"), "gain": ("Podpora", "Support"),
+    "rally": ("Získať ľudí", "Win people"), "launch": ("Spustiť", "Launch"), "arrest": ("Zatknúť vodcu", "Arrest the leader"), "alone": ("koná sám za seba", "acting alone"), "house": ("stojí za tým rod %s", "backed by house %s"),
+    "text": ("Moc sa dá vziať aj silou. Podpora musí prekonať obranu štátu. Keď to nevyjde, prídeš o právo na úrad.", "Power can be taken by force. Support must beat the state's defence. If it fails you lose the right to office."),
+    "state": ("Tu sú sprisahania, o ktorých štát vie. Skryté nájde tajná služba. Obranu dvíhajú stráže, dobrá nálada a verné rody.", "Conspiracies the state knows about. The secret agency finds hidden ones. Guards, a good mood and loyal houses raise the defence."),
+    "outside": ("Prevrat môže pripravovať len občan štátu.", "Only a citizen can prepare a coup.")})
+put("agency.", {"secret": ("Čo tajná služba robí a či vôbec je, vie len hlava štátu a kancelár.", "Only the head of state and the chancellor know what the agency does, or whether it exists."),
+    "text": ("Tajná služba hľadá sprisahania, oslabuje podsvetie a pôsobí v cudzích krajinách. Úroveň rastie pomaly podľa toho, koľko z príjmu štátu dostáva.", "The secret agency hunts conspiracies, weakens the mob and works abroad. Its level grows slowly with its share of state income."),
+    "none": ("Štát tajnú službu nemá. Vyber, koľko % príjmu bude dostávať, a založ ju.", "The state has no secret agency. Choose its share of income and found it."),
+    "funding": ("Podiel z príjmu štátu: %s %%", "Share of state income: %s%%"), "level": ("Úroveň služby", "Agency level"), "chief": ("Riaditeľ", "Director"), "missions": ("Úlohy a šanca na úspech", "Missions and chance of success"), "reports": ("Posledné správy", "Latest reports"),
+    "found": ("Založiť za %s", "Found for %s"), "fund": ("Zmeniť podiel", "Change the share"), "close": ("Zrušiť službu", "Close the agency"), "send": ("Vyslať za %s", "Send for %s")})
+put("mission.", {"plots": ("Nájsť sprisahanie", "Find conspiracies"), "gangs": ("Rozložiť podsvetie", "Weaken the mob"), "smear": ("Poškodiť stranu", "Smear a party"), "spy": ("Vyzvedať v krajine", "Spy on a country"), "turn": ("Zmeniť vládcu krajiny", "Change a ruler abroad"),
+    "plots.text": ("Zistí, či niekto chystá prevrat, a odhalí vodcu.", "Finds out whether a coup is being prepared and exposes the leader."), "gangs.text": ("Najsilnejšia skupina príde o 25 % sily.", "The strongest gang loses 25% of its strength."),
+    "smear.text": ("Strana príde o časť voličov a polovicu kampane. Keď sa to prevalí, je z toho korupčný prípad.", "The party loses voters and half its campaign. If exposed, it becomes a corruption case."),
+    "spy.text": ("Na 28 dní budeš vedieť, čo krajina chce, a zmluvy pôjdu ľahšie. Pri neúspechu sa urazí.", "For 28 days you will know what the country wants and treaties come easier. Failure offends it."),
+    "turn.text": ("Pomôže k moci niekomu, kto ti praje. Pri neúspechu si to krajina bude dlho pamätať.", "Helps a friend of yours to power. If it fails the country will remember for long."),
+    "chance": ("Šanca", "Chance"), "days": ("Trvanie", "Duration"), "running": ("Práve prebieha: %s. Výsledok príde %s.", "Under way: %s. Result %s."), "party": ("Ktorá strana", "Which party"), "no_party": ("V štáte nie sú strany.", "There are no parties."), "land": ("Ktorá krajina", "Which country")})
+put("report.", {"none": ("Služba nič nezistila.", "The agency found nothing."), "plots": ("%s chystá prevrat, podpora %s %%.", "%s prepares a coup, support %s%%."), "plots.clean": ("Prevrat nikto nechystá.", "Nobody is preparing a coup."),
+    "gangs": ("Skupina %s je slabšia. Kryje ju: %s.", "%s is weaker. Covered by: %s."), "gangs.free": ("Skupina %s je slabšia, nikto ju nekryje.", "%s is weaker; nobody covers it."), "smear": ("%s prichádza o voličov.", "%s is losing voters."), "smear.no": ("Zásah proti strane %s sa prevalil.", "The move against %s was exposed."),
+    "spy": ("Máme správy, %s.", "We have reports from %s."), "spy.no": ("Agenta chytili, %s.", "Our agent was caught, %s."), "turn": ("%s, novým vládcom je %s.", "%s, the new ruler is %s."), "turn.no": ("Zásah zlyhal, %s.", "The operation failed, %s.")})
+put("gang.", {"racket": ("výpalné", "protection racket"), "smuggling": ("pašovanie", "smuggling"), "gambling": ("herne a úžera", "gambling and usury"),
+    "racket.text": ("Firmy jej každý týždeň platia za to, že im nechá výklady celé.", "Firms pay it every week to keep their windows whole."), "smuggling.text": ("Prevádza tovar mimo úradov. Štát vyberie menej na daniach.", "Moves goods past the officials. The state collects less tax."),
+    "gambling.text": ("Berie peniaze najchudobnejším v herniach a na úžerníckych pôžičkách.", "Takes money from the poorest through gambling and usury.")})
+put("mob.", {"text": ("Podsvetie rastie, keď je v štáte napätie a málo stráží. Oslabia ho stráže v rozpočte, razie a tajná služba.", "The mob grows when there is tension and few guards. Guards in the budget, raids and the agency weaken it."),
+    "strength": ("Sila skupiny", "Strength of the gang"), "weekly": ("Chce za týždeň", "Wants per week"), "taken": ("Naposledy vzala", "Last taken"), "chance": ("Šanca razie", "Chance of a raid"), "raid_cost": ("Cena razie", "Cost of a raid"),
+    "raid": ("Razia", "Raid"), "cover": ("Kryť", "Cover"), "drop": ("Prestať kryť", "Stop covering"), "yours": ("kryješ ju", "you cover it"), "cover_cost": ("Kryť ju stojí", "Covering it costs"), "share": ("Tvoj podiel", "Your share"),
+    "risk": ("Dostaneš 50 % z výnosu, ale dôkazy rastú.", "You get 50% of the take, but evidence grows."), "mine": ("Dôkazy vidíš v Zákulisí, Vyšetrovanie.", "See the evidence in Shadows, Cases.")})
+put("title.", {"none": ("bez titulu", "no title"), "knight": ("Rytier", "Knight"), "baron": ("Barón", "Baron"), "count": ("Gróf", "Count"), "duke": ("Vojvoda", "Duke")})
+put("house.", {"title": ("Rod %s", "House %s"), "leader": ("Hlava rodu", "Head of the house"), "rank": ("Titul", "Title"), "prestige": ("Prestíž", "Prestige"), "loyalty": ("Vernosť vládcovi", "Loyalty to the ruler"), "prestige.short": ("sláva %s %%", "fame %s%%"), "loyalty.short": ("vernosť %s %%", "loyalty %s%%"),
+    "rival": ("Neznáša rod", "Rival house"), "bond": ("Sobáš s rodom", "Married into"), "heirs": ("Dedičia", "Heirs"), "no_heirs": ("Rod nemá dediča.", "The house has no heir."),
+    "new": ("Založiť vlastný rod", "Found your own house"), "own": ("Tvoj rod: %s", "Your house: %s"), "name": ("Meno rodu", "Name of the house"), "hint": ("napr. Horskí", "e.g. Highmoor"), "found": ("Založiť za %s", "Found for %s"),
+    "found.text": ("Vlastný rod ti dá prestíž, sobáše s inými rodmi a dedičov. Ak vládneš, môžeš vládu odovzdať dedičovi a ako hlava rodu si ju vziať späť.", "Your own house brings prestige, marriages with other houses and heirs. If you rule, you may hand power to an heir and take it back as head of the house."),
+    "up": ("Vyšší titul", "Raise title"), "down": ("Vziať titul", "Strip title"), "wed": ("Dohodnúť sobáš", "Arrange a marriage"), "feast": ("Hostina", "Feast"), "hand": ("Odovzdať vládu", "Hand over"), "back": ("Vziať vládu", "Take back"),
+    "feast.amount": ("Koľko dáš na hostinu", "How much for the feast"), "feast.gain": ("Prestíž", "Prestige"), "no_law": ("Zákon tituly nepozná.", "The law knows no titles."), "top": ("Vyšší titul už nie je.", "There is no higher title."),
+    "needs": ("%s: treba prestíž %s %%.", "%s: needs %s%% prestige."), "wait": ("Ďalší titul udelíš %s.", "Next title %s.")})
+put("law.", {"nobility": ("Šľachta", "Nobility"), "nobility.text": ("Či majú staré rody tituly a výhody.", "Whether old houses hold titles and privileges."), "nobility.0": ("rovnosť", "equality"), "nobility.1": ("tituly", "titles"), "nobility.2": ("tituly aj výsady", "titles, privileges"),
+    "nobility.0.text": ("Všetci sú si rovní. Slávnym rodom sa to nepáči.", "All are equal. Famous houses dislike it."), "nobility.1.text": ("Hlava štátu udeľuje tituly. Rod je vernejší, jeho rival závidí.", "The head of state grants titles. The house grows loyal, its rival envious."),
+    "nobility.2.text": ("Rody sú vernejšie, ale bohatí platia len polovicu dane z príjmu.", "Houses are more loyal, but the rich pay only half the income tax.")})
+put("deal.", {"gang": ("Krytie podsvetia", "Covering the mob"), "smear": ("Špina na stranu", "Smear campaign")})
+put("record.", {"crisis.strike": ("Začal sa štrajk, vedie ho %s.", "A strike began, led by %s."), "crisis.protest": ("Začal sa protest, vedie ho %s.", "A protest began, led by %s."), "crisis.revolt": ("Vypuklo povstanie, vedie ho %s.", "A revolt broke out, led by %s."), "crisis.coup": ("Pokus o prevrat, na čele je %s.", "A coup attempt led by %s."),
+    "crisis.talk": ("Vyjednávanie pomohlo.", "The talks helped."), "crisis.talk.no": ("Vyjednávanie zlyhalo.", "The talks failed."), "crisis.pay": ("Na upokojenie ľudí išlo %s €.", "€%s was paid to calm people."), "crisis.crush": ("Stráže krízu potlačili.", "Guards crushed the crisis."), "crisis.crush.no": ("Zásah stráží zlyhal.", "The guards failed."),
+    "crisis.end.settled": ("Kríza sa skončila dohodou.", "The crisis was settled."), "crisis.end.crushed": ("Kríza sa skončila zásahom.", "The crisis ended by force."), "crisis.end.faded": ("Kríza vyprchala.", "The crisis faded away."), "crisis.loot": ("Z pokladnice zmizlo %s €.", "€%s vanished from the treasury."),
+    "plot.known": ("Odhalené sprisahanie: %s.", "Conspiracy exposed: %s."), "plot.arrest": ("Zatknutie pre sprisahanie: %s.", "Arrested for conspiracy: %s."), "jailed": ("Do väzenia ide %s.", "%s goes to prison."), "banned": ("Zákaz úradu za prevrat: %s.", "Barred from office over a coup: %s."),
+    "survived": ("Vláda padla, hlavou štátu ostáva %s.", "The government fell; %s remains head."), "toppled.coup": ("Prevrat vyhral. Vládne %s, nie %s.", "The coup won. %s rules instead of %s."), "toppled.revolt": ("Povstanie vyhralo. Vládne %s, nie %s.", "The revolt won. %s rules instead of %s."),
+    "agency": ("Vznikla tajná služba, vedie ju %s.", "A secret agency was founded, led by %s."), "agency.end": ("Tajná služba bola zrušená.", "The secret agency was closed."), "agency.caught": ("Štát špinil stranu %s.", "The state smeared the party %s."), "agency.abroad": ("%s chytá nášho agenta.", "%s catches our agent."),
+    "raid": ("Razia uspela: %s.", "Raid succeeded: %s."), "raid.no": ("Razia zlyhala: %s.", "Raid failed: %s."),
+    "title.none": ("Bez titulu ostáva rod %s.", "House %s lost its title."), "title.knight": ("Rytiersky titul má rod %s.", "House %s is knighted."), "title.baron": ("Barónsky titul má rod %s.", "House %s is now baronial."), "title.count": ("Grófsky titul má rod %s.", "House %s is now comital."), "title.duke": ("Vojvodský titul má rod %s.", "House %s is now ducal."),
+    "house": ("Vznikol rod %s, vedie ho %s.", "House %s was founded by %s."), "feast": ("Veľkú hostinu dáva rod %s.", "House %s holds a great feast."), "wedding": ("Sobáš spojil rody %s a %s.", "A marriage joined houses %s and %s."), "reclaimed": ("Vládu si späť berie %s.", "%s takes power back."),
+    "heir": ("Vládu preberá %s.", "%s takes over."), "born": ("Rod %s má potomka: %s.", "House %s has a child: %s."), "died": ("Zomrela hlava rodu: %s, %s.", "Head of a house has died: %s, %s.")})
+put("notice.", {"strike": ("V štáte %s je štrajk. Vedie ho %s.", "There is a strike in %s, led by %s."), "protest": ("V štáte %s sa protestuje. Na čele je %s.", "There are protests in %s, led by %s."), "revolt": ("V štáte %s vypuklo povstanie. Na čele je %s.", "A revolt broke out in %s, led by %s."),
+    "coup": ("V štáte %s prebieha prevrat! Na čele je %s. Zajtra sa rozhodne.", "A coup is under way in %s, led by %s! It will be decided tomorrow."), "calm": ("Kríza v štáte %s sa skončila. Na čele: %s.", "The crisis in %s is over. In charge: %s."), "toppled": ("Štát %s má nového vládcu: %s.", "%s has a new ruler: %s."),
+    "plot": ("V štáte %s sa odhalilo sprisahanie. Vodcom je %s.", "A conspiracy was exposed in %s. Its leader is %s."), "raid": ("Stráže štátu %s uspeli v razii: %s.", "Guards of %s raided a gang: %s.")})
+put("refusal.", {"failed": ("Nepodarilo sa.", "It did not work."), "prestige": ("Rod na to nemá dosť prestíže.", "The house lacks the prestige.")})
+put("done.", {"accept": ("Štát ustúpil.", "The state gave in."), "talk": ("Vyjednávanie pomohlo.", "The talks helped."), "appease": ("Peniaze ľudí upokojili.", "The money calmed people."), "crush": ("Stráže krízu potlačili.", "Guards crushed the crisis."), "rally": ("Podpora rastie, aj stopy.", "Support grows, and so do the traces."), "launch": ("Prevrat sa začal.", "The coup has begun."),
+    "arrest": ("Vodca je zatknutý.", "The leader is arrested."), "agency": ("Tajná služba má nové pokyny.", "The agency has new orders."), "mission": ("Agenti sú na ceste.", "The agents are on their way."), "raid": ("Razia uspela.", "The raid succeeded."), "patron": ("Dohodnuté.", "Agreed."),
+    "title": ("Titul je zmenený.", "The title has changed."), "house": ("Tvoj rod vznikol.", "Your house is founded."), "feast": ("Hostina sa vydarila.", "The feast was a success."), "wed": ("Rody spojil sobáš.", "The houses are joined."), "hand_over": ("Vláda zmenila ruky.", "Power has changed hands.")})
+
 E = {
+    "tx.racket": ("Podsvetie", "Underworld"),
+    "news.state_strike.title": ("Ľudia prestali pracovať", "Workers down tools"),
+    "news.state_strike.sub": ("%s: štrajk vedie %s", "%s: strike led by %s"),
+    "news.state_strike.body": ("V štáte %s stoja dielne. Na čele štrajku je %s.", "Workshops stand still in %s. The strike is led by %s."),
+    "news.state_strike.why": ("Prečo: ľuďom sa žije horšie, než čakali.", "Why: people live worse than they expected."),
+    "board.news.state_strike": ("%s: ľudia štrajkujú.", "%s: workers are on strike."),
+    "news.state_protest.title": ("Plné ulice", "Crowds in the streets"),
+    "news.state_protest.sub": ("%s: protest vedie %s", "%s: protest led by %s"),
+    "news.state_protest.body": ("V štáte %s ľudia protestujú. Na čele je %s.", "People protest in %s. They are led by %s."),
+    "news.state_protest.why": ("Prečo: chcú viac slobody.", "Why: they want more freedom."),
+    "board.news.state_protest": ("%s: ľudia protestujú.", "%s: people are protesting."),
+    "news.state_revolt.title": ("Povstanie", "Revolt"),
+    "news.state_revolt.sub": ("%s: na čele je %s", "%s: led by %s"),
+    "news.state_revolt.body": ("V štáte %s vypuklo povstanie. Na čele je %s.", "A revolt has broken out in %s. It is led by %s."),
+    "news.state_revolt.why": ("Prečo: trpezlivosť ľudí sa skončila.", "Why: people have lost patience."),
+    "board.news.state_revolt": ("%s: vypuklo povstanie.", "%s: a revolt has broken out."),
+    "news.state_coup.title": ("Pokus o prevrat", "Coup attempt"),
+    "news.state_coup.sub": ("%s: na čele je %s", "%s: led by %s"),
+    "news.state_coup.body": ("V štáte %s ide o moc. Prevrat vedie %s.", "Power is at stake in %s. The coup is led by %s."),
+    "news.state_coup.why": ("Prečo: mocní ľudia prestali vládcovi veriť.", "Why: the powerful no longer trust the ruler."),
+    "board.news.state_coup": ("%s: prebieha prevrat.", "%s: a coup is under way."),
+    "news.state_calm.title": ("Pokoj sa vrátil", "Peace returns"),
+    "news.state_calm.sub": ("%s po kríze, %s", "%s after the crisis, %s"),
+    "news.state_calm.body": ("V štáte %s sa kríza skončila. V správach zaznelo meno %s.", "The crisis in %s is over. The name in the reports was %s."),
+    "news.state_calm.why": ("Prečo: strany našli riešenie alebo stratili silu.", "Why: the sides found a solution or lost strength."),
+    "board.news.state_calm": ("%s: v štáte je zasa pokoj.", "%s: peace has returned."),
+    "news.state_toppled.title": ("Moc sa zmenila", "Power changes hands"),
+    "news.state_toppled.sub": ("%s: vládne %s", "%s: ruled by %s"),
+    "news.state_toppled.body": ("Štát %s má nového vládcu. Je ním %s.", "%s has a new ruler: %s."),
+    "news.state_toppled.why": ("Prečo: stará vláda sa neubránila.", "Why: the old rule could not defend itself."),
+    "board.news.state_toppled": ("%s: vládne niekto nový.", "%s: somebody new rules."),
+    "news.state_plot.title": ("Odhalené sprisahanie", "Conspiracy exposed"),
+    "news.state_plot.sub": ("%s: vodcom je %s", "%s: led by %s"),
+    "news.state_plot.body": ("V štáte %s sa chystal prevrat. Vodcom bol %s.", "A coup was being prepared in %s. Its leader was %s."),
+    "news.state_plot.why": ("Prečo: stráže mali dosť stôp.", "Why: the guards had enough traces."),
+    "board.news.state_plot": ("%s: odhalené sprisahanie.", "%s: a conspiracy was exposed."),
+    "news.state_raid.title": ("Razia v podsvetí", "Raid on the underworld"),
+    "news.state_raid.sub": ("%s: cieľom bola %s", "%s: the target was %s"),
+    "news.state_raid.body": ("Stráže štátu %s zasiahli proti skupine %s.", "Guards of %s moved against the gang %s."),
+    "news.state_raid.why": ("Prečo: podsvetie prerástlo únosnú mieru.", "Why: the underworld had grown too strong."),
+    "board.news.state_raid": ("%s: razia v podsvetí.", "%s: a raid on the underworld."),
     "tx.customs": ("Clo", "Customs duty"), "tx.state_transfer": ("Platba štátu", "State payment"), "finance.refusal.border_closed": ("Hranica je zavretá pre embargo.", "The border is closed by an embargo."),
     "tradeui.closed": ("Hranica je zavretá. Medzi štátmi platí embargo a tovar neprejde.", "The border is closed. An embargo is in force and no goods pass."), "tradeui.duties": ("Clo vývoz / dovoz", "Duty export / import"), "tradeui.duty": ("Clo %s", "Duty %s"),
     "board.news.state_treaty": ("%s podpisuje zmluvu.", "%s signs a treaty."), "board.news.state_treaty_end": ("%s: zmluva sa skončila.", "%s: a treaty has ended."), "board.news.state_embargo": ("%s: hranica je zavretá.", "%s: the border is closed."), "board.news.state_embargo_end": ("%s: hranica je otvorená.", "%s: the border is open."), "board.news.state_league": ("%s je v novom spolku.", "%s is in a new league."), "board.news.state_nationalised": ("%s znárodňuje.", "%s nationalises."),

@@ -135,7 +135,9 @@ public enum TxType {
     /** Clo za tovar cez hranicu: obchodník → štát alebo cudzie mesto (Governance). */
     CUSTOMS,
     /** Platby medzi štátmi: dary, príspevky do spoločnej pokladnice, náhrady (Governance). */
-    STATE_TRANSFER;
+    STATE_TRANSFER,
+    /** Výpalné a korisť podsvetia (Governance). */
+    RACKET;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

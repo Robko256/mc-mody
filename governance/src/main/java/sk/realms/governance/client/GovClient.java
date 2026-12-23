@@ -18,6 +18,7 @@ public final class GovClient {
             e.register(GovContent.FINANCE.get(), FinanceScreen::new);
             e.register(GovContent.SHADOW.get(), ShadowScreen::new);
             e.register(GovContent.WORLD.get(), WorldScreen::new);
+            e.register(GovContent.UNREST.get(), UnrestScreen::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
         ReviewCapture.initIfEnabled();

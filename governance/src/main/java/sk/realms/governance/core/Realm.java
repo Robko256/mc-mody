@@ -24,7 +24,9 @@ public final class Realm {
         /** Zákulisie (G4). */
         UNBOUGHT, HONEST, CLEAN,
         /** Svet (G5). */
-        LEAGUE, NOT_YET, MARKET
+        LEAGUE, NOT_YET, MARKET,
+        /** Krízy, tajná služba, podsvetie a rody (G6). */
+        FAILED, PRESTIGE
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
@@ -113,6 +115,8 @@ public final class Realm {
         first.name = playerName;
         first.since = day;
         s.citizens.put(player, first);
+        Nobles.ensure(s, day);
+        s.gangs.addAll(Gang.start());
         s.record(day, "founded", s.name, playerName);
         s.record(day, "judge", s.judge.name);
         renewCouncil(s, r, day);
@@ -378,6 +382,144 @@ public final class Realm {
     public Refusal confess(State s, UUID player, int deal, Fiscal.Env e) { return Graft.confess(s, e, player, deal); }
 
     public Refusal probe(State s, UUID player, Fiscal.Env e) { return Graft.probe(s, e, player); }
+
+    // ------------------------------------------------------------------ krízy, služba, podsvetie a rody (G6)
+
+    /** Štát splní, čo kríza žiada. Ak o tom hlava štátu nerozhoduje, podá návrh a kríza počká na hlasovanie. */
+    public Refusal accept(State s, UUID player, long day) {
+        Crisis c = Unrest.open(s);
+        if (!Unrest.rules(s, player)) return Refusal.NOT_HEAD;
+        if (c == null) return Refusal.NOT_FOUND;
+        if (c.motion != 0) return Refusal.PENDING;
+        concede(s, c, player, day);
+        return Refusal.NONE;
+    }
+
+    void concede(State s, Crisis c, @Nullable UUID player, long day) {
+        if (c.want == Crisis.Want.POWER) {
+            topple(s, c, day, news(s));
+            return;
+        }
+        if (c.want == Crisis.Want.ELECTION) {
+            if (Politics.active(s)) s.electionDay = Math.min(s.electionDay, day + WEEK);
+            else if (s.chancellor != null) fall(s, day);
+            Unrest.finish(s, c, Crisis.Status.SETTLED, day, news(s));
+            return;
+        }
+        Motion m = new Motion();
+        m.needed = APPOINT_NEEDS;
+        m.by = s.headName;
+        Power about = Power.LAWS;
+        switch (c.want) {
+            case TAX -> {
+                m.kind = Motion.Kind.TAX;
+                m.tax = c.tax;
+                m.option = c.option;
+                about = Power.TAXES;
+            }
+            case BUDGET -> {
+                m.kind = Motion.Kind.BUDGET;
+                m.budget = welfare(s, c.option);
+                about = Power.BUDGET;
+            }
+            default -> {
+                m.kind = Motion.Kind.LAW;
+                m.law = c.law;
+                m.option = c.option;
+            }
+        }
+        submit(s, m, decider(s, about), player, day);
+        if (Unrest.met(s, c)) Unrest.finish(s, c, Crisis.Status.SETTLED, day, news(s));
+        else c.motion = m.id;
+    }
+
+    /** Rozpočet s vyššími dávkami; ostatné výdavky ustúpia od najväčšieho. */
+    private static Map<Spend, Integer> welfare(State s, int want) {
+        Map<Spend, Integer> out = new java.util.EnumMap<>(Spend.class);
+        for (Spend x : Spend.values()) out.put(x, x == Spend.WELFARE ? want : s.budget(x));
+        while (out.values().stream().mapToInt(Integer::intValue).sum() > 100) {
+            Spend big = java.util.Arrays.stream(Spend.values()).filter(x -> x != Spend.WELFARE).max(java.util.Comparator.comparingInt(out::get)).orElseThrow();
+            out.merge(big, -Spend.STEP, Integer::sum);
+        }
+        return out;
+    }
+
+    /** Kríza vyhrala: nový vládca a ústava. Kde sa vládca zosadiť nedá, padne vláda a ostane nedôvera. */
+    void topple(State s, Crisis c, long day, List<News> news) {
+        boolean coup = c.kind == Crisis.Kind.COUP;
+        c.status = Crisis.Status.WON;
+        c.ended = day;
+        s.unrest = 35;
+        s.mood = Math.max(s.mood, 45);
+        s.badDays = 0;
+        if (!s.vulnerable()) {
+            if (s.chancellor != null) fall(s, day);
+            s.distrust = Math.min(30, s.distrust + 12);
+            s.record(day, "survived", s.headName);
+            news.add(new News("state_calm", s.headName, 0, true));
+            return;
+        }
+        House h = s.house(c.house);
+        Person next = null;
+        if (c.leaderId.isEmpty() && h != null) next = h.leader;
+        if (!c.leaderId.isEmpty()) next = Person.of(UUID.fromString(c.leaderId), c.leader, day);
+        if (next == null) next = s.parties.stream().filter(p -> !s.coalition.contains(p.id) && !p.leader.name.equals(s.headName)).max(java.util.Comparator.comparingInt(p -> s.seats(p.id))).map(p -> p.leader)
+                .orElseGet(() -> Person.random(new Random(day * 31 + s.id.hashCode()), day));
+        String old = s.headName;
+        s.headPerson = next.player == null ? next : null;
+        if (next.player != null) s.head = next.player;
+        s.headName = next.name;
+        s.reign = coup && h != null ? h.id : 0;
+        s.chancellor = null;
+        s.coalition.clear();
+        Constitution was = s.constitution, now = Constitution.of(coup ? Form.DICTATORSHIP : Form.PARLIAMENTARY_REPUBLIC);
+        now.model = was.model;
+        now.regime = was.regime;
+        now.wait = was.wait;
+        now.age = was.age;
+        now.term = was.term;
+        now.initiative = was.initiative;
+        now.version = was.version + 1;
+        now.since = day;
+        s.past.add(was);
+        s.constitution = now.clean();
+        for (Motion m : s.motions) if (m.status == Motion.Status.OPEN) m.status = Motion.Status.WITHDRAWN;
+        s.electorate = Politics.electorate(s);
+        renewCouncil(s, new Random(s.id.getLeastSignificantBits() + day), day);
+        s.electionDay = coup ? day + now.term : day + WEEK;
+        s.record(day, coup ? "toppled.coup" : "toppled.revolt", s.headName, old);
+        news.add(new News("state_toppled", s.headName, 0, true));
+    }
+
+    public Refusal talk(State s, UUID player, long day) { return Unrest.talk(s, player, day, news(s)); }
+
+    public Refusal appease(State s, UUID player, Fiscal.Env e) { return Unrest.pay(s, player, e, news(s)); }
+
+    public Refusal crush(State s, UUID player, long day) { return Unrest.crush(s, player, day, news(s)); }
+
+    public Refusal rally(State s, UUID player, long amount, Fiscal.Env e) { return Unrest.rally(s, player, amount, e); }
+
+    public Refusal launch(State s, UUID player, long day) { return Unrest.launch(s, player, day, news(s)); }
+
+    public Refusal arrest(State s, UUID player, int plot, long day) { return Unrest.arrest(s, player, plot, day); }
+
+    public Refusal agency(State s, UUID player, int percent, Fiscal.Env e) { return Agents.fund(s, player, percent, e); }
+
+    public Refusal mission(State s, UUID player, Agency.Mission m, String target, Fiscal.Env e) { return Agents.send(this, s, player, m, target, e); }
+
+    public Refusal raid(State s, UUID player, int gang, Fiscal.Env e) { return Mob.raid(s, player, gang, e, news(s)); }
+
+    public Refusal patron(State s, UUID player, int gang, Fiscal.Env e) { return Mob.patron(s, player, gang, e); }
+
+    public Refusal title(State s, UUID player, int house, boolean up, long day) { return Nobles.title(s, player, house, up, day); }
+
+    public Refusal foundHouse(State s, UUID player, String name, Fiscal.Env e) { return Nobles.found(s, player, name, e); }
+
+    public Refusal feast(State s, UUID player, long amount, Fiscal.Env e) { return Nobles.feast(s, player, amount, e); }
+
+    public Refusal wed(State s, UUID player, int house, long day) { return Nobles.wed(s, player, house, day); }
+
+    public Refusal handOver(State s, UUID player, long day) { return Nobles.handOver(s, player, day); }
 
     /** Milosť hlavy štátu: zruší zákazy a dlhy voči štátu, nie dlhy voči iným ľuďom. */
     public Refusal pardon(State s, UUID player, UUID whom, long day) {
@@ -783,6 +925,10 @@ public final class Realm {
             }
         }
         Politics.mood(s, pulse);
+        Nobles.day(s, r, day, news(s));
+        Mob.day(s, env, r, day);
+        Agents.day(this, s, env, r, day);
+        Unrest.day(this, s, env, r, day, news(s));
         initiative(s, r, day);
         if (day - s.candidatesSince >= WEEK) candidates(s, r, day);
     }

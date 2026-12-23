@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_governance:state",
+  "function": "realms_governance:gov_power_cheats",
+  "max_ticks": 100,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_governance:plot"
+}
