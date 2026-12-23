@@ -35,7 +35,7 @@ public final class Settlement {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
             BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
-            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings))))
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings), s.events)))
     ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
@@ -55,6 +55,7 @@ public final class Settlement {
             s.migration = d.migration;
             s.autoJobs = d.autoJobs;
             s.guests.addAll(d.guests);
+            s.events.addAll(d.events);
             s.roadStyle = d.streets.style;
             s.roads.addAll(d.streets.roads);
             s.unlinked.addAll(d.streets.unlinked);
@@ -76,7 +77,29 @@ public final class Settlement {
     /** Prácu rozdeľuje radnica sama; koho určil hráč, toho nemení. */
     private boolean autoJobs = true;
     private final List<Guest> guests = new ArrayList<>();
-    /** Postele v krčmách: pre hostí, nie na bývanie (neukladá sa). */
+    private final List<LifeEvent> events = new ArrayList<>();
+    /** Svadba alebo pohreb, na ktorých sa práve schádzajú ľudia (neukladá sa). */
+    public final transient java.util.ArrayDeque<Gathering> gatherings = new java.util.ArrayDeque<>();
+
+    /** Zhromaždenie: kto príde, kam a koľko sekúnd ešte trvá. */
+    public static final class Gathering {
+        public final LifeEvent.Kind kind;
+        public final List<UUID> people;
+        public final BlockPos at;
+        public int left;
+
+        public Gathering(LifeEvent.Kind kind, List<UUID> people, BlockPos at, int seconds) {
+            this.kind = kind;
+            this.people = people;
+            this.at = at;
+            this.left = seconds;
+        }
+    }
+
+    /** Lôžka v ošetrovniach pre chorých (neukladá sa). */
+    public transient List<BlockPos> careBeds = List.of();
+
+    /** Postele v krčmách a ošetrovniach: nie na bývanie (neukladá sa). */
     public transient List<BlockPos> guestBeds = List.of();
     private long lastArrivalDay;
     private final List<UUID> citizens = new ArrayList<>();
@@ -107,12 +130,13 @@ public final class Settlement {
     public int shownVersion = -1;
 
     /** Údaje od míľnika C3. */
-    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets) {
+    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets, List<LifeEvent> events) {
         static final Codec<PeopleData> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
                 Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
                 Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests),
-                Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of(), Infra.ALL, List.of())).forGetter(PeopleData::streets)).apply(i, PeopleData::new));
+                Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of(), Infra.ALL, List.of())).forGetter(PeopleData::streets),
+                LifeEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(PeopleData::events)).apply(i, PeopleData::new));
     }
 
     /** Cesty osady a ich vybavenie. */
@@ -165,6 +189,17 @@ public final class Settlement {
     public boolean autoJobs() { return autoJobs; }
     public void setAutoJobs(boolean auto) { autoJobs = auto; }
     public List<Guest> guests() { return guests; }
+    /** Kronika osady od najstaršej udalosti. */
+    public List<LifeEvent> events() { return events; }
+
+    /** Zapíše udalosť; pamätná stena si úmrtia drží dlhšie než ostatné udalosti. */
+    public void record(LifeEvent e) {
+        events.add(e);
+        while (events.size() > 240) {
+            LifeEvent old = events.stream().filter(x -> x.kind() != LifeEvent.Kind.DEATH).findFirst().orElse(events.getFirst());
+            events.remove(old);
+        }
+    }
     public long lastArrivalDay() { return lastArrivalDay; }
     public void setLastArrivalDay(long day) { this.lastArrivalDay = day; }
     public List<UUID> citizens() { return citizens; }

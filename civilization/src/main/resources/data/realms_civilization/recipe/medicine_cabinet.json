@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "G": "minecraft:glass_bottle"
+  },
+  "pattern": [
+    "PGP",
+    "GGG",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:medicine_cabinet"
+  }
+}

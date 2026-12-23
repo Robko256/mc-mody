@@ -49,9 +49,9 @@ public record Cost(Material material, int units) {
         if (s.isAir() || s.liquid() || free(b, s, n)) return FREE;
         // Remeselné kusy s vlastnou cenou.
         switch (n) {
-            case "torch", "wall_torch", "end_rod" -> { return c(Material.COAL, 1); }
+            case "torch", "wall_torch", "redstone_wall_torch", "end_rod" -> { return c(Material.COAL, 1); }
             case "lantern", "iron_chain", "tripwire_hook" -> { return c(Material.IRON, 1); }
-            case "glowstone" -> { return c(Material.COAL, 4); }
+            case "glowstone", "sea_lantern" -> { return c(Material.COAL, 4); }
             case "campfire" -> { return c(Material.COAL, 4); }
             case "iron_bars", "rail" -> { return c(Material.IRON, 2); }
             case "bell" -> { return c(Material.IRON, 12); }
@@ -59,8 +59,10 @@ public record Cost(Material material, int units) {
             case "furnace", "smoker", "stove" -> { return c(Material.STONE, 32); }
             case "hay_block" -> { return c(Material.WHEAT, 36); }
             case "flower_pot" -> { return c(Material.CLAY, 4); }
-            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat" -> { return c(Material.WOOD, 8); }
+            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }
+            case "memorial_stone" -> { return c(Material.STONE, 16); }
+            case "headstone" -> { return c(Material.STONE, 6); }
             case "street_lamp" -> { return c(Material.IRON, 4); }
             case "street_post" -> { return c(Material.IRON, 1); }
             case "path_lamp" -> { return c(Material.COAL, 2); }
@@ -90,7 +92,7 @@ public record Cost(Material material, int units) {
 
     private static boolean free(Block b, BlockState s, String n) {
         return b == Blocks.GRAVEL || n.equals("dirt_path") || n.endsWith("_leaves") || b instanceof DoublePlantBlock || s.is(BlockTags.DIRT) || s.is(BlockTags.FLOWERS)
-                || s.is(BlockTags.SAPLINGS) || b == Blocks.SHORT_GRASS || b == Blocks.FERN || b == Blocks.GRASS_BLOCK || b == Blocks.COARSE_DIRT;
+                || s.is(BlockTags.SAPLINGS) || b == Blocks.SHORT_GRASS || b == Blocks.FERN || b == Blocks.DEAD_BUSH || b == Blocks.GRASS_BLOCK || b == Blocks.COARSE_DIRT;
     }
 
     private static boolean wood(BlockState s, String n) {

@@ -5,6 +5,8 @@
     "realms_civilization:street_post",
     "realms_civilization:street_planter",
     "realms_civilization:signpost",
-    "realms_civilization:street_drain"
+    "realms_civilization:street_drain",
+    "realms_civilization:memorial_stone",
+    "realms_civilization:headstone"
   ]
 }

@@ -1,0 +1,261 @@
+package sk.realms.civilization.core;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Život ľudí v osade raz za herný deň (pol roka): zdravie, spokojnosť, páry, deti, škola, staroba a smrť. Čistý výpočet nad
+ * záznamami bez sveta, aby sa dal zrýchlene overiť na desaťročiach. Pohlavie páru, pleť ani vzhľad na nič nemajú vplyv.
+ */
+public final class People {
+    public static final int DAYS_PER_YEAR = 2, MAX_CHILDREN = 4, GLOOM_DAYS = 5, GRIEF_DAYS = 8;
+    /** Pod touto spokojnosťou začína človek uvažovať o odchode. */
+    public static final int GLOOMY = 25;
+
+    private People() {
+    }
+
+    /** Čo osada ľuďom dnes ponúka. {@code beds} voľné postele, {@code care} miesta u liečiteľa, {@code pupils} miesta v škole. */
+    public record Town(UUID id, long day, long time, int beds, boolean food, boolean death, boolean open, int pupils, int teaching, int care, int cure, boolean cemetery, int lit, boolean square, boolean wantsSchool) {
+    }
+
+    /** Čo sa dnes stalo; pridať a odobrať záznamy musí volajúci. */
+    public static final class Day {
+        public final List<LifeEvent> events = new ArrayList<>();
+        public final List<Citizen> born = new ArrayList<>(), dead = new ArrayList<>(), left = new ArrayList<>(), grown = new ArrayList<>();
+        /** Páry, ktoré mali dnes svadbu. */
+        public final List<Citizen> wed = new ArrayList<>();
+        /** Kto dnes povedal, že chce odísť. */
+        public final List<Citizen> gloomy = new ArrayList<>();
+    }
+
+    public static Day day(List<Citizen> all, Town t, Random rng) {
+        Day out = new Day();
+        Map<UUID, Citizen> byId = new HashMap<>();
+        for (Citizen c : all) {
+            byId.put(c.id(), c);
+            c.grow(t.time);
+            if (c.years == Citizen.ADULT && c.age(t.time - 24_000L) < Citizen.ADULT && !c.parents.isEmpty()) {
+                comeOfAge(c, byId, all);
+                out.grown.add(c);
+                out.events.add(new LifeEvent(t.day, LifeEvent.Kind.ADULT, c.fullName(), "", c.years));
+            }
+        }
+        for (Citizen c : all) if (c.partner != null && !byId.containsKey(c.partner)) c.partner = null;
+        Map<UUID, Integer> children = new HashMap<>();
+        for (Citizen c : all) for (UUID p : c.parents) children.merge(p, 1, Integer::sum);
+        school(all, t);
+        health(all, t, rng);
+        for (Citizen c : all) {
+            c.why = reasons(c, byId, t);
+            int target = 50;
+            for (Mood m : c.why) target += m.value();
+            target = Math.max(0, Math.min(100, target));
+            int step = target - c.mood;
+            c.mood += Integer.signum(step) * Math.min(Math.abs(step), Math.max(3, Math.abs(step) / 3));
+            if (c.grief > 0) c.grief--;
+            c.gloom = c.mood < GLOOMY ? c.gloom + 1 : 0;
+        }
+        if (t.death) die(all, byId, t, rng, out);
+        couples(all, t, rng, out);
+        births(all, byId, children, t, rng, out);
+        leave(all, byId, t, out);
+        return out;
+    }
+
+    /** Dospelý si z domu odnesie základ remesla rodiča a zo školy všeobecnú zručnosť. */
+    private static void comeOfAge(Citizen c, Map<UUID, Citizen> byId, List<Citizen> all) {
+        for (UUID id : c.parents) {
+            Citizen p = byId.get(id);
+            if (p == null) for (Citizen o : all) if (o.id().equals(id)) p = o;
+            if (p != null && p.job().workplace()) c.setSkill(p.job(), Math.max(c.skill(p.job()), p.skill(p.job()) / 4));
+        }
+        for (Job j : Job.values()) if (j.workplace()) c.setSkill(j, c.skill(j) + c.schooling * (j == Job.TEACHER || j == Job.HEALER ? 35 : 20) / 100);
+    }
+
+    private static void school(List<Citizen> all, Town t) {
+        int room = t.pupils;
+        for (Citizen c : all) if (c.pupil() && c.sick == 0 && room-- > 0) c.schooling = Math.min(100, c.schooling + Math.max(1, 5 * t.teaching / 100));
+    }
+
+    private static void health(List<Citizen> all, Town t, Random rng) {
+        int care = t.care;
+        for (Citizen c : all) {
+            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.years - 55);
+            target = Math.max(5, Math.min(100, target));
+            c.health += Integer.signum(target - c.health) * Math.min(4, Math.abs(target - c.health));
+            if (c.sick > 0) {
+                // Liečiteľ skráti chorobu na polovicu, dobrý ešte viac.
+                boolean cured = care-- > 0;
+                c.sick = Math.max(0, c.sick - (cured ? t.cure >= 100 ? 3 : 2 : 1));
+                if (!cured) c.health = Math.max(5, c.health - 4);
+            } else if (rng.nextInt(10_000) < (c.years >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {
+                c.sick = 4;
+            }
+        }
+    }
+
+    private static List<Mood> reasons(Citizen c, Map<UUID, Citizen> byId, Town t) {
+        List<Mood> why = new ArrayList<>();
+        why.add(c.hungry() ? new Mood(Mood.Reason.HUNGRY, -35) : new Mood(Mood.Reason.FED, 12));
+        why.add(c.home() == null ? new Mood(Mood.Reason.HOMELESS, -25) : new Mood(Mood.Reason.HOME, 10));
+        Citizen p = c.partner == null ? null : byId.get(c.partner);
+        if (p != null) why.add(new Mood(Mood.Reason.LOVE, 8));
+        if (p != null && c.homeSite != null && p.homeSite != null && !c.homeSite.equals(p.homeSite)) why.add(new Mood(Mood.Reason.FAMILY_APART, -8));
+        if (c.child()) {
+            if (c.pupil() && t.wantsSchool) why.add(t.pupils > 0 ? new Mood(Mood.Reason.SCHOOL, 6) : new Mood(Mood.Reason.NO_SCHOOL, -6));
+            else why.add(new Mood(Mood.Reason.PLAY, 8));
+        } else if (c.job() != Job.NONE) why.add(new Mood(Mood.Reason.WORK, 6));
+        else if (c.elder()) why.add(new Mood(Mood.Reason.REST, 6));
+        else why.add(new Mood(Mood.Reason.NO_WORK, -8));
+        if (c.sick > 0) why.add(new Mood(Mood.Reason.SICK, -12));
+        else if (c.health < 40) why.add(new Mood(Mood.Reason.FRAIL, -6));
+        if (c.cheer()) why.add(new Mood(Mood.Reason.TAVERN, 6));
+        if (t.lit >= 60) why.add(new Mood(Mood.Reason.LIGHT, 4));
+        if (t.square) why.add(new Mood(Mood.Reason.SQUARE, 4));
+        if (c.grief > 0) {
+            why.add(new Mood(Mood.Reason.GRIEF, -20));
+            if (!t.cemetery) why.add(new Mood(Mood.Reason.NO_CEMETERY, -8));
+        }
+        return why;
+    }
+
+    /** Ročná pravdepodobnosť úmrtia (0 až 1): do 60 rokov nulové, okolo 75 rokov citeľné, po 90 takmer isté. */
+    static double risk(int years, int health) {
+        if (years < 60) return 0;
+        return 0.02 * Math.pow(2, (years - 60) / 6.0) * (170 - health) / 100;
+    }
+
+    private static void die(List<Citizen> all, Map<UUID, Citizen> byId, Town t, Random rng, Day out) {
+        long adults = all.stream().filter(c -> !c.child()).count();
+        for (Citizen c : all) {
+            if (rng.nextDouble() >= risk(c.years, c.health) / DAYS_PER_YEAR) continue;
+            // Osada nikdy nevymrie len vekom: poslední dospelí ostávajú, kým neprídu ďalší.
+            if (adults <= (c.role() == Role.FOUNDER ? 6 : 2)) continue;
+            adults--;
+            out.dead.add(c);
+            Citizen p = c.partner == null ? null : byId.get(c.partner);
+            if (p != null) p.partner = null;
+            for (Citizen o : all) if (o == p || o.parents.contains(c.id()) || c.parents.contains(o.id())) o.grief = GRIEF_DAYS;
+            out.events.add(new LifeEvent(t.day, LifeEvent.Kind.DEATH, c.fullName(), "", c.years));
+        }
+        all.removeAll(out.dead);
+        for (Citizen c : out.dead) byId.remove(c.id());
+    }
+
+    /** Koho človek priťahuje: väčšinu opačné pohlavie, časť rovnaké, časť obe. Je dané človekom, nie nastavením. */
+    static boolean drawn(Citizen a, Citizen b) {
+        int k = Math.floorMod(a.id().getLeastSignificantBits() ^ a.id().getMostSignificantBits(), 100);
+        boolean same = a.female() == b.female();
+        return k < 80 ? !same : k < 92 ? same : true;
+    }
+
+    static boolean related(Citizen a, Citizen b) {
+        if (a.parents.contains(b.id()) || b.parents.contains(a.id())) return true;
+        for (UUID p : a.parents) if (b.parents.contains(p)) return true;
+        return false;
+    }
+
+    private static boolean single(Citizen c) { return c.partner == null && c.years >= 18 && c.years < 70 && c.grief == 0; }
+
+    private static void couples(List<Citizen> all, Town t, Random rng, Day out) {
+        List<Citizen> free = new ArrayList<>(all.stream().filter(People::single).toList());
+        java.util.Collections.shuffle(free, rng);
+        for (Citizen a : free) {
+            if (a.partner != null || rng.nextInt(100) >= 14) continue;
+            for (Citizen b : free) {
+                if (b == a || b.partner != null || Math.abs(a.years - b.years) > 12 || !drawn(a, b) || !drawn(b, a) || related(a, b)) continue;
+                marry(a, b);
+                out.wed.add(a);
+                out.wed.add(b);
+                out.events.add(new LifeEvent(t.day, LifeEvent.Kind.WEDDING, a.fullName(), b.fullName(), 0));
+                break;
+            }
+        }
+    }
+
+    /** Pár dostane spoločné priezvisko (v tvare podľa pohlavia každého z nich). */
+    public static void marry(Citizen a, Citizen b) {
+        a.partner = b.id();
+        b.partner = a.id();
+        Citizen name = a.female() && !b.female() ? b : a, other = name == a ? b : a;
+        other.setLastName(Names.family(name.lastName(), other.female()));
+    }
+
+    private static void births(List<Citizen> all, Map<UUID, Citizen> byId, Map<UUID, Integer> children, Town t, Random rng, Day out) {
+        // Sirota nájde najprv nový domov v osade.
+        List<Citizen> pairs = all.stream().filter(c -> c.partner != null && byId.containsKey(c.partner) && c.id().compareTo(c.partner) < 0).toList();
+        for (Citizen c : all) {
+            if (!c.child() || c.parents.stream().anyMatch(byId::containsKey)) continue;
+            Citizen a = pairs.stream().filter(p -> p.years < 60).min(java.util.Comparator.comparingInt(p -> children.getOrDefault(p.id(), 0))).orElse(null);
+            if (a == null) continue;
+            children.merge(a.id(), 1, Integer::sum);
+            adopt(c, a, byId.get(a.partner));
+            out.events.add(new LifeEvent(t.day, LifeEvent.Kind.ADOPTION, c.fullName(), a.fullName(), 0));
+        }
+        int beds = t.beds;
+        if (!t.food) return;
+        for (Citizen a : pairs) {
+            if (beds <= 0) return;
+            Citizen b = byId.get(a.partner);
+            if (b == null || a.hungry() || b.hungry() || a.mood < 40 || b.mood < 40 || Math.max(children.getOrDefault(a.id(), 0), children.getOrDefault(b.id(), 0)) >= MAX_CHILDREN) continue;
+            if (t.day - Math.max(a.lastBirth, b.lastBirth) < 3) continue;
+            Citizen mother = a.female() ? a : b;
+            if (a.female() != b.female()) {
+                if (mother.years < 18 || mother.years > 43 || rng.nextInt(100) >= 11) continue;
+                Citizen c = child(t, rng, a, b, 0);
+                out.born.add(c);
+                out.events.add(new LifeEvent(t.day, LifeEvent.Kind.BIRTH, c.fullName(), a.fullName(), 0));
+            } else {
+                // Pár rovnakého pohlavia prijme dieťa, ktoré prišlo do osady bez rodičov.
+                if (!t.open || Math.max(a.years, b.years) > 55 || rng.nextInt(100) >= 6) continue;
+                Citizen c = child(t, rng, null, null, 2 + rng.nextInt(8));
+                adopt(c, a, b);
+                out.born.add(c);
+                out.events.add(new LifeEvent(t.day, LifeEvent.Kind.ADOPTION, c.fullName(), a.fullName(), 0));
+            }
+            a.lastBirth = b.lastBirth = t.day;
+            beds--;
+        }
+    }
+
+    private static Citizen child(Town t, Random rng, Citizen a, Citizen b, int years) {
+        boolean female = rng.nextBoolean();
+        int look = a == null ? Look.random(rng, female) : Look.child(rng, female, a.skin(), b.skin());
+        Citizen c = new Citizen(new UUID(rng.nextLong(), rng.nextLong()), t.id, Names.first(rng, female), a == null ? Names.surname(rng, female) : Names.family(a.lastName(), female), female, look, years, t.time, Role.SETTLER);
+        if (a != null) {
+            c.parents.add(a.id());
+            c.parents.add(b.id());
+        }
+        return c;
+    }
+
+    private static void adopt(Citizen c, Citizen a, Citizen b) {
+        c.parents.clear();
+        c.parents.add(a.id());
+        if (b != null) c.parents.add(b.id());
+        c.setLastName(Names.family(a.lastName(), c.female()));
+    }
+
+    /** Kto je dlho veľmi nespokojný, odíde aj s rodinou. Zakladatelia ostávajú. */
+    private static void leave(List<Citizen> all, Map<UUID, Citizen> byId, Town t, Day out) {
+        for (Citizen c : List.copyOf(all)) {
+            if (c.child() || c.role() == Role.FOUNDER || c.gloom < 2 || out.left.contains(c)) continue;
+            Citizen p = c.partner == null ? null : byId.get(c.partner);
+            if (p != null && (p.role() == Role.FOUNDER || p.gloom == 0)) continue;
+            if (c.gloom < GLOOM_DAYS) {
+                out.gloomy.add(c);
+                continue;
+            }
+            out.left.add(c);
+            if (p != null) out.left.add(p);
+            for (Citizen k : all) if (k.child() && k.parents.contains(c.id()) && !out.left.contains(k)) out.left.add(k);
+            out.events.add(new LifeEvent(t.day, LifeEvent.Kind.LEFT, c.fullName(), "", 0));
+        }
+        all.removeAll(out.left);
+    }
+}

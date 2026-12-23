@@ -8,13 +8,13 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Role;
-import sk.realms.civilization.world.CivilizationService;
 
 /** Kontrola aktív: preklady SK = EN, každý použitý kľúč existuje, modely a textúry sú na mieste. */
 class AssetIntegrityTest {
@@ -78,8 +78,14 @@ class AssetIntegrityTest {
             assertTrue(Files.isRegularFile(ASSETS.resolve("items/" + b + ".json")));
         }
         for (String i : new String[]{"chronicle", "building_plan", "grapes", "beer", "wine", "brandy"}) assertTrue(Files.isRegularFile(ASSETS.resolve("textures/item/" + i + ".png")), i);
-        for (int i = 0; i < CivilizationService.SKINS; i++) {
-            assertTrue(Files.isRegularFile(ASSETS.resolve("textures/entity/citizen/citizen_" + i + ".png")), "Chýba textúra obyvateľa " + i);
+        List<String> layers = new java.util.ArrayList<>(List.of("skin", "age", "eyes", "iris", "mouth", "lashes", "brow", "pants", "boots", "beard_1", "beard_2", "beard_3"));
+        for (String who : List.of("m", "f")) {
+            for (int i = 0; i < sk.realms.civilization.core.Look.STYLES; i++) layers.add("hair_" + who + i);
+            for (int i = 0; i < sk.realms.civilization.core.Look.CUTS; i++) layers.addAll(List.of("cloth_" + who + i, "belt_" + who + i));
+        }
+        for (var j : sk.realms.civilization.core.Job.values()) if (j != sk.realms.civilization.core.Job.NONE) layers.add("job_" + j.key());
+        for (String layer : layers) {
+            assertTrue(Files.isRegularFile(ASSETS.resolve("textures/entity/citizen/" + layer + ".png")), "Chýba vrstva vzhľadu " + layer);
         }
     }
 

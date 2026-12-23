@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 public final class Workplace {
     /** Prečo sa pracuje alebo stojí. Neukladá sa, počíta sa každú sekundu. */
     public enum Status {
-        WORKING, GROWING, FERMENTING, ENOUGH, REST, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, SERVING, NO_DRINKS;
+        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, SERVING, NO_DRINKS;
 
         public String translationKey() { return "realms_civilization.work." + name().toLowerCase(Locale.ROOT); }
         public boolean trouble() { return ordinal() >= NO_STAFF.ordinal() && this != SERVING; }

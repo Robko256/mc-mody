@@ -85,6 +85,7 @@ public final class WorkService {
         List<Site> all = state.sitesOf(s.id());
         List<Site> places = all.stream().filter(Site::working).toList();
         List<Citizen> people = state.citizensOf(s);
+        for (Citizen c : people) c.grow(time);
         assign(s, all, places, people);
         if (places.isEmpty()) return;
         long day = CivilizationService.day(level.getServer());
@@ -106,6 +107,8 @@ public final class WorkService {
                 case KITCHEN -> work.kitchen();
                 case TAVERN -> work.tavern();
                 case BREWERY -> work.brewery();
+                case SCHOOL -> work.care(Citizen::pupil, Status.TEACHING, Status.NO_PUPILS);
+                case INFIRMARY -> work.care(c -> c.sick > 0, Status.HEALING, Status.NO_PATIENTS);
                 default -> { }
             }
             if (w.staff.isEmpty()) w.status = x.kind() == Blueprint.Kind.BREWERY && w.status == Status.FERMENTING ? Status.FERMENTING : Status.NO_STAFF;
@@ -119,7 +122,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN);
 
     static void assign(Settlement s, List<Site> all, List<Site> places, List<Citizen> people) {
         Map<UUID, Site> byId = new HashMap<>();
@@ -130,6 +133,11 @@ public final class WorkService {
         List<Citizen> free = new ArrayList<>();
         int builders = 0;
         for (Citizen c : people) {
+            if (c.job() != Job.NONE && (c.child() || c.elder() && !c.chosen())) {
+                // Dieťa nepracuje a senior ide do dôchodku, ak ho v práci výslovne nenechal hráč.
+                c.setJob(Job.NONE);
+                c.setChosen(false);
+            }
             if (c.job() == Job.BUILDER) builders++;
             if (c.job().workplace()) {
                 Site x = c.work() == null ? null : byId.get(c.work());
@@ -146,7 +154,7 @@ public final class WorkService {
                 c.setJob(Job.NONE);
                 c.setChosen(false);
             }
-            if (c.job() == Job.NONE && !c.chosen()) free.add(c);
+            if (c.job() == Job.NONE && !c.chosen() && c.worker()) free.add(c);
         }
         if (!s.autoJobs()) return;
         int active = 0;
@@ -173,15 +181,23 @@ public final class WorkService {
                 break;
             }
         }
+        if (free.isEmpty()) return;
+        Map<Blueprint.Kind, Integer> limits = Map.of(Blueprint.Kind.SCHOOL, useful(Blueprint.Kind.SCHOOL, people), Blueprint.Kind.INFIRMARY, useful(Blueprint.Kind.INFIRMARY, people));
         // Po jednom človeku všade, potom druhý, tretí… Kto remeslo vie, dostane ho prednostne.
         for (int round = 0; round < 8 && !free.isEmpty(); round++) for (Blueprint.Kind k : PRIORITY) for (Site x : places) {
             if (free.isEmpty()) return;
-            if (x.kind() != k || x.workplace().staff.size() != round || round >= x.wanted()) continue;
+            if (x.kind() != k || x.workplace().staff.size() != round || round >= x.wanted() || round >= limits.getOrDefault(k, Integer.MAX_VALUE)) continue;
             Citizen best = free.getFirst();
             for (Citizen c : free) if (c.skill(k.job()) > best.skill(k.job())) best = c;
             free.remove(best);
             employ(best, x);
         }
+    }
+
+    /** Koľko učiteľov a liečiteľov má pri dnešnom počte ľudí zmysel; ostatné remeslá neobmedzuje. */
+    private static int useful(Blueprint.Kind k, List<Citizen> people) {
+        if (k == Blueprint.Kind.SCHOOL) return ((int) people.stream().filter(Citizen::pupil).count() + k.care() - 1) / k.care();
+        return k == Blueprint.Kind.INFIRMARY ? 1 + people.size() / 60 : Integer.MAX_VALUE;
     }
 
     private static Site vacancy(List<Site> places, Job job) {
@@ -197,6 +213,7 @@ public final class WorkService {
 
     /** Hráč pridelí prácu. Vráti {@code false}, ak na ňu nie je voľné miesto. */
     public static boolean choose(CivilizationState state, Settlement s, Citizen c, Job job) {
+        if (c.child()) return false;
         if (!job.workplace()) {
             c.setJob(job);
             c.setChosen(true);
@@ -282,6 +299,17 @@ public final class WorkService {
         private boolean built(int x, int z) {
             for (Site o : all) if (o.box() != null && x >= o.box().minX() && x <= o.box().maxX() && z >= o.box().minZ() && z <= o.box().maxZ()) return true;
             return false;
+        }
+
+        // -------------------------------------------------------------- škola a ošetrovňa
+
+        /** Učenie a liečenie počíta denná dávka ({@code People}); tu sa len ukazuje, o koľkých sa práve stará. */
+        void care(java.util.function.Predicate<Citizen> who, Status busy, Status idle) {
+            int n = (int) people.stream().filter(who).count();
+            w.today = Math.max(w.today, Math.min(n, w.staff.size() * site.kind().care()));
+            w.status = n == 0 ? idle : busy;
+            w.points = 0;
+            if (n > 0) for (Citizen c : w.staff) c.worked = c.sick == 0;
         }
 
         // -------------------------------------------------------------- statok

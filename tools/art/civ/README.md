@@ -31,3 +31,7 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 - `plany.py` zapíše 30 plánov do `civilization/src/main/resources/data/realms_civilization/stavby/` (treba klon MineColonies, pozri vyššie). Od 23. 12. 2026 smú byť upravené plány v súkromnom repozitári.
 - `bloky_c2.py` modely, textúry a recepty blokov Civilization; `katalog.py` obrázky katalógu zo snímok z hry.
 - `bloky_ulice.py` pouličné vybavenie (lampy, lavička, kvetináč, smerovník, kanál); spúšťať po `bloky_c2.py` a `bloky_c3.py`. Snímky: `REVIEW_SCENE=cesty`.
+
+## Ľudia a rodiny (C4)
+- `postavy.py` vrstvy postáv (pleť, vlasy, odev podľa práce) do `textures/entity/citizen/`; hra ich skladá podľa `core/Look`.
+- `bloky_c4.py` bloky školy, ošetrovne a cintorína, spúšťať po `bloky_ulice.py`. Snímky: `REVIEW_SCENE=ludia`, s katalógom `REVIEW_SCENE=rodiny`, potom `katalog.py`.

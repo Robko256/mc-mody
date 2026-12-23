@@ -1,0 +1,963 @@
+P realms_economy:city_finance_ashlar
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=bottom,shape=straight]
+P minecraft:air
+P minecraft:white_bed[facing=north,occupied=false,part=head]
+P minecraft:dark_oak_slab[type=bottom]
+P minecraft:dark_oak_fence[east=false,north=true,south=false,west=false]
+P minecraft:white_bed[facing=north,occupied=false,part=foot]
+P minecraft:dark_oak_fence[east=false,north=false,south=true,west=false]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=bottom,shape=straight]
+P realms_economy:city_finance_ashlar_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:wall_torch[facing=south]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=top,shape=straight]
+P realms_economy:city_finance_ashlar_stairs[facing=east,half=top,shape=straight]
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=top,shape=straight]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=top,shape=straight]
+P realms_economy:city_finance_ashlar_stairs[facing=east,half=bottom,shape=outer_right]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=bottom,shape=straight]
+P minecraft:dark_oak_log[axis=y]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=bottom,shape=outer_right]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=bottom,shape=outer_left]
+P realms_economy:city_finance_ashlar_stairs[facing=east,half=bottom,shape=inner_right]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=bottom,shape=inner_right]
+P minecraft:grass_block
+P realms_economy:city_finance_ashlar_slab[type=top]
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=bottom,shape=outer_right]
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=bottom,shape=inner_right]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=bottom,shape=inner_right]
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=bottom,shape=outer_left]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=bottom,shape=outer_right]
+P minecraft:dark_oak_log[axis=z]
+P minecraft:dark_oak_log[axis=x]
+P minecraft:dark_oak_wood[axis=z]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=straight]
+P minecraft:dark_oak_wood[axis=y]
+P minecraft:dark_oak_wood[axis=x]
+P minecraft:dark_oak_fence[east=false,north=false,south=true,west=true]
+P minecraft:dark_oak_stairs[facing=west,half=top,shape=straight]
+P minecraft:dark_oak_fence[east=false,north=true,south=true,west=false]
+P minecraft:wall_torch[facing=west]
+P minecraft:dark_oak_fence[east=true,north=false,south=false,west=true]
+P minecraft:dark_oak_fence[east=false,north=false,south=false,west=true]
+P realms_economy:city_finance_door[facing=west,half=lower,hinge=right,open=false,powered=false]
+P minecraft:dark_oak_wall_sign[facing=north]
+P minecraft:barrel[facing=up]
+P realms_economy:city_finance_door[facing=west,half=lower,hinge=left,open=false,powered=false]
+P minecraft:dark_oak_slab[type=top]
+P minecraft:dark_oak_stairs[facing=east,half=bottom,shape=straight]
+P minecraft:dark_oak_stairs[facing=south,half=top,shape=straight]
+P minecraft:dark_oak_wall_sign[facing=south]
+P realms_civilization:medicine_cabinet[facing=north]
+P minecraft:flower_pot
+P realms_economy:city_finance_ashlar_slab[type=bottom]
+P minecraft:dark_oak_fence[east=false,north=true,south=false,west=true]
+P minecraft:white_bed[facing=south,occupied=false,part=foot]
+P minecraft:water_cauldron[level=3]
+P minecraft:white_bed[facing=south,occupied=false,part=head]
+P minecraft:wall_torch[facing=east]
+P realms_economy:city_finance_door[facing=west,half=upper,hinge=right,open=false,powered=false]
+P realms_economy:city_finance_glass
+P realms_economy:city_finance_door[facing=west,half=upper,hinge=left,open=false,powered=false]
+P minecraft:bookshelf
+P minecraft:dark_oak_stairs[facing=east,half=top,shape=straight]
+P minecraft:lantern[hanging=true]
+P realms_economy:city_finance_ashlar_stairs[facing=south,half=bottom,shape=inner_left]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=bottom,shape=inner_left]
+P realms_economy:city_finance_ashlar_stairs[facing=west,half=bottom,shape=outer_left]
+P minecraft:dark_oak_stairs[facing=west,half=top,shape=inner_right]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=outer_left]
+P minecraft:dark_oak_stairs[facing=south,half=top,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=east,half=top,shape=inner_left]
+P realms_economy:city_finance_ashlar_stairs[facing=north,half=bottom,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=west,half=top,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=south,half=top,shape=outer_right]
+P minecraft:dark_oak_stairs[facing=east,half=top,shape=outer_right]
+P minecraft:dark_oak_stairs[facing=south,half=top,shape=inner_right]
+P minecraft:dark_oak_stairs[facing=east,half=top,shape=inner_right]
+P realms_economy:city_finance_tile_stairs[facing=east,half=bottom,shape=straight]
+P realms_economy:city_finance_tile_stairs[facing=west,half=bottom,shape=straight]
+P realms_economy:city_finance_tile_stairs[facing=south,half=bottom,shape=straight]
+P realms_economy:city_finance_tile_stairs[facing=east,half=bottom,shape=inner_right]
+P realms_economy:city_finance_tile_stairs[facing=south,half=bottom,shape=inner_right]
+P realms_economy:city_finance_tile_stairs[facing=south,half=bottom,shape=outer_right]
+P minecraft:dark_oak_planks
+P realms_economy:city_finance_tile_stairs[facing=west,half=bottom,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=outer_right]
+P minecraft:dark_oak_stairs[facing=north,half=top,shape=inner_right]
+P minecraft:dark_oak_stairs[facing=south,half=top,shape=outer_left]
+P realms_economy:city_finance_tile_stairs[facing=west,half=bottom,shape=inner_right]
+P realms_economy:city_finance_tile_stairs[facing=north,half=bottom,shape=outer_left]
+P realms_economy:city_finance_tile_stairs[facing=north,half=bottom,shape=straight]
+P realms_economy:city_finance_tile_stairs[facing=east,half=bottom,shape=inner_left]
+P realms_economy:city_finance_tile_stairs[facing=north,half=bottom,shape=inner_left]
+P realms_economy:city_finance_tile_stairs[facing=south,half=bottom,shape=inner_left]
+P minecraft:dark_oak_stairs[facing=west,half=top,shape=outer_right]
+P minecraft:dark_oak_stairs[facing=east,half=top,shape=outer_left]
+P minecraft:dark_oak_stairs[facing=west,half=top,shape=outer_left]
+P realms_economy:city_finance_tile_stairs[facing=west,half=bottom,shape=outer_right]
+P realms_economy:city_finance_tile_stairs[facing=north,half=bottom,shape=inner_right]
+P realms_economy:city_finance_tile_stairs[facing=west,half=bottom,shape=outer_left]
+B -2 -5 -2 7 0
+B -2 -5 -1 3 0
+B 2 -5 -1 3 0
+B -1 -5 0 2 0
+B 2 -5 0 3 0
+B -2 -5 1 2 0
+B 1 -5 1 4 0
+B -2 -5 2 7 0
+B -2 -4 -5 1 0
+B -2 -4 -4 1 0
+B 1 -4 -4 1 0
+B -2 -4 -3 1 0
+B -1 -4 -3 2 1
+B 1 -4 -3 3 0
+B -2 -4 -2 1 0
+B -1 -4 -2 2 2
+B 1 -4 -2 1 0
+B 2 -4 -2 1 3
+B 3 -4 -2 1 4
+B 4 -4 -2 1 0
+B -6 -4 -1 1 0
+B -3 -4 -1 1 0
+B -2 -4 -1 3 2
+B 1 -4 -1 1 5
+B 2 -4 -1 1 6
+B 3 -4 -1 2 2
+B 5 -4 -1 1 0
+B 8 -4 -1 1 0
+B -6 -4 0 1 0
+B -3 -4 0 1 0
+B -1 -4 0 2 2
+B 2 -4 0 3 2
+B 5 -4 0 1 0
+B 8 -4 0 1 0
+B -6 -4 1 1 0
+B -3 -4 1 1 0
+B -2 -4 1 2 2
+B 1 -4 1 1 7
+B 2 -4 1 3 2
+B 5 -4 1 1 0
+B 8 -4 1 1 0
+B -2 -4 2 1 0
+B -1 -4 2 2 2
+B 1 -4 2 1 0
+B 2 -4 2 2 2
+B 4 -4 2 1 0
+B -1 -4 3 2 0
+B 2 -4 3 2 0
+B -3 -4 4 1 0
+B 2 -4 4 1 0
+B -1 -4 6 2 0
+B -2 -3 -5 1 0
+B -2 -3 -4 1 0
+B -1 -3 -4 2 1
+B 1 -3 -4 1 0
+B -2 -3 -3 1 8
+B -1 -3 -3 2 2
+B 1 -3 -3 1 9
+B 2 -3 -3 2 0
+B -2 -3 -2 1 0
+B -1 -3 -2 2 2
+B 1 -3 -2 1 0
+B 2 -3 -2 2 2
+B 4 -3 -2 1 0
+B -6 -3 -1 1 0
+B -3 -3 -1 1 0
+B -2 -3 -1 1 10
+B -1 -3 -1 2 2
+B 1 -3 -1 1 5
+B 2 -3 -1 2 2
+B 4 -3 -1 1 10
+B 5 -3 -1 1 0
+B 8 -3 -1 1 0
+B -6 -3 0 1 0
+B -3 -3 0 1 0
+B -1 -3 0 2 2
+B 2 -3 0 3 2
+B 5 -3 0 1 0
+B 8 -3 0 1 0
+B -6 -3 1 1 0
+B -3 -3 1 1 0
+B -2 -3 1 2 2
+B 1 -3 1 1 7
+B 2 -3 1 3 2
+B 5 -3 1 1 0
+B 8 -3 1 1 0
+B -2 -3 2 1 0
+B -1 -3 2 2 2
+B 1 -3 2 1 0
+B 2 -3 2 2 2
+B 4 -3 2 1 0
+B -1 -3 3 2 0
+B 2 -3 3 2 0
+B -3 -3 4 1 0
+B 2 -3 4 1 0
+B -1 -3 6 2 0
+B -1 -2 -7 4 0
+B -1 -2 -6 4 0
+B -2 -2 -5 1 0
+B -1 -2 -5 2 1
+B 1 -2 -5 1 0
+B -2 -2 -4 1 0
+B -1 -2 -4 2 2
+B 1 -2 -4 1 0
+B -2 -2 -3 1 11
+B -1 -2 -3 2 2
+B 1 -2 -3 1 12
+B 2 -2 -3 2 0
+B -2 -2 -2 1 0
+B -1 -2 -2 2 2
+B 1 -2 -2 1 0
+B 2 -2 -2 1 11
+B 3 -2 -2 1 12
+B 4 -2 -2 1 0
+B -6 -2 -1 1 0
+B -3 -2 -1 1 0
+B -2 -2 -1 1 13
+B -1 -2 -1 2 2
+B 1 -2 -1 1 13
+B 2 -2 -1 2 2
+B 4 -2 -1 1 13
+B 5 -2 -1 1 0
+B 8 -2 -1 1 0
+B -6 -2 0 1 0
+B -3 -2 0 1 0
+B -1 -2 0 2 2
+B 2 -2 0 3 2
+B 5 -2 0 1 0
+B 8 -2 0 1 0
+B -6 -2 1 1 0
+B -3 -2 1 1 0
+B -2 -2 1 1 14
+B -1 -2 1 1 2
+B 1 -2 1 1 14
+B 2 -2 1 2 2
+B 4 -2 1 1 14
+B 5 -2 1 1 0
+B 8 -2 1 1 0
+B -2 -2 2 1 0
+B -1 -2 2 1 11
+B 0 -2 2 1 12
+B 1 -2 2 1 0
+B 2 -2 2 1 11
+B 3 -2 2 1 12
+B 4 -2 2 1 0
+B -1 -2 3 2 0
+B 2 -2 3 2 0
+B -3 -2 4 1 0
+B 2 -2 4 1 0
+B -1 -2 6 2 0
+B -4 -1 -8 1 15
+B -3 -1 -8 1 16
+B -2 -1 -8 1 17
+B -1 -1 -8 1 0
+B 0 -1 -8 2 16
+B 2 -1 -8 1 0
+B 3 -1 -8 1 17
+B 4 -1 -8 1 16
+B 5 -1 -8 1 18
+B -4 -1 -7 1 9
+B -3 -1 -7 8 0
+B 5 -1 -7 1 8
+B -6 -1 -6 1 19
+B -5 -1 -6 1 16
+B -4 -1 -6 1 20
+B -3 -1 -6 2 0
+B -1 -1 -6 4 2
+B 3 -1 -6 2 0
+B 5 -1 -6 1 21
+B 6 -1 -6 1 16
+B 7 -1 -6 1 18
+B -6 -1 -5 1 9
+B -5 -1 -5 4 0
+B -1 -1 -5 2 2
+B 1 -1 -5 2 16
+B 3 -1 -5 4 0
+B 7 -1 -5 1 8
+B -6 -1 -4 1 17
+B -5 -1 -4 3 22
+B -2 -1 -4 1 0
+B -1 -1 -4 2 2
+B 1 -1 -4 1 0
+B 2 -1 -4 5 22
+B 7 -1 -4 1 17
+B -8 -1 -3 1 19
+B -7 -1 -3 2 0
+B -5 -1 -3 3 22
+B -2 -1 -3 1 0
+B -1 -1 -3 2 2
+B 1 -1 -3 3 0
+B 4 -1 -3 3 22
+B 7 -1 -3 1 0
+B 8 -1 -3 1 8
+B -8 -1 -2 1 9
+B -7 -1 -2 2 0
+B -5 -1 -2 3 22
+B -2 -1 -2 1 0
+B -1 -1 -2 1 11
+B 0 -1 -2 1 12
+B 1 -1 -2 4 0
+B 5 -1 -2 3 22
+B 8 -1 -2 1 0
+B -8 -1 -1 1 9
+B -7 -1 -1 2 0
+B -5 -1 -1 3 22
+B -2 -1 -1 1 0
+B -1 -1 -1 2 23
+B 1 -1 -1 1 0
+B 2 -1 -1 2 23
+B 4 -1 -1 1 0
+B 5 -1 -1 3 22
+B 8 -1 -1 1 8
+B -8 -1 0 1 9
+B -7 -1 0 2 0
+B -5 -1 0 3 22
+B -2 -1 0 1 0
+B -1 -1 0 2 23
+B 1 -1 0 1 0
+B 2 -1 0 2 23
+B 4 -1 0 1 0
+B 5 -1 0 3 22
+B 8 -1 0 1 8
+B -8 -1 1 1 9
+B -7 -1 1 2 0
+B -5 -1 1 3 22
+B -2 -1 1 1 0
+B -1 -1 1 2 23
+B 1 -1 1 1 0
+B 2 -1 1 2 23
+B 4 -1 1 1 0
+B 5 -1 1 3 22
+B 8 -1 1 1 0
+B -8 -1 2 1 24
+B -7 -1 2 2 0
+B -5 -1 2 3 22
+B -2 -1 2 7 0
+B 5 -1 2 2 22
+B 7 -1 2 1 0
+B 8 -1 2 1 8
+B -6 -1 3 1 17
+B -5 -1 3 7 22
+B 2 -1 3 2 0
+B 4 -1 3 3 22
+B 7 -1 3 1 17
+B -6 -1 4 1 9
+B -5 -1 4 3 0
+B -2 -1 4 4 22
+B 2 -1 4 1 0
+B 3 -1 4 1 22
+B 4 -1 4 3 0
+B 7 -1 4 1 8
+B -6 -1 5 1 24
+B -5 -1 5 1 1
+B -4 -1 5 1 25
+B -3 -1 5 1 0
+B -2 -1 5 6 22
+B 4 -1 5 1 0
+B 5 -1 5 1 26
+B 6 -1 5 1 1
+B 7 -1 5 1 27
+B -4 -1 6 1 9
+B -3 -1 6 1 0
+B -2 -1 6 1 22
+B -1 -1 6 2 0
+B 1 -1 6 3 22
+B 4 -1 6 1 0
+B 5 -1 6 1 8
+B -4 -1 7 1 24
+B -3 -1 7 1 1
+B -2 -1 7 1 17
+B -1 -1 7 1 0
+B 0 -1 7 2 1
+B 2 -1 7 1 0
+B 3 -1 7 1 17
+B 4 -1 7 1 1
+B 5 -1 7 1 28
+B -2 0 -8 1 17
+B -1 0 -8 4 0
+B 3 0 -8 1 17
+B -3 0 -7 3 0
+B 0 0 -7 2 1
+B 2 0 -7 3 0
+B -3 0 -6 2 0
+B 3 0 -6 2 0
+B -5 0 -5 4 0
+B 3 0 -5 4 0
+B -6 0 -4 1 17
+B -5 0 -4 4 0
+B 1 0 -4 2 16
+B 3 0 -4 4 0
+B 7 0 -4 1 17
+B -7 0 -3 6 0
+B -1 0 -3 2 14
+B 1 0 -3 7 0
+B -7 0 -2 1 19
+B -6 0 -2 1 17
+B -5 0 -2 14 0
+B -7 0 -1 1 9
+B -6 0 -1 1 29
+B -5 0 -1 14 0
+B -7 0 0 1 9
+B -6 0 0 1 29
+B -5 0 0 14 0
+B -7 0 1 1 24
+B -6 0 1 1 17
+B -5 0 1 14 0
+B -7 0 2 15 0
+B -6 0 3 1 17
+B -5 0 3 12 0
+B 7 0 3 1 17
+B -5 0 4 12 0
+B -3 0 5 8 0
+B -3 0 6 8 0
+B -2 0 7 1 17
+B -1 0 7 4 0
+B 3 0 7 1 17
+B -2 1 -8 1 17
+B -1 1 -8 4 30
+B 3 1 -8 1 17
+B -3 1 -7 1 31
+B -2 1 -7 1 32
+B -1 1 -7 4 0
+B 3 1 -7 1 32
+B 4 1 -7 1 33
+B -3 1 -6 1 29
+B 4 1 -6 1 29
+B -5 1 -5 1 34
+B -4 1 -5 1 30
+B -3 1 -5 1 17
+B -2 1 -5 1 35
+B 4 1 -5 1 17
+B 5 1 -5 1 30
+B 6 1 -5 1 34
+B -6 1 -4 1 17
+B -5 1 -4 1 36
+B -2 1 -4 1 37
+B 7 1 -4 1 17
+B -8 1 -3 1 38
+B -7 1 -3 3 0
+B -2 1 -3 1 0
+B -1 1 -3 1 39
+B 0 1 -3 1 40
+B 3 1 -3 1 0
+B 7 1 -3 1 29
+B -6 1 -2 1 17
+B 5 1 -2 2 4
+B 7 1 -2 1 0
+B 8 1 -2 1 31
+B -6 1 -1 1 41
+B 3 1 -1 1 32
+B 4 1 -1 1 42
+B 6 1 -1 1 43
+B 7 1 -1 1 0
+B 8 1 -1 1 29
+B -6 1 0 1 44
+B 3 1 0 1 45
+B 4 1 0 1 46
+B 7 1 0 1 0
+B 8 1 0 1 29
+B -6 1 1 1 17
+B 3 1 1 1 47
+B 4 1 1 1 48
+B 6 1 1 1 49
+B 7 1 1 1 0
+B 8 1 1 1 31
+B -8 1 2 1 38
+B -7 1 2 3 0
+B -2 1 2 1 0
+B 3 1 2 1 0
+B 6 1 2 1 0
+B 7 1 2 1 29
+B -6 1 3 1 17
+B -5 1 3 1 36
+B -2 1 3 1 37
+B -1 1 3 1 50
+B 4 1 3 3 51
+B 7 1 3 1 17
+B -5 1 4 1 34
+B -4 1 4 1 30
+B -3 1 4 1 17
+B -2 1 4 1 52
+B 0 1 4 1 53
+B 2 1 4 1 53
+B 3 1 4 1 54
+B 4 1 4 1 17
+B 5 1 4 1 30
+B 6 1 4 1 34
+B -3 1 5 1 29
+B -1 1 5 1 4
+B 0 1 5 1 55
+B 1 1 5 1 4
+B 2 1 5 1 55
+B 4 1 5 1 29
+B -3 1 6 1 31
+B -2 1 6 1 47
+B -1 1 6 4 0
+B 3 1 6 1 47
+B 4 1 6 1 31
+B -2 1 7 1 17
+B -1 1 7 4 30
+B 3 1 7 1 17
+B -2 2 -8 1 17
+B -1 2 -8 1 0
+B 0 2 -8 2 16
+B 2 2 -8 1 0
+B 3 2 -8 1 17
+B -3 2 -7 1 0
+B -1 2 -7 4 0
+B 4 2 -7 1 0
+B -3 2 -6 1 9
+B 4 2 -6 1 8
+B -5 2 -5 1 0
+B -4 2 -5 1 16
+B -3 2 -5 1 17
+B 4 2 -5 1 17
+B 5 2 -5 1 16
+B 6 2 -5 1 0
+B -6 2 -4 1 17
+B 7 2 -4 1 17
+B -7 2 -3 3 0
+B -4 2 -3 1 56
+B -2 2 -3 1 17
+B 2 2 -3 1 38
+B 3 2 -3 1 17
+B 7 2 -3 1 0
+B -6 2 -2 1 17
+B -2 2 -2 1 10
+B 6 2 -2 1 38
+B 7 2 -2 1 0
+B 8 2 -2 1 16
+B -6 2 -1 1 57
+B 7 2 -1 1 58
+B 8 2 -1 1 51
+B -6 2 0 1 59
+B 7 2 0 1 58
+B 8 2 0 1 51
+B -6 2 1 1 17
+B 7 2 1 1 0
+B 8 2 1 1 1
+B -7 2 2 3 0
+B -4 2 2 1 56
+B -2 2 2 1 17
+B -1 2 2 1 56
+B 2 2 2 1 38
+B 3 2 2 1 17
+B 6 2 2 1 60
+B 7 2 2 1 0
+B -6 2 3 1 17
+B 7 2 3 1 17
+B -5 2 4 1 0
+B -4 2 4 1 1
+B -3 2 4 1 17
+B 4 2 4 1 17
+B 5 2 4 1 13
+B 6 2 4 1 0
+B -3 2 5 1 9
+B 4 2 5 1 11
+B -3 2 6 1 0
+B -1 2 6 4 0
+B 4 2 6 1 0
+B -2 2 7 1 17
+B -1 2 7 1 0
+B 0 2 7 2 1
+B 2 2 7 1 0
+B 3 2 7 1 17
+B -2 3 -8 1 17
+B -1 3 -8 1 0
+B 2 3 -8 1 0
+B 3 3 -8 1 17
+B -3 3 -7 1 0
+B -2 3 -7 1 13
+B -1 3 -7 1 0
+B 0 3 -7 2 58
+B 2 3 -7 1 0
+B 3 3 -7 1 13
+B 4 3 -7 1 0
+B -3 3 -6 1 12
+B 4 3 -6 1 11
+B -5 3 -5 1 0
+B -4 3 -5 1 14
+B -3 3 -5 1 17
+B 4 3 -5 1 17
+B 5 3 -5 1 14
+B 6 3 -5 1 0
+B -6 3 -4 1 17
+B 6 3 -4 1 61
+B 7 3 -4 1 17
+B -7 3 -3 3 0
+B -2 3 -3 1 17
+B 3 3 -3 1 17
+B 7 3 -3 1 0
+B -7 3 -2 1 13
+B -6 3 -2 1 17
+B -5 3 -2 1 36
+B 7 3 -2 1 0
+B 8 3 -2 1 14
+B -6 3 -1 1 61
+B -5 3 -1 1 36
+B 7 3 -1 1 58
+B -6 3 0 1 61
+B -5 3 0 1 36
+B 7 3 0 1 58
+B -7 3 1 1 14
+B -6 3 1 1 17
+B -5 3 1 1 36
+B 7 3 1 1 0
+B 8 3 1 1 13
+B -7 3 2 3 0
+B -2 3 2 1 17
+B -1 3 2 4 45
+B 3 3 2 1 17
+B 6 3 2 1 51
+B 7 3 2 1 0
+B -6 3 3 1 17
+B 7 3 3 1 17
+B -5 3 4 1 0
+B -4 3 4 1 13
+B -3 3 4 1 17
+B 4 3 4 1 17
+B 5 3 4 1 13
+B 6 3 4 1 0
+B -3 3 5 1 12
+B 4 3 5 1 11
+B -3 3 6 1 0
+B -2 3 6 1 14
+B -1 3 6 1 0
+B 0 3 6 2 58
+B 2 3 6 1 0
+B 3 3 6 1 14
+B 4 3 6 1 0
+B -2 3 7 1 17
+B -1 3 7 1 0
+B 2 3 7 1 0
+B 3 3 7 1 17
+B -2 4 -8 1 17
+B -1 4 -8 1 0
+B 0 4 -8 1 11
+B 1 4 -8 1 12
+B 2 4 -8 1 0
+B 3 4 -8 1 17
+B -3 4 -7 1 9
+B -2 4 -7 2 0
+B 0 4 -7 2 58
+B 2 4 -7 2 0
+B 4 4 -7 1 8
+B -3 4 -6 1 9
+B -2 4 -6 1 36
+B -1 4 -6 1 62
+B 3 4 -6 1 61
+B 4 4 -6 1 8
+B -5 4 -5 2 16
+B -3 4 -5 1 63
+B -2 4 -5 1 36
+B 3 4 -5 1 61
+B 4 4 -5 1 64
+B 5 4 -5 1 16
+B 6 4 -5 1 65
+B -6 4 -4 1 17
+B -5 4 -4 1 66
+B -4 4 -4 2 32
+B -2 4 -4 1 67
+B 3 4 -4 1 68
+B 4 4 -4 1 69
+B 5 4 -4 1 70
+B 6 4 -4 1 21
+B 7 4 -4 1 65
+B -7 4 -3 3 0
+B -2 4 -3 1 17
+B 3 4 -3 1 17
+B 4 4 -3 1 36
+B 5 4 -3 1 45
+B 6 4 -3 1 32
+B 7 4 -3 1 21
+B -7 4 -2 1 0
+B -6 4 -2 1 17
+B 6 4 -2 1 45
+B 7 4 -2 1 0
+B 8 4 -2 1 8
+B -7 4 -1 1 13
+B -6 4 -1 1 29
+B 7 4 -1 1 0
+B 8 4 -1 1 8
+B -7 4 0 1 14
+B -6 4 0 1 29
+B 7 4 0 1 0
+B 8 4 0 1 8
+B -7 4 1 1 0
+B -6 4 1 1 17
+B 6 4 1 1 45
+B 7 4 1 1 0
+B 8 4 1 1 8
+B -7 4 2 1 14
+B -6 4 2 2 0
+B -2 4 2 1 17
+B 3 4 2 1 17
+B 4 4 2 1 36
+B 5 4 2 1 45
+B 6 4 2 1 47
+B 7 4 2 1 71
+B -6 4 3 1 17
+B -5 4 3 1 72
+B -4 4 3 2 47
+B -2 4 3 1 73
+B 3 4 3 1 74
+B 4 4 3 1 75
+B 5 4 3 1 76
+B 6 4 3 1 71
+B 7 4 3 1 28
+B -5 4 4 2 1
+B -3 4 4 1 25
+B -2 4 4 1 36
+B 3 4 4 1 61
+B 4 4 4 1 71
+B 5 4 4 1 1
+B 6 4 4 1 28
+B -3 4 5 1 9
+B -2 4 5 1 36
+B 3 4 5 1 61
+B 4 4 5 1 8
+B -3 4 6 1 9
+B -2 4 6 2 0
+B 0 4 6 2 58
+B 2 4 6 2 0
+B 4 4 6 1 8
+B -2 4 7 1 17
+B -1 4 7 1 0
+B 0 4 7 1 11
+B 1 4 7 1 12
+B 2 4 7 1 0
+B 3 4 7 1 17
+B -2 5 -8 1 9
+B -1 5 -8 1 11
+B 0 5 -8 1 8
+B 1 5 -8 1 9
+B 2 5 -8 1 12
+B 3 5 -8 1 8
+B -2 5 -7 1 77
+B -1 5 -7 4 0
+B 3 5 -7 1 78
+B -2 5 -6 1 77
+B -1 5 -6 1 36
+B 2 5 -6 1 61
+B 3 5 -6 1 78
+B -2 5 -5 1 77
+B -1 5 -5 1 36
+B 2 5 -5 1 61
+B 3 5 -5 1 78
+B -6 5 -4 1 16
+B -5 5 -4 3 79
+B -2 5 -4 1 80
+B -1 5 -4 1 36
+B 2 5 -4 1 61
+B 3 5 -4 1 81
+B 4 5 -4 1 79
+B 5 5 -4 1 82
+B -7 5 -3 1 13
+B -6 5 -3 2 0
+B -4 5 -3 2 32
+B -2 5 -3 1 17
+B -1 5 -3 4 30
+B 3 5 -3 1 17
+B 4 5 -3 1 83
+B 5 5 -3 1 84
+B 6 5 -3 1 82
+B -7 5 -2 1 0
+B -6 5 -2 1 17
+B -2 5 -2 1 29
+B 3 5 -2 1 29
+B 4 5 -2 1 32
+B 5 5 -2 1 70
+B 6 5 -2 1 84
+B 7 5 -2 1 82
+B -7 5 -1 1 1
+B -6 5 -1 1 58
+B -2 5 -1 1 29
+B 3 5 -1 1 29
+B 5 5 -1 1 85
+B 6 5 -1 1 86
+B 7 5 -1 1 78
+B -7 5 0 1 16
+B -6 5 0 1 58
+B -2 5 0 1 29
+B 3 5 0 1 29
+B 5 5 0 1 87
+B 6 5 0 1 76
+B 7 5 0 1 78
+B -7 5 1 1 0
+B -6 5 1 1 17
+B -2 5 1 1 29
+B 3 5 1 1 29
+B 4 5 1 1 47
+B 5 5 1 1 76
+B 6 5 1 1 88
+B 7 5 1 1 89
+B -7 5 2 3 0
+B -4 5 2 2 47
+B -2 5 2 1 17
+B -1 5 2 4 30
+B 3 5 2 1 17
+B 4 5 2 1 83
+B 5 5 2 1 88
+B 6 5 2 1 89
+B -6 5 3 1 1
+B -5 5 3 3 90
+B -2 5 3 1 91
+B -1 5 3 1 36
+B 2 5 3 1 61
+B 3 5 3 1 92
+B 4 5 3 1 90
+B 5 5 3 1 89
+B -2 5 4 1 77
+B -1 5 4 1 36
+B 2 5 4 1 61
+B 3 5 4 1 78
+B -2 5 5 1 77
+B -1 5 5 1 36
+B 2 5 5 1 61
+B 3 5 5 1 78
+B -2 5 6 1 77
+B -1 5 6 4 0
+B 3 5 6 1 78
+B -2 5 7 1 9
+B -1 5 7 1 11
+B 0 5 7 1 8
+B 1 5 7 1 9
+B 2 5 7 1 12
+B 3 5 7 1 8
+B -1 6 -8 1 9
+B 0 6 -8 1 11
+B 1 6 -8 1 12
+B 2 6 -8 1 8
+B -1 6 -7 1 77
+B 0 6 -7 2 0
+B 2 6 -7 1 78
+B -1 6 -6 1 77
+B 0 6 -6 1 36
+B 1 6 -6 1 61
+B 2 6 -6 1 78
+B -1 6 -5 1 77
+B 0 6 -5 1 36
+B 1 6 -5 1 61
+B 2 6 -5 1 78
+B -1 6 -4 1 77
+B 0 6 -4 1 36
+B 1 6 -4 1 61
+B 2 6 -4 1 78
+B -7 6 -3 2 16
+B -5 6 -3 4 79
+B -1 6 -3 1 93
+B 0 6 -3 1 36
+B 1 6 -3 1 61
+B 2 6 -3 1 84
+B 3 6 -3 1 79
+B 4 6 -3 1 82
+B -7 6 -2 1 16
+B -6 6 -2 1 17
+B -5 6 -2 5 32
+B 0 6 -2 1 94
+B 1 6 -2 1 95
+B 2 6 -2 1 32
+B 3 6 -2 1 70
+B 4 6 -2 1 84
+B 5 6 -2 1 82
+B -6 6 -1 1 58
+B 3 6 -1 1 85
+B 4 6 -1 1 86
+B 5 6 -1 1 84
+B 6 6 -1 1 79
+B -6 6 0 1 58
+B 3 6 0 1 87
+B 4 6 0 1 76
+B 5 6 0 1 92
+B 6 6 0 1 90
+B -7 6 1 1 1
+B -6 6 1 1 17
+B -5 6 1 5 47
+B 0 6 1 1 96
+B 1 6 1 1 87
+B 2 6 1 1 47
+B 3 6 1 1 76
+B 4 6 1 1 92
+B 5 6 1 1 97
+B -7 6 2 2 1
+B -5 6 2 4 90
+B -1 6 2 1 98
+B 0 6 2 1 36
+B 1 6 2 1 61
+B 2 6 2 1 88
+B 3 6 2 1 90
+B 4 6 2 1 97
+B -1 6 3 1 77
+B 0 6 3 1 36
+B 1 6 3 1 61
+B 2 6 3 1 78
+B -1 6 4 1 77
+B 0 6 4 1 36
+B 1 6 4 1 61
+B 2 6 4 1 78
+B -1 6 5 1 77
+B 0 6 5 1 36
+B 1 6 5 1 61
+B 2 6 5 1 78
+B -1 6 6 1 77
+B 0 6 6 2 0
+B 2 6 6 1 78
+B -1 6 7 1 9
+B 0 6 7 1 11
+B 1 6 7 1 12
+B 2 6 7 1 8
+B 0 7 -8 1 9
+B 1 7 -8 1 8
+B 0 7 -7 1 77
+B 1 7 -7 1 78
+B 0 7 -6 1 77
+B 1 7 -6 1 78
+B 0 7 -5 1 77
+B 1 7 -5 1 78
+B 0 7 -4 1 77
+B 1 7 -4 1 78
+B 0 7 -3 1 77
+B 1 7 -3 1 78
+B -7 7 -2 2 16
+B -5 7 -2 5 79
+B 0 7 -2 1 93
+B 1 7 -2 1 84
+B 2 7 -2 1 79
+B 3 7 -2 1 82
+B -7 7 -1 1 13
+B -6 7 -1 1 58
+B -5 7 -1 7 32
+B 2 7 -1 1 86
+B 3 7 -1 1 84
+B 4 7 -1 1 79
+B -7 7 0 1 14
+B -6 7 0 1 58
+B -5 7 0 7 47
+B 2 7 0 1 76
+B 3 7 0 1 92
+B 4 7 0 1 90
+B -7 7 1 2 1
+B -5 7 1 5 90
+B 0 7 1 1 98
+B 1 7 1 1 88
+B 2 7 1 1 90
+B 3 7 1 1 97
+B 0 7 2 1 77
+B 1 7 2 1 78
+B 0 7 3 1 77
+B 1 7 3 1 78
+B 0 7 4 1 77
+B 1 7 4 1 78
+B 0 7 5 1 77
+B 1 7 5 1 78
+B 0 7 6 1 77
+B 1 7 6 1 78
+B 0 7 7 1 9
+B 1 7 7 1 8
+B -7 8 -1 2 16
+B -5 8 -1 7 79
+B 2 8 -1 1 99
+B -7 8 0 2 1
+B -5 8 0 7 90
+B 2 8 0 1 89
