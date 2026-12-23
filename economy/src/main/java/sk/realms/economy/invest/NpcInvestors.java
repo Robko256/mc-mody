@@ -28,6 +28,8 @@ final class NpcInvestors {
     private static final int[] CITY_TRUST = {30, 0, 50, 15};
     /** Za týždeň sa presunie najviac štvrtina rozdielu, v kríze cieľ klesne. */
     private static final int WEEKLY_STEP = 4;
+    /** Dôvera, ktorú si fond spoločnosti vybuduje za TRACK_YEARS rokov bez straty (bps do skóre). */
+    private static final double TRACK_BPS = 120, TRACK_YEARS = 3;
     private static final int CRISIS_BPS = 7_000;
     /** Pokyn na akcie: časť hotovosti skupiny; trhu ostane dosť akcií pre hráčov. */
     private static final int ORDER_BPS = 200;
@@ -97,7 +99,9 @@ final class NpcInvestors {
         double known = Math.min(1, f.history.size() / 28.0);
         double r = Math.max(-500, Math.min(500, known * own + (1 - known) * peer));
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;
-        return r - fees + (f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : 0);
+        // Meno sa buduje: fond spoločnosti, ktorý roky funguje a neprerába, získava dôveru nad rámec Mestskej investičnej.
+        double track = f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : own >= 0 ? TRACK_BPS * Math.min(1, f.history.size() / (TRACK_YEARS * (double) market.yearDays)) : 0;
+        return r - fees + track;
     }
 
     private static double past(Fund f) {

@@ -21,7 +21,7 @@ class InstitutionSimTest {
         StringBuilder out = new StringBuilder();
         for (long seed = 1; seed <= 4; seed++) {
             for (String label : List.of("banka", "banka+", "poistovna", "investicna")) {
-                // „banka+“ = tá istá banka s dvojnásobnou sieťou pobočiek a bankomatov
+                // „banka+“ = dobre riadená banka
                 String kind = label.replace("+", "");
                 AuditWorld w = new AuditWorld(seed, 30_000);
                 Player p = w.player("majitel");
@@ -36,7 +36,11 @@ class InstitutionSimTest {
                 String co = w.found(p, "Firma " + kind, type, kind.equals("investicna") ? LegalForm.LLC : LegalForm.JOINT_STOCK, own);
                 if (kind.equals("investicna")) for (FundType t : FundType.values()) w.invest.createFund(w.investCtx(), p.id(), co, t);
                 if (kind.equals("banka")) {
-                    if (label.endsWith("+")) w.npc.playerBanks().getFirst().setNetwork(4, 8); else w.npc.playerBanks().getFirst().setNetwork(2, 4);
+                    if (label.endsWith("+")) {
+                        // dobre riadená: dvojnásobná sieť, úver o 10 lacnejší než NPC banky, automat schvaľuje aj veľké úvery
+                        w.npc.playerBanks().getFirst().setNetwork(4, 8);
+                        w.npc.playerBanks().getFirst().setProducts(sk.realms.economy.npc.BankProducts.Template.BALANCED.products().with(4, 100).with(6, 1_000_000));
+                    } else w.npc.playerBanks().getFirst().setNetwork(2, 4);
                     w.wire();
                 }
                 long start = w.wealth(p);

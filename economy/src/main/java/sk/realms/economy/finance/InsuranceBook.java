@@ -34,6 +34,8 @@ public final class InsuranceBook {
     public static long npcValue() { return sk.realms.economy.core.PriceLevel.live(NPC_VALUE); }
     /** Najviac domácností z mesta v jednej poisťovni. */
     static final int MAX_CLIENTS = 200;
+    /** Majetok poisťovne, od ktorého záujem domácností rastie nad bežnú úroveň. */
+    static final long STRONG = 80_000;
 
     public static final int REPAIR = 0, MONEY = 1, CHOICE = 2;
 
@@ -439,8 +441,12 @@ public final class InsuranceBook {
 
     private void npcClients(Ctx c, String id, Insurer i) {
         double price = Math.max(0.2, relativePrice(i.terms));
-        int target = (int) Math.max(0, Math.min(MAX_CLIENTS, Math.round(60 / (price * price))));
-        int room = (int) Math.min(MAX_CLIENTS, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / npcValue());
+        // Silnej poisťovni ľudia veria viac: záujem rastie s jej majetkom, strop je len počet domácností mesta.
+        long homes = 0;
+        for (HouseholdGroup g : c.npc().groups()) homes += g.households();
+        double strength = Math.sqrt(Math.max(1, c.ledger().balance(account(id)) / (double) sk.realms.economy.core.PriceLevel.live(STRONG)));
+        int target = (int) Math.max(0, Math.min(homes, Math.round(60 / (price * price) * strength)));
+        int room = (int) Math.min(homes, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / npcValue());
         int step = Math.max(3, i.clients / 10);
         i.clients = Math.max(0, i.clients + Math.max(-step, Math.min(Math.min(step, room), target - i.clients)));
         i.damaged = 0;

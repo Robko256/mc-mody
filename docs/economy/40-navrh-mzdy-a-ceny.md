@@ -111,10 +111,31 @@ Výsledky za herný rok (4 seedy × 6 rokov, od tretieho roka):
 
 Mzda 253 → 276 € za 10 rokov, nezamestnanosť 3–10 %. Zdravá akcia medián +15,7 % (22 % stratových rokov), akciový fond +13,2, zmiešaný +5,2.
 
+## 11. Firemné úvery a rast bez stropu (deviate kolo, 23.12. večer)
+
+Zakladateľ na karte zvolil „Body 2 až 4 hneď“: firemné úvery, lepší berie viac aj pri fondoch a poisťovni, reinvestovaný zisk zväčšuje podnik. Hodnoty zvolil Claude.
+
+- **Prevádzkový úver firiem.** Zdravá firma NPC drží v banke úverový rámec na 14 dní miezd (`firm_credit_days`) a nespláca ho, kým sa jej darí; peniaze z neho ležia na jej účte v tej istej banke. Keď sa firme prestane dariť, rámec spláca ako bežný úver. Banka zarába na úroku a drží vklad.
+- **Banky NPC majú rovnaký úrok z úveru** (110 bps za 7 dní), líšia sa úrokom z vkladu, sieťou a povesťou. Pri rozdiele úrokov zadlžené domácnosti aj firmy utiekli k lacnejšej a Mestská banka prišla o rezervy. Hráč sa presadí cenou: úver o 10 bps lacnejší mu privedie väčšinu firiem.
+- **Banka požičia domácnostiam len do výšky rezerv** (rovnaké pravidlo ako pri firmách).
+- **Podiel banky** ostal na druhej mocnine ponuky; tretia mocnina z ôsmeho kola rozbíjala banky NPC.
+- **Poisťovňa:** záujem domácností rastie s odmocninou jej majetku, strop je počet domácností mesta (predtým pevne 60 pri bežnej cene a najviac 200).
+- **Fondy:** fond spoločnosti, ktorý tri roky funguje bez straty, získa dôveru nad rámec Mestskej investičnej (120 bps do skóre).
+
+Výsledky za herný rok (4 seedy × 6 rokov, od tretieho roka):
+
+| Podnik | Zisk | Z imania |
+|---|---|---|
+| Banka dobre riadená (dvojnásobná sieť, úver o 10 bps lacnejší) | 265–290 tis. € | 140 % |
+| Banka s predvolenými nastaveniami | 73–85 tis. € | 37 % |
+| Investičná spoločnosť | 15–25 tis. € | 37–40 % |
+| Poisťovňa | 11–36 tis. € | 13–30 % |
+
+Mzda 245–260 €, nezamestnanosť 3–10 % (často 3 %, trh práce je napätý). Zdravá akcia medián +10,9 % (31 % stratových rokov), akciový fond +10,2, zmiešaný +6,0, realitný +5,3, dlhopisový 4,6. Dobrá pekáreň 34 tis. €.
+
 **Otvorené:**
-- Investičná spoločnosť a poisťovňa sú v eurách blízko seba; v dobrom roku poisťovňa investičnú predbehne. Podiel fondov hráča a klientov poisťovne ešte nerastie s kvalitou tak strmo ako pri banke.
-- Akcie vyskočili nad potvrdené hodnoty (medián +15,7 % namiesto +13 %, držiteľ všetkých akcií nemal stratový rok). Treba rozhodnúť, či to ostane.
-- NPC firmy si stále berú úver len na výplaty. Úver na rozšírenie výroby by banke pridal ďalší zdroj úrokov.
+- Investičná spoločnosť a poisťovňa sú v eurách blízko seba; v dobrom roku poisťovňa investičnú predbehne. Obe rastú pomaly, lebo ich strop je počet a majetok domácností mesta (mesto nerastie).
+- Držiteľ všetkých akcií nemal v simulácii stratový rok (medián +14,8 %).
 - Mýta a náklady infraštruktúry a šablóny produktov banky ostávajú pevné (menia sa uprostred projektu ťažko).
 - Mzda v prvom roku klesne z 240 na asi 220 € a potom sa vráti.
 - Škola a univerzita nemajú budovu ani cenu; sú to len čísla mesta.

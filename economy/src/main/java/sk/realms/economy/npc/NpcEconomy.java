@@ -276,7 +276,9 @@ public final class NpcEconomy {
             if (f.distress() > 0) continue;
             // Firma bez úveru sa sťahuje len pri výraznom rozdiele (trojnásobok hranice); inak by banka s o málo drahším
             // úverom prišla o všetky vklady firiem a s nimi o rezervy.
-            int needed = f.loan() > 0 ? rules.firmSwitchBps : rules.firmSwitchBps * 3;
+            // Prevádzkový úver sa neráta: stojí oproti nemu vklad firmy v tej istej banke.
+            long line = Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()) * rules.firmCreditDays);
+            int needed = f.loan() > line ? rules.firmSwitchBps : rules.firmSwitchBps * 3;
             NpcBank best = null;
             for (NpcBank b : banks) {
                 if (!b.active() || b == current || took.contains(b.id()) || b.network() <= 0) continue;
@@ -796,6 +798,7 @@ public final class NpcEconomy {
     private void householdLoans(Ledger ledger, EventJournal events, NpcRules rules, long day) {
         if (rules.householdLoanBps <= 0) return;
         List<Leg> up = new ArrayList<>(), down = new ArrayList<>();
+        Map<String, Long> room = new HashMap<>();
         for (HouseholdGroup g : groups) {
             long seedLoan = (long) g.households() * rules.seedSavings[g.education().ordinal()] * rules.householdLoanBps / BPS;
             // Úver s mzdami rastie, pri poklese miezd ostáva: splácanie v zlých časoch by z mesta sťahovalo peniaze.
@@ -807,6 +810,13 @@ public final class NpcEconomy {
                 long step = (want - have) * rules.householdLoanStepBps / BPS;
                 if (Math.abs(want - have) < 50) step = want - have;
                 if (!b.active() && have > 0) step = -have;
+                if (step > 0) {
+                    // Banka požičia len toľko, koľko jej dovolia rezervy; inak by ju odliv vkladov položil.
+                    long left = room.computeIfAbsent(b.id(), id -> Math.max(0, (ledger.balance(b.accountId()) - rules.bankMinCapital) * BPS / Math.max(1, rules.reserveRatioBps)
+                            - allDeposits(ledger, b.id())));
+                    step = Math.min(step, left);
+                    room.put(b.id(), left - step);
+                }
                 if (step > 0) {
                     up.add(new Leg(b.creditAccountId(), g.accountId(), step));
                     g.loans().merge(b.id(), step, Long::sum);
@@ -1349,8 +1359,7 @@ public final class NpcEconomy {
             double s = 0.15 + (w[0] * rate / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
             s = Math.max(0.01, s);
             if (panic(b)) s *= g.temperament() == Temperament.LOYAL ? 0.5 : 0.1;
-            // Tretia mocnina: jasne lepšia banka berie výrazne väčší kus trhu, strop podielu nie je.
-            score[i] = s * s * s;
+            score[i] = s * s;
         }
         long[] split = apportion(BPS, score);
         for (int i = 0; i < n; i++) out[i] = (int) split[i];
@@ -1563,12 +1572,18 @@ public final class NpcEconomy {
         for (NpcFirm f : activeFirms()) {
             long dailyCost = Math.max(1, f.costsWeek() / 7);
             long reserve = dailyCost * rules.reserveDays;
-            long surplus = cash.get(f.accountId()) - reserve;
             NpcBank b = bank(f.bankId());
-            if (b != null && b.isPlayer() && f.loan() > 0) {
+            // Prevádzkový úver: zdravá firma drží v banke úverový rámec na niekoľko dní miezd a nespláca ho, kým sa jej darí.
+            boolean healthy = f.distress() == 0 && f.revenueWeek() >= f.costsWeek();
+            long line = healthy && rules.firmCreditDays > 0
+                    ? Math.round(rules.wagePerWorker(baseWage > 0 ? baseWage : rules.baseWage, f.sector()) * Math.max(1, f.workers()) * rules.firmCreditDays) : 0;
+            if (line > f.loan()) borrow(ledger, events, rules, f, line - f.loan(), cash, day);
+            long kept = Math.min(f.loan(), line), owed = f.loan() - kept;
+            long surplus = cash.get(f.accountId()) - reserve - kept;
+            if (b != null && b.isPlayer() && owed > 0) {
                 // Úver banky hráča: aspoň splátka podľa dĺžky úveru z konfigurátora, nanajvýš čo firma má.
-                long minimum = (f.loan() + b.products().loanTermWeeks() - 1) / Math.max(1, b.products().loanTermWeeks());
-                long amount = Math.min(f.loan(), Math.max(minimum, surplus > 0 ? surplus * rules.loanRepayBps / BPS : 0));
+                long minimum = (owed + b.products().loanTermWeeks() - 1) / Math.max(1, b.products().loanTermWeeks());
+                long amount = Math.min(owed, Math.max(minimum, surplus > 0 ? surplus * rules.loanRepayBps / BPS : 0));
                 amount = Math.min(amount, Math.max(0, cash.get(f.accountId())));
                 if (amount > 0) {
                     repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
@@ -1576,8 +1591,8 @@ public final class NpcEconomy {
                     f.reduceLoan(amount);
                     surplus -= amount;
                 }
-            } else if (surplus > 0 && f.loan() > 0 && b != null) {
-                long amount = Math.min(f.loan(), Math.max(1, surplus * rules.loanRepayBps / BPS));
+            } else if (surplus > 0 && owed > 0 && b != null) {
+                long amount = Math.min(owed, Math.max(1, surplus * rules.loanRepayBps / BPS));
                 repay.add(new Leg(f.accountId(), b.creditAccountId(), amount));
                 cash.merge(f.accountId(), -amount, Long::sum);
                 f.reduceLoan(amount);

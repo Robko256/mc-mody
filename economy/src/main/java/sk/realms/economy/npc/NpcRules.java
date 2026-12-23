@@ -89,6 +89,8 @@ public final class NpcRules {
     public int shareholderBps = 200;
     /** Najvyšší úver firmy v dňoch mzdových nákladov. */
     public int maxLoanDays = 30;
+    /** Prevádzkový úver zdravej firmy v dňoch miezd (0 = firmy si požičiavajú len v núdzi). */
+    public int firmCreditDays = 14;
     /** Banka nepožičia pod túto hranicu vlastného kapitálu. */
     public long bankMinCapital = 48_000;
     /** Splátka istiny z prebytku nad rezervu raz za 7 dní. */
@@ -145,8 +147,8 @@ public final class NpcRules {
 
     /** Banky mesta. Prvá je Mestská banka (účet {@code bank:city} z míľnika 2). */
     public List<BankDefaults> banks = List.of(
-            new BankDefaults("city", 10, 115, 3, 70, 240_000),
-            new BankDefaults("merchant", 25, 105, 1, 50, 240_000));
+            new BankDefaults("city", 10, 110, 3, 70, 240_000),
+            new BankDefaults("merchant", 25, 110, 1, 50, 240_000));
 
     /** Počiatočné firmy mesta (rovnaké názvy a typy ako v koncepte burzy, docs/economy/22). */
     public List<FirmDefaults> firms = List.of(
