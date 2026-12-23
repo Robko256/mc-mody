@@ -1,5 +1,6 @@
 package sk.realms.economy.dev;
 
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -95,6 +96,10 @@ public final class MarketGameTests {
         ServerPlayer player = player(helper);
         String owner = player.getUUID().toString();
         CityMarket market = state(helper).market();
+        // Skoršie testy posúvajú dni a náhodné udalosti (sucho, nová žila) menia zásoby; tu ide o obchod pri bežnej zásobe.
+        for (String good : List.of("minecraft:iron_ingot", "minecraft:wheat")) {
+            market.moveCityStock(good, MarketService.rules().good(good).targetStock() - market.stockOf(good));
+        }
         long before = EconomyService.account(player).balance();
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 20));
         EconomyService.Outcome sold = MarketService.sell(player, index("minecraft:iron_ingot"), 20, 0);
