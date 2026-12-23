@@ -27,6 +27,8 @@
 
 **Deviate kolo (23.12. večer):** prevádzkový úver firiem NPC, rovnaký úrok bánk NPC, rast poisťovne a fondov s majetkom a menom (docs/economy/40 bod 11). Banka dobre riadená 265–290 tis. €/rok, predvolená 73–85 tis.; investičná 15–25 tis.; poisťovňa 11–36 tis. JUnit 192, GameTesty 62. Ďalší krok podľa zakladateľa: mesto, ktoré rastie (nový míľnik).
 
+**Návrh ďalšieho míľnika (23.12. 22:10):** docs/economy/41 – emisie dlhopisov cez investičnú spoločnosť, sporenie zo mzdy (zakladateľ súhlasil), koncepty nových poistení (čaká na jeho výber). Nenaprogramované; patrí do novej session.
+
 ## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
 **Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
 **Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.
