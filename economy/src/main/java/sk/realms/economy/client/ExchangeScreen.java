@@ -853,15 +853,22 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         condition(g, 50, tr("firm.cond_form"), "", f.jointStock());
         condition(g, 62, tr("firm.cond_capital", money(v.listingCapital)), money(f.capital()), f.capital() >= v.listingCapital);
         condition(g, 74, tr("firm.cond_reports", v.listingReports, v.listingProfitable * 100 / v.listingReports), f.profits().isEmpty() ? "–" : good * 100 / f.profits().size() + " %", reports);
-        condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", v.balance >= v.listingFee || f.check() == 0);
+        condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", f.balance() >= v.listingFee || f.check() == 0);
         Ui.rule(g, RX0, RX1, 100);
         long n = amount();
         kv(g, tr("firm.estimate"), f.profits().isEmpty() ? "–" : money(f.value()), RX0, RX1, 105, Ui.INK);
         kv(g, tr("firm.sold_part"), n > 0 ? percent(Math.min(n, Listing.SHARES) * 10_000 / Listing.SHARES) : "–", RX0, RX1, 116, Ui.INK);
-        kv(g, tr("firm.i_get"), n > 0 ? money(Math.min(n, Listing.SHARES) * f.value() / Listing.SHARES * (10_000 - v.spreadBps) / 10_000) : "–",
+        kv(g, tr("firm.i_get"), n > 0 ? money(proceeds(v, f, Math.min(n, Listing.SHARES))) : "–",
                 RX0, RX1, 127, Ui.STAMP);
         Ui.wrap(g, font, tr("firm.float_hint", minFloat(v)), RX0, 141, RW, Ui.INK_SOFT, 2);
         Ui.label(g, font, tr("firm.float"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
+    }
+
+    /** Koľko dostane firma za {@code n} akcií; rovnaké pravidlo ako {@code InvestMarket.proceeds}. */
+    private static long proceeds(ExchangeSnapshot.View v, Firm f, long n) {
+        long byValue = n * f.value() / Listing.SHARES * (10_000 - v.spreadBps) / 10_000;
+        long cash = Math.max(0, f.balance());
+        return Math.min(Math.min(byValue, cash), n >= Listing.SHARES ? cash : cash * n / (Listing.SHARES - n));
     }
 
     private void condition(GuiGraphicsExtractor g, int y, Component text, String value, boolean ok) {

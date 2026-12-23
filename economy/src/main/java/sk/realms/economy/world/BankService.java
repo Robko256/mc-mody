@@ -102,6 +102,23 @@ public final class BankService {
         return deposit(player, stack, "atm");
     }
 
+    /** Od tejto sumy sa po výbere a vklade hneď uloží inventár aj kniha. */
+    private static final long SAVE_FROM = 1_000;
+
+    /**
+     * Hotovosť je v inventári, peniaze v knihe: keby server spadol medzi dvoma uloženiami, vrátilo by sa len jedno z nich
+     * a bankovky by vznikli dvakrát (audit N6). Zapisuje sa na pozadí, svet (chunky) sa neukladá.
+     */
+    private static void saveCash(ServerPlayer player, long amount) {
+        if (amount < SAVE_FROM || player.connection == null) return;
+        saveNow(player.level().getServer());
+    }
+
+    static void saveNow(net.minecraft.server.MinecraftServer server) {
+        server.getPlayerList().saveAll();
+        server.getDataStorage().scheduleSave();
+    }
+
     private static EconomyService.Outcome deposit(ServerPlayer player, ItemStack stack, String channel) {
         if (stack.isEmpty() || !(stack.getItem() instanceof BanknoteItem)) return fail(TxResult.Reject.NOT_ACCEPTED);
         EconomyState state = state(player);
@@ -110,6 +127,7 @@ public final class BankService {
         CommercialBank.Result r = home(player).deposit(state.ledger(), state.events(), account.id(), amount, channel, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         stack.setCount(0);
+        saveCash(player, amount);
         return ok("realms_economy.msg.deposited", amount);
     }
 
@@ -179,6 +197,7 @@ public final class BankService {
         }
         if (change > 0) giveCoins(player, change);
         inv.setChanged();
+        saveCash(player, amount);
         return ok("realms_economy.msg.deposited", amount);
     }
 
@@ -189,6 +208,7 @@ public final class BankService {
                 account.id(), amount, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         giveCoins(player, amount);
+        saveCash(player, amount);
         return ok("realms_economy.msg.withdrawn", amount);
     }
 
@@ -201,6 +221,7 @@ public final class BankService {
                 player.getUUID().toString(), account.id(), card.number(), amount, day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
         giveCoins(player, amount);
+        saveCash(player, amount);
         return ok("realms_economy.msg.withdrawn", amount);
     }
 

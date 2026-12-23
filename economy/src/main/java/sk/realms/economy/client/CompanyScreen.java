@@ -12,6 +12,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import sk.realms.economy.config.EconomyConfig;
+import sk.realms.economy.core.company.Employment;
 import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
@@ -85,6 +87,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private UiButton withdrawButton;
     private UiButton workersButton;
     private UiButton hireButton;
+    private UiButton accountantButton;
     private UiButton periodNow;
     private UiButton periodLast;
     private UiButton terminalButton;
@@ -226,6 +229,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         showLast = false;
         resetFounding();
         show(Page.RESULT);
+    }
+
+    public void setStaff(String workers, String wage) {
+        if (workersBox != null) workersBox.setValue(workers);
+        if (wageBox != null) wageBox.setValue(wage);
     }
 
     public void setAmount(String value) {
@@ -422,6 +430,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 playerBox = edit("player", X0, 124, 92, 16, tr("company.player_hint"), false);
                 playerWageBox = edit("playerWage", X0 + 96, 124, 40, 6, Component.literal("80"), true);
                 hireButton = button(X0, 144, 86, 16, tr("company.hire"), UiButton.Kind.SECONDARY, this::hirePlayer);
+                accountantButton = button(X0 + 90, 144, 86, 16, tr("company.accountant_hire"), UiButton.Kind.SECONDARY,
+                        () -> send(CompanyRequest.ACCOUNTANT, "", 0, 0, 0));
                 for (int i = 0; i < STAFF_ROWS; i++) {
                     final int row = i;
                     dismissButtons.add(button(R1 - 60, REG_RY - 2 + i * 15, 60, 13, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
@@ -588,6 +598,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 playerBox.visible = playerWageBox.visible = hireButton.visible = active;
                 workersButton.active = !workersBox.getValue().isEmpty() && (number(workersBox.getValue()) == 0 || number(wageBox.getValue()) > 0);
                 hireButton.active = playerBox.getValue().trim().length() >= 3 && number(playerWageBox.getValue()) > 0;
+                accountantButton.visible = active;
+                accountantButton.setMessage(tr(hasAccountant(d) ? "company.accountant_dismiss" : "company.accountant_hire"));
                 int emps = d == null ? 0 : d.employees().size();
                 for (int i = 0; i < dismissButtons.size(); i++) dismissButtons.get(i).visible = active && i < emps;
             }
@@ -725,7 +737,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, 0x18A07840);
                 }
             }
-            case STEP1 -> Ui.card(g, R0, 158, R1, 190);
+            case STEP1 -> Ui.card(g, R0, 154, R1, 196);
             case STEP2 -> {
                 int hf = formAt(rx, ry);
                 for (LegalForm f : LegalForm.values()) {
@@ -854,9 +866,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 if (type == CompanyType.BANK && !s.banksEnabled()) {
                     Ui.wrap(g, font, tr("company.bank_later"), R0 + 4, 162, R1 - R0 - 8, Ui.RED, 2);
                 } else {
-                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0, R1, 163);
-                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0, R1, 175);
-                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0, R1, 187);
+                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0 + 5, R1 - 5, 159);
+                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0 + 5, R1 - 5, 171);
+                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0 + 5, R1 - 5, 183);
                 }
             }
             case STEP2 -> {
@@ -969,6 +981,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         }
     }
 
+    private static boolean hasAccountant(CompanySnapshot.Detail d) {
+        return d != null && d.employees().stream().anyMatch(e -> Employment.ACCOUNTANT.equals(e.id()));
+    }
+
     private void staffLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
@@ -977,7 +993,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         Ui.text(g, font, tr("company.per_day"), X0 + 114, 70, 60, Ui.INK_SOFT);
         Ui.label(g, font, tr("company.player_workers"), X0, 112, X1 - X0, Ui.INK_SOFT);
         Ui.text(g, font, tr("company.per_day"), X0 + 140, 128, 36, Ui.INK_SOFT);
-        Ui.wrap(g, font, tr("company.staff_hint"), X0, 166, X1 - X0, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("company.staff_hint", CounterScreen.money(EconomyConfig.CO_ACCOUNTANT.get())), X0, 164, X1 - X0, Ui.INK_SOFT, 3);
         long total = 0;
         for (CompanySnapshot.Employee e : d.employees()) total += e.wage() * e.headcount();
         Ui.label(g, font, tr("company.staff_list"), R0, Ui.RTOP, 80, Ui.INK_SOFT);
@@ -987,7 +1003,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         for (int i = 0; i < Math.min(STAFF_ROWS, d.employees().size()); i++) {
             CompanySnapshot.Employee e = d.employees().get(i);
             int y = REG_RY + i * 15;
-            Component who = e.npc() ? tr("company.npc_row", e.headcount()) : Component.literal(e.name());
+            Component who = Employment.ACCOUNTANT.equals(e.id()) ? tr("company.accountant") : e.npc() ? tr("company.npc_row", e.headcount()) : Component.literal(e.name());
             String wage = tr("company.wage_row", CounterScreen.money(e.wage())).getString();
             int wr = R1 - 64;
             Ui.text(g, font, who, R0, y, wr - R0 - Ui.width(font, wage) - 6, Ui.INK);

@@ -1,5 +1,7 @@
 # Economy – míľnik Firmy (17, bod 3)
 
+> Zmenené 22. 12. 2026, platí [36](36-uzavretie-economy.md): pribudol platený účtovník.
+
 Stav k 2026-12-21. Vetva `claude/project-thread-5nlgm7`. Čísla sú ilustračné a budú v serverovom configu (sekcia `companies`).
 
 ## Dohodnuté (zo schválenej koncepcie 03, 09, 10, 16, 17, len implementované)

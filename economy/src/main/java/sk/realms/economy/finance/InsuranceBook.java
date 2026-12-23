@@ -376,7 +376,10 @@ public final class InsuranceBook {
     /** Stavbári: NPC firma v bývaní; keď žiadna nie je, robotníci z domácností. */
     private static String builders(Ctx c) {
         for (NpcFirm f : c.npc().activeFirms()) if (f.sector() == Sector.HOUSING && c.ledger().hasAccount(f.accountId())) return f.accountId();
-        return c.npc().groups().getFirst().accountId();
+        // V prvý deň sveta mesto ešte účty nemá; domácnosť, ktorá opravu urobí, ho dostane hneď.
+        HouseholdGroup g = c.npc().groups().getFirst();
+        c.ledger().openAccount(g.accountId(), sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), c.day());
+        return g.accountId();
     }
 
     // ---------------------------------------------------------------- denná dávka

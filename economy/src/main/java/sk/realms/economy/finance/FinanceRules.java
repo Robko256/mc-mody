@@ -13,13 +13,19 @@ package sk.realms.economy.finance;
  * @param freightBps       doprava medzi mestami
  * @param lossBps          riziko straty zásielky
  * @param cargoInsuranceBps poistenie nákladu
+ * @param unsecuredA       úver bez zástavy pre známku A
+ * @param unsecuredB       úver bez zástavy pre známku B
+ * @param unsecuredC       úver bez zástavy pre známku C (nový klient)
  */
 public record FinanceRules(long lookupFee, int cleanDays, int forgetDays, int collateralPct, long reminderFee, int auditFactorPct, int finePct,
-                           int freightBps, int lossBps, int cargoInsuranceBps) {
-    public static final FinanceRules DEFAULTS = new FinanceRules(5, 28, 56, 60, 25, 35, 50, 400, 200, 150);
+                           int freightBps, int lossBps, int cargoInsuranceBps, long unsecuredA, long unsecuredB, long unsecuredC) {
+    public static final FinanceRules DEFAULTS = new FinanceRules(5, 28, 56, 60, 25, 35, 50, 400, 200, 150, 60_000, 25_000, 10_000);
 
-    /** Úver bez zástavy podľa známky A–E. */
-    public static final long[] UNSECURED = {20_000, 10_000, 3_000, 0, 0};
+    /** Úver bez zástavy podľa známky A–E (0–4); D a E bez zástavy nedostanú nič. */
+    public long unsecured(int grade) {
+        return switch (grade) { case 0 -> unsecuredA; case 1 -> unsecuredB; case 2 -> unsecuredC; default -> 0; };
+    }
+
     /** Prirážka k úroku banky podľa známky A–E (v %). */
     public static final int[] RATE_PCT = {90, 100, 120, 150, 200};
 }

@@ -1,5 +1,7 @@
 # 31 – Fáza 2, míľnik 2: poisťovňa, holding, úverový register, obchod medzi mestami
 
+> Zmenené 22. 12. 2026, platí [36](36-uzavretie-economy.md): limity úveru bez zástavy 60 000 / 25 000 / 10 000 €, spoločné pre hráča a jeho firmy.
+
 **Dohodnuté:** návrhy schválil zakladateľ 22. 12. 2026 („ok to to schvaľujem“) vrátane všetkých štyroch odporúčaní nižšie. Základné rozhodnutia sú v [30](30-faza-2.md). Časť „Ako je to urobené“ rozhodlo vlákno, zakladateľ schválil druhý náhľad 22. 12. 2026. Ceny sa teraz neladia, prejde ich neskorší audit.
 
 ## Dohodnuté štyri otázky

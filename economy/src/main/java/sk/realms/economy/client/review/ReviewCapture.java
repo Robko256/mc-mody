@@ -172,6 +172,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.startsWith("hrac")) {
+            newPlayerScript(scene.equals("hrac"));
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -1791,6 +1796,211 @@ public final class ReviewCapture {
         companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.REGISTER));
         guiShot("company_registry", "register_full", "Register mesta s firmou hráča", null, "Záložka „Register mesta“");
         client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    /**
+     * Cesta nového hráča v survivale: každý recept vyrobí cez knihu receptov na ponku, blok položí a otvorí klikom,
+     * potom zarobí prvé peniaze, vybaví kartu, založí živnosť, najme ľudí a otvorí predajňu. Čo nejde, zapíše sa do chýb.
+     */
+    private void newPlayerScript(boolean all) {
+        command("kill @e[type=!player]", "clear @a", "gamemode survival @a", "difficulty peaceful");
+        waitTicks(10);
+        List<String> craft = List.of("central_bank_counter", "bank_counter", "atm", "company_registry", "market_stall", "shop_counter", "notice_board", "player_bank_atm", "player_bank_branch",
+                "broker_book", "chess_table", "contract_table", "credit_register", "dovecote", "exchange", "fund_hourglass", "fund_scales", "holding_portrait", "holding_tree",
+                "insurance_table", "market_gate", "news_stand", "office_desk", "poster_board", "printing_press", "survey_notebook", "toll_gate", "trade_board", "trade_cart", "trade_signpost");
+        java.util.Map<String, BlockPos> at = new java.util.HashMap<>();
+        for (int i = 0; i < (all ? craft.size() : 6); i++) {
+            BlockPos pos = new BlockPos(i * 9, -60, 0);
+            at.put(craft.get(i), pos);
+            craftAndOpen(craft.get(i), pos);
+        }
+
+        String shopName = "Pekáreň U Šimona";
+        command("clear @a", "give @a minecraft:diamond 32", "give @a minecraft:emerald 32", "give @a minecraft:bread 64", "give @a minecraft:iron_ingot 64");
+        useBlock(at.get("central_bank_counter"));
+        quickMove(Items.DIAMOND);
+        guiShot("novy_hrac", "vykup", "Prvé peniaze: výkup diamantov v pokladni CB", null, null);
+        press("Predať");
+        quickMove(Items.EMERALD);
+        press("Predať");
+        guiShot("novy_hrac", "vykup_po", "Po predaji 32 diamantov a 32 smaragdov", null, null);
+        useBlock(at.get("market_stall"));
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:iron_ingot"));
+        typeMarket("64", "");
+        press("Predať");
+        guiShot("novy_hrac", "trh", "Predaj železa mestu na trhovisku", null, null);
+        useBlock(at.get("bank_counter"));
+        press("Vydať kartu");
+        guiShot("novy_hrac", "karta", "Platobná karta z prepážky", null, null);
+        useBlock(at.get("atm"));
+        press("100 €");
+        press("Vybrať 100");
+        guiShot("novy_hrac", "bankomat", "Výber hotovosti v bankomate", null, null);
+        useBlock(at.get("company_registry"));
+        press("Založiť novú");
+        guiShot("novy_hrac", "zalozenie", "Založenie firmy, krok 1", null, null);
+        companyClient(s -> s.fillFounding(shopName, sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 500));
+        guiShot("novy_hrac", "zalozenie3", "Založenie živnosti, krok 3", null, null);
+        press("Založiť za");
+        guiShot("novy_hrac", "firma", "Založená firma", null, null);
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
+        companyClient(s -> s.setStaff("1", "80"));
+        press("Najať účtovníka");
+        press("Nastaviť");
+        guiShot("novy_hrac", "ludia", "Ľudia: najatý účtovník", null, null);
+        useBlock(at.get("shop_counter"));
+        guiShot("novy_hrac", "predajna_nova", "Prázdny pult: otvorenie predajne", null, null);
+        press("Otvoriť");
+        com(s -> s.selectTab(2));
+        com(s -> ((sk.realms.economy.client.ShopScreen) s).select("minecraft:bread"));
+        com(s -> s.type("64"));
+        press("Dať na pult");
+        guiShot("novy_hrac", "predajna_sklad", "Chlieb na pulte", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> {
+            long d = EconomyService.day(srv);
+            for (int i = 1; i <= 7; i++) EconomyService.advance(srv, d + i);
+        });
+        waitTicks(20);
+        shot("gui/novy_hrac/uctovnik", "Upozornenia účtovníka po 7 dňoch", "gui", "realms_economy:novy_hrac", null);
+        useBlock(at.get("shop_counter"));
+        guiShot("novy_hrac", "predajna_tyzden", "Predajňa po 7 dňoch", null, null);
+        useBlock(at.get("company_registry"));
+        guiShot("novy_hrac", "firma_tyzden", "Moje firmy po 7 dňoch", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        if (all) for (String b : List.of("exchange", "insurance_table", "credit_register", "news_stand", "chess_table", "office_desk", "trade_board", "contract_table")) {
+            useBlock(at.get(b));
+            guiShot("novy_hrac", "blok_" + b, "Prvé otvorenie: " + b, null, null);
+        }
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    private void note(String text) {
+        errors.add(text);
+        RealmsEconomy.LOGGER.error("[review] {}", text);
+    }
+
+    /** Suroviny do inventára, recept z knihy receptov, výsledok zo slotu, položenie a otvorenie; všetko klientskymi akciami. */
+    private void craftAndOpen(String recipe, BlockPos pos) {
+        Identifier id = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, recipe);
+        BlockPos table = pos.offset(3, 0, 2);
+        command("clear @a", "tp @a " + (pos.getX() + 2.5) + " -60 4.5 180 40", "setblock " + table.getX() + " -60 " + table.getZ() + " minecraft:crafting_table");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id);
+            for (var ing : srv.getRecipeManager().byKey(key).orElseThrow().value().placementInfo().ingredients()) {
+                p.getInventory().add(new ItemStack(ing.items().findFirst().orElseThrow()));
+            }
+        });
+        waitTicks(5);
+        client("ponk", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(table), Direction.UP, table, false)));
+        waitTicks(10);
+        client("recept " + recipe, mc -> {
+            if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen)) {
+                note(recipe + ": ponk sa neotvoril");
+                return;
+            }
+            var ctx = net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(mc.level);
+            mc.player.getRecipeBook().getCollections().stream().flatMap(c -> c.getRecipes().stream())
+                    .filter(r -> r.resultItems(ctx).stream().anyMatch(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).equals(id))).findFirst()
+                    .ifPresentOrElse(r -> mc.gameMode.handlePlaceRecipe(mc.player.containerMenu.containerId, r.id(), false), () -> note(recipe + ": nie je v knihe receptov"));
+        });
+        waitTicks(8);
+        client("vybrať výsledok", mc -> {
+            if (mc.player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu)
+                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 0, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+        });
+        waitTicks(5);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(3);
+        client("položiť " + recipe, mc -> {
+            int slot = mc.player.getInventory().findSlotMatchingItem(new ItemStack(BuiltInRegistries.ITEM.getValue(id)));
+            if (slot < 0) note(recipe + ": nevyrobilo sa");
+            else if (slot > 8) note(recipe + ": výsledok je mimo lišty (" + slot + ")");
+            else mc.player.getInventory().setSelectedSlot(slot);
+        });
+        waitTicks(4);
+        BlockPos ground = pos.below();
+        client("klik " + recipe, mc -> {
+            if (BuiltInRegistries.BLOCK.containsKey(id)) {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false));
+            } else {
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            }
+        });
+        waitTicks(10);
+        if (BuiltInRegistries.BLOCK.containsKey(id)) {
+            client("kontrola " + recipe, mc -> {
+                if (!BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).equals(id)) note(recipe + ": blok sa nepoložil");
+            });
+            useBlock(pos);
+        }
+        client("obrazovka " + recipe, mc -> {
+            RealmsEconomy.LOGGER.info("[review] {} otvára {}", recipe, mc.screen == null ? "nič" : mc.screen.getClass().getSimpleName());
+            // Tieto namiesto obrazovky odpovedia správou nad lištou; holubník, tabuľa a zápisník obrazovku nemajú.
+            if (mc.screen == null && !List.of("dovecote", "poster_board", "survey_notebook").contains(recipe)) note(recipe + ": neotvorila sa obrazovka");
+        });
+        client("zavrieť", mc -> {
+            if (mc.screen != null) mc.player.closeContainer();
+        });
+        waitTicks(3);
+    }
+
+    private void useBlock(BlockPos pos) {
+        client("zavrieť", mc -> {
+            if (mc.screen != null) mc.player.closeContainer();
+            mc.setScreen(null);
+        });
+        command("tp @a " + (pos.getX() + 0.5) + " -60 " + (pos.getZ() + 2.8) + " 180 35");
+        waitTicks(12);
+        client("otvoriť", mc -> {
+            BlockPos hit = pos;
+            for (int dx : new int[] {0, 1, -1, 2, -2, 3}) {
+                if (!mc.level.getBlockState(pos.offset(dx, 0, 0)).isAir()) {
+                    hit = pos.offset(dx, 0, 0);
+                    break;
+                }
+            }
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(hit), Direction.SOUTH, hit, false));
+        });
+        waitTicks(15);
+    }
+
+    private void quickMove(net.minecraft.world.item.Item item) {
+        client("shift-klik " + item, mc -> {
+            var menu = mc.player.containerMenu;
+            for (var slot : menu.slots) {
+                if (slot.container == mc.player.getInventory() && slot.getItem().is(item)) {
+                    mc.gameMode.handleContainerInput(menu.containerId, slot.index, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+                    return;
+                }
+            }
+            note("shift-klik: predmet " + item + " nie je v inventári");
+        });
+        waitTicks(8);
+    }
+
+    /** Klikne myšou na prvé viditeľné aktívne tlačidlo, ktorého text obsahuje {@code text}. */
+    private void press(String text) {
+        client("tlačidlo " + text, mc -> {
+            StringBuilder seen = new StringBuilder();
+            if (mc.screen != null) {
+                for (var child : mc.screen.children()) {
+                    if (!(child instanceof net.minecraft.client.gui.components.Button w) || !w.visible) continue;
+                    String label = w.getMessage().getString();
+                    if (w.active && label.toLowerCase(java.util.Locale.ROOT).contains(text.toLowerCase(java.util.Locale.ROOT))) {
+                        var e = new net.minecraft.client.input.MouseButtonEvent(w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0,
+                                new net.minecraft.client.input.MouseButtonInfo(0, 0));
+                        mc.screen.mouseClicked(e, false);
+                        mc.screen.mouseReleased(e);
+                        return;
+                    }
+                    seen.append(label).append(w.active ? "; " : " (neaktívne); ");
+                }
+            }
+            note("tlačidlo „" + text + "“ chýba, obrazovka " + (mc.screen == null ? "žiadna" : mc.screen.getClass().getSimpleName()) + ": " + seen);
+        });
+        waitTicks(10);
     }
 
     private void companyClient(Consumer<sk.realms.economy.client.CompanyScreen> action) {

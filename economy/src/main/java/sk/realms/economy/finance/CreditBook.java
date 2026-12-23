@@ -86,6 +86,26 @@ public final class CreditBook {
         return f.loan() > Math.max(1, f.lastWeekRevenue()) * 2 ? 1 : 0;
     }
 
+    private transient Map<String, List<Loan>> sharePledges;
+    private transient List<Loan> indexedList;
+    private transient int indexedSize = -1;
+    private transient long indexedNextId = -1;
+
+    /**
+     * Úvery účtu so zástavou akcií (aj splatené – volajúci si overí {@link Loan#open()}). Zoznam sa prepočíta len vtedy, keď úver
+     * pribudne alebo ubudne; rebríček majetku sa naň pýta pre každého hráča a každú akciu.
+     */
+    public List<Loan> sharePledgesOf(String account) {
+        if (sharePledges == null || indexedList != loans || indexedSize != loans.size() || indexedNextId != nextId) {
+            sharePledges = new java.util.HashMap<>();
+            for (Loan l : loans) if (l.collateral == Loan.SHARES) sharePledges.computeIfAbsent(l.borrower, k -> new ArrayList<>()).add(l);
+            indexedList = loans;
+            indexedSize = loans.size();
+            indexedNextId = nextId;
+        }
+        return sharePledges.getOrDefault(account, List.of());
+    }
+
     public List<Loan> of(String account) {
         List<Loan> out = new ArrayList<>();
         for (Loan l : loans) if (l.borrower.equals(account)) out.add(l);
@@ -123,14 +143,37 @@ public final class CreditBook {
 
     // ---------------------------------------------------------------- nový úver
 
-    /** Koľko dá banka bez zástavy: podľa známky, firme najviac dva týždne jej tržieb; mínus úvery, ktoré už má. */
+    /** Hráč a všetky jeho firmy: pre banku sú jeden dlžník, inak by si každou novou firmou vzal nový úver bez zástavy. */
+    private static List<String> group(Ctx c, String account) {
+        String owner = account.startsWith("player:") ? account.substring(7) : "";
+        if (account.startsWith(Company.ACCOUNT_PREFIX)) {
+            owner = c.companies().company(account.substring(Company.ACCOUNT_PREFIX.length()))
+                    .filter(co -> co.ownerKind() == OwnerKind.PLAYER).map(Company::owner).orElse("");
+        }
+        if (owner.isEmpty()) return List.of(account);
+        List<String> out = new ArrayList<>(List.of("player:" + owner));
+        for (Company co : c.companies().ownedBy(OwnerKind.PLAYER, owner)) out.add(co.accountId());
+        return out;
+    }
+
+    /** Známka, na ktorú pozerá banka pri úvere bez zástavy: najhoršia zo známok hráča a jeho firiem, ktoré už v registri sú. */
+    private int groupGrade(Ctx c, String account) {
+        int worst = grade(account);
+        for (String a : group(c, account)) if (entries.containsKey(a)) worst = Math.max(worst, grade(a));
+        return worst;
+    }
+
+    /** Koľko dá banka bez zástavy: podľa známky, firme najviac dva týždne jej tržieb; mínus úvery, ktoré už hráč a jeho firmy majú. */
     public long freeLimit(Ctx c, String account) {
-        long limit = FinanceRules.UNSECURED[grade(account)];
+        long limit = c.rules().unsecured(groupGrade(c, account));
+        long used = 0;
+        List<String> group = group(c, account);
+        for (Loan l : loans) if (l.open() && l.collateral == Loan.NONE && group.contains(l.borrower)) used += l.left;
+        limit -= used;
         if (account.startsWith(Company.ACCOUNT_PREFIX)) {
             var report = c.companies().lastReport(account.substring(Company.ACCOUNT_PREFIX.length())).orElse(null);
             limit = report == null ? 0 : Math.min(limit, report.revenue() * 2);
         }
-        for (Loan l : loans) if (l.open() && l.borrower.equals(account) && l.collateral == Loan.NONE) limit -= l.left;
         return Math.max(0, limit);
     }
 
@@ -320,16 +363,18 @@ public final class CreditBook {
             if (!manualBanks.contains(l.bank) && l.reminders < 3 && late >= REMINDER_DAYS[l.reminders]) send(c, l);
             if (late >= SEIZE_DAYS) seize(c, l, e);
         }
+        Map<String, List<Loan>> byBorrower = new java.util.HashMap<>();
+        for (Loan l : loans) byBorrower.computeIfAbsent(l.borrower, k -> new ArrayList<>()).add(l);
         for (Map.Entry<String, Entry> x : entries.entrySet()) {
             Entry e = x.getValue();
-            boolean open = of(x.getKey()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
+            boolean open = byBorrower.getOrDefault(x.getKey(), List.of()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
             if (!open && e.grade > 0 && c.day() - e.cleanSince >= c.rules().cleanDays()) {
                 e.grade--;
                 e.cleanSince = c.day();
             }
         }
         entries.entrySet().removeIf(x -> {
-            List<Loan> all = of(x.getKey());
+            List<Loan> all = byBorrower.getOrDefault(x.getKey(), List.of());
             return all.stream().noneMatch(Loan::open)
                     && all.stream().mapToLong(l -> l.doneDay).max().orElse(0) + c.rules().forgetDays() <= c.day();
         });
@@ -393,6 +438,7 @@ public final class CreditBook {
         c.companies().company(l.borrower.startsWith(Company.ACCOUNT_PREFIX) ? l.borrower.substring(Company.ACCOUNT_PREFIX.length()) : "")
                 .filter(co -> co.form() == LegalForm.SOLE_TRADER && co.ownerKind() == OwnerKind.PLAYER)
                 .ifPresent(co -> l.borrower = "player:" + co.owner()); // živnostník ručí celým majetkom
+        sharePledges = null; // dlžník sa mohol zmeniť
         if (!l.borrower.isEmpty()) {
             Entry owner = entries.computeIfAbsent(l.borrower, k -> new Entry());
             owner.grade = WORST;

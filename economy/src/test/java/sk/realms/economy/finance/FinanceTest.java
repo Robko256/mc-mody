@@ -99,9 +99,9 @@ class FinanceTest {
     @Test
     void loanWithoutCollateralFollowsGrade() {
         var c = ctx();
-        assertEquals(Refusal.LIMIT, f.credit.take(c, alice, owner, bank, 3_001, 4, Loan.NONE, "", 0).refusal());
-        assertTrue(f.credit.take(c, alice, owner, bank, 3_000, 4, Loan.NONE, "", 0).ok());
-        assertEquals(3_000, balance(alice));
+        assertEquals(Refusal.LIMIT, f.credit.take(c, alice, owner, bank, 10_001, 4, Loan.NONE, "", 0).refusal());
+        assertTrue(f.credit.take(c, alice, owner, bank, 10_000, 4, Loan.NONE, "", 0).ok());
+        assertEquals(10_000, balance(alice));
         assertEquals(0, f.credit.freeLimit(c, alice));
         give(alice, 1_000);
         run(29);
@@ -225,6 +225,23 @@ class FinanceTest {
         f.insurance.setTerm(ctx(), owner, co.id(), 0, 1_000);
         run(140);
         assertEquals(0, i.clients, "desaťnásobná cena klientov odplaší");
+    }
+
+    /** Prvý deň sveta, kým mesto ešte nemá otvorené účty domácností a firiem: oprava domu nesmie skončiť „nemáš peniaze“. */
+    @Test
+    void repairWorksBeforeTheCityHasAccounts() {
+        state = EconomyState.fresh(300);
+        npc = NpcEconomy.create(NpcRules.defaults());
+        npc.setRegistry(state.companies());
+        market = new InvestMarket();
+        f = new FinanceState();
+        f.wire(state.companies());
+        alice = state.playerAccount(id, "Alice", 0).id();
+        day = 0;
+        give(alice, 1_000);
+        assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(0))).ok());
+        InsuranceBook.Claim k = f.insurance.damage(ctx(), f.insurance.policies.getFirst(), 0, InsuranceBook.CREEPER, "", List.of(0, 1, 2, 4));
+        assertEquals(Refusal.NONE, f.insurance.settle(ctx(), alice, owner, k.id, false).refusal());
     }
 
     @Test

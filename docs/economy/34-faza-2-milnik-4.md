@@ -1,5 +1,7 @@
 # 34 – Fáza 2, míľnik 4: noviny, magnáti, postavenie a cisárska pečať
 
+> Zmenené 22. 12. 2026, platí [36](36-uzavretie-economy.md): magnáti týždenne míňajú v meste.
+
 **Stav 22. 12. 2026: schválené zakladateľom a v main (PR #21).** Zadanie a rozhodnutia zakladateľa sú v [32](32-zvysok-economy-navrh.md). Čísla sú v `realms_economy-noviny.toml`, ladia sa až v audite.
 
 ## Čo pribudlo

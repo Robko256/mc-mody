@@ -6,8 +6,8 @@ import sk.realms.economy.power.PowerRules;
 /** Nastavenia novín, magnátov a prevzatí (súbor {@code serverconfig/realms_economy-noviny.toml}). */
 public final class PowerConfig {
     public static final ModConfigSpec SPEC;
-    private static final ModConfigSpec.IntValue ISSUE, PEOPLE, PAPER, READER, REACH, ADVERT, MOVE, OFFER, OFFER_DAYS;
-    private static final ModConfigSpec.LongValue CITY, LICENSE;
+    private static final ModConfigSpec.IntValue ISSUE, PEOPLE, PAPER, READER, REACH, ADVERT, MOVE, OFFER, OFFER_DAYS, SPEND;
+    private static final ModConfigSpec.LongValue CITY, LICENSE, CASH_CAP;
 
     static {
         PowerRules d = PowerRules.DEFAULTS;
@@ -26,6 +26,8 @@ public final class PowerConfig {
         MOVE = b.comment("Základná šanca magnáta na jeden z dvoch ťahov za deň (stotiny %); mení ju povaha, peniaze a príležitosť").defineInRange("move_chance_bps", d.moveBps(), 0, 10_000);
         OFFER = b.comment("Od akého podielu musí kupujúci ponúknuť rovnakú cenu všetkým (stotiny %)").defineInRange("offer_share_bps", d.offerBps(), 500, 5_000);
         OFFER_DAYS = b.comment("Koľko herných dní trvá ponuka na prevzatie").defineInRange("offer_days", d.offerDays(), 1, 56);
+        SPEND = b.comment("Koľko z hotovosti magnát týždenne minie v meste (stotiny %)").defineInRange("weekly_spending_bps", d.spendBps(), 0, 10_000);
+        CASH_CAP = b.comment("Nad túto hotovosť v eurách minie magnát týždenne polovicu prebytku").defineInRange("cash_cap", d.cashCap(), 0, 1_000_000_000L);
         b.pop();
         SPEC = b.build();
     }
@@ -35,6 +37,7 @@ public final class PowerConfig {
 
     public static PowerRules rules() {
         if (!SPEC.isLoaded()) return PowerRules.DEFAULTS;
-        return new PowerRules(ISSUE.get(), CITY.get(), PEOPLE.get(), PAPER.get(), READER.get(), LICENSE.get(), REACH.get(), ADVERT.get(), MOVE.get(), OFFER.get(), OFFER_DAYS.get());
+        return new PowerRules(ISSUE.get(), CITY.get(), PEOPLE.get(), PAPER.get(), READER.get(), LICENSE.get(), REACH.get(), ADVERT.get(), MOVE.get(), OFFER.get(), OFFER_DAYS.get(),
+                SPEND.get(), CASH_CAP.get());
     }
 }

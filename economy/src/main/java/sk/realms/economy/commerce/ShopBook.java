@@ -236,7 +236,7 @@ public final class ShopBook {
 
     public static int workers(CompanyRegistry companies, String company) {
         int n = 0;
-        for (Employment e : companies.employees(company)) n += e.headcount();
+        for (Employment e : companies.employees(company)) if (!e.accountant()) n += e.headcount();
         return n;
     }
 
@@ -245,6 +245,7 @@ public final class ShopBook {
         long pay = 0;
         int n = 0;
         for (Employment e : companies.employees(company)) {
+            if (e.accountant()) continue;
             pay += e.dailyCost();
             n += e.headcount();
         }

@@ -141,7 +141,7 @@ public final class MagnateBook {
     /** Akcie účtu aj s tými, ktoré dal do zálohy. */
     public static long holds(Finance.Ctx c, FinanceState f, Listing l, String account) {
         long n = c.invest().shares(c.investCtx(), l, account);
-        for (Loan x : f.credit.loans) if (x.open() && x.borrower.equals(account) && x.collateral == Loan.SHARES && x.pledge.equals(l.id)) n += x.pledgeUnits;
+        for (Loan x : f.credit.sharePledgesOf(account)) if (x.open() && x.pledge.equals(l.id)) n += x.pledgeUnits;
         return n;
     }
 
@@ -207,7 +207,7 @@ public final class MagnateBook {
         for (Bid b : List.copyOf(bids.values())) bidDay(c, r, all, b);
         collect(c, all);
         for (Magnate m : active()) {
-            live(c, all, m);
+            live(c, r, all, m);
             if (!m.active) continue;
             for (int i = 0; i < 2; i++) {
                 if (c.random().nextInt(10_000) >= chance(c, r, all, m)) continue;
@@ -253,7 +253,7 @@ public final class MagnateBook {
     }
 
     /** Splátky rieši úverový register; tu zvyšok života: výdavky, nedostatok peňazí a krach. */
-    private void live(Finance.Ctx c, PowerState all, Magnate m) {
+    private void live(Finance.Ctx c, PowerRules r, PowerState all, Magnate m) {
         long cash = c.ledger().balance(m.account());
         boolean seized = all.finance().credit.of(m.account()).stream().anyMatch(l -> l.status == Loan.RECOVERY);
         if (seized || wealth(c, all.finance(), m) < 3_000) {
@@ -264,11 +264,23 @@ public final class MagnateBook {
         for (Loan l : all.finance().credit.of(m.account())) if (l.open()) due += l.installment();
         if (due > 0 && cash < due * 2) sell(c, all, m, due * 3);
         if (c.day() % 7 == 0) {
-            // Dom, služobníctvo a hostiny platí remeselníkom.
+            // Dom a hostiny platí remeselníkom, služobníctvu a stavbárom mzdy: peniaze sa vracajú domácnostiam (audit N2).
+            long spend = cash * r.spendBps() / 10_000 + Math.max(0, cash - r.cashCap()) / 2;
             List<NpcFirm> crafts = c.npc().activeFirms().stream().filter(f -> f.sector() == Sector.CRAFTS).toList();
             for (NpcFirm f : crafts) {
-                long part = cash / 60 / crafts.size();
-                if (part > 0 && c.pay(TxType.NPC_SALES, m.account(), f.accountId(), part, "magnate")) f.earn(part);
+                long part = Math.min(spend / 4, cash / 60) / crafts.size();
+                if (part > 0 && c.pay(TxType.NPC_SALES, m.account(), f.accountId(), part, "magnate")) {
+                    f.earn(part);
+                    spend -= part;
+                }
+            }
+            int people = 0;
+            for (HouseholdGroup g : c.npc().groups()) if (g.householdClass() != HouseholdClass.RICH) people += g.households();
+            if (people == 0) return;
+            long budget = spend;
+            for (HouseholdGroup g : c.npc().groups()) {
+                long part = g.householdClass() == HouseholdClass.RICH ? 0 : budget * g.households() / people;
+                if (part > 0) c.pay(TxType.WAGE, m.account(), g.accountId(), part, "magnate");
             }
         }
     }
@@ -602,10 +614,13 @@ public final class MagnateBook {
         for (var a : c.ledger().accounts()) if (a.kind() == AccountKind.PLAYER) players.add(a.id());
         for (Listing l : List.copyOf(c.invest().listings.values())) {
             Company co = l.npc ? null : c.companies().company(l.id).orElse(null);
+            // Firmy podľa majiteľa naraz; hľadať ich pre každého hráča zvlášť rástlo s druhou mocninou počtu firiem.
+            Map<String, List<Company>> firms = new java.util.HashMap<>();
+            for (Company x : c.companies().all()) if (x.ownerKind() == OwnerKind.PLAYER) firms.computeIfAbsent(x.owner(), k -> new ArrayList<>()).add(x);
             for (String p : players) {
                 String key = p + "|" + l.id;
                 long n = holds(c, f, l, p);
-                for (Company h : c.companies().ownedBy(OwnerKind.PLAYER, p.substring(7))) if (!h.id().equals(l.id)) n += holds(c, f, l, h.accountId());
+                for (Company h : firms.getOrDefault(p.substring(7), List.of())) if (!h.id().equals(l.id)) n += holds(c, f, l, h.accountId());
                 boolean owner = co != null && ownerAccount(co).equals(p);
                 if (owner || n * 10 <= r.offerBps()) {
                     obliged.remove(key);

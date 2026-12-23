@@ -19,6 +19,7 @@ public final class BurzaConfig {
     private static final ModConfigSpec.IntValue LISTING_REPORTS;
     private static final ModConfigSpec.IntValue LISTING_PROFITABLE;
     private static final ModConfigSpec.IntValue LISTING_FLOAT;
+    private static final ModConfigSpec.LongValue LISTED_WAGE;
     private static final ModConfigSpec.IntValue RATE_DAYS;
     private static final ModConfigSpec.IntValue CITY_BROKER;
     private static final ModConfigSpec.IntValue NPC_INVEST;
@@ -38,9 +39,10 @@ public final class BurzaConfig {
         LISTING_REPORTS = b.comment("Koľko posledných týždenných výkazov sa posudzuje.").defineInRange("reports", d.listingReports(), 0, 4);
         LISTING_PROFITABLE = b.comment("Koľko z nich musí byť ziskových.").defineInRange("profitable", d.listingProfitable(), 0, 4);
         LISTING_FLOAT = b.comment("Najmenší podiel akcií v predaji.").defineInRange("min_float_bps", d.listingMinFloatBps(), 10, 10_000);
+        LISTED_WAGE = b.comment("Najvyššia denná mzda hráča vo firme na burze v eurách.").defineInRange("max_player_wage", d.listedMaxWage(), 1L, 1_000_000L);
         b.pop();
         b.comment("Fondy").push("funds");
-        RATE_DAYS = b.comment("Sadzba centrálnej banky je výnos za toľkoto herných dní.").defineInRange("rate_days", d.rateDays(), 1, 365);
+        RATE_DAYS = b.comment("Sadzba centrálnej banky (a prirážky dlhopisov a nájmov) je výnos fondu za toľkoto herných dní. Viac dní = nižšie výnosy.").defineInRange("rate_days", d.rateDays(), 1, 365);
         NPC_INVEST = b.comment("Ako veľmi domácnosti investujú cez fondy a maklérov (10 000 = bežne, 0 = vôbec).").defineInRange("npc_invest_bps", d.npcInvestBps(), 0, 15_000);
         b.pop();
         b.comment("Makléri").push("brokers");
@@ -57,6 +59,6 @@ public final class BurzaConfig {
         if (!SPEC.isLoaded()) return InvestRules.DEFAULTS;
         return new InvestRules(SPREAD.get(), Tuning.get("exchange.event", EVENT_CHANCE.get()), Tuning.get("exchange.crisis", CRISIS_CHANCE.get()), MARKET_HOLD.get(), Tuning.get("exchange.fee", LISTING_FEE.get()),
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),
-                Tuning.get("people.invest", NPC_INVEST.get()));
+                Tuning.get("people.invest", NPC_INVEST.get()), LISTED_WAGE.get());
     }
 }

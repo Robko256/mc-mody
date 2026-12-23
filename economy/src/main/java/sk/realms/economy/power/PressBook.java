@@ -485,7 +485,7 @@ public final class PressBook {
 
     static long wages(Finance.Ctx c, String company) {
         long sum = 0;
-        for (var e : c.companies().employees(company)) sum += e.dailyCost();
+        for (var e : c.companies().employees(company)) if (!e.accountant()) sum += e.dailyCost();
         return sum;
     }
 

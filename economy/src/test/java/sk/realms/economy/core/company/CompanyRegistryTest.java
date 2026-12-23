@@ -32,6 +32,25 @@ class CompanyRegistryTest {
         alice = state.playerAccount(aliceId, "Alice", 0).id();
         bob = state.playerAccount(UUID.randomUUID(), "Bob", 0).id();
         give(alice, 5_000);
+        // Zákazník je cudzí človek: platby vlastníka vlastnej firme nie sú tržby (audit, Z2).
+        customer = state.playerAccount(UUID.randomUUID(), "Zákazník", 0).id();
+        give(customer, 1_000);
+    }
+
+    private String customer;
+
+    @Test
+    void ownerPaymentsAreNotRevenue() {
+        Company c = found("Dielňa Alice", CompanyType.WORKSHOP, LegalForm.SINGLE_MEMBER_LLC, 300, "").company();
+        Company second = found("Druhá Alice", CompanyType.WORKSHOP, LegalForm.SINGLE_MEMBER_LLC, 300, "").company();
+        state.ledger().transfer(TxType.CARD_PAYMENT, alice, c.accountId(), 100, "", "", 2, 0);
+        state.ledger().transfer(TxType.ADVERT, second.accountId(), c.accountId(), 50, "", "", 2, 0);
+        state.ledger().transfer(TxType.CARD_PAYMENT, customer, c.accountId(), 7, "", "", 2, 0);
+        CompanyReport now = reg.currentPeriod(c.id(), 2);
+        assertEquals(7, now.revenue());
+        assertEquals(300 + 150, now.ownerNet());
+        // Platiaca sesterská firma má náklad ďalej (tunelovanie v holdingu sa nemení).
+        assertEquals(50, reg.currentPeriod(second.id(), 2).costs());
     }
 
     private void give(String account, long amount) {
@@ -105,7 +124,7 @@ class CompanyRegistryTest {
         Company c = found("Dielňa Alice", CompanyType.WORKSHOP, LegalForm.SINGLE_MEMBER_LLC, 300, "").company();
         reg.employ(c.id(), new Employment(bob, bob, false, 1, 10, 1), 1);
         // Tržba: zákazník zaplatí firme.
-        state.ledger().transfer(TxType.CARD_PAYMENT, alice, c.accountId(), 100, "", "", 2, 0);
+        state.ledger().transfer(TxType.CARD_PAYMENT, customer, c.accountId(), 100, "", "", 2, 0);
         state.ledger().transfer(TxType.FEE, c.accountId(), "bank:city", 1, "", "", 2, 0);
         state.advanceTo(1, 7);
         for (long d = 2; d <= 8; d++) state.advanceTo(d, 7);
@@ -164,7 +183,7 @@ class CompanyRegistryTest {
         assertEquals(OwnerKind.NPC, npc.company().ownerKind());
         Company c = found("Pekáreň Alice", CompanyType.BAKERY, LegalForm.LLC, 500, "req-1").company();
         reg.employ(c.id(), new Employment(bob, bob, false, 1, 10, 1), 1);
-        state.ledger().transfer(TxType.CARD_PAYMENT, alice, c.accountId(), 40, "", "", 1, 0);
+        state.ledger().transfer(TxType.CARD_PAYMENT, customer, c.accountId(), 40, "", "", 1, 0);
         state.advanceTo(1, 7);
         state.advanceTo(2, 7);
 
@@ -180,7 +199,7 @@ class CompanyRegistryTest {
                 OwnerKind.PLAYER, aliceId.toString(), alice, 500, "", "", "req-1"), 3, 0);
         assertEquals(c.id(), dup.company().id());
         // Po načítaní register ďalej počúva knihu.
-        loaded.ledger().transfer(TxType.CARD_PAYMENT, alice, c.accountId(), 5, "", "", 2, 0);
+        loaded.ledger().transfer(TxType.CARD_PAYMENT, customer, c.accountId(), 5, "", "", 2, 0);
         assertEquals(45, r2.currentPeriod(c.id(), 2).revenue());
         assertSame(r2, loaded.companies());
     }
