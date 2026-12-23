@@ -1,10 +1,10 @@
 # Governance – dizajnový brief
-21. 12. 2026. Brainstorming, nie kód. Rozlišovať schválené rozhodnutia zakladateľa od návrhov. Governance je samostatný modul a politický systém; Civilization spravuje fyzické sídla a obyvateľstvo, Economy finančné a vlastnícke záznamy, ekonomiku a médiá. Presné integračné kontrakty až po audite funkčného kódu.
+21.–23. 12. 2026. **Hlavný koncept schválený zakladateľom 23. 12. 2026; bez implementácie.** Rozlišovať schválené rozhodnutia zakladateľa od návrhov. Governance je samostatný modul a politický systém; Civilization spravuje fyzické sídla a obyvateľstvo, Economy finančné a vlastnícke záznamy, ekonomiku a médiá. Presné integračné kontrakty až po audite funkčného kódu.
 
 ## 1. Politická moc – schválené C (21. 12. 2026)
 Každý štát si pri založení zvolí vlastné politické pravidlá vrátane toho, či zakladateľ môže v dôsledku politických udalostí stratiť vládnu moc. Povolený suverénny režim (zakladateľ zachováva najvyššiu moc) aj politický sandbox (prehraté voľby, opozícia, návrat k moci); forma vlády nesmie byť povinná pre každého. Nezamieňať politickú funkciu a moc za technické vlastníctvo sveta, postavenie administrátora ani automatickú stratu všetkého súkromného majetku. Presné ústavné pravidlá, spôsob zmeny režimu, politické inštitúcie a režimy singleplayer/SMP zostávajú otvorené. Nadväzuje na [roadmapu](../00-roadmap.md) a schválené viacmestské civilizácie.
 
-## Otvorená agenda
+## Pôvodná agenda brainstormingu (historický záznam)
 1. Formy vlády a rozdelenie moci.
 2. Zákony, občianstvo, povolenia, dane.
 3. Parlamenty, voľby a verejná mienka (médiá podľa Economy 19-vydavatelstvo.md).
@@ -19,7 +19,7 @@ Výber z pôvodného očíslovaného katalógu:
 - Ekonomické usporiadanie (výber zo sekcie 8 pôvodného katalógu): 51 kapitalizmus; 53 socializmus; 54 komunizmus; 56 merkantilizmus; 57 feudalizmus; 58 zmiešané hospodárstvo.
 Tieto možnosti zakladateľ vybral ako žiaduci herný obsah; ostatné položky pôvodného katalógu neboli vybrané. Návrh technickej realizácie (nie schválený): modulárne politické pravidlá, šablóny ústav, samostatné nastavenia vlády, ekonomiky a územných vzťahov; nejde o vzájomne sa vylučujúce kategórie. Teokracia/cirkevný štát vyžadujú koordináciu s Religion, nekrokracia s Magic/World. Federácia a konfederácia sú odlišné, protektorát je medzinárodný vzťah, impérium a mestský štát charakter štátu; presné herné mechaniky ešte navrhnúť. Ekonomické usporiadanie má používať Economy, nie vlastné paralelné zostatky či trhy. Zakladateľ zatiaľ neschválil konkrétny rozsah politických inštitúcií ani vlastnú ústavu (iba výber zriadení).
 
-## Handoff pre nový chat
+## Handoff pre nový chat (historický záznam z 21. 12. 2026)
 Zakladateľ chce pokračovať v samostatnom Governance chate kvôli veľkosti a spomaľovaniu predchádzajúceho chatu. Prečítaj tento dokument, docs/00-roadmap.md, relevantné hranice modulov, docs/civilization/01-design.md §10–12 a docs/economy/19-vydavatelstvo.md. Neopakuj už vybrané zriadenia. Pokračuj rozdelením moci, ústavou a inštitúciami: navrhni konkrétne herné pravidlá a výber inštitúcií (hlava štátu, vláda, parlament/rada, súdy; podľa zriadenia), kombinovanie šablón, spôsob obsadzovania funkcií a zmeny ústavy. Ďalšie témy podľa otvorenej agendy. Pracuj po väčších tematických blokoch, po schválení zapisuj rozhodnutia do repozitára, neprogramuj Governance. Civilization hlavný koncept uzavretý, technický audit a míľniky pripravené ako návrh; Economy implementuje Claude Code samostatne. Vizuálne ukážky a konkrétne herné situácie, nie zbytočné zasekávanie na každom parametri.
 
 ## 3. Ústava a rozdelenie moci – schválená voľba C (21. 12. 2026)
@@ -52,7 +52,7 @@ Modulárne organizácie s nastaviteľnými právomocami a úrovňou integrácie:
 ## 7. Obrana a vojny – schválená voľba C (22. 12. 2026)
 Hybridná simulácia vojenských jednotiek: fyzické NPC v aktívnych oblastiach, abstraktná simulácia mimo nich; nevyžadovať načítanie celej mapy ani duplicitné jednotky. Zakladateľ výslovne preferuje dynamickú strategickú mapu, ktorá sa priebežne vyvíja podľa priebehu vojny, namiesto samotných statických štatistík konfliktu. Pracovné návrhy na doladenie: mapa polohy jednotiek, aktívnych konfliktov, hraníc, dočasnej kontroly územia a prímerí; odlíšiť vojenskú kontrolu od právneho vlastníctva a suverenity. Presné mechaniky mapy, riadenia jednotiek, výsledkov konfliktu a integrácie s World/Maritime/Civilization zostávajú otvorené. Ochrana svetov a nastavenia servera sú samostatné od politického konfliktu.
 
-## 8. Korupcia, zneužívanie moci a finančná kriminalita – otvorená agenda (22. 12. 2026)
+## 8. Korupcia, zneužívanie moci a finančná kriminalita – otvorenie témy (22. 12. 2026)
 Zakladateľ upozornil, že Governance nemožno uzavrieť bez korupcie, tunelovania a príbuzných praktík. Koncepcia ostáva otvorená. Navrhnúť herné mechaniky zneužívania verejnej funkcie, konfliktov záujmov, finančných deliktov, kontroly a vyšetrovania, politických a právnych následkov, prepojenia s Economy a médiami; odlíšiť bežné legálne herné pôsobenie od cheatov, nezasahovať do technickej ochrany sveta. Presné mechaniky zatiaľ neschválené.
 
 ### Korupcia – schválený model C (22. 12. 2026)
@@ -69,3 +69,14 @@ Modulárne administratívne členenie štátu, nastaviteľná autonómia, dynami
 
 ## 12. Hospodárska politika štátu – schválená voľba C (23. 12. 2026)
 Štát ako plnohodnotný ekonomický subjekt môže podnikať, investovať, získať financovanie, poskytovať dotácie a uskutočňovať vlastnú hospodársku politiku. Economy eviduje a uskutočňuje finančné a vlastnícke operácie, Governance rozhodnutia a politické právomoci. Pracovné návrhy: verejné podniky, suverénne investičné fondy, kapitálové podiely, verejné zákazky, štátne dlhy/dlhopisy, platobná neschopnosť, osobitné ekonomické územia, daňové stimuly, záruky, privatizácia a znárodnenie podľa platného herného práva. Konkrétne finančné produkty, pravidlá, právne dôsledky a integrácia po koordinácii s Economy. Žiadny paralelný finančný engine.
+
+## 13. Práva, súdne procesy, politická autonómia a Political Imperator – schválená voľba C (23. 12. 2026)
+- Občianske práva konfigurovateľné ústavou: volebné právo, podnikanie, prejav a médiá, viera, vlastníctvo, združovanie, občianstvo, služby a súdna ochrana. Majú herné dôsledky, ale nesmú obísť technickú ochranu sveta.
+- Jeden povinný súd na štát; prípady NPC rieši autonómne, hráč sa môže zapojiť do významných konaní. Katalóg právnych následkov: pokuta, náhrada škody, odňatie neoprávnene získaného majetku v súlade s hernými pravidlami, odvolanie z funkcie, zákaz činnosti, strata politických privilégií, väzenie. Väzenie má význam predovšetkým pre NPC; nevytvárať viachodinové blokovanie hrania skutočným hráčom v SMP. Presný model dôkazov, súdnych procesov a sankcií doladiť.
+- Jedno hlavné rozhranie správy štátu, dostupné z radnice/paláca alebo prenosného správcovského predmetu. Sekcie vláda, parlament, zákony, financie, diplomacia, armáda, súdnictvo, spravodajstvo, územie, občianstvo, dynastie, nastavenia podľa dostupných inštitúcií a oprávnení; konkrétne UI a predmet doladiť.
+- Volebný systém: nastaviteľné obdobia, pomerné rozdeľovanie parlamentných kresiel, priame/nepriame voľby podľa ústavy, koalície, referendá, predčasné voľby, nezávislí kandidáti a prieskumy. Zachovať 100 % účasť a schválené populačné mandáty; presné rozdeľovanie kresiel, remízy, zdržania, absencie SMP a okamih aktualizácie počtu kresiel ostávajú na špecifikáciu.
+- Nastaviteľná autonómia: NPC môžu navrhovať zákony, rokovať, spravovať pridelený rozpočet, zakladať strany a zastávať funkcie v medziach delegovaných ústavných právomocí.
+- Voliteľný Political Imperator, oddelený od bežnej politickej moci a korupcie, analogicky k Financial Imperator v Economy: garantované vedenie, úprava volebných výsledkov/parlamentnej väčšiny, okamžité schvaľovanie zákonov, úprava verejnej mienky, menovanie/odvolanie funkcionárov, úprava diplomatických vzťahov a stability, spustenie/zastavenie politických udalostí, zmena územného usporiadania. Podmienené príslušnými admin/serverovými nastaveniami; ochrana sveta a vlastníctva ostáva oddelená. Presná dostupnosť v SMP, UI a technický kontrakt doladiť.
+
+## 14. Uzavretie hlavného konceptu (23. 12. 2026)
+Zakladateľ schválil posledný blok voľbou C vrátane nastaviteľnej autonómie a voliteľného Political Imperator. Hlavná koncepcia Governance je uzavretá, vrátane doplnených tém korupcie, kríz, tajných služieb, zločinu, dynastií, územia, verejnej ekonomiky a práva. Neskoršie rozhodnutia spresňujú/staršie historické otvorené agendy prekonávajú; konkrétne implementačné parametre a integračné kontrakty stále vyžadujú audit, špecifikáciu pred príslušným míľnikom a testovanie. [Aktualizované míľniky](02-implementation-roadmap.md) sú pracovným plánom, nie súhlasom so začatím programovania. Ďalší koncepčný modul: Religion.
