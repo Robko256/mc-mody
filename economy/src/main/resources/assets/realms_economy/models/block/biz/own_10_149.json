@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/iron_dark","particle":"realms_economy:block/biz/iron_dark"},"elements":[{"from":[0,14.385,0],"to":[5,16,0.461],"faces":{"down":{"uv":[0,15.539,5,16.0],"texture":"#t0"},"east":{"uv":[15.539,0,16.0,1.615],"texture":"#t0"},"south":{"uv":[0,0,5,1.615],"texture":"#t0"}}}]}

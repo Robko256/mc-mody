@@ -85,11 +85,11 @@ def investicna8():
     peek(r, "in1", "Tabuľa kurzov"); peek(u, "in2")
 
 
-@podnik("Investičná spoločnosť", 2, "Terasový dom", "19 × 17", [], "Biely betón, bledý dub a tyrkys v troch stupňoch, na každom záhrada. Kancelárie sa otvárajú na terasy, strechy sú rovné.")
+@podnik("Investičná spoločnosť", 2, "Terasový dom", "19 × 17", [], "Červený pieskovec, svetlý pieskovec a kremeň v troch stupňoch, na každom záhrada. Kancelárie sa otvárajú na terasy, strechy sú rovné.")
 def investicna10():
     theme("petrol", ("sand", "sand_shade")); LAMP[0] = "basket"
-    style(door='pale_oak', sill='pale_oak', trim='pale_oak', lintel=None, glass='light_gray_stained_glass_pane', roof='waxed_oxidized_cut_copper')
-    W, SM = lambda x, y, z: "white_concrete" if y < 7 else "stripped_pale_oak_wood" if y < 12 else "cyan_terracotta", "minecraft:block/packed_mud"
+    style(door='dark_oak', sill='dark_oak', trim='smooth_sandstone', lintel=None, glass='light_gray_stained_glass_pane', roof='waxed_oxidized_cut_copper')
+    W, SM = lambda x, y, z: "smooth_red_sandstone" if y < 7 else "smooth_sandstone" if y < 12 else "smooth_quartz", "minecraft:block/packed_mud"
     B = ((-9, -8, 9, 8, (5,), 1), (-7, -8, 7, 3, (4,), 7), (-4, -8, 4, -1, (4,), 12))
     for i, (x0, z0, x1, z1, hs, y) in enumerate(B):
         _, top = levels(x0, z0, x1, z1, hs, W, checker("smooth_quartz", "polished_tuff"), "spruce_planks", base="polished_tuff", y=y, plaster="cream")

@@ -1,10 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
-## 2026-12-23 – Návrhy stavieb podnikov (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
-**Stav:** tretie kolo, 30 návrhov (po 10) + hala pre burzu, čaká na schválenie vzhľadu. Prehľad, ceny a technika: [docs/economy/37](../economy/37-stavby-podnikov.md).
-**Zmeny:** strechy a fasády z bežných blokov hry (`bloky.py`), 7 nových moderných stavieb (`moderne.py`), blok výťahu `LiftBlock`; z druhého kola stavebná sada `biz_*`, nový vzhľad troch prepážok, `tools/art/podniky/` s auditom, scény `podniky` a `podnikyloop`.
-**Testy:** `./gradlew build` (JUnit vrátane `VenueSetTest`) a GameTesty (60/60, vrátane `venue_set` a `venue_lift`) prešli, audit všetkých stavieb bez chýb. FPS nemerané.
-**Ďalší krok:** po schválení výber v obrazovke podniku, samostavba a bloky z jednorazových ozdôb.
+## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
+**Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
+**Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.
+**Testy:** JUnit a GameTesty 62/62 (`venue_*`), snímky všetkých stavieb priamo z modu. FPS a pamäť na Macu a dvaja hráči neoverené.
+**Pozor:** pregenerovanie stavieb posunie čísla tvarov, budovy v existujúcom svete by sa pokazili (docs/economy/37, Technika).
+**Ďalší krok:** pripomienky z hrania; neskôr zladiť vzhľad s mestami Civilization.
 
 ## 2026-12-23 – Budova CB s funkčnými blokmi (vetva `claude/project-thread-jdca0i`, nad PR 23)
 **Stav:** hotové, čaká na zakladateľa. PR stojí na vetve uzavretia Economy, zlúčiť až po nej. Funkcie, dekorácia a predpoklady: [docs/economy/23](../economy/23-budova-cb.md).

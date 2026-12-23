@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/cream","particle":"realms_economy:block/biz/cream"},"elements":[{"from":[-4,0,0],"to":[0,5,16],"faces":{"down":{"uv":[12,0,16,16],"texture":"#t0"},"east":{"uv":[0,11,16,16],"texture":"#t0"},"up":{"uv":[12,0,16,16],"texture":"#t0"},"west":{"uv":[0,11,16,16],"texture":"#t0"}}}]}

@@ -209,30 +209,30 @@ def poistovna3():
     peek(r, "in1", "Presklená hala"); peek(b, "in2"); peek(c, "in3")
 
 
-@podnik("Investičná spoločnosť", 3, "Čierny fondový dom", "15 × 15", [], "Sedem podlaží z čierneho betónu s medenými svetlami v rastri. Výťah vedie z haly až na strešnú terasu.")
+@podnik("Investičná spoločnosť", 3, "Smaragdový fondový dom", "15 × 15", [], "Sedem podlaží z tmavozeleného prizmarínu s bielymi rebrami a medenými svetlami. Výťah vedie z haly až na strešnú terasu.")
 def investicna4():
     theme("petrol", ("lime", "lime_shade")); LAMP[0] = "globe"
-    style(door="waxed_copper", sill=None, trim="polished_blackstone", lintel=None, glass="gray_stained_glass_pane")
+    style(door="waxed_oxidized_copper", sill=None, trim="polished_blackstone", lintel=None, glass="gray_stained_glass_pane")
     X, N = 7, 6
     hs = (5,) + (4,) * N
-    ys, top = levels(-X, -X, X, X, hs, "black_concrete", checker("polished_blackstone", "smooth_quartz"), "dark_oak_planks", base="polished_blackstone")
+    ys, top = levels(-X, -X, X, X, hs, "dark_prismarine", checker("polished_blackstone", "smooth_quartz"), "dark_oak_planks", base="polished_blackstone")
     fs = faces(-X, -X, X, X, 0); s, e, n, w = (fs[k][0] for k in "senw")
     for q, (g, L) in fs.items():
         for y in ys[1:]:
             for i in (1, 6, 10): glazing(g.at(0, y, 0), i, i + (3 if i != 6 else 2), 4, 9)
         for i in (0, 5, 9, 14):
-            fins(g, (i,), 1, top + 1, "polished_blackstone")
+            fins(g, (i,), 1, top + 1, "smooth_quartz")
             for y in ys[1:]: g.put(i, y - 1, 1, "waxed_copper_bulb[lit=true,powered=false]")
         for y in ys[1:]:
-            for i in (*range(1, 5), 6, 7, 8, *range(10, 14)): g.put(i, y - 1, 0, "waxed_cut_copper")
+            for i in (*range(1, 5), 6, 7, 8, *range(10, 14)): g.put(i, y - 1, 0, "waxed_oxidized_cut_copper")
     glazing(s.at(0, 1, 0), 1, 13, 5, 3, "polished_blackstone"); door(s.at(6, 1, 0), 5, 3, False)
-    for g in (e, w): glazing(g.at(0, 1, 0), 1, 13, 5, 3, "polished_blackstone", "black_concrete")
-    fill(-3, 6, X + 1, 3, 6, X + 3, "waxed_cut_copper_slab[type=top]"); [put(x, 5, X + 1, "waxed_copper_bulb[lit=true,powered=false]") for x in (-3, 3)]
+    for g in (e, w): glazing(g.at(0, 1, 0), 1, 13, 5, 3, "polished_blackstone", "dark_prismarine")
+    fill(-3, 6, X + 1, 3, 6, X + 3, "waxed_oxidized_cut_copper_slab[type=top]"); [put(x, 5, X + 1, "waxed_copper_bulb[lit=true,powered=false]") for x in (-3, 3)]
     sign(Frame(-3, 6, X + 3), 112, "INVESTÍCIE", 1, 1, z=16.2); emblem(s.at(7, top - 4, 0), 34, 8, 30, "chart", 17)
     fill(-6, top - 1, -6, 6, top - 1, 6, "smooth_stone")
     for g, L in faces(-X, -X, X, X, top).values():
-        for i in range(L): g.put(i, 0, 0, "black_concrete" if i in (0, 5, 9, 14) else bloky.S["glass"])
-    room(-6, -6, 1, -3, top, top + 3, "black_concrete"); fill(-5, top + 3, -5, 0, top + 3, -4, "smooth_stone"); fill(-7, top + 3, -7, 2, top + 3, -2, "waxed_cut_copper_slab[type=bottom]"); door(Frame(-1, top, -3), 2, 1, False)
+        for i in range(L): g.put(i, 0, 0, "dark_prismarine" if i in (0, 5, 9, 14) else bloky.S["glass"])
+    room(-6, -6, 1, -3, top, top + 3, "dark_prismarine"); fill(-5, top + 3, -5, 0, top + 3, -4, "smooth_stone"); fill(-7, top + 3, -7, 2, top + 3, -2, "waxed_oxidized_cut_copper_slab[type=bottom]"); door(Frame(-1, top, -3), 2, 1, False)
     fill(3, top, -5, 5, top, 5, green); [bench(Frame(x, top, 4, "n"), 2) for x in (-3, 0)]
     for y0, h in zip(ys, hs): stairs(0, y0, -6, "w", h + 1)
     lift(-6, -4, (*ys, top)); fill(-5, top, -5, -1, top + 1, -4, AIR)

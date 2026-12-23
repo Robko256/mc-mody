@@ -16,6 +16,8 @@ ROLES = {  # blok: (svetlo, zvuk, čo robí)
     "biz_window": (0, "glass", "decor"), "biz_door": (0, "wood", "decor"), "biz_trim": (0, "stone", "decor")}
 ROOFS = {"slate": ((74, 80, 96), 9), "clay": ((172, 84, 54), 12), "copper": ((92, 162, 140), 9), "thatch": ((184, 152, 88), 14), "wood": ((112, 76, 46), 9), "lead": ((128, 134, 142), 7),
          "green": ((48, 104, 78), 9), "blue": ((58, 82, 132), 9), "plum": ((104, 58, 82), 8), "glass": None, "gold": ((214, 164, 62), 10)}
+OWN = 512                            # jednorazové ozdoby: najviac toľko tvarov v jednom bloku `biz_own_N`
+for _r in range(16): ROLES[f"biz_own_{_r}"] = (0, "stone", "decor")
 for _r in ROOFS: ROLES["biz_roof_" + _r] = (0, "glass" if _r == "glass" else "stone", "roof")
 
 items: dict[tuple, tuple] = {}      # bunka → (blok, kľúč tvaru, smer); kľúč = ("box", prvky) alebo ("mesh", plochy, textúry)
@@ -438,6 +440,36 @@ def export(reg_path: Path, res: Path, spare=False):
         lines += [f"{b} {i} {grid(json.loads(k)):x}" for i, k in enumerate(shapes)]
     (d / "sada.txt").write_text("\n".join(lines) + "\n")
     return {b: len(v) for b, v in reg.items()}
+
+
+# ---------------------------------------------------------------- jednorazové ozdoby
+def _quarter(el):
+    """Prvok otočený o štvrť kruhu juh → západ (ako `y: 90` v stave bloku)."""
+    a, b, fs, em, rot = el
+    na, nb = (16 - b[2], a[1], a[0]), (16 - a[2], b[1], b[0])
+    turn = {"south": "west", "west": "north", "north": "east", "east": "south"}
+    if rot:
+        ax, ang, o = rot
+        rot = ({"x": "z", "z": "x", "y": "y"}[ax], -ang if ax == "z" else ang, (16 - o[2], o[1], o[0]))
+    return na, nb, tuple(sorted((turn.get(f, f), t) for f, t in fs)), em, rot
+
+
+def canon(els):
+    """Tvar bunky bez ohľadu na natočenie: (kľúč ako v registri, smer), aby súmerné časti budovy zdieľali jeden stav."""
+    cur = [(a, b, tuple(sorted((f, t) for f, (_, t) in json.loads(fs).items())), em, rot) for a, b, fs, em, rot in els]
+    best = None
+    for k in range(4):
+        # cur = pôvodný tvar otočený k-krát; základ otočený o (4 - k) je pôvodný tvar
+        key = sorted(cur, key=repr)
+        r = repr(key)
+        if best is None or r < best[0]: best = (r, key, ("s", "w", "n", "e")[(4 - k) % 4])
+        cur = [_quarter(e) for e in cur]
+    out = []
+    for a, b, fs, em, rot in best[1]:
+        o = [16 * math.floor((a[i] + b[i]) / 32) for i in range(3)]
+        faces = {f: (kit._uv(f, [a[i] - o[i] for i in range(3)], [b[i] - o[i] for i in range(3)]), t) for f, t in fs}
+        out.append(([round(v, 3) for v in a], [round(v, 3) for v in b], json.dumps(faces, sort_keys=True), em, None if not rot else (rot[0], rot[1], [round(v, 3) for v in rot[2]])))
+    return ("box", out), best[2]
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/glass_warm","particle":"realms_economy:block/biz/glass_warm"},"elements":[{"from":[0,0,0],"to":[12,16,16],"faces":{"east":{"uv":[0,0,16,16],"texture":"#t0"},"up":{"uv":[0,0,12,16],"texture":"#t0"}},"light_emission":10}]}
