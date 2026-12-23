@@ -11,7 +11,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 |---|---|---|---|
 | 1 | Economy | Trhová ekonomika, podniky, banky, investície, burza, dynamické ceny a obchod; komplexnosť na pozadí, intuitívne rozhranie a vysvetliteľné pohyby cien. | Podľa zakladateľa vo vývoji v Claude Code; tento záznam neoveruje stav jeho kódu. |
 | 2 | Civilization | Prepracovanie MineColonies: fyzická civilizácia, obyvatelia, výroba, budovy, plánovanie, vzdelávanie a mestské služby. | Brainstorming obnovený; návrh výstavby a územného plánovania. Economy dizajn paralelne. |
-| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Koncepcia otvorená – dopracovať korupciu a zneužívanie moci ([dizajn](governance/01-design.md)); [pracovné míľniky](governance/02-implementation-roadmap.md). |
+| 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Hlavný koncept schválený 23. 12. 2026 ([dizajn](governance/01-design.md)); [pracovné míľniky](governance/02-implementation-roadmap.md), technický audit čaká. |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
 | 6 | Magic | Nadprirodzené systémy, magické organizácie, artefakty a magické vzdelávanie. | Neskôr. |
@@ -64,5 +64,8 @@ Hybridná logistika, rozšíriteľné sklady, kuriéri/vozíky/povozy, vplyv cie
 ## Governance – stav k 22. 12. 2026
 Hlavné tematické oblasti koncepčne prebraté: ústavné šablóny a voľba režimu, jednotný súd, voliteľná regulácia, voľby a populačné mandáty, modulárne medzinárodné organizácie, hybridná vojenská simulácia a dynamická mapa. Platné rozhodnutia sú v [01-design.md](governance/01-design.md). [Pracovný návrh hrateľných míľnikov](governance/02-implementation-roadmap.md) nie je schválením implementácie; presné pravidlá, integrácie a technický audit ostávajú otvorené. Economy implementuje Claude Code samostatne. Ďalší modul v schválenom poradí: Religion.
 
-### Korekcia stavu Governance – 22. 12. 2026
+### Historická korekcia stavu Governance – 22. 12. 2026
 Zakladateľ doplnil zásadnú otvorenú oblasť: korupcia, tunelovanie a príbuzné praktiky. Governance zatiaľ nie je koncepčne uzavretý. Pracovné míľniky sú provizórne a budú doplnené po uzavretí týchto mechaník. Religion zatiaľ nezačínať ako náhradu za dokončenie Governance.
+
+## Governance – hlavný koncept uzavretý (23. 12. 2026)
+Zakladateľ potvrdil posledný blok voľbou C. Doplnili sa korupcia a finančné delikty, politické krízy, tajné služby a podsvetie, šľachta/dynastie, modulárne administratívne členenie, hospodárska politika štátu, občianske práva a justícia, autonómia NPC, volebné pravidlá a voliteľný Political Imperator. Týmto je prekonaná historická korekcia z 22. 12. 2026. [Schválený hlavný koncept](governance/01-design.md) a [aktualizovaný pracovný plán M0–M7](governance/02-implementation-roadmap.md) sú uložené v repozitári. Implementácia Governance nebola začatá; detailné pravidlá a integrácie pred jednotlivými míľnikmi, technický audit a merania ostávajú otvorené. Nasleduje koncepčný návrh Religion v samostatnej diskusii.
