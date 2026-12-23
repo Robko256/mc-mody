@@ -63,6 +63,13 @@ public final class Court {
         return x;
     }
 
+    /** Obžaloba z korupcie; dôkazy sú tým slabšie, čím viac ich páchateľ zametal. */
+    static Suit accuse(State s, Deal d, long day) {
+        Suit x = open(s, Suit.Kind.GRAFT, s.name, s.account(), d.by, d.account, Math.max(MIN, d.gain * Graft.CLAIM / 100), Math.max(45, 85 - 8 * d.covers), day);
+        x.defendantId = d.byId;
+        return x;
+    }
+
     static Realm.Refusal answer(State s, UUID who, int id, boolean admit) {
         Suit x = s.suits.stream().filter(o -> o.id == id && o.status == Suit.Status.OPEN && o.defendantId.equals(who.toString())).findFirst().orElse(null);
         if (x == null) return Realm.Refusal.NOT_FOUND;
@@ -76,6 +83,7 @@ public final class Court {
             if (c.businessBan <= e.day()) c.businessBan = 0;
         }
         for (Suit x : List.copyOf(s.suits)) if (x.status == Suit.Status.OPEN && x.due <= e.day()) decide(s, e, x, r);
+        if (!e.city()) return;
         List<NpcFirm> firms = e.npc().activeFirms();
         if (firms.size() < 2) return;
         // Raz za čas sa dostanú pred súd dve firmy; pri veľkých únikoch daní aj štát proti firme.
@@ -107,8 +115,9 @@ public final class Court {
             if (judge.honesty < 45) lean = e.balance(x.plaintiffAccount) > e.balance(x.defendantAccount) ? 15 : -15;
             boolean before = score >= 50;
             score += slip + lean;
-            if (before != score >= 50) x.why = Math.abs(lean) > Math.abs(slip) ? "bias" : "mistake";
+            if (before != score + x.lean >= 50) x.why = Math.abs(lean) > Math.abs(slip) ? "bias" : "mistake";
         }
+        score += x.lean;
         x.status = score >= 50 ? Suit.Status.UPHELD : Suit.Status.DISMISSED;
         if (x.status == Suit.Status.UPHELD) {
             x.awarded = pay(s, e, x, x.plaintiffAccount, x.claim);

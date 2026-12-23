@@ -3771,5 +3771,20 @@
   "realms_economy.news.state_tax_down.title": "Taxes go down",
   "realms_economy.news.state_tax_down.sub": "%s: %s, new rate %s",
   "realms_economy.news.state_tax_down.body": "%s lowers the %s. The new rate is %s.",
-  "realms_economy.news.state_tax_down.why": "Why: people and firms should keep more."
+  "realms_economy.news.state_tax_down.why": "Why: people and firms should keep more.",
+  "realms_economy.news.state_rumour.title": "Suspected corruption",
+  "realms_economy.news.state_rumour.sub": "%s: the name is %s",
+  "realms_economy.news.state_rumour.body": "Corruption is the talk of %s. Suspicion falls on %s.",
+  "realms_economy.news.state_rumour.why": "Why: somebody saw more than they should.",
+  "realms_economy.news.state_charged.title": "Corruption in court",
+  "realms_economy.news.state_charged.sub": "%s: the charge names %s",
+  "realms_economy.news.state_charged.body": "The court of %s has received a charge. The name on it is %s.",
+  "realms_economy.news.state_charged.why": "Why: there was enough evidence.",
+  "realms_economy.news.state_guilty.title": "Guilty verdict",
+  "realms_economy.news.state_guilty.sub": "%s: corruption proven, %s",
+  "realms_economy.news.state_guilty.body": "The court of %s found corruption proven. The verdict names %s.",
+  "realms_economy.news.state_guilty.why": "Why: the ledger does not forget.",
+  "realms_economy.board.news.state_rumour": "%s: papers report corruption.",
+  "realms_economy.board.news.state_charged": "%s: corruption goes to court.",
+  "realms_economy.board.news.state_guilty": "%s: a corruption verdict."
 }

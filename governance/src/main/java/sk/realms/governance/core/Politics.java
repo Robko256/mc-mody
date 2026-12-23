@@ -115,6 +115,9 @@ public final class Politics {
     public record Runner(int party, String name, int color, Person person, int order, int market) {
     }
 
+    /** Kto má zákaz úradu, nesmie kandidovať na hlavu štátu. */
+    private static boolean banned(State s, Person p) { return p.player != null && s.citizens.containsKey(p.player) && s.citizens.get(p.player).officeBan > 0; }
+
     static Person headAs(State s) { return s.headPerson != null ? s.headPerson : Person.of(s.head, s.headName, s.founded); }
 
     public static List<Runner> runners(State s) {
@@ -122,10 +125,11 @@ public final class Politics {
         Person now = headAs(s);
         boolean leads = false;
         for (Party p : ballot(s)) {
+            if (banned(s, p.leader)) continue;
             out.add(new Runner(p.id, p.leader.name, p.color, p.leader, p.order, p.market));
             leads |= p.leader.name.equals(now.name);
         }
-        if (!leads) out.add(0, new Runner(0, now.name, 0, now, now.order, now.market));
+        if (!leads && (!banned(s, now) || out.isEmpty())) out.add(0, new Runner(0, now.name, 0, now, now.order, now.market));
         return out;
     }
 
@@ -415,6 +419,7 @@ public final class Politics {
         int pain = Fiscal.pain(s), joy = Fiscal.joy(s);
         if (pain > 0) why.put("taxes", -pain);
         if (joy > 0) why.put("services", joy);
+        if (s.scandal > 0) why.put("scandal", -Math.min(30, s.scandal));
         if (s.distrust > 0) why.put("distrust", -s.distrust);
         int target = clamp(50 + why.values().stream().mapToInt(Integer::intValue).sum(), 0, 100), gap = target - s.mood;
         s.mood += gap == 0 ? 0 : Math.abs(gap) < 6 ? Integer.signum(gap) : gap / 6;
@@ -422,6 +427,7 @@ public final class Politics {
         s.moods.add(s.mood);
         if (s.moods.size() > MOODS) s.moods.removeFirst();
         s.distrust = Math.max(0, s.distrust - 1);
+        s.scandal = Math.max(0, s.scandal - 1);
         s.badDays = s.mood < ANGRY ? s.badDays + 1 : 0;
     }
 

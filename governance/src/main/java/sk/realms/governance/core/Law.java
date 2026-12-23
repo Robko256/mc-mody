@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * Politické zákony. Každý má niekoľko znení; {@code order} hovorí, ako veľmi znenie patrí k pevnej ruke (0 = sloboda, 100 = pevná ruka).
- * {@link #SCALE} a {@link #FOOD} sú hospodárske: {@code order} pri nich hovorí, ako veľmi znenie patrí k voľnému trhu.
+ * {@link #SCALE}, {@link #FOOD} a {@link #LOBBY} sú hospodárske: {@code order} pri nich hovorí, ako veľmi znenie patrí k voľnému trhu.
  */
 public enum Law {
     /** Tlač: slobodná, pod dohľadom, cenzúra. */
@@ -23,7 +23,11 @@ public enum Law {
     /** Daň z príjmu: rovnaká pre všetkých, alebo progresívna (chudobní polovicu, bohatí o polovicu viac). */
     SCALE(75, 25),
     /** Jedlo: zdanené ako ostatný tovar, alebo oslobodené od dane z predaja. */
-    FOOD(60, 30);
+    FOOD(60, 30),
+    /** Vyšetrovanie: nezávislé, pod vládou, žiadne. */
+    WATCH(20, 60, 85),
+    /** Lobing: voľný, s verejným registrom, zakázaný. */
+    LOBBY(75, 45, 20);
 
     /** Strop výdavkov strany na jednu kampaň v €, ak ho zákon určuje. */
     public static final int CAP = 500;
@@ -33,7 +37,10 @@ public enum Law {
     Law(int... order) { this.order = order; }
 
     /** Hospodársky zákon súdia ľudia podľa vzťahu k trhu, politický podľa vzťahu k pevnej ruke. */
-    public boolean economic() { return this == SCALE || this == FOOD; }
+    public boolean economic() { return this == SCALE || this == FOOD || this == LOBBY; }
+
+    /** Zákony, ktoré ukazuje okno Politika; ostatné majú miesto vo Financiách a v Zákulisí. */
+    public boolean political() { return ordinal() < SCALE.ordinal(); }
 
     int view(Person p) { return economic() ? p.market : p.order; }
 

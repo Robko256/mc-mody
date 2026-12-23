@@ -95,6 +95,8 @@ final class NewsDesk {
             case "state_election", "state_head", "state_government", "state_crisis", "state_law" -> {
                 if (!book.told(day, type, e.subject())) book.add(day, type, "city", type.equals("state_law") ? 1 : 3, e.subject(), 0, name, Words.text(d.getOrDefault("who", "")), Words.whole(e.amount() * 100));
             }
+            // Korupcia v štáte: kto je podozrivý, obžalovaný alebo odsúdený.
+            case "state_rumour", "state_charged", "state_guilty" -> book.add(day, type, "city", type.equals("state_rumour") ? 2 : 3, "", 0, name, Words.text(d.getOrDefault("who", "")));
             // Daň štátu: {@code who} je kľúč dane, suma je nová sadzba v %.
             case "state_tax_up", "state_tax_down" -> {
                 if (!book.told(day, type, e.subject())) book.add(day, type, "city", 2, e.subject(), type.endsWith("up") ? -1 : 1, name, Words.key("news.tax." + d.getOrDefault("who", "")), Words.whole(e.amount() * 100));
