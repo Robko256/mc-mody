@@ -31,7 +31,7 @@ class BalanceSimTest {
     static final int YEARS = 2;
     static final int WARMUP = 29;
     static final String BREAD = "minecraft:bread";
-    static final int SEEDS = Integer.getInteger("balance.seeds", 8);
+    static final int SEEDS = Integer.getInteger("balance.seeds", 12);
 
     /** Ročné výnosy v % podľa stratégie (jedna hodnota na seed a rok). */
     private final Map<String, List<Double>> returns = new LinkedHashMap<>();

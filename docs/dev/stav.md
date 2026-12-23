@@ -1,5 +1,14 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
+**Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.
+
+**Testy:** JUnit 188 OK, GameTesty 53/53, `BalanceSimTest` (12 seedov × 2 roky, 3 seedy × 4 roky).
+
+**Zmeny:** nový model ceny akcií (2 % zisku akcionárom, ročné pásmo −25/+40 %), fondy s ročnou sadzbou a poplatkom, kolobeh mesto/banky → domácnosti, kapacita a zručnosť predajní, nové hodnoty v configu.
+
+**Ďalší krok:** rozhodnutie zakladateľa o dani/výdavkoch hráča; oprava banského reťazca NPC (krachy), potom akciový fond.
+
 ## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).
 **Zmeny:** `InvestMarket` (peniaze zo vstupu firme, `marketRoom`), `CompanyRegistry` (točené peniaze, strop mzdy), `CreditBook` (spoločný limit), `MagnateBook.live`, `BankService.saveCash`, `world/PlayerEvents` (recepty, uloženie pri odchode), účtovník (`Employment.ACCOUNTANT`, `CompanyService.accountants`), scéna `REVIEW_SCENE=hrac` (celá cesta nového hráča, všetky recepty), `hracb` (skrátená). Záložka „dev“ je len vo vývojovom prostredí.
