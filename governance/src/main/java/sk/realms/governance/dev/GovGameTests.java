@@ -19,21 +19,29 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.economy.api.BusinessBan;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.NpcService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.content.FlagBlockEntity;
 import sk.realms.governance.content.GovContent;
+import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Fiscal;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
+import sk.realms.governance.core.Suit;
+import sk.realms.governance.core.Tax;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
+import sk.realms.governance.menu.Window;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.net.GovNetwork.Action;
 import sk.realms.governance.net.GovView;
@@ -41,7 +49,7 @@ import sk.realms.governance.world.GovSavedData;
 import sk.realms.governance.world.GovService;
 
 /**
- * GameTesty Governance G1 a G2. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
+ * GameTesty Governance G1 až G3. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
  * svoj štát na konci odstráni. Vlastné prostredie ich drží v osobitnej dávke, lebo tabule Economy presahujú do susedných plôch.
  */
 public final class GovGameTests {
@@ -57,6 +65,9 @@ public final class GovGameTests {
         TESTS.register("gov_campaign_money", () -> GovGameTests::campaignMoney);
         TESTS.register("gov_election_term", () -> GovGameTests::electionTerm);
         TESTS.register("gov_politics_cheats", () -> GovGameTests::politicsCheats);
+        TESTS.register("gov_treasury", () -> GovGameTests::treasury);
+        TESTS.register("gov_court_money", () -> GovGameTests::courtMoney);
+        TESTS.register("gov_finance_cheats", () -> GovGameTests::financeCheats);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -124,6 +135,10 @@ public final class GovGameTests {
         helper.assertTrue(s != null, "Štát nevznikol");
         helper.assertTrue(place(helper, p, GovContent.JUDGE_BENCH.get(), new BlockPos(2, 1, 1)), "Stolec sa nedá položiť");
         helper.assertTrue(s.courtX != null && s.courtX == helper.absolutePos(new BlockPos(2, 1, 1)).getX(), "Súd sa nepresťahoval k stolcu");
+        BlockPos chest = helper.absolutePos(new BlockPos(2, 1, 0));
+        helper.assertTrue(place(helper, p, GovContent.TREASURY.get(), new BlockPos(2, 1, 0)), "Pokladnica sa nedá položiť");
+        GovService.openBlock(p, chest, Place.TREASURY);
+        helper.assertTrue(p.containerMenu instanceof GovMenu m && m.getType() == GovContent.FINANCE.get() && s.id.equals(m.state()), "Pokladnica neotvorila financie");
         helper.setBlock(new BlockPos(0, 1, 2), GovContent.STATE_FLAG.get());
         ServerPlayer other = player(helper, 0);
         helper.assertTrue(!GovService.mayBreak(other, desk) && GovService.mayBreak(p, desk), "Štátny stôl smie zbúrať cudzí hráč");
@@ -288,7 +303,7 @@ public final class GovGameTests {
     static void politicsCheats(GameTestHelper helper) {
         ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
         State s = state(helper, found(helper, p, far(8), "Pevný", Form.PARLIAMENTARY_REPUBLIC));
-        GovMenu menu = GovMenu.of(0, Place.BALLOT, s.id, null, true);
+        GovMenu menu = GovMenu.of(0, Place.BALLOT, s.id, null, Window.POLITICS);
         int parties = s.parties.size(), motions = s.motions.size();
         GovService.handle(other, menu, Action.PARTY, party(Action.PARTY, "Cudzia", 1, 1));
         for (Action a : new Action[]{Action.CITIZEN, Action.JOIN, Action.LEAVE, Action.VOTE, Action.VOTE_HEAD, Action.LAW, Action.LINE, Action.CONFIDENCE, Action.COALITION, Action.CALL, Action.CAMPAIGN, Action.PROGRAM})
@@ -297,6 +312,86 @@ public final class GovGameTests {
         for (Action a : new Action[]{Action.JOIN, Action.VOTE, Action.VOTE_HEAD, Action.LAW, Action.LINE, Action.COALITION})
             for (int n : new int[]{-1, 99, Integer.MAX_VALUE, Integer.MIN_VALUE}) act(p, menu, a, n, "");
         helper.assertTrue(s.citizens.get(p.getUUID()).party == 0 && s.motions.size() == motions, "Nezmyselné číslo prešlo");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Vklad prejde presne raz, dane a rozpočet diktátor zmení hneď a zmysluplne. */
+    static void treasury(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(11), "Bohatý", Form.DICTATORSHIP));
+        GovMenu menu = GovMenu.of(0, Place.TREASURY, s.id, null, Window.FINANCE);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        String mine = EconomyService.account(p).id();
+        long all = ledger.checksum(), had = ledger.balance(mine), state = ledger.balance(s.account());
+        act(p, menu, Action.DEPOSIT, 300, "");
+        for (int n : new int[]{0, -5, Integer.MIN_VALUE, Integer.MAX_VALUE}) act(p, menu, Action.DEPOSIT, n, "");
+        helper.assertTrue(ledger.balance(mine) == had - 300 && ledger.balance(s.account()) == state + 300 && ledger.checksum() == all, "Vklad nesedí");
+        act(p, menu, Action.TAX, Tax.SALES.ordinal() * 100 + 20, "");
+        act(p, menu, Action.TAX, Tax.INCOME.ordinal() * 100 + 55, "");
+        act(p, menu, Action.TAX, Tax.INCOME.ordinal() * 100 + 7, "");
+        helper.assertTrue(s.tax(Tax.SALES) == 20 && s.tax(Tax.INCOME) == 0, "Dane nesedia: " + s.taxes);
+        act(p, menu, Action.BUDGET, 0, "10,20,30,0,40");
+        for (String bad : new String[]{"60,60,0,0,0", "10,20", "-10,0,0,0,0", "5,0,0,0,0", "a,b,c,d,e", ""}) act(p, menu, Action.BUDGET, 0, bad);
+        helper.assertTrue(s.budget(Spend.WELFARE) == 10 && s.budget(Spend.ORDER) == 40 && s.budget(Spend.SUPPORT) == 0, "Rozpočet nesedí: " + s.budget);
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Žaloba: poplatok, dôkaz z knihy, priznanie, vrátené peniaze; zákaz podnikania platí v Economy a milosť ho zruší. */
+    static void courtMoney(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 50);
+        GovMenu menu = found(helper, p, far(9), "Súdny", Form.ABSOLUTE_MONARCHY);
+        State s = state(helper, menu);
+        Citizen c = new Citizen();
+        c.name = "Dlžník";
+        s.citizens.put(other.getUUID(), c);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        String a = EconomyService.account(p).id(), b = EconomyService.account(other).id();
+        long day = GovService.day(server(helper));
+        ledger.transfer(TxType.TRANSFER, a, b, 1_000, "test", null, day, 0);
+        long all = ledger.checksum();
+        act(p, menu, Action.SUE, 1_000, other.getUUID().toString());
+        act(p, menu, Action.SUE, 1_000, other.getUUID().toString());
+        helper.assertTrue(s.suits.size() == 1 && s.suits.getFirst().evidence == 80 && ledger.balance(a) == 5_000 - 1_000 - 1_000 - 50, "Žaloba nesedí: " + ledger.balance(a));
+        act(p, menu, Action.ANSWER, s.suits.getFirst().id, "yes");
+        helper.assertTrue(s.suits.getFirst().admitted == null, "Za žalovaného odpovedal niekto iný");
+        act(other, GovMenu.of(0, Place.COURT, s.id, null, Window.FINANCE), Action.ANSWER, s.suits.getFirst().id, "yes");
+        ledger.transfer(TxType.TRANSFER, b, Ledger.TREASURY, 550, "test", null, day, 0);
+        GovService.realm(server(helper)).newDay(s, 600, day + 3, null, new Fiscal.Env(ledger, NpcService.city(server(helper)), EconomyService.state(server(helper)).companies(), day + 3));
+        helper.assertTrue(s.suits.getFirst().status == Suit.Status.UPHELD && ledger.balance(b) == 0 && ledger.balance(a) == 3_450 && ledger.checksum() == all, "Rozsudok nesedí: " + ledger.balance(a) + ", " + ledger.balance(b));
+        helper.assertTrue(s.debts.size() == 1 && s.debts.getFirst().left == 500, "Zvyšok nie je dlh");
+        c.businessBan = c.officeBan = day + 20;
+        GovService.wire(server(helper));
+        helper.assertTrue(BusinessBan.banned(server(helper), other.getUUID()) && !BusinessBan.banned(server(helper), p.getUUID()), "Zákaz podnikania neplatí");
+        act(p, menu, Action.PARDON, 0, other.getUUID().toString());
+        helper.assertTrue(!BusinessBan.banned(server(helper), other.getUUID()) && s.debts.size() == 1, "Milosť nezrušila zákaz alebo odpustila cudzí dlh");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cudzí hráč nesiahne na peniaze štátu, Imperátora zapne len zakladateľ a každé použitie ostane v kronike. */
+    static void financeCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(10), "Strážený", Form.DICTATORSHIP));
+        GovMenu menu = GovMenu.of(0, Place.TREASURY, s.id, null, Window.FINANCE);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long has = ledger.balance(s.account()), all = ledger.checksum();
+        int motions = s.motions.size(), records = s.records.size();
+        for (Action a : new Action[]{Action.TAX, Action.GRANT, Action.SUE, Action.ANSWER, Action.PARDON, Action.CHEAT, Action.MINT, Action.BUDGET})
+            for (int n : new int[]{1, 0, -1, 20, 410, Integer.MAX_VALUE, Integer.MIN_VALUE})
+                for (String t : new String[]{"", "yes", "ON", "WELFARE", "10,10,10,10,10", p.getUUID().toString()}) act(other, menu, a, n, t);
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && s.motions.size() == motions && s.records.size() == records && !s.imperator.on, "Cudzí hráč zmenil financie");
+        act(p, menu, Action.MINT, 500, "");
+        helper.assertTrue(ledger.balance(s.account()) == has, "Peniaze z ničoho pri vypnutom Imperátorovi");
+        act(p, menu, Action.CHEAT, 0, "ON");
+        act(p, menu, Action.MINT, 500, "");
+        act(p, menu, Action.CHEAT, 80, "MOOD");
+        act(p, menu, Action.CHEAT, 101, "MOOD");
+        helper.assertTrue(s.imperator.on && s.mood == 80 && ledger.balance(s.account()) == has + 500 && s.records.stream().filter(r -> r.key().startsWith("cheat.")).count() == 3, "Imperátor nesedí");
+        ledger.transfer(TxType.NPC_SEED, s.account(), Ledger.ISSUANCE, 500, "test", null, 0, 0);
+        String json = GovNetwork.GSON.toJson(GovService.view(p, menu));
+        helper.assertTrue(!json.contains("\"profits\"") && GovNetwork.GSON.fromJson(json, GovView.class).imperator, "Prehľad financií sa po prenose zmenil");
         cleanup(helper, s);
         helper.succeed();
     }

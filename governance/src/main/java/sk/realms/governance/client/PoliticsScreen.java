@@ -49,7 +49,7 @@ public class PoliticsScreen extends StateScreen {
         seen = now;
         if (fresh || joined) choose(now.me.party > 0 ? now.me.party : now.state.parties.isEmpty() ? 0 : now.state.parties.getFirst().id);
         if (fresh) {
-            headVote = !now.state.constitution.elected() && now.state.constitution.headContested();
+            headVote = !now.state.constitution.elected() && now.state.headContested();
             vote = -1;
             option = now.state.law(Law.values()[law]);
         }
@@ -90,7 +90,7 @@ public class PoliticsScreen extends StateScreen {
         State s = state();
         switch (tab) {
             case 0 -> {
-                switchButton("to_state");
+                switchButtons();
                 if (party < 0) {
                     field(RX0, 41, PW, Party.MAX_NAME, name, text("party.name_hint"), t -> name = t);
                     main = primary(PW, tr("party.found"), () -> sendParty(Action.PARTY));
@@ -278,8 +278,8 @@ public class PoliticsScreen extends StateScreen {
     private void elections(GuiGraphicsExtractor g) {
         State s = state();
         Constitution c = s.constitution;
-        boolean both = c.elected() && c.headContested();
-        if (!c.elected() && !c.headContested()) {
+        boolean both = c.elected() && s.headContested();
+        if (!c.elected() && !s.headContested()) {
             Ui.wrap(g, font, tr("elections.none"), LX0, Ui.TOP, PW, Ui.INK_SOFT, 6);
             para(g, tr("elections.text"), title(g, text("tab.elections"), Ui.RTOP), 10);
             return;
@@ -425,6 +425,7 @@ public class PoliticsScreen extends StateScreen {
         State s = state();
         int y = Ui.TOP;
         for (Law l : Law.values()) {
+            if (l.economic()) continue;
             two(g, y, text("law." + key(l)), text("law." + key(l) + "." + s.law(l)), "", open(l) == null ? "" : text("law.voting"), Ui.INK, Ui.STAMP, law == l.ordinal(), () -> pick(() -> {
                 law = l.ordinal();
                 option = s.law(l);

@@ -127,7 +127,11 @@ public enum TxType {
     /** Vlastné peniaze investičnej spoločnosti v jej fonde (vklad aj výber). Nie je tržba ani náklad. */
     OWN_FUND,
     /** Otvorenie a prevádzka pobočky v cudzom meste. */
-    BRANCH_COST;
+    BRANCH_COST,
+    /** Daň: hráč, domácnosti alebo firma → štátna pokladnica (Governance). */
+    TAX,
+    /** Výdavok štátu: pokladnica → domácnosti alebo firmy (Governance). */
+    STATE_SPENDING;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

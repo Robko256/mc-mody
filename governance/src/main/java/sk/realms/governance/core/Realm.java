@@ -18,7 +18,9 @@ public final class Realm {
     public enum Refusal {
         NONE, NAME, NAME_TAKEN, HAS_STATE, OVERLAP, MONEY, NOT_HEAD, NOT_FOUND, SAME, PENDING, NOT_SOVEREIGN,
         /** Politika (G2). */
-        NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION
+        NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION,
+        /** Financie a súd (G3). */
+        AMOUNT, BUDGET, BANNED, CHEATS_OFF
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
@@ -89,6 +91,7 @@ public final class Realm {
         s.judges.remove(s.judge);
         s.judge.since = day;
         s.laws = Law.defaults(s.constitution.form);
+        for (Spend part : Spend.values()) s.budget.put(part, part.start);
         s.electorate = Politics.electorate(s);
         s.electionDay = day + s.constitution.term;
         Citizen first = new Citizen();
@@ -166,6 +169,7 @@ public final class Realm {
     public static Refusal mayPropose(State s, UUID player) {
         if (s.isHead(player) || s.chancellorIs(player)) return Refusal.NONE;
         if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
+        if (s.citizens.get(player).officeBan > 0) return Refusal.BANNED;
         int law = s.law(Law.PETITION);
         return law == 0 || law == 1 && s.ledBy(player) != null ? Refusal.NONE : Refusal.LAW_FORBIDS;
     }
@@ -197,6 +201,108 @@ public final class Realm {
         m.option = option;
         m.needed = APPOINT_NEEDS;
         submit(s, m, decider(s, Power.LAWS), player, day);
+        return Refusal.NONE;
+    }
+
+    /** Zmena sadzby jednej dane; o každej sa rozhoduje zvlášť. */
+    public Refusal tax(State s, UUID player, Tax tax, int rate, long day) {
+        Refusal no = mayPropose(s, player);
+        if (no != Refusal.NONE) return no;
+        if (rate < 0 || rate > Tax.MAX || rate % Tax.STEP != 0) return Refusal.NOT_FOUND;
+        if (s.tax(tax) == rate) return Refusal.SAME;
+        if (s.motions.stream().anyMatch(m -> m.status == Motion.Status.OPEN && m.tax == tax)) return Refusal.PENDING;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.TAX;
+        m.tax = tax;
+        m.option = rate;
+        m.needed = APPOINT_NEEDS;
+        submit(s, m, decider(s, Power.TAXES), player, day);
+        return Refusal.NONE;
+    }
+
+    /** Nové rozdelenie výdavkov v % denného príjmu; spolu najviac 100 %. */
+    public Refusal budget(State s, UUID player, Map<Spend, Integer> parts, long day) {
+        Refusal no = mayPropose(s, player);
+        if (no != Refusal.NONE) return no;
+        Map<Spend, Integer> clean = new java.util.EnumMap<>(Spend.class);
+        int sum = 0;
+        for (Spend x : Spend.values()) {
+            int v = parts.get(x) == null ? 0 : parts.get(x);
+            if (v < 0 || v > 100 || v % Spend.STEP != 0) return Refusal.NOT_FOUND;
+            clean.put(x, v);
+            sum += v;
+        }
+        if (sum > 100) return Refusal.BUDGET;
+        if (java.util.Arrays.stream(Spend.values()).allMatch(x -> clean.get(x) == s.budget(x))) return Refusal.SAME;
+        if (s.open(Motion.Kind.BUDGET) != null) return Refusal.PENDING;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.BUDGET;
+        m.budget = clean;
+        m.needed = APPOINT_NEEDS;
+        submit(s, m, decider(s, Power.BUDGET), player, day);
+        return Refusal.NONE;
+    }
+
+    /** Jednorazová výplata z pokladnice; smie ju len hráč, ktorý o rozpočte rozhoduje sám. */
+    public Refusal grant(State s, UUID player, Spend to, long amount, Fiscal.Env e) {
+        if (!player.equals(decidingPlayer(s, decider(s, Power.BUDGET)))) return Refusal.NOT_HEAD;
+        if (amount <= 0 || amount > e.balance(s.account())) return Refusal.AMOUNT;
+        long done = Fiscal.give(s, e, Fiscal.today(s, e.day()), to, amount);
+        if (done <= 0) return Refusal.NOT_FOUND;
+        s.record(e.day(), "grant", Long.toString(done));
+        return Refusal.NONE;
+    }
+
+    public Refusal sue(State s, UUID player, UUID against, long claim, Fiscal.Env e) { return Court.sue(s, e, player, against, claim); }
+
+    public Refusal answer(State s, UUID player, int suit, boolean admit) { return Court.answer(s, player, suit, admit); }
+
+    /** Milosť hlavy štátu: zruší zákazy a dlhy voči štátu, nie dlhy voči iným ľuďom. */
+    public Refusal pardon(State s, UUID player, UUID whom, long day) {
+        if (!s.isHead(player)) return Refusal.NOT_HEAD;
+        Citizen c = s.citizens.get(whom);
+        if (c == null) return Refusal.NOT_FOUND;
+        boolean any = s.debts.removeIf(d -> d.who.equals(whom.toString()) && d.to.equals(s.account())) | c.officeBan > 0 | c.businessBan > 0;
+        if (!any) return Refusal.SAME;
+        c.officeBan = c.businessBan = 0;
+        s.record(day, "pardon", c.name);
+        return Refusal.NONE;
+    }
+
+    /** Čo dokáže Political Imperator; peniaze pridáva svet, lebo ich vydáva centrálna banka. */
+    public enum Cheat { ON, OFF, GUARD, INSTANT, WINNER, MOOD }
+
+    public Refusal cheat(State s, UUID player, Cheat what, int value, long day) {
+        if (!s.founder.equals(player)) return Refusal.NOT_HEAD;
+        Imperator i = s.imperator;
+        if (what != Cheat.ON && !i.on) return Refusal.CHEATS_OFF;
+        switch (what) {
+            case ON, OFF -> {
+                if (i.on == (what == Cheat.ON)) return Refusal.SAME;
+                s.imperator = i = new Imperator();
+                i.on = what == Cheat.ON;
+            }
+            case GUARD -> {
+                i.guard = !i.guard;
+                if (i.guard && !s.isHead(player)) {
+                    s.head = player;
+                    s.headPerson = null;
+                    s.headName = s.founderName;
+                    s.secondHead = false;
+                }
+            }
+            case INSTANT -> i.instant = !i.instant;
+            case WINNER -> {
+                if (value != 0 && s.party(value) == null) return Refusal.NOT_FOUND;
+                i.winner = i.winner == value ? 0 : value;
+            }
+            case MOOD -> {
+                if (value < 0 || value > 100) return Refusal.AMOUNT;
+                s.mood = value;
+                s.badDays = 0;
+            }
+        }
+        s.record(day, "cheat." + what.name().toLowerCase(java.util.Locale.ROOT));
         return Refusal.NONE;
     }
 
@@ -236,7 +342,8 @@ public final class Realm {
         }
         s.motions.add(m);
         if (s.motions.size() > MOTIONS) s.motions.removeFirst();
-        if (player != null && player.equals(decidingPlayer(s, holder))) finish(s, m, Motion.Status.PASSED, day);
+        boolean instant = s.imperator.on && s.imperator.instant && s.founder.equals(player);
+        if (player != null && (instant || player.equals(decidingPlayer(s, holder)))) finish(s, m, Motion.Status.PASSED, day);
         else s.record(day, "motion." + m.kind.name().toLowerCase(java.util.Locale.ROOT), m.person != null ? m.person.name : m.by);
     }
 
@@ -286,6 +393,15 @@ public final class Realm {
             s.laws.put(m.law, m.option);
             s.record(day, "law." + m.law.name().toLowerCase(java.util.Locale.ROOT) + "." + m.option);
             news(s).add(new News("state_law", "", 100L * m.yes / Math.max(1, m.total), true));
+        } else if (m.kind == Motion.Kind.TAX && m.tax != null) {
+            boolean up = m.option > s.tax(m.tax);
+            s.taxes.put(m.tax, m.option);
+            s.record(day, "tax." + m.tax.name().toLowerCase(java.util.Locale.ROOT), Integer.toString(m.option));
+            news(s).add(new News(up ? "state_tax_up" : "state_tax_down", m.tax.name().toLowerCase(java.util.Locale.ROOT), m.option, !up));
+        } else if (m.kind == Motion.Kind.BUDGET && m.budget != null) {
+            s.budget = new java.util.EnumMap<>(Spend.class);
+            s.budget.putAll(m.budget);
+            s.record(day, "budget", Integer.toString(m.budget.values().stream().mapToInt(Integer::intValue).sum()));
         } else if (m.kind == Motion.Kind.CONFIDENCE) {
             fall(s, day);
         } else if (m.person != null) {
@@ -426,7 +542,7 @@ public final class Realm {
 
     public Refusal vote(State s, UUID player, int party, boolean head) {
         if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
-        boolean ok = head ? s.constitution.choice == Choice.PEOPLE && s.constitution.headContested() && Politics.runners(s).stream().anyMatch(r -> r.party() == party)
+        boolean ok = head ? s.constitution.choice == Choice.PEOPLE && s.headContested() && Politics.runners(s).stream().anyMatch(r -> r.party() == party)
                 : s.constitution.elected() && Politics.ballot(s).stream().anyMatch(p -> p.id == party);
         if (!ok) return Refusal.NO_ELECTION;
         Citizen c = s.citizens.get(player);
@@ -503,7 +619,10 @@ public final class Realm {
     public void newDay(State s, int population, long day) { newDay(s, population, day, null); }
 
     /** Denná dávka jedného štátu: návrhy, voľby, nálada, podnety NPC a uchádzači. */
-    public void newDay(State s, int population, long day, Politics.@Nullable Pulse pulse) {
+    public void newDay(State s, int population, long day, Politics.@Nullable Pulse pulse) { newDay(s, population, day, pulse, null); }
+
+    /** {@code env} = mesto z Economy, ktoré patrí tomuto štátu; bez neho sa dane nevyberajú. */
+    public void newDay(State s, int population, long day, Politics.@Nullable Pulse pulse, Fiscal.@Nullable Env env) {
         s.population = population;
         s.populations.add(population);
         if (s.populations.size() > 112) s.populations.removeFirst();
@@ -530,6 +649,10 @@ public final class Realm {
             finish(s, m, 100L * t.yes() >= (long) m.needed * t.total() ? Motion.Status.PASSED : Motion.Status.REJECTED, day);
         }
         elections(s, r, day);
+        if (env != null) {
+            Fiscal.day(s, env);
+            if (env.ledger().hasAccount(s.account())) Court.day(s, env, r);
+        }
         Politics.mood(s, pulse);
         initiative(s, r, day);
         if (day - s.candidatesSince >= WEEK) candidates(s, r, day);
@@ -551,7 +674,7 @@ public final class Realm {
             renewCouncil(s, r, day);
             s.record(day, "council", Integer.toString(s.council.size()));
         }
-        if (s.secondHead ? c.headContested() : due && c.headContested()) Politics.head(s, r, day, news(s));
+        if (s.secondHead ? s.headContested() : due && s.headContested()) Politics.head(s, r, day, news(s));
         else s.secondHead = false;
         // Po odloženej remíze sa druhé kolo koná zajtra, riadny termín sa posunie hneď.
         if (due && !council && s.electionDay <= day) s.electionDay = day + c.term;
@@ -566,10 +689,12 @@ public final class Realm {
         if (seated.isEmpty()) return;
         List<Party> opposition = seated.stream().filter(p -> !s.coalition.contains(p.id)).toList();
         if (!opposition.isEmpty() && s.mood < 40 && distrust(s, opposition.get(r.nextInt(opposition.size())), day) == Refusal.NONE) return;
-        Holder h = decider(s, Power.LAWS);
-        if (h == Holder.HEAD && s.headPerson == null || s.open(Motion.Kind.LAW) != null) return;
         Party p = seated.get(r.nextInt(seated.size()));
-        Motion m = Politics.wish(s, p);
+        // Striedajú sa zákony, dane a rozpočet.
+        Power about = new Power[]{Power.LAWS, Power.TAXES, Power.BUDGET}[(int) Math.floorMod(Math.floorDiv(day, WEEK), 3)];
+        Holder h = decider(s, about);
+        if (h == Holder.HEAD && s.headPerson == null || s.open(switch (about) { case TAXES -> Motion.Kind.TAX; case BUDGET -> Motion.Kind.BUDGET; default -> Motion.Kind.LAW; }) != null) return;
+        Motion m = switch (about) { case TAXES -> Politics.wishTax(s, p); case BUDGET -> Politics.wishBudget(s, p); default -> Politics.wish(s, p); };
         if (m == null) return;
         m.by = p.leader.name;
         m.party = p.id;

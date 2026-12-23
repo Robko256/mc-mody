@@ -1307,7 +1307,8 @@ public final class NpcEconomy {
             int scarcity = f.scarcityBps() + (short_ ? 200 : -200);
             if (f.style() == FirmStyle.SPECULATIVE) scarcity += (int) Math.round((rnd.nextDouble() * 2 - 1) * 150);
             f.setScarcity(Math.max(0, Math.min(3_000, scarcity)));
-            f.setPrice(step(rules, fairPrice(rules, f, miningPrice) * (BPS - Math.max(0, Math.min(8_000, priceCut.applyAsInt(f)))) / BPS));
+            f.setPrice(step(rules, fairPrice(rules, f, miningPrice) * (BPS - Math.max(0, Math.min(8_000, priceCut.applyAsInt(f)))) / BPS
+                    * (BPS + Math.max(0, Math.min(10_000, salesTax.applyAsInt(f)))) / BPS));
         }
     }
 
@@ -1324,6 +1325,10 @@ public final class NpcEconomy {
     // ---------------------------------------------------------------- noviny, magnáti a pečať operátora (míľnik 4)
 
     private java.util.function.ToIntFunction<NpcFirm> priceCut = f -> 0;
+    /** Daň z predaja (Governance) v bázických bodoch, ktorú firma premietne do ceny. */
+    private java.util.function.ToIntFunction<NpcFirm> salesTax = f -> 0;
+
+    public void setSalesTax(java.util.function.ToIntFunction<NpcFirm> f) { salesTax = f == null ? x -> 0 : f; }
 
     /** Cenová vojna: o koľko bázických bodov firma dnes predáva pod svojou cenou. */
     public void setPriceCut(java.util.function.ToIntFunction<NpcFirm> f) { priceCut = f == null ? x -> 0 : f; }

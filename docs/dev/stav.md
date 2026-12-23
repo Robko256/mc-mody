@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G3: dane, rozpočet, súd, Political Imperator (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/06](../governance/06-milnik-g3-dane-a-sud.md).
+**Zmeny:** `core/Fiscal`, `Court`, `Imperator`, okno `FinanceScreen`, blok Štátna pokladnica; v Economy typy `TAX` a `STATE_SPENDING`, daň v cene, `api/BusinessBan`, správy `state_tax_*`.
+**Testy:** JUnit a GameTesty 74/74, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** G4 (korupcia, lobing, vyšetrovanie).
+
 ## 2026-12-23 – emisie dlhopisov a sporenie zo mzdy (vetva `claude/project-thread-1iz2qz`, nad PR 29)
 **Stav:** naprogramované, PR 36, zlučuje sa po PR 29. Pravidlá a merania: `docs/economy/41-emisie-a-nove-poistenia.md` bod 2.5.
 
@@ -14,10 +20,10 @@
 **Ďalší krok:** pripomienky zakladateľa; potom prípadne docs/economy/41 body 2.3 (peniaze firiem, mesta a poisťovní vo fondoch) a 2.4 (PE a hedge v simulácii).
 
 ## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
-**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
+**Stav:** zlúčené do main (PR 37). Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
 **Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
 **Testy:** JUnit Governance 23/23, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
-**Ďalší krok:** po schválení zlúčiť, potom G3 (dane, rozpočet, súdne spory, Political Imperator).
+**Ďalší krok:** G3.
 
 ## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
 **Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.

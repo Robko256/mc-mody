@@ -22,6 +22,7 @@ import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.Seating;
+import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
 import sk.realms.governance.core.Suffrage;
 import sk.realms.governance.menu.GovMenu;
@@ -123,7 +124,7 @@ public class GovScreen extends StateScreen {
         }
         switch (tab) {
             case 0 -> {
-                switchButton("to_politics");
+                switchButtons();
                 if (!head()) return;
                 field(RX0, 180, PW, State.MAX_NAME, name, state().name, s -> name = s);
                 main = side(76, tr("rename"), () -> send(Action.RENAME, 0, name));
@@ -546,7 +547,7 @@ public class GovScreen extends StateScreen {
             label(g, Component.literal(text("law." + key(m.law))), RX0, y);
             Ui.bold(g, font, tr("law." + key(m.law) + "." + m.option), RX0, y + 10, PW, Ui.INK);
             y -= 5;
-        }
+        } else if (m.tax != null) line(g, text("tax.today"), state().tax(m.tax) + " %", y += 12);
         if (open && Realm.decidingPlayer(state(), m.holder) != null) {
             para(g, tr("waits_for", holder(c, m.holder)), y + 28, 3);
             return;
@@ -565,6 +566,8 @@ public class GovScreen extends StateScreen {
             int shown = Math.min(changes.size(), changes.size() > 6 ? 5 : 6);
             for (int i = 0; i < shown; i++) Ui.text(g, font, changes.get(i), RX0, y + 11 + i * 11, PW, Ui.INK);
             if (shown < changes.size()) Ui.text(g, font, tr("changes.more", changes.size() - shown), RX0, y + 11 + shown * 11, PW, Ui.INK_SOFT);
+        } else if (m.budget != null && (open || m.total == 0)) {
+            for (Spend x : Spend.values()) line(g, text("spend." + key(x)), m.budget.getOrDefault(x, 0) + " %", y + x.ordinal() * 12);
         } else if (!open) {
             if (!m.why.isEmpty()) y = para(g, tr("why", text("reason." + m.why)), y, 2) + 2;
             if (!m.whyNot.isEmpty()) y = para(g, tr("why_not", text("reason." + m.whyNot)), y, 2) + 2;
