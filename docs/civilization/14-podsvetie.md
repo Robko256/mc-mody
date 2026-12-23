@@ -12,6 +12,7 @@ Vizuálny náhľad: artefakt „Podsvetie REALMS“.
 - **Vzhľad: len kamenný palác** s pivnicou. V pivnici sa dejú korupčné udalosti. Hrazdený dom a pivnica pod krčmou vypadli.
 - **Zamestnanci sú nútení**: hra má ukázať, aký krutý vie svet byť.
 - **Tanec s poriadnymi animáciami** cez existujúci animačný mod, nie strnulé pohyby.
+- **Výroba látok je plnohodnotná herná mechanika** (nie návod), §7a. Podniky podsvetia vrátane nevestinca **môže hráč vlastniť**; prídu spolu s ostatnými podnikmi Civilization, §4a (23. 12., 12:50).
 - Odpovede na otázky: **1A 2A 3A 4C 5A** (§13).
 - Mod sa verejne vydať neplánuje. Ak sa to zmení, obsah sa upraví.
 
@@ -94,6 +95,26 @@ GeckoLib je knižnica na prehrávanie animácií, **hotové tance neobsahuje**. 
 - **Pranie:** dom môže vykázať hostí, ktorí neprišli. Stopa: viac hostí, než je v dome miest.
 - Obe veci číta **audítor** z Economy. Na pranie nestačí kliknúť raz: stopy sa sčítavajú a nemiznú.
 
+## 4a. Podniky podsvetia, ktoré môže hráč vlastniť
+Sú súčasťou spoločnej ponuky podnikov Civilization: rovnaký katalóg stavieb, ľudia, účty a obrazovka podniku. Líšia sa len tým, či ich zákon dovolí.
+
+| Podnik | Na čom zarába | Čo potrebuje | Hlavné riziko |
+|---|---|---|---|
+| **Nevestinec** | nápoje, lóže, tanec, tajomstvá | palác, ľudia, alkohol | svedectvá nútených, razia |
+| **Pivovar a pálenica** | alkohol pre krčmy a domy | obilie, ovocie, sudy, čas | požiar, daň z alkoholu |
+| **Vinárstvo** | staršie ročníky | vinica, pivnica | peniaze dlho stoja v sudoch |
+| **Dielňa látok** | hmlovka, iskrík, čierny med (§7a) | suroviny, skrýša, majster | zápach, výbuch, udanie |
+| **Sieť priekupníkov** | predaj látok v štvrtiach | tovar, ľudia, vplyv v štvrti | priekupník prehovorí, vojna gangov |
+| **Pašerácka spoločnosť** | tovar mimo cla a zákazu | vozy, sklad, podplatená stráž | zhabaný náklad |
+| **Ochrana** | platby domov a obchodov za pokoj | vyhadzovači, zbrane, povesť | odpor obchodníkov, vojna gangov |
+
+- **Ako ho získaš:** postavíš, kúpiš od NPC, prevezmeš za nesplatený dlh, alebo ti pripadne po vojne gangov. NPC ich vlastnia tiež a môžu ti dať ponuku.
+- **Povolený podnik** je bežná firma v registri Economy: dá sa predať, zaradiť do holdingu, poistiť aj zadlžiť.
+- **Zakázaný podnik** v registri nie je. Potrebuje **krytie**, teda skutočnú povolenú firmu, ktorá vysvetlí ľudí, suroviny a peniaze (bylinkárstvo, mlyn, včelárstvo, sklad). Krytie musí naozaj fungovať, prázdna firma je sama podozrivá. Bez krytia sa jeho peniaze nedajú uložiť do banky bez stopy.
+- **Zmena zákona** podnik nezruší: povolená dielňa sa dá zapísať a zdaniť, zakázaný nevestinec musí skončiť alebo zísť do podzemia.
+- **Prepojenie:** pálenica zásobuje nevestinec, ten predáva látky z dielne, pašeráci vozia suroviny, ochrana stráži všetko. Celok je lacnejší a silnejší, ale jeden svedok ho vie prepojiť.
+- Každý podnik beží aj bez hráča pod správcom, v dennej dávke.
+
 ## 5. Tajomstvá – hlavná mechanika
 **Tajomstvo je záznam:** o kom, čo, z čoho vzniklo, deň, sila, kto o ňom vie. Vzniká **len zo skutočnej udalosti v hre** (dlh, plánovaný nákup akcií, skrášlený výkaz, úplatok, hroziaci krach). Zo zúčastnených ho niekto musí poznať a prísť do domu.
 
@@ -137,7 +158,29 @@ Podnapitosť 0–100 %: do 30 % dobrá nálada a odvaha, od 60 % tackanie a prez
 | **Čierny med** | med nočných včiel | necíti ranu, výdrž | najsilnejší návyk, najhorší dojazd |
 
 Každá dávka má tri časti: **účinok → dojazd → chuť na ďalšiu**. Opakovaním sa účinok skracuje a dojazd predlžuje, takže dlhodobo sa neoplatí nikomu okrem predavača.
-Cesta tovaru: zber alebo skrytý záhon → sušiaci rám → priekupník alebo dom. Zákaz dvíha cenu aj riziko, povolenie prináša daň a viac závislých na očiach.
+Zákaz dvíha cenu aj riziko, povolenie prináša daň a viac závislých na očiach.
+
+### 7a. Výroba látok
+Všetko je vymyslené: rastliny, stroje aj postup. Každá látka sa hrá **inak**, aby to neboli tri rovnaké recepty.
+
+**Spoločná cesta:** surovina → spracovanie → čistenie → balenie so značkou → predaj.
+
+| | Hmlovka: trpezlivosť | Iskrík: nervy | Čierny med: starostlivosť |
+|---|---|---|---|
+| **Surovina** | hmlové lístie, rastie len v tme a vlhku, zbiera sa v noci | iskrivé huby hlboko v jaskyni, svietia a prskajú | nočné včely, žijú len pri nočných kvetoch |
+| **Čo robíš** | na sušiacom ráme strážiš vlhkosť otváraním okeníc | na mlynčeku volíš tempo: rýchlo = viac prachu aj iskier | staráš sa o úle, kŕmiš ich a nevyrušuješ, potom med dozrieva v kotle |
+| **Keď to pokazíš** | plesnivá várka, ktorú treba spáliť | výbuch: zranený pracovník a poškodený stroj, okolité bloky ostanú | rozzúrený roj, úľ na 3 dni mlčí |
+| **Čo ťa prezradí** | zápach sa šíri po ulici | nočné rany pod zemou | mŕtve kvety a poštípaní susedia |
+
+- **Kvalita:** hrubá, čistá, majstrovská. Závisí od suroviny, obsluhy, stroja a zručnosti majstra, nie od náhody. Lepšia má vyššiu cenu a miernejší dojazd, **návyk však robí rovnaký**.
+- **Riedenie:** z várky spravíš viac kusov. Zákazníci ochorejú, značka stratí meno a ošetrovňa si všimne, odkiaľ chodia.
+- **Značka:** na baliacom stole si zvolíš pečať. Zákazníci ju poznajú a pýtajú, stráž tiež.
+- **Dielňa rastie** v troch stupňoch: kút v pivnici (robíš sám) → dielňa (majster a pomocníci) → sieť (viac miest, správca, kuriéri). Vyrábať rukami sa dá vždy, od dielne to vedia aj ľudia.
+- **Ľudia:** zberač, majster látok, balič, kuriér. Majster pozná celý postup, takže ho konkurencia preplatí alebo stráž zlomí. Kto s látkou robí dlho, sám si na ňu zvyká.
+- **Bloky:** skrytý záhon, sušiaci rám s okenicami, mlynček s iskrami, nočný úľ, medený kotol, baliaci stôl s pečaťou, vetracia šachta (odvedie zápach inam, ale nie preč), falošná stena.
+- **Predaj:** cez nevestinec, vlastných priekupníkov, alebo naraz Havranovi za nižšiu cenu a bez starostí. Štvrť sa nasýti, presýtená kupuje menej a má viac závislých.
+- **Výskum:** nové stupne sa odomykajú praxou majstra a kúpenou či ukradnutou knihou postupov, nie odkliknutím.
+- **Odchod:** zariadenie sa dá prerobiť na povolenú výrobu (bylinky, svetlice, bežný med), keď hráč chce prestať.
 
 ## 8. Následky
 **Návyk 0–100 %** má každý obyvateľ aj hráč. Počíta sa raz za deň.
@@ -174,16 +217,18 @@ Kým Governance nie je, zákon určuje hráč v radnici troma prepínačmi (neve
 - **Ľudia:** zmluvy, mzdy, zručnosti, vernosť.
 - **Tajomstvá:** zoznam vľavo, vpravo zdroj, stupeň, kto o tom vie a päť volieb.
 - **Pivnica:** sudy, zrenie, skrýša.
+- **Dielňa:** várky v chode, vlhkosť, tempo alebo pokoj úľov, kvalita, čo ťa môže prezradiť (slovom, nie číslom).
+- **Moje podniky:** všetky povolené aj zakázané, krytie každého a čo ktorý zásobuje.
 - **Dlžníci:** kto, koľko, od kedy, čo s tým.
 
 ## 11. Poradie a testy
 | Časť | Obsah | Kedy | Dôvod |
 |---|---|---|---|
-| **P1 Alkohol** | tri nápoje, sud, pálenica, podnapitosť | s C3 (krčma) | krčma ho potrebuje tak či tak |
+| **P1 Alkohol** | tri nápoje, sud, podnapitosť; pivovar, pálenica a vinárstvo ako podniky | s C3 (krčma) | krčma ho potrebuje tak či tak |
 | **P2 Nevestinec a tajomstvá** | palác, tanec, nútení ľudia, tajomstvá, vydieranie, udalosti v pivnici | po C6 (peniaze) | potrebuje dospelých s povahou (C4) a skutočné dlhy a firmy |
-| **P3 Látky a zákon** | látky, návyk, liečba, razie, korupcia stráže, vojny gangov | s C7 (mesto, stráže) | bez stráží a ošetrovne by látky nemali následky |
+| **P3 Látky a zákon** | výroba látok (§7a), dielňa, sieť, pašeráci a ochrana (§4a), návyk, liečba, razie, korupcia stráže, vojny gangov | s C7 (mesto, stráže) | bez stráží a ošetrovne by látky nemali následky |
 
-**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · každý nútený sa dá oslobodiť a nútený dom za 60 dní nezarobí viac než platený · vojna neprekročí strop mŕtvych a nezasiahne dieťa · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
+**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · každý nútený sa dá oslobodiť a nútený dom za 60 dní nezarobí viac než platený · vojna neprekročí strop mŕtvych a nezasiahne dieťa · výbuch v dielni nezničí susedný blok · zo surovín nevznikne viac kusov, než dovolí riedenie, ani po uložení uprostred várky · zakázaný podnik bez krytia nevloží peniaze do banky bez stopy · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
 
 ## 12. Riziká a riešenie
 - **Málo tajomstiev v malej osade.** Dom preto láka aj hostí zvonka: kupcov, magnátov, posádky vozov.
