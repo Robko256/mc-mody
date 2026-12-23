@@ -1,6 +1,7 @@
 package sk.realms.economy.dev;
 
 import java.util.function.Consumer;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -95,6 +96,8 @@ public final class MarketGameTests {
         ServerPlayer player = player(helper);
         String owner = player.getUUID().toString();
         CityMarket market = state(helper).market();
+        // Mesto je spoločné pre všetky testy; skoršie testy mohli jeho zásoby minúť alebo naplniť.
+        for (String good : List.of("minecraft:iron_ingot", "minecraft:wheat")) market.stock().put(good, MarketService.rules().goods().get(index(good)).targetStock());
         long before = EconomyService.account(player).balance();
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 20));
         EconomyService.Outcome sold = MarketService.sell(player, index("minecraft:iron_ingot"), 20, 0);
