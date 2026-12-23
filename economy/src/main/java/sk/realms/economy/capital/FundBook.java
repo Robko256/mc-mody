@@ -219,7 +219,12 @@ public final class FundBook {
 
     void onNewDay(Ctx c, CapitalRules r, CapitalState s) {
         for (BigFund f : funds) {
-            if (f.closed) continue;
+            if (f.closed) {
+                // Peniaze, ktoré dorazia po rozpustení (vymožený úver), patria podielnikom.
+                long late = Capital.balance(c, f.account());
+                if (late > 0) distribute(c, f, late);
+                continue;
+            }
             if (!Capital.active(c, f.company) && f.kind != Kind.INFRA && f.ends != c.day()) f.ends = c.day(); // zrušená spoločnosť: fond sa rozpustí
             if (accepts(r, s, f, c.day())) clients(c, r, s, f);
             if (c.day() % 7 == 0) {

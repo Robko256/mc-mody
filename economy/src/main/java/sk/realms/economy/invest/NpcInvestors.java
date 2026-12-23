@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Temperament;
  */
 final class NpcInvestors {
     /** Časť majetku (peniaze + fondy), ktorú chce mať trieda vo fondoch. */
-    private static final int[] CLASS_BPS = {2_500, 5_500, 8_000};
+    private static final int[] CLASS_BPS = {4_000, 7_000, 9_000};
     /** Násobok podľa povahy: opatrný, chamtivý, verný, pohodlný. */
     private static final int[] TEMPERAMENT_BPS = {7_000, 14_000, 10_000, 8_000};
     /** Rozdelenie podľa druhu fondu (peňažný, dlhopisový, zmiešaný, akciový, realitný). */

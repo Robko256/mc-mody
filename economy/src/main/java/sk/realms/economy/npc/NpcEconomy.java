@@ -1349,7 +1349,8 @@ public final class NpcEconomy {
             double s = 0.15 + (w[0] * rate / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
             s = Math.max(0.01, s);
             if (panic(b)) s *= g.temperament() == Temperament.LOYAL ? 0.5 : 0.1;
-            score[i] = s * s;
+            // Tretia mocnina: jasne lepšia banka berie výrazne väčší kus trhu, strop podielu nie je.
+            score[i] = s * s * s;
         }
         long[] split = apportion(BPS, score);
         for (int i = 0; i < n; i++) out[i] = (int) split[i];

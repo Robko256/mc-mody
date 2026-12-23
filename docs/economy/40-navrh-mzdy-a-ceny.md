@@ -91,8 +91,29 @@ Výsledky za herný rok (4 seedy × 6 rokov, od tretieho roka):
 
 Akcie a fondy: zdravá akcia medián +12,9 %, akciový fond +9,4, zmiešaný +4,8, realitný +4,8, dlhopisový 3,1, peňažný 1,9. Dobrá pekáreň 26 tis. €. Nezamestnanosť 3–10 %.
 
+## 10. Väčší finančný trh a podiel bez stropu (ôsme kolo, 23.12. večer)
+
+Zadanie zakladateľa: stále málo; pri správnom riadení nesmie mať žiadny z podnikov taký strop. Hodnoty zvolil Claude.
+
+- **Úvery domácností 260 % počiatočných** (`household_loan_target_bps` 26 000), spolu asi 4 mil. €, čo je približne ročný príjem domácností. Pri 320 % sa trh práce prehrial (nezamestnanosť trvalo 3 %, mzda +4 % ročne).
+- **Vo fondoch 40 / 70 / 90 % majetku** podľa vzdelania. S väčším úverom to už defláciu nerobí.
+- **Podiel banky na trhu rastie s treťou mocninou kvality ponuky** (predtým druhou). Jasne lepšia banka berie výrazne viac klientov.
+- Peniaze, ktoré prídu fondu private equity po rozpustení, sa rozdelia podielnikom (oprava).
+
+Výsledky za herný rok (4 seedy × 6 rokov, od tretieho roka):
+
+| Podnik | Zisk | Z imania |
+|---|---|---|
+| Banka s dvojnásobnou sieťou | 135–165 tis. € | 70 % |
+| Banka, bežná sieť | 80–90 tis. € | 40 % |
+| Investičná spoločnosť | 14–22 tis. € | 32–37 % |
+| Poisťovňa | 10–33 tis. € | 10–23 % |
+
+Mzda 253 → 276 € za 10 rokov, nezamestnanosť 3–10 %. Zdravá akcia medián +15,7 % (22 % stratových rokov), akciový fond +13,2, zmiešaný +5,2.
+
 **Otvorené:**
-- Investičná spoločnosť je druhá výnosom z imania, ale v eurách zarobí menej ako poisťovňa. Mesto s 200 domácnosťami má vo fondoch hráča asi 500 tis. €; viac sa do fondov nezmestí bez deflácie. Väčší zisk príde s väčším mestom alebo s fondmi private equity a hedge, ktoré v simulácii nie sú.
+- Investičná spoločnosť a poisťovňa sú v eurách blízko seba; v dobrom roku poisťovňa investičnú predbehne. Podiel fondov hráča a klientov poisťovne ešte nerastie s kvalitou tak strmo ako pri banke.
+- Akcie vyskočili nad potvrdené hodnoty (medián +15,7 % namiesto +13 %, držiteľ všetkých akcií nemal stratový rok). Treba rozhodnúť, či to ostane.
 - NPC firmy si stále berú úver len na výplaty. Úver na rozšírenie výroby by banke pridal ďalší zdroj úrokov.
 - Mýta a náklady infraštruktúry a šablóny produktov banky ostávajú pevné (menia sa uprostred projektu ťažko).
 - Mzda v prvom roku klesne z 240 na asi 220 € a potom sa vráti.

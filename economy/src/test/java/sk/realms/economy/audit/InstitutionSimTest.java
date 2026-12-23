@@ -20,7 +20,9 @@ class InstitutionSimTest {
     void institutions() {
         StringBuilder out = new StringBuilder();
         for (long seed = 1; seed <= 4; seed++) {
-            for (String kind : List.of("banka", "poistovna", "investicna")) {
+            for (String label : List.of("banka", "banka+", "poistovna", "investicna")) {
+                // „banka+“ = tá istá banka s dvojnásobnou sieťou pobočiek a bankomatov
+                String kind = label.replace("+", "");
                 AuditWorld w = new AuditWorld(seed, 30_000);
                 Player p = w.player("majitel");
                 w.run(8);
@@ -34,7 +36,7 @@ class InstitutionSimTest {
                 String co = w.found(p, "Firma " + kind, type, kind.equals("investicna") ? LegalForm.LLC : LegalForm.JOINT_STOCK, own);
                 if (kind.equals("investicna")) for (FundType t : FundType.values()) w.invest.createFund(w.investCtx(), p.id(), co, t);
                 if (kind.equals("banka")) {
-                    w.npc.playerBanks().getFirst().setNetwork(2, 4);
+                    if (label.endsWith("+")) w.npc.playerBanks().getFirst().setNetwork(4, 8); else w.npc.playerBanks().getFirst().setNetwork(2, 4);
                     w.wire();
                 }
                 long start = w.wealth(p);
@@ -71,7 +73,7 @@ class InstitutionSimTest {
                 assertTrue(bad.isEmpty(), bad.toString());
                 long aum = 0;
                 for (Fund f : w.invest.funds.values()) if (f.companyId.equals(co)) aum += f.assets();
-                out.append(String.format("[ins] seed %d %s: vložené %,d, zisk po rokoch%s, spolu %.1f %% ročne%s%n", seed, kind, capital, years,
+                out.append(String.format("[ins] seed %d %s: vložené %,d, zisk po rokoch%s, spolu %.1f %% ročne%s%n", seed, label, capital, years,
                         (last - start) * 100.0 / capital / YEARS, kind.equals("investicna") ? ", vo fondoch " + String.format("%,d", aum) : note));
             }
         }
