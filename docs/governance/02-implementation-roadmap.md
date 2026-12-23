@@ -1,4 +1,6 @@
 # Governance – pracovný plán hrateľných míľnikov
+> Poradie nahradil [03-pravidla-a-milniky.md](03-pravidla-a-milniky.md) (23. 12. 2026).
+
 22. 12. 2026. **Pracovný návrh**, nie schválené termíny, rozpočet, kód ani testy. Autoritatívne rozhodnutia sú v [01-design.md](01-design.md). Hlavné tematické oblasti boli koncepčne prebraté; implementačné otázky ostávajú otvorené. Economy implementuje Claude Code; nezačínať Governance pred auditom a schválením technického zadania.
 
 ## M0 – audit, integrácie a perzistencia

@@ -89,6 +89,8 @@ final class NewsDesk {
             case "npc_bank_failed" -> { if (b != null) book.add(day, type, "exchange", 3, "", 0, Words.bank(b), Words.bank(c.npc().bank(d.get("heir"))), Words.money(e.amount())); }
             case "exchange_crisis", "exchange_boom" -> book.add(day, type, "exchange", 3, "", 0, Words.whole(Math.abs(e.amount())));
             case "exchange_listed", "company_sold", "holding_caught", "fund_opened" -> book.add(day, type, type.startsWith("exchange") ? "exchange" : "city", 2, "", 0, name, Words.money(e.amount()));
+            case "state_founded" -> book.add(day, type, "city", 3, "", 0, name);
+            case "state_constitution" -> { if (!book.told(day, type, e.subject())) book.add(day, type, "city", 2, e.subject(), 0, name); }
             case "exchange_dividend" -> book.add(day, type, "exchange", 1, "", 0, name, Words.money(e.amount()));
             case "company_founded" -> { if ("PLAYER".equalsIgnoreCase(d.getOrDefault("owner_kind", "NPC"))) book.add(day, type, "city", 1, "", 0, name); }
             case "loan_default" -> book.add(day, type, "exchange", 2, "", 0, name, Words.money(e.amount()), Words.bank(b));

@@ -3664,5 +3664,15 @@
   "block.realms_economy.city_industry_door": "Výrobná dvere",
   "block.realms_economy.city_industry_glass": "Výrobná olovené sklo",
   "block.realms_economy.city_industry_glass_pane": "Výrobná olovené sklo, tabuľa",
-  "itemGroup.realms_economy.city": "REALMS – stavebné bloky miest"
+  "itemGroup.realms_economy.city": "REALMS – stavebné bloky miest",
+  "realms_economy.board.news.state_founded": "Vznikol nový štát: %s.",
+  "realms_economy.board.news.state_constitution": "%s má novú ústavu.",
+  "realms_economy.news.state_founded.title": "Vznikol nový štát",
+  "realms_economy.news.state_founded.sub": "%s má ústavu aj vlajku",
+  "realms_economy.news.state_founded.body": "Štát %s dnes prijal prvú ústavu. Pokladnica dostala prvý vklad a súd prvého sudcu.",
+  "realms_economy.news.state_founded.why": "Prečo: niekto sa rozhodol vládnuť.",
+  "realms_economy.news.state_constitution.title": "Nová ústava",
+  "realms_economy.news.state_constitution.sub": "%s mení pravidlá",
+  "realms_economy.news.state_constitution.body": "V štáte %s odo dneška platí nová ústava.",
+  "realms_economy.news.state_constitution.why": "Prečo: moc sa rozdeľuje nanovo."
 }

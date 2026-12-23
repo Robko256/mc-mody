@@ -3664,5 +3664,15 @@
   "block.realms_economy.city_industry_door": "Industry Door",
   "block.realms_economy.city_industry_glass": "Industry Leaded Glass",
   "block.realms_economy.city_industry_glass_pane": "Industry Leaded Glass Pane",
-  "itemGroup.realms_economy.city": "REALMS – City Building Blocks"
+  "itemGroup.realms_economy.city": "REALMS – City Building Blocks",
+  "realms_economy.board.news.state_founded": "A new state is born: %s.",
+  "realms_economy.board.news.state_constitution": "%s has a new constitution.",
+  "realms_economy.news.state_founded.title": "A new state is born",
+  "realms_economy.news.state_founded.sub": "%s has a charter and a flag",
+  "realms_economy.news.state_founded.body": "The state of %s adopted its first charter today. The treasury received its first deposit and the court its first judge.",
+  "realms_economy.news.state_founded.why": "Why: somebody decided to rule.",
+  "realms_economy.news.state_constitution.title": "A new constitution",
+  "realms_economy.news.state_constitution.sub": "%s changes the rules",
+  "realms_economy.news.state_constitution.body": "A new constitution is in force in %s from today.",
+  "realms_economy.news.state_constitution.why": "Why: power is being divided anew."
 }

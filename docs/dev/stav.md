@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
+**Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.
+**Testy:** JUnit Governance 11/11, GameTesty 67/67 (5 nových `gov_*`), snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** po schválení zlúčiť, potom G2 (občianstvo, strany, voľby, zákony).
+
 ## 2026-12-23 – Vzhľad „Finančné mesto“ pre stavby podnikov (vetva `claude/project-thread-wl2si9`)
 **Stav:** hotové, čaká na schválenie vzhľadu. Popis: [docs/economy/37](../economy/37-stavby-podnikov.md).
 **Zmeny:** `tools/art/podniky/mesto.py`, `podniky/*_finance.txt`, `VenuePlan.key/recolor`, voľba vzhľadu v `CompanyScreen`.

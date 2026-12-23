@@ -1,0 +1,75 @@
+package sk.realms.governance.content;
+
+import java.util.Set;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.governance.RealmsGovernance;
+import sk.realms.governance.menu.GovMenu;
+import sk.realms.governance.menu.Place;
+
+/** Bloky, predmety a okno modu Governance. */
+public final class GovContent {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RealmsGovernance.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsGovernance.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RealmsGovernance.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsGovernance.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RealmsGovernance.MODID);
+
+    public static final DeferredBlock<GovBlock> STATE_DESK = furniture("state_desk", Place.DESK, Block.box(0, 0, 0, 16, 15, 16));
+    public static final DeferredBlock<GovBlock> JUDGE_BENCH = furniture("judge_bench", Place.COURT, Block.box(0, 0, 0, 16, 18, 16));
+    public static final DeferredBlock<GovBlock> CHARTER_STAND = furniture("charter_stand", Place.CHARTER, Block.box(1, 0, 1, 15, 16, 15));
+    public static final DeferredBlock<FlagBlock> STATE_FLAG = BLOCKS.registerBlock("state_flag", FlagBlock::new, GovContent::wooden);
+
+    public static final DeferredItem<BlockItem> STATE_DESK_ITEM = ITEMS.registerSimpleBlockItem(STATE_DESK);
+    public static final DeferredItem<BlockItem> JUDGE_BENCH_ITEM = ITEMS.registerSimpleBlockItem(JUDGE_BENCH);
+    public static final DeferredItem<BlockItem> CHARTER_STAND_ITEM = ITEMS.registerSimpleBlockItem(CHARTER_STAND);
+    public static final DeferredItem<BlockItem> STATE_FLAG_ITEM = ITEMS.registerSimpleBlockItem(STATE_FLAG);
+    public static final DeferredItem<SealItem> STATE_SEAL = ITEMS.registerItem("state_seal", SealItem::new, p -> p.stacksTo(1));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FlagBlockEntity>> FLAG_BE =
+            BLOCK_ENTITIES.register("state_flag", () -> new BlockEntityType<>(FlagBlockEntity::new, Set.of(STATE_FLAG.get())));
+    public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> MENU = MENUS.register("state", () -> new MenuType<>((id, inv) -> new GovMenu(id), FeatureFlags.VANILLA_SET));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("governance", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.realms_governance.governance")).icon(() -> STATE_DESK_ITEM.get().getDefaultInstance())
+            .displayItems((params, out) -> {
+                out.accept(STATE_DESK_ITEM.get());
+                out.accept(JUDGE_BENCH_ITEM.get());
+                out.accept(CHARTER_STAND_ITEM.get());
+                out.accept(STATE_FLAG_ITEM.get());
+                out.accept(STATE_SEAL.get());
+            }).build());
+
+    private GovContent() {
+    }
+
+    private static BlockBehaviour.Properties wooden(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK);
+    }
+
+    private static DeferredBlock<GovBlock> furniture(String name, Place place, VoxelShape shape) { return BLOCKS.registerBlock(name, p -> new GovBlock(p, place, shape), GovContent::wooden); }
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        MENUS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        TABS.register(modBus);
+    }
+}
