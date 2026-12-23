@@ -2323,7 +2323,15 @@ public final class ReviewCapture {
             for (int t = 0; t < 5; t++) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 7, invest, "", t, 0));
             sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 2, invest + "_bond", "", 0, 5_000));
             long start = Math.max(state.lastProcessedDay(), sk.realms.economy.world.CapitalService.state(srv).lastDay);
-            for (long d = start + 1; d <= start + 120; d++) EconomyService.advance(srv, d);
+            long d = start + 120;
+            for (long x = start + 1; x <= d; x++) EconomyService.advance(srv, x);
+            // Snímka „Dlhopisy v meste“ potrebuje deň, keď je časť emisie voľná (ponuka trvá 7 dní).
+            var bonds = sk.realms.economy.world.CapitalService.state(srv).bonds.bonds;
+            while (d < start + 200) {
+                long day = d;
+                if (bonds.stream().anyMatch(b -> b.free(day) >= sk.realms.economy.capital.BondBook.STEP)) break;
+                EconomyService.advance(srv, ++d);
+            }
         });
         open(pos, "burzu", sk.realms.economy.client.ExchangeScreen.class);
         tab(4);

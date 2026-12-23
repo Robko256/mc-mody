@@ -1,6 +1,6 @@
 # 41 – Emisie dlhopisov, sporenie zo mzdy a nové poistenia
 
-Stav: **Návrh** (23.12.2026). Zakladateľ súhlasil s investičnou časťou („Investície súhlasím“) a k poisteniu chce najprv nové koncepty. Nič z tohto dokumentu ešte nie je naprogramované. Sumy sú odhady, nie merania.
+Stav: **Návrh** (23.12.2026). Zakladateľ súhlasil s investičnou časťou („Investície súhlasím“) a k poisteniu chce najprv nové koncepty. Bod 2.1 a 2.2 naprogramované (výsledok v bode 2.5), z poistení koncepty A a B (bod 3.1). Body 2.3, 2.4 a koncepty C až E ostávajú návrhom. Sumy v bodoch 2.1 až 2.3 sú pôvodné odhady, namerané čísla sú v bode 2.5.
 
 ## 1. Prečo to nejde len zmenou čísel
 
@@ -29,6 +29,36 @@ Väčší zisk preto potrebuje nové toky peňazí, nie vyššie percentá.
 
 ### 2.4 Čo ostáva
 - Private equity a hedge fondy už v hre sú; pridať ich do simulácie, aby bol zisk aktívneho hráča doložený číslom.
+
+### 2.5 Naprogramované (23.12., čaká na schválenie náhľadu)
+
+Hodnoty zvolil Claude, menia sa v `config/realms_economy-fondy.toml` (sekcia `emissions`) a `realms_economy-burza.toml` (`payroll_save_bps`).
+
+**Emisie** (`capital/EmissionDesk`, `capital/BondBook`)
+- Zdravá firma NPC vydá dlhopis najviac do 28 dní svojich miezd, splatný o 56 dní. Peniaze minie do 28 dní: 70 % dostanú ľudia za prácu, 30 % stavebné a banské firmy. Výrobu jej to zdvihne o 3 %.
+- Úrok sa platí **každých 7 dní**. Sadzba závisí od známky firmy (A až C), mesto platí najmenej.
+- Províziu si hráč nastaví od 1 do 5 % (na začiatku 3 %) a vyberie najhoršiu známku, ktorú prijme (navyše oproti zadaniu). Firma vyberá náhodne, častejšie lacnejšieho s lepším menom. Meno začína na 30 %, splatená emisia +5, nesplatená −20 bodov. Mestská investičná má 3 % a meno 60 %; jej provízia ide do pokladnice mesta.
+- Fondy kúpia najviac 80 % emisie, 10 % private credit, zvyšok je 7 dní voľný pre hráčov. Fond smie požičať najviac 85 % dlhopisovej časti majetku.
+- Pri splatnosti firma splatí alebo vydá nový dlhopis. Pri krachu dostanú investori zvyšok po banke a pred vlastníkmi; zvyšná strata je skutočná strata fondu.
+- Vlastné dlhopisy firiem hráča ostávajú bez sprostredkovateľa ako doteraz.
+
+**Sporenie zo mzdy** (`invest/NpcInvestors`): z každej výplaty 2 / 2,5 / 3 / 4 % podľa vzdelania. Fondy domácnosti predávajú len v kríze, pri nedostatku hotovosti alebo keď prechádzajú k lepšiemu fondu.
+
+**Merania** (simulácia; 4 seedy × 6 rokov, dlhodobá 3 seedy × 10 rokov)
+
+| | Pred | Po |
+|---|---|---|
+| Zisk investičnej spoločnosti za rok | 11–25 tis. € | 12–43 tis. €, v 6. roku asi 35–37 tis. € |
+| Emisie jednej spoločnosti za 6 rokov | – | 21–33, spolu 1,2–1,9 mil. €, provízie 36–57 tis. € |
+| Mzda v 10. roku (základ 240 €) | 230 / 232 / 220 € | 226 / 227 / 211 € |
+| Dlhopisový fond, medián za rok (najhorší rok) | 4,6 % (+3,0 %) | 5,5 % (−10,2 %) |
+| Akciový / zmiešaný / realitný fond, medián za rok | 10,2 / 6,0 / 5,3 % | 9,3 / 6,8 / 6,0 % |
+| Akcia zdravej firmy, medián za rok | 10,9 % | 10,8 % |
+| Pekáreň dobrá, vlastný tovar (z imania) | 115 % | 120 % |
+
+- Vo fondoch mesta je v 10. roku 2,8 až 3,5 mil. €, z toho 0,8 až 1,0 mil. € je požičaných. Emisie teda defláciu zo sporenia nezastavili úplne: mzda je o 2 až 4 % nižšia než pred týmto míľnikom.
+- Nesplatená emisia sa v simulácii investičnej spoločnosti nevyskytla. V simulácii mesta mal dlhopisový fond jeden stratový rok zo 72 (−10,2 %), predtým žiadny.
+- Poradie zisku v eurách sa nezmenilo: investičná ostáva pod bankou aj poisťovňou. Ďalší rast by priniesli body 2.3 a 2.4.
 
 ## 3. Poisťovňa – koncepty na rozhodnutie zakladateľa
 

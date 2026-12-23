@@ -347,16 +347,16 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 } else if (manageType == MANAGE_DESK) {
                     ExchangeSnapshot.Desk d = desk();
                     if (d == null) return;
-                    amountBox(RX0, 58, 60, 4);
+                    amountBox(RX0, 61, 60, 4);
                     box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
-                    button(RX0 + 66, 58, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
+                    button(RX0 + 66, 61, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
                         long fee = PlayerBankScreen.parse(typed, true);
                         typed = "";
                         if (fee >= 0) send(ExchangeRequest.DESK_FEE, c.id(), "", 0, fee);
                     });
                     for (int i = 0; i <= EmissionDesk.WORST; i++) {
                         int grade = i;
-                        small(RX0 + i * 60, 91, 56, Component.literal(LedgerScreen.grade(i)), i == d.worst(), () -> send(ExchangeRequest.DESK_WORST, c.id(), "", 0, grade));
+                        small(RX0 + i * 60, 92, 56, Component.literal(LedgerScreen.grade(i)), i == d.worst(), () -> send(ExchangeRequest.DESK_WORST, c.id(), "", 0, grade));
                     }
                 } else if (managed() == null) {
                     main = primary(RW, tr("manage.open"), () -> send(ExchangeRequest.CREATE_FUND, c.id(), "", manageType, 0));
@@ -602,19 +602,19 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.label(g, font, manager(sel), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, fundName(sel.type()), RX0, Ui.RTOP + 10, RW, Ui.INK);
         Ui.wrap(g, font, tr("fund.desc." + FundType.values()[sel.type()].key()), RX0, 48, RW, Ui.INK, 2);
-        Ui.lineChart(g, sel.history(), RX0, 75, RX1, 108, 0xFF2B3F5C, false);
-        Ui.text(g, font, tr("fund.risk"), RX0, 113, 60, Ui.INK_SOFT);
+        Ui.lineChart(g, sel.history(), RX0, 72, RX1, 102, 0xFF2B3F5C, false);
+        Ui.text(g, font, tr("fund.risk"), RX0, 107, 60, Ui.INK_SOFT);
         for (int i = 1; i <= 7; i++) {
             int x = RX1 - 7 * 11 + (i - 1) * 11;
             int c = i > sel.risk() ? Ui.RAIL : sel.risk() <= 2 ? Ui.GREEN : sel.risk() <= 4 ? Ui.BRASS_DARK : Ui.RED;
-            g.fill(x, 113, x + 9, 121, Ui.INK_SOFT);
-            g.fill(x + 1, 114, x + 8, 120, c);
+            g.fill(x, 107, x + 9, 115, Ui.INK_SOFT);
+            g.fill(x + 1, 108, x + 8, 114, c);
         }
-        kv(g, tr("fund.fee_entry"), percent(sel.entryBps()) + " / " + percent(sel.exitBps()), RX0, RX1, 125, Ui.INK);
-        kv(g, tr("fund.fee_manage"), percent(sel.manageBps()) + " / " + percent(sel.perfBps()), RX0, RX1, 136, Ui.INK);
+        kv(g, tr("fund.fee_entry"), percent(sel.entryBps()) + " / " + percent(sel.exitBps()), RX0, RX1, 119, Ui.INK);
+        kv(g, tr("fund.fee_manage"), percent(sel.manageBps()) + " / " + percent(sel.perfBps()), RX0, RX1, 130, Ui.INK);
         FundType kind = FundType.values()[sel.type()];
-        if (kind == FundType.BOND || kind == FundType.MIXED) kv(g, tr("fund.lent"), percent(sel.assets() <= 0 ? 0 : Math.min(10_000, sel.lent() * 10_000 / sel.assets())), RX0, RX1, 158, Ui.INK);
-        kv(g, tr("fund.mine"), money(sel.value()), RX0, RX1, 147, sel.value() > 0 ? Ui.STAMP : Ui.INK);
+        if (kind == FundType.BOND || kind == FundType.MIXED) kv(g, tr("fund.lent"), percent(sel.assets() <= 0 ? 0 : Math.min(10_000, sel.lent() * 10_000 / sel.assets())), RX0, RX1, 152, Ui.INK);
+        kv(g, tr("fund.mine"), money(sel.value()), RX0, RX1, 141, sel.value() > 0 ? Ui.STAMP : Ui.INK);
         Ui.label(g, font, tr("fund.amount"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
     }
 
@@ -972,8 +972,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         }
         Ui.label(g, font, tr("manage.settings_broker"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, tr("desk"), RX0, Ui.RTOP + 10, RW, Ui.INK);
-        Ui.label(g, font, tr("desk.fee", percent(d.feeBps()), percent(EmissionDesk.FEE_MIN), percent(EmissionDesk.FEE_MAX)), RX0, 47, RW, Ui.INK_SOFT);
-        Ui.label(g, font, tr("desk.worst"), RX0, 80, RW, Ui.INK_SOFT);
+        Ui.label(g, font, tr("desk.fee", percent(d.feeBps()), percent(EmissionDesk.FEE_MIN), percent(EmissionDesk.FEE_MAX)), RX0, 50, RW, Ui.INK_SOFT);
+        Ui.label(g, font, tr("desk.worst"), RX0, 82, RW, Ui.INK_SOFT);
         Ui.rule(g, RX0, RX1, 112);
         kv(g, tr("desk.name"), percent(d.name() * 100L), RX0, RX1, 117, d.name() >= v.cityDeskName ? Ui.GREEN : Ui.INK);
         kv(g, tr("desk.city", percent(v.cityDeskBps)), percent(v.cityDeskName * 100L), RX0, RX1, 128, Ui.INK_SOFT);
