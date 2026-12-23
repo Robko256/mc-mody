@@ -18,8 +18,16 @@ SECTIONS = [
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "Nové bloky a predmety", ["block/", "inventory"]),
 ]
+# Míľnik C3 (scéna praca) má vlastné poradie snímok.
+WORK = [
+    ("praca", "Práca vonku", ["svet/pole", "svet/vinic", "svet/pastvina", "svet/les", "svet/lesovna", "svet/krcma"]),
+    ("vnutri", "Vnútri budov", ["vnutri/"]),
+    ("obrazovky", "Obrazovky", ["gui/"]),
+    ("bloky", "Nové bloky a predmety", ["block/", "inventory"]),
+]
 FOCUS = [("trade", "Obchodné"), ("finance", "Finančné"), ("university", "Univerzitné"), ("harbor", "Námorné"), ("craft", "Remeselné"), ("industry", "Výrobné")]
-KINDS = [("house", "Malý dom"), ("large_house", "Rodinný dom"), ("builder", "Stavebný úrad"), ("warehouse", "Sklad"), ("town_hall", "Radnica")]
+KINDS = [("house", "Malý dom"), ("large_house", "Rodinný dom"), ("builder", "Stavebný úrad"), ("warehouse", "Sklad"), ("town_hall", "Radnica"),
+         ("farm", "Statok"), ("forester", "Lesovňa"), ("kitchen", "Kuchyňa"), ("brewery", "Pivovar"), ("tavern", "Krčma")]
 STYLE = """
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b1512);--ink:light-dark(#241a14,#f4ebe0);--mute:light-dark(#6d5c50,#b9a898);--roof:#a5301f;--line:light-dark(#e4d9cc,#3a2e27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -64,17 +72,18 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    for sid, head, prefixes in SECTIONS:
+    sections = WORK if "svet/pole" in shots else SECTIONS
+    for sid, head, prefixes in sections:
         names = [n for p in prefixes for n in shots if n == p or p.endswith("/") and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
     built = {s["name"]: s for s in load(houses)["shots"]}
-    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS) + "</div>" for f, fn in FOCUS)
-    parts.insert(2, f'<section id="katalog"><h2>Katalóg: 6 zameraní, 30 stavieb</h2>{rows}</section>')
+    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS)
+    parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg: 6 zameraní, {len(built)} stavieb</h2>{rows}</section>')
     hero = figure(town, shots["svet/mesto"])
-    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [("postup", "Postup"), ("mesto", "Mesto"), ("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")])
+    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")])
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>
-<meta name="claude:search" content="Náhľad míľnika modu pre Minecraft so skutočnými snímkami z hry: stavitelia stavajú dom zo skladu, plán stavby v krajine, katalóg 30 stavieb pre 6 zameraní miest, obrazovky a nové bloky.">
+<meta name="claude:search" content="Náhľad míľnika modu pre Minecraft so skutočnými snímkami z hry: {html.escape(summary)}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@700&display=swap" rel="stylesheet">
 <style>{STYLE}</style></head><body>
 <header><div><h1>{html.escape(title)}</h1><p>{html.escape(summary)}</p></div></header>

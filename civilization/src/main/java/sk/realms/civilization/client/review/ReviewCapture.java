@@ -396,7 +396,7 @@ public final class ReviewCapture {
             for (Material m : Material.values()) sklad(s, m.item(), 20_000);
         });
         String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern", "trade_brewery", "trade_forester", "trade_large_house"};
-        BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-14, -60, -14), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(8, -60, 20), new BlockPos(-36, -60, 22)};
+        BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-34, -60, -8), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(8, -60, 20), new BlockPos(-36, -60, 22)};
         Direction[] sides = {Direction.EAST, Direction.SOUTH, Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH, Direction.NORTH};
         for (int i = 0; i < plans.length; i++) {
             order(plans[i], pins[i], sides[i]);
@@ -434,15 +434,14 @@ public final class ReviewCapture {
             pozemok(srv, ZoneUse.GRAPE).growth = 71_000;
             pozemok(srv, ZoneUse.WHEAT).growth = pozemok(srv, ZoneUse.WHEAT).full(115) - 20 * 20;
             Settlement s = osada(srv);
-            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(4), 1);
-            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(11), 1);
-            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(23), 1);
+            var rng = new java.util.Random(20261223);
+            for (int i = 0; i < 4; i++) CivilizationService.addGuest(srv.overworld(), s, rng, 1);
             s.setMigration(MigrationMode.REGULATED);
         });
         work(60, 3000);
         waitTicks(40);
         command("gamemode spectator @a");
-        look(new Vec3(-24, -30, 54), new Vec3(6, -58, 2));
+        look(new Vec3(50, -30, -46), new Vec3(4, -60, 6));
         waitTicks(160);
         shot("svet/mesto", "Osada s prácou: sklad, kuchyňa, krčma, statok s poľami, pastvina, les, pivovar a lesovňa", "world", null, null);
         look(new Vec3(17, -53, 9), new Vec3(29, -60, -4));
@@ -454,15 +453,17 @@ public final class ReviewCapture {
         look(new Vec3(15, -55, 22), new Vec3(26, -60, 13));
         waitTicks(60);
         shot("svet/pastvina", "Pastvina: bez kŕmidla sa nehospodári, stádo žerie pšenicu zo skladu", "world", null, null);
-        look(new Vec3(13, -52, 41), new Vec3(30, -58, 31));
+        look(new Vec3(12, -45, 50), new Vec3(30, -58, 31));
         waitTicks(160);
         shot("svet/les", "Les: lesníci rúbu len vzrastené stromy a hneď sadia nové", "world", null, null);
         look(new Vec3(16, -53, 4), new Vec3(6, -57, -18));
         waitTicks(100);
-        shot("svet/krcma", "Krčma, vľavo kuchyňa a vpravo statok", "world", null, null);
+        shot("svet/krcma", "Krčma pri hlavnej ceste", "world", null, null);
         inside("trade_kitchen", CivContent.STOVE.get(), "kuchyna", "Kuchyňa zvnútra: pec");
         inside("trade_brewery", CivContent.BREW_VAT.get(), "pivovar", "Pivovar zvnútra: kvasné sudy");
-        inside("trade_forester", CivContent.SAWHORSE.get(), "lesovna", "Lesovňa zvnútra");
+        look(new Vec3(17, -56, 14), new Vec3(8, -59, 25));
+        waitTicks(60);
+        shot("svet/lesovna", "Lesovňa s kozou na pílenie", "world", null, null);
         inside("trade_farm", CivContent.GRANARY.get(), "statok", "Statok zvnútra: sýpka");
 
         command("gamemode creative @a");
@@ -498,9 +499,7 @@ public final class ReviewCapture {
 
         command("time set 11000", "gamemode spectator @a");
         waitTicks(100);
-        inside("trade_tavern", CivContent.TAP.get(), "krcma", "Krčma večer: pohár dvíha na druhý deň výkon");
-        waitTicks(200);
-        shot("vnutri/krcma_vecer", "Krčma večer o chvíľu neskôr", "world", null, null);
+        inside("trade_tavern", CivContent.TAP.get(), "krcma", "Krčma zvnútra: výčap");
         command("time set 3000");
     }
 
@@ -566,10 +565,10 @@ public final class ReviewCapture {
                 Vec3 dir = d.getUnitVec3().add(d.getClockWise().getUnitVec3().scale(side)).normalize();
                 Vec3 far = null;
                 for (double r = 1; r < 6; r += .25) {
-                    Vec3 p = target.add(dir.scale(r)).add(0, .9, 0);
+                    Vec3 p = target.add(dir.scale(r)).add(0, 1.35, 0);
                     BlockPos q = BlockPos.containing(p);
                     if (!srv.overworld().getBlockState(q).getCollisionShape(srv.overworld(), q).isEmpty()) break;
-                    far = target.add(dir.scale(r - .3)).add(0, .9, 0);
+                    far = target.add(dir.scale(r - .3)).add(0, 1.35, 0);
                 }
                 if (far != null && far.distanceTo(target) > best.distanceTo(target)) best = far;
             }

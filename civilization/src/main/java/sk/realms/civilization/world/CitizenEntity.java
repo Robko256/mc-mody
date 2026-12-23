@@ -1,8 +1,11 @@
 package sk.realms.civilization.world;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -25,6 +28,7 @@ import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +40,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Job;
@@ -355,7 +361,8 @@ public class CitizenEntity extends PathfinderMob {
         private final CitizenEntity mob;
         private int ticks, stuck;
         private long shown;
-        private BlockPos target;
+        /** {@code post} je pult či políčko, {@code target} miesto, kde pri ňom stojí. */
+        private BlockPos target, post, stood;
         private Site work;
 
         DutyGoal(CitizenEntity mob) {
@@ -373,9 +380,26 @@ public class CitizenEntity extends PathfinderMob {
             Settlement s = state.settlement(c.settlement());
             if (s == null) return false;
             int clock = WorkService.clock(level);
-            target = CivilizationService.placeFor(state, s, c, false, clock);
+            BlockPos now = CivilizationService.placeFor(state, s, c, false, clock);
+            if (now != null && (!now.equals(post) || stood == null)) stood = stand(level, now);
+            post = now;
+            target = now == null ? null : stood;
             if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
             return target != null;
+        }
+
+        /** Pri pulte sa ľudia rozostúpia po miestnosti, nestoja všetci na jednom mieste. Mimo pultu ostáva miesto, ako je. */
+        private BlockPos stand(ServerLevel level, BlockPos at) {
+            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return at;
+            List<BlockPos> free = new ArrayList<>();
+            Vec3 from = Vec3.atBottomCenterOf(at).add(0, 1.4, 0);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 0, 3))) {
+                if (!level.getBlockState(p).getCollisionShape(level, p).isEmpty() || !level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) continue;
+                if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+                Vec3 to = Vec3.atBottomCenterOf(p).add(0, 1.4, 0);
+                if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS) free.add(p.immutable());
+            }
+            return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
         }
 
         @Override
@@ -397,8 +421,9 @@ public class CitizenEntity extends PathfinderMob {
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
             if (d < 9) {
                 stuck = 0;
-                if (d < 5) mob.getNavigation().stop();
-                mob.getLookControl().setLookAt(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
+                if (d < 0.6 || d < 5 && target.equals(post)) mob.getNavigation().stop();
+                else if (mob.getNavigation().isDone() && ticks % 40 == 0) mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.65);
+                mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
             } else {
                 stuck++;
                 if (mob.getNavigation().isDone() && ticks % 10 == 0 || ticks % 60 == 0) {

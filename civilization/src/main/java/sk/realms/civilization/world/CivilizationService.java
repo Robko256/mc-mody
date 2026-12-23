@@ -463,7 +463,7 @@ public final class CivilizationService {
     static BlockPos workSpot(Site x, Citizen c) {
         List<BlockPos> spots = x.workplace().spots;
         int i = Math.max(0, x.workplace().staff.indexOf(c));
-        if (!spots.isEmpty()) return spots.get(Math.min(spots.size() - 1, i));
+        if (!spots.isEmpty()) return spots.get(Math.min(spots.size() - 1, i * 4)); // každý na inom mieste radu
         if (!x.workplace().zones.isEmpty()) {
             var z = x.workplace().zones.get(i % x.workplace().zones.size());
             return z.center(x.origin().getY());
@@ -535,7 +535,7 @@ public final class CivilizationService {
         eat(s, citizens, per, day);
         WorkService.newDay(state, s);
         leave(level, s, citizens);
-        Random rng = new Random(s.id().getMostSignificantBits() ^ day * 31L);
+        Random rng = new Random(s.id().getMostSignificantBits() ^ day * 0x9E3779B97F4A7C15L);
         int population = s.citizens().size();
         long food = food(s);
         List<String> came = new ArrayList<>();

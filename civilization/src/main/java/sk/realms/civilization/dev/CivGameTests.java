@@ -445,7 +445,11 @@ public final class CivGameTests {
 
     /** Pri stavbe ani búraní nesmie nič vypadnúť, inak by sa suroviny množili. */
     private static void drops(ServerLevel level, BlockPos center, String what, List<String> bad) {
-        var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(center).inflate(20, 40, 20));
+        // Veci zo susedných testov (iné bloky Economy než mestské) sem môžu priletieť, k stavbe nepatria.
+        var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(center).inflate(20, 40, 20), e -> {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem());
+            return !id.getNamespace().equals("realms_economy") || id.getPath().startsWith("city_");
+        });
         if (!items.isEmpty()) bad.add(what + " vypadlo " + items.stream().map(e -> e.getItem() + "@" + e.blockPosition().subtract(center).toShortString()).limit(6).toList());
         items.forEach(net.minecraft.world.entity.Entity::discard);
     }

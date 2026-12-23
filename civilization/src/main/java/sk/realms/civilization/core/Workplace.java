@@ -69,7 +69,7 @@ public final class Workplace {
 
     public void spot(BlockPos p, long time) {
         spots.addFirst(p);
-        while (spots.size() > 6) spots.removeLast();
+        while (spots.size() > 24) spots.removeLast();
         worked = time;
     }
 }
