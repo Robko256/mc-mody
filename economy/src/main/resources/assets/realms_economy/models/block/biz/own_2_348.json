@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/cop_roof2","particle":"realms_economy:block/biz/cop_roof2"},"elements":[{"from":[-16,0,15],"to":[-2,2,16],"faces":{"east":{"uv":[0,14,1,16],"texture":"#t0"},"north":{"uv":[2,14,16,16],"texture":"#t0"},"up":{"uv":[0,15,14,16],"texture":"#t0"}}}]}

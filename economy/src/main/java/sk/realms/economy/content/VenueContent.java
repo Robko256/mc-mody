@@ -2,6 +2,8 @@ package sk.realms.economy.content;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.MapColor;
@@ -9,6 +11,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.RealmsEconomy;
@@ -23,6 +26,12 @@ public final class VenueContent {
     public static final DeferredBlock<LiftBlock> LIFT = BLOCKS.registerBlock("lift", LiftBlock::new,
             p -> p.mapColor(MapColor.METAL).strength(3F, 6F).sound(SoundType.COPPER).lightLevel(s -> 10).requiresCorrectToolForDrops());
     public static final DeferredItem<BlockItem> LIFT_ITEM = ITEMS.registerSimpleBlockItem(LIFT);
+
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RealmsEconomy.MODID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<VenueOrder>> ORDER = COMPONENTS.registerComponentType("venue_order",
+            b -> b.persistent(VenueOrder.CODEC).networkSynchronized(VenueOrder.STREAM_CODEC));
+    /** Dáva ho len register firiem majiteľovi firmy; nemá recept ani miesto v kreatívnej záložke. */
+    public static final DeferredItem<VenuePlanItem> PLAN = ITEMS.registerItem("venue_plan", VenuePlanItem::new, p -> p.stacksTo(1));
 
     static {
         for (VenueParts.Entry e : VenueParts.all().values()) {
@@ -46,6 +55,7 @@ public final class VenueContent {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        COMPONENTS.register(modBus);
         LiftBlock.register(NeoForge.EVENT_BUS);
     }
 }

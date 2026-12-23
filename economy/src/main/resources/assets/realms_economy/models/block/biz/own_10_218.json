@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/burg","particle":"realms_economy:block/biz/burg"},"elements":[{"from":[0,2,0],"to":[1,13,13],"faces":{"down":{"uv":[0,3,1,16],"texture":"#t0"},"east":{"uv":[3,3,16,14],"texture":"#t0"},"south":{"uv":[0,3,1,14],"texture":"#t0"},"up":{"uv":[0,0,1,13],"texture":"#t0"}}}]}

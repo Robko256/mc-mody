@@ -59,6 +59,7 @@ public final class RealmsEconomy {
         sk.realms.economy.world.PowerService.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PlayerEvents.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.CentralBankEvents.register(NeoForge.EVENT_BUS);
+        sk.realms.economy.world.VenueEvents.register(NeoForge.EVENT_BUS);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);

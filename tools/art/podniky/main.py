@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Návrhy stavieb pre podniky hráča. Použitie: python3 tools/art/podniky/main.py <priečinok> [stavba …] (bez mien všetky, súbežne)."""
+"""Návrhy stavieb pre podniky hráča. Použitie: python3 tools/art/podniky/main.py <priečinok> [stavba …] (bez mien všetky, súbežne).
+S `--mod` zapíše podklad plánov do hry, ktorý spracuje `plany.py`."""
 import json, subprocess, sys, time
 from pathlib import Path
-import lib, interier, proto, banka, banka_nove, poistovna, poistovna_nove, investicna, investicna_nove, moderne
+import lib, interier, plany, proto, banka, banka_nove, poistovna, poistovna_nove, investicna, investicna_nove, moderne
 
 out = Path(sys.argv[1])
-names = sys.argv[2:] or list(lib.VENUES)
+names = [a for a in sys.argv[2:] if a != "--mod"] or list(lib.VENUES)
 if len(names) > 1:
     todo, run, bad = list(names), [], 0
     while todo or run:
-        while todo and len(run) < 3: run.append((todo[0], subprocess.Popen([sys.executable, __file__, str(out), todo.pop(0)])))
+        while todo and len(run) < 3: run.append((todo[0], subprocess.Popen([sys.executable, __file__, str(out), todo.pop(0), *(["--mod"] if lib.MOD_PLAN else [])])))
         time.sleep(.1)
         for n, p in [r for r in run if r[1].poll() is not None]:
             bad |= p.returncode
@@ -49,12 +50,17 @@ lib.bloky.finish()
 added = interier.autolight()
 check = interier.audit(v.get("start") or (0, 1, 12))
 holes = [c for c in lib.sada.roofs if not lib.is_roof(c) and (lib.kit.blocks.get(c, lib.AIR) == lib.AIR or not lib.kit._full(lib.kit.blocks[c]))]
-lib.meadow()
-cells, models, dropped = proto.export(out / names[0], v["name"])
+if lib.MOD_PLAN: cells, models, dropped = plany.collect(out / names[0])
+else:
+    lib.meadow()
+    cells, models, dropped = proto.export(out / names[0], v["name"])
 solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]
 xs, ys, zs = zip(*[k for k in solid if k[1] >= 0])
+lot = [min(xs), min(zs), max(xs), max(zs)]
 meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "price": round((sum(price(lib.kit.blocks[k]) for k in solid) + cells * 6) / 1000) * 1000, "height": max(max(ys), max((b[4] / 16 for b in lib.kit.boxes), default=0), max((c[1] + 1 for c in lib.sada.items), default=0))}
 meta["audit"] = check | {"added": added, "shapes": models}
+meta["lot"] = lot
+meta["parts"] = {k: n for k, (p, *_) in PARTS.items() if (n := sum(f":{k}[" in s for s in lib.kit.blocks.values()) // p)}
 meta["blocks"] = functional(lib.kit.blocks.values())
 (out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
 print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, sada", len(lib.sada.items), "blokov, zahodené", dropped, "výška", round(meta["height"]), "rozsah", min(xs), max(xs), min(zs), max(zs))

@@ -78,6 +78,10 @@ def text(t, s=1):
     return glyph(im.resize((w * s, 10 * s), Image.NEAREST))
 
 
+NAMES = ("BANKA", "POISŤOVŇA", "INVESTÍCIE", "KLUB", "KRYTIE")  # hlavná tabuľa, v hre meno firmy hráča
+MOD_PLAN = "--mod" in sys.argv
+
+
 def sign(f, W, t, s=1, y=0, tex="gold_lit", back="blue_dark", z=16):
     """Tabuľa s nápisom stredom na W px; vo hre tu bude meno firmy hráča."""
     im = text(t, s)
@@ -85,7 +89,11 @@ def sign(f, W, t, s=1, y=0, tex="gold_lit", back="blue_dark", z=16):
     f.box(0, y, z, W, y + H, z + 1.6, back)
     for a, b in ((-1.5, y - 1.5), (-1.5, y + H)): f.box(a, b, z, W + 1.5, b + 1.5, z + 3, "gold")
     for a in (-1.5, W): f.box(a, y, z, a + 1.5, y + H, z + 3, "gold")
-    f.relief(im, (W - im.size[0]) / 2, y + H - 2, z + 1.6, z + 2.8, tex)
+    if t in NAMES and MOD_PLAN:                          # v hre je tu meno firmy: text_display presne pred doskou
+        b = kit.boxes[-5]
+        side = {"e": "w", "w": "e"}.get(f.f, f.f) if kit._mirror else f.f
+        kit.entities.append("SIGN " + " ".join(f"{v / 16:.4f}" for v in b[:6]) + f" {side}")
+    else: f.relief(im, (W - im.size[0]) / 2, y + H - 2, z + 1.6, z + 2.8, tex)
     return H
 
 
