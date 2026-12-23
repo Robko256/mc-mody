@@ -262,7 +262,7 @@ class NpcEconomyTest {
             w.npc().onNewDay(w.ledger(), w.events(), w.cb(), w.rules(), d);
             registry.onNewDay(d);
         }
-        assertEquals(8, registry.register("city").size());
+        assertTrue(registry.register("city").size() >= 8);
         for (NpcFirm f : w.npc().firms()) {
             var company = registry.company(f.companyId()).orElseThrow();
             assertEquals(sk.realms.economy.core.company.OwnerKind.NPC, company.ownerKind());

@@ -97,7 +97,9 @@ Výnosy investícií (dlhodobé, vyspelé trhy):
 
 Mesto v hre je nastavené ako **silná ekonomika** (nízka inflácia, lacný úver, fungujúca burza). Všetky čísla sú v configu, takže neskôr (Governance) sa dá z mesta urobiť „Luxembursko alebo Rumunsko“.
 
-## 3. Výsledky po druhom kole (12 seedov × 2 herné roky)
+## 3. Výsledky po druhom kole (12 seedov × 2 roky po 364 dní)
+
+Pozor: od tretieho kola má herný rok 56 dní a platia čísla z `39-bezny-zivot-a-kalendar.md`.
 | Čo | Prvé kolo | Druhé kolo | Skutočný svet |
 |---|---|---|---|
 | Akcia zdravej firmy | +3,5 % (−23 až +44) | **+15,6 %** (−27 až +44), 24 % rokov v strate | jednotlivé akcie okolo 10 % |

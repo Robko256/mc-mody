@@ -60,7 +60,7 @@ public final class BurzaConfig {
         LISTED_WAGE = b.comment("Najvyššia denná mzda hráča vo firme na burze v eurách.").defineInRange("max_player_wage", d.listedMaxWage(), 1L, 1_000_000L);
         b.pop();
         b.comment("Fondy").push("funds");
-        RATE_DAYS = b.comment("Sadzba centrálnej banky (a prirážky dlhopisov a nájmov) je výnos fondu za toľkoto herných dní (364 = sadzba je ročný výnos). Viac dní = nižšie výnosy.").defineInRange("rate_days", d.rateDays(), 1, 365);
+        RATE_DAYS = b.comment("Dĺžka herného roka v dňoch (56 = 8 týždňov, asi 19 hodín hrania). Na toľkoto dní sa rátajú všetky ročné výnosy, poplatky za správu a ročné pásmo cien akcií.").defineInRange("rate_days", d.rateDays(), 1, 365);
         NPC_INVEST = b.comment("Ako veľmi domácnosti investujú cez fondy a maklérov (10 000 = bežne, 0 = vôbec).").defineInRange("npc_invest_bps", d.npcInvestBps(), 0, 15_000);
         b.pop();
         b.comment("Makléri").push("brokers");

@@ -24,7 +24,7 @@ public final class NpcRules {
             {150, 0, 100, 200},
             {220, 0, 200, 300}};
     /** Koľko z úspor denne minie povaha navyše na remeslá a služby (bázické body). */
-    public int[] wealthSpendBps = {40, 100, 70, 160};
+    public int[] wealthSpendBps = {70, 170, 120, 280};
     /** Rezerva domácnosti v týždenných mzdách; až úspory nad ňu sa míňajú navyše. */
     public int reserveWeeks = 2;
     /** Násobok potreby remesiel a služieb podľa povahy. */

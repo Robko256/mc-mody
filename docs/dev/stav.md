@@ -9,7 +9,9 @@
 
 **Druhé kolo (23.12. popoludní):** rešerš 45 ekonomík a nové nastavenie v `docs/economy/38-resers-ekonomik.md`: automatické reinvestovanie fondov, bane dodávajú aj stavbám, domácnosti míňajú úspory nad rezervu, veľkoobchod pre predajne, nájom z tržby. JUnit 186, GameTesty 53.
 
-**Ďalší krok:** potvrdenie zakladateľa, potom nasadenie (JAR, zlúčenie podľa jeho pokynu).
+**Tretie kolo (23.12.):** zakladateľ potvrdil výsledky druhého kola. Herný rok = 56 dní (8 týždňov) ako jedna hodnota `rate_days`, simulácia finančných firiem hráča, súpis cien a intervalov: `docs/economy/39-bezny-zivot-a-kalendar.md`. JUnit 187, GameTesty 53.
+
+**Ďalší krok:** rozhodnutie zakladateľa o imaní banky a návrhoch v docs 39 (bod 5), ročné sadzby na obrazovkách, rozdelenie bohatstva domácností.
 
 ## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).

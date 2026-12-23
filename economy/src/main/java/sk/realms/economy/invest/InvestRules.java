@@ -13,7 +13,7 @@ package sk.realms.economy.invest;
  * @param listingReports     koľko týždenných výkazov treba a
  * @param listingProfitable  koľko z nich musí byť ziskových
  * @param listingMinFloatBps najmenej toľko akcií ide do predaja
- * @param rateDays           sadzba CB je výnos za toľkoto herných dní
+ * @param rateDays           dĺžka herného roka v dňoch (56 = 8 týždňov); všetky ročné výnosy, poplatky a pásma sa rátajú na toľkoto dní
  * @param cityBrokerBps      poplatok Mestskej investičnej za pokyn z maklérskej knihy
  * @param listedMaxWage      najvyššia denná mzda hráča vo firme na burze (inak by ňou majiteľ obchádzal dividendu)
  * @param npcInvestBps       ako veľmi domácnosti investujú (10 000 = bežne, 0 = vôbec)
@@ -38,18 +38,23 @@ public record InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps
                           int yearsStable, int yearsGrowth, int yearsSpeculative, int profitWeeks, int swingPct,
                           int yearMinPct, int yearMaxPct, int worldDriftBps, int playerFirmWeeks, int startPct,
                           int growthBps, int rentBps, int realSectorPct, boolean reinvest) {
-    public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 364, 100, 10_000, 800);
+    public static final InvestRules DEFAULTS = new InvestRules(100, 800, 170, 3_000, 10_000, 50_000, 4, 3, 500, 56, 100, 10_000, 800);
 
     /** Staršie volanie bez čísel ocenenia: predvolené hodnoty. */
     public InvestRules(int spreadBps, int eventChanceBps, int crisisChanceBps, int marketHoldBps, long listingFee,
                        long listingMinCapital, int listingReports, int listingProfitable, int listingMinFloatBps,
                        int rateDays, int cityBrokerBps, int npcInvestBps, long listedMaxWage) {
         this(spreadBps, eventChanceBps, crisisChanceBps, marketHoldBps, listingFee, listingMinCapital, listingReports, listingProfitable,
-                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 100, 500, 30, true);
+                listingMinFloatBps, rateDays, cityBrokerBps, npcInvestBps, listedMaxWage, 16, 22, 28, 8, 100, -25, 40, 600, 12, 45, 300, 500, 30, true);
+    }
+
+    /** Herný rok v týždňoch (predvolene 8). */
+    public int weeks() {
+        return Math.max(1, rateDays / 7);
     }
 
     /** Koľko týždenných ziskov stojí firma podľa typu (stabilná, rastová, špekulatívna). */
     public double multiple(int style) {
-        return 52.0 * switch (style) { case 0 -> yearsStable; case 1 -> yearsGrowth; default -> yearsSpeculative; };
+        return weeks() * switch (style) { case 0 -> yearsStable; case 1 -> yearsGrowth; default -> yearsSpeculative; };
     }
 }

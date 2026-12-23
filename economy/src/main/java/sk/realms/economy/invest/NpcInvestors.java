@@ -93,7 +93,7 @@ final class NpcInvestors {
     static double score(InvestMarket market, Fund f, Temperament temperament) {
         Fund city = market.funds.get("city_" + f.type.key());
         double own = past(f);
-        double peer = city == null || city == f ? own : past(city) + (city.manageBps - f.manageBps) * 28.0 / InvestMarket.MANAGE_DAYS;
+        double peer = city == null || city == f ? own : past(city) + (city.manageBps - f.manageBps) * 28.0 / market.yearDays;
         double known = Math.min(1, f.history.size() / 28.0);
         double r = Math.max(-500, Math.min(500, known * own + (1 - known) * peer));
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;

@@ -27,8 +27,10 @@ import sk.realms.economy.invest.Listing;
  */
 class BalanceSimTest {
     static final long START = 200_000;
-    static final int YEAR = 364;
-    static final int YEARS = 2;
+    static final int YEAR = 56;
+    /** Predajne sa merajú dlhšie (meno sa buduje týždne) a prepočítajú na herný rok. */
+    static final int SHOP_DAYS = 364;
+    static final int YEARS = 6;
     static final int WARMUP = 29;
     static final String BREAD = "minecraft:bread";
     static final int SEEDS = Integer.getInteger("balance.seeds", 12);
@@ -230,7 +232,7 @@ class BalanceSimTest {
             List<String> bad = new ArrayList<>();
             long sold = 0, revenue = 0;
             long supply0 = w.moneySupply() - START, house0 = households(w);
-            for (int d = 0; d < YEAR; d++) {
+            for (int d = 0; d < SHOP_DAYS; d++) {
                 ShopBook.Line l = shop.line(item);
                 if (l != null) {
                     if (ownGoods) l.stock = 400;
@@ -242,12 +244,12 @@ class BalanceSimTest {
                 if (bad.isEmpty()) bad.addAll(w.violations());
             }
             assertTrue(bad.isEmpty(), bad.toString());
-            double r = (w.wealth(p) - start) * 100.0 / capital;
+            double r = (w.wealth(p) - start) * 100.0 / capital * YEAR / SHOP_DAYS;
             if (seed == 1 && key != null && ownGoods) macro.append(String.format("[pem] " + item.substring(10) + " %s pri cene %d %%: peniaze mesta bez hráča %,d → %,d, domácnosti %,d → %,d, zisk hráča %+,d, firmy %d%n", setup.name(), Math.round(mult * 100),
                     supply0, w.moneySupply() - w.wealth(p), house0, households(w), w.wealth(p) - start, w.npc.firms().stream().filter(f -> f.active()).count()));
             if (r > best) {
                 best = r;
-                bestLine = String.format("cena %d %% bežnej, denne %d ks a tržba %d €, meno %.2f, zisk za rok %+,d €", Math.round(mult * 100), sold / YEAR, revenue / YEAR, shop.name, w.wealth(p) - start);
+                bestLine = String.format("cena %d %% bežnej, denne %d ks a tržba %d €, meno %.2f, zisk za rok %+,d €", Math.round(mult * 100), sold / SHOP_DAYS, revenue / SHOP_DAYS, shop.name, (w.wealth(p) - start) * YEAR / SHOP_DAYS);
             }
         }
         if (key != null) add(key, best);
@@ -293,8 +295,8 @@ class BalanceSimTest {
         for (long seed = 1; seed <= Math.min(3, SEEDS); seed++) {
             AuditWorld w = new AuditWorld(seed);
             w.invest.seed = seed * 7_919 + 13;
-            for (int d = 0; d <= 4 * YEAR; d++) {
-                if (d == 28 || d > 0 && d % YEAR == 0) {
+            for (int d = 0; d <= 26 * YEAR; d++) {
+                if (d == 28 || d > 0 && d % (13 * YEAR) == 0) {
                     Map<String, Long> by = new java.util.TreeMap<>();
                     for (var a : w.ledger().accounts()) {
                         if (a.balance() == 0 || a.mayGoNegative()) continue;
@@ -304,7 +306,7 @@ class BalanceSimTest {
                     out.append(String.format("[dlh] seed %d deň %4d: peniaze %,d, domácnosti s fondmi %,d, košík %d %%, firmy %d, sadzba %d | %s%n", seed, d, w.moneySupply(), households(w), basket(w),
                             w.npc.firms().stream().filter(f -> f.active()).count(), w.state.centralBank().baseRateBps(), by));
                 }
-                if (seed == 1 && (d == 28 || d == 4 * YEAR)) out.append("[tok] deň " + d + w.flowReport().replace("\n", "\n[tok]")).append('\n');
+                if (seed == 1 && (d == 28 || d == 26 * YEAR)) out.append("[tok] deň " + d + w.flowReport().replace("\n", "\n[tok]")).append('\n');
                 w.nextDay();
             }
             assertTrue(w.violations().isEmpty(), w.violations().toString());
