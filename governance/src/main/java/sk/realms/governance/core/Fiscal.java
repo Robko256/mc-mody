@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import sk.realms.economy.api.CompanyApi;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.PriceLevel;
 import sk.realms.economy.core.Transaction;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.Company;
@@ -35,8 +36,8 @@ public final class Fiscal {
     public static final int BAILIFF_DAYS = 7, BAILIFF_FEE = 10, BAN_AFTER = 14, BAN_DAYS = 28;
     /** Firma NPC nikdy nezaplatí naraz viac než tento podiel svojich peňazí, inak by ju daň zabila za deň. */
     private static final int FIRM_LIMIT = 50;
-    /** Hodnota pozemku na zdanenie za 7 dní v €: firma, jej zamestnanec, domácnosť strednej triedy a bohatá domácnosť. */
-    private static final int LAND_FIRM = 30, LAND_WORKER = 5, LAND_MIDDLE = 3, LAND_RICH = 12;
+    /** Hodnota pozemku na zdanenie za 7 dní v € pri základnej mzde 240 €: firma, jej zamestnanec, domácnosť strednej triedy a bohatá domácnosť. */
+    private static final int LAND_FIRM = 200, LAND_WORKER = 30, LAND_MIDDLE = 40, LAND_RICH = 200;
     private static final Set<TxType> INCOME = EnumSet.of(TxType.WAGE, TxType.MANAGER_PAY, TxType.DIVIDEND, TxType.INTEREST, TxType.COMPANY_WITHDRAWAL),
             SALES = EnumSet.of(TxType.NPC_SALES, TxType.SHOP_SALE, TxType.MARKET_TRADE, TxType.PRESS_SALE, TxType.CARD_PAYMENT, TxType.FOREIGN_TRADE);
 
@@ -180,13 +181,13 @@ public final class Fiscal {
             int land = s.tax(Tax.LAND) * s.constitution.model.land / 100;
             for (HouseholdGroup g : groups.values()) {
                 int value = g.householdClass() == HouseholdClass.RICH ? LAND_RICH : g.householdClass() == HouseholdClass.MIDDLE ? LAND_MIDDLE : 0;
-                owe(due, g.accountId(), Tax.LAND, (long) value * g.households() * land);
+                owe(due, g.accountId(), Tax.LAND, PriceLevel.live(value) * g.households() * land);
             }
             for (Company c : e.companies.register(NpcEconomy.CITY)) {
                 if (!c.active()) continue;
                 NpcFirm f = firms.get(c.accountId());
                 int workers = f != null ? f.workers() : e.companies.employees(c.id()).size();
-                owe(due, c.accountId(), Tax.LAND, (long) (LAND_FIRM + LAND_WORKER * workers) * land);
+                owe(due, c.accountId(), Tax.LAND, PriceLevel.live(LAND_FIRM + LAND_WORKER * workers) * land);
             }
             s.profits.forEach((account, won) -> { if (won > 0) owe(due, account, Tax.PROFIT, won * profit(s)); });
             s.profits.clear();

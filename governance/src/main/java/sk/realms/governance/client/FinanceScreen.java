@@ -229,7 +229,7 @@ public class FinanceScreen extends StateScreen {
     private void amount(GuiGraphicsExtractor g, int y, String name, long value, long[] all, int color) {
         long max = Math.max(1, Arrays.stream(all).max().orElse(1));
         Ui.text(g, font, name, LX0, y, 84, Ui.INK_SOFT);
-        g.fill(LX0 + 88, y + 2, LX0 + 88 + (int) (40 * value / max), y + 8, color);
+        g.fill(LX0 + 88, y + 2, LX0 + 88 + (int) (32 * value / max), y + 8, color);
         Ui.boldRight(g, font, money(value), LX1, y, Ui.INK);
     }
 

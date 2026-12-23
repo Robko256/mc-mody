@@ -48,8 +48,10 @@ public final class AuditWorld {
     public CommerceState commerce = new CommerceState();
     public PowerState power = new PowerState();
     public CapitalState capital = new CapitalState();
-    public final CapitalRules capitalRules = CapitalRules.DEFAULTS;
-    public final CommerceRules commerceRules = CommerceRules.DEFAULTS;
+    /** Cenová hladina sveta pre pevné sumy (10 000 = sumy z pravidiel bez prepočtu; hra začína na 30 000). */
+    public final int level;
+    public final CapitalRules capitalRules;
+    public final CommerceRules commerceRules;
     public Random random;
     public long day;
 
@@ -58,7 +60,13 @@ public final class AuditWorld {
 
     public final List<Player> players = new ArrayList<>();
 
-    public AuditWorld(long seed) {
+    public AuditWorld(long seed) { this(seed, 10_000); }
+
+    public AuditWorld(long seed, int level) {
+        this.level = level;
+        capitalRules = CapitalRules.DEFAULTS.scaled(level);
+        commerceRules = CommerceRules.DEFAULTS.scaled(level);
+        state.companies().setRules(sk.realms.economy.core.company.CompanyRules.DEFAULTS.scaled(level));
         Tuning.clear();
         random = new Random(seed);
         attach();
@@ -76,6 +84,9 @@ public final class AuditWorld {
     }
 
     private AuditWorld(long seed, AuditWorld w) {
+        level = w.level;
+        capitalRules = w.capitalRules;
+        commerceRules = w.commerceRules;
         random = new Random(seed);
         state = trip(sk.realms.economy.world.EconomyCodecs.STATE, w.state);
         npc = trip(sk.realms.economy.world.NpcCodecs.CITY, w.npc);
@@ -84,6 +95,7 @@ public final class AuditWorld {
         commerce = trip(sk.realms.economy.world.CommerceSavedData.STATE, w.commerce);
         power = trip(sk.realms.economy.world.PowerSavedData.STATE, w.power);
         capital = trip(sk.realms.economy.world.CapitalSavedData.STATE, w.capital);
+        state.companies().setRules(w.state.companies().rules());
         day = w.day;
         players.addAll(w.players);
         attach();
@@ -92,7 +104,7 @@ public final class AuditWorld {
     private void attach() {
         npc.setRegistry(state.companies());
         state.companies().setListed(invest.listings::containsKey);
-        state.companies().setListedMaxWage(sk.realms.economy.invest.InvestRules.DEFAULTS.listedMaxWage());
+        state.companies().setListedMaxWage(sk.realms.economy.invest.InvestRules.DEFAULTS.scaled(level).listedMaxWage());
         finance.wire(state.companies());
         InvestMarket.ensureAccounts(state.ledger(), 0);
         state.ledger().addListener(tx -> {
@@ -128,15 +140,15 @@ public final class AuditWorld {
         return p;
     }
 
-    public MarketRules marketRules() { return Tuning.market(MarketRules.DEFAULTS); }
+    public MarketRules marketRules() { return Tuning.market(MarketRules.DEFAULTS.scaled(level)); }
 
     public InvestMarket.Ctx investCtx() {
-        return new InvestMarket.Ctx(ledger(), state.events(), state.companies(), npc, InvestRules.DEFAULTS, state.centralBank().baseRateBps(),
+        return new InvestMarket.Ctx(ledger(), state.events(), state.companies(), npc, InvestRules.DEFAULTS.scaled(level), state.centralBank().baseRateBps(),
                 state.market().fundInflationBps(7), day);
     }
 
     public Finance.Ctx ctx() {
-        return new Finance.Ctx(state, npc, npcRules, invest, investCtx(), marketRules(), FinanceRules.DEFAULTS, random, day);
+        return new Finance.Ctx(state, npc, npcRules, invest, investCtx(), marketRules(), FinanceRules.DEFAULTS.scaled(level), random, day);
     }
 
     public CityMarket.Ctx marketCtx() { return state.marketCtx(marketRules(), day, day * 24_000L); }
@@ -157,7 +169,7 @@ public final class AuditWorld {
         day++;
         wire();
         long t = System.nanoTime();
-        state.advanceTo(day, 7, BankRules.DEFAULTS, marketRules(), RateRules.DEFAULTS);
+        state.advanceTo(day, 7, BankRules.DEFAULTS.scaled(level), marketRules(), RateRules.DEFAULTS);
         t = lap(0, t);
         npc.onNewDay(ledger(), state.events(), state.centralBank(), npcRules, day);
         t = lap(1, t);
@@ -168,7 +180,7 @@ public final class AuditWorld {
         t = lap(3, t);
         commerce.onNewDay(ctx(), commerceRules);
         t = lap(4, t);
-        power.onNewDay(ctx(), PowerRules.DEFAULTS);
+        power.onNewDay(ctx(), PowerRules.DEFAULTS.scaled(level));
         t = lap(5, t);
         capital.onNewDay(ctx(), capitalRules);
         lap(6, t);
@@ -197,7 +209,9 @@ public final class AuditWorld {
     /** Všetko, čo hráč vlastní v peniazoch: účet, firmy, fondy, akcie v dnešnej cene. Tovar sa neráta. */
     public long wealth(Player p) {
         long sum = balance(p.account());
-        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) if (co.active()) sum += balance(co.accountId());
+        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) {
+            if (co.active()) sum += balance(co.accountId()) + sk.realms.economy.invest.BranchBook.owned(invest, co.id());
+        }
         for (var f : invest.funds.values()) sum += f.value(p.account());
         for (Listing l : invest.listings.values()) sum += invest.shares(investCtx(), l, p.account()) * l.price / 100;
         return sum;
@@ -239,6 +253,12 @@ public final class AuditWorld {
         }
         for (var f : invest.funds.values()) {
             for (var h : f.holders.entrySet()) if (h.getValue().units < 0) out.add("záporné podiely fondu " + f.id + " " + h.getKey());
+        }
+        // Čo má fond požičané, presne sedí s dlhopismi, ktoré drží.
+        for (var f : invest.funds.values()) {
+            long lent = 0;
+            for (var b : capital.bonds.bonds) if (b.status == sk.realms.economy.capital.BondBook.RUNNING) lent += b.holders.getOrDefault(f.accountId(), 0L);
+            if (lent != f.lent) out.add("požičané fondu " + f.id + ": " + f.lent + " ≠ dlhopisy " + lent);
         }
         return out;
     }

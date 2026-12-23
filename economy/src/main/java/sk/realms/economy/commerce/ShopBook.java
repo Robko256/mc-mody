@@ -41,6 +41,8 @@ public final class ShopBook {
         public int stock;
         /** Firma si sama dokupuje na trhovisku do tohto počtu kusov (0 = nie). */
         public int refill;
+        /** Kusy z veľkoobchodu: predajú sa len obyvateľom, hráč ich z pultu nevezme (inak by ich lacno predával na trhovisku). */
+        public int bulk;
         /** Včerajšok: predané kusy, bežná cena v meste a počet ľudí, ktorí tovar chceli, no nedostali. */
         public int sold;
         public long usual;
@@ -161,7 +163,7 @@ public final class ShopBook {
     public int take(Shop s, String item, int n) {
         Line l = s.line(item);
         if (l == null || n <= 0) return 0;
-        int out = Math.min(n, l.stock);
+        int out = Math.max(0, Math.min(n, l.stock - l.bulk));
         l.stock -= out;
         return out;
     }
@@ -218,7 +220,7 @@ public final class ShopBook {
         Line l = s.line(item);
         if (l == null || n <= 0) return Result.no(Refusal.AMOUNT);
         if (!active(c, s)) return Result.no(Refusal.NOT_FOUND);
-        if (l.stock < n) return Result.no(Refusal.NO_GOODS);
+        if (l.stock - l.bulk < n) return Result.no(Refusal.NO_GOODS);
         long cost = l.price * n;
         if (!c.pay(TxType.SHOP_SALE, account, Company.accountId(s.company), cost, "shop " + item + " x" + n)) return Result.no(Refusal.FUNDS);
         l.stock -= n;
@@ -242,16 +244,30 @@ public final class ShopBook {
 
     /** Zručnosť predavačov podľa mzdy: robotník, vyučený, majster. Bez zamestnancov predáva majiteľ. */
     public static double skill(NpcRules npc, CompanyRegistry companies, String company) {
-        long pay = 0;
+        double sum = 0;
         int n = 0;
         for (Employment e : companies.employees(company)) {
             if (e.accountant()) continue;
-            pay += e.dailyCost();
+            sum += skill(companies, e) * e.headcount();
             n += e.headcount();
         }
-        if (n == 0) return 0.45;
-        double wage = pay / (double) n;
-        long low = npc.wage[0], mid = npc.wage[1], high = npc.wage[2];
+        return n == 0 ? 0.45 : sum / n;
+    }
+
+    private static final double[] LEVEL_SKILL = {0.40, 0.70, 0.90, 1.0};
+
+    /**
+     * Zručnosť ľudí jedného záznamu. NPC ľudia so zvoleným stupňom: zručnosť stupňa, upravená o to, či firma platí
+     * pod bežnou mzdou mesta alebo nad ňou (lepšie platení sa viac snažia, najviac +10 %). Inak sa odhadne zo mzdy.
+     */
+    static double skill(CompanyRegistry companies, Employment e) {
+        double wage = e.dailyWage();
+        if (e.npc() && e.level() >= 0) {
+            int level = Math.min(LEVEL_SKILL.length - 1, e.level());
+            double ratio = wage / Math.max(1.0, companies.marketWage(level));
+            return Math.min(1, LEVEL_SKILL[level] * Math.max(0.5, Math.min(1.1, ratio)));
+        }
+        long low = companies.marketWage(0), mid = companies.marketWage(1), high = companies.marketWage(3);
         if (wage < low) return 0.4 * wage / low;
         if (wage < mid) return 0.4 + 0.3 * (wage - low) / Math.max(1, mid - low);
         return Math.min(1, 0.7 + 0.3 * (wage - mid) / Math.max(1, high - mid));
@@ -277,6 +293,14 @@ public final class ShopBook {
         return s.places.isEmpty() ? 0 : r.serveOwner() + r.serveWorker() * workers(companies, s.company);
     }
 
+    /** To isté so zručnosťou: lepšie platený predavač obslúži viac ľudí (robotník o niečo menej, majster o tretinu viac). */
+    public static int serves(CommerceRules r, NpcRules npc, CompanyRegistry companies, Shop s) {
+        if (s.places.isEmpty()) return 0;
+        int n = workers(companies, s.company);
+        double pace = n == 0 ? 1 : (100 - r.skillServePct() / 2.0 + r.skillServePct() * skill(npc, companies, s.company)) / 100.0;
+        return r.serveOwner() + (int) Math.round(r.serveWorker() * n * pace);
+    }
+
     private static boolean active(Finance.Ctx c, Shop s) {
         return !s.places.isEmpty() && c.companies().company(s.company).map(Company::active).orElse(false);
     }
@@ -288,8 +312,8 @@ public final class ShopBook {
         List<Storefront> out = new ArrayList<>();
         for (Shop s : shops.values()) {
             if (!active(c, s)) continue;
-            int serves = serves(r, c.companies(), s);
-            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves));
+            int serves = serves(r, c.npcRules(), c.companies(), s);
+            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves * r.serveUnit()));
             long sameSector = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
             Appeal.Traits t = traits(c.npcRules(), r, c.companies(), s);
             for (Line l : s.lines) {
@@ -298,7 +322,7 @@ public final class ShopBook {
                 if (p == null || p.sector() != sector || today.containsValue(l)) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
-                double size = serves / (double) Math.max(1, sameSector) * p.unit() / c.npcRules().productivity[sector.ordinal()];
+                double size = serves / (double) Math.max(1, sameSector) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
                 Storefront f = new Storefront(Company.accountId(s.company), t, p.unit(), l.price, l.stock, till, size);
                 today.put(f, l);
                 owners.put(f, s);
@@ -333,6 +357,7 @@ public final class ShopBook {
             Shop s = owners.get(f);
             l.sold = f.sold();
             l.stock -= f.sold();
+            l.bulk = Math.max(0, l.bulk - f.sold());
             s.soldItems += f.sold();
             s.revenue += f.sold() * f.price;
             for (int k = 0; k < 3; k++) {
@@ -359,14 +384,14 @@ public final class ShopBook {
             paySector(c, s, sectors(co.type()).getFirst(), s.materialsCost, "materials");
         }
         for (Employment e : c.companies().employees(s.company)) s.wages += e.dailyCost();
-        long rent = r.shopRent() * s.places.size();
+        long rent = r.shopRent() * s.places.size() + s.revenue * r.rentBps() / 10_000;
         long ad = r.advertCost().get(Math.min(s.advert, r.advertCost().size() - 1));
         if (c.pay(TxType.SHOP_COST, account, c.cityTreasury(), rent, "shop rent")) s.running += rent;
         boolean advertised = ad > 0 && (ads == null ? c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert") : ads.pay(c, account, ad));
         if (advertised) s.running += ad;
         double target = advertised ? s.advert / (double) (r.advertCost().size() - 1) : 0;
         s.reach += (target - s.reach) * 0.25;
-        for (Line l : s.lines) refillLine(c, s, l, account);
+        for (Line l : s.lines) refillLine(c, r, s, l, account);
 
         int wanted = s.leftStock + s.bought[0] + s.bought[1] + s.bought[2];
         double served = s.lines.stream().allMatch(l -> l.stock == 0) ? 0 : wanted == 0 ? s.stocked : 1 - s.leftStock / (double) wanted;
@@ -392,8 +417,20 @@ public final class ShopBook {
         return name + (target - name) * (target > name ? 0.05 : 0.15);
     }
 
-    private void refillLine(Finance.Ctx c, Shop s, Line l, String account) {
+    private void refillLine(Finance.Ctx c, CommerceRules r, Shop s, Line l, String account) {
         if (l.refill <= l.stock || c.marketRules().good(l.item) == null) return;
+        ShopProduct p = r.product(l.item);
+        if (p != null && r.wholesalePct() > 0 && l.usual > 0) {
+            // Veľkoobchod: tovar dodajú mestskí výrobcovia sektora, peniaze idú im (a cez mzdy späť domácnostiam).
+            long unit = Math.max(1, (l.usual * r.wholesalePct() + 99) / 100);
+            long n = Math.min(l.refill - l.stock, c.ledger().balance(account) / unit);
+            if (n <= 0) return;
+            paySector(c, s, p.sector(), n * unit, "wholesale " + l.item);
+            l.stock += (int) n;
+            l.bulk += (int) n;
+            s.refillCost += n * unit;
+            return;
+        }
         String owner = "shop:" + s.company;
         CityMarket market = c.economy().market();
         CityMarket.Result got = market.buyNow(c.economy().marketCtx(c.marketRules(), c.day(), c.time()), owner, account, l.item, l.refill - l.stock, Long.MAX_VALUE);

@@ -38,7 +38,9 @@ public enum CompanyRefusal {
     /** V predajni firmy ešte leží tovar. */
     HAS_STOCK,
     /** Firma na burze: mzda hráča je nad stropom (peniaze akcionárom patria dividendou). */
-    WAGE_CAP;
+    WAGE_CAP,
+    /** V meste nie sú voľní ľudia s týmto vzdelaním a ponúknutá mzda ich nepritiahne od iných firiem. */
+    NO_WORKERS;
 
     public String translationKey() {
         return "realms_economy.company.refusal." + name().toLowerCase(Locale.ROOT);

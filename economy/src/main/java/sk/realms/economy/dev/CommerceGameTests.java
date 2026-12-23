@@ -98,7 +98,7 @@ public final class CommerceGameTests {
 
     private static Company found(GameTestHelper helper, ServerPlayer p, String name, CompanyType type) {
         String account = EconomyService.account(p).id();
-        var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, LegalForm.SINGLE_MEMBER_LLC, OwnerKind.PLAYER, p.getUUID().toString(), account, 10_000,
+        var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, LegalForm.SINGLE_MEMBER_LLC, OwnerKind.PLAYER, p.getUUID().toString(), account, 30_000,
                 "city", "city", "commerce-gt-" + name + p.getUUID()), EconomyService.day(server(helper)), 0);
         if (r.company() == null) throw helper.assertionException("Firma " + name + " nevznikla: " + r.refusal());
         return r.company();

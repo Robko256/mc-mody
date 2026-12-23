@@ -96,8 +96,11 @@ public final class PowerGameTests {
     }
 
     private static Company found(GameTestHelper helper, ServerPlayer p, String name, CompanyType type) {
+        // Imanie a zápis sú v násobkoch mzdy mesta (trojnásobok súm, na ktoré sú testy písané); rozdiel hráč dostane navyše.
+        eco(helper).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(),
+                20_000 + eco(helper).companies().rules().registryFee() * 2 / 3)), "test", null, EconomyService.day(server(helper)), 0);
         var r = eco(helper).companies().found(new FoundingRequest(name + " " + p.getUUID().toString().substring(0, 6), type, LegalForm.SINGLE_MEMBER_LLC, OwnerKind.PLAYER, p.getUUID().toString(),
-                EconomyService.account(p).id(), 10_000, "city", "city", "power-gt-" + name + p.getUUID()), EconomyService.day(server(helper)), 0);
+                EconomyService.account(p).id(), 30_000, "city", "city", "power-gt-" + name + p.getUUID()), EconomyService.day(server(helper)), 0);
         if (r.company() == null) throw helper.assertionException("Firma " + name + " nevznikla: " + r.refusal());
         return r.company();
     }

@@ -81,12 +81,12 @@ public final class Court {
         // Raz za čas sa dostanú pred súd dve firmy; pri veľkých únikoch daní aj štát proti firme.
         if (r.nextInt(6) == 0) {
             NpcFirm a = firms.get(r.nextInt(firms.size())), b = firms.get(r.nextInt(firms.size()));
-            if (a != b) open(s, Suit.Kind.FIRMS, name(e, a), a.accountId(), name(e, b), b.accountId(), 20 + r.nextInt(12) * 10L, 25 + r.nextInt(70), e.day());
+            if (a != b) open(s, Suit.Kind.FIRMS, name(e, a), a.accountId(), name(e, b), b.accountId(), 100 + r.nextInt(12) * 100L, 25 + r.nextInt(70), e.day());
         }
         FiscalDay last = s.fiscal.isEmpty() ? null : s.fiscal.getLast();
         if (last != null && last.evaded > 0 && r.nextInt(100) < 4 + Fiscal.guard(s)) {
             NpcFirm f = firms.get(r.nextInt(firms.size()));
-            open(s, Suit.Kind.TAX, s.name, s.account(), name(e, f), f.accountId(), Math.max(20, last.evaded * 2), 40 + 2 * Fiscal.guard(s) + r.nextInt(20), e.day());
+            open(s, Suit.Kind.TAX, s.name, s.account(), name(e, f), f.accountId(), Math.max(100, last.evaded * 2), 40 + 2 * Fiscal.guard(s) + r.nextInt(20), e.day());
         }
     }
 

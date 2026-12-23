@@ -14,7 +14,10 @@ public final class PlayerEvents {
 
     public static void register(IEventBus bus) {
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p) unlockRecipes(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                unlockRecipes(p);
+                sk.realms.economy.net.PriceLevelPayload.send(p, sk.realms.economy.core.PriceLevel.bps());
+            }
         });
         bus.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer p) p.level().getServer().getDataStorage().scheduleSave();

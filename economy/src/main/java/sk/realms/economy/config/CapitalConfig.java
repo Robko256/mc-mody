@@ -7,7 +7,7 @@ import sk.realms.economy.capital.CapitalRules;
 public final class CapitalConfig {
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.LongValue EQUITY, HEDGE, INFRA, AUDIT;
-    private static final ModConfigSpec.IntValue DAYS, RAISE, EARLY, RETURN, TRADE, AUDIT_DAYS, SEAL, BAILIFF, TRACE, FINE, NPC;
+    private static final ModConfigSpec.IntValue DAYS, RAISE, EARLY, RETURN, TRADE, AUDIT_DAYS, SEAL, BAILIFF, TRACE, FINE, NPC, EMISSION, LEND, BOOST;
 
     static {
         CapitalRules d = CapitalRules.DEFAULTS;
@@ -23,6 +23,11 @@ public final class CapitalConfig {
         TRADE = b.comment("Dopravca a banka z predaja hedge fondu (stotiny %)").defineInRange("hedge_trade_fee_bps", d.tradeFeeBps(), 0, 5_000);
         NPC = b.comment("Ako veľmi domácnosti vkladajú do veľkých fondov a dlhopisov (10000 = bežne)").defineInRange("household_interest_bps", d.npcBps(), 0, 50_000);
         b.pop();
+        b.comment("Emisie dlhopisov firiem a mesta").push("emissions");
+        EMISSION = b.comment("Na koľko dní miezd si firma mesta raz za herný rok požičia dlhopisom (0 = emisie vypnuté)").defineInRange("firm_wage_days", d.emissionDays(), 0, 112);
+        LEND = b.comment("Koľko % dlhopisovej časti majetku smú fondy požičať firmám a mestu").defineInRange("fund_lend_pct", d.lendPct(), 0, 90);
+        BOOST = b.comment("O koľko % viac vyrobí firma, ktorá požičané peniaze investovala").defineInRange("firm_boost_pct", d.boostPct(), 0, 50);
+        b.pop();
         b.comment("Exekútor, audítor a podvody").push("debts");
         SEAL = b.comment("Koľko dní má dlžník po zapečatení na zaplatenie").defineInRange("seal_days", d.sealDays(), 1, 13);
         BAILIFF = b.comment("Odmena exekútora z predaja zástavy (stotiny %)").defineInRange("bailiff_fee_bps", d.bailiffBps(), 0, 5_000);
@@ -37,9 +42,11 @@ public final class CapitalConfig {
     private CapitalConfig() {
     }
 
-    public static CapitalRules rules() {
+    public static CapitalRules rules() { return rulesRaw().scaled(sk.realms.economy.core.PriceLevel.bps()); }
+
+    private static CapitalRules rulesRaw() {
         if (!SPEC.isLoaded()) return CapitalRules.DEFAULTS;
         return new CapitalRules(EQUITY.get(), HEDGE.get(), INFRA.get(), DAYS.get(), RAISE.get(), EARLY.get(), RETURN.get(), TRADE.get(), AUDIT.get(), AUDIT_DAYS.get(),
-                SEAL.get(), BAILIFF.get(), TRACE.get(), FINE.get(), NPC.get());
+                SEAL.get(), BAILIFF.get(), TRACE.get(), FINE.get(), NPC.get(), EMISSION.get(), LEND.get(), BOOST.get());
     }
 }

@@ -176,7 +176,7 @@ public class LoanScreen extends FinanceScreen {
         for (int i = 0; i < rows && (rows == 3 ? i : q * 2 + i) < v.banks.size(); i++) {
             int at = rows == 3 ? i : q * 2 + i;
             Bank b = v.banks.get(at);
-            one(g, 129 + i * 12, Component.translatable(b.name()).getString(), full(b) ? tr("bank_full").getString() : percent(b.rates().get(Math.min(borrower, b.rates().size() - 1))), full(b) ? Ui.RED : Ui.INK, at == bank, () -> selectBank(at));
+            one(g, 129 + i * 12, Component.translatable(b.name()).getString(), full(b) ? tr("bank_full").getString() : CounterScreen.yearly(b.rates().get(Math.min(borrower, b.rates().size() - 1))), full(b) ? Ui.RED : Ui.INK, at == bank, () -> selectBank(at));
         }
         label(g, tr("weeks"), LX0, 167);
         Borrower who = at(v.borrowers, borrower);

@@ -20,5 +20,12 @@ package sk.realms.economy.power;
 public record PowerRules(int issueDays, long cityPrice, int people, int paperCenti, int readerPrice, long licenseFee, int licenseReach,
                          int adValueCenti, int moveBps, int offerBps, int offerDays,
                          int spendBps, long cashCap) {
+    public PowerRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        java.util.function.LongUnaryOperator f = v -> sk.realms.economy.core.PriceLevel.scale(v, bps);
+        return new PowerRules(issueDays, f.applyAsLong(cityPrice), people, (int) f.applyAsLong(paperCenti), readerPrice,
+                f.applyAsLong(licenseFee), licenseReach, (int) f.applyAsLong(adValueCenti), moveBps, offerBps, offerDays, spendBps, f.applyAsLong(cashCap));
+    }
+
     public static final PowerRules DEFAULTS = new PowerRules(2, 2, 3, 120, 65, 4_000, 3_000, 60, 1_600, 3_000, 7, 300, 60_000);
 }

@@ -24,5 +24,5 @@ public final class CentralConfig {
     public static boolean autoBuild() { return BUILD.get(); }
     public static int near() { return NEAR.get(); }
     public static int far() { return Math.max(NEAR.get(), FAR.get()); }
-    public static long boxFee() { return BOX.get(); }
+    public static long boxFee() { return sk.realms.economy.core.PriceLevel.of(BOX.get()); }
 }

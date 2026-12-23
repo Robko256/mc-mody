@@ -6,12 +6,55 @@
 **Testy:** JUnit a GameTesty 74/74, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G4 (korupcia, lobing, vyšetrovanie).
 
+## 2026-12-23 – emisie dlhopisov a sporenie zo mzdy (vetva `claude/project-thread-1iz2qz`, nad PR 29)
+**Stav:** naprogramované, PR 36, zlučuje sa po PR 29. Pravidlá a merania: `docs/economy/41-emisie-a-nove-poistenia.md` bod 2.5.
+
+**Zmeny:** `capital/EmissionDesk` (emisie, provízia, meno), `capital/BondBook` (úrok každých 7 dní, peniaze z účtov fondov), `npc/BondPort`, `invest/Fund.lent` (účet fondu + požičané = majetok podielnikov), `invest/NpcInvestors` (sporenie zo mzdy), burza → Moje fondy → Emisie dlhopisov, scéna snímok `REVIEW_SCENE=emisie`.
+
+**Doplnené (23.12. 22:55):** pobočky v cudzích mestách, vlastné peniaze spoločnosti vo fondoch (`invest/BranchBook`), dobre vedená spoločnosť prekročí 100 tis. € v 4. až 5. roku: `docs/economy/42-investicna-spolocnost-nad-100-tisic.md`.
+
+**Testy:** JUnit 198, GameTesty 62.
+
+**Pozor:** `config/realms_economy-*.toml` zo starších verzií treba zmazať, inak ostanú staré hodnoty.
+
+**Ďalší krok:** pripomienky zakladateľa; potom prípadne docs/economy/41 body 2.3 (peniaze firiem, mesta a poisťovní vo fondoch) a 2.4 (PE a hedge v simulácii).
+
 ## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
 **Stav:** zlúčené do main (PR 37). Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
 **Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
 **Testy:** JUnit Governance 23/23, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G3.
 
+## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
+**Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.
+
+**Testy:** JUnit 186 OK, GameTesty 53/53, `BalanceSimTest` (12 seedov × 2 roky, 3 seedy × 4 roky).
+
+**Zmeny:** nový model ceny akcií (2 % zisku akcionárom, ročné pásmo −25/+40 %), fondy s ročnou sadzbou a poplatkom, kolobeh mesto/banky → domácnosti, kapacita a zručnosť predajní, nové hodnoty v configu.
+
+**Druhé kolo (23.12. popoludní):** rešerš 45 ekonomík a nové nastavenie v `docs/economy/38-resers-ekonomik.md`: automatické reinvestovanie fondov, bane dodávajú aj stavbám, domácnosti míňajú úspory nad rezervu, veľkoobchod pre predajne, nájom z tržby. JUnit 186, GameTesty 53.
+
+**Tretie kolo (23.12.):** zakladateľ potvrdil výsledky druhého kola. Herný rok = 56 dní (8 týždňov) ako jedna hodnota `rate_days`, simulácia finančných firiem hráča, súpis cien a intervalov: `docs/economy/39-bezny-zivot-a-kalendar.md`. JUnit 187, GameTesty 53.
+
+**Štvrté kolo (23.12.):** imanie finančných firiem podľa úspor domácností mesta, ročný úrok na obrazovke mesta a úverov, poistné na štvrtinu. Návrh nového systému miezd a cien: `docs/economy/40-navrh-mzdy-a-ceny.md` (nenaprogramované). JUnit 188, GameTesty 53.
+
+**Piate kolo (23.12.) – prerábka miezd a cien (docs/economy/40, bod 7):** zakladateľ schválil celý návrh. Vzdelanie (4 stupne) namiesto triedy, trh práce so základnou mzdou mesta 240 €, podpora, škola a univerzita, finančná gramotnosť, cenová hladina mesta (`core/PriceLevel`, všetky pevné sumy z configu × základná mzda / 80), NPC ekonomika ×4. Hlavné súbory: `npc/Education`, `npc/NpcEconomy` (`labor`, `laborWeek`), `npc/NpcRules`, `config/NpcConfig`, `core/company/CompanyRegistry`, `world/CompanyService`, `client/CompanyScreen` (výber stupňa), `client/CityScreen`, pravidlá `*.scaled(bps)`. Simulácie `audit/LaborSimTest`, `BalanceSimTest`, `InstitutionSimTest`. Snímky: `REVIEW_SCENE=mzdy`. JUnit 189, GameTesty 53.
+
+**Pozor:** staré svety sa nenačítajú, `config/realms_economy-*.toml` treba zmazať. GameTesty sú písané na sumy pri hladine ×3.
+
+**Ďalší krok:** pripomienky zakladateľa; otvorené veci v docs/economy/40 (banka hráča bez úverov firmám, sumy Fázy 2 v kóde, budovy školy a univerzity).
+
+**Šieste kolo (23.12., finančný sektor):** úvery domácností, vyššie úroky, nižšie imanie finančných firiem, frikčná nezamestnanosť 3 %, sumy v kóde cez `PriceLevel.live` (docs/economy/40 bod 8). Banka hráča ~20 % ročne, poisťovňa 25–32 %, investičná 8 % (otvorené). JUnit 192, GameTesty 62. Snímky sa nerobili (obrazovky sa nemenili).
+
+**Siedme kolo (23.12. večer):** poradie banka > investičná > poisťovňa (docs/economy/40 bod 9). Úvery domácností 160 %, viac majetku vo fondoch, poplatky fondov podľa typu, účet 30 €. Banka 45–55 tis. €/rok (27 %), investičná 6–8 tis. (17 %), poisťovňa 6–24 tis. (11–18 %). JUnit 192, GameTesty 62. `RestartTest` porovnáva nové NPC firmy podľa zostatku (náhodné čísla firiem).
+
+**Ôsme kolo (23.12. večer):** úvery domácností 260 %, vo fondoch 40/70/90 %, podiel banky treťou mocninou (docs/economy/40 bod 10). Banka 80–90 tis. €/rok, s dvojnásobnou sieťou 135–165 tis.; investičná 14–22 tis.; poisťovňa 10–33 tis. JUnit 192; GameTesty 62 prešli pred poslednou drobnou opravou `FundBook` (overí CI).
+
+**Deviate kolo (23.12. večer):** prevádzkový úver firiem NPC, rovnaký úrok bánk NPC, rast poisťovne a fondov s majetkom a menom (docs/economy/40 bod 11). Banka dobre riadená 265–290 tis. €/rok, predvolená 73–85 tis.; investičná 15–25 tis.; poisťovňa 11–36 tis. JUnit 192, GameTesty 62. Ďalší krok podľa zakladateľa: mesto, ktoré rastie (nový míľnik).
+
+**Návrh ďalšieho míľnika (23.12. 22:10):** docs/economy/41 – emisie dlhopisov cez investičnú spoločnosť, sporenie zo mzdy (zakladateľ súhlasil), koncepty nových poistení (čaká na jeho výber). Nenaprogramované; patrí do novej session.
+
+**Desiate kolo (23.12. 22:15, poisťovňa):** poistenie k úveru, poistenie firiem NPC, výnos z rezerv, páka 40 (docs/economy/41 bod 3.1). Poisťovňa rastie z ~10 na 145–180 tis. €/rok v šiestom roku. JUnit 192, GameTesty 62. Emisie dlhopisov rieši vlákno na vetve `claude/project-thread-1iz2qz`.
 ## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
 **Stav:** náhľad schválený 23. 12. 2026, zlúčené do main (PR 35). Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
 **Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.

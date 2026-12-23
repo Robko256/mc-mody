@@ -26,17 +26,32 @@ public final class InsuranceBook {
     public static final String REINSURER = "insurer:re";
     public static final int REINSURANCE_PCT = 40;
     /** Poistiť sa dá najviac desaťnásobok peňazí poisťovne. */
-    public static final int LEVERAGE = 10;
+    public static final int LEVERAGE = 40;
     public static final int MAX_ZONES = 4;
-    public static final long NPC_VALUE = 8_000;
+    public static final long NPC_VALUE = 24_000;
+
+    /** Poistná suma domu NPC pri dnešnej mzde mesta. */
+    public static long npcValue() { return sk.realms.economy.core.PriceLevel.live(NPC_VALUE); }
     /** Najviac domácností z mesta v jednej poisťovni. */
     static final int MAX_CLIENTS = 200;
+    /** Majetok poisťovne, od ktorého záujem domácností rastie nad bežnú úroveň. */
+    static final long STRONG = 80_000;
+    /** Poistná suma firmy NPC na jedného zamestnanca (sklad, zariadenie, výpadok výroby). */
+    static final long FIRM_VALUE = 6_000;
+    /** Akú časť rezerv poisťovňa drží v dlhopisoch mesta a firiem (v %). */
+    static final int RESERVE_INVESTED = 60;
+    /** K poistke domu patrí poistenie splácania úveru; pri hypotéke ju banka vyžaduje. Stav z posledného týždňa, neukladá sa. */
+    private transient long loanCover;
+    private transient Map<String, Long> firmCover = new java.util.HashMap<>();
+
+    /** Poistná suma jednej domácnosti: dom a jej priemerný úver. */
+    long homeValue() { return npcValue() + loanCover; }
 
     public static final int REPAIR = 0, MONEY = 1, CHOICE = 2;
 
     /** Podmienky poisťovne; prirážky v % a základ v stotinách percenta z hodnoty za týždeň. */
     public static final class Terms {
-        public int base = 100, wood = 20, dark = 15, lava = 40, water = 10, claim = 25, deductible = 10, payout = REPAIR;
+        public int base = 25, wood = 20, dark = 15, lava = 40, water = 10, claim = 25, deductible = 10, payout = REPAIR;
         public boolean reinsured;
 
         /** Nastaviteľné čísla v poradí obrazovky. */
@@ -47,7 +62,7 @@ public final class InsuranceBook {
         public void set(int i, long value) {
             int v = (int) Math.max(0, Math.min(i == 0 ? 1_000 : i == 4 || i == 6 ? 50 : 300, value));
             switch (i) {
-                case 0 -> base = Math.max(10, v);
+                case 0 -> base = Math.max(3, v);
                 case 1 -> wood = v;
                 case 2 -> dark = v;
                 case 3 -> lava = v;
@@ -143,7 +158,7 @@ public final class InsuranceBook {
     public static String account(String insurer) { return insurer.equals(CITY) ? CITY_ACCOUNT : Company.accountId(insurer); }
 
     public long insured(String insurer) {
-        long sum = insurers.containsKey(insurer) ? insurers.get(insurer).clients * NPC_VALUE : 0;
+        long sum = insurers.containsKey(insurer) ? insurers.get(insurer).clients * homeValue() + (firmCover == null ? 0 : firmCover.getOrDefault(insurer, 0L)) : 0;
         for (Policy p : policies) if (p.insurer.equals(insurer)) sum += p.value();
         return sum;
     }
@@ -426,7 +441,7 @@ public final class InsuranceBook {
     /** Pomer ceny hráčovej a mestskej poisťovne pre bežný dom (1 = rovnako drahá). */
     static double relativePrice(Terms t) {
         double risk = (t.wood * 0.5 + t.dark * 0.4 + t.lava * 0.1 - t.water * 0.3) / 100;
-        return t.base / 100.0 * (1 + risk) / 1.17 * (1 + (t.deductible - 10) / 100.0);
+        return t.base / 25.0 * (1 + risk) / 1.17 * (1 + (t.deductible - 10) / 100.0);
     }
 
     /** Podcenené prirážky pritiahnu domy, ktoré inde stoja viac. */
@@ -436,14 +451,30 @@ public final class InsuranceBook {
 
     private void npcClients(Ctx c, String id, Insurer i) {
         double price = Math.max(0.2, relativePrice(i.terms));
-        int target = (int) Math.max(0, Math.min(MAX_CLIENTS, Math.round(18 / (price * price))));
-        int room = (int) Math.min(MAX_CLIENTS, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / NPC_VALUE);
+        // Silnej poisťovni ľudia veria viac: záujem rastie s jej majetkom, strop je len počet domácností mesta.
+        long homes = 0;
+        for (HouseholdGroup g : c.npc().groups()) homes += g.households();
+        double strength = Math.sqrt(Math.max(1, c.ledger().balance(account(id)) / (double) sk.realms.economy.core.PriceLevel.live(STRONG)));
+        long debt = 0;
+        for (HouseholdGroup g : c.npc().groups()) debt += g.loanTotal();
+        loanCover = homes <= 0 ? 0 : debt / homes;
+        if (firmCover == null) firmCover = new java.util.HashMap<>();
+        long value = homeValue();
+        // Kto má hypotéku, poistku potrebuje: záujem je dvojnásobný oproti mestu bez úverov.
+        int base = debt > 0 ? 120 : 60;
+        int target = (int) Math.max(0, Math.min(homes, Math.round(base / (price * price) * strength)));
+        int room = (int) Math.min(homes, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / Math.max(1, value));
         int step = Math.max(3, i.clients / 10);
         i.clients = Math.max(0, i.clients + Math.max(-step, Math.min(Math.min(step, room), target - i.clients)));
         i.damaged = 0;
-        if (i.clients == 0) return;
+        reserveYield(c, id);
+        if (i.clients == 0) {
+            firmCover.remove(id);
+            return;
+        }
         List<HouseholdGroup> groups = c.npc().groups();
-        long each = Math.max(1, Math.round(NPC_VALUE * i.terms.base / 10_000.0 * (1 + (i.terms.wood * 0.5 + i.terms.dark * 0.4 + i.terms.lava * 0.1 - i.terms.water * 0.3) / 100)));
+        double rate = i.terms.base / 10_000.0 * (1 + (i.terms.wood * 0.5 + i.terms.dark * 0.4 + i.terms.lava * 0.1 - i.terms.water * 0.3) / 100);
+        long each = Math.max(1, Math.round(value * rate));
         int paying = 0;
         for (int n = 0; n < i.clients; n++) {
             HouseholdGroup g = groups.get(n % groups.size());
@@ -452,14 +483,41 @@ public final class InsuranceBook {
             paying++;
         }
         for (int n = 0; n < paying; n++) {
-            if (c.random().nextDouble() >= 0.03 * badRisks(i.terms)) continue;
-            long damage = Math.round(NPC_VALUE * (0.05 + c.random().nextDouble() * 0.3) * (100 - i.terms.deductible) / 100);
-            long net = damage;
-            if (i.terms.reinsured && c.pay(TxType.INSURANCE_CLAIM, REINSURER, account(id), damage * REINSURANCE_PCT / 100, "reinsurance")) net -= damage * REINSURANCE_PCT / 100;
-            long pay = Math.min(damage, Math.max(0, c.ledger().balance(account(id))));
-            c.pay(TxType.INSURANCE_CLAIM, account(id), groups.get(n % groups.size()).accountId(), pay, "npc claim");
-            i.claims += net;
-            i.damaged++;
+            if (c.random().nextDouble() >= 0.0075 * badRisks(i.terms)) continue;
+            long damage = Math.round(value * (0.05 + c.random().nextDouble() * 0.3) * (100 - i.terms.deductible) / 100);
+            claim(c, id, i, groups.get(n % groups.size()).accountId(), damage);
         }
+        // Firmy mesta: poisťovňa, ktorú má veľa domácností, poisťuje rovnaký podiel majetku firiem.
+        double share = homes <= 0 ? 0 : i.clients / (double) homes;
+        long covered = 0;
+        for (sk.realms.economy.npc.NpcFirm f : c.npc().activeFirms()) {
+            long sum = Math.round(f.workers() * sk.realms.economy.core.PriceLevel.live(FIRM_VALUE) * share);
+            long premium = Math.round(sum * rate);
+            if (sum <= 0 || premium <= 0 || !c.pay(TxType.INSURANCE_PREMIUM, f.accountId(), account(id), premium, "npc firm policy")) continue;
+            earned(c, id, premium, i.terms.reinsured);
+            covered += sum;
+            if (c.random().nextDouble() >= 0.0075 * badRisks(i.terms)) continue;
+            claim(c, id, i, f.accountId(), Math.round(sum * (0.05 + c.random().nextDouble() * 0.3) * (100 - i.terms.deductible) / 100));
+        }
+        firmCover.put(id, covered);
+    }
+
+    private void claim(Ctx c, String id, Insurer i, String to, long damage) {
+        long net = damage;
+        if (i.terms.reinsured && c.pay(TxType.INSURANCE_CLAIM, REINSURER, account(id), damage * REINSURANCE_PCT / 100, "reinsurance")) net -= damage * REINSURANCE_PCT / 100;
+        long pay = Math.min(damage, Math.max(0, c.ledger().balance(account(id))));
+        c.pay(TxType.INSURANCE_CLAIM, account(id), to, pay, "npc claim");
+        i.claims += net;
+        i.damaged++;
+    }
+
+    /** Rezervy pracujú: časť peňazí poisťovne nesie výnos dlhopisového fondu mesta za posledných 7 dní (aj stratu). */
+    private void reserveYield(Ctx c, String id) {
+        sk.realms.economy.invest.Fund bond = c.invest() == null ? null : c.invest().funds.get("city_bond");
+        if (bond == null || bond.history.size() < 8) return;
+        long now = bond.history.getLast(), before = bond.history.get(bond.history.size() - 8);
+        long amount = Math.round(c.ledger().balance(account(id)) * (RESERVE_INVESTED / 100.0) * (now - before) / (double) Math.max(1, before));
+        if (amount > 0) c.pay(TxType.INTEREST, sk.realms.economy.invest.InvestMarket.MARKET_ACCOUNT, account(id), amount, "reserves");
+        else if (amount < 0) c.pay(TxType.INTEREST, account(id), sk.realms.economy.invest.InvestMarket.MARKET_ACCOUNT, -amount, "reserves");
     }
 }

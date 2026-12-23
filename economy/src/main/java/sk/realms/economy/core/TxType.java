@@ -112,6 +112,8 @@ public enum TxType {
     BOND_ISSUE,
     /** Splatenie dlhopisov. Nie je náklad. */
     BOND_REPAY,
+    /** Provízia za zariadenie emisie: ten, kto si požičal → investičná spoločnosť. */
+    BOND_FEE,
     /** Predaj zástavy exekútorom. */
     PLEDGE_SALE,
     /** Odmena exekútora. */
@@ -122,6 +124,10 @@ public enum TxType {
     BRIBE,
     /** Stavba budovy podniku: firma → mesto (stavbári a materiál). Je to majetok, nie náklad dňa. */
     CONSTRUCTION,
+    /** Vlastné peniaze investičnej spoločnosti v jej fonde (vklad aj výber). Nie je tržba ani náklad. */
+    OWN_FUND,
+    /** Otvorenie a prevádzka pobočky v cudzom meste. */
+    BRANCH_COST,
     /** Daň: hráč, domácnosti alebo firma → štátna pokladnica (Governance). */
     TAX,
     /** Výdavok štátu: pokladnica → domácnosti alebo firmy (Governance). */

@@ -70,7 +70,7 @@ public final class FinanceService {
 
     static Ctx ctx(MinecraftServer server, long day) {
         EconomyState state = EconomyService.state(server);
-        state.companies().setRules(EconomyConfig.companyRules());
+        state.companies().setRules(EconomyConfig.companyRules(state.ledger().householdMoney()));
         NpcEconomy npc = PlayerBankService.wire(server);
         FinanceState f = state(server);
         f.wire(state.companies());

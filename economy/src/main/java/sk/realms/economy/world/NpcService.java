@@ -26,12 +26,27 @@ public final class NpcService {
         if (!NpcConfig.enabled()) return;
         NpcSavedData npc = NpcSavedData.get(server);
         NpcEconomy city = npc.state().city();
+        level(server, city);
         if (city.lastProcessedDay() >= day) return;
         EconomyState state = economy.state();
         PlayerBankService.wire(state, city, NpcConfig.rules(), day);
         city.advanceTo(state.ledger(), state.events(), state.centralBank(), NpcConfig.rules(), day);
         npc.setDirty();
         economy.setDirty();
+        levelOf = null;
+        level(server, city);
+    }
+
+    private static NpcEconomy levelOf;
+
+    /** Cenová hladina mesta pre pevné sumy: nastaví sa po načítaní sveta a po každej dennej dávke, klienti ju dostanú pri zmene. */
+    private static void level(MinecraftServer server, NpcEconomy city) {
+        if (levelOf == city) return;
+        levelOf = city;
+        int bps = city.wageIndexBps(NpcConfig.rules());
+        if (bps == sk.realms.economy.core.PriceLevel.bps()) return;
+        sk.realms.economy.core.PriceLevel.set(bps);
+        for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) sk.realms.economy.net.PriceLevelPayload.send(p, bps);
     }
 
     /** Verejný prehľad mesta pre obrazovku (len čísla, ktoré by videl obyvateľ alebo investor). */
@@ -43,10 +58,12 @@ public final class NpcService {
             history.add(new CitySnapshot.Day(d.day(), d.employmentBps(), d.householdMoney(), d.fulfilledBps()));
         }
         List<CitySnapshot.ClassRow> classes = new ArrayList<>();
-        for (HouseholdClass c : HouseholdClass.values()) {
+        sk.realms.economy.npc.NpcRules npcRules = NpcConfig.rules();
+        for (sk.realms.economy.npc.Education c : sk.realms.economy.npc.Education.values()) {
             int households = 0, employed = 0;
             long money = 0, spending = 0, income = 0, fulfilled = 0;
-            for (HouseholdGroup g : city.groupsOf(c)) {
+            for (HouseholdGroup g : city.groups()) {
+                if (g.education() != c) continue;
                 households += g.households();
                 employed += g.employed();
                 money += ledger.balance(g.accountId());
@@ -55,7 +72,7 @@ public final class NpcService {
                 fulfilled += (long) g.fulfilledBps() * g.households();
             }
             classes.add(new CitySnapshot.ClassRow(households, employed, money, spending, income,
-                    households == 0 ? 0 : (int) (fulfilled / households)));
+                    households == 0 ? 0 : (int) (fulfilled / households), city.marketWage(npcRules, c.ordinal(), null)));
         }
         long total = 0;
         for (NpcBank b : city.banks()) total += city.deposits(ledger, b.id());
@@ -77,6 +94,6 @@ public final class NpcService {
             firms.add(new CitySnapshot.FirmRow(f.nameKey(), f.nameArg(), f.sector().ordinal(), f.style().ordinal(), f.workers(),
                     f.priceCenti(), f.lastWeekProfit(), f.lastWeekRevenue(), b == null ? "" : b.nameKey(), f.founding()));
         }
-        return new CitySnapshot(city.lastProcessedDay(), history, classes, banks, firms, founded, bankrupt);
+        return new CitySnapshot(city.lastProcessedDay(), history, classes, banks, firms, founded, bankrupt, city.baseWageEuro(), city.unemploymentBps(), city.students());
     }
 }

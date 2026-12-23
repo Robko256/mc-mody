@@ -103,7 +103,7 @@ public class PaperScreen extends PowerScreen {
     protected void refresh() {
         if (main == null || !asking) return;
         Partner p = partner(view());
-        main.active = p != null && !p.asked() && (kind == MagnateBook.PACT ? view().balance >= MagnateBook.PACT_FEE : amount() > 0);
+        main.active = p != null && !p.asked() && (kind == MagnateBook.PACT ? view().balance >= sk.realms.economy.core.PriceLevel.live(MagnateBook.PACT_FEE) : amount() > 0);
     }
 
     @Override
@@ -282,7 +282,7 @@ public class PaperScreen extends PowerScreen {
                 label(g, tr("offer.borrow.how"), RX0, 151);
             }
             default -> {
-                right(g, tr("offer.pact.fee"), money(MagnateBook.PACT_FEE), 98, Ui.INK);
+                right(g, tr("offer.pact.fee"), money(sk.realms.economy.core.PriceLevel.live(MagnateBook.PACT_FEE)), 98, Ui.INK);
                 Ui.wrap(g, font, p.pact() >= v.day ? tr("offer.pact.on", in(p.pact() - v.day)) : tr("offer.pact.note"), RX0, 113, PW, Ui.INK_SOFT, 5);
             }
         }

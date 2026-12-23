@@ -18,7 +18,7 @@
 
 ## Predpoklady (návrh)
 - Mesto z Economy zdaňuje len **najstarší štát**, kým mestá nerozdelí Civilization. Ostatné štáty žijú z vkladov.
-- Hodnota pozemkov na 7 dní: firma 30 € + 5 € na zamestnanca, domácnosť strednej triedy 3 €, bohatá 12 €.
+- Hodnota pozemkov na 7 dní: firma 200 € + 30 € na zamestnanca, domácnosť strednej triedy 40 €, bohatá 200 € (pri základnej mzde 240 €, inak podľa cenovej hladiny).
 - NPC zatajujú časť dane: rastie nad sadzbou 10 %, klesá s náladou a s výdavkami na stráže. Hráč daň nezatají (podvody prídu v G4).
 - Firma NPC zaplatí naraz najviac polovicu peňazí, aby ju daň nezabila za deň.
 - Hospodársky model mení bolesť z daní, účinok služieb a zatajovanie; merkantilizmus oslobodzuje vývoz, komunizmus berie najmenej 50 % zisku, feudalizmus viac z pozemkov.
@@ -28,12 +28,13 @@
 ## Merané na skutočnej ekonomike mesta (84 dní, `FiscalTest`)
 | Nastavenie | Nálada | Potreby | Výber za týždeň |
 |---|---|---|---|
-| bez daní | 46 % | 99 % | 0 € |
-| 15 % a služby | 56 % | 98 % | 45 000 € |
-| 50 % a služby | 24 % | 84 % | 116 000 € |
-| dane podľa NPC strán | 72 až 82 % | 98 až 99 % | 24 000 až 33 000 € |
+| bez daní | 56 % | 95 % | 0 € |
+| 15 % a služby | 69 % | 97 % | 261 000 € |
+| 30 % a služby | 59 % | 86 % | 459 000 € |
+| 50 % a služby | 46 % | 99 % | 749 000 € |
+| dane podľa NPC strán | 83 až 91 % | 92 až 93 % | 133 000 až 186 000 € |
 
-Keď sa vybrané peniaze nemíňajú, mestu chýbajú a firmy krachujú. Preto má nový štát rozpočet predvyplnený na 80 % a okno varuje, keď v pokladnici leží aspoň 30 % peňazí mesta.
+Keď sa vybrané peniaze nemíňajú, mestu chýbajú a firmy strácajú tržby. Preto má nový štát rozpočet predvyplnený na 80 % a okno varuje, keď v pokladnici leží aspoň 30 % peňazí mesta.
 
 ## Čo ešte nič nerobí
 Úplatky, predražené zákazky a vyšetrovanie (G4). Clá, štátne firmy a dlhopisy (G5). Súd zatiaľ rieši len peniaze medzi hráčmi, dane a spory firiem.

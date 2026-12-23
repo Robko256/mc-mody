@@ -13,6 +13,12 @@ package sk.realms.economy.core;
  */
 public record BankRules(long cardFee, long terminalFee, int paymentFeeBps, long atmDailyLimit, long instantLimit,
                         long vaultTarget, int orderDelayDays) {
+    public BankRules scaled(int bps) {
+        if (bps == 10_000) return this;
+        return new BankRules(PriceLevel.scale(cardFee, bps), PriceLevel.scale(terminalFee, bps), paymentFeeBps, PriceLevel.scale(atmDailyLimit, bps),
+                PriceLevel.scale(instantLimit, bps), PriceLevel.scale(vaultTarget, bps), orderDelayDays);
+    }
+
     public static final BankRules DEFAULTS = new BankRules(10, 300, 100, 300, 500, 2_000, 1);
 
     /** Poplatok z platby (zaokrúhlený nadol; malé platby sú bez poplatku). */

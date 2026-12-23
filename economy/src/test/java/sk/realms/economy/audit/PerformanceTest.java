@@ -36,7 +36,7 @@ class PerformanceTest {
                     sk.realms.economy.core.company.OwnerKind.PLAYER, p.id(), p.account(), 20_000, "city", "city", null), w.day, 0);
             if (!fr.ok()) throw new IllegalStateException("firma " + i + ": " + fr.refusal());
             String co = fr.company().id();
-            w.state.companies().employ(co, new Employment("npc_workers", "household:city:poor_cautious", true, 3, 80, w.day), w.day);
+            w.state.companies().employ(co, new Employment("npc_workers", "household:city:none_cautious", true, 3, 80, w.day), w.day);
             for (int o = 0; o < 4; o++) {
                 MarketGood g = goods.get(r.nextInt(goods.size()));
                 w.state.market().addToWarehouse(p.id(), g.id(), 64);
