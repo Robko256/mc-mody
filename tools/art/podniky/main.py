@@ -58,5 +58,9 @@ meta["blocks"] = functional(lib.kit.blocks.values())
 (out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
 print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, sada", len(lib.sada.items), "blokov, zahodené", dropped, "výška", round(meta["height"]), "rozsah", min(xs), max(xs), min(zs), max(zs))
 print("  svetlá +%d, tmavé %d (min %d), nedostupné %s" % (added, check["lights"], check["minlight"], check["unreached"]))
+KINDS = {"Komerčná banka": ("player_bank_branch", "player_bank_atm"), "Poisťovňa": ("insurance_plaque", "insurance_table"), "Investičná spoločnosť": ("contract_table", "exchange"), "Burza": ("exchange",)}
+count = {k: sum(f":{k}[" in s for s in lib.kit.blocks.values()) for k in PARTS}
+bad = [k for k in KINDS.get(v["kind"], ()) if not count[k]] + [f"{k} {n}/{PARTS[k][0]}" for k, n in count.items() if n % PARTS[k][0]]
+if bad: print("  chýbajúce alebo neúplné funkčné bloky", bad, "<<<")
 if holes: print("  diery v streche", sorted(holes)[:6], [lib.sada.items.get(c, ("",))[0] or lib.kit.blocks.get(c) for c in sorted(holes)[:6]], "<<<")
 for r in check["rooms"]: print("  %-28s plocha %3d voľné %3d dostupné %3d prázdny štvorec %d svetlo %d" % (r["name"], r["area"], r["free"], r["reach"], r["empty"], r["light"]), "" if r["reach"] >= r["free"] * .9 and r["empty"] < 6 and r["light"] > 7 else "  <<<")

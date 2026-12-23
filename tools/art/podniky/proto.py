@@ -25,7 +25,7 @@ def export(out: Path, name):
     slots = [(c, s) for c in CARRIERS for s in states]
     with sada.Registry(out.parent / "sada.json") as reg:
         for c, (b, shape, f) in sada.items.items():
-            if c in kit.blocks and kit._full(kit.blocks[c]): continue
+            if c in kit.blocks and (kit._full(kit.blocks[c]) or kit.blocks[c].startswith("realms_economy:")): continue      # funkčný blok má prednosť pred ozdobou
             kit.blocks[c] = f"realms_economy:{b}[facing={sada.FACE[f]},part={reg.id(b, shape)}]"
         sada.write_models(reg.data, pack / "assets/realms_economy", lambda p, o: p.write_text(json.dumps(o)))
     old, kit.N6 = kit.N6, tuple(sorted(((x, y, z) for x in (0, 1, -1) for y in (0, 1, -1) for z in (0, 1, -1) if x or y or z), key=lambda d: sum(map(abs, d))))

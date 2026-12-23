@@ -778,8 +778,9 @@ def painting(f, w, h, x=0, y=0, kind="land", z=0, seed=1):
 
 
 @piece("biz_decor")
-def price_board(f, w, h, title="BURZA", seed=2):
-    """Veľká tabuľa cien (tvarovaná maketa; živé čísla kreslí Kurzová tabuľa)."""
+def price_board(f, w, h, title="BURZA", seed=2, live=True):
+    """Veľká tabuľa cien: 5 × 3 je skutočná Kurzová tabuľa so živými číslami, iné rozmery sú tvarovaná maketa."""
+    if live and (w, h) == (5, 3): return panel(f.at(2, 0, 0), "exchange", 5, 3)
     W, H = w * 16, h * 16
     f.box(-3, -3, 0, W + 3, H + 3, 2, DOK)
     f.box(0, 0, 2, W, H, 2.6, "chalk")

@@ -60,7 +60,7 @@ def investicna1():
     teller(Frame(-4, 1, -1), 5); npc(-2.5, 1, -1.8, 0, level=5); npc(-.5, 1, -1.8, 0, "cartographer")
     stairs(4, 1, 2, "n", 6); stairs(-4, 7, 2, "n", 4)
     both(lambda: light(3, 3, 2, 13)); r = Room(-4, 0, 3, 3, 1, 5, "Kurzová tabuľa"); waiting(r); r.rug(1)
-    u = Room(-4, -4, 4, 3, 7, 3, "Stôl makléra"); broker(u); fill_rest(u, 2)
+    u = Room(-4, -4, 4, 3, 7, 3, "Stôl makléra", "contract_table"); broker(u); fill_rest(u, 2)
     k = Room(-3, -3, 3, 2, 11, 4, "Analytici pod strechou"); office(k); archive(k)
     street(-8, 5, 9, 11); fill(0, 0, 5, 0, 0, 5, "polished_andesite_slab[type=bottom]"); lamp_post(-7, 0, 8); lamp_post(8, 0, 9); bed(-7, 5, -5, 5); hedge(-7, -5, -7, 4); hedge(7, -5, 7, 3); tree(-12, 0); tree(12, -4)
     outside("ext", "Z ulice", 21, 16, 38, .12)
@@ -152,7 +152,7 @@ def investicna2():
         for z in (-6, 0, 5): ledger_shelf(Frame(5, 6, z - 1, "w"), 2, 3, z)
         round_table(Frame(4, 6, 1), item="lamp") if not kit._mirror else armchair(Frame(4, 6, 1, "w"))
     # koniec: tabuľa
-    panel(Frame(0, 2, -9), "exchange", 5, 3); fill(-2, 1, -9, 2, 1, -9, "polished_blackstone"); price_board(Frame(-2, 6, -9), 5, 3, "TRH", 4)
+    panel(Frame(0, 2, -9), "exchange", 5, 3); fill(-2, 1, -9, 2, 1, -9, "polished_blackstone"); price_board(Frame(-2, 6, -9), 5, 3, "TRH", 4, False)
     panel(Frame(0, 1, -5), "contract_table", 3, 1); both(lambda: plant(Frame(1, 1, 6), 3, 1.2)); rug(-1, -3, 1, 4, 1)
     for i in range(5): put(-5, 1 + i, -4 - i, "spruce_stairs[facing=north,half=bottom]"); fill(-5, 1, -4 - i, -5, i, -4 - i, "dark_oak_planks") if i else None
     fill(-5, 5, -7, -5, 5, -4, AIR); 

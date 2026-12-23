@@ -21,7 +21,7 @@ class Room:
 
     Nábytok sa kladie k plným stenám tak, aby dvere, schody a priechod ostali voľné."""
 
-    def __init__(self, x0, z0, x1, z1, y, h, name):
+    def __init__(self, x0, z0, x1, z1, y, h, name, *has):
         self.r, self.y, self.h, self.name = (x0, z0, x1, z1), y, h, name
         self.keep = set()
         ROOMS.append(self)
@@ -45,6 +45,14 @@ class Room:
             self.keep |= {(x + dx * k, z + dz * k) for x, z in cells for k in (1, 2)}
         for a, b, c in LANDINGS:                                 # odpočívadlo a nástup schodov
             if b == y: self.keep |= {(a + i, c + j) for i in range(-2, 3) for j in range(-2, 3) if abs(i) + abs(j) <= 2}
+
+        self.missing = [n for n in has if not self._install(n)]
+
+    def _install(self, n):
+        """Funkčný blok podniku dostane miesto skôr než nábytok."""
+        if n == "exchange": return self.put(lambda f: panel(f.at(2, 1, 0), n, 5, 3), 5, 4, mid=True, front=0)
+        one = lambda f: panel(f.at(1, 0, 0), n, 3, 1)
+        return self.centre(3, 2, one) or self.put(one, 3, 2) or self.put(one, 3, 2, back=False, front=0)
 
     def wall(self, k):
         x0, z0, x1, z1 = self.r
