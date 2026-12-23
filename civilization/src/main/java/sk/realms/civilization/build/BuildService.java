@@ -104,10 +104,10 @@ public final class BuildService {
 
     /** Rozdelí staviteľov: v poradí stavieb, najprv tam, kde je z čoho robiť. */
     private static void assign(CivilizationState state, Settlement s, List<Site> active) {
-        List<Citizen> free = new ArrayList<>(state.citizensOf(s).stream().filter(c -> c.job() == Job.BUILDER).toList());
+        List<Citizen> free = new ArrayList<>(state.citizensOf(s).stream().filter(c -> c.job() == Job.BUILDER && c.sick == 0).toList());
         List<Site> order = new ArrayList<>(active);
         order.sort(Comparator.comparingInt(x -> x.status == Site.Status.WAITING_MATERIAL ? 1 : 0));
-        for (Citizen c : state.citizensOf(s)) if (c.job() != Job.BUILDER) c.site = null;
+        for (Citizen c : state.citizensOf(s)) if (c.job() != Job.BUILDER || c.sick > 0) c.site = null;
         for (Site x : order) {
             free.sort(Comparator.comparingInt(c -> x.id().equals(c.site) ? 0 : 1));
             x.crew = Math.min(CivilizationConfig.crew(), free.size());

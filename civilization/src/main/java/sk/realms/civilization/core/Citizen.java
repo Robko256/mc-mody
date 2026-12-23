@@ -2,7 +2,9 @@ package sk.realms.civilization.core;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,8 +33,9 @@ public final class Citizen {
             UUIDUtil.CODEC.optionalFieldOf("body").forGetter(c -> Optional.ofNullable(c.body)),
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
-            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills))))
-    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor) -> {
+            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills)))),
+            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom)))
+    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
         c.home = home.orElse(null);
         c.body = body.orElse(null);
@@ -45,8 +48,33 @@ public final class Citizen {
             c.cheer = l.cheer;
             c.skills.putAll(l.skills);
         });
+        kin.ifPresent(k -> {
+            c.partner = k.partner.orElse(null);
+            c.parents.addAll(k.parents);
+            c.lastBirth = k.lastBirth;
+            c.mood = k.mood;
+            c.health = k.health;
+            c.sick = k.sick;
+            c.schooling = k.schooling;
+            c.grief = k.grief;
+            c.gloom = k.gloom;
+        });
         return c;
     }));
+
+    /** Údaje od míľnika C4 (rodina, zdravie, spokojnosť, škola). */
+    private record Kin(Optional<UUID> partner, List<UUID> parents, long lastBirth, int mood, int health, int sick, int schooling, int grief, int gloom) {
+        static final Codec<Kin> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.CODEC.optionalFieldOf("partner").forGetter(Kin::partner),
+                UUIDUtil.CODEC.listOf().optionalFieldOf("parents", List.of()).forGetter(Kin::parents),
+                Codec.LONG.optionalFieldOf("last_birth", -1000L).forGetter(Kin::lastBirth),
+                Codec.INT.optionalFieldOf("mood", 50).forGetter(Kin::mood),
+                Codec.INT.optionalFieldOf("health", 80).forGetter(Kin::health),
+                Codec.INT.optionalFieldOf("sick", 0).forGetter(Kin::sick),
+                Codec.INT.optionalFieldOf("schooling", 0).forGetter(Kin::schooling),
+                Codec.INT.optionalFieldOf("grief", 0).forGetter(Kin::grief),
+                Codec.INT.optionalFieldOf("gloom", 0).forGetter(Kin::gloom)).apply(i, Kin::new));
+    }
 
     /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
     private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills) {
@@ -61,7 +89,7 @@ public final class Citizen {
     private final UUID id;
     private final UUID settlement;
     private final String firstName;
-    private final String lastName;
+    private String lastName;
     private final boolean female;
     private final int skin;
     private final int ageAtJoin;
@@ -89,6 +117,29 @@ public final class Citizen {
     private boolean cheer;
     private final Map<Job, Integer> skills = new EnumMap<>(Job.class);
 
+    public UUID partner;
+    /** Rodičia (vlastní alebo adoptívni), najviac dvaja; môžu už nežiť. */
+    public final List<UUID> parents = new ArrayList<>();
+    /** Deň, keď pribudlo posledné dieťa. */
+    public long lastBirth = -1000;
+    /** Spokojnosť a zdravie v percentách. */
+    public int mood = 50, health = 80;
+    /** Koľko dní ešte bude chorý. */
+    public int sick;
+    /** Vzdelanie zo školy v percentách. */
+    public int schooling;
+    /** Koľko dní ešte smúti a koľko dní po sebe je veľmi nespokojný. */
+    public int grief, gloom;
+    /** Dnešné dôvody spokojnosti (neukladá sa). */
+    public transient List<Mood> why = List.of();
+    /** Vek naposledy spočítaný osadou (neukladá sa). */
+    public transient int years;
+    /** Lôžko v ošetrovni, kým je chorý (neukladá sa). */
+    public transient BlockPos careBed;
+
+    /** Kde dnes spí alebo leží. */
+    public BlockPos bed() { return sick > 0 && careBed != null ? careBed : home; }
+
     public Citizen(UUID id, UUID settlement, String firstName, String lastName, boolean female, int skin,
                    int ageAtJoin, long joinedTick, Role role) {
         this.id = id;
@@ -98,6 +149,7 @@ public final class Citizen {
         this.female = female;
         this.skin = skin;
         this.ageAtJoin = ageAtJoin;
+        this.years = ageAtJoin;
         this.joinedTick = joinedTick;
         this.role = role;
     }
@@ -106,6 +158,7 @@ public final class Citizen {
     public UUID settlement() { return settlement; }
     public String firstName() { return firstName; }
     public String lastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
     public String fullName() { return firstName + " " + lastName; }
     public boolean female() { return female; }
     public int skin() { return skin; }
@@ -143,10 +196,25 @@ public final class Citizen {
 
     /** Výkon v práci v percentách: 75 % bez praxe až 125 % majster, hladný polovica, po večeri v krčme o desatinu viac. */
     public int output() {
+        if (sick > 0) return 0;
         int p = 75 + skill(job) / 2;
         if (cheer) p = p * 110 / 100;
+        if (elder()) p = p * 70 / 100;
+        // Spokojný človek urobí o desatinu viac, nespokojný o desatinu menej.
+        p = p * (90 + mood / 5) / 100;
         return hungry ? p / 2 : p;
     }
+
+    public static final int SCHOOL_AGE = 6, ADULT = 16, ELDER = 62;
+
+    public boolean child() { return years < ADULT; }
+    public boolean pupil() { return years >= SCHOOL_AGE && years < ADULT; }
+    public boolean elder() { return years >= ELDER; }
+    /** Môže dostať prácu? Seniora radnica do práce neposiela, môže ho však vybrať hráč. */
+    public boolean worker() { return !child() && sick == 0 && (!elder() || chosen); }
+
+    /** Prepočíta vek; volá sa pred každým rozhodovaním osady. */
+    public int grow(long gameTime) { return years = age(gameTime); }
 
     /** Vek v rokoch podľa odohraného času sveta (spánok ani /time ho neposúvajú). */
     public int age(long gameTime) {

@@ -89,26 +89,26 @@ final class WorkGameTests {
 
     // ------------------------------------------------------------------ pomocné
 
-    private static CivilizationState state(GameTestHelper h) { return CivilizationService.state(h.getLevel().getServer()); }
+    static CivilizationState state(GameTestHelper h) { return CivilizationService.state(h.getLevel().getServer()); }
 
     /** Osada so skladom ako záznam; {@code center} môže byť v nenačítanom svete. */
-    private static Settlement town(GameTestHelper h, BlockPos center, int radius, UUID owner, int people, int beds) {
+    static Settlement town(GameTestHelper h, BlockPos center, int radius, UUID owner, int people, int beds) {
         Settlement s = new Settlement(UUID.randomUUID(), "", owner, "test", center, radius, 0);
         s.setFocus(Focus.TRADE);
         s.setMigration(MigrationMode.CLOSED);
         state(h).addSettlement(s);
         for (int i = 0; i < 40; i++) s.warehouses().add(center.offset(i % 8, 0, 20 + i / 8));
         for (int i = 0; i < beds; i++) s.beds().add(center.offset(i % 60 - 30, 0, -40 + i / 60));
-        for (int i = 0; i < people; i++) CivilizationService.devAddCitizen(h.getLevel().getServer(), s, i % CivilizationService.SKINS, i < 2 ? Role.FOUNDER : Role.SETTLER);
+        for (int i = 0; i < people; i++) CivilizationService.devAddCitizen(h.getLevel().getServer(), s, i, i < 2 ? Role.FOUNDER : Role.SETTLER);
         return s;
     }
 
-    private static Settlement farTown(GameTestHelper h, int people, int beds) {
+    static Settlement farTown(GameTestHelper h, int people, int beds) {
         return town(h, new BlockPos(2_000_000 + 1000 * next++, 64, 2_000_000), 48, UUID.randomUUID(), people, beds);
     }
 
     /** Hotová budova len ako záznam, mimo testovacej plochy. */
-    private static Site place(GameTestHelper h, Settlement s, Blueprint.Kind kind) {
+    static Site place(GameTestHelper h, Settlement s, Blueprint.Kind kind) {
         Site x = new Site(UUID.randomUUID(), s.id(), Blueprint.of(Focus.TRADE, kind).id(), s.center().offset(60 + 40 * state(h).sitesOf(s.id()).size(), 0, 300), Direction.SOUTH);
         x.setState(Site.State.DONE);
         state(h).sites().add(x);
@@ -122,12 +122,12 @@ final class WorkGameTests {
         return z;
     }
 
-    private static void store(Settlement s, Item item, int n) { s.stock().add(new ItemStackTemplate(item), n, Stock.Reason.PLAYER, 0); }
+    static void store(Settlement s, Item item, int n) { s.stock().add(new ItemStackTemplate(item), n, Stock.Reason.PLAYER, 0); }
     private static long stored(Settlement s, Item item) { return s.stock().count(new ItemStackTemplate(item)); }
 
     private static void run(GameTestHelper h, Settlement s, int seconds) { for (int i = 0; i < seconds; i++) WorkService.second(h.getLevel(), s, 1000, i * 20L); }
 
-    private static void ground(GameTestHelper h, int size) {
+    static void ground(GameTestHelper h, int size) {
         for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
             h.setBlock(x, 0, z, Blocks.DIRT);
             h.setBlock(x, 1, z, Blocks.GRASS_BLOCK);
@@ -135,7 +135,7 @@ final class WorkGameTests {
         }
     }
 
-    private static void done(GameTestHelper h, Settlement s) {
+    static void done(GameTestHelper h, Settlement s) {
         CivilizationService.removeSettlement(h.getLevel(), s);
         h.succeed();
     }
@@ -304,7 +304,7 @@ final class WorkGameTests {
         List<Citizen> people = state(h).citizensOf(s);
         h.assertTrue(people.stream().allMatch(Citizen::cheer) && people.stream().anyMatch(c -> c.job() == Job.COOK && c.skill(Job.COOK) > 0), "Chýba dobrá nálada alebo prax");
         Citizen cook = people.stream().filter(c -> c.job() == Job.COOK).findFirst().orElseThrow();
-        h.assertTrue(cook.output() == (75 + cook.skill(Job.COOK) / 2) * 110 / 100, "Výkon nesedí: " + cook.output());
+        h.assertTrue(cook.output() == (cook.sick > 0 ? 0 : (75 + cook.skill(Job.COOK) / 2) * 110 / 100 * (90 + cook.mood / 5) / 100), "Výkon nesedí: " + cook.output());
         done(h, s);
     }
 

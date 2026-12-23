@@ -75,6 +75,7 @@ public final class CivGameTests {
         TESTS.register("civ_road_crew", () -> WorkGameTests.loud(RoadGameTests::crew));
         TESTS.register("civ_build_crew", () -> WorkGameTests.loud(CivGameTests::buildCrew));
         TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
+        FamilyGameTests.add(TESTS);
         TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
         WorkGameTests.add(TESTS);
     }
@@ -190,6 +191,8 @@ public final class CivGameTests {
     static void foodMigration(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Settlement s = found(helper, player);
+        // Zakladajúci pár by inak mohol mať dieťa a počty by nesedeli.
+        state(helper).citizensOf(s).forEach(c -> c.lastBirth = Long.MAX_VALUE / 2);
         ServerLevel level = helper.getLevel();
         long day = CivilizationService.day(level.getServer()) + 1;
         // Bez skladu a postelí nikto nepríde a zakladatelia sú hladní.
@@ -470,7 +473,7 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 70, "Plánov má byť 70, je " + plans.size());
+        helper.assertTrue(plans.size() == 91, "Plánov má byť 91, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);
@@ -492,8 +495,10 @@ public final class CivGameTests {
                 }
                 int left = BuildService.devRush(level, s, site);
                 if (left != 0 || !site.done()) bad.add(plan.id() + " zostáva " + left + ": " + BuildService.devLeft(level, site));
-                int beds = plan.kind() == Blueprint.Kind.TAVERN ? s.guestBeds.size() : s.beds().size();
+                int beds = plan.kind() == Blueprint.Kind.TAVERN ? s.guestBeds.size() : plan.kind() == Blueprint.Kind.INFIRMARY ? s.careBeds.size() : s.beds().size();
                 if (beds != plan.beds()) bad.add(plan.id() + " postele " + beds + "/" + plan.beds());
+                if ((plan.kind() == Blueprint.Kind.INFIRMARY || plan.kind() == Blueprint.Kind.SCHOOL || plan.kind() == Blueprint.Kind.CEMETERY) && site.desk() == null) bad.add(plan.id() + " bez pultu");
+                if (plan.kind() == Blueprint.Kind.INFIRMARY && beds < 2) bad.add(plan.id() + " má len " + beds + " lôžok");
                 if (plan.kind() == Blueprint.Kind.WAREHOUSE && (s.warehouses().size() != 1 || s.shelves().size() < 4)) bad.add(plan.id() + " pulty " + s.warehouses().size() + ", regály " + s.shelves().size());
                 long wrong = plan.layout(facing).stream().filter(x -> !BuildService.matches(level.getBlockState(site.origin().offset(x.at())), x.state())).count();
                 if (wrong != 0) bad.add(plan.id() + " blokov inak ako v pláne: " + wrong);
@@ -519,7 +524,7 @@ public final class CivGameTests {
         ServerPlayer player = player(helper);
         ServerLevel level = helper.getLevel();
         var recipes = level.getServer().getRecipeManager();
-        for (String id : new String[]{"town_hall", "warehouse", "chronicle", "drafting_table", "storage_shelf", "home_book", "sawhorse", "granary", "stove", "tap", "brew_vat", "feeder", "scarecrow"}) {
+        for (String id : new String[]{"town_hall", "warehouse", "chronicle", "drafting_table", "storage_shelf", "home_book", "sawhorse", "granary", "stove", "tap", "brew_vat", "feeder", "scarecrow", "teacher_desk", "medicine_cabinet", "memorial_stone", "headstone"}) {
             var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
                     net.minecraft.resources.Identifier.fromNamespaceAndPath("realms_civilization", id));
             helper.assertTrue(recipes.byKey(key).isPresent(), "Chýba recept " + id);

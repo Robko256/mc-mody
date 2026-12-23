@@ -408,129 +408,11 @@ def shade(c, k):
     return tuple(max(0, min(255, int(v * k))) for v in c[:3])
 
 
-def citizen_skin(index):
-    rng = random.Random(4200 + index)
-    female = index % 2 == 1
-    pair = index // 2
-    tone = SKIN_TONES[(pair + (2 if female else 0)) % len(SKIN_TONES)]
-    hair = HAIR[(pair * 2 + (1 if female else 0)) % len(HAIR)]
-    tunic, tunic_dark, legs_col, belt, apron = CLOTHES[(pair + (3 if female else 0)) % len(CLOTHES)]
-    if female and apron is None and pair % 2 == 0:
-        apron = (220, 210, 186)
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    px = img.load()
-
-    def put(x, y, c):
-        px[x, y] = (*c[:3], 255)
-
-    def noisy(c):
-        return shade(c, 0.94 + rng.random() * 0.1)
-
-    parts = body_parts(female)
-    # --- hlava
-    ox, oy, w, h, d = parts["head"]
-    for name, (x0, y0, fw, fh) in faces_of(ox, oy, w, h, d).items():
-        for y in range(fh):
-            for x in range(fw):
-                c = noisy(tone)
-                if name == "top":
-                    c = noisy(hair)
-                elif name == "bottom":
-                    c = shade(tone, 0.85)
-                elif name == "back":
-                    c = noisy(hair) if y < (8 if female else 6) else shade(tone, 0.9)
-                elif name in ("left", "right"):
-                    near_back = (x < 3) if name == "right" else (x >= fw - 3)
-                    if y < 3 or (near_back and y < (8 if female else 5)) or (female and y < 7 and ((x == 0) if name == "right" else (x == fw - 1))):
-                        c = noisy(hair)
-                    elif y == 4 and ((x == fw - 2) if name == "right" else (x == 1)):
-                        c = shade(tone, 0.85)  # ucho
-                elif name == "front":
-                    if y < 2 or (y == 2 and x in (0, fw - 1)) or (female and x in (0, fw - 1) and y < 7):
-                        c = noisy(hair)
-                    if female and y == 1 and x in (3, 4):
-                        c = shade(hair, 1.15)  # pútec
-                    if y == 3 and x in (1, 2, 5, 6):
-                        c = shade(hair, 0.8)  # obočie
-                    if y == 4:
-                        if x in (1, 6):
-                            c = (238, 238, 232)
-                        elif x in (2, 5):
-                            c = (58, 84, 120) if pair % 3 == 0 else ((86, 60, 36) if pair % 3 == 1 else (70, 98, 62))
-                    if y == 5 and x in (3, 4):
-                        c = shade(tone, 0.88)  # nos
-                    if y == 6 and x in (3, 4):
-                        c = (156, 84, 76) if female else shade(tone, 0.72)
-                    if not female and pair % 2 == 1 and y >= 6 and x not in (0, 7):
-                        c = noisy(shade(hair, 0.9))  # brada
-                put(x0 + x, y0 + y, c)
-    # --- trup (tunika/šaty, opasok, výstrih, zástera)
-    ox, oy, w, h, d = parts["body"]
-    for name, (x0, y0, fw, fh) in faces_of(ox, oy, w, h, d).items():
-        for y in range(fh):
-            for x in range(fw):
-                c = noisy(tunic)
-                if name in ("top",):
-                    c = noisy(tunic_dark)
-                if name in ("front", "back", "left", "right") and y in (7, 8) and not female:
-                    c = noisy(belt)
-                if name in ("front", "back", "left", "right") and y == 5 and female:
-                    c = noisy(belt)
-                if name == "front":
-                    if y < 2 and x in (3, 4):
-                        c = shade(tone, 0.95)  # výstrih
-                    if y == 2 and x in (3, 4):
-                        c = noisy(tunic_dark)
-                    if not female and y in (2, 4) and x == 4:
-                        c = (200, 190, 160)  # šnurovanie
-                    if apron and y >= 6 and 1 <= x <= 6:
-                        c = noisy(apron)
-                    if not female and y == 7 and x == 3:
-                        c = (196, 160, 70)  # pracka
-                if name in ("left", "right") and x in (0, fw - 1) and y > 0:
-                    c = shade(c, 0.88)
-                put(x0 + x, y0 + y, c)
-    # --- ruky (rukávy, dlane)
-    for part in ("rarm", "larm"):
-        ox, oy, w, h, d = parts[part]
-        for name, (x0, y0, fw, fh) in faces_of(ox, oy, w, h, d).items():
-            for y in range(fh):
-                for x in range(fw):
-                    c = noisy(tunic)
-                    if y >= 9 or name == "bottom":
-                        c = noisy(tone)
-                    elif y == 8:
-                        c = noisy(tunic_dark)  # manžeta
-                    if name == "top":
-                        c = noisy(tunic_dark)
-                    put(x0 + x, y0 + y, c)
-    # --- nohy (nohavice/sukňa, čižmy)
-    for part in ("rleg", "lleg"):
-        ox, oy, w, h, d = parts[part]
-        for name, (x0, y0, fw, fh) in faces_of(ox, oy, w, h, d).items():
-            for y in range(fh):
-                for x in range(fw):
-                    if female:
-                        c = noisy(legs_col if y < 9 else BOOTS)
-                        if y < 9 and name == "front" and apron:
-                            c = noisy(apron) if y < 5 else noisy(legs_col)
-                        if y == 8:
-                            c = noisy(shade(legs_col, 0.8))  # lem sukne
-                    else:
-                        c = noisy(legs_col) if y < 8 else noisy(BOOTS)
-                        if y == 8:
-                            c = noisy(BOOTS_DARK)  # zvršok čižmy
-                    if name == "bottom":
-                        c = BOOTS_DARK
-                    put(x0 + x, y0 + y, c)
-    return img
-
-
 def main(root):
     root = Path(root)
     assets = root / "civilization/src/main/resources/assets/realms_civilization"
     art = root / "art/civilization"
-    for d in (assets / "textures/block", assets / "textures/item", assets / "textures/entity/citizen",
+    for d in (assets / "textures/block", assets / "textures/item",
               assets / "models/block", art):
         d.mkdir(parents=True, exist_ok=True)
     for name, (cubes_fn, size, tex, seed) in MODELS.items():
@@ -543,8 +425,6 @@ def main(root):
         (assets / f"models/block/{name}.json").write_text(json.dumps(model, indent=1, ensure_ascii=False) + "\n", "utf-8")
         atlas.save(art / f"{tex}_atlas.png")
     chronicle_item(random.Random(3103)).save(assets / "textures/item/chronicle.png")
-    for i in range(12):
-        citizen_skin(i).save(assets / f"textures/entity/citizen/citizen_{i}.png")
     print("OK", assets)
 
 

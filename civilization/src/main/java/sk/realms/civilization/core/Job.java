@@ -10,7 +10,9 @@ public enum Job {
     COOK,
     FORESTER,
     INNKEEPER,
-    BREWER;
+    BREWER,
+    TEACHER,
+    HEALER;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 

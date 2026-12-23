@@ -1,0 +1,192 @@
+package sk.realms.civilization.world;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import sk.realms.civilization.build.Blueprint;
+import sk.realms.civilization.build.InfraService;
+import sk.realms.civilization.config.CivilizationConfig;
+import sk.realms.civilization.core.Citizen;
+import sk.realms.civilization.core.CivilizationState;
+import sk.realms.civilization.core.Fitting;
+import sk.realms.civilization.core.Housing;
+import sk.realms.civilization.core.Infra;
+import sk.realms.civilization.core.LifeEvent;
+import sk.realms.civilization.core.MigrationMode;
+import sk.realms.civilization.core.People;
+import sk.realms.civilization.core.Role;
+import sk.realms.civilization.core.Settlement;
+import sk.realms.civilization.core.Site;
+
+/** Rodiny vo svete: premietne denný výpočet {@link People} do osady, svadby, pohreby, školu, ošetrovňu a lavičky. */
+public final class FamilyService {
+    /** Svadba a pohreb trvajú dve minúty denného svetla. */
+    static final int GATHERING = 120;
+
+    private FamilyService() {
+    }
+
+    /** Denná dávka: prepočet ľudí, zápis udalostí a správy vlastníkovi. */
+    static People.Day day(ServerLevel level, Settlement s, long day, boolean food, Random rng) {
+        CivilizationState state = CivilizationService.state(level.getServer());
+        List<Citizen> citizens = new ArrayList<>(state.citizensOf(s));
+        int adults = (int) citizens.stream().filter(c -> !c.child()).count();
+        int beds = Math.max(0, s.beds().size() - citizens.size());
+        if (citizens.size() >= CivilizationConfig.maxPopulation()) beds = 0;
+        int[] school = care(state, s, Blueprint.Kind.SCHOOL), cure = care(state, s, Blueprint.Kind.INFIRMARY);
+        People.Town town = new People.Town(s.id(), day, level.getServer().overworld().getGameTime(), beds, food, CivilizationConfig.death(), s.migration() != MigrationMode.CLOSED,
+                school[0], school[1], cure[0], cure[1], CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY) != null,
+                Math.max(InfraService.lit(level, s), 0), InfraService.percent(s, Infra.SQUARE) == 100, adults >= 8);
+        People.Day d = People.day(citizens, town, rng);
+        for (Citizen c : d.dead) gone(level, state, c);
+        for (Citizen c : d.left) gone(level, state, c);
+        for (Citizen c : d.born) state.addCitizen(c);
+        for (LifeEvent e : d.events) {
+            s.record(e);
+            Component text = Component.translatable(e.kind().translationKey(), e.who(), e.other(), e.years());
+            if (e.kind() != LifeEvent.Kind.ADULT) CivilizationService.tell(level.getServer(), s, text);
+        }
+        if (!d.gloomy.isEmpty()) CivilizationService.tell(level.getServer(), s, Component.translatable("realms_civilization.gloom.warning", d.gloomy.getFirst().fullName(), d.gloomy.size()));
+        gather(level, state, s, d);
+        return d;
+    }
+
+    private static void gone(ServerLevel level, CivilizationState state, Citizen c) {
+        CivilizationService.discardBody(level, c);
+        state.removeCitizen(c.id());
+    }
+
+    /** Miesta (žiaci, pacienti) a priemerná práca obsluhy v percentách. */
+    private static int[] care(CivilizationState state, Settlement s, Blueprint.Kind kind) {
+        int room = 0, work = 0, staff = 0;
+        List<Citizen> people = state.citizensOf(s);
+        for (Site x : state.sitesOf(s.id())) {
+            if (x.kind() != kind || !x.working()) continue;
+            for (Citizen c : people) if (x.id().equals(c.work()) && c.sick == 0) {
+                room += kind.care();
+                work += c.output();
+                staff++;
+            }
+        }
+        return new int[]{room, staff == 0 ? 0 : work / staff};
+    }
+
+    // ------------------------------------------------------------------ svadby a pohreby
+
+    private static void gather(ServerLevel level, CivilizationState state, Settlement s, People.Day d) {
+        List<Citizen> all = state.citizensOf(s);
+        Site cemetery = CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY);
+        if (!d.dead.isEmpty() && cemetery != null && cemetery.desk() != null) {
+            List<UUID> who = new ArrayList<>();
+            for (Citizen c : all) if (c.grief == People.GRIEF_DAYS) who.add(c.id());
+            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.DEATH, crowd(who, all), yard(cemetery), GATHERING));
+        }
+        if (!d.wed.isEmpty()) {
+            List<UUID> who = new ArrayList<>(d.wed.stream().limit(2).map(Citizen::id).toList());
+            s.gatherings.add(new Settlement.Gathering(LifeEvent.Kind.WEDDING, crowd(who, all), square(s), GATHERING));
+        }
+        while (s.gatherings.size() > 3) s.gatherings.removeFirst();
+    }
+
+    /** Najbližší a k nim zopár susedov, aby sa nezastavila celá osada. */
+    private static List<UUID> crowd(List<UUID> near, List<Citizen> all) {
+        List<UUID> who = new ArrayList<>(near);
+        for (Citizen c : all) if (who.size() < 14 && c.sick == 0 && !who.contains(c.id())) who.add(c.id());
+        return who;
+    }
+
+    /** Dvor cintorína pred kaplnkou: pri pamätnej stene je na smútočný zástup málo miesta. */
+    private static BlockPos yard(Site cemetery) {
+        return cemetery.origin().relative(cemetery.facing(), 4);
+    }
+
+    private static BlockPos square(Settlement s) {
+        for (Fitting f : s.fittings()) if (f.done && (f.kind == Fitting.Kind.FOUNTAIN || f.kind == Fitting.Kind.WELL)) return f.pos.relative(f.dir, 3);
+        return s.hall();
+    }
+
+    /** Len vývoj a testy: usporiada svadbu alebo pohreb hneď. */
+    public static void devGather(ServerLevel level, Settlement s, LifeEvent.Kind kind, List<Citizen> near) {
+        CivilizationState state = CivilizationService.state(level.getServer());
+        Site c = CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY);
+        s.gatherings.add(new Settlement.Gathering(kind, crowd(near.stream().map(Citizen::id).toList(), state.citizensOf(s)), kind == LifeEvent.Kind.DEATH && c != null ? yard(c) : square(s), GATHERING * 5));
+    }
+
+    /** Raz za sekundu: odpočet zhromaždenia (len za svetla) a srdiečka nad novomanželmi. */
+    static void second(ServerLevel level, Settlement s) {
+        Settlement.Gathering g = s.gatherings.peekFirst();
+        if (g == null || level.isDarkOutside()) return;
+        if (--g.left <= 0) {
+            s.gatherings.removeFirst();
+            return;
+        }
+        if (g.kind != LifeEvent.Kind.WEDDING) return;
+        CivilizationState state = CivilizationService.state(level.getServer());
+        for (UUID id : g.people.subList(0, Math.min(2, g.people.size()))) {
+            Citizen c = state.person(id);
+            Entity e = c == null || c.body() == null ? null : level.getEntity(c.body());
+            if (e != null) level.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.3, e.getZ(), 1, 0.3, 0.2, 0.3, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ kde kto je
+
+    /** Miesto na lavičke pre seniora: každý má svoju, podľa poradia. {@code null}, ak na neho nevyšla. */
+    static Fitting bench(Settlement s, Citizen c, List<Citizen> all) {
+        int n = 0;
+        for (Citizen o : all) {
+            if (o == c) break;
+            if (o.elder() && !o.job().workplace()) n++;
+        }
+        for (Fitting f : s.fittings()) if (f.kind == Fitting.Kind.BENCH && f.done && n-- == 0) return f;
+        return null;
+    }
+
+    /** Lôžka ošetrovne dostanú chorí v poradí, v akom ich lieči denný výpočet. */
+    static void patients(CivilizationState state, Settlement s) {
+        int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
+        int n = 0;
+        for (Citizen c : state.citizensOf(s)) c.careBed = c.sick > 0 && n < room ? s.careBeds.get(n++) : null;
+    }
+
+    /** Dospelí s vlastnou posteľou, ktorí majú partnera alebo deti, bývajú s nimi. */
+    static void house(Settlement s, List<Citizen> citizens, Map<BlockPos, UUID> where) {
+        for (Citizen c : citizens) c.homeSite = c.home() == null ? null : where.get(c.home());
+        Housing.reunite(s, citizens, where::get);
+        for (Citizen c : citizens) c.homeSite = c.home() == null ? null : where.get(c.home());
+    }
+
+    // ------------------------------------------------------------------ príchod rodiny
+
+    /** Prisťahovalec, vo väčšej osade občas celá rodina (najviac {@code room} ľudí). */
+    static List<Citizen> arrive(ServerLevel level, Settlement s, Random rng, int population, int room, long day) {
+        List<Citizen> came = new ArrayList<>();
+        Citizen a = CivilizationService.addCitizen(level.getServer(), s, rng, rng.nextBoolean(), Role.SETTLER, null, 18 + rng.nextInt(30));
+        came.add(a);
+        if (population >= 6 && room >= 2 && rng.nextInt(100) < 35) {
+            Citizen b = CivilizationService.addCitizen(level.getServer(), s, rng, rng.nextInt(100) < 90 ? !a.female() : a.female(), Role.SETTLER, null, Math.max(18, a.years - 4 + rng.nextInt(9)));
+            People.marry(a, b);
+            came.add(b);
+            int kids = Math.min(room - 2, rng.nextInt(4) - 1), oldest = Math.min(a.years, b.years) - 18;
+            for (int i = 0; i < kids && oldest >= 1; i++) {
+                Citizen k = CivilizationService.addCitizen(level.getServer(), s, rng, rng.nextBoolean(), Role.SETTLER, a.lastName(), 1 + rng.nextInt(Math.min(13, oldest)));
+                k.setLastName(sk.realms.civilization.core.Names.family(a.lastName(), k.female()));
+                k.parents.add(a.id());
+                k.parents.add(b.id());
+                came.add(k);
+            }
+            a.lastBirth = b.lastBirth = day;
+        }
+        s.record(new LifeEvent(day, LifeEvent.Kind.ARRIVED, a.fullName(), "", came.size()));
+        return came;
+    }
+}

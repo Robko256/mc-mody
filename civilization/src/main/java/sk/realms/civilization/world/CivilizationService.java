@@ -42,6 +42,8 @@ import sk.realms.civilization.core.FoodStore;
 import sk.realms.civilization.core.Guest;
 import sk.realms.civilization.core.Housing;
 import sk.realms.civilization.core.Job;
+import sk.realms.civilization.core.Look;
+import sk.realms.civilization.core.People;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Names;
@@ -59,7 +61,6 @@ import sk.realms.civilization.menu.Place;
  */
 public final class CivilizationService {
     public static final long TICKS_PER_DAY = 24_000L;
-    public static final int SKINS = 12;
     public static final int WAREHOUSE_SLOTS = 54, SHELF_SLOTS = 27;
     private static final Set<UUID> PENDING_SCAN = new HashSet<>();
 
@@ -131,8 +132,7 @@ public final class CivilizationService {
         Random rng = new Random(s.id().getLeastSignificantBits() ^ server.overworld().getGameTime());
         boolean firstFemale = rng.nextBoolean();
         String surname = Names.surname(rng, false);
-        addCitizen(server, s, rng, firstFemale, Role.FOUNDER, surname, 24 + rng.nextInt(10));
-        addCitizen(server, s, rng, !firstFemale, Role.FOUNDER, surname, 23 + rng.nextInt(10));
+        People.marry(addCitizen(server, s, rng, firstFemale, Role.FOUNDER, surname, 24 + rng.nextInt(10)), addCitizen(server, s, rng, !firstFemale, Role.FOUNDER, surname, 23 + rng.nextInt(10)));
         ServerLevel level = (ServerLevel) player.level();
         rescan(level, s);
         ensureBodies(level, s);
@@ -146,7 +146,7 @@ public final class CivilizationService {
     /** Nový obyvateľ osady (zakladateľ alebo prisťahovalec). Zakladatelia sú pár s rovnakým priezviskom. */
     static Citizen addCitizen(MinecraftServer server, Settlement s, Random rng, boolean female, Role role, String familySurname, int age) {
         String surname = familySurname != null ? (female ? Names.feminine(familySurname) : familySurname) : Names.surname(rng, female);
-        int skin = rng.nextInt(SKINS / 2) * 2 + (female ? 1 : 0);
+        int skin = Look.random(rng, female);
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), surname, female, skin, age,
                 server.overworld().getGameTime(), role);
         state(server).addCitizen(c);
@@ -158,6 +158,7 @@ public final class CivilizationService {
     public static Citizen devAddCitizen(MinecraftServer server, Settlement s, int skin, Role role) {
         Random rng = new Random(31L * skin + s.citizens().size());
         boolean female = skin % 2 == 1;
+        skin = Look.random(rng, female);
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, skin,
                 18 + rng.nextInt(40), server.overworld().getGameTime(), role);
         state(server).addCitizen(c);
@@ -276,6 +277,12 @@ public final class CivilizationService {
         } else {
             s.guestBeds = List.of();
         }
+        // Lôžka v ošetrovni sú pre chorých.
+        List<Site> care = state.sitesOf(s.id()).stream().filter(x -> x.kind() == Blueprint.Kind.INFIRMARY && x.box() != null).toList();
+        List<BlockPos> patients = new ArrayList<>(beds.stream().filter(b -> care.stream().anyMatch(x -> x.box().isInside(b))).toList());
+        if (!care.isEmpty()) keepUnloaded(s.careBeds, loaded, patients);
+        beds.removeAll(patients);
+        s.careBeds = patients;
         keepUnloaded(s.warehouses(), loaded, warehouses);
         s.beds().clear();
         s.beds().addAll(beds);
@@ -299,7 +306,8 @@ public final class CivilizationService {
         }
         List<Citizen> citizens = state.citizensOf(s);
         Housing.assign(s, citizens, where::get);
-        for (Citizen c : citizens) c.homeSite = c.home() == null ? null : where.get(c.home());
+        FamilyService.house(s, citizens, where);
+        FamilyService.patients(state, s);
     }
 
     /** Regály ukazujú skutočný tovar z evidencie: každý ďalší regál ďalšie položky. */
@@ -390,6 +398,7 @@ public final class CivilizationService {
                 dirty(level.getServer());
             } else {
                 alive++;
+                if (e instanceof CitizenEntity body) body.refresh(c);
             }
         }
         int budget = near(players, s.center(), s.radius() * 3 / 2 + range) ? 6 : hall ? 2 : 0;
@@ -430,7 +439,7 @@ public final class CivilizationService {
         return false;
     }
 
-    private static Site firstOf(CivilizationState state, Settlement s, Blueprint.Kind kind) {
+    static Site firstOf(CivilizationState state, Settlement s, Blueprint.Kind kind) {
         for (Site x : state.sitesOf(s.id())) if (x.done() && x.kind() == kind) return x;
         return null;
     }
@@ -443,7 +452,18 @@ public final class CivilizationService {
     /** Kde má obyvateľ práve byť: v posteli, v práci, na obede, večer v krčme; {@code null} = voľná prechádzka. */
     static BlockPos placeFor(CivilizationState state, Settlement s, Citizen c, boolean night, int clock) {
         if (c.role() == Role.GUEST) return guestPlace(state, s, c);
-        if (night) return c.home();
+        if (night) return c.bed();
+        if (c.sick > 0) return c.bed();
+        Settlement.Gathering g = s.gatherings.peekFirst();
+        if (g != null && g.people.contains(c.id())) return g.at;
+        if (c.child()) {
+            Site school = c.pupil() && WorkService.workTime(clock) ? firstOf(state, s, Blueprint.Kind.SCHOOL) : null;
+            return school == null || state.citizensOf(s).stream().noneMatch(p -> p.job() == Job.TEACHER && p.sick == 0) ? null : school.desk();
+        }
+        if (c.elder() && !c.job().workplace() && !WorkService.lunch(clock)) {
+            var bench = FamilyService.bench(s, c, state.citizensOf(s));
+            if (bench != null) return bench.pos;
+        }
         if (c.job().workplace() && c.work() != null) {
             Site x = state.site(c.work());
             if (x != null && x.working() && (x.kind() == Blueprint.Kind.TAVERN ? clock >= WorkService.EVENING - 2000 : WorkService.workTime(clock))) return workSpot(x, c);
@@ -514,6 +534,7 @@ public final class CivilizationService {
         for (Settlement s : state.settlements()) {
             if (newDay) runDay(level, s, day);
             WorkService.second(level, s);
+            FamilyService.second(level, s);
             ensureBodies(level, s);
             if (s.shownVersion != s.stock().version() && server.getTickCount() % 100 == 0) {
                 s.shownVersion = s.stock().version();
@@ -522,7 +543,7 @@ public final class CivilizationService {
         }
     }
 
-    private static void tell(MinecraftServer server, Settlement s, Component text) {
+    static void tell(MinecraftServer server, Settlement s, Component text) {
         ServerPlayer owner = server.getPlayerList().getPlayer(s.owner());
         if (owner != null) owner.sendSystemMessage(text);
     }
@@ -537,14 +558,20 @@ public final class CivilizationService {
         eat(s, citizens, per, day);
         WorkService.newDay(state, s);
         leave(level, s, citizens);
+        People.Day life = FamilyService.day(level, s, day, food(s) >= (long) CivilizationConfig.foodReserveDays() * need(state.citizensOf(s), per), new Random(s.id().getLeastSignificantBits() ^ day * 0x9E3779B97F4A7C15L));
+        if (!life.events.isEmpty()) house(server, s);
+        else FamilyService.patients(state, s);
         Random rng = new Random(s.id().getMostSignificantBits() ^ day * 0x9E3779B97F4A7C15L);
         int population = s.citizens().size();
         long food = food(s);
         List<String> came = new ArrayList<>();
         for (int i = Migration.arrivals(population); i > 0; i--) {
             if (Migration.decide(s, population, food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation()) != Migration.Status.ARRIVES) break;
-            came.add(addCitizen(server, s, rng, rng.nextBoolean(), Role.SETTLER, null, 18 + rng.nextInt(30)).fullName());
-            population++;
+            int room = Math.min(Housing.freeBeds(s, population), CivilizationConfig.maxPopulation() - population);
+            for (Citizen c : FamilyService.arrive(level, s, rng, population, room, day)) {
+                came.add(c.fullName());
+                population++;
+            }
         }
         if (!came.isEmpty()) {
             s.setLastArrivalDay(day);
@@ -557,7 +584,7 @@ public final class CivilizationService {
         dirty(server);
     }
 
-    private static void discardBody(ServerLevel level, Citizen c) {
+    static void discardBody(ServerLevel level, Citizen c) {
         Entity e = c.body() == null ? null : level.getEntity(c.body());
         c.setBody(null);
         if (e != null) e.discard();
@@ -594,7 +621,7 @@ public final class CivilizationService {
     /** Nový hosť v krčme (aj pre testy a snímky). */
     public static Guest addGuest(ServerLevel level, Settlement s, Random rng, long day) {
         boolean female = rng.nextBoolean();
-        Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, rng.nextInt(SKINS / 2) * 2 + (female ? 1 : 0),
+        Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, Look.random(rng, female),
                 18 + rng.nextInt(35), level.getServer().overworld().getGameTime(), Role.GUEST);
         for (BlockPos b : s.guestBeds) if (s.guests().stream().noneMatch(o -> b.equals(o.citizen().home()))) {
             c.setHome(b);
@@ -624,9 +651,19 @@ public final class CivilizationService {
         return "";
     }
 
+    /** Dieťa zje polovicu dávky dospelého. */
+    static int portion(Citizen c, int per) { return c.child() ? (per + 1) / 2 : per; }
+
+    /** Denná spotreba osady vo výživnosti. */
+    public static long need(List<Citizen> citizens, int per) {
+        long sum = 0;
+        for (Citizen c : citizens) sum += portion(c, per);
+        return sum;
+    }
+
     /** Každý obyvateľ zje dennú dávku z evidencie skladu; suroviny, ktoré vie kuchyňa zužitkovať lepšie, sa jedia až nakoniec. */
     static void eat(Settlement s, List<Citizen> citizens, int per, long day) {
-        long need = (long) per * citizens.size(), eaten = 0;
+        long need = need(citizens, per), eaten = 0;
         for (int pass = 0; pass < 2 && eaten < need; pass++) {
             List<FoodStore.Slot> slots = new ArrayList<>();
             List<ItemStackTemplate> what = new ArrayList<>();
@@ -640,8 +677,14 @@ public final class CivilizationService {
             for (int k = 0; k < slots.size(); k++) if (slots.get(k).taken() > 0) s.stock().take(what.get(k), slots.get(k).taken(), Stock.Reason.EATEN, day);
         }
         long missing = Math.max(0, need - eaten);
-        int hungry = (int) Math.min(citizens.size(), (missing + per - 1) / per);
-        for (int i = 0; i < citizens.size(); i++) citizens.get(i).setHungry(i >= citizens.size() - hungry);
+        for (Citizen c : citizens) c.setHungry(false);
+        // Ak nestačí, deti jedia prvé; z dospelých obídu naprázdno tí, čo prišli poslední.
+        for (int pass = 0; pass < 2; pass++) for (int i = citizens.size() - 1; i >= 0 && missing > 0; i--) {
+            Citizen c = citizens.get(i);
+            if (c.child() != (pass == 1)) continue;
+            c.setHungry(true);
+            missing -= portion(c, per);
+        }
     }
 
     /** Odstráni osadu aj s telami obyvateľov (len vývoj a testy). */

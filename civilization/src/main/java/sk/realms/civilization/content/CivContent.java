@@ -72,6 +72,12 @@ public final class CivContent {
     public static final DeferredBlock<PropBlock> SCARECROW = BLOCKS.registerBlock("scarecrow", p -> new PropBlock(p, 16), p -> wooden(p));
     public static final DeferredBlock<GrapeVineBlock> GRAPE_VINE = BLOCKS.registerBlock("grape_vine", GrapeVineBlock::new,
             p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    // C4: škola, ošetrovňa, cintorín
+    public static final DeferredBlock<DeskBlock> TEACHER_DESK = desk("teacher_desk", Place.WORK, 16), MEDICINE_CABINET = desk("medicine_cabinet", Place.WORK, 16);
+    public static final DeferredBlock<DeskBlock> MEMORIAL_STONE = BLOCKS.registerBlock("memorial_stone", p -> new DeskBlock(p, Place.MEMORIAL, 16),
+            p -> p.mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
+    public static final DeferredBlock<PropBlock> HEADSTONE = BLOCKS.registerBlock("headstone", p -> new PropBlock(p, 13),
+            p -> p.mapColor(MapColor.QUARTZ).strength(1.5F, 6.0F).sound(SoundType.STONE).noOcclusion().forceSolidOff());
     // Vybavenie nie je pevný blok (forceSolidOff), inak by sa vyšliapaný chodník pod ním zmenil na hlinu.
     // Pouličné vybavenie: železné k dlažbe, drevené k chodníku. Hráč ho môže klásť aj sám.
     public static final DeferredBlock<StreetPartBlock> STREET_LAMP = BLOCKS.registerBlock("street_lamp", p -> new StreetPartBlock(p, 4, 15), p -> iron(p).lightLevel(st -> 15));
@@ -87,7 +93,7 @@ public final class CivContent {
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
-    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
             p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
