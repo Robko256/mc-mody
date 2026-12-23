@@ -26,7 +26,8 @@ class AssetIntegrityTest {
                         ? new int[] {json.getAsJsonArray("texture_size").get(0).getAsInt(), json.getAsJsonArray("texture_size").get(1).getAsInt()}
                         : new int[] {16, 16};
                 for (var entry : json.getAsJsonObject("textures").entrySet()) {
-                    String ref = entry.getValue().getAsString();
+                    // od 26.1 môže byť textúra aj objekt {sprite, force_translucent}
+                    String ref = entry.getValue().isJsonObject() ? entry.getValue().getAsJsonObject().get("sprite").getAsString() : entry.getValue().getAsString();
                     if (ref.startsWith("#") || !ref.startsWith("realms_economy:")) continue;
                     Path png = ASSETS.resolve("textures").resolve(ref.substring("realms_economy:".length()) + ".png");
                     assertTrue(Files.exists(png), model + " -> chýba " + png);

@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "realms_economy:block/city_industry_frame"
+  }
+ }
+}

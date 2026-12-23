@@ -38,6 +38,9 @@ jobs:
       - name: Minecraft GameTesty (headless server)
         run: ./gradlew :economy:runGameTestServer --console=plain
 
+      - name: GameTesty Governance (spolu s Economy)
+        run: ./gradlew :governance:runGameTestServer --console=plain
+
       - name: Výsledky testov
         if: always()
         uses: actions/upload-artifact@v4

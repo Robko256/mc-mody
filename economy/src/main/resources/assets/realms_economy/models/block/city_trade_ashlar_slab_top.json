@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "realms_economy:block/city/trade_kvadre",
+    "side": "realms_economy:block/city/trade_kvadre",
+    "top": "realms_economy:block/city/trade_kvadre"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realms_economy:block/city_industry_ashlar_slab"
+    },
+    "type=double": {
+      "model": "realms_economy:block/city_industry_ashlar_slab_double"
+    },
+    "type=top": {
+      "model": "realms_economy:block/city_industry_ashlar_slab_top"
+    }
+  }
+}

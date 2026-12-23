@@ -5,7 +5,9 @@
 
 **Zmeny:** `capital/EmissionDesk` (emisie, provízia, meno), `capital/BondBook` (úrok každých 7 dní, peniaze z účtov fondov), `npc/BondPort`, `invest/Fund.lent` (účet fondu + požičané = majetok podielnikov), `invest/NpcInvestors` (sporenie zo mzdy), burza → Moje fondy → Emisie dlhopisov, scéna snímok `REVIEW_SCENE=emisie`.
 
-**Testy:** JUnit 197, GameTesty 62.
+**Doplnené (23.12. 22:55):** pobočky v cudzích mestách, vlastné peniaze spoločnosti vo fondoch (`invest/BranchBook`), dobre vedená spoločnosť prekročí 100 tis. € v 4. až 5. roku: `docs/economy/42-investicna-spolocnost-nad-100-tisic.md`.
+
+**Testy:** JUnit 198, GameTesty 62.
 
 **Pozor:** `config/realms_economy-*.toml` zo starších verzií treba zmazať, inak ostanú staré hodnoty.
 
@@ -41,9 +43,20 @@
 **Návrh ďalšieho míľnika (23.12. 22:10):** docs/economy/41 – emisie dlhopisov cez investičnú spoločnosť, sporenie zo mzdy (zakladateľ súhlasil), koncepty nových poistení (čaká na jeho výber). Nenaprogramované; patrí do novej session.
 
 **Desiate kolo (23.12. 22:15, poisťovňa):** poistenie k úveru, poistenie firiem NPC, výnos z rezerv, páka 40 (docs/economy/41 bod 3.1). Poisťovňa rastie z ~10 na 145–180 tis. €/rok v šiestom roku. JUnit 192, GameTesty 62. Emisie dlhopisov rieši vlákno na vetve `claude/project-thread-1iz2qz`.
+## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
+**Stav:** náhľad schválený 23. 12. 2026, zlúčené do main (PR 35). Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
+**Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.
+**Testy:** JUnit Governance 11/11, GameTesty 67/67 (5 nových `gov_*`), snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** G2 (občianstvo, strany, voľby, zákony).
+
+## 2026-12-23 – Vzhľad „Finančné mesto“ pre stavby podnikov (vetva `claude/project-thread-wl2si9`)
+**Stav:** hotové, čaká na schválenie vzhľadu. Popis: [docs/economy/37](../economy/37-stavby-podnikov.md).
+**Zmeny:** `tools/art/podniky/mesto.py`, `podniky/*_finance.txt`, `VenuePlan.key/recolor`, voľba vzhľadu v `CompanyScreen`.
+**Testy:** GameTesty 62/62 (`venue_plans` kontroluje oba vzhľady, `venue_site` stavia vzhľad mesta), snímky všetkých 28 budov z hry.
+**Ďalší krok:** schválenie; pri zakladaní miest v Civilization predvoliť vzhľad podľa zamerania mesta.
 
 ## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
-**Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
+**Stav:** zlúčené do main (PR 26), vzhľad schválený, herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md).
 **Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.
 **Testy:** JUnit a GameTesty 62/62 (`venue_*`), snímky všetkých stavieb priamo z modu. FPS a pamäť na Macu a dvaja hráči neoverené.
 **Pozor:** pregenerovanie stavieb posunie čísla tvarov, budovy v existujúcom svete by sa pokazili (docs/economy/37, Technika).
@@ -241,3 +254,9 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 **Zmeny:** Gradle multiprojekt + `economy/` kostra, skúšobná pokladnička (`art/economy/`), 4 externé skills (Jahrome907/minecraft-agent-skills @ 24db50c, MIT), 4 projektové skills, `.mcp.json`, `.claude/settings.json`, `scripts/cloud-setup.sh`, `.github/workflows/build.yml`.
 
 **Ďalší krok:** finálne zadanie Fázy 1 → míľnik 1 (mince, účet, účtovná kniha, CB) v novej session.
+
+## 2026-12-23 (PR 27) – zamerania miest a stavebné bloky miest
+- Stav: 108 blokov `city_*` v mode (CityContent), 36 stavieb zameraní so snímkami a kontrolou; zápis docs/civilization/15. Čaká na Šimonove pripomienky k vzhľadu.
+- Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
+- Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
+- Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.

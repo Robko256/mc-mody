@@ -57,6 +57,12 @@ Mimo ponuky: **Obchodná hala** (`burza1`, 25 × 33, 71 000 €) ako budova pre 
 - **Zbúranie** v tej istej záložke odstráni naposledy postavenú budovu, peniaze sa nevracajú. Čo hráč v budove vymenil za svoje, ostane; obsah truhlíc vypadne.
 - Budova nie je chránená pred ničením. Trezory, zvony a bežný nábytok sú dekorácia, na stoličky sa dá sadnúť. Stavať vlastnoručne sa dá stále.
 
+## Vzhľad „Finančné mesto“ (čaká na schválenie vzhľadu)
+- **Dohodnuté** (zakladateľ 23. 12. 13:53): v meste so zameraním má všetko ladiť do jedného štýlu, finančné mesto s bankami a poisťovňami.
+- **Predpoklad:** pri každej budove si hráč v záložke Budova zvolí *Pôvodný* alebo *Finančné mesto*. Tvar, zariadenie aj cena sú rovnaké, menia sa len bloky: zelená škridla, svetlé kvádre a omietka, tmavé trámy, zelené okenice a dvere so zlatom, olovené sklo (`city_finance_*`, docs/civilization/15). Sedem menších historických budov má hrazdené poschodia. Farby značky ostávajú: banka zelená, poisťovňa bordová, investičná spoločnosť tyrkysová.
+- Pôvodný vzhľad zostáva predvolený. Už postavené budovy sa nemenia.
+- **Technika:** `tools/art/podniky/mesto.py` zapíše ku každému plánu len odlišné bunky (`<kľúč>_finance.txt`), kľúč stavby je potom `banka1@finance`. Čísla tvarov ani pôvodné plány sa nemenia. Po `plany.py` treba spustiť aj `mesto.py`. Ďalšie zameranie mesta = ďalšia farebná sada tým istým prevodom, v hre zatiaľ len finančné.
+
 ## Technika
 - Kód: `world/VenuePlan` (plány), `VenueSite` (objednávka, stavba, zbúranie, tabuľa, zamestnanci), `VenueData` (uložené stavby), `VenueEvents`, `content/VenuePlanItem`, `client/VenueOutline`, záložka v `client/CompanyScreen`. Testy `venue_plans`, `venue_site`, `venue_set`, `venue_lift`.
 - **Po zmene stavby:** `python3 tools/art/podniky/main.py <priečinok> --mod`, potom `python3 tools/art/podniky/plany.py <priečinok>`. Prepíše sadu (2 423 zdieľaných tvarov), 5 605 jednorazových ozdôb `biz_own_N` a plány v `data/realms_economy/podniky/`. Čísla tvarov sa pri tom posunú, takže **budovy postavené v existujúcom svete by sa po pregenerovaní pokazili**; po prvom hraní treba tvary len pridávať.
