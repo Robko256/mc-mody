@@ -59,7 +59,10 @@ public final class Fund {
         this.id = id;
         this.companyId = companyId == null ? "" : companyId;
         this.type = type;
-        if (type == FundType.MIXED) mix = 40;
+        if (type == FundType.MIXED) {
+            mix = 40;
+            mixStocks = 50;
+        }
         if (type == FundType.EQUITY) mix = 80;
     }
 

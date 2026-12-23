@@ -42,6 +42,8 @@ public final class Listing {
     public double normal;
     /** Dlhá nálada okolo akcie (logaritmus násobku hodnoty); mení sa náhodne a pomaly sa vracia k nule. */
     public double trend;
+    /** Nazbieraný dlhodobý rast zdravej firmy (logaritmus). */
+    public double growth;
     public long debt;
     public long dividend;
     public long reportDay = -1;

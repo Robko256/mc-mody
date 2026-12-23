@@ -417,6 +417,9 @@ class CommerceTest {
         assertTrue(market.invest(investCtx(), alice, "city_money", 100_000).ok());
         Fund f = market.fund("city_money");
         long cost = f.holders.get(alice).cost;
+        // Výnos sa predvolene pripisuje k vkladu; výplatu na účet si hráč zapne.
+        assertFalse(f.holders.get(alice).payout);
+        assertTrue(market.payout(alice, "city_money", true).ok());
         for (int i = 0; i < 20 && market.payouts.isEmpty(); i++) run(1);
         InvestMarket.Payout p = market.payouts.getFirst();
         assertTrue(p.at() > day * 24_000 && p.at() <= day * 24_000 + InvestMarket.PAYOUT_TICKS);

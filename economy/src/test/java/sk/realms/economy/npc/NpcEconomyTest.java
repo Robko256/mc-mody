@@ -156,6 +156,7 @@ class NpcEconomyTest {
         // Firma bez tržieb krachuje postupne: ťažkosti → reštrukturalizácia → konkurz → zánik; platí aj pre zakladajúce.
         NpcRules noMining = NpcRules.defaults();
         noMining.craftsInputBps = 0; // remeslá nepotrebujú suroviny → baníctvo nemá odbyt
+        noMining.housingInputBps = 0;
         World b = world(noMining);
         b.run(1, 1);
         NpcFirm doomed = new NpcFirm("test_doomed", Sector.MINING, FirmStyle.SPECULATIVE, "city", "realms_economy.npc.new_firm.mining",

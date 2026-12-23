@@ -523,8 +523,8 @@ public final class InvestMarket {
         if (!tx.ok()) return Result.no(Refusal.FUNDS);
         if (managed(c, f)) earn(f.companyId, fee);
         Fund.Holding h = f.holders.computeIfAbsent(account, a -> new Fund.Holding());
-        // Hráčovi výnos predvolene chodí na účet, domácnosti ho nechávajú rásť.
-        if (h.units == 0) h.payout = account.startsWith("player:");
+        // Výnos sa predvolene pripisuje k vkladu (zložené úročenie); výplatu na účet si hráč zapne sám.
+        if (h.units == 0) h.payout = account.startsWith("player:") && !c.rules().reinvest();
         h.units += net * 10_000_000L / f.nav;
         h.cost += net;
         return Result.ok(amount);
@@ -828,7 +828,9 @@ public final class InvestMarket {
             l.mood = Math.max(-0.5, Math.min(0.5, l.mood));
             l.orderImpact = 0;
             if (l.npc) l.trend += -l.trend / DRIFT_DAYS + rnd.nextGaussian() * DRIFT[style] * c.rules().swingPct() / 100.0;
-            long target = Math.round(l.value * trouble * (1 + l.mood) * Math.exp(l.trend));
+            // Zdravá firma dlhodobo rastie (hospodárstvo, ceny, nové trhy); firma v ťažkostiach nie.
+            if (l.npc && trouble >= 1) l.growth += c.rules().growthBps() / 10_000.0 / 364;
+            long target = Math.round(l.value * trouble * (1 + l.mood) * Math.exp(l.trend + l.growth));
             l.price = Math.max(100, Math.max(ceil(previous * 9, 10), Math.min(previous * 11 / 10, target)));
             // Ročné pásmo: cena sa od ceny spred roka nevzdiali viac, než dovoľujú pravidlá. Firma v ťažkostiach dno nemá.
             if (!l.yearly.isEmpty()) {
@@ -892,7 +894,10 @@ public final class InvestMarket {
                     yield f.hedge ? (rate + risky) / 2 : risky;
                 }
                 case EQUITY -> f.mix / 100.0 * selectionReturn(f) + (1 - f.mix / 100.0) * world;
-                case REAL_ESTATE -> 0.6 * sectorReturn(Sector.HOUSING) + 0.4 * (rate + 0.04 / c.rules().rateDays());
+                case REAL_ESTATE -> {
+                    double sector = c.rules().realSectorPct() / 100.0;
+                    yield sector * sectorReturn(Sector.HOUSING) + (1 - sector) * (rate + c.rules().rentBps() / 10_000.0 / 364);
+                }
             };
             long aumBefore = f.assets();
             double fee = f.manageBps / 10_000.0 / MANAGE_DAYS;

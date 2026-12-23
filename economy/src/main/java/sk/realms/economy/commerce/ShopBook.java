@@ -41,6 +41,8 @@ public final class ShopBook {
         public int stock;
         /** Firma si sama dokupuje na trhovisku do tohto počtu kusov (0 = nie). */
         public int refill;
+        /** Kusy z veľkoobchodu: predajú sa len obyvateľom, hráč ich z pultu nevezme (inak by ich lacno predával na trhovisku). */
+        public int bulk;
         /** Včerajšok: predané kusy, bežná cena v meste a počet ľudí, ktorí tovar chceli, no nedostali. */
         public int sold;
         public long usual;
@@ -161,7 +163,7 @@ public final class ShopBook {
     public int take(Shop s, String item, int n) {
         Line l = s.line(item);
         if (l == null || n <= 0) return 0;
-        int out = Math.min(n, l.stock);
+        int out = Math.max(0, Math.min(n, l.stock - l.bulk));
         l.stock -= out;
         return out;
     }
@@ -218,7 +220,7 @@ public final class ShopBook {
         Line l = s.line(item);
         if (l == null || n <= 0) return Result.no(Refusal.AMOUNT);
         if (!active(c, s)) return Result.no(Refusal.NOT_FOUND);
-        if (l.stock < n) return Result.no(Refusal.NO_GOODS);
+        if (l.stock - l.bulk < n) return Result.no(Refusal.NO_GOODS);
         long cost = l.price * n;
         if (!c.pay(TxType.SHOP_SALE, account, Company.accountId(s.company), cost, "shop " + item + " x" + n)) return Result.no(Refusal.FUNDS);
         l.stock -= n;
@@ -341,6 +343,7 @@ public final class ShopBook {
             Shop s = owners.get(f);
             l.sold = f.sold();
             l.stock -= f.sold();
+            l.bulk = Math.max(0, l.bulk - f.sold());
             s.soldItems += f.sold();
             s.revenue += f.sold() * f.price;
             for (int k = 0; k < 3; k++) {
@@ -367,14 +370,14 @@ public final class ShopBook {
             paySector(c, s, sectors(co.type()).getFirst(), s.materialsCost, "materials");
         }
         for (Employment e : c.companies().employees(s.company)) s.wages += e.dailyCost();
-        long rent = r.shopRent() * s.places.size();
+        long rent = r.shopRent() * s.places.size() + s.revenue * r.rentBps() / 10_000;
         long ad = r.advertCost().get(Math.min(s.advert, r.advertCost().size() - 1));
         if (c.pay(TxType.SHOP_COST, account, c.cityTreasury(), rent, "shop rent")) s.running += rent;
         boolean advertised = ad > 0 && (ads == null ? c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert") : ads.pay(c, account, ad));
         if (advertised) s.running += ad;
         double target = advertised ? s.advert / (double) (r.advertCost().size() - 1) : 0;
         s.reach += (target - s.reach) * 0.25;
-        for (Line l : s.lines) refillLine(c, s, l, account);
+        for (Line l : s.lines) refillLine(c, r, s, l, account);
 
         int wanted = s.leftStock + s.bought[0] + s.bought[1] + s.bought[2];
         double served = s.lines.stream().allMatch(l -> l.stock == 0) ? 0 : wanted == 0 ? s.stocked : 1 - s.leftStock / (double) wanted;
@@ -400,8 +403,20 @@ public final class ShopBook {
         return name + (target - name) * (target > name ? 0.05 : 0.15);
     }
 
-    private void refillLine(Finance.Ctx c, Shop s, Line l, String account) {
+    private void refillLine(Finance.Ctx c, CommerceRules r, Shop s, Line l, String account) {
         if (l.refill <= l.stock || c.marketRules().good(l.item) == null) return;
+        ShopProduct p = r.product(l.item);
+        if (p != null && r.wholesalePct() > 0 && l.usual > 0) {
+            // Veľkoobchod: tovar dodajú mestskí výrobcovia sektora, peniaze idú im (a cez mzdy späť domácnostiam).
+            long unit = Math.max(1, (l.usual * r.wholesalePct() + 99) / 100);
+            long n = Math.min(l.refill - l.stock, c.ledger().balance(account) / unit);
+            if (n <= 0) return;
+            paySector(c, s, p.sector(), n * unit, "wholesale " + l.item);
+            l.stock += (int) n;
+            l.bulk += (int) n;
+            s.refillCost += n * unit;
+            return;
+        }
         String owner = "shop:" + s.company;
         CityMarket market = c.economy().market();
         CityMarket.Result got = market.buyNow(c.economy().marketCtx(c.marketRules(), c.day(), c.time()), owner, account, l.item, l.refill - l.stock, Long.MAX_VALUE);

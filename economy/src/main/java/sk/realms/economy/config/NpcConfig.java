@@ -23,7 +23,7 @@ public final class NpcConfig {
     private static final ModConfigSpec.IntValue MERCHANT_DEPOSIT_RATE;
     private static final ModConfigSpec.IntValue CITY_NETWORK;
     private static final ModConfigSpec.IntValue MERCHANT_NETWORK;
-    private static final ModConfigSpec.IntValue SHAREHOLDER, CITY_SPEND, BANK_PAYOUT;
+    private static final ModConfigSpec.IntValue SHAREHOLDER, CITY_SPEND, BANK_PAYOUT, RESERVE_WEEKS, HOUSING_INPUT;
     private static final ModConfigSpec.LongValue CITY_RESERVE;
 
     static {
@@ -49,6 +49,8 @@ public final class NpcConfig {
         CITY_RESERVE = b.comment("Rezerva, ktorú si mesto drží, v eurách.").defineInRange("city_reserve", d.cityReserve, 0L, 100_000_000L);
         CITY_SPEND = b.comment("Akú časť prebytku nad rezervu mesto týždenne minie na služby pre domácnosti (100 = 1 %).").defineInRange("city_spend_bps", d.citySpendBps, 0, 10_000);
         BANK_PAYOUT = b.comment("Akú časť kapitálu nad rezervu mestská banka týždenne vyplatí vlastníkom (100 = 1 %).").defineInRange("bank_payout_bps", d.bankPayoutBps, 0, 10_000);
+        RESERVE_WEEKS = b.comment("Rezerva domácnosti v týždenných mzdách; úspory nad ňu postupne míňa.").defineInRange("household_reserve_weeks", d.reserveWeeks, 0, 520);
+        HOUSING_INPUT = b.comment("Koľko suroviny z baní potrebujú stavby a sklady na jednotku služby (100 = 1 %).").defineInRange("housing_input_bps", d.housingInputBps, 0, 10_000);
         b.pop();
         b.comment("NPC banky (úrok z vkladov v bázických bodoch za 7 dní; sieť = pobočky a bankomaty).").push("banks");
         CITY_DEPOSIT_RATE = b.defineInRange("city_deposit_rate_bps", d.banks.get(0).depositRateBps(), 0, 1_000);
@@ -79,6 +81,8 @@ public final class NpcConfig {
         r.cityReserve = CITY_RESERVE.get();
         r.citySpendBps = CITY_SPEND.get();
         r.bankPayoutBps = BANK_PAYOUT.get();
+        r.reserveWeeks = RESERVE_WEEKS.get();
+        r.housingInputBps = HOUSING_INPUT.get();
         List<NpcRules.BankDefaults> banks = new ArrayList<>(r.banks);
         NpcRules.BankDefaults city = banks.get(0);
         NpcRules.BankDefaults merchant = banks.get(1);

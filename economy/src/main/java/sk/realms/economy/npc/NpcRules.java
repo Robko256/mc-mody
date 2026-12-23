@@ -24,7 +24,9 @@ public final class NpcRules {
             {150, 0, 100, 200},
             {220, 0, 200, 300}};
     /** Koľko z úspor denne minie povaha navyše na remeslá a služby (bázické body). */
-    public int[] wealthSpendBps = {15, 40, 30, 70};
+    public int[] wealthSpendBps = {40, 100, 70, 160};
+    /** Rezerva domácnosti v týždenných mzdách; až úspory nad ňu sa míňajú navyše. */
+    public int reserveWeeks = 2;
     /** Násobok potreby remesiel a služieb podľa povahy. */
     public int[] craftsNeedBps = {8_000, 11_000, 10_000, 13_000};
     /** Výkon pracovníka za deň podľa sektora (stotiny jednotky). */
@@ -42,6 +44,12 @@ public final class NpcRules {
     public int minMarginBps = 800;
     /** Remeslá potrebujú na jednotku výrobku toľko surovín z baníctva (bázické body jednotky). */
     public int craftsInputBps = 4_000;
+    /** Koľko suroviny z baníctva (kameň, kov) potrebujú stavby a sklady na jednotku služby (bázické body). */
+    public int housingInputBps = 1_500;
+
+    public int inputBps(Sector sector) {
+        return sector == Sector.CRAFTS ? craftsInputBps : sector == Sector.HOUSING ? housingInputBps : 0;
+    }
     /** Citlivosť zákazníkov na cenu (exponent pomeru cien). */
     public double priceElasticity = 2.0;
 

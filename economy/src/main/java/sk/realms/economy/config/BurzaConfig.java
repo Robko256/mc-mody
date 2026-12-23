@@ -23,7 +23,8 @@ public final class BurzaConfig {
     private static final ModConfigSpec.IntValue RATE_DAYS;
     private static final ModConfigSpec.IntValue CITY_BROKER;
     private static final ModConfigSpec.IntValue NPC_INVEST;
-    private static final ModConfigSpec.IntValue YEARS_STABLE, YEARS_GROWTH, YEARS_SPECULATIVE, PROFIT_WEEKS, SWING, YEAR_MIN, YEAR_MAX, WORLD, PLAYER_WEEKS, START;
+    private static final ModConfigSpec.IntValue YEARS_STABLE, YEARS_GROWTH, YEARS_SPECULATIVE, PROFIT_WEEKS, SWING, YEAR_MIN, YEAR_MAX, WORLD, PLAYER_WEEKS, START, GROWTH, RENT, REAL_SECTOR;
+    private static final ModConfigSpec.BooleanValue REINVEST;
 
     static {
         InvestRules d = InvestRules.DEFAULTS;
@@ -45,6 +46,10 @@ public final class BurzaConfig {
         WORLD = b.comment("Ročný rast zahraničných akcií v akciovom fonde (100 = 1 %).").defineInRange("world_drift_bps", d.worldDriftBps(), -2_000, 2_000);
         PLAYER_WEEKS = b.comment("Firma hráča na burze stojí toľko priemerných týždenných ziskov.").defineInRange("player_firm_weeks", d.playerFirmWeeks(), 1, 1_000);
         START = b.comment("Bežný zisk novej mestskej firmy sa odhadne na toľko % prvého výkazu.").defineInRange("start_pct", d.startPct(), 1, 100);
+        GROWTH = b.comment("O koľko ročne rastie cena akcie zdravej mestskej firmy (100 = 1 %).").defineInRange("growth_bps", d.growthBps(), -2_000, 3_000);
+        RENT = b.comment("Ročný výnos z nájmu v realitnom fonde nad sadzbu CB (100 = 1 %).").defineInRange("rent_bps", d.rentBps(), 0, 3_000);
+        REAL_SECTOR = b.comment("Koľko % realitného fondu sleduje akcie stavebných firiem (zvyšok je nájom).").defineInRange("real_sector_pct", d.realSectorPct(), 0, 100);
+        REINVEST = b.comment("Výnos fondu sa hráčovi predvolene pripisuje k vkladu (zložené úročenie); výplatu si zapne sám.").define("reinvest", d.reinvest());
         b.pop();
         b.comment("Podmienky vstupu hráčskej firmy na burzu (len a.s.).").push("listing");
         LISTING_FEE = b.comment("Poplatok mestu v eurách.").defineInRange("fee", d.listingFee(), 0L, 1_000_000_000L);
@@ -74,6 +79,6 @@ public final class BurzaConfig {
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),
                 Tuning.get("people.invest", NPC_INVEST.get()), LISTED_WAGE.get(),
                 YEARS_STABLE.get(), YEARS_GROWTH.get(), YEARS_SPECULATIVE.get(), PROFIT_WEEKS.get(), SWING.get(), YEAR_MIN.get(), YEAR_MAX.get(), WORLD.get(),
-                PLAYER_WEEKS.get(), START.get());
+                PLAYER_WEEKS.get(), START.get(), GROWTH.get(), RENT.get(), REAL_SECTOR.get(), REINVEST.get());
     }
 }

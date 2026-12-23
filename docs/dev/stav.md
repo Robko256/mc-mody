@@ -7,7 +7,9 @@
 
 **Zmeny:** nový model ceny akcií (2 % zisku akcionárom, ročné pásmo −25/+40 %), fondy s ročnou sadzbou a poplatkom, kolobeh mesto/banky → domácnosti, kapacita a zručnosť predajní, nové hodnoty v configu.
 
-**Ďalší krok:** rozhodnutie zakladateľa o dani/výdavkoch hráča; oprava banského reťazca NPC (krachy), potom akciový fond.
+**Druhé kolo (23.12. popoludní):** rešerš 45 ekonomík a nové nastavenie v `docs/economy/38-resers-ekonomik.md`: automatické reinvestovanie fondov, bane dodávajú aj stavbám, domácnosti míňajú úspory nad rezervu, veľkoobchod pre predajne, nájom z tržby. JUnit 186, GameTesty 53.
+
+**Ďalší krok:** potvrdenie zakladateľa, potom nasadenie (JAR, zlúčenie podľa jeho pokynu).
 
 ## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).

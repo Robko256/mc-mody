@@ -540,13 +540,14 @@ public final class NpcEconomy {
         }
         post(ledger, events, TxType.NPC_SALES, sales, "npc sales", day);
 
-        // Suroviny: remeslá kupujú od baníctva.
+        // Suroviny: remeslá a stavby kupujú od baníctva (kov, kameň).
         long inputDemand = 0;
         Map<NpcFirm, Long> inputUnits = new LinkedHashMap<>();
         for (NpcFirm f : active) {
-            if (f.sector() != Sector.CRAFTS) continue;
+            int inputBps = rules.inputBps(f.sector());
+            if (inputBps <= 0) continue;
             long sold = soldOf(f, rawDemand, capacity);
-            long need = sold * rules.craftsInputBps / BPS * demandShock.applyAsInt(Sector.MINING) / BPS;
+            long need = sold * inputBps / BPS * demandShock.applyAsInt(Sector.MINING) / BPS;
             inputUnits.put(f, need);
             inputDemand += need;
         }
@@ -826,7 +827,9 @@ public final class NpcEconomy {
                 long want = (long) g.households() * rules.needs[c][s.ordinal()];
                 if (s == Sector.CRAFTS) {
                     want = want * rules.craftsNeedBps[t] / BPS;
-                    long extraMoney = budget * rules.wealthSpendBps[t] / BPS;
+                    // Z úspor nad rezervu (toľko, koľko domácnosť minie za rezervné týždne) ide časť denne na remeslá a služby.
+                    long reserve = (long) g.households() * rules.wage[c] * rules.wagePeriodDays * rules.reserveWeeks;
+                    long extraMoney = Math.min(budget, Math.max(0, cash.get(g.accountId()) - reserve) * rules.wealthSpendBps[t] / BPS);
                     want += extraMoney * BPS / price[s.ordinal()];
                 }
                 want = want * demandShock.applyAsInt(s) / BPS;
@@ -1028,7 +1031,7 @@ public final class NpcEconomy {
 
     private long fairPrice(NpcRules rules, NpcFirm f, long miningPrice) {
         double labor = rules.wagePerWorker(f.sector()) * 100.0 * BPS / rules.productivity[f.sector().ordinal()];
-        double input = f.sector() == Sector.CRAFTS ? miningPrice * rules.craftsInputBps / (double) BPS : 0;
+        double input = miningPrice * rules.inputBps(f.sector()) / (double) BPS;
         int competitors = 0;
         for (NpcFirm o : firms) if (o.active() && o.sector() == f.sector()) competitors++;
         int margin = rules.marginBps[f.sector().ordinal()] - rules.competitorDiscountBps * Math.max(0, competitors - 1);

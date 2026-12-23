@@ -220,12 +220,12 @@ class BalanceSimTest {
             var shops = w.commerce.shops;
             shops.open(w.ctx(), id, "a");
             ShopBook.Shop shop = shops.shops.get(id);
-            shops.put(w.ctx(), w.commerceRules, shop, item, ownGoods ? 400 : 40);
+            shops.put(w.ctx(), w.commerceRules, shop, item, ownGoods ? 400 : 1);
             w.state.companies().employ(id, new Employment("npc:workers", w.npc.groups().getFirst().accountId(), true, 3, w.npcRules.wage[setup.wageClass()], w.day), w.day);
             shop.materials = setup.materials();
             shop.advert = setup.advert();
             for (int i = 0; i < setup.equipment(); i++) shops.upgrade(w.ctx(), w.commerceRules, shop);
-            if (!ownGoods) shops.refill(w.ctx(), shop, item, 60);
+            if (!ownGoods) shops.refill(w.ctx(), shop, item, 200);
             long start = w.wealth(p);
             List<String> bad = new ArrayList<>();
             long sold = 0, revenue = 0;
