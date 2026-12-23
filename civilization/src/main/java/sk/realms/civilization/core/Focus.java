@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** Zameranie mesta: určuje štýl a farby všetkých stavieb (docs/civilization/15). Poradie = poradie vo výbere. */
 public enum Focus {
-    TRADE, FINANCE, UNIVERSITY, HARBOR, CRAFT, INDUSTRY;
+    TRADE, FINANCE, UNIVERSITY, HARBOR, CRAFT, INDUSTRY, CAPITAL;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 

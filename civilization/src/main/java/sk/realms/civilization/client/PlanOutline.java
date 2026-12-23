@@ -58,7 +58,11 @@ public final class PlanOutline {
         BlockPos pin = o.pin().orElseThrow(), origin = plan.origin(pin, f);
         long now = mc.level.getGameTime();
         if (!o.equals(checked) || now - checkedAt >= 20) {
-            problem = !o.problem().isEmpty() ? o.problem() : BuildSite.terrain(mc.level, plan, origin, f);
+            problem = !o.problem().isEmpty() ? o.problem() : BuildSite.terrain(mc.level, plan, origin, f, at -> {
+                // Klient nepozná cesty osady: dlažbu pod holým nebom považuje za cestu, posledné slovo má server.
+                BlockPos p = BlockPos.of(at);
+                return mc.level.canSeeSky(p.above());
+            });
             checked = o;
             checkedAt = now;
         }

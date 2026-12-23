@@ -68,6 +68,9 @@ public final class CivGameTests {
         TESTS.register("civ_build_and_raze", () -> WorkGameTests.loud(CivGameTests::buildAndRaze));
         TESTS.register("civ_build_missing_material", () -> WorkGameTests.loud(CivGameTests::buildMissingMaterial));
         TESTS.register("civ_build_placement", () -> WorkGameTests.loud(CivGameTests::buildPlacement));
+        TESTS.register("civ_roads", () -> WorkGameTests.loud(RoadGameTests::roads));
+        TESTS.register("civ_road_shaping", () -> WorkGameTests.loud(RoadGameTests::shaping));
+        TESTS.register("civ_road_crew", () -> WorkGameTests.loud(RoadGameTests::crew));
         TESTS.register("civ_build_crew", () -> WorkGameTests.loud(CivGameTests::buildCrew));
         TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
         TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
@@ -83,14 +86,14 @@ public final class CivGameTests {
 
     // ------------------------------------------------------------------ pomocné
 
-    private static ServerPlayer player(GameTestHelper helper) {
+    static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(R, 1, R));
         player.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
         return player;
     }
 
-    private static CivilizationState state(GameTestHelper helper) {
+    static CivilizationState state(GameTestHelper helper) {
         return CivilizationService.state(helper.getLevel().getServer());
     }
 
@@ -101,7 +104,7 @@ public final class CivGameTests {
         return CivilizationService.found(player, helper.absolutePos(new BlockPos(R, 1, R)), R);
     }
 
-    private static void cleanup(GameTestHelper helper, Settlement s) {
+    static void cleanup(GameTestHelper helper, Settlement s) {
         CivilizationService.removeSettlement(helper.getLevel(), s);
     }
 
@@ -312,7 +315,7 @@ public final class CivGameTests {
     // ------------------------------------------------------------------ stavby
 
     /** Malá búda 3 × 4 pre testy: podlaha, kamenné steny, dvere, posteľ a drevená strecha; vznikne až pri teste, v hre sa neobjaví. */
-    private static final class Hut {
+    static final class Hut {
         static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", List.of(
             "P minecraft:oak_planks", "P realms_economy:city_trade_ashlar", "P realms_economy:city_trade_door[facing=south,half=lower]", "P realms_economy:city_trade_door[facing=south,half=upper]",
             "P minecraft:red_bed[facing=north,part=foot]", "P minecraft:red_bed[facing=north,part=head]", "P minecraft:oak_slab[type=bottom]",
@@ -462,7 +465,7 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut).toList();
-        helper.assertTrue(plans.size() == 60, "Plánov má byť 60, je " + plans.size());
+        helper.assertTrue(plans.size() == 70, "Plánov má byť 70, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);

@@ -84,6 +84,7 @@ public class CitizenEntity extends PathfinderMob {
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(3, new BuildGoal(this));
         goalSelector.addGoal(3, new DutyGoal(this));
+        goalSelector.addGoal(4, new RoadGoal(this));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.6));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.5));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -253,6 +254,51 @@ public class CitizenEntity extends PathfinderMob {
         @Override
         public void stop() {
             mob.getNavigation().stop();
+        }
+    }
+
+    /** Voľný staviteľ kladie cestu: drží sa pri práve kladenom políčku. Samotnú prácu počíta RoadService. */
+    static final class RoadGoal extends Goal {
+        private final CitizenEntity mob;
+        private int ticks;
+
+        RoadGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private BlockPos work() {
+            Citizen c = mob.citizen();
+            if (c == null || c.job() != Job.BUILDER || c.site != null || mob.level().isDarkOutside()) return null;
+            var s = CivilizationService.state(((ServerLevel) mob.level()).getServer()).settlement(c.settlement());
+            return s == null ? null : sk.realms.civilization.build.RoadService.work(s);
+        }
+
+        @Override
+        public boolean canUse() { return !mob.isSleeping() && work() != null; }
+
+        @Override
+        public boolean canContinueToUse() { return canUse(); }
+
+        @Override
+        public void tick() {
+            BlockPos at = work();
+            if (at == null) return;
+            ticks++;
+            mob.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            if (mob.blockPosition().distSqr(at) < 12) {
+                mob.getNavigation().stop();
+                mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SHOVEL));
+                if (ticks % 4 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            } else if (mob.getNavigation().isDone() || ticks % 20 == 0) {
+                mob.getNavigation().moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 0.7);
+            }
+        }
+
+        @Override
+        public void stop() {
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
         }
     }
 

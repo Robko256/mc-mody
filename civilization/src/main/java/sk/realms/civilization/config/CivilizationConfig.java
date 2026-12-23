@@ -15,6 +15,7 @@ public final class CivilizationConfig {
     public static final ModConfigSpec.IntValue MAX_POPULATION;
     public static final ModConfigSpec.IntValue TICKS_PER_BLOCK;
     public static final ModConfigSpec.IntValue CREW;
+    public static final ModConfigSpec.IntValue ROAD_WIDTH;
     public static final ModConfigSpec.IntValue MAX_BODIES;
     public static final ModConfigSpec.IntValue BODY_RANGE;
     public static final ModConfigSpec.IntValue WORK_SPEED;
@@ -43,6 +44,7 @@ public final class CivilizationConfig {
         TICKS_PER_BLOCK = b.comment("Koľko tickov robí jeden staviteľ na jednom bloku (10 = malý dom za jeden herný deň).")
                 .defineInRange("ticks_per_block", 10, 1, 200);
         CREW = b.comment("Najviac staviteľov na jednej stavbe.").defineInRange("crew", 3, 1, 8);
+        ROAD_WIDTH = b.comment("Šírka automatických ciest v blokoch.").defineInRange("road_width", 3, 1, 3);
         b.pop();
         b.comment("Práca a jedlo").push("work");
         WORK_SPEED = b.comment("Rýchlosť práce na statku, v lese, v kuchyni a pivovare v percentách.").defineInRange("work_speed", 100, 10, 1000);
@@ -68,6 +70,7 @@ public final class CivilizationConfig {
     public static int lowFoodDays() { return get(LOW_FOOD_DAYS); }
     public static int ticksPerBlock() { return get(TICKS_PER_BLOCK); }
     public static int crew() { return get(CREW); }
+    public static int roadWidth() { return get(ROAD_WIDTH); }
     public static int hungerDays() { return get(HUNGER_DAYS); }
     public static int workSpeed() { return get(WORK_SPEED); }
     public static int growthSpeed() { return get(GROWTH_SPEED); }

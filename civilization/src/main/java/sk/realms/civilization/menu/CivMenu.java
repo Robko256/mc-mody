@@ -23,6 +23,9 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
+import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.core.Road;
+import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Drink;
@@ -55,7 +58,7 @@ import sk.realms.economy.menu.HideableInventory;
  * vlastník. Tovar sa vkladá a vyberá len pri sklade; predmety idú priamo medzi inventárom a evidenciou.
  */
 public class CivMenu extends AbstractContainerMenu implements HideableInventory {
-    private static final int REFRESH_TICKS = 20;
+    private static final int REFRESH_TICKS = 20, MAX_ROADS = 400;
     /** Inventár na pravej strane knihy (zhodné s {@code Ui.INVENTORY_X/Y}). */
     public static final int INVENTORY_X = 217, INVENTORY_Y = 118;
 
@@ -211,6 +214,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 // Pastvina dá prvý úžitok až po celom kole, inak by sa jej prekladaním dalo vyrábať mäso.
                 if (use == ZoneUse.PASTURE) z.startGrowing();
                 x.workplace().zones.add(z);
+                RoadService.cut(server.overworld(), s, z.x0, z.z0, z.x1, z.z1);
                 yield true;
             }
             case ZONE_DEL -> {
@@ -227,6 +231,25 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 if (c == null || !c.settlement().equals(s.id())) yield false;
                 c.setChosen(false);
                 yield true;
+            }
+            case ROAD_STYLE -> {
+                if (a.amount() < 0 || a.amount() >= RoadStyle.values().length) yield false;
+                RoadService.restyle(s, RoadStyle.values()[a.amount()]);
+                yield true;
+            }
+            case ROAD_ALL -> {
+                RoadService.connectAll(server.overworld(), s);
+                yield true;
+            }
+            case ROAD_ADD -> {
+                int[] n = numbers(a.text());
+                if (n == null) yield false;
+                String problem = s.roads().size() >= MAX_ROADS ? "realms_civilization.road.many" : RoadService.draw(server.overworld(), s, n[1], n[2], n[3], n[4]);
+                yield problem.isEmpty() || refuse(problem);
+            }
+            case ROAD_DEL -> {
+                String problem = RoadService.remove(server.overworld(), s, a.target());
+                yield problem.isEmpty() || refuse(problem);
             }
             case ACCEPT -> {
                 String problem = CivilizationService.accept(server.overworld(), s, a.target());
@@ -392,10 +415,17 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         List<CivSnapshot.GuestLine> guests = new ArrayList<>();
         for (Guest g : s.guests()) guests.add(new CivSnapshot.GuestLine(g.citizen().id(), g.citizen().fullName(), g.citizen().female(), g.citizen().age(time), g.trade().ordinal(),
                 g.citizen().skill(g.trade()), g.wish(), g.count(), s.stock().count(g.wish()), (int) Math.max(0, g.leaves() - day)));
+        List<CivSnapshot.RoadLine> roads = new ArrayList<>();
+        int size = s.radius() * 2 + 1;
+        for (Road r : s.roads()) {
+            List<Integer> cells = new ArrayList<>();
+            for (BlockPos p : r.line) cells.add((p.getX() - s.center().getX() + s.radius()) * size + p.getZ() - s.center().getZ() + s.radius());
+            roads.add(new CivSnapshot.RoadLine(r.id, r.site, r.percent(), r.waiting, cells));
+        }
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads);
     }
 
     @Override

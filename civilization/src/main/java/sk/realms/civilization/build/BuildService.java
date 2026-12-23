@@ -472,6 +472,7 @@ public final class BuildService {
             site.setStep(100);
             site.need.clear();
             if (plan.kind() == Blueprint.Kind.TOWN_HALL) moveHall(level, s, site, plan);
+            RoadService.connect(level, s, site);
             if (owner != null) owner.sendSystemMessage(Component.translatable("realms_civilization.build.done", name, CivilizationService.displayName(s)));
         }
         for (Citizen c : CivilizationService.state(server).citizensOf(s)) if (site.id().equals(c.site)) c.site = null;

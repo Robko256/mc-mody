@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Civilization: automatické cesty a štýl Hlavné mesto (vetva `claude/project-thread-xzdv5o`, PR 33, obsahuje C2 aj C3)
+**Stav:** hotové, čaká na schválenie náhľadu; C3 schválené, nezlučovať bez zakladateľa. Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md).
+**Zmeny:** cesty od každej budovy k radnici (chodník, dlažba, schody, lávky), mapa ciest v Stavbách, zameranie `capital` s 10 budovami podľa pochválených stavieb Economy (`tools/art/civ/palac.py`), do stavebnej sady pribudli tvary na koniec.
+**Testy:** JUnit, GameTesty 92/92 a 62/62, 26 snímok z hry bez chýb. Ručne v hre, FPS na Macu a obyčajný svet neoverené.
+**Pozor:** po `podniky/plany.py` treba spustiť aj `mesto.py` a `civ/palac.py`.
+**Ďalší krok:** pripomienky zakladateľa, zlúčenie PR 33, potom C4 ľudia a rodiny.
+
 ## 2026-12-23 – Civilization C3: práca a jedlo (vetva `claude/project-thread-gv1lct`, nad C2)
 **Stav:** hotové, čaká na schválenie náhľadu; nezlučovať bez zakladateľa. Popis a predpoklady: [docs/civilization/17](../civilization/17-milnik-c3-praca-a-jedlo.md).
 **Zmeny:** lesovňa, statok, kuchyňa, pivovar a krčma v 6 štýloch (30 plánov), pozemky na mape, práca aj bez hráča, zručnosť, hlad a odchod, hostia a tri režimy príchodu, nápoje a opitosť, najviac 60 postáv pri hráčovi. Oprava C2: stavba na starom chodníku.

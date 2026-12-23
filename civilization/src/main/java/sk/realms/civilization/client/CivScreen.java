@@ -30,6 +30,7 @@ import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Problem;
+import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
@@ -51,7 +52,7 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS }
 
     private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19;
     private static final int[] TAKE = {1, 16, 64};
@@ -66,7 +67,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private boolean confirm;
     /** Podstránka záložky (plány v Stavbách, pozemky a hostia v Práci), {@code null} = záložka sama. */
     private @Nullable Tab sub;
-    private @Nullable UUID work, zone, guest;
+    private @Nullable UUID work, zone, guest, road;
     private ZoneUse use = ZoneUse.WHEAT;
     private String search = "";
     private final TerritoryMap map = new TerritoryMap();
@@ -88,7 +89,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private List<Tab> tabList() {
         return switch (place()) {
-            case BUILDER -> List.of(Tab.SITES, Tab.CATALOG);
+            case BUILDER -> List.of(Tab.SITES, Tab.CATALOG, Tab.ROADS);
             case STORE -> List.of(Tab.STORE, Tab.MOVES);
             case HOME -> List.of(Tab.HOME);
             case WORK -> {
@@ -111,12 +112,19 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return tabList().get(Math.min(tab(), tabList().size() - 1));
     }
 
+    /** Klik na otvorenú záložku zavrie jej podstránku. */
+    @Override
+    public void selectTab(int index) {
+        if (sub != null && index == tab()) page(null);
+        else super.selectTab(index);
+    }
+
     /** Otvorí záložku podľa mena (aj pre scenár snímok). */
     public void open(Tab t) {
         int i = tabList().indexOf(t);
         if (i >= 0) selectTab(i);
         else {
-            Tab parent = t == Tab.CATALOG ? Tab.SITES : Tab.WORK;
+            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : Tab.WORK;
             selectTab(tabList().indexOf(parent));
             page(t);
         }
@@ -244,10 +252,21 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 + "|" + workShape(s);
     }
 
+    private CivSnapshot.@Nullable RoadLine road(CivSnapshot s) {
+        for (CivSnapshot.RoadLine r : s.roads()) if (r.id().equals(road)) return r;
+        return null;
+    }
+
+    /** Pre scenár snímok: vyberie cestu podľa poradia. */
+    public void showRoad(int row) {
+        road = row < 0 || row >= menu.snapshot().roads().size() ? null : menu.snapshot().roads().get(row).id();
+        rebuildWidgets();
+    }
+
     private String workShape(CivSnapshot s) {
         CivSnapshot.WorkLine w = work(s);
         CivSnapshot.GuestLine v = guest(s);
-        return (w == null ? "" : w.id().toString() + w.wanted() + w.drink()) + s.works().size() + "|" + s.zones().size() + (zone(s) == null) + "|" + (v == null ? "" : v.id().toString() + (v.have() >= v.count()));
+        return (w == null ? "" : w.id().toString() + w.wanted() + w.drink()) + s.works().size() + "|" + s.zones().size() + (zone(s) == null) + "|" + s.roadStyle() + s.roads().size() + (road(s) == null) + "|" + (v == null ? "" : v.id().toString() + (v.have() >= v.count()));
     }
 
     /** Pre scenár snímok: vyberie pracovisko podľa druhu a pozemok na ňom. */
@@ -381,7 +400,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 if (own && v != null) primary(176, Component.translatable("realms_civilization.guest.accept"), () -> send(CivAction.Kind.ACCEPT, v.id(), 0, "")).active = v.have() >= v.count();
             }
             case SITES -> {
-                if (!tabList().contains(Tab.CATALOG)) button(Ui.LX0, Ui.ACTION_Y - 5, 176, Ui.ACTION_H, Component.translatable("realms_civilization.sites.plans"), UiButton.Kind.PRIMARY, () -> page(Tab.CATALOG));
+                if (!tabList().contains(Tab.CATALOG)) {
+                    button(Ui.LX0, Ui.ACTION_Y - 5, 86, Ui.ACTION_H, Component.translatable("realms_civilization.sites.plans"), UiButton.Kind.PRIMARY, () -> page(Tab.CATALOG));
+                    button(Ui.LX0 + 90, Ui.ACTION_Y - 5, 86, Ui.ACTION_H, Component.translatable("realms_civilization.tab.roads"), UiButton.Kind.SECONDARY, () -> page(Tab.ROADS));
+                }
                 CivSnapshot.SiteLine x = site(s);
                 if (!own || x == null) return;
                 boolean active = x.state() != Site.State.DONE.ordinal();
@@ -400,17 +422,36 @@ public class CivScreen extends FramedScreen<CivMenu> {
                             });
                 }
             }
+            case ROADS -> {
+                if (sub != null) button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
+                if (!own) return;
+                for (RoadStyle r : RoadStyle.values()) {
+                    button(Ui.RX0 + r.ordinal() * 59, 54, 57, 15, Component.translatable(r.translationKey()), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.ROAD_STYLE, null, r.ordinal(), ""))
+                            .selected(r.ordinal() == s.roadStyle());
+                }
+                CivSnapshot.RoadLine r = road(s);
+                if (r == null) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.road.connect"), UiButton.Kind.PRIMARY, () -> send(CivAction.Kind.ROAD_ALL, null, 0, ""))
+                        .active = s.roadStyle() != RoadStyle.OFF.ordinal() && s.sites().stream().anyMatch(x -> x.state() == Site.State.DONE.ordinal());
+                else button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable(confirm ? "realms_civilization.land.remove_sure" : "realms_civilization.road.remove"), UiButton.Kind.DANGER, () -> {
+                    if (confirm) {
+                        send(CivAction.Kind.ROAD_DEL, r.id(), 0, "");
+                        road = null;
+                    }
+                    confirm = !confirm;
+                    rebuildWidgets();
+                });
+            }
             case CATALOG -> {
                 Focus now = viewed(s);
                 if (sub != null) button(Ui.LX0, Ui.ACTION_Y + 3, 176, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
                 for (Focus f : Focus.values()) {
-                    button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP + f.ordinal() / 2 * 17, 87, 15, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP + f.ordinal() / 2 * 15, 87, 14, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         viewed = f;
                         rebuildWidgets();
                     }).selected(f == now);
                 }
                 for (Blueprint.Kind k : Blueprint.Kind.values()) {
-                    button(Ui.LX0 + k.ordinal() % 2 * 89, 114 + k.ordinal() / 2 * 17, 87, 15, Component.translatable(k.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + k.ordinal() % 2 * 89, 117 + k.ordinal() / 2 * 17, 87, 15, Component.translatable(k.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         kind = k;
                         rebuildWidgets();
                     }).selected(k == kind);
@@ -490,6 +531,21 @@ public class CivScreen extends FramedScreen<CivMenu> {
             rebuildWidgets();
             return true;
         }
+        if (s != null && current() == Tab.ROADS && map.inside(event.x(), event.y())) {
+            int bx = map.blockX(event.x()), bz = map.blockZ(event.y());
+            road = null;
+            double best = 9;
+            for (CivSnapshot.RoadLine r : s.roads()) for (int c : r.cells()) {
+                double dx = roadX(s, c) - bx, dz = roadZ(s, c) - bz;
+                if (dx * dx + dz * dz >= best) continue;
+                best = dx * dx + dz * dz;
+                road = r.id();
+            }
+            drag = s.owner() ? new int[]{bx, bz, bx, bz} : null;
+            confirm = false;
+            rebuildWidgets();
+            return true;
+        }
         if (s != null && x >= Ui.LX0 && x < Ui.LX1 && y >= 0) {
             if (current() == Tab.STORE && y < GRID_ROWS * CELL) {
                 if (!menu.getCarried().isEmpty()) {
@@ -525,6 +581,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (drag == null) return super.mouseDragged(event, dx, dy);
         drag[2] = map.blockX(event.x());
         drag[3] = map.blockZ(event.y());
+        if (current() == Tab.ROADS && road != null && longDrag()) {
+            road = null;
+            rebuildWidgets();
+        }
         return true;
     }
 
@@ -534,6 +594,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
         int[] d = drag;
         drag = null;
         if (d == null || s == null) return super.mouseReleased(event);
+        if (current() == Tab.ROADS) {
+            drag = d;
+            if (longDrag()) send(CivAction.Kind.ROAD_ADD, null, 0, "0 " + d[0] + " " + d[1] + " " + d[2] + " " + d[3]);
+            drag = null;
+            return true;
+        }
         CivSnapshot.WorkLine w = work(s);
         if (w != null && (d[0] != d[2] || d[1] != d[3])) addZone(w.id(), use, d);
         return true;
@@ -583,6 +649,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             if (b != null) picture(g, b.focus(), b.kind());
         }
         if (t == Tab.LAND) land(g, s);
+        if (t == Tab.ROADS) roads(g, s);
         if (t == Tab.CATALOG) picture(g, viewed(s), kind);
         if (t == Tab.SITES && site(s) != null) {
             CivSnapshot.SiteLine x = site(s);
@@ -639,6 +706,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case HOME -> home(g, s);
             case WORK -> works(g, s);
             case LAND -> landText(g, s);
+            case ROADS -> roadText(g, s);
             case GUESTS -> guests(g, s);
         }
         int n = listSize(s);
@@ -763,6 +831,50 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return "";
     }
 
+    private static int roadX(CivSnapshot s, int cell) { return s.center().getX() - s.radius() + cell / (s.radius() * 2 + 1); }
+    private static int roadZ(CivSnapshot s, int cell) { return s.center().getZ() - s.radius() + cell % (s.radius() * 2 + 1); }
+
+    /** Krátke trhnutie myšou je klik, nie nová cesta. */
+    private boolean longDrag() { return drag != null && Math.abs(drag[2] - drag[0]) + Math.abs(drag[3] - drag[1]) >= 4; }
+
+    private void roads(GuiGraphicsExtractor g, CivSnapshot s) {
+        land(g, s);
+        for (CivSnapshot.RoadLine r : s.roads()) {
+            boolean on = r.id().equals(road);
+            for (int c : r.cells()) {
+                int x = map.px(roadX(s, c)), y = map.py(roadZ(s, c));
+                g.fill(x, y, x + 2, y + 2, on ? 0xFFFFFFFF : r.percent() < 100 ? 0xFFE0A030 : 0xFF7A4A1E);
+            }
+        }
+        if (longDrag()) {
+            int n = Math.max(Math.abs(drag[2] - drag[0]), Math.abs(drag[3] - drag[1]));
+            for (int i = 0; i <= n; i += 2) {
+                int x = map.px(drag[0] + (drag[2] - drag[0]) * i / n), y = map.py(drag[1] + (drag[3] - drag[1]) * i / n);
+                g.fill(x, y, x + 2, y + 2, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    private void roadText(GuiGraphicsExtractor g, CivSnapshot s) {
+        Ui.title(g, font, Component.translatable("realms_civilization.tab.roads"), Ui.RX0, Ui.RTOP, sub == null ? 176 : 112, Ui.INK);
+        Ui.label(g, font, Component.translatable("realms_civilization.road.surface"), Ui.RX0, 43, 176, SOFT);
+        int y = 76;
+        y += Ui.wrap(g, font, Component.translatable("realms_civilization.road.about." + RoadStyle.values()[s.roadStyle()].name().toLowerCase(java.util.Locale.ROOT)), Ui.RX0, y, 176, Ui.INK, 4) + 8;
+        CivSnapshot.RoadLine r = road(s);
+        if (longDrag()) {
+            Ui.wrap(g, font, Component.translatable("realms_civilization.road.drop"), Ui.RX0, y, 176, Ui.GREEN, 2);
+        } else if (r != null) {
+            Blueprint b = plan(s, r.site());
+            Ui.bold(g, font, b == null ? Component.translatable("realms_civilization.road.drawn") : Component.translatable("realms_civilization.road.to", Component.translatable(b.kind().translationKey())), Ui.RX0, y, 176, Ui.INK);
+            row(g, "realms_civilization.road.length", tr("realms_civilization.road.blocks", r.cells().size()), Ui.RX0, Ui.RX1, y + 15, Ui.INK);
+            row(g, "realms_civilization.road.laid", r.percent() + " %", Ui.RX0, Ui.RX1, y + 29, Ui.INK);
+            Ui.bar(g, Ui.RX0, y + 43, 176, 6, r.percent() / 100.0, Ui.GREEN);
+            if (r.waiting()) Ui.text(g, font, tr("realms_civilization.road.waiting"), Ui.RX0, y + 53, 176, Ui.RED);
+        } else {
+            Ui.wrap(g, font, Component.translatable("realms_civilization.road.help"), Ui.RX0, y, 176, SOFT, 6);
+        }
+    }
+
     private void land(GuiGraphicsExtractor g, CivSnapshot s) {
         map.place(s.center(), s.radius(), Ui.LX0 + 8, Ui.TOP);
         g.fill(Ui.LX0 + 7, Ui.TOP - 1, Ui.LX0 + 9 + TerritoryMap.VIEW, Ui.TOP + 1 + TerritoryMap.VIEW, Ui.CARD_EDGE);
@@ -778,7 +890,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             boolean on = z.id().equals(zone);
             frame(g, z.x0(), z.z0(), z.x1(), z.z1(), c & 0xFFFFFF | 0xA0000000, on ? 0xFFFFFFFF : 0xFF2A1D10);
         }
-        if (drag != null) frame(g, Math.min(drag[0], drag[2]), Math.min(drag[1], drag[3]), Math.max(drag[0], drag[2]), Math.max(drag[1], drag[3]),
+        if (drag != null && current() == Tab.LAND) frame(g, Math.min(drag[0], drag[2]), Math.min(drag[1], drag[3]), Math.max(drag[0], drag[2]), Math.max(drag[1], drag[3]),
                 dragProblem(s).isEmpty() ? use.color() & 0xFFFFFF | 0xC0000000 : 0xB09B2C1F, 0xFFFFFFFF);
     }
 

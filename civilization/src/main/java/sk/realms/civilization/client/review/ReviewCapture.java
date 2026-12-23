@@ -47,6 +47,8 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
+import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.core.RoadStyle;
 import sk.realms.civilization.client.CivScreen;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Citizen;
@@ -126,7 +128,8 @@ public final class ReviewCapture {
         waitTicks(60);
 
         client("skryť HUD", mc -> mc.options.hideGui = true);
-        // REVIEW_SCENE: stavby = celý katalóg, podniky = len budovy s prácou, osada = stavanie (C2), praca = práca a jedlo (C3), c3 = podniky aj praca, inak všetko.
+        // REVIEW_SCENE: stavby = celý katalóg, podniky = len budovy s prácou, osada = stavanie (C2), praca = práca a jedlo (C3), c3 = podniky aj praca,
+        // cesty = Hlavné mesto s cestami, mesto = jeho katalóg aj cesty, inak všetko.
         String scene = scene();
         boolean all = scene.isEmpty();
         if (all || scene.equals("stavby")) catalogScript(b -> true);
@@ -139,6 +142,10 @@ public final class ReviewCapture {
         if (scene.equals("praca") || scene.equals("c3")) {
             workScript();
             workBlockScript();
+        }
+        if (scene.equals("mesto") || scene.equals("cesty")) {
+            if (scene.equals("mesto")) catalogScript(b -> b.focus() == Focus.CAPITAL);
+            roadScript();
         }
         finish();
     }
@@ -359,6 +366,87 @@ public final class ReviewCapture {
         waitTicks(200);
         shot("svet/noc", "Noc v meste", "world", null, null);
         command("time set 6000");
+    }
+
+    // ---------------------------------------------------------------- Hlavné mesto a cesty
+
+    /** Osada v štýle Hlavné mesto na nerovnom teréne: chodník, dlažba, cesta v práci a obrazovka ciest. */
+    private void roadScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 5000");
+        waitTicks(80);
+        command("fill 8 -60 8 20 -60 18 minecraft:grass_block", "fill 11 -59 10 17 -59 16 minecraft:grass_block", "fill -14 -61 10 -5 -61 15 minecraft:water", "setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            for (int i = 0; i < 14; i++) CivilizationService.devAddCitizen(srv, s, i % CivilizationService.SKINS, Role.SETTLER);
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        String[] plans = {"capital_town_hall", "capital_warehouse", "capital_house", "capital_kitchen", "capital_tavern", "capital_large_house", "capital_brewery"};
+        BlockPos[] pins = {new BlockPos(0, -60, -10), new BlockPos(-18, -60, 0), new BlockPos(20, -60, -2), new BlockPos(20, -60, -24), new BlockPos(-6, -60, 24), new BlockPos(20, -60, 26), new BlockPos(-32, -60, 24)};
+        Direction[] sides = {Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.WEST, Direction.NORTH, Direction.NORTH, Direction.NORTH};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            String problem = RoadService.draw(srv.overworld(), s, 14, 20, 14, 6);
+            if (!problem.isEmpty()) errors.add("cesta cez kopec: " + problem);
+            RoadService.devRush(srv.overworld(), s);
+            CivilizationService.rescan(srv.overworld(), s);
+            CivilizationService.ensureBodies(srv.overworld(), s);
+        });
+        command("gamemode spectator @a");
+        look(new Vec3(4, -4, 40), new Vec3(1, -60, 4));
+        waitTicks(100);
+        shot("svet/cesty_chodnik", "Vyšliapané chodníky vznikli samy: od každej budovy k radnici", "world", null, null);
+        look(new Vec3(10, -53, 30), new Vec3(6, -59, 8));
+        waitTicks(40);
+        shot("svet/cesty_chodnik_zblizka", "Chodník zblízka", "world", null, null);
+        server(srv -> {
+            RoadService.restyle(osada(srv), RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), osada(srv));
+        });
+        look(new Vec3(4, -4, 40), new Vec3(1, -60, 4));
+        waitTicks(60);
+        shot("svet/cesty_dlazba", "Dlažba z kameňa zo skladu: schody na svahu a lávka cez vodu", "world", null, null);
+        look(new Vec3(4, -55, 20), new Vec3(-7, -61, 11));
+        waitTicks(40);
+        shot("svet/cesty_lavka", "Lávka cez vodu", "world", null, null);
+        look(new Vec3(8, -55, 23), new Vec3(14, -59, 12));
+        waitTicks(40);
+        shot("svet/cesty_svah", "Schody na svahu", "world", null, null);
+        look(new Vec3(9, -56, 9), new Vec3(-1, -50, -14));
+        waitTicks(40);
+        shot("svet/hlavne_mesto", "Námestie Hlavného mesta: radnica pod kupolou", "world", null, null);
+        inside("capital_town_hall", CivContent.TOWN_HALL.get(), "capital_radnica", "Radnica zvnútra");
+        inside("capital_warehouse", CivContent.STORAGE_SHELF.get(), "capital_sklad", "Sklad zvnútra");
+        inside("capital_house", CivContent.HOME_BOOK.get(), "capital_dom", "Dom zvnútra");
+        inside("capital_kitchen", CivContent.STOVE.get(), "capital_kuchyna", "Kuchyňa zvnútra");
+        inside("capital_tavern", CivContent.TAP.get(), "capital_krcma", "Krčma zvnútra");
+        inside("capital_brewery", CivContent.BREW_VAT.get(), "capital_pivovar", "Pivovar zvnútra");
+
+        // Nová cesta, ktorú hráč nakreslil a stavitelia ju práve kladú.
+        server(srv -> {
+            String problem = RoadService.draw(srv.overworld(), osada(srv), -4, 6, 14, 5);
+            if (!problem.isEmpty()) errors.add("cesta: " + problem);
+        });
+        command("gamemode creative @a");
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.ROADS);
+        guiShot("cesty", "Cesty: mapa, povrch a prepojenie budov");
+        client("vybrať cestu", mc -> ((CivScreen) mc.screen).showRoad(2));
+        guiShot("cesty_vyber", "Cesty: vybraná cesta");
+        client("zrušiť výber", mc -> ((CivScreen) mc.screen).showRoad(-1));
+        tab(CivScreen.Tab.SITES);
+        guiShot("cesty_stavby", "Stavby: tlačidlo Cesty");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.TOWN_HALL, 0);
+        guiShot("katalog_hlavne", "Katalóg: Hlavné mesto");
+        close();
     }
 
     // ---------------------------------------------------------------- práca a jedlo (C3)

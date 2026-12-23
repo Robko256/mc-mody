@@ -1,0 +1,565 @@
+#!/usr/bin/env python3
+"""Štýl „Hlavné mesto“ (zameranie capital): 10 budov osady zo stavebnice podnikov Economy, podľa Banky s kupolou, Bankovej centrály, Paláca
+poisťovne, Presklenej pasáže, Klubu investorov a Dvojvežového sídla. Vlastné návrhy REALMS, bez plánov MineColonies.
+
+Použitie (tvary podnikov si drží stavebnica Economy, preto najprv ona):
+  python3 tools/art/podniky/main.py /tmp/podniky --mod
+  python3 tools/art/civ/palac.py /tmp/podniky [budova …]
+Doterajšie tvary si nechajú číslo a nové sa pridajú na koniec sady, takže postavené podniky vo svete ostanú, ako sú.
+Po každom prepočte podnikov (`podniky/plany.py`) treba spustiť aj toto.
+"""
+import json, os, subprocess, sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/art/podniky"))
+import lib, interier, plany
+from lib import *
+from interier import *
+from lib import _full
+
+TEX, WQ, WS = "minecraft:block/quartz_block_bottom", "smooth_quartz", "smooth_sandstone"
+FACE = sada.FACE
+FLOOR = checker("smooth_quartz", "polished_blackstone")
+STAVBY = {}
+DVERE = 0                              # rad steny s hlavným vchodom (x = 0)
+_rng = lambda a, b: range(min(a, b), max(a, b) + 1)
+
+
+def stavba(fn):
+    STAVBY[fn.__name__] = fn
+    return fn
+
+
+# ---------------------------------------------------------------- spoločné časti domu
+def telo(x0, z0, x1, z1, hs, wall=WQ, ground=FLOOR, gate=(), corner=True):
+    """Sokel, múry, stropy, nárožia, medziposchodové rímsy a zlatá hlavná rímsa. Vracia steny, úrovne podláh a výšku nad stropom."""
+    global DVERE
+    DVERE = z1
+    ys, T = levels(x0, z0, x1, z1, hs, wall, ground=ground, fit=False)
+    fs = faces(x0, z0, x1, z1, 1)
+    plinth(fs, 10, 3, gaps=gate)
+    if corner: quoins(fs, T - 2, d=2)
+    for y in ys[1:]: band(fs, (y - 2) * 16 + 4, 6, .7)
+    band(fs, (T - 1) * 16 - 22, 14, 1.35, gold=True, dent=True)
+    return fs, ys, T
+
+
+def okna(g, L, y, w, h, idx, hood="flat", box=False):
+    """Okná súmerne podľa stredu steny; idx = ľavé okraje v ľavej polovici."""
+    for i in sorted({j for i in idx for j in (i, L - i - w)}): window(g.at(i, y - 1, 0), w, h, hood=hood, box=box)
+
+
+def manzarda(x0, z0, x1, z1, T, vik=(), low=False):
+    """Bridlicová manzarda; vik = (strana, poloha). low = nižšia pre prízemné domy. Schody do podkrovia až po nej, inak by strecha zamurovala ich otvor."""
+    if low: M = lambda d: min(5.5, 1.9 + 1.6 * d if d < 0 else (d + .9) / .425 if d < .8 else 4 + (d - .8) / 1.7)
+    else: M = lambda d: min(7, 2.65 + 2.2 * d if d < 0 else (d + .9) / .34 if d < .8 else 5 + (d - .8) / 1.6)
+    smooth(T, "slate", sub(x0, z0, x1, z1, None, 1, 1, 0, M))
+    fs = faces(x0, z0, x1, z1, T + (2 if low else 3))
+    for k, i in vik: dormer(fs[k][0].at(i, 0, 0))
+
+
+def atika(x0, z0, x1, z1, T, every=4):
+    """Plochá strecha zo svetlého kameňa so zábradlím a podstavcami."""
+    fill(x0, T - 1, z0, x1, T - 1, z1, lambda x, y, z: "smooth_stone" if x in (x0, x1) or z in (z0, z1) else "polished_andesite")
+    for k, (g, L) in faces(x0, z0, x1, z1, T).items():
+        for i in range(0, L, every): pedestal(g.at(i, 0, 0), ball=i % (2 * every) == 0)
+        balustrade(g, L * 16)
+
+
+def predpolie(x0, x1, z, w=1, d=3):
+    """Dlažba pred domom, živý plot, záhony a lampy. z = prvý rad pred stenou."""
+    fill(x0, -1, z, x1, -1, z + d - 1, PAVE)
+    for a, b in ((x0, -w - 2), (w + 2, x1)):
+        if b - a >= 2:
+            if (a, 0, z) not in blocks: hedge(a, z, b, z)
+    for x in (-w - 2, w + 2): parts.lamp_post(x, 0, z + d - 1)
+
+
+def pult(f, n):
+    """Výčapný a jedálenský pult s mramorovou doskou (bez bankovej mreže)."""
+    W = n * 16
+    f.box(0, 0, 3, W, 2, 14, "marble_dark"); f.box(0, 2, 4, W, 14, 13, DOK); f.box(-1, 14, 2, W + 1, 16, 15, "marble"); f.box(-1, 13, 3, W + 1, 14, 14, "gold")
+    for i in range(n): f.box(i * 16 + 2, 4, 13, i * 16 + 14, 11, 13.8, SPR)
+
+
+def lucerna(cx, cz, y, k=1.0):
+    """Presvetlená vežička s medenou kupolou na hrebeni strechy."""
+    fill(cx - 1, y - 2, cz - 1, cx + 1, y - 1, cz + 1, WQ)
+    cyl(cx, cz, y, 0, 6, 26, Q); cyl(cx, cz, y, 6, 30, 16, "glass_warm", em=8)
+    for a in range(8):
+        t = math.tau * a / 8
+        Frame(cx, y, cz).box(8 + math.cos(t) * 18 - 2.5, 6, 8 + math.sin(t) * 18 - 2.5, 8 + math.cos(t) * 18 + 2.5, 30, 8 + math.sin(t) * 18 + 2.5, Q)
+    cyl(cx, cz, y, 30, 35, 26, Q); dome(cx, cz, y + 2, 22, 24, ribs=8, t=22, c=(8, 8)); finial(Frame(cx, y + 3, cz), 1.2)
+
+
+def kupola(y):
+    """Medená kupola Banky s kupolou: tambur s dvanástimi oknami, rebrá, lucerna a zástava. y = prvý voľný blok nad strechou."""
+    for x in range(-8, 9):
+        for z in range(-8, 9):
+            r = math.hypot(x, z)
+            for q in (y - 2, y - 1): put(x, q, z, AIR if r < 5.9 else WQ)
+    cyl(0, 0, y - 2, 0, 32, 100, "cream", 94); cyl(0, 0, y, 0, 8, 124, Q, 94); cyl(0, 0, y, 8, 14, 118, QL, 94)
+    n = len(kit.boxes)
+    cyl(0, 0, y, 14, 84, 110, "lime", 94)
+    ring = [(8 + math.cos(math.tau * a / 24), 8 + math.sin(math.tau * a / 24), math.tau * a / 24) for a in range(24)]
+    for a in range(0, 24, 2):
+        t = ring[a][2]
+        x, z = 8 + math.cos(t) * 102, 8 + math.sin(t) * 102
+        carve(n, x - 11, y * 16 + 26, z - 11, x + 11, y * 16 + 70, z + 11)
+    F = Frame(0, y, 0)
+    for a in range(12):
+        t = math.tau * a / 12
+        x, z = 8 + math.cos(t) * 101, 8 + math.sin(t) * 101
+        wx, wz = (8 if abs(math.cos(t)) < .7 else .5), (8 if abs(math.sin(t)) < .7 else .5)
+        F.box(x - wx, 26, z - wz, x + wx, 70, z + wz, "glass")
+        t += math.tau / 24
+        x, z = 8 + math.cos(t) * 113, 8 + math.sin(t) * 113
+        F.box(x - 5, 14, z - 5, x + 5, 18, z + 5, QL); F.box(x - 3.5, 18, z - 3.5, x + 3.5, 78, z + 3.5, Q)
+        F.box(x - 4.5, 74, z - 4.5, x + 4.5, 77, z + 4.5, "gold"); F.box(x - 5, 78, z - 5, x + 5, 84, z + 5, QL)
+    cyl(0, 0, y + 5, 4, 10, 122, Q, 90); cyl(0, 0, y + 5, 10, 14, 126, QL, 90); cyl(0, 0, y + 5, 14, 16, 120, "gold", 90)
+    dome(0, 0, y + 6, 114, 112, inner="blue", ribs=12, top=20)
+    cyl(0, 0, y + 12, 8, 14, 28, Q); cyl(0, 0, y + 12, 14, 44, 16, "glass_warm", em=8)
+    for a in range(8):
+        t = math.tau * a / 8
+        Frame(0, y + 12, 0).box(8 + math.cos(t) * 18 - 2.5, 14, 8 + math.sin(t) * 18 - 2.5, 8 + math.cos(t) * 18 + 2.5, 44, 8 + math.sin(t) * 18 + 2.5, Q)
+    cyl(0, 0, y + 12, 44, 49, 26, Q); dome(0, 0, y + 15, 22, 24, ribs=8, t=22, c=(8, 8)); finial(Frame(0, y + 16, 0), 1.2); flag(0, y + 17, 0, 60, 26)
+
+
+def portikus(x, z, y1, xs):
+    """Stĺpový predsieň: podlaha, stĺpy, architráv a terasa so zábradlím vo výške y1 + 1. z = rad stĺpov, x = polovičná šírka."""
+    fill(-x, 0, z - 1, x, 0, z, "polished_andesite")
+    for a in range(-x, x + 1): put(a, 0, z + 1, "polished_andesite_slab[type=bottom]")
+    for a in xs: column(a, z, 1, y1 - 1, r=5.5)
+    fill(-x, y1, z - 1, x, y1, z, WQ)
+    q, W = Frame(-x, y1, z), (2 * x + 1) * 16
+    q.box(-3, 2, -18, W + 3, 10, 19, Q); q.box(-5, 10, -18, W + 5, 16, 22, QL); q.box(-3, 0, -18, W + 3, 2, 18, "gold")
+    balustrade(Frame(-x, y1 + 1, z), W); balustrade(Frame(x, y1 + 1, z, "e"), 32); balustrade(Frame(-x, y1 + 1, z - 1, "w"), 32)
+    return q
+
+
+def presklena(f, L, y, h, mull=2):
+    """Čierno-zlatá presklená stena ako na Pasáži: f = ľavý dolný blok, L × h blokov."""
+    for i in range(L):
+        for j in range(y, y + h): f.put(i, j, 0, AIR)
+    a, b, W = y * 16, (y + h) * 16, L * 16
+    f.box(0, a, 7, W, a + 10, 12, "iron_dark"); f.box(0, a + 10, 8, W, b, 9, "glass")
+    for i in range(0, L + 1, mull):
+        x = min(max(i * 16, 2), W - 2)
+        f.box(x - 2, a, 5, x + 2, b, 14, "iron_dark"); f.box(x - .8, a + 12, 14, x + .8, b - 6, 15, "gold")
+    f.box(0, b - 4, 5, W, b, 16, "iron_dark"); f.box(0, b - 5.5, 5, W, b - 4, 17, "gold")
+    f.box(0, a + 40, 7, W, a + 41.4, 10.4, "iron_dark")
+
+
+def klenba(x0, x1, z0, z1, y, rise=64):
+    """Sklená valená klenba so zlatým hrebeňom a presklenými čelami (Presklená pasáž)."""
+    barrel(x0, x1, z0, z1, y, rise)
+    W, n = (x1 - x0 + 1) * 16, rise // 4
+    for g in (Frame(x0, y, z1), Frame(x1, y, z0, "n")):
+        for k in range(n):
+            w = W / 2 * math.sqrt(1 - (k / n) ** 2)
+            g.box(W / 2 - w, k * 4, 8, W / 2 + w, k * 4 + 4, 9, "glass")
+        for i in range(1, x1 - x0 + 1):
+            t = rise * math.sqrt(max(0, 1 - ((i * 16 - W / 2) / (W / 2)) ** 2))
+            g.box(i * 16 - .8, 0, 7, i * 16 + .8, t, 10, "iron_dark")
+        g.box(0, 0, 6, W, 3, 12, "iron_dark")
+
+
+# ---------------------------------------------------------------- zariadenie
+def blok(name):
+    return lambda f: f.put(0, 0, 0, f"realms_civilization:{name}[facing={FACE[f.f]}]")
+
+
+def praca(r, name, n=1, sides="nwes", mid=True):
+    if r.put(blok(name), 1, 1, n=n, mid=mid, sides=sides) < n: raise SystemExit(f"{r.name}: nie je miesto na {name}")
+
+
+def postel(f):
+    a, b = FACE[sada.OPP[f.f]], FACE[f.f]
+    f.put(0, 0, 0, f"green_bed[facing={a},part=head]"); f.put(0, 0, 1, f"green_bed[facing={a},part=foot]"); f.put(1, 0, 0, f"chest[facing={b}]")
+
+
+def spalna(r, n, sides="swen"):
+    if r.put(postel, 2, 1, 2, n=n, sides=sides) < n: raise SystemExit(f"{r.name}: nezmestí sa {n} postelí")
+    r.put(lambda f: ledger_shelf(f, 2, 3, r.y), 2, 3); interier._paint(r, ("land", "house", "portrait"), 2); r.put(lambda f: plant(f, 3), 1, 1, n=2); r.rug()
+
+
+def domov(r):
+    """Prízemie domu: kuchynský kút, jedálenský stôl, kozub a kreslá."""
+    praca(r, "home_book", sides="wen", mid=False)
+    r.put(lambda f: fireplace(f, r.h), 3, r.h, 2, mid=True, sides="ewn")
+    r.put(lambda f: (f.put(0, 0, 0, f"smoker[facing={FACE[f.f]},lit=false]"), f.put(1, 0, 0, "barrel[facing=up]"), f.put(2, 0, 0, "water_cauldron[level=3]"), f.put(1, 1, 0, "potted_fern")), 3, 2, sides="wen")
+    r.centre(1, 3, lambda g: (chair(g), round_table(g.at(0, 0, 1), 9), chair(Frame(*g.cell(0, 0, 2), sada.OPP[g.f]))), "s")
+    r.put(lambda f: armchair(f), 1, 1, n=2, sides="ew"); r.put(lambda f: ledger_shelf(f, 2, 3, 5), 2, 3); interier._paint(r, ("land", "ship", "portrait"), 2); r.put(lambda f: plant(f, 1), 1, 1, n=2, sides="sewn"); r.rug()
+
+
+def stolovanie(r, n=3):
+    """Stoly so stoličkami pre hostí."""
+    for i in range(n):
+        r.centre(3, 1, lambda g: (chair(Frame(g.x, g.y, g.z, "e")), round_table(g.at(1, 0, 0), 9, ("papers", "lamp")[i % 2]), chair(Frame(*g.cell(2, 0, 0), "w"))), "s")
+
+
+def _skupina(i, big):
+    """Voľné plochy domov osady vypĺňa posedenie, zeleň a lavice, nie váhy a glóbusy z kancelárií."""
+    def seats(g):
+        round_table(g, 9, ("papers", "lamp")[i % 2])
+        for dx, fc in ((-1, "e"), (1, "w")): (armchair if i % 2 else chair)(Frame(g.x + dx, g.y, g.z, fc))
+    return (seats, lambda g: plant(g, i), lambda g: bench(Frame(g.x - 1, g.y, g.z, "s"), 2))[i % 3]
+
+
+interier._group = _skupina
+_busy = interier.busy
+
+
+def busy(c):
+    """Nábytok smie stáť aj pod oknom: vnútorný parapet okna v bunke miestnosti nie je prekážka."""
+    return _busy(c) and not (c in sada.items and sada.items[c][0] == "biz_window" and c not in blocks)
+
+
+interier.busy = busy
+
+
+# ---------------------------------------------------------------- budovy
+@stavba
+def house():
+    """Mestský dom: prízemie a manzarda s tromi posteľami."""
+    fs, ys, T = telo(-6, -5, 6, 5, (5,), WS, "spruce_planks", (("s", 78, 130),))
+    f = fs["s"][0]
+    arch(f.at(5, 0, 0), 3, 4, TEX, "door"); okna(f, 13, 2, 2, 3, (2,), "gable", True)
+    for k in "ew": okna(fs[k][0], 11, 2, 2, 3, (2,))
+    okna(fs["n"][0], 13, 3, 2, 2, (2,))
+    manzarda(-6, -5, 6, 5, T, [("s", 2), ("s", 9), ("n", 2), ("n", 9), ("e", 4), ("w", 5)], low=True)
+    stairs(-3, 1, -4, "e", 6)
+    chimney(-5, -1, T + 2, T + 8)
+    A = Room(-5, -4, 5, 4, T, 4, "Podkrovie")
+    lucerna(0, 0, T + 6)
+    R = Room(-5, -4, 5, 4, 1, 5, "Prízemie"); domov(R); spalna(A, 3); wall_lamp(Frame(-3, 3, 6)); wall_lamp(Frame(3, 3, 6))
+    predpolie(-6, 6, 6)
+
+
+@stavba
+def large_house():
+    """Mestský palác: dve podlažia, stĺpový balkón, manzarda; päť postelí."""
+    fs, ys, T = telo(-8, -6, 8, 6, (5, 4), WS, FLOOR, (("s", 110, 162),))
+    f = fs["s"][0]
+    arch(f.at(7, 0, 0), 3, 4, TEX, "door"); arch(f.at(7, 6, 0), 3, 4, TEX, "glass")
+    okna(f, 17, 2, 2, 3, (1, 4), "flat"); okna(f, 17, 8, 2, 3, (1, 4), "gable", True)
+    for k in "ew":
+        for y in (2, 8): okna(fs[k][0], 13, y, 2, 3, (2, 5))
+    for y in (3, 8): okna(fs["n"][0], 17, y, 2, 2 if y < 5 else 3, (2, 6))
+    portikus(3, 8, 6, (-3, 3))
+    manzarda(-8, -6, 8, 6, T, [("s", 3), ("s", 12), ("n", 3), ("n", 12), ("e", 5), ("w", 6)])
+    stairs(-5, 1, -5, "e", 6)
+    stairs(5, 7, -5, "w", 5)
+    A = Room(-7, -5, 7, 5, T, 5, "Podkrovie")
+    lucerna(0, 0, T + 7); both(lambda: chimney(7, -3, T + 3, T + 9))
+    domov(Room(-7, -5, 7, 5, 1, 5, "Prízemie"))
+    U = Room(-7, -5, 7, 5, 7, 4, "Poschodie"); spalna(U, 3); fill_rest(U, 2); spalna(A, 2)
+    both(lambda: wall_lamp(Frame(2, 3, 7))); predpolie(-8, 8, 7, 3, 4)
+
+
+@stavba
+def builder():
+    """Stavebný úrad: presklená dielňa dole, kresliareň pod medenou manzardou."""
+    fs, ys, T = telo(-7, -5, 7, 5, (5,), WQ, FLOOR, (("s", 0, 240),))
+    f = fs["s"][0]
+    presklena(f.at(1, 0, 0), 5, 0, 5); presklena(f.at(9, 0, 0), 5, 0, 5); arch(f.at(6, 0, 0), 3, 4, TEX, "door")
+    sign(f.at(4, 4, 0), 112, "STAVBY", 1, 8, z=18)
+    for k in "ew": okna(fs[k][0], 11, 2, 2, 3, (2,), "flat")
+    okna(fs["n"][0], 15, 3, 2, 2, (2,))
+    manzarda(-7, -5, 7, 5, T, [("s", 3), ("s", 10), ("n", 3), ("n", 10), ("e", 4), ("w", 5)], low=True)
+    stairs(-3, 1, -4, "e", 6)
+    chimney(5, -3, T + 2, T + 8)
+    A = Room(-6, -4, 6, 4, T, 4, "Podkrovie")
+    R = Room(-6, -4, 6, 4, 1, 5, "Dielňa"); praca(R, "drafting_table", sides="we")
+    for s in ("stonecutter[facing=%s]", "crafting_table", "cartography_table", "barrel[facing=up]"): R.put(lambda f: f.put(0, 0, 0, s % FACE[f.f] if "%" in s else s), 1, 2, sides="ewn")
+    interier._small_desk(R); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); interier._paint(R, ("map", "house"), 2); fill_rest(R, 2)
+    board(A); A.put(lambda f: ledger_shelf(f, 2, 3, 4), 2, 3, n=2)
+    predpolie(-7, 7, 6)
+
+
+@stavba
+def warehouse():
+    """Mestský sklad: vysoká hala s pilastrami a sklenou klenbou podľa Pasáže."""
+    fs, ys, T = telo(-10, -7, 10, 7, (7,), WQ, checker("polished_andesite", "smooth_stone"), (("s", 126, 210), ("n", 126, 210)))
+    for k in "sn":
+        g = fs[k][0]
+        arch(g.at(8, 0, 0), 5, 6, TEX, "door"); okna(g, 21, 4, 2, 3, (2, 5), "flat")
+    for k in "ew": okna(fs[k][0], 15, 5, 2, 3, (2, 6), "flat")
+    for k, xs in (("s", (1, 4, 7, 13, 16, 19)), ("n", (1, 4, 7, 13, 16, 19)), ("e", (1, 5, 9, 13)), ("w", (1, 5, 9, 13))):
+        for i in xs: pilaster(fs[k][0].at(i, 0, 1), 6, w=8, d=3, gold=True)
+    sign(fs["s"][0].at(8, 6, 0), 80, "SKLAD", 1, 2, z=20)
+    atika(-10, -7, 10, 7, T)
+    fill(-4, T - 1, -5, 4, T - 1, 5, AIR); klenba(-4, 4, -5, 5, T)
+    for s_ in (-1, 1):
+        for z in _rng(-5, 5):
+            for y in (1, 2): put(9 * s_, y, z, "realms_civilization:storage_shelf")
+    R = Room(-9, -6, 9, 6, 1, 7, "Hala")
+    praca(R, "warehouse", sides="ns", mid=False)
+    for x in (-5, 5):
+        for z in (-3, 0, 3): put(x, 1, z, "barrel[facing=up]"); put(x, 1, z + 1, "hay_block[axis=y]"); put(x, 2, z, "barrel[facing=up]")
+    R.put(lambda f: filing(f, 2, 2), 2, 2, n=2, sides="ns"); interier._small_desk(R)
+    both(lambda: wall_lamp(Frame(3, 4, 8))); predpolie(-10, 10, 8, 2)
+
+
+@stavba
+def town_hall():
+    """Radnica: ústredná sála pod medenou kupolou, stĺpový portikus so štítom, úrady v krídlach."""
+    fs, ys, T = telo(-11, -8, 11, 8, (5, 4), WQ, "smooth_quartz", (("s", 150, 218),))
+    for x in range(-6, 7):
+        for z in range(-6, 7):
+            r = math.hypot(x, z)
+            if 5.6 < r < 6.6: put(x, 0, z, "polished_blackstone")
+            elif r <= 5.6: put(x, 0, z, ("dark_prismarine", "smooth_quartz")[int((math.atan2(z, x) + math.pi) / math.tau * 16) % 2] if r > 1.5 else "waxed_cut_copper")
+            if r < 4.6: put(x, 6, z, AIR)
+    f = fs["s"][0]
+    arch(f.at(10, 0, 0), 3, 5, TEX, "door"); arch(f.at(10, 6, 0), 3, 4, TEX, "glass")
+    for y in (2, 8):
+        hood = "flat" if y < 5 else "gable"
+        okna(f, 23, y, 2, 3, (2, 5), hood); okna(fs["n"][0], 23, y, 2, 3, (3, 7), hood)
+        for k in "ew": okna(fs[k][0], 17, y, 2, 3, (2, 6), hood)
+    atika(-11, -8, 11, 8, T)
+    # portikus na výšku dvoch podlaží
+    fill(-6, 0, 9, 6, 0, 11, "polished_andesite")
+    for a in range(-6, 7): put(a, 0, 12, "polished_andesite_slab[type=bottom]")
+    for x in (-5, -2, 2, 5): column(x, 11, 1, T - 4, r=5.5)
+    fill(-6, T - 3, 9, 6, T - 2, 11, WQ); c = Frame(-6, T - 3, 11)
+    c.box(-3, 0, -32, 211, 2, 18, "gold"); c.box(-3, 2, -32, 211, 20, 17, Q); cornice(c, 0, 208, 18, depth=12, gold=True)
+    sign(c.at(2, 0, 0), 144, "RADNICA", 1, 4, z=17)
+    for i in range(8): c.box(4 + i * 12, 34 + i * 5, 0, 204 - i * 12, 39 + i * 5, 17, QL); c.box(i * 12, 38 + i * 5, 0, 14 + i * 12, 42 + i * 5, 23, Q); c.box(194 - i * 12, 38 + i * 5, 0, 208 - i * 12, 42 + i * 5, 23, Q)
+    fill(-6, T - 1, 9, 6, T - 1, 10, WQ)
+    im = Image.new("L", (26, 18)); d = ImageDraw.Draw(im)
+    d.polygon([(1, 13), (0, 3), (7, 9), (13, 0), (19, 9), (25, 3), (24, 13)], fill=255); d.rectangle([2, 15, 23, 17], fill=255)
+    c.relief(im, 91, 62, 17, 19.5, "gold")
+    kupola(T); chandelier(Frame(0, T + 1, 0), 32, 110)
+    # galéria okolo sály
+    Y, hole = 7, {(x, z) for x in range(-6, 7) for z in range(-6, 7) if math.hypot(x, z) < 4.6}
+    for x, z in hole:
+        for k, (a, b) in interier._D.items():
+            if (x + a, z + b) not in hole: railing(Frame(x + a, Y, z + b, sada.OPP[k]), 16, z0=8)
+    for x in (-4, 4):
+        for z in (-4, 4): column(x, z, 1, 5, r=6)
+    both(lambda: (partition(7, -7, 7, 7, 1, 5, ((7, 0), (7, 1)), "stripped_dark_oak_wood"), partition(7, -7, 7, 7, 7, 4, ((7, 0),), "stripped_dark_oak_wood")))
+    stairs(-3, 1, -7, "e", 6)
+    put(0, 1, 6, AIR)
+    H = Room(-6, -6, 6, 7, 1, 5, "Sála pod kupolou")
+    H.put(lambda f: bench(f, 2), 2, 1, n=4, sides="ew")
+    put(0, 1, -5, "realms_civilization:town_hall[facing=south]"); rug(-1, -3, 1, 6, 1)
+    office(Room(8, -7, 10, 7, 1, 5, "Matrika")); archive(Room(-10, -7, -8, 7, 1, 5, "Kronika"))
+    office(Room(8, -7, 10, 7, 7, 4, "Starosta")); office(Room(-10, -7, -8, 7, 7, 4, "Rada")); G = Room(-6, -7, 6, 7, 7, 4, "Galéria"); G.put(lambda f: plant(f, 3), 1, 1, n=4, sides="ewsn")
+    predpolie(-11, 11, 9, 6, 4)
+
+
+@stavba
+def forester():
+    """Horáreň: pavilón so zvonovou medenou strechou Paláca a otvorený prístrešok na drevo."""
+    fs, ys, T = telo(-5, -6, 5, 3, (5,), WS, "spruce_planks", (("s", 62, 114),))
+    f = fs["s"][0]
+    arch(f.at(4, 0, 0), 3, 4, TEX, "door"); okna(f, 11, 2, 2, 3, (1,), "gable")
+    okna(fs["n"][0], 11, 2, 2, 3, (2,)); okna(fs["w"][0], 10, 2, 2, 3, (2,)); window(fs["e"][0].at(4, 1, 0), 2, 3)
+    bellp = lambda h: -.7 + h * .9 if h < 1.5 else .65 + (h - 1.5) * .22 if h < 5 else 1.42 + (h - 5) ** 1.35 * .62
+    roof(-5, -6, 5, 3, T, 9, bellp, ("cop_roof", "cop_roof2"), core="waxed_oxidized_cut_copper")
+    L0 = Frame(0, T + 8, -2); L0.box(-10, 0, -2, 26, 6, 34, Q); L0.box(-4, 6, 4, 20, 32, 28, "glass_warm", 10)
+    for x in (-6, 18):
+        for z in (2, 26): L0.box(x, 6, z, x + 4, 32, z + 4, Q)
+    L0.box(-9, 32, -1, 25, 36, 33, Q); L0.box(-6, 36, 2, 22, 41, 30, "cop_roof"); L0.box(-1, 41, 7, 17, 47, 25, "cop_roof2"); L0.box(4, 47, 12, 12, 53, 20, "cop_roof"); L0.oct(8, 16, 4, 53, 62, "gold")
+    # prístrešok na drevo
+    fill(6, -1, -5, 9, 0, 2, "polished_andesite")
+    for z in (-5, -2, 1): column(9, z, 1, 3, r=5)
+    fill(6, 4, -5, 9, 4, 2, WQ); q = Frame(9, 4, 2, "e"); q.box(-3, 0, 0, 131, 2, 18, "gold"); q.box(-3, 2, 0, 131, 10, 19, Q); q.box(-5, 10, 0, 133, 16, 22, QL); balustrade(Frame(9, 5, 2, "e"), 128)
+    for z, y in ((-5, 1), (-4, 1), (-3, 1), (-5, 2), (-4, 2), (0, 1), (1, 1)): fill(7, y, z, 8, y, z, "spruce_log[axis=x]")
+    R = Room(-4, -5, 4, 2, 1, 5, "Izba horára"); praca(R, "sawhorse", sides="we")
+    R.put(lambda f: fireplace(f, 5), 3, 5, 2, mid=True, sides="nwe"); R.put(postel, 2, 1, 2); interier._small_desk(R); interier._paint(R, ("land",), 2); R.put(lambda f: ledger_shelf(f, 2, 3, 1), 2, 3); R.rug()
+    predpolie(-5, 5, 4)
+
+
+@stavba
+def farm():
+    """Statok: sýpka s veľkou bránou pod manzardou, izba čeľade a skleník na boku."""
+    fs, ys, T = telo(-8, -5, 8, 5, (5,), WS, checker("polished_andesite", "smooth_stone"), (("s", 94, 178),))
+    f = fs["s"][0]
+    arch(f.at(6, 0, 0), 5, 5, TEX, "door"); okna(f, 17, 2, 2, 3, (2,), "gable", True)
+    okna(fs["n"][0], 17, 3, 2, 2, (3,)); okna(fs["w"][0], 11, 2, 2, 3, (2,))
+    manzarda(-8, -5, 8, 5, T, [("s", 3), ("s", 12), ("n", 3), ("n", 12), ("w", 5)], low=True); lucerna(0, 0, T + 6)
+    stairs(-3, 1, -4, "e", 6)
+    chimney(-7, -2, T + 2, T + 8)
+    A = Room(-7, -4, 7, 4, T, 4, "Podkrovie")
+    # skleník
+    fill(9, -1, -4, 13, 0, 4, "stone_bricks"); fill(10, 0, -3, 12, 0, 3, "polished_andesite")
+    fill(9, 1, -4, 13, 3, 4, AIR); put(8, 1, 0, AIR); put(8, 2, 0, AIR)
+    for k, (g, L) in faces(9, -4, 13, 4, 1).items():
+        if k != "w": presklena(g, L, 0, 3)
+    klenba(9, 13, -4, 4, 4, 40)
+    for z in _rng(-3, 3):
+        if z: put(12, 1, z, "composter[level=8]" if z % 3 == 0 else ("potted_fern", "potted_azalea_bush", "potted_red_tulip")[z % 3]); put(10, 1, z, "hay_block[axis=y]") if abs(z) == 3 else None
+    R = Room(-7, -4, 7, 4, 1, 5, "Sýpka"); praca(R, "granary", sides="we")
+    for x, z in ((-6, -3), (-6, -2), (-5, -3), (6, -3), (6, -2), (5, -3)): put(x, 1, z, "hay_block[axis=y]")
+    put(-6, 2, -3, "hay_block[axis=y]"); put(6, 2, -3, "hay_block[axis=y]")
+    R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]"), f.put(1, 0, 0, "barrel[facing=up]")), 2, 2, n=3); R.put(lambda f: buckets(f, 2), 2, 3)
+    spalna(A, 1); A.put(lambda f: fireplace(f, 4), 3, 4, 2, sides="ew"); fill_rest(A, 3)
+    predpolie(-8, 8, 6, 3)
+
+
+@stavba
+def kitchen():
+    """Mestská kuchyňa: polkruhový stĺpový portikus Klubu investorov, jedáleň a kuchyňa, hore salónik."""
+    fs, ys, T = telo(-8, -6, 8, 6, (5, 4), WQ, FLOOR, (("s", 110, 162),))
+    f = fs["s"][0]
+    arch(f.at(7, 0, 0), 3, 4, TEX, "door"); arch(f.at(7, 6, 0), 3, 4, TEX, "door", trim="lime")
+    okna(f, 17, 2, 2, 3, (1,), "gable"); okna(f, 17, 8, 2, 3, (1, 4), "flat", True)
+    for k in "ew":
+        for y in (2, 8): okna(fs[k][0], 13, y, 2, 3, (2, 5), "gable" if y < 5 else "flat")
+    for y in (3, 8): okna(fs["n"][0], 17, y, 2, 2 if y < 5 else 3, (2, 6))
+    # polkruhový portikus so štyrmi stĺpmi a balkónom
+    n0 = len(kit.boxes)
+    for y0, y1, r, t in ((0, 8, 84, "minecraft:block/stone_bricks"), (8, 16, 76, "minecraft:block/stone_bricks")): cyl(0, 7, 0, y0, y1, r, t, 0, 4, (8, 0))
+    for y0, y1, r, t in ((0, 4, 70, QL), (4, 14, 68, Q), (14, 16, 72, "gold")): cyl(0, 7, 6, y0, y1, r, t, 0, 4, (8, 0))
+    carve(n0, -200, -16, 0, 200, 400, 7 * 16)
+    for a in (15, 55, 125, 165):
+        t = math.radians(a); x, z = math.cos(t) * 60, math.sin(t) * 60 - 8
+
+        class O(Frame):
+            def box(self, p, q, r, s, u, v, *w): Frame.box(self, p + x, q, r + z, s + x, u, v + z, *w)
+        c = O(0, 1, 7); H = 80
+        c.oct(8, 8, 9, 0, 4, Q); c.oct(8, 8, 7.5, 4, 8, QL); c.oct(8, 8, 6, 8, H - 18, "minecraft:block/quartz_pillar"); c.oct(8, 8, 7, H - 20, H - 18, "gold"); c.oct(8, 8, 7.5, H - 18, H - 8, QL); c.oct(8, 8, 9.5, H - 8, H, Q)
+    n1 = len(kit.boxes)
+    cyl(0, 7, 7, 0, 3, 68, Q, 62, 4, (8, 0)); cyl(0, 7, 7, 12, 15, 69, Q, 61, 4, (8, 0))
+    for a in range(5, 180, 9): t = math.radians(a); x, z = 8 + math.cos(t) * 65, math.sin(t) * 65; Frame(0, 7, 7).box(x - 1.6, 3, z - 1.6, x + 1.6, 12, z + 1.6, QL)
+    carve(n1, -200, 0, 0, 200, 400, 7 * 16)
+    sign(f.at(5, 4, 0), 112, "KUCHYŇA", 1, 6, z=17)
+    both(lambda: chimney(6, -4, T, T + 3)); fill(-2, T, -2, 2, T + 2, 2, lambda x, y, z: WQ if max(abs(x), abs(z)) == 2 or y == T + 2 else AIR); fill(-1, T - 1, -1, 1, T + 1, 1, AIR)
+    for k, (g, L) in faces(-2, -2, 2, 2, T).items(): window(g.at(1, 0, 0), 3, 2, hood=None); cornice(g, 0, 80, 34, depth=8, gold=True)
+    dome(0, 0, T + 3, 44, 40, ribs=8); finial(Frame(0, T + 5, 0).at(0, 0, 0), 1.4)
+    stairs(-5, 1, -5, "e", 6); atika(-8, -6, 8, 6, T)
+    R = Room(-7, -5, 7, 5, 1, 5, "Jedáleň a kuchyňa"); praca(R, "stove", sides="wen", mid=False)
+    pult(Frame(-6, 1, 0), 3); R.put(lambda f: (f.put(0, 0, 0, f"smoker[facing={FACE[f.f]},lit=true]"), f.put(1, 0, 0, "water_cauldron[level=3]"), f.put(2, 0, 0, "barrel[facing=up]")), 3, 2, sides="we", n=2)
+    stolovanie(R, 5); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3, n=2); fill_rest(R, 2)
+    U = Room(-7, -5, 7, 5, 7, 4, "Salónik"); stolovanie(U, 4); lounge(U); fill_rest(U, 3)
+    fill(-8, -1, 7, 8, -1, 12, PAVE)
+    for x in (-7, 7): parts.lamp_post(x, 0, 12)
+    both(lambda: hedge(6, 7, 8, 7))
+
+
+@stavba
+def tavern():
+    """Krčma: presklený výčap s markízou, štyri hosťovské izby pod manzardou."""
+    fs, ys, T = telo(-9, -6, 9, 6, (5, 4), WS, "spruce_planks", (("s", 0, 304),))
+    f = fs["s"][0]
+    presklena(f.at(1, 0, 0), 6, 0, 5); presklena(f.at(12, 0, 0), 6, 0, 5); arch(f.at(8, 0, 0), 3, 4, TEX, "door")
+    sign(f.at(6, 4, 0), 112, "KRČMA", 1, 6, z=18)
+    both(lambda: awning(Frame(3, 5, 7), 96, y=8, a="blue", b=Q))
+    okna(f, 19, 8, 2, 3, (2, 6), "gable", True); arch(f.at(8, 6, 0), 3, 4, TEX, "glass")
+    for k in "ew":
+        for y in (2, 8): okna(fs[k][0], 13, y, 2, 3, (2, 5))
+    for y in (3, 8): okna(fs["n"][0], 19, y, 2, 2 if y < 5 else 3, (2, 6))
+    manzarda(-9, -6, 9, 6, T, [("s", 3), ("s", 8), ("s", 14), ("n", 3), ("n", 14), ("e", 5), ("w", 6)]); both(lambda: chimney(8, -3, T + 3, T + 9))
+    stairs(-5, 1, -5, "e", 6)
+    stairs(6, 7, -5, "w", 5)
+    A = Room(-8, -5, 8, 5, T, 5, "Podkrovie")
+    R = Room(-8, -5, 8, 5, 1, 5, "Výčap")
+    pult(Frame(3, 1, -1), 5); praca(R, "tap", sides="en")
+    R.put(lambda f: fireplace(f, 5), 3, 5, 2, mid=True, sides="we"); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=4, sides="en")
+    stolovanie(R, 6); interier._paint(R, ("ship", "land"), 2); fill_rest(R, 2)
+    U = Room(-8, -5, 8, 5, 7, 4, "Hosťovské izby"); spalna(U, 2); fill_rest(U, 2); spalna(A, 2); lounge(A); fill_rest(A, 3)
+    predpolie(-9, 9, 7, 1, 4)
+
+
+@stavba
+def brewery():
+    """Pivovar: varňa za oblúkmi, deväť kadí, dve medené kupoly nad varňou."""
+    fs, ys, T = telo(-9, -6, 9, 6, (7,), WQ, checker("polished_andesite", "polished_blackstone"), (("s", 126, 178),))
+    f = fs["s"][0]
+    arch(f.at(8, 0, 0), 3, 5, TEX, "door"); both(lambda: None)
+    for i in (2, 13): arch(f.at(i, 1, 0), 4, 5, TEX, "glass", warm=True)
+    for k in "ew":
+        for i in (2, 8): arch(fs[k][0].at(i, 1, 0), 3, 5, TEX, "glass")
+    okna(fs["n"][0], 19, 4, 2, 3, (2, 6))
+    for i in (1, 7, 11, 17): pilaster(f.at(i, 0, 1), 6, w=8, d=3)
+    sign(f.at(6, 6, 0), 112, "PIVOVAR", 1, 1, z=20)
+    atika(-9, -6, 9, 6, T)
+    for x in (-5, 5):
+        cyl(x, 0, T, 0, 10, 60, Q); cyl(x, 0, T, 10, 30, 54, "lime"); cyl(x, 0, T, 30, 34, 60, Q); cyl(x, 0, T, 34, 36, 58, "gold")
+        dome(x, 0, T + 2, 56, 56, ribs=8); cyl(x, 0, T + 5, 6, 12, 14, "gold"); finial(Frame(x, T + 5, 0).at(0, 0, 0), 1.6)
+        for a in range(8):
+            t = math.tau * a / 8
+            Frame(x, T, 0).box(8 + math.cos(t) * 54 - 3, 14, 8 + math.sin(t) * 54 - 3, 8 + math.cos(t) * 54 + 3, 27, 8 + math.sin(t) * 54 + 3, "glass_warm", 8)
+    chimney(-1, -5, T, T + 6, 2, 1)
+    R = Room(-8, -5, 8, 5, 1, 7, "Varňa")
+    for s_ in (-1, 1):
+        for x in (3, 5, 7):
+            if s_ * x: put(s_ * x, 1, -2, "realms_civilization:brew_vat[facing=south]")
+    for x in (-5, 3, 5): put(x, 1, 1, "realms_civilization:brew_vat[facing=south]")
+    R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]"), f.put(1, 0, 0, "barrel[facing=up]")), 2, 2, n=6, sides="nwe")
+    R.put(writing_desk, 2, 2); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); R.put(lambda f: plant(f, 2), 1, 1, n=2, sides="sew")
+    predpolie(-9, 9, 7)
+
+
+# ---------------------------------------------------------------- výstup
+def jedna(name, out):
+    """Postaví jednu budovu, skontroluje ju a uloží podklad plánu."""
+    theme("green", ("lime", "lime_shade"))
+    style(modern=False, trim="smooth_quartz")
+    STAVBY[name]()
+    interier.dense()
+    for late in lib.LATE: late()
+    lib.bloky.finish()
+    added = interier.autolight()
+    for c in [c for c, q in sada.items.items() if q[0] == "biz_window" and c in blocks and not _full(blocks[c])]: del sada.items[c]
+    zmax = max(c[2] for c in blocks if c[1] == -1)
+    check = interier.audit((0, 0, zmax))
+    cells, shapes, dropped = plany.collect(out / name)
+    solid = [c for c in blocks if c[1] >= -1]
+    lot = [min(c[0] for c in solid), min(c[2] for c in solid), max(c[0] for c in solid), max(c[2] for c in solid)]
+    (out / name / "meta.json").write_text(json.dumps(dict(lot=lot, door=[0, 1, DVERE])))
+    print(f"{name}: {len(blocks)} blokov, tvarovaných {cells}, vlastných tvarov {shapes}, pozemok {lot}, dvere {DVERE}, svetlá +{added}, tma {check['lights']}, nedostupné {check['unreached']}")
+    for r in check["rooms"]:
+        if r["reach"] < r["free"] * .9 or r["light"] < 8 or r["empty"] > 5: print("   <<<", r)
+
+
+def main(src, names):
+    out = Path("/tmp/palac")
+    todo, run = list(names), []
+    while todo or run:
+        while todo and len(run) < (os.cpu_count() or 2): run.append(subprocess.Popen([sys.executable, __file__, "--jedna", todo.pop(0), str(out)]))
+        if run.pop(0).wait(): raise SystemExit("stavba zlyhala")
+    _, where, full = plany.register(src)
+    plans = {n: (json.loads((out / n / "meta.json").read_text()), json.loads((out / n / "plan.json").read_text())) for n in STAVBY}
+    fresh = {}
+    for n, (m, p) in plans.items():
+        x0, z0, x1, z1 = m["lot"]
+        p["piece"] = [q for q in p["piece"] if x0 <= q[0] <= x1 and z0 <= q[2] <= z1]
+        for *_, b, k, _f in p["piece"]:
+            if (b, k) not in where: fresh.setdefault(b, set()).add(k)
+    before = sum(map(len, full.values()))
+    own = sum(len(v) for b, v in full.items() if b.startswith("biz_own_"))
+    for b, keys in sorted(fresh.items()):
+        for k in sorted(keys):
+            t = f"biz_own_{own // sada.OWN}" if b == "own" else b
+            own += b == "own"
+            where[b, k] = (t, len(full.setdefault(t, [])))
+            full[t].append(k)
+    reg = out / "sada.json"
+    reg.write_text(json.dumps(full))
+    sada.export(reg, ROOT / "economy/src/main/resources", clean=False)
+    print("tvary sady:", before, "+", sum(map(len, full.values())) - before)
+    res = ROOT / "civilization/src/main/resources/data/realms_civilization/stavby"
+    rows = [l for l in (res / "stavby.txt").read_text().splitlines() if not l.startswith("capital_")]
+    for n, (m, p) in plans.items():
+        x0, z0, x1, z1 = m["lot"]
+        cells = {(x, y, z): s for x, y, z, s in p["plain"] if x0 <= x <= x1 and z0 <= z <= z1}
+        for x, y, z, b, k, f in p["piece"]: cells[x, y, z] = "realms_economy:%s[facing=%s,part=%d]" % (where[b, k][0], f, where[b, k][1])
+        for c in plany.hanging(cells): del cells[c]
+        pal, lines, run = {}, [], None
+        for (x, y, z), s in sorted(cells.items(), key=lambda i: (i[0][1], i[0][2], i[0][0])):
+            q = pal.setdefault(s, len(pal))
+            if run and run[1:3] == [y, z] and run[4] == q and run[0] + run[3] == x: run[3] += 1; continue
+            if run: lines.append("B " + " ".join(map(str, run)))
+            run = [x, y, z, 1, q]
+        lines.append("B " + " ".join(map(str, run)))
+        (res / f"capital_{n}.txt").write_text("\n".join(["P " + s for s in pal] + lines) + "\n")
+        rows.append(" ".join(map(str, (f"capital_{n}", "capital", n, x0, z0, x1, z1, min(c[1] for c in cells), max(c[1] for c in cells), "south", *m["door"]))))
+    (res / "stavby.txt").write_text("\n".join(rows) + "\n")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "--jedna": jedna(sys.argv[2], Path(sys.argv[3]))
+    else: main(Path(sys.argv[1]), sys.argv[2:] or list(STAVBY))

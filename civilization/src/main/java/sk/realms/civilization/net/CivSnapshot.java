@@ -15,7 +15,8 @@ import sk.realms.civilization.RealmsCivilization;
 /** Server → klient: čo zobrazí správa osady. Klient nič nepočíta, plány stavieb pozná z modu. */
 public record CivSnapshot(int containerId, int place, String name, String ownerName, boolean owner, long day, int radius, Numbers numbers,
                           int mode, boolean auto, BlockPos center, String notice, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
-                          List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests) implements CustomPacketPayload {
+                          List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests,
+                          int roadStyle, List<RoadLine> roads) implements CustomPacketPayload {
     public static final int MAX_CITIZENS = 1000, MAX_STOCK = 160;
     public static final UUID NONE = new UUID(0, 0);
 
@@ -38,6 +39,10 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     }
 
     public record GuestLine(UUID id, String name, boolean female, int age, int trade, int skill, ItemStackTemplate wish, int count, long have, int days) {
+    }
+
+    /** Cesta: {@code cells} = políčka osi (stĺpec × strana územia + riadok, od rohu územia), {@code site} budova alebo {@code NONE}. */
+    public record RoadLine(UUID id, UUID site, int percent, boolean waiting, List<Integer> cells) {
     }
 
     public record StockLine(ItemStackTemplate item, long count) {
@@ -129,6 +134,12 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             ItemStackTemplate.STREAM_CODEC.encode(b, v.wish);
             b.writeVarInt(v.count).writeVarLong(v.have).writeVarInt(v.days);
         });
+        buf.writeVarInt(s.roadStyle);
+        list(buf, s.roads, (b, r) -> {
+            b.writeUUID(r.id).writeUUID(r.site).writeVarInt(r.percent);
+            b.writeBoolean(r.waiting);
+            ints(b, r.cells);
+        });
     }
 
     private static CivSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -142,7 +153,8 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
                 list(buf, b -> new SiteLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ints(b), ints(b), b.readBlockPos(), b.readVarInt())),
                 list(buf, b -> new WorkLine(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt())),
                 list(buf, b -> new ZoneLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readInt())),
-                list(buf, b -> new GuestLine(b.readUUID(), b.readUtf(64), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarLong(), b.readVarInt())));
+                list(buf, b -> new GuestLine(b.readUUID(), b.readUtf(64), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarLong(), b.readVarInt())),
+                buf.readVarInt(), list(buf, b -> new RoadLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readBoolean(), ints(b))));
     }
 
     @Override

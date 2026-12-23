@@ -35,7 +35,7 @@ public final class Settlement {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
             BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
-            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests)))
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked))))
     ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
@@ -55,6 +55,9 @@ public final class Settlement {
             s.migration = d.migration;
             s.autoJobs = d.autoJobs;
             s.guests.addAll(d.guests);
+            s.roadStyle = d.streets.style;
+            s.roads.addAll(d.streets.roads);
+            s.unlinked.addAll(d.streets.unlinked);
         });
         return s;
     }));
@@ -85,15 +88,29 @@ public final class Settlement {
     private BlockPos hall;
     private final List<BlockPos> shelves = new ArrayList<>();
 
+    private RoadStyle roadStyle = RoadStyle.PATH;
+    private final List<Road> roads = new ArrayList<>();
+    /** Budovy, ktoré čakajú na cestu (terén ešte nie je načítaný). */
+    private final List<UUID> unlinked = new ArrayList<>();
+
     /** Posledná verzia zásob ukázaná na regáloch (neukladá sa). */
     public int shownVersion = -1;
 
     /** Údaje od míľnika C3. */
-    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests) {
+    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets) {
         static final Codec<PeopleData> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
                 Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
-                Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests)).apply(i, PeopleData::new));
+                Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests),
+                Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of())).forGetter(PeopleData::streets)).apply(i, PeopleData::new));
+    }
+
+    /** Cesty osady. */
+    private record Streets(RoadStyle style, List<Road> roads, List<UUID> unlinked) {
+        static final Codec<Streets> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.xmap(RoadStyle::valueOf, RoadStyle::name).fieldOf("style").forGetter(Streets::style),
+                Road.CODEC.listOf().fieldOf("roads").forGetter(Streets::roads),
+                UUIDUtil.CODEC.listOf().fieldOf("unlinked").forGetter(Streets::unlinked)).apply(i, Streets::new));
     }
 
     /** Údaje od míľnika C2 (codec má najviac 16 polí). */
@@ -148,6 +165,10 @@ public final class Settlement {
     public BlockPos hall() { return hall; }
     public void setHall(BlockPos hall) { this.hall = hall.immutable(); }
     public List<BlockPos> shelves() { return shelves; }
+    public RoadStyle roadStyle() { return roadStyle; }
+    public void setRoadStyle(RoadStyle style) { roadStyle = style; }
+    public List<Road> roads() { return roads; }
+    public List<UUID> unlinked() { return unlinked; }
 
     /** Leží blok v území osady (štvorec okolo radnice, ľubovoľná výška)? */
     public boolean contains(BlockPos pos) {

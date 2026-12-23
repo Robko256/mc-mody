@@ -58,3 +58,13 @@ industry_farm industry farm -5 -7 5 6 -2 6 south 0 0 6
 industry_kitchen industry kitchen -9 -8 9 8 -1 9 south 0 0 1
 industry_tavern industry tavern -6 -7 6 7 -3 8 south -4 3 1
 industry_brewery industry brewery -8 -9 8 7 -2 26 south -4 1 1
+capital_house capital house -7 -6 7 8 -1 17 south 0 1 5
+capital_large_house capital large_house -9 -7 9 10 -1 23 south 0 1 6
+capital_builder capital builder -8 -6 8 8 -1 16 south 0 1 5
+capital_warehouse capital warehouse -11 -8 11 10 -1 13 south 0 1 7
+capital_town_hall capital town_hall -12 -9 12 12 -1 32 south 0 1 8
+capital_forester capital forester -6 -7 9 6 -1 18 south 0 1 3
+capital_farm capital farm -9 -6 13 8 -1 17 south 0 1 5
+capital_kitchen capital kitchen -9 -7 9 12 -1 18 south 0 1 6
+capital_tavern capital tavern -10 -7 10 10 -1 22 south 0 1 6
+capital_brewery capital brewery -10 -7 10 9 -1 16 south 0 1 6

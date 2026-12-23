@@ -25,7 +25,14 @@ WORK = [
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "Nové bloky a predmety", ["block/", "inventory"]),
 ]
-FOCUS = [("trade", "Obchodné"), ("finance", "Finančné"), ("university", "Univerzitné"), ("harbor", "Námorné"), ("craft", "Remeselné"), ("industry", "Výrobné")]
+# Cesty a štýl Hlavné mesto (scéna mesto).
+ROADS = [
+    ("cesty", "Cesty", ["svet/cesty_chodnik", "svet/cesty_dlazba", "svet/cesty_chodnik_zblizka", "svet/cesty_svah", "svet/cesty_lavka"]),
+    ("vnutri", "Vnútri budov", ["vnutri/"]),
+    ("obrazovky", "Obrazovky", ["gui/"]),
+    ("bloky", "", []),
+]
+FOCUS = [("capital", "Hlavné"), ("trade", "Obchodné"), ("finance", "Finančné"), ("university", "Univerzitné"), ("harbor", "Námorné"), ("craft", "Remeselné"), ("industry", "Výrobné")]
 KINDS = [("house", "Malý dom"), ("large_house", "Rodinný dom"), ("builder", "Stavebný úrad"), ("warehouse", "Sklad"), ("town_hall", "Radnica"),
          ("farm", "Statok"), ("forester", "Lesovňa"), ("kitchen", "Kuchyňa"), ("brewery", "Pivovar"), ("tavern", "Krčma")]
 STYLE = """
@@ -72,22 +79,24 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    sections = WORK if "svet/pole" in shots else SECTIONS
+    sections = WORK if "svet/pole" in shots else ROADS if "svet/cesty_dlazba" in shots else SECTIONS
     for sid, head, prefixes in sections:
         names = [n for p in prefixes for n in shots if n == p or p.endswith("/") and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
     built = {s["name"]: s for s in load(houses)["shots"]}
-    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS)
-    parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg: 6 zameraní, {len(built)} stavieb</h2>{rows}</section>')
-    hero = figure(town, shots["svet/mesto"])
-    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")])
+    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if f"stavby/{f}_house" in built or f"stavby/{f}_farm" in built)
+    parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg stavieb</h2>{rows}</section>')
+    parts = [p for p in parts if "<figure" in p]
+    top = shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
+    hero = figure(town, top)
+    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")] if any(f'id="{i}"' in p for p in parts))
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>
 <meta name="claude:search" content="Náhľad míľnika modu pre Minecraft so skutočnými snímkami z hry: {html.escape(summary)}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@700&display=swap" rel="stylesheet">
 <style>{STYLE}</style></head><body>
 <header><div><h1>{html.escape(title)}</h1><p>{html.escape(summary)}</p></div></header>
-<img class="hero" src="img/{hero}" alt="{html.escape(shots['svet/mesto']['title'])}">
+<img class="hero" src="img/{hero}" alt="{html.escape(top['title'])}">
 <nav>{nav}</nav><main>{"".join(parts)}</main></body></html>""", encoding="utf-8")
     print(out / "index.html", len(shots), "+", len(built), "snímok, chyby:", data["errors"])
 

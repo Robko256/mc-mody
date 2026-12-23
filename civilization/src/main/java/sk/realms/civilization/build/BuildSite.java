@@ -31,7 +31,7 @@ public final class BuildSite {
     }
 
     /** Časť kontroly, ktorú vie aj klient: terén, voda, ľudské stavby. */
-    public static String terrain(Level level, Blueprint plan, BlockPos origin, Direction facing) {
+    public static String terrain(Level level, Blueprint plan, BlockPos origin, Direction facing, java.util.function.LongPredicate road) {
         BoundingBox b = plan.box(origin, facing);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int y0 = origin.getY();
@@ -46,7 +46,7 @@ public final class BuildSite {
                     // Pod najnižším blokom plánu už na ničom nezáleží, ak je tam pevná zem.
                     if (ground && y < b.minY()) break;
                     if (!s.getFluidState().isEmpty()) return "realms_civilization.place.water";
-                    if (!natural(s)) return "realms_civilization.place.occupied";
+                    if (!natural(s) && !(RoadService.surface(s) && road.test(p.asLong()))) return "realms_civilization.place.occupied";
                     if (ground) continue;
                     if (s.canBeReplaced() || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES) || s.getCollisionShape(level, p).isEmpty()) continue;
                     ground = true;
@@ -84,7 +84,7 @@ public final class BuildSite {
             if (plan.kind() == Blueprint.Kind.TOWN_HALL && other.kind() == Blueprint.Kind.TOWN_HALL) return "realms_civilization.place.second_hall";
         }
         if (!player.level().hasChunksAt(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.territory";
-        return terrain(player.level(), plan, origin, facing);
+        return terrain(player.level(), plan, origin, facing, RoadService.known(s));
     }
 
     /** Založí stavbu. Vráti dôvod odmietnutia, alebo prázdny text. */
@@ -96,6 +96,8 @@ public final class BuildSite {
         Settlement s = state.ownedBy(player.getUUID()).orElseThrow();
         Site site = new Site(UUID.randomUUID(), s.id(), plan.id(), origin, facing);
         state.sites().add(site);
+        BoundingBox lot = site.box();
+        RoadService.cut(server.overworld(), s, lot.minX(), lot.minZ(), lot.maxX(), lot.maxZ());
         hireFirstCrew(player, state, s);
         BuildService.placeBoard(server.overworld(), site);
         CivSavedData.get(server).setDirty();

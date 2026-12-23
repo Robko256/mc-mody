@@ -70,8 +70,12 @@ public record Cost(Material material, int units) {
         if (s.is(BlockTags.WOOL_CARPETS)) return c(Material.WOOL, 2);
         if (n.endsWith("glass_pane")) return c(Material.SAND, 2);
         if (n.endsWith("glass")) return c(Material.SAND, 4);
+        // Kusy stavebnej sady Economy (stavby podnikov): cena podľa toho, z čoho sú.
+        if (n.startsWith("biz_")) return n.equals("biz_plant") ? FREE : n.equals("biz_window") ? c(Material.SAND, 4) : n.equals("biz_lamp") ? c(Material.IRON, 1) : n.equals("biz_glow") ? c(Material.COAL, 2)
+                : n.equals("biz_safe") ? c(Material.IRON, 8) : n.startsWith("biz_own") || n.equals("biz_trim") || n.equals("biz_decor") ? c(Material.STONE, 2) : c(Material.WOOD, 4);
+        if (n.equals("light")) return FREE;
         Material m = n.contains("_frame") || n.contains("shutter") || n.endsWith("_door") || wood(s, n) ? Material.WOOD
-                : n.contains("_tile") || n.contains("plaster") || n.contains("terracotta") || n.contains("mud_brick") || n.startsWith("red_nether_brick") ? Material.CLAY
+                : n.contains("_tile") || n.contains("copper") || n.contains("plaster") || n.contains("terracotta") || n.contains("mud_brick") || n.startsWith("red_nether_brick") ? Material.CLAY
                 : n.contains("sandstone") || n.contains("concrete") || n.equals("sand") ? Material.SAND
                 : stone(n) ? Material.STONE : null;
         if (m == null) return null;
@@ -90,7 +94,7 @@ public record Cost(Material material, int units) {
     }
 
     private static boolean stone(String n) {
-        for (String k : new String[]{"ashlar", "stone", "granite", "quartz", "prismarine", "nether_brick", "bone_block", "tuff"}) if (n.contains(k)) return true;
+        for (String k : new String[]{"ashlar", "stone", "granite", "andesite", "diorite", "deepslate", "basalt", "quartz", "prismarine", "nether_brick", "bone_block", "tuff"}) if (n.contains(k)) return true;
         return false;
     }
 

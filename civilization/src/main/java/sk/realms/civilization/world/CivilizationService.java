@@ -31,6 +31,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import sk.realms.civilization.RealmsCivilization;
 import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildService;
+import sk.realms.civilization.build.RoadService;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.content.ShelfBlockEntity;
@@ -502,6 +503,7 @@ public final class CivilizationService {
             PENDING_SCAN.clear();
         }
         BuildService.tick(server);
+        RoadService.tick(server);
         long day = day(server);
         boolean newDay = state.lastProcessedDay() < day;
         if (newDay) {
