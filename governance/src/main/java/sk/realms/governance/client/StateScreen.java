@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.ToIntFunction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -12,15 +13,19 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import org.jspecify.annotations.Nullable;
 import sk.realms.economy.client.LedgerScreen;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
 import sk.realms.governance.core.Constitution;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Holder;
+import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Party;
 import sk.realms.governance.core.Person;
+import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.State;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Window;
@@ -69,15 +74,24 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
 
     protected void send(Action action, int number, String text) { ClientPacketDistributor.sendToServer(GovNetwork.Request.of(menu.containerId, action, number, text)); }
 
-    /** Prechod do ostatných dvoch okien štátu. */
+    /** Prechod do ostatných okien štátu; tlačidlá sú široké podľa textu, spolu vždy na šírku strany. */
     protected void switchButtons() {
-        int x = LX0;
-        for (Window w : Window.values()) {
-            if (w == menu.window()) continue;
-            button(x, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
-            x += 90;
+        List<Window> all = java.util.Arrays.stream(Window.values()).filter(w -> w != menu.window()).toList();
+        int gap = 3, texts = all.stream().mapToInt(w -> Ui.width(font, text("to_" + key(w)))).sum(), pad = (PW - gap * (all.size() - 1) - texts) / all.size(), x = LX0;
+        for (Window w : all) {
+            int wide = w == all.getLast() ? LX1 - x : Ui.width(font, text("to_" + key(w))) + pad;
+            button(x, Ui.ACTION_Y, wide, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
+            x += wide + gap;
         }
     }
+
+    protected boolean may() { return view().propose == Realm.Refusal.NONE; }
+
+    protected boolean iDecide(Power p) { return minecraft.player.getUUID().equals(Realm.decidingPlayer(state(), Realm.decider(state(), p))); }
+
+    protected String myId() { return minecraft.player.getUUID().toString(); }
+
+    protected @Nullable Motion open(Law l) { return state().motions.stream().filter(m -> m.law == l && m.status == Motion.Status.OPEN).findFirst().orElse(null); }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
@@ -107,6 +121,38 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
     protected int para(GuiGraphicsExtractor g, Component text, int y, int lines) { return y + Ui.wrap(g, font, text, RX0, y, PW, Ui.INK_SOFT, lines); }
 
     protected void line(GuiGraphicsExtractor g, String label, String value, int y) { right(g, Component.literal(label), value, y, Ui.INK); }
+
+    /** Stupnica s 11 políčkami; kliknutím sa vyberie hodnota, tmavá značka je platná hodnota. */
+    protected void scale(GuiGraphicsExtractor g, int x0, int y, int step, int now, int valid, boolean edit, int color, IntConsumer change) {
+        for (int i = 0; i <= 10; i++) {
+            int x = x0 + i * 16, value = i * step;
+            g.fill(x, y, x + 15, y + 9, Ui.CARD_EDGE);
+            g.fill(x + 1, y + 1, x + 14, y + 8, i == 0 ? now == 0 ? Ui.INK_SOFT : Ui.PAPER_CARD : value <= now ? color : Ui.PAPER_CARD);
+            if (value == valid) g.fill(x + 2, y + 9, x + 13, y + 11, Ui.INK);
+            if (edit) row(g, x, y - 1, 16, 12, false, () -> change.accept(value));
+        }
+    }
+
+    /** Pod návrhom: čo sa už hlasuje, kto rozhodne alebo prečo hráč nesmie. */
+    protected void note(GuiGraphicsExtractor g, @Nullable Motion m, Power p, int y) {
+        if (m != null) para(g, tr("money.open", motionName(m), view().estimates.getOrDefault(m.id, 0)), y, 3);
+        else if (may()) para(g, tr("decides", holder(state().constitution, Realm.decider(state(), p))), y, 2);
+        else para(g, tr("refusal." + key(view().propose)), y, 2);
+    }
+
+    /** Zákon s vysvetlením a výberom znenia klikom. */
+    protected void rule(GuiGraphicsExtractor g, Law l, int option, IntConsumer change) {
+        State s = state();
+        int y = para(g, tr("law." + key(l) + ".text"), title(g, text("law." + key(l)), Ui.RTOP), 4) + 5;
+        for (int o = 0; o < l.order.length; o++) {
+            int value = o;
+            if (may()) check(g, RX0, y, PW, tr("law." + key(l) + "." + o), option == o, () -> change.accept(value));
+            else Ui.text(g, font, tr("law." + key(l) + "." + o), RX0 + 12, y, PW - 12, o == s.law(l) ? Ui.INK : Ui.INK_DISABLED);
+            y += 12;
+        }
+        y = para(g, tr("law." + key(l) + "." + (may() ? option : s.law(l)) + ".text"), y + 5, 4) + 8;
+        note(g, open(l), Power.LAWS, y);
+    }
 
     protected static int colour(int percent) { return percent >= GOOD ? 0xFF4E8A3A : percent >= WEAK ? 0xFFD9A92B : 0xFF9B2C1F; }
 

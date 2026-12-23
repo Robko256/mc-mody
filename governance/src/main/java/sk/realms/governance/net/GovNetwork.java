@@ -14,7 +14,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.governance.RealmsGovernance;
+import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.State;
+import sk.realms.governance.core.Suit;
 import sk.realms.governance.menu.GovMenu;
 
 /** Správy medzi oknom štátu a serverom. Klient posiela len želania; o všetkom rozhodne server. */
@@ -22,7 +24,11 @@ public final class GovNetwork {
     /** Klient nedostane hlasy ostatných hráčov ani staré ústavy, ktoré okno neukazuje. */
     public static final Gson GSON = new GsonBuilder().setExclusionStrategies(new ExclusionStrategy() {
         @Override
-        public boolean shouldSkipField(FieldAttributes f) { return f.getDeclaringClass() == State.class && Set.of("citizens", "past", "populations", "profits").contains(f.getName()); }
+        public boolean shouldSkipField(FieldAttributes f) {
+            Class<?> in = f.getDeclaringClass();
+            // Tajné obchody, kúpené hlasy a kúpený sudca ostanú na serveri.
+            return in == State.class && Set.of("citizens", "past", "populations", "profits", "deals").contains(f.getName()) || in == Motion.class && f.getName().equals("bought") || in == Suit.class && f.getName().equals("lean");
+        }
 
         @Override
         public boolean shouldSkipClass(Class<?> c) { return false; }
@@ -34,6 +40,8 @@ public final class GovNetwork {
         CITIZEN, PARTY, JOIN, LEAVE, PROGRAM, CAMPAIGN, VOTE, VOTE_HEAD, LAW, LINE, CONFIDENCE, COALITION, CALL,
         /** G3: dane, rozpočet, súd a Political Imperator. */
         TAX, BUDGET, GRANT, DEPOSIT, SUE, ANSWER, PARDON, CHEAT, MINT,
+        /** G4: lobing, úplatky, štátne peniaze a vyšetrovanie. */
+        LOBBY, BRIBE, BRIBE_JUDGE, CONTRACT, SKIM, COVER, CONFESS, PROBE,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH }
 

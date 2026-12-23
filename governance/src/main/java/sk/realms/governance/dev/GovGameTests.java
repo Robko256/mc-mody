@@ -68,6 +68,8 @@ public final class GovGameTests {
         TESTS.register("gov_treasury", () -> GovGameTests::treasury);
         TESTS.register("gov_court_money", () -> GovGameTests::courtMoney);
         TESTS.register("gov_finance_cheats", () -> GovGameTests::financeCheats);
+        TESTS.register("gov_shadow_money", () -> GovGameTests::shadowMoney);
+        TESTS.register("gov_shadow_cheats", () -> GovGameTests::shadowCheats);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -392,6 +394,49 @@ public final class GovGameTests {
         ledger.transfer(TxType.NPC_SEED, s.account(), Ledger.ISSUANCE, 500, "test", null, 0, 0);
         String json = GovNetwork.GSON.toJson(GovService.view(p, menu));
         helper.assertTrue(!json.contains("\"profits\"") && GovNetwork.GSON.fromJson(json, GovView.class).imperator, "Prehľad financií sa po prenose zmenil");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Predražená zákazka, peniaze z pokladnice, zametanie a priznanie: každé euro sedí a cudzí o tajnom obchode nevie. */
+    static void shadowMoney(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(12), "Zákulisný", Form.DICTATORSHIP));
+        GovMenu menu = GovMenu.of(0, Place.ARCHIVE, s.id, null, Window.SHADOW);
+        var eco = EconomyService.state(server(helper));
+        Ledger ledger = eco.ledger();
+        long day = GovService.day(server(helper));
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), 10_000, "test", null, day, 0);
+        String mine = EconomyService.account(p).id();
+        long all = ledger.checksum(), had = ledger.balance(mine), treasury = ledger.balance(s.account());
+        act(p, menu, Action.SKIM, 1_000, "");
+        helper.assertTrue(ledger.balance(mine) == had + 1_000 && ledger.balance(s.account()) == treasury - 1_000 && s.deals.size() == 1, "Peniaze z pokladnice nesedia");
+        act(p, menu, Action.SKIM, 9_000, "");
+        helper.assertTrue(s.deals.size() == 1, "Prešlo viac než 20 % pokladnice");
+        String json = GovNetwork.GSON.toJson(GovService.view(p, menu)), foreign = GovNetwork.GSON.toJson(GovService.view(other, menu));
+        helper.assertTrue(GovNetwork.GSON.fromJson(json, GovView.class).cases.size() == 1 && GovNetwork.GSON.fromJson(foreign, GovView.class).cases.isEmpty(), "Tajný obchod vidí nesprávny hráč");
+        helper.assertTrue(!json.contains("\"deals\"") && !json.contains("\"bought\":{") && !json.contains("\"lean\""), "Tajné údaje odišli klientovi");
+        s.deals.getFirst().evidence = 50;
+        act(p, menu, Action.COVER, s.deals.getFirst().id, "");
+        helper.assertTrue(s.deals.getFirst().evidence == 10, "Zametanie nesedí");
+        act(p, menu, Action.CONFESS, s.deals.getFirst().id, "");
+        helper.assertTrue(ledger.balance(s.account()) == treasury + 200 && ledger.checksum() == all, "Priznanie nevrátilo peniaze");
+        ledger.transfer(TxType.NPC_SEED, s.account(), Ledger.ISSUANCE, ledger.balance(s.account()), "test", null, day, 0);
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cudzí hráč so zlými číslami nepohne peniazmi štátu ani nevyrobí obchod. */
+    static void shadowCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(13), "Pozorný", Form.DICTATORSHIP));
+        GovMenu menu = GovMenu.of(0, Place.ARCHIVE, s.id, null, Window.SHADOW);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long has = ledger.balance(s.account()), all = ledger.checksum();
+        for (Action a : new Action[]{Action.LOBBY, Action.BRIBE, Action.BRIBE_JUDGE, Action.CONTRACT, Action.SKIM, Action.COVER, Action.CONFESS, Action.PROBE})
+            for (int n : new int[]{1, 0, -1, 100, Integer.MAX_VALUE, Integer.MIN_VALUE})
+                for (String t : new String[]{"", "yes", "1,yes", "-1,no", "firma,100", "99999999999,yes", ",", "a,b,c"}) act(other, menu, a, n, t);
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && s.deals.isEmpty(), "Cudzí hráč zasiahol do zákulisia");
         cleanup(helper, s);
         helper.succeed();
     }

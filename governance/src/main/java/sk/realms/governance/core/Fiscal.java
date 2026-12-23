@@ -41,8 +41,10 @@ public final class Fiscal {
     private static final Set<TxType> INCOME = EnumSet.of(TxType.WAGE, TxType.MANAGER_PAY, TxType.DIVIDEND, TxType.INTEREST, TxType.COMPANY_WITHDRAWAL),
             SALES = EnumSet.of(TxType.NPC_SALES, TxType.SHOP_SALE, TxType.MARKET_TRADE, TxType.PRESS_SALE, TxType.CARD_PAYMENT, TxType.FOREIGN_TRADE);
 
-    /** Mesto z Economy, ktorého štát sa to týka. */
-    public record Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day) {
+    /** Ekonomika mesta; {@code city} = štátu patrí mesto a smie ho zdaňovať. */
+    public record Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day, boolean city) {
+        public Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day) { this(ledger, npc, companies, day, true); }
+
         long balance(String account) { return ledger.hasAccount(account) ? ledger.balance(account) : 0; }
 
         boolean pay(TxType type, List<Leg> legs, String memo) { return !legs.isEmpty() && ledger.post(type, legs, memo, null, day, day * 24_000L).ok(); }
@@ -138,11 +140,11 @@ public final class Fiscal {
         FiscalDay d = new FiscalDay();
         d.day = e.day;
         debts(s, e, d);
-        collect(s, e, d);
+        if (e.city) collect(s, e, d);
         s.taxCursor = e.ledger.nextTxId();
         s.fiscal.add(d);
         if (s.fiscal.size() > DAYS) s.fiscal.removeFirst();
-        spend(s, e, d);
+        if (e.city) spend(s, e, d);
         s.taxCursor = e.ledger.nextTxId();
     }
 

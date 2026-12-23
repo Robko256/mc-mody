@@ -86,7 +86,7 @@ class AssetIntegrityTest {
 
     @Test
     void blocksAreComplete() throws IOException {
-        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "state_flag"}) {
+        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag"}) {
             for (Path p : new Path[]{ASSETS.resolve("blockstates/" + b + ".json"), ASSETS.resolve("textures/block/" + b + ".png"), ASSETS.resolve("items/" + b + ".json"),
                     ASSETS.resolve("models/item/" + b + ".json"), DATA.resolve("loot_table/blocks/" + b + ".json"), DATA.resolve("recipe/" + b + ".json")}) assertTrue(Files.isRegularFile(p), p.toString());
             for (var el : json(ASSETS.resolve("models/block/" + b + ".json")).getAsJsonArray("elements")) {

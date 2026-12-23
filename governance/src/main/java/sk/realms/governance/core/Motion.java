@@ -41,5 +41,10 @@ public final class Motion {
     /** Pokyn strany pre jej ľudí v rade: strana → za alebo proti. */
     public Map<Integer, Boolean> lines = new HashMap<>();
 
+    /** Koľko € išlo na lobing za a proti. */
+    public long lobbyFor, lobbyAgainst;
+    /** Kúpené hlasy: meno → za alebo proti. Klient ich nedostane. */
+    public Map<String, Boolean> bought = new HashMap<>();
+
     public int percent() { return total == 0 ? 0 : (int) (100L * yes / total); }
 }

@@ -37,6 +37,7 @@ public final class GovContent {
     public static final DeferredBlock<GovBlock> CHARTER_STAND = furniture("charter_stand", Place.CHARTER, Block.box(1, 0, 1, 15, 16, 15));
     public static final DeferredBlock<GovBlock> BALLOT_BOX = furniture("ballot_box", Place.BALLOT, Block.box(1, 0, 1, 15, 15, 15));
     public static final DeferredBlock<GovBlock> TREASURY = furniture("treasury", Place.TREASURY, Block.box(0, 0, 1, 16, 15, 15));
+    public static final DeferredBlock<GovBlock> ARCHIVE = furniture("archive", Place.ARCHIVE, Block.box(1, 0, 2, 15, 16, 16));
     public static final DeferredBlock<FlagBlock> STATE_FLAG = BLOCKS.registerBlock("state_flag", FlagBlock::new, GovContent::wooden);
 
     public static final DeferredItem<BlockItem> STATE_DESK_ITEM = ITEMS.registerSimpleBlockItem(STATE_DESK);
@@ -44,6 +45,7 @@ public final class GovContent {
     public static final DeferredItem<BlockItem> CHARTER_STAND_ITEM = ITEMS.registerSimpleBlockItem(CHARTER_STAND);
     public static final DeferredItem<BlockItem> BALLOT_BOX_ITEM = ITEMS.registerSimpleBlockItem(BALLOT_BOX);
     public static final DeferredItem<BlockItem> TREASURY_ITEM = ITEMS.registerSimpleBlockItem(TREASURY);
+    public static final DeferredItem<BlockItem> ARCHIVE_ITEM = ITEMS.registerSimpleBlockItem(ARCHIVE);
     public static final DeferredItem<BlockItem> STATE_FLAG_ITEM = ITEMS.registerSimpleBlockItem(STATE_FLAG);
     public static final DeferredItem<SealItem> STATE_SEAL = ITEMS.registerItem("state_seal", SealItem::new, p -> p.stacksTo(1));
 
@@ -52,6 +54,7 @@ public final class GovContent {
     public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> MENU = MENUS.register("state", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.STATE), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> POLITICS = MENUS.register("politics", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.POLITICS), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> FINANCE = MENUS.register("finance", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.FINANCE), FeatureFlags.VANILLA_SET));
+    public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> SHADOW = MENUS.register("shadow", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.SHADOW), FeatureFlags.VANILLA_SET));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("governance", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.realms_governance.governance")).icon(() -> STATE_DESK_ITEM.get().getDefaultInstance())
@@ -61,6 +64,7 @@ public final class GovContent {
                 out.accept(CHARTER_STAND_ITEM.get());
                 out.accept(BALLOT_BOX_ITEM.get());
                 out.accept(TREASURY_ITEM.get());
+                out.accept(ARCHIVE_ITEM.get());
                 out.accept(STATE_FLAG_ITEM.get());
                 out.accept(STATE_SEAL.get());
             }).build());

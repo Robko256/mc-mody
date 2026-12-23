@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G4: korupcia, lobing a vyšetrovanie (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/07](../governance/07-milnik-g4-korupcia.md).
+**Zmeny:** `core/Graft`, `core/Deal`, zákony WATCH a LOBBY, okno `ShadowScreen`, blok Spisová skriňa; v Economy `Skin.SHADOW` a správy `state_rumour`, `state_charged`, `state_guilty`.
+**Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** G5 (susedné štáty, zmluvy, organizácie, štátne firmy).
+
 ## 2026-12-23 – Governance G3: dane, rozpočet, súd, Political Imperator (vetva `claude/project-thread-kqzkr6`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/06](../governance/06-milnik-g3-dane-a-sud.md).
+**Stav:** zlúčené do main (PR 38). Popis, predpoklady a merania: [docs/governance/06](../governance/06-milnik-g3-dane-a-sud.md).
 **Zmeny:** `core/Fiscal`, `Court`, `Imperator`, okno `FinanceScreen`, blok Štátna pokladnica; v Economy typy `TAX` a `STATE_SPENDING`, daň v cene, `api/BusinessBan`, správy `state_tax_*`.
 **Testy:** JUnit a GameTesty 74/74, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G4 (korupcia, lobing, vyšetrovanie).

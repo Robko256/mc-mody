@@ -14,6 +14,9 @@ public final class Voting {
     /** Vzorka občanov v referende; výsledok sa prepočíta na %. */
     public static final int PEOPLE = 500;
 
+    /** Kúpený hlas; dôvod sa nikdy neukáže. */
+    private static final String SOLD = "sold";
+
     private Voting() {
     }
 
@@ -60,6 +63,10 @@ public final class Voting {
             if (m.party > 0 && m.kind != Motion.Kind.CONFIDENCE) party += v.party == m.party ? 18 : s.coalition.contains(v.party) == s.coalition.contains(m.party) ? 8 : -12;
             if (party != 0) out.put("party", party);
         }
+        int lobby = Graft.lobby(s, m);
+        if (lobby != 0) out.put("lobby", lobby);
+        Boolean sold = m.bought.get(v.name);
+        if (sold != null) out.put(SOLD, sold ? 90 : -90);
         return out;
     }
 
@@ -77,7 +84,7 @@ public final class Voting {
             int weight = 0;
             for (var e : f.entrySet()) {
                 int w = in ? e.getValue() : -e.getValue();
-                if (w > weight) {
+                if (w > weight && !e.getKey().equals(SOLD)) {
                     weight = w;
                     best = e.getKey();
                 }

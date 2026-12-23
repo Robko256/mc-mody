@@ -174,7 +174,6 @@ public class PoliticsScreen extends StateScreen {
 
     private boolean campaigning() { return Politics.active(state()) && state().electionDay - view().day <= Politics.CAMPAIGN; }
 
-    private @Nullable Motion open(Law l) { return state().motions.stream().filter(m -> m.law == l && m.status == Motion.Status.OPEN).findFirst().orElse(null); }
 
     @Override
     protected void drawLoaded(GuiGraphicsExtractor g, int tab) {
@@ -425,7 +424,7 @@ public class PoliticsScreen extends StateScreen {
         State s = state();
         int y = Ui.TOP;
         for (Law l : Law.values()) {
-            if (l.economic()) continue;
+            if (!l.political()) continue;
             two(g, y, text("law." + key(l)), text("law." + key(l) + "." + s.law(l)), "", open(l) == null ? "" : text("law.voting"), Ui.INK, Ui.STAMP, law == l.ordinal(), () -> pick(() -> {
                 law = l.ordinal();
                 option = s.law(l);

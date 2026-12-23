@@ -1,6 +1,6 @@
 package sk.realms.governance.menu;
 
-/** Tri okná štátu: správa, politika a financie so súdom. */
+/** Okná štátu: správa, politika, financie so súdom a zákulisie. */
 public enum Window {
-    STATE, POLITICS, FINANCE
+    STATE, POLITICS, FINANCE, SHADOW
 }

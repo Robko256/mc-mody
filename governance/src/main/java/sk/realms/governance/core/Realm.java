@@ -20,7 +20,9 @@ public final class Realm {
         /** Politika (G2). */
         NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION,
         /** Financie a súd (G3). */
-        AMOUNT, BUDGET, BANNED, CHEATS_OFF
+        AMOUNT, BUDGET, BANNED, CHEATS_OFF,
+        /** Zákulisie (G4). */
+        UNBOUGHT, HONEST, CLEAN
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
@@ -256,6 +258,24 @@ public final class Realm {
     public Refusal sue(State s, UUID player, UUID against, long claim, Fiscal.Env e) { return Court.sue(s, e, player, against, claim); }
 
     public Refusal answer(State s, UUID player, int suit, boolean admit) { return Court.answer(s, player, suit, admit); }
+
+    // ------------------------------------------------------------------ zákulisie (G4)
+
+    public Refusal lobby(State s, UUID player, int motion, boolean yes, long amount, Fiscal.Env e) { return Graft.lobby(s, e, player, motion, yes, amount); }
+
+    public Refusal bribe(State s, UUID player, int motion, boolean yes, int votes, Fiscal.Env e) { return Graft.bribe(s, e, player, motion, yes, votes); }
+
+    public Refusal bribeJudge(State s, UUID player, int suit, Fiscal.Env e) { return Graft.bribeJudge(s, e, player, suit); }
+
+    public Refusal contract(State s, UUID player, String company, long worth, int markup, Fiscal.Env e) { return Graft.contract(s, e, player, company, worth, markup); }
+
+    public Refusal skim(State s, UUID player, long amount, Fiscal.Env e) { return Graft.skim(s, e, player, amount); }
+
+    public Refusal cover(State s, UUID player, int deal, Fiscal.Env e) { return Graft.cover(s, e, player, deal); }
+
+    public Refusal confess(State s, UUID player, int deal, Fiscal.Env e) { return Graft.confess(s, e, player, deal); }
+
+    public Refusal probe(State s, UUID player, Fiscal.Env e) { return Graft.probe(s, e, player); }
 
     /** Milosť hlavy štátu: zruší zákazy a dlhy voči štátu, nie dlhy voči iným ľuďom. */
     public Refusal pardon(State s, UUID player, UUID whom, long day) {
@@ -651,7 +671,11 @@ public final class Realm {
         elections(s, r, day);
         if (env != null) {
             Fiscal.day(s, env);
-            if (env.ledger().hasAccount(s.account())) Court.day(s, env, r);
+            if (env.ledger().hasAccount(s.account())) {
+                Court.day(s, env, r);
+                if (Graft.settle(s, r, day, news(s))) fall(s, day);
+                Graft.day(s, env, r, news(s));
+            }
         }
         Politics.mood(s, pulse);
         initiative(s, r, day);

@@ -38,17 +38,24 @@ import net.neoforged.neoforge.common.NeoForge;
 import sk.realms.economy.core.AccountKind;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.FoundingRequest;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.client.FinanceScreen;
 import sk.realms.governance.client.GovScreen;
 import sk.realms.governance.client.PoliticsScreen;
+import sk.realms.governance.client.ShadowScreen;
 import sk.realms.governance.client.StateScreen;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Deal;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
+import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.State;
@@ -64,7 +71,7 @@ public final class ReviewCapture {
     private static final int TIMEOUT_TICKS = 20 * 30;
     /** Sieň stojí mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
     private static final int X = 400, Y = -60, Z = 400;
-    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5);
+    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5), ARCHIVE = new BlockPos(X - 6, Y + 1, Z + 6);
 
     private static final java.util.UUID DEBTOR = new java.util.UUID(7, 7);
 
@@ -126,6 +133,7 @@ public final class ReviewCapture {
         state();
         politics();
         finance();
+        shadow();
         world();
         finish();
     }
@@ -148,7 +156,7 @@ public final class ReviewCapture {
             c.add("setblock " + at(x, 6, -1) + " lantern[hanging=true]");
         }
         command(c.toArray(new String[0]));
-        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"),
+        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"), "setblock " + at(-6, 1, 6) + gov("archive", "south"),
                 "setblock " + at(-3, 1, 0) + gov("state_flag", "south"), "setblock " + at(3, 1, 0) + gov("state_flag", "south"),
                 "setblock " + at(-6, 1, 10) + gov("state_flag", "south"), "setblock " + at(6, 1, 10) + gov("state_flag", "south"));
         server(srv -> EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 4_200, "review", null, 0, 0));
@@ -342,6 +350,84 @@ public final class ReviewCapture {
         close();
     }
 
+    private void hide(int row, int heads, int markup, int law, String sum) {
+        client("výber", mc -> {
+            ShadowScreen s = (ShadowScreen) mc.screen;
+            s.show(row, heads, markup, law);
+            if (sum != null) s.type(sum);
+        });
+        waitTicks(5);
+    }
+
+    private void shadow() {
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            s.imperator.on = false;
+            s.head = player(srv).getUUID();
+            s.headName = player(srv).getGameProfile().name();
+            s.headPerson = null;
+            // Hlava štátu rozhoduje o výdavkoch, rada o zákonoch a daniach; o oboch sa práve hlasuje.
+            s.constitution.powers.put(Power.BUDGET, Holder.HEAD);
+            s.constitution.powers.put(Power.LAWS, Holder.COUNCIL);
+            s.constitution.powers.put(Power.TAXES, Holder.COUNCIL);
+            long day = GovService.day(srv);
+            GovService.realm(srv).law(s, player(srv).getUUID(), Law.PRESS, s.law(Law.PRESS) == 2 ? 0 : 2, day);
+            GovService.realm(srv).tax(s, player(srv).getUUID(), Tax.LAND, 50, day);
+            var eco = EconomyService.state(srv);
+            String mine = EconomyService.account(player(srv)).id();
+            eco.ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, mine, 400_000, "review", null, day, 0);
+            for (String n : new String[]{"Kráľovské stavby", "Zlatá pekáreň"})
+                eco.companies().found(new FoundingRequest(n, CompanyType.WORKSHOP, LegalForm.LLC, OwnerKind.PLAYER, player(srv).getUUID().toString(), mine, 20_000, "city", "city", null), day, 0);
+        });
+        open(ARCHIVE);
+        hide(0, 0, 1, -1, "4000");
+        guiShot("lobing", "Lobing: legálne peniaze za návrh alebo proti nemu");
+        press();
+        hide(0, 0, 1, 1, null);
+        guiShot("lobing_zakon", "Zákon o lobingu: voľný, verejný register alebo zákaz");
+        tab(1);
+        hide(1, 4, 1, -1, null);
+        guiShot("uplatky", "Úplatky: koľko ľudí kúpiť, za koľko a s akou stopou");
+        press();
+        guiShot("uplatky_kupene", "Úplatok zaplatený: odhad hlasovania sa zmenil");
+        tab(2);
+        hide(0, 0, 2, -1, "20000");
+        guiShot("zakazky", "Štátna zákazka pre vlastnú firmu s prirážkou");
+        press();
+        hide(2, 0, 2, -1, null);
+        guiShot("pokladnica_pre_seba", "Peniaze z pokladnice do vlastného vrecka");
+        press();
+        press();
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            s.deals.getFirst().evidence = 34;
+            s.deals.getLast().evidence = 62;
+            s.deals.getLast().status = Deal.Status.RUMOUR;
+            Deal d = new Deal();
+            d.id = 90;
+            d.kind = Deal.Kind.SKIM;
+            d.status = Deal.Status.CHARGED;
+            d.by = "Kancelár Bohumil";
+            d.gain = d.amount = 12_400;
+            d.evidence = 100;
+            d.day = 3;
+            s.deals.add(d);
+        });
+        close();
+        open(ARCHIVE);
+        tab(3);
+        hide(1, 0, 1, -1, null);
+        guiShot("vysetrovanie", "Vyšetrovanie: dôkazy rastú, dá sa zahladiť alebo priznať");
+        hide(0, 0, 1, -1, null);
+        guiShot("vysetrovanie_cudzie", "Cudzí prípad, ktorý už rieši súd");
+        hide(0, 0, 1, 0, null);
+        guiShot("vysetrovanie_zakon", "Zákon o vyšetrovaní: nezávislé, pod vládou, žiadne");
+        close();
+        open(DESK);
+        guiShot("stat_zakulisie", "Prehľad štátu so štyrmi oknami");
+        close();
+    }
+
     private void world() {
         command("gamemode spectator @a");
         look(new Vec3(X + 5.5, Y + 4.2, Z + 13), new Vec3(X - .5, Y + 2.6, Z));
@@ -350,9 +436,9 @@ public final class ReviewCapture {
         look(new Vec3(X - 1.5, Y + 3.2, Z + 13.4), new Vec3(X - 5.6, Y + 2.2, Z + 10));
         waitTicks(25);
         shot("svet/vlajka", "Vlajka na stožiari sa vlní", "world", null, null);
-        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury"};
-        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica"};
-        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY};
+        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury", "archive"};
+        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica", "Spisová skriňa"};
+        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY, ARCHIVE};
         for (int i = 0; i < ids.length; i++) {
             Vec3 p = Vec3.atCenterOf(places[i]);
             double far = i == 3 ? 2 : 1;
@@ -361,7 +447,7 @@ public final class ReviewCapture {
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
         command("clear @a", "gamemode survival @a");
-        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
+        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);

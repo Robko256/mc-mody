@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Náhľad míľnika Governance pre zakladateľa zo skutočných snímok hry (tools/review/capture.sh governance sk_sk).
 
-Použitie: python3 -I tools/review/gov_artifact.py <priečinok snímok> <výstup> "<titulok>" "<zhrnutie>"
+Použitie: python3 -I tools/review/gov_artifact.py <priečinok snímok> <výstup> "<titulok>" "<zhrnutie>" [sekcia,sekcia]
 """
 import html
 import json
@@ -11,7 +11,8 @@ from pathlib import Path
 from PIL import Image
 
 SECTIONS = [
-    ("financie", "Dane, rozpočet a súd (nové)", ["gui/pokladnica", "gui/dane", "gui/dane_pravidla", "gui/rozpocet", "gui/sud_spory", "gui/sud_zaloba", "gui/sud_caka", "gui/imperator", "block/treasury"]),
+    ("zakulisie", "Zákulisie: korupcia, lobing a vyšetrovanie (nové)", ["gui/lobing", "gui/uplatky", "gui/uplatky_kupene", "gui/zakazky", "gui/pokladnica_pre_seba", "gui/vysetrovanie", "gui/vysetrovanie_cudzie", "gui/vysetrovanie_zakon", "gui/lobing_zakon", "block/archive"]),
+    ("financie", "Dane, rozpočet a súd", ["gui/pokladnica", "gui/dane", "gui/dane_pravidla", "gui/rozpocet", "gui/sud_spory", "gui/sud_zaloba", "gui/sud_caka", "gui/imperator", "block/treasury"]),
     ("politika", "Politika", ["gui/strana_nova", "gui/strany", "gui/kampan", "gui/vysledky", "gui/vysledky_hlava", "gui/vlada", "gui/zakony", "gui/zakon_vysledok", "gui/obcania", "gui/ustava_volby", "block/ballot_box"]),
     ("zalozenie", "Založenie štátu", ["gui/zalozenie_vlada", "gui/zalozenie_system", "gui/zalozenie_vlajka", "gui/zalozenie_zhrnutie"]),
     ("sprava", "Správa štátu", ["gui/stat", "gui/ustava", "gui/ustava_forma", "gui/rada", "gui/rada_vysledok", "gui/urady", "gui/vlajka"]),
@@ -34,6 +35,7 @@ figure{margin:0}img{width:100%;display:block}figcaption{font-size:14px;color:var
 
 def main():
     src, out, title, summary = Path(sys.argv[1]), Path(sys.argv[2]), html.escape(sys.argv[3]), html.escape(sys.argv[4])
+    sections = [x for x in SECTIONS if len(sys.argv) < 6 or x[0] in sys.argv[5].split(",")]
     (out / "img").mkdir(parents=True, exist_ok=True)
     data = json.loads((src / "captures.json").read_text(encoding="utf-8"))
     shots = {s["name"]: s for s in data["shots"]}
@@ -52,9 +54,9 @@ def main():
         cap = html.escape(s["title"])
         return f'<figure><img loading="lazy" src="img/{file}" alt="{cap}"><figcaption>{cap}</figcaption></figure>'
 
-    parts = "".join(f'<section id="{i}"><h2>{h}</h2><div class="grid">{"".join(map(figure, names))}</div></section>' for i, h, names in SECTIONS)
+    parts = "".join(f'<section id="{i}"><h2>{h}</h2><div class="grid">{"".join(map(figure, names))}</div></section>' for i, h, names in sections)
     figure("svet/sien")
-    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h, _ in SECTIONS)
+    nav = "".join(f'<a href="#{i}">{h}</a>' for i, h, _ in sections)
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@700&display=swap" rel="stylesheet">

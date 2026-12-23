@@ -32,6 +32,7 @@ public class GovMenu extends AbstractContainerMenu {
             case STATE -> GovContent.MENU.get();
             case POLITICS -> GovContent.POLITICS.get();
             case FINANCE -> GovContent.FINANCE.get();
+            case SHADOW -> GovContent.SHADOW.get();
         }, containerId);
         this.window = window;
     }
@@ -48,7 +49,12 @@ public class GovMenu extends AbstractContainerMenu {
 
     public static void open(ServerPlayer sp, Place place, @Nullable UUID state, @Nullable BlockPos pos, Window window) {
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> of(id, place, state, pos, window),
-                Component.translatable("container.realms_governance." + (window == Window.POLITICS ? "ballot" : window == Window.FINANCE ? "treasury" : place.name().toLowerCase(java.util.Locale.ROOT)))));
+                Component.translatable("container.realms_governance." + switch (window) {
+                    case STATE -> place.name().toLowerCase(java.util.Locale.ROOT);
+                    case POLITICS -> "ballot";
+                    case FINANCE -> "treasury";
+                    case SHADOW -> "archive";
+                })));
         if (sp.containerMenu instanceof GovMenu m) m.send(sp);
     }
 
