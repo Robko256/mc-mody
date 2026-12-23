@@ -195,11 +195,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
         switch (current()) {
             case OVERVIEW -> {
                 if (!own) return;
-                button(Ui.RX0, 64, 86, 15, Component.translatable(s.migrationOpen() ? "realms_civilization.migration.do_close" : "realms_civilization.migration.do_open"),
+                button(Ui.RX0, 64, 112, 15, Component.translatable(s.migrationOpen() ? "realms_civilization.migration.do_close" : "realms_civilization.migration.do_open"),
                         UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.MIGRATION, null, 0, ""));
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(Ui.ACTION_Y), 94, Ui.ACTION_H, Component.translatable("realms_civilization.rename.field")));
                 box.setMaxLength(Settlement.MAX_NAME);
-                box.setHint(Component.translatable("realms_civilization.rename.hint"));
+                box.setHint(Component.translatable("realms_civilization.rename.hint").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
                 box.setValue(typed);
                 box.setResponder(v -> typed = v);
                 button(Ui.RX0 + 98, Ui.ACTION_Y, 78, Ui.ACTION_H, Component.translatable("realms_civilization.rename.button"), UiButton.Kind.PRIMARY, this::rename);
@@ -532,7 +532,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (Material m : Material.values()) {
             int want = need.get(m.ordinal()), got = have.get(m.ordinal());
             if (want <= 0) continue;
-            int x = Ui.RX0 + n % 2 * 90, at = y + n / 2 * 13;
+            int x = Ui.RX0 + n % 2 * 90, at = y + n / 2 * 12;
             g.pose().pushMatrix();
             g.pose().translate(x, at - 2);
             g.pose().scale(0.7F, 0.7F);
@@ -553,7 +553,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Ui.wrap(g, font, Component.translatable("realms_civilization.about." + kind.key()), Ui.RX0, y + 12, 176, Ui.INK, 2);
         List<Integer> need = new ArrayList<>();
         for (Material m : Material.values()) need.add(Material.pieces(b.materials().getOrDefault(m, 0)));
-        materials(g, need, s.materials(), y + 38);
+        materials(g, need, s.materials(), y + 36);
         if (f.ordinal() != s.focus() && s.focusLocked()) {
             Ui.wrap(g, font, Component.translatable("realms_civilization.catalog.locked", tr(Focus.values()[s.focus()].translationKey())), Ui.RX0, Ui.ACTION_Y - 4, 176, SOFT, 2);
         }
@@ -564,7 +564,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (int i = 0; i < COLS * GRID_ROWS; i++) {
             int at = scroll * COLS + i;
             if (at >= s.stock().size()) break;
-            String c = compact(s.stock().get(at).count());
+            long many = s.stock().get(at).count();
+            String c = many < 1000 ? Long.toString(many) : many / 1000 + "k";
             Ui.labelRight(g, font, c, Ui.LX0 + 18 + i % COLS * CELL + 1, Ui.TOP + 10 + i / COLS * CELL, 0xFF000000);
             Ui.labelRight(g, font, c, Ui.LX0 + 18 + i % COLS * CELL, Ui.TOP + 9 + i / COLS * CELL, 0xFFFFFFFF);
         }

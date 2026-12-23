@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Civilization C2: staviteľ a prvý dom zo skladu (vetva `claude/project-thread-xzdv5o`, obsahuje PR 13)
+**Stav:** hotové, čaká na schválenie náhľadu; nezlučovať bez zakladateľa. Popis a predpoklady: [docs/civilization/16](../civilization/16-milnik-c2-stavitel.md).
+**Zmeny:** sklad ako evidencia, 30 stavieb pre 6 zameraní, stavebný plán s náhľadom, čata staviteľov, zbúranie, obrazovky v spoločnom rámci, bloky rysovacia doska, regál, kniha domácnosti, tabuľa stavby. Economy: len farba blokov miest na mape.
+**Testy:** JUnit a GameTesty 78/78 (oba mody; každá stavba v 4 natočeniach postavená a zbúraná bez straty a duplikácie), 59 snímok z hry bez chýb. Ručne v hre netestované.
+**Pozor:** staré C1 sklady sa prevedú do evidencie pri prvom prehľadaní osady; Civilization odteraz vyžaduje Economy.
+**Ďalší krok:** pripomienky zakladateľa; C3 práca a jedlo na ďalšej vetve.
+
 ## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
 **Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
 **Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.

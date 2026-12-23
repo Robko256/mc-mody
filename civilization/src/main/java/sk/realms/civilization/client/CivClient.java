@@ -19,5 +19,6 @@ public final class CivClient {
             e.registerBlockEntityRenderer(CivContent.SITE_BOARD_BE.get(), SiteBoardRenderer::new);
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, PlanOutline::extract);
+        sk.realms.civilization.client.review.ReviewCapture.initIfEnabled();
     }
 }

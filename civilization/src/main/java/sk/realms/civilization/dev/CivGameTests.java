@@ -310,14 +310,16 @@ public final class CivGameTests {
 
     // ------------------------------------------------------------------ stavby
 
-    /** Malá búda 3 × 4 pre testy: podlaha, kamenné steny, dvere, posteľ a drevená strecha. */
-    private static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", List.of(
+    /** Malá búda 3 × 4 pre testy: podlaha, kamenné steny, dvere, posteľ a drevená strecha; vznikne až pri teste, v hre sa neobjaví. */
+    private static final class Hut {
+        static final Blueprint HUT = Blueprint.devRegister("test_hut trade house 0 0 2 3 -1 2 south 1 0 3", List.of(
             "P minecraft:oak_planks", "P realms_economy:city_trade_ashlar", "P realms_economy:city_trade_door[facing=south,half=lower]", "P realms_economy:city_trade_door[facing=south,half=upper]",
             "P minecraft:red_bed[facing=north,part=foot]", "P minecraft:red_bed[facing=north,part=head]", "P minecraft:oak_slab[type=bottom]",
             "B 0 -1 0 3 0", "B 0 -1 1 3 0", "B 0 -1 2 3 0", "B 0 -1 3 3 0",
             "B 0 0 0 3 1", "B 0 0 1 1 1", "B 1 0 1 1 5", "B 2 0 1 1 1", "B 0 0 2 1 1", "B 1 0 2 1 4", "B 2 0 2 1 1", "B 0 0 3 1 1", "B 1 0 3 1 2", "B 2 0 3 1 1",
             "B 0 1 0 3 1", "B 0 1 1 1 1", "B 2 1 1 1 1", "B 0 1 2 1 1", "B 2 1 2 1 1", "B 0 1 3 1 1", "B 1 1 3 1 3", "B 2 1 3 1 1",
             "B 0 2 0 3 6", "B 0 2 1 3 6", "B 0 2 2 3 6", "B 0 2 3 3 6"));
+    }
 
     private static void materials(Settlement s) {
         store(s, Items.OAK_LOG, 20);
@@ -326,7 +328,7 @@ public final class CivGameTests {
     }
 
     private static Site order(GameTestHelper helper, ServerPlayer player, Settlement s) {
-        String problem = BuildSite.order(player, HUT, helper.absolutePos(new BlockPos(0, 1, 0)), Direction.SOUTH);
+        String problem = BuildSite.order(player, Hut.HUT, helper.absolutePos(new BlockPos(0, 1, 0)), Direction.SOUTH);
         helper.assertTrue(problem.isEmpty(), "Stavbu nemožno zadať: " + problem);
         return state(helper).sitesOf(s.id()).getLast();
     }
@@ -341,14 +343,14 @@ public final class CivGameTests {
         Site site = order(helper, player, s);
         helper.assertTrue(state(helper).citizensOf(s).stream().allMatch(c -> c.job() == Job.BUILDER), "Prvá stavba nezamestnala staviteľov");
         helper.assertTrue(site.board() != null && level.getBlockState(site.board()).is(CivContent.SITE_BOARD.get()), "Pri stavbe nestojí tabuľa");
-        helper.assertTrue(!BuildSite.order(player, HUT, helper.absolutePos(new BlockPos(1, 1, 0)), Direction.SOUTH).isEmpty(), "Dve stavby sa prekrývajú");
+        helper.assertTrue(!BuildSite.order(player, Hut.HUT, helper.absolutePos(new BlockPos(1, 1, 0)), Direction.SOUTH).isEmpty(), "Dve stavby sa prekrývajú");
         BlockPos board = site.board();
         int left = BuildService.devRush(level, s, site);
         helper.assertTrue(left == 0 && site.done(), "Stavba nie je hotová, zostáva " + left);
         helper.assertTrue(level.getBlockState(board).isAir(), "Tabuľa ostala po dokončení");
         helper.assertBlockPresent(Blocks.RED_BED, new BlockPos(1, 1, 1));
         helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(1, 0, 1));
-        var need = HUT.materials();
+        var need = Hut.HUT.materials();
         // Pod podlahou je po výkope kameň, ktorý ide do skladu ako dlažbová kocka (12 kusov).
         helper.assertTrue(wood - s.stock().units(Material.WOOD) == need.get(Material.WOOD) && wool - s.stock().units(Material.WOOL) == need.get(Material.WOOL)
                 && stone + 12 * Material.UNITS - s.stock().units(Material.STONE) == need.get(Material.STONE), "Spotreba nesedí s cenou plánu " + need);
@@ -377,7 +379,7 @@ public final class CivGameTests {
         helper.assertTrue(helper.getBlockState(new BlockPos(0, 2, 0)).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_trade_ashlar"))), "Steny sa nepostavili");
         var missing = BuildService.missing(s, site);
         int logs = missing.stream().filter(m -> m[0] == Material.WOOD.ordinal()).mapToInt(m -> m[1]).sum();
-        helper.assertTrue(logs == Material.pieces(HUT.materials().get(Material.WOOD)), "Zoznam chýbajúceho dreva nesedí: " + logs);
+        helper.assertTrue(logs == Material.pieces(Hut.HUT.materials().get(Material.WOOD)), "Zoznam chýbajúceho dreva nesedí: " + logs);
         // Hráč pomôže: položí 12 dosiek podlahy sám.
         for (int x = 0; x < 3; x++) for (int z = 0; z < 4; z++) helper.setBlock(x, 0, z, Blocks.OAK_PLANKS);
         store(s, Items.OAK_LOG, 20);
@@ -389,7 +391,7 @@ public final class CivGameTests {
         BuildService.reset();
         int left = BuildService.devRush(level, s, site);
         helper.assertTrue(left == 0 && site.done(), "Stavba sa po doplnení nedokončila, zostáva " + left);
-        helper.assertTrue(80 - s.stock().units(Material.WOOD) == HUT.materials().get(Material.WOOD) - 12, "Dosky položené hráčom sa zaplatili znova");
+        helper.assertTrue(80 - s.stock().units(Material.WOOD) == Hut.HUT.materials().get(Material.WOOD) - 12, "Dosky položené hráčom sa zaplatili znova");
         cleanup(helper, s);
         helper.succeed();
     }
@@ -400,15 +402,15 @@ public final class CivGameTests {
         Settlement s = found(helper, player);
         ServerLevel level = helper.getLevel();
         BlockPos at = helper.absolutePos(new BlockPos(0, 1, 0));
-        helper.assertTrue("realms_civilization.place.territory".equals(BuildSite.problem(player, HUT, at.west(3), Direction.SOUTH)), "Stavba mimo územia prešla");
-        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, HUT, helper.absolutePos(new BlockPos(3, 1, 2)), Direction.SOUTH)), "Stavba cez radnicu prešla");
+        helper.assertTrue("realms_civilization.place.territory".equals(BuildSite.problem(player, Hut.HUT, at.west(3), Direction.SOUTH)), "Stavba mimo územia prešla");
+        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, Hut.HUT, helper.absolutePos(new BlockPos(3, 1, 2)), Direction.SOUTH)), "Stavba cez radnicu prešla");
         helper.setBlock(1, 1, 1, Blocks.CHEST);
-        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, HUT, at, Direction.SOUTH)), "Stavba cez truhlicu prešla");
+        helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, Hut.HUT, at, Direction.SOUTH)), "Stavba cez truhlicu prešla");
         helper.setBlock(1, 1, 1, Blocks.WATER);
-        helper.assertTrue("realms_civilization.place.water".equals(BuildSite.problem(player, HUT, at, Direction.SOUTH)), "Stavba do vody prešla");
+        helper.assertTrue("realms_civilization.place.water".equals(BuildSite.problem(player, Hut.HUT, at, Direction.SOUTH)), "Stavba do vody prešla");
         helper.setBlock(1, 1, 1, Blocks.DIRT);
-        helper.assertTrue(BuildSite.problem(player, HUT, at, Direction.SOUTH).isEmpty(), "Kopček hliny stavbu zastavil");
-        helper.assertTrue("realms_civilization.chronicle.no_settlement".equals(BuildSite.problem(player(helper), HUT, at, Direction.SOUTH)), "Hráč bez osady smie stavať");
+        helper.assertTrue(BuildSite.problem(player, Hut.HUT, at, Direction.SOUTH).isEmpty(), "Kopček hliny stavbu zastavil");
+        helper.assertTrue("realms_civilization.chronicle.no_settlement".equals(BuildSite.problem(player(helper), Hut.HUT, at, Direction.SOUTH)), "Hráč bez osady smie stavať");
         // Truhlica položená až počas stavby sa nezbúra a jej obsah ostane.
         materials(s);
         Site site = order(helper, player, s);
@@ -440,24 +442,39 @@ public final class CivGameTests {
         return center.offset(center.getX() - c.getX(), 0, center.getZ() - c.getZ());
     }
 
+    /** Pri stavbe ani búraní nesmie nič vypadnúť, inak by sa suroviny množili. */
+    private static void drops(ServerLevel level, BlockPos center, String what, List<String> bad) {
+        var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(center).inflate(20, 40, 20));
+        if (!items.isEmpty()) bad.add(what + " vypadlo " + items.stream().map(e -> e.getItem() + "@" + e.blockPosition().subtract(center).toShortString()).limit(6).toList());
+        items.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
     /** Každý plán sa dá postaviť celý, má cenu, posteľe, svoj pult a po zbúraní vráti drevo aj vlnu. */
     static void buildEveryPlan(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         ServerLevel level = helper.getLevel();
         BlockPos center = helper.absolutePos(new BlockPos(24, 9, 24));
-        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != HUT).toList();
+        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != Hut.HUT).toList();
         helper.assertTrue(plans.size() == 30, "Plánov má byť 30, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
-        for (int i = 0; i < plans.size(); i++) {
-            Blueprint plan = plans.get(i);
-            Direction facing = Direction.Plane.HORIZONTAL.stream().toList().get(i % 4);
+        for (int i = 0; i < plans.size() * 4; i++) {
+            Blueprint plan = plans.get(i / 4);
+            Direction facing = Direction.from2DDataValue(i);
             helper.runAfterDelay(1 + i * 2, () -> {
                 Settlement s = new Settlement(java.util.UUID.randomUUID(), "", player.getUUID(), "test", center, 24, 0);
                 state(helper).addSettlement(s);
-                for (Material m : Material.values()) store(s, m.item(), 20_000);
+                // Najprv chýba drevo a uhlie, aby sa overilo aj poradie po doplnení.
+                boolean late = facing.getAxis() == Direction.Axis.X;
+                for (Material m : Material.values()) if (!late || m != Material.WOOD && m != Material.COAL) store(s, m.item(), 20_000);
                 long wood = s.stock().units(Material.WOOD), wool = s.stock().units(Material.WOOL);
                 Site site = new Site(java.util.UUID.randomUUID(), s.id(), plan.id(), centered(plan, center, facing), facing);
                 state(helper).sites().add(site);
+                if (late) {
+                    BuildService.devRush(level, s, site);
+                    store(s, Material.WOOD.item(), 20_000);
+                    store(s, Material.COAL.item(), 20_000);
+                    wood = s.stock().units(Material.WOOD);
+                }
                 int left = BuildService.devRush(level, s, site);
                 if (left != 0 || !site.done()) bad.add(plan.id() + " zostáva " + left + ": " + BuildService.devLeft(level, site));
                 if (s.beds().size() != plan.beds()) bad.add(plan.id() + " postele " + s.beds().size() + "/" + plan.beds());
@@ -466,14 +483,16 @@ public final class CivGameTests {
                 if (wrong != 0) bad.add(plan.id() + " blokov inak ako v pláne: " + wrong);
                 if (plan.kind() == Blueprint.Kind.TOWN_HALL && !s.townHall()) bad.add(plan.id() + " bez úradu");
                 RealmsCivilization.LOGGER.info("[plan] {} {}x{} blokov {} suroviny {} regály {}", plan.id(), plan.width(), plan.depth(), plan.size(), plan.materials(), s.shelves().size());
+                drops(level, center, plan.id() + " " + facing + " pri stavbe", bad);
                 BuildService.raze(level, site);
                 BuildService.devRush(level, s, site);
+                drops(level, center, plan.id() + " " + facing + " pri búraní", bad);
                 if (state(helper).site(site.id()) != null) bad.add(plan.id() + " sa nezbúral");
                 if (s.stock().units(Material.WOOD) < wood || s.stock().units(Material.WOOL) != wool) bad.add(plan.id() + " po zbúraní chýba drevo " + (wood - s.stock().units(Material.WOOD)) + " vlna " + (wool - s.stock().units(Material.WOOL)));
                 state(helper).removeSettlement(s.id());
             });
         }
-        helper.runAfterDelay(2 + plans.size() * 2, () -> {
+        helper.runAfterDelay(2 + plans.size() * 8, () -> {
             helper.assertTrue(bad.isEmpty(), String.join("; ", bad));
             helper.succeed();
         });

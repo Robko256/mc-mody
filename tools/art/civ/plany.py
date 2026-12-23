@@ -19,6 +19,7 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate"}
 CHANGED = {("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
+LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 kit = zm.kit
 
@@ -58,6 +59,16 @@ def plan(key, kind):
     mc.UNDER.clear()
     zm.themed_build(key, rel)
     B = {c: CHEAP.get(s, CHEAP.get(s.split("[")[0], s)) for c, s in kit.blocks.items() if s != "air"}
+    under = set(mc.UNDER)
+    if (key, kind) not in CHANGED and rel.endswith("warehouse2") and key in LOWYARD:
+        # Dvor týchto skladov je v pláne o blok nižšie než dom: bez zdvihnutia by z cesty boli jamy v tráve.
+        B, under = {(x, y + 1, z): s for (x, y, z), s in B.items()}, {(x, y + 1, z) for x, y, z in under if y < -1}
+    if kind == "builder" and key in LOWYARD:
+        # Pod strechou úradu je dlážka, nie tráva a hlina.
+        planks = collections.Counter(s for s in B.values() if s.split("[")[0].endswith("_planks")).most_common(1)[0][0]
+        roofed = {(x, z) for (x, y, z), s in B.items() if y >= 2 and "torch" not in s}
+        for (x, y, z), s in list(B.items()):
+            if y == -1 and (x, z) in roofed and s.split("[")[0] in ("dirt_path", "gravel", "coarse_dirt", "grass_block", "dirt"): B[x, y, z] = planks
     used = [c for c, s in B.items() if s.endswith(",hut]")]
     for c in used: B[c] = f"realms_civilization:{hut}[" + B[c].split("[")[1].replace(",hut", "")
     if kind == "warehouse":
@@ -68,7 +79,7 @@ def plan(key, kind):
     solid = [c for c, s in B.items() if c[1] >= -1 and s.split("[")[0] not in ("dirt", "grass_block", "short_grass")]
     x0, x1, z0, z1 = min(c[0] for c in solid), max(c[0] for c in solid), min(c[2] for c in solid), max(c[2] for c in solid)
     B = {c: s if ":" in s.split("[")[0] else "minecraft:" + s for c, s in B.items() if x0 <= c[0] <= x1 and z0 <= c[2] <= z1}
-    for x, y, z in mc.UNDER:                                # pivnica: vzduch, pod ktorým je ešte niečo postavené
+    for x, y, z in under:                                # pivnica: vzduch, pod ktorým je ešte niečo postavené
         if (x, y, z) not in B and x0 <= x <= x1 and z0 <= z <= z1 and any((x, h, z) in B for h in range(y - 8, y)): B[x, y, z] = "minecraft:air"
     side, door = front(B, x0, z0, x1, z1) or ("south", (0, 0, z1))
     pal, lines, run = {}, [], None

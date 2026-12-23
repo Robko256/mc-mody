@@ -35,11 +35,12 @@ public final class BuildSite {
         BoundingBox b = plan.box(origin, facing);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int y0 = origin.getY();
-        if (level.isOutsideBuildHeight(b.minY() - 1) || level.isOutsideBuildHeight(b.maxY())) return "realms_civilization.place.height";
+        // Pivnica smie zasahovať až po dno sveta (plochý svet), čo sa nezmestí, sa vynechá.
+        if (level.isOutsideBuildHeight(y0 - 1) || level.isOutsideBuildHeight(b.maxY())) return "realms_civilization.place.height";
         for (int x = b.minX(); x <= b.maxX(); x++) {
             for (int z = b.minZ(); z <= b.maxZ(); z++) {
                 boolean ground = false;
-                for (int y = b.maxY(); y >= y0 - MAX_FILL - 1; y--) {
+                for (int y = b.maxY(); y >= Math.max(level.getMinY(), y0 - MAX_FILL - 1); y--) {
                     BlockState s = level.getBlockState(p.set(x, y, z));
                     if (s.isAir()) continue;
                     // Pod najnižším blokom plánu už na ničom nezáleží, ak je tam pevná zem.
@@ -60,7 +61,7 @@ public final class BuildSite {
     static boolean natural(BlockState s) {
         return s.canBeReplaced() || s.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) || s.is(BlockTags.DIRT) || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES)
                 || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD)
-                || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.CLAY) || s.is(Blocks.GRAVEL) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON) || s.is(Blocks.CACTUS)
+                || s.is(Blocks.BEDROCK) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.CLAY) || s.is(Blocks.GRAVEL) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON) || s.is(Blocks.CACTUS)
                 || s.is(Blocks.BAMBOO) || s.is(Blocks.SUGAR_CANE) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.MUSHROOM_STEM)
                 || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.BEE_NEST);
     }

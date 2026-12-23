@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -68,6 +69,8 @@ public final class BuildService {
 
     private static final int MAX_CREDIT = 24_000 * 20;
     private static final int FILL = 10;
+    /** Bežná zmena bloku, pri ktorej však zo susedov nič nevypadne (suroviny sa nesmú množiť), a zmena bez dopadu na susedov. */
+    private static final int BUILD = Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS, SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final Map<UUID, Work> WORK = new HashMap<>();
 
     private BuildService() {
@@ -200,6 +203,7 @@ public final class BuildService {
                 Blueprint.Part p = parts.get(i);
                 if (secondary(p.state())) continue;
                 BlockPos at = o.offset(p.at());
+                if (level.isOutsideBuildHeight(at)) continue;
                 BlockState now = level.getBlockState(at);
                 if (p.state().isAir()) {
                     if (now.isAir()) w.ops.add(new Op(Type.RAZE, at, now, Cost.FREE));
@@ -213,7 +217,7 @@ public final class BuildService {
         Map<BlockPos, BlockState> index = plan.index(site.facing());
         BoundingBox b = plan.box(o, site.facing());
         List<Op> clear = new ArrayList<>(), ground = new ArrayList<>(), place = new ArrayList<>();
-        for (int y = b.maxY(); y >= b.minY(); y--) {
+        for (int y = b.maxY(); y >= Math.max(level.getMinY(), b.minY()); y--) {
             for (int x = b.minX(); x <= b.maxX(); x++) {
                 for (int z = b.minZ(); z <= b.maxZ(); z++) {
                     BlockPos at = new BlockPos(x, y, z);
@@ -239,6 +243,7 @@ public final class BuildService {
                 boolean wall = lowest != null && !Cost.of(lowest).free() && Cost.of(lowest).units() >= 2;
                 for (int y = base - 1, n = 0; n < FILL; y--, n++) {
                     BlockPos at = new BlockPos(x, o.getY() + y, z);
+                    if (level.isOutsideBuildHeight(at)) break;
                     BlockState now = level.getBlockState(at);
                     if (!now.canBeReplaced() && !now.getCollisionShape(level, at).isEmpty() && !now.is(BlockTags.LEAVES)) break;
                     ground.add(new Op(Type.GROUND, at, wall ? Blocks.COBBLESTONE.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState(),
@@ -248,7 +253,7 @@ public final class BuildService {
         }
         ground.sort(Comparator.comparingInt(op -> op.pos.getY()));
         for (Blueprint.Part p : parts) {
-            if (p.state().isAir() || secondary(p.state())) continue;
+            if (p.state().isAir() || secondary(p.state()) || level.isOutsideBuildHeight(o.offset(p.at()))) continue;
             Cost cost = Cost.of(p.state());
             if (!cost.free()) w.parts++;
             BlockPos at = o.offset(p.at());
@@ -310,14 +315,20 @@ public final class BuildService {
     /** Urobí jeden krok. Vráti spotrebovaný čas v tickoch, alebo −1, keď sa teraz nedá robiť nič. */
     private static int step(ServerLevel level, Settlement s, Site site, Work w) {
         Stock stock = s.stock();
-        if (w.waitingFor == stock.version()) return -1;
+        if (w.waitingFor == stock.version()) {
+            site.status = Site.Status.WAITING_MATERIAL;
+            return -1;
+        }
         boolean lacking = false;
         java.util.EnumSet<Material> out = java.util.EnumSet.noneOf(Material.class);
-        for (int i = 0; i < w.ops.size(); i++) {
+        // Druhý prechod len vtedy, keď už niet čo iné robiť: vtedy sa položia aj ozdoby, ktoré podľa pravidiel hry nemajú oporu.
+        for (int pass = 0; pass < 2 && !lacking; pass++) for (int i = 0; i < w.ops.size(); i++) {
             Op op = w.ops.get(i);
             // Kým nie je pozemok pripravený, nekladie sa; bez materiálu sa pokračuje tým, na čo materiál je.
             if (op.type == Type.PLACE && i > 0 && w.ops.getFirst().type == Type.CLEAR) break;
             if (out.contains(op.cost.material()) && !op.cost.free()) continue;
+            // Lampáš, koberec či fakľa počká na svoju oporu, inak by hneď vypadli.
+            if (pass == 0 && op.type == Type.PLACE && !op.state.canSurvive(level, op.pos) && !ready(level, op.pos, op.state)) continue;
             Result r = perform(level, s, site, op);
             if (r == Result.LACKING) {
                 lacking = true;
@@ -367,12 +378,17 @@ public final class BuildService {
                 if (now.isAir() && !makeRoom(level, site, op)) return Result.BUSY;
                 if (level.getBlockEntity(op.pos) instanceof Container c) {
                     for (int i = 0; i < c.getContainerSize(); i++) s.stock().add(c.removeItemNoUpdate(i), Stock.Reason.RAZED, day);
+                } else if (level.getBlockEntity(op.pos) instanceof LecternBlockEntity l && l.hasBook()) {
+                    s.stock().add(l.getBook(), Stock.Reason.RAZED, day);
                 }
                 if (!op.cost.free()) s.stock().giveUnits(op.cost.material(), op.cost.units(), day);
                 BlockPos other = now.isAir() ? null : partner(op.pos, now);
-                if (other != null && level.getBlockState(other).getBlock() == now.getBlock()) level.setBlock(other, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+                if (other != null && level.getBlockState(other).getBlock() == now.getBlock()) level.setBlock(other, Blocks.AIR.defaultBlockState(), SILENT);
                 BlockState after = !under ? Blocks.AIR.defaultBlockState() : op.pos.getY() == site.origin().getY() - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState();
-                level.setBlock(op.pos, after, other != null ? 2 | 16 | 32 : 3);
+                // Vnútri stavby sa susedia neupozorňujú, aj tak sa zbúrajú; na okraji áno, aby hráčove veci nezostali visieť.
+                BoundingBox b = Blueprint.get(site.plan()).box(site.origin(), site.facing());
+                boolean inner = op.pos.getX() > b.minX() && op.pos.getX() < b.maxX() && op.pos.getZ() > b.minZ() && op.pos.getZ() < b.maxZ();
+                level.setBlock(op.pos, after, other != null || inner ? SILENT | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS : BUILD | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS);
                 worked(level, site, op.pos, now.isAir() ? after : now, false);
                 return Result.DONE;
             }
@@ -383,13 +399,13 @@ public final class BuildService {
         BlockPos other = partner(pos, want);
         if (other != null) {
             level.setBlock(pos, want, 2 | 16);
-            level.setBlock(other, partnerState(want), 3);
+            level.setBlock(other, partnerState(want), BUILD);
             return;
         }
         BlockState fit = Block.updateFromNeighbourShapes(want, level, pos);
         // Kvetina na nevhodnej zemi a podobne: radšej podľa plánu bez kontroly, ako by mala zmiznúť.
         boolean ok = fit.getBlock() == want.getBlock();
-        level.setBlock(pos, ok ? fit : want, ok ? 3 : 2 | 16);
+        level.setBlock(pos, ok ? fit : want, ok ? BUILD : 2 | 16);
     }
 
     /** Vyťažené drevo, kameň a piesok idú do skladu; hlina a zeleň sa rozhrnie. */

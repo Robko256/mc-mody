@@ -66,7 +66,8 @@ neoForge {
         reviewCapture {
             client()
             gameDirectory = project.file('run-review')
-            systemProperty 'realms.review.capture', file('build/review-captures').getAbsolutePath()
+            // Vlastná vlastnosť: Economy beží v tom istom klientovi a na svoju by spustila aj svoj scenár.
+            systemProperty 'realms.review.civilization', file('build/review-captures').getAbsolutePath()
             programArguments.addAll '--width', '1280', '--height', '720'
         }
 

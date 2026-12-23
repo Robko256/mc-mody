@@ -21,3 +21,7 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 - Snímky: `CIV_SET=mc tools/art/civ/capture.sh <balík>_<stavba><úroveň> …` (napr. `nordic_residence5`).
 - **Licencia: GPL-3.0** (kód aj plány). Súkromný mod bez povinností; pri zverejnení musia plány a mod s nimi
   ísť pod GPL-3.0 so zdrojmi a autormi, alebo sa nahradia vlastnými.
+
+## Plány v mode (C2)
+- `plany.py` zapíše 30 plánov do `civilization/src/main/resources/data/realms_civilization/stavby/` (treba klon MineColonies, pozri vyššie). Od 23. 12. 2026 smú byť upravené plány v súkromnom repozitári.
+- `bloky_c2.py` modely, textúry a recepty blokov Civilization; `katalog.py` obrázky katalógu zo snímok z hry.
