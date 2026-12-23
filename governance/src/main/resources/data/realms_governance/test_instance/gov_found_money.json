@@ -1,6 +1,6 @@
 {
   "type": "minecraft:function",
-  "environment": "minecraft:default",
+  "environment": "realms_governance:state",
   "function": "realms_governance:gov_found_money",
   "max_ticks": 100,
   "required": true,

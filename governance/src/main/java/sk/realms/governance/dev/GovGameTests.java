@@ -41,7 +41,7 @@ import sk.realms.governance.world.GovService;
 
 /**
  * GameTesty Governance G1. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
- * svoj štát na konci odstráni.
+ * svoj štát na konci odstráni. Vlastné prostredie ich drží v osobitnej dávke, lebo tabule Economy presahujú do susedných plôch.
  */
 public final class GovGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsGovernance.MODID);
