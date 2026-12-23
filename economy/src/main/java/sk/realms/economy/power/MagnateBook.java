@@ -753,13 +753,13 @@ public final class MagnateBook {
             }
             case PACT -> {
                 if (m.pact.getOrDefault(player, -1L) >= c.day()) return Result.no(Refusal.ALREADY);
-                if (c.ledger().balance(account) < PACT_FEE) return Result.no(Refusal.FUNDS);
+                if (c.ledger().balance(account) < sk.realms.economy.core.PriceLevel.live(PACT_FEE)) return Result.no(Refusal.FUNDS);
                 m.asked.put(player, c.day());
                 if (m.relation(player) < -30) return Result.no(Refusal.REFUSED);
-                c.pay(TxType.TRANSFER, account, m.account(), PACT_FEE, "pact");
+                c.pay(TxType.TRANSFER, account, m.account(), sk.realms.economy.core.PriceLevel.live(PACT_FEE), "pact");
                 m.pact.put(player, c.day() + 28);
                 m.like(player, 10);
-                return Result.ok(PACT_FEE);
+                return Result.ok(sk.realms.economy.core.PriceLevel.live(PACT_FEE));
             }
             default -> {
                 return Result.no(Refusal.NOT_ALLOWED);

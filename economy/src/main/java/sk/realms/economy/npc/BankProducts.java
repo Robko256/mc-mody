@@ -28,11 +28,11 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
     /** Šablóny pre neskúseného hráča (aj za cenu, že prerobí). */
     public enum Template {
         /** Lacná banka pre všetkých: bez poplatku, nízky úrok, drahší úver, prísny automat. */
-        CHEAP(new BankProducts(0, 5, 0, 0, 90, 8, 60_000, 3_000)),
+        CHEAP(new BankProducts(0, 5, 0, 0, 125, 8, 60_000, 3_000)),
         /** Vyvážená: malý poplatok, úrok ako Mestská banka, bežný úver. */
-        BALANCED(new BankProducts(15, 12, 1_500, 200, 75, 12, 150_000, 4_000)),
+        BALANCED(new BankProducts(15, 12, 1_500, 200, 110, 12, 150_000, 4_000)),
         /** Pre bohatých: vyšší poplatok, vyšší úrok od veľkého vkladu, lacný a veľký úver. */
-        PREMIUM(new BankProducts(75, 30, 60_000, 500, 65, 26, 600_000, 5_000));
+        PREMIUM(new BankProducts(75, 30, 60_000, 500, 95, 26, 600_000, 5_000));
 
         private final BankProducts products;
 

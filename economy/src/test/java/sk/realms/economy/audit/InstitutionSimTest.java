@@ -24,14 +24,14 @@ class InstitutionSimTest {
                 AuditWorld w = new AuditWorld(seed, 30_000);
                 Player p = w.player("majitel");
                 w.run(8);
-                var r = sk.realms.economy.core.company.CompanyRules.DEFAULTS.scaled(30_000).forCity(w.ledger().householdMoney(), 3_500, 1_200, 600, 1_000);
+                var r = sk.realms.economy.core.company.CompanyRules.DEFAULTS.scaled(30_000).forCity(w.ledger().householdMoney(), 1_200, 500, 200, 1_000);
                 w.state.companies().setRules(r);
                 long own = switch (kind) { case "banka" -> r.minCapitalFull(); case "poistovna" -> r.minCapitalInsurer(); default -> r.minCapitalInvestment(); };
                 long fee = switch (kind) { case "banka" -> r.fullLicenseFee(); case "poistovna" -> r.insurerLicenseFee(); default -> r.investmentLicenseFee(); };
                 long capital = own + fee + r.registryFee();
                 w.grant(p.account(), capital + 3_000);
                 CompanyType type = switch (kind) { case "banka" -> CompanyType.BANK; case "poistovna" -> CompanyType.INSURANCE; default -> CompanyType.INVESTMENT_COMPANY; };
-                String co = w.found(p, "Firma " + kind, type, LegalForm.JOINT_STOCK, own);
+                String co = w.found(p, "Firma " + kind, type, kind.equals("investicna") ? LegalForm.LLC : LegalForm.JOINT_STOCK, own);
                 if (kind.equals("investicna")) for (FundType t : FundType.values()) w.invest.createFund(w.investCtx(), p.id(), co, t);
                 if (kind.equals("banka")) {
                     w.npc.playerBanks().getFirst().setNetwork(2, 4);

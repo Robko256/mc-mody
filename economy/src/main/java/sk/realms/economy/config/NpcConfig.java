@@ -17,7 +17,7 @@ public final class NpcConfig {
     private static final ModConfigSpec.IntValue[] WAGE_LEVEL = new ModConfigSpec.IntValue[4];
     private static final ModConfigSpec.LongValue[] SEED = new ModConfigSpec.LongValue[4];
     private static final ModConfigSpec.LongValue BASE_WAGE, REFERENCE_WAGE;
-    private static final ModConfigSpec.IntValue NATURAL_UNEMPLOYMENT, WAGE_SENSITIVITY, WAGE_MAX_STEP, WAGE_PRICE_PASS, BENEFIT, SCHOOL, UNIVERSITY,
+    private static final ModConfigSpec.IntValue FRICTIONAL, HOUSEHOLD_LOAN, HOUSEHOLD_LOAN_STEP, NATURAL_UNEMPLOYMENT, WAGE_SENSITIVITY, WAGE_MAX_STEP, WAGE_PRICE_PASS, BENEFIT, SCHOOL, UNIVERSITY,
             EDUCATION_SPEED, CLASS_MIDDLE, CLASS_RICH;
     private static final ModConfigSpec.IntValue HOUSEHOLDS_PER_FIRM;
     private static final ModConfigSpec.IntValue MAX_FIRMS_PER_SECTOR;
@@ -48,6 +48,9 @@ public final class NpcConfig {
         BASE_WAGE = b.comment("Základná denná mzda nového mesta v eurách (človek bez vzdelania).").defineInRange("base_wage", d.baseWage, 1L, 1_000_000L);
         REFERENCE_WAGE = b.comment("Základná mzda, ku ktorej sú napísané pevné sumy v nastaveniach (zápis firmy, licencie, imania, nájmy). Pri inej mzde mesta sa sumy prepočítajú v rovnakom pomere.").defineInRange("reference_wage", d.referenceWage, 1L, 1_000_000L);
         NATURAL_UNEMPLOYMENT = b.comment("Nezamestnanosť, pri ktorej sa mzda nehýbe (100 = 1 %).").defineInRange("natural_unemployment_bps", d.naturalUnemploymentBps, 0, 10_000);
+        FRICTIONAL = b.comment("Podiel ľudí, ktorí sú vždy medzi dvoma miestami; firmy mesta ich neobsadia, hráč ich najať môže (100 = 1 %).").defineInRange("frictional_bps", d.frictionalBps, 0, 5_000);
+        HOUSEHOLD_LOAN = b.comment("Akú časť počiatočných úspor domácností tvoria peniaze z úverov bánk (100 = 1 %). Z úrokov žijú banky.").defineInRange("household_loan_bps", d.householdLoanBps, 0, 10_000);
+        HOUSEHOLD_LOAN_STEP = b.comment("Ako rýchlo sa úver domácností týždenne dorovnáva k cieľu a sťahuje za bankou (100 = 1 %).").defineInRange("household_loan_step_bps", d.householdLoanStepBps, 0, 10_000);
         WAGE_SENSITIVITY = b.comment("Zmena mzdy za 7 dní za každý percentuálny bod rozdielu nezamestnanosti (100 = 1 %).").defineInRange("wage_sensitivity_bps", d.wageSensitivityBps, 0, 1_000);
         WAGE_MAX_STEP = b.comment("Najväčšia zmena mzdy za 7 dní z trhu práce (100 = 1 %).").defineInRange("wage_max_step_bps", d.wageMaxStepBps, 0, 2_000);
         WAGE_PRICE_PASS = b.comment("Akú časť zmeny cien mzdy dobehnú o týždeň neskôr (100 = 1 %).").defineInRange("wage_price_pass_bps", d.wagePricePassBps, 0, 10_000);
@@ -94,6 +97,9 @@ public final class NpcConfig {
         r.baseWage = BASE_WAGE.get();
         r.referenceWage = REFERENCE_WAGE.get();
         r.naturalUnemploymentBps = NATURAL_UNEMPLOYMENT.get();
+        r.frictionalBps = FRICTIONAL.get();
+        r.householdLoanBps = HOUSEHOLD_LOAN.get();
+        r.householdLoanStepBps = HOUSEHOLD_LOAN_STEP.get();
         r.wageSensitivityBps = WAGE_SENSITIVITY.get();
         r.wageMaxStepBps = WAGE_MAX_STEP.get();
         r.wagePricePassBps = WAGE_PRICE_PASS.get();

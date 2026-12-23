@@ -132,9 +132,9 @@ public final class EconomyConfig {
         CO_MIN_JSC = b.comment("Minimálne imanie a.s.").defineInRange("min_capital_joint_stock", c.minCapitalJointStock(), 0, 100_000_000L);
         CO_MIN_LIGHT = b.comment("Minimálne imanie firmy s ľahkou licenciou.").defineInRange("min_capital_light_license", c.minCapitalLight(), 0, 100_000_000L);
         CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
-        CO_SCALE_BANK = b.comment("Imanie banky ako podiel z úspor domácností mesta (100 = 1 %; 0 = pevná suma min_capital_full).").defineInRange("bank_capital_city_bps", 3_500, 0, 10_000);
-        CO_SCALE_INSURER = b.comment("Imanie poisťovne ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("insurer_capital_city_bps", 1_200, 0, 10_000);
-        CO_SCALE_INVEST = b.comment("Imanie investičnej spoločnosti ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("investment_capital_city_bps", 600, 0, 10_000);
+        CO_SCALE_BANK = b.comment("Imanie banky ako podiel z úspor domácností mesta (100 = 1 %; 0 = pevná suma min_capital_full).").defineInRange("bank_capital_city_bps", 1_200, 0, 10_000);
+        CO_SCALE_INSURER = b.comment("Imanie poisťovne ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("insurer_capital_city_bps", 500, 0, 10_000);
+        CO_SCALE_INVEST = b.comment("Imanie investičnej spoločnosti ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("investment_capital_city_bps", 200, 0, 10_000);
         CO_SCALE_LICENSE = b.comment("Licencia finančnej firmy ako podiel z jej imania (100 = 1 %).").defineInRange("license_capital_bps", 1_000, 0, 10_000);
         CO_MIN_INSURER = b.comment("Minimálne imanie poisťovne.").defineInRange("min_capital_insurer", c.minCapitalInsurer(), 0, 1_000_000_000L);
         CO_INSURER_FEE = b.comment("Licencia poisťovne.").defineInRange("insurer_license_fee", c.insurerLicenseFee(), 0, 10_000_000L);
@@ -218,7 +218,7 @@ public final class EconomyConfig {
 
     /** Pravidlá firiem pre mesto, ktorého domácnosti majú úspory {@code cityMoney} eur (imanie finančných firiem rastie s mestom). */
     public static CompanyRules companyRules(long cityMoney) {
-        if (!SPEC.isLoaded()) return companyRules().forCity(cityMoney, 3_500, 1_200, 600, 1_000);
+        if (!SPEC.isLoaded()) return companyRules().forCity(cityMoney, 1_200, 500, 200, 1_000);
         return companyRules().forCity(cityMoney, CO_SCALE_BANK.get(), CO_SCALE_INSURER.get(), CO_SCALE_INVEST.get(), CO_SCALE_LICENSE.get());
     }
 

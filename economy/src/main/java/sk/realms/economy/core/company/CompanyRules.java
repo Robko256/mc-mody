@@ -59,17 +59,17 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
      * mesta (bázické body; 0 = pevná suma), licencia je podiel z imania. Malé mesto tak má malé banky, bohaté veľké.
      */
     public CompanyRules forCity(long cityMoney, int bankBps, int insurerBps, int investmentBps, int licenseBps) {
-        long bank = share(cityMoney, bankBps, minCapitalFull), insurer = share(cityMoney, insurerBps, minCapitalInsurer),
-                investment = share(cityMoney, investmentBps, minCapitalInvestment);
+        long bank = share(cityMoney, bankBps, minCapitalFull, minCapitalJointStock), insurer = share(cityMoney, insurerBps, minCapitalInsurer, minCapitalJointStock),
+                investment = share(cityMoney, investmentBps, minCapitalInvestment, minCapitalLlc);
         return new CompanyRules(minCapitalSoleTrader, minCapitalSingleLlc, minCapitalLlc, minCapitalJointStock, minCapitalLight, bank, registryFee,
                 lightLicenseFee, fee(bank, bankBps, licenseBps, fullLicenseFee), investment, fee(investment, investmentBps, licenseBps, investmentLicenseFee),
                 unpaidPaydaysToQuit, nameReserveDays, periodDays, banksEnabled, insurer, fee(insurer, insurerBps, licenseBps, insurerLicenseFee));
     }
 
-    private long share(long cityMoney, int bps, long fixed) {
+    private long share(long cityMoney, int bps, long fixed, long floor) {
         if (bps <= 0) return fixed;
-        // Zaokrúhlené na tisíce, nikdy menej než imanie obyčajnej a.s.
-        return Math.max(minCapitalJointStock, Math.round(Math.max(0, cityMoney) * (bps / 10_000.0) / 1_000) * 1_000);
+        // Zaokrúhlené na tisíce, nikdy menej než imanie právnej formy, ktorú firma musí mať.
+        return Math.max(floor, Math.round(Math.max(0, cityMoney) * (bps / 10_000.0) / 1_000) * 1_000);
     }
 
     private static long fee(long capital, int bps, int licenseBps, long fixed) {

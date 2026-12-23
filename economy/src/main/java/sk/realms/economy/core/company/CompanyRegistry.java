@@ -104,7 +104,7 @@ public final class CompanyRegistry implements CompanyApi {
     public static final long FORM_FEE = 150;
     public static final long FORM_FEE_JOINT_STOCK = 1_000;
 
-    public static long formFee(LegalForm next) { return next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE; }
+    public static long formFee(LegalForm next) { return sk.realms.economy.core.PriceLevel.of(next == LegalForm.JOINT_STOCK ? FORM_FEE_JOINT_STOCK : FORM_FEE); }
 
     /** Smie sa firma typu {@code type} zmeniť z {@code from} na {@code next}? (Nahor, medzi s.r.o., alebo a.s. → s.r.o.) */
     public static boolean canChange(CompanyType type, LegalForm from, LegalForm next) {

@@ -310,7 +310,10 @@ class NpcEconomyTest {
         w.run(16, 20);
         for (long d = 16; d <= 20; d++) loaded.onNewDay(copy, new EventJournal(), copyCb, w.rules(), d);
         assertEquals(w.ledger().balance(w.npc().firms().getFirst().accountId()), copy.balance(loaded.firms().getFirst().accountId()));
-        assertNotEquals(0, copy.balance(loaded.groups().getFirst().accountId()));
+        long groupMoney = 0;
+        for (HouseholdGroup g : loaded.groups()) groupMoney += copy.balance(g.accountId());
+        assertNotEquals(0, groupMoney);
+        assertEquals(w.npc().groups().getFirst().loanTotal(), loaded.groups().getFirst().loanTotal());
     }
 
     private static HouseholdGroup group(NpcEconomy npc, HouseholdClass c, Temperament t) {

@@ -15,6 +15,8 @@ public final class HouseholdGroup {
     private final Temperament temperament;
     private int households;
     private final Map<String, Integer> bankShares = new LinkedHashMap<>();
+    /** Úvery domácností skupiny (bývanie, spotreba) podľa banky; istina je na úverovom účte banky. */
+    private final Map<String, Long> loans = new LinkedHashMap<>();
     // Posledný deň (pre obrazovku a nástenku).
     private int employed;
     private long income;
@@ -42,6 +44,13 @@ public final class HouseholdGroup {
     public String accountId() { return "household:" + city + ":" + key(); }
     public int households() { return households; }
     public Map<String, Integer> bankShares() { return bankShares; }
+    public Map<String, Long> loans() { return loans; }
+    public long loan(String bankId) { return loans.getOrDefault(bankId, 0L); }
+    public long loanTotal() {
+        long sum = 0;
+        for (long v : loans.values()) sum += v;
+        return sum;
+    }
     public int employed() { return employed; }
     public long income() { return income; }
     public long spending() { return spending; }

@@ -142,7 +142,7 @@ public class InsuranceScreen extends FinanceScreen {
             Ui.wrap(g, font, tr(clients ? "map.hint_clients" : "map.hint"), x, info, w, Ui.INK_SOFT, 2);
         } else if (clients) {
             Ui.bold(g, font, Component.literal(m.houses().get(m.selected()).title()), x, info, w, Ui.INK);
-            Ui.text(g, font, tr("map.npc", money(InsuranceBook.NPC_VALUE)), x, info + 11, w, Ui.INK_SOFT);
+            Ui.text(g, font, tr("map.npc", money(InsuranceBook.npcValue())), x, info + 11, w, Ui.INK_SOFT);
         } else {
             House h = v.houses.get(m.selected());
             Ui.bold(g, font, Component.literal(m.houses().get(m.selected()).title() + " · " + money(h.value())), x, info, w, Ui.INK);

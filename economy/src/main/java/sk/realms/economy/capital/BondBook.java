@@ -143,7 +143,7 @@ public final class BondBook {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!may(co)) return Result.no(Refusal.WRONG_COMPANY);
-        if (amount < MIN || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
+        if (amount < sk.realms.economy.core.PriceLevel.live(MIN) || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
         if (bonds.stream().anyMatch(b -> b.issuer.equals(co.accountId()) && (b.status == DEFAULT || b.lateSince >= 0))) return Result.no(Refusal.LOCKED);
         if (bonds.stream().filter(b -> b.issuer.equals(co.accountId()) && b.status == RUNNING).count() >= 3) return Result.no(Refusal.TOO_MANY);
         return issue(c, r, s, co.accountId(), Words.text(co.name()), s.audits.grade(co.accountId(), c.day()), amount, rateBps, days, false);
@@ -151,7 +151,7 @@ public final class BondBook {
 
     private Result issue(Ctx c, CapitalRules r, CapitalState s, String issuer, String word, int grade, long amount, int rateBps, int days, boolean keep) {
         Survey x = survey(c, r, s, issuer, grade, amount, rateBps, days);
-        if (x.total() < Math.min(MIN, amount) && !keep) return Result.no(Refusal.NO_INTEREST);
+        if (x.total() < Math.min(sk.realms.economy.core.PriceLevel.live(MIN), amount) && !keep) return Result.no(Refusal.NO_INTEREST);
         Bond b = new Bond();
         b.id = nextId++;
         b.issuer = issuer;

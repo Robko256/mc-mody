@@ -49,6 +49,10 @@ class LaborSimTest {
             n[e] += g.households();
         }
         for (int e = 0; e < 4; e++) edu.append(String.format("| %d: +%d −%d %d%% ", e, inc[e] / Math.max(1, n[e]), sp[e] / Math.max(1, n[e]), ful[e] / Math.max(1, n[e]) / 100));
+        long bankCash = 0, firmCash = 0, loans = 0;
+        for (var b : w.npc.banks()) { bankCash += w.state.ledger().balance(b.accountId()); loans += w.npc.householdLoans(b.id()); }
+        for (var f : w.npc.firms()) firmCash += Math.max(0, w.state.ledger().balance(f.accountId()));
+        System.out.printf("[lab2] s%d d%4d banky %,d firmy %,d úvery domácností %,d peniaze spolu %,d%n", seed, d, bankCash, firmCash, loans, w.state.ledger().moneySupply());
         return String.format("[lab] s%d d%4d mzda %4d nezam %4.1f%% miesta %3d firmy %2d ceny %d/%d/%d/%d dom %,d (ch %d:%,d s %d:%,d b %d:%,d) mesto %,d vzdel %s%n",
                 seed, d, w.npc.baseWageEuro(), w.npc.unemploymentBps() / 100.0, workers, firms,
                 w.npc.sectorPrice(Sector.FOOD), w.npc.sectorPrice(Sector.MINING), w.npc.sectorPrice(Sector.CRAFTS), w.npc.sectorPrice(Sector.HOUSING),

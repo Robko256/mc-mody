@@ -157,7 +157,7 @@ public final class NpcEconomy {
     public int freeWorkers(int level) {
         double sum = 0;
         for (int e = Math.max(0, level); e < idle.length; e++) sum += idle[e];
-        return (int) Math.floor(sum + 1e-6);
+        return (int) Math.ceil(sum - 1e-6);
     }
 
     /** Nezamestnanosť ľudí s daným vzdelaním (10 000 = všetci). */
@@ -703,6 +703,7 @@ public final class NpcEconomy {
         if (day % 7 == 0) {
             laborWeek(ledger, events, cb, rules, day);
             weekly(ledger, events, cb, rules, day);
+            householdLoans(ledger, events, rules, day);
         }
         recordDay(ledger, events, rules, day, fill);
     }
@@ -747,7 +748,18 @@ public final class NpcEconomy {
         long total = 0;
         for (HouseholdGroup g : groups) {
             long amount = (long) g.households() * rules.seedSavings[g.education().ordinal()];
-            if (amount > 0) legs.add(new Leg(Ledger.ISSUANCE, g.accountId(), amount));
+            // Časť úspor sú peniaze z úverov bánk: v obehu je rovnako peňazí, ale banky majú komu požičiavať.
+            long borrowed = banks.isEmpty() ? 0 : amount * rules.householdLoanBps / BPS;
+            long left = borrowed;
+            for (int i = 0; i < banks.size() && borrowed > 0; i++) {
+                NpcBank b = banks.get(i);
+                long part = i == banks.size() - 1 ? left : Math.min(left, borrowed * g.share(b.id()) / BPS);
+                if (part <= 0) continue;
+                legs.add(new Leg(b.creditAccountId(), g.accountId(), part));
+                g.loans().merge(b.id(), part, Long::sum);
+                left -= part;
+            }
+            if (amount - borrowed > 0) legs.add(new Leg(Ledger.ISSUANCE, g.accountId(), amount - borrowed));
             total += amount;
         }
         for (NpcRules.FirmDefaults fd : rules.firms) {
@@ -768,6 +780,46 @@ public final class NpcEconomy {
         events.record(day, "npc_city_founded", EventVisibility.PUBLIC, city, total, Map.of(
                 "households", Integer.toString(rules.totalHouseholds()), "firms", Integer.toString(firms.size()),
                 "banks", Integer.toString(banks.size())));
+    }
+
+    /** Úvery domácností spolu (pre prehľad banky a mesta). */
+    public long householdLoans(String bankId) {
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += g.loan(bankId);
+        return sum;
+    }
+
+    /**
+     * Raz za 7 dní: úver domácností rastie s mzdami mesta a sťahuje sa za bankou, v ktorej má skupina účet
+     * (refinancovanie). Nový úver sú nové peniaze banky, splátka ich ruší na jej úverovom účte.
+     */
+    private void householdLoans(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        if (rules.householdLoanBps <= 0) return;
+        List<Leg> up = new ArrayList<>(), down = new ArrayList<>();
+        for (HouseholdGroup g : groups) {
+            long seedLoan = (long) g.households() * rules.seedSavings[g.education().ordinal()] * rules.householdLoanBps / BPS;
+            // Úver s mzdami rastie, pri poklese miezd ostáva: splácanie v zlých časoch by z mesta sťahovalo peniaze.
+            long target = Math.max(g.loanTotal(), Math.round(seedLoan * (baseWage > 0 ? baseWage : rules.baseWage) / Math.max(1, rules.baseWage)));
+            long money = ledger.balance(g.accountId()), net = 0;
+            for (NpcBank b : banks) {
+                long have = g.loan(b.id());
+                long want = b.active() ? target * g.share(b.id()) / BPS : 0;
+                long step = (want - have) * rules.householdLoanStepBps / BPS;
+                if (Math.abs(want - have) < 50) step = want - have;
+                if (!b.active() && have > 0) step = -have;
+                if (step > 0) {
+                    up.add(new Leg(b.creditAccountId(), g.accountId(), step));
+                    g.loans().merge(b.id(), step, Long::sum);
+                    net += step;
+                } else if (step < 0 && money + net + step >= 0) {
+                    down.add(new Leg(g.accountId(), b.creditAccountId(), -step));
+                    g.loans().merge(b.id(), step, Long::sum);
+                    net += step;
+                }
+            }
+        }
+        up.addAll(down);
+        post(ledger, events, TxType.LOAN, up, "household loans", day);
     }
 
     private void setInitialShares(NpcRules rules, HouseholdGroup g) {
@@ -799,7 +851,15 @@ public final class NpcEconomy {
             openPlayers[j] = j < players.length ? Math.max(0, players[j]) : 0;
             open[j] = firms[j];
         }
+        // Časť ľudí je vždy medzi dvoma miestami (hľadajú, sťahujú sa): firmy mesta ich neobsadia, hráč ich najať môže.
+        double[] between = new double[n];
         for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) {
+                for (int e = 0; e < n; e++) {
+                    between[e] = Math.min(free[e], supply[e] * rules.frictionalBps / BPS);
+                    free[e] -= between[e];
+                }
+            }
             double[] jobs = pass == 0 ? openPlayers : open;
             double[][] into = pass == 0 ? atPlayers : placed;
             for (int round = 0; round < 2; round++) {
@@ -815,6 +875,7 @@ public final class NpcEconomy {
             }
         }
         for (int j = 0; j < n; j++) fill[j] = firms[j] <= 0 ? 1 : Math.min(1, (firms[j] - open[j]) / firms[j]);
+        for (int e = 0; e < n; e++) free[e] += between[e];
         System.arraycopy(free, 0, idle, 0, n);
         System.arraycopy(supply, 0, supplyNow, 0, n);
         return new Labor(fill, placed, atPlayers, supply, free);
@@ -1274,6 +1335,11 @@ public final class NpcEconomy {
             maxRate = Math.max(maxRate, offer[i]);
             maxNet = Math.max(maxNet, b.network());
         }
+        // Kto má úver, pozerá aj na jeho cenu: drahšia banka je o rozdiel úrokov menej výhodná.
+        int cheapest = Integer.MAX_VALUE;
+        for (NpcBank b : banks) if (b.active()) cheapest = Math.min(cheapest, b.loanRateBps());
+        double owing = groupMoney <= 0 ? 0 : Math.min(1.5, g.loanTotal() / (double) groupMoney);
+        for (int i = 0; i < n; i++) if (banks.get(i).active()) offer[i] -= (banks.get(i).loanRateBps() - cheapest) * owing;
         int[] w = rules.bankWeights[g.temperament().ordinal()];
         double[] score = new double[n];
         for (int i = 0; i < n; i++) {
@@ -1413,6 +1479,8 @@ public final class NpcEconomy {
             int share = g.share(failed.id());
             g.bankShares().put(failed.id(), 0);
             g.bankShares().merge(heir.id(), share, Integer::sum);
+            Long moved = g.loans().remove(failed.id());
+            if (moved != null && moved > 0) g.loans().merge(heir.id(), moved, Long::sum);
         }
         for (NpcFirm f : firms) if (f.bankId().equals(failed.id())) f.setBank(heir.id());
         failed.fail(day);
@@ -1447,6 +1515,19 @@ public final class NpcEconomy {
             f.addCost(pay);
             b.addInterestEarned(pay);
             interest.add(new Leg(f.accountId(), b.accountId(), pay));
+        }
+        // Úroky z úverov domácností (bývanie, spotreba) banke, v ktorej úver majú.
+        for (HouseholdGroup g : groups) {
+            for (NpcBank b : banks) {
+                long loan = g.loan(b.id());
+                if (!b.active() || loan <= 0) continue;
+                long pay = Math.min(Math.max(1, loan * b.loanRateBps() / BPS), cash.get(g.accountId()));
+                if (pay <= 0) continue;
+                cash.merge(g.accountId(), -pay, Long::sum);
+                cash.merge(b.accountId(), pay, Long::sum);
+                b.addInterestEarned(pay);
+                interest.add(new Leg(g.accountId(), b.accountId(), pay));
+            }
         }
         // Úroky z vkladov domácnostiam (banka platí z vlastného kapitálu, nanajvýš čo má).
         for (NpcBank b : banks) {
@@ -1737,7 +1818,7 @@ public final class NpcEconomy {
         for (NpcBank b : banks) {
             if (!b.active() || b.isPlayer()) continue;
             if (cb != null && cb.loans().getOrDefault(b.accountId(), 0L) > 0) continue;
-            long keep = Math.max(b.targetCapital() * 3 / 2, rules.bankMinCapital + allDeposits(ledger, b.id()) * rules.reserveRatioBps / BPS * 2);
+            long keep = Math.max(b.targetCapital() * 11 / 10, rules.bankMinCapital + allDeposits(ledger, b.id()) * rules.reserveRatioBps / BPS * 2);
             long extra = (ledger.balance(b.accountId()) - keep) * rules.bankPayoutBps / BPS;
             if (extra <= 0) continue;
             double[] w = new double[groups.size()];

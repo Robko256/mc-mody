@@ -34,6 +34,10 @@ import org.jspecify.annotations.Nullable;
 public final class VenuePlan {
     /** Údaje do výberu. {@code kind} = typ firmy malými písmenami, {@code parts} = funkčné bloky a ich počet. */
     public record Info(String id, String kind, long price, int x0, int z0, int x1, int z1, int low, int top, Map<String, Integer> parts) {
+        /** Cena stavby pri dnešnej mzde mesta (v pláne je napísaná pri počiatočnej). */
+        @Override
+        public long price() { return sk.realms.economy.core.PriceLevel.live(price); }
+
         public String nameKey() { return "realms_economy.venue." + id; }
         public String noteKey() { return nameKey() + ".note"; }
         public int width() { return x1 - x0 + 1; }

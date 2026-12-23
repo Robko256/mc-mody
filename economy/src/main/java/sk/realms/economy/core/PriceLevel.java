@@ -18,6 +18,18 @@ public final class PriceLevel {
 
     public static void set(int value) { bps = Math.max(100, value); }
 
+    /** Hladina, pri ktorej sú napísané sumy priamo v kóde (základná mzda 240 €). */
+    public static final int START = 30_000;
+
+    /**
+     * Suma napísaná v kóde pri počiatočnej mzde mesta, prepočítaná na dnešnú mzdu. Kým hladinu nikto nenastavil
+     * (testy pravidiel bez sveta), ostáva suma tak, ako je napísaná.
+     */
+    public static long live(long sum) {
+        int now = bps;
+        return now == 10_000 || now == START ? sum : scale(sum, (int) Math.round(now * 10_000.0 / START));
+    }
+
     /** Suma z nastavení prepočítaná na dnešnú hladinu mesta. */
     public static long of(long sum) { return scale(sum, bps); }
 

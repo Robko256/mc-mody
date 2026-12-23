@@ -234,7 +234,7 @@ public final class FundBook {
 
     /** Domácnosti vkladajú podľa dôvery v spoločnosť a povahy; do private equity aj strední a chudobní. */
     private void clients(Ctx c, CapitalRules r, CapitalState s, BigFund f) {
-        long room = f.kind == Kind.INFRA ? s.infra.missing(c, f) : MAX_ASSETS - book(c, s, f);
+        long room = f.kind == Kind.INFRA ? s.infra.missing(c, f) : sk.realms.economy.core.PriceLevel.live(MAX_ASSETS) - book(c, s, f);
         for (HouseholdGroup g : c.npc().groups()) {
             if (f.kind != Kind.EQUITY && g.householdClass() != HouseholdClass.RICH) continue;
             if (room <= 0) return;

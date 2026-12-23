@@ -93,7 +93,7 @@ public final class EquityBook {
         long worth() { return Math.round(base * (0.45 + 0.6 * health)); }
 
         public long stepCost(int step) { long c = Step.values()[step].cost; return c == 0 ? 0 : Capital.round(c * base / 120_000.0, 50); }
-        public long probeCost(int i) { return Capital.round(PROBE_COST[i] * base / 120_000.0, 10); }
+        public long probeCost(int i) { return Capital.round(sk.realms.economy.core.PriceLevel.live(PROBE_COST[i]) * base / 120_000.0, 10); }
     }
 
     public long nextId = 1;

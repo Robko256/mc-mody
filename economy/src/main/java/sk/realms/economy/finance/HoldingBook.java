@@ -135,7 +135,7 @@ public final class HoldingBook {
         d.goal = Math.max(0, Math.min(HOLD, goal));
         d.own = own & 15;
         d.note = "";
-        return Result.ok(level > 0 ? SALARY[d.manager - 1] : 0);
+        return Result.ok(level > 0 ? sk.realms.economy.core.PriceLevel.live(SALARY[d.manager - 1]) : 0);
     }
 
     /** Peniaze v skupine: dole vklad do dcéry, hore dividenda. Firma z burzy vypláca dividendu všetkým vlastníkom. */
@@ -269,7 +269,7 @@ public final class HoldingBook {
         int workers = workers(c, co.id());
         if (workers == 0) return;
         d.weekCosts += workers * wage(c);
-        long made = workers * WORK_VALUE * SKILL[d.manager - 1] / 100;
+        long made = workers * sk.realms.economy.core.PriceLevel.live(WORK_VALUE) * SKILL[d.manager - 1] / 100;
         List<String> goods = goods(co.type());
         if ((d.own & OWN_SALE) != 0 && !goods.isEmpty()) {
             for (String id : goods) {
@@ -293,7 +293,7 @@ public final class HoldingBook {
 
     /** Raz za 7 dní: plat, nábor alebo prepúšťanie, dividenda do holdingu a prípadný úver podľa cieľa. */
     private void decide(Ctx c, FinanceState s, String holdingId, Company co, Daughter d) {
-        long salary = SALARY[d.manager - 1];
+        long salary = sk.realms.economy.core.PriceLevel.live(SALARY[d.manager - 1]);
         var rich = c.npc().groups().getLast();
         if (!c.pay(TxType.MANAGER_PAY, co.accountId(), rich.accountId(), Math.min(salary, Integer.MAX_VALUE), "manager")) {
             d.manager = 0;
@@ -309,7 +309,7 @@ public final class HoldingBook {
         if ((d.own & OWN_PEOPLE) == 0) {
             int step = d.goal == EXPAND ? 3 : d.goal == GROW ? 2 : 1;
             // Nový človek sa oplatí, len ak by jeho prácu mal kto kúpiť; keď ľudia vyrábajú nadarmo, manažér prepúšťa.
-            long each = WORK_VALUE * SKILL[d.manager - 1] / 10_000;
+            long each = sk.realms.economy.core.PriceLevel.live(WORK_VALUE) * SKILL[d.manager - 1] / 10_000;
             boolean own = (d.own & OWN_SALE) != 0;
             boolean worth = workers == 0 || own || d.demand >= each * (workers + 1) * (d.goal == PROFIT ? 90 : 70) / 100;
             boolean idle = !own && d.demand * 100 < each * workers * 85;

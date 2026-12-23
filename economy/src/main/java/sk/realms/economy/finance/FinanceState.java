@@ -46,7 +46,7 @@ public final class FinanceState {
      * (24 000 € za 28 dní). Raz za 7 dní preto prebytok dostanú domácnosti podľa toho, koľko majú.
      */
     private static void recirculate(Ctx c) {
-        long extra = c.ledger().balance(InvestMarket.MARKET_ACCOUNT) - MARKET_RESERVE;
+        long extra = c.ledger().balance(InvestMarket.MARKET_ACCOUNT) - sk.realms.economy.core.PriceLevel.live(MARKET_RESERVE);
         long money = c.npc().householdMoney(c.ledger());
         if (extra <= 0 || money <= 0) return;
         for (HouseholdGroup g : c.npc().groups()) {

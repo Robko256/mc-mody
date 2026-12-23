@@ -23,7 +23,9 @@ public final class NpcRules {
     /** Príplatok odvetvia k mzde (jedlo, baníctvo, remeslá, stavby). */
     public int[] wageSectorBps = {9_000, 12_000, 10_000, 10_500};
     /** Nezamestnanosť, pri ktorej sa základná mzda nehýbe; pod ňou rastie, nad ňou klesá. */
-    public int naturalUnemploymentBps = 600;
+    public int naturalUnemploymentBps = 800;
+    /** Podiel ľudí, ktorí sú vždy medzi dvoma miestami; firmy mesta ich neobsadia, hráč ich najať môže. */
+    public int frictionalBps = 300;
     /** O koľko sa základná mzda za 7 dní pohne za každý percentuálny bod rozdielu od prirodzenej nezamestnanosti (bázické body). */
     public int wageSensitivityBps = 10;
     /** Najväčšia zmena základnej mzdy za 7 dní z trhu práce. */
@@ -110,6 +112,10 @@ public final class NpcRules {
 
     /** Povinné rezervy (nezverejnené): banka drží aspoň takúto časť vkladov na svojom účte, inak nepožičia. */
     public int reserveRatioBps = 1_000;
+    /** Akú časť počiatočných úspor domácností tvoria peniaze z úverov bánk (bývanie, spotreba); z nich banky žijú. */
+    public int householdLoanBps = 8_500;
+    /** Ako rýchlo domácnosti týždenne dorovnávajú úver k cieľu a presúvajú ho za bankou, v ktorej majú účet. */
+    public int householdLoanStepBps = 2_000;
     /** Pri krachu banky prídu vkladatelia o takúto časť vkladov v nej; zvyšok prevezme iná banka. */
     public int failureHaircutBps = 3_000;
     /** Najväčší núdzový úver CB NPC banke (okrem Mestskej banky, ktorú CB zachráni vždy – systémová banka). */
@@ -137,8 +143,8 @@ public final class NpcRules {
 
     /** Banky mesta. Prvá je Mestská banka (účet {@code bank:city} z míľnika 2). */
     public List<BankDefaults> banks = List.of(
-            new BankDefaults("city", 10, 80, 3, 70, 240_000),
-            new BankDefaults("merchant", 25, 70, 1, 50, 240_000));
+            new BankDefaults("city", 10, 115, 3, 70, 240_000),
+            new BankDefaults("merchant", 25, 105, 1, 50, 240_000));
 
     /** Počiatočné firmy mesta (rovnaké názvy a typy ako v koncepte burzy, docs/economy/22). */
     public List<FirmDefaults> firms = List.of(

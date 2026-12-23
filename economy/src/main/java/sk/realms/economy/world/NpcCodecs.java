@@ -31,7 +31,7 @@ public final class NpcCodecs {
     }
 
     private record GroupData(sk.realms.economy.npc.Education edu, HouseholdClass cls, Temperament temp, int households, Map<String, Integer> shares,
-                             List<Long> day) {
+                             List<Long> day, Map<String, Long> loans) {
     }
 
     private static final Codec<HouseholdGroup> GROUP = RecordCodecBuilder.<GroupData>create(i -> i.group(
@@ -40,17 +40,19 @@ public final class NpcCodecs {
             enumCodec(Temperament.class).fieldOf("temperament").forGetter(GroupData::temp),
             Codec.INT.fieldOf("households").forGetter(GroupData::households),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("shares", Map.of()).forGetter(GroupData::shares),
-            Codec.LONG.listOf().optionalFieldOf("day", List.of()).forGetter(GroupData::day)
+            Codec.LONG.listOf().optionalFieldOf("day", List.of()).forGetter(GroupData::day),
+            Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("loans", Map.of()).forGetter(GroupData::loans)
     ).apply(i, GroupData::new)).xmap(d -> {
         HouseholdGroup g = new HouseholdGroup(NpcEconomy.CITY, d.edu(), d.temp(), d.households());
         g.setHouseholdClass(d.cls());
         g.bankShares().putAll(d.shares());
+        g.loans().putAll(d.loans());
         List<Long> day = d.day();
         if (day.size() >= 4) g.restore((int) (long) day.get(0), day.get(1), day.get(2), (int) (long) day.get(3));
         if (day.size() >= 5) g.restoreUnemployed((int) (long) day.get(4));
         return g;
     }, g -> new GroupData(g.education(), g.householdClass(), g.temperament(), g.households(), new LinkedHashMap<>(g.bankShares()),
-            List.of((long) g.employed(), g.income(), g.spending(), (long) g.fulfilledBps(), (long) g.unemployed())));
+            List.of((long) g.employed(), g.income(), g.spending(), (long) g.fulfilledBps(), (long) g.unemployed()), new LinkedHashMap<>(g.loans())));
 
     private record BankData(String id, List<Long> values, java.util.Optional<PlayerBankData> player) {
     }

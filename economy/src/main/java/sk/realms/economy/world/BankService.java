@@ -110,7 +110,7 @@ public final class BankService {
      * a bankovky by vznikli dvakrát (audit N6). Zapisuje sa na pozadí, svet (chunky) sa neukladá.
      */
     private static void saveCash(ServerPlayer player, long amount) {
-        if (amount < SAVE_FROM || player.connection == null) return;
+        if (amount < sk.realms.economy.core.PriceLevel.live(SAVE_FROM) || player.connection == null) return;
         saveNow(player.level().getServer());
     }
 

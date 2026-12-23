@@ -58,9 +58,22 @@ Je to jeden veľký míľnik: prepis domácností v mestskej ekonomike (dnes 12 
 
 **Overené simuláciou (12 svetov × 6 herných rokov, ročne):** akcia zdravej firmy medián +13 % (−34 až +58, 28 % stratových rokov), dividenda 5 %, akciový fond +11 % (−4 až +27), zmiešaný +5 % (−3 až +17), realitný +5 %, dlhopisový 2,8 %, peňažný 0,9 %. Pekáreň z imania 30 000 €: dobrá s vlastným tovarom +88 %, slabá +60 %, dobrá z veľkoobchodu +22 %, slabá +6 %. Poisťovňa hráča 5,5–8,6 % ročne, investičná spoločnosť 1,9 %, banka 1,1–1,3 %.
 
+## 8. Finančný sektor a trh práce (šieste kolo, 23.12.)
+
+Zadanie zakladateľa: banka, poisťovňa a investičná spoločnosť majú zarábať najviac; všetko prerátať mzdou; bežná nezamestnanosť. Hodnoty zvolil Claude, zakladateľ ich ešte nepotvrdil.
+
+- **Úvery domácností.** 85 % úspor domácností na začiatku vzniká ako úvery bánk (hypotéky), nie ako emisia CB. Domácnosti z nich platia úrok každých 7 dní, úver rastie s mzdou mesta a za lacnejšou bankou sa presúva po 20 % týždenne (`household_loan_bps`, `household_loan_step_bps`). Pri krachu banky prejdú na nástupcu.
+- **Úroky z úverov** Mestská 115, Kupecká 105 bps za 7 dní (ročne asi 9 %), šablóny banky hráča 125 / 110 / 95.
+- **Imanie** banky / poisťovne / investičnej = 12 / 5 / 2 % úspor domácností mesta, najmenej zákonné minimum právnej formy (a.s., a.s., s.r.o.). NPC banky vyplácajú vlastníkom zisk nad 110 % cieľového imania.
+- **Poisťovňa** smie poistiť 30-násobok imania, záujem klientov je vyšší.
+- **Trh práce.** 3 % ľudí je vždy medzi dvoma miestami (`frictional_bps`), NPC firmy ich neobsadia a hráč ich môže najať. Prirodzená nezamestnanosť 8 %.
+- **Sumy v kóde** sledujú mzdu mesta cez `PriceLevel.live` (poistná suma domu, plat manažéra holdingu, pakt s magnátom, previerka private equity, limity nebankovky a jej klienti, najmenší dlhopis, strop fondu, rezerva burzy) a cez `PriceLevel.of` (zmena právnej formy, bezpečnostná schránka CB). Stavby podnikov majú cenu podľa mzdy mesta.
+
+Výsledky za herný rok (4 seedy × 6 rokov): banka hráča asi 20 % z imania (27–36 tis. € od tretieho roka, prvý rok 8 tis.), poisťovňa 25–32 % (30–45 tis. €, prvý rok okolo nuly), investičná spoločnosť 8 % (asi 2 tis. €). Dobrá pekáreň zarobí 25 tis. €. Nezamestnanosť 3–13 %, mzda 215–240 €. Akcie a fondy ostali pri potvrdených hodnotách (zdravá akcia medián +11 %, akciový fond +10, zmiešaný +5, realitný +4).
+
 **Otvorené:**
-- Banka hráča zarába len na poplatkoch, lebo NPC firmy si požičiavajú iba vtedy, keď nemajú na výplaty (úvery v simulácii 0). Údaj 2,6 % z tretieho kola bol chybne zmeraný (rátali sa rezervy z vkladov). Návrh: NPC firmy si budú brať úver na rozšírenie výroby.
-- Mnohé sumy Fázy 2 napísané priamo v kóde (private equity, magnáti, limity nebankovky) sú zdvihnuté pevne ×3 a nesledujú mzdu mesta.
+- Investičná spoločnosť zarába najmenej. Príjem má len z poplatku za správu a domácnosti držia vo fondoch hráča asi 150 tis. €; fondy mesta im konkurujú. Návrh: poplatok maklérovi z každého obchodu klientov a prednosť fondov hráča pred fondmi mesta pri dobrých výsledkoch.
+- Mýta a náklady infraštruktúry a šablóny produktov banky ostávajú pevné (menia sa uprostred projektu ťažko).
+- Mzda v prvom roku klesne z 240 na asi 220 € a potom sa vráti.
 - Škola a univerzita nemajú budovu ani cenu; sú to len čísla mesta.
 - Staré svety sa nenačítajú a `config/realms_economy-*.toml` treba zmazať.
-

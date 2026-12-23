@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Temperament;
  */
 final class NpcInvestors {
     /** Časť majetku (peniaze + fondy), ktorú chce mať trieda vo fondoch. */
-    private static final int[] CLASS_BPS = {0, 2_500, 5_500};
+    private static final int[] CLASS_BPS = {1_000, 3_500, 6_000};
     /** Násobok podľa povahy: opatrný, chamtivý, verný, pohodlný. */
     private static final int[] TEMPERAMENT_BPS = {7_000, 14_000, 10_000, 8_000};
     /** Rozdelenie podľa druhu fondu (peňažný, dlhopisový, zmiešaný, akciový, realitný). */
@@ -129,7 +129,7 @@ final class NpcInvestors {
         for (Listing l : market.listings.values()) {
             if (!l.npc || l.halted) continue;
             long free = market.shares(c, l, InvestMarket.MARKET_ACCOUNT);
-            if (buy ? free <= KEEP_AVAILABLE : free >= MARKET_MAX || market.shares(c, l, g.accountId()) <= 0) continue;
+            if (buy ? free <= sk.realms.economy.core.PriceLevel.live(KEEP_AVAILABLE) : free >= sk.realms.economy.core.PriceLevel.live(MARKET_MAX) || market.shares(c, l, g.accountId()) <= 0) continue;
             double s = switch (g.temperament()) {
                 case GREEDY -> l.changeBps(7);
                 case CAUTIOUS -> -Math.abs(l.changeBps(7));
@@ -146,7 +146,7 @@ final class NpcInvestors {
         long money = c.ledger().balance(g.accountId()) * ORDER_BPS / 10_000 * c.rules().npcInvestBps() / 10_000 * c.npc().literacyBps() / 10_000;
         long n = (long) Math.floor(money * 100.0 / best.price + rnd.nextDouble());
         long free = market.shares(c, best, InvestMarket.MARKET_ACCOUNT);
-        n = Math.min(n, buy ? free - KEEP_AVAILABLE : Math.min(MARKET_MAX - free, market.shares(c, best, g.accountId())));
+        n = Math.min(n, buy ? free - sk.realms.economy.core.PriceLevel.live(KEEP_AVAILABLE) : Math.min(sk.realms.economy.core.PriceLevel.live(MARKET_MAX) - free, market.shares(c, best, g.accountId())));
         if (n > 0) market.npcOrder(c, g.accountId(), best.id, buy, n, broker);
     }
 
