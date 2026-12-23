@@ -1,10 +1,16 @@
 package sk.realms.governance.net;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
 import sk.realms.governance.core.Flag;
+import sk.realms.governance.core.Politics;
+import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.State;
 import sk.realms.governance.menu.Place;
 
@@ -20,6 +26,16 @@ public final class GovView {
     public int cost, radius, population;
     /** Odhad súhlasu v % pre čakajúce návrhy. */
     public Map<Integer, Integer> estimates = new HashMap<>();
+    /** Hráč v tomto štáte: pobyt, občianstvo, strana, hlas. */
+    public Citizen me = new Citizen();
+    /** Smie hráč podať návrh; inak dôvod. */
+    public Realm.Refusal propose = Realm.Refusal.NONE;
+    /** Prieskum v %: strany a uchádzači o hlavu štátu. */
+    public Map<Integer, Integer> poll = new LinkedHashMap<>(), headPoll = new LinkedHashMap<>();
+    /** Uchádzači o hlavu štátu, ak ju volia občania alebo rada. */
+    public List<Politics.Runner> runners = new ArrayList<>();
+    /** Počet hráčov v stranách. */
+    public Map<Integer, Integer> members = new HashMap<>();
     public String message = "";
     public boolean ok;
 
@@ -28,5 +44,7 @@ public final class GovView {
         public String name = "";
         public @Nullable Constitution constitution;
         public @Nullable Flag flag;
+        /** Strana: farba a program. */
+        public int color, order, market;
     }
 }

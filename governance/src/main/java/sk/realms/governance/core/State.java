@@ -1,7 +1,11 @@
 package sk.realms.governance.core;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -36,6 +40,53 @@ public final class State {
     public int nextMotion = 1;
     public List<Entry> records = new ArrayList<>();
     public int population;
+    /** Koľko NPC smie voliť podľa ústavy. */
+    public int electorate;
+    /** Obyvatelia v posledných dňoch: kto prišiel nedávno, ešte nie je občan. */
+    public List<Integer> populations = new ArrayList<>();
+    public Map<Law, Integer> laws = new EnumMap<>(Law.class);
+    public List<Party> parties = new ArrayList<>();
+    public int nextParty = 1;
+    /** Vládna koalícia; prvá je strana kancelára. */
+    public List<Integer> coalition = new ArrayList<>();
+    public Map<UUID, Citizen> citizens = new HashMap<>();
+    /** Deň najbližších volieb. */
+    public long electionDay;
+    /** Kolá, po ktorých sa na ďalší deň volí znova. */
+    public boolean secondCouncil, secondHead;
+    public List<Election> elections = new ArrayList<>();
+    /** Hlava štátu, ak ňou nie je hráč. */
+    public @Nullable Person headPerson;
+    /** Verejná mienka v %, jej vývoj a čo ju dnes ťahá hore alebo dole (v bodoch). */
+    public int mood = 55, badDays;
+    public List<Integer> moods = new ArrayList<>();
+    public Map<String, Integer> moodWhy = new LinkedHashMap<>();
+    /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
+    public int distrust;
+
+    public int law(Law l) { return Math.max(0, Math.min(l.order.length - 1, laws.getOrDefault(l, 0))); }
+
+    public @Nullable Party party(int partyId) {
+        for (Party p : parties) if (p.id == partyId) return p;
+        return null;
+    }
+
+    public @Nullable Party ledBy(UUID player) {
+        for (Party p : parties) if (player.equals(p.leader.player)) return p;
+        return null;
+    }
+
+    public int seats(int partyId) { return (int) council.stream().filter(p -> p.party == partyId).count(); }
+
+    public boolean chancellorIs(UUID player) { return chancellor != null && player.equals(chancellor.player); }
+
+    public boolean isCitizen(UUID player) {
+        Citizen c = citizens.get(player);
+        return c != null && c.citizen();
+    }
+
+    /** Je hlavou štátu tento hráč. */
+    public boolean isHead(UUID player) { return headPerson == null && head.equals(player); }
 
     public String account() { return "state:" + id; }
 
@@ -52,6 +103,12 @@ public final class State {
     public @Nullable Motion open(Motion.Kind kind) {
         for (Motion m : motions) if (m.kind == kind && m.status == Motion.Status.OPEN) return m;
         return null;
+    }
+
+    /** Presadiť sa dá otvorený návrh alebo zamietnutý, kým k tej istej veci neprišiel novší. Iné návrhy (aj od NPC) tomu nebránia. */
+    public boolean forceable(Motion m) {
+        if (m.status == Motion.Status.OPEN) return true;
+        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law);
     }
 
     public void record(long day, String key, String... args) {

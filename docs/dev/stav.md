@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
+**Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
+**Testy:** JUnit Governance 23/23, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** po schválení zlúčiť, potom G3 (dane, rozpočet, súdne spory, Political Imperator).
+
 ## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
 **Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.
 
