@@ -77,9 +77,9 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
     /** Prechod do ostatných okien štátu; tlačidlá sú široké podľa textu, spolu vždy na šírku strany. */
     protected void switchButtons() {
         List<Window> all = java.util.Arrays.stream(Window.values()).filter(w -> w != menu.window()).toList();
-        int gap = 3, texts = all.stream().mapToInt(w -> Ui.width(font, text("to_" + key(w)))).sum(), pad = (PW - gap * (all.size() - 1) - texts) / all.size(), x = LX0;
+        int gap = 3, texts = all.stream().mapToInt(w -> Ui.width(font, text("to_" + key(w)), Ui.BOLD)).sum(), pad = (PW - gap * (all.size() - 1) - texts) / all.size(), x = LX0;
         for (Window w : all) {
-            int wide = w == all.getLast() ? LX1 - x : Ui.width(font, text("to_" + key(w))) + pad;
+            int wide = w == all.getLast() ? LX1 - x : Ui.width(font, text("to_" + key(w)), Ui.BOLD) + pad;
             button(x, Ui.ACTION_Y, wide, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
             x += wide + gap;
         }

@@ -201,7 +201,7 @@ put("done.", {"citizen": ("Si občan štátu.", "You are a citizen."), "party": 
     "flag": ("Vlajka je vyvesená.", "The flag is raised."), "amend": ("Nová ústava platí.", "The new charter is in force."), "chancellor": ("Kancelár je v úrade.", "The chancellor is in office."),
     "judge": ("Sudca je v úrade.", "The judge is in office."), "withdraw": ("Návrh je stiahnutý.", "The motion is withdrawn."), "force": ("Návrh je presadený.", "The motion is forced through.")})
 put("", {
-    "to_politics": ("Politika", "Politics"), "to_state": ("Správa štátu", "Administration"), "to_finance": ("Financie", "Finances"), "sure": ("Naozaj?", "Really?"),
+    "to_politics": ("Politika", "Politics"), "to_state": ("Štát", "State"), "to_finance": ("Financie", "Finance"), "sure": ("Naozaj?", "Really?"),
     "articles.politics": ("Ďalej: systém, voľby a občania", "Next: system, elections, citizens"), "articles.power": ("Späť: rozdelenie moci", "Back: who holds power"),
     "seating": ("Zloženie rady", "Council seats"), "suffrage": ("Kto volí", "Who votes"), "wait": ("Občianstvo po", "Citizenship after"), "age": ("Vek voliča", "Voting age"), "years": ("%s rokov", "%s years"),
     "term": ("Voľby každých", "Elections every"), "threshold": ("Hranica do rady", "Entry threshold"), "initiative": ("Návrhy NPC", "NPC motions"), "initiative.on": ("povolené", "allowed"), "initiative.off": ("vypnuté", "off"),
@@ -333,12 +333,12 @@ put("configuration.", {"title": ("REALMS Governance", "REALMS Governance")})
 
 # Noviny a nástenka sú v Economy, preto sú tam aj ich texty.
 # ---------------------------------------------------------------- G4: korupcia, lobing a vyšetrovanie
-put("", {"to_shadow": ("Zákulisie", "Backstage"), "mood.scandal": ("Škandály", "Scandals"), "reason.lobby": ("lobing", "lobbying")})
+put("", {"to_shadow": ("Zákulisie", "Shadows"), "mood.scandal": ("Škandály", "Scandals"), "reason.lobby": ("lobing", "lobbying")})
 T["block.realms_governance.archive"] = ("Spisová skriňa", "Case Cabinet")
 T["container.realms_governance.archive"] = ("Zákulisie", "Backstage")
 put("tab.", {"lobby": ("Lobing", "Lobbying"), "bribes": ("Úplatky", "Bribes"), "contracts": ("Zákazky", "Contracts"), "cases": ("Vyšetrovanie", "Cases")})
 put("shadow.", {"no_motions": ("Teraz sa o ničom nehlasuje. Keď niekto podá návrh, tu ho vieš ovplyvniť.", "Nothing is being voted on. When a motion is proposed, you can influence it here."),
-    "decides": ("Rozhoduje: %s", "Decided by: %s"), "suit": ("Tvoj spor", "Your suit"), "estimate": ("Odhad súhlasu, treba %s %%", "Expected support, %s%% needed")})
+    "decides": ("Rozhoduje: %s", "By: %s"), "suit": ("Tvoj spor", "Your suit"), "estimate": ("Odhad súhlasu, treba %s %%", "Expected support, %s%% needed")})
 put("lobby.", {"text": ("Lobing je legálny. Zaplatíš kampaň za návrh alebo proti nemu a zmeníš názor tých, čo rozhodujú. Každé ďalšie peniaze pomáhajú menej.", "Lobbying is legal. You pay for a campaign for or against a motion and sway those who decide. Every further euro helps less."),
     "yes": ("Podporiť", "Support"), "no": ("Zastaviť", "Oppose"), "for": ("Lobing za", "Lobbying for"), "against": ("Lobing proti", "Lobbying against"), "amount": ("Koľko dáš na lobing", "How much to spend"),
     "law.0": ("Lobing je voľný. Nikto sa nedozvie, kto platil.", "Lobbying is free. Nobody learns who paid."), "law.1": ("Platí verejný register. Tvoje meno bude v kronike a účinok je polovičný.", "There is a public register. Your name goes into the chronicle and the effect is halved."),
