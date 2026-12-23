@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"has_item":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"minecraft:paper"}]}},"has_the_recipe":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"realms_governance:state_desk"}}},"requirements":[["has_the_recipe","has_item"]],"rewards":{"recipes":["realms_governance:state_desk"]}}

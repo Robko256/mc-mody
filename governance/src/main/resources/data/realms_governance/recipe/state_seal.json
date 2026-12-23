@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["S","I","R"],"key":{"S":"minecraft:stick","I":"minecraft:iron_ingot","R":"minecraft:red_dye"},"result":{"id":"realms_governance:state_seal"}}
