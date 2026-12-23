@@ -154,7 +154,13 @@ class LedgerFuzzTest {
             case 26 -> w.invest.list(w.investCtx(), p.account(), p.id(), company, a);
             case 27 -> w.invest.dividend(w.investCtx(), p.id(), company, a);
             case 28 -> w.invest.delist(w.investCtx(), p.account(), p.id(), company);
-            case 29 -> w.invest.createFund(w.investCtx(), p.id(), company, FundType.values()[r.nextInt(5)]);
+            case 29 -> {
+                w.invest.createFund(w.investCtx(), p.id(), company, FundType.values()[r.nextInt(5)]);
+                int city = r.nextInt(3) - r.nextInt(2);
+                if (r.nextInt(3) > 0) w.invest.branches.open(w.investCtx(), p.id(), company, city);
+                else w.invest.branches.close(w.invest, w.investCtx(), p.id(), company, city);
+                w.invest.branches.keep(w.invest, w.investCtx(), p.id(), company, r.nextInt(7) - 1);
+            }
             case 30 -> { var f = pick(r, new ArrayList<>(w.invest.funds.values())); if (f != null) w.invest.invest(w.investCtx(), p.account(), f.id, a); }
             case 31 -> { var f = pick(r, new ArrayList<>(w.invest.funds.values())); if (f != null) w.invest.redeem(w.investCtx(), p.account(), f.id, a); }
             case 32 -> {

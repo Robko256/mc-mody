@@ -14,6 +14,7 @@ import sk.realms.economy.core.company.CompanyRefusal;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.invest.BranchBook;
 import sk.realms.economy.invest.Fund;
 import sk.realms.economy.invest.FundType;
 import sk.realms.economy.invest.InvestMarket;
@@ -123,6 +124,7 @@ public final class InvestService {
         String account = EconomyService.account(p).id();
         String owner = p.getUUID().toString();
         InvestMarket.ensureAccounts(c.ledger(), c.day());
+        if (r.action() >= ExchangeRequest.BRANCH_OPEN) return branch(server, market, c, owner, r);
         if (r.action() >= ExchangeRequest.BOND_ASK) return CapitalService.bonds(p, r);
         if (r.action() >= ExchangeRequest.ALLY) return PowerService.defend(p, r);
         InvestMarket.Result result = switch (r.action()) {
@@ -147,6 +149,34 @@ public final class InvestService {
         String key = result.ok() ? "realms_economy.exchange.msg."
                 + (remote && r.action() <= ExchangeRequest.SELL ? "ordered" : MESSAGES[r.action()]) : result.refusal().translationKey();
         return new EconomyService.Outcome(result.ok(), key, result.amount(), 0);
+    }
+
+    private static EconomyService.Outcome branch(MinecraftServer server, InvestMarket market, InvestMarket.Ctx c, String owner, ExchangeRequest r) {
+        InvestMarket.Result result = switch (r.action()) {
+            case ExchangeRequest.BRANCH_OPEN -> market.branches.open(c, owner, r.id(), r.a());
+            case ExchangeRequest.BRANCH_CLOSE -> market.branches.close(market, c, owner, r.id(), r.a());
+            default -> market.branches.keep(market, c, owner, r.id(), r.a() - 1);
+        };
+        dirty(server);
+        String key = result.ok() ? "realms_economy.exchange.msg." + switch (r.action()) {
+            case ExchangeRequest.BRANCH_OPEN -> "branch_open";
+            case ExchangeRequest.BRANCH_CLOSE -> "branch_closed";
+            default -> "keep";
+        } : result.refusal().translationKey();
+        return new EconomyService.Outcome(result.ok(), key, result.amount(), 0);
+    }
+
+    /** Pobočky a vlastné peniaze jednej investičnej spoločnosti pre obrazovku. */
+    private static ExchangeSnapshot.Branches branches(InvestMarket market, String company) {
+        List<ExchangeSnapshot.Town> towns = new java.util.ArrayList<>();
+        for (int city = 0; city < sk.realms.economy.finance.TradeBook.City.values().length; city++) {
+            int level = market.branches.level(company, city);
+            boolean more = level < BranchBook.MAX_LEVEL;
+            long deposits = BranchBook.deposits(market, company, city);
+            towns.add(new ExchangeSnapshot.Town(level, deposits, BranchBook.clients(deposits), BranchBook.capacity(level), BranchBook.upkeep(level),
+                    more ? BranchBook.cost(level + 1) : -1, more ? BranchBook.capacity(level + 1) : 0));
+        }
+        return new ExchangeSnapshot.Branches(company, towns, market.branches.own.getOrDefault(company, -1), BranchBook.owned(market, company));
     }
 
     private static final String[] MESSAGES = {"bought", "sold", "invested", "redeemed", "listed", "dividend", "delisted", "fund_created",
@@ -348,6 +378,9 @@ public final class InvestService {
         }
         if (!remote) PowerService.takeovers(p, v);
         if (!remote) CapitalService.bonds(p, v);
+        if (!remote) for (Company co : CompanyService.companiesOf(p)) {
+            if (co.active() && co.type() == CompanyType.INVESTMENT_COMPANY) v.branches.add(branches(market, co.id()));
+        }
         if (outcome != null) {
             v.message = outcome.messageKey();
             v.messageAmount = outcome.amount();

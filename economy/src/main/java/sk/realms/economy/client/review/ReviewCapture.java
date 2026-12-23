@@ -2322,9 +2322,13 @@ public final class ReviewCapture {
             String invest = sk.realms.economy.world.CompanyService.companiesOf(p).getFirst().id();
             for (int t = 0; t < 5; t++) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 7, invest, "", t, 0));
             sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 2, invest + "_bond", "", 0, 5_000));
+            sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 22, invest, "", 0, 0));
             long start = Math.max(state.lastProcessedDay(), sk.realms.economy.world.CapitalService.state(srv).lastDay);
             long d = start + 120;
-            for (long x = start + 1; x <= d; x++) EconomyService.advance(srv, x);
+            for (long x = start + 1; x <= d; x++) {
+                EconomyService.advance(srv, x);
+                if (x == start + 60) sk.realms.economy.world.InvestService.handle(p, new sk.realms.economy.net.ExchangeRequest(0, 24, invest, "", 3, 0));
+            }
             // Snímka „Dlhopisy v meste“ potrebuje deň, keď je časť emisie voľná (ponuka trvá 7 dní).
             var bonds = sk.realms.economy.world.CapitalService.state(srv).bonds.bonds;
             while (d < start + 200) {
@@ -2343,6 +2347,8 @@ public final class ReviewCapture {
         client("známka", mc -> exchangeRequest(mc, 21, ((sk.realms.economy.client.ExchangeScreen) mc.screen).getMenu().view().desks.getFirst().company(), "", 0, 1));
         waitTicks(12);
         guiShot("exchange", "desk_saved", "Po zmene najhoršej známky: správa o výsledku", null, "Majiteľ klikne na známku B");
+        exchange(s -> s.selectManaged(sk.realms.economy.client.ExchangeScreen.MANAGE_BRANCH));
+        guiShot("exchange", "branches", "Pobočky v cudzích mestách a voľné peniaze spoločnosti", null, "Majiteľ klikne „Pobočky a peniaze“");
         exchange(s -> s.selectManaged(3));
         guiShot("exchange", "desk_equity", "Akciový fond po pridaní riadku s emisiami", null, "Majiteľ klikne na akciový fond");
         exchange(s -> s.selectManaged(1));

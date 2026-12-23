@@ -42,7 +42,9 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     /** Riadok „Maklérske pokyny“ pod piatimi fondmi v záložke Moje fondy. */
     private static final int MANAGE_BROKER = FundType.values().length;
     /** Riadok „Emisie dlhopisov“ pod maklérskymi pokynmi. */
-    public static final int MANAGE_DESK = MANAGE_BROKER + 1;
+    public static final int MANAGE_DESK = MANAGE_BROKER + 1, MANAGE_BRANCH = MANAGE_BROKER + 2;
+    /** Mesto, pri ktorom hráč prvýkrát klikol na zatvorenie pobočky (−1 = žiadne). */
+    private int closing = -1;
     private static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, RW = Ui.RX1 - Ui.RX0;
     private static final int STOCK_ROWS = 11, FUND_ROWS = 6, HOLDING_ROWS = 8, BOX_Y = 176, BROKER_ROWS = 6, ORDER_ROWS = 7, PW_FUND = 112;
 
@@ -176,7 +178,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         for (ExchangeSnapshot.Takeover t : view().takeovers) if (t.id().equals(f.id())) return t;
         return null;
     }
-    public void selectManaged(int type) { manageType = type; field = 0; changed(); }
+    public void selectManaged(int type) { manageType = type; field = 0; closing = -1; changed(); }
 
     private boolean bondTab() { return bonds && !menu.isRemote() && (tab() == TAB_FUNDS || tab() == TAB_FIRM); }
 
@@ -357,6 +359,25 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                     for (int i = 0; i <= EmissionDesk.WORST; i++) {
                         int grade = i;
                         small(RX0 + i * 60, 92, 56, Component.literal(LedgerScreen.grade(i)), i == d.worst(), () -> send(ExchangeRequest.DESK_WORST, c.id(), "", 0, grade));
+                    }
+                } else if (manageType == MANAGE_BRANCH) {
+                    ExchangeSnapshot.Branches b = branches();
+                    if (b == null) return;
+                    for (int i = 0; i < b.towns().size(); i++) {
+                        ExchangeSnapshot.Town t = b.towns().get(i);
+                        int city = i, y = 82 + i * TOWN_H;
+                        if (t.nextCost() >= 0) {
+                            button(RX0, y, t.level() > 0 ? 118 : RW, 16, tr(t.level() > 0 ? "branch.grow" : "branch.open", money(t.nextCost())), UiButton.Kind.PRIMARY, () -> {
+                                closing = -1;
+                                send(ExchangeRequest.BRANCH_OPEN, c.id(), "", city, 0);
+                            });
+                        }
+                        if (t.level() > 0) button(RX0 + 122, y, RW - 122, 16, tr(closing == i ? "branch.sure" : "branch.close"), UiButton.Kind.SECONDARY, () -> {
+                            boolean sure = closing == city;
+                            closing = sure ? -1 : city;
+                            if (sure) send(ExchangeRequest.BRANCH_CLOSE, c.id(), "", city, 0);
+                            else changed();
+                        });
                     }
                 } else if (managed() == null) {
                     main = primary(RW, tr("manage.open"), () -> send(ExchangeRequest.CREATE_FUND, c.id(), "", manageType, 0));
@@ -960,7 +981,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     }
 
     private void drawDesk(GuiGraphicsExtractor g, ExchangeSnapshot.View v, ExchangeSnapshot.Desk d) {
-        Ui.label(g, font, tr("desk.deals"), LX0, 144, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.label(g, font, tr("desk.deals"), LX0, 147, Ui.PAGE_W, Ui.INK_SOFT);
         if (d.deals().isEmpty()) Ui.wrap(g, font, tr("desk.no_deals"), LX0, 156, Ui.PAGE_W, Ui.INK_SOFT, 4);
         for (int i = 0; i < Math.min(5, d.deals().size()); i++) {
             ExchangeSnapshot.Deal x = d.deals().get(i);
@@ -984,6 +1005,44 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.wrap(g, font, tr("desk.hint"), RX0, 187, RW, Ui.INK_SOFT, 4);
     }
 
+    private static final int TOWN_H = 57;
+
+    private ExchangeSnapshot.Branches branches() {
+        Firm c = company();
+        if (c != null) for (ExchangeSnapshot.Branches b : view().branches) if (b.company().equals(c.id())) return b;
+        return null;
+    }
+
+    private void drawBranches(GuiGraphicsExtractor g, ExchangeSnapshot.View v, ExchangeSnapshot.Branches b) {
+        Ui.label(g, font, tr("branch.keep"), LX0, 147, Ui.PAGE_W, Ui.INK_SOFT);
+        FundType[] types = FundType.values();
+        for (int i = -1; i < types.length; i++) {
+            final int type = i;
+            boolean open = i < 0;
+            for (Fund f : v.funds) if (i >= 0 && f.id().equals(b.company() + "_" + types[i].key())) open = true;
+            if (!open) continue;
+            int slot = i + 1;
+            check(g, LX0 + (slot % 2) * 88, 159 + slot / 2 * 11, 88, i < 0 ? tr("branch.keep_off") : tr("branch.type_" + types[i].key()), b.keep() == i,
+                    () -> send(ExchangeRequest.KEEP, b.company(), "", type + 1, 0));
+        }
+        kv(g, tr("branch.own"), money(b.own()), LX0, LX1, 196, b.own() > 0 ? Ui.GREEN : Ui.INK);
+        Ui.label(g, font, tr("manage.settings_broker"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.title(g, font, tr("branch"), RX0, Ui.RTOP + 10, RW, Ui.INK);
+        for (int i = 0; i < b.towns().size(); i++) {
+            ExchangeSnapshot.Town t = b.towns().get(i);
+            int y = 49 + i * TOWN_H;
+            Ui.bold(g, font, Component.translatable(sk.realms.economy.finance.TradeBook.City.values()[i].translationKey()), RX0, y, 100, Ui.STAMP);
+            Ui.textRight(g, font, tr(t.level() == 0 ? "branch.none" : "branch.level", t.level()).getString(), RX1, y, Ui.INK_SOFT);
+            if (t.level() == 0) {
+                kv(g, tr("branch.capacity"), money(t.nextCapacity()), RX0, RX1, y + 11, Ui.INK);
+            } else {
+                kv(g, tr("branch.deposits", t.clients()), money(t.deposits()), RX0, RX1, y + 11, Ui.GREEN);
+                kv(g, tr("branch.upkeep"), money(t.upkeep()) + " / " + money(t.capacity()), RX0, RX1, y + 22, Ui.INK);
+            }
+        }
+        Ui.wrap(g, font, tr("branch.hint"), RX0, 163, RW, Ui.INK_SOFT, 5);
+    }
+
     private void drawManage(GuiGraphicsExtractor g, ExchangeSnapshot.View v) {
         Firm c = company();
         if (c == null) {
@@ -991,14 +1050,14 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             Ui.wrap(g, font, tr("manage.why"), RX0, Ui.RTOP, RW, Ui.INK, 12);
             return;
         }
-        Ui.bold(g, font, Component.literal(c.name()), LX0, Ui.TOP, Ui.PAGE_W, Ui.STAMP);
+        Ui.bold(g, font, Component.literal(c.name()), LX0, Ui.TOP - 2, Ui.PAGE_W, Ui.STAMP);
         FundType[] types = FundType.values();
         for (int i = 0; i < types.length; i++) {
             final int index = i;
             Fund f = null;
             for (Fund o : v.funds) if (o.id().equals(c.id() + "_" + types[i].key())) f = o;
-            int y = 63 + i * 11;
-            row(g, LX0 - 2, y - 1, Ui.PAGE_W + 4, 11, i == manageType, () -> selectManaged(index));
+            int y = 62 + i * 10;
+            row(g, LX0 - 2, y + 1, Ui.PAGE_W + 4, 10, i == manageType, () -> selectManaged(index));
             Ui.text(g, font, fundName(i), LX0, y, 100, Ui.INK);
             Ui.textRight(g, font, f == null ? tr("manage.closed").getString() : money(f.assets()), LX1, y, f == null ? Ui.INK_SOFT : Ui.GREEN);
         }
@@ -1010,14 +1069,22 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             fee = b.feeBps();
             brokerClients = b.clients();
         }
-        row(g, LX0 - 2, 117, Ui.PAGE_W + 4, 11, manageType == MANAGE_BROKER, () -> selectManaged(MANAGE_BROKER));
-        Ui.text(g, font, tr("manage.broker"), LX0, 118, 120, Ui.INK);
-        Ui.textRight(g, font, percent(fee), LX1, 118, Ui.GREEN);
+        row(g, LX0 - 2, 113, Ui.PAGE_W + 4, 10, manageType == MANAGE_BROKER, () -> selectManaged(MANAGE_BROKER));
+        Ui.text(g, font, tr("manage.broker"), LX0, 112, 120, Ui.INK);
+        Ui.textRight(g, font, percent(fee), LX1, 112, Ui.GREEN);
         ExchangeSnapshot.Desk desk = desk();
-        row(g, LX0 - 2, 128, Ui.PAGE_W + 4, 11, manageType == MANAGE_DESK, () -> selectManaged(MANAGE_DESK));
-        Ui.text(g, font, tr("desk"), LX0, 129, 120, Ui.INK);
-        Ui.textRight(g, font, desk == null ? "–" : percent(desk.feeBps()), LX1, 129, Ui.GREEN);
-        Ui.rule(g, LX0, LX1, 141);
+        row(g, LX0 - 2, 123, Ui.PAGE_W + 4, 10, manageType == MANAGE_DESK, () -> selectManaged(MANAGE_DESK));
+        Ui.text(g, font, tr("desk"), LX0, 122, 120, Ui.INK);
+        Ui.textRight(g, font, desk == null ? "–" : percent(desk.feeBps()), LX1, 122, Ui.GREEN);
+        ExchangeSnapshot.Branches abroad = branches();
+        row(g, LX0 - 2, 133, Ui.PAGE_W + 4, 10, manageType == MANAGE_BRANCH, () -> selectManaged(MANAGE_BRANCH));
+        Ui.text(g, font, tr("branch"), LX0, 132, 120, Ui.INK);
+        Ui.textRight(g, font, abroad == null ? "–" : money(abroad.towns().stream().mapToLong(ExchangeSnapshot.Town::deposits).sum()), LX1, 132, Ui.GREEN);
+        Ui.rule(g, LX0, LX1, 144);
+        if (manageType == MANAGE_BRANCH) {
+            if (abroad != null) drawBranches(g, v, abroad);
+            return;
+        }
         if (manageType == MANAGE_DESK) {
             if (desk != null) drawDesk(g, v, desk);
             return;
@@ -1051,7 +1118,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         int below = fieldBoxY() + 24;
         FundType type = types[f.type()];
         if (type == FundType.EQUITY) {
-            Ui.label(g, font, tr("manage.rule"), LX0, 143, Ui.PAGE_W, Ui.INK_SOFT);
+            Ui.label(g, font, tr("manage.rule"), LX0, 146, Ui.PAGE_W, Ui.INK_SOFT);
             int cw = 88;
             boolean manual = !f.picks().isEmpty();
             check(g, LX0, 154, cw, tr("manage.whole"), f.wholeMarket(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 7, 1));

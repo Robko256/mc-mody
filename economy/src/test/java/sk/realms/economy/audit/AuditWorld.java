@@ -209,7 +209,9 @@ public final class AuditWorld {
     /** Všetko, čo hráč vlastní v peniazoch: účet, firmy, fondy, akcie v dnešnej cene. Tovar sa neráta. */
     public long wealth(Player p) {
         long sum = balance(p.account());
-        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) if (co.active()) sum += balance(co.accountId());
+        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) {
+            if (co.active()) sum += balance(co.accountId()) + sk.realms.economy.invest.BranchBook.owned(invest, co.id());
+        }
         for (var f : invest.funds.values()) sum += f.value(p.account());
         for (Listing l : invest.listings.values()) sum += invest.shares(investCtx(), l, p.account()) * l.price / 100;
         return sum;

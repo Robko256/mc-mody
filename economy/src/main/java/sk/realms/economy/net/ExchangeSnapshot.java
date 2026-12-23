@@ -61,6 +61,12 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
     /** Emisná služba mojej investičnej spoločnosti; {@code name} = dobré meno v %, {@code worst} = najhoršia prijatá známka. */
     public record Desk(String company, int feeBps, int name, int worst, int count, long volume, long earned, int defaults, List<Deal> deals) { }
 
+    /** Cudzie mesto: stupeň pobočky (0 = žiadna), vklady a klienti odtiaľ, kapacita, týždenná prevádzka a cena ďalšieho stupňa. */
+    public record Town(int level, long deposits, int clients, long capacity, long upkeep, long nextCost, long nextCapacity) { }
+
+    /** Pobočky mojej investičnej spoločnosti a jej vlastné peniaze; {@code keep} = druh fondu, −1 = nikam. */
+    public record Branches(String company, List<Town> towns, int keep, long own) { }
+
     /** {@code bankBps} = úrok, za ktorý by firme na 28 dní požičala banka. */
     public record Issuer(String id, int grade, long debt, boolean may, int bankBps) { }
 
@@ -103,6 +109,7 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public Survey survey;
         public long auditFee;
         public List<Desk> desks = new ArrayList<>();
+        public List<Branches> branches = new ArrayList<>();
         /** Provízia a dobré meno Mestskej investičnej, s ktorou sa spoločnosť porovnáva. */
         public int cityDeskBps, cityDeskName;
         public String message = "";
