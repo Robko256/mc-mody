@@ -2,17 +2,10 @@ package sk.realms.governance.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
-import sk.realms.economy.client.LedgerScreen;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
@@ -23,11 +16,14 @@ import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
 import sk.realms.governance.core.Model;
 import sk.realms.governance.core.Motion;
+import sk.realms.governance.core.Party;
 import sk.realms.governance.core.Person;
 import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.Seating;
 import sk.realms.governance.core.State;
+import sk.realms.governance.core.Suffrage;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
 import sk.realms.governance.net.GovNetwork;
@@ -38,10 +34,11 @@ import sk.realms.governance.net.GovView;
  * Správa štátu. Bez štátu sprievodca založením (forma, moc a trh, vlajka, založenie), so štátom prehľad, ústava, úrady,
  * rada a vlajka. Návrhy sa skladajú tu, o všetkom rozhoduje server.
  */
-public class GovScreen extends LedgerScreen<GovMenu> {
+public class GovScreen extends StateScreen {
     /** Riadky ústavy: šesť právomocí a za nimi ostatné články. */
-    private static final int COUNCIL = Power.values().length, CHOICE = COUNCIL + 1, MODEL = COUNCIL + 2, REGIME = COUNCIL + 3, FORM = COUNCIL + 4, NAMES = COUNCIL + 5;
-    private static final int GOOD = 60, WEAK = 40, MOTION_ROWS = 3;
+    private static final int COUNCIL = Power.values().length, SEATING = COUNCIL + 1, CHOICE = COUNCIL + 2, FORM = COUNCIL + 3, MODEL = COUNCIL + 4, REGIME = COUNCIL + 5, NAMES = COUNCIL + 6,
+            SUFFRAGE = COUNCIL + 7, WAIT = COUNCIL + 8, AGE = COUNCIL + 9, TERM = COUNCIL + 10, THRESHOLD = COUNCIL + 11, INITIATIVE = COUNCIL + 12, PAGE = MODEL;
+    private static final int MOTION_ROWS = 3;
 
     private @Nullable GovView seen;
     private Constitution draft = Constitution.of(Form.CONSTITUTIONAL_MONARCHY);
@@ -49,41 +46,11 @@ public class GovScreen extends LedgerScreen<GovMenu> {
     private String name = "";
     private int article, office, candidate, motion, records;
 
-    public GovScreen(GovMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "state"); }
+    public GovScreen(GovMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
 
     // ------------------------------------------------------------------ údaje
 
-    private GovView view() { return menu.view(); }
-
-    private State state() { return view().state; }
-
     private boolean founding() { return loaded() && view().state == null; }
-
-    private boolean head() { return loaded() && view().head; }
-
-    @Override
-    protected boolean loaded() { return menu.view() != null; }
-
-    @Override
-    protected long balance() { return state() == null ? view().funds : view().treasury; }
-
-    @Override
-    protected Status message() { return view().message.isEmpty() ? null : new Status(Component.translatable(view().message), view().ok); }
-
-    @Override
-    protected Component tr(String key, Object... args) { return Component.translatable("realms_governance." + key, args); }
-
-    private String text(String key, Object... args) { return I18n.get("realms_governance." + key, args); }
-
-    private static String key(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
-
-    private String holder(Constitution c, Holder h) { return h == Holder.HEAD ? headTitle(c) : h == Holder.COUNCIL ? councilName(c) : text("holder." + key(h)); }
-
-    private String headTitle(Constitution c) { return c.headTitle.isEmpty() ? text("title." + key(c.form)) : c.headTitle; }
-
-    private String councilName(Constitution c) { return c.councilName.isEmpty() ? text("assembly." + key(c.form)) : c.councilName; }
-
-    private void send(Action action, int number, String text) { ClientPacketDistributor.sendToServer(GovNetwork.Request.of(menu.containerId, action, number, text)); }
 
     private void sendDraft(Action action) {
         GovView.Draft d = new GovView.Draft();
@@ -141,26 +108,6 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         records = 0;
     }
 
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (getFocused() instanceof EditBox b && b.isFocused() && !event.isEscape()) {
-            b.keyPressed(event);
-            return true;
-        }
-        return super.keyPressed(event);
-    }
-
-    private void field(int x, int y, int w, int max, String value, String hint, Consumer<String> changed) {
-        EditBox b = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, 16, tr("field")));
-        b.setMaxLength(max);
-        b.setValue(value);
-        b.setHint(Component.literal(hint).withStyle(st -> st.withColor(Ui.INK_DISABLED).withoutShadow()));
-        b.setResponder(s -> {
-            changed.accept(s);
-            refresh();
-        });
-    }
-
     // ------------------------------------------------------------------ tlačidlá
 
     @Override
@@ -176,30 +123,36 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         }
         switch (tab) {
             case 0 -> {
+                switchButton("to_politics");
                 if (!head()) return;
                 field(RX0, 180, PW, State.MAX_NAME, name, state().name, s -> name = s);
                 main = side(76, tr("rename"), () -> send(Action.RENAME, 0, name));
             }
             case 1 -> {
-                if (!head()) return;
+                if (!editor()) return;
                 if (article == NAMES) {
                     field(RX0, 48, PW, Constitution.MAX_TITLE, draft.headTitle, text("title." + key(draft.form)), s -> draft.headTitle = s);
                     if (draft.council) field(RX0, 84, PW, Constitution.MAX_TITLE, draft.councilName, text("assembly." + key(draft.form)), s -> draft.councilName = s);
                 }
-                main = primary(112, tr(headDecides(Power.AMEND) ? "amend" : "propose"), () -> sendDraft(Action.AMEND));
+                main = primary(112, tr(iDecide(Realm.decider(state(), Power.AMEND)) ? "amend" : "propose"), () -> sendDraft(Action.AMEND));
                 second = side(60, tr("discard"), () -> pick(() -> draft = state().constitution.copy()));
             }
             case 2 -> {
-                if (!head() || pool().isEmpty()) return;
-                main = primary(PW, tr(headDecides(Power.APPOINT) ? "appoint" : "nominate"), () -> send(office == 0 ? Action.CHANCELLOR : Action.JUDGE, candidate, ""));
+                if (!head() || pool().isEmpty() || byCoalition()) return;
+                main = primary(PW, tr(iDecide(Realm.appointer(state(), kind())) ? "appoint" : "nominate"), () -> send(office == 0 ? Action.CHANCELLOR : Action.JUDGE, candidate, ""));
             }
             case 3 -> {
                 Motion m = selected();
                 if (m == null) return;
                 boolean open = m.status == Motion.Status.OPEN;
-                if (view().sovereign && (open || m.status == Motion.Status.REJECTED && m == state().motions.getLast()))
+                if (view().sovereign && state().forceable(m))
                     main = button(RX0, Ui.ACTION_Y, 100, Ui.ACTION_H, tr(confirm ? "force_sure" : "force"), UiButton.Kind.DANGER, () -> confirmed(() -> send(Action.FORCE, m.id, "")));
-                if (open && head()) second = side(70, tr("withdraw"), () -> send(Action.WITHDRAW, m.id, ""));
+                if (open && (iDecide(m.holder) || leads(m))) {
+                    Boolean line = iDecide(m.holder) ? null : m.lines.get(state().ledBy(minecraft.player.getUUID()).id);
+                    button(RX0, 180, 86, Ui.ACTION_H, tr("vote.yes"), line != null && line ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "yes"));
+                    button(RX0 + 90, 180, 86, Ui.ACTION_H, tr("vote.no"), line != null && !line ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "no"));
+                }
+                if (open && (head() || !m.by.isEmpty() && m.by.equals(view().me.name))) second = side(70, tr("withdraw"), () -> send(Action.WITHDRAW, m.id, ""));
             }
             case 4 -> {
                 if (head()) main = primary(PW, tr("raise"), () -> sendDraft(Action.FLAG));
@@ -209,7 +162,7 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         }
     }
 
-    private boolean headDecides(Power p) { return Realm.decider(state(), p) == Holder.HEAD; }
+    private boolean iDecide(Holder h) { return minecraft.player.getUUID().equals(Realm.decidingPlayer(state(), h)); }
 
     @Override
     protected void refresh() {
@@ -234,6 +187,15 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         }
     }
 
+    /** Hráč vedie stranu, ktorá má v rade ľudí: určuje im, ako hlasovať. */
+    private boolean leads(Motion m) {
+        Party p = state().ledBy(minecraft.player.getUUID());
+        return p != null && m.holder == Holder.COUNCIL && state().seats(p.id) > 0;
+    }
+
+    /** Kancelára určuje koalícia, nie hlava štátu. */
+    private boolean byCoalition() { return office == 0 && state().constitution.parliamentary() && !state().council.isEmpty(); }
+
     // ------------------------------------------------------------------ obsah
 
     @Override
@@ -256,15 +218,6 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         }
     }
 
-    private int title(GuiGraphicsExtractor g, String text, int y) {
-        Ui.title(g, font, Component.literal(text), RX0, y, PW, Ui.INK);
-        return y + 17;
-    }
-
-    private int para(GuiGraphicsExtractor g, Component text, int y, int lines) { return y + Ui.wrap(g, font, text, RX0, y, PW, Ui.INK_SOFT, lines); }
-
-    private void line(GuiGraphicsExtractor g, String label, String value, int y) { right(g, Component.literal(label), value, y, Ui.INK); }
-
     // ---------------------------------------------------------------- založenie
 
     private void forms(GuiGraphicsExtractor g) {
@@ -285,6 +238,11 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         Constitution c = Constitution.of(f);
         c.model = draft.model;
         c.regime = draft.regime;
+        c.wait = draft.wait;
+        c.age = draft.age;
+        c.term = draft.term;
+        c.threshold = draft.threshold;
+        c.initiative = draft.initiative;
         c.headTitle = draft.headTitle;
         c.councilName = draft.councilName;
         return c;
@@ -341,14 +299,13 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         left(g, tr("regime"), text("regime." + key(c.regime)), y + 39, Ui.INK);
         left(g, tr("territory"), text("blocks", s.radius * 2 + 1), y + 52, Ui.INK);
         left(g, tr("centre"), s.x + ", " + s.z, y + 65, Ui.INK);
-        left(g, tr("founded_day"), text("day", s.founded), y + 78, Ui.INK);
 
         label(g, tr("chronicle"), RX0, Ui.RTOP);
         int ry = Ui.RTOP + 12, bottom = head() ? 165 : 208, i = s.records.size() - 1 - records;
         while (i >= 0 && ry + 34 <= bottom) {
             State.Entry e = s.records.get(i--);
             label(g, tr("day", e.day()), RX0, ry);
-            ry += 10 + Ui.wrap(g, font, tr("record." + e.key(), e.args().toArray()), RX0, ry + 10, PW, Ui.INK, 2) + 3;
+            ry += 10 + Ui.wrap(g, font, record(e), RX0, ry + 10, PW, Ui.INK, 2) + 3;
         }
         int shown = s.records.size() - records - 1 - i;
         if (i >= 0 || records > 0) {
@@ -357,19 +314,37 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         }
     }
 
+    private Component record(State.Entry e) {
+        if (!e.key().startsWith("law.")) return tr("record." + e.key(), e.args().toArray());
+        return tr("record.law", text(e.key().substring(0, e.key().lastIndexOf('.'))), text(e.key()));
+    }
+
     // ---------------------------------------------------------------- ústava
 
     private void constitution(GuiGraphicsExtractor g) {
         Constitution now = state().constitution;
         int y = Ui.TOP;
-        for (Power p : Power.values()) y = article(g, y, p.ordinal(), text("power." + key(p)), holder(draft, draft.holder(p)), draft.holder(p) != now.holder(p));
-        y += 3;
-        y = article(g, y, COUNCIL, text("council"), draft.council ? councilName(draft) : text("none"), draft.council != now.council);
-        y = article(g, y, CHOICE, text("next_head"), text("choice." + key(draft.choice)), draft.choice != now.choice);
-        y = article(g, y, MODEL, text("model"), text("model." + key(draft.model)), draft.model != now.model);
-        y = article(g, y, REGIME, text("regime"), text("regime." + key(draft.regime)), draft.regime != now.regime);
-        y = article(g, y, FORM, text("form"), text("form.short." + key(draft.form)), draft.form != now.form);
-        article(g, y, NAMES, text("head_title"), headTitle(draft), !headTitle(draft).equals(headTitle(now)) || !councilName(draft).equals(councilName(now)));
+        if (article < PAGE) {
+            for (Power p : Power.values()) y = article(g, y, p.ordinal(), text("power." + key(p)), holder(draft, draft.holder(p)), draft.holder(p) != now.holder(p));
+            y += 4;
+            y = article(g, y, COUNCIL, text("council"), draft.council ? councilName(draft) : text("none"), draft.council != now.council);
+            if (draft.council) y = article(g, y, SEATING, text("seating"), text("seating." + key(draft.seating)), draft.seating != now.seating);
+            y = article(g, y, CHOICE, text("next_head"), text("choice." + key(draft.choice)), draft.choice != now.choice);
+            article(g, y, FORM, text("form"), text("form.short." + key(draft.form)), draft.form != now.form);
+        } else {
+            y = article(g, y, MODEL, text("model"), text("model." + key(draft.model)), draft.model != now.model);
+            y = article(g, y, REGIME, text("regime"), text("regime." + key(draft.regime)), draft.regime != now.regime);
+            y = article(g, y, NAMES, text("head_title"), headTitle(draft), !headTitle(draft).equals(headTitle(now)) || !councilName(draft).equals(councilName(now)));
+            y += 4;
+            y = article(g, y, SUFFRAGE, text("suffrage"), text("suffrage." + key(draft.suffrage)), draft.suffrage != now.suffrage);
+            y = article(g, y, WAIT, text("wait"), days(draft.wait), draft.wait != now.wait);
+            y = article(g, y, AGE, text("age"), text("years", draft.age), draft.age != now.age);
+            y = article(g, y, TERM, text("term"), days(draft.term), draft.term != now.term);
+            y = article(g, y, THRESHOLD, text("threshold"), draft.threshold + " %", draft.threshold != now.threshold);
+            article(g, y, INITIATIVE, text("initiative"), text(draft.initiative ? "initiative.on" : "initiative.off"), draft.initiative != now.initiative);
+        }
+        row(g, LX0 - 2, 183, PW + 4, 12, false, () -> pick(() -> article = article < PAGE ? PAGE : 0));
+        Ui.text(g, font, tr(article < PAGE ? "articles.politics" : "articles.power"), LX0, 184, PW, Ui.STAMP);
 
         if (article < COUNCIL) {
             Power p = Power.values()[article];
@@ -386,6 +361,23 @@ public class GovScreen extends LedgerScreen<GovMenu> {
                 draft.council = false;
                 draft.clean();
             });
+        } else if (article == SEATING) {
+            y = title(g, text("seating"), Ui.RTOP);
+            for (Seating v : Seating.values()) y = option(g, y, text("seating." + key(v)), draft.seating == v, () -> draft.seating = v);
+            para(g, tr("seating." + key(draft.seating) + ".text"), y + 5, 5);
+        } else if (article == SUFFRAGE) {
+            y = title(g, text("suffrage"), Ui.RTOP);
+            for (Suffrage v : Suffrage.values()) y = option(g, y, text("suffrage." + key(v)), draft.suffrage == v, () -> draft.suffrage = v);
+            para(g, tr("suffrage." + key(draft.suffrage) + ".text"), y + 5, 5);
+        } else if (article == WAIT) numbers(g, "wait", Constitution.WAITS, draft.wait, v -> days(v), v -> draft.wait = v);
+        else if (article == AGE) numbers(g, "age", Constitution.AGES, draft.age, v -> text("years", v), v -> draft.age = v);
+        else if (article == TERM) numbers(g, "term", Constitution.TERMS, draft.term, v -> days(v), v -> draft.term = v);
+        else if (article == THRESHOLD) numbers(g, "threshold", Constitution.THRESHOLDS, draft.threshold, v -> v + " %", v -> draft.threshold = v);
+        else if (article == INITIATIVE) {
+            y = title(g, text("initiative"), Ui.RTOP);
+            y = option(g, y, text("initiative.on"), draft.initiative, () -> draft.initiative = true);
+            y = option(g, y, text("initiative.off"), !draft.initiative, () -> draft.initiative = false);
+            para(g, tr("initiative.text"), y + 5, 6);
         } else if (article == CHOICE) {
             y = title(g, text("next_head"), Ui.RTOP);
             for (Choice c : Choice.values()) {
@@ -406,7 +398,7 @@ public class GovScreen extends LedgerScreen<GovMenu> {
             for (Form f : Form.values()) y = option(g, y, text("form." + key(f)), draft.form == f, () -> draft = template(f));
         } else {
             title(g, text("names"), Ui.RTOP);
-            if (head()) {
+            if (editor()) {
                 label(g, tr("head_title"), RX0, 38);
                 if (draft.council) label(g, tr("council_name"), RX0, 74);
             } else {
@@ -416,8 +408,18 @@ public class GovScreen extends LedgerScreen<GovMenu> {
             para(g, tr("names.text"), 108, 4);
         }
         if (state().open(Motion.Kind.AMEND) != null) para(g, tr("amend_pending"), 186, 1);
-        else if (head() && article != FORM) para(g, tr("decides", holder(now, Realm.decider(state(), Power.AMEND))), 186, 1);
+        else if (editor() && article != FORM) para(g, tr("decides", holder(now, Realm.decider(state(), Power.AMEND))), 186, 1);
     }
+
+    /** Číselný článok: povolené hodnoty pod sebou. */
+    private void numbers(GuiGraphicsExtractor g, String name, int[] allowed, int now, java.util.function.IntFunction<String> show, java.util.function.IntConsumer change) {
+        int y = title(g, text(name), Ui.RTOP);
+        for (int v : allowed) y = option(g, y, show.apply(v), now == v, () -> change.accept(v));
+        para(g, tr(name + ".text"), y + 5, 6);
+    }
+
+    /** Smie hráč skladať návrh ústavy: hlava štátu, kancelár a podľa zákona aj iní občania. */
+    private boolean editor() { return loaded() && view().propose == Realm.Refusal.NONE; }
 
     private int article(GuiGraphicsExtractor g, int y, int index, String label, String value, boolean changed) {
         row(g, LX0 - 2, y - 1, PW + 4, 11, article == index, () -> pick(() -> article = index));
@@ -427,7 +429,7 @@ public class GovScreen extends LedgerScreen<GovMenu> {
 
     /** Voľba s krúžkom; mimo hlavy štátu sa len ukazuje. */
     private int option(GuiGraphicsExtractor g, int y, String text, boolean on, Runnable change) {
-        if (head()) check(g, RX0, y, PW, Component.literal(text), on, () -> pick(change));
+        if (editor()) check(g, RX0, y, PW, Component.literal(text), on, () -> pick(change));
         else if (on) Ui.bold(g, font, Component.literal(text), RX0, y, PW, Ui.INK);
         else return y;
         return y + 12;
@@ -460,6 +462,10 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         if (office == 1) Ui.wrap(g, font, s.courtX == null ? tr("court.desk") : tr("court.at", s.courtX, s.courtY, s.courtZ), LX0, 189, PW, Ui.INK_SOFT, 2);
         else Ui.wrap(g, font, tr("chancellor.text"), LX0, 189, PW, Ui.INK_SOFT, 2);
 
+        if (byCoalition()) {
+            para(g, tr("coalition.appoints"), title(g, text("office.chancellor"), Ui.RTOP), 8);
+            return;
+        }
         label(g, tr("candidates"), RX0, Ui.RTOP);
         y = Ui.RTOP + 13;
         List<Person> pool = pool();
@@ -475,13 +481,7 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         long fresh = s.candidatesSince + Realm.WEEK - view().day;
         Ui.wrap(g, font, tr("candidates.new", in(fresh)), RX0, 162, PW, Ui.INK_SOFT, 1);
         if (s.open(kind()) != null) para(g, tr("appoint_pending"), 174, 2);
-        else if (head()) para(g, tr("decides", holder(s.constitution, appointer())), 174, 2);
-    }
-
-    /** O kancelárovi nerozhoduje kancelár sám ({@link Realm#appoint}). */
-    private Holder appointer() {
-        Holder h = Realm.decider(state(), Power.APPOINT);
-        return office == 0 && h == Holder.GOVERNMENT ? state().council.isEmpty() ? Holder.HEAD : Holder.COUNCIL : h;
+        else if (head()) para(g, tr("decides", holder(s.constitution, Realm.appointer(s, kind()))), 174, 2);
     }
 
     private void office(GuiGraphicsExtractor g, int y, int index, @Nullable Person p) {
@@ -491,8 +491,6 @@ public class GovScreen extends LedgerScreen<GovMenu> {
                     candidate = 0;
                 }));
     }
-
-    private static int colour(int percent) { return percent >= GOOD ? 0xFF4E8A3A : percent >= WEAK ? 0xFFD9A92B : 0xFF9B2C1F; }
 
     // ---------------------------------------------------------------- rada
 
@@ -505,10 +503,10 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         State s = state();
         if (s.council.isEmpty()) Ui.wrap(g, font, tr("no_council"), LX0, Ui.TOP, PW, Ui.INK_SOFT, 5);
         else {
-            seats(g, s.council);
+            seats(g);
             int loyal = (int) s.council.stream().filter(p -> p.loyalty >= 50).count();
             Ui.text(g, font, tr("seats", s.council.size(), Math.round(100F * loyal / s.council.size())), LX0, 113, PW, Ui.INK);
-            Ui.text(g, font, tr("renewal", in(s.councilSince + Realm.TERM - view().day)), LX0, 124, PW, Ui.INK_SOFT);
+            Ui.text(g, font, tr(s.constitution.elected() ? "next_election" : "renewal", in(s.electionDay - view().day)), LX0, 124, PW, Ui.INK_SOFT);
         }
         label(g, tr("motions"), LX0, 139);
         List<Motion> all = s.motions;
@@ -532,15 +530,27 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         motion(g, selected());
     }
 
-    private String motionName(Motion m) { return m.person == null ? text("motion.amend") : text("motion." + key(m.kind), m.person.name); }
-
     private void motion(GuiGraphicsExtractor g, Motion m) {
         Constitution c = state().constitution;
         int y = Ui.RTOP + Ui.wrap(g, font, Component.literal(motionName(m)), RX0, Ui.RTOP, PW, Ui.INK, 2) + 4;
+        if (!m.by.isEmpty()) {
+            line(g, text("proposed_by"), m.by, y);
+            y += 12;
+        }
         line(g, text("decided_by"), holder(c, m.holder), y);
         line(g, text("needed"), m.needed + " %", y + 12);
         boolean open = m.status == Motion.Status.OPEN;
         int value = open ? view().estimates.getOrDefault(m.id, 0) : m.percent();
+        if (m.law != null) {
+            y += 27;
+            label(g, Component.literal(text("law." + key(m.law))), RX0, y);
+            Ui.bold(g, font, tr("law." + key(m.law) + "." + m.option), RX0, y + 10, PW, Ui.INK);
+            y -= 5;
+        }
+        if (open && Realm.decidingPlayer(state(), m.holder) != null) {
+            para(g, tr("waits_for", holder(c, m.holder)), y + 28, 3);
+            return;
+        }
         if (open || m.total > 0) {
             y += 28;
             big(g, value + " %", tr(open ? "estimate" : "in_favour"), y, value >= m.needed ? Ui.GREEN : Ui.RED);
@@ -569,39 +579,18 @@ public class GovScreen extends LedgerScreen<GovMenu> {
         for (Power p : Power.values()) if (a.holder(p) != b.holder(p)) out.add(text("change", text("power." + key(p)), holder(b, b.holder(p))));
         if (a.council != b.council) out.add(text(b.council ? "council.yes" : "council.no"));
         if (a.choice != b.choice) out.add(text("change", text("next_head"), text("choice." + key(b.choice))));
+        if (b.council && a.seating != b.seating) out.add(text("change", text("seating"), text("seating." + key(b.seating))));
+        if (a.suffrage != b.suffrage) out.add(text("change", text("suffrage"), text("suffrage." + key(b.suffrage))));
+        if (a.wait != b.wait) out.add(text("change", text("wait"), days(b.wait)));
+        if (a.age != b.age) out.add(text("change", text("age"), text("years", b.age)));
+        if (a.term != b.term) out.add(text("change", text("term"), days(b.term)));
+        if (a.threshold != b.threshold) out.add(text("change", text("threshold"), b.threshold + " %"));
+        if (a.initiative != b.initiative) out.add(text("change", text("initiative"), text(b.initiative ? "initiative.on" : "initiative.off")));
         if (a.model != b.model) out.add(text("change", text("model"), text("model." + key(b.model))));
         if (a.regime != b.regime) out.add(text("change", text("regime"), text("regime." + key(b.regime))));
         if (!headTitle(a).equals(headTitle(b))) out.add(text("change", text("head_title"), headTitle(b)));
         if (b.council && !councilName(a).equals(councilName(b))) out.add(text("change", text("council"), councilName(b)));
         return out;
-    }
-
-    /** Polkruh kresiel; farba podľa oddanosti hlave štátu. */
-    private void seats(GuiGraphicsExtractor g, List<Person> all) {
-        List<Person> sorted = all.stream().sorted(java.util.Comparator.comparingInt(p -> -p.loyalty)).toList();
-        int n = sorted.size(), rows = n < 8 ? 1 : n < 24 ? 2 : n < 50 ? 3 : n < 90 ? 4 : 6, size = n < 50 ? 8 : n < 90 ? 6 : 4;
-        double inner = n < 8 ? 40 : 58 - rows * (size + 1.6), total = 0;
-        for (int r = 0; r < rows; r++) total += inner + r * (size + 1.6);
-        // Kreslá sa rozdelia medzi rady podľa ich dĺžky a zoradia podľa uhla, aby farby tvorili výseky.
-        List<double[]> places = new ArrayList<>();
-        int left = n;
-        for (int r = 0; r < rows; r++) {
-            double radius = inner + r * (size + 1.6);
-            int k = r == rows - 1 ? left : (int) Math.round(n * radius / total);
-            left -= k;
-            for (int i = 0; i < k; i++) {
-                double a = k == 1 ? Math.PI / 2 : Math.PI * i / (k - 1);
-                places.add(new double[]{a, radius});
-            }
-        }
-        places.sort(java.util.Comparator.comparingDouble(p -> p[0]));
-        int cx = (LX0 + LX1) / 2, cy = 106;
-        for (int i = 0; i < n; i++) {
-            double[] p = places.get(i);
-            int x = (int) Math.round(cx - Math.cos(p[0]) * p[1] * 1.3) - size / 2, y = (int) Math.round(cy - Math.sin(p[0]) * p[1] * .85) - size / 2;
-            g.fill(x, y, x + size, y + size, Ui.INK);
-            g.fill(x + 1, y + 1, x + size - 1, y + size - 1, colour(sorted.get(i).loyalty));
-        }
     }
 
     // ---------------------------------------------------------------- vlajka
@@ -698,5 +687,4 @@ public class GovScreen extends LedgerScreen<GovMenu> {
 
     public void hold(Power power, Holder holder) { pick(() -> draft.powers.put(power, holder)); }
 
-    public void pressMain() { if (main != null && main.active) main.onPress(new net.minecraft.client.input.MouseButtonInfo(0, 0)); }
 }

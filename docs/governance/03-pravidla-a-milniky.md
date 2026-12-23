@@ -27,8 +27,8 @@ Zvolené: **1 kreslo na celých 20 obyvateľov**, párny počet nadol na nepárn
 | | Obsah | Hotové, keď |
 |---|---|---|
 | **G1** | Štát, 12 foriem vlády, 6 hospodárskych modelov, ústava s históriou, úrady, rada, súd, vlajka ([04](04-milnik-g1-stat-a-ustava.md)) | štát sa dá založiť, zmeniť ústavu hlasovaním aj presadením |
-| **G2** | Občianstvo, strany, kampaň, voľby, vláda a koalície, zákony, verejná mienka, správy v novinách | prebehne celé volebné obdobie, jeden zákon prejde a jeden nie |
-| **G3** | Štyri dane, rozpočet a výdavky, účinok hospodárskeho modelu, súdne spory, pokuty a zákazy | zmena dane má merateľný dôsledok, peniaze sedia na euro |
+| **G2** | Občianstvo, strany, kampaň, voľby, vláda a koalície, zákony, verejná mienka, správy v novinách ([05](05-milnik-g2-politika.md)) | prebehne celé volebné obdobie, jeden zákon prejde a jeden nie |
+| **G3** | Štyri dane, rozpočet a výdavky, účinok hospodárskeho modelu, súdne spory, pokuty a zákazy, voliteľný Political Imperator | zmena dane má merateľný dôsledok, peniaze sedia na euro |
 | **G4** | Korupcia: úplatky, predražené zákazky, tunelovanie, lobing, vyšetrovanie, médiá, rozsudky | podvod sa dá spraviť, odhaliť aj potrestať |
 | **G5** | Susedné štáty, zmluvy, organizácie, štátne firmy, fondy a dlhopisy | zmluva mení clo a dá sa vypovedať |
 | **G6** | Krízy, štrajky, prevraty, tajná služba, organizovaný zločin, šľachta a dynastie | štát môže prejsť krízou a zmenou vlády |

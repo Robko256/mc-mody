@@ -115,6 +115,23 @@ def banner():
     return pole() + [([8.8, 13, 7.7], [24, 18.4, 8.3], plain(CRIMSON)), ([8.8, 18.4, 7.7], [24, 23.6, 8.3], plain(MARBLE)), ([8.8, 23.6, 7.7], [24, 29, 8.3], plain(CRIMSON))]
 
 
+BALLOT = ["..ggggg..", "..g...g..", "ggg.g.ggg", "g..g.g..g", "g...g...g", "ggggggggg"]
+
+
+def urn():
+    """Volebná urna: drevená skrinka s mosadzným kovaním, štrbinou na veku, hlasovacím lístkom a zámkom."""
+    c = [([1, 0, 1], [15, 1.5, 15], W(False)), ([2, 1.5, 2], [14, 11, 14], art(BALLOT, plain(CRIMSON, CRIMSON_HI, CRIMSON_LO)))]
+    for x in (1.4, 12.6):
+        for z in (1.4, 12.6): c += [([x, 1.5, z], [x + 2, 11, z + 2], W()), ([x - .2, 1.5, z - .2], [x + 2.2, 2.4, z + 2.2], B), ([x - .2, 10.1, z - .2], [x + 2.2, 11, z + 2.2], B)]
+    c += [([1, 11, 1], [15, 12.6, 15], W(False)), ([.8, 11.5, .8], [15.2, 12, 15.2], B), ([3, 12.6, 3], [13, 13.4, 13], W(False)), ([4, 13.4, 6.6], [12, 13.8, 9.4], B), ([5, 13.8, 7.7], [11, 13.9, 8.3], plain([(22, 14, 10)])),
+          ([6, 13.6, 7.8], [10, 18.2, 8.2], ballot_paper), ([7, 9.4, 1.2], [9, 11.6, 2], plain(GOLD_COIN, BRASS_HI, BRASS_DARK)), ([7.7, 9.9, 1.1], [8.3, 10.8, 1.2], plain([(22, 14, 10)]))]
+    return c
+def ballot_paper(face, f):
+    f.noise(PARCH)
+    if face in ("north", "south"):
+        for y in range(1, f.h - 1): f.rect(1, y, f.w - 1, y + 1, SCRIPT if y % 2 else PARCH[0])
+
+
 def emit(name, cubes, size=128):
     rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
     for a, b, paint, *turn in cubes:
@@ -160,9 +177,10 @@ PLANKS = "#minecraft:planks"
 block("state_desk", desk(), .62, -1.5, (["RPR", "WWW", "W W"], {"R": "minecraft:red_carpet", "P": "minecraft:paper", "W": PLANKS}, "minecraft:paper"))
 block("judge_bench", bench(), .6, -2, (["WIW", "SWS", "S S"], {"I": "minecraft:iron_ingot", "S": "minecraft:stone", "W": PLANKS}, "minecraft:iron_ingot"))
 block("charter_stand", stand(), .72, 0, ([" B ", " W ", "SSS"], {"B": "minecraft:book", "S": "minecraft:stone_slab", "W": PLANKS}, "minecraft:book"))
+block("ballot_box", urn(), .74, 0, (["IPI", "WWW", "WRW"], {"I": "minecraft:iron_nugget", "P": "minecraft:paper", "R": "minecraft:red_dye", "W": PLANKS}, "minecraft:paper"))
 block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
 craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
-write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "state_flag")]})
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "state_flag")]})
 
 SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
         "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]

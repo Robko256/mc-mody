@@ -18,11 +18,14 @@ import org.junit.jupiter.api.Test;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
+import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Model;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.Seating;
+import sk.realms.governance.core.Suffrage;
 import sk.realms.governance.net.GovNetwork;
 
 /** Kontrola aktív: SK = EN, každý použitý kľúč má text, bloky majú model, textúru, recept a korisť. */
@@ -44,7 +47,7 @@ class AssetIntegrityTest {
             for (Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String code = Files.readString(f);
                 for (Matcher m = full.matcher(code); m.find(); ) if (!m.group(1).endsWith(".")) used.add(m.group(1));
-                if (f.endsWith("GovScreen.java")) for (Matcher m = shortKey.matcher(code); m.find(); ) used.add(G + m.group(1));
+                if (f.getFileName().toString().endsWith("Screen.java")) for (Matcher m = shortKey.matcher(code); m.find(); ) used.add(G + m.group(1));
             }
         }
         assertTrue(used.size() > 100, "Kľúče sa z kódu nenačítali: " + used.size());
@@ -59,6 +62,18 @@ class AssetIntegrityTest {
         for (Motion.Status v : Motion.Status.values()) if (v != Motion.Status.OPEN) used.add(G + "status." + name(v) + ".text");
         for (Realm.Refusal v : Realm.Refusal.values()) if (v != Realm.Refusal.NONE) used.add(G + "refusal." + name(v));
         for (GovNetwork.Action v : GovNetwork.Action.values()) used.add(G + "done." + (v == GovNetwork.Action.FOUND ? "founded" : name(v)));
+        for (Seating v : Seating.values()) for (String p : new String[]{"seating.%s", "seating.%s.text"}) used.add(G + p.formatted(name(v)));
+        for (Suffrage v : Suffrage.values()) for (String p : new String[]{"suffrage.%s", "suffrage.%s.text"}) used.add(G + p.formatted(name(v)));
+        for (Law v : Law.values()) {
+            used.add(G + "law." + name(v));
+            used.add(G + "law." + name(v) + ".text");
+            for (int o = 0; o < v.order.length; o++) for (String p : new String[]{"law.%s.%s", "law.%s.%s.text"}) used.add(G + p.formatted(name(v), o));
+        }
+        for (String k : new String[]{"wait", "age", "term", "threshold"}) used.add(G + k + ".text");
+        for (String k : new String[]{"law", "mood", "government", "party"}) used.add(G + "reason." + k);
+        for (String k : new String[]{"supply", "jobs", "laws", "government", "power", "distrust"}) used.add(G + "mood." + k);
+        for (String k : new String[]{"election", "head", "government", "crisis", "campaign"}) used.add(G + "notice." + k);
+        for (String k : new String[]{"law", "second_round", "election", "head", "head_stays", "government", "fallen", "early", "citizen", "party", "party_leader", "coalition_in", "coalition_out"}) used.add(G + "record." + k);
         for (String k : new String[]{"loyalty", "power", "regime", "economy", "tradition", "council", "skill", "honesty", "view"}) used.add(G + "reason." + k);
         for (String k : new String[]{"founded", "judge", "chancellor", "flag", "court", "council", "rejected", "amended.forced"}) used.add(G + "record." + k);
         for (String k : new String[]{"skill", "honesty", "loyalty", "order", "market_view"}) used.add(G + "trait." + k);
@@ -71,7 +86,7 @@ class AssetIntegrityTest {
 
     @Test
     void blocksAreComplete() throws IOException {
-        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "state_flag"}) {
+        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "state_flag"}) {
             for (Path p : new Path[]{ASSETS.resolve("blockstates/" + b + ".json"), ASSETS.resolve("textures/block/" + b + ".png"), ASSETS.resolve("items/" + b + ".json"),
                     ASSETS.resolve("models/item/" + b + ".json"), DATA.resolve("loot_table/blocks/" + b + ".json"), DATA.resolve("recipe/" + b + ".json")}) assertTrue(Files.isRegularFile(p), p.toString());
             for (var el : json(ASSETS.resolve("models/block/" + b + ".json")).getAsJsonArray("elements")) {

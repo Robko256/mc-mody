@@ -1,24 +1,34 @@
 package sk.realms.governance.core;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** Všetky štáty na serveri a pravidlá, podľa ktorých sa menia. Bez Minecraftu, aby sa dali testovať samostatne. */
 public final class Realm {
-    /** Rada sa obnovuje raz za 28 herných dní; uchádzači o úrady sa menia raz za 7. */
-    public static final int TERM = 28, WEEK = 7, CANDIDATES = 3, MOTIONS = 40;
+    /** Uchádzači o úrady sa menia raz za 7 herných dní; rada podľa volebného obdobia v ústave. */
+    public static final int WEEK = 7, CANDIDATES = 3, MOTIONS = 40;
     /** Zmena ústavy potrebuje 60 % hlasov, menovanie nadpolovičnú väčšinu. */
     public static final int AMEND_NEEDS = 60, APPOINT_NEEDS = 51;
 
     public enum Refusal {
-        NONE, NAME, NAME_TAKEN, HAS_STATE, OVERLAP, MONEY, NOT_HEAD, NOT_FOUND, SAME, PENDING, NOT_SOVEREIGN
+        NONE, NAME, NAME_TAKEN, HAS_STATE, OVERLAP, MONEY, NOT_HEAD, NOT_FOUND, SAME, PENDING, NOT_SOVEREIGN,
+        /** Politika (G2). */
+        NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION
+    }
+
+    /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
+    public record News(String type, String who, long amount, boolean friendly) {
     }
 
     public int schema = 1;
     public long lastDay = -1;
+    /** Správy z poslednej dávky; svet ich vyzdvihne a vymaže. */
+    public transient Map<State, List<News>> news = new LinkedHashMap<>();
     public List<State> states = new ArrayList<>();
 
     public @Nullable State byId(@Nullable UUID id) {
@@ -27,7 +37,7 @@ public final class Realm {
     }
 
     public @Nullable State ofHead(UUID player) {
-        for (State s : states) if (s.head.equals(player)) return s;
+        for (State s : states) if (s.isHead(player)) return s;
         return null;
     }
 
@@ -78,9 +88,17 @@ public final class Realm {
         s.judge = s.judges.stream().max(java.util.Comparator.comparingInt(p -> p.honesty)).orElseThrow();
         s.judges.remove(s.judge);
         s.judge.since = day;
-        renewCouncil(s, r, day);
+        s.laws = Law.defaults(s.constitution.form);
+        s.electorate = Politics.electorate(s);
+        s.electionDay = day + s.constitution.term;
+        Citizen first = new Citizen();
+        first.name = playerName;
+        first.since = day;
+        s.citizens.put(player, first);
         s.record(day, "founded", s.name, playerName);
         s.record(day, "judge", s.judge.name);
+        renewCouncil(s, r, day);
+        news(s).clear();
         states.add(s);
         return s;
     }
@@ -95,18 +113,27 @@ public final class Realm {
         s.candidatesSince = day;
     }
 
-    private static void renewCouncil(State s, Random r, long day) {
+    private List<News> news(State s) { return news.computeIfAbsent(s, k -> new ArrayList<>()); }
+
+    private void renewCouncil(State s, Random r, long day) {
         s.council.clear();
+        s.coalition.clear();
         s.councilSince = day;
+        s.secondCouncil = false;
+        Politics.ensureParties(s, r, day);
         if (!s.constitution.council) return;
+        if (s.constitution.elected()) {
+            Politics.council(s, r, day, news(s));
+            return;
+        }
         int seats = Seats.forPopulation(s.population);
-        for (int i = 0; i < seats; i++) s.council.add(Person.random(r, day));
+        for (int i = 0; i < seats; i++) s.council.add(Person.seated(r, s.constitution.seating, day));
     }
 
     // ------------------------------------------------------------------ hlava štátu
 
     public Refusal rename(State s, UUID player, String name) {
-        if (!s.head.equals(player)) return Refusal.NOT_HEAD;
+        if (!s.isHead(player)) return Refusal.NOT_HEAD;
         String t = Text.clean(name, State.MAX_NAME);
         if (t.length() < 2) return Refusal.NAME;
         if (t.equals(s.name)) return Refusal.SAME;
@@ -116,7 +143,7 @@ public final class Realm {
     }
 
     public Refusal setFlag(State s, UUID player, Flag flag, long day) {
-        if (!s.head.equals(player)) return Refusal.NOT_HEAD;
+        if (!s.isHead(player)) return Refusal.NOT_HEAD;
         if (flag.clean().code().equals(s.flag.code())) return Refusal.SAME;
         s.flag = flag;
         s.record(day, "flag");
@@ -129,9 +156,24 @@ public final class Realm {
         return Voting.voters(s, h).isEmpty() ? Holder.HEAD : h;
     }
 
-    /** Návrh zmeny ústavy. Ak rozhoduje hlava štátu, platí hneď; inak sa hlasuje na začiatku ďalšieho dňa. */
+    /** Hráč, ktorý o veci rozhoduje sám: hlava štátu alebo kancelár; {@code null} = rozhodujú NPC alebo hlasovanie. */
+    public static @Nullable UUID decidingPlayer(State s, Holder holder) {
+        if (holder == Holder.HEAD) return s.headPerson == null ? s.head : null;
+        return holder == Holder.GOVERNMENT && s.chancellor != null ? s.chancellor.player : null;
+    }
+
+    /** Smie hráč podať návrh? Hlava štátu a kancelár vždy, ostatní podľa zákona o návrhoch. */
+    public static Refusal mayPropose(State s, UUID player) {
+        if (s.isHead(player) || s.chancellorIs(player)) return Refusal.NONE;
+        if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
+        int law = s.law(Law.PETITION);
+        return law == 0 || law == 1 && s.ledBy(player) != null ? Refusal.NONE : Refusal.LAW_FORBIDS;
+    }
+
+    /** Návrh zmeny ústavy. Ak navrhovateľ sám rozhoduje, platí hneď; inak sa hlasuje na začiatku ďalšieho dňa. */
     public Refusal amend(State s, UUID player, Constitution draft, long day) {
-        if (!s.head.equals(player)) return Refusal.NOT_HEAD;
+        Refusal no = mayPropose(s, player);
+        if (no != Refusal.NONE) return no;
         Constitution clean = draft.copy().clean();
         if (clean.same(s.constitution)) return Refusal.SAME;
         if (s.open(Motion.Kind.AMEND) != null) return Refusal.PENDING;
@@ -139,41 +181,70 @@ public final class Realm {
         m.kind = Motion.Kind.AMEND;
         m.draft = clean;
         m.needed = AMEND_NEEDS;
-        submit(s, m, decider(s, Power.AMEND), day);
+        submit(s, m, decider(s, Power.AMEND), player, day);
         return Refusal.NONE;
     }
 
-    /** Menovanie kancelára alebo sudcu z uchádzačov. */
+    public Refusal law(State s, UUID player, Law law, int option, long day) {
+        Refusal no = mayPropose(s, player);
+        if (no != Refusal.NONE) return no;
+        if (option < 0 || option >= law.order.length) return Refusal.NOT_FOUND;
+        if (s.law(law) == option) return Refusal.SAME;
+        if (s.motions.stream().anyMatch(m -> m.status == Motion.Status.OPEN && m.law == law)) return Refusal.PENDING;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.LAW;
+        m.law = law;
+        m.option = option;
+        m.needed = APPOINT_NEEDS;
+        submit(s, m, decider(s, Power.LAWS), player, day);
+        return Refusal.NONE;
+    }
+
+    /** Menovanie kancelára alebo sudcu z uchádzačov. Kancelára vo volenom parlamente určuje koalícia. */
     public Refusal appoint(State s, UUID player, Motion.Kind office, int candidate, long day) {
-        if (!s.head.equals(player)) return Refusal.NOT_HEAD;
+        if (!s.isHead(player) && !(office == Motion.Kind.JUDGE && s.chancellorIs(player))) return Refusal.NOT_HEAD;
+        if (office == Motion.Kind.CHANCELLOR && s.constitution.parliamentary() && !s.council.isEmpty()) return Refusal.COALITION;
         List<Person> pool = office == Motion.Kind.JUDGE ? s.judges : s.chancellors;
-        if (office == Motion.Kind.AMEND || candidate < 0 || candidate >= pool.size()) return Refusal.NOT_FOUND;
+        if (office != Motion.Kind.JUDGE && office != Motion.Kind.CHANCELLOR || candidate < 0 || candidate >= pool.size()) return Refusal.NOT_FOUND;
         if (s.open(office) != null) return Refusal.PENDING;
+        submit(s, nomination(office, pool.get(candidate)), appointer(s, office), player, day);
+        return Refusal.NONE;
+    }
+
+    private static Motion nomination(Motion.Kind office, Person person) {
         Motion m = new Motion();
         m.kind = office;
-        m.person = pool.get(candidate);
+        m.person = person;
         m.needed = APPOINT_NEEDS;
-        // Kancelár nerozhoduje o svojom nástupcovi; toho vyberie rada, alebo hlava štátu.
-        Holder h = decider(s, Power.APPOINT);
-        if (office == Motion.Kind.CHANCELLOR && h == Holder.GOVERNMENT) h = s.council.isEmpty() ? Holder.HEAD : Holder.COUNCIL;
-        submit(s, m, h, day);
-        return Refusal.NONE;
+        return m;
     }
 
-    private void submit(State s, Motion m, Holder holder, long day) {
+    /** Kancelár nerozhoduje o svojom nástupcovi; toho vyberie rada, alebo hlava štátu. */
+    public static Holder appointer(State s, Motion.Kind office) {
+        Holder h = decider(s, Power.APPOINT);
+        return office == Motion.Kind.CHANCELLOR && h == Holder.GOVERNMENT ? s.council.isEmpty() ? Holder.HEAD : Holder.COUNCIL : h;
+    }
+
+    private void submit(State s, Motion m, Holder holder, @Nullable UUID player, long day) {
         m.id = s.nextMotion++;
         m.day = day;
         m.holder = holder;
+        if (player != null) {
+            Citizen c = s.citizens.get(player);
+            m.by = s.isHead(player) ? s.headName : c != null ? c.name : m.by;
+            m.party = c == null ? 0 : c.party;
+        }
         s.motions.add(m);
         if (s.motions.size() > MOTIONS) s.motions.removeFirst();
-        if (holder == Holder.HEAD) finish(s, m, Motion.Status.PASSED, day);
-        else s.record(day, "motion." + m.kind.name().toLowerCase(java.util.Locale.ROOT), m.person == null ? "" : m.person.name);
+        if (player != null && player.equals(decidingPlayer(s, holder))) finish(s, m, Motion.Status.PASSED, day);
+        else s.record(day, "motion." + m.kind.name().toLowerCase(java.util.Locale.ROOT), m.person != null ? m.person.name : m.by);
     }
 
     public Refusal withdraw(State s, UUID player, int motion) {
         Motion m = s.motion(motion);
-        if (!s.head.equals(player)) return Refusal.NOT_HEAD;
         if (m == null || m.status != Motion.Status.OPEN) return Refusal.NOT_FOUND;
+        Citizen c = s.citizens.get(player);
+        if (!s.isHead(player) && (c == null || !c.name.equals(m.by))) return Refusal.NOT_HEAD;
         m.status = Motion.Status.WITHDRAWN;
         return Refusal.NONE;
     }
@@ -183,8 +254,10 @@ public final class Realm {
         Motion m = s.motion(motion);
         if (!s.founder.equals(player)) return Refusal.NOT_HEAD;
         if (s.constitution.regime != Regime.SOVEREIGN) return Refusal.NOT_SOVEREIGN;
-        if (m == null || m.status != Motion.Status.OPEN && !(m.status == Motion.Status.REJECTED && m == s.motions.getLast())) return Refusal.NOT_FOUND;
+        if (m == null || !s.forceable(m)) return Refusal.NOT_FOUND;
         finish(s, m, Motion.Status.FORCED, day);
+        // Ľudia si presadenie proti pravidlám pamätajú.
+        s.distrust = Math.min(30, s.distrust + 10);
         return Refusal.NONE;
     }
 
@@ -198,13 +271,23 @@ public final class Realm {
         }
         if (m.kind == Motion.Kind.AMEND && m.draft != null) {
             boolean council = s.constitution.council;
+            Seating seating = s.constitution.seating;
             s.past.add(s.constitution);
             Constitution next = m.draft.copy();
             next.version = s.constitution.version + 1;
             next.since = day;
             s.constitution = next;
-            if (council != next.council) renewCouncil(s, new Random(s.id.getLeastSignificantBits() + day), day);
+            s.electorate = Politics.electorate(s);
+            if (s.electionDay > day + next.term) s.electionDay = day + next.term;
+            if (council != next.council || next.council && seating != next.seating) renewCouncil(s, new Random(s.id.getLeastSignificantBits() + day), day);
             s.record(day, "amended." + how, Integer.toString(next.version));
+            news(s).add(new News("state_constitution", "", 0, true));
+        } else if (m.kind == Motion.Kind.LAW && m.law != null) {
+            s.laws.put(m.law, m.option);
+            s.record(day, "law." + m.law.name().toLowerCase(java.util.Locale.ROOT) + "." + m.option);
+            news(s).add(new News("state_law", "", 100L * m.yes / Math.max(1, m.total), true));
+        } else if (m.kind == Motion.Kind.CONFIDENCE) {
+            fall(s, day);
         } else if (m.person != null) {
             boolean judge = m.kind == Motion.Kind.JUDGE;
             (judge ? s.judges : s.chancellors).removeIf(p -> p.name.equals(m.person.name));
@@ -220,17 +303,223 @@ public final class Realm {
         return Voting.count(s, m, Voting.voters(s, m.holder), m.holder == Holder.COUNCIL, false);
     }
 
+    /** Vláda padla: podľa zákona predčasné voľby, inak skúsi vládu zostaviť iná strana. */
+    private void fall(State s, long day) {
+        int fallen = s.coalition.isEmpty() ? 0 : s.coalition.getFirst();
+        s.record(day, "fallen", s.chancellor == null ? s.headName : s.chancellor.name);
+        news(s).add(new News("state_crisis", s.chancellor == null ? "" : s.chancellor.name, 0, false));
+        s.chancellor = null;
+        if (s.law(Law.EARLY) < 2) {
+            s.coalition.clear();
+            s.electionDay = Math.min(s.electionDay, day + WEEK);
+        } else Politics.govern(s, day, news(s), fallen);
+    }
+
+    // ------------------------------------------------------------------ občania a strany
+
+    /** Občianstvo po dňoch pobytu z ústavy; hlava štátu nečaká. */
+    public Refusal citizenship(State s, UUID player, String name, long day) {
+        Citizen c = s.citizens.computeIfAbsent(player, k -> new Citizen());
+        c.name = name;
+        if (c.citizen()) return Refusal.SAME;
+        if (c.days < s.constitution.wait && !s.isHead(player)) return Refusal.TOO_SOON;
+        c.since = day;
+        s.record(day, "citizen", name);
+        return Refusal.NONE;
+    }
+
+    /** Deň pobytu na území. */
+    public void resident(State s, UUID player, String name) {
+        Citizen c = s.citizens.computeIfAbsent(player, k -> new Citizen());
+        c.name = name;
+        if (!c.citizen()) c.days++;
+    }
+
+    public Refusal foundParty(State s, UUID player, String name, int color, int order, int market, long day) {
+        if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
+        String t = Text.clean(name, Party.MAX_NAME);
+        if (t.length() < 2) return Refusal.NAME;
+        if (s.parties.stream().anyMatch(p -> p.name.equalsIgnoreCase(t))) return Refusal.NAME_TAKEN;
+        if (s.law(Law.PARTIES) > 0) return Refusal.LAW_FORBIDS;
+        if (s.parties.size() >= Party.MAX) return Refusal.FULL;
+        leaveParty(s, player, day);
+        Party p = new Party();
+        p.id = s.nextParty++;
+        p.name = t;
+        p.color = Math.floorMod(color, Flag.COLORS.length);
+        p.order = Politics.clamp(order, 0, 100);
+        p.market = Politics.clamp(market, 0, 100);
+        p.founded = day;
+        Citizen c = s.citizens.get(player);
+        c.party = p.id;
+        c.vote = -1;
+        p.leader = Person.of(player, c.name, day);
+        p.leader.party = p.id;
+        p.leader.order = p.order;
+        p.leader.market = p.market;
+        s.parties.add(p);
+        s.record(day, "party", p.name, c.name);
+        return Refusal.NONE;
+    }
+
+    public Refusal joinParty(State s, UUID player, int party, long day) {
+        if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
+        Citizen c = s.citizens.get(player);
+        if (s.party(party) == null) return Refusal.NOT_FOUND;
+        if (c.party == party) return Refusal.SAME;
+        leaveParty(s, player, day);
+        c.party = party;
+        c.vote = -1;
+        return Refusal.NONE;
+    }
+
+    /** Odchod zo strany. Po predsedovi stranu vedie jej ďalší hráč, inak NPC. Úrad kancelára mu ostáva do pádu vlády. */
+    public Refusal leaveParty(State s, UUID player, long day) {
+        Citizen c = s.citizens.get(player);
+        Party p = c == null ? null : s.party(c.party);
+        if (p == null) return Refusal.NOT_FOUND;
+        c.party = 0;
+        c.vote = -1;
+        if (!player.equals(p.leader.player)) return Refusal.NONE;
+        Person old = p.leader;
+        Person next = null;
+        for (var e : s.citizens.entrySet()) if (e.getValue().party == p.id) next = Person.of(e.getKey(), e.getValue().name, day);
+        if (next == null) next = Politics.leader(new Random(s.id.getLeastSignificantBits() ^ day ^ p.id), p, day);
+        next.party = p.id;
+        p.leader = next;
+        for (int i = 0; i < s.council.size(); i++) {
+            if (s.council.get(i).party != p.id || !s.council.get(i).name.equals(old.name)) continue;
+            s.council.set(i, next);
+            break;
+        }
+        s.record(day, "party_leader", p.name, next.name);
+        return Refusal.NONE;
+    }
+
+    /** Predseda zmení program; v poslednom týždni pred voľbami už nie. */
+    public Refusal program(State s, UUID player, int order, int market, long day) {
+        Party p = s.ledBy(player);
+        if (p == null) return Refusal.NOT_HEAD;
+        if (Politics.active(s) && s.electionDay - day <= Politics.CAMPAIGN) return Refusal.CAMPAIGN_ON;
+        int o = Politics.clamp(order, 0, 100), m = Politics.clamp(market, 0, 100);
+        if (o == p.order && m == p.market) return Refusal.SAME;
+        p.order = p.leader.order = o;
+        p.market = p.leader.market = m;
+        return Refusal.NONE;
+    }
+
+    /** Smie hráč zaplatiť túto sumu na kampaň svojej strany? Peniaze presúva volajúci. */
+    public Refusal mayCampaign(State s, UUID player, long amount, long day) {
+        Citizen c = s.citizens.get(player);
+        Party p = c == null ? null : s.party(c.party);
+        if (p == null || amount <= 0) return Refusal.NOT_FOUND;
+        if (!Politics.active(s)) return Refusal.NO_ELECTION;
+        if (s.law(Law.CAMPAIGN) == 2) return Refusal.LAW_FORBIDS;
+        return s.law(Law.CAMPAIGN) == 1 && p.paid + amount > Law.CAP ? Refusal.CAP : Refusal.NONE;
+    }
+
+    public void campaign(State s, UUID player, long amount) {
+        Party p = s.party(s.citizens.get(player).party);
+        p.campaign += amount;
+        p.paid += amount;
+    }
+
+    public Refusal vote(State s, UUID player, int party, boolean head) {
+        if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;
+        boolean ok = head ? s.constitution.choice == Choice.PEOPLE && s.constitution.headContested() && Politics.runners(s).stream().anyMatch(r -> r.party() == party)
+                : s.constitution.elected() && Politics.ballot(s).stream().anyMatch(p -> p.id == party);
+        if (!ok) return Refusal.NO_ELECTION;
+        Citizen c = s.citizens.get(player);
+        if (head) c.headVote = party;
+        else c.vote = party;
+        return Refusal.NONE;
+    }
+
+    /** Pokyn hráča: predseda strany určí líniu svojim ľuďom v rade, rozhodujúca hlava alebo kancelár rozhodne hneď. */
+    public Refusal line(State s, UUID player, int motion, boolean yes, long day) {
+        Motion m = s.motion(motion);
+        if (m == null || m.status != Motion.Status.OPEN) return Refusal.NOT_FOUND;
+        if (player.equals(decidingPlayer(s, m.holder))) {
+            m.total = 1;
+            m.yes = yes ? 1 : 0;
+            finish(s, m, yes ? Motion.Status.PASSED : Motion.Status.REJECTED, day);
+            return Refusal.NONE;
+        }
+        Party p = s.ledBy(player);
+        if (p == null || m.holder != Holder.COUNCIL || s.seats(p.id) == 0) return Refusal.NOT_HEAD;
+        m.lines.put(p.id, yes);
+        return Refusal.NONE;
+    }
+
+    /** Návrh na vyslovenie nedôvery vláde. */
+    public Refusal confidence(State s, UUID player, long day) {
+        Party p = s.ledBy(player);
+        if (p == null || s.seats(p.id) == 0) return Refusal.NOT_HEAD;
+        return distrust(s, p, day);
+    }
+
+    private Refusal distrust(State s, Party by, long day) {
+        if (!s.constitution.parliamentary() || s.chancellor == null || s.coalition.isEmpty()) return Refusal.NOT_FOUND;
+        if (s.open(Motion.Kind.CONFIDENCE) != null) return Refusal.PENDING;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.CONFIDENCE;
+        m.needed = APPOINT_NEEDS;
+        m.by = by.leader.name;
+        m.party = by.id;
+        m.lines.put(by.id, true);
+        submit(s, m, Holder.COUNCIL, null, day);
+        return Refusal.NONE;
+    }
+
+    /** Kancelár prizve stranu do vlády alebo s ňou skončí. */
+    public Refusal coalition(State s, UUID player, int party, long day) {
+        Party own = s.ledBy(player), p = s.party(party);
+        if (own == null || !s.chancellorIs(player) || s.coalition.isEmpty() || s.coalition.getFirst() != own.id) return Refusal.NOT_HEAD;
+        if (p == null || p == own || s.seats(party) == 0) return Refusal.NOT_FOUND;
+        if (s.coalition.contains(party)) {
+            s.coalition.remove(Integer.valueOf(party));
+            s.record(day, "coalition_out", p.name);
+            return Refusal.NONE;
+        }
+        if (Politics.will(s, p, own) < 50) return Refusal.UNWILLING;
+        s.coalition.add(party);
+        s.record(day, "coalition_in", p.name);
+        return Refusal.NONE;
+    }
+
+    /** Hlava štátu vypíše predčasné voľby o týždeň. */
+    public Refusal call(State s, UUID player, long day) {
+        if (!s.isHead(player)) return Refusal.NOT_HEAD;
+        if (!Politics.active(s)) return Refusal.NO_ELECTION;
+        if (s.law(Law.EARLY) == 2) return Refusal.LAW_FORBIDS;
+        if (s.electionDay - day <= WEEK) return Refusal.SAME;
+        s.electionDay = day + WEEK;
+        s.record(day, "early");
+        return Refusal.NONE;
+    }
+
     // ------------------------------------------------------------------ deň
 
-    /** Denná dávka jedného štátu: rozhodne návrhy podané v predošlých dňoch, obnoví radu a uchádzačov. */
-    public void newDay(State s, int population, long day) {
+    public void newDay(State s, int population, long day) { newDay(s, population, day, null); }
+
+    /** Denná dávka jedného štátu: návrhy, voľby, nálada, podnety NPC a uchádzači. */
+    public void newDay(State s, int population, long day, Politics.@Nullable Pulse pulse) {
         s.population = population;
+        s.populations.add(population);
+        if (s.populations.size() > 112) s.populations.removeFirst();
+        s.electorate = Politics.electorate(s);
         Random r = new Random(s.id.getMostSignificantBits() ^ day * 7919);
+        Politics.ensureParties(s, r, day);
         for (Motion m : List.copyOf(s.motions)) {
             if (m.status != Motion.Status.OPEN || m.day >= day) continue;
+            if (decidingPlayer(s, m.holder) != null) {
+                // Čaká na hráča; po týždni bez odpovede návrh padá.
+                if (day - m.day >= WEEK) finish(s, m, Motion.Status.REJECTED, day);
+                continue;
+            }
             List<Person> voters = Voting.voters(s, m.holder);
             if (voters.isEmpty()) {
-                finish(s, m, Motion.Status.PASSED, day);
+                m.holder = Holder.HEAD;
                 continue;
             }
             Voting.Tally t = Voting.count(s, m, voters, m.holder == Holder.COUNCIL, true);
@@ -240,10 +529,51 @@ public final class Realm {
             m.whyNot = t.whyNot();
             finish(s, m, 100L * t.yes() >= (long) m.needed * t.total() ? Motion.Status.PASSED : Motion.Status.REJECTED, day);
         }
-        if (day - s.councilSince >= TERM) {
-            renewCouncil(s, r, day);
-            if (s.constitution.council) s.record(day, "council", Integer.toString(s.council.size()));
-        }
+        elections(s, r, day);
+        Politics.mood(s, pulse);
+        initiative(s, r, day);
         if (day - s.candidatesSince >= WEEK) candidates(s, r, day);
+    }
+
+    private void elections(State s, Random r, long day) {
+        Constitution c = s.constitution;
+        if (Politics.active(s) && s.law(Law.EARLY) == 1 && s.badDays >= WEEK && s.electionDay - day > WEEK) {
+            s.electionDay = day + WEEK;
+            s.record(day, "early");
+        }
+        Politics.campaigning(s, r, day);
+        // Štáty z G1 ešte nemajú deň volieb; rada, ktorá sa nevolí, sa obnovuje po tom istom čase.
+        if (s.electionDay == 0) s.electionDay = s.councilSince + c.term;
+        boolean due = day >= s.electionDay, council = s.secondCouncil;
+        if (s.secondCouncil) Politics.council(s, r, day, news(s));
+        else if (due && c.elected()) Politics.council(s, r, day, news(s));
+        else if (due && c.council) {
+            renewCouncil(s, r, day);
+            s.record(day, "council", Integer.toString(s.council.size()));
+        }
+        if (s.secondHead ? c.headContested() : due && c.headContested()) Politics.head(s, r, day, news(s));
+        else s.secondHead = false;
+        // Po odloženej remíze sa druhé kolo koná zajtra, riadny termín sa posunie hneď.
+        if (due && !council && s.electionDay <= day) s.electionDay = day + c.term;
+    }
+
+    /** NPC strany navrhujú zákony raz za týždeň; opozícia pri zlej nálade skúsi zhodiť vládu. NPC hlava štátu obsadí prázdny úrad. */
+    private void initiative(State s, Random r, long day) {
+        if (s.headPerson != null && s.chancellor == null && !s.constitution.parliamentary() && !s.chancellors.isEmpty() && s.open(Motion.Kind.CHANCELLOR) == null)
+            submit(s, nomination(Motion.Kind.CHANCELLOR, s.chancellors.getFirst()), appointer(s, Motion.Kind.CHANCELLOR), null, day);
+        if (!s.constitution.initiative || Math.floorMod(day + s.id.hashCode(), WEEK) != 0) return;
+        List<Party> seated = s.parties.stream().filter(p -> p.leader.player == null && s.seats(p.id) > 0).toList();
+        if (seated.isEmpty()) return;
+        List<Party> opposition = seated.stream().filter(p -> !s.coalition.contains(p.id)).toList();
+        if (!opposition.isEmpty() && s.mood < 40 && distrust(s, opposition.get(r.nextInt(opposition.size())), day) == Refusal.NONE) return;
+        Holder h = decider(s, Power.LAWS);
+        if (h == Holder.HEAD && s.headPerson == null || s.open(Motion.Kind.LAW) != null) return;
+        Party p = seated.get(r.nextInt(seated.size()));
+        Motion m = Politics.wish(s, p);
+        if (m == null) return;
+        m.by = p.leader.name;
+        m.party = p.id;
+        m.needed = APPOINT_NEEDS;
+        submit(s, m, h, null, day);
     }
 }

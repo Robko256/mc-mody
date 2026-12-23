@@ -21,7 +21,7 @@ import sk.realms.governance.dev.GovGameTests;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.world.GovService;
 
-/** Vstupný bod modu REALMS Governance. Míľnik G1: štát, ústava, úrady, rada, súd a vlajka (docs/governance/04). */
+/** Vstupný bod modu REALMS Governance. G1: štát, ústava, úrady, súd a vlajka (docs/governance/04); G2: občania, strany, voľby, vláda a zákony (05). */
 @Mod(RealmsGovernance.MODID)
 public final class RealmsGovernance {
     public static final String MODID = "realms_governance";
@@ -36,7 +36,7 @@ public final class RealmsGovernance {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, e -> GovService.reset());
         NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsGovernance::onBreak);
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.governance.client.GovClient.init(modBus);
-        LOGGER.info("REALMS Governance načítaný (míľnik G1: štát a ústava).");
+        LOGGER.info("REALMS Governance načítaný (míľniky G1 a G2).");
     }
 
     private static void onBreak(BreakBlockEvent e) {
