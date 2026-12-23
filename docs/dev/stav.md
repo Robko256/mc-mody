@@ -1,7 +1,7 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-23 – emisie dlhopisov a sporenie zo mzdy (vetva `claude/project-thread-1iz2qz`, nad PR 29)
-**Stav:** naprogramované, čaká na schválenie náhľadu. Nezlučovať pred PR 29. Pravidlá a merania: `docs/economy/41-emisie-a-nove-poistenia.md` bod 2.5.
+**Stav:** naprogramované, PR 36, zlučuje sa po PR 29. Pravidlá a merania: `docs/economy/41-emisie-a-nove-poistenia.md` bod 2.5.
 
 **Zmeny:** `capital/EmissionDesk` (emisie, provízia, meno), `capital/BondBook` (úrok každých 7 dní, peniaze z účtov fondov), `npc/BondPort`, `invest/Fund.lent` (účet fondu + požičané = majetok podielnikov), `invest/NpcInvestors` (sporenie zo mzdy), burza → Moje fondy → Emisie dlhopisov, scéna snímok `REVIEW_SCENE=emisie`.
 
@@ -12,6 +12,12 @@
 **Pozor:** `config/realms_economy-*.toml` zo starších verzií treba zmazať, inak ostanú staré hodnoty.
 
 **Ďalší krok:** pripomienky zakladateľa; potom prípadne docs/economy/41 body 2.3 (peniaze firiem, mesta a poisťovní vo fondoch) a 2.4 (PE a hedge v simulácii).
+
+## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
+**Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.
+**Testy:** JUnit Governance 23/23, GameTesty 71/71, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
+**Ďalší krok:** po schválení zlúčiť, potom G3 (dane, rozpočet, súdne spory, Political Imperator).
 
 ## 2026-12-23 – prepočet čísel Economy (vetva `claude/project-thread-hrynar`, nad PR 23)
 **Stav:** návrh, čaká na zakladateľa. Podrobnosti a tabuľka pred/po: `docs/economy/37-prepocet-cisel.md`.

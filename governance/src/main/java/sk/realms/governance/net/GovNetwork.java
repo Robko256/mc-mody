@@ -1,7 +1,11 @@
 package sk.realms.governance.net;
 
+import com.google.gson.ExclusionStrategy;
+import com.google.gson.FieldAttributes;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import java.util.Set;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -10,14 +14,26 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.governance.RealmsGovernance;
+import sk.realms.governance.core.State;
 import sk.realms.governance.menu.GovMenu;
 
 /** Správy medzi oknom štátu a serverom. Klient posiela len želania; o všetkom rozhodne server. */
 public final class GovNetwork {
-    public static final Gson GSON = new Gson();
+    /** Klient nedostane hlasy ostatných hráčov ani staré ústavy, ktoré okno neukazuje. */
+    public static final Gson GSON = new GsonBuilder().setExclusionStrategies(new ExclusionStrategy() {
+        @Override
+        public boolean shouldSkipField(FieldAttributes f) { return f.getDeclaringClass() == State.class && Set.of("citizens", "past", "populations").contains(f.getName()); }
+
+        @Override
+        public boolean shouldSkipClass(Class<?> c) { return false; }
+    }).create();
     private static final int MAX_VIEW = 1 << 18, MAX_TEXT = 2048;
 
-    public enum Action { FOUND, RENAME, FLAG, AMEND, CHANCELLOR, JUDGE, WITHDRAW, FORCE }
+    public enum Action { FOUND, RENAME, FLAG, AMEND, CHANCELLOR, JUDGE, WITHDRAW, FORCE,
+        /** G2: občania, strany, voľby, zákony a vláda. */
+        CITIZEN, PARTY, JOIN, LEAVE, PROGRAM, CAMPAIGN, VOTE, VOTE_HEAD, LAW, LINE, CONFIDENCE, COALITION, CALL,
+        /** Prepne medzi správou štátu a politikou. */
+        SWITCH }
 
     private GovNetwork() {
     }

@@ -33,10 +33,24 @@ public final class Voting {
             if (was.model != now.model) out.put("economy", (Math.abs(was.model.market - v.market) - Math.abs(now.model.market - v.market)) / 4);
             if (was.form != now.form) out.put("tradition", -8);
             if (was.council != now.council) out.put("council", now.council ? 12 : councillor ? -45 : -10);
+        } else if (m.kind == Motion.Kind.LAW && m.law != null) {
+            int was = m.law.order[s.law(m.law)], now = m.law.order[m.option];
+            out.put("law", (Math.abs(was - v.order) - Math.abs(now - v.order)) / 2);
+            // Kto je spokojný, nechce nič meniť.
+            out.put("mood", (50 - s.mood) / 5);
+        } else if (m.kind == Motion.Kind.CONFIDENCE) {
+            out.put("government", s.coalition.contains(v.party) ? -22 : 16);
+            out.put("mood", (50 - s.mood) / 2);
         } else if (m.person != null) {
             out.put("skill", (m.person.skill - 50) / 2);
             out.put("honesty", (m.person.honesty - 50) / 2);
             out.put("view", 10 - (Math.abs(m.person.order - v.order) + Math.abs(m.person.market - v.market)) / 5);
+        }
+        if (councillor && v.party > 0) {
+            Boolean line = m.lines.get(v.party);
+            int party = line != null ? line ? 35 : -35 : 0;
+            if (m.party > 0 && m.kind != Motion.Kind.CONFIDENCE) party += v.party == m.party ? 18 : s.coalition.contains(v.party) == s.coalition.contains(m.party) ? 8 : -12;
+            if (party != 0) out.put("party", party);
         }
         return out;
     }
@@ -75,7 +89,7 @@ public final class Voting {
             case COUNCIL -> s.council;
             case GOVERNMENT -> s.chancellor == null ? List.of() : List.of(s.chancellor);
             case PEOPLE -> people(s);
-            case HEAD -> List.of();
+            case HEAD -> s.headPerson == null ? List.of() : List.of(s.headPerson);
         };
     }
 

@@ -28,6 +28,7 @@ import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Constitution;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
+import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.State;
@@ -40,7 +41,7 @@ import sk.realms.governance.world.GovSavedData;
 import sk.realms.governance.world.GovService;
 
 /**
- * GameTesty Governance G1. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
+ * GameTesty Governance G1 a G2. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
  * svoj štát na konci odstráni. Vlastné prostredie ich drží v osobitnej dávke, lebo tabule Economy presahujú do susedných plôch.
  */
 public final class GovGameTests {
@@ -52,6 +53,10 @@ public final class GovGameTests {
         TESTS.register("gov_found_money", () -> GovGameTests::foundMoney);
         TESTS.register("gov_amend_vote", () -> GovGameTests::amendVote);
         TESTS.register("gov_foreign_player", () -> GovGameTests::foreignPlayer);
+        TESTS.register("gov_ballot_box", () -> GovGameTests::ballotBox);
+        TESTS.register("gov_campaign_money", () -> GovGameTests::campaignMoney);
+        TESTS.register("gov_election_term", () -> GovGameTests::electionTerm);
+        TESTS.register("gov_politics_cheats", () -> GovGameTests::politicsCheats);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -199,6 +204,103 @@ public final class GovGameTests {
         helper.succeed();
     }
 
+    private static GovNetwork.Request party(Action action, String name, int order, int market) {
+        GovView.Draft d = new GovView.Draft();
+        d.name = name;
+        d.color = 4;
+        d.order = order;
+        d.market = market;
+        return GovNetwork.Request.of(0, action, 0, GovNetwork.GSON.toJson(d));
+    }
+
+    private static void act(ServerPlayer p, GovMenu menu, Action action, int number, String text) { GovService.handle(p, menu, action, GovNetwork.Request.of(0, action, number, text)); }
+
+    /** Urna otvorí politiku, tlačidlo prepne na správu štátu a späť, cudzí hráč ju nezbúra. */
+    static void ballotBox(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000);
+        BlockPos box = helper.absolutePos(DESK);
+        helper.assertTrue(place(helper, p, GovContent.BALLOT_BOX.get(), DESK), "Urna sa nedá položiť");
+        GovService.openBlock(p, box, Place.BALLOT);
+        helper.assertTrue(!(p.containerMenu instanceof GovMenu), "Urna sa otvorila mimo štátu");
+        State s = state(helper, found(helper, p, box.offset(3, 0, 0), "Urnový", Form.PARLIAMENTARY_REPUBLIC));
+        GovService.openBlock(p, box, Place.BALLOT);
+        helper.assertTrue(p.containerMenu instanceof GovMenu m && m.getType() == GovContent.POLITICS.get() && s.id.equals(m.state()), "Urna neotvorila politiku");
+        ((GovMenu) p.containerMenu).handle(p, GovNetwork.Request.of(0, Action.SWITCH, 0, ""));
+        helper.assertTrue(p.containerMenu instanceof GovMenu m && m.getType() == GovContent.MENU.get(), "Prepnutie na správu štátu zlyhalo");
+        ServerPlayer other = player(helper, 0);
+        helper.assertTrue(!GovService.mayBreak(other, box) && GovService.mayBreak(p, box), "Urnu smie zbúrať cudzí hráč");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Kampaň zaplatí hráč presne raz, peniaze v ekonomike ostanú; strop a nedostatok peňazí platbu zastavia. */
+    static void campaignMoney(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 2_000);
+        GovMenu menu = found(helper, p, far(6), "Kampaňový", Form.PARLIAMENTARY_REPUBLIC);
+        State s = state(helper, menu);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        String account = EconomyService.account(p).id();
+        long all = ledger.moneySupply();
+        act(p, menu, Action.CAMPAIGN, 300, "");
+        helper.assertTrue(ledger.balance(account) == 1_000, "Kampaň bez strany vzala peniaze");
+        GovService.handle(p, menu, Action.PARTY, party(Action.PARTY, "Strana testu", 50, 50));
+        helper.assertTrue(s.ledBy(p.getUUID()) != null, "Strana nevznikla");
+        for (int bad : new int[]{0, -500, Integer.MIN_VALUE, 1_001}) act(p, menu, Action.CAMPAIGN, bad, "");
+        helper.assertTrue(ledger.balance(account) == 1_000, "Neplatná suma pohla peniazmi");
+        act(p, menu, Action.CAMPAIGN, 300, "");
+        helper.assertTrue(ledger.balance(account) == 700 && s.ledBy(p.getUUID()).campaign == 300 && ledger.moneySupply() == all, "Platba kampane nesedí");
+        s.laws.put(Law.CAMPAIGN, 1);
+        act(p, menu, Action.CAMPAIGN, 300, "");
+        helper.assertTrue(ledger.balance(account) == 700, "Strop kampane neplatí");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Celé obdobie: hlas hráča, voľby, vláda, správa pre noviny a okno bez cudzích hlasov. */
+    static void electionTerm(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000);
+        GovMenu menu = found(helper, p, far(7), "Volebný", Form.PARLIAMENTARY_REPUBLIC);
+        State s = state(helper, menu);
+        s.constitution.initiative = false; // NPC by za obdobie mohli samy prijať ten istý zákon
+        GovService.handle(p, menu, Action.PARTY, party(Action.PARTY, "Stred", 48, 52));
+        int mine = s.ledBy(p.getUUID()).id;
+        act(p, menu, Action.VOTE, mine, "");
+        helper.assertTrue(s.citizens.get(p.getUUID()).vote == mine, "Hlas sa nezapísal");
+        long day = GovService.day(server(helper));
+        for (int d = 1; d <= 29; d++) GovService.realm(server(helper)).newDay(s, 600, day + d);
+        helper.assertTrue(s.council.size() == 29 && s.chancellor != null && s.seats(mine) > 0, "Voľby neprebehli: kresiel " + s.council.size() + ", moje " + s.seats(mine));
+        act(p, menu, Action.LAW, Law.BALLOT.ordinal() * 10 + 1, "");
+        Motion m = s.motions.getLast();
+        helper.assertTrue(m.law == Law.BALLOT && m.party == mine, "Návrh zákona sa nepodal");
+        act(p, menu, Action.LINE, m.id, "yes");
+        helper.assertTrue(m.status != Motion.Status.OPEN || Boolean.TRUE.equals(m.lines.get(mine)), "Stranícka línia sa nezapísala");
+        helper.assertTrue(!EconomyService.state(server(helper)).events().recent(5, e -> e.type().equals("state_election") && "Volebný".equals(e.data().get("name"))).isEmpty(), "Správa o voľbách neprišla do Economy");
+        GovView v = GovService.view(p, menu);
+        String json = GovNetwork.GSON.toJson(v);
+        helper.assertTrue(!json.contains("\"citizens\"") && json.contains("\"poll\"") && json.length() < 200_000, "Okno dostalo hlasy hráčov alebo je priveľké: " + json.length());
+        GovView back = GovNetwork.GSON.fromJson(json, GovView.class);
+        helper.assertTrue(back.me.party == mine && back.state != null && back.state.parties.size() == s.parties.size(), "Prehľad sa po prenose zmenil");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Kto nie je občan, nič nezmení a nezmyselné čísla server neprijme. */
+    static void politicsCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(8), "Pevný", Form.PARLIAMENTARY_REPUBLIC));
+        GovMenu menu = GovMenu.of(0, Place.BALLOT, s.id, null, true);
+        int parties = s.parties.size(), motions = s.motions.size();
+        GovService.handle(other, menu, Action.PARTY, party(Action.PARTY, "Cudzia", 1, 1));
+        for (Action a : new Action[]{Action.CITIZEN, Action.JOIN, Action.LEAVE, Action.VOTE, Action.VOTE_HEAD, Action.LAW, Action.LINE, Action.CONFIDENCE, Action.COALITION, Action.CALL, Action.CAMPAIGN, Action.PROGRAM})
+            for (int n : new int[]{1, 0, -1, 99, Integer.MAX_VALUE, Integer.MIN_VALUE}) act(other, menu, a, n, "yes");
+        helper.assertTrue(!s.isCitizen(other.getUUID()) && s.parties.size() == parties && s.motions.size() == motions && s.electionDay - s.founded == s.constitution.term, "Cudzí hráč zmenil politiku");
+        for (Action a : new Action[]{Action.JOIN, Action.VOTE, Action.VOTE_HEAD, Action.LAW, Action.LINE, Action.COALITION})
+            for (int n : new int[]{-1, 99, Integer.MAX_VALUE, Integer.MIN_VALUE}) act(p, menu, a, n, "");
+        helper.assertTrue(s.citizens.get(p.getUUID()).party == 0 && s.motions.size() == motions, "Nezmyselné číslo prešlo");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
     static void saveReload(GameTestHelper helper) {
         ServerPlayer p = player(helper, 5_000);
         Constitution c = Constitution.of(Form.MERCHANT_REPUBLIC);
@@ -215,7 +317,7 @@ public final class GovGameTests {
             State r = loaded == null ? null : loaded.realm().byId(s.id);
             helper.assertTrue(r != null && r.name.equals("Prístav") && r.head.equals(p.getUUID()) && r.contains(far(5).getX(), far(5).getZ()), "Štát sa neuložil");
             helper.assertTrue(r.constitution.same(s.constitution) && r.constitution.headTitle.equals("Veľký dóža") && r.flag.code().equals(s.flag.code()), "Ústava alebo vlajka po načítaní nesedí");
-            helper.assertTrue(r.judge != null && r.judge.name.equals(s.judge.name) && r.council.size() == s.council.size() && r.motions.size() == 1 && r.motions.getFirst().person != null, "Úrady alebo návrhy po načítaní nesedia");
+            helper.assertTrue(r.judge != null && r.judge.name.equals(s.judge.name) && r.council.size() == s.council.size() && r.motions.size() == 1 && r.motions.getFirst().person != null && r.isCitizen(p.getUUID()) && r.electionDay == s.electionDay && r.laws.equals(s.laws), "Úrady alebo návrhy po načítaní nesedia");
             r.constitution.copy().clean();
         } catch (Exception e) {
             helper.fail("Načítanie zlyhalo: " + e);
