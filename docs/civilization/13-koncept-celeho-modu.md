@@ -1,9 +1,47 @@
 # Civilization – koncept celého modu a kontrola C1/C2
 
-23. 12. 2026. **NÁVRH na schválenie zakladateľom.** Nové funkcie sa neprogramujú, kým koncept nie je schválený.
+23. 12. 2026. Smer a otázky schválené zakladateľom (§0); **návrhy stavieb pre C2 čakajú na schválenie vzhľadu**, dovtedy sa nové funkcie neprogramujú.
 Vychádza zo schválených smerov v [01-design](01-design.md) a 05–10; tento dokument ich skladá do poradia míľnikov
 a dopĺňa požiadavky z Economy. Kde sa líši od [11-implementation-roadmap](11-implementation-roadmap.md), platí tento.
 Vizuálny náhľad: artefakt „Civilization – koncept modu“ (odkaz v `docs/dev/stav.md`).
+
+## 0. Rozhodnutia zakladateľa k tomuto konceptu (23. 12. 2026, 11:35)
+**Dohodnuté:**
+- Otázky 1–6: všade **A**. Radnica ako skutočná budova (založenie stolom v stane), sklad ako jedna evidencia,
+  obyvateľov moby zrania a smrť až s rodinami, mesto Economy sa stane osadou hráča, malý dom = 1 staviteľ za
+  1 herný deň. Napojenie na Economy áno hneď, ako to pôjde, ale **peniaze sa v Economy ešte dorábajú** (výpočty),
+  preto pôjde neskôr.
+- **Rodiny skôr.** Poradie míľnikov: C2 Staviteľ a prvý dom → C3 Práca a jedlo → **C4 Ľudia a rodiny** →
+  C5 Remeslá, kuriéri a priority → C6 Peniaze (Economy, keď budú hotové výpočty peňazí) → C7 Mesto a správa →
+  C8 Viac sídiel → C9 Háčiky pre ďalšie mody. Nadpisy v §4 nesú staré čísla; platí toto poradie.
+- **Vzor je MineColonies** (ako to má fungovať a vyzerať, nie kopírovanie kódu ani aktív). Platí najmä pre stavby.
+- **Štýly budov** podľa vzoru MineColonies: prepracované, ucelené sady. Náčrty troch domov v prvom náhľade
+  nestačia; pre C2 treba viac návrhov stavieb rovnakým postupom ako v Economy (skutočné snímky z hry).
+- **1000 obyvateľov** v meste nesmie zaťažiť MacBook: optimalizácia platí pre celý mod a každý míľnik.
+- C2, C3, C5, C7, C8, C9 bez ďalších pripomienok.
+
+**Čo si z MineColonies berieme (doplnené po preštudovaní):**
+- *Sada štýlu:* každá budova existuje v každom štýle, s jednotnou paletou materiálov a tvarov. Osada má predvolený
+  štýl, pri každej stavbe sa dá zmeniť. K štýlu patria aj cesty, lampy, studne, ploty, brány a mosty.
+- *Budova rastie na mieste:* tá istá parcela, vyššia úroveň = viditeľne väčšia a bohatšia stavba (prístavba, poschodie,
+  lepšie materiály). U nás úroveň pridáva lôžka a pracovné miesta podľa skutočného vybavenia, nie „1 obyvateľ za úroveň“.
+- *Vlastné stavebné bloky* sú dôvod, prečo tie stavby vyzerajú dobre (v MineColonies Domum Ornamentum): šindeľ
+  s hrebeňom a nárožím, hrazdenie vo viacerých vzoroch, stĺpy, okná, dvere, zábradlia a svetlá v materiáli stavby.
+  REALMS dostane vlastnú stavebnicu týchto blokov (vlastné modely a textúry), spoločnú pre všetky mody.
+- *Náhľad stavby* vo svete pred potvrdením, otočenie a zrkadlenie, zoznam materiálu u staviteľa.
+- *Obyvatelia:* zručnosti rastú prácou a školou, deti dedia časť schopností rodičov, spokojnosť z jedla, bývania
+  a bezpečia.
+- *Čo meníme* (ostáva z 01-design): bývanie podľa lôžok, stavebné čaty, jeden sklad s evidenciou, kuriéri priamo
+  v sklade, postava sa nikdy natrvalo nezasekne, menej povinných budov.
+
+**Rozmanitosť obyvateľov a rodiny:** vzhľad (vrátane farby pleti), meno, vek a povaha sú v dátach od C1 a nemajú
+vplyv na schopnosti. Od C2 sa do domu sťahuje domácnosť spolu. Páry (aj rovnakopohlavné), deti, starnutie a smrť
+prídu v C4. Fantasy druhy až vo World.
+
+**1000 obyvateľov – ako:** denná dávka nad dátami je pre 1000 záznamov lacná. Drahé sú postavy vo svete, preto:
+najviac 60 postáv naraz okolo hráča (nastaviteľné), vzdialenejšie postavy chodia po sieti ciest bez hľadania cesty,
+mimo dohľadu neexistujú. Domy a pracoviská sa počítajú po budovách, nie po ľuďoch. Od C3 má každý míľnik záťažový
+test s 1000 obyvateľmi a číslo sa zapíše do `docs/dev/stav.md`. Kým to nie je zmerané na MacBooku, je to cieľ, nie fakt.
 
 ## 1. Kontrola C1 a rozrobeného C2 (23. 12.)
 
@@ -175,7 +213,7 @@ a kriedová tabuľa. Krčma: sud a drevená tabuľa s lístkami. Statok a les: z
 kamenný rám s banským kladivom. Karta obyvateľa: list s portrétom. Voľby sú vždy viditeľné a klikateľné.
 
 ## 7. Vo veľkom
-Cieľ: 300 obyvateľov a 150 domov v jednom meste na MacBooku Air M4 plynulo, 500 obyvateľov vo viacerých sídlach.
+Cieľ: 1000 obyvateľov v jednom meste na MacBooku Air M4 plynulo (§0).
 Telá len pri hráčovi. Zoznamy so stránkami, hľadaním a filtrom. Mapa so zhlukmi. Každý míľnik má záťažový test
 s číslom, ktoré sa zapíše do `docs/dev/stav.md`.
 
