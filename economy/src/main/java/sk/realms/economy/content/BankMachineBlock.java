@@ -32,7 +32,7 @@ import sk.realms.economy.menu.BankMenu;
  */
 public class BankMachineBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<BankMachineBlock> BRANCH_CODEC = simpleCodec(p -> new BankMachineBlock(BankMenu.Mode.BRANCH, p));
-    private static final VoxelShape BRANCH_SHAPE = Block.box(0, 0, 0, 16, 15, 16);
+    private static final VoxelShape BRANCH_SHAPE = Block.box(0, 0, 0, 16, 18, 16);
 
     private final BankMenu.Mode mode;
 

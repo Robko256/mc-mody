@@ -41,6 +41,7 @@ public final class EconomyClient {
             sk.realms.economy.content.CapitalContent.MENU.values().forEach(m -> event.register(m.get(), CapitalScreen::create));
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, VenueOutline::extract);
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }

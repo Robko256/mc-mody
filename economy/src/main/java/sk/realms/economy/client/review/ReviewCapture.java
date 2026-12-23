@@ -139,6 +139,14 @@ public final class ReviewCapture {
             cbScript();
             return;
         }
+        if (scene.equals("stavby")) {
+            siteScript();
+            return;
+        }
+        if (scene.equals("podniky") || scene.equals("podnikyloop")) {
+            venueScript(scene.equals("podnikyloop"));
+            return;
+        }
         if (scene.equals("cbworld")) {
             cbWorldScript();
             return;
@@ -400,6 +408,231 @@ public final class ReviewCapture {
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Návrhy stavieb pre podniky hráča (tools/art/podniky). Súbor run-review/podniky/queue = názvy stavieb po riadkoch; každá má priečinok
+     * s building.txt a prototypovým resource packom. Scéna „podnikyloop“ potom čaká na ďalší súbor queue (obsah „stop“ hru ukončí).
+     */
+    private void venueScript(boolean loop) {
+        cbWindow();
+        command("gamemode spectator @a", "forceload add -48 -48 47 63");
+        waitTicks(20);
+        venueQueue(loop);
+    }
+
+    private void venueQueue(boolean loop) {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("podniky");
+        Path queue = dir.resolve("queue");
+        steps.add(mc -> {
+            if (!Files.isRegularFile(queue)) {
+                stepTicks = 0;
+                return false;
+            }
+            List<String> names;
+            try {
+                names = Files.readAllLines(queue);
+                Files.delete(queue);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            if (names.contains("stop")) {
+                finish();
+                return true;
+            }
+            for (String name : names) if (!name.isBlank()) venue(dir.resolve(name), name);
+            steps.add(c -> {
+                if (pendingWrites > 0) return false;
+                writeIndex(null);
+                try {
+                    Files.writeString(dir.resolve("done"), String.join("\n", names));
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                return true;
+            });
+            if (loop) venueQueue(true);
+            else finish();
+            return true;
+        });
+    }
+
+    private void venue(Path dir, String name) {
+        client("resource pack " + name, mc -> {
+            Path pack = mc.gameDirectory.toPath().resolve("resourcepacks/podnik");
+            try {
+                if (Files.exists(pack)) org.apache.commons.io.FileUtils.deleteDirectory(pack.toFile());
+                org.apache.commons.io.FileUtils.copyDirectory(dir.resolve("pack").toFile(), pack.toFile());
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            mc.getResourcePackRepository().reload();
+            mc.getResourcePackRepository().addPack("file/podnik");
+            mc.reloadResourcePacks();
+        });
+        waitTicks(5);
+        until("resource pack", mc -> mc.getOverlay() == null);
+        server(srv -> venuePlace(srv.overworld(), dir.resolve("building.txt")));
+        waitTicks(50);
+        // Prvá aktualizácia susedov po výmene stavby prepíše časť múrikov s modelmi, preto ich položí ešte raz.
+        server(srv -> venueWalls(srv.overworld(), dir.resolve("building.txt")));
+        waitTicks(20);
+        try {
+            for (String l : Files.readAllLines(dir.resolve("building.txt"))) {
+                if (!l.startsWith("VIEW ")) continue;
+                String[] v = l.substring(5).split("\\|");
+                client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+                command("time set " + v[8], "tp @a " + v[2] + " " + (Double.parseDouble(v[3]) - 60) + " " + v[4] + " " + v[5] + " " + v[6]);
+                waitTicks(30);
+                shot("podniky/" + name + "/" + v[0], v[1], "world", "realms_economy:venue_" + name, null);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void venueWalls(net.minecraft.server.level.ServerLevel level, Path file) {
+        int fixed = 0;
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String[] p = line.split(" ", 4);
+                if (p.length < 4 || !p[3].contains("_wall[")) continue;
+                BlockPos pos = new BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 60, Integer.parseInt(p[2]));
+                var want = net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, p[3], true).blockState();
+                if (level.getBlockState(pos) == want) continue;
+                level.setBlock(pos, want, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                fixed++;
+            }
+        } catch (IOException | com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        RealmsEconomy.LOGGER.info("[review] opravené múriky: {}", fixed);
+    }
+
+    /** Vyčistí stavenisko a položí bloky bez susedských aktualizácií; tvary schodov, plotov a tabúľ sa dopočítajú na konci. */
+    private static void venuePlace(net.minecraft.server.level.ServerLevel level, Path file) {
+        int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.LinkedHashMap<>();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        for (int x = -48; x < 48; x++) for (int z = -48; z < 64; z++) for (int y = -4; y < 100; y++)
+            plan.put(new BlockPos(x, y - 60, z), y >= 0 ? air : y == -1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
+        List<BlockPos> shaped = new ArrayList<>();
+        List<String> summons = new ArrayList<>();
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String[] p = line.split(" ", 4);
+                if (p[0].equals("ENT")) {
+                    String[] e = line.split(" ", 6);
+                    summons.add("summon " + e[4] + " " + e[1] + " " + (Double.parseDouble(e[2]) - 60) + " " + e[3] + " " + e[5]);
+                } else if (!p[0].equals("VIEW") && !line.isBlank()) {
+                    BlockPos pos = new BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 60, Integer.parseInt(p[2]));
+                    plan.put(pos, net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, p[3], true).blockState());
+                    if (p[3].contains("_stairs") || p[3].contains("_fence") || p[3].contains("_pane") || p[3].contains("_bars") || p[3].contains("deepslate_tile_wall") || p[3].contains("quartz_wall")) shaped.add(pos);
+                }
+            }
+        } catch (IOException | com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        MinecraftServer srv = level.getServer();
+        srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "kill @e[type=!minecraft:player]");
+        plan.forEach((pos, state) -> {
+            if (level.getBlockState(pos) != state) level.setBlock(pos, state, flags);
+        });
+        for (BlockPos pos : shaped) level.setBlock(pos, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), flags);
+        for (String s : summons) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), s);
+    }
+
+    /**
+     * Stavby podnikov tak, ako ich postaví hra: plány z modu, tabuľa s menom, zamestnanci. Pohľady berie z run-review/podniky/&lt;stavba&gt;/building.txt,
+     * súbor queue obmedzí zoznam (riadok „*gui“ pridá otočenú stavbu, obrys pozemku a výber v registri firiem).
+     */
+    private void siteScript() {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("podniky");
+        BlockPos o = new BlockPos(0, -60, 0);
+        cbWindow();
+        command("gamemode spectator @a", "forceload add -48 -48 47 63");
+        waitTicks(40);
+        try {
+            List<String> names = Files.readAllLines(dir.resolve("queue"));
+            for (String name : names) {
+                if (name.isBlank() || name.startsWith("*")) continue;
+                siteBuild(name, o, Direction.SOUTH);
+                for (String l : Files.readAllLines(dir.resolve(name).resolve("building.txt"))) if (l.startsWith("VIEW ")) siteView(name, l.substring(5).split("\\|"), o, Direction.SOUTH, "");
+            }
+            if (names.contains("*gui")) {
+                siteBuild("banka7", o, Direction.EAST);
+                for (String l : Files.readAllLines(dir.resolve("banka7/building.txt"))) if (l.startsWith("VIEW ext|")) siteView("banka7", l.substring(5).split("\\|"), o, Direction.EAST, "_otocena");
+                siteGui();
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        finish();
+    }
+
+    private void siteBuild(String venue, BlockPos o, Direction facing) {
+        server(srv -> {
+            var d = sk.realms.economy.world.VenueData.get(srv);
+            for (var s : List.copyOf(d.of(""))) sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), s);
+            String name = venue.startsWith("banka") ? "Zlatý dukát" : venue.startsWith("poistovna") ? "Istota" : venue.startsWith("burza") ? "Mestská burza" : "Horizont";
+            sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), venue, "", name, "", o, facing);
+        });
+        waitTicks(70);
+    }
+
+    private void siteView(String venue, String[] v, BlockPos o, Direction facing, String suffix) {
+        client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+        Vec3 at = sk.realms.economy.world.VenuePlan.point(o, facing, new Vec3(Double.parseDouble(v[2]), Double.parseDouble(v[3]), Double.parseDouble(v[4])));
+        command("time set " + v[8], "tp @a " + at.x + " " + at.y + " " + at.z + " " + net.minecraft.util.Mth.wrapDegrees(Double.parseDouble(v[5]) + facing.toYRot()) + " " + v[6]);
+        waitTicks(30);
+        shot("podniky/" + venue + "/" + v[0] + suffix, v[1], "world", "realms_economy:venue_" + venue, null);
+    }
+
+    /** Výber stavby v registri firiem pre tri druhy podnikov a obrys na pozemku. */
+    private void siteGui() {
+        BlockPos desk = new BlockPos(-40, -60, 40);
+        Identifier id = sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId();
+        command("gamemode creative @a", "setblock -40 -60 40 " + id + "[facing=south]", "setblock -40 -59 40 " + id + "[facing=south,half=upper]");
+        client("zorný uhol", c -> {
+            c.options.fov().set(70);
+            c.options.hideGui = false;
+        });
+        String[][] firms = {{"Zlatý dukát", "BANK", "3"}, {"Istota", "INSURANCE", "3"}, {"Horizont", "INVESTMENT_COMPANY", "4"}};
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var state = EconomyService.state(srv);
+            String account = EconomyService.account(p).id();
+            for (int i = 0; i < firms.length; i++) {
+                state.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, account, 2_000_000, "", "", 0, 0);
+                var r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest(firms[i][0], sk.realms.economy.core.company.CompanyType.valueOf(firms[i][1]),
+                        sk.realms.economy.core.company.LegalForm.JOINT_STOCK, sk.realms.economy.core.company.OwnerKind.PLAYER, p.getUUID().toString(), account, 1_800_000, "city", "city", "review-" + i), 0, 0);
+                if (!r.ok()) throw new IllegalStateException("Firma " + firms[i][0] + ": " + r.refusal());
+            }
+        });
+        for (int i = 0; i < firms.length; i++) {
+            int row = i;
+            open(desk, "register firiem", sk.realms.economy.client.CompanyScreen.class);
+            companyClient(s -> s.select(row));
+            companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.VENUE));
+            companyClient(s -> s.chooseVenue(Integer.parseInt(firms[row][2])));
+            guiShot("company_registry", "venue_" + firms[i][1].toLowerCase(java.util.Locale.ROOT), "Výber budovy – " + firms[i][0], null, "Hráč klikne na záložku „Budova“");
+            client("zavrieť", mc -> mc.setScreen(null));
+        }
+        server(srv -> {
+            for (var s : List.copyOf(sk.realms.economy.world.VenueData.get(srv).of(""))) sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), s);
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            ItemStack plan = sk.realms.economy.content.VenueContent.PLAN.get().getDefaultInstance();
+            plan.set(sk.realms.economy.content.VenueContent.ORDER.get(), new sk.realms.economy.content.VenueOrder("", "Zlatý dukát", "banka7", java.util.Optional.of(new BlockPos(0, -60, 10)), Direction.SOUTH));
+            p.getInventory().clearContent();
+            p.getInventory().setSelectedSlot(0);
+            p.getInventory().setItem(0, plan);
+        });
+        command("tp @a 16 -55 34 155 8");
+        waitTicks(60);
+        shot("podniky/obrys/ok", "Zelený obrys: tu sa dá stavať", "world", "realms_economy:venue_plan", null);
+        command("setblock 3 -60 3 minecraft:crafting_table");
+        waitTicks(50);
+        shot("podniky/obrys/zle", "Červený obrys: na pozemku niečo stojí", "world", "realms_economy:venue_plan", null);
     }
 
     /**

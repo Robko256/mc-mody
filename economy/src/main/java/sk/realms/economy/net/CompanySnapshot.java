@@ -29,10 +29,10 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
     public record Employee(String id, String name, boolean npc, int headcount, long wage) {
     }
 
-    /** Karta vybranej firmy. {@code last} je null, kým neprebehlo prvé obdobie. */
+    /** Karta vybranej firmy. {@code last} je null, kým neprebehlo prvé obdobie; {@code buildings} = stavby podniku, ktoré firme stoja. */
     public record Detail(String id, String name, int type, int form, int license, int status, long capital, long balance,
                          int terminals, long foundedDay, CompanyReport current, CompanyReport last, List<Employee> employees,
-                         List<Line> statement) {
+                         List<Line> statement, int buildings) {
     }
 
     /** Poradie čísel v {@link #rules}: min. imanie živnosť, 1-os., s.r.o., a.s., ľahká, plná; poplatok register, ľahká, plná; investičná spoločnosť imanie, licencia; poisťovňa imanie, licencia. */
@@ -144,6 +144,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
                 buf.writeVarInt(l.type);
                 buf.writeLong(l.net);
             }
+            buf.writeVarInt(d.buildings);
         }
         buf.writeUtf(s.messageKey, 128);
         buf.writeLong(s.messageAmount);
@@ -193,7 +194,7 @@ public record CompanySnapshot(int containerId, long day, long playerBalance, Lis
             int lines = Math.min(buf.readVarInt(), MAX_LINES);
             List<Line> statement = new ArrayList<>(lines);
             for (int i = 0; i < lines; i++) statement.add(new Line(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
-            detail = new Detail(id, name, type, form, license, status, capital, bal, terminals, founded, current, last, employees, statement);
+            detail = new Detail(id, name, type, form, license, status, capital, bal, terminals, founded, current, last, employees, statement, buf.readVarInt());
         }
         return new CompanySnapshot(containerId, day, balance, rules, banks, terminalFee, companies, register, detail,
                 buf.readUtf(128), buf.readLong(), buf.readVarInt(), buf.readBoolean());

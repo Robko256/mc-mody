@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/lime_shade","particle":"realms_economy:block/biz/lime_shade"},"elements":[{"from":[0,8.0,0],"to":[1.75,11.0,1.75],"faces":{"down":{"uv":[0,14.25,1.75,16.0],"texture":"#t0"},"east":{"uv":[14.25,5.0,16.0,8.0],"texture":"#t0"},"south":{"uv":[0,5.0,1.75,8.0],"texture":"#t0"},"up":{"uv":[0,0,1.75,1.75],"texture":"#t0"}}}]}

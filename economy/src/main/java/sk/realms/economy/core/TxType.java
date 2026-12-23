@@ -119,7 +119,9 @@ public enum TxType {
     /** Audit účtov firmy. */
     AUDIT_FEE,
     /** Úplatok; v knihe ostane navždy. */
-    BRIBE;
+    BRIBE,
+    /** Stavba budovy podniku: firma → mesto (stavbári a materiál). Je to majetok, nie náklad dňa. */
+    CONSTRUCTION;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

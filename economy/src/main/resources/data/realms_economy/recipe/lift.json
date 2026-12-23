@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "P": "minecraft:piston",
+    "S": "minecraft:smooth_stone"
+  },
+  "pattern": [
+    "CSC",
+    "RPR",
+    "CSC"
+  ],
+  "result": {
+    "id": "realms_economy:lift",
+    "count": 2
+  }
+}

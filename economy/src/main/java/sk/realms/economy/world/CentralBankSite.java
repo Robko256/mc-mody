@@ -167,7 +167,7 @@ public final class CentralBankSite {
         return true;
     }
 
-    private static boolean built(BlockState s) {
+    static boolean built(BlockState s) {
         return s.hasBlockEntity() && !s.is(Blocks.BEE_NEST) || s.is(BlockTags.PLANKS) || s.is(BlockTags.WOOL) || s.is(BlockTags.DOORS) || s.is(BlockTags.STAIRS) || s.is(BlockTags.SLABS)
                 || s.is(BlockTags.FENCES) || s.is(BlockTags.WALLS) || s.is(BlockTags.CROPS) || s.is(BlockTags.STONE_BRICKS) || s.is(BlockTags.RAILS) || s.is(BlockTags.WOOL_CARPETS)
                 || s.is(Blocks.COBBLESTONE) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.FARMLAND) || s.is(Blocks.TORCH) || s.is(Blocks.WALL_TORCH) || s.is(Blocks.LADDER)
@@ -198,7 +198,7 @@ public final class CentralBankSite {
         d.setDirty();
     }
 
-    private static void place(ServerLevel level, BlockPos p, BlockState s) {
+    static void place(ServerLevel level, BlockPos p, BlockState s) {
         if (level.getBlockState(p) != s) level.setBlock(p, s, FLAGS);
     }
 
@@ -243,7 +243,7 @@ public final class CentralBankSite {
         place(level, q.setY(to), out <= 0 ? Blocks.GRASS_BLOCK.defaultBlockState() : cover);
     }
 
-    private static boolean solid(BlockState s) {
+    static boolean solid(BlockState s) {
         return !s.isAir() && s.getFluidState().isEmpty() && !s.canBeReplaced() && !s.is(BlockTags.LEAVES) && !s.is(BlockTags.LOGS) && !s.is(BlockTags.FLOWERS) && s.blocksMotion();
     }
 
