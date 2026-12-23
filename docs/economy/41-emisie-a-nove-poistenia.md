@@ -49,6 +49,18 @@ Otázky na zakladateľa:
 2. Má byť poistenie k úveru povinné, alebo zľava na úroku pre poistených?
 3. Kto oceňuje riziko: hráč ručne (ako dnes prirážky), alebo poistný matematik NPC za mzdu?
 
+### 3.1 Rozhodnuté a naprogramované (23.12. 22:15)
+
+Zakladateľ výber nechal na Claudovi („urob jak treba“). Zvolené koncepty A a B a investovanie rezerv; hodnoty zvolil Claude. Bez nových obrazoviek, všetko v `finance/InsuranceBook`.
+
+- **A. Poistenie k úveru:** poistná suma domácnosti = dom + jej priemerný úver (dnes asi 24 + 20 tis. €). Keď majú domácnosti hypotéky, záujem o poistku je dvojnásobný (120 namiesto 60 pri bežnej cene).
+- **B. Poistenie firiem:** poisťovňa poisťuje majetok firiem NPC (6 000 € na zamestnanca) v rovnakom podiele, aký má medzi domácnosťami. Firmy platia poistné a pri škode dostanú plnenie.
+- **Rezervy:** 60 % peňazí poisťovne nesie každých 7 dní výnos dlhopisového fondu mesta (aj stratu), vyrovnáva sa s účtom burzy.
+- **Kapitál:** poisťovňa smie poistiť 40-násobok imania (2,5 % poistných súm, asi dvojročné očakávané škody).
+- Otázky 2 a 3: poistka k úveru nie je povinná pravidlom banky, je to vyšší záujem; riziko oceňuje majiteľ prirážkami ako doteraz.
+
+Výsledok (4 seedy × 6 rokov): zisk po rokoch približne 7–16, 8–38, 53–60, 53–92, 140–180, 145–177 tis. €; poisťovňa rastie, kým nepoistí celé mesto (200 domácností). Neoverené: vplyv veľkej poisťovne na mzdy a úspory (simulácie mesta bežia bez poisťovne hráča). Koncepty C, D, E ostávajú návrhom.
+
 ## 4. Postup
 1. Emisie dlhopisov + sporenie zo mzdy (jeden míľnik, mení ukladané dáta a jednu obrazovku investičnej spoločnosti).
 2. Po rozhodnutí zakladateľa nové poistenia (samostatný míľnik).
