@@ -13,6 +13,7 @@ Vizuálny náhľad: artefakt „Podsvetie REALMS“.
 - **Zamestnanci sú nútení**: hra má ukázať, aký krutý vie svet byť.
 - **Tanec s poriadnymi animáciami** cez existujúci animačný mod, nie strnulé pohyby.
 - **Výroba látok je plnohodnotná herná mechanika** (nie návod), §7a. Podniky podsvetia vrátane nevestinca **môže hráč vlastniť**; prídu spolu s ostatnými podnikmi Civilization, §4a (23. 12., 12:50).
+- **Kliniky dostanú novú funkciu: odvykačku, trvá tri herné dni** (§8a). So zvyškom konceptu zakladateľ súhlasí (23. 12., 13:08).
 - Odpovede na otázky: **1A 2A 3A 4C 5A** (§13).
 - Mod sa verejne vydať neplánuje. Ak sa to zmení, obsah sa upraví.
 
@@ -191,7 +192,7 @@ Všetko je vymyslené: rastliny, stroje aj postup. Každá látka sa hrá **inak
 | 60–85 % | dlhy, nebankovka, hádky doma | slabosť a hlad, kým si nedá alebo neprečká |
 | nad 85 % | stratí prácu, kradne zo skladu, hrozí strecha nad hlavou | to isté silnejšie, NPC s ním nechcú obchodovať |
 
-**Cesta von:** ošetrovňa (3 dni liečby), rodina a práca zrýchlia návrat, recidíva je možná. Trvalý trest hráč nikdy nemá.
+**Cesta von:** odvykačka na klinike (§8a). Recidíva je možná, rodina a práca jej riziko znižujú. Trvalý trest hráč nikdy nemá.
 **Mesto:** podiel závislých v % znižuje výkon práce a spokojnosť, pribúda krádeží a zadlžených domácností. Majiteľ domu to vidí na svojich stálych hosťoch: najlepší zákazník raz nepríde.
 
 **Pozornosť stráže** sa neukazuje číslom, len znakmi: strážnik postáva oproti, stály hosť prestal chodiť, výčapník si pýta voľno.
@@ -201,6 +202,15 @@ Všetko je vymyslené: rastliny, stroje aj postup. Každá látka sa hrá **inak
 **Vojny gangov** (rozhodnuté 4C) majú štyri stupne: napätie → výpalné a rozbité sály → otvorená vojna → mier alebo nástupca. Vo vojne umierajú členovia gangov, vyhadzovači a strážnici, môže zahynúť aj dospelý okoloidúci. Deti sa bojov nezúčastňujú a nie sú ich cieľom. Mŕtvy má meno, pohreb a rodinu, ktorá si to pamätá; po vodcovi nastúpi dedič. Mesto vidí prázdne ulice a pokles tržieb všade. Vojna má strop mŕtvych podľa veľkosti osady, aby ju nevyľudnila, a končí mierom v pivnici, zásahom stráže alebo vyčerpaním. Bloky hráča neničí.
 
 **Súperi (NPC):** *Tichá Magda* vedie druhý dom a obchoduje s tajomstvami, *bratia Kolárovci* vyberajú výpalné a pašujú, *Havran* dodáva látky. Štvrte si delia podľa vplyvu v %. Dá sa s nimi spojiť, podplatiť ich, udať alebo vytlačiť lepším podnikom.
+
+### 8a. Odvykačka na klinike
+**Dohodnuté:** odvykačka je funkcia kliniky a trvá **tri herné dni** (60 minút hry). Podrobnosti sú návrh:
+- **Kde:** mestská ošetrovňa (Civilization) aj súkromná klinika (podnik, ktorý môže hráč vlastniť). Potrebuje **lôžko odvykania** a liečiteľa; počet lôžok je počet miest, ostatní čakajú v poradí.
+- **Obyvateľ:** tri dni leží, nepracuje. 1. deň najhorší (triaška, chce odísť), 2. deň slabosť, 3. deň sa zotavuje. Po treťom dni je návyk 0 %. Kto odíde skôr, vráti sa s časťou návyku.
+- **Hráč** nie je zavretý: každý z troch dní príde na kliniku po odvar a medzitým nesmie nič užiť. Keď deň vynechá alebo si dá dávku, začína odznova.
+- **Kto platí:** pacient, rodina, mesto alebo zamestnávateľ. Dlh sa pri nástupe zastaví, neodpustí.
+- **Potom:** 7 dní zvýšené riziko návratu. Znižuje ho rodina, práca a bývanie, zvyšuje priekupník v štvrti.
+- **Ako podnik:** klinika zarába na lôžkach a jej meno rastie podľa toho, koľko ľudí ostane čistých. Kto vlastní kliniku aj dielňu látok, zarába na oboch stranách; audítor aj noviny to vedia spojiť.
 
 ## 9. Napojenie na mody
 | Mod | Čo dodá | Čo dostane |
@@ -226,9 +236,9 @@ Kým Governance nie je, zákon určuje hráč v radnici troma prepínačmi (neve
 |---|---|---|---|
 | **P1 Alkohol** | tri nápoje, sud, podnapitosť; pivovar, pálenica a vinárstvo ako podniky | s C3 (krčma) | krčma ho potrebuje tak či tak |
 | **P2 Nevestinec a tajomstvá** | palác, tanec, nútení ľudia, tajomstvá, vydieranie, udalosti v pivnici | po C6 (peniaze) | potrebuje dospelých s povahou (C4) a skutočné dlhy a firmy |
-| **P3 Látky a zákon** | výroba látok (§7a), dielňa, sieť, pašeráci a ochrana (§4a), návyk, liečba, razie, korupcia stráže, vojny gangov | s C7 (mesto, stráže) | bez stráží a ošetrovne by látky nemali následky |
+| **P3 Látky a zákon** | výroba látok (§7a), dielňa, sieť, pašeráci a ochrana (§4a), návyk, liečba, razie, korupcia stráže, vojny gangov | s C7 (mesto, stráže) | bez stráží a kliniky by látky nemali následky |
 
-**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · každý nútený sa dá oslobodiť a nútený dom za 60 dní nezarobí viac než platený · vojna neprekročí strop mŕtvych a nezasiahne dieťa · výbuch v dielni nezničí susedný blok · zo surovín nevznikne viac kusov, než dovolí riedenie, ani po uložení uprostred várky · zakázaný podnik bez krytia nevloží peniaze do banky bez stopy · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
+**Testy:** dieťa sa nedá zamestnať ani obslúžiť (aj cez API) · tajomstvo nevznikne bez skutočnej udalosti · vydieranie 30 dní po sebe nezarobí viac než poctivý dom · druhá kasa vždy zanechá stopu a súčet v knihe sedí · každý nútený sa dá oslobodiť a nútený dom za 60 dní nezarobí viac než platený · vojna neprekročí strop mŕtvych a nezasiahne dieťa · výbuch v dielni nezničí susedný blok · zo surovín nevznikne viac kusov, než dovolí riedenie, ani po uložení uprostred várky · zakázaný podnik bez krytia nevloží peniaze do banky bez stopy · odvykačka trvá presne tri herné dni aj po uložení a pri neprítomnosti hráča · návyk sa dá vždy vyliečiť · razia nikdy nezoberie nesúvisiaci predmet ani blok · 1000 obyvateľov a 5 domov v dennej dávke.
 
 ## 12. Riziká a riešenie
 - **Málo tajomstiev v malej osade.** Dom preto láka aj hostí zvonka: kupcov, magnátov, posádky vozov.
