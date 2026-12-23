@@ -51,6 +51,14 @@ public final class GovView {
     /** Hráč rozhoduje o štátnych výdavkoch, má prístup k pokladnici. */
     public boolean spends, keys;
     public long probeCost, probeWait;
+    /** Svet: krajiny, vlastný spolok, akcie, fondy a dlhopisy štátu. */
+    public List<Land> lands = new ArrayList<>();
+    public sk.realms.governance.core.@Nullable League league;
+    public List<Share> shares = new ArrayList<>();
+    public List<Trust> trusts = new ArrayList<>();
+    public List<Bond> bonds = new ArrayList<>();
+    /** Koľko dní štát nesmie znárodňovať. */
+    public long seizeWait;
     public String message = "";
     public boolean ok;
 
@@ -67,6 +75,24 @@ public final class GovView {
 
     /** Korupčný prípad. Cudzí hráč nedostane sumy ani dôkazy skôr, než sa vec dostane na súd. */
     public record Case(int id, Deal.Kind kind, Deal.Status status, String by, String with, long amount, long gain, long day, int evidence, int days, int covers, boolean mine, long cover, long confess) {
+    }
+
+    /** Krajina očami nášho štátu; {@code wants} = dôvody a body pre každú zmluvu, {@code joins} pre náš spolok. {@code ends} = dni do konca vypovedanej zmluvy, −1 = bez výpovede. */
+    public record Land(String key, String name, boolean nation, sk.realms.governance.core.Form form, String ruler, String flag, int people, int relation, Map<String, Integer> why,
+                       int dutyOut, int dutyIn, boolean closed, String league, Map<String, Pact> pacts, Map<String, Integer> joins) {
+    }
+
+    public record Pact(boolean active, boolean offered, int ends, Map<String, Integer> wants) {
+    }
+
+    /** Firma na burze: cena akcie v centoch, akcie štátu a voľné na trhu, cena všetkých cudzích akcií v €. */
+    public record Share(String id, String name, boolean npc, long price, long own, long free, long rest, long dividend) {
+    }
+
+    public record Trust(String id, String type, long value, long growth) {
+    }
+
+    public record Bond(long left, int rate, long due, int status) {
     }
 
     /** Návrh od hráča: pri založení celý, pri zmene ústavy alebo vlajky len jeho časť. */

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"realms_governance:block/globe"},"facing=east":{"model":"realms_governance:block/globe","y":90},"facing=south":{"model":"realms_governance:block/globe","y":180},"facing=west":{"model":"realms_governance:block/globe","y":270}}}

@@ -77,6 +77,9 @@ public final class CapitalService {
         FinanceService.dirty(server);
     }
 
+    /** Iný modul zmenil majetok cez pravidlá Economy (akcie, fondy, dlhopisy). */
+    public static void changed(MinecraftServer server) { dirty(server); }
+
     // ---------------------------------------------------------------- denná dávka
 
     static void wire(MinecraftServer server) {

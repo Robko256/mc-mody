@@ -17,11 +17,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #CITY} – úradná listina s modrým rámom a zlatou pečaťou (Ekonomika mesta),</li>
  *   <li>{@link #STATE} – trónna sieň: karmínový záves so zlatými strapcami a korunou (Governance),</li>
  *   <li>{@link #COURT} – súdna sieň: zelený mramor, stĺpy a váhy (Governance),</li>
+ *   <li>{@link #WORLD} – mapová sieň: modré steny s poludníkmi, glóbusy a zástavy (Governance).</li>
  *   <li>{@link #SHADOW} – nočná kancelária: tmavé obloženie, žalúzie a zelená lampa (Governance).</li>
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -44,6 +45,7 @@ public enum Skin {
             case STATE -> 0xFFF6ECD6;
             case COURT -> 0xFFEFF0E6;
             case SHADOW -> 0xFFEFE7D3;
+            case WORLD -> 0xFFF1EBD6;
             default -> Ui.PAGE;
         };
     }
@@ -77,6 +79,7 @@ public enum Skin {
             case STATE -> plate(g, x, y, x1, y1, 0xFF7E1F2B, 0xFF3A0C14, Ui.BRASS, 0xFF7E1F2B);
             case COURT -> plate(g, x, y, x1, y1, 0xFF2F4F45, 0xFF14251F, Ui.BRASS_DARK, 0xFF2F4F45);
             case SHADOW -> plate(g, x, y, x1, y1, 0xFF2A2F3A, 0xFF10131A, Ui.BRASS_DARK, 0xFF2A2F3A);
+            case WORLD -> plate(g, x, y, x1, y1, 0xFF1F4E5F, 0xFF0D2731, Ui.BRASS, 0xFF1F4E5F);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
     }
@@ -620,6 +623,45 @@ public enum Skin {
                 }
                 g.fill(mx - 5, top - 14, mx + 5, top - 12, Ui.BRASS);
             }
+            case WORLD -> {
+                // Mapová sieň: modrá stena so sieťou poludníkov, po stranách glóbusy na stojanoch, hore rozvinutá mapa medzi zástavami.
+                block(g, x - 24, top - 8, x1 + 24, y1 + 10, 0xFF17394A);
+                for (int k = 0; k < 12; k++) {
+                    int ly = top + 8 + k * 20;
+                    if (ly < y1) for (int side : new int[]{x - 23, x1 + 1}) g.fill(side, ly, side + 22, ly + 1, 0xFF2B5F73);
+                }
+                for (int side : new int[]{x - 12, x1 + 12}) g.fill(side, top - 6, side + 1, y1 + 8, 0xFF2B5F73);
+                g.fill(x - 24, top - 10, x1 + 24, top - 7, Ui.BRASS_DARK);
+                g.fill(x - 24, top - 10, x1 + 24, top - 9, Ui.BRASS_LIGHT);
+                for (int cx : new int[]{x - 12, x1 + 12}) {
+                    int cy = y1 - 40;
+                    for (int dy = -9; dy <= 9; dy++) {
+                        int w = (int) Math.sqrt(81 - dy * dy);
+                        g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, 0xFF3F86A0);
+                        if (dy > -7 && dy < 4) g.fill(cx - w / 2 - 1, cy + dy, cx + (dy % 3 == 0 ? 3 : 1), cy + dy + 1, 0xFF7C9A4A);
+                        if (dy > 0 && dy < 8) g.fill(cx + 2, cy + dy, cx + 2 + w / 2, cy + dy + 1, 0xFFB99A55);
+                    }
+                    g.fill(cx - 10, cy - 1, cx + 11, cy, Ui.BRASS_LIGHT);
+                    g.fill(cx - 1, cy + 9, cx + 2, cy + 30, Ui.BRASS_DARK);
+                    g.fill(cx - 8, cy + 30, cx + 9, cy + 33, Ui.BRASS);
+                }
+                int mx = (x + x1) / 2;
+                g.fill(mx - 46, top - 32, mx + 46, top - 10, 0xFF6E5A38);
+                g.fill(mx - 45, top - 31, mx + 45, top - 11, 0xFFE8D9AE);
+                for (int k = 0; k < 40; k++) {
+                    int land = (int) (5 + 4 * Math.sin(k / 3.0) + 2 * Math.sin(k * 1.3));
+                    g.fill(mx - 40 + k * 2, top - 12 - land, mx - 38 + k * 2, top - 12, k < 24 ? 0xFF8FA65E : 0xFF6FA0AE);
+                }
+                g.fill(mx - 49, top - 34, mx - 45, top - 8, Ui.BRASS_DARK);
+                g.fill(mx + 45, top - 34, mx + 49, top - 8, Ui.BRASS_DARK);
+                int[] flags = {0xFFA8322E, 0xFF2E5E8C, 0xFF3F7A4A, 0xFFD9A92B};
+                for (int k = 0; k < 4; k++) {
+                    int px = mx + (k < 2 ? -110 + k * 32 : 60 + (k - 2) * 32);
+                    g.fill(px, top - 34, px + 2, top - 9, 0xFF6E4E2A);
+                    g.fill(px + 2, top - 33, px + 20, top - 21, flags[k]);
+                    g.fill(px + 2, top - 28, px + 20, top - 25, 0xFFF1EBD6);
+                }
+            }
             case SHADOW -> {
                 // Nočná kancelária: tmavé obloženie, po stranách okná so žalúziami, hore lampa so zeleným tienidlom.
                 block(g, x - 22, top - 8, x1 + 22, y1 + 10, 0xFF191D26);
@@ -718,10 +760,10 @@ public enum Skin {
                 label = 0xFFE2E6DE;
                 x0 += 4;
             }
-            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW -> {
+            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD -> {
                 int base = this == INSURANCE ? 0xFF22365C : this == HOLDING ? 0xFF1F3B2C : this == REGISTER ? 0xFF66452E
                         : this == PRESS ? 0xFF3A393D : this == INFLUENCE ? 0xFF54295C : this == FX ? 0xFF24606C : this == STATE ? 0xFF7E1F2B
-                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : 0xFF8B6234;
+                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : this == WORLD ? 0xFF1F4E5F : 0xFF8B6234;
                 int c = selected || hot ? lighten(base) : base;
                 g.fill(x0, y0, x1, bottom, Ui.BRASS_DARK);
                 g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);

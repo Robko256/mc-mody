@@ -42,6 +42,8 @@ public final class GovNetwork {
         TAX, BUDGET, GRANT, DEPOSIT, SUE, ANSWER, PARDON, CHEAT, MINT,
         /** G4: lobing, úplatky, štátne peniaze a vyšetrovanie. */
         LOBBY, BRIBE, BRIBE_JUDGE, CONTRACT, SKIM, COVER, CONFESS, PROBE,
+        /** G5: zmluvy, clá, spolok a majetok štátu. */
+        TREATY, DUTY, EMBARGO, LEAGUE, GIFT, SHARES, SEIZE, TRUST, BOND,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH }
 

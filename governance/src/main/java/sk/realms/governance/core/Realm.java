@@ -22,7 +22,9 @@ public final class Realm {
         /** Financie a súd (G3). */
         AMOUNT, BUDGET, BANNED, CHEATS_OFF,
         /** Zákulisie (G4). */
-        UNBOUGHT, HONEST, CLEAN
+        UNBOUGHT, HONEST, CLEAN,
+        /** Svet (G5). */
+        LEAGUE, NOT_YET, MARKET
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
@@ -34,6 +36,17 @@ public final class Realm {
     /** Správy z poslednej dávky; svet ich vyzdvihne a vymaže. */
     public transient Map<State, List<News>> news = new LinkedHashMap<>();
     public List<State> states = new ArrayList<>();
+    /** Cudzie krajiny: obchodné mestá z Economy; ďalšie dodá World. */
+    public List<Nation> nations = new ArrayList<>(List.of(Nation.port(), Nation.high()));
+    public Map<String, Relation> relations = new java.util.HashMap<>();
+    public List<Treaty> treaties = new ArrayList<>();
+    public List<League> leagues = new ArrayList<>();
+    public int nextTreaty = 1, nextLeague = 1;
+
+    public @Nullable Nation nation(String key) {
+        for (Nation n : nations) if (n.id.equals(key)) return n;
+        return null;
+    }
 
     public @Nullable State byId(@Nullable UUID id) {
         for (State s : states) if (s.id.equals(id)) return s;
@@ -118,7 +131,7 @@ public final class Realm {
         s.candidatesSince = day;
     }
 
-    private List<News> news(State s) { return news.computeIfAbsent(s, k -> new ArrayList<>()); }
+    List<News> news(State s) { return news.computeIfAbsent(s, k -> new ArrayList<>()); }
 
     private void renewCouncil(State s, Random r, long day) {
         s.council.clear();
@@ -245,6 +258,95 @@ public final class Realm {
         return Refusal.NONE;
     }
 
+    // ------------------------------------------------------------------ zahraničie (G5)
+
+    private Refusal abroad(State s, UUID player, Motion m, Power about, long day) {
+        Refusal no = mayPropose(s, player);
+        if (no != Refusal.NONE) return no;
+        if (!m.other.isEmpty() && !Diplomacy.others(this, s).contains(m.other)) return Refusal.NOT_FOUND;
+        if (s.motions.stream().anyMatch(o -> o.status == Motion.Status.OPEN && o.kind == m.kind && o.treaty == m.treaty && o.other.equals(m.other))) return Refusal.PENDING;
+        if (!m.other.isEmpty()) m.ties = Diplomacy.relation(this, Diplomacy.key(s), m.other).value;
+        m.needed = APPOINT_NEEDS;
+        submit(s, m, decider(s, about), player, day);
+        return Refusal.NONE;
+    }
+
+    /** Zmluva: {@code option} 1 = ponúknuť, 0 = vypovedať, 2 = zrušiť hneď. */
+    public Refusal treaty(State s, UUID player, String other, Treaty.Kind kind, int option, long day) {
+        String me = Diplomacy.key(s);
+        Treaty now = Diplomacy.active(this, me, other, kind);
+        if (option < 0 || option > 2) return Refusal.NOT_FOUND;
+        if (option == 1 && now != null) return Refusal.SAME;
+        if (option != 1 && now == null) return Refusal.NOT_FOUND;
+        if (option == 0 && now.ends >= 0 || option == 1 && Diplomacy.offered(this, me, other, kind) != null) return Refusal.PENDING;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.TREATY;
+        m.treaty = kind;
+        m.other = other;
+        m.option = option;
+        return abroad(s, player, m, Power.TREATIES, day);
+    }
+
+    public Refusal duty(State s, UUID player, String other, int rate, long day) {
+        if (nation(other) == null || rate < 0 || rate > Diplomacy.DUTY || rate % Diplomacy.STEP != 0) return Refusal.NOT_FOUND;
+        if (s.duty(other) == rate) return Refusal.SAME;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.DUTY;
+        m.other = other;
+        m.option = rate;
+        return abroad(s, player, m, Power.TAXES, day);
+    }
+
+    public Refusal embargo(State s, UUID player, String other, boolean on, long day) {
+        if (s.embargo.contains(other) == on) return Refusal.SAME;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.EMBARGO;
+        m.other = other;
+        m.option = on ? 1 : 0;
+        return abroad(s, player, m, Power.TREATIES, day);
+    }
+
+    /** Spolok: založiť, pozvať, odísť alebo zmeniť pravidlá (hodnoty v {@link Motion}). */
+    public Refusal league(State s, UUID player, int option, String text, long day) {
+        League own = Diplomacy.league(this, Diplomacy.key(s));
+        Motion m = new Motion();
+        m.kind = Motion.Kind.LEAGUE;
+        m.option = option;
+        if (option == Motion.FOUND) {
+            if (own != null) return Refusal.LEAGUE;
+            m.text = Text.clean(text, League.MAX_NAME);
+            if (m.text.length() < 2) return Refusal.NAME;
+            if (leagues.stream().anyMatch(l -> l.name.equalsIgnoreCase(m.text))) return Refusal.NAME_TAKEN;
+        } else {
+            if (own == null) return Refusal.NOT_FOUND;
+            m.text = own.name;
+            if (option == Motion.INVITE) {
+                m.other = text;
+                if (text.isEmpty() || Diplomacy.league(this, text) != null) return Refusal.LEAGUE;
+                if (own.invited.contains(text)) return Refusal.PENDING;
+            } else if (option >= Motion.RULES) {
+                int level = (option - Motion.RULES) / 100, fee = (option - Motion.RULES) % 100;
+                if (level >= League.LEVELS || fee > League.FEE) return Refusal.NOT_FOUND;
+                if (level == own.level && (fee == own.fee || level == League.TRADE)) return Refusal.SAME;
+            } else if (option != Motion.LEAVE) return Refusal.NOT_FOUND;
+        }
+        return abroad(s, player, m, Power.TREATIES, day);
+    }
+
+    public Refusal gift(State s, UUID player, String other, long amount, Fiscal.Env e) { return Diplomacy.gift(this, s, player, other, amount, e); }
+
+    /** Znárodnenie: čím nižšia náhrada, tým viac sa hnevajú ľudia aj krajiny, ktoré majú rady voľný trh. */
+    public void seized(State s, String firm, int percent, long day) {
+        int harm = (100 - percent) / 10 + 2;
+        s.distrust = Math.min(30, s.distrust + harm);
+        for (Nation n : nations) Diplomacy.relation(this, Diplomacy.key(s), n.id).grudge += harm * n.market / 50;
+        s.record(day, "seized", firm, Integer.toString(percent));
+        news(s).add(new News("state_nationalised", firm, percent, false));
+    }
+
+    /** Denná dávka medzi štátmi; beží raz po dávkach jednotlivých štátov. */
+    public void worldDay(long day, java.util.function.@Nullable Function<State, Fiscal.Env> envs) { Diplomacy.day(this, day, envs); }
+
     /** Jednorazová výplata z pokladnice; smie ju len hráč, ktorý o rozpočte rozhoduje sám. */
     public Refusal grant(State s, UUID player, Spend to, long amount, Fiscal.Env e) {
         if (!player.equals(decidingPlayer(s, decider(s, Power.BUDGET)))) return Refusal.NOT_HEAD;
@@ -351,7 +453,7 @@ public final class Realm {
         return office == Motion.Kind.CHANCELLOR && h == Holder.GOVERNMENT ? s.council.isEmpty() ? Holder.HEAD : Holder.COUNCIL : h;
     }
 
-    private void submit(State s, Motion m, Holder holder, @Nullable UUID player, long day) {
+    void submit(State s, Motion m, Holder holder, @Nullable UUID player, long day) {
         m.id = s.nextMotion++;
         m.day = day;
         m.holder = holder;
@@ -394,6 +496,7 @@ public final class Realm {
         String how = status == Motion.Status.FORCED ? "forced" : m.holder.name().toLowerCase(java.util.Locale.ROOT);
         if (status == Motion.Status.REJECTED) {
             s.record(day, "rejected", Integer.toString(m.percent()));
+            Diplomacy.refused(this, s, m, day);
             return;
         }
         if (m.kind == Motion.Kind.AMEND && m.draft != null) {
@@ -422,6 +525,8 @@ public final class Realm {
             s.budget = new java.util.EnumMap<>(Spend.class);
             s.budget.putAll(m.budget);
             s.record(day, "budget", Integer.toString(m.budget.values().stream().mapToInt(Integer::intValue).sum()));
+        } else if (m.kind.ordinal() >= Motion.Kind.TREATY.ordinal()) {
+            Diplomacy.done(this, s, m, day, news(s));
         } else if (m.kind == Motion.Kind.CONFIDENCE) {
             fall(s, day);
         } else if (m.person != null) {

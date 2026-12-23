@@ -67,21 +67,33 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
 
     protected String councilName(Constitution c) { return c.councilName.isEmpty() ? text("assembly." + key(c.form)) : c.councilName; }
 
+    protected String landOf(String key) {
+        for (GovView.Land l : view().lands) if (l.key().equals(key)) return land(l.name());
+        return land("@" + key);
+    }
+
     protected String motionName(Motion m) {
+        if (m.treaty != null) return text("motion.treaty." + m.option, text("treaty." + key(m.treaty)), landOf(m.other));
+        if (m.kind == Motion.Kind.DUTY) return text("motion.duty", landOf(m.other), m.option);
+        if (m.kind == Motion.Kind.EMBARGO) return text("motion.embargo." + m.option, landOf(m.other));
+        if (m.kind == Motion.Kind.LEAGUE) return text("motion.league." + Math.min(5, m.option), m.option == Motion.INVITE ? landOf(m.other) : m.text);
         if (m.tax != null) return text("motion.tax", text("tax." + key(m.tax)), m.option);
         return m.person != null ? text("motion." + key(m.kind), m.person.name) : m.law != null ? text("motion.law", text("law." + key(m.law))) : text("motion." + key(m.kind));
     }
 
+    /** Meno cudzej krajiny príde ako kľúč so zavináčom, mestskej firmy s mriežkou, ostatné mená priamo. */
+    static String land(String word) { return word.startsWith("@") ? I18n.get("realms_economy.trade.city." + word.substring(1)) : word.startsWith("#") ? I18n.get(word.substring(1)) : word; }
+
     protected void send(Action action, int number, String text) { ClientPacketDistributor.sendToServer(GovNetwork.Request.of(menu.containerId, action, number, text)); }
 
-    /** Prechod do ostatných okien štátu; tlačidlá sú široké podľa textu, spolu vždy na šírku strany. */
+    /** Prechod do ostatných okien štátu: dva riadky dole na ľavej strane, tlačidlá v riadku rovnako široké. */
     protected void switchButtons() {
         List<Window> all = java.util.Arrays.stream(Window.values()).filter(w -> w != menu.window()).toList();
-        int gap = 3, texts = all.stream().mapToInt(w -> Ui.width(font, text("to_" + key(w)), Ui.BOLD)).sum(), pad = (PW - gap * (all.size() - 1) - texts) / all.size(), x = LX0;
-        for (Window w : all) {
-            int wide = w == all.getLast() ? LX1 - x : Ui.width(font, text("to_" + key(w)), Ui.BOLD) + pad;
-            button(x, Ui.ACTION_Y, wide, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
-            x += wide + gap;
+        int first = (all.size() + 1) / 2, gap = 3;
+        for (int i = 0; i < all.size(); i++) {
+            Window w = all.get(i);
+            int in = i < first ? first : all.size() - first, at = i < first ? i : i - first, wide = (PW - gap * (in - 1)) / in, x = LX0 + at * (wide + gap);
+            button(x, Ui.ACTION_Y + (i < first ? 0 : Ui.ACTION_H + 2), at == in - 1 ? LX1 - x : wide, Ui.ACTION_H, tr("to_" + key(w)), UiButton.Kind.SECONDARY, () -> send(Action.SWITCH, w.ordinal(), ""));
         }
     }
 

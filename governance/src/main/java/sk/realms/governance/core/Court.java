@@ -98,7 +98,7 @@ public final class Court {
         }
     }
 
-    private static String name(Fiscal.Env e, NpcFirm f) { return e.companies().company(f.accountId().substring(sk.realms.economy.core.company.Company.ACCOUNT_PREFIX.length())).map(c -> c.name()).orElse(f.id()); }
+    private static String name(Fiscal.Env e, NpcFirm f) { return e.companies().company(f.accountId().substring(sk.realms.economy.core.company.Company.ACCOUNT_PREFIX.length())).map(c -> c.name()).orElse("#" + f.nameKey()); }
 
     /** Dôkazy + odpoveď žalovaného + povaha sudcu; od 50 bodov súd žalobe vyhovie. */
     private static void decide(State s, Fiscal.Env e, Suit x, Random r) {

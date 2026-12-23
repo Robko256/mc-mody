@@ -17,6 +17,7 @@ public final class GovClient {
             e.register(GovContent.POLITICS.get(), PoliticsScreen::new);
             e.register(GovContent.FINANCE.get(), FinanceScreen::new);
             e.register(GovContent.SHADOW.get(), ShadowScreen::new);
+            e.register(GovContent.WORLD.get(), WorldScreen::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
         ReviewCapture.initIfEnabled();

@@ -80,10 +80,18 @@ public final class State {
     /** Škandály moci v náladách ľudí; denne slabnú. */
     public int scandal;
     public Imperator imperator = new Imperator();
+    /** Zahraničie: clá podľa krajiny v %, krajiny so zavretou hranicou a vplyv vzťahov na náladu ľudí. */
+    public Map<String, Integer> duties = new HashMap<>();
+    public java.util.Set<String> embargo = new java.util.HashSet<>();
+    public int abroad;
+    /** Deň posledného znárodnenia; ďalšie smie prísť až po čase. */
+    public long seized;
     /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
     public int distrust;
 
     public int tax(Tax t) { return Math.max(0, Math.min(Tax.MAX, taxes.getOrDefault(t, 0))); }
+
+    public int duty(String land) { return Math.max(0, Math.min(Diplomacy.DUTY, duties.getOrDefault(land, 0))); }
 
     public int budget(Spend x) { return Math.max(0, Math.min(100, budget.getOrDefault(x, 0))); }
 
@@ -134,7 +142,7 @@ public final class State {
     /** Presadiť sa dá otvorený návrh alebo zamietnutý, kým k tej istej veci neprišiel novší. Iné návrhy (aj od NPC) tomu nebránia. */
     public boolean forceable(Motion m) {
         if (m.status == Motion.Status.OPEN) return true;
-        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law && o.tax == m.tax);
+        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law && o.tax == m.tax && o.treaty == m.treaty && o.other.equals(m.other));
     }
 
     public void record(long day, String key, String... args) {

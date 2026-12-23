@@ -154,6 +154,14 @@ public final class BondBook {
         return issue(c, r, s, co.accountId(), Words.text(co.name()), s.audits.grade(co.accountId(), c.day()), amount, rateBps, days, false);
     }
 
+    /** Štátny dlhopis: štát nemá známku, investori hľadia na jeho pokladnicu, dlh a úrok. */
+    public Result issueState(Ctx c, CapitalRules r, CapitalState s, String account, String word, long amount, int rateBps, int days) {
+        if (amount < sk.realms.economy.core.PriceLevel.live(MIN) || java.util.Arrays.stream(DAYS).noneMatch(d -> d == days) || java.util.Arrays.stream(RATES).noneMatch(x -> x == rateBps)) return Result.no(Refusal.AMOUNT);
+        if (bonds.stream().anyMatch(b -> b.issuer.equals(account) && (b.status == DEFAULT || b.lateSince >= 0))) return Result.no(Refusal.LOCKED);
+        if (bonds.stream().filter(b -> b.issuer.equals(account) && b.status == RUNNING).count() >= 3) return Result.no(Refusal.TOO_MANY);
+        return issue(c, r, s, account, Words.text(word), -1, amount, rateBps, days, false);
+    }
+
     private Result issue(Ctx c, CapitalRules r, CapitalState s, String issuer, String word, int grade, long amount, int rateBps, int days, boolean keep) {
         Survey x = survey(c, r, s, issuer, grade, amount, rateBps, days);
         if (x.total() < Math.min(sk.realms.economy.core.PriceLevel.live(MIN), amount) && !keep) return Result.no(Refusal.NO_INTEREST);
