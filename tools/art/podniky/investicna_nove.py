@@ -29,7 +29,7 @@ def investicna6():
     fill(-1, 1, Z, -1, 3, Z, W); fill(1, 1, Z, 1, 3, Z, W)
     for y, h in ((6, 3), (10, 3)): office_window(s.at(1, y, 0), 5, h); s.box(8, y * 16 - 14, 15, 104, y * 16 - 2, 18, "petrol"); s.box(8, y * 16 - 3, 15, 104, y * 16 - 1, 19, "gold")
     for x in (0, 6): pier(s.at(x, 1, 0), 12, 8, 4, base=True)
-    s.box(-3, top * 16 - 6, 12, 115, top * 16, 21, Q); sign(s.at(1, 4, 0), 80, "INVESTÍCIE", 1, 12, z=19)
+    s.box(0, top * 16 - 6, 12, 112, top * 16, 21, Q); sign(s.at(1, 4, 0), 80, "INVESTÍCIE", 1, 12, z=19)
     rows(n, 6, (2,), lambda h: window(h, 3, 2, hood=None)); rows(n, 10, (2,), lambda h: window(h, 3, 2, hood=None)); rows(n, 2, (2,), lambda h: window(h, 3, 2, hood=None))
     for y, h in ((2, 2), (6, 2), (10, 2)): [rows(g, y, (2, 9) if g is w else (2, 9), lambda k: window(k, 2, h, hood=None)) for g in (e, w)]
     stairs(2, 1, 2, "n", 5); stairs(2, 6, 2, "n", 4); stairs(2, 10, 2, "n", 4)
