@@ -43,6 +43,12 @@ najviac 60 postáv naraz okolo hráča (nastaviteľné), vzdialenejšie postavy 
 mimo dohľadu neexistujú. Domy a pracoviská sa počítajú po budovách, nie po ľuďoch. Od C3 má každý míľnik záťažový
 test s 1000 obyvateľmi a číslo sa zapíše do `docs/dev/stav.md`. Kým to nie je zmerané na MacBooku, je to cieľ, nie fakt.
 
+**Návrhy stavieb pre C2 (23. 12., čaká na výber štýlov):** malý dom (9 × 8, 4 lôžka), rodinný dom (9 × 10,
+2 podlažia, 6 lôžok) a radnica (13 × 11, 2 podlažia, balkón, zvonica) v štýloch zrubový, hrazdený a kamenný.
+Skutočné snímky z hry sú v náhľade konceptu. Generátor `tools/art/civ/` (PR 27, nad PR 26). Po výbere štýlov:
+sklad, stavebný úrad, úrovne rastu domu a doplnky ulice; vlastné bloky do modu až po schválení vzhľadu.
+Podsvetie (nevestince, alkohol, drogy) sa rieši v samostatnom vlákne, nie tu.
+
 ## 1. Kontrola C1 a rozrobeného C2 (23. 12.)
 
 **Overené:** build, JUnit, 12 GameTestov (9 pôvodných + 3 nové), hra v cloude so scenárom snímok (25 snímok, bez chýb).
