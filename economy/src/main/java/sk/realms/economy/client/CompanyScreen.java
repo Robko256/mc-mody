@@ -108,6 +108,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private LegalForm confirmForm;
     /** Záložka Budova: vybraná stavba a potvrdenie búrania. */
     private int venueIndex;
+    private boolean venueCity;
+    private UiButton lookOwn, lookCity;
     private boolean confirmRaze;
     private boolean venueTabShown;
     private final List<UiButton> venueButtons = new ArrayList<>();
@@ -343,9 +345,15 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         refresh();
     }
 
+    /** Pôvodný vzhľad stavby, alebo vzhľad finančného mesta. */
+    public void chooseLook(boolean city) {
+        venueCity = city;
+        refresh();
+    }
+
     private void takePlan() {
         VenuePlan.Info v = venue();
-        if (v != null) send(CompanyRequest.VENUE_PLAN, v.id(), 0, 0, 0);
+        if (v != null) send(CompanyRequest.VENUE_PLAN, VenuePlan.key(v.id(), venueCity), 0, 0, 0);
     }
 
     private void razeVenue() {
@@ -495,6 +503,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     final int row = i;
                     venueButtons.add(button(X0, Ui.TOP + i * VENUE_ROW, X1 - X0, VENUE_ROW - 1, Component.translatable(all.get(i).nameKey()), UiButton.Kind.SECONDARY, () -> chooseVenue(row)));
                 }
+                lookOwn = button(R0 + 3, Ui.RTOP + VENUE_PIC_H - 15, 68, 13, tr("venue.look.own"), UiButton.Kind.SECONDARY, () -> chooseLook(false));
+                lookCity = button(R0 + 73, Ui.RTOP + VENUE_PIC_H - 15, 100, 13, tr("venue.look.finance"), UiButton.Kind.SECONDARY, () -> chooseLook(true));
                 primaryButton = primary(R1 - R0, Component.empty(), this::takePlan);
                 razeButton = button(X0 + 94, Ui.ACTION_Y, X1 - X0 - 94, Ui.ACTION_H, Component.empty(), UiButton.Kind.DANGER, this::razeVenue);
             }
@@ -678,7 +688,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 }
                 VenuePlan.Info v = venue();
                 for (int i = 0; i < venueButtons.size(); i++) venueButtons.get(i).selected(all.get(i) == v);
-                primaryButton.visible = v != null;
+                primaryButton.visible = lookOwn.visible = lookCity.visible = v != null;
+                lookOwn.selected(!venueCity);
+                lookCity.selected(venueCity);
                 if (v != null) {
                     primaryButton.setMessage(tr("venue.take", CounterScreen.money(v.price())));
                     primaryButton.active = d.balance() >= v.price();
@@ -835,7 +847,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);
             case RESULT -> Ui.card(g, R0, 132, R1, 192);
             case VENUE -> {
-                if (venue() != null) Ui.card(g, R0 - 1, Ui.RTOP - 1, R1 + 1, Ui.RTOP + VENUE_PIC_H + 1);
+                VenuePlan.Info v = venue();
+                if (v != null) {                         // obrázok patrí na pozadie, voľba vzhľadu leží na ňom
+                    Ui.card(g, R0 - 1, Ui.RTOP - 1, R1 + 1, Ui.RTOP + VENUE_PIC_H + 1);
+                    g.blit(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/venue/" + v.id() + (venueCity ? "_" + VenuePlan.CITY : "") + ".png"), R0, Ui.RTOP, R1, Ui.RTOP + VENUE_PIC_H, 0, 1, 0, 1);
+                }
             }
             default -> {
             }
@@ -1101,7 +1117,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private void venueLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         VenuePlan.Info v = venue();
         if (v == null || s.detail() == null) return;
-        g.blit(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/venue/" + v.id() + ".png"), R0, Ui.RTOP, R1, Ui.RTOP + VENUE_PIC_H, 0, 1, 0, 1);
         int y = Ui.RTOP + VENUE_PIC_H + 5;
         y += Ui.wrap(g, font, Component.translatable(v.noteKey()), R0, y, R1 - R0, Ui.INK_SOFT, 4) + 3;
         kvRow(g, "venue.lot", tr("venue.size", v.width(), v.depth(), v.top() + 1).getString(), R0, R1, y);

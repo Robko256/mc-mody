@@ -64,7 +64,17 @@ public final class VenuePlan {
     public final List<Clerk> clerks = new ArrayList<>();
     public final List<Board> boards = new ArrayList<>();
 
-    private VenuePlan(Info info) {
+    /** Vzhľad mesta, ktorý hráč môže zvoliť namiesto pôvodného; kľúč stavby je potom {@code banka1@finance}. Tvar, cena a vybavenie sú rovnaké. */
+    public static final String CITY = "finance";
+
+    public static String key(String id, boolean city) { return city ? id + "@" + CITY : id; }
+
+    private static String base(String key) { return key.endsWith("@" + CITY) ? key.substring(0, key.length() - CITY.length() - 1) : key; }
+
+    /** Má táto stavba aj vzhľad mesta? Hala burzy nie. */
+    public static boolean hasCity(String key) { return !base(key).startsWith("burza"); }
+
+    private VenuePlan(Info info, boolean city) {
         this.info = info;
         List<BlockState> palette = new ArrayList<>();
         List<BlockPos> p = new ArrayList<>();
@@ -72,13 +82,7 @@ public final class VenuePlan {
         for (String line : lines(info.id + ".txt")) {
             String[] t = line.split(" ");
             switch (t[0]) {
-                case "P" -> {
-                    try {
-                        palette.add(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, t[1], true).blockState());
-                    } catch (CommandSyntaxException e) {
-                        throw new IllegalStateException(info.id + ": " + line, e);
-                    }
-                }
+                case "P" -> palette.add(state(t[1]));
                 case "B" -> {
                     BlockState b = palette.get(Integer.parseInt(t[5]));
                     for (int i = 0, n = Integer.parseInt(t[4]); i < n; i++) {
@@ -94,18 +98,41 @@ public final class VenuePlan {
         }
         pos = p.toArray(BlockPos[]::new);
         state = s.toArray(BlockState[]::new);
+        if (city) recolor();
+    }
+
+    /** Vymení bloky za bloky mesta zo súboru {@code <stavba>_finance.txt}; miesta sú tie isté ako v pôvodnom pláne. */
+    private void recolor() {
+        Map<BlockPos, Integer> at = new HashMap<>();
+        for (int i = 0; i < pos.length; i++) at.put(pos[i], i);
+        List<BlockState> palette = new ArrayList<>();
+        for (String line : lines(info.id + "_" + CITY + ".txt")) {
+            String[] t = line.split(" ");
+            if (t[0].equals("P")) palette.add(state(t[1]));
+            else for (int i = 0, n = Integer.parseInt(t[4]); i < n; i++) {
+                state[at.get(new BlockPos(Integer.parseInt(t[1]) + i, Integer.parseInt(t[2]), Integer.parseInt(t[3])))] = palette.get(Integer.parseInt(t[5]));
+            }
+        }
+    }
+
+    private static BlockState state(String text) {
+        try {
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, true).blockState();
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(text, e);
+        }
     }
 
     public static Collection<Info> all() { return INDEX.values(); }
 
-    public static @Nullable Info info(String id) { return INDEX.get(id); }
+    public static @Nullable Info info(String key) { return hasCity(key) ? INDEX.get(base(key)) : INDEX.get(key); }
 
     public static List<Info> of(String kind) { return INDEX.values().stream().filter(i -> i.kind.equals(kind)).toList(); }
 
     public static VenuePlan get(String id) {
         SoftReference<VenuePlan> r = LOADED.get(id);
         VenuePlan p = r == null ? null : r.get();
-        if (p == null) LOADED.put(id, new SoftReference<>(p = new VenuePlan(INDEX.get(id))));
+        if (p == null) LOADED.put(id, new SoftReference<>(p = new VenuePlan(info(id), !base(id).equals(id))));
         return p;
     }
 

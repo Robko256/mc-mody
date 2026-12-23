@@ -3449,6 +3449,8 @@
   "block.realms_economy.biz_roof_glass": "Glass Roof",
   "realms_economy.company.tab.venue": "Building",
   "realms_economy.tx.construction": "Building construction",
+  "realms_economy.venue.look.own": "Original",
+  "realms_economy.venue.look.finance": "Financial city",
   "realms_economy.venue.take": "Take the building plan · %s",
   "realms_economy.venue.raze": "Demolish",
   "realms_economy.venue.raze_confirm": "Really?",
