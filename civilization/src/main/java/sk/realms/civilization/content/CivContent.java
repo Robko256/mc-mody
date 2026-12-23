@@ -1,23 +1,30 @@
 package sk.realms.civilization.content;
 
+import com.mojang.serialization.Codec;
+import java.util.List;
 import java.util.Set;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import sk.realms.civilization.RealmsCivilization;
 import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.menu.CivMenu;
@@ -54,6 +61,35 @@ public final class CivContent {
             BLOCK_ENTITIES.register("storage_shelf", () -> new BlockEntityType<>(ShelfBlockEntity::new, Set.of(STORAGE_SHELF.get())));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SiteBoardBlockEntity>> SITE_BOARD_BE =
             BLOCK_ENTITIES.register("site_board", () -> new BlockEntityType<>(SiteBoardBlockEntity::new, Set.of(SITE_BOARD.get())));
+    // C3: pracoviská
+    public static final DeferredBlock<DeskBlock> SAWHORSE = desk("sawhorse", Place.WORK, 13);
+    public static final DeferredBlock<DeskBlock> GRANARY = desk("granary", Place.WORK, 16);
+    public static final DeferredBlock<DeskBlock> STOVE = BLOCKS.registerBlock("stove", p -> new DeskBlock(p, Place.WORK, 16),
+            p -> p.mapColor(MapColor.STONE).strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
+    public static final DeferredBlock<DeskBlock> TAP = desk("tap", Place.TAVERN, 16);
+    public static final DeferredBlock<DeskBlock> BREW_VAT = desk("brew_vat", Place.WORK, 16);
+    public static final DeferredBlock<PropBlock> FEEDER = BLOCKS.registerBlock("feeder", p -> new PropBlock(p, 9), p -> wooden(p));
+    public static final DeferredBlock<PropBlock> SCARECROW = BLOCKS.registerBlock("scarecrow", p -> new PropBlock(p, 16), p -> wooden(p));
+    public static final DeferredBlock<GrapeVineBlock> GRAPE_VINE = BLOCKS.registerBlock("grape_vine", GrapeVineBlock::new,
+            p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
+    public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
+            p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
+    public static final DeferredItem<DrinkItem> BEER = drink("beer", 1), WINE = drink("wine", 2), BRANDY = drink("brandy", 3);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, RealmsCivilization.MODID);
+    /** Podnapitosť hráča v percentách. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> DRUNK = ATTACHMENTS.register("drunk",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("percent"), v -> v > 0).build());
+
+    private static DeferredBlock<DeskBlock> desk(String name, Place place, double height) {
+        return BLOCKS.registerBlock(name, p -> new DeskBlock(p, place, height), p -> wooden(p));
+    }
+
+    private static DeferredItem<DrinkItem> drink(String name, int order) {
+        return ITEMS.registerItem(name, p -> new DrinkItem(p, order - 1), p -> p.stacksTo(16).component(DataComponents.CONSUMABLE, Consumables.DEFAULT_DRINK));
+    }
+
     public static final DeferredItem<ChronicleItem> CHRONICLE = ITEMS.registerItem("chronicle", ChronicleItem::new, p -> p.stacksTo(1));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WarehouseBlockEntity>> WAREHOUSE_BE =
@@ -75,6 +111,11 @@ public final class CivContent {
                         output.accept(STORAGE_SHELF_ITEM.get());
                         output.accept(DRAFTING_TABLE_ITEM.get());
                         output.accept(HOME_BOOK_ITEM.get());
+                        WORK_ITEMS.forEach(i -> output.accept(i.get()));
+                        output.accept(GRAPES.get());
+                        output.accept(BEER.get());
+                        output.accept(WINE.get());
+                        output.accept(BRANDY.get());
                         output.accept(CHRONICLE.get());
                     })
                     .build());
@@ -94,6 +135,7 @@ public final class CivContent {
         ENTITIES.register(modBus);
         TABS.register(modBus);
         COMPONENTS.register(modBus);
+        ATTACHMENTS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CITIZEN.get(), CitizenEntity.attributes().build()));
     }
 }

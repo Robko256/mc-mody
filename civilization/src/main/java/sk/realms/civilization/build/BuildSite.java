@@ -79,7 +79,8 @@ public final class BuildSite {
         for (Site x : state.sitesOf(s.id())) {
             Blueprint other = Blueprint.get(x.plan());
             if (other == null) continue;
-            if (other.box(x.origin(), x.facing()).intersects(b)) return "realms_civilization.place.overlap";
+            for (var z : x.workplace().zones) if (z.overlaps(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.zone";
+            if (x.box().intersects(b)) return "realms_civilization.place.overlap";
             if (plan.kind() == Blueprint.Kind.TOWN_HALL && other.kind() == Blueprint.Kind.TOWN_HALL) return "realms_civilization.place.second_hall";
         }
         if (!player.level().hasChunksAt(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.territory";
@@ -114,8 +115,7 @@ public final class BuildSite {
 
     public static @Nullable Site siteAt(CivilizationState state, Settlement s, BlockPos pos) {
         for (Site x : state.sitesOf(s.id())) {
-            Blueprint b = Blueprint.get(x.plan());
-            if (b != null && b.box(x.origin(), x.facing()).isInside(pos)) return x;
+            if (x.box() != null && x.box().isInside(pos)) return x;
         }
         return null;
     }

@@ -5,6 +5,12 @@
     "realms_civilization:drafting_table",
     "realms_civilization:storage_shelf",
     "realms_civilization:home_book",
-    "realms_civilization:site_board"
+    "realms_civilization:site_board",
+    "realms_civilization:sawhorse",
+    "realms_civilization:granary",
+    "realms_civilization:tap",
+    "realms_civilization:brew_vat",
+    "realms_civilization:feeder",
+    "realms_civilization:scarecrow"
   ]
 }

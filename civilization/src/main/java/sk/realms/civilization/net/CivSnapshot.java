@@ -14,9 +14,9 @@ import sk.realms.civilization.RealmsCivilization;
 
 /** Server → klient: čo zobrazí správa osady. Klient nič nepočíta, plány stavieb pozná z modu. */
 public record CivSnapshot(int containerId, int place, String name, String ownerName, boolean owner, long day, int radius, Numbers numbers,
-                          boolean migrationOpen, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
-                          List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites) implements CustomPacketPayload {
-    public static final int MAX_CITIZENS = 200, MAX_STOCK = 160;
+                          int mode, boolean auto, BlockPos center, String notice, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
+                          List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests) implements CustomPacketPayload {
+    public static final int MAX_CITIZENS = 1000, MAX_STOCK = 160;
     public static final UUID NONE = new UUID(0, 0);
 
     public record Numbers(boolean townHall, int population, int beds, int homeless, int warehouses, int shelves, int slotsUsed, int slotsTotal, long food, long foodDaysTenths) {
@@ -26,7 +26,18 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     }
 
     /** {@code home}: kľúč druhu budovy, „own“ mimo stavieb osady, prázdne bez postele. */
-    public record CitizenLine(UUID id, String name, int age, boolean female, int role, int job, String home, UUID homeSite, boolean hungry, boolean sleeping, UUID site) {
+    public record CitizenLine(UUID id, String name, int age, boolean female, int role, int job, String home, UUID homeSite, boolean hungry, boolean sleeping, UUID site, UUID work, boolean chosen, int skill) {
+    }
+
+    /** Pracovisko {@code id} (stavba): {@code brewing} várky v sudoch, {@code ready} najskoršia z nich v percentách. */
+    public record WorkLine(UUID id, int status, int staff, int wanted, int today, int yesterday, int drink, int brewing, int ready) {
+    }
+
+    /** Pozemok pracoviska {@code site}; {@code status} −1 = bez problému, {@code cells} políčka, stromy alebo zvieratá. */
+    public record ZoneLine(UUID id, UUID site, int use, int x0, int z0, int x1, int z1, int percent, boolean working, int cells, int status) {
+    }
+
+    public record GuestLine(UUID id, String name, boolean female, int age, int trade, int skill, ItemStackTemplate wish, int count, long have, int days) {
     }
 
     public record StockLine(ItemStackTemplate item, long count) {
@@ -36,7 +47,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     }
 
     /** {@code need}: suroviny podľa poradia {@code Material} (kusy, ktoré stavba ešte spotrebuje), {@code missing}: z nich chýba v sklade. */
-    public record SiteLine(UUID id, String plan, int state, int status, int percent, int crew, List<Integer> need, List<Integer> missing, BlockPos at) {
+    public record SiteLine(UUID id, String plan, int state, int status, int percent, int crew, List<Integer> need, List<Integer> missing, BlockPos at, int facing) {
     }
 
     public static final Type<CivSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "snapshot"));
@@ -62,7 +73,10 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
         buf.writeVarInt(n.population).writeVarInt(n.beds).writeVarInt(n.homeless).writeVarInt(n.warehouses).writeVarInt(n.shelves)
                 .writeVarInt(n.slotsUsed).writeVarInt(n.slotsTotal).writeVarLong(n.food);
         buf.writeLong(n.foodDaysTenths);
-        buf.writeBoolean(s.migrationOpen);
+        buf.writeVarInt(s.mode);
+        buf.writeBoolean(s.auto);
+        buf.writeBlockPos(s.center);
+        buf.writeUtf(s.notice, 128);
         buf.writeVarInt(s.migration).writeVarInt(s.focus);
         buf.writeBoolean(s.focusLocked);
         ints(buf, s.materials);
@@ -75,7 +89,9 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             b.writeVarInt(c.role).writeVarInt(c.job).writeUtf(c.home, 32).writeUUID(c.homeSite);
             b.writeBoolean(c.hungry);
             b.writeBoolean(c.sleeping);
-            b.writeUUID(c.site);
+            b.writeUUID(c.site).writeUUID(c.work);
+            b.writeBoolean(c.chosen);
+            b.writeVarInt(c.skill);
         });
         list(buf, s.stock, (b, l) -> {
             ItemStackTemplate.STREAM_CODEC.encode(b, l.item);
@@ -92,18 +108,41 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             ints(b, x.need);
             ints(b, x.missing);
             b.writeBlockPos(x.at);
+            b.writeVarInt(x.facing);
+        });
+        list(buf, s.works, (b, w) -> b.writeUUID(w.id).writeVarInt(w.status).writeVarInt(w.staff).writeVarInt(w.wanted).writeVarInt(w.today).writeVarInt(w.yesterday)
+                .writeVarInt(w.drink).writeVarInt(w.brewing).writeVarInt(w.ready));
+        list(buf, s.zones, (b, z) -> {
+            b.writeUUID(z.id).writeUUID(z.site).writeVarInt(z.use);
+            b.writeInt(z.x0);
+            b.writeInt(z.z0);
+            b.writeInt(z.x1);
+            b.writeInt(z.z1);
+            b.writeVarInt(z.percent);
+            b.writeBoolean(z.working);
+            b.writeVarInt(z.cells).writeInt(z.status);
+        });
+        list(buf, s.guests, (b, v) -> {
+            b.writeUUID(v.id).writeUtf(v.name, 64);
+            b.writeBoolean(v.female);
+            b.writeVarInt(v.age).writeVarInt(v.trade).writeVarInt(v.skill);
+            ItemStackTemplate.STREAM_CODEC.encode(b, v.wish);
+            b.writeVarInt(v.count).writeVarLong(v.have).writeVarInt(v.days);
         });
     }
 
     private static CivSnapshot read(RegistryFriendlyByteBuf buf) {
         return new CivSnapshot(buf.readVarInt(), buf.readVarInt(), buf.readUtf(64), buf.readUtf(64), buf.readBoolean(), buf.readVarLong(), buf.readVarInt(),
                 new Numbers(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readLong()),
-                buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), ints(buf), buf.readUUID(),
+                buf.readVarInt(), buf.readBoolean(), buf.readBlockPos(), buf.readUtf(128), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), ints(buf), buf.readUUID(),
                 list(buf, b -> new ProblemLine(b.readVarInt(), b.readVarInt())),
-                list(buf, b -> new CitizenLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readUtf(32), b.readUUID(), b.readBoolean(), b.readBoolean(), b.readUUID())),
+                list(buf, b -> new CitizenLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readUtf(32), b.readUUID(), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID(), b.readBoolean(), b.readVarInt())),
                 list(buf, b -> new StockLine(ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarLong())),
                 list(buf, b -> new MoveLine(b.readVarLong(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readLong())),
-                list(buf, b -> new SiteLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ints(b), ints(b), b.readBlockPos())));
+                list(buf, b -> new SiteLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ints(b), ints(b), b.readBlockPos(), b.readVarInt())),
+                list(buf, b -> new WorkLine(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt())),
+                list(buf, b -> new ZoneLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readInt())),
+                list(buf, b -> new GuestLine(b.readUUID(), b.readUtf(64), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarLong(), b.readVarInt())));
     }
 
     @Override

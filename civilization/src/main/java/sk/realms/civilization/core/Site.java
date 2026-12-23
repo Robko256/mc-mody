@@ -33,13 +33,15 @@ public final class Site {
             Codec.STRING.xmap(State::valueOf, State::name).fieldOf("state").forGetter(s -> s.state),
             Codec.INT.optionalFieldOf("step", 0).forGetter(s -> s.step),
             Codec.INT.optionalFieldOf("credit", 0).forGetter(s -> s.credit),
-            BlockPos.CODEC.optionalFieldOf("board").forGetter(s -> Optional.ofNullable(s.board))
-    ).apply(i, (id, settlement, plan, origin, facing, state, step, credit, board) -> {
+            BlockPos.CODEC.optionalFieldOf("board").forGetter(s -> Optional.ofNullable(s.board)),
+            Workplace.CODEC.optionalFieldOf("work").forGetter(s -> Optional.ofNullable(s.workplace))
+    ).apply(i, (id, settlement, plan, origin, facing, state, step, credit, board, work) -> {
         Site s = new Site(id, settlement, plan, origin, facing);
         s.state = state;
         s.step = step;
         s.credit = credit;
         s.board = board.orElse(null);
+        s.workplace = work.orElse(null);
         return s;
     }));
 
@@ -53,6 +55,9 @@ public final class Site {
     /** Kroky odpracované, kým hráč nebol pri stavbe; dostavajú sa pri jeho návrate. */
     private int credit;
     private BlockPos board;
+    private Workplace workplace;
+    private net.minecraft.world.level.levelgen.structure.BoundingBox box;
+    private BlockPos desk;
 
     // Neukladá sa:
     public Status status = Status.QUEUED;
@@ -89,6 +94,40 @@ public final class Site {
     public void setStep(int step) { this.step = step; }
     public int credit() { return credit; }
     public void setCredit(int credit) { this.credit = Math.max(0, credit); }
+    /** Pracovisko tejto budovy (vznikne pri prvom použití). */
+    public Workplace workplace() { return workplace == null ? workplace = new Workplace() : workplace; }
+
+    /** Pozemok stavby; poloha sa nemení, preto sa počíta raz. {@code null} = neznámy plán. */
+    public net.minecraft.world.level.levelgen.structure.BoundingBox box() {
+        if (box == null) {
+            var b = sk.realms.civilization.build.Blueprint.get(plan);
+            if (b != null) box = b.box(origin, facing);
+        }
+        return box;
+    }
+
+    /** Druh budovy, alebo {@code null} pri neznámom pláne. */
+    public sk.realms.civilization.build.Blueprint.Kind kind() {
+        var b = sk.realms.civilization.build.Blueprint.get(plan);
+        return b == null ? null : b.kind();
+    }
+
+    /** Hotové pracovisko? */
+    public boolean working() { return done() && kind() != null && kind().workplace(); }
+
+    /** Koľko ľudí tu má teraz robiť. */
+    public int wanted() { return workplace().wanted < 0 ? kind().seats() : Math.min(kind().seats(), workplace().wanted); }
+
+    /** Pracovný stôl budovy vo svete. */
+    public BlockPos desk() {
+        if (desk == null) {
+            var b = sk.realms.civilization.build.Blueprint.get(plan);
+            BlockPos at = b == null ? null : b.desk(origin, facing);
+            desk = at == null ? origin : at;
+        }
+        return desk;
+    }
+
     public BlockPos board() { return board; }
     public void setBoard(BlockPos board) { this.board = board; }
 }

@@ -1,6 +1,6 @@
 package sk.realms.civilization.core;
 
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,21 +38,23 @@ public final class Housing {
             where.put(b, k == null ? "" : k);
             near.merge(where.get(b), b.distSqr(settlement.center()), Math::min);
         }
-        List<BlockPos> free = new ArrayList<>(settlement.beds().stream().filter(b -> !taken.contains(b)).distinct()
+        List<BlockPos> free = settlement.beds().stream().filter(b -> !taken.contains(b)).distinct()
                 .sorted(Comparator.comparingDouble((BlockPos b) -> near.get(where.get(b))).thenComparingDouble(b -> b.distSqr(settlement.center())).thenComparing(BlockPos::asLong))
-                .toList());
+                .toList();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(free);
         int homeless = 0;
         for (Citizen c : citizens) {
             if (c.home() != null) continue;
-            if (free.isEmpty()) {
+            if (queue.isEmpty()) {
                 homeless++;
                 continue;
             }
             // Zakladateľský pár býva spolu, ak to ide.
             Object family = c.role() != Role.FOUNDER ? null : citizens.stream().filter(o -> o != c && o.role() == Role.FOUNDER && o.home() != null)
                     .map(o -> where.get(o.home())).findFirst().orElse(null);
-            BlockPos bed = free.stream().filter(b -> family != null && family.equals(where.get(b))).findFirst().orElse(free.getFirst());
-            free.remove(bed);
+            BlockPos bed = family == null ? null : queue.stream().filter(b -> family.equals(where.get(b))).findFirst().orElse(null);
+            if (bed == null) bed = queue.removeFirst();
+            else queue.remove(bed);
             c.setHome(bed);
         }
         return homeless;

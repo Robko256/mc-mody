@@ -16,11 +16,11 @@ import net.minecraft.world.item.ItemStackTemplate;
  * preto osada pracuje aj vtedy, keď je hráč ďaleko, a tovar sa nedá zdvojiť. Každý pohyb sa zapíše.
  */
 public final class Stock {
-    public static final int MAX_MOVES = 40;
+    public static final int MAX_MOVES = 60;
 
     /** Dôvod pohybu (text v obrazovke skladu). */
     public enum Reason {
-        PLAYER, EATEN, BUILDING, CLEARED, RAZED;
+        PLAYER, EATEN, BUILDING, CLEARED, RAZED, FARMED, FELLED, COOKED, BREWED, SERVED, FEED, FUEL, GUEST;
 
         public String translationKey() {
             return "realms_civilization.move." + name().toLowerCase(java.util.Locale.ROOT);

@@ -14,10 +14,14 @@ import kontrola
 
 RES = Path(__file__).resolve().parents[3] / "civilization/src/main/resources/data/realms_civilization/stavby"
 KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("fundamentals/{a}residence5", "home_book"), "builder": ("fundamentals/{a}builder2", "drafting_table"),
-         "warehouse": ("craftsmanship/storage/{a}warehouse2", "warehouse"), "town_hall": ("fundamentals/{a}townhall5", "town_hall")}
+         "warehouse": ("craftsmanship/storage/{a}warehouse2", "warehouse"), "town_hall": ("fundamentals/{a}townhall5", "town_hall"),
+         # C3: práca a jedlo
+         "forester": ("fundamentals/{a}lumberjack3", "sawhorse"), "farm": ("agriculture/horticulture/{a}farmer3", "granary"), "kitchen": ("fundamentals/{a}cook3", "stove"),
+         "tavern": ("fundamentals/tavern2", "tap"), "brewery": ("craftsmanship/luxury/alchemist3", "brew_vat")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
-         "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate"}
+         "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
+         "nether_wart_block": "hay_block[axis=y]", "soul_sand": "coarse_dirt", "brewing_stand": "flower_pot", "carved_pumpkin": "hay_block[axis=y]"}
 CHANGED = {("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
 LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -52,6 +56,11 @@ def front(B, x0, z0, x1, z1):
     return side, min(doors[side])[1]
 
 
+def side_of(s):
+    f = s.split("facing=")[1].split(",")[0].split("]")[0] if "facing=" in s else "north"
+    return f if f in SIDE else "north"
+
+
 def plan(key, kind):
     rel, hut = KINDS[kind]
     t = zm.Z[key]
@@ -74,6 +83,10 @@ def plan(key, kind):
     if kind == "warehouse":
         for c, s in B.items():
             if s.startswith("barrel"): B[c] = "realms_civilization:storage_shelf"
+    if kind == "brewery":
+        for c, s in B.items():
+            if s.split("[")[0] in ("barrel", "cauldron"): B[c] = "realms_civilization:brew_vat[facing=%s]" % side_of(s)
+    B = {c: s.replace("soul_campfire", "campfire").replace("potted_crimson_roots", "potted_fern") for c, s in B.items()}
     # Zem pod trávnikom je zem sveta: pod prvou vrstvou necháme len to, čo nie je hlina.
     for c in [c for c, s in B.items() if c[1] < -1 and s.split("[")[0] in ("dirt", "grass_block", "coarse_dirt", "stone")]: del B[c]
     solid = [c for c, s in B.items() if c[1] >= -1 and s.split("[")[0] not in ("dirt", "grass_block", "short_grass")]
@@ -110,4 +123,8 @@ if __name__ == "__main__":
         for line in out.splitlines():
             if line.startswith("IDX "): idx[n] = line[4:]
             elif line.startswith("INFO "): print(line[5:], flush=True)
-    (RES / "stavby.txt").write_text("\n".join(idx[n] for n in order) + "\n")
+    # Pri čiastočnom prepočte ostanú ostatné riadky zoznamu nezmenené.
+    lst = RES / "stavby.txt"
+    rows = {l.split(" ")[0]: l for l in (lst.read_text().splitlines() if lst.exists() else [])}
+    rows.update({idx[n].split(" ")[0]: idx[n] for n in order})
+    lst.write_text("\n".join(rows.values()) + "\n")

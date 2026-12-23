@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "P P",
+    "IPI",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:brew_vat"
+  }
+}

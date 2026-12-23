@@ -1,5 +1,6 @@
 package sk.realms.civilization.client;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -11,24 +12,31 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jspecify.annotations.Nullable;
 import sk.realms.civilization.RealmsCivilization;
 import sk.realms.civilization.build.Blueprint;
+import sk.realms.civilization.core.Drink;
 import sk.realms.civilization.core.Focus;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.Migration;
+import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Problem;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
+import sk.realms.civilization.core.Workplace;
+import sk.realms.civilization.core.Zone;
+import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.menu.CivMenu;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.net.CivAction;
@@ -43,7 +51,7 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, SITES, CATALOG, STORE, MOVES, HOME }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS }
 
     private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19;
     private static final int[] TAKE = {1, 16, 64};
@@ -56,6 +64,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private @Nullable Focus viewed;
     private Blueprint.Kind kind = Blueprint.Kind.HOUSE;
     private boolean confirm;
+    /** Podstránka záložky (plány v Stavbách, pozemky a hostia v Práci), {@code null} = záložka sama. */
+    private @Nullable Tab sub;
+    private @Nullable UUID work, zone, guest;
+    private ZoneUse use = ZoneUse.WHEAT;
+    private String search = "";
+    private final TerritoryMap map = new TerritoryMap();
+    /** Ťahaný pozemok: začiatok a koniec v blokoch. */
+    private int @Nullable [] drag;
     /** Čo ovplyvňuje tlačidlá; pri zmene sa ovládanie prestavia. */
     private String shape = "";
 
@@ -75,16 +91,48 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case BUILDER -> List.of(Tab.SITES, Tab.CATALOG);
             case STORE -> List.of(Tab.STORE, Tab.MOVES);
             case HOME -> List.of(Tab.HOME);
-            default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.SITES, Tab.CATALOG, Tab.STORE);
+            case WORK -> {
+                CivSnapshot.SiteLine x = hereLine(menu.snapshot());
+                Blueprint b = x == null ? null : Blueprint.get(x.plan());
+                yield b != null && b.kind().land() ? List.of(Tab.WORK, Tab.LAND) : List.of(Tab.WORK);
+            }
+            case TAVERN -> List.of(Tab.GUESTS, Tab.WORK);
+            default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.WORK, Tab.SITES, Tab.STORE);
         };
     }
 
-    public Tab current() { return tabList().get(Math.min(tab(), tabList().size() - 1)); }
+    private static CivSnapshot.@Nullable SiteLine hereLine(@Nullable CivSnapshot s) {
+        if (s != null) for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(s.here())) return x;
+        return null;
+    }
+
+    public Tab current() {
+        if (sub != null) return sub;
+        return tabList().get(Math.min(tab(), tabList().size() - 1));
+    }
 
     /** Otvorí záložku podľa mena (aj pre scenár snímok). */
     public void open(Tab t) {
         int i = tabList().indexOf(t);
         if (i >= 0) selectTab(i);
+        else {
+            Tab parent = t == Tab.CATALOG ? Tab.SITES : Tab.WORK;
+            selectTab(tabList().indexOf(parent));
+            page(t);
+        }
+    }
+
+    private void page(@Nullable Tab t) {
+        sub = t;
+        scroll = 0;
+        drag = null;
+        rebuildWidgets();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        map.close();
     }
 
     @Override
@@ -98,7 +146,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return switch (place()) {
             case HALL -> Skin.CITY;
             case BUILDER -> Skin.BOARD;
-            case STORE -> Skin.TRADE;
+            case STORE, WORK, TAVERN -> Skin.TRADE;
             default -> Skin.BOOK;
         };
     }
@@ -118,6 +166,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     @Override
     protected Status status() {
         CivSnapshot s = menu.snapshot();
+        if (s != null && !s.notice().isEmpty()) return new Status(Component.translatable(s.notice()), false);
         return s == null || s.owner() ? null : new Status(Component.translatable("realms_civilization.not_owner", s.ownerName()), false);
     }
 
@@ -128,6 +177,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     protected void beforeTabChange(int from, int to) {
         scroll = 0;
         confirm = false;
+        sub = null;
+        drag = null;
     }
 
     private void send(CivAction.Kind action, @Nullable UUID target, int amount, String text) {
@@ -138,7 +189,38 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private CivSnapshot.@Nullable CitizenLine citizen(CivSnapshot s) {
         for (CivSnapshot.CitizenLine c : s.citizens()) if (c.id().equals(citizen)) return c;
-        return s.citizens().isEmpty() ? null : s.citizens().getFirst();
+        List<CivSnapshot.CitizenLine> found = found(s);
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    /** Obyvatelia podľa hľadaného mena alebo práce. */
+    private List<CivSnapshot.CitizenLine> found(CivSnapshot s) {
+        String q = plain(search);
+        return q.isEmpty() ? s.citizens() : s.citizens().stream().filter(c -> plain(c.name()).contains(q) || plain(tr(Job.values()[c.job()].translationKey(c.female()))).contains(q)).toList();
+    }
+
+    /** Hľadanie bez ohľadu na diakritiku a veľkosť písmen. */
+    private static String plain(String s) { return Normalizer.normalize(s.strip(), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT); }
+
+    private CivSnapshot.@Nullable WorkLine work(CivSnapshot s) {
+        for (CivSnapshot.WorkLine w : s.works()) if (w.id().equals(work)) return w;
+        for (CivSnapshot.WorkLine w : s.works()) if (w.id().equals(s.here())) return w;
+        return s.works().isEmpty() ? null : s.works().getFirst();
+    }
+
+    private static @Nullable Blueprint plan(CivSnapshot s, UUID siteId) {
+        for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(siteId)) return Blueprint.get(x.plan());
+        return null;
+    }
+
+    private CivSnapshot.@Nullable ZoneLine zone(CivSnapshot s) {
+        for (CivSnapshot.ZoneLine z : s.zones()) if (z.id().equals(zone)) return z;
+        return null;
+    }
+
+    private CivSnapshot.@Nullable GuestLine guest(CivSnapshot s) {
+        for (CivSnapshot.GuestLine v : s.guests()) if (v.id().equals(guest)) return v;
+        return s.guests().isEmpty() ? null : s.guests().getFirst();
     }
 
     private CivSnapshot.@Nullable SiteLine site(CivSnapshot s) {
@@ -157,8 +239,24 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot.CitizenLine c = citizen(s);
         CivSnapshot.SiteLine x = site(s);
         CivSnapshot.StockLine g = good(s);
-        return s.place() + "|" + s.owner() + s.migrationOpen() + s.focus() + s.focusLocked() + "|" + (c == null ? "" : c.id().toString() + c.job())
-                + "|" + (x == null ? "" : x.id().toString() + x.state() + s.sites().indexOf(x)) + s.sites().size() + "|" + (g == null ? "" : g.item() + ":" + Math.min(64, g.count()));
+        return s.place() + "|" + s.owner() + s.mode() + s.auto() + s.focus() + s.focusLocked() + "|" + (c == null ? "" : c.id().toString() + c.job() + c.chosen())
+                + "|" + (x == null ? "" : x.id().toString() + x.state() + s.sites().indexOf(x)) + s.sites().size() + "|" + (g == null ? "" : g.item() + ":" + Math.min(64, g.count()))
+                + "|" + workShape(s);
+    }
+
+    private String workShape(CivSnapshot s) {
+        CivSnapshot.WorkLine w = work(s);
+        CivSnapshot.GuestLine v = guest(s);
+        return (w == null ? "" : w.id().toString() + w.wanted() + w.drink()) + s.works().size() + "|" + s.zones().size() + (zone(s) == null) + "|" + (v == null ? "" : v.id().toString() + (v.have() >= v.count()));
+    }
+
+    /** Pre scenár snímok: vyberie pracovisko podľa druhu a pozemok na ňom. */
+    public void showWork(Blueprint.Kind kind, int zoneRow) {
+        CivSnapshot s = menu.snapshot();
+        for (CivSnapshot.WorkLine w : s.works()) if (plan(s, w.id()) != null && plan(s, w.id()).kind() == kind) work = w.id();
+        List<CivSnapshot.ZoneLine> own = s.zones().stream().filter(z -> z.site().equals(work)).toList();
+        zone = zoneRow < 0 || zoneRow >= own.size() ? null : own.get(zoneRow).id();
+        rebuildWidgets();
     }
 
     /** Pre scenár snímok: vyberie stavbu, obyvateľa či plán bez klikania. */
@@ -195,8 +293,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
         switch (current()) {
             case OVERVIEW -> {
                 if (!own) return;
-                button(Ui.RX0, 64, 112, 15, Component.translatable(s.migrationOpen() ? "realms_civilization.migration.do_close" : "realms_civilization.migration.do_open"),
-                        UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.MIGRATION, null, 0, ""));
+                for (MigrationMode m : MigrationMode.values()) {
+                    button(Ui.RX0 + m.ordinal() * 59, 62, 57, 15, Component.translatable(m.translationKey()), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.MIGRATION, null, m.ordinal(), ""))
+                            .selected(m.ordinal() == s.mode());
+                }
+                button(Ui.LX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable(s.auto() ? "realms_civilization.auto.on" : "realms_civilization.auto.off"), UiButton.Kind.SECONDARY,
+                        () -> send(CivAction.Kind.AUTO, null, 0, "")).selected(s.auto());
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(Ui.ACTION_Y), 94, Ui.ACTION_H, Component.translatable("realms_civilization.rename.field")));
                 box.setMaxLength(Settlement.MAX_NAME);
                 box.setHint(Component.translatable("realms_civilization.rename.hint").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
@@ -205,14 +307,81 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 button(Ui.RX0 + 98, Ui.ACTION_Y, 78, Ui.ACTION_H, Component.translatable("realms_civilization.rename.button"), UiButton.Kind.PRIMARY, this::rename);
             }
             case CITIZENS -> {
+                EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.LX0), gy(Ui.TOP - 2), Ui.PAGE_W, 15, Component.translatable("realms_civilization.search")));
+                box.setMaxLength(32);
+                box.setHint(Component.translatable("realms_civilization.search").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+                box.setValue(search);
+                box.setResponder(v -> {
+                    search = v;
+                    scroll = 0;
+                });
                 CivSnapshot.CitizenLine c = citizen(s);
                 if (!own || c == null) return;
-                for (Job j : Job.values()) {
-                    button(Ui.RX0 + j.ordinal() * 89, Ui.ACTION_Y, 86, Ui.ACTION_H, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.make_builder"),
-                            UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.job() == j.ordinal());
+                for (int i = 0; i <= Job.values().length; i++) {
+                    Job j = i < Job.values().length ? Job.values()[i] : null;
+                    int x = Ui.RX0 + i % 2 * 89, y = 146 + i / 2 * 17;
+                    if (j == null) {
+                        button(x, y, 87, 15, Component.translatable("realms_civilization.job.auto"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.AUTO, c.id(), 0, "")).selected(!c.chosen());
+                        continue;
+                    }
+                    Blueprint.Kind where = Blueprint.Kind.of(j);
+                    button(x, y, 87, 15, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key()), UiButton.Kind.SECONDARY,
+                            () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.job() == j.ordinal())
+                            .active = where == null || s.works().stream().anyMatch(w -> plan(s, w.id()) != null && plan(s, w.id()).kind() == where);
                 }
             }
+            case WORK -> {
+                CivSnapshot.WorkLine w = work(s);
+                Blueprint b = w == null ? null : plan(s, w.id());
+                if (b == null) return;
+                if (b.kind().land() && !tabList().contains(Tab.LAND)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.work.land"), UiButton.Kind.PRIMARY, () -> {
+                    work = w.id();
+                    page(Tab.LAND);
+                });
+                if (b.kind() == Blueprint.Kind.TAVERN && !tabList().contains(Tab.GUESTS)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.work.guests"), UiButton.Kind.PRIMARY, () -> page(Tab.GUESTS));
+                if (!own) return;
+                int seats = b.kind().seats();
+                for (int i = 0; i <= seats; i++) {
+                    int n = i;
+                    button(Ui.RX0 + i * 25, 150, 23, 15, Component.literal(Integer.toString(i)), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.STAFF, w.id(), n, "")).selected(w.wanted() == i);
+                }
+                if (b.kind() == Blueprint.Kind.BREWERY) for (Drink d : Drink.values()) {
+                    button(Ui.RX0 + d.ordinal() * 59, Ui.ACTION_Y, 57, 15, Component.translatable(d.translationKey()), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.PRODUCT, w.id(), d.ordinal(), "")).selected(w.drink() == d.ordinal());
+                }
+            }
+            case LAND -> {
+                CivSnapshot.WorkLine w = work(s);
+                Blueprint b = w == null ? null : plan(s, w.id());
+                if (b == null || !b.kind().land()) return;
+                if (sub != null) button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
+                if (!own) return;
+                List<ZoneUse> uses = ZoneUse.of(b.kind().job());
+                if (!uses.contains(use)) use = uses.getFirst();
+                for (int i = 0; i < uses.size(); i++) {
+                    ZoneUse u = uses.get(i);
+                    button(Ui.RX0 + i % 2 * 89, 54 + i / 2 * 17, 87, 15, Component.translatable(u.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                        use = u;
+                        zone = null;
+                        rebuildWidgets();
+                    }).selected(zone(s) == null && u == use);
+                }
+                CivSnapshot.ZoneLine z = zone(s);
+                if (z != null) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable(confirm ? "realms_civilization.land.remove_sure" : "realms_civilization.land.remove"), UiButton.Kind.DANGER, () -> {
+                    if (confirm) {
+                        send(CivAction.Kind.ZONE_DEL, z.id(), 0, "");
+                        zone = null;
+                    }
+                    confirm = !confirm;
+                    rebuildWidgets();
+                });
+            }
+            case GUESTS -> {
+                if (sub != null) button(Ui.RX0 + 116, Ui.RTOP - 2, 60, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
+                CivSnapshot.GuestLine v = guest(s);
+                if (own && v != null) primary(176, Component.translatable("realms_civilization.guest.accept"), () -> send(CivAction.Kind.ACCEPT, v.id(), 0, "")).active = v.have() >= v.count();
+            }
             case SITES -> {
+                if (!tabList().contains(Tab.CATALOG)) button(Ui.LX0, Ui.ACTION_Y - 5, 176, Ui.ACTION_H, Component.translatable("realms_civilization.sites.plans"), UiButton.Kind.PRIMARY, () -> page(Tab.CATALOG));
                 CivSnapshot.SiteLine x = site(s);
                 if (!own || x == null) return;
                 boolean active = x.state() != Site.State.DONE.ordinal();
@@ -233,6 +402,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             }
             case CATALOG -> {
                 Focus now = viewed(s);
+                if (sub != null) button(Ui.LX0, Ui.ACTION_Y + 3, 176, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
                 for (Focus f : Focus.values()) {
                     button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP + f.ordinal() / 2 * 17, 87, 15, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         viewed = f;
@@ -240,7 +410,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     }).selected(f == now);
                 }
                 for (Blueprint.Kind k : Blueprint.Kind.values()) {
-                    button(Ui.LX0, 116 + k.ordinal() * 17, 176, 15, Component.translatable(k.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + k.ordinal() % 2 * 89, 114 + k.ordinal() / 2 * 17, 87, 15, Component.translatable(k.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         kind = k;
                         rebuildWidgets();
                     }).selected(k == kind);
@@ -279,7 +449,9 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private int listSize(CivSnapshot s) {
         return switch (current()) {
-            case CITIZENS -> s.citizens().size();
+            case CITIZENS -> found(s).size();
+            case WORK -> s.works().size();
+            case GUESTS -> s.guests().size();
             case HOME -> residents(s).size();
             case SITES -> s.sites().size();
             case STORE -> (s.stock().size() + COLS - 1) / COLS;
@@ -288,7 +460,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
         };
     }
 
-    private int page() { return current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : ROWS; }
+    private int page() { return current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : current() == Tab.CITIZENS ? ROWS - 1 : ROWS; }
+
+    /** Horný okraj zoznamu: nad obyvateľmi je hľadanie. */
+    private int listTop() { return Ui.TOP + (current() == Tab.CITIZENS ? 17 : 0); }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
@@ -304,6 +479,17 @@ public class CivScreen extends FramedScreen<CivMenu> {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         CivSnapshot s = menu.snapshot();
         int x = (int) event.x() - leftPos, y = (int) event.y() - topPos - Ui.TOP;
+        if (s != null && current() == Tab.LAND && map.inside(event.x(), event.y())) {
+            int bx = map.blockX(event.x()), bz = map.blockZ(event.y());
+            zone = null;
+            for (CivSnapshot.ZoneLine z : s.zones()) if (bx >= z.x0() && bx <= z.x1() && bz >= z.z0() && bz <= z.z1()) zone = z.id();
+            CivSnapshot.ZoneLine hit = zone(s);
+            if (hit != null) work = hit.site();
+            drag = zone == null && s.owner() ? new int[]{bx, bz, bx, bz} : null;
+            confirm = false;
+            rebuildWidgets();
+            return true;
+        }
         if (s != null && x >= Ui.LX0 && x < Ui.LX1 && y >= 0) {
             if (current() == Tab.STORE && y < GRID_ROWS * CELL) {
                 if (!menu.getCarried().isEmpty()) {
@@ -318,9 +504,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     return true;
                 }
             }
+            y -= listTop() - Ui.TOP;
             int row = scroll + y / ROW_H;
-            if (y < ROWS * ROW_H && row < listSize(s)) {
-                if (current() == Tab.CITIZENS) citizen = s.citizens().get(row).id();
+            if (y >= 0 && y < page() * ROW_H && row < listSize(s)) {
+                if (current() == Tab.CITIZENS) citizen = found(s).get(row).id();
+                else if (current() == Tab.WORK) work = s.works().get(row).id();
+                else if (current() == Tab.GUESTS) guest = s.guests().get(row).id();
                 else if (current() == Tab.SITES) site = s.sites().get(row).id();
                 else return super.mouseClicked(event, doubleClick);
                 confirm = false;
@@ -332,9 +521,30 @@ public class CivScreen extends FramedScreen<CivMenu> {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (drag == null) return super.mouseDragged(event, dx, dy);
+        drag[2] = map.blockX(event.x());
+        drag[3] = map.blockZ(event.y());
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        CivSnapshot s = menu.snapshot();
+        int[] d = drag;
+        drag = null;
+        if (d == null || s == null) return super.mouseReleased(event);
+        CivSnapshot.WorkLine w = work(s);
+        if (w != null && (d[0] != d[2] || d[1] != d[3])) addZone(w.id(), use, d);
+        return true;
+    }
+
+    private void addZone(UUID place, ZoneUse u, int[] d) { send(CivAction.Kind.ZONE_ADD, place, 0, u.ordinal() + " " + d[0] + " " + d[1] + " " + d[2] + " " + d[3]); }
+
+    @Override
     public boolean keyPressed(KeyEvent event) {
         if (getFocused() instanceof EditBox box && box.isFocused() && !event.isEscape()) {
-            if (event.isConfirmation()) rename();
+            if (event.isConfirmation() && current() == Tab.OVERVIEW) rename();
             else box.keyPressed(event);
             return true;
         }
@@ -358,16 +568,21 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot s = menu.snapshot();
         if (s == null) return;
         Tab t = current();
-        if (t == Tab.CITIZENS || t == Tab.SITES || t == Tab.HOME) {
+        if (t == Tab.CITIZENS || t == Tab.SITES || t == Tab.HOME || t == Tab.WORK || t == Tab.GUESTS) {
             int n = listSize(s);
-            for (int i = 0; i < ROWS && scroll + i < n; i++) {
-                int y = Ui.TOP - 2 + i * ROW_H;
-                boolean on = t == Tab.CITIZENS && s.citizens().get(scroll + i) == citizen(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
+            for (int i = 0; i < page() && scroll + i < n; i++) {
+                int y = listTop() - 2 + i * ROW_H;
+                boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || t == Tab.WORK && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
                 if (on) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
                 else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
             }
         }
         if (t == Tab.STORE) grid(g, s);
+        if (t == Tab.WORK && work(s) != null) {
+            Blueprint b = plan(s, work(s).id());
+            if (b != null) picture(g, b.focus(), b.kind());
+        }
+        if (t == Tab.LAND) land(g, s);
         if (t == Tab.CATALOG) picture(g, viewed(s), kind);
         if (t == Tab.SITES && site(s) != null) {
             CivSnapshot.SiteLine x = site(s);
@@ -422,6 +637,9 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case STORE -> store(g, s);
             case MOVES -> moves(g, s);
             case HOME -> home(g, s);
+            case WORK -> works(g, s);
+            case LAND -> landText(g, s);
+            case GUESTS -> guests(g, s);
         }
         int n = listSize(s);
         if (n > page() && current() != Tab.STORE) {
@@ -437,7 +655,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         row(g, "realms_civilization.stat.homeless", Integer.toString(n.homeless()), x0, x1, y += step, n.homeless() > 0 ? Ui.RED : Ui.INK);
         row(g, "realms_civilization.stat.food", n.foodDaysTenths() < 0 ? "0" : tr("realms_civilization.stat.food_value", n.foodDaysTenths() / 10, n.foodDaysTenths() % 10), x0, x1, y += step, n.foodDaysTenths() < 20 ? Ui.RED : Ui.INK);
         row(g, "realms_civilization.stat.warehouses", n.warehouses() == 0 ? tr("realms_civilization.stat.none") : tr("realms_civilization.stat.slots", percent(n.slotsUsed(), n.slotsTotal())), x0, x1, y += step, n.warehouses() == 0 ? Ui.RED : Ui.INK);
-        row(g, "realms_civilization.stat.builders", Long.toString(s.citizens().stream().filter(c -> c.job() == Job.BUILDER.ordinal()).count()), x0, x1, y += step, Ui.INK);
+        row(g, "realms_civilization.stat.free", Long.toString(s.citizens().stream().filter(c -> c.job() == Job.NONE.ordinal()).count()), x0, x1, y += step, Ui.INK);
+        if (!s.guests().isEmpty()) row(g, "realms_civilization.stat.guests", Integer.toString(s.guests().size()), x0, x1, y += step, Ui.INK);
         long done = s.sites().stream().filter(x -> x.state() == Site.State.DONE.ordinal()).count();
         row(g, "realms_civilization.stat.buildings", tr("realms_civilization.stat.buildings_value", done, s.sites().size() - done), x0, x1, y += step, Ui.INK);
         row(g, "realms_civilization.stat.focus", tr(Focus.values()[s.focus()].translationKey()), x0, x1, y += step, Ui.INK);
@@ -445,7 +664,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
         Ui.bold(g, font, Component.translatable("realms_civilization.migration.title"), Ui.RX0, Ui.RTOP, 176, Ui.INK);
         Migration.Status st = Migration.Status.values()[Math.floorMod(s.migration(), Migration.Status.values().length)];
-        boolean good = st == Migration.Status.ARRIVES || st == Migration.Status.ALREADY_TODAY;
+        boolean good = st == Migration.Status.ARRIVES || st == Migration.Status.REGULATED || st == Migration.Status.ALREADY_TODAY;
         Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, Ui.RTOP + 14, 176, good ? Ui.GREEN : Ui.RED, 2);
         Ui.bold(g, font, Component.translatable("realms_civilization.problems.title"), Ui.RX0, 90, 176, Ui.INK);
         int py = 104;
@@ -460,33 +679,161 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private static String percent(long part, long whole) { return whole <= 0 ? "0 %" : Math.min(100, (part * 100 + whole - 1) / whole) + " %"; }
 
     private String state(CivSnapshot.CitizenLine c) {
-        return tr("realms_civilization.state." + (c.hungry() ? "hungry" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? "building" : c.home().isEmpty() ? "homeless" : "ok"));
+        return tr("realms_civilization.state." + (c.hungry() ? "hungry" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? "building" : !c.work().equals(CivSnapshot.NONE) ? "working" : c.home().isEmpty() ? "homeless" : "ok"));
     }
 
     private void people(GuiGraphicsExtractor g, List<CivSnapshot.CitizenLine> list) {
-        for (int i = 0; i < ROWS && scroll + i < list.size(); i++) {
+        for (int i = 0; i < page() && scroll + i < list.size(); i++) {
             CivSnapshot.CitizenLine c = list.get(scroll + i);
-            String st = state(c);
-            int y = Ui.TOP + 1 + i * ROW_H;
+            String st = c.job() == 0 || c.hungry() || current() != Tab.CITIZENS ? state(c) : tr(Job.values()[c.job()].translationKey(c.female()));
+            int y = listTop() + 1 + i * ROW_H;
             Ui.textRight(g, font, st, Ui.LX1, y, c.hungry() || c.home().isEmpty() ? Ui.RED : SOFT);
             Ui.text(g, font, c.name(), Ui.LX0, y, Ui.PAGE_W - Ui.width(font, st) - 6, Ui.INK);
         }
     }
 
     private void citizens(GuiGraphicsExtractor g, CivSnapshot s) {
-        people(g, s.citizens());
+        people(g, found(s));
         CivSnapshot.CitizenLine c = citizen(s);
         if (c == null) return;
         Ui.title(g, font, Component.literal(c.name()), Ui.RX0, Ui.RTOP, 176, Ui.INK);
         int y = Ui.RTOP + 22, x0 = Ui.RX0, x1 = Ui.RX1;
         row(g, "realms_civilization.citizen.age", tr("realms_civilization.citizen.years", c.age()), x0, x1, y, Ui.INK);
         row(g, "realms_civilization.citizen.role", tr(Role.values()[c.role()].translationKey(c.female())), x0, x1, y += 14, Ui.INK);
-        row(g, "realms_civilization.citizen.job", tr(Job.values()[c.job()].translationKey(c.female())), x0, x1, y += 14, Ui.INK);
+        row(g, "realms_civilization.citizen.job", tr(Job.values()[c.job()].translationKey(c.female())) + (c.job() > Job.BUILDER.ordinal() ? " " + c.skill() + " %" : ""), x0, x1, y += 14, Ui.INK);
+        if (!c.work().equals(CivSnapshot.NONE)) for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(c.work())) row(g, "realms_civilization.citizen.works_in", planName(x), x0, x1, y += 14, Ui.INK);
         row(g, "realms_civilization.citizen.lives", c.home().isEmpty() ? tr("realms_civilization.citizen.no_home") : c.home().equals("own") ? tr("realms_civilization.citizen.own_home") : tr("realms_civilization.building." + c.home()),
                 x0, x1, y += 14, c.home().isEmpty() ? Ui.RED : Ui.INK);
         row(g, "realms_civilization.citizen.state", state(c), x0, x1, y += 14, c.hungry() ? Ui.RED : Ui.INK);
         for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(c.site())) row(g, "realms_civilization.citizen.works_on", planName(x), x0, x1, y += 14, Ui.INK);
-        if (s.owner()) Ui.label(g, font, Component.translatable("realms_civilization.citizen.assign"), x0, Ui.ACTION_Y - 12, 176, SOFT);
+        if (s.owner()) Ui.label(g, font, Component.translatable("realms_civilization.citizen.assign"), x0, 134, 176, SOFT);
+    }
+
+    // ------------------------------------------------------------------ práca
+
+    private void works(GuiGraphicsExtractor g, CivSnapshot s) {
+        if (s.works().isEmpty()) {
+            Ui.wrap(g, font, Component.translatable("realms_civilization.work.empty"), Ui.LX0, Ui.TOP, Ui.PAGE_W, SOFT, 6);
+            return;
+        }
+        for (int i = 0; i < ROWS && scroll + i < s.works().size(); i++) {
+            CivSnapshot.WorkLine w = s.works().get(scroll + i);
+            Blueprint b = plan(s, w.id());
+            Workplace.Status st = Workplace.Status.values()[w.status()];
+            String v = tr("realms_civilization.work.people", w.staff(), w.wanted());
+            int y = Ui.TOP + 1 + i * ROW_H;
+            g.fill(Ui.LX0, y + 2, Ui.LX0 + 5, y + 7, st.trouble() ? Ui.RED : Ui.GREEN);
+            Ui.textRight(g, font, v, Ui.LX1, y, SOFT);
+            Ui.text(g, font, b == null ? "?" : tr(b.kind().translationKey()), Ui.LX0 + 9, y, Ui.PAGE_W - Ui.width(font, v) - 15, Ui.INK);
+        }
+        CivSnapshot.WorkLine w = work(s);
+        Blueprint b = plan(s, w.id());
+        if (b == null) return;
+        Workplace.Status st = Workplace.Status.values()[w.status()];
+        Ui.bold(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, 112, 176, Ui.INK);
+        Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, 124, 176, st.trouble() ? Ui.RED : Ui.GREEN, 1);
+        Ui.label(g, font, Component.translatable("realms_civilization.work.staff", w.staff()), Ui.RX0, 139, 176, SOFT);
+        String made = b.kind() == Blueprint.Kind.TAVERN ? "realms_civilization.work.served" : "realms_civilization.work.made";
+        row(g, made, tr("realms_civilization.work.made_value", w.today(), w.yesterday()), Ui.RX0, Ui.RX1, 171, Ui.INK);
+        if (b.kind().land()) row(g, "realms_civilization.work.zones", tr("realms_civilization.site.lives", s.zones().stream().filter(z -> z.site().equals(w.id())).count(), 4), Ui.RX0, Ui.RX1, 184, Ui.INK);
+        if (b.kind() == Blueprint.Kind.BREWERY) row(g, "realms_civilization.work.vats", w.brewing() == 0 ? "0" : tr("realms_civilization.work.vats_value", w.brewing(), w.ready()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+        if (b.kind() == Blueprint.Kind.TAVERN) row(g, "realms_civilization.stat.guests", Integer.toString(s.guests().size()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+    }
+
+    // ------------------------------------------------------------------ pozemky
+
+    private void frame(GuiGraphicsExtractor g, int x0, int z0, int x1, int z1, int fill, int edge) {
+        int ax = map.px(x0), ay = map.py(z0), bx = Math.max(ax + 2, map.px(x1 + 1)), by = Math.max(ay + 2, map.py(z1 + 1));
+        g.fill(ax, ay, bx, by, fill);
+        g.fill(ax, ay, bx, ay + 1, edge);
+        g.fill(ax, by - 1, bx, by, edge);
+        g.fill(ax, ay, ax + 1, by, edge);
+        g.fill(bx - 1, ay, bx, by, edge);
+    }
+
+    /** Dôvod, prečo sa ťahaný pozemok nedá prideliť (posledné slovo má server). */
+    private String dragProblem(CivSnapshot s) {
+        int x0 = Math.min(drag[0], drag[2]), x1 = Math.max(drag[0], drag[2]), z0 = Math.min(drag[1], drag[3]), z1 = Math.max(drag[1], drag[3]);
+        int w = x1 - x0 + 1, d = z1 - z0 + 1;
+        if (w < Zone.MIN || d < Zone.MIN) return "realms_civilization.land.small";
+        if (w > Zone.MAX || d > Zone.MAX) return "realms_civilization.land.big";
+        for (CivSnapshot.ZoneLine z : s.zones()) if (x0 <= z.x1() && z.x0() <= x1 && z0 <= z.z1() && z.z0() <= z1) return "realms_civilization.land.overlap";
+        CivSnapshot.WorkLine own = work(s);
+        if (own != null && s.zones().stream().filter(z -> z.site().equals(own.id())).count() >= 4) return "realms_civilization.land.many";
+        return "";
+    }
+
+    private void land(GuiGraphicsExtractor g, CivSnapshot s) {
+        map.place(s.center(), s.radius(), Ui.LX0 + 8, Ui.TOP);
+        g.fill(Ui.LX0 + 7, Ui.TOP - 1, Ui.LX0 + 9 + TerritoryMap.VIEW, Ui.TOP + 1 + TerritoryMap.VIEW, Ui.CARD_EDGE);
+        map.draw(g);
+        for (CivSnapshot.SiteLine x : s.sites()) {
+            Blueprint b = Blueprint.get(x.plan());
+            if (b == null) continue;
+            BoundingBox box = b.box(x.at(), Direction.values()[Math.floorMod(x.facing(), 6)]);
+            frame(g, box.minX(), box.minZ(), box.maxX(), box.maxZ(), work(s) != null && x.id().equals(work(s).id()) ? 0xC07B2A20 : 0x905A4326, 0xFF2A1D10);
+        }
+        for (CivSnapshot.ZoneLine z : s.zones()) {
+            int c = ZoneUse.values()[z.use()].color();
+            boolean on = z.id().equals(zone);
+            frame(g, z.x0(), z.z0(), z.x1(), z.z1(), c & 0xFFFFFF | 0xA0000000, on ? 0xFFFFFFFF : 0xFF2A1D10);
+        }
+        if (drag != null) frame(g, Math.min(drag[0], drag[2]), Math.min(drag[1], drag[3]), Math.max(drag[0], drag[2]), Math.max(drag[1], drag[3]),
+                dragProblem(s).isEmpty() ? use.color() & 0xFFFFFF | 0xC0000000 : 0xB09B2C1F, 0xFFFFFFFF);
+    }
+
+    private void landText(GuiGraphicsExtractor g, CivSnapshot s) {
+        CivSnapshot.WorkLine w = work(s);
+        Blueprint b = w == null ? null : plan(s, w.id());
+        if (b == null) return;
+        Ui.title(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, Ui.RTOP, sub == null ? 176 : 112, Ui.INK);
+        Ui.label(g, font, Component.translatable("realms_civilization.land.use"), Ui.RX0, 43, 176, SOFT);
+        int y = 112;
+        CivSnapshot.ZoneLine z = zone(s);
+        if (drag != null) {
+            String p = dragProblem(s);
+            Ui.bold(g, font, Component.translatable("realms_civilization.catalog.size", Math.abs(drag[2] - drag[0]) + 1, Math.abs(drag[3] - drag[1]) + 1), Ui.RX0, y, 176, Ui.INK);
+            Ui.wrap(g, font, Component.translatable(p.isEmpty() ? "realms_civilization.land.drop" : p), Ui.RX0, y + 14, 176, p.isEmpty() ? Ui.GREEN : Ui.RED, 3);
+        } else if (z != null) {
+            ZoneUse u = ZoneUse.values()[z.use()];
+            Ui.bold(g, font, Component.translatable(u.translationKey()), Ui.RX0, y, 176, Ui.INK);
+            row(g, "realms_civilization.land.size", tr("realms_civilization.catalog.size", z.x1() - z.x0() + 1, z.z1() - z.z0() + 1), Ui.RX0, Ui.RX1, y + 15, Ui.INK);
+            row(g, u.forest() ? "realms_civilization.land.trees" : u == ZoneUse.PASTURE ? "realms_civilization.land.animals" : "realms_civilization.land.cells", Integer.toString(z.cells()), Ui.RX0, Ui.RX1, y + 29, Ui.INK);
+            row(g, u.forest() ? "realms_civilization.land.grown" : z.working() ? "realms_civilization.land.done" : "realms_civilization.land.growth", z.percent() + " %", Ui.RX0, Ui.RX1, y + 43, Ui.INK);
+            Ui.bar(g, Ui.RX0, y + 57, 176, 6, z.percent() / 100.0, Ui.GREEN);
+            if (z.status() >= 0) Ui.wrap(g, font, Component.translatable(Workplace.Status.values()[z.status()].translationKey()), Ui.RX0, y + 67, 176, Ui.RED, 1);
+        } else {
+            y += Ui.wrap(g, font, Component.translatable("realms_civilization.land.help"), Ui.RX0, y, 176, Ui.INK, 4) + 5;
+            Ui.wrap(g, font, Component.translatable("realms_civilization.land.about." + use.name().toLowerCase(java.util.Locale.ROOT)), Ui.RX0, y, 176, SOFT, 4);
+        }
+    }
+
+    // ------------------------------------------------------------------ hostia krčmy
+
+    private void guests(GuiGraphicsExtractor g, CivSnapshot s) {
+        CivSnapshot.GuestLine v = guest(s);
+        Ui.title(g, font, v == null ? Component.translatable("realms_civilization.tab.guests") : Component.literal(v.name()), Ui.RX0, Ui.RTOP, sub == null ? 176 : 112, Ui.INK);
+        if (v == null) {
+            Ui.wrap(g, font, Component.translatable("realms_civilization.guest.empty"), Ui.LX0, Ui.TOP, Ui.PAGE_W, SOFT, 7);
+            return;
+        }
+        for (int i = 0; i < ROWS && scroll + i < s.guests().size(); i++) {
+            CivSnapshot.GuestLine o = s.guests().get(scroll + i);
+            String t = tr(Job.values()[o.trade()].translationKey(o.female()));
+            int y = Ui.TOP + 1 + i * ROW_H;
+            Ui.textRight(g, font, t, Ui.LX1, y, SOFT);
+            Ui.text(g, font, o.name(), Ui.LX0, y, Ui.PAGE_W - Ui.width(font, t) - 6, Ui.INK);
+        }
+        int y = Ui.RTOP + 24;
+        row(g, "realms_civilization.citizen.age", tr("realms_civilization.citizen.years", v.age()), Ui.RX0, Ui.RX1, y, Ui.INK);
+        row(g, "realms_civilization.guest.trade", tr(Job.values()[v.trade()].translationKey(v.female())), Ui.RX0, Ui.RX1, y += 14, Ui.INK);
+        row(g, "realms_civilization.guest.skill", v.skill() + " %", Ui.RX0, Ui.RX1, y += 14, Ui.INK);
+        row(g, "realms_civilization.guest.leaves", tr("realms_civilization.guest.days", v.days()), Ui.RX0, Ui.RX1, y += 14, v.days() <= 1 ? Ui.RED : Ui.INK);
+        Ui.bold(g, font, Component.translatable("realms_civilization.guest.wish"), Ui.RX0, y += 24, 176, Ui.INK);
+        g.item(v.wish().create(), Ui.RX0, y + 14);
+        Ui.text(g, font, tr("realms_civilization.guest.wish_value", v.count(), v.wish().create().getHoverName().getString()), Ui.RX0 + 21, y + 14, 155, Ui.INK);
+        Ui.text(g, font, tr("realms_civilization.stock.count", v.have()), Ui.RX0 + 21, y + 25, 155, v.have() >= v.count() ? Ui.GREEN : Ui.RED);
+        Ui.wrap(g, font, Component.translatable("realms_civilization.guest.help"), Ui.RX0, y + 42, 176, SOFT, 3);
     }
 
     private static String planName(CivSnapshot.SiteLine x) {

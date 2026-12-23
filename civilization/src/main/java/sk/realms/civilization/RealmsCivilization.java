@@ -30,6 +30,8 @@ import sk.realms.civilization.world.CivilizationService;
  * bývanie podľa postelí, denná spotreba jedla a príchod nových obyvateľov.</p>
  * <p>Míľnik C2 – staviteľ a prvý dom: sklad ako evidencia, 30 plánov v šiestich zameraniach miest, stavebné čaty.
  * Stavebné bloky miest a rámec obrazoviek sú z modu Economy, preto je povinnou závislosťou.</p>
+ * <p>Míľnik C3 – práca a jedlo: pozemky lesníka a statku, kuchyňa, krčma s hosťami, pivovar, hlad a stovky obyvateľov
+ * vedené ako záznamy s postavami len pri hráčovi.</p>
  */
 @Mod(RealmsCivilization.MODID)
 public final class RealmsCivilization {
@@ -43,6 +45,9 @@ public final class RealmsCivilization {
         modBus.addListener(CivNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);
+        });
         NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, RealmsCivilization::onPlace);
         NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsCivilization::onBreak);
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
@@ -58,7 +63,7 @@ public final class RealmsCivilization {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.civilization.client.CivClient.init(modBus);
         }
-        LOGGER.info("REALMS Civilization načítaný (míľnik C2: staviteľ a prvý dom).");
+        LOGGER.info("REALMS Civilization načítaný (míľnik C3: práca a jedlo).");
     }
 
     /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */

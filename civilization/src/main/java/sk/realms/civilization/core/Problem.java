@@ -7,7 +7,7 @@ import java.util.List;
  * Konkrétny problém osady s dôvodom a riešením (zobrazí radnica). Hráč má vidieť, prečo niečo nejde, nie hádať.
  */
 public enum Problem {
-    NO_TOWN_HALL, NO_WAREHOUSE, HOMELESS, HUNGRY, NO_FOOD, LOW_FOOD, WAREHOUSE_FULL, NO_BUILDER, NO_MATERIAL;
+    NO_TOWN_HALL, NO_WAREHOUSE, HOMELESS, HUNGRY, NO_FOOD, LOW_FOOD, WAREHOUSE_FULL, NO_BUILDER, NO_MATERIAL, LEAVING, IDLE_WORK;
 
     public String translationKey() {
         return "realms_civilization.problem." + name().toLowerCase();

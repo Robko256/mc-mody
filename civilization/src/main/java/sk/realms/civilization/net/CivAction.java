@@ -13,7 +13,7 @@ import sk.realms.civilization.RealmsCivilization;
 /** Klient → server: jedna akcia v správe osady. Právo a platnosť vždy overuje server. */
 public record CivAction(int containerId, int kind, UUID target, int amount, String text, Optional<ItemStackTemplate> item) implements CustomPacketPayload {
     public enum Kind {
-        /** Otvorí alebo zatvorí príchod nových obyvateľov. */ MIGRATION,
+        /** Pravidlo príchodu nových obyvateľov ({@code amount} = poradie v {@code MigrationMode}). */ MIGRATION,
         /** {@code text} = nové meno osady. */ RENAME,
         /** {@code amount} = poradie zamerania. */ FOCUS,
         /** Obyvateľ {@code target} dostane prácu {@code amount}. */ JOB,
@@ -22,7 +22,13 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Dá hráčovi stavebný plán {@code text}. */ TAKE_PLAN,
         /** Vydá {@code amount} kusov {@code item} zo skladu. */ TAKE,
         /** Vloží do skladu tovar z kurzora. */ PUT_HELD,
-        /** Vloží do skladu celý batoh (rýchly pás nie). */ PUT_ALL
+        /** Vloží do skladu celý batoh (rýchly pás nie). */ PUT_ALL,
+        /** Pracovisko {@code target} má mať {@code amount} ľudí. */ STAFF,
+        /** Pivovar {@code target} bude variť nápoj {@code amount}. */ PRODUCT,
+        /** Pracovisko {@code target} dostane pozemok; {@code text} = „využitie x0 z0 x1 z1“. */ ZONE_ADD,
+        /** Zruší pozemok {@code target}. */ ZONE_DEL,
+        /** Prácu obyvateľa {@code target} opäť určuje radnica; bez {@code target} zapne či vypne rozdeľovanie v osade. */ AUTO,
+        /** Usadí hosťa krčmy {@code target}. */ ACCEPT
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

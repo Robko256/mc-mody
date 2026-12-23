@@ -11,7 +11,7 @@ public final class CivNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToClient(CivSnapshot.TYPE, CivSnapshot.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof CivMenu menu && menu.containerId == payload.containerId()) menu.applySnapshot(payload);
         });

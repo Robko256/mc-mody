@@ -25,6 +25,14 @@ import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
 import sk.realms.civilization.config.CivilizationConfig;
 import sk.realms.civilization.content.CivContent;
+import sk.realms.civilization.core.Drink;
+import sk.realms.civilization.core.Guest;
+import sk.realms.civilization.core.MigrationMode;
+import sk.realms.civilization.core.Role;
+import sk.realms.civilization.core.Workplace;
+import sk.realms.civilization.core.Zone;
+import sk.realms.civilization.core.ZoneUse;
+import sk.realms.civilization.world.WorkService;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Focus;
@@ -59,6 +67,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
     private CivSnapshot snapshot;
     private boolean inventoryShown = true;
     private int ticks;
+    private String notice = "";
+    private boolean large;
 
     /** Klientsky konštruktor. */
     public CivMenu(int containerId, Inventory inventory) {
@@ -109,9 +119,11 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         MinecraftServer server = sp.level().getServer();
         CivilizationState state = CivilizationService.state(server);
         long day = CivilizationService.day(server);
+        notice = "";
         boolean ok = switch (kinds[a.kind()]) {
             case MIGRATION -> {
-                s.setMigrationOpen(!s.migrationOpen());
+                if (a.amount() < 0 || a.amount() >= MigrationMode.values().length) yield false;
+                s.setMigration(MigrationMode.values()[a.amount()]);
                 yield true;
             }
             case RENAME -> {
@@ -127,7 +139,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             case JOB -> {
                 Citizen c = state.citizen(a.target());
                 if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length) yield false;
-                c.setJob(Job.values()[a.amount()]);
+                if (!WorkService.choose(state, s, c, Job.values()[a.amount()])) yield refuse("realms_civilization.job.no_place");
                 yield true;
             }
             case MOVE_SITE -> {
@@ -176,11 +188,75 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 sp.getInventory().setChanged();
                 yield moved;
             }
+            case STAFF -> {
+                Site x = site(state, s, a.target());
+                if (x == null || !x.working() || a.amount() < 0 || a.amount() > x.kind().seats()) yield false;
+                x.workplace().wanted = a.amount();
+                yield true;
+            }
+            case PRODUCT -> {
+                Site x = site(state, s, a.target());
+                if (x == null || !x.working() || x.kind() != Blueprint.Kind.BREWERY || a.amount() < 0 || a.amount() >= Drink.values().length) yield false;
+                x.workplace().drink = Drink.values()[a.amount()];
+                yield true;
+            }
+            case ZONE_ADD -> {
+                Site x = site(state, s, a.target());
+                int[] n = numbers(a.text());
+                if (x == null || n == null || n[0] < 0 || n[0] >= ZoneUse.values().length) yield false;
+                ZoneUse use = ZoneUse.values()[n[0]];
+                String problem = WorkService.zoneProblem(state, s, x, use, n[1], n[2], n[3], n[4]);
+                if (!problem.isEmpty()) yield refuse(problem);
+                Zone z = new Zone(UUID.randomUUID(), use, n[1], n[2], n[3], n[4]);
+                // Pastvina dá prvý úžitok až po celom kole, inak by sa jej prekladaním dalo vyrábať mäso.
+                if (use == ZoneUse.PASTURE) z.startGrowing();
+                x.workplace().zones.add(z);
+                yield true;
+            }
+            case ZONE_DEL -> {
+                boolean gone = false;
+                for (Site x : state.sitesOf(s.id())) gone |= x.workplace().zones.removeIf(z -> z.id.equals(a.target()));
+                yield gone;
+            }
+            case AUTO -> {
+                if (a.target().equals(CivSnapshot.NONE)) {
+                    s.setAutoJobs(!s.autoJobs());
+                    yield true;
+                }
+                Citizen c = state.citizen(a.target());
+                if (c == null || !c.settlement().equals(s.id())) yield false;
+                c.setChosen(false);
+                yield true;
+            }
+            case ACCEPT -> {
+                String problem = CivilizationService.accept(server.overworld(), s, a.target());
+                yield problem.isEmpty() || refuse(problem);
+            }
         };
         if (ok) CivSavedData.get(server).setDirty();
         broadcastChanges();
         sendSnapshot(sp);
         return ok;
+    }
+
+    /** Dôvod odmietnutia sa ukáže v obrazovke. */
+    private boolean refuse(String reason) {
+        notice = reason;
+        return false;
+    }
+
+    private static int[] numbers(String text) {
+        String[] f = text.split(" ");
+        if (f.length != 5) return null;
+        int[] n = new int[5];
+        try {
+            for (int i = 0; i < 5; i++) n[i] = Integer.parseInt(f[i]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        // Súradnice ďaleko mimo sveta by pretiekli.
+        for (int v : n) if (Math.abs((long) v) > 30_000_000L) return null;
+        return n;
     }
 
     private static Site site(CivilizationState state, Settlement s, UUID id) {
@@ -230,7 +306,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (player instanceof ServerPlayer sp && ++ticks % REFRESH_TICKS == 0) sendSnapshot(sp);
+        if (player instanceof ServerPlayer sp && ++ticks % (large ? REFRESH_TICKS * 3 : REFRESH_TICKS) == 0) sendSnapshot(sp);
     }
 
     public void sendSnapshot(ServerPlayer sp) {
@@ -246,6 +322,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         ServerLevel level = server.overworld();
         CivilizationState state = CivilizationService.state(server);
         List<Citizen> citizens = state.citizensOf(s);
+        // Veľká osada = veľký prehľad, posiela sa zriedkavejšie.
+        large = citizens.size() > 200;
         long day = CivilizationService.day(server);
         int per = CivilizationConfig.nutritionPerDay();
         long food = s.warehouses().isEmpty() ? 0 : CivilizationService.food(s);
@@ -271,10 +349,10 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             if (lines.size() >= CivSnapshot.MAX_CITIZENS) break;
             Entity body = c.body() == null ? null : level.getEntity(c.body());
             boolean sleeping = body instanceof LivingEntity le && le.isSleeping();
-            Site home = c.home() == null ? null : BuildSite.siteAt(state, s, c.home());
+            Site home = c.homeSite == null ? null : state.site(c.homeSite);
             lines.add(new CivSnapshot.CitizenLine(c.id(), c.fullName(), c.age(level.getGameTime()), c.female(), c.role().ordinal(), c.job().ordinal(),
                     c.home() == null ? "" : home == null ? "own" : Blueprint.get(home.plan()).kind().key(), home == null ? CivSnapshot.NONE : home.id(),
-                    c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site));
+                    c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site, c.work() == null ? CivSnapshot.NONE : c.work(), c.chosen(), c.skill(c.job())));
         }
         List<CivSnapshot.StockLine> stock = new ArrayList<>();
         for (Stock.Line l : s.stock().lines()) if (stock.size() < CivSnapshot.MAX_STOCK) stock.add(new CivSnapshot.StockLine(l.item(), l.count()));
@@ -290,13 +368,34 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 List<Integer> need = new ArrayList<>(Collections.nCopies(Material.values().length, 0)), missing = new ArrayList<>(need);
                 x.need.forEach((m, units) -> need.set(m.ordinal(), Material.pieces(units)));
                 for (int[] lack : BuildService.missing(s, x)) missing.set(lack[0], lack[1]);
-                sites.add(new CivSnapshot.SiteLine(x.id(), x.plan(), x.state().ordinal(), x.done() ? Site.Status.DONE.ordinal() : x.status.ordinal(), x.done() ? 100 : x.percent, x.crew, need, missing, x.origin()));
+                sites.add(new CivSnapshot.SiteLine(x.id(), x.plan(), x.state().ordinal(), x.done() ? Site.Status.DONE.ordinal() : x.status.ordinal(), x.done() ? 100 : x.percent, x.crew, need, missing, x.origin(), x.facing().ordinal()));
             }
         }
+        List<CivSnapshot.WorkLine> works = new ArrayList<>();
+        List<CivSnapshot.ZoneLine> zones = new ArrayList<>();
+        long time = level.getGameTime();
+        int idle = 0;
+        for (Site x : own) {
+            if (!x.working()) continue;
+            Workplace w = x.workplace();
+            int ready = 0;
+            for (Workplace.Batch b : w.batches) ready = Math.max(ready, (int) Math.min(100, 100 - Math.max(0, b.ready() - time) * 100 / (b.drink().days() * CivilizationService.TICKS_PER_DAY)));
+            long staff = citizens.stream().filter(c -> x.id().equals(c.work())).count();
+            works.add(new CivSnapshot.WorkLine(x.id(), w.status.ordinal(), (int) staff, x.wanted(), w.today, w.yesterday, w.drink.ordinal(), w.batches.size(), ready));
+            if (w.status.trouble() && x.wanted() > 0) idle++;
+            for (Zone z : w.zones) zones.add(new CivSnapshot.ZoneLine(z.id, x.id(), z.use.ordinal(), z.x0, z.z0, z.x1, z.z1, z.percent(CivilizationConfig.growthSpeed()), z.working,
+                    z.use.forest() ? z.trees.size() : z.cells, z.blocked == null ? -1 : z.blocked.ordinal()));
+        }
+        if (idle > 0) problems.add(new CivSnapshot.ProblemLine(Problem.IDLE_WORK.ordinal(), idle));
+        int leaving = (int) citizens.stream().filter(c -> c.hungryDays() >= 2 && c.role() != Role.FOUNDER).count();
+        if (leaving > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.LEAVING.ordinal(), leaving));
+        List<CivSnapshot.GuestLine> guests = new ArrayList<>();
+        for (Guest g : s.guests()) guests.add(new CivSnapshot.GuestLine(g.citizen().id(), g.citizen().fullName(), g.citizen().female(), g.citizen().age(time), g.trade().ordinal(),
+                g.citizen().skill(g.trade()), g.wish(), g.count(), s.stock().count(g.wish()), (int) Math.max(0, g.leaves() - day)));
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migrationOpen(), status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests);
     }
 
     @Override

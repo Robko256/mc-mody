@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jspecify.annotations.Nullable;
 import sk.realms.civilization.core.Focus;
+import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Material;
 
 /**
@@ -42,7 +43,29 @@ import sk.realms.civilization.core.Material;
  */
 public final class Blueprint {
     public enum Kind {
-        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE, TOWN_HALL;
+        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE, TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3);
+
+        private final Job job;
+        private final int seats;
+
+        Kind() { this(Job.NONE, 0); }
+
+        Kind(Job job, int seats) {
+            this.job = job;
+            this.seats = seats;
+        }
+
+        /** Povolanie, ktoré sa v budove vykonáva ({@code NONE} = nie je to pracovisko). */
+        public Job job() { return job; }
+        /** Najviac ľudí, ktorí tu môžu robiť. */
+        public int seats() { return seats; }
+        public boolean workplace() { return seats > 0; }
+        /** Má pracovisko vlastné pozemky (polia, lesy)? */
+        public boolean land() { return this == FORESTER || this == FARM; }
+        public static Kind of(Job job) {
+            for (Kind k : values()) if (k.workplace() && k.job == job) return k;
+            return null;
+        }
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "realms_civilization.building." + key(); }
@@ -144,6 +167,12 @@ public final class Blueprint {
     /** Miesto pred vchodom (kde čata stojí a kam sa presunie zaseknutý staviteľ). */
     public BlockPos entrance(BlockPos origin, Direction facing) {
         return origin.offset(door.rotate(rotation(facing))).relative(facing);
+    }
+
+    /** Pracovný stôl budovy (píla, sýpka, sporák, výčap…), alebo {@code null}. */
+    public @Nullable BlockPos desk(BlockPos origin, Direction facing) {
+        for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock) return origin.offset(p.at());
+        return null;
     }
 
     /** Bloky stavby v poradí práce: konštrukcia zdola nahor, potom dvere, postele a svetlá, nakoniec voda. */

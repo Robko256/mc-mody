@@ -27,18 +27,19 @@ public final class Settlement {
             Codec.INT.fieldOf("radius").forGetter(s -> s.radius),
             Codec.BOOL.fieldOf("town_hall").forGetter(s -> s.townHall),
             Codec.LONG.fieldOf("founded_day").forGetter(s -> s.foundedDay),
-            Codec.BOOL.fieldOf("migration_open").forGetter(s -> s.migrationOpen),
+            Codec.BOOL.fieldOf("migration_open").forGetter(Settlement::migrationOpen),
             Codec.LONG.fieldOf("last_arrival_day").forGetter(s -> s.lastArrivalDay),
             UUIDUtil.CODEC.listOf().fieldOf("citizens").forGetter(s -> s.citizens),
             BlockPos.CODEC.listOf().fieldOf("beds").forGetter(s -> s.beds),
             BlockPos.CODEC.listOf().fieldOf("warehouses").forGetter(s -> s.warehouses),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
-            BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves)))
-    ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2) -> {
+            BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests)))
+    ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
-        s.migrationOpen = open;
+        s.migration = open ? MigrationMode.OPEN : MigrationMode.CLOSED;
         s.lastArrivalDay = arrival;
         s.citizens.addAll(citizens);
         s.beds.addAll(beds);
@@ -49,6 +50,11 @@ public final class Settlement {
             s.focus = d.focus;
             s.hall = d.hall.orElse(center);
             s.shelves.addAll(d.shelves);
+        });
+        c3.ifPresent(d -> {
+            s.migration = d.migration;
+            s.autoJobs = d.autoJobs;
+            s.guests.addAll(d.guests);
         });
         return s;
     }));
@@ -61,7 +67,12 @@ public final class Settlement {
     private final int radius;
     private boolean townHall = true;
     private final long foundedDay;
-    private boolean migrationOpen = true;
+    private MigrationMode migration = MigrationMode.OPEN;
+    /** Prácu rozdeľuje radnica sama; koho určil hráč, toho nemení. */
+    private boolean autoJobs = true;
+    private final List<Guest> guests = new ArrayList<>();
+    /** Postele v krčmách: pre hostí, nie na bývanie (neukladá sa). */
+    public transient List<BlockPos> guestBeds = List.of();
     private long lastArrivalDay;
     private final List<UUID> citizens = new ArrayList<>();
     private final List<BlockPos> beds = new ArrayList<>();
@@ -76,6 +87,14 @@ public final class Settlement {
 
     /** Posledná verzia zásob ukázaná na regáloch (neukladá sa). */
     public int shownVersion = -1;
+
+    /** Údaje od míľnika C3. */
+    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests) {
+        static final Codec<PeopleData> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
+                Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
+                Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests)).apply(i, PeopleData::new));
+    }
 
     /** Údaje od míľnika C2 (codec má najviac 16 polí). */
     private record BuildingData(Stock stock, Focus focus, Optional<BlockPos> hall, List<BlockPos> shelves) {
@@ -110,8 +129,13 @@ public final class Settlement {
     public boolean townHall() { return townHall; }
     public void setTownHall(boolean townHall) { this.townHall = townHall; }
     public long foundedDay() { return foundedDay; }
-    public boolean migrationOpen() { return migrationOpen; }
-    public void setMigrationOpen(boolean open) { this.migrationOpen = open; }
+    public boolean migrationOpen() { return migration == MigrationMode.OPEN; }
+    public void setMigrationOpen(boolean open) { migration = open ? MigrationMode.OPEN : MigrationMode.CLOSED; }
+    public MigrationMode migration() { return migration; }
+    public void setMigration(MigrationMode mode) { migration = mode; }
+    public boolean autoJobs() { return autoJobs; }
+    public void setAutoJobs(boolean auto) { autoJobs = auto; }
+    public List<Guest> guests() { return guests; }
     public long lastArrivalDay() { return lastArrivalDay; }
     public void setLastArrivalDay(long day) { this.lastArrivalDay = day; }
     public List<UUID> citizens() { return citizens; }

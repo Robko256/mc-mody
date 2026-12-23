@@ -77,6 +77,7 @@ public class CitizenEntity extends PathfinderMob {
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(3, new BuildGoal(this));
+        goalSelector.addGoal(3, new DutyGoal(this));
         goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.6));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.5));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -114,7 +115,7 @@ public class CitizenEntity extends PathfinderMob {
 
     Citizen citizen() {
         if (citizenId == null || !(level() instanceof ServerLevel sl)) return null;
-        return CivilizationService.state(sl.getServer()).citizen(citizenId);
+        return CivilizationService.state(sl.getServer()).person(citizenId);
     }
 
     @Override
@@ -341,6 +342,96 @@ public class CitizenEntity extends PathfinderMob {
 
         @Override
         public void stop() {
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * Denný program: práca na pozemku či v budove, obed v kuchyni, večer krčma. Kam a kedy, určuje {@code CivilizationService.placeFor};
+     * koľko sa urobí, počíta {@code WorkService} a pohyb je len obraz práce.
+     */
+    static final class DutyGoal extends Goal {
+        private final CitizenEntity mob;
+        private int ticks, stuck;
+        private long shown;
+        private BlockPos target;
+        private Site work;
+
+        DutyGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean find() {
+            target = null;
+            work = null;
+            Citizen c = mob.citizen();
+            if (c == null || mob.isSleeping() || mob.level().isDarkOutside()) return false;
+            ServerLevel level = (ServerLevel) mob.level();
+            var state = CivilizationService.state(level.getServer());
+            Settlement s = state.settlement(c.settlement());
+            if (s == null) return false;
+            int clock = WorkService.clock(level);
+            target = CivilizationService.placeFor(state, s, c, false, clock);
+            if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
+            return target != null;
+        }
+
+        @Override
+        public boolean canUse() { return mob.tickCount % 10 == mob.getId() % 10 && find(); }
+
+        @Override
+        public boolean canContinueToUse() { return mob.tickCount % 20 != 0 ? target != null && !mob.isSleeping() : find(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() { stuck = 0; }
+
+        @Override
+        public void tick() {
+            if (target == null) return;
+            ticks++;
+            double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
+            if (d < 9) {
+                stuck = 0;
+                if (d < 5) mob.getNavigation().stop();
+                mob.getLookControl().setLookAt(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5);
+            } else {
+                stuck++;
+                if (mob.getNavigation().isDone() && ticks % 10 == 0 || ticks % 60 == 0) {
+                    var path = mob.getNavigation().createPath(target, 1);
+                    if (path != null) mob.getNavigation().moveTo(path, 0.65);
+                }
+                if (work != null && stuck > 20 * 40) {
+                    mob.toEntrance(work);
+                    stuck = 0;
+                }
+            }
+            if (work == null || work.kind() == null) {
+                mob.hold(ItemStack.EMPTY);
+                return;
+            }
+            mob.hold(new ItemStack(switch (work.kind()) {
+                case FARM -> net.minecraft.world.item.Items.IRON_HOE;
+                case FORESTER -> net.minecraft.world.item.Items.IRON_AXE;
+                case KITCHEN -> net.minecraft.world.item.Items.BOWL;
+                default -> sk.realms.civilization.content.CivContent.BEER.get();
+            }));
+            long last = work.workplace().worked;
+            // Drevorubač a roľník sa zaháňajú priebežne, kým sa na pracovisku robí.
+            boolean busy = work.workplace().status == sk.realms.civilization.core.Workplace.Status.WORKING;
+            if (d < 9 && (last != shown && ticks % 6 == 0 || busy && ticks % 24 == 0)) {
+                shown = last;
+                mob.swing(InteractionHand.MAIN_HAND);
+            }
+        }
+
+        @Override
+        public void stop() {
+            target = null;
             mob.getNavigation().stop();
             mob.hold(ItemStack.EMPTY);
         }

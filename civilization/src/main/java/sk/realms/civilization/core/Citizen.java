@@ -2,6 +2,8 @@ package sk.realms.civilization.core;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -28,15 +30,33 @@ public final class Citizen {
             BlockPos.CODEC.optionalFieldOf("home").forGetter(c -> Optional.ofNullable(c.home)),
             UUIDUtil.CODEC.optionalFieldOf("body").forGetter(c -> Optional.ofNullable(c.body)),
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
-            Codec.STRING.xmap(Job::valueOf, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job)
-    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job) -> {
+            Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
+            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills))))
+    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
         c.home = home.orElse(null);
         c.body = body.orElse(null);
         c.hungry = hungry;
         c.job = job;
+        labor.ifPresent(l -> {
+            c.work = l.work.orElse(null);
+            c.chosen = l.chosen;
+            c.hungryDays = l.hungryDays;
+            c.cheer = l.cheer;
+            c.skills.putAll(l.skills);
+        });
         return c;
     }));
+
+    /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
+    private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills) {
+        static final Codec<Labor> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.CODEC.optionalFieldOf("work").forGetter(Labor::work),
+                Codec.BOOL.optionalFieldOf("chosen", false).forGetter(Labor::chosen),
+                Codec.INT.optionalFieldOf("hungry_days", 0).forGetter(Labor::hungryDays),
+                Codec.BOOL.optionalFieldOf("cheer", false).forGetter(Labor::cheer),
+                Codec.unboundedMap(Codec.STRING.xmap(Job::of, Job::name), Codec.INT).optionalFieldOf("skills", Map.of()).forGetter(Labor::skills)).apply(i, Labor::new));
+    }
 
     private final UUID id;
     private final UUID settlement;
@@ -46,7 +66,7 @@ public final class Citizen {
     private final int skin;
     private final int ageAtJoin;
     private final long joinedTick;
-    private final Role role;
+    private Role role;
     private BlockPos home;
     /** UUID entity, ktorá je telom obyvateľa; {@code null} = telo treba vytvoriť. */
     private UUID body;
@@ -54,6 +74,20 @@ public final class Citizen {
     private Job job = Job.NONE;
     /** Stavba, na ktorej dnes robí (neukladá sa, čaty sa skladajú každú sekundu). */
     public transient UUID site;
+    /** Stavba, v ktorej býva (neukladá sa, určí sa pri prideľovaní postelí). */
+    public transient UUID homeSite;
+    /** Odpracoval dnes aspoň niečo? (neukladá sa) */
+    public transient boolean worked;
+    /** Dostal dnes večer v krčme nápoj? (neukladá sa) */
+    public transient boolean drank;
+    /** Pracovisko, kde je zamestnaný. */
+    private UUID work;
+    /** Prácu určil hráč: automatické rozdeľovanie ju nemení. */
+    private boolean chosen;
+    private int hungryDays;
+    /** Včera večer si v krčme vypil: dnes sa mu robí lepšie. */
+    private boolean cheer;
+    private final Map<Job, Integer> skills = new EnumMap<>(Job.class);
 
     public Citizen(UUID id, UUID settlement, String firstName, String lastName, boolean female, int skin,
                    int ageAtJoin, long joinedTick, Role role) {
@@ -76,6 +110,7 @@ public final class Citizen {
     public boolean female() { return female; }
     public int skin() { return skin; }
     public Role role() { return role; }
+    public void setRole(Role role) { this.role = role; }
     public long joinedTick() { return joinedTick; }
     public BlockPos home() { return home; }
     public void setHome(BlockPos home) { this.home = home == null ? null : home.immutable(); }
@@ -84,7 +119,34 @@ public final class Citizen {
     public boolean hungry() { return hungry; }
     public void setHungry(boolean hungry) { this.hungry = hungry; }
     public Job job() { return job; }
-    public void setJob(Job job) { this.job = job == null ? Job.NONE : job; }
+    public void setJob(Job job) {
+        this.job = job == null ? Job.NONE : job;
+        if (!this.job.workplace()) work = null;
+    }
+    public UUID work() { return work; }
+    public void setWork(UUID work) { this.work = work; }
+    public boolean chosen() { return chosen; }
+    public void setChosen(boolean chosen) { this.chosen = chosen; }
+    public int hungryDays() { return hungryDays; }
+    public void setHungryDays(int days) { this.hungryDays = days; }
+    public boolean cheer() { return cheer; }
+    public void setCheer(boolean cheer) { this.cheer = cheer; }
+
+    /** Zručnosť v povolaní v percentách. */
+    public int skill(Job j) { return skills.getOrDefault(j, 0); }
+    public void setSkill(Job j, int percent) { skills.put(j, Math.max(0, Math.min(100, percent))); }
+
+    /** Deň praxe: začiatočník sa učí rýchlo, majster už pomaly. */
+    public void practice() {
+        if (job.workplace()) setSkill(job, skill(job) + Math.max(1, (100 - skill(job)) / 20));
+    }
+
+    /** Výkon v práci v percentách: 75 % bez praxe až 125 % majster, hladný polovica, po večeri v krčme o desatinu viac. */
+    public int output() {
+        int p = 75 + skill(job) / 2;
+        if (cheer) p = p * 110 / 100;
+        return hungry ? p / 2 : p;
+    }
 
     /** Vek v rokoch podľa odohraného času sveta (spánok ani /time ho neposúvajú). */
     public int age(long gameTime) {

@@ -64,6 +64,14 @@ public final class CivilizationState {
     public Iterable<Settlement> settlements() { return settlements.values(); }
     public Settlement settlement(UUID id) { return settlements.get(id); }
     public Citizen citizen(UUID id) { return citizens.get(id); }
+
+    /** Obyvateľ alebo hosť krčmy (obaja majú postavu vo svete). */
+    public Citizen person(UUID id) {
+        Citizen c = citizens.get(id);
+        if (c != null) return c;
+        for (Settlement s : settlements.values()) for (Guest g : s.guests()) if (g.citizen().id().equals(id)) return g.citizen();
+        return null;
+    }
     public int citizenCount() { return citizens.size(); }
 
     public Optional<Settlement> ownedBy(UUID player) {
@@ -94,6 +102,12 @@ public final class CivilizationState {
         s.citizens().add(citizen.id());
     }
 
+    /** Obyvateľ natrvalo odišiel. */
+    public void removeCitizen(UUID id) {
+        Citizen c = citizens.remove(id);
+        if (c != null && settlements.get(c.settlement()) != null) settlements.get(c.settlement()).citizens().remove(id);
+    }
+
     /** Odstráni osadu aj s jej obyvateľmi. */
     public void removeSettlement(UUID id) {
         Settlement s = settlements.remove(id);
@@ -113,9 +127,11 @@ public final class CivilizationState {
             s.citizens().clear();
             s.citizens().addAll(unique);
         }
+        java.util.Set<UUID> known = new java.util.HashSet<>();
+        for (Settlement s : settlements.values()) known.addAll(s.citizens());
         for (Citizen c : citizens.values()) {
             Settlement s = settlements.get(c.settlement());
-            if (!s.citizens().contains(c.id())) s.citizens().add(c.id());
+            if (known.add(c.id())) s.citizens().add(c.id());
         }
     }
 }
