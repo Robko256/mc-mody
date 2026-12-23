@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/cb/blue_dark","particle":"realms_economy:block/cb/blue_dark"},"elements":[{"from":[0,0,0],"to":[16,16,1.5],"faces":{"south":{"uv":[0,0,16,16],"texture":"#t0"}}}]}

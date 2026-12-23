@@ -1,0 +1,1 @@
+{"textures":{"t0":"minecraft:block/terracotta","particle":"minecraft:block/terracotta"},"elements":[{"from":[2,0,2],"to":[14,8,14],"faces":{"east":{"uv":[2,8,14,16],"texture":"#t0"},"north":{"uv":[2,8,14,16],"texture":"#t0"},"south":{"uv":[2,8,14,16],"texture":"#t0"},"up":{"uv":[2,2,14,14],"texture":"#t0"},"west":{"uv":[2,8,14,16],"texture":"#t0"}}}]}

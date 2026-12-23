@@ -93,6 +93,8 @@ public final class ReviewCapture {
     public static void initIfEnabled() {
         String dir = System.getProperty(PROPERTY);
         if (dir == null || dir.isBlank()) return;
+        // Banka sa v scénach nestavia sama, nech nestojí v zábere.
+        sk.realms.economy.world.CentralBankSite.enabled = false;
         ReviewCapture capture = new ReviewCapture(Path.of(dir));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
         RealmsEconomy.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);
@@ -122,7 +124,7 @@ public final class ReviewCapture {
             try {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
                 LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261220L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261220L, false, false), readScene().equals("cbworld") ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions, mc.screen);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
@@ -131,10 +133,22 @@ public final class ReviewCapture {
         command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false");
         waitTicks(60);
 
-        // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len návrh budovy CB.
+        // Samostatná scéna (súbor review-scene.txt), napr. „cb“ = len budova CB, „cbworld“ = jej samostavba v obyčajnom svete.
         String scene = readScene();
-        if (scene.equals("cb") || scene.equals("cbloop")) {
-            cbScript(scene.equals("cbloop"));
+        if (scene.equals("cb")) {
+            cbScript();
+            return;
+        }
+        if (scene.equals("stavby")) {
+            siteScript();
+            return;
+        }
+        if (scene.equals("podniky") || scene.equals("podnikyloop")) {
+            venueScript(scene.equals("podnikyloop"));
+            return;
+        }
+        if (scene.equals("cbworld")) {
+            cbWorldScript();
             return;
         }
         if (scene.equals("m2")) {
@@ -402,74 +416,110 @@ public final class ReviewCapture {
     }
 
     /**
-     * Návrh budovy CB (tools/art/cb): postaví ju zo súboru run-review/cb_building.txt a prototypového resource packu
-     * run-review/resourcepacks/cb a odfotí pohľady zo súboru. Scéna „cbloop“ po snímkach čaká na súbor run-review/cb-go
-     * a stavbu znovu načíta (rýchle ladenie bez reštartu); obsah „stop“ hru ukončí.
+     * Návrhy stavieb pre podniky hráča (tools/art/podniky). Súbor run-review/podniky/queue = názvy stavieb po riadkoch; každá má priečinok
+     * s building.txt a prototypovým resource packom. Scéna „podnikyloop“ potom čaká na ďalší súbor queue (obsah „stop“ hru ukončí).
      */
-    private void cbScript(boolean loop) {
-        Path dir = Minecraft.getInstance().gameDirectory.toPath();
-        Path file = dir.resolve("cb_building.txt");
-        client("veľkosť okna", mc -> {
-            String[] size = System.getenv().getOrDefault("REVIEW_SIZE", "1280x720").split("x");
-            mc.getWindow().setWindowed(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
-            mc.getResourcePackRepository().reload();
-            mc.getResourcePackRepository().addPack("file/cb");
-            mc.options.hideGui = true;
-            mc.options.renderDistance().set(10);
-            mc.reloadResourcePacks();
-        });
-        waitTicks(10);
-        until("resource pack", mc -> mc.getOverlay() == null);
+    private void venueScript(boolean loop) {
+        cbWindow();
         command("gamemode spectator @a", "forceload add -48 -48 47 63");
-        waitTicks(40);
-        server(srv -> cbPlace(srv.overworld(), file));
-        waitTicks(60);
+        waitTicks(20);
+        venueQueue(loop);
+    }
+
+    private void venueQueue(boolean loop) {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("podniky");
+        Path queue = dir.resolve("queue");
         steps.add(mc -> {
-            // Pohľady sa čítajú až teraz, aby ich slučka mohla meniť; pridajú sa na koniec radu.
+            if (!Files.isRegularFile(queue)) {
+                stepTicks = 0;
+                return false;
+            }
+            List<String> names;
             try {
-                for (String l : Files.readAllLines(file)) {
-                    if (!l.startsWith("VIEW ")) continue;
-                    String[] v = l.substring(5).split("\\|");
-                    client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
-                    command("time set " + v[8], "tp @a " + v[2] + " " + (Double.parseDouble(v[3]) - 60) + " " + v[4] + " " + v[5] + " " + v[6]);
-                    waitTicks(40);
-                    shot("cb/" + v[0], v[1], "world", "realms_economy:central_bank_building", null);
-                }
+                names = Files.readAllLines(queue);
+                Files.delete(queue);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
-            if (!loop) {
+            if (names.contains("stop")) {
                 finish();
                 return true;
             }
-            Path go = dir.resolve("cb-go");
+            for (String name : names) if (!name.isBlank()) venue(dir.resolve(name), name);
             steps.add(c -> {
                 if (pendingWrites > 0) return false;
                 writeIndex(null);
-                return true;
-            });
-            steps.add(c -> {
-                if (!Files.isRegularFile(go)) return false;
                 try {
-                    boolean stop = Files.readString(go).trim().equals("stop");
-                    Files.delete(go);
-                    if (stop) finish();
-                    else cbScript(true);
+                    Files.writeString(dir.resolve("done"), String.join("\n", names));
                 } catch (IOException e) {
                     throw new IllegalStateException(e);
                 }
                 return true;
             });
+            if (loop) venueQueue(true);
+            else finish();
             return true;
         });
     }
 
+    private void venue(Path dir, String name) {
+        client("resource pack " + name, mc -> {
+            Path pack = mc.gameDirectory.toPath().resolve("resourcepacks/podnik");
+            try {
+                if (Files.exists(pack)) org.apache.commons.io.FileUtils.deleteDirectory(pack.toFile());
+                org.apache.commons.io.FileUtils.copyDirectory(dir.resolve("pack").toFile(), pack.toFile());
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            mc.getResourcePackRepository().reload();
+            mc.getResourcePackRepository().addPack("file/podnik");
+            mc.reloadResourcePacks();
+        });
+        waitTicks(5);
+        until("resource pack", mc -> mc.getOverlay() == null);
+        server(srv -> venuePlace(srv.overworld(), dir.resolve("building.txt")));
+        waitTicks(50);
+        // Prvá aktualizácia susedov po výmene stavby prepíše časť múrikov s modelmi, preto ich položí ešte raz.
+        server(srv -> venueWalls(srv.overworld(), dir.resolve("building.txt")));
+        waitTicks(20);
+        try {
+            for (String l : Files.readAllLines(dir.resolve("building.txt"))) {
+                if (!l.startsWith("VIEW ")) continue;
+                String[] v = l.substring(5).split("\\|");
+                client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+                command("time set " + v[8], "tp @a " + v[2] + " " + (Double.parseDouble(v[3]) - 60) + " " + v[4] + " " + v[5] + " " + v[6]);
+                waitTicks(30);
+                shot("podniky/" + name + "/" + v[0], v[1], "world", "realms_economy:venue_" + name, null);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void venueWalls(net.minecraft.server.level.ServerLevel level, Path file) {
+        int fixed = 0;
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String[] p = line.split(" ", 4);
+                if (p.length < 4 || !p[3].contains("_wall[")) continue;
+                BlockPos pos = new BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 60, Integer.parseInt(p[2]));
+                var want = net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, p[3], true).blockState();
+                if (level.getBlockState(pos) == want) continue;
+                level.setBlock(pos, want, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                fixed++;
+            }
+        } catch (IOException | com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+        RealmsEconomy.LOGGER.info("[review] opravené múriky: {}", fixed);
+    }
+
     /** Vyčistí stavenisko a položí bloky bez susedských aktualizácií; tvary schodov, plotov a tabúľ sa dopočítajú na konci. */
-    private static void cbPlace(net.minecraft.server.level.ServerLevel level, Path file) {
+    private static void venuePlace(net.minecraft.server.level.ServerLevel level, Path file) {
         int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
         java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> plan = new java.util.LinkedHashMap<>();
         var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
-        for (int x = -48; x < 48; x++) for (int z = -48; z < 64; z++) for (int y = -4; y < 62; y++)
+        for (int x = -48; x < 48; x++) for (int z = -48; z < 64; z++) for (int y = -4; y < 100; y++)
             plan.put(new BlockPos(x, y - 60, z), y >= 0 ? air : y == -1 ? net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState() : net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
         List<BlockPos> shaped = new ArrayList<>();
         List<String> summons = new ArrayList<>();
@@ -495,6 +545,214 @@ public final class ReviewCapture {
         });
         for (BlockPos pos : shaped) level.setBlock(pos, net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos), flags);
         for (String s : summons) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), s);
+    }
+
+    /**
+     * Stavby podnikov tak, ako ich postaví hra: plány z modu, tabuľa s menom, zamestnanci. Pohľady berie z run-review/podniky/&lt;stavba&gt;/building.txt,
+     * súbor queue obmedzí zoznam (riadok „*gui“ pridá otočenú stavbu, obrys pozemku a výber v registri firiem).
+     */
+    private void siteScript() {
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("podniky");
+        BlockPos o = new BlockPos(0, -60, 0);
+        cbWindow();
+        command("gamemode spectator @a", "forceload add -48 -48 47 63");
+        waitTicks(40);
+        try {
+            List<String> names = Files.readAllLines(dir.resolve("queue"));
+            for (String name : names) {
+                if (name.isBlank() || name.startsWith("*")) continue;
+                siteBuild(name, o, Direction.SOUTH);
+                for (String l : Files.readAllLines(dir.resolve(name).resolve("building.txt"))) if (l.startsWith("VIEW ")) siteView(name, l.substring(5).split("\\|"), o, Direction.SOUTH, "");
+            }
+            if (names.contains("*gui")) {
+                siteBuild("banka7", o, Direction.EAST);
+                for (String l : Files.readAllLines(dir.resolve("banka7/building.txt"))) if (l.startsWith("VIEW ext|")) siteView("banka7", l.substring(5).split("\\|"), o, Direction.EAST, "_otocena");
+                siteGui();
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        finish();
+    }
+
+    private void siteBuild(String venue, BlockPos o, Direction facing) {
+        server(srv -> {
+            var d = sk.realms.economy.world.VenueData.get(srv);
+            for (var s : List.copyOf(d.of(""))) sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), s);
+            String name = venue.startsWith("banka") ? "Zlatý dukát" : venue.startsWith("poistovna") ? "Istota" : venue.startsWith("burza") ? "Mestská burza" : "Horizont";
+            sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), venue, "", name, "", o, facing);
+        });
+        waitTicks(70);
+    }
+
+    private void siteView(String venue, String[] v, BlockPos o, Direction facing, String suffix) {
+        client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+        Vec3 at = sk.realms.economy.world.VenuePlan.point(o, facing, new Vec3(Double.parseDouble(v[2]), Double.parseDouble(v[3]), Double.parseDouble(v[4])));
+        command("time set " + v[8], "tp @a " + at.x + " " + at.y + " " + at.z + " " + net.minecraft.util.Mth.wrapDegrees(Double.parseDouble(v[5]) + facing.toYRot()) + " " + v[6]);
+        waitTicks(30);
+        shot("podniky/" + venue + "/" + v[0] + suffix, v[1], "world", "realms_economy:venue_" + venue, null);
+    }
+
+    /** Výber stavby v registri firiem pre tri druhy podnikov a obrys na pozemku. */
+    private void siteGui() {
+        BlockPos desk = new BlockPos(-40, -60, 40);
+        Identifier id = sk.realms.economy.content.CompanyContent.COMPANY_REGISTRY.getId();
+        command("gamemode creative @a", "setblock -40 -60 40 " + id + "[facing=south]", "setblock -40 -59 40 " + id + "[facing=south,half=upper]");
+        client("zorný uhol", c -> {
+            c.options.fov().set(70);
+            c.options.hideGui = false;
+        });
+        String[][] firms = {{"Zlatý dukát", "BANK", "3"}, {"Istota", "INSURANCE", "3"}, {"Horizont", "INVESTMENT_COMPANY", "4"}};
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var state = EconomyService.state(srv);
+            String account = EconomyService.account(p).id();
+            for (int i = 0; i < firms.length; i++) {
+                state.ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, account, 2_000_000, "", "", 0, 0);
+                var r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest(firms[i][0], sk.realms.economy.core.company.CompanyType.valueOf(firms[i][1]),
+                        sk.realms.economy.core.company.LegalForm.JOINT_STOCK, sk.realms.economy.core.company.OwnerKind.PLAYER, p.getUUID().toString(), account, 1_800_000, "city", "city", "review-" + i), 0, 0);
+                if (!r.ok()) throw new IllegalStateException("Firma " + firms[i][0] + ": " + r.refusal());
+            }
+        });
+        for (int i = 0; i < firms.length; i++) {
+            int row = i;
+            open(desk, "register firiem", sk.realms.economy.client.CompanyScreen.class);
+            companyClient(s -> s.select(row));
+            companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.VENUE));
+            companyClient(s -> s.chooseVenue(Integer.parseInt(firms[row][2])));
+            guiShot("company_registry", "venue_" + firms[i][1].toLowerCase(java.util.Locale.ROOT), "Výber budovy – " + firms[i][0], null, "Hráč klikne na záložku „Budova“");
+            client("zavrieť", mc -> mc.setScreen(null));
+        }
+        server(srv -> {
+            for (var s : List.copyOf(sk.realms.economy.world.VenueData.get(srv).of(""))) sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), s);
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            ItemStack plan = sk.realms.economy.content.VenueContent.PLAN.get().getDefaultInstance();
+            plan.set(sk.realms.economy.content.VenueContent.ORDER.get(), new sk.realms.economy.content.VenueOrder("", "Zlatý dukát", "banka7", java.util.Optional.of(new BlockPos(0, -60, 10)), Direction.SOUTH));
+            p.getInventory().clearContent();
+            p.getInventory().setSelectedSlot(0);
+            p.getInventory().setItem(0, plan);
+        });
+        command("tp @a 16 -55 34 155 8");
+        waitTicks(60);
+        shot("podniky/obrys/ok", "Zelený obrys: tu sa dá stavať", "world", "realms_economy:venue_plan", null);
+        command("setblock 3 -60 3 minecraft:crafting_table");
+        waitTicks(50);
+        shot("podniky/obrys/zle", "Červený obrys: na pozemku niečo stojí", "world", "realms_economy:venue_plan", null);
+    }
+
+    /**
+     * Budova centrálnej banky postavená tým istým kódom ako v hre; pohľady berie z run-review/cb_views.txt (tools/art/cb/building.py),
+     * potom vyskúša trezor, prepážky, knihu a schránku.
+     */
+    private void cbScript() {
+        BlockPos o = new BlockPos(0, -60, 0);
+        cbWindow();
+        command("gamemode spectator @a", "tp @a 0 -50 50");
+        waitTicks(60);
+        server(srv -> sk.realms.economy.world.CentralBankSite.buildNow(srv.overworld(), o));
+        waitTicks(80);
+        try {
+            for (String l : Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("cb_views.txt"))) {
+                String[] v = l.substring(5).split("\\|");
+                client("zorný uhol", c -> c.options.fov().set(Integer.parseInt(v[7])));
+                command("time set " + v[8], "tp @a " + v[2] + " " + (Double.parseDouble(v[3]) - 60) + " " + v[4] + " " + v[5] + " " + v[6]);
+                waitTicks(40);
+                shot("cb/" + v[0], v[1], "world", "realms_economy:central_bank_building", null);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        client("zorný uhol", c -> c.options.fov().set(80));
+        command("time set 6000", "gamemode creative @a", "tp @a 0.5 -57 -5.2 180 -8", "effect give @a minecraft:night_vision infinite 0 true");
+        // Zábradlie otvoru je hneď za hráčom, preto stojí na jeho kraji.
+        command("tp @a 1.6 -57 -7.5 160 -10");
+        waitTicks(20);
+        cbUse(o.offset(0, 7, -10), sk.realms.economy.content.CentralBlock.Role.DOOR);
+        waitTicks(26);
+        shot("cb/vault_rolling", "Kotúč trezora sa odvaľuje za stenu", "world", "realms_economy:central_bank_building", null);
+        waitTicks(40);
+        shot("cb/vault_open", "Otvorený trezor, vzadu schody", "world", "realms_economy:central_bank_building", null);
+        command("tp @a 3.4 -57 -10.6 95 5");
+        waitTicks(20);
+        shot("cb/vault_behind", "Odvalený kotúč zozadu", "world", "realms_economy:central_bank_building", null);
+        command("effect clear @a", "tp @a 4.5 -57 -5.5 -90 5");
+        cbMoney();
+        cbGui(o.offset(7, 4, -6), sk.realms.economy.content.CentralBlock.Role.BUYBACK, "central_bank_counter", "Okienko Výkup", 0);
+        client("vložiť bankovky", mc -> mc.setScreen(null));
+        cbGui(o.offset(7, 4, -1), sk.realms.economy.content.CentralBlock.Role.EXCHANGE, "central_bank_notes", "Okienko Bankovky: rozmeniť a zlúčiť", 0);
+        cbGui(o.offset(7, 4, -1), sk.realms.economy.content.CentralBlock.Role.SHELF, "central_bank_book_rate", "Regál a tabuľa: sadzba a jej dôvod", 0);
+        cbGui(o.offset(7, 4, -1), sk.realms.economy.content.CentralBlock.Role.DESK, "central_bank_book_money", "Stôl guvernéra: peniaze v ekonomike", 0);
+        cbGui(o.offset(7, 4, -1), sk.realms.economy.content.CentralBlock.Role.WRITING, "central_bank_book_guide", "Písací pult: príručka", 0);
+        cbGui(o.offset(7, 4, -1), sk.realms.economy.content.CentralBlock.Role.BOX, "central_bank_box_offer", "Schránka pred prenájmom", 0);
+        client("prenajať", mc -> mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, 0));
+        waitTicks(10);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var box = sk.realms.economy.world.CentralBankData.get(srv).box(p.getUUID());
+            box.setItem(0, new ItemStack(Items.DIAMOND, 12));
+            box.setItem(1, new ItemStack(EconomyContent.BANKNOTE_100.get(), 40));
+            box.setItem(9, new ItemStack(Items.NETHERITE_PICKAXE));
+        });
+        waitTicks(10);
+        guiShot("central_bank_box", "rented", "Prenajatá schránka", null, "Hráč klikne „Prenajať“");
+        client("zavrieť", mc -> mc.setScreen(null));
+        finish();
+    }
+
+    private void cbWindow() {
+        client("veľkosť okna", mc -> {
+            String[] size = System.getenv().getOrDefault("REVIEW_SIZE", "1280x720").split("x");
+            mc.getWindow().setWindowed(Integer.parseInt(size[0]), Integer.parseInt(size[1]));
+            mc.options.hideGui = true;
+            mc.options.renderDistance().set(10);
+        });
+        waitTicks(10);
+    }
+
+    private void cbUse(BlockPos pos, sk.realms.economy.content.CentralBlock.Role role) {
+        server(srv -> sk.realms.economy.world.CentralBankService.use(srv.getPlayerList().getPlayers().getFirst(), pos, role));
+    }
+
+    private void cbGui(BlockPos pos, sk.realms.economy.content.CentralBlock.Role role, String name, String title, int tab) {
+        cbUse(pos, role);
+        until("okno " + name, mc -> mc.screen instanceof sk.realms.economy.client.ui.FramedScreen<?>);
+        if (role == sk.realms.economy.content.CentralBlock.Role.EXCHANGE) client("vložiť 100 €", mc -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 28, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player));
+        waitTicks(12);
+        guiShot(name, "open", title, null, null);
+        if (role != sk.realms.economy.content.CentralBlock.Role.BOX) client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+    }
+
+    /** Peniaze na účte, bankovky v ruke a štyri rozhodnutia o sadzbe. */
+    private void cbMoney() {
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var state = EconomyService.state(srv);
+            state.ledger().transfer(sk.realms.economy.core.TxType.NPC_SEED, sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(p).id(), 2_400, "review", null, 0, 0);
+            p.getInventory().setItem(0, new ItemStack(EconomyContent.BANKNOTE_100.get(), 3));
+            p.getInventory().setItem(1, new ItemStack(Items.DIAMOND, 5));
+            int[] change = {60, 95, 30, -20};
+            for (int i = 0; i < change.length; i++) state.centralBank().reviewRate(state.events(), 7L * (i + 1), change[i], sk.realms.economy.config.EconomyConfig.rateRules());
+        });
+    }
+
+    /** Skutočný svet: budova sa má postaviť sama, bez príkazu. */
+    private void cbWorldScript() {
+        cbWindow();
+        client("zapnúť stavbu", mc -> sk.realms.economy.world.CentralBankSite.enabled = true);
+        until("banka stojí", mc -> mc.getSingleplayerServer() != null && sk.realms.economy.world.CentralBankData.get(mc.getSingleplayerServer()).finished());
+        command("gamemode spectator @a");
+        String[][] views = {{"front", "Banka v obyčajnom svete spredu", "6", "14", "62", "174", "4"}, {"corner", "Banka v krajine zhora", "-52", "44", "56", "-137", "27"}, {"back", "Terén za bankou", "40", "30", "-52", "38", "22"}};
+        for (String[] v : views) {
+            server(srv -> {
+                BlockPos b = sk.realms.economy.world.CentralBankData.get(srv).origin();
+                ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+                p.teleportTo(srv.overworld(), b.getX() + Integer.parseInt(v[2]), b.getY() + Integer.parseInt(v[3]), b.getZ() + Integer.parseInt(v[4]), java.util.Set.of(), Integer.parseInt(v[5]), Integer.parseInt(v[6]), false);
+            });
+            waitTicks(120);
+            shot("cbworld/" + v[0], v[1], "world", "realms_economy:central_bank_building", null);
+        }
+        finish();
     }
 
     /** Ekonomika mesta: 40 dní NPC ekonomiky, potom tlačidlo v pokladni CB a tri záložky. */

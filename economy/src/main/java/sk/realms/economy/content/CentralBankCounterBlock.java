@@ -34,7 +34,7 @@ import sk.realms.economy.menu.CounterMenu;
 public class CentralBankCounterBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<CentralBankCounterBlock> CODEC = simpleCodec(CentralBankCounterBlock::new);
     private static final Component TITLE = Component.translatable("container.realms_economy.central_bank_counter");
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 15, 16);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 18, 16);
 
     public CentralBankCounterBlock(Properties properties) {
         super(properties);

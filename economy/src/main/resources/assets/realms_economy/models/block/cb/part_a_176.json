@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/cb/gold","particle":"realms_economy:block/cb/gold"},"elements":[{"from":[0,5.4,15.95],"to":[14.15,8.8,16],"faces":{"down":{"uv":[0,0,14.15,0.05],"texture":"#t0"},"east":{"uv":[0,7.2,0.05,10.6],"texture":"#t0"},"north":{"uv":[1.85,7.2,16.0,10.6],"texture":"#t0"},"up":{"uv":[0,15.95,14.15,16.0],"texture":"#t0"}}}]}

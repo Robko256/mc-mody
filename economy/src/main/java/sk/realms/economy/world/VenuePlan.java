@@ -1,0 +1,153 @@
+package sk.realms.economy.world;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.ref.SoftReference;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Plán stavby podniku vygenerovaný z {@code tools/art/podniky/plany.py}. Bod (0, 0, 0) je prvý blok nad trávou v osi stavby, predok hľadí na juh.
+ * Zoznam stavieb je v pamäti stále (pár riadkov), bloky sa čítajú až pri stavaní a pamäť ich smie uvoľniť.
+ */
+public final class VenuePlan {
+    /** Údaje do výberu. {@code kind} = typ firmy malými písmenami, {@code parts} = funkčné bloky a ich počet. */
+    public record Info(String id, String kind, long price, int x0, int z0, int x1, int z1, int low, int top, Map<String, Integer> parts) {
+        public String nameKey() { return "realms_economy.venue." + id; }
+        public String noteKey() { return nameKey() + ".note"; }
+        public int width() { return x1 - x0 + 1; }
+        public int depth() { return z1 - z0 + 1; }
+
+        /** Pozemok vo svete (vodorovne celý, zvislo od podlahy po strechu). */
+        public BoundingBox lot(BlockPos origin, Direction facing) {
+            return BoundingBox.fromCorners(origin.offset(new BlockPos(x0, 0, z0).rotate(turn(facing))), origin.offset(new BlockPos(x1, top, z1).rotate(turn(facing))));
+        }
+
+        /** Počiatok plánu, keď stred predného okraja pozemku leží na {@code front}. */
+        public BlockPos origin(BlockPos front, Direction facing) { return front.subtract(new BlockPos(0, 0, z1).rotate(turn(facing))); }
+    }
+
+    public record Clerk(Vec3 at, float yaw, String profession, int level) {
+    }
+
+    /** Hlavná tabuľa: kváder dosky a strana, na ktorej je meno firmy. */
+    public record Board(AABB box, Direction side) {
+    }
+
+    private static final Map<String, Info> INDEX = index();
+    private static final Map<String, SoftReference<VenuePlan>> LOADED = new HashMap<>();
+
+    public final Info info;
+    public final BlockPos[] pos;
+    public final BlockState[] state;
+    public final List<Clerk> clerks = new ArrayList<>();
+    public final List<Board> boards = new ArrayList<>();
+
+    private VenuePlan(Info info) {
+        this.info = info;
+        List<BlockState> palette = new ArrayList<>();
+        List<BlockPos> p = new ArrayList<>();
+        List<BlockState> s = new ArrayList<>();
+        for (String line : lines(info.id + ".txt")) {
+            String[] t = line.split(" ");
+            switch (t[0]) {
+                case "P" -> {
+                    try {
+                        palette.add(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, t[1], true).blockState());
+                    } catch (CommandSyntaxException e) {
+                        throw new IllegalStateException(info.id + ": " + line, e);
+                    }
+                }
+                case "B" -> {
+                    BlockState b = palette.get(Integer.parseInt(t[5]));
+                    for (int i = 0, n = Integer.parseInt(t[4]); i < n; i++) {
+                        p.add(new BlockPos(Integer.parseInt(t[1]) + i, Integer.parseInt(t[2]), Integer.parseInt(t[3])));
+                        s.add(b);
+                    }
+                }
+                case "E" -> clerks.add(new Clerk(new Vec3(Double.parseDouble(t[1]), Double.parseDouble(t[2]), Double.parseDouble(t[3])), Float.parseFloat(t[4]), t[5], Integer.parseInt(t[6])));
+                case "S" -> boards.add(new Board(new AABB(Double.parseDouble(t[1]), Double.parseDouble(t[2]), Double.parseDouble(t[3]), Double.parseDouble(t[4]), Double.parseDouble(t[5]), Double.parseDouble(t[6])),
+                        switch (t[7]) { case "n" -> Direction.NORTH; case "e" -> Direction.EAST; case "w" -> Direction.WEST; default -> Direction.SOUTH; }));
+                default -> throw new IllegalStateException(info.id + ": " + line);
+            }
+        }
+        pos = p.toArray(BlockPos[]::new);
+        state = s.toArray(BlockState[]::new);
+    }
+
+    public static Collection<Info> all() { return INDEX.values(); }
+
+    public static @Nullable Info info(String id) { return INDEX.get(id); }
+
+    public static List<Info> of(String kind) { return INDEX.values().stream().filter(i -> i.kind.equals(kind)).toList(); }
+
+    public static VenuePlan get(String id) {
+        SoftReference<VenuePlan> r = LOADED.get(id);
+        VenuePlan p = r == null ? null : r.get();
+        if (p == null) LOADED.put(id, new SoftReference<>(p = new VenuePlan(INDEX.get(id))));
+        return p;
+    }
+
+    /** Otočenie plánu, ktorého predok hľadí na juh, tak, aby hľadel na {@code facing}. */
+    public static Rotation turn(Direction facing) {
+        return switch (facing) {
+            case WEST -> Rotation.CLOCKWISE_90;
+            case NORTH -> Rotation.CLOCKWISE_180;
+            case EAST -> Rotation.COUNTERCLOCKWISE_90;
+            default -> Rotation.NONE;
+        };
+    }
+
+    /** Bod plánu (v rohoch blokov, nie v stredoch) vo svete. */
+    public static Vec3 point(BlockPos origin, Direction facing, Vec3 v) {
+        double x = v.x - .5, z = v.z - .5;
+        double rx = switch (facing) { case WEST -> -z; case NORTH -> -x; case EAST -> z; default -> x; };
+        double rz = switch (facing) { case WEST -> x; case NORTH -> -z; case EAST -> -x; default -> z; };
+        return new Vec3(origin.getX() + rx + .5, origin.getY() + v.y, origin.getZ() + rz + .5);
+    }
+
+    /** Schody, ploty, múriky a tabule skla si tvar dopočítajú podľa susedov až na hotovej stavbe. */
+    static boolean shaped(BlockState s) { return s.getBlock() instanceof StairBlock || s.getBlock() instanceof CrossCollisionBlock || s.getBlock() instanceof WallBlock; }
+
+    private static Map<String, Info> index() {
+        Map<String, Info> out = new LinkedHashMap<>();
+        for (String line : lines("stavby.txt")) {
+            String[] t = line.split(" ");
+            Map<String, Integer> parts = new LinkedHashMap<>();
+            for (String q : t[9].split(",")) parts.put(q.substring(0, q.indexOf(':')), Integer.parseInt(q.substring(q.indexOf(':') + 1)));
+            out.put(t[0], new Info(t[0], t[1], Long.parseLong(t[2]), Integer.parseInt(t[3]), Integer.parseInt(t[4]), Integer.parseInt(t[5]), Integer.parseInt(t[6]),
+                    Integer.parseInt(t[7]), Integer.parseInt(t[8]), parts));
+        }
+        return out;
+    }
+
+    private static List<String> lines(String file) {
+        try (InputStream in = VenuePlan.class.getResourceAsStream("/data/realms_economy/podniky/" + file);
+             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            return r.lines().toList();
+        } catch (IOException e) {
+            throw new IllegalStateException(file, e);
+        }
+    }
+}

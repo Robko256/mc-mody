@@ -173,17 +173,20 @@ public final class CompanyGameTests {
     /** Mzdy každý deň z účtu firmy, výsledok za obdobie, zatvorenie vráti zostatok. */
     static void wagesAndClose(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
-        earn(owner, 100_000);
+        earn(owner, 300_000);
         CompanyMenu menu = registry(helper, owner, 1);
-        Company c = found(helper, owner, menu, "Statok Test", 5_000);
+        Company c = found(helper, owner, menu, "Statok Test", 50_000);
         menu.handle(owner, new CompanyRequest(1, CompanyRequest.NPC_WORKERS, "", 3, 0, 240));
         helper.assertTrue(state(helper).companies().employees(c.id()).size() == 1, "NPC pracovníci nenastúpili");
         EconomyState state = state(helper);
         long start = state.lastProcessedDay();
         long household0 = state.ledger().balance(CompanyService.workersAccount(0));
         int period = state.companies().rules().periodDays();
-        for (int i = 1; i <= period; i++) state.advanceTo(start + i, period);
-        helper.assertTrue(state.ledger().balance(CompanyService.workersAccount(0)) - household0 == 720L * period, "Mzdy NPC nesedia");
+        // Stav je spoločný pre všetky testy: iný test ho mohol posunúť pred deň servera, v ktorom firma vznikla.
+        // Výplata preto príde v prvý spracovaný deň po uplynutí obdobia a pokrýva všetky dni od založenia.
+        long payday = Math.max(start + 1, c.foundedDay() + period);
+        for (long d = start + 1; d <= payday; d++) state.advanceTo(d, period);
+        helper.assertTrue(state.ledger().balance(CompanyService.workersAccount(0)) - household0 == 720L * (payday - c.foundedDay()), "Mzdy NPC nesedia");
         helper.assertTrue(state.companies().lastReport(c.id()).isPresent(), "Výsledok za obdobie nevznikol");
         long rest = state.ledger().balance(c.accountId());
         long before = EconomyService.account(owner).balance();

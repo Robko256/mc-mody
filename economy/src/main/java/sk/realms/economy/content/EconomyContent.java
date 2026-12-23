@@ -129,6 +129,7 @@ public final class EconomyContent {
                         output.accept(PLAYER_BANK_ATM_ITEM.get());
                         output.accept(MARKET_STALL_ITEM.get());
                         output.accept(NOTICE_BOARD_ITEM.get());
+                        output.accept(VenueContent.LIFT_ITEM.get());
                     })
                     .build());
 

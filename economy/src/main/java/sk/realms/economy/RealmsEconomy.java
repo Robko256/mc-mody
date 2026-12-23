@@ -43,6 +43,7 @@ public final class RealmsEconomy {
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.CommerceConfig.SPEC, MODID + "-obchod.toml");
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.PowerConfig.SPEC, MODID + "-noviny.toml");
         container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.CapitalConfig.SPEC, MODID + "-fondy.toml");
+        container.registerConfig(ModConfig.Type.SERVER, sk.realms.economy.config.CentralConfig.SPEC, MODID + "-centralna-banka.toml");
         modBus.addListener(net.neoforged.fml.event.config.ModConfigEvent.Loading.class, EconomyConfig::onLoad);
         EconomyContent.register(modBus);
         sk.realms.economy.content.CompanyContent.register(modBus);
@@ -51,9 +52,13 @@ public final class RealmsEconomy {
         sk.realms.economy.content.CommerceContent.register(modBus);
         sk.realms.economy.content.PowerContent.register(modBus);
         sk.realms.economy.content.CapitalContent.register(modBus);
+        sk.realms.economy.content.CentralBankContent.register(modBus);
+        sk.realms.economy.content.VenueContent.register(modBus);
         sk.realms.economy.world.FinanceWorld.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PowerService.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.PlayerEvents.register(NeoForge.EVENT_BUS);
+        sk.realms.economy.world.CentralBankEvents.register(NeoForge.EVENT_BUS);
+        sk.realms.economy.world.VenueEvents.register(NeoForge.EVENT_BUS);
         DevContent.register(modBus);
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
@@ -67,6 +72,8 @@ public final class RealmsEconomy {
         sk.realms.economy.dev.CommerceGameTests.register(modBus);
         sk.realms.economy.dev.PowerGameTests.register(modBus);
         sk.realms.economy.dev.CapitalGameTests.register(modBus);
+        sk.realms.economy.dev.CentralBankGameTests.register(modBus);
+        sk.realms.economy.dev.VenueGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

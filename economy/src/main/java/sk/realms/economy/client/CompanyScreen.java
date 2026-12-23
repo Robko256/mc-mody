@@ -10,6 +10,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import sk.realms.economy.RealmsEconomy;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import sk.realms.economy.config.EconomyConfig;
@@ -28,6 +30,8 @@ import sk.realms.economy.core.company.LicenseKind;
 import sk.realms.economy.menu.CompanyMenu;
 import sk.realms.economy.net.CompanyRequest;
 import sk.realms.economy.net.CompanySnapshot;
+import sk.realms.economy.world.VenuePlan;
+import sk.realms.economy.world.VenueSite;
 
 /**
  * Register firiem mesta v jednotnom rámci UI (schválený návrh 21.12.2026).
@@ -39,7 +43,7 @@ import sk.realms.economy.net.CompanySnapshot;
  * Čísla prichádzajú zo servera ({@link CompanySnapshot}); nevratné zatvorenie firmy sa potvrdzuje druhým stlačením.
  */
 public class CompanyScreen extends FramedScreen<CompanyMenu> {
-    public enum Page { HOME, REGISTER, STEP1, STEP2, STEP3, RESULT, MONEY, STAFF, INFO }
+    public enum Page { HOME, REGISTER, STEP1, STEP2, STEP3, RESULT, MONEY, STAFF, INFO, VENUE }
 
     /** Ľavá a pravá strana knihy. */
     private static final int X0 = Ui.LX0;
@@ -65,6 +69,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private static final int STAFF_ROWS = 5;
     private static final int STAFF_ROW_H = 22;
     private static final int LINES = 14;
+    private static final int VENUE_ROW = 14;
+    /** Obrázok stavby (textúra 528 × 240) cez celú pravú stranu. */
+    private static final int VENUE_PIC_H = 80;
 
     private Page page = Page.HOME;
     private boolean showLast;
@@ -102,6 +109,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private UiButton raiseButton;
     private final List<UiButton> formButtons = new ArrayList<>();
     private LegalForm confirmForm;
+    /** Záložka Budova: vybraná stavba a potvrdenie búrania. */
+    private int venueIndex;
+    private boolean confirmRaze;
+    private boolean venueTabShown;
+    private final List<UiButton> venueButtons = new ArrayList<>();
+    private UiButton razeButton;
     private final List<UiButton> dismissButtons = new ArrayList<>();
     private final List<UiButton> choiceButtons = new ArrayList<>();
 
@@ -116,7 +129,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     // ------------------------------------------------------------------ stav a záložky
 
     private boolean companyPage() {
-        return page == Page.RESULT || page == Page.MONEY || page == Page.STAFF || page == Page.INFO;
+        return page == Page.RESULT || page == Page.MONEY || page == Page.STAFF || page == Page.INFO || page == Page.VENUE;
     }
 
     private boolean wizard() {
@@ -126,7 +139,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     @Override
     protected List<Component> tabs() {
         if (companyPage()) {
-            return List.of(tr("company.tab.result"), tr("company.tab.money"), tr("company.tab.staff"), tr("company.tab.info"));
+            List<Component> tabs = new ArrayList<>(List.of(tr("company.tab.result"), tr("company.tab.money"), tr("company.tab.staff"), tr("company.tab.info")));
+            if (page == Page.VENUE || !venues().isEmpty()) tabs.add(tr("company.tab.venue"));
+            return tabs;
         }
         return List.of(tr("company.tab.mine"), tr("ui.company.tab.register"), tr("ui.company.tab.found"));
     }
@@ -137,6 +152,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             case REGISTER, MONEY -> 1;
             case STEP1, STEP2, STEP3, STAFF -> 2;
             case INFO -> 3;
+            case VENUE -> 4;
         };
     }
 
@@ -145,8 +161,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         saveValues();
         confirmClose = false;
         confirmForm = null;
+        confirmRaze = false;
         if (companyPage()) {
-            page = new Page[]{Page.RESULT, Page.MONEY, Page.STAFF, Page.INFO}[to];
+            page = new Page[]{Page.RESULT, Page.MONEY, Page.STAFF, Page.INFO, Page.VENUE}[to];
         } else if (to == 2) {
             if (!wizard()) resetFounding();
             page = Page.STEP1;
@@ -331,6 +348,40 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         return CompanyRegistry.formFee(next) + Math.max(0, minCapital(s, CompanyType.values()[d.type()], next) - d.capital());
     }
 
+    /** Stavby, ktoré si vybraná firma môže dať postaviť (len banka, poisťovňa a investičná spoločnosť). */
+    private List<VenuePlan.Info> venues() {
+        CompanySnapshot s = menu.snapshot();
+        CompanySnapshot.Detail d = s == null ? null : s.detail();
+        return d == null || d.status() != CompanyStatus.ACTIVE.ordinal() ? List.of() : VenueSite.offers(CompanyType.values()[d.type()]);
+    }
+
+    private VenuePlan.Info venue() {
+        List<VenuePlan.Info> all = venues();
+        return all.isEmpty() ? null : all.get(Math.floorMod(venueIndex, all.size()));
+    }
+
+    public void chooseVenue(int index) {
+        venueIndex = index;
+        confirmRaze = false;
+        refresh();
+    }
+
+    private void takePlan() {
+        VenuePlan.Info v = venue();
+        if (v != null) send(CompanyRequest.VENUE_PLAN, v.id(), 0, 0, 0);
+    }
+
+    private void razeVenue() {
+        if (!confirmRaze) {
+            confirmRaze = true;
+            refresh();
+            return;
+        }
+        confirmRaze = false;
+        send(CompanyRequest.VENUE_RAZE, "", 0, 0, 0);
+        refresh();
+    }
+
     public void closeCompany() {
         if (!confirmClose) {
             confirmClose = true;
@@ -469,6 +520,16 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     dismissButtons.add(button(R1 - 60, REG_RY + 3 + i * STAFF_ROW_H, 60, 13, tr("company.dismiss"), UiButton.Kind.SECONDARY, () -> dismiss(row)));
                 }
             }
+            case VENUE -> {
+                venueButtons.clear();
+                List<VenuePlan.Info> all = venues();
+                for (int i = 0; i < all.size(); i++) {
+                    final int row = i;
+                    venueButtons.add(button(X0, Ui.TOP + i * VENUE_ROW, X1 - X0, VENUE_ROW - 1, Component.translatable(all.get(i).nameKey()), UiButton.Kind.SECONDARY, () -> chooseVenue(row)));
+                }
+                primaryButton = primary(R1 - R0, Component.empty(), this::takePlan);
+                razeButton = button(X0 + 94, Ui.ACTION_Y, X1 - X0 - 94, Ui.ACTION_H, Component.empty(), UiButton.Kind.DANGER, this::razeVenue);
+            }
             case INFO -> {
                 formButtons.clear();
                 List<LegalForm> next = nextForms();
@@ -521,6 +582,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        boolean tabNow = companyPage() && !venues().isEmpty();
+        if (tabNow != venueTabShown) {
+            venueTabShown = tabNow;
+            saveValues();
+            rebuildWidgets();
+        }
         refresh();
     }
 
@@ -638,6 +705,22 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 accountantButton.setMessage(tr(hasAccountant(d) ? "company.accountant_dismiss" : "company.accountant_hire"));
                 int emps = d == null ? 0 : d.employees().size();
                 for (int i = 0; i < dismissButtons.size(); i++) dismissButtons.get(i).visible = active && i < emps;
+            }
+            case VENUE -> {
+                List<VenuePlan.Info> all = venues();
+                if (all.size() != venueButtons.size()) {
+                    rebuildWidgets();
+                    return;
+                }
+                VenuePlan.Info v = venue();
+                for (int i = 0; i < venueButtons.size(); i++) venueButtons.get(i).selected(all.get(i) == v);
+                primaryButton.visible = v != null;
+                if (v != null) {
+                    primaryButton.setMessage(tr("venue.take", CounterScreen.money(v.price())));
+                    primaryButton.active = d.balance() >= v.price();
+                }
+                razeButton.visible = d != null && d.buildings() > 0;
+                razeButton.setMessage(tr(confirmRaze ? "venue.raze_confirm" : "venue.raze"));
             }
             case INFO -> {
                 terminalButton.visible = closeButton.visible = active;
@@ -787,6 +870,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             }
             case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);
             case RESULT -> Ui.card(g, R0, 132, R1, 192);
+            case VENUE -> {
+                if (venue() != null) Ui.card(g, R0 - 1, Ui.RTOP - 1, R1 + 1, Ui.RTOP + VENUE_PIC_H + 1);
+            }
             default -> {
             }
         }
@@ -804,6 +890,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             case MONEY -> moneyLabels(g, s);
             case STAFF -> staffLabels(g, s);
             case INFO -> infoLabels(g, s);
+            case VENUE -> venueLabels(g, s);
         }
     }
 
@@ -1048,6 +1135,19 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             Ui.text(g, font, who, R0, y, R1 - 64 - R0, Ui.INK);
             Ui.text(g, font, tr("company.wage_row", CounterScreen.money(e.wage())), R0, y + 10, R1 - 64 - R0, Ui.INK_SOFT);
         }
+    }
+
+    private void venueLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
+        VenuePlan.Info v = venue();
+        if (v == null || s.detail() == null) return;
+        g.blit(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "textures/gui/venue/" + v.id() + ".png"), R0, Ui.RTOP, R1, Ui.RTOP + VENUE_PIC_H, 0, 1, 0, 1);
+        int y = Ui.RTOP + VENUE_PIC_H + 5;
+        y += Ui.wrap(g, font, Component.translatable(v.noteKey()), R0, y, R1 - R0, Ui.INK_SOFT, 4) + 3;
+        kvRow(g, "venue.lot", tr("venue.size", v.width(), v.depth(), v.top() + 1).getString(), R0, R1, y);
+        StringBuilder parts = new StringBuilder();
+        v.parts().forEach((id, n) -> parts.append(parts.isEmpty() ? "" : ", ").append(n > 1 ? n + "× " : "").append(Component.translatable("realms_economy.venue.part." + id).getString()));
+        Ui.wrap(g, font, tr("venue.inside", parts.toString()), R0, y + 11, R1 - R0, Ui.INK, 3);
+        if (s.detail().buildings() > 0) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
     }
 
     private void infoLabels(GuiGraphicsExtractor g, CompanySnapshot s) {

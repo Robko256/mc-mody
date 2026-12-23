@@ -83,6 +83,8 @@ public class CompanyMenu extends AbstractContainerMenu {
                 lastOutcome = InvestService.changeForm(sp, selected, forms[r.b()]);
             }
             case CompanyRequest.RAISE_CAPITAL -> lastOutcome = InvestService.raiseCapital(sp, selected, r.amount());
+            case CompanyRequest.VENUE_PLAN -> lastOutcome = sk.realms.economy.world.VenueSite.givePlan(sp, selected, r.text());
+            case CompanyRequest.VENUE_RAZE -> lastOutcome = sk.realms.economy.world.VenueSite.raze(sp, selected);
             default -> {
                 return;
             }
@@ -135,7 +137,7 @@ public class CompanyMenu extends AbstractContainerMenu {
             detail = new CompanySnapshot.Detail(c.id(), c.name(), c.type().ordinal(), c.form().ordinal(), c.license().ordinal(),
                     c.status().ordinal(), c.capital(), state.ledger().balance(c.accountId()),
                     book == null ? 0 : book.terminals.size(), c.foundedDay(), registry.currentPeriod(c.id(), day),
-                    registry.lastReport(c.id()).orElse(null), employees, lines);
+                    registry.lastReport(c.id()).orElse(null), employees, lines, sk.realms.economy.world.VenueData.get(sp.level().getServer()).of(c.id()).size());
         }
         List<Long> r = new java.util.ArrayList<>(List.of(rules.minCapitalSoleTrader(), rules.minCapitalSingleLlc(), rules.minCapitalLlc(),
                 rules.minCapitalJointStock(), rules.minCapitalLight(), rules.minCapitalFull(), rules.registryFee(),
