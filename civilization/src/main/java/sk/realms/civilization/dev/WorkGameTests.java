@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,17 +60,31 @@ final class WorkGameTests {
     }
 
     static void add(DeferredRegister<Consumer<GameTestHelper>> tests) {
-        tests.register("civ_work_field", () -> WorkGameTests::field);
-        tests.register("civ_work_forest", () -> WorkGameTests::forest);
-        tests.register("civ_work_pasture", () -> WorkGameTests::pasture);
-        tests.register("civ_work_town_economy", () -> WorkGameTests::townEconomy);
-        tests.register("civ_work_month", () -> WorkGameTests::month);
-        tests.register("civ_work_hunger", () -> WorkGameTests::hunger);
-        tests.register("civ_work_guests", () -> WorkGameTests::guests);
-        tests.register("civ_work_menu", () -> WorkGameTests::menu);
-        tests.register("civ_work_save", () -> WorkGameTests::save);
-        tests.register("civ_work_thousand", () -> WorkGameTests::thousand);
-        tests.register("civ_work_bodies", () -> WorkGameTests::bodies);
+        tests.register("civ_work_field", () -> loud(WorkGameTests::field));
+        tests.register("civ_work_forest", () -> loud(WorkGameTests::forest));
+        tests.register("civ_work_pasture", () -> loud(WorkGameTests::pasture));
+        tests.register("civ_work_town_economy", () -> loud(WorkGameTests::townEconomy));
+        tests.register("civ_work_month", () -> loud(WorkGameTests::month));
+        tests.register("civ_work_hunger", () -> loud(WorkGameTests::hunger));
+        tests.register("civ_work_guests", () -> loud(WorkGameTests::guests));
+        tests.register("civ_work_menu", () -> loud(WorkGameTests::menu));
+        tests.register("civ_work_save", () -> loud(WorkGameTests::save));
+        tests.register("civ_work_thousand", () -> loud(WorkGameTests::thousand));
+        tests.register("civ_work_bodies", () -> loud(WorkGameTests::bodies));
+    }
+
+    /** Výnimka bez textu by zhodila celý výpis výsledkov, preto sa zapíše so stopou a premenuje. */
+    static Consumer<GameTestHelper> loud(Consumer<GameTestHelper> test) {
+        return h -> {
+            try {
+                test.accept(h);
+            } catch (GameTestException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                RealmsCivilization.LOGGER.error("[c3] test spadol", e);
+                throw h.assertionException(String.valueOf(e));
+            }
+        };
     }
 
     // ------------------------------------------------------------------ pomocné
@@ -153,7 +168,7 @@ final class WorkGameTests {
         h.assertTrue(level.getBlockState(at).is(Blocks.FARMLAND), "Pôda nie je zoraná");
         z.growth = z.full(100) - 20;
         run(h, s, 1);
-        h.assertTrue(z.working && crops(h, z, at, 7) >= 60, "Obilie nedozrelo: " + crops(h, z, at, 7));
+        h.assertTrue(z.working && z.cursor < 10 && crops(h, z, at, 7) + z.cursor == 63, "Obilie nedozrelo: " + crops(h, z, at, 7));
         // Hráč si zoberie desať zrelých klasov spod nosa: do skladu už neprídu.
         BlockPos.betweenClosedStream(at.offset(0, 1, 6), at.offset(4, 1, 7)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
         run(h, s, 400);
@@ -206,13 +221,17 @@ final class WorkGameTests {
         run(h, s, 40);
         long grown = z.trees.stream().filter(t -> level.getBlockState(t.at).is(BlockTags.LOGS)).count();
         h.assertTrue(grown >= 6, "Narástlo len " + grown + " stromov z " + z.trees.size());
+        // Sadenice, ktoré nemali miesto, nech už počas rúbania nerastú.
+        z.trees.stream().filter(t -> t.shown == 1).forEach(t -> t.growth = 0);
         int logs = 0;
-        for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 2, 0)), h.absolutePos(new BlockPos(23, 16, 23)))) if (level.getBlockState(p).is(Blocks.OAK_LOG)) logs++;
+        for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 2, 0)), h.absolutePos(new BlockPos(23, 28, 23)))) if (level.getBlockState(p).is(Blocks.OAK_LOG)) logs++;
+        // Z rozpracovaného výkonu mohol padnúť strom už počas dorastania.
+        long early = stored(s, Items.OAK_LOG);
         lodge.workplace().wanted = -1;
         run(h, s, 500);
         int left = 0;
-        for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 2, 0)), h.absolutePos(new BlockPos(23, 16, 23)))) if (level.getBlockState(p).is(Blocks.OAK_LOG)) left++;
-        h.assertTrue(stored(s, Items.OAK_LOG) == logs - left && stored(s, Items.OAK_LOG) > 20, "Kmene nesedia: v sklade " + stored(s, Items.OAK_LOG) + ", zo sveta zmizlo " + (logs - left));
+        for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 2, 0)), h.absolutePos(new BlockPos(23, 28, 23)))) if (level.getBlockState(p).is(Blocks.OAK_LOG)) left++;
+        h.assertTrue(stored(s, Items.OAK_LOG) - early == logs - left && logs - left > 20, "Kmene nesedia: v sklade pribudlo " + (stored(s, Items.OAK_LOG) - early) + ", zo sveta zmizlo " + (logs - left));
         // Bez hráča: každý vzrastený strom dá päť kmeňov a po návrate stojí sadenica, nie starý strom.
         z.away = true;
         z.trees.forEach(t -> t.growth = z.full(100));
@@ -441,7 +460,7 @@ final class WorkGameTests {
         for (int i = 0; i < 6; i++) place(h, s, Blueprint.Kind.KITCHEN);
         for (int i = 0; i < 40; i++) place(h, s, Blueprint.Kind.LARGE_HOUSE);
         for (int i = 0; i < 3; i++) place(h, s, i == 0 ? Blueprint.Kind.TAVERN : Blueprint.Kind.BREWERY);
-        store(s, Items.BREAD, 8000);
+        store(s, Items.BREAD, 30_000);
         store(s, Items.OAK_LOG, 500);
         long day = CivilizationService.day(h.getLevel().getServer()) + 1;
         for (int i = 0; i < 300; i++) WorkService.second(h.getLevel(), s, i * 20, i * 20L);

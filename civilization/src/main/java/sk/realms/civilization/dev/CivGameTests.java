@@ -55,22 +55,22 @@ public final class CivGameTests {
     static final int R = 4;
 
     static {
-        TESTS.register("civ_found_settlement", () -> CivGameTests::foundSettlement);
-        TESTS.register("civ_beds_housing", () -> CivGameTests::bedsHousing);
-        TESTS.register("civ_food_migration", () -> CivGameTests::foodMigration);
-        TESTS.register("civ_bodies_no_duplicates", () -> CivGameTests::bodiesNoDuplicates);
-        TESTS.register("civ_town_hall_menu", () -> CivGameTests::townHallMenu);
-        TESTS.register("civ_town_hall_relink", () -> CivGameTests::townHallRelink);
-        TESTS.register("civ_save_reload", () -> CivGameTests::saveReload);
-        TESTS.register("civ_sleep_in_bed", () -> CivGameTests::sleepInBed);
-        TESTS.register("civ_player_bed", () -> CivGameTests::playerBed);
-        TESTS.register("civ_stock_ledger", () -> CivGameTests::stockLedger);
-        TESTS.register("civ_build_and_raze", () -> CivGameTests::buildAndRaze);
-        TESTS.register("civ_build_missing_material", () -> CivGameTests::buildMissingMaterial);
-        TESTS.register("civ_build_placement", () -> CivGameTests::buildPlacement);
-        TESTS.register("civ_build_crew", () -> CivGameTests::buildCrew);
-        TESTS.register("civ_build_every_plan", () -> CivGameTests::buildEveryPlan);
-        TESTS.register("civ_new_player_path", () -> CivGameTests::newPlayerPath);
+        TESTS.register("civ_found_settlement", () -> WorkGameTests.loud(CivGameTests::foundSettlement));
+        TESTS.register("civ_beds_housing", () -> WorkGameTests.loud(CivGameTests::bedsHousing));
+        TESTS.register("civ_food_migration", () -> WorkGameTests.loud(CivGameTests::foodMigration));
+        TESTS.register("civ_bodies_no_duplicates", () -> WorkGameTests.loud(CivGameTests::bodiesNoDuplicates));
+        TESTS.register("civ_town_hall_menu", () -> WorkGameTests.loud(CivGameTests::townHallMenu));
+        TESTS.register("civ_town_hall_relink", () -> WorkGameTests.loud(CivGameTests::townHallRelink));
+        TESTS.register("civ_save_reload", () -> WorkGameTests.loud(CivGameTests::saveReload));
+        TESTS.register("civ_sleep_in_bed", () -> WorkGameTests.loud(CivGameTests::sleepInBed));
+        TESTS.register("civ_player_bed", () -> WorkGameTests.loud(CivGameTests::playerBed));
+        TESTS.register("civ_stock_ledger", () -> WorkGameTests.loud(CivGameTests::stockLedger));
+        TESTS.register("civ_build_and_raze", () -> WorkGameTests.loud(CivGameTests::buildAndRaze));
+        TESTS.register("civ_build_missing_material", () -> WorkGameTests.loud(CivGameTests::buildMissingMaterial));
+        TESTS.register("civ_build_placement", () -> WorkGameTests.loud(CivGameTests::buildPlacement));
+        TESTS.register("civ_build_crew", () -> WorkGameTests.loud(CivGameTests::buildCrew));
+        TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
+        TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
         WorkGameTests.add(TESTS);
     }
 
@@ -455,7 +455,9 @@ public final class CivGameTests {
         ServerPlayer player = player(helper);
         ServerLevel level = helper.getLevel();
         BlockPos center = helper.absolutePos(new BlockPos(24, 9, 24));
-        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != Hut.HUT).toList();
+        // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
+        Blueprint hut = Hut.HUT;
+        List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut).toList();
         helper.assertTrue(plans.size() == 60, "Plánov má byť 60, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
@@ -478,7 +480,8 @@ public final class CivGameTests {
                 }
                 int left = BuildService.devRush(level, s, site);
                 if (left != 0 || !site.done()) bad.add(plan.id() + " zostáva " + left + ": " + BuildService.devLeft(level, site));
-                if (s.beds().size() != plan.beds()) bad.add(plan.id() + " postele " + s.beds().size() + "/" + plan.beds());
+                int beds = plan.kind() == Blueprint.Kind.TAVERN ? s.guestBeds.size() : s.beds().size();
+                if (beds != plan.beds()) bad.add(plan.id() + " postele " + beds + "/" + plan.beds());
                 if (plan.kind() == Blueprint.Kind.WAREHOUSE && (s.warehouses().size() != 1 || s.shelves().size() < 4)) bad.add(plan.id() + " pulty " + s.warehouses().size() + ", regály " + s.shelves().size());
                 long wrong = plan.layout(facing).stream().filter(x -> !BuildService.matches(level.getBlockState(site.origin().offset(x.at())), x.state())).count();
                 if (wrong != 0) bad.add(plan.id() + " blokov inak ako v pláne: " + wrong);

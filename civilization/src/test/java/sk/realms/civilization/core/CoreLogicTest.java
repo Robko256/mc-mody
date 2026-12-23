@@ -174,4 +174,49 @@ class CoreLogicTest {
         json.getAsJsonObject().getAsJsonArray("settlements").remove(0);
         assertEquals(0, CivilizationState.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().citizenCount());
     }
+
+    @Test
+    void zoneGrowsRipensAndStartsAgain() {
+        Zone z = new Zone(UUID.randomUUID(), ZoneUse.WHEAT, 9, 9, 0, 2);
+        assertEquals(80, z.area());
+        assertEquals(24_000 * ZoneUse.WHEAT.days(), z.full(100));
+        assertEquals(z.full(100) / 2, z.full(200));
+        assertTrue(z.overlaps(9, 9, 20, 20));
+        assertFalse(z.overlaps(10, 2, 20, 9));
+        z.cells = 80;
+        z.startGrowing();
+        z.growth = z.full(100) / 4;
+        assertEquals(25, z.percent(100));
+        z.show();
+        z.ripen();
+        assertTrue(z.stale() && z.working && z.ripe == 80);
+        z.cursor = 40;
+        assertEquals(50, z.percent(100));
+        z.show();
+        assertFalse(z.stale());
+    }
+
+    @Test
+    void outputGrowsWithPracticeAndDropsWithHunger() {
+        Citizen c = citizen(settlement(), true);
+        c.setJob(Job.FARMER);
+        assertEquals(75, c.output());
+        c.setSkill(Job.FARMER, 100);
+        assertEquals(125, c.output());
+        c.setCheer(true);
+        assertEquals(137, c.output());
+        c.setCheer(false);
+        c.setHungry(true);
+        assertEquals(62, c.output());
+        c.setJob(Job.COOK);
+        c.setHungry(false);
+        assertEquals(75, c.output());
+    }
+
+    @Test
+    void biggerTownAttractsMorePeople() {
+        assertEquals(1, Migration.arrivals(0));
+        assertEquals(3, Migration.arrivals(50));
+        assertEquals(10, Migration.arrivals(1000));
+    }
 }

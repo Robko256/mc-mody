@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -295,8 +296,24 @@ public final class BuildService {
         if (!matches(now, want)) return false;
         // Na tráve sa vychodí chodník; pod blokom by sa aj tak zmenil späť na hlinu.
         if (want.is(Blocks.DIRT_PATH) && !now.is(Blocks.DIRT_PATH) && level.getBlockState(at.above()).isAir()) return false;
+        // Naopak na starom chodníku nedrží tráva ani koľajnica, preto sa zmení na zem z plánu.
+        if (now.is(Blocks.DIRT_PATH) && !want.is(Blocks.DIRT_PATH)) return false;
         BlockPos other = partner(at, want);
         return other == null || level.getBlockState(other).getBlock() == want.getBlock();
+    }
+
+    /** Má blok už všetky opory? Stúpajúca koľajnica potrebuje aj blok, o ktorý sa opiera zboku. */
+    private static boolean held(ServerLevel level, BlockPos at, BlockState want) {
+        if (!want.canSurvive(level, at)) return false;
+        if (!(want.getBlock() instanceof BaseRailBlock rail)) return true;
+        Direction side = switch (want.getValue(rail.getShapeProperty())) {
+            case ASCENDING_NORTH -> Direction.NORTH;
+            case ASCENDING_SOUTH -> Direction.SOUTH;
+            case ASCENDING_EAST -> Direction.EAST;
+            case ASCENDING_WEST -> Direction.WEST;
+            default -> null;
+        };
+        return side == null || Block.canSupportRigidBlock(level, at.relative(side));
     }
 
     /** Truhlicu či iný blok s obsahom čata nikdy nezbúra ani neprepíše. */
@@ -328,7 +345,7 @@ public final class BuildService {
             if (op.type == Type.PLACE && i > 0 && w.ops.getFirst().type == Type.CLEAR) break;
             if (out.contains(op.cost.material()) && !op.cost.free()) continue;
             // Lampáš, koberec či fakľa počká na svoju oporu, inak by hneď vypadli.
-            if (pass == 0 && op.type == Type.PLACE && !op.state.canSurvive(level, op.pos) && !ready(level, op.pos, op.state)) continue;
+            if (pass == 0 && op.type == Type.PLACE && !held(level, op.pos, op.state) && !ready(level, op.pos, op.state)) continue;
             Result r = perform(level, s, site, op);
             if (r == Result.LACKING) {
                 lacking = true;

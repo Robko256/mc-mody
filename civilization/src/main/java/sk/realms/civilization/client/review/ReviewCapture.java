@@ -52,12 +52,16 @@ import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Focus;
 import sk.realms.civilization.core.Material;
+import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Role;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
+import sk.realms.civilization.core.Zone;
+import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.world.CivilizationService;
+import sk.realms.civilization.world.WorkService;
 
 /**
  * Automatické snímky z reálneho klienta pre vizuálny náhľad míľnika (len vývoj, vlastnosť {@code realms.review.civilization}).
@@ -122,12 +126,19 @@ public final class ReviewCapture {
         waitTicks(60);
 
         client("skryť HUD", mc -> mc.options.hideGui = true);
-        // REVIEW_SCENE=stavby len katalóg, REVIEW_SCENE=osada len osada a bloky, inak všetko.
+        // REVIEW_SCENE: stavby = celý katalóg, podniky = len budovy s prácou, osada = stavanie (C2), praca = práca a jedlo (C3), c3 = podniky aj praca, inak všetko.
         String scene = scene();
-        if (!scene.equals("osada")) catalogScript();
-        if (!scene.equals("stavby")) {
+        boolean all = scene.isEmpty();
+        if (all || scene.equals("stavby")) catalogScript(b -> true);
+        if (scene.equals("podniky") || scene.equals("c3")) catalogScript(b -> b.kind().workplace());
+        if (all || scene.equals("osada")) {
             settlementScript();
             blockScript();
+        }
+        // Hráč má len jednu osadu, preto práca beží vo vlastnom spustení.
+        if (scene.equals("praca") || scene.equals("c3")) {
+            workScript();
+            workBlockScript();
         }
         finish();
     }
@@ -143,11 +154,11 @@ public final class ReviewCapture {
 
     // ---------------------------------------------------------------- stavby do katalógu
 
-    /** Všetkých 30 stavieb zvonka; z týchto snímok sú aj obrázky v katalógu (tools/art/civ/katalog.py). */
-    private void catalogScript() {
+    /** Stavby zvonka; z týchto snímok sú aj obrázky v katalógu (tools/art/civ/katalog.py). */
+    private void catalogScript(Predicate<Blueprint> wanted) {
         command("gamemode spectator @a");
         int i = 0;
-        for (Blueprint plan : Blueprint.all()) {
+        for (Blueprint plan : Blueprint.all().stream().filter(wanted).toList()) {
             BlockPos front = new BlockPos(1000 + i++ * 200, -60, 1000), origin = plan.origin(front, Direction.SOUTH);
             command("tp @a " + front.getX() + " -40 " + front.getZ());
             waitTicks(25);
@@ -350,6 +361,174 @@ public final class ReviewCapture {
         command("time set 6000");
     }
 
+    // ---------------------------------------------------------------- práca a jedlo (C3)
+
+    private static Zone pozemok(MinecraftServer srv, String plan, ZoneUse use, int x0, int z0, int x1, int z1) {
+        Zone z = new Zone(UUID.randomUUID(), use, x0, z0, x1, z1);
+        if (use == ZoneUse.PASTURE) z.startGrowing();
+        stavba(srv, plan).workplace().zones.add(z);
+        return z;
+    }
+
+    private static Zone pozemok(MinecraftServer srv, ZoneUse use) {
+        return CivilizationService.state(srv).sitesOf(osada(srv).id()).stream().filter(x -> x.kind().workplace()).flatMap(x -> x.workplace().zones.stream()).filter(z -> z.use == use).findFirst().orElseThrow();
+    }
+
+    /** Odpracuje naraz veľa sekúnd osady v danom čase dňa. */
+    private void work(int seconds, int clock) {
+        server(srv -> {
+            long now = srv.overworld().getGameTime();
+            for (int i = 0; i < seconds; i++) WorkService.second(srv.overworld(), osada(srv), clock, now + i * 20L);
+        });
+    }
+
+    /** Osada s podnikmi: polia, pastvina, les, kuchyňa, pivovar a krčma, potom ich obrazovky. */
+    private void workScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.TRADE);
+            for (int i = 0; i < 22; i++) CivilizationService.devAddCitizen(srv, s, i % CivilizationService.SKINS, Role.SETTLER);
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern", "trade_brewery", "trade_forester", "trade_large_house"};
+        BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-14, -60, -14), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(8, -60, 20), new BlockPos(-36, -60, 22)};
+        Direction[] sides = {Direction.EAST, Direction.SOUTH, Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH, Direction.NORTH};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            // Stavebná zásoba preč, nech sklad vyzerá ako sklad osady.
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), 19_000, Stock.Reason.PLAYER, 1);
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), 700, Stock.Reason.PLAYER, 1);
+            sklad(s, Items.WHEAT, 260);
+            sklad(s, Items.POTATO, 90);
+            sklad(s, Items.BEEF, 30);
+            sklad(s, Items.BREAD, 160);
+            sklad(s, CivContent.GRAPES.get(), 60);
+            sklad(s, CivContent.BEER.get(), 40);
+            pozemok(srv, "trade_farm", ZoneUse.WHEAT, 20, -8, 33, 6);
+            pozemok(srv, "trade_farm", ZoneUse.POTATO, 35, -8, 46, 0);
+            pozemok(srv, "trade_farm", ZoneUse.GRAPE, 35, 2, 46, 9);
+            pozemok(srv, "trade_farm", ZoneUse.PASTURE, 18, 9, 32, 20);
+            pozemok(srv, "trade_forester", ZoneUse.OAK, 18, 24, 32, 46);
+            pozemok(srv, "trade_forester", ZoneUse.BIRCH, 34, 24, 46, 46);
+            CivilizationService.rescan(srv.overworld(), s);
+        });
+        command("fill 17 -60 8 33 -60 21 minecraft:oak_fence outline", "fill 18 -60 9 32 -60 20 minecraft:air", "setblock 25 -60 14 realms_civilization:feeder",
+                "setblock 27 -60 -1 realms_civilization:scarecrow",
+                "summon minecraft:cow 21 -60 12", "summon minecraft:cow 23 -60 17", "summon minecraft:cow 28 -60 11", "summon minecraft:sheep 29 -60 16", "summon minecraft:sheep 20 -60 18", "summon minecraft:pig 27 -60 18", "summon minecraft:pig 22 -60 10");
+        work(900, 3000);
+        server(srv -> {
+            for (ZoneUse u : new ZoneUse[]{ZoneUse.OAK, ZoneUse.BIRCH}) {
+                Zone z = pozemok(srv, u);
+                for (int i = 0; i < z.trees.size(); i++) if (z.trees.get(i).growth >= 0 && i % 5 != 0) z.trees.get(i).growth = z.full(100) - 20;
+            }
+            pozemok(srv, ZoneUse.POTATO).growth = 14_000;
+            pozemok(srv, ZoneUse.GRAPE).growth = 71_000;
+            pozemok(srv, ZoneUse.WHEAT).growth = pozemok(srv, ZoneUse.WHEAT).full(115) - 20 * 20;
+            Settlement s = osada(srv);
+            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(4), 1);
+            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(11), 1);
+            CivilizationService.addGuest(srv.overworld(), s, new java.util.Random(23), 1);
+            s.setMigration(MigrationMode.REGULATED);
+        });
+        work(60, 3000);
+        waitTicks(40);
+        command("gamemode spectator @a");
+        look(new Vec3(-24, -30, 54), new Vec3(6, -58, 2));
+        waitTicks(160);
+        shot("svet/mesto", "Osada s prácou: sklad, kuchyňa, krčma, statok s poľami, pastvina, les, pivovar a lesovňa", "world", null, null);
+        look(new Vec3(17, -53, 9), new Vec3(29, -60, -4));
+        waitTicks(200);
+        shot("svet/pole", "Pole pšenice: roľníci žnú a hneď sejú, strašiak zrýchli rast o 15 %", "world", null, null);
+        look(new Vec3(48, -54, 12), new Vec3(39, -60, 1));
+        waitTicks(60);
+        shot("svet/vinic", "Vinič a za ním zemiaky", "world", null, null);
+        look(new Vec3(15, -55, 22), new Vec3(26, -60, 13));
+        waitTicks(60);
+        shot("svet/pastvina", "Pastvina: bez kŕmidla sa nehospodári, stádo žerie pšenicu zo skladu", "world", null, null);
+        look(new Vec3(13, -52, 41), new Vec3(30, -58, 31));
+        waitTicks(160);
+        shot("svet/les", "Les: lesníci rúbu len vzrastené stromy a hneď sadia nové", "world", null, null);
+        look(new Vec3(16, -53, 4), new Vec3(6, -57, -18));
+        waitTicks(100);
+        shot("svet/krcma", "Krčma, vľavo kuchyňa a vpravo statok", "world", null, null);
+        inside("trade_kitchen", CivContent.STOVE.get(), "kuchyna", "Kuchyňa zvnútra: pec");
+        inside("trade_brewery", CivContent.BREW_VAT.get(), "pivovar", "Pivovar zvnútra: kvasné sudy");
+        inside("trade_forester", CivContent.SAWHORSE.get(), "lesovna", "Lesovňa zvnútra");
+        inside("trade_farm", CivContent.GRANARY.get(), "statok", "Statok zvnútra: sýpka");
+
+        command("gamemode creative @a");
+        desk("trade_farm", CivContent.GRANARY.get(), Place.WORK);
+        showWork(Blueprint.Kind.FARM, 0);
+        guiShot("praca_statok", "Statok: ľudia, polia a pastvina s postupom v %");
+        tab(CivScreen.Tab.LAND);
+        guiShot("uzemie", "Územie: nové pole sa vyznačí dvoma klikmi do mapy");
+        close();
+        desk("trade_kitchen", CivContent.STOVE.get(), Place.WORK);
+        showWork(Blueprint.Kind.KITCHEN, -1);
+        guiShot("praca_kuchyna", "Kuchyňa: palivo a hotové jedlo");
+        close();
+        desk("trade_brewery", CivContent.BREW_VAT.get(), Place.WORK);
+        showWork(Blueprint.Kind.BREWERY, -1);
+        guiShot("praca_pivovar", "Pivovar: výber nápoja a várky v sudoch");
+        close();
+        desk("trade_forester", CivContent.SAWHORSE.get(), Place.WORK);
+        showWork(Blueprint.Kind.FORESTER, 0);
+        guiShot("praca_les", "Lesovňa: dva lesy, koľko stromov je vzrastených");
+        close();
+        desk("trade_tavern", CivContent.TAP.get(), Place.TAVERN);
+        guiShot("krcma", "Krčma: hostia, čo vedia a čo chcú za usadenie");
+        close();
+        open(hall, Place.HALL);
+        guiShot("prehlad", "Radnica: prehľad osady");
+        tab(CivScreen.Tab.WORK);
+        guiShot("praca", "Radnica: všetky pracoviská a automatické rozdelenie práce");
+        tab(CivScreen.Tab.CITIZENS);
+        show(null, Blueprint.Kind.FARM, 5);
+        guiShot("obyvatelia", "Obyvatelia: práca, zručnosť a hľadanie podľa mena");
+        close();
+
+        command("time set 11000", "gamemode spectator @a");
+        waitTicks(100);
+        inside("trade_tavern", CivContent.TAP.get(), "krcma", "Krčma večer: pohár dvíha na druhý deň výkon");
+        waitTicks(200);
+        shot("vnutri/krcma_vecer", "Krčma večer o chvíľu neskôr", "world", null, null);
+        command("time set 3000");
+    }
+
+    /** Bloky a predmety C3 zblízka. */
+    private void workBlockScript() {
+        String[] ids = {"sawhorse", "granary", "stove", "tap", "brew_vat", "feeder", "scarecrow", "grape_vine"};
+        String[] names = {"Koza na pílenie", "Sýpka", "Pec", "Výčap", "Kvasný sud", "Kŕmidlo", "Strašiak", "Vinič"};
+        command("tp @a 300 -58 6 180 20", "gamemode spectator @a");
+        waitTicks(60);
+        for (int i = 0; i < ids.length; i++) {
+            int x = 300 + i * 8;
+            boolean vine = ids[i].equals("grape_vine");
+            if (vine) command("setblock " + x + " -61 0 minecraft:farmland[moisture=7]");
+            command("setblock " + x + " -60 0 " + RealmsCivilization.MODID + ":" + ids[i] + (vine ? "[age=7]" : ""));
+            look(new Vec3(x + 1.9, -58.2, 2.5), new Vec3(x + .5, -59.3, .5));
+            waitTicks(25);
+            shot("block/" + ids[i], names[i], "world", ids[i], null);
+        }
+        command("clear @a", "gamemode survival @a");
+        for (String id : ids) command("give @a " + RealmsCivilization.MODID + ":" + (id.equals("grape_vine") ? "grapes 16" : id));
+        for (String id : new String[]{"beer", "wine", "brandy"}) command("give @a " + RealmsCivilization.MODID + ":" + id + " 4");
+        waitTicks(10);
+        client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        waitTicks(20);
+        shot("inventory", "Nové bloky a nápoje v inventári", "inventory", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
     /** Bloky a predmety C2 zblízka. */
     private void blockScript() {
         String[] ids = {"drafting_table", "home_book", "storage_shelf", "site_board"};
@@ -428,6 +607,11 @@ public final class ReviewCapture {
 
     private void tab(CivScreen.Tab tab) {
         client("záložka " + tab, mc -> { if (mc.screen instanceof CivScreen s) s.open(tab); });
+        waitTicks(5);
+    }
+
+    private void showWork(Blueprint.Kind kind, int zoneRow) {
+        client("pracovisko", mc -> { if (mc.screen instanceof CivScreen s) s.showWork(kind, zoneRow); });
         waitTicks(5);
     }
 
