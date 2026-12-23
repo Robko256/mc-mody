@@ -36,7 +36,7 @@ public final class InsuranceBook {
 
     /** Podmienky poisťovne; prirážky v % a základ v stotinách percenta z hodnoty za týždeň. */
     public static final class Terms {
-        public int base = 100, wood = 20, dark = 15, lava = 40, water = 10, claim = 25, deductible = 10, payout = REPAIR;
+        public int base = 25, wood = 20, dark = 15, lava = 40, water = 10, claim = 25, deductible = 10, payout = REPAIR;
         public boolean reinsured;
 
         /** Nastaviteľné čísla v poradí obrazovky. */
@@ -47,7 +47,7 @@ public final class InsuranceBook {
         public void set(int i, long value) {
             int v = (int) Math.max(0, Math.min(i == 0 ? 1_000 : i == 4 || i == 6 ? 50 : 300, value));
             switch (i) {
-                case 0 -> base = Math.max(10, v);
+                case 0 -> base = Math.max(3, v);
                 case 1 -> wood = v;
                 case 2 -> dark = v;
                 case 3 -> lava = v;
@@ -426,7 +426,7 @@ public final class InsuranceBook {
     /** Pomer ceny hráčovej a mestskej poisťovne pre bežný dom (1 = rovnako drahá). */
     static double relativePrice(Terms t) {
         double risk = (t.wood * 0.5 + t.dark * 0.4 + t.lava * 0.1 - t.water * 0.3) / 100;
-        return t.base / 100.0 * (1 + risk) / 1.17 * (1 + (t.deductible - 10) / 100.0);
+        return t.base / 25.0 * (1 + risk) / 1.17 * (1 + (t.deductible - 10) / 100.0);
     }
 
     /** Podcenené prirážky pritiahnu domy, ktoré inde stoja viac. */
@@ -452,7 +452,7 @@ public final class InsuranceBook {
             paying++;
         }
         for (int n = 0; n < paying; n++) {
-            if (c.random().nextDouble() >= 0.03 * badRisks(i.terms)) continue;
+            if (c.random().nextDouble() >= 0.0075 * badRisks(i.terms)) continue;
             long damage = Math.round(NPC_VALUE * (0.05 + c.random().nextDouble() * 0.3) * (100 - i.terms.deductible) / 100);
             long net = damage;
             if (i.terms.reinsured && c.pay(TxType.INSURANCE_CLAIM, REINSURER, account(id), damage * REINSURANCE_PCT / 100, "reinsurance")) net -= damage * REINSURANCE_PCT / 100;

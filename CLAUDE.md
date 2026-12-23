@@ -3,7 +3,7 @@
 Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
-- **Prepočet čísel** (docs/economy/37–39, herný rok = 56 dní, vetva `claude/project-thread-hrynar` nad PR 23): návrh, čaká na zakladateľa.
+- **Prepočet čísel** (docs/economy/37–40, herný rok = 56 dní, návrh miezd v 40 neschválený, vetva `claude/project-thread-hrynar` nad PR 23): návrh, čaká na zakladateľa.
 - **Economy uzavretá na prvé hranie** (docs/economy/36, vetva `claude/project-thread-va8f9e`, nezlúčená do main, čaká na zakladateľa).
 - Aktuálne: **Economy (MAGNÁT)** – **Fáza 2, míľnik 1** (burza, 5 fondov, investičná spoločnosť, firmy na burze, zmena formy, docs/economy/30) v main; **míľnik 2** (poisťovňa, holding, úverový register s úvermi, obchod medzi mestami, docs/economy/31) v main. **Míľnik 3** (predajňa, trhovisko hráča, udalosti, dodávka vopred, zmluvný stôl, docs/economy/33) v main. **Míľnik 4** (noviny, magnáti, prevzatie firiem, šachový stôl, cisárska pečať, docs/economy/34) v main. **Míľnik 5** (private equity, hedge, infraštruktúra, dlhopisy, nebankovka, exekútor, audítor, stopy po podvodoch, docs/economy/35) v main. Fáza 1 hotová: míľniky 1–2 (peniaze, banka), Firmy (docs/economy/24), mena € (docs/economy/25) a míľnik 3 (trh v meste, trhovisko, mestská nástenka, docs/economy/27) a NPC ekonomika (docs/economy/26) v main; banka hráča (docs/economy/29) tiež. Od 21.12. mena **€ bez krytia, bankovky 1/10/100 €, žiadne mince**, ceny v celých eurách. Budova CB odložená (pokladňa CB ostáva blokom). Ďalšie míľniky len podľa zadania zakladateľa.
 - Civilization pozastavená. Ostatné moduly (Governance, Religion, Maritime, Magic, World) neskôr.

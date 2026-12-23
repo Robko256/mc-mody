@@ -11,7 +11,9 @@
 
 **Tretie kolo (23.12.):** zakladateľ potvrdil výsledky druhého kola. Herný rok = 56 dní (8 týždňov) ako jedna hodnota `rate_days`, simulácia finančných firiem hráča, súpis cien a intervalov: `docs/economy/39-bezny-zivot-a-kalendar.md`. JUnit 187, GameTesty 53.
 
-**Ďalší krok:** rozhodnutie zakladateľa o imaní banky a návrhoch v docs 39 (bod 5), ročné sadzby na obrazovkách, rozdelenie bohatstva domácností.
+**Štvrté kolo (23.12.):** imanie finančných firiem podľa úspor domácností mesta, ročný úrok na obrazovke mesta a úverov, poistné na štvrtinu. Návrh nového systému miezd a cien: `docs/economy/40-navrh-mzdy-a-ceny.md` (nenaprogramované). JUnit 188, GameTesty 53.
+
+**Ďalší krok:** schválenie návrhu miezd (docs 40), potom samostatný míľnik. Obrazovky s ročným úrokom treba pozrieť na snímkach.
 
 ## 2026-12-22 – Uzavretie Economy pred prvým hraním (vetva `claude/project-thread-va8f9e`, nad `test/fable-audit`)
 **Stav:** hotové, nezlúčené; zakladateľ najprv hrá a potom rozhodne o zlúčení. Pravidlá a predpoklady: [docs/economy/36](../economy/36-uzavretie-economy.md), návod na hranie: [docs/dev/hranie.md](hranie.md).

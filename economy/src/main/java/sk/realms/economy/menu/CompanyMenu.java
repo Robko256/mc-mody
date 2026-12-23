@@ -98,7 +98,7 @@ public class CompanyMenu extends AbstractContainerMenu {
     public CompanySnapshot buildSnapshot(ServerPlayer sp) {
         EconomyState state = EconomyService.state(sp.level().getServer());
         CompanyRegistry registry = state.companies();
-        CompanyRules rules = EconomyConfig.companyRules();
+        CompanyRules rules = EconomyConfig.companyRules(state.ledger().householdMoney());
         long day = EconomyService.day(sp.level().getServer());
         Account account = EconomyService.account(sp);
 

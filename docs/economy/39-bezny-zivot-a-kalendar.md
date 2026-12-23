@@ -60,6 +60,8 @@ Predajne (zisk za herný rok):
 | Poisťovňa | 165 000 € | 3–5 % ročne | Poistné 1 % hodnoty domu týždenne (8 % ročne) je mnohonásobok skutočnosti, škody sú však tiež časté (3 % domov týždenne). |
 | Investičná spoločnosť (5 fondov) | 55 000 € | 0,3–0,4 % ročne | Domácnosti majú vo fondoch hráča len 12–14 tis. €. Firma žije z peňazí iných hráčov. |
 
+Body 1, 3 a 4 sú od štvrtého kola urobené inak: imanie sa ráta z peňazí mesta, pozri `40-navrh-mzdy-a-ceny.md` bod 6.
+
 Návrhy:
 1. **Imanie banky podľa mierky mesta**: 150 000 € + licencia 15 000 € (dnes 500 000 + 50 000). Rozhoduje zakladateľ (sumu 500 000 schválil 21.12.).
 2. Investičná spoločnosť: imanie 25 000 € + licencia 2 500 €, alebo viac úspor domácností vo fondoch (súvisí s rozdelením bohatstva v bode 4).

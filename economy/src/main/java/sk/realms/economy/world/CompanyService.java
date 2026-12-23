@@ -47,7 +47,7 @@ public final class CompanyService {
 
     private static CompanyRegistry registry(ServerPlayer p) {
         CompanyRegistry r = state(p).companies();
-        r.setRules(EconomyConfig.companyRules());
+        r.setRules(EconomyConfig.companyRules(state(p).ledger().householdMoney()));
         return r;
     }
 

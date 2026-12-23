@@ -42,6 +42,28 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
         unpaidPaydaysToQuit = Math.max(1, unpaidPaydaysToQuit);
     }
 
+    /**
+     * Pravidlá pre mesto danej veľkosti: imanie banky, poisťovne a investičnej spoločnosti je podiel z úspor domácností
+     * mesta (bázické body; 0 = pevná suma), licencia je podiel z imania. Malé mesto tak má malé banky, bohaté veľké.
+     */
+    public CompanyRules forCity(long cityMoney, int bankBps, int insurerBps, int investmentBps, int licenseBps) {
+        long bank = share(cityMoney, bankBps, minCapitalFull), insurer = share(cityMoney, insurerBps, minCapitalInsurer),
+                investment = share(cityMoney, investmentBps, minCapitalInvestment);
+        return new CompanyRules(minCapitalSoleTrader, minCapitalSingleLlc, minCapitalLlc, minCapitalJointStock, minCapitalLight, bank, registryFee,
+                lightLicenseFee, fee(bank, bankBps, licenseBps, fullLicenseFee), investment, fee(investment, investmentBps, licenseBps, investmentLicenseFee),
+                unpaidPaydaysToQuit, nameReserveDays, periodDays, banksEnabled, insurer, fee(insurer, insurerBps, licenseBps, insurerLicenseFee));
+    }
+
+    private long share(long cityMoney, int bps, long fixed) {
+        if (bps <= 0) return fixed;
+        // Zaokrúhlené na tisíce, nikdy menej než imanie obyčajnej a.s.
+        return Math.max(minCapitalJointStock, Math.round(Math.max(0, cityMoney) * (bps / 10_000.0) / 1_000) * 1_000);
+    }
+
+    private static long fee(long capital, int bps, int licenseBps, long fixed) {
+        return bps <= 0 || licenseBps <= 0 ? fixed : Math.max(100, capital * licenseBps / 10_000 / 100 * 100);
+    }
+
     /** Minimálne imanie pre typ a formu (vyššie z minima formy a minima licencie). */
     public long minCapital(CompanyType type, LegalForm form) {
         long byForm = switch (form) {

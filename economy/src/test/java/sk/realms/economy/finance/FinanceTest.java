@@ -195,7 +195,7 @@ class FinanceTest {
         wood.wood = true;
         assertTrue(f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(wood)).ok());
         InsuranceBook.Policy p = f.insurance.policies.getFirst();
-        assertEquals(12, f.insurance.premium(p));
+        assertEquals(2, f.insurance.premium(p));
         assertFalse(p.covers(day));
         assertTrue(p.covers(day + 1));
         assertEquals(Refusal.OVERLAP, f.insurance.sign(ctx(), alice, owner, "Alice", InsuranceBook.CITY, List.of(house(5))).refusal());

@@ -94,7 +94,7 @@ public final class InvestService {
     private static InvestMarket.Ctx ctx(ServerPlayer p) {
         MinecraftServer server = p.level().getServer();
         EconomyState state = EconomyService.state(server);
-        state.companies().setRules(EconomyConfig.companyRules());
+        state.companies().setRules(EconomyConfig.companyRules(state.ledger().householdMoney()));
         return ctx(state, NpcSavedData.get(server).state().city(),
                 Math.max(EconomyService.day(server), lastDay(server)));
     }

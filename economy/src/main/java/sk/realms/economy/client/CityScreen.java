@@ -206,7 +206,7 @@ public class CityScreen extends Screen {
             wide(g, "realms_economy.city.bank.deposits", CounterScreen.money(b.deposits()), x0, x1, y + 12);
             wide(g, "realms_economy.city.bank.share", pct(b.shareBps()), x0, x1, y + 23);
             Ui.bar(g, x0, y + 34, w, 6, b.shareBps() / 10_000.0, i == 0 ? Ui.STAMP : Ui.GREEN);
-            wide(g, "realms_economy.city.bank.rate", CounterScreen.percent(b.rateBps()), x0, x1, y + 44);
+            wide(g, "realms_economy.city.bank.rate", CounterScreen.yearly(b.rateBps()), x0, x1, y + 44);
             wide(g, "realms_economy.city.bank.network", Integer.toString(b.network()), x0, x1, y + 55);
             wide(g, "realms_economy.city.bank.reputation", b.reputation() + "/100", x0, x1, y + 66);
             wide(g, "realms_economy.city.bank.capital", CounterScreen.money(b.capital()), x0, x1, y + 77);

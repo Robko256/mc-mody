@@ -55,6 +55,7 @@ public final class EconomyConfig {
     public static final ModConfigSpec.LongValue CO_MIN_LIGHT;
     public static final ModConfigSpec.LongValue CO_MIN_FULL;
     private static final ModConfigSpec.LongValue CO_MIN_INSURER;
+    private static final ModConfigSpec.IntValue CO_SCALE_BANK, CO_SCALE_INSURER, CO_SCALE_INVEST, CO_SCALE_LICENSE;
     private static final ModConfigSpec.LongValue CO_INSURER_FEE;
     public static final ModConfigSpec.LongValue CO_REGISTRY_FEE;
     public static final ModConfigSpec.LongValue CO_LIGHT_FEE;
@@ -131,6 +132,10 @@ public final class EconomyConfig {
         CO_MIN_JSC = b.comment("Minimálne imanie a.s.").defineInRange("min_capital_joint_stock", c.minCapitalJointStock(), 0, 100_000_000L);
         CO_MIN_LIGHT = b.comment("Minimálne imanie firmy s ľahkou licenciou.").defineInRange("min_capital_light_license", c.minCapitalLight(), 0, 100_000_000L);
         CO_MIN_FULL = b.comment("Minimálne imanie firmy s plnou licenciou (banka).").defineInRange("min_capital_full_license", c.minCapitalFull(), 0, 1_000_000_000L);
+        CO_SCALE_BANK = b.comment("Imanie banky ako podiel z úspor domácností mesta (100 = 1 %; 0 = pevná suma min_capital_full).").defineInRange("bank_capital_city_bps", 5_000, 0, 10_000);
+        CO_SCALE_INSURER = b.comment("Imanie poisťovne ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("insurer_capital_city_bps", 1_600, 0, 10_000);
+        CO_SCALE_INVEST = b.comment("Imanie investičnej spoločnosti ako podiel z úspor domácností mesta (0 = pevná suma).").defineInRange("investment_capital_city_bps", 800, 0, 10_000);
+        CO_SCALE_LICENSE = b.comment("Licencia finančnej firmy ako podiel z jej imania (100 = 1 %).").defineInRange("license_capital_bps", 1_000, 0, 10_000);
         CO_MIN_INSURER = b.comment("Minimálne imanie poisťovne.").defineInRange("min_capital_insurer", c.minCapitalInsurer(), 0, 1_000_000_000L);
         CO_INSURER_FEE = b.comment("Licencia poisťovne.").defineInRange("insurer_license_fee", c.insurerLicenseFee(), 0, 10_000_000L);
         CO_REGISTRY_FEE = b.comment("Poplatok mestu za zápis do registra.").defineInRange("registry_fee", c.registryFee(), 0, 1_000_000L);
@@ -201,6 +206,12 @@ public final class EconomyConfig {
     public static RateRules rateRules() {
         if (!SPEC.isLoaded()) return RateRules.DEFAULTS;
         return new RateRules(INFLATION_TARGET_BPS.get(), RATE_STEP_BPS.get(), RATE_MIN_BPS.get(), RATE_MAX_BPS.get());
+    }
+
+    /** Pravidlá firiem pre mesto, ktorého domácnosti majú úspory {@code cityMoney} eur (imanie finančných firiem rastie s mestom). */
+    public static CompanyRules companyRules(long cityMoney) {
+        if (!SPEC.isLoaded()) return CompanyRules.DEFAULTS.forCity(cityMoney, 5_000, 1_600, 800, 1_000);
+        return companyRules().forCity(cityMoney, CO_SCALE_BANK.get(), CO_SCALE_INSURER.get(), CO_SCALE_INVEST.get(), CO_SCALE_LICENSE.get());
     }
 
     public static CompanyRules companyRules() {
