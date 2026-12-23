@@ -3754,5 +3754,22 @@
   "realms_economy.news.state_law.title": "A law changes",
   "realms_economy.news.state_law.sub": "%s has new rules",
   "realms_economy.news.state_law.body": "A new wording of a law is in force in %s from today.",
-  "realms_economy.news.state_law.why": "Why: the balance of power has shifted."
+  "realms_economy.news.state_law.why": "Why: the balance of power has shifted.",
+  "realms_economy.tx.tax": "Tax",
+  "realms_economy.tx.state_spending": "State spending",
+  "realms_economy.company.refusal.banned": "You are banned from business.",
+  "realms_economy.news.tax.income": "income tax",
+  "realms_economy.news.tax.profit": "profit tax",
+  "realms_economy.news.tax.sales": "sales tax",
+  "realms_economy.news.tax.land": "land tax",
+  "realms_economy.board.news.state_tax_up": "%s raises a tax.",
+  "realms_economy.board.news.state_tax_down": "%s lowers a tax.",
+  "realms_economy.news.state_tax_up.title": "Taxes go up",
+  "realms_economy.news.state_tax_up.sub": "%s: %s, new rate %s",
+  "realms_economy.news.state_tax_up.body": "%s raises the %s. The new rate is %s.",
+  "realms_economy.news.state_tax_up.why": "Why: the state wants more to spend.",
+  "realms_economy.news.state_tax_down.title": "Taxes go down",
+  "realms_economy.news.state_tax_down.sub": "%s: %s, new rate %s",
+  "realms_economy.news.state_tax_down.body": "%s lowers the %s. The new rate is %s.",
+  "realms_economy.news.state_tax_down.why": "Why: people and firms should keep more."
 }

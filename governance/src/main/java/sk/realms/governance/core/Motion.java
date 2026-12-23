@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Návrh, o ktorom rozhoduje ten, komu to dáva ústava. Po rozhodnutí ostáva ako záznam hlasovania. */
 public final class Motion {
-    public enum Kind { AMEND, CHANCELLOR, JUDGE, LAW, CONFIDENCE }
+    public enum Kind { AMEND, CHANCELLOR, JUDGE, LAW, CONFIDENCE, TAX, BUDGET }
 
     public enum Status {
         /** Čaká na ďalší herný deň. */
@@ -32,6 +32,9 @@ public final class Motion {
     /** Zákon a navrhované znenie. */
     public @Nullable Law law;
     public int option;
+    /** Daň a jej navrhovaná sadzba v {@link #option}, alebo nové rozdelenie výdavkov v % príjmu. */
+    public @Nullable Tax tax;
+    public @Nullable Map<Spend, Integer> budget;
     /** Kto návrh podal: meno a strana (0 = žiadna). */
     public String by = "";
     public int party;

@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * Politické zákony. Každý má niekoľko znení; {@code order} hovorí, ako veľmi znenie patrí k pevnej ruke (0 = sloboda, 100 = pevná ruka).
- * Všetky menia pravidlá politiky hneď; dane a hospodárske zákony prídu s G3.
+ * {@link #SCALE} a {@link #FOOD} sú hospodárske: {@code order} pri nich hovorí, ako veľmi znenie patrí k voľnému trhu.
  */
 public enum Law {
     /** Tlač: slobodná, pod dohľadom, cenzúra. */
@@ -19,7 +19,11 @@ public enum Law {
     /** Predčasné voľby: po páde vlády, aj pri zlej nálade ľudí, nikdy. */
     EARLY(35, 10, 80),
     /** Hlasovanie: tajné, verejné. */
-    BALLOT(20, 85);
+    BALLOT(20, 85),
+    /** Daň z príjmu: rovnaká pre všetkých, alebo progresívna (chudobní polovicu, bohatí o polovicu viac). */
+    SCALE(75, 25),
+    /** Jedlo: zdanené ako ostatný tovar, alebo oslobodené od dane z predaja. */
+    FOOD(60, 30);
 
     /** Strop výdavkov strany na jednu kampaň v €, ak ho zákon určuje. */
     public static final int CAP = 500;
@@ -27,6 +31,13 @@ public enum Law {
     public final int[] order;
 
     Law(int... order) { this.order = order; }
+
+    /** Hospodársky zákon súdia ľudia podľa vzťahu k trhu, politický podľa vzťahu k pevnej ruke. */
+    public boolean economic() { return this == SCALE || this == FOOD; }
+
+    int view(Person p) { return economic() ? p.market : p.order; }
+
+    int view(Party p) { return economic() ? p.market : p.order; }
 
     public static Map<Law, Integer> defaults(Form form) {
         Map<Law, Integer> m = new EnumMap<>(Law.class);

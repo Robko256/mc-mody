@@ -18,8 +18,7 @@ import sk.realms.governance.world.GovService;
 
 /** Okno štátu bez slotov. {@code state} je {@code null} pri zakladaní; akcie vykoná {@link GovService}. */
 public class GovMenu extends AbstractContainerMenu {
-    /** Okno politiky (strany, voľby, vláda, zákony, občania) namiesto správy štátu. */
-    private final boolean politics;
+    private final Window window;
     private Place place = Place.DESK;
     private @Nullable UUID state;
     private @Nullable BlockPos pos;
@@ -28,27 +27,32 @@ public class GovMenu extends AbstractContainerMenu {
     private boolean ok;
     private long sentDay = -1;
 
-    public GovMenu(int containerId, boolean politics) {
-        super(politics ? GovContent.POLITICS.get() : GovContent.MENU.get(), containerId);
-        this.politics = politics;
+    public GovMenu(int containerId, Window window) {
+        super(switch (window) {
+            case STATE -> GovContent.MENU.get();
+            case POLITICS -> GovContent.POLITICS.get();
+            case FINANCE -> GovContent.FINANCE.get();
+        }, containerId);
+        this.window = window;
     }
 
-    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos) { return of(containerId, place, state, pos, false); }
+    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos) { return of(containerId, place, state, pos, Window.STATE); }
 
-    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos, boolean politics) {
-        GovMenu m = new GovMenu(containerId, politics);
+    public static GovMenu of(int containerId, Place place, @Nullable UUID state, @Nullable BlockPos pos, Window window) {
+        GovMenu m = new GovMenu(containerId, window);
         m.place = place;
         m.state = state;
         m.pos = pos;
         return m;
     }
 
-    public static void open(ServerPlayer sp, Place place, @Nullable UUID state, @Nullable BlockPos pos, boolean politics) {
-        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> of(id, place, state, pos, politics),
-                Component.translatable("container.realms_governance." + (politics ? "ballot" : place.name().toLowerCase(java.util.Locale.ROOT)))));
+    public static void open(ServerPlayer sp, Place place, @Nullable UUID state, @Nullable BlockPos pos, Window window) {
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> of(id, place, state, pos, window),
+                Component.translatable("container.realms_governance." + (window == Window.POLITICS ? "ballot" : window == Window.FINANCE ? "treasury" : place.name().toLowerCase(java.util.Locale.ROOT)))));
         if (sp.containerMenu instanceof GovMenu m) m.send(sp);
     }
 
+    public Window window() { return window; }
     public Place place() { return place; }
     public @Nullable UUID state() { return state; }
     public @Nullable BlockPos pos() { return pos; }
@@ -67,7 +71,7 @@ public class GovMenu extends AbstractContainerMenu {
         GovNetwork.Action[] actions = GovNetwork.Action.values();
         if (!stillValid(sp) || r.action() < 0 || r.action() >= actions.length) return;
         if (actions[r.action()] == GovNetwork.Action.SWITCH) {
-            if (state != null) open(sp, place, state, pos, !politics);
+            if (state != null) open(sp, place, state, pos, Window.values()[Math.floorMod(r.number(), Window.values().length)]);
             return;
         }
         GovService.handle(sp, this, actions[r.action()], r);

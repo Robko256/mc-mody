@@ -22,7 +22,7 @@ public final class GovNetwork {
     /** Klient nedostane hlasy ostatných hráčov ani staré ústavy, ktoré okno neukazuje. */
     public static final Gson GSON = new GsonBuilder().setExclusionStrategies(new ExclusionStrategy() {
         @Override
-        public boolean shouldSkipField(FieldAttributes f) { return f.getDeclaringClass() == State.class && Set.of("citizens", "past", "populations").contains(f.getName()); }
+        public boolean shouldSkipField(FieldAttributes f) { return f.getDeclaringClass() == State.class && Set.of("citizens", "past", "populations", "profits").contains(f.getName()); }
 
         @Override
         public boolean shouldSkipClass(Class<?> c) { return false; }
@@ -32,7 +32,9 @@ public final class GovNetwork {
     public enum Action { FOUND, RENAME, FLAG, AMEND, CHANCELLOR, JUDGE, WITHDRAW, FORCE,
         /** G2: občania, strany, voľby, zákony a vláda. */
         CITIZEN, PARTY, JOIN, LEAVE, PROGRAM, CAMPAIGN, VOTE, VOTE_HEAD, LAW, LINE, CONFIDENCE, COALITION, CALL,
-        /** Prepne medzi správou štátu a politikou. */
+        /** G3: dane, rozpočet, súd a Political Imperator. */
+        TAX, BUDGET, GRANT, DEPOSIT, SUE, ANSWER, PARDON, CHEAT, MINT,
+        /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH }
 
     private GovNetwork() {

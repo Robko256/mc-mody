@@ -87,6 +87,7 @@ public final class CompanyService {
     }
 
     public static EconomyService.Outcome found(ServerPlayer p, String name, CompanyType type, LegalForm form, long capital, String requestId) {
+        if (sk.realms.economy.api.BusinessBan.banned(server(p), p.getUUID())) return new EconomyService.Outcome(false, "realms_economy.company.refusal.banned", 0, 0);
         String account = EconomyService.account(p).id();
         CompanyResult r = registry(p).found(new FoundingRequest(name, type, form, OwnerKind.PLAYER, p.getUUID().toString(),
                 account, capital, "city", CommercialBank.CITY_BANK, requestId), day(p), time(p));

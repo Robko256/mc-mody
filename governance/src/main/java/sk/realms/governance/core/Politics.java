@@ -242,6 +242,7 @@ public final class Politics {
         ensureParties(s, r, day);
         int round = s.secondCouncil ? 2 : 1, seats = Seats.forPopulation(s.population);
         Election e = round(s, parties(s), false, round, r, day);
+        rig(s, e);
         Map<Integer, Integer> won = seats(e.lines, e.electorate, seats, s.constitution.threshold);
         if (won == null && round == 1 && !s.council.isEmpty()) {
             e.open = true;
@@ -276,6 +277,28 @@ public final class Politics {
         news.add(new Realm.News("state_election", first.name(), e.percent(first), ruling(s, s.party(first.party()))));
         s.badDays = 0;
         govern(s, day, news, 0);
+    }
+
+    /** Political Imperator určil víťaza: dostane 55 % hlasov, ostatným sa pomerne uberie. */
+    private static void rig(State s, Election e) {
+        Imperator i = s.imperator;
+        int w = i.on ? i.winner : 0;
+        i.winner = 0;
+        if (e.lines.stream().noneMatch(l -> l.party() == w)) return;
+        int total = e.electorate, mine = Math.max(1, (total * 55 + 99) / 100), rest = e.lines.stream().filter(l -> l.party() != w).mapToInt(Election.Line::votes).sum(), left = total - mine;
+        if (e.lines.stream().anyMatch(l -> l.party() == w && l.votes() >= mine)) return;
+        List<Election.Line> all = new ArrayList<>();
+        int given = 0;
+        for (Election.Line l : e.lines) {
+            int v = l.party() == w ? mine : rest == 0 ? 0 : (int) ((long) left * l.votes() / rest);
+            given += v;
+            all.add(new Election.Line(l.party(), l.name(), l.color(), v, l.seats()));
+        }
+        int spare = total - given;
+        all.replaceAll(l -> l.party() == w ? new Election.Line(l.party(), l.name(), l.color(), l.votes() + spare, l.seats()) : l);
+        all.sort(Comparator.comparingInt((Election.Line l) -> -l.votes()));
+        e.lines.clear();
+        e.lines.addAll(all);
     }
 
     private static void finishCampaign(State s) {
@@ -382,13 +405,16 @@ public final class Politics {
         int count = 0;
         for (Party p : s.parties) if (s.coalition.contains(p.id)) count += s.seats(p.id);
         for (Person v : people) {
-            for (Law l : Law.values()) laws += Math.abs(l.order[s.law(l)] - v.order);
+            for (Law l : Law.values()) laws += Math.abs(l.order[s.law(l)] - l.view(v));
             for (Party p : s.parties) if (count > 0 && s.coalition.contains(p.id)) rule += (long) p.distance(v.order, v.market) * s.seats(p.id);
         }
         // Priemerný odstup od zákonov je pri vyvážených zneniach okolo 33 bodov.
         why.put("laws", clamp((int) (33 - laws / (people.size() * Law.values().length)), -20, 12));
         if (count > 0) why.put("government", clamp((int) (22 - rule / ((long) people.size() * count)), -15, 12));
         why.put("power", clamp(6 - 3 * s.constitution.headPowers(), -12, 6));
+        int pain = Fiscal.pain(s), joy = Fiscal.joy(s);
+        if (pain > 0) why.put("taxes", -pain);
+        if (joy > 0) why.put("services", joy);
         if (s.distrust > 0) why.put("distrust", -s.distrust);
         int target = clamp(50 + why.values().stream().mapToInt(Integer::intValue).sum(), 0, 100), gap = target - s.mood;
         s.mood += gap == 0 ? 0 : Math.abs(gap) < 6 ? Integer.signum(gap) : gap / 6;
@@ -413,7 +439,7 @@ public final class Politics {
         int gain = 14;
         for (Law l : Law.values()) {
             for (int o = 0; o < l.order.length; o++) {
-                int g = Math.abs(l.order[s.law(l)] - p.order) - Math.abs(l.order[o] - p.order);
+                int g = Math.abs(l.order[s.law(l)] - l.view(p)) - Math.abs(l.order[o] - l.view(p));
                 if (g > gain) {
                     gain = g;
                     best = new Motion();
@@ -424,5 +450,39 @@ public final class Politics {
             }
         }
         return best;
+    }
+
+    /** Daň, ktorá je najďalej od predstavy strany, sa posunie o jeden alebo dva kroky. */
+    static @Nullable Motion wishTax(State s, Party p) {
+        Tax best = null;
+        for (Tax t : Tax.values()) if (best == null || Math.abs(t.wanted(p.market) - s.tax(t)) > Math.abs(best.wanted(p.market) - s.tax(best))) best = t;
+        int gap = best.wanted(p.market) - s.tax(best);
+        if (Math.abs(gap) < Tax.STEP) return null;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.TAX;
+        m.tax = best;
+        m.option = clamp(s.tax(best) + Integer.signum(gap) * (Math.abs(gap) >= 2 * Tax.STEP ? 2 : 1) * Tax.STEP, 0, Tax.MAX);
+        return m;
+    }
+
+    /** Strana presunie časť výdavkov tam, kam ich chce; bez príjmov nemá čo deliť. */
+    static @Nullable Motion wishBudget(State s, Party p) {
+        if (Fiscal.daily(s) <= 0) return null;
+        Map<Spend, Integer> next = new java.util.EnumMap<>(Spend.class);
+        int sum = 0;
+        for (Spend x : Spend.values()) {
+            next.put(x, s.budget(x));
+            sum += s.budget(x);
+        }
+        Comparator<Spend> near = Comparator.comparingInt(x -> x == Spend.ORDER ? Math.abs(p.order - 95) : Math.abs(x.left - (100 - p.market)));
+        Spend like = java.util.Arrays.stream(Spend.values()).filter(x -> s.budget(x) < 50).min(near).orElse(null);
+        Spend hate = java.util.Arrays.stream(Spend.values()).filter(x -> x != like && s.budget(x) > 0).max(near).orElse(null);
+        if (like == null || sum > 80 && hate == null) return null;
+        next.merge(like, sum > 80 ? 10 : 20, Integer::sum);
+        if (sum > 80) next.merge(hate, -10, Integer::sum);
+        Motion m = new Motion();
+        m.kind = Motion.Kind.BUDGET;
+        m.budget = next;
+        return m;
     }
 }

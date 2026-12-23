@@ -3754,5 +3754,22 @@
   "realms_economy.news.state_law.title": "Zákon sa mení",
   "realms_economy.news.state_law.sub": "%s má nové pravidlá",
   "realms_economy.news.state_law.body": "V štáte %s odo dneška platí nové znenie zákona.",
-  "realms_economy.news.state_law.why": "Prečo: zmenili sa pomery síl."
+  "realms_economy.news.state_law.why": "Prečo: zmenili sa pomery síl.",
+  "realms_economy.tx.tax": "Daň",
+  "realms_economy.tx.state_spending": "Výdavok štátu",
+  "realms_economy.company.refusal.banned": "Máš zákaz podnikať.",
+  "realms_economy.news.tax.income": "daň z príjmu",
+  "realms_economy.news.tax.profit": "daň zo zisku",
+  "realms_economy.news.tax.sales": "daň z predaja",
+  "realms_economy.news.tax.land": "daň z pozemkov",
+  "realms_economy.board.news.state_tax_up": "%s zvyšuje daň.",
+  "realms_economy.board.news.state_tax_down": "%s znižuje daň.",
+  "realms_economy.news.state_tax_up.title": "Dane idú hore",
+  "realms_economy.news.state_tax_up.sub": "%s: %s, nová sadzba %s",
+  "realms_economy.news.state_tax_up.body": "V štáte %s sa zvyšuje %s. Nová sadzba je %s.",
+  "realms_economy.news.state_tax_up.why": "Prečo: štát chce viac peňazí na výdavky.",
+  "realms_economy.news.state_tax_down.title": "Dane idú dole",
+  "realms_economy.news.state_tax_down.sub": "%s: %s, nová sadzba %s",
+  "realms_economy.news.state_tax_down.body": "V štáte %s sa znižuje %s. Nová sadzba je %s.",
+  "realms_economy.news.state_tax_down.why": "Prečo: ľuďom a firmám má ostať viac."
 }

@@ -95,6 +95,10 @@ final class NewsDesk {
             case "state_election", "state_head", "state_government", "state_crisis", "state_law" -> {
                 if (!book.told(day, type, e.subject())) book.add(day, type, "city", type.equals("state_law") ? 1 : 3, e.subject(), 0, name, Words.text(d.getOrDefault("who", "")), Words.whole(e.amount() * 100));
             }
+            // Daň štátu: {@code who} je kľúč dane, suma je nová sadzba v %.
+            case "state_tax_up", "state_tax_down" -> {
+                if (!book.told(day, type, e.subject())) book.add(day, type, "city", 2, e.subject(), type.endsWith("up") ? -1 : 1, name, Words.key("news.tax." + d.getOrDefault("who", "")), Words.whole(e.amount() * 100));
+            }
             case "exchange_dividend" -> book.add(day, type, "exchange", 1, "", 0, name, Words.money(e.amount()));
             case "company_founded" -> { if ("PLAYER".equalsIgnoreCase(d.getOrDefault("owner_kind", "NPC"))) book.add(day, type, "city", 1, "", 0, name); }
             case "loan_default" -> book.add(day, type, "exchange", 2, "", 0, name, Words.money(e.amount()), Words.bank(b));
