@@ -1,0 +1,11 @@
+{
+ "replace": false,
+ "values": [
+  "realms_economy:city_finance_shutter",
+  "realms_economy:city_university_shutter",
+  "realms_economy:city_harbor_shutter",
+  "realms_economy:city_trade_shutter",
+  "realms_economy:city_craft_shutter",
+  "realms_economy:city_industry_shutter"
+ ]
+}

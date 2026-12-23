@@ -1,0 +1,11 @@
+{
+ "replace": false,
+ "values": [
+  "realms_economy:city_finance_ashlar_wall",
+  "realms_economy:city_university_ashlar_wall",
+  "realms_economy:city_harbor_ashlar_wall",
+  "realms_economy:city_trade_ashlar_wall",
+  "realms_economy:city_craft_ashlar_wall",
+  "realms_economy:city_industry_ashlar_wall"
+ ]
+}

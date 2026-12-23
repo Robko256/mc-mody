@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"realms_governance:block/charter_stand"},"facing=east":{"model":"realms_governance:block/charter_stand","y":90},"facing=south":{"model":"realms_governance:block/charter_stand","y":180},"facing=west":{"model":"realms_governance:block/charter_stand","y":270}}}

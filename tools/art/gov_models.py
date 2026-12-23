@@ -1,0 +1,177 @@
+"""Modely, stavy, recepty, korisť a ikona blokov Governance (G1): štátny stôl, sudcovský stolec, stojan s ústavou, stožiar, pečať.
+
+Kocky sú v súradniciach bloku 0–16 (smú presahovať −16..32), predok = sever. Spustenie: python3 tools/art/gov_models.py"""
+import json, random, sys
+from pathlib import Path
+from PIL import Image
+sys.dont_write_bytecode = True
+from bank_models import *
+
+MOD = "realms_governance"
+RES = Path(__file__).resolve().parents[2] / "governance/src/main/resources"
+ASSETS, DATA = RES / f"assets/{MOD}", RES / f"data/{MOD}"
+CRIMSON, CRIMSON_HI, CRIMSON_LO = [(126, 31, 43), (138, 36, 48), (114, 27, 38)], (176, 62, 70), (74, 16, 26)
+MARBLE, WHITE, MARBLE_LO = [(214, 212, 206), (222, 220, 214), (206, 203, 197)], (244, 240, 228), (158, 154, 146)
+JADE, JADE_HI, JADE_LO = [(47, 79, 69), (52, 88, 76), (42, 71, 62)], (92, 134, 116), (24, 42, 36)
+SCRIPT = (110, 88, 64)
+CROWN = ["g..g..g", "gg.g.gg", "ggggggg", "gGgGgGg", "ggggggg"]
+SCALES = ["....g....", "ggggggggg", "g...g...g", "g...g...g", "ggg.g.ggg", ".g..g..g.", "....g....", "..ggggg.."]
+
+
+def write(root, path, data):
+    p = root / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def plain(cols, hi=None, lo=None):
+    def p(face, f):
+        f.noise(cols)
+        if hi and f.w > 2 and f.h > 2: f.bevel(0, 0, f.w, f.h, hi, lo or cols[-1])
+    return p
+def W(vertical=True): return lambda face, f: wood(f, vertical)
+def B(face, f): brass(f, False)
+def art(rows, back, colors={"g": GOLD_COIN[1], "G": BRASS_DARK}):
+    """Znak uprostred predku."""
+    def p(face, f):
+        back(face, f)
+        if face != "north": return
+        ox, oy = (f.w - len(rows[0])) // 2, (f.h - len(rows)) // 2
+        for y, r in enumerate(rows):
+            for x, ch in enumerate(r):
+                if ch in colors: f.put(ox + x, oy + y, colors[ch])
+    return p
+def panelled(face, f):
+    wood(f)
+    if f.w >= 6 and f.h >= 6: raised_panel(f, 1, 1, f.w - 1, f.h - 1)
+def page(face, f):
+    """Popísaný pergamen; riadky vidno zhora."""
+    f.noise(PARCH)
+    if face != "up": return
+    for y in range(1, f.h - 1, 2): f.rect(1, y, f.w - 1 - y % 3, y + 1, SCRIPT)
+    f.rect(1, 0, min(3, f.w), 1, CRIMSON[0])
+def cloth(face, f):
+    """Karmínové súkno so zlatým lemom."""
+    f.noise(CRIMSON)
+    if f.w > 4:
+        f.rect(0, 0, 1, f.h, GOLD_COIN[0]); f.rect(f.w - 1, 0, f.w, f.h, GOLD_COIN[0])
+    if face == "north" and f.h > 3:
+        f.rect(0, f.h - 1, f.w, f.h, GOLD_COIN[0])
+        ox = (f.w - 7) // 2
+        for y, r in enumerate(CROWN):
+            for x, ch in enumerate(r):
+                if ch != ".": f.put(ox + x, 1 + y, GOLD_COIN[1] if ch == "g" else CRIMSON_LO)
+def book(cols, hi): return lambda face, f: (f.noise(cols), f.bevel(0, 0, f.w, f.h, hi, cols[-1]) if f.w > 2 and f.h > 1 else None, f.rect(f.w // 2, 0, f.w // 2 + 1, f.h, GOLD_COIN[0]))
+
+
+def desk():
+    c = [([0, 0, 2], [16, 1.5, 16], W(False)), ([1, 1.5, 3], [15, 12, 15], panelled),
+         ([0, 1.5, 2], [2, 12, 4], W()), ([14, 1.5, 2], [16, 12, 4], W()), ([0, 1.5, 14], [2, 12, 16], W()), ([14, 1.5, 14], [16, 12, 16], W()),
+         ([-.2, 10.5, 1.8], [2.2, 11.5, 4.2], B), ([13.8, 10.5, 1.8], [16.2, 11.5, 4.2], B), ([-.2, 1.5, 1.8], [2.2, 2.3, 4.2], B), ([13.8, 1.5, 1.8], [16.2, 2.3, 4.2], B),
+         ([-.5, 12, 1], [16.5, 13.5, 16.5], W(False)), ([-.6, 12.4, .9], [16.6, 12.9, 1], B),
+         ([3, 13.5, .8], [13, 13.8, 16.6], cloth), ([3, 5, .5], [13, 13.8, .8], cloth)]
+    c += [([4.5, 13.8, 4], [11.5, 14, 13], page), ([4.2, 13.8, 12.6], [11.8, 14.8, 13.6], plain(PARCH, PARCH[2], PARCH_DARK)), ([3.8, 13.9, 12.8], [4.2, 14.7, 13.4], B), ([11.8, 13.9, 12.8], [12.2, 14.7, 13.4], B),
+          ([9.6, 14, 4.6], [11, 14.4, 6], plain([RED_WAX]))]
+    # Kalamár s perom, pečatidlo, knihy a svietnik.
+    c += [([13.6, 13.5, 3], [15.6, 15, 5], plain([IRON_DARK, IRON[0]])), ([14.1, 15, 3.5], [15.1, 15.3, 4.5], B), ([14.5, 15, 4], [14.8, 19.5, 4.3], plain([WHITE])), ([14.8, 16.5, 4], [15.6, 19.8, 4.2], plain([WHITE, MARBLE[0]])),
+          ([.6, 13.5, 3], [2.6, 14.3, 5], B), ([1.1, 14.3, 3.5], [2.1, 16.6, 4.5], plain([WALNUT_LIGHT, WALNUT_HI])), ([.9, 16.6, 3.3], [2.3, 17.4, 4.7], B),
+          ([.3, 13.5, 9], [2.8, 14.6, 14], book(JADE, JADE_HI)), ([.5, 14.6, 9.4], [2.7, 15.6, 13.6], book(CRIMSON, CRIMSON_HI)),
+          ([13.6, 13.5, 11], [15.8, 14, 13.2], B), ([14.4, 14, 11.8], [15, 17, 12.4], B), ([14, 17, 11.4], [15.4, 17.4, 12.8], B), ([14.3, 17.4, 11.7], [15.1, 20, 12.5], plain([PARCH[2], WHITE])), ([14.55, 20, 11.95], [14.85, 20.8, 12.25], plain([(250, 190, 70)]))]
+    return c
+
+
+def bench():
+    c = [([-.5, 0, 1], [16.5, 2, 16], plain(MARBLE, WHITE, MARBLE_LO)), ([1, 2, 2.5], [15, 15, 9], art(SCALES, plain(JADE, JADE_HI, JADE_LO)))]
+    for x in (0, 13):
+        c += [([x, 2, 1.5], [x + 3, 3.2, 4.5], plain(MARBLE, WHITE, MARBLE_LO)), ([x + .5, 3.2, 2], [x + 2.5, 13.8, 4], plain(MARBLE)), ([x, 13.8, 1.5], [x + 3, 15, 4.5], B)]
+    c += [([-.5, 15, .8], [16.5, 16.5, 10], W(False)), ([-.6, 15.4, .7], [16.6, 15.9, .8], B), ([0, 16.5, 1], [16, 18, 2.2], W(False)), ([5.5, 16.5, .9], [10.5, 19, 1.8], art(["ggg"], plain(CRIMSON, GOLD_COIN[0], GOLD_COIN[2]))),
+          ([0, 2, 9], [1.5, 15, 16], W()), ([14.5, 2, 9], [16, 15, 16], W()), ([1.5, 5, 10.5], [14.5, 6.5, 16], cloth), ([1.5, 2, 11], [14.5, 5, 16], W())]
+    # Kladivko na podložke, zákonník, váhy.
+    c += [([1.5, 16.5, 4], [5, 17.2, 7.5], W(False)), ([2, 17.2, 4.8], [4.5, 18.9, 6.6], plain([WALNUT_LIGHT, WALNUT_HI], WALNUT_HI, WALNUT_DARK)), ([2.7, 17.1, 4.7], [3.1, 19, 6.7], B), ([3, 17.7, 6.6], [3.6, 18.3, 9.8], plain([WALNUT_HI])),
+          ([6, 16.5, 4], [10.5, 17.6, 9], book(CRIMSON, CRIMSON_HI)), ([6.2, 17.6, 4.2], [10.3, 17.9, 8.8], page),
+          ([12.4, 16.5, 4.6], [15, 17, 7.2], B), ([13.4, 17, 5.6], [14, 22, 6.2], B), ([11, 21.4, 5.7], [16.4, 21.9, 6.1], B), ([13.3, 22, 5.5], [14.1, 22.8, 6.3], plain(GOLD_COIN))]
+    for x in (11, 15.6): c += [([x + .2, 19.2, 5.8], [x + .5, 21.4, 6], B), ([x - .8, 18.8, 4.9], [x + 1.6, 19.2, 6.9], plain(GOLD_COIN))]
+    return c
+
+
+def stand():
+    c = [([2, 0, 2], [14, 1.6, 14], plain(MARBLE, WHITE, MARBLE_LO)), ([3, 1.6, 3], [13, 3, 13], plain(JADE, JADE_HI, JADE_LO)), ([4, 3, 4], [12, 4, 12], B),
+         ([5.4, 4, 5.4], [10.6, 11, 10.6], plain(MARBLE)), ([4.9, 4, 4.9], [6, 11, 6], plain([WHITE])), ([10, 4, 4.9], [11.1, 11, 6], plain([WHITE])), ([4.9, 4, 10], [6, 11, 11.1], plain([WHITE])), ([10, 4, 10], [11.1, 11, 11.1], plain([WHITE])),
+         ([4.4, 11, 4.4], [11.6, 12, 11.6], B), ([5.9, 5.5, 5.1], [10.1, 9.5, 5.4], art(["g.g.g", "ggggg", "ggggg"], plain(CRIMSON, GOLD_COIN[0], GOLD_COIN[2])))]
+    r = {"origin": [8, 13, 8], "axis": "x", "angle": -22.5}
+    # Šikmý pult s otvorenou ústavou; obe polovice sú naklonené k čitateľovi.
+    c += [([1.5, 12, 2.5], [14.5, 13.2, 13.5], W(False), r), ([1.5, 13.2, 2.3], [14.5, 14.2, 3.2], B, r), ([2, 13.2, 3.4], [14, 13.7, 13], plain(CRIMSON, GOLD_COIN[0], GOLD_COIN[2]), r),
+          ([2.5, 13.7, 3.8], [7.8, 14.6, 12.6], page, r), ([8.2, 13.7, 3.8], [13.5, 14.6, 12.6], page, r), ([7.8, 13.7, 3.8], [8.2, 14.3, 12.6], plain([PARCH_DARK]), r),
+          ([10.4, 14.6, 4.2], [11, 14.7, 6], plain([CRIMSON_HI]), r), ([10, 14.6, 5.2], [11.4, 15, 6.6], plain([RED_WAX]), r)]
+    return c
+
+
+def pole():
+    c = [([4, 0, 4], [12, 1.5, 12], plain(STONE, STONE_HI, STONE_DARK)), ([5, 1.5, 5], [11, 3, 11], plain(MARBLE, WHITE, MARBLE_LO)), ([6, 3, 6], [10, 4, 10], B),
+         ([7.2, 4, 7.2], [8.8, 30, 8.8], W()), ([6.9, 12, 6.9], [9.1, 12.6, 9.1], B), ([6.9, 28.9, 6.9], [9.1, 29.6, 9.1], B), ([6.7, 29.8, 6.7], [9.3, 31, 9.3], plain(GOLD_COIN)), ([7.2, 31, 7.2], [8.8, 32, 8.8], plain([BRASS_HI]))]
+    return c
+
+
+def banner():
+    """Ikona vlajky: stožiar s jednoduchou látkou; skutočnú vlajku štátu kreslí hra až na postavenom stožiari."""
+    return pole() + [([8.8, 13, 7.7], [24, 18.4, 8.3], plain(CRIMSON)), ([8.8, 18.4, 7.7], [24, 23.6, 8.3], plain(MARBLE)), ([8.8, 23.6, 7.7], [24, 29, 8.3], plain(CRIMSON))]
+
+
+def emit(name, cubes, size=128):
+    rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
+    for a, b, paint, *turn in cubes:
+        d = [max(1, round(b[i] - a[i])) for i in range(3)]; faces = {}
+        for face, (u, v) in SIZE_BY_FACE.items():
+            w, h = d[u], d[v]; key = (id(paint), face if face in ("north", "south", "up") else "o", w, h, len(els) % 5)
+            if key not in cache:
+                f = Face(w, h, rng); paint(face, f)
+                if x + w > size: x, y, row = 0, y + row, 0
+                assert y + h <= size, name
+                atlas.paste(f.img, (x, y)); cache[key] = [round(c * 16 / size, 4) for c in (x, y, x + w, y + h)]; x += w; row = max(row, h)
+            faces[face] = {"uv": cache[key], "texture": "#t"}
+        for c in (*a, *b): assert -16 <= c <= 32, (name, a, b)
+        el = {"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": faces}
+        if turn: el["rotation"] = turn[0]
+        els.append(el)
+    p = ASSETS / f"textures/block/{name}.png"; p.parent.mkdir(parents=True, exist_ok=True); atlas.save(p)
+    write(ASSETS, f"models/block/{name}.json", {"parent": "minecraft:block/block", "ambientocclusion": False, "texture_size": [size, size],
+                                                "textures": {"t": f"{MOD}:block/{name}", "particle": "#t"}, "elements": els})
+
+
+def block(name, cubes, scale, lift, recipe, icon=None):
+    emit(name, cubes)
+    if icon: emit(name + "_icon", icon)
+    write(ASSETS, f"blockstates/{name}.json", {"variants": {f"facing={d}": {"model": f"{MOD}:block/{name}"} | ({"y": y} if y else {}) for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+    write(ASSETS, f"items/{name}.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:item/{name}"}})
+    write(ASSETS, f"models/item/{name}.json", {"parent": f"{MOD}:block/{name}_icon" if icon else f"{MOD}:block/{name}", "display": {
+        "gui": {"rotation": [24, 205, 0], "translation": [3 if icon else 0, lift, 0], "scale": [scale] * 3}, "ground": {"translation": [0, 3, 0], "scale": [scale * .5] * 3}, "fixed": {"rotation": [0, 180, 0], "scale": [scale] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [scale * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [scale * .6] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [scale * .6] * 3}}})
+    write(DATA, f"loot_table/blocks/{name}.json", {"type": "minecraft:block", "pools": [{"rolls": 1.0, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}],
+                                                   "entries": [{"type": "minecraft:item", "name": f"{MOD}:{name}"}]}], "random_sequence": f"{MOD}:blocks/{name}"})
+    craft(name, *recipe)
+
+
+def craft(name, pattern, key, unlock):
+    write(DATA, f"recipe/{name}.json", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": key, "result": {"id": f"{MOD}:{name}"}})
+    write(DATA, f"advancement/recipes/{name}.json", {"parent": "minecraft:recipes/root", "criteria": {
+        "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": unlock}]}},
+        "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": f"{MOD}:{name}"}}}, "requirements": [["has_the_recipe", "has_item"]], "rewards": {"recipes": [f"{MOD}:{name}"]}})
+
+
+PLANKS = "#minecraft:planks"
+block("state_desk", desk(), .62, -1.5, (["RPR", "WWW", "W W"], {"R": "minecraft:red_carpet", "P": "minecraft:paper", "W": PLANKS}, "minecraft:paper"))
+block("judge_bench", bench(), .6, -2, (["WIW", "SWS", "S S"], {"I": "minecraft:iron_ingot", "S": "minecraft:stone", "W": PLANKS}, "minecraft:iron_ingot"))
+block("charter_stand", stand(), .72, 0, ([" B ", " W ", "SSS"], {"B": "minecraft:book", "S": "minecraft:stone_slab", "W": PLANKS}, "minecraft:book"))
+block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
+craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "state_flag")]})
+
+SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
+        "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]
+COL = {"o": (44, 20, 18), "b": WALNUT_LIGHT, "B": (150, 108, 72), "g": BRASS[2], "y": BRASS_HI, "G": BRASS_DARK, "r": RED_WAX, "R": (206, 84, 70)}
+img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+for y, r in enumerate(SEAL):
+    assert len(r) == 16
+    for x, ch in enumerate(r):
+        if ch != ".": img.putpixel((x, y), (*COL[ch], 255))
+(ASSETS / "textures/item").mkdir(parents=True, exist_ok=True); img.save(ASSETS / "textures/item/state_seal.png")
+write(ASSETS, "models/item/state_seal.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/state_seal"}})
+write(ASSETS, "items/state_seal.json", {"model": {"type": "minecraft:model", "model": f"{MOD}:item/state_seal"}})

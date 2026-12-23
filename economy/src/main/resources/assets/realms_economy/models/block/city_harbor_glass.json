@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": {
+   "force_translucent": true,
+   "sprite": "realms_economy:block/city/harbor_sklo"
+  }
+ }
+}

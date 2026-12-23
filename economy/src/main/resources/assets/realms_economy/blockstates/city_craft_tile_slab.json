@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realms_economy:block/city_craft_tile_slab"
+    },
+    "type=double": {
+      "model": "realms_economy:block/city_craft_tile_slab_double"
+    },
+    "type=top": {
+      "model": "realms_economy:block/city_craft_tile_slab_top"
+    }
+  }
+}

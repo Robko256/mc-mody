@@ -1,0 +1,17 @@
+{
+ "replace": false,
+ "values": [
+  "realms_economy:city_finance_tile_slab",
+  "realms_economy:city_finance_ashlar_slab",
+  "realms_economy:city_university_tile_slab",
+  "realms_economy:city_university_ashlar_slab",
+  "realms_economy:city_harbor_tile_slab",
+  "realms_economy:city_harbor_ashlar_slab",
+  "realms_economy:city_trade_tile_slab",
+  "realms_economy:city_trade_ashlar_slab",
+  "realms_economy:city_craft_tile_slab",
+  "realms_economy:city_craft_ashlar_slab",
+  "realms_economy:city_industry_tile_slab",
+  "realms_economy:city_industry_ashlar_slab"
+ ]
+}

@@ -364,5 +364,5 @@ public final class InvestService {
     private static final java.util.Set<String> NEWS = java.util.Set.of("exchange_hint", "exchange_crisis", "exchange_boom",
             "exchange_listed", "exchange_delisted", "exchange_dividend", "fund_opened",
             "loan_default", "holding_caught", "trade_storm", "trade_shortage", "trade_glut",
-            "market_hint", "market_start", "market_end", "company_sold", "fund_manipulation");
+            "market_hint", "market_start", "market_end", "company_sold", "fund_manipulation", "state_founded", "state_constitution");
 }

@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/template_glass_pane_side",
+  "textures": {
+    "edge": {
+      "force_translucent": true,
+      "sprite": "realms_economy:block/city/craft_olovo"
+    },
+    "pane": {
+      "force_translucent": true,
+      "sprite": "realms_economy:block/city/craft_sklo"
+    }
+  }
+}

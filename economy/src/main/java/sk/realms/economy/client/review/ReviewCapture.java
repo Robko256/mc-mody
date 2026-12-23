@@ -562,7 +562,9 @@ public final class ReviewCapture {
             for (String name : names) {
                 if (name.isBlank() || name.startsWith("*")) continue;
                 siteBuild(name, o, Direction.SOUTH);
-                for (String l : Files.readAllLines(dir.resolve(name).resolve("building.txt"))) if (l.startsWith("VIEW ")) siteView(name, l.substring(5).split("\\|"), o, Direction.SOUTH, "");
+                // Názov s „@finance“ = ten istý dom vo vzhľade finančného mesta; stačia vonkajšie pohľady a prvý interiér.
+                boolean city = name.contains("@");
+                for (String l : Files.readAllLines(dir.resolve(name.split("@")[0]).resolve("building.txt"))) if (l.startsWith(city ? "VIEW ext" : "VIEW ") || l.startsWith("VIEW in1|")) siteView(name.replace('@', '_'), l.substring(5).split("\\|"), o, Direction.SOUTH, "");
             }
             if (names.contains("*gui")) {
                 siteBuild("banka7", o, Direction.EAST);
@@ -620,6 +622,7 @@ public final class ReviewCapture {
             companyClient(s -> s.select(row));
             companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.VENUE));
             companyClient(s -> s.chooseVenue(Integer.parseInt(firms[row][2])));
+            companyClient(s -> s.chooseLook(true));
             guiShot("company_registry", "venue_" + firms[i][1].toLowerCase(java.util.Locale.ROOT), "Výber budovy – " + firms[i][0], null, "Hráč klikne na záložku „Budova“");
             client("zavrieť", mc -> mc.setScreen(null));
         }
