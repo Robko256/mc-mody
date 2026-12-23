@@ -7,8 +7,14 @@
 **Pozor:** staré C1 sklady sa prevedú do evidencie pri prvom prehľadaní osady; Civilization odteraz vyžaduje Economy.
 **Ďalší krok:** pripomienky zakladateľa; C3 práca a jedlo na ďalšej vetve.
 
+## 2026-12-23 – Vzhľad „Finančné mesto“ pre stavby podnikov (vetva `claude/project-thread-wl2si9`)
+**Stav:** hotové, čaká na schválenie vzhľadu. Popis: [docs/economy/37](../economy/37-stavby-podnikov.md).
+**Zmeny:** `tools/art/podniky/mesto.py`, `podniky/*_finance.txt`, `VenuePlan.key/recolor`, voľba vzhľadu v `CompanyScreen`.
+**Testy:** GameTesty 62/62 (`venue_plans` kontroluje oba vzhľady, `venue_site` stavia vzhľad mesta), snímky všetkých 28 budov z hry.
+**Ďalší krok:** schválenie; pri zakladaní miest v Civilization predvoliť vzhľad podľa zamerania mesta.
+
 ## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
-**Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
+**Stav:** zlúčené do main (PR 26), vzhľad schválený, herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md).
 **Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.
 **Testy:** JUnit a GameTesty 62/62 (`venue_*`), snímky všetkých stavieb priamo z modu. FPS a pamäť na Macu a dvaja hráči neoverené.
 **Pozor:** pregenerovanie stavieb posunie čísla tvarov, budovy v existujúcom svete by sa pokazili (docs/economy/37, Technika).

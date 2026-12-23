@@ -127,7 +127,7 @@ public final class VenueSite {
         String request = "venue:" + UUID.randomUUID();
         if (!EconomyService.state(server).ledger().transfer(TxType.CONSTRUCTION, c.accountId(), CompanyRegistry.cityAccountId(c.cityId()), info.price(), "venue:" + info.id(),
                 request, EconomyService.day(server), server.overworld().getGameTime()).ok()) return said(false, "company_funds", info.price());
-        start(level, info.id(), c.id(), c.name(), p.getUUID().toString(), origin, o.facing());
+        start(level, o.venue(), c.id(), c.name(), p.getUUID().toString(), origin, o.facing());
         return said(true, "ordered", info.price());
     }
 
