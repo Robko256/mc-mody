@@ -2,7 +2,8 @@
 
 Návrhy, nie obsah modu. Stoja na stavebnici Economy (`tools/art/cb`, `tools/art/podniky`).
 
-- `stavby.py` – malý dom, rodinný dom a radnica v štýloch `zrub`, `hrazda`, `kamen` (9 stavieb).
+- `stavby.py` – 24 stavieb: malý dom, rodinný dom a radnica v 5 štýloch (`zrub`, `hrazda`, `kamen`, `tehla`, `biely`),
+  radové domy a bytový dom (hrazda, kameň, tehla), dvor s nádvorím (zrub, bielený, kameň).
 - `main.py <priečinok>` – vygeneruje `building.txt` a balík textúr pre každú stavbu.
 - `capture.sh [mená…]` – skutočné snímky z hry cez scénu `podniky` klienta Economy
   (výstup `economy/build/review-captures/`).
