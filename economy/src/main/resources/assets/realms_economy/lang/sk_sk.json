@@ -3449,6 +3449,8 @@
   "block.realms_economy.biz_roof_glass": "Sklenená strecha",
   "realms_economy.company.tab.venue": "Budova",
   "realms_economy.tx.construction": "Stavba budovy",
+  "realms_economy.venue.look.own": "Pôvodný",
+  "realms_economy.venue.look.finance": "Finančné mesto",
   "realms_economy.venue.take": "Vziať stavebný plán · %s",
   "realms_economy.venue.raze": "Zbúrať",
   "realms_economy.venue.raze_confirm": "Naozaj?",

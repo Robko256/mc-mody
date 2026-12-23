@@ -14,5 +14,5 @@
 ## Návrh (nerozhodnuté)
 - Funkčné bloky Civilization (riadiaci blok stavby, postele obyvateľov) nahradia zástupný pult a postele hry v C2.
 - Vlastné tvary domov pre každé zameranie, ozdobné prvky (erby, vývesné štíty, rímsy), ďalšie zamerania (banské, poľnohospodárske, vojenské, kráľovské sídlo, náboženské).
-- Banky a poisťovne preladiť do palety finančného mesta (vlákno stavieb podnikov).
+- Banky, poisťovne a investičné spoločnosti majú vzhľad „Finančné mesto“ (docs/economy/37), čaká na schválenie.
 - Neoverené: výkon na MacBooku, hra dvoch hráčov, chôdza obyvateľov po stavbách v hre.

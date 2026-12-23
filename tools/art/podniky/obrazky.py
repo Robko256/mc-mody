@@ -11,8 +11,11 @@ W, H = 528, 240
 
 OUT.mkdir(parents=True, exist_ok=True)
 ids = [l.split()[0] for l in (ROOT / "economy/src/main/resources/data/realms_economy/podniky/stavby.txt").read_text().splitlines()]
+pictures = []
 for venue in ids:
     if venue.startswith("burza"): continue               # nie je v ponuke firiem
+    pictures += [venue, venue + "_finance"]
+for venue in pictures:
     im = Image.open(SRC / f"podniky_{venue}_ext.png").convert("RGB")
     h = im.width * H // W                                # celá šírka, výška podľa rámčeka
     if h > im.height: raise SystemExit(f"{venue}: snímka je príliš nízka")
@@ -36,4 +39,4 @@ for venue in ids:
         out.paste(part.crop((part.width - 2, 0, part.width, H)).resize((W - side - part.width + 1, H)), (side + part.width - 1, 0))
         out.paste(part, (side, 0))
     out.quantize(200, dither=Image.Dither.FLOYDSTEINBERG).save(OUT / f"{venue}.png")
-print(len(ids) - 1, "obrázkov", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "kB")
+print(len(pictures), "obrázkov", sum(f.stat().st_size for f in OUT.iterdir()) // 1024, "kB")

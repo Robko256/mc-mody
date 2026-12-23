@@ -114,6 +114,16 @@ public final class VenueGameTests {
                 h.assertTrue(p.getX() >= info.x0() && p.getX() <= info.x1() && p.getZ() >= info.z0() && p.getZ() <= info.z1() && p.getY() >= info.low() && p.getY() <= info.top(), info.id() + ": blok mimo pozemku " + p);
                 have.merge(BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath(), 1, Integer::sum);
             }
+            if (VenuePlan.hasCity(info.id())) {
+                VenuePlan city = VenuePlan.get(VenuePlan.key(info.id(), true));
+                int changed = 0;
+                for (int i = 0; i < plan.pos.length; i++) {
+                    if (city.state[i] == plan.state[i]) continue;
+                    changed++;
+                    h.assertTrue(BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getNamespace().equals("minecraft"), info.id() + ": vzhľad mesta nesmie meniť zariadenie");
+                }
+                h.assertTrue(changed > 50 && city.info == info && city.pos.length == plan.pos.length, info.id() + ": vzhľad mesta chýba");
+            }
             info.parts().forEach((part, n) -> h.assertTrue(have.getOrDefault(part, 0) >= n, info.id() + ": " + part + " má byť " + n + ", je " + have.getOrDefault(part, 0)));
             h.assertTrue(info.price() > 0 && !plan.clerks.isEmpty() && (!plan.boards.isEmpty() || info.id().equals("burza1")), info.id() + ": cena, zamestnanci alebo tabuľa chýba");
         }
@@ -137,7 +147,7 @@ public final class VenueGameTests {
         NpcBank bank = PlayerBankGameTests.foundBank(h, p, "Banka Stavba");
         EconomyState state = EconomyService.state(server);
         VenuePlan.Info info = VenueSite.offers(CompanyType.BANK).getFirst();
-        VenueOrder order = new VenueOrder(bank.companyId(), bank.displayName(), info.id(), Optional.of(front), Direction.EAST);
+        VenueOrder order = new VenueOrder(bank.companyId(), bank.displayName(), VenuePlan.key(info.id(), true), Optional.of(front), Direction.EAST);
         h.assertTrue(!VenueSite.order(p, new VenueOrder(bank.companyId(), "", VenueSite.offers(CompanyType.INSURANCE).getFirst().id(), Optional.of(front), Direction.EAST)).ok(), "Banka si nesmie postaviť poisťovňu");
         h.assertTrue(!VenueSite.order(p, new VenueOrder("cudzia", "", info.id(), Optional.of(front), Direction.EAST)).ok(), "Za cudziu firmu sa stavať nedá");
         String account = bank.accountId();
@@ -154,7 +164,7 @@ public final class VenueGameTests {
         h.assertTrue(state.ledger().checksum() == 0, "Účtovná kniha nesedí");
         BlockPos origin = info.origin(front, Direction.EAST);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(VenueData.get(server).of(bank.companyId()).getFirst().done(), "Stavba ešte nestojí")).thenExecute(() -> {
-            VenuePlan blocks = VenuePlan.get(info.id());
+            VenuePlan blocks = VenuePlan.get(order.venue());
             for (int i = 0; i < blocks.pos.length; i++) {
                 BlockPos at = origin.offset(blocks.pos[i].rotate(VenuePlan.turn(Direction.EAST)));
                 h.assertTrue(level.getBlockState(at).is(blocks.state[i].getBlock()), "Na " + blocks.pos[i] + " má byť " + blocks.state[i] + ", je " + level.getBlockState(at));
