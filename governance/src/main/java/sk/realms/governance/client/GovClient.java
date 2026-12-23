@@ -12,7 +12,10 @@ public final class GovClient {
     }
 
     public static void init(IEventBus modBus) {
-        modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(GovContent.MENU.get(), GovScreen::new));
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> {
+            e.register(GovContent.MENU.get(), GovScreen::new);
+            e.register(GovContent.POLITICS.get(), PoliticsScreen::new);
+        });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
         ReviewCapture.initIfEnabled();
     }

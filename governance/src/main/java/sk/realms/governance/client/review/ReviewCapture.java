@@ -40,10 +40,15 @@ import sk.realms.economy.core.TxType;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.client.GovScreen;
+import sk.realms.governance.client.PoliticsScreen;
+import sk.realms.governance.client.StateScreen;
+import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
 import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.State;
 import sk.realms.governance.world.GovService;
 
 /**
@@ -55,7 +60,7 @@ public final class ReviewCapture {
     private static final int TIMEOUT_TICKS = 20 * 30;
     /** Sieň stojí mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
     private static final int X = 400, Y = -60, Z = 400;
-    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3);
+    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5);
 
     private final Path out;
     private final Deque<Step> steps = new ArrayDeque<>();
@@ -113,6 +118,7 @@ public final class ReviewCapture {
         hall();
         founding();
         state();
+        politics();
         world();
         finish();
     }
@@ -135,7 +141,7 @@ public final class ReviewCapture {
             c.add("setblock " + at(x, 6, -1) + " lantern[hanging=true]");
         }
         command(c.toArray(new String[0]));
-        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"),
+        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"),
                 "setblock " + at(-3, 1, 0) + gov("state_flag", "south"), "setblock " + at(3, 1, 0) + gov("state_flag", "south"),
                 "setblock " + at(-6, 1, 10) + gov("state_flag", "south"), "setblock " + at(6, 1, 10) + gov("state_flag", "south"));
         server(srv -> EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 4_200, "review", null, 0, 0));
@@ -165,8 +171,10 @@ public final class ReviewCapture {
         set(Power.TAXES.ordinal(), 0, null, null, null);
         client("dane občanom", mc -> screen(mc).hold(Power.TAXES, Holder.PEOPLE));
         guiShot("ustava", "Ústava: kto o čom rozhoduje");
-        set(10, 0, null, null, null);
+        set(9, 0, null, null, null);
         guiShot("ustava_forma", "Ústava: zmena formy vlády");
+        set(13, 0, null, null, null);
+        guiShot("ustava_volby", "Ústava: kto volí, ako často a od akého veku");
         client("dane občanom", mc -> screen(mc).hold(Power.TAXES, Holder.PEOPLE));
         client("navrhnúť", mc -> screen(mc).pressMain());
         waitTicks(15);
@@ -190,6 +198,76 @@ public final class ReviewCapture {
         close();
     }
 
+    private static PoliticsScreen politics(Minecraft mc) {
+        if (mc.screen instanceof PoliticsScreen s) return s;
+        throw new IllegalStateException("Okno politiky nie je otvorené: " + mc.screen);
+    }
+
+    private void choose(int party, int vote, boolean head, int law, int option, String name) {
+        client("výber", mc -> politics(mc).show(party, vote, head, law, option, name));
+        waitTicks(5);
+    }
+
+    private void press() {
+        client("hlavné tlačidlo", mc -> window(mc).pressMain());
+        waitTicks(15);
+    }
+
+    /** Dni idú naozaj (čas sveta), aby sedeli dátumy aj denná dávka Economy. */
+    private void days(int n) {
+        for (int i = 0; i < n; i++) {
+            command("time add 24000");
+            waitTicks(25);
+        }
+    }
+
+    private void politics() {
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            s.constitution.choice = Choice.PEOPLE;
+            s.constitution.regime = Regime.SANDBOX;
+        });
+        open(BALLOT);
+        choose(-1, -1, false, 0, 0, "Kráľovská strana");
+        guiShot("strana_nova", "Založenie vlastnej strany a výber programu na mape");
+        press();
+        guiShot("strany", "Strany: prieskum a program");
+        tab(1);
+        choose(6, 6, false, 0, 0, null);
+        client("suma", mc -> politics(mc).type("500"));
+        waitTicks(5);
+        guiShot("kampan", "Hlas a príspevok na kampaň");
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            GovService.realm(srv).campaign(s, player(srv).getUUID(), 700);
+            s.electionDay = GovService.day(srv) + 2;
+        });
+        close();
+        days(4);
+        open(BALLOT);
+        tab(1);
+        guiShot("vysledky", "Výsledky volieb do rady");
+        choose(0, -1, true, 0, 0, null);
+        guiShot("vysledky_hlava", "Voľba hlavy štátu");
+        tab(2);
+        choose(2, -1, false, 0, 0, null);
+        guiShot("vlada", "Vláda: rada podľa strán a koalícia");
+        tab(3);
+        choose(6, -1, false, 1, 1, null);
+        guiShot("zakony", "Zákony: znenia a ich účinok");
+        press();
+        days(1);
+        close();
+        open(BALLOT);
+        tab(4);
+        guiShot("obcania", "Občania: verejná mienka a jej príčiny");
+        close();
+        open(DESK);
+        tab(3);
+        guiShot("zakon_vysledok", "Rada: hlasovanie o zákone");
+        close();
+    }
+
     private void world() {
         command("gamemode spectator @a");
         look(new Vec3(X + 5.5, Y + 4.2, Z + 13), new Vec3(X - .5, Y + 2.6, Z));
@@ -198,9 +276,9 @@ public final class ReviewCapture {
         look(new Vec3(X - 1.5, Y + 3.2, Z + 13.4), new Vec3(X - 5.6, Y + 2.2, Z + 10));
         waitTicks(25);
         shot("svet/vlajka", "Vlajka na stožiari sa vlní", "world", null, null);
-        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag"};
-        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka"};
-        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10)};
+        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box"};
+        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna"};
+        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT};
         for (int i = 0; i < ids.length; i++) {
             Vec3 p = Vec3.atCenterOf(places[i]);
             double far = i == 3 ? 2 : 1;
@@ -209,7 +287,7 @@ public final class ReviewCapture {
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
         command("clear @a", "gamemode survival @a");
-        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
+        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);
@@ -224,6 +302,11 @@ public final class ReviewCapture {
 
     private static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
 
+    private static StateScreen window(Minecraft mc) {
+        if (mc.screen instanceof StateScreen s) return s;
+        throw new IllegalStateException("Okno štátu nie je otvorené: " + mc.screen);
+    }
+
     private static GovScreen screen(Minecraft mc) {
         if (mc.screen instanceof GovScreen s) return s;
         throw new IllegalStateException("Okno štátu nie je otvorené: " + mc.screen);
@@ -234,7 +317,7 @@ public final class ReviewCapture {
         command("tp @a " + (pos.getX() + .5) + " " + pos.getY() + " " + (pos.getZ() + 2.5) + " 180 30");
         waitTicks(10);
         client("otvoriť", mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false)));
-        until("obrazovka", mc -> mc.screen instanceof GovScreen s && s.getMenu().view() != null);
+        until("obrazovka", mc -> mc.screen instanceof StateScreen s && s.getMenu().view() != null);
         waitTicks(12);
     }
 
@@ -244,7 +327,7 @@ public final class ReviewCapture {
     }
 
     private void tab(int tab) {
-        client("záložka " + tab, mc -> screen(mc).selectTab(tab));
+        client("záložka " + tab, mc -> window(mc).selectTab(tab));
         waitTicks(5);
     }
 

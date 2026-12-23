@@ -1,6 +1,7 @@
 package sk.realms.governance.world;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -13,7 +14,10 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.core.AccountKind;
 import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.EventVisibility;
+import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.npc.HouseholdClass;
+import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.world.EconomySavedData;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.economy.world.NpcService;
@@ -21,8 +25,10 @@ import sk.realms.governance.api.GovernanceApi;
 import sk.realms.governance.config.GovernanceConfig;
 import sk.realms.governance.content.GovBlock;
 import sk.realms.governance.content.GovContent;
-import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
+import sk.realms.governance.core.Politics;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.State;
@@ -66,7 +72,15 @@ public final class GovService {
         Realm realm = realm(server);
         if (realm.lastDay >= day) return;
         realm.lastDay = day;
-        for (State s : realm.states) realm.newDay(s, population(server, s), day);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
+            State here = at(sp.level(), sp.blockPosition());
+            if (here != null) realm.resident(here, sp.getUUID(), sp.getGameProfile().name());
+        }
+        for (State s : List.copyOf(realm.states)) {
+            realm.newDay(s, population(server, s), day, pulse(server, s));
+            if (Politics.active(s) && s.electionDay - day == Politics.CAMPAIGN) notice(server, s, "campaign", "");
+        }
+        deliver(server, realm);
         GovSavedData.get(server).setDirty();
     }
 
@@ -79,6 +93,29 @@ public final class GovService {
         long households = 0;
         for (var c : NpcService.snapshot(server).classes()) households += c.households();
         return (int) (households * GovernanceConfig.peoplePerHousehold());
+    }
+
+    /** Stav mesta z Economy, ktorý cítia občania najstaršieho štátu; ostatné štáty zatiaľ vlastné hospodárstvo nemajú. */
+    private static Politics.@Nullable Pulse pulse(MinecraftServer server, State s) {
+        if (realm(server).states.getFirst() != s) return null;
+        var history = NpcService.snapshot(server).history();
+        return history.isEmpty() ? null : new Politics.Pulse(history.getLast().fulfilledBps() / 100, history.getLast().employmentBps() / 100);
+    }
+
+    /** Správy z pravidiel idú na nástenku a do novín. Cenzúra pustí len tie, ktoré vláde neškodia. */
+    private static void deliver(MinecraftServer server, Realm realm) {
+        realm.news.forEach((s, all) -> {
+            for (Realm.News n : all) {
+                if (n.friendly() || s.law(Law.PRESS) < 2) news(server, n.type(), s, n.who(), n.amount());
+                if (!n.type().equals("state_law") && !n.type().equals("state_constitution")) notice(server, s, n.type().substring(6), n.who());
+            }
+        });
+        realm.news.clear();
+    }
+
+    /** Krátka správa hráčom, ktorí sú občanmi štátu a hrajú. */
+    private static void notice(MinecraftServer server, State s, String key, String who) {
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) if (s.isCitizen(sp.getUUID())) sp.sendSystemMessage(Component.translatable("realms_governance.notice." + key, s.name, who));
     }
 
     private static void border(ServerPlayer sp) {
@@ -99,7 +136,7 @@ public final class GovService {
 
     public static void courtPlaced(ServerPlayer sp, BlockPos pos) {
         State s = at(sp.level(), pos);
-        if (s == null || !s.head.equals(sp.getUUID())) {
+        if (s == null || !s.isHead(sp.getUUID())) {
             sp.sendOverlayMessage(Component.translatable("realms_governance.court.outside"));
             return;
         }
@@ -114,7 +151,7 @@ public final class GovService {
     /** Štátne bloky na území štátu smie rozbiť len jeho hlava (a hráč v tvorivom režime). */
     public static boolean mayBreak(ServerPlayer sp, BlockPos pos) {
         State s = at(sp.level(), pos);
-        return s == null || s.head.equals(sp.getUUID()) || sp.gameMode.isCreative();
+        return s == null || s.isHead(sp.getUUID()) || sp.gameMode.isCreative();
     }
 
     /** Rozbitý sudcovský stolec: súd zasadá zasa pri štátnom stole. */
@@ -136,13 +173,16 @@ public final class GovService {
             sp.sendOverlayMessage(Component.translatable(place == Place.DESK ? "realms_governance.open.outside" : "realms_governance.open.no_state"));
             return;
         }
-        GovMenu.open(sp, place, here == null ? null : here.id, pos);
+        GovMenu.open(sp, place, here == null ? null : here.id, pos, here != null && place == Place.BALLOT);
     }
 
     public static void openSeal(ServerPlayer sp) {
-        State own = realm(sp.level().getServer()).ofHead(sp.getUUID());
+        Realm realm = realm(sp.level().getServer());
+        State own = realm.ofHead(sp.getUUID());
+        // Kto vládu stratil, otvorí pečaťou štát, ktorý založil.
+        if (own == null) own = realm.states.stream().filter(s -> s.founder.equals(sp.getUUID())).findFirst().orElse(null);
         if (own == null) sp.sendOverlayMessage(Component.translatable("realms_governance.open.seal_empty"));
-        else GovMenu.open(sp, Place.SEAL, own.id, null);
+        else GovMenu.open(sp, Place.SEAL, own.id, null, false);
     }
 
     // ------------------------------------------------------------------ okno
@@ -160,10 +200,18 @@ public final class GovService {
         if (s == null) return v;
         checkCourt(server, s);
         v.state = s;
-        v.head = s.head.equals(sp.getUUID());
+        v.head = s.isHead(sp.getUUID());
         v.sovereign = s.founder.equals(sp.getUUID()) && s.constitution.regime == Regime.SOVEREIGN;
         v.treasury = EconomyService.state(server).ledger().balance(s.account());
         for (Motion m : s.motions) if (m.status == Motion.Status.OPEN) v.estimates.put(m.id, Realm.estimate(s, m).percent());
+        v.me = s.citizens.getOrDefault(sp.getUUID(), v.me);
+        v.propose = Realm.mayPropose(s, sp.getUUID());
+        if (Politics.active(s)) v.poll = Politics.poll(s, false);
+        if (s.constitution.headContested()) {
+            v.runners = Politics.runners(s);
+            v.headPoll = Politics.poll(s, true);
+        }
+        for (Citizen c : s.citizens.values()) if (c.party > 0) v.members.merge(c.party, 1, Integer::sum);
         return v;
     }
 
@@ -180,7 +228,6 @@ public final class GovService {
         if (s == null) return;
         UUID who = sp.getUUID();
         long day = day(server);
-        Constitution before = s.constitution;
         Realm.Refusal out = switch (action) {
             case RENAME -> realm.rename(s, who, r.text());
             case FLAG -> {
@@ -195,16 +242,49 @@ public final class GovService {
             case JUDGE -> realm.appoint(s, who, Motion.Kind.JUDGE, r.number(), day);
             case WITHDRAW -> realm.withdraw(s, who, r.number());
             case FORCE -> realm.force(s, who, r.number(), day);
-            case FOUND -> Realm.Refusal.NOT_FOUND;
+            case CITIZEN -> realm.citizenship(s, who, sp.getGameProfile().name(), day);
+            case PARTY -> {
+                GovView.Draft d = r.draft();
+                yield d == null ? Realm.Refusal.NOT_FOUND : realm.foundParty(s, who, d.name, d.color, d.order, d.market, day);
+            }
+            case JOIN -> realm.joinParty(s, who, r.number(), day);
+            case LEAVE -> realm.leaveParty(s, who, day);
+            case PROGRAM -> {
+                GovView.Draft d = r.draft();
+                yield d == null ? Realm.Refusal.NOT_FOUND : realm.program(s, who, d.order, d.market, day);
+            }
+            case CAMPAIGN -> campaign(sp, realm, s, r.number(), day);
+            case VOTE -> realm.vote(s, who, r.number(), false);
+            case VOTE_HEAD -> realm.vote(s, who, r.number(), true);
+            case LAW -> r.number() < 0 || r.number() / 10 >= Law.values().length ? Realm.Refusal.NOT_FOUND : realm.law(s, who, Law.values()[r.number() / 10], r.number() % 10, day);
+            case LINE -> realm.line(s, who, r.number(), r.text().equals("yes"), day);
+            case CONFIDENCE -> realm.confidence(s, who, day);
+            case COALITION -> realm.coalition(s, who, r.number(), day);
+            case CALL -> realm.call(s, who, day);
+            case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         };
         boolean waits = switch (action) {
-            case AMEND, CHANCELLOR, JUDGE -> out == Realm.Refusal.NONE && s.motions.getLast().status == Motion.Status.OPEN;
+            case AMEND, CHANCELLOR, JUDGE, LAW -> out == Realm.Refusal.NONE && s.motions.getLast().status == Motion.Status.OPEN;
             default -> false;
         };
         tell(menu, out, waits ? "proposed" : action.name().toLowerCase(java.util.Locale.ROOT));
         if (out != Realm.Refusal.NONE) return;
-        if (before != s.constitution) news(server, "state_constitution", s);
+        deliver(server, realm);
         GovSavedData.get(server).setDirty();
+    }
+
+    /** Kampaň platí hráč zo svojho účtu ľuďom v meste (tlačiari, pomocníci); peniaze nezaniknú. */
+    private static Realm.Refusal campaign(ServerPlayer sp, Realm realm, State s, int amount, long day) {
+        MinecraftServer server = sp.level().getServer();
+        Realm.Refusal no = realm.mayCampaign(s, sp.getUUID(), amount, day);
+        if (no != Realm.Refusal.NONE) return no;
+        EconomyState eco = EconomyService.state(server);
+        String to = NpcService.city(server).groupsOf(HouseholdClass.MIDDLE).stream().map(HouseholdGroup::accountId).filter(eco.ledger()::hasAccount).findFirst().orElse(Ledger.TREASURY);
+        String from = EconomyService.account(sp).id();
+        if (eco.ledger().balance(from) < amount || !eco.ledger().transfer(TxType.TRANSFER, from, to, amount, "campaign", null, day, server.overworld().getGameTime()).ok()) return Realm.Refusal.MONEY;
+        realm.campaign(s, sp.getUUID(), amount);
+        EconomySavedData.get(server).setDirty();
+        return Realm.Refusal.NONE;
     }
 
     private static void tell(GovMenu menu, Realm.Refusal out, String done) {
@@ -231,15 +311,15 @@ public final class GovService {
             return Realm.Refusal.MONEY;
         }
         menu.founded(s.id);
-        news(server, "state_founded", s);
+        news(server, "state_founded", s, "", 0);
         EconomySavedData.get(server).setDirty();
         GovSavedData.get(server).setDirty();
         return Realm.Refusal.NONE;
     }
 
     /** Verejná správa do denníka udalostí; odtiaľ ju berie nástenka a noviny. */
-    private static void news(MinecraftServer server, String type, State s) {
-        EconomyService.state(server).events().record(day(server), type, EventVisibility.PUBLIC, s.account(), 0, Map.of("name", s.name));
+    private static void news(MinecraftServer server, String type, State s, String who, long amount) {
+        EconomyService.state(server).events().record(day(server), type, EventVisibility.PUBLIC, s.account(), amount, Map.of("name", s.name, "who", who));
         EconomySavedData.get(server).setDirty();
     }
 }
