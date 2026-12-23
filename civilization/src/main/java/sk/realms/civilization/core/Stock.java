@@ -20,7 +20,7 @@ public final class Stock {
 
     /** Dôvod pohybu (text v obrazovke skladu). */
     public enum Reason {
-        PLAYER, EATEN, BUILDING, CLEARED, RAZED, FARMED, FELLED, COOKED, BREWED, SERVED, FEED, FUEL, GUEST;
+        PLAYER, EATEN, BUILDING, CLEARED, RAZED, FARMED, FELLED, COOKED, BREWED, SERVED, FEED, FUEL, GUEST, CRAFTED, MINED, TOOL;
 
         public String translationKey() {
             return "realms_civilization.move." + name().toLowerCase(java.util.Locale.ROOT);

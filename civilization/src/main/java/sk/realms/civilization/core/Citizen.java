@@ -33,7 +33,7 @@ public final class Citizen {
             UUIDUtil.CODEC.optionalFieldOf("body").forGetter(c -> Optional.ofNullable(c.body)),
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
-            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills)))),
+            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool))),
             Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom)))
     ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
@@ -47,6 +47,7 @@ public final class Citizen {
             c.hungryDays = l.hungryDays;
             c.cheer = l.cheer;
             c.skills.putAll(l.skills);
+            c.tool = l.tool;
         });
         kin.ifPresent(k -> {
             c.partner = k.partner.orElse(null);
@@ -77,13 +78,14 @@ public final class Citizen {
     }
 
     /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
-    private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills) {
+    private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills, int tool) {
         static final Codec<Labor> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.optionalFieldOf("work").forGetter(Labor::work),
                 Codec.BOOL.optionalFieldOf("chosen", false).forGetter(Labor::chosen),
                 Codec.INT.optionalFieldOf("hungry_days", 0).forGetter(Labor::hungryDays),
                 Codec.BOOL.optionalFieldOf("cheer", false).forGetter(Labor::cheer),
-                Codec.unboundedMap(Codec.STRING.xmap(Job::of, Job::name), Codec.INT).optionalFieldOf("skills", Map.of()).forGetter(Labor::skills)).apply(i, Labor::new));
+                Codec.unboundedMap(Codec.STRING.xmap(Job::of, Job::name), Codec.INT).optionalFieldOf("skills", Map.of()).forGetter(Labor::skills),
+                Codec.INT.optionalFieldOf("tool", 0).forGetter(Labor::tool)).apply(i, Labor::new));
     }
 
     private final UUID id;
@@ -116,6 +118,10 @@ public final class Citizen {
     /** Včera večer si v krčme vypil: dnes sa mu robí lepšie. */
     private boolean cheer;
     private final Map<Job, Integer> skills = new EnumMap<>(Job.class);
+
+    /** Koľko dní práce ešte vydrží jeho železný nástroj. */
+    public int tool;
+    public static final int TOOL_DAYS = 20;
 
     public UUID partner;
     /** Rodičia (vlastní alebo adoptívni), najviac dvaja; môžu už nežiť. */
@@ -173,6 +179,8 @@ public final class Citizen {
     public void setHungry(boolean hungry) { this.hungry = hungry; }
     public Job job() { return job; }
     public void setJob(Job job) {
+        // Nástroj patrí k remeslu: pri zmene práce ostáva opotrebovaný na starom mieste.
+        if (job != this.job && (job == null || job.tool() != this.job.tool())) tool = 0;
         this.job = job == null ? Job.NONE : job;
         if (!this.job.workplace()) work = null;
     }
@@ -199,6 +207,7 @@ public final class Citizen {
         if (sick > 0) return 0;
         int p = 75 + skill(job) / 2;
         if (cheer) p = p * 110 / 100;
+        if (tool > 0 && job.tool() != null) p = p * 120 / 100;
         if (elder()) p = p * 70 / 100;
         // Spokojný človek urobí o desatinu viac, nespokojný o desatinu menej.
         p = p * (90 + mood / 5) / 100;

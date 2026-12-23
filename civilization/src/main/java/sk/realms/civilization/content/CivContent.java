@@ -74,6 +74,9 @@ public final class CivContent {
             p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
     // C4: škola, ošetrovňa, cintorín
     public static final DeferredBlock<DeskBlock> TEACHER_DESK = desk("teacher_desk", Place.WORK, 16), MEDICINE_CABINET = desk("medicine_cabinet", Place.WORK, 16);
+    // C5: remeslá a baňa
+    public static final DeferredBlock<DeskBlock> SAW_BENCH = desk("saw_bench", Place.WORK, 12), ORE_BOARD = desk("ore_board", Place.WORK, 16);
+    public static final DeferredBlock<DeskBlock> FORGE = stoneDesk("forge", 12), MASON_BENCH = stoneDesk("mason_bench", 0), BREAD_OVEN = stoneDesk("bread_oven", 10);
     public static final DeferredBlock<DeskBlock> MEMORIAL_STONE = BLOCKS.registerBlock("memorial_stone", p -> new DeskBlock(p, Place.MEMORIAL, 16),
             p -> p.mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
     public static final DeferredBlock<PropBlock> HEADSTONE = BLOCKS.registerBlock("headstone", p -> new PropBlock(p, 13),
@@ -93,7 +96,7 @@ public final class CivContent {
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
-    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
             p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
@@ -105,6 +108,10 @@ public final class CivContent {
 
     private static DeferredBlock<DeskBlock> desk(String name, Place place, double height) {
         return BLOCKS.registerBlock(name, p -> new DeskBlock(p, place, height), p -> wooden(p));
+    }
+
+    private static DeferredBlock<DeskBlock> stoneDesk(String name, int light) {
+        return BLOCKS.registerBlock(name, p -> new DeskBlock(p, Place.WORK, 16), p -> p.mapColor(MapColor.STONE).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> light));
     }
 
     private static DeferredItem<DrinkItem> drink(String name, int order) {

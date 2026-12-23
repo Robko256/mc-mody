@@ -33,7 +33,10 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Prepojí budovy bez cesty s radnicou. */ ROAD_ALL,
         /** Nová cesta; {@code text} = „0 x0 z0 x1 z1“. */ ROAD_ADD,
         /** Zruší cestu {@code target}. */ ROAD_DEL,
-        /** Zapne alebo vypne časť infraštruktúry {@code amount} (poradie v {@code Infra}). */ INFRA
+        /** Zapne alebo vypne časť infraštruktúry {@code amount} (poradie v {@code Infra}). */ INFRA,
+        /** Pracovisko {@code target} dostane dôležitosť {@code amount} (poradie v {@code Priority}). */ PRIORITY,
+        /** Dielňa {@code target} má držať {@code amount} kusov výrobku {@code text}; −1 = predvolený cieľ. */ GOAL,
+        /** Baňa {@code target} začne raziť ďalšiu štôlňu. */ DEEPEN
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

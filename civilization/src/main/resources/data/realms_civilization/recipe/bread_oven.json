@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:brick",
+    "C": "minecraft:coal",
+    "S": "minecraft:stone_bricks"
+  },
+  "pattern": [
+    "BBB",
+    "BCB",
+    "SSS"
+  ],
+  "result": {
+    "id": "realms_civilization:bread_oven"
+  }
+}

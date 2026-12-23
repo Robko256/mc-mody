@@ -454,6 +454,8 @@ public class CitizenEntity extends PathfinderMob {
         /** {@code post} je pult či políčko, {@code target} miesto, kde pri ňom stojí. */
         private BlockPos target, post, stood;
         private Site work;
+        /** Čo nesie kuriér. */
+        private ItemStack load = ItemStack.EMPTY;
 
         DutyGoal(CitizenEntity mob) {
             this.mob = mob;
@@ -471,6 +473,8 @@ public class CitizenEntity extends PathfinderMob {
             if (s == null) return false;
             int clock = WorkService.clock(level);
             BlockPos now = CivilizationService.placeFor(state, s, c, false, clock);
+            Settlement.Trip trip = s.trips.get(c.id());
+            load = trip == null || trip.item() == null ? ItemStack.EMPTY : trip.item().create();
             Settlement.Gathering g = s.gatherings.peekFirst();
             int seat = g != null && g.at.equals(now) ? g.people.indexOf(c.id()) : -1;
             if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : around(level, now, seat);
@@ -563,10 +567,18 @@ public class CitizenEntity extends PathfinderMob {
                 mob.hold(ItemStack.EMPTY);
                 return;
             }
+            if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.WAREHOUSE) {
+                mob.hold(load);
+                return;
+            }
             mob.hold(new ItemStack(switch (work.kind()) {
                 case FARM -> net.minecraft.world.item.Items.IRON_HOE;
                 case FORESTER -> net.minecraft.world.item.Items.IRON_AXE;
                 case KITCHEN -> net.minecraft.world.item.Items.BOWL;
+                case SAWMILL -> net.minecraft.world.item.Items.IRON_AXE;
+                case SMITHY -> net.minecraft.world.item.Items.IRON_INGOT;
+                case MASONRY, MINE -> net.minecraft.world.item.Items.IRON_PICKAXE;
+                case BAKERY -> net.minecraft.world.item.Items.BREAD;
                 case SCHOOL -> net.minecraft.world.item.Items.BOOK;
                 case INFIRMARY -> net.minecraft.world.item.Items.HONEY_BOTTLE;
                 default -> sk.realms.civilization.content.CivContent.BEER.get();

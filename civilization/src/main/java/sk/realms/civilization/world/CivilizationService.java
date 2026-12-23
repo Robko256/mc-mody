@@ -464,6 +464,8 @@ public final class CivilizationService {
             var bench = FamilyService.bench(s, c, state.citizensOf(s));
             if (bench != null) return bench.pos;
         }
+        Settlement.Trip trip = c.job() == Job.COURIER ? s.trips.get(c.id()) : null;
+        if (trip != null) return trip.at();
         if (c.job().workplace() && c.work() != null) {
             Site x = state.site(c.work());
             if (x != null && x.working() && (x.kind() == Blueprint.Kind.TAVERN ? clock >= WorkService.EVENING - 2000 : WorkService.workTime(clock))) return workSpot(x, c);
@@ -556,7 +558,7 @@ public final class CivilizationService {
         List<Citizen> citizens = state.citizensOf(s);
         int per = CivilizationConfig.nutritionPerDay();
         eat(s, citizens, per, day);
-        WorkService.newDay(state, s);
+        WorkService.newDay(state, s, day);
         leave(level, s, citizens);
         People.Day life = FamilyService.day(level, s, day, food(s) >= (long) CivilizationConfig.foodReserveDays() * need(state.citizensOf(s), per), new Random(s.id().getLeastSignificantBits() ^ day * 0x9E3779B97F4A7C15L));
         if (!life.events.isEmpty()) house(server, s);

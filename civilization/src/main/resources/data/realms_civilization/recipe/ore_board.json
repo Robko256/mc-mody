@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "C": "minecraft:coal",
+    "R": "minecraft:raw_iron"
+  },
+  "pattern": [
+    "PCP",
+    "PRP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:ore_board"
+  }
+}

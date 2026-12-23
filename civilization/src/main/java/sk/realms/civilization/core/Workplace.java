@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 public final class Workplace {
     /** Prečo sa pracuje alebo stojí. Neukladá sa, počíta sa každú sekundu. */
     public enum Status {
-        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, SERVING, NO_DRINKS;
+        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, WAITING, NO_ORE, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, SERVING, NO_DRINKS;
 
         public String translationKey() { return "realms_civilization.work." + name().toLowerCase(Locale.ROOT); }
         public boolean trouble() { return ordinal() >= NO_STAFF.ordinal() && this != SERVING; }
@@ -33,8 +33,9 @@ public final class Workplace {
             Codec.INT.optionalFieldOf("points", 0).forGetter(w -> w.points),
             Codec.INT.optionalFieldOf("today", 0).forGetter(w -> w.today),
             Codec.INT.optionalFieldOf("yesterday", 0).forGetter(w -> w.yesterday),
-            Codec.INT.optionalFieldOf("fuel", 0).forGetter(w -> w.fuel)
-    ).apply(i, (wanted, zones, drink, batches, points, today, yesterday, fuel) -> {
+            Codec.INT.optionalFieldOf("fuel", 0).forGetter(w -> w.fuel),
+            Craft.CODEC.optionalFieldOf("craft").forGetter(w -> java.util.Optional.of(new Craft(w.priority, java.util.Map.copyOf(w.goals), w.level, w.digging, java.util.Map.copyOf(w.mined), List.copyOf(w.outbox), List.copyOf(w.shipments))))
+    ).apply(i, (wanted, zones, drink, batches, points, today, yesterday, fuel, craft) -> {
         Workplace w = new Workplace();
         w.wanted = wanted;
         w.zones.addAll(zones);
@@ -44,8 +45,58 @@ public final class Workplace {
         w.today = today;
         w.yesterday = yesterday;
         w.fuel = fuel;
+        craft.ifPresent(c -> {
+            w.priority = c.priority;
+            w.goals.putAll(c.goals);
+            w.level = c.level;
+            w.digging = c.digging;
+            w.mined.putAll(c.mined);
+            w.outbox.addAll(c.outbox);
+            w.shipments.addAll(c.shipments);
+        });
         return w;
     }));
+
+    /** Tovar pripravený na odvoz do skladu. */
+    public record Parcel(net.minecraft.world.item.ItemStackTemplate item, int count, Stock.Reason reason) {
+        static final Codec<Parcel> CODEC = RecordCodecBuilder.create(i -> i.group(
+                net.minecraft.world.item.ItemStackTemplate.CODEC.fieldOf("item").forGetter(Parcel::item),
+                Codec.INT.fieldOf("count").forGetter(Parcel::count),
+                Codec.STRING.xmap(Stock.Reason::valueOf, Stock.Reason::name).fieldOf("reason").forGetter(Parcel::reason)).apply(i, Parcel::new));
+    }
+
+    /** Údaje od míľnika C5: dôležitosť, cieľové zásoby, baňa a doprava. */
+    private record Craft(Priority priority, java.util.Map<Recipe, Integer> goals, int level, int digging, java.util.Map<Recipe, Integer> mined, List<Parcel> outbox, List<Shipment> shipments) {
+        private static final Codec<java.util.Map<Recipe, Integer>> COUNTS = Codec.unboundedMap(Codec.STRING.xmap(Recipe::valueOf, Recipe::name), Codec.INT);
+        static final Codec<Craft> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.xmap(Priority::valueOf, Priority::name).optionalFieldOf("priority", Priority.NORMAL).forGetter(Craft::priority),
+                COUNTS.optionalFieldOf("goals", java.util.Map.of()).forGetter(Craft::goals),
+                Codec.INT.optionalFieldOf("level", 1).forGetter(Craft::level),
+                Codec.INT.optionalFieldOf("digging", 0).forGetter(Craft::digging),
+                COUNTS.optionalFieldOf("mined", java.util.Map.of()).forGetter(Craft::mined),
+                Parcel.CODEC.listOf().optionalFieldOf("outbox", List.of()).forGetter(Craft::outbox),
+                Shipment.CODEC.listOf().optionalFieldOf("shipments", List.of()).forGetter(Craft::shipments)).apply(i, Craft::new));
+    }
+
+    public Priority priority = Priority.NORMAL;
+    /** Cieľové zásoby, ktoré zmenil hráč; ostatné sú predvolené. */
+    public final java.util.Map<Recipe, Integer> goals = new java.util.EnumMap<>(Recipe.class);
+    /** Štôlne bane a práca, ktorá ešte chýba na ďalšiu (0 = nerazí sa). */
+    public int level = 1, digging;
+    /** Dnes vyťažené kusy. */
+    public final java.util.Map<Recipe, Integer> mined = new java.util.EnumMap<>(Recipe.class);
+    public final List<Parcel> outbox = new ArrayList<>();
+    /** Zásielky kuriérov tohto skladu. */
+    public final List<Shipment> shipments = new ArrayList<>();
+
+    /** Koľko kusov má osada držať. Chleba a zemiakov aspoň tri na obyvateľa. */
+    public int goal(Recipe r, int people) { return goals.getOrDefault(r, r.job == Job.BAKER ? Math.max(r.target, people * 3) : r.target); }
+
+    public int waiting() {
+        int n = 0;
+        for (Parcel p : outbox) n += p.count;
+        return n;
+    }
 
     /** Koľko ľudí tu má robiť; −1 = plný počet miest. */
     public int wanted = -1;

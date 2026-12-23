@@ -19,12 +19,20 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
          "forester": ("fundamentals/{a}lumberjack3", "sawhorse"), "farm": ("agriculture/horticulture/{a}farmer3", "granary"), "kitchen": ("fundamentals/{a}cook3", "stove"),
          "tavern": ("fundamentals/tavern2", "tap"), "brewery": ("craftsmanship/luxury/alchemist3", "brew_vat"),
          # C4: ľudia a rodiny
-         "school": ("education/school3", "teacher_desk"), "infirmary": ("fundamentals/hospital3", "medicine_cabinet"), "cemetery": ("mystic/graveyard3", "memorial_stone")}
+         "school": ("education/school3", "teacher_desk"), "infirmary": ("fundamentals/hospital3", "medicine_cabinet"), "cemetery": ("mystic/graveyard3", "memorial_stone"),
+         # C5: remeslá a baňa
+         "sawmill": ("craftsmanship/carpentry/{a}sawmill3", "saw_bench"), "smithy": ("craftsmanship/metallurgy/{a}blacksmith3", "forge"), "masonry": ("craftsmanship/masonry/stonemason3", "mason_bench"),
+         "bakery": ("craftsmanship/luxury/{a}baker3", "bread_oven"), "mine": ("fundamentals/{a}miner3", "ore_board")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
          "nether_wart_block": "hay_block[axis=y]", "soul_sand": "coarse_dirt", "brewing_stand": "flower_pot", "carved_pumpkin": "hay_block[axis=y]"}
-CHANGED = {("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
+# Oheň, láva a kovové bloky do osady nepatria: horí od nich dom a dali by sa vybrať.
+_FIRE = "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]"
+SWAP = {"minecraft:fire": _FIRE, "minecraft:lava": _FIRE, "minecraft:netherrack": "minecraft:granite", "minecraft:gold_block": "minecraft:cut_sandstone",
+        "minecraft:iron_block": "minecraft:polished_andesite", "minecraft:coal_block": "minecraft:polished_blackstone", "minecraft:cobweb": "minecraft:air"}
+CHANGED = {("vyrobne", "mine"): "medievaloak/fundamentals/miner3",                          # altminer má podlahu nad zemou
+           ("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
            ("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
 LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -95,6 +103,7 @@ def plan(key, kind):
     solid = [c for c, s in B.items() if c[1] >= -1 and s.split("[")[0] not in ("dirt", "grass_block", "short_grass")]
     x0, x1, z0, z1 = min(c[0] for c in solid), max(c[0] for c in solid), min(c[2] for c in solid), max(c[2] for c in solid)
     B = {c: s if ":" in s.split("[")[0] else "minecraft:" + s for c, s in B.items() if x0 <= c[0] <= x1 and z0 <= c[2] <= z1}
+    B = {c: SWAP.get(s.split("[")[0], s) for c, s in B.items()}
     for x, y, z in under:                                # pivnica: vzduch, pod ktorým je ešte niečo postavené
         if (x, y, z) not in B and x0 <= x <= x1 and z0 <= z <= z1 and any((x, h, z) in B for h in range(y - 8, y)): B[x, y, z] = "minecraft:air"
     side, door = front(B, x0, z0, x1, z1) or ("south", (0, 0, z1))

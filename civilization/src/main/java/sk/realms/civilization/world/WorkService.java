@@ -40,6 +40,8 @@ import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Drink;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Material;
+import sk.realms.civilization.core.Priority;
+import sk.realms.civilization.core.Recipe;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
@@ -89,18 +91,22 @@ public final class WorkService {
         assign(s, all, places, people);
         if (places.isEmpty()) return;
         long day = CivilizationService.day(level.getServer());
-        for (Site x : places) {
+        SupplyService.second(s, all, places, workTime(clock), day, time);
+        Map<Material, Integer> reserve = reserve(all, places);
+        for (Site x : ordered(places)) {
             Workplace w = x.workplace();
             boolean open = x.kind() == Blueprint.Kind.TAVERN ? evening(clock) : workTime(clock);
             if (open && !w.staff.isEmpty()) {
                 int sum = 0;
                 for (Citizen c : w.staff) sum += c.output();
                 // Nazbierané body sa nehromadia: kto nemá z čoho robiť, prácu si neodloží na neskôr.
+                // Kto si tovar nemusí nosiť sám, urobí o 15 % viac.
+                if (s.couriers && x.kind() != Blueprint.Kind.WAREHOUSE) sum = sum * 115 / 100;
                 w.points = Math.min(w.points + sum * CivilizationConfig.workSpeed() / 100, 60 * POINT + sum);
             }
             Status before = w.status;
             int left = w.points;
-            Work work = new Work(level, s, x, w, all, people, day, clock, time);
+            Work work = new Work(level, s, x, w, all, people, day, clock, time, reserve);
             switch (x.kind()) {
                 case FARM -> work.farm();
                 case FORESTER -> work.forest();
@@ -109,6 +115,8 @@ public final class WorkService {
                 case BREWERY -> work.brewery();
                 case SCHOOL -> work.care(Citizen::pupil, Status.TEACHING, Status.NO_PUPILS);
                 case INFIRMARY -> work.care(c -> c.sick > 0, Status.HEALING, Status.NO_PATIENTS);
+                case SAWMILL, SMITHY, MASONRY, BAKERY, MINE -> work.craft();
+                case WAREHOUSE -> w.status = w.shipments.isEmpty() ? Status.WAITING : Status.WORKING;
                 default -> { }
             }
             if (w.staff.isEmpty()) w.status = x.kind() == Blueprint.Kind.BREWERY && w.status == Status.FERMENTING ? Status.FERMENTING : Status.NO_STAFF;
@@ -122,7 +130,22 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.WAREHOUSE);
+
+    /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
+    private static List<Site> ordered(List<Site> places) {
+        if (places.stream().allMatch(x -> x.workplace().priority == Priority.NORMAL)) return places;
+        return places.stream().sorted(java.util.Comparator.comparing(x -> x.workplace().priority)).toList();
+    }
+
+    /** Suroviny, ktoré ešte spotrebujú rozostavané stavby (kusy): dielne ich nechajú staviteľom. */
+    private static Map<Material, Integer> reserve(List<Site> all, List<Site> places) {
+        if (places.stream().noneMatch(x -> x.kind().workshop())) return Map.of();
+        Map<Material, Integer> units = new java.util.EnumMap<>(Material.class);
+        for (Site x : all) if (x.state() == Site.State.BUILDING) x.need.forEach((m, n) -> units.merge(m, n, Integer::sum));
+        units.replaceAll((m, n) -> Material.pieces(n));
+        return units;
+    }
 
     static void assign(Settlement s, List<Site> all, List<Site> places, List<Citizen> people) {
         Map<UUID, Site> byId = new HashMap<>();
@@ -182,11 +205,13 @@ public final class WorkService {
             }
         }
         if (free.isEmpty()) return;
-        Map<Blueprint.Kind, Integer> limits = Map.of(Blueprint.Kind.SCHOOL, useful(Blueprint.Kind.SCHOOL, people), Blueprint.Kind.INFIRMARY, useful(Blueprint.Kind.INFIRMARY, people));
+        Map<Blueprint.Kind, Integer> limits = Map.of(Blueprint.Kind.SCHOOL, useful(Blueprint.Kind.SCHOOL, people), Blueprint.Kind.INFIRMARY, useful(Blueprint.Kind.INFIRMARY, people),
+                Blueprint.Kind.WAREHOUSE, SupplyService.useful(places));
         // Po jednom človeku všade, potom druhý, tretí… Kto remeslo vie, dostane ho prednostne.
-        for (int round = 0; round < 8 && !free.isEmpty(); round++) for (Blueprint.Kind k : PRIORITY) for (Site x : places) {
+        for (int round = 0; round < 8 && !free.isEmpty(); round++) for (Priority p : Priority.values()) for (Blueprint.Kind k : PRIORITY) for (Site x : places) {
             if (free.isEmpty()) return;
-            if (x.kind() != k || x.workplace().staff.size() != round || round >= x.wanted() || round >= limits.getOrDefault(k, Integer.MAX_VALUE)) continue;
+            if (x.kind() != k || x.workplace().priority != p || x.workplace().staff.size() != round || round >= x.wanted() 
+                    || x.workplace().wanted < 0 && round >= limits.getOrDefault(k, Integer.MAX_VALUE)) continue; // počet, ktorý zadal hráč, platí vždy
             Citizen best = free.getFirst();
             for (Citizen c : free) if (c.skill(k.job()) > best.skill(k.job())) best = c;
             free.remove(best);
@@ -268,7 +293,7 @@ public final class WorkService {
     private static ItemStackTemplate t(Item item) { return new ItemStackTemplate(item); }
 
     /** Jeden úkon pracoviska v danej sekunde. */
-    private record Work(ServerLevel level, Settlement s, Site site, Workplace w, List<Site> all, List<Citizen> people, long day, int clock, long time) {
+    private record Work(ServerLevel level, Settlement s, Site site, Workplace w, List<Site> all, List<Citizen> people, long day, int clock, long time, Map<Material, Integer> reserve) {
 
         private boolean pay(int points) {
             if (w.points < points * POINT) return false;
@@ -283,12 +308,13 @@ public final class WorkService {
             int cap = CivilizationService.capacity(s);
             if (cap == 0) return Status.NO_STORE;
             if (s.stock().room(new ItemStack(item), cap) < n) return Status.STORE_FULL;
-            return Stock.slots(t(item), count(item) + n) > Math.max(4, cap / 4) ? Status.ENOUGH : null;
+            return Stock.slots(t(item), count(item) + s.way.getOrDefault(item, 0L) + n) > Math.max(4, cap / 4) ? Status.ENOUGH : null;
         }
 
         private void produce(Item item, int n, Stock.Reason reason) {
             if (n <= 0) return;
-            s.stock().add(t(item), n, reason, day);
+            if (!s.couriers || !SupplyService.pack(w, t(item), n, reason)) s.stock().add(t(item), n, reason, day);
+            else s.way.merge(item, (long) n, Long::sum);
             w.today += n;
         }
 
@@ -299,6 +325,92 @@ public final class WorkService {
         private boolean built(int x, int z) {
             for (Site o : all) if (o.box() != null && x >= o.box().minX() && x <= o.box().maxX() && z >= o.box().minZ() && z <= o.box().maxZ()) return true;
             return false;
+        }
+
+        // -------------------------------------------------------------- dielne a baňa
+
+        /** Koľko kusov suroviny smie dielňa minúť: stavbám ostane, čo potrebujú (okrem kritickej dielne). */
+        private long available(Recipe.Input in) {
+            Material m = in.material();
+            if (m == null) for (Material o : Material.values()) if (o.accepts(t(in.item()))) m = o;
+            long have = in.material() == null ? count(in.item()) : pieces(m);
+            if (m == null || w.priority == Priority.CRITICAL || !reserve.containsKey(m)) return have;
+            return Math.max(0, Math.min(have, s.stock().units(m) / Material.UNITS - reserve.get(m)));
+        }
+
+        private long pieces(Material m) {
+            long n = 0;
+            for (Stock.Line l : s.stock().lines()) if (m.accepts(l.item())) n += l.count();
+            return n;
+        }
+
+        private void use(Recipe.Input in) {
+            if (in.material() == null) {
+                s.stock().take(t(in.item()), in.count(), Stock.Reason.CRAFTED, day);
+                return;
+            }
+            int need = in.count();
+            for (Stock.Line l : s.stock().lines()) if (need > 0 && in.material().accepts(l.item())) need -= (int) s.stock().take(l.item(), need, Stock.Reason.CRAFTED, day);
+        }
+
+        /** Vyrába to, čoho je oproti cieľu najmenej a na čo sú suroviny. Baňa má navyše dennú hranicu ložiska. */
+        void craft() {
+            if (dig()) return;
+            long seed = site.origin().asLong();
+            boolean mine = site.kind() == Blueprint.Kind.MINE;
+            while (true) {
+                Recipe best = null;
+                long low = Long.MAX_VALUE;
+                boolean input = false, ore = false;
+                for (Recipe r : Recipe.of(site.kind().job())) {
+                    int goal = w.goal(r, people.size());
+                    long have = count(r.out) + s.way.getOrDefault(r.out, 0L);
+                    if (goal <= 0 || have >= goal || mine && Recipe.quality(r, seed) == 0) continue;
+                    if (mine && w.mined.getOrDefault(r, 0) >= r.limit(seed, w.level)) {
+                        ore = true;
+                        continue;
+                    }
+                    if (r.inputs.stream().anyMatch(in -> available(in) < in.count())) {
+                        input = true;
+                        continue;
+                    }
+                    if (have * 10_000 / goal < low) {
+                        low = have * 10_000 / goal;
+                        best = r;
+                    }
+                }
+                if (best == null) {
+                    w.status = input ? Status.NO_INPUT : ore ? Status.NO_ORE : Status.ENOUGH;
+                    return;
+                }
+                if (s.stock().room(new ItemStack(best.out), CivilizationService.capacity(s)) < best.yield) {
+                    w.status = Status.STORE_FULL;
+                    return;
+                }
+                if (best.fuel && w.fuel <= 0 && !fuel()) {
+                    w.status = Status.NO_FUEL;
+                    return;
+                }
+                w.status = Status.WORKING;
+                if (!pay(best.work)) return;
+                if (best.fuel) w.fuel--;
+                for (Recipe.Input in : best.inputs) use(in);
+                if (mine) w.mined.merge(best, 1, Integer::sum);
+                produce(best.out, best.yield, mine ? Stock.Reason.MINED : Stock.Reason.CRAFTED);
+                w.spot(site.desk(), time);
+            }
+        }
+
+        /** Razenie ďalšej štôlne má prednosť pred ťažbou. */
+        private boolean dig() {
+            if (w.digging <= 0) return false;
+            w.status = Status.WORKING;
+            int done = Math.min(w.digging, w.points / POINT);
+            w.points -= done * POINT;
+            w.digging -= done;
+            if (w.digging == 0) w.level++;
+            if (done > 0) w.spot(site.desk(), time);
+            return true;
         }
 
         // -------------------------------------------------------------- škola a ošetrovňa
@@ -826,18 +938,46 @@ public final class WorkService {
     }
 
     /** Večerná uzávierka: denné počítadlá, prax a nálada na ďalší deň. */
-    static void newDay(CivilizationState state, Settlement s) {
+    public static void newDay(CivilizationState state, Settlement s, long day) {
         for (Site x : state.sitesOf(s.id())) if (x.working()) {
             Workplace w = x.workplace();
             w.yesterday = w.today;
             w.today = 0;
+            w.mined.clear();
         }
         for (Citizen c : state.citizensOf(s)) {
-            if (c.worked) c.practice();
+            if (c.worked) {
+                c.practice();
+                tool(s, c, day);
+            }
             c.worked = false;
             c.setCheer(c.drank);
             c.drank = false;
         }
+    }
+
+    /** Železný nástroj vydrží 20 odpracovaných dní; potom si človek vezme zo skladu nový. */
+    private static void tool(Settlement s, Citizen c, long day) {
+        Item item = c.job().tool();
+        if (item == null) return;
+        if (c.tool > 0) c.tool--;
+        if (c.tool == 0 && s.stock().take(t(item), 1, Stock.Reason.TOOL, day) > 0) c.tool = Citizen.TOOL_DAYS;
+    }
+
+    public static final int MAX_LEVEL = 5;
+
+    /** Cena ďalšej štôlne v kusoch: drevo na výstuž, kameň a železo na koľaje. */
+    public static Map<Material, Integer> digCost(int level) { return Map.of(Material.WOOD, 32 * level, Material.STONE, 48 * level, Material.IRON, 6 * level); }
+
+    /** Začne raziť ďalšiu štôlňu; vráti dôvod odmietnutia, alebo prázdny text. */
+    public static String deepen(Settlement s, Site x, long day) {
+        Workplace w = x.workplace();
+        if (x.kind() != Blueprint.Kind.MINE || !x.working() || w.digging > 0 || w.level >= MAX_LEVEL) return "realms_civilization.mine.not_now";
+        Map<Material, Integer> cost = digCost(w.level);
+        for (var e : cost.entrySet()) if (s.stock().units(e.getKey()) < (long) e.getValue() * Material.UNITS) return "realms_civilization.mine.material";
+        cost.forEach((m, n) -> s.stock().takeUnits(m, n * Material.UNITS, day));
+        w.digging = 1500 * w.level;
+        return "";
     }
 
     // ------------------------------------------------------------------ pozemky

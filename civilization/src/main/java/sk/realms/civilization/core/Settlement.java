@@ -79,6 +79,12 @@ public final class Settlement {
     private final List<Guest> guests = new ArrayList<>();
     private final List<LifeEvent> events = new ArrayList<>();
     /** Svadba alebo pohreb, na ktorých sa práve schádzajú ľudia (neukladá sa). */
+    /** Má osada kuriérov v práci a čo je práve mimo skladu (na pracoviskách a na ceste). Neukladá sa. */
+    public transient boolean couriers;
+    /** Kam práve kráča kuriér a čo nesie ({@code null} = ide naprázdno). */
+    public record Trip(net.minecraft.core.BlockPos at, net.minecraft.world.item.ItemStackTemplate item) { }
+    public final transient java.util.Map<UUID, Trip> trips = new java.util.HashMap<>();
+    public final transient java.util.Map<net.minecraft.world.item.Item, Long> way = new java.util.HashMap<>();
     public final transient java.util.ArrayDeque<Gathering> gatherings = new java.util.ArrayDeque<>();
 
     /** Zhromaždenie: kto príde, kam a koľko sekúnd ešte trvá. */

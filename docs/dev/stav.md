@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization C5: remeslá, kuriéri a priority (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/20](../civilization/20-milnik-c5-remesla-a-kurieri.md).
+**Zmeny:** píla, kováčňa, kamenárstvo, pekáreň a baňa v 7 štýloch (126 plánov), cieľové zásoby, denné hranice ťažby a štôlne, kuriéri, dôležitosť pracovísk, nástroje, obrazovky Výroba, Zásobovanie a výber práce; oprava povrchu rozostavaných ciest.
+**Testy:** JUnit a GameTesty bez chýb, 57 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** C6 peniaze osady a napojenie na Economy (docs/civilization/13).
+
 ## 2026-12-23 – Governance G5: susedné krajiny a majetok štátu (vetva `claude/project-thread-kqzkr6`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/08](../governance/08-milnik-g5-svet.md).
 **Zmeny:** `core/Diplomacy` (vzťahy, zmluvy, clá, spolky), `world/StateProperty` (akcie, znárodnenie, fond, dlhopisy), okno `WorldScreen`, blok Glóbus; v Economy clo na zásielkach (`TradeBook.Customs`), `BondBook.issueState`, `Skin.WORLD`. Prepínanie okien štátu má dva riadky. Oprava: súdne spory ukazujú mená firiem, nie ich kľúče.
