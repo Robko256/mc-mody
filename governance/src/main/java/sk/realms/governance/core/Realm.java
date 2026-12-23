@@ -52,7 +52,13 @@ public final class Realm {
     }
 
     public State found(UUID player, String playerName, String name, Constitution constitution, Flag flag, int x, int y, int z, int radius, int population, long day) {
+        return found(UUID.randomUUID(), player, playerName, name, constitution, flag, x, y, z, radius, population, day);
+    }
+
+    /** Povahy ľudí v štáte závisia od {@code id}; testy ho zadávajú, aby mali vždy rovnaký výsledok. */
+    State found(UUID id, UUID player, String playerName, String name, Constitution constitution, Flag flag, int x, int y, int z, int radius, int population, long day) {
         State s = new State();
+        s.id = id;
         s.name = Text.clean(name, State.MAX_NAME);
         s.founder = s.head = player;
         s.founderName = s.headName = playerName;
