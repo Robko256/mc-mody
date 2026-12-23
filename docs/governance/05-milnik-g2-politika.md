@@ -20,6 +20,7 @@
 - Hráč bez strany, ktorý nehlasuje, sa medzi voličov neráta; účasť tak ostáva 100 %.
 - Hlava štátu potrebuje nadpolovičnú väčšinu, inak druhé kolo dvoch najsilnejších.
 - Návrh, ktorý čaká na hráča, po týždni bez odpovede padá.
+- Zakladateľ v suverénnom režime môže presadiť aj zamietnutý návrh, kým k tej istej veci nepríde novší.
 - Presadenie proti pravidlám uberie 10 bodov dôvery, bod sa vracia za deň.
 - Hospodárstvo mesta cíti len najstarší štát, kým mestá nerozdelí Civilization.
 - Úložisko z G1 sa doplní samo: strany a zákony vzniknú prvý deň, voľby na konci bežiaceho obdobia.

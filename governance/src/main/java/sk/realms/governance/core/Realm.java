@@ -254,7 +254,7 @@ public final class Realm {
         Motion m = s.motion(motion);
         if (!s.founder.equals(player)) return Refusal.NOT_HEAD;
         if (s.constitution.regime != Regime.SOVEREIGN) return Refusal.NOT_SOVEREIGN;
-        if (m == null || m.status != Motion.Status.OPEN && !(m.status == Motion.Status.REJECTED && m == s.motions.getLast())) return Refusal.NOT_FOUND;
+        if (m == null || !s.forceable(m)) return Refusal.NOT_FOUND;
         finish(s, m, Motion.Status.FORCED, day);
         // Ľudia si presadenie proti pravidlám pamätajú.
         s.distrust = Math.min(30, s.distrust + 10);

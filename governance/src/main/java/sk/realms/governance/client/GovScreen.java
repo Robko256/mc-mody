@@ -145,7 +145,7 @@ public class GovScreen extends StateScreen {
                 Motion m = selected();
                 if (m == null) return;
                 boolean open = m.status == Motion.Status.OPEN;
-                if (view().sovereign && (open || m.status == Motion.Status.REJECTED && m == state().motions.getLast()))
+                if (view().sovereign && state().forceable(m))
                     main = button(RX0, Ui.ACTION_Y, 100, Ui.ACTION_H, tr(confirm ? "force_sure" : "force"), UiButton.Kind.DANGER, () -> confirmed(() -> send(Action.FORCE, m.id, "")));
                 if (open && (iDecide(m.holder) || leads(m))) {
                     Boolean line = iDecide(m.holder) ? null : m.lines.get(state().ledBy(minecraft.player.getUUID()).id);

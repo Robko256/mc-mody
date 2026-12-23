@@ -261,4 +261,40 @@ class PoliticsTest {
         assertFalse(s.coalition.isEmpty());
         assertEquals(1, s.elections.stream().filter(e -> !e.head && !e.open).count());
     }
+
+    /** Návrh, ktorý NPC podajú v ten istý deň, nesmie zakladateľovi zobrať možnosť presadiť svoj zamietnutý návrh. */
+    @Test
+    void laterUnrelatedMotionDoesNotBlockForce() {
+        Realm r = new Realm();
+        State s = state(r, 1, Form.PARLIAMENTARY_REPUBLIC, Regime.SOVEREIGN);
+        assertEquals(Realm.Refusal.NONE, r.amend(s, s.founder, Constitution.of(Form.DICTATORSHIP), 1));
+        Motion m = s.motions.getLast();
+        m.status = Motion.Status.REJECTED;
+        assertEquals(Realm.Refusal.NONE, r.law(s, s.founder, Law.BALLOT, 1, 2));
+        assertTrue(s.forceable(m));
+        Motion newer = new Motion();
+        newer.id = 999;
+        s.motions.add(newer);
+        assertFalse(s.forceable(m), "Novší návrh ústavy nahrádza starší");
+        s.motions.remove(newer);
+        assertEquals(Realm.Refusal.NONE, r.force(s, s.founder, m.id, 2));
+        assertEquals(Form.DICTATORSHIP, s.constitution.form);
+    }
+
+    /** GameTest gov_amend_vote stojí na tom, že rada sama seba nezruší. */
+    @Test
+    void councilNeverAbolishesItselfInFreshState() {
+        int passed = 0;
+        for (int n = 1; n <= 500; n++) {
+            Realm r = new Realm();
+            State s = state(r, n, Form.DICTATORSHIP, Regime.SOVEREIGN);
+            r.amend(s, s.founder, Constitution.of(Form.PARLIAMENTARY_REPUBLIC), 1);
+            r.amend(s, s.founder, Constitution.of(Form.DICTATORSHIP), 1);
+            Motion m = s.motions.getLast();
+            r.newDay(s, 0, 2);
+            if (m.status != Motion.Status.REJECTED) passed++;
+        }
+        System.out.println("rada zrušila samu seba " + passed + " z 500");
+        assertEquals(0, passed);
+    }
 }

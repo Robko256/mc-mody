@@ -105,6 +105,12 @@ public final class State {
         return null;
     }
 
+    /** Presadiť sa dá otvorený návrh alebo zamietnutý, kým k tej istej veci neprišiel novší. Iné návrhy (aj od NPC) tomu nebránia. */
+    public boolean forceable(Motion m) {
+        if (m.status == Motion.Status.OPEN) return true;
+        return m.status == Motion.Status.REJECTED && motions.stream().noneMatch(o -> o.id > m.id && o.kind == m.kind && o.law == m.law);
+    }
+
     public void record(long day, String key, String... args) {
         records.add(new Entry(day, key, List.of(args)));
         if (records.size() > RECORDS) records.removeFirst();
