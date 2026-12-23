@@ -210,6 +210,25 @@ public final class CapitalGameTests {
         helper.assertTrue(b.getInventory().getNonEquipmentItems().stream().anyMatch(s -> s.is(CapitalContent.BOND.get())), "Investor má listinu");
         ledger(helper);
         book.bonds.remove(x);
+        // Emisná služba: majiteľ si nastaví províziu a najhoršiu známku, mimo rozsahu ani cudzí hráč ju nezmenia.
+        Company desk = found(helper, a, "Emisie", CompanyType.INVESTMENT_COMPANY, 30_000);
+        ExchangeMenu own = new ExchangeMenu(2, a.getInventory());
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 250));
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 900));
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_WORST, desk.id(), "", 0, 1));
+        menu.handle(b, new sk.realms.economy.net.ExchangeRequest(1, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 100));
+        var service = state(helper).desk.service(desk.id());
+        helper.assertTrue(service.feeBps == 250 && service.worst == 1, "Provízia 2,5 % a známka B, je " + service.feeBps + " a " + service.worst);
+        // Pobočka v cudzom meste: majiteľ ju otvorí z peňazí spoločnosti, cudzí hráč ju nezavrie.
+        long had = desk.capital();
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.BRANCH_OPEN, desk.id(), "", 1, 0));
+        menu.handle(b, new sk.realms.economy.net.ExchangeRequest(1, sk.realms.economy.net.ExchangeRequest.BRANCH_CLOSE, desk.id(), "", 1, 0));
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.BRANCH_OPEN, desk.id(), "", 9, 0));
+        var branches = sk.realms.economy.world.InvestService.market(helper.getLevel().getServer()).branches;
+        boolean paid = EconomyService.state(helper.getLevel().getServer()).ledger().balance(desk.accountId()) < had;
+        helper.assertTrue(branches.level(desk.id(), 1) == 1 && branches.level(desk.id(), 0) == 0 && paid, "Jedna zaplatená pobočka v Hornom meste");
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.BRANCH_CLOSE, desk.id(), "", 1, 0));
+        helper.assertTrue(branches.level(desk.id(), 1) == 0, "Majiteľ pobočku zavrel");
         helper.succeed();
     }
 

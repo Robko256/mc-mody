@@ -112,6 +112,8 @@ public enum TxType {
     BOND_ISSUE,
     /** Splatenie dlhopisov. Nie je náklad. */
     BOND_REPAY,
+    /** Provízia za zariadenie emisie: ten, kto si požičal → investičná spoločnosť. */
+    BOND_FEE,
     /** Predaj zástavy exekútorom. */
     PLEDGE_SALE,
     /** Odmena exekútora. */
@@ -121,7 +123,11 @@ public enum TxType {
     /** Úplatok; v knihe ostane navždy. */
     BRIBE,
     /** Stavba budovy podniku: firma → mesto (stavbári a materiál). Je to majetok, nie náklad dňa. */
-    CONSTRUCTION;
+    CONSTRUCTION,
+    /** Vlastné peniaze investičnej spoločnosti v jej fonde (vklad aj výber). Nie je tržba ani náklad. */
+    OWN_FUND,
+    /** Otvorenie a prevádzka pobočky v cudzom meste. */
+    BRANCH_COST;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

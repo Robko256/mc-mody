@@ -1,5 +1,18 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – emisie dlhopisov a sporenie zo mzdy (vetva `claude/project-thread-1iz2qz`, nad PR 29)
+**Stav:** naprogramované, PR 36, zlučuje sa po PR 29. Pravidlá a merania: `docs/economy/41-emisie-a-nove-poistenia.md` bod 2.5.
+
+**Zmeny:** `capital/EmissionDesk` (emisie, provízia, meno), `capital/BondBook` (úrok každých 7 dní, peniaze z účtov fondov), `npc/BondPort`, `invest/Fund.lent` (účet fondu + požičané = majetok podielnikov), `invest/NpcInvestors` (sporenie zo mzdy), burza → Moje fondy → Emisie dlhopisov, scéna snímok `REVIEW_SCENE=emisie`.
+
+**Doplnené (23.12. 22:55):** pobočky v cudzích mestách, vlastné peniaze spoločnosti vo fondoch (`invest/BranchBook`), dobre vedená spoločnosť prekročí 100 tis. € v 4. až 5. roku: `docs/economy/42-investicna-spolocnost-nad-100-tisic.md`.
+
+**Testy:** JUnit 198, GameTesty 62.
+
+**Pozor:** `config/realms_economy-*.toml` zo starších verzií treba zmazať, inak ostanú staré hodnoty.
+
+**Ďalší krok:** pripomienky zakladateľa; potom prípadne docs/economy/41 body 2.3 (peniaze firiem, mesta a poisťovní vo fondoch) a 2.4 (PE a hedge v simulácii).
+
 ## 2026-12-23 – Governance G2: politika (vetva `claude/project-thread-kqzkr6`)
 **Stav:** hotové, čaká na schválenie náhľadu. Popis a predpoklady: [docs/governance/05](../governance/05-milnik-g2-politika.md).
 **Zmeny:** `core/Politics`, `Law`, `Party`, `Election`, `Citizen`; okno `PoliticsScreen`, volebná urna, nové články ústavy; v Economy len správy `state_*` v novinách a na nástenke.

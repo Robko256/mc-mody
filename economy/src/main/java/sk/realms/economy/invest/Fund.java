@@ -27,6 +27,8 @@ public final class Fund {
     public String id;
     /** Investičná spoločnosť v registri; prázdne = Mestská investičná (NPC). */
     public String companyId = "";
+    /** Koľko fond požičal v dlhopisoch firiem a mesta: účet fondu + požičané = majetok podielnikov. */
+    public long lent;
     public FundType type;
     public long nav = NAV_START;
     public List<Long> history = new ArrayList<>();
@@ -75,6 +77,16 @@ public final class Fund {
     public long value(String account) {
         Holding h = holders.get(account);
         return h == null ? 0 : (h.units * nav + 5_000_000L) / 10_000_000L;
+    }
+
+    /** Najviac, koľko smie fond požičať: {@code pct} % jeho dlhopisovej časti (zmiešaný fond so zaistením má polovicu). */
+    public long lendable(int pct) {
+        int part = switch (type) {
+            case BOND -> 100;
+            case MIXED -> hedge ? mix / 2 : mix;
+            default -> 0;
+        };
+        return part == 0 ? 0 : assets() * part / 100 * pct / 100;
     }
 
     public long assets() {

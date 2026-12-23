@@ -209,7 +209,9 @@ public final class AuditWorld {
     /** Všetko, čo hráč vlastní v peniazoch: účet, firmy, fondy, akcie v dnešnej cene. Tovar sa neráta. */
     public long wealth(Player p) {
         long sum = balance(p.account());
-        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) if (co.active()) sum += balance(co.accountId());
+        for (var co : state.companies().ownedBy(OwnerKind.PLAYER, p.id())) {
+            if (co.active()) sum += balance(co.accountId()) + sk.realms.economy.invest.BranchBook.owned(invest, co.id());
+        }
         for (var f : invest.funds.values()) sum += f.value(p.account());
         for (Listing l : invest.listings.values()) sum += invest.shares(investCtx(), l, p.account()) * l.price / 100;
         return sum;
@@ -251,6 +253,12 @@ public final class AuditWorld {
         }
         for (var f : invest.funds.values()) {
             for (var h : f.holders.entrySet()) if (h.getValue().units < 0) out.add("záporné podiely fondu " + f.id + " " + h.getKey());
+        }
+        // Čo má fond požičané, presne sedí s dlhopismi, ktoré drží.
+        for (var f : invest.funds.values()) {
+            long lent = 0;
+            for (var b : capital.bonds.bonds) if (b.status == sk.realms.economy.capital.BondBook.RUNNING) lent += b.holders.getOrDefault(f.accountId(), 0L);
+            if (lent != f.lent) out.add("požičané fondu " + f.id + ": " + f.lent + " ≠ dlhopisy " + lent);
         }
         return out;
     }

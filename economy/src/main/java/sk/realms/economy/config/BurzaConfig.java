@@ -23,7 +23,7 @@ public final class BurzaConfig {
     private static final ModConfigSpec.IntValue RATE_DAYS;
     private static final ModConfigSpec.IntValue CITY_BROKER;
     private static final ModConfigSpec.IntValue NPC_INVEST;
-    private static final ModConfigSpec.IntValue YEARS_STABLE, YEARS_GROWTH, YEARS_SPECULATIVE, PROFIT_WEEKS, SWING, YEAR_MIN, YEAR_MAX, WORLD, PLAYER_WEEKS, START, GROWTH, RENT, REAL_SECTOR;
+    private static final ModConfigSpec.IntValue YEARS_STABLE, YEARS_GROWTH, YEARS_SPECULATIVE, PROFIT_WEEKS, SWING, YEAR_MIN, YEAR_MAX, WORLD, PLAYER_WEEKS, START, GROWTH, RENT, REAL_SECTOR, SAVE;
     private static final ModConfigSpec.BooleanValue REINVEST;
 
     static {
@@ -62,6 +62,7 @@ public final class BurzaConfig {
         b.comment("Fondy").push("funds");
         RATE_DAYS = b.comment("Dĺžka herného roka v dňoch (56 = 8 týždňov, asi 19 hodín hrania). Na toľkoto dní sa rátajú všetky ročné výnosy, poplatky za správu a ročné pásmo cien akcií.").defineInRange("rate_days", d.rateDays(), 1, 365);
         NPC_INVEST = b.comment("Ako veľmi domácnosti investujú cez fondy a maklérov (10 000 = bežne, 0 = vôbec).").defineInRange("npc_invest_bps", d.npcInvestBps(), 0, 15_000);
+        SAVE = b.comment("Koľko z výplaty posielajú domácnosti bez školy do fondov (200 = 2 %); vzdelanejšie až dvojnásobok.").defineInRange("payroll_save_bps", d.saveBps(), 0, 2_000);
         b.pop();
         b.comment("Makléri").push("brokers");
         CITY_BROKER = b.comment("Poplatok Mestskej investičnej za pokyn z maklérskej knihy.").defineInRange("city_fee_bps", d.cityBrokerBps(), 0, 1_000);
@@ -81,6 +82,6 @@ public final class BurzaConfig {
                 LISTING_CAPITAL.get(), LISTING_REPORTS.get(), LISTING_PROFITABLE.get(), LISTING_FLOAT.get(), RATE_DAYS.get(), CITY_BROKER.get(),
                 Tuning.get("people.invest", NPC_INVEST.get()), LISTED_WAGE.get(),
                 YEARS_STABLE.get(), YEARS_GROWTH.get(), YEARS_SPECULATIVE.get(), PROFIT_WEEKS.get(), SWING.get(), YEAR_MIN.get(), YEAR_MAX.get(), WORLD.get(),
-                PLAYER_WEEKS.get(), START.get(), GROWTH.get(), RENT.get(), REAL_SECTOR.get(), REINVEST.get());
+                PLAYER_WEEKS.get(), START.get(), GROWTH.get(), RENT.get(), REAL_SECTOR.get(), REINVEST.get(), SAVE.get());
     }
 }

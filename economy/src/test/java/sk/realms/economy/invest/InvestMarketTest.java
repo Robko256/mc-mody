@@ -324,6 +324,23 @@ class InvestMarketTest {
         assertEquals(0, state.ledger().checksum());
     }
 
+    /** Sporenie zo mzdy: domácnosti pridávajú do fondov každý týždeň a peniaze v knihe ostanú vyrovnané. */
+    @Test
+    void householdsSavePartOfTheirWages() {
+        long[] paidIn = new long[2];
+        for (int i = 0; i < 2; i++) {
+            setUp();
+            day = 0;
+            var d = InvestRules.DEFAULTS;
+            rules = new InvestRules(100, 0, 0, 3_000, 10_000, 50_000, 4, 3, 500, 56, 100, 10_000, 800, d.yearsStable(), d.yearsGrowth(), d.yearsSpeculative(), d.profitWeeks(),
+                    d.swingPct(), d.yearMinPct(), d.yearMaxPct(), d.worldDriftBps(), d.playerFirmWeeks(), d.startPct(), d.growthBps(), d.rentBps(), d.realSectorPct(), true, i * 200);
+            run(60);
+            for (Fund f : market.funds.values()) for (Fund.Holding h : f.holders.values()) paidIn[i] += h.cost;
+            assertEquals(0, state.ledger().checksum());
+        }
+        assertTrue(paidIn[1] > paidIn[0], paidIn[0] + " -> " + paidIn[1]);
+    }
+
     /** Domácnosti nekupujú hráčske firmy a na burze nechajú akcie aj pre hráčov. */
     @Test
     void householdsLeaveSharesForPlayers() {

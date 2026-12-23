@@ -65,6 +65,8 @@ public final class InvestMarket {
         long time() { return day * 24_000L; }
     }
 
+    /** Pobočky v cudzích mestách a vlastné peniaze spoločností. */
+    public BranchBook branches = new BranchBook();
     public long seed = 1;
     public long lastDay = -1;
     public Map<String, Listing> listings = new LinkedHashMap<>();
@@ -258,7 +260,7 @@ public final class InvestMarket {
     /** Či má fond činného správcu; do fondu zatvorenej spoločnosti domácnosti nevkladajú a postupne z neho odídu. */
     boolean managed(Ctx c, Fund f) { return f.companyId.isEmpty() || !activeBroker(c, f.companyId).isEmpty(); }
 
-    private void earn(String companyId, long amount) {
+    public void earn(String companyId, long amount) {
         if (companyId.isEmpty() || amount <= 0) return;
         List<Long> days = earned.computeIfAbsent(companyId, k -> new ArrayList<>(List.of(0L)));
         days.set(days.size() - 1, days.getLast() + amount);
@@ -276,7 +278,7 @@ public final class InvestMarket {
             groups.add(g.accountId());
             n += NpcInvestors.households(this, g, f);
         }
-        for (String account : f.holders.keySet()) if (!groups.contains(account)) n++;
+        for (String account : f.holders.keySet()) if (!groups.contains(account)) n += account.startsWith("trade:") ? BranchBook.clients(f.value(account)) : 1;
         return n;
     }
 
@@ -517,13 +519,20 @@ public final class InvestMarket {
         if (f == null) return Result.no(Refusal.NOT_FOUND);
         if (amount < MIN_INVEST) return Result.no(Refusal.AMOUNT);
         if (c.ledger().balance(account) < amount) return Result.no(Refusal.FUNDS);
-        long fee = amount * f.entryBps / 10_000;
+        return put(c, account, f, amount);
+    }
+
+    /** Vklad bez kontroly zostatku: účet cudzieho mesta smie ísť do mínusu (sú to peniaze zvonka). Spoločnosť si sama poplatok neplatí. */
+    Result put(Ctx c, String account, Fund f, long amount) {
+        String fundId = f.id;
+        boolean own = account.equals(managerAccount(c, f));
+        long fee = own ? 0 : amount * f.entryBps / 10_000;
         long net = amount - fee;
         c.ledger().openAccount(f.accountId(), sk.realms.economy.core.AccountKind.BANK, "", "fund." + f.type.key(), c.day());
         List<Leg> legs = new ArrayList<>();
         legs.add(new Leg(account, f.accountId(), net));
         if (fee > 0) legs.add(new Leg(account, managerAccount(c, f), fee));
-        TxResult tx = c.ledger().post(TxType.FUND_INVEST, legs, "invest " + fundId, "", c.day(), c.time());
+        TxResult tx = c.ledger().post(own ? TxType.OWN_FUND : TxType.FUND_INVEST, legs, "invest " + fundId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.FUNDS);
         if (managed(c, f)) earn(f.companyId, fee);
         Fund.Holding h = f.holders.computeIfAbsent(account, a -> new Fund.Holding());
@@ -547,8 +556,9 @@ public final class InvestMarket {
         long gross = amount <= 0 || amount >= value ? value : amount;
         long units = gross == value ? h.units : Math.min(h.units, ceil(gross * 10_000_000L, f.nav));
         long cost = principal >= 0 ? principal : units == h.units ? h.cost : h.cost * units / h.units;
-        long perf = Math.max(0, gross - cost) * f.perfBps / 10_000;
-        long fee = perf + gross * f.exitBps / 10_000;
+        boolean own = account.equals(managerAccount(c, f));
+        long perf = own ? 0 : Math.max(0, gross - cost) * f.perfBps / 10_000;
+        long fee = own ? 0 : perf + gross * f.exitBps / 10_000;
         long pay = gross - fee;
         // Od posledného vyrovnania sa mohla suma na účte fondu líšiť o zaokrúhlenie.
         long short_ = gross - c.ledger().balance(f.accountId());
@@ -557,7 +567,7 @@ public final class InvestMarket {
         // Poplatok platí klient zo svojho výberu (nie fond), aby register firiem vedel, od koho tržba prišla.
         if (gross > 0) legs.add(new Leg(f.accountId(), account, gross));
         if (fee > 0) legs.add(new Leg(account, managerAccount(c, f), fee));
-        TxResult tx = c.ledger().post(TxType.FUND_REDEEM, legs, "redeem " + fundId, "", c.day(), c.time());
+        TxResult tx = c.ledger().post(own ? TxType.OWN_FUND : TxType.FUND_REDEEM, legs, "redeem " + fundId, "", c.day(), c.time());
         if (!tx.ok()) return Result.no(Refusal.AMOUNT);
         if (managed(c, f)) earn(f.companyId, fee);
         h.units -= units;
@@ -690,9 +700,12 @@ public final class InvestMarket {
         commodity.add(Math.max(-0.03, Math.min(0.03, c.inflationBps() / 10_000.0 / 7)));
         while (commodity.size() > 7) commodity.remove(0);
         updateFunds(c, rnd);
+        branches.onNewDay(this, c);
         // Deň po výplate a týždenných výkazoch, prvýkrát až keď sa na burze obchoduje.
         if (day % 7 == 1 && !index.isEmpty() && c.rules().npcInvestBps() > 0 && listings.values().stream().anyMatch(l -> !l.halted)) {
             NpcInvestors.week(this, c, rnd);
+            Shock now = crisis(day);
+            branches.week(this, c, now != null && now.effectBps() < 0);
         }
     }
 
@@ -799,7 +812,7 @@ public final class InvestMarket {
                     // Stratový prvý týždeň o bežnom zisku nič nehovorí: firma sa dovtedy hodnotí podľa priemeru výkazov.
                     if (l.normal <= 0) l.normal = profit > 0 ? Math.max(1, profit * c.rules().startPct() / 100.0) : 0;
                     else l.normal = Math.max(1, l.normal + (profit - l.normal) / (NORMAL_YEARS * c.rules().weeks()));
-                    l.debt = f.loan();
+                    l.debt = f.loan() + c.npc().bondDebt(f);
                     l.dividend = f.lastDividend();
                     fresh = true;
                 }
@@ -909,6 +922,8 @@ public final class InvestMarket {
                 }
             };
             long aumBefore = f.assets();
+            // Požičaná časť zarába skutočný úrok (accrue), nie vypočítaný výnos dlhopisov.
+            if (f.lent > 0 && aumBefore > 0) r -= Math.min(1, f.lent / (double) aumBefore) * bondReturn;
             double fee = f.manageBps / 10_000.0 / c.rules().rateDays();
             long before = f.nav;
             f.nav = Math.max(10_000, Math.round(f.nav * (1 + r - fee)));
@@ -947,11 +962,24 @@ public final class InvestMarket {
         return n == 0 ? 0 : sum / n;
     }
 
-    /** Účet fondu má mať presne toľko, koľko majú podiely; rozdiel a poplatok za správu vyrovná trh. */
+    /** Skutočný výnos (alebo strata) fondu z požičaných peňazí: hneď zmení hodnotu podielu. */
+    public void accrue(Fund f, long amount) {
+        long assets = f.assets();
+        if (assets <= 0 || amount == 0) return;
+        Map<String, Long> was = new LinkedHashMap<>();
+        for (String account : f.holders.keySet()) was.put(account, f.value(account));
+        f.nav = Math.max(10_000, Math.round(f.nav * (1 + amount / (double) assets)));
+        for (Map.Entry<String, Fund.Holding> e : f.holders.entrySet()) e.getValue().dayGain += f.value(e.getKey()) - was.get(e.getKey());
+        if (!f.history.isEmpty()) f.history.set(f.history.size() - 1, f.nav);
+    }
+
+    /** Účet fondu a požičané peniaze majú byť spolu presne toľko, koľko majú podiely; rozdiel a poplatok za správu vyrovná trh. */
     private void settle(Ctx c, Fund f, long managerFee) {
         if (!c.ledger().hasAccount(f.accountId())) return;
-        long diff = f.assets() - c.ledger().balance(f.accountId());
+        long balance = c.ledger().balance(f.accountId()), diff = f.assets() - f.lent - balance;
         if (diff > 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, MARKET_ACCOUNT, f.accountId(), diff, "settle " + f.id, "", c.day(), c.time());
+        // Keď klienti vybrali viac, než fond mal na účte, trh dostane peniaze späť, až keď dlžníci zaplatia.
+        diff = Math.max(diff, -Math.max(0, balance));
         if (diff < 0) c.ledger().transfer(TxType.FUND_SETTLEMENT, f.accountId(), MARKET_ACCOUNT, -diff, "settle " + f.id, "", c.day(), c.time());
         String manager = managerAccount(c, f);
         if (managerFee > 0 && !manager.equals(MARKET_ACCOUNT)) {
