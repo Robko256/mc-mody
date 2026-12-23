@@ -93,6 +93,9 @@ public record FinanceSnapshot(int containerId, View view) implements CustomPacke
         /** Dni cesty a mýto za voz pre každé mesto; most a nová cesta ich menia. */
         public List<Integer> roadDays = new ArrayList<>();
         public List<Long> tolls = new ArrayList<>();
+        /** Clo pri vývoze a dovoze (stotiny %) a zavretá hranica podľa mesta. */
+        public List<Integer> dutyOut = new ArrayList<>(), dutyIn = new ArrayList<>();
+        public List<Boolean> closed = new ArrayList<>();
         public int insuranceBps;
         public int lossBps;
     }

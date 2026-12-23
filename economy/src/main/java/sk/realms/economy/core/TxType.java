@@ -131,7 +131,11 @@ public enum TxType {
     /** Daň: hráč, domácnosti alebo firma → štátna pokladnica (Governance). */
     TAX,
     /** Výdavok štátu: pokladnica → domácnosti alebo firmy (Governance). */
-    STATE_SPENDING;
+    STATE_SPENDING,
+    /** Clo za tovar cez hranicu: obchodník → štát alebo cudzie mesto (Governance). */
+    CUSTOMS,
+    /** Platby medzi štátmi: dary, príspevky do spoločnej pokladnice, náhrady (Governance). */
+    STATE_TRANSFER;
 
     public String translationKey() {
         return "realms_economy.tx." + name().toLowerCase(java.util.Locale.ROOT);

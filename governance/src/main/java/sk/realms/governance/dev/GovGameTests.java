@@ -22,13 +22,20 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.api.BusinessBan;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.FoundingRequest;
+import sk.realms.economy.core.company.LegalForm;
+import sk.realms.economy.core.company.OwnerKind;
+import sk.realms.economy.finance.TradeBook;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.FinanceService;
 import sk.realms.economy.world.NpcService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.content.FlagBlockEntity;
 import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Fiscal;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
@@ -38,6 +45,7 @@ import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
 import sk.realms.governance.core.Suit;
+import sk.realms.governance.core.Treaty;
 import sk.realms.governance.core.Tax;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
@@ -70,6 +78,8 @@ public final class GovGameTests {
         TESTS.register("gov_finance_cheats", () -> GovGameTests::financeCheats);
         TESTS.register("gov_shadow_money", () -> GovGameTests::shadowMoney);
         TESTS.register("gov_shadow_cheats", () -> GovGameTests::shadowCheats);
+        TESTS.register("gov_world_trade", () -> GovGameTests::worldTrade);
+        TESTS.register("gov_world_cheats", () -> GovGameTests::worldCheats);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -463,6 +473,72 @@ public final class GovGameTests {
             helper.fail("Načítanie zlyhalo: " + e);
             return;
         }
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Štát dočasne vlastní mesto z Economy; test beží v jednom tiku, takže iným testom neprekáža. */
+    private static void owner(GameTestHelper helper, State s) {
+        var all = GovService.realm(server(helper)).states;
+        all.remove(s);
+        all.addFirst(s);
+        GovService.wire(server(helper));
+    }
+
+    /** Clo platí v obchode Economy, zmluva ho zruší, embargo zavrie cestu a dar sadne na euro. */
+    static void worldTrade(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(14), "Prihraničný", Form.DICTATORSHIP));
+        owner(helper, s);
+        var realm = GovService.realm(server(helper));
+        GovMenu menu = GovMenu.of(0, Place.GLOBE, s.id, null, Window.WORLD);
+        var c = FinanceService.ctx(server(helper));
+        TradeBook trade = FinanceService.state(server(helper)).trade;
+        Ledger ledger = c.ledger();
+        TradeBook.City port = TradeBook.City.PORT;
+        act(p, menu, Action.DUTY, 20, "port");
+        var q = trade.quote(c, port, "minecraft:bread", 100, false, false, false);
+        helper.assertTrue(s.duty("port") == 20 && q.duty() == (q.goods() * 20 + 99) / 100 && q.importCost() == q.goods() + q.freight() + q.duty(), "Clo v obchode nesedí: " + q);
+        long treasury = ledger.balance(s.account()), all = ledger.checksum();
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(p).id(), 60_000, "test", null, c.day(), 0);
+        var firm = c.companies().found(new FoundingRequest("Prevozník", CompanyType.WORKSHOP, LegalForm.LLC, OwnerKind.PLAYER, p.getUUID().toString(), EconomyService.account(p).id(), 50_000, "city", "city", null), c.day(), 0);
+        helper.assertTrue(firm.ok(), "Firma nevznikla: " + firm);
+        String id = c.companies().ownedBy(OwnerKind.PLAYER, p.getUUID().toString()).getFirst().id();
+        q = trade.quote(c, port, "minecraft:bread", 10, false, false, false);
+        helper.assertTrue(trade.send(c, p.getUUID().toString(), id, port, "minecraft:bread", 10, false, false, false).ok(), "Dovoz neprešiel");
+        helper.assertTrue(q.duty() > 0 && ledger.balance(s.account()) == treasury + q.duty() && ledger.checksum() == all, "Clo neprišlo do pokladnice");
+        act(p, menu, Action.TREATY, 1, "port,TRADE");
+        Diplomacy.relation(realm, Diplomacy.key(s), "port").value = 95;
+        helper.assertTrue(realm.treaties.stream().anyMatch(t -> t.by.equals(Diplomacy.key(s)) && t.status == Treaty.Status.OFFERED), "Ponuka nevznikla");
+        realm.treaties.getLast().status = Treaty.Status.ACTIVE;
+        helper.assertTrue(trade.quote(c, port, "minecraft:bread", 100, false, false, false).duty() == 0, "Zmluva clo nezrušila");
+        act(p, menu, Action.EMBARGO, 1, "port");
+        helper.assertTrue(trade.send(c, p.getUUID().toString(), id, port, "minecraft:bread", 10, false, false, false).refusal() == sk.realms.economy.finance.Finance.Refusal.BORDER_CLOSED, "Embargo tovar pustilo");
+        long before = ledger.balance(s.account());
+        act(p, menu, Action.GIFT, 1, "high");
+        helper.assertTrue(ledger.balance(s.account()) == before - 1 && ledger.checksum() == all, "Dar nesedí");
+        GovView v = GovNetwork.GSON.fromJson(GovNetwork.GSON.toJson(GovService.view(p, menu)), GovView.class);
+        helper.assertTrue(v.lands.size() >= 2 && v.lands.getFirst().closed(), "Okno nemá krajiny");
+        realm.treaties.removeIf(t -> t.of(Diplomacy.key(s)));
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cudzí hráč so zlými číslami nezmení zmluvy, clá ani majetok štátu. */
+    static void worldCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(16), "Opatrný", Form.DICTATORSHIP));
+        owner(helper, s);
+        var realm = GovService.realm(server(helper));
+        GovMenu menu = GovMenu.of(0, Place.GLOBE, s.id, null, Window.WORLD);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long has = ledger.balance(s.account()), all = ledger.checksum();
+        for (ServerPlayer who : new ServerPlayer[]{other, p}) for (Action a : new Action[]{Action.TREATY, Action.DUTY, Action.EMBARGO, Action.LEAGUE, Action.GIFT, Action.SHARES, Action.SEIZE, Action.TRUST, Action.BOND})
+            for (int n : who == p ? new int[]{-1, 7, 5_000_000, Integer.MAX_VALUE, Integer.MIN_VALUE} : new int[]{0, 1, 2, 20, 50, 1_105})
+                for (String t : new String[]{"", "port", "port,TRADE", "nikto", "nikto,PACT", "port,X", "800,28", "99999999,1", ",", "a,b,c"}) act(who, menu, a, n, t);
+        // Jediný platný pokus je dar 7 € prístavu od vládcu.
+        helper.assertTrue(ledger.balance(s.account()) == has - 7 && ledger.checksum() == all && s.duties.isEmpty() && s.embargo.isEmpty() && s.motions.isEmpty() && Diplomacy.league(realm, Diplomacy.key(s)) == null
+                && realm.treaties.stream().noneMatch(t -> t.of(Diplomacy.key(s))), "Zlý vstup zmenil zahraničie: " + (ledger.balance(s.account()) - has) + " " + s.duties + s.embargo + GovNetwork.GSON.toJson(s.motions));
         cleanup(helper, s);
         helper.succeed();
     }

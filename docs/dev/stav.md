@@ -6,6 +6,12 @@
 **Testy:** JUnit a GameTesty bez chýb, 57 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** C6 peniaze osady a napojenie na Economy (docs/civilization/13).
 
+## 2026-12-23 – Governance G5: susedné krajiny a majetok štátu (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/08](../governance/08-milnik-g5-svet.md).
+**Zmeny:** `core/Diplomacy` (vzťahy, zmluvy, clá, spolky), `world/StateProperty` (akcie, znárodnenie, fond, dlhopisy), okno `WorldScreen`, blok Glóbus; v Economy clo na zásielkach (`TradeBook.Customs`), `BondBook.issueState`, `Skin.WORLD`. Prepínanie okien štátu má dva riadky. Oprava: súdne spory ukazujú mená firiem, nie ich kľúče.
+**Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
+**Ďalší krok:** G6 (krízy, štrajky, prevraty, tajná služba, zločin, šľachta).
+
 ## 2026-12-23 – Civilization C4: ľudia a rodiny (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/19](../civilization/19-milnik-c4-ludia-a-rodiny.md).
 **Zmeny:** vek, páry, deti, škola, choroby, nálada, svadby, pohreby, úmrtia; budovy škola, ošetrovňa a cintorín v 7 štýloch (91 plánov); nové postavy z vrstiev (`tools/art/civ/postavy.py`); obrazovky Rodina, Udalosti, Zosnulí.

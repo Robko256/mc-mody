@@ -20,7 +20,9 @@ public final class Finance {
     /** Dôvod odmietnutia; kľúč prekladu {@code realms_economy.finance.refusal.<name>}. */
     public enum Refusal {
         NONE, NOT_FOUND, NOT_OWNER, AMOUNT, FUNDS, COMPANY_FUNDS, GRADE, LIMIT, BANK_ROOM, AUTO_LIMIT, NO_GOODS, NO_SHARES, ALREADY,
-        NOT_ALLOWED, NO_ZONE, TOO_BIG, TOO_MANY, INSURER_FULL, INSURER_FUNDS, OVERLAP, TOO_EARLY, PAY_FIRST, MANAGER, ROAD_CLOSED;
+        NOT_ALLOWED, NO_ZONE, TOO_BIG, TOO_MANY, INSURER_FULL, INSURER_FUNDS, OVERLAP, TOO_EARLY, PAY_FIRST, MANAGER, ROAD_CLOSED,
+        /** Embargo: štát alebo cudzie mesto nepustí tovar cez hranicu. */
+        BORDER_CLOSED;
 
         public String translationKey() { return "realms_economy.finance.refusal." + name().toLowerCase(java.util.Locale.ROOT); }
     }

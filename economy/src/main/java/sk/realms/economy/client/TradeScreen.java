@@ -63,7 +63,7 @@ public class TradeScreen extends FinanceScreen {
     private TradeBook.Quote quote(View v) {
         Good x = at(v.goods, good);
         boolean ins = insured && !(export && prepaid);
-        return TradeBook.quote(x.base(), x.factor().get(city), x.pressure().get(city), x.target(), Math.min(amount(), 2_304), export, ins, prepaid, v.freightBps, v.insuranceBps, daysTo(v, city));
+        return TradeBook.quote(x.base(), x.factor().get(city), x.pressure().get(city), x.target(), Math.min(amount(), 2_304), export, ins, prepaid, v.freightBps, v.insuranceBps, (export ? v.dutyOut : v.dutyIn).get(city), daysTo(v, city));
     }
 
     @Override
@@ -97,9 +97,9 @@ public class TradeScreen extends FinanceScreen {
         if (tab() != TAB_SEND || main == null) return;
         TradeBook.Quote q = quote(v);
         Firm f = at(v.firms, firm);
-        long now = v.tolls.get(city) + q.freight() + q.insurance() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
+        long now = v.tolls.get(city) + q.freight() + q.insurance() + q.duty() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
         long n = amount();
-        main.active = n > 0 && n <= 2_304 && f.balance() >= now && (!export || at(v.goods, good).stock() >= n);
+        main.active = !v.closed.get(city) && n > 0 && n <= 2_304 && f.balance() >= now && (!export || at(v.goods, good).stock() >= n);
     }
 
     @Override
@@ -129,10 +129,13 @@ public class TradeScreen extends FinanceScreen {
         }
         Ui.wrap(g, font, tr("colors"), LX0, 208, PW, Ui.INK_SOFT, 1);
         cities(g, v, RX0, 23);
-        Ui.wrap(g, font, tr("about." + city), RX0, 54, PW, Ui.INK, 3);
+        Ui.wrap(g, font, v.closed.get(city) ? tr("closed") : tr("about." + city), RX0, 54, PW, v.closed.get(city) ? Ui.RED : Ui.INK, 3);
+        boolean duty = v.dutyOut.get(city) + v.dutyIn.get(city) > 0;
+        int step = duty ? 10 : 12;
         right(g, tr("travel"), days(daysTo(v, city)), 92, Ui.INK);
-        right(g, tr("freight"), percent(v.freightBps), 104, Ui.INK);
-        right(g, tr("loss"), percent(storm(v, city) ? v.lossBps * 5 / 2 : v.lossBps), 116, Ui.RED);
+        right(g, tr("freight"), percent(v.freightBps), 92 + step, Ui.INK);
+        right(g, tr("loss"), percent(storm(v, city) ? v.lossBps * 5 / 2 : v.lossBps), 92 + 2 * step, Ui.RED);
+        if (duty) right(g, tr("duties"), percent(v.dutyOut.get(city)) + " / " + percent(v.dutyIn.get(city)), 92 + 3 * step, Ui.RED);
         Ui.rule(g, RX0, RX1, 131);
         label(g, tr("news"), RX0, 136);
         if (v.news.isEmpty()) Ui.text(g, font, tr("calm"), RX0, 148, PW, Ui.INK_SOFT);
@@ -185,11 +188,13 @@ public class TradeScreen extends FinanceScreen {
         long gain = (export ? q.exportNet() - home : home - q.importCost()) - toll;
         label(g, tr("against_home"), RX0, Ui.RTOP);
         big(g, signed(gain), Component.literal(in(q.days())), 33, tone(gain));
-        right(g, tr(export ? "sale" : "purchase", n, money(price(x, city))), signed(export ? q.goods() : -q.goods()), 58, Ui.INK);
-        right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), toll > 0 ? 68 : 70, Ui.INK);
-        right(g, tr("bank_fee"), minus(q.bank()), toll > 0 ? 78 : 82, Ui.INK);
-        right(g, tr("cargo"), minus(q.insurance()), toll > 0 ? 88 : 94, Ui.INK);
-        if (toll > 0) right(g, tr("toll"), minus(toll), 98, Ui.INK);
+        int extra = (toll > 0 ? 1 : 0) + (q.duty() > 0 ? 1 : 0), step = extra == 0 ? 12 : extra == 1 ? 10 : 9, y = extra == 2 ? 54 : 58;
+        right(g, tr(export ? "sale" : "purchase", n, money(price(x, city))), signed(export ? q.goods() : -q.goods()), y, Ui.INK);
+        right(g, tr("freight_pct", percent(v.freightBps)), minus(q.freight()), y += step, Ui.INK);
+        right(g, tr("bank_fee"), minus(q.bank()), y += step, Ui.INK);
+        right(g, tr("cargo"), minus(q.insurance()), y += step, Ui.INK);
+        if (q.duty() > 0) right(g, tr("duty", percent((export ? v.dutyOut : v.dutyIn).get(city))), minus(q.duty()), y += step, Ui.RED);
+        if (toll > 0) right(g, tr("toll"), minus(toll), y + step, Ui.INK);
         Ui.rule(g, RX0, RX1, 109);
         right(g, tr(export ? "net" : "cost"), money(export ? q.exportNet() - toll : q.importCost() + toll), 114, Ui.INK);
         right(g, tr("at_home"), money(home), 126, Ui.INK);

@@ -102,7 +102,7 @@ public final class Fiscal {
     public static long daily(State s) {
         List<FiscalDay> days = last(s);
         long sum = 0;
-        for (FiscalDay d : days) sum += d.taxes() + d.other;
+        for (FiscalDay d : days) sum += d.taxes() + d.other + Math.max(0, d.abroad);
         // Prvý týždeň sa delí celým týždňom, lebo daň zo zisku a z pozemkov prichádza raz za 7 dní.
         return days.isEmpty() ? 0 : sum / AVERAGE;
     }
@@ -154,6 +154,7 @@ public final class Fiscal {
         for (Transaction t : e.ledger.recent(Long.MIN_VALUE)) {
             if (t.id() < s.taxCursor) break;
             for (Leg l : t.legs()) {
+                if (t.type() == TxType.CUSTOMS && l.to().equals(s.account())) d.abroad += l.amount();
                 boolean person = l.to().startsWith("household:") || l.to().startsWith("player:");
                 if (person && !l.to().equals(clearing) && INCOME.contains(t.type())) income.merge(l.to(), l.amount(), Long::sum);
                 boolean export = t.type() == TxType.FOREIGN_TRADE && s.constitution.model == Model.MERCANTILISM;

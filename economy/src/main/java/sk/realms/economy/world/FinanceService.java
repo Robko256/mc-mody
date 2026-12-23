@@ -464,6 +464,9 @@ public final class FinanceService {
         for (TradeBook.City city : TradeBook.City.values()) {
             v.roadDays.add(b.days(city));
             v.tolls.add(b.roads().toll(city));
+            v.dutyOut.add(b.dutyBps(city, true));
+            v.dutyIn.add(b.dutyBps(city, false));
+            v.closed.add(b.customs().closed(city));
         }
         v.insuranceBps = c.rules().cargoInsuranceBps();
         v.lossBps = c.rules().lossBps();

@@ -49,6 +49,18 @@ public final class Voting {
             int gain = 0;
             for (Spend x : Spend.values()) gain += (m.budget.getOrDefault(x, 0) - s.budget(x)) * (x == Spend.ORDER ? v.order - 45 : 55 - Math.abs(x.left - (100 - v.market)));
             out.put("budget", Politics.clamp(gain / 60, -40, 40));
+        } else if (m.kind == Motion.Kind.TREATY || m.kind == Motion.Kind.LEAGUE) {
+            // Zmluva je dohoda s cudzinou: pomáha dobrý vzťah a vôľa obchodovať, spojenectvo chcú skôr ľudia pevnej ruky.
+            boolean end = m.kind == Motion.Kind.TREATY ? m.option != 1 : m.option == Motion.LEAVE;
+            int with = m.treaty == Treaty.Kind.ALLIANCE ? (v.order - 45) / 3 : (v.market - 40) / 3, ties = (m.ties - 45) / 2;
+            out.put(m.treaty == Treaty.Kind.ALLIANCE ? "order" : "market", end ? -with : with);
+            out.put("relation", end ? -ties : ties);
+        } else if (m.kind == Motion.Kind.DUTY) {
+            out.put("market", Politics.clamp((45 - v.market) * (m.option - s.duty(m.other)) / 25, -40, 40));
+            out.put("relation", (50 - m.ties) * Integer.signum(m.option - s.duty(m.other)) / 3);
+        } else if (m.kind == Motion.Kind.EMBARGO) {
+            int hard = (v.order - v.market) / 3 + (45 - m.ties);
+            out.put("relation", m.option == 1 ? hard - 10 : 10 - hard);
         } else if (m.kind == Motion.Kind.CONFIDENCE) {
             out.put("government", s.coalition.contains(v.party) ? -22 : 16);
             out.put("mood", (50 - s.mood) / 2);
