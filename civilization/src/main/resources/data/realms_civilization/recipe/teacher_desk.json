@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:coal",
+    "P": "#minecraft:planks",
+    "B": "minecraft:book"
+  },
+  "pattern": [
+    "CCC",
+    "PBP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:teacher_desk"
+  }
+}

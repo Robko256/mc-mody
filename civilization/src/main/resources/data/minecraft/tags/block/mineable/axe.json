@@ -14,6 +14,8 @@
     "realms_civilization:scarecrow",
     "realms_civilization:path_lamp",
     "realms_civilization:path_post",
-    "realms_civilization:street_bench"
+    "realms_civilization:street_bench",
+    "realms_civilization:teacher_desk",
+    "realms_civilization:medicine_cabinet"
   ]
 }

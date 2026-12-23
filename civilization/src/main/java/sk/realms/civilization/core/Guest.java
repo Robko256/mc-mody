@@ -18,7 +18,7 @@ public record Guest(Citizen citizen, Job trade, ItemStackTemplate wish, int coun
 
     /** Lepší remeselník žiada viac. */
     public static Guest of(Citizen c, Random rng, long day) {
-        Job[] trades = {Job.FARMER, Job.COOK, Job.FORESTER, Job.INNKEEPER, Job.BREWER, Job.FARMER};
+        Job[] trades = {Job.FARMER, Job.COOK, Job.FORESTER, Job.INNKEEPER, Job.BREWER, Job.TEACHER, Job.HEALER};
         Job trade = trades[rng.nextInt(trades.length)];
         int skill = 15 + rng.nextInt(56);
         c.setSkill(trade, skill);

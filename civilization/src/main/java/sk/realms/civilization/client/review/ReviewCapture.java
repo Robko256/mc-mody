@@ -54,6 +54,12 @@ import sk.realms.civilization.client.CivScreen;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Focus;
+import sk.realms.civilization.core.CivilizationState;
+import sk.realms.civilization.core.Job;
+import sk.realms.civilization.core.LifeEvent;
+import sk.realms.civilization.core.Look;
+import sk.realms.civilization.core.Names;
+import sk.realms.civilization.core.People;
 import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Role;
@@ -64,6 +70,7 @@ import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.world.CivilizationService;
+import sk.realms.civilization.world.FamilyService;
 import sk.realms.civilization.world.WorkService;
 
 /**
@@ -148,6 +155,9 @@ public final class ReviewCapture {
             if (scene.equals("mesto")) catalogScript(b -> b.focus() == Focus.CAPITAL);
             roadScript();
         }
+        // rodiny = škola, ošetrovňa a cintorín do katalógu a život ľudí (C4), ludia = to isté bez katalógu.
+        if (scene.equals("rodiny")) catalogScript(b -> b.kind() == Blueprint.Kind.SCHOOL || b.kind() == Blueprint.Kind.INFIRMARY || b.kind() == Blueprint.Kind.CEMETERY);
+        if (scene.equals("rodiny") || scene.equals("ludia")) familyScript();
         finish();
     }
 
@@ -390,7 +400,7 @@ public final class ReviewCapture {
             CivilizationService.found(player(srv), hall, 48);
             Settlement s = osada(srv);
             s.setFocus(Focus.CAPITAL);
-            for (int i = 0; i < 14; i++) CivilizationService.devAddCitizen(srv, s, i % CivilizationService.SKINS, Role.SETTLER);
+            for (int i = 0; i < 14; i++) CivilizationService.devAddCitizen(srv, s, i, Role.SETTLER);
             for (Material m : Material.values()) sklad(s, m.item(), 20_000);
         });
         String[] plans = {"capital_town_hall", "capital_warehouse", "capital_house", "capital_kitchen", "capital_tavern", "capital_large_house", "capital_brewery"};
@@ -475,6 +485,243 @@ public final class ReviewCapture {
         close();
     }
 
+    // ---------------------------------------------------------------- ľudia a rodiny (C4)
+
+    private static Citizen clovek(MinecraftServer srv, boolean female, int look, int age, Citizen... parents) {
+        java.util.Random rng = new java.util.Random(look * 31L + age);
+        Settlement s = osada(srv);
+        Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, look, age, srv.overworld().getGameTime(), Role.SETTLER);
+        for (Citizen p : parents) {
+            c.parents.add(p.id());
+            c.setLastName(Names.family(p.lastName(), female));
+        }
+        c.mood = 74;
+        c.health = 88;
+        CivilizationService.state(srv).addCitizen(c);
+        return c;
+    }
+
+    private static Entity telo(MinecraftServer srv, Citizen c) {
+        for (int i = 0; i < 20 && (c.body() == null || srv.overworld().getEntity(c.body()) == null); i++) CivilizationService.ensureBodies(srv.overworld(), osada(srv));
+        return srv.overworld().getEntity(c.body());
+    }
+
+    /** Postaví ľudí do radu čelom na juh a vypne im pohyb. */
+    private static void rad(MinecraftServer srv, List<Citizen> people, double x, double z, double step) {
+        for (Citizen c : people) {
+            if (telo(srv, c) instanceof net.minecraft.world.entity.Mob m) {
+                m.setNoAi(true);
+                m.snapTo(x, -60, z, 0, 0);
+                m.setYBodyRot(0);
+                m.setYHeadRot(0);
+            }
+            x += step;
+        }
+    }
+
+    /** Zruší postavy, aby vznikli nanovo tam, kde majú ľudia podľa denného programu byť. */
+    private void bodies() {
+        server(srv -> {
+            for (Citizen c : CivilizationService.state(srv).citizensOf(osada(srv))) if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof Entity e) e.discard();
+            for (int i = 0; i < 12; i++) CivilizationService.ensureBodies(srv.overworld(), osada(srv));
+        });
+    }
+
+    private void familyScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 2000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            CivilizationState state = CivilizationService.state(srv);
+            // Pracoviská len ako záznam, aby mal každý svoj odev.
+            Job[] jobs = {Job.FARMER, Job.FORESTER, Job.COOK, Job.INNKEEPER, Job.BREWER, Job.TEACHER, Job.HEALER};
+            List<Citizen> women = new ArrayList<>(), men = new ArrayList<>(), plain = new ArrayList<>(), family = new ArrayList<>();
+            java.util.Random rng = new java.util.Random(12);
+            for (int i = 0; i < jobs.length; i++) {
+                Site x = new Site(UUID.randomUUID(), s.id(), Blueprint.of(Focus.CAPITAL, Blueprint.Kind.of(jobs[i])).id(), new BlockPos(3000 + i * 60, -60, 3000), Direction.SOUTH);
+                x.setState(Site.State.DONE);
+                state.sites().add(x);
+                for (int k = 0; k < 2; k++) {
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    c.setJob(jobs[i]);
+                    c.setWork(x.id());
+                    c.setChosen(true);
+                    (k == 0 ? women : men).add(c);
+                }
+            }
+            for (int k = 0; k < 2; k++) {
+                Citizen b = clovek(srv, k == 0, Look.random(rng, k == 0), 30);
+                b.setJob(Job.BUILDER);
+                b.setChosen(true);
+                (k == 0 ? women : men).add(b);
+            }
+            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 6, (i * 5) % 16, i % 4, i % 4, i % 4), 20 + i * 2));
+            Citizen a = clovek(srv, true, Look.of(true, 2, 5, 5, 1, 1, 0, 1), 34), b = clovek(srv, false, Look.of(false, 5, 0, 1, 3, 0, 2, 1), 36);
+            People.marry(a, b);
+            Citizen oldA = clovek(srv, true, Look.of(true, 2, 1, 4, 7, 1, 0, 0), 72), oldB = clovek(srv, false, Look.of(false, 1, 3, 3, 9, 2, 3, 2), 76);
+            People.marry(oldA, oldB);
+            a.parents.add(oldA.id());
+            a.parents.add(oldB.id());
+            family.addAll(List.of(oldB, oldA, b, a));
+            int[] ages = {14, 9, 4};
+            for (int i = 0; i < 3; i++) family.add(clovek(srv, i != 1, Look.child(rng, i != 1, a.skin(), b.skin()), ages[i], a, b));
+            rad(srv, women, -4.9, 9, 1.4);
+            rad(srv, men, -7, 13, 2);
+            rad(srv, plain, -7.4, 20, 1.35);
+            rad(srv, family, -5, 27, 1.5);
+        });
+        command("gamemode spectator @a");
+        look(new Vec3(0, -58.3, 14.3), new Vec3(0, -58.9, 9));
+        server(srv -> rad(srv, CivilizationService.state(srv).citizensOf(osada(srv)).stream().filter(c -> !c.female() && c.job() != Job.NONE).toList(), -7, -30, 2));
+        waitTicks(40);
+        shot("svet/ludia_zeny", "Odev podľa práce: ženy", "world", null, null);
+        server(srv -> {
+            rad(srv, CivilizationService.state(srv).citizensOf(osada(srv)).stream().filter(c -> c.female() && c.job() != Job.NONE).toList(), -7, -30, 2);
+            rad(srv, CivilizationService.state(srv).citizensOf(osada(srv)).stream().filter(c -> !c.female() && c.job() != Job.NONE).toList(), -4.9, 9, 1.4);
+        });
+        waitTicks(40);
+        shot("svet/ludia_muzi", "Odev podľa práce: muži", "world", null, null);
+        look(new Vec3(0, -58.3, 26.4), new Vec3(0, -58.9, 20));
+        server(srv -> rad(srv, CivilizationService.state(srv).citizensOf(osada(srv)).stream().filter(c -> c.partner != null || !c.parents.isEmpty()).filter(c -> c.role() != Role.FOUNDER).toList(), -4.5, -40, 1.5));
+        waitTicks(40);
+        shot("svet/ludia_bezni", "Rôzne odtiene pleti, vlasy, účesy a odev", "world", null, null);
+        server(srv -> {
+            Settlement s = osada(srv);
+            rad(srv, CivilizationService.state(srv).citizensOf(s).stream().filter(c -> c.role() != Role.FOUNDER && (c.partner != null || !c.parents.isEmpty())).toList(), -4.5, 26, 1.5);
+        });
+        look(new Vec3(0, -58.3, 30.8), new Vec3(0, -58.9, 26));
+        waitTicks(40);
+        shot("svet/rodina", "Tri generácie jednej rodiny", "world", null, null);
+        look(new Vec3(0, -58.2, 3.8), new Vec3(0, -58.9, 9));
+        waitTicks(40);
+        shot("svet/ludia_zozadu", "Ľudia zozadu", "world", null, null);
+
+        // Mesto so školou, ošetrovňou a cintorínom.
+        server(srv -> {
+            Settlement s = osada(srv);
+            CivilizationState state = CivilizationService.state(srv);
+            state.sites().removeIf(x -> x.origin().getX() > 2000);
+            for (Citizen c : List.copyOf(state.citizensOf(s))) if (c.job() != Job.NONE && c.role() != Role.FOUNDER) {
+                if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof Entity e) e.discard();
+                state.removeCitizen(c.id());
+            }
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        String[] plans = {"capital_town_hall", "capital_school", "capital_infirmary", "capital_cemetery", "capital_large_house", "capital_house", "capital_warehouse", "capital_large_house"};
+        BlockPos[] pins = {new BlockPos(0, -60, -10), new BlockPos(20, -60, 2), new BlockPos(-20, -60, 2), new BlockPos(-22, -60, 28), new BlockPos(20, -60, 28), new BlockPos(0, -60, 30), new BlockPos(-22, -60, -22), new BlockPos(24, -60, -22)};
+        Direction[] sides = {Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.EAST, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.WEST};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            for (int i = 0; i < 9; i++) clovek(srv, i % 2 == 0, Look.random(new java.util.Random(i), i % 2 == 0), 6 + i);
+            for (int i = 0; i < 2; i++) clovek(srv, i == 0, Look.random(new java.util.Random(50 + i), i == 0), 68 + i * 5);
+            s.setAutoJobs(true);
+            sklad(s, Items.BREAD, 2000);
+            CivilizationService.rescan(srv.overworld(), s);
+            WorkService.second(srv.overworld(), s, 1000, srv.overworld().getGameTime());
+            int ill = 0;
+            for (Citizen c : CivilizationService.state(srv).citizensOf(s)) if (c.job() == Job.NONE && !c.child() && !c.elder() && c.partner == null && ill < 2) {
+                c.sick = 4;
+                ill++;
+            }
+            CivilizationService.rescan(srv.overworld(), s);
+        });
+        bodies();
+        waitTicks(300);
+        inside("capital_school", CivContent.TEACHER_DESK.get(), "skola", "Vyučovanie v škole");
+        server(srv -> {
+            Settlement s = osada(srv);
+            Vec3 bed = Vec3.atCenterOf(s.careBeds.getFirst()), mid = Vec3.atCenterOf(Blueprint.get("capital_infirmary").box(stavba(srv, "capital_infirmary").origin(), Direction.EAST).getCenter());
+            Vec3 to = new Vec3(mid.x - bed.x, 0, mid.z - bed.z).normalize().scale(4);
+            lookNow(srv, bed.add(to).add(0, 1.8, 0), bed);
+        });
+        waitTicks(40);
+        shot("vnutri/osetrovna", "Ošetrovňa", "world", null, null);
+        server(srv -> {
+            for (Citizen c : CivilizationService.state(srv).citizensOf(osada(srv))) if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof sk.realms.civilization.world.CitizenEntity e) {
+                if (e.sitting()) lookNow(srv, e.position().add(Vec3.directionFromRotation(0, e.getYRot()).scale(3.4)).add(1.4, 1.7, 1.2), e.position().add(0, 0.6, 0));
+            }
+        });
+        waitTicks(40);
+        shot("svet/lavicka", "Senior na lavičke", "world", null, null);
+        server(srv -> {
+            Settlement s = osada(srv);
+            List<Citizen> pair = CivilizationService.state(srv).citizensOf(s).stream().filter(c -> c.partner == null && !c.child() && !c.elder() && c.sick == 0).limit(2).toList();
+            People.marry(pair.get(0), pair.get(1));
+            FamilyService.devGather(srv.overworld(), s, LifeEvent.Kind.WEDDING, pair);
+        });
+        bodies();
+        waitTicks(200);
+        server(srv -> {
+            BlockPos at = osada(srv).gatherings.getFirst().at;
+            lookNow(srv, Vec3.atCenterOf(at).add(3, 2.6, 6.5), Vec3.atCenterOf(at).add(0, .4, 0));
+        });
+        waitTicks(40);
+        shot("svet/svadba", "Svadba na námestí", "world", null, null);
+        server(srv -> {
+            Settlement s = osada(srv);
+            s.gatherings.clear();
+            FamilyService.devGather(srv.overworld(), s, LifeEvent.Kind.DEATH, CivilizationService.state(srv).citizensOf(s).stream().filter(c -> c.partner != null).limit(4).toList());
+        });
+        bodies();
+        waitTicks(200);
+        server(srv -> {
+            Vec3 at = Vec3.atCenterOf(osada(srv).gatherings.getFirst().at);
+            lookNow(srv, at.add(6.5, 3, 2.5), at.add(-2, .6, 0));
+        });
+        waitTicks(40);
+        shot("svet/pohreb", "Rozlúčka na cintoríne", "world", null, null);
+        server(srv -> { Vec3 c = Vec3.atCenterOf(new BlockPos(-22, -60, 28)); lookNow(srv, c.add(5, 5, 7), c.add(-4, 0, -2)); });
+        waitTicks(40);
+        shot("svet/cintorin", "Cintorín", "world", null, null);
+        look(new Vec3(4, -18, 58), new Vec3(1, -60, 10));
+        waitTicks(60);
+        shot("svet/rodiny_mesto", "Mesto so školou, ošetrovňou a cintorínom", "world", null, null);
+
+        server(srv -> {
+            Settlement s = osada(srv);
+            s.gatherings.clear();
+            for (int day = 1; day <= 14; day++) CivilizationService.runDay(srv.overworld(), s, day);
+            s.record(new LifeEvent(9, LifeEvent.Kind.DEATH, "Štefan Hudák", "", 83));
+            s.record(new LifeEvent(12, LifeEvent.Kind.DEATH, "Mária Hudáková", "", 79));
+        });
+        command("gamemode creative @a");
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        guiShot("c4_prehlad", "Radnica: spokojnosť a udalosti");
+        tab(CivScreen.Tab.EVENTS);
+        guiShot("c4_udalosti", "Udalosti osady");
+        client("rodič", mc -> ((CivScreen) mc.screen).showParent());
+        tab(CivScreen.Tab.CITIZENS);
+        guiShot("c4_obyvatel", "Obyvateľ: spokojnosť a zdravie");
+        tab(CivScreen.Tab.FAMILY);
+        guiShot("c4_rodina", "Rodina a dôvody spokojnosti");
+        client("dieťa", mc -> ((CivScreen) mc.screen).showChild());
+        tab(CivScreen.Tab.CITIZENS);
+        guiShot("c4_dieta", "Dieťa v zozname obyvateľov");
+        tab(CivScreen.Tab.WORK);
+        showWork(Blueprint.Kind.SCHOOL, -1);
+        guiShot("c4_skola", "Pracovisko škola");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.INFIRMARY, 0);
+        guiShot("c4_katalog", "Katalóg s novými budovami");
+        close();
+        desk("capital_cemetery", CivContent.MEMORIAL_STONE.get(), Place.MEMORIAL);
+        guiShot("c4_pamatna_stena", "Pamätná stena");
+        close();
+    }
+
     // ---------------------------------------------------------------- práca a jedlo (C3)
 
     private static Zone pozemok(MinecraftServer srv, String plan, ZoneUse use, int x0, int z0, int x1, int z1) {
@@ -506,7 +753,7 @@ public final class ReviewCapture {
             CivilizationService.found(player(srv), hall, 48);
             Settlement s = osada(srv);
             s.setFocus(Focus.TRADE);
-            for (int i = 0; i < 22; i++) CivilizationService.devAddCitizen(srv, s, i % CivilizationService.SKINS, Role.SETTLER);
+            for (int i = 0; i < 22; i++) CivilizationService.devAddCitizen(srv, s, i, Role.SETTLER);
             for (Material m : Material.values()) sklad(s, m.item(), 20_000);
         });
         String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern", "trade_brewery", "trade_forester", "trade_large_house"};

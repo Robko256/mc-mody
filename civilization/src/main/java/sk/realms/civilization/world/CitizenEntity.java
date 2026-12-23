@@ -55,6 +55,9 @@ import sk.realms.civilization.core.Site;
  */
 public class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
+    private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
     static final int HOME_TIMEOUT = 20 * 40;
 
@@ -68,13 +71,14 @@ public class CitizenEntity extends PathfinderMob {
     }
 
     public static AttributeSupplier.Builder attributes() {
-        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 48.0);
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 20.0).add(Attributes.MOVEMENT_SPEED, 0.5).add(Attributes.FOLLOW_RANGE, 48.0).add(Attributes.SCALE, 1.0);
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(SKIN, 0);
+        builder.define(LOOKS, 1 << 5);
     }
 
     @Override
@@ -94,10 +98,38 @@ public class CitizenEntity extends PathfinderMob {
     public void bind(Citizen citizen, Settlement settlement) {
         this.citizenId = citizen.id();
         this.settlementId = settlement.id();
-        this.entityData.set(SKIN, citizen.skin());
-        setCustomName(Component.literal(citizen.fullName()));
+        refresh(citizen);
         setCustomNameVisible(false);
         setHomeTo(settlement.center(), settlement.radius());
+    }
+
+    /** Zosúladí vzhľad so záznamom: meno po sobáši, práca, vek a vzrast. */
+    public void refresh(Citizen c) {
+        entityData.set(SKIN, c.skin());
+        int stage = c.child() ? 0 : c.years < 45 ? 1 : c.years < 62 ? 2 : 3;
+        entityData.set(LOOKS, c.job().ordinal() | stage << 5 | (sitting() ? SITTING : 0));
+        if (getCustomName() == null || !getCustomName().getString().equals(c.fullName())) setCustomName(Component.literal(c.fullName()));
+        // Výška sa u dospelých mierne líši, deti rastú do šestnástich.
+        double adult = 0.95 + Math.floorMod(c.id().hashCode(), 9) * 0.01 + (c.female() ? -0.02 : 0.02);
+        double size = c.years >= Citizen.ADULT ? adult : 0.42 + (adult - 0.42) * c.years / Citizen.ADULT;
+        var attribute = getAttribute(Attributes.SCALE);
+        if (attribute != null && Math.abs(attribute.getBaseValue() - size) > 0.001) {
+            attribute.setBaseValue(size);
+            refreshDimensions();
+        }
+    }
+
+    public int job() { return entityData.get(LOOKS) & 31; }
+    /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
+    public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
+    public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
+    void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
+
+    /** Noc alebo choroba: ostáva v posteli. */
+    boolean resting() {
+        if (level().isDarkOutside()) return true;
+        Citizen c = citizen();
+        return c != null && c.sick > 0 && c.bed() != null;
     }
 
     public UUID citizenId() { return citizenId; }
@@ -203,7 +235,7 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide() && isSleeping() && level().isBrightOutside()) stopSleeping();
+        if (!level().isClientSide() && isSleeping() && level().isBrightOutside() && !(tickCount % 20 != 0 || resting())) stopSleeping();
     }
 
     /** Domov na noc: dôjde k vlastnej posteli a ľahne si. Ak sa tam dlho nevie dostať, presunie sa k nej bezpečne. */
@@ -219,23 +251,24 @@ public class CitizenEntity extends PathfinderMob {
 
         private BlockPos homeBed() {
             Citizen c = mob.citizen();
-            if (c == null || c.home() == null) return null;
-            BlockState state = mob.level().getBlockState(c.home());
+            BlockPos at = c == null ? null : c.bed();
+            if (at == null) return null;
+            BlockState state = mob.level().getBlockState(at);
             if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD) return null;
-            if (state.getValue(BedBlock.OCCUPIED) && !c.home().equals(mob.getSleepingPos().orElse(null))) return null;
-            return c.home();
+            if (state.getValue(BedBlock.OCCUPIED) && !at.equals(mob.getSleepingPos().orElse(null))) return null;
+            return at;
         }
 
         @Override
         public boolean canUse() {
-            if (!mob.level().isDarkOutside() || mob.isSleeping()) return false;
+            if (mob.isSleeping() || !mob.resting()) return false;
             bed = homeBed();
             return bed != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return mob.level().isDarkOutside() && bed != null && !mob.isSleeping();
+            return mob.resting() && bed != null && !mob.isSleeping();
         }
 
         @Override
@@ -438,7 +471,9 @@ public class CitizenEntity extends PathfinderMob {
             if (s == null) return false;
             int clock = WorkService.clock(level);
             BlockPos now = CivilizationService.placeFor(state, s, c, false, clock);
-            if (now != null && (!now.equals(post) || stood == null)) stood = stand(level, now);
+            Settlement.Gathering g = s.gatherings.peekFirst();
+            int seat = g != null && g.at.equals(now) ? g.people.indexOf(c.id()) : -1;
+            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : around(level, now, seat);
             post = now;
             target = now == null ? null : stood;
             if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
@@ -459,6 +494,19 @@ public class CitizenEntity extends PathfinderMob {
             return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
         }
 
+        /** Zhromaždenie: prví dvaja stoja v strede, ostatní v kruhu okolo nich, každý na svojom mieste. */
+        private BlockPos around(ServerLevel level, BlockPos at, int seat) {
+            List<BlockPos> free = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -1, -4), at.offset(4, 1, 4))) {
+                double d = p.distSqr(at);
+                if (d > 18 || seat >= 2 && d < 4 || (p.getX() + p.getZ() & 1) != 0 && seat >= 2) continue;
+                if (level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                        && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) free.add(p.immutable());
+            }
+            free.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(at)));
+            return free.isEmpty() ? at : free.get(Math.min(seat < 2 ? seat : seat - 2, free.size() - 1));
+        }
+
         @Override
         public boolean canUse() { return mob.tickCount % 10 == mob.getId() % 10 && find(); }
 
@@ -471,10 +519,29 @@ public class CitizenEntity extends PathfinderMob {
         @Override
         public void start() { stuck = 0; }
 
+        /** Lavička: dosadne si a pozerá smerom, ktorým je otočená. */
+        private boolean bench() {
+            BlockState b = mob.level().getBlockState(post);
+            if (!b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
+            if (mob.sitting()) return true;
+            if (mob.blockPosition().distSqr(post) > 5) return false;
+            mob.getNavigation().stop();
+            mob.sit(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+            float yaw = b.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).toYRot();
+            mob.snapTo(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5, yaw, 0);
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+            mob.hold(ItemStack.EMPTY);
+            return true;
+        }
+
         @Override
         public void tick() {
             if (target == null) return;
             ticks++;
+            if (bench()) return;
+            mob.sit(false);
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
             if (d < 9) {
                 stuck = 0;
@@ -500,6 +567,8 @@ public class CitizenEntity extends PathfinderMob {
                 case FARM -> net.minecraft.world.item.Items.IRON_HOE;
                 case FORESTER -> net.minecraft.world.item.Items.IRON_AXE;
                 case KITCHEN -> net.minecraft.world.item.Items.BOWL;
+                case SCHOOL -> net.minecraft.world.item.Items.BOOK;
+                case INFIRMARY -> net.minecraft.world.item.Items.HONEY_BOTTLE;
                 default -> sk.realms.civilization.content.CivContent.BEER.get();
             }));
             long last = work.workplace().worked;
@@ -514,6 +583,7 @@ public class CitizenEntity extends PathfinderMob {
         @Override
         public void stop() {
             target = null;
+            mob.sit(false);
             mob.getNavigation().stop();
             mob.hold(ItemStack.EMPTY);
         }

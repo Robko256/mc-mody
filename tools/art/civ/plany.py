@@ -17,12 +17,15 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
          "warehouse": ("craftsmanship/storage/{a}warehouse2", "warehouse"), "town_hall": ("fundamentals/{a}townhall5", "town_hall"),
          # C3: práca a jedlo
          "forester": ("fundamentals/{a}lumberjack3", "sawhorse"), "farm": ("agriculture/horticulture/{a}farmer3", "granary"), "kitchen": ("fundamentals/{a}cook3", "stove"),
-         "tavern": ("fundamentals/tavern2", "tap"), "brewery": ("craftsmanship/luxury/alchemist3", "brew_vat")}
+         "tavern": ("fundamentals/tavern2", "tap"), "brewery": ("craftsmanship/luxury/alchemist3", "brew_vat"),
+         # C4: ľudia a rodiny
+         "school": ("education/school3", "teacher_desk"), "infirmary": ("fundamentals/hospital3", "medicine_cabinet"), "cemetery": ("mystic/graveyard3", "memorial_stone")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
          "nether_wart_block": "hay_block[axis=y]", "soul_sand": "coarse_dirt", "brewing_stand": "flower_pot", "carved_pumpkin": "hay_block[axis=y]"}
-CHANGED = {("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
+CHANGED = {("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
+           ("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
 LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
 kit = zm.kit

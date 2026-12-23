@@ -1,10 +1,18 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-23 – Civilization C4: ľudia a rodiny (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/19](../civilization/19-milnik-c4-ludia-a-rodiny.md).
+**Zmeny:** vek, páry, deti, škola, choroby, nálada, svadby, pohreby, úmrtia; budovy škola, ošetrovňa a cintorín v 7 štýloch (91 plánov); nové postavy z vrstiev (`tools/art/civ/postavy.py`); obrazovky Rodina, Udalosti, Zosnulí.
+**Testy:** JUnit (vrátane simulácie 80 rokov na 12 seedoch) a GameTesty bez chýb, 41 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie.
+**Pozor:** `palac.py` pridal tvary na koniec stavebnej sady Economy (1 714), staré čísla ostali.
+**Ďalší krok:** C5 remeslá, kuriéri a priority (docs/civilization/13).
+
 ## 2026-12-23 – Governance G4: korupcia, lobing a vyšetrovanie (vetva `claude/project-thread-kqzkr6`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/07](../governance/07-milnik-g4-korupcia.md).
 **Zmeny:** `core/Graft`, `core/Deal`, zákony WATCH a LOBBY, okno `ShadowScreen`, blok Spisová skriňa; v Economy `Skin.SHADOW` a správy `state_rumour`, `state_charged`, `state_guilty`.
 **Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G5 (susedné štáty, zmluvy, organizácie, štátne firmy).
+
 
 ## 2026-12-23 – Civilization: infraštruktúra osady (vetva `claude/project-thread-xzdv5o`, PR 33)
 **Stav:** hotové, zlúčiť po zelenom CI (podľa pokynu zakladateľa z 23. 12. sa na schválenie nečaká). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md), časť Infraštruktúra.

@@ -32,6 +32,14 @@ public final class Names {
         return female ? feminine(base) : base;
     }
 
+    /** Priezvisko rodiny v tvare podľa pohlavia, nech je zapísané akokoľvek. */
+    public static String family(String surname, boolean female) {
+        String base = surname;
+        for (String s : SURNAMES) if (feminine(s).equals(surname)) base = s;
+        if (!female) return base;
+        return base.endsWith("ová") || base.endsWith("á") ? base : feminine(base);
+    }
+
     /** Kováč → Kováčová, Malý → Malá, Lipa → Lipová, Strnisko → Strnisková. */
     public static String feminine(String surname) {
         if (surname.endsWith("ý")) return surname.substring(0, surname.length() - 1) + "á";

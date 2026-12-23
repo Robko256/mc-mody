@@ -43,7 +43,7 @@ import sk.realms.civilization.core.Material;
  */
 public final class Blueprint {
     public enum Kind {
-        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE, TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3);
+        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE, TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY;
 
         private final Job job;
         private final int seats;
@@ -69,6 +69,8 @@ public final class Blueprint {
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "realms_civilization.building." + key(); }
+        /** Žiaci na jedného učiteľa, pacienti na jedného liečiteľa. */
+        public int care() { return this == SCHOOL ? 14 : this == INFIRMARY ? 6 : 0; }
         public boolean home() { return this == HOUSE || this == LARGE_HOUSE; }
     }
 

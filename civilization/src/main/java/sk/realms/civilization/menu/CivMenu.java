@@ -45,6 +45,7 @@ import sk.realms.civilization.core.Focus;
 import sk.realms.civilization.core.FoodStore;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Material;
+import sk.realms.civilization.core.LifeEvent;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Problem;
 import sk.realms.civilization.core.Settlement;
@@ -145,6 +146,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             case JOB -> {
                 Citizen c = state.citizen(a.target());
                 if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length) yield false;
+                if (c.child()) yield refuse("realms_civilization.job.child");
                 if (!WorkService.choose(state, s, c, Job.values()[a.amount()])) yield refuse("realms_civilization.job.no_place");
                 yield true;
             }
@@ -358,7 +360,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         long day = CivilizationService.day(server);
         int per = CivilizationConfig.nutritionPerDay();
         long food = s.warehouses().isEmpty() ? 0 : CivilizationService.food(s);
-        long daysTenths = FoodStore.daysTenths(food, citizens.size(), per);
+        long daysTenths = FoodStore.daysTenths(food, (int) CivilizationService.need(citizens, per), 1);
         int homeless = (int) citizens.stream().filter(c -> c.home() == null).count();
         int hungry = (int) citizens.stream().filter(Citizen::hungry).count();
         int used = s.stock().slotsUsed(), total = CivilizationService.capacity(s);
@@ -383,7 +385,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             Site home = c.homeSite == null ? null : state.site(c.homeSite);
             lines.add(new CivSnapshot.CitizenLine(c.id(), c.fullName(), c.age(level.getGameTime()), c.female(), c.role().ordinal(), c.job().ordinal(),
                     c.home() == null ? "" : home == null ? "own" : Blueprint.get(home.plan()).kind().key(), home == null ? CivSnapshot.NONE : home.id(),
-                    c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site, c.work() == null ? CivSnapshot.NONE : c.work(), c.chosen(), c.skill(c.job())));
+                    c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site, c.work() == null ? CivSnapshot.NONE : c.work(), c.chosen(), c.skill(c.job()),
+                    new CivSnapshot.Life(c.partner == null ? CivSnapshot.NONE : c.partner, List.copyOf(c.parents), c.mood, c.health, c.sick, c.schooling, c.why.stream().flatMap(m -> java.util.stream.Stream.of(m.reason().ordinal(), m.value())).toList())));
         }
         List<CivSnapshot.StockLine> stock = new ArrayList<>();
         for (Stock.Line l : s.stock().lines()) if (stock.size() < CivSnapshot.MAX_STOCK) stock.add(new CivSnapshot.StockLine(l.item(), l.count()));
@@ -417,6 +420,9 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             for (Zone z : w.zones) zones.add(new CivSnapshot.ZoneLine(z.id, x.id(), z.use.ordinal(), z.x0, z.z0, z.x1, z.z1, z.percent(CivilizationConfig.growthSpeed()), z.working,
                     z.use.forest() ? z.trees.size() : z.cells, z.blocked == null ? -1 : z.blocked.ordinal()));
         }
+        int sick = (int) citizens.stream().filter(c -> c.sick > 0).count(), gloomy = (int) citizens.stream().filter(c -> c.gloom >= 2 && c.role() != Role.FOUNDER).count();
+        if (gloomy > 0) problems.add(new CivSnapshot.ProblemLine(Problem.GLOOMY.ordinal(), gloomy));
+        if (sick > 0 && own.stream().noneMatch(x -> x.working() && x.kind() == Blueprint.Kind.INFIRMARY)) problems.add(new CivSnapshot.ProblemLine(Problem.SICK.ordinal(), sick));
         if (idle > 0) problems.add(new CivSnapshot.ProblemLine(Problem.IDLE_WORK.ordinal(), idle));
         int leaving = (int) citizens.stream().filter(c -> c.hungryDays() >= 2 && c.role() != Role.FOUNDER).count();
         if (leaving > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.LEAVING.ordinal(), leaving));
@@ -434,10 +440,12 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         for (Fitting f : s.fittings()) if (f.kind == Fitting.Kind.LAMP && f.done) lamps.add(cell(s, f.pos));
         for (Infra i : Infra.values()) parts.add(InfraService.percent(s, i));
         CivSnapshot.Streets streets = new CivSnapshot.Streets(s.infra(), InfraService.lit(sp.level().getServer().overworld(), s), s.fittings().stream().anyMatch(f -> f.waiting), parts, lamps);
+        List<CivSnapshot.EventLine> events = new ArrayList<>();
+        for (LifeEvent e : s.events()) events.addFirst(new CivSnapshot.EventLine(e.day(), e.kind().ordinal(), e.who(), e.other(), e.years()));
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events);
     }
 
     /** Miesto v území osady ako jedno číslo: stĺpec × strana územia + riadok. */

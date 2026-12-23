@@ -108,7 +108,7 @@ public final class BuildSite {
     private static void hireFirstCrew(ServerPlayer player, CivilizationState state, Settlement s) {
         List<Citizen> citizens = state.citizensOf(s);
         if (citizens.stream().anyMatch(c -> c.job() == Job.BUILDER)) return;
-        List<Citizen> crew = citizens.stream().filter(c -> c.job() == Job.NONE).limit(2).toList();
+        List<Citizen> crew = citizens.stream().filter(c -> c.job() == Job.NONE && c.worker()).limit(2).toList();
         crew.forEach(c -> c.setJob(Job.BUILDER));
         if (!crew.isEmpty()) {
             player.sendSystemMessage(Component.translatable("realms_civilization.build.hired", String.join(", ", crew.stream().map(Citizen::fullName).toList())));
