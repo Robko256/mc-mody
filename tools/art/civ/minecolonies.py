@@ -13,6 +13,7 @@ import proto
 ROOT = Path(os.environ.get("MC_BLUEPRINTS", "/tmp/mc-dl/repo/src/main/resources/blueprints/minecolonies"))
 VENUES.clear()
 ALL_CARRIERS = list(proto.CARRIERS)
+GROUND = "auto"            # auto = odhad terénu z vrstiev zeme, lower = o blok nižšie, zero = spodok plánu
 
 
 def nbt(path):
@@ -177,6 +178,11 @@ def build(path):
         if b and "corner1" in b:
             for tag in b.get("posTagMap", []):
                 if any(n.get("tagName") == "groundlevel" for n in tag.get("tagNameList", [])): ground = tag["tagPos"]["y"] - b["corner1"]["y"]
+    if not ground and GROUND != "zero":                        # plán bez značky terénu: stavba stojí na vlastnom kuse zeme, zapustíme ju
+        earth = ("minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:podzol", "structurize:blocksolidsubstitution", "minecraft:dirt_path")
+        for y in range(min(sy, 12)):
+            if sum(d["palette"][ids[y * sz * sx + i]]["Name"] in earth for i in range(sx * sz)) >= sx * sz * .2: ground = y + 1
+        if GROUND == "lower": ground = max(0, ground - 1)
     ox, oz, used = sx // 2, sz // 2, set()
     for y in range(sy):
         for z in range(sz):

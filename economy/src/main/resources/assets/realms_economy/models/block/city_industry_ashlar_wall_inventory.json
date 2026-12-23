@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "realms_economy:block/city/industry_kvadre"
+  }
+}

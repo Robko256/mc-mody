@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "realms_economy:block/city/finance_kvadre",
+    "side": "realms_economy:block/city/finance_kvadre",
+    "top": "realms_economy:block/city/finance_kvadre"
+  }
+}

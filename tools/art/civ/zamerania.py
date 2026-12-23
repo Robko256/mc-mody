@@ -28,38 +28,43 @@ Z = {
                     pack="medievaloak", alt=True, extra=(("medievaloak/craftsmanship/metallurgy/smeltery5", "Huta"), ("medievaloak/craftsmanship/metallurgy/mechanic5", "Strojáreň"), ("medievaloak/craftsmanship/masonry/stonesmeltery5", "Kamenárska pec"))),
 }
 
-# zástupné bloky hry pre nové bloky REALMS
-ROOF, STONE, SHUTTER, DOOR, PLASTER = "crimson", "end_stone_brick", "cherry_trapdoor", "cherry_door", "pink_concrete"
-FRAME = {"pr": "white_concrete", "prl": "orange_concrete", "prd": "magenta_concrete", "prld": "light_blue_concrete", "p": "yellow_concrete", "r": "lime_concrete"}
+# bloky miest v mode (economy/content/CityContent, generuje bloky_mod.py)
+TID = {"financne": "finance", "univerzitne": "university", "namorne": "harbor", "obchodne": "trade", "remeselne": "craft", "vyrobne": "industry"}
+FRAME = {"pr": "frame", "prl": "frame_brace", "prd": "frame_brace_alt", "prld": "frame_cross", "p": "frame_posts", "r": "frame_rails"}
 STONY = ("mossy_stone_brick", "stone_brick", "tuff_brick", "mud_brick", "mossy_cobblestone", "cobblestone", "polished_andesite", "andesite", "smooth_stone", "stone", "brick", "cracked_stone_brick",
          "polished_tuff", "tuff", "cobbled_deepslate", "polished_diorite", "diorite")
 BLOCKS = (("skridla", "Škridla", "strecha: kocka, schody, polblok"), ("kvadre", "Kvádrový kameň", "sokel, múry, schody, múrik"), ("omietka", "Omietka", "hladká stena"),
           ("hrazda_pr", "Hrazdenie, rám", ""), ("hrazda_prl", "Hrazdenie, vzpera", "aj zrkadlovo"), ("hrazda_prld", "Hrazdenie, kríž", ""), ("hrazda_p", "Hrazdenie, stĺpiky", ""),
           ("hrazda_r", "Hrazdenie, priečky", ""), ("okenica", "Okenica", "s výrezom, na kovaniach"), ("dvere_hore", "Dvere so zamrežovaným okienkom", "horná polovica"), ("sklo", "Olovené sklo", "blok aj tabuľa"))
+REPORT = {}
+
+
+def city(part): return f"realms_economy:city_{THEME['tid']}_{part}"
 
 
 def themed(name, td, p):
     ns, n = name.split(":")
+    if ns == "minecolonies" and "gate" in n: return "air"              # brána a padacia mreža ostávajú otvorené
     s = mc_convert(name, td, p)
     if ns == "domum_ornamentum":
-        if n == "shingle": return ROOF + "_stairs" + props(p, ("facing", "half", "shape"))
-        if n in ("shingle_slab", "shingle_flat"): return ROOF + "_slab[type=bottom]"
-        if n in mc.FRAMES: return FRAME[mc.FRAMES[n]]
-        if n in ("panel", "fancy_trapdoors"): return SHUTTER + props(p, ("facing", "half", "open"))
-        if n.endswith("_extra") or n.endswith("bricks"): return STONE + "s" if "brick" in n or "cobble" in n else PLASTER
+        if n == "shingle": return city("tile_stairs") + props(p, ("facing", "half", "shape"))
+        if n in ("shingle_slab", "shingle_flat"): return city("tile_slab") + "[type=bottom]"
+        if n in mc.FRAMES: return city(FRAME[mc.FRAMES[n]])
+        if n in ("panel", "fancy_trapdoors"): return city("shutter") + props(p, ("facing", "half", "open"))
+        if n.endswith("_extra") or n.endswith("bricks"): return city("ashlar") if "brick" in n or "cobble" in n else city("plaster")
     if not isinstance(s, str): return s
     b, _, rest = s.partition("[")
     rest = "[" + rest if rest else ""
-    if b.endswith("_door") and b != "iron_door": return DOOR + rest
+    if b.endswith("_door") and b != "iron_door": return city("door") + rest
     w = THEME.get("woodroof")
-    if w and b in (w + "_planks", w + "_stairs", w + "_slab"): return ROOF + b[len(w):] + rest
-    if b in ("glass", "glass_pane"): return s
+    if w and b in (w + "_planks", w + "_stairs", w + "_slab"): return city("tile" + b[len(w):].replace("_planks", "")) + rest
+    if b in ("glass", "glass_pane"): return city(b) + rest
     for f in STONY:
-        if b in (f, f + "s"): return STONE + "s"
+        if b in (f, f + "s"): return city("ashlar")
         for suf in ("_stairs", "_slab", "_wall"):
-            if b == f + suf: return STONE + suf + rest
-    if b in ("pink_terracotta", "polished_granite", "granite", "red_terracotta"): return STONE + "s"
-    if b in ("calcite", "white_terracotta", "white_concrete") and ns == "minecraft": return PLASTER
+            if b == f + suf: return city("ashlar" + suf) + rest
+    if b in ("pink_terracotta", "polished_granite", "granite", "red_terracotta"): return city("ashlar")
+    if b in ("calcite", "white_terracotta", "white_concrete") and ns == "minecraft": return city("plaster")
     return s
 
 
@@ -172,19 +177,21 @@ def textures(t):
     return out
 
 
-def pack(d: Path):
-    """Zapíše textúry nových blokov do balíka náhľadu na miesto zástupných blokov."""
-    if not THEME: return
-    T = textures(THEME); td = d / "assets/minecraft/textures/block"; td.mkdir(parents=True, exist_ok=True)
-    for src, dst in (("skridla", "crimson_planks"), ("kvadre", "end_stone_bricks"), ("omietka", PLASTER), ("okenica", SHUTTER), ("dvere_hore", DOOR + "_top"), ("dvere_dole", DOOR + "_bottom"), ("sklo", "glass")):
-        T[src].save(td / f"{dst}.png")
-    for k, b in FRAME.items(): T["hrazda_" + k].save(td / f"{b}.png")
-    top = Image.new("RGBA", (16, 16), (40, 42, 48, 255)); top.save(td / "glass_pane_top.png")
-
-
 def themed_build(key, rel):
-    THEME.clear(); THEME.update(Z[key])
-    mc.build(rel + ".blueprint")
+    THEME.clear(); THEME.update(Z[key]); THEME["tid"] = TID[key]
+    import kontrola
+    best = None
+    for mode in ("auto", "lower", "zero", None):                # výšku terénu vyberie kontrola: kde sa dá z ulice dostať najďalej
+        if mode is None: mode = best[1]
+        for store in (kit.blocks, kit.boxes, kit.views, kit.dug, kit.lights, kit.entities): store.clear()
+        mc.GROUND = mode
+        mc.build(rel + ".blueprint")
+        if best and mode == best[1] and len(best) == 3: break
+        r = kontrola.audit(kit.blocks, fix=False)
+        score = (r["dostupne"], r["postele_ok"] + r["pult_ok"])
+        if not best or score > best[0]: best = (score, mode)
+        if mode == "zero": best = best + (1,)
+    REPORT.update(kontrola.audit(kit.blocks)); REPORT["teren"] = mc.GROUND
 
 
 for key, t in Z.items():

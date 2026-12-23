@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "realms_economy:block/city/university_hrazda_prl"
+ }
+}

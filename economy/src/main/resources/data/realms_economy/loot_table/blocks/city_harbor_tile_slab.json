@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "bonus_rolls": 0.0,
+   "rolls": 1.0,
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "realms_economy:city_harbor_tile_slab"
+    }
+   ]
+  }
+ ],
+ "random_sequence": "realms_economy:blocks/city_harbor_tile_slab"
+}

@@ -24,9 +24,9 @@ v["fn"]()
 for late in lib.LATE: late()
 lib.meadow()
 cells, models, dropped = proto.export(out / names[0], v["name"])
-if "zamerania" in sys.modules: sys.modules["zamerania"].pack(out / names[0] / "pack")
 solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[axis=y]", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]
 xs, ys, zs = zip(*[k for k in solid if k[1] >= 0])
 meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "height": max([max(ys)] + [b[4] / 16 for b in lib.kit.boxes])}
+if "zamerania" in sys.modules: meta["audit"] = sys.modules["zamerania"].REPORT
 (out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
 print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, zahodené", dropped, "výška", round(meta["height"]))

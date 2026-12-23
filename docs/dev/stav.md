@@ -198,3 +198,9 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 **Zmeny:** Gradle multiprojekt + `economy/` kostra, skúšobná pokladnička (`art/economy/`), 4 externé skills (Jahrome907/minecraft-agent-skills @ 24db50c, MIT), 4 projektové skills, `.mcp.json`, `.claude/settings.json`, `scripts/cloud-setup.sh`, `.github/workflows/build.yml`.
 
 **Ďalší krok:** finálne zadanie Fázy 1 → míľnik 1 (mince, účet, účtovná kniha, CB) v novej session.
+
+## 2026-12-23 (PR 27) – zamerania miest a stavebné bloky miest
+- Stav: 108 blokov `city_*` v mode (CityContent), 36 stavieb zameraní so snímkami a kontrolou; zápis docs/civilization/15. Čaká na Šimonove pripomienky k vzhľadu.
+- Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
+- Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
+- Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.

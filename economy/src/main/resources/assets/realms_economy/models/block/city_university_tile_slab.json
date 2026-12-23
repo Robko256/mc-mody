@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "realms_economy:block/city/university_skridla",
+    "side": "realms_economy:block/city/university_skridla",
+    "top": "realms_economy:block/city/university_skridla"
+  }
+}

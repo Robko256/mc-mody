@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_side",
+  "textures": {
+    "wall": "realms_economy:block/city/industry_kvadre"
+  }
+}

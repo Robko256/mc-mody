@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "realms_economy:block/city/university_kvadre"
+  }
+}
