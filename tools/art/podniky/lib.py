@@ -6,7 +6,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cb"))
 import kit
 from kit import *
 from kit import _full
+import sada
+from sada import piece, surface
 import parts
+for _b, _n in {"biz_teller": "teller", "biz_seat": "bench", "biz_shelf": "ledger_shelf", "biz_lamp": "hanging_lamp wall_lamp chandelier lantern_box", "biz_plant": "plant flower_box",
+               "biz_trim": "rope_post pedestal column", "biz_table": "writing_desk", "biz_safe": "deposit_boxes gold_bars", "biz_decor": "coins statue_scales lion", "biz_window": "window"}.items():
+    for _x in _n.split(): setattr(parts, _x, piece(_b)(getattr(parts, _x)))
 from parts import *
 
 kit.TEX.update({
@@ -24,6 +29,9 @@ kit.TEX.update({
 
 THEME = {}
 _box = Frame.box
+
+
+sada.RAW = _box
 
 
 def _themed(self, x0, y0, z0, x1, y1, z1, tex, em=0, rot=None):
@@ -118,6 +126,7 @@ def emblem(f, S, cx, cy, kind, z=16, d=3):
     f.relief(glyph(umbrella_img(q) if kind == "shield" else chart_img(q)), cx - q / 2, cy + q / 2, z + d + .8, z + d + 2, "gold_lit")
 
 
+@piece("biz_decor")
 def hang_sign(f, kind, S=20):
     """Vývesný štít na kovanom ramene; f = blok pred stenou, kolmo na ňu."""
     f.box(7, 14, 0, 9, 16, S + 6, "iron_dark")
@@ -245,6 +254,55 @@ def roof(x0, z0, x1, z1, y0, H, prof, tex=("slate_roof", "slate_roof2"), axis=No
                     if d < 1.6 or max(prof(k + 1.3), 0) >= i + min(d, 9) - .2: put(x, y0 + k, z, core)
 
 
+def sub(x0, z0, x1, z1, axis=None, pitch=1.0, over=1, base=0.0, prof=None, ends=None):
+    """Časť hladkej strechy nad stenami x0..x1 × z0..z1 (bloky vrátane). axis = smer hrebeňa sedlovej strechy, inak valbová;
+    prof(d) = výška v závislosti od vzdialenosti od steny v blokoch (inak pitch·d); over = presah odkvapu, ends = presah štítov."""
+    e = over if ends is None else ends
+    ox, oz = (e if axis == "x" else over), (e if axis == "z" else over)
+    r = (x0 - ox, z0 - oz, x1 + 1 + ox, z1 + 1 + oz)
+    p = prof or (lambda d: pitch * d)
+
+    def h(x, z):
+        if not (r[0] <= x <= r[2] and r[1] <= z <= r[3]): return None
+        dx, dz = min(x - x0, x1 + 1 - x), min(z - z0, z1 + 1 - z)
+        return base + p(dz if axis == "x" else dx if axis == "z" else min(dx, dz))
+    return r, h
+
+
+def oct_sub(cx, cz, R, prof, over=1):
+    """Osemhranná strecha veže okolo stredu bloku (cx, cz), R = polomer v blokoch; prof(d) = výška podľa vzdialenosti od okraja."""
+    def h(x, z):
+        a, b = abs(x - cx - .5), abs(z - cz - .5)
+        d = max(a, b, (a + b) * .7071)
+        return prof(R - d)
+    n = R + over
+    return (math.floor(cx + .5 - n), math.floor(cz + .5 - n), math.ceil(cx + .5 + n), math.ceil(cz + .5 + n)), lambda x, z: h(x, z) if max(abs(x - cx - .5), abs(z - cz - .5), (abs(x - cx - .5) + abs(z - cz - .5)) * .7071) <= n + .01 else None
+
+
+def smooth(y0, mat, *subs, t=.34, hole=None, under=True):
+    """Hladká strecha zložená z častí (vyššia plocha vyhráva); hole = množina stĺpcov, ktoré sa vynechajú."""
+    def h(x, z):
+        v = [q for q in (g(x, z) for _, g in subs) if q is not None]
+        return max(v) if v else None
+    reg = set()
+    for (a, b, c, d), g in subs:
+        for x in range(a, c):
+            for z in range(b, d):
+                if all(g(x + i, z + j) is not None for i in (0, 1) for j in (0, 1)) and not (hole and (x, z) in hole): reg.add((x, z))
+    surface(reg, h, y0, mat, t, under)
+    return h
+
+
+def gable_end(f, L, sub_, y0, tex, k0=0):
+    """Štítová stena pod časťou strechy `sub_`; f = ľavý dolný blok (y = y0), pri pohľade zvonka."""
+    _, h = sub_
+
+    def g(i):
+        x, z = f._pt(i * 16, 8)
+        return h((x if f.f in "sn" else x) / 16, z / 16) - .3
+    sada.gable(f, L, g, y0, tex, k0)
+
+
 def ridge(f, L, tex="iron_dark", tip=True):
     """Hrebenáč s guľami; f = začiatok, L px pozdĺž +x."""
     f.box(-2, 0, 5.5, L + 2, 3, 10.5, tex)
@@ -329,6 +387,7 @@ def barrel(x0, x1, z0, z1, y, rise, tex="glass", rib="iron_dark", every=2, s=4):
 
 
 # ---------------------------------------------------------------- otvory
+@piece("biz_window")
 def arch(f, w, h, tex, kind="open", z=(0, 16), trim=Q, key=True, d=3, warm=False, wood=DOK, rise=None, sill=0, gothic=False):
     """Oblúkový otvor w×h blokov (vrátane oblúka). kind: open / glass / door. f = ľavý dolný blok otvoru."""
     for dx in range(w):
@@ -336,6 +395,7 @@ def arch(f, w, h, tex, kind="open", z=(0, 16), trim=Q, key=True, d=3, warm=False
     W, H = w * 16, h * 16
     R = W / 2
     rise = (R * 1.5 if gothic else R) if rise is None else rise
+    if kind == "door": rise = min(rise, H - 36)            # nad priechodom musí ostať miesto na hlavu
 
     def top(x, g=0):                                      # výška oblúka v x (0..R), g = rozšírenie krivky
         x = min(x, W - x)
@@ -395,6 +455,7 @@ def arch(f, w, h, tex, kind="open", z=(0, 16), trim=Q, key=True, d=3, warm=False
             f.box(x - 1, lh * .45, -lw + 6, x + 5, lh * .45 + 2.5, -lw + 8.5, "gold")
 
 
+@piece("biz_door")
 def door(f, h=3, w=1, hood=True, tex=DOK, open=True):
     """Jednoduché drevené dvere s kamenným portálom a svetlíkom; krídlo otvorené dovnútra."""
     for dx in range(w):
@@ -422,6 +483,7 @@ def door(f, h=3, w=1, hood=True, tex=DOK, open=True):
         f.box(x - 1.4, 15, 6 - lw, x + 4.4, 17, 8 - lw, "gold")
 
 
+@piece("biz_window")
 def shopfront(f, w, h=3, awn=True, warm=True, tex=DOK):
     """Výklad w×h blokov: kazetový sokel, veľké sklo, nadsvetlík, voliteľná pruhovaná markíza."""
     for dx in range(w):
@@ -441,6 +503,7 @@ def shopfront(f, w, h=3, awn=True, warm=True, tex=DOK):
     if awn: awning(f.at(0, h - 1, 1), W, 8)
 
 
+@piece("biz_window")
 def awning(f, W, y=8, d=16, a="blue", b="white"):
     """Pruhovaná markíza s oblúčikmi; f = blok pred stenou."""
     n = max(3, round((W + 8) / 8))
@@ -453,6 +516,7 @@ def awning(f, W, y=8, d=16, a="blue", b="white"):
     f.box(-4, y + 8, 0, W + 4, y + 9.5, 2, "gold_dark")
 
 
+@piece("biz_window")
 def oriel(f, w, h, d=12, tex=Q, roof_tex="slate_roof"):
     """Arkier w×h blokov vystupujúci o d px, na konzole, so strieškou; stenu za ním otvorí."""
     for dx in range(w):
@@ -475,8 +539,10 @@ def oriel(f, w, h, d=12, tex=Q, roof_tex="slate_roof"):
 
 
 # ---------------------------------------------------------------- drobná architektúra
-def railing(f, L, tex="iron_dark", rail="gold", y=0, h=15):
-    """Kované zábradlie dlhé L px."""
+@piece("biz_trim")
+def railing(f, L, tex="iron_dark", rail="gold", y=0, h=15, z0=0):
+    """Kované zábradlie dlhé L px; z0 = posun od osi bloku."""
+    if z0: f.box(0, h - 2, 0, L, h, 2.4, rail); f.box(0, 1, .4, L, 2.4, 1.8, tex); [f.box(i * 4 + 1.4, 0, .6, i * 4 + 2.6, h - 2, 1.8, tex) for i in range(L // 4)]; return
     f.box(0, y + h - 2, 7, L, y + h, 9.4, rail)
     f.box(0, y + 1, 7.4, L, y + 2.4, 8.8, tex)
     n = max(1, round(L / 5))
@@ -486,7 +552,26 @@ def railing(f, L, tex="iron_dark", rail="gold", y=0, h=15):
         if i % 3 == 1: f.box(x - 1.4, y + 6, 7.2, x + 1.4, y + 8.6, 9.2, rail)
 
 
+class Shallow(Frame):
+    """Rámec, ktorý oreže zadnú časť kvádrov (aby vikier nevisel v podkroví)."""
+    back = -14
+
+    def box(self, x0, y0, z0, x1, y1, z1, *a): Frame.box(self, x0, y0, max(z0, self.back), x1, y1, z1, *a)
+
+
+def dormer(f, back=-14):
+    """Vikier na strmej streche; back = hĺbka za priečelím v pixeloch (menej strmá strecha potrebuje viac)."""
+    g = Shallow(f.x, f.y, f.z, f.f)
+    g.back = back
+    parts.dormer(g)
+
+
 def chimney(x, z, y0, y1, w=1, d=1, tex="bricks"):
+    cells = [(a, b) for a in range(x, x + w) for b in range(z, z + d)]
+    while any(sada.items.get((a, y0 - 1, b), ("",))[0].startswith("biz_roof") for a, b in cells): y0 -= 1      # murivo až pod strechu, inak ostane diera
+    down = y0
+    while y0 - down < 9 and not any((a, down - 1, b) in sada.items or blocks.get((a, down - 1, b), AIR) != AIR for a, b in cells): down -= 1
+    if y0 - down < 9 and all(_full(blocks.get((a, down - 1, b), AIR)) for a, b in cells): y0 = down             # komín stojí na podlahe podkrovia, nevisí v streche
     fill(x, y0, z, x + w - 1, y1, z + d - 1, tex)
     f = Frame(x, y1, z)
     f.box(-2, 8, -2, w * 16 + 2, 12, d * 16 + 2, Q)
@@ -518,36 +603,47 @@ def beams(x0, z0, x1, z1, y, axis="x", every=3, tex=DOK, h=6):
 LATE = []
 
 
-def _stair_shape(c):
-    """Schod pri stene premení na tvar, aby sa za ním dala omietnuť stena."""
-    m = re.match(r"spruce_stairs\[facing=(\w+),half=(\w+)\]", blocks[c])
-    if not m: return False
-    del blocks[c]
-    b, t = (0, 8) if m[2] == "bottom" else (8, 0)
-    f = Frame(c[0], c[1], c[2])
-    f.box(0, b, 0, 16, b + 8, 16, SPR)
-    x0, z0, x1, z1 = {"north": (0, 0, 16, 8), "south": (0, 8, 16, 16), "west": (0, 0, 8, 16), "east": (8, 0, 16, 16)}[m[1]]
-    f.box(x0, t, z0, x1, t + 8, z1, SPR)
-    return True
+def fitout(x0, z0, x1, z1, y0, y1, plaster="cream", dado=13, crown=True, sides="nswe", cells=None):
+    """Omietka, drevené obloženie a stropná lišta miestnosti (vnútorné bunky, alebo ľubovoľná množina `cells`). Robí sa až po oknách a dverách, tie vynechá."""
+    S = cells or {(x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)}
 
-
-def fitout(x0, z0, x1, z1, y0, y1, plaster="cream", dado=13, crown=True, sides="nswe"):
-    """Omietka, drevené obloženie a stropná lišta miestnosti (vnútorné bunky). Robí sa až po oknách a dverách, tie vynechá."""
     def run():
-        for k, (f, L) in {"n": (Frame(x0, y0, z0, "s"), x1 - x0 + 1), "s": (Frame(x1, y0, z1, "n"), x1 - x0 + 1), "w": (Frame(x0, y0, z1, "e"), z1 - z0 + 1), "e": (Frame(x1, y0, z0, "w"), z1 - z0 + 1)}.items():
-            if k not in sides: continue
-            for i in range(L):
+        for x, z in sorted(S):
+            for k, (dx, dz, fc) in {"n": (0, -1, "s"), "s": (0, 1, "n"), "w": (-1, 0, "e"), "e": (1, 0, "w")}.items():
+                if k not in sides or (x + dx, z + dz) in S: continue
                 for j in range(y1 - y0 + 1):
-                    if not _full(get(*f.cell(i, j, -1)) or "air_glass") or (f.cell(i, j, 0) in blocks and not _stair_shape(f.cell(i, j, 0))): continue
+                    f, c = Frame(x, y0 + j, z, fc), (x, y0 + j, z)
+                    if not _full(get(x + dx, y0 + j, z + dz) or "air_glass") or (c in blocks and "stairs" not in blocks[c]): continue
                     if j == 0 and dado:
-                        f.box(i * 16, 0, 0, i * 16 + 16, dado, 1, DOK); f.box(i * 16 + 2.5, 3, 1, i * 16 + 13.5, dado - 3, 1.6, SPR); f.box(i * 16, dado, 0, i * 16 + 16, dado + 1.5, 2, SPR)
-                        if plaster: f.box(i * 16, dado + 1.5, 0, i * 16 + 16, 16, .8, plaster)
-                    elif plaster: f.box(i * 16, j * 16, 0, i * 16 + 16, j * 16 + 16, .8, plaster)
-                    if crown and j == y1 - y0: f.box(i * 16, j * 16 + 12, 0, i * 16 + 16, j * 16 + 16, 3, SPR); f.box(i * 16, j * 16 + 11, 0, i * 16 + 16, j * 16 + 12, 2, "gold_dark")
+                        f.box(0, 0, 0, 16, dado, 1, DOK); f.box(2.5, 3, 1, 13.5, dado - 3, 1.6, SPR); f.box(0, dado, 0, 16, dado + 1.5, 2, SPR)
+                        if plaster: f.box(0, dado + 1.5, 0, 16, 16, .8, plaster)
+                    elif plaster: f.box(0, 0, 0, 16, 16, .8, plaster)
+                    if crown and j == y1 - y0: f.box(0, 12, 0, 16, 16, 3, SPR); f.box(0, 11, 0, 16, 12, 2, "gold_dark")
     LATE.append(run)
 
 
+@piece("biz_lamp")
+def ceiling_lamp(f, style, chain=0):
+    """Stropné svietidlo: lantern (lampáš), globe (mliečna guľa), ring (kruh sviečok), basket (kovaný kôš)."""
+    if style == "globe":
+        f.oct(8, 8, 3, 14.6, 16, "gold_dark"); f.oct(8, 8, .8, 11 - chain, 14.6, "gold")
+        for r, a, b in ((2.4, 10, 11), (4, 8.6, 10), (4.8, 5, 8.6), (4, 3.4, 5), (2.4, 2.4, 3.4)): f.oct(8, 8, r, a - chain, b - chain, "wax", 15)
+        f.oct(8, 8, 1, 1.4 - chain, 2.4 - chain, "gold")
+    elif style == "ring":
+        f.box(7.5, 5 - chain, 7.5, 8.5, 16, 8.5, "iron_dark"); f.oct(8, 8, 2, 14.8, 16, "iron_dark")
+        for a, b, c, d in ((0, 0, 16, 1.6), (0, 14.4, 16, 16), (0, 1.6, 1.6, 14.4), (14.4, 1.6, 16, 14.4)): f.box(a, 4 - chain, b, c, 6 - chain, d, "iron_dark")
+        f.box(1.6, 4.4 - chain, 7.4, 14.4, 5.6 - chain, 8.6, "iron_dark"); f.box(7.4, 4.4 - chain, 1.6, 8.6, 5.6 - chain, 14.4, "iron_dark")
+        for x, z in ((1, 1), (15, 1), (1, 15), (15, 15), (8, .8), (8, 15.2), (.8, 8), (15.2, 8)): f.box(x - .9, 6 - chain, z - .9, x + .9, 9 - chain, z + .9, "wax", 10); f.box(x - .5, 9 - chain, z - .5, x + .5, 10.6 - chain, z + .5, "flame", 15)
+    elif style == "basket":
+        f.oct(8, 8, 2.4, 14.8, 16, "iron_dark"); f.oct(8, 8, .8, 10 - chain, 14.8, "iron_dark"); f.oct(8, 8, 5.4, 9 - chain, 10 - chain, "iron_dark"); f.oct(8, 8, 3.6, 4 - chain, 9 - chain, "glow", 15)
+        for x, z in ((3, 6), (3, 9), (12, 6), (12, 9), (6, 3), (9, 3), (6, 12), (9, 12)): f.box(x, 2.6 - chain, z, x + 1, 9 - chain, z + 1, "iron_dark")
+        f.oct(8, 8, 4.6, 2 - chain, 3 - chain, "iron_dark")
+    else:
+        hanging_lamp.raw(f, chain)
+
+
 # ---------------------------------------------------------------- zariadenie
+@piece("biz_seat")
 def chair(f, tex="velvet"):
     f.box(3, 7, 3, 13, 9, 13, tex)
     f.box(3, 6, 3, 13, 7, 13, DOK)
@@ -558,6 +654,7 @@ def chair(f, tex="velvet"):
     f.box(3, 20, 1.8, 13, 22, 3.6, SPR)
 
 
+@piece("biz_seat")
 def armchair(f, tex="velvet"):
     f.box(1, 2, 2, 15, 8, 15, tex)
     f.box(3.5, 8, 5, 12.5, 10, 15.4, tex)
@@ -571,6 +668,12 @@ def armchair(f, tex="velvet"):
 
 def desk(f, w=2, lamp=True, seat=True):
     """Pracovný stôl s priehradkami; f = ľavý blok, stolička je za ním (z menšie)."""
+    desk_top(f, w, lamp)
+    if seat: chair(f.at(w // 2 - (1 if w % 2 == 0 else 0) if w > 1 else 0, 0, -1))
+
+
+@piece("biz_table")
+def desk_top(f, w, lamp):
     W = w * 16
     f.box(0, 13, 1, W, 15.5, 15, "wood_light")
     f.box(1, 0, 2, 11, 13, 14, DOK)
@@ -584,11 +687,19 @@ def desk(f, w=2, lamp=True, seat=True):
     f.box(W - 9, 15.5, 5, W - 3, 18, 11, "leather"); f.box(W - 8.5, 18, 5.5, W - 3.5, 20, 10.5, "red")
     f.box(W / 2 + 6, 15.5, 11, W / 2 + 8, 17.5, 13, "ink")
     if lamp: desk_lamp(f, 6, 15.5, 8)
-    if seat: chair(f.at(w // 2 - (1 if w % 2 == 0 else 0) if w > 1 else 0, 0, -1))
 
 
 def meeting(f, n, lamp=True):
     """Rokovací stôl dlhý n blokov so stoličkami z oboch strán (stoličky v radoch z = -1 a +1)."""
+    meeting_top(f, n)
+    for i in range(n):
+        chair(f.at(i, 0, -1))
+        g = f.at(i, 0, 1)
+        chair(Frame(g.x, g.y, g.z, {"s": "n", "n": "s", "e": "w", "w": "e"}[g.f]))
+
+
+@piece("biz_table")
+def meeting_top(f, n):
     W = n * 16
     f.box(-3, 13, -1, W + 3, 15.5, 17, "wood_light")
     f.box(-2, 12, 0, W + 2, 13, 16, "gold_dark")
@@ -596,12 +707,10 @@ def meeting(f, n, lamp=True):
     f.box(8, 3, 6, W - 8, 6, 10, DOK)
     for i in range(n):
         for a, b in ((0, 4), (12, 16)): f.box(i * 16 + 4, 15.5, a + .5, i * 16 + 12, 15.8, b + .5 - 1, "paper")
-        chair(f.at(i, 0, -1))
-        g = f.at(i, 0, 1)
-        chair(Frame(g.x, g.y, g.z, {"s": "n", "n": "s", "e": "w", "w": "e"}[g.f]))
     f.oct(W / 2, 8, 2.5, 15.5, 20, "blue"); f.oct(W / 2, 8, 3.5, 20, 24, "leaf"); f.box(W / 2 - 1, 24, 7, W / 2 + 1, 26, 9, "bloom_white")
 
 
+@piece("biz_table")
 def round_table(f, r=9, item="papers"):
     f.oct(8, 8, 5, 0, 1.5, DOK); f.oct(8, 8, 1.6, 1.5, 12, DOK)
     f.oct(8, 8, r, 12, 14, "wood_light"); f.oct(8, 8, r - 1, 11, 12, "gold_dark")
@@ -610,6 +719,7 @@ def round_table(f, r=9, item="papers"):
     if item == "coins": coins(f, 5, 3, 14, 4, 12)
 
 
+@piece("biz_glow")
 def fireplace(f, h=5):
     """Kozub 3 bloky široký, na stene (z = 0); f = ľavý blok, výška výmurovky h blokov."""
     f.box(2, 0, 0, 12, 26, 12, QL); f.box(36, 0, 0, 46, 26, 12, QL)
@@ -625,6 +735,7 @@ def fireplace(f, h=5):
     light(*f.cell(1, 0, 1), 13)
 
 
+@piece("biz_decor")
 def painting(f, w, h, x=0, y=0, kind="land", z=0, seed=1):
     """Obraz w×h px v zlatom ráme: krajina, loď, portrét, graf, mapa."""
     f.box(x, y, z, x + w, y + h, z + 1, "gold_dark")
@@ -666,6 +777,7 @@ def painting(f, w, h, x=0, y=0, kind="land", z=0, seed=1):
             f.box(X + a, Y + b, Z, X + a + 1.6, Y + b + 1.6, Z + 1.8, "red")
 
 
+@piece("biz_decor")
 def price_board(f, w, h, title="BURZA", seed=2):
     """Veľká tabuľa cien (tvarovaná maketa; živé čísla kreslí Kurzová tabuľa)."""
     W, H = w * 16, h * 16
@@ -691,6 +803,7 @@ def price_board(f, w, h, title="BURZA", seed=2):
         f.box(W - 9, y + (0 if not up else 1), 2.6, W - 5, y + (2 if not up else 3), 3.2, c)
 
 
+@piece("biz_shelf")
 def filing(f, w=1, h=2):
     """Kartotéka: zásuvky s mosadznými úchytmi."""
     W, H = w * 16, h * 16
@@ -702,6 +815,7 @@ def filing(f, w=1, h=2):
             f.box(x + .7, y + 1, 10, x + 7.3, y + 5, 10.8, "wood_light"); f.box(x + 2, y + 3, 10.8, x + 6, y + 4.4, 11, "paper"); f.box(x + 3.2, y + 1.6, 10.8, x + 4.8, y + 2.6, 11.5, "gold")
 
 
+@piece("biz_safe")
 def safe(f, w=2, h=2):
     """Kovaný trezor na kolese; f = ľavý blok pri stene."""
     W, H = w * 16, h * 16
@@ -715,6 +829,7 @@ def safe(f, w=2, h=2):
     f.box(1, 0, 1, 5, 2, 13, "iron"); f.box(W - 5, 0, 1, W - 1, 2, 13, "iron")
 
 
+@piece("biz_decor")
 def globe(f):
     f.oct(8, 8, 5, 0, 1.5, DOK); f.oct(8, 8, 1.4, 1.5, 8, "gold_dark")
     for k, r in enumerate((3, 5, 6.2, 6.6, 6.2, 5, 3)): f.oct(8, 8, r, 9 + k * 2, 11 + k * 2, "sea" if k % 3 else "land")
@@ -722,12 +837,14 @@ def globe(f):
     f.box(0, 7.5, 7.2, 16, 9, 8.8, "gold"); f.box(3, 13, 13, 9, 18, 14.8, "land"); f.box(9, 11, 1.2, 13, 16, 3, "land")
 
 
+@piece("biz_decor")
 def tall_clock(f):
     f.box(3, 0, 1, 13, 5, 11, DOK); f.box(4, 5, 1, 12, 26, 9, SPR); f.box(5.5, 7, 9, 10.5, 24, 9.6, "glass"); f.box(7.5, 10, 8.9, 8.5, 22, 9.2, "gold"); f.oct(8, 9, 1.8, 9, 12, "gold")
     f.box(2.5, 26, 1, 13.5, 38, 11, DOK); f.relief(circle_img(9, 0, 4.5), 3.5, 36.5, 11, 11.6, "white"); f.box(7.6, 32, 11.6, 8.4, 35, 12, "ink"); f.box(8, 31.6, 11.6, 10.4, 32.4, 12, "ink")
     f.box(1.5, 38, 0, 14.5, 40, 12, SPR); f.oct(8, 6, 1.6, 40, 44, "gold")
 
 
+@piece("biz_decor")
 def bell(f, s=1.0, frame=True):
     """Bronzový zvon; f = blok zvona."""
     for a, b, r in ((0, 3, 7.4), (3, 6, 6.2), (6, 11, 5.2), (11, 13, 3.6)): f.oct(8, 8, r * s, a * s, b * s, "gold")
@@ -737,6 +854,7 @@ def bell(f, s=1.0, frame=True):
         f.box(-3, 16, 5.5, 19, 19, 10.5, DOK)
 
 
+@piece("biz_decor")
 def ship_model(f):
     """Model lode vo vitríne na podstavci."""
     f.box(0, 0, 2, 32, 12, 14, DOK); f.box(-1, 12, 1, 33, 14, 15, SPR); f.box(3, 3, 14, 29, 9, 14.6, "gold_dark")
@@ -832,6 +950,7 @@ def vault_door(f):
     for d in (kit.anchors, kit.ghosts): d.clear()
 
 
+@piece("biz_window")
 def office_window(f, w, h, wood="iron_dark", lit=False, spandrel=True):
     """Pásové okno bez ostenia: rám, stredná priečka, farebný parapetný panel pod ním."""
     for dx in range(w):
@@ -881,6 +1000,7 @@ def podnik(kind, tier, name, size, blocks, note):
     return deco
 
 
+@piece("biz_decor")
 def banner(f, kind="coin", L=22):
     """Zástava podniku zavesená z galérie alebo stĺpa."""
     f.box(0, 0, 3, 16, 2, 5, "gold_dark")
@@ -956,6 +1076,7 @@ def fence(f, L, h=26):
         f.box(i * 5 + 2, 0, 7.4, i * 5 + 3.2, h - 2, 8.6, "iron_dark"); f.box(i * 5 + 1.6, h - 2, 7, i * 5 + 3.6, h + 1, 9, "gold")
 
 
+@piece("biz_decor")
 def fire_engine(f):
     """Ručná hasičská striekačka na voze (3 × 2 bloky), f = ľavý zadný blok; dĺžka v osi x."""
     f.box(2, 9, 5, 46, 14, 27, "red"); f.box(1, 14, 4, 47, 16, 28, "gold_dark"); f.box(4, 16, 7, 26, 26, 25, "red"); f.box(3, 26, 6, 27, 28, 26, "gold_dark"); f.box(6, 18, 25, 24, 24, 25.6, "gold")
@@ -967,6 +1088,7 @@ def fire_engine(f):
     f.box(46, 9, 14, 62, 11, 18, "wood_v"); f.box(60, 8, 8, 62, 12, 24, "wood_v")
 
 
+@piece("biz_decor")
 def buckets(f, n=3):
     """Vešiak s hasičskými vedrami a prilbami na stene."""
     f.box(0, 30, 0, n * 16, 33, 2, DOK)
@@ -976,11 +1098,13 @@ def buckets(f, n=3):
         f.oct(c, 5, 4.6, 34, 36, "gold"); f.oct(c, 5, 3.4, 36, 40, "gold_lit"); f.box(c - .6, 40, 2, c + .6, 41.4, 8, "red")
 
 
+@piece("biz_decor")
 def telescope(f):
     for a in (0, 120, 240): f.box(7.2, 0, 7.2, 8.8, 17, 8.8, "wood_v", 0, ("x" if a == 0 else "z", 18 if a != 240 else -18, (8, 17, 8)))
     f.box(6.4, 17, -4, 9.6, 20.4, 12, "gold", 0, ("x", -18, (8, 18, 8))); f.box(5.8, 16.4, 12, 10.2, 21, 17, "gold_dark", 0, ("x", -18, (8, 18, 8)))
 
 
+@piece("biz_decor")
 def anchor_statue(f):
     f.box(-4, 0, -2, 20, 5, 18, "marble_dark"); f.box(-1, 5, 1, 17, 10, 15, "marble"); f.box(6.5, 10, 6.5, 9.5, 46, 9.5, "iron"); f.box(-2, 38, 6.8, 18, 41, 9.2, "iron")
     f.relief(circle_img(12, 3.6, 6), 2, 57, 7, 9, "iron")

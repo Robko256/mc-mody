@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/iron","particle":"realms_economy:block/biz/iron"},"elements":[{"from":[6.5,0,6.5],"to":[9.5,16,9.5],"faces":{"east":{"uv":[6.5,0,9.5,16],"texture":"#t0"},"north":{"uv":[6.5,0,9.5,16],"texture":"#t0"},"south":{"uv":[6.5,0,9.5,16],"texture":"#t0"},"west":{"uv":[6.5,0,9.5,16],"texture":"#t0"}}}]}

@@ -70,7 +70,7 @@ public class CentralBlock extends Block implements EntityBlock {
         if (building.equals("cb_vault_door")) builder.add(OPEN);
     }
 
-    private static VoxelShape shape(java.math.BigInteger grid) {
+    static VoxelShape shape(java.math.BigInteger grid) {
         if (grid.signum() == 0) return Shapes.empty();
         if (grid.bitCount() == 128) return Shapes.block();
         BitSetDiscreteVoxelShape v = new BitSetDiscreteVoxelShape(4, 8, 4);

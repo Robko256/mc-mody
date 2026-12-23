@@ -1,0 +1,1 @@
+{"textures":{"t0":"realms_economy:block/biz/sand","particle":"realms_economy:block/biz/sand"},"elements":[{"from":[0,0,15],"to":[4,16,16],"faces":{"east":{"uv":[0,0,1,16],"texture":"#t0"},"north":{"uv":[12,0,16,16],"texture":"#t0"},"west":{"uv":[15,0,16,16],"texture":"#t0"}}}]}

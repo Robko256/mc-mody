@@ -2,7 +2,7 @@
 """Návrhy stavieb pre podniky hráča. Použitie: python3 tools/art/podniky/main.py <priečinok> [stavba …] (bez mien všetky, súbežne)."""
 import json, subprocess, sys, time
 from pathlib import Path
-import lib, proto, banka, poistovna, investicna
+import lib, interier, proto, banka, banka_nove, poistovna, poistovna_nove, investicna, investicna_nove
 
 out = Path(sys.argv[1])
 names = sys.argv[2:] or list(lib.VENUES)
@@ -27,7 +27,7 @@ PARTS = {"player_bank_branch": (1, "pobočka banky", "pobočky banky", "pobočie
 def functional(states):
     n = {}
     for s in states:
-        if s.startswith("realms_economy:"): n[s.split(":")[1].split("[")[0]] = n.get(s.split(":")[1].split("[")[0], 0) + 1
+        if s.startswith("realms_economy:") and ":biz_" not in s: n[s.split(":")[1].split("[")[0]] = n.get(s.split(":")[1].split("[")[0], 0) + 1
     out = []
     for k, (p, a, b, c) in PARTS.items():
         if k in n: q = n[k] // p; out.append(f"{q} {a if q == 1 else b if q < 5 else c}")
@@ -43,12 +43,20 @@ def price(s):
 
 v = lib.VENUES[names[0]]
 v["fn"]()
+interier.dense()
 for late in lib.LATE: late()
+added = interier.autolight()
+check = interier.audit(v.get("start") or (0, 1, 12))
+holes = [c for c in lib.sada.roofs if not lib.sada.items.get(c, ("",))[0].startswith("biz_roof") and (lib.kit.blocks.get(c, lib.AIR) == lib.AIR or not lib.kit._full(lib.kit.blocks[c]))]
 lib.meadow()
 cells, models, dropped = proto.export(out / names[0], v["name"])
 solid = [k for k, s in lib.kit.blocks.items() if not any(w in s for w in ("leaves", "log[", "tulip", "grass", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy"))]
 xs, ys, zs = zip(*[k for k in solid if k[1] >= 0])
-meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "price": round((sum(price(lib.kit.blocks[k]) for k in solid) + cells * 6) / 1000) * 1000, "height": max(max(ys), max(b[4] for b in lib.kit.boxes) / 16)}
+meta = {k: v[k] for k in ("id", "kind", "tier", "name", "size", "blocks", "note")} | {"count": len(solid), "shaped": cells, "price": round((sum(price(lib.kit.blocks[k]) for k in solid) + cells * 6) / 1000) * 1000, "height": max(max(ys), max((b[4] / 16 for b in lib.kit.boxes), default=0), max((c[1] + 1 for c in lib.sada.items), default=0))}
+meta["audit"] = check | {"added": added, "shapes": models}
 meta["blocks"] = functional(lib.kit.blocks.values())
 (out / names[0] / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
-print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, zahodené", dropped, "výška", round(meta["height"]), "rozsah", min(xs), max(xs), min(zs), max(zs))
+print(names[0], len(solid), "blokov,", cells, "tvarovaných,", models, "tvarov, sada", len(lib.sada.items), "blokov, zahodené", dropped, "výška", round(meta["height"]), "rozsah", min(xs), max(xs), min(zs), max(zs))
+print("  svetlá +%d, tmavé %d (min %d), nedostupné %s" % (added, check["lights"], check["minlight"], check["unreached"]))
+if holes: print("  diery v streche", sorted(holes)[:6], [lib.sada.items.get(c, ("",))[0] or lib.kit.blocks.get(c) for c in sorted(holes)[:6]], "<<<")
+for r in check["rooms"]: print("  %-28s plocha %3d voľné %3d dostupné %3d prázdny štvorec %d svetlo %d" % (r["name"], r["area"], r["free"], r["reach"], r["empty"], r["light"]), "" if r["reach"] >= r["free"] * .9 and r["empty"] < 6 and r["light"] > 7 else "  <<<")
