@@ -90,7 +90,7 @@ def poistovna3():
     outside("top", "Maják na streche", 15, 18, -36, .45, at=(0, 19, 0))
     look("in1", "Sála so zvonom", (-1.4, 4, 5), (1.6, 3, -3), 88)
     look("in2", "Mapový stôl", (3.7, 3.7, 3), (7.6, 1.8, -2), 80)
-    peek(b, "in3"); peek(d2, "in4")
+    peek(b, "in3"); peek(d2, "in4", corner=2)
 
 
 @podnik("Poisťovňa", 4, "Palác poisťovne", "35 × 25", ["2 mapové stoly", "3 zmluvné stoly", "úverový register", "značka poisťovne"], "Barokový palác s čestným dvorom. Schodisko v strednej sále, krídlo škôd, krídlo zmlúv, zasadačka nad vchodom.")

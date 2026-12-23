@@ -563,11 +563,51 @@ def dormer(f, back=-14):
     """Vikier na strmej streche; back = hĺbka za priečelím v pixeloch (menej strmá strecha potrebuje viac)."""
     g = Shallow(f.x, f.y, f.z, f.f)
     g.back = back
+    n = len(kit.boxes)
     parts.dormer(g)
+    kit.boxes[n:] = [q for b in kit.boxes[n:] for q in above_roof(b)]
+
+
+def above_roof(b, step=4):
+    """Kváder rozrezaný po `step` px, bez častí pod rovinou strechy (v podkroví by viseli)."""
+    x0, y0, z0, x1, y1, z1, *rest = b
+    if rest[2]: return [b]
+    out = {}
+    for i in range(math.floor(x0 / step), math.ceil(x1 / step)):
+        for j in range(math.floor(z0 / step), math.ceil(z1 / step)):
+            c = ((i + .5) * step, (j + .5) * step)
+            pts = [(i * step + u, j * step + v) for u in (.01, step - .01) for v in (.01, step - .01)]
+            low = None
+            for reg, at, Y, t in sada.tops:
+                if (math.floor(c[0] / 16), math.floor(c[1] / 16)) not in reg: continue
+                h = [(Y + at(x / 16, z / 16)) * 16 for x, z in pts]
+                e = min(max(h) - t * 16 + 1, min(h) - .5)
+                if low is None or e > low: low = e
+            out[i, j] = y0 if low is None else max(y0, round(low * 2) / 2)
+    res = []                                                  # rovnaké výšky spojiť do pásov
+    for along in (0, 1):
+        run = {}
+        for (i, j), y in out.items(): run.setdefault((i if along else j), {})[j if along else i] = y
+        got = []
+        for k, line in run.items():
+            a = None
+            for m in sorted(line):
+                if a is not None and line[m] == line[a[0]]: a[1] = m; continue
+                if a: got.append((k, *a, line[a[0]]))
+                a = [m, m]
+            got.append((k, *a, line[a[0]]))
+        merged = {}
+        for k, a, e, y in sorted(got):
+            q = merged.setdefault((a, e, y), [])
+            if q and q[-1][1] == k - 1: q[-1][1] = k
+            else: q.append([k, k])
+        boxes = [((p, a, q, e) if along else (a, p, e, q)) + (y,) for (a, e, y), ks in merged.items() for p, q in ks]
+        if not res or len(boxes) < len(res): res = boxes
+    return [(max(x0, i * step), y, max(z0, j * step), min(x1, (k + 1) * step), y1, min(z1, (l + 1) * step), *rest) for i, j, k, l, y in res if y < y1]
 
 
 def chimney(x, z, y0, y1, w=1, d=1, tex="bricks"):
-    cells = [(a, b) for a in range(x, x + w) for b in range(z, z + d)]
+    cells = [(-a if kit._mirror else a, b) for a in range(x, x + w) for b in range(z, z + d)]
     while any(sada.items.get((a, y0 - 1, b), ("",))[0].startswith("biz_roof") for a, b in cells): y0 -= 1      # murivo až pod strechu, inak ostane diera
     down = y0
     while y0 - down < 9 and not any((a, down - 1, b) in sada.items or blocks.get((a, down - 1, b), AIR) != AIR for a, b in cells): down -= 1

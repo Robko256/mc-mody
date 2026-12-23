@@ -1,18 +1,18 @@
 mtllib realms_economy:models/block/biz/roof.mtl
 v 0 0 0
-v 0 0 0.4545
-v 0 0.5 0
-v 0 0 0.4545
-v 1 0 0.4545
-v 1 0.5 0
-v 0 0.5 0
+v 0 0 0.3636
+v 0 0.4 0
+v 0 0 0.3636
+v 1 0 0.3636
+v 1 0.4 0
+v 0 0.4 0
 vt 0 1
-vt 0.4545 1
-vt 0 0.5
+vt 0.3636 1
+vt 0 0.6
 vt 0 1
 vt 1 1
-vt 1 0.5
-vt 0 0.5
+vt 1 0.6
+vt 0 0.6
 vn -1 0 0
 vn 0 0.6726 0.74
 usemtl e

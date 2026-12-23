@@ -75,7 +75,7 @@ def poistovna2():
     street(-9, 6, 9, 13); lamp_post(-7, 0, 11); lamp_post(7, 0, 11); tree(11, 1); tree(-12, -3); bench(Frame(-8, 0, 7), 2)
     outside("ext", "Z ulice", 21, 17, 32, .13)
     outside("ext2", "Presah a výklad", 9, 13, -22, .0, at=(0, 5, 6))
-    peek(r, "in1", "Mapový stôl a priehradka"); peek(a, "in2"); peek(b, "in3")
+    peek(r, "in1", "Mapový stôl a priehradka"); peek(a, "in2"); peek(b, "in3", corner=3)
 
 
 @podnik("Poisťovňa", 1, "Biela pobočka so zvonicou", "13 × 11", [], "Bielený dom s modrou strechou a zvonicou, ktorá zvoní pri požiari. Vedro a sekera sú vždy poruke.")
@@ -165,7 +165,7 @@ def poistovna8():
     for g in (Frame(-5, 12, 6), Frame(5, 12, -6, "n")): gable_end(g, 11, q2, 12, "spruce_planks"); gable_frame(g, q2, 12, 11, (40, 72, 104, 136), (44, 84)); window(g.at(5, 2, 0), 1, 3, hood=None)
     # vežička na hrebeni
     room(-1, -1, 1, 1, 17, 21, "stripped_dark_oak_wood"); fill(0, 17, 0, 0, 21, 0, AIR)
-    for k, (g, L) in faces(-1, -1, 1, 1, 0).items(): window(g.at(1, 19, 0), 1, 2, hood=None)
+    for k, (g, L) in faces(-1, -1, 1, 1, 0).items(): window(g.at(1, 20, 0), 1, 1, hood=None)
     q3 = sub(-1, -1, 1, 1, None, 2.6, 1); smooth(22, "wood", q3); finial(Frame(0, 26, 0), 1)
     for z, fc in ((8, "s"), (-8, "n")):                      # dračie hlavy
         f = Frame(0, 20, z, fc)

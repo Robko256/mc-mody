@@ -164,6 +164,7 @@ def _start(p):
     return tuple(p[i:] + p[:i])
 
 
+tops = []                     # plochy striech (stĺpce, výška, základ, hrúbka) na orezanie vikierov
 roofs = set()                 # všetky bunky hladkých striech, aby kontrola našla diery
 
 
@@ -177,6 +178,7 @@ def surface(region, h, y0, mat, t=.34, under=True, skirt=None):
         if (x, z) not in H: H[(x, z)] = h(x, z)
         return H[(x, z)]
     region = set(region)
+    tops.append((region, at, y0, t))
     got = {}
     def quads(x, z, a, b, w, d):
         """Časť bunky (a, b, šírka, hĺbka) ako jedna rovina alebo dva trojuholníky; None = treba ju deliť."""
@@ -419,7 +421,7 @@ def export(reg_path: Path, res: Path, spare=False):
         if p.exists(): shutil.rmtree(p)
         p.mkdir(parents=True)
     for f in (a / "blockstates").glob("biz_*.json"): f.unlink()
-    reg = {b: reg.get(b, []) for b in ROLES if b in reg or spare}
+    reg = {b: sorted(reg.get(b, [])) for b in ROLES if b in reg or spare}      # poradie nezávisí od toho, ktorá stavba sa vygenerovala prvá
     write_models(reg, a, lambda p, o: p.write_text(json.dumps(o, separators=(",", ":"))))
     used = {t.split("/")[-1] for f in (a / "models/block/biz").glob("*.json") for t in json.loads(f.read_text())["textures"].values() if "block/biz/" in t}
     td = a / "textures/block/biz"
