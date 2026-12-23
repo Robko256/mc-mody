@@ -116,6 +116,8 @@ public final class NpcRules {
     public int householdLoanBps = 8_500;
     /** Ako rýchlo domácnosti týždenne dorovnávajú úver k cieľu a presúvajú ho za bankou, v ktorej majú účet. */
     public int householdLoanStepBps = 2_000;
+    /** Koľko si domácnosti požičajú oproti počiatočnému úveru, keď banky požičiavajú (16 000 = o 60 % viac). */
+    public int householdLoanTargetBps = 16_000;
     /** Pri krachu banky prídu vkladatelia o takúto časť vkladov v nej; zvyšok prevezme iná banka. */
     public int failureHaircutBps = 3_000;
     /** Najväčší núdzový úver CB NPC banke (okrem Mestskej banky, ktorú CB zachráni vždy – systémová banka). */

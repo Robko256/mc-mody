@@ -24,7 +24,7 @@ class InstitutionSimTest {
                 AuditWorld w = new AuditWorld(seed, 30_000);
                 Player p = w.player("majitel");
                 w.run(8);
-                var r = sk.realms.economy.core.company.CompanyRules.DEFAULTS.scaled(30_000).forCity(w.ledger().householdMoney(), 1_200, 500, 200, 1_000);
+                var r = sk.realms.economy.core.company.CompanyRules.DEFAULTS.scaled(30_000).forCity(w.ledger().householdMoney(), 1_200, 500, 300, 1_000);
                 w.state.companies().setRules(r);
                 long own = switch (kind) { case "banka" -> r.minCapitalFull(); case "poistovna" -> r.minCapitalInsurer(); default -> r.minCapitalInvestment(); };
                 long fee = switch (kind) { case "banka" -> r.fullLicenseFee(); case "poistovna" -> r.insurerLicenseFee(); default -> r.investmentLicenseFee(); };
@@ -42,8 +42,10 @@ class InstitutionSimTest {
                 StringBuilder years = new StringBuilder();
                 String note = "";
                 long[] bankResult = new long[1];
+                long[] parts = new long[3];
                 w.state.events().addListener(e -> {
                     if (!e.type().equals("player_bank_week")) return;
+                    parts[0] += Long.parseLong(e.data().get("fees")); parts[1] += Long.parseLong(e.data().get("interest_earned")); parts[2] += Long.parseLong(e.data().get("interest_paid"));
                     bankResult[0] += Long.parseLong(e.data().get("fees")) + Long.parseLong(e.data().get("interest_earned")) - Long.parseLong(e.data().get("interest_paid"));
                 });
                 long last = start;
@@ -61,7 +63,7 @@ class InstitutionSimTest {
                         // výsledok banky: poplatky a úroky; rezervy za vklady klientov nie sú zisk
                         var b = w.npc.playerBanks().getFirst();
                         now = start + bankResult[0];
-                        if (y == YEARS - 1) note = String.format(", vklady %,d, úvery %,d", w.npc.allDeposits(w.ledger(), b.id()), w.npc.loans(w.ledger(), b.id()));
+                        if (y == YEARS - 1) note = String.format(", poplatky %,d, úroky prijaté %,d, vyplatené %,d (za 6 rokov), vklady %,d, úvery %,d", parts[0], parts[1], parts[2], w.npc.allDeposits(w.ledger(), b.id()), w.npc.loans(w.ledger(), b.id()));
                     }
                     years.append(String.format(" %+,d", now - last));
                     last = now;

@@ -799,7 +799,7 @@ public final class NpcEconomy {
         for (HouseholdGroup g : groups) {
             long seedLoan = (long) g.households() * rules.seedSavings[g.education().ordinal()] * rules.householdLoanBps / BPS;
             // Úver s mzdami rastie, pri poklese miezd ostáva: splácanie v zlých časoch by z mesta sťahovalo peniaze.
-            long target = Math.max(g.loanTotal(), Math.round(seedLoan * (baseWage > 0 ? baseWage : rules.baseWage) / Math.max(1, rules.baseWage)));
+            long target = Math.max(g.loanTotal(), Math.round(seedLoan * (rules.householdLoanTargetBps / (double) BPS) * (baseWage > 0 ? baseWage : rules.baseWage) / Math.max(1, rules.baseWage)));
             long money = ledger.balance(g.accountId()), net = 0;
             for (NpcBank b : banks) {
                 long have = g.loan(b.id());

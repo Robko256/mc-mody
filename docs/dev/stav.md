@@ -21,6 +21,8 @@
 
 **Šieste kolo (23.12., finančný sektor):** úvery domácností, vyššie úroky, nižšie imanie finančných firiem, frikčná nezamestnanosť 3 %, sumy v kóde cez `PriceLevel.live` (docs/economy/40 bod 8). Banka hráča ~20 % ročne, poisťovňa 25–32 %, investičná 8 % (otvorené). JUnit 192, GameTesty 62. Snímky sa nerobili (obrazovky sa nemenili).
 
+**Siedme kolo (23.12. večer):** poradie banka > investičná > poisťovňa (docs/economy/40 bod 9). Úvery domácností 160 %, viac majetku vo fondoch, poplatky fondov podľa typu, účet 30 €. Banka 45–55 tis. €/rok (27 %), investičná 6–8 tis. (17 %), poisťovňa 6–24 tis. (11–18 %). JUnit 192, GameTesty 62. `RestartTest` porovnáva nové NPC firmy podľa zostatku (náhodné čísla firiem).
+
 ## 2026-12-23 – Stavby podnikov v hre (vetva `claude/project-thread-wl2si9`, nad `claude/project-thread-jdca0i`)
 **Stav:** vzhľad schválený (14:03), herná časť hotová: výber budovy v registri firiem, stavebný plán s obrysom, samostavba, zbúranie. 28 stavieb v ponuke + hala pre burzu. Popis a predpoklady: [docs/economy/37](../economy/37-stavby-podnikov.md). PR 26 zlúčiť až po PR 23 a 25.
 **Zmeny:** `world/Venue*`, `content/VenuePlanItem`, `VenueOrder`, `client/VenueOutline`, záložka Budova v `CompanyScreen`, `TxType.CONSTRUCTION`, `LiftBlock`, stavebná sada `biz_*` a ozdoby `biz_own_*`, plány `data/realms_economy/podniky/`, generátor `tools/art/podniky/`, scéna `REVIEW_SCENE=stavby`.

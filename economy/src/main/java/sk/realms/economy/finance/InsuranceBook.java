@@ -26,7 +26,7 @@ public final class InsuranceBook {
     public static final String REINSURER = "insurer:re";
     public static final int REINSURANCE_PCT = 40;
     /** Poistiť sa dá najviac desaťnásobok peňazí poisťovne. */
-    public static final int LEVERAGE = 30;
+    public static final int LEVERAGE = 15;
     public static final int MAX_ZONES = 4;
     public static final long NPC_VALUE = 24_000;
 
@@ -439,7 +439,7 @@ public final class InsuranceBook {
 
     private void npcClients(Ctx c, String id, Insurer i) {
         double price = Math.max(0.2, relativePrice(i.terms));
-        int target = (int) Math.max(0, Math.min(MAX_CLIENTS, Math.round(100 / (price * price))));
+        int target = (int) Math.max(0, Math.min(MAX_CLIENTS, Math.round(60 / (price * price))));
         int room = (int) Math.min(MAX_CLIENTS, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / npcValue());
         int step = Math.max(3, i.clients / 10);
         i.clients = Math.max(0, i.clients + Math.max(-step, Math.min(Math.min(step, room), target - i.clients)));

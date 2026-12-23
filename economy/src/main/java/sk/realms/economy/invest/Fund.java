@@ -32,6 +32,9 @@ public final class Fund {
     public List<Long> history = new ArrayList<>();
     public Map<String, Holding> holders = new LinkedHashMap<>();
     /** Poplatky: vstupný a výstupný %, správa za herný rok, podiel z výnosu. */
+    /** Bežný ročný poplatok za správu podľa typu fondu: peňažný najmenej, akciový najviac. */
+    public static final int[] MANAGE_DEFAULT = {30, 80, 150, 200, 180};
+
     public int entryBps = 100;
     public int manageBps = 100;
     /** Nazbieraný poplatok za správu, ktorý ešte nedal celé euro. */
@@ -58,6 +61,7 @@ public final class Fund {
     public Fund(String id, String companyId, FundType type) {
         this.id = id;
         this.companyId = companyId == null ? "" : companyId;
+        this.manageBps = MANAGE_DEFAULT[type.ordinal()];
         this.type = type;
         if (type == FundType.MIXED) {
             mix = 40;

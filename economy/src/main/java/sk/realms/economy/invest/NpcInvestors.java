@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Temperament;
  */
 final class NpcInvestors {
     /** Časť majetku (peniaze + fondy), ktorú chce mať trieda vo fondoch. */
-    private static final int[] CLASS_BPS = {1_000, 3_500, 6_000};
+    private static final int[] CLASS_BPS = {2_500, 5_500, 8_000};
     /** Násobok podľa povahy: opatrný, chamtivý, verný, pohodlný. */
     private static final int[] TEMPERAMENT_BPS = {7_000, 14_000, 10_000, 8_000};
     /** Rozdelenie podľa druhu fondu (peňažný, dlhopisový, zmiešaný, akciový, realitný). */
@@ -25,7 +25,7 @@ final class NpcInvestors {
     /** O koľko výnosu (bps za 28 dní) sa líšia ponuky, aby si jedna získala zhruba 2,7× viac klientov. */
     private static final double[] SENSITIVITY = {80, 40, 160, 100};
     /** Náskok známej Mestskej investičnej v rovnakých jednotkách. */
-    private static final int[] CITY_TRUST = {60, 0, 100, 30};
+    private static final int[] CITY_TRUST = {30, 0, 50, 15};
     /** Za týždeň sa presunie najviac štvrtina rozdielu, v kríze cieľ klesne. */
     private static final int WEEKLY_STEP = 4;
     private static final int CRISIS_BPS = 7_000;

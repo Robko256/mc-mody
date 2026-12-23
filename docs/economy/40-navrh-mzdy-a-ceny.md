@@ -71,8 +71,29 @@ Zadanie zakladateľa: banka, poisťovňa a investičná spoločnosť majú zará
 
 Výsledky za herný rok (4 seedy × 6 rokov): banka hráča asi 20 % z imania (27–36 tis. € od tretieho roka, prvý rok 8 tis.), poisťovňa 25–32 % (30–45 tis. €, prvý rok okolo nuly), investičná spoločnosť 8 % (asi 2 tis. €). Dobrá pekáreň zarobí 25 tis. €. Nezamestnanosť 3–13 %, mzda 215–240 €. Akcie a fondy ostali pri potvrdených hodnotách (zdravá akcia medián +11 %, akciový fond +10, zmiešaný +5, realitný +4).
 
+## 9. Banka prvá, investície druhé, poistenie tretie (siedme kolo, 23.12. večer)
+
+Zadanie zakladateľa: banka má zarábať viac, aj na vkladoch a poplatkoch; NPC si majú brať úvery a nedržať úspory doma; poradie zisku banka, investície, poistenie. Podklad z reality: veľká banka má asi polovicu výnosov z čistého úroku a zvyšok z poplatkov, návratnosť vlastného imania okolo 17 %; správa majetku potrebuje málo imania a má návratnosť najvyššiu (JPMorgan 2025: banka spolu 17 %, správa majetku 40 %). Hodnoty zvolil Claude.
+
+- **Domácnosti si požičiavajú viac:** úvery narastú na 160 % počiatočných (`household_loan_target_bps`) a ďalej rastú s mzdou. Nové peniaze idú do obehu, mzda sa drží na 240–260 €.
+- **Domácnosti viac investujú:** vo fondoch držia 25 / 55 / 80 % majetku podľa vzdelania (predtým 10 / 35 / 60), fondom mesta dôverujú len o polovicu viac ako fondom hráča. Viac už nie: pri 40 / 70 / 90 % prestali míňať a mzda klesla na 180 € (deflácia).
+- **Poplatok za správu podľa typu fondu:** peňažný 0,3 %, dlhopisový 0,8 %, zmiešaný 1,5 %, akciový 2 %, realitný 1,8 % ročne (predtým všade 1 %).
+- **Účet vo vyváženej banke** stojí 30 € za 7 dní (predtým 15).
+- **Imanie investičnej spoločnosti** 3 % úspor domácností (predtým 2 %). **Poisťovňa** smie poistiť 15-násobok imania.
+
+Výsledky za herný rok (4 seedy × 6 rokov, od tretieho roka):
+
+| Podnik | Zisk | Z imania | Z čoho |
+|---|---|---|---|
+| Banka | 45–55 tis. € | 27 % | úroky 32 tis., poplatky 9 tis. |
+| Investičná spoločnosť | 6–8 tis. € | 17–18 % | spravuje asi 500 tis. € |
+| Poisťovňa | 6–24 tis. € | 11–18 % | kolíše podľa škôd |
+
+Akcie a fondy: zdravá akcia medián +12,9 %, akciový fond +9,4, zmiešaný +4,8, realitný +4,8, dlhopisový 3,1, peňažný 1,9. Dobrá pekáreň 26 tis. €. Nezamestnanosť 3–10 %.
+
 **Otvorené:**
-- Investičná spoločnosť zarába najmenej. Príjem má len z poplatku za správu a domácnosti držia vo fondoch hráča asi 150 tis. €; fondy mesta im konkurujú. Návrh: poplatok maklérovi z každého obchodu klientov a prednosť fondov hráča pred fondmi mesta pri dobrých výsledkoch.
+- Investičná spoločnosť je druhá výnosom z imania, ale v eurách zarobí menej ako poisťovňa. Mesto s 200 domácnosťami má vo fondoch hráča asi 500 tis. €; viac sa do fondov nezmestí bez deflácie. Väčší zisk príde s väčším mestom alebo s fondmi private equity a hedge, ktoré v simulácii nie sú.
+- NPC firmy si stále berú úver len na výplaty. Úver na rozšírenie výroby by banke pridal ďalší zdroj úrokov.
 - Mýta a náklady infraštruktúry a šablóny produktov banky ostávajú pevné (menia sa uprostred projektu ťažko).
 - Mzda v prvom roku klesne z 240 na asi 220 € a potom sa vráti.
 - Škola a univerzita nemajú budovu ani cenu; sú to len čísla mesta.
