@@ -407,3 +407,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Od začiatku má pripravenú súkromnú dimenziu s palácom a potrebnými funkčnými miestnosťami; výstavba počiatočného sídla nie je podmienkou použitia schopností.
 - Každému členovi Elity individuálne určuje prístupové zóny a oprávnenia, ktoré môže kedykoľvek zmeniť.
 - Nikto nemôže preniknúť do dimenzie bez zakladateľovho súhlasu; Supreme je jedinou výnimkou. Prítomnosť Supreme ostáva utajená. Oprávnenia musia byť vynútené na serveri, nie iba skrytím portálu.
+
+
+### 12.49 Organizácia – spoločná štruktúra, vlastné impériá a médiá (schválené C, C)
+- Elita má spoločnú organizáciu, pričom každý člen si môže budovať vlastné civilné impérium. Obmedzenie na sedem členov platí pre Elitu, nie pre celú organizáciu, jej zamestnancov a podriadené NPC.
+- Zakladateľ individuálne určuje podriadeným úroveň utajenia a prístup k informáciám. Supreme zostáva známy iba zakladateľovi.
+- Používateľ požaduje noviny a mediálny vplyv ako súčasť základného systému REALMS, nie výlučne magickú schopnosť. Noviny v hernom svete ovplyvňujú pozornosť, názory a nálady simulovaných NPC; Elita môže vlastniť alebo ovládať mediálne podniky a tým získavať ďalší civilný vplyv.
+- Mediálny systém má byť prepojený s Economy, Civilization a Governance a realizovaný deterministickými pravidlami a pripravenými textovými šablónami, bez generatívnej AI. Konkrétne vlastníctvo, distribúcia, dôveryhodnosť, dosah a účinky na fiktívnych NPC zostávajú na návrh.
