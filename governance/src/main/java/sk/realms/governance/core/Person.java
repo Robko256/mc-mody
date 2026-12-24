@@ -11,6 +11,8 @@ public final class Person {
     private static final String[] HOUSE = {"Hronec", "Lipa", "Kremeň", "Vrba", "Dubský", "Sokol", "Jasenský", "Zvonár", "Medveď", "Brezina", "Skala", "Olša", "Kováč", "Mlynár", "Rybár", "Pastier"};
     private static final String[] HOUSE_F = {"Hroncová", "Lipová", "Kremeňová", "Vrbová", "Dubská", "Sokolová", "Jasenská", "Zvonárová", "Medveďová", "Brezinová", "Skalová", "Olšová", "Kováčová", "Mlynárová", "Rybárová", "Pastierová"};
 
+    private static final String[] FAMILY = {"Hroncovci", "Lipovci", "Kremeňovci", "Vrbovci", "Dubskí", "Sokolovci", "Jasenskí", "Zvonárovci", "Medveďovci", "Brezinovci", "Skalovci", "Olšovci", "Kováčovci", "Mlynárovci", "Rybárovci", "Pastierovci"};
+
     public String name = "";
     public boolean female;
     /** Schopnosť a poctivosť. */
@@ -77,6 +79,17 @@ public final class Person {
         p.market = bell(r, 52, 24);
         p.loyalty = bell(r, 55, 18);
         p.since = day;
+        return p;
+    }
+
+    static int families() { return FAMILY.length; }
+
+    static String family(int root) { return FAMILY[root]; }
+
+    /** Člen rodu s daným priezviskom. */
+    static Person ofHouse(Random r, int root, long day) {
+        Person p = random(r, day);
+        p.name = p.name.substring(0, p.name.indexOf(' ') + 1) + (p.female ? HOUSE_F : HOUSE)[root];
         return p;
     }
 

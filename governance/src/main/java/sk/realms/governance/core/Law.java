@@ -27,7 +27,9 @@ public enum Law {
     /** Vyšetrovanie: nezávislé, pod vládou, žiadne. */
     WATCH(20, 60, 85),
     /** Lobing: voľný, s verejným registrom, zakázaný. */
-    LOBBY(75, 45, 20);
+    LOBBY(75, 45, 20),
+    /** Šľachta: žiadna, čestné tituly, výsady (bohatí platia polovičnú daň z príjmu). */
+    NOBILITY(15, 50, 85);
 
     /** Strop výdavkov strany na jednu kampaň v €, ak ho zákon určuje. */
     public static final int CAP = 500;
@@ -54,6 +56,7 @@ public enum Law {
             m.put(PRESS, 1);
             m.put(PETITION, 2);
         }
+        m.put(NOBILITY, switch (form) { case ABSOLUTE_MONARCHY, ARISTOCRACY -> 2; case CONSTITUTIONAL_MONARCHY, THEOCRACY, CHURCH_STATE, NECROCRACY -> 1; default -> 0; });
         if (form == Form.DICTATORSHIP) {
             m.put(PRESS, 2);
             m.put(PARTIES, 2);

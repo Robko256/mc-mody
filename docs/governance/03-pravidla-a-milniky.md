@@ -31,7 +31,7 @@ Zvolené: **1 kreslo na celých 20 obyvateľov**, párny počet nadol na nepárn
 | **G3** | Štyri dane, rozpočet a výdavky, účinok hospodárskeho modelu, súdne spory, pokuty a zákazy, voliteľný Political Imperator ([06](06-milnik-g3-dane-a-sud.md)) | zmena dane má merateľný dôsledok, peniaze sedia na euro |
 | **G4** | Korupcia: úplatky, predražené zákazky, tunelovanie, lobing, vyšetrovanie, médiá, rozsudky ([07](07-milnik-g4-korupcia.md)) | podvod sa dá spraviť, odhaliť aj potrestať |
 | **G5** | Susedné štáty, zmluvy, organizácie, štátne firmy, fondy a dlhopisy ([08](08-milnik-g5-svet.md)) | zmluva mení clo a dá sa vypovedať |
-| **G6** | Krízy, štrajky, prevraty, tajná služba, organizovaný zločin, šľachta a dynastie | štát môže prejsť krízou a zmenou vlády |
+| **G6** | Krízy, štrajky, prevraty, tajná služba, organizovaný zločin, šľachta a dynastie ([09](09-milnik-g6-krizy-a-moc.md)) | štát môže prejsť krízou a zmenou vlády |
 | **G7** | Provincie, dynamické hranice, politická mapa, armáda a vojna | mapa sa počas vojny mení, mier ju uzavrie |
 
 Každý míľnik má jeden náhľad so snímkami z hry a jeden PR. Teokracia a cirkevný štát sa neskôr napoja na Religion, nekrokracia na Magic.

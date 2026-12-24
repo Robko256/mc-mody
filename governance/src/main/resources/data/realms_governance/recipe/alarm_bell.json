@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["RRR","WGW","S S"],"key":{"R":"minecraft:red_terracotta","G":"minecraft:gold_ingot","S":"minecraft:stone","W":"#minecraft:planks"},"result":{"id":"realms_governance:alarm_bell"}}

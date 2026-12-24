@@ -11,7 +11,8 @@ from pathlib import Path
 from PIL import Image
 
 SECTIONS = [
-    ("svet", "Svet: susedné krajiny a majetok štátu (nové)", ["gui/krajiny", "gui/zmluva_ponuka", "gui/zmluva_plati", "gui/dar", "gui/spolok_zalozenie", "gui/spolok", "gui/majetok_akcie", "gui/majetok_fond", "gui/majetok_dlhopisy", "gui/embargo", "gui/obchod_clo", "block/globe"]),
+    ("stabilita", "Stabilita: krízy, prevraty, tajná služba, podsvetie a rody (nové)", ["gui/pokoj", "gui/strajk", "gui/prevrat", "gui/po_krize", "gui/sprisahanie", "gui/sluzba", "gui/sluzba_krajina", "gui/podsvetie", "gui/rody", "gui/rod_vlastny", "gui/rod_sobas", "gui/slachta_zakon", "block/alarm_bell"]),
+    ("svet", "Svet: susedné krajiny a majetok štátu", ["gui/krajiny", "gui/zmluva_ponuka", "gui/zmluva_plati", "gui/dar", "gui/spolok_zalozenie", "gui/spolok", "gui/majetok_akcie", "gui/majetok_fond", "gui/majetok_dlhopisy", "gui/embargo", "gui/obchod_clo", "block/globe"]),
     ("zakulisie", "Zákulisie: korupcia, lobing a vyšetrovanie", ["gui/lobing", "gui/uplatky", "gui/uplatky_kupene", "gui/zakazky", "gui/pokladnica_pre_seba", "gui/vysetrovanie", "gui/vysetrovanie_cudzie", "gui/vysetrovanie_zakon", "gui/lobing_zakon", "block/archive"]),
     ("financie", "Dane, rozpočet a súd", ["gui/pokladnica", "gui/dane", "gui/dane_pravidla", "gui/rozpocet", "gui/sud_spory", "gui/sud_zaloba", "gui/sud_caka", "gui/imperator", "block/treasury"]),
     ("politika", "Politika", ["gui/strana_nova", "gui/strany", "gui/kampan", "gui/vysledky", "gui/vysledky_hlava", "gui/vlada", "gui/zakony", "gui/zakon_vysledok", "gui/obcania", "gui/ustava_volby", "block/ballot_box"]),

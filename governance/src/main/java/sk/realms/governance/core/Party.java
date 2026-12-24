@@ -5,6 +5,8 @@ public final class Party {
     public static final int MAX_NAME = 24, MAX = 10;
 
     public int id;
+    /** Body, o ktoré stranu poškodila tajná služba; denne slabnú. */
+    public int smear;
     public String name = "";
     /** Index do {@link Flag#COLORS}. */
     public int color;

@@ -18,11 +18,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #STATE} – trónna sieň: karmínový záves so zlatými strapcami a korunou (Governance),</li>
  *   <li>{@link #COURT} – súdna sieň: zelený mramor, stĺpy a váhy (Governance),</li>
  *   <li>{@link #WORLD} – mapová sieň: modré steny s poludníkmi, glóbusy a zástavy (Governance).</li>
- *   <li>{@link #SHADOW} – nočná kancelária: tmavé obloženie, žalúzie a zelená lampa (Governance).</li>
+ *   <li>{@link #SHADOW} – nočná kancelária: tmavé obloženie, žalúzie a zelená lampa (Governance),</li>
+ *   <li>{@link #UNREST} – strážna veža za súmraku: cimburie, fakle a poplašný zvon (Governance).</li>
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -46,6 +47,7 @@ public enum Skin {
             case COURT -> 0xFFEFF0E6;
             case SHADOW -> 0xFFEFE7D3;
             case WORLD -> 0xFFF1EBD6;
+            case UNREST -> 0xFFF3E8D6;
             default -> Ui.PAGE;
         };
     }
@@ -80,6 +82,7 @@ public enum Skin {
             case COURT -> plate(g, x, y, x1, y1, 0xFF2F4F45, 0xFF14251F, Ui.BRASS_DARK, 0xFF2F4F45);
             case SHADOW -> plate(g, x, y, x1, y1, 0xFF2A2F3A, 0xFF10131A, Ui.BRASS_DARK, 0xFF2A2F3A);
             case WORLD -> plate(g, x, y, x1, y1, 0xFF1F4E5F, 0xFF0D2731, Ui.BRASS, 0xFF1F4E5F);
+            case UNREST -> plate(g, x, y, x1, y1, 0xFF6E3320, 0xFF2E140C, Ui.BRASS_DARK, 0xFF6E3320);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
     }
@@ -662,6 +665,46 @@ public enum Skin {
                     g.fill(px + 2, top - 28, px + 20, top - 25, 0xFFF1EBD6);
                 }
             }
+            case UNREST -> {
+                // Strážna veža za súmraku: kamenné múry s fakľami po stranách, hore cimburie a poplašný zvon v drevenej stolici.
+                for (int k = 0; k < 6; k++) g.fill(x - 24, top - 34 + k * 5, x1 + 24, top - 29 + k * 5, new int[]{0xFF2A2036, 0xFF46283C, 0xFF6E3338, 0xFF9A4630, 0xFFC46A33, 0xFFDD9444}[k]);
+                block(g, x - 24, top - 8, x1 + 24, y1 + 10, 0xFF57525A);
+                for (int k = 0; x - 24 + k * 22 < x1 + 24; k++) {
+                    int mx = x - 24 + k * 22, me = Math.min(mx + 13, x1 + 24);
+                    g.fill(mx, top - 19, me, top - 8, 0xFF57525A);
+                    g.fill(mx, top - 19, me, top - 17, 0xFF7D7780);
+                    g.fill(me - 1, top - 17, me, top - 8, 0xFF3A363E);
+                }
+                g.fill(x - 24, top - 8, x1 + 24, top - 7, 0xFF7D7780);
+                for (int side : new int[]{x - 24, x1}) for (int k = 0; top + k * 11 < y1 + 8; k++) {
+                    int by = top + k * 11;
+                    g.fill(side, by, side + 24, by + 1, 0xFF3A363E);
+                    g.fill(side + (k % 2 == 0 ? 8 : 16), by, side + (k % 2 == 0 ? 9 : 17), Math.min(by + 11, y1 + 10), 0xFF3A363E);
+                }
+                for (int cx : new int[]{x - 13, x1 + 13}) for (int cy : new int[]{top + 34, y1 - 60}) {
+                    // Žiara na múre, držiak a plameň.
+                    g.fill(cx - 9, cy - 18, cx + 9, cy + 6, 0x30FFB040);
+                    g.fill(cx - 6, cy - 14, cx + 6, cy + 2, 0x40FFB040);
+                    g.fill(cx - 1, cy, cx + 2, cy + 16, 0xFF5E4024);
+                    g.fill(cx - 3, cy + 5, cx + 4, cy + 7, 0xFF2B2A2E);
+                    g.fill(cx - 3, cy - 6, cx + 4, cy + 1, 0xFFD9621E);
+                    g.fill(cx - 2, cy - 10, cx + 3, cy, 0xFFF0A02E);
+                    g.fill(cx, cy - 13, cx + 1, cy - 1, 0xFFFFE08A);
+                }
+                int mx = (x + x1) / 2;
+                g.fill(mx - 24, top - 38, mx + 24, top - 34, 0xFF5E4024);
+                g.fill(mx - 24, top - 38, mx + 24, top - 37, 0xFF8B6234);
+                for (int px : new int[]{mx - 21, mx + 17}) g.fill(px, top - 34, px + 4, top - 8, 0xFF5E4024);
+                g.fill(mx - 1, top - 34, mx + 2, top - 31, Ui.BRASS_DARK);
+                int[] bell = {3, 5, 6, 6, 7, 7, 8, 8, 9, 10, 12, 13};
+                for (int k = 0; k < bell.length; k++) {
+                    int by = top - 31 + k * 3 / 2;
+                    g.fill(mx - bell[k], by, mx + bell[k] + 1, by + 2, Ui.BRASS);
+                    g.fill(mx - bell[k] + 2, by, mx - bell[k] / 3, by + 2, Ui.BRASS_LIGHT);
+                    g.fill(mx + bell[k] - 1, by, mx + bell[k] + 1, by + 2, Ui.BRASS_DARK);
+                }
+                g.fill(mx - 2, top - 13, mx + 3, top - 9, 0xFF2B2A2E);
+            }
             case SHADOW -> {
                 // Nočná kancelária: tmavé obloženie, po stranách okná so žalúziami, hore lampa so zeleným tienidlom.
                 block(g, x - 22, top - 8, x1 + 22, y1 + 10, 0xFF191D26);
@@ -760,10 +803,10 @@ public enum Skin {
                 label = 0xFFE2E6DE;
                 x0 += 4;
             }
-            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD -> {
+            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST -> {
                 int base = this == INSURANCE ? 0xFF22365C : this == HOLDING ? 0xFF1F3B2C : this == REGISTER ? 0xFF66452E
                         : this == PRESS ? 0xFF3A393D : this == INFLUENCE ? 0xFF54295C : this == FX ? 0xFF24606C : this == STATE ? 0xFF7E1F2B
-                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : this == WORLD ? 0xFF1F4E5F : 0xFF8B6234;
+                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : this == WORLD ? 0xFF1F4E5F : this == UNREST ? 0xFF8A3F22 : 0xFF8B6234;
                 int c = selected || hot ? lighten(base) : base;
                 g.fill(x0, y0, x1, bottom, Ui.BRASS_DARK);
                 g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);

@@ -121,6 +121,7 @@ public final class Diplomacy {
             }
         }
         if (closed(r, s, n.id)) m.put("embargo", -40);
+        if (relation(r, me, n.id).intel > Math.max(0, r.lastDay)) m.put("intel", 12);
         return m;
     }
 

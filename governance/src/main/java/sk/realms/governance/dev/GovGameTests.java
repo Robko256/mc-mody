@@ -34,7 +34,9 @@ import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.content.FlagBlockEntity;
 import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Agency;
 import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Crisis;
 import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Fiscal;
 import sk.realms.governance.core.Flag;
@@ -42,6 +44,8 @@ import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.Spend;
+import sk.realms.governance.core.Plot;
 import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
 import sk.realms.governance.core.Suit;
@@ -80,6 +84,8 @@ public final class GovGameTests {
         TESTS.register("gov_shadow_cheats", () -> GovGameTests::shadowCheats);
         TESTS.register("gov_world_trade", () -> GovGameTests::worldTrade);
         TESTS.register("gov_world_cheats", () -> GovGameTests::worldCheats);
+        TESTS.register("gov_power_money", () -> GovGameTests::powerMoney);
+        TESTS.register("gov_power_cheats", () -> GovGameTests::powerCheats);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -451,6 +457,73 @@ public final class GovGameTests {
         helper.succeed();
     }
 
+    /** Kríza, služba, razia a rod: peniaze sedia na euro, štrajk zastaví firmy a tajné veci nevidí cudzí hráč. */
+    static void powerMoney(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(17), "Nepokojný", Form.DICTATORSHIP));
+        owner(helper, s);
+        GovMenu menu = GovMenu.of(0, Place.BELL, s.id, null, Window.UNREST);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long day = GovService.day(server(helper));
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), 400_000, "test", null, day, 0);
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(p).id(), 60_000, "test", null, day, 0);
+        long all = ledger.checksum(), had = ledger.balance(s.account());
+        Crisis c = new Crisis();
+        c.kind = Crisis.Kind.STRIKE;
+        c.want = Crisis.Want.BUDGET;
+        c.option = 60;
+        c.strength = 80;
+        c.day = day;
+        s.crises.add(c);
+        GovView v = GovService.view(p, menu);
+        helper.assertTrue(v.crisis != null && v.crisis.stopped() == 36 && v.agency != null && v.gangs.size() == 3, "Okno nemá krízu, službu alebo podsvetie");
+        // Testovací svet ešte nemá domácnosti, preto sa peniaze nesmú pohnúť; platbu ľuďom overuje UnrestTest.
+        act(p, menu, Action.APPEASE, 0, "");
+        helper.assertTrue(c.strength == (ledger.balance(s.account()) == had ? 80 : 45) && ledger.checksum() == all, "Upokojenie ľudí nesedí");
+        act(p, menu, Action.ACCEPT, 0, "");
+        helper.assertTrue(c.status == Crisis.Status.SETTLED && s.budget(Spend.WELFARE) == 60, "Ústupok neplatí");
+        had = ledger.balance(s.account());
+        act(p, menu, Action.AGENCY, 5, "");
+        act(p, menu, Action.MISSION, Agency.Mission.PLOTS.ordinal(), "");
+        helper.assertTrue(s.agency.on && s.agency.mission == Agency.Mission.PLOTS && ledger.balance(s.account()) == had - v.agencyCost - v.costs.getFirst() && ledger.checksum() == all, "Tajná služba nesedí");
+        long mine = ledger.balance(EconomyService.account(p).id());
+        act(p, menu, Action.HOUSE, 0, "Horskí");
+        act(p, menu, Action.FEAST, 1_000, "");
+        helper.assertTrue(s.houseOf(p.getUUID()) != null && ledger.balance(EconomyService.account(p).id()) == mine - v.houseCost - 1_000 && ledger.checksum() == all, "Rod alebo hostina nesedí");
+        act(p, menu, Action.PATRON, 1, "");
+        Plot plot = new Plot();
+        plot.leader = "Tajný Vodca";
+        s.plots.add(plot);
+        String json = GovNetwork.GSON.toJson(GovService.view(p, menu)), foreign = GovNetwork.GSON.toJson(GovService.view(other, menu));
+        helper.assertTrue(!json.contains("Tajný Vodca") && !foreign.contains("\"funding\"") && !foreign.contains("patronName") && !foreign.contains("\"plots\""), "Tajné údaje odišli klientovi");
+        helper.assertTrue(GovNetwork.GSON.fromJson(json, GovView.class).gangs.getFirst().mine() && !GovNetwork.GSON.fromJson(foreign, GovView.class).gangs.getFirst().mine(), "Krytie vidí cudzí hráč");
+        ledger.transfer(TxType.NPC_SEED, s.account(), Ledger.ISSUANCE, ledger.balance(s.account()), "test", null, day, 0);
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cudzí hráč so zlými číslami nezasiahne do krízy, služby, podsvetia ani rodov. */
+    static void powerCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(18), "Ostražitý", Form.ABSOLUTE_MONARCHY));
+        GovMenu menu = GovMenu.of(0, Place.BELL, s.id, null, Window.UNREST);
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        Crisis c = new Crisis();
+        c.kind = Crisis.Kind.REVOLT;
+        c.want = Crisis.Want.POWER;
+        c.strength = 60;
+        s.crises.add(c);
+        long has = ledger.balance(s.account()), all = ledger.checksum();
+        String houses = GovNetwork.GSON.toJson(s.houses);
+        for (Action a : new Action[]{Action.ACCEPT, Action.TALK, Action.APPEASE, Action.CRUSH, Action.RALLY, Action.LAUNCH, Action.ARREST, Action.AGENCY, Action.MISSION, Action.RAID, Action.PATRON, Action.TITLE, Action.HOUSE, Action.FEAST, Action.WED, Action.HAND_OVER})
+            for (int n : new int[]{1, 0, -1, 4, 100, Integer.MAX_VALUE, Integer.MIN_VALUE}) for (String t : new String[]{"", "up", "down", "port", "nikto", "99999999999", "Rod"}) act(other, menu, a, n, t);
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && c.open() && c.strength == 60 && !s.agency.on && s.plots.isEmpty() && s.deals.isEmpty() && s.isHead(p.getUUID()) && houses.equals(GovNetwork.GSON.toJson(s.houses)), "Cudzí hráč zasiahol do moci");
+        for (Action a : new Action[]{Action.AGENCY, Action.MISSION, Action.RAID, Action.TITLE, Action.FEAST, Action.WED, Action.RALLY, Action.ARREST}) for (int n : new int[]{-1, 11, 999, Integer.MAX_VALUE, Integer.MIN_VALUE}) act(p, menu, a, n, "x");
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && !s.agency.on && s.plots.isEmpty(), "Zlé číslo zmenilo štát");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
     static void saveReload(GameTestHelper helper) {
         ServerPlayer p = player(helper, 5_000);
         Constitution c = Constitution.of(Form.MERCHANT_REPUBLIC);
@@ -535,7 +608,7 @@ public final class GovGameTests {
         long has = ledger.balance(s.account()), all = ledger.checksum();
         for (ServerPlayer who : new ServerPlayer[]{other, p}) for (Action a : new Action[]{Action.TREATY, Action.DUTY, Action.EMBARGO, Action.LEAGUE, Action.GIFT, Action.SHARES, Action.SEIZE, Action.TRUST, Action.BOND})
             for (int n : who == p ? new int[]{-1, 7, 5_000_000, Integer.MAX_VALUE, Integer.MIN_VALUE} : new int[]{0, 1, 2, 20, 50, 1_105})
-                for (String t : new String[]{"", "port", "port,TRADE", "nikto", "nikto,PACT", "port,X", "800,28", "99999999,1", ",", "a,b,c"}) act(who, menu, a, n, t);
+                for (String t : new String[]{"", "port", "port,TRADE", "nikto", "nikto,PACT", "port,X", who == p ? "9999,1" : "800,28", "99999999,1", ",", "a,b,c"}) act(who, menu, a, n, t);
         // Jediný platný pokus je dar 7 € prístavu od vládcu.
         helper.assertTrue(ledger.balance(s.account()) == has - 7 && ledger.checksum() == all && s.duties.isEmpty() && s.embargo.isEmpty() && s.motions.isEmpty() && Diplomacy.league(realm, Diplomacy.key(s)) == null
                 && realm.treaties.stream().noneMatch(t -> t.of(Diplomacy.key(s))), "Zlý vstup zmenil zahraničie: " + (ledger.balance(s.account()) - has) + " " + s.duties + s.embargo + GovNetwork.GSON.toJson(s.motions));

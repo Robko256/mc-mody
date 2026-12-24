@@ -208,6 +208,24 @@ def globe():
     return c
 
 
+BELL_HI, BELL = (232, 200, 120), [(196, 152, 66), (204, 160, 74), (186, 142, 58)]
+
+
+def bell():
+    """Poplašný zvon: kamenný podstavec, dubová stolica so strieškou, bronzový zvon so srdcom a lanom."""
+    bronze, iron, rope = plain(BELL, BELL_HI, BRASS_DARK), plain([IRON_DARK, IRON[0]]), plain([(186, 158, 108), (168, 140, 92)])
+    c = [([1, 0, 3], [15, 2, 13], plain(MARBLE, WHITE, MARBLE_LO)), ([1.8, 2, 4], [14.2, 2.8, 12], W(False))]
+    for x in (1.6, 12.4): c += [([x, 2.8, 6.9], [x + 2, 17.6, 9.1], W()), ([x + .3, 2.8, 4.6], [x + 1.7, 4.4, 11.4], W(False)), ([x + .4, 4.4, 5.6], [x + 1.6, 6.6, 10.4], W(False)), ([x - .2, 13.8, 6.7], [x + 2.2, 14.6, 9.3], iron)]
+    c += [([2, 15.6, 7.2], [14, 17.2, 8.8], W(False))]
+    # Strieška z dosiek so šindľom.
+    for i, (y, z) in enumerate(((17.4, 3.4), (18.4, 4.6), (19.4, 5.8), (20.4, 7))): c.append(([.2, y, z], [15.8, y + 1.1, 16 - z], plain(CRIMSON, CRIMSON_HI, CRIMSON_LO)))
+    c += [([.6, 16.8, 3.8], [15.4, 17.4, 12.2], W(False)), ([7.4, 21.5, 7.4], [8.6, 22.6, 8.6], B)]
+    # Zvon.
+    c += [([7.2, 14.2, 7.2], [8.8, 15.7, 8.8], iron), ([6.4, 13.2, 6.4], [9.6, 14.3, 9.6], bronze), ([5.6, 9.8, 5.6], [10.4, 13.3, 10.4], bronze), ([5, 7.8, 5], [11, 9.9, 11], bronze), ([4.3, 6.8, 4.3], [11.7, 7.9, 11.7], bronze),
+          ([5.4, 11, 5.4], [10.6, 11.5, 10.6], plain([BRASS_DARK])), ([7.5, 5.4, 7.5], [8.5, 7, 8.5], iron), ([7.8, 3.6, 7.8], [8.2, 5.4, 8.2], rope), ([7.5, 3.1, 7.5], [8.5, 3.8, 8.5], rope)]
+    return c
+
+
 def emit(name, cubes, size=128):
     rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
     for a, b, paint, *turn in cubes:
@@ -257,9 +275,10 @@ block("ballot_box", urn(), .74, 0, (["IPI", "WWW", "WRW"], {"I": "minecraft:iron
 block("treasury", vault(), .68, -1, (["GIG", "WCW", "SSS"], {"G": "minecraft:gold_ingot", "I": "minecraft:iron_ingot", "C": "minecraft:chest", "S": "minecraft:stone", "W": PLANKS}, "minecraft:gold_ingot"))
 block("archive", archive(), .66, -1.5, (["GIG", "WCW", "WCW"], {"G": "minecraft:glass_pane", "I": "minecraft:gold_ingot", "C": "minecraft:book", "W": PLANKS}, "minecraft:book"))
 block("globe", globe(), .7, -1.5, (["GIG", " M ", "WWW"], {"G": "minecraft:gold_nugget", "I": "minecraft:iron_ingot", "M": "minecraft:paper", "W": PLANKS}, "minecraft:paper"))
+block("alarm_bell", bell(), .64, -2.5, (["RRR", "WGW", "S S"], {"R": "minecraft:red_terracotta", "G": "minecraft:gold_ingot", "S": "minecraft:stone", "W": PLANKS}, "minecraft:gold_ingot"))
 block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
 craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
-write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "state_flag")]})
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "state_flag")]})
 
 SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
         "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]
