@@ -578,7 +578,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             Entity body = c.body() == null ? null : level.getEntity(c.body());
             boolean sleeping = body instanceof LivingEntity le && le.isSleeping();
             Site home = c.homeSite == null ? null : state.site(c.homeSite);
-            lines.add(new CivSnapshot.CitizenLine(c.id(), c.fullName(), c.age(level.getGameTime()), c.female(), c.role().ordinal(), c.job().ordinal(),
+            lines.add(new CivSnapshot.CitizenLine(c.id(), c.fullName(), c.age(CivilizationService.time(server)), c.female(), c.role().ordinal(), c.job().ordinal(),
                     c.home() == null ? "" : home == null ? "own" : Blueprint.get(home.plan()).kind().key(), home == null ? CivSnapshot.NONE : home.id(),
                     c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site, c.work() == null ? CivSnapshot.NONE : c.work(), c.chosen(), c.skill(c.job()),
                     new CivSnapshot.Life(c.partner == null ? CivSnapshot.NONE : c.partner, List.copyOf(c.parents), c.mood, c.health, c.sick, c.schooling, c.why.stream().flatMap(m -> java.util.stream.Stream.of(m.reason().ordinal(), m.value())).toList(),
@@ -604,7 +604,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         List<CivSnapshot.WorkLine> works = new ArrayList<>();
         List<CivSnapshot.TripLine> trips = new ArrayList<>();
         List<CivSnapshot.ZoneLine> zones = new ArrayList<>();
-        long time = level.getGameTime();
+        long time = CivilizationService.time(server);
         int idle = 0;
         for (Site x : own) {
             if (!x.working()) continue;

@@ -79,9 +79,9 @@ public final class WorkService {
 
     // ------------------------------------------------------------------ sekunda osady
 
-    public static void second(ServerLevel level, Settlement s) { second(level, s, clock(level), level.getGameTime()); }
+    public static void second(ServerLevel level, Settlement s) { second(level, s, clock(level), CivilizationService.time(level.getServer())); }
 
-    /** {@code clock} (čas dňa) a {@code time} (herný čas) sú parametre kvôli testom a simulácii bez čakania. */
+    /** {@code clock} (čas dňa) a {@code time} (čas osád) sú parametre kvôli testom a simulácii bez čakania. */
     public static void second(ServerLevel level, Settlement s, int clock, long time) {
         CivilizationState state = CivilizationService.state(level.getServer());
         List<Site> all = state.sitesOf(s.id());

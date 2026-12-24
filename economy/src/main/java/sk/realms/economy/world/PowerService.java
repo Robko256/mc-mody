@@ -112,7 +112,7 @@ public final class PowerService {
         }
         long time = server.overworld().getGameTime();
         if (time % SLOW != 0) return;
-        if (!s.magnates.planned.isEmpty() && s.magnates.due(FinanceService.ctx(server), PowerConfig.rules(), s, time % EconomyService.TICKS_PER_DAY)) dirty(server);
+        if (!s.magnates.planned.isEmpty() && s.magnates.due(FinanceService.ctx(server), PowerConfig.rules(), s, EconomyService.time(server) % EconomyService.TICKS_PER_DAY)) dirty(server);
         MagnateVisits.tick(server, s);
         if (time % (SLOW * 5) == 0) deliver(server, s);
     }
@@ -307,6 +307,7 @@ public final class PowerService {
         PressBook book = state(p.level().getServer()).press;
         Ctx c = FinanceService.ctx(p.level().getServer());
         PowerRules rules = PowerConfig.rules();
+        if (r.action() == PowerRequest.OPEN_PRESS && menu.away()) return HubService.AT_BLOCK;
         if (r.action() == PowerRequest.OPEN_PRESS) return CompanyService.owned(p, r.id()).isEmpty() ? no(Refusal.NOT_OWNER) : done(book.open(c, r.id(), menu.where()), "press_opened");
         PressBook.Paper x = book.atPress(menu.where());
         if (x == null) return no(Refusal.NOT_FOUND);

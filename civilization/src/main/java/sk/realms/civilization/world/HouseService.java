@@ -89,7 +89,7 @@ public final class HouseService {
     }
 
     static boolean transfer(MinecraftServer server, String from, String to, long sum, String memo) {
-        return sum > 0 && !from.equals(to) && ledger(server).transfer(TxType.TRANSFER, from, to, sum, "realms_civilization.tx." + memo, null, CivilizationService.day(server), server.overworld().getGameTime()).ok();
+        return sum > 0 && !from.equals(to) && ledger(server).transfer(TxType.TRANSFER, from, to, sum, "realms_civilization.tx." + memo, null, CivilizationService.day(server), CivilizationService.time(server)).ok();
     }
 
     /** Domácnosti mesta, ktoré majú z čoho minúť; prvá je najbohatšia. */
@@ -380,7 +380,7 @@ public final class HouseService {
         Map<String, Citizen> faces = new HashMap<>();
         for (int i = 0; i < House.SEATS; i++) {
             boolean female = r.nextInt(3) == 0;
-            Citizen c = new Citizen(new UUID(r.nextLong(), r.nextLong()), s.id(), Names.first(r, female), Names.surname(r, female), female, Look.random(r, female), 22 + r.nextInt(36), level.getGameTime(), Role.GUEST);
+            Citizen c = new Citizen(new UUID(r.nextLong(), r.nextLong()), s.id(), Names.first(r, female), Names.surname(r, female), female, Look.random(r, female), 22 + r.nextInt(36), CivilizationService.time(level.getServer()), Role.GUEST);
             long money = Math.min(left, wage * (30 + r.nextInt(170)) / 100);
             left -= money;
             faces.put(c.fullName(), c);
@@ -978,7 +978,7 @@ public final class HouseService {
         if (h.workers.size() >= House.STAFF) return "realms_civilization.den.full";
         if (!expense(server, s, x, town(server), o.debt(), "house_bond")) return "realms_civilization.den.short";
         h.offers.remove(o);
-        Citizen c = new Citizen(o.id(), s.id(), o.first(), o.last(), o.female(), o.skin(), Math.max(House.MIN_AGE, o.age()), level.getGameTime(), Role.SETTLER);
+        Citizen c = new Citizen(o.id(), s.id(), o.first(), o.last(), o.female(), o.skin(), Math.max(House.MIN_AGE, o.age()), CivilizationService.time(level.getServer()), Role.SETTLER);
         CivilizationService.state(server).addCitizen(c);
         House.Worker w = h.hire(c, o.id().hashCode() % 3 == 0 ? House.Post.COMPANION : House.Post.DANCER);
         if (free) w.loyalty = Math.min(100, w.loyalty + 45);

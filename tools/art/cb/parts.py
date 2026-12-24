@@ -392,22 +392,6 @@ def rake(f, half, step_x=8, step_y=4, y=0, tex=Q):
     f.box(-4, top + 6, 0, 20, top + 16, 28, tex)
 
 
-def door_leaf(f, W=22, H=70):
-    """Krídlo dubových dverí s kazetami, kovaním a mosadzným klopadlom; stojí v lokálnej rovine z 6..10."""
-    f.box(0, 0, 6, W, H, 10, DOK)
-    for a, b in ((3, 20), (25, 44), (48, H - 1)):
-        if b - a < 8: continue
-        for z0, z1 in ((5, 6), (10, 11)):
-            f.box(3, a, z0, W - 3, b, z1, SPR)
-            f.box(6, a + 3, z0 - .6 if z0 < 6 else z0, W - 6, b - 3, z1 if z0 < 6 else z1 + .6, "wood_light")
-    for yy in (1, 22, 46.5, H - 2.5):
-        for z0, z1 in ((5.4, 6), (10, 10.6)):
-            for i in range(2, W - 1, 4): f.box(i, yy, z0, i + 1.5, yy + 1.5, z1, "gold")
-    for z0, z1 in ((3.6, 5), (11, 12.4)):
-        f.box(W - 7, 30, z0, W - 3, 34, z1, "gold")
-        f.box(W - 6, 26, z0, W - 4, 30, z1, "gold_dark")
-
-
 # ---------------------------------------------------------------- trezor a poklad
 def vault_frame(f, S=88):
     """Rám kruhového trezora: f = stredný blok steny (5 × 5 buniek je otvor), prah, obloženie a pánty. Kotúč je pohyblivý (vault_disc)."""

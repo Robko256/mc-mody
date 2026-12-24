@@ -6,7 +6,7 @@ JAR: `realms_economy-0.0.2-dev.jar` → priečinok `mods` (Minecraft 26.1.2 + Ne
 2. **Prepážka banky (služby):** vyrob ju z 3× železných mreží, knihy, truhly, knihy a 3× dosiek. Polož ju a klikni pravým. Hotovosť tu nie je, tá je v bankomate.
    - Vpravo hore sú podmienky banky (limit bankomatu, poplatok za terminál a za platbu kartou).
    - Vyber farbu karty a stlač „Vydať kartu“ (5 zl.). Keď už kartu máš, klik na inú farbu ju zadarmo prefarbí. „Vydať terminál“ (25 zl.).
-   - Napíš sumu nad 500 (napr. 1200) a stlač „Ohlásiť“: suma zmizne zo zostatku. „Vyzdvihnúť“ ide až na druhý herný deň (20 minút hrania, spánok ho neposunie). „Zrušiť výber“ vráti peniaze.
+   - Napíš sumu nad 500 (napr. 1200) a stlač „Ohlásiť“: suma zmizne zo zostatku. „Vyzdvihnúť“ ide až na druhý herný deň (20 minút hrania alebo spánok). „Zrušiť výber“ vráti peniaze.
    - „Celý výpis“ ukáže posledných 50 pohybov so zostatkom po každom. Posúvaj kolieskom, zatvor „Zavrieť“ alebo Esc.
 3. **Bankomat (hotovosť):** vyrob ho z kamenných tehál, zlatého ingotu, železa a truhly. Je vysoký dva bloky (nad ním musí byť voľno). Bez karty nevydá nič. S kartou: výber 10/20/50/100 zl. alebo napíš sumu (napr. 37) a „Vybrať“; napíš 25 a „Vložiť“ (vezme mince z inventára, vráti drobné), alebo vlož mince do slotu. Za deň najviac 300 zl., potom hlási limit. Rozbi hornú polovicu: zmizne celý a padne jeden bankomat (aj ikona v inventári musí byť bankomat, nie fialová kocka).
 4. **Nová karta:** vydaj si druhú kartu. Stará karta už v bankomate nefunguje (hlási neplatnú kartu).

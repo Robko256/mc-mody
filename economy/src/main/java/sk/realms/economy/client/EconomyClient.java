@@ -35,11 +35,14 @@ public final class EconomyClient {
             event.register(sk.realms.economy.content.CompanyContent.COMPANY_MENU.get(), CompanyScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.EXCHANGE_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.BROKER_MENU.get(), ExchangeScreen::new);
+            event.register(sk.realms.economy.content.HubContent.MENU.get(), HubScreen::new);
             sk.realms.economy.content.FinanceContent.MENU.values().forEach(m -> event.register(m.get(), FinanceScreen::create));
             sk.realms.economy.content.CommerceContent.MENU.values().forEach(m -> event.register(m.get(), CommerceScreen::create));
             sk.realms.economy.content.PowerContent.MENU.values().forEach(m -> event.register(m.get(), PowerScreen::create));
             sk.realms.economy.content.CapitalContent.MENU.values().forEach(m -> event.register(m.get(), CapitalScreen::create));
         });
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, event -> event.register(HubScreen.KEY));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, event -> HubScreen.tick(net.minecraft.client.Minecraft.getInstance()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, VenueOutline::extract);
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();

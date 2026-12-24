@@ -28,6 +28,8 @@ public class CommerceMenu extends AbstractContainerMenu {
     private final Kind kind;
     private @Nullable BlockPos pos;
     private @Nullable Level level;
+    /** Otvorené zo zápisníka, nie pri bloku. */
+    private boolean away;
     private CommerceSnapshot.View view;
     private EconomyService.Outcome lastOutcome;
     private long sentDay = -1;
@@ -37,17 +39,29 @@ public class CommerceMenu extends AbstractContainerMenu {
         this.kind = kind;
     }
 
-    public static void open(ServerPlayer sp, Kind kind, Level level, BlockPos pos) {
+    public static void open(ServerPlayer sp, Kind kind, Level level, BlockPos pos) { open(sp, kind, level, pos, false); }
+
+    private static void open(ServerPlayer sp, Kind kind, Level level, BlockPos pos, boolean away) {
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> {
             CommerceMenu m = new CommerceMenu(id, kind);
             m.level = level;
             m.pos = pos;
+            m.away = away;
             return m;
         }, Component.translatable("container.realms_economy." + kind.key())));
         if (!(sp.containerMenu instanceof CommerceMenu menu)) return;
         CommerceService.opened(sp, menu);
         menu.sendSnapshot(sp);
     }
+
+    /** Okno prevádzky z podnikateľského zápisníka: bez dosahu k bloku, len pre majiteľa (právo overí {@link sk.realms.economy.world.HubService}). */
+    public static void openAway(ServerPlayer sp, Kind kind, String where) {
+        Level level = CommerceService.levelAt(sp.level().getServer(), where);
+        if (level == null) return;
+        open(sp, kind, level, CommerceService.posOf(where), true);
+    }
+
+    public boolean away() { return away; }
 
     public Kind kind() { return kind; }
 
@@ -87,6 +101,7 @@ public class CommerceMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (away) return true;
         return pos != null && level != null && player.level() == level && !level.getBlockState(pos).isAir() && player.isWithinBlockInteractionRange(pos, 4.0);
     }
 

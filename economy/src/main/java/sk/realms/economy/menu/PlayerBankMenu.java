@@ -17,6 +17,8 @@ import sk.realms.economy.net.PlayerBankSnapshot;
 public class PlayerBankMenu extends AbstractContainerMenu implements HideableInventory {
     private final BlockPos pos;
     private @Nullable PlayerBankSnapshot snapshot;
+    /** Banka otvorená z podnikateľského zápisníka; prázdne = okno pri pobočke. */
+    private String away = "";
 
     public PlayerBankMenu(int containerId, Inventory inventory) {
         this(containerId, inventory, BlockPos.ZERO);
@@ -26,6 +28,14 @@ public class PlayerBankMenu extends AbstractContainerMenu implements HideableInv
         super(EconomyContent.PLAYER_BANK_MENU.get(), containerId);
         this.pos = pos;
     }
+
+    public static PlayerBankMenu away(int containerId, Inventory inventory, String bankId) {
+        PlayerBankMenu m = new PlayerBankMenu(containerId, inventory);
+        m.away = bankId;
+        return m;
+    }
+
+    public String away() { return away; }
 
     /** Na klientovi pozícia z prehľadu (menu ju pri otvorení nedostane). */
     public BlockPos pos() { return snapshot != null ? snapshot.pos() : pos; }
@@ -45,7 +55,7 @@ public class PlayerBankMenu extends AbstractContainerMenu implements HideableInv
 
     @Override
     public boolean stillValid(Player player) {
-        if (player.level().isClientSide()) return true;
+        if (player.level().isClientSide() || !away.isEmpty()) return true;
         return player.level().getBlockState(pos).getBlock() instanceof PlayerBankBranchBlock && player.isWithinBlockInteractionRange(pos, 4.0);
     }
 }

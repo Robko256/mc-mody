@@ -44,7 +44,7 @@ public final class FamilyService {
         int beds = Math.max(0, s.beds().size() - citizens.size());
         if (citizens.size() >= CivilizationService.cap(s)) beds = 0;
         int[] school = care(state, s, Blueprint.Kind.SCHOOL), cure = care(state, s, Blueprint.Kind.INFIRMARY);
-        People.Town town = new People.Town(s.id(), day, level.getServer().overworld().getGameTime(), beds, food, CivilizationConfig.death(), s.migration() != MigrationMode.CLOSED,
+        People.Town town = new People.Town(s.id(), day, CivilizationService.time(level.getServer()), beds, food, CivilizationConfig.death(), s.migration() != MigrationMode.CLOSED,
                 school[0], school[1], cure[0], cure[1], CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY) != null,
                 Math.max(InfraService.lit(level, s), 0), InfraService.percent(s, Infra.SQUARE) == 100, adults >= 8, s.budget().open ? s.budget().rate(Budget.Rate.WAGE) : 0);
         People.Day d = People.day(citizens, town, rng);

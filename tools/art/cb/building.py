@@ -147,7 +147,7 @@ def entablature():
 # ================================================================ priečelie
 def facade():
     for x in (2, 5, 8): both(lambda: column(x, 10, 3, 14))
-    # dvere: trojosový oblúk, otvorené krídla, svetlík so slnkom
+    # dvere: trojosový oblúk, tri krídla, svetlík so slnkom
     fill(-1, 3, 6, 1, 7, 6, AIR)
     d = Frame(-1, 3, 6)
     W, H = 48, 80
@@ -166,8 +166,12 @@ def facade():
     d.box(-9, 80, 15, 57, 86, 21, Q)
     d.box(19, 74, 15, 29, 92, 24, QL)
     big_coin(d, 12, 90, 21, 18)
-    door_leaf(Frame(-1, 3, 5, "e").at(0, 0, -1), 24, 54)
-    with mirror(): door_leaf(Frame(-1, 3, 5, "e").at(0, 0, -1), 24, 54)
+    # skutočné dvere hry, dajú sa otvoriť aj zavrieť; nad nimi zasklený pás po prekladový trám
+    for x in (-1, 0, 1):
+        for y, half in ((3, "lower"), (4, "upper")): put(x, y, 6, f"dark_oak_door[facing=north,half={half},hinge={'right' if x > 0 else 'left'},open=false]")
+    d.box(0, 32, 5, 48, 35, 11, DOK)
+    d.box(0, 35, 7, 48, 54, 8, "glass_warm")
+    for a in (0, 15, 31, 46): d.box(a, 35, 6, a + 2, 54, 10, DOK)
 
     @both
     def side():
