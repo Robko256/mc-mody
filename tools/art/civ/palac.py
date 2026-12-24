@@ -765,7 +765,7 @@ def palace():
     for y in (-5, -4): put(6, y, 0, "realms_civilization:false_wall[facing=west,open=false]"); put(9, y, -8, "realms_civilization:false_wall[facing=north,open=false]")
     # zadný východ: schody hore za palácom
     fill(8, -6, -15, 10, 0, -9, "stone_bricks")
-    for i in range(6): fill(9, -5 + i, -9 - i, 9, 2, -9 - i, AIR); put(9, -5 + i, -9 - i, "stone_brick_stairs[facing=north]") if i else None
+    for i in range(6): fill(9, -5 + i, -9 - i, 9, 2, -9 - i, AIR); put(9, -5 + i, -9 - i, "stone_brick_stairs[facing=north,half=bottom]") if i else None
     put(9, 0, -15, "polished_andesite")
     # priečky prízemia a poschodia
     partition(-6, -7, -6, 7, 1, 6, ((-6, 1),)); partition(-10, 3, -7, 3, 1, 6, ((-7, 3),))

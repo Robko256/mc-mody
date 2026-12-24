@@ -14,11 +14,15 @@ public enum Act {
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 
+    private final com.geckolib.animation.RawAnimation animation = com.geckolib.animation.RawAnimation.begin().then(key(), com.geckolib.animation.object.LoopType.DEFAULT);
+
+    public com.geckolib.animation.RawAnimation animation() { return animation; }
+
     public boolean dance() { return ordinal() >= DANCE_WAVE.ordinal() && ordinal() <= PAIR_FOLLOW.ordinal(); }
 
     private static final Act[] SOLO = {DANCE_WAVE, DANCE_SPIN, DANCE_STEP, DANCE_VEIL}, CROWD = {SWAY, CLAP, DRINK, LAUGH, WHISPER, SWAY, CHEER, DRINK};
     /** Dĺžka jedného čísla v sekundách: tanec, úklon, oddych. */
-    private static final int NUMBER = 30, BOWING = 4, REST = 8;
+    private static final int NUMBER = 32, BOWING = 4, REST = 8;
 
     /**
      * Čo má postava s týmto miestom robiť v sekunde {@code time}. {@code salt} posúva začiatok, aby sa nehýbali všetci

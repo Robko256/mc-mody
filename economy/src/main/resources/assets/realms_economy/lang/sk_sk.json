@@ -372,6 +372,7 @@
   "realms_economy.company.type.insurance": "Poisťovňa",
   "realms_economy.company.type.investment_company": "Investičná spoločnosť",
   "realms_economy.company.type.credit_registry": "Úverový register",
+  "realms_economy.company.type.brothel": "Nevestinec",
   "realms_economy.company.type.holding": "Holding",
   "realms_economy.company.verdict.no_activity": "Firma zatiaľ nič nepredala ani neplatila. Tržby prídu z terminálu firmy alebo z trhu.",
   "realms_economy.company.verdict.unpaid_wages": "Firma nemala na výplatu %2$s. Vlož peniaze, inak NPC pracovníci odídu.",

@@ -20,11 +20,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #WORLD} – mapová sieň: modré steny s poludníkmi, glóbusy a zástavy (Governance).</li>
  *   <li>{@link #SHADOW} – nočná kancelária: tmavé obloženie, žalúzie a zelená lampa (Governance),</li>
  *   <li>{@link #UNREST} – strážna veža za súmraku: cimburie, fakle a poplašný zvon (Governance).</li>
+ *   <li>{@link #VELVET} – salón: tmavočervený zamat s mosadzou (Civilization, kamenný palác).</li>
  *   <li>{@link #WAR} – vojnový stan: plátno, drevené žrde, zástavy a kopije (Governance).</li>
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -50,6 +51,7 @@ public enum Skin {
             case WORLD -> 0xFFF1EBD6;
             case UNREST -> 0xFFF3E8D6;
             case WAR -> 0xFFF0E6CB;
+            case VELVET -> 0xFFF6EADB;
             default -> Ui.PAGE;
         };
     }
@@ -86,6 +88,7 @@ public enum Skin {
             case WORLD -> plate(g, x, y, x1, y1, 0xFF1F4E5F, 0xFF0D2731, Ui.BRASS, 0xFF1F4E5F);
             case UNREST -> plate(g, x, y, x1, y1, 0xFF6E3320, 0xFF2E140C, Ui.BRASS_DARK, 0xFF6E3320);
             case WAR -> plate(g, x, y, x1, y1, 0xFF6B4A2B, 0xFF33220F, Ui.BRASS_DARK, 0xFF6B4A2B);
+            case VELVET -> plate(g, x, y, x1, y1, 0xFF65152F, 0xFF2A0713, Ui.BRASS_LIGHT, 0xFF65152F);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
     }
@@ -606,6 +609,32 @@ public enum Skin {
                     g.fill(px - 2, top - 18 - h, px + 2, top - 15 - h, k == 0 ? 0xFFB8322A : k % 2 == 0 ? 0xFF2F6FA8 : 0xFF3F8F4A);
                 }
             }
+            case VELVET -> {
+                // Salón: zamatové závesy po stranách, nariasená opona s mosadzným lemom a dva červené lampáše.
+                block(g, x - 16, top - 4, x1 + 16, y1 + 12, 0xFF2A0713);
+                for (int cx = x - 15; cx < x1 + 15; cx += 5) g.fill(cx, top - 3, cx + 3, y1 + 11, (cx - x) / 5 % 2 == 0 ? 0xFF7A1B3A : 0xFF65152F);
+                for (int k = 0; k < 8; k++) {
+                    int a = x - 14 + k * (x1 - x + 28) / 8, b = x - 14 + (k + 1) * (x1 - x + 28) / 8;
+                    for (int cx = a; cx < b; cx += 2) {
+                        double t = (cx - a) / (double) (b - a) * 2 - 1;
+                        int drop = top - 8 + (int) Math.round(8 * (1 - t * t));
+                        g.fill(cx, top - 16, cx + 2, drop, (cx - a) / 4 % 2 == 0 ? 0xFF8E2346 : 0xFF74193A);
+                        g.fill(cx, drop, cx + 2, drop + 2, Ui.BRASS);
+                    }
+                    g.fill(a - 1, top - 16, a + 1, top - 3, Ui.BRASS_DARK);
+                }
+                g.fill(x - 20, top - 19, x1 + 20, top - 15, Ui.BRASS_DARK);
+                g.fill(x - 20, top - 19, x1 + 20, top - 17, Ui.BRASS_LIGHT);
+                g.fill(x - 16, y1 + 8, x1 + 16, y1 + 11, Ui.BRASS);
+                for (int lx : new int[]{x - 11, x1 + 3}) {
+                    g.fill(lx + 3, top - 3, lx + 5, top + 12, Ui.BRASS_DARK);
+                    g.fill(lx - 2, top + 9, lx + 10, top + 31, 0x30FF5030);
+                    g.fill(lx, top + 12, lx + 8, top + 28, 0xFFD23A28);
+                    g.fill(lx + 2, top + 14, lx + 6, top + 26, 0xFFFFB060);
+                    g.fill(lx - 1, top + 11, lx + 9, top + 13, Ui.BRASS);
+                    g.fill(lx - 1, top + 27, lx + 9, top + 29, Ui.BRASS);
+                }
+            }
             case COURT -> {
                 // Súdna sieň: mramorový štít na dvoch stĺpoch, v ňom váhy.
                 column(g, x - 16, top - 6, y1 + 4);
@@ -840,10 +869,10 @@ public enum Skin {
                 label = 0xFFE2E6DE;
                 x0 += 4;
             }
-            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR -> {
+            case INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET -> {
                 int base = this == INSURANCE ? 0xFF22365C : this == HOLDING ? 0xFF1F3B2C : this == REGISTER ? 0xFF66452E
                         : this == PRESS ? 0xFF3A393D : this == INFLUENCE ? 0xFF54295C : this == FX ? 0xFF24606C : this == STATE ? 0xFF7E1F2B
-                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : this == WORLD ? 0xFF1F4E5F : this == UNREST ? 0xFF8A3F22 : this == WAR ? 0xFF56683A : 0xFF8B6234;
+                        : this == COURT ? 0xFF2F4F45 : this == SHADOW ? 0xFF2F3644 : this == WORLD ? 0xFF1F4E5F : this == UNREST ? 0xFF8A3F22 : this == WAR ? 0xFF56683A : this == VELVET ? 0xFF65152F : 0xFF8B6234;
                 int c = selected || hot ? lighten(base) : base;
                 g.fill(x0, y0, x1, bottom, Ui.BRASS_DARK);
                 g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);

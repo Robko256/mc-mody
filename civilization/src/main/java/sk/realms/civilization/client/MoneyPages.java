@@ -127,7 +127,7 @@ final class MoneyPages {
                 }
                 ui.add(Ui.LX0, Ui.ACTION_Y, Ui.PAGE_W, Ui.ACTION_H, text(m.sellHomes() ? "home.selling" : "home.not_selling"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.HOMES, null, 0, "")).selected(m.sellHomes());
                 for (Job j : Job.values()) {
-                    if (j == Job.NONE) continue;
+                    if (j == Job.NONE || j == Job.HOST) continue;
                     int now = m.pay().get(j.ordinal()), y = PAY_Y - 2 + (j.ordinal() - 1) * PAY_H;
                     ui.add(Ui.RX1 - 29, y, 14, 10, Component.literal("−"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.max(0, now - 10)))).active = now > 0;
                     ui.add(Ui.RX1 - 14, y, 14, 10, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.min(300, now + 10)))).active = now < 300;
@@ -226,7 +226,7 @@ final class MoneyPages {
             if (s.money().deals().get(ui.scrolled() + i) == good(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, 0x14704020);
         }
-        if (tab == Tab.WAGES) for (int i = 0; i < Job.values().length - 1; i += 2) g.fill(Ui.RX0 - 2, PAY_Y - 2 + i * PAY_H, Ui.RX1 + 2, PAY_Y - 2 + (i + 1) * PAY_H, 0x14704020);
+        if (tab == Tab.WAGES) for (int i = 0; i < Job.HOST.ordinal() - 1; i += 2) g.fill(Ui.RX0 - 2, PAY_Y - 2 + i * PAY_H, Ui.RX1 + 2, PAY_Y - 2 + (i + 1) * PAY_H, 0x14704020);
         if (tab != Tab.CADASTRE) return;
         ui.land(g, s);
         for (MoneySnapshot.ParcelLine p : s.money().parcels()) {
@@ -332,7 +332,7 @@ final class MoneyPages {
         ui.row(g, "realms_civilization.home.price", euro(Math.max(1, wage * m.rates().get(Budget.Rate.RENT.ordinal()) / 100) * 20), Ui.LX0, Ui.LX1, 183, Ui.INK);
         Ui.title(g, font(), text("pay.title"), Ui.RX0, Ui.RTOP - 2, ui.onPage() ? 112 : 176, Ui.INK);
         for (Job j : Job.values()) {
-            if (j == Job.NONE) continue;
+            if (j == Job.NONE || j == Job.HOST) continue;
             int now = m.pay().get(j.ordinal()), y = PAY_Y + (j.ordinal() - 1) * PAY_H;
             long people = s.citizens().stream().filter(c -> c.job() == j.ordinal()).count();
             String v = now + " % · " + euro(wage * now / 100);

@@ -2,14 +2,17 @@ package sk.realms.civilization.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import sk.realms.civilization.RealmsCivilization;
+import sk.realms.civilization.core.Act;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.world.CitizenEntity;
 
@@ -17,8 +20,11 @@ import sk.realms.civilization.world.CitizenEntity;
 public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.State, CitizenModel> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "citizen"), "main");
 
+    private final DancerRenderer dancer;
+
     public CitizenRenderer(EntityRendererProvider.Context context) {
         super(context, new CitizenModel(context.bakeLayer(LAYER)), 0.5F);
+        dancer = new DancerRenderer(context);
         addLayer(new ItemInHandLayer<>(this));
     }
 
@@ -31,6 +37,8 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         int look, stage;
         boolean asleep;
         Job job = Job.NONE;
+        /** Večer v paláci: postavu kreslí {@link DancerRenderer}. */
+        DancerRenderer.@org.jspecify.annotations.Nullable State dance;
     }
 
     @Override
@@ -47,6 +55,13 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         state.job = Job.values()[Math.min(entity.job(), Job.values().length - 1)];
         state.asleep = entity.isSleeping();
         state.isPassenger = entity.sitting();
+        state.dance = entity.act() == Act.NONE ? null : dancer.createRenderState(entity, partialTicks);
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.dance == null) super.submit(state, poseStack, collector, camera);
+        else dancer.submit(state.dance, poseStack, collector, camera);
     }
 
     @Override

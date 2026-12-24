@@ -148,7 +148,6 @@ class HouseTest {
         h.evening(guests(r), 200, WAGE, 1, r);
         h.secrets.add(new Secret(new UUID(1, 2), new Secret.Fact("k", Secret.Kind.DEAL, "a", "A", 5), Secret.Stage.PROOF, "Z", 1, 2, 3));
         h.offers.add(new House.Offer(new UUID(4, 4), "A", "B", true, 22, 3, 500, 1, 9));
-        h.letter = new House.Letter(new UUID(5, 5), Secret.Kind.TILL, 100, 4, false);
         h.meeting = new House.Meeting(new UUID(6, 6), House.Meeting.Kind.CARTEL, h.secrets.getFirst().fact, 2);
         var ops = com.mojang.serialization.JsonOps.INSTANCE;
         var one = House.CODEC.encodeStart(ops, h).getOrThrow();

@@ -610,7 +610,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens));
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens),
+                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())));
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {

@@ -60,7 +60,7 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY, MONEY, WAGES, TRADE, CADASTRE, EMPLOYER, TOWN, STEWARDS, UPKEEP }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY, MONEY, WAGES, TRADE, CADASTRE, EMPLOYER, TOWN, STEWARDS, UPKEEP, LAW, DEN, PEOPLE, SECRETS, CELLAR }
 
     private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19, GOOD_H = 18;
     private static final int[] TAKE = {1, 16, 64};
@@ -84,6 +84,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     final TerritoryMap map = new TerritoryMap();
     private final MoneyPages money = new MoneyPages(this);
     final TownPages town = new TownPages(this);
+    private final DenPages den = new DenPages(this);
     /** Ťahaný pozemok: začiatok a koniec v blokoch. */
     int @Nullable [] drag;
     /** Čo ovplyvňuje tlačidlá; pri zmene sa ovládanie prestavia. */
@@ -116,6 +117,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case TAVERN -> List.of(Tab.GUESTS, Tab.WORK);
             case TREASURY -> List.of(Tab.MONEY, Tab.WAGES, Tab.TRADE, Tab.CADASTRE);
             case CADASTRE -> List.of(Tab.CADASTRE);
+            case DEN, DEN_PEOPLE, DEN_SECRETS, DEN_CELLAR -> menu.snapshot() != null && menu.snapshot().owner() ? List.of(Tab.DEN, Tab.PEOPLE, Tab.SECRETS, Tab.CELLAR) : List.of(Tab.DEN, Tab.PEOPLE);
             default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.WORK, Tab.SITES, Tab.STORE, Tab.MONEY);
         };
     }
@@ -142,7 +144,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         int i = tabList().indexOf(t);
         if (i >= 0) selectTab(i);
         else {
-            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS || TownPages.has(t) ? Tab.OVERVIEW : t == Tab.WAGES || t == Tab.TRADE || t == Tab.CADASTRE ? Tab.MONEY : Tab.WORK;
+            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS || TownPages.has(t) || t == Tab.LAW ? Tab.OVERVIEW : t == Tab.WAGES || t == Tab.TRADE || t == Tab.CADASTRE ? Tab.MONEY : Tab.WORK;
             selectTab(tabList().indexOf(parent));
             page(t);
         }
@@ -175,6 +177,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case TREASURY -> Skin.BANK;
             case BUILDER -> Skin.BOARD;
             case STORE, WORK, TAVERN -> Skin.TRADE;
+            case DEN, DEN_PEOPLE, DEN_SECRETS, DEN_CELLAR -> Skin.VELVET;
             default -> Skin.BOOK;
         };
     }
@@ -270,7 +273,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot.StockLine g = good(s);
         return s.place() + "|" + s.owner() + s.mode() + s.auto() + s.focus() + s.focusLocked() + "|" + (c == null ? "" : c.id().toString() + c.job() + c.chosen())
                 + "|" + (x == null ? "" : x.id().toString() + x.state() + s.sites().indexOf(x)) + s.sites().size() + "|" + (g == null ? "" : g.item() + ":" + Math.min(64, g.count()))
-                + "|" + workShape(s) + "|" + money.shape(s) + "|" + town.shape(s);
+                + "|" + workShape(s) + "|" + money.shape(s) + "|" + town.shape(s) + "|" + den.shape(s);
     }
 
     // Prístup pre stránky peňazí (MoneyPages).
@@ -287,6 +290,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
     public void showTown(String mode, sk.realms.civilization.core.Admin.@Nullable Office pick, int... area) {
         drag = area.length == 4 ? area : null;
         town.show(TownPages.Mode.valueOf(mode), pick);
+    }
+    /** Pre scenár snímok: vybraný človek alebo tajomstvo paláca, prípadne nábor. */
+    public void showDen(@Nullable UUID pick, boolean hire) { den.show(pick, hire); }
+    /** Otvorí výber firmy, ktorej stavba {@code site} patrí. */
+    void employer(UUID site) {
+        work = site;
+        page(Tab.EMPLOYER);
     }
     public void showDeal(int row) { money.show(menu.snapshot(), row, -1); }
     public void showParcel(int row) { money.show(menu.snapshot(), -1, row); }
@@ -384,8 +394,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (s == null) return;
         String now = shape(s);
         if (!built || !now.equals(shape)) {
+            boolean first = !built;
             built = true;
             shape = now;
+            // Truhlica, skriňa aj okrúhly stôl otvoria knihu paláca na svojej strane.
+            int page = place().ordinal() - Place.DEN.ordinal();
+            if (first && page > 0 && page < tabList().size()) selectTab(page);
             rebuildWidgets();
         }
     }
@@ -444,7 +458,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 });
                 button(Ui.RX0, 58, 176, 15, Component.translatable("realms_civilization.job.auto_long"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.AUTO, c.id(), 0, "")).selected(!c.chosen());
                 for (Job j : Job.values()) {
-                    if (j == Job.STEWARD) continue; // správcu určuje stránka Správcovia
+                    if (j == Job.STEWARD || j == Job.HOST) continue; // určujú ich stránky Správcovia a Ľudia paláca
                     Blueprint.Kind where = Blueprint.Kind.of(j);
                     button(Ui.RX0 + j.ordinal() % 2 * 89, 78 + j.ordinal() / 2 * 15, 87, 14, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key()), UiButton.Kind.SECONDARY,
                             () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.chosen() && c.job() == j.ordinal())
@@ -467,6 +481,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 if (b.kind() == Blueprint.Kind.WAREHOUSE) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.supply.trips"), UiButton.Kind.PRIMARY, () -> page(Tab.SUPPLY));
                 if (b.kind() == Blueprint.Kind.TAVERN && !tabList().contains(Tab.GUESTS)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.work.guests"), UiButton.Kind.PRIMARY, () -> page(Tab.GUESTS));
                 if (!own) return;
+                if (b.kind() == Blueprint.Kind.PALACE) {
+                    button(Ui.RX0, 160, 176, Ui.ACTION_H, Component.translatable("realms_civilization.den.owner"), UiButton.Kind.SECONDARY, () -> employer(w.id()));
+                    return;
+                }
                 if (!s.money().companies().isEmpty()) button(Ui.RX0 + 100, 110, 76, 14, Component.translatable("realms_civilization.work.owner"), UiButton.Kind.SECONDARY, () -> {
                     work = w.id();
                     page(Tab.EMPLOYER);
@@ -581,6 +599,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 });
             }
             case TOWN, STEWARDS, UPKEEP -> town.init(s, current());
+            case LAW -> {
+                town.init(s, current());
+                den.init(s, current());
+            }
+            case DEN, PEOPLE, SECRETS, CELLAR -> den.init(s, current());
             case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.init(s, current(), work(s));
             case CATALOG -> {
                 Focus now = viewed(s);
@@ -641,6 +664,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case EVENTS, MEMORIAL -> events(s).size();
             case TRADE -> s.money().deals().size();
             case STEWARDS, UPKEEP -> town.listSize(s, current());
+            case PEOPLE, SECRETS -> den.listSize(s, current());
             default -> 0;
         };
     }
@@ -677,6 +701,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         }
         if (s != null && money.click(s, current(), event.x(), event.y(), x, y)) return true;
         if (s != null && town.click(s, current(), event.x(), event.y(), x, y)) return true;
+        if (s != null && den.click(s, current(), x, y)) return true;
         if (s != null && current() == Tab.ROADS && map.inside(event.x(), event.y())) {
             int bx = map.blockX(event.x()), bz = map.blockZ(event.y());
             road = null;
@@ -832,6 +857,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (t == Tab.LAND) land(g, s);
         money.background(g, s, t);
         if (TownPages.has(t)) town.background(g, s, t);
+        if (DenPages.has(t)) den.background(g, s, t);
         if (t == Tab.ROADS) roads(g, s);
         if (t == Tab.CATALOG) picture(g, viewed(s), kind);
         if (t == Tab.SITES && site(s) != null) {
@@ -858,7 +884,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     /** Skutočná snímka stavby z hry (textures/gui/stavby). */
     private void picture(GuiGraphicsExtractor g, Focus f, Blueprint.Kind k) {
-        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + f.key() + "_" + k.key() + ".png");
+        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + (k.shared() ? Focus.CAPITAL : f).key() + "_" + k.key() + ".png");
         g.fill(Ui.RX0 - 1, Ui.RTOP - 1, Ui.RX1 + 1, Ui.RTOP + 85, Ui.CARD_EDGE);
         g.blit(RenderPipelines.GUI_TEXTURED, id, Ui.RX0, Ui.RTOP, 0, 0, 176, 84, 352, 168, 352, 168);
     }
@@ -907,6 +933,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case FAMILY -> family(g, s);
             case EVENTS, MEMORIAL -> events(g, s);
             case TOWN, STEWARDS, UPKEEP -> town.draw(g, s, current());
+            case LAW, DEN, PEOPLE, SECRETS, CELLAR -> den.draw(g, s, current());
             case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.draw(g, s, current(), work(s));
         }
         int n = listSize(s);

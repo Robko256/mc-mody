@@ -53,7 +53,7 @@ import sk.realms.civilization.core.Site;
  * Cez deň sa prechádza po území, večer ide domov do svojej postele a spí. Nedá sa zabiť bežným útokom
  * (strata zakladateľa by v prvom míľniku osadu zničila); ak predsa zanikne, telo sa obnoví pri radnici.
  */
-public class CitizenEntity extends PathfinderMob {
+public class CitizenEntity extends PathfinderMob implements com.geckolib.animatable.GeoEntity {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
@@ -131,6 +131,21 @@ public class CitizenEntity extends PathfinderMob {
     /** Čo postava v paláci práve predvádza. */
     public sk.realms.civilization.core.Act act() { return sk.realms.civilization.core.Act.values()[Math.floorMod(entityData.get(ACT), sk.realms.civilization.core.Act.values().length)]; }
     void act(sk.realms.civilization.core.Act a) { if (act() != a) entityData.set(ACT, a.ordinal()); }
+
+    private final com.geckolib.animatable.instance.AnimatableInstanceCache moves = com.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public com.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() { return moves; }
+
+    /** Pohyb sa volí podľa {@link #act()}; medzi dvoma pohybmi postava plynule prejde za štyri desatiny sekundy. */
+    @Override
+    public void registerControllers(com.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new com.geckolib.animation.AnimationController<CitizenEntity>("act", 8, test -> {
+            sk.realms.civilization.core.Act a = act();
+            if (a == sk.realms.civilization.core.Act.NONE) return com.geckolib.animation.object.PlayState.STOP;
+            return test.setAndContinue(a.animation());
+        }));
+    }
 
     /** Miesto v paláci na dnešný večer, alebo {@code null}. */
     private sk.realms.civilization.core.House.Spot den() {
