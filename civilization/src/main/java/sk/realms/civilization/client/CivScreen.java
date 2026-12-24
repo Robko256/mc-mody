@@ -49,6 +49,7 @@ import sk.realms.civilization.menu.CivMenu;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
+import sk.realms.civilization.net.RealmSnapshot;
 import sk.realms.civilization.world.WorkService;
 import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Skin;
@@ -475,10 +476,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     rebuildWidgets();
                 });
                 button(Ui.RX0, 58, 176, 15, Component.translatable("realms_civilization.job.auto_long"), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.AUTO, c.id(), 0, "")).selected(!c.chosen());
+                int at = 0;
                 for (Job j : Job.values()) {
                     if (j == Job.STEWARD || j == Job.HOST) continue; // určujú ich stránky Správcovia a Ľudia paláca
                     Blueprint.Kind where = Blueprint.Kind.of(j);
-                    button(Ui.RX0 + j.ordinal() % 2 * 89, 78 + j.ordinal() / 2 * 15, 87, 14, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key()), UiButton.Kind.SECONDARY,
+                    button(Ui.RX0 + at % 3 * 59, 78 + at++ / 3 * 15, 57, 14, Component.translatable(j == Job.NONE ? "realms_civilization.job.free" : "realms_civilization.job.title." + j.key() + (I18n.exists("realms_civilization.job.title." + j.key() + ".short") ? ".short" : "")), UiButton.Kind.SECONDARY,
                             () -> send(CivAction.Kind.JOB, c.id(), j.ordinal(), "")).selected(c.chosen() && c.job() == j.ordinal())
                             .active = where == null || s.works().stream().anyMatch(w -> plan(s, w.id()) != null && plan(s, w.id()).kind() == where);
                 }
@@ -629,13 +631,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 Focus now = viewed(s);
                 if (sub != null) button(Ui.LX0, Ui.ACTION_Y + 3, 176, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
                 for (Focus f : Focus.values()) {
-                    button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP - 1 + f.ordinal() / 2 * 13, 87, 12, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + f.ordinal() % 3 * 59, Ui.TOP - 1 + f.ordinal() / 3 * 13, 57, 12, Component.translatable(I18n.exists(f.translationKey() + ".short") ? f.translationKey() + ".short" : f.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         viewed = f;
                         rebuildWidgets();
                     }).selected(f == now);
                 }
                 for (Blueprint.Kind k : Blueprint.Kind.values()) {
-                    button(Ui.LX0 + k.ordinal() % 3 * 59, 107 + k.ordinal() / 3 * 13, 57, 12, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + k.ordinal() % 3 * 59, 92 + k.ordinal() / 3 * 11, 57, 11, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         kind = k;
                         rebuildWidgets();
                     }).selected(k == kind);
@@ -1153,16 +1155,25 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Ui.bold(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, 112, s.money().companies().isEmpty() ? 176 : 96, Ui.INK);
         Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, 124, 176, st.trouble() ? Ui.RED : Ui.GREEN, 1);
         Ui.label(g, font, Component.translatable("realms_civilization.work.staff", w.staff()), Ui.RX0, 139, 176, SOFT);
-        String made = b.kind() == Blueprint.Kind.SCHOOL ? "realms_civilization.work.pupils" : b.kind() == Blueprint.Kind.INFIRMARY ? "realms_civilization.work.patients" : b.kind() == Blueprint.Kind.TAVERN ? "realms_civilization.work.served" : "realms_civilization.work.made";
+        String made = b.kind() == Blueprint.Kind.SCHOOL ? "realms_civilization.work.pupils" : b.kind() == Blueprint.Kind.INFIRMARY ? "realms_civilization.work.patients" : b.kind() == Blueprint.Kind.TAVERN || b.kind().institution() && b.kind().care() > 0 ? "realms_civilization.work.served" : "realms_civilization.work.made";
         // Tržnica nič nevyrába: jej dnešok (čo sa predalo a kúpilo) je v záložke Obchod.
         if (b.kind() == Blueprint.Kind.MARKET) return;
         row(g, made, tr("realms_civilization.work.made_value", w.today(), w.yesterday()), Ui.RX0, Ui.RX1, 171, Ui.INK);
         if (b.kind().land()) row(g, "realms_civilization.work.zones", tr("realms_civilization.site.lives", s.zones().stream().filter(z -> z.site().equals(w.id())).count(), 4), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.BREWERY) row(g, "realms_civilization.work.vats", w.brewing() == 0 ? "0" : tr("realms_civilization.work.vats_value", w.brewing(), w.ready()), Ui.RX0, Ui.RX1, 184, Ui.INK);
-        if (b.kind() != Blueprint.Kind.WAREHOUSE && b.kind().care() == 0 && b.kind() != Blueprint.Kind.TAVERN && !b.kind().land() && b.kind() != Blueprint.Kind.BREWERY)
+        if (b.kind() != Blueprint.Kind.WAREHOUSE && b.kind().care() == 0 && b.kind() != Blueprint.Kind.TAVERN && !b.kind().land() && b.kind() != Blueprint.Kind.BREWERY && b.kind() != Blueprint.Kind.PORT)
             row(g, "realms_civilization.supply.waiting", Integer.toString(w.craft().waiting()), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.WAREHOUSE) row(g, "realms_civilization.supply.trips", Long.toString(s.trips().stream().filter(x -> x.store().equals(w.id())).count()), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.TAVERN) row(g, "realms_civilization.stat.guests", Integer.toString(s.guests().size()), Ui.RX0, Ui.RX1, 184, Ui.INK);
+        if (!b.kind().institution()) return;
+        RealmSnapshot.Note note = s.realm().notes().stream().filter(n -> n.site().equals(w.id())).findFirst().orElse(null);
+        if (b.kind() == Blueprint.Kind.PORT && note != null) row(g, "realms_civilization.work.water", note.water() < 0 ? "?" : note.water() + " %", Ui.RX0, Ui.RX1, 184, Ui.INK);
+        int y = b.kind().care() > 0 ? 184 : 197;
+        if (note != null && !note.lines().isEmpty()) for (Component l : note.lines()) {
+            Ui.text(g, font, l.getString(), Ui.RX0, y, 176, Ui.INK);
+            y += 12;
+        }
+        else if (b.kind() != Blueprint.Kind.SHIPYARD || tabList().contains(Tab.GOODS)) Ui.wrap(g, font, Component.translatable("realms_civilization.work.effect." + b.kind().key()), Ui.RX0, y, 176, SOFT, 3);
     }
 
     /** Výroba dielne: zásoba a cieľ každého výrobku, vpravo suroviny vybraného; pri bani kvalita ložiska a štôlne. */

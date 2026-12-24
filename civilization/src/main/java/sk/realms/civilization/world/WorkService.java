@@ -108,7 +108,8 @@ public final class WorkService {
             Status before = w.status;
             int left = w.points;
             Work work = new Work(level, s, x, w, all, people, day, clock, time, reserve);
-            switch (x.kind()) {
+            if (InstitutionService.replaced(x.kind())) work.lead();
+            else switch (x.kind()) {
                 case FARM -> work.farm();
                 case FORESTER -> work.forest();
                 case KITCHEN -> work.kitchen();
@@ -116,7 +117,11 @@ public final class WorkService {
                 case BREWERY -> work.brewery();
                 case SCHOOL -> work.care(Citizen::pupil, Status.TEACHING, Status.NO_PUPILS);
                 case INFIRMARY -> work.care(Citizen::laid, Status.HEALING, Status.NO_PATIENTS);
-                case SAWMILL, SMITHY, MASONRY, BAKERY, MINE -> work.craft();
+                case SAWMILL, SMITHY, MASONRY, BAKERY, MINE, SHIPYARD -> work.craft();
+                case PORT -> work.fish();
+                case CHURCH -> work.serve(Status.SERVICE);
+                case ACADEMY -> work.serve(Status.LECTURE);
+                case OFFICE -> work.serve(Status.CLERKS);
                 case MARKET -> work.market();
                 case BUILDER -> work.upkeep();
                 case GUARDHOUSE -> work.guard();
@@ -140,7 +145,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.HERBARY, Blueprint.Kind.BUILDER);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.HERBARY, Blueprint.Kind.PORT, Blueprint.Kind.SHIPYARD, Blueprint.Kind.OFFICE, Blueprint.Kind.CHURCH, Blueprint.Kind.ACADEMY, Blueprint.Kind.BUILDER);
 
     /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
     private static List<Site> ordered(List<Site> places) {
@@ -217,7 +222,8 @@ public final class WorkService {
         }
         if (free.isEmpty()) return;
         Map<Blueprint.Kind, Integer> limits = Map.of(Blueprint.Kind.SCHOOL, useful(Blueprint.Kind.SCHOOL, people), Blueprint.Kind.INFIRMARY, useful(Blueprint.Kind.INFIRMARY, people),
-                Blueprint.Kind.WAREHOUSE, SupplyService.useful(places), Blueprint.Kind.BUILDER, TownService.keepers(all), Blueprint.Kind.GUARDHOUSE, 1 + people.size() / TownService.PER_GUARD);
+                Blueprint.Kind.WAREHOUSE, SupplyService.useful(places), Blueprint.Kind.BUILDER, TownService.keepers(all), Blueprint.Kind.GUARDHOUSE, 1 + people.size() / TownService.PER_GUARD,
+                Blueprint.Kind.CHURCH, 1 + people.size() / Blueprint.Kind.CHURCH.care(), Blueprint.Kind.OFFICE, 1 + people.size() / Blueprint.Kind.OFFICE.care(), Blueprint.Kind.ACADEMY, 1 + people.size() / 60);
         // Po jednom človeku všade, potom druhý, tretí… Kto remeslo vie, dostane ho prednostne.
         for (int round = 0; round < 8 && !free.isEmpty(); round++) for (Priority p : Priority.values()) for (Blueprint.Kind k : PRIORITY) for (Site x : places) {
             if (free.isEmpty()) return;
@@ -435,6 +441,39 @@ public final class WorkService {
             w.status = n == 0 ? idle : busy;
             w.points = 0;
             if (n > 0) for (Citizen c : w.staff) c.worked = c.sick == 0;
+        }
+
+        /** Rybári: koľko vody je okolo prístavu, toľko rýb sa v ňom za deň dá nachytať. */
+        void fish() {
+            w.water = InstitutionService.water(level, site, w.water);
+            int limit = InstitutionService.catchLimit(w.water);
+            Item fish = w.today % 4 == 3 ? Items.SALMON : Items.COD;
+            if (limit == 0) w.status = Status.NO_WATER;
+            else if (w.today >= limit) w.status = Status.NO_FISH;
+            else {
+                Status stop = storable(fish, 1);
+                w.status = stop == null ? Status.FISHING : stop;
+                if (stop == null && pay(InstitutionService.FISH_WORK)) {
+                    produce(fish, 1, Stock.Reason.CAUGHT);
+                    w.spot(site.desk(), time);
+                }
+            }
+        }
+
+        /** Budovu vedie ďalší mod: ľudia sú v práci, výsledok určia jeho pravidlá. */
+        void lead() {
+            w.status = Status.SERVICE;
+            w.points = 0;
+            for (Citizen c : w.staff) c.worked = c.sick == 0;
+        }
+
+        /** Kostol, fakulta a úrad: ľudí obslúžia, účinok rozdelí denná dávka ({@link InstitutionService}). */
+        void serve(Status busy) {
+            int n = InstitutionService.clients(site.kind(), people);
+            w.today = Math.max(w.today, Math.min(n, w.staff.size() * site.kind().care()));
+            w.status = busy;
+            w.points = 0;
+            for (Citizen c : w.staff) c.worked = c.sick == 0;
         }
 
         /** Obchodníci cez deň balia tovar; samotný obchod s mestom je v dennej dávke. */

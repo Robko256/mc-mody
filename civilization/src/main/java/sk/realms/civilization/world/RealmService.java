@@ -222,9 +222,9 @@ public final class RealmService {
         if (from.warehouses().isEmpty()) return "realms_civilization.problem.no_warehouse";
         if (hauls(state, from) >= MAX_HAULS) return "realms_civilization.haul.many";
         long time = server.overworld().getGameTime();
-        int n = (int) from.stock().take(item, Math.min(count, Haul.MAX), Stock.Reason.SENT, CivilizationService.day(server));
+        int n = (int) from.stock().take(item, Math.min(count, InstitutionService.load(state, from, to)), Stock.Reason.SENT, CivilizationService.day(server));
         if (n <= 0) return "realms_civilization.haul.empty";
-        state.hauls().add(new Haul(UUID.randomUUID(), from.id(), to.id(), item, n, time, time + Haul.travel(from, to)));
+        state.hauls().add(new Haul(UUID.randomUUID(), from.id(), to.id(), item, n, time, time + InstitutionService.travel(server, state, from, to)));
         CivilizationService.dirty(server);
         return "";
     }
@@ -251,7 +251,7 @@ public final class RealmService {
             long want = o.keep() - to.stock().count(o.item()) - coming;
             // Zdroj si vždy nechá polovicu.
             long n = Math.min(want, from.stock().count(o.item()) / 2);
-            if (n > 0) send(server, from, to, o.item(), (int) Math.min(n, Haul.MAX));
+            if (n > 0) send(server, from, to, o.item(), (int) Math.min(n, Haul.SHIP));
         }
     }
 
@@ -289,7 +289,7 @@ public final class RealmService {
             if (!x.working()) continue;
             Blueprint.Kind k = x.kind();
             // Služby sa obsadzujú podľa počtu ľudí, nie podľa počtu stoličiek; rátajú sa len miesta, ktoré určil hráč.
-            boolean service = k == Blueprint.Kind.SCHOOL || k == Blueprint.Kind.INFIRMARY || k == Blueprint.Kind.WAREHOUSE || k == Blueprint.Kind.BUILDER || k == Blueprint.Kind.GUARDHOUSE;
+            boolean service = k == Blueprint.Kind.SCHOOL || k == Blueprint.Kind.INFIRMARY || k == Blueprint.Kind.WAREHOUSE || k == Blueprint.Kind.BUILDER || k == Blueprint.Kind.GUARDHOUSE || k == Blueprint.Kind.CHURCH || k == Blueprint.Kind.ACADEMY || k == Blueprint.Kind.OFFICE;
             if (!service || x.workplace().wanted >= 0) open += Math.max(0, x.wanted() - staff.getOrDefault(x.id(), 0));
         }
         return Math.max(0, open - idle);
@@ -382,6 +382,7 @@ public final class RealmService {
             c.ownHome = false;
             c.gloom = 0;
             state.moveCitizen(c, to);
+            Hooks.citizen(server, c, sk.realms.civilization.api.CitizenEvent.Kind.MOVED);
         }
         Citizen head = family.stream().filter(c -> !c.child()).findFirst().orElse(family.getFirst());
         from.record(new LifeEvent(day, LifeEvent.Kind.MOVED_OUT, head.fullName(), label(to), family.size()));

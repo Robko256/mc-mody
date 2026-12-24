@@ -61,6 +61,13 @@ REALM = [
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "", []),
 ]
+# Inštitúcie a háčiky, C9 (scéna haciky).
+HOOKS = [
+    ("mesto", "Prístav a mesto", ["svet/pristav", "svet/institucie"]),
+    ("vnutri", "Vnútri budov", ["vnutri/"]),
+    ("obrazovky", "Obrazovky", ["gui/"]),
+    ("bloky", "", []),
+]
 # Mesto a správa, C7 (scéna sprava).
 CITY = [
     ("mesto", "Mesto s hradbami", ["svet/brana", "svet/ochodza", "svet/straze", "svet/stvrt", "svet/straznica", "svet/vlastna"]),
@@ -79,7 +86,8 @@ FOCUS = [("capital", "Hlavné"), ("trade", "Obchodné"), ("finance", "Finančné
 KINDS = [("house", "Malý dom"), ("large_house", "Rodinný dom"), ("builder", "Stavebný úrad"), ("warehouse", "Sklad"), ("town_hall", "Radnica"),
          ("farm", "Statok"), ("forester", "Lesovňa"), ("kitchen", "Kuchyňa"), ("brewery", "Pivovar"), ("tavern", "Krčma"),
          ("school", "Škola"), ("infirmary", "Ošetrovňa"), ("cemetery", "Cintorín"),
-         ("sawmill", "Píla"), ("smithy", "Kováčňa"), ("masonry", "Kamenárstvo"), ("bakery", "Pekáreň"), ("mine", "Baňa"), ("market", "Tržnica"), ("treasury", "Pokladnica"), ("guardhouse", "Strážnica"), ("palace", "Kamenný palác")]
+         ("sawmill", "Píla"), ("smithy", "Kováčňa"), ("masonry", "Kamenárstvo"), ("bakery", "Pekáreň"), ("mine", "Baňa"), ("market", "Tržnica"), ("treasury", "Pokladnica"), ("guardhouse", "Strážnica"), ("palace", "Kamenný palác"),
+         ("port", "Prístav"), ("shipyard", "Lodenica"), ("church", "Kostol"), ("academy", "Fakulta"), ("office", "Úrad")]
 STYLE = """
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b1512);--ink:light-dark(#241a14,#f4ebe0);--mute:light-dark(#6d5c50,#b9a898);--roof:#a5301f;--line:light-dark(#e4d9cc,#3a2e27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -124,12 +132,12 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    sections = REALM if "svet/dedina" in shots else DEN if "svet/palac_vecer" in shots else CITY if "svet/mesto_hradby" in shots else MONEY if "svet/trh_mesto" in shots else WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
+    sections = HOOKS if "svet/pristav" in shots else REALM if "svet/dedina" in shots else DEN if "svet/palac_vecer" in shots else CITY if "svet/mesto_hradby" in shots else MONEY if "svet/trh_mesto" in shots else WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
     for sid, head, prefixes in sections:
         names = [n for p in prefixes for n in shots if n == p or p.endswith(("/", "_")) and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
     built = {s["name"]: s for s in load(houses)["shots"]}
-    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if f"stavby/{f}_guardhouse" in built or f"stavby/{f}_house" in built or f"stavby/{f}_farm" in built or f"stavby/{f}_school" in built or f"stavby/{f}_smithy" in built or f"stavby/{f}_market" in built or f"stavby/{f}_palace" in built)
+    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if any(f"stavby/{f}_{k}" in built for k, _ in KINDS))
     parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg stavieb</h2>{rows}</section>')
     clips = sorted((town / "video").glob("*.mp4"))
     if clips:
@@ -138,7 +146,7 @@ def main():
             (out / "img" / c.name).write_bytes(c.read_bytes())
         parts.insert(0, '<section id="video"><h2>Video z hry</h2><div class="grid">' + "".join(f'<figure><video controls loop muted playsinline preload="metadata" src="img/{c.name}#t=1"></video><figcaption>{names.get(c.stem, c.stem)}</figcaption></figure>' for c in sorted(clips, key=lambda c: list(names).index(c.stem) if c.stem in names else 9)) + "</div></section>")
     parts = [p for p in parts if "<figure" in p]
-    top = shots.get("svet/dedina") or shots.get("svet/bylinkaren") or shots.get("svet/palac_vecer") or shots.get("svet/mesto_hradby") or shots.get("svet/trh_mesto") or shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
+    top = shots.get("svet/pristav") or shots.get("svet/dedina") or shots.get("svet/bylinkaren") or shots.get("svet/palac_vecer") or shots.get("svet/mesto_hradby") or shots.get("svet/trh_mesto") or shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
     hero = figure(town, top)
     nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [("video", "Video")] + [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")] if any(f'id="{i}"' in p for p in parts))
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

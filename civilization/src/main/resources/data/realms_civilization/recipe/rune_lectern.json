@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:book",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "GBG",
+    "PPP",
+    " P "
+  ],
+  "result": {
+    "id": "realms_civilization:rune_lectern"
+  }
+}

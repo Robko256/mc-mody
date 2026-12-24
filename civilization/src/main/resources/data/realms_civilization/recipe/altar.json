@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:candle",
+    "W": "#minecraft:wool",
+    "Q": "minecraft:smooth_stone"
+  },
+  "pattern": [
+    "CWC",
+    "QQQ",
+    "QQQ"
+  ],
+  "result": {
+    "id": "realms_civilization:altar"
+  }
+}

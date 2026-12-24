@@ -1,10 +1,14 @@
 package sk.realms.civilization.core;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -86,18 +90,24 @@ public final class People {
         for (Citizen c : all) if (c.pupil() && c.sick == 0 && room-- > 0) c.schooling = Math.min(100, c.schooling + Math.max(1, 5 * t.teaching / 100));
     }
 
+    /** Chorí v poradí na lôžka: kto sa už lieči, má prednosť pred tým, kto ochorel dnes. */
+    public static List<Citizen> patients(List<Citizen> all) {
+        return all.stream().filter(c -> c.sick > 0).sorted(Comparator.comparingInt(c -> c.sick)).toList();
+    }
+
     private static void health(List<Citizen> all, Town t, Random rng) {
-        int care = t.care;
+        Set<Citizen> treated = Collections.newSetFromMap(new IdentityHashMap<>());
+        patients(all).stream().limit(Math.max(0, t.care)).forEach(treated::add);
         for (Citizen c : all) {
-            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.years - 55);
+            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
             target = Math.max(5, Math.min(100, target));
             c.health += Integer.signum(target - c.health) * Math.min(4, Math.abs(target - c.health));
             if (c.sick > 0) {
                 // Liečiteľ skráti chorobu na polovicu, dobrý ešte viac.
-                boolean cured = care-- > 0;
+                boolean cured = treated.contains(c);
                 c.sick = Math.max(0, c.sick - (cured ? t.cure >= 100 ? 3 : 2 : 1));
                 if (!cured) c.health = Math.max(5, c.health - 4);
-            } else if (rng.nextInt(10_000) < (c.years >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {
+            } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {
                 c.sick = 4;
             }
         }
@@ -130,6 +140,9 @@ public final class People {
         if (c.treated) why.add(new Mood(Mood.Reason.TREAT, 5));
         if (c.shabby) why.add(new Mood(Mood.Reason.SHABBY, -8));
         if (c.safe != 0) why.add(c.safe > 0 ? new Mood(Mood.Reason.SAFE, 5) : new Mood(Mood.Reason.UNSAFE, -5));
+        if (c.blessed) why.add(new Mood(Mood.Reason.CHURCH, 5));
+        if (c.attended) why.add(new Mood(Mood.Reason.OFFICE, 3));
+        why.addAll(c.extra);
         if (c.ownHome) why.add(new Mood(Mood.Reason.OWN_HOME, 6));
         if (c.grief > 0) {
             why.add(new Mood(Mood.Reason.GRIEF, -20));
@@ -147,7 +160,7 @@ public final class People {
     private static void die(List<Citizen> all, Map<UUID, Citizen> byId, Town t, Random rng, Day out) {
         long adults = all.stream().filter(c -> !c.child()).count();
         for (Citizen c : all) {
-            if (rng.nextDouble() >= risk(c.years, c.health) / DAYS_PER_YEAR) continue;
+            if (rng.nextDouble() >= risk(c.bodyAge(), c.health) / DAYS_PER_YEAR) continue;
             // Osada nikdy nevymrie len vekom: poslední dospelí ostávajú, kým neprídu ďalší.
             if (adults <= (c.role() == Role.FOUNDER ? 6 : 2)) continue;
             adults--;

@@ -20,6 +20,9 @@ public record Haul(UUID id, UUID from, UUID to, ItemStackTemplate item, int coun
     /** Najviac kusov na jednom voze (deväť štósov). */
     public static final int MAX = 576;
 
+    /** Koľko unesie loď z lodenice medzi dvoma prístavmi. */
+    public static final int SHIP = 1152;
+
     public int percent(long time) { return (int) Math.max(0, Math.min(100, (time - depart) * 100 / Math.max(1, arrive - depart))); }
 
     /** Čas cesty v tikoch: štvrť dňa nakladanie a vykladanie, potom 2 400 blokov za herný deň; obchodná základňa ušetrí tretinu. */

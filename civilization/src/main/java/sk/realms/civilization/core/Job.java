@@ -24,7 +24,8 @@ public enum Job {
     KEEPER,
     /** Správca úradu: určuje ho len hráč a pracovisko nemá. */ STEWARD,
     /** Človek kamenného paláca; čo v ňom robí, určuje {@link House.Post}. */ HOST,
-    HERBALIST;
+    HERBALIST,
+    /** Povolania inštitúcií (C9); pravidlá im môže zmeniť ďalší mod. */ FISHER, SHIPWRIGHT, PRIEST, SCHOLAR, CLERK;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 
@@ -39,7 +40,7 @@ public enum Job {
     public net.minecraft.world.item.Item tool() {
         return switch (this) {
             case FARMER -> net.minecraft.world.item.Items.IRON_HOE;
-            case FORESTER, CARPENTER -> net.minecraft.world.item.Items.IRON_AXE;
+            case FORESTER, CARPENTER, SHIPWRIGHT -> net.minecraft.world.item.Items.IRON_AXE;
             case MINER, MASON -> net.minecraft.world.item.Items.IRON_PICKAXE;
             default -> null;
         };

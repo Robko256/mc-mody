@@ -45,3 +45,6 @@ Bloky `bloky_c6.py`, budovy `plany.py` (druhy `market` a `treasury`) a `palac.py
 
 ## Strážnica (C7)
 Pult `bloky_c7.py`, budovy `plany.py` (druh `guardhouse`) a `palac.py`, strážnik, údržbár a správca v `postavy.py`. Snímky: `REVIEW_SCENE=straznice`, potom `katalog.py`, potom `REVIEW_SCENE=sprava` a `tools/review/civ_artifact.py`.
+
+## Inštitúcie (C9)
+Pulty `bloky_c9.py`, budovy `plany.py` (druhy `port`, `shipyard`, `church`, `academy`, `office`) a `palac.py`, odev piatich povolaní v `postavy.py`. Loď pri lodenici kreslí `lod()` v `plany.py`. Snímky: `REVIEW_SCENE=instituce`, potom `katalog.py`, potom `REVIEW_SCENE=haciky` a `tools/review/civ_artifact.py`. Zoznam `stavby.txt` sa prepíše len pri spustení `plany.py` s aspoň dvoma budovami.

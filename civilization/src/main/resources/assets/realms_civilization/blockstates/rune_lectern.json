@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/rune_lectern"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/rune_lectern",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/rune_lectern",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/rune_lectern",
+      "y": 270
+    }
+  }
+}

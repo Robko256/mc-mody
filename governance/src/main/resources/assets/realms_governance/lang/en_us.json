@@ -796,6 +796,7 @@
   "realms_governance.done.confess": "Money returned, no trial.",
   "realms_governance.done.probe": "The detective found new evidence.",
   "realms_governance.to_world": "World",
+  "realms_governance.mood.towns": "Life in settlements",
   "realms_governance.mood.abroad": "Abroad",
   "realms_governance.reason.relation": "relations",
   "realms_governance.reason.market": "trade",

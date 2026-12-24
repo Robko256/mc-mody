@@ -162,6 +162,15 @@ class PeopleTest {
     }
 
     @Test
+    void treatedPatientKeepsBed() {
+        Random rng = new Random(6);
+        Citizen fresh = person(rng, true, 30, 0, Role.SETTLER), healthy = person(rng, false, 30, 0, Role.SETTLER), treated = person(rng, false, 31, 0, Role.SETTLER);
+        fresh.sick = 4;
+        treated.sick = 2;
+        assertEquals(List.of(treated, fresh), People.patients(List.of(fresh, healthy, treated)));
+    }
+
+    @Test
     void familyMovesUnderOneRoof() {
         Settlement s = new Settlement(TOWN, "", UUID.randomUUID(), "X", new BlockPos(0, 64, 0), 48, 0);
         Random rng = new Random(6);

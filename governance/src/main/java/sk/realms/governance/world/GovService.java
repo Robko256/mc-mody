@@ -118,6 +118,7 @@ public final class GovService {
             if (here != null) realm.resident(here, sp.getUUID(), sp.getGameProfile().name());
         }
         for (State s : List.copyOf(realm.states)) {
+            s.towns = towns(server, s);
             realm.newDay(s, population(server, s), day, pulse(server, s), env(server, s));
             if (Politics.active(s) && s.electionDay - day == Politics.CAMPAIGN) notice(server, s, "campaign", "");
             StateProperty.day(server, s);
@@ -166,15 +167,31 @@ public final class GovService {
         BusinessBan.setSource((srv, player) -> realm(srv).states.stream().anyMatch(s -> s.citizens.containsKey(player) && s.citizens.get(player).businessBan > 0));
     }
 
-    /** Obyvatelia: z Civilization, ak ich dodá; inak mesto z Economy patrí najstaršiemu štátu. */
+    /** Obyvatelia osád z Civilization na území štátu; mesto z Economy patrí najstaršiemu štátu. */
     public static int population(MinecraftServer server, @Nullable State s) {
         var source = GovernanceApi.populationSource();
-        if (source != null && s != null) return Math.max(0, source.applyAsInt(server, GovernanceApi.info(s)));
+        int settlers = source == null || s == null ? 0 : Math.max(0, source.applyAsInt(server, GovernanceApi.info(s)));
         Realm realm = realm(server);
-        if (!realm.states.isEmpty() && realm.states.getFirst() != s) return 0;
+        if (!realm.states.isEmpty() && realm.states.getFirst() != s) return settlers;
         long households = 0;
         for (var c : NpcService.snapshot(server).classes()) households += c.households();
-        return (int) (households * GovernanceConfig.peoplePerHousehold());
+        return settlers + (int) (households * GovernanceConfig.peoplePerHousehold());
+    }
+
+    /** Spokojnosť osád: 55 je bežný život, každé tri body sú bod nálady štátu, najviac 12. */
+    private static int towns(MinecraftServer server, State s) {
+        var source = GovernanceApi.moodSource();
+        int mood = source == null ? -1 : source.applyAsInt(server, GovernanceApi.info(s));
+        return mood < 0 ? 0 : Math.max(-12, Math.min(12, (mood - 55) / 3));
+    }
+
+    public static long townTax(MinecraftServer server, UUID state, String account, long wages, int collected) {
+        State s = realm(server).byId(state);
+        if (s == null || wages <= 0) return 0;
+        long paid = Fiscal.town(s, env(server, s), account, wages, collected);
+        EconomySavedData.get(server).setDirty();
+        GovSavedData.get(server).setDirty();
+        return paid;
     }
 
     /** Stav mesta z Economy, ktorý cítia občania najstaršieho štátu; ostatné štáty zatiaľ vlastné hospodárstvo nemajú. */

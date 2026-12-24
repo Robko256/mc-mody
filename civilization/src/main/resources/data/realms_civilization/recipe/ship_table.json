@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "#minecraft:wool",
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " W ",
+    "PPP",
+    "S S"
+  ],
+  "result": {
+    "id": "realms_civilization:ship_table"
+  }
+}

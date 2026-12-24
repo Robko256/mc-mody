@@ -340,6 +340,17 @@ public final class Fiscal {
         return out;
     }
 
+    /** Daň z príjmu za mzdy osady z Civilization; platí ju jej účet naraz. */
+    public static long town(State s, Env e, String account, long wages, int collected) {
+        long due = wages * income(s, HouseholdClass.MIDDLE) / 100, want = due * Math.max(0, Math.min(100, collected)) / 100, paid = Math.min(want, e.balance(account));
+        if (due <= 0 || !e.ledger.hasAccount(s.account())) return 0;
+        FiscalDay d = s.fiscal.isEmpty() ? today(s, e.day) : s.fiscal.getLast();
+        d.evaded += due - want;
+        if (paid <= 0 || !e.pay(TxType.TAX, List.of(new Leg(account, s.account(), paid)), "tax")) return 0;
+        d.in[Tax.INCOME.ordinal()] += paid;
+        return paid;
+    }
+
     /** Dnešný záznam; ak deň ešte nebežal, založí nový. */
     static FiscalDay today(State s, long day) {
         if (s.fiscal.isEmpty() || s.fiscal.getLast().day != day) {

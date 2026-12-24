@@ -50,7 +50,12 @@ public final class FamilyService {
         People.Day d = People.day(citizens, town, rng);
         for (Citizen c : d.dead) gone(level, state, s, c, true);
         for (Citizen c : d.left) gone(level, state, s, c, false);
-        for (Citizen c : d.born) state.addCitizen(c);
+        for (Citizen c : d.born) {
+            Citizen parent = c.parents.isEmpty() ? null : state.citizen(c.parents.getFirst());
+            if (parent != null) c.species = parent.species;
+            state.addCitizen(c);
+            Hooks.citizen(level.getServer(), c, sk.realms.civilization.api.CitizenEvent.Kind.BORN);
+        }
         for (LifeEvent e : d.events) {
             s.record(e);
             Component text = Component.translatable(e.kind().translationKey(), e.who(), e.other(), e.years());
@@ -65,6 +70,7 @@ public final class FamilyService {
         MoneyService.gone(level.getServer(), s, c, died);
         CivilizationService.discardBody(level, c);
         state.removeCitizen(c.id());
+        Hooks.citizen(level.getServer(), c, died ? sk.realms.civilization.api.CitizenEvent.Kind.DIED : sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
     }
 
     /** Lôžka, ktoré dnes ostanú na odvykanie: obsluhované miesta bez chorých. Bez liečiteľa žiadne. */
@@ -180,7 +186,8 @@ public final class FamilyService {
         int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
         int n = 0;
         List<Citizen> all = state.citizensOf(s);
-        for (Citizen c : all) c.careBed = c.sick > 0 && n < room ? s.careBeds.get(n++) : null;
+        for (Citizen c : all) c.careBed = null;
+        for (Citizen c : People.patients(all)) if (n < room) c.careBed = s.careBeds.get(n++);
         for (Citizen c : all) if (c.sick == 0 && c.habit.detox > 0 && n < s.careBeds.size()) c.careBed = s.careBeds.get(n++);
     }
 
