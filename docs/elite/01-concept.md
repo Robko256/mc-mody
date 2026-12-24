@@ -171,3 +171,7 @@ Zakladateľ výslovne preferuje možnosť chovať živé fyzické tvory späté 
 
 ### 12.5 Autorita – užší výber symbolu
 Zakladateľ vybral troch favoritov osobnej symboliky a chovaných tvorov: **motýľ, moľa, had**. Definitívny symbol ani druh ešte nevybral. Ďalší dizajn má porovnať ich estetiku, spôsob chovu, mentálny kontakt a využitie v hre; prípadná kombinácia či vlastný magický druh zostávajú iba návrhmi.
+
+
+### 12.6 Autorita – spoločná symbolika motýľov a môl (preferovaný návrh)
+Zakladateľa zaujal spoločný koncept dennej a nočnej symbolickej čeľade, najmä význam: motýle – elegancia, tvorba, transformácia; mole – utajenie, mentálny kontakt, manipulácia. Chov fyzických tvorov zostáva požiadavkou. Finálny druh, presné odlišnosti schopností, chovné podmienky a úloha hada zostávajú otvorené; ďalší krok je rozpracovanie konkrétnej hrateľnosti.
