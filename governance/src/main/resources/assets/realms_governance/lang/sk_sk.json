@@ -55,6 +55,8 @@
   "realms_governance.people": "Obyvatelia",
   "realms_governance.deposit": "Vklad",
   "realms_governance.your_account": "Tvoj účet",
+  "realms_governance.town_account": "Pokladnica osady",
+  "realms_governance.found.town": "Na účte vklad nemáš, zaplatí ho pokladnica tvojej osady. Štát jej potom každý deň posiela diel rozpočtu podľa počtu ľudí a berie daň z jej miezd.",
   "realms_governance.treasury": "Pokladnica",
   "realms_governance.centre": "Stred",
   "realms_governance.founded_day": "Založený",
@@ -1432,11 +1434,13 @@
   "realms_governance.guide.tax.text": "Daň z príjmu sa vyberá deň po výplate, teda prvýkrát na 8. deň. Prvý týždeň je pokladnica prázdna, to nie je chyba. Vysoké dane kazia náladu a rastie neplatenie.",
   "realms_governance.guide.budget": "Rozpočet",
   "realms_governance.guide.budget.text": "Z pokladnice platíš stráže, školy, súd a úradníkov. Čo nezaplatíš, to sa zhorší. Dlh štátu rastie úrokmi.",
+  "realms_governance.guide.town": "Osada v štáte",
+  "realms_governance.guide.town.text": "Osada na území štátu mu dáva obyvateľov a daň zo miezd. Štát jej za to každý deň posiela diel rozpočtu podľa počtu ľudí, v jej rozpočte je to riadok Peniaze od štátu. Služby štátu zlepšujú ľuďom náladu, vysoká daň ju kazí.",
   "realms_governance.guide.vote": "Voľby a rada",
   "realms_governance.guide.vote.text": "Ľudia hlasujú podľa nálady a povahy. Pred hlasovaním vidíš odhad a hlavný dôvod za aj proti. Štátna pečať otvorí správu štátu odkiaľkoľvek.",
   "realms_governance.guide.world": "Svet okolo",
   "realms_governance.guide.world.text": "Na Glóbuse a Mapovom stole vidíš susedné štáty, zmluvy a spory. Vojna je drahá, obchodná zmluva zarába.",
-  "realms_governance.guide.lock": "Otvorí sa, keď máš na účte 1 000 €. Toľko stojí založenie štátu.",
+  "realms_governance.guide.lock": "Otvorí sa, keď máš 1 000 € na účte alebo v pokladnici svojej osady. Toľko stojí založenie štátu.",
   "realms_governance.hub": "Môj štát",
   "realms_governance.hub.short": "ústava, dane, voľby",
   "realms_governance.hub.text": "Správa tvojho štátu odkiaľkoľvek: ústava, dane, rozpočet, voľby, súd a svet okolo.",
@@ -1454,5 +1458,6 @@
   "realms_governance.advice.election": "Voľby o %s dní.",
   "realms_governance.chip.state": "Štát %s",
   "realms_governance.chip.account": "Účet %s",
-  "realms_governance.found.poor": "Chýba ti %s. Polož Trhový stánok a predaj mestu drevo, kameň alebo železo, alebo si založ firmu. Postup má Sprievodca (kláves B, Čo ďalej)."
+  "realms_governance.chip.town": "Osada %s",
+  "realms_governance.found.poor": "Chýba ti %s. Predaj mestu drevo, kameň alebo železo na Trhovom stánku, založ si firmu, alebo otvor účet osady: vklad zaplatí aj jej pokladnica. Postup má Sprievodca (kláves B)."
 }

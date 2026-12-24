@@ -55,6 +55,8 @@
   "realms_governance.people": "Population",
   "realms_governance.deposit": "Deposit",
   "realms_governance.your_account": "Your account",
+  "realms_governance.town_account": "Settlement treasury",
+  "realms_governance.found.town": "Your account is short, so your settlement's treasury pays the deposit. The state then sends it a share of the budget by headcount each day and taxes its wages.",
   "realms_governance.treasury": "Treasury",
   "realms_governance.centre": "Centre",
   "realms_governance.founded_day": "Founded",
@@ -1432,11 +1434,13 @@
   "realms_governance.guide.tax.text": "Income tax is collected the day after payday, so first on day 8. An empty treasury in week one is not a bug. High taxes hurt the mood and evasion grows.",
   "realms_governance.guide.budget": "Budget",
   "realms_governance.guide.budget.text": "The treasury pays guards, schools, the court and clerks. What you do not pay for gets worse. State debt grows with interest.",
+  "realms_governance.guide.town": "A settlement in the state",
+  "realms_governance.guide.town.text": "A settlement on state land gives it people and wage tax. In return the state sends it a share of the budget by headcount each day, shown in its budget as Money from the state. State services lift people's mood, high tax lowers it.",
   "realms_governance.guide.vote": "Elections and council",
   "realms_governance.guide.vote.text": "People vote by mood and character. Before a vote you see an estimate and the main reason for and against. The State seal opens state affairs from anywhere.",
   "realms_governance.guide.world": "The world around",
   "realms_governance.guide.world.text": "The Globe and the Map table show neighbouring states, treaties and disputes. War is expensive; a trade treaty earns.",
-  "realms_governance.guide.lock": "Opens once you have 1,000 € in your account. That is what founding a state costs.",
+  "realms_governance.guide.lock": "Opens when you have 1,000 € in your account or in your settlement's treasury. That is the cost of founding a state.",
   "realms_governance.hub": "My state",
   "realms_governance.hub.short": "charter, taxes, elections",
   "realms_governance.hub.text": "Run your state from anywhere: charter, taxes, budget, elections, court and the world around.",
@@ -1454,5 +1458,6 @@
   "realms_governance.advice.election": "Elections in %s days.",
   "realms_governance.chip.state": "State %s",
   "realms_governance.chip.account": "Account %s",
-  "realms_governance.found.poor": "You are %s short. Place a Market stall and sell wood, stone or iron to the city, or found a firm. The Guide shows how (key B, What next)."
+  "realms_governance.chip.town": "Town %s",
+  "realms_governance.found.poor": "You are %s short. Sell wood, stone or iron to the city at a Market Stall, start a company, or open your settlement's account: its treasury can pay the deposit too. See the Guide (key B)."
 }

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Osada, mesto a štát; zariadenie stavieb
+- **Stav**: štát posiela osadám diel rozpočtu („Peniaze od štátu“), služby štátu dvíhajú náladu, vklad štátu zaplatí pokladnica osady, mesto Economy nesie meno najstaršej osady, zariadenie hotových stavieb funguje (truhlice a sudy = sklad, knihy = kniha sídla), pozemok CB povie, prečo blok nepoložil. Zápis `docs/civilization/27`.
+- **Testy**: build + JUnit, GameTesty Economy, Civilization (187, `StateLinkTest`, `civ_seat` so sudom), Governance (`gov_found_money`). Hranie `REVIEW_SCENE=hranie`: štát založený z pokladnice osady s účtom hráča 0 €.
+- **Neoverené hraním**: riadok „Peniaze od štátu“ (štát v týždni skriptu nič nemíňal, overené len testom), text mesta s menom osady na obrazovke.
+- **Ďalší krok**: štrajk a odvody štátu v osade, jeden systém zákonov, mesto pre každý štát; guvernér, vlastné plagáty, lev a stĺpy ako jeden model.
+
 ## 2026-12-24 – Kreditné karty a prvý deň bánk
 **Stav:** hotové, zlučuje sa po zelenom CI. Pravidlá a predpoklady: [docs/economy/48](../economy/48-kreditne-karty.md).
 **Zmeny:** zlatá a platinová karta sú kreditné (rámec, čerpanie pri prepážke aj samo pri platbe terminálom, týždenná splátka desatiny dlhu s úrokom, platinová len so známkou A alebo B), tip v sprievodcovi, banky a ľudia mesta majú peniaze hneď po vzniku sveta (predtým až po prvom dni, dovtedy banka odmietla každý úver). PIN trezoru už v main je (živé budovy, `FittingService`).

@@ -121,7 +121,7 @@ public class CityScreen extends Screen {
         int dw = Ui.width(font, day, Ui.LABEL) + 8;
         g.fill(Ui.W - 4 - dw, 1, Ui.W - 4, 12, Ui.CHIP);
         g.text(font, Ui.in(Ui.LABEL, day), Ui.W - dw, 3, Ui.HEADER_TEXT, false);
-        Ui.text(g, font, title, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.text(g, font, s.seat().isEmpty() ? title : Component.translatable("realms_economy.city.title.seat", s.seat(), s.settlers()), Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.title(g, font, tabs[tab].getMessage(), Ui.LX0, Ui.HEAD_Y, Ui.PAGE_W, Ui.INK);
         switch (tab) {
             case TAB_BANKS -> banks(g, s);

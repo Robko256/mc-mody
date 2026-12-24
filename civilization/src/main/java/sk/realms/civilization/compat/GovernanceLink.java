@@ -30,7 +30,29 @@ public final class GovernanceLink {
         }).orElse(null));
         CivilizationApi.setMood(CivilizationApi.MoodFrom.LAW, (server, person) -> {
             Optional<GovernanceApi.StateInfo> x = CivilizationApi.settlement(server, person.settlement()).flatMap(s -> GovernanceApi.stateAt(server, s.center()));
-            return x.map(i -> -Math.max(0, (GovernanceApi.incomeTax(server, i.id()) - FAIR) / 3)).orElse(0);
+            return x.map(i -> GovernanceApi.care(server, i.id()) - Math.max(0, (GovernanceApi.incomeTax(server, i.id()) - FAIR) / 3)).orElse(0);
+        });
+        // Štát posiela sídlam s účtom ich diel rozpočtu a sídlo si ho zapíše do príjmov.
+        GovernanceApi.setTownSource((server, state) -> {
+            var civ = CivilizationService.state(server);
+            List<GovernanceApi.Town> out = new ArrayList<>();
+            for (Settlement s : civ.settlements()) {
+                if (!s.budget().open || GovernanceApi.stateAt(server, s.center()).filter(x -> x.id().equals(state.id())).isEmpty()) continue;
+                out.add(new GovernanceApi.Town(sk.realms.civilization.core.Purses.treasury(s), civ.citizensOf(s).size()));
+            }
+            return out;
+        });
+        CivilizationApi.setGrants(GovernanceApi::takeGrant);
+        // Vklad pri založení štátu smie zaplatiť pokladnica hráčovej osady (najbohatšej, ak ich má viac).
+        GovernanceApi.setPurse((server, player) -> {
+            var ledger = sk.realms.economy.world.EconomyService.state(server).ledger();
+            String best = null;
+            for (Settlement s : CivilizationService.state(server).settlements()) {
+                if (!s.budget().open || !player.equals(s.owner())) continue;
+                String account = sk.realms.civilization.core.Purses.treasury(s);
+                if (ledger.hasAccount(account) && (best == null || ledger.balance(account) > ledger.balance(best))) best = account;
+            }
+            return best;
         });
     }
 

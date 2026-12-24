@@ -158,7 +158,13 @@ public final class InstitutionService {
     /** Štát zdaní mzdy, ktoré dnes osada vyplatila. */
     private static void tax(MinecraftServer server, CivilizationState state, Settlement s, boolean office, long day) {
         CivilizationApi.Taxes taxes = CivilizationApi.taxes();
-        if (taxes == null || !s.budget().open) return;
+        if (!s.budget().open) return;
+        // Diel rozpočtu štátu, ktorý prišiel do pokladnice od včera.
+        Hooks.guarded("peniaze štátu", () -> {
+            long grant = CivilizationApi.grants() == null ? 0 : CivilizationApi.grants().applyAsLong(server, Purses.treasury(s));
+            if (grant > 0) s.budget().book(day, Budget.Flow.STATE, grant);
+        });
+        if (taxes == null) return;
         long wages = s.budget().day(day).sums.getOrDefault(Budget.Flow.WAGES, 0L);
         if (wages <= 0) return;
         Hooks.guarded("dane", () -> {

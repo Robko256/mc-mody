@@ -2284,6 +2284,8 @@ public final class ReviewCapture {
         });
     }
 
+    private BlockPos furnAt;
+
     private void playScript() {
         client("HUD", mc -> mc.options.hideGui = false);
         command("effect give @a minecraft:resistance infinite 255 true", "effect give @a minecraft:saturation infinite 0 true", "time set 500", "weather clear 100000");
@@ -2297,9 +2299,7 @@ public final class ReviewCapture {
                 int x = start.getX() + dx, z = start.getZ() + dz, y = ground(level, x, z), low = y, high = y;
                 if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
                 // Hráč nestavia na pozemku Centrálnej banky ani tesne pri ňom.
-                boolean bank = false;
-                for (int ox = -24; ox <= 24 && !bank; ox += 8) for (int oz = -24; oz <= 24 && !bank; oz += 8) bank = sk.realms.economy.world.CentralBankSite.owns(level, new BlockPos(x + ox, y, z + oz));
-                if (bank) continue;
+                if (sk.realms.economy.world.CentralBankSite.near(level, new BlockPos(x, y, z), 28)) continue;
                 boolean wet = false;
                 for (int ox = -16; ox <= 16; ox += 8) for (int oz = -16; oz <= 16; oz += 8) {
                     int h = ground(level, x + ox, z + oz);
@@ -2398,7 +2398,7 @@ public final class ReviewCapture {
             waitTicks(15);
             // Na vybranom mieste môže práve stáť osadník: hráč by klikol vedľa, skript skúsi ďalšie miesta.
             deskAt = null;
-            for (int[] spot : new int[][] {{-3, 0}, {-3, 3}, {-3, -3}, {-5, 0}}) {
+            for (int[] spot : new int[][] {{-3, 0}, {-3, 3}, {-3, -3}, {-5, 0}, {4, -6}, {7, -3}, {-3, -9}, {9, 4}}) {
                 use("realms_governance:state_desk", spot[0], spot[1]);
                 server(srv -> {
                     if (deskAt != null) return;
@@ -2423,12 +2423,21 @@ public final class ReviewCapture {
                 if (sk.realms.governance.world.GovService.realm(srv).ofHead(p.getUUID()) == null)
                     sk.realms.economy.world.EconomyService.state(srv).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, sk.realms.economy.world.EconomyService.account(p).id(), 20_000)), "test", null, 0, 0);
             });
+            // Peniaze idú do pokladnice osady; hráčovi na účte vklad chýba a štát zaplatí osada.
+            close();
+            click(() -> hallAt, "radnica");
+            act(sk.realms.civilization.net.CivAction.Kind.OPEN_MONEY, 0, "");
+            act(sk.realms.civilization.net.CivAction.Kind.DEPOSIT, 20_000, "");
+            close();
+            click(() -> deskAt, "štátny stôl");
+            shot("gui/hranie_12b_stat_z_osady", "Založenie štátu: vklad zaplatí pokladnica osady", "gui", null, null);
             client("založiť", mc -> {
                 if (PlayState.open(mc)) PlayState.found(mc, "Skúšobná ríša");
                 else note("CHYBA: okno štátu sa neotvorilo");
             });
             waitTicks(20);
-            client("odpoveď", mc -> note("založenie štátu po doplnení peňazí: " + PlayState.message(mc)));
+            client("odpoveď", mc -> note("založenie štátu z pokladnice osady: " + PlayState.message(mc)));
+            server(srv -> RealmsCivilization.LOGGER.info("[review] po založení: účet hráča {} €", sk.realms.economy.world.EconomyService.account(player(srv)).balance()));
             shot("gui/hranie_13_stat", "Štát hneď po založení", "gui", null, null);
             client("daň", mc -> { if (PlayState.open(mc)) PlayState.incomeTax(mc, 20); });
             waitTicks(15);
@@ -2487,6 +2496,45 @@ public final class ReviewCapture {
         guiShot("hranie_18_ludia_den8", "Obyvatelia po týždni");
         tab(CivScreen.Tab.MONEY);
         guiShot("hranie_19_peniaze_den8", "Peniaze osady po týždni, s daňou štátu");
+        close();
+        // Zariadenie hotovej stavby: hráč klikne na truhlicu alebo sud a čaká sklad osady.
+        server(srv -> {
+            furnAt = null;
+            CivilizationState st = CivilizationService.state(srv);
+            for (Site x : st.sites()) {
+                if (!x.done() || x.kind() == null || x.box() == null || furnAt != null) continue;
+                for (BlockPos p : BlockPos.betweenClosed(x.box().minX(), x.box().minY(), x.box().minZ(), x.box().maxX(), x.box().maxY(), x.box().maxZ())) {
+                    if (sk.realms.civilization.world.Furnishings.of(srv.overworld().getBlockState(p), x.kind()) == sk.realms.civilization.world.Furnishings.Use.STORE) {
+                        furnAt = p.immutable();
+                        note("zariadenie: " + srv.overworld().getBlockState(p).getBlock().getName().getString() + " v stavbe " + x.plan() + " na " + furnAt.toShortString());
+                        break;
+                    }
+                }
+            }
+            if (furnAt == null) note("zariadenie: v hotových stavbách nie je truhlica ani sud");
+        });
+        server(srv -> {
+            if (furnAt != null) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "tp @a " + (furnAt.getX() + .5) + " " + (furnAt.getY() + 1) + " " + (furnAt.getZ() + .5) + " 180 80");
+        });
+        waitTicks(15);
+        client("klik na zariadenie", mc -> {
+            if (furnAt == null) return;
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).isEmpty()) inv.setSelectedSlot(i);
+            var out = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(furnAt).add(0, .5, 0), Direction.UP, furnAt, false));
+            note("klik na zariadenie: " + out);
+        });
+        waitTicks(20);
+        server(srv -> {
+            if (furnAt == null || srv.getPlayerList().getPlayers().isEmpty()) return;
+            var sp = srv.getPlayerList().getPlayers().get(0);
+            CivilizationState st = CivilizationService.state(srv);
+            var at = st.at(furnAt);
+            note("zariadenie na serveri: okno " + sp.containerMenu.getClass().getSimpleName() + ", ruka " + sp.getMainHandItem() + ", podrep " + sp.isShiftKeyDown() + ", sídlo " + at.isPresent()
+                    + ", vlastník " + (at.isPresent() && at.get().owner().equals(sp.getUUID())) + ", vzdialenosť " + Math.round(Math.sqrt(sp.distanceToSqr(Vec3.atCenterOf(furnAt))) * 10) / 10.0);
+        });
+        client("čo sa otvorilo", mc -> note("po kliku na truhlicu je otvorené: " + (mc.screen == null ? "nič" : mc.screen.getClass().getSimpleName())));
+        guiShot("hranie_20_truhlica", "Truhlica v hotovej stavbe otvorí sklad osady");
         close();
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) {
             click(() -> deskAt, "štátny stôl");

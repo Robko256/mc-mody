@@ -41,10 +41,16 @@ public final class CentralBankEvents {
         });
 
         bus.addListener(BreakBlockEvent.class, e -> {
-            if (guarded(e.getPlayer(), e.getPlayer().level(), e.getPos())) e.setCanceled(true);
+            if (guarded(e.getPlayer(), e.getPlayer().level(), e.getPos())) {
+                e.setCanceled(true);
+                refused(e.getPlayer());
+            }
         });
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
-            if (e.getLevel() instanceof Level l && guarded(e.getEntity(), l, e.getPos())) e.setCanceled(true);
+            if (e.getLevel() instanceof Level l && guarded(e.getEntity(), l, e.getPos())) {
+                e.setCanceled(true);
+                refused(e.getEntity());
+            }
         });
         bus.addListener(BlockEvent.BlockToolModificationEvent.class, e -> {
             if (e.getLevel() instanceof Level l && guarded(e.getPlayer(), l, e.getPos())) e.setCanceled(true);
@@ -111,6 +117,11 @@ public final class CentralBankEvents {
         CentralBankData d = CentralBankData.get(p.level().getServer());
         p.sendSystemMessage(d.origin() == null ? Component.translatable("realms_economy.central.command.none")
                 : Component.translatable("realms_economy.central.command.where", d.origin().getX(), d.origin().getZ() + CentralBankPlan.get().z1));
+    }
+
+    /** Hráč sa dozvie, prečo sa blok nepoložil alebo nerozbil (nález z hrania: štátny stôl pri banke mlčky zmizol). */
+    private static void refused(@org.jspecify.annotations.Nullable Entity who) {
+        if (who instanceof ServerPlayer p) p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("realms_economy.cb.plot"));
     }
 
     static boolean guarded(@org.jspecify.annotations.Nullable Entity who, Level level, BlockPos pos) {

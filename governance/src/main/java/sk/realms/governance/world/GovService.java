@@ -132,7 +132,40 @@ public final class GovService {
     /** Ekonomika sveta pre štát; mesto z Economy patrí najstaršiemu štátu. */
     private static Fiscal.Env env(MinecraftServer server, State s) {
         EconomyState eco = EconomyService.state(server);
-        return new Fiscal.Env(eco.ledger(), NpcService.city(server), eco.companies(), day(server), realm(server).states.getFirst() == s);
+        boolean city = realm(server).states.getFirst() == s;
+        var source = GovernanceApi.townSource();
+        List<Fiscal.Town> towns = new java.util.ArrayList<>();
+        if (source != null) {
+            try {
+                for (GovernanceApi.Town t : source.towns(server, GovernanceApi.info(s))) if (t.people() > 0) towns.add(new Fiscal.Town(t.treasury(), t.people()));
+            } catch (RuntimeException bad) {
+                towns.clear();
+            }
+        }
+        return new Fiscal.Env(eco.ledger(), NpcService.city(server), eco.companies(), day(server), city, towns, city ? Math.max(0, population(server, s) - settlersOf(server, s)) : 0);
+    }
+
+    private static int settlersOf(MinecraftServer server, State s) {
+        var source = GovernanceApi.populationSource();
+        return source == null ? 0 : Math.max(0, source.applyAsInt(server, GovernanceApi.info(s)));
+    }
+
+    public static long takeGrant(String account) {
+        Long v = Fiscal.GRANTS.remove(account);
+        return v == null ? 0 : v;
+    }
+
+    /** Pokladnica osady hráča, ak z nej smie zaplatiť vklad štátu a má na to. */
+    private static @Nullable String purse(MinecraftServer server, UUID player, long cost) {
+        var p = GovernanceApi.purse();
+        if (p == null) return null;
+        try {
+            String account = p.account(server, player);
+            Ledger ledger = EconomyService.state(server).ledger();
+            return account != null && ledger.hasAccount(account) && ledger.balance(account) >= cost ? account : null;
+        } catch (RuntimeException bad) {
+            return null;
+        }
     }
 
     /** Daň z predaja v cenách firiem mesta a zákaz podnikania od súdu; napojí sa pri štarte sveta. */
@@ -302,6 +335,11 @@ public final class GovService {
         v.radius = GovernanceConfig.radius();
         v.population = population(server, s);
         v.funds = EconomyService.account(sp).balance();
+        // Kto nemá vklad na účte, zaplatí ho z pokladnice svojej osady.
+        if (s == null && v.funds < v.cost && purse(server, sp.getUUID(), v.cost) != null) {
+            v.purse = true;
+            v.funds = EconomyService.state(server).ledger().balance(purse(server, sp.getUUID(), v.cost));
+        }
         if (s == null) return v;
         checkCourt(server, s);
         v.state = s;
@@ -608,7 +646,11 @@ public final class GovService {
         if (no != Realm.Refusal.NONE) return no;
         String from = EconomyService.account(sp).id();
         EconomyState eco = EconomyService.state(server);
-        if (eco.ledger().balance(from) < cost) return Realm.Refusal.MONEY;
+        if (eco.ledger().balance(from) < cost) {
+            String town = purse(server, sp.getUUID(), cost);
+            if (town == null) return Realm.Refusal.MONEY;
+            from = town;
+        }
         long day = day(server);
         State s = realm.found(sp.getUUID(), sp.getGameProfile().name(), d.name, d.constitution, d.flag, pos.getX(), pos.getY(), pos.getZ(), radius, population(server, null), day);
         eco.ledger().openAccount(s.account(), AccountKind.CITY, sp.getUUID().toString(), s.name, day);

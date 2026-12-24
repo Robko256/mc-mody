@@ -16,6 +16,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Ďalší krok a hlavné menu** (24. 12., docs/economy/46): `world/GuideTrack` + `client/GuideHudLayer` (jeden krok na obrazovke), `Guide.Step.at/opens`, `Guide.Chapter.after` (odomykanie), kláves B = hlavné menu (`HubScreen`, cudzí mod cez `HubService.add`). Každá nová mechanika musí mať krok v sprievodcovi.
 - **Opravy z hrania skriptom** (24. 12., docs/economy/47): výstrahy firmy (`HubService.alerts`), chýbajúci materiál stavby a rady v prehľade osady, `world/Seats`, seno v stavbách zadarmo. Hranie: `REVIEW_SCENE=kontrola` (economy), `REVIEW_SCENE=hranie` (civilization, týždeň s Governance, asi 9 minút).
 - **Kreditné karty** (24. 12., docs/economy/48): zlatá a platinová karta majú úverový rámec (`CreditBook.cardDraw`, `Loan.card`), hranie `REVIEW_SCENE=karta`. NPC mesto dostane peniaze hneď po vzniku sveta (`NpcEconomy.seedNow`).
+- **Osada, mesto a štát** (24. 12., docs/civilization/27): štát platí osadám diel rozpočtu (`Fiscal.Town`, `Budget.Flow.STATE`), vklad štátu z pokladnice osady (`GovernanceApi.setPurse`), mesto nesie meno osady (`economy/api/CityApi`), zariadenie stavieb (`civilization/world/Furnishings`).
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

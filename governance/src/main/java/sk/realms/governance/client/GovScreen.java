@@ -279,8 +279,8 @@ public class GovScreen extends StateScreen {
         line(g, text("territory"), text("blocks", view().radius * 2 + 1), y);
         line(g, text("people"), Integer.toString(view().population), y + 13);
         line(g, text("deposit"), money(view().cost), y + 26);
-        right(g, tr("your_account"), money(view().funds), y + 39, view().funds < view().cost ? Ui.RED : Ui.INK);
-        para(g, view().funds < view().cost ? tr("found.poor", money(view().cost - view().funds)) : tr("found.text"), y + 56, 5);
+        right(g, tr(view().purse ? "town_account" : "your_account"), money(view().funds), y + 39, view().funds < view().cost ? Ui.RED : Ui.INK);
+        para(g, view().funds < view().cost ? tr("found.poor", money(view().cost - view().funds)) : tr(view().purse ? "found.town" : "found.text"), y + 56, 5);
     }
 
     // ---------------------------------------------------------------- štát

@@ -13,7 +13,7 @@ import sk.realms.economy.RealmsEconomy;
  * Len to, čo by videl obyvateľ alebo investor; klient nič nepočíta.
  */
 public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, List<BankRow> banks, List<FirmRow> firms,
-                           int founded, int bankrupt, long baseWage, int unemploymentBps, int students) implements CustomPacketPayload {
+                           int founded, int bankrupt, long baseWage, int unemploymentBps, int students, String seat, int settlers) implements CustomPacketPayload {
 
     /** Deň grafu: zamestnanosť (bázické body), peniaze domácností, naplnenie potrieb. */
     public record Day(long day, int employmentBps, long money, int fulfilledBps) {
@@ -80,6 +80,8 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
         buf.writeVarLong(s.baseWage);
         buf.writeVarInt(s.unemploymentBps);
         buf.writeVarInt(s.students);
+        buf.writeUtf(s.seat, 64);
+        buf.writeVarInt(s.settlers);
     }
 
     private static CitySnapshot read(RegistryFriendlyByteBuf buf) {
@@ -101,7 +103,7 @@ public record CitySnapshot(long day, List<Day> history, List<ClassRow> classes, 
             firms.add(new FirmRow(buf.readUtf(), buf.readUtf(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(),
                     buf.readLong(), buf.readLong(), buf.readUtf(), buf.readBoolean()));
         }
-        return new CitySnapshot(day, history, classes, banks, firms, buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt());
+        return new CitySnapshot(day, history, classes, banks, firms, buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(64), buf.readVarInt());
     }
 
     @Override
