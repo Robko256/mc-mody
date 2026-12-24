@@ -236,3 +236,9 @@ Magické spojenie s posadnutým NPC bude naviazané na fyzický predmet, nie vý
 
 ### 12.20 Autorita – umiestnenie a dotyk kotvy (schválené C s korekciou)
 Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. Na transformáciu musí mať NPC s predmetom **priamy fyzický kontakt**, nie iba byť v jeho blízkosti. Presné pravidlá trvania transformovanej podoby po strate kontaktu a účinky na civilnú kontrolu, poškodenie alebo zničenie kotvy ešte určíme. Nesmie sa zamieňať dosah mentálneho spojenia s podmienkou transformácie.
+
+
+### 12.21 Autorita – strata kotvy (schválené C s korekciou)
+- Po aktivácii transformácie nie je nutný nepretržitý fyzický dotyk s kotvou.
+- Ak je kotva zničená alebo vyhodená z inventára ovládanej postavy, začne plynúť trojminútová lehota. Po jej uplynutí sa spojenie ukončí.
+- Pravidlá pre návrat kotvy do inventára pred uplynutím lehoty, prípadnú krádež a význam času pri odpojení servera ešte nie sú rozhodnuté.
