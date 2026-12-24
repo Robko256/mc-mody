@@ -470,6 +470,55 @@ def jobs():
     headwear(l, "cap", (70, 28, 34))
     l.wrap("cap", (216, 172, 72), 1, 2)
     l.save("job_trader")
+    l = Layer("guard")                                               # prešívaný kabátec, pancier, prilba a červený pás
+    steel, dark = (166, 170, 178), (108, 112, 122)
+    for s in SIDES:
+        w = rect("jacket", s)[2]
+        l.fill("jacket", s, steel, 0, 0, w, 8, noise=6)
+        for x in range(w):
+            l.px("jacket", s, x, 7, dark, 5)
+            for y in (8, 9, 10, 11):
+                l.px("jacket", s, x, y, (124, 34, 38) if (x + y) % 3 else (98, 26, 30), 5)
+    for y in range(1, 7):
+        l.px("jacket", "front", 3, y, (206, 210, 216), 4)
+        l.px("jacket", "front", 4, y, dark, 4)
+    for p in ("sleeve_r", "sleeve_l"):
+        l.wrap(p, steel, 0, 3)
+        l.fill(p, "top", steel)
+        l.wrap(p, (124, 34, 38), 3, 4)
+    l.wrap("jacket", (66, 44, 30), 8, 9)
+    headwear(l, "cap", steel, 5)
+    l.wrap("cap", dark, 2, 3)
+    l.save("job_guard")
+    l = Layer("keeper")                                              # okrová vesta, špinavá zástera, čiapka s maliarskou škvrnou
+    for s in SIDES:
+        l.fill("jacket", s, (190, 132, 62), 0, 0, rect("jacket", s)[2], 9)
+    apron(l, (206, 200, 184), False)
+    for x, y, c in ((2, 9, (90, 126, 150)), (5, 8, (170, 70, 52)), (4, 10, (110, 140, 84))):
+        l.px("jacket", "front", x, y, c)
+    l.wrap("jacket", (78, 50, 30), 7, 8)
+    headwear(l, "cap", (206, 200, 184))
+    l.wrap("cap", (190, 132, 62), 1, 2)
+    l.save("job_keeper")
+    l = Layer("steward")                                             # dlhý tmavozelený kabát so zlatou reťazou úradu
+    robe, gold = (38, 62, 54), (222, 180, 76)
+    l.cube("jacket", robe, 5)
+    folds(l, "jacket", 2, 12, 10)
+    for p in ("sleeve_r", "sleeve_l"):
+        l.wrap(p, robe, 0, 9)
+        l.fill(p, "top", robe)
+        for s in SIDES:
+            for x in range(4):
+                l.px(p, s, x, 8, gold, 4)
+    l.cube("skirt", robe, 5)
+    folds(l, "skirt", 0, 11, 12)
+    for x, y in ((1, 0), (1, 1), (2, 2), (3, 3), (4, 3), (5, 2), (6, 1), (6, 0)):
+        l.px("jacket", "front", x, y, gold, 4)
+    for x in (3, 4):
+        l.px("jacket", "front", x, 4, (240, 208, 120), 3)
+    headwear(l, "cap", (30, 48, 42))
+    l.wrap("cap", gold, 1, 2)
+    l.save("job_steward")
 
 
 def main():

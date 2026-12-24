@@ -48,6 +48,9 @@ public final class RealmsCivilization {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, e -> {
+            if (e.getLevel() instanceof ServerLevel sl) sk.realms.civilization.world.TownService.exploded(sl, e.getAffectedBlocks());
+        });
         NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, RealmsCivilization::onPlace);
         NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsCivilization::onBreak);
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
@@ -63,7 +66,7 @@ public final class RealmsCivilization {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.civilization.client.CivClient.init(modBus);
         }
-        LOGGER.info("REALMS Civilization načítaný (míľnik C3: práca a jedlo).");
+        LOGGER.info("REALMS Civilization načítaný (míľnik C7: mesto a správa).");
     }
 
     /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */

@@ -24,6 +24,11 @@ public final class Site {
         public String translationKey() { return "realms_civilization.site." + name().toLowerCase(java.util.Locale.ROOT); }
     }
 
+    /** Budova v úplnom poriadku (stav sa vedie v stotinách percenta). */
+    public static final int FULL = 10_000;
+    /** Najviac zapísaných vybúraných blokov jednej budovy. */
+    public static final int MAX_BROKEN = 400;
+
     public static final Codec<Site> CODEC = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(s -> s.id),
             UUIDUtil.CODEC.fieldOf("settlement").forGetter(s -> s.settlement),
@@ -34,14 +39,18 @@ public final class Site {
             Codec.INT.optionalFieldOf("step", 0).forGetter(s -> s.step),
             Codec.INT.optionalFieldOf("credit", 0).forGetter(s -> s.credit),
             BlockPos.CODEC.optionalFieldOf("board").forGetter(s -> Optional.ofNullable(s.board)),
-            Workplace.CODEC.optionalFieldOf("work").forGetter(s -> Optional.ofNullable(s.workplace))
-    ).apply(i, (id, settlement, plan, origin, facing, state, step, credit, board, work) -> {
+            Workplace.CODEC.optionalFieldOf("work").forGetter(s -> Optional.ofNullable(s.workplace)),
+            Codec.INT.optionalFieldOf("condition", FULL).forGetter(s -> s.condition),
+            BlockPos.CODEC.listOf().optionalFieldOf("broken", java.util.List.of()).forGetter(s -> s.broken)
+    ).apply(i, (id, settlement, plan, origin, facing, state, step, credit, board, work, condition, broken) -> {
         Site s = new Site(id, settlement, plan, origin, facing);
         s.state = state;
         s.step = step;
         s.credit = credit;
         s.board = board.orElse(null);
         s.workplace = work.orElse(null);
+        s.condition = condition;
+        s.broken.addAll(broken);
         return s;
     }));
 
@@ -56,6 +65,10 @@ public final class Site {
     private int credit;
     private BlockPos board;
     private Workplace workplace;
+    /** Stav budovy v stotinách percenta; chátra časom a výbuchmi, zlepšujú ho údržbári. */
+    public int condition = FULL;
+    /** Bloky vybúrané výbuchom, ktoré majú údržbári doplniť. */
+    public final java.util.List<BlockPos> broken = new java.util.ArrayList<>();
     private net.minecraft.world.level.levelgen.structure.BoundingBox box;
     private BlockPos desk;
 
@@ -111,6 +124,12 @@ public final class Site {
         var b = sk.realms.civilization.build.Blueprint.get(plan);
         return b == null ? null : b.kind();
     }
+
+    /** Budova, ktorú postavil hráč a osade ju len zapísal. */
+    public boolean own() { return sk.realms.civilization.build.Blueprint.own(plan); }
+    public int conditionPercent() { return (condition + 50) / 100; }
+    /** Výkon pracoviska podľa stavu: do 50 % plný, zanedbaná budova klesne až na 60 %. */
+    public int fitness() { return condition >= FULL / 2 ? 100 : 60 + condition * 80 / FULL; }
 
     /** Hotové pracovisko? */
     public boolean working() { return done() && kind() != null && kind().workplace(); }

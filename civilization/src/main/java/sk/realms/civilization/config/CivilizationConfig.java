@@ -9,6 +9,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class CivilizationConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue TERRITORY_RADIUS;
+    public static final ModConfigSpec.IntValue MAX_TERRITORY;
+    public static final ModConfigSpec.IntValue DECAY;
     public static final ModConfigSpec.IntValue NUTRITION_PER_DAY;
     public static final ModConfigSpec.IntValue FOOD_RESERVE_DAYS;
     public static final ModConfigSpec.IntValue LOW_FOOD_DAYS;
@@ -28,6 +30,7 @@ public final class CivilizationConfig {
         b.comment("Osada").push("settlement");
         TERRITORY_RADIUS = b.comment("Polomer územia okolo radnice v blokoch (48 = štvorec 97 × 97).")
                 .defineInRange("territory_radius", 48, 8, 256);
+        MAX_TERRITORY = b.comment("Najväčší polomer, na ktorý sa dá územie rozšíriť.").defineInRange("max_territory", 128, 8, 256);
         MAX_POPULATION = b.comment("Technická poistka počtu obyvateľov jednej osady (nie herný limit).")
                 .defineInRange("max_population", 1000, 2, 5000);
         b.pop();
@@ -45,6 +48,7 @@ public final class CivilizationConfig {
         TICKS_PER_BLOCK = b.comment("Koľko tickov robí jeden staviteľ na jednom bloku (10 = malý dom za jeden herný deň).")
                 .defineInRange("ticks_per_block", 10, 1, 200);
         CREW = b.comment("Najviac staviteľov na jednej stavbe.").defineInRange("crew", 3, 1, 8);
+        DECAY = b.comment("Rýchlosť chátrania budov v percentách (0 = nechátrajú).").defineInRange("decay", 100, 0, 1000);
         ROAD_WIDTH = b.comment("Šírka automatických ciest v blokoch.").defineInRange("road_width", 3, 1, 3);
         b.pop();
         b.comment("Ľudia a rodiny").push("people");
@@ -68,6 +72,8 @@ public final class CivilizationConfig {
         return SPEC.isLoaded() ? v.get() : v.getDefault();
     }
 
+    public static int maxTerritory() { return get(MAX_TERRITORY); }
+    public static int decay() { return get(DECAY); }
     public static int territoryRadius() { return get(TERRITORY_RADIUS); }
     public static int nutritionPerDay() { return get(NUTRITION_PER_DAY); }
     public static int foodReserveDays() { return get(FOOD_RESERVE_DAYS); }

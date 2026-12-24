@@ -86,6 +86,7 @@ public class CitizenEntity extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new GoHomeGoal(this));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new GuardGoal(this));
         goalSelector.addGoal(3, new BuildGoal(this));
         goalSelector.addGoal(3, new DutyGoal(this));
         goalSelector.addGoal(4, new RoadGoal(this));
@@ -127,9 +128,18 @@ public class CitizenEntity extends PathfinderMob {
 
     /** Noc alebo choroba: ostáva v posteli. */
     boolean resting() {
+        if (job() == Job.GUARD.ordinal()) return guardRests();
         if (level().isDarkOutside()) return true;
         Citizen c = citizen();
         return c != null && c.sick > 0 && c.bed() != null;
+    }
+
+    /** Nočná stráž spí cez deň, denná v noci. */
+    private boolean guardRests() {
+        Citizen c = citizen();
+        if (c == null || c.sick > 0) return c != null && c.bed() != null;
+        Site post = c.work() == null ? null : CivilizationService.state(((ServerLevel) level()).getServer()).site(c.work());
+        return post != null ? !TownService.onDuty(post, c, WorkService.clock((ServerLevel) level()) >= WorkService.NIGHT) : level().isDarkOutside();
     }
 
     public UUID citizenId() { return citizenId; }
@@ -346,6 +356,70 @@ public class CitizenEntity extends PathfinderMob {
         }
     }
 
+    /** Strážnik v službe zaútočí na nestvoru v okolí a osadu pri tom neopustí. */
+    static final class GuardGoal extends Goal {
+        private static final int SIGHT = 18;
+        private final CitizenEntity mob;
+        private net.minecraft.world.entity.monster.Monster enemy;
+        private int cooldown;
+
+        GuardGoal(CitizenEntity mob) {
+            this.mob = mob;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean fits(net.minecraft.world.entity.monster.Monster m) {
+            Citizen c = mob.citizen();
+            var s = c == null ? null : CivilizationService.state(((ServerLevel) mob.level()).getServer()).settlement(c.settlement());
+            return s != null && m.isAlive() && s.contains(m.blockPosition()) && m.distanceToSqr(mob) < (SIGHT + 6) * (SIGHT + 6);
+        }
+
+        @Override
+        public boolean canUse() {
+            if (mob.job() != Job.GUARD.ordinal() || mob.tickCount % 10 != mob.getId() % 10 || mob.isSleeping() || mob.resting()) return false;
+            enemy = null;
+            for (var m : mob.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mob.getBoundingBox().inflate(SIGHT, 6, SIGHT))) {
+                if (fits(m) && (enemy == null || m.distanceToSqr(mob) < enemy.distanceToSqr(mob))) enemy = m;
+            }
+            return enemy != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return enemy != null && fits(enemy) && !mob.resting(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() { mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)); }
+
+        @Override
+        public void tick() {
+            cooldown--;
+            mob.getLookControl().setLookAt(enemy, 30, 30);
+            if (mob.distanceToSqr(enemy) > 5) {
+                if (mob.getNavigation().isDone() || mob.tickCount % 10 == 0) mob.getNavigation().moveTo(enemy, 0.95);
+                return;
+            }
+            mob.getNavigation().stop();
+            if (cooldown > 0) return;
+            cooldown = 16;
+            mob.swing(InteractionHand.MAIN_HAND);
+            Citizen c = mob.citizen();
+            ServerLevel level = (ServerLevel) mob.level();
+            enemy.hurtServer(level, mob.damageSources().mobAttack(mob), 6 + (c == null ? 0 : c.skill(Job.GUARD) / 25F));
+            enemy.knockback(0.4, mob.getX() - enemy.getX(), mob.getZ() - enemy.getZ());
+            if (!enemy.isAlive()) TownService.repelled(level, mob.settlementId());
+        }
+
+        @Override
+        public void stop() {
+            enemy = null;
+            mob.getNavigation().stop();
+            mob.hold(ItemStack.EMPTY);
+        }
+    }
+
     /**
      * Staviteľ na stavbe: chodí popri práve kladenom bloku, drží jeho materiál a zaháňa sa kladivom; občas si odskočí do
      * skladu po ďalší náklad. Koľko sa postaví, počíta BuildService, pohyb je obraz práce.
@@ -466,7 +540,7 @@ public class CitizenEntity extends PathfinderMob {
             target = null;
             work = null;
             Citizen c = mob.citizen();
-            if (c == null || mob.isSleeping() || mob.level().isDarkOutside()) return false;
+            if (c == null || mob.isSleeping() || (c.job() == Job.GUARD ? mob.resting() : mob.level().isDarkOutside())) return false;
             ServerLevel level = (ServerLevel) mob.level();
             var state = CivilizationService.state(level.getServer());
             Settlement s = state.settlement(c.settlement());
@@ -580,6 +654,8 @@ public class CitizenEntity extends PathfinderMob {
                 case MASONRY, MINE -> net.minecraft.world.item.Items.IRON_PICKAXE;
                 case BAKERY -> net.minecraft.world.item.Items.BREAD;
                 case SCHOOL -> net.minecraft.world.item.Items.BOOK;
+                case GUARDHOUSE -> net.minecraft.world.item.Items.IRON_SWORD;
+                case BUILDER -> net.minecraft.world.item.Items.IRON_AXE;
                 case INFIRMARY -> net.minecraft.world.item.Items.HONEY_BOTTLE;
                 default -> sk.realms.civilization.content.CivContent.BEER.get();
             }));

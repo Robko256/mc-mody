@@ -24,7 +24,9 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
          "sawmill": ("craftsmanship/carpentry/{a}sawmill3", "saw_bench"), "smithy": ("craftsmanship/metallurgy/{a}blacksmith3", "forge"), "masonry": ("craftsmanship/masonry/stonemason3", "mason_bench"),
          "bakery": ("craftsmanship/luxury/{a}baker3", "bread_oven"), "mine": ("fundamentals/{a}miner3", "ore_board"),
          # C6: tržnica a pokladnica
-         "market": ("craftsmanship/luxury/dyer3", "market_stall"), "treasury": ("education/library1", "city_treasury")}
+         "market": ("craftsmanship/luxury/dyer3", "market_stall"), "treasury": ("education/library1", "city_treasury"),
+         # C7: strážnica
+         "guardhouse": ("military/{a}guardtower3", "guard_post")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",

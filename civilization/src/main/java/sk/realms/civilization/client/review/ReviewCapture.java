@@ -168,6 +168,9 @@ public final class ReviewCapture {
         // trznice = tržnica a pokladnica do katalógu, peniaze = osada s účtom, obchodom, parcelami a firmou (C6).
         if (scene.equals("trznice")) catalogScript(b -> b.kind() == Blueprint.Kind.MARKET || b.kind() == Blueprint.Kind.TREASURY);
         if (scene.equals("peniaze")) moneyScript();
+        // straznice = strážnice do katalógu, sprava = štvrť, hradby, stráže, údržba a správcovia (C7).
+        if (scene.equals("straznice")) catalogScript(b -> b.kind() == Blueprint.Kind.GUARDHOUSE);
+        if (scene.equals("sprava")) townScript();
         finish();
     }
 
@@ -901,6 +904,183 @@ public final class ReviewCapture {
             waitTicks(25);
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
+    }
+
+    // ---------------------------------------------------------------- mesto a správa (C7)
+
+    private void town(String mode, sk.realms.civilization.core.Admin.Office pick, int... area) {
+        client("mapa mesta", mc -> { if (mc.screen instanceof CivScreen s) s.showTown(mode, pick, area); });
+        waitTicks(5);
+    }
+
+    private void townScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            for (Material m : Material.values()) sklad(s, m.item(), 60_000);
+            for (int i = 0; i < 24; i++) clovek(srv, i % 2 == 0, Look.random(new java.util.Random(i), i % 2 == 0), 20 + i * 2);
+            sklad(s, Items.BREAD, 4000);
+        });
+        String[] plans = {"capital_town_hall", "capital_guardhouse", "capital_builder", "capital_warehouse"};
+        BlockPos[] pins = {new BlockPos(0, -60, -10), new BlockPos(20, -60, 2), new BlockPos(-20, -60, 2), new BlockPos(-20, -60, -24)};
+        Direction[] sides = {Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.EAST};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        guiShot("c7_prehlad", "Radnica s tlačidlom Mesto");
+        tab(CivScreen.Tab.TOWN);
+        town("BORDER", null);
+        guiShot("c7_uzemie", "Rozšírenie územia");
+        town("DISTRICT", null, -42, 16, 42, 44);
+        guiShot("c7_stvrt_vyber", "Nová štvrť: ťahom sa vyznačí plocha");
+        server(srv -> {
+            String bad = sk.realms.civilization.build.DistrictService.propose(srv.overworld(), osada(srv), sk.realms.civilization.build.DistrictService.Purpose.MIXED, -42, 16, 42, 44);
+            if (!bad.isEmpty()) errors.add("Štvrť: " + bad);
+        });
+        waitTicks(50);
+        town("DISTRICT", null);
+        guiShot("c7_stvrt", "Návrh štvrte: ulice a budovy, ktoré sa dajú vynechať");
+        close();
+        server(srv -> {
+            Settlement s = osada(srv);
+            sk.realms.civilization.build.DistrictService.approve(srv.overworld(), s);
+            for (Site x : CivilizationService.state(srv).sitesOf(s.id())) if (!x.done()) {
+                int left = BuildService.devRush(srv.overworld(), s, x);
+                if (left != 0) errors.add(x.plan() + ": zostáva " + left);
+            }
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+        });
+        // Záhrada budovy CB zasahuje do obvodu hradieb.
+        command("fill -26 -60 -43 26 -48 -37 air", "fill -26 -61 -43 26 -61 -37 grass_block", "difficulty normal");
+        waitTicks(60);
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.TOWN);
+        town("WALL", null, -46, -40, 46, 46);
+        guiShot("c7_hradby_vyber", "Hradby: vyznačenie obvodu");
+        close();
+        server(srv -> {
+            Settlement s = osada(srv);
+            String bad = sk.realms.civilization.build.WallService.order(srv.overworld(), s, -46, -40, 46, 46);
+            if (!bad.isEmpty()) errors.add("Hradby: " + bad);
+            else sk.realms.civilization.build.WallService.devRush(srv.overworld(), s);
+            // Vlastný dom hráča.
+            var level = srv.overworld();
+            BlockPos a = new BlockPos(28, -60, -24);
+            for (int x = 0; x <= 8; x++) for (int z = 0; z <= 6; z++) for (int y = -1; y <= 4; y++) {
+                boolean edge = x == 0 || z == 0 || x == 8 || z == 6, post = (x == 0 || x == 8) && (z == 0 || z == 6);
+                Block b = y == -1 ? net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS : y == 4 ? net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS : post ? net.minecraft.world.level.block.Blocks.DARK_OAK_LOG
+                        : edge ? y == 1 && x % 2 == 0 && z != 3 ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WHITE_TERRACOTTA : net.minecraft.world.level.block.Blocks.AIR;
+                level.setBlock(a.offset(x, y, z), b.defaultBlockState(), 18);
+            }
+            var door = net.minecraft.world.level.block.Blocks.DARK_OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.NORTH);
+            level.setBlock(a.offset(3, 0, 6), door, 18);
+            level.setBlock(a.offset(3, 1, 6), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 18);
+            for (int i = 0; i < 2; i++) {
+                var bed = net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.NORTH);
+                level.setBlock(a.offset(5 + i, 0, 2), bed, 18);
+                level.setBlock(a.offset(5 + i, 0, 1), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD), 18);
+            }
+        });
+        waitTicks(60);
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.TOWN);
+        town("OWN", null, 28, -24, 36, -18);
+        guiShot("c7_vlastna_vyber", "Vlastná budova: vyznačenie domu, ktorý postavil hráč");
+        server(srv -> {
+            String bad = sk.realms.civilization.build.OwnBuild.register(srv.overworld(), osada(srv), 28, -24, 36, -18);
+            if (!bad.isEmpty()) errors.add("Vlastný dom: " + bad);
+            Settlement s = osada(srv);
+            int i = 0;
+            for (Site x : CivilizationService.state(srv).sitesOf(s.id())) x.condition = 10_000 - (i++ * 1370) % 7000;
+            stavba(srv, "capital_guardhouse").condition = 9600;
+            s.setAutoJobs(true);
+            List<Citizen> people = CivilizationService.state(srv).citizensOf(s);
+            var offices = sk.realms.civilization.core.Admin.Office.values();
+            for (int k = 0; k < 2; k++) sk.realms.civilization.world.StewardService.appoint(CivilizationService.state(srv), s, offices[k], people.get(k).id());
+            var state = CivilizationService.state(srv);
+            for (int k = 2; k < 6; k++) WorkService.choose(state, s, people.get(k), Job.GUARD);
+            for (int k = 6; k < 8; k++) WorkService.choose(state, s, people.get(k), Job.KEEPER);
+        });
+        waitTicks(50);
+        town("WALL", null);
+        guiShot("c7_mapa", "Mapa mesta s hradbami, štvrťou a vlastnou budovou");
+        tab(CivScreen.Tab.STEWARDS);
+        town("DISTRICT", sk.realms.civilization.core.Admin.Office.BUILD);
+        guiShot("c7_spravca_vyber", "Výber správcu výstavby");
+        server(srv -> {
+            Settlement s = osada(srv);
+            var state = CivilizationService.state(srv);
+            sk.realms.civilization.world.StewardService.appoint(state, s, sk.realms.civilization.core.Admin.Office.BUILD, state.citizensOf(s).get(8).id());
+            sk.realms.civilization.world.StewardService.devDay(srv.overworld(), s);
+            s.admin().write(new sk.realms.civilization.core.Admin.Entry(1, sk.realms.civilization.core.Admin.Office.STORE, sk.realms.civilization.core.Admin.Act.BUY, "minecraft:bread", 64, 120, false));
+        });
+        waitTicks(50);
+        town("DISTRICT", null);
+        guiShot("c7_spravcovia", "Správcovia, ich návrhy a denník");
+        tab(CivScreen.Tab.UPKEEP);
+        guiShot("c7_udrzba", "Stav budov, údržbári a bezpečnosť");
+        tab(CivScreen.Tab.SITES);
+        guiShot("c7_stavby", "Stavby so stavom v percentách");
+        tab(CivScreen.Tab.WORK);
+        showWork(Blueprint.Kind.GUARDHOUSE, -1);
+        guiShot("c7_straznica", "Strážnica v Práci");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.GUARDHOUSE, 0);
+        guiShot("c7_katalog", "Katalóg so strážnicou");
+        close();
+        command("gamemode spectator @a");
+        inside("capital_guardhouse", CivContent.GUARD_POST.get(), "straznica", "Strážnica zvnútra");
+        look(new Vec3(4, -51, 18), new Vec3(26, -56, 1));
+        waitTicks(60);
+        shot("svet/straznica", "Strážnica v Hlavnom meste", "world", null, null);
+        look(new Vec3(34, -26, 74), new Vec3(-2, -58, 12));
+        waitTicks(200);
+        shot("svet/mesto_hradby", "Mesto s hradbami a novou štvrťou", "world", null, null);
+        look(new Vec3(-10, -55, 66), new Vec3(1, -56, 44));
+        waitTicks(60);
+        shot("svet/brana", "Brána v hradbách", "world", null, null);
+        look(new Vec3(-30, -50, 44.5), new Vec3(-46, -53, 46));
+        waitTicks(60);
+        shot("svet/ochodza", "Ochodza a rohová veža", "world", null, null);
+        look(new Vec3(0, -40, 12), new Vec3(0, -58, 34));
+        waitTicks(60);
+        shot("svet/stvrt", "Nová štvrť", "world", null, null);
+        look(new Vec3(40, -54, -8), new Vec3(32, -58, -20));
+        waitTicks(60);
+        shot("svet/vlastna", "Dom, ktorý postavil hráč", "world", null, null);
+        command("time set 13400");
+        bodies();
+        waitTicks(60);
+        server(srv -> {
+            List<Citizen> post = stavba(srv, "capital_guardhouse").workplace().staff;
+            rad(srv, post, -2.4, 50.5, 1.6);
+            for (int k = -4; k <= 4; k += 4) srv.overworld().setBlock(new BlockPos(k, -60, 52), net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState(), 3);
+            for (int k = 0; k < 2; k++) {
+                var z = net.minecraft.world.entity.EntityType.ZOMBIE.create(srv.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                z.setNoAi(true);
+                z.snapTo(-1.5 + 2.6 * k, -60, 55.5, 180, 0);
+                srv.overworld().addFreshEntity(z);
+            }
+        });
+        look(new Vec3(5.2, -57.6, 57.5), new Vec3(-1, -58.4, 50));
+        waitTicks(60);
+        shot("svet/straze", "Nočná stráž pred bránou", "world", null, null);
+        command("time set 6000", "kill @e[type=zombie]", "difficulty peaceful");
+        look(new Vec3(321.9, -58, 2.9), new Vec3(320.5, -59.1, .5));
+        waitTicks(60);
+        command("setblock 320 -60 0 " + RealmsCivilization.MODID + ":guard_post[facing=south]");
+        waitTicks(20);
+        shot("block/guard_post", "Strážny pult", "world", "guard_post", null);
     }
 
     // ---------------------------------------------------------------- peniaze osady (C6)

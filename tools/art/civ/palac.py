@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Štýl „Hlavné mesto“ (zameranie capital): 20 budov osady zo stavebnice podnikov Economy, podľa Banky s kupolou, Bankovej centrály, Paláca
+"""Štýl „Hlavné mesto“ (zameranie capital): 21 budov osady zo stavebnice podnikov Economy, podľa Banky s kupolou, Bankovej centrály, Paláca
 poisťovne, Presklenej pasáže, Klubu investorov a Dvojvežového sídla. Vlastné návrhy REALMS, bez plánov MineColonies.
 
 Použitie (tvary podnikov si drží stavebnica Economy, preto najprv ona):
@@ -704,6 +704,35 @@ def treasury():
     fill(-8, -1, 7, 8, -1, 12, PAVE)
     for x in (-6, 6): parts.lamp_post(x, 0, 12)
     both(lambda: hedge(5, 7, 8, 7))
+
+
+# ---------------------------------------------------------------- C7: strážnica
+@stavba
+def guardhouse():
+    """Strážnica: pevný dom s nárožnou vežou pod medenou kupolou, zbrojnica dole, tri lôžka hore."""
+    fs, ys, T = telo(-7, -5, 7, 5, (5, 4), WQ, FLOOR, (("s", 94, 146),))
+    f = fs["s"][0]
+    arch(f.at(6, 0, 0), 3, 4, TEX, "door"); okna(f, 15, 2, 2, 3, (2,), "gable"); okna(f, 15, 8, 2, 3, (2,), "flat"); okna(f, 15, 8, 3, 3, (6,), "flat")
+    for k in "ew":
+        for y in (2, 8): okna(fs[k][0], 11, y, 2, 3, (2,), "flat")
+    for y in (3, 8): okna(fs["n"][0], 15, y, 2, 2 if y < 5 else 3, (2,))
+    sign(f.at(4, 4, 0), 112, "STRÁŽ", 1, 8, z=18)
+    atika(-7, -5, 7, 5, T)
+    # veža s ochodzou
+    for x in _rng(-3, 3):
+        for z in _rng(-3, 3):
+            edge = max(abs(x), abs(z)) == 3
+            for y in range(T, T + 5):
+                if edge: put(x, y, z, WQ)
+    for k, (g, L) in faces(-3, -3, 3, 3, T).items(): window(g.at(2, 1, 0), 3, 3, hood="flat"); cornice(g, 0, 112, 66, depth=9, gold=True)
+    fill(-3, T + 4, -3, 3, T + 4, 3, WQ)
+    cyl(0, 0, T + 5, 0, 8, 54, Q); cyl(0, 0, T + 5, 8, 12, 50, "gold"); dome(0, 0, T + 5, 52, 50, ribs=8); lucerna(0, 0, T + 9); flag(0, T + 11, 0, 60, 26)
+    stairs(-3, 1, -4, "e", 6)
+    R = Room(-6, -4, 6, 4, 1, 5, "Zbrojnica"); praca(R, "guard_post", sides="ew")
+    R.put(lambda f: fireplace(f, 5), 3, 5, 2, mid=True, sides="we"); R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=2)
+    stolovanie(R, 2); interier._paint(R, ("map", "portrait"), 2); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); fill_rest(R, 2)
+    U = Room(-6, -4, 6, 4, 7, 4, "Lôžka stráže"); spalna(U, 3); fill_rest(U, 3)
+    predpolie(-7, 7, 6)
 
 
 # ---------------------------------------------------------------- výstup

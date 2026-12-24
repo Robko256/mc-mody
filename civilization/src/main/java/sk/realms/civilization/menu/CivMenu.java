@@ -23,8 +23,12 @@ import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildOrder;
 import sk.realms.civilization.build.BuildService;
 import sk.realms.civilization.build.BuildSite;
+import sk.realms.civilization.build.DistrictService;
 import sk.realms.civilization.build.InfraService;
+import sk.realms.civilization.build.OwnBuild;
 import sk.realms.civilization.build.RoadService;
+import sk.realms.civilization.build.WallService;
+import sk.realms.civilization.core.Admin;
 import sk.realms.civilization.core.Fitting;
 import sk.realms.civilization.core.Infra;
 import sk.realms.civilization.core.Road;
@@ -41,10 +45,13 @@ import sk.realms.civilization.core.Workplace;
 import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.world.MoneyService;
+import sk.realms.civilization.world.StewardService;
+import sk.realms.civilization.world.TownService;
 import sk.realms.civilization.world.WorkService;
 import sk.realms.civilization.core.Budget;
 import sk.realms.civilization.core.Parcel;
 import sk.realms.civilization.net.MoneySnapshot;
+import sk.realms.civilization.net.TownSnapshot;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Focus;
@@ -152,7 +159,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             }
             case JOB -> {
                 Citizen c = state.citizen(a.target());
-                if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length) yield false;
+                if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length || Job.values()[a.amount()] == Job.STEWARD) yield false;
                 if (c.child()) yield refuse("realms_civilization.job.child");
                 if (!WorkService.choose(state, s, c, Job.values()[a.amount()])) yield refuse("realms_civilization.job.no_place");
                 yield true;
@@ -348,6 +355,51 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 x.workplace().company = a.text();
                 yield true;
             }
+            case EXPAND -> done(TownService.expand(server.overworld(), s));
+            case DISTRICT -> {
+                int[] n = numbers(a.text());
+                if (n == null || n[0] < 0 || n[0] >= DistrictService.Purpose.values().length) yield false;
+                yield done(DistrictService.propose(server.overworld(), s, DistrictService.Purpose.values()[n[0]], n[1], n[2], n[3], n[4]));
+            }
+            case DISTRICT_OK -> s.draft != null && s.draft.id().equals(a.target()) && (DistrictService.approve(server.overworld(), s) > 0 || refuse("realms_civilization.district.changed"));
+            case DISTRICT_NO -> {
+                s.draft = null;
+                yield true;
+            }
+            case DISTRICT_DROP -> {
+                DistrictService.drop(s, a.target());
+                yield true;
+            }
+            case WALL_ADD -> {
+                int[] n = numbers(a.text());
+                yield n != null && done(WallService.order(server.overworld(), s, n[1], n[2], n[3], n[4]));
+            }
+            case WALL_DEL -> {
+                if (s.admin().wall == null || s.admin().wall.razing) yield false;
+                s.admin().wall.razing = true;
+                s.admin().wall.waiting = false;
+                yield true;
+            }
+            case OWN_ADD -> {
+                int[] n = numbers(a.text());
+                yield n != null && done(OwnBuild.register(server.overworld(), s, n[1], n[2], n[3], n[4]));
+            }
+            case STEWARD -> {
+                if (a.amount() < 0 || a.amount() >= Admin.Office.values().length) yield false;
+                yield done(StewardService.appoint(state, s, Admin.Office.values()[a.amount()], a.target().equals(CivSnapshot.NONE) ? null : a.target()));
+            }
+            case FREEDOM, STEWARD_LIMIT -> {
+                if (a.amount() < 0 || a.amount() >= Admin.Office.values().length) yield false;
+                Admin.Office office = Admin.Office.values()[a.amount()];
+                Admin.Steward st = s.admin().stewards.get(office);
+                if (st == null) yield false;
+                boolean limit = kinds[a.kind()] == CivAction.Kind.STEWARD_LIMIT;
+                Admin.Freedom f = limit ? st.freedom() : Admin.Freedom.of(a.text());
+                if (f == null || limit && !a.text().matches("\\d{1,7}")) yield false;
+                s.admin().stewards.put(office, new Admin.Steward(st.who(), f, limit ? Math.min(Admin.MAX_LIMIT, Integer.parseInt(a.text())) : st.limit()));
+                yield true;
+            }
+            case PROPOSAL_OK, PROPOSAL_NO -> done(StewardService.decide(server.overworld(), s, a.target(), kinds[a.kind()] == CivAction.Kind.PROPOSAL_OK));
         };
         if (ok) CivSavedData.get(server).setDirty();
         broadcastChanges();
@@ -362,6 +414,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         notice = reason;
         return false;
     }
+
+    private boolean done(String problem) { return problem.isEmpty() || refuse(problem); }
 
     private static int[] numbers(String text) {
         String[] f = text.split(" ");
@@ -517,6 +571,9 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         if (sick > 0 && own.stream().noneMatch(x -> x.working() && x.kind() == Blueprint.Kind.INFIRMARY)) problems.add(new CivSnapshot.ProblemLine(Problem.SICK.ordinal(), sick));
         MoneySnapshot money = MoneyService.snapshot(sp, s, own, citizens, cityWage);
         if (money.unpaid() > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.UNPAID.ordinal(), money.unpaid()));
+        int shabby = (int) own.stream().filter(x -> x.done() && !x.own() && x.conditionPercent() < 40).count();
+        if (shabby > 0) problems.add(new CivSnapshot.ProblemLine(Problem.SHABBY.ordinal(), shabby));
+        if (citizens.size() >= TownService.TOWN && citizens.stream().noneMatch(c -> c.job() == Job.GUARD)) problems.add(new CivSnapshot.ProblemLine(Problem.NO_GUARDS.ordinal(), 0));
         if (idle > 0) problems.add(new CivSnapshot.ProblemLine(Problem.IDLE_WORK.ordinal(), idle));
         int leaving = (int) citizens.stream().filter(c -> c.hungryDays() >= 2 && c.role() != Role.FOUNDER).count();
         if (leaving > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.LEAVING.ordinal(), leaving));
@@ -539,7 +596,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens));
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {

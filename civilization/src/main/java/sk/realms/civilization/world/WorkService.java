@@ -95,13 +95,14 @@ public final class WorkService {
         Map<Material, Integer> reserve = reserve(all, places);
         for (Site x : ordered(places)) {
             Workplace w = x.workplace();
-            boolean open = x.kind() == Blueprint.Kind.TAVERN ? evening(clock) : workTime(clock);
+            boolean open = x.kind() == Blueprint.Kind.GUARDHOUSE || (x.kind() == Blueprint.Kind.TAVERN ? evening(clock) : workTime(clock));
             if (open && !w.staff.isEmpty()) {
                 int sum = 0;
                 for (Citizen c : w.staff) sum += c.output();
                 // Nazbierané body sa nehromadia: kto nemá z čoho robiť, prácu si neodloží na neskôr.
                 // Kto si tovar nemusí nosiť sám, urobí o 15 % viac.
                 if (s.couriers && x.kind() != Blueprint.Kind.WAREHOUSE) sum = sum * 115 / 100;
+                sum = sum * x.fitness() / 100;
                 w.points = Math.min(w.points + sum * CivilizationConfig.workSpeed() / 100, 60 * POINT + sum);
             }
             Status before = w.status;
@@ -117,6 +118,8 @@ public final class WorkService {
                 case INFIRMARY -> work.care(c -> c.sick > 0, Status.HEALING, Status.NO_PATIENTS);
                 case SAWMILL, SMITHY, MASONRY, BAKERY, MINE -> work.craft();
                 case MARKET -> work.market();
+                case BUILDER -> work.upkeep();
+                case GUARDHOUSE -> work.guard();
                 case WAREHOUSE -> w.status = w.shipments.isEmpty() ? Status.WAITING : Status.WORKING;
                 default -> { }
             }
@@ -131,7 +134,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.BUILDER);
 
     /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
     private static List<Site> ordered(List<Site> places) {
@@ -154,6 +157,7 @@ public final class WorkService {
             byId.put(x.id(), x);
             x.workplace().staff.clear();
         }
+        StewardService.clean(s, people);
         List<Citizen> free = new ArrayList<>();
         int builders = 0;
         for (Citizen c : people) {
@@ -207,7 +211,7 @@ public final class WorkService {
         }
         if (free.isEmpty()) return;
         Map<Blueprint.Kind, Integer> limits = Map.of(Blueprint.Kind.SCHOOL, useful(Blueprint.Kind.SCHOOL, people), Blueprint.Kind.INFIRMARY, useful(Blueprint.Kind.INFIRMARY, people),
-                Blueprint.Kind.WAREHOUSE, SupplyService.useful(places));
+                Blueprint.Kind.WAREHOUSE, SupplyService.useful(places), Blueprint.Kind.BUILDER, TownService.keepers(all), Blueprint.Kind.GUARDHOUSE, 1 + people.size() / TownService.PER_GUARD);
         // Po jednom človeku všade, potom druhý, tretí… Kto remeslo vie, dostane ho prednostne.
         for (int round = 0; round < 8 && !free.isEmpty(); round++) for (Priority p : Priority.values()) for (Blueprint.Kind k : PRIORITY) for (Site x : places) {
             if (free.isEmpty()) return;
@@ -431,6 +435,56 @@ public final class WorkService {
             w.status = !s.budget().open ? Status.NO_ACCOUNT : deals ? Status.TRADING : Status.NO_DEALS;
             w.points = 0;
             if (deals) for (Citizen c : w.staff) c.worked = c.sick == 0;
+        }
+
+        // -------------------------------------------------------------- údržba a stráže
+
+        /** Údržbári: najprv diery po výbuchoch blok po bloku, potom najzanedbanejšia budova po percentách. */
+        void upkeep() {
+            for (int n = 0; n < 8; n++) {
+                Site x = TownService.worst(level, all);
+                if (x == null) {
+                    w.status = Status.UPKEPT;
+                    w.points = 0;
+                    return;
+                }
+                w.status = Status.REPAIRING;
+                if (!x.broken.isEmpty() && level.isLoaded(x.broken.getFirst())) {
+                    BlockPos at = x.broken.getFirst();
+                    if (w.points < 3 * POINT) return;
+                    Boolean ok = TownService.mend(level, s, x);
+                    if (ok == null) {
+                        w.status = Status.NO_INPUT;
+                        return;
+                    }
+                    if (ok) {
+                        pay(3);
+                        w.today++;
+                        w.spot(at, time);
+                    }
+                    continue;
+                }
+                if (w.points < 20 * POINT) return;
+                var cost = TownService.repairCost(x);
+                if (!s.stock().takeUnits(cost.getKey(), cost.getValue(), day)) {
+                    w.status = Status.NO_INPUT;
+                    return;
+                }
+                pay(20);
+                x.condition = Math.min(Site.FULL, x.condition + Site.FULL / 100);
+                w.today++;
+                BlockPos front = Blueprint.get(x.plan()).entrance(x.origin(), x.facing());
+                w.spot(front, time);
+                TownService.sparks(level, front);
+            }
+        }
+
+        /** Stráže hliadkujú; samotný boj vedú postavy pri hráčovi, inde niet nestvôr. */
+        void guard() {
+            w.status = Status.PATROL;
+            w.points = 0;
+            boolean dark = clock >= NIGHT;
+            for (Citizen c : w.staff) if (c.sick == 0 && TownService.onDuty(site, c, dark)) c.worked = true;
         }
 
         // -------------------------------------------------------------- statok

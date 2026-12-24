@@ -145,6 +145,9 @@ public final class Citizen {
     public transient int paid = -1;
     /** Nemal na nájom alebo jedlo; kúpil si niečo na trhu; býva vo vlastnom (neukladá sa). */
     public transient boolean poor, treated, ownHome;
+    /** Býva v schátranom dome; pocit bezpečia: 1 = stráže a hradby, −1 = väčšia osada bez stráží. */
+    public transient boolean shabby;
+    public transient int safe;
     /** Dnešné dôvody spokojnosti (neukladá sa). */
     public transient List<Mood> why = List.of();
     /** Vek naposledy spočítaný osadou (neukladá sa). */

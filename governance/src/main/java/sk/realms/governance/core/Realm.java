@@ -137,12 +137,20 @@ public final class Realm {
         return s;
     }
 
+    /** Nový človek s menom, ktoré v zozname ešte nie je; podľa mena sa z neho po vymenovaní vyberá. */
+    private static Person fresh(List<Person> pool, Random r, long day) {
+        for (int i = 0; ; i++) {
+            Person p = Person.random(r, day);
+            if (i >= 50 || pool.stream().noneMatch(o -> o.name.equals(p.name))) return p;
+        }
+    }
+
     private static void candidates(State s, Random r, long day) {
         s.chancellors = new ArrayList<>();
         s.judges = new ArrayList<>();
         for (int i = 0; i < CANDIDATES; i++) {
-            s.chancellors.add(Person.random(r, day));
-            s.judges.add(Person.random(r, day));
+            s.chancellors.add(fresh(s.chancellors, r, day));
+            s.judges.add(fresh(s.judges, r, day));
         }
         s.candidatesSince = day;
     }
