@@ -339,3 +339,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Používateľ sa priklonil k možnosti C (úprava existujúcej bytosti), avšak výslovne požaduje jej obmedzenie, aby nebolo možné bezvýhradne prepisovať všetko.
 - Odporúčaný návrh: základný druh, telesná šablóna a životná kotva sú nemenné; zásadná zmena vyžaduje zánik pôvodnej bytosti a vytvorenie novej. Osobnostné parametre, schopnosti v rámci existujúcej šablóny a vzhľadové detaily je možné meniť pri priamom kontakte zakladateľa s kotvou. Toto konkrétne rozdelenie je návrh na potvrdenie, nie definitívne schválené pravidlo.
 - Bežné schopnosti Autority (rozkazy, emócie, mentálna komunikácia) ostávajú odlišné od trvalej úpravy Esencie.
+
+
+### 12.38 Esencia – motýle a počet bytostí (schválené 1B, 2C)
+- Stvorenie jednej bytosti vyžaduje jedného motýľa z fyzického chovu zakladateľa.
+- Nie je stanovený pevný herný limit počtu existujúcich bytostí; implementácia musí obsahovať ochrany výkonu servera a efektívnu správu aktívnych i neaktívnych NPC.
+- Používateľ pri otázke zániku uviedol, že chce zničiť formu a motýľa, nie samotné NPC. Treba rozlíšiť pôvodné NPC ovládané Autoritou od úplne nového organizmu vytvoreného Esenciou. Dôsledok pre novo vytvorených humanoidov zatiaľ nie je potvrdený; dovtedy sa nemení pravidlo životnej kotvy.
