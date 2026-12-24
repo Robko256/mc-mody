@@ -302,3 +302,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ môže využiť vlastné emócie alebo emócie existujúcej postavy ako základ stvorenia, ale emócia nie je povinná; bytosť môže vytvoriť aj priamo vlastnou magickou energiou.
 - Zakladateľ sám určuje osobnosť a vlastnosti bytosti; emócia ich neurčuje záväzne. Povolené vlastnosti budú definované systémom dátových šablón.
 - Fyzická úloha chovu motýľov pri tvorbe života zostáva návrhom na samostatné potvrdenie, nie podmienkou vyplývajúcou zo schválenia zdroja života.
+
+
+### 12.32 Esencia – životná kotva (schválené B)
+- Každá vytvorená bytosť je existenčne naviazaná na konkrétny fyzický predmet, ktorý funguje ako jej životná kotva.
+- Zničenie kotvy spôsobí zánik bytosti. Vytváranie bytostí úplne nezávislých od kotvy nebolo schválené.
+- Držiteľ kotvy, kontrolné práva, možnosť presunu kotvy, spôsob zániku a prípadná ochrana predmetu budú rozhodnuté osobitne. Trojminútová lehota straty predmetu platí pre Autoritu, nie automaticky pre Esenciu.
