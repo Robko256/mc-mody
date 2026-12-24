@@ -424,3 +424,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 ### 12.51 Organizácia – vznik fám a povinné podmienky členstva
 - Existencia Elity je spočiatku utajená. Fámy medzi NPC vznikajú prirodzene ako následok pozorovateľných nevysvetlených nadprirodzených udalostí a použitia schopností, nie ako vopred známa legenda. Samotné fámy nepotvrdzujú identitu členov ani existenciu organizácie.
 - Používateľ výslovne požaduje povinné podmienky členstva. Neprijímať kandidátov iba na základe ľubovoľného výberu bez podmienok; možnosť výnimky nebola schválená. Konkrétne kritériá, prahové hodnoty a proces prijatia budú dohodnuté neskôr.
+
+
+### 12.52 Organizácia – sedem kategórií prijatia (schválené, B + C)
+- Povinné kategórie: I. hospodárska moc, II. spoločenské postavenie, III. reálne herné úspechy, IV. lojalita, V. kompetentnosť a zodpovednosť, VI. individuálna zásvätná úloha, VII. osobný súhlas zakladateľa.
+- Prvé tri kategórie sa hodnotia kombináciou relatívnej pozície vo svete a individuálneho posúdenia oblasti pôsobenia kandidáta; konkrétne prahy ešte nie sú potvrdené (1 % bolo ilustračným príkladom).
+- Kritériá sú povinné a ich splnenie nezakladá automatický nárok na prijatie. Maximálny počet členov zostáva sedem vrátane zakladateľa.
