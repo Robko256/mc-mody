@@ -1428,7 +1428,7 @@
   "realms_governance.guide.found.where": "Štátny stôl sa vyrába na ponku.",
   "realms_governance.guide.charter": "Ústava",
   "realms_governance.guide.charter.text": "Pri každej právomoci určíš, kto rozhoduje: ty, vláda, rada alebo občania. Čo nerozhoduješ sám, odhlasuje sa na začiatku ďalšieho dňa.",
-  "realms_governance.guide.tax": "Dane",
+  "realms_governance.guide.tax": "Zaveď prvú daň",
   "realms_governance.guide.tax.text": "Daň z príjmu sa vyberá deň po výplate, teda prvýkrát na 8. deň. Prvý týždeň je pokladnica prázdna, to nie je chyba. Vysoké dane kazia náladu a rastie neplatenie.",
   "realms_governance.guide.budget": "Rozpočet",
   "realms_governance.guide.budget.text": "Z pokladnice platíš stráže, školy, súd a úradníkov. Čo nezaplatíš, to sa zhorší. Dlh štátu rastie úrokmi.",
@@ -1440,5 +1440,6 @@
   "realms_governance.hub": "Môj štát",
   "realms_governance.hub.short": "ústava, dane, voľby",
   "realms_governance.hub.text": "Správa tvojho štátu odkiaľkoľvek: ústava, dane, rozpočet, voľby, súd a svet okolo.",
-  "realms_governance.hub.locked": "Štát ešte nemáš. Založíš ho položením Štátneho stola."
+  "realms_governance.hub.locked": "Štát ešte nemáš. Založíš ho položením Štátneho stola.",
+  "realms_governance.guide.tax.where": "V okne Financie navrhni daň z príjmu. Platiť začne po schválení."
 }
