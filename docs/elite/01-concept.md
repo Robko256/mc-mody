@@ -414,3 +414,8 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ individuálne určuje podriadeným úroveň utajenia a prístup k informáciám. Supreme zostáva známy iba zakladateľovi.
 - Používateľ požaduje noviny a mediálny vplyv ako súčasť základného systému REALMS, nie výlučne magickú schopnosť. Noviny v hernom svete ovplyvňujú pozornosť, názory a nálady simulovaných NPC; Elita môže vlastniť alebo ovládať mediálne podniky a tým získavať ďalší civilný vplyv.
 - Mediálny systém má byť prepojený s Economy, Civilization a Governance a realizovaný deterministickými pravidlami a pripravenými textovými šablónami, bez generatívnej AI. Konkrétne vlastníctvo, distribúcia, dôveryhodnosť, dosah a účinky na fiktívnych NPC zostávajú na návrh.
+
+
+### 12.50 Organizácia – špeciálne noviny a úroveň utajenia (spresnenie)
+- Používateľ výslovne opravuje, že bežné noviny v REALMS už existujú. Nevyvíjať druhý všeobecný novinový systém; špeciálne médiá organizácie majú rozšíriť existujúce mechanizmy a mať osobitné účinky na pozornosť, názory a nálady fiktívnych NPC. Existenciu a rozhrania aktuálnej implementácie treba pri vývoji overiť v repozitári.
+- Používateľ sa predbežne priklonil k možnosti B (Elita ako nepotvrdená legenda), ale viac ho priťahuje A (úplné utajenie). Konečné pravidlo zatiaľ nie je jednoznačné; nepredpokladať verejne známu existenciu Elity.
