@@ -3,7 +3,7 @@
 ## 2026-12-24 – Civilization C7: mesto a správa (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/22](../civilization/22-milnik-c7-mesto-a-sprava.md).
 **Zmeny:** rozširovanie územia, návrh štvrte na mape, hradby s bránami a vežami, chátranie a údržbári, opravy po výbuchu, strážnica v 7 štýloch (147 plánov), stráže a bezpečnosť, vlastná budova hráča, správcovia s denníkom; výber GameTestov cez `-Pgametests=`.
-**Testy:** @@TESTY@@ Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Testy:** JUnit, GameTesty Civilization 119 (8 nových `civ_town_*`), Economy 62, Governance 83, 29 snímok z hry. Oprava v Governance: kandidáti do úradu majú vždy rôzne mená (rovnaké meno náhodne zhodilo test a odstránilo oboch). Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** podsvetie (docs/civilization/14), potom C8 viac sídiel (docs/civilization/13).
 
 ## 2026-12-24 – Governance G7: mapa, provincie, armáda a vojna (vetva `claude/project-thread-kqzkr6`)

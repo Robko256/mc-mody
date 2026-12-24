@@ -21,7 +21,7 @@ Strážny pult a Strážnica v 7 štýloch, spolu 147 plánov. Hlavné mesto má
 `core/Admin`, `core/Wall`, `build/DistrictService`, `build/WallService`, `build/OwnBuild`, `world/TownService`, `world/StewardService`, `net/TownSnapshot`, `client/TownPages`. Jeden vybraný GameTest: `./gradlew :civilization:runGameTestServer "-Pgametests=realms_civilization:civ_town_*"`.
 
 ## Overené
-@@OVERENE@@
+JUnit, GameTesty Civilization 119 (8 nových `civ_town_*`), Economy 62, Governance 83, 29 snímok z hry. Testy pokrývajú návrh štvrte na rovine, kopcoch, svahu, pri jazere a na zráze (7 až 12 budov, do 100 ms), hradby na rovine a v kopcoch (celá ochodza dostupná pešo, rozobratie vráti materiál a nenechá žiadny blok), 80 dní chátrania a opravu po výbuchu, 30 dní so správcami, stráž proti zombíkovi, vlastnú budovu, práva cudzieho hráča a uloženie. Prehľad mesta s 300 ľuďmi a 150 budovami sa pripraví v cloude za 2 až 5 ms a má 51 kB.
 
 ## Neoverené
 FPS a pamäť na MacBooku, viac hráčov naraz, obyčajný (nie plochý) svet v ručnom hraní, vyváženie chátrania a cien.
