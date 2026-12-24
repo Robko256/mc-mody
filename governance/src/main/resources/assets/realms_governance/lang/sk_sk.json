@@ -1441,5 +1441,15 @@
   "realms_governance.hub.short": "ústava, dane, voľby",
   "realms_governance.hub.text": "Správa tvojho štátu odkiaľkoľvek: ústava, dane, rozpočet, voľby, súd a svet okolo.",
   "realms_governance.hub.locked": "Štát ešte nemáš. Založíš ho položením Štátneho stola.",
-  "realms_governance.guide.tax.where": "V okne Financie navrhni daň z príjmu. Platiť začne po schválení."
+  "realms_governance.guide.tax.where": "V okne Financie navrhni daň z príjmu. Platiť začne po schválení.",
+  "realms_governance.advice": "Čo treba riešiť",
+  "realms_governance.advice.none": "Štát je v poriadku.",
+  "realms_governance.advice.crisis": "Štát je v kríze. Rieš ju v Stabilite.",
+  "realms_governance.advice.no_tax": "Štát nemá príjem. Zaveď daň.",
+  "realms_governance.advice.debt": "Štát má dlh. Pozri Financie.",
+  "realms_governance.advice.motions": "Čakajú návrhy na rozhodnutie: %s",
+  "realms_governance.advice.unrest": "Hrozia nepokoje, napätie %s %%.",
+  "realms_governance.advice.mood": "Ľudia sú nespokojní, nálada %s %%.",
+  "realms_governance.advice.chancellor": "Vymenuj kancelára.",
+  "realms_governance.advice.election": "Voľby o %s dní."
 }

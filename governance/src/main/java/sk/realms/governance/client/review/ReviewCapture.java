@@ -158,6 +158,10 @@ public final class ReviewCapture {
             return;
         }
         state();
+        if (scene().equals("rady")) {
+            finish();
+            return;
+        }
         politics();
         finance();
         shadow();
@@ -212,7 +216,8 @@ public final class ReviewCapture {
 
     private void state() {
         server(srv -> GovService.courtPlaced(player(srv), BENCH));
-        guiShot("stat", "Prehľad štátu s kronikou");
+        guiShot("stat", "Prehľad štátu: čo treba riešiť a kronika");
+        if (scene().equals("rady")) return;
         tab(1);
         set(Power.TAXES.ordinal(), 0, null, null, null);
         client("dane občanom", mc -> screen(mc).hold(Power.TAXES, Holder.PEOPLE));
