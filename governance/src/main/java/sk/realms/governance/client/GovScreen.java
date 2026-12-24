@@ -28,6 +28,7 @@ import sk.realms.governance.core.Suffrage;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
 import sk.realms.governance.net.GovNetwork;
+import sk.realms.governance.menu.Window;
 import sk.realms.governance.net.GovNetwork.Action;
 import sk.realms.governance.net.GovView;
 
@@ -301,8 +302,9 @@ public class GovScreen extends StateScreen {
         left(g, tr("territory"), text("blocks", s.radius * 2 + 1), y + 52, Ui.INK);
         left(g, tr("centre"), s.x + ", " + s.z, y + 65, Ui.INK);
 
-        label(g, tr("chronicle"), RX0, Ui.RTOP);
-        int ry = Ui.RTOP + 12, bottom = head() ? 165 : 208, i = s.records.size() - 1 - records;
+        int top = head() ? advice(g, s) : Ui.RTOP;
+        label(g, tr("chronicle"), RX0, top);
+        int ry = top + 12, bottom = head() ? 165 : 208, i = s.records.size() - 1 - records;
         while (i >= 0 && ry + 45 <= bottom) {
             State.Entry e = s.records.get(i--);
             label(g, tr("day", e.day()), RX0, ry);
@@ -313,6 +315,46 @@ public class GovScreen extends StateScreen {
             row(g, RX0 - 2, bottom - 1, PW + 4, 12, false, () -> records = records + shown >= s.records.size() ? 0 : records + shown);
             Ui.text(g, font, tr(i >= 0 ? "older" : "newest"), RX0, bottom, PW, Ui.STAMP);
         }
+    }
+
+    /** Rada pre hlavu štátu: čo dnes najviac horí a kam kliknúť. */
+    private record Advice(String key, Object[] args, @org.jspecify.annotations.Nullable Window to, int tab) {
+    }
+
+    private List<Advice> advices(State s) {
+        List<Advice> out = new java.util.ArrayList<>();
+        long open = s.motions.stream().filter(m -> m.status == sk.realms.governance.core.Motion.Status.OPEN).count();
+        long left = s.electionDay - view().day;
+        if (view().crisis != null) out.add(new Advice("crisis", new Object[0], Window.UNREST, 0));
+        if (s.taxes.values().stream().noneMatch(v -> v > 0)) out.add(new Advice("no_tax", new Object[0], Window.FINANCE, 0));
+        if (!s.debts.isEmpty() || view().treasury < 0) out.add(new Advice("debt", new Object[0], Window.FINANCE, 0));
+        if (open > 0) out.add(new Advice("motions", new Object[] {open}, null, 3));
+        if (s.unrest >= 60) out.add(new Advice("unrest", new Object[] {s.unrest}, Window.UNREST, 0));
+        if (s.mood < 40) out.add(new Advice("mood", new Object[] {s.mood}, Window.POLITICS, 0));
+        if (s.chancellor == null) out.add(new Advice("chancellor", new Object[0], null, 2));
+        if (left >= 0 && left <= 3 && s.electionDay > 0) out.add(new Advice("election", new Object[] {left}, Window.POLITICS, 0));
+        return out;
+    }
+
+    /** Nakreslí najviac tri rady nad kronikou; klik prejde na miesto, kde sa vec rieši. Vráti, kde pokračuje kronika. */
+    private int advice(GuiGraphicsExtractor g, State s) {
+        List<Advice> all = advices(s);
+        label(g, tr("advice"), RX0, Ui.RTOP);
+        int y = Ui.RTOP + 12;
+        if (all.isEmpty()) {
+            Ui.text(g, font, tr("advice.none"), RX0, y, PW, Ui.GREEN);
+            return y + 16;
+        }
+        for (Advice a : all.subList(0, Math.min(3, all.size()))) {
+            row(g, RX0 - 2, y - 1, PW + 4, 12, false, () -> {
+                if (a.to() == null) selectTab(a.tab());
+                else send(Action.SWITCH, a.to().ordinal(), "");
+            });
+            g.fill(RX0, y + 2, RX0 + 4, y + 6, Ui.STAMP);
+            Ui.text(g, font, tr("advice." + a.key(), a.args()), RX0 + 8, y, PW - 8, Ui.INK);
+            y += 13;
+        }
+        return y + 5;
     }
 
     private Component record(State.Entry e) {
