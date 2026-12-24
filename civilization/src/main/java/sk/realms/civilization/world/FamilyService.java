@@ -186,7 +186,8 @@ public final class FamilyService {
         int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
         int n = 0;
         List<Citizen> all = state.citizensOf(s);
-        for (Citizen c : all) c.careBed = c.sick > 0 && n < room ? s.careBeds.get(n++) : null;
+        for (Citizen c : all) c.careBed = null;
+        for (Citizen c : People.patients(all)) if (n < room) c.careBed = s.careBeds.get(n++);
         for (Citizen c : all) if (c.sick == 0 && c.habit.detox > 0 && n < s.careBeds.size()) c.careBed = s.careBeds.get(n++);
     }
 

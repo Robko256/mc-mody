@@ -1,10 +1,14 @@
 package sk.realms.civilization.core;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -86,15 +90,21 @@ public final class People {
         for (Citizen c : all) if (c.pupil() && c.sick == 0 && room-- > 0) c.schooling = Math.min(100, c.schooling + Math.max(1, 5 * t.teaching / 100));
     }
 
+    /** Chorí v poradí na lôžka: kto sa už lieči, má prednosť pred tým, kto ochorel dnes. */
+    public static List<Citizen> patients(List<Citizen> all) {
+        return all.stream().filter(c -> c.sick > 0).sorted(Comparator.comparingInt(c -> c.sick)).toList();
+    }
+
     private static void health(List<Citizen> all, Town t, Random rng) {
-        int care = t.care;
+        Set<Citizen> treated = Collections.newSetFromMap(new IdentityHashMap<>());
+        patients(all).stream().limit(Math.max(0, t.care)).forEach(treated::add);
         for (Citizen c : all) {
             int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
             target = Math.max(5, Math.min(100, target));
             c.health += Integer.signum(target - c.health) * Math.min(4, Math.abs(target - c.health));
             if (c.sick > 0) {
                 // Liečiteľ skráti chorobu na polovicu, dobrý ešte viac.
-                boolean cured = care-- > 0;
+                boolean cured = treated.contains(c);
                 c.sick = Math.max(0, c.sick - (cured ? t.cure >= 100 ? 3 : 2 : 1));
                 if (!cured) c.health = Math.max(5, c.health - 4);
             } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {

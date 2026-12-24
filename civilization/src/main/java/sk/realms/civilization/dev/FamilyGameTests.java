@@ -120,6 +120,8 @@ final class FamilyGameTests {
         Citizen healer = people(h, s).stream().filter(c -> c.job() == Job.HEALER).findFirst().orElse(null);
         h.assertTrue(healer != null, "Ošetrovňa nemá liečiteľa");
         Citizen ill = people(h, s).stream().filter(c -> c != healer).findFirst().orElseThrow();
+        // Nikto iný v teste náhodou neochorie (ani liečiteľ, bez neho lôžka nefungujú).
+        for (Citizen c : people(h, s)) c.health = 200;
         ill.sick = 4;
         healer.sick = 0;
         h.assertTrue(ill.output() == 0 && !ill.worker(), "Chorý pracuje");
