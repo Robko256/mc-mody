@@ -3,6 +3,9 @@ package sk.realms.economy.world;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import sk.realms.economy.guide.Guide;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,7 +36,9 @@ import sk.realms.economy.power.PressBook;
 public final class HubService {
     /** Okno, ktoré sa dá otvoriť; poradie posiela klient. */
     public enum Target {
-        HUB, FIRM, SHOP, PLACE, PRESS, BANK, EQUITY, HEDGE, INFRA, OFFICE, CARD, LOANS, INSURANCE, HOLDING, EXCHANGE, TRADE, BUILDING;
+        HUB, FIRM, SHOP, PLACE, PRESS, BANK, EQUITY, HEDGE, INFRA, OFFICE, CARD, LOANS, INSURANCE, HOLDING, EXCHANGE, TRADE, BUILDING,
+        /** Cesta: urob ďalší krok, sleduj cestu, ukáž všetky kroky, zapni alebo vypni pás na obrazovke, okno iného modu. */
+        PATH_DO, PATH_TRACK, PATH_STEPS, PATH_HUD, EXTRA;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -41,7 +46,36 @@ public final class HubService {
     /** Čo sa na diaľku nedá: potrebné je prísť k bloku. */
     public static final EconomyService.Outcome AT_BLOCK = new EconomyService.Outcome(false, "realms_economy.hub.at_block", 0, 0);
 
+    /**
+     * Okno iného modu v zápisníku (osada, štát). {@code key} = kľúč prekladu názvu; pod ním {@code .short}, {@code .text} a {@code .locked}.
+     * {@code has} = či ho hráč smie otvoriť (má osadu, je hlavou štátu).
+     */
+    public record Entry(String key, Predicate<ServerPlayer> has, Consumer<ServerPlayer> open) {
+    }
+
+    private static final List<Entry> EXTRAS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void add(Entry entry) {
+        EXTRAS.removeIf(e -> e.key().equals(entry.key()));
+        EXTRAS.add(entry);
+    }
+
     private HubService() {
+    }
+
+    private static void paths(ServerPlayer p, HubSnapshot.View v) {
+        GuideTrack.Now now = GuideTrack.now(p);
+        v.hud = !GuideTrack.hidden(p);
+        v.tracked = now == null ? "" : now.chapter().key();
+        v.chosen = GuideTrack.chosen(p);
+        for (Guide.Chapter c : Guide.chapters()) {
+            GuideTrack.Now n = GuideTrack.of(c, p);
+            if (n.all() == 0) continue;
+            boolean locked = !Guide.unlocked(c, p);
+            Guide.Step s = n.step();
+            v.paths.add(new HubSnapshot.Path(c.key(), n.done(), n.all(), locked, s == null ? "" : s.key(), s != null && !locked && s.open() != null));
+        }
+        for (Entry e : EXTRAS) v.extras.add(new HubSnapshot.Service(Target.EXTRA.ordinal(), e.key(), "", e.has().test(p)));
     }
 
     public static HubSnapshot.View view(ServerPlayer p) {
@@ -60,6 +94,7 @@ public final class HubService {
         v.services.add(service(Target.INSURANCE, "", true));
         v.services.add(service(Target.EXCHANGE, "", broker(p)));
         v.services.add(service(Target.TRADE, "", true));
+        paths(p, v);
         return v;
     }
 
@@ -106,6 +141,31 @@ public final class HubService {
         if (t == Target.HUB) {
             HubMenu.open(p);
             return;
+        }
+        switch (t) {
+            case PATH_DO -> {
+                GuideTrack.act(p, id);
+                return;
+            }
+            case PATH_TRACK -> {
+                GuideTrack.choose(p, id);
+                HubMenu.refresh(p);
+                return;
+            }
+            case PATH_STEPS -> {
+                sk.realms.economy.content.GuideContent.open(p);
+                return;
+            }
+            case PATH_HUD -> {
+                GuideTrack.hide(p, !GuideTrack.hidden(p));
+                HubMenu.refresh(p);
+                return;
+            }
+            case EXTRA -> {
+                for (Entry e : EXTRAS) if (e.key().equals(id) && e.has().test(p)) e.open().accept(p);
+                return;
+            }
+            default -> { }
         }
         if (t == Target.BUILDING) {
             VenueData.Site s = VenueAccess.building(p.level().getServer(), id);

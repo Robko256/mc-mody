@@ -14,11 +14,18 @@ public final class CivGuide {
     public static void register() {
         Guide.add(new Guide.Chapter("realms_civilization.guide", List.of(
                 Guide.step("hall", mine(s -> true)),
-                Guide.step("stock", (p) -> mine(s -> !s.stock().lines().isEmpty()).test(p) || built("house").test(p)),
-                Guide.step("house", built("house")),
-                Guide.step("food", built("farm").or(built("kitchen")).or(built("forester"))),
-                Guide.step("people", mine(s -> s.citizens().size() >= 8)),
+                Guide.step("stock", (p) -> mine(s -> !s.stock().lines().isEmpty()).test(p) || built("house").test(p)).at(CivGuide::hall),
+                Guide.step("house", built("house")).at(CivGuide::hall).opens(CivilizationService::openChronicle),
+                Guide.step("food", built("farm").or(built("kitchen")).or(built("forester"))).at(CivGuide::hall).opens(CivilizationService::openChronicle),
+                Guide.step("people", mine(s -> s.citizens().size() >= 8)).opens(CivilizationService::openChronicle),
                 Guide.tip("money"))));
+        sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
+    }
+
+    /** Radnica hlavného sídla hráča, ak je v tom istom svete. */
+    private static net.minecraft.core.BlockPos hall(ServerPlayer p) {
+        if (p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return null;
+        return CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).map(s -> s.hall()).orElse(null);
     }
 
     private static Predicate<ServerPlayer> mine(Predicate<sk.realms.civilization.core.Settlement> test) {

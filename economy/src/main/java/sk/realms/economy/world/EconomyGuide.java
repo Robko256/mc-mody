@@ -22,28 +22,47 @@ public final class EconomyGuide {
         Guide.add(new Guide.Chapter("realms_economy.guide.start", List.of(
                 Guide.tip("where"),
                 Guide.step("money", p -> EconomyService.account(p).balance() > 0 || !CompanyService.companiesOf(p).isEmpty()),
-                Guide.step("card", p -> BankService.home(p).activeCard(p.getUUID().toString()) > 0),
+                Guide.step("card", p -> BankService.home(p).activeCard(p.getUUID().toString()) > 0).opens(p -> HubService.open(p, HubService.Target.CARD.ordinal(), "")),
                 Guide.tip("cash"),
                 Guide.tip("notebook"),
                 Guide.tip("time"))));
         Guide.add(new Guide.Chapter("realms_economy.guide.firm", List.of(
-                Guide.step("found", p -> !CompanyService.companiesOf(p).isEmpty()),
+                Guide.step("found", p -> !CompanyService.companiesOf(p).isEmpty()).opens(EconomyGuide::registry),
                 Guide.step("shop", shop(s -> !s.places.isEmpty())),
-                Guide.step("goods", shop(s -> !s.lines.isEmpty())),
-                Guide.step("staff", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> !EconomyService.state(server(p)).companies().employees(c.id()).isEmpty())),
-                Guide.tip("customers"))));
+                Guide.step("goods", shop(s -> !s.lines.isEmpty())).at(EconomyGuide::counter),
+                Guide.step("staff", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> !EconomyService.state(server(p)).companies().employees(c.id()).isEmpty())).opens(EconomyGuide::registry),
+                Guide.tip("customers"))).after(p -> Guide.did("realms_economy.guide.start", "money", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.invest", List.of(
                 Guide.step("fund", p -> market(p).funds.values().stream().anyMatch(f -> held(f, p))),
                 Guide.step("shares", p -> market(p).listings.values().stream().anyMatch(l -> holds(l, p))),
                 Guide.tip("loan"),
                 Guide.tip("trade"),
-                Guide.tip("insure"))));
+                Guide.tip("insure"))).after(p -> Guide.did("realms_economy.guide.firm", "found", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.big", List.of(
                 Guide.step("exchange", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> market(p).listings.containsKey(c.id()))),
-                Guide.step("paper", owns(CompanyType.PUBLISHER)),
-                Guide.step("funds", owns(CompanyType.INVESTMENT_COMPANY)),
-                Guide.step("insurer", owns(CompanyType.INSURANCE)),
-                Guide.step("bank", owns(CompanyType.BANK)))));
+                Guide.step("paper", owns(CompanyType.PUBLISHER)).opens(EconomyGuide::registry),
+                Guide.step("funds", owns(CompanyType.INVESTMENT_COMPANY)).opens(EconomyGuide::registry),
+                Guide.step("insurer", owns(CompanyType.INSURANCE)).opens(EconomyGuide::registry),
+                Guide.step("bank", owns(CompanyType.BANK)).opens(EconomyGuide::registry))).after(p -> Guide.finished("realms_economy.guide.firm", p)));
+    }
+
+    private static void registry(ServerPlayer p) { HubService.open(p, HubService.Target.FIRM.ordinal(), ""); }
+
+    /** Prvý pult predajne hráča v tomto svete. */
+    private static @org.jspecify.annotations.Nullable String counterKey(ServerPlayer p) {
+        var shops = CommerceService.state(server(p)).shops.shops;
+        for (Company c : CompanyService.companiesOf(p)) {
+            ShopBook.Shop s = shops.get(c.id());
+            if (s != null && !s.places.isEmpty()) return c.id();
+        }
+        return null;
+    }
+
+    private static net.minecraft.core.@org.jspecify.annotations.Nullable BlockPos counter(ServerPlayer p) {
+        String firm = counterKey(p);
+        if (firm == null) return null;
+        String place = CommerceService.state(server(p)).shops.shops.get(firm).places.iterator().next();
+        return CommerceService.levelAt(server(p), place) == p.level() ? CommerceService.posOf(place) : null;
     }
 
     private static MinecraftServer server(ServerPlayer p) { return p.level().getServer(); }

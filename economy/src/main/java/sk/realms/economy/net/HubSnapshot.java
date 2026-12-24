@@ -22,7 +22,15 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
     /** {@code note} = meno banky a podobne; {@code open} = či sa dá otvoriť hneď. */
     public record Service(int target, String id, String note, boolean open) { }
 
+    /** Cesta sprievodcu: koľko je hotové a ktorý krok je na rade ({@code step} prázdne = hotová). {@code open} = krok má okno. */
+    public record Path(String key, int done, int all, boolean locked, String step, boolean open) { }
+
     public static final class View {
+        public List<Path> paths = new ArrayList<>();
+        public List<Service> extras = new ArrayList<>();
+        /** Cesta, ktorej krok je práve na obrazovke, a cesta, ktorú si hráč zvolil sám (prázdne = vyberá hra). */
+        public String tracked = "", chosen = "";
+        public boolean hud = true;
         public long balance;
         public List<Firm> firms = new ArrayList<>();
         public List<Service> services = new ArrayList<>();

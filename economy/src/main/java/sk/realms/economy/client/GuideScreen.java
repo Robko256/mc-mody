@@ -18,6 +18,8 @@ public class GuideScreen extends LedgerScreen<GuideMenu> {
     /** Zvolený krok v každej kapitole; −1 = prvý nesplnený. */
     private final int[] picked = new int[Ui.MAX_TABS];
     private boolean opened;
+    /** Kapitola, na ktorej sa má kniha otvoriť (nastaví zápisník); prázdne = prvá s nesplneným krokom. */
+    static String openAt = "";
 
     public GuideScreen(GuideMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, "guide");
@@ -54,8 +56,10 @@ public class GuideScreen extends LedgerScreen<GuideMenu> {
         if (opened || v == null) return;
         opened = true;
         int at = 0;
+        String want = openAt;
+        openAt = "";
         for (int i = 0; i < Math.min(Ui.MAX_TABS, v.chapters().size()); i++) {
-            if (v.chapters().get(i).steps().stream().anyMatch(s -> s.state() == Guide.TODO)) {
+            if (want.isEmpty() ? v.chapters().get(i).steps().stream().anyMatch(s -> s.state() == Guide.TODO) : v.chapters().get(i).key().equals(want)) {
                 at = i;
                 break;
             }

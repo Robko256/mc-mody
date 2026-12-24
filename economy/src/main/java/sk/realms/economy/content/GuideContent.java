@@ -76,6 +76,12 @@ public final class GuideContent {
                 }));
             }
         });
+        modBus.addListener(RegisterPayloadHandlersEvent.class, e -> e.registrar("1").playToClient(sk.realms.economy.net.GuideHud.TYPE, sk.realms.economy.net.GuideHud.STREAM_CODEC,
+                (payload, context) -> sk.realms.economy.client.GuideHudLayer.accept(payload)));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % sk.realms.economy.world.GuideTrack.EVERY == 7) sk.realms.economy.world.GuideTrack.tick(p);
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> sk.realms.economy.world.GuideTrack.forget(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer p) welcome(p);
         });
@@ -98,7 +104,7 @@ public final class GuideContent {
         return new GuideSnapshot(containerId, EconomyService.account(p).balance(), out);
     }
 
-    /** Nový hráč dostane knihu a trhový stánok, aby mal hneď kde zarobiť prvé eurá; pri každom príchode mu hra pripomenie ďalší krok. */
+    /** Nový hráč dostane knihu a trhový stánok, aby mal hneď kde zarobiť prvé eurá. Ďalší krok mu stále ukazuje pás na obrazovke ({@link sk.realms.economy.world.GuideTrack}). */
     private static void welcome(ServerPlayer p) {
         CompoundTag kept = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         if (!kept.getBooleanOr(GIVEN, false)) {
@@ -108,7 +114,5 @@ public final class GuideContent {
             p.getInventory().placeItemBackInInventory(new ItemStack(EconomyContent.MARKET_STALL_ITEM.get()));
             p.sendSystemMessage(Component.translatable("realms_economy.guide.welcome").withStyle(ChatFormatting.GOLD));
         }
-        String next = Guide.next(p);
-        if (next != null) p.sendSystemMessage(Component.translatable("realms_economy.guide.next", Component.translatable(next)).withStyle(ChatFormatting.YELLOW));
     }
 }

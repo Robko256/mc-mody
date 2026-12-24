@@ -147,6 +147,10 @@ public final class ReviewCapture {
             livingScript();
             return;
         }
+        if (scene.equals("cesta")) {
+            pathScript();
+            return;
+        }
         if (scene.equals("zapisnik")) {
             hubScript();
             return;
@@ -731,6 +735,56 @@ public final class ReviewCapture {
     }
 
     /** Budova, ktorá funguje: návštevníci cez deň, zhasnutá noc, správa, PIN, sejf a zámok na železných dverách. */
+    /** Ďalší krok: lístok na obrazovke, oslava splnenia, značka vo svete a prvá strana zápisníka. */
+    private void pathScript() {
+        command("kill @e[type=!player]", "gamemode survival @a", "difficulty peaceful", "time set 3000", "tp @a 0.5 -60 0.5 0 5");
+        client("s panelom", mc -> mc.options.hideGui = false);
+        until("krok", mc -> sk.realms.economy.client.GuideHudLayer.now() != null);
+        waitTicks(10);
+        shot("cesta/01_zaciatok", "Nový hráč: jeden ďalší krok vľavo hore", "world", null, null);
+        client("menu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.HUB, ""));
+        until("menu", mc -> mc.screen instanceof sk.realms.economy.client.HubScreen h && h.getMenu().view() != null);
+        waitTicks(8);
+        guiShot("cesta", "02_menu", "Kláves B: čo ďalej", null, null);
+        client("zamknutá cesta", mc -> ((sk.realms.economy.client.HubScreen) mc.screen).pickPath(3));
+        waitTicks(6);
+        guiShot("cesta", "03_zamknute", "Pokročilé cesty sa odomknú neskôr", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        String[] firm = new String[1];
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var eco = sk.realms.economy.world.EconomyService.state(srv);
+            String account = sk.realms.economy.world.EconomyService.account(p).id();
+            eco.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 60_000)), "review", null, sk.realms.economy.world.EconomyService.day(srv), 0);
+        });
+        until("karta", mc -> sk.realms.economy.client.GuideHudLayer.now() != null && sk.realms.economy.client.GuideHudLayer.now().step().equals("card"));
+        waitTicks(10);
+        shot("cesta/04_hotovo", "Krok splnený: hra to povie a ukáže ďalší", "world", null, null);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var eco = sk.realms.economy.world.EconomyService.state(srv);
+            var r = eco.companies().found(new sk.realms.economy.core.company.FoundingRequest("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC,
+                    sk.realms.economy.core.company.OwnerKind.PLAYER, p.getUUID().toString(), sk.realms.economy.world.EconomyService.account(p).id(), 30_000, "city", "city", "review-cesta"), sk.realms.economy.world.EconomyService.day(srv), 0);
+            firm[0] = r.company().id();
+            BlockPos pos = new BlockPos(2, -60, 3);
+            sk.realms.economy.content.PanelBlock.placeAt(srv.overworld(), sk.realms.economy.content.CommerceContent.SHOP_COUNTER.get(), pos, Direction.NORTH);
+            sk.realms.economy.menu.CommerceMenu.open(p, sk.realms.economy.menu.CommerceMenu.Kind.SHOP, srv.overworld(), pos);
+            if (p.containerMenu instanceof sk.realms.economy.menu.CommerceMenu m) m.handle(p, new sk.realms.economy.net.CommerceRequest(m.containerId, sk.realms.economy.net.CommerceRequest.OPEN_SHOP, firm[0], 0, 0, 0));
+            p.closeContainer();
+            sk.realms.economy.world.GuideTrack.choose(p, "realms_economy.guide.firm");
+        });
+        client("zavrieť", mc -> mc.setScreen(null));
+        until("tovar", mc -> sk.realms.economy.client.GuideHudLayer.now() != null && sk.realms.economy.client.GuideHudLayer.now().step().equals("goods"));
+        command("tp @a -12.5 -60 -16.5 -22 4");
+        waitTicks(140);
+        shot("cesta/05_smer", "Hra ukáže, kam ísť: smer, vzdialenosť a značka na pulte", "world", null, null);
+        client("menu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.HUB, ""));
+        until("menu", mc -> mc.screen instanceof sk.realms.economy.client.HubScreen h && h.getMenu().view() != null);
+        waitTicks(8);
+        guiShot("cesta", "06_firma", "Čo ďalej s firmou", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
     private void livingScript() {
         cbWindow();
         BlockPos o = new BlockPos(0, -60, 0);
