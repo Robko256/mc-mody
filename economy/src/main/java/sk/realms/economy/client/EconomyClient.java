@@ -26,6 +26,7 @@ public final class EconomyClient {
             event.register(sk.realms.economy.content.CentralBankContent.BOOK_MENU.get(), CentralBookScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.NOTES_MENU.get(), NotesScreen::new);
             event.register(sk.realms.economy.content.CentralBankContent.BOX_MENU.get(), DepositBoxScreen::new);
+            event.register(sk.realms.economy.content.GuideContent.MENU.get(), GuideScreen::new);
             event.register(EconomyContent.BANK_MENU.get(), BankScreen::new);
             event.register(EconomyContent.ATM_MENU.get(), BankScreen::new);
             event.register(EconomyContent.PLAYER_BANK_MENU.get(), PlayerBankScreen::new);

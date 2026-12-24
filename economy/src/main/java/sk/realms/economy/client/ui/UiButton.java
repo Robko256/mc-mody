@@ -94,7 +94,8 @@ public class UiButton extends Button {
             default -> {
                 int face = !active ? Ui.PAPER_DIM : (selected ? Ui.ROW_SELECTED : (hot ? Ui.PAPER_HI : 0xFFE9D6AA));
                 bevel(g, x0, y0, x1, y1, face, 0xFFFFF6DC, 0xFFB39563, selected ? Ui.STAMP : Ui.WOOD_SOFT);
-                text = active ? Ui.INK : Ui.INK_DISABLED;
+                if (selected && active) g.fill(x0 + 1, y1 - 3, x1 - 1, y1 - 1, Ui.STAMP);
+                text = active ? (selected ? Ui.STAMP_DARK : Ui.INK) : Ui.INK_DISABLED;
             }
         }
         String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);

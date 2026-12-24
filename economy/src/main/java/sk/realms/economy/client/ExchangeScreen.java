@@ -412,7 +412,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             refresh();
             return;
         }
-        send(ExchangeRequest.LIST, firm().id(), "", 0, amount());
+        send(ExchangeRequest.LIST, firm().id(), "", 0, floatShares());
     }
 
     private void refresh() {
@@ -458,13 +458,16 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                     second.active = f.shares() == Listing.SHARES;
                 } else {
                     main.setMessage(confirm ? tr("firm.confirm", money(v.listingFee)) : tr("firm.go_public"));
-                    main.active = f.check() == 0 && n >= minFloat(v) && n <= Listing.SHARES;
+                    main.active = f.check() == 0 && floatShares() >= minFloat(v) && floatShares() <= Listing.SHARES;
                 }
             }
             default -> {
             }
         }
     }
+
+    /** Pri vstupe na burzu hráč píše, koľko percent firmy predá; burza ráta v akciách (1 % = 10 akcií). */
+    private long floatShares() { return amount() * Listing.SHARES / 100; }
 
     private static long minFloat(ExchangeSnapshot.View v) { return Listing.SHARES * v.listingFloatBps / 10_000; }
 
@@ -494,7 +497,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     void row(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
-        if (selected) g.fill(x, y, x + w, y + h, Ui.ROW_SELECTED);
+        if (selected) Ui.selected(g, x, y, x + w, y + h);
         else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, 0x20704020);
     }
 
@@ -896,12 +899,12 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         condition(g, 74, tr("firm.cond_reports", v.listingReports, v.listingProfitable * 100 / v.listingReports), f.profits().isEmpty() ? "–" : good * 100 / f.profits().size() + " %", reports);
         condition(g, 86, tr("firm.cond_fee", money(v.listingFee)), "", f.balance() >= v.listingFee || f.check() == 0);
         Ui.rule(g, RX0, RX1, 100);
-        long n = amount();
+        long n = floatShares();
         kv(g, tr("firm.estimate"), f.profits().isEmpty() ? "–" : money(f.value()), RX0, RX1, 105, Ui.INK);
         kv(g, tr("firm.sold_part"), n > 0 ? percent(Math.min(n, Listing.SHARES) * 10_000 / Listing.SHARES) : "–", RX0, RX1, 116, Ui.INK);
         kv(g, tr("firm.i_get"), n > 0 ? money(proceeds(v, f, Math.min(n, Listing.SHARES))) : "–",
                 RX0, RX1, 127, Ui.STAMP);
-        Ui.wrap(g, font, tr("firm.float_hint", minFloat(v)), RX0, 141, RW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("firm.float_hint", minFloat(v) * 100 / Listing.SHARES), RX0, 141, RW, Ui.INK_SOFT, 2);
         Ui.label(g, font, tr("firm.float"), RX0, BOX_Y - 10, RW, Ui.INK_SOFT);
     }
 

@@ -53,7 +53,7 @@ public final class CompanyService {
 
     private static CompanyRegistry registry(ServerPlayer p) {
         CompanyRegistry r = state(p).companies();
-        r.setRules(EconomyConfig.companyRules(state(p).ledger().householdMoney()));
+        r.setRules(EconomyConfig.companyRules(NpcService.cityMoney(server(p))));
         return r;
     }
 
@@ -92,7 +92,40 @@ public final class CompanyService {
         CompanyResult r = registry(p).found(new FoundingRequest(name, type, form, OwnerKind.PLAYER, p.getUUID().toString(),
                 account, capital, "city", CommercialBank.CITY_BANK, requestId), day(p), time(p));
         if (!r.ok()) return refused(r.refusal());
+        starterKit(p, type);
         return ok("realms_economy.company.msg.founded", capital);
+    }
+
+    /** Čím firma pracuje: bloky, bez ktorých nová firma nič nerobí. Hráč ich dostane pri založení a hra mu povie, čo s nimi. */
+    static List<String> kit(CompanyType type) {
+        if (!sk.realms.economy.commerce.ShopBook.sectors(type).isEmpty()) return List.of("shop_counter");
+        return switch (type) {
+            case PUBLISHER -> List.of("printing_press", "news_stand");
+            case BANK -> List.of("player_bank_branch", "player_bank_atm");
+            case INSURANCE -> List.of("insurance_table", "survey_notebook");
+            case INVESTMENT_COMPANY -> List.of("exchange");
+            case HOLDING -> List.of("holding_tree");
+            case CREDIT_REGISTRY -> List.of("credit_register");
+            case MARKETPLACE -> List.of("market_gate");
+            case TRANSPORT -> List.of("trade_board");
+            default -> List.of();
+        };
+    }
+
+    private static void starterKit(ServerPlayer p, CompanyType type) {
+        List<String> kit = kit(type);
+        if (kit.isEmpty()) return;
+        net.minecraft.network.chat.MutableComponent names = net.minecraft.network.chat.Component.empty();
+        for (String id : kit) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.economy.RealmsEconomy.MODID, id));
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
+            if (stack.isEmpty()) continue;
+            if (!names.getSiblings().isEmpty()) names.append(", ");
+            names.append(stack.getHoverName());
+            p.getInventory().placeItemBackInInventory(stack);
+        }
+        p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("realms_economy.company.msg.kit", names)
+                .append(" ").append(net.minecraft.network.chat.Component.translatable("realms_economy.company.msg.kit." + kit.getFirst())));
     }
 
     public static EconomyService.Outcome deposit(ServerPlayer p, String companyId, long amount) {
@@ -111,7 +144,8 @@ public final class CompanyService {
     public static EconomyService.Outcome setNpcWorkers(ServerPlayer p, String companyId, int headcount, int level, long wage) {
         level = Math.max(0, Math.min(3, level));
         if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
-        if (headcount < 0 || headcount > MAX_NPC_WORKERS || wage < 0) return refused(CompanyRefusal.AMOUNT_INVALID);
+        if (headcount > MAX_NPC_WORKERS) return refused(CompanyRefusal.TOO_MANY_WORKERS);
+        if (headcount < 0 || wage < 0) return refused(CompanyRefusal.AMOUNT_INVALID);
         CompanyRegistry r = registry(p);
         if (headcount == 0) {
             CompanyResult res = r.dismiss(companyId, NPC_WORKERS, day(p));

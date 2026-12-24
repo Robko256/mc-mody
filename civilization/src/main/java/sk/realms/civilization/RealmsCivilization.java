@@ -41,6 +41,7 @@ public final class RealmsCivilization {
     public RealmsCivilization(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, CivilizationConfig.SPEC);
         CivContent.register(modBus);
+        sk.realms.civilization.world.CivGuide.register();
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.civilization.compat.GovernanceLink.init();

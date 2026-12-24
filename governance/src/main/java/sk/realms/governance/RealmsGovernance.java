@@ -30,6 +30,7 @@ public final class RealmsGovernance {
     public RealmsGovernance(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, GovernanceConfig.SPEC);
         GovContent.register(modBus);
+        sk.realms.governance.world.GovGuide.register();
         GovGameTests.register(modBus);
         modBus.addListener(GovNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> GovService.tick(e.getServer()));

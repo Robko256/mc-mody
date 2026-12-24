@@ -40,7 +40,9 @@ public enum CompanyRefusal {
     /** Firma na burze: mzda hráča je nad stropom (peniaze akcionárom patria dividendou). */
     WAGE_CAP,
     /** V meste nie sú voľní ľudia s týmto vzdelaním a ponúknutá mzda ich nepritiahne od iných firiem. */
-    NO_WORKERS;
+    NO_WORKERS,
+    /** Jedna firma zamestná z každého vzdelania najviac toľko ľudí, koľko dovolí strop. */
+    TOO_MANY_WORKERS;
 
     public String translationKey() {
         return "realms_economy.company.refusal." + name().toLowerCase(Locale.ROOT);

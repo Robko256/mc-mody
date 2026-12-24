@@ -128,8 +128,16 @@ public final class CivilizationService {
             }
             return;
         }
-        found(player, pos, CivilizationConfig.territoryRadius());
+        // Prvá osada hráča položená rukou: osadníci si priviezli zásoby, aby sa prvý dom dal postaviť hneď.
+        Settlement first = found(player, pos, CivilizationConfig.territoryRadius());
+        for (var e : STARTER.entrySet()) first.stock().add(new net.minecraft.world.item.ItemStackTemplate(e.getKey()), e.getValue(), sk.realms.civilization.core.Stock.Reason.GIFT, day(server));
+        dirty(server);
+        player.sendSystemMessage(Component.translatable("realms_civilization.found.starter"));
     }
+
+    /** Zásoby prvej osady: stačia na malý dom a pár dní jedla. */
+    private static final java.util.Map<net.minecraft.world.item.Item, Integer> STARTER = java.util.Map.of(
+            net.minecraft.world.item.Items.OAK_LOG, 96, net.minecraft.world.item.Items.COBBLESTONE, 96, net.minecraft.world.item.Items.BREAD, 32);
 
     /** Založí osadu: radnica = stred územia, dvaja zakladajúci obyvatelia, kronika pre zakladateľa. */
     public static Settlement found(ServerPlayer player, BlockPos pos, int radius) {

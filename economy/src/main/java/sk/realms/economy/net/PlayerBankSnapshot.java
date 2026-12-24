@@ -15,14 +15,14 @@ import sk.realms.economy.RealmsEconomy;
  *
  * @param stats rezervy, povinné rezervy, vklady, podiel na vkladoch mesta (bps), domácnosti klienti, hráči klienti,
  *              úvery, priestor na úvery, reputácia, pobočky, bankomaty, panika (0/1), úver CB, výsledok minulých 7 dní,
- *              výsledok tohto obdobia, upozornenia dohľadu, minimum kapitálu, dá sa vybrať
+ *              výsledok tohto obdobia, upozornenia dohľadu, minimum kapitálu, dá sa vybrať, ku koľkým domácnostiam ponuka smeruje
  */
 public record PlayerBankSnapshot(BlockPos pos, String bankId, String name, boolean owner, boolean active, boolean client,
                                  long balance, List<Long> products, long[] stats, List<Loan> pending, List<Loan> loans,
                                  String message, long messageAmount, boolean messageOk) implements CustomPacketPayload {
     public static final int RESERVES = 0, REQUIRED = 1, DEPOSITS = 2, SHARE = 3, HOUSEHOLDS = 4, PLAYERS = 5, LOANS = 6,
             ROOM = 7, REPUTATION = 8, BRANCHES = 9, ATMS = 10, PANIC = 11, CB_LOAN = 12, LAST_WEEK = 13, THIS_WEEK = 14,
-            STRIKES = 15, FLOOR = 16, WITHDRAWABLE = 17, STATS = 18;
+            STRIKES = 15, FLOOR = 16, WITHDRAWABLE = 17, TARGET = 18, STATS = 19;
 
     /** Úver alebo žiadosť: firma, žiadaná suma (0 pri bežiacom úvere), dlh, týždenné tržby, týždenná splátka, deň/stupeň ťažkostí. */
     public record Loan(String firmId, String nameKey, String nameArg, long amount, long debt, long revenue, long installment, long extra) {

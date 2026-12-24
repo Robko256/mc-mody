@@ -26,6 +26,8 @@ public class SealScreen extends PowerScreen {
     private static final int OUTCOMES = 6, ROWS = 4;
     private static final int[] HOLD_DAYS = {1, 3, 5, 7, 14, 28};
     private int category;
+    /** Trh: 0 ceny, 1 zásoby, 2 dopyt; jeden riadok na tovar. */
+    private int kind;
     private int page;
     private String number = "";
     private int mode = SealBook.HOLD, hold = 2;
@@ -59,8 +61,8 @@ public class SealScreen extends PowerScreen {
     public void pickNumber(String id) {
         pick(() -> {
             number = id;
-            List<Num> l = view().numbers.get(category);
-            for (int i = 0; i < l.size(); i++) if (l.get(i).id().equals(id)) page = i / ROWS;
+            List<Num> l = shown(view());
+            for (int i = 0; i < l.size(); i++) if (l.get(i).id().equals(id)) page = i / rows();
         });
     }
     public void pickTarget(String id) { pick(() -> { target = id; fate = -1; choosing = false; page = 0; }); }
@@ -81,8 +83,30 @@ public class SealScreen extends PowerScreen {
         return null;
     }
 
+    private boolean market() { return category == Numbers.Category.MARKET.ordinal(); }
+
+    private int rows() { return market() ? 3 : ROWS; }
+
+    private static boolean named(Num n) { return !n.subject().isEmpty() && !n.subject().startsWith("i:"); }
+
+    /**
+     * Zoznam zvolenej skupiny tak, ako ho hráč číta: na trhu jeden druh čísla naraz a tovar podľa abecedy,
+     * inde najprv to, čo patrí hráčom (ich banky a firmy majú meno ako text, mestské ako kľúč prekladu).
+     */
+    private List<Num> shown(View v) {
+        List<Num> l = new ArrayList<>(v.numbers.get(category));
+        if (market()) {
+            String[] prefix = {"price|", "stock|", "demand|"};
+            l.removeIf(n -> n.subject().startsWith("i:") && !n.id().startsWith(prefix[kind]));
+            l.sort(java.util.Comparator.comparing((Num n) -> !n.subject().startsWith("i:")).thenComparing(n -> name(n.key(), n.subject()), java.text.Collator.getInstance()));
+        } else {
+            l.sort(java.util.Comparator.comparing((Num n) -> !n.subject().startsWith("t:")));
+        }
+        return l;
+    }
+
     private Num number(View v) {
-        List<Num> l = v.numbers.get(category);
+        List<Num> l = shown(v);
         for (Num n : l) if (n.id().equals(number)) return n;
         return l.isEmpty() ? null : l.getFirst();
     }
@@ -153,6 +177,10 @@ public class SealScreen extends PowerScreen {
             case TAB_NUMBERS -> {
                 if (category == OUTCOMES) category = 0;
                 categories(false);
+                if (market()) for (int i = 0; i < 3; i++) {
+                    int at = i;
+                    toggle(LX0 + i * 60, 97, 56, tr("kind." + i), i == kind, () -> { kind = at; page = 0; typed = ""; });
+                }
                 Num n = number(v);
                 if (n == null) return;
                 numberBox(n, RX0, 69);
@@ -240,12 +268,13 @@ public class SealScreen extends PowerScreen {
     }
 
     private void list(GuiGraphicsExtractor g, View v, int y0, int rows, String on, java.util.function.Consumer<String> pick) {
-        List<Num> l = v.numbers.get(category);
+        List<Num> l = shown(v);
         int p = pager(g, page, l.size(), rows, y0 + rows * 25 + 1, n -> page = n);
         for (int i = 0; i < rows && p * rows + i < l.size(); i++) {
             Num n = l.get(p * rows + i);
             boolean held = v.pins.stream().anyMatch(x -> x.id().equals(n.id()));
-            two(g, y0 + i * 25, name(n.key(), n.subject()), sub(n), value(n, n.value()), held ? tr("held").getString() : "", held ? Ui.STAMP : Ui.INK, Ui.STAMP, n.id().equals(on), () -> pick.accept(n.id()));
+            // Najprv čie to je (firma, banka), až pod tým, ktoré jej číslo.
+            two(g, y0 + i * 25, named(n) ? word(n.subject()) : name(n.key(), n.subject()), named(n) ? name(n.key(), n.subject()) : sub(n), value(n, n.value()), held ? tr("held").getString() : "", held ? Ui.STAMP : Ui.INK, Ui.STAMP, n.id().equals(on), () -> pick.accept(n.id()));
         }
     }
 
@@ -253,10 +282,10 @@ public class SealScreen extends PowerScreen {
         Ui.rule(g, LX0, LX1, 94);
         Num n = number(v);
         if (n == null) return;
-        list(g, v, 100, ROWS, n.id(), this::pickNumber);
+        list(g, v, market() ? 118 : 100, rows(), n.id(), this::pickNumber);
         Pin pin = v.pins.stream().filter(x -> x.id().equals(n.id())).findFirst().orElse(null);
         Plan plan = v.plans.stream().filter(x -> x.number().equals(n.id())).findFirst().orElse(null);
-        Ui.label(g, font, tr("now", n.subject().isEmpty() || n.subject().startsWith("i:") ? name(n.key(), n.subject()) : word(n.subject())), RX0, Ui.RTOP, PW, Ui.INK_SOFT);
+        Ui.label(g, font, tr("now", named(n) ? word(n.subject()) + ": " + name(n.key(), n.subject()) : name(n.key(), n.subject())), RX0, Ui.RTOP, PW, Ui.INK_SOFT);
         big(g, value(n, n.value()), pin != null ? pin.mode() == SealBook.LOCK ? tr("by_lock") : tr("by_you", in(pin.until() - v.day)) : plan != null ? tr("by_plan") : tr("by_market"), 33, Ui.INK);
         label(g, tr("new_value", unit(n)), RX0, 58);
         long to = written(n);
@@ -270,7 +299,7 @@ public class SealScreen extends PowerScreen {
             mode = SealBook.HOLD;
         }));
         check(g, RX0, 150, PW, tr("mode.2"), mode == SealBook.LOCK, () -> keep(() -> mode = SealBook.LOCK));
-        Ui.wrap(g, font, tr("numbers.note"), RX0, 166, PW, Ui.INK_SOFT, 2);
+        Ui.wrap(g, font, tr("numbers.note"), RX0, 164, PW, Ui.INK_SOFT, 3);
     }
 
     private void future(GuiGraphicsExtractor g, View v) {
@@ -311,6 +340,7 @@ public class SealScreen extends PowerScreen {
         label(g, tr("future.days"), LX0, 128);
         label(g, tr("future.path"), LX0, 164);
         label(g, tr("future.will"), RX0, Ui.RTOP);
+        Ui.wrap(g, font, tr("future.note"), RX0, 176, PW, Ui.INK_SOFT, 3);
         big(g, value(n, shown), lit(in(SealBook.DAYS[days])), 33, to < 0 ? Ui.INK_SOFT : color(to - n.value()));
         int d = SealBook.DAYS[days];
         List<Long> line = new ArrayList<>();

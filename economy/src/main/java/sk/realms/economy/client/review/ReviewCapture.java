@@ -191,6 +191,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("kontrola")) {
+            checkScript();
+            finish();
+            return;
+        }
         if (scene.startsWith("hrac")) {
             newPlayerScript(scene.equals("hrac"));
             finish();
@@ -2104,6 +2109,88 @@ public final class ReviewCapture {
      * Cesta nového hráča v survivale: každý recept vyrobí cez knihu receptov na ponku, blok položí a otvorí klikom,
      * potom zarobí prvé peniaze, vybaví kartu, založí živnosť, najme ľudí a otvorí predajňu. Čo nejde, zapíše sa do chýb.
      */
+    /** Druhé hranie po opravách z testovania: sprievodca, založenie firmy s výbavou, sklad predajne, karta, pečať. */
+    private void checkScript() {
+        command("kill @e[type=!player]", "gamemode survival @a", "difficulty peaceful");
+        waitTicks(20);
+        shot("gui/kontrola/01_vitaj", "Prvé prihlásenie: kniha a stánok v batohu, správa v chate", "gui", "realms_economy:kontrola", null);
+        command("execute as @a run sprievodca");
+        until("sprievodca", mc -> mc.screen instanceof sk.realms.economy.client.GuideScreen g && g.getMenu().view() != null);
+        waitTicks(10);
+        guiShot("kontrola", "02_sprievodca", "Sprievodca: prvé peniaze", null, null);
+        for (int i = 1; i < 6; i++) {
+            int tab = i;
+            client("kapitola", mc -> { if (mc.screen instanceof sk.realms.economy.client.GuideScreen g && tab < g.getMenu().view().chapters().size()) g.selectTab(tab); });
+            waitTicks(8);
+            guiShot("kontrola", "03_sprievodca_" + i, "Sprievodca: kapitola " + (i + 1), null, null);
+        }
+        client("zavrieť", mc -> mc.setScreen(null));
+        java.util.Map<String, BlockPos> at = new java.util.HashMap<>();
+        List<String> blocks = List.of("market_stall", "bank_counter", "company_registry", "shop_counter", "exchange");
+        for (int i = 0; i < blocks.size(); i++) {
+            BlockPos pos = new BlockPos(i * 9, -60, 0);
+            at.put(blocks.get(i), pos);
+            craftAndOpen(blocks.get(i), pos);
+        }
+        command("clear @a", "give @a minecraft:oak_log 64", "give @a minecraft:iron_ingot 64", "give @a minecraft:bread 64");
+        useBlock(at.get("market_stall"));
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:iron_ingot"));
+        typeMarket("64", "");
+        press("Predať");
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:oak_log"));
+        typeMarket("64", "");
+        press("Predať");
+        guiShot("kontrola", "04_trh", "Prvé peniaze bez diamantov: drevo a železo mestu", null, null);
+        useBlock(at.get("bank_counter"));
+        press("Vydať kartu");
+        guiShot("kontrola", "05_karta", "Karta: jedna platná, ďalšia nahradí starú", null, null);
+        useBlock(at.get("company_registry"));
+        press("Založiť novú");
+        guiShot("kontrola", "06_zalozenie", "Založenie firmy: zvolená položka je vidno", null, null);
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 500));
+        guiShot("kontrola", "07_zalozenie3", "Založenie živnosti, krok 3", null, null);
+        press("Založiť za");
+        guiShot("kontrola", "08_firma", "Založená firma", null, null);
+        companyClient(s -> s.show(sk.realms.economy.client.CompanyScreen.Page.STAFF));
+        guiShot("kontrola", "09_ludia", "Ľudia: koľko sa dá najať", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        waitTicks(10);
+        shot("gui/kontrola/10_vybava", "Po založení: pult predajne v batohu a správa", "gui", "realms_economy:kontrola", null);
+        useBlock(at.get("shop_counter"));
+        press("Otvoriť");
+        com(s -> s.selectTab(2));
+        guiShot("kontrola", "11_sklad", "Sklad: všetko, čo pekáreň smie predávať", null, null);
+        com(s -> ((sk.realms.economy.client.ShopScreen) s).select("minecraft:bread"));
+        com(s -> s.type("64"));
+        press("Dať na pult");
+        guiShot("kontrola", "12_sklad_chlieb", "Chlieb na pulte", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("execute as @a run sprievodca");
+        until("sprievodca", mc -> mc.screen instanceof sk.realms.economy.client.GuideScreen g && g.getMenu().view() != null);
+        client("kapitola", mc -> ((sk.realms.economy.client.GuideScreen) mc.screen).selectTab(1));
+        waitTicks(8);
+        guiShot("kontrola", "13_sprievodca_postup", "Sprievodca si kroky odškrtol sám", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        useBlock(at.get("exchange"));
+        guiShot("kontrola", "14_burza", "Kurzová tabuľa na začiatku: kedy budú akcie", null, null);
+        exchange(s -> s.selectTab(sk.realms.economy.client.ExchangeScreen.TAB_FUNDS));
+        guiShot("kontrola", "15_fondy", "Fondy", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        server(srv -> sk.realms.economy.menu.PowerMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.PowerMenu.Kind.SEAL, null, null, ""));
+        until("pečať", mc -> mc.screen instanceof sk.realms.economy.client.SealScreen x && x.getMenu().view() != null);
+        waitTicks(15);
+        guiShot("kontrola", "16_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
+        for (int c = 1; c <= 3; c++) {
+            int cat = c;
+            seal(x -> x.pickCategory(cat));
+            waitTicks(8);
+            guiShot("kontrola", "17_pecat_" + c, "Pečať, Čísla: skupina " + c, null, null);
+        }
+        seal(x -> x.selectTab(sk.realms.economy.client.SealScreen.TAB_FUTURE));
+        guiShot("kontrola", "18_pecat_vyvoj", "Pečať, Vývoj: vysvetlenie", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
     private void newPlayerScript(boolean all) {
         command("kill @e[type=!player]", "clear @a", "gamemode survival @a", "difficulty peaceful");
         waitTicks(10);

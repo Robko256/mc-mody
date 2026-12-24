@@ -14,9 +14,58 @@ import java.util.List;
  * @param loanTermWeeks     dĺžka úveru v týždňoch (určuje najmenšiu týždennú splátku)
  * @param autoApproveMax    najväčší úver, ktorý schváli automat; väčší čaká na vlastníka
  * @param maxInstallmentBps najväčšia týždenná splátka (istina + úrok) ako časť týždenných tržieb firmy
+ * @param service           ceny služieb pri prepážke a bankomate (karta, terminál, platba kartou, denný limit bankomatu)
  */
 public record BankProducts(long currentFee, int savingsRateBps, long savingsMin, int earlyWithdrawalBps, int loanRateBps,
-                           int loanTermWeeks, long autoApproveMax, int maxInstallmentBps) {
+                           int loanTermWeeks, long autoApproveMax, int maxInstallmentBps, Service service) {
+
+    /**
+     * Služby banky hráča. Hodnota {@link #CITY} znamená „ako v Mestskej banke“ (z nastavení sveta), kým ju vlastník neprepíše.
+     *
+     * @param cardFee       poplatok za vydanie alebo výmenu karty
+     * @param terminalFee   cena platobného terminálu
+     * @param paymentFeeBps poplatok z platby kartou, platí obchodník
+     * @param atmLimit      koľko si klient denne vyberie z bankomatu
+     */
+    public record Service(long cardFee, long terminalFee, int paymentFeeBps, long atmLimit) {
+        public static final long CITY = -1;
+        public static final Service DEFAULT = new Service(CITY, CITY, (int) CITY, CITY);
+
+        Service clamped() {
+            return new Service(clamp(cardFee, CITY, MAX_FEE), clamp(terminalFee, CITY, MAX_TERMINAL), (int) clamp(paymentFeeBps, CITY, MAX_PAYMENT_BPS), clamp(atmLimit, CITY, MAX_ATM));
+        }
+    }
+
+    public static final long MAX_TERMINAL = 100_000;
+    public static final int MAX_PAYMENT_BPS = 1_000;
+    public static final long MAX_ATM = 1_000_000;
+
+    public BankProducts {
+        if (service == null) service = Service.DEFAULT;
+    }
+
+    public BankProducts(long currentFee, int savingsRateBps, long savingsMin, int earlyWithdrawalBps, int loanRateBps,
+                        int loanTermWeeks, long autoApproveMax, int maxInstallmentBps) {
+        this(currentFee, savingsRateBps, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, maxInstallmentBps, Service.DEFAULT);
+    }
+
+    /** Najmenšia a najväčšia hodnota poľa, aby ich obrazovka vedela povedať skôr, než hráč napíše nezmysel. */
+    public static long min(int field) { return field == 4 || field == 5 ? 1 : field == 7 ? 500 : 0; }
+
+    public static long max(int field) {
+        return switch (field) {
+            case 0, 8 -> MAX_FEE;
+            case 1, 4 -> MAX_RATE_BPS;
+            case 2 -> MAX_SAVINGS_MIN;
+            case 3 -> MAX_EARLY_BPS;
+            case 5 -> MAX_TERM_WEEKS;
+            case 6 -> MAX_AUTO;
+            case 7 -> 10_000;
+            case 9 -> MAX_TERMINAL;
+            case 10 -> MAX_PAYMENT_BPS;
+            default -> MAX_ATM;
+        };
+    }
 
     public static final long MAX_FEE = 3_000;
     public static final int MAX_RATE_BPS = 500;
@@ -52,11 +101,26 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
         return new BankProducts(clamp(currentFee, 0, MAX_FEE), (int) clamp(savingsRateBps, 0, MAX_RATE_BPS),
                 clamp(savingsMin, 0, MAX_SAVINGS_MIN), (int) clamp(earlyWithdrawalBps, 0, MAX_EARLY_BPS),
                 (int) clamp(loanRateBps, 1, MAX_RATE_BPS), (int) clamp(loanTermWeeks, 1, MAX_TERM_WEEKS),
-                clamp(autoApproveMax, 0, MAX_AUTO), (int) clamp(maxInstallmentBps, 500, 10_000));
+                clamp(autoApproveMax, 0, MAX_AUTO), (int) clamp(maxInstallmentBps, 500, 10_000), service.clamped());
+    }
+
+    /** Šablóna mení len úroky a poplatky účtov; ceny služieb, ktoré si vlastník nastavil, ostávajú. */
+    public BankProducts withService(Service s) {
+        return new BankProducts(currentFee, savingsRateBps, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, maxInstallmentBps, s);
     }
 
     /** Ktoré pole (0–7) a hodnota; pre sieťový paket konfigurátora. */
     public BankProducts with(int field, long value) {
+        if (field >= 8) {
+            Service s = switch (field) {
+                case 8 -> new Service(value, service.terminalFee, service.paymentFeeBps, service.atmLimit);
+                case 9 -> new Service(service.cardFee, value, service.paymentFeeBps, service.atmLimit);
+                case 10 -> new Service(service.cardFee, service.terminalFee, (int) value, service.atmLimit);
+                case 11 -> new Service(service.cardFee, service.terminalFee, service.paymentFeeBps, value);
+                default -> service;
+            };
+            return withService(s).clamped();
+        }
         BankProducts next = switch (field) {
             case 0 -> new BankProducts(value, savingsRateBps, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, maxInstallmentBps);
             case 1 -> new BankProducts(currentFee, (int) value, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, maxInstallmentBps);
@@ -68,7 +132,7 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
             case 7 -> new BankProducts(currentFee, savingsRateBps, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, (int) value);
             default -> this;
         };
-        return next.clamped();
+        return next.withService(service).clamped();
     }
 
     public long field(int field) {
@@ -81,21 +145,28 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
             case 5 -> loanTermWeeks;
             case 6 -> autoApproveMax;
             case 7 -> maxInstallmentBps;
+            case 8 -> service.cardFee;
+            case 9 -> service.terminalFee;
+            case 10 -> service.paymentFeeBps;
+            case 11 -> service.atmLimit;
             default -> 0;
         };
     }
 
-    public static final int FIELDS = 8;
+    public static final int FIELDS = 12;
+    private static final int CORE = 8;
 
     public List<Long> toList() {
         return List.of(currentFee, (long) savingsRateBps, savingsMin, (long) earlyWithdrawalBps, (long) loanRateBps,
-                (long) loanTermWeeks, autoApproveMax, (long) maxInstallmentBps);
+                (long) loanTermWeeks, autoApproveMax, (long) maxInstallmentBps, service.cardFee, service.terminalFee, (long) service.paymentFeeBps, service.atmLimit);
     }
 
     public static BankProducts fromList(List<Long> v) {
-        if (v == null || v.size() < FIELDS) return DEFAULTS;
+        if (v == null || v.size() < CORE) return DEFAULTS;
+        // Svet uložený pred cenami služieb má len osem čísel: služby ostanú ako v Mestskej banke.
+        Service s = v.size() < FIELDS ? Service.DEFAULT : new Service(v.get(8), v.get(9), v.get(10).intValue(), v.get(11));
         return new BankProducts(v.get(0), v.get(1).intValue(), v.get(2), v.get(3).intValue(), v.get(4).intValue(),
-                v.get(5).intValue(), v.get(6), v.get(7).intValue()).clamped();
+                v.get(5).intValue(), v.get(6), v.get(7).intValue(), s).clamped();
     }
 
     /** Týždenná splátka úveru (istina podľa dĺžky + úrok), v celých eurách nahor. */
