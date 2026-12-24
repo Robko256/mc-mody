@@ -401,6 +401,32 @@ public final class MoneyService {
         dirty(server);
     }
 
+    /** Rodina sa sťahuje aj s úsporami. {@code false} = kniha prevod odmietla a nič sa nezmenilo. */
+    static boolean moved(MinecraftServer server, Settlement from, Settlement to, List<Citizen> family) {
+        if (!from.budget().open) return true;
+        if (!to.budget().open) open(server, to);
+        Purses.Bank b = bank(server);
+        List<Citizen> done = new ArrayList<>();
+        for (Citizen c : family) {
+            if (!Purses.carry(b, from, to, c)) {
+                for (Citizen back : done) Purses.carry(b, to, from, back);
+                return false;
+            }
+            done.add(c);
+        }
+        dirty(server);
+        return true;
+    }
+
+    /** Dotácia z hlavného sídla. */
+    static void grant(MinecraftServer server, Settlement from, Settlement to, long amount, long day) {
+        if (amount <= 0) return;
+        if (!ledger(server).transfer(TxType.TRANSFER, Purses.treasury(from), Purses.treasury(to), amount, "realms_civilization.tx.subsidy", null, day, server.overworld().getGameTime()).ok()) return;
+        from.budget().book(day, Budget.Flow.GRANTS, amount);
+        to.budget().book(day, Budget.Flow.SUBSIDY, amount);
+        dirty(server);
+    }
+
     static void arrived(MinecraftServer server, Settlement s, Citizen c) {
         if (!s.budget().open || c.child()) return;
         Purses.Bank b = bank(server);

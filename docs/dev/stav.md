@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization C8: viac sídiel (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/civilization/25](../civilization/25-milnik-c8-viac-sidiel.md).
+**Zmeny:** dedina, ťažobná osada, vysunutá stanica a obchodná základňa; osadníci s nákladom, spoločný trh práce a sťahovanie rodín, vozy a stále zásobovanie, dotácie z hlavného sídla, výpravy do Netheru; stránky Sídla, Vozy a Nether v Prehľade.
+**Testy:** JUnit, GameTesty Civilization 144 (8 nových `civ_realm_*`), Economy 62, Governance 83, 12 snímok. Tri sídla s 500 ľuďmi: herný deň 12 ms. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** C9 háčiky pre ďalšie mody (docs/civilization/13).
+
 ## 2026-12-24 – Civilization podsvetie P3: látky, návyk, gangy a zákon (vetva `claude/project-thread-xzdv5o`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/24](../civilization/24-podsvetie-p3-latky-a-zakon.md).
+**Stav:** v main (PR 48). Popis, predpoklady a merania: [docs/civilization/24](../civilization/24-podsvetie-p3-latky-a-zakon.md).
 **Zmeny:** bylinkáreň s dielňou v pivnici (149. plán), tri vymyslené látky, návyk obyvateľov aj hráča, odvykačka 3 dni, štvrte a tri gangy, razia s minútou na rozhodnutie, čierna kasa a pranie, dlžníci paláca, tri zákony v radnici.
 **Testy:** JUnit, GameTesty Civilization 136 (10 nových `civ_ring_*`), Economy 62, Governance 83, 16 snímok. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** C8 viac sídiel, C9 háčiky (docs/civilization/13).

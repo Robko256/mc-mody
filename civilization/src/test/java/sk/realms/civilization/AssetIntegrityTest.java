@@ -122,6 +122,21 @@ class AssetIntegrityTest {
 
     /** Podsvetie: každá stránka, možnosť, blok aj predmet má text a obrázok; čo je v kóde ako skladaný kľúč, sa overí tu. */
     @Test
+    void realmIsComplete() throws IOException {
+        JsonObject lang = json(ASSETS.resolve("lang/sk_sk.json"));
+        List<String> keys = new java.util.ArrayList<>();
+        Matcher m = Pattern.compile("(?:text|tr|row|need)\\((?:g, )?\"([a-z_.0-9]+)\"").matcher(Files.readString(ROOT.resolve("src/main/java/sk/realms/civilization/client/RealmPages.java")));
+        while (m.find()) if (!m.group(1).endsWith(".") && !m.group(1).startsWith("realms_civilization.")) keys.add("realms_civilization." + m.group(1));
+        m = Pattern.compile("\"(realms_civilization\\.[a-z_.]+)\"").matcher(Files.readString(ROOT.resolve("src/main/java/sk/realms/civilization/world/RealmService.java")) + Files.readString(ROOT.resolve("src/main/java/sk/realms/civilization/world/CivilizationService.java")));
+        while (m.find()) if (!m.group(1).endsWith(".")) keys.add(m.group(1));
+        for (var v : sk.realms.civilization.core.SettlementKind.values()) keys.addAll(List.of(v.translationKey(), v.translationKey() + ".about"));
+        for (var v : sk.realms.civilization.core.LifeEvent.Kind.values()) keys.addAll(List.of(v.translationKey(), "realms_civilization.event.title." + v.name().toLowerCase(java.util.Locale.ROOT)));
+        for (var v : sk.realms.civilization.core.Stock.Reason.values()) keys.add(v.translationKey());
+        for (int i = 0; i < 8; i++) keys.add("realms_civilization.compass." + i);
+        for (String k : keys) assertTrue(lang.has(k), "Chýba text " + k);
+    }
+
+    @Test
     void ringIsComplete() throws IOException {
         JsonObject lang = json(ASSETS.resolve("lang/sk_sk.json"));
         List<String> keys = new java.util.ArrayList<>();

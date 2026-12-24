@@ -19,7 +19,17 @@ public final class Names {
             "Krajčír", "Pekár", "Debnár", "Šuster", "Richter", "Novák", "Horváth", "Lipa", "Breza", "Javor", "Sokol",
             "Holub", "Vrana", "Kameník", "Zlatník", "Kollár", "Tkáč", "Malý", "Biely", "Dlhý", "Strnisko", "Polák");
 
+    /** Mená nových sídiel (vymyslené, neprekladajú sa). */
+    static final List<String> PLACES = List.of("Lipovec", "Jasenov", "Vrbina", "Kamenná", "Podhradie", "Javorina", "Brezolúka", "Borovník", "Studienka", "Zlatník", "Dubová",
+            "Hrabina", "Medvedie", "Sokolec", "Rakytník", "Železník");
+
     private Names() {
+    }
+
+    /** Meno sídla, ktoré hráč ešte nemá. */
+    public static String place(Random rng, List<String> taken) {
+        List<String> free = PLACES.stream().filter(p -> !taken.contains(p)).toList();
+        return free.isEmpty() ? PLACES.getFirst() : free.get(rng.nextInt(free.size()));
     }
 
     public static String first(Random rng, boolean female) {

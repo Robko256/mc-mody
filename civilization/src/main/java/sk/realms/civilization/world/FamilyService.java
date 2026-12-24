@@ -42,7 +42,7 @@ public final class FamilyService {
         List<Citizen> citizens = new ArrayList<>(state.citizensOf(s));
         int adults = (int) citizens.stream().filter(c -> !c.child()).count();
         int beds = Math.max(0, s.beds().size() - citizens.size());
-        if (citizens.size() >= CivilizationConfig.maxPopulation()) beds = 0;
+        if (citizens.size() >= CivilizationService.cap(s)) beds = 0;
         int[] school = care(state, s, Blueprint.Kind.SCHOOL), cure = care(state, s, Blueprint.Kind.INFIRMARY);
         People.Town town = new People.Town(s.id(), day, level.getServer().overworld().getGameTime(), beds, food, CivilizationConfig.death(), s.migration() != MigrationMode.CLOSED,
                 school[0], school[1], cure[0], cure[1], CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY) != null,

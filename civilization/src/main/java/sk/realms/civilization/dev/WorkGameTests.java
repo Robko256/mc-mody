@@ -103,8 +103,10 @@ final class WorkGameTests {
         return s;
     }
 
-    static Settlement farTown(GameTestHelper h, int people, int beds) {
-        return town(h, new BlockPos(2_000_000 + 1000 * next++, 64, 2_000_000), 48, UUID.randomUUID(), people, beds);
+    static Settlement farTown(GameTestHelper h, int people, int beds) { return farTown(h, people, beds, UUID.randomUUID()); }
+
+    static Settlement farTown(GameTestHelper h, int people, int beds, UUID owner) {
+        return town(h, new BlockPos(2_000_000 + 1000 * next++, 64, 2_000_000), 48, owner, people, beds);
     }
 
     /** Hotová budova len ako záznam, mimo testovacej plochy. */

@@ -54,6 +54,13 @@ MONEY = [
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "Nové bloky", ["block/"]),
 ]
+# Viac sídiel, C8 (scéna sidla).
+REALM = [
+    ("sidla", "Sídla", ["svet/dedina", "svet/zakladna", "svet/portal"]),
+    ("vnutri", "", []),
+    ("obrazovky", "Obrazovky", ["gui/"]),
+    ("bloky", "", []),
+]
 # Mesto a správa, C7 (scéna sprava).
 CITY = [
     ("mesto", "Mesto s hradbami", ["svet/brana", "svet/ochodza", "svet/straze", "svet/stvrt", "svet/straznica", "svet/vlastna"]),
@@ -117,7 +124,7 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    sections = DEN if "svet/palac_vecer" in shots else CITY if "svet/mesto_hradby" in shots else MONEY if "svet/trh_mesto" in shots else WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
+    sections = REALM if "svet/dedina" in shots else DEN if "svet/palac_vecer" in shots else CITY if "svet/mesto_hradby" in shots else MONEY if "svet/trh_mesto" in shots else WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
     for sid, head, prefixes in sections:
         names = [n for p in prefixes for n in shots if n == p or p.endswith(("/", "_")) and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
@@ -131,7 +138,7 @@ def main():
             (out / "img" / c.name).write_bytes(c.read_bytes())
         parts.insert(0, '<section id="video"><h2>Video z hry</h2><div class="grid">' + "".join(f'<figure><video controls loop muted playsinline preload="metadata" src="img/{c.name}#t=1"></video><figcaption>{names.get(c.stem, c.stem)}</figcaption></figure>' for c in sorted(clips, key=lambda c: list(names).index(c.stem) if c.stem in names else 9)) + "</div></section>")
     parts = [p for p in parts if "<figure" in p]
-    top = shots.get("svet/palac_vecer") or shots.get("svet/mesto_hradby") or shots.get("svet/trh_mesto") or shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
+    top = shots.get("svet/dedina") or shots.get("svet/bylinkaren") or shots.get("svet/palac_vecer") or shots.get("svet/mesto_hradby") or shots.get("svet/trh_mesto") or shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
     hero = figure(town, top)
     nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [("video", "Video")] + [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")] if any(f'id="{i}"' in p for p in parts))
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

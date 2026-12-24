@@ -33,7 +33,7 @@ public final class Citizen {
             UUIDUtil.CODEC.optionalFieldOf("body").forGetter(c -> Optional.ofNullable(c.body)),
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
-            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool))),
+            Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool, c.away))),
             Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse))),
             Habits.Habit.CODEC.optionalFieldOf("habit").forGetter(c -> c.habit.empty() ? Optional.empty() : Optional.of(c.habit))
     ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin, habit) -> {
@@ -50,6 +50,7 @@ public final class Citizen {
             c.cheer = l.cheer;
             c.skills.putAll(l.skills);
             c.tool = l.tool;
+            c.away = l.away;
         });
         kin.ifPresent(k -> {
             c.partner = k.partner.orElse(null);
@@ -82,18 +83,19 @@ public final class Citizen {
     }
 
     /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
-    private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills, int tool) {
+    private record Labor(Optional<UUID> work, boolean chosen, int hungryDays, boolean cheer, Map<Job, Integer> skills, int tool, boolean away) {
         static final Codec<Labor> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.optionalFieldOf("work").forGetter(Labor::work),
                 Codec.BOOL.optionalFieldOf("chosen", false).forGetter(Labor::chosen),
                 Codec.INT.optionalFieldOf("hungry_days", 0).forGetter(Labor::hungryDays),
                 Codec.BOOL.optionalFieldOf("cheer", false).forGetter(Labor::cheer),
                 Codec.unboundedMap(Codec.STRING.xmap(Job::of, Job::name), Codec.INT).optionalFieldOf("skills", Map.of()).forGetter(Labor::skills),
-                Codec.INT.optionalFieldOf("tool", 0).forGetter(Labor::tool)).apply(i, Labor::new));
+                Codec.INT.optionalFieldOf("tool", 0).forGetter(Labor::tool),
+                Codec.BOOL.optionalFieldOf("away", false).forGetter(Labor::away)).apply(i, Labor::new));
     }
 
     private final UUID id;
-    private final UUID settlement;
+    private UUID settlement;
     private final String firstName;
     private String lastName;
     private final boolean female;
@@ -140,6 +142,8 @@ public final class Citizen {
     public Habits.Habit habit = new Habits.Habit();
     /** Leží: je chorý alebo na odvykačke. */
     public boolean laid() { return sick > 0 || habit.detox > 0; }
+    /** Je na výprave: nepracuje, neje zo skladu a nemá vo svete postavu. */
+    public boolean away;
     /** Vzdelanie zo školy v percentách. */
     public int schooling;
     /** Koľko dní ešte smúti a koľko dní po sebe je veľmi nespokojný. */
@@ -182,6 +186,8 @@ public final class Citizen {
 
     public UUID id() { return id; }
     public UUID settlement() { return settlement; }
+    /** Mení len {@link CivilizationState#moveCitizen}, aby bol človek vždy v jednom zozname. */
+    void setSettlement(UUID settlement) { this.settlement = settlement; }
     public String firstName() { return firstName; }
     public String lastName() { return lastName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
@@ -224,7 +230,7 @@ public final class Citizen {
 
     /** Výkon v práci v percentách: 75 % bez praxe až 125 % majster, hladný polovica, po večeri v krčme o desatinu viac. */
     public int output() {
-        if (laid()) return 0;
+        if (laid() || away) return 0;
         int p = 75 + skill(job) / 2;
         if (cheer) p = p * 110 / 100;
         if (tool > 0 && job.tool() != null) p = p * 120 / 100;
@@ -242,7 +248,7 @@ public final class Citizen {
     public boolean pupil() { return years >= SCHOOL_AGE && years < ADULT; }
     public boolean elder() { return years >= ELDER; }
     /** Môže dostať prácu? Seniora radnica do práce neposiela, môže ho však vybrať hráč. */
-    public boolean worker() { return !child() && !laid() && (!elder() || chosen); }
+    public boolean worker() { return !child() && !laid() && !away && (!elder() || chosen); }
 
     /** Prepočíta vek; volá sa pred každým rozhodovaním osady. */
     public int grow(long gameTime) { return years = age(gameTime); }
