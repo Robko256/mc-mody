@@ -24,6 +24,7 @@ public final class EconomyGuide {
                 Guide.step("money", p -> EconomyService.account(p).balance() > 0 || !CompanyService.companiesOf(p).isEmpty()),
                 Guide.step("card", p -> BankService.home(p).activeCard(p.getUUID().toString()) > 0).opens(p -> HubService.open(p, HubService.Target.CARD.ordinal(), "")),
                 Guide.tip("cash"),
+                Guide.tip("credit"),
                 Guide.tip("notebook"),
                 Guide.tip("time"))));
         Guide.add(new Guide.Chapter("realms_economy.guide.firm", List.of(

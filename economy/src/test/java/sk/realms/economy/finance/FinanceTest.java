@@ -110,6 +110,42 @@ class FinanceTest {
     }
 
     @Test
+    void creditCardDrawsWithinLimitAndIsCollectedWeekly() {
+        Finance.Ctx c = ctx();
+        assertEquals(Refusal.NOT_ALLOWED, f.credit.cardDraw(c, alice, owner, bank, 100).refusal());
+        assertEquals(Refusal.CARD_GRADE, f.credit.cardAllowed(alice, CreditBook.PLATINUM));
+        assertEquals(Refusal.NONE, f.credit.cardAllowed(alice, CreditBook.GOLD));
+        f.credit.setCardTier(alice, CreditBook.GOLD);
+        long limit = CreditBook.cardLimit(c, CreditBook.GOLD);
+        assertEquals(2_000, limit);
+        long before = state.ledger().balance(alice);
+        assertTrue(f.credit.cardDraw(c, alice, owner, bank, 500).ok());
+        assertTrue(f.credit.cardDraw(c, alice, owner, bank, 500).ok());
+        assertEquals(Refusal.LIMIT, f.credit.cardDraw(c, alice, owner, bank, limit - 999).refusal());
+        assertEquals(before + 1_000, state.ledger().balance(alice));
+        assertEquals(1, f.credit.of(alice).size(), "karta má jediný dlh");
+        Loan l = f.credit.cardLoan(alice);
+        assertEquals(1_000, l.left);
+        run(7);
+        assertTrue(l.left <= 900, "banka si strhla desatinu dlhu: " + l.left);
+        assertEquals(0, l.owed());
+        assertTrue(state.ledger().balance(alice) < before + 900, "a úrok k tomu");
+        // Čo sa splatí, dá sa čerpať znova; po úplnom splatení dlh zanikne.
+        long left = l.left;
+        assertTrue(f.credit.cardRepay(ctx(), alice, 300).ok());
+        assertEquals(left - 300, f.credit.cardUsed(alice));
+        assertEquals(limit - left + 300, f.credit.cardRoom(ctx(), alice));
+        give(alice, 500);
+        assertTrue(f.credit.cardRepay(ctx(), alice, 0).ok());
+        assertEquals(0, f.credit.cardUsed(alice));
+        assertFalse(l.open());
+        assertEquals(limit, f.credit.cardRoom(ctx(), alice));
+        // Stav prežije uloženie.
+        FinanceState copy = new Gson().fromJson(new Gson().toJson(f), FinanceState.class);
+        assertEquals(CreditBook.GOLD, copy.credit.cardTier(alice));
+    }
+
+    @Test
     void lateDebtorGetsThreeRemindersThenLosesPledge() {
         state.market().addToWarehouse(owner, WHEAT, 500);
         var c = ctx();

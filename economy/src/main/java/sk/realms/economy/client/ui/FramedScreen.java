@@ -135,6 +135,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
 
     /** Polia na písanie: kreslia sa bez čierneho rámu vanilla, ako riadok v knihe. */
     private final List<int[]> fields = new java.util.ArrayList<>();
+    private final List<net.minecraft.client.gui.components.EditBox> fieldBoxes = new java.util.ArrayList<>();
 
     @Override
     protected void init() {
@@ -152,9 +153,11 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         if (menu instanceof HideableInventory h) h.setInventoryShown(inventoryVisible());
         initTab(tab);
         fields.clear();
+        fieldBoxes.clear();
         for (var child : children()) {
             if (child instanceof net.minecraft.client.gui.components.EditBox box && box.isBordered()) {
                 fields.add(new int[]{box.getX(), box.getY(), box.getWidth(), box.getHeight()});
+                fieldBoxes.add(box);
                 box.setBordered(false);
                 box.setTextShadow(false);
                 box.setTextColor(Ui.INK);
@@ -184,7 +187,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         if (!fullPage()) skin().frame(g, leftPos, topPos);
-        for (int[] f : fields) {
+        for (int i = 0; i < fields.size(); i++) {
+            int[] f = fields.get(i);
+            if (!fieldBoxes.get(i).visible) continue;
             g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
             g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);
         }

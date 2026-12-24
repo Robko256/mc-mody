@@ -98,7 +98,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
     @Override
     protected void initTab(int tab) {
         amountBox = null;
-        primaryButton = secondaryButton = collectButton = cancelButton = pagePrev = pageNext = null;
+        primaryButton = secondaryButton = collectButton = cancelButton = pagePrev = pageNext = drawButton = repayButton = null;
         java.util.Arrays.fill(swatches, null);
         menu.setCoinSlotHidden(!(atm() && tab == TAB_DEPOSIT));
         if (atm()) {
@@ -131,6 +131,9 @@ public class BankScreen extends FramedScreen<BankMenu> {
                         final int id = BankMenu.BUTTON_COLOR + i;
                         swatches[i] = button(SWATCH_X + i * SWATCH_STEP, SWATCH_Y, 20, 20, Component.empty(), UiButton.Kind.SECONDARY, () -> click(id));
                     }
+                    amountBox = amountBox(Ui.RX0, CREDIT_Y, 50);
+                    drawButton = button(Ui.RX0 + 54, CREDIT_Y - 1, 46, 16, tr("ui.card.draw"), UiButton.Kind.SECONDARY, () -> credit(AmountRequest.CREDIT_DRAW));
+                    repayButton = button(Ui.RX0 + 102, CREDIT_Y - 1, 74, 16, Component.empty(), UiButton.Kind.SECONDARY, () -> credit(AmountRequest.CREDIT_REPAY));
                     primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_CARD));
                 }
                 case TAB_TERMINAL -> primaryButton = primary(150, Component.empty(), () -> click(BankMenu.BUTTON_TERMINAL));
@@ -160,6 +163,19 @@ public class BankScreen extends FramedScreen<BankMenu> {
 
     private static Component tr(String key, Object... args) {
         return Component.translatable("realms_economy." + key, args);
+    }
+
+    private static final int CREDIT_Y = 128;
+    private UiButton drawButton, repayButton;
+
+    /** Čerpanie alebo splátka kreditnej karty; splátka bez napísanej sumy = celý dlh. */
+    public void credit(int action) {
+        long value = AmountInput.value(amountBox);
+        if (value <= 0 && action == AmountRequest.CREDIT_REPAY) value = AmountRequest.MAX;
+        if (value <= 0) return;
+        AmountInput.send(menu.containerId, action, value);
+        amountBox.setValue("");
+        amountText = "";
     }
 
     private void click(int buttonId) {
@@ -265,7 +281,12 @@ public class BankScreen extends FramedScreen<BankMenu> {
                 case TAB_CARD -> {
                     long fee = s == null ? 0 : s.cardFee();
                     primaryButton.setMessage(tr(cardOk(s) ? "ui.card.reissue" : "ui.card.issue", CounterScreen.money(fee)));
-                    primaryButton.active = s != null && s.balance() >= fee;
+                    primaryButton.active = s != null && s.balance() >= fee && s.creditOk();
+                    boolean credit = s != null && cardOk(s) && (s.creditTier() > 0 || s.creditUsed() > 0);
+                    amountBox.visible = drawButton.visible = repayButton.visible = credit;
+                    drawButton.active = credit && s.creditTier() > 0 && typed > 0;
+                    repayButton.active = credit && s.creditUsed() > 0 && s.balance() > 0;
+                    repayButton.setMessage(tr(typed > 0 ? "ui.card.repay" : "ui.card.repay_all"));
                     int sel = s == null ? 0 : s.cardColor();
                     for (int i = 0; i < swatches.length; i++) swatches[i].selected(i == sel);
                 }
@@ -430,7 +451,21 @@ public class BankScreen extends FramedScreen<BankMenu> {
             int sx = SWATCH_X + i * SWATCH_STEP + 4;
             g.fill(sx, SWATCH_Y + 4, sx + 12, SWATCH_Y + 16, SWATCH[i]);
         }
-        Ui.wrap(g, font, tr(cardOk(s) ? "ui.card.hint_has" : "ui.card.hint_new"), Ui.RX0, Ui.RTOP, RW, Ui.INK, 5);
+        boolean creditSel = s.creditLimit() > 0;
+        Ui.wrap(g, font, tr(creditSel ? "ui.card.hint_credit" : cardOk(s) ? "ui.card.hint_has" : "ui.card.hint_new"), Ui.RX0, Ui.RTOP, RW, Ui.INK, 5);
+        if (creditSel && !s.creditOk()) {
+            Ui.wrap(g, font, tr(sel == CardColor.SILVER.ordinal() ? "ui.card.platinum_no" : "ui.card.gold_no"), Ui.RX0, 78, RW, Ui.RED, 4);
+        } else if (creditSel) {
+            Ui.label(g, font, tr("ui.card.limit"), Ui.RX0, 78, RW, Ui.INK_SOFT);
+            String rate = s.creditRatePct10() / 10 + "," + s.creditRatePct10() % 10;
+            Ui.text(g, font, tr("ui.card.limit_line", CounterScreen.money(s.creditLimit()), rate), Ui.RX0, 88, RW, Ui.INK);
+        }
+        if (cardOk(s) && (s.creditTier() > 0 || s.creditUsed() > 0) && (s.creditOk() || !creditSel)) {
+            Ui.label(g, font, tr("ui.card.debt"), Ui.RX0, 102, RW, Ui.INK_SOFT);
+            Ui.text(g, font, s.creditUsed() <= 0 ? tr("ui.card.debt_none")
+                    : tr("ui.card.debt_line", CounterScreen.money(s.creditUsed()), CounterScreen.money(s.creditDue()), Math.max(0, s.creditDueDay() - s.day())),
+                    Ui.RX0, 112, RW, s.creditUsed() > 0 ? Ui.RED : Ui.INK);
+        }
         Ui.label(g, font, tr("ui.terms.card"), Ui.RX0, 150, RW, Ui.INK_SOFT);
         Ui.big(g, font, CounterScreen.money(s.cardFee()), Ui.RX0, 160, RW, Ui.INK);
     }
