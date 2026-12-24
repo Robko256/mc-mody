@@ -212,3 +212,7 @@ NPC môže ponúknutú nadprirodzenú moc odmietnuť. Zakladateľ však môže p
 
 ### 12.14 Autorita – riadenie NPC implementované kódom
 Zakladateľ spresňuje: správanie a ovládanie NPC nesmie byť závislé od generatívnej AI ani externého AI modelu. Musí fungovať prostredníctvom vlastného programového kódu a explicitných herných pravidiel. Navrhovaný technický prístup: deterministické stavové automaty, reakcie na udalosti, prioritné úlohy, podmienky a pripravené akcie jednotlivých schopností; simulácia mimo načítaného sveta cez existujúce dátové systémy. Rozhodnutie o dostupnosti príkazov, autonómie, vzdialeného pozorovania a úplného manuálneho prevzatia tela ešte nie je schválené.
+
+
+### 12.15 Autorita – režimy riadenia NPC (pracovný súhlas)
+Po výslovnej otázke o úplnom manuálnom prevzatí NPC používateľ odpovedal „Ok čo ďalej“. Interpretujeme ako pracovný súhlas s možnosťou manuálneho prevzatia tela popri autonómnom kódovanom správaní, príkazoch a vzdialenom pozorovaní; potvrdenie presného rozsahu ostáva možné korigovať. Návrh: zakladateľ ovláda jedno telo v danom okamihu, ostatní plnia kódované úlohy. Pri prepnutí zachovať stav skutočného tela a serverové oprávnenia. Nie je tým potvrdený celkový limit aktívnych väzieb.
