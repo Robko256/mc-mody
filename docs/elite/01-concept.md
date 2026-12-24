@@ -155,3 +155,7 @@ Rešpektovať aktuálny projekt: Minecraft 26.1.2, NeoForge, Java 25; verziu nem
 
 ### 12.1 Autorita – globálne vnímanie emócií (24. 12. 2026)
 **Schválené: C.** Zakladateľ má prístup k emocionálnemu stavu všetkých simulovaných NPC vo všetkých aktuálnych a budúcich dimenziách, bez ohľadu na ich vzdialenosť a načítanie chunkov. Môže ich vyhľadávať a filtrovať a kontaktovať vybraný cieľ na diaľku. Vnímanie má byť dostupné aj bez transformácie. Lokálne vnímanie a vzdialený prehľad sa dopĺňajú. Používať existujúce autoritatívne dátové záznamy NPC; nevynucovať načítanie chunkov, nevymýšľať neexistujúce emócie alebo údaje, rešpektovať stav abstraktnej simulácie. Detail rozhrania, kategórie filtrov, spôsob mentálneho kontaktu a rozsah manipulácie s emóciami ešte navrhnúť a schváliť.
+
+
+### 12.2 Autorita – úplná manipulácia s emóciami (schválené C)
+Zakladateľ môže emócie NPC vytvárať, odstraňovať, zosilňovať, oslabovať a meniť. Určuje ich intenzitu, trvanie a cieľ (konkrétna osoba, organizácia alebo udalosť). Napríklad vytvorenie lojality k zakladateľovi, nedôvery k rivalovi alebo zvýšenie ambícií. Manipulácia musí mať reálne následky na správanie a rozhodovanie NPC, spracované cez existujúce simulačné systémy; nejde iba o číslo alebo vizuálny efekt. Presné ovládanie, civilný/transformovaný rozsah a technická reprezentácia sa doladia. Toto je schválenie hernej mechaniky, nie tvrdenie o implementácii.
