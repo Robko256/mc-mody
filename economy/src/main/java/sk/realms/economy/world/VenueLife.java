@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -149,11 +150,12 @@ public final class VenueLife {
     private static void lamps(ServerLevel level, VenueData.Site s, Life l) {
         VenuePlan plan = VenuePlan.get(s.venue);
         if (l.lamps == null) l.lamps = IntStream.range(0, plan.pos.length).filter(i -> plan.state[i].hasProperty(VenueBlock.LIT) && plan.state[i].getBlock() instanceof VenueBlock || plan.state[i].is(Blocks.LIGHT)).toArray();
-        boolean on = !s.access.dark;
         int to = Math.min(l.lamps.length, l.lamp + LIGHTS_PER_TICK);
         for (; l.lamp < to; l.lamp++) {
             int i = l.lamps[l.lamp];
             BlockPos p = s.origin.offset(plan.pos[i].rotate(VenuePlan.turn(s.facing)));
+            // Lampy pod holým nebom (ulica, záhon, strecha) svietia aj po zatvorení.
+            boolean on = !s.access.dark || level.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) <= p.getY() + 3;
             if (plan.state[i].is(Blocks.LIGHT)) FittingService.glow(level, p, on ? plan.state[i].getValue(LightBlock.LEVEL) : 0);
             else FittingService.lit(level, p, on);
         }

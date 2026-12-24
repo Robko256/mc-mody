@@ -143,6 +143,10 @@ public final class ReviewCapture {
             doorScript();
             return;
         }
+        if (scene.equals("zive")) {
+            livingScript();
+            return;
+        }
         if (scene.equals("zapisnik")) {
             hubScript();
             return;
@@ -721,6 +725,102 @@ public final class ReviewCapture {
     }
 
     /** Podnikateľský zápisník ďaleko od všetkých blokov. */
+    private void look(double x, double y, double z, float yaw, float pitch) {
+        command("tp @a " + x + " " + (y - 60) + " " + z + " " + yaw + " " + pitch);
+        waitTicks(30);
+    }
+
+    /** Budova, ktorá funguje: návštevníci cez deň, zhasnutá noc, správa, PIN, sejf a zámok na železných dverách. */
+    private void livingScript() {
+        cbWindow();
+        BlockPos o = new BlockPos(0, -60, 0);
+        command("gamemode spectator @a", "time set 5000", "forceload add -48 -48 47 63");
+        waitTicks(40);
+        var site = new sk.realms.economy.world.VenueData.Site[1];
+        server(srv -> site[0] = sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), "banka4", "", "Zlatý dukát", srv.getPlayerList().getPlayers().getFirst().getUUID().toString(), o, Direction.SOUTH));
+        look(0.5, 3.4, 9.3, 180, 9);
+        until("návštevníci", mc -> sk.realms.economy.world.VenueLife.inside(site[0]) >= 5);
+        client("mená", mc -> mc.options.hideGui = false);
+        waitTicks(200);
+        shot("zive/01_hala", "Banka cez deň: ľudia chodia k prepážkam", "world", null, null);
+        server(srv -> {
+            var level = srv.overworld();
+            var v = level.getEntitiesOfClass(sk.realms.economy.content.VenueVisitor.class, new net.minecraft.world.phys.AABB(o).inflate(20), e -> e.getCustomName() != null).stream()
+                    .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(0.5, -58, 5))).orElseThrow();
+            Vec3 cam = v.position().add(Vec3.directionFromRotation(0, v.yBodyRot + 125).scale(2.6)).add(0, .5, 0);
+            Vec3 d = v.position().subtract(cam);
+            srv.getPlayerList().getPlayers().getFirst().teleportTo(level, cam.x, cam.y, cam.z, java.util.Set.of(), (float) Math.toDegrees(Math.atan2(-d.x, d.z)), 0, false);
+        });
+        waitTicks(12);
+        shot("zive/02_prepazka", "Pri prepážke", "world", null, null);
+        client("bez panela", mc -> mc.options.hideGui = true);
+        look(0, 7, 38, 180, 2);
+        shot("zive/03_den", "Vchod cez deň", "world", null, null);
+        command("time set 14500");
+        waitTicks(160);
+        shot("zive/04_noc", "Večer sa zhasne a zamkne", "world", null, null);
+        look(0.5, 3.4, 9.3, 180, 9);
+        shot("zive/05_hala_noc", "Hala v noci", "world", null, null);
+        command("time set 5000", "gamemode creative @a");
+        client("panel", mc -> mc.options.hideGui = false);
+        look(4.5, 2, 10, 180, 0);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            for (String n : List.of("Kamos_Peto", "Zuzka2010")) sk.realms.economy.world.VenueAccess.handle(p, site[0], new sk.realms.economy.net.BuildingRequest(0, sk.realms.economy.net.BuildingRequest.ADD, n));
+            sk.realms.economy.world.VenueAccess.handle(p, site[0], new sk.realms.economy.net.BuildingRequest(0, sk.realms.economy.net.BuildingRequest.PIN, "4271"));
+            sk.realms.economy.menu.BuildingMenu.open(p, site[0]);
+        });
+        until("správa budovy", mc -> mc.screen instanceof sk.realms.economy.client.BuildingScreen b && b.getMenu().view() != null);
+        waitTicks(10);
+        guiShot("zive", "06_prevadzka", "Správa budovy: prevádzka", null, null);
+        tab(1);
+        guiShot("zive", "07_pristup", "Správa budovy: prístup", null, null);
+        tab(2);
+        guiShot("zive", "08_zaznam", "Správa budovy: záznam", null, null);
+        BlockPos lab = new BlockPos(60, -60, 0);
+        server(srv -> {
+            var level = srv.overworld();
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.closeContainer();
+            for (int x = -3; x <= 3; x++) for (int y = 0; y < 4; y++) level.setBlockAndUpdate(lab.offset(x, y, 0), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            var door = net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.FACING, Direction.NORTH);
+            level.setBlock(lab, door, 2 | 16);
+            level.setBlock(lab.above(), door.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+            level.setBlockAndUpdate(lab.offset(1, 1, 1), sk.realms.economy.content.BuildingContent.PIN_LOCK.get().defaultBlockState());
+            sk.realms.economy.world.FittingService.lockPlaced(p, lab.offset(1, 1, 1));
+        });
+        look(61.6, 0, 3, 165, 8);
+        shot("zive/09_zamok", "PIN zámok pri železných dverách", "world", null, null);
+        server(srv -> sk.realms.economy.world.FittingService.lock(srv.getPlayerList().getPlayers().getFirst(), lab.offset(1, 1, 1)));
+        until("klávesnica", mc -> mc.screen instanceof sk.realms.economy.client.PinScreen);
+        client("číslice", mc -> {
+            for (int d : new int[] {4, 2, 7}) ((sk.realms.economy.client.PinScreen) mc.screen).press(d);
+        });
+        guiShot("zive", "10_pin", "Klávesnica na PIN", null, null);
+        client("posledná číslica", mc -> ((sk.realms.economy.client.PinScreen) mc.screen).press(1));
+        until("zatvorené", mc -> mc.screen == null);
+        server(srv -> sk.realms.economy.world.FittingService.lock(srv.getPlayerList().getPlayers().getFirst(), lab.offset(1, 1, 1)));
+        until("klávesnica", mc -> mc.screen instanceof sk.realms.economy.client.PinScreen);
+        client("číslice", mc -> {
+            for (int d : new int[] {4, 2, 7, 1}) ((sk.realms.economy.client.PinScreen) mc.screen).press(d);
+        });
+        waitTicks(12);
+        shot("zive/11_otvorene", "Správny kód otvoril dvere", "world", null, null);
+        server(srv -> {
+            var level = srv.overworld();
+            BlockPos at = lab.offset(3, 0, 2);
+            var shelf = sk.realms.economy.content.VenueContent.SET.get("biz_shelf").get();
+            for (int part : shelf.part().getPossibleValues()) if (shelf.kind(shelf.defaultBlockState().setValue(shelf.part(), part)) != null) level.setBlockAndUpdate(at, shelf.defaultBlockState().setValue(shelf.part(), part));
+            level.getBlockState(at).useWithoutItem(level, srv.getPlayerList().getPlayers().getFirst(), new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
+            var menu = srv.getPlayerList().getPlayers().getFirst().containerMenu;
+            var items = List.of(net.minecraft.world.item.Items.GOLD_INGOT, net.minecraft.world.item.Items.WRITABLE_BOOK, net.minecraft.world.item.Items.DIAMOND, net.minecraft.world.item.Items.MAP);
+            for (int i = 0; i < items.size(); i++) menu.getSlot(i * 2).set(new ItemStack(items.get(i), i == 1 ? 1 : 12));
+        });
+        until("regál", mc -> mc.screen instanceof sk.realms.economy.client.StorageScreen);
+        guiShot("zive", "12_regal", "Regál je skutočný sklad", null, null);
+        finish();
+    }
+
     private void hubScript() {
         cbWindow();
         server(ReviewCapture::commerceState);

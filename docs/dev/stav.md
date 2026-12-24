@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Živé budovy (vetva `claude/project-thread-wgexvm`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Opis a predpoklady: [docs/economy/45](../economy/45-zive-budovy.md).
+**Zmeny:** funkčný nábytok vo všetkých 29 stavbách podnikov (sedenie, sklad, sejf, schránky, stoly, zvonček, lampy), otváracie hodiny, zamestnanci a návštevníci, správa budovy (prístup, PIN dverí, alarm, záznam), blok PIN zámok, PIN trezora centrálnej banky, scéna `REVIEW_SCENE=zive`.
+**Testy:** JUnit prešiel, GameTesty Economy 69/69 (3 nové `venue_*`, rozšírený `central_box`), Civilization 183/183, Governance 90/90; 12 snímok z hry. Neoverené: ručné hranie, viac hráčov, Mac, výkon s mnohými budovami naraz.
+**Ďalší krok:** zjednodušenie celej hry podľa kritéria zakladateľa (komplexné, ale ľahké na pochopenie): cesta nového hráča, jeden ďalší krok na obrazovke, jedno hlavné menu, postupné odomykanie. Potom stavby osady.
+
 ## 2026-12-24 – Kontrola hraním a sprievodca (vetva `claude/project-thread-u01tmv`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Čo sa zmenilo a predpoklady: [docs/economy/44](../economy/44-opravy-z-testovania.md).
 **Zmeny:** Sprievodca REALMS v hre (kniha pri prvom prihlásení, `/sprievodca`, kapitoly Economy, osada, štát; `sk.realms.economy.guide`), opravy pripomienok z testovania (pečať, jedna karta, ceny služieb vlastnej banky a odhad klientov, výbava po založení firmy, strop zamestnancov, sklad predajne, vstup na burzu v %, zreteľný výber, cena podnikov s nevyplatenými mzdami), osada (zásoby na prvý dom pri ručnom založení, stav „čaká na materiál“, jasnejšie texty), scéna `REVIEW_SCENE=kontrola` (economy).

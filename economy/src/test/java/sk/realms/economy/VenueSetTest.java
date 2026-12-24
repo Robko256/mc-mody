@@ -21,8 +21,8 @@ class VenueSetTest {
         for (VenueParts.Entry e : VenueParts.all().values()) {
             assertTrue(!e.grids().isEmpty(), e.id() + " nemá žiadny tvar");
             JsonObject variants = JsonParser.parseString(Files.readString(ASSETS.resolve("blockstates/" + e.id() + ".json"))).getAsJsonObject().getAsJsonObject("variants");
-            for (String facing : new String[] {"south", "west", "north", "east"}) for (int i = 0; i < e.grids().size(); i++) {
-                String key = "facing=" + facing + ",part=" + i;
+            for (String facing : new String[] {"south", "west", "north", "east"}) for (int i = 0; i < e.grids().size(); i++) for (String lit : e.id().equals("biz_lamp") || e.id().equals("biz_glow") ? new String[] {",lit=true", ",lit=false"} : new String[] {""}) {
+                String key = "facing=" + facing + ",part=" + i + lit;
                 assertTrue(variants.has(key), e.id() + " chýba " + key);
                 String model = variants.getAsJsonObject(key).get("model").getAsString();
                 assertTrue(Files.exists(ASSETS.resolve("models/" + model.substring("realms_economy:".length()) + ".json")), model);

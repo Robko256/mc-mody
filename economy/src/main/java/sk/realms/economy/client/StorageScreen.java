@@ -20,7 +20,7 @@ public class StorageScreen extends FramedScreen<StorageMenu> {
 
     @Override
     protected void drawTab(GuiGraphicsExtractor g, int tab) {
-        Ui.label(g, font, Component.translatable("realms_economy.central.box.content"), Ui.LX0, StorageMenu.BOX_Y - 12, Ui.PAGE_W, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.fitting.content"), Ui.LX0, StorageMenu.BOX_Y - 12, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.label(g, font, Component.translatable("realms_economy.ui.atm.inventory"), Ui.RX0, INVENTORY_TOP, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.wrap(g, font, Component.translatable("realms_economy.fitting.storage"), Ui.LX0, 142, Ui.PAGE_W, Ui.INK_SOFT, 4);
     }

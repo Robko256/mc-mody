@@ -4154,5 +4154,8 @@
   "realms_economy.visitor.exchange.3": "Akcie pekárne sú čerstvé.",
   "realms_economy.visitor.exchange.4": "Mám tip. Od brata. Zadarmo.",
   "realms_economy.visitor.exchange.5": "Včera som bol milionár. Do obeda.",
-  "realms_economy.building.alarm.rang": "Alarm v budove %s! Trikrát zlý PIN: %s."
+  "realms_economy.building.alarm.rang": "Alarm v budove %s! Trikrát zlý PIN: %s.",
+  "realms_economy.fitting.content": "Obsah",
+  "realms_economy.fitting.vault": "Trezor",
+  "realms_economy.fitting.vault.set": "Trezor: tvoj nový PIN"
 }

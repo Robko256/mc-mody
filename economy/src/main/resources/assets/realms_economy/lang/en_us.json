@@ -4154,5 +4154,8 @@
   "realms_economy.visitor.exchange.3": "Bakery shares are fresh.",
   "realms_economy.visitor.exchange.4": "I have a tip. From my brother. Free.",
   "realms_economy.visitor.exchange.5": "Yesterday I was a millionaire. Until noon.",
-  "realms_economy.building.alarm.rang": "Alarm at %s! Wrong PIN three times: %s."
+  "realms_economy.building.alarm.rang": "Alarm at %s! Wrong PIN three times: %s.",
+  "realms_economy.fitting.content": "Contents",
+  "realms_economy.fitting.vault": "Vault",
+  "realms_economy.fitting.vault.set": "Vault: your new PIN"
 }

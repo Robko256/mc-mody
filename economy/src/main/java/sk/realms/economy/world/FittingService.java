@@ -47,10 +47,17 @@ public final class FittingService {
     /** Kto sa práve pýtal na cenu schránky: druhý klik ju prenajme. */
     private static final Map<UUID, Long> ASKED = new HashMap<>();
 
+    /** Kto nedávno zadal PIN trezora: schránka si ho už nepýta. */
+    private static final Map<UUID, Long> VAULT = new HashMap<>();
+    private static final int VAULT_TICKS = 20 * 120;
+
     private FittingService() {
     }
 
-    static void reset() { ASKED.clear(); }
+    static void reset() {
+        ASKED.clear();
+        VAULT.clear();
+    }
 
     static Component text(String key, Object... args) { return Component.translatable("realms_economy.fitting." + key, args); }
 
@@ -314,6 +321,34 @@ public final class FittingService {
         BlockPos at = safe ? cluster(level, pos, Fittings.Kind.SAFE, SAFE_PARTS).stream().min(BlockPos::compareTo).orElse(pos) : pos;
         FittingData.Lock lock = FittingData.get(level.getServer()).lock(key(level, at));
         return !lock.pin.isEmpty() && !lock.owner.equals(p.getUUID().toString());
+    }
+
+    /**
+     * Trezor centrálnej banky: každý hráč má vlastný PIN. Dvere si ho vypýtajú (prvý raz si ho hráč zvolí), schránka tiež, ak ho nezadal
+     * v posledných dvoch minútach. Bez zvoleného PIN-u sa schránka otvára ako doteraz.
+     */
+    static void vault(ServerPlayer p, BlockPos pos, boolean door, Runnable then) {
+        ServerLevel level = p.level();
+        FittingData data = FittingData.get(level.getServer());
+        FittingData.Lock lock = data.lock("vault|" + p.getUUID());
+        if (p.isSpectator() || !door && (lock.pin.isEmpty() || VAULT.getOrDefault(p.getUUID(), 0L) > level.getGameTime())) {
+            then.run();
+            return;
+        }
+        boolean set = lock.pin.isEmpty();
+        PinMenu.open(p, text(set ? "vault.set" : "vault"), set, pos.immutable(), () -> lock.wait(level), code -> {
+            if (set) {
+                lock.pin = code;
+                data.setDirty();
+            } else if (!code.equals(lock.pin)) {
+                wrong(p, pos, lock, null);
+                return false;
+            }
+            lock.tries = 0;
+            VAULT.put(p.getUUID(), level.getGameTime() + VAULT_TICKS);
+            then.run();
+            return true;
+        });
     }
 
     // ---------------------------------------------------------------- drobnosti
