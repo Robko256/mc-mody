@@ -50,16 +50,18 @@ public final class CentralBankService {
             case DESK -> book(p, access, CentralBookMenu.MONEY);
             case SHELF, RATE -> book(p, access, CentralBookMenu.RATE);
             case WRITING -> book(p, access, CentralBookMenu.GUIDE);
-            case BOX -> {
+            case BOX -> FittingService.vault(p, pos, false, () -> {
                 CentralBankData data = CentralBankData.get(level.getServer());
                 Container box = data.rented(p.getUUID()) ? data.box(p.getUUID()) : new SimpleContainer(CentralBankData.BOX_SIZE);
                 p.openMenu(new SimpleMenuProvider((id, inv, x) -> new DepositBoxMenu(id, inv, access, box), title("central_bank_box")));
-            }
+            });
             case SEAT -> CentralSeat.sit(p, pos);
             case GOLD -> p.sendOverlayMessage(Component.translatable("realms_economy.central.gold"));
             case VAULT, DOOR -> {
                 CentralBlockEntity door = door(level, pos);
-                if (door != null) door.toggle();
+                if (door == null) return;
+                if (door.open()) door.toggle();
+                else FittingService.vault(p, pos, true, door::toggle);
             }
             default -> {
             }

@@ -1,8 +1,10 @@
 package sk.realms.economy.content;
 
 import java.math.BigInteger;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -14,36 +16,42 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.world.FittingService;
 
 /**
  * Blok stavebnej sady podnikov: hladká strecha, svietidlo, nábytok, okno. Stav {@code part} vyberá tvar, {@code facing} ho otočí;
- * ten istý tvar používajú všetky stavby. Na sedadlo sa dá sadnúť, svietidlá naozaj svietia.
+ * ten istý tvar používajú všetky stavby. Čo kus robí po kliknutí, hovorí {@link Fittings}; svietidlo a kozub sa dajú zhasnúť.
  */
 public class VenueBlock extends Block {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Len svietidlo a kozub. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** Vlastnosti sa čítajú už v konštruktore predka (registrácia beží v jednom vlákne). */
     private static VenueParts.Entry building;
 
     private final IntegerProperty part;
-    private final boolean seat;
+    private final Map<Integer, Fittings.Kind> kinds;
     private final VoxelShape[][] shapes;
 
     private VenueBlock(VenueParts.Entry entry, Properties p) {
         super(p);
-        seat = entry.role().equals("seat");
+        kinds = Fittings.of(entry.id());
         part = (IntegerProperty) stateDefinition.getProperty("part");
         shapes = new VoxelShape[4][entry.grids().size()];
         for (int i = 0; i < entry.grids().size(); i++) {
             BigInteger g = entry.grids().get(i);
             for (int turn = 0; turn < 4; turn++, g = VenueParts.turn(g)) shapes[turn][i] = CentralBlock.shape(g);
         }
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(part, 0));
+        BlockState s = stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(part, 0);
+        registerDefaultState(s.hasProperty(LIT) ? s.setValue(LIT, true) : s);
     }
 
     public static VenueBlock create(VenueParts.Entry entry, Properties p) {
@@ -53,9 +61,12 @@ public class VenueBlock extends Block {
 
     public IntegerProperty part() { return part; }
 
+    public Fittings.@Nullable Kind kind(BlockState s) { return kinds.get(s.getValue(part)); }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, IntegerProperty.create("part", 0, Math.max(1, building.grids().size() - 1)));
+        if (building.light() > 0) builder.add(LIT);
     }
 
     @Override
@@ -66,10 +77,15 @@ public class VenueBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!seat) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp) CentralSeat.sit(sp, pos);
+        Fittings.Kind kind = kind(s);
+        if (kind == null) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) FittingService.use(sp, pos, s, kind);
         return InteractionResult.SUCCESS;
     }
+
+    /** Rozbitý regál alebo sejf vydá, čo v ňom bolo. */
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState s, ServerLevel level, BlockPos pos, boolean movedByPiston) { FittingService.removed(level, pos, s); }
 
     @Override
     protected BlockState rotate(BlockState s, Rotation rotation) { return s.setValue(FACING, rotation.rotate(s.getValue(FACING))); }
@@ -78,7 +94,10 @@ public class VenueBlock extends Block {
     protected BlockState mirror(BlockState s, Mirror mirror) { return s.rotate(mirror.getRotation(s.getValue(FACING))); }
 
     @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) { return false; }
+    protected boolean isPathfindable(BlockState s, PathComputationType type) {
+        VoxelShape[] own = shapes[0];
+        return own[Math.min(s.getValue(part), own.length - 1)].isEmpty();
+    }
 
     @Override
     protected boolean propagatesSkylightDown(BlockState state) { return true; }

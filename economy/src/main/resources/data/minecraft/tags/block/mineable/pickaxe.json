@@ -3,6 +3,7 @@
   "realms_economy:atm",
   "realms_economy:player_bank_atm",
   "realms_economy:lift",
+  "realms_economy:pin_lock",
   "realms_economy:city_finance_tile",
   "realms_economy:city_finance_tile_stairs",
   "realms_economy:city_finance_tile_slab",

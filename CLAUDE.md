@@ -12,6 +12,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Governance: mod `governance/` (`realms_governance`, závisí od Economy); pravidlá a míľniky G1–G7 `docs/governance/03`, G1 štát a ústava `docs/governance/04`, G2 politika `docs/governance/05`, G3 dane, rozpočet a súd `docs/governance/06`, G4 korupcia `docs/governance/07`, G5 svet a majetok štátu `docs/governance/08`, G6 krízy a moc `docs/governance/09`, G7 mapa a vojna `docs/governance/10`.
 - **Sprievodca v hre a opravy z prvého herného testu** (24. 12.): `docs/economy/43` (čas, zápisník) a `docs/economy/44` (sprievodca `sk.realms.economy.guide`, pečať, banka, výbava firmy); ďalší mod pridá kapitolu cez `Guide.add`.
 - **Kontrola Civilization a Governance** (24. 12., hranie skriptom v obyčajnom svete, nálezy a otvorené rozhodnutia): `docs/dev/kontrola-civ-gov.md`.
+- **Živé budovy** (24. 12., docs/economy/45): nábytok s funkciou (`content/Fittings`), prevádzka a návštevníci (`world/VenueLife`), prístup a PIN (`world/VenueAccess`, `FittingService`). Kritérium zakladateľa pre všetko ďalšie: komplexné, ale ľahké na pochopenie bez návodov zvonka.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

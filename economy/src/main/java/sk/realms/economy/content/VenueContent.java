@@ -44,7 +44,7 @@ public final class VenueContent {
             };
             SET.put(e.id(), BLOCKS.registerBlock(e.id(), p -> VenueBlock.create(e, p),
                     p -> p.mapColor(sound == SoundType.WOOD ? MapColor.WOOD : sound == SoundType.GRASS ? MapColor.PLANT : MapColor.STONE).strength(2F, 6F).sound(sound)
-                            .lightLevel(s -> e.light()).noLootTable().noOcclusion().pushReaction(PushReaction.BLOCK)
+                            .lightLevel(s -> e.light() > 0 && s.getValue(VenueBlock.LIT) ? e.light() : 0).noLootTable().noOcclusion().pushReaction(PushReaction.BLOCK)
                             .isValidSpawn((s, l, q, t) -> false).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q) -> false)));
         }
     }

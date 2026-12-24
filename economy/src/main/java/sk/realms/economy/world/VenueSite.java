@@ -133,7 +133,7 @@ public final class VenueSite {
 
     static VenueData.Site start(ServerLevel level, String venue, String company, String name, String owner, BlockPos origin, Direction facing) {
         VenueData d = VenueData.get(level.getServer());
-        VenueData.Site s = new VenueData.Site(venue, company, name, owner, origin, facing, 0, false, false, GOLD);
+        VenueData.Site s = new VenueData.Site(venue, company, name, owner, origin, facing, 0, false, false, GOLD, java.util.Optional.empty());
         d.sites.add(s);
         d.setDirty();
         return s;
@@ -192,7 +192,7 @@ public final class VenueSite {
         return CentralBankSite.built(s) || !s.isAir() && !BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace().equals("minecraft") || s.is(BlockTags.CONCRETE_POWDER);
     }
 
-    private static boolean loaded(Level level, BoundingBox lot, int margin) {
+    static boolean loaded(Level level, BoundingBox lot, int margin) {
         for (int x = SectionPos.blockToSectionCoord(lot.minX() - margin); x <= SectionPos.blockToSectionCoord(lot.maxX() + margin); x++) {
             for (int z = SectionPos.blockToSectionCoord(lot.minZ() - margin); z <= SectionPos.blockToSectionCoord(lot.maxZ() + margin); z++) {
                 if (level.getChunkSource().getChunkNow(x, z) == null) return false;
@@ -224,7 +224,11 @@ public final class VenueSite {
         int perTick = Math.max(4, plan.pos.length / TICKS);
         d.setDirty();
         if (s.razing) {
-            if (s.progress == 0) entities(level, s).forEach(Entity::discard);
+            if (s.progress == 0) {
+                entities(level, s).forEach(Entity::discard);
+                VenueLife.forget(s);
+                FittingService.razed(level, s);
+            }
             int to = Math.min(plan.pos.length, s.progress + perTick * 2);
             for (; s.progress < to; s.progress++) {
                 int i = plan.pos.length - 1 - s.progress;
@@ -306,6 +310,7 @@ public final class VenueSite {
     private static void clear(ServerLevel level, BlockPos p, BlockState planned, int y) {
         BlockState now = level.getBlockState(p);
         if (planned.isAir() || now.getBlock() != planned.getBlock()) return;
+        FittingService.removed(level, p, now);
         if (level.getBlockEntity(p) instanceof Container c) Containers.dropContents(level, p, c);
         level.setBlock(p, y < -1 ? Blocks.DIRT.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), FLAGS | Block.UPDATE_SUPPRESS_DROPS);
     }
@@ -340,11 +345,11 @@ public final class VenueSite {
 
     // ---------------------------------------------------------------- zamestnanci a tabuľa
 
-    private static List<Entity> entities(ServerLevel level, VenueData.Site s) {
+    static List<Entity> entities(ServerLevel level, VenueData.Site s) {
         return new ArrayList<>(level.getEntitiesOfClass(Entity.class, AABB.of(s.lot()).inflate(1), e -> e.entityTags().contains(TAG)));
     }
 
-    private static void clerks(ServerLevel level, VenueData.Site s, VenuePlan plan) {
+    static void clerks(ServerLevel level, VenueData.Site s, VenuePlan plan) {
         for (VenuePlan.Clerk c : plan.clerks) {
             Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
             if (v == null) continue;
@@ -413,21 +418,24 @@ public final class VenueSite {
         return null;
     }
 
-    /** Klik na zamestnanca = klik na najbližší funkčný blok pri ňom (pobočka, mapový stôl, kurzová tabuľa…). */
-    static void serve(ServerPlayer p, Villager v) {
-        VenueData.Site s = at(VenueData.get(p.level().getServer()), v.blockPosition());
-        BlockPos best = null;
-        if (s != null) {
-            var parts = VenuePlan.info(s.venue).parts().keySet();
-            for (BlockPos q : BlockPos.withinManhattan(v.blockPosition(), 6, 2, 6)) {
-                Identifier id = BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(q).getBlock());
-                if (id.getNamespace().equals(RealmsEconomy.MODID) && parts.contains(id.getPath()) && !id.getPath().equals("insurance_plaque") && p.isWithinBlockInteractionRange(q, 3.0)) {
-                    best = q.immutable();
-                    break;
-                }
-            }
+    /** Klik na zamestnanca alebo jeho pult = klik na najbližší funkčný blok (pobočka, mapový stôl, kurzová tabuľa…). */
+    static void serve(ServerPlayer p, BlockPos from) {
+        VenueData.Site s = at(VenueData.get(p.level().getServer()), from);
+        if (s != null && !VenueLife.open(p.level(), s) && !VenueAccess.may(p, s)) {
+            p.sendOverlayMessage(Component.translatable("realms_economy.building.closed"));
+            return;
         }
+        BlockPos best = s == null ? null : functional(p, s, from);
         if (best == null) p.sendSystemMessage(Component.translatable("realms_economy.venue.clerk.hello"), true);
         else p.level().getBlockState(best).useWithoutItem(p.level(), p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(best), Direction.UP, best, false));
+    }
+
+    private static @Nullable BlockPos functional(ServerPlayer p, VenueData.Site s, BlockPos from) {
+        var parts = VenuePlan.info(s.venue).parts().keySet();
+        for (BlockPos q : BlockPos.withinManhattan(from, 6, 2, 6)) {
+            Identifier id = BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(q).getBlock());
+            if (id.getNamespace().equals(RealmsEconomy.MODID) && parts.contains(id.getPath()) && !id.getPath().equals("insurance_plaque") && p.isWithinBlockInteractionRange(q, 3.0)) return q.immutable();
+        }
+        return null;
     }
 }

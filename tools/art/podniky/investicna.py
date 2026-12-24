@@ -207,7 +207,7 @@ def investicna3():
     fill(-2, 7, 9, 2, 7, 10, WQ); railing(Frame(-2, 8, 10), 80); railing(Frame(2, 8, 10, "e"), 28); railing(Frame(-2, 8, 9, "w"), 28); p = Frame(-2, 7, 10); p.box(-3, 8, -16, 83, 16, 20, "white")
     for a in (0, 70): p.box(a, -4, -16, a + 10, 8, 14, "lime")
     sign(Frame(-2, 12, 14), 80, "KLUB", 1, 2, z=6)
-    fill(-3, 0, 14, 3, 1, 14, "stone_bricks"); fill(-3, 1, 14, 3, 1, 14, "smooth_quartz"); fill(-3, 0, 15, 3, 0, 15, "smooth_quartz"); fill(-3, 1, 15, 3, 1, 15, "smooth_quartz_slab[type=bottom]"); fill(-3, 0, 16, 3, 0, 16, "smooth_quartz_slab[type=bottom]"); fill(-2, 0, 13, 2, 1, 13, "smooth_quartz")
+    fill(-3, 0, 14, 3, 1, 14, "stone_bricks"); fill(-3, 1, 14, 3, 1, 14, "smooth_quartz"); fill(-3, 0, 15, 3, 0, 15, "smooth_quartz"); fill(-3, 1, 15, 3, 1, 15, "smooth_quartz_stairs[facing=north,half=bottom,shape=straight]"); fill(-3, 0, 16, 3, 0, 16, "smooth_quartz_stairs[facing=north,half=bottom,shape=straight]"); fill(-2, 0, 13, 2, 1, 13, "smooth_quartz")
     # strecha s kupolkou
     smooth(13, "slate", sub(-11, -8, 11, 8, None, 1, 1, 0, lambda d: min(4.6, (d + .3) / 1.35)), hole={(x, z) for x in range(-2, 3) for z in range(-2, 3)})
     fill(-2, 16, -2, 2, 19, 2, lambda x, y, z: WQ if y == 19 or max(abs(x), abs(z)) == 2 else AIR); fill(-1, 13, -1, 1, 18, 1, AIR)

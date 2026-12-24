@@ -34,6 +34,7 @@ import sk.realms.economy.core.TxType;
 import sk.realms.economy.menu.CentralBookMenu;
 import sk.realms.economy.menu.CounterMenu;
 import sk.realms.economy.menu.DepositBoxMenu;
+import sk.realms.economy.menu.PinMenu;
 import sk.realms.economy.menu.FinanceMenu;
 import sk.realms.economy.menu.NotesMenu;
 import sk.realms.economy.world.CentralBankData;
@@ -263,6 +264,22 @@ public final class CentralBankGameTests {
                 && loaded.box(rich.getUUID()).getItem(0).is(Items.DIAMOND) && loaded.box(rich.getUUID()).getItem(0).getCount() == 7, "Schránka prežije uloženie");
         opens(h, rich, o, CentralBlock.Role.BOX, DepositBoxMenu.class);
         h.assertTrue(rich.containerMenu.getSlot(0).getItem().getCount() == 7, "Po znovuotvorení sú diamanty na mieste");
+        rich.closeContainer();
+        CentralBlockEntity door = vault(h.getLevel(), o, false);
+        opens(h, rich, o, CentralBlock.Role.VAULT, PinMenu.class);
+        for (int digit : new int[] {9, 0, 3, 1}) rich.containerMenu.clickMenuButton(rich, digit);
+        h.assertTrue(door.open(), "Zvolený PIN otvorí trezor");
+        for (int i = 0; i < CentralBlockEntity.MOVE; i++) door.tick(CentralBlock.Role.DOOR);
+        CentralBankService.use(rich, find(h.getLevel(), o, CentralBlock.Role.VAULT), CentralBlock.Role.VAULT);
+        h.assertTrue(!door.open(), "Zavrieť sa dá bez kódu");
+        for (int i = 0; i < CentralBlockEntity.MOVE; i++) door.tick(CentralBlock.Role.DOOR);
+        opens(h, rich, o, CentralBlock.Role.VAULT, PinMenu.class);
+        for (int digit : new int[] {1, 1, 1, 1}) rich.containerMenu.clickMenuButton(rich, digit);
+        h.assertTrue(!door.open() && rich.containerMenu instanceof PinMenu, "Zlý PIN trezor neotvorí");
+        for (int digit : new int[] {9, 0, 3, 1}) rich.containerMenu.clickMenuButton(rich, digit);
+        h.assertTrue(door.open(), "Správny PIN otvorí trezor");
+        for (int i = 0; i < CentralBlockEntity.MOVE; i++) door.tick(CentralBlock.Role.DOOR);
+        vault(h.getLevel(), o, false);
         h.succeed();
     }
 

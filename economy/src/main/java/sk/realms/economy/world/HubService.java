@@ -33,7 +33,7 @@ import sk.realms.economy.power.PressBook;
 public final class HubService {
     /** Okno, ktoré sa dá otvoriť; poradie posiela klient. */
     public enum Target {
-        HUB, FIRM, SHOP, PLACE, PRESS, BANK, EQUITY, HEDGE, INFRA, OFFICE, CARD, LOANS, INSURANCE, HOLDING, EXCHANGE, TRADE;
+        HUB, FIRM, SHOP, PLACE, PRESS, BANK, EQUITY, HEDGE, INFRA, OFFICE, CARD, LOANS, INSURANCE, HOLDING, EXCHANGE, TRADE, BUILDING;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -70,6 +70,7 @@ public final class HubService {
     private static List<HubSnapshot.Link> links(MinecraftServer server, Company co, NpcBank bank) {
         List<HubSnapshot.Link> out = new ArrayList<>(List.of(link(Target.FIRM, co.id())));
         CommerceState trade = CommerceService.state(server);
+        if (VenueAccess.building(server, co.id()) != null) out.add(link(Target.BUILDING, co.id()));
         ShopBook.Shop shop = trade.shops.shops.get(co.id());
         if (shop != null && !shop.places.isEmpty()) out.add(link(Target.SHOP, co.id()));
         PlaceBook.Place place = trade.places.places.get(co.id());
@@ -104,6 +105,11 @@ public final class HubService {
         Target t = Target.values()[target];
         if (t == Target.HUB) {
             HubMenu.open(p);
+            return;
+        }
+        if (t == Target.BUILDING) {
+            VenueData.Site s = VenueAccess.building(p.level().getServer(), id);
+            if (s != null) sk.realms.economy.menu.BuildingMenu.open(p, s);
             return;
         }
         if (t.ordinal() >= Target.CARD.ordinal()) {
