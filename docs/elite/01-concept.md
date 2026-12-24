@@ -352,3 +352,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Motýľ prepojený s bytosťou nezahynie. Po zániku bytosti sa uvoľní a odlieta ako slobodný motýľ do herného sveta.
 - Toto je výslovná odlišnosť od Autority, kde pri ukončení spojenia mora zahynie a pôvodné NPC prežije.
 - Možnosť opätovného odchytenia a použitia oslobodeného motýľa nie je rozhodnutá. Toto pravidlo spresňuje predchádzajúce všeobecné úvahy o hmyze pri skončení spojenia.
+
+
+### 12.40 Esencia – režim stvorenia, vzhľad a schopnosti (schválené 1B, 2B, 3C)
+- Zakladateľ môže Esenciu používať na stvorenie bytostí aj v civilnej podobe, bez povinnej transformácie.
+- Vzhľad sa konfiguruje z pripravených originálnych modelov s nastaviteľnými farbami, rozmermi, textúrami a podporovanými detailmi.
+- Stvorená bytosť môže mať ľubovoľný výber podporovaných schopností z katalógu, kombináciu viacerých schopností alebo žiadne nadprirodzené schopnosti. Neznamená to automatický prístup k zakladateľskej autorite, rekurzívnemu udeľovaniu práv alebo schopnostiam mimo technicky podporovaného katalógu; konkrétne výnimky treba schváliť.
+- Ďalšia hlavná oblasť: Chaos, s dôrazom na serverovo bezpečné zásahy do reality a možnosť prepracovania alebo vypustenia náročných mechaník.
