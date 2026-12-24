@@ -321,3 +321,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Rozsah siaha od jednoduchých vykonávateľov úloh po komplexné NPC s vlastnými cieľmi, vzťahmi, ambíciami a civilným životom.
 - Všetko musí byť realizované naprogramovanými pravidlami a dátovými modelmi NPC, bez generatívnej AI. Inteligencia znamená dostupné rozhodovacie mechanizmy, nie skutočné vedomie.
 - Zakladateľovi zostáva nadradená autorita. Možnosť neskoršej úpravy osobnostných parametrov bude rozhodnutá samostatne.
+
+
+### 12.35 Esencia – individuálny životný cyklus (schválené C)
+- Pri stvorení zakladateľ určuje počiatočný vek, starnutie, biologické potreby, plodnosť a prirodzenú dĺžku života bytosti.
+- Používateľ predpokladá prevažne krátkodobé, účelové využívanie stvorených bytostí; dlhý či neobmedzený život je možnosť, nie predvolená požiadavka.
+- Všetky výtvory zostávajú závislé od životnej kotvy. Konkrétne pravidlá potomstva a aktívneho ukončenia existencie treba dopracovať.
