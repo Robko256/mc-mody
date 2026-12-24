@@ -162,6 +162,22 @@ public final class Graft {
         return d;
     }
 
+    /** Hráč kryje skupinu podsvetia; zisk pribúda s každým podielom. */
+    static Deal gang(State s, UUID by, String name, String gang, long paid, long day) {
+        Deal d = open(s, Deal.Kind.GANG, by, name, paid, paid, day);
+        d.account = "player:" + by;
+        d.with = gang;
+        return d;
+    }
+
+    /** Zneužitie tajnej služby; peniaze boli štátne, vracia ich ten, kto rozkaz dal. */
+    static void smear(State s, Agency a, long cost, int evidence, long day) {
+        Deal d = open(s, Deal.Kind.SMEAR, UUID.fromString(a.byId), a.by, cost, cost, day);
+        d.account = "player:" + a.byId;
+        d.evidence = evidence;
+        d.ruler = true;
+    }
+
     // ------------------------------------------------------------------ zametanie, priznanie, vyšetrovanie
 
     public static long coverCost(Deal d) { return Math.max(PriceLevel.live(200), d.gain * COVER_COST / 100); }

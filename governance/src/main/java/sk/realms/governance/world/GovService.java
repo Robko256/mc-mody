@@ -32,15 +32,22 @@ import sk.realms.governance.api.GovernanceApi;
 import sk.realms.governance.config.GovernanceConfig;
 import sk.realms.governance.content.GovBlock;
 import sk.realms.governance.content.GovContent;
+import sk.realms.governance.core.Agency;
+import sk.realms.governance.core.Agents;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Crisis;
 import sk.realms.governance.core.Deal;
 import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Fiscal;
+import sk.realms.governance.core.Gang;
 import sk.realms.governance.core.Graft;
 import sk.realms.governance.core.Law;
+import sk.realms.governance.core.Mob;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Nation;
+import sk.realms.governance.core.Nobles;
 import sk.realms.governance.core.Person;
+import sk.realms.governance.core.Plot;
 import sk.realms.governance.core.Politics;
 import sk.realms.governance.core.Power;
 import sk.realms.governance.core.Realm;
@@ -50,6 +57,7 @@ import sk.realms.governance.core.State;
 import sk.realms.governance.core.Suit;
 import sk.realms.governance.core.Tax;
 import sk.realms.governance.core.Treaty;
+import sk.realms.governance.core.Unrest;
 import sk.realms.governance.core.Voting;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
@@ -146,6 +154,8 @@ public final class GovService {
             @Override
             public String account() { return city() == null ? "" : city().account(); }
         });
+        // Štrajk v najstaršom štáte zníži výrobu mestských firiem.
+        NpcService.city(server).setWorkStop(() -> realm(server).states.isEmpty() ? 0 : 100 * Unrest.stopped(realm(server).states.getFirst()));
         BusinessBan.setSource((srv, player) -> realm(srv).states.stream().anyMatch(s -> s.citizens.containsKey(player) && s.citizens.get(player).businessBan > 0));
     }
 
@@ -244,7 +254,7 @@ public final class GovService {
             sp.sendOverlayMessage(Component.translatable(place == Place.DESK ? "realms_governance.open.outside" : "realms_governance.open.no_state"));
             return;
         }
-        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : Window.STATE);
+        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : place == Place.BELL ? Window.UNREST : Window.STATE);
     }
 
     public static void openSeal(ServerPlayer sp) {
@@ -290,6 +300,7 @@ public final class GovService {
         });
         if (realm(server).states.getFirst() == s) v.hoard = Fiscal.hoard(env(server, s), s);
         shadow(v, s, sp);
+        if (menu.window() == Window.UNREST) unrest(v, s, sp);
         v.league = Diplomacy.league(realm(server), Diplomacy.key(s));
         if (menu.window() == Window.WORLD) StateProperty.view(v, realm(server), s, sp);
         else for (String other : Diplomacy.others(realm(server), s)) {
@@ -332,6 +343,31 @@ public final class GovService {
             v.cases.add(new GovView.Case(d.id, d.kind, d.status, d.by, all ? d.with : "", all ? d.amount : 0, all ? d.gain : 0, d.day, (int) Math.min(100, d.evidence),
                     mine && d.active() ? Graft.daysLeft(s, d) : -1, d.covers, mine, mine ? Graft.coverCost(d) : 0, mine ? Graft.confessCost(d) : 0));
         }
+    }
+
+    /** Stabilita: sprisahanie vidí jeho vodca a po odhalení štát, tajnú službu len vláda, krytie podsvetia len ten, kto kryje. */
+    private static void unrest(GovView v, State s, ServerPlayer sp) {
+        String me = sp.getUUID().toString();
+        Crisis c = Unrest.open(s);
+        if (c != null) v.crisis = new GovView.Calm(Unrest.talkChance(s, c), Unrest.crushChance(s, c), Unrest.payCost(s, c), Unrest.stopped(s),
+                c.talked < 0 ? 0 : Math.max(0, c.talked + 3 - v.day), c.paid < 0 ? 0 : Math.max(0, c.paid + 3 - v.day), c.crushed == v.day);
+        for (Plot p : s.plots) {
+            boolean mine = p.leaderId.equals(me);
+            if (mine || p.known) v.schemes.add(new GovView.Scheme(p.id, p.leader, s.house(p.house) == null ? "" : s.house(p.house).name, p.support, p.trace, mine));
+        }
+        v.defence = Unrest.defence(s);
+        if (v.keys) {
+            v.agency = s.agency;
+            for (Agency.Mission m : Agency.Mission.values()) {
+                v.chances.add(Agents.chance(s, m));
+                v.costs.add(Agents.cost(m));
+            }
+        }
+        for (Gang g : s.gangs) v.gangs.add(new GovView.Band(g.id, g.name, g.kind, g.strength, Mob.weekly(g), g.taken, Mob.raidChance(s, g), Mob.raidCost(), g.raid < 0 ? 0 : Math.max(0, g.raid + Mob.RAID_WAIT - v.day), Mob.patronCost(g), g.patron.equals(me)));
+        v.agencyCost = Agents.founding();
+        v.houseCost = Nobles.foundCost();
+        v.plotUnit = Unrest.unit();
+        v.feastUnit = Nobles.unit();
     }
 
     private static @Nullable UUID uuid(String text) {
@@ -467,6 +503,22 @@ public final class GovService {
                 yield realm.states.getFirst() != s || t.length != 2 || !t[0].matches("\\d{1,4}") || !t[1].matches("\\d{1,3}") ? Realm.Refusal.NOT_FOUND
                         : StateProperty.bond(FinanceService.ctx(server), CapitalConfig.rules(), CapitalService.state(server), s, who, r.number(), Integer.parseInt(t[0]), Integer.parseInt(t[1]));
             }
+            case ACCEPT -> realm.accept(s, who, day);
+            case TALK -> realm.talk(s, who, day);
+            case APPEASE -> realm.appease(s, who, env(server, s));
+            case CRUSH -> realm.crush(s, who, day);
+            case RALLY -> realm.rally(s, who, r.number(), env(server, s));
+            case LAUNCH -> realm.launch(s, who, day);
+            case ARREST -> realm.arrest(s, who, r.number(), day);
+            case AGENCY -> realm.agency(s, who, r.number(), env(server, s));
+            case MISSION -> r.number() < 0 || r.number() >= Agency.Mission.values().length ? Realm.Refusal.NOT_FOUND : realm.mission(s, who, Agency.Mission.values()[r.number()], r.text(), env(server, s));
+            case RAID -> realm.raid(s, who, r.number(), env(server, s));
+            case PATRON -> realm.patron(s, who, r.number(), env(server, s));
+            case TITLE -> realm.title(s, who, r.number(), r.text().equals("up"), day);
+            case HOUSE -> realm.foundHouse(s, who, r.text(), env(server, s));
+            case FEAST -> realm.feast(s, who, r.number(), env(server, s));
+            case WED -> realm.wed(s, who, r.number(), day);
+            case HAND_OVER -> realm.handOver(s, who, day);
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         };
         boolean waits = switch (action) {
@@ -474,8 +526,8 @@ public final class GovService {
             default -> false;
         };
         tell(menu, out, waits ? "proposed" : action.name().toLowerCase(java.util.Locale.ROOT));
-        // Poctivý sudca úplatok ohlási a márne vyšetrovanie stálo peniaze; aj to treba uložiť.
-        if (out != Realm.Refusal.NONE && out != Realm.Refusal.HONEST && out != Realm.Refusal.CLEAN) return;
+        // Poctivý sudca úplatok ohlási, márne vyšetrovanie či neúspešný zásah niečo stáli; aj to treba uložiť.
+        if (out != Realm.Refusal.NONE && out != Realm.Refusal.HONEST && out != Realm.Refusal.CLEAN && out != Realm.Refusal.FAILED) return;
         deliver(server, realm);
         switch (action) {
             case SHARES, SEIZE, TRUST, BOND -> CapitalService.changed(server);

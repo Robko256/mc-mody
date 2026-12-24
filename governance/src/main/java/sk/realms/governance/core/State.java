@@ -86,6 +86,19 @@ public final class State {
     public int abroad;
     /** Deň posledného znárodnenia; ďalšie smie prísť až po čase. */
     public long seized;
+    /** Pokoj a krízy: napätie v %, jeho dôvody, krízy (posledná môže bežať), tajné prípravy prevratu. */
+    public int unrest = 20;
+    public Map<String, Integer> unrestWhy = new LinkedHashMap<>();
+    public List<Crisis> crises = new ArrayList<>();
+    public List<Plot> plots = new ArrayList<>();
+    public int nextPlot = 1;
+    public Agency agency = new Agency();
+    public List<Gang> gangs = new ArrayList<>();
+    public List<House> houses = new ArrayList<>();
+    public int nextHouse = 1;
+    /** Rod, z ktorého pochádza vládca NPC; 0 = žiadny. Deň posledného udeleného titulu. */
+    public int reign;
+    public long titled;
     /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
     public int distrust;
 
@@ -128,6 +141,19 @@ public final class State {
     public boolean contains(int px, int pz) { return Math.abs(px - x) <= radius && Math.abs(pz - z) <= radius; }
 
     public boolean overlaps(int ox, int oz, int other) { return Math.abs(ox - x) <= radius + other && Math.abs(oz - z) <= radius + other; }
+
+    public @Nullable House house(int houseId) {
+        for (House h : houses) if (h.id == houseId) return h;
+        return null;
+    }
+
+    public @Nullable House houseOf(UUID player) {
+        for (House h : houses) if (h.player.equals(player.toString())) return h;
+        return null;
+    }
+
+    /** Dá sa vládca zosadiť? V suverénnom režime a so zárukou vedenia zakladateľ ostáva. */
+    public boolean vulnerable() { return constitution.regime == Regime.SANDBOX && !(imperator.on && imperator.guard) || !head.equals(founder) || headPerson != null; }
 
     public @Nullable Motion motion(int motionId) {
         for (Motion m : motions) if (m.id == motionId) return m;

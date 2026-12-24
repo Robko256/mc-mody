@@ -26,8 +26,8 @@ public final class GovNetwork {
         @Override
         public boolean shouldSkipField(FieldAttributes f) {
             Class<?> in = f.getDeclaringClass();
-            // Tajné obchody, kúpené hlasy a kúpený sudca ostanú na serveri.
-            return in == State.class && Set.of("citizens", "past", "populations", "profits", "deals").contains(f.getName()) || in == Motion.class && f.getName().equals("bought") || in == Suit.class && f.getName().equals("lean");
+            // Tajné obchody, kúpené hlasy, kúpený sudca, sprisahania, podsvetie a tajná služba ostanú na serveri.
+            return in == State.class && Set.of("citizens", "past", "populations", "profits", "deals", "plots", "gangs", "agency").contains(f.getName()) || in == Motion.class && f.getName().equals("bought") || in == Suit.class && f.getName().equals("lean");
         }
 
         @Override
@@ -44,6 +44,8 @@ public final class GovNetwork {
         LOBBY, BRIBE, BRIBE_JUDGE, CONTRACT, SKIM, COVER, CONFESS, PROBE,
         /** G5: zmluvy, clá, spolok a majetok štátu. */
         TREATY, DUTY, EMBARGO, LEAGUE, GIFT, SHARES, SEIZE, TRUST, BOND,
+        /** G6: krízy, prevraty, tajná služba, podsvetie a rody. */
+        ACCEPT, TALK, APPEASE, CRUSH, RALLY, LAUNCH, ARREST, AGENCY, MISSION, RAID, PATRON, TITLE, HOUSE, FEAST, WED, HAND_OVER,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH }
 

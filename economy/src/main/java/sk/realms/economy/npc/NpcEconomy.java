@@ -607,7 +607,7 @@ public final class NpcEconomy {
         for (NpcFirm f : active) {
             double noise = 1 + (rnd.nextDouble() * 2 - 1) * noiseFor(f.style());
             double eff = effectiveWorkers(rules, f, fill) * paidRatio.getOrDefault(f, 1.0);
-            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise)));
+            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise * (BPS - workStop.getAsInt()) / BPS)));
         }
         int[] index = new int[Sector.values().length];
         for (Sector s : Sector.values()) index[s.ordinal()] = Math.max(1, market.priceIndexBps(city, s, day));
@@ -1327,6 +1327,11 @@ public final class NpcEconomy {
     private java.util.function.ToIntFunction<NpcFirm> priceCut = f -> 0;
     /** Daň z predaja (Governance) v bázických bodoch, ktorú firma premietne do ceny. */
     private java.util.function.ToIntFunction<NpcFirm> salesTax = f -> 0;
+
+    private java.util.function.IntSupplier workStop = () -> 0;
+
+    /** Koľko bázických bodov výroby dnes chýba pre štrajk alebo nepokoje (Governance). */
+    public void setWorkStop(java.util.function.IntSupplier bps) { workStop = bps == null ? () -> 0 : bps; }
 
     public void setSalesTax(java.util.function.ToIntFunction<NpcFirm> f) { salesTax = f == null ? x -> 0 : f; }
 

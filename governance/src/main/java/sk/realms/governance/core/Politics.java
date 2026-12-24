@@ -143,7 +143,7 @@ public final class Politics {
         boolean[] rules = new boolean[field.size()];
         for (int i = 0; i < field.size(); i++) {
             Party p = s.party(field.get(i).party);
-            lead[i] = p == null ? 0 : campaign(s, p);
+            lead[i] = p == null ? 0 : campaign(s, p) - p.smear;
             // Hlava štátu obhajuje svoje vládnutie, aj keď kandiduje bez strany.
             rules[i] = head ? field.get(i).name.equals(s.headName) : p != null && ruling(s, p);
         }
@@ -429,6 +429,7 @@ public final class Politics {
         if (s.moods.size() > MOODS) s.moods.removeFirst();
         s.distrust = Math.max(0, s.distrust - 1);
         s.scandal = Math.max(0, s.scandal - 1);
+        for (Party p : s.parties) p.smear = Math.max(0, p.smear - 1);
         s.badDays = s.mood < ANGRY ? s.badDays + 1 : 0;
     }
 

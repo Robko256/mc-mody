@@ -13,7 +13,11 @@ public final class Deal {
         /** Štátna zákazka pre vlastnú firmu. */
         CONTRACT(1.5),
         /** Peniaze z pokladnice do vlastného vrecka. */
-        SKIM(3.5);
+        SKIM(3.5),
+        /** Krytie skupiny podsvetia za podiel. */
+        GANG(1.2),
+        /** Tajná služba proti domácej strane. */
+        SMEAR(1.5);
 
         public final double rate;
 

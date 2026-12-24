@@ -400,5 +400,6 @@ public final class InvestService {
             "market_hint", "market_start", "market_end", "company_sold", "fund_manipulation", "state_founded", "state_constitution",
             "state_election", "state_head", "state_government", "state_crisis", "state_law", "state_tax_up", "state_tax_down",
             "state_rumour", "state_charged", "state_guilty",
-            "state_treaty", "state_treaty_end", "state_embargo", "state_embargo_end", "state_league", "state_nationalised");
+            "state_treaty", "state_treaty_end", "state_embargo", "state_embargo_end", "state_league", "state_nationalised",
+            "state_strike", "state_protest", "state_revolt", "state_coup", "state_calm", "state_toppled", "state_plot", "state_raid");
 }

@@ -34,6 +34,7 @@ public class GovMenu extends AbstractContainerMenu {
             case FINANCE -> GovContent.FINANCE.get();
             case SHADOW -> GovContent.SHADOW.get();
             case WORLD -> GovContent.WORLD.get();
+            case UNREST -> GovContent.UNREST.get();
         }, containerId);
         this.window = window;
     }
@@ -56,6 +57,7 @@ public class GovMenu extends AbstractContainerMenu {
                     case FINANCE -> "treasury";
                     case SHADOW -> "archive";
                     case WORLD -> "globe";
+                    case UNREST -> "bell";
                 })));
         if (sp.containerMenu instanceof GovMenu m) m.send(sp);
     }

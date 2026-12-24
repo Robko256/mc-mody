@@ -6,6 +6,12 @@
 **Testy:** JUnit, GameTesty Civilization 111, Economy 62, Governance 78, 38 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** C7 mesto a správa (docs/civilization/13), podsvetie (docs/civilization/14).
 
+## 2026-12-23 – Governance G6: krízy, prevraty, tajná služba, podsvetie a rody (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/09](../governance/09-milnik-g6-krizy-a-moc.md).
+**Zmeny:** `core/Unrest`, `Agents`, `Mob`, `Nobles`, zákon NOBILITY, okno `UnrestScreen`, blok Poplašný zvon; v Economy štrajk znižuje výrobu (`NpcEconomy.setWorkStop`), pohyb RACKET, `Skin.UNREST`.
+**Testy:** JUnit a GameTesty 80/80, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
+**Ďalší krok:** G7 (provincie, hranice, politická mapa, armáda a vojna).
+
 ## 2026-12-24 – Civilization C5: remeslá, kuriéri a priority (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/20](../civilization/20-milnik-c5-remesla-a-kurieri.md).
 **Zmeny:** píla, kováčňa, kamenárstvo, pekáreň a baňa v 7 štýloch (126 plánov), cieľové zásoby, denné hranice ťažby a štôlne, kuriéri, dôležitosť pracovísk, nástroje, obrazovky Výroba, Zásobovanie a výber práce; oprava povrchu rozostavaných ciest.
@@ -13,7 +19,7 @@
 **Ďalší krok:** C6 peniaze osady a napojenie na Economy (docs/civilization/13).
 
 ## 2026-12-23 – Governance G5: susedné krajiny a majetok štátu (vetva `claude/project-thread-kqzkr6`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/governance/08](../governance/08-milnik-g5-svet.md).
+**Stav:** zlúčené do main (PR 41). Popis a predpoklady: [docs/governance/08](../governance/08-milnik-g5-svet.md).
 **Zmeny:** `core/Diplomacy` (vzťahy, zmluvy, clá, spolky), `world/StateProperty` (akcie, znárodnenie, fond, dlhopisy), okno `WorldScreen`, blok Glóbus; v Economy clo na zásielkach (`TradeBook.Customs`), `BondBook.issueState`, `Skin.WORLD`. Prepínanie okien štátu má dva riadky. Oprava: súdne spory ukazujú mená firiem, nie ich kľúče.
 **Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
 **Ďalší krok:** G6 (krízy, štrajky, prevraty, tajná služba, zločin, šľachta).

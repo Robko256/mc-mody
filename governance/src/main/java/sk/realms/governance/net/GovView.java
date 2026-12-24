@@ -59,6 +59,17 @@ public final class GovView {
     public List<Bond> bonds = new ArrayList<>();
     /** Koľko dní štát nesmie znárodňovať. */
     public long seizeWait;
+    /** Stabilita: otvorená kríza, odhalené a vlastné sprisahania, obrana proti prevratu v %. */
+    public @Nullable Calm crisis;
+    public List<Scheme> schemes = new ArrayList<>();
+    public int defence;
+    /** Tajná služba, len pre hlavu štátu a kancelára; šance a ceny v poradí úloh. */
+    public sk.realms.governance.core.@Nullable Agency agency;
+    public List<Integer> chances = new ArrayList<>();
+    public List<Long> costs = new ArrayList<>();
+    public List<Band> gangs = new ArrayList<>();
+    /** Cena založenia služby a rodu; sumy, z ktorých sa počíta podpora prevratu a sláva hostiny. */
+    public long agencyCost, houseCost, plotUnit = 1, feastUnit = 1;
     public String message = "";
     public boolean ok;
 
@@ -93,6 +104,17 @@ public final class GovView {
     }
 
     public record Bond(long left, int rate, long due, int status) {
+    }
+
+    /** Možnosti štátu v kríze; {@code talkWait} a {@code payWait} = koľko dní treba počkať, {@code stopped} = o koľko % klesla výroba. */
+    public record Calm(int talk, int crush, long pay, int stopped, long talkWait, long payWait, boolean crushed) {
+    }
+
+    public record Scheme(int id, String leader, String house, int support, int trace, boolean mine) {
+    }
+
+    /** Skupina podsvetia; patróna pozná len on sám. */
+    public record Band(int id, String name, sk.realms.governance.core.Gang.Kind kind, int strength, long weekly, long taken, int raidChance, long raidCost, long raidWait, long patronCost, boolean mine) {
     }
 
     /** Návrh od hráča: pri založení celý, pri zmene ústavy alebo vlajky len jeho časť. */
