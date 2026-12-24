@@ -783,6 +783,7 @@ public final class ReviewCapture {
         waitTicks(8);
         guiShot("cesta", "06_firma", "Čo ďalej s firmou", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
+        finish();
     }
 
     private void livingScript() {
