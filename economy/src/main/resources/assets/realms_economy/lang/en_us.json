@@ -4191,5 +4191,8 @@
   "realms_economy.hub.alert.empty": "%s: the counter is empty",
   "realms_economy.hub.alert.empty.short": "empty counter",
   "realms_economy.hub.alert.short": "%s: not enough goods, people leave",
-  "realms_economy.hub.alert.short.short": "low stock"
+  "realms_economy.hub.alert.short.short": "low stock",
+  "realms_economy.hub.alert.debt.do": "The account is in the red. Add money or lower wages.",
+  "realms_economy.hub.alert.empty.do": "The counter is empty. Restock it.",
+  "realms_economy.hub.alert.short.do": "Not enough goods, customers are leaving. Restock more."
 }

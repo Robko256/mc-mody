@@ -4191,5 +4191,8 @@
   "realms_economy.hub.alert.empty": "%s: pult je prázdny",
   "realms_economy.hub.alert.empty.short": "prázdny pult",
   "realms_economy.hub.alert.short": "%s: tovar nestačí, ľudia odchádzajú",
-  "realms_economy.hub.alert.short.short": "málo tovaru"
+  "realms_economy.hub.alert.short.short": "málo tovaru",
+  "realms_economy.hub.alert.debt.do": "Účet je v mínuse. Vlož peniaze alebo zníž mzdy.",
+  "realms_economy.hub.alert.empty.do": "Pult je prázdny. Dolož tovar.",
+  "realms_economy.hub.alert.short.do": "Tovar nestačí, ľudia odchádzajú. Dolož viac."
 }

@@ -59,9 +59,13 @@ public final class GuideHudLayer {
         GuideHud h = now;
         if (h == null) return;
         if (!h.alert().isEmpty()) {
-            g.fill(x, y, x + W, y + 14, Ui.STAMP);
-            Ui.bold(g, font, Component.translatable("realms_economy.hub.alert." + h.alert(), h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.PAPER_HI);
-            y += 16;
+            // Meno firmy a pod ním, čo horí a čo s tým: dlhé meno sa nesmie biť o miesto s radou.
+            Component what = Component.translatable("realms_economy.hub.alert." + h.alert() + ".do");
+            int rows = Math.min(2, font.split(Ui.in(Ui.BODY, what), W - 2 * PAD).size());
+            g.fill(x, y, x + W, y + 16 + rows * Ui.LINE, Ui.STAMP);
+            Ui.bold(g, font, Component.literal(h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.PAPER_HI);
+            Ui.wrap(g, font, what, x + PAD, y + 14, W - 2 * PAD, Ui.PAPER_HI, 2);
+            y += 18 + rows * Ui.LINE;
         }
         if (h.chapter().isEmpty()) return;
         String key = h.chapter() + "." + h.step();
