@@ -36,6 +36,7 @@ SWAP = {"minecraft:fire": _FIRE, "minecraft:lava": _FIRE, "minecraft:netherrack"
 CHANGED = {("vyrobne", "mine"): "medievaloak/fundamentals/miner3",                          # altminer má podlahu nad zemou
            ("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
            ("namorne", "market"): "nordic/craftsmanship/luxury/cookery3",              # nordic dyer je loď s neprístupným podpalubím
+           ("financne", "treasury"): "medievaldarkoak/fundamentals/residence4",       # knižnica tu má holú pergolu a hnedú strechu
            ("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
 LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -98,6 +99,7 @@ def plan(key, kind):
         for c, s in B.items():
             if s.startswith("barrel"): B[c] = "realms_civilization:storage_shelf"
     if kind == "treasury":
+        B = {c: s for c, s in B.items() if "_bed[" not in s}   # úrad nie je byt
         # Kniha katastra stojí pri pokladni: voľné miesto na dlážke v tej istej miestnosti, otočené rovnako.
         hx, hy, hz = used[0]; f = side_of(B[used[0]]); dx, dz = SIDE[f]
         free = lambda c: B.get(c, "minecraft:air") in ("air", "minecraft:air") or "carpet" in B[c]

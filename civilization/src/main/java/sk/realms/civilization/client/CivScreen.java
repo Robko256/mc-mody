@@ -281,7 +281,9 @@ public class CivScreen extends FramedScreen<CivMenu> {
     void confirm(boolean on) { confirm = on; }
     int scrolled() { return scroll; }
     boolean over(int x0, int y0, int x1, int y1) { return mouseX() >= leftPos + x0 && mouseX() < leftPos + x1 && mouseY() >= topPos + y0 && mouseY() < topPos + y1; }
-    MoneyPages money() { return money; }
+    /** Pre scenár snímok: vyberie tovar v Obchode alebo parcelu v Katastri. */
+    public void showDeal(int row) { money.show(menu.snapshot(), row, -1); }
+    public void showParcel(int row) { money.show(menu.snapshot(), -1, row); }
 
     EditBox field(int x, int y, int w, int h, String label, int max, String value, Consumer<String> responder) {
         EditBox box = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, h, Component.translatable(label)));
@@ -1067,6 +1069,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, 124, 176, st.trouble() ? Ui.RED : Ui.GREEN, 1);
         Ui.label(g, font, Component.translatable("realms_civilization.work.staff", w.staff()), Ui.RX0, 139, 176, SOFT);
         String made = b.kind() == Blueprint.Kind.SCHOOL ? "realms_civilization.work.pupils" : b.kind() == Blueprint.Kind.INFIRMARY ? "realms_civilization.work.patients" : b.kind() == Blueprint.Kind.TAVERN ? "realms_civilization.work.served" : "realms_civilization.work.made";
+        // Tržnica nič nevyrába: jej dnešok (čo sa predalo a kúpilo) je v záložke Obchod.
+        if (b.kind() == Blueprint.Kind.MARKET) return;
         row(g, made, tr("realms_civilization.work.made_value", w.today(), w.yesterday()), Ui.RX0, Ui.RX1, 171, Ui.INK);
         if (b.kind().land()) row(g, "realms_civilization.work.zones", tr("realms_civilization.site.lives", s.zones().stream().filter(z -> z.site().equals(w.id())).count(), 4), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.BREWERY) row(g, "realms_civilization.work.vats", w.brewing() == 0 ? "0" : tr("realms_civilization.work.vats_value", w.brewing(), w.ready()), Ui.RX0, Ui.RX1, 184, Ui.INK);

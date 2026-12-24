@@ -107,7 +107,7 @@ industry_masonry industry masonry -8 -10 6 8 -1 8 west -6 4 2
 industry_bakery industry bakery -10 -6 9 6 -1 7 north -8 0 -4
 industry_mine industry mine -7 -9 7 7 -1 14 south 0 0 7
 finance_market finance market -4 -9 4 8 -2 9 south -2 1 4
-finance_treasury finance treasury -8 -24 10 13 -4 9 south -1 0 0
+finance_treasury finance treasury -7 -7 6 6 -3 12 south 3 0 3
 university_market university market -4 -9 4 8 -2 9 south -2 1 4
 university_treasury university treasury -7 -16 10 19 -2 4 south 0 0 19
 harbor_market harbor market -5 -9 5 9 -1 9 north 0 0 -7

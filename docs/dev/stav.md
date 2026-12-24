@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization C6: peniaze osady (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/21](../civilization/21-milnik-c6-peniaze-osady.md).
+**Zmeny:** účet osady a ľudí v knihe Economy, mzdy, nájom, jedlo, podpora, rozpočet, tržnica a pokladnica v 7 štýloch (140 plánov), predaj domov a dedenie, parcely, pracoviská firiem, okradnutie v krčme; rámec obrazoviek v Economy zvláda šesť záložiek.
+**Testy:** JUnit, GameTesty Civilization 111, Economy 62, Governance 78, 38 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** C7 mesto a správa (docs/civilization/13), podsvetie (docs/civilization/14).
+
 ## 2026-12-24 – Civilization C5: remeslá, kuriéri a priority (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/20](../civilization/20-milnik-c5-remesla-a-kurieri.md).
 **Zmeny:** píla, kováčňa, kamenárstvo, pekáreň a baňa v 7 štýloch (126 plánov), cieľové zásoby, denné hranice ťažby a štôlne, kuriéri, dôležitosť pracovísk, nástroje, obrazovky Výroba, Zásobovanie a výber práce; oprava povrchu rozostavaných ciest.
