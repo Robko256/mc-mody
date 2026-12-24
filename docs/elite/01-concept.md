@@ -216,3 +216,7 @@ Zakladateľ spresňuje: správanie a ovládanie NPC nesmie byť závislé od gen
 
 ### 12.15 Autorita – režimy riadenia NPC (pracovný súhlas)
 Po výslovnej otázke o úplnom manuálnom prevzatí NPC používateľ odpovedal „Ok čo ďalej“. Interpretujeme ako pracovný súhlas s možnosťou manuálneho prevzatia tela popri autonómnom kódovanom správaní, príkazoch a vzdialenom pozorovaní; potvrdenie presného rozsahu ostáva možné korigovať. Návrh: zakladateľ ovláda jedno telo v danom okamihu, ostatní plnia kódované úlohy. Pri prepnutí zachovať stav skutočného tela a serverové oprávnenia. Nie je tým potvrdený celkový limit aktívnych väzieb.
+
+
+### 12.16 Autorita – trvanie a ukončenie spojenia (schválené)
+Zakladateľ sám určuje, ako dlho bude udelená moc a magické spojenie existovať. Môže ich ukončiť podľa vlastného rozhodnutia; nie je povinný pevný časový limit ani vopred viazaná podmienka dokončenia úlohy. Pri odobratí moci sa ukončí spojenie a viazaný tvor zahynie podľa 12.7. Súvisiace pravidlá (napr. smrť cieľa, účinok Supreme, pamäť po ukončení) ostávajú na ďalšie rozhodnutie.
