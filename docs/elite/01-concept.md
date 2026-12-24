@@ -446,3 +446,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Predchádzajúce návrhy konkrétnych domén a titulov ostatných členov (vrátane III, IV a V) sú iba koncepčné referencie pre budúce rozšírenia, nie záväzný implementačný rozsah ani vopred uzamknuté pridelenie pozícií.
 - Mod má byť rozšíriteľný: evidovať sedem pozícií, podporovať neskoršie pridávanie domén, schopností a členov bez nutnosti prerobiť zakladateľov systém alebo existujúce uložené svety. Neobsadené pozície nemajú aktívne schopnosti, NPC držiteľov ani automatické udalosti, ktoré by ich predčasne obsadili.
 - Koncepčná fáza zakladateľa je uzavretá; nie je tým potvrdená implementácia ani technické testovanie. Pred vývojom sa musia najnovšie schválené rozhodnutia uprednostniť pred staršími variantmi a otvorené detaily rozlíšiť od povinných požiadaviek.
+
+
+### 12.55 Pracovné návrhy ďalších členov – nezáväzný výhľad
+- Používateľ pripúšťa okrajové rozpracovanie šiestich ďalších pozícií. V prvotnom implementačnom rozsahu podľa 12.54 zostávajú otvorené a neobsadené.
+- Na diskusiu, bez záväzného priradenia: II. Orákulum (informácie, pravdepodobnosti, možné následky), III. Dimenzionista (portály, presuny, priestorové hranice), IV. Prízrak (nehmotnosť, utajenie, ilúzie), V. Nekrarcha (mŕtvi, nekromancia, prízračné bytosti), VI. Architekt snov (sny, dočasné mentálne priestory), VII. Vládca svorky (zvieratá a nové špecifické druhy tvorov). Ide o pracovné názvy a domény nadväzujúce na predošlé nápady.
+- Orákulum nemá simulovať presnú budúcnosť celého servera ani cestovať v čase; predpovede môžu byť dátové alebo pravdepodobnostné. Nekrarcha nemanipuluje životnou Esenciou zakladateľa. Prízrak a Architekt snov nesmú odoberať jeho nadradenú autoritu. Všetky schopnosti ostatných členov a ich konkrétne limity zostávajú otvorené.
