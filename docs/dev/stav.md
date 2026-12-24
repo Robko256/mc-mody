@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization podsvetie P2: kamenný palác, tajomstvá a tanec (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/23](../civilization/23-podsvetie-p2-kamenny-palac.md).
+**Zmeny:** Kamenný palác (148. plán), večer v sále, ľudia domu a dlžné zmluvy, tajomstvá a vydieranie, schôdzky v pivnici, zákon v radnici, typ firmy Nevestinec, vzhľad `Skin.VELVET`, tance cez GeckoLib 5.5.3 (pribalený).
+**Testy:** JUnit, GameTesty Civilization 126 (7 nových `civ_den_*`), Economy 62, Governance 83, 15 snímok a 3 videá. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** podsvetie P3 (látky, návyk a odvykačka, razie, gangy; docs/civilization/14), potom C8 viac sídiel.
+
 ## 2026-12-24 – Civilization C7: mesto a správa (vetva `claude/project-thread-xzdv5o`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/22](../civilization/22-milnik-c7-mesto-a-sprava.md).
+**Stav:** v main (PR 46). Popis, predpoklady a merania: [docs/civilization/22](../civilization/22-milnik-c7-mesto-a-sprava.md).
 **Zmeny:** rozširovanie územia, návrh štvrte na mape, hradby s bránami a vežami, chátranie a údržbári, opravy po výbuchu, strážnica v 7 štýloch (147 plánov), stráže a bezpečnosť, vlastná budova hráča, správcovia s denníkom; výber GameTestov cez `-Pgametests=`.
 **Testy:** JUnit, GameTesty Civilization 119 (8 nových `civ_town_*`), Economy 62, Governance 83, 29 snímok z hry. Oprava v Governance: kandidáti do úradu majú vždy rôzne mená (rovnaké meno náhodne zhodilo test a odstránilo oboch). Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** podsvetie (docs/civilization/14), potom C8 viac sídiel (docs/civilization/13).
@@ -13,7 +19,7 @@
 **Ďalší krok:** G1 až G7 sú hotové; ručné hranie a vyváženie, prepojenie s Civilization (obyvatelia, rodiny).
 
 ## 2026-12-24 – Civilization C6: peniaze osady (vetva `claude/project-thread-xzdv5o`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/21](../civilization/21-milnik-c6-peniaze-osady.md).
+**Stav:** v main (PR 45). Popis, predpoklady a merania: [docs/civilization/21](../civilization/21-milnik-c6-peniaze-osady.md).
 **Zmeny:** účet osady a ľudí v knihe Economy, mzdy, nájom, jedlo, podpora, rozpočet, tržnica a pokladnica v 7 štýloch (140 plánov), predaj domov a dedenie, parcely, pracoviská firiem, okradnutie v krčme; rámec obrazoviek v Economy zvláda šesť záložiek.
 **Testy:** JUnit, GameTesty Civilization 111, Economy 62, Governance 80, 38 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** C7 mesto a správa (docs/civilization/13), podsvetie (docs/civilization/14).

@@ -253,7 +253,7 @@ final class DenPages {
 
     private void meter(GuiGraphicsExtractor g, String label, int value, int y, boolean good) {
         int color = (good ? value : 100 - value) >= 60 ? Ui.GREEN : (good ? value : 100 - value) >= 35 ? Ui.BRASS_DARK : Ui.RED;
-        Ui.text(g, font(), tr(label), Ui.RX0, y, 76, SOFT);
+        Ui.text(g, font(), text(label), Ui.RX0, y, 76, SOFT);
         Ui.bar(g, Ui.RX0 + 80, y + 1, 62, 6, value / 100.0, color);
         Ui.textRight(g, font(), value + " %", Ui.RX1, y, color);
     }
@@ -282,8 +282,8 @@ final class DenPages {
             if (values.size() > 1) Ui.lineChart(g, values, x0, 170, x1, 194, 0xFF65152F, true);
         }
         Ui.title(g, font(), text("den.house"), Ui.RX0, Ui.RTOP, 176, Ui.INK);
-        meter(g, "realms_civilization.den.mood", d.mood(), 43, true);
-        meter(g, "realms_civilization.den.fame", d.fame(), 55, true);
+        meter(g, "den.mood", d.mood(), 43, true);
+        meter(g, "den.fame", d.fame(), 55, true);
         ui.row(g, "realms_civilization.den.crowd", tr("den.crowd_value", d.crowd(), House.SEATS), Ui.RX0, Ui.RX1, 68, Ui.INK);
         ui.row(g, "realms_civilization.den.stock", Long.toString(d.stock()), Ui.RX0, Ui.RX1, 80, d.stock() < d.crowd() ? Ui.RED : Ui.INK);
         ui.row(g, "realms_civilization.den.account", euro(d.balance()), Ui.RX0, Ui.RX1, 92, Ui.INK);
@@ -355,7 +355,7 @@ final class DenPages {
                     Ui.wrap(g, font(), text("den.buy_out_about"), x0, 126, 176, SOFT, 6);
                     return;
                 }
-                for (int i = 0; i < SKILLS.length; i++) meter(g, "realms_civilization.den.skill." + SKILLS[i], p.skills().get(i), 42 + i * 12, i < 4);
+                for (int i = 0; i < SKILLS.length; i++) meter(g, "den.skill." + SKILLS[i], p.skills().get(i), 42 + i * 12, i < 4);
                 if (p.terms() < 0) {
                     Ui.wrap(g, font(), text("den.free_will"), x0, 146, 176, Ui.GREEN, 4);
                     return;

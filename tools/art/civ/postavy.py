@@ -570,6 +570,8 @@ def evening():
         if who == "f":
             l.cube("skirt", velvet, 5)
             folds(l, "skirt", 0, 11, 24)
+            for p in ("pants_r", "pants_l"):                         # koleno v kroku vykukne spod sukne
+                l.wrap(p, night, 0, 9)
             for s in SIDES:
                 w = rect("skirt", s)[2]
                 for x in range(w):

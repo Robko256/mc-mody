@@ -55,6 +55,7 @@ import sk.realms.civilization.client.CivScreen;
 import sk.realms.civilization.content.CivContent;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.Focus;
+import sk.realms.civilization.core.House;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.LifeEvent;
@@ -65,6 +66,7 @@ import sk.realms.civilization.core.Material;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Priority;
 import sk.realms.civilization.core.Role;
+import sk.realms.civilization.core.Secret;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
@@ -72,6 +74,7 @@ import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.world.CivilizationService;
+import sk.realms.civilization.world.HouseService;
 import sk.realms.civilization.world.FamilyService;
 import sk.realms.civilization.core.Budget;
 import sk.realms.civilization.world.MoneyService;
@@ -171,6 +174,9 @@ public final class ReviewCapture {
         // straznice = strážnice do katalógu, sprava = štvrť, hradby, stráže, údržba a správcovia (C7).
         if (scene.equals("straznice")) catalogScript(b -> b.kind() == Blueprint.Kind.GUARDHOUSE);
         if (scene.equals("sprava")) townScript();
+        // palac = palác do katalógu, vecer = večer v sále, tanec na video a obrazovky podsvetia (P2).
+        if (scene.equals("palac")) catalogScript(b -> b.kind() == Blueprint.Kind.PALACE);
+        if (scene.equals("vecer")) denScript();
         finish();
     }
 
@@ -210,7 +216,7 @@ public final class ReviewCapture {
         double h = b.maxY() - origin.getY() + 1, r = Math.max(Math.sqrt(plan.width() * plan.width() + plan.depth() * plan.depth()) * .43, h * .62);
         Vec3 mid = new Vec3((b.minX() + b.maxX() + 1) / 2.0, origin.getY() + h * .45, (b.minZ() + b.maxZ() + 1) / 2.0);
         Vec3 dir = facing.getUnitVec3().add(facing.getClockWise().getUnitVec3().scale(-sideways)).normalize();
-        double d = 1.05 * r + 9, p = Math.toRadians(pitch);
+        double d = (plan.kind() == Blueprint.Kind.PALACE ? 1.35 : 1.05) * r + 9, p = Math.toRadians(pitch);
         look(mid.add(dir.scale(d * Math.cos(p))).add(0, d * Math.sin(p), 0), mid);
     }
 
@@ -1084,6 +1090,170 @@ public final class ReviewCapture {
     }
 
     // ---------------------------------------------------------------- peniaze osady (C6)
+
+    /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
+    private void film(String name, int frames) {
+        command("tick rate 4");
+        waitTicks(3);
+        int[] n = {0};
+        long[] last = {-1};
+        steps.add(mc -> {
+            if (mc.level.getGameTime() == last[0]) return n[0] >= frames;
+            last[0] = mc.level.getGameTime();
+            Path file = out.resolve("video").resolve(name).resolve(String.format(Locale.ROOT, "%04d.png", n[0]++));
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(file.getParent());
+                    img.writeToFile(file);
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+            return n[0] >= frames;
+        });
+        command("tick rate 20");
+    }
+
+    /** Kamera v sále: {@code ahead} a {@code side} od stredu pódia, {@code up} nad doskou. */
+    private void atStage(double ahead, double side, double up, double lookAhead, double lookUp) {
+        server(srv -> {
+            Site x = stavba(srv, "capital_palace");
+            Direction f = HouseService.stageFace(x);
+            Vec3 c = Vec3.atBottomCenterOf(HouseService.stage(x));
+            lookNow(srv, c.add(f.getUnitVec3().scale(ahead)).add(f.getClockWise().getUnitVec3().scale(side)).add(0, up, 0), c.add(f.getUnitVec3().scale(lookAhead)).add(0, lookUp, 0));
+        });
+        waitTicks(25);
+    }
+
+    /** Pohľad na blok v paláci zo strany; {@code x}, {@code z} a {@code up} sú posun kamery od neho. */
+    private void inside(Block block, double x, double z, double up, String name, String title) {
+        server(srv -> {
+            Vec3 at = Vec3.atBottomCenterOf(find(srv, "capital_palace", block));
+            Direction f = srv.overworld().getBlockState(find(srv, "capital_palace", block)).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            lookNow(srv, at.add(f.getUnitVec3().scale(x)).add(f.getClockWise().getUnitVec3().scale(z)).add(0, up, 0), at.add(0, 0.8, 0));
+        });
+        waitTicks(30);
+        shot(name, title, "world", null, null);
+    }
+
+    private void den(int pick, boolean hire) {
+        client("dom", mc -> { if (mc.screen instanceof CivScreen s) s.showDen(pick < 0 ? null : s.getMenu().snapshot().den().people().get(pick).id(), hire); });
+        waitTicks(5);
+    }
+
+    private void denScript() {
+        BlockPos hall = new BlockPos(0, -60, -30);
+        command("tp @a 0.5 -60 -27.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 -30 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 64);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            for (Material m : Material.values()) sklad(s, m.item(), 60_000);
+            java.util.Random rng = new java.util.Random(11);
+            for (int i = 0; i < 26; i++) clovek(srv, i % 3 != 0, Look.random(rng, i % 3 != 0), 46 - i);
+            sklad(s, Items.BREAD, 4000);
+            for (var d : sk.realms.civilization.core.Drink.values()) sklad(s, d.item(), 900);
+        });
+        // Plochý svet má pod trávou len štyri bloky; pivnica paláca potrebuje pahorok.
+        command("fill -17 -60 -4 17 -52 48 dirt", "fill -17 -51 -4 17 -51 48 grass_block");
+        order("capital_palace", new BlockPos(0, -50, 30), Direction.SOUTH);
+        rush("capital_palace", Integer.MAX_VALUE);
+        waitTicks(60);
+        server(srv -> {
+            Settlement s = osada(srv);
+            var ledger = sk.realms.economy.world.EconomyService.state(srv).ledger();
+            sk.realms.civilization.world.MoneyService.open(srv, s);
+            long day = CivilizationService.day(srv);
+            for (var g : sk.realms.economy.world.NpcService.city(srv).groups()) if (!ledger.hasAccount(g.accountId())) ledger.openAccount(g.accountId(), sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), day);
+            for (String a : List.of(sk.realms.civilization.core.Purses.treasury(s), sk.realms.economy.world.NpcService.city(srv).groups().getFirst().accountId())) {
+                ledger.post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, a, 80_000)), "test", null, 0, 0);
+            }
+            House.Post[] posts = {House.Post.DANCER, House.Post.DANCER, House.Post.DANCER, House.Post.DANCER, House.Post.COMPANION, House.Post.COMPANION, House.Post.MUSICIAN, House.Post.MUSICIAN, House.Post.BARTENDER, House.Post.BARTENDER, House.Post.BOUNCER, House.Post.MANAGER};
+            List<Citizen> people = CivilizationService.state(srv).citizensOf(s).stream().filter(House::mayEnter).toList();
+            for (int i = 0; i < posts.length; i++) {
+                String bad = HouseService.post(srv, s, people.get(people.size() - 1 - i).id(), posts[i].ordinal());
+                if (!bad.isEmpty()) errors.add("Prijatie: " + bad);
+            }
+            House h = stavba(srv, "capital_palace").workplace().house();
+            int k = 0;
+            for (House.Worker w : h.workers.values()) {
+                w.dance = 55 + k * 13 % 45;
+                w.talk = 48 + k * 17 % 50;
+                w.loyalty = 35 + k++ * 11 % 60;
+            }
+            h.fame = 72;
+            h.hide = 15;
+            String bad = HouseService.set(srv, s, "open", 0);
+            if (!bad.isEmpty()) errors.add("Otvorenie: " + bad);
+            for (long d = day - 6; d < day; d++) HouseService.evening(srv.overworld(), s, stavba(srv, "capital_palace"), d);
+        });
+        command("gamemode spectator @a", "time set 12600");
+        look(new Vec3(17, -42, 52), new Vec3(-1, -42, 26));
+        waitTicks(60);
+        shot("svet/palac_vecer", "Palác za súmraku", "world", null, null);
+        atStage(9, 0, 3.4, 0, 1.2);
+        waitTicks(120);
+        shot("svet/sala", "Sála: tanec, hudobníci a hostia", "world", null, null);
+        film("sala", 320);
+        atStage(3.3, 1.2, 1.9, 0, 1.2);
+        film("podium", 320);
+        shot("svet/tanec", "Tanec zblízka", "world", null, null);
+        atStage(1, -4, 3.2, 9, 0.6);
+        film("publikum", 160);
+        shot("svet/publikum", "Publikum a bar", "world", null, null);
+        inside(CivContent.DEN_TABLE.get(), 3.2, 2.2, 2.1, "vnutri/salon", "Tajný salón v pivnici");
+        inside(CivContent.SECRET_CABINET.get(), 1.8, 1.2, 1.7, "vnutri/skrysa", "Skrýša so skriňou tajomstiev");
+        server(srv -> {
+            Settlement s = osada(srv);
+            House h = stavba(srv, "capital_palace").workplace().house();
+            List<UUID> ids = List.copyOf(h.workers.keySet());
+            h.workers.get(ids.get(1)).bond = new House.Bond(2_400, 1, 1, House.Terms.WAGE);
+            h.workers.get(ids.get(4)).bond = new House.Bond(4_100, 3, 0, House.Terms.GROW);
+            h.workers.get(ids.get(4)).misery = 62;
+            java.util.Random r = new java.util.Random(4);
+            for (int i = 0; i < 3; i++) h.offers.add(new House.Offer(UUID.randomUUID(), Names.first(r, true), Names.surname(r, true), true, 22 + i * 6, Look.random(r, true), 1_900 + i * 700, i, CivilizationService.day(srv) + 3));
+            long day = CivilizationService.day(srv);
+            Secret.Kind[] kinds = {Secret.Kind.DEBT, Secret.Kind.BRIBE, Secret.Kind.RUIN, Secret.Kind.DEAL, Secret.Kind.TILL};
+            String[] names = {"Bratia Hlinkovci", "Mestská banka", "Mlyn pri brode", "minecraft:wheat", "Obchodný dom Drozd"};
+            Secret.Stage[] stages = {Secret.Stage.PROOF, Secret.Stage.RUMOUR, Secret.Stage.CHECKED, Secret.Stage.CHECKED, Secret.Stage.RUMOUR};
+            String account = sk.realms.economy.world.NpcService.city(srv).groups().getFirst().accountId();
+            h.secrets.clear();
+            for (int i = 0; i < kinds.length; i++) h.secrets.add(new Secret(UUID.randomUUID(), new Secret.Fact("r" + i, kinds[i], account, kinds[i] == Secret.Kind.DEAL ? "Obilný spolok" : names[i], 2_000 + i * 1_700), stages[i], Names.first(r, false) + " " + Names.surname(r, false), day - i, 1 + i % 3, i % 2));
+            h.meeting = new House.Meeting(UUID.randomUUID(), House.Meeting.Kind.LEDGER, h.secrets.getFirst().fact, day);
+            h.heat = 58;
+            h.till = 640;
+        });
+        command("gamemode creative @a");
+        desk("capital_palace", CivContent.GUEST_BOOK.get(), Place.DEN);
+        tab(CivScreen.Tab.DEN);
+        guiShot("p2_vecer", "Kniha paláca: večer, tržba, ceny a zákon");
+        tab(CivScreen.Tab.PEOPLE);
+        den(0, false);
+        guiShot("p2_ludia", "Ľudia domu: miesto, schopnosti a nálada");
+        den(4, false);
+        guiShot("p2_dlh", "Dlžná zmluva: podmienky, oslobodenie a následky");
+        den(-1, true);
+        guiShot("p2_prijat", "Prijať do domu: len dospelí");
+        tab(CivScreen.Tab.SECRETS);
+        guiShot("p2_tajomstva", "Tajomstvá: overiť, predať, vydierať alebo spáliť");
+        tab(CivScreen.Tab.CELLAR);
+        guiShot("p2_pivnica", "Tajný salón: schôdzka a ponúkané zmluvy");
+        server(srv -> osada(srv).admin().letter = new House.Letter(UUID.randomUUID(), Secret.Kind.TILL, 420, CivilizationService.day(srv) + 2, false, ""));
+        waitTicks(30);
+        tab(CivScreen.Tab.CELLAR);
+        guiShot("p2_list", "Vydieračský list");
+        close();
+        open(hall, Place.HALL);
+        tab(CivScreen.Tab.LAW);
+        guiShot("p2_zakon", "Zákon mesta: povolené, zdanené, zakázané");
+        close();
+    }
 
     private void moneyScript() {
         BlockPos hall = new BlockPos(0, -60, 0);

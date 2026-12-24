@@ -640,14 +640,15 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             ServerLevel level = (ServerLevel) mob.level();
             BlockPos at = spot.at();
             double dx = mob.getX() - at.getX() - 0.5, dz = mob.getZ() - at.getZ() - 0.5, d = dx * dx + dz * dz;
-            boolean there = d < 0.35 && Math.abs(mob.getY() - at.getY()) < 1.2;
+            // Pódium je vyššie než podlaha; kto by ostal zapadnutý v doske, postaví sa na ňu.
+            double top = Math.max(0, level.getBlockState(at).getCollisionShape(level, at).max(Direction.Axis.Y)), foot = at.getY() + (spot.seat() ? Math.min(0.5, top) : top);
+            boolean there = d < 0.35 && mob.getY() > foot - 0.1 && mob.getY() < at.getY() + 1.2;
             if (!there) {
                 mob.act(sk.realms.civilization.core.Act.NONE);
                 stuck++;
                 if (d < 3 || stuck > 20 * 20 || !level.getBlockState(at).getCollisionShape(level, at).isEmpty() && d < 40) {
-                    double top = Math.max(0, level.getBlockState(at).getCollisionShape(level, at).max(Direction.Axis.Y));
                     mob.getNavigation().stop();
-                    mob.snapTo(at.getX() + 0.5, at.getY() + (spot.seat() ? Math.min(0.5, Math.max(top, 0)) : top), at.getZ() + 0.5);
+                    mob.snapTo(at.getX() + 0.5, foot, at.getZ() + 0.5);
                     stuck = 0;
                 } else if (mob.getNavigation().isDone() && ticks % 10 == 0) mob.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.65);
                 return true;

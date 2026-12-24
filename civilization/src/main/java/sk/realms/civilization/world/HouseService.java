@@ -169,6 +169,12 @@ public final class HouseService {
         return x.origin().offset(Math.round((float) a / stage.size()), 1, Math.round((float) c / stage.size()));
     }
 
+    /** Stred pódia vo svete (pre scenár snímok). */
+    public static BlockPos stage(Site x) { return centre(x); }
+
+    /** Strana, na ktorú je pódium otočené k sále. */
+    public static Direction stageFace(Site x) { return hall(x).stage.getFirst().face; }
+
     /** Lampáše svietia, len kým je otvorené. */
     private static void lamps(ServerLevel level, Site x) {
         if (Blueprint.own(x.plan())) return;

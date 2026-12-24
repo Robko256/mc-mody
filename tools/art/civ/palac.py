@@ -774,8 +774,9 @@ def palace():
     stairs(-10, 1, 1, "n", 7)
     # sála
     for z in _rng(-3, 3):
-        for x in (8, 9, 10): put(x, 1, z, "realms_civilization:stage[facing=west]")
-    for x, z in ((8, -4), (8, 4)): put(x, 1, z, "realms_civilization:red_lantern[facing=west,open=true]")
+        for x in (7, 8, 9): put(x, 1, z, "realms_civilization:stage[facing=west]")
+        for y in (1, 3): put(10, y, z, "realms_civilization:lodge_curtain[facing=west,open=false]")
+    for x, z in ((7, -4), (7, 4)): put(x, 1, z, "realms_civilization:red_lantern[facing=west,open=true]")
     H = Room(-5, -7, 10, 7, 1, 6, "Sála")
     for i in range(4): put(-3 + i, 1, -5, "realms_civilization:den_bar[facing=south]")
     for x in (3, 6):
