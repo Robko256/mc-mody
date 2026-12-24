@@ -249,3 +249,8 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Rozhranie má umožniť riadiť viac spojení bez nutnosti neustále prepínať perspektívu. Mentálna komunikácia nemá obmedzenie vzdialenosťou ani dimenziou.
 - Zdieľaná perspektíva sa má technicky riešiť úsporne, bez povinného súbežného renderovania viacerých svetov alebo núteného načítania všetkých chunkov.
 - Samostatnosť agenta, reakcie na rozkazy a konkrétne metódy presadzovania poslušnosti ostávajú predmetom ďalšieho rozhodnutia; seriál je iba referenciou pre diskusiu, nie záväznou špecifikáciou.
+
+
+### 12.23 Autorita – miera samostatnosti agenta (schválené C)
+- Zakladateľ individuálne určuje mieru samostatnosti každého ovládaného NPC, od autonómneho plnenia úloh až po absolútnu poslušnosť.
+- Používateľ výslovne žiada ďalej rozpracovať samotný spôsob mentálnej komunikácie inšpirovaný seriálom. Komunikačné rozhranie z 12.22 preto nie je finálnou špecifikáciou používateľského zážitku.
