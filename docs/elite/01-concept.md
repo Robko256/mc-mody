@@ -179,3 +179,7 @@ Zakladateľa zaujal spoločný koncept dennej a nočnej symbolickej čeľade, na
 
 ### 12.7 Autorita/Esencia – konečný život symbolického tvora pri spojení
 **Schválené:** motýľ alebo moľa použitý na vznik magického spojenia je viazaný na toto spojenie počas jeho trvania. Po ukončení spojenia zahynie, nevracia sa do chovu a nie je opakovane použiteľný. Účelom je trvalá potreba udržiavať vlastný fyzický chov. Presné dôvody a typy ukončenia, neúspešný prvý kontakt, úmrtie tvora počas aktívneho spojenia, spotreba pri krátkych úkonoch a rozdiely Autorita/Esencia ešte navrhnúť. Rozdelenie moľa = Autorita, motýľ = Esencia je preferovaný pracovný návrh, nie samostatne potvrdené pravidlo.
+
+
+### 12.8 Autorita – katalóg pred limitom a riadenie podriadených
+Zakladateľ chce najskôr vyriešiť, **aké konkrétne schopnosti môže udeľovať**. Zároveň upozornil na praktickú hrateľnosť aktívneho riadenia: ovládanie desiatich osôb naraz by bolo chaotické, dve sú ešte zvládnuteľné, tri už priveľa. Toto je preferencia použiteľnosti, nie zatiaľ potvrdený tvrdý magický limit. Rozlišovať počet aktívnych magických väzieb, počet autonómnych držiteľov vykonávajúcich úlohy a počet osôb v manuálnom aktívnom riadení/pozorovaní. Otázku kapacity väzieb odložiť až po návrhu katalógu a ovládania. Nezamieňať autonómnu organizáciu za neustály mikromanažment.
