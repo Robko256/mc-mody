@@ -1428,7 +1428,7 @@
   "realms_governance.guide.found.where": "The State desk is crafted at a crafting table.",
   "realms_governance.guide.charter": "Constitution",
   "realms_governance.guide.charter.text": "For each power you set who decides: you, the government, the council or the citizens. What you do not decide alone is voted on at the start of the next day.",
-  "realms_governance.guide.tax": "Taxes",
+  "realms_governance.guide.tax": "Introduce the first tax",
   "realms_governance.guide.tax.text": "Income tax is collected the day after payday, so first on day 8. An empty treasury in week one is not a bug. High taxes hurt the mood and evasion grows.",
   "realms_governance.guide.budget": "Budget",
   "realms_governance.guide.budget.text": "The treasury pays guards, schools, the court and clerks. What you do not pay for gets worse. State debt grows with interest.",
@@ -1440,5 +1440,6 @@
   "realms_governance.hub": "My state",
   "realms_governance.hub.short": "charter, taxes, elections",
   "realms_governance.hub.text": "Run your state from anywhere: charter, taxes, budget, elections, court and the world around.",
-  "realms_governance.hub.locked": "You have no state yet. Found one by placing a State Desk."
+  "realms_governance.hub.locked": "You have no state yet. Found one by placing a State Desk.",
+  "realms_governance.guide.tax.where": "In the Finance window propose an income tax. It applies once approved."
 }

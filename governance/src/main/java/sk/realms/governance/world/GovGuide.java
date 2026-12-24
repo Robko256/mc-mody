@@ -15,12 +15,23 @@ public final class GovGuide {
         Guide.add(new Guide.Chapter("realms_governance.guide", List.of(
                 Guide.step("found", mine(s -> true)),
                 Guide.tip("charter"),
-                Guide.tip("tax"),
+                Guide.step("tax", mine(s -> s.taxes.values().stream().anyMatch(v -> v > 0))).at(GovGuide::desk).opens(GovGuide::finance),
                 Guide.tip("budget"),
                 Guide.tip("vote"),
                 Guide.tip("world"))).after(p -> mine(s -> true).test(p) || sk.realms.economy.world.EconomyService.account(p).balance() >= 1000));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_governance.hub",
                 p -> { var realm = GovService.realm(p.level().getServer()); return realm.ofHead(p.getUUID()) != null || realm.states.stream().anyMatch(s -> s.founder.equals(p.getUUID())); }, GovService::openSeal));
+    }
+
+    /** Štátny stôl štátu, ktorého je hráč hlavou. */
+    private static net.minecraft.core.BlockPos desk(ServerPlayer p) {
+        State s = GovService.realm(p.level().getServer()).ofHead(p.getUUID());
+        return s == null || p.level().dimension() != net.minecraft.world.level.Level.OVERWORLD ? null : new net.minecraft.core.BlockPos(s.x, s.y, s.z);
+    }
+
+    private static void finance(ServerPlayer p) {
+        State s = GovService.realm(p.level().getServer()).ofHead(p.getUUID());
+        if (s != null) sk.realms.governance.menu.GovMenu.open(p, sk.realms.governance.menu.Place.SEAL, s.id, null, sk.realms.governance.menu.Window.FINANCE);
     }
 
     private static Predicate<ServerPlayer> mine(Predicate<State> test) {
