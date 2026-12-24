@@ -145,6 +145,7 @@ public final class RoadService {
             if (!s.contains(new BlockPos(x, 0, z)) || x == s.hall().getX() && z == s.hall().getZ()) return true;
             for (BoundingBox b : boxes) if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) return true;
             for (var o : zones) if (o.overlaps(x, z, x, z)) return true;
+            if (s.budget().parcelAt(x, z) != null) return true;
             return false;
         }
 

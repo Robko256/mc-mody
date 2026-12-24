@@ -90,7 +90,7 @@ public final class Ui {
     public static final int RED = 0xFF9B2C1F;
     public static final int RED_CHIP = 0xFFE7A39B;
     /** Farby stužiek (sekcie) v poradí. */
-    public static final int[] RIBBON = {0xFF7B2A20, 0xFF2F4F2A, 0xFF2B3F5C, 0xFF7A5A1A, 0xFF4E2F5C};
+    public static final int[] RIBBON = {0xFF7B2A20, 0xFF2F4F2A, 0xFF2B3F5C, 0xFF7A5A1A, 0xFF4E2F5C, 0xFF1F4F52};
 
     // ---------------------------------------------------------------- rozmery knihy
     /** Okno: kniha 400 × 226 a nad ňou pás so stužkami (14). Zmestí sa aj pri predvolenej mierke GUI (480 × 270). */
@@ -119,7 +119,7 @@ public final class Ui {
     /** Inventár hráča na pravej strane (zhodné s menu). */
     public static final int INVENTORY_X = 217;
     public static final int INVENTORY_Y = 118;
-    public static final int MAX_TABS = 5;
+    public static final int MAX_TABS = 6;
     /** Výška riadku textu. */
     public static final int LINE = 11;
 

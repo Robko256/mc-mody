@@ -76,6 +76,7 @@ public final class BuildSite {
         if (plan.focus() != s.focus()) return "realms_civilization.place.focus";
         BoundingBox b = plan.box(origin, facing);
         if (!s.contains(new BlockPos(b.minX(), 0, b.minZ())) || !s.contains(new BlockPos(b.maxX(), 0, b.maxZ()))) return "realms_civilization.place.territory";
+        for (var p : s.budget().parcels) if (p.overlaps(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.parcel";
         for (Site x : state.sitesOf(s.id())) {
             Blueprint other = Blueprint.get(x.plan());
             if (other == null) continue;

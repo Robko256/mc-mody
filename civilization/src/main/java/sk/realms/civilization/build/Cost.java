@@ -53,7 +53,7 @@ public record Cost(Material material, int units) {
             case "lantern", "iron_chain", "tripwire_hook" -> { return c(Material.IRON, 1); }
             case "glowstone", "sea_lantern" -> { return c(Material.COAL, 4); }
             case "campfire" -> { return c(Material.COAL, 4); }
-            case "anvil" -> { return c(Material.IRON, 36); }
+            case "anvil", "iron_block" -> { return c(Material.IRON, 36); }
             case "iron_trapdoor" -> { return c(Material.IRON, 16); }
             case "heavy_weighted_pressure_plate" -> { return c(Material.IRON, 8); }
             case "blast_furnace" -> { return c(Material.STONE, 32); }
@@ -66,7 +66,7 @@ public record Cost(Material material, int units) {
             case "furnace", "smoker", "stove" -> { return c(Material.STONE, 32); }
             case "hay_block" -> { return c(Material.WHEAT, 36); }
             case "flower_pot" -> { return c(Material.CLAY, 4); }
-            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board" -> { return c(Material.WOOD, 8); }
+            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board", "market_stall", "city_treasury", "cadastre_book" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }
             case "memorial_stone" -> { return c(Material.STONE, 16); }
             case "forge" -> { return c(Material.IRON, 12); }

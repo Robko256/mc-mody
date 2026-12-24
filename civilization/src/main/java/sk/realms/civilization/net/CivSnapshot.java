@@ -16,7 +16,7 @@ import sk.realms.civilization.RealmsCivilization;
 public record CivSnapshot(int containerId, int place, String name, String ownerName, boolean owner, long day, int radius, Numbers numbers,
                           int mode, boolean auto, BlockPos center, String notice, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
                           List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests,
-                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events, List<TripLine> trips) implements CustomPacketPayload {
+                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events, List<TripLine> trips, MoneySnapshot money) implements CustomPacketPayload {
     public static final int MAX_CITIZENS = 1000, MAX_STOCK = 160;
     public static final UUID NONE = new UUID(0, 0);
 
@@ -30,8 +30,8 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     public record CitizenLine(UUID id, String name, int age, boolean female, int role, int job, String home, UUID homeSite, boolean hungry, boolean sleeping, UUID site, UUID work, boolean chosen, int skill, Life life) {
     }
 
-    /** Rodina a stav: percentá, dni choroby a dôvody spokojnosti ako dvojice (poradie v {@code Mood.Reason}, body). */
-    public record Life(UUID partner, List<UUID> parents, int mood, int health, int sick, int schooling, List<Integer> why) {
+    /** Rodina a stav: percentá, dni choroby, dôvody spokojnosti ako dvojice (poradie v {@code Mood.Reason}, body), úspory, denná mzda a vyplatený podiel (−1 = bez mzdy). */
+    public record Life(UUID partner, List<UUID> parents, int mood, int health, int sick, int schooling, List<Integer> why, long purse, long wage, int paid) {
     }
 
     /** Udalosť z kroniky od najnovšej. */
@@ -42,8 +42,8 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
     public record WorkLine(UUID id, int status, int staff, int wanted, int today, int yesterday, int drink, int brewing, int ready, Craft craft) {
     }
 
-    /** Dôležitosť, tovar čakajúci na odvoz, štôlne bane, práca do ďalšej štôlne a trojice (cieľ, zásoba, dnes vyťažené) podľa poradia receptov. */
-    public record Craft(int priority, int waiting, int level, int digging, List<Integer> goods) {
+    /** Dôležitosť, tovar čakajúci na odvoz, štôlne bane, práca do ďalšej štôlne a trojice (cieľ, zásoba, dnes vyťažené) podľa poradia receptov; {@code company} = firma, ktorej patrí. */
+    public record Craft(int priority, int waiting, int level, int digging, List<Integer> goods, String company) {
     }
 
     /** Zásielka na ceste do skladu. */
@@ -121,6 +121,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             b.writeCollection(c.life.parents, (x, id) -> x.writeUUID(id));
             b.writeVarInt(c.life.mood).writeVarInt(c.life.health).writeVarInt(c.life.sick).writeVarInt(c.life.schooling);
             b.writeCollection(c.life.why, (x, v) -> x.writeInt(v));
+            b.writeVarLong(c.life.purse).writeVarLong(c.life.wage).writeInt(c.life.paid);
         });
         list(buf, s.stock, (b, l) -> {
             ItemStackTemplate.STREAM_CODEC.encode(b, l.item);
@@ -141,7 +142,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
         });
         list(buf, s.works, (b, w) -> b.writeUUID(w.id).writeVarInt(w.status).writeVarInt(w.staff).writeVarInt(w.wanted).writeVarInt(w.today).writeVarInt(w.yesterday)
                 .writeVarInt(w.drink).writeVarInt(w.brewing).writeVarInt(w.ready).writeVarInt(w.craft.priority).writeVarInt(w.craft.waiting).writeVarInt(w.craft.level).writeVarInt(w.craft.digging)
-                .writeCollection(w.craft.goods, (x, v) -> x.writeVarInt(v)));
+                .writeUtf(w.craft.company, 64).writeCollection(w.craft.goods, (x, v) -> x.writeVarInt(v)));
         list(buf, s.zones, (b, z) -> {
             b.writeUUID(z.id).writeUUID(z.site).writeVarInt(z.use);
             b.writeInt(z.x0);
@@ -175,6 +176,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             ItemStackTemplate.STREAM_CODEC.encode(b, t.item);
             b.writeVarInt(t.count).writeVarInt(t.percent);
         });
+        MoneySnapshot.write(buf, s.money);
     }
 
     private static CivSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -183,18 +185,24 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
                 buf.readVarInt(), buf.readBoolean(), buf.readBlockPos(), buf.readUtf(128), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), ints(buf), buf.readUUID(),
                 list(buf, b -> new ProblemLine(b.readVarInt(), b.readVarInt())),
                 list(buf, b -> new CitizenLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readUtf(32), b.readUUID(), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID(), b.readBoolean(), b.readVarInt(),
-                        new Life(b.readUUID(), b.readList(x -> x.readUUID()), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readList(x -> x.readInt())))),
+                        new Life(b.readUUID(), b.readList(x -> x.readUUID()), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readList(x -> x.readInt()), b.readVarLong(), b.readVarLong(), b.readInt()))),
                 list(buf, b -> new StockLine(ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarLong())),
                 list(buf, b -> new MoveLine(b.readVarLong(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readLong())),
                 list(buf, b -> new SiteLine(b.readUUID(), b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ints(b), ints(b), b.readBlockPos(), b.readVarInt())),
                 list(buf, b -> new WorkLine(b.readUUID(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-                        new Craft(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readList(x -> x.readVarInt())))),
+                        craft(b))),
                 list(buf, b -> new ZoneLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readInt())),
                 list(buf, b -> new GuestLine(b.readUUID(), b.readUtf(64), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readVarInt(), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarLong(), b.readVarInt())),
                 buf.readVarInt(), list(buf, b -> new RoadLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readBoolean(), ints(b))),
                 new Streets(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readList(b -> b.readInt()), ints(buf)),
                 list(buf, b -> new EventLine(b.readVarLong(), b.readVarInt(), b.readUtf(64), b.readUtf(64), b.readVarInt())),
-                list(buf, b -> new TripLine(b.readUUID(), b.readUUID(), b.readUtf(64), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt())));
+                list(buf, b -> new TripLine(b.readUUID(), b.readUUID(), b.readUtf(64), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt())), MoneySnapshot.read(buf));
+    }
+
+    private static Craft craft(RegistryFriendlyByteBuf b) {
+        int priority = b.readVarInt(), waiting = b.readVarInt(), level = b.readVarInt(), digging = b.readVarInt();
+        String company = b.readUtf(64);
+        return new Craft(priority, waiting, level, digging, b.readList(x -> x.readVarInt()), company);
     }
 
     @Override

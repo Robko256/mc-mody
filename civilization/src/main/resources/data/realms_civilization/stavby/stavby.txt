@@ -106,6 +106,18 @@ industry_smithy industry smithy -10 -10 10 9 -1 16 south 1 0 0
 industry_masonry industry masonry -8 -10 6 8 -1 8 west -6 4 2
 industry_bakery industry bakery -10 -6 9 6 -1 7 north -8 0 -4
 industry_mine industry mine -7 -9 7 7 -1 14 south 0 0 7
+finance_market finance market -4 -9 4 8 -2 9 south -2 1 4
+finance_treasury finance treasury -8 -24 10 13 -4 9 south -1 0 0
+university_market university market -4 -9 4 8 -2 9 south -2 1 4
+university_treasury university treasury -7 -16 10 19 -2 4 south 0 0 19
+harbor_market harbor market -5 -9 5 9 -1 9 north 0 0 -7
+harbor_treasury harbor treasury -9 -13 9 15 -1 9 south 0 0 9
+trade_market trade market -4 -9 4 8 -2 9 south -2 1 4
+trade_treasury trade treasury -10 -13 4 15 -2 10 west -9 0 -2
+craft_market craft market -4 -9 4 8 -2 9 south -2 1 4
+craft_treasury craft treasury -18 -7 14 7 -4 17 north -1 0 -6
+industry_market industry market -4 -9 4 8 -2 9 south -2 1 4
+industry_treasury industry treasury -10 -13 4 15 -2 10 west -9 0 -2
 capital_house capital house -7 -6 7 8 -1 17 south 0 1 5
 capital_large_house capital large_house -9 -7 9 10 -1 23 south 0 1 6
 capital_builder capital builder -8 -6 8 8 -1 16 south 0 1 5
@@ -124,3 +136,5 @@ capital_smithy capital smithy -7 -6 7 8 -1 14 south 0 1 5
 capital_masonry capital masonry -11 -6 7 8 -1 11 south 0 1 5
 capital_bakery capital bakery -7 -6 7 8 -1 15 south 0 1 5
 capital_mine capital mine -7 -6 13 8 -6 14 south 0 1 5
+capital_market capital market -10 -7 10 12 -1 12 south 0 1 6
+capital_treasury capital treasury -9 -7 9 12 -1 19 south 0 1 6

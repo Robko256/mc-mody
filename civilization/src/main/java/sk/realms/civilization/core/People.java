@@ -19,8 +19,12 @@ public final class People {
     private People() {
     }
 
-    /** Čo osada ľuďom dnes ponúka. {@code beds} voľné postele, {@code care} miesta u liečiteľa, {@code pupils} miesta v škole. */
-    public record Town(UUID id, long day, long time, int beds, boolean food, boolean death, boolean open, int pupils, int teaching, int care, int cure, boolean cemetery, int lit, boolean square, boolean wantsSchool) {
+    /** Čo osada ľuďom dnes ponúka. {@code beds} voľné postele, {@code wage} mzda v % mesta, {@code care} miesta u liečiteľa, {@code pupils} miesta v škole. */
+    public record Town(UUID id, long day, long time, int beds, boolean food, boolean death, boolean open, int pupils, int teaching, int care, int cure, boolean cemetery, int lit, boolean square, boolean wantsSchool, int wage) {
+        /** Osada bez peňazí. */
+        public Town(UUID id, long day, long time, int beds, boolean food, boolean death, boolean open, int pupils, int teaching, int care, int cure, boolean cemetery, int lit, boolean square, boolean wantsSchool) {
+            this(id, day, time, beds, food, death, open, pupils, teaching, care, cure, cemetery, lit, square, wantsSchool, 0);
+        }
     }
 
     /** Čo sa dnes stalo; pridať a odobrať záznamy musí volajúci. */
@@ -117,6 +121,11 @@ public final class People {
         if (c.cheer()) why.add(new Mood(Mood.Reason.TAVERN, 6));
         if (t.lit >= 60) why.add(new Mood(Mood.Reason.LIGHT, 4));
         if (t.square) why.add(new Mood(Mood.Reason.SQUARE, 4));
+        if (c.paid >= 100) why.add(new Mood(Mood.Reason.PAID, Math.max(1, Math.min(8, t.wage / 8))));
+        else if (c.paid >= 0) why.add(new Mood(Mood.Reason.UNPAID, -12));
+        if (c.poor) why.add(new Mood(Mood.Reason.POOR, -8));
+        if (c.treated) why.add(new Mood(Mood.Reason.TREAT, 5));
+        if (c.ownHome) why.add(new Mood(Mood.Reason.OWN_HOME, 6));
         if (c.grief > 0) {
             why.add(new Mood(Mood.Reason.GRIEF, -20));
             if (!t.cemetery) why.add(new Mood(Mood.Reason.NO_CEMETERY, -8));

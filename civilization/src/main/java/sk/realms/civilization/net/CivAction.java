@@ -36,7 +36,22 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Zapne alebo vypne časť infraštruktúry {@code amount} (poradie v {@code Infra}). */ INFRA,
         /** Pracovisko {@code target} dostane dôležitosť {@code amount} (poradie v {@code Priority}). */ PRIORITY,
         /** Dielňa {@code target} má držať {@code amount} kusov výrobku {@code text}; −1 = predvolený cieľ. */ GOAL,
-        /** Baňa {@code target} začne raziť ďalšiu štôlňu. */ DEEPEN
+        /** Baňa {@code target} začne raziť ďalšiu štôlňu. */ DEEPEN,
+        /** Založí účet osady. */ OPEN_MONEY,
+        /** Vloží {@code amount} € z účtu hráča do pokladnice. */ DEPOSIT,
+        /** Vyberie {@code amount} € z pokladnice na účet hráča. */ WITHDRAW,
+        /** Sadzba {@code text} ({@code Budget.Rate}) bude {@code amount} %. */ RATE,
+        /** Povolanie {@code amount} dostane {@code text} % mzdy osady. */ JOB_PAY,
+        /** Obchod s tovarom; {@code text} = „tovar spôsob“, {@code amount} = koľko má ostať v sklade. */ DEAL,
+        /** Povolí alebo zakáže predaj domov obyvateľom. */ HOMES,
+        /** Vytýči parcelu za {@code amount} €; {@code text} = „prenájom(0/1) x0 z0 x1 z1“. */ PARCEL_ADD,
+        /** Zruší voľnú parcelu {@code target}. */ PARCEL_DEL,
+        /** Kúpi alebo prenajme parcelu {@code target}; smie každý hráč. */ PARCEL_TAKE,
+        /** Držiteľ sa vzdá parcely {@code target}. */ PARCEL_LEAVE,
+        /** Pracovisko {@code target} bude patriť firme {@code text} (prázdne = osade). */ COMPANY;
+
+        /** Smie akciu urobiť aj hráč, ktorý osadu nevlastní? */
+        public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE; }
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

@@ -22,7 +22,9 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
          "school": ("education/school3", "teacher_desk"), "infirmary": ("fundamentals/hospital3", "medicine_cabinet"), "cemetery": ("mystic/graveyard3", "memorial_stone"),
          # C5: remeslá a baňa
          "sawmill": ("craftsmanship/carpentry/{a}sawmill3", "saw_bench"), "smithy": ("craftsmanship/metallurgy/{a}blacksmith3", "forge"), "masonry": ("craftsmanship/masonry/stonemason3", "mason_bench"),
-         "bakery": ("craftsmanship/luxury/{a}baker3", "bread_oven"), "mine": ("fundamentals/{a}miner3", "ore_board")}
+         "bakery": ("craftsmanship/luxury/{a}baker3", "bread_oven"), "mine": ("fundamentals/{a}miner3", "ore_board"),
+         # C6: tržnica a pokladnica
+         "market": ("craftsmanship/luxury/dyer3", "market_stall"), "treasury": ("education/library1", "city_treasury")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
@@ -33,6 +35,7 @@ SWAP = {"minecraft:fire": _FIRE, "minecraft:lava": _FIRE, "minecraft:netherrack"
         "minecraft:iron_block": "minecraft:polished_andesite", "minecraft:coal_block": "minecraft:polished_blackstone", "minecraft:cobweb": "minecraft:air"}
 CHANGED = {("vyrobne", "mine"): "medievaloak/fundamentals/miner3",                          # altminer má podlahu nad zemou
            ("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
+           ("namorne", "market"): "nordic/craftsmanship/luxury/cookery3",              # nordic dyer je loď s neprístupným podpalubím
            ("vyrobne", "town_hall"): "medievaloak/fundamentals/alttownhall3"}          # úroveň 5 (hrad) nemá prístup dovnútra
 LOWYARD = {k for k, t in zm.Z.items() if t["pack"].startswith("medieval") and zm.TID[k] != "industry"}
 SIDE = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
@@ -94,6 +97,15 @@ def plan(key, kind):
     if kind == "warehouse":
         for c, s in B.items():
             if s.startswith("barrel"): B[c] = "realms_civilization:storage_shelf"
+    if kind == "treasury":
+        # Kniha katastra stojí pri pokladni: voľné miesto na dlážke v tej istej miestnosti, otočené rovnako.
+        hx, hy, hz = used[0]; f = side_of(B[used[0]]); dx, dz = SIDE[f]
+        free = lambda c: B.get(c, "minecraft:air") in ("air", "minecraft:air") or "carpet" in B[c]
+        spots = [(abs(a) + abs(b), hx + a, hz + b) for a in range(-3, 4) for b in range(-3, 4) if (a or b) and (a, b) != (dx, dz)]
+        for _, x, z in sorted(spots):
+            if free((x, hy, z)) and free((x, hy + 1, z)) and (x, hy - 1, z) in B and not free((x, hy - 1, z)) and any(not free((x + i, hy, z + j)) for i, j in SIDE.values()):
+                B[x, hy, z] = f"realms_civilization:cadastre_book[facing={f}]"; break
+        else: sys.exit(f"{key}: kniha katastra nemá miesto")
     if kind == "brewery":
         for c, s in B.items():
             if s.split("[")[0] in ("barrel", "cauldron"): B[c] = "realms_civilization:brew_vat[facing=%s]" % side_of(s)

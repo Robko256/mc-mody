@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.InfraService;
 import sk.realms.civilization.config.CivilizationConfig;
+import sk.realms.civilization.core.Budget;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Fitting;
@@ -45,10 +46,10 @@ public final class FamilyService {
         int[] school = care(state, s, Blueprint.Kind.SCHOOL), cure = care(state, s, Blueprint.Kind.INFIRMARY);
         People.Town town = new People.Town(s.id(), day, level.getServer().overworld().getGameTime(), beds, food, CivilizationConfig.death(), s.migration() != MigrationMode.CLOSED,
                 school[0], school[1], cure[0], cure[1], CivilizationService.firstOf(state, s, Blueprint.Kind.CEMETERY) != null,
-                Math.max(InfraService.lit(level, s), 0), InfraService.percent(s, Infra.SQUARE) == 100, adults >= 8);
+                Math.max(InfraService.lit(level, s), 0), InfraService.percent(s, Infra.SQUARE) == 100, adults >= 8, s.budget().open ? s.budget().rate(Budget.Rate.WAGE) : 0);
         People.Day d = People.day(citizens, town, rng);
-        for (Citizen c : d.dead) gone(level, state, c);
-        for (Citizen c : d.left) gone(level, state, c);
+        for (Citizen c : d.dead) gone(level, state, s, c, true);
+        for (Citizen c : d.left) gone(level, state, s, c, false);
         for (Citizen c : d.born) state.addCitizen(c);
         for (LifeEvent e : d.events) {
             s.record(e);
@@ -60,7 +61,8 @@ public final class FamilyService {
         return d;
     }
 
-    private static void gone(ServerLevel level, CivilizationState state, Citizen c) {
+    private static void gone(ServerLevel level, CivilizationState state, Settlement s, Citizen c, boolean died) {
+        MoneyService.gone(level.getServer(), s, c, died);
         CivilizationService.discardBody(level, c);
         state.removeCitizen(c.id());
     }

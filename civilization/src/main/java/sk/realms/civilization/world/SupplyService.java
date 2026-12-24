@@ -28,7 +28,7 @@ public final class SupplyService {
 
     public static int load(Citizen c) { return 32 + c.skill(sk.realms.civilization.core.Job.COURIER) * 32 / 100; }
 
-    private static boolean makes(Site x) { return x.kind() != Blueprint.Kind.WAREHOUSE && x.kind() != Blueprint.Kind.TAVERN && x.kind().care() == 0; }
+    private static boolean makes(Site x) { return x.kind() != Blueprint.Kind.WAREHOUSE && x.kind() != Blueprint.Kind.TAVERN && x.kind() != Blueprint.Kind.MARKET && x.kind().care() == 0; }
 
     /** Koľko kuriérov má na jeden sklad zmysel. */
     static int useful(List<Site> places) {

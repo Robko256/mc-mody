@@ -7,7 +7,8 @@ import java.util.Locale;
 /** Udalosť v kronike osady: kto, s kým (alebo čí), a vek pri úmrtí. */
 public record LifeEvent(long day, Kind kind, String who, String other, int years) {
     public enum Kind {
-        WEDDING, BIRTH, ADOPTION, ADULT, DEATH, LEFT, ARRIVED;
+        WEDDING, BIRTH, ADOPTION, ADULT, DEATH, LEFT, ARRIVED,
+        /** Len zhromaždenie pri pokladnici, do kroniky sa nezapisuje. */ PAYDAY;
 
         public String translationKey() { return "realms_civilization.event." + name().toLowerCase(Locale.ROOT); }
     }
