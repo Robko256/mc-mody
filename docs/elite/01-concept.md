@@ -375,3 +375,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Starostlivosť o chov vykonáva osobne zakladateľ, nie delegovaní zamestnanci ani plná automatizácia. Používateľ výslovne nechce otravný systém mikrosprávy; starostlivosť má byť jednoduchá, dávková, nenáročná a atmosférická. Konkrétne časovanie a nároky ostávajú na návrh/testovanie.
 - Magické využitie vyžaduje fyzickú zásobu hmyzu pri zakladateľovi. Zásoba viacerých jedincov sa prenáša v originálnom špecializovanom predmete; jeho kapacita a forma sa ešte určia. Samostatné diaľkové čerpanie zo vzdialeného vivária nebolo schválené.
 - Mory a motýle majú odlišné účely a osud pri skončení spojenia podľa predchádzajúcich rozhodnutí. Vzhľad chovu a nosiča má byť originálny pre REALMS.
+
+
+### 12.44 Chov – prenosný zásobník v palici (schválené B)
+- Zakladateľov originálny reprezentatívny magický predmet je palica s vnútorným zásobníkom živých môr a motýľov. Umožňuje prenášať viac jedincov naraz a používať ich mimo domovského chovu.
+- Predbežný návrh kapacity je 64 môr a 64 motýľov, zatiaľ však nebola výslovne potvrdená.
+- Presný vizuál, súbeh použitia v civilnej a transformovanej podobe, dopĺňanie zásob a dôsledky straty palice budú dopracované. Palica je nosičom hmyzu, nie zdrojom zakladateľových schopností.
