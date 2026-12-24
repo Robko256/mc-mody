@@ -101,6 +101,16 @@ public final class State {
     public long titled;
     /** Následky presadených návrhov na dôveru ľudí; postupne sa stráca. */
     public int distrust;
+    /** Územie na mape už má; staršie štáty ho dostanú z polomeru pri prvej dávke. */
+    public boolean landed;
+    /** Deň posledného záberu voľnej zeme a koľko ich štát urobil. */
+    public long claimed = -7;
+    public int claims;
+    /** Časti štátu mimo stredu; stred (0) samostatný záznam nemá. */
+    public List<Province> provinces = new ArrayList<>();
+    public int nextProvince = 1;
+    /** Vplyv vojny na náladu a koľko % výroby pre ňu stojí. */
+    public int war, ruin;
 
     public int tax(Tax t) { return Math.max(0, Math.min(Tax.MAX, taxes.getOrDefault(t, 0))); }
 
@@ -137,10 +147,15 @@ public final class State {
 
     public String account() { return "state:" + id; }
 
-    /** Štvorcové územie v celej výške sveta. */
+    /** Štvorec okolo štátneho stola, z ktorého štát pri založení dostal územie. */
     public boolean contains(int px, int pz) { return Math.abs(px - x) <= radius && Math.abs(pz - z) <= radius; }
 
     public boolean overlaps(int ox, int oz, int other) { return Math.abs(ox - x) <= radius + other && Math.abs(oz - z) <= radius + other; }
+
+    public @Nullable Province province(int provinceId) {
+        for (Province p : provinces) if (p.id == provinceId) return p;
+        return null;
+    }
 
     public @Nullable House house(int houseId) {
         for (House h : houses) if (h.id == houseId) return h;

@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Governance G7: mapa, provincie, armáda a vojna (vetva `claude/project-thread-kqzkr6`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/10](../governance/10-milnik-g7-mapa-a-vojna.md).
+**Zmeny:** `core/Atlas`, `Warfare`, zákon SERVICE, okno `AtlasScreen`, blok Mapový stôl; v Economy `Skin.WAR` a šesť správ štátu.
+**Testy:** JUnit a GameTesty 82/82, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
+**Ďalší krok:** vojaci ako postavy pri hráčoch.
+
 ## 2026-12-23 – Governance G6: krízy, prevraty, tajná služba, podsvetie a rody (vetva `claude/project-thread-kqzkr6`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/governance/09](../governance/09-milnik-g6-krizy-a-moc.md).
+**Stav:** zlúčené do main (PR 43). Popis, predpoklady a merania: [docs/governance/09](../governance/09-milnik-g6-krizy-a-moc.md).
 **Zmeny:** `core/Unrest`, `Agents`, `Mob`, `Nobles`, zákon NOBILITY, okno `UnrestScreen`, blok Poplašný zvon; v Economy štrajk znižuje výrobu (`NpcEconomy.setWorkStop`), pohyb RACKET, `Skin.UNREST`.
 **Testy:** JUnit a GameTesty 80/80, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
 **Ďalší krok:** G7 (provincie, hranice, politická mapa, armáda a vojna).

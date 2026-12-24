@@ -40,6 +40,7 @@ public final class GovContent {
     public static final DeferredBlock<GovBlock> ARCHIVE = furniture("archive", Place.ARCHIVE, Block.box(1, 0, 2, 15, 16, 16));
     public static final DeferredBlock<GovBlock> GLOBE = furniture("globe", Place.GLOBE, Block.box(2, 0, 2, 14, 16, 14));
     public static final DeferredBlock<GovBlock> ALARM_BELL = furniture("alarm_bell", Place.BELL, Block.box(1, 0, 3, 15, 16, 13));
+    public static final DeferredBlock<GovBlock> MAP_TABLE = furniture("map_table", Place.MAP, Block.box(0, 0, 1, 16, 15, 15));
     public static final DeferredBlock<FlagBlock> STATE_FLAG = BLOCKS.registerBlock("state_flag", FlagBlock::new, GovContent::wooden);
 
     public static final DeferredItem<BlockItem> STATE_DESK_ITEM = ITEMS.registerSimpleBlockItem(STATE_DESK);
@@ -50,6 +51,7 @@ public final class GovContent {
     public static final DeferredItem<BlockItem> ARCHIVE_ITEM = ITEMS.registerSimpleBlockItem(ARCHIVE);
     public static final DeferredItem<BlockItem> GLOBE_ITEM = ITEMS.registerSimpleBlockItem(GLOBE);
     public static final DeferredItem<BlockItem> ALARM_BELL_ITEM = ITEMS.registerSimpleBlockItem(ALARM_BELL);
+    public static final DeferredItem<BlockItem> MAP_TABLE_ITEM = ITEMS.registerSimpleBlockItem(MAP_TABLE);
     public static final DeferredItem<BlockItem> STATE_FLAG_ITEM = ITEMS.registerSimpleBlockItem(STATE_FLAG);
     public static final DeferredItem<SealItem> STATE_SEAL = ITEMS.registerItem("state_seal", SealItem::new, p -> p.stacksTo(1));
 
@@ -62,6 +64,8 @@ public final class GovContent {
     public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> WORLD = MENUS.register("world", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.WORLD), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> UNREST = MENUS.register("unrest", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.UNREST), FeatureFlags.VANILLA_SET));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<GovMenu>> MAP = MENUS.register("map", () -> new MenuType<>((id, inv) -> new GovMenu(id, Window.MAP), FeatureFlags.VANILLA_SET));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("governance", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.realms_governance.governance")).icon(() -> STATE_DESK_ITEM.get().getDefaultInstance())
             .displayItems((params, out) -> {
@@ -73,6 +77,7 @@ public final class GovContent {
                 out.accept(ARCHIVE_ITEM.get());
                 out.accept(GLOBE_ITEM.get());
                 out.accept(ALARM_BELL_ITEM.get());
+                out.accept(MAP_TABLE_ITEM.get());
                 out.accept(STATE_FLAG_ITEM.get());
                 out.accept(STATE_SEAL.get());
             }).build());
