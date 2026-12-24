@@ -2,6 +2,7 @@
 # Skutočné snímky z Minecraft klienta (bez displeja: Xvfb + Mesa llvmpipe).
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
 # Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete), podniky (návrhy stavieb podnikov, tools/art/podniky), stavby (tie isté stavby tak, ako ich postaví mod, obrys a výber).
+# Governance: REVIEW_SCENE=vojaci (len vojaci vo svete).
 # Civilization: REVIEW_SCENE=stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami), mesto (jeho katalóg aj cesty), ludia (postavy, rodiny a obrazovky C4) rodiny (ludia aj 21 budov C4), dielne (remeslá a kuriéri, C5) alebo remesla (dielne aj 35 budov C5), trznice (14 budov C6) a peniaze (účet, obchod, parcely, C6), straznice (7 budov C7) a sprava (štvrť, hradby, stráže, správcovia, C7).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail

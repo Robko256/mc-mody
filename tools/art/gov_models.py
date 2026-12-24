@@ -226,6 +226,37 @@ def bell():
     return c
 
 
+def map_table():
+    """Mapový stôl: dubový stôl s mosadznými rohmi, na ňom pergamenová mapa s krajinami, figúrky vojsk, zvitky a lampa."""
+    felt, sea, land, own, port, high = plain([(70, 92, 62), (64, 84, 56)]), (147, 188, 203), [(211, 214, 162), (200, 206, 150), (157, 181, 127)], (168, 50, 46), (31, 122, 140), (107, 63, 160)
+    def chart(face, f):
+        f.noise(PARCH)
+        if face != "up": return
+        w, h = f.w, f.h
+        for x in range(w):
+            for y in range(h):
+                if 0 < x < w - 1 and 0 < y < h - 1: f.put(x, y, land[(x * 7 + y * 3) % 3])
+                if 0 < y < h - 1 and 0 < x < w - 1 and abs(x - w * .62 - (y % 4 > 1)) < 1.1: f.put(x, y, sea)
+        for x0, y0, x1, y1, c in ((4, 4, 8, 8, own), (10, 5, 13, 9, port), (1, 1, 4, 4, high)):
+            for x in range(x0, min(x1, w - 1)):
+                for y in range(y0, min(y1, h - 1)): f.put(x, y, tuple((a * 3 + b) // 4 for a, b in zip(c, f.img.getpixel((x, y))[:3])))
+    c = [([.4, 9.4, 1.2], [15.6, 11, 14.8], W(False)), ([1, 11, 1.8], [15, 11.2, 14.2], felt), ([1.6, 11.2, 2.4], [14.6, 11.5, 13.4], chart), ([1.2, 7.6, 2], [14.8, 9.4, 14], panelled)]
+    for x in (.8, 13): 
+        for z in (1.6, 12.2): c += [([x, 0, z], [x + 2.2, 7.6, z + 2.2], W()), ([x - .2, 0, z - .2], [x + 2.4, 1, z + 2.4], B)]
+    for x in (.2, 14.4):
+        for z in (1, 13.6): c.append(([x, 9.2, z], [x + 1.4, 11.3, z + 1.4], B))
+    c += [([2.4, 2.4, 3], [13.6, 3.2, 13], W(False))]
+    # Zvitky na spodnej polici.
+    for i, x in enumerate((3.4, 6, 8.8)): c += [([x, 3.2, 3.4 + i * .3], [x + 1.8, 5, 12.2 - i * .5], plain(PARCH, PARCH[2], PARCH_DARK)), ([x - .1, 3.1, 7], [x + 1.9, 5.1, 7.8], plain([RED_WAX]))]
+    # Figúrky vojsk s farebnými zástavkami.
+    for x, z, k in ((6.4, 7.2, own), (8, 8.8, own), (11.6, 8, port), (3.6, 4, high)):
+        c += [([x, 11.5, z], [x + 1.2, 11.9, z + 1.2], plain([WALNUT_LIGHT])), ([x + .35, 11.9, z + .35], [x + .85, 14.4, z + .85], plain([WALNUT_LIGHT])), ([x + .85, 13.1, z + .45], [x + 2.4, 14.4, z + .75], plain([k]))]
+    # Olejová lampa a kružidlo.
+    c += [([12.4, 11.2, 11.2], [14.2, 11.8, 13], B), ([12.7, 11.8, 11.5], [13.9, 13.6, 12.7], plain([(255, 226, 150), (255, 206, 110)])), ([12.5, 13.6, 11.3], [14.1, 14.2, 12.9], B), ([13, 14.2, 11.8], [13.6, 14.9, 12.4], B),
+          ([3, 11.5, 11.4], [6.4, 11.8, 11.7], B), ([3, 11.5, 12.2], [6.2, 11.8, 12.5], B), ([6.2, 11.5, 11.4], [6.8, 12.2, 12.5], B)]
+    return c
+
+
 def emit(name, cubes, size=128):
     rng = random.Random(name); atlas = Image.new("RGBA", (size, size)); x = y = row = 0; els = []; cache = {}
     for a, b, paint, *turn in cubes:
@@ -276,9 +307,10 @@ block("treasury", vault(), .68, -1, (["GIG", "WCW", "SSS"], {"G": "minecraft:gol
 block("archive", archive(), .66, -1.5, (["GIG", "WCW", "WCW"], {"G": "minecraft:glass_pane", "I": "minecraft:gold_ingot", "C": "minecraft:book", "W": PLANKS}, "minecraft:book"))
 block("globe", globe(), .7, -1.5, (["GIG", " M ", "WWW"], {"G": "minecraft:gold_nugget", "I": "minecraft:iron_ingot", "M": "minecraft:paper", "W": PLANKS}, "minecraft:paper"))
 block("alarm_bell", bell(), .64, -2.5, (["RRR", "WGW", "S S"], {"R": "minecraft:red_terracotta", "G": "minecraft:gold_ingot", "S": "minecraft:stone", "W": PLANKS}, "minecraft:gold_ingot"))
+block("map_table", map_table(), .66, -.5, (["PRP", "WWW", "W W"], {"P": "minecraft:paper", "R": "minecraft:red_dye", "W": PLANKS}, "minecraft:paper"))
 block("state_flag", pole(), .46, -3.5, (["CCC", "CCC", "S  "], {"C": "#minecraft:wool", "S": "minecraft:stick"}, "#minecraft:wool"), banner())
 craft("state_seal", ["S", "I", "R"], {"S": "minecraft:stick", "I": "minecraft:iron_ingot", "R": "minecraft:red_dye"}, "minecraft:iron_ingot")
-write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "state_flag")]})
+write(RES / "data/minecraft", "tags/block/mineable/axe.json", {"values": [f"{MOD}:{n}" for n in ("state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "map_table", "state_flag")]})
 
 SEAL = ["................", "......oooo......", ".....obbbbo.....", ".....obBbbo.....", "......obbo......", "......obbo......", ".....obBbbo.....", ".....obBbbo.....",
         "....oggggggo....", "...ogyyyyyggo...", "...oGGGGGGGGo...", "..orrRRrrrrrro..", ".orrRrrgrgrrrro.", ".orrrrrgggrrrro.", "..oorrrrrrrroo..", "....oooooooo...."]

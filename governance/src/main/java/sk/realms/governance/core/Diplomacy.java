@@ -93,7 +93,7 @@ public final class Diplomacy {
     public static boolean closed(Realm r, State s, String other) {
         Nation n = r.nation(other);
         State x = state(r, other);
-        return s.embargo.contains(other) || n != null && n.embargo.contains(key(s)) || x != null && x.embargo.contains(key(s));
+        return Warfare.enemies(r, key(s), other) || s.embargo.contains(other) || n != null && n.embargo.contains(key(s)) || x != null && x.embargo.contains(key(s));
     }
 
     // ------------------------------------------------------------------ body
@@ -180,6 +180,9 @@ public final class Diplomacy {
                 news.add(new Realm.News(m.option == 1 ? "state_embargo" : "state_embargo_end", word(r, other), 0, true));
             }
             case LEAGUE -> league(r, s, m, day, news);
+            case WAR -> {
+                if (m.aim != null && Warfare.barred(r, me, other, day) == Realm.Refusal.NONE) Warfare.start(r, me, other, m.aim, day);
+            }
             default -> {
             }
         }
@@ -243,7 +246,7 @@ public final class Diplomacy {
         both(r, t, day, "treaty.refused.", "");
     }
 
-    private static void end(Realm r, Treaty t, long day) {
+    static void end(Realm r, Treaty t, long day) {
         t.status = Treaty.Status.ENDED;
         t.day = day;
         both(r, t, day, "treaty.end.", "state_treaty_end");
@@ -346,14 +349,14 @@ public final class Diplomacy {
     /** O koľko bodov dar zlepší vzťah. */
     public static int favour(long amount) { return (int) Math.min(30, 2 * Math.sqrt(amount / (double) Math.max(1, PriceLevel.live(60)))); }
 
-    private static boolean pay(Realm r, Fiscal.Env e, String from, String to, long amount, String memo) {
+    static boolean pay(Realm r, Fiscal.Env e, String from, String to, long amount, String memo) {
         State s = state(r, to);
         String account = s != null ? s.account() : account(r, e, to);
         return amount > 0 && !account.equals(from) && e.ledger().hasAccount(account) && e.pay(TxType.STATE_TRANSFER, List.of(new Leg(from, account, amount)), memo);
     }
 
     /** Účet cudzieho mesta v Economy; smie ísť do mínusu, lebo sú to peniaze zvonka. */
-    private static String account(Realm r, Fiscal.Env e, String nation) {
+    static String account(Realm r, Fiscal.Env e, String nation) {
         Nation n = r.nation(nation);
         if (n == null) return "";
         e.ledger().openCreditAccount(n.account(), "", "trade." + n.id, e.day());
@@ -397,6 +400,7 @@ public final class Diplomacy {
                 if (n != null) {
                     mood -= duty(r, s, n, false) / 15;
                     initiative(r, s, n, day, rnd);
+                    if (n.landed) Warfare.threaten(r, s, n, day, rnd);
                 }
             }
             League l = league(r, key(s));
@@ -416,7 +420,9 @@ public final class Diplomacy {
         for (Treaty.Kind k : Treaty.Kind.values()) if (active(r, me, other, k) != null) why.merge("treaties", k.ties, Integer::sum);
         if (together(r, me, other)) why.put("league", 10 + 5 * league(r, me).level);
         if (n != null && !free(r, s, n) && s.duty(other) > n.duty) why.put("duty", (n.duty - s.duty(other)) / 2);
-        if (closed(r, s, other)) why.put("embargo", -40);
+        if (Warfare.enemies(r, me, other)) why.put("war", -60);
+        else if (closed(r, s, other)) why.put("embargo", -40);
+        if (Atlas.touch(r, me, other)) why.put("border", -4);
         if (rel.favour > 0) why.put("favour", rel.favour);
         if (rel.grudge > 0) why.put("grudge", -Math.min(60, rel.grudge));
         if (s.scandal > 5) why.put("scandal", -Math.min(10, s.scandal / 3));

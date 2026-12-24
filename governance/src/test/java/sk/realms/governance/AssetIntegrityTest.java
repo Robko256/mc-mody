@@ -16,16 +16,20 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import sk.realms.governance.core.Choice;
+import sk.realms.governance.core.Corps;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Model;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Province;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.Seating;
 import sk.realms.governance.core.Suffrage;
+import sk.realms.governance.core.Terrain;
+import sk.realms.governance.core.War;
 import sk.realms.governance.net.GovNetwork;
 
 /** Kontrola aktív: SK = EN, každý použitý kľúč má text, bloky majú model, textúru, recept a korisť. */
@@ -77,6 +81,13 @@ class AssetIntegrityTest {
         for (String k : new String[]{"loyalty", "power", "regime", "economy", "tradition", "council", "skill", "honesty", "view"}) used.add(G + "reason." + k);
         for (String k : new String[]{"founded", "judge", "chancellor", "flag", "court", "council", "rejected", "amended.forced"}) used.add(G + "record." + k);
         for (String k : new String[]{"skill", "honesty", "loyalty", "order", "market_view"}) used.add(G + "trait." + k);
+        for (War.Aim v : War.Aim.values()) for (String p : new String[]{"aim.%s", "aim.%s.text"}) used.add(G + p.formatted(name(v)));
+        for (War.Peace v : War.Peace.values()) for (String p : new String[]{"peace.%s", "peace.%s.text", "peace.in.%s", "record.peace.%s", "record.peace.offer.%s", "record.peace.offered.%s"}) used.add(G + p.formatted(name(v)));
+        for (Corps.Kind v : Corps.Kind.values()) for (String p : new String[]{"corps.%s", "corps.%s.text"}) used.add(G + p.formatted(name(v)));
+        for (Terrain v : Terrain.values()) used.add(G + "ground." + name(v));
+        for (Province.Rule v : Province.Rule.values()) for (String p : new String[]{"rule.%s", "record.province.%s"}) used.add(G + p.formatted(name(v)));
+        for (String k : new String[]{"war", "peace", "threat", "offer", "province", "secede"}) used.add(G + "notice." + k);
+        for (String k : new String[]{"claim", "province", "province.governor", "secede", "recruit", "disband", "unpaid", "war", "war.threat", "war.calm", "battle.won", "battle.lost", "tribute.in", "tribute.out", "peace.refused"}) used.add(G + "record." + k);
         for (String k : used) assertTrue(sk.has(k), "Chýba text " + k);
     }
 
@@ -86,7 +97,7 @@ class AssetIntegrityTest {
 
     @Test
     void blocksAreComplete() throws IOException {
-        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "state_flag"}) {
+        for (String b : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "map_table", "state_flag"}) {
             for (Path p : new Path[]{ASSETS.resolve("blockstates/" + b + ".json"), ASSETS.resolve("textures/block/" + b + ".png"), ASSETS.resolve("items/" + b + ".json"),
                     ASSETS.resolve("models/item/" + b + ".json"), DATA.resolve("loot_table/blocks/" + b + ".json"), DATA.resolve("recipe/" + b + ".json")}) assertTrue(Files.isRegularFile(p), p.toString());
             for (var el : json(ASSETS.resolve("models/block/" + b + ".json")).getAsJsonArray("elements")) {

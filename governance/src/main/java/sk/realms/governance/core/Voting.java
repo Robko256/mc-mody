@@ -61,6 +61,11 @@ public final class Voting {
         } else if (m.kind == Motion.Kind.EMBARGO) {
             int hard = (v.order - v.market) / 3 + (45 - m.ties);
             out.put("relation", m.option == 1 ? hard - 10 : 10 - hard);
+        } else if (m.kind == Motion.Kind.WAR) {
+            // Vojnu chcú ľudia pevnej ruky a len proti krajine, s ktorou sú vzťahy zlé.
+            out.put("order", (v.order - 60) / 2);
+            out.put("relation", (35 - m.ties) / 2);
+            out.put("mood", (s.mood - 55) / 4);
         } else if (m.kind == Motion.Kind.CONFIDENCE) {
             out.put("government", s.coalition.contains(v.party) ? -22 : 16);
             out.put("mood", (50 - s.mood) / 2);

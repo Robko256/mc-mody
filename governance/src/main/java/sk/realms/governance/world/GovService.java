@@ -35,6 +35,7 @@ import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Agency;
 import sk.realms.governance.core.Agents;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Corps;
 import sk.realms.governance.core.Crisis;
 import sk.realms.governance.core.Deal;
 import sk.realms.governance.core.Diplomacy;
@@ -50,6 +51,7 @@ import sk.realms.governance.core.Person;
 import sk.realms.governance.core.Plot;
 import sk.realms.governance.core.Politics;
 import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Province;
 import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
 import sk.realms.governance.core.Spend;
@@ -59,6 +61,7 @@ import sk.realms.governance.core.Tax;
 import sk.realms.governance.core.Treaty;
 import sk.realms.governance.core.Unrest;
 import sk.realms.governance.core.Voting;
+import sk.realms.governance.core.War;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
 import sk.realms.governance.menu.Window;
@@ -81,6 +84,7 @@ public final class GovService {
 
     public static void reset() {
         LAST.clear();
+        Garrison.reset();
         wired = null;
     }
 
@@ -97,6 +101,7 @@ public final class GovService {
             wired = server;
         }
         advance(server, day(server));
+        Garrison.tick(server, realm(server));
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             border(sp);
             if (sp.containerMenu instanceof GovMenu m) m.refresh(sp);
@@ -154,8 +159,10 @@ public final class GovService {
             @Override
             public String account() { return city() == null ? "" : city().account(); }
         });
-        // Štrajk v najstaršom štáte zníži výrobu mestských firiem.
-        NpcService.city(server).setWorkStop(() -> realm(server).states.isEmpty() ? 0 : 100 * Unrest.stopped(realm(server).states.getFirst()));
+        realm(server).terrain = (x, z) -> StateMap.terrain(server.overworld(), x, z);
+        realm(server).prepare();
+        // Štrajk alebo obsadená zem v najstaršom štáte zníži výrobu mestských firiem.
+        NpcService.city(server).setWorkStop(() -> realm(server).states.isEmpty() ? 0 : 100 * Math.min(90, Unrest.stopped(realm(server).states.getFirst()) + realm(server).states.getFirst().ruin));
         BusinessBan.setSource((srv, player) -> realm(srv).states.stream().anyMatch(s -> s.citizens.containsKey(player) && s.citizens.get(player).businessBan > 0));
     }
 
@@ -254,7 +261,7 @@ public final class GovService {
             sp.sendOverlayMessage(Component.translatable(place == Place.DESK ? "realms_governance.open.outside" : "realms_governance.open.no_state"));
             return;
         }
-        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : place == Place.BELL ? Window.UNREST : Window.STATE);
+        GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : place == Place.BELL ? Window.UNREST : place == Place.MAP ? Window.MAP : Window.STATE);
     }
 
     public static void openSeal(ServerPlayer sp) {
@@ -301,6 +308,7 @@ public final class GovService {
         if (realm(server).states.getFirst() == s) v.hoard = Fiscal.hoard(env(server, s), s);
         shadow(v, s, sp);
         if (menu.window() == Window.UNREST) unrest(v, s, sp);
+        if (menu.window() == Window.MAP) v.chart = StateMap.view(server, realm(server), s, s.isHead(sp.getUUID()) || s.isCitizen(sp.getUUID()));
         v.league = Diplomacy.league(realm(server), Diplomacy.key(s));
         if (menu.window() == Window.WORLD) StateProperty.view(v, realm(server), s, sp);
         else for (String other : Diplomacy.others(realm(server), s)) {
@@ -519,10 +527,28 @@ public final class GovService {
             case FEAST -> realm.feast(s, who, r.number(), env(server, s));
             case WED -> realm.wed(s, who, r.number(), day);
             case HAND_OVER -> realm.handOver(s, who, day);
+            case CLAIM -> StateMap.at(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.claim(s, who, StateMap.at(r.text())[0], StateMap.at(r.text())[1], env(server, s));
+            case PROVINCE -> {
+                String[] t = r.text().split(",", 3);
+                int[] at = t.length != 3 ? null : StateMap.at(t[0] + "," + t[1]);
+                yield at == null ? Realm.Refusal.NOT_FOUND : realm.province(s, who, t[2], at[0], at[1], day);
+            }
+            case ASSIGN -> StateMap.at(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.assign(s, who, r.number(), StateMap.at(r.text())[0], StateMap.at(r.text())[1]);
+            case RULE -> r.number() < 0 || r.number() % 10 >= Province.Rule.values().length ? Realm.Refusal.NOT_FOUND : realm.rule(s, who, r.number() / 10, Province.Rule.values()[r.number() % 10], day);
+            case GOVERNOR -> realm.governor(s, who, r.number(), day);
+            case RECRUIT -> {
+                Corps.Kind kind = java.util.Arrays.stream(Corps.Kind.values()).filter(x -> x.name().equals(r.text())).findFirst().orElse(null);
+                yield kind == null ? Realm.Refusal.NOT_FOUND : realm.recruit(s, who, kind, r.number(), env(server, s));
+            }
+            case MARCH -> StateMap.at(r.text()) == null ? Realm.Refusal.NOT_FOUND : realm.march(s, who, r.number(), StateMap.at(r.text())[0], StateMap.at(r.text())[1]);
+            case DISBAND -> realm.disband(s, who, r.number(), day);
+            case WAR -> r.number() < 0 || r.number() >= War.Aim.values().length ? Realm.Refusal.NOT_FOUND : realm.war(s, who, r.text(), War.Aim.values()[r.number()], day);
+            case PEACE -> r.number() < 0 || r.number() % 10 >= War.Peace.values().length ? Realm.Refusal.NOT_FOUND : realm.peace(s, who, r.number() / 10, War.Peace.values()[r.number() % 10], env(server, s));
+            case ANSWER_PEACE -> realm.answerPeace(s, who, r.number(), r.text().equals("yes"), env(server, s));
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         };
         boolean waits = switch (action) {
-            case AMEND, CHANCELLOR, JUDGE, LAW, TAX, BUDGET, TREATY, DUTY, EMBARGO, LEAGUE -> out == Realm.Refusal.NONE && s.motions.getLast().status == Motion.Status.OPEN;
+            case AMEND, CHANCELLOR, JUDGE, LAW, TAX, BUDGET, TREATY, DUTY, EMBARGO, LEAGUE, WAR -> out == Realm.Refusal.NONE && s.motions.getLast().status == Motion.Status.OPEN;
             default -> false;
         };
         tell(menu, out, waits ? "proposed" : action.name().toLowerCase(java.util.Locale.ROOT));

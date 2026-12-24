@@ -20,6 +20,9 @@ public final class Nation {
     public long rulerUntil;
     /** Krajiny, ktorým zavrel hranicu. */
     public Set<String> embargo = new HashSet<>();
+    /** Hlavné mesto na mape (sektor); platí, keď je krajina na mape. */
+    public boolean landed;
+    public int x, z;
 
     public String account() { return "trade:" + id; }
 
