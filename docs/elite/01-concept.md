@@ -394,3 +394,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Rozhranie poskytuje prehľad zásob hmyzu, aktívnych spojení a agentov, stvorených bytostí, emócií, astrálnej projekcie, katalógu schopností a vivária; ilustračné údaje z návrhu nie sú kanonické NPC ani potvrdenou kapacitou palice.
 - Vyhľadávanie NPC kombinuje meno, lokalitu, povolanie a mapu emocionálnych signálov s filtrami politického postavenia, majetku, emócií a spoločenského vplyvu, využívajúc údaje príslušných REALMS modulov.
 - Prehľad vzdialených NPC má pracovať s evidovanými stavmi bez povinného načítania všetkých chunkov. Súkromný prístup a reálne oprávnenia sa kontrolujú na serveri.
+
+
+### 12.47 Sídlo – duálne sídlo zakladateľa (schválené C)
+- Zakladateľ má fyzickú luxusnú rezidenciu v Overworlde kompatibilnú s civilnou identitou finančného magnáta a tajný vstup do vlastnej súkromnej dimenzie.
+- Súkromný priestor má byť skutočným centrom jeho magickej moci; navrhované funkčné priestory zahŕňajú vivárium, centrum mentálnej siete, trezor životných kotiev, priestory Esencie, súkromnú komnatu na kontakt so Supreme, obytné krídlo, záhrady a potenciálnu sieň Elity.
+- Rozmiestnenie miestností, prístup hostí a členov Elity, fyzické hranice dimenzie a spôsob získania sídla sa ešte určia. Supreme ostáva tajomstvom zakladateľa. Návrh miestností sa nepovažuje za potvrdený detail každej z nich.
