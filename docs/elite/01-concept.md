@@ -314,3 +314,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ je najvyššou autoritou nad každou vlastnou vytvorenou bytosťou a môže právo jej ovládania udeliť alebo odobrať inej osobe bez ohľadu na vlastníctvo životnej kotvy.
 - Samotné držanie alebo získanie kotvy automaticky neudeľuje kontrolu a neodoberá zakladateľovi jeho autoritu.
 - Zničenie kotvy naďalej spôsobuje zánik bytosti podľa 12.32. Rozsah delegovaných práv a osobnosť bytostí budú rozhodnuté osobitne.
+
+
+### 12.34 Esencia – individuálna konfigurácia osobnosti (schválené C)
+- Pri stvorení zakladateľ individuálne určuje inteligenciu, emócie, mieru samostatnosti a poslušnosti bytosti.
+- Rozsah siaha od jednoduchých vykonávateľov úloh po komplexné NPC s vlastnými cieľmi, vzťahmi, ambíciami a civilným životom.
+- Všetko musí byť realizované naprogramovanými pravidlami a dátovými modelmi NPC, bez generatívnej AI. Inteligencia znamená dostupné rozhodovacie mechanizmy, nie skutočné vedomie.
+- Zakladateľovi zostáva nadradená autorita. Možnosť neskoršej úpravy osobnostných parametrov bude rozhodnutá samostatne.
