@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /** Nastavenia servera. Čísla sú návrh na testovanie, nie schválený balans (docs/governance/04). */
 public final class GovernanceConfig {
     public static final ModConfigSpec SPEC;
-    private static final ModConfigSpec.IntValue RADIUS, FOUNDING, PER_HOUSEHOLD;
+    private static final ModConfigSpec.IntValue RADIUS, FOUNDING, PER_HOUSEHOLD, SOLDIERS;
     private static final ModConfigSpec.BooleanValue IMPERATOR;
 
     static {
@@ -15,6 +15,7 @@ public final class GovernanceConfig {
         FOUNDING = b.comment("Zakladný vklad v €. Prejde z účtu zakladateľa do pokladnice štátu, nestratí sa.").defineInRange("founding_deposit", 1_000, 0, 10_000_000);
         PER_HOUSEHOLD = b.comment("Koľko obyvateľov sa ráta na jednu domácnosť mesta z Economy, kým obyvateľov nedodá Civilization.").defineInRange("people_per_household", 3, 1, 10);
         IMPERATOR = b.comment("Smie zakladateľ štátu zapnúť Political Imperator (cheaty)? Na serveri s viacerými hráčmi ich správca môže zakázať.").define("political_imperator", true);
+        SOLDIERS = b.comment("Koľko postáv vojakov smie naraz stáť pri hráčoch. 0 = vojsko je len na mape.").defineInRange("soldiers", 40, 0, 120);
         b.pop();
         SPEC = b.build();
     }
@@ -28,5 +29,6 @@ public final class GovernanceConfig {
 
     public static int radius() { return get(RADIUS); }
     public static int foundingDeposit() { return get(FOUNDING); }
+    public static int soldiers() { return get(SOLDIERS); }
     public static int peoplePerHousehold() { return get(PER_HOUSEHOLD); }
 }

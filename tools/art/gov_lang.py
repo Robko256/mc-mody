@@ -524,6 +524,8 @@ put("army.", {"men": ("Vojakov", "Soldiers"), "of": ("%s z %s", "%s of %s"), "up
     "goal": ("V cieli", "Arrives"), "order": ("Rozkaz", "Orders"), "stands": ("stráži miesto", "hold ground"), "disband": ("Rozpustiť oddiel", "Disband"), "amount": ("Koľko mužov", "How many men"), "gear": ("výzbroj %s", "gear %s"), "wage": ("žold %s za deň", "pay %s a day"),
     "click": ("Klikni na mapu a oddiel tam pôjde. Obsadená zem má pásy.", "Click the map and the unit will march there. Occupied land is striped."), "home": ("Noví vojaci čakajú v hlavnom meste. Doma sa cvičia každý deň.", "New soldiers wait in the capital. At home they train every day."),
     "closed": ("Vojsku velí hlava štátu a kancelár.", "The head of state and the chancellor command the army.")})
+put("soldier", {"": ("%s, %s", "%s, %s"), ".engine": ("Katapult", "Catapult")})
+T["entity.realms_governance.soldier"] = ("Vojak", "Soldier")
 put("corps.", {"militia": ("Domobrana", "Militia"), "infantry": ("Pechota", "Infantry"), "cavalry": ("Jazda", "Cavalry"), "siege": ("Obliehanie", "Siege"), "militia.text": ("Lacná, ale slabá.", "Cheap but weak."), "infantry.text": ("Základ každého vojska.", "The core of any army."),
     "cavalry.text": ("Rýchla a silná v poli.", "Fast and strong in the field."), "siege.text": ("Láme hradby miest.", "Breaks city walls.")})
 put("war.", {"now": ("vojna", "at war"), "threat": ("hrozí vojnou %s", "threatens war %s"), "truce": ("prímerie, %s", "truce, %s"), "none": ("mier", "peace"), "unknown": ("nevieme", "unknown"), "men": ("%s vojakov", "%s soldiers"), "ours": ("Naše vojsko", "Our army"), "with": ("Vojna, %s", "War, %s"),

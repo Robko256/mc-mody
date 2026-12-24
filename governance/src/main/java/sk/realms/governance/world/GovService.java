@@ -84,6 +84,7 @@ public final class GovService {
 
     public static void reset() {
         LAST.clear();
+        Garrison.reset();
         wired = null;
     }
 
@@ -100,6 +101,7 @@ public final class GovService {
             wired = server;
         }
         advance(server, day(server));
+        Garrison.tick(server, realm(server));
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
             border(sp);
             if (sp.containerMenu instanceof GovMenu m) m.refresh(sp);

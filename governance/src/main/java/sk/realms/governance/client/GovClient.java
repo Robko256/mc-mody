@@ -22,6 +22,8 @@ public final class GovClient {
             e.register(GovContent.MAP.get(), AtlasScreen::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(GovContent.FLAG_BE.get(), FlagRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(GovContent.SOLDIER.get(), SoldierRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, e -> e.registerLayerDefinition(SoldierRenderer.LAYER, SoldierModel::layer));
         ReviewCapture.initIfEnabled();
     }
 }

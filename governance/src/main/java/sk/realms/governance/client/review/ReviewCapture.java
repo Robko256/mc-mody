@@ -73,7 +73,9 @@ import sk.realms.governance.core.State;
 import sk.realms.governance.core.Tax;
 import sk.realms.governance.core.Terrain;
 import sk.realms.governance.core.War;
+import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovService;
+import sk.realms.governance.world.SoldierEntity;
 
 /**
  * Automatické snímky z reálneho klienta pre vizuálny náhľad míľnika (len vývoj, vlastnosť {@code realms.review.governance}).
@@ -143,6 +145,18 @@ public final class ReviewCapture {
         client("skryť HUD", mc -> mc.options.hideGui = true);
         hall();
         founding();
+        if (scene().equals("vojaci")) {
+            server(srv -> {
+                Realm r = GovService.realm(srv);
+                War w = new War();
+                w.attackers.add(Diplomacy.key(r.states.getFirst()));
+                w.defenders.add("port");
+                r.wars.add(w);
+            });
+            soldiers();
+            finish();
+            return;
+        }
         state();
         politics();
         finance();
@@ -150,6 +164,7 @@ public final class ReviewCapture {
         abroad();
         unrest();
         atlas();
+        soldiers();
         world();
         finish();
     }
@@ -755,6 +770,60 @@ public final class ReviewCapture {
         open(DESK);
         guiShot("stat_mapa", "Prehľad štátu so siedmimi oknami");
         close();
+    }
+
+    /** Samostatná scéna z tools/review/capture.sh; prázdna = všetky snímky. */
+    private static String scene() {
+        try {
+            return java.nio.file.Files.readString(java.nio.file.Path.of("review-scene.txt")).strip();
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    /** Oddiel v rade na tráve pred sieňou; bez umelej inteligencie, aby snímka bola vždy rovnaká. */
+    private void rank(String owner, Corps.Kind kind, int men, int x, int z, int cols, int gap, float facing, boolean still) {
+        server(srv -> {
+            Realm r = GovService.realm(srv);
+            String who = owner.isEmpty() ? Diplomacy.key(r.states.getFirst()) : owner;
+            Corps c = corps(kind, men, 0, 0);
+            for (int i = 0; i < men; i++) {
+                var s = Garrison.spawn(srv.overworld(), r, who, c, i, new BlockPos(X + x + i % cols * gap, Y + 1, Z + z + i / cols * gap * (facing == 0 ? -1 : 1)), facing);
+                if (s != null) s.setNoAi(still);
+            }
+        });
+    }
+
+    private void soldiers() {
+        command("gamemode spectator @a", "tp @a " + at(0, 4, 40) + " 0 0", "fill " + at(-16, 0, 26) + " " + at(16, 0, 56) + " grass_block");
+        waitTicks(40);
+        rank("", Corps.Kind.MILITIA, 1, -5, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.INFANTRY, 1, -2, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.CAVALRY, 1, 1, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.SIEGE, 2, 5, 30, 2, 3, 0, true);
+        look(new Vec3(X + 1.5, Y + 2.6, Z + 36), new Vec3(X + 1.5, Y + 2, Z + 30));
+        waitTicks(40);
+        shot("svet/vojaci", "Domobrana, pechota, jazda a katapult s obsluhou", "world", null, null);
+        look(new Vec3(X + 3, Y + 2.9, Z + 33.4), new Vec3(X + .5, Y + 2.2, Z + 30.4));
+        waitTicks(25);
+        shot("svet/jazdec", "Jazdec a pešiak zblízka vo farbe štátu", "world", null, null);
+        command("kill @e[type=realms_governance:soldier]");
+        waitTicks(30);
+        rank("", Corps.Kind.INFANTRY, 12, -6, 34, 6, 2, 0, true);
+        rank("", Corps.Kind.CAVALRY, 4, 8, 34, 2, 3, 0, true);
+        rank("", Corps.Kind.SIEGE, 3, -13, 33, 3, 3, 0, true);
+        rank("port", Corps.Kind.INFANTRY, 10, -5, 46, 5, 2, 180, true);
+        rank("port", Corps.Kind.CAVALRY, 4, 7, 46, 2, 3, 180, true);
+        look(new Vec3(X - 12, Y + 5, Z + 42), new Vec3(X + 2, Y + 1.4, Z + 39.5));
+        waitTicks(40);
+        shot("svet/armady", "Naše vojsko proti vojsku susednej krajiny", "world", null, null);
+        server(srv -> srv.overworld().getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(new BlockPos(X, Y, Z + 40)).inflate(40)).forEach(s -> s.setNoAi(false)));
+        waitTicks(70);
+        look(new Vec3(X - 7, Y + 4, Z + 44), new Vec3(X + 1, Y + 1.3, Z + 39.5));
+        waitTicks(12);
+        shot("svet/bitka", "Bitka na hranici", "world", null, null);
+        command("kill @e[type=realms_governance:soldier]", "kill @e[type=item]");
+        waitTicks(30);
     }
 
     private static Corps corps(Corps.Kind kind, int men, int x, int z) {

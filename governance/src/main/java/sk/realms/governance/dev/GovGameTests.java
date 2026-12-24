@@ -64,8 +64,10 @@ import sk.realms.governance.menu.Window;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.net.GovNetwork.Action;
 import sk.realms.governance.net.GovView;
+import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovSavedData;
 import sk.realms.governance.world.GovService;
+import sk.realms.governance.world.SoldierEntity;
 
 /**
  * GameTesty Governance. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
@@ -95,6 +97,7 @@ public final class GovGameTests {
         TESTS.register("gov_power_cheats", () -> GovGameTests::powerCheats);
         TESTS.register("gov_map_war", () -> GovGameTests::mapWar);
         TESTS.register("gov_map_cheats", () -> GovGameTests::mapCheats);
+        TESTS.register("gov_soldiers", () -> GovGameTests::soldiers);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -612,6 +615,43 @@ public final class GovGameTests {
         helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && realm.land.size() == land && realm.wars.size() == wars && s.provinces.isEmpty() && Warfare.men(realm, Diplomacy.key(s)) == 0, "Zlé číslo zmenilo mapu");
         cleanup(helper, s);
         helper.succeed();
+    }
+
+    /** Vojak je len obraz muža z oddielu: neukladá sa, nič nepustí, jeho smrť uberie jedného muža a nepriatelia sa bijú. */
+    static void soldiers(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        Realm realm = GovService.realm(server);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        String a = "test_a", b = "test_b";
+        Corps ours = new Corps(), theirs = new Corps();
+        ours.id = 70_001;
+        theirs.id = 70_002;
+        ours.kind = Corps.Kind.CAVALRY;
+        ours.men = theirs.men = 30;
+        // Oddiely stoja ďaleko, aby ich správca postáv pri hráčoch neukázal sám.
+        ours.x = ours.toX = theirs.x = theirs.toX = 400_000;
+        realm.armies.put(a, new java.util.ArrayList<>(java.util.List.of(ours)));
+        realm.armies.put(b, new java.util.ArrayList<>(java.util.List.of(theirs)));
+        War w = new War();
+        w.id = 70_000;
+        w.attackers.add(a);
+        w.defenders.add(b);
+        realm.wars.add(w);
+        SoldierEntity one = Garrison.spawn(helper.getLevel(), realm, a, ours, 0, helper.absolutePos(new BlockPos(0, 1, 1)), 0);
+        SoldierEntity two = Garrison.spawn(helper.getLevel(), realm, b, theirs, 0, helper.absolutePos(new BlockPos(2, 1, 1)), 0);
+        helper.assertTrue(one != null && two != null && !one.getType().canSerialize() && one.kind() == Corps.Kind.CAVALRY, "Vojak nevznikol alebo sa ukladá");
+        helper.assertTrue(Garrison.figures(ours, 0) == 10 && Garrison.figures(ours, 4) == 6 && Garrison.figures(ours, 50) == 0, "Počet postáv nesedí");
+        helper.assertTrue(!one.isAlliedTo(two) && one.canAttack(two), "Nepriatelia sa nemôžu biť");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(one.isDeadOrDying() || two.isDeadOrDying(), "Boj ešte trvá");
+            helper.assertTrue(ours.men + theirs.men == 59, "Padlý vojak nechýba oddielu: " + ours.men + " " + theirs.men);
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, one.getBoundingBox().inflate(3), i -> i.getItem().is(net.minecraft.world.item.Items.IRON_SPEAR) || i.getItem().is(net.minecraft.world.item.Items.STONE_SPEAR)).isEmpty(), "Vojak pustil zbraň");
+            one.discard();
+            two.discard();
+            realm.wars.remove(w);
+            realm.armies.remove(a);
+            realm.armies.remove(b);
+        });
     }
 
     static void saveReload(GameTestHelper helper) {
