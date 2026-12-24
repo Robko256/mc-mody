@@ -333,3 +333,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Bytosť zaniká zničením životnej kotvy alebo rozhodnutím zakladateľa, ktorý dokáže stiahnuť jej esenciu na diaľku bez fyzického prístupu ku kotve.
 - Pri stvorení alebo počas existencie možno nastaviť podmienku automatického zániku, napríklad splnenie úlohy alebo uplynutie stanovenej doby.
 - Podmienky sú realizované deterministickými hernými udalosťami a časovačmi. Dôsledky pre fyzickú kotvu, prepojený hmyz a historické záznamy budú spresnené samostatne.
+
+
+### 12.37 Esencia – obmedzená úprava vytvorených bytostí (smer schválený)
+- Používateľ sa priklonil k možnosti C (úprava existujúcej bytosti), avšak výslovne požaduje jej obmedzenie, aby nebolo možné bezvýhradne prepisovať všetko.
+- Odporúčaný návrh: základný druh, telesná šablóna a životná kotva sú nemenné; zásadná zmena vyžaduje zánik pôvodnej bytosti a vytvorenie novej. Osobnostné parametre, schopnosti v rámci existujúcej šablóny a vzhľadové detaily je možné meniť pri priamom kontakte zakladateľa s kotvou. Toto konkrétne rozdelenie je návrh na potvrdenie, nie definitívne schválené pravidlo.
+- Bežné schopnosti Autority (rozkazy, emócie, mentálna komunikácia) ostávajú odlišné od trvalej úpravy Esencie.
