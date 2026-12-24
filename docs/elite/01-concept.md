@@ -278,3 +278,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Astrálna projekcia je nezraniteľná a protivníci ju nemôžu násilne rozptýliť ani vypudiť.
 - Útoky proti projekcii nepoškodzujú skutočné telo zakladateľa. Pravidlo sa vzťahuje na nehmotný aj čiastočne manifestovaný režim.
 - Projekcia tým nezískava celý bojový arzenál; zachovávajú sa hranice schválené v 12.26. Bezpečnosť a stav skutočného tela počas projekcie ostávajú otvorené.
+
+
+### 12.28 Autorita – fyzické telo počas astrálnej projekcie (schválené C)
+- Zakladateľ si vyberá medzi plným sústredením na astrálnu projekciu a jej súbežným používaním počas bežného civilného alebo transformovaného života.
+- Pri súbežnom režime môže pokračovať v bežných činnostiach a súčasne udržiavať mentálnu komunikáciu. Pri sústredenom režime prepína pozornosť na astrálnu perspektívu.
+- Astrálna projekcia sama osebe nemení zraniteľnosť skutočného tela. Spôsob ovládania kamery, notifikácií a vzdialených oblastí musí rešpektovať výkon servera.
