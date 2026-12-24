@@ -149,3 +149,9 @@ Rešpektovať aktuálny projekt: Minecraft 26.1.2, NeoForge, Java 25; verziu nem
 11. Vzťah Elite, Supreme a Magic k budúcemu Religion a World; nerobiť náboženské rozhodnutia za zakladateľa.
 
 **Pre Claude Code:** prečítaj tento dokument ako koncepčný podklad, najnovšie pevné rozhodnutia sú nadradené starším pracovným návrhom. Vyhodnoť realizovateľnosť v existujúcom REALMS. Nevymýšľaj schválenie neuzavretých mechaník, neimplementuj celý modul naraz a nezasahuj do súbežnej práce Economy, Civilization ani Governance. Ďalšie kroky schvaľuje zakladateľ. Tento zápis neznamená, že je Elite už naprogramovaná alebo otestovaná.
+
+
+## 12. Schválené detailné rozhodnutia zakladateľa
+
+### 12.1 Autorita – globálne vnímanie emócií (24. 12. 2026)
+**Schválené: C.** Zakladateľ má prístup k emocionálnemu stavu všetkých simulovaných NPC vo všetkých aktuálnych a budúcich dimenziách, bez ohľadu na ich vzdialenosť a načítanie chunkov. Môže ich vyhľadávať a filtrovať a kontaktovať vybraný cieľ na diaľku. Vnímanie má byť dostupné aj bez transformácie. Lokálne vnímanie a vzdialený prehľad sa dopĺňajú. Používať existujúce autoritatívne dátové záznamy NPC; nevynucovať načítanie chunkov, nevymýšľať neexistujúce emócie alebo údaje, rešpektovať stav abstraktnej simulácie. Detail rozhrania, kategórie filtrov, spôsob mentálneho kontaktu a rozsah manipulácie s emóciami ešte navrhnúť a schváliť.
