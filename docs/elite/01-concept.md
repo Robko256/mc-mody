@@ -381,3 +381,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľov originálny reprezentatívny magický predmet je palica s vnútorným zásobníkom živých môr a motýľov. Umožňuje prenášať viac jedincov naraz a používať ich mimo domovského chovu.
 - Predbežný návrh kapacity je 64 môr a 64 motýľov, zatiaľ však nebola výslovne potvrdená.
 - Presný vizuál, súbeh použitia v civilnej a transformovanej podobe, dopĺňanie zásob a dôsledky straty palice budú dopracované. Palica je nosičom hmyzu, nie zdrojom zakladateľových schopností.
+
+
+### 12.45 Chov – dostupnosť palice a dopĺňanie zásob (schválené 1C, 2B, 3C)
+- Zakladateľ môže palicu kedykoľvek privolať alebo skryť, vrátane použitia v civilnej podobe. Pri strate ju môže privolať späť bez ohľadu na vzdialenosť.
+- Pri vstupe zakladateľa do vlastného vivária sa zásoba v palici automaticky doplní z reálne dostupných dospelých jedincov chovu, do podporovanej kapacity. Nemá tým dochádzať k vytváraniu hmyzu z ničoho ani duplikácii jedincov.
+- Tým sa odstraňuje ručné odchytávanie pri každom doplnení, nie potreba osobne udržiavať a rozmnožovať chov. Kapacita palice zostáva predbežne navrhnutá, nie výslovne potvrdená.
