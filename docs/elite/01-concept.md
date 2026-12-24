@@ -266,3 +266,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ sám vyberá jednotlivcov alebo skupiny, ktorým sa astrálna projekcia zjaví; môže ju použiť aj bez existujúceho ovládacieho spojenia.
 - Nevybrané osoby projekciu nevidia ani nevnímajú. Samotné zjavenie nezakladá ovládacie spojenie ani neudeľuje schopnosti; na to platia samostatné schválené pravidlá.
 - Potenciálne využitie: vzdialené súkromné stretnutia Elity. Podrobnosti interakcie s fyzickým svetom zostávajú otvorené.
+
+
+### 12.26 Autorita – režimy astrálnej manifestácie (schválené A + B)
+- Zakladateľ môže využívať nehmotnú projekciu na pohyb, pozorovanie a komunikáciu, bez fyzickej interakcie.
+- Môže tiež čiastočne manifestovať projekciu: dotýkať sa vybraných postáv a manipulovať s drobnými predmetmi.
+- Úplná manifestácia s celým arzenálom nadprirodzených schopností prostredníctvom projekcie nebola vybraná. Konkrétne hranice fyzického zásahu a pravidlá prepínania režimov ostávajú na dopracovanie.
