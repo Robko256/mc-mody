@@ -254,3 +254,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 ### 12.23 Autorita – miera samostatnosti agenta (schválené C)
 - Zakladateľ individuálne určuje mieru samostatnosti každého ovládaného NPC, od autonómneho plnenia úloh až po absolútnu poslušnosť.
 - Používateľ výslovne žiada ďalej rozpracovať samotný spôsob mentálnej komunikácie inšpirovaný seriálom. Komunikačné rozhranie z 12.22 preto nie je finálnou špecifikáciou používateľského zážitku.
+
+
+### 12.24 Autorita – vizuál mentálnej projekcie
+- Zakladateľ chce osobitnú mentálnu podobu s nastaviteľnou farbou; preferovaná farba je fialová.
+- Vizuál má evokovať elegantnú, tajomnú a neidentifikovateľnú astrálnu siluetu (Chrysalis ako estetická referencia, nie reprodukcia jej konkrétneho dizajnu). Originálna silueta, maskovanie a efekty sa navrhnú pre REALMS.
+- Mentálna podoba má byť oddelená od civilnej identity a bežnej transformácie. Voľba prostredia A/B/C a podrobnosti úprav podoby ostávajú otvorené.
