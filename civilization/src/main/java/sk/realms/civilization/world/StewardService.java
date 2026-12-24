@@ -46,7 +46,7 @@ public final class StewardService {
     /** Od koľkých obyvateľov má budova zmysel, v poradí dôležitosti. */
     private static final Map<Kind, Integer> WANTED = new EnumMap<>(Map.ofEntries(Map.entry(Kind.BUILDER, 2), Map.entry(Kind.WAREHOUSE, 2), Map.entry(Kind.FARM, 4), Map.entry(Kind.FORESTER, 4),
             Map.entry(Kind.KITCHEN, 8), Map.entry(Kind.SAWMILL, 10), Map.entry(Kind.MASONRY, 10), Map.entry(Kind.MINE, 12), Map.entry(Kind.SMITHY, 14), Map.entry(Kind.INFIRMARY, 15), Map.entry(Kind.SCHOOL, 15),
-            Map.entry(Kind.BAKERY, 16), Map.entry(Kind.TAVERN, 16), Map.entry(Kind.GUARDHOUSE, 20), Map.entry(Kind.MARKET, 20), Map.entry(Kind.BREWERY, 24), Map.entry(Kind.CEMETERY, 25), Map.entry(Kind.TREASURY, 30)));
+            Map.entry(Kind.BAKERY, 16), Map.entry(Kind.TAVERN, 16), Map.entry(Kind.GUARDHOUSE, 20), Map.entry(Kind.MARKET, 20), Map.entry(Kind.BREWERY, 24), Map.entry(Kind.CEMETERY, 25), Map.entry(Kind.TREASURY, 30), Map.entry(Kind.CHURCH, 35), Map.entry(Kind.OFFICE, 40), Map.entry(Kind.ACADEMY, 50)));
 
     private StewardService() {
     }

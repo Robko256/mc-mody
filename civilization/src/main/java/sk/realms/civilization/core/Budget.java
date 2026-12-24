@@ -22,7 +22,7 @@ public final class Budget {
     /** Riadok rozpočtu. {@code income} = pre osadu príjem. */
     public enum Flow {
         SALES(true), RENT(true), FOOD(true), TAVERN(true), HOMES(true), PARCELS(true), ESTATE(true), DEPOSIT(true), HOUSE(true), LAB(true), SUBSIDY(true),
-        WAGES(false), SUPPORT(false), CONTRACTS(false), PURCHASES(false), BUYBACK(false), WITHDRAWAL(false), HOUSE_COSTS(false), LAB_COSTS(false), GRANTS(false);
+        WAGES(false), SUPPORT(false), CONTRACTS(false), PURCHASES(false), BUYBACK(false), WITHDRAWAL(false), HOUSE_COSTS(false), LAB_COSTS(false), GRANTS(false), TAX(false);
 
         public final boolean income;
 

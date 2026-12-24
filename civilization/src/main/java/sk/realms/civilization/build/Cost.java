@@ -49,7 +49,7 @@ public record Cost(Material material, int units) {
         if (s.isAir() || s.liquid() || free(b, s, n)) return FREE;
         // Remeselné kusy s vlastnou cenou.
         switch (n) {
-            case "torch", "wall_torch", "redstone_wall_torch", "end_rod" -> { return c(Material.COAL, 1); }
+            case "torch", "wall_torch", "redstone_wall_torch", "redstone_torch", "candle", "end_rod" -> { return c(Material.COAL, 1); }
             case "lantern", "iron_chain", "tripwire_hook" -> { return c(Material.IRON, 1); }
             case "glowstone", "sea_lantern" -> { return c(Material.COAL, 4); }
             case "campfire" -> { return c(Material.COAL, 4); }
@@ -66,9 +66,9 @@ public record Cost(Material material, int units) {
             case "furnace", "smoker", "stove" -> { return c(Material.STONE, 32); }
             case "hay_block" -> { return c(Material.WHEAT, 36); }
             case "flower_pot" -> { return c(Material.CLAY, 4); }
-            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board", "market_stall", "city_treasury", "cadastre_book", "guard_post", "den_bar", "guest_book", "secret_cabinet", "bond_chest", "den_table", "herb_counter", "hidden_bed", "night_hive", "drying_rack", "spark_mill", "copper_kettle", "seal_table", "vent_shaft", "spark_fungus" -> { return c(Material.WOOD, 8); }
+            case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board", "market_stall", "city_treasury", "cadastre_book", "guard_post", "den_bar", "guest_book", "secret_cabinet", "bond_chest", "den_table", "herb_counter", "hidden_bed", "night_hive", "drying_rack", "spark_mill", "copper_kettle", "seal_table", "vent_shaft", "spark_fungus", "harbor_desk", "ship_table", "rune_lectern", "office_desk" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }
-            case "memorial_stone" -> { return c(Material.STONE, 16); }
+            case "memorial_stone", "altar" -> { return c(Material.STONE, 16); }
             case "red_lantern", "listening_tube" -> { return c(Material.IRON, 4); }
             case "stage" -> { return c(Material.WOOD, 4); }
             case "lodge_curtain" -> { return c(Material.WOOL, 8); }
@@ -94,7 +94,7 @@ public record Cost(Material material, int units) {
         // Kusy stavebnej sady Economy (stavby podnikov): cena podľa toho, z čoho sú.
         if (n.startsWith("biz_")) return n.equals("biz_plant") ? FREE : n.equals("biz_window") ? c(Material.SAND, 4) : n.equals("biz_lamp") ? c(Material.IRON, 1) : n.equals("biz_glow") ? c(Material.COAL, 2)
                 : n.equals("biz_safe") ? c(Material.IRON, 8) : n.startsWith("biz_own") || n.equals("biz_trim") || n.equals("biz_decor") ? c(Material.STONE, 2) : c(Material.WOOD, 4);
-        if (n.equals("light")) return FREE;
+        if (n.equals("light") || n.equals("vine")) return FREE;
         Material m = n.contains("_frame") || n.contains("shutter") || n.endsWith("_door") || wood(s, n) ? Material.WOOD
                 : n.contains("_tile") || n.contains("copper") || n.contains("plaster") || n.contains("terracotta") || n.contains("mud_brick") || n.startsWith("red_nether_brick") ? Material.CLAY
                 : n.contains("sandstone") || n.contains("concrete") || n.equals("sand") ? Material.SAND

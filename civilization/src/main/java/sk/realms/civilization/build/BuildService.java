@@ -467,6 +467,7 @@ public final class BuildService {
         Component name = Component.translatable(plan.kind().translationKey());
         if (site.state() == Site.State.RAZING) {
             CivilizationService.state(server).sites().remove(site);
+            sk.realms.civilization.world.Hooks.building(server, s, site, false);
             if (owner != null) owner.sendSystemMessage(Component.translatable("realms_civilization.build.razed", name));
         } else {
             site.setState(Site.State.DONE);
@@ -476,6 +477,7 @@ public final class BuildService {
             site.need.clear();
             if (plan.kind() == Blueprint.Kind.TOWN_HALL) moveHall(level, s, site, plan);
             RoadService.connect(level, s, site);
+            sk.realms.civilization.world.Hooks.building(server, s, site, true);
             if (owner != null) owner.sendSystemMessage(Component.translatable("realms_civilization.build.done", name, CivilizationService.displayName(s)));
         }
         for (Citizen c : CivilizationService.state(server).citizensOf(s)) if (site.id().equals(c.site)) c.site = null;

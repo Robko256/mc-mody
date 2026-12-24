@@ -44,7 +44,9 @@ import sk.realms.civilization.core.Material;
 public final class Blueprint {
     public enum Kind {
         HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
-        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF), HERBARY(Job.HERBALIST, 6);
+        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF), HERBARY(Job.HERBALIST, 6),
+        // C9: inštitúcie. Budovu a ľudí má Civilization, pravidlá smie dodať ďalší mod (api/InstitutionRules).
+        PORT(Job.FISHER, 4), SHIPYARD(Job.SHIPWRIGHT, 4), CHURCH(Job.PRIEST, 2), ACADEMY(Job.SCHOLAR, 3), OFFICE(Job.CLERK, 3);
 
         private final Job job;
         private final int seats;
@@ -62,7 +64,9 @@ public final class Blueprint {
         public int seats() { return seats; }
         public boolean workplace() { return seats > 0; }
         /** Dielňa alebo baňa: vyrába podľa cieľových zásob. */
-        public boolean workshop() { return ordinal() >= SAWMILL.ordinal() && ordinal() <= MINE.ordinal(); }
+        public boolean workshop() { return ordinal() >= SAWMILL.ordinal() && ordinal() <= MINE.ordinal() || this == SHIPYARD; }
+        /** Budova, ktorej pravidlá môže prevziať ďalší mod. */
+        public boolean institution() { return ordinal() >= PORT.ordinal(); }
         /** Má pracovisko vlastné pozemky (polia, lesy)? */
         public boolean land() { return this == FORESTER || this == FARM; }
         public static Kind of(Job job) {
@@ -72,8 +76,17 @@ public final class Blueprint {
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
         public String translationKey() { return "realms_civilization.building." + key(); }
-        /** Žiaci na jedného učiteľa, pacienti na jedného liečiteľa. */
-        public int care() { return this == SCHOOL ? 14 : this == INFIRMARY ? 6 : 0; }
+        /** Koľko ľudí obslúži jeden učiteľ, liečiteľ, kňaz, učenec alebo úradník. */
+        public int care() {
+            return switch (this) {
+                case SCHOOL -> 14;
+                case INFIRMARY -> 6;
+                case CHURCH -> 60;
+                case ACADEMY -> 10;
+                case OFFICE -> 80;
+                default -> 0;
+            };
+        }
         /** Jediný vzhľad pre všetky zamerania. */
         public boolean shared() { return this == PALACE || this == HERBARY; }
         public boolean home() { return this == HOUSE || this == LARGE_HOUSE; }

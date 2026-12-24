@@ -43,6 +43,7 @@ public final class RealmsCivilization {
         CivContent.register(modBus);
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.civilization.compat.GovernanceLink.init();
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
@@ -67,7 +68,7 @@ public final class RealmsCivilization {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             sk.realms.civilization.client.CivClient.init(modBus);
         }
-        LOGGER.info("REALMS Civilization načítaný (míľnik C7: mesto a správa).");
+        LOGGER.info("REALMS Civilization načítaný (míľniky C1 až C9).");
     }
 
     /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */

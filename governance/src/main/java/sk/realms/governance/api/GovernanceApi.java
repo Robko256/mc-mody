@@ -6,13 +6,15 @@ import java.util.function.ToIntBiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Fiscal;
 import sk.realms.governance.core.State;
 import sk.realms.governance.world.GovService;
 
 /** Verejné rozhranie Governance pre ostatné mody. Iné mody nečítajú uložené dáta priamo. Volať len na serveri. */
 public final class GovernanceApi {
-    private static @Nullable ToIntBiFunction<MinecraftServer, StateInfo> population;
+    private static @Nullable ToIntBiFunction<MinecraftServer, StateInfo> population, mood;
 
     private GovernanceApi() {
     }
@@ -28,10 +30,27 @@ public final class GovernanceApi {
 
     public static Optional<StateInfo> state(MinecraftServer server, UUID id) { return Optional.ofNullable(GovService.realm(server).byId(id)).map(GovernanceApi::info); }
 
-    /** Civilization tadiaľto dodá skutočný počet obyvateľov územia; bez nej sa ráta z domácností mesta Economy. */
+    /** Civilization tadiaľto dodá počet obyvateľov osád na území štátu; pripočíta sa k domácnostiam mesta Economy. */
     public static void setPopulationSource(@Nullable ToIntBiFunction<MinecraftServer, StateInfo> source) { population = source; }
 
     public static @Nullable ToIntBiFunction<MinecraftServer, StateInfo> populationSource() { return population; }
+
+    /** Civilization tadiaľto dodá priemernú spokojnosť obyvateľov osád na území štátu, 0 až 100; −1 = žiadna osada. */
+    public static void setMoodSource(@Nullable ToIntBiFunction<MinecraftServer, StateInfo> source) { mood = source; }
+
+    public static @Nullable ToIntBiFunction<MinecraftServer, StateInfo> moodSource() { return mood; }
+
+    /** Sadzba dane z príjmu v %, 0 bez štátu. */
+    public static int incomeTax(MinecraftServer server, UUID state) {
+        State s = GovService.realm(server).byId(state);
+        return s == null ? 0 : Fiscal.income(s, HouseholdClass.MIDDLE);
+    }
+
+    /**
+     * Daň z príjmu za mzdy osady: peniaze prejdú z účtu {@code account} do štátnej pokladnice. {@code collected} = koľko %
+     * dane sa podarí vybrať, zvyšok sa zapíše ako únik. Vráti zaplatenú sumu.
+     */
+    public static long townTax(MinecraftServer server, UUID state, String account, long wages, int collected) { return GovService.townTax(server, state, account, wages, collected); }
 
     public static StateInfo info(State s) { return new StateInfo(s.id, s.name, s.head, new BlockPos(s.x, s.y, s.z), s.radius, s.account(), s.constitution.copy()); }
 }

@@ -423,6 +423,7 @@ public final class Politics {
         if (s.abroad != 0) why.put("abroad", s.abroad);
         if (s.distrust > 0) why.put("distrust", -s.distrust);
         if (s.war != 0) why.put("war", s.war);
+        if (s.towns != 0) why.put("towns", s.towns);
         int target = clamp(50 + why.values().stream().mapToInt(Integer::intValue).sum(), 0, 100), gap = target - s.mood;
         s.mood += gap == 0 ? 0 : Math.abs(gap) < 6 ? Integer.signum(gap) : gap / 6;
         s.moodWhy = why;

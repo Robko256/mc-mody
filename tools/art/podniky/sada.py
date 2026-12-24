@@ -17,7 +17,7 @@ ROLES = {  # blok: (svetlo, zvuk, čo robí)
 ROOFS = {"slate": ((74, 80, 96), 9), "clay": ((172, 84, 54), 12), "copper": ((92, 162, 140), 9), "thatch": ((184, 152, 88), 14), "wood": ((112, 76, 46), 9), "lead": ((128, 134, 142), 7),
          "green": ((48, 104, 78), 9), "blue": ((58, 82, 132), 9), "plum": ((104, 58, 82), 8), "glass": None, "gold": ((214, 164, 62), 10)}
 OWN = 512                            # jednorazové ozdoby: najviac toľko tvarov v jednom bloku `biz_own_N`
-for _r in range(16): ROLES[f"biz_own_{_r}"] = (0, "stone", "decor")
+for _r in range(32): ROLES[f"biz_own_{_r}"] = (0, "stone", "decor")
 for _r in ROOFS: ROLES["biz_roof_" + _r] = (0, "glass" if _r == "glass" else "stone", "roof")
 
 items: dict[tuple, tuple] = {}      # bunka → (blok, kľúč tvaru, smer); kľúč = ("box", prvky) alebo ("mesh", plochy, textúry)

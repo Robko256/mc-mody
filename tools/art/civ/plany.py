@@ -26,7 +26,10 @@ KINDS = {"house": ("fundamentals/{a}residence3", "home_book"), "large_house": ("
          # C6: tržnica a pokladnica
          "market": ("craftsmanship/luxury/dyer3", "market_stall"), "treasury": ("education/library1", "city_treasury"),
          # C7: strážnica
-         "guardhouse": ("military/{a}guardtower3", "guard_post")}
+         "guardhouse": ("military/{a}guardtower3", "guard_post"),
+         # C9: inštitúcie pre ďalšie mody
+         "port": ("agriculture/husbandry/fisherman3", "harbor_desk"), "shipyard": ("craftsmanship/metallurgy/mechanic3", "ship_table"), "church": ("education/library3", "altar"),
+         "academy": ("education/university3", "rune_lectern"), "office": ("education/library3", "office_desk")}
 # Plán sa stavia zo surovín osady: bloky s cennosťou, ktorá by sa dala zo stavby vyniesť, majú lacnú náhradu.
 CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_table", "jukebox": "crafting_table",
          "light_weighted_pressure_plate[powered=false]": "stone_pressure_plate[powered=false]", "light_weighted_pressure_plate": "stone_pressure_plate",
@@ -34,8 +37,14 @@ CHEAP = {"emerald_block": "green_terracotta", "enchanting_table": "cartography_t
 # Oheň, láva a kovové bloky do osady nepatria: horí od nich dom a dali by sa vybrať.
 _FIRE = "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]"
 SWAP = {"minecraft:fire": _FIRE, "minecraft:lava": _FIRE, "minecraft:netherrack": "minecraft:granite", "minecraft:gold_block": "minecraft:cut_sandstone",
-        "minecraft:iron_block": "minecraft:polished_andesite", "minecraft:coal_block": "minecraft:polished_blackstone", "minecraft:cobweb": "minecraft:air"}
-CHANGED = {("vyrobne", "mine"): "medievaloak/fundamentals/miner3",                          # altminer má podlahu nad zemou
+        "minecraft:iron_block": "minecraft:polished_andesite", "minecraft:coal_block": "minecraft:polished_blackstone", "minecraft:cobweb": "minecraft:air",
+        # Vzácne a ťažené kusy by sa zo stavby dali vykopať zadarmo.
+        "minecraft:diamond_block": "minecraft:polished_diorite", "minecraft:redstone_block": "minecraft:red_terracotta", "minecraft:redstone_lamp": "minecraft:glowstone",
+        "minecraft:blue_ice": "minecraft:light_blue_concrete", "minecraft:packed_ice": "minecraft:white_concrete", "minecraft:hopper": "minecraft:cauldron", "minecraft:dispenser": "minecraft:chiseled_stone_bricks",
+        "minecraft:detector_rail": "minecraft:air", "minecraft:redstone_wire": "minecraft:air", "minecraft:dried_kelp_block": "minecraft:green_terracotta", "minecraft:jack_o_lantern": "minecraft:glowstone"}
+CHANGED = {**{(k, "church"): "medievaloak/education/library3" for k in ("financne", "univerzitne", "namorne", "obchodne", "vyrobne")},   # loď s vežou a suterénom
+           **{(k, "office"): "medievaloak/fundamentals/grachtenpand3" for k in ("financne", "obchodne", "remeselne", "vyrobne")},              # mestský dom s vysokým štítom
+           ("vyrobne", "mine"): "medievaloak/fundamentals/miner3",                          # altminer má podlahu nad zemou
            ("namorne", "cemetery"): "medievaloak/mystic/graveyard3",                  # nordic má ako cintorín loď
            ("namorne", "market"): "nordic/craftsmanship/luxury/cookery3",              # nordic dyer je loď s neprístupným podpalubím
            ("financne", "treasury"): "medievaldarkoak/fundamentals/residence4",       # knižnica tu má holú pergolu a hnedú strechu
@@ -78,6 +87,31 @@ def side_of(s):
     return f if f in SIDE else "north"
 
 
+def lod(key, pack, B):
+    """Rozostavaná loď na sklze vedľa dielne: trup lode z balíka bez plachiet a s nedokončeným sťažňom, na podperách."""
+    hut = dict(B)
+    mc.UNDER.clear()
+    zm.themed_build(key, pack + "/decorations/supplies/ship")
+    ship = {c: s for c, s in kit.blocks.items() if s != "air"}
+    B.clear(); B.update(hut)
+    skip = ("wool", "banner", "lantern", "torch", "chest", "barrel", "lectern", "_bed", "water", "campfire", "carpet")
+    ship = {c: s for c, s in ship.items() if c[1] <= 11 and not any(w in s.split("[")[0] for w in skip)}
+    low, z0, x0 = min(c[1] for c in ship), min(c[2] for c in ship), min(c[0] for c in ship)
+    hx, hz = max(c[0] for c in hut if c[1] >= -1), max(c[2] for c in hut if c[1] >= -1)
+    dx, dy, dz = hx + 3 - x0, 1 - low, hz - max(c[2] for c in ship)      # prova pri ulici, trup blok nad zemou
+    moved = {(x + dx, y + dy, z + dz): s for (x, y, z), s in ship.items()}
+    keel = {(x, z): min(y for (a, y, b) in moved if (a, b) == (x, z)) for x, _, z in moved}
+    B.update({c: CHEAP.get(s, s) for c, s in moved.items()})
+    xs, zs = [x for x, _ in keel], [z for _, z in keel]
+    mid = (min(xs) + max(xs)) // 2
+    for z in range(min(zs), max(zs) + 1):
+        for x in range(min(xs), max(xs) + 1): B.setdefault((x, -1, z), "coarse_dirt" if (x * 7 + z * 3) % 5 else "gravel")
+        if z % 5 == 0:                                               # podpery a priečne trámy sklzu
+            for x in range(mid - 3, mid + 4): B[x, 0, z] = "stripped_spruce_log[axis=x]"
+            for x in (min(xs), max(xs)):
+                for y in range(0, min(6, keel.get((x, z), 6))): B[x, y, z] = "spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+
+
 def plan(key, kind):
     rel, hut = KINDS[kind]
     t = zm.Z[key]
@@ -110,6 +144,8 @@ def plan(key, kind):
             if free((x, hy, z)) and free((x, hy + 1, z)) and (x, hy - 1, z) in B and not free((x, hy - 1, z)) and any(not free((x + i, hy, z + j)) for i, j in SIDE.values()):
                 B[x, hy, z] = f"realms_civilization:cadastre_book[facing={f}]"; break
         else: sys.exit(f"{key}: kniha katastra nemá miesto")
+    if kind == "shipyard": lod(key, t["pack"], B)
+    if kind in ("academy", "office"): B = {c: s for c, s in B.items() if "_bed[" not in s}
     if kind == "brewery":
         for c, s in B.items():
             if s.split("[")[0] in ("barrel", "cauldron"): B[c] = "realms_civilization:brew_vat[facing=%s]" % side_of(s)

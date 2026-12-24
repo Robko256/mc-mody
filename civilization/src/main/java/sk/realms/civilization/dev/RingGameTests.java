@@ -188,6 +188,8 @@ final class RingGameTests {
             l.put(GOODS.count(20));
             l.herbs = 30;
             l.heat = 0;
+            // Posledný deň sa neperie: pri plnom praní a úplatkoch kasa končí tesne okolo nuly.
+            if (i == 12) RingService.ring(owner, s, "wash", 0);
             CivilizationService.runDay(h.getLevel(), s, day + i);
             sold += g.sold.values().stream().mapToInt(Integer::intValue).sum();
             DenGameTests.check(h, s, supply);

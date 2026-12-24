@@ -184,6 +184,9 @@ public final class ReviewCapture {
         }
         // sidla = dedina a stanica pri hlavnom meste, vozy, sťahovanie a výprava do Netheru (C8).
         if (scene.equals("sidla")) realmScript();
+        // instituce = prístav, lodenica, kostol, fakulta a úrad do katalógu; haciky = osada, v ktorej fungujú, so štátom okolo (C9).
+        if (scene.equals("instituce")) catalogScript(b -> b.kind().institution());
+        if (scene.equals("haciky")) hookScript();
         finish();
     }
 
@@ -1521,13 +1524,91 @@ public final class ReviewCapture {
         shot("svet/portal", "Portál na území hlavného sídla", "world", null, null);
     }
 
+    private void hookScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 291000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]", "setblock 3 -60 0 " + WAREHOUSE + "[facing=south]", "fill -46 -62 30 46 -61 62 water", "fill -46 -61 29 46 -61 29 sand");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setName("Kráľov Dvor");
+            for (Material m : Material.values()) sklad(s, m.item(), 90_000);
+            for (var item : List.of(Items.BREAD, Items.APPLE, Items.CARROT, Items.OAK_PLANKS, Items.CHEST)) sklad(s, item, 300);
+            java.util.Random rng = new java.util.Random(9);
+            for (int i = 0; i < 34; i++) clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), 20 + i);
+            sk.realms.civilization.world.MoneyService.open(srv, s);
+            sk.realms.economy.world.EconomyService.state(srv).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, sk.realms.civilization.core.Purses.treasury(s), 80_000)), "test", null, 0, 0);
+            if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) StateScene.found(srv, player(srv).getUUID(), hall, 18);
+        });
+        raise(0, "capital_church", new BlockPos(-26, -60, -16), Direction.SOUTH);
+        raise(0, "capital_office", new BlockPos(0, -60, -16), Direction.SOUTH);
+        raise(0, "capital_academy", new BlockPos(28, -60, -16), Direction.SOUTH);
+        raise(0, "capital_port", new BlockPos(-15, -60, 26), Direction.SOUTH);
+        raise(0, "capital_shipyard", new BlockPos(14, -60, 26), Direction.SOUTH);
+        waitTicks(40);
+        server(srv -> {
+            Settlement s = osada(srv);
+            var state = CivilizationService.state(srv);
+            long day = CivilizationService.day(srv);
+            // Po stavaní zostane bežná zásoba, inak je sklad plný a dielne stoja.
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), (int) Math.max(0, s.stock().count(new ItemStackTemplate(m.item())) - 64), Stock.Reason.PLAYER, day);
+            CivilizationService.rescan(srv.overworld(), s);
+            List<Citizen> people = state.citizensOf(s);
+            people.get(5).grief = 4;
+            int k = 6;
+            for (sk.realms.civilization.core.Job j : List.of(sk.realms.civilization.core.Job.FISHER, sk.realms.civilization.core.Job.FISHER, sk.realms.civilization.core.Job.FISHER, sk.realms.civilization.core.Job.SHIPWRIGHT, sk.realms.civilization.core.Job.SHIPWRIGHT, sk.realms.civilization.core.Job.PRIEST,
+                    sk.realms.civilization.core.Job.SCHOLAR, sk.realms.civilization.core.Job.CLERK, sk.realms.civilization.core.Job.CLERK))
+                if (!WorkService.choose(state, s, people.get(k++), j)) errors.add("práca " + j);
+            for (int i = 0; i < 300; i++) WorkService.second(srv.overworld(), s, 1_000, srv.overworld().getGameTime() / 1200 * 1200 + 20L * i);
+            for (int i = 1; i <= 2; i++) {
+                CivilizationService.runDay(srv.overworld(), s, day + i);
+                for (int t = 0; t < 200; t++) WorkService.second(srv.overworld(), s, 1_000, srv.overworld().getGameTime() / 1200 * 1200 + 20L * t);
+            }
+        });
+        command("gamemode spectator @a");
+        look(new Vec3(-1, -47, 54), new Vec3(-1, -53, 14));
+        waitTicks(40);
+        streets(0);
+        waitTicks(80);
+        shot("svet/pristav", "Prístav a lodenica pri vode", "world", null, null);
+        look(new Vec3(1, -44, 14), new Vec3(1, -51, -24));
+        waitTicks(60);
+        shot("svet/institucie", "Kostol, úrad a fakulta", "world", null, null);
+        facing("capital_port", sk.realms.civilization.content.CivContent.HARBOR_DESK.get(), "vnutri/pristav", "Prístav: pult");
+        facing("capital_shipyard", sk.realms.civilization.content.CivContent.SHIP_TABLE.get(), "vnutri/lodenica", "Lodenica: stôl lodiara", 5);
+        facing("capital_church", sk.realms.civilization.content.CivContent.ALTAR.get(), "vnutri/kostol", "Kostol: oltár", 8);
+        facing("capital_academy", sk.realms.civilization.content.CivContent.RUNE_LECTERN.get(), "vnutri/fakulta", "Fakulta: runový pult", 4);
+        facing("capital_office", sk.realms.civilization.content.CivContent.OFFICE_DESK.get(), "vnutri/urad", "Úrad: stôl úradníka");
+        command("gamemode creative @a");
+        open(hall, Place.HALL);
+        tab(CivScreen.Tab.WORK);
+        for (Blueprint.Kind k : Blueprint.Kind.values()) if (k.institution()) {
+            showWork(k, -1);
+            guiShot("c9_" + k.key(), List.of("Prístav: úlovok podľa vody v okolí", "Lodenica", "Kostol: útecha a spokojnosť", "Fakulta: školenie dospelých", "Úrad: vybavovanie a dane").get(k.ordinal() - sk.realms.civilization.build.Blueprint.Kind.PORT.ordinal()));
+        }
+        tab(CivScreen.Tab.CITIZENS);
+        client("práca", mc -> { if (mc.screen instanceof CivScreen s) s.showJobs(); });
+        waitTicks(5);
+        guiShot("c9_povolania", "Výber práce so všetkými povolaniami");
+        tab(CivScreen.Tab.MONEY);
+        guiShot("c9_dan", "Daň, ktorú osada odvádza štátu");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.CHURCH, 0);
+        guiShot("c9_katalog", "Katalóg s novými stavbami");
+        close();
+    }
+
     /** Pohľad na pult spredu, z miesta zákazníka. */
-    private void facing(String plan, Block block, String name, String title) {
+    private void facing(String plan, Block block, String name, String title) { facing(plan, block, name, title, 2.4); }
+
+    private void facing(String plan, Block block, String name, String title, double away) {
         server(srv -> {
             BlockPos at = find(srv, plan, block);
             Direction f = srv.overworld().getBlockState(at).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
             Vec3 c = Vec3.atBottomCenterOf(at);
-            lookNow(srv, c.add(f.getUnitVec3().scale(2.4)).add(f.getClockWise().getUnitVec3().scale(-0.7)).add(0, 1.7, 0), c.add(0, 0.8, 0));
+            lookNow(srv, c.add(f.getUnitVec3().scale(away)).add(f.getClockWise().getUnitVec3().scale(-0.7)).add(0, 1.7, 0), c.add(0, 0.8, 0));
         });
         waitTicks(30);
         shot(name, title, "world", null, null);

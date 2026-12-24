@@ -59,6 +59,8 @@ public final class State {
     public @Nullable Person headPerson;
     /** Verejná mienka v %, jej vývoj a čo ju dnes ťahá hore alebo dole (v bodoch). */
     public int mood = 55, badDays;
+    /** Ako náladu štátu mení život v osadách z Civilization. */
+    public int towns;
     public List<Integer> moods = new ArrayList<>();
     public Map<String, Integer> moodWhy = new LinkedHashMap<>();
     /** Sadzby daní v % a rozdelenie výdavkov v % denného príjmu. */

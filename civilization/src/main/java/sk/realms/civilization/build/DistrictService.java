@@ -53,7 +53,7 @@ public final class DistrictService {
     }
 
     private static final List<Kind> WORKPLACES = List.of(Kind.FARM, Kind.FORESTER, Kind.KITCHEN, Kind.SAWMILL, Kind.MASONRY, Kind.MINE, Kind.SMITHY, Kind.BAKERY, Kind.WAREHOUSE, Kind.MARKET,
-            Kind.GUARDHOUSE, Kind.BREWERY, Kind.TAVERN, Kind.INFIRMARY, Kind.SCHOOL, Kind.TREASURY, Kind.BUILDER);
+            Kind.GUARDHOUSE, Kind.BREWERY, Kind.TAVERN, Kind.INFIRMARY, Kind.SCHOOL, Kind.TREASURY, Kind.CHURCH, Kind.OFFICE, Kind.ACADEMY, Kind.BUILDER);
 
     private DistrictService() {
     }

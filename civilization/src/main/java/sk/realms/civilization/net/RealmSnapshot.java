@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -17,12 +19,14 @@ import sk.realms.civilization.core.Housing;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Outlook;
 import sk.realms.civilization.core.Settlement;
+import sk.realms.civilization.core.Site;
 import sk.realms.civilization.world.CivilizationService;
+import sk.realms.civilization.world.InstitutionService;
 import sk.realms.civilization.world.MoneyService;
 import sk.realms.civilization.world.RealmService;
 
 /** Sídla hráča pre obrazovku; cudziemu hráčovi sa neposiela nič. {@code charter} = druh vystrojeného sídla, −1 = nikto nečaká. */
-public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean charterHere, String charterProblem, String promoteProblem, List<HaulLine> hauls, List<OrderLine> orders, Nether nether) {
+public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean charterHere, String charterProblem, String promoteProblem, List<HaulLine> hauls, List<OrderLine> orders, Nether nether, List<Note> notes) {
     /** {@code money} −1 = bez účtu, {@code food} desatiny dňa. */
     public record Place(UUID id, String name, String owner, int kind, BlockPos at, int people, int beds, int jobs, int idle, int mood, long food, long money, boolean subsidy, boolean hall, boolean portal, int away) {
     }
@@ -42,7 +46,11 @@ public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean 
     public record Nether(List<UUID> members, int percent, int days, boolean standing, int trips, List<LoadLine> found, int hurt, String problem, long food, long foodNeed) {
     }
 
-    private static final RealmSnapshot EMPTY = new RealmSnapshot(CivSnapshot.NONE, List.of(), -1, false, "", "", List.of(), List.of(), new Nether(List.of(), -1, 0, false, 0, List.of(), 0, "", 0, 0));
+    /** Inštitúcia: voda okolo prístavu v % (−1 = nemeralo sa) a riadky modu, ktorý ju prevzal. */
+    public record Note(UUID site, int water, List<Component> lines) {
+    }
+
+    private static final RealmSnapshot EMPTY = new RealmSnapshot(CivSnapshot.NONE, List.of(), -1, false, "", "", List.of(), List.of(), new Nether(List.of(), -1, 0, false, 0, List.of(), 0, "", 0, 0), List.of());
 
     public static RealmSnapshot of(ServerPlayer player, CivilizationState state, Settlement s) {
         if (!s.owner().equals(player.getUUID())) return EMPTY;
@@ -66,13 +74,15 @@ public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean 
                     x.warehouses().isEmpty() ? 0 : FoodStore.daysTenths(CivilizationService.food(x), (int) CivilizationService.need(people, per), 1),
                     x.budget().open ? MoneyService.balance(server, x) : -1, o.subsidy, x.townHall(), o.portal != null, (int) people.stream().filter(c -> c.away).count()));
         }
+        List<Note> notes = new ArrayList<>();
+        for (Site x : state.sitesOf(s.id())) if (x.kind() != null && x.kind().institution() && x.working()) notes.add(new Note(x.id(), x.workplace().water, InstitutionService.lines(server, state, x)));
         List<HaulLine> hauls = new ArrayList<>();
         for (Haul h : state.hauls()) if (h.from().equals(s.id()) || h.to().equals(s.id())) hauls.add(new HaulLine(h.from(), h.to(), h.item(), h.count(), h.percent(time), h.arrive() <= time));
         Outlook o = s.outlook();
         Outlook.Expedition e = o.expedition;
         Nether nether = new Nether(e == null ? List.of() : e.members(), e == null ? -1 : e.percent(time), e == null ? 0 : (int) Math.max(1, (e.arrive() - time + CivilizationService.TICKS_PER_DAY - 1) / CivilizationService.TICKS_PER_DAY), o.standing, o.trips,
                 o.found.stream().map(l -> new LoadLine(l.item(), l.count())).toList(), o.hurt, RealmService.expeditionProblem(state, s), CivilizationService.food(s), RealmService.partyFood());
-        return new RealmSnapshot(s.id(), places, charter, charterHere, s.citizens().size() < RealmService.SETTLERS_FROM ? "realms_civilization.charter.people" : "", RealmService.promoteProblem(s), hauls, orders, nether);
+        return new RealmSnapshot(s.id(), places, charter, charterHere, s.citizens().size() < RealmService.SETTLERS_FROM ? "realms_civilization.charter.people" : "", RealmService.promoteProblem(s), hauls, orders, nether, notes);
     }
 
     static void write(RegistryFriendlyByteBuf buf, RealmSnapshot r) {
@@ -113,6 +123,10 @@ public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean 
             b.writeVarInt(l.count);
         });
         buf.writeVarInt(n.hurt).writeUtf(n.problem, 128).writeVarLong(n.food).writeVarLong(n.foodNeed);
+        buf.writeCollection(r.notes, (b, x) -> {
+            b.writeUUID(x.site).writeInt(x.water);
+            b.writeCollection(x.lines, (c, l) -> ComponentSerialization.STREAM_CODEC.encode(buf, l));
+        });
     }
 
     static RealmSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -122,6 +136,7 @@ public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean 
                 buf.readList(b -> new HaulLine(b.readUUID(), b.readUUID(), ItemStackTemplate.STREAM_CODEC.decode(buf), b.readVarInt(), b.readVarInt(), b.readBoolean())),
                 buf.readList(b -> new OrderLine(b.readUUID(), b.readUUID(), ItemStackTemplate.STREAM_CODEC.decode(buf), b.readVarInt())),
                 new Nether(buf.readList(b -> b.readUUID()), buf.readInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readList(b -> new LoadLine(ItemStackTemplate.STREAM_CODEC.decode(buf), b.readVarInt())),
-                        buf.readVarInt(), buf.readUtf(128), buf.readVarLong(), buf.readVarLong()));
+                        buf.readVarInt(), buf.readUtf(128), buf.readVarLong(), buf.readVarLong()),
+                buf.readList(b -> new Note(b.readUUID(), b.readInt(), b.readList(c -> ComponentSerialization.STREAM_CODEC.decode(buf)))));
     }
 }

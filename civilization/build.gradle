@@ -6,6 +6,8 @@ plugins {
 
 // Economy dodáva stavebné bloky miest a rámec obrazoviek.
 evaluationDependsOn(':economy')
+// Governance je nepovinná: vo vývoji beží spolu, aby sa dalo skúšať prepojenie; bez nej -Pbez_governance.
+evaluationDependsOn(':governance')
 
 version = mod_version
 group = mod_group_id
@@ -112,6 +114,9 @@ neoForge {
         realms_economy {
             sourceSet(project(':economy').sourceSets.main)
         }
+        if (!project.hasProperty('bez_governance')) realms_governance {
+            sourceSet(project(':governance').sourceSets.main)
+        }
     }
 
     // JUnit testy s Minecraft/NeoForge triedami na classpath (ModDevGradle unitTest)
@@ -191,6 +196,8 @@ idea {
 // Unit testy (JUnit 5) – čistá logika a kontrola aktív, bez spustenia Minecraftu.
 dependencies {
     implementation project(':economy')
+    compileOnly project(':governance')
+    if (!project.hasProperty('bez_governance')) localRuntime project(':governance')
     jarJar(implementation("maven.modrinth:geckolib:${geckolib_version}"))
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

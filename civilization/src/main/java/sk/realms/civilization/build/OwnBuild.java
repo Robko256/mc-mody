@@ -117,6 +117,7 @@ public final class OwnBuild {
         site.percent = 100;
         site.setStep(100);
         state.sites().add(site);
+        sk.realms.civilization.world.Hooks.building(level.getServer(), s, site, true);
         CivilizationService.rescan(level, s);
         RoadService.connect(level, s, site);
         CivSavedData.get(level.getServer()).setDirty();

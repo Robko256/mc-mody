@@ -50,7 +50,12 @@ public final class FamilyService {
         People.Day d = People.day(citizens, town, rng);
         for (Citizen c : d.dead) gone(level, state, s, c, true);
         for (Citizen c : d.left) gone(level, state, s, c, false);
-        for (Citizen c : d.born) state.addCitizen(c);
+        for (Citizen c : d.born) {
+            Citizen parent = c.parents.isEmpty() ? null : state.citizen(c.parents.getFirst());
+            if (parent != null) c.species = parent.species;
+            state.addCitizen(c);
+            Hooks.citizen(level.getServer(), c, sk.realms.civilization.api.CitizenEvent.Kind.BORN);
+        }
         for (LifeEvent e : d.events) {
             s.record(e);
             Component text = Component.translatable(e.kind().translationKey(), e.who(), e.other(), e.years());
@@ -65,6 +70,7 @@ public final class FamilyService {
         MoneyService.gone(level.getServer(), s, c, died);
         CivilizationService.discardBody(level, c);
         state.removeCitizen(c.id());
+        Hooks.citizen(level.getServer(), c, died ? sk.realms.civilization.api.CitizenEvent.Kind.DIED : sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
     }
 
     /** Lôžka, ktoré dnes ostanú na odvykanie: obsluhované miesta bez chorých. Bez liečiteľa žiadne. */

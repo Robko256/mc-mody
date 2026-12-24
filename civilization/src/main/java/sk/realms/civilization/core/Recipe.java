@@ -45,7 +45,11 @@ public enum Recipe {
     RAW_COPPER(Job.MINER, Items.RAW_COPPER, 24, 12, 32),
     RAW_GOLD(Job.MINER, Items.RAW_GOLD, 6, 40, 16),
     CLAY(Job.MINER, Items.CLAY_BALL, 48, 4, 128),
-    SAND(Job.MINER, Items.SAND, 48, 4, 128);
+    SAND(Job.MINER, Items.SAND, 48, 4, 128),
+
+    BOAT(Job.SHIPWRIGHT, Items.OAK_BOAT, 1, 15, 2, false, in(Items.OAK_PLANKS, 5)),
+    CHEST_BOAT(Job.SHIPWRIGHT, Items.OAK_CHEST_BOAT, 1, 20, 1, false, in(Items.OAK_BOAT, 1), in(Items.CHEST, 1)),
+    BARREL(Job.SHIPWRIGHT, Items.BARREL, 1, 10, 4, false, in(Items.OAK_PLANKS, 7));
 
     /** Surovina receptu: konkrétny predmet, alebo ktorýkoľvek druh danej suroviny (akékoľvek poleno). */
     public record Input(Item item, Material material, int count) {

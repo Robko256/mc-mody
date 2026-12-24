@@ -146,6 +146,7 @@ public final class CivilizationService {
         rescan(level, s);
         ensureBodies(level, s);
         dirty(server);
+        Hooks.settlement(server, s, sk.realms.civilization.api.SettlementEvent.Kind.FOUNDED);
         ItemStack chronicle = new ItemStack(CivContent.CHRONICLE.get());
         if (!player.getInventory().add(chronicle)) player.drop(chronicle, false);
         player.sendSystemMessage(Component.translatable("realms_civilization.found.done", displayName(s), radius * 2 + 1));
@@ -153,12 +154,16 @@ public final class CivilizationService {
     }
 
     /** Nový obyvateľ osady (zakladateľ alebo prisťahovalec). Zakladatelia sú pár s rovnakým priezviskom. */
-    static Citizen addCitizen(MinecraftServer server, Settlement s, Random rng, boolean female, Role role, String familySurname, int age) {
+    static Citizen addCitizen(MinecraftServer server, Settlement s, Random rng, boolean female, Role role, String familySurname, int age) { return addCitizen(server, s, rng, female, role, familySurname, age, ""); }
+
+    static Citizen addCitizen(MinecraftServer server, Settlement s, Random rng, boolean female, Role role, String familySurname, int age, String species) {
         String surname = familySurname != null ? (female ? Names.feminine(familySurname) : familySurname) : Names.surname(rng, female);
         int skin = Look.random(rng, female);
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), surname, female, skin, age,
                 server.overworld().getGameTime(), role);
+        c.species = species;
         state(server).addCitizen(c);
+        Hooks.citizen(server, c, sk.realms.civilization.api.CitizenEvent.Kind.ARRIVED);
         dirty(server);
         return c;
     }
@@ -227,6 +232,7 @@ public final class CivilizationService {
             player.sendSystemMessage(Component.translatable("realms_civilization.block.no_settlement"));
             return;
         }
+        if (place == Place.WORK && InstitutionService.opened(player, state(player.level().getServer()), s.get(), pos)) return;
         open(player, s.get(), place, pos);
     }
 
@@ -603,6 +609,7 @@ public final class CivilizationService {
         MoneyService.day(level, s, day);
         HouseService.day(level, s, day);
         RingService.day(level, s, day);
+        InstitutionService.daily(level, s, day);
         citizens = state.citizensOf(s);
         WorkService.newDay(state, s, day);
         leave(level, s, citizens);
@@ -651,6 +658,7 @@ public final class CivilizationService {
             discardBody(level, c);
             MoneyService.gone(level.getServer(), s, c, false);
             state(level.getServer()).removeCitizen(c.id());
+            Hooks.citizen(level.getServer(), c, sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
             name = c.fullName();
             left++;
         }

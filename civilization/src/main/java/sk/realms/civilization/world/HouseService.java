@@ -500,6 +500,7 @@ public final class HouseService {
             CivilizationService.discardBody(level, c);
             MoneyService.gone(server, s, c, false);
             state.removeCitizen(who);
+            Hooks.citizen(server, c, sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
         });
         collect(server, s, x, day);
         law(level, s, x, day, r);

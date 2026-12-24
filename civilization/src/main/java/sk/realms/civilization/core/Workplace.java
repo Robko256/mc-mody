@@ -11,10 +11,10 @@ import net.minecraft.core.BlockPos;
 public final class Workplace {
     /** Prečo sa pracuje alebo stojí. Neukladá sa, počíta sa každú sekundu. */
     public enum Status {
-        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, WAITING, PATROL, REPAIRING, UPKEPT, NO_ORE, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, OPEN_HOUSE, SHUT_HOUSE, SERVING, SHUT_LAB, MISHAP, NO_DRINKS, NO_ACCOUNT, NO_DEALS, TRADING;
+        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, WAITING, PATROL, REPAIRING, UPKEPT, NO_ORE, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, OPEN_HOUSE, SHUT_HOUSE, SERVING, SHUT_LAB, MISHAP, NO_DRINKS, NO_ACCOUNT, NO_DEALS, TRADING, FISHING, SERVICE, LECTURE, CLERKS, NO_WATER, NO_FISH;
 
         public String translationKey() { return "realms_civilization.work." + name().toLowerCase(Locale.ROOT); }
-        public boolean trouble() { return ordinal() >= NO_STAFF.ordinal() && this != OPEN_HOUSE && this != SHUT_HOUSE && this != SERVING && this != TRADING; }
+        public boolean trouble() { return ordinal() >= NO_STAFF.ordinal() && this != OPEN_HOUSE && this != SHUT_HOUSE && this != SERVING && this != TRADING && this != FISHING && this != SERVICE && this != LECTURE && this != CLERKS && this != NO_FISH; }
     }
 
     /** Várka v kvasnom sude; hotová je v hernom čase {@code ready}. */
@@ -34,7 +34,7 @@ public final class Workplace {
             Codec.INT.optionalFieldOf("today", 0).forGetter(w -> w.today),
             Codec.INT.optionalFieldOf("yesterday", 0).forGetter(w -> w.yesterday),
             Codec.INT.optionalFieldOf("fuel", 0).forGetter(w -> w.fuel),
-            Craft.CODEC.optionalFieldOf("craft").forGetter(w -> java.util.Optional.of(new Craft(w.priority, java.util.Map.copyOf(w.goals), w.level, w.digging, java.util.Map.copyOf(w.mined), List.copyOf(w.outbox), List.copyOf(w.shipments)))),
+            Craft.CODEC.optionalFieldOf("craft").forGetter(w -> java.util.Optional.of(new Craft(w.priority, java.util.Map.copyOf(w.goals), w.level, w.digging, java.util.Map.copyOf(w.mined), List.copyOf(w.outbox), List.copyOf(w.shipments), w.water))),
             Codec.STRING.optionalFieldOf("company", "").forGetter(w -> w.company),
             House.CODEC.optionalFieldOf("house").forGetter(w -> java.util.Optional.ofNullable(w.house)),
             Lab.CODEC.optionalFieldOf("lab").forGetter(w -> java.util.Optional.ofNullable(w.lab))
@@ -59,6 +59,7 @@ public final class Workplace {
             w.mined.putAll(c.mined);
             w.outbox.addAll(c.outbox);
             w.shipments.addAll(c.shipments);
+            w.water = c.water;
         });
         return w;
     }));
@@ -72,7 +73,7 @@ public final class Workplace {
     }
 
     /** Údaje od míľnika C5: dôležitosť, cieľové zásoby, baňa a doprava. */
-    private record Craft(Priority priority, java.util.Map<Recipe, Integer> goals, int level, int digging, java.util.Map<Recipe, Integer> mined, List<Parcel> outbox, List<Shipment> shipments) {
+    private record Craft(Priority priority, java.util.Map<Recipe, Integer> goals, int level, int digging, java.util.Map<Recipe, Integer> mined, List<Parcel> outbox, List<Shipment> shipments, int water) {
         private static final Codec<java.util.Map<Recipe, Integer>> COUNTS = Codec.unboundedMap(Codec.STRING.xmap(Recipe::valueOf, Recipe::name), Codec.INT);
         static final Codec<Craft> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(Priority::valueOf, Priority::name).optionalFieldOf("priority", Priority.NORMAL).forGetter(Craft::priority),
@@ -81,7 +82,8 @@ public final class Workplace {
                 Codec.INT.optionalFieldOf("digging", 0).forGetter(Craft::digging),
                 COUNTS.optionalFieldOf("mined", java.util.Map.of()).forGetter(Craft::mined),
                 Parcel.CODEC.listOf().optionalFieldOf("outbox", List.of()).forGetter(Craft::outbox),
-                Shipment.CODEC.listOf().optionalFieldOf("shipments", List.of()).forGetter(Craft::shipments)).apply(i, Craft::new));
+                Shipment.CODEC.listOf().optionalFieldOf("shipments", List.of()).forGetter(Craft::shipments),
+                Codec.INT.optionalFieldOf("water", -1).forGetter(Craft::water)).apply(i, Craft::new));
     }
 
     public Priority priority = Priority.NORMAL;
@@ -91,6 +93,8 @@ public final class Workplace {
     public int level = 1, digging;
     /** Dnes vyťažené kusy. */
     public final java.util.Map<Recipe, Integer> mined = new java.util.EnumMap<>(Recipe.class);
+    /** Len prístav: koľko % okolia je voda; −1 = ešte sa nemeralo. */
+    public int water = -1;
     public final List<Parcel> outbox = new ArrayList<>();
     /** Zásielky kuriérov tohto skladu. */
     public final List<Shipment> shipments = new ArrayList<>();

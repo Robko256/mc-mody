@@ -215,8 +215,9 @@ final class MoneyGameTests {
         Settlement s = town(h, UUID.randomUUID(), 1000);
         for (Blueprint.Kind k : Blueprint.Kind.values()) if (k.workplace() || k == Blueprint.Kind.LARGE_HOUSE) for (int i = 0; i < 6; i++) WorkGameTests.place(h, s, k);
         WorkGameTests.store(s, Items.BREAD, 60_000);
-        WorkGameTests.store(s, Items.WHEAT, 5_000);
-        s.budget().deals.put("minecraft:wheat", new Budget.Deal(Budget.Trade.BOTH, 200, 0, 0));
+        // Iný tovar než v civ_money_market: tisícka by zaplavila spoločný trh pšenicou.
+        WorkGameTests.store(s, Items.CARROT, 5_000);
+        s.budget().deals.put("minecraft:carrot", new Budget.Deal(Budget.Trade.BOTH, 200, 0, 0));
         s.budget().sellHomes = true;
         for (int i = 0; i < 3; i++) WorkService.second(h.getLevel(), s, 1000, i * 20L);
         MoneyService.open(server, s);

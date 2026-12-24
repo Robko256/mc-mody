@@ -39,6 +39,11 @@
     "realms_civilization:vent_shaft",
     "realms_civilization:herb_counter",
     "realms_civilization:hidden_bed",
-    "realms_civilization:night_hive"
+    "realms_civilization:night_hive",
+    "realms_civilization:harbor_desk",
+    "realms_civilization:ship_table",
+    "realms_civilization:altar",
+    "realms_civilization:rune_lectern",
+    "realms_civilization:office_desk"
   ]
 }

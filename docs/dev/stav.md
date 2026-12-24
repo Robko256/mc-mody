@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization C9: háčiky pre ďalšie mody (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/civilization/26](../civilization/26-milnik-c9-haciky.md). Tým sú míľniky C1 až C9 aj podsvetie podľa plánu hotové.
+**Zmeny:** prístav, lodenica, kostol s kryptou, fakulta a úrad v 7 štýloch (184 plánov) so základnou prácou, lodná doprava medzi sídlami, rozhranie `sk.realms.civilization.api` (pravidlá inštitúcií, udalosti, nálada, doprava, dane, druhy bytostí, cudzie sídla), prepojenie s Governance (obyvatelia, nálada štátu, daň zo miezd); Governance je vo vývoji pri Civilization zapnutá, bez nej `-Pbez_governance`.
+**Testy:** JUnit prešiel, GameTesty Civilization 173/173 (8 nových `civ_hook_*`), Economy 62/62, Governance 83/83, `civ_hook_*` prešli aj bez Governance, 50 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** ručné hranie a vyváženie; ďalší mod (Religion, Maritime, Magic, World) podľa zadania.
+
 ## 2026-12-24 – Civilization C8: viac sídiel (vetva `claude/project-thread-xzdv5o`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/civilization/25](../civilization/25-milnik-c8-viac-sidiel.md).
+**Stav:** v main (PR 49). Popis a predpoklady: [docs/civilization/25](../civilization/25-milnik-c8-viac-sidiel.md).
 **Zmeny:** dedina, ťažobná osada, vysunutá stanica a obchodná základňa; osadníci s nákladom, spoločný trh práce a sťahovanie rodín, vozy a stále zásobovanie, dotácie z hlavného sídla, výpravy do Netheru; stránky Sídla, Vozy a Nether v Prehľade.
 **Testy:** JUnit, GameTesty Civilization 144 (8 nových `civ_realm_*`), Economy 62, Governance 83, 12 snímok. Tri sídla s 500 ľuďmi: herný deň 12 ms. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** C9 háčiky pre ďalšie mody (docs/civilization/13).

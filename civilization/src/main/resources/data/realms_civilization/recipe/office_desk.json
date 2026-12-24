@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "M": "minecraft:paper",
+    "B": "minecraft:book",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "MBM",
+    "PPP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:office_desk"
+  }
+}

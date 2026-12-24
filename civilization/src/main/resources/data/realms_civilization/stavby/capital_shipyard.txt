@@ -1,0 +1,2890 @@
+P minecraft:stone_bricks
+P minecraft:polished_andesite
+P minecraft:smooth_stone
+P realms_economy:biz_own_14[facing=west,part=207]
+P realms_economy:biz_own_14[facing=east,part=207]
+P realms_economy:biz_own_16[facing=east,part=102]
+P realms_economy:biz_own_16[facing=west,part=102]
+P minecraft:azalea_leaves[persistent=true]
+P minecraft:flowering_azalea_leaves[persistent=true]
+P minecraft:smooth_stone_slab[type=bottom]
+P realms_economy:biz_own_10[facing=south,part=456]
+P realms_economy:biz_own_14[facing=east,part=263]
+P realms_economy:biz_own_13[facing=north,part=1]
+P realms_economy:biz_own_13[facing=north,part=3]
+P realms_economy:biz_own_12[facing=north,part=190]
+P realms_economy:biz_own_14[facing=east,part=262]
+P realms_economy:biz_window[facing=west,part=628]
+P minecraft:smooth_quartz
+P realms_economy:biz_window[facing=east,part=426]
+P realms_economy:biz_window[facing=west,part=416]
+P minecraft:stripped_spruce_log[axis=y]
+P realms_economy:biz_shelf[facing=south,part=81]
+P realms_economy:biz_shelf[facing=south,part=615]
+P realms_civilization:ship_table[facing=south]
+P realms_economy:biz_seat[facing=south,part=14]
+P realms_economy:biz_seat[facing=south,part=4]
+P realms_economy:biz_plant[facing=south,part=104]
+P realms_economy:biz_plant[facing=south,part=118]
+P realms_economy:biz_plant[facing=west,part=248]
+P realms_economy:biz_plant[facing=west,part=75]
+P realms_economy:biz_window[facing=east,part=416]
+P realms_economy:biz_plant[facing=south,part=220]
+P realms_economy:biz_lamp[facing=south,part=176]
+P realms_economy:biz_own_3[facing=west,part=108]
+P realms_economy:biz_plant[facing=south,part=247]
+P realms_economy:biz_plant[facing=west,part=67]
+P realms_economy:biz_plant[facing=south,part=201]
+P realms_economy:biz_plant[facing=south,part=72]
+P realms_economy:biz_plant[facing=south,part=109]
+P realms_economy:biz_plant[facing=south,part=242]
+P realms_economy:biz_window[facing=west,part=426]
+P minecraft:spruce_fence[east=false,north=false,south=false,west=false]
+P realms_economy:biz_table[facing=south,part=33]
+P realms_economy:biz_table[facing=south,part=30]
+P minecraft:spruce_fence[east=false,north=false,south=true,west=false]
+P realms_economy:biz_seat[facing=north,part=20]
+P minecraft:stripped_dark_oak_log[axis=y]
+P minecraft:spruce_fence[east=false,north=true,south=false,west=false]
+P realms_economy:biz_window[facing=east,part=628]
+P realms_economy:biz_table[facing=south,part=50]
+P realms_economy:biz_plant[facing=south,part=229]
+P realms_economy:biz_table[facing=south,part=44]
+P realms_economy:biz_table[facing=south,part=8]
+P realms_economy:biz_table[facing=south,part=24]
+P realms_economy:biz_plant[facing=south,part=204]
+P realms_economy:biz_own_11[facing=west,part=288]
+P realms_economy:biz_table[facing=south,part=49]
+P realms_economy:biz_own_11[facing=west,part=278]
+P realms_economy:biz_window[facing=south,part=172]
+P realms_economy:biz_window[facing=south,part=559]
+P realms_economy:biz_own_1[facing=east,part=73]
+P realms_economy:biz_window[facing=south,part=622]
+P realms_economy:biz_window[facing=south,part=94]
+P realms_economy:biz_window[facing=south,part=544]
+P realms_economy:biz_window[facing=south,part=475]
+P realms_economy:biz_seat[facing=north,part=14]
+P realms_economy:biz_window[facing=south,part=124]
+P realms_economy:biz_window[facing=south,part=553]
+P realms_economy:biz_own_14[facing=west,part=262]
+P realms_economy:biz_window[facing=south,part=628]
+P realms_economy:biz_window[facing=south,part=416]
+P realms_economy:biz_window[facing=south,part=426]
+P realms_economy:biz_window[facing=south,part=520]
+P realms_economy:biz_window[facing=south,part=12]
+P realms_economy:biz_window[facing=south,part=598]
+P realms_economy:biz_window[facing=south,part=117]
+P realms_economy:biz_own_14[facing=west,part=263]
+P realms_economy:biz_own_11[facing=west,part=481]
+P realms_economy:biz_own_11[facing=west,part=485]
+P realms_economy:biz_own_11[facing=west,part=483]
+P realms_economy:biz_own_15[facing=west,part=508]
+P realms_economy:biz_own_15[facing=west,part=506]
+P realms_economy:biz_own_11[facing=west,part=490]
+P realms_economy:biz_own_10[facing=south,part=481]
+P realms_economy:biz_own_14[facing=east,part=265]
+P realms_economy:biz_own_14[facing=east,part=137]
+P realms_economy:biz_window[facing=north,part=428]
+P realms_economy:biz_window[facing=north,part=419]
+P realms_economy:biz_window[facing=north,part=418]
+P realms_economy:biz_window[facing=north,part=498]
+P realms_economy:biz_own_14[facing=north,part=132]
+P realms_economy:biz_own_14[facing=east,part=264]
+P realms_economy:biz_window[facing=west,part=520]
+P realms_economy:biz_window[facing=east,part=117]
+P realms_economy:biz_window[facing=west,part=12]
+P realms_economy:biz_window[facing=west,part=776]
+P realms_economy:biz_window[facing=north,part=450]
+P realms_economy:biz_window[facing=north,part=563]
+P realms_economy:biz_shelf[facing=south,part=484]
+P realms_economy:biz_shelf[facing=south,part=628]
+P realms_economy:biz_window[facing=north,part=452]
+P realms_economy:biz_window[facing=east,part=784]
+P realms_economy:biz_window[facing=east,part=598]
+P realms_economy:biz_own_12[facing=west,part=133]
+P realms_economy:biz_window[facing=west,part=786]
+P realms_economy:biz_plant[facing=south,part=149]
+P realms_economy:biz_lamp[facing=south,part=171]
+P realms_economy:biz_own_11[facing=west,part=316]
+P realms_economy:biz_own_11[facing=west,part=318]
+P realms_economy:biz_plant[facing=south,part=128]
+P realms_economy:biz_own_1[facing=west,part=398]
+P realms_economy:biz_own_1[facing=west,part=331]
+P realms_economy:biz_plant[facing=west,part=8]
+P realms_economy:biz_window[facing=east,part=785]
+P realms_economy:biz_own_14[facing=west,part=271]
+P realms_economy:biz_window[facing=west,part=785]
+P realms_economy:biz_plant[facing=south,part=176]
+P realms_economy:biz_plant[facing=south,part=12]
+P realms_economy:biz_plant[facing=south,part=35]
+P realms_economy:biz_window[facing=east,part=786]
+P realms_economy:biz_own_12[facing=east,part=133]
+P realms_economy:biz_window[facing=west,part=598]
+P realms_economy:biz_window[facing=west,part=784]
+P realms_economy:biz_plant[facing=south,part=153]
+P realms_economy:biz_window[facing=east,part=776]
+P realms_economy:biz_window[facing=east,part=12]
+P realms_economy:biz_window[facing=west,part=117]
+P realms_economy:biz_decor[facing=east,part=209]
+P realms_economy:biz_decor[facing=east,part=339]
+P realms_economy:biz_table[facing=south,part=47]
+P realms_economy:biz_table[facing=south,part=55]
+P realms_economy:biz_seat[facing=north,part=23]
+P minecraft:stripped_dark_oak_log[axis=x]
+P realms_economy:biz_window[facing=east,part=520]
+P realms_economy:biz_plant[facing=south,part=156]
+P realms_economy:biz_seat[facing=south,part=7]
+P realms_economy:biz_seat[facing=south,part=1]
+P realms_economy:biz_seat[facing=east,part=17]
+P realms_economy:biz_table[facing=south,part=48]
+P realms_economy:biz_seat[facing=west,part=17]
+P realms_economy:biz_plant[facing=south,part=192]
+P realms_economy:biz_plant[facing=south,part=33]
+P realms_economy:biz_plant[facing=south,part=42]
+P realms_economy:biz_window[facing=south,part=614]
+P realms_economy:biz_window[facing=south,part=176]
+P realms_economy:biz_window[facing=south,part=536]
+P realms_economy:biz_window[facing=south,part=490]
+P realms_economy:biz_window[facing=south,part=613]
+P realms_economy:biz_window[facing=south,part=105]
+P realms_economy:biz_window[facing=south,part=535]
+P realms_economy:biz_window[facing=south,part=171]
+P realms_economy:biz_seat[facing=north,part=7]
+P realms_economy:biz_decor[facing=north,part=209]
+P realms_economy:biz_decor[facing=north,part=339]
+P realms_economy:biz_window[facing=south,part=794]
+P realms_economy:biz_window[facing=south,part=287]
+P realms_economy:biz_window[facing=south,part=808]
+P realms_economy:biz_window[facing=south,part=127]
+P realms_economy:biz_window[facing=south,part=556]
+P realms_economy:biz_own_14[facing=west,part=264]
+P realms_economy:biz_window[facing=south,part=550]
+P realms_economy:biz_window[facing=south,part=120]
+P realms_economy:biz_own_14[facing=west,part=265]
+P realms_economy:biz_own_11[facing=west,part=336]
+P realms_economy:biz_own_11[facing=west,part=337]
+P realms_economy:biz_own_15[facing=west,part=501]
+P realms_economy:biz_own_15[facing=west,part=500]
+P realms_economy:biz_own_11[facing=west,part=335]
+P realms_economy:biz_lamp[facing=south,part=147]
+P minecraft:light[level=15]
+P realms_economy:biz_own_14[facing=north,part=140]
+P realms_economy:biz_window[facing=north,part=149]
+P realms_economy:biz_window[facing=north,part=593]
+P realms_economy:biz_window[facing=north,part=9]
+P realms_economy:biz_window[facing=north,part=496]
+P realms_economy:biz_own_14[facing=east,part=140]
+P realms_economy:biz_window[facing=west,part=550]
+P realms_economy:biz_window[facing=north,part=797]
+P realms_economy:biz_window[facing=north,part=793]
+P realms_economy:biz_window[facing=east,part=120]
+P realms_economy:biz_own_15[facing=west,part=509]
+P realms_economy:biz_window[facing=west,part=820]
+P realms_economy:biz_window[facing=north,part=192]
+P realms_economy:biz_window[facing=north,part=579]
+P realms_economy:biz_shelf[facing=south,part=420]
+P realms_economy:biz_shelf[facing=south,part=624]
+P realms_economy:biz_shelf[facing=south,part=609]
+P realms_economy:biz_own_10[facing=north,part=503]
+P realms_economy:biz_window[facing=east,part=819]
+P realms_economy:biz_own_15[facing=west,part=510]
+P realms_economy:biz_window[facing=west,part=781]
+P realms_economy:biz_own_2[facing=west,part=441]
+P realms_economy:biz_own_12[facing=west,part=91]
+P realms_economy:biz_own_14[facing=west,part=261]
+P realms_economy:biz_window[facing=east,part=780]
+P realms_economy:biz_window[facing=west,part=780]
+P realms_economy:biz_window[facing=east,part=781]
+P realms_economy:biz_window[facing=west,part=819]
+P realms_economy:biz_window[facing=east,part=820]
+P realms_economy:biz_window[facing=west,part=120]
+P realms_economy:biz_decor[facing=east,part=24]
+P realms_economy:biz_decor[facing=east,part=330]
+P minecraft:spruce_planks
+P realms_economy:biz_own_15[facing=west,part=507]
+P realms_economy:biz_window[facing=east,part=550]
+P realms_economy:biz_own_16[facing=west,part=0]
+P realms_economy:biz_window[facing=south,part=177]
+P realms_economy:biz_window[facing=south,part=560]
+P realms_economy:biz_own_1[facing=east,part=180]
+P realms_economy:biz_window[facing=south,part=617]
+P realms_economy:biz_window[facing=south,part=103]
+P realms_economy:biz_window[facing=south,part=539]
+P realms_economy:biz_window[facing=south,part=169]
+P realms_economy:biz_decor[facing=north,part=24]
+P realms_economy:biz_decor[facing=north,part=330]
+P realms_economy:biz_window[facing=south,part=821]
+P realms_economy:biz_window[facing=south,part=816]
+P realms_economy:biz_window[facing=south,part=815]
+P realms_economy:biz_own_11[facing=west,part=345]
+P realms_economy:biz_own_11[facing=west,part=347]
+P realms_economy:biz_own_15[facing=west,part=504]
+P realms_economy:biz_own_15[facing=west,part=502]
+P realms_economy:biz_own_11[facing=west,part=344]
+P realms_economy:biz_lamp[facing=south,part=146]
+P realms_economy:biz_window[facing=north,part=154]
+P realms_economy:biz_window[facing=north,part=590]
+P realms_economy:biz_window[facing=north,part=20]
+P realms_economy:biz_window[facing=north,part=506]
+P realms_economy:biz_window[facing=north,part=807]
+P realms_economy:biz_window[facing=north,part=796]
+P realms_economy:biz_window[facing=south,part=178]
+P realms_economy:biz_window[facing=south,part=561]
+P realms_economy:biz_window[facing=south,part=130]
+P realms_economy:biz_window[facing=south,part=558]
+P realms_economy:biz_window[facing=south,part=822]
+P realms_economy:biz_window[facing=south,part=818]
+P realms_economy:biz_window[facing=south,part=817]
+P realms_economy:biz_window[facing=south,part=658]
+P realms_economy:biz_window[facing=south,part=482]
+P realms_economy:biz_window[facing=south,part=736]
+P realms_economy:biz_window[facing=south,part=532]
+P realms_economy:biz_window[facing=south,part=435]
+P realms_economy:biz_window[facing=south,part=586]
+P realms_economy:biz_window[facing=south,part=137]
+P realms_economy:biz_window[facing=north,part=792]
+P realms_economy:biz_window[facing=north,part=814]
+P realms_economy:biz_window[facing=north,part=812]
+P realms_economy:biz_window[facing=north,part=813]
+P realms_economy:biz_window[facing=west,part=526]
+P realms_economy:biz_window[facing=north,part=806]
+P realms_economy:biz_window[facing=north,part=798]
+P realms_economy:biz_window[facing=east,part=119]
+P realms_economy:biz_window[facing=west,part=441]
+P realms_economy:biz_window[facing=west,part=779]
+P realms_economy:biz_window[facing=east,part=777]
+P realms_economy:biz_window[facing=east,part=606]
+P realms_economy:biz_window[facing=west,part=606]
+P realms_economy:biz_window[facing=west,part=777]
+P realms_economy:biz_window[facing=east,part=779]
+P realms_economy:biz_window[facing=east,part=441]
+P realms_economy:biz_window[facing=west,part=119]
+P minecraft:dark_oak_planks
+P realms_economy:biz_window[facing=east,part=526]
+P realms_economy:biz_window[facing=south,part=809]
+P realms_economy:biz_window[facing=south,part=804]
+P realms_economy:biz_window[facing=south,part=803]
+P realms_economy:biz_window[facing=south,part=644]
+P realms_economy:biz_window[facing=south,part=682]
+P realms_economy:biz_window[facing=south,part=681]
+P realms_economy:biz_window[facing=south,part=576]
+P realms_economy:biz_window[facing=south,part=23]
+P realms_economy:biz_window[facing=south,part=458]
+P realms_economy:biz_window[facing=south,part=455]
+P realms_economy:biz_window[facing=south,part=79]
+P realms_economy:biz_own_15[facing=west,part=505]
+P realms_economy:biz_own_15[facing=west,part=503]
+P realms_economy:biz_window[facing=north,part=152]
+P realms_economy:biz_window[facing=north,part=726]
+P realms_economy:biz_window[facing=north,part=636]
+P realms_economy:biz_window[facing=north,part=504]
+P realms_economy:biz_window[facing=west,part=568]
+P realms_economy:biz_window[facing=north,part=805]
+P realms_economy:biz_window[facing=north,part=795]
+P realms_economy:biz_window[facing=east,part=88]
+P realms_economy:biz_window[facing=west,part=0]
+P realms_economy:biz_window[facing=west,part=775]
+P realms_economy:biz_window[facing=east,part=778]
+P realms_economy:biz_window[facing=east,part=572]
+P realms_economy:biz_window[facing=west,part=783]
+P realms_economy:biz_window[facing=east,part=782]
+P realms_economy:biz_window[facing=west,part=782]
+P realms_economy:biz_window[facing=east,part=783]
+P realms_economy:biz_window[facing=west,part=572]
+P realms_economy:biz_window[facing=west,part=778]
+P realms_economy:biz_window[facing=east,part=775]
+P realms_economy:biz_window[facing=east,part=0]
+P realms_economy:biz_window[facing=west,part=88]
+P realms_economy:biz_window[facing=east,part=568]
+P realms_economy:biz_window[facing=south,part=791]
+P realms_economy:biz_window[facing=south,part=800]
+P realms_economy:biz_window[facing=south,part=799]
+P realms_economy:biz_window[facing=south,part=570]
+P realms_economy:biz_window[facing=south,part=143]
+P realms_economy:biz_window[facing=south,part=86]
+P realms_economy:biz_window[facing=north,part=159]
+P realms_economy:biz_window[facing=north,part=639]
+P realms_economy:biz_window[facing=north,part=640]
+P realms_economy:biz_window[facing=north,part=512]
+P realms_economy:biz_window[facing=west,part=583]
+P realms_economy:biz_window[facing=east,part=27]
+P realms_economy:biz_window[facing=west,part=83]
+P realms_economy:biz_window[facing=west,part=774]
+P realms_economy:biz_window[facing=north,part=194]
+P realms_economy:biz_window[facing=north,part=188]
+P realms_economy:biz_window[facing=north,part=189]
+P realms_economy:biz_window[facing=north,part=581]
+P realms_economy:biz_window[facing=east,part=787]
+P realms_economy:biz_window[facing=east,part=445]
+P realms_economy:biz_window[facing=west,part=446]
+P realms_economy:biz_window[facing=west,part=788]
+P realms_economy:biz_window[facing=east,part=789]
+P realms_economy:biz_window[facing=east,part=448]
+P realms_economy:biz_window[facing=west,part=448]
+P realms_economy:biz_window[facing=west,part=789]
+P realms_economy:biz_window[facing=east,part=788]
+P realms_economy:biz_window[facing=east,part=446]
+P realms_economy:biz_window[facing=west,part=445]
+P realms_economy:biz_window[facing=west,part=787]
+P realms_economy:biz_window[facing=east,part=774]
+P realms_economy:biz_window[facing=east,part=83]
+P realms_economy:biz_window[facing=west,part=27]
+P realms_economy:biz_window[facing=east,part=583]
+P realms_economy:biz_own_15[facing=west,part=329]
+P realms_economy:biz_own_16[facing=west,part=52]
+P realms_economy:biz_own_16[facing=west,part=51]
+P realms_economy:biz_own_16[facing=north,part=99]
+P realms_economy:biz_own_16[facing=south,part=98]
+P realms_economy:biz_own_16[facing=south,part=97]
+P realms_economy:biz_own_15[facing=west,part=326]
+P realms_economy:biz_own_15[facing=west,part=496]
+P realms_economy:biz_own_15[facing=west,part=498]
+P realms_economy:biz_own_15[facing=west,part=497]
+P realms_economy:biz_own_15[facing=west,part=499]
+P realms_economy:biz_own_14[facing=north,part=138]
+P realms_economy:biz_own_14[facing=east,part=133]
+P realms_economy:biz_own_14[facing=north,part=154]
+P realms_economy:biz_own_14[facing=north,part=128]
+P realms_economy:biz_own_14[facing=east,part=138]
+P realms_economy:biz_own_12[facing=east,part=68]
+P realms_economy:biz_own_12[facing=east,part=65]
+P realms_economy:biz_window[facing=west,part=594]
+P realms_economy:biz_window[facing=east,part=16]
+P realms_economy:biz_window[facing=west,part=166]
+P realms_economy:biz_window[facing=east,part=25]
+P realms_economy:biz_window[facing=west,part=25]
+P realms_economy:biz_window[facing=east,part=166]
+P realms_economy:biz_window[facing=west,part=16]
+P realms_economy:biz_window[facing=east,part=594]
+P realms_economy:biz_own_12[facing=west,part=67]
+P realms_economy:biz_own_15[facing=east,part=511]
+P realms_economy:biz_own_12[facing=east,part=69]
+P realms_economy:biz_own_12[facing=west,part=69]
+P realms_economy:biz_own_15[facing=west,part=511]
+P realms_economy:biz_own_12[facing=east,part=67]
+P realms_economy:biz_own_12[facing=west,part=65]
+P realms_economy:biz_own_12[facing=west,part=68]
+P realms_economy:biz_own_14[facing=west,part=138]
+P realms_economy:biz_own_14[facing=west,part=12]
+P realms_economy:biz_own_14[facing=south,part=154]
+P realms_economy:biz_own_16[facing=west,part=53]
+P realms_economy:biz_own_16[facing=north,part=92]
+P realms_economy:biz_own_16[facing=north,part=39]
+P realms_economy:biz_own_16[facing=north,part=44]
+P realms_economy:biz_own_16[facing=north,part=42]
+P realms_economy:biz_own_16[facing=north,part=41]
+P realms_economy:biz_own_16[facing=north,part=43]
+P realms_economy:biz_own_16[facing=north,part=40]
+P realms_economy:biz_own_16[facing=south,part=54]
+P realms_economy:biz_own_14[facing=west,part=11]
+P realms_economy:biz_own_14[facing=south,part=138]
+P realms_economy:biz_own_13[facing=north,part=321]
+P realms_economy:biz_own_12[facing=north,part=488]
+P realms_economy:biz_own_12[facing=north,part=489]
+P realms_economy:biz_own_12[facing=north,part=175]
+P realms_economy:biz_own_13[facing=east,part=321]
+P realms_economy:biz_own_12[facing=west,part=175]
+P realms_economy:biz_own_12[facing=east,part=488]
+P realms_economy:biz_own_12[facing=west,part=489]
+P realms_economy:biz_own_12[facing=east,part=489]
+P realms_economy:biz_own_12[facing=west,part=118]
+P realms_economy:biz_own_12[facing=east,part=118]
+P realms_economy:biz_own_14[facing=south,part=198]
+P realms_economy:biz_own_14[facing=west,part=199]
+P realms_economy:biz_own_14[facing=east,part=195]
+P realms_economy:biz_own_14[facing=north,part=197]
+P realms_economy:biz_own_14[facing=south,part=197]
+P realms_economy:biz_own_14[facing=west,part=195]
+P realms_economy:biz_own_12[facing=west,part=488]
+P realms_economy:biz_own_12[facing=east,part=175]
+P realms_economy:biz_own_13[facing=west,part=321]
+P realms_economy:biz_own_12[facing=south,part=175]
+P realms_economy:biz_own_12[facing=south,part=489]
+P realms_economy:biz_own_12[facing=south,part=488]
+P realms_economy:biz_own_13[facing=south,part=321]
+P realms_economy:biz_trim[facing=west,part=83]
+P realms_economy:biz_own_14[facing=north,part=37]
+P realms_economy:biz_trim[facing=north,part=83]
+P realms_economy:biz_own_16[facing=north,part=56]
+P realms_economy:biz_own_14[facing=north,part=32]
+P realms_economy:biz_own_14[facing=south,part=55]
+P realms_economy:biz_own_14[facing=north,part=30]
+P realms_economy:biz_own_14[facing=south,part=58]
+P realms_economy:biz_own_14[facing=north,part=42]
+P realms_economy:biz_own_16[facing=south,part=57]
+P realms_economy:biz_own_16[facing=north,part=55]
+P realms_economy:biz_own_14[facing=south,part=42]
+P realms_economy:biz_own_14[facing=south,part=30]
+P realms_economy:biz_own_14[facing=south,part=46]
+P realms_economy:biz_own_14[facing=north,part=55]
+P realms_economy:biz_own_16[facing=south,part=56]
+P realms_economy:biz_own_14[facing=north,part=51]
+P realms_economy:biz_own_14[facing=south,part=37]
+P realms_economy:biz_trim[facing=east,part=83]
+P realms_economy:biz_own_15[facing=west,part=490]
+P realms_economy:biz_own_11[facing=west,part=134]
+P realms_economy:biz_own_11[facing=west,part=152]
+P realms_economy:biz_own_15[facing=west,part=492]
+P realms_economy:biz_own_15[facing=west,part=494]
+P realms_economy:biz_own_11[facing=west,part=145]
+P realms_economy:biz_own_15[facing=west,part=491]
+P realms_economy:biz_own_14[facing=west,part=52]
+P realms_economy:biz_own_14[facing=east,part=49]
+P realms_economy:biz_own_13[facing=west,part=297]
+P realms_economy:biz_own_16[facing=east,part=31]
+P realms_economy:biz_own_14[facing=south,part=25]
+P realms_economy:biz_own_16[facing=west,part=32]
+P realms_economy:biz_own_12[facing=south,part=235]
+P realms_economy:biz_own_12[facing=north,part=229]
+P realms_economy:biz_own_12[facing=east,part=350]
+P realms_economy:biz_own_13[facing=west,part=125]
+P realms_economy:biz_own_12[facing=east,part=342]
+P realms_economy:biz_own_15[facing=west,part=488]
+P realms_economy:biz_own_12[facing=west,part=342]
+P realms_economy:biz_own_13[facing=east,part=125]
+P realms_economy:biz_own_12[facing=west,part=350]
+P realms_economy:biz_own_12[facing=south,part=229]
+P realms_economy:biz_own_14[facing=east,part=44]
+P realms_economy:biz_own_14[facing=west,part=40]
+P realms_economy:biz_own_15[facing=west,part=495]
+P realms_economy:biz_own_14[facing=west,part=44]
+P realms_economy:biz_own_14[facing=east,part=57]
+P realms_economy:biz_own_15[facing=west,part=489]
+P realms_economy:biz_own_16[facing=east,part=33]
+P realms_economy:biz_own_14[facing=north,part=25]
+P realms_economy:biz_own_16[facing=west,part=8]
+P realms_economy:biz_own_14[facing=east,part=52]
+P realms_economy:biz_own_14[facing=west,part=36]
+P realms_economy:biz_trim[facing=south,part=83]
+P realms_economy:biz_own_14[facing=south,part=51]
+P realms_economy:biz_own_14[facing=north,part=46]
+P realms_economy:biz_own_16[facing=south,part=55]
+P realms_economy:biz_own_14[facing=north,part=58]
+P realms_economy:biz_own_14[facing=south,part=32]
+P realms_economy:biz_own_11[facing=west,part=157]
+P realms_economy:biz_own_11[facing=west,part=142]
+P realms_economy:biz_own_11[facing=west,part=131]
+P realms_economy:biz_own_15[facing=west,part=493]
+P realms_economy:biz_own_11[facing=west,part=176]
+P realms_economy:biz_own_11[facing=west,part=163]
+P realms_economy:biz_own_11[facing=west,part=169]
+P realms_economy:biz_trim[facing=west,part=79]
+P realms_economy:biz_trim[facing=north,part=80]
+P realms_economy:biz_trim[facing=north,part=79]
+P realms_economy:biz_trim[facing=east,part=79]
+P realms_economy:biz_own_0[facing=west,part=356]
+P realms_economy:biz_own_16[facing=west,part=47]
+P realms_economy:biz_own_16[facing=south,part=78]
+P realms_economy:biz_own_14[facing=south,part=111]
+P realms_economy:biz_own_16[facing=south,part=86]
+P realms_economy:biz_own_16[facing=west,part=50]
+P realms_economy:biz_trim[facing=west,part=80]
+P realms_economy:biz_own_16[facing=east,part=49]
+P realms_economy:biz_own_10[facing=east,part=168]
+P realms_economy:biz_own_10[facing=north,part=164]
+P realms_economy:biz_own_16[facing=east,part=46]
+P realms_economy:biz_trim[facing=east,part=80]
+P realms_economy:biz_own_16[facing=west,part=46]
+P realms_economy:biz_own_10[facing=south,part=164]
+P realms_economy:biz_own_10[facing=west,part=168]
+P realms_economy:biz_own_16[facing=west,part=49]
+P realms_economy:biz_own_16[facing=west,part=45]
+P realms_economy:biz_own_16[facing=north,part=87]
+P realms_economy:biz_own_14[facing=north,part=111]
+P realms_economy:biz_own_16[facing=north,part=81]
+P realms_economy:biz_own_16[facing=west,part=48]
+P realms_economy:biz_trim[facing=south,part=79]
+P realms_economy:biz_trim[facing=south,part=80]
+P realms_economy:biz_own_16[facing=west,part=35]
+P realms_economy:biz_own_16[facing=south,part=3]
+P realms_economy:biz_own_16[facing=south,part=79]
+P realms_economy:biz_own_16[facing=south,part=84]
+P realms_economy:biz_own_16[facing=west,part=38]
+P realms_economy:biz_own_16[facing=east,part=34]
+P realms_economy:biz_own_16[facing=west,part=37]
+P realms_economy:biz_own_16[facing=east,part=5]
+P realms_economy:biz_own_16[facing=east,part=100]
+P realms_economy:biz_own_16[facing=north,part=101]
+P realms_economy:biz_own_16[facing=north,part=2]
+P realms_economy:biz_own_16[facing=east,part=12]
+P realms_economy:biz_own_16[facing=west,part=12]
+P realms_economy:biz_own_16[facing=south,part=2]
+P realms_economy:biz_own_16[facing=south,part=101]
+P realms_economy:biz_own_16[facing=west,part=100]
+P realms_economy:biz_own_16[facing=west,part=5]
+P realms_economy:biz_own_16[facing=east,part=37]
+P realms_economy:biz_own_16[facing=west,part=11]
+P realms_economy:biz_own_16[facing=south,part=1]
+P realms_economy:biz_own_16[facing=north,part=85]
+P realms_economy:biz_own_16[facing=north,part=82]
+P realms_economy:biz_own_16[facing=west,part=4]
+P realms_economy:biz_own_16[facing=east,part=36]
+P realms_economy:biz_own_16[facing=west,part=17]
+P realms_economy:biz_own_16[facing=east,part=24]
+P realms_economy:biz_own_16[facing=south,part=58]
+P realms_economy:biz_own_16[facing=south,part=80]
+P realms_economy:biz_own_16[facing=south,part=88]
+P realms_economy:biz_own_16[facing=south,part=76]
+P realms_economy:biz_own_16[facing=west,part=25]
+P realms_economy:biz_own_16[facing=east,part=16]
+P realms_economy:biz_own_16[facing=west,part=19]
+P realms_economy:biz_own_16[facing=east,part=14]
+P realms_economy:biz_own_16[facing=east,part=95]
+P realms_economy:biz_own_10[facing=east,part=171]
+P realms_economy:biz_own_10[facing=north,part=174]
+P realms_economy:biz_own_16[facing=west,part=96]
+P realms_economy:biz_own_16[facing=west,part=27]
+P realms_economy:biz_own_16[facing=east,part=7]
+P realms_economy:biz_own_16[facing=west,part=7]
+P realms_economy:biz_own_16[facing=east,part=27]
+P realms_economy:biz_own_16[facing=east,part=96]
+P realms_economy:biz_own_10[facing=south,part=174]
+P realms_economy:biz_own_10[facing=west,part=171]
+P realms_economy:biz_own_16[facing=west,part=95]
+P realms_economy:biz_own_16[facing=west,part=14]
+P realms_economy:biz_own_16[facing=east,part=19]
+P realms_economy:biz_own_16[facing=west,part=6]
+P realms_economy:biz_own_16[facing=east,part=26]
+P realms_economy:biz_own_16[facing=north,part=77]
+P realms_economy:biz_own_16[facing=north,part=89]
+P realms_economy:biz_own_16[facing=north,part=83]
+P realms_economy:biz_own_16[facing=north,part=59]
+P realms_economy:biz_own_16[facing=west,part=13]
+P realms_economy:biz_own_16[facing=east,part=18]
+P realms_economy:biz_own_16[facing=west,part=21]
+P realms_economy:biz_own_16[facing=east,part=28]
+P realms_economy:biz_own_16[facing=south,part=90]
+P realms_economy:biz_own_16[facing=south,part=60]
+P realms_economy:biz_own_16[facing=south,part=64]
+P realms_economy:biz_own_16[facing=south,part=69]
+P realms_economy:biz_own_16[facing=south,part=73]
+P realms_economy:biz_own_16[facing=south,part=72]
+P realms_economy:biz_own_16[facing=south,part=68]
+P realms_economy:biz_own_16[facing=south,part=65]
+P realms_economy:biz_own_16[facing=south,part=61]
+P realms_economy:biz_own_16[facing=west,part=29]
+P realms_economy:biz_own_16[facing=east,part=20]
+P realms_economy:biz_own_16[facing=west,part=23]
+P realms_economy:biz_own_4[facing=east,part=461]
+P realms_economy:biz_own_16[facing=east,part=103]
+P realms_economy:biz_own_16[facing=north,part=94]
+P realms_economy:biz_own_9[facing=east,part=487]
+P realms_economy:biz_own_9[facing=east,part=493]
+P realms_economy:biz_own_16[facing=east,part=93]
+P realms_economy:biz_own_16[facing=north,part=104]
+P realms_economy:biz_own_6[facing=west,part=173]
+P realms_economy:biz_own_16[facing=east,part=10]
+P realms_economy:biz_own_16[facing=west,part=10]
+P realms_economy:biz_own_6[facing=east,part=173]
+P realms_economy:biz_own_16[facing=south,part=104]
+P realms_economy:biz_own_16[facing=west,part=93]
+P realms_economy:biz_own_9[facing=west,part=487]
+P realms_economy:biz_own_9[facing=west,part=493]
+P realms_economy:biz_own_16[facing=south,part=94]
+P realms_economy:biz_own_16[facing=west,part=103]
+P realms_economy:biz_own_4[facing=west,part=461]
+P realms_economy:biz_own_16[facing=east,part=23]
+P realms_economy:biz_own_16[facing=west,part=9]
+P realms_economy:biz_own_16[facing=east,part=30]
+P realms_economy:biz_own_16[facing=north,part=63]
+P realms_economy:biz_own_16[facing=north,part=67]
+P realms_economy:biz_own_16[facing=north,part=70]
+P realms_economy:biz_own_16[facing=north,part=74]
+P realms_economy:biz_own_16[facing=north,part=75]
+P realms_economy:biz_own_16[facing=north,part=71]
+P realms_economy:biz_own_16[facing=north,part=66]
+P realms_economy:biz_own_16[facing=north,part=62]
+P realms_economy:biz_own_16[facing=north,part=91]
+P realms_economy:biz_own_16[facing=west,part=15]
+P realms_economy:biz_own_16[facing=east,part=22]
+P realms_economy:biz_own_7[facing=west,part=347]
+P realms_economy:biz_own_6[facing=south,part=0]
+P realms_economy:biz_own_7[facing=west,part=348]
+P realms_economy:biz_own_8[facing=south,part=194]
+P realms_economy:biz_own_8[facing=north,part=193]
+P realms_economy:biz_own_4[facing=east,part=382]
+P realms_economy:biz_own_4[facing=east,part=400]
+P realms_economy:biz_own_4[facing=east,part=398]
+P realms_economy:biz_own_4[facing=west,part=398]
+P realms_economy:biz_own_4[facing=west,part=382]
+P realms_economy:biz_own_4[facing=west,part=400]
+P realms_economy:biz_own_8[facing=south,part=193]
+P realms_economy:biz_own_4[facing=west,part=399]
+B -11 -1 -8 23 0
+B -11 -1 -7 23 0
+B -11 -1 -6 23 0
+B -11 -1 -5 23 0
+B -11 -1 -4 23 0
+B -11 -1 -3 23 0
+B -11 -1 -2 23 0
+B -11 -1 -1 23 0
+B -11 -1 0 23 0
+B -11 -1 1 23 0
+B -11 -1 2 23 0
+B -11 -1 3 23 0
+B -11 -1 4 23 0
+B -11 -1 5 23 0
+B -11 -1 6 23 0
+B -11 -1 7 23 0
+B -11 -1 8 23 0
+B -11 -1 9 6 1
+B -5 -1 9 1 2
+B -4 -1 9 1 1
+B -3 -1 9 1 2
+B -2 -1 9 2 1
+B 0 -1 9 1 2
+B 1 -1 9 2 1
+B 3 -1 9 1 2
+B 4 -1 9 1 1
+B 5 -1 9 1 2
+B 6 -1 9 2 1
+B 8 -1 9 1 2
+B 9 -1 9 2 1
+B 11 -1 9 1 2
+B -11 -1 10 1 2
+B -10 -1 10 2 1
+B -8 -1 10 1 2
+B -7 -1 10 1 1
+B -6 -1 10 2 2
+B -4 -1 10 1 1
+B -3 -1 10 1 2
+B -2 -1 10 7 1
+B 5 -1 10 2 2
+B 7 -1 10 2 1
+B 9 -1 10 1 2
+B 10 -1 10 1 1
+B 11 -1 10 1 2
+B -11 -1 11 3 2
+B -8 -1 11 5 1
+B -3 -1 11 1 2
+B -2 -1 11 1 1
+B -1 -1 11 1 2
+B 0 -1 11 1 1
+B 1 -1 11 2 2
+B 3 -1 11 6 1
+B 9 -1 11 1 2
+B 10 -1 11 1 1
+B 11 -1 11 1 2
+B -11 -1 12 1 1
+B -10 -1 12 1 2
+B -9 -1 12 1 1
+B -8 -1 12 1 2
+B -7 -1 12 1 1
+B -6 -1 12 2 2
+B -4 -1 12 10 1
+B 6 -1 12 1 2
+B 7 -1 12 1 1
+B 8 -1 12 1 2
+B 9 -1 12 1 1
+B 10 -1 12 1 2
+B 11 -1 12 1 1
+B -11 0 -8 23 0
+B -12 0 -7 1 3
+B -11 0 -7 1 0
+B -10 0 -7 1 1
+B -9 0 -7 1 2
+B -8 0 -7 1 1
+B -7 0 -7 1 2
+B -6 0 -7 1 1
+B -5 0 -7 1 2
+B -4 0 -7 1 1
+B -3 0 -7 1 2
+B -2 0 -7 1 1
+B -1 0 -7 1 2
+B 0 0 -7 1 1
+B 1 0 -7 1 2
+B 2 0 -7 1 1
+B 3 0 -7 1 2
+B 4 0 -7 1 1
+B 5 0 -7 1 2
+B 6 0 -7 1 1
+B 7 0 -7 1 2
+B 8 0 -7 1 1
+B 9 0 -7 1 2
+B 10 0 -7 1 1
+B 11 0 -7 1 0
+B 12 0 -7 1 4
+B -11 0 -6 1 0
+B -10 0 -6 1 2
+B -9 0 -6 1 1
+B -8 0 -6 1 2
+B -7 0 -6 1 1
+B -6 0 -6 1 2
+B -5 0 -6 1 1
+B -4 0 -6 1 2
+B -3 0 -6 1 1
+B -2 0 -6 1 2
+B -1 0 -6 1 1
+B 0 0 -6 1 2
+B 1 0 -6 1 1
+B 2 0 -6 1 2
+B 3 0 -6 1 1
+B 4 0 -6 1 2
+B 5 0 -6 1 1
+B 6 0 -6 1 2
+B 7 0 -6 1 1
+B 8 0 -6 1 2
+B 9 0 -6 1 1
+B 10 0 -6 1 2
+B 11 0 -6 1 0
+B -11 0 -5 1 0
+B -10 0 -5 1 1
+B -9 0 -5 1 2
+B -8 0 -5 1 1
+B -7 0 -5 1 2
+B -6 0 -5 1 1
+B -5 0 -5 1 2
+B -4 0 -5 1 1
+B -3 0 -5 1 2
+B -2 0 -5 1 1
+B -1 0 -5 1 2
+B 0 0 -5 1 1
+B 1 0 -5 1 2
+B 2 0 -5 1 1
+B 3 0 -5 1 2
+B 4 0 -5 1 1
+B 5 0 -5 1 2
+B 6 0 -5 1 1
+B 7 0 -5 1 2
+B 8 0 -5 1 1
+B 9 0 -5 1 2
+B 10 0 -5 1 1
+B 11 0 -5 1 0
+B -12 0 -4 1 3
+B -11 0 -4 1 0
+B -10 0 -4 1 2
+B -9 0 -4 1 1
+B -8 0 -4 1 2
+B -7 0 -4 1 1
+B -6 0 -4 1 2
+B -5 0 -4 1 1
+B -4 0 -4 1 2
+B -3 0 -4 1 1
+B -2 0 -4 1 2
+B -1 0 -4 1 1
+B 0 0 -4 1 2
+B 1 0 -4 1 1
+B 2 0 -4 1 2
+B 3 0 -4 1 1
+B 4 0 -4 1 2
+B 5 0 -4 1 1
+B 6 0 -4 1 2
+B 7 0 -4 1 1
+B 8 0 -4 1 2
+B 9 0 -4 1 1
+B 10 0 -4 1 2
+B 11 0 -4 1 0
+B 12 0 -4 1 4
+B -12 0 -3 1 3
+B -11 0 -3 1 0
+B -10 0 -3 1 1
+B -9 0 -3 1 2
+B -8 0 -3 1 1
+B -7 0 -3 1 2
+B -6 0 -3 1 1
+B -5 0 -3 1 2
+B -4 0 -3 1 1
+B -3 0 -3 1 2
+B -2 0 -3 1 1
+B -1 0 -3 1 2
+B 0 0 -3 1 1
+B 1 0 -3 1 2
+B 2 0 -3 1 1
+B 3 0 -3 1 2
+B 4 0 -3 1 1
+B 5 0 -3 1 2
+B 6 0 -3 1 1
+B 7 0 -3 1 2
+B 8 0 -3 1 1
+B 9 0 -3 1 2
+B 10 0 -3 1 1
+B 11 0 -3 1 0
+B 12 0 -3 1 5
+B -12 0 -2 1 3
+B -11 0 -2 1 0
+B -10 0 -2 1 2
+B -9 0 -2 1 1
+B -8 0 -2 1 2
+B -7 0 -2 1 1
+B -6 0 -2 1 2
+B -5 0 -2 1 1
+B -4 0 -2 1 2
+B -3 0 -2 1 1
+B -2 0 -2 1 2
+B -1 0 -2 1 1
+B 0 0 -2 1 2
+B 1 0 -2 1 1
+B 2 0 -2 1 2
+B 3 0 -2 1 1
+B 4 0 -2 1 2
+B 5 0 -2 1 1
+B 6 0 -2 1 2
+B 7 0 -2 1 1
+B 8 0 -2 1 2
+B 9 0 -2 1 1
+B 10 0 -2 1 2
+B 11 0 -2 1 0
+B 12 0 -2 1 4
+B -12 0 -1 1 3
+B -11 0 -1 1 0
+B -10 0 -1 1 1
+B -9 0 -1 1 2
+B -8 0 -1 1 1
+B -7 0 -1 1 2
+B -6 0 -1 1 1
+B -5 0 -1 1 2
+B -4 0 -1 1 1
+B -3 0 -1 1 2
+B -2 0 -1 1 1
+B -1 0 -1 1 2
+B 0 0 -1 1 1
+B 1 0 -1 1 2
+B 2 0 -1 1 1
+B 3 0 -1 1 2
+B 4 0 -1 1 1
+B 5 0 -1 1 2
+B 6 0 -1 1 1
+B 7 0 -1 1 2
+B 8 0 -1 1 1
+B 9 0 -1 1 2
+B 10 0 -1 1 1
+B 11 0 -1 1 0
+B -11 0 0 1 0
+B -10 0 0 1 2
+B -9 0 0 1 1
+B -8 0 0 1 2
+B -7 0 0 1 1
+B -6 0 0 1 2
+B -5 0 0 1 1
+B -4 0 0 1 2
+B -3 0 0 1 1
+B -2 0 0 1 2
+B -1 0 0 1 1
+B 0 0 0 1 2
+B 1 0 0 1 1
+B 2 0 0 1 2
+B 3 0 0 1 1
+B 4 0 0 1 2
+B 5 0 0 1 1
+B 6 0 0 1 2
+B 7 0 0 1 1
+B 8 0 0 1 2
+B 9 0 0 1 1
+B 10 0 0 1 2
+B 11 0 0 1 0
+B -11 0 1 1 0
+B -10 0 1 1 1
+B -9 0 1 1 2
+B -8 0 1 1 1
+B -7 0 1 1 2
+B -6 0 1 1 1
+B -5 0 1 1 2
+B -4 0 1 1 1
+B -3 0 1 1 2
+B -2 0 1 1 1
+B -1 0 1 1 2
+B 0 0 1 1 1
+B 1 0 1 1 2
+B 2 0 1 1 1
+B 3 0 1 1 2
+B 4 0 1 1 1
+B 5 0 1 1 2
+B 6 0 1 1 1
+B 7 0 1 1 2
+B 8 0 1 1 1
+B 9 0 1 1 2
+B 10 0 1 1 1
+B 11 0 1 1 0
+B 12 0 1 1 4
+B -12 0 2 1 3
+B -11 0 2 1 0
+B -10 0 2 1 2
+B -9 0 2 1 1
+B -8 0 2 1 2
+B -7 0 2 1 1
+B -6 0 2 1 2
+B -5 0 2 1 1
+B -4 0 2 1 2
+B -3 0 2 1 1
+B -2 0 2 1 2
+B -1 0 2 1 1
+B 0 0 2 1 2
+B 1 0 2 1 1
+B 2 0 2 1 2
+B 3 0 2 1 1
+B 4 0 2 1 2
+B 5 0 2 1 1
+B 6 0 2 1 2
+B 7 0 2 1 1
+B 8 0 2 1 2
+B 9 0 2 1 1
+B 10 0 2 1 2
+B 11 0 2 1 0
+B 12 0 2 1 4
+B -12 0 3 1 6
+B -11 0 3 1 0
+B -10 0 3 1 1
+B -9 0 3 1 2
+B -8 0 3 1 1
+B -7 0 3 1 2
+B -6 0 3 1 1
+B -5 0 3 1 2
+B -4 0 3 1 1
+B -3 0 3 1 2
+B -2 0 3 1 1
+B -1 0 3 1 2
+B 0 0 3 1 1
+B 1 0 3 1 2
+B 2 0 3 1 1
+B 3 0 3 1 2
+B 4 0 3 1 1
+B 5 0 3 1 2
+B 6 0 3 1 1
+B 7 0 3 1 2
+B 8 0 3 1 1
+B 9 0 3 1 2
+B 10 0 3 1 1
+B 11 0 3 1 0
+B 12 0 3 1 4
+B -12 0 4 1 3
+B -11 0 4 1 0
+B -10 0 4 1 2
+B -9 0 4 1 1
+B -8 0 4 1 2
+B -7 0 4 1 1
+B -6 0 4 1 2
+B -5 0 4 1 1
+B -4 0 4 1 2
+B -3 0 4 1 1
+B -2 0 4 1 2
+B -1 0 4 1 1
+B 0 0 4 1 2
+B 1 0 4 1 1
+B 2 0 4 1 2
+B 3 0 4 1 1
+B 4 0 4 1 2
+B 5 0 4 1 1
+B 6 0 4 1 2
+B 7 0 4 1 1
+B 8 0 4 1 2
+B 9 0 4 1 1
+B 10 0 4 1 2
+B 11 0 4 1 0
+B 12 0 4 1 4
+B -11 0 5 1 0
+B -10 0 5 1 1
+B -9 0 5 1 2
+B -8 0 5 1 1
+B -7 0 5 1 2
+B -6 0 5 1 1
+B -5 0 5 1 2
+B -4 0 5 1 1
+B -3 0 5 1 2
+B -2 0 5 1 1
+B -1 0 5 1 2
+B 0 0 5 1 1
+B 1 0 5 1 2
+B 2 0 5 1 1
+B 3 0 5 1 2
+B 4 0 5 1 1
+B 5 0 5 1 2
+B 6 0 5 1 1
+B 7 0 5 1 2
+B 8 0 5 1 1
+B 9 0 5 1 2
+B 10 0 5 1 1
+B 11 0 5 1 0
+B -11 0 6 1 0
+B -10 0 6 1 2
+B -9 0 6 1 1
+B -8 0 6 1 2
+B -7 0 6 1 1
+B -6 0 6 1 2
+B -5 0 6 1 1
+B -4 0 6 1 2
+B -3 0 6 1 1
+B -2 0 6 1 2
+B -1 0 6 1 1
+B 0 0 6 1 2
+B 1 0 6 1 1
+B 2 0 6 1 2
+B 3 0 6 1 1
+B 4 0 6 1 2
+B 5 0 6 1 1
+B 6 0 6 1 2
+B 7 0 6 1 1
+B 8 0 6 1 2
+B 9 0 6 1 1
+B 10 0 6 1 2
+B 11 0 6 1 0
+B -12 0 7 1 3
+B -11 0 7 1 0
+B -10 0 7 1 1
+B -9 0 7 1 2
+B -8 0 7 1 1
+B -7 0 7 1 2
+B -6 0 7 1 1
+B -5 0 7 1 2
+B -4 0 7 1 1
+B -3 0 7 1 2
+B -2 0 7 1 1
+B -1 0 7 1 2
+B 0 0 7 1 1
+B 1 0 7 1 2
+B 2 0 7 1 1
+B 3 0 7 1 2
+B 4 0 7 1 1
+B 5 0 7 1 2
+B 6 0 7 1 1
+B 7 0 7 1 2
+B 8 0 7 1 1
+B 9 0 7 1 2
+B 10 0 7 1 1
+B 11 0 7 1 0
+B 12 0 7 1 4
+B -11 0 8 23 0
+B -11 0 9 1 7
+B -10 0 9 1 8
+B -9 0 9 5 7
+B -4 0 9 2 8
+B -2 0 9 5 9
+B 3 0 9 2 8
+B 5 0 9 4 7
+B 9 0 9 1 8
+B 10 0 9 2 7
+B -3 0 12 1 10
+B 3 0 12 1 10
+B -12 1 -9 1 11
+B -11 1 -9 1 12
+B -10 1 -9 21 13
+B 11 1 -9 1 14
+B 12 1 -9 1 15
+B -12 1 -8 1 16
+B -11 1 -8 23 17
+B 12 1 -8 1 18
+B -12 1 -7 1 19
+B -11 1 -7 1 17
+B -10 1 -7 8 20
+B -2 1 -7 1 21
+B -1 1 -7 1 22
+B 0 1 -7 1 23
+B 1 1 -7 1 21
+B 2 1 -7 1 22
+B 3 1 -7 1 24
+B 4 1 -7 1 25
+B 5 1 -7 1 26
+B 6 1 -7 1 27
+B 9 1 -7 1 28
+B 10 1 -7 1 29
+B 11 1 -7 1 17
+B 12 1 -7 1 30
+B -12 1 -6 1 19
+B -11 1 -6 1 17
+B -7 1 -6 1 31
+B -3 1 -6 1 32
+B 4 1 -6 1 33
+B 5 1 -6 1 34
+B 10 1 -6 1 35
+B 11 1 -6 1 17
+B 12 1 -6 1 30
+B -12 1 -5 1 19
+B -11 1 -5 1 17
+B -8 1 -5 1 36
+B -7 1 -5 1 37
+B -6 1 -5 1 38
+B 11 1 -5 1 17
+B 12 1 -5 1 30
+B -12 1 -4 1 19
+B -11 1 -4 1 17
+B -7 1 -4 1 39
+B 11 1 -4 1 17
+B 12 1 -4 1 30
+B -12 1 -3 1 40
+B -11 1 -3 1 17
+B 11 1 -3 1 17
+B 12 1 -3 1 18
+B -12 1 -2 1 16
+B -11 1 -2 1 17
+B -3 1 -2 1 41
+B -2 1 -2 1 42
+B -1 1 -2 1 43
+B 0 1 -2 1 41
+B 3 1 -2 1 41
+B 6 1 -2 1 32
+B 11 1 -2 1 17
+B 12 1 -2 1 30
+B -12 1 -1 1 19
+B -11 1 -1 1 17
+B -7 1 -1 1 32
+B -6 1 -1 1 44
+B -2 1 -1 1 45
+B 6 1 -1 1 44
+B 11 1 -1 1 17
+B 12 1 -1 1 30
+B -12 1 0 1 19
+B -11 1 0 1 17
+B -6 1 0 1 46
+B -3 1 0 1 46
+B 0 1 0 1 46
+B 3 1 0 1 46
+B 6 1 0 1 46
+B 11 1 0 1 17
+B 12 1 0 1 30
+B -12 1 1 1 19
+B -11 1 1 1 17
+B -6 1 1 1 47
+B 6 1 1 1 47
+B 11 1 1 1 17
+B 12 1 1 1 30
+B -12 1 2 1 19
+B -11 1 2 1 17
+B -3 1 2 1 41
+B -1 1 2 1 32
+B 0 1 2 1 41
+B 3 1 2 1 41
+B 11 1 2 1 17
+B 12 1 2 1 48
+B -12 1 3 1 40
+B -11 1 3 1 17
+B -1 1 3 1 49
+B 7 1 3 1 50
+B 11 1 3 1 17
+B 12 1 3 1 18
+B -12 1 4 1 19
+B -11 1 4 1 17
+B -8 1 4 1 24
+B -7 1 4 1 25
+B -2 1 4 1 51
+B -1 1 4 1 52
+B 0 1 4 1 53
+B 6 1 4 1 54
+B 7 1 4 1 26
+B 8 1 4 1 27
+B 11 1 4 1 17
+B 12 1 4 1 30
+B -12 1 5 1 19
+B -11 1 5 1 17
+B -2 1 5 1 55
+B -1 1 5 1 56
+B 0 1 5 1 57
+B 7 1 5 1 34
+B 11 1 5 1 17
+B 12 1 5 1 30
+B -12 1 6 1 19
+B -11 1 6 1 17
+B -1 1 6 1 58
+B 1 1 6 1 59
+B 2 1 6 1 60
+B 11 1 6 1 17
+B 12 1 6 1 30
+B -12 1 7 1 19
+B -11 1 7 1 17
+B -8 1 7 1 32
+B -2 1 7 1 61
+B -1 1 7 1 62
+B 1 1 7 1 63
+B 2 1 7 1 64
+B 3 1 7 1 65
+B 8 1 7 1 32
+B 11 1 7 1 17
+B 12 1 7 1 30
+B -12 1 8 1 40
+B -11 1 8 10 17
+B -1 1 8 1 66
+B 1 1 8 1 67
+B 2 1 8 10 17
+B 12 1 8 1 48
+B -12 1 9 1 68
+B -11 1 9 1 69
+B -10 1 9 3 70
+B -7 1 9 1 71
+B -6 1 9 1 69
+B -5 1 9 3 70
+B -2 1 9 1 72
+B -1 1 9 1 73
+B 1 1 9 1 74
+B 2 1 9 1 75
+B 3 1 9 3 70
+B 6 1 9 1 71
+B 7 1 9 1 69
+B 8 1 9 3 70
+B 11 1 9 1 71
+B 12 1 9 1 76
+B -11 1 10 1 77
+B -10 1 10 4 78
+B -6 1 10 1 79
+B -5 1 10 3 78
+B -2 1 10 1 80
+B 2 1 10 1 81
+B 3 1 10 3 78
+B 6 1 10 1 79
+B 7 1 10 4 78
+B 11 1 10 1 82
+B -3 1 12 1 83
+B 3 1 12 1 83
+B -12 2 -9 1 84
+B -11 2 -9 1 85
+B -10 2 -9 1 86
+B -9 2 -9 1 87
+B -8 2 -9 1 88
+B -7 2 -9 1 89
+B -6 2 -9 1 86
+B -5 2 -9 1 87
+B -4 2 -9 1 88
+B -3 2 -9 1 89
+B 3 2 -9 1 86
+B 4 2 -9 1 87
+B 5 2 -9 1 88
+B 6 2 -9 1 89
+B 7 2 -9 1 86
+B 8 2 -9 1 87
+B 9 2 -9 1 88
+B 10 2 -9 1 89
+B 11 2 -9 1 90
+B 12 2 -9 1 91
+B -12 2 -8 1 92
+B -11 2 -8 23 17
+B 12 2 -8 1 93
+B -12 2 -7 1 94
+B -11 2 -7 1 95
+B -10 2 -7 1 20
+B -9 2 -7 1 96
+B -8 2 -7 1 20
+B -7 2 -7 1 97
+B -6 2 -7 1 20
+B -5 2 -7 1 96
+B -4 2 -7 1 20
+B -3 2 -7 1 97
+B -2 2 -7 1 98
+B -1 2 -7 1 99
+B 1 2 -7 1 98
+B 2 2 -7 1 99
+B 3 2 -7 1 100
+B 4 2 -7 2 96
+B 6 2 -7 1 97
+B 7 2 -7 1 100
+B 8 2 -7 2 96
+B 10 2 -7 1 97
+B 11 2 -7 1 101
+B 12 2 -7 1 102
+B -12 2 -6 1 103
+B -11 2 -6 1 104
+B -7 2 -6 1 105
+B -3 2 -6 1 106
+B 3 2 -6 1 107
+B 4 2 -6 1 108
+B 5 2 -6 1 109
+B 6 2 -6 1 110
+B 9 2 -6 1 111
+B 10 2 -6 1 112
+B 11 2 -6 1 113
+B 12 2 -6 1 114
+B -12 2 -5 1 103
+B -11 2 -5 1 115
+B -8 2 -5 1 116
+B -7 2 -5 1 117
+B -6 2 -5 1 118
+B 11 2 -5 1 119
+B 12 2 -5 1 120
+B -12 2 -4 1 121
+B -11 2 -4 1 122
+B -7 2 -4 1 123
+B 11 2 -4 1 124
+B 12 2 -4 1 125
+B -12 2 -3 1 126
+B -11 2 -3 1 17
+B -10 2 -3 1 127
+B 11 2 -3 1 17
+B 12 2 -3 1 93
+B -12 2 -2 1 92
+B -11 2 -2 1 17
+B -10 2 -2 1 128
+B -3 2 -2 1 41
+B -2 2 -2 1 129
+B -1 2 -2 1 130
+B 0 2 -2 1 41
+B 3 2 -2 1 41
+B 6 2 -2 1 106
+B 11 2 -2 1 101
+B 12 2 -2 1 102
+B -12 2 -1 1 94
+B -11 2 -1 1 95
+B -7 2 -1 1 106
+B -6 2 -1 1 44
+B -2 2 -1 1 131
+B 6 2 -1 1 44
+B 11 2 -1 1 113
+B 12 2 -1 1 120
+B -12 2 0 1 103
+B -11 2 0 1 104
+B -7 2 0 15 132
+B 11 2 0 1 119
+B 12 2 0 1 120
+B -12 2 1 1 103
+B -11 2 1 1 115
+B -6 2 1 1 47
+B 6 2 1 1 47
+B 11 2 1 1 124
+B 12 2 1 1 125
+B -12 2 2 1 121
+B -11 2 2 1 122
+B -3 2 2 1 41
+B -1 2 2 1 106
+B 0 2 2 1 41
+B 3 2 2 1 41
+B 11 2 2 1 17
+B 12 2 2 1 133
+B -12 2 3 1 126
+B -11 2 3 1 17
+B 7 2 3 1 134
+B 11 2 3 1 17
+B 12 2 3 1 93
+B -12 2 4 1 94
+B -11 2 4 1 95
+B -8 2 4 1 135
+B -7 2 4 1 136
+B -2 2 4 1 137
+B -1 2 4 1 138
+B 0 2 4 1 139
+B 6 2 4 1 140
+B 7 2 4 1 141
+B 8 2 4 1 142
+B 11 2 4 1 101
+B 12 2 4 1 102
+B -12 2 5 1 103
+B -11 2 5 1 104
+B 7 2 5 1 109
+B 11 2 5 1 113
+B 12 2 5 1 120
+B -12 2 6 1 103
+B -11 2 6 1 115
+B -2 2 6 1 143
+B -1 2 6 1 144
+B 1 2 6 1 145
+B 2 2 6 1 146
+B 11 2 6 1 119
+B 12 2 6 1 120
+B -12 2 7 1 121
+B -11 2 7 1 122
+B -8 2 7 1 106
+B -2 2 7 1 147
+B -1 2 7 1 148
+B 1 2 7 1 149
+B 2 2 7 1 150
+B 3 2 7 1 151
+B 6 2 7 1 152
+B 7 2 7 1 153
+B 8 2 7 1 106
+B 11 2 7 1 124
+B 12 2 7 1 125
+B -12 2 8 1 126
+B -11 2 8 1 17
+B -10 2 8 1 154
+B -9 2 8 1 155
+B -8 2 8 1 156
+B -7 2 8 2 17
+B -5 2 8 1 154
+B -4 2 8 1 155
+B -3 2 8 1 156
+B -2 2 8 1 17
+B -1 2 8 1 157
+B 1 2 8 1 158
+B 2 2 8 1 17
+B 3 2 8 1 154
+B 4 2 8 1 155
+B 5 2 8 1 156
+B 6 2 8 2 17
+B 8 2 8 1 154
+B 9 2 8 1 155
+B 10 2 8 1 156
+B 11 2 8 1 17
+B 12 2 8 1 133
+B -12 2 9 1 159
+B -11 2 9 1 72
+B -10 2 9 1 73
+B -8 2 9 1 74
+B -7 2 9 1 75
+B -6 2 9 1 72
+B -5 2 9 1 73
+B -3 2 9 1 74
+B -2 2 9 1 160
+B 2 2 9 1 161
+B 3 2 9 1 73
+B 5 2 9 1 74
+B 6 2 9 1 75
+B 7 2 9 1 72
+B 8 2 9 1 73
+B 10 2 9 1 74
+B 11 2 9 1 75
+B 12 2 9 1 162
+B -11 2 10 1 163
+B -6 2 10 1 164
+B -2 2 10 1 165
+B 2 2 10 1 166
+B 6 2 10 1 164
+B 11 2 10 1 167
+B -3 2 12 1 168
+B -2 2 12 1 169
+B 3 2 12 1 168
+B 4 2 12 1 169
+B -12 3 -9 1 170
+B -11 3 -9 1 85
+B -10 3 -9 1 171
+B -9 3 -9 1 172
+B -8 3 -9 1 173
+B -7 3 -9 1 174
+B -6 3 -9 1 171
+B -5 3 -9 1 172
+B -4 3 -9 1 173
+B -3 3 -9 1 174
+B 3 3 -9 1 171
+B 4 3 -9 1 172
+B 5 3 -9 1 173
+B 6 3 -9 1 174
+B 7 3 -9 1 171
+B 8 3 -9 1 172
+B 9 3 -9 1 173
+B 10 3 -9 1 174
+B 11 3 -9 1 90
+B 12 3 -9 1 175
+B -12 3 -8 1 176
+B -11 3 -8 2 17
+B -9 3 -8 1 177
+B -8 3 -8 1 178
+B -7 3 -8 2 17
+B -5 3 -8 1 177
+B -4 3 -8 1 178
+B -3 3 -8 7 17
+B 4 3 -8 1 177
+B 5 3 -8 1 178
+B 6 3 -8 2 17
+B 8 3 -8 1 177
+B 9 3 -8 1 178
+B 10 3 -8 2 17
+B 12 3 -8 1 179
+B -12 3 -7 1 180
+B -11 3 -7 1 181
+B -10 3 -7 1 182
+B -7 3 -7 1 183
+B -6 3 -7 1 182
+B -3 3 -7 1 183
+B -2 3 -7 1 184
+B -1 3 -7 1 185
+B 0 3 -7 1 186
+B 1 3 -7 1 184
+B 2 3 -7 1 185
+B 3 3 -7 1 182
+B 5 3 -7 1 187
+B 6 3 -7 1 183
+B 7 3 -7 1 182
+B 10 3 -7 1 183
+B 11 3 -7 1 188
+B 12 3 -7 1 189
+B -11 3 -6 1 190
+B -3 3 -6 1 191
+B 0 3 -6 1 191
+B 3 3 -6 1 192
+B 10 3 -6 1 193
+B 11 3 -6 1 194
+B -11 3 -5 1 195
+B 11 3 -5 1 196
+B -11 3 -4 1 197
+B 11 3 -4 1 198
+B -12 3 -3 1 199
+B -11 3 -3 1 17
+B -10 3 -3 1 200
+B 11 3 -3 1 17
+B 12 3 -3 1 179
+B -12 3 -2 1 176
+B -11 3 -2 1 17
+B -10 3 -2 1 201
+B -5 3 -2 10 202
+B 11 3 -2 1 188
+B 12 3 -2 1 203
+B -11 3 -1 1 181
+B -7 3 -1 14 202
+B 11 3 -1 1 194
+B -11 3 0 1 190
+B -7 3 0 14 202
+B 11 3 0 1 196
+B -11 3 1 1 195
+B -7 3 1 14 202
+B 11 3 1 1 198
+B -11 3 2 1 197
+B -5 3 2 10 202
+B 11 3 2 1 17
+B 12 3 2 1 204
+B -12 3 3 1 199
+B -11 3 3 1 17
+B 11 3 3 1 17
+B 12 3 3 1 179
+B -12 3 4 1 205
+B -11 3 4 1 181
+B 11 3 4 1 188
+B -11 3 5 1 190
+B 11 3 5 1 194
+B -11 3 6 1 195
+B -1 3 6 1 206
+B 1 3 6 1 207
+B 2 3 6 1 208
+B 11 3 6 1 196
+B -11 3 7 1 197
+B -2 3 7 1 209
+B -1 3 7 1 210
+B 1 3 7 1 211
+B 2 3 7 1 212
+B 6 3 7 1 213
+B 7 3 7 1 214
+B 11 3 7 1 198
+B -12 3 8 1 199
+B -11 3 8 1 17
+B -10 3 8 1 215
+B -9 3 8 1 216
+B -8 3 8 1 217
+B -7 3 8 2 17
+B -5 3 8 1 215
+B -4 3 8 1 216
+B -3 3 8 1 217
+B -2 3 8 1 17
+B -1 3 8 1 157
+B 1 3 8 1 158
+B 2 3 8 1 17
+B 3 3 8 1 215
+B 4 3 8 1 216
+B 5 3 8 1 217
+B 6 3 8 2 17
+B 8 3 8 1 215
+B 9 3 8 1 216
+B 10 3 8 1 217
+B 11 3 8 1 17
+B 12 3 8 1 204
+B -12 3 9 1 159
+B -11 3 9 1 160
+B -7 3 9 1 161
+B -6 3 9 1 160
+B -2 3 9 1 160
+B 2 3 9 1 161
+B 6 3 9 1 161
+B 7 3 9 1 160
+B 11 3 9 1 161
+B 12 3 9 1 162
+B -11 3 10 1 218
+B -6 3 10 1 219
+B -2 3 10 1 220
+B 2 3 10 1 221
+B 6 3 10 1 219
+B 11 3 10 1 222
+B -3 3 12 1 223
+B 3 3 12 1 223
+B -12 4 -9 1 170
+B -11 4 -9 1 85
+B -10 4 -9 1 224
+B -9 4 -9 1 225
+B -8 4 -9 1 226
+B -7 4 -9 1 227
+B -6 4 -9 1 224
+B -5 4 -9 1 225
+B -4 4 -9 1 226
+B -3 4 -9 1 227
+B 3 4 -9 1 224
+B 4 4 -9 1 225
+B 5 4 -9 1 226
+B 6 4 -9 1 227
+B 7 4 -9 1 224
+B 8 4 -9 1 225
+B 9 4 -9 1 226
+B 10 4 -9 1 227
+B 11 4 -9 1 90
+B 12 4 -9 1 175
+B -12 4 -8 1 176
+B -11 4 -8 2 17
+B -9 4 -8 1 228
+B -8 4 -8 1 229
+B -7 4 -8 2 17
+B -5 4 -8 1 228
+B -4 4 -8 1 229
+B -3 4 -8 7 17
+B 4 4 -8 1 228
+B 5 4 -8 1 229
+B 6 4 -8 2 17
+B 8 4 -8 1 228
+B 9 4 -8 1 229
+B 10 4 -8 2 17
+B 12 4 -8 1 179
+B -12 4 -7 1 180
+B -11 4 -7 1 181
+B -10 4 -7 1 182
+B -7 4 -7 1 183
+B -6 4 -7 1 182
+B -3 4 -7 1 183
+B 3 4 -7 1 182
+B 6 4 -7 1 183
+B 7 4 -7 1 182
+B 10 4 -7 1 183
+B 11 4 -7 1 188
+B 12 4 -7 1 189
+B -11 4 -6 1 190
+B 11 4 -6 1 194
+B -11 4 -5 1 195
+B 11 4 -5 1 196
+B -11 4 -4 1 197
+B 11 4 -4 1 198
+B -12 4 -3 1 199
+B -11 4 -3 1 17
+B 11 4 -3 1 17
+B 12 4 -3 1 179
+B -12 4 -2 1 176
+B -11 4 -2 1 17
+B -5 4 -2 10 202
+B 11 4 -2 1 188
+B 12 4 -2 1 203
+B -11 4 -1 1 181
+B -7 4 -1 2 202
+B 5 4 -1 2 202
+B 11 4 -1 1 194
+B -11 4 0 1 190
+B -1 4 0 1 20
+B 7 4 0 1 46
+B 11 4 0 1 196
+B -11 4 1 1 195
+B -7 4 1 2 202
+B 5 4 1 2 202
+B 11 4 1 1 198
+B -11 4 2 1 197
+B -5 4 2 10 202
+B 11 4 2 1 17
+B 12 4 2 1 204
+B -12 4 3 1 199
+B -11 4 3 1 17
+B 11 4 3 1 17
+B 12 4 3 1 179
+B -12 4 4 1 205
+B -11 4 4 1 181
+B 11 4 4 1 188
+B -11 4 5 1 190
+B 11 4 5 1 194
+B -11 4 6 1 195
+B -1 4 6 1 230
+B 1 4 6 1 231
+B 11 4 6 1 196
+B -11 4 7 1 197
+B -1 4 7 1 232
+B 1 4 7 1 233
+B 11 4 7 1 198
+B -12 4 8 1 199
+B -11 4 8 1 17
+B -10 4 8 1 234
+B -9 4 8 1 235
+B -8 4 8 1 236
+B -7 4 8 2 17
+B -5 4 8 1 234
+B -4 4 8 1 235
+B -3 4 8 1 236
+B -2 4 8 1 17
+B -1 4 8 1 237
+B 0 4 8 1 238
+B 1 4 8 1 239
+B 2 4 8 1 17
+B 3 4 8 1 234
+B 4 4 8 1 235
+B 5 4 8 1 236
+B 6 4 8 2 17
+B 8 4 8 1 234
+B 9 4 8 1 235
+B 10 4 8 1 236
+B 11 4 8 1 17
+B 12 4 8 1 204
+B -12 4 9 1 159
+B -11 4 9 1 160
+B -7 4 9 1 161
+B -6 4 9 1 160
+B -2 4 9 1 240
+B -1 4 9 1 241
+B 1 4 9 1 242
+B 2 4 9 1 243
+B 6 4 9 1 161
+B 7 4 9 1 160
+B 11 4 9 1 161
+B 12 4 9 1 162
+B -11 4 10 1 218
+B -6 4 10 1 219
+B -2 4 10 1 220
+B 2 4 10 1 221
+B 6 4 10 1 219
+B 11 4 10 1 222
+B -12 5 -9 1 84
+B -11 5 -9 1 85
+B -10 5 -9 1 244
+B -9 5 -9 1 245
+B -8 5 -9 1 246
+B -7 5 -9 1 247
+B -6 5 -9 1 244
+B -5 5 -9 1 245
+B -4 5 -9 1 246
+B -3 5 -9 1 247
+B 3 5 -9 1 244
+B 4 5 -9 1 245
+B 5 5 -9 1 246
+B 6 5 -9 1 247
+B 7 5 -9 1 244
+B 8 5 -9 1 245
+B 9 5 -9 1 246
+B 10 5 -9 1 247
+B 11 5 -9 1 90
+B 12 5 -9 1 91
+B -12 5 -8 1 248
+B -11 5 -8 2 17
+B -9 5 -8 1 249
+B -8 5 -8 1 250
+B -7 5 -8 2 17
+B -5 5 -8 1 249
+B -4 5 -8 1 250
+B -3 5 -8 7 17
+B 4 5 -8 1 249
+B 5 5 -8 1 250
+B 6 5 -8 2 17
+B 8 5 -8 1 249
+B 9 5 -8 1 250
+B 10 5 -8 2 17
+B 12 5 -8 1 251
+B -12 5 -7 1 252
+B -11 5 -7 1 253
+B -10 5 -7 1 182
+B -7 5 -7 1 183
+B -6 5 -7 1 182
+B -3 5 -7 1 183
+B 3 5 -7 1 182
+B 6 5 -7 1 183
+B 7 5 -7 1 182
+B 10 5 -7 1 183
+B 11 5 -7 1 254
+B 12 5 -7 1 255
+B -11 5 -6 1 190
+B 11 5 -6 1 194
+B -11 5 -5 1 195
+B 11 5 -5 1 196
+B -12 5 -4 1 256
+B -11 5 -4 1 257
+B 11 5 -4 1 258
+B 12 5 -4 1 259
+B -12 5 -3 1 260
+B -11 5 -3 1 17
+B 11 5 -3 1 17
+B 12 5 -3 1 251
+B -12 5 -2 1 248
+B -11 5 -2 1 17
+B -5 5 -2 10 261
+B 11 5 -2 1 254
+B 12 5 -2 1 255
+B -12 5 -1 1 252
+B -11 5 -1 1 253
+B -7 5 -1 2 261
+B 5 5 -1 2 261
+B 11 5 -1 1 194
+B -11 5 0 1 190
+B -1 5 0 1 20
+B 7 5 0 1 46
+B 11 5 0 1 196
+B -11 5 1 1 195
+B -7 5 1 2 261
+B 5 5 1 2 261
+B 11 5 1 1 258
+B 12 5 1 1 259
+B -12 5 2 1 256
+B -11 5 2 1 257
+B -5 5 2 10 261
+B 11 5 2 1 17
+B 12 5 2 1 262
+B -12 5 3 1 260
+B -11 5 3 1 17
+B 11 5 3 1 17
+B 12 5 3 1 251
+B -12 5 4 1 252
+B -11 5 4 1 253
+B 11 5 4 1 254
+B 12 5 4 1 255
+B -11 5 5 1 190
+B 11 5 5 1 194
+B -11 5 6 1 195
+B 11 5 6 1 196
+B -12 5 7 1 256
+B -11 5 7 1 257
+B 11 5 7 1 258
+B 12 5 7 1 259
+B -12 5 8 1 260
+B -11 5 8 1 17
+B -10 5 8 1 263
+B -9 5 8 1 264
+B -8 5 8 1 265
+B -7 5 8 2 17
+B -5 5 8 1 263
+B -4 5 8 1 264
+B -3 5 8 1 265
+B -2 5 8 1 17
+B -1 5 8 1 266
+B 0 5 8 1 267
+B 1 5 8 1 268
+B 2 5 8 1 17
+B 3 5 8 1 263
+B 4 5 8 1 264
+B 5 5 8 1 265
+B 6 5 8 2 17
+B 8 5 8 1 263
+B 9 5 8 1 264
+B 10 5 8 1 265
+B 11 5 8 1 17
+B 12 5 8 1 262
+B -12 5 9 1 159
+B -11 5 9 1 240
+B -10 5 9 1 241
+B -8 5 9 1 242
+B -7 5 9 1 243
+B -6 5 9 1 240
+B -5 5 9 1 241
+B -3 5 9 1 242
+B -2 5 9 1 269
+B -1 5 9 1 270
+B 0 5 9 1 271
+B 1 5 9 1 272
+B 2 5 9 1 273
+B 3 5 9 1 241
+B 5 5 9 1 242
+B 6 5 9 1 243
+B 7 5 9 1 240
+B 8 5 9 1 241
+B 10 5 9 1 242
+B 11 5 9 1 243
+B 12 5 9 1 162
+B -11 5 10 1 218
+B -6 5 10 1 219
+B -2 5 10 1 274
+B 2 5 10 1 275
+B 6 5 10 1 219
+B 11 5 10 1 222
+B -12 6 -9 1 84
+B -11 6 -9 1 85
+B -10 6 -9 1 276
+B -9 6 -9 1 277
+B -8 6 -9 1 278
+B -7 6 -9 1 279
+B -6 6 -9 1 276
+B -5 6 -9 1 277
+B -4 6 -9 1 278
+B -3 6 -9 1 279
+B 3 6 -9 1 276
+B 4 6 -9 1 277
+B 5 6 -9 1 278
+B 6 6 -9 1 279
+B 7 6 -9 1 276
+B 8 6 -9 1 277
+B 9 6 -9 1 278
+B 10 6 -9 1 279
+B 11 6 -9 1 90
+B 12 6 -9 1 91
+B -12 6 -8 1 280
+B -11 6 -8 2 17
+B -9 6 -8 1 281
+B -8 6 -8 1 282
+B -7 6 -8 2 17
+B -5 6 -8 1 281
+B -4 6 -8 1 282
+B -3 6 -8 7 17
+B 4 6 -8 1 281
+B 5 6 -8 1 282
+B 6 6 -8 2 17
+B 8 6 -8 1 281
+B 9 6 -8 1 282
+B 10 6 -8 2 17
+B 12 6 -8 1 283
+B -12 6 -7 1 284
+B -11 6 -7 1 285
+B -10 6 -7 1 182
+B -7 6 -7 1 183
+B -6 6 -7 1 182
+B -3 6 -7 1 183
+B 3 6 -7 1 182
+B 6 6 -7 1 183
+B 7 6 -7 1 182
+B 10 6 -7 1 183
+B 11 6 -7 1 286
+B 12 6 -7 1 287
+B -11 6 -6 1 288
+B 11 6 -6 1 289
+B -11 6 -5 1 290
+B 11 6 -5 1 291
+B -12 6 -4 1 292
+B -11 6 -4 1 293
+B 11 6 -4 1 294
+B 12 6 -4 1 295
+B -12 6 -3 1 296
+B -11 6 -3 1 17
+B 11 6 -3 1 17
+B 12 6 -3 1 283
+B -12 6 -2 1 280
+B -11 6 -2 1 17
+B 11 6 -2 1 286
+B 12 6 -2 1 287
+B -12 6 -1 1 284
+B -11 6 -1 1 285
+B 11 6 -1 1 289
+B -11 6 0 1 288
+B -1 6 0 1 20
+B 7 6 0 1 46
+B 11 6 0 1 291
+B -11 6 1 1 290
+B 11 6 1 1 294
+B 12 6 1 1 295
+B -12 6 2 1 292
+B -11 6 2 1 293
+B 11 6 2 1 17
+B 12 6 2 1 297
+B -12 6 3 1 296
+B -11 6 3 1 17
+B 11 6 3 1 17
+B 12 6 3 1 283
+B -12 6 4 1 284
+B -11 6 4 1 285
+B 11 6 4 1 286
+B 12 6 4 1 287
+B -11 6 5 1 288
+B 11 6 5 1 289
+B -11 6 6 1 290
+B 11 6 6 1 291
+B -12 6 7 1 292
+B -11 6 7 1 293
+B 11 6 7 1 294
+B 12 6 7 1 295
+B -12 6 8 1 296
+B -11 6 8 1 17
+B -10 6 8 1 298
+B -9 6 8 1 299
+B -8 6 8 1 300
+B -7 6 8 2 17
+B -5 6 8 1 298
+B -4 6 8 1 299
+B -3 6 8 1 300
+B -2 6 8 5 17
+B 3 6 8 1 298
+B 4 6 8 1 299
+B 5 6 8 1 300
+B 6 6 8 2 17
+B 8 6 8 1 298
+B 9 6 8 1 299
+B 10 6 8 1 300
+B 11 6 8 1 17
+B 12 6 8 1 297
+B -12 6 9 1 159
+B -11 6 9 1 269
+B -10 6 9 1 270
+B -9 6 9 1 271
+B -8 6 9 1 272
+B -7 6 9 1 273
+B -6 6 9 1 269
+B -5 6 9 1 270
+B -4 6 9 1 271
+B -3 6 9 1 272
+B -2 6 9 1 273
+B -1 6 9 1 301
+B 0 6 9 1 302
+B 1 6 9 1 303
+B 2 6 9 1 269
+B 3 6 9 1 270
+B 4 6 9 1 271
+B 5 6 9 1 272
+B 6 6 9 1 273
+B 7 6 9 1 269
+B 8 6 9 1 270
+B 9 6 9 1 271
+B 10 6 9 1 272
+B 11 6 9 1 273
+B 12 6 9 1 162
+B -11 6 10 1 218
+B -6 6 10 1 219
+B -2 6 10 1 219
+B 2 6 10 1 219
+B 6 6 10 1 219
+B 11 6 10 1 222
+B -12 7 -9 1 84
+B -11 7 -9 1 85
+B -10 7 -9 1 304
+B -9 7 -9 1 305
+B -8 7 -9 1 306
+B -7 7 -9 1 307
+B -6 7 -9 1 304
+B -5 7 -9 1 305
+B -4 7 -9 1 306
+B -3 7 -9 1 307
+B 3 7 -9 1 304
+B 4 7 -9 1 305
+B 5 7 -9 1 306
+B 6 7 -9 1 307
+B 7 7 -9 1 304
+B 8 7 -9 1 305
+B 9 7 -9 1 306
+B 10 7 -9 1 307
+B 11 7 -9 1 90
+B 12 7 -9 1 91
+B -12 7 -8 1 308
+B -11 7 -8 23 17
+B 12 7 -8 1 309
+B -12 7 -7 1 310
+B -11 7 -7 1 311
+B -10 7 -7 1 312
+B -9 7 -7 1 313
+B -8 7 -7 1 314
+B -7 7 -7 1 315
+B -6 7 -7 1 312
+B -5 7 -7 1 313
+B -4 7 -7 1 314
+B -3 7 -7 1 315
+B 3 7 -7 1 312
+B 4 7 -7 1 313
+B 5 7 -7 1 314
+B 6 7 -7 1 315
+B 7 7 -7 1 312
+B 8 7 -7 1 313
+B 9 7 -7 1 314
+B 10 7 -7 1 315
+B 11 7 -7 1 316
+B 12 7 -7 1 317
+B -12 7 -6 1 318
+B -11 7 -6 1 319
+B 11 7 -6 1 320
+B 12 7 -6 1 321
+B -12 7 -5 1 322
+B -11 7 -5 1 323
+B 11 7 -5 1 324
+B 12 7 -5 1 325
+B -12 7 -4 1 326
+B -11 7 -4 1 327
+B 11 7 -4 1 328
+B 12 7 -4 1 329
+B -12 7 -3 1 330
+B -11 7 -3 1 17
+B 11 7 -3 1 17
+B 12 7 -3 1 309
+B -12 7 -2 1 308
+B -11 7 -2 1 17
+B 11 7 -2 1 316
+B 12 7 -2 1 317
+B -12 7 -1 1 310
+B -11 7 -1 1 311
+B 11 7 -1 1 320
+B 12 7 -1 1 321
+B -12 7 0 1 318
+B -11 7 0 1 319
+B -1 7 0 1 20
+B 11 7 0 1 324
+B 12 7 0 1 325
+B -12 7 1 1 322
+B -11 7 1 1 323
+B 11 7 1 1 328
+B 12 7 1 1 329
+B -12 7 2 1 326
+B -11 7 2 1 327
+B 11 7 2 1 17
+B 12 7 2 1 331
+B -12 7 3 1 330
+B -11 7 3 1 17
+B 11 7 3 1 17
+B 12 7 3 1 309
+B -12 7 4 1 310
+B -11 7 4 1 311
+B 11 7 4 1 316
+B 12 7 4 1 317
+B -12 7 5 1 318
+B -11 7 5 1 319
+B 11 7 5 1 320
+B 12 7 5 1 321
+B -12 7 6 1 322
+B -11 7 6 1 323
+B 11 7 6 1 324
+B 12 7 6 1 325
+B -12 7 7 1 326
+B -11 7 7 1 327
+B 11 7 7 1 328
+B 12 7 7 1 329
+B -12 7 8 1 330
+B -11 7 8 23 17
+B 12 7 8 1 331
+B -12 7 9 1 159
+B -11 7 9 1 332
+B -10 7 9 1 301
+B -9 7 9 1 302
+B -8 7 9 1 303
+B -6 7 9 1 333
+B -5 7 9 1 301
+B -4 7 9 1 302
+B -3 7 9 1 303
+B -2 7 9 1 334
+B -1 7 9 1 335
+B 0 7 9 1 336
+B 1 7 9 1 337
+B 2 7 9 1 334
+B 3 7 9 1 301
+B 4 7 9 1 302
+B 5 7 9 1 303
+B 6 7 9 1 333
+B 8 7 9 1 301
+B 9 7 9 1 302
+B 10 7 9 1 303
+B 11 7 9 1 338
+B 12 7 9 1 162
+B -4 7 10 1 339
+B -3 7 10 1 340
+B 3 7 10 1 341
+B 4 7 10 1 342
+B -12 8 -9 1 343
+B -11 8 -9 1 344
+B -10 8 -9 21 345
+B 11 8 -9 1 346
+B 12 8 -9 1 347
+B -12 8 -8 1 348
+B -11 8 -8 23 17
+B 12 8 -8 1 349
+B -12 8 -7 1 350
+B -11 8 -7 1 17
+B 11 8 -7 1 17
+B 12 8 -7 1 351
+B -12 8 -6 1 352
+B -11 8 -6 1 17
+B 11 8 -6 1 17
+B 12 8 -6 1 353
+B -12 8 -5 1 354
+B -11 8 -5 1 17
+B 11 8 -5 1 17
+B 12 8 -5 1 355
+B -12 8 -4 1 356
+B -11 8 -4 1 17
+B 11 8 -4 1 17
+B 12 8 -4 1 357
+B -12 8 -3 1 358
+B -11 8 -3 1 17
+B 11 8 -3 1 17
+B 12 8 -3 1 359
+B -12 8 -2 1 360
+B -11 8 -2 1 17
+B 11 8 -2 1 17
+B 12 8 -2 1 351
+B -12 8 -1 1 350
+B -11 8 -1 1 17
+B 11 8 -1 1 17
+B 12 8 -1 1 353
+B -12 8 0 1 352
+B -11 8 0 1 17
+B 11 8 0 1 17
+B 12 8 0 1 355
+B -12 8 1 1 354
+B -11 8 1 1 17
+B 11 8 1 1 17
+B 12 8 1 1 357
+B -12 8 2 1 356
+B -11 8 2 1 17
+B 11 8 2 1 17
+B 12 8 2 1 361
+B -12 8 3 1 362
+B -11 8 3 1 17
+B 11 8 3 1 17
+B 12 8 3 1 363
+B -12 8 4 1 350
+B -11 8 4 1 17
+B 11 8 4 1 17
+B 12 8 4 1 351
+B -12 8 5 1 352
+B -11 8 5 1 17
+B 11 8 5 1 17
+B 12 8 5 1 353
+B -12 8 6 1 354
+B -11 8 6 1 17
+B 11 8 6 1 17
+B 12 8 6 1 355
+B -12 8 7 1 356
+B -11 8 7 1 17
+B 11 8 7 1 17
+B 12 8 7 1 357
+B -12 8 8 1 364
+B -11 8 8 23 17
+B 12 8 8 1 365
+B -12 8 9 1 366
+B -11 8 9 1 367
+B -10 8 9 4 368
+B -6 8 9 1 369
+B -5 8 9 1 368
+B -4 8 9 1 370
+B -3 8 9 1 371
+B -2 8 9 1 372
+B -1 8 9 1 373
+B 0 8 9 1 374
+B 1 8 9 1 375
+B 2 8 9 1 372
+B 3 8 9 1 376
+B 4 8 9 1 377
+B 5 8 9 1 368
+B 6 8 9 1 369
+B 7 8 9 4 368
+B 11 8 9 1 378
+B 12 8 9 1 379
+B -12 9 -9 1 380
+B -11 9 -9 1 381
+B -10 9 -9 21 382
+B 11 9 -9 1 383
+B 12 9 -9 1 384
+B -12 9 -8 1 385
+B -11 9 -8 23 2
+B 12 9 -8 1 386
+B -12 9 -7 1 387
+B -11 9 -7 1 2
+B -10 9 -7 21 1
+B 11 9 -7 1 2
+B 12 9 -7 1 388
+B -12 9 -6 1 389
+B -11 9 -6 1 2
+B -10 9 -6 21 1
+B 11 9 -6 1 2
+B 12 9 -6 1 390
+B -12 9 -5 1 389
+B -11 9 -5 1 2
+B -10 9 -5 1 1
+B -9 9 -5 1 391
+B 9 9 -5 1 392
+B 10 9 -5 1 1
+B 11 9 -5 1 2
+B 12 9 -5 1 390
+B -12 9 -4 1 387
+B -11 9 -4 1 2
+B -10 9 -4 1 1
+B -9 9 -4 1 393
+B 9 9 -4 1 394
+B 10 9 -4 1 1
+B 11 9 -4 1 2
+B 12 9 -4 1 388
+B -12 9 -3 1 387
+B -11 9 -3 1 2
+B -10 9 -3 1 1
+B -9 9 -3 1 395
+B 9 9 -3 1 396
+B 10 9 -3 1 1
+B 11 9 -3 1 2
+B 12 9 -3 1 388
+B -12 9 -2 1 387
+B -11 9 -2 1 2
+B -10 9 -2 1 1
+B -9 9 -2 1 393
+B 9 9 -2 1 394
+B 10 9 -2 1 1
+B 11 9 -2 1 2
+B 12 9 -2 1 388
+B -12 9 -1 1 387
+B -11 9 -1 1 2
+B -10 9 -1 1 1
+B -9 9 -1 1 395
+B 9 9 -1 1 396
+B 10 9 -1 1 1
+B 11 9 -1 1 2
+B 12 9 -1 1 390
+B -12 9 0 1 389
+B -11 9 0 1 2
+B -10 9 0 1 1
+B -9 9 0 1 393
+B 9 9 0 1 394
+B 10 9 0 1 1
+B 11 9 0 1 2
+B 12 9 0 1 390
+B -12 9 1 1 389
+B -11 9 1 1 2
+B -10 9 1 1 1
+B -9 9 1 1 395
+B 9 9 1 1 396
+B 10 9 1 1 1
+B 11 9 1 1 2
+B 12 9 1 1 388
+B -12 9 2 1 387
+B -11 9 2 1 2
+B -10 9 2 1 1
+B -9 9 2 1 393
+B 9 9 2 1 394
+B 10 9 2 1 1
+B 11 9 2 1 2
+B 12 9 2 1 388
+B -12 9 3 1 387
+B -11 9 3 1 2
+B -10 9 3 1 1
+B -9 9 3 1 395
+B 9 9 3 1 396
+B 10 9 3 1 1
+B 11 9 3 1 2
+B 12 9 3 1 388
+B -12 9 4 1 387
+B -11 9 4 1 2
+B -10 9 4 1 1
+B -9 9 4 1 393
+B 9 9 4 1 394
+B 10 9 4 1 1
+B 11 9 4 1 2
+B 12 9 4 1 388
+B -12 9 5 1 389
+B -11 9 5 1 2
+B -10 9 5 1 1
+B -9 9 5 1 395
+B 9 9 5 1 396
+B 10 9 5 1 1
+B 11 9 5 1 2
+B 12 9 5 1 390
+B -12 9 6 1 389
+B -11 9 6 1 2
+B -10 9 6 21 1
+B 11 9 6 1 2
+B 12 9 6 1 390
+B -12 9 7 1 387
+B -11 9 7 1 2
+B -10 9 7 21 1
+B 11 9 7 1 2
+B 12 9 7 1 388
+B -12 9 8 1 397
+B -11 9 8 23 2
+B 12 9 8 1 398
+B -12 9 9 1 399
+B -11 9 9 1 400
+B -10 9 9 21 401
+B 11 9 9 1 402
+B 12 9 9 1 403
+B -11 10 -8 1 404
+B -10 10 -8 1 405
+B -9 10 -8 1 406
+B -8 10 -8 1 407
+B -7 10 -8 1 408
+B -6 10 -8 1 409
+B -5 10 -8 1 406
+B -4 10 -8 1 410
+B -3 10 -8 1 411
+B -2 10 -8 1 412
+B -1 10 -8 1 406
+B 0 10 -8 1 413
+B 1 10 -8 1 414
+B 2 10 -8 1 415
+B 3 10 -8 1 406
+B 4 10 -8 1 416
+B 5 10 -8 1 417
+B 6 10 -8 1 418
+B 7 10 -8 1 406
+B 8 10 -8 1 419
+B 9 10 -8 1 420
+B 10 10 -8 1 421
+B 11 10 -8 1 422
+B -11 10 -7 1 423
+B -9 10 -7 1 424
+B -5 10 -7 1 425
+B -1 10 -7 1 426
+B 3 10 -7 1 427
+B 7 10 -7 1 428
+B 11 10 -7 1 429
+B -11 10 -6 1 430
+B 11 10 -6 1 430
+B -11 10 -5 1 431
+B -10 10 -5 1 432
+B -9 10 -5 1 433
+B -8 10 -5 17 434
+B 9 10 -5 1 435
+B 10 10 -5 1 436
+B 11 10 -5 1 431
+B -11 10 -4 1 404
+B -10 10 -4 1 437
+B -9 10 -4 1 438
+B 9 10 -4 1 439
+B 10 10 -4 1 440
+B 11 10 -4 1 422
+B -11 10 -3 1 441
+B -10 10 -3 1 442
+B -9 10 -3 1 443
+B 9 10 -3 1 444
+B 10 10 -3 1 445
+B 11 10 -3 1 441
+B -11 10 -2 1 446
+B -10 10 -2 1 437
+B -9 10 -2 1 438
+B 9 10 -2 1 439
+B 10 10 -2 1 440
+B 11 10 -2 1 446
+B -11 10 -1 1 447
+B -10 10 -1 1 442
+B -9 10 -1 1 443
+B 9 10 -1 1 444
+B 10 10 -1 1 445
+B 11 10 -1 1 447
+B -11 10 0 1 404
+B -10 10 0 1 437
+B -9 10 0 1 438
+B 9 10 0 1 439
+B 10 10 0 1 440
+B 11 10 0 1 422
+B -11 10 1 1 448
+B -10 10 1 1 442
+B -9 10 1 1 443
+B 9 10 1 1 444
+B 10 10 1 1 445
+B 11 10 1 1 448
+B -11 10 2 1 449
+B -10 10 2 1 437
+B -9 10 2 1 438
+B 9 10 2 1 439
+B 10 10 2 1 440
+B 11 10 2 1 449
+B -11 10 3 1 450
+B -10 10 3 1 442
+B -9 10 3 1 443
+B 9 10 3 1 444
+B 10 10 3 1 445
+B 11 10 3 1 450
+B -11 10 4 1 404
+B -10 10 4 1 437
+B -9 10 4 1 438
+B 9 10 4 1 439
+B 10 10 4 1 440
+B 11 10 4 1 422
+B -11 10 5 1 451
+B -10 10 5 1 442
+B -9 10 5 1 452
+B -8 10 5 17 453
+B 9 10 5 1 454
+B 10 10 5 1 445
+B 11 10 5 1 451
+B -11 10 6 1 455
+B 11 10 6 1 455
+B -11 10 7 1 456
+B 11 10 7 1 456
+B -11 10 8 1 457
+B -10 10 8 1 405
+B -9 10 8 1 458
+B -8 10 8 1 407
+B -7 10 8 1 457
+B -6 10 8 1 409
+B -5 10 8 1 459
+B -4 10 8 1 410
+B -3 10 8 1 457
+B -2 10 8 1 412
+B -1 10 8 1 460
+B 0 10 8 1 413
+B 1 10 8 1 457
+B 2 10 8 1 415
+B 3 10 8 1 461
+B 4 10 8 1 416
+B 5 10 8 1 457
+B 6 10 8 1 418
+B 7 10 8 1 462
+B 8 10 8 1 419
+B 9 10 8 1 457
+B 10 10 8 1 421
+B 11 10 8 1 422
+B -11 10 9 1 463
+B -7 10 9 1 464
+B -3 10 9 1 465
+B 1 10 9 1 466
+B 5 10 9 1 467
+B 9 10 9 1 468
+B 11 10 9 1 469
+B -11 11 -8 1 470
+B -9 11 -8 1 471
+B -5 11 -8 1 472
+B -1 11 -8 1 471
+B 3 11 -8 1 472
+B 7 11 -8 1 471
+B 11 11 -8 1 473
+B 11 11 -7 1 474
+B -9 11 -5 1 475
+B -8 11 -5 1 476
+B -7 11 -5 15 477
+B 8 11 -5 1 478
+B 9 11 -5 1 479
+B -11 11 -4 1 480
+B -9 11 -4 1 481
+B -8 11 -4 1 482
+B 8 11 -4 1 483
+B 9 11 -4 1 484
+B 11 11 -4 1 485
+B -9 11 -3 1 486
+B -8 11 -3 1 487
+B 8 11 -3 1 488
+B 9 11 -3 1 489
+B -9 11 -2 1 481
+B -8 11 -2 1 482
+B 8 11 -2 1 483
+B 9 11 -2 1 484
+B -9 11 -1 1 486
+B -8 11 -1 1 487
+B 8 11 -1 1 488
+B 9 11 -1 1 489
+B -11 11 0 1 470
+B -9 11 0 1 481
+B -8 11 0 1 482
+B 8 11 0 1 483
+B 9 11 0 1 484
+B 11 11 0 1 473
+B -9 11 1 1 486
+B -8 11 1 1 487
+B 8 11 1 1 488
+B 9 11 1 1 489
+B -9 11 2 1 481
+B -8 11 2 1 482
+B 8 11 2 1 483
+B 9 11 2 1 484
+B -9 11 3 1 486
+B -8 11 3 1 487
+B 8 11 3 1 488
+B 9 11 3 1 489
+B -11 11 4 1 480
+B -9 11 4 1 481
+B -8 11 4 1 482
+B 8 11 4 1 483
+B 9 11 4 1 484
+B 11 11 4 1 485
+B -9 11 5 1 490
+B -8 11 5 1 491
+B -7 11 5 15 492
+B 8 11 5 1 493
+B 9 11 5 1 494
+B -11 11 8 1 495
+B -7 11 8 1 496
+B -3 11 8 1 495
+B 1 11 8 1 496
+B 5 11 8 1 495
+B 9 11 8 1 496
+B 11 11 8 1 473
+B -11 11 9 1 474
+B -9 12 -5 1 497
+B -8 12 -5 1 498
+B -7 12 -5 1 499
+B -6 12 -5 13 477
+B 7 12 -5 1 500
+B 8 12 -5 1 501
+B 9 12 -5 1 502
+B -9 12 -4 1 503
+B -8 12 -4 1 504
+B -7 12 -4 1 505
+B 7 12 -4 1 506
+B 8 12 -4 1 507
+B 9 12 -4 1 508
+B -9 12 -3 1 509
+B -8 12 -3 1 510
+B -7 12 -3 1 511
+B 7 12 -3 1 512
+B 8 12 -3 1 513
+B 9 12 -3 1 514
+B -9 12 -2 1 503
+B -8 12 -2 1 504
+B -7 12 -2 1 505
+B 7 12 -2 1 506
+B 8 12 -2 1 507
+B 9 12 -2 1 508
+B -9 12 -1 1 509
+B -8 12 -1 1 510
+B -7 12 -1 1 511
+B 7 12 -1 1 512
+B 8 12 -1 1 513
+B 9 12 -1 1 514
+B -9 12 0 1 503
+B -8 12 0 1 504
+B -7 12 0 1 505
+B 7 12 0 1 506
+B 8 12 0 1 507
+B 9 12 0 1 508
+B -9 12 1 1 509
+B -8 12 1 1 510
+B -7 12 1 1 511
+B 7 12 1 1 512
+B 8 12 1 1 513
+B 9 12 1 1 514
+B -9 12 2 1 503
+B -8 12 2 1 504
+B -7 12 2 1 505
+B 7 12 2 1 506
+B 8 12 2 1 507
+B 9 12 2 1 508
+B -9 12 3 1 509
+B -8 12 3 1 510
+B -7 12 3 1 511
+B 7 12 3 1 512
+B 8 12 3 1 513
+B 9 12 3 1 514
+B -9 12 4 1 503
+B -8 12 4 1 504
+B -7 12 4 1 505
+B 7 12 4 1 506
+B 8 12 4 1 507
+B 9 12 4 1 508
+B -9 12 5 1 515
+B -8 12 5 1 516
+B -7 12 5 1 517
+B -6 12 5 13 492
+B 7 12 5 1 518
+B 8 12 5 1 519
+B 9 12 5 1 520
+B -8 13 -5 1 521
+B -7 13 -5 1 522
+B -6 13 -5 1 523
+B -5 13 -5 1 524
+B -4 13 -5 9 477
+B 5 13 -5 1 525
+B 6 13 -5 1 526
+B 7 13 -5 1 527
+B 8 13 -5 1 528
+B -8 13 -4 1 529
+B -7 13 -4 1 530
+B -6 13 -4 1 531
+B -5 13 -4 1 532
+B 5 13 -4 1 533
+B 6 13 -4 1 534
+B 7 13 -4 1 535
+B 8 13 -4 1 536
+B -8 13 -3 1 537
+B -7 13 -3 1 538
+B -6 13 -3 1 539
+B -5 13 -3 1 540
+B 5 13 -3 1 541
+B 6 13 -3 1 542
+B 7 13 -3 1 543
+B 8 13 -3 1 544
+B -8 13 -2 1 529
+B -7 13 -2 1 530
+B -6 13 -2 1 531
+B -5 13 -2 1 532
+B 5 13 -2 1 533
+B 6 13 -2 1 534
+B 7 13 -2 1 535
+B 8 13 -2 1 536
+B -8 13 -1 1 537
+B -7 13 -1 1 538
+B -6 13 -1 1 539
+B -5 13 -1 1 540
+B 5 13 -1 1 541
+B 6 13 -1 1 542
+B 7 13 -1 1 543
+B 8 13 -1 1 544
+B -8 13 0 1 529
+B -7 13 0 1 530
+B -6 13 0 1 531
+B -5 13 0 1 532
+B 5 13 0 1 533
+B 6 13 0 1 534
+B 7 13 0 1 535
+B 8 13 0 1 536
+B -8 13 1 1 537
+B -7 13 1 1 538
+B -6 13 1 1 539
+B -5 13 1 1 540
+B 5 13 1 1 541
+B 6 13 1 1 542
+B 7 13 1 1 543
+B 8 13 1 1 544
+B -8 13 2 1 529
+B -7 13 2 1 530
+B -6 13 2 1 531
+B -5 13 2 1 532
+B 5 13 2 1 533
+B 6 13 2 1 534
+B 7 13 2 1 535
+B 8 13 2 1 536
+B -8 13 3 1 537
+B -7 13 3 1 538
+B -6 13 3 1 539
+B -5 13 3 1 540
+B 5 13 3 1 541
+B 6 13 3 1 542
+B 7 13 3 1 543
+B 8 13 3 1 544
+B -8 13 4 1 529
+B -7 13 4 1 530
+B -6 13 4 1 531
+B -5 13 4 1 532
+B 5 13 4 1 533
+B 6 13 4 1 534
+B 7 13 4 1 535
+B 8 13 4 1 536
+B -8 13 5 1 545
+B -7 13 5 1 546
+B -6 13 5 1 547
+B -5 13 5 1 548
+B -4 13 5 9 492
+B 5 13 5 1 549
+B 6 13 5 1 550
+B 7 13 5 1 551
+B 8 13 5 1 552
+B -6 14 -5 1 553
+B -5 14 -5 1 554
+B -4 14 -5 1 555
+B -3 14 -5 1 556
+B -2 14 -5 1 557
+B -1 14 -5 1 558
+B 0 14 -5 1 559
+B 1 14 -5 1 560
+B 2 14 -5 1 561
+B 3 14 -5 1 562
+B 4 14 -5 1 563
+B 5 14 -5 1 564
+B 6 14 -5 1 565
+B -6 14 -4 1 566
+B -5 14 -4 1 567
+B -4 14 -4 1 568
+B -3 14 -4 1 569
+B -2 14 -4 2 570
+B 0 14 -4 1 571
+B 1 14 -4 2 570
+B 3 14 -4 1 572
+B 4 14 -4 1 573
+B 5 14 -4 1 574
+B 6 14 -4 1 575
+B -6 14 -3 1 576
+B -5 14 -3 1 577
+B -4 14 -3 1 578
+B -3 14 -3 1 579
+B -2 14 -3 2 580
+B 0 14 -3 1 581
+B 1 14 -3 2 580
+B 3 14 -3 1 582
+B 4 14 -3 1 583
+B 5 14 -3 1 584
+B 6 14 -3 1 585
+B -6 14 -2 1 566
+B -5 14 -2 1 567
+B -4 14 -2 1 568
+B -3 14 -2 1 569
+B -2 14 -2 2 570
+B 0 14 -2 1 571
+B 1 14 -2 2 570
+B 3 14 -2 1 572
+B 4 14 -2 1 573
+B 5 14 -2 1 574
+B 6 14 -2 1 575
+B -6 14 -1 1 576
+B -5 14 -1 1 577
+B -4 14 -1 1 578
+B -3 14 -1 1 579
+B -2 14 -1 2 580
+B 0 14 -1 1 581
+B 1 14 -1 2 580
+B 3 14 -1 1 582
+B 4 14 -1 1 583
+B 5 14 -1 1 584
+B 6 14 -1 1 585
+B -6 14 0 1 566
+B -5 14 0 1 567
+B -4 14 0 1 568
+B -3 14 0 1 569
+B -2 14 0 2 570
+B 0 14 0 1 571
+B 1 14 0 2 570
+B 3 14 0 1 572
+B 4 14 0 1 573
+B 5 14 0 1 574
+B 6 14 0 1 575
+B -6 14 1 1 576
+B -5 14 1 1 577
+B -4 14 1 1 578
+B -3 14 1 1 579
+B -2 14 1 2 580
+B 0 14 1 1 581
+B 1 14 1 2 580
+B 3 14 1 1 582
+B 4 14 1 1 583
+B 5 14 1 1 584
+B 6 14 1 1 585
+B -6 14 2 1 566
+B -5 14 2 1 567
+B -4 14 2 1 568
+B -3 14 2 1 569
+B -2 14 2 2 570
+B 0 14 2 1 571
+B 1 14 2 2 570
+B 3 14 2 1 572
+B 4 14 2 1 573
+B 5 14 2 1 574
+B 6 14 2 1 575
+B -6 14 3 1 576
+B -5 14 3 1 577
+B -4 14 3 1 578
+B -3 14 3 1 579
+B -2 14 3 2 580
+B 0 14 3 1 581
+B 1 14 3 2 580
+B 3 14 3 1 582
+B 4 14 3 1 583
+B 5 14 3 1 584
+B 6 14 3 1 585
+B -6 14 4 1 566
+B -5 14 4 1 567
+B -4 14 4 1 568
+B -3 14 4 1 569
+B -2 14 4 2 570
+B 0 14 4 1 571
+B 1 14 4 2 570
+B 3 14 4 1 572
+B 4 14 4 1 573
+B 5 14 4 1 574
+B 6 14 4 1 575
+B -6 14 5 1 586
+B -5 14 5 1 587
+B -4 14 5 1 588
+B -3 14 5 1 589
+B -2 14 5 1 590
+B -1 14 5 1 591
+B 0 14 5 1 592
+B 1 14 5 1 593
+B 2 14 5 1 594
+B 3 14 5 1 595
+B 4 14 5 1 596
+B 5 14 5 1 597
+B 6 14 5 1 598
+B -3 15 -5 1 599
+B -2 15 -5 2 600
+B 0 15 -5 1 601
+B 1 15 -5 2 600
+B 3 15 -5 1 602
+B -3 15 -4 1 603
+B -2 15 -4 2 604
+B 0 15 -4 1 605
+B 1 15 -4 2 604
+B 3 15 -4 1 606
+B -3 15 -3 1 607
+B -2 15 -3 2 608
+B 0 15 -3 1 609
+B 1 15 -3 2 608
+B 3 15 -3 1 610
+B -3 15 -2 1 603
+B -2 15 -2 2 604
+B 0 15 -2 1 605
+B 1 15 -2 2 604
+B 3 15 -2 1 606
+B -3 15 -1 1 607
+B -2 15 -1 2 608
+B 0 15 -1 1 609
+B 1 15 -1 2 608
+B 3 15 -1 1 610
+B -3 15 0 1 603
+B -2 15 0 2 604
+B 0 15 0 1 605
+B 1 15 0 2 604
+B 3 15 0 1 606
+B -3 15 1 1 607
+B -2 15 1 2 608
+B 0 15 1 1 609
+B 1 15 1 2 608
+B 3 15 1 1 610
+B -3 15 2 1 603
+B -2 15 2 2 604
+B 0 15 2 1 605
+B 1 15 2 2 604
+B 3 15 2 1 606
+B -3 15 3 1 607
+B -2 15 3 2 608
+B 0 15 3 1 609
+B 1 15 3 2 608
+B 3 15 3 1 610
+B -3 15 4 1 603
+B -2 15 4 2 604
+B 0 15 4 1 605
+B 1 15 4 2 604
+B 3 15 4 1 606
+B -3 15 5 1 607
+B -2 15 5 2 608
+B 0 15 5 1 611
+B 1 15 5 2 608
+B 3 15 5 1 610
