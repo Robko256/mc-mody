@@ -220,3 +220,7 @@ Po výslovnej otázke o úplnom manuálnom prevzatí NPC používateľ odpovedal
 
 ### 12.16 Autorita – trvanie a ukončenie spojenia (schválené)
 Zakladateľ sám určuje, ako dlho bude udelená moc a magické spojenie existovať. Môže ich ukončiť podľa vlastného rozhodnutia; nie je povinný pevný časový limit ani vopred viazaná podmienka dokončenia úlohy. Pri odobratí moci sa ukončí spojenie a viazaný tvor zahynie podľa 12.7. Súvisiace pravidlá (napr. smrť cieľa, účinok Supreme, pamäť po ukončení) ostávajú na ďalšie rozhodnutie.
+
+
+### 12.17 Autorita – pamäť po ukončení posadnutia (schválené C)
+Zakladateľ rozhoduje, ktoré spomienky NPC z obdobia posadnutia ponechá, odstráni alebo pozmení; môže vymazať aj všetky spomienky z tohto obdobia. Nejde automaticky o vymazanie celej predchádzajúcej životnej histórie ani objektívnych záznamov o udalostiach, účtovných transakciách a politických rozhodnutiach. Rozhranie pre výber spomienok a konkrétna reprezentácia pamäti v kóde sa ešte navrhnú.
