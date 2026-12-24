@@ -163,3 +163,100 @@ Zakladateľ môže emócie NPC vytvárať, odstraňovať, zosilňovať, oslabova
 
 ### 12.3 Autorita – motýľ ako symbol a mentálny kontakt (najnovšie smerovanie)
 Zakladateľ chce prepracovať návrh mentálneho kontaktu: motýle sú žiaduca tematická možnosť a majú byť jeho osobným symbolom. Referenčná inšpirácia je mentálna intrúzia a spojenie s cieľom zo seriálu Miraculous (všeobecná mechanika, vlastný originálny vizuál, názvy, pravidlá a implementácia). Cieľom je podstatne rozvinutejšia interakcia s NPC. Predchádzajúci návrh C+D bez motýľov nebol schválený. Presný spôsob vyslania, fyzická/nehmotná povaha motýľa, interakcia, postup ponuky moci, odmietnutie, trvalosť spojenia a rozhranie ostávajú na rozhodnutie; neimplementovať automaticky.
+
+
+### 12.4 Autorita – chov symbolických tvorov (smerovanie)
+Zakladateľ výslovne preferuje možnosť chovať živé fyzické tvory späté s jeho osobnou symbolikou a magickými schopnosťami. Nemá ísť výlučne o nehmotné manifestácie bez chovu; radosť z vlastného chovu je súčasťou zážitku. Motýle zostávajú kandidátom, ale výber osobného symbolu sa znovu otvára a ďalšie návrhy sú žiadané. Konkrétny druh, vzhľad, chov, väzba na nadprirodzenú moc a požiadavky pri kontakte zatiaľ neurčené.
+
+
+### 12.5 Autorita – užší výber symbolu
+Zakladateľ vybral troch favoritov osobnej symboliky a chovaných tvorov: **motýľ, moľa, had**. Definitívny symbol ani druh ešte nevybral. Ďalší dizajn má porovnať ich estetiku, spôsob chovu, mentálny kontakt a využitie v hre; prípadná kombinácia či vlastný magický druh zostávajú iba návrhmi.
+
+
+### 12.6 Autorita – spoločná symbolika motýľov a môl (preferovaný návrh)
+Zakladateľa zaujal spoločný koncept dennej a nočnej symbolickej čeľade, najmä význam: motýle – elegancia, tvorba, transformácia; mole – utajenie, mentálny kontakt, manipulácia. Chov fyzických tvorov zostáva požiadavkou. Finálny druh, presné odlišnosti schopností, chovné podmienky a úloha hada zostávajú otvorené; ďalší krok je rozpracovanie konkrétnej hrateľnosti.
+
+
+### 12.7 Autorita/Esencia – konečný život symbolického tvora pri spojení
+**Schválené:** motýľ alebo moľa použitý na vznik magického spojenia je viazaný na toto spojenie počas jeho trvania. Po ukončení spojenia zahynie, nevracia sa do chovu a nie je opakovane použiteľný. Účelom je trvalá potreba udržiavať vlastný fyzický chov. Presné dôvody a typy ukončenia, neúspešný prvý kontakt, úmrtie tvora počas aktívneho spojenia, spotreba pri krátkych úkonoch a rozdiely Autorita/Esencia ešte navrhnúť. Rozdelenie moľa = Autorita, motýľ = Esencia je preferovaný pracovný návrh, nie samostatne potvrdené pravidlo.
+
+
+### 12.8 Autorita – katalóg pred limitom a riadenie podriadených
+Zakladateľ chce najskôr vyriešiť, **aké konkrétne schopnosti môže udeľovať**. Zároveň upozornil na praktickú hrateľnosť aktívneho riadenia: ovládanie desiatich osôb naraz by bolo chaotické, dve sú ešte zvládnuteľné, tri už priveľa. Toto je preferencia použiteľnosti, nie zatiaľ potvrdený tvrdý magický limit. Rozlišovať počet aktívnych magických väzieb, počet autonómnych držiteľov vykonávajúcich úlohy a počet osôb v manuálnom aktívnom riadení/pozorovaní. Otázku kapacity väzieb odložiť až po návrhu katalógu a ovládania. Nezamieňať autonómnu organizáciu za neustály mikromanažment.
+
+
+### 12.9 Autorita – korekcia udeľovania moci: transformované identity, nie kariérne bonusy
+Zakladateľ spresnil, že cieľom nie sú prevažne pasívne bonusy charizmy, inteligencie, vyjednávania či iných profesijných zručností. Inšpiráciou je dramatická premena jednotlivca na nadprirodzeného agenta s konkrétnou mocou a možnosťou ovládať ho, vrátane NPC politických predstaviteľov. Emócie majú byť funkčným základom kontaktu, motivácie a ovládania, nie bezúčelnou numerickou mechanikou. Predložený zoznam 47 samostatných schopností nie je schválený katalóg. Ďalší návrh má odlíšiť ovládanie civilnej identity NPC, transformovaný stav a udeliteľné tematické balíky schopností. Presná miera voľby zakladateľa, väzba na emócie, trvanie, odmietnutie, autonómia a manuálne prevzatie kontroly sú otvorené.
+
+
+### 12.10 Autorita – voľný výber transformovanej identity (schválené C)
+Zakladateľ môže zvoliť ľubovoľnú nadprirodzenú identitu z katalógu pre ľubovoľné NPC bez obmedzenia podľa dominantnej emócie alebo túžby cieľa. Emócie naďalej slúžia na kontakt, motiváciu a ovplyvňovanie; neurčujú dostupný balík moci. Katalóg najprv prejdeme podľa rozmanitých archetypov schopností akumatizovaných postáv zo seriálu Miraculous ako referencií (vlastné názvy, vizuály, pravidlá a originálna implementácia), následne ho doplníme o archetypy z iných univerz a na mieru REALMS. Samotné tematické balíky ešte nie sú vybrané ani schválené.
+
+
+### 12.11 Autorita – prvý výber katalógu podľa Miraculous
+Zakladateľ výslovne vyradil položku **18 – Kwamibuster (zachytávanie magických bytostí)**. Zvyšných 46 referenčných archetypov ponechávame v pracovnom katalógu na ďalšie spracovanie; nejde o schválenie presných účinkov, vizuálov, implementácie alebo časových zásahov. Názvy postáv sú len označenia inšpirácie, nie názvy budúcich originálnych identít.
+- 1–11: Puppeteer (ovládanie cez reprezentáciu), Malediktator (príkazy), Miracle Queen (hromadné podrobenie), Despair Bear (ovládanie cez kontakt), Princess Fragrance (rozptyľovaný mentálny účinok), Dark Cupid (zmena náklonnosti), Zombizou (šírenie mentálneho stavu), Oblivio (pamäť), Truth (pravda), Risk (riskovanie), Hoaxer (viera v nepravdivé informácie).
+- 12–17: Reflekta (zmena vzhľadu druhých), Volpina (ilúzie), Chameleon (zmena identity), Vanisher (neviditeľnosť), Animaestro (rozličné podoby), Wishmaker (premena podľa túžby).
+- 19–27: Collector (magické úložisko), Bubbler (pohyblivé bariéry), Lady Wifi (imobilizácia), Prime Queen (prenos cez prepojené médiá), Troublemaker (priechody hmotou), Timebreaker (čas za energiu), Timetagger (presun medzi obdobiami), Ephemeral (zrýchlenie procesov), Ubiquity (priechody svetmi). Časové efekty vyžadujú samostatný audit výkonu a konzistencie.
+- 28–35: Evillustrator (zhmotnenie kresieb), Mime (neviditeľné konštrukcie), Style Queen (nehybné zlaté formy), Stoneheart (zosilnenie poškodením), Gorizilla (obrovská podoba), Gigantitan (rast), Cat Blanc (deštruktívna energia), Befana (premeny a imobilizácia).
+- 36–47: Catalyst (zosilnenie moci), Miraculer (dočasné odcudzenie schopností), Silencer (odobratie hlasu), Lies (znehybnenie pri klamstve), Safari (označenie/prenasledovanie), Party Crasher (predvídanie pohybov), Stormy Weather (počasie), Syren (voda), Frozer (ľad), Mr. Pigeon (riadenie zvierat), Queen Wasp (paralyzujúce tvory), Pharaoh (rozličné formy).
+
+
+### 12.12 Autorita – ďalší dizajn katalógu delegovaný Claudeovi
+Zakladateľ chce podrobnejší návrh transformovaných identít zveriť Claudeovi. Prvý výber 46 referencií (bez Kwamibustera) je podklad, nie finálny zoznam mechaník. Ďalšie pracovné návrhy 48–62 (magické zmluvy, prevzatie tela, spomienky, obavy, ochranné zóny, izolácia, relokácia, sny, záznam udalostí, prepojenie zmyslov, životná sila, potlačenie rozpoznávania, pečate, zásobník energie, astrálna projekcia) sú neuzavretý zásobník. Claude má katalóg premyslieť, rozlíšiť prekrývajúce sa mechaniky, doplniť inú inšpiráciu a pôvodné archetypy REALMS, zhodnotiť uskutočniteľnosť a pred implementáciou predložiť na schválenie. Ďalej v koncepcii riešime fungovanie Autority a Esencie nezávisle od konkrétnej identity NPC.
+
+
+### 12.13 Autorita – prijatie moci (schválené B s korekciou)
+NPC môže ponúknutú nadprirodzenú moc odmietnuť. Zakladateľ však môže prostredníctvom schválenej hernej emocionálnej manipulácie ovplyvniť jeho stav a prinútiť ho ponuku prijať; nejde iba o dobrovoľné presviedčanie. Mechanika vyžaduje reakciu/prijatie NPC aj v prípade, keď je vynútené, namiesto priameho preskočenia ponuky automatickou posadnutosťou. Toto rozhodnutie sa vzťahuje na fiktívne NPC. Rozsah kontroly po prijatí, autonómia a limity manuálneho riadenia ostávajú otvorené.
+
+
+### 12.14 Autorita – riadenie NPC implementované kódom
+Zakladateľ spresňuje: správanie a ovládanie NPC nesmie byť závislé od generatívnej AI ani externého AI modelu. Musí fungovať prostredníctvom vlastného programového kódu a explicitných herných pravidiel. Navrhovaný technický prístup: deterministické stavové automaty, reakcie na udalosti, prioritné úlohy, podmienky a pripravené akcie jednotlivých schopností; simulácia mimo načítaného sveta cez existujúce dátové systémy. Rozhodnutie o dostupnosti príkazov, autonómie, vzdialeného pozorovania a úplného manuálneho prevzatia tela ešte nie je schválené.
+
+
+### 12.15 Autorita – režimy riadenia NPC (pracovný súhlas)
+Po výslovnej otázke o úplnom manuálnom prevzatí NPC používateľ odpovedal „Ok čo ďalej“. Interpretujeme ako pracovný súhlas s možnosťou manuálneho prevzatia tela popri autonómnom kódovanom správaní, príkazoch a vzdialenom pozorovaní; potvrdenie presného rozsahu ostáva možné korigovať. Návrh: zakladateľ ovláda jedno telo v danom okamihu, ostatní plnia kódované úlohy. Pri prepnutí zachovať stav skutočného tela a serverové oprávnenia. Nie je tým potvrdený celkový limit aktívnych väzieb.
+
+
+### 12.16 Autorita – trvanie a ukončenie spojenia (schválené)
+Zakladateľ sám určuje, ako dlho bude udelená moc a magické spojenie existovať. Môže ich ukončiť podľa vlastného rozhodnutia; nie je povinný pevný časový limit ani vopred viazaná podmienka dokončenia úlohy. Pri odobratí moci sa ukončí spojenie a viazaný tvor zahynie podľa 12.7. Súvisiace pravidlá (napr. smrť cieľa, účinok Supreme, pamäť po ukončení) ostávajú na ďalšie rozhodnutie.
+
+
+### 12.17 Autorita – pamäť po ukončení posadnutia (schválené C)
+Zakladateľ rozhoduje, ktoré spomienky NPC z obdobia posadnutia ponechá, odstráni alebo pozmení; môže vymazať aj všetky spomienky z tohto obdobia. Nejde automaticky o vymazanie celej predchádzajúcej životnej histórie ani objektívnych záznamov o udalostiach, účtovných transakciách a politických rozhodnutiach. Rozhranie pre výber spomienok a konkrétna reprezentácia pamäti v kóde sa ešte navrhnú.
+
+
+### 12.18 Autorita – prepracovanie zraniteľnosti magického spojenia
+Zakladateľ odmietol návrh priameho spojenia bez sprostredkujúceho predmetu ako príliš silný. Treba vytvoriť originálnu mechaniku, ktorá poskytne protihru pri odhalení/ukončení odvodenej väzby bez automatického obmedzenia osobnej moci zakladateľa. Nie je zatiaľ schválený typ kotvy, spôsob odhalenia, podmienky prerušenia ani následky zásahu tretej strany. Zosúladiť nové pravidlá s doterajším právom zakladateľa odobrať vlastnú udelenú moc a nadradenosťou voči ostatným členom Elite; nerozhodovať za zakladateľa.
+
+
+### 12.19 Autorita – predmetová kotva (schválené)
+Magické spojenie s posadnutým NPC bude naviazané na fyzický predmet, nie výlučne priamo na bytosť. Ide o zraniteľnú súčasť odvodenej väzby, ktorá má umožniť protihru a vyhnúť sa príliš silnému systému. Neodoberá zakladateľovi jeho osobnú prvotnú moc. Výber predmetu, podmienky držania, odhaľovanie, prerušenie a následky poškodenia alebo zničenia kotvy ešte navrhnúť; konkrétny postup nie je potvrdený.
+
+
+### 12.20 Autorita – umiestnenie a dotyk kotvy (schválené C s korekciou)
+Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. Na transformáciu musí mať NPC s predmetom **priamy fyzický kontakt**, nie iba byť v jeho blízkosti. Presné pravidlá trvania transformovanej podoby po strate kontaktu a účinky na civilnú kontrolu, poškodenie alebo zničenie kotvy ešte určíme. Nesmie sa zamieňať dosah mentálneho spojenia s podmienkou transformácie.
+
+
+### 12.21 Autorita – strata kotvy (schválené C s korekciou)
+- Po aktivácii transformácie nie je nutný nepretržitý fyzický dotyk s kotvou.
+- Ak je kotva zničená alebo vyhodená z inventára ovládanej postavy, začne plynúť trojminútová lehota. Po jej uplynutí sa spojenie ukončí.
+- Pravidlá pre návrat kotvy do inventára pred uplynutím lehoty, prípadnú krádež a význam času pri odpojení servera ešte nie sú rozhodnuté.
+
+
+### 12.22 Autorita – komunikačné a riadiace rozhranie
+- Používateľ pozitívne prijal variant C: obojsmerná mentálna komunikácia, zdieľané zmysly a samostatné rozhranie pre zadávanie úloh, sledovanie polohy, emócií a aktiváciu schopností ovládaných NPC.
+- Rozhranie má umožniť riadiť viac spojení bez nutnosti neustále prepínať perspektívu. Mentálna komunikácia nemá obmedzenie vzdialenosťou ani dimenziou.
+- Zdieľaná perspektíva sa má technicky riešiť úsporne, bez povinného súbežného renderovania viacerých svetov alebo núteného načítania všetkých chunkov.
+- Samostatnosť agenta, reakcie na rozkazy a konkrétne metódy presadzovania poslušnosti ostávajú predmetom ďalšieho rozhodnutia; seriál je iba referenciou pre diskusiu, nie záväznou špecifikáciou.
+
+
+### 12.23 Autorita – miera samostatnosti agenta (schválené C)
+- Zakladateľ individuálne určuje mieru samostatnosti každého ovládaného NPC, od autonómneho plnenia úloh až po absolútnu poslušnosť.
+- Používateľ výslovne žiada ďalej rozpracovať samotný spôsob mentálnej komunikácie inšpirovaný seriálom. Komunikačné rozhranie z 12.22 preto nie je finálnou špecifikáciou používateľského zážitku.
+
+
+### 12.24 Autorita – vizuál mentálnej projekcie
+- Zakladateľ chce osobitnú mentálnu podobu s nastaviteľnou farbou; preferovaná farba je fialová.
+- Vizuál má evokovať elegantnú, tajomnú a neidentifikovateľnú astrálnu siluetu (Chrysalis ako estetická referencia, nie reprodukcia jej konkrétneho dizajnu). Originálna silueta, maskovanie a efekty sa navrhnú pre REALMS.
+- Mentálna podoba má byť oddelená od civilnej identity a bežnej transformácie. Voľba prostredia A/B/C a podrobnosti úprav podoby ostávajú otvorené.
