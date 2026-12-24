@@ -290,3 +290,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ môže v jednom okamihu udržiavať iba jednu astrálnu projekciu. Môže ju selektívne sprístupniť viacerým príjemcom na tom istom mieste.
 - Limit sa vzťahuje výhradne na astrálnu projekciu, nie na počet aktívnych ovládacích spojení, mentálnych kontaktov alebo agentov.
 - Ďalšia hlavná oblasť na návrh: Esencia – tvorba vlastných živých bytostí.
+
+
+### 12.30 Esencia – rozsah tvorby života (schválené C)
+- Zakladateľ dokáže vytvárať magické monštrá, humanoidné postavy, zvieratá i nové druhy bytostí v rámci podporovaných herných šablón a dátových definícií.
+- Humanoidné výtvory majú potenciál fungovať ako bežné NPC s civilným životom a integráciou do Economy, Civilization a Governance; nemajú byť automaticky rozpoznateľné ako umelé bytosti.
+- Vzhľad, schopnosti, spôsob vzniku, životnosť, samostatnosť a technické hranice tvorby budú ďalej navrhnuté. Vlastné druhy neznamenajú nekontrolované generovanie kódu za behu servera.
