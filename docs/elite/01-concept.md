@@ -272,3 +272,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ môže využívať nehmotnú projekciu na pohyb, pozorovanie a komunikáciu, bez fyzickej interakcie.
 - Môže tiež čiastočne manifestovať projekciu: dotýkať sa vybraných postáv a manipulovať s drobnými predmetmi.
 - Úplná manifestácia s celým arzenálom nadprirodzených schopností prostredníctvom projekcie nebola vybraná. Konkrétne hranice fyzického zásahu a pravidlá prepínania režimov ostávajú na dopracovanie.
+
+
+### 12.27 Autorita – nezraniteľnosť astrálnej projekcie (schválené A)
+- Astrálna projekcia je nezraniteľná a protivníci ju nemôžu násilne rozptýliť ani vypudiť.
+- Útoky proti projekcii nepoškodzujú skutočné telo zakladateľa. Pravidlo sa vzťahuje na nehmotný aj čiastočne manifestovaný režim.
+- Projekcia tým nezískava celý bojový arzenál; zachovávajú sa hranice schválené v 12.26. Bezpečnosť a stav skutočného tela počas projekcie ostávajú otvorené.
