@@ -155,5 +155,7 @@ public final class EconomyContent {
         COMPONENTS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
+        // Mestské bloky majú vlastnú záložku, vývojársky trezor tiež.
+        TabFill.register(modBus, RealmsEconomy.MODID, TAB.getKey(), i -> CityContent.ITEM_SET.values().stream().anyMatch(x -> x.get() == i) || i == sk.realms.economy.dev.DevContent.DEV_STRONGBOX_ITEM.get());
     }
 }

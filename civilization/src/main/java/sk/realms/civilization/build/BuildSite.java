@@ -64,7 +64,12 @@ public final class BuildSite {
                 || s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.SAND) || s.is(BlockTags.BASE_STONE_OVERWORLD)
                 || s.is(Blocks.BEDROCK) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.CLAY) || s.is(Blocks.GRAVEL) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.PUMPKIN) || s.is(Blocks.MELON) || s.is(Blocks.CACTUS)
                 || s.is(Blocks.BAMBOO) || s.is(Blocks.SUGAR_CANE) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.MUSHROOM_STEM)
-                || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.BEE_NEST);
+                || s.is(Blocks.BROWN_MUSHROOM) || s.is(Blocks.RED_MUSHROOM) || s.is(Blocks.BEE_NEST)
+                // Čo príroda bežne necháva na povrchu a tesne pod ním: rudy, mach, kríky, kvaple.
+                || s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.MOSS_CARPET) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.AZALEA)
+                || s.is(Blocks.FLOWERING_AZALEA) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.COBWEB) || s.is(Blocks.LILY_PAD) || s.is(Blocks.MANGROVE_ROOTS)
+                || s.is(Blocks.MUDDY_MANGROVE_ROOTS) || s.is(Blocks.BIG_DRIPLEAF) || s.is(Blocks.BIG_DRIPLEAF_STEM) || s.is(Blocks.SMALL_DRIPLEAF) || s.is(Blocks.COCOA) || s.is(Blocks.SMOOTH_BASALT)
+                || s.is(Blocks.CALCITE) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.MAGMA_BLOCK) || s.is(Blocks.OBSIDIAN);
     }
 
     /** Úplná kontrola na serveri. */

@@ -105,6 +105,7 @@ public final class GovContent {
         MENUS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
+        sk.realms.economy.content.TabFill.register(modBus, RealmsGovernance.MODID, TAB.getKey(), i -> false);
         ENTITIES.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(SOLDIER.get(), SoldierEntity.attributes().build()));
     }

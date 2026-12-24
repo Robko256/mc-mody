@@ -212,6 +212,7 @@ public final class CivContent {
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
         TABS.register(modBus);
+        sk.realms.economy.content.TabFill.register(modBus, RealmsCivilization.MODID, TAB.getKey(), i -> false);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CITIZEN.get(), CitizenEntity.attributes().build()));
