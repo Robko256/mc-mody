@@ -208,3 +208,7 @@ Zakladateľ chce podrobnejší návrh transformovaných identít zveriť Claudeo
 
 ### 12.13 Autorita – prijatie moci (schválené B s korekciou)
 NPC môže ponúknutú nadprirodzenú moc odmietnuť. Zakladateľ však môže prostredníctvom schválenej hernej emocionálnej manipulácie ovplyvniť jeho stav a prinútiť ho ponuku prijať; nejde iba o dobrovoľné presviedčanie. Mechanika vyžaduje reakciu/prijatie NPC aj v prípade, keď je vynútené, namiesto priameho preskočenia ponuky automatickou posadnutosťou. Toto rozhodnutie sa vzťahuje na fiktívne NPC. Rozsah kontroly po prijatí, autonómia a limity manuálneho riadenia ostávajú otvorené.
+
+
+### 12.14 Autorita – riadenie NPC implementované kódom
+Zakladateľ spresňuje: správanie a ovládanie NPC nesmie byť závislé od generatívnej AI ani externého AI modelu. Musí fungovať prostredníctvom vlastného programového kódu a explicitných herných pravidiel. Navrhovaný technický prístup: deterministické stavové automaty, reakcie na udalosti, prioritné úlohy, podmienky a pripravené akcie jednotlivých schopností; simulácia mimo načítaného sveta cez existujúce dátové systémy. Rozhodnutie o dostupnosti príkazov, autonómie, vzdialeného pozorovania a úplného manuálneho prevzatia tela ešte nie je schválené.
