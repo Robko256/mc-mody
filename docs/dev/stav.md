@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Kontrola hraním a sprievodca (vetva `claude/project-thread-u01tmv`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Čo sa zmenilo a predpoklady: [docs/economy/44](../economy/44-opravy-z-testovania.md).
+**Zmeny:** Sprievodca REALMS v hre (kniha pri prvom prihlásení, `/sprievodca`, kapitoly Economy, osada, štát; `sk.realms.economy.guide`), opravy pripomienok z testovania (pečať, jedna karta, ceny služieb vlastnej banky a odhad klientov, výbava po založení firmy, strop zamestnancov, sklad predajne, vstup na burzu v %, zreteľný výber, cena podnikov s nevyplatenými mzdami), osada (zásoby na prvý dom pri ručnom založení, stav „čaká na materiál“, jasnejšie texty), scéna `REVIEW_SCENE=kontrola` (economy).
+**Testy:** JUnit prešiel (3 nové `BankProductsServiceTest`), GameTesty Economy 66/66 (po zlúčení PR 52), Civilization 176/176 a Governance 83/83 (pred zlúčením PR 52, po ňom v CI). Hrané skriptom: Economy nový hráč pred a po opravách, týždeň Civilization a Governance, `/pretoc 7` (7 dní za 7 s), zápisník 400 blokov od predajne.
+**Neoverené hraním:** spánok ako posun času, poistený dom po požiari, dvere budov (majú GameTesty z PR 52), nové polia vlastnej banky a vstup na burzu v % (len kompilácia a testy), kapitoly Osada a Štát v knihe vedľa seba so všetkými modmi, Mac, viac hráčov.
+**Ďalší krok:** rozhodnutie zakladateľa: mesto Economy ako osada hráča a hlbšie prepojenie osady so štátom (docs/dev/kontrola-civ-gov.md body 1 a 2), kreditné karty, vlastné plagáty.
+
 ## 2026-12-24 – Opravy z prvého herného testu (vetva `claude/project-thread-f2n5vg`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Rozhodnutia a opis: [docs/economy/43](../economy/43-cas-a-zapisnik.md).
 **Zmeny:** spoločné hodiny `EconomyClock` (spánok posúva Economy, Civilization aj Governance, príkaz `/pretoc`), podnikateľský zápisník na klávese B (`HubService`, `HubScreen`), oprava poisteného domu po druhom požiari, veľké bloky padajú raz, skutočné dvere v CB a štyroch stavbách.

@@ -55,7 +55,9 @@ public final class Numbers {
             }
             case BANKS -> {
                 out.add(num("cbrate|", "cbrate", "", Unit.PERCENT, c.economy().centralBank().baseRateBps(), 0, 5_000, "city"));
-                for (NpcBank b : c.npc().banks()) {
+                List<NpcBank> banks = new ArrayList<>(c.npc().banks());
+                banks.sort(java.util.Comparator.comparing((NpcBank b) -> !b.isPlayer()));
+                for (NpcBank b : banks) {
                     if (!b.active()) continue;
                     String w = Words.bank(b);
                     out.add(num("trust|" + b.id(), "trust", w, Unit.PERCENT, b.reputation() * 100L, 0, 10_000, "bank"));
@@ -84,6 +86,16 @@ public final class Numbers {
             }
             case EXCHANGE -> {
                 for (Listing l : c.invest().listings.values()) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, 100_000, "share"));
+                // Fondy: hodnota podielu a vstupný poplatok; najprv fondy hráčov, potom mestské.
+                List<sk.realms.economy.invest.Fund> funds = new ArrayList<>(c.invest().funds.values());
+                funds.sort(java.util.Comparator.comparing((sk.realms.economy.invest.Fund f) -> f.companyId.isEmpty()));
+                for (sk.realms.economy.invest.Fund f : funds) {
+                    String w = f.companyId.isEmpty() ? Words.key("fund.city." + f.type.key())
+                            : Words.text(c.companies().company(f.companyId).map(Company::name).orElse("?") + " " + (f.type.ordinal() + 1));
+                    out.add(num("fundnav|" + f.id, "fundnav", w, Unit.EURO, Math.max(1, Math.round(f.nav / 10_000.0)), 1, 100_000, "share"));
+                    out.add(num("fundentry|" + f.id, "fundentry", w, Unit.PERCENT, f.entryBps, 0, 1_000, "share"));
+                    out.add(num("fundmanage|" + f.id, "fundmanage", w, Unit.PERCENT, f.manageBps, 0, 1_000, "share"));
+                }
                 var r = c.investCtx().rules();
                 out.add(num("xfee|", "xfee", "", Unit.EURO, r.listingFee(), 0, 1_000_000, "city"));
                 out.add(num("xevent|", "xevent", "", Unit.PERCENT, r.eventChanceBps(), 0, 10_000, "city"));
@@ -124,7 +136,7 @@ public final class Numbers {
             case "price", "stock", "demand", "fee" -> Category.MARKET;
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
             case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
-            case "share", "xfee", "xevent", "xcrisis" -> Category.EXCHANGE;
+            case "share", "xfee", "xevent", "xcrisis", "fundnav", "fundentry", "fundmanage" -> Category.EXCHANGE;
             case "money", "basewage", "school", "university", "invest" -> Category.PEOPLE;
             default -> Category.CITY;
         };
@@ -176,6 +188,9 @@ public final class Numbers {
             case "workers" -> c.npc().setWorkers(c.npc().firm(of), (int) v);
             case "firmprice" -> c.npc().setPrice(c.npc().firm(of), v * 100);
             case "share" -> share(c.invest().listings.get(of), v * 100);
+            case "fundnav" -> c.invest().funds.get(of).nav = v * 10_000;
+            case "fundentry" -> c.invest().funds.get(of).entryBps = (int) v;
+            case "fundmanage" -> c.invest().funds.get(of).manageBps = (int) v;
             case "money" -> people(c, HouseholdClass.valueOf(of), v);
             case "basewage" -> c.npc().setBaseWage(v);
             case "school" -> c.npc().setSchool((int) v);

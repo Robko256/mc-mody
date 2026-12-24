@@ -826,6 +826,7 @@ public enum Skin {
                     int color, String text) {
         int bottom = y1 + (selected ? ordinal() >= EXCHANGE.ordinal() ? 2 : 6 : 0);
         int label;
+        int left = x0;
         switch (this) {
             case BANK, ATM, TERMINAL -> {
                 // Kovová tabuľka s nitmi.
@@ -905,6 +906,9 @@ public enum Skin {
         }
         String s = Ui.fit(font, text, x1 - x0 - 4, Ui.LABEL);
         g.text(font, Ui.in(Ui.LABEL, s), x0 + 4, y0 + 4, label, false);
+        // V každom vzhľade rovnako: otvorená záložka má svetlý pás hore, ostatné sú stlmené.
+        if (selected) g.fill(left, y0 - 2, x1, y0, Ui.BRASS_LIGHT);
+        else if (!hot) g.fill(left, y0, x1, bottom, 0x50000000);
     }
 
     static int lighten(int c) {

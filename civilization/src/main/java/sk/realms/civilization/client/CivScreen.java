@@ -269,6 +269,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return s.guests().isEmpty() ? null : s.guests().getFirst();
     }
 
+    /** Stavba, na ktorej človek robí, stojí pre chýbajúci materiál. */
+    private boolean waiting(UUID site) {
+        CivSnapshot s = menu.snapshot();
+        if (s != null) for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(site)) return x.status() == sk.realms.civilization.core.Site.Status.WAITING_MATERIAL.ordinal();
+        return false;
+    }
+
     private CivSnapshot.@Nullable SiteLine site(CivSnapshot s) {
         for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(site)) return x;
         return s.sites().isEmpty() ? null : s.sites().getFirst();
@@ -1010,7 +1017,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private static String percent(long part, long whole) { return whole <= 0 ? "0 %" : Math.min(100, (part * 100 + whole - 1) / whole) + " %"; }
 
     private String state(CivSnapshot.CitizenLine c) {
-        return tr("realms_civilization.state." + (menu.snapshot().realm().nether().members().contains(c.id()) ? "away" : c.hungry() ? "hungry" : c.life().sick() > 0 ? "sick" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? "building" : !c.work().equals(CivSnapshot.NONE) ? "working" : c.home().isEmpty() ? "homeless" : c.age() < Citizen.SCHOOL_AGE ? "small" : c.age() < Citizen.ADULT ? "child" : c.age() >= Citizen.ELDER ? "retired" : "ok"));
+        return tr("realms_civilization.state." + (menu.snapshot().realm().nether().members().contains(c.id()) ? "away" : c.hungry() ? "hungry" : c.life().sick() > 0 ? "sick" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? (waiting(c.site()) ? "waiting" : "building") : !c.work().equals(CivSnapshot.NONE) ? "working" : c.home().isEmpty() ? "homeless" : c.age() < Citizen.SCHOOL_AGE ? "small" : c.age() < Citizen.ADULT ? "child" : c.age() >= Citizen.ELDER ? "retired" : "ok"));
     }
 
     private void people(GuiGraphicsExtractor g, List<CivSnapshot.CitizenLine> list) {

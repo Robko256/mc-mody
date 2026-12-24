@@ -116,7 +116,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             boolean more = n > ROWS && i == ROWS - 1;
             if (rowGood(i, n) < 0 && !more) continue;
             int y = LIST_Y - 1 + i * ROW_H;
-            if (!more && rowGood(i, n) == Math.min(selected, n - 1)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
+            if (!more && rowGood(i, n) == Math.min(selected, n - 1)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
         }
     }

@@ -414,6 +414,31 @@ public final class NpcEconomy {
     }
 
     /** Počet domácností, ktoré majú v banke vklady (prepočet podielov na domácnosti). */
+    /** Ku koľkým domácnostiam banka so súčasnou ponukou smeruje; ľudia prechádzajú postupne, takže je to odhad cieľa, nie sľub. */
+    public int targetClients(Ledger ledger, NpcRules rules, String bankId) {
+        int at = -1;
+        for (int i = 0; i < banks.size(); i++) if (banks.get(i).id().equals(bankId)) at = i;
+        if (at < 0) return 0;
+        long sum = 0;
+        for (HouseholdGroup g : groups) sum += (long) g.households() * targetShares(rules, g, ledger.balance(g.accountId()))[at];
+        return (int) (sum / BPS);
+    }
+
+    /**
+     * Peniaze ľudí mesta vrátane miezd, ktoré si už odpracovali a čakajú na výplatu. Samotné úspory skáču s každou výplatou
+     * a v novom svete sú polovičné, lebo prvá výplata ešte neprišla; podľa nich by bola banka v prvý týždeň za polovicu.
+     */
+    public long settledHouseholdMoney(Ledger ledger, NpcRules rules, long day) {
+        long owed = 0, bill = 0;
+        for (NpcFirm f : activeFirms()) {
+            owed += f.wagesOwedTotal();
+            int[] mix = rules.workerMix[f.sector().ordinal()];
+            for (int c = 0; c < mix.length; c++) bill += Math.round(f.workers() * mix[c] / (double) BPS * rules.wage(baseWage, c, f.sector()));
+        }
+        if (day < rules.wagePeriodDays) owed = Math.max(owed, bill * rules.wagePeriodDays);
+        return ledger.householdMoney() + owed;
+    }
+
     public int clients(String bankId) {
         long sum = 0;
         for (HouseholdGroup g : groups) sum += (long) g.households() * g.share(bankId);

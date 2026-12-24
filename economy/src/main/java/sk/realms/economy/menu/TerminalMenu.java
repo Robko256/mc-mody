@@ -116,7 +116,7 @@ public class TerminalMenu extends AbstractContainerMenu {
         long balance = EconomyService.account(sp).balance();
         EconomyService.Outcome o = lastOutcome;
         return new TerminalSnapshot(containerId, owner, registered, paid, data == null ? "" : data.ownerName(), data == null ? 0 : data.id(),
-                price, EconomyConfig.bankRules().paymentFee(price), EconomyConfig.bankRules().paymentFeeBps(), cardOk, balance,
+                price, BankService.rules(sp.level().getServer(), bank.id()).paymentFee(price), BankService.rules(sp.level().getServer(), bank.id()).paymentFeeBps(), cardOk, balance,
                 o == null ? "" : o.messageKey(), o == null ? 0 : o.amount(), o != null && o.ok());
     }
 

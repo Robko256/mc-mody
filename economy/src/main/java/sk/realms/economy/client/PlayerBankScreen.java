@@ -29,9 +29,9 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
 
     /** Polia konfigurátora: kľúč, jednotka (0 €, 1 %, 2 týždne). Poradie = {@link BankProducts#field}. */
     private static final String[] FIELD_KEYS = {"current_fee", "savings_rate", "savings_min", "early_withdrawal", "loan_rate",
-            "loan_term", "auto_max", "installment"};
-    private static final int[] FIELD_UNIT = {0, 1, 0, 1, 1, 2, 0, 1};
-    private static final int ROW_H = 13;
+            "loan_term", "auto_max", "installment", "card_fee", "terminal_fee", "payment_fee", "atm_limit"};
+    private static final int[] FIELD_UNIT = {0, 1, 0, 1, 1, 2, 0, 1, 0, 0, 1, 0};
+    private static final int ROW_H = 12;
 
     private int selectedField;
     private int selectedLoan;
@@ -406,7 +406,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         for (int i = 0; i < BankProducts.FIELDS; i++) {
             int y = rowY(i) + top;
             boolean sel = edit && i == selectedField;
-            if (sel) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.ROW_SELECTED);
+            if (sel) Ui.selected(g, Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3);
             if (!sel && edit && hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
             Ui.text(g, font, tr("pbank.short." + FIELD_KEYS[i]), Ui.LX0, y, lw - 60, Ui.INK);
             Ui.boldRight(g, font, format(i, s.product(i)), Ui.LX1, y, Ui.INK);
@@ -423,7 +423,8 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         Ui.wrap(g, font, tr("pbank.help." + FIELD_KEYS[field]), Ui.RX0, Ui.RTOP + 32, rw, Ui.INK, 7);
         Ui.label(g, font, tr(FIELD_UNIT[field] == 1 ? "pbank.type_percent" : FIELD_UNIT[field] == 2 ? "pbank.type_weeks" : "pbank.type_euro"),
                 Ui.RX0, 120, rw, Ui.INK_SOFT);
-        Ui.wrap(g, font, tr("pbank.no_estimate"), Ui.RX0, 152, rw, Ui.INK_SOFT, 3);
+        Ui.text(g, font, tr("pbank.range", format(field, BankProducts.min(field)), format(field, BankProducts.max(field))), Ui.RX0, 150, rw, Ui.STAMP);
+        Ui.wrap(g, font, tr("pbank.estimate", s.stat(PlayerBankSnapshot.TARGET), s.stat(PlayerBankSnapshot.HOUSEHOLDS)), Ui.RX0, 163, rw, Ui.INK_SOFT, 3);
     }
 
     private void drawLoans(GuiGraphicsExtractor g, PlayerBankSnapshot s) {
@@ -434,7 +435,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         for (int i = 0; i < Math.min(9, all.size()); i++) {
             PlayerBankSnapshot.Loan l = all.get(i);
             int y = Ui.TOP + 14 + i * ROW_H;
-            if (i == selectedLoan) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.ROW_SELECTED);
+            if (i == selectedLoan) Ui.selected(g, Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3);
             else if (hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
             boolean request = l.amount() > 0;
             Ui.text(g, font, firmName(l), Ui.LX0, y, lw - 66, request ? Ui.STAMP : Ui.INK);
@@ -502,6 +503,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
 
     /** Hodnota poľa konfigurátora s jednotkou. */
     static String format(int field, long v) {
+        if (field >= 8 && v < 0) return I18n.get("realms_economy.pbank.as_city");
         return switch (FIELD_UNIT[field]) {
             case 1 -> CounterScreen.percent((int) v);
             case 2 -> I18n.get("realms_economy.pbank.weeks", v);

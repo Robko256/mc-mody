@@ -245,7 +245,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
     public BankSnapshot buildSnapshot(ServerPlayer sp) {
         EconomyState state = EconomyService.state(sp.level().getServer());
         CommercialBank bank = state.bank(networkBank) == null ? state.cityBank() : state.bank(networkBank);
-        BankRules rules = EconomyConfig.bankRules();
+        BankRules rules = BankService.rules(sp.level().getServer(), bank.id());
         Account account = EconomyService.account(sp);
         long day = EconomyService.day(sp.level().getServer());
         String owner = sp.getUUID().toString();

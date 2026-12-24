@@ -1130,7 +1130,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         Ui.label(g, font, tr("company.npc_workers"), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
         Ui.text(g, font, tr("company.count"), X0 + 34, 97, 30, Ui.INK_SOFT);
         Ui.text(g, font, tr("company.per_day"), X0 + 114, 97, 60, Ui.INK_SOFT);
-        String free = tr("company.level_free", freeWorkers(staffLevel)).getString();
+        String free = tr("company.level_free", freeWorkers(staffLevel), sk.realms.economy.world.CompanyService.MAX_NPC_WORKERS).getString();
         Ui.text(g, font, tr("company.level_wage", CounterScreen.money(usualWage(staffLevel))), X0, 112, X1 - X0 - Ui.width(font, free) - 6, Ui.INK_SOFT);
         Ui.textRight(g, font, free, X1, 112, freeWorkers(staffLevel) > 0 ? Ui.INK_SOFT : Ui.RED);
         Ui.label(g, font, tr("company.player_workers"), X0, 144, X1 - X0, Ui.INK_SOFT);

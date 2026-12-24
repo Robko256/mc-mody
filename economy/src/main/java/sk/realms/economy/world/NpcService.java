@@ -37,6 +37,11 @@ public final class NpcService {
         level(server, city);
     }
 
+    /** Základ pre imanie bánk, poisťovní a investičných spoločností: peniaze ľudí mesta bez výkyvov výplat. */
+    public static long cityMoney(MinecraftServer server) {
+        return city(server).settledHouseholdMoney(EconomyService.state(server).ledger(), NpcConfig.rules(), EconomyService.day(server));
+    }
+
     private static NpcEconomy levelOf;
 
     /** Cenová hladina mesta pre pevné sumy: nastaví sa po načítaní sveta a po každej dennej dávke, klienti ju dostanú pri zmene. */

@@ -408,8 +408,10 @@ public final class CommerceService {
         for (ShopProduct x : rules.products()) {
             if (!ShopBook.sells(co.type(), x)) continue;
             long n = MarketService.countInInventory(p, MarketService.item(x.item()));
-            if (n > 0) v.inventory.add(new CommerceSnapshot.Goods(x.item(), (int) n));
+            // Aj to, čo hráč pri sebe nemá: Sklad tak ukáže všetko, čo táto firma smie predávať.
+            v.inventory.add(new CommerceSnapshot.Goods(x.item(), (int) n));
         }
+        v.inventory.sort(java.util.Comparator.comparing((CommerceSnapshot.Goods x) -> x.count() == 0));
         v.equipmentCost.addAll(rules.equipmentCost());
         v.materialsBps.addAll(rules.materialsBps());
         v.advertCost.addAll(rules.advertCost());

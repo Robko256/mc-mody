@@ -159,7 +159,7 @@ public final class PlayerBankService {
         if (!isOwner(p, b)) return fail("realms_economy.pbank.msg.not_owner");
         BankProducts.Template[] all = BankProducts.Template.values();
         if (template < 0 || template >= all.length) return fail("realms_economy.pbank.msg.invalid");
-        b.setProducts(all[template].products());
+        b.setProducts(all[template].products().withService(b.products().service()));
         dirty(server(p));
         return ok("realms_economy.pbank.msg.template." + all[template].key(), 0);
     }
@@ -253,7 +253,7 @@ public final class PlayerBankService {
                 new long[]{reserves, city.requiredReserves(ledger, rules, b.id()), deposits, total == 0 ? 0 : deposits * 10_000 / total,
                         city.clients(b.id()), playerClients, city.loans(ledger, b.id()), city.loanRoom(ledger, rules, b), b.reputation(),
                         b.branches(), b.atms(), city.panic(b) ? 1 : 0, cbLoan, b.lastWeekProfit(),
-                        b.interestEarnedWeek() + b.feesWeek() - b.interestPaidWeek(), b.supervisionStrikes(), floor, withdrawable},
+                        b.interestEarnedWeek() + b.feesWeek() - b.interestPaidWeek(), b.supervisionStrikes(), floor, withdrawable, city.targetClients(ledger, rules, b.id())},
                 pending, loans, outcome == null ? "" : outcome.messageKey(), outcome == null ? 0 : outcome.amount(),
                 outcome != null && outcome.ok());
     }

@@ -71,7 +71,7 @@ public final class Ui {
     public static final int RULE = 0xFFC2A473;
     public static final int CARD_EDGE = 0xFFB99A66;
     public static final int RAIL = 0xFFE2CFA4;
-    public static final int ROW_SELECTED = 0xFFEAD2B6;
+    public static final int ROW_SELECTED = 0xFFE4BE8C;
     public static final int INK = 0xFF2A1D10;
     public static final int INK_DARK = 0xFF1E140A;
     public static final int INK_SOFT = 0xFF7A5C33;
@@ -191,6 +191,12 @@ public final class Ui {
     }
 
     // ---------------------------------------------------------------- tvary
+    /** Zvolený riadok zoznamu: tmavšie pozadie a červený pás vľavo, aby bolo na prvý pohľad vidno, čo je vybrané. */
+    public static void selected(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        g.fill(x0, y0, x1, y1, ROW_SELECTED);
+        g.fill(x0, y0, x0 + 2, y1, STAMP);
+    }
+
     /** Otvorená kniha REALMS (väzba, strany, chrbát, kovania) s ľavým horným rohom okna v {@code left, top}. */
     public static void book(GuiGraphicsExtractor g, int left, int top) {
         int x = left;
