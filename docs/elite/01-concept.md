@@ -419,3 +419,8 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 ### 12.50 Organizácia – špeciálne noviny a úroveň utajenia (spresnenie)
 - Používateľ výslovne opravuje, že bežné noviny v REALMS už existujú. Nevyvíjať druhý všeobecný novinový systém; špeciálne médiá organizácie majú rozšíriť existujúce mechanizmy a mať osobitné účinky na pozornosť, názory a nálady fiktívnych NPC. Existenciu a rozhrania aktuálnej implementácie treba pri vývoji overiť v repozitári.
 - Používateľ sa predbežne priklonil k možnosti B (Elita ako nepotvrdená legenda), ale viac ho priťahuje A (úplné utajenie). Konečné pravidlo zatiaľ nie je jednoznačné; nepredpokladať verejne známu existenciu Elity.
+
+
+### 12.51 Organizácia – vznik fám a povinné podmienky členstva
+- Existencia Elity je spočiatku utajená. Fámy medzi NPC vznikajú prirodzene ako následok pozorovateľných nevysvetlených nadprirodzených udalostí a použitia schopností, nie ako vopred známa legenda. Samotné fámy nepotvrdzujú identitu členov ani existenciu organizácie.
+- Používateľ výslovne požaduje povinné podmienky členstva. Neprijímať kandidátov iba na základe ľubovoľného výberu bez podmienok; možnosť výnimky nebola schválená. Konkrétne kritériá, prahové hodnoty a proces prijatia budú dohodnuté neskôr.
