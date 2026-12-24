@@ -64,7 +64,9 @@ final class FamilyGameTests {
         h.assertTrue(all.size() >= 16 + children, "Ľudí je " + all.size() + ", narodených " + children);
         for (Citizen c : all) {
             h.assertTrue(c.home() != null, c.fullName() + " nemá posteľ");
-            h.assertTrue(c.mood >= 50 && !c.why.isEmpty(), "Spokojnosť " + c.mood + " s dôvodmi " + c.why);
+            // Dieťa narodené v posledný deň dostane dôvody spokojnosti až na ďalší.
+            boolean newborn = s.events().stream().anyMatch(e -> e.kind() == LifeEvent.Kind.BIRTH && e.day() == 40 && e.who().equals(c.fullName()));
+            h.assertTrue(c.mood >= 50 && (newborn || !c.why.isEmpty()), "Spokojnosť " + c.mood + " s dôvodmi " + c.why);
             if (c.partner == null) continue;
             Citizen p = WorkGameTests.state(h).citizen(c.partner);
             h.assertTrue(p != null && c.id().equals(p.partner), "Manželstvo nie je obojstranné");

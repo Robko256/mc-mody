@@ -34,7 +34,7 @@ public final class Citizen {
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
             Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool))),
-            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom)))
+            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse)))
     ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
         c.home = home.orElse(null);
@@ -59,12 +59,13 @@ public final class Citizen {
             c.schooling = k.schooling;
             c.grief = k.grief;
             c.gloom = k.gloom;
+            c.purse = k.purse;
         });
         return c;
     }));
 
     /** Údaje od míľnika C4 (rodina, zdravie, spokojnosť, škola). */
-    private record Kin(Optional<UUID> partner, List<UUID> parents, long lastBirth, int mood, int health, int sick, int schooling, int grief, int gloom) {
+    private record Kin(Optional<UUID> partner, List<UUID> parents, long lastBirth, int mood, int health, int sick, int schooling, int grief, int gloom, long purse) {
         static final Codec<Kin> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.optionalFieldOf("partner").forGetter(Kin::partner),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("parents", List.of()).forGetter(Kin::parents),
@@ -74,7 +75,8 @@ public final class Citizen {
                 Codec.INT.optionalFieldOf("sick", 0).forGetter(Kin::sick),
                 Codec.INT.optionalFieldOf("schooling", 0).forGetter(Kin::schooling),
                 Codec.INT.optionalFieldOf("grief", 0).forGetter(Kin::grief),
-                Codec.INT.optionalFieldOf("gloom", 0).forGetter(Kin::gloom)).apply(i, Kin::new));
+                Codec.INT.optionalFieldOf("gloom", 0).forGetter(Kin::gloom),
+                Codec.LONG.optionalFieldOf("purse", 0L).forGetter(Kin::purse)).apply(i, Kin::new));
     }
 
     /** Údaje od míľnika C3 (práca, hlad, zručnosti). */
@@ -136,6 +138,13 @@ public final class Citizen {
     public int schooling;
     /** Koľko dní ešte smúti a koľko dní po sebe je veľmi nespokojný. */
     public int grief, gloom;
+    /** Podiel obyvateľa na spoločnom účte ľudí osady v knihe Economy (€); mení ho len {@link Purses}. */
+    long purse;
+    public long purse() { return purse; }
+    /** Koľko percent dnešnej mzdy dostal; −1 = mzda sa ho netýka (neukladá sa). */
+    public transient int paid = -1;
+    /** Nemal na nájom alebo jedlo; kúpil si niečo na trhu; býva vo vlastnom (neukladá sa). */
+    public transient boolean poor, treated, ownHome;
     /** Dnešné dôvody spokojnosti (neukladá sa). */
     public transient List<Mood> why = List.of();
     /** Vek naposledy spočítaný osadou (neukladá sa). */

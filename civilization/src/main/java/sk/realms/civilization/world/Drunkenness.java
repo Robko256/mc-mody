@@ -60,6 +60,8 @@ public final class Drunkenness {
         }
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 120, 0, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 400, 1, false, false, true));
+        long lost = best == null ? 0 : MoneyService.rob(player, CivilizationService.state(level.getServer()).settlement(best.settlement()));
+        if (lost > 0) player.sendSystemMessage(Component.translatable("realms_civilization.drunk.robbed", lost));
         player.sendSystemMessage(Component.translatable(best == null ? "realms_civilization.drunk.blackout" : "realms_civilization.drunk.blackout_tavern"));
     }
 }

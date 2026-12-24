@@ -47,11 +47,18 @@ CRAFT = [
     ("obrazovky", "Obrazovky", ["gui/"]),
     ("bloky", "Nové bloky", ["block/"]),
 ]
+# Peniaze osady, C6 (scéna peniaze).
+MONEY = [
+    ("peniaze", "Tržnica, pokladnica a ľudia", ["svet/trznica", "svet/pokladnica", "svet/obchodnici"]),
+    ("vnutri", "Vnútri budov", ["vnutri/"]),
+    ("obrazovky", "Obrazovky", ["gui/"]),
+    ("bloky", "Nové bloky", ["block/"]),
+]
 FOCUS = [("capital", "Hlavné"), ("trade", "Obchodné"), ("finance", "Finančné"), ("university", "Univerzitné"), ("harbor", "Námorné"), ("craft", "Remeselné"), ("industry", "Výrobné")]
 KINDS = [("house", "Malý dom"), ("large_house", "Rodinný dom"), ("builder", "Stavebný úrad"), ("warehouse", "Sklad"), ("town_hall", "Radnica"),
          ("farm", "Statok"), ("forester", "Lesovňa"), ("kitchen", "Kuchyňa"), ("brewery", "Pivovar"), ("tavern", "Krčma"),
          ("school", "Škola"), ("infirmary", "Ošetrovňa"), ("cemetery", "Cintorín"),
-         ("sawmill", "Píla"), ("smithy", "Kováčňa"), ("masonry", "Kamenárstvo"), ("bakery", "Pekáreň"), ("mine", "Baňa")]
+         ("sawmill", "Píla"), ("smithy", "Kováčňa"), ("masonry", "Kamenárstvo"), ("bakery", "Pekáreň"), ("mine", "Baňa"), ("market", "Tržnica"), ("treasury", "Pokladnica")]
 STYLE = """
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1b1512);--ink:light-dark(#241a14,#f4ebe0);--mute:light-dark(#6d5c50,#b9a898);--roof:#a5301f;--line:light-dark(#e4d9cc,#3a2e27)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -96,15 +103,15 @@ def main():
         return f'<figure><img loading="lazy" src="img/{figure(folder, s, width)}" alt="{html.escape(caption)}"><figcaption>{html.escape(caption)}</figcaption></figure>'
 
     parts = []
-    sections = WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
+    sections = MONEY if "svet/trh_mesto" in shots else WORK if "svet/pole" in shots else PEOPLE if "svet/rodina" in shots else CRAFT if "svet/remeselnici" in shots else ROADS if "svet/infra_dlazba" in shots else SECTIONS
     for sid, head, prefixes in sections:
         names = [n for p in prefixes for n in shots if n == p or p.endswith(("/", "_")) and n.startswith(p)]
         parts.append(f'<section id="{sid}"><h2>{head}</h2><div class="grid">{"".join(card(town, shots[n], shots[n]["title"]) for n in names)}</div></section>')
     built = {s["name"]: s for s in load(houses)["shots"]}
-    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if f"stavby/{f}_house" in built or f"stavby/{f}_farm" in built or f"stavby/{f}_school" in built or f"stavby/{f}_smithy" in built)
+    rows = "".join(f'<h3>{fn} mesto</h3><div class="five">' + "".join(card(houses, built[f"stavby/{f}_{k}"], kn, 640) for k, kn in KINDS if f"stavby/{f}_{k}" in built) + "</div>" for f, fn in FOCUS if f"stavby/{f}_house" in built or f"stavby/{f}_farm" in built or f"stavby/{f}_school" in built or f"stavby/{f}_smithy" in built or f"stavby/{f}_market" in built)
     parts.insert(len(sections) - 3, f'<section id="katalog"><h2>Katalóg stavieb</h2>{rows}</section>')
     parts = [p for p in parts if "<figure" in p]
-    top = shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
+    top = shots.get("svet/trh_mesto") or shots.get("svet/svadba") or shots.get("svet/kurieri") or shots.get("svet/infra_namestie") or shots.get("svet/hlavne_mesto") or shots["svet/mesto"]
     hero = figure(town, top)
     nav = "".join(f'<a href="#{i}">{h}</a>' for i, h in [(sid, head) for sid, head, _ in sections[:-3]] + [("katalog", "Katalóg"), ("vnutri", "Vnútri"), ("obrazovky", "Obrazovky"), ("bloky", "Bloky")] if any(f'id="{i}"' in p for p in parts))
     (out / "index.html").write_text(f"""<!DOCTYPE html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

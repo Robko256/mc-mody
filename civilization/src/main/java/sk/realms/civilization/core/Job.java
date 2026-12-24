@@ -18,7 +18,8 @@ public enum Job {
     MASON,
     BAKER,
     MINER,
-    COURIER;
+    COURIER,
+    TRADER;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 

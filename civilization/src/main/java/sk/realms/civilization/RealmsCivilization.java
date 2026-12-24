@@ -69,6 +69,11 @@ public final class RealmsCivilization {
     /** Postele v území sa hneď započítajú (platnosť miesta radnice overuje TownHallBlock pred položením). */
     private static void onPlace(BlockEvent.EntityPlaceEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
+        if (e.getEntity() instanceof ServerPlayer sp && !sk.realms.civilization.world.MoneyService.mayBuild(sp, e.getPos())) {
+            e.setCanceled(true);
+            sp.sendSystemMessage(Component.translatable("realms_civilization.parcel.foreign"));
+            return;
+        }
         var block = e.getPlacedBlock().getBlock();
         if (block instanceof net.minecraft.world.level.block.BedBlock) {
             CivilizationService.markRescan(level, e.getPos());
@@ -78,7 +83,11 @@ public final class RealmsCivilization {
     private static void onBreak(BreakBlockEvent e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getPlayer() instanceof ServerPlayer player)) return;
         var block = e.getState().getBlock();
-        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(MODID) && !CivilizationService.mayBreak(player, e.getPos())) {
+        if (!sk.realms.civilization.world.MoneyService.mayBuild(player, e.getPos())) {
+            e.setCanceled(true);
+            e.setNotifyClient(true);
+            player.sendSystemMessage(Component.translatable("realms_civilization.parcel.foreign"));
+        } else if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(MODID) && !CivilizationService.mayBreak(player, e.getPos())) {
             e.setCanceled(true);
             e.setNotifyClient(true);
             player.sendSystemMessage(Component.translatable("realms_civilization.break.not_owner"));

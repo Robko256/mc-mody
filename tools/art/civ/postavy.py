@@ -457,6 +457,19 @@ def jobs():
     headwear(l, "cap", (44, 66, 102))
     l.wrap("cap", (212, 170, 72), 1, 2)
     l.save("job_courier")
+    l = Layer("trader")                                              # vínová vesta s mosadznými gombíkmi, klobúk a mešec
+    for s in SIDES:
+        l.fill("jacket", s, (112, 38, 44), 0, 0, rect("jacket", s)[2], 10)
+    for y in range(10):
+        l.px("jacket", "front", 3, y, (240, 230, 206), 3)
+        l.px("jacket", "front", 4, y, (240, 230, 206), 3)
+    for y in (2, 5, 8):
+        l.px("jacket", "front", 5, y, (222, 178, 74), 3)
+    l.wrap("jacket", (66, 44, 30), 9, 10)
+    l.fill("jacket", "right", (170, 128, 64), 1, 8, 3, 11)
+    headwear(l, "cap", (70, 28, 34))
+    l.wrap("cap", (216, 172, 72), 1, 2)
+    l.save("job_trader")
 
 
 def main():

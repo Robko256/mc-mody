@@ -6,6 +6,12 @@
 **Testy:** JUnit a GameTesty 83/83, snímky z hry SK a EN. Ručne na Macu a s viacerými hráčmi neoverené.
 **Ďalší krok:** G1 až G7 sú hotové; ručné hranie a vyváženie, prepojenie s Civilization (obyvatelia, rodiny).
 
+## 2026-12-24 – Civilization C6: peniaze osady (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/21](../civilization/21-milnik-c6-peniaze-osady.md).
+**Zmeny:** účet osady a ľudí v knihe Economy, mzdy, nájom, jedlo, podpora, rozpočet, tržnica a pokladnica v 7 štýloch (140 plánov), predaj domov a dedenie, parcely, pracoviská firiem, okradnutie v krčme; rámec obrazoviek v Economy zvláda šesť záložiek.
+**Testy:** JUnit, GameTesty Civilization 111, Economy 62, Governance 80, 38 snímok z hry. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** C7 mesto a správa (docs/civilization/13), podsvetie (docs/civilization/14).
+
 ## 2026-12-23 – Governance G6: krízy, prevraty, tajná služba, podsvetie a rody (vetva `claude/project-thread-kqzkr6`)
 **Stav:** zlúčené do main (PR 43). Popis, predpoklady a merania: [docs/governance/09](../governance/09-milnik-g6-krizy-a-moc.md).
 **Zmeny:** `core/Unrest`, `Agents`, `Mob`, `Nobles`, zákon NOBILITY, okno `UnrestScreen`, blok Poplašný zvon; v Economy štrajk znižuje výrobu (`NpcEconomy.setWorkStop`), pohyb RACKET, `Skin.UNREST`.

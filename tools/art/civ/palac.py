@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Štýl „Hlavné mesto“ (zameranie capital): 13 budov osady zo stavebnice podnikov Economy, podľa Banky s kupolou, Bankovej centrály, Paláca
+"""Štýl „Hlavné mesto“ (zameranie capital): 20 budov osady zo stavebnice podnikov Economy, podľa Banky s kupolou, Bankovej centrály, Paláca
 poisťovne, Presklenej pasáže, Klubu investorov a Dvojvežového sídla. Vlastné návrhy REALMS, bez plánov MineColonies.
 
 Použitie (tvary podnikov si drží stavebnica Economy, preto najprv ona):
@@ -21,6 +21,7 @@ TEX, WQ, WS = "minecraft:block/quartz_block_bottom", "smooth_quartz", "smooth_sa
 FACE = sada.FACE
 FLOOR = checker("smooth_quartz", "polished_blackstone")
 STAVBY = {}
+C5 = 17                                # poradie poslednej budovy z C5 v STAVBY
 DVERE = 0                              # rad steny s hlavným vchodom (x = 0)
 _rng = lambda a, b: range(min(a, b), max(a, b) + 1)
 
@@ -656,6 +657,55 @@ def mine():
     for x in (-5, 5): parts.lamp_post(x, 0, 8)
 
 
+# ---------------------------------------------------------------- C6: tržnica a pokladnica
+@stavba
+def market():
+    """Tržnica: krytá sieň pod sklenou klenbou s oblúkmi do námestia, dva rady stánkov a predajné markízy zvonka."""
+    fs, ys, T = telo(-9, -6, 9, 6, (6,), WQ, FLOOR, (("s", 126, 178),))
+    f = fs["s"][0]
+    arch(f.at(8, 0, 0), 3, 5, TEX, "door")
+    for i in (2, 13): arch(f.at(i, 1, 0), 4, 4, TEX, "glass", warm=True)
+    for k in "ew":
+        for i in (1, 8): arch(fs[k][0].at(i, 1, 0), 4, 4, TEX, "glass")
+    okna(fs["n"][0], 19, 3, 2, 3, (2, 6))
+    for i in (1, 7, 11, 17): pilaster(f.at(i, 0, 1), 6, w=8, d=3)
+    sign(f.at(6, 5, 0), 112, "TRŽNICA", 1, 8, z=20)
+    atika(-9, -6, 9, 6, T); fill(-5, T - 1, -4, 5, T - 1, 4, AIR); klenba(-5, 5, -4, 4, T, 72)
+    both(lambda: awning(Frame(4, 5, 7), 64, y=8, a="blue", b=Q))
+    R = Room(-8, -5, 8, 5, 1, 6, "Trhová sieň")
+    for x in (-5, -3, 3, 5):
+        for z, g in ((-2, "south"), (2, "north")): put(x, 1, z, f"realms_civilization:market_stall[facing={g}]")
+    R.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]"), f.put(1, 0, 0, "barrel[facing=up]")), 2, 2, n=5, sides="nwe")
+    interier._small_desk(R); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); R.put(lambda f: plant(f, 3), 1, 1, n=2, sides="sew"); fill_rest(R, 2)
+    fill(-9, -1, 7, 9, -1, 12, PAVE)
+    for x in (-8, 8): parts.lamp_post(x, 0, 12)
+    for x, b in ((-6, "barrel[facing=up]"), (-5, "hay_block[axis=y]"), (5, "barrel[facing=up]"), (6, "barrel[facing=up]")): put(x, 0, 8, b)
+
+
+@stavba
+def treasury():
+    """Mestská pokladnica: stĺpový vchod, medená kupola nad dvoranou, priehradky, kataster a trezor za mrežou."""
+    fs, ys, T = telo(-8, -6, 8, 6, (6,), WQ, FLOOR, (("s", 110, 162),))
+    f = fs["s"][0]
+    arch(f.at(7, 0, 0), 3, 5, TEX, "door"); okna(f, 17, 2, 2, 3, (1, 4), "gable")
+    for k in "ew": okna(fs[k][0], 13, 2, 2, 3, (2, 5), "flat")
+    okna(fs["n"][0], 17, 3, 2, 3, (2, 5))
+    portikus(3, 8, 6, (-3, 3)); sign(f.at(4, 5, 0), 144, "POKLADNICA", 1, 6, z=17)
+    atika(-8, -6, 8, 6, T)
+    cyl(0, 0, T, 0, 10, 76, Q); cyl(0, 0, T, 10, 32, 68, "lime"); cyl(0, 0, T, 32, 38, 76, "gold")
+    dome(0, 0, T + 2, 72, 68, ribs=10); lucerna(0, 0, T + 7)
+    R = Room(-7, -5, 7, 5, 1, 6, "Dvorana a trezor")
+    partition(4, -5, 4, 5, 1, 6, ((4, 0), (4, 1)), "stripped_dark_oak_wood")
+    for x in (-3, 0): put(x, 1, -2, "realms_civilization:city_treasury[facing=south]")
+    put(-6, 1, 1, "realms_civilization:cadastre_book[facing=east]")
+    V = Room(5, -5, 7, 5, 1, 6, "Trezor"); V.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=4, sides="en"); V.put(lambda f: f.put(0, 0, 0, "iron_block"), 1, 1, n=2, sides="es")
+    H = Room(-7, -5, 3, 5, 1, 6, "Dvorana"); H.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3, n=3, sides="nw"); H.put(writing_desk, 2, 2); H.put(lambda f: plant(f, 3), 1, 1, n=2); interier._paint(H, ("map", "portrait"), 2)
+    chandelier(Frame(0, 7, 1), 26, 60); both(lambda: wall_lamp(Frame(2, 3, 7)))
+    fill(-8, -1, 7, 8, -1, 12, PAVE)
+    for x in (-6, 6): parts.lamp_post(x, 0, 12)
+    both(lambda: hedge(5, 7, 8, 7))
+
+
 # ---------------------------------------------------------------- výstup
 def jedna(name, out):
     """Postaví jednu budovu, skontroluje ju a uloží podklad plánu."""
@@ -691,11 +741,12 @@ def main(src, names):
         x0, z0, x1, z1 = m["lot"]
         p["piece"] = [q for q in p["piece"] if x0 <= q[0] <= x1 and z0 <= q[2] <= z1]
         for *_, b, k, _f in p["piece"]:
-            if (b, k) not in where: fresh.setdefault(b, set()).add(k)
+            if (b, k) not in where: fresh.setdefault(b, {}).setdefault(k, max(0, list(STAVBY).index(n) - C5))
     before = sum(map(len, full.values()))
     own = sum(len(v) for b, v in full.items() if b.startswith("biz_own_"))
     for b, keys in sorted(fresh.items()):
-        for k in sorted(keys):
+        # Tvary budov po C5 zoradené spolu, každá ďalšia budova až za nimi: postavené domy vo svete si držia svoje čísla.
+        for k in sorted(keys, key=lambda k: (keys[k], k)):
             t = f"biz_own_{own // sada.OWN}" if b == "own" else b
             own += b == "own"
             where[b, k] = (t, len(full.setdefault(t, [])))

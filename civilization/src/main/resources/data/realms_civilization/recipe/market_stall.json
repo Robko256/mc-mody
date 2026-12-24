@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "#minecraft:wool",
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "WWW",
+    "S S",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:market_stall"
+  }
+}
