@@ -418,6 +418,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
             // Truhlica, skriňa aj okrúhly stôl otvoria knihu paláca na svojej strane.
             int page = place().ordinal() - Place.DEN.ordinal();
             if (first && page > 0 && page < 4 && page < tabList().size()) selectTab(page);
+            // Klik na obyvateľa otvorí knihu rovno na jeho karte.
+            if (first && place() == Place.CHRONICLE && s.citizens().stream().anyMatch(c -> c.id().equals(s.here()))) {
+                citizen = s.here();
+                selectTab(tabList().indexOf(Tab.CITIZENS));
+            }
             rebuildWidgets();
         }
     }

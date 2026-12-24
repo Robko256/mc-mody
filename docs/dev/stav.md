@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Kontrola Civilization a Governance (vetva `claude/project-thread-b10djl`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Nálezy a odporúčania: [kontrola-civ-gov.md](kontrola-civ-gov.md).
+**Zmeny:** ruda v zemi už neblokuje stavbu, funkčné bloky REALMS prežijú výbuch, klik na obyvateľa otvorí jeho kartu, `TabFill` dopĺňa záložky tvorivého inventára (aj Cisárska pečať), scény `hranie`, `dane`, `miesta`.
+**Testy:** JUnit prešiel, GameTesty Civilization 176/176 (3 nové), Governance 83/83, Economy 62/62; skript hrania 8 dní v obyčajnom svete bez chýb.
+**Ďalší krok:** rozhodnutia zakladateľa k bodom 1 až 7 v kontrole (hlavne mesto Economy ako osada a hlbšie prepojenie so štátom).
+
 ## 2026-12-24 – Civilization C9: háčiky pre ďalšie mody (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis a predpoklady: [docs/civilization/26](../civilization/26-milnik-c9-haciky.md). Tým sú míľniky C1 až C9 aj podsvetie podľa plánu hotové.
 **Zmeny:** prístav, lodenica, kostol s kryptou, fakulta a úrad v 7 štýloch (184 plánov) so základnou prácou, lodná doprava medzi sídlami, rozhranie `sk.realms.civilization.api` (pravidlá inštitúcií, udalosti, nálada, doprava, dane, druhy bytostí, cudzie sídla), prepojenie s Governance (obyvatelia, nálada štátu, daň zo miezd); Governance je vo vývoji pri Civilization zapnutá, bez nej `-Pbez_governance`.

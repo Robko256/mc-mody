@@ -60,6 +60,9 @@ public final class CivGameTests {
         TESTS.register("civ_food_migration", () -> WorkGameTests.loud(CivGameTests::foodMigration));
         TESTS.register("civ_bodies_no_duplicates", () -> WorkGameTests.loud(CivGameTests::bodiesNoDuplicates));
         TESTS.register("civ_town_hall_menu", () -> WorkGameTests.loud(CivGameTests::townHallMenu));
+        TESTS.register("civ_hall_survives_blast", () -> WorkGameTests.loud(CivGameTests::hallSurvivesBlast));
+        TESTS.register("civ_citizen_card", () -> WorkGameTests.loud(CivGameTests::citizenCard));
+        TESTS.register("civ_creative_tabs", () -> WorkGameTests.loud(CivGameTests::creativeTabs));
         TESTS.register("civ_town_hall_relink", () -> WorkGameTests.loud(CivGameTests::townHallRelink));
         TESTS.register("civ_save_reload", () -> WorkGameTests.loud(CivGameTests::saveReload));
         TESTS.register("civ_sleep_in_bed", () -> WorkGameTests.loud(CivGameTests::sleepInBed));
@@ -423,6 +426,8 @@ public final class CivGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(0, 1, 0));
         helper.assertTrue("realms_civilization.place.territory".equals(BuildSite.problem(player, Hut.HUT, at.west(3), Direction.SOUTH)), "Stavba mimo územia prešla");
         helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, Hut.HUT, helper.absolutePos(new BlockPos(3, 1, 2)), Direction.SOUTH)), "Stavba cez radnicu prešla");
+        helper.setBlock(1, 1, 1, Blocks.COAL_ORE);
+        helper.assertTrue(!"realms_civilization.place.occupied".equals(BuildSite.problem(player, Hut.HUT, at, Direction.SOUTH)), "Ruda v zemi bráni stavbe");
         helper.setBlock(1, 1, 1, Blocks.CHEST);
         helper.assertTrue("realms_civilization.place.occupied".equals(BuildSite.problem(player, Hut.HUT, at, Direction.SOUTH)), "Stavba cez truhlicu prešla");
         helper.setBlock(1, 1, 1, Blocks.WATER);
@@ -664,6 +669,42 @@ public final class CivGameTests {
             helper.fail("Načítanie zlyhalo: " + e);
             return;
         }
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Klik na obyvateľa otvorí vlastníkovi jeho kartu; cudzí hráč kartu nedostane. */
+    static void citizenCard(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        Citizen c = CivilizationService.state(helper.getLevel().getServer()).citizensOf(s).getFirst();
+        CivMenu menu = new CivMenu(1, player.getInventory(), s.id(), Place.CHRONICLE, null);
+        menu.focus(c.id());
+        helper.assertTrue(c.id().equals(menu.buildSnapshot(player).here()), "Kniha osady nevie, ktorého obyvateľa má ukázať");
+        helper.assertTrue(!CivilizationService.openCitizen(player(helper), c), "Cudzí hráč otvoril kartu obyvateľa");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Všetko, čo tri mody registrujú, je v niektorej záložke tvorivého inventára (nič len cez príkaz). */
+    static void creativeTabs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+        var tabs = net.minecraft.world.item.CreativeModeTabs.allTabs();
+        for (String mod : List.of("realms_economy", "realms_civilization", "realms_governance")) {
+            var missing = sk.realms.economy.content.TabFill.missing(mod, tabs, i -> false);
+            helper.assertTrue(missing.isEmpty(), "V záložkách chýba (" + mod + "): " + missing);
+        }
+        helper.succeed();
+    }
+
+    /** Výbuch pri radnici ju nezničí (creeper nesmie zrušiť osadu). */
+    static void hallSurvivesBlast(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        BlockPos hall = s.hall();
+        helper.getLevel().explode(null, hall.getX() + 1.5, hall.getY() + 0.5, hall.getZ() + 0.5, 3f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        helper.assertTrue(helper.getLevel().getBlockState(hall).is(CivContent.TOWN_HALL.get()) && s.townHall(), "Výbuch zničil radnicu");
         cleanup(helper, s);
         helper.succeed();
     }

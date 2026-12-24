@@ -254,7 +254,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level() instanceof ServerLevel sl) {
             Citizen c = citizen();
-            if (c != null) {
+            if (c != null && !(player instanceof net.minecraft.server.level.ServerPlayer sp && CivilizationService.openCitizen(sp, c))) {
                 long time = sl.getGameTime();
                 Component home = c.home() == null
                         ? Component.translatable("realms_civilization.citizen.no_home")

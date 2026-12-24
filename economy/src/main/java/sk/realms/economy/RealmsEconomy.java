@@ -61,6 +61,13 @@ public final class RealmsEconomy {
         sk.realms.economy.world.CentralBankEvents.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.VenueEvents.register(NeoForge.EVENT_BUS);
         DevContent.register(modBus);
+        // Funkčné bloky REALMS (radnica, sklad, štátny stôl, priehradky…) výbuch nezničí: creeper nesmie zrušiť osadu ani úrad.
+        // Ozdobné mestské bloky city_* sa správajú ako obyčajný stavebný materiál.
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, e ->
+                e.getAffectedBlocks().removeIf(pos -> {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(e.getLevel().getBlockState(pos).getBlock());
+                    return id.getNamespace().startsWith("realms_") && !id.getPath().startsWith("city_");
+                }));
         DevGameTests.register(modBus);
         EconomyGameTests.register(modBus);
         sk.realms.economy.dev.BankGameTests.register(modBus);

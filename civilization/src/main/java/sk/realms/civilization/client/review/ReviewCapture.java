@@ -131,13 +131,33 @@ public final class ReviewCapture {
             mc.options.onboardAccessibility = false;
             try {
                 String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
-                LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261221L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
+                worldFolder = folder;
+                // hranie = obyčajný svet a hra na prežitie, všetko ostatné plochý svet v tvorivom režime.
+                boolean play = scene().equals("hranie") || scene().equals("miesta");
+                java.util.function.Function<net.minecraft.core.HolderLookup.Provider, net.minecraft.world.level.levelgen.WorldDimensions> world =
+                        play ? WorldPresets::createNormalWorldDimensions : WorldPresets::createFlatWorldDimensions;
+                LevelSettings settings = new LevelSettings("review", play ? GameType.SURVIVAL : GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(play ? 20261224L : 20261221L, false, false), world, mc.screen);
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
         });
         until("hráč vo svete", mc -> mc.player != null && mc.level != null && mc.screen == null);
+        if (scene().equals("hranie")) {
+            playScript();
+            finish();
+            return;
+        }
+        if (scene().equals("miesta")) {
+            spotsScript();
+            finish();
+            return;
+        }
+        if (scene().equals("dane")) {
+            taxScript();
+            finish();
+            return;
+        }
         command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false",
                 "gamerule spawn_mobs false");
         waitTicks(60);
@@ -2024,6 +2044,473 @@ public final class ReviewCapture {
     private void show(Focus focus, Blueprint.Kind kind, int row) {
         client("výber", mc -> { if (mc.screen instanceof CivScreen s) s.show(focus, kind, row); });
         waitTicks(5);
+    }
+
+
+    // ---------------------------------------------------------------- skúšobné hranie
+
+    private volatile BlockPos base = BlockPos.ZERO;
+    private volatile BlockPos hallAt, storeAt, deskAt;
+    private volatile long sprintStart;
+    private volatile boolean planDone;
+    private volatile int sitesBefore;
+    private volatile String worldFolder = "";
+    private volatile UUID farm;
+
+    private static void note(String text) { RealmsCivilization.LOGGER.info("[hranie] {}", text); }
+
+    private static int ground(net.minecraft.world.level.Level level, int x, int z) {
+        return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+    }
+
+    /** Postaví hráča dva bloky pred miesto, tvárou k nemu. */
+    private void stand(int dx, int dz) {
+        server(srv -> {
+            int x = base.getX() + dx, z = base.getZ() + dz + 2;
+            srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "tp @a " + (x + .5) + " " + ground(srv.overworld(), x, z) + " " + (z + .5) + " 180 35");
+        });
+        waitTicks(15);
+    }
+
+    /** Hráč vezme predmet z rýchleho pásu a klikne ním na zem; bez predmetu klikne prázdnou rukou. */
+    private void use(String item, int dx, int dz) {
+        stand(dx, dz);
+        client("použiť " + item, mc -> {
+            if (planDone && item.endsWith("building_plan")) return;
+            var inv = mc.player.getInventory();
+            int slot = -1;
+            for (int i = 0; i < 9 && slot < 0; i++) if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).toString().equals(item)) slot = i;
+            if (slot < 0) {
+                note("CHYBA: hráč nemá v páse " + item);
+                return;
+            }
+            inv.setSelectedSlot(slot);
+            int x = base.getX() + dx, z = base.getZ() + dz;
+            BlockPos g = new BlockPos(x, ground(mc.level, x, z) - 1, z);
+            var out = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(g).add(0, .5, 0), Direction.UP, g, false));
+            note("klik s " + item + " na " + g.toShortString() + " (" + mc.level.getBlockState(g).getBlock().getName().getString() + "): " + out);
+        });
+        waitTicks(12);
+    }
+
+    /** Klik prázdnou rukou na blok. */
+    private void click(java.util.function.Supplier<BlockPos> where, String what) {
+        server(srv -> {
+            BlockPos p = where.get();
+            if (p != null) srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "tp @a " + (p.getX() + .5) + " " + ground(srv.overworld(), p.getX(), p.getZ() + 2) + " " + (p.getZ() + 2.5) + " 180 35");
+        });
+        waitTicks(15);
+        client("klik " + what, mc -> {
+            BlockPos p = where.get();
+            if (p == null) {
+                note("CHYBA: " + what + " nestojí, nedá sa otvoriť");
+                return;
+            }
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).isEmpty()) inv.setSelectedSlot(i);
+            var out = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(p), Direction.SOUTH, p, false));
+            note("klik na " + what + ": " + out);
+        });
+        waitTicks(25);
+    }
+
+
+    /** Hráč skúša pripnúť plán z ruky na ponúknuté miesta a na prvom dobrom stavbu zadá. */
+    private void place(int[][] spots) {
+        server(srv -> {
+            planDone = false;
+            sitesBefore = CivilizationService.state(srv).sites().size();
+        });
+        for (int[] spot : spots) {
+            use("realms_civilization:building_plan", spot[0], spot[1]);
+            server(srv -> {
+                if (planDone) return;
+                ServerPlayer p = player(srv);
+                for (int i = 0; i < 9; i++) {
+                    BuildOrder o = sk.realms.civilization.content.BuildingPlanItem.order(p.getInventory().getItem(i));
+                    if (o != null) note("plán " + o.plan() + " pripnutý na " + spot[0] + "," + spot[1] + ": " + (o.problem().isEmpty() ? "miesto je dobré" : "PROBLÉM " + o.problem()));
+                }
+            });
+            use("realms_civilization:building_plan", spot[0], spot[1]);
+            server(srv -> {
+                if (planDone) return;
+                planDone = CivilizationService.state(srv).sites().size() > sitesBefore;
+                note("stavba zadaná: " + planDone);
+            });
+        }
+    }
+
+
+    private boolean stocked;
+
+    /** Suroviny do batohu a do skladu, tak ako by ich hráč priniesol. */
+    private void supply() {
+        server(srv -> {
+            String[] bag = {"oak_log", "oak_log", "oak_log", "oak_log", "oak_log", "oak_log", "oak_log", "oak_log", "oak_log", "cobblestone", "cobblestone", "cobblestone", "cobblestone", "cobblestone",
+                    "cobblestone", "cobblestone", "cobblestone", "clay_ball", "clay_ball", "clay_ball", "clay_ball", "sand", "white_wool", "iron_ingot", "coal", "wheat", "bread"};
+            for (int slot = 0; slot < bag.length; slot++)
+                srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "item replace entity @a inventory." + slot + " with minecraft:" + bag[slot] + " 64");
+        });
+        click(() -> storeAt, "sklad");
+        act(sk.realms.civilization.net.CivAction.Kind.PUT_ALL, 0, "");
+        if (!stocked) guiShot("hranie_05_sklad", "Sklad po vložení celého batohu");
+        stocked = true;
+        close();
+        waitTicks(15);
+    }
+
+    /** Vezme v radnici plán stavby. */
+    private void takePlan(Blueprint.Kind kind) {
+        click(() -> hallAt, "radnica");
+        act(sk.realms.civilization.net.CivAction.Kind.TAKE_PLAN, 0, Blueprint.of(Focus.TRADE, kind).id());
+        close();
+        waitTicks(15);
+    }
+
+    private void act(sk.realms.civilization.net.CivAction.Kind kind, int amount, String text) {
+        client("akcia " + kind, mc -> {
+            if (mc.screen instanceof CivScreen s) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(sk.realms.civilization.net.CivAction.of(s.getMenu().containerId, kind, null, amount, text));
+            else note("CHYBA: akcia " + kind + " bez otvorenej obrazovky osady");
+        });
+        waitTicks(8);
+    }
+
+    /** Zrýchli hru o daný počet tickov a počká na koniec; zapíše, koľko ms stál jeden tick servera. */
+    private void sprint(int gameTicks, String what) {
+        server(srv -> {
+            sprintStart = System.nanoTime();
+            srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "tick sprint " + gameTicks);
+        });
+        waitTicks(10);
+        steps.add(mc -> {
+            MinecraftServer srv = mc.getSingleplayerServer();
+            if (srv.tickRateManager().isSprinting() && stepTicks < 20 * 600) return false;
+            note(what + ": " + gameTicks + " tickov, " + String.format(Locale.ROOT, "%.2f", (System.nanoTime() - sprintStart) / 1e6 / gameTicks) + " ms na tick");
+            return true;
+        });
+        waitTicks(20);
+    }
+
+    private void report(String when) {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            CivilizationState state = CivilizationService.state(srv);
+            var mine = state.ownedBy(p.getUUID());
+            if (mine.isEmpty()) {
+                note(when + " | osada: žiadna");
+                return;
+            }
+            Settlement s = mine.get();
+            List<Citizen> people = state.citizensOf(s);
+            StringBuilder b = new StringBuilder(when).append(" | deň ").append(CivilizationService.day(srv)).append(", ľudia ").append(people.size())
+                    .append(", hladní ").append(people.stream().filter(Citizen::hungry).count()).append(", bez domova ").append(people.stream().filter(c -> c.home() == null).count())
+                    .append(", nálada ").append((int) people.stream().mapToInt(c -> c.mood).average().orElse(0)).append(", postele ").append(s.beds().size())
+                    .append(", sklady ").append(s.warehouses().size()).append(", radnica ").append(s.townHall()).append(", miest v sklade ").append(s.stock().slotsUsed());
+            for (Site x : state.sitesOf(s.id())) b.append(" | ").append(x.plan()).append(' ').append(x.state()).append(" krok ").append(x.step());
+            b.append(" | sklad:");
+            for (Stock.Line l : s.stock().lines()) b.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(l.item().item().value()).getPath()).append('=').append(l.count());
+            b.append(" | účet hráča ").append(sk.realms.economy.world.EconomyService.account(p).balance()).append(" €");
+            if (s.budget().open) b.append(", pokladnica osady ").append(sk.realms.economy.world.EconomyService.state(srv).ledger().balance(sk.realms.civilization.core.Purses.treasury(s))).append(" €");
+            note(b.toString());
+            if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) {
+                note(when + " | " + PlayState.report(srv, p));
+                note(when + " | " + PlayState.diagnose(srv, p));
+            }
+        });
+    }
+
+    /** Krátka skúška: štát založený cez okno v čerstvom svete, daň z príjmu 20 % a štyri dni; čo zaplatí mesto z Economy. */
+    private void taxScript() {
+        command("gamemode survival @a", "effect give @a minecraft:resistance infinite 255 true", "time set 500");
+        server(srv -> base = player(srv).blockPosition());
+        command("give @a realms_governance:state_desk");
+        waitTicks(15);
+        use("realms_governance:state_desk", 2, 0);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            deskAt = new BlockPos(base.getX() + 2, ground(srv.overworld(), base.getX() + 2, base.getZ()) - 1, base.getZ());
+            sk.realms.economy.world.EconomyService.state(srv).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, sk.realms.economy.world.EconomyService.account(p).id(), 20_000)), "test", null, 0, 0);
+        });
+        click(() -> deskAt, "štátny stôl");
+        client("založiť", mc -> { if (PlayState.open(mc)) PlayState.found(mc, "Daňová ríša"); else note("CHYBA: okno štátu sa neotvorilo"); });
+        waitTicks(20);
+        client("daň", mc -> { if (PlayState.open(mc)) PlayState.incomeTax(mc, 20); });
+        waitTicks(15);
+        client("odpoveď", mc -> note("daň z príjmu 20 %: " + PlayState.message(mc)));
+        close();
+        for (int d = 1; d <= 9; d++) {
+            sprint(24000, "deň " + d);
+            server(srv -> note(PlayState.report(srv, player(srv)) + " | " + PlayState.diagnose(srv, player(srv))));
+        }
+        click(() -> deskAt, "štátny stôl");
+        client("okno financie", mc -> { if (PlayState.open(mc)) PlayState.send(mc, sk.realms.governance.net.GovNetwork.Action.SWITCH, 2, ""); });
+        waitTicks(30);
+        shot("gui/dane_financie", "Financie štátu po deviatich dňoch s daňou 20 %", "gui", null, null);
+        close();
+    }
+
+    /**
+     * Prvé hodiny hráča v obyčajnom svete s oboma modmi: všetko cez tie isté kliky a správy ako v hre, nič sa nenastavuje
+     * priamo v dátach (okrem predmetov a peňazí, ktoré by si hráč inak zarobil).
+     */
+    /** Rýchla skúška: na koľkých miestach okolo radnice v obyčajnom svete sa dá zadať dom a statok. */
+    private void spotsScript() {
+        command("effect give @a minecraft:resistance infinite 255 true", "time set 500", "weather clear 100000");
+        waitTicks(100);
+        server(srv -> base = player(srv).blockPosition());
+        command("give @a realms_civilization:town_hall");
+        waitTicks(10);
+        use("realms_civilization:town_hall", 0, 0);
+        server(srv -> hallAt = CivilizationService.state(srv).ownedBy(player(srv).getUUID()).map(Settlement::hall).orElse(null));
+        click(() -> hallAt, "radnica");
+        act(sk.realms.civilization.net.CivAction.Kind.FOCUS, Focus.TRADE.ordinal(), "");
+        close();
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            for (Blueprint.Kind kind : new Blueprint.Kind[] {Blueprint.Kind.HOUSE, Blueprint.Kind.FARM}) {
+                Blueprint plan = Blueprint.of(Focus.TRADE, kind);
+                java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+                for (int dx = -40; dx <= 40; dx += 8) for (int dz = -40; dz <= 40; dz += 8) {
+                    if (Math.abs(dx) < 8 && Math.abs(dz) < 8) continue;
+                    int x = hallAt.getX() + dx, z = hallAt.getZ() + dz;
+                    BlockPos pin = new BlockPos(x, ground(srv.overworld(), x, z), z);
+                    String problem = sk.realms.civilization.build.BuildSite.problem(p, plan, plan.origin(pin, Direction.SOUTH), Direction.SOUTH);
+                    out.merge(problem.isEmpty() ? "dobré" : problem, 1, Integer::sum);
+                }
+                note("miesta pre " + plan.id() + " (" + plan.box(BlockPos.ZERO, Direction.SOUTH) + "): " + out);
+            }
+        });
+    }
+
+    private void playScript() {
+        client("HUD", mc -> mc.options.hideGui = false);
+        command("effect give @a minecraft:resistance infinite 255 true", "effect give @a minecraft:saturation infinite 0 true", "time set 500", "weather clear 100000");
+        waitTicks(100);
+        server(srv -> {
+            // Najrovnejšie suché miesto pri mieste zrodu, ako by si ho vybral hráč.
+            var level = srv.overworld();
+            BlockPos start = player(srv).blockPosition();
+            int best = Integer.MAX_VALUE;
+            for (int dx = -64; dx <= 64; dx += 8) for (int dz = -64; dz <= 64; dz += 8) {
+                int x = start.getX() + dx, z = start.getZ() + dz, y = ground(level, x, z), low = y, high = y;
+                if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
+                boolean wet = false;
+                for (int ox = -16; ox <= 16; ox += 8) for (int oz = -16; oz <= 16; oz += 8) {
+                    int h = ground(level, x + ox, z + oz);
+                    low = Math.min(low, h);
+                    high = Math.max(high, h);
+                    wet |= !level.getFluidState(new BlockPos(x + ox, h, z + oz)).isEmpty();
+                }
+                int score = (high - low) * 10 + (wet ? 40 : 0) + (Math.abs(dx) + Math.abs(dz)) / 16;
+                if (score < best) {
+                    best = score;
+                    base = new BlockPos(x, y, z);
+                }
+            }
+            note("miesto " + base.toShortString() + ", biom " + level.getBiome(base).unwrapKey().map(k -> k.identifier().getPath()).orElse("?") + ", nerovnosť skóre " + best);
+        });
+        stand(0, 4);
+        waitTicks(80);
+        shot("hranie/01_svet", "Obyčajný svet, kde hráč začína", "world", null, null);
+        sprint(1200, "prázdny svet bez osady");
+
+        // --- osada: radnica a sklad položené rukou
+        command("give @a realms_civilization:town_hall", "give @a realms_civilization:warehouse");
+        waitTicks(10);
+        use("realms_civilization:town_hall", 0, 0);
+        use("realms_civilization:warehouse", 3, 0);
+        server(srv -> {
+            var mine = CivilizationService.state(srv).ownedBy(player(srv).getUUID());
+            hallAt = mine.map(Settlement::hall).orElse(null);
+            storeAt = mine.filter(s -> !s.warehouses().isEmpty()).map(s -> s.warehouses().getFirst()).orElse(null);
+            note("po položení: osada " + mine.isPresent() + ", radnica " + hallAt + ", sklad " + storeAt);
+            if (hallAt != null) note("blok radnice " + srv.overworld().getBlockState(hallAt) + ", pod ním " + srv.overworld().getBlockState(hallAt.below()) + ", výška servera " + ground(srv.overworld(), hallAt.getX(), hallAt.getZ()));
+        });
+        stand(1, 5);
+        waitTicks(40);
+        shot("hranie/02_zalozenie", "Hráč položil radnicu a sklad, prišli zakladatelia", "world", null, null);
+        report("založenie");
+
+        // --- radnica: zameranie a plán domu
+        click(() -> hallAt, "radnica");
+        guiShot("hranie_03_radnica", "Radnica hneď po založení");
+        act(sk.realms.civilization.net.CivAction.Kind.FOCUS, Focus.TRADE.ordinal(), "");
+        act(sk.realms.civilization.net.CivAction.Kind.TAKE_PLAN, 0, Blueprint.of(Focus.TRADE, Blueprint.Kind.HOUSE).id());
+        tab(CivScreen.Tab.CATALOG);
+        guiShot("hranie_04_katalog", "Katalóg po výbere zamerania");
+        close();
+        waitTicks(10);
+
+        supply();
+        report("sklad naplnený");
+
+        // --- dom: skúšam miesta, kým plán nepovie, že sa tam dá stavať
+        place(new int[][] {{0, -12}, {14, -4}, {-14, -4}, {0, 16}, {20, 14}, {-20, 14}});
+        stand(0, -4);
+        waitTicks(30);
+        shot("hranie/06_parcela", "Zadaná stavba domu v teréne", "world", null, null);
+        report("stavba zadaná");
+        sprint(3000, "stavba domu, prvé 2,5 minúty");
+        stand(0, -4);
+        waitTicks(40);
+        shot("hranie/07_stavba", "Stavba po 2,5 minúte", "world", null, null);
+        report("po 2,5 minúte stavby");
+        sprint(9000, "zvyšok prvého dňa");
+        stand(0, -4);
+        waitTicks(40);
+        shot("hranie/08_vecer", "Koniec prvého dňa", "world", null, null);
+        report("koniec 1. dňa");
+        sprint(12000, "prvá noc");
+        sprint(3000, "ráno");
+        stand(0, -4);
+        waitTicks(40);
+        shot("hranie/09_rano", "Ráno druhého dňa", "world", null, null);
+        report("ráno 2. dňa");
+        click(() -> hallAt, "radnica");
+        guiShot("hranie_10_radnica_den2", "Radnica na druhý deň");
+        tab(CivScreen.Tab.CITIZENS);
+        guiShot("hranie_11_ludia", "Obyvatelia na druhý deň");
+        close();
+
+        // --- statok s poľom: druhá stavba a prvá práca
+        supply();
+        takePlan(Blueprint.Kind.FARM);
+        place(new int[][] {{-18, -14}, {18, 12}, {-22, 12}, {24, -16}, {0, 26}, {-30, 0}});
+        report("statok zadaný");
+        sprint(12000, "stavba statku, pol dňa");
+        report("po pol dni stavby statku");
+
+        // --- štát: stôl položený rukou, založenie cez okno
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) {
+            waitTicks(15);
+            command("give @a realms_governance:state_desk");
+            waitTicks(15);
+            use("realms_governance:state_desk", -3, 0);
+            server(srv -> {
+                BlockPos p = new BlockPos(base.getX() - 3, ground(srv.overworld(), base.getX() - 3, base.getZ()) - 1, base.getZ());
+                deskAt = srv.overworld().getBlockState(p).isAir() ? p.below() : p;
+                note("štátny stôl na " + deskAt.toShortString() + ": " + srv.overworld().getBlockState(deskAt).getBlock().getName().getString());
+            });
+            click(() -> deskAt, "štátny stôl");
+            shot("gui/hranie_12_stat_zalozenie", "Štátny stôl: založenie štátu", "gui", null, null);
+            client("založiť bez peňazí", mc -> PlayState.found(mc, "Skúšobná ríša"));
+            waitTicks(15);
+            client("odpoveď", mc -> note("založenie štátu s účtom nového hráča: " + PlayState.message(mc)));
+            server(srv -> {
+                ServerPlayer p = player(srv);
+                long has = sk.realms.economy.world.EconomyService.account(p).balance();
+                note("nový hráč má na účte " + has + " €, vklad štátu stojí " + sk.realms.governance.config.GovernanceConfig.foundingDeposit() + " €");
+                if (sk.realms.governance.world.GovService.realm(srv).ofHead(p.getUUID()) == null)
+                    sk.realms.economy.world.EconomyService.state(srv).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, sk.realms.economy.world.EconomyService.account(p).id(), 20_000)), "test", null, 0, 0);
+            });
+            client("založiť", mc -> {
+                if (PlayState.open(mc)) PlayState.found(mc, "Skúšobná ríša");
+                else note("CHYBA: okno štátu sa neotvorilo");
+            });
+            waitTicks(20);
+            client("odpoveď", mc -> note("založenie štátu po doplnení peňazí: " + PlayState.message(mc)));
+            shot("gui/hranie_13_stat", "Štát hneď po založení", "gui", null, null);
+            client("daň", mc -> { if (PlayState.open(mc)) PlayState.incomeTax(mc, 20); });
+            waitTicks(15);
+            client("odpoveď", mc -> note("daň z príjmu 20 %: " + PlayState.message(mc)));
+            for (int w = 1; w <= 6; w++) {
+                int window = w;
+                client("okno " + w, mc -> { if (PlayState.open(mc)) PlayState.send(mc, sk.realms.governance.net.GovNetwork.Action.SWITCH, window, ""); });
+                waitTicks(30);
+                shot("gui/hranie_14_okno" + w, "Okno štátu " + w + " na druhý deň hry", "gui", null, null);
+            }
+            close();
+            report("štát založený");
+        }
+
+        // --- peniaze osady a ďalšie dni bez zásahu
+        click(() -> hallAt, "radnica");
+        act(sk.realms.civilization.net.CivAction.Kind.OPEN_MONEY, 0, "");
+        act(sk.realms.civilization.net.CivAction.Kind.DEPOSIT, 5000, "");
+        tab(CivScreen.Tab.MONEY);
+        guiShot("hranie_15_peniaze", "Peniaze osady po otvorení účtu");
+        close();
+        sprint(24000, "deň 3");
+        report("ráno 3. dňa");
+        server(srv -> {
+            for (Site x : CivilizationService.state(srv).sites()) if (x.kind() == Blueprint.Kind.FARM) farm = x.id();
+        });
+        click(() -> hallAt, "radnica");
+        client("pole", mc -> {
+            if (mc.screen instanceof CivScreen sc && farm != null) net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(sk.realms.civilization.net.CivAction.of(sc.getMenu().containerId,
+                    sk.realms.civilization.net.CivAction.Kind.ZONE_ADD, farm, 0, "0 " + (base.getX() + 12) + " " + (base.getZ() + 8) + " " + (base.getX() + 23) + " " + (base.getZ() + 19)));
+        });
+        waitTicks(15);
+        tab(CivScreen.Tab.WORK);
+        guiShot("hranie_11b_praca", "Práca po zadaní statku a poľa");
+        close();
+        server(srv -> {
+            for (Site x : CivilizationService.state(srv).sites()) if (x.kind() == Blueprint.Kind.FARM) note("statok " + x.state() + ", polia " + x.workplace().zones.size());
+        });
+        waitTicks(15);
+
+        for (int d = 4; d <= 8; d++) {
+            sprint(24000, "deň " + d);
+            report("ráno " + d + ". dňa");
+        }
+        click(() -> hallAt, "radnica");
+        tab(CivScreen.Tab.WORK);
+        guiShot("hranie_16b_praca_den8", "Práca po týždni");
+        close();
+        waitTicks(10);
+        stand(0, -4);
+        waitTicks(60);
+        shot("hranie/16_den8", "Osada po týždni bez zásahu hráča", "world", null, null);
+        click(() -> hallAt, "radnica");
+        guiShot("hranie_17_radnica_den8", "Radnica po týždni");
+        tab(CivScreen.Tab.CITIZENS);
+        guiShot("hranie_18_ludia_den8", "Obyvatelia po týždni");
+        tab(CivScreen.Tab.MONEY);
+        guiShot("hranie_19_peniaze_den8", "Peniaze osady po týždni, s daňou štátu");
+        close();
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) {
+            click(() -> deskAt, "štátny stôl");
+            shot("gui/hranie_20_stat_den8", "Štát po týždni", "gui", null, null);
+            client("okno financie", mc -> { if (PlayState.open(mc)) PlayState.send(mc, sk.realms.governance.net.GovNetwork.Action.SWITCH, 2, ""); });
+            waitTicks(30);
+            shot("gui/hranie_21_financie_den8", "Financie štátu po týždni", "gui", null, null);
+            close();
+        }
+        client("HUD", mc -> mc.options.hideGui = true);
+        command("gamemode spectator @a");
+        server(srv -> lookNow(srv, new Vec3(base.getX() + 0.5, base.getY() + 26, base.getZ() + 34), new Vec3(base.getX() + 0.5, base.getY(), base.getZ() - 4)));
+        waitTicks(80);
+        shot("hranie/22_zhora", "Osada po týždni zhora", "world", null, null);
+
+        // --- hráč hru uloží, odíde do menu a svet otvorí znova: všetko musí ostať, ako bolo
+        command("gamemode survival @a");
+        report("pred odchodom zo sveta");
+        client("odísť", mc -> mc.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE));
+        steps.add(mc -> mc.level == null && mc.getSingleplayerServer() == null && mc.screen != null && stepTicks > 40 || stepTicks > 20 * 120);
+        client("otvoriť znova", mc -> mc.createWorldOpenFlows().openWorld(worldFolder, () -> note("CHYBA: otvorenie sveta zrušené")));
+        steps.add(mc -> {
+            if (mc.player != null && mc.level != null && mc.screen == null) return true;
+            if (stepTicks > 20 * 120) {
+                note("CHYBA: svet sa po uložení neotvoril, obrazovka " + (mc.screen == null ? "žiadna" : mc.screen.getClass().getSimpleName() + " " + mc.screen.getTitle().getString()));
+                return true;
+            }
+            return false;
+        });
+        waitTicks(100);
+        report("po návrate do sveta");
+        stand(0, -4);
+        waitTicks(60);
+        client("HUD", mc -> mc.options.hideGui = false);
+        shot("hranie/23_po_nacitani", "Osada po uložení a novom otvorení sveta", "world", null, null);
+        click(() -> hallAt, "radnica");
+        guiShot("hranie_24_radnica_po_nacitani", "Radnica po novom otvorení sveta");
+        close();
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) {
+            waitTicks(15);
+            click(() -> deskAt, "štátny stôl");
+            shot("gui/hranie_25_stat_po_nacitani", "Štát po novom otvorení sveta", "gui", null, null);
+            close();
+        }
     }
 
     // ---------------------------------------------------------------- kroky

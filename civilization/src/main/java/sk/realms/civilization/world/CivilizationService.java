@@ -217,6 +217,20 @@ public final class CivilizationService {
         open(player, s.get(), Place.CHRONICLE, null);
     }
 
+    /** Klik na obyvateľa: vlastníkovi sídla otvorí knihu na jeho karte. Cudzí hráč dostane len krátku správu (vráti false). */
+    public static boolean openCitizen(ServerPlayer player, Citizen c) {
+        Settlement s = state(player.level().getServer()).settlement(c.settlement());
+        if (s == null || !s.owner().equals(player.getUUID())) return false;
+        UUID id = s.id(), who = c.id();
+        player.openMenu(new SimpleMenuProvider((cid, inv, p) -> {
+            CivMenu menu = new CivMenu(cid, inv, id, Place.CHRONICLE, null);
+            menu.focus(who);
+            return menu;
+        }, displayName(s)));
+        if (player.containerMenu instanceof CivMenu menu) menu.sendSnapshot(player);
+        return true;
+    }
+
     /** Prepne knihu na iné vlastné sídlo (na diaľku, teda ako kroniku). */
     public static boolean openOther(ServerPlayer player, UUID id) {
         Settlement s = state(player.level().getServer()).settlement(id);
