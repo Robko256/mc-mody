@@ -1549,5 +1549,6 @@
   "realms_civilization.hint.beds": "Noví ľudia neprídu, kým nemajú kde spať. V Stavbách vyber ďalší dom.",
   "realms_civilization.hint.work": "Bez práce: %s. V Stavbách vyber pracovisko, napríklad statok.",
   "realms_civilization.hint.blocked": "Stavba stojí: niečo jej zavadzia. Pozri sa na ňu v Stavbách.",
-  "realms_civilization.problem.no_material_what": "Stavba stojí, v sklade chýba: %s. Vlož to do skladu."
+  "realms_civilization.problem.no_material_what": "Stavba stojí, v sklade chýba: %s.",
+  "realms_civilization.problem.and_more": "a ďalšie"
 }

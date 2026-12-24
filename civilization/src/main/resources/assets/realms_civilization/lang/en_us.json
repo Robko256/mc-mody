@@ -1549,5 +1549,6 @@
   "realms_civilization.hint.beds": "No newcomers until there is a place to sleep. Pick another house in Buildings.",
   "realms_civilization.hint.work": "Without work: %s. Pick a workplace in Buildings, for example a farm.",
   "realms_civilization.hint.blocked": "Construction stopped: something is in the way. Check it in Buildings.",
-  "realms_civilization.problem.no_material_what": "Construction stopped, the warehouse lacks: %s. Put it in the warehouse."
+  "realms_civilization.problem.no_material_what": "Construction stopped, the warehouse lacks: %s.",
+  "realms_civilization.problem.and_more": "and more"
 }

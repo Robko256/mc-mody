@@ -1034,6 +1034,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 int want = x.need().get(m.ordinal()), got = s.materials().get(m.ordinal());
                 if (want > got) out.add(tr(m.translationKey()).toLowerCase(java.util.Locale.ROOT) + " " + compact(want - got));
             }
+            // Celý zoznam je v Stavbách; sem sa zmestia tri najdôležitejšie.
+            if (out.size() > 3) return String.join(", ", out.subList(0, 3)) + " " + tr("realms_civilization.problem.and_more");
             if (!out.isEmpty()) return String.join(", ", out);
         }
         return "";

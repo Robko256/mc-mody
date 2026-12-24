@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Opravy z hrania skriptom (vetva `claude/project-thread-wgexvm`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Nálezy, opravy a predpoklady: [docs/economy/47](../economy/47-opravy-z-hrania.md). Prehľad štátu „Čo treba riešiť“ a prvá daň ako vedený krok sú v main cez PR 56 a 57.
+**Zmeny:** výstrahy firmy (prázdny pult, málo tovaru, mínus), zrozumiteľnejšie slová v Economy, radnica na pozemku Centrálnej banky, chýbajúci materiál stavby hlásený aj v noci s presným zoznamom, rady v prehľade osady, sedenie na schodoch v osade, seno zadarmo, pevnejšie testy výkonu a urny.
+**Testy:** JUnit, GameTesty Economy 70/70, Civilization 186/186, Governance 91/91; hranie skriptom `kontrola` (Economy) a trikrát `hranie` (osada a štát, týždeň). Neoverené: ručné hranie, viac hráčov, Mac.
+**Ďalší krok:** otvorené body v docs/economy/47, potom ľudské slová a menej okien v Civilization a Governance.
+
 ## 2026-12-24 – Ďalší krok a hlavné menu (vetva `claude/project-thread-wgexvm`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Opis a predpoklady: [docs/economy/46](../economy/46-dalsi-krok-a-hlavne-menu.md). Živé budovy (docs/economy/45) sú v main cez PR 54.
 **Zmeny:** lístok s ďalším krokom na obrazovke, smer a značka vo svete, oslava splnenia, zápisník ako hlavné menu so stranou „Čo ďalej“ a oknami osady a štátu, postupné odomykanie ciest, scéna `REVIEW_SCENE=cesta`.
