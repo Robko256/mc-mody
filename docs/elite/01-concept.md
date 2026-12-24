@@ -159,3 +159,7 @@ Rešpektovať aktuálny projekt: Minecraft 26.1.2, NeoForge, Java 25; verziu nem
 
 ### 12.2 Autorita – úplná manipulácia s emóciami (schválené C)
 Zakladateľ môže emócie NPC vytvárať, odstraňovať, zosilňovať, oslabovať a meniť. Určuje ich intenzitu, trvanie a cieľ (konkrétna osoba, organizácia alebo udalosť). Napríklad vytvorenie lojality k zakladateľovi, nedôvery k rivalovi alebo zvýšenie ambícií. Manipulácia musí mať reálne následky na správanie a rozhodovanie NPC, spracované cez existujúce simulačné systémy; nejde iba o číslo alebo vizuálny efekt. Presné ovládanie, civilný/transformovaný rozsah a technická reprezentácia sa doladia. Toto je schválenie hernej mechaniky, nie tvrdenie o implementácii.
+
+
+### 12.3 Autorita – motýľ ako symbol a mentálny kontakt (najnovšie smerovanie)
+Zakladateľ chce prepracovať návrh mentálneho kontaktu: motýle sú žiaduca tematická možnosť a majú byť jeho osobným symbolom. Referenčná inšpirácia je mentálna intrúzia a spojenie s cieľom zo seriálu Miraculous (všeobecná mechanika, vlastný originálny vizuál, názvy, pravidlá a implementácia). Cieľom je podstatne rozvinutejšia interakcia s NPC. Predchádzajúci návrh C+D bez motýľov nebol schválený. Presný spôsob vyslania, fyzická/nehmotná povaha motýľa, interakcia, postup ponuky moci, odmietnutie, trvalosť spojenia a rozhranie ostávajú na rozhodnutie; neimplementovať automaticky.
