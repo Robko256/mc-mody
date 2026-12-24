@@ -392,6 +392,9 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         private final CitizenEntity mob;
         private net.minecraft.world.entity.monster.Monster enemy;
         private int cooldown;
+        /** Ako dlho (tiky) prenasleduje, kým to vzdá; nestvora, ku ktorej sa naposledy nedostal. */
+        private static final int PATIENCE = 200;
+        private int chase, lost = -1;
 
         GuardGoal(CitizenEntity mob) {
             this.mob = mob;
@@ -409,8 +412,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             if (mob.job() != Job.GUARD.ordinal() || mob.tickCount % 10 != mob.getId() % 10 || mob.isSleeping() || mob.resting()) return false;
             enemy = null;
             for (var m : mob.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mob.getBoundingBox().inflate(SIGHT, 6, SIGHT))) {
-                if (fits(m) && (enemy == null || m.distanceToSqr(mob) < enemy.distanceToSqr(mob))) enemy = m;
+                // Nestvora v jaskyni pod mestom alebo za múrom ho neodláka od tej, ku ktorej sa dostane.
+                if (fits(m) && m.getId() != lost && mob.hasLineOfSight(m) && (enemy == null || m.distanceToSqr(mob) < enemy.distanceToSqr(mob))) enemy = m;
             }
+            chase = 0;
             return enemy != null;
         }
 
@@ -428,10 +433,16 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             cooldown--;
             mob.getLookControl().setLookAt(enemy, 30, 30);
             if (mob.distanceToSqr(enemy) > 5) {
+                if (++chase > PATIENCE) {                              // nedá sa k nej prísť: nechá ju tak
+                    lost = enemy.getId();
+                    enemy = null;
+                    return;
+                }
                 if (mob.getNavigation().isDone() || mob.tickCount % 10 == 0) mob.getNavigation().moveTo(enemy, 0.95);
                 return;
             }
             mob.getNavigation().stop();
+            chase = 0;
             if (cooldown > 0) return;
             cooldown = 16;
             mob.swing(InteractionHand.MAIN_HAND);
