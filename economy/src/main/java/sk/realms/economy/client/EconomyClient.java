@@ -20,6 +20,7 @@ public final class EconomyClient {
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CentralBankContent.BLOCK_ENTITY.get(), CentralBankRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.CentralBankContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+                    event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.VISITOR.get(), net.minecraft.client.renderer.entity.VillagerRenderer::new);
                 });
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(EconomyContent.COUNTER_MENU.get(), CounterScreen::new);
@@ -37,6 +38,9 @@ public final class EconomyClient {
             event.register(sk.realms.economy.content.ExchangeContent.EXCHANGE_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.BROKER_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.HubContent.MENU.get(), HubScreen::new);
+            event.register(sk.realms.economy.content.BuildingContent.PIN_MENU.get(), PinScreen::new);
+            event.register(sk.realms.economy.content.BuildingContent.STORAGE_MENU.get(), StorageScreen::new);
+            event.register(sk.realms.economy.content.BuildingContent.BUILDING_MENU.get(), BuildingScreen::new);
             sk.realms.economy.content.FinanceContent.MENU.values().forEach(m -> event.register(m.get(), FinanceScreen::create));
             sk.realms.economy.content.CommerceContent.MENU.values().forEach(m -> event.register(m.get(), CommerceScreen::create));
             sk.realms.economy.content.PowerContent.MENU.values().forEach(m -> event.register(m.get(), PowerScreen::create));

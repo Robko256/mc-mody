@@ -345,8 +345,8 @@ def town_hall():
     H = Room(-6, -6, 6, 7, 1, 5, "Sála pod kupolou")
     H.put(lambda f: bench(f, 2), 2, 1, n=4, sides="ew")
     put(0, 1, -5, "realms_civilization:town_hall[facing=south]"); rug(-1, -3, 1, 6, 1)
-    office(Room(8, -7, 10, 7, 1, 5, "Matrika")); archive(Room(-10, -7, -8, 7, 1, 5, "Kronika"))
-    office(Room(8, -7, 10, 7, 7, 4, "Starosta")); office(Room(-10, -7, -8, 7, 7, 4, "Rada")); G = Room(-6, -7, 6, 7, 7, 4, "Galéria"); G.put(lambda f: plant(f, 3), 1, 1, n=4, sides="ewsn")
+    interier.office(Room(8, -7, 10, 7, 1, 5, "Matrika")); archive(Room(-10, -7, -8, 7, 1, 5, "Kronika"))
+    interier.office(Room(8, -7, 10, 7, 7, 4, "Starosta")); interier.office(Room(-10, -7, -8, 7, 7, 4, "Rada")); G = Room(-6, -7, 6, 7, 7, 4, "Galéria"); G.put(lambda f: plant(f, 3), 1, 1, n=4, sides="ewsn")
     predpolie(-11, 11, 9, 6, 4)
 
 

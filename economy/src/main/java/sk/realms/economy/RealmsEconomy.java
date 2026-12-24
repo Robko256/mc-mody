@@ -54,6 +54,7 @@ public final class RealmsEconomy {
         sk.realms.economy.content.CapitalContent.register(modBus);
         sk.realms.economy.content.CentralBankContent.register(modBus);
         sk.realms.economy.content.VenueContent.register(modBus);
+        sk.realms.economy.content.BuildingContent.register(modBus);
         sk.realms.economy.content.CityContent.register(modBus);
         sk.realms.economy.content.GuideContent.register(modBus);
         sk.realms.economy.world.EconomyGuide.register();

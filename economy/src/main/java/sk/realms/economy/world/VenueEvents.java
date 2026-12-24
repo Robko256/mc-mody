@@ -9,9 +9,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.npc.villager.Villager;
+import sk.realms.economy.content.VenueVisitor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Stavby podnikov vo svete: postup stavby, klik na zamestnanca, farbenie tabule a príkaz operátora {@code /stavba}. */
@@ -20,15 +24,34 @@ public final class VenueEvents {
     }
 
     public static void register(IEventBus bus) {
-        bus.addListener(ServerTickEvent.Post.class, e -> VenueSite.tick(e.getServer()));
+        bus.addListener(ServerTickEvent.Post.class, e -> {
+            VenueSite.tick(e.getServer());
+            VenueLife.tick(e.getServer());
+        });
+        bus.addListener(ServerStoppedEvent.class, e -> {
+            VenueLife.reset();
+            VenueAccess.reset();
+            FittingService.reset();
+        });
+        bus.addListener(BreakBlockEvent.class, e -> {
+            if (e.getPlayer() instanceof ServerPlayer p && (VenueAccess.guarded(p, e.getPos()) || FittingService.locked(p, e.getPos(), e.getState()))) {
+                e.setCanceled(true);
+                p.sendOverlayMessage(Component.translatable("realms_economy.building.guarded"));
+            }
+        });
+        bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer p && VenueAccess.guarded(p, e.getPos())) e.setCanceled(true);
+        });
         bus.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
             if (!(e.getTarget() instanceof Villager v) || e.getLevel().isClientSide() || !v.entityTags().contains(VenueSite.TAG)) return;
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
-            if (e.getEntity() instanceof ServerPlayer p) VenueSite.serve(p, v);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            if (v instanceof VenueVisitor guest) VenueLife.talk(p, guest);
+            else VenueSite.serve(p, v.blockPosition());
         });
         bus.addListener(PlayerInteractEvent.RightClickBlock.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p && VenueSite.dye(p, e.getPos(), e.getItemStack())) {
+            if (e.getEntity() instanceof ServerPlayer p && (VenueAccess.door(p, e.getPos()) || VenueSite.dye(p, e.getPos(), e.getItemStack()))) {
                 e.setCanceled(true);
                 e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
             }

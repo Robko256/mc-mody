@@ -50,6 +50,12 @@ public final class VenueGameTests {
 
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SITE = TESTS.register("venue_site", () -> VenueGameTests::site);
 
+    static {
+        TESTS.register("venue_fittings", () -> VenueGameTests::fittings);
+        TESTS.register("venue_life", () -> VenueGameTests::life);
+        TESTS.register("venue_walk", () -> VenueGameTests::walk);
+    }
+
     private VenueGameTests() {
     }
 
@@ -179,5 +185,168 @@ public final class VenueGameTests {
             h.assertTrue(bank.branches() == 0 && bank.atms() == 0, "Zbúraná pobočka sa nepočíta");
             h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(origin).inflate(40), e -> e.entityTags().contains(VenueSite.TAG)).isEmpty(), "Zamestnanci a tabuľa zmizli so stavbou");
         }).thenSucceed();
+    }
+
+    private static BlockState fitting(String block, sk.realms.economy.content.Fittings.Kind kind) {
+        VenueBlock b = VenueContent.SET.get(block).get();
+        for (int part : b.part().getPossibleValues()) if (b.kind(b.defaultBlockState().setValue(b.part(), part)) == kind) return b.defaultBlockState().setValue(b.part(), part);
+        throw new IllegalStateException(block + " " + kind);
+    }
+
+    private static void click(GameTestHelper h, ServerPlayer p, BlockPos at) {
+        h.getLevel().getBlockState(at).useWithoutItem(h.getLevel(), p, new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false));
+    }
+
+    private static void pin(ServerPlayer p, String code) {
+        var menu = p.containerMenu;
+        for (char c : code.toCharArray()) menu.clickMenuButton(p, c - '0');
+    }
+
+    /** Lampa sa zhasne, regál drží veci a po rozbití ich vydá raz, sejf pustí len s kódom, PIN zámok dá signál. */
+    @SuppressWarnings("removal")
+    private static void fittings(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = h.makeMockServerPlayerInLevel(), thief = h.makeMockServerPlayerInLevel();
+        BlockPos lamp = h.absolutePos(new BlockPos(1, 2, 1)), shelf = lamp.east(2), safe = lamp.east(4), lock = lamp.east(6);
+        for (ServerPlayer x : List.of(p, thief)) {
+            x.setGameMode(GameType.SURVIVAL);
+            x.setPos(Vec3.atBottomCenterOf(lamp.offset(3, 0, 1)));
+        }
+        level.setBlockAndUpdate(lamp, fitting("biz_lamp", sk.realms.economy.content.Fittings.Kind.LAMP));
+        level.setBlockAndUpdate(lamp.above(), net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState());
+        click(h, p, lamp);
+        h.assertTrue(level.getBlockState(lamp).getLightEmission(level, lamp) == 0 && level.getBlockState(lamp.above()).getLightEmission(level, lamp.above()) == 0, "Klik zhasne lampu aj svetlo pri nej");
+        click(h, p, lamp);
+        h.assertTrue(level.getBlockState(lamp).getLightEmission(level, lamp) == 15, "Druhý klik ju rozsvieti");
+
+        BlockState books = fitting("biz_shelf", sk.realms.economy.content.Fittings.Kind.SHELF);
+        level.setBlockAndUpdate(shelf, books);
+        level.setBlockAndUpdate(shelf.above(), books);
+        click(h, p, shelf.above());
+        h.assertTrue(p.containerMenu instanceof sk.realms.economy.menu.StorageMenu, "Regál sa otvorí");
+        p.containerMenu.getSlot(0).set(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+        p.closeContainer();
+        click(h, thief, shelf);
+        h.assertTrue(thief.containerMenu.getSlot(0).getItem().getCount() == 5, "Celý stĺpec regálu má jeden obsah");
+        level.destroyBlock(shelf, true);
+        h.assertTrue(!thief.containerMenu.stillValid(thief) && thief.containerMenu.getSlot(0).getItem().isEmpty(), "Okno rozbitého regálu je prázdne a zavrie sa");
+        int dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(shelf).inflate(2)).stream()
+                .filter(e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum();
+        h.assertTrue(dropped == 5, "Z regálu vypadne presne to, čo v ňom bolo: " + dropped);
+        thief.closeContainer();
+
+        level.setBlockAndUpdate(safe, fitting("biz_safe", sk.realms.economy.content.Fittings.Kind.SAFE));
+        click(h, p, safe);
+        pin(p, "0427");
+        h.assertTrue(p.containerMenu instanceof sk.realms.economy.menu.StorageMenu, "Po zvolení kódu sa sejf otvorí");
+        p.closeContainer();
+        click(h, thief, safe);
+        for (int i = 0; i < 3; i++) pin(thief, "1111");
+        h.assertTrue(thief.containerMenu instanceof sk.realms.economy.menu.PinMenu, "Zlý kód sejf neotvorí");
+        pin(thief, "0427");
+        h.assertTrue(thief.containerMenu instanceof sk.realms.economy.menu.PinMenu, "Po troch zlých pokusoch je zámok chvíľu zablokovaný");
+        thief.closeContainer();
+
+        level.setBlockAndUpdate(lock.north(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(lock, sk.realms.economy.content.BuildingContent.PIN_LOCK.get().defaultBlockState());
+        p.setPos(Vec3.atBottomCenterOf(lock.south()));
+        click(h, p, lock);
+        pin(p, "1234");
+        h.assertTrue(!level.hasNeighborSignal(lock.east()), "Zvolenie kódu ešte neotvára");
+        click(h, p, lock);
+        pin(p, "1234");
+        h.assertTrue(level.hasNeighborSignal(lock.east()) && level.hasNeighborSignal(lock.north().north()), "Správny kód dá signál vedľa aj za stenu");
+        h.runAfterDelay(70, () -> {
+            h.assertTrue(!level.hasNeighborSignal(lock.east()), "Po troch sekundách signál zhasne");
+            h.succeed();
+        });
+    }
+
+    private static final BlockPos FAR = new BlockPos(-3_000, 0, 3_000);
+
+    private static ServerLevel far(GameTestHelper h, int chunks) {
+        ServerLevel level = h.getLevel().getServer().overworld();
+        for (int x = -chunks; x <= chunks; x++) for (int z = -chunks; z <= chunks; z++) {
+            level.setChunkForced((FAR.getX() >> 4) + x, (FAR.getZ() >> 4) + z, true);
+            level.getChunk((FAR.getX() >> 4) + x, (FAR.getZ() >> 4) + z);
+        }
+        return level;
+    }
+
+    private static BlockPos ground(ServerLevel level) { return FAR.atY(level.getChunk(FAR).getHeight(Heightmap.Types.WORLD_SURFACE, FAR.getX() & 15, FAR.getZ() & 15) + 1); }
+
+    /** Do každej stavby sa dá vojsť a dôjsť aspoň k polovici zamestnancov. */
+    private static void walk(GameTestHelper h) {
+        ServerLevel level = far(h, 4);
+        BlockPos o = ground(level);
+        var steps = h.startSequence();
+        List<String> bad = new java.util.ArrayList<>();
+        for (VenuePlan.Info info : VenuePlan.all()) {
+            steps.thenExecuteAfter(1, () -> {
+                VenueData.Site s = VenueSite.buildNow(level, info.id(), "", info.id(), "", o, Direction.WEST);
+                var walk = new sk.realms.economy.world.VenueWalk(level, s);
+                // Na poschodia sa chodí výťahom, návštevníci ostávajú na prízemí.
+                long low = VenuePlan.get(info.id()).clerks.stream().filter(c -> c.at().y < 4).count(), clerks = walk.spots.stream().filter(sk.realms.economy.world.VenueWalk.Spot::clerk).count();
+                RealmsEconomy.LOGGER.info("PRIECHOD {}: buniek {}, zamestnanci na prízemí {}, dostupní {}, automaty {}", info.id(), walk.size(), low, clerks, walk.spots.size() - clerks);
+                if (clerks == 0 || clerks * 2 < low) bad.add(info.id() + " " + clerks + "/" + low);
+                VenueSite.razeNow(level, s);
+            });
+        }
+        steps.thenExecute(() -> h.assertTrue(bad.isEmpty(), "K zamestnancom sa nedá dôjsť: " + bad)).thenSucceed();
+    }
+
+    /** Budova cez noc zhasne a zamkne sa, PIN ju otvorí, ráno sa vráti personál a prídu návštevníci. */
+    @SuppressWarnings("removal")
+    private static void life(GameTestHelper h) {
+        ServerLevel level = h.getLevel().getServer().overworld();
+        BlockPos chunk = new BlockPos(-3_000, 0, -3_000);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            level.setChunkForced((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z, true);
+            level.getChunk((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z);
+        }
+        BlockPos o = chunk.atY(level.getChunk(chunk).getHeight(Heightmap.Types.WORLD_SURFACE, 8, 8) + 1);
+        ServerPlayer boss = h.makeMockServerPlayerInLevel(), guest = h.makeMockServerPlayerInLevel();
+        VenueData.Site s = VenueSite.buildNow(level, "banka1", "", "Živá banka", boss.getUUID().toString(), o, Direction.SOUTH);
+        var info = VenuePlan.info("banka1");
+        for (ServerPlayer x : List.of(boss, guest)) {
+            x.setGameMode(GameType.SURVIVAL);
+            x.setServerLevel(level);
+            x.setPos(Vec3.atBottomCenterOf(o.offset(0, 0, info.z1() + 2)));
+        }
+        VenuePlan plan = VenuePlan.get("banka1");
+        BlockPos lamp = null, door = null;
+        for (int i = 0; i < plan.pos.length; i++) {
+            if (plan.state[i].is(VenueContent.SET.get("biz_lamp").get())) lamp = o.offset(plan.pos[i]);
+            if (plan.state[i].getBlock() instanceof net.minecraft.world.level.block.DoorBlock && plan.pos[i].getZ() > 0) door = o.offset(plan.pos[i]);
+        }
+        BlockPos light = lamp, gate = door;
+        h.assertTrue(light != null && gate != null, "Banka 1 má svietidlo aj dvere");
+        var set = new Object() {
+            void send(int action, String text) { sk.realms.economy.world.VenueAccess.handle(boss, s, new sk.realms.economy.net.BuildingRequest(0, action, text)); }
+            boolean blocked(ServerPlayer p) {
+                p.setPos(Vec3.atBottomCenterOf(gate.south()));
+                return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, gate,
+                        new BlockHitResult(Vec3.atCenterOf(gate), Direction.SOUTH, gate, false))).isCanceled();
+            }
+            long staff() {
+                return level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(o).inflate(20), v -> !(v instanceof sk.realms.economy.content.VenueVisitor)).size();
+            }
+        };
+        sk.realms.economy.world.VenueAccess.handle(guest, s, new sk.realms.economy.net.BuildingRequest(0, sk.realms.economy.net.BuildingRequest.HOURS, "1"));
+        set.send(sk.realms.economy.net.BuildingRequest.HOURS, "2");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getBlockState(light).getLightEmission(level, light) == 0 && set.staff() == 0, "Zatvorená banka zhasne a personál odíde")).thenExecute(() -> {
+            h.assertTrue(set.blocked(guest) && !(guest.containerMenu instanceof sk.realms.economy.menu.PinMenu), "Zatvorené dvere bez kódu cudzieho nepustia");
+            h.assertTrue(!set.blocked(boss), "Majiteľ smie dnu vždy");
+            set.send(sk.realms.economy.net.BuildingRequest.PIN, "4321");
+            h.assertTrue(set.blocked(guest) && guest.containerMenu instanceof sk.realms.economy.menu.PinMenu, "Dvere si pýtajú PIN");
+            pin(guest, "4321");
+            h.assertTrue(level.getBlockState(gate).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "Správny PIN otvorí dvere");
+            h.assertTrue(sk.realms.economy.world.VenueAccess.view(level.getServer(), s).log.getFirst().key().equals("pin"), "Vstup je v zázname");
+            var again = VenueData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, VenueData.get(level.getServer())).getOrThrow().toString();
+            h.assertTrue(again.contains("4321") && VenueData.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(again)).isSuccess(), "Prístup sa uloží so svetom");
+            set.send(sk.realms.economy.net.BuildingRequest.HOURS, "1");
+        }).thenWaitUntil(() -> h.assertTrue(level.getBlockState(light).getLightEmission(level, light) == 15 && set.staff() == plan.clerks.size(), "Otvorená banka svieti a personál je späť"))
+                .thenWaitUntil(() -> h.assertTrue(sk.realms.economy.world.VenueAccess.view(level.getServer(), s).served > 0, "Návštevník ešte neprišiel k pultu"))
+                .thenExecute(() -> VenueSite.razeNow(level, s)).thenSucceed();
     }
 }

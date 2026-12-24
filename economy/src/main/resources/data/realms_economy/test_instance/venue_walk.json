@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "realms_economy:venue_walk",
+  "max_ticks": 6000,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "minecraft:empty"
+}

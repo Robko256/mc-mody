@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=south,powered=false": {
+      "model": "realms_economy:block/pin_lock"
+    },
+    "facing=south,powered=true": {
+      "model": "realms_economy:block/pin_lock_on"
+    },
+    "facing=west,powered=false": {
+      "model": "realms_economy:block/pin_lock",
+      "y": 90
+    },
+    "facing=west,powered=true": {
+      "model": "realms_economy:block/pin_lock_on",
+      "y": 90
+    },
+    "facing=north,powered=false": {
+      "model": "realms_economy:block/pin_lock",
+      "y": 180
+    },
+    "facing=north,powered=true": {
+      "model": "realms_economy:block/pin_lock_on",
+      "y": 180
+    },
+    "facing=east,powered=false": {
+      "model": "realms_economy:block/pin_lock",
+      "y": 270
+    },
+    "facing=east,powered=true": {
+      "model": "realms_economy:block/pin_lock_on",
+      "y": 270
+    }
+  }
+}

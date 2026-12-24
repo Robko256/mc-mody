@@ -12,9 +12,58 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.net.BuildingSnapshot;
 
 /** Stavby podnikov hráčov: kde stoja, komu patria a koľko z nich je hotové. Po reštarte sa v stavbe pokračuje. */
 public final class VenueData extends SavedData {
+    /** Prevádzka a bezpečnosť budovy: kto smie dnu, PIN dverí, otváracie hodiny a záznam. */
+    public static final class Access {
+        /** Otváracie hodiny: cez deň, stále, zatvorené. */
+        public static final int DAY = 0, ALWAYS = 1, NEVER = 2;
+        static final int LOG = 40;
+        private static final Codec<BuildingSnapshot.Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
+                Codec.LONG.fieldOf("day").forGetter(BuildingSnapshot.Entry::day),
+                Codec.INT.fieldOf("minute").forGetter(BuildingSnapshot.Entry::minute),
+                Codec.STRING.fieldOf("key").forGetter(BuildingSnapshot.Entry::key),
+                Codec.STRING.fieldOf("who").forGetter(BuildingSnapshot.Entry::who)
+        ).apply(i, BuildingSnapshot.Entry::new));
+        public static final Codec<Access> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.optionalFieldOf("pin", "").forGetter(a -> a.pin),
+                Codec.STRING.listOf().optionalFieldOf("guests", List.of()).forGetter(a -> a.guests),
+                ENTRY.listOf().optionalFieldOf("log", List.of()).forGetter(a -> a.log),
+                Codec.INT.optionalFieldOf("hours", DAY).forGetter(a -> a.hours),
+                Codec.BOOL.optionalFieldOf("alarm", true).forGetter(a -> a.alarm),
+                Codec.BOOL.optionalFieldOf("dark", false).forGetter(a -> a.dark),
+                Codec.BOOL.optionalFieldOf("empty", false).forGetter(a -> a.empty),
+                Codec.LONG.optionalFieldOf("served_day", -1L).forGetter(a -> a.servedDay),
+                Codec.INT.optionalFieldOf("served", 0).forGetter(a -> a.served)
+        ).apply(i, Access::new));
+
+        String pin;
+        final List<String> guests;
+        final List<BuildingSnapshot.Entry> log;
+        int hours;
+        boolean alarm;
+        /** Skutočný stav vo svete: zhasnuté a zamestnanci doma. */
+        boolean dark, empty;
+        long servedDay;
+        int served;
+
+        Access() { this("", List.of(), List.of(), DAY, true, false, false, -1, 0); }
+
+        private Access(String pin, List<String> guests, List<BuildingSnapshot.Entry> log, int hours, boolean alarm, boolean dark, boolean empty, long servedDay, int served) {
+            this.pin = pin;
+            this.guests = new ArrayList<>(guests);
+            this.log = new ArrayList<>(log);
+            this.hours = hours;
+            this.alarm = alarm;
+            this.dark = dark;
+            this.empty = empty;
+            this.servedDay = servedDay;
+            this.served = served;
+        }
+    }
+
     /** Jedna stavba. {@code progress} = hotové kroky; po dokončení je {@code done}. {@code razing} = práve sa búra. */
     public static final class Site {
         public static final Codec<Site> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -27,7 +76,8 @@ public final class VenueData extends SavedData {
                 Codec.INT.optionalFieldOf("progress", 0).forGetter(s -> s.progress),
                 Codec.BOOL.optionalFieldOf("done", false).forGetter(s -> s.done),
                 Codec.BOOL.optionalFieldOf("razing", false).forGetter(s -> s.razing),
-                Codec.INT.optionalFieldOf("color", VenueSite.GOLD).forGetter(s -> s.color)
+                Codec.INT.optionalFieldOf("color", VenueSite.GOLD).forGetter(s -> s.color),
+                Access.CODEC.optionalFieldOf("access").forGetter(s -> java.util.Optional.of(s.access))
         ).apply(i, Site::new));
 
         public final String venue, company, name, owner;
@@ -36,8 +86,9 @@ public final class VenueData extends SavedData {
         int progress;
         boolean done, razing;
         int color;
+        public final Access access;
 
-        Site(String venue, String company, String name, String owner, BlockPos origin, Direction facing, int progress, boolean done, boolean razing, int color) {
+        Site(String venue, String company, String name, String owner, BlockPos origin, Direction facing, int progress, boolean done, boolean razing, int color, java.util.Optional<Access> access) {
             this.venue = venue;
             this.company = company;
             this.name = name;
@@ -48,6 +99,7 @@ public final class VenueData extends SavedData {
             this.done = done;
             this.razing = razing;
             this.color = color;
+            this.access = access.orElseGet(Access::new);
         }
 
         public boolean done() { return done; }
