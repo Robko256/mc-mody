@@ -214,7 +214,7 @@ final class WorkGameTests {
     private static void forest(GameTestHelper h) {
         ground(h, 24);
         ServerLevel level = h.getLevel();
-        BlockPos at = h.absolutePos(new BlockPos(2, 2, 2));
+        BlockPos at = h.absolutePos(new BlockPos(5, 2, 5));
         Settlement s = town(h, h.absolutePos(new BlockPos(10, 2, 10)), 12, UUID.randomUUID(), 4, 4);
         Site lodge = place(h, s, Blueprint.Kind.FORESTER);
         // Strom s piatimi kmeňmi a lístím, vedľa zrub z kmeňov bez lístia.

@@ -167,6 +167,11 @@ public final class ReviewCapture {
             cbWorldScript();
             return;
         }
+        if (scene.equals("ohen")) {
+            fireRun = true;
+            financeScript();
+            return;
+        }
         if (scene.equals("m2")) {
             financeScript();
             finish();
@@ -194,6 +199,12 @@ public final class ReviewCapture {
         }
         if (scene.equals("pbank")) {
             playerBankScript();
+            server(srv -> {
+                ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+                var r = sk.realms.economy.world.BankService.rules(p);
+                RealmsEconomy.LOGGER.info("[review] vlastna banka: karta {} €, limit bankomatu {} €, banka {}", r.cardFee(), r.atmDailyLimit(), sk.realms.economy.world.BankService.home(p).id());
+                if (r.cardFee() != 45 || r.atmDailyLimit() != 5_000) throw new IllegalStateException("Ceny služieb vlastnej banky sa nepoužili: " + r.cardFee() + ", " + r.atmDailyLimit());
+            });
             finish();
             return;
         }
@@ -204,6 +215,7 @@ public final class ReviewCapture {
         }
         if (scene.equals("burza")) {
             exchangeScript();
+            sleepCheck();
             finish();
             return;
         }
@@ -1093,6 +1105,33 @@ public final class ReviewCapture {
     }
 
     /** Banka hráča: založená a.s. s licenciou, pobočka a bankomat, 5 týždňov NPC mesta, žiadosť o úver nad limit. */
+    /** Spánok posúva ekonomiku (bod 7 z testovania): hráč si ľahne večer a ráno je ďalší ekonomický deň. */
+    private void sleepCheck() {
+        java.util.concurrent.atomic.AtomicLong before = new java.util.concurrent.atomic.AtomicLong(-1);
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("gamerule advance_time true", "difficulty peaceful", "tp @a 300 -60 300 0 0", "time set 13000");
+        waitTicks(40);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            BlockPos foot = new BlockPos(300, -60, 302);
+            var bed = net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH);
+            srv.overworld().setBlockAndUpdate(foot, bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT));
+            srv.overworld().setBlockAndUpdate(foot.south(), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+            before.set(EconomyService.time(srv));
+            var r = p.startSleepInBed(foot.south());
+            RealmsEconomy.LOGGER.info("[review] spanok: ľahol si {}, čas ekonomiky {}", r.left().isEmpty(), before.get());
+        });
+        waitTicks(30);
+        shot("gui/overenie/spanok_1", "Hráč spí", "gui", "realms_economy:overenie", null);
+        // Ekonomika má vlastný čas: po prespatej noci musí poskočiť o noc, nielen o pár tickov.
+        until("ráno po spánku", mc -> before.get() >= 0 && EconomyService.time(mc.getSingleplayerServer()) - before.get() > 8_000);
+        waitTicks(40);
+        client("deň", mc -> RealmsEconomy.LOGGER.info("[review] spanok: čas ekonomiky {} -> {}, deň {}", before.get(), EconomyService.time(mc.getSingleplayerServer()), EconomyService.day(mc.getSingleplayerServer())));
+        shot("gui/overenie/spanok_2", "Ráno: ekonomika sa posunula o deň", "gui", "realms_economy:overenie", null);
+        command("gamerule advance_time false", "time set 6000", "gamemode creative @a");
+    }
+
     private void playerBankScript() {
         BlockPos branch = new BlockPos(0, -60, 0);
         BlockPos atm = new BlockPos(6, -60, 0);
@@ -1140,6 +1179,17 @@ public final class ReviewCapture {
         client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
         waitTicks(15);
         guiShot("player_bank", "product_saved", "Po uložení: nová sadzba a správa o výsledku", null, "Majiteľ klikne „Uložiť“");
+        // Ceny služieb vlastnej banky: karta za 45 €, limit bankomatu 5 000 €.
+        client("cena karty", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(8, "45"));
+        waitTicks(5);
+        guiShot("player_bank", "service_edit", "Cena karty vo vlastnej banke: rozsah poľa a odhad klientov", null, null);
+        client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
+        waitTicks(15);
+        client("limit bankomatu", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(11, "5000"));
+        waitTicks(5);
+        client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
+        waitTicks(15);
+        guiShot("player_bank", "service_saved", "Uložené ceny služieb", null, null);
         tab(sk.realms.economy.client.PlayerBankScreen.TAB_LOANS);
         guiShot("player_bank", "loans", "Úvery: žiadosti nad limit automatu a poskytnuté úvery", null, "Majiteľ klikne „Úvery“");
         client("vybrať žiadosť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).selectLoan(0));
@@ -1166,6 +1216,70 @@ public final class ReviewCapture {
     }
 
     /** Míľnik 2 (poisťovňa, holding, register, obchod): scéna zo súboru run-review/scene.txt (tools/review/m2_scene.py) a skutočné obrazovky. */
+    /** Scéna „ohen“: namiesto creepera dvakrát udrie blesk do poisteného domu a čaká sa na úplnú opravu. */
+    private boolean fireRun;
+
+    /** Poistený dom po požiari (bod 35 z testovania): dve vlny ohňa, škoda, oprava do posledného bloku. */
+    private void fireScript(java.util.Map<String, String[]> views) {
+        // Blesk zapáli len na bežnej obtiažnosti; tak hrá aj zakladateľ.
+        command("difficulty normal", "gamerule spawn_mobs false");
+        client("HUD", mc -> mc.options.hideGui = false);
+        java.util.concurrent.atomic.AtomicInteger cells = new java.util.concurrent.atomic.AtomicInteger();
+        for (int wave = 1; wave <= 2; wave++) {
+            int w = wave;
+            server(srv -> {
+                for (double[] at : new double[][]{{31.5, -55, 0.5}, {30.5, -55, -1.5}, {32.5, -56, 1.5}}) {
+                    var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(srv.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                    bolt.setPos(at[0], at[1], at[2]);
+                    srv.overworld().addFreshEntity(bolt);
+                }
+            });
+            waitTicks(120);
+            command("tp @a 30.4 -58 10 178 5");
+            waitTicks(20);
+            shot("gui/ohen/" + w + "_hori", "Poistený dom horí, vlna " + w, "gui", "realms_economy:ohen", null);
+            // Oheň nechám horieť, potom ho uhasím, aby medzi vlnami bolo ticho dlhšie než sledovanie požiaru.
+            waitTicks(500);
+            command("fill 20 -60 -10 42 -48 10 air replace fire");
+            waitTicks(320);
+            server(srv -> {
+                var claims = finance(srv).insurance.claims;
+                RealmsEconomy.LOGGER.info("[review] ohen vlna {}: škôd {}, zničených buniek {}", w, claims.size(), claims.stream().mapToInt(c -> c.cells.size()).sum());
+            });
+        }
+        steps.add(mc -> {
+            var claims = finance(mc.getSingleplayerServer()).insurance.claims;
+            if (claims.isEmpty()) throw new IllegalStateException("Požiar poisteného domu neotvoril škodu");
+            cells.set(claims.getFirst().cells.size());
+            return true;
+        });
+        shot("gui/ohen/3_po_poziari", "Po požiari: čo zhorelo", "gui", "realms_economy:ohen", null);
+        BlockPos table = new BlockPos(53, -60, -2);
+        openFinance(table);
+        fin(x -> x.selectTab(3));
+        guiShot("ohen", "4_skoda", "Škoda po požiari", null, null);
+        financeRequest(sk.realms.economy.net.FinanceRequest.SETTLE, () -> Long.toString(finView().claims.getFirst().id()), "", 0, 0, 0);
+        waitTicks(20);
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("tp @a 30.4 -58 12 178 5");
+        steps.add(mc -> {
+            var c = finance(mc.getSingleplayerServer()).insurance.claims.getFirst();
+            if (stepTicks > 20 * 200) throw new IllegalStateException("Oprava po požiari sa nedokončila: " + c.repaired + " z " + c.cells.size());
+            return c.repaired >= c.cells.size();
+        });
+        server(srv -> {
+            var c = finance(srv).insurance.claims.getFirst();
+            RealmsEconomy.LOGGER.info("[review] ohen oprava: {} z {} buniek, stav {}, uhradené {} €", c.repaired, c.cells.size(), c.status, c.paid);
+        });
+        waitTicks(20);
+        shot("gui/ohen/5_opravene", "Dom po oprave", "gui", "realms_economy:ohen", null);
+        openFinance(table);
+        fin(x -> x.selectTab(3));
+        guiShot("ohen", "6_skoda_hotova", "Škoda po oprave", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        finish();
+    }
+
     private void financeScript() {
         List<String> lines;
         try {
@@ -1200,6 +1314,10 @@ public final class ReviewCapture {
         waitTicks(70);
         scene(views, "trade/station");
         server(srv -> finance(srv).trade.shipments.forEach(x -> x.status = sk.realms.economy.finance.TradeBook.TRAVELLING));
+        if (fireRun) {
+            fireScript(views);
+            return;
+        }
         // Skutočný creeper v poistenom dome; potom oprava v polovici.
         server(srv -> {
             var level = srv.overworld();
@@ -2178,11 +2296,11 @@ public final class ReviewCapture {
         EconomyState state = EconomyService.state(srv);
         ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
         String account = EconomyService.account(p).id(), owner = p.getUUID().toString(), name = p.getGameProfile().name();
-        state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 1_100_000)), "review", null, 0, 0);
+        state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 1_300_000)), "review", null, 0, 0);
         var joint = sk.realms.economy.core.company.LegalForm.JOINT_STOCK;
         review(state, p, "Šimonova banka", sk.realms.economy.core.company.CompanyType.BANK, joint, 500_000);
         review(state, p, "Šimonova poisťovňa", sk.realms.economy.core.company.CompanyType.INSURANCE, joint, 150_000);
-        review(state, p, "Šimon Holding", sk.realms.economy.core.company.CompanyType.HOLDING, joint, 60_000);
+        review(state, p, "Šimon Holding", sk.realms.economy.core.company.CompanyType.HOLDING, joint, 150_000);
         review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, joint, 40_000);
         review(state, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 15_000);
         review(state, p, "Rybárske cechy", sk.realms.economy.core.company.CompanyType.FISHERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 6_000);
@@ -2757,7 +2875,7 @@ public final class ReviewCapture {
             var acc = EconomyService.account(p);
             long day = EconomyService.day(srv);
             state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, acc.id(), 900_000)), "review", null, day, 0);
-            review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 60_000);
+            review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 200_000);
             review(state, p, "Zvolen Invest", sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY, sk.realms.economy.core.company.LegalForm.JOINT_STOCK, 50_000);
             review(state, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 2_000);
             for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) {
@@ -2828,12 +2946,19 @@ public final class ReviewCapture {
         tab(2);
         guiShot("exchange", "portfolio", "Portfólio: hodnota, zisk alebo strata a kde sú peniaze", null, "Hráč klikne „Portfólio“");
         tab(3);
-        exchange(s -> s.type("250"));
-        guiShot("exchange", "firm_conditions", "Moja firma: podmienky vstupu na burzu a koľko hráč dostane za 25 % firmy", null, "Hráč klikne „Moja firma“ a napíše 250 akcií");
+        exchange(s -> s.type("25"));
+        guiShot("exchange", "firm_conditions", "Moja firma: podmienky vstupu na burzu a koľko hráč dostane za 25 % firmy", null, "Hráč klikne „Moja firma“ a napíše 25 %");
         exchange(sk.realms.economy.client.ExchangeScreen::goPublic);
         guiShot("exchange", "firm_confirm", "Potvrdenie vstupu na burzu s poplatkom", null, "Hráč stlačí „Vstúpiť na burzu“");
         exchange(sk.realms.economy.client.ExchangeScreen::goPublic);
         waitTicks(12);
+        server(srv -> {
+            String me = sk.realms.economy.core.Ledger.playerAccountId(srv.getPlayerList().getPlayers().getFirst().getUUID());
+            var mine = sk.realms.economy.world.InvestService.market(srv).listings.values().stream().filter(l -> !l.npc).findFirst().orElseThrow(() -> new IllegalStateException("Firma hráča nie je na burze"));
+            long kept = mine.holders.getOrDefault(me, 0L);
+            RealmsEconomy.LOGGER.info("[review] burza: firma {}, hráčovi ostalo {} z {} akcií", mine.name, kept, sk.realms.economy.invest.Listing.SHARES);
+            if (kept != 750) throw new IllegalStateException("Vstup 25 % firmy: hráčovi ostalo " + kept + " akcií, čakalo sa 750");
+        });
         exchange(s -> s.type("1500"));
         guiShot("exchange", "firm_listed", "Firma na burze: cena celej firmy, môj podiel, dividenda", null, "Hráč potvrdí vstup");
         tab(4);
@@ -2914,6 +3039,13 @@ public final class ReviewCapture {
                                sk.realms.economy.core.company.LegalForm form, long capital) {
         var r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest(name, type, form, sk.realms.economy.core.company.OwnerKind.PLAYER,
                 p.getUUID().toString(), EconomyService.account(p).id(), capital, "city", "city", "review-" + name), 0, 0);
+        // Ceny podnikov rastú s mestom: ukážkový svet si imanie zdvihne, kým pravidlá neprejdú.
+        for (int i = 0; i < 6 && !r.ok() && r.refusal() == sk.realms.economy.core.company.CompanyRefusal.CAPITAL_TOO_LOW; i++) {
+            capital *= 2;
+            state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(p).id(), capital)), "review", null, 0, 0);
+            r = state.companies().found(new sk.realms.economy.core.company.FoundingRequest(name, type, form, sk.realms.economy.core.company.OwnerKind.PLAYER,
+                    p.getUUID().toString(), EconomyService.account(p).id(), capital, "city", "city", "review-" + name + i), 0, 0);
+        }
         if (!r.ok()) throw new IllegalStateException(name + ": " + r.refusal());
     }
 

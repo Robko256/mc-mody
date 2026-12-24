@@ -208,6 +208,11 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         for (Chip chip : chips()) {
             String s = Ui.fit(font, chip.text().getString(), 120, Ui.LABEL);
             int w = Ui.width(font, s, Ui.LABEL) + 8;
+            // Málo miesta vedľa záložiek: ostane len suma (text za prvým slovom), farba štítku stále hovorí, čie sú peniaze.
+            if (right - w < ribbonsEnd + 2 && s.indexOf(' ') > 0 && !Character.isDigit(s.charAt(0))) {
+                s = s.substring(s.indexOf(' ') + 1);
+                w = Ui.width(font, s, Ui.LABEL) + 8;
+            }
             if (right - w < ribbonsEnd + 2) break;
             g.fill(right - w, 1, right, 12, Ui.CHIP);
             g.text(font, Ui.in(Ui.LABEL, s), right - w + 4, 3, chip.color(), false);

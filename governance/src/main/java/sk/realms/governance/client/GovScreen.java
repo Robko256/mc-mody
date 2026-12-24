@@ -280,7 +280,7 @@ public class GovScreen extends StateScreen {
         line(g, text("people"), Integer.toString(view().population), y + 13);
         line(g, text("deposit"), money(view().cost), y + 26);
         right(g, tr("your_account"), money(view().funds), y + 39, view().funds < view().cost ? Ui.RED : Ui.INK);
-        para(g, tr("found.text"), y + 56, 5);
+        para(g, view().funds < view().cost ? tr("found.poor", money(view().cost - view().funds)) : tr("found.text"), y + 56, 5);
     }
 
     // ---------------------------------------------------------------- štát

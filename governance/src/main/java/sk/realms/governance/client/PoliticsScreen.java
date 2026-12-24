@@ -80,7 +80,7 @@ public class PoliticsScreen extends StateScreen {
 
     /** Politiku platí hráč zo svojho, preto hore vidí vlastný účet. */
     @Override
-    protected long balance() { return view().funds; }
+    protected boolean stateMoney() { return false; }
 
     @Override
     protected Component subtitle() { return loaded() ? Component.literal(state().name) : Component.empty(); }

@@ -49,7 +49,7 @@ public class ShadowScreen extends StateScreen {
     protected List<Component> tabs() { return loaded() ? List.of(tr("tab.lobby"), tr("tab.bribes"), tr("tab.contracts"), tr("tab.cases")) : List.of(); }
 
     @Override
-    protected long balance() { return tab() == MONEY ? view().treasury : view().funds; }
+    protected boolean stateMoney() { return tab() == MONEY; }
 
     @Override
     protected Component subtitle() { return loaded() ? Component.literal(state().name) : Component.empty(); }

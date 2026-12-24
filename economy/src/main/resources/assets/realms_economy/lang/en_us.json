@@ -735,7 +735,7 @@
   "realms_economy.pbank.help.atm_limit": "The most a client can withdraw from your cash machines in a day. A higher limit drains the bank's cash faster.",
   "realms_economy.pbank.as_city": "as City Bank",
   "realms_economy.pbank.range": "Allowed from %s to %s",
-  "realms_economy.pbank.estimate": "With this offer you are heading for about %s households; you have %s now. People move gradually, day by day.",
+  "realms_economy.pbank.estimate": "This offer heads for about %s households; you have %s now. They move gradually.",
   "realms_economy.pbank.type_percent": "TYPE PERCENT (e.g. 0.12)",
   "realms_economy.pbank.type_weeks": "TYPE NUMBER OF WEEKS",
   "realms_economy.pbank.type_euro": "TYPE AMOUNT IN EUROS",
