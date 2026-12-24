@@ -12,7 +12,7 @@ import sk.realms.economy.world.CentralBankService;
 
 /** Kniha centrálnej banky (stôl guvernéra, regály, písacie pulty, tabuľa so sadzbou). Len na čítanie. */
 public class CentralBookMenu extends AbstractContainerMenu {
-    public static final int RATE = 0, MONEY = 1, GUIDE = 2;
+    public static final int RATE = 0, MONEY = 1, GUIDE = 2, ADVICE = 3;
 
     private final ContainerLevelAccess access;
     private @Nullable CentralSnapshot view;

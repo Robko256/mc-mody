@@ -10,13 +10,21 @@ import sk.realms.economy.RealmsEconomy;
 
 /** Kniha centrálnej banky: sadzba, inflácia, peniaze v obehu a výkup. Klient len zobrazuje. */
 public record CentralSnapshot(int containerId, int tab, int rateBps, int targetBps, int nextReview, List<Review> reviews,
-                              long supply, long cash, long loans, long treasury, List<Bought> bought) implements CustomPacketPayload {
+                              long supply, long cash, long loans, long treasury, List<Bought> bought, Advice advice) implements CustomPacketPayload {
     /** Rozhodnutie o sadzbe: deň, sadzba po ňom a zmena cien za obdobie. */
     public record Review(long day, int rateBps, long inflationBps) {
     }
 
     /** Vykúpená surovina v aktuálnom období: kusy a vyplatené eurá. */
     public record Bought(String item, long units, long paid) {
+    }
+
+    /**
+     * Rada guvernéra: zmena cien od posledného rozhodnutia, sadzba, ktorá z nej dnes vychádza, najlepšie sporenie
+     * a najlacnejší úver v meste (meno banky je kľúč prekladu alebo meno banky hráča) a známka hráča (0 = A, −1 = neznáma).
+     */
+    public record Advice(long soFarBps, int expectedBps, String saveBank, int saveBps, String loanBank, int loanBps, int grade) {
+        public static final Advice NONE = new Advice(0, 0, "", 0, "", 0, -1);
     }
 
     public static final Type<CentralSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "central_snapshot"));
@@ -44,6 +52,13 @@ public record CentralSnapshot(int containerId, int tab, int rateBps, int targetB
             b.writeVarLong(x.units);
             b.writeVarLong(x.paid);
         }
+        b.writeLong(s.advice.soFarBps);
+        b.writeVarInt(s.advice.expectedBps);
+        b.writeUtf(s.advice.saveBank, 128);
+        b.writeVarInt(s.advice.saveBps);
+        b.writeUtf(s.advice.loanBank, 128);
+        b.writeVarInt(s.advice.loanBps);
+        b.writeInt(s.advice.grade);
     }
 
     private static CentralSnapshot read(RegistryFriendlyByteBuf b) {
@@ -53,7 +68,8 @@ public record CentralSnapshot(int containerId, int tab, int rateBps, int targetB
         long supply = b.readLong(), cash = b.readLong(), loans = b.readLong(), treasury = b.readLong();
         List<Bought> bought = new ArrayList<>();
         for (int i = Math.min(16, b.readVarInt()); i > 0; i--) bought.add(new Bought(b.readUtf(128), b.readVarLong(), b.readVarLong()));
-        return new CentralSnapshot(id, tab, rate, target, next, reviews, supply, cash, loans, treasury, bought);
+        Advice advice = new Advice(b.readLong(), b.readVarInt(), b.readUtf(128), b.readVarInt(), b.readUtf(128), b.readVarInt(), b.readInt());
+        return new CentralSnapshot(id, tab, rate, target, next, reviews, supply, cash, loans, treasury, bought, advice);
     }
 
     @Override

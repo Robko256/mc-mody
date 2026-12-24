@@ -245,6 +245,17 @@ public final class ReviewCapture {
                         c.ledger().balance(b.accountId()), c.npc().allDeposits(c.ledger(), b.id()), c.npc().loanRoom(c.ledger(), c.npcRules(), b), c.npcRules().bankMinCapital);
             });
             bankScript();
+            // Guvernér: výhľad sadzby a najlepšie ponuky bánk.
+            server(srv -> {
+                ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+                BlockPos desk = p.blockPosition().above(2);
+                srv.overworld().setBlockAndUpdate(desk, sk.realms.economy.content.CentralBankContent.PARTS.get("cb_governor_desk").get().defaultBlockState());
+                sk.realms.economy.world.CentralBankService.use(p, desk, sk.realms.economy.content.CentralBlock.Role.DESK);
+            });
+            until("kniha guvernéra", mc -> mc.screen instanceof sk.realms.economy.client.CentralBookScreen);
+            waitTicks(12);
+            guiShot("central_book", "advice", "Rada guvernéra", null, null);
+            client("zavrieť", mc -> mc.player.closeContainer());
             finish();
             return;
         }

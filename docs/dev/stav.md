@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Guvernér radí, vlastný plagát
+- **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
+- **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.
+- **Neoverené hraním**: plagát v hre (len GameTest), účinok plagátu na tržbu.
+- **Ďalší krok**: lev a stĺpy ako jeden model, vlastný obrázok plagátu, štrajk a odvody štátu v osade.
+
 ## 2026-12-24 – Osada, mesto a štát; zariadenie stavieb
 - **Stav**: štát posiela osadám diel rozpočtu („Peniaze od štátu“), služby štátu dvíhajú náladu, vklad štátu zaplatí pokladnica osady, mesto Economy nesie meno najstaršej osady, zariadenie hotových stavieb funguje (truhlice a sudy = sklad, knihy = kniha sídla), pozemok CB povie, prečo blok nepoložil. Zápis `docs/civilization/27`.
 - **Testy**: build + JUnit, GameTesty Economy, Civilization (187, `StateLinkTest`, `civ_seat` so sudom), Governance (`gov_found_money`). Hranie `REVIEW_SCENE=hranie`: štát založený z pokladnice osady s účtom hráča 0 €.

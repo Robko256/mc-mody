@@ -32,7 +32,8 @@ public final class EconomyGuide {
                 Guide.step("shop", shop(s -> !s.places.isEmpty())),
                 Guide.step("goods", shop(s -> !s.lines.isEmpty())).at(EconomyGuide::counter),
                 Guide.step("staff", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> !EconomyService.state(server(p)).companies().employees(c.id()).isEmpty())).opens(EconomyGuide::registry),
-                Guide.tip("customers"))).after(p -> Guide.did("realms_economy.guide.start", "money", p)));
+                Guide.tip("customers"),
+                Guide.tip("poster"))).after(p -> Guide.did("realms_economy.guide.start", "money", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.invest", List.of(
                 Guide.step("fund", p -> market(p).funds.values().stream().anyMatch(f -> held(f, p))),
                 Guide.step("shares", p -> market(p).listings.values().stream().anyMatch(l -> holds(l, p))),

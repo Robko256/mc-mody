@@ -49,6 +49,10 @@ public final class ShopBook {
         public int missed;
     }
 
+    /** Vlastný plagát: o koľko zdvihne dosah reklamy a koľko dní visí. */
+    public static final double POSTER_REACH = 0.25;
+    public static final int POSTER_DAYS = 7;
+
     public static final class Shop {
         public String company = "";
         public Set<String> places = new LinkedHashSet<>();
@@ -60,6 +64,8 @@ public final class ShopBook {
         public double name = START_NAME;
         public double stocked = 0.6;
         public double reach;
+        /** Deň, do ktorého visí vlastný plagát predajne. */
+        public long posterUntil;
         /** Posledný deň: koľko ľudí prišlo a koľko kúpilo podľa tried, tržba a náklady. */
         public int[] visitors = new int[3];
         public int[] bought = new int[3];
@@ -390,6 +396,8 @@ public final class ShopBook {
         boolean advertised = ad > 0 && (ads == null ? c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert") : ads.pay(c, account, ad));
         if (advertised) s.running += ad;
         double target = advertised ? s.advert / (double) (r.advertCost().size() - 1) : 0;
+        // Vlastný plagát na tabuli (docs/economy/49): kým visí, pozná predajňu viac ľudí.
+        if (s.posterUntil > c.day()) target = Math.min(1, target + POSTER_REACH);
         s.reach += (target - s.reach) * 0.25;
         for (Line l : s.lines) refillLine(c, r, s, l, account);
 

@@ -1,5 +1,6 @@
 package sk.realms.economy.world;
 
+import org.jspecify.annotations.Nullable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -47,7 +48,7 @@ public final class CentralBankService {
             case CITY -> {
                 if (p.connection != null && p.connection.hasChannel(CitySnapshot.TYPE)) PacketDistributor.sendToPlayer(p, NpcService.snapshot(level.getServer()));
             }
-            case DESK -> book(p, access, CentralBookMenu.MONEY);
+            case DESK -> book(p, access, CentralBookMenu.ADVICE);
             case SHELF, RATE -> book(p, access, CentralBookMenu.RATE);
             case WRITING -> book(p, access, CentralBookMenu.GUIDE);
             case BOX -> FittingService.vault(p, pos, false, () -> {
@@ -100,11 +101,33 @@ public final class CentralBankService {
     private static void book(ServerPlayer p, ContainerLevelAccess access, int tab) {
         p.openMenu(new SimpleMenuProvider((id, inv, x) -> new CentralBookMenu(id, access), title("central_bank_book")));
         if (!(p.containerMenu instanceof CentralBookMenu m)) return;
-        m.setView(snapshot(p.level().getServer(), m.containerId, tab));
+        m.setView(snapshot(p.level().getServer(), m.containerId, tab, p));
         if (p.connection != null && p.connection.hasChannel(CentralSnapshot.TYPE)) PacketDistributor.sendToPlayer(p, m.view());
     }
 
-    public static CentralSnapshot snapshot(MinecraftServer server, int containerId, int tab) {
+    public static CentralSnapshot snapshot(MinecraftServer server, int containerId, int tab) { return snapshot(server, containerId, tab, null); }
+
+    /** Rada guvernéra pre hráča: výhľad sadzby z cien od posledného rozhodnutia a najlepšie ponuky bánk v meste. */
+    static CentralSnapshot.Advice advice(MinecraftServer server, @Nullable ServerPlayer p) {
+        EconomyState state = EconomyService.state(server);
+        int period = Math.max(1, EconomyConfig.periodDays());
+        int since = (int) (EconomyService.day(server) % period);
+        long soFar = since <= 0 ? 0 : state.market().inflationBps(since);
+        int expected = since <= 0 ? state.centralBank().baseRateBps() : EconomyConfig.rateRules().next(state.centralBank().baseRateBps(), soFar * period / since);
+        sk.realms.economy.finance.CreditBook credit = FinanceService.state(server).credit;
+        String me = p == null ? "" : EconomyService.account(p).id();
+        sk.realms.economy.npc.NpcBank save = null, loan = null;
+        for (sk.realms.economy.npc.NpcBank b : NpcService.city(server).banks()) {
+            if (save == null || b.depositRateBps() > save.depositRateBps()) save = b;
+            if (loan == null || b.loanRateBps() < loan.loanRateBps()) loan = b;
+        }
+        return new CentralSnapshot.Advice(soFar, expected, name(save), save == null ? 0 : save.depositRateBps(), name(loan), loan == null ? 0 : p == null ? loan.loanRateBps() : credit.rate(loan, me),
+                p == null ? -1 : credit.grade(me));
+    }
+
+    private static String name(sk.realms.economy.npc.NpcBank b) { return b == null ? "" : b.isPlayer() ? b.displayName() : "realms_economy." + b.nameKey(); }
+
+    public static CentralSnapshot snapshot(MinecraftServer server, int containerId, int tab, @Nullable ServerPlayer p) {
         EconomyState state = EconomyService.state(server);
         CentralBank cb = state.centralBank();
         Ledger ledger = state.ledger();
@@ -115,6 +138,6 @@ public final class CentralBankService {
         }).toList();
         return new CentralSnapshot(containerId, tab, cb.baseRateBps(), EconomyConfig.rateRules().targetBps(), (int) (period - EconomyService.day(server) % period),
                 cb.rateHistory().stream().map(r -> new CentralSnapshot.Review(r.day(), r.rateBps(), r.inflationBps())).toList(),
-                ledger.moneySupply(), ledger.cashInCirculation(), cb.loans().values().stream().mapToLong(Long::longValue).sum(), ledger.balance(Ledger.TREASURY), bought);
+                ledger.moneySupply(), ledger.cashInCirculation(), cb.loans().values().stream().mapToLong(Long::longValue).sum(), ledger.balance(Ledger.TREASURY), bought, advice(server, p));
     }
 }

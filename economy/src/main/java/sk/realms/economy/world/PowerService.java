@@ -194,9 +194,48 @@ public final class PowerService {
                 : Component.literal(EconomyService.state(server).companies().company(p.company).map(Company::name).orElse(""));
     }
 
+    /** Kto a kedy sa na tabuli pýtal na cenu plagátu: druhý klik do piatich sekúnd ho kúpi. */
+    private static final java.util.Map<java.util.UUID, String> POSTER_ASKED = new java.util.HashMap<>();
+
+    /** Predajňa hráča, ktorej plagát sa vyvesí: prvá aktívna firma s predajňou. */
+    private static sk.realms.economy.commerce.ShopBook.@Nullable Shop shopOf(ServerPlayer p) {
+        var shops = CommerceService.state(p.level().getServer()).shops.shops;
+        for (Company co : CompanyService.companiesOf(p)) if (co.active() && shops.get(co.id()) != null) return shops.get(co.id());
+        return null;
+    }
+
     public static void aboutBoard(ServerPlayer p, Level level, BlockPos origin) {
-        PressBook.Paper x = state(p.level().getServer()).press.atBoard(CommerceService.key(level, origin));
-        p.sendSystemMessage(x == null ? Component.translatable("realms_economy.press.board.city") : Component.translatable("realms_economy.press.board.rents", name(p.level().getServer(), x), CompanyService.money(x.posterPrice)), true);
+        MinecraftServer server = p.level().getServer();
+        PressBook.Paper x = state(server).press.atBoard(CommerceService.key(level, origin));
+        var shop = shopOf(p);
+        if (shop == null) {
+            p.sendSystemMessage(x == null ? Component.translatable("realms_economy.press.board.city") : Component.translatable("realms_economy.press.board.rents", name(server, x), CompanyService.money(x.posterPrice)), true);
+            return;
+        }
+        Ctx c = FinanceService.ctx(server);
+        long day = EconomyService.day(server);
+        String shopName = EconomyService.state(server).companies().company(shop.company).map(Company::name).orElse("");
+        if (shop.posterUntil > day) {
+            p.sendSystemMessage(Component.translatable("realms_economy.press.board.hangs", shopName, shop.posterUntil - day), true);
+            return;
+        }
+        String ask = CommerceService.key(level, origin) + "|" + EconomyService.time(server) / 100;
+        long price = PressBook.ownPosterPrice(c, PowerConfig.rules(), x);
+        String last = POSTER_ASKED.put(p.getUUID(), ask);
+        String before = CommerceService.key(level, origin) + "|" + (EconomyService.time(server) / 100 - 1);
+        if (!ask.equals(last) && !before.equals(last)) {
+            p.sendSystemMessage(Component.translatable("realms_economy.press.board.offer", shopName, sk.realms.economy.commerce.ShopBook.POSTER_DAYS, CompanyService.money(price)), true);
+            return;
+        }
+        POSTER_ASKED.remove(p.getUUID());
+        Result r = state(server).press.ownPoster(c, PowerConfig.rules(), x, Company.accountId(shop.company));
+        if (r.ok()) {
+            shop.posterUntil = day + sk.realms.economy.commerce.ShopBook.POSTER_DAYS;
+            sk.realms.economy.world.CommerceSavedData.get(server).setDirty();
+            dirty(server);
+        }
+        p.sendSystemMessage(r.ok() ? Component.translatable("realms_economy.press.board.bought", shopName, sk.realms.economy.commerce.ShopBook.POSTER_DAYS, CompanyService.money(r.amount()))
+                : Component.translatable("realms_economy.press.board.no_money", CompanyService.money(price)), true);
     }
 
     public static void aboutDovecote(ServerPlayer p, Level level, BlockPos origin) {
