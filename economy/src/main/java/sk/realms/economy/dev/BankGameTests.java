@@ -50,6 +50,8 @@ public final class BankGameTests {
             TESTS.register("bank_atm_card", () -> BankGameTests::atmCard);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TERMINAL =
             TESTS.register("bank_terminal_payment", () -> BankGameTests::terminalPayment);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CREDIT =
+            TESTS.register("bank_credit_card", () -> BankGameTests::creditCard);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TYPED =
             TESTS.register("bank_typed_amounts", () -> BankGameTests::typedAmounts);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ATM_BLOCK =
@@ -136,10 +138,10 @@ public final class BankGameTests {
         helper.assertTrue(count(player, EconomyContent.PAYMENT_CARD.get()) == 1, "Karta nebola vydaná");
         helper.assertTrue("blue".equals(cardStack(player).get(EconomyContent.CARD_DATA.get()).color()), "Karta nemá vybranú farbu");
         long afterCard = account.balance();
-        menu.clickMenuButton(player, BankMenu.BUTTON_COLOR + CardColor.GOLD.ordinal());
+        menu.clickMenuButton(player, BankMenu.BUTTON_COLOR + CardColor.BURGUNDY.ordinal());
         ItemStack card = cardStack(player);
-        helper.assertTrue("gold".equals(card.get(EconomyContent.CARD_DATA.get()).color())
-                && "gold".equals(card.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).getString(0))
+        helper.assertTrue("burgundy".equals(card.get(EconomyContent.CARD_DATA.get()).color())
+                && "burgundy".equals(card.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).getString(0))
                 && account.balance() == afterCard, "Prefarbenie karty nesedí");
         helper.assertTrue(menu.clickMenuButton(player, BankMenu.BUTTON_TERMINAL), "Vydanie terminálu zlyhalo");
         helper.assertTrue(count(player, EconomyContent.PAYMENT_TERMINAL_ITEM.get()) == 1, "Terminál nebol vydaný");
@@ -206,6 +208,68 @@ public final class BankGameTests {
         BankMenu thiefAtm = new BankMenu(BankMenu.Mode.ATM, 3, thief.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
         thiefAtm.clickMenuButton(thief, 1);
         helper.assertTrue(coins(thief) == 0, "Cudzia karta vybrala peniaze");
+        assertBalanced(helper);
+        helper.succeed();
+    }
+
+    /** Kreditná karta: zlatú vydá banka za vyšší poplatok, dá sa z nej čerpať a terminál si chýbajúce doplní z rámca; platinová chce známku. */
+    static void creditCard(GameTestHelper helper) {
+        ServerPlayer merchant = player(helper);
+        ServerPlayer customer = player(helper);
+        helper.setBlock(new BlockPos(1, 0, 0), EconomyContent.BANK_COUNTER.get());
+        ContainerLevelAccess branchAccess = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 0, 0)));
+        earn(merchant, 12);
+        earn(customer, 10);
+        new BankMenu(BankMenu.Mode.BRANCH, 1, merchant.getInventory(), branchAccess).clickMenuButton(merchant, BankMenu.BUTTON_TERMINAL);
+        BankMenu menu = new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(), branchAccess);
+        Account cust = EconomyService.account(customer);
+        long start = cust.balance();
+        menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
+        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Prvá karta nie je bežná");
+        // Výber zlatej farby kartu nezmení: kreditnú vydá banka až tlačidlom a za päťnásobok.
+        menu.clickMenuButton(customer, BankMenu.BUTTON_COLOR + CardColor.GOLD.ordinal());
+        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Kreditná karta zadarmo");
+        sk.realms.economy.net.BankSnapshot offer = menu.buildSnapshot(customer);
+        helper.assertTrue(offer.creditLimit() > 0 && offer.creditOk() && offer.cardFee() == EconomyConfigView.cardFee() * 5, "Ponuka zlatej karty nesedí");
+        menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
+        helper.assertTrue(count(customer, EconomyContent.PAYMENT_CARD.get()) == 1
+                && "gold".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Zlatá karta nebola vydaná");
+        helper.assertTrue(cust.balance() == start - EconomyConfigView.cardFee() * 6, "Poplatok za zlatú kartu nesedí: " + (start - cust.balance()));
+        long limit = offer.creditLimit();
+        // Hráči ostatných testov majú v tej istej banke veľké vklady; bez rezerv by nemala z čoho požičať.
+        state(helper).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, java.util.List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE,
+                state(helper).cityBank().accountId(), 1_000_000)), "test", null, 0, 0);
+        helper.assertTrue(menu.typedAction(customer, AmountRequest.CREDIT_DRAW, limit + 1) && cust.balance() == start - EconomyConfigView.cardFee() * 6, "Čerpanie nad rámec prešlo");
+        menu.typedAction(customer, AmountRequest.CREDIT_DRAW, 400);
+        helper.assertTrue(cust.balance() == start - EconomyConfigView.cardFee() * 6 + 400, "Čerpanie neprišlo na účet: " + menu.buildSnapshot(customer).messageKey());
+        helper.assertTrue(menu.buildSnapshot(customer).creditUsed() == 400, "Dlh na karte nesedí");
+        // Platinovú banka novému klientovi nedá.
+        menu.clickMenuButton(customer, BankMenu.BUTTON_COLOR + CardColor.SILVER.ordinal());
+        helper.assertTrue(!menu.buildSnapshot(customer).creditOk(), "Platinová karta bez známky");
+        menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
+        helper.assertTrue("gold".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Platinová karta vydaná novému klientovi");
+
+        // Terminál: cena nad zostatok, chýbajúce doplní karta.
+        TerminalData data = null;
+        for (ItemStack stack : merchant.getInventory().getNonEquipmentItems()) {
+            if (stack.has(EconomyContent.TERMINAL_DATA.get())) data = stack.get(EconomyContent.TERMINAL_DATA.get());
+        }
+        helper.setBlock(BlockPos.ZERO, EconomyContent.PAYMENT_TERMINAL.get());
+        PaymentTerminalBlockEntity be = helper.getBlockEntity(BlockPos.ZERO, PaymentTerminalBlockEntity.class);
+        be.setData(data);
+        ContainerLevelAccess access = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO));
+        long price = cust.balance() + 300;
+        new TerminalMenu(3, merchant.getInventory(), access).typedPrice(merchant, price);
+        TerminalMenu pay = new TerminalMenu(4, customer.getInventory(), access);
+        pay.buildSnapshot(customer);
+        helper.assertTrue(pay.clickMenuButton(customer, TerminalMenu.BUTTON_PAY), "Platba zlyhala");
+        helper.assertTrue(cust.balance() == 0 && be.price() == price, "Karta nedoplnila platbu: " + cust.balance());
+        helper.assertTrue(menu.buildSnapshot(customer).creditUsed() == 700, "Dlh po platbe nesedí: " + menu.buildSnapshot(customer).creditUsed());
+        // Splátka: všetko, čo je na účte.
+        earn(customer, 4);
+        long before = cust.balance();
+        menu.typedAction(customer, AmountRequest.CREDIT_REPAY, 100);
+        helper.assertTrue(cust.balance() == before - 100 && menu.buildSnapshot(customer).creditUsed() == 600, "Splátka nesedí");
         assertBalanced(helper);
         helper.succeed();
     }

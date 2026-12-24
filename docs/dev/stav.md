@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Kreditné karty a prvý deň bánk
+**Stav:** hotové, zlučuje sa po zelenom CI. Pravidlá a predpoklady: [docs/economy/48](../economy/48-kreditne-karty.md).
+**Zmeny:** zlatá a platinová karta sú kreditné (rámec, čerpanie pri prepážke aj samo pri platbe terminálom, týždenná splátka desatiny dlhu s úrokom, platinová len so známkou A alebo B), tip v sprievodcovi, banky a ľudia mesta majú peniaze hneď po vzniku sveta (predtým až po prvom dni, dovtedy banka odmietla každý úver). PIN trezoru už v main je (živé budovy, `FittingService`).
+**Odohrané skriptom:** `REVIEW_SCENE=karta` (ponuka zlatej, čerpanie 400 €, odmietnutá platinová).
+**Testy:** JUnit, GameTesty Economy 71/71, Civilization 187/187, Governance 92/92.
+**Ďalší krok:** osada, mesto Economy a štát ako jedno miesto.
+
 ## 2026-12-24 – Druhé kolo hrania: neoverené cesty
 **Stav:** hotové, zlučuje sa po zelenom CI.
 **Zmeny:** štítok vpravo hore v oknách štátu hovorí „Štát“ alebo „Účet“ (pri málo mieste ostane suma vo farbe), založenie štátu bez peňazí povie, koľko chýba a kde zarobiť, test lesníka má zónu ďalej od okraja (konáre mimo počítanej plochy dávali 66 proti 65), ukážkové svety scén si samy zdvihnú imanie firiem, nové scény `REVIEW_SCENE=ohen` (blesk do poisteného domu) a kontroly v `pbank` a `burza`.

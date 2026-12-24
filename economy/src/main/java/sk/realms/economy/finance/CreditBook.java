@@ -59,6 +59,8 @@ public final class CreditBook {
     public List<Letter> letters = new ArrayList<>();
     /** Kde visí list s upomienkou: úver → {@code dim|x|y|z}. */
     public Map<Long, String> posted = new LinkedHashMap<>();
+    /** Kreditné karty: účet → stupeň ({@link #GOLD}, {@link #PLATINUM}). Bežná karta tu záznam nemá. */
+    public Map<String, Integer> cardTiers = new LinkedHashMap<>();
 
     /** Exekútor, ktorý predáva zástavu, si z nej berie odmenu (docs/economy/35). */
     public interface Bailiff {
@@ -139,6 +141,91 @@ public final class CreditBook {
     public boolean seen(String viewer, String subject, long day) {
         Long d = checked.getOrDefault(viewer, Map.of()).get(subject);
         return d != null && day - d < 7;
+    }
+
+    // ---------------------------------------------------------------- kreditná karta
+
+    public static final int DEBIT = 0, GOLD = 1, PLATINUM = 2;
+    /** Dlh na karte sa spláca desatinou týždenne; úrok je o polovicu vyšší než pri bežnom úvere. */
+    public static final int CARD_WEEKS = 10, CARD_RATE_PCT = 150;
+    /** Poplatok za vydanie ako násobok bežnej karty. */
+    public static final int[] CARD_FEE_TIMES = {1, 5, 20};
+
+    public int cardTier(String account) { return cardTiers == null ? DEBIT : cardTiers.getOrDefault(account, DEBIT); }
+
+    /** Rámec karty: zlatá pätina úveru nového klienta, platinová celý. */
+    public static long cardLimit(Ctx c, int tier) {
+        return tier == GOLD ? c.rules().unsecuredC() / 5 : tier == PLATINUM ? c.rules().unsecuredC() : 0;
+    }
+
+    /** Zlatú dostane každý okrem známky E, platinovú len známka A alebo B. */
+    public Refusal cardAllowed(String account, int tier) {
+        if (tier == DEBIT) return Refusal.NONE;
+        int g = grade(account);
+        if (g >= WORST) return Refusal.GRADE;
+        if (tier == PLATINUM && g > 1) return Refusal.CARD_GRADE;
+        return Refusal.NONE;
+    }
+
+    public void setCardTier(String account, int tier) {
+        if (cardTiers == null) cardTiers = new LinkedHashMap<>();
+        if (tier == DEBIT) cardTiers.remove(account); else cardTiers.put(account, tier);
+    }
+
+    /** Otvorený dlh na karte (aj z predošlej banky alebo po výmene karty za bežnú). */
+    public Loan cardLoan(String account) {
+        for (Loan l : loans) if (l.card && l.open() && l.borrower.equals(account)) return l;
+        return null;
+    }
+
+    public long cardUsed(String account) {
+        Loan l = cardLoan(account);
+        return l == null ? 0 : l.left;
+    }
+
+    /** Koľko ešte možno čerpať. */
+    public long cardRoom(Ctx c, String account) {
+        return Math.max(0, cardLimit(c, cardTier(account)) - cardUsed(account));
+    }
+
+    /** Čerpanie z rámca karty: peniaze prídu na účet a dlh sa pripíše k jedinému úveru karty. */
+    public Result cardDraw(Ctx c, String account, String owner, String bankId, long amount) {
+        NpcBank bank = c.npc().bank(bankId);
+        if (bank == null || !bank.active()) return Result.no(Refusal.NOT_FOUND);
+        if (cardTier(account) == DEBIT) return Result.no(Refusal.NOT_ALLOWED);
+        if (amount <= 0) return Result.no(Refusal.AMOUNT);
+        if (grade(account) >= WORST) return Result.no(Refusal.GRADE);
+        if (of(account).stream().anyMatch(l -> l.owed() > 0)) return Result.no(Refusal.PAY_FIRST);
+        if (amount > cardRoom(c, account)) return Result.no(Refusal.LIMIT);
+        if (amount > c.npc().loanRoom(c.ledger(), c.npcRules(), bank)) return Result.no(Refusal.BANK_ROOM);
+        Loan l = cardLoan(account);
+        if (l != null && (!l.bank.equals(bankId) || l.status != Loan.ACTIVE)) return Result.no(Refusal.PAY_FIRST);
+        c.ledger().openCreditAccount(bank.creditAccountId(), "", "bank." + bank.id() + ".credit", c.day());
+        if (!c.pay(TxType.LOAN, bank.creditAccountId(), account, amount, "card")) return Result.no(Refusal.BANK_ROOM);
+        if (l == null) {
+            l = new Loan();
+            l.id = nextId++;
+            l.borrower = account;
+            l.owner = owner;
+            l.bank = bankId;
+            l.card = true;
+            l.weeks = CARD_WEEKS;
+            l.day = c.day();
+            l.nextDue = c.day() + 7;
+            loans.add(l);
+            Entry e = entries.computeIfAbsent(account, k -> new Entry());
+            if (e.cleanSince == 0) e.cleanSince = c.day();
+        }
+        l.left += amount;
+        l.principal = l.left;
+        l.rateBps = Math.max(1, rate(bank, account) * CARD_RATE_PCT / 100);
+        return Result.ok(amount);
+    }
+
+    /** Splátka dlhu na karte ({@code amount} 0 = všetko). */
+    public Result cardRepay(Ctx c, String account, long amount) {
+        Loan l = cardLoan(account);
+        return l == null ? Result.no(Refusal.NOT_FOUND) : repay(c, l.id, account, amount);
     }
 
     // ---------------------------------------------------------------- nový úver

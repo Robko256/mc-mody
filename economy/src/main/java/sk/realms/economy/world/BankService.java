@@ -283,9 +283,16 @@ public final class BankService {
         EconomyState state = state(player);
         Account account = EconomyService.account(player);
         String owner = player.getUUID().toString();
-        CommercialBank.Result r = home(player).issueCard(state.ledger(), state.events(), rules(player),
+        int tier = tier(color);
+        var credit = FinanceService.state(player.level().getServer()).credit;
+        var refusal = credit.cardAllowed(account.id(), tier);
+        if (refusal != sk.realms.economy.finance.Finance.Refusal.NONE) return new EconomyService.Outcome(false, refusal.translationKey(), 0, 0);
+        long fee = cardFee(player, color);
+        CommercialBank.Result r = home(player).issueCard(state.ledger(), state.events(), rules(player).withCardFee(fee),
                 owner, account.id(), day(player), time(player), null);
         if (!r.ok()) return fail(r.reason());
+        credit.setCardTier(account.id(), tier);
+        FinanceService.dirty(player.level().getServer());
         // Hráč má vždy len jednu kartu: staré kópie z tejto banky, ktoré má pri sebe, banka pri výmene stiahne.
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -295,11 +302,45 @@ public final class BankService {
         ItemStack card = new ItemStack(EconomyContent.PAYMENT_CARD.get());
         PaymentCardItem.apply(card, new CardData(home(player).id(), owner, player.getGameProfile().name(), r.number(), color.id()));
         player.getInventory().placeItemBackInInventory(card);
-        return ok("realms_economy.msg.card_issued", rules(player).cardFee());
+        return ok("realms_economy.msg.card_issued", fee);
+    }
+
+    /** Zlatá a platinová karta sú kreditné (zadanie zakladateľa, docs/economy/48); ostatné farby sú len vzhľad. */
+    public static int tier(CardColor color) {
+        return color == CardColor.GOLD ? sk.realms.economy.finance.CreditBook.GOLD
+                : color == CardColor.SILVER ? sk.realms.economy.finance.CreditBook.PLATINUM : sk.realms.economy.finance.CreditBook.DEBIT;
+    }
+
+    public static long cardFee(ServerPlayer player, CardColor color) {
+        return rules(player).cardFee() * sk.realms.economy.finance.CreditBook.CARD_FEE_TIMES[tier(color)];
+    }
+
+    /** Čerpanie z rámca kreditnej karty na účet. Kartu treba mať pri sebe. */
+    public static EconomyService.Outcome drawCredit(ServerPlayer player, long amount) {
+        CardData card = findCard(player);
+        if (card == null || !home(player).cardValid(player.getUUID().toString(), card.number())) return fail(TxResult.Reject.CARD_INVALID);
+        MinecraftServer server = player.level().getServer();
+        var c = FinanceService.ctx(server);
+        var r = FinanceService.state(server).credit.cardDraw(c, EconomyService.account(player).id(), player.getUUID().toString(), home(player).id(), amount);
+        if (!r.ok()) return new EconomyService.Outcome(false, r.refusal().translationKey(), 0, 0);
+        FinanceService.dirty(server);
+        return ok("realms_economy.msg.credit_drawn", amount);
+    }
+
+    /** Splátka dlhu na karte z účtu (0 = celý dlh). */
+    public static EconomyService.Outcome repayCredit(ServerPlayer player, long amount) {
+        MinecraftServer server = player.level().getServer();
+        var c = FinanceService.ctx(server);
+        var r = FinanceService.state(server).credit.cardRepay(c, EconomyService.account(player).id(), amount);
+        if (!r.ok()) return new EconomyService.Outcome(false, r.refusal().translationKey(), 0, 0);
+        FinanceService.dirty(server);
+        return ok("realms_economy.msg.credit_repaid", r.amount());
     }
 
     /** Prefarbí platnú kartu hráča (len vzhľad, zadarmo). Vráti false, ak hráč pri sebe platnú kartu nemá. */
     public static boolean recolorCard(ServerPlayer player, CardColor color) {
+        // Zmena medzi bežnou a kreditnou kartou nie je len farba: tú vydá banka za poplatok.
+        if (tier(color) != FinanceService.state(player.level().getServer()).credit.cardTier(EconomyService.account(player).id())) return false;
         for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             CardData data = stack.get(EconomyContent.CARD_DATA.get());
             if (data == null || !data.bank().equals(home(player).id())) continue;
@@ -350,7 +391,15 @@ public final class BankService {
         if (!state.ledger().hasAccount(merchantAccount)) {
             state.playerAccount(java.util.UUID.fromString(data.owner()), data.ownerName(), day(payer));
         }
-        CommercialBank.Result r = bank.pay(state.ledger(), state.events(), rules(payer.level().getServer(), bank.id()), data.id(), terminal.price(), expectedPrice,
+        // Kreditná karta: čo na účte chýba, doplní rámec karty.
+        var payRules = rules(payer.level().getServer(), bank.id());
+        long need = terminal.price() - account.balance();
+        if (need > 0 && terminal.price() == expectedPrice && bank.cardValid(payer.getUUID().toString(), card.number())
+                && FinanceService.state(payer.level().getServer()).credit.cardTier(account.id()) > 0) {
+            drawCredit(payer, need);
+            account = EconomyService.account(payer);
+        }
+        CommercialBank.Result r = bank.pay(state.ledger(), state.events(), payRules, data.id(), terminal.price(), expectedPrice,
                 payer.getUUID().toString(), account.id(), card.number(), merchantAccount, day(payer), time(payer), requestId);
         if (r.tx().status() == TxResult.Status.DUPLICATE) return ok("realms_economy.msg.paid", terminal.price());
         if (!r.ok()) return fail(r.reason());

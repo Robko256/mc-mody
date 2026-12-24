@@ -234,6 +234,20 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("karta")) {
+            command("gamemode creative @a");
+            // Prvý deň ekonomiky: banky dostanú kapitál až pri prvej dennej dávke.
+            server(srv -> srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "pretoc 2"));
+            until("deň 2", mc -> EconomyService.day(mc.getSingleplayerServer()) >= 2);
+            server(srv -> {
+                var c = sk.realms.economy.world.FinanceService.ctx(srv);
+                for (var b : c.npc().banks()) RealmsEconomy.LOGGER.info("[review] banka {} účet {} vklady {} voľné na úvery {} min. kapitál {}", b.id(),
+                        c.ledger().balance(b.accountId()), c.npc().allDeposits(c.ledger(), b.id()), c.npc().loanRoom(c.ledger(), c.npcRules(), b), c.npcRules().bankMinCapital);
+            });
+            bankScript();
+            finish();
+            return;
+        }
         if (scene.equals("firmy")) {
             companyScript();
             finish();
@@ -3088,8 +3102,18 @@ public final class ReviewCapture {
         guiShot("bank_counter", "color_selected", "Výber farby karty (modrá)", 5, null);
         button(BankMenu.BUTTON_CARD);
         guiShot("bank_counter", "card_issued", "Vydaná modrá karta (poplatok)", 10, null);
+        button(BankMenu.BUTTON_COLOR + 2);
+        guiShot("bank_counter", "card_recolored", "Karta prefarbená na bordovú (zadarmo)", 8, null);
         button(BankMenu.BUTTON_COLOR + 4);
-        guiShot("bank_counter", "card_recolored", "Karta prefarbená na zlatú (zadarmo)", 8, null);
+        guiShot("bank_counter", "credit_offer", "Zlatá karta je kreditná: rámec, úrok a poplatok", 8, null);
+        button(BankMenu.BUTTON_CARD);
+        typeAmount("400");
+        client("čerpať", mc -> { if (mc.screen instanceof BankScreen b) b.credit(AmountRequest.CREDIT_DRAW); });
+        waitTicks(8);
+        guiShot("bank_counter", "credit_drawn", "Zlatá karta: čerpaných 400 € z rámca, dlh a splátka", null, null);
+        button(BankMenu.BUTTON_COLOR + 5);
+        guiShot("bank_counter", "credit_platinum", "Platinová karta: banka ju dá až so známkou A alebo B", 8, null);
+        button(BankMenu.BUTTON_COLOR + 4);
         tab(BankScreen.TAB_TERMINAL);
         guiShot("bank_counter", "terminal_tab", "Záložka Terminál – čo terminál robí a koľko stojí", null, "Hráč klikne na záložku Terminál");
         button(BankMenu.BUTTON_TERMINAL);

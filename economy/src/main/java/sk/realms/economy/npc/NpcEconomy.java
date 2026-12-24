@@ -595,6 +595,19 @@ public final class NpcEconomy {
         return processed;
     }
 
+    /**
+     * Počiatočný kapitál mesta hneď po vzniku sveta. Bez toho by banky prvý herný deň nemali z čoho požičať a ľudia za čo
+     * nakupovať (nález z hrania 24. 12.: úver aj kreditná karta v novom svete odmietnuté).
+     */
+    public boolean seedNow(Ledger ledger, EventJournal events, NpcRules rules, long day) {
+        if (seeded) return false;
+        registerFirms(ledger, day);
+        ensureAccounts(ledger, day);
+        shareholderBps = rules.shareholderBps;
+        seed(ledger, events, rules, day);
+        return seeded;
+    }
+
     public void onNewDay(Ledger ledger, EventJournal events, CentralBank cb, NpcRules rules, long day) {
         lastProcessedDay = Math.max(lastProcessedDay, day);
         bondDebt = bonds.debts();

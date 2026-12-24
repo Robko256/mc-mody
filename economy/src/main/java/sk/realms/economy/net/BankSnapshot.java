@@ -12,6 +12,7 @@ import sk.realms.economy.RealmsEconomy;
 public record BankSnapshot(int containerId, int mode, long day, long balance, int cardState, String cardNumber,
                            long atmRemaining, long atmLimit, long instantLimit, long cardFee, long terminalFee, long inputAmount,
                            int cardColor, int paymentFeeBps,
+                           int creditTier, long creditLimit, long creditUsed, long creditDue, long creditDueDay, int creditRatePct10, boolean creditOk,
                            List<Order> orders, List<Line> statement,
                            String messageKey, long messageAmount, boolean messageOk) implements CustomPacketPayload {
 
@@ -50,6 +51,13 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         buf.writeVarLong(s.inputAmount);
         buf.writeVarInt(s.cardColor);
         buf.writeVarInt(s.paymentFeeBps);
+        buf.writeVarInt(s.creditTier);
+        buf.writeVarLong(s.creditLimit);
+        buf.writeVarLong(s.creditUsed);
+        buf.writeVarLong(s.creditDue);
+        buf.writeVarLong(s.creditDueDay);
+        buf.writeVarInt(s.creditRatePct10);
+        buf.writeBoolean(s.creditOk);
         buf.writeVarInt(s.orders.size());
         for (Order o : s.orders) {
             buf.writeVarLong(o.id);
@@ -82,6 +90,13 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         long input = buf.readVarLong();
         int cardColor = buf.readVarInt();
         int feeBps = buf.readVarInt();
+        int tier = buf.readVarInt();
+        long cLimit = buf.readVarLong();
+        long cUsed = buf.readVarLong();
+        long cDue = buf.readVarLong();
+        long cDay = buf.readVarLong();
+        int cRate = buf.readVarInt();
+        boolean cOk = buf.readBoolean();
         int orderCount = Math.min(buf.readVarInt(), 16);
         List<Order> orders = new ArrayList<>(orderCount);
         for (int i = 0; i < orderCount; i++) orders.add(new Order(buf.readVarLong(), buf.readVarLong(), buf.readVarLong()));
@@ -89,7 +104,7 @@ public record BankSnapshot(int containerId, int mode, long day, long balance, in
         List<Line> statement = new ArrayList<>(lines);
         for (int i = 0; i < lines; i++) statement.add(new Line(buf.readVarLong(), buf.readVarInt(), buf.readLong()));
         return new BankSnapshot(id, mode, day, balance, card, cardNumber, atmRemaining, atmLimit, instant, cardFee, terminalFee, input, cardColor, feeBps,
-                orders, statement, buf.readUtf(128), buf.readVarLong(), buf.readBoolean());
+                tier, cLimit, cUsed, cDue, cDay, cRate, cOk, orders, statement, buf.readUtf(128), buf.readVarLong(), buf.readBoolean());
     }
 
     @Override

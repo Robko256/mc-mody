@@ -27,6 +27,10 @@ public final class NpcService {
         NpcSavedData npc = NpcSavedData.get(server);
         NpcEconomy city = npc.state().city();
         level(server, city);
+        if (!city.seeded() && city.seedNow(economy.state().ledger(), economy.state().events(), NpcConfig.rules(), day)) {
+            npc.setDirty();
+            economy.setDirty();
+        }
         if (city.lastProcessedDay() >= day) return;
         EconomyState state = economy.state();
         PlayerBankService.wire(state, city, NpcConfig.rules(), day);

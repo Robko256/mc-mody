@@ -28,6 +28,8 @@ public final class Loan {
     /** Zástava: tovar a kusy, alebo firma na burze a akcie. */
     public String pledge = "";
     public long pledgeUnits;
+    /** Dlh na kreditnej karte: jeden na účet a banku, čerpaním rastie a splátka sa ráta z aktuálneho dlhu. */
+    public boolean card;
 
     public boolean open() { return status != PAID; }
     public long owed() { return owedPrincipal + owedInterest; }

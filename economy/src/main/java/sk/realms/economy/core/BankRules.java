@@ -19,6 +19,10 @@ public record BankRules(long cardFee, long terminalFee, int paymentFeeBps, long 
                 PriceLevel.scale(instantLimit, bps), PriceLevel.scale(vaultTarget, bps), orderDelayDays);
     }
 
+    public BankRules withCardFee(long fee) {
+        return new BankRules(fee, terminalFee, paymentFeeBps, atmDailyLimit, instantLimit, vaultTarget, orderDelayDays);
+    }
+
     public static final BankRules DEFAULTS = new BankRules(10, 300, 100, 300, 500, 2_000, 1);
 
     /** Poplatok z platby (zaokrúhlený nadol; malé platby sú bez poplatku). */

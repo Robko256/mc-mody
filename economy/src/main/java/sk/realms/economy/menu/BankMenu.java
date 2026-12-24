@@ -147,6 +147,11 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
         return false;
     }
 
+    /** Farba vybraná na obrazovke, ktorá na karte ešte nie je (prechod medzi bežnou a kreditnou kartou). */
+    private CardColor picked;
+
+    private CardColor shown() { return picked != null ? picked : color(); }
+
     private CardColor color() {
         if (color == null) {
             CardData card = player instanceof ServerPlayer sp ? BankService.findCard(sp) : null;
@@ -175,12 +180,22 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
         } else if (mode == Mode.ATM && buttonId >= 1 && buttonId <= amounts.length) {
             lastOutcome = BankService.withdrawAtAtm(sp, amounts[buttonId - 1]);
         } else if (mode == Mode.BRANCH && buttonId >= BUTTON_COLOR && buttonId < BUTTON_COLOR + CardColor.values().length) {
-            color = CardColor.byIndex(buttonId - BUTTON_COLOR);
-            lastOutcome = BankService.recolorCard(sp, color)
-                    ? new EconomyService.Outcome(true, "realms_economy.msg.card_recolored", 0, 0)
-                    : null;
+            CardColor c = CardColor.byIndex(buttonId - BUTTON_COLOR);
+            // Farbu zmení banka hneď a zadarmo; prechod medzi bežnou a kreditnou kartou hráč len vyberie a potvrdí tlačidlom.
+            if (BankService.recolorCard(sp, c)) {
+                color = c;
+                picked = null;
+                lastOutcome = new EconomyService.Outcome(true, "realms_economy.msg.card_recolored", 0, 0);
+            } else {
+                picked = c;
+                lastOutcome = null;
+            }
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_CARD) {
-            lastOutcome = BankService.issueCard(sp, color());
+            lastOutcome = BankService.issueCard(sp, shown());
+            if (lastOutcome.ok()) {
+                color = null;
+                picked = null;
+            }
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_TERMINAL) {
             lastOutcome = BankService.issueTerminal(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_ORDER) {
@@ -221,6 +236,14 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
             case AmountRequest.ORDER -> {
                 if (atm) return false;
                 lastOutcome = BankService.orderCash(sp, amount);
+            }
+            case AmountRequest.CREDIT_DRAW -> {
+                if (atm) return false;
+                lastOutcome = BankService.drawCredit(sp, amount);
+            }
+            case AmountRequest.CREDIT_REPAY -> {
+                if (atm) return false;
+                lastOutcome = BankService.repayCredit(sp, amount);
             }
             default -> {
                 return false;
@@ -266,9 +289,20 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
             lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(account.id())));
         }
         EconomyService.Outcome o = lastOutcome;
+        CardColor sel = mode == Mode.BRANCH ? shown() : CardColor.GREEN;
+        var server = sp.level().getServer();
+        var credit = sk.realms.economy.world.FinanceService.state(server).credit;
+        var fc = sk.realms.economy.world.FinanceService.ctx(server);
+        int selTier = BankService.tier(sel);
+        sk.realms.economy.finance.Loan debt = credit.cardLoan(account.id());
+        sk.realms.economy.npc.NpcBank nb = fc.npc().bank(bank.id());
+        int rate = nb == null ? 0 : Math.max(1, credit.rate(nb, account.id()) * sk.realms.economy.finance.CreditBook.CARD_RATE_PCT / 100);
         return new BankSnapshot(containerId, mode.ordinal(), day, account.balance(), cardState, card == null ? "" : card.displayNumber(),
-                atmLeft, rules.atmDailyLimit(), rules.instantLimit(), rules.cardFee(), rules.terminalFee(), inputAmount,
-                mode == Mode.BRANCH ? color().ordinal() : 0, rules.paymentFeeBps(), orders, lines,
+                atmLeft, rules.atmDailyLimit(), rules.instantLimit(), BankService.cardFee(sp, sel), rules.terminalFee(), inputAmount,
+                sel.ordinal(), rules.paymentFeeBps(),
+                credit.cardTier(account.id()), sk.realms.economy.finance.CreditBook.cardLimit(fc, selTier), debt == null ? 0 : debt.left,
+                debt == null ? 0 : debt.owed() > 0 ? debt.owed() : debt.installment(), debt == null ? 0 : debt.nextDue, rate / 10,
+                credit.cardAllowed(account.id(), selTier) == sk.realms.economy.finance.Finance.Refusal.NONE, orders, lines,
                 o == null ? "" : o.messageKey(), o == null ? 0 : o.amount(), o != null && o.ok());
     }
 
