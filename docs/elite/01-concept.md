@@ -175,3 +175,7 @@ Zakladateľ vybral troch favoritov osobnej symboliky a chovaných tvorov: **mot�
 
 ### 12.6 Autorita – spoločná symbolika motýľov a môl (preferovaný návrh)
 Zakladateľa zaujal spoločný koncept dennej a nočnej symbolickej čeľade, najmä význam: motýle – elegancia, tvorba, transformácia; mole – utajenie, mentálny kontakt, manipulácia. Chov fyzických tvorov zostáva požiadavkou. Finálny druh, presné odlišnosti schopností, chovné podmienky a úloha hada zostávajú otvorené; ďalší krok je rozpracovanie konkrétnej hrateľnosti.
+
+
+### 12.7 Autorita/Esencia – konečný život symbolického tvora pri spojení
+**Schválené:** motýľ alebo moľa použitý na vznik magického spojenia je viazaný na toto spojenie počas jeho trvania. Po ukončení spojenia zahynie, nevracia sa do chovu a nie je opakovane použiteľný. Účelom je trvalá potreba udržiavať vlastný fyzický chov. Presné dôvody a typy ukončenia, neúspešný prvý kontakt, úmrtie tvora počas aktívneho spojenia, spotreba pri krátkych úkonoch a rozdiely Autorita/Esencia ešte navrhnúť. Rozdelenie moľa = Autorita, motýľ = Esencia je preferovaný pracovný návrh, nie samostatne potvrdené pravidlo.
