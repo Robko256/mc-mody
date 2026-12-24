@@ -242,3 +242,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Po aktivácii transformácie nie je nutný nepretržitý fyzický dotyk s kotvou.
 - Ak je kotva zničená alebo vyhodená z inventára ovládanej postavy, začne plynúť trojminútová lehota. Po jej uplynutí sa spojenie ukončí.
 - Pravidlá pre návrat kotvy do inventára pred uplynutím lehoty, prípadnú krádež a význam času pri odpojení servera ešte nie sú rozhodnuté.
+
+
+### 12.22 Autorita – komunikačné a riadiace rozhranie
+- Používateľ pozitívne prijal variant C: obojsmerná mentálna komunikácia, zdieľané zmysly a samostatné rozhranie pre zadávanie úloh, sledovanie polohy, emócií a aktiváciu schopností ovládaných NPC.
+- Rozhranie má umožniť riadiť viac spojení bez nutnosti neustále prepínať perspektívu. Mentálna komunikácia nemá obmedzenie vzdialenosťou ani dimenziou.
+- Zdieľaná perspektíva sa má technicky riešiť úsporne, bez povinného súbežného renderovania viacerých svetov alebo núteného načítania všetkých chunkov.
+- Samostatnosť agenta, reakcie na rozkazy a konkrétne metódy presadzovania poslušnosti ostávajú predmetom ďalšieho rozhodnutia; seriál je iba referenciou pre diskusiu, nie záväznou špecifikáciou.
