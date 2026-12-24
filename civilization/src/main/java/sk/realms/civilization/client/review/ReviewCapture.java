@@ -73,6 +73,8 @@ import sk.realms.civilization.core.ZoneUse;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.FamilyService;
+import sk.realms.civilization.core.Budget;
+import sk.realms.civilization.world.MoneyService;
 import sk.realms.civilization.world.WorkService;
 
 /**
@@ -163,6 +165,9 @@ public final class ReviewCapture {
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
         if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
+        // trznice = tržnica a pokladnica do katalógu, peniaze = osada s účtom, obchodom, parcelami a firmou (C6).
+        if (scene.equals("trznice")) catalogScript(b -> b.kind() == Blueprint.Kind.MARKET || b.kind() == Blueprint.Kind.TREASURY);
+        if (scene.equals("peniaze")) moneyScript();
         finish();
     }
 
@@ -896,6 +901,156 @@ public final class ReviewCapture {
             waitTicks(25);
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
+    }
+
+    // ---------------------------------------------------------------- peniaze osady (C6)
+
+    private void moneyScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            for (Material m : Material.values()) sklad(s, m.item(), 20_000);
+        });
+        String[] plans = {"capital_town_hall", "capital_market", "capital_treasury", "capital_bakery", "capital_sawmill", "capital_house", "capital_warehouse", "capital_large_house"};
+        BlockPos[] pins = {new BlockPos(0, -60, -10), new BlockPos(20, -60, 4), new BlockPos(-20, -60, 4), new BlockPos(-22, -60, 32), new BlockPos(20, -60, 32), new BlockPos(0, -60, 30), new BlockPos(-22, -60, -22), new BlockPos(24, -60, -22)};
+        Direction[] sides = {Direction.SOUTH, Direction.WEST, Direction.EAST, Direction.EAST, Direction.WEST, Direction.NORTH, Direction.EAST, Direction.WEST};
+        for (int i = 0; i < plans.length; i++) {
+            order(plans[i], pins[i], sides[i]);
+            rush(plans[i], Integer.MAX_VALUE);
+        }
+        server(srv -> {
+            Settlement s = osada(srv);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.restyle(s, RoadStyle.PAVED);
+            RoadService.devRush(srv.overworld(), s);
+            for (Material m : Material.values()) s.stock().take(new ItemStackTemplate(m.item()), 1_000_000, Stock.Reason.PLAYER, 1);
+            sklad(s, Items.OAK_LOG, 700);
+            sklad(s, Items.COAL, 200);
+            sklad(s, Items.WHEAT, 900);
+            sklad(s, Items.BREAD, 900);
+            for (int i = 0; i < 22; i++) clovek(srv, i % 2 == 0, Look.random(new java.util.Random(i), i % 2 == 0), 20 + i * 2);
+            s.setAutoJobs(true);
+            CivilizationService.rescan(srv.overworld(), s);
+        });
+        work(20, 3000);
+        client("bez hlásení", mc -> mc.gui.getChat().clearMessages(false));
+        command("gamemode creative @a");
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        tab(CivScreen.Tab.MONEY);
+        guiShot("c6_otvorenie", "Radnica, Peniaze: pred otvorením účtu osady");
+        close();
+        server(srv -> {
+            Settlement s = osada(srv);
+            var ledger = sk.realms.economy.world.EconomyService.state(srv).ledger();
+            String mine = sk.realms.economy.world.EconomyService.account(player(srv)).id();
+            ledger.post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, mine, 200_000)), "test", null, 0, 0);
+            var firm = sk.realms.economy.world.CompanyService.found(player(srv), "Lipová píla", sk.realms.economy.core.company.CompanyType.WORKSHOP, sk.realms.economy.core.company.LegalForm.values()[0], 20_000, null);
+            if (!firm.ok()) errors.add("Firma: " + firm);
+            MoneyService.open(srv, s);
+            String problem = MoneyService.move(player(srv), s, 30_000);
+            if (!problem.isEmpty()) errors.add(problem);
+            MoneyService.companies(srv, s).stream().findFirst().ifPresent(c -> stavba(srv, "capital_sawmill").workplace().company = c.id());
+            var b = s.budget();
+            b.deals.put("minecraft:wheat", new Budget.Deal(Budget.Trade.SELL, 300, 0, 0));
+            b.deals.put("minecraft:bread", new Budget.Deal(Budget.Trade.BOTH, 500, 0, 0));
+            b.deals.put("minecraft:iron_ingot", new Budget.Deal(Budget.Trade.BUY, 24, 0, 0));
+            b.sellHomes = true;
+            b.setPay(Job.TRADER, 130);
+            b.setPay(Job.CARPENTER, 120);
+            long day = CivilizationService.day(srv);
+            for (int i = 1; i <= 9; i++) {
+                for (int k = 0; k < 5; k++) WorkService.second(srv.overworld(), s, 3000, srv.overworld().getGameTime() + i * 24_000L + k * 20);
+                CivilizationService.runDay(srv.overworld(), s, day + i);
+            }
+            s.gatherings.clear();
+            int[][] plots = {{-47, 18, -38, 30, 0, 2400}, {-47, 33, -38, 45, 1, 60}, {37, 18, 47, 30, 0, 3000}, {37, 33, 47, 45, 1, 80}};
+            for (int[] p : plots) {
+                var parcel = new sk.realms.civilization.core.Parcel(UUID.randomUUID(), p[0], p[1], p[2], p[3], p[4] == 1, p[5]);
+                String bad = MoneyService.parcelProblem(CivilizationService.state(srv), s, parcel);
+                if (!bad.isEmpty()) errors.add("Parcela " + p[0] + ": " + bad);
+                b.parcels.add(parcel);
+            }
+            b.parcels.get(3).holder = UUID.randomUUID();
+            b.parcels.get(3).holderName = "Lukáš";
+        });
+        bodies();
+        waitTicks(120);
+        client("bez hlásení", mc -> mc.gui.getChat().clearMessages(false));
+        desk("capital_treasury", CivContent.CITY_TREASURY.get(), Place.TREASURY);
+        guiShot("c6_pokladnica", "Pokladnica: zostatok, príjmy a výdavky dňa");
+        tab(CivScreen.Tab.WAGES);
+        guiShot("c6_mzdy", "Mzdy, nájom, jedlo a podpora v percentách");
+        tab(CivScreen.Tab.TRADE);
+        client("chlieb", mc -> ((CivScreen) mc.screen).showDeal(menuDeal(mc, "minecraft:bread")));
+        waitTicks(5);
+        guiShot("c6_obchod", "Obchod s mestom: čo predať, čo dokúpiť a za koľko");
+        tab(CivScreen.Tab.CADASTRE);
+        guiShot("c6_kataster", "Kataster: voľné a obsadené parcely na mape");
+        client("parcela", mc -> ((CivScreen) mc.screen).showParcel(1));
+        waitTicks(5);
+        guiShot("c6_parcela", "Parcela na prenájom");
+        close();
+        desk("capital_town_hall", CivContent.TOWN_HALL.get(), Place.HALL);
+        guiShot("c6_prehlad", "Radnica so záložkou Peniaze");
+        tab(CivScreen.Tab.MONEY);
+        guiShot("c6_radnica_peniaze", "Peniaze v radnici");
+        tab(CivScreen.Tab.CITIZENS);
+        show(null, Blueprint.Kind.MARKET, 5);
+        guiShot("c6_obyvatel", "Obyvateľ: mzda a úspory");
+        tab(CivScreen.Tab.WORK);
+        showWork(Blueprint.Kind.SAWMILL, -1);
+        guiShot("c6_praca", "Práca: pracovisko patriace firme");
+        tab(CivScreen.Tab.EMPLOYER);
+        guiShot("c6_vlastnik", "Komu patrí pracovisko");
+        tab(CivScreen.Tab.CATALOG);
+        show(Focus.CAPITAL, Blueprint.Kind.MARKET, 0);
+        guiShot("c6_katalog", "Katalóg s tržnicou a pokladnicou");
+        close();
+        desk("capital_market", CivContent.MARKET_STALL.get(), Place.WORK);
+        guiShot("c6_trznica", "Tržnica: obchodníci");
+        close();
+        desk("capital_house", CivContent.HOME_BOOK.get(), Place.HOME);
+        guiShot("c6_dom", "Dom a jeho vlastník");
+        close();
+        command("gamemode spectator @a");
+        inside("capital_market", CivContent.MARKET_STALL.get(), "trznica", "Tržnica zvnútra");
+        inside("capital_treasury", CivContent.CITY_TREASURY.get(), "pokladnica", "Pokladnica zvnútra");
+        inside("capital_treasury", CivContent.CADASTRE_BOOK.get(), "kataster", "Kniha katastra");
+        look(new Vec3(5, -53, 16), new Vec3(26, -57, 3));
+        waitTicks(60);
+        shot("svet/trznica", "Tržnica v Hlavnom meste", "world", null, null);
+        look(new Vec3(-5, -52, 17), new Vec3(-26, -55, 3));
+        waitTicks(60);
+        shot("svet/pokladnica", "Pokladnica v Hlavnom meste", "world", null, null);
+        look(new Vec3(2, -22, 60), new Vec3(0, -58, 4));
+        waitTicks(80);
+        shot("svet/trh_mesto", "Osada s tržnicou, pokladnicou a peniazmi", "world", null, null);
+        command("setblock 3 -60 47 " + RealmsCivilization.MODID + ":market_stall[facing=south]");
+        look(new Vec3(1.2, -58.3, 52.6), new Vec3(1.2, -59.1, 48));
+        waitTicks(40);
+        server(srv -> rad(srv, stavba(srv, "capital_market").workplace().staff, -1, 48.5, 1.3));
+        waitTicks(60);
+        shot("svet/obchodnici", "Obchodníci", "world", null, null);
+        String[] ids = {"market_stall", "city_treasury", "cadastre_book"}, names = {"Trhový pult", "Mestská pokladňa", "Kniha katastra"};
+        for (int i = 0; i < ids.length; i++) {
+            int x = 320 + i * 8;
+            command("setblock " + x + " -60 0 " + RealmsCivilization.MODID + ":" + ids[i] + "[facing=south]");
+            look(new Vec3(x + 1.9, -58, 2.9), new Vec3(x + .5, -59.1, .5));
+            waitTicks(25);
+            shot("block/" + ids[i], names[i], "world", ids[i], null);
+        }
+    }
+
+    private static int menuDeal(Minecraft mc, String good) {
+        var deals = ((sk.realms.civilization.menu.CivMenu) mc.player.containerMenu).snapshot().money().deals();
+        for (int i = 0; i < deals.size(); i++) if (deals.get(i).good().equals(good)) return i;
+        return 0;
     }
 
     // ---------------------------------------------------------------- práca a jedlo (C3)

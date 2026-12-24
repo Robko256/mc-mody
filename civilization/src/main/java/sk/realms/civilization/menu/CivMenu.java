@@ -40,7 +40,11 @@ import sk.realms.civilization.core.Recipe;
 import sk.realms.civilization.core.Workplace;
 import sk.realms.civilization.core.Zone;
 import sk.realms.civilization.core.ZoneUse;
+import sk.realms.civilization.world.MoneyService;
 import sk.realms.civilization.world.WorkService;
+import sk.realms.civilization.core.Budget;
+import sk.realms.civilization.core.Parcel;
+import sk.realms.civilization.net.MoneySnapshot;
 import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Focus;
@@ -124,7 +128,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
     public boolean act(ServerPlayer sp, CivAction a) {
         Settlement s = settlement(sp);
         CivAction.Kind[] kinds = CivAction.Kind.values();
-        if (s == null || !s.owner().equals(sp.getUUID()) || !stillValid(sp) || a.kind() < 0 || a.kind() >= kinds.length) return false;
+        if (s == null || !stillValid(sp) || a.kind() < 0 || a.kind() >= kinds.length) return false;
+        if (!s.owner().equals(sp.getUUID()) && !kinds[a.kind()].open()) return false;
         MinecraftServer server = sp.level().getServer();
         CivilizationState state = CivilizationService.state(server);
         long day = CivilizationService.day(server);
@@ -159,6 +164,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             case RAZE -> {
                 Site x = site(state, s, a.target());
                 if (x == null || x.state() == Site.State.RAZING) yield false;
+                String owed = MoneyService.evict(server, s, x);
+                if (!owed.isEmpty()) yield refuse(owed);
                 BuildService.raze(server.overworld(), x);
                 yield true;
             }
@@ -286,6 +293,61 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 String problem = CivilizationService.accept(server.overworld(), s, a.target());
                 yield problem.isEmpty() || refuse(problem);
             }
+            case OPEN_MONEY -> {
+                if (s.budget().open) yield false;
+                MoneyService.open(server, s);
+                yield true;
+            }
+            case DEPOSIT, WITHDRAW -> {
+                if (a.amount() <= 0) yield false;
+                String problem = MoneyService.move(sp, s, kinds[a.kind()] == CivAction.Kind.DEPOSIT ? a.amount() : -(long) a.amount());
+                yield problem.isEmpty() || refuse(problem);
+            }
+            case RATE -> {
+                Budget.Rate r = Budget.Rate.of(a.text());
+                if (r == null) yield false;
+                s.budget().setRate(r, a.amount());
+                yield true;
+            }
+            case JOB_PAY -> {
+                if (a.amount() <= 0 || a.amount() >= Job.values().length || !a.text().matches("\\d{1,3}")) yield false;
+                s.budget().setPay(Job.values()[a.amount()], Integer.parseInt(a.text()));
+                yield true;
+            }
+            case DEAL -> {
+                String[] f = a.text().split(" ");
+                if (f.length != 2 || a.amount() < 0 || a.amount() > MAX_GOAL || !MoneyService.tradable(f[0])) yield false;
+                Budget.Trade t = Budget.Trade.of(f[1]);
+                if (t == null) yield false;
+                Budget.Deal old = s.budget().deal(f[0]);
+                s.budget().deals.put(f[0], new Budget.Deal(t, a.amount(), old.units(), old.money()));
+                yield true;
+            }
+            case HOMES -> {
+                s.budget().sellHomes = !s.budget().sellHomes;
+                yield true;
+            }
+            case PARCEL_ADD -> {
+                int[] n = numbers(a.text());
+                if (n == null) yield false;
+                Parcel p = new Parcel(UUID.randomUUID(), n[1], n[2], n[3], n[4], n[0] == 1, a.amount());
+                String problem = MoneyService.parcelProblem(state, s, p);
+                if (!problem.isEmpty()) yield refuse(problem);
+                s.budget().parcels.add(p);
+                yield true;
+            }
+            case PARCEL_DEL -> s.budget().parcels.removeIf(p -> p.id.equals(a.target()) && p.holder == null) || refuse("realms_civilization.parcel.held");
+            case PARCEL_TAKE -> {
+                String problem = MoneyService.take(sp, s, a.target());
+                yield problem.isEmpty() || refuse(problem);
+            }
+            case PARCEL_LEAVE -> MoneyService.leave(sp, s, a.target());
+            case COMPANY -> {
+                Site x = site(state, s, a.target());
+                if (x == null || !x.working() || !a.text().isEmpty() && MoneyService.company(server, s, a.text()) == null) yield false;
+                x.workplace().company = a.text();
+                yield true;
+            }
         };
         if (ok) CivSavedData.get(server).setDirty();
         broadcastChanges();
@@ -400,6 +462,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             else continue;
             break;
         }
+        long cityWage = MoneyService.cityWage(server);
         List<CivSnapshot.CitizenLine> lines = new ArrayList<>();
         for (Citizen c : citizens) {
             if (lines.size() >= CivSnapshot.MAX_CITIZENS) break;
@@ -409,7 +472,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             lines.add(new CivSnapshot.CitizenLine(c.id(), c.fullName(), c.age(level.getGameTime()), c.female(), c.role().ordinal(), c.job().ordinal(),
                     c.home() == null ? "" : home == null ? "own" : Blueprint.get(home.plan()).kind().key(), home == null ? CivSnapshot.NONE : home.id(),
                     c.hungry(), sleeping, c.site == null ? CivSnapshot.NONE : c.site, c.work() == null ? CivSnapshot.NONE : c.work(), c.chosen(), c.skill(c.job()),
-                    new CivSnapshot.Life(c.partner == null ? CivSnapshot.NONE : c.partner, List.copyOf(c.parents), c.mood, c.health, c.sick, c.schooling, c.why.stream().flatMap(m -> java.util.stream.Stream.of(m.reason().ordinal(), m.value())).toList())));
+                    new CivSnapshot.Life(c.partner == null ? CivSnapshot.NONE : c.partner, List.copyOf(c.parents), c.mood, c.health, c.sick, c.schooling, c.why.stream().flatMap(m -> java.util.stream.Stream.of(m.reason().ordinal(), m.value())).toList(),
+                            c.purse(), s.budget().open && !c.child() && c.job() != Job.NONE ? s.budget().wage(cityWage, c) : 0, c.paid)));
         }
         List<CivSnapshot.StockLine> stock = new ArrayList<>();
         for (Stock.Line l : s.stock().lines()) if (stock.size() < CivSnapshot.MAX_STOCK) stock.add(new CivSnapshot.StockLine(l.item(), l.count()));
@@ -451,6 +515,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         int sick = (int) citizens.stream().filter(c -> c.sick > 0).count(), gloomy = (int) citizens.stream().filter(c -> c.gloom >= 2 && c.role() != Role.FOUNDER).count();
         if (gloomy > 0) problems.add(new CivSnapshot.ProblemLine(Problem.GLOOMY.ordinal(), gloomy));
         if (sick > 0 && own.stream().noneMatch(x -> x.working() && x.kind() == Blueprint.Kind.INFIRMARY)) problems.add(new CivSnapshot.ProblemLine(Problem.SICK.ordinal(), sick));
+        MoneySnapshot money = MoneyService.snapshot(sp, s, own, citizens, cityWage);
+        if (money.unpaid() > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.UNPAID.ordinal(), money.unpaid()));
         if (idle > 0) problems.add(new CivSnapshot.ProblemLine(Problem.IDLE_WORK.ordinal(), idle));
         int leaving = (int) citizens.stream().filter(c -> c.hungryDays() >= 2 && c.role() != Role.FOUNDER).count();
         if (leaving > 0) problems.addFirst(new CivSnapshot.ProblemLine(Problem.LEAVING.ordinal(), leaving));
@@ -473,7 +539,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips);
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money);
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {
@@ -483,7 +549,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             goods.add((int) Math.min(Integer.MAX_VALUE, s.stock().count(new ItemStackTemplate(r.out)) + s.way.getOrDefault(r.out, 0L)));
             goods.add(w.mined.getOrDefault(r, 0));
         }
-        return new CivSnapshot.Craft(w.priority.ordinal(), w.waiting(), w.level, w.digging, goods);
+        return new CivSnapshot.Craft(w.priority.ordinal(), w.waiting(), w.level, w.digging, goods, w.company);
     }
 
     /** Miesto v území osady ako jedno číslo: stĺpec × strana územia + riadok. */

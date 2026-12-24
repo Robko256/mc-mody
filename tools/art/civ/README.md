@@ -39,3 +39,6 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 ## Remeslá a baňa (C5)
 - `plany.py` píla, kováčňa, kamenárstvo, pekáreň a baňa v 6 štýloch, `palac.py` tie isté pre Hlavné mesto. Oheň, láva a kovové bloky sa pri prevode nahradia (`SWAP`).
 - `bloky_c5.py` pílový stôl, vyhňa, kamenársky stôl, pec na chlieb a banská tabuľa, spúšťať po `bloky_c4.py`. Snímky: `REVIEW_SCENE=dielne`, s katalógom `REVIEW_SCENE=remesla`, potom `katalog.py`.
+
+## Tržnica a pokladnica (C6)
+Bloky `bloky_c6.py`, budovy `plany.py` (druhy `market` a `treasury`) a `palac.py`, obchodník v `postavy.py`. Snímky: `REVIEW_SCENE=trznice`, potom `katalog.py`, potom `REVIEW_SCENE=peniaze` a `tools/review/civ_artifact.py`.

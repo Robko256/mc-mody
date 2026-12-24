@@ -558,6 +558,7 @@ public final class CivilizationService {
         List<Citizen> citizens = state.citizensOf(s);
         int per = CivilizationConfig.nutritionPerDay();
         eat(s, citizens, per, day);
+        MoneyService.day(level, s, day);
         WorkService.newDay(state, s, day);
         leave(level, s, citizens);
         People.Day life = FamilyService.day(level, s, day, food(s) >= (long) CivilizationConfig.foodReserveDays() * need(state.citizensOf(s), per), new Random(s.id().getLeastSignificantBits() ^ day * 0x9E3779B97F4A7C15L));
@@ -572,6 +573,7 @@ public final class CivilizationService {
             int room = Math.min(Housing.freeBeds(s, population), CivilizationConfig.maxPopulation() - population);
             for (Citizen c : FamilyService.arrive(level, s, rng, population, room, day)) {
                 came.add(c.fullName());
+                MoneyService.arrived(server, s, c);
                 population++;
             }
         }
@@ -600,6 +602,7 @@ public final class CivilizationService {
             c.setHungryDays(c.hungry() ? c.hungryDays() + 1 : 0);
             if (c.role() == Role.FOUNDER || c.hungryDays() <= CivilizationConfig.hungerDays()) continue;
             discardBody(level, c);
+            MoneyService.gone(level.getServer(), s, c, false);
             state(level.getServer()).removeCitizen(c.id());
             name = c.fullName();
             left++;

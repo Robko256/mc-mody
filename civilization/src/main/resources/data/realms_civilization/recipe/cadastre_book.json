@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:book",
+    "P": "#minecraft:planks",
+    "M": "minecraft:paper"
+  },
+  "pattern": [
+    " B ",
+    "PMP",
+    " P "
+  ],
+  "result": {
+    "id": "realms_civilization:cadastre_book"
+  }
+}

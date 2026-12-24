@@ -60,7 +60,7 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY, MONEY, WAGES, TRADE, CADASTRE, EMPLOYER }
 
     private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19, GOOD_H = 18;
     private static final int[] TAKE = {1, 16, 64};
@@ -81,9 +81,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private @Nullable Recipe recipe;
     private boolean picking;
     private String search = "";
-    private final TerritoryMap map = new TerritoryMap();
+    final TerritoryMap map = new TerritoryMap();
+    private final MoneyPages money = new MoneyPages(this);
     /** Ťahaný pozemok: začiatok a koniec v blokoch. */
-    private int @Nullable [] drag;
+    int @Nullable [] drag;
     /** Čo ovplyvňuje tlačidlá; pri zmene sa ovládanie prestavia. */
     private String shape = "";
 
@@ -98,6 +99,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return s == null ? Place.CHRONICLE : Place.values()[Math.floorMod(s.place(), Place.values().length)];
     }
 
+    List<Tab> tabNames() { return tabList(); }
+
     private List<Tab> tabList() {
         return switch (place()) {
             case BUILDER -> List.of(Tab.SITES, Tab.CATALOG, Tab.ROADS);
@@ -107,10 +110,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case WORK -> {
                 CivSnapshot.SiteLine x = hereLine(menu.snapshot());
                 Blueprint b = x == null ? null : Blueprint.get(x.plan());
-                yield b != null && b.kind().land() ? List.of(Tab.WORK, Tab.LAND) : b != null && b.kind().workshop() ? List.of(Tab.WORK, Tab.GOODS) : List.of(Tab.WORK);
+                yield b != null && b.kind().land() ? List.of(Tab.WORK, Tab.LAND) : b != null && b.kind().workshop() ? List.of(Tab.WORK, Tab.GOODS) : b != null && b.kind() == Blueprint.Kind.MARKET ? List.of(Tab.WORK, Tab.TRADE) : List.of(Tab.WORK);
             }
             case TAVERN -> List.of(Tab.GUESTS, Tab.WORK);
-            default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.WORK, Tab.SITES, Tab.STORE);
+            case TREASURY -> List.of(Tab.MONEY, Tab.WAGES, Tab.TRADE, Tab.CADASTRE);
+            case CADASTRE -> List.of(Tab.CADASTRE);
+            default -> List.of(Tab.OVERVIEW, Tab.CITIZENS, Tab.WORK, Tab.SITES, Tab.STORE, Tab.MONEY);
         };
     }
 
@@ -136,13 +141,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
         int i = tabList().indexOf(t);
         if (i >= 0) selectTab(i);
         else {
-            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS ? Tab.OVERVIEW : Tab.WORK;
+            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS ? Tab.OVERVIEW : t == Tab.WAGES || t == Tab.TRADE || t == Tab.CADASTRE ? Tab.MONEY : Tab.WORK;
             selectTab(tabList().indexOf(parent));
             page(t);
         }
     }
 
-    private void page(@Nullable Tab t) {
+    void page(@Nullable Tab t) {
         sub = t;
         picking = false;
         scroll = 0;
@@ -165,7 +170,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     @Override
     protected Skin skin() {
         return switch (place()) {
-            case HALL -> Skin.CITY;
+            case HALL, CADASTRE -> Skin.CITY;
+            case TREASURY -> Skin.BANK;
             case BUILDER -> Skin.BOARD;
             case STORE, WORK, TAVERN -> Skin.TRADE;
             default -> Skin.BOOK;
@@ -203,7 +209,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         drag = null;
     }
 
-    private void send(CivAction.Kind action, @Nullable UUID target, int amount, String text) {
+    void send(CivAction.Kind action, @Nullable UUID target, int amount, String text) {
         ClientPacketDistributor.sendToServer(CivAction.of(menu.containerId, action, target, amount, text));
     }
 
@@ -230,7 +236,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         return s.works().isEmpty() ? null : s.works().getFirst();
     }
 
-    private static @Nullable Blueprint plan(CivSnapshot s, UUID siteId) {
+    static @Nullable Blueprint plan(CivSnapshot s, UUID siteId) {
         for (CivSnapshot.SiteLine x : s.sites()) if (x.id().equals(siteId)) return Blueprint.get(x.plan());
         return null;
     }
@@ -263,7 +269,29 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot.StockLine g = good(s);
         return s.place() + "|" + s.owner() + s.mode() + s.auto() + s.focus() + s.focusLocked() + "|" + (c == null ? "" : c.id().toString() + c.job() + c.chosen())
                 + "|" + (x == null ? "" : x.id().toString() + x.state() + s.sites().indexOf(x)) + s.sites().size() + "|" + (g == null ? "" : g.item() + ":" + Math.min(64, g.count()))
-                + "|" + workShape(s);
+                + "|" + workShape(s) + "|" + money.shape(s);
+    }
+
+    // Prístup pre stránky peňazí (MoneyPages).
+    UiButton add(int x, int y, int w, int h, Component text, UiButton.Kind kind, Runnable action) { return button(x, y, w, h, text, kind, action); }
+    void refresh() { rebuildWidgets(); }
+    net.minecraft.client.gui.Font font() { return font; }
+    boolean onPage() { return sub != null; }
+    boolean confirm() { return confirm; }
+    void confirm(boolean on) { confirm = on; }
+    int scrolled() { return scroll; }
+    boolean over(int x0, int y0, int x1, int y1) { return mouseX() >= leftPos + x0 && mouseX() < leftPos + x1 && mouseY() >= topPos + y0 && mouseY() < topPos + y1; }
+    /** Pre scenár snímok: vyberie tovar v Obchode alebo parcelu v Katastri. */
+    public void showDeal(int row) { money.show(menu.snapshot(), row, -1); }
+    public void showParcel(int row) { money.show(menu.snapshot(), -1, row); }
+
+    EditBox field(int x, int y, int w, int h, String label, int max, String value, Consumer<String> responder) {
+        EditBox box = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, h, Component.translatable(label)));
+        box.setMaxLength(max);
+        box.setHint(Component.translatable(label).withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+        box.setValue(value);
+        box.setResponder(responder);
+        return box;
     }
 
     private CivSnapshot.@Nullable RoadLine road(CivSnapshot s) {
@@ -431,6 +459,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 if (b.kind() == Blueprint.Kind.WAREHOUSE) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.supply.trips"), UiButton.Kind.PRIMARY, () -> page(Tab.SUPPLY));
                 if (b.kind() == Blueprint.Kind.TAVERN && !tabList().contains(Tab.GUESTS)) button(Ui.RX0, Ui.ACTION_Y, 176, Ui.ACTION_H, Component.translatable("realms_civilization.work.guests"), UiButton.Kind.PRIMARY, () -> page(Tab.GUESTS));
                 if (!own) return;
+                if (!s.money().companies().isEmpty()) button(Ui.RX0 + 100, 110, 76, 14, Component.translatable("realms_civilization.work.owner"), UiButton.Kind.SECONDARY, () -> {
+                    work = w.id();
+                    page(Tab.EMPLOYER);
+                });
                 int seats = b.kind().seats();
                 for (int i = 0; i <= seats; i++) {
                     int n = i;
@@ -540,17 +572,18 @@ public class CivScreen extends FramedScreen<CivMenu> {
                     rebuildWidgets();
                 });
             }
+            case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.init(s, current(), work(s));
             case CATALOG -> {
                 Focus now = viewed(s);
                 if (sub != null) button(Ui.LX0, Ui.ACTION_Y + 3, 176, 15, Component.translatable("realms_civilization.back"), UiButton.Kind.SECONDARY, () -> page(null));
                 for (Focus f : Focus.values()) {
-                    button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP + f.ordinal() / 2 * 15, 87, 14, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + f.ordinal() % 2 * 89, Ui.TOP - 1 + f.ordinal() / 2 * 13, 87, 12, Component.translatable(f.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         viewed = f;
                         rebuildWidgets();
                     }).selected(f == now);
                 }
                 for (Blueprint.Kind k : Blueprint.Kind.values()) {
-                    button(Ui.LX0 + k.ordinal() % 3 * 59, 117 + k.ordinal() / 3 * 14, 57, 13, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
+                    button(Ui.LX0 + k.ordinal() % 3 * 59, 107 + k.ordinal() / 3 * 13, 57, 12, Component.translatable(I18n.exists(k.translationKey() + ".short") ? k.translationKey() + ".short" : k.translationKey()), UiButton.Kind.SECONDARY, () -> {
                         kind = k;
                         rebuildWidgets();
                     }).selected(k == kind);
@@ -597,11 +630,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case STORE -> (s.stock().size() + COLS - 1) / COLS;
             case MOVES -> s.moves().size();
             case EVENTS, MEMORIAL -> events(s).size();
+            case TRADE -> s.money().deals().size();
             default -> 0;
         };
     }
 
-    private int page() { return current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : current() == Tab.EVENTS || current() == Tab.MEMORIAL ? 13 : current() == Tab.CITIZENS ? ROWS - 1 : ROWS; }
+    private int page() { return current() == Tab.TRADE ? MoneyPages.GOODS : current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : current() == Tab.EVENTS || current() == Tab.MEMORIAL ? 13 : current() == Tab.CITIZENS ? ROWS - 1 : ROWS; }
 
     /** Horný okraj zoznamu: nad obyvateľmi je hľadanie. */
     private int listTop() { return Ui.TOP + (current() == Tab.CITIZENS ? 17 : 0); }
@@ -631,6 +665,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             rebuildWidgets();
             return true;
         }
+        if (s != null && money.click(s, current(), event.x(), event.y(), x, y)) return true;
         if (s != null && current() == Tab.ROADS && map.inside(event.x(), event.y())) {
             int bx = map.blockX(event.x()), bz = map.blockZ(event.y());
             road = null;
@@ -714,6 +749,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
             drag = null;
             return true;
         }
+        if (current() == Tab.CADASTRE) {
+            money.drop(s, d);
+            return true;
+        }
         CivSnapshot.WorkLine w = work(s);
         if (w != null && (d[0] != d[2] || d[1] != d[3])) addZone(w.id(), use, d);
         return true;
@@ -741,11 +780,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     // ------------------------------------------------------------------ kreslenie
 
-    private static String tr(String key, Object... args) { return I18n.get(key, args); }
+    static String tr(String key, Object... args) { return I18n.get(key, args); }
 
     private static final int SOFT = Ui.INK_SOFT;
 
-    private void row(GuiGraphicsExtractor g, String label, String value, int x0, int x1, int y, int color) {
+    void row(GuiGraphicsExtractor g, String label, String value, int x0, int x1, int y, int color) {
         String v = Ui.fit(font, value, (x1 - x0) * 2 / 3);
         Ui.textRight(g, font, v, x1, y, color);
         Ui.text(g, font, tr(label), x0, y, x1 - x0 - Ui.width(font, v) - 6, SOFT);
@@ -776,6 +815,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             if (b != null) picture(g, b.focus(), b.kind());
         }
         if (t == Tab.LAND) land(g, s);
+        money.background(g, s, t);
         if (t == Tab.ROADS) roads(g, s);
         if (t == Tab.CATALOG) picture(g, viewed(s), kind);
         if (t == Tab.SITES && site(s) != null) {
@@ -839,6 +879,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case GUESTS -> guests(g, s);
             case FAMILY -> family(g, s);
             case EVENTS, MEMORIAL -> events(g, s);
+            case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.draw(g, s, current(), work(s));
         }
         int n = listSize(s);
         if (n > page() && current() != Tab.STORE) {
@@ -909,9 +950,13 @@ public class CivScreen extends FramedScreen<CivMenu> {
         row(g, "realms_civilization.citizen.state", state(c), x0, x1, y += 14, c.hungry() || c.life().sick() > 0 ? Ui.RED : Ui.INK);
         row(g, "realms_civilization.citizen.mood", c.life().mood() + " %", x0, x1, y += 14, tone(c.life().mood()));
         row(g, "realms_civilization.citizen.health", c.life().health() + " %", x0, x1, y += 14, tone(c.life().health()));
+        if (s.money().open()) {
+            MoneyPages.person(this, g, s, c, y + 14);
+            y += 28;
+        }
         if (c.age() < Citizen.ADULT) {
             row(g, "realms_civilization.citizen.schooling", c.life().schooling() + " %", x0, x1, y += 14, Ui.INK);
-            Ui.wrap(g, font, Component.translatable("realms_civilization.citizen.child_note"), x0, 146, 176, SOFT, 3);
+            Ui.wrap(g, font, Component.translatable("realms_civilization.citizen.child_note"), x0, y + 18, 176, SOFT, 3);
         }
     }
 
@@ -1020,10 +1065,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Blueprint b = plan(s, w.id());
         if (b == null) return;
         Workplace.Status st = Workplace.Status.values()[w.status()];
-        Ui.bold(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, 112, 176, Ui.INK);
+        Ui.bold(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, 112, s.money().companies().isEmpty() ? 176 : 96, Ui.INK);
         Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, 124, 176, st.trouble() ? Ui.RED : Ui.GREEN, 1);
         Ui.label(g, font, Component.translatable("realms_civilization.work.staff", w.staff()), Ui.RX0, 139, 176, SOFT);
         String made = b.kind() == Blueprint.Kind.SCHOOL ? "realms_civilization.work.pupils" : b.kind() == Blueprint.Kind.INFIRMARY ? "realms_civilization.work.patients" : b.kind() == Blueprint.Kind.TAVERN ? "realms_civilization.work.served" : "realms_civilization.work.made";
+        // Tržnica nič nevyrába: jej dnešok (čo sa predalo a kúpilo) je v záložke Obchod.
+        if (b.kind() == Blueprint.Kind.MARKET) return;
         row(g, made, tr("realms_civilization.work.made_value", w.today(), w.yesterday()), Ui.RX0, Ui.RX1, 171, Ui.INK);
         if (b.kind().land()) row(g, "realms_civilization.work.zones", tr("realms_civilization.site.lives", s.zones().stream().filter(z -> z.site().equals(w.id())).count(), 4), Ui.RX0, Ui.RX1, 184, Ui.INK);
         if (b.kind() == Blueprint.Kind.BREWERY) row(g, "realms_civilization.work.vats", w.brewing() == 0 ? "0" : tr("realms_civilization.work.vats_value", w.brewing(), w.ready()), Ui.RX0, Ui.RX1, 184, Ui.INK);
@@ -1121,7 +1168,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     // ------------------------------------------------------------------ pozemky
 
-    private void frame(GuiGraphicsExtractor g, int x0, int z0, int x1, int z1, int fill, int edge) {
+    void frame(GuiGraphicsExtractor g, int x0, int z0, int x1, int z1, int fill, int edge) {
         int ax = map.px(x0), ay = map.py(z0), bx = Math.max(ax + 2, map.px(x1 + 1)), by = Math.max(ay + 2, map.py(z1 + 1));
         g.fill(ax, ay, bx, by, fill);
         g.fill(ax, ay, bx, ay + 1, edge);
@@ -1201,7 +1248,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         }
     }
 
-    private void land(GuiGraphicsExtractor g, CivSnapshot s) {
+    void land(GuiGraphicsExtractor g, CivSnapshot s) {
         map.place(s.center(), s.radius(), Ui.LX0 + 8, Ui.TOP);
         g.fill(Ui.LX0 + 7, Ui.TOP - 1, Ui.LX0 + 9 + TerritoryMap.VIEW, Ui.TOP + 1 + TerritoryMap.VIEW, Ui.CARD_EDGE);
         map.draw(g);
@@ -1410,5 +1457,6 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Ui.title(g, font, Component.translatable(b.kind().translationKey()), Ui.RX0, y, 176, Ui.INK);
         row(g, "realms_civilization.stat.beds", tr("realms_civilization.site.lives", live.size(), b.beds()), Ui.RX0, Ui.RX1, y + 20, Ui.INK);
         row(g, "realms_civilization.stat.focus", tr(b.focus().translationKey()), Ui.RX0, Ui.RX1, y + 34, Ui.INK);
+        if (s.money().open()) row(g, "realms_civilization.home.owner", MoneyPages.owner(s, here.id()), Ui.RX0, Ui.RX1, y + 48, Ui.INK);
     }
 }

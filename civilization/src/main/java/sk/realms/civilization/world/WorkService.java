@@ -116,6 +116,7 @@ public final class WorkService {
                 case SCHOOL -> work.care(Citizen::pupil, Status.TEACHING, Status.NO_PUPILS);
                 case INFIRMARY -> work.care(c -> c.sick > 0, Status.HEALING, Status.NO_PATIENTS);
                 case SAWMILL, SMITHY, MASONRY, BAKERY, MINE -> work.craft();
+                case MARKET -> work.market();
                 case WAREHOUSE -> w.status = w.shipments.isEmpty() ? Status.WAITING : Status.WORKING;
                 default -> { }
             }
@@ -130,7 +131,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.WAREHOUSE);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET);
 
     /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
     private static List<Site> ordered(List<Site> places) {
@@ -422,6 +423,14 @@ public final class WorkService {
             w.status = n == 0 ? idle : busy;
             w.points = 0;
             if (n > 0) for (Citizen c : w.staff) c.worked = c.sick == 0;
+        }
+
+        /** Obchodníci cez deň balia tovar; samotný obchod s mestom je v dennej dávke. */
+        void market() {
+            boolean deals = s.budget().open && s.budget().deals.values().stream().anyMatch(d -> d.trade() != sk.realms.civilization.core.Budget.Trade.NONE);
+            w.status = !s.budget().open ? Status.NO_ACCOUNT : deals ? Status.TRADING : Status.NO_DEALS;
+            w.points = 0;
+            if (deals) for (Citizen c : w.staff) c.worked = c.sick == 0;
         }
 
         // -------------------------------------------------------------- statok
@@ -992,6 +1001,7 @@ public final class WorkService {
         if (w > Zone.MAX || d > Zone.MAX) return "realms_civilization.land.big";
         if (!s.contains(new BlockPos(x0, 0, z0)) || !s.contains(new BlockPos(x1, 0, z1))) return "realms_civilization.land.outside";
         for (Site o : state.sitesOf(s.id())) for (Zone z : o.workplace().zones) if (z.overlaps(x0, z0, x1, z1)) return "realms_civilization.land.overlap";
+        for (var p : s.budget().parcels) if (p.overlaps(x0, z0, x1, z1)) return "realms_civilization.place.parcel";
         return "";
     }
 

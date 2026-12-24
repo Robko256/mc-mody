@@ -77,6 +77,7 @@ public final class CivGameTests {
         TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
         FamilyGameTests.add(TESTS);
         TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
+        MoneyGameTests.add(TESTS);
         WorkGameTests.add(TESTS);
         CraftGameTests.add(TESTS);
     }
@@ -474,7 +475,7 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 126, "Plánov má byť 126, je " + plans.size());
+        helper.assertTrue(plans.size() == 140, "Plánov má byť 140, je " + plans.size());
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);
