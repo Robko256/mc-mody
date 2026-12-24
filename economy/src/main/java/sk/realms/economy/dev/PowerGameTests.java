@@ -45,6 +45,7 @@ import sk.realms.economy.world.PowerService;
 public final class PowerGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
 
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DROPS = TESTS.register("panel_blocks_drop_once", () -> PowerGameTests::drops);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BLOCKS = TESTS.register("power_blocks", () -> PowerGameTests::blocks);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PRESS = TESTS.register("power_press", () -> PowerGameTests::press);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SEAL = TESTS.register("power_seal", () -> PowerGameTests::seal);
@@ -119,6 +120,32 @@ public final class PowerGameTests {
             level.setBlock(last, Blocks.AIR.defaultBlockState(), 3);
             for (int i = 0; i < b.parts(); i++) helper.assertTrue(level.getBlockState(b.pos(o, Direction.SOUTH, i)).isAir(), b + " ostala časť " + i);
             x += 5;
+        }
+        helper.succeed();
+    }
+
+    /** Každý veľký blok sa pri rozbití v survivale vráti najviac raz (stánok s novinami padal osemkrát). */
+    private static void drops(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper, 0);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_AXE));
+        BlockPos o = helper.absolutePos(new BlockPos(6, 30, 6));
+        var area = new net.minecraft.world.phys.AABB(o).inflate(9);
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(block instanceof PanelBlock b)) continue;
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-5, -1, -5), o.offset(5, 6, 5))) level.setBlock(q, (q.getY() < o.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16 | 32);
+            PanelBlock.placeAt(level, b, o, Direction.SOUTH);
+            BlockPos last = b.pos(o, Direction.SOUTH, b.parts() - 1);
+            helper.assertTrue(level.getBlockState(last).is(b), b + " sa nepostavil");
+            p.setPos(o.getX() + 0.5, o.getY(), o.getZ() + 2.5);
+            p.gameMode.destroyBlock(last);
+            int n = 0;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area)) {
+                n += item.getItem().getCount();
+                item.discard();
+            }
+            helper.assertTrue(n <= 1 && (n == 1 || b != PowerContent.NEWS_STAND.get()), b + " zhodil kusov: " + n);
         }
         helper.succeed();
     }

@@ -126,7 +126,7 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
         return below.is(this) && below.getValue(part()) == state.getValue(part()) - cols();
     }
 
-    /** Rozbitie ktorejkoľvek časti odstráni celú tabuľu; ostatné časti zmiznú bez padnutia predmetu. */
+    /** Rozbitie ktorejkoľvek časti odstráni celú tabuľu; ostatné časti zmiznú bez padnutia predmetu (bez KNOWN_SHAPE by sa rozbili navzájom aj s predmetom). */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide()) {
@@ -136,7 +136,7 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
                 BlockPos p = partPos(origin, facing, part, cols());
                 if (p.equals(pos)) continue;
                 if (level.getBlockState(p).is(this)) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
                 }
             }
         }

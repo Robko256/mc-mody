@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "minecraft:default",
+  "function": "realms_economy:panel_blocks_drop_once",
+  "max_ticks": 60,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "minecraft:empty"
+}

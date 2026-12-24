@@ -132,6 +132,11 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
 
     public String networkBank() { return networkBank; }
 
+    /** Prepážka otvorená z podnikateľského zápisníka: všetko okrem hotovosti. */
+    private boolean away;
+
+    public void setAway() { away = true; }
+
     /** Služby banky dostane len jej klient (karta funguje len vo vlastnej sieti banky). */
     private boolean clientHere(ServerPlayer sp) {
         String home = EconomyService.state(sp.level().getServer()).homeBankId(sp.getUUID().toString());
@@ -181,11 +186,12 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_ORDER) {
             lastOutcome = BankService.orderCash(sp, ORDER_AMOUNT);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_COLLECT) {
-            lastOutcome = BankService.collectOrders(sp);
+            lastOutcome = away ? sk.realms.economy.world.HubService.AT_BLOCK : BankService.collectOrders(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_CANCEL) {
             lastOutcome = BankService.cancelLatestOrder(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_LOANS) {
-            access.execute((level, pos) -> FinanceMenu.open(sp, FinanceMenu.Kind.LOANS, level, pos, null, networkBank));
+            if (away) FinanceMenu.openAway(sp, FinanceMenu.Kind.LOANS, networkBank);
+            else access.execute((level, pos) -> FinanceMenu.open(sp, FinanceMenu.Kind.LOANS, level, pos, null, networkBank));
             return true;
         } else {
             return false;

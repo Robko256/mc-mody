@@ -34,9 +34,12 @@ public final class EconomyService {
         return EconomySavedData.get(server).state();
     }
 
-    /** Ekonomický deň = odohraný čas sveta / 24000 (spánok ani /time ho neposúvajú; pri vypnutej hre stojí). */
+    /** Čas ekonomiky v tikoch: odohraný čas sveta a prespané noci ({@link EconomyClock}); /time ho neposúva a pri vypnutej hre stojí. */
+    public static long time(MinecraftServer server) { return EconomyClock.time(server); }
+
+    /** Ekonomický deň = {@link #time} / 24000. */
     public static long day(MinecraftServer server) {
-        return server.overworld().getGameTime() / TICKS_PER_DAY;
+        return time(server) / TICKS_PER_DAY;
     }
 
     public static Account account(ServerPlayer player) {
@@ -76,7 +79,7 @@ public final class EconomyService {
         EconomyState state = state(server);
         Account account = account(player);
         CentralBank.BuybackResult result = state.centralBank().buyback(state.ledger(), state.events(), rule,
-                player.getUUID().toString(), account.id(), stack.getCount(), day(server), server.overworld().getGameTime(),
+                player.getUUID().toString(), account.id(), stack.getCount(), day(server), time(server),
                 EconomyConfig.periodDays(), null);
         if (!result.ok()) return Outcome.fail(result.result().reason());
         stack.shrink(result.accepted());
@@ -91,6 +94,7 @@ public final class EconomyService {
 
     /** Raz za tick: ak sa začal nový ekonomický deň, spracuje dennú (a 7-dňovú) dávku. */
     public static void tick(MinecraftServer server) {
+        EconomyClock.tick(server);
         advance(server, day(server));
         InvestService.payouts(server);
         FinanceWorld.tick(server);

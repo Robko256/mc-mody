@@ -41,7 +41,7 @@ public final class MarketService {
 
     public static CityMarket.Ctx ctx(ServerPlayer p) {
         MinecraftServer s = server(p);
-        CityMarket.Ctx c = state(p).marketCtx(rules(), EconomyService.day(s), s.overworld().getGameTime());
+        CityMarket.Ctx c = state(p).marketCtx(rules(), EconomyService.day(s), EconomyService.time(s));
         PlaceBook.Place place = place(p);
         return place == null ? c : c.at(CommerceService.state(s).places.venue(place));
     }

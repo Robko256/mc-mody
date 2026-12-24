@@ -221,7 +221,7 @@ public final class RealmService {
         if (to == null || to == from || !to.owner().equals(from.owner()) || count <= 0) return "realms_civilization.haul.nowhere";
         if (from.warehouses().isEmpty()) return "realms_civilization.problem.no_warehouse";
         if (hauls(state, from) >= MAX_HAULS) return "realms_civilization.haul.many";
-        long time = server.overworld().getGameTime();
+        long time = CivilizationService.time(server);
         int n = (int) from.stock().take(item, Math.min(count, InstitutionService.load(state, from, to)), Stock.Reason.SENT, CivilizationService.day(server));
         if (n <= 0) return "realms_civilization.haul.empty";
         state.hauls().add(new Haul(UUID.randomUUID(), from.id(), to.id(), item, n, time, time + InstitutionService.travel(server, state, from, to)));
@@ -436,7 +436,7 @@ public final class RealmService {
         CivilizationState state = CivilizationService.state(server);
         String problem = expeditionProblem(state, s);
         if (!problem.isEmpty()) return problem;
-        long day = CivilizationService.day(server), time = level.getGameTime();
+        long day = CivilizationService.day(server), time = CivilizationService.time(server);
         List<Citizen> party = party(state, s);
         takeFood(s, partyFood(), Stock.Reason.EXPEDITION, day);
         s.stock().takeUnits(Material.IRON, PARTY_IRON * Material.UNITS, day);
@@ -457,7 +457,7 @@ public final class RealmService {
     private static final List<Find> FINDS = List.of(new Find(Items.QUARTZ, 10, 24), new Find(Items.NETHERRACK, 8, 16), new Find(Items.GLOWSTONE_DUST, 6, 14), new Find(Items.GOLD_NUGGET, 6, 18),
             new Find(Items.SOUL_SAND, 2, 8), new Find(Items.BLACKSTONE, 8, 16), new Find(Items.NETHER_WART, 0, 4), new Find(Items.MAGMA_CREAM, 0, 1));
 
-    static void second(ServerLevel level, Settlement s) { second(level, s, level.getGameTime()); }
+    static void second(ServerLevel level, Settlement s) { second(level, s, CivilizationService.time(level.getServer())); }
 
     /** Návrat výpravy: nález do skladu, ľudia domov, zranení na lôžko. */
     public static void second(ServerLevel level, Settlement s, long time) {

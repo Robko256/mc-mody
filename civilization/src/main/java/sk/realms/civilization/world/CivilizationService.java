@@ -81,9 +81,12 @@ public final class CivilizationService {
     /** Najviac ľudí v sídle: nastavenie servera a druh sídla. */
     public static int cap(Settlement s) { return Math.min(CivilizationConfig.maxPopulation(), s.outlook().kind.people); }
 
-    /** Herný deň = odohraný čas sveta / 24000 (spánok ani /time ho neposúvajú). */
+    /** Čas osád: spoločné hodiny s Economy (odohraný čas a prespané noci). */
+    public static long time(MinecraftServer server) { return sk.realms.economy.world.EconomyService.time(server); }
+
+    /** Herný deň = {@link #time} / 24000. */
     public static long day(MinecraftServer server) {
-        return server.overworld().getGameTime() / TICKS_PER_DAY;
+        return time(server) / TICKS_PER_DAY;
     }
 
     public static Component displayName(Settlement s) {
@@ -168,7 +171,7 @@ public final class CivilizationService {
         String surname = familySurname != null ? (female ? Names.feminine(familySurname) : familySurname) : Names.surname(rng, female);
         int skin = Look.random(rng, female);
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), surname, female, skin, age,
-                server.overworld().getGameTime(), role);
+                time(server), role);
         c.species = species;
         state(server).addCitizen(c);
         Hooks.citizen(server, c, sk.realms.civilization.api.CitizenEvent.Kind.ARRIVED);
@@ -182,7 +185,7 @@ public final class CivilizationService {
         boolean female = skin % 2 == 1;
         skin = Look.random(rng, female);
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, skin,
-                18 + rng.nextInt(40), server.overworld().getGameTime(), role);
+                18 + rng.nextInt(40), time(server), role);
         state(server).addCitizen(c);
         dirty(server);
         return c;
@@ -611,7 +614,7 @@ public final class CivilizationService {
                 showGoods(level, s);
             }
         }
-        RealmService.arrivals(server, state, level.getGameTime());
+        RealmService.arrivals(server, state, time(server));
         if (newDay) RealmService.day(level, state, day);
     }
 
@@ -704,7 +707,7 @@ public final class CivilizationService {
     public static Guest addGuest(ServerLevel level, Settlement s, Random rng, long day) {
         boolean female = rng.nextBoolean();
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), Names.surname(rng, female), female, Look.random(rng, female),
-                18 + rng.nextInt(35), level.getServer().overworld().getGameTime(), Role.GUEST);
+                18 + rng.nextInt(35), time(level.getServer()), Role.GUEST);
         for (BlockPos b : s.guestBeds) if (s.guests().stream().noneMatch(o -> b.equals(o.citizen().home()))) {
             c.setHome(b);
             break;

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Opravy z prvého herného testu (vetva `claude/project-thread-f2n5vg`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Rozhodnutia a opis: [docs/economy/43](../economy/43-cas-a-zapisnik.md).
+**Zmeny:** spoločné hodiny `EconomyClock` (spánok posúva Economy, Civilization aj Governance, príkaz `/pretoc`), podnikateľský zápisník na klávese B (`HubService`, `HubScreen`), oprava poisteného domu po druhom požiari, veľké bloky padajú raz, skutočné dvere v CB a štyroch stavbách.
+**Testy:** GameTesty Economy 66/66 (4 nové), Civilization 180/180, Governance 87/87, JUnit; snímky `REVIEW_SCENE=zapisnik` a `dvere`. Neoverené: ručné hranie, viac hráčov.
+**Ďalší krok:** ostatné pripomienky z testu rieši vetva `claude/project-thread-u01tmv`.
+
 ## 2026-12-24 – Kontrola Civilization a Governance (vetva `claude/project-thread-b10djl`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Nálezy a odporúčania: [kontrola-civ-gov.md](kontrola-civ-gov.md).
 **Zmeny:** ruda v zemi už neblokuje stavbu, funkčné bloky REALMS prežijú výbuch, klik na obyvateľa otvorí jeho kartu, `TabFill` dopĺňa záložky tvorivého inventára (aj Cisárska pečať), scény `hranie`, `dane`, `miesta`.

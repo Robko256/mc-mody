@@ -74,3 +74,5 @@ Mimo ponuky: **Obchodná hala** (`burza1`, 25 × 33, 71 000 €) ako budova pre 
 - Generátor `tools/art/podniky/`: `main.py <priečinok> [stavby]` postaví prototyp na snímky a skontroluje; do modu zapisuje `plany.py`. Pred exportom vždy vygenerovať všetky stavby do čistého priečinka.
 - **Audit v `main.py`** označí `<<<`: miestnosť dostupná pod 90 %, svetlo najviac 7, prázdny štvorec 6 × 6, dieru v streche, chýbajúci alebo neúplný funkčný blok. Všetkých 29 prešlo.
 - Neoverené: FPS a pamäť na MacBooku, viac hráčov naraz.
+
+**Skutočné dvere (24. 12.):** `tools/art/podniky/dvere.py` nahradí nakreslené krídla v oblúkoch dverami z hry. Spúšťa sa po `plany.py` a pred `mesto.py`.

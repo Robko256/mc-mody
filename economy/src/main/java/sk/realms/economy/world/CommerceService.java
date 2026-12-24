@@ -64,6 +64,13 @@ public final class CommerceService {
     /** Miesto bloku v uloženom stave: {@code dimenzia|x|y|z}. */
     public static String key(Level level, BlockPos p) { return level.dimension().identifier() + "|" + p.getX() + "|" + p.getY() + "|" + p.getZ(); }
 
+    public static BlockPos posOf(String key) { return FinanceWorld.unpack(key); }
+
+    public static @Nullable Level levelAt(MinecraftServer server, String key) { return FinanceWorld.levelOf(server, key); }
+
+    /** Tovar z rúk a založenie prevádzky len pri bloku; ostatné sa dá aj zo zápisníka. */
+    private static final java.util.Set<Integer> AT_BLOCK = java.util.Set.of(CommerceRequest.OPEN_SHOP, CommerceRequest.OPEN_PLACE, CommerceRequest.BUY, CommerceRequest.PUT, CommerceRequest.TAKE);
+
     // ---------------------------------------------------------------- denná dávka
 
     /** Pred trhom a NPC ekonomikou: udalosti, predajne a trhoviská (len odkazy, nič sa nepočíta). */
@@ -224,6 +231,7 @@ public final class CommerceService {
     // ---------------------------------------------------------------- akcie hráča
 
     public static EconomyService.Outcome handle(ServerPlayer p, CommerceMenu menu, CommerceRequest r) {
+        if (menu.away() && AT_BLOCK.contains(r.action())) return HubService.AT_BLOCK;
         MinecraftServer server = p.level().getServer();
         wire(server);
         EconomyService.Outcome out = switch (menu.kind()) {

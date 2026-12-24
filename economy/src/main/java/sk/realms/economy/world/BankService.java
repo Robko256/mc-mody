@@ -44,7 +44,7 @@ public final class BankService {
     }
 
     private static long time(ServerPlayer player) {
-        return server(player).overworld().getGameTime();
+        return EconomyService.time(server(player));
     }
 
     /** Banka, v ktorej má hráč účet (Mestská banka alebo banka hráča). Karty a terminály platia len v jej sieti. */

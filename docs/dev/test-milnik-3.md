@@ -12,7 +12,7 @@ JAR: `realms_economy-0.0.3-dev.jar` → priečinok `mods` (Minecraft 26.1.2 + Ne
 4. **Objednávky:** napíš počet aj cenu za kus a „Objednať kúpu“ alebo „Ponúknuť na predaj“. Peniaze alebo tovar sa odložia. „Moje objednávky“ ukáže zoznam, „Zrušiť“ všetko vráti. Bez druhého hráča sa objednávka nevyplní; po 7 herných dňoch vyprší a vráti sa.
 5. **Druhý hráč (LAN, nepovinné):** jeden ponúkne tovar lacnejšie ako mesto, druhý stlačí „Kúpiť hneď“ a kúpi od hráča. Predávajúci zaplatí poplatok 1 %.
 6. **Mestská nástenka:** je to tabuľa 3×3 bloky, potrebuje voľné miesto 3 široké a 3 vysoké. Vyrob ju z 3× smrekových dosiek (slab), 2× papiera, dosiek, 2× plota a dlažobného kameňa. Karta „Cenník“: ceny všetkých tovarov a zmena za 7 dní; klik na riadok ukáže graf. Karta „Sadzba CB“: sadzba, posledné rozhodnutie a vysvetlenie. Sadzba sa mení raz za 7 herných dní podľa cien.
-7. **Deň:** po 20 minútach hrania sa ceny mesta posunú (obyvatelia spotrebúvajú, dodávatelia dovážajú). Spánok deň neposunie.
+7. **Deň:** po 20 minútach hrania sa ceny mesta posunú (obyvatelia spotrebúvajú, dodávatelia dovážajú). Spánok deň posunie (docs/economy/43).
 8. **Uloženie:** ulož a znovu načítaj svet. Sklad, objednávky, ceny, história, majiteľ a farba stánku musia ostať.
 
 Čo hlásiť: zlé číslo (cena, poplatok, zostatok), text mimo okna alebo skrátený, chybný model, pád hry (pošli `logs/latest.log`).

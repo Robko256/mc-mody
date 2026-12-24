@@ -52,6 +52,7 @@ public final class FinanceGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> REPAIR = TESTS.register("finance_insurance_repair", () -> FinanceGameTests::repair);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> OWN = TESTS.register("finance_insurance_own_damage", () -> FinanceGameTests::ownDamage);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FIRE = TESTS.register("finance_insurance_fire", () -> FinanceGameTests::fire);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FIRE_TWICE = TESTS.register("finance_insurance_fire_twice", () -> FinanceGameTests::fireTwice);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> LOAN = TESTS.register("finance_loan", () -> FinanceGameTests::loan);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> GROUP = TESTS.register("finance_holding", () -> FinanceGameTests::holding);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TRADE = TESTS.register("finance_trade", () -> FinanceGameTests::trade);
@@ -188,6 +189,43 @@ public final class FinanceGameTests {
             List<InsuranceBook.Claim> claims = fin(helper).insurance.claimsOf(policy.id);
             helper.assertTrue(claims.size() == 1 && claims.getFirst().cause == InsuranceBook.LIGHTNING, "Zhorený blok má byť škoda po blesku");
         });
+    }
+
+    private static void burn(ServerLevel level, BlockPos roof) {
+        level.setBlock(roof.above(), Blocks.FIRE.defaultBlockState(), 3);
+        level.setBlock(roof, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    private static int douse(ServerLevel level, BlockPos o) {
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-3, -1, -3), o.offset(7, 8, 7))) {
+            if (!level.getBlockState(q).is(Blocks.FIRE)) continue;
+            level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            n++;
+        }
+        return n;
+    }
+
+    /** Oheň zhasne a rozhorí sa znova skôr, než majiteľ škodu nahlási: opraví sa všetko, čo zhorelo prvý aj druhý raz. */
+    private static void fireTwice(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 10_000);
+        BlockPos o = house(helper, 0);
+        InsuranceBook.Policy policy = insure(helper, p, o);
+        ServerLevel level = helper.getLevel();
+        burn(level, o.offset(1, 3, 1));
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(!fin(helper).insurance.claimsOf(policy.id).isEmpty(), "Prvý oheň má byť škoda");
+            douse(level, o);
+        });
+        helper.runAfterDelay(400, () -> burn(level, o.offset(3, 3, 3)));
+        helper.runAfterDelay(460, () -> helper.succeedWhen(() -> {
+            int burning = douse(level, o);
+            for (InsuranceBook.Claim k : List.copyOf(fin(helper).insurance.claimsOf(policy.id))) {
+                if (k.status == InsuranceBook.NEW) ok(helper, (FinanceMenu) p.containerMenu, p, FinanceRequest.SETTLE, Long.toString(k.id), "", 0, 0, 0);
+            }
+            helper.assertTrue(burning == 0, "Ešte horí");
+            helper.assertTrue(planks(level, o) == 82, "Dom má byť celý, dosiek je " + planks(level, o));
+        }));
     }
 
     private static void loan(GameTestHelper helper) {
