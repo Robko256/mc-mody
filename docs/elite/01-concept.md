@@ -183,3 +183,7 @@ Zakladateľa zaujal spoločný koncept dennej a nočnej symbolickej čeľade, na
 
 ### 12.8 Autorita – katalóg pred limitom a riadenie podriadených
 Zakladateľ chce najskôr vyriešiť, **aké konkrétne schopnosti môže udeľovať**. Zároveň upozornil na praktickú hrateľnosť aktívneho riadenia: ovládanie desiatich osôb naraz by bolo chaotické, dve sú ešte zvládnuteľné, tri už priveľa. Toto je preferencia použiteľnosti, nie zatiaľ potvrdený tvrdý magický limit. Rozlišovať počet aktívnych magických väzieb, počet autonómnych držiteľov vykonávajúcich úlohy a počet osôb v manuálnom aktívnom riadení/pozorovaní. Otázku kapacity väzieb odložiť až po návrhu katalógu a ovládania. Nezamieňať autonómnu organizáciu za neustály mikromanažment.
+
+
+### 12.9 Autorita – korekcia udeľovania moci: transformované identity, nie kariérne bonusy
+Zakladateľ spresnil, že cieľom nie sú prevažne pasívne bonusy charizmy, inteligencie, vyjednávania či iných profesijných zručností. Inšpiráciou je dramatická premena jednotlivca na nadprirodzeného agenta s konkrétnou mocou a možnosťou ovládať ho, vrátane NPC politických predstaviteľov. Emócie majú byť funkčným základom kontaktu, motivácie a ovládania, nie bezúčelnou numerickou mechanikou. Predložený zoznam 47 samostatných schopností nie je schválený katalóg. Ďalší návrh má odlíšiť ovládanie civilnej identity NPC, transformovaný stav a udeliteľné tematické balíky schopností. Presná miera voľby zakladateľa, väzba na emócie, trvanie, odmietnutie, autonómia a manuálne prevzatie kontroly sú otvorené.
