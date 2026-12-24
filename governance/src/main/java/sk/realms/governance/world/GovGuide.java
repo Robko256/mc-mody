@@ -18,7 +18,9 @@ public final class GovGuide {
                 Guide.tip("tax"),
                 Guide.tip("budget"),
                 Guide.tip("vote"),
-                Guide.tip("world"))));
+                Guide.tip("world"))).after(p -> mine(s -> true).test(p) || sk.realms.economy.world.EconomyService.account(p).balance() >= 1000));
+        sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_governance.hub",
+                p -> { var realm = GovService.realm(p.level().getServer()); return realm.ofHead(p.getUUID()) != null || realm.states.stream().anyMatch(s -> s.founder.equals(p.getUUID())); }, GovService::openSeal));
     }
 
     private static Predicate<ServerPlayer> mine(Predicate<State> test) {

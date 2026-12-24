@@ -1535,5 +1535,12 @@
   "realms_civilization.guide.money": "Settlement money",
   "realms_civilization.guide.money.text": "With a City treasury the settlement pays wages and collects rent in euros. A Market counter sells the surplus. The Settlement chronicle shows everything from anywhere.",
   "realms_civilization.state.waiting": "waiting for materials",
-  "realms_civilization.found.starter": "The settlers brought supplies: 96 wood, 96 stone and 32 bread. They are in the settlement store."
+  "realms_civilization.found.starter": "The settlers brought supplies: 96 wood, 96 stone and 32 bread. They are in the settlement store.",
+  "realms_civilization.guide.house.where": "In the town hall, Plans tab, take the small house plan and place it.",
+  "realms_civilization.guide.food.where": "Build a farm or a kitchen. Take the plan in the town hall.",
+  "realms_civilization.guide.people.where": "Build more houses and keep food in the store.",
+  "realms_civilization.hub": "My settlement",
+  "realms_civilization.hub.short": "people, buildings, store",
+  "realms_civilization.hub.text": "Run your settlement from anywhere: people, work, buildings, store, money and laws. Building and carrying materials happens on site.",
+  "realms_civilization.hub.locked": "You have no settlement yet. Found one by placing a Town Hall."
 }

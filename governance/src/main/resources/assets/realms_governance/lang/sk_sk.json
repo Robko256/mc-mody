@@ -1435,5 +1435,10 @@
   "realms_governance.guide.vote": "Voľby a rada",
   "realms_governance.guide.vote.text": "Ľudia hlasujú podľa nálady a povahy. Pred hlasovaním vidíš odhad a hlavný dôvod za aj proti. Štátna pečať otvorí správu štátu odkiaľkoľvek.",
   "realms_governance.guide.world": "Svet okolo",
-  "realms_governance.guide.world.text": "Na Glóbuse a Mapovom stole vidíš susedné štáty, zmluvy a spory. Vojna je drahá, obchodná zmluva zarába."
+  "realms_governance.guide.world.text": "Na Glóbuse a Mapovom stole vidíš susedné štáty, zmluvy a spory. Vojna je drahá, obchodná zmluva zarába.",
+  "realms_governance.guide.lock": "Otvorí sa, keď máš na účte 1 000 €. Toľko stojí založenie štátu.",
+  "realms_governance.hub": "Môj štát",
+  "realms_governance.hub.short": "ústava, dane, voľby",
+  "realms_governance.hub.text": "Správa tvojho štátu odkiaľkoľvek: ústava, dane, rozpočet, voľby, súd a svet okolo.",
+  "realms_governance.hub.locked": "Štát ešte nemáš. Založíš ho položením Štátneho stola."
 }

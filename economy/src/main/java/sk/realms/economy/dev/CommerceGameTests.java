@@ -41,6 +41,8 @@ import sk.realms.economy.world.CommerceSavedData;
 import sk.realms.economy.world.CommerceService;
 import sk.realms.economy.world.EconomyClock;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.guide.Guide;
+import sk.realms.economy.world.GuideTrack;
 import sk.realms.economy.world.HubService;
 import sk.realms.economy.world.MarketService;
 
@@ -52,6 +54,7 @@ public final class CommerceGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACE = TESTS.register("commerce_marketplace", () -> CommerceGameTests::marketplace);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FORWARD = TESTS.register("commerce_forward", () -> CommerceGameTests::forward);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DEAL = TESTS.register("commerce_deal", () -> CommerceGameTests::deal);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PATH = TESTS.register("guide_path", () -> CommerceGameTests::path);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> HUB = TESTS.register("hub_away", () -> CommerceGameTests::hub);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CLOCK = TESTS.register("clock_sleep", () -> CommerceGameTests::clock);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BLOCKS = TESTS.register("commerce_blocks", () -> CommerceGameTests::blocks);
@@ -134,6 +137,41 @@ public final class CommerceGameTests {
         helper.assertTrue(MarketService.countInInventory(p, Items.BREAD) == 16, "Späť príde zvyšných 11 kusov");
         ShopBook.Shop s = state(helper).shops.shops.get(co.id());
         helper.assertTrue(s.line(BREAD) != null && s.line(BREAD).stock == 0, "Pult je prázdny");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Ďalší krok: nový hráč má pred sebou prvé peniaze, firma je zamknutá; cesty sa odomykajú a krok vie otvoriť svoje okno. */
+    private static void path(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 0);
+        GuideTrack.Now n = GuideTrack.now(p);
+        helper.assertTrue(n != null && n.chapter().key().equals("realms_economy.guide.start") && n.step().key().equals("money"), "Nový hráč má začať prvými peniazmi");
+        Guide.Chapter firm = Guide.chapter("realms_economy.guide.firm"), big = Guide.chapter("realms_economy.guide.big");
+        helper.assertTrue(!Guide.unlocked(firm, p) && !Guide.unlocked(big, p), "Firma a veľké podniky sú na začiatku zamknuté");
+        GuideTrack.choose(p, firm.key());
+        helper.assertTrue(GuideTrack.chosen(p).isEmpty(), "Zamknutá cesta sa sledovať nedá");
+        var view = HubService.view(p);
+        helper.assertTrue(view.paths.size() >= 4 && view.paths.get(1).locked() && view.tracked.equals("realms_economy.guide.start"), "Zápisník ukazuje cesty a zámky");
+        eco(helper).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 50_000)), "test", null, EconomyService.day(server(helper)), 0);
+        n = GuideTrack.now(p);
+        helper.assertTrue(n.step().key().equals("card") && n.step().open() != null && Guide.unlocked(firm, p), "Po prvých peniazoch ide karta a odomkne sa firma");
+        GuideTrack.choose(p, firm.key());
+        n = GuideTrack.now(p);
+        helper.assertTrue(n.chapter() == firm && n.step().key().equals("found"), "Zvolená cesta má prednosť");
+        GuideTrack.act(p, firm.key());
+        helper.assertTrue(p.containerMenu instanceof sk.realms.economy.menu.CompanyMenu, "Krok Založ firmu otvorí register");
+        p.closeContainer();
+        Company co = found(helper, p, "Cesta", CompanyType.BAKERY);
+        n = GuideTrack.now(p);
+        helper.assertTrue(n.step().key().equals("shop") && n.done() == 1 && n.all() == 4, "Po založení je na rade predajňa");
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        CommerceMenu near = open(helper, p, CommerceMenu.Kind.SHOP);
+        ok(helper, near, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        p.closeContainer();
+        n = GuideTrack.now(p);
+        helper.assertTrue(n.step().key().equals("goods") && helper.absolutePos(AT).equals(GuideTrack.place(n.step(), p)), "Tovar: hra ukáže pult predajne");
+        GuideTrack.hide(p, true);
+        helper.assertTrue(GuideTrack.hidden(p) && !HubService.view(p).hud, "Pás sa dá vypnúť");
         ledger(helper);
         helper.succeed();
     }

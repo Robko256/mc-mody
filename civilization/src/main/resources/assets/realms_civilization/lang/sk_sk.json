@@ -1535,5 +1535,12 @@
   "realms_civilization.guide.money": "Peniaze osady",
   "realms_civilization.guide.money.text": "S Mestskou pokladňou platí osada mzdy a vyberá nájom v eurách. Trhový pult predáva prebytky. Kronika osady ti ukáže všetko odkiaľkoľvek.",
   "realms_civilization.state.waiting": "čaká na materiál",
-  "realms_civilization.found.starter": "Osadníci priviezli zásoby: 96 dreva, 96 kameňa a 32 chlebov. Sú v sklade osady."
+  "realms_civilization.found.starter": "Osadníci priviezli zásoby: 96 dreva, 96 kameňa a 32 chlebov. Sú v sklade osady.",
+  "realms_civilization.guide.house.where": "V radnici v záložke Plány vezmi plán malého domu a polož ho.",
+  "realms_civilization.guide.food.where": "Postav statok alebo kuchyňu. Plán vezmeš v radnici.",
+  "realms_civilization.guide.people.where": "Postav ďalšie domy a drž v sklade jedlo.",
+  "realms_civilization.hub": "Moja osada",
+  "realms_civilization.hub.short": "ľudia, stavby, sklad",
+  "realms_civilization.hub.text": "Správa tvojej osady odkiaľkoľvek: ľudia, práca, stavby, sklad, peniaze a zákony. Stavať a nosiť suroviny treba na mieste.",
+  "realms_civilization.hub.locked": "Osadu ešte nemáš. Založíš ju položením Radnice."
 }

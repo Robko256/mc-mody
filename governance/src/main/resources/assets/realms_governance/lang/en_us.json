@@ -1435,5 +1435,10 @@
   "realms_governance.guide.vote": "Elections and council",
   "realms_governance.guide.vote.text": "People vote by mood and character. Before a vote you see an estimate and the main reason for and against. The State seal opens state affairs from anywhere.",
   "realms_governance.guide.world": "The world around",
-  "realms_governance.guide.world.text": "The Globe and the Map table show neighbouring states, treaties and disputes. War is expensive; a trade treaty earns."
+  "realms_governance.guide.world.text": "The Globe and the Map table show neighbouring states, treaties and disputes. War is expensive; a trade treaty earns.",
+  "realms_governance.guide.lock": "Opens once you have 1,000 € in your account. That is what founding a state costs.",
+  "realms_governance.hub": "My state",
+  "realms_governance.hub.short": "charter, taxes, elections",
+  "realms_governance.hub.text": "Run your state from anywhere: charter, taxes, budget, elections, court and the world around.",
+  "realms_governance.hub.locked": "You have no state yet. Found one by placing a State Desk."
 }

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Ďalší krok a hlavné menu (vetva `claude/project-thread-wgexvm`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Opis a predpoklady: [docs/economy/46](../economy/46-dalsi-krok-a-hlavne-menu.md). Živé budovy (docs/economy/45) sú v main cez PR 54.
+**Zmeny:** lístok s ďalším krokom na obrazovke, smer a značka vo svete, oslava splnenia, zápisník ako hlavné menu so stranou „Čo ďalej“ a oknami osady a štátu, postupné odomykanie ciest, scéna `REVIEW_SCENE=cesta`.
+**Testy:** JUnit, GameTesty Economy 70/70 (nový `guide_path`), Civilization a Governance pozri CI; 6 snímok z hry. Neoverené: ručné hranie, lístok s Civilization a Governance naraz na obrázku (scéna beží len s Economy), viac hráčov, Mac.
+**Ďalší krok:** ľudské slová a menej okien v Civilization a Governance, ukážky v 3D, stavby osady s funkčným nábytkom.
+
 ## 2026-12-24 – Živé budovy (vetva `claude/project-thread-wgexvm`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Opis a predpoklady: [docs/economy/45](../economy/45-zive-budovy.md).
 **Zmeny:** funkčný nábytok vo všetkých 29 stavbách podnikov (sedenie, sklad, sejf, schránky, stoly, zvonček, lampy), otváracie hodiny, zamestnanci a návštevníci, správa budovy (prístup, PIN dverí, alarm, záznam), blok PIN zámok, PIN trezora centrálnej banky, scéna `REVIEW_SCENE=zive`.

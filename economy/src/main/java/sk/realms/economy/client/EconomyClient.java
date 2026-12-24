@@ -50,6 +50,9 @@ public final class EconomyClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, event -> HubScreen.tick(net.minecraft.client.Minecraft.getInstance()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, VenueOutline::extract);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, GuideHudLayer::extract);
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class,
+                event -> event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.economy.RealmsEconomy.MODID, "guide_step"), GuideHudLayer::render));
         sk.realms.economy.client.review.ReviewCapture.initIfEnabled();
     }
 }

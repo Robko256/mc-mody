@@ -15,20 +15,26 @@ import sk.realms.economy.net.CompanySnapshot;
 import sk.realms.economy.net.HubRequest;
 import sk.realms.economy.net.HubSnapshot.Firm;
 import sk.realms.economy.net.HubSnapshot.Link;
+import sk.realms.economy.net.HubSnapshot.Path;
 import sk.realms.economy.net.HubSnapshot.Service;
 import sk.realms.economy.net.HubSnapshot.View;
 import sk.realms.economy.world.HubService.Target;
 
-/** Podnikateľský zápisník: Moje firmy a Peniaze. Otvára sa klávesom (predvolene B) kdekoľvek vo svete. */
+/**
+ * Hlavné menu REALMS (zápisník): Cesta (čo robiť ďalej), Moje firmy, Peniaze a okná ďalších modov (osada, štát).
+ * Otvára sa klávesom (predvolene B) kdekoľvek vo svete.
+ */
 public class HubScreen extends LedgerScreen<HubMenu> {
     public static final KeyMapping KEY = new KeyMapping("key.realms_economy.hub", GLFW.GLFW_KEY_B, KeyMapping.Category.INVENTORY);
-    public static final int TAB_FIRMS = 0, TAB_MONEY = 1;
+    public static final int TAB_PATH = 0, TAB_FIRMS = 1, TAB_MONEY = 2, TAB_WORLD = 3;
     private static final int ROWS = 6;
     /** Firma, ktorej karta sa má otvoriť hneď, ako príde register. */
     private static String openFirm = "";
     private int firm;
     private int service;
     private int page;
+    private int path = -1;
+    private int extra;
 
     public HubScreen(HubMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "hub"); }
 
@@ -54,13 +60,24 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         ClientPacketDistributor.sendToServer(new HubRequest(t.ordinal(), id));
     }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.firms"), tr("tab.money")); }
+    @Override
+    protected List<Component> tabs() {
+        View v = menu.view();
+        return v == null || v.extras.isEmpty() ? List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money")) : List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.world"));
+    }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return menu.view().balance; }
     @Override protected Status message() { return null; }
 
     public void pickFirm(int i) { pick(() -> firm = i); }
     public void pickService(int i) { pick(() -> service = i); }
+    public void pickPath(int i) { pick(() -> path = i); }
+
+    /** Vybraná cesta; bez voľby tá, ktorej krok je práve na obrazovke. */
+    private Path path(View v) {
+        if (path < 0) for (int i = 0; i < v.paths.size(); i++) if (v.paths.get(i).key().equals(v.tracked)) path = i;
+        return at(v.paths, Math.max(0, path));
+    }
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
@@ -76,8 +93,21 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     @Override
     protected void widgets(int tab) {
         View v = menu.view();
-        if (tab == TAB_MONEY) {
-            Service s = at(v.services, service);
+        if (tab == TAB_PATH) {
+            Path p = path(v);
+            if (p == null) return;
+            boolean mine = p.key().equals(v.tracked);
+            int half = (PW - 4) / 2;
+            if (!p.locked() && !p.step().isEmpty() && !mine) button(RX0, 178, half, 16, tr("path.track"), UiButton.Kind.SECONDARY, () -> send(Target.PATH_TRACK, p.key()));
+            button(mine || p.locked() || p.step().isEmpty() ? RX0 : RX0 + half + 4, 178, mine || p.locked() || p.step().isEmpty() ? PW : half, 16, tr("path.steps"), UiButton.Kind.SECONDARY, () -> {
+                GuideScreen.openAt = p.key();
+                send(Target.PATH_STEPS, p.key());
+            });
+            if (p.open()) main = primary(PW, tr("path.do"), () -> send(Target.PATH_DO, p.key()));
+            return;
+        }
+        if (tab == TAB_MONEY || tab == TAB_WORLD) {
+            Service s = tab == TAB_MONEY ? at(v.services, service) : at(v.extras, extra);
             if (s == null) return;
             main = primary(PW, tr("open"), () -> send(target(s.target()), s.id()));
             main.active = s.open();
@@ -98,8 +128,12 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     @Override
     protected void drawLoaded(GuiGraphicsExtractor g, int tab) {
         View v = menu.view();
-        if (tab == TAB_MONEY) {
-            money(g, v);
+        if (tab == TAB_PATH) {
+            paths(g, v);
+            return;
+        }
+        if (tab == TAB_MONEY || tab == TAB_WORLD) {
+            services(g, tab == TAB_MONEY ? v.services : v.extras, tab == TAB_MONEY ? service : extra, tab == TAB_MONEY);
             return;
         }
         if (v.firms.isEmpty()) {
@@ -118,18 +152,52 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         big(g, money(f.balance()), tr("on_account"), 57, tone(f.balance()));
     }
 
-    private void money(GuiGraphicsExtractor g, View v) {
-        for (int i = 0; i < v.services.size(); i++) {
+    /** Cesta: vľavo cesty s postupom, vpravo krok, ktorý je na rade. */
+    private void paths(GuiGraphicsExtractor g, View v) {
+        Path on = path(v);
+        for (int i = 0; i < v.paths.size() && i < 6; i++) {
             int n = i;
-            Service s = v.services.get(i);
-            String key = "go." + target(s.target()).key();
-            two(g, Ui.TOP + i * 25, tr(key).getString(), s.note().isEmpty() ? tr(key + ".short").getString() : s.note(), "", "", Ui.INK, Ui.INK_SOFT, n == service, () -> pickService(n));
+            Path p = v.paths.get(i);
+            String sub = p.locked() ? tr("path.locked").getString() : p.step().isEmpty() ? tr("path.done").getString() : Component.translatable(p.key() + "." + p.step()).getString();
+            String mark = p.key().equals(v.tracked) ? tr("path.mine").getString() : "";
+            two(g, Ui.TOP + i * 25, Component.translatable(p.key()).getString(), sub, p.locked() ? "" : p.done() + " / " + p.all(), mark, p.done() == p.all() ? Ui.GREEN : Ui.INK_SOFT, Ui.STAMP, p == on, () -> pickPath(n));
         }
-        Service s = at(v.services, service);
+        if (on == null) return;
+        check(g, LX0, 208, PW, tr("path.hud"), v.hud, () -> send(Target.PATH_HUD, ""));
+        if (on.locked()) {
+            label(g, tr("path.locked"), RX0, Ui.RTOP);
+            Ui.title(g, font, Component.translatable(on.key()), RX0, 33, PW, Ui.INK);
+            Ui.wrap(g, font, Component.translatable(on.key() + ".lock"), RX0, 57, PW, Ui.INK, 8);
+            return;
+        }
+        if (on.step().isEmpty()) {
+            label(g, tr("path.done"), RX0, Ui.RTOP);
+            Ui.title(g, font, Component.translatable(on.key()), RX0, 33, PW, Ui.GREEN);
+            Ui.wrap(g, font, tr("path.done.text"), RX0, 57, PW, Ui.INK, 8);
+            return;
+        }
+        String key = on.key() + "." + on.step();
+        label(g, tr(on.key().equals(v.tracked) ? "path.now" : "path.next"), RX0, Ui.RTOP);
+        Ui.title(g, font, Component.translatable(key), RX0, 33, PW, Ui.INK);
+        int y = 54 + Ui.wrap(g, font, Component.translatable(key + ".text"), RX0, 54, PW, Ui.INK, 9) + 5;
+        Ui.rule(g, RX0, RX1, y);
+        Ui.wrap(g, font, tr(on.open() ? "path.here" : "path.there"), RX0, y + 5, PW, Ui.STAMP, 3);
+    }
+
+    /** Zoznam okien: služby Economy (kľúče {@code go.<cieľ>}) alebo okná ďalších modov (celý kľúč v {@code id}). */
+    private void services(GuiGraphicsExtractor g, List<Service> all, int on, boolean own) {
+        for (int i = 0; i < all.size(); i++) {
+            int n = i;
+            Service s = all.get(i);
+            String key = own ? "realms_economy.hub.go." + target(s.target()).key() : s.id();
+            two(g, Ui.TOP + i * 25, Component.translatable(key).getString(), s.note().isEmpty() ? Component.translatable(key + ".short").getString() : s.note(), "", "", Ui.INK, Ui.INK_SOFT, n == on,
+                    () -> pick(() -> { if (own) service = n; else extra = n; }));
+        }
+        Service s = at(all, on);
         if (s == null) return;
-        String key = "go." + target(s.target()).key();
-        Ui.title(g, font, tr(key), RX0, 33, PW, Ui.INK);
-        int height = Ui.wrap(g, font, tr(key + ".text"), RX0, 57, PW, Ui.INK, 8);
-        if (!s.open()) Ui.wrap(g, font, tr(key + ".locked"), RX0, 63 + height, PW, Ui.RED, 4);
+        String key = own ? "realms_economy.hub.go." + target(s.target()).key() : s.id();
+        Ui.title(g, font, Component.translatable(key), RX0, 33, PW, Ui.INK);
+        int height = Ui.wrap(g, font, Component.translatable(key + ".text"), RX0, 57, PW, Ui.INK, 8);
+        if (!s.open()) Ui.wrap(g, font, Component.translatable(key + ".locked"), RX0, 63 + height, PW, Ui.RED, 4);
     }
 }

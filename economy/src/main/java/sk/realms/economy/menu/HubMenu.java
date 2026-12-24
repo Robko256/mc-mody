@@ -23,6 +23,12 @@ public class HubMenu extends AbstractContainerMenu {
         PacketDistributor.sendToPlayer(sp, new HubSnapshot(menu.containerId, HubService.view(sp)));
     }
 
+    /** Pošle čerstvý prehľad do otvoreného zápisníka; ak nie je otvorený, otvorí ho. */
+    public static void refresh(ServerPlayer sp) {
+        if (sp.containerMenu instanceof HubMenu menu && sp.connection != null && sp.connection.hasChannel(HubSnapshot.TYPE)) PacketDistributor.sendToPlayer(sp, new HubSnapshot(menu.containerId, HubService.view(sp)));
+        else open(sp);
+    }
+
     public HubSnapshot.View view() { return view; }
     public void setView(HubSnapshot.View view) { this.view = view; }
 
