@@ -345,3 +345,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Stvorenie jednej bytosti vyžaduje jedného motýľa z fyzického chovu zakladateľa.
 - Nie je stanovený pevný herný limit počtu existujúcich bytostí; implementácia musí obsahovať ochrany výkonu servera a efektívnu správu aktívnych i neaktívnych NPC.
 - Používateľ pri otázke zániku uviedol, že chce zničiť formu a motýľa, nie samotné NPC. Treba rozlíšiť pôvodné NPC ovládané Autoritou od úplne nového organizmu vytvoreného Esenciou. Dôsledok pre novo vytvorených humanoidov zatiaľ nie je potvrdený; dovtedy sa nemení pravidlo životnej kotvy.
+
+
+### 12.39 Esencia – zánik bytosti a oslobodenie motýľa (schválené)
+- Pri ukončení existencie Esenciou stvorená bytosť zaniká celá; nejde o navrátenie existujúceho NPC do pôvodnej podoby.
+- Motýľ prepojený s bytosťou nezahynie. Po zániku bytosti sa uvoľní a odlieta ako slobodný motýľ do herného sveta.
+- Toto je výslovná odlišnosť od Autority, kde pri ukončení spojenia mora zahynie a pôvodné NPC prežije.
+- Možnosť opätovného odchytenia a použitia oslobodeného motýľa nie je rozhodnutá. Toto pravidlo spresňuje predchádzajúce všeobecné úvahy o hmyze pri skončení spojenia.
