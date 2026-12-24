@@ -400,3 +400,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ má fyzickú luxusnú rezidenciu v Overworlde kompatibilnú s civilnou identitou finančného magnáta a tajný vstup do vlastnej súkromnej dimenzie.
 - Súkromný priestor má byť skutočným centrom jeho magickej moci; navrhované funkčné priestory zahŕňajú vivárium, centrum mentálnej siete, trezor životných kotiev, priestory Esencie, súkromnú komnatu na kontakt so Supreme, obytné krídlo, záhrady a potenciálnu sieň Elity.
 - Rozmiestnenie miestností, prístup hostí a členov Elity, fyzické hranice dimenzie a spôsob získania sídla sa ešte určia. Supreme ostáva tajomstvom zakladateľa. Návrh miestností sa nepovažuje za potvrdený detail každej z nich.
+
+
+### 12.48 Sídlo – prístup, počiatočné vybavenie a bezpečnosť (schválené 1C, 2B, 3C, 4A)
+- Zakladateľ môže do súkromnej dimenzie vstúpiť z tajného vstupu v rezidencii, otvoriť vstup kdekoľvek vo svete a vytvárať trvalé vstupy na vybraných miestach.
+- Od začiatku má pripravenú súkromnú dimenziu s palácom a potrebnými funkčnými miestnosťami; výstavba počiatočného sídla nie je podmienkou použitia schopností.
+- Každému členovi Elity individuálne určuje prístupové zóny a oprávnenia, ktoré môže kedykoľvek zmeniť.
+- Nikto nemôže preniknúť do dimenzie bez zakladateľovho súhlasu; Supreme je jedinou výnimkou. Prítomnosť Supreme ostáva utajená. Oprávnenia musia byť vynútené na serveri, nie iba skrytím portálu.
