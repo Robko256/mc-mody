@@ -44,29 +44,38 @@ import sk.realms.economy.core.company.LegalForm;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.governance.RealmsGovernance;
-import sk.realms.governance.client.UnrestScreen;
+import sk.realms.governance.client.AtlasScreen;
 import sk.realms.governance.client.FinanceScreen;
 import sk.realms.governance.client.GovScreen;
 import sk.realms.governance.client.PoliticsScreen;
 import sk.realms.governance.client.ShadowScreen;
-import sk.realms.governance.client.WorldScreen;
 import sk.realms.governance.client.StateScreen;
+import sk.realms.governance.client.UnrestScreen;
+import sk.realms.governance.client.WorldScreen;
+import sk.realms.governance.core.Atlas;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Citizen;
+import sk.realms.governance.core.Corps;
 import sk.realms.governance.core.Crisis;
 import sk.realms.governance.core.Deal;
 import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Holder;
+import sk.realms.governance.core.House;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
 import sk.realms.governance.core.Power;
+import sk.realms.governance.core.Realm;
 import sk.realms.governance.core.Regime;
-import sk.realms.governance.core.House;
+import sk.realms.governance.core.Sector;
 import sk.realms.governance.core.State;
 import sk.realms.governance.core.Tax;
+import sk.realms.governance.core.Terrain;
+import sk.realms.governance.core.War;
+import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovService;
+import sk.realms.governance.world.SoldierEntity;
 
 /**
  * Automatické snímky z reálneho klienta pre vizuálny náhľad míľnika (len vývoj, vlastnosť {@code realms.review.governance}).
@@ -77,7 +86,7 @@ public final class ReviewCapture {
     private static final int TIMEOUT_TICKS = 20 * 30;
     /** Sieň stojí mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
     private static final int X = 400, Y = -60, Z = 400;
-    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5), ARCHIVE = new BlockPos(X - 6, Y + 1, Z + 6), GLOBE = new BlockPos(X + 6, Y + 1, Z + 6), BELL = new BlockPos(X - 8, Y + 1, Z + 8);
+    private static final BlockPos DESK = new BlockPos(X, Y + 1, Z), BENCH = new BlockPos(X - 5, Y + 1, Z + 3), STAND = new BlockPos(X + 5, Y + 1, Z + 3), BALLOT = new BlockPos(X + 3, Y + 1, Z + 5), TREASURY = new BlockPos(X - 3, Y + 1, Z + 5), ARCHIVE = new BlockPos(X - 6, Y + 1, Z + 6), GLOBE = new BlockPos(X + 6, Y + 1, Z + 6), BELL = new BlockPos(X - 8, Y + 1, Z + 8), MAP = new BlockPos(X + 8, Y + 1, Z + 8);
 
     private static final java.util.UUID DEBTOR = new java.util.UUID(7, 7);
 
@@ -136,12 +145,26 @@ public final class ReviewCapture {
         client("skryť HUD", mc -> mc.options.hideGui = true);
         hall();
         founding();
+        if (scene().equals("vojaci")) {
+            server(srv -> {
+                Realm r = GovService.realm(srv);
+                War w = new War();
+                w.attackers.add(Diplomacy.key(r.states.getFirst()));
+                w.defenders.add("port");
+                r.wars.add(w);
+            });
+            soldiers();
+            finish();
+            return;
+        }
         state();
         politics();
         finance();
         shadow();
         abroad();
         unrest();
+        atlas();
+        soldiers();
         world();
         finish();
     }
@@ -164,7 +187,7 @@ public final class ReviewCapture {
             c.add("setblock " + at(x, 6, -1) + " lantern[hanging=true]");
         }
         command(c.toArray(new String[0]));
-        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"), "setblock " + at(-6, 1, 6) + gov("archive", "south"), "setblock " + at(6, 1, 6) + gov("globe", "south"), "setblock " + at(-8, 1, 8) + gov("alarm_bell", "south"),
+        command("setblock " + at(0, 1, 0) + gov("state_desk", "south"), "setblock " + at(-5, 1, 3) + gov("judge_bench", "south"), "setblock " + at(5, 1, 3) + gov("charter_stand", "south"), "setblock " + at(3, 1, 5) + gov("ballot_box", "south"), "setblock " + at(-3, 1, 5) + gov("treasury", "south"), "setblock " + at(-6, 1, 6) + gov("archive", "south"), "setblock " + at(6, 1, 6) + gov("globe", "south"), "setblock " + at(-8, 1, 8) + gov("alarm_bell", "south"), "setblock " + at(8, 1, 8) + gov("map_table", "south"),
                 "setblock " + at(-3, 1, 0) + gov("state_flag", "south"), "setblock " + at(3, 1, 0) + gov("state_flag", "south"),
                 "setblock " + at(-6, 1, 10) + gov("state_flag", "south"), "setblock " + at(6, 1, 10) + gov("state_flag", "south"));
         server(srv -> EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 4_200, "review", null, 0, 0));
@@ -639,6 +662,180 @@ public final class ReviewCapture {
         close();
     }
 
+    private void map(int row, int dx, int dz, String layer, int law, String name) {
+        client("výber", mc -> ((AtlasScreen) mc.screen).show(row, dx, dz, layer, law, name));
+        waitTicks(5);
+    }
+
+    private void mapTab(int tab) {
+        close();
+        open(MAP);
+        tab(tab);
+    }
+
+    private void atlas() {
+        server(srv -> {
+            Realm r = GovService.realm(srv);
+            State s = r.states.getFirst();
+            s.crises.clear();
+            s.laws.put(Law.SERVICE, 1);
+            // Snímky ukazujú mapu s rozmanitou krajinou; testovací svet je celý plochý.
+            r.terrain = (x, z) -> {
+                double d = Math.sin(x * .31 + z * .17) + Math.cos(z * .37 - x * .11);
+                return x - z / 3 > 14 || Math.abs(x - 5 - Math.sin(z * .5) * 1.4) < .7 ? Terrain.WATER : z < -8 && d > .2 ? Terrain.SNOW : d > 1.05 ? Terrain.HILLS : d > .35 ? Terrain.FOREST : d < -1.3 ? Terrain.MARSH : Terrain.PLAINS;
+            };
+            EconomyService.state(srv).ledger().transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), 900_000, "review", null, 0, 0);
+        });
+        open(MAP);
+        guiShot("mapa", "Politická mapa: naša krajina a susedia");
+        map(0, -3, 0, "POLITICAL", -1, "");
+        guiShot("mapa_zaber", "Voľnú zem možno pripojiť");
+        press();
+        guiShot("mapa_pripojene", "Pripojený sektor");
+        client("celá mapa", mc -> ((AtlasScreen) mc.screen).zoom(true));
+        waitTicks(5);
+        guiShot("mapa_cela", "Celá mapa so susednými krajinami");
+        map(0, 9, 1, "RELATIONS", -1, "");
+        guiShot("mapa_vztahy", "Mapa vzťahov");
+        mapTab(1);
+        map(1, 1, 1, "", -1, "Južný kraj");
+        guiShot("provincia_nova", "Založenie provincie");
+        press();
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            for (int[] d : new int[][]{{0, 1}, {-1, 1}, {-2, 1}}) GovService.realm(srv).assign(s, player(srv).getUUID(), s.provinces.getFirst().id, Sector.of(s.x) + d[0], Sector.of(s.z) + d[1]);
+            GovService.realm(srv).province(s, player(srv).getUUID(), "Severná marka", Sector.of(s.x) - 1, Sector.of(s.z) - 2, GovService.day(srv));
+        });
+        mapTab(1);
+        map(1, 0, 1, "", -1, "");
+        guiShot("provincia", "Provincia: vernosť, miestodržiteľ a samospráva");
+        mapTab(2);
+        map(0, 0, 0, "", -1, "");
+        client("suma", mc -> window(mc).type("30"));
+        waitTicks(3);
+        guiShot("vojsko_nabor", "Nábor vojska");
+        press();
+        server(srv -> {
+            Realm r = GovService.realm(srv);
+            State s = r.states.getFirst();
+            List<Corps> army = r.armies.computeIfAbsent(Diplomacy.key(s), k -> new ArrayList<>());
+            army.add(corps(Corps.Kind.CAVALRY, 10, Sector.of(s.x) + 1, Sector.of(s.z) + 1));
+            army.add(corps(Corps.Kind.SIEGE, 6, Sector.of(s.x), Sector.of(s.z) + 1));
+            for (Corps c : army) c.training = 70;
+        });
+        mapTab(2);
+        map(1, 1, 1, "", -1, "");
+        guiShot("vojsko", "Oddiely na mape, sila a výcvik");
+        mapTab(3);
+        guiShot("vojna", "Susedia, dôvody a vyhlásenie vojny");
+        map(0, 0, 0, "", 2, "");
+        guiShot("vojsko_zakon", "Zákon o vojenskej službe");
+        server(srv -> {
+            Realm r = GovService.realm(srv);
+            State s = r.states.getFirst();
+            String me = Diplomacy.key(s);
+            r.treaties.clear();
+            r.war(s, player(srv).getUUID(), "port", War.Aim.LAND, GovService.day(srv));
+            for (Motion m : s.motions) if (m.kind == Motion.Kind.WAR && m.status == Motion.Status.OPEN) m.status = Motion.Status.REJECTED;
+            War w = r.wars.isEmpty() ? new War() : r.wars.getLast();
+            if (r.wars.isEmpty()) {
+                w.id = 1;
+                w.attackers.add(me);
+                w.defenders.add("port");
+                r.wars.add(w);
+            }
+            w.day = GovService.day(srv) - 9;
+            w.battles = 22;
+            w.weary.put(me, 14);
+            w.weary.put("port", 41);
+            int[] c = Atlas.capital(r, "port");
+            List<Sector> west = Atlas.of(r, "port").stream().filter(x -> !x.core).sorted(java.util.Comparator.comparingInt(x -> x.x)).limit(6).toList();
+            for (Sector x : west) x.held = me;
+            w.log.add(new War.Battle(w.day + 4, west.getFirst().x, west.getFirst().z, me, "port", 3, 11));
+            w.log.add(new War.Battle(w.day + 7, west.getLast().x, west.getLast().z, me, "port", 2, 8));
+            Corps k = r.armies.get(me).getFirst();
+            k.x = k.toX = west.getLast().x;
+            k.z = k.toZ = west.getLast().z;
+        });
+        mapTab(0);
+        map(0, 8, 1, "MILITARY", -1, "");
+        guiShot("mapa_vojna", "Obsadené územie počas vojny");
+        mapTab(3);
+        client("mier", mc -> ((AtlasScreen) mc.screen).peace(War.Peace.LAND));
+        waitTicks(5);
+        guiShot("mier", "Priebeh vojny a ponuka mieru");
+        press();
+        guiShot("mier_ponuka", "Ponuka mieru odoslaná");
+        close();
+        open(DESK);
+        guiShot("stat_mapa", "Prehľad štátu so siedmimi oknami");
+        close();
+    }
+
+    /** Samostatná scéna z tools/review/capture.sh; prázdna = všetky snímky. */
+    private static String scene() {
+        try {
+            return java.nio.file.Files.readString(java.nio.file.Path.of("review-scene.txt")).strip();
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    /** Oddiel v rade na tráve pred sieňou; bez umelej inteligencie, aby snímka bola vždy rovnaká. */
+    private void rank(String owner, Corps.Kind kind, int men, int x, int z, int cols, int gap, float facing, boolean still) {
+        server(srv -> {
+            Realm r = GovService.realm(srv);
+            String who = owner.isEmpty() ? Diplomacy.key(r.states.getFirst()) : owner;
+            Corps c = corps(kind, men, 0, 0);
+            for (int i = 0; i < men; i++) {
+                var s = Garrison.spawn(srv.overworld(), r, who, c, i, new BlockPos(X + x + i % cols * gap, Y + 1, Z + z + i / cols * gap * (facing == 0 ? -1 : 1)), facing);
+                if (s != null) s.setNoAi(still);
+            }
+        });
+    }
+
+    private void soldiers() {
+        command("gamemode spectator @a", "tp @a " + at(0, 4, 40) + " 0 0", "fill " + at(-16, 0, 26) + " " + at(16, 0, 56) + " grass_block");
+        waitTicks(40);
+        rank("", Corps.Kind.MILITIA, 1, -5, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.INFANTRY, 1, -2, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.CAVALRY, 1, 1, 30, 1, 1, 0, true);
+        rank("", Corps.Kind.SIEGE, 2, 5, 30, 2, 3, 0, true);
+        look(new Vec3(X + 1.5, Y + 2.6, Z + 36), new Vec3(X + 1.5, Y + 2, Z + 30));
+        waitTicks(40);
+        shot("svet/vojaci", "Domobrana, pechota, jazda a katapult s obsluhou", "world", null, null);
+        look(new Vec3(X + 3, Y + 2.9, Z + 33.4), new Vec3(X + .5, Y + 2.2, Z + 30.4));
+        waitTicks(25);
+        shot("svet/jazdec", "Jazdec a pešiak zblízka vo farbe štátu", "world", null, null);
+        command("kill @e[type=realms_governance:soldier]");
+        waitTicks(30);
+        rank("", Corps.Kind.INFANTRY, 12, -6, 34, 6, 2, 0, true);
+        rank("", Corps.Kind.CAVALRY, 4, 8, 34, 2, 3, 0, true);
+        rank("", Corps.Kind.SIEGE, 3, -13, 33, 3, 3, 0, true);
+        rank("port", Corps.Kind.INFANTRY, 10, -5, 46, 5, 2, 180, true);
+        rank("port", Corps.Kind.CAVALRY, 4, 7, 46, 2, 3, 180, true);
+        look(new Vec3(X - 12, Y + 5, Z + 42), new Vec3(X + 2, Y + 1.4, Z + 39.5));
+        waitTicks(40);
+        shot("svet/armady", "Naše vojsko proti vojsku susednej krajiny", "world", null, null);
+        server(srv -> srv.overworld().getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(new BlockPos(X, Y, Z + 40)).inflate(40)).forEach(s -> s.setNoAi(false)));
+        waitTicks(70);
+        look(new Vec3(X - 7, Y + 4, Z + 44), new Vec3(X + 1, Y + 1.3, Z + 39.5));
+        waitTicks(12);
+        shot("svet/bitka", "Bitka na hranici", "world", null, null);
+        command("kill @e[type=realms_governance:soldier]", "kill @e[type=item]");
+        waitTicks(30);
+    }
+
+    private static Corps corps(Corps.Kind kind, int men, int x, int z) {
+        Corps c = new Corps();
+        c.id = 900 + kind.ordinal();
+        c.kind = kind;
+        c.men = men;
+        c.x = c.toX = x;
+        c.z = c.toZ = z;
+        return c;
+    }
+
     private static Crisis crisis(int id, Crisis.Kind kind, Crisis.Want want, int strength, String leader, long day) {
         Crisis c = new Crisis();
         c.id = id;
@@ -660,9 +857,9 @@ public final class ReviewCapture {
         look(new Vec3(X - 1.5, Y + 3.2, Z + 13.4), new Vec3(X - 5.6, Y + 2.2, Z + 10));
         waitTicks(25);
         shot("svet/vlajka", "Vlajka na stožiari sa vlní", "world", null, null);
-        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury", "archive", "globe", "alarm_bell"};
-        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica", "Spisová skriňa", "Glóbus", "Poplašný zvon"};
-        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY, ARCHIVE, GLOBE, BELL};
+        String[] ids = {"state_desk", "judge_bench", "charter_stand", "state_flag", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "map_table"};
+        String[] names = {"Štátny stôl", "Sudcovský stolec", "Stojan s ústavou", "Štátna vlajka", "Volebná urna", "Štátna pokladnica", "Spisová skriňa", "Glóbus", "Poplašný zvon", "Mapový stôl"};
+        BlockPos[] places = {DESK, BENCH, STAND, new BlockPos(X + 6, Y + 1, Z + 10), BALLOT, TREASURY, ARCHIVE, GLOBE, BELL, MAP};
         for (int i = 0; i < ids.length; i++) {
             Vec3 p = Vec3.atCenterOf(places[i]);
             double far = i == 3 ? 2 : 1;
@@ -671,7 +868,7 @@ public final class ReviewCapture {
             shot("block/" + ids[i], names[i], "world", ids[i], null);
         }
         command("clear @a", "gamemode survival @a");
-        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
+        for (String id : new String[]{"state_desk", "judge_bench", "charter_stand", "ballot_box", "treasury", "archive", "globe", "alarm_bell", "map_table", "state_flag 4", "state_seal"}) command("give @a realms_governance:" + id);
         waitTicks(10);
         client("inventár", mc -> mc.setScreen(new InventoryScreen(mc.player)));
         waitTicks(20);

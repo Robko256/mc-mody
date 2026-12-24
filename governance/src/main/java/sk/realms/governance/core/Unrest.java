@@ -164,6 +164,9 @@ public final class Unrest {
         if (gangs > 0) why.put("gangs", gangs);
         int nobles = s.houses.stream().filter(h -> h.loyalty < 35).mapToInt(h -> h.prestige / 20).sum();
         if (nobles > 0) why.put("nobles", nobles);
+        if (s.war < 0) why.put("war", -s.war / 2);
+        int angry = (int) s.provinces.stream().filter(p -> p.angry > 0).count();
+        if (angry > 0) why.put("provinces", 4 * angry);
         int guard = Fiscal.guard(s) / 3 + Agents.level(s) / 12;
         if (guard > 0) why.put("guards", -guard);
         int target = Politics.clamp(20 + why.values().stream().mapToInt(Integer::intValue).sum(), 0, 100), gap = target - s.unrest;

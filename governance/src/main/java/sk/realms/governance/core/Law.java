@@ -29,10 +29,15 @@ public enum Law {
     /** Lobing: voľný, s verejným registrom, zakázaný. */
     LOBBY(75, 45, 20),
     /** Šľachta: žiadna, čestné tituly, výsady (bohatí platia polovičnú daň z príjmu). */
-    NOBILITY(15, 50, 85);
+    NOBILITY(15, 50, 85),
+    /** Vojenská služba: dobrovoľníci, odvody, všeobecná povinnosť. */
+    SERVICE(25, 60, 88);
 
     /** Strop výdavkov strany na jednu kampaň v €, ak ho zákon určuje. */
     public static final int CAP = 500;
+
+    /** Koľko % obyvateľov smie byť vo vojsku podľa zákona o vojenskej službe. */
+    public static final int[] MEN = {3, 8, 15};
 
     public final int[] order;
 

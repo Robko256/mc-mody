@@ -70,6 +70,8 @@ public final class GovView {
     public List<Band> gangs = new ArrayList<>();
     /** Cena založenia služby a rodu; sumy, z ktorých sa počíta podpora prevratu a sláva hostiny. */
     public long agencyCost, houseCost, plotUnit = 1, feastUnit = 1;
+    /** Mapa, vojsko a vojna; len v okne s mapou. */
+    public @Nullable Chart chart;
     public String message = "";
     public boolean ok;
 
@@ -115,6 +117,42 @@ public final class GovView {
 
     /** Skupina podsvetia; patróna pozná len on sám. */
     public record Band(int id, String name, sk.realms.governance.core.Gang.Kind kind, int strength, long weekly, long taken, int raidChance, long raidCost, long raidWait, long patronCost, boolean mine) {
+    }
+
+    /**
+     * Výrez politickej mapy {@link #W} × {@link #H} sektorov od sektora (x, z). {@code terrain} má jeden znak na sektor po riadkoch.
+     * Vojsko cudzej krajiny vidí štát len vo vojne, ako spojenec alebo cez tajnú službu.
+     */
+    public static final class Chart {
+        public static final int W = 44, H = 32;
+
+        public int x, z;
+        public String terrain = "";
+        public List<Country> countries = new ArrayList<>();
+        public List<Tile> tiles = new ArrayList<>();
+        public List<Unit> units = new ArrayList<>();
+        public List<sk.realms.governance.core.War> wars = new ArrayList<>();
+        /** Vojna, v ktorej náš štát rozhoduje: stav, územie na odobratie a odhad súhlasu druhej strany podľa ponuky. */
+        public int score, gains;
+        public Map<String, Map<String, Integer>> peace = new LinkedHashMap<>();
+        /** Vernosť provincií: kam smeruje a prečo; sektorov má provincia. */
+        public Map<Integer, Map<String, Integer>> ties = new HashMap<>();
+        public Map<Integer, Integer> sizes = new HashMap<>();
+        public long claimCost, claimWait, upkeep;
+        /** Výzbroj a denný plat jedného muža v poradí druhov vojska. */
+        public List<Long> gear = new ArrayList<>(), wage = new ArrayList<>();
+        public int men, limit;
+    }
+
+    /** Krajina na mape; {@code men} −1 = nevieme. {@code threat} a {@code truce} = o koľko dní zaútočí alebo skončí prímerie. */
+    public record Country(String key, String name, int x, int z, int sectors, int men, int power, int relation, Realm.Refusal barred, long threat, long truce, long tribute) {
+    }
+
+    /** {@code owner} a {@code held} sú poradia krajín; {@code held} −1 = neobsadený. */
+    public record Tile(int x, int z, int owner, int held, int province, boolean core) {
+    }
+
+    public record Unit(int id, int owner, sk.realms.governance.core.Corps.Kind kind, int men, int morale, int training, int power, int x, int z, int toX, int toZ) {
     }
 
     /** Návrh od hráča: pri založení celý, pri zmene ústavy alebo vlajky len jeho časť. */

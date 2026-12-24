@@ -10,5 +10,7 @@ public final class Relation {
     public int grudge, favour;
     /** Do ktorého dňa má štát o krajine tajné správy. */
     public long intel;
+    /** Do ktorého dňa platí prímerie po vojne; deň, keď krajina pohrozila vojnou (0 = nehrozí). */
+    public long truce, threat;
     public Map<String, Integer> why = new LinkedHashMap<>();
 }

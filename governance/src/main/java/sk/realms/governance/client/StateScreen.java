@@ -74,6 +74,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
 
     protected String motionName(Motion m) {
         if (m.treaty != null) return text("motion.treaty." + m.option, text("treaty." + key(m.treaty)), landOf(m.other));
+        if (m.kind == Motion.Kind.WAR) return text("motion.war", landOf(m.other));
         if (m.kind == Motion.Kind.DUTY) return text("motion.duty", landOf(m.other), m.option);
         if (m.kind == Motion.Kind.EMBARGO) return text("motion.embargo." + m.option, landOf(m.other));
         if (m.kind == Motion.Kind.LEAGUE) return text("motion.league." + Math.min(5, m.option), m.option == Motion.INVITE ? landOf(m.other) : m.text);

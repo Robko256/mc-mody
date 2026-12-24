@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Návrh, o ktorom rozhoduje ten, komu to dáva ústava. Po rozhodnutí ostáva ako záznam hlasovania. */
 public final class Motion {
-    public enum Kind { AMEND, CHANCELLOR, JUDGE, LAW, CONFIDENCE, TAX, BUDGET, TREATY, DUTY, EMBARGO, LEAGUE }
+    public enum Kind { AMEND, CHANCELLOR, JUDGE, LAW, CONFIDENCE, TAX, BUDGET, TREATY, DUTY, EMBARGO, LEAGUE, WAR }
 
     /** Čo má návrh urobiť so spolkom ({@link #option}); od {@link #RULES} vyššie je to stupeň × 100 + príspevok v %. */
     public static final int FOUND = 1, JOIN = 2, LEAVE = 3, INVITE = 4, RULES = 1_000;
@@ -42,6 +42,7 @@ public final class Motion {
     public String other = "", text = "";
     public Treaty.@Nullable Kind treaty;
     public int offer, ties = 50;
+    public War.@Nullable Aim aim;
     /** Kto návrh podal: meno a strana (0 = žiadna). */
     public String by = "";
     public int party;

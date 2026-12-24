@@ -99,7 +99,7 @@ final class NewsDesk {
             case "state_rumour", "state_charged", "state_guilty" -> book.add(day, type, "city", type.equals("state_rumour") ? 2 : 3, "", 0, name, Words.text(d.getOrDefault("who", "")));
             // Zahraničie: {@code who} je cudzí štát (so zavináčom kľúč prekladu), spolok alebo firma.
             case "state_treaty", "state_treaty_end", "state_embargo", "state_embargo_end", "state_league", "state_nationalised",
-                    "state_strike", "state_protest", "state_revolt", "state_coup", "state_calm", "state_toppled", "state_plot", "state_raid" -> {
+                    "state_strike", "state_protest", "state_revolt", "state_coup", "state_calm", "state_toppled", "state_plot", "state_raid", "state_war", "state_peace", "state_threat", "state_offer", "state_province", "state_secede" -> {
                 String who = d.getOrDefault("who", "");
                 book.add(day, type, "city", type.equals("state_embargo") || type.equals("state_nationalised") || type.equals("state_coup") || type.equals("state_revolt") || type.equals("state_toppled") ? 3 : 2, "", 0, name, who.startsWith("@") ? Words.key("trade.city." + who.substring(1)) : who.startsWith("#") ? "k:" + who.substring(1) : Words.text(who));
             }

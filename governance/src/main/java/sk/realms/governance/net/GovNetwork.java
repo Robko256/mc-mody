@@ -46,6 +46,8 @@ public final class GovNetwork {
         TREATY, DUTY, EMBARGO, LEAGUE, GIFT, SHARES, SEIZE, TRUST, BOND,
         /** G6: krízy, prevraty, tajná služba, podsvetie a rody. */
         ACCEPT, TALK, APPEASE, CRUSH, RALLY, LAUNCH, ARREST, AGENCY, MISSION, RAID, PATRON, TITLE, HOUSE, FEAST, WED, HAND_OVER,
+        /** G7: územie, provincie, vojsko a vojna. */
+        CLAIM, PROVINCE, ASSIGN, RULE, GOVERNOR, RECRUIT, MARCH, DISBAND, WAR, PEACE, ANSWER_PEACE,
         /** Otvorí iné okno štátu; číslo je poradie v {@link sk.realms.governance.menu.Window}. */
         SWITCH }
 

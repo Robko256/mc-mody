@@ -48,9 +48,10 @@ class RealmTest {
         assertEquals(Realm.Refusal.HAS_STATE, r.check(ME, "Iný", 5_000, 0, 128));
         assertEquals(Realm.Refusal.NAME_TAKEN, r.check(other, " lipová ", 5_000, 0, 128));
         assertEquals(Realm.Refusal.NAME, r.check(other, "x", 5_000, 0, 128));
-        assertEquals(Realm.Refusal.OVERLAP, r.check(other, "Iný", 256, 0, 128));
+        assertEquals(Realm.Refusal.OVERLAP, r.check(other, "Iný", 192, 0, 128));
         assertEquals(Realm.Refusal.NONE, r.check(other, "Iný", 257, 0, 128));
-        assertTrue(s.contains(128, -128) && !s.contains(129, 0));
+        assertEquals(s, r.at(127, -128));
+        assertEquals(null, r.at(129, 0));
     }
 
     @Test

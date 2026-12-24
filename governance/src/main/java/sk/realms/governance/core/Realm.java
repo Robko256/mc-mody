@@ -26,7 +26,9 @@ public final class Realm {
         /** Svet (G5). */
         LEAGUE, NOT_YET, MARKET,
         /** Krízy, tajná služba, podsvetie a rody (G6). */
-        FAILED, PRESTIGE
+        FAILED, PRESTIGE,
+        /** Územie, vojsko a vojna (G7). */
+        FAR, TAKEN, CORE, MEN, PACT, TRUCE, AT_WAR
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */
@@ -43,7 +45,14 @@ public final class Realm {
     public Map<String, Relation> relations = new java.util.HashMap<>();
     public List<Treaty> treaties = new ArrayList<>();
     public List<League> leagues = new ArrayList<>();
-    public int nextTreaty = 1, nextLeague = 1;
+    public int nextTreaty = 1, nextLeague = 1, nextWar = 1, nextCorps = 1;
+    /** Politická mapa sveta: sektor → komu patrí a kto ho drží. */
+    public Map<Long, Sector> land = new java.util.HashMap<>();
+    /** Vojsko krajín a vojny; skončená vojna ostane ako záznam. */
+    public Map<String, List<Corps>> armies = new java.util.HashMap<>();
+    public List<War> wars = new ArrayList<>();
+    /** Povrch sektora, ktorý dodá svet; pravidlá z neho čítajú obranu. */
+    public transient java.util.function.@Nullable BiFunction<Integer, Integer, Terrain> terrain;
 
     public @Nullable Nation nation(String key) {
         for (Nation n : nations) if (n.id.equals(key)) return n;
@@ -61,7 +70,9 @@ public final class Realm {
     }
 
     public @Nullable State at(int x, int z) {
-        for (State s : states) if (s.contains(x, z)) return s;
+        Sector here = land.get(Sector.key(Sector.of(x), Sector.of(z)));
+        if (here != null) return Diplomacy.state(this, here.owner);
+        for (State s : states) if (!s.landed && s.contains(x, z)) return s;
         return null;
     }
 
@@ -76,7 +87,7 @@ public final class Realm {
         if (Text.clean(name, State.MAX_NAME).length() < 2) return Refusal.NAME;
         if (taken(Text.clean(name, State.MAX_NAME), null)) return Refusal.NAME_TAKEN;
         if (ofHead(player) != null || states.stream().anyMatch(s -> s.founder.equals(player))) return Refusal.HAS_STATE;
-        if (states.stream().anyMatch(s -> s.overlaps(x, z, radius))) return Refusal.OVERLAP;
+        if (states.stream().anyMatch(s -> !s.landed && s.overlaps(x, z, radius)) || Atlas.square(x, z, radius).stream().anyMatch(land::containsKey)) return Refusal.OVERLAP;
         return Refusal.NONE;
     }
 
@@ -122,6 +133,7 @@ public final class Realm {
         renewCouncil(s, r, day);
         news(s).clear();
         states.add(s);
+        Atlas.ensure(this);
         return s;
     }
 
@@ -349,7 +361,48 @@ public final class Realm {
     }
 
     /** Denná dávka medzi štátmi; beží raz po dávkach jednotlivých štátov. */
-    public void worldDay(long day, java.util.function.@Nullable Function<State, Fiscal.Env> envs) { Diplomacy.day(this, day, envs); }
+    public void worldDay(long day, java.util.function.@Nullable Function<State, Fiscal.Env> envs) {
+        Atlas.ensure(this);
+        Diplomacy.day(this, day, envs);
+        Warfare.day(this, day, envs);
+        for (State s : states) Atlas.day(this, s, envs == null ? null : envs.apply(s), new Random(s.id.getLeastSignificantBits() ^ day * 104_729), day);
+    }
+
+    /** Štáty, ktoré vznikli pred mapou, dostanú svoje územie hneď po načítaní. */
+    public void prepare() { Atlas.ensure(this); }
+
+    // ------------------------------------------------------------------ územie, vojsko a vojna (G7)
+
+    public Refusal claim(State s, UUID player, int x, int z, Fiscal.Env e) { return Atlas.claim(this, s, player, x, z, e); }
+
+    public Refusal province(State s, UUID player, String name, int x, int z, long day) { return Atlas.create(this, s, player, name, x, z, day); }
+
+    public Refusal assign(State s, UUID player, int province, int x, int z) { return Atlas.assign(this, s, player, province, x, z); }
+
+    public Refusal rule(State s, UUID player, int province, Province.Rule rule, long day) { return Atlas.rule(s, player, province, rule, day); }
+
+    public Refusal governor(State s, UUID player, int province, long day) { return Atlas.governor(s, player, province, day); }
+
+    public Refusal recruit(State s, UUID player, Corps.Kind kind, int men, Fiscal.Env e) { return Warfare.recruit(this, s, player, kind, men, e); }
+
+    public Refusal march(State s, UUID player, int corps, int x, int z) { return Warfare.march(this, s, player, corps, x, z); }
+
+    public Refusal disband(State s, UUID player, int corps, long day) { return Warfare.disband(this, s, player, corps, day); }
+
+    /** Vyhlásenie vojny je rozhodnutie o zahraničí, takže prejde tým, kto rozhoduje o zmluvách. */
+    public Refusal war(State s, UUID player, String other, War.Aim aim, long day) {
+        Refusal no = Warfare.barred(this, Diplomacy.key(s), other, day);
+        if (no != Refusal.NONE) return no;
+        Motion m = new Motion();
+        m.kind = Motion.Kind.WAR;
+        m.other = other;
+        m.aim = aim;
+        return abroad(s, player, m, Power.TREATIES, day);
+    }
+
+    public Refusal peace(State s, UUID player, int war, War.Peace terms, Fiscal.Env e) { return Warfare.offer(this, s, player, war, terms, e); }
+
+    public Refusal answerPeace(State s, UUID player, int war, boolean yes, Fiscal.Env e) { return Warfare.answer(this, s, player, war, yes, e); }
 
     /** Jednorazová výplata z pokladnice; smie ju len hráč, ktorý o rozpočte rozhoduje sám. */
     public Refusal grant(State s, UUID player, Spend to, long amount, Fiscal.Env e) {

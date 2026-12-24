@@ -33,9 +33,11 @@ import sk.realms.economy.world.NpcService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.content.FlagBlockEntity;
 import sk.realms.governance.content.GovContent;
-import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Agency;
+import sk.realms.governance.core.Atlas;
+import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
+import sk.realms.governance.core.Corps;
 import sk.realms.governance.core.Crisis;
 import sk.realms.governance.core.Diplomacy;
 import sk.realms.governance.core.Fiscal;
@@ -43,25 +45,32 @@ import sk.realms.governance.core.Flag;
 import sk.realms.governance.core.Form;
 import sk.realms.governance.core.Law;
 import sk.realms.governance.core.Motion;
-import sk.realms.governance.core.Regime;
-import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.Plot;
+import sk.realms.governance.core.Province;
+import sk.realms.governance.core.Realm;
+import sk.realms.governance.core.Regime;
+import sk.realms.governance.core.Sector;
+import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.Spend;
 import sk.realms.governance.core.State;
 import sk.realms.governance.core.Suit;
-import sk.realms.governance.core.Treaty;
 import sk.realms.governance.core.Tax;
+import sk.realms.governance.core.Treaty;
+import sk.realms.governance.core.War;
+import sk.realms.governance.core.Warfare;
 import sk.realms.governance.menu.GovMenu;
 import sk.realms.governance.menu.Place;
 import sk.realms.governance.menu.Window;
 import sk.realms.governance.net.GovNetwork;
 import sk.realms.governance.net.GovNetwork.Action;
 import sk.realms.governance.net.GovView;
+import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovSavedData;
 import sk.realms.governance.world.GovService;
+import sk.realms.governance.world.SoldierEntity;
 
 /**
- * GameTesty Governance G1 až G3. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
+ * GameTesty Governance. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
  * svoj štát na konci odstráni. Vlastné prostredie ich drží v osobitnej dávke, lebo tabule Economy presahujú do susedných plôch.
  */
 public final class GovGameTests {
@@ -86,6 +95,9 @@ public final class GovGameTests {
         TESTS.register("gov_world_cheats", () -> GovGameTests::worldCheats);
         TESTS.register("gov_power_money", () -> GovGameTests::powerMoney);
         TESTS.register("gov_power_cheats", () -> GovGameTests::powerCheats);
+        TESTS.register("gov_map_war", () -> GovGameTests::mapWar);
+        TESTS.register("gov_map_cheats", () -> GovGameTests::mapCheats);
+        TESTS.register("gov_soldiers", () -> GovGameTests::soldiers);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -129,7 +141,11 @@ public final class GovGameTests {
 
     private static BlockPos far(int n) { return new BlockPos(2_000_000 + n * 10_000, 64, 2_000_000); }
 
-    private static void cleanup(GameTestHelper helper, State s) { GovService.realm(server(helper)).states.remove(s); }
+    private static void cleanup(GameTestHelper helper, State s) {
+        Realm r = GovService.realm(server(helper));
+        r.states.remove(s);
+        r.land.values().removeIf(x -> x.owner.equals(Diplomacy.key(s)));
+    }
 
     private static boolean place(GameTestHelper helper, ServerPlayer p, Block block, BlockPos at) {
         helper.setBlock(at.below(), Blocks.STONE);
@@ -524,6 +540,120 @@ public final class GovGameTests {
         helper.succeed();
     }
 
+    /** Mapa, provincia, vojna a mier cez skutočné správy okna; vojsko nevidí cudzí hráč. */
+    static void mapWar(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        helper.assertTrue(place(helper, p, GovContent.MAP_TABLE.get(), DESK), "Mapový stôl sa nedá položiť");
+        BlockPos at = far(19);
+        State s = state(helper, found(helper, p, at, "Mapový", Form.DICTATORSHIP));
+        owner(helper, s);
+        GovMenu menu = GovMenu.of(0, Place.MAP, s.id, null, Window.MAP);
+        Realm realm = GovService.realm(server(helper));
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long day = GovService.day(server(helper));
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), 400_000, "test", null, day, 0);
+        long all = ledger.checksum();
+        String me = Diplomacy.key(s);
+        GovView.Chart c = GovService.view(p, menu).chart;
+        int cx = Sector.of(at.getX()), cz = Sector.of(at.getZ());
+        helper.assertTrue(c != null && c.terrain.length() == GovView.Chart.W * GovView.Chart.H && c.countries.size() >= 3 && c.tiles.stream().filter(t -> t.owner() == 0).count() == Atlas.of(realm, me).size() && !c.tiles.isEmpty(), "Mapa nesedí");
+        Sector edge = Atlas.of(realm, me).stream().filter(x -> !x.core).findFirst().orElseThrow();
+        act(p, menu, Action.PROVINCE, 0, edge.x + "," + edge.z + ",Juh");
+        helper.assertTrue(s.provinces.size() == 1 && edge.province == s.provinces.getFirst().id, "Provincia nevznikla");
+        act(p, menu, Action.RULE, s.provinces.getFirst().id * 10 + Province.Rule.AUTONOMY.ordinal(), "");
+        helper.assertTrue(s.provinces.getFirst().rule == Province.Rule.AUTONOMY, "Samospráva neplatí");
+        // Testovací svet nemusí mať remeselné firmy; vtedy sa peniaze ani územie nesmú pohnúť.
+        long had = ledger.balance(s.account());
+        act(p, menu, Action.RECRUIT, 2, "INFANTRY");
+        helper.assertTrue(had - ledger.balance(s.account()) == Warfare.cost(Corps.Kind.INFANTRY, Warfare.men(realm, me)) && ledger.checksum() == all, "Nábor nesedí s peniazmi");
+        had = ledger.balance(s.account());
+        int size = Atlas.of(realm, me).size();
+        act(p, menu, Action.CLAIM, 0, (Atlas.of(realm, me).stream().mapToInt(x -> x.x).max().orElseThrow() + 1) + "," + cz);
+        helper.assertTrue(had - ledger.balance(s.account()) == (Atlas.of(realm, me).size() - size) * c.claimCost && ledger.checksum() == all, "Záber nesedí s peniazmi");
+        Corps k = new Corps();
+        k.id = 9_999;
+        k.men = 7;
+        k.x = k.toX = cx;
+        k.z = k.toZ = cz;
+        realm.armies.computeIfAbsent(me, x -> new java.util.ArrayList<>()).add(k);
+        act(p, menu, Action.MARCH, k.id, edge.x + "," + edge.z);
+        helper.assertTrue(k.toX == edge.x && k.toZ == edge.z, "Oddiel nedostal rozkaz");
+        act(p, menu, Action.WAR, War.Aim.LAND.ordinal(), "port");
+        War w = realm.wars.getLast();
+        helper.assertTrue(w.open() && w.of(me) && w.of("port"), "Vojna sa nezačala");
+        c = GovService.view(p, menu).chart;
+        GovView.Chart foreign = GovService.view(other, menu).chart;
+        helper.assertTrue(c.units.stream().anyMatch(u -> u.id() == k.id) && c.peace.size() == War.Peace.values().length, "Okno nemá vojsko alebo odhad mieru");
+        helper.assertTrue(foreign.units.isEmpty() && foreign.men == 0 && foreign.peace.isEmpty(), "Cudzí hráč vidí vojsko");
+        act(p, menu, Action.PEACE, w.id * 10 + War.Peace.WHITE.ordinal(), "");
+        helper.assertTrue(w.offers.containsKey(me), "Ponuka mieru neodišla");
+        act(p, menu, Action.DISBAND, k.id, "");
+        helper.assertTrue(!realm.armies.get(me).contains(k), "Oddiel sa nerozpustil");
+        realm.wars.remove(w);
+        realm.armies.remove(me);
+        ledger.transfer(TxType.NPC_SEED, s.account(), Ledger.ISSUANCE, ledger.balance(s.account()), "test", null, day, 0);
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Cudzí hráč a zlé čísla nezmenia mapu, provincie, vojsko ani vojnu. */
+    static void mapCheats(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 5_000);
+        State s = state(helper, found(helper, p, far(20), "Hraničný", Form.DICTATORSHIP));
+        GovMenu menu = GovMenu.of(0, Place.MAP, s.id, null, Window.MAP);
+        Realm realm = GovService.realm(server(helper));
+        Ledger ledger = EconomyService.state(server(helper)).ledger();
+        long has = ledger.balance(s.account()), all = ledger.checksum();
+        int land = realm.land.size(), wars = realm.wars.size();
+        int cx = Sector.of(far(20).getX()), cz = Sector.of(far(20).getZ());
+        String[] texts = {"", "x", ",", "0,0", "99999999999,1", cx + "," + cz, cx + 1 + "," + (cz + 1) + ",Cudzia", cx + "," + cz + ",Stred", "INFANTRY", "port", "nikto", "yes", "no"};
+        Action[] actions = {Action.CLAIM, Action.PROVINCE, Action.ASSIGN, Action.RULE, Action.GOVERNOR, Action.RECRUIT, Action.MARCH, Action.DISBAND, Action.WAR, Action.PEACE, Action.ANSWER_PEACE};
+        for (Action a : actions) for (int n : new int[]{0, 1, -1, 12, 100, Integer.MAX_VALUE, Integer.MIN_VALUE}) for (String t : texts) act(other, menu, a, n, t);
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && realm.land.size() == land && realm.wars.size() == wars && s.provinces.isEmpty() && s.motions.isEmpty() && Warfare.men(realm, Diplomacy.key(s)) == 0, "Cudzí hráč zasiahol do mapy");
+        for (Action a : actions) for (int n : new int[]{-1, Integer.MAX_VALUE, Integer.MIN_VALUE}) for (String t : texts) if (a != Action.PROVINCE) act(p, menu, a, n, t);
+        act(p, menu, Action.PROVINCE, 0, cx + "," + cz + ",Stred");
+        helper.assertTrue(ledger.balance(s.account()) == has && ledger.checksum() == all && realm.land.size() == land && realm.wars.size() == wars && s.provinces.isEmpty() && Warfare.men(realm, Diplomacy.key(s)) == 0, "Zlé číslo zmenilo mapu");
+        cleanup(helper, s);
+        helper.succeed();
+    }
+
+    /** Vojak je len obraz muža z oddielu: neukladá sa, nič nepustí, jeho smrť uberie jedného muža a nepriatelia sa bijú. */
+    static void soldiers(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        Realm realm = GovService.realm(server);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        String a = "test_a", b = "test_b";
+        Corps ours = new Corps(), theirs = new Corps();
+        ours.id = 70_001;
+        theirs.id = 70_002;
+        ours.kind = Corps.Kind.CAVALRY;
+        ours.men = theirs.men = 30;
+        // Oddiely stoja ďaleko, aby ich správca postáv pri hráčoch neukázal sám.
+        ours.x = ours.toX = theirs.x = theirs.toX = 400_000;
+        realm.armies.put(a, new java.util.ArrayList<>(java.util.List.of(ours)));
+        realm.armies.put(b, new java.util.ArrayList<>(java.util.List.of(theirs)));
+        War w = new War();
+        w.id = 70_000;
+        w.attackers.add(a);
+        w.defenders.add(b);
+        realm.wars.add(w);
+        SoldierEntity one = Garrison.spawn(helper.getLevel(), realm, a, ours, 0, helper.absolutePos(new BlockPos(0, 1, 1)), 0);
+        SoldierEntity two = Garrison.spawn(helper.getLevel(), realm, b, theirs, 0, helper.absolutePos(new BlockPos(2, 1, 1)), 0);
+        helper.assertTrue(one != null && two != null && !one.getType().canSerialize() && one.kind() == Corps.Kind.CAVALRY, "Vojak nevznikol alebo sa ukladá");
+        helper.assertTrue(Garrison.figures(ours, 0) == 10 && Garrison.figures(ours, 4) == 6 && Garrison.figures(ours, 50) == 0, "Počet postáv nesedí");
+        helper.assertTrue(!one.isAlliedTo(two) && one.canAttack(two), "Nepriatelia sa nemôžu biť");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(one.isDeadOrDying() || two.isDeadOrDying(), "Boj ešte trvá");
+            helper.assertTrue(ours.men + theirs.men == 59, "Padlý vojak nechýba oddielu: " + ours.men + " " + theirs.men);
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, one.getBoundingBox().inflate(3), i -> i.getItem().is(net.minecraft.world.item.Items.IRON_SPEAR) || i.getItem().is(net.minecraft.world.item.Items.STONE_SPEAR)).isEmpty(), "Vojak pustil zbraň");
+            one.discard();
+            two.discard();
+            realm.wars.remove(w);
+            realm.armies.remove(a);
+            realm.armies.remove(b);
+        });
+    }
+
     static void saveReload(GameTestHelper helper) {
         ServerPlayer p = player(helper, 5_000);
         Constitution c = Constitution.of(Form.MERCHANT_REPUBLIC);
@@ -539,6 +669,8 @@ public final class GovGameTests {
             GovSavedData loaded = fresh.get(GovSavedData.TYPE);
             State r = loaded == null ? null : loaded.realm().byId(s.id);
             helper.assertTrue(r != null && r.name.equals("Prístav") && r.head.equals(p.getUUID()) && r.contains(far(5).getX(), far(5).getZ()), "Štát sa neuložil");
+            Sector home = Atlas.at(loaded.realm(), Sector.of(far(5).getX()), Sector.of(far(5).getZ()));
+            helper.assertTrue(home != null && home.core && home.owner.equals(Diplomacy.key(r)), "Územie sa neuložilo");
             helper.assertTrue(r.constitution.same(s.constitution) && r.constitution.headTitle.equals("Veľký dóža") && r.flag.code().equals(s.flag.code()), "Ústava alebo vlajka po načítaní nesedí");
             helper.assertTrue(r.judge != null && r.judge.name.equals(s.judge.name) && r.council.size() == s.council.size() && r.motions.size() == 1 && r.motions.getFirst().person != null && r.isCitizen(p.getUUID()) && r.electionDay == s.electionDay && r.laws.equals(s.laws), "Úrady alebo návrhy po načítaní nesedia");
             r.constitution.copy().clean();
