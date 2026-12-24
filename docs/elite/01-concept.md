@@ -452,3 +452,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Používateľ pripúšťa okrajové rozpracovanie šiestich ďalších pozícií. V prvotnom implementačnom rozsahu podľa 12.54 zostávajú otvorené a neobsadené.
 - Na diskusiu, bez záväzného priradenia: II. Orákulum (informácie, pravdepodobnosti, možné následky), III. Dimenzionista (portály, presuny, priestorové hranice), IV. Prízrak (nehmotnosť, utajenie, ilúzie), V. Nekrarcha (mŕtvi, nekromancia, prízračné bytosti), VI. Architekt snov (sny, dočasné mentálne priestory), VII. Vládca svorky (zvieratá a nové špecifické druhy tvorov). Ide o pracovné názvy a domény nadväzujúce na predošlé nápady.
 - Orákulum nemá simulovať presnú budúcnosť celého servera ani cestovať v čase; predpovede môžu byť dátové alebo pravdepodobnostné. Nekrarcha nemanipuluje životnou Esenciou zakladateľa. Prízrak a Architekt snov nesmú odoberať jeho nadradenú autoritu. Všetky schopnosti ostatných členov a ich konkrétne limity zostávajú otvorené.
+
+
+### 12.56 Priorita budúcich domén Elity (schválené)
+- Používateľ chce prednostne rozpracovať a postupne vytvoriť tri ďalšie domény: Nekromant (predtým Nekrarcha), Dimenzionista a Architekt snov. Presné poradie implementácie medzi nimi zatiaľ neurčil.
+- Orákulum, Prízrak a Vládca svorky zostávajú odložené, nezáväzné návrhy. Pozície a schopnosti sa nemajú automaticky obsadiť ani sprístupniť bez ďalšieho schválenia.
+- Prvá verzia zakladateľa zostáva základom; tri prioritné domény možno dopracovať ako samostatné rozšírenia alebo moduly v neskorších etapách. Čísla pozícií z pracovného návrhu nie sú definitívne pridelené.
