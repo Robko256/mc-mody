@@ -228,3 +228,7 @@ Zakladateľ rozhoduje, ktoré spomienky NPC z obdobia posadnutia ponechá, odstr
 
 ### 12.18 Autorita – prepracovanie zraniteľnosti magického spojenia
 Zakladateľ odmietol návrh priameho spojenia bez sprostredkujúceho predmetu ako príliš silný. Treba vytvoriť originálnu mechaniku, ktorá poskytne protihru pri odhalení/ukončení odvodenej väzby bez automatického obmedzenia osobnej moci zakladateľa. Nie je zatiaľ schválený typ kotvy, spôsob odhalenia, podmienky prerušenia ani následky zásahu tretej strany. Zosúladiť nové pravidlá s doterajším právom zakladateľa odobrať vlastnú udelenú moc a nadradenosťou voči ostatným členom Elite; nerozhodovať za zakladateľa.
+
+
+### 12.19 Autorita – predmetová kotva (schválené)
+Magické spojenie s posadnutým NPC bude naviazané na fyzický predmet, nie výlučne priamo na bytosť. Ide o zraniteľnú súčasť odvodenej väzby, ktorá má umožniť protihru a vyhnúť sa príliš silnému systému. Neodoberá zakladateľovi jeho osobnú prvotnú moc. Výber predmetu, podmienky držania, odhaľovanie, prerušenie a následky poškodenia alebo zničenia kotvy ešte navrhnúť; konkrétny postup nie je potvrdený.
