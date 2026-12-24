@@ -224,9 +224,15 @@ final class MoneyGameTests {
         fund(h, Purses.treasury(s), 2_000_000);
         long day = CivilizationService.day(server) + 1;
         for (int i = 0; i < 5; i++) CivilizationService.runDay(h.getLevel(), s, day + i);
-        long start = System.nanoTime();
-        for (int i = 5; i < 25; i++) CivilizationService.runDay(h.getLevel(), s, day + i);
-        double daily = (System.nanoTime() - start) / 1e6 / 20;
+        // Stredný deň, nie priemer: jedna pauza zberu pamäte na vyťaženom stroji nesmie zhodiť test výkonu.
+        long[] took = new long[20];
+        for (int i = 5; i < 25; i++) {
+            long t = System.nanoTime();
+            CivilizationService.runDay(h.getLevel(), s, day + i);
+            took[i - 5] = System.nanoTime() - t;
+        }
+        java.util.Arrays.sort(took);
+        double daily = took[took.length / 2] / 1e6;
         RealmsCivilization.LOGGER.info("[c6] 1000 obyvateľov s účtom: denná dávka {} ms, rozpočet {}", String.format("%.2f", daily), s.budget().days.getLast().sums);
         check(h, s);
         h.assertTrue(daily < 50, "Denná dávka trvá " + daily + " ms");

@@ -1006,12 +1006,37 @@ public class CivScreen extends FramedScreen<CivMenu> {
         Ui.wrap(g, font, Component.translatable(st.translationKey()), Ui.RX0, Ui.RTOP + 14, 176, good ? Ui.GREEN : Ui.RED, 2);
         Ui.bold(g, font, Component.translatable("realms_civilization.problems.title"), Ui.RX0, 90, 176, Ui.INK);
         int py = 104;
-        if (s.problems().isEmpty()) Ui.text(g, font, Component.translatable("realms_civilization.problems.none"), Ui.RX0, py, 176, Ui.GREEN);
         for (CivSnapshot.ProblemLine p : s.problems()) {
             if (py > 176) break;
             Problem pr = Problem.values()[Math.floorMod(p.problem(), Problem.values().length)];
-            py += Ui.wrap(g, font, Component.translatable(pr.translationKey(), p.value()), Ui.RX0, py, 176, Ui.INK, 2) + 3;
+            String lack = pr == Problem.NO_MATERIAL ? lacking(s) : "";
+            py += Ui.wrap(g, font, lack.isEmpty() ? Component.translatable(pr.translationKey(), p.value()) : Component.translatable("realms_civilization.problem.no_material_what", lack), Ui.RX0, py, 176, Ui.INK, 3) + 3;
         }
+        // Nie je to chyba, ale osada stojí na mieste: hra povie, čím ju posunúť ďalej.
+        List<Component> hints = new ArrayList<>();
+        if (s.sites().stream().anyMatch(x -> x.state() != Site.State.DONE.ordinal() && x.status() == Site.Status.BLOCKED.ordinal())) hints.add(Component.translatable("realms_civilization.hint.blocked"));
+        if (st == Migration.Status.NO_FREE_BED && s.problems().stream().noneMatch(p -> p.problem() == Problem.HOMELESS.ordinal())) hints.add(Component.translatable("realms_civilization.hint.beds"));
+        long idle = s.citizens().stream().filter(c -> c.job() == Job.NONE.ordinal()).count();
+        if (idle > 0 && s.works().isEmpty()) hints.add(Component.translatable("realms_civilization.hint.work", idle));
+        for (Component hint : hints) {
+            if (py > 176) break;
+            py += Ui.wrap(g, font, hint, Ui.RX0, py, 176, Ui.INK, 3) + 3;
+        }
+        if (s.problems().isEmpty() && hints.isEmpty()) Ui.text(g, font, Component.translatable("realms_civilization.problems.none"), Ui.RX0, py, 176, Ui.GREEN);
+    }
+
+    /** Čo a koľko chýba prvej stavbe, ktorá čaká na materiál: „pšenica 18, železo 1“. */
+    private String lacking(CivSnapshot s) {
+        for (CivSnapshot.SiteLine x : s.sites()) {
+            if (x.state() == Site.State.DONE.ordinal() || x.status() != Site.Status.WAITING_MATERIAL.ordinal()) continue;
+            List<String> out = new ArrayList<>();
+            for (Material m : Material.values()) {
+                int want = x.need().get(m.ordinal()), got = s.materials().get(m.ordinal());
+                if (want > got) out.add(tr(m.translationKey()).toLowerCase(java.util.Locale.ROOT) + " " + compact(want - got));
+            }
+            if (!out.isEmpty()) return String.join(", ", out);
+        }
+        return "";
     }
 
     private static String percent(long part, long whole) { return whole <= 0 ? "0 %" : Math.min(100, (part * 100 + whole - 1) / whole) + " %"; }
@@ -1512,8 +1537,15 @@ public class CivScreen extends FramedScreen<CivMenu> {
             if (at >= s.stock().size()) break;
             long many = s.stock().get(at).count();
             String c = many < 1000 ? Long.toString(many) : many / 1000 + "k";
-            Ui.labelRight(g, font, c, Ui.LX0 + 18 + i % COLS * CELL + 1, Ui.TOP + 10 + i / COLS * CELL, 0xFF000000);
-            Ui.labelRight(g, font, c, Ui.LX0 + 18 + i % COLS * CELL, Ui.TOP + 9 + i / COLS * CELL, 0xFFFFFFFF);
+            // Trojmiestne číslo je širšie než políčko: zmenší sa, aby neliezlo do susedného.
+            int wide = Ui.width(font, c, Ui.LABEL);
+            float k = wide > 15 ? 15F / wide : 1F;
+            g.pose().pushMatrix();
+            g.pose().translate(Ui.LX0 + 18 + i % COLS * CELL, Ui.TOP + 17 + i / COLS * CELL);
+            g.pose().scale(k, k);
+            Ui.labelRight(g, font, c, 1, -7, 0xFF000000);
+            Ui.labelRight(g, font, c, 0, -8, 0xFFFFFFFF);
+            g.pose().popMatrix();
         }
         int y = Ui.TOP + GRID_ROWS * CELL + 3;
         if (n.warehouses() == 0) Ui.wrap(g, font, Component.translatable("realms_civilization.problem.no_warehouse"), Ui.LX0, y, Ui.PAGE_W, Ui.RED, 2);

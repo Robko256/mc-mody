@@ -2206,7 +2206,7 @@ public final class ReviewCapture {
                     .append(", hladní ").append(people.stream().filter(Citizen::hungry).count()).append(", bez domova ").append(people.stream().filter(c -> c.home() == null).count())
                     .append(", nálada ").append((int) people.stream().mapToInt(c -> c.mood).average().orElse(0)).append(", postele ").append(s.beds().size())
                     .append(", sklady ").append(s.warehouses().size()).append(", radnica ").append(s.townHall()).append(", miest v sklade ").append(s.stock().slotsUsed());
-            for (Site x : state.sitesOf(s.id())) b.append(" | ").append(x.plan()).append(' ').append(x.state()).append(" krok ").append(x.step());
+            for (Site x : state.sitesOf(s.id())) b.append(" | ").append(x.plan()).append(' ').append(x.state()).append(" krok ").append(x.step()).append(x.done() ? "" : " " + x.status + " čata " + x.crew + " na ceste " + x.walking + " chýba " + x.need);
             b.append(" | sklad:");
             for (Stock.Line l : s.stock().lines()) b.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(l.item().item().value()).getPath()).append('=').append(l.count());
             b.append(" | účet hráča ").append(sk.realms.economy.world.EconomyService.account(p).balance()).append(" €");

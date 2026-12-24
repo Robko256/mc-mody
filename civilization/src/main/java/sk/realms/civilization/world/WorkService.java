@@ -1099,7 +1099,8 @@ public final class WorkService {
     /** Dôvod, prečo sa pozemok nedá prideliť, alebo prázdny text. */
     public static String zoneProblem(CivilizationState state, Settlement s, Site x, ZoneUse use, int ax, int az, int bx, int bz) {
         int x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
-        if (!x.working() || !x.kind().land() || use.job() != x.kind().job()) return "realms_civilization.land.wrong";
+        if (!x.working()) return "realms_civilization.land.unfinished";
+        if (!x.kind().land() || use.job() != x.kind().job()) return "realms_civilization.land.wrong";
         if (x.workplace().zones.size() >= MAX_ZONES) return "realms_civilization.land.many";
         long w = (long) x1 - x0 + 1, d = (long) z1 - z0 + 1;
         if (w < Zone.MIN || d < Zone.MIN) return "realms_civilization.land.small";

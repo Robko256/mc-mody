@@ -81,6 +81,11 @@ public final class BuildService {
 
     // ------------------------------------------------------------------ tick
 
+    /** Noc na stavbe. Stavba, ktorá stojí pre materiál alebo prekážku, to hlási ďalej: inak by ráno hra tvrdila, že je všetko v poriadku. */
+    public static void night(Site site) {
+        if (site.status != Site.Status.WAITING_MATERIAL && site.status != Site.Status.BLOCKED) site.status = Site.Status.NIGHT;
+    }
+
     public static void tick(MinecraftServer server) {
         CivilizationState state = CivilizationService.state(server);
         if (state.sites().isEmpty()) return;
@@ -93,7 +98,7 @@ public final class BuildService {
             if (second) assign(state, s, active);
             for (Site site : active) {
                 if (night && site.credit() == 0) {
-                    site.status = Site.Status.NIGHT;
+                    night(site);
                 } else {
                     advance(level, s, site, night, second);
                 }

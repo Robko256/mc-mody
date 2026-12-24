@@ -437,6 +437,8 @@ public final class CivGameTests {
         Site site = order(helper, player, s);
         BuildService.devRush(level, s, site);
         helper.assertTrue(!site.done() && site.status == Site.Status.WAITING_MATERIAL, "Stavba bez dreva nečaká: " + site.status);
+        BuildService.night(site);
+        helper.assertTrue(site.status == Site.Status.WAITING_MATERIAL, "V noci sa stratila správa o chýbajúcom materiáli: " + site.status);
         helper.assertTrue(helper.getBlockState(new BlockPos(0, 2, 0)).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_trade_ashlar"))), "Steny sa nepostavili");
         var missing = BuildService.missing(s, site);
         int logs = missing.stream().filter(m -> m[0] == Material.WOOD.ordinal()).mapToInt(m -> m[1]).sum();
