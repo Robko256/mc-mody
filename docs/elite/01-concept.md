@@ -308,3 +308,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Každá vytvorená bytosť je existenčne naviazaná na konkrétny fyzický predmet, ktorý funguje ako jej životná kotva.
 - Zničenie kotvy spôsobí zánik bytosti. Vytváranie bytostí úplne nezávislých od kotvy nebolo schválené.
 - Držiteľ kotvy, kontrolné práva, možnosť presunu kotvy, spôsob zániku a prípadná ochrana predmetu budú rozhodnuté osobitne. Trojminútová lehota straty predmetu platí pre Autoritu, nie automaticky pre Esenciu.
+
+
+### 12.33 Esencia – delegovaná autorita (schválené C)
+- Zakladateľ je najvyššou autoritou nad každou vlastnou vytvorenou bytosťou a môže právo jej ovládania udeliť alebo odobrať inej osobe bez ohľadu na vlastníctvo životnej kotvy.
+- Samotné držanie alebo získanie kotvy automaticky neudeľuje kontrolu a neodoberá zakladateľovi jeho autoritu.
+- Zničenie kotvy naďalej spôsobuje zánik bytosti podľa 12.32. Rozsah delegovaných práv a osobnosť bytostí budú rozhodnuté osobitne.
