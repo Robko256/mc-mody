@@ -137,6 +137,17 @@ public final class CommerceGameTests {
         helper.assertTrue(MarketService.countInInventory(p, Items.BREAD) == 16, "Späť príde zvyšných 11 kusov");
         ShopBook.Shop s = state(helper).shops.shops.get(co.id());
         helper.assertTrue(s.line(BREAD) != null && s.line(BREAD).stock == 0, "Pult je prázdny");
+        // Vlastný plagát: prvý klik na tabuľu len povie cenu, druhý ho kúpi z účtu firmy a visí 7 dní.
+        BlockPos board = helper.absolutePos(new BlockPos(1, 2, 1));
+        long day = sk.realms.economy.world.EconomyService.day(helper.getLevel().getServer()), firm = eco(helper).ledger().balance(co.accountId());
+        sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
+        helper.assertTrue(s.posterUntil == 0 && eco(helper).ledger().balance(co.accountId()) == firm, "Prvý klik plagát nekúpi");
+        sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
+        helper.assertTrue(s.posterUntil == day + ShopBook.POSTER_DAYS && eco(helper).ledger().balance(co.accountId()) < firm, "Druhý klik plagát kúpi: visí do " + s.posterUntil + ", firma " + firm + " -> " + eco(helper).ledger().balance(co.accountId()));
+        long paid = eco(helper).ledger().balance(co.accountId());
+        sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
+        sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
+        helper.assertTrue(eco(helper).ledger().balance(co.accountId()) == paid, "Kým plagát visí, druhý sa nekúpi");
         ledger(helper);
         helper.succeed();
     }

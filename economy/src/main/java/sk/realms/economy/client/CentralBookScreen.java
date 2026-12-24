@@ -23,7 +23,7 @@ public class CentralBookScreen extends FramedScreen<CentralBookMenu> {
     private static Component tr(String key, Object... args) { return Component.translatable("realms_economy.central.book." + key, args); }
 
     @Override protected Skin skin() { return Skin.BANK; }
-    @Override protected List<Component> tabs() { return List.of(tr("tab.rate"), tr("tab.money"), tr("tab.guide")); }
+    @Override protected List<Component> tabs() { return List.of(tr("tab.rate"), tr("tab.money"), tr("tab.guide"), tr("tab.advice")); }
 
     @Override
     protected void initTab(int tab) {
@@ -94,6 +94,24 @@ public class CentralBookScreen extends FramedScreen<CentralBookMenu> {
                 }
                 Ui.wrap(g, font, tr("bought_note"), Ui.RX0, 150, w, Ui.INK_SOFT, 5);
             }
+            case CentralBookMenu.ADVICE -> {
+                CentralSnapshot.Advice a = v.advice();
+                int dir = Integer.compare(a.expectedBps(), v.rateBps());
+                Ui.label(g, font, tr("outlook"), Ui.LX0, Ui.TOP, w, Ui.INK_SOFT);
+                Ui.big(g, font, CounterScreen.percent(a.expectedBps()), Ui.LX0, Ui.TOP + 10, w, dir > 0 ? Ui.RED : dir < 0 ? Ui.GREEN : Ui.INK);
+                kv(g, 92, tr("now"), CounterScreen.percent(v.rateBps()));
+                kv(g, 105, tr("so_far"), signed(a.soFarBps()));
+                kv(g, 118, tr("next"), days(v.nextReview()));
+                Ui.wrap(g, font, tr(dir > 0 ? "say_up" : dir < 0 ? "say_down" : "say_same"), Ui.LX0, 138, w, Ui.INK_SOFT, 6);
+                Ui.label(g, font, tr("best"), Ui.RX0, Ui.RTOP + 4, w, Ui.INK_SOFT);
+                int y = 42;
+                y = offer(g, y, tr("best_save"), a.saveBank(), a.saveBps());
+                y = offer(g, y, tr("best_loan"), a.loanBank(), a.loanBps());
+                Ui.rule(g, Ui.RX0, Ui.RX1, y);
+                Ui.text(g, font, tr("your_grade"), Ui.RX0, y + 6, w - 20, Ui.INK);
+                Ui.boldRight(g, font, LedgerScreen.grade(a.grade()), Ui.RX1, y + 6, Ui.INK);
+                Ui.wrap(g, font, tr(a.grade() < 0 ? "grade_none" : a.grade() <= 1 ? "grade_good" : a.grade() >= 3 ? "grade_bad" : "grade_mid"), Ui.RX0, y + 20, w, Ui.INK_SOFT, 5);
+            }
             default -> {
                 int y = Ui.TOP;
                 for (int i = 1; i <= 6; i++) {
@@ -104,6 +122,14 @@ public class CentralBookScreen extends FramedScreen<CentralBookMenu> {
                 }
             }
         }
+    }
+
+    /** Najlepšia ponuka v meste: čo, v ktorej banke a za koľko. */
+    private int offer(GuiGraphicsExtractor g, int y, Component what, String bank, int bps) {
+        Ui.text(g, font, what, Ui.RX0, y, Ui.PAGE_W - 40, Ui.INK_SOFT);
+        Ui.bold(g, font, bank.isEmpty() ? tr("none") : Component.translatable(bank), Ui.RX0, y + 11, Ui.PAGE_W - 44, Ui.INK);
+        if (!bank.isEmpty()) Ui.boldRight(g, font, CounterScreen.percent(bps), Ui.RX1, y + 11, Ui.INK);
+        return y + 30;
     }
 
     private void kv(GuiGraphicsExtractor g, int y, Component k, String value) {

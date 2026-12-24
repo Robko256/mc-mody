@@ -1,5 +1,6 @@
 package sk.realms.economy.power;
 
+import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -581,6 +582,19 @@ public final class PressBook {
             b.posters += p.posterPrice;
         }
     }
+
+    /** Vlastný plagát hráča na tabuli: na prenajatej platí vydavateľovi jeho cenu, na mestskej mestu bežnú cenu. */
+    public Result ownPoster(Finance.Ctx c, PowerRules r, @Nullable Paper p, String from) {
+        long price = p == null ? posterWorth(r, c) : p.posterPrice;
+        if (!c.pay(TxType.ADVERT, from, p == null ? c.cityTreasury() : till(c, p), price, "own poster")) return Result.no(Refusal.COMPANY_FUNDS);
+        if (p != null) {
+            p.last.posterCount++;
+            p.last.posters += price;
+        }
+        return Result.ok(price);
+    }
+
+    public static long ownPosterPrice(Finance.Ctx c, PowerRules r, @Nullable Paper p) { return p == null ? posterWorth(r, c) : p.posterPrice; }
 
     private String advertName(Finance.Ctx c, Paper p) {
         String owner = p.city() ? "" : c.companies().company(p.company).map(Company::owner).orElse("");
