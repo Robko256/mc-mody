@@ -17,7 +17,8 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
     /** Odkaz na okno: {@code target} = {@link sk.realms.economy.world.HubService.Target}. */
     public record Link(int target, String id) { }
 
-    public record Firm(String id, String name, String type, long balance, List<Link> links) { }
+    /** {@code alert} = čo vo firme horí (kľúč pod {@code realms_economy.hub.alert.}), prázdne = nič. */
+    public record Firm(String id, String name, String type, long balance, List<Link> links, String alert) { }
 
     /** {@code note} = meno banky a podobne; {@code open} = či sa dá otvoriť hneď. */
     public record Service(int target, String id, String note, boolean open) { }

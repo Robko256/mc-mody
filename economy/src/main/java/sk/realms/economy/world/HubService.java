@@ -63,6 +63,32 @@ public final class HubService {
     private HubService() {
     }
 
+    /** Čo v podniku hráča horí: {@code key} pod {@code realms_economy.hub.alert.}, {@code who} = meno firmy, {@code firm} = jej id. */
+    public record Alert(String key, String who, String firm) {
+    }
+
+    /** Najviac jedna vec na firmu, najvážnejšia prvá: dlh na účte, prázdny pult, zákazníci odchádzajú od vypredaného tovaru. */
+    public static List<Alert> alerts(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
+        List<Alert> out = new ArrayList<>();
+        var shops = CommerceService.state(server).shops.shops;
+        for (Company co : CompanyService.companiesOf(p)) {
+            if (!co.active()) continue;
+            String key = alert(co, shops.get(co.id()), EconomyService.state(server).ledger().balance(co.accountId()));
+            if (key != null) out.add(new Alert(key, co.name(), co.id()));
+        }
+        out.sort(Comparator.comparing(a -> a.key().equals("debt") ? 0 : a.key().equals("empty") ? 1 : 2));
+        return out;
+    }
+
+    static @org.jspecify.annotations.Nullable String alert(Company co, ShopBook.@org.jspecify.annotations.Nullable Shop shop, long balance) {
+        if (balance < 0) return "debt";
+        if (shop == null || shop.places.isEmpty() || shop.lines.isEmpty()) return null;
+        if (shop.lines.stream().allMatch(l -> l.stock + l.bulk <= 0)) return "empty";
+        int bought = shop.bought[0] + shop.bought[1] + shop.bought[2];
+        return shop.leftStock > 0 && shop.leftStock >= bought ? "short" : null;
+    }
+
     private static void paths(ServerPlayer p, HubSnapshot.View v) {
         GuideTrack.Now now = GuideTrack.now(p);
         v.hud = !GuideTrack.hidden(p);
@@ -84,7 +110,10 @@ public final class HubService {
         v.balance = EconomyService.account(p).balance();
         NpcBank bank = PlayerBankService.ownedBy(p);
         for (Company co : CompanyService.companiesOf(p)) {
-            if (co.active()) v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), EconomyService.state(server).ledger().balance(co.accountId()), links(server, co, bank)));
+            if (!co.active()) continue;
+            long balance = EconomyService.state(server).ledger().balance(co.accountId());
+            String alert = alert(co, CommerceService.state(server).shops.shops.get(co.id()), balance);
+            v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), balance, links(server, co, bank), alert == null ? "" : alert));
         }
         v.firms.sort(Comparator.comparing(HubSnapshot.Firm::name, String.CASE_INSENSITIVE_ORDER));
         String home = BankService.home(p).id();

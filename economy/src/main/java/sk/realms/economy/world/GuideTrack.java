@@ -105,7 +105,11 @@ public final class GuideTrack {
         GuideHud hud = GuideHud.NONE;
         if (n != null) {
             BlockPos at = place(n.step(), p);
-            hud = new GuideHud(n.chapter().key(), n.step().key(), n.done(), n.all(), at != null, at == null ? BlockPos.ZERO : at, n.step().open() != null, "");
+            hud = new GuideHud(n.chapter().key(), n.step().key(), n.done(), n.all(), at != null, at == null ? BlockPos.ZERO : at, n.step().open() != null, "", "", "");
+        }
+        if (!hidden(p)) {
+            var alerts = HubService.alerts(p);
+            if (!alerts.isEmpty()) hud = hud.warn(alerts.getFirst().key(), alerts.getFirst().who());
         }
         GuideHud old = SENT.put(p.getUUID(), hud);
         if (hud.equals(old)) return;

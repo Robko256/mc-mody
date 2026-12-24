@@ -2294,6 +2294,10 @@ public final class ReviewCapture {
             for (int dx = -64; dx <= 64; dx += 8) for (int dz = -64; dz <= 64; dz += 8) {
                 int x = start.getX() + dx, z = start.getZ() + dz, y = ground(level, x, z), low = y, high = y;
                 if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
+                // Hráč nestavia na pozemku Centrálnej banky ani tesne pri ňom.
+                boolean bank = false;
+                for (int ox = -24; ox <= 24 && !bank; ox += 8) for (int oz = -24; oz <= 24 && !bank; oz += 8) bank = sk.realms.economy.world.CentralBankSite.owns(level, new BlockPos(x + ox, y, z + oz));
+                if (bank) continue;
                 boolean wet = false;
                 for (int ox = -16; ox <= 16; ox += 8) for (int oz = -16; oz <= 16; oz += 8) {
                     int h = ground(level, x + ox, z + oz);

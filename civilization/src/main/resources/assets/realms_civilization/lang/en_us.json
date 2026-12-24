@@ -1542,5 +1542,7 @@
   "realms_civilization.hub": "My settlement",
   "realms_civilization.hub.short": "people, buildings, store",
   "realms_civilization.hub.text": "Run your settlement from anywhere: people, work, buildings, store, money and laws. Building and carrying materials happens on site.",
-  "realms_civilization.hub.locked": "You have no settlement yet. Found one by placing a Town Hall."
+  "realms_civilization.hub.locked": "You have no settlement yet. Found one by placing a Town Hall.",
+  "realms_civilization.found.bank": "The Central Bank stands here. Place the town hall further away.",
+  "realms_civilization.found.refused": "The town hall cannot stand here, no settlement was founded. Try another place."
 }

@@ -88,7 +88,7 @@ public final class GovService {
         wired = null;
     }
 
-    private static @Nullable State at(Level level, BlockPos pos) {
+    public static @Nullable State at(Level level, BlockPos pos) {
         return level.dimension() == Level.OVERWORLD && level.getServer() != null ? realm(level.getServer()).at(pos.getX(), pos.getZ()) : null;
     }
 
