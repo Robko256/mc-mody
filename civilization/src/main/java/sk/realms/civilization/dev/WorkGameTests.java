@@ -127,6 +127,17 @@ final class WorkGameTests {
 
     private static void run(GameTestHelper h, Settlement s, int seconds) { for (int i = 0; i < seconds; i++) WorkService.second(h.getLevel(), s, 1000, i * 20L); }
 
+    /**
+     * Test drží aktívne len chunky pod svojou štruktúrou, ktorá je menšia než pripravená plocha. Postava, ktorá prejde za
+     * hranicu chunku, by zamrzla; test s chodiacimi postavami si preto celú plochu nechá aktívnu.
+     */
+    static void awake(GameTestHelper h, int size) {
+        BlockPos a = h.absolutePos(BlockPos.ZERO), b = h.absolutePos(new BlockPos(size - 1, 0, size - 1));
+        for (int x = Math.min(a.getX(), b.getX()) >> 4; x <= Math.max(a.getX(), b.getX()) >> 4; x++) {
+            for (int z = Math.min(a.getZ(), b.getZ()) >> 4; z <= Math.max(a.getZ(), b.getZ()) >> 4; z++) h.getLevel().setChunkForced(x, z, true);
+        }
+    }
+
     static void ground(GameTestHelper h, int size) {
         for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) {
             h.setBlock(x, 0, z, Blocks.DIRT);
