@@ -52,5 +52,40 @@ public final class GovernanceApi {
      */
     public static long townTax(MinecraftServer server, UUID state, String account, long wages, int collected) { return GovService.townTax(server, state, account, wages, collected); }
 
+    /** Sídlo na území štátu: jeho pokladnica v knihe Economy a počet ľudí. */
+    public record Town(String treasury, int people) {
+    }
+
+    public interface TownSource {
+        java.util.List<Town> towns(MinecraftServer server, StateInfo state);
+    }
+
+    private static @Nullable TownSource towns;
+
+    /** Civilization tadiaľto dodá sídla s otvoreným účtom; štát im posiela ich diel rozpočtu podľa počtu ľudí. */
+    public static void setTownSource(@Nullable TownSource source) { towns = source; }
+
+    public static @Nullable TownSource townSource() { return towns; }
+
+    /** Koľko štát poslal na tento účet od posledného opýtania (sídlo si to zapíše do rozpočtu). */
+    public static long takeGrant(MinecraftServer server, String account) { return GovService.takeGrant(account); }
+
+    public interface Purse {
+        /** Účet, z ktorého smie hráč zaplatiť vklad pri založení štátu (pokladnica jeho osady), alebo {@code null}. */
+        @Nullable String account(MinecraftServer server, UUID player);
+    }
+
+    private static @Nullable Purse purse;
+
+    public static void setPurse(@Nullable Purse p) { purse = p; }
+
+    public static @Nullable Purse purse() { return purse; }
+
+    /** O koľko bodov služby štátu zlepšujú život ľuďom v sídlach (0 až 8); počíta sa z toho, čo štát naozaj míňa. */
+    public static int care(MinecraftServer server, UUID state) {
+        State s = GovService.realm(server).byId(state);
+        return s == null ? 0 : Math.min(8, Fiscal.joy(s) / 3);
+    }
+
     public static StateInfo info(State s) { return new StateInfo(s.id, s.name, s.head, new BlockPos(s.x, s.y, s.z), s.radius, s.account(), s.constitution.copy()); }
 }

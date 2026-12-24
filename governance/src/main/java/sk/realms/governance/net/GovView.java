@@ -24,6 +24,8 @@ public final class GovView {
     /** Hráč je zakladateľ v suverénnom režime a smie presadiť návrh. */
     public boolean sovereign;
     public long day, treasury, funds;
+    /** Vklad pri založení zaplatí pokladnica osady hráča ({@code funds} je jej zostatok). */
+    public boolean purse;
     public int cost, radius, population;
     /** Odhad súhlasu v % pre čakajúce návrhy. */
     public Map<Integer, Integer> estimates = new HashMap<>();

@@ -173,6 +173,13 @@ public final class CivilizationApi {
 
     public static @Nullable Taxes taxes() { return taxes; }
 
+    private static java.util.function.@Nullable ToLongBiFunction<MinecraftServer, String> grants;
+
+    /** Štát tadiaľto povie, koľko poslal do pokladnice sídla od posledného opýtania. */
+    public static void setGrants(java.util.function.@Nullable ToLongBiFunction<MinecraftServer, String> g) { grants = g; }
+
+    public static java.util.function.@Nullable ToLongBiFunction<MinecraftServer, String> grants() { return grants; }
+
     /** Nový druh bytostí: dĺžka života a výkon v povolaniach v % človeka; kľúče povolaní ako v {@link Person#job()}. */
     public static void registerSpecies(String id, int life, Map<String, Integer> talents) {
         Map<Job, Integer> byJob = new HashMap<>();

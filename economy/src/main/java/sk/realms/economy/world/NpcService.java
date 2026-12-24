@@ -103,6 +103,8 @@ public final class NpcService {
             firms.add(new CitySnapshot.FirmRow(f.nameKey(), f.nameArg(), f.sector().ordinal(), f.style().ordinal(), f.workers(),
                     f.priceCenti(), f.lastWeekProfit(), f.lastWeekRevenue(), b == null ? "" : b.nameKey(), f.founding()));
         }
-        return new CitySnapshot(city.lastProcessedDay(), history, classes, banks, firms, founded, bankrupt, city.baseWageEuro(), city.unemploymentBps(), city.students());
+        sk.realms.economy.api.CityApi.Seat seat = sk.realms.economy.api.CityApi.seat(server);
+        return new CitySnapshot(city.lastProcessedDay(), history, classes, banks, firms, founded, bankrupt, city.baseWageEuro(), city.unemploymentBps(), city.students(),
+                seat == null ? "" : seat.name(), seat == null ? 0 : seat.people());
     }
 }

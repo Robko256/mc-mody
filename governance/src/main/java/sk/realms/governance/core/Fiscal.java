@@ -42,8 +42,12 @@ public final class Fiscal {
             SALES = EnumSet.of(TxType.NPC_SALES, TxType.SHOP_SALE, TxType.MARKET_TRADE, TxType.PRESS_SALE, TxType.CARD_PAYMENT, TxType.FOREIGN_TRADE);
 
     /** Ekonomika mesta; {@code city} = štátu patrí mesto a smie ho zdaňovať. */
-    public record Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day, boolean city) {
+    public record Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day, boolean city, List<Town> towns, int cityPeople) {
         public Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day) { this(ledger, npc, companies, day, true); }
+
+        public Env(Ledger ledger, NpcEconomy npc, CompanyApi companies, long day, boolean city) { this(ledger, npc, companies, day, city, List.of(), 0); }
+
+        int townPeople() { return towns.stream().mapToInt(Town::people).sum(); }
 
         long balance(String account) { return ledger.hasAccount(account) ? ledger.balance(account) : 0; }
 
@@ -55,6 +59,13 @@ public final class Fiscal {
             return companies.company(account.substring(Company.ACCOUNT_PREFIX.length())).filter(c -> c.ownerKind() == OwnerKind.PLAYER).orElse(null);
         }
     }
+
+    /** Sídlo hráča na území štátu: pokladnica a počet ľudí. Dostáva diel rozpočtu podľa počtu ľudí. */
+    public record Town(String treasury, int people) {
+    }
+
+    /** Poslané sídlam (účet → suma) od posledného vyzdvihnutia; sídlo si to zapíše do rozpočtu. Neukladá sa. */
+    public static final java.util.Map<String, Long> GRANTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Fiscal() {
     }
@@ -146,7 +157,7 @@ public final class Fiscal {
         s.taxCursor = e.ledger.nextTxId();
         s.fiscal.add(d);
         if (s.fiscal.size() > DAYS) s.fiscal.removeFirst();
-        if (e.city) spend(s, e, d);
+        if (e.city || e.townPeople() > 0) spend(s, e, d);
         s.taxCursor = e.ledger.nextTxId();
     }
 
@@ -313,6 +324,21 @@ public final class Fiscal {
     static long give(State s, Env e, FiscalDay d, Spend x, long amount) {
         long now = Math.min(amount, e.balance(s.account()));
         if (now <= 0) return 0;
+        // Sídla na území štátu dostanú diel podľa počtu ľudí do svojej pokladnice (pomoc firmám je len vec mesta).
+        long toTowns = 0;
+        int townPeople = x == Spend.SUPPORT ? 0 : e.townPeople(), all = townPeople + (e.city ? Math.max(0, e.cityPeople) : 0);
+        if (townPeople > 0 && all > 0) {
+            List<Leg> grants = split(s, e.towns.stream().filter(t -> e.ledger.hasAccount(t.treasury())).toList(), Town::treasury, Town::people, now * townPeople / all);
+            if (e.pay(TxType.STATE_SPENDING, grants, x.name().toLowerCase(java.util.Locale.ROOT))) {
+                for (Leg l : grants) {
+                    toTowns += l.amount();
+                    GRANTS.merge(l.to(), l.amount(), Long::sum);
+                }
+                d.out[x.ordinal()] += toTowns;
+                now -= toTowns;
+            }
+        }
+        if (!e.city || now <= 0) return toTowns;
         List<Leg> legs = switch (x) {
             case WELFARE -> split(s, e.npc.groupsOf(HouseholdClass.POOR), HouseholdGroup::accountId, HouseholdGroup::households, now);
             case SERVICES, ORDER -> split(s, e.npc.groupsOf(HouseholdClass.MIDDLE), HouseholdGroup::accountId, HouseholdGroup::households, now);
@@ -321,9 +347,9 @@ public final class Fiscal {
         };
         legs.removeIf(l -> !e.ledger.hasAccount(l.to()));
         long sum = legs.stream().mapToLong(Leg::amount).sum();
-        if (!e.pay(TxType.STATE_SPENDING, legs, x.name().toLowerCase(java.util.Locale.ROOT))) return 0;
+        if (!e.pay(TxType.STATE_SPENDING, legs, x.name().toLowerCase(java.util.Locale.ROOT))) return toTowns;
         d.out[x.ordinal()] += sum;
-        return sum;
+        return sum + toTowns;
     }
 
     /** Rozdelí celé eurá podľa váh; zvyšok po zaokrúhlení dostane posledný. */

@@ -202,9 +202,33 @@ public final class CivGameTests {
         helper.setBlock(6, 2, 6, Blocks.STONE);
         BlockPos chair = helper.absolutePos(new BlockPos(2, 1, 2));
         helper.assertTrue(sk.realms.civilization.world.Seats.seat(level, chair), "Schod v osade je stolička");
+        // Zariadenie stavieb: truhlice a sudy sú sklad (v krčme výčap), knihy otvoria knihu sídla, ostatné ostáva obyčajným blokom.
+        var kind = sk.realms.civilization.build.Blueprint.Kind.WAREHOUSE;
+        helper.assertTrue(sk.realms.civilization.world.Furnishings.of(net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), kind) == sk.realms.civilization.world.Furnishings.Use.STORE
+                && sk.realms.civilization.world.Furnishings.of(net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), sk.realms.civilization.build.Blueprint.Kind.TAVERN) == sk.realms.civilization.world.Furnishings.Use.TAVERN
+                && sk.realms.civilization.world.Furnishings.of(net.minecraft.world.level.block.Blocks.BOOKSHELF.defaultBlockState(), kind) == sk.realms.civilization.world.Furnishings.Use.BOOK
+                && sk.realms.civilization.world.Furnishings.of(net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), kind) == null, "Zariadenie stavieb nesedí");
         helper.assertTrue(!sk.realms.civilization.world.Seats.seat(level, helper.absolutePos(new BlockPos(6, 1, 2))), "Obrátený schod nie je stolička");
         helper.assertTrue(!sk.realms.civilization.world.Seats.seat(level, helper.absolutePos(new BlockPos(6, 1, 6))), "Schod pod blokom nie je stolička");
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        // Sud v hotovej stavbe otvorí vlastníkovi sklad osady; v podrepe a v rozostavanej stavbe ostáva sudom.
+        Site hut = new Site(java.util.UUID.randomUUID(), s.id(), Blueprint.of(sk.realms.civilization.core.Focus.TRADE, Blueprint.Kind.WAREHOUSE).id(), helper.absolutePos(new BlockPos(4, 1, 4)), Direction.SOUTH);
+        state(helper).sites().add(hut);
+        BlockPos barrel = hut.box().isInside(hut.origin()) ? hut.origin() : new BlockPos(hut.box().minX(), hut.box().minY(), hut.box().minZ());
+        var before = level.getBlockState(barrel);
+        level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+        boolean early = sk.realms.civilization.world.Furnishings.use(player, barrel);
+        hut.setState(Site.State.DONE);
+        player.setShiftKeyDown(true);
+        boolean crouched = sk.realms.civilization.world.Furnishings.use(player, barrel);
+        player.setShiftKeyDown(false);
+        boolean clicked = sk.realms.civilization.world.Furnishings.use(player, barrel);
+        boolean opened = clicked && player.containerMenu instanceof sk.realms.civilization.menu.CivMenu;
+        String why = "klik " + clicked + ", okno " + player.containerMenu.getClass().getSimpleName() + ", sídlo " + state(helper).at(barrel).isPresent() + ", stavba " + (sk.realms.civilization.build.BuildSite.siteAt(state(helper), s, barrel) == hut) + ", druh " + hut.kind() + ", ruka " + player.getMainHandItem();
+        player.closeContainer();
+        level.setBlockAndUpdate(barrel, before);
+        state(helper).sites().remove(hut);
+        helper.assertTrue(!early && !crouched && opened, "Sud v stavbe: rozostavaná " + early + ", podrep " + crouched + ", otvorený sklad " + opened + " (" + why + ")");
         boolean used = sk.realms.civilization.world.Seats.use(player, chair);
         helper.assertTrue(used && player.isPassenger(), "Hráč si sadne: klik " + used + ", ruka " + player.getMainHandItem() + ", podrep " + player.isShiftKeyDown() + ", sedí " + player.isPassenger());
         player.stopRiding();

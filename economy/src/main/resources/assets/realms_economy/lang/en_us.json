@@ -566,6 +566,8 @@
   "realms_economy.bank.merchant": "Merchants' Bank",
   "realms_economy.counter.city": "City economy",
   "realms_economy.city.title": "City economy",
+  "realms_economy.cb.plot": "This is the central bank's plot. Build a little further away.",
+  "realms_economy.city.title.seat": "%s and surroundings · %s settlers",
   "realms_economy.city.heading": "City economy · day %s",
   "realms_economy.city.tab.households": "Households",
   "realms_economy.city.tab.banks": "Banks",

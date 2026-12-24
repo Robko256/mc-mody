@@ -17,10 +17,21 @@ public final class GovGuide {
                 Guide.tip("charter"),
                 Guide.step("tax", mine(s -> s.taxes.values().stream().anyMatch(v -> v > 0))).at(GovGuide::desk).opens(GovGuide::finance),
                 Guide.tip("budget"),
+                Guide.tip("town"),
                 Guide.tip("vote"),
-                Guide.tip("world"))).after(p -> mine(s -> true).test(p) || sk.realms.economy.world.EconomyService.account(p).balance() >= 1000));
+                Guide.tip("world"))).after(p -> mine(s -> true).test(p) || sk.realms.economy.world.EconomyService.account(p).balance() >= 1000 || townPays(p)));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_governance.hub",
                 p -> { var realm = GovService.realm(p.level().getServer()); return realm.ofHead(p.getUUID()) != null || realm.states.stream().anyMatch(s -> s.founder.equals(p.getUUID())); }, GovService::openSeal));
+    }
+
+    /** Vklad zaplatí pokladnica hráčovej osady. */
+    private static boolean townPays(ServerPlayer p) {
+        var purse = sk.realms.governance.api.GovernanceApi.purse();
+        if (purse == null) return false;
+        var server = p.level().getServer();
+        String account = purse.account(server, p.getUUID());
+        var ledger = sk.realms.economy.world.EconomyService.state(server).ledger();
+        return account != null && ledger.hasAccount(account) && ledger.balance(account) >= sk.realms.governance.config.GovernanceConfig.foundingDeposit();
     }
 
     /** Štátny stôl štátu, ktorého je hráč hlavou. */

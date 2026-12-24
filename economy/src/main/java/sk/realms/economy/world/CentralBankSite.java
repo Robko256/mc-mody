@@ -305,6 +305,16 @@ public final class CentralBankSite {
         return new AABB(o.getX() + p.x0, o.getY() + CentralBankPlan.BOTTOM, o.getZ() + p.z0, o.getX() + p.x1 + 1, o.getY() + CentralBankPlan.TOP, o.getZ() + p.z1 + 1);
     }
 
+    /** Leží miesto na budúcom pozemku banky alebo do {@code margin} blokov od neho? Platí hneď, ako mesto pozemok vyberie. */
+    public static boolean near(Level level, BlockPos pos, int margin) {
+        if (!(level instanceof ServerLevel sl) || level.dimension() != Level.OVERWORLD) return false;
+        CentralBankData d = CentralBankData.get(sl.getServer());
+        if (d.origin == null) return false;
+        CentralBankPlan p = CentralBankPlan.get();
+        int x = pos.getX() - d.origin.getX(), z = pos.getZ() - d.origin.getZ();
+        return x >= p.x0 - margin && x <= p.x1 + margin && z >= p.z0 - margin && z <= p.z1 + margin;
+    }
+
     /** Patrí miesto banke? Platí od začiatku stavby. */
     public static boolean owns(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel sl) || level.dimension() != Level.OVERWORLD) return false;

@@ -58,6 +58,20 @@ final class StateLinkTest {
             h.assertTrue(DenGameTests.ledger(h).balance(state.account()) - before == 1_000L * rate / 100, "Úrad nevybral celú daň");
             h.assertTrue(state.fiscal.getLast().in[Tax.INCOME.ordinal()] == paid + 1_000L * rate / 100, "Rozpočet štátu daň nevidí");
             h.assertTrue(CivilizationApi.taxes().collect(server, CivilizationApi.info(out), Purses.treasury(out), 1_000, 100) == null, "Osada mimo štátu platí dane");
+            // Štát posiela osade diel rozpočtu podľa počtu ľudí a osada si ho zapíše do príjmov.
+            var towns = GovernanceApi.townSource().towns(server, info);
+            h.assertTrue(towns.size() == 1 && towns.getFirst().people() == 6 && towns.getFirst().treasury().equals(Purses.treasury(s)), "Štát nevidí pokladnicu osady");
+            h.assertTrue(Purses.treasury(s).equals(GovernanceApi.purse().account(server, owner)), "Vklad štátu nejde z pokladnice osady");
+            long had = DenGameTests.ledger(h).balance(Purses.treasury(s)), all = DenGameTests.ledger(h).checksum();
+            state.taxCursor = Math.max(1, state.taxCursor);
+            realm.newDay(state, 6, day + 1, null, new sk.realms.governance.core.Fiscal.Env(DenGameTests.ledger(h), sk.realms.economy.world.NpcService.city(server),
+                    sk.realms.economy.world.EconomyService.state(server).companies(), day + 1, false, java.util.List.of(new sk.realms.governance.core.Fiscal.Town(Purses.treasury(s), 6)), 0));
+            long got = DenGameTests.ledger(h).balance(Purses.treasury(s)) - had;
+            h.assertTrue(got > 0 && DenGameTests.ledger(h).checksum() == all, "Osada nedostala diel rozpočtu: " + got);
+            s.budget().day(day).sums.clear();
+            InstitutionService.daily(h.getLevel(), s, day);
+            h.assertTrue(s.budget().day(day).of(Budget.Flow.STATE) == got, "Rozpočet osady peniaze od štátu nevidí: " + s.budget().day(day).of(Budget.Flow.STATE));
+            h.assertTrue(GovernanceApi.care(server, state.id) >= 0, "Služby štátu");
         } finally {
             realm.states.remove(state);
         }

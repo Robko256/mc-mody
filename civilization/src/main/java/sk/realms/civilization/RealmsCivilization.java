@@ -45,6 +45,12 @@ public final class RealmsCivilization {
         CivGameTests.register(modBus);
         modBus.addListener(CivNetwork::register);
         if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.civilization.compat.GovernanceLink.init();
+        // Najstaršia osada sveta je mesto Economy; jeho domácnosti sú okolie (Q5-A).
+        sk.realms.economy.api.CityApi.setSeat(server -> {
+            var civ = sk.realms.civilization.world.CivilizationService.state(server);
+            for (var s : civ.settlements()) return new sk.realms.economy.api.CityApi.Seat(s.name(), civ.citizensOf(s).size());
+            return null;
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
@@ -55,7 +61,8 @@ public final class RealmsCivilization {
             if (e.getLevel() instanceof ServerLevel sl) sk.realms.civilization.world.TownService.exploded(sl, e.getAffectedBlocks());
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, e -> {
-            if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp && sk.realms.civilization.world.Seats.use(sp, e.getPos())) {
+            if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp
+                    && (sk.realms.civilization.world.Seats.use(sp, e.getPos()) || sk.realms.civilization.world.Furnishings.use(sp, e.getPos()))) {
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS_SERVER);
             }

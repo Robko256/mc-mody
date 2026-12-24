@@ -197,6 +197,21 @@ public final class GovGameTests {
         ServerPlayer poor = player(helper, 999);
         helper.assertTrue(found(helper, poor, far(1), "Chudobný", Form.DICTATORSHIP).state() == null, "Štát vznikol bez peňazí");
         helper.assertTrue(ledger.balance(EconomyService.account(poor).id()) == 999, "Neúspešné založenie vzalo peniaze");
+        // Vklad smie zaplatiť pokladnica osady hráča (háčik pre Civilization).
+        var purse = sk.realms.governance.api.GovernanceApi.purse();
+        String town = "test:town:" + poor.getUUID();
+        ledger.openAccount(town, sk.realms.economy.core.AccountKind.CITY, poor.getUUID().toString(), "Osada", 0);
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, town, 1_200, "test", null, 0, 0);
+        sk.realms.governance.api.GovernanceApi.setPurse((srv, id) -> id.equals(poor.getUUID()) ? town : null);
+        try {
+            GovMenu fromTown = found(helper, poor, far(41), "Osadný", Form.DICTATORSHIP);
+            State st = state(helper, fromTown);
+            helper.assertTrue(st != null && ledger.balance(st.account()) == 1_000 && ledger.balance(town) == 200 && ledger.balance(EconomyService.account(poor).id()) == 999,
+                    "Vklad z pokladnice osady nesedí");
+            cleanup(helper, st);
+        } finally {
+            sk.realms.governance.api.GovernanceApi.setPurse(purse);
+        }
         ServerPlayer p = player(helper, 1_500);
         long all = ledger.checksum();
         GovMenu menu = found(helper, p, far(1), "Pokladový", Form.DICTATORSHIP);

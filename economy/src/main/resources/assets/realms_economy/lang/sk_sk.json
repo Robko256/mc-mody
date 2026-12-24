@@ -566,6 +566,8 @@
   "realms_economy.bank.merchant": "Kupecká banka",
   "realms_economy.counter.city": "Ekonomika mesta",
   "realms_economy.city.title": "Ekonomika mesta",
+  "realms_economy.cb.plot": "Toto je pozemok centrálnej banky. Stavaj o kúsok ďalej.",
+  "realms_economy.city.title.seat": "%s a okolie · %s ľudí v osade",
   "realms_economy.city.heading": "Ekonomika mesta · deň %s",
   "realms_economy.city.tab.households": "Domácnosti",
   "realms_economy.city.tab.banks": "Banky",

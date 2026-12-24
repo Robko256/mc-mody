@@ -204,7 +204,10 @@ final class RingGameTests {
         long black = RingService.blackMoney(DenGameTests.server(h), s), dirt = g.dirt;
         String mine = sk.realms.economy.world.EconomyService.account(owner).id();
         long before = DenGameTests.ledger(h).balance(mine);
-        h.assertTrue(black > 0 && RingService.ring(owner, s, "cash", 0).isEmpty() && DenGameTests.ledger(h).balance(mine) - before == black && g.dirt == dirt + black && !RingService.ring(owner, s, "cash", 0).isEmpty(), "Výber z čiernej kasy");
+        String cash = black > 0 ? RingService.ring(owner, s, "cash", 0) : "prázdna kasa";
+        long got = DenGameTests.ledger(h).balance(mine) - before, trace = g.dirt - dirt;
+        h.assertTrue(black > 0 && cash.isEmpty() && got == black && trace == black && !RingService.ring(owner, s, "cash", 0).isEmpty(),
+                "Výber z čiernej kasy: v kase " + black + ", odpoveď '" + cash + "', na účet prišlo " + got + ", stopa " + trace);
         for (Ring.Rival v : Ring.Rival.values()) {
             g.anger[v.ordinal()] = 60;
             h.assertTrue(RingService.rival(DenGameTests.server(h), s, v.ordinal(), 0).isEmpty() && g.anger[v.ordinal()] == 0, "Mier " + v);

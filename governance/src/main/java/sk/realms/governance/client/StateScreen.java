@@ -59,7 +59,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
     protected java.util.List<Chip> chips() {
         if (!loaded()) return java.util.List.of();
         boolean st = state() != null && stateMoney();
-        return java.util.List.of(new Chip(tr(st ? "chip.state" : "chip.account", money(balance())), st ? Ui.GREEN_CHIP : Ui.HEADER_TEXT));
+        return java.util.List.of(new Chip(tr(st ? "chip.state" : view().purse ? "chip.town" : "chip.account", money(balance())), st ? Ui.GREEN_CHIP : Ui.HEADER_TEXT));
     }
 
     @Override
