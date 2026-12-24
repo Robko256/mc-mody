@@ -322,6 +322,7 @@ public final class FinanceWorld {
         LivingEntity source = e.getExplosion().getIndirectSourceEntity();
         Map<Policy, Map<Integer, List<Integer>>> hit = new HashMap<>();
         List<BlockPos> insured = new ArrayList<>();
+        Map<Policy, Boolean> uncovered = new HashMap<>();
         for (BlockPos pos : e.getAffectedBlocks()) {
             cells(level, pos, (p, zone, cell) -> {
                 Zone z = p.zones.get(zone);
@@ -329,12 +330,14 @@ public final class FinanceWorld {
                 int cause = causeOf(e.getExplosion().getDirectSourceEntity(), source, p.owner);
                 if (cause == InsuranceBook.OWN || !p.covers(FinanceService.lastDay(level.getServer()))) {
                     z.exclude(cell);
+                    uncovered.put(p, cause == InsuranceBook.OWN);
                     return;
                 }
                 hit.computeIfAbsent(p, k -> new HashMap<>()).computeIfAbsent(zone, k -> new ArrayList<>()).add(cell);
                 insured.add(pos);
             });
         }
+        uncovered.forEach((p, own) -> uncovered(level.getServer(), p, own));
         if (insured.isEmpty()) return;
         // Poistené bloky nevypadnú (opravou by sa zdvojili). Obsah truhlíc vypadne na zem, ten nepatrí do opravy.
         e.getAffectedBlocks().removeAll(insured);
@@ -517,8 +520,9 @@ public final class FinanceWorld {
                         break;
                     }
                     FIRES.put(p.id + ":" + i, f);
-                    // Čo chýbalo už pred požiarom, oheň nezničil.
-                    scan(level, z, false).forEach(z::exclude);
+                    // Čo chýbalo už pred požiarom, oheň nezničil. Bloky zo škody, ktorá ešte čaká na opravu, v zmluve ostanú.
+                    final int zone = i;
+                    for (int cell : scan(level, z, false)) if (!b.broken(p, zone, cell)) z.exclude(cell);
                 }
                 f.last = level.getGameTime();
             }
@@ -556,12 +560,31 @@ public final class FinanceWorld {
                 if (f.cause == InsuranceBook.OWN || !p.covers(FinanceService.lastDay(server))) {
                     gone.forEach(z::exclude);
                     FinanceService.dirty(server);
+                    uncovered(server, p, f.cause == InsuranceBook.OWN);
                 } else {
                     damage(level, p, zone, f.cause, f.culprit, gone);
                 }
             }
-            return level.getGameTime() - f.last > QUIET_TICKS;
+            if (level.getGameTime() - f.last <= QUIET_TICKS) return false;
+            if (!burns(level, z)) return true;
+            f.last = level.getGameTime();
+            return false;
         });
+    }
+
+    /** Horí ešte v časti alebo tesne pri nej? Večný oheň (kozub na netheracku) sa neráta. */
+    private static boolean burns(ServerLevel level, Zone z) {
+        for (BlockPos q : BlockPos.betweenClosed(z.x - 1, z.y - 1, z.z - 1, z.x + z.sx, z.y + z.sy, z.z + z.sz)) {
+            if (level.isLoaded(q) && level.getBlockState(q).is(Blocks.FIRE) && !level.getBlockState(q.below()).is(level.dimensionType().infiniburn())) return true;
+        }
+        return false;
+    }
+
+    /** Majiteľ sa hneď dozvie, že za túto škodu poisťovňa neplatí a prečo. */
+    private static void uncovered(MinecraftServer server, Policy p, boolean own) {
+        if (server.getPlayerList().getPlayer(UUID.fromString(p.owner)) instanceof ServerPlayer sp) {
+            sp.sendSystemMessage(Component.translatable("realms_economy.finance.claim.uncovered." + (own ? "own" : "early")));
+        }
     }
 
     // ---------------------------------------------------------------- oprava
@@ -574,7 +597,8 @@ public final class FinanceWorld {
             if (p == null) continue;
             Zone z = p.zones.get(k.zone);
             ServerLevel level = level(server, z.dim);
-            if (level != null) repair(level, f, z, k);
+            // Kým horí, stavbári počkajú: opravené by zhorelo znova.
+            if (level != null && !FIRES.containsKey(p.id + ":" + k.zone)) repair(level, f, z, k);
         }
     }
 

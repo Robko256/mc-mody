@@ -263,7 +263,7 @@ public final class Citizen {
     /** Prepočíta vek; volá sa pred každým rozhodovaním osady. */
     public int grow(long gameTime) { return years = age(gameTime); }
 
-    /** Vek v rokoch podľa odohraného času sveta (spánok ani /time ho neposúvajú). */
+    /** Vek v rokoch podľa času osád (odohraný čas a prespané noci). */
     public int age(long gameTime) {
         return ageAtJoin + (int) (Math.max(0, gameTime - joinedTick) / TICKS_PER_YEAR);
     }

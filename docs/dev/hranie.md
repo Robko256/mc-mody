@@ -11,7 +11,7 @@
 6. V launcheri vyber profil NeoForge a hraj. Založ **nový svet**, survival.
 
 ## Dobré vedieť
-- Herný deň = 20 minút hrania. **Spánok ekonomiku neposunie.** Výplaty a výkazy sú raz za 7 dní, teda asi za 2 h 20 min.
+- Herný deň = 20 minút hrania. **Spánok ekonomiku posunie o prespaný čas**, `/pretoc 7` pretočí 7 dní za 7 sekúnd (len majiteľ sveta). Firmy, banku a kartu otvorí odkiaľkoľvek kláves **B**. Výplaty a výkazy sú raz za 7 dní, teda asi za 2 h 20 min.
 - Recepty všetkých blokov sú v knihe receptov na ponku (hľadaj podľa názvu).
 - Príkaz `/pecat` ti ako majiteľovi sveta dá **Cisársku pečať**. Vieš ňou meniť čísla mesta a spustiť udalosti. Hodí sa na rýchle skúšanie.
 - Na rýchle peniaze pri skúšaní: svet so zapnutými príkazmi a `/give @s minecraft:diamond 32`. CB vykúpi najviac 32 diamantov a 32 smaragdov za 7 dní.

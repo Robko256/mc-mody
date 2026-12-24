@@ -34,6 +34,8 @@ public class FinanceMenu extends AbstractContainerMenu {
     private @Nullable Item item;
     /** Banka, pri ktorej prepážke sa žiada o úver. */
     private String bank = "";
+    /** Otvorené z podnikateľského zápisníka: platí to isté ako pri bloku. */
+    private boolean away;
     private FinanceSnapshot.View view;
     private EconomyService.Outcome lastOutcome;
     private long sentDay = -1;
@@ -47,13 +49,18 @@ public class FinanceMenu extends AbstractContainerMenu {
         open(sp, kind, level, pos, item, "");
     }
 
-    public static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, @Nullable Item item, String bank) {
+    public static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, @Nullable Item item, String bank) { open(sp, kind, level, pos, item, bank, false); }
+
+    public static void openAway(ServerPlayer sp, Kind kind, String bank) { open(sp, kind, null, null, null, bank, true); }
+
+    private static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, @Nullable Item item, String bank, boolean away) {
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> {
             FinanceMenu m = new FinanceMenu(id, kind);
             m.level = level;
             m.pos = pos;
             m.item = item;
             m.bank = bank;
+            m.away = away;
             return m;
         }, Component.translatable("container.realms_economy." + kind.key())));
         if (sp.containerMenu instanceof FinanceMenu menu) menu.sendSnapshot(sp);
@@ -62,7 +69,7 @@ public class FinanceMenu extends AbstractContainerMenu {
     public Kind kind() { return kind; }
     public String bank() { return bank; }
     /** Okno z papiera: pozerať a platiť sa dá všade, nové zmluvy a zásielky len pri bloku. */
-    public boolean remote() { return pos == null; }
+    public boolean remote() { return pos == null && !away; }
     public FinanceSnapshot.View view() { return view; }
     public void setView(FinanceSnapshot.View view) { this.view = view; }
     public EconomyService.Outcome lastOutcome() { return lastOutcome; }

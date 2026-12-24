@@ -26,6 +26,26 @@ public final class PlayerBankNet {
         send(sp, PlayerBankService.snapshot(sp, bankId, pos, null));
     }
 
+    /** Vlastná banka z podnikateľského zápisníka, bez pobočky. */
+    static void openAway(ServerPlayer sp, String bankId) {
+        NpcBank bank = PlayerBankService.bank(sp.level().getServer(), bankId);
+        if (!PlayerBankService.isOwner(sp, bank)) return;
+        sp.openMenu(new SimpleMenuProvider((id, inv, p) -> PlayerBankMenu.away(id, inv, bankId), Component.literal(bank.displayName())));
+        send(sp, PlayerBankService.snapshot(sp, bankId, BlockPos.ZERO, null));
+    }
+
+    /** Prepážka domácej banky (karta, terminál) z podnikateľského zápisníka. */
+    static void openCounterAway(ServerPlayer sp, String bankId) {
+        NpcBank bank = PlayerBankService.bank(sp.level().getServer(), bankId);
+        sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new BankMenu(BankMenu.Mode.BRANCH, id, inv, ContainerLevelAccess.NULL),
+                bank == null ? Component.translatable("container.realms_economy.bank_counter") : Component.translatable("container.realms_economy.player_bank_counter", bank.displayName())));
+        if (sp.containerMenu instanceof BankMenu menu) {
+            menu.setNetworkBank(bankId);
+            menu.setAway();
+            menu.sendSnapshot(sp);
+        }
+    }
+
     private static void send(ServerPlayer sp, PlayerBankSnapshot s) {
         if (sp.connection == null || !sp.connection.hasChannel(PlayerBankSnapshot.TYPE)) return;
         PacketDistributor.sendToPlayer(sp, s);
@@ -39,7 +59,8 @@ public final class PlayerBankNet {
     }
 
     public static void handle(ServerPlayer sp, PlayerBankRequest r) {
-        String bankId = bankAt(sp, r.pos());
+        boolean away = sp.containerMenu instanceof PlayerBankMenu m && !m.away().isEmpty();
+        String bankId = away ? ((PlayerBankMenu) sp.containerMenu).away() : bankAt(sp, r.pos());
         if (bankId.isEmpty()) return;
         EconomyService.Outcome outcome = switch (r.action()) {
             case PlayerBankRequest.SET_PRODUCT -> PlayerBankService.setProduct(sp, bankId, r.field(), r.value());
@@ -50,11 +71,13 @@ public final class PlayerBankNet {
             case PlayerBankRequest.DEPOSIT -> PlayerBankService.deposit(sp, bankId, r.value());
             case PlayerBankRequest.MOVE_ACCOUNT -> PlayerBankService.moveAccount(sp, bankId);
             case PlayerBankRequest.OPEN_COUNTER -> {
-                openCounter(sp, r.pos(), bankId);
+                if (away) openCounterAway(sp, bankId);
+                else openCounter(sp, r.pos(), bankId);
                 yield null;
             }
             case PlayerBankRequest.OPEN_LOANS -> {
-                sk.realms.economy.menu.FinanceMenu.open(sp, sk.realms.economy.menu.FinanceMenu.Kind.LOANS, sp.level(), r.pos(), null, bankId);
+                if (away) sk.realms.economy.menu.FinanceMenu.openAway(sp, sk.realms.economy.menu.FinanceMenu.Kind.LOANS, bankId);
+                else sk.realms.economy.menu.FinanceMenu.open(sp, sk.realms.economy.menu.FinanceMenu.Kind.LOANS, sp.level(), r.pos(), null, bankId);
                 yield null;
             }
             default -> null;

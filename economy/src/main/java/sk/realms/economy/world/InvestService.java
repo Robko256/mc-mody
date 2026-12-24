@@ -291,7 +291,7 @@ public final class InvestService {
 
     /** O koľko herných hodín príde výnos na účet; −1 = nič nie je na ceste. */
     private static int coming(ServerPlayer p, InvestMarket market, String account, String fund) {
-        long now = p.level().getServer().overworld().getGameTime();
+        long now = EconomyService.time(p.level().getServer());
         for (InvestMarket.Payout x : market.payouts) {
             if (x.account().equals(account) && x.fund().equals(fund)) return (int) Math.max(1, (x.at() - now + 999) / 1_000);
         }
@@ -302,7 +302,7 @@ public final class InvestService {
     static void payouts(MinecraftServer server) {
         InvestMarket market = market(server);
         if (market.payouts.isEmpty()) return;
-        long now = server.overworld().getGameTime();
+        long now = EconomyService.time(server);
         if (market.payouts.stream().noneMatch(x -> x.at() <= now)) return;
         EconomyState state = EconomyService.state(server);
         InvestMarket.Ctx c = ctx(state, NpcSavedData.get(server).state().city(), Math.max(EconomyService.day(server), lastDay(server)));

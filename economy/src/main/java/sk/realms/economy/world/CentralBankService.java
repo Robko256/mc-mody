@@ -88,7 +88,7 @@ public final class CentralBankService {
         long fee = CentralConfig.boxFee();
         EconomyState state = EconomyService.state(server);
         if (fee > 0 && !state.ledger().transfer(TxType.FEE, EconomyService.account(p).id(), Ledger.TREASURY, fee, "deposit_box",
-                "deposit_box:" + p.getUUID(), EconomyService.day(server), server.overworld().getGameTime()).ok()) return false;
+                "deposit_box:" + p.getUUID(), EconomyService.day(server), EconomyService.time(server)).ok()) return false;
         SimpleContainer box = data.box(p.getUUID());
         data.setDirty();
         if (p.containerMenu instanceof DepositBoxMenu m) m.connect(box);

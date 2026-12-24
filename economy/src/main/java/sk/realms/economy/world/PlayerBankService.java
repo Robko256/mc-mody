@@ -108,7 +108,7 @@ public final class PlayerBankService {
         NpcEconomy city = wire(server);
         EconomyService.account(p);
         EconomyService.Outcome out = moveAccount(EconomyService.state(server), city, NpcConfig.rules(), p.getUUID(), bankId, EconomyService.day(server),
-                server.overworld().getGameTime());
+                EconomyService.time(server));
         if (out.ok()) dirty(server);
         return out;
     }
@@ -201,7 +201,7 @@ public final class PlayerBankService {
         EconomyState state = EconomyService.state(server);
         String account = EconomyService.account(p).id();
         long day = EconomyService.day(server);
-        long time = server.overworld().getGameTime();
+        long time = EconomyService.time(server);
         CompanyResult r = in
                 ? state.companies().deposit(b.companyId(), account, amount, null, day, time)
                 : state.companies().withdraw(b.companyId(), account, amount, null, day, time);

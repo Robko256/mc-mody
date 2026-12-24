@@ -66,7 +66,7 @@ public final class MoneyService {
     public static Purses.Bank bank(MinecraftServer server) { return bank(server, CivilizationService.day(server)); }
 
     private static Purses.Bank bank(MinecraftServer server, long day) {
-        return new Purses.Bank(ledger(server), cityWage(server), day, server.overworld().getGameTime());
+        return new Purses.Bank(ledger(server), cityWage(server), day, CivilizationService.time(server));
     }
 
     public static long balance(MinecraftServer server, Settlement s) { return ledger(server).balance(Purses.treasury(s)); }
@@ -90,7 +90,7 @@ public final class MoneyService {
         Account own = EconomyService.account(player);
         boolean in = amount > 0;
         long sum = Math.abs(amount), day = CivilizationService.day(server);
-        var tx = ledger(server).transfer(TxType.TRANSFER, in ? own.id() : Purses.treasury(s), in ? Purses.treasury(s) : own.id(), sum, "realms_civilization.tx.treasury", null, day, server.overworld().getGameTime());
+        var tx = ledger(server).transfer(TxType.TRANSFER, in ? own.id() : Purses.treasury(s), in ? Purses.treasury(s) : own.id(), sum, "realms_civilization.tx.treasury", null, day, CivilizationService.time(server));
         if (!tx.ok()) return in ? "realms_civilization.money.player_short" : "realms_civilization.money.treasury_short";
         s.budget().book(day, in ? Budget.Flow.DEPOSIT : Budget.Flow.WITHDRAWAL, sum);
         dirty(server);
@@ -160,7 +160,7 @@ public final class MoneyService {
     }
 
     private static CityMarket.Ctx market(MinecraftServer server, long day) {
-        return EconomyService.state(server).marketCtx(MarketService.rules(), day, server.overworld().getGameTime());
+        return EconomyService.state(server).marketCtx(MarketService.rules(), day, CivilizationService.time(server));
     }
 
     /** Predá prebytky nad určenú zásobu. Čo trh nevezme, ostane v sklade. */
@@ -326,7 +326,7 @@ public final class MoneyService {
         if (!s.budget().open) return "realms_civilization.money.no_account";
         MinecraftServer server = player.level().getServer();
         long day = CivilizationService.day(server);
-        if (!ledger(server).transfer(TxType.TRANSFER, EconomyService.account(player).id(), Purses.treasury(s), p.price, "realms_civilization.tx.parcel", null, day, server.overworld().getGameTime()).ok())
+        if (!ledger(server).transfer(TxType.TRANSFER, EconomyService.account(player).id(), Purses.treasury(s), p.price, "realms_civilization.tx.parcel", null, day, CivilizationService.time(server)).ok())
             return "realms_civilization.money.player_short";
         p.holder = player.getUUID();
         p.holderName = player.getGameProfile().name();
@@ -351,7 +351,7 @@ public final class MoneyService {
     private static void leases(MinecraftServer server, Settlement s, long day) {
         for (Parcel p : s.budget().parcels) {
             if (!p.lease || p.holder == null) continue;
-            if (ledger(server).transfer(TxType.TRANSFER, Ledger.playerAccountId(p.holder), Purses.treasury(s), p.price, "realms_civilization.tx.parcel", "civ:" + p.id + ":" + day, day, server.overworld().getGameTime()).ok()) {
+            if (ledger(server).transfer(TxType.TRANSFER, Ledger.playerAccountId(p.holder), Purses.treasury(s), p.price, "realms_civilization.tx.parcel", "civ:" + p.id + ":" + day, day, CivilizationService.time(server)).ok()) {
                 p.owes = 0;
                 s.budget().book(day, Budget.Flow.PARCELS, p.price);
             } else if (++p.owes >= Parcel.GRACE) {
@@ -421,7 +421,7 @@ public final class MoneyService {
     /** Dotácia z hlavného sídla. */
     static void grant(MinecraftServer server, Settlement from, Settlement to, long amount, long day) {
         if (amount <= 0) return;
-        if (!ledger(server).transfer(TxType.TRANSFER, Purses.treasury(from), Purses.treasury(to), amount, "realms_civilization.tx.subsidy", null, day, server.overworld().getGameTime()).ok()) return;
+        if (!ledger(server).transfer(TxType.TRANSFER, Purses.treasury(from), Purses.treasury(to), amount, "realms_civilization.tx.subsidy", null, day, CivilizationService.time(server)).ok()) return;
         from.budget().book(day, Budget.Flow.GRANTS, amount);
         to.budget().book(day, Budget.Flow.SUBSIDY, amount);
         dirty(server);

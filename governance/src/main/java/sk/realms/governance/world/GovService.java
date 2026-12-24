@@ -409,7 +409,7 @@ public final class GovService {
         Ledger ledger = EconomyService.state(server).ledger();
         String from = EconomyService.account(sp).id();
         if (amount <= 0) return Realm.Refusal.AMOUNT;
-        if (ledger.balance(from) < amount || !ledger.transfer(TxType.TRANSFER, from, s.account(), amount, "state", null, day(server), server.overworld().getGameTime()).ok()) return Realm.Refusal.MONEY;
+        if (ledger.balance(from) < amount || !ledger.transfer(TxType.TRANSFER, from, s.account(), amount, "state", null, day(server), EconomyService.time(server)).ok()) return Realm.Refusal.MONEY;
         s.record(day(server), "deposit", sp.getGameProfile().name(), Integer.toString(amount));
         return Realm.Refusal.NONE;
     }
@@ -419,7 +419,7 @@ public final class GovService {
         MinecraftServer server = sp.level().getServer();
         if (!s.founder.equals(sp.getUUID())) return Realm.Refusal.NOT_HEAD;
         if (!s.imperator.on || !GovernanceConfig.imperator()) return Realm.Refusal.CHEATS_OFF;
-        if (amount <= 0 || !EconomyService.state(server).ledger().transfer(TxType.OPERATOR, Ledger.ISSUANCE, s.account(), amount, "imperator", null, day(server), server.overworld().getGameTime()).ok()) return Realm.Refusal.AMOUNT;
+        if (amount <= 0 || !EconomyService.state(server).ledger().transfer(TxType.OPERATOR, Ledger.ISSUANCE, s.account(), amount, "imperator", null, day(server), EconomyService.time(server)).ok()) return Realm.Refusal.AMOUNT;
         s.record(day(server), "cheat.mint", Integer.toString(amount));
         return Realm.Refusal.NONE;
     }
@@ -587,7 +587,7 @@ public final class GovService {
         EconomyState eco = EconomyService.state(server);
         String to = NpcService.city(server).groupsOf(HouseholdClass.MIDDLE).stream().map(HouseholdGroup::accountId).filter(eco.ledger()::hasAccount).findFirst().orElse(Ledger.TREASURY);
         String from = EconomyService.account(sp).id();
-        if (eco.ledger().balance(from) < amount || !eco.ledger().transfer(TxType.TRANSFER, from, to, amount, "campaign", null, day, server.overworld().getGameTime()).ok()) return Realm.Refusal.MONEY;
+        if (eco.ledger().balance(from) < amount || !eco.ledger().transfer(TxType.TRANSFER, from, to, amount, "campaign", null, day, EconomyService.time(server)).ok()) return Realm.Refusal.MONEY;
         realm.campaign(s, sp.getUUID(), amount);
         EconomySavedData.get(server).setDirty();
         return Realm.Refusal.NONE;
@@ -612,7 +612,7 @@ public final class GovService {
         long day = day(server);
         State s = realm.found(sp.getUUID(), sp.getGameProfile().name(), d.name, d.constitution, d.flag, pos.getX(), pos.getY(), pos.getZ(), radius, population(server, null), day);
         eco.ledger().openAccount(s.account(), AccountKind.CITY, sp.getUUID().toString(), s.name, day);
-        if (cost > 0 && !eco.ledger().transfer(TxType.TRANSFER, from, s.account(), cost, "state", null, day, server.overworld().getGameTime()).ok()) {
+        if (cost > 0 && !eco.ledger().transfer(TxType.TRANSFER, from, s.account(), cost, "state", null, day, EconomyService.time(server)).ok()) {
             realm.states.remove(s);
             return Realm.Refusal.MONEY;
         }

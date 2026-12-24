@@ -55,7 +55,7 @@ public record RealmSnapshot(UUID here, List<Place> places, int charter, boolean 
     public static RealmSnapshot of(ServerPlayer player, CivilizationState state, Settlement s) {
         if (!s.owner().equals(player.getUUID())) return EMPTY;
         MinecraftServer server = player.level().getServer();
-        long time = server.overworld().getGameTime();
+        long time = CivilizationService.time(server);
         int per = CivilizationConfig.nutritionPerDay();
         List<Place> places = new ArrayList<>();
         List<OrderLine> orders = new ArrayList<>();

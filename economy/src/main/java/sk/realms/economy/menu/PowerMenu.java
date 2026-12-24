@@ -30,6 +30,8 @@ public class PowerMenu extends AbstractContainerMenu {
     /** Blok, pri ktorom okno drží; {@code null} = predmet v ruke alebo magnát. */
     private @Nullable BlockPos pos;
     private @Nullable Level level;
+    /** Otvorené zo zápisníka, nie pri bloku. */
+    private boolean away;
     /** Čo číta (JSON vydania z predmetu) alebo o ktorej firme je ponuka. */
     private String subject = "";
     private PowerSnapshot.View view;
@@ -41,17 +43,29 @@ public class PowerMenu extends AbstractContainerMenu {
         this.kind = kind;
     }
 
-    public static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, String subject) {
+    public static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, String subject) { open(sp, kind, level, pos, subject, false); }
+
+    private static void open(ServerPlayer sp, Kind kind, @Nullable Level level, @Nullable BlockPos pos, String subject, boolean away) {
         if (kind == Kind.SEAL && !PowerService.operator(sp)) return;
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> {
             PowerMenu m = new PowerMenu(id, kind);
             m.level = level;
             m.pos = pos;
+            m.away = away;
             m.subject = subject;
             return m;
         }, Component.translatable("container.realms_economy." + kind.key())));
         if (sp.containerMenu instanceof PowerMenu menu) menu.sendSnapshot(sp);
     }
+
+    /** Okno prevádzky z podnikateľského zápisníka: bez dosahu k bloku, len pre majiteľa (právo overí {@link sk.realms.economy.world.HubService}). */
+    public static void openAway(ServerPlayer sp, Kind kind, String where) {
+        Level level = CommerceService.levelAt(sp.level().getServer(), where);
+        if (level == null) return;
+        open(sp, kind, level, CommerceService.posOf(where), "", true);
+    }
+
+    public boolean away() { return away; }
 
     public Kind kind() { return kind; }
     public String subject() { return subject; }
@@ -90,7 +104,7 @@ public class PowerMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         if (kind == Kind.SEAL && player instanceof ServerPlayer sp && !PowerService.operator(sp)) return false;
-        if (pos == null || level == null) return true;
+        if (away || pos == null || level == null) return true;
         return player.level() == level && !level.getBlockState(pos).isAir() && player.isWithinBlockInteractionRange(pos, 4.0);
     }
 }

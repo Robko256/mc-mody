@@ -17,7 +17,7 @@ Stav k 2026-12-20. Implementované vo vetve `claude/project-thread-4krjzk`. Čí
 3. **Pokladňa centrálnej banky** (craftovateľný blok: 3× železné mreže, kniha, zlatý ingot, kniha, 3× dosky): dočasný prístup k účtu (zostatok, výpis, vklad a výber mincí) a výkup surovín, kým nevzniknú pobočky, bankomaty a NPC banky. Potom sa výber hotovosti presunie do bánk podľa [03](03-zaklad-ekonomiky.md) a pokladňa ostane len výkupným miestom CB (alebo zanikne) – rozhodne zakladateľ.
 4. **Účet hráča** sa otvorí automaticky pri prvom použití pokladne. Zatiaľ ho vedie účtovná kniha bez komerčnej banky; po vzniku bánk sa priradí banke.
 5. **Ilustračné hodnoty výkupu:** diamant 40 zl. (dno 10, limit 32 ks / 7 dní, pokles 3 % za kus), smaragd 25 zl. (dno 6, limit 32, 3 %). Limit je na hráča. Kotva: mzda robotníka 10 zl./deň ([10](10-otvorene-uzavrete.md)).
-6. **Ekonomický deň** = odohraný čas sveta / 24 000 tickov. Spánok ani `/time` ho neposúvajú, takže sa nedá obísť 7-dňový limit.
+6. **Ekonomický deň** = odohraný čas sveta / 24 000 tickov. `/time` ho neposúva. Od 24. 12. ho posúva spánok (docs/economy/43).
 7. **Sadzba CB:** počiatočná 3,00 % (nastaviteľná). Kým neexistuje trh a košík cien, sadzba sa len oznamuje raz za 7 dní; úprava podľa inflácie príde s trhom.
 8. **Ochrana proti falošným/duplikovaným minciam:** vložiť sa dá najviac toľko mincí, koľko CB vydala (hotovosť v obehu). Pokus nad túto hranicu sa odmietne a zaeviduje.
 

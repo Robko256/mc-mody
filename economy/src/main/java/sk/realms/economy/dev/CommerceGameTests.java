@@ -39,7 +39,9 @@ import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.net.CommerceRequest;
 import sk.realms.economy.world.CommerceSavedData;
 import sk.realms.economy.world.CommerceService;
+import sk.realms.economy.world.EconomyClock;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.economy.world.HubService;
 import sk.realms.economy.world.MarketService;
 
 /** GameTesty míľnika 3: predajňa, trhovisko so stánkom, dodávka vopred, zmluvný stôl, bloky a uloženie. */
@@ -50,6 +52,8 @@ public final class CommerceGameTests {
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PLACE = TESTS.register("commerce_marketplace", () -> CommerceGameTests::marketplace);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> FORWARD = TESTS.register("commerce_forward", () -> CommerceGameTests::forward);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DEAL = TESTS.register("commerce_deal", () -> CommerceGameTests::deal);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> HUB = TESTS.register("hub_away", () -> CommerceGameTests::hub);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> CLOCK = TESTS.register("clock_sleep", () -> CommerceGameTests::clock);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BLOCKS = TESTS.register("commerce_blocks", () -> CommerceGameTests::blocks);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SAVE = TESTS.register("commerce_save_reload", () -> CommerceGameTests::saveReload);
 
@@ -131,6 +135,61 @@ public final class CommerceGameTests {
         ShopBook.Shop s = state(helper).shops.shops.get(co.id());
         helper.assertTrue(s.line(BREAD) != null && s.line(BREAD).stock == 0, "Pult je prázdny");
         ledger(helper);
+        helper.succeed();
+    }
+
+    /** Zo zápisníka majiteľ riadi predajňu z diaľky, tovar z rúk ostáva pri pulte a cudzí hráč sa k nej nedostane. */
+    private static void hub(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 50_000);
+        ServerPlayer guest = player(helper, 0);
+        Company co = found(helper, p, "Diaľka", CompanyType.BAKERY);
+        build(helper, CommerceContent.SHOP_COUNTER.get());
+        p.getInventory().add(new ItemStack(Items.BREAD, 20));
+        CommerceMenu near = open(helper, p, CommerceMenu.Kind.SHOP);
+        ok(helper, near, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        ok(helper, near, p, CommerceRequest.PUT, BREAD, 0, 0, 10);
+        p.closeContainer();
+        p.setPos(p.getX() + 500, p.getY(), p.getZ());
+        HubService.open(guest, HubService.Target.SHOP.ordinal(), co.id());
+        helper.assertTrue(guest.containerMenu == guest.inventoryMenu, "Cudziu predajňu zo zápisníka otvoriť nejde");
+        HubService.open(p, HubService.Target.SHOP.ordinal(), co.id());
+        if (!(p.containerMenu instanceof CommerceMenu away)) throw helper.assertionException("Predajňa sa zo zápisníka neotvorila");
+        ok(helper, away, p, CommerceRequest.PRICE, BREAD, 0, 0, 7);
+        helper.assertTrue(state(helper).shops.shops.get(co.id()).line(BREAD).price == 7, "Cena sa zmenila na diaľku");
+        helper.assertTrue(!act(away, p, CommerceRequest.PUT, BREAD, 0, 0, 5) && !act(away, p, CommerceRequest.TAKE, BREAD, 0, 0, 5), "Tovar z rúk len pri pulte");
+        for (HubService.Target t : List.of(HubService.Target.FIRM, HubService.Target.CARD, HubService.Target.LOANS, HubService.Target.INSURANCE, HubService.Target.TRADE, HubService.Target.HUB)) {
+            p.closeContainer();
+            HubService.open(p, t.ordinal(), t == HubService.Target.FIRM ? co.id() : "");
+            helper.assertTrue(p.containerMenu != p.inventoryMenu && p.containerMenu.stillValid(p), "Okno " + t + " sa má otvoriť a ostať otvorené");
+        }
+        p.closeContainer();
+        HubService.open(p, HubService.Target.EXCHANGE.ordinal(), "");
+        helper.assertTrue(p.containerMenu == p.inventoryMenu, "Bez maklérskej knihy sa burza na diaľku neotvorí");
+        ledger(helper);
+        helper.succeed();
+    }
+
+    /** Prespaný čas sa pripočíta k ekonomike, /time nie. Všetko sa vráti v tom istom tiku, aby sa deň ostatným testom neposunul. */
+    private static void clock(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        var world = server.overworld();
+        var clocks = server.clockManager();
+        var clock = world.dimensionType().defaultClock().orElseThrow();
+        long before = EconomyService.time(server), day = EconomyService.day(server);
+        clocks.addTicks(clock, 5_000);
+        EconomyClock.tick(server);
+        helper.assertTrue(EconomyService.time(server) == before, "Príkaz /time ekonomiku neposúva");
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.SleepFinishedTimeEvent(world,
+                new net.neoforged.neoforge.common.util.ClockAdjustment.Marker(net.minecraft.world.clock.ClockTimeMarkers.WAKE_UP_FROM_SLEEP)));
+        clocks.addTicks(clock, 11_000);
+        EconomyClock.tick(server);
+        long slept = EconomyService.time(server) - before;
+        EconomyClock.get(server).skip(24_000);
+        long next = EconomyService.day(server);
+        EconomyClock.get(server).skip(-24_000 - slept);
+        clocks.addTicks(clock, -16_000);
+        helper.assertTrue(slept == 11_000, "Noc má posunúť ekonomiku o 11 000 tikov, je " + slept);
+        helper.assertTrue(next > day && EconomyService.time(server) == before, "Pretočený deň je celý deň");
         helper.succeed();
     }
 

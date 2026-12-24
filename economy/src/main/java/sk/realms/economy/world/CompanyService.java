@@ -49,7 +49,7 @@ public final class CompanyService {
     private static MinecraftServer server(ServerPlayer p) { return p.level().getServer(); }
     private static EconomyState state(ServerPlayer p) { return EconomyService.state(server(p)); }
     private static long day(ServerPlayer p) { return EconomyService.day(server(p)); }
-    private static long time(ServerPlayer p) { return server(p).overworld().getGameTime(); }
+    private static long time(ServerPlayer p) { return EconomyService.time(server(p)); }
 
     private static CompanyRegistry registry(ServerPlayer p) {
         CompanyRegistry r = state(p).companies();
