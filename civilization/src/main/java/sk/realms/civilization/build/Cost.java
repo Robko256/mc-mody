@@ -64,7 +64,8 @@ public record Cost(Material material, int units) {
             case "bell" -> { return c(Material.IRON, 12); }
             case "cauldron", "water_cauldron", "lift" -> { return c(Material.IRON, 16); }
             case "furnace", "smoker", "stove" -> { return c(Material.STONE, 32); }
-            case "hay_block" -> { return c(Material.WHEAT, 36); }
+            // Seno si čata nakosí na pozemku: prvý statok nesmie čakať na pšenicu, ktorú má sám dopestovať.
+            case "hay_block" -> { return FREE; }
             case "flower_pot" -> { return c(Material.CLAY, 4); }
             case "chest", "barrel", "town_hall", "warehouse", "storage_shelf", "drafting_table", "home_book", "cartography_table", "sawhorse", "granary", "tap", "brew_vat", "teacher_desk", "medicine_cabinet", "saw_bench", "ore_board", "market_stall", "city_treasury", "cadastre_book", "guard_post", "den_bar", "guest_book", "secret_cabinet", "bond_chest", "den_table", "herb_counter", "hidden_bed", "night_hive", "drying_rack", "spark_mill", "copper_kettle", "seal_table", "vent_shaft", "spark_fungus", "harbor_desk", "ship_table", "rune_lectern", "office_desk" -> { return c(Material.WOOD, 8); }
             case "crafting_table", "loom", "composter", "lectern", "bookshelf" -> { return c(Material.WOOD, 6); }

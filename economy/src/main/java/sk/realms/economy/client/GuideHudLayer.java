@@ -40,7 +40,7 @@ public final class GuideHudLayer {
             cheerUntil = Util.getMillis() + 6000;
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.4F));
         }
-        now = h.chapter().isEmpty() ? null : h;
+        now = h.chapter().isEmpty() && h.alert().isEmpty() ? null : h;
     }
 
     /** Pre snímky a testy: čo je práve na lístku. */
@@ -58,6 +58,16 @@ public final class GuideHudLayer {
         }
         GuideHud h = now;
         if (h == null) return;
+        if (!h.alert().isEmpty()) {
+            // Meno firmy a pod ním, čo horí a čo s tým: dlhé meno sa nesmie biť o miesto s radou.
+            Component what = Component.translatable("realms_economy.hub.alert." + h.alert() + ".do");
+            int rows = Math.min(2, font.split(Ui.in(Ui.BODY, what), W - 2 * PAD).size());
+            g.fill(x, y, x + W, y + 16 + rows * Ui.LINE, Ui.STAMP);
+            Ui.bold(g, font, Component.literal(h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.PAPER_HI);
+            Ui.wrap(g, font, what, x + PAD, y + 14, W - 2 * PAD, Ui.PAPER_HI, 2);
+            y += 18 + rows * Ui.LINE;
+        }
+        if (h.chapter().isEmpty()) return;
         String key = h.chapter() + "." + h.step();
         Component where = I18n.exists(key + ".where") ? Component.translatable(key + ".where") : null;
         int lines = where == null ? 0 : Math.min(3, font.split(Ui.in(Ui.BODY, where), W - 2 * PAD).size());
@@ -92,7 +102,7 @@ public final class GuideHudLayer {
     static void extract(ExtractLevelRenderStateEvent e) {
         GuideHud h = now;
         Minecraft mc = Minecraft.getInstance();
-        if (h == null || !h.placed() || mc.player == null || mc.options.hideGui) return;
+        if (h == null || h.chapter().isEmpty() || !h.placed() || mc.player == null || mc.options.hideGui) return;
         Vec3 mid = Vec3.atCenterOf(h.pos());
         double far = mid.distanceTo(e.getCamera().position());
         if (far > 160) return;

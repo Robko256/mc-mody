@@ -266,8 +266,13 @@ public final class GovGameTests {
 
     /** Urna otvorí politiku, tlačidlo prepne na správu štátu a späť, cudzí hráč ju nezbúra. */
     static void ballotBox(GameTestHelper helper) {
-        ServerPlayer p = player(helper, 5_000);
         BlockPos box = helper.absolutePos(DESK);
+        // Štáty iných testov siahajú 128 blokov a bežia naraz: kým niektorý prekrýva toto miesto, „mimo štátu“ sa overiť nedá.
+        if (GovService.at(helper.getLevel(), box) != null) {
+            helper.runAfterDelay(3, () -> ballotBox(helper));
+            return;
+        }
+        ServerPlayer p = player(helper, 5_000);
         helper.assertTrue(place(helper, p, GovContent.BALLOT_BOX.get(), DESK), "Urna sa nedá položiť");
         GovService.openBlock(p, box, Place.BALLOT);
         helper.assertTrue(!(p.containerMenu instanceof GovMenu), "Urna sa otvorila mimo štátu");

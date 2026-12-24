@@ -144,12 +144,14 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         for (int i = 0; i < ROWS && p * ROWS + i < v.firms.size(); i++) {
             int n = p * ROWS + i;
             Firm f = v.firms.get(n);
-            two(g, Ui.TOP + i * 25, f.name(), Component.translatable(f.type()).getString(), money(f.balance()), "", tone(f.balance()), Ui.INK_SOFT, n == Math.min(firm, v.firms.size() - 1), () -> pickFirm(n));
+            boolean bad = f.alert() != null && !f.alert().isEmpty();
+            two(g, Ui.TOP + i * 25, f.name(), Component.translatable(f.type()).getString(), money(f.balance()), bad ? tr("alert." + f.alert() + ".short").getString() : "", tone(f.balance()), Ui.RED, n == Math.min(firm, v.firms.size() - 1), () -> pickFirm(n));
         }
         Firm f = at(v.firms, firm);
         label(g, Component.translatable(f.type()), RX0, Ui.RTOP);
         Ui.title(g, font, Component.literal(f.name()), RX0, 33, PW, Ui.INK);
         big(g, money(f.balance()), tr("on_account"), 57, tone(f.balance()));
+        if (f.alert() != null && !f.alert().isEmpty()) Ui.wrap(g, font, tr("alert." + f.alert(), f.name()), RX0, 72, PW, Ui.RED, 1);
     }
 
     /** Cesta: vľavo cesty s postupom, vpravo krok, ktorý je na rade. */

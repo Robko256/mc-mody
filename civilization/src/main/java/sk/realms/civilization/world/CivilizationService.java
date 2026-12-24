@@ -99,6 +99,7 @@ public final class CivilizationService {
     public static String placementProblem(ServerPlayer player, BlockPos pos, int radius) {
         Level level = player.level();
         if (level.dimension() != Level.OVERWORLD) return "realms_civilization.found.overworld_only";
+        if (sk.realms.economy.world.CentralBankSite.owns(level, pos)) return "realms_civilization.found.bank";
         CivilizationState state = state(player.level().getServer());
         List<Settlement> realm = state.realm(player.getUUID());
         if (!realm.isEmpty()) {
@@ -111,6 +112,22 @@ public final class CivilizationService {
             if (s.overlaps(pos, radius)) return "realms_civilization.found.too_close";
         }
         return null;
+    }
+
+    /**
+     * Položenie radnice zrušila iná ochrana (napr. pozemok Centrálnej banky) a blok sa vrátil: čo položenie založilo, sa vráti tiež.
+     * Dnes založené sídlo bez skladu a postelí zanikne, staršie len znova ostane bez radnice.
+     */
+    public static void townHallRefused(ServerPlayer player, BlockPos pos) {
+        MinecraftServer server = player.level().getServer();
+        for (Settlement s : List.copyOf(state(server).realm(player.getUUID()))) {
+            // Vrátenie bloku už samo označí sídlo ako bez radnice, preto sa hľadá len podľa miesta.
+            if (!pos.equals(s.hall())) continue;
+            if (s.foundedDay() == day(server) && s.warehouses().isEmpty() && s.beds().isEmpty()) removeSettlement(player.level(), s);
+            else s.setTownHall(false);
+            dirty(server);
+            player.sendSystemMessage(Component.translatable("realms_civilization.found.refused"));
+        }
     }
 
     public static void townHallPlaced(ServerPlayer player, BlockPos pos) {

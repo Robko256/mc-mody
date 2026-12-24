@@ -56,6 +56,8 @@ public final class CivGameTests {
 
     static {
         TESTS.register("civ_found_settlement", () -> WorkGameTests.loud(CivGameTests::foundSettlement));
+        TESTS.register("civ_hall_refused", () -> WorkGameTests.loud(CivGameTests::hallRefused));
+        TESTS.register("civ_seat", () -> WorkGameTests.loud(CivGameTests::seat));
         TESTS.register("civ_beds_housing", () -> WorkGameTests.loud(CivGameTests::bedsHousing));
         TESTS.register("civ_food_migration", () -> WorkGameTests.loud(CivGameTests::foodMigration));
         TESTS.register("civ_bodies_no_duplicates", () -> WorkGameTests.loud(CivGameTests::bodiesNoDuplicates));
@@ -174,6 +176,43 @@ public final class CivGameTests {
     }
 
     /** Bývanie: postele v území sa započítajú, mimo územia nie; po rozbití postele obyvateľ prejde na voľnú. */
+    /** Keď položenie radnice zruší iná ochrana, dnes založená osada zanikne a nezostane sídlo bez radnice. */
+    static void hallRefused(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        for (int x = 0; x <= 2 * R; x++) for (int z = 0; z <= 2 * R; z++) helper.setBlock(x, 0, z, Blocks.STONE);
+        BlockPos hall = helper.absolutePos(new BlockPos(R, 1, R));
+        helper.setBlock(R, 1, R, CivContent.TOWN_HALL.get());
+        Settlement s = CivilizationService.found(player, hall, R);
+        helper.setBlock(R, 1, R, Blocks.AIR);
+        CivilizationService.townHallRefused(player, hall);
+        boolean gone = !state(helper).realm(player.getUUID()).contains(s);
+        if (!gone) cleanup(helper, s);
+        helper.assertTrue(gone, "Po zrušenom položení osada nesmie ostať");
+        helper.succeed();
+    }
+
+    /** Na schod v osade si hráč sadne prázdnou rukou; obrátený schod a schod s blokom nad sebou stoličkou nie sú. */
+    static void seat(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        ServerLevel level = helper.getLevel();
+        helper.setBlock(2, 1, 2, Blocks.OAK_STAIRS);
+        helper.setBlock(6, 1, 2, Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+        helper.setBlock(6, 1, 6, Blocks.OAK_STAIRS);
+        helper.setBlock(6, 2, 6, Blocks.STONE);
+        BlockPos chair = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.assertTrue(sk.realms.civilization.world.Seats.seat(level, chair), "Schod v osade je stolička");
+        helper.assertTrue(!sk.realms.civilization.world.Seats.seat(level, helper.absolutePos(new BlockPos(6, 1, 2))), "Obrátený schod nie je stolička");
+        helper.assertTrue(!sk.realms.civilization.world.Seats.seat(level, helper.absolutePos(new BlockPos(6, 1, 6))), "Schod pod blokom nie je stolička");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        boolean used = sk.realms.civilization.world.Seats.use(player, chair);
+        helper.assertTrue(used && player.isPassenger(), "Hráč si sadne: klik " + used + ", ruka " + player.getMainHandItem() + ", podrep " + player.isShiftKeyDown() + ", sedí " + player.isPassenger());
+        player.stopRiding();
+        cleanup(helper, s);
+        helper.assertTrue(!sk.realms.civilization.world.Seats.seat(level, chair), "Mimo osady sa na schody nesadá");
+        helper.succeed();
+    }
+
     static void bedsHousing(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         Settlement s = found(helper, player);
@@ -398,6 +437,8 @@ public final class CivGameTests {
         Site site = order(helper, player, s);
         BuildService.devRush(level, s, site);
         helper.assertTrue(!site.done() && site.status == Site.Status.WAITING_MATERIAL, "Stavba bez dreva nečaká: " + site.status);
+        BuildService.night(site);
+        helper.assertTrue(site.status == Site.Status.WAITING_MATERIAL, "V noci sa stratila správa o chýbajúcom materiáli: " + site.status);
         helper.assertTrue(helper.getBlockState(new BlockPos(0, 2, 0)).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_trade_ashlar"))), "Steny sa nepostavili");
         var missing = BuildService.missing(s, site);
         int logs = missing.stream().filter(m -> m[0] == Material.WOOD.ordinal()).mapToInt(m -> m[1]).sum();

@@ -285,7 +285,9 @@ public class SealScreen extends PowerScreen {
         list(g, v, market() ? 118 : 100, rows(), n.id(), this::pickNumber);
         Pin pin = v.pins.stream().filter(x -> x.id().equals(n.id())).findFirst().orElse(null);
         Plan plan = v.plans.stream().filter(x -> x.number().equals(n.id())).findFirst().orElse(null);
-        Ui.label(g, font, tr("now", named(n) ? word(n.subject()) + ": " + name(n.key(), n.subject()) : name(n.key(), n.subject())), RX0, Ui.RTOP, PW, Ui.INK_SOFT);
+        // Dlhé meno firmy by nadpis skrátilo: vtedy stačí názov čísla, firma je označená v zozname vľavo.
+        Component full = tr("now", named(n) ? word(n.subject()) + ": " + name(n.key(), n.subject()) : name(n.key(), n.subject()));
+        Ui.label(g, font, Ui.width(font, full.getString(), Ui.LABEL) > PW ? tr("now", name(n.key(), n.subject())) : full, RX0, Ui.RTOP, PW, Ui.INK_SOFT);
         big(g, value(n, n.value()), pin != null ? pin.mode() == SealBook.LOCK ? tr("by_lock") : tr("by_you", in(pin.until() - v.day)) : plan != null ? tr("by_plan") : tr("by_market"), 33, Ui.INK);
         label(g, tr("new_value", unit(n)), RX0, 58);
         long to = written(n);

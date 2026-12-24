@@ -4185,5 +4185,14 @@
   "realms_economy.guide.invest.lock": "Opens once you found your first company.",
   "realms_economy.guide.big.lock": "Opens once you finish the First company path: the company sells and has staff.",
   "realms_economy.hub.path.here": "You can do this step right here with the button below.",
-  "realms_economy.hub.path.there": "This step happens in the world. The note in the top left tells you what and where."
+  "realms_economy.hub.path.there": "This step happens in the world. The note in the top left tells you what and where.",
+  "realms_economy.hub.alert.debt": "%s: account is overdrawn",
+  "realms_economy.hub.alert.debt.short": "overdrawn",
+  "realms_economy.hub.alert.empty": "%s: the counter is empty",
+  "realms_economy.hub.alert.empty.short": "empty counter",
+  "realms_economy.hub.alert.short": "%s: not enough goods, people leave",
+  "realms_economy.hub.alert.short.short": "low stock",
+  "realms_economy.hub.alert.debt.do": "The account is in the red. Add money or lower wages.",
+  "realms_economy.hub.alert.empty.do": "The counter is empty. Restock it.",
+  "realms_economy.hub.alert.short.do": "Not enough goods, customers are leaving. Restock more."
 }

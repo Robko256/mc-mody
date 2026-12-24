@@ -14,6 +14,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Kontrola Civilization a Governance** (24. 12., hranie skriptom v obyčajnom svete, nálezy a otvorené rozhodnutia): `docs/dev/kontrola-civ-gov.md`.
 - **Živé budovy** (24. 12., docs/economy/45): nábytok s funkciou (`content/Fittings`), prevádzka a návštevníci (`world/VenueLife`), prístup a PIN (`world/VenueAccess`, `FittingService`). Kritérium zakladateľa pre všetko ďalšie: komplexné, ale ľahké na pochopenie bez návodov zvonka.
 - **Ďalší krok a hlavné menu** (24. 12., docs/economy/46): `world/GuideTrack` + `client/GuideHudLayer` (jeden krok na obrazovke), `Guide.Step.at/opens`, `Guide.Chapter.after` (odomykanie), kláves B = hlavné menu (`HubScreen`, cudzí mod cez `HubService.add`). Každá nová mechanika musí mať krok v sprievodcovi.
+- **Opravy z hrania skriptom** (24. 12., docs/economy/47): výstrahy firmy (`HubService.alerts`), chýbajúci materiál stavby a rady v prehľade osady, `world/Seats`, seno v stavbách zadarmo. Hranie: `REVIEW_SCENE=kontrola` (economy), `REVIEW_SCENE=hranie` (civilization, týždeň s Governance, asi 9 minút).
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

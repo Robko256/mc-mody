@@ -170,6 +170,15 @@ public final class CommerceGameTests {
         p.closeContainer();
         n = GuideTrack.now(p);
         helper.assertTrue(n.step().key().equals("goods") && helper.absolutePos(AT).equals(GuideTrack.place(n.step(), p)), "Tovar: hra ukáže pult predajne");
+        helper.assertTrue(HubService.alerts(p).isEmpty(), "Predajňa bez tovaru v ponuke ešte nehorí");
+        p.getInventory().add(new ItemStack(Items.BREAD, 4));
+        near = open(helper, p, CommerceMenu.Kind.SHOP);
+        ok(helper, near, p, CommerceRequest.PUT, BREAD, 0, 0, 4);
+        helper.assertTrue(HubService.alerts(p).isEmpty(), "S tovarom na pulte nič nehorí");
+        ok(helper, near, p, CommerceRequest.TAKE, BREAD, 0, 0, 4);
+        p.closeContainer();
+        var alerts = HubService.alerts(p);
+        helper.assertTrue(alerts.size() == 1 && alerts.getFirst().key().equals("empty") && HubService.view(p).firms.getFirst().alert().equals("empty"), "Prázdny pult hra ohlási");
         GuideTrack.hide(p, true);
         helper.assertTrue(GuideTrack.hidden(p) && !HubService.view(p).hud, "Pás sa dá vypnúť");
         ledger(helper);

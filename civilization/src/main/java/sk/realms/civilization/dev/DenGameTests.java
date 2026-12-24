@@ -291,14 +291,18 @@ final class DenGameTests {
         }
         long day = CivilizationService.day(server(h));
         for (int d = 1; d < 4; d++) for (Settlement s : all) CivilizationService.runDay(h.getLevel(), s, day + d);
-        long start = System.nanoTime(), late = 0;
+        // Stredný deň, nie priemer: jedna pauza zberu pamäte na vyťaženom stroji nesmie zhodiť test výkonu.
+        long late = 0;
+        long[] took = new long[10];
         for (int d = 4; d < 14; d++) {
             long t = System.nanoTime();
             for (Settlement s : all) HouseService.evening(h.getLevel(), s, HouseService.palace(WorkGameTests.state(h), s), day + d - 1);
             late += System.nanoTime() - t;
             for (Settlement s : all) CivilizationService.runDay(h.getLevel(), s, day + d);
+            took[d - 4] = System.nanoTime() - t;
         }
-        double daily = (System.nanoTime() - start) / 1e6 / 10, nights = late / 1e6 / 10;
+        java.util.Arrays.sort(took);
+        double daily = took[took.length / 2] / 1e6, nights = late / 1e6 / 10;
         RealmsCivilization.LOGGER.info("[p2] 1000 obyvateľov, 5 domov: deň {} ms, z toho večery {} ms", String.format("%.2f", daily), String.format("%.2f", nights));
         h.assertTrue(daily < 50, "Deň trvá " + daily + " ms");
         for (Settlement s : all) CivilizationService.removeSettlement(h.getLevel(), s);

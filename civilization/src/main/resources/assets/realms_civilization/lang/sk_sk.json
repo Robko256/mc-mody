@@ -230,7 +230,7 @@
   "realms_civilization.land.grown": "Vzrastené stromy",
   "realms_civilization.land.remove": "Zrušiť pozemok",
   "realms_civilization.land.remove_sure": "Naozaj zrušiť?",
-  "realms_civilization.land.wrong": "Toto pracovisko taký pozemok nemá.",
+  "realms_civilization.land.wrong": "Také pole tu byť nemôže.",
   "realms_civilization.land.many": "Pracovisko môže mať najviac 4 pozemky.",
   "realms_civilization.land.small": "Pozemok musí mať aspoň 4 × 4 bloky.",
   "realms_civilization.land.big": "Pozemok môže mať najviac 32 × 32 blokov.",
@@ -1542,5 +1542,13 @@
   "realms_civilization.hub": "Moja osada",
   "realms_civilization.hub.short": "ľudia, stavby, sklad",
   "realms_civilization.hub.text": "Správa tvojej osady odkiaľkoľvek: ľudia, práca, stavby, sklad, peniaze a zákony. Stavať a nosiť suroviny treba na mieste.",
-  "realms_civilization.hub.locked": "Osadu ešte nemáš. Založíš ju položením Radnice."
+  "realms_civilization.hub.locked": "Osadu ešte nemáš. Založíš ju položením Radnice.",
+  "realms_civilization.found.bank": "Tu stojí Centrálna banka. Radnicu polož ďalej od nej.",
+  "realms_civilization.found.refused": "Radnica tu stáť nemôže, osada nevznikla. Skús iné miesto.",
+  "realms_civilization.land.unfinished": "Stavba ešte nie je hotová.",
+  "realms_civilization.hint.beds": "Noví ľudia neprídu, kým nemajú kde spať. V Stavbách vyber ďalší dom.",
+  "realms_civilization.hint.work": "Bez práce: %s. V Stavbách vyber pracovisko, napríklad statok.",
+  "realms_civilization.hint.blocked": "Stavba stojí: niečo jej zavadzia. Pozri sa na ňu v Stavbách.",
+  "realms_civilization.problem.no_material_what": "Stavba stojí, v sklade chýba: %s.",
+  "realms_civilization.problem.and_more": "a ďalšie"
 }

@@ -2077,6 +2077,8 @@ public final class ReviewCapture {
         stand(dx, dz);
         client("použiť " + item, mc -> {
             if (planDone && item.endsWith("building_plan")) return;
+            if (storeAt != null && item.endsWith(":warehouse")) return;
+            if (deskAt != null && item.endsWith(":state_desk")) return;
             var inv = mc.player.getInventory();
             int slot = -1;
             for (int i = 0; i < 9 && slot < 0; i++) if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).toString().equals(item)) slot = i;
@@ -2206,7 +2208,7 @@ public final class ReviewCapture {
                     .append(", hladní ").append(people.stream().filter(Citizen::hungry).count()).append(", bez domova ").append(people.stream().filter(c -> c.home() == null).count())
                     .append(", nálada ").append((int) people.stream().mapToInt(c -> c.mood).average().orElse(0)).append(", postele ").append(s.beds().size())
                     .append(", sklady ").append(s.warehouses().size()).append(", radnica ").append(s.townHall()).append(", miest v sklade ").append(s.stock().slotsUsed());
-            for (Site x : state.sitesOf(s.id())) b.append(" | ").append(x.plan()).append(' ').append(x.state()).append(" krok ").append(x.step());
+            for (Site x : state.sitesOf(s.id())) b.append(" | ").append(x.plan()).append(' ').append(x.state()).append(" krok ").append(x.step()).append(x.done() ? "" : " " + x.status + " čata " + x.crew + " na ceste " + x.walking + " chýba " + x.need);
             b.append(" | sklad:");
             for (Stock.Line l : s.stock().lines()) b.append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(l.item().item().value()).getPath()).append('=').append(l.count());
             b.append(" | účet hráča ").append(sk.realms.economy.world.EconomyService.account(p).balance()).append(" €");
@@ -2294,6 +2296,10 @@ public final class ReviewCapture {
             for (int dx = -64; dx <= 64; dx += 8) for (int dz = -64; dz <= 64; dz += 8) {
                 int x = start.getX() + dx, z = start.getZ() + dz, y = ground(level, x, z), low = y, high = y;
                 if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty() || !level.getFluidState(new BlockPos(x, y, z)).isEmpty()) continue;
+                // Hráč nestavia na pozemku Centrálnej banky ani tesne pri ňom.
+                boolean bank = false;
+                for (int ox = -24; ox <= 24 && !bank; ox += 8) for (int oz = -24; oz <= 24 && !bank; oz += 8) bank = sk.realms.economy.world.CentralBankSite.owns(level, new BlockPos(x + ox, y, z + oz));
+                if (bank) continue;
                 boolean wet = false;
                 for (int ox = -16; ox <= 16; ox += 8) for (int oz = -16; oz <= 16; oz += 8) {
                     int h = ground(level, x + ox, z + oz);
@@ -2319,6 +2325,11 @@ public final class ReviewCapture {
         waitTicks(10);
         use("realms_civilization:town_hall", 0, 0);
         use("realms_civilization:warehouse", 3, 0);
+        // Na vybranom mieste môže stáť osadník alebo kameň: hráč by klikol vedľa, skript skúsi ďalšie dve miesta.
+        for (int[] spot : new int[][] {{-3, 0}, {0, 3}}) {
+            server(srv -> storeAt = CivilizationService.state(srv).ownedBy(player(srv).getUUID()).filter(s -> !s.warehouses().isEmpty()).map(s -> s.warehouses().getFirst()).orElse(null));
+            use("realms_civilization:warehouse", spot[0], spot[1]);
+        }
         server(srv -> {
             var mine = CivilizationService.state(srv).ownedBy(player(srv).getUUID());
             hallAt = mine.map(Settlement::hall).orElse(null);
@@ -2385,12 +2396,21 @@ public final class ReviewCapture {
             waitTicks(15);
             command("give @a realms_governance:state_desk");
             waitTicks(15);
-            use("realms_governance:state_desk", -3, 0);
-            server(srv -> {
-                BlockPos p = new BlockPos(base.getX() - 3, ground(srv.overworld(), base.getX() - 3, base.getZ()) - 1, base.getZ());
-                deskAt = srv.overworld().getBlockState(p).isAir() ? p.below() : p;
-                note("štátny stôl na " + deskAt.toShortString() + ": " + srv.overworld().getBlockState(deskAt).getBlock().getName().getString());
-            });
+            // Na vybranom mieste môže práve stáť osadník: hráč by klikol vedľa, skript skúsi ďalšie miesta.
+            deskAt = null;
+            for (int[] spot : new int[][] {{-3, 0}, {-3, 3}, {-3, -3}, {-5, 0}}) {
+                use("realms_governance:state_desk", spot[0], spot[1]);
+                server(srv -> {
+                    if (deskAt != null) return;
+                    int x = base.getX() + spot[0], z = base.getZ() + spot[1];
+                    for (int y = ground(srv.overworld(), x, z); y > ground(srv.overworld(), x, z) - 4; y--) {
+                        BlockPos p = new BlockPos(x, y, z);
+                        if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(srv.overworld().getBlockState(p).getBlock()).toString().equals("realms_governance:state_desk")) deskAt = p;
+                    }
+                    if (deskAt == null) note("štátny stôl sa na " + x + ", " + z + " nepoložil, stojí tam: " + srv.overworld().getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(new BlockPos(x, ground(srv.overworld(), x, z), z)).inflate(1), e -> true).stream().map(e -> e.getType().toShortString()).toList());
+                    else note("štátny stôl na " + deskAt.toShortString());
+                });
+            }
             click(() -> deskAt, "štátny stôl");
             shot("gui/hranie_12_stat_zalozenie", "Štátny stôl: založenie štátu", "gui", null, null);
             client("založiť bez peňazí", mc -> PlayState.found(mc, "Skúšobná ríša"));

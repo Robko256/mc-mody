@@ -54,7 +54,16 @@ public final class RealmsCivilization {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, e -> {
             if (e.getLevel() instanceof ServerLevel sl) sk.realms.civilization.world.TownService.exploded(sl, e.getAffectedBlocks());
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, e -> {
+            if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer sp && sk.realms.civilization.world.Seats.use(sp, e.getPos())) {
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS_SERVER);
+            }
+        });
         NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, RealmsCivilization::onPlace);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, BlockEvent.EntityPlaceEvent.class, e -> {
+            if (e.isCanceled() && e.getEntity() instanceof ServerPlayer sp && e.getPlacedBlock().getBlock() instanceof sk.realms.civilization.content.TownHallBlock) CivilizationService.townHallRefused(sp, e.getPos());
+        });
         NeoForge.EVENT_BUS.addListener(BreakBlockEvent.class, RealmsCivilization::onBreak);
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (e.getEntity() instanceof CitizenEntity c && e.getLevel() instanceof ServerLevel sl && !CivilizationService.acceptBody(sl, c)) {
