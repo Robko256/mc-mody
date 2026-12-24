@@ -387,3 +387,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ môže palicu kedykoľvek privolať alebo skryť, vrátane použitia v civilnej podobe. Pri strate ju môže privolať späť bez ohľadu na vzdialenosť.
 - Pri vstupe zakladateľa do vlastného vivária sa zásoba v palici automaticky doplní z reálne dostupných dospelých jedincov chovu, do podporovanej kapacity. Nemá tým dochádzať k vytváraniu hmyzu z ničoho ani duplikácii jedincov.
 - Tým sa odstraňuje ručné odchytávanie pri každom doplnení, nie potreba osobne udržiavať a rozmnožovať chov. Kapacita palice zostáva predbežne navrhnutá, nie výslovne potvrdená.
+
+
+### 12.46 Riadiace rozhranie – prístup a vyhľadávanie (schválené C, C)
+- Zakladateľ otvára súkromné magické rozhranie klávesovou skratkou alebo cez palicu, aj v civilnej podobe. Je oddelené od bežného inventára.
+- Rozhranie poskytuje prehľad zásob hmyzu, aktívnych spojení a agentov, stvorených bytostí, emócií, astrálnej projekcie, katalógu schopností a vivária; ilustračné údaje z návrhu nie sú kanonické NPC ani potvrdenou kapacitou palice.
+- Vyhľadávanie NPC kombinuje meno, lokalitu, povolanie a mapu emocionálnych signálov s filtrami politického postavenia, majetku, emócií a spoločenského vplyvu, využívajúc údaje príslušných REALMS modulov.
+- Prehľad vzdialených NPC má pracovať s evidovanými stavmi bez povinného načítania všetkých chunkov. Súkromný prístup a reálne oprávnenia sa kontrolujú na serveri.
