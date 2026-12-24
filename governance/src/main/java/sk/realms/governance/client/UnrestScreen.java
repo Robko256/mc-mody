@@ -55,7 +55,7 @@ public class UnrestScreen extends StateScreen {
 
     /** Štát platí z pokladnice, hráč za seba (sprisahanie, rod) zo svojho účtu. */
     @Override
-    protected long balance() { return tab() == HOUSES || !view().keys ? view().funds : view().treasury; }
+    protected boolean stateMoney() { return tab() != HOUSES && view().keys; }
 
     @Override
     protected Component subtitle() { return loaded() ? Component.literal(state().name) : Component.empty(); }

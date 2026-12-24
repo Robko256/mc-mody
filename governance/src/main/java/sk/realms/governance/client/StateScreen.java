@@ -49,7 +49,18 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
     protected boolean loaded() { return menu.view() != null; }
 
     @Override
-    protected long balance() { return state() == null ? view().funds : view().treasury; }
+    protected long balance() { return stateMoney() ? view().treasury : view().funds; }
+
+    /** Číslo vpravo hore je pokladnica štátu (inak účet hráča). */
+    protected boolean stateMoney() { return state() != null; }
+
+    /** Štítok vždy povie, čie peniaze ukazuje; keď je miesta málo, rámec nechá len sumu vo farbe. */
+    @Override
+    protected java.util.List<Chip> chips() {
+        if (!loaded()) return java.util.List.of();
+        boolean st = state() != null && stateMoney();
+        return java.util.List.of(new Chip(tr(st ? "chip.state" : "chip.account", money(balance())), st ? Ui.GREEN_CHIP : Ui.HEADER_TEXT));
+    }
 
     @Override
     protected Status message() { return view().message.isEmpty() ? null : new Status(Component.translatable(view().message), view().ok); }

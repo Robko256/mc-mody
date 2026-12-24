@@ -302,7 +302,7 @@
   "realms_governance.refusal.name_taken": "That name is taken.",
   "realms_governance.refusal.has_state": "You already have a state.",
   "realms_governance.refusal.overlap": "The land overlaps another state.",
-  "realms_governance.refusal.money": "Not enough money in your account.",
+  "realms_governance.refusal.money": "Not enough money on your account. Earn it at a Market stall or with a firm.",
   "realms_governance.refusal.not_head": "Only the head of state may do this.",
   "realms_governance.refusal.not_found": "This is no longer available.",
   "realms_governance.refusal.same": "Nothing has changed.",
@@ -1451,5 +1451,8 @@
   "realms_governance.advice.unrest": "Unrest is brewing, tension %s %%.",
   "realms_governance.advice.mood": "People are unhappy, mood %s %%.",
   "realms_governance.advice.chancellor": "Appoint a chancellor.",
-  "realms_governance.advice.election": "Elections in %s days."
+  "realms_governance.advice.election": "Elections in %s days.",
+  "realms_governance.chip.state": "State %s",
+  "realms_governance.chip.account": "Account %s",
+  "realms_governance.found.poor": "You are %s short. Place a Market stall and sell wood, stone or iron to the city, or found a firm. The Guide shows how (key B, What next)."
 }

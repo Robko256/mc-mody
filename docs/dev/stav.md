@@ -1,5 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Druhé kolo hrania: neoverené cesty
+**Stav:** hotové, zlučuje sa po zelenom CI.
+**Zmeny:** štítok vpravo hore v oknách štátu hovorí „Štát“ alebo „Účet“ (pri málo mieste ostane suma vo farbe), založenie štátu bez peňazí povie, koľko chýba a kde zarobiť, test lesníka má zónu ďalej od okraja (konáre mimo počítanej plochy dávali 66 proti 65), ukážkové svety scén si samy zdvihnú imanie firiem, nové scény `REVIEW_SCENE=ohen` (blesk do poisteného domu) a kontroly v `pbank` a `burza`.
+**Odohrané skriptom:** poistený dom po blesku (16 blokov, oprava celá, 51 € uhradené), ceny služieb vlastnej banky (karta 45 €, limit 5 000 € sa použijú), spánok (čas ekonomiky +11 000 tickov), vstup na burzu 25 % (hráčovi ostalo 750 z 1000 akcií).
+**Pozor:** ekonomický deň sa ráta z vlastného času, nie z dennej doby. Po `/time set` sa spánkom nemusí prekročiť hranica dňa; pri bežnej hre áno.
+**Testy:** JUnit, GameTesty Economy 70/70, Civilization 186/186, Governance 91/91.
+**Ďalší krok:** kreditné karty, PIN trezoru, mesto Economy ako osada hráča, prepojenie osady so štátom.
+
 ## 2026-12-24 – Opravy z hrania skriptom (vetva `claude/project-thread-wgexvm`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Nálezy, opravy a predpoklady: [docs/economy/47](../economy/47-opravy-z-hrania.md). Prehľad štátu „Čo treba riešiť“ a prvá daň ako vedený krok sú v main cez PR 56 a 57.
 **Zmeny:** výstrahy firmy (prázdny pult, málo tovaru, mínus), zrozumiteľnejšie slová v Economy, radnica na pozemku Centrálnej banky, chýbajúci materiál stavby hlásený aj v noci s presným zoznamom, rady v prehľade osady, sedenie na schodoch v osade, seno zadarmo, pevnejšie testy výkonu a urny.

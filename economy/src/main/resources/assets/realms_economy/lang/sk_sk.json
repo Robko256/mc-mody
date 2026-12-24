@@ -735,7 +735,7 @@
   "realms_economy.pbank.help.atm_limit": "Najviac toľko si klient za deň vyberie z tvojich bankomatov. Vyšší limit rýchlejšie míňa hotovosť banky.",
   "realms_economy.pbank.as_city": "ako Mestská",
   "realms_economy.pbank.range": "Dá sa od %s do %s",
-  "realms_economy.pbank.estimate": "S touto ponukou smeruješ asi k %s domácnostiam, teraz ich máš %s. Ľudia prechádzajú postupne, deň po dni.",
+  "realms_economy.pbank.estimate": "S touto ponukou smeruješ asi k %s domácnostiam, teraz ich máš %s. Prechádzajú postupne.",
   "realms_economy.pbank.type_percent": "NAPÍŠ PERCENTÁ (napr. 0,12)",
   "realms_economy.pbank.type_weeks": "NAPÍŠ POČET TÝŽDŇOV",
   "realms_economy.pbank.type_euro": "NAPÍŠ SUMU V EURÁCH",

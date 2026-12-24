@@ -75,7 +75,7 @@ public class FinanceScreen extends StateScreen {
 
     /** Pri vklade a na súde platí hráč zo svojho účtu. */
     @Override
-    protected long balance() { return tab() == 0 || tab() == COURT ? view().funds : view().treasury; }
+    protected boolean stateMoney() { return tab() != 0 && tab() != COURT; }
 
     @Override
     protected Component subtitle() { return loaded() ? Component.literal(state().name) : Component.empty(); }
