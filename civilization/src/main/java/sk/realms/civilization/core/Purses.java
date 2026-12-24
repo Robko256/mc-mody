@@ -65,7 +65,7 @@ public final class Purses {
      * Vyplatí z účtu sumy ľuďom. Keď peniaze nestačia, každý dostane rovnaký podiel zo svojho nároku.
      * Vráti vyplatenú sumu; druhá výplata s rovnakým {@code request} sa nevykoná.
      */
-    static long pay(Bank b, Settlement s, String from, TxType type, Map<Citizen, Long> claims, String memo, String request) {
+    public static long pay(Bank b, Settlement s, String from, TxType type, Map<Citizen, Long> claims, String memo, String request) {
         long owed = 0;
         for (long v : claims.values()) owed += v;
         long have = Math.min(owed, b.ledger.balance(from));
@@ -83,7 +83,7 @@ public final class Purses {
     }
 
     /** Vyberie od ľudí presne tieto sumy v prospech účtu. Buď všetko, alebo nič. */
-    static boolean collect(Bank b, Settlement s, String to, TxType type, Map<Citizen, Long> dues, String memo) {
+    public static boolean collect(Bank b, Settlement s, String to, TxType type, Map<Citizen, Long> dues, String memo) {
         long sum = 0;
         for (var e : dues.entrySet()) {
             if (e.getValue() < 0 || e.getKey().purse < e.getValue()) return false;
@@ -170,7 +170,7 @@ public final class Purses {
         Budget budget = s.budget();
         Map<String, Map<Citizen, Long>> byPayer = new LinkedHashMap<>();
         for (Citizen c : people) {
-            long wage = c.job() == Job.NONE || c.child() ? 0 : budget.wage(b.cityWage, c);
+            long wage = c.job() == Job.NONE || c.job() == Job.HOST || c.child() ? 0 : budget.wage(b.cityWage, c);
             if (wage > 0) byPayer.computeIfAbsent(c.work() == null ? treasury(s) : employer.getOrDefault(c.work(), treasury(s)), k -> new LinkedHashMap<>()).put(c, wage);
         }
         byPayer.forEach((payer, claims) -> {

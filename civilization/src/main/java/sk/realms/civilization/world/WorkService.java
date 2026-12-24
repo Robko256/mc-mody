@@ -120,9 +120,11 @@ public final class WorkService {
                 case MARKET -> work.market();
                 case BUILDER -> work.upkeep();
                 case GUARDHOUSE -> work.guard();
+                case PALACE -> HouseService.second(level, s, x, clock, day);
                 case WAREHOUSE -> w.status = w.shipments.isEmpty() ? Status.WAITING : Status.WORKING;
                 default -> { }
             }
+            if (x.kind() == Blueprint.Kind.PALACE) continue;
             if (w.staff.isEmpty()) w.status = x.kind() == Blueprint.Kind.BREWERY && w.status == Status.FERMENTING ? Status.FERMENTING : Status.NO_STAFF;
             else if (!open) w.status = Status.REST;
             else if (s.warehouses().isEmpty()) w.status = Status.NO_STORE;
@@ -244,6 +246,8 @@ public final class WorkService {
     /** Hráč pridelí prácu. Vráti {@code false}, ak na ňu nie je voľné miesto. */
     public static boolean choose(CivilizationState state, Settlement s, Citizen c, Job job) {
         if (c.child()) return false;
+        // Do paláca prijíma len jeho majiteľ na obrazovke domu.
+        if (job == Job.HOST) return false;
         if (!job.workplace()) {
             c.setJob(job);
             c.setChosen(true);

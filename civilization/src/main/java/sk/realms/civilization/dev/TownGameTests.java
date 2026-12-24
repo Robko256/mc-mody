@@ -319,6 +319,7 @@ final class TownGameTests {
 
     private static void guards(GameTestHelper h) {
         WorkGameTests.ground(h, 24);
+        WorkGameTests.awake(h, 24);
         ServerLevel level = h.getLevel();
         BlockPos c = h.absolutePos(new BlockPos(10, 2, 10));
         Settlement s = WorkGameTests.town(h, c, 11, UUID.randomUUID(), 2, 0);
@@ -339,6 +340,8 @@ final class TownGameTests {
         level.addFreshEntity(body);
         Zombie zombie = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
         zombie.setNoAi(true);
+        // Ďalekí skúšobní hráči z iných testov by nestvoru nechali zmiznúť.
+        zombie.setPersistenceRequired();
         zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(Items.IRON_HELMET));
         zombie.snapTo(c.getX() + 5.5, c.getY(), c.getZ() + 4.5, 0, 0);
         level.addFreshEntity(zombie);

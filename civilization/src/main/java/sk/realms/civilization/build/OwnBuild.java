@@ -34,6 +34,8 @@ public final class OwnBuild {
     private static Kind kind(Settlement s, Block desk) {
         if (desk == CivContent.WAREHOUSE.get()) return Kind.WAREHOUSE;
         for (Kind k : Kind.values()) {
+            // Palác potrebuje sálu a pivnicu podľa plánu.
+            if (k.shared()) continue;
             Blueprint p = Blueprint.of(s.focus(), k);
             if (p == null || k == Kind.TOWN_HALL || k == Kind.CEMETERY || k.home()) continue;
             for (Blueprint.Part part : p.layout(Direction.NORTH)) if (part.state().getBlock() instanceof DeskBlock) {

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:green_wool",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "WWW",
+    " P ",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:den_table"
+  }
+}

@@ -161,6 +161,7 @@ final class FamilyGameTests {
     /** Dieťa je menšie, senior si sadne na lavičku, svadobčania majú miesto na námestí. */
     private static void bodies(GameTestHelper h) {
         WorkGameTests.ground(h, 40);
+        WorkGameTests.awake(h, 40);
         ServerLevel level = h.getLevel();
         BlockPos center = h.absolutePos(new BlockPos(20, 2, 20));
         h.setBlock(20, 2, 20, Blocks.STONE);

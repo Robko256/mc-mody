@@ -20,7 +20,11 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // Len GeckoLib (MIT, animácie postáv v paláci); iné knižnice sa odtiaľto nesťahujú.
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 base {
@@ -187,6 +191,7 @@ idea {
 // Unit testy (JUnit 5) – čistá logika a kontrola aktív, bez spustenia Minecraftu.
 dependencies {
     implementation project(':economy')
+    jarJar(implementation("maven.modrinth:geckolib:${geckolib_version}"))
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

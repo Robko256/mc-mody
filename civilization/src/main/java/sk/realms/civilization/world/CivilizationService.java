@@ -40,6 +40,7 @@ import sk.realms.civilization.core.Citizen;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.FoodStore;
 import sk.realms.civilization.core.Guest;
+import sk.realms.civilization.core.House;
 import sk.realms.civilization.core.Housing;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.Look;
@@ -408,12 +409,15 @@ public final class CivilizationService {
             boolean founder = c.role() == Role.FOUNDER;
             if (c.body() != null || !founder && alive >= CivilizationConfig.maxBodies()) continue;
             BlockPos at = c.role() == Role.GUEST || founder && !near(players, s.hall(), range) ? null : placeFor(state, s, c, level.isDarkOutside(), clock);
-            if (c.role() == Role.GUEST) at = guestPlace(state, s, c);
+            House.Spot den = HouseService.spot(state, s, c.id());
+            if (den != null) at = den.at();
+            else if (s.visitors.contains(c)) continue;
+            else if (c.role() == Role.GUEST) at = guestPlace(state, s, c);
             if (at == null || !level.isLoaded(at) || !near(players, at, range)) at = s.hall();
             if (!level.isLoaded(at) || !(founder && hall) && !near(players, at, range)) continue;
             CitizenEntity e = CivContent.CITIZEN.get().create(level, EntitySpawnReason.EVENT);
             if (e == null) continue;
-            BlockPos spot = spawnSpot(level, at, c.id().hashCode());
+            BlockPos spot = den != null ? at : spawnSpot(level, at, c.id().hashCode());
             e.snapTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, level.getRandom().nextFloat() * 360F, 0F);
             e.bind(c, s);
             c.setBody(e.getUUID());
@@ -428,6 +432,7 @@ public final class CivilizationService {
     private static List<Citizen> people(CivilizationState state, Settlement s) {
         List<Citizen> all = new ArrayList<>(state.citizensOf(s));
         for (Guest g : s.guests()) all.add(g.citizen());
+        all.addAll(s.visitors);
         return all;
     }
 
@@ -451,6 +456,8 @@ public final class CivilizationService {
 
     /** Kde má obyvateľ práve byť: v posteli, v práci, na obede, večer v krčme; {@code null} = voľná prechádzka. */
     static BlockPos placeFor(CivilizationState state, Settlement s, Citizen c, boolean night, int clock) {
+        House.Spot den = HouseService.spot(state, s, c.id());
+        if (den != null) return den.at();
         if (c.role() == Role.GUEST) return guestPlace(state, s, c);
         if (c.job() == Job.GUARD && c.sick == 0 && c.work() != null && state.site(c.work()) != null) {
             Site post = state.site(c.work());
@@ -568,6 +575,8 @@ public final class CivilizationService {
         int per = CivilizationConfig.nutritionPerDay();
         eat(s, citizens, per, day);
         MoneyService.day(level, s, day);
+        HouseService.day(level, s, day);
+        citizens = state.citizensOf(s);
         WorkService.newDay(state, s, day);
         leave(level, s, citizens);
         TownService.day(state, s);

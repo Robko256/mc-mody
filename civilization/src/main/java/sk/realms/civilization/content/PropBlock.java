@@ -18,15 +18,21 @@ public class PropBlock extends HorizontalDirectionalBlock {
     private final double height;
     private final VoxelShape shape;
 
-    public PropBlock(Properties properties, double height) {
+    private final double edge;
+
+    public PropBlock(Properties properties, double height) { this(properties, height, 1); }
+
+    /** {@code edge} je odstup od kraja bunky; pódium ho nemá, aby sa po ňom dalo chodiť. */
+    public PropBlock(Properties properties, double height, double edge) {
         super(properties);
         this.height = height;
-        this.shape = Block.box(1, 0, 1, 15, height, 15);
+        this.edge = edge;
+        this.shape = Block.box(edge, 0, edge, 16 - edge, height, 16 - edge);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new PropBlock(p, height)); }
+    protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new PropBlock(p, height, edge)); }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()); }

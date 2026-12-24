@@ -735,6 +735,72 @@ def guardhouse():
     predpolie(-7, 7, 6)
 
 
+# ---------------------------------------------------------------- podsvetie P2: kamenný palác
+def civ(name, f, q=0, y=0, d=0, open_=None):
+    f.put(q, y, d, f"realms_civilization:{name}[facing={FACE[f.f]}" + ("" if open_ is None else f",open={str(open_).lower()}") + "]")
+
+
+@stavba
+def palace():
+    """Kamenný palác: sála s pódiom pod galériou, výčap, lóže, salónik, šatňa, izby a kancelária; v pivnici víno, tajný salón, skrýša a zadný východ."""
+    interier.LOWEST = -5
+    fs, ys, T = telo(-11, -8, 11, 8, (6, 5), "stone_bricks", checker("polished_andesite", "polished_blackstone"), (("s", 158, 210),))
+    f = fs["s"][0]
+    arch(f.at(10, 0, 0), 3, 4, TEX, "door"); arch(f.at(10, 7, 0), 3, 4, TEX, "glass", warm=True)
+    okna(f, 23, 2, 2, 4, (2, 6), "gable"); okna(f, 23, 9, 2, 3, (2, 6), "flat", True)
+    for k in "ew":
+        okna(fs[k][0], 17, 2, 2, 4, (2,), "gable"); okna(fs[k][0], 17, 9, 2, 3, (2, 6), "flat")
+    okna(fs["n"][0], 23, 9, 2, 3, (2, 6), "flat")
+    portikus(4, 10, 6, (-4, -2, 2, 4)); sign(f.at(8, 5, 2), 112, "PALÁC", 1, 6, z=22)
+    manzarda(-11, -8, 11, 8, T, [("s", 3), ("s", 8), ("s", 13), ("s", 18), ("n", 3), ("n", 18), ("e", 4), ("e", 11), ("w", 4), ("w", 11)])
+    lucerna(0, 0, T + 9); both(lambda: chimney(10, -5, T + 3, T + 9))
+    # galéria nad sálou
+    fill(1, 7, -3, 7, 7, 3, AIR)
+    for x in range(1, 8): railing(Frame(x, 8, -4, "s"), 16, z0=8); railing(Frame(x, 8, 4, "n"), 16, z0=8)
+    for z in range(-3, 4): railing(Frame(0, 8, z, "e"), 16, z0=8); railing(Frame(8, 8, z, "w"), 16, z0=8)
+    # pivnica
+    fill(-11, -6, -8, 11, -2, 8, "stone_bricks"); fill(-10, -5, -7, 10, -2, 7, AIR); fill(-10, -6, -7, 10, -6, 7, checker("polished_andesite", "polished_deepslate"))
+    fill(-4, -5, -7, -4, -2, 7, "stone_bricks"); fill(-4, -5, 3, -4, -4, 3, AIR)
+    fill(6, -5, -7, 6, -2, 7, "stone_bricks")
+    for y in (-5, -4): put(6, y, 0, "realms_civilization:false_wall[facing=west,open=false]"); put(9, y, -8, "realms_civilization:false_wall[facing=north,open=false]")
+    # zadný východ: schody hore za palácom
+    fill(8, -6, -15, 10, 0, -9, "stone_bricks")
+    for i in range(6): fill(9, -5 + i, -9 - i, 9, 2, -9 - i, AIR); put(9, -5 + i, -9 - i, "stone_brick_stairs[facing=north,half=bottom]") if i else None
+    put(9, 0, -15, "polished_andesite")
+    # priečky prízemia a poschodia
+    partition(-6, -7, -6, 7, 1, 6, ((-6, 1),)); partition(-10, 3, -7, 3, 1, 6, ((-7, 3),))
+    partition(-2, -7, -2, 7, 8, 5, ((-2, -1),)); partition(-10, 1, -3, 1, 8, 5, ((-4, 1),))
+    stairs(-8, -5, -6, "s", 6)
+    stairs(-10, 1, 1, "n", 7)
+    # sála
+    for z in _rng(-3, 3):
+        for x in (7, 8, 9): put(x, 1, z, "realms_civilization:stage[facing=west]")
+        for y in (1, 3): put(10, y, z, "realms_civilization:lodge_curtain[facing=west,open=false]")
+    for x, z in ((7, -4), (7, 4)): put(x, 1, z, "realms_civilization:red_lantern[facing=west,open=true]")
+    H = Room(-5, -7, 10, 7, 1, 6, "Sála")
+    for i in range(4): put(-3 + i, 1, -5, "realms_civilization:den_bar[facing=south]")
+    for x in (3, 6):
+        for d, z, zz in (("n", 7, 5), ("s", -7, -5)):
+            bench(Frame(x + (1 if d == "n" else 0), 1, z, d), 2)
+            for q in (0, 1): put(x + q, 1, zz, f"realms_civilization:lodge_curtain[facing={'north' if d == 'n' else 'south'},open={'true' if x == 3 else 'false'}]")
+    put(-3, 1, 6, "realms_civilization:guest_book[facing=east]")
+    stolovanie(H, 4); interier._paint(H, ("portrait", "land"), 2); H.put(lambda f: plant(f, 1), 1, 1, n=3)
+    O = Room(-10, 4, -7, 7, 1, 6, "Kancelária"); interier._small_desk(O); O.put(blok("bond_chest"), 1, 1); O.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3); fill_rest(O, 1)
+    Room(-10, -7, -7, 2, 1, 6, "Schodisko")
+    A = Room(-10, 2, -3, 7, 8, 5, "Izby zamestnancov"); spalna(A, 3)
+    B = Room(-10, -7, -3, 0, 8, 5, "Šatňa"); B.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3, n=2); interier._paint(B, ("portrait", "land"), 2); fill_rest(B, 2)
+    G = Room(-1, -7, 10, 7, 8, 5, "Galéria a salónik"); lounge(G); stolovanie(G, 1); interier._paint(G, ("ship", "portrait", "land"), 3); fill_rest(G, 1)
+    # pivnica
+    V = Room(-10, -7, -5, 7, -5, 4, "Vínna pivnica")
+    V.put(lambda f: (f.put(0, 0, 0, f"barrel[facing={FACE[f.f]}]"), f.put(0, 1, 0, f"barrel[facing={FACE[f.f]}]")), 1, 2, n=9, sides="sew")
+    S = Room(-3, -7, 5, 7, -5, 4, "Tajný salón")
+    S.centre(1, 1, lambda g: (g.put(0, 0, 0, "realms_civilization:den_table[facing=south]"), *[armchair(Frame(g.x + a, g.y, g.z + b, d)) for a, b, d in ((-1, 0, "e"), (1, 0, "w"), (0, -1, "s"), (0, 1, "n"))]))
+    S.put(blok("listening_tube"), 1, 2, n=2, sides="sn"); S.put(blok("red_lantern"), 1, 2, n=2, sides="n", front=0); S.put(lambda f: fireplace(f, 4), 3, 4, 2, sides="s", mid=True); interier._paint(S, ("portrait", "land"), 2); S.rug(2); fill_rest(S, 2)
+    K = Room(7, -7, 10, 7, -5, 4, "Skrýša"); praca(K, "secret_cabinet", sides="e"); K.put(lambda f: (f.put(0, 0, 0, f"chest[facing={FACE[f.f]}]")), 1, 1, n=3, sides="es"); K.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=3, sides="s")
+    predpolie(-11, 11, 9, 4, 4)
+    for x in (-6, 6): put(x, 0, 11, "realms_civilization:red_lantern[facing=south,open=true]")
+
+
 # ---------------------------------------------------------------- výstup
 def jedna(name, out):
     """Postaví jednu budovu, skontroluje ju a uloží podklad plánu."""

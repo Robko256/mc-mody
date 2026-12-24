@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:book",
+    "W": "minecraft:red_wool",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    "B",
+    "W",
+    "P"
+  ],
+  "result": {
+    "id": "realms_civilization:guest_book"
+  }
+}

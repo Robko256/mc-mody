@@ -219,6 +219,21 @@ public final class MoneyService {
         return new long[]{market.takeFromWarehouse(owner, g.id(), r.units()), r.amount()};
     }
 
+    /** Nákup vopred za tajnú informáciu: kým dohoda o cene začne platiť, osada si tovar vezme do skladu. */
+    static String ahead(MinecraftServer server, Settlement s, String good, int units) {
+        long day = CivilizationService.day(server);
+        CityMarket.Ctx c = market(server, day);
+        MarketGood g = c.rules().good(good);
+        if (g == null) return "realms_civilization.den.gone";
+        ItemStackTemplate item = item(good);
+        long[] got = purchase(EconomyService.state(server).market(), c, owner(s), Purses.treasury(s), g, Math.min(units, s.stock().room(item.create(), CivilizationService.capacity(s))), balance(server, s) / 2);
+        if (got[0] <= 0) return "realms_civilization.den.short";
+        s.stock().add(item, got[0], Stock.Reason.BOUGHT, day);
+        s.budget().book(day, Budget.Flow.PURCHASES, got[1]);
+        dirty(server);
+        return "";
+    }
+
     /** Ľudia s úsporami si v tržnici kúpia veci do domácnosti: peniaze sa vracajú do mesta, tovar sa spotrebuje. */
     private static void shop(MinecraftServer server, Settlement s, List<Citizen> people, int hands, long day) {
         Budget b = s.budget();

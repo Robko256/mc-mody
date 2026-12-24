@@ -68,6 +68,7 @@ import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
+import sk.realms.civilization.world.HouseService;
 import sk.realms.economy.menu.HideableInventory;
 
 /**
@@ -159,7 +160,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             }
             case JOB -> {
                 Citizen c = state.citizen(a.target());
-                if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length || Job.values()[a.amount()] == Job.STEWARD) yield false;
+                if (c == null || !c.settlement().equals(s.id()) || a.amount() < 0 || a.amount() >= Job.values().length || Job.values()[a.amount()] == Job.STEWARD || Job.values()[a.amount()] == Job.HOST) yield false;
                 if (c.child()) yield refuse("realms_civilization.job.child");
                 if (!WorkService.choose(state, s, c, Job.values()[a.amount()])) yield refuse("realms_civilization.job.no_place");
                 yield true;
@@ -178,7 +179,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             }
             case TAKE_PLAN -> {
                 Blueprint b = Blueprint.get(a.text());
-                if (b == null || b.focus() != s.focus()) yield false;
+                if (b == null || !b.fits(s.focus())) yield false;
                 ItemStack plan = new ItemStack(CivContent.BUILDING_PLAN.get());
                 plan.set(CivContent.BUILD_ORDER.get(), new BuildOrder(b.id(), java.util.Optional.empty(), Direction.SOUTH, ""));
                 // Plán je len výkres: starý sa vymení, aby ich hráč nenosil plný batoh.
@@ -399,6 +400,19 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
                 s.admin().stewards.put(office, new Admin.Steward(st.who(), f, limit ? Math.min(Admin.MAX_LIMIT, Integer.parseInt(a.text())) : st.limit()));
                 yield true;
             }
+            case DEN -> done(HouseService.set(server, s, a.text(), a.amount()));
+            case DEN_POST -> done(HouseService.post(server, s, a.target(), a.amount()));
+            case DEN_TERMS -> done(HouseService.terms(server, s, a.target(), a.amount()));
+            case DEN_OFFER -> done(HouseService.offer(server, s, a.target(), a.amount() == 1));
+            case DEN_SECRET -> done(HouseService.secret(sp, s, a.target(), a.text(), a.amount()));
+            case DEN_MEETING -> done(HouseService.decide(sp, s, a.target(), a.amount()));
+            case DEN_LETTER -> done(HouseService.answer(sp, s, a.amount()));
+            case DEN_LAW -> {
+                if (a.amount() < 0 || a.amount() >= Admin.Law.values().length) yield false;
+                s.admin().houses = Admin.Law.values()[a.amount()];
+                yield true;
+            }
+            case DEN_BUYOUT -> done(HouseService.buyOut(sp, s, a.target()));
             case PROPOSAL_OK, PROPOSAL_NO -> done(StewardService.decide(server.overworld(), s, a.target(), kinds[a.kind()] == CivAction.Kind.PROPOSAL_OK));
         };
         if (ok) CivSavedData.get(server).setDirty();
@@ -596,7 +610,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         Site here = pos == null ? null : BuildSite.siteAt(state, s, pos);
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
-                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens));
+                s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens),
+                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())));
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {

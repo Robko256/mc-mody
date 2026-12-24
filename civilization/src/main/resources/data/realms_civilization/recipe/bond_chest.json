@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "#minecraft:planks",
+    "B": "minecraft:paper"
+  },
+  "pattern": [
+    "IPI",
+    "PBP",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:bond_chest"
+  }
+}

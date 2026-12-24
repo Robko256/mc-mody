@@ -521,15 +521,87 @@ def jobs():
     l.save("job_steward")
 
 
+def evening():
+    """Večerný odev ľudí kamenného paláca. Farbu látky dáva hra podľa človeka, tu je strih, lemy a ozdoby."""
+    gold, night, velvet, cream = (222, 180, 76), (40, 34, 52), (104, 24, 48), (238, 228, 208)
+    # Obsluha: tmavá vesta s mosadznými gombíkmi, biele rukávy, dlhá zástera alebo sukňa.
+    for who in "mf":
+        l = Layer("host" + who)
+        l.cube("jacket", velvet, 5)
+        for y in range(12):
+            for x in (3, 4):
+                if y < 4:
+                    l.px("jacket", "front", x, y, cream, 4)
+        for y in (5, 7, 9):
+            l.px("jacket", "front", 4, y, gold)
+        l.wrap("jacket", night, 10, 11)
+        for p in ("sleeve_r", "sleeve_l"):
+            l.wrap(p, cream, 0, 10)
+            l.fill(p, "top", cream)
+            l.wrap(p, velvet, 9, 10)
+        for x in (3, 4):
+            l.px("jacket", "front", x, 0, night)
+        if who == "f":
+            l.cube("skirt", night, 5)
+            folds(l, "skirt", 0, 11, 10)
+            l.wrap("skirt", gold, 10, 11, 4)
+        else:
+            for p in ("pants_r", "pants_l"):
+                l.wrap(p, night, 0, 9)
+        l.save(f"job_host_{who}")
+    # Tanečníci: živôtik s výšivkou, dlhé rukávy do zvona, zvrstvená sukňa so zlatým lemom, šerpa v páse.
+    for who in "mf":
+        l = Layer("dancer" + who)
+        l.cube("jacket", velvet, 5)
+        for s in SIDES:
+            w = rect("jacket", s)[2]
+            for x in range(w):
+                l.px("jacket", s, x, 0, gold, 6)
+                l.px("jacket", s, x, 6, gold if x % 2 else (178, 138, 52), 4)
+                for y in (7, 8):
+                    l.px("jacket", s, x, y, (214, 142, 60), 8)
+        for x, y in ((2, 2), (3, 3), (4, 3), (5, 2), (3, 4), (4, 4)):
+            l.px("jacket", "front", x, y, gold, 6)
+        for p in ("sleeve_r", "sleeve_l"):
+            l.wrap(p, velvet, 0, 4)
+            l.fill(p, "top", velvet)
+            l.wrap(p, (214, 142, 60), 4, 9, 8)
+            l.wrap(p, gold, 9, 10, 4)
+        if who == "f":
+            l.cube("skirt", velvet, 5)
+            folds(l, "skirt", 0, 11, 24)
+            for p in ("pants_r", "pants_l"):                         # koleno v kroku vykukne spod sukne
+                l.wrap(p, night, 0, 9)
+            for s in SIDES:
+                w = rect("skirt", s)[2]
+                for x in range(w):
+                    if x % 3 != 1:
+                        l.px("skirt", s, x, 4, (214, 142, 60), 6)
+                    l.px("skirt", s, x, 5, gold, 5)
+                    l.px("skirt", s, x, 9, (214, 142, 60), 6)
+                    l.px("skirt", s, x, 10, gold, 5)
+        else:
+            for p in ("pants_r", "pants_l"):
+                l.wrap(p, night, 0, 8)
+                for y in range(8):
+                    l.px(p, "right" if p.endswith("r") else "left", 1, y, gold, 5)
+            for y in range(9, 12):                                   # šerpa cez bok
+                l.px("jacket", "front", 6, y, (214, 142, 60), 8)
+                l.px("jacket", "front", 7, y, gold, 6)
+        l.save(f"job_dancer_{who}")
+
+
 def main():
     for old in OUT.glob("*.png"):
-        old.unlink()
+        if old.name != "props.png":                                  # rekvizity kreslí tanec.py
+            old.unlink()
     skin()
     face()
     hair()
     beards()
     clothes()
     jobs()
+    evening()
     print(len(list(OUT.glob("*.png"))), "vrstiev")
 
 

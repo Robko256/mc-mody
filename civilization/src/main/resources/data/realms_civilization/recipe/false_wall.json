@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stone_bricks",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "SIS",
+    "S S",
+    "SIS"
+  ],
+  "result": {
+    "id": "realms_civilization:false_wall"
+  }
+}

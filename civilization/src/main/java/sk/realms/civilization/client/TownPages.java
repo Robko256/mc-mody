@@ -83,15 +83,16 @@ final class TownPages {
     // ------------------------------------------------------------------ ovládanie
 
     void init(CivSnapshot s, Tab tab) {
-        List<Tab> pages = List.of(Tab.TOWN, Tab.STEWARDS, Tab.UPKEEP);
-        for (int i = 0; i < 3; i++) {
+        List<Tab> pages = List.of(Tab.TOWN, Tab.STEWARDS, Tab.UPKEEP, Tab.LAW);
+        int[] at = {0, 38, 84, 118, 161};
+        for (int i = 0; i < 4; i++) {
             Tab t = pages.get(i);
-            ui.add(Ui.RX0 + i * 44, Ui.RTOP - 2, 43, 14, text("tab." + t.name().toLowerCase(Locale.ROOT) + ".short"), UiButton.Kind.SECONDARY, () -> {
+            ui.add(Ui.RX0 + at[i], Ui.RTOP - 2, at[i + 1] - at[i] - 1, 14, text("tab." + t.name().toLowerCase(Locale.ROOT) + ".short"), UiButton.Kind.SECONDARY, () -> {
                 picking = null;
                 ui.page(t);
             }).selected(t == tab);
         }
-        ui.add(Ui.RX0 + 132, Ui.RTOP - 2, 44, 14, text("back"), UiButton.Kind.SECONDARY, () -> ui.page(null));
+        ui.add(Ui.RX0 + 161, Ui.RTOP - 2, 15, 14, Component.literal("<"), UiButton.Kind.SECONDARY, () -> ui.page(null));
         switch (tab) {
             case TOWN -> map(s);
             case STEWARDS -> stewards(s);

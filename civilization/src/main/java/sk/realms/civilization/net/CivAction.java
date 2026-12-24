@@ -61,10 +61,19 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Voľnosť správcu úradu {@code amount} ({@code text} = {@code Admin.Freedom}). */ FREEDOM,
         /** Denný limit správcu úradu {@code amount} ({@code text} = eurá). */ STEWARD_LIMIT,
         /** Prijme návrh správcu {@code target}. */ PROPOSAL_OK,
-        /** Odmietne návrh správcu {@code target}. */ PROPOSAL_NO;
+        /** Odmietne návrh správcu {@code target}. */ PROPOSAL_NO,
+        /** Palác: {@code text} = open, price alebo hide, {@code amount} = hodnota v %. */ DEN,
+        /** Obyvateľ {@code target} dostane v paláci miesto {@code amount} ({@code House.Post}); −1 = odchod. */ DEN_POST,
+        /** Dlh človeka {@code target}: {@code amount} = {@code House.Terms}, posledné = spáliť zmluvu. */ DEN_TERMS,
+        /** Ponuka zmluvy {@code target}: 1 odkúpiť, 0 odmietnuť. */ DEN_OFFER,
+        /** Tajomstvo {@code target}: {@code text} = check, sell, press, hand, burn; {@code amount} = % plnej ceny. */ DEN_SECRET,
+        /** Rozhodnutie {@code amount} na schôdzke {@code target}. */ DEN_MEETING,
+        /** Odpoveď {@code amount} na vydieračský list. */ DEN_LETTER,
+        /** Zákon o nevestincoch {@code amount} ({@code Admin.Law}). */ DEN_LAW,
+        /** Vykúpi človeka {@code target} z dlhu; smie každý hráč. */ DEN_BUYOUT;
 
         /** Smie akciu urobiť aj hráč, ktorý osadu nevlastní? */
-        public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE; }
+        public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE || this == DEN_BUYOUT; }
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

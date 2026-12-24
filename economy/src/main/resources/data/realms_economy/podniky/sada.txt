@@ -232,7 +232,7 @@ biz_lamp 229 0
 biz_lamp 230 40100000000000000000
 biz_lamp 231 1040000000000000000
 biz_lamp 232 0
-N biz_glow 70 12 wood decor
+N biz_glow 73 12 wood decor
 biz_glow 0 1111
 biz_glow 1 1111
 biz_glow 2 1111
@@ -303,6 +303,9 @@ biz_glow 66 8888
 biz_glow 67 8888
 biz_glow 68 8888
 biz_glow 69 8888
+biz_glow 70 7770777007700770077007700770077
+biz_glow 71 fff0fff00ff00ff00ff00ff00ff00ff
+biz_glow 72 eee0eee00ee00ee00ee00ee00ee00ee
 N biz_seat 27 0 wood seat
 biz_seat 0 f000f000f007f
 biz_seat 1 f000f000f007f
@@ -388,7 +391,7 @@ biz_table 52 660066006600660
 biz_table 53 660066006600660
 biz_table 54 660
 biz_table 55 4400640
-N biz_shelf 643 0 wood decor
+N biz_shelf 647 0 wood decor
 biz_shelf 0 9ff0fff09ff0dff0dff0dff0fff0fff
 biz_shelf 1 fff0fff09ff09ff0fff0fff0fff0fff
 biz_shelf 2 fff0fff09df0bff0bff0bff0fff0fff
@@ -1032,6 +1035,10 @@ biz_shelf 639 bff0bff0bff0fff09ff0fff0fff0fff
 biz_shelf 640 bff09ff09ff0fff09ff0bff0bff0bff
 biz_shelf 641 9ff0dff0fff0fff0fff0fff09ff09ff
 biz_shelf 642 9ff0fff0fff0fff0bff0fff0bff0bff
+biz_shelf 643 9ff0fff09ff0fff09ff09ff0fff0fff
+biz_shelf 644 ffff0fff0bff0fff0fff0fff0fff0fff
+biz_shelf 645 9ff09ff09ff09ff0fff09ff0fff09ff
+biz_shelf 646 bff0bff0bff0bff0fff09ff0fff09ff
 N biz_teller 25 0 wood decor
 biz_teller 0 1110
 biz_teller 1 90009066906690009000900090ffff
@@ -1090,7 +1097,7 @@ biz_safe 27 ffffffffffffffffffffffff
 biz_safe 28 ffff
 biz_safe 29 8
 biz_safe 30 0
-N biz_decor 399 0 stone decor
+N biz_decor 408 0 stone decor
 biz_decor 0 0
 biz_decor 1 1100110011001100110011011111111
 biz_decor 2 f000f000f000f000f000f000f
@@ -1490,6 +1497,15 @@ biz_decor 395 f000f000f000f000f000f000f
 biz_decor 396 f000f000f000f0000000000000000
 biz_decor 397 f000f000f000f000f000f000f
 biz_decor 398 f000f000f000f0000000000000000
+biz_decor 399 f000f000f000f000f000f000f
+biz_decor 400 f000f000f000f000f000f000f
+biz_decor 401 f000f000f000f0000000000000000
+biz_decor 402 f000f000f000f0000000000000000
+biz_decor 403 f000f000f000f0000000000000000
+biz_decor 404 f000f000f000f000f000f000f
+biz_decor 405 f000f000f000f0000000000000000
+biz_decor 406 f000f000f000f000f000f000f
+biz_decor 407 f000f000f000f0000000000000000
 N biz_plant 271 0 grass decor
 biz_plant 0 0
 biz_plant 1 f200f20fff0fff07ff07ff
@@ -1762,7 +1778,7 @@ biz_plant 267 0
 biz_plant 268 0
 biz_plant 269 40000000000000000000000000000
 biz_plant 270 0
-N biz_window 790 0 glass decor
+N biz_window 815 0 glass decor
 biz_window 0 30001000100010000000000000000
 biz_window 1 130011001100110011001100010001
 biz_window 2 111111111111111111111111
@@ -2553,6 +2569,31 @@ biz_window 786 ff000f000f000f000f000f00ff00ff0
 biz_window 787 ffffffffffffeffeeffecffccffccdfc
 biz_window 788 fff717f103f001f000f000f000f000f0
 biz_window 789 fffe8ef80cf008f000f000f000f000f0
+biz_window 790 80008000000000000000000000001
+biz_window 791 ffffffff7ff73ff337f313f113f111f1
+biz_window 792 30003000100010001000100010001
+biz_window 793 9f00ff009f009f009f009f00ff00ff0
+biz_window 794 f000f000f000f000f000f00ff00ff0
+biz_window 795 ff00ff009f009f009f009f00ff009f0
+biz_window 796 9f009f009f009f009f009f009f009f0
+biz_window 797 9f00ff009f009f009f009f00ff00ff0
+biz_window 798 9f009f009f009f009f009f009f009f0
+biz_window 799 ffffffffeffecffccefc8cf88cf888f8
+biz_window 800 fff909f000f000f000f000f000f000f0
+biz_window 801 f000f000f000f000f00ff00ff000f0
+biz_window 802 f000f000f000f000f00ff00ff000f0
+biz_window 803 88f808f008f00ff00ff000f000f000f0
+biz_window 804 f000f000f00ff00ff000f000f000f0
+biz_window 805 ff00ff009f009f009f009f00ff009f0
+biz_window 806 9f009f009f009f009f009f009f009f0
+biz_window 807 9f009f009f009f009f009f009f009f0
+biz_window 808 f000f000f000f000f000f00ff00ff0
+biz_window 809 11f101f001f00ff00ff000f000f000f0
+biz_window 810 f000f000f000f000f00ff00ff000f0
+biz_window 811 10001000000000000000000000008
+biz_window 812 10000000000000000000000000000
+biz_window 813 c000c000800080008000800080008
+biz_window 814 80000000000000000000000000000
 N biz_door 30 0 wood decor
 biz_door 0 900090009
 biz_door 1 900090009
@@ -10371,7 +10412,7 @@ biz_own_14 508 f000f000f00ff
 biz_own_14 509 13001300130017ffffffffffffffff
 biz_own_14 510 13001300130017ffffffffffffffff
 biz_own_14 511 37f037f037f037f0017001700170017
-N biz_own_15 211 0 stone decor
+N biz_own_15 288 0 stone decor
 biz_own_15 0 8e008e008e008e08ef08ef08ef08ef
 biz_own_15 1 1111111111113311
 biz_own_15 2 13771377137713770113011301130113
@@ -10583,3 +10624,80 @@ biz_own_15 207 0
 biz_own_15 208 ff00ff00ff00ff0000000000000000
 biz_own_15 209 0
 biz_own_15 210 ff00ff00ff00ff0000000000000000
+biz_own_15 211 0
+biz_own_15 212 0
+biz_own_15 213 0
+biz_own_15 214 0
+biz_own_15 215 0
+biz_own_15 216 0
+biz_own_15 217 f00ff00f000000006006000000000000
+biz_own_15 218 0
+biz_own_15 219 0
+biz_own_15 220 6ff66ff66ff66ff66ff6ffffffffffff
+biz_own_15 221 6ff66ff66ff66ff66ff6ffffffffffff
+biz_own_15 222 f00f
+biz_own_15 223 f
+biz_own_15 224 f000
+biz_own_15 225 6ff6ffff6ff602006ff66ff66ff66ff6
+biz_own_15 226 6ff6ffff6ff600206ff66ff66ff66ff6
+biz_own_15 227 0
+biz_own_15 228 0
+biz_own_15 229 0
+biz_own_15 230 0
+biz_own_15 231 0
+biz_own_15 232 0
+biz_own_15 233 0
+biz_own_15 234 0
+biz_own_15 235 0
+biz_own_15 236 0
+biz_own_15 237 0
+biz_own_15 238 0
+biz_own_15 239 0
+biz_own_15 240 0
+biz_own_15 241 0
+biz_own_15 242 0
+biz_own_15 243 0
+biz_own_15 244 0
+biz_own_15 245 0
+biz_own_15 246 0
+biz_own_15 247 0
+biz_own_15 248 0
+biz_own_15 249 0
+biz_own_15 250 0
+biz_own_15 251 0
+biz_own_15 252 0
+biz_own_15 253 0
+biz_own_15 254 0
+biz_own_15 255 0
+biz_own_15 256 0
+biz_own_15 257 0
+biz_own_15 258 0
+biz_own_15 259 0
+biz_own_15 260 ff00ff00ff000f000f000f000f000f
+biz_own_15 261 0
+biz_own_15 262 ff00ff00ff00f000f000f000f000f000
+biz_own_15 263 0
+biz_own_15 264 0
+biz_own_15 265 0
+biz_own_15 266 6666ffff666600006666666666666666
+biz_own_15 267 6666ffff666600006666666666666666
+biz_own_15 268 6666ffff666600006666666666666666
+biz_own_15 269 0
+biz_own_15 270 0
+biz_own_15 271 0
+biz_own_15 272 1111
+biz_own_15 273 ff00ff00ff001f001f001f000f000f
+biz_own_15 274 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 275 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 276 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 277 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 278 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 279 ff00ff00ff00ff00ff0fff000f000f
+biz_own_15 280 ff00ff00ff008f008f008f000f000f
+biz_own_15 281 1000100010
+biz_own_15 282 f000f000f0
+biz_own_15 283 f000f000f0
+biz_own_15 284 f000f000f0
+biz_own_15 285 f000f000f0
+biz_own_15 286 10001000100
+biz_own_15 287 ff00ff00ff000f000f000f00000000

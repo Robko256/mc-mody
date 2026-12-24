@@ -372,6 +372,7 @@
   "realms_economy.company.type.insurance": "Insurer",
   "realms_economy.company.type.investment_company": "Investment firm",
   "realms_economy.company.type.credit_registry": "Credit registry",
+  "realms_economy.company.type.brothel": "Brothel",
   "realms_economy.company.type.holding": "Holding",
   "realms_economy.company.verdict.no_activity": "No sales or costs yet. Revenue comes from the company terminal or the market.",
   "realms_economy.company.verdict.unpaid_wages": "The firm could not pay wages of %2$s. Pay in money or NPC workers will leave.",

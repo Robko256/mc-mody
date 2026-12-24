@@ -31,8 +31,11 @@ final class CitizenLooks {
     /** 0 bez brady, 1 fúzy, 2 krátka, 3 dlhá brada. */
     static int beard(int look, int stage) { return Look.female(look) || stage == 0 ? 0 : Look.beard(look); }
 
-    static Identifier texture(int look, Job job, int stage) {
-        int key = look & 0xFFFFF | job.ordinal() << 20 | stage << 25;
+    static Identifier texture(int look, Job job, int stage) { return texture(look, job, stage, 0); }
+
+    /** {@code evening}: 0 cez deň, 1 večer v paláci (bez pracovného odevu a s rekvizitami), 2 navyše tanečný odev. */
+    static Identifier texture(int look, Job job, int stage, int evening) {
+        int key = look & 0xFFFFF | job.ordinal() << 20 | stage << 25 | evening << 27;
         Identifier id = CACHE.get(key);
         if (id != null) return id;
         if (CACHE.size() >= MAX) {
@@ -41,14 +44,14 @@ final class CitizenLooks {
             old.remove();
         }
         id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "dynamic/citizen_" + Integer.toHexString(key));
-        NativeImage image = compose(look, job, stage);
+        NativeImage image = compose(look, job, stage, evening);
         Identifier name = id;
         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(name::toString, image));
         CACHE.put(key, id);
         return id;
     }
 
-    private static NativeImage compose(int look, Job job, int stage) {
+    private static NativeImage compose(int look, Job job, int stage, int evening) {
         NativeImage im = new NativeImage(W, H, true);
         String who = Look.female(look) ? "f" : "m";
         int hair = HAIRS[Look.hair(look)];
@@ -69,7 +72,9 @@ final class CitizenLooks {
         int beard = beard(look, stage);
         if (beard > 0) paint(im, "beard_" + beard, hair);
         paint(im, "hair_" + who + Look.style(look), hair);
-        if (job.workplace() || job == Job.BUILDER) paint(im, "job_" + job.key(), 0xFFFFFF);
+        if (evening > 0) paint(im, "props", 0xFFFFFF);
+        if (job == Job.HOST) paint(im, (evening == 2 ? "job_dancer_" : "job_host_") + who, 0xFFFFFF);
+        else if (evening == 0 && (job.workplace() || job == Job.BUILDER)) paint(im, "job_" + job.key(), 0xFFFFFF);
         return im;
     }
 

@@ -22,6 +22,15 @@
     "realms_civilization:city_treasury",
     "realms_civilization:cadastre_book",
     "realms_civilization:market_stall",
-    "realms_civilization:guard_post"
+    "realms_civilization:guard_post",
+    "realms_civilization:red_lantern",
+    "realms_civilization:stage",
+    "realms_civilization:den_bar",
+    "realms_civilization:lodge_curtain",
+    "realms_civilization:guest_book",
+    "realms_civilization:listening_tube",
+    "realms_civilization:secret_cabinet",
+    "realms_civilization:den_table",
+    "realms_civilization:bond_chest"
   ]
 }
