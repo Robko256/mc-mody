@@ -296,3 +296,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ dokáže vytvárať magické monštrá, humanoidné postavy, zvieratá i nové druhy bytostí v rámci podporovaných herných šablón a dátových definícií.
 - Humanoidné výtvory majú potenciál fungovať ako bežné NPC s civilným životom a integráciou do Economy, Civilization a Governance; nemajú byť automaticky rozpoznateľné ako umelé bytosti.
 - Vzhľad, schopnosti, spôsob vzniku, životnosť, samostatnosť a technické hranice tvorby budú ďalej navrhnuté. Vlastné druhy neznamenajú nekontrolované generovanie kódu za behu servera.
+
+
+### 12.31 Esencia – zdroj života (schválené C)
+- Zakladateľ môže využiť vlastné emócie alebo emócie existujúcej postavy ako základ stvorenia, ale emócia nie je povinná; bytosť môže vytvoriť aj priamo vlastnou magickou energiou.
+- Zakladateľ sám určuje osobnosť a vlastnosti bytosti; emócia ich neurčuje záväzne. Povolené vlastnosti budú definované systémom dátových šablón.
+- Fyzická úloha chovu motýľov pri tvorbe života zostáva návrhom na samostatné potvrdenie, nie podmienkou vyplývajúcou zo schválenia zdroja života.
