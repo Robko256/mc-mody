@@ -368,3 +368,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 
 ### 12.42 Zakladateľ – poradie dopracovania
 - Prednosť má chov môr a motýľov, riadiace rozhranie (interpretácia preklepu používateľa), sídlo a organizácia; ostatné otvorené oblasti sa riešia následne.
+
+
+### 12.43 Chov môr a motýľov (schválené 1C, 2C, 3A, vlastný variant 4)
+- Bežné voľne žijúce druhy je možné odchytiť a magicky premeniť; následne sa dajú rozmnožovať vo vlastnom chove. Kompletný životný cyklus zahŕňa vajíčko, húsenicu, kuklu a dospelého jedinca, viaceré druhy, podmienky a vzácne farebné varianty.
+- Starostlivosť o chov vykonáva osobne zakladateľ, nie delegovaní zamestnanci ani plná automatizácia. Používateľ výslovne nechce otravný systém mikrosprávy; starostlivosť má byť jednoduchá, dávková, nenáročná a atmosférická. Konkrétne časovanie a nároky ostávajú na návrh/testovanie.
+- Magické využitie vyžaduje fyzickú zásobu hmyzu pri zakladateľovi. Zásoba viacerých jedincov sa prenáša v originálnom špecializovanom predmete; jeho kapacita a forma sa ešte určia. Samostatné diaľkové čerpanie zo vzdialeného vivária nebolo schválené.
+- Mory a motýle majú odlišné účely a osud pri skončení spojenia podľa predchádzajúcich rozhodnutí. Vzhľad chovu a nosiča má byť originálny pre REALMS.
