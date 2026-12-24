@@ -167,3 +167,7 @@ Zakladateľ chce prepracovať návrh mentálneho kontaktu: motýle sú žiaduca 
 
 ### 12.4 Autorita – chov symbolických tvorov (smerovanie)
 Zakladateľ výslovne preferuje možnosť chovať živé fyzické tvory späté s jeho osobnou symbolikou a magickými schopnosťami. Nemá ísť výlučne o nehmotné manifestácie bez chovu; radosť z vlastného chovu je súčasťou zážitku. Motýle zostávajú kandidátom, ale výber osobného symbolu sa znovu otvára a ďalšie návrhy sú žiadané. Konkrétny druh, vzhľad, chov, väzba na nadprirodzenú moc a požiadavky pri kontakte zatiaľ neurčené.
+
+
+### 12.5 Autorita – užší výber symbolu
+Zakladateľ vybral troch favoritov osobnej symboliky a chovaných tvorov: **motýľ, moľa, had**. Definitívny symbol ani druh ešte nevybral. Ďalší dizajn má porovnať ich estetiku, spôsob chovu, mentálny kontakt a využitie v hre; prípadná kombinácia či vlastný magický druh zostávajú iba návrhmi.
