@@ -187,3 +187,7 @@ Zakladateľ chce najskôr vyriešiť, **aké konkrétne schopnosti môže udeľo
 
 ### 12.9 Autorita – korekcia udeľovania moci: transformované identity, nie kariérne bonusy
 Zakladateľ spresnil, že cieľom nie sú prevažne pasívne bonusy charizmy, inteligencie, vyjednávania či iných profesijných zručností. Inšpiráciou je dramatická premena jednotlivca na nadprirodzeného agenta s konkrétnou mocou a možnosťou ovládať ho, vrátane NPC politických predstaviteľov. Emócie majú byť funkčným základom kontaktu, motivácie a ovládania, nie bezúčelnou numerickou mechanikou. Predložený zoznam 47 samostatných schopností nie je schválený katalóg. Ďalší návrh má odlíšiť ovládanie civilnej identity NPC, transformovaný stav a udeliteľné tematické balíky schopností. Presná miera voľby zakladateľa, väzba na emócie, trvanie, odmietnutie, autonómia a manuálne prevzatie kontroly sú otvorené.
+
+
+### 12.10 Autorita – voľný výber transformovanej identity (schválené C)
+Zakladateľ môže zvoliť ľubovoľnú nadprirodzenú identitu z katalógu pre ľubovoľné NPC bez obmedzenia podľa dominantnej emócie alebo túžby cieľa. Emócie naďalej slúžia na kontakt, motiváciu a ovplyvňovanie; neurčujú dostupný balík moci. Katalóg najprv prejdeme podľa rozmanitých archetypov schopností akumatizovaných postáv zo seriálu Miraculous ako referencií (vlastné názvy, vizuály, pravidlá a originálna implementácia), následne ho doplníme o archetypy z iných univerz a na mieru REALMS. Samotné tematické balíky ešte nie sú vybrané ani schválené.
