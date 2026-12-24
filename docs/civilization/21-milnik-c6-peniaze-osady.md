@@ -19,7 +19,7 @@ Trhový pult, Mestská pokladňa a Kniha katastra. Tržnica a Pokladnica v 7 št
 `core/Budget` (sadzby, obchody, denník), `core/Purses` (výpočet dňa bez Minecraftu), `core/Parcel`, `world/MoneyService` (kniha Economy, denná dávka, obchod, parcely), `net/MoneySnapshot`, `client/MoneyPages`. Rámec obrazoviek Economy zvláda šesť záložiek.
 
 ## Overené
-JUnit, GameTesty Civilization 111/111 (6 nových `civ_money_*`: peniaze sa zachovajú, obchod, parcely, práva hráča, okradnutie, 1000 obyvateľov), Economy 62/62, Governance 78/78, 38 snímok z hry. Denná dávka peňazí pri 1000 obyvateľoch v cloude 15 až 25 ms, raz za herný deň.
+JUnit, GameTesty Civilization 111/111 (6 nových `civ_money_*`: peniaze sa zachovajú, obchod, parcely, práva hráča, okradnutie, 1000 obyvateľov), Economy 62/62, Governance 80/80, 38 snímok z hry. Denná dávka peňazí pri 1000 obyvateľoch v cloude 15 až 25 ms, raz za herný deň.
 
 ## Neoverené
 FPS a pamäť na MacBooku, viac hráčov naraz, ručné hranie, vyváženie sadzieb. Osada v scéne bola v strate (15 ľudí z 24 bez práce), obchod ju sám neuživí.
