@@ -93,14 +93,18 @@ public final class Admin {
             Proposal.CODEC.listOf().optionalFieldOf("proposals", List.of()).forGetter(a -> a.proposals),
             Entry.CODEC.listOf().optionalFieldOf("log", List.of()).forGetter(a -> a.log),
             Wall.CODEC.optionalFieldOf("wall").forGetter(a -> Optional.ofNullable(a.wall)),
-            Codec.INT.optionalFieldOf("repelled", 0).forGetter(a -> a.repelled)
-    ).apply(i, (stewards, proposals, log, wall, repelled) -> {
+            Codec.INT.optionalFieldOf("repelled", 0).forGetter(a -> a.repelled),
+            Codec.STRING.xmap(Law::valueOf, Law::name).optionalFieldOf("house_law", Law.ALLOWED).forGetter(a -> a.houses),
+            House.Letter.CODEC.optionalFieldOf("letter").forGetter(a -> Optional.ofNullable(a.letter))
+    ).apply(i, (stewards, proposals, log, wall, repelled, houses, letter) -> {
         Admin a = new Admin();
         a.stewards.putAll(stewards);
         a.proposals.addAll(proposals);
         a.log.addAll(log);
         a.wall = wall.orElse(null);
         a.repelled = repelled;
+        a.houses = houses;
+        a.letter = letter.orElse(null);
         return a;
     }));
 
@@ -110,6 +114,19 @@ public final class Admin {
     public Wall wall;
     /** Koľko nestvôr stráže zabili. */
     public int repelled;
+    /** Zákon osady o nevestincoch; prepína ho hráč v radnici, kým zákony nerobí Governance. */
+    public Law houses = Law.ALLOWED;
+    /** Niekto vydiera majiteľa osady. */
+    public House.Letter letter;
+
+    public enum Law {
+        ALLOWED, TAXED, BANNED;
+
+        /** Daň z tržby, ktorú dom prizná. */
+        public static final int TAX = 20;
+
+        public String translationKey() { return "realms_civilization.law." + name().toLowerCase(java.util.Locale.ROOT); }
+    }
 
     public void write(Entry e) {
         log.add(e);

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "W": "minecraft:red_wool"
+  },
+  "pattern": [
+    "GGG",
+    "WWW",
+    "WWW"
+  ],
+  "result": {
+    "id": "realms_civilization:lodge_curtain"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:red_dye",
+    "T": "minecraft:torch"
+  },
+  "pattern": [
+    "IRI",
+    "ITI",
+    " I "
+  ],
+  "result": {
+    "id": "realms_civilization:red_lantern"
+  }
+}

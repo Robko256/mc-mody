@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:glass_bottle",
+    "P": "#minecraft:planks",
+    "W": "minecraft:red_wool"
+  },
+  "pattern": [
+    "BBB",
+    "PWP",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:den_bar"
+  }
+}

@@ -110,6 +110,9 @@ public final class Settlement {
         }
     }
 
+    /** Hostia kamenného paláca z mesta, ktorí majú dnes večer postavu. */
+    public final transient List<Citizen> visitors = new ArrayList<>();
+
     /** Lôžka v ošetrovniach pre chorých (neukladá sa). */
     public transient List<BlockPos> careBeds = List.of();
 

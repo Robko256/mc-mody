@@ -18,7 +18,11 @@ import net.minecraft.core.UUIDUtil;
  * večer len povie, kto má komu koľko zaplatiť.
  */
 public final class House {
-    public static final int SEATS = 24, MAX_SECRETS = 24;
+    public static final int SEATS = 24, MAX_SECRETS = 24, STAFF = 14;
+    /** Do domu smie len človek, ktorý má osemnásť: zamestnanec aj hosť. Prísnejšie než dospelosť v osade (16). */
+    public static final int MIN_AGE = 18;
+
+    public static boolean mayEnter(Citizen c) { return c != null && !c.child() && c.years >= MIN_AGE; }
 
     /** Miesto človeka v dome. */
     public enum Post {
@@ -129,11 +133,12 @@ public final class House {
             Secret.CODEC.listOf().fieldOf("secrets").forGetter(h -> h.secrets),
             Offer.CODEC.listOf().fieldOf("offers").forGetter(h -> h.offers),
             Meeting.CODEC.optionalFieldOf("meeting").forGetter(h -> Optional.ofNullable(h.meeting)),
-            Letter.CODEC.optionalFieldOf("letter").forGetter(h -> Optional.ofNullable(h.letter)),
+            Codec.LONG.optionalFieldOf("shut", -1L).forGetter(h -> h.shut),
             Codec.LONG.optionalFieldOf("last_meeting", -1L).forGetter(h -> h.lastMeeting),
             Codec.LONG.optionalFieldOf("till", 0L).forGetter(h -> h.till),
+            Codec.INT.optionalFieldOf("deals", 0).forGetter(h -> h.deals),
             Codec.STRING.listOf().optionalFieldOf("spent", List.of()).forGetter(h -> h.spent)
-    ).apply(i, (open, workers, price, hide, fame, heat, nights, secrets, offers, meeting, letter, last, till, spent) -> {
+    ).apply(i, (open, workers, price, hide, fame, heat, nights, secrets, offers, meeting, shut, last, till, deals, spent) -> {
         House h = new House();
         h.open = open;
         h.workers.putAll(workers);
@@ -145,9 +150,10 @@ public final class House {
         h.secrets.addAll(secrets);
         h.offers.addAll(offers);
         h.meeting = meeting.orElse(null);
-        h.letter = letter.orElse(null);
+        h.shut = shut;
         h.lastMeeting = last;
         h.till = till;
+        h.deals = deals;
         h.spent.addAll(spent);
         return h;
     }));
@@ -167,10 +173,13 @@ public final class House {
     public final List<Secret> secrets = new ArrayList<>();
     public final List<Offer> offers = new ArrayList<>();
     public Meeting meeting;
-    public Letter letter;
+    /** Do ktorého dňa ho drží zatvorený stráž (−1 = nedrží). */
+    public long shut = -1;
     public long lastMeeting = -1;
     /** Koľko sa celkovo zatajilo; stopa nemizne. */
     public long till;
+    /** Koľko dohôd a nátlakov má majiteľ na svedomí; niekto pri nich vždy sedel. */
+    public int deals;
     /** Fakty, ktoré už dom raz mal a minul: druhýkrát sa z nich tajomstvo nestane. */
     public final List<String> spent = new ArrayList<>();
 
@@ -193,21 +202,25 @@ public final class House {
                 Codec.LONG.fieldOf("day").forGetter(Meeting::day)).apply(i, Meeting::new));
     }
 
-    /** List od niekoho, kto vie niečo na majiteľa: do {@code until} zaplatiť, priznať sa, alebo pátrať. */
-    public record Letter(UUID id, Secret.Kind about, long demand, long until, boolean traced) {
-        static final Codec<Letter> CODEC = RecordCodecBuilder.create(i -> i.group(
+    /**
+     * List od niekoho, kto vie niečo na majiteľa osady: do {@code until} zaplatiť, priznať sa, alebo pátrať. {@code from} je
+     * účet, na ktorý peniaze pôjdu; prázdny patrí niekomu z mesta.
+     */
+    public record Letter(UUID id, Secret.Kind about, long demand, long until, boolean traced, String from) {
+        public static final Codec<Letter> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Letter::id),
                 Codec.STRING.xmap(Secret.Kind::valueOf, Secret.Kind::name).fieldOf("about").forGetter(Letter::about),
                 Codec.LONG.fieldOf("demand").forGetter(Letter::demand),
                 Codec.LONG.fieldOf("until").forGetter(Letter::until),
-                Codec.BOOL.optionalFieldOf("traced", false).forGetter(Letter::traced)).apply(i, Letter::new));
+                Codec.BOOL.optionalFieldOf("traced", false).forGetter(Letter::traced),
+                Codec.STRING.optionalFieldOf("from", "").forGetter(Letter::from)).apply(i, Letter::new));
     }
 
     // ------------------------------------------------------------------ ľudia
 
     /** Prijme človeka do domu. Neplnoletého nikdy, nech žiada ktokoľvek. */
     public Worker hire(Citizen c, Post post) {
-        if (c.child()) return null;
+        if (!mayEnter(c)) return null;
         Worker old = workers.get(c.id());
         if (old != null) {
             old.post = post;
@@ -452,4 +465,15 @@ public final class House {
         if (r.nextInt(100) >= resist) return demand > have || demand > full ? Answer.HAGGLES : Answer.PAYS;
         return nature < 40 ? Answer.CONFESSES : nature < 75 ? Answer.REPORTS : Answer.STRIKES_BACK;
     }
+
+    // ------------------------------------------------------------------ sála (neukladá sa)
+
+    /** Miesto človeka dnes večer: kde stojí či sedí, kam sa pozerá a čo robí. */
+    public record Spot(net.minecraft.core.BlockPos at, net.minecraft.core.BlockPos face, Act act, boolean seat) {
+    }
+
+    /** Kto je dnes v sále. */
+    /** Obyvatelia osady, ktorí sú dnes medzi hosťami. */
+    public final List<UUID> present = new ArrayList<>();
+    public final java.util.Map<UUID, Spot> floor = new java.util.HashMap<>();
 }

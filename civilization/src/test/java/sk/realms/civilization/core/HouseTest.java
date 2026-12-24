@@ -41,9 +41,9 @@ class HouseTest {
     void childrenNeverWorkHere() {
         Random r = new Random(1);
         House h = new House();
-        assertNull(h.hire(person(r, Citizen.ADULT - 1), House.Post.BARTENDER));
+        assertNull(h.hire(person(r, House.MIN_AGE - 1), House.Post.BARTENDER));
         assertTrue(h.workers.isEmpty());
-        assertNotNull(h.hire(person(r, Citizen.ADULT), House.Post.BARTENDER));
+        assertNotNull(h.hire(person(r, House.MIN_AGE), House.Post.BARTENDER));
     }
 
     /** Zisk po {@code days} dňoch; kto utečie, toho treba nahradiť a zmluvu znova kúpiť. */

@@ -298,6 +298,7 @@ def stairs(x, y, z, d, n, w=1, mat="spruce", rail=True):
                 if (q[0], Y, q[1]) not in sada.items: railing(Frame(q[0], Y, q[1], f), 16, z0=8)
 
 
+LOWEST = 0                            # najnižšia úroveň, na ktorej sa stojí (pivnica paláca ju posunie)
 LIFTS = {}                            # stĺpec výťahu → výšky, kde sa dá stáť
 
 
@@ -396,7 +397,7 @@ def floors(occ):
         t = top_of(o)
         for cell, hh in ((c, t),) if t < 8 else ((( c[0], c[1] + 1, c[2]), 0),):
             if hh == 0 and cell == c: continue
-            if top_of(occ.get(cell)) not in (hh, 0) or cell[1] < 0: continue
+            if top_of(occ.get(cell)) not in (hh, 0) or cell[1] < LOWEST: continue
             if top_of(occ.get((cell[0], cell[1] + 1, cell[2]))) > 0: continue
             if hh > 1 and occ.get((cell[0], cell[1] + 2, cell[2])) is not None and top_of(occ.get((cell[0], cell[1] + 2, cell[2]))) > 0 and hh >= 2: continue
             out[cell] = (hh, cover.get((cell[0], cell[2]), -99) > cell[1] + 1)

@@ -44,7 +44,7 @@ import sk.realms.civilization.core.Material;
 public final class Blueprint {
     public enum Kind {
         HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
-        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4);
+        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF);
 
         private final Job job;
         private final int seats;
@@ -74,6 +74,8 @@ public final class Blueprint {
         public String translationKey() { return "realms_civilization.building." + key(); }
         /** Žiaci na jedného učiteľa, pacienti na jedného liečiteľa. */
         public int care() { return this == SCHOOL ? 14 : this == INFIRMARY ? 6 : 0; }
+        /** Jediný vzhľad pre všetky zamerania. */
+        public boolean shared() { return this == PALACE; }
         public boolean home() { return this == HOUSE || this == LARGE_HOUSE; }
     }
 
@@ -163,7 +165,9 @@ public final class Blueprint {
 
     public static @Nullable Blueprint get(String id) { return own(id) ? OWNED.computeIfAbsent(id, Blueprint::parse) : ALL.get(id); }
     public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(ALL.values()); }
-    public static Blueprint of(Focus focus, Kind kind) { return ALL.get(focus.key() + "_" + kind.key()); }
+    public static Blueprint of(Focus focus, Kind kind) { return ALL.get((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key()); }
+    /** Dá sa plán stavať v osade s týmto zameraním? */
+    public boolean fits(Focus f) { return focus == f || kind.shared(); }
 
     public String id() { return id; }
     public Focus focus() { return focus; }
@@ -212,7 +216,7 @@ public final class Blueprint {
     /** Pracovný stôl budovy (píla, sýpka, sporák, výčap…), alebo {@code null}. */
     public @Nullable BlockPos desk(BlockPos origin, Direction facing) {
         if (own()) return ownDesk == null ? null : origin.offset(ownDesk);
-        for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock) return origin.offset(p.at());
+        for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock && (kind != Kind.PALACE || p.state().is(sk.realms.civilization.content.CivContent.GUEST_BOOK.get()))) return origin.offset(p.at());
         return null;
     }
 

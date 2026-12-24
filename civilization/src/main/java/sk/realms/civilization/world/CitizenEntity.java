@@ -57,6 +57,7 @@ public class CitizenEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
     static final int HOME_TIMEOUT = 20 * 40;
@@ -77,6 +78,7 @@ public class CitizenEntity extends PathfinderMob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(ACT, 0);
         builder.define(SKIN, 0);
         builder.define(LOOKS, 1 << 5);
     }
@@ -126,8 +128,21 @@ public class CitizenEntity extends PathfinderMob {
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
+    /** Čo postava v paláci práve predvádza. */
+    public sk.realms.civilization.core.Act act() { return sk.realms.civilization.core.Act.values()[Math.floorMod(entityData.get(ACT), sk.realms.civilization.core.Act.values().length)]; }
+    void act(sk.realms.civilization.core.Act a) { if (act() != a) entityData.set(ACT, a.ordinal()); }
+
+    /** Miesto v paláci na dnešný večer, alebo {@code null}. */
+    private sk.realms.civilization.core.House.Spot den() {
+        if (settlementId == null || !(level() instanceof ServerLevel sl)) return null;
+        var state = CivilizationService.state(sl.getServer());
+        Settlement s = state.settlement(settlementId);
+        return s == null ? null : HouseService.spot(state, s, citizenId);
+    }
+
     /** Noc alebo choroba: ostáva v posteli. */
     boolean resting() {
+        if (den() != null) return false;
         if (job() == Job.GUARD.ordinal()) return guardRests();
         if (level().isDarkOutside()) return true;
         Citizen c = citizen();
@@ -540,7 +555,7 @@ public class CitizenEntity extends PathfinderMob {
             target = null;
             work = null;
             Citizen c = mob.citizen();
-            if (c == null || mob.isSleeping() || (c.job() == Job.GUARD ? mob.resting() : mob.level().isDarkOutside())) return false;
+            if (c == null || mob.isSleeping() || (c.job() == Job.GUARD || mob.den() != null ? mob.resting() : mob.level().isDarkOutside())) return false;
             ServerLevel level = (ServerLevel) mob.level();
             var state = CivilizationService.state(level.getServer());
             Settlement s = state.settlement(c.settlement());
@@ -597,6 +612,50 @@ public class CitizenEntity extends PathfinderMob {
         @Override
         public void start() { stuck = 0; }
 
+        /**
+         * Večer v paláci: postava stojí či sedí na svojom mieste a predvádza, čo jej patrí. Tanečník na pódiu sa nesnaží
+         * dôjsť po svojich: keď je v budove a nie je na mieste, postaví sa naň.
+         */
+        private boolean palace() {
+            var spot = mob.den();
+            if (spot == null) {
+                mob.act(sk.realms.civilization.core.Act.NONE);
+                return false;
+            }
+            ServerLevel level = (ServerLevel) mob.level();
+            BlockPos at = spot.at();
+            double dx = mob.getX() - at.getX() - 0.5, dz = mob.getZ() - at.getZ() - 0.5, d = dx * dx + dz * dz;
+            boolean there = d < 0.35 && Math.abs(mob.getY() - at.getY()) < 1.2;
+            if (!there) {
+                mob.act(sk.realms.civilization.core.Act.NONE);
+                stuck++;
+                if (d < 3 || stuck > 20 * 20 || !level.getBlockState(at).getCollisionShape(level, at).isEmpty() && d < 40) {
+                    double top = Math.max(0, level.getBlockState(at).getCollisionShape(level, at).max(Direction.Axis.Y));
+                    mob.getNavigation().stop();
+                    mob.snapTo(at.getX() + 0.5, at.getY() + (spot.seat() ? Math.min(0.5, Math.max(top, 0)) : top), at.getZ() + 0.5);
+                    stuck = 0;
+                } else if (mob.getNavigation().isDone() && ticks % 10 == 0) mob.getNavigation().moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0.65);
+                return true;
+            }
+            mob.getNavigation().stop();
+            mob.setDeltaMovement(0, Math.min(0, mob.getDeltaMovement().y), 0);
+            mob.sit(spot.seat());
+            float yaw = (float) (Math.atan2(spot.face().getZ() - at.getZ(), spot.face().getX() - at.getX()) * 180 / Math.PI) - 90;
+            mob.setYRot(yaw);
+            mob.setYBodyRot(yaw);
+            mob.setYHeadRot(yaw);
+            if (ticks % 10 == 0) {
+                var state = CivilizationService.state(level.getServer());
+                mob.act(HouseService.act(state, state.settlement(mob.settlementId), mob.citizenId, level.getGameTime()));
+                mob.hold(switch (mob.act()) {
+                    case DRINK, POUR -> new ItemStack(sk.realms.civilization.content.CivContent.WINE.get());
+                    case WRITE -> new ItemStack(net.minecraft.world.item.Items.FEATHER);
+                    default -> ItemStack.EMPTY;
+                });
+            }
+            return true;
+        }
+
         /** Lavička: dosadne si a pozerá smerom, ktorým je otočená. */
         private boolean bench() {
             BlockState b = mob.level().getBlockState(post);
@@ -618,6 +677,7 @@ public class CitizenEntity extends PathfinderMob {
         public void tick() {
             if (target == null) return;
             ticks++;
+            if (palace()) return;
             if (bench()) return;
             mob.sit(false);
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
@@ -672,6 +732,7 @@ public class CitizenEntity extends PathfinderMob {
         public void stop() {
             target = null;
             mob.sit(false);
+            mob.act(sk.realms.civilization.core.Act.NONE);
             mob.getNavigation().stop();
             mob.hold(ItemStack.EMPTY);
         }

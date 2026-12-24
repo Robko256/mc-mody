@@ -69,7 +69,10 @@ public final class CivilizationState {
     public Citizen person(UUID id) {
         Citizen c = citizens.get(id);
         if (c != null) return c;
-        for (Settlement s : settlements.values()) for (Guest g : s.guests()) if (g.citizen().id().equals(id)) return g.citizen();
+        for (Settlement s : settlements.values()) {
+            for (Guest g : s.guests()) if (g.citizen().id().equals(id)) return g.citizen();
+            for (Citizen v : s.visitors) if (v.id().equals(id)) return v;
+        }
         return null;
     }
     public int citizenCount() { return citizens.size(); }

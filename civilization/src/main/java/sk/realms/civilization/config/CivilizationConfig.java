@@ -25,6 +25,12 @@ public final class CivilizationConfig {
     public static final ModConfigSpec.IntValue HUNGER_DAYS;
     public static final ModConfigSpec.BooleanValue DEATH;
 
+    public static final ModConfigSpec.EnumValue<Underworld> UNDERWORLD;
+    public static final ModConfigSpec.BooleanValue PRESS_PLAYERS;
+
+    /** Koľko podsvetia je vo svete. */
+    public enum Underworld { FULL, NO_SUBSTANCES, OFF }
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("Osada").push("settlement");
@@ -58,6 +64,10 @@ public final class CivilizationConfig {
         WORK_SPEED = b.comment("Rýchlosť práce na statku, v lese, v kuchyni a pivovare v percentách.").defineInRange("work_speed", 100, 10, 1000);
         GROWTH_SPEED = b.comment("Rýchlosť rastu úrody a stromov na pozemkoch osady v percentách.").defineInRange("growth_speed", 100, 10, 1000);
         b.pop();
+        b.comment("Podsvetie").push("underworld");
+        UNDERWORLD = b.comment("FULL = plné, NO_SUBSTANCES = bez látok, OFF = vypnuté (kamenný palác sa nedá postaviť ani otvoriť).").defineEnum("mode", Underworld.FULL);
+        PRESS_PLAYERS = b.comment("Smú sa vydierať aj hráči hernými faktami (nikdy nie čet ani inventár)?").define("press_players", true);
+        b.pop();
         b.comment("Výkon").push("performance");
         MAX_BODIES = b.comment("Najviac postáv obyvateľov naraz vo svete. Ostatní žijú a pracujú ako záznamy.").defineInRange("max_bodies", 60, 2, 400);
         BODY_RANGE = b.comment("Do akej vzdialenosti od hráča (v blokoch) sa obyvatelia objavujú.").defineInRange("body_range", 64, 16, 160);
@@ -82,6 +92,8 @@ public final class CivilizationConfig {
     public static int crew() { return get(CREW); }
     public static int roadWidth() { return get(ROAD_WIDTH); }
     public static boolean death() { return SPEC.isLoaded() ? DEATH.get() : DEATH.getDefault(); }
+    public static boolean underworld() { return (SPEC.isLoaded() ? UNDERWORLD.get() : UNDERWORLD.getDefault()) != Underworld.OFF; }
+    public static boolean pressPlayers() { return SPEC.isLoaded() ? PRESS_PLAYERS.get() : PRESS_PLAYERS.getDefault(); }
     public static int hungerDays() { return get(HUNGER_DAYS); }
     public static int workSpeed() { return get(WORK_SPEED); }
     public static int growthSpeed() { return get(GROWTH_SPEED); }

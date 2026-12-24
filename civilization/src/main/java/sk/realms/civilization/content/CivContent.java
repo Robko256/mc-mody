@@ -81,6 +81,15 @@ public final class CivContent {
     public static final DeferredBlock<DeskBlock> MARKET_STALL = desk("market_stall", Place.WORK, 16), CITY_TREASURY = desk("city_treasury", Place.TREASURY, 16), CADASTRE_BOOK = desk("cadastre_book", Place.CADASTRE, 13);
     // C7: strážne stanovište
     public static final DeferredBlock<DeskBlock> GUARD_POST = desk("guard_post", Place.WORK, 16);
+    // Podsvetie: kamenný palác
+    public static final DeferredBlock<DeskBlock> GUEST_BOOK = desk("guest_book", Place.DEN, 14), DEN_BAR = desk("den_bar", Place.DEN, 13), SECRET_CABINET = desk("secret_cabinet", Place.DEN_SECRETS, 16),
+            BOND_CHEST = desk("bond_chest", Place.DEN_PEOPLE, 13), DEN_TABLE = desk("den_table", Place.DEN_CELLAR, 15), LISTENING_TUBE = desk("listening_tube", Place.DEN_SECRETS, 16);
+    public static final DeferredBlock<DenBlock> RED_LANTERN = BLOCKS.registerBlock("red_lantern", p -> new DenBlock(p, DenBlock.Use.LANTERN), p -> iron(p).lightLevel(st -> st.getValue(DenBlock.OPEN) ? 13 : 0));
+    public static final DeferredBlock<DenBlock> LODGE_CURTAIN = BLOCKS.registerBlock("lodge_curtain", p -> new DenBlock(p, DenBlock.Use.CURTAIN),
+            p -> p.mapColor(MapColor.COLOR_RED).strength(0.8F).sound(SoundType.WOOL).noOcclusion().forceSolidOff());
+    public static final DeferredBlock<DenBlock> FALSE_WALL = BLOCKS.registerBlock("false_wall", p -> new DenBlock(p, DenBlock.Use.WALL),
+            p -> p.mapColor(MapColor.STONE).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion());
+    public static final DeferredBlock<PropBlock> STAGE = BLOCKS.registerBlock("stage", p -> new PropBlock(p, 8, 0), p -> wooden(p).lightLevel(st -> 9));
     public static final DeferredBlock<DeskBlock> MEMORIAL_STONE = BLOCKS.registerBlock("memorial_stone", p -> new DeskBlock(p, Place.MEMORIAL, 16),
             p -> p.mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
     public static final DeferredBlock<PropBlock> HEADSTONE = BLOCKS.registerBlock("headstone", p -> new PropBlock(p, 13),
@@ -100,7 +109,7 @@ public final class CivContent {
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
-    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
             p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));

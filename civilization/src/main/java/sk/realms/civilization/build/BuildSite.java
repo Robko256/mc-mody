@@ -76,7 +76,7 @@ public final class BuildSite {
     }
 
     static String problem(Level level, CivilizationState state, Settlement s, Blueprint plan, BlockPos origin, Direction facing, java.util.function.LongPredicate road) {
-        if (plan.focus() != s.focus()) return "realms_civilization.place.focus";
+        if (!plan.fits(s.focus())) return "realms_civilization.place.focus";
         BoundingBox b = plan.box(origin, facing);
         if (!s.contains(new BlockPos(b.minX(), 0, b.minZ())) || !s.contains(new BlockPos(b.maxX(), 0, b.maxZ()))) return "realms_civilization.place.territory";
         for (var p : s.budget().parcels) if (p.overlaps(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.parcel";
