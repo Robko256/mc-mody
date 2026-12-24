@@ -2281,6 +2281,29 @@ public final class ReviewCapture {
         waitTicks(8);
         guiShot("kontrola", "13_sprievodca_postup", "Sprievodca si kroky odškrtol sám", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
+        // Opravy z PR 52: čas sa dá pretočiť príkazom a zápisník funguje ďaleko od blokov.
+        java.util.concurrent.atomic.AtomicLong dayBefore = new java.util.concurrent.atomic.AtomicLong(-1), started = new java.util.concurrent.atomic.AtomicLong();
+        server(srv -> {
+            dayBefore.set(EconomyService.day(srv));
+            started.set(System.nanoTime());
+            srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "pretoc 7");
+        });
+        until("pretočenie 7 dní", mc -> dayBefore.get() >= 0 && EconomyService.day(mc.getSingleplayerServer()) >= dayBefore.get() + 7);
+        client("čas", mc -> RealmsEconomy.LOGGER.info("[review] pretoc 7: deň {} -> {} za {} ms", dayBefore.get(), EconomyService.day(mc.getSingleplayerServer()), (System.nanoTime() - started.get()) / 1_000_000));
+        command("tp @a 400 -60 400 0 0");
+        waitTicks(40);
+        shot("gui/kontrola/13b_po_tyzdni", "Po pretočení 7 dní: správy v chate", "gui", "realms_economy:kontrola", null);
+        hubOpen();
+        hub(x -> x.pickFirm(0));
+        guiShot("kontrola", "13c_zapisnik", "Zápisník 400 blokov od predajne", null, null);
+        client("otvoriť predajňu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.SHOP, ((sk.realms.economy.client.HubScreen) mc.screen).getMenu().view().firms.getFirst().id()));
+        until("predajňa", mc -> mc.screen instanceof sk.realms.economy.client.CommerceScreen x && x.getMenu().view() != null);
+        waitTicks(15);
+        com(x -> x.selectTab(1));
+        guiShot("kontrola", "13d_zakaznici", "Zákazníci po týždni, otvorené zo zápisníka", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+        command("tp @a 36 -60 3 180 20");
+        waitTicks(40);
         useBlock(at.get("exchange"));
         guiShot("kontrola", "14_burza", "Kurzová tabuľa na začiatku: kedy budú akcie", null, null);
         exchange(s -> s.selectTab(sk.realms.economy.client.ExchangeScreen.TAB_FUNDS));
