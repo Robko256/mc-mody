@@ -232,3 +232,7 @@ Zakladateľ odmietol návrh priameho spojenia bez sprostredkujúceho predmetu ak
 
 ### 12.19 Autorita – predmetová kotva (schválené)
 Magické spojenie s posadnutým NPC bude naviazané na fyzický predmet, nie výlučne priamo na bytosť. Ide o zraniteľnú súčasť odvodenej väzby, ktorá má umožniť protihru a vyhnúť sa príliš silnému systému. Neodoberá zakladateľovi jeho osobnú prvotnú moc. Výber predmetu, podmienky držania, odhaľovanie, prerušenie a následky poškodenia alebo zničenia kotvy ešte navrhnúť; konkrétny postup nie je potvrdený.
+
+
+### 12.20 Autorita – umiestnenie a dotyk kotvy (schválené C s korekciou)
+Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. Na transformáciu musí mať NPC s predmetom **priamy fyzický kontakt**, nie iba byť v jeho blízkosti. Presné pravidlá trvania transformovanej podoby po strate kontaktu a účinky na civilnú kontrolu, poškodenie alebo zničenie kotvy ešte určíme. Nesmie sa zamieňať dosah mentálneho spojenia s podmienkou transformácie.
