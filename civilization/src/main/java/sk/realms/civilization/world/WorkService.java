@@ -102,7 +102,7 @@ public final class WorkService {
                 // Nazbierané body sa nehromadia: kto nemá z čoho robiť, prácu si neodloží na neskôr.
                 // Kto si tovar nemusí nosiť sám, urobí o 15 % viac.
                 if (s.couriers && x.kind() != Blueprint.Kind.WAREHOUSE) sum = sum * 115 / 100;
-                sum = sum * x.fitness() / 100;
+                sum = sum * x.fitness() / 100 * s.outlook().kind.work(x.kind()) / 100;
                 w.points = Math.min(w.points + sum * CivilizationConfig.workSpeed() / 100, 60 * POINT + sum);
             }
             Status before = w.status;

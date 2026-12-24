@@ -118,6 +118,17 @@ public final class Purses {
         }
     }
 
+    /** Rodiny osady: partneri so spoločnými nedospelými deťmi. */
+    public static List<List<Citizen>> families(List<Citizen> people) { return households(people).stream().map(h -> List.copyOf(h.members)).toList(); }
+
+    /** Človek sa sťahuje do iného sídla toho istého hráča aj s úsporami. {@code false} = kniha prevod odmietla a nič sa nezmenilo. */
+    public static boolean carry(Bank b, Settlement from, Settlement to, Citizen c) {
+        if (!from.budget().open || c.purse == 0) return true;
+        open(b, to);
+        // Podiel ide s človekom, súčet podielov tak v oboch sídlach naďalej sedí s účtom.
+        return b.ledger.transfer(TxType.TRANSFER, people(from), people(to), c.purse, "realms_civilization.tx.moving", null, b.day, b.time).ok();
+    }
+
     static List<Household> households(List<Citizen> people) {
         Map<UUID, Citizen> byId = new HashMap<>();
         for (Citizen c : people) byId.put(c.id(), c);

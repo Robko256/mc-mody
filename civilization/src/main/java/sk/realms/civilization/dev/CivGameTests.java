@@ -80,6 +80,7 @@ public final class CivGameTests {
         MoneyGameTests.add(TESTS);
         DenGameTests.add(TESTS);
         RingGameTests.add(TESTS);
+        RealmGameTests.add(TESTS);
         TownGameTests.add(TESTS);
         WorkGameTests.add(TESTS);
         CraftGameTests.add(TESTS);

@@ -62,14 +62,17 @@ import sk.realms.civilization.core.LifeEvent;
 import sk.realms.civilization.core.Migration;
 import sk.realms.civilization.core.Problem;
 import sk.realms.civilization.core.Settlement;
+import sk.realms.civilization.core.SettlementKind;
 import sk.realms.civilization.core.Site;
 import sk.realms.civilization.core.Stock;
 import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
+import sk.realms.civilization.net.RealmSnapshot;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.HouseService;
 import sk.realms.civilization.world.PlayerHabits;
+import sk.realms.civilization.world.RealmService;
 import sk.realms.civilization.world.RingService;
 import sk.realms.economy.menu.HideableInventory;
 
@@ -140,6 +143,8 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         CivAction.Kind[] kinds = CivAction.Kind.values();
         if (s == null || !stillValid(sp) || a.kind() < 0 || a.kind() >= kinds.length) return false;
         if (!s.owner().equals(sp.getUUID()) && !kinds[a.kind()].open()) return false;
+        // Otvorenie iného sídla zavrie túto knihu, preto sa z nej už nič neposiela.
+        if (kinds[a.kind()] == CivAction.Kind.OPEN_REALM) return CivilizationService.openOther(sp, a.target());
         MinecraftServer server = sp.level().getServer();
         CivilizationState state = CivilizationService.state(server);
         long day = CivilizationService.day(server);
@@ -425,6 +430,26 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             case REHAB -> done(RingService.admit(server, s, a.target()));
             case BREW -> done(PlayerHabits.brew(sp, s));
             case DEN_BUYOUT -> done(HouseService.buyOut(sp, s, a.target()));
+            case CHARTER -> {
+                if (a.amount() >= SettlementKind.values().length) yield false;
+                yield done(a.amount() < 0 ? RealmService.dismiss(server, s) : RealmService.outfit(server, s, SettlementKind.values()[a.amount()]));
+            }
+            case PROMOTE -> done(RealmService.promote(server, s));
+            case SUBSIDY -> {
+                Settlement o = state.settlement(a.target());
+                if (o == null || !o.owner().equals(s.owner())) yield false;
+                o.outlook().subsidy = !o.outlook().subsidy;
+                yield true;
+            }
+            case SEND_FAMILY -> done(RealmService.sendFamily(server.overworld(), s, a.target()));
+            case HAUL -> a.item().isPresent() && done(RealmService.send(server, s, state.settlement(a.target()), a.item().get().withCount(1), a.amount()));
+            case SUPPLY_ORDER -> a.item().isPresent() && done(RealmService.order(server, s, state.settlement(a.target()), a.item().get().withCount(1), a.amount()));
+            case EXPEDITION -> done(RealmService.expedition(server.overworld(), s));
+            case STANDING -> {
+                s.outlook().standing = !s.outlook().standing;
+                yield true;
+            }
+            case OPEN_REALM -> false;
             case PROPOSAL_OK, PROPOSAL_NO -> done(StewardService.decide(server.overworld(), s, a.target(), kinds[a.kind()] == CivAction.Kind.PROPOSAL_OK));
         };
         if (ok) CivSavedData.get(server).setDirty();
@@ -529,7 +554,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         int homeless = (int) citizens.stream().filter(c -> c.home() == null).count();
         int hungry = (int) citizens.stream().filter(Citizen::hungry).count();
         int used = s.stock().slotsUsed(), total = CivilizationService.capacity(s);
-        Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation());
+        Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationService.cap(s));
 
         List<CivSnapshot.ProblemLine> problems = new ArrayList<>();
         for (Problem.Entry e : Problem.collect(s, homeless, hungry, daysTenths, Math.max(0, total - used), CivilizationConfig.lowFoodDays())) {
@@ -623,7 +648,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
                 s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens),
-                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())), sk.realms.civilization.net.RingSnapshot.of(sp, state, s));
+                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())), sk.realms.civilization.net.RingSnapshot.of(sp, state, s), RealmSnapshot.of(sp, state, s));
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {

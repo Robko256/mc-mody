@@ -78,6 +78,9 @@ public final class CivilizationService {
         CivSavedData.get(server).setDirty();
     }
 
+    /** Najviac ľudí v sídle: nastavenie servera a druh sídla. */
+    public static int cap(Settlement s) { return Math.min(CivilizationConfig.maxPopulation(), s.outlook().kind.people); }
+
     /** Herný deň = odohraný čas sveta / 24000 (spánok ani /time ho neposúvajú). */
     public static long day(MinecraftServer server) {
         return server.overworld().getGameTime() / TICKS_PER_DAY;
@@ -94,12 +97,12 @@ public final class CivilizationService {
         Level level = player.level();
         if (level.dimension() != Level.OVERWORLD) return "realms_civilization.found.overworld_only";
         CivilizationState state = state(player.level().getServer());
-        Optional<Settlement> own = state.ownedBy(player.getUUID());
-        if (own.isPresent()) {
-            Settlement s = own.get();
-            if (s.townHall()) return "realms_civilization.found.already_have";
-            if (!s.contains(pos)) return "realms_civilization.found.outside_own";
-            return null;
+        List<Settlement> realm = state.realm(player.getUUID());
+        if (!realm.isEmpty()) {
+            for (Settlement s : realm) if (s.contains(pos)) return s.townHall() ? "realms_civilization.found.already_have" : null;
+            Settlement mother = RealmService.chartered(state, player.getUUID());
+            if (mother == null) return realm.stream().anyMatch(s -> !s.townHall()) ? "realms_civilization.found.outside_own" : "realms_civilization.found.need_charter";
+            radius = mother.outlook().charter.kind().radius(CivilizationConfig.territoryRadius());
         }
         for (Settlement s : state.settlements()) {
             if (s.overlaps(pos, radius)) return "realms_civilization.found.too_close";
@@ -109,10 +112,15 @@ public final class CivilizationService {
 
     public static void townHallPlaced(ServerPlayer player, BlockPos pos) {
         MinecraftServer server = player.level().getServer();
-        Optional<Settlement> own = state(server).ownedBy(player.getUUID());
-        if (own.isPresent()) {
-            Settlement s = own.get();
-            if (!s.townHall() && s.contains(pos)) {
+        List<Settlement> realm = state(server).realm(player.getUUID());
+        if (!realm.isEmpty()) {
+            Settlement s = realm.stream().filter(x -> x.contains(pos)).findFirst().orElse(null);
+            if (s == null) {
+                // Miesto už overil blok; bez vystrojenej výpravy sa nič nezaloží.
+                if (placementProblem(player, pos, CivilizationConfig.territoryRadius()) == null) RealmService.found(player, pos);
+                return;
+            }
+            if (!s.townHall()) {
                 s.setTownHall(true);
                 s.setHall(pos);
                 dirty(server);
@@ -193,12 +201,23 @@ public final class CivilizationService {
     }
 
     public static void openChronicle(ServerPlayer player) {
-        Optional<Settlement> s = state(player.level().getServer()).ownedBy(player.getUUID());
+        CivilizationState state = state(player.level().getServer());
+        // Kronika sa otvorí na sídle, v ktorom hráč stojí, inak na hlavnom.
+        Optional<Settlement> s = player.level().dimension() != Level.OVERWORLD ? Optional.empty() : state.at(player.blockPosition()).filter(x -> x.owner().equals(player.getUUID()));
+        if (s.isEmpty()) s = state.ownedBy(player.getUUID());
         if (s.isEmpty()) {
             player.sendSystemMessage(Component.translatable("realms_civilization.chronicle.no_settlement"));
             return;
         }
         open(player, s.get(), Place.CHRONICLE, null);
+    }
+
+    /** Prepne knihu na iné vlastné sídlo (na diaľku, teda ako kroniku). */
+    public static boolean openOther(ServerPlayer player, UUID id) {
+        Settlement s = state(player.level().getServer()).settlement(id);
+        if (s == null || !s.owner().equals(player.getUUID())) return false;
+        open(player, s, Place.CHRONICLE, null);
+        return true;
     }
 
     /** Rysovacia doska, sklad alebo kniha domácností: blok patrí osade, v ktorej území stojí. */
@@ -213,6 +232,8 @@ public final class CivilizationService {
 
     private static void open(ServerPlayer player, Settlement s, Place place, BlockPos pos) {
         UUID id = s.id();
+        // Čerstvo zapálený portál sa ukáže hneď, nie až po dennej dávke.
+        RealmService.findPortal(player.level().getServer().overworld(), s);
         player.openMenu(new SimpleMenuProvider((cid, inv, p) -> new CivMenu(cid, inv, id, place, pos), displayName(s)));
         if (player.containerMenu instanceof CivMenu menu) menu.sendSnapshot(player);
     }
@@ -292,12 +313,13 @@ public final class CivilizationService {
         keepUnloaded(s.shelves(), loaded, shelves);
         s.shelves().clear();
         s.shelves().addAll(shelves);
+        RealmService.findPortal(level, s);
         house(level.getServer(), s);
         showGoods(level, s);
         dirty(level.getServer());
     }
 
-    private static void house(MinecraftServer server, Settlement s) {
+    static void house(MinecraftServer server, Settlement s) {
         CivilizationState state = state(server);
         List<Site> sites = state.sitesOf(s.id());
         java.util.Map<BlockPos, UUID> where = new java.util.HashMap<>();
@@ -407,7 +429,7 @@ public final class CivilizationService {
         for (Citizen c : people(state, s)) {
             if (budget <= 0) return;
             boolean founder = c.role() == Role.FOUNDER;
-            if (c.body() != null || !founder && alive >= CivilizationConfig.maxBodies()) continue;
+            if (c.away || c.body() != null || !founder && alive >= CivilizationConfig.maxBodies()) continue;
             BlockPos at = c.role() == Role.GUEST || founder && !near(players, s.hall(), range) ? null : placeFor(state, s, c, level.isDarkOutside(), clock);
             House.Spot den = HouseService.spot(state, s, c.id());
             if (den != null) at = den.at();
@@ -551,6 +573,7 @@ public final class CivilizationService {
         if (!newDay && server.getTickCount() % 20 != 0) return;
         for (Settlement s : state.settlements()) {
             if (newDay) runDay(level, s, day);
+            RealmService.second(level, s);
             WorkService.second(level, s);
             FamilyService.second(level, s);
             RingService.second(level, s);
@@ -560,6 +583,8 @@ public final class CivilizationService {
                 showGoods(level, s);
             }
         }
+        RealmService.arrivals(server, state, level.getGameTime());
+        if (newDay) RealmService.day(level, state, day);
     }
 
     static void tell(MinecraftServer server, Settlement s, Component text) {
@@ -590,8 +615,8 @@ public final class CivilizationService {
         long food = food(s);
         List<String> came = new ArrayList<>();
         for (int i = Migration.arrivals(population); i > 0; i--) {
-            if (Migration.decide(s, population, food, day, per, CivilizationConfig.foodReserveDays(), CivilizationConfig.maxPopulation()) != Migration.Status.ARRIVES) break;
-            int room = Math.min(Housing.freeBeds(s, population), CivilizationConfig.maxPopulation() - population);
+            if (Migration.decide(s, population, food, day, per, CivilizationConfig.foodReserveDays(), cap(s)) != Migration.Status.ARRIVES) break;
+            int room = Math.min(Housing.freeBeds(s, population), cap(s) - population);
             for (Citizen c : FamilyService.arrive(level, s, rng, population, room, day)) {
                 came.add(c.fullName());
                 MoneyService.arrived(server, s, c);
@@ -666,6 +691,7 @@ public final class CivilizationService {
         Guest g = s.guests().stream().filter(x -> x.citizen().id().equals(id)).findFirst().orElse(null);
         if (g == null) return "realms_civilization.guest.gone";
         if (Housing.freeBeds(s, s.citizens().size()) <= 0) return "realms_civilization.migration.no_free_bed";
+        if (s.citizens().size() >= cap(s)) return "realms_civilization.migration.population_cap";
         if (s.stock().count(g.wish()) < g.count()) return "realms_civilization.guest.lacking";
         s.stock().take(g.wish(), g.count(), Stock.Reason.GUEST, day(level.getServer()));
         s.guests().remove(g);
@@ -679,7 +705,7 @@ public final class CivilizationService {
     }
 
     /** Dieťa zje polovicu dávky dospelého. */
-    static int portion(Citizen c, int per) { return c.child() ? (per + 1) / 2 : per; }
+    static int portion(Citizen c, int per) { return c.away ? 0 : c.child() ? (per + 1) / 2 : per; }
 
     /** Denná spotreba osady vo výživnosti. */
     public static long need(List<Citizen> citizens, int per) {
@@ -708,7 +734,7 @@ public final class CivilizationService {
         // Ak nestačí, deti jedia prvé; z dospelých obídu naprázdno tí, čo prišli poslední.
         for (int pass = 0; pass < 2; pass++) for (int i = citizens.size() - 1; i >= 0 && missing > 0; i--) {
             Citizen c = citizens.get(i);
-            if (c.child() != (pass == 1)) continue;
+            if (c.away || c.child() != (pass == 1)) continue;
             c.setHungry(true);
             missing -= portion(c, per);
         }

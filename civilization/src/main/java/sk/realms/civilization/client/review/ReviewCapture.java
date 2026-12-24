@@ -182,6 +182,8 @@ public final class ReviewCapture {
             catalogScript(b -> b.kind() == Blueprint.Kind.HERBARY);
             labScript();
         }
+        // sidla = dedina a stanica pri hlavnom meste, vozy, sťahovanie a výprava do Netheru (C8).
+        if (scene.equals("sidla")) realmScript();
         finish();
     }
 
@@ -1379,6 +1381,144 @@ public final class ReviewCapture {
         tab(CivScreen.Tab.LAW);
         guiShot("p3_zakon", "Zákony osady: nevestinec, alkohol, látky");
         close();
+    }
+
+    // ---------------------------------------------------------------- viac sídiel (C8)
+
+    /** Stavba v ktoromkoľvek sídle hráča, hneď dokončená. */
+    private void raise(int settlement, String plan, BlockPos front, Direction facing) {
+        command("tp @a " + front.getX() + " -30 " + front.getZ());
+        waitTicks(25);
+        order(plan, front, facing);
+        server(srv -> {
+            var state = CivilizationService.state(srv);
+            Settlement s = state.realm(player(srv).getUUID()).get(settlement);
+            for (Site x : state.sitesOf(s.id())) if (!x.done()) BuildService.devRush(srv.overworld(), s, x, Integer.MAX_VALUE);
+        });
+    }
+
+    private void streets(int settlement) {
+        server(srv -> {
+            Settlement s = CivilizationService.state(srv).realm(player(srv).getUUID()).get(settlement);
+            RoadService.connectAll(srv.overworld(), s);
+            RoadService.devRush(srv.overworld(), s);
+        });
+    }
+
+    private void realmScript() {
+        BlockPos hall = new BlockPos(0, -60, 0), village = new BlockPos(230, -60, 0), post = new BlockPos(40, -60, 210);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 291000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]", "setblock 3 -60 0 " + WAREHOUSE + "[facing=south]",
+                "fill -19 -60 14 -16 -56 14 obsidian", "fill -18 -59 14 -17 -57 14 nether_portal[axis=x]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setName("Kráľov Dvor");
+            for (Material m : Material.values()) sklad(s, m.item(), 60_000);
+            for (var item : List.of(Items.BREAD, Items.APPLE, Items.CARROT, Items.WHEAT, Items.LEATHER, Items.WHITE_WOOL)) sklad(s, item, 4000);
+            java.util.Random rng = new java.util.Random(8);
+            for (int i = 0; i < 34; i++) clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), 20 + i);
+            sk.realms.civilization.world.MoneyService.open(srv, s);
+            sk.realms.economy.world.EconomyService.state(srv).ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, sk.realms.civilization.core.Purses.treasury(s), 80_000)), "test", null, 0, 0);
+        });
+        open(hall, Place.HALL);
+        tab(CivScreen.Tab.REALM);
+        client("nové sídlo", mc -> { if (mc.screen instanceof CivScreen s) s.showRealm(true, -1, -1); });
+        waitTicks(5);
+        guiShot("c8_zalozenie", "Nové sídlo: druh, náklad a čo dokáže");
+        server(srv -> {
+            String problem = sk.realms.civilization.world.RealmService.outfit(srv, osada(srv), sk.realms.civilization.core.SettlementKind.VILLAGE);
+            if (!problem.isEmpty()) errors.add("osadníci: " + problem);
+        });
+        client("zoznam", mc -> { if (mc.screen instanceof CivScreen s) s.showRealm(false, 0, -1); });
+        waitTicks(30);
+        guiShot("c8_osadnici", "Osadníci čakajú na novú radnicu");
+        close();
+        for (BlockPos at : List.of(village, post)) {
+            command("tp @a " + at.getX() + " -58 " + (at.getZ() + 5));
+            waitTicks(60);
+            command("setblock " + at.getX() + " -60 " + at.getZ() + " " + HALL + "[facing=south]", "setblock " + (at.getX() + 3) + " -60 " + at.getZ() + " " + WAREHOUSE + "[facing=south]");
+            server(srv -> {
+                if (at == post) sk.realms.civilization.world.RealmService.outfit(srv, osada(srv), sk.realms.civilization.core.SettlementKind.TRADE_POST);
+                CivilizationService.townHallPlaced(player(srv), at);
+                var realm = CivilizationService.state(srv).realm(player(srv).getUUID());
+                if (realm.size() != (at == post ? 3 : 2)) errors.add("sídlo nevzniklo, sídiel " + realm.size());
+                Settlement s = realm.getLast();
+                s.setName(at == post ? "Brod" : "Lipovec");
+                for (Material m : Material.values()) sklad(s, m.item(), 9_000);
+                sklad(s, Items.BREAD, 900);
+            });
+        }
+        raise(1, "capital_farm", new BlockPos(208, -60, -6), Direction.SOUTH);
+        raise(1, "capital_house", new BlockPos(255, -60, -6), Direction.SOUTH);
+        raise(1, "capital_kitchen", new BlockPos(232, -60, -8), Direction.SOUTH);
+        raise(2, "capital_house", new BlockPos(22, -60, 206), Direction.SOUTH);
+        raise(2, "capital_market", new BlockPos(56, -60, 208), Direction.SOUTH);
+        server(srv -> {
+            var state = CivilizationService.state(srv);
+            var realm = state.realm(player(srv).getUUID());
+            long day = CivilizationService.day(srv);
+            for (Settlement s : realm) CivilizationService.rescan(srv.overworld(), s);
+            for (int i = 1; i <= 3; i++) {
+                for (Settlement s : realm) WorkService.second(srv.overworld(), s);
+                sk.realms.civilization.world.RealmService.day(srv.overworld(), state, realm, day + i);
+            }
+            var wheat = new ItemStackTemplate(Items.WHEAT);
+            Settlement a = realm.get(0), b = realm.get(1), c = realm.get(2);
+            sk.realms.civilization.world.RealmService.send(srv, a, b, new ItemStackTemplate(Items.LEATHER), 192);
+            sk.realms.civilization.world.RealmService.send(srv, a, c, new ItemStackTemplate(Items.WHITE_WOOL), 576);
+            sk.realms.civilization.world.RealmService.order(srv, a, c, wheat, 256);
+            sk.realms.civilization.world.RealmService.order(srv, a, b, new ItemStackTemplate(Items.BREAD), 1024);
+            sk.realms.civilization.world.RealmService.day(srv.overworld(), state, realm, day + 4);
+            long now = srv.overworld().getGameTime();
+            // Vozy sú už kus cesty za bránou.
+            for (int i = 0; i < state.hauls().size(); i++) {
+                var h = state.hauls().get(i);
+                state.hauls().set(i, new sk.realms.civilization.core.Haul(h.id(), h.from(), h.to(), h.item(), h.count(), now - 2500L * (i + 1), now + 5000));
+            }
+        });
+        command("gamemode spectator @a", "time set 291000");
+        look(new Vec3(232, -44, 34), new Vec3(231, -57, -4));
+        waitTicks(60);
+        command("fill 206 -61 8 220 -61 18 farmland[moisture=7]", "fill 206 -60 8 220 -60 18 wheat[age=7]", "fill 242 -61 8 256 -61 18 farmland[moisture=7]", "fill 242 -60 8 256 -60 18 carrots[age=7]");
+        streets(1);
+        waitTicks(60);
+        shot("svet/dedina", "Dedina Lipovec: druhé sídlo", "world", null, null);
+        look(new Vec3(38, -45, 236), new Vec3(38, -55, 200));
+        waitTicks(60);
+        streets(2);
+        waitTicks(60);
+        shot("svet/zakladna", "Obchodná základňa Brod: tretie sídlo", "world", null, null);
+        command("gamemode creative @a");
+        open(hall, Place.HALL);
+        guiShot("c8_prehlad", "Prehľad so stránkou Sídla");
+        tab(CivScreen.Tab.REALM);
+        client("dedina", mc -> { if (mc.screen instanceof CivScreen s) s.showRealm(false, 1, -1); });
+        waitTicks(5);
+        guiShot("c8_sidla", "Sídla: ľudia, voľné miesta, jedlo a pokladnica");
+        tab(CivScreen.Tab.HAULS);
+        client("tovar", mc -> { if (mc.screen instanceof CivScreen s) s.showRealm(false, 1, 2); });
+        waitTicks(5);
+        guiShot("c8_vozy", "Vozy medzi sídlami a stále zásobovanie");
+        tab(CivScreen.Tab.NETHER);
+        guiShot("c8_nether", "Výprava do Netheru: čo treba");
+        server(srv -> {
+            String problem = sk.realms.civilization.world.RealmService.expedition(srv.overworld(), osada(srv));
+            if (!problem.isEmpty()) errors.add("výprava: " + problem);
+        });
+        waitTicks(30);
+        guiShot("c8_vyprava", "Výprava je na ceste");
+        server(srv -> sk.realms.civilization.world.RealmService.second(srv.overworld(), osada(srv), osada(srv).outlook().expedition.arrive()));
+        waitTicks(30);
+        guiShot("c8_nalez", "Nález z Netheru");
+        tab(CivScreen.Tab.EVENTS);
+        guiShot("c8_kronika", "Kronika: sťahovanie a návrat výpravy");
+        close();
+        command("tp @a -14.5 -58 24.5 165 5");
+        waitTicks(40);
+        shot("svet/portal", "Portál na území hlavného sídla", "world", null, null);
     }
 
     /** Pohľad na pult spredu, z miesta zákazníka. */

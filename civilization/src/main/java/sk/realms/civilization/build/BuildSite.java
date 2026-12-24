@@ -71,8 +71,13 @@ public final class BuildSite {
     public static String problem(ServerPlayer player, Blueprint plan, BlockPos origin, Direction facing) {
         if (player.level().dimension() != Level.OVERWORLD) return "realms_civilization.found.overworld_only";
         CivilizationState state = CivilizationService.state(player.level().getServer());
-        Optional<Settlement> own = state.ownedBy(player.getUUID());
+        Optional<Settlement> own = own(state, player, origin);
         return own.isEmpty() ? "realms_civilization.chronicle.no_settlement" : problem(player.level(), state, own.get(), plan, origin, facing, RoadService.known(own.get()));
+    }
+
+    /** Vlastné sídlo, na ktorého území sa stavia; mimo nich hlavné (stavbu potom odmietne územie). */
+    private static Optional<Settlement> own(CivilizationState state, ServerPlayer player, BlockPos at) {
+        return state.at(at).filter(s -> s.owner().equals(player.getUUID())).or(() -> state.ownedBy(player.getUUID()));
     }
 
     static String problem(Level level, CivilizationState state, Settlement s, Blueprint plan, BlockPos origin, Direction facing, java.util.function.LongPredicate road) {
@@ -97,7 +102,7 @@ public final class BuildSite {
         String problem = problem(player, plan, origin, facing);
         if (!problem.isEmpty()) return problem;
         ServerLevel level = player.level();
-        add(level, CivilizationService.state(level.getServer()).ownedBy(player.getUUID()).orElseThrow(), plan, origin, facing);
+        add(level, own(CivilizationService.state(level.getServer()), player, origin).orElseThrow(), plan, origin, facing);
         return "";
     }
 

@@ -352,7 +352,7 @@ final class TownGameTests {
         zombie.snapTo(c.getX() + 5.5, c.getY(), c.getZ() + 4.5, 0, 0);
         level.addFreshEntity(zombie);
         h.succeedWhen(() -> {
-            h.assertTrue(!zombie.isAlive() && s.admin().repelled == 1, "Strážnik zombíka nezabil");
+            h.assertTrue(!zombie.isAlive() && s.admin().repelled == 1, "Strážnik zombíka nezabil: zombík " + zombie.getHealth() + " na " + zombie.position() + ", telo " + body.position() + (body.isRemoved() ? " zaniklo" : "") + ", odrazené " + s.admin().repelled + ", tikov postavy " + body.tickCount);
             CivilizationService.removeSettlement(level, s);
         });
     }

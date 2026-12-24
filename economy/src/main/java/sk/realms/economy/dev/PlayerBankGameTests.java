@@ -91,6 +91,9 @@ public final class PlayerBankGameTests {
         helper.assertTrue(own.buildSnapshot(player).messageKey().equals("realms_economy.msg.other_bank"), "Cudzí klient prešiel");
 
         long balance = EconomyService.account(player).balance();
+        // Mestskú banku môžu iné skúšky v tom istom svete vybrať; rezervu za tento účet musí mať z čoho poslať.
+        String cityBank = state.bank(state.homeBankId(player.getUUID().toString())).accountId();
+        state.ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, cityBank, balance)), "test", null, 0, 0);
         long reservesBefore = state.ledger().balance(bank.accountId());
         helper.assertTrue(PlayerBankService.moveAccount(player, bank.id()).ok(), "Presun účtu zlyhal");
         helper.assertTrue(state.homeBankId(player.getUUID().toString()).equals(bank.id()), "Domovská banka sa nezmenila");

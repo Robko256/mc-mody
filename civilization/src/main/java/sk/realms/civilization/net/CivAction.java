@@ -77,7 +77,16 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Odpoveď {@code amount} pri razii ({@code Ring.Answer}). */ RAID,
         /** Dlžník paláca {@code target}: 0 odpustiť, 1 vymáhať, 2 odrobiť. */ DEBTOR,
         /** Obyvateľ {@code target} nastúpi na odvykačku. */ REHAB,
-        /** Hráč si vypýta odvar; smie každý. */ BREW;
+        /** Hráč si vypýta odvar; smie každý. */ BREW,
+        /** Vystrojí osadníkov pre druh sídla {@code amount}; −1 = ostanú doma. */ CHARTER,
+        /** Povýši sídlo na mesto. */ PROMOTE,
+        /** Zapne alebo vypne dotáciu sídla {@code target} z hlavného sídla. */ SUBSIDY,
+        /** Jedna rodina sa presťahuje do sídla {@code target}. */ SEND_FAMILY,
+        /** Voz s {@code amount} kusmi {@code item} do sídla {@code target}. */ HAUL,
+        /** Sídlo {@code target} má mať stále {@code amount} kusov {@code item}; 0 = zrušiť. */ SUPPLY_ORDER,
+        /** Vyšle výpravu do Netheru. */ EXPEDITION,
+        /** Zapne alebo vypne stále výpravy. */ STANDING,
+        /** Otvorí knihu iného vlastného sídla {@code target}. */ OPEN_REALM;
 
         /** Smie akciu urobiť aj hráč, ktorý osadu nevlastní? */
         public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE || this == DEN_BUYOUT || this == BREW; }

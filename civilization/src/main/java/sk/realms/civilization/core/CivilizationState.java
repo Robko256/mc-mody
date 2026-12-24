@@ -23,13 +23,15 @@ public final class CivilizationState {
             Codec.LONG.fieldOf("last_day").forGetter(s -> s.lastProcessedDay),
             Settlement.CODEC.listOf().fieldOf("settlements").forGetter(s -> List.copyOf(s.settlements.values())),
             Citizen.CODEC.listOf().fieldOf("citizens").forGetter(s -> List.copyOf(s.citizens.values())),
-            Site.CODEC.listOf().optionalFieldOf("sites", List.of()).forGetter(s -> List.copyOf(s.sites))
-    ).apply(i, (schema, day, settlements, citizens, sites) -> {
+            Site.CODEC.listOf().optionalFieldOf("sites", List.of()).forGetter(s -> List.copyOf(s.sites)),
+            Haul.CODEC.listOf().optionalFieldOf("hauls", List.of()).forGetter(s -> List.copyOf(s.hauls))
+    ).apply(i, (schema, day, settlements, citizens, sites, hauls) -> {
         CivilizationState s = new CivilizationState();
         s.lastProcessedDay = day;
         settlements.forEach(x -> s.settlements.put(x.id(), x));
         citizens.forEach(c -> s.citizens.put(c.id(), c));
         s.sites.addAll(sites);
+        s.hauls.addAll(hauls);
         s.repair();
         return s;
     }));
@@ -39,6 +41,11 @@ public final class CivilizationState {
     private long lastProcessedDay = -1;
     /** Stavby všetkých osád; poradie rozostavaných v rámci osady určuje hráč. */
     private final List<Site> sites = new ArrayList<>();
+
+    /** Vozy na ceste medzi sídlami. */
+    private final List<Haul> hauls = new ArrayList<>();
+
+    public List<Haul> hauls() { return hauls; }
 
     public List<Site> sites() { return sites; }
 
@@ -77,6 +84,10 @@ public final class CivilizationState {
     }
     public int citizenCount() { return citizens.size(); }
 
+    /** Všetky sídla hráča; prvé je hlavné. */
+    public List<Settlement> realm(UUID player) { return settlements.values().stream().filter(s -> s.owner().equals(player)).toList(); }
+
+    /** Hlavné (najstaršie) sídlo hráča. */
     public Optional<Settlement> ownedBy(UUID player) {
         return settlements.values().stream().filter(s -> s.owner().equals(player)).findFirst();
     }
@@ -105,6 +116,16 @@ public final class CivilizationState {
         s.citizens().add(citizen.id());
     }
 
+    /** Presunie obyvateľa do iného sídla; je vždy práve v jednom zozname. */
+    public void moveCitizen(Citizen c, Settlement to) {
+        if (citizens.get(c.id()) != c || settlements.get(to.id()) != to) throw new IllegalArgumentException("Presun mimo evidencie " + c.id());
+        Settlement from = settlements.get(c.settlement());
+        if (from == to) return;
+        from.citizens().remove(c.id());
+        c.setSettlement(to.id());
+        to.citizens().add(c.id());
+    }
+
     /** Obyvateľ natrvalo odišiel. */
     public void removeCitizen(UUID id) {
         Citizen c = citizens.remove(id);
@@ -116,6 +137,7 @@ public final class CivilizationState {
         Settlement s = settlements.remove(id);
         if (s != null) s.citizens().forEach(citizens::remove);
         sites.removeIf(x -> x.settlement().equals(id));
+        hauls.removeIf(h -> h.to().equals(id) && !settlements.containsKey(h.from()) || h.from().equals(id) && !settlements.containsKey(h.to()));
     }
 
     /** Opraví nekonzistencie po načítaní (obyvateľ bez osady, dvojité záznamy v zozname). */

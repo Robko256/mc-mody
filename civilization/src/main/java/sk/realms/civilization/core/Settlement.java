@@ -35,7 +35,7 @@ public final class Settlement {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
             BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
-            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings), s.events, s.budget, s.admin)))
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings), s.events, s.budget, s.admin, s.outlook)))
     ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
@@ -58,6 +58,7 @@ public final class Settlement {
             s.events.addAll(d.events);
             s.budget = d.budget;
             s.admin = d.admin;
+            s.outlook = d.outlook;
             s.roadStyle = d.streets.style;
             s.roads.addAll(d.streets.roads);
             s.unlinked.addAll(d.streets.unlinked);
@@ -82,6 +83,7 @@ public final class Settlement {
     private final List<LifeEvent> events = new ArrayList<>();
     private Budget budget = new Budget();
     private Admin admin = new Admin();
+    private Outlook outlook = new Outlook();
     /** Návrh štvrte, ktorý hráč ešte neschválil (neukladá sa). */
     public transient sk.realms.civilization.build.DistrictService.Draft draft;
     /** Bezpečnosť osady v % (počíta denná dávka a radnica, neukladá sa). */
@@ -147,7 +149,7 @@ public final class Settlement {
     public int shownVersion = -1;
 
     /** Údaje od míľnika C3. */
-    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets, List<LifeEvent> events, Budget budget, Admin admin) {
+    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets, List<LifeEvent> events, Budget budget, Admin admin, Outlook outlook) {
         static final Codec<PeopleData> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
                 Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
@@ -155,7 +157,8 @@ public final class Settlement {
                 Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of(), Infra.ALL, List.of())).forGetter(PeopleData::streets),
                 LifeEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(PeopleData::events),
                 Budget.CODEC.optionalFieldOf("budget").xmap(b -> b.orElseGet(Budget::new), Optional::of).forGetter(PeopleData::budget),
-                Admin.CODEC.optionalFieldOf("admin").xmap(a -> a.orElseGet(Admin::new), Optional::of).forGetter(PeopleData::admin)).apply(i, PeopleData::new));
+                Admin.CODEC.optionalFieldOf("admin").xmap(a -> a.orElseGet(Admin::new), Optional::of).forGetter(PeopleData::admin),
+                Outlook.CODEC.optionalFieldOf("outlook").xmap(o -> o.orElseGet(Outlook::new), Optional::of).forGetter(PeopleData::outlook)).apply(i, PeopleData::new));
     }
 
     /** Cesty osady a ich vybavenie. */
@@ -211,6 +214,7 @@ public final class Settlement {
     public List<Guest> guests() { return guests; }
     public Budget budget() { return budget; }
     public Admin admin() { return admin; }
+    public Outlook outlook() { return outlook; }
     /** Kronika osady od najstaršej udalosti. */
     public List<LifeEvent> events() { return events; }
 

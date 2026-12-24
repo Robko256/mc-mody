@@ -60,7 +60,7 @@ import sk.realms.economy.client.ui.UiButton;
  * všetko, rysovacia doska stavby a plány, sklad zásoby s inventárom, kniha domácností obyvateľov domu.
  */
 public class CivScreen extends FramedScreen<CivMenu> {
-    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY, MONEY, WAGES, TRADE, CADASTRE, EMPLOYER, TOWN, STEWARDS, UPKEEP, LAW, DEN, PEOPLE, SECRETS, CELLAR, LAB, STREETS, RIVALS, HOLDINGS, DEBTORS, REHAB, RAID }
+    public enum Tab { OVERVIEW, CITIZENS, WORK, SITES, CATALOG, STORE, MOVES, HOME, LAND, GUESTS, ROADS, FAMILY, EVENTS, MEMORIAL, GOODS, SUPPLY, MONEY, WAGES, TRADE, CADASTRE, EMPLOYER, TOWN, STEWARDS, UPKEEP, LAW, DEN, PEOPLE, SECRETS, CELLAR, LAB, STREETS, RIVALS, HOLDINGS, DEBTORS, REHAB, RAID, REALM, HAULS, NETHER }
 
     private static final int ROWS = 9, ROW_H = 15, COLS = 9, GRID_ROWS = 7, CELL = 19, GOOD_H = 18;
     private static final int[] TAKE = {1, 16, 64};
@@ -86,6 +86,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     final TownPages town = new TownPages(this);
     private final DenPages den = new DenPages(this);
     private final RingPages ring = new RingPages(this);
+    private final RealmPages realm = new RealmPages(this);
     /** Ťahaný pozemok: začiatok a koniec v blokoch. */
     int @Nullable [] drag;
     /** Čo ovplyvňuje tlačidlá; pri zmene sa ovládanie prestavia. */
@@ -150,7 +151,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         int i = tabList().indexOf(t);
         if (i >= 0) selectTab(i);
         else {
-            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS || TownPages.has(t) || t == Tab.LAW ? Tab.OVERVIEW : t == Tab.WAGES || t == Tab.TRADE || t == Tab.CADASTRE ? Tab.MONEY : Tab.WORK;
+            Tab parent = t == Tab.CATALOG || t == Tab.ROADS ? Tab.SITES : t == Tab.FAMILY ? Tab.CITIZENS : t == Tab.EVENTS || TownPages.has(t) || RealmPages.has(t) || t == Tab.LAW ? Tab.OVERVIEW : t == Tab.WAGES || t == Tab.TRADE || t == Tab.CADASTRE ? Tab.MONEY : Tab.WORK;
             selectTab(tabList().indexOf(parent));
             page(t);
         }
@@ -285,7 +286,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         CivSnapshot.StockLine g = good(s);
         return s.place() + "|" + s.owner() + s.mode() + s.auto() + s.focus() + s.focusLocked() + "|" + (c == null ? "" : c.id().toString() + c.job() + c.chosen())
                 + "|" + (x == null ? "" : x.id().toString() + x.state() + s.sites().indexOf(x)) + s.sites().size() + "|" + (g == null ? "" : g.item() + ":" + Math.min(64, g.count()))
-                + "|" + workShape(s) + "|" + money.shape(s) + "|" + town.shape(s) + "|" + den.shape(s) + "|" + ring.shape(s);
+                + "|" + workShape(s) + "|" + money.shape(s) + "|" + town.shape(s) + "|" + den.shape(s) + "|" + ring.shape(s) + "|" + realm.shape(s);
     }
 
     // Prístup pre stránky peňazí (MoneyPages).
@@ -305,6 +306,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     }
     /** Pre scenár snímok: vybraný človek alebo tajomstvo paláca, prípadne nábor. */
     public void showRival(int rival) { ring.show(rival); }
+    /** Pre scenár snímok: výber druhu nového sídla, vybrané sídlo a tovar. */
+    public void showRealm(boolean founding, int place, int good) { realm.show(menu.snapshot(), founding, place, good); }
 
     public void showDen(@Nullable UUID pick, boolean hire) { den.show(pick, hire); }
     /** Otvorí výber firmy, ktorej stavba {@code site} patrí. */
@@ -427,8 +430,9 @@ public class CivScreen extends FramedScreen<CivMenu> {
         boolean own = s.owner();
         switch (current()) {
             case OVERVIEW -> {
-                button(Ui.LX0, Ui.ACTION_Y - 18, 87, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.PRIMARY, () -> page(Tab.TOWN));
-                button(Ui.LX0 + 89, Ui.ACTION_Y - 18, 87, 15, Component.translatable("realms_civilization.tab.events"), UiButton.Kind.SECONDARY, () -> page(Tab.EVENTS));
+                button(Ui.LX0, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.PRIMARY, () -> page(Tab.TOWN));
+                button(Ui.LX0 + 59, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.realm"), UiButton.Kind.PRIMARY, () -> page(Tab.REALM));
+                button(Ui.LX0 + 118, Ui.ACTION_Y - 18, 58, 15, Component.translatable("realms_civilization.tab.events"), UiButton.Kind.SECONDARY, () -> page(Tab.EVENTS));
                 if (!own) return;
                 for (MigrationMode m : MigrationMode.values()) {
                     button(Ui.RX0 + m.ordinal() * 59, 62, 57, 15, Component.translatable(m.translationKey()), UiButton.Kind.SECONDARY, () -> send(CivAction.Kind.MIGRATION, null, m.ordinal(), ""))
@@ -619,6 +623,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             }
             case DEN, PEOPLE, SECRETS, CELLAR -> den.init(s, current());
             case LAB, STREETS, RIVALS, HOLDINGS, DEBTORS, REHAB, RAID -> ring.init(s, current());
+            case REALM, HAULS, NETHER -> realm.init(s, current());
             case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.init(s, current(), work(s));
             case CATALOG -> {
                 Focus now = viewed(s);
@@ -681,11 +686,12 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case STEWARDS, UPKEEP -> town.listSize(s, current());
             case PEOPLE, SECRETS -> den.listSize(s, current());
             case DEBTORS, REHAB -> ring.listSize(s, current());
+            case REALM, HAULS -> realm.listSize(s, current());
             default -> 0;
         };
     }
 
-    private int page() { return current() == Tab.TRADE ? MoneyPages.GOODS : current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : current() == Tab.EVENTS || current() == Tab.MEMORIAL ? 13 : current() == Tab.CITIZENS ? ROWS - 1 : ROWS; }
+    private int page() { return RealmPages.has(current()) ? realm.page(current()) : current() == Tab.TRADE ? MoneyPages.GOODS : current() == Tab.STORE ? GRID_ROWS : current() == Tab.MOVES ? 24 : current() == Tab.EVENTS || current() == Tab.MEMORIAL ? 13 : current() == Tab.CITIZENS ? ROWS - 1 : ROWS; }
 
     /** Horný okraj zoznamu: nad obyvateľmi je hľadanie. */
     private int listTop() { return Ui.TOP + (current() == Tab.CITIZENS ? 17 : 0); }
@@ -718,6 +724,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (s != null && money.click(s, current(), event.x(), event.y(), x, y)) return true;
         if (s != null && town.click(s, current(), event.x(), event.y(), x, y)) return true;
         if (s != null && den.click(s, current(), x, y)) return true;
+        if (s != null && RealmPages.has(current()) && realm.click(s, current(), x, y)) return true;
         if (s != null && RingPages.has(current()) && ring.click(s, current(), x, y)) return true;
         if (s != null && current() == Tab.ROADS && map.inside(event.x(), event.y())) {
             int bx = map.blockX(event.x()), bz = map.blockZ(event.y());
@@ -876,6 +883,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (TownPages.has(t)) town.background(g, s, t);
         if (DenPages.has(t)) den.background(g, s, t);
         if (RingPages.has(t)) ring.background(g, s, t);
+        if (RealmPages.has(t)) realm.background(g, s, t);
         if (t == Tab.ROADS) roads(g, s);
         if (t == Tab.CATALOG) picture(g, viewed(s), kind);
         if (t == Tab.SITES && site(s) != null) {
@@ -953,10 +961,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case TOWN, STEWARDS, UPKEEP -> town.draw(g, s, current());
             case LAW, DEN, PEOPLE, SECRETS, CELLAR -> den.draw(g, s, current());
             case LAB, STREETS, RIVALS, HOLDINGS, DEBTORS, REHAB, RAID -> ring.draw(g, s, current());
+            case REALM, HAULS, NETHER -> realm.draw(g, s, current());
             case MONEY, WAGES, TRADE, CADASTRE, EMPLOYER -> money.draw(g, s, current(), work(s));
         }
         int n = listSize(s);
-        if (n > page() && current() != Tab.STORE && current() != Tab.STEWARDS && current() != Tab.REHAB) {
+        if (n > page() && current() != Tab.STORE && current() != Tab.STEWARDS && current() != Tab.REHAB && !RealmPages.has(current())) {
             Ui.label(g, font, Component.translatable("realms_civilization.scroll", scroll + 1, Math.min(n, scroll + page()), n), Ui.LX0, 212, Ui.PAGE_W, SOFT);
         }
     }
@@ -994,7 +1003,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private static String percent(long part, long whole) { return whole <= 0 ? "0 %" : Math.min(100, (part * 100 + whole - 1) / whole) + " %"; }
 
     private String state(CivSnapshot.CitizenLine c) {
-        return tr("realms_civilization.state." + (c.hungry() ? "hungry" : c.life().sick() > 0 ? "sick" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? "building" : !c.work().equals(CivSnapshot.NONE) ? "working" : c.home().isEmpty() ? "homeless" : c.age() < Citizen.SCHOOL_AGE ? "small" : c.age() < Citizen.ADULT ? "child" : c.age() >= Citizen.ELDER ? "retired" : "ok"));
+        return tr("realms_civilization.state." + (menu.snapshot().realm().nether().members().contains(c.id()) ? "away" : c.hungry() ? "hungry" : c.life().sick() > 0 ? "sick" : c.sleeping() ? "sleeping" : !c.site().equals(CivSnapshot.NONE) ? "building" : !c.work().equals(CivSnapshot.NONE) ? "working" : c.home().isEmpty() ? "homeless" : c.age() < Citizen.SCHOOL_AGE ? "small" : c.age() < Citizen.ADULT ? "child" : c.age() >= Citizen.ELDER ? "retired" : "ok"));
     }
 
     private void people(GuiGraphicsExtractor g, List<CivSnapshot.CitizenLine> list) {
@@ -1112,6 +1121,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 case WEDDING -> e.who() + " + " + e.other();
                 case DEATH -> e.who() + ", " + tr("realms_civilization.citizen.years", e.years());
                 case ARRIVED -> e.years() > 1 ? tr("realms_civilization.event.with_family", e.who(), e.years()) : e.who();
+                case MOVED_IN, MOVED_OUT -> tr("realms_civilization.event.moved_line", e.who(), e.years(), e.other());
+                case EXPEDITION -> tr("realms_civilization.event.with_family", e.who(), e.years());
                 default -> e.who();
             };
             Ui.text(g, font, line, x, y + 10, 176, Ui.INK);
