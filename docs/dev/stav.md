@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization C7: mesto a správa (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/22](../civilization/22-milnik-c7-mesto-a-sprava.md).
+**Zmeny:** rozširovanie územia, návrh štvrte na mape, hradby s bránami a vežami, chátranie a údržbári, opravy po výbuchu, strážnica v 7 štýloch (147 plánov), stráže a bezpečnosť, vlastná budova hráča, správcovia s denníkom; výber GameTestov cez `-Pgametests=`.
+**Testy:** @@TESTY@@ Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** podsvetie (docs/civilization/14), potom C8 viac sídiel (docs/civilization/13).
+
 ## 2026-12-24 – Civilization C6: peniaze osady (vetva `claude/project-thread-xzdv5o`)
 **Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/21](../civilization/21-milnik-c6-peniaze-osady.md).
 **Zmeny:** účet osady a ľudí v knihe Economy, mzdy, nájom, jedlo, podpora, rozpočet, tržnica a pokladnica v 7 štýloch (140 plánov), predaj domov a dedenie, parcely, pracoviská firiem, okradnutie v krčme; rámec obrazoviek v Economy zvláda šesť záložiek.

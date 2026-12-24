@@ -27,7 +27,7 @@ import sk.realms.economy.client.ui.UiButton;
 /** Stránky peňazí v správe osady: pokladnica, mzdy a sadzby, obchod s mestom, kataster a vlastník pracoviska. */
 final class MoneyPages {
     static final int GOODS = 8;
-    private static final int GOOD_H = 18, RATE_Y = 70, PAY_Y = 40, PAY_H = 12;
+    private static final int GOOD_H = 18, RATE_Y = 70, PAY_Y = 40, PAY_H = 10;
     private static final int SOFT = Ui.INK_SOFT, FREE = 0xD9A92B, TAKEN = 0x2B3F5C, MINE = 0x2F7D3A;
 
     private final CivScreen ui;
@@ -129,8 +129,8 @@ final class MoneyPages {
                 for (Job j : Job.values()) {
                     if (j == Job.NONE) continue;
                     int now = m.pay().get(j.ordinal()), y = PAY_Y - 2 + (j.ordinal() - 1) * PAY_H;
-                    ui.add(Ui.RX1 - 29, y, 14, 11, Component.literal("−"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.max(0, now - 10)))).active = now > 0;
-                    ui.add(Ui.RX1 - 14, y, 14, 11, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.min(300, now + 10)))).active = now < 300;
+                    ui.add(Ui.RX1 - 29, y, 14, 10, Component.literal("−"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.max(0, now - 10)))).active = now > 0;
+                    ui.add(Ui.RX1 - 14, y, 14, 10, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.min(300, now + 10)))).active = now < 300;
                 }
             }
             case TRADE -> {

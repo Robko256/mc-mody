@@ -42,3 +42,6 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 
 ## Tržnica a pokladnica (C6)
 Bloky `bloky_c6.py`, budovy `plany.py` (druhy `market` a `treasury`) a `palac.py`, obchodník v `postavy.py`. Snímky: `REVIEW_SCENE=trznice`, potom `katalog.py`, potom `REVIEW_SCENE=peniaze` a `tools/review/civ_artifact.py`.
+
+## Strážnica (C7)
+Pult `bloky_c7.py`, budovy `plany.py` (druh `guardhouse`) a `palac.py`, strážnik, údržbár a správca v `postavy.py`. Snímky: `REVIEW_SCENE=straznice`, potom `katalog.py`, potom `REVIEW_SCENE=sprava` a `tools/review/civ_artifact.py`.

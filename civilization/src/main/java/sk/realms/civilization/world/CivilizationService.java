@@ -452,6 +452,10 @@ public final class CivilizationService {
     /** Kde má obyvateľ práve byť: v posteli, v práci, na obede, večer v krčme; {@code null} = voľná prechádzka. */
     static BlockPos placeFor(CivilizationState state, Settlement s, Citizen c, boolean night, int clock) {
         if (c.role() == Role.GUEST) return guestPlace(state, s, c);
+        if (c.job() == Job.GUARD && c.sick == 0 && c.work() != null && state.site(c.work()) != null) {
+            Site post = state.site(c.work());
+            return TownService.onDuty(post, c, clock >= WorkService.NIGHT) ? TownService.patrol(s, post, c, clock) : c.bed();
+        }
         if (night) return c.bed();
         if (c.sick > 0) return c.bed();
         Settlement.Gathering g = s.gatherings.peekFirst();
@@ -466,6 +470,11 @@ public final class CivilizationService {
         }
         Settlement.Trip trip = c.job() == Job.COURIER ? s.trips.get(c.id()) : null;
         if (trip != null) return trip.at();
+        if (c.job() == Job.STEWARD && WorkService.workTime(clock)) {
+            var office = s.admin().officeOf(c.id());
+            Site x = office == sk.realms.civilization.core.Admin.Office.STORE ? firstOf(state, s, Blueprint.Kind.WAREHOUSE) : office == sk.realms.civilization.core.Admin.Office.BUILD ? firstOf(state, s, Blueprint.Kind.BUILDER) : null;
+            return x != null && x.desk() != null ? x.desk() : s.hall();
+        }
         if (c.job().workplace() && c.work() != null) {
             Site x = state.site(c.work());
             if (x != null && x.working() && (x.kind() == Blueprint.Kind.TAVERN ? clock >= WorkService.EVENING - 2000 : WorkService.workTime(clock))) return workSpot(x, c);
@@ -561,6 +570,7 @@ public final class CivilizationService {
         MoneyService.day(level, s, day);
         WorkService.newDay(state, s, day);
         leave(level, s, citizens);
+        TownService.day(state, s);
         People.Day life = FamilyService.day(level, s, day, food(s) >= (long) CivilizationConfig.foodReserveDays() * need(state.citizensOf(s), per), new Random(s.id().getLeastSignificantBits() ^ day * 0x9E3779B97F4A7C15L));
         if (!life.events.isEmpty()) house(server, s);
         else FamilyService.patients(state, s);
@@ -584,6 +594,7 @@ public final class CivilizationService {
                     : Component.translatable("realms_civilization.migration.arrived_many", came.size(), displayName(s)));
         }
         guests(level, s, rng, day);
+        StewardService.day(level, s, day);
         ensureBodies(level, s);
         dirty(server);
     }

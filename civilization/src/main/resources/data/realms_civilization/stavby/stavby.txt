@@ -118,6 +118,12 @@ craft_market craft market -4 -9 4 8 -2 9 south -2 1 4
 craft_treasury craft treasury -18 -7 14 7 -4 17 north -1 0 -6
 industry_market industry market -4 -9 4 8 -2 9 south -2 1 4
 industry_treasury industry treasury -10 -13 4 15 -2 10 west -9 0 -2
+finance_guardhouse finance guardhouse -3 -3 3 3 -7 15 north 0 0 -2
+university_guardhouse university guardhouse -3 -3 3 3 -7 13 north 0 0 -2
+harbor_guardhouse harbor guardhouse -5 -5 6 5 -1 16 south 1 0 2
+trade_guardhouse trade guardhouse -3 -3 3 3 -7 13 north 0 0 -2
+craft_guardhouse craft guardhouse -3 -3 3 3 -2 12 north 0 0 -2
+industry_guardhouse industry guardhouse -3 -5 3 3 -5 14 north 0 0 -3
 capital_house capital house -7 -6 7 8 -1 17 south 0 1 5
 capital_large_house capital large_house -9 -7 9 10 -1 23 south 0 1 6
 capital_builder capital builder -8 -6 8 8 -1 16 south 0 1 5
@@ -138,3 +144,4 @@ capital_bakery capital bakery -7 -6 7 8 -1 15 south 0 1 5
 capital_mine capital mine -7 -6 13 8 -6 14 south 0 1 5
 capital_market capital market -10 -7 10 12 -1 12 south 0 1 6
 capital_treasury capital treasury -9 -7 9 12 -1 19 south 0 1 6
+capital_guardhouse capital guardhouse -8 -6 8 8 -1 26 south 0 1 5

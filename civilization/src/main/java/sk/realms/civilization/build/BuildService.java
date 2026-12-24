@@ -272,6 +272,9 @@ public final class BuildService {
                 : s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
     }
 
+    /** Druhá polovica bloku, ktorú položí prvá. */
+    public static boolean half(BlockState s) { return secondary(s); }
+
     private static @Nullable BlockPos partner(BlockPos pos, BlockState s) {
         if (s.getBlock() instanceof BedBlock) return pos.relative(s.getValue(BedBlock.FACING));
         return s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) ? pos.above() : null;
@@ -412,7 +415,7 @@ public final class BuildService {
         }
     }
 
-    private static void put(ServerLevel level, BlockPos pos, BlockState want) {
+    public static void put(ServerLevel level, BlockPos pos, BlockState want) {
         BlockPos other = partner(pos, want);
         if (other != null) {
             level.setBlock(pos, want, 2 | 16);
@@ -502,7 +505,15 @@ public final class BuildService {
         if (site.state() == Site.State.RAZING) return;
         var settlement = sk.realms.civilization.world.CivilizationService.state(level.getServer()).settlement(site.settlement());
         if (settlement != null) sk.realms.civilization.world.SupplyService.release(settlement, site, sk.realms.civilization.world.CivilizationService.day(level.getServer()));
+        if (site.own()) {
+            // Vlastná stavba hráča ostane stáť, osada ju len prestane používať.
+            sk.realms.civilization.world.CivilizationService.state(level.getServer()).sites().remove(site);
+            if (settlement != null) sk.realms.civilization.world.CivilizationService.rescan(level, settlement);
+            CivSavedData.get(level.getServer()).setDirty();
+            return;
+        }
         site.setState(Site.State.RAZING);
+        site.broken.clear();
         site.setCredit(0);
         site.work = 0;
         site.passes = 0;

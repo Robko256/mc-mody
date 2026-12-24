@@ -21,6 +21,7 @@
     "realms_civilization:ore_board",
     "realms_civilization:city_treasury",
     "realms_civilization:cadastre_book",
-    "realms_civilization:market_stall"
+    "realms_civilization:market_stall",
+    "realms_civilization:guard_post"
   ]
 }

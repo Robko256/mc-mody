@@ -66,7 +66,7 @@ public final class InfraService {
         return (paved ? CivContent.STREET_POST : CivContent.PATH_POST).get().defaultBlockState().setValue(StreetPostBlock.BASE, base);
     }
 
-    private static Block wall(Focus f) {
+    static Block wall(Focus f) {
         return f == Focus.CAPITAL ? Blocks.STONE_BRICK_WALL
                 : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("realms_economy:city_" + f.key() + "_ashlar_wall"));
     }

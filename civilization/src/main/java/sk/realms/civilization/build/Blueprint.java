@@ -43,8 +43,8 @@ import sk.realms.civilization.core.Material;
  */
 public final class Blueprint {
     public enum Kind {
-        HOUSE, LARGE_HOUSE, BUILDER, WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
-        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY;
+        HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
+        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4);
 
         private final Job job;
         private final int seats;
@@ -93,6 +93,9 @@ public final class Blueprint {
     private final @Nullable List<String> source;
     private final Map<Direction, List<Part>> layouts = new EnumMap<>(Direction.class);
     private @Nullable Map<Material, Integer> materials;
+    /** Len vlastná stavba hráča: pracovný stôl a počet postelí, lebo jej bloky sa neevidujú. */
+    private @Nullable BlockPos ownDesk;
+    private int ownBeds = -1;
 
     private Blueprint(String id, Focus focus, Kind kind, int[] n, Direction front, BlockPos door, @Nullable List<String> source) {
         this.id = id;
@@ -126,7 +129,39 @@ public final class Blueprint {
     /** Len pre testy: malý plán zapísaný priamo v teste. */
     public static Blueprint devRegister(String header, List<String> lines) { return register(header, lines); }
 
-    public static @Nullable Blueprint get(String id) { return ALL.get(id); }
+    private static final String OWN = "own:";
+    private static final Map<String, Blueprint> OWNED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean own(String id) { return id.startsWith(OWN); }
+    public boolean own() { return own(id); }
+
+    /** Zápis vlastnej stavby hráča: druh, rozmery, vchod, stôl a postele. Všetko je v názve, takže ho vie prečítať server aj klient. */
+    public static String ownId(Kind kind, int w, int d, int low, int high, Direction front, BlockPos door, @Nullable BlockPos desk, int beds) {
+        return OWN + kind.key() + ":" + w + ":" + d + ":" + low + ":" + high + ":" + front.getName() + ":" + door.getX() + "." + door.getY() + "." + door.getZ()
+                + ":" + (desk == null ? "-" : desk.getX() + "." + desk.getY() + "." + desk.getZ()) + ":" + beds;
+    }
+
+    private static @Nullable Blueprint parse(String id) {
+        try {
+            String[] f = id.split(":");
+            Direction front = Direction.byName(f[6]);
+            int w = Integer.parseInt(f[2]), d = Integer.parseInt(f[3]);
+            if (f.length != 10 || front == null || front.getAxis().isVertical() || w < 1 || d < 1 || w > 64 || d > 64) return null;
+            Blueprint b = new Blueprint(id, Focus.TRADE, Kind.valueOf(f[1].toUpperCase(java.util.Locale.ROOT)), new int[]{0, 0, w - 1, d - 1, Integer.parseInt(f[4]), Integer.parseInt(f[5])}, front, point(f[7]), List.of());
+            b.ownDesk = f[8].equals("-") ? null : point(f[8]);
+            b.ownBeds = Integer.parseInt(f[9]);
+            return b;
+        } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+            return null;
+        }
+    }
+
+    private static BlockPos point(String s) {
+        String[] n = s.split("\\.");
+        return new BlockPos(Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2]));
+    }
+
+    public static @Nullable Blueprint get(String id) { return own(id) ? OWNED.computeIfAbsent(id, Blueprint::parse) : ALL.get(id); }
     public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(ALL.values()); }
     public static Blueprint of(Focus focus, Kind kind) { return ALL.get(focus.key() + "_" + kind.key()); }
 
@@ -176,6 +211,7 @@ public final class Blueprint {
 
     /** Pracovný stôl budovy (píla, sýpka, sporák, výčap…), alebo {@code null}. */
     public @Nullable BlockPos desk(BlockPos origin, Direction facing) {
+        if (own()) return ownDesk == null ? null : origin.offset(ownDesk);
         for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock) return origin.offset(p.at());
         return null;
     }
@@ -236,6 +272,7 @@ public final class Blueprint {
     }
 
     public int beds() {
+        if (own()) return ownBeds;
         int n = 0;
         for (Part p : layout(front)) if (p.state().getBlock() instanceof BedBlock && p.state().getValue(BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.FOOT) n++;
         return n;

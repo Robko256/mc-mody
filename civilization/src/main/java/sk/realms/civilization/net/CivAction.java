@@ -48,7 +48,20 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Zruší voľnú parcelu {@code target}. */ PARCEL_DEL,
         /** Kúpi alebo prenajme parcelu {@code target}; smie každý hráč. */ PARCEL_TAKE,
         /** Držiteľ sa vzdá parcely {@code target}. */ PARCEL_LEAVE,
-        /** Pracovisko {@code target} bude patriť firme {@code text} (prázdne = osade). */ COMPANY;
+        /** Pracovisko {@code target} bude patriť firme {@code text} (prázdne = osade). */ COMPANY,
+        /** Posunie hranice osady. */ EXPAND,
+        /** Navrhne štvrť; {@code text} = „účel x0 z0 x1 z1“. */ DISTRICT,
+        /** Schváli návrh štvrte {@code target}. */ DISTRICT_OK,
+        /** Zahodí návrh štvrte {@code target}. */ DISTRICT_NO,
+        /** Vyhodí z návrhu stavbu {@code target}. */ DISTRICT_DROP,
+        /** Zadá hradby; {@code text} = „0 x0 z0 x1 z1“. */ WALL_ADD,
+        /** Rozoberie hradby. */ WALL_DEL,
+        /** Zapíše budovu, ktorú postavil hráč; {@code text} = „0 x0 z0 x1 z1“. */ OWN_ADD,
+        /** Úrad {@code amount} povedie obyvateľ {@code target} (bez neho ostane voľný). */ STEWARD,
+        /** Voľnosť správcu úradu {@code amount} ({@code text} = {@code Admin.Freedom}). */ FREEDOM,
+        /** Denný limit správcu úradu {@code amount} ({@code text} = eurá). */ STEWARD_LIMIT,
+        /** Prijme návrh správcu {@code target}. */ PROPOSAL_OK,
+        /** Odmietne návrh správcu {@code target}. */ PROPOSAL_NO;
 
         /** Smie akciu urobiť aj hráč, ktorý osadu nevlastní? */
         public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE; }

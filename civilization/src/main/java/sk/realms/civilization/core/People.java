@@ -125,6 +125,8 @@ public final class People {
         else if (c.paid >= 0) why.add(new Mood(Mood.Reason.UNPAID, -12));
         if (c.poor) why.add(new Mood(Mood.Reason.POOR, -8));
         if (c.treated) why.add(new Mood(Mood.Reason.TREAT, 5));
+        if (c.shabby) why.add(new Mood(Mood.Reason.SHABBY, -8));
+        if (c.safe != 0) why.add(c.safe > 0 ? new Mood(Mood.Reason.SAFE, 5) : new Mood(Mood.Reason.UNSAFE, -5));
         if (c.ownHome) why.add(new Mood(Mood.Reason.OWN_HOME, 6));
         if (c.grief > 0) {
             why.add(new Mood(Mood.Reason.GRIEF, -20));

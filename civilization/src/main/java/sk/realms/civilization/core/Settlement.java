@@ -35,7 +35,7 @@ public final class Settlement {
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, BlockPos.CODEC).optionalFieldOf("player_beds", Map.of()).forGetter(s -> s.playerBeds),
             // Starší svet evidenciu nemá.
             BuildingData.CODEC.optionalFieldOf("c2").forGetter(s -> Optional.of(new BuildingData(s.stock, s.focus, Optional.ofNullable(s.hall), s.shelves))),
-            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings), s.events, s.budget)))
+            PeopleData.CODEC.optionalFieldOf("c3").forGetter(s -> Optional.of(new PeopleData(s.migration, s.autoJobs, s.guests, new Streets(s.roadStyle, s.roads, s.unlinked, s.infra, s.fittings), s.events, s.budget, s.admin)))
     ).apply(i, (id, name, owner, ownerName, center, radius, hall, founded, open, arrival, citizens, beds, warehouses, playerBeds, c2, c3) -> {
         Settlement s = new Settlement(id, name, owner, ownerName, center, radius, founded);
         s.townHall = hall;
@@ -57,6 +57,7 @@ public final class Settlement {
             s.guests.addAll(d.guests);
             s.events.addAll(d.events);
             s.budget = d.budget;
+            s.admin = d.admin;
             s.roadStyle = d.streets.style;
             s.roads.addAll(d.streets.roads);
             s.unlinked.addAll(d.streets.unlinked);
@@ -71,7 +72,7 @@ public final class Settlement {
     private final UUID owner;
     private String ownerName;
     private final BlockPos center;
-    private final int radius;
+    private int radius;
     private boolean townHall = true;
     private final long foundedDay;
     private MigrationMode migration = MigrationMode.OPEN;
@@ -80,6 +81,11 @@ public final class Settlement {
     private final List<Guest> guests = new ArrayList<>();
     private final List<LifeEvent> events = new ArrayList<>();
     private Budget budget = new Budget();
+    private Admin admin = new Admin();
+    /** Návrh štvrte, ktorý hráč ešte neschválil (neukladá sa). */
+    public transient sk.realms.civilization.build.DistrictService.Draft draft;
+    /** Bezpečnosť osady v % (počíta denná dávka a radnica, neukladá sa). */
+    public transient int safety = 100;
     /** Svadba alebo pohreb, na ktorých sa práve schádzajú ľudia (neukladá sa). */
     /** Má osada kuriérov v práci a čo je práve mimo skladu (na pracoviskách a na ceste). Neukladá sa. */
     public transient boolean couriers;
@@ -138,14 +144,15 @@ public final class Settlement {
     public int shownVersion = -1;
 
     /** Údaje od míľnika C3. */
-    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets, List<LifeEvent> events, Budget budget) {
+    private record PeopleData(MigrationMode migration, boolean autoJobs, List<Guest> guests, Streets streets, List<LifeEvent> events, Budget budget, Admin admin) {
         static final Codec<PeopleData> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(MigrationMode::valueOf, MigrationMode::name).fieldOf("migration").forGetter(PeopleData::migration),
                 Codec.BOOL.fieldOf("auto_jobs").forGetter(PeopleData::autoJobs),
                 Guest.CODEC.listOf().fieldOf("guests").forGetter(PeopleData::guests),
                 Streets.CODEC.optionalFieldOf("streets", new Streets(RoadStyle.PATH, List.of(), List.of(), Infra.ALL, List.of())).forGetter(PeopleData::streets),
                 LifeEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(PeopleData::events),
-                Budget.CODEC.optionalFieldOf("budget").xmap(b -> b.orElseGet(Budget::new), Optional::of).forGetter(PeopleData::budget)).apply(i, PeopleData::new));
+                Budget.CODEC.optionalFieldOf("budget").xmap(b -> b.orElseGet(Budget::new), Optional::of).forGetter(PeopleData::budget),
+                Admin.CODEC.optionalFieldOf("admin").xmap(a -> a.orElseGet(Admin::new), Optional::of).forGetter(PeopleData::admin)).apply(i, PeopleData::new));
     }
 
     /** Cesty osady a ich vybavenie. */
@@ -188,6 +195,7 @@ public final class Settlement {
     public void setOwnerName(String ownerName) { this.ownerName = ownerName; }
     public BlockPos center() { return center; }
     public int radius() { return radius; }
+    public void setRadius(int radius) { this.radius = radius; }
     public boolean townHall() { return townHall; }
     public void setTownHall(boolean townHall) { this.townHall = townHall; }
     public long foundedDay() { return foundedDay; }
@@ -199,6 +207,7 @@ public final class Settlement {
     public void setAutoJobs(boolean auto) { autoJobs = auto; }
     public List<Guest> guests() { return guests; }
     public Budget budget() { return budget; }
+    public Admin admin() { return admin; }
     /** Kronika osady od najstaršej udalosti. */
     public List<LifeEvent> events() { return events; }
 

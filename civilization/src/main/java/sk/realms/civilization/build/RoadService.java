@@ -146,6 +146,8 @@ public final class RoadService {
             for (BoundingBox b : boxes) if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) return true;
             for (var o : zones) if (o.overlaps(x, z, x, z)) return true;
             if (s.budget().parcelAt(x, z) != null) return true;
+            var wall = s.admin().wall;
+            if (wall != null && wall.covers(x, z) && !wall.passage(x, z)) return true;
             return false;
         }
 
@@ -456,6 +458,7 @@ public final class RoadService {
         for (Settlement s : state.settlements()) {
             if (retry) s.roads().forEach(r -> r.waiting = false);
             if (retry) s.fittings().forEach(f -> f.waiting = false);
+            if (retry && s.admin().wall != null) s.admin().wall.waiting = false;
             if (plan && s.replan) InfraService.plan(level, s);
             if (retry) for (UUID id : List.copyOf(s.unlinked())) {
                 Site x = state.site(id);
@@ -464,14 +467,15 @@ public final class RoadService {
             }
             if (!step || level.isDarkOutside() || work(s) == null) continue;
             if (state.citizensOf(s).stream().noneMatch(c -> c.job() == Job.BUILDER)) continue;
-            if (advance(level, s, 1) > 0 || InfraService.advance(level, s, 1) > 0) CivSavedData.get(server).setDirty();
+            if (advance(level, s, 1) > 0 || InfraService.advance(level, s, 1) > 0 || WallService.advance(level, s, 1) > 0) CivSavedData.get(server).setDirty();
         }
     }
 
     /** Políčko, na ktorom sa práve robí (kam chodia voľní stavitelia), alebo {@code null}. */
     public static @Nullable BlockPos work(Settlement s) {
         for (Road r : s.roads()) if (!r.finished() && !r.waiting) return r.tiles.get(r.done).pos();
-        return InfraService.work(s);
+        BlockPos street = InfraService.work(s);
+        return street != null ? street : WallService.work(s);
     }
 
     /** Položí najviac {@code count} políčok. Vráti počet položených. */

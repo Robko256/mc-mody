@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
@@ -71,12 +72,15 @@ public final class BuildSite {
         if (player.level().dimension() != Level.OVERWORLD) return "realms_civilization.found.overworld_only";
         CivilizationState state = CivilizationService.state(player.level().getServer());
         Optional<Settlement> own = state.ownedBy(player.getUUID());
-        if (own.isEmpty()) return "realms_civilization.chronicle.no_settlement";
-        Settlement s = own.get();
+        return own.isEmpty() ? "realms_civilization.chronicle.no_settlement" : problem(player.level(), state, own.get(), plan, origin, facing, RoadService.known(own.get()));
+    }
+
+    static String problem(Level level, CivilizationState state, Settlement s, Blueprint plan, BlockPos origin, Direction facing, java.util.function.LongPredicate road) {
         if (plan.focus() != s.focus()) return "realms_civilization.place.focus";
         BoundingBox b = plan.box(origin, facing);
         if (!s.contains(new BlockPos(b.minX(), 0, b.minZ())) || !s.contains(new BlockPos(b.maxX(), 0, b.maxZ()))) return "realms_civilization.place.territory";
         for (var p : s.budget().parcels) if (p.overlaps(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.parcel";
+        if (s.admin().wall != null && s.admin().wall.overlaps(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.wall";
         for (Site x : state.sitesOf(s.id())) {
             Blueprint other = Blueprint.get(x.plan());
             if (other == null) continue;
@@ -84,34 +88,46 @@ public final class BuildSite {
             if (x.box().intersects(b)) return "realms_civilization.place.overlap";
             if (plan.kind() == Blueprint.Kind.TOWN_HALL && other.kind() == Blueprint.Kind.TOWN_HALL) return "realms_civilization.place.second_hall";
         }
-        if (!player.level().hasChunksAt(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.territory";
-        return terrain(player.level(), plan, origin, facing, RoadService.known(s));
+        if (!level.hasChunksAt(b.minX(), b.minZ(), b.maxX(), b.maxZ())) return "realms_civilization.place.territory";
+        return terrain(level, plan, origin, facing, road);
     }
 
     /** Založí stavbu. Vráti dôvod odmietnutia, alebo prázdny text. */
     public static String order(ServerPlayer player, Blueprint plan, BlockPos origin, Direction facing) {
         String problem = problem(player, plan, origin, facing);
         if (!problem.isEmpty()) return problem;
-        MinecraftServer server = player.level().getServer();
+        ServerLevel level = player.level();
+        add(level, CivilizationService.state(level.getServer()).ownedBy(player.getUUID()).orElseThrow(), plan, origin, facing);
+        return "";
+    }
+
+    /** Stavba, ktorú nezadáva hráč priamo v teréne (štvrť, správca). */
+    public static String order(ServerLevel level, Settlement s, Blueprint plan, BlockPos origin, Direction facing) {
+        String problem = problem(level, CivilizationService.state(level.getServer()), s, plan, origin, facing, RoadService.known(s));
+        if (problem.isEmpty()) add(level, s, plan, origin, facing);
+        return problem;
+    }
+
+    private static void add(ServerLevel level, Settlement s, Blueprint plan, BlockPos origin, Direction facing) {
+        MinecraftServer server = level.getServer();
         CivilizationState state = CivilizationService.state(server);
-        Settlement s = state.ownedBy(player.getUUID()).orElseThrow();
         Site site = new Site(UUID.randomUUID(), s.id(), plan.id(), origin, facing);
         state.sites().add(site);
         BoundingBox lot = site.box();
         RoadService.cut(server.overworld(), s, lot.minX(), lot.minZ(), lot.maxX(), lot.maxZ());
-        hireFirstCrew(player, state, s);
+        hireFirstCrew(server, state, s);
         BuildService.placeBoard(server.overworld(), site);
         CivSavedData.get(server).setDirty();
-        return "";
     }
 
     /** Prvá stavba: ak osada nemá staviteľov, chytia sa jej najviac dvaja ľudia bez práce. */
-    private static void hireFirstCrew(ServerPlayer player, CivilizationState state, Settlement s) {
+    private static void hireFirstCrew(MinecraftServer server, CivilizationState state, Settlement s) {
         List<Citizen> citizens = state.citizensOf(s);
         if (citizens.stream().anyMatch(c -> c.job() == Job.BUILDER)) return;
         List<Citizen> crew = citizens.stream().filter(c -> c.job() == Job.NONE && c.worker()).limit(2).toList();
         crew.forEach(c -> c.setJob(Job.BUILDER));
-        if (!crew.isEmpty()) {
+        ServerPlayer player = server.getPlayerList().getPlayer(s.owner());
+        if (player != null && !crew.isEmpty()) {
             player.sendSystemMessage(Component.translatable("realms_civilization.build.hired", String.join(", ", crew.stream().map(Citizen::fullName).toList())));
         }
     }

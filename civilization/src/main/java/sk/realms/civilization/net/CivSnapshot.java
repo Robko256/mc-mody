@@ -16,7 +16,7 @@ import sk.realms.civilization.RealmsCivilization;
 public record CivSnapshot(int containerId, int place, String name, String ownerName, boolean owner, long day, int radius, Numbers numbers,
                           int mode, boolean auto, BlockPos center, String notice, int migration, int focus, boolean focusLocked, List<Integer> materials, UUID here,
                           List<ProblemLine> problems, List<CitizenLine> citizens, List<StockLine> stock, List<MoveLine> moves, List<SiteLine> sites, List<WorkLine> works, List<ZoneLine> zones, List<GuestLine> guests,
-                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events, List<TripLine> trips, MoneySnapshot money) implements CustomPacketPayload {
+                          int roadStyle, List<RoadLine> roads, Streets streets, List<EventLine> events, List<TripLine> trips, MoneySnapshot money, TownSnapshot town) implements CustomPacketPayload {
     public static final int MAX_CITIZENS = 1000, MAX_STOCK = 160;
     public static final UUID NONE = new UUID(0, 0);
 
@@ -177,6 +177,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
             b.writeVarInt(t.count).writeVarInt(t.percent);
         });
         MoneySnapshot.write(buf, s.money);
+        TownSnapshot.write(buf, s.town);
     }
 
     private static CivSnapshot read(RegistryFriendlyByteBuf buf) {
@@ -196,7 +197,7 @@ public record CivSnapshot(int containerId, int place, String name, String ownerN
                 buf.readVarInt(), list(buf, b -> new RoadLine(b.readUUID(), b.readUUID(), b.readVarInt(), b.readBoolean(), ints(b))),
                 new Streets(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readList(b -> b.readInt()), ints(buf)),
                 list(buf, b -> new EventLine(b.readVarLong(), b.readVarInt(), b.readUtf(64), b.readUtf(64), b.readVarInt())),
-                list(buf, b -> new TripLine(b.readUUID(), b.readUUID(), b.readUtf(64), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt())), MoneySnapshot.read(buf));
+                list(buf, b -> new TripLine(b.readUUID(), b.readUUID(), b.readUtf(64), ItemStackTemplate.STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt())), MoneySnapshot.read(buf), TownSnapshot.read(buf));
     }
 
     private static Craft craft(RegistryFriendlyByteBuf b) {

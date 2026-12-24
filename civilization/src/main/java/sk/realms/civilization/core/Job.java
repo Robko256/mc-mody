@@ -19,7 +19,10 @@ public enum Job {
     BAKER,
     MINER,
     COURIER,
-    TRADER;
+    TRADER,
+    GUARD,
+    KEEPER,
+    /** Správca úradu: určuje ho len hráč a pracovisko nemá. */ STEWARD;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 
@@ -28,7 +31,7 @@ public enum Job {
     }
 
     /** Má toto povolanie vlastné pracovisko? */
-    public boolean workplace() { return ordinal() > BUILDER.ordinal(); }
+    public boolean workplace() { return ordinal() > BUILDER.ordinal() && this != STEWARD; }
 
     /** Nástroj, ktorý povolanie opotrebúva, alebo {@code null}. */
     public net.minecraft.world.item.Item tool() {
