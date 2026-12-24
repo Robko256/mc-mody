@@ -364,3 +364,7 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 ### 12.41 Zakladateľ – odloženie samostatnej oblasti Chaos
 - Používateľ považuje už navrhnutú Autoritu a Esenciu za dostatočne silné a zatiaľ si nie je istý, či chce samostatnú tretiu oblasť Chaos.
 - Chaos nie je schválenou súčasťou implementačného rozsahu; prednosť má doladenie existujúcich schopností a doplnkových prvkov zakladateľa. Nie je definitívne vylúčený, možno sa k nemu neskôr vrátiť.
+
+
+### 12.42 Zakladateľ – poradie dopracovania
+- Prednosť má chov môr a motýľov, riadiace rozhranie (interpretácia preklepu používateľa), sídlo a organizácia; ostatné otvorené oblasti sa riešia následne.
