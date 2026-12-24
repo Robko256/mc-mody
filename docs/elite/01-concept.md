@@ -359,3 +359,8 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Vzhľad sa konfiguruje z pripravených originálnych modelov s nastaviteľnými farbami, rozmermi, textúrami a podporovanými detailmi.
 - Stvorená bytosť môže mať ľubovoľný výber podporovaných schopností z katalógu, kombináciu viacerých schopností alebo žiadne nadprirodzené schopnosti. Neznamená to automatický prístup k zakladateľskej autorite, rekurzívnemu udeľovaniu práv alebo schopnostiam mimo technicky podporovaného katalógu; konkrétne výnimky treba schváliť.
 - Ďalšia hlavná oblasť: Chaos, s dôrazom na serverovo bezpečné zásahy do reality a možnosť prepracovania alebo vypustenia náročných mechaník.
+
+
+### 12.41 Zakladateľ – odloženie samostatnej oblasti Chaos
+- Používateľ považuje už navrhnutú Autoritu a Esenciu za dostatočne silné a zatiaľ si nie je istý, či chce samostatnú tretiu oblasť Chaos.
+- Chaos nie je schválenou súčasťou implementačného rozsahu; prednosť má doladenie existujúcich schopností a doplnkových prvkov zakladateľa. Nie je definitívne vylúčený, možno sa k nemu neskôr vrátiť.
