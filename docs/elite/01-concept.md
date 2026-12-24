@@ -204,3 +204,7 @@ Zakladateľ výslovne vyradil položku **18 – Kwamibuster (zachytávanie magic
 
 ### 12.12 Autorita – ďalší dizajn katalógu delegovaný Claudeovi
 Zakladateľ chce podrobnejší návrh transformovaných identít zveriť Claudeovi. Prvý výber 46 referencií (bez Kwamibustera) je podklad, nie finálny zoznam mechaník. Ďalšie pracovné návrhy 48–62 (magické zmluvy, prevzatie tela, spomienky, obavy, ochranné zóny, izolácia, relokácia, sny, záznam udalostí, prepojenie zmyslov, životná sila, potlačenie rozpoznávania, pečate, zásobník energie, astrálna projekcia) sú neuzavretý zásobník. Claude má katalóg premyslieť, rozlíšiť prekrývajúce sa mechaniky, doplniť inú inšpiráciu a pôvodné archetypy REALMS, zhodnotiť uskutočniteľnosť a pred implementáciou predložiť na schválenie. Ďalej v koncepcii riešime fungovanie Autority a Esencie nezávisle od konkrétnej identity NPC.
+
+
+### 12.13 Autorita – prijatie moci (schválené B s korekciou)
+NPC môže ponúknutú nadprirodzenú moc odmietnuť. Zakladateľ však môže prostredníctvom schválenej hernej emocionálnej manipulácie ovplyvniť jeho stav a prinútiť ho ponuku prijať; nejde iba o dobrovoľné presviedčanie. Mechanika vyžaduje reakciu/prijatie NPC aj v prípade, keď je vynútené, namiesto priameho preskočenia ponuky automatickou posadnutosťou. Toto rozhodnutie sa vzťahuje na fiktívne NPC. Rozsah kontroly po prijatí, autonómia a limity manuálneho riadenia ostávajú otvorené.
