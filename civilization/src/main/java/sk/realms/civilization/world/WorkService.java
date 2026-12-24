@@ -115,16 +115,20 @@ public final class WorkService {
                 case TAVERN -> work.tavern();
                 case BREWERY -> work.brewery();
                 case SCHOOL -> work.care(Citizen::pupil, Status.TEACHING, Status.NO_PUPILS);
-                case INFIRMARY -> work.care(c -> c.sick > 0, Status.HEALING, Status.NO_PATIENTS);
+                case INFIRMARY -> work.care(Citizen::laid, Status.HEALING, Status.NO_PATIENTS);
                 case SAWMILL, SMITHY, MASONRY, BAKERY, MINE -> work.craft();
                 case MARKET -> work.market();
                 case BUILDER -> work.upkeep();
                 case GUARDHOUSE -> work.guard();
+                case HERBARY -> RingService.work(level, s, x, open, day, time);
                 case PALACE -> HouseService.second(level, s, x, clock, day);
                 case WAREHOUSE -> w.status = w.shipments.isEmpty() ? Status.WAITING : Status.WORKING;
                 default -> { }
             }
-            if (x.kind() == Blueprint.Kind.PALACE) continue;
+            if (x.kind() == Blueprint.Kind.PALACE || x.kind() == Blueprint.Kind.HERBARY) {
+                if (w.points < left) CivilizationService.dirty(level.getServer());
+                continue;
+            }
             if (w.staff.isEmpty()) w.status = x.kind() == Blueprint.Kind.BREWERY && w.status == Status.FERMENTING ? Status.FERMENTING : Status.NO_STAFF;
             else if (!open) w.status = Status.REST;
             else if (s.warehouses().isEmpty()) w.status = Status.NO_STORE;
@@ -136,7 +140,7 @@ public final class WorkService {
     // ------------------------------------------------------------------ kto kde robí
 
     /** Poradie, v akom sa obsadzujú pracoviská: najprv jedlo. */
-    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.BUILDER);
+    private static final List<Blueprint.Kind> PRIORITY = List.of(Blueprint.Kind.FARM, Blueprint.Kind.KITCHEN, Blueprint.Kind.FORESTER, Blueprint.Kind.INFIRMARY, Blueprint.Kind.SCHOOL, Blueprint.Kind.MINE, Blueprint.Kind.SMITHY, Blueprint.Kind.SAWMILL, Blueprint.Kind.MASONRY, Blueprint.Kind.BAKERY, Blueprint.Kind.BREWERY, Blueprint.Kind.TAVERN, Blueprint.Kind.GUARDHOUSE, Blueprint.Kind.WAREHOUSE, Blueprint.Kind.MARKET, Blueprint.Kind.HERBARY, Blueprint.Kind.BUILDER);
 
     /** Dôležitejšie pracoviská berú suroviny prvé; pri rovnakej dôležitosti ostáva poradie stavieb. */
     private static List<Site> ordered(List<Site> places) {
@@ -943,6 +947,10 @@ public final class WorkService {
         void tavern() {
             w.status = Status.REST;
             if (!evening(clock) || w.staff.isEmpty()) return;
+            if (s.admin().alcohol == sk.realms.civilization.core.Admin.Law.BANNED) {
+                w.status = Status.NO_DRINKS;
+                return;
+            }
             w.status = Status.SERVING;
             int limit = w.staff.size() * SERVED, burst = Math.max(1, limit * 20 / (NIGHT - EVENING - 400));
             for (Citizen c : people) {

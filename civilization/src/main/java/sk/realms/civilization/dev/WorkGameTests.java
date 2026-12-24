@@ -180,10 +180,11 @@ final class WorkGameTests {
         z.growth = z.full(100) - 20;
         run(h, s, 1);
         h.assertTrue(z.working && z.cursor < 10 && crops(h, z, at, 7) + z.cursor == 63, "Obilie nedozrelo: " + crops(h, z, at, 7));
-        // Hráč si zoberie desať zrelých klasov spod nosa: do skladu už neprídu.
-        BlockPos.betweenClosedStream(at.offset(0, 1, 6), at.offset(4, 1, 7)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2));
+        // Hráč si zoberie desať zrelých klasov spod nosa: do skladu už neprídu. Bez prekreslenia susedov, lebo čerstvo
+        // pripravená plocha ešte nemusí mať spočítané svetlo a susedné obilie by od tmy popadalo.
+        BlockPos.betweenClosedStream(at.offset(0, 1, 6), at.offset(4, 1, 7)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE));
         run(h, s, 400);
-        h.assertTrue(stored(s, Items.WHEAT) == 53 * 3, "Zožať sa malo 159, je " + stored(s, Items.WHEAT));
+        h.assertTrue(stored(s, Items.WHEAT) == 53 * 3, "Zožať sa malo 159, je " + stored(s, Items.WHEAT) + ", políčko " + z.cursor + " z " + z.cells + ", zrelých " + z.ripe + ", stav " + farm.workplace().status + ", ľudí " + farm.workplace().staff.size() + ", rast " + z.growth);
         h.assertTrue(!z.working && crops(h, z, at, -1) == 63, "Po žatve sa nezasialo znova");
         // Celé kolo bez hráča: výnos zo záznamu, po návrate stoja nové rastliny.
         z.away = true;

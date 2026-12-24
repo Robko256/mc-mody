@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/vent_shaft"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/vent_shaft",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/vent_shaft",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/vent_shaft",
+      "y": 270
+    }
+  }
+}

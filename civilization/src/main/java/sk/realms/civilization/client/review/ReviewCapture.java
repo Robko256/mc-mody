@@ -177,6 +177,11 @@ public final class ReviewCapture {
         // palac = palác do katalógu, vecer = večer v sále, tanec na video a obrazovky podsvetia (P2).
         if (scene.equals("palac")) catalogScript(b -> b.kind() == Blueprint.Kind.PALACE);
         if (scene.equals("vecer")) denScript();
+        // dielna = bylinkáreň do katalógu, dielňa v pivnici a obrazovky látok, štvrtí, razie a liečby (P3).
+        if (scene.equals("dielna")) {
+            catalogScript(b -> b.kind() == Blueprint.Kind.HERBARY);
+            labScript();
+        }
         finish();
     }
 
@@ -1253,6 +1258,139 @@ public final class ReviewCapture {
         tab(CivScreen.Tab.LAW);
         guiShot("p2_zakon", "Zákon mesta: povolené, zdanené, zakázané");
         close();
+    }
+
+    private void labScript() {
+        BlockPos hall = new BlockPos(0, -60, -30);
+        command("tp @a 0.5 -60 -27.5 180 20", "gamemode creative @a", "time set 291000");
+        waitTicks(80);
+        command("setblock 0 -60 -30 " + HALL + "[facing=south]");
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 64);
+            Settlement s = osada(srv);
+            s.setFocus(Focus.CAPITAL);
+            s.setMigration(MigrationMode.CLOSED);
+            for (Material m : Material.values()) sklad(s, m.item(), 60_000);
+            sklad(s, Items.BREAD, 4000);
+        });
+        command("fill -14 -60 -4 14 -52 28 dirt", "fill -14 -51 -4 14 -51 28 grass_block");
+        order("capital_herbary", new BlockPos(0, -50, 18), Direction.SOUTH);
+        rush("capital_herbary", Integer.MAX_VALUE);
+        order("capital_infirmary", new BlockPos(-32, -60, 4), Direction.EAST);
+        rush("capital_infirmary", Integer.MAX_VALUE);
+        waitTicks(60);
+        server(srv -> {
+            Settlement s = osada(srv);
+            CivilizationService.rescan(srv.overworld(), s);
+            var state = CivilizationService.state(srv);
+            var ledger = sk.realms.economy.world.EconomyService.state(srv).ledger();
+            sk.realms.civilization.world.MoneyService.open(srv, s);
+            long day = CivilizationService.day(srv);
+            for (var g : sk.realms.economy.world.NpcService.city(srv).groups()) if (!ledger.hasAccount(g.accountId())) ledger.openAccount(g.accountId(), sk.realms.economy.core.AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), day);
+            for (String a : List.of(sk.realms.civilization.core.Purses.treasury(s), sk.realms.economy.world.NpcService.city(srv).groups().getFirst().accountId())) {
+                ledger.post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, a, 300_000)), "test", null, 0, 0);
+            }
+            // Palác treba len ako záznam: jeho dlžníkov ukazuje kniha.
+            Site palace = new Site(UUID.randomUUID(), s.id(), "capital_palace", new BlockPos(3000, -60, 3000), Direction.SOUTH);
+            palace.setState(Site.State.DONE);
+            state.sites().add(palace);
+            Site herbs = stavba(srv, "capital_herbary"), care = stavba(srv, "capital_infirmary");
+            var lab = herbs.workplace().lab();
+            var g = s.admin().ring();
+            lab.what = sk.realms.civilization.core.Substance.MIST;
+            lab.level = 2;
+            lab.vent = false;
+            for (int i = 0; i < 4; i++) g.districts[i].dealers = 1 + i % 3;
+            g.bulk = 20;
+            g.protect = g.smuggle = true;
+            for (int i = 1; i <= 10; i++) {
+                for (int k = 0; k < 3; k++) lab.put(new sk.realms.civilization.core.Lab.Lot(sk.realms.civilization.core.Substance.values()[k], sk.realms.civilization.core.Substance.Grade.values()[(i + k) % 3], 0, 0, 9));
+                lab.herbs = 24;
+                lab.heat = 0;
+                CivilizationService.runDay(srv.overworld(), s, day + i);
+            }
+            java.util.Random rng = new java.util.Random(12);
+            for (int i = 0; i < 26; i++) clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), 58 - i);
+            List<Citizen> people = state.citizensOf(s).stream().filter(House::mayEnter).toList();
+            Job[] jobs = {Job.HERBALIST, Job.HERBALIST, Job.HERBALIST, Job.HEALER, Job.HEALER};
+            for (int i = 0; i < jobs.length; i++) {
+                Citizen c = people.get(people.size() - 1 - i);
+                c.setJob(jobs[i]);
+                c.setChosen(true);
+                c.setSkill(jobs[i], 64 - i * 9);
+                c.setWork(jobs[i] == Job.HEALER ? care.id() : herbs.id());
+            }
+            s.gatherings.clear();
+            lab.heat = 45;
+            lab.made = 130;
+            for (var m : sk.realms.civilization.core.Substance.values()) sklad(s, m.raw(), 38);
+            for (int i = 0; i < 6; i++) {
+                people.get(i + 2).habit.level = 92 - i * 14;
+                people.get(i + 2).habit.what = sk.realms.civilization.core.Substance.values()[i % 3];
+                people.get(i + 2).habit.detox = 0;
+                people.get(i + 2).sick = 0;
+                palace.workplace().house().tabs.put(people.get(i + 9).id(), new House.Debt(60 + i * 145, day - i, i % 3 == 1));
+            }
+            people.get(2).habit.detox = 2;
+            g.anger[1] = 52;
+            g.log.clear();
+            g.write(day + 4, "ring.cart_lost", 960, "");
+            g.write(day + 6, "ring.cured", people.get(9).fullName(), "");
+            g.write(day + 9, "ring.reported", "@0", "");
+        });
+        work(40, 3000);
+        command("gamemode spectator @a", "time set 291000");
+        look(new Vec3(15, -41, 34), new Vec3(0, -45, 8));
+        waitTicks(60);
+        shot("svet/bylinkaren", "Bylinkáreň", "world", null, null);
+        facing("capital_herbary", CivContent.HERB_COUNTER.get(), "vnutri/pult", "Bylinkársky pult: krytie, z ktorého sa dá žiť aj poctivo");
+        inside("capital_herbary", CivContent.COPPER_KETTLE.get(), "vnutri/dielna", "Dielňa v pivnici");
+        inside("capital_herbary", CivContent.SPARK_MILL.get(), "vnutri/mlyncek", "Mlynček a stôl s pečaťami");
+        inside("capital_herbary", CivContent.HIDDEN_BED.get(), "vnutri/zahon", "Skrytá záhrada");
+        inside("capital_herbary", CivContent.NIGHT_HIVE.get(), "vnutri/ul", "Nočný úľ");
+        command("gamemode creative @a");
+        desk("capital_herbary", CivContent.HERB_COUNTER.get(), Place.LAB);
+        tab(CivScreen.Tab.LAB);
+        guiShot("p3_dielna", "Kniha dielne: várka, krytie, riedenie, pečať");
+        tab(CivScreen.Tab.STREETS);
+        guiShot("p3_stvrte", "Štvrte: priekupníci, vplyv a kam ide tovar");
+        tab(CivScreen.Tab.RIVALS);
+        client("súper", mc -> { if (mc.screen instanceof CivScreen s) s.showRival(1); });
+        waitTicks(5);
+        guiShot("p3_superi", "Súperi: vplyv, vzťah a čo sa stalo");
+        server(srv -> osada(srv).admin().ring().war = new sk.realms.civilization.core.Ring.War(sk.realms.civilization.core.Ring.Rival.KOLAR, CivilizationService.day(srv) - 3, 1, 2, 2));
+        waitTicks(30);
+        guiShot("p3_vojna", "Vojna gangov");
+        tab(CivScreen.Tab.HOLDINGS);
+        guiShot("p3_podniky", "Moje podniky: výpalné, vozy, pranie a čierna kasa");
+        server(srv -> sk.realms.civilization.world.RingService.devKnock(srv.overworld(), osada(srv), stavba(srv, "capital_herbary")));
+        waitTicks(30);
+        guiShot("p3_razia", "Razia: minúta na rozhodnutie");
+        server(srv -> osada(srv).admin().ring().raid = null);
+        close();
+        desk("capital_infirmary", CivContent.MEDICINE_CABINET.get(), Place.REHAB);
+        guiShot("p3_odvykacka", "Odvykačka: tri dni na lôžku, odvar aj pre hráča");
+        close();
+        desk("capital_herbary", CivContent.HERB_COUNTER.get(), Place.DEN);
+        tab(CivScreen.Tab.DEBTORS);
+        guiShot("p3_dlznici", "Dlžníci paláca");
+        close();
+        open(hall, Place.HALL);
+        tab(CivScreen.Tab.LAW);
+        guiShot("p3_zakon", "Zákony osady: nevestinec, alkohol, látky");
+        close();
+    }
+
+    /** Pohľad na pult spredu, z miesta zákazníka. */
+    private void facing(String plan, Block block, String name, String title) {
+        server(srv -> {
+            BlockPos at = find(srv, plan, block);
+            Direction f = srv.overworld().getBlockState(at).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            Vec3 c = Vec3.atBottomCenterOf(at);
+            lookNow(srv, c.add(f.getUnitVec3().scale(2.4)).add(f.getClockWise().getUnitVec3().scale(-0.7)).add(0, 1.7, 0), c.add(0, 0.8, 0));
+        });
+        waitTicks(30);
+        shot(name, title, "world", null, null);
     }
 
     private void moneyScript() {

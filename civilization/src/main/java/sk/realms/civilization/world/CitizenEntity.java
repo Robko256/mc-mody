@@ -161,13 +161,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         if (job() == Job.GUARD.ordinal()) return guardRests();
         if (level().isDarkOutside()) return true;
         Citizen c = citizen();
-        return c != null && c.sick > 0 && c.bed() != null;
+        return c != null && c.laid() && c.bed() != null;
     }
 
     /** Nočná stráž spí cez deň, denná v noci. */
     private boolean guardRests() {
         Citizen c = citizen();
-        if (c == null || c.sick > 0) return c != null && c.bed() != null;
+        if (c == null || c.laid()) return c != null && c.bed() != null;
         Site post = c.work() == null ? null : CivilizationService.state(((ServerLevel) level()).getServer()).site(c.work());
         return post != null ? !TownService.onDuty(post, c, WorkService.clock((ServerLevel) level()) >= WorkService.NIGHT) : level().isDarkOutside();
     }
@@ -733,6 +733,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 case GUARDHOUSE -> net.minecraft.world.item.Items.IRON_SWORD;
                 case BUILDER -> net.minecraft.world.item.Items.IRON_AXE;
                 case INFIRMARY -> net.minecraft.world.item.Items.HONEY_BOTTLE;
+                case HERBARY -> net.minecraft.world.item.Items.FERN;
                 default -> sk.realms.civilization.content.CivContent.BEER.get();
             }));
             long last = work.workplace().worked;

@@ -31,6 +31,14 @@
     "realms_civilization:listening_tube",
     "realms_civilization:secret_cabinet",
     "realms_civilization:den_table",
-    "realms_civilization:bond_chest"
+    "realms_civilization:bond_chest",
+    "realms_civilization:drying_rack",
+    "realms_civilization:spark_mill",
+    "realms_civilization:copper_kettle",
+    "realms_civilization:seal_table",
+    "realms_civilization:vent_shaft",
+    "realms_civilization:herb_counter",
+    "realms_civilization:hidden_bed",
+    "realms_civilization:night_hive"
   ]
 }

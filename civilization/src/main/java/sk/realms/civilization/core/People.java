@@ -118,6 +118,9 @@ public final class People {
         else why.add(new Mood(Mood.Reason.NO_WORK, -8));
         if (c.sick > 0) why.add(new Mood(Mood.Reason.SICK, -12));
         else if (c.health < 40) why.add(new Mood(Mood.Reason.FRAIL, -6));
+        if (c.habit.detox > 0) why.add(new Mood(Mood.Reason.DETOX, -4));
+        else if (c.habit.level >= Habits.OPEN) why.add(new Mood(Mood.Reason.HABIT, -c.habit.level / 5));
+        if (c.streets) why.add(new Mood(Mood.Reason.STREETS, -6));
         if (c.cheer()) why.add(new Mood(Mood.Reason.TAVERN, 6));
         if (t.lit >= 60) why.add(new Mood(Mood.Reason.LIGHT, 4));
         if (t.square) why.add(new Mood(Mood.Reason.SQUARE, 4));

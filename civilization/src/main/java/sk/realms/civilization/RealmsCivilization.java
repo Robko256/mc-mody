@@ -47,6 +47,7 @@ public final class RealmsCivilization {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> sk.realms.civilization.build.BuildService.reset());
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 0) sk.realms.civilization.world.Drunkenness.tick(sp);
+            if (e.getEntity() instanceof ServerPlayer sp && sp.tickCount % 100 == 50) sk.realms.civilization.world.PlayerHabits.tick(sp);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, e -> {
             if (e.getLevel() instanceof ServerLevel sl) sk.realms.civilization.world.TownService.exploded(sl, e.getAffectedBlocks());

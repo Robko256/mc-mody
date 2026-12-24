@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:glass_bottle",
+    "P": "#minecraft:planks",
+    "F": "minecraft:fern"
+  },
+  "pattern": [
+    "BBB",
+    "PFP",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:herb_counter"
+  }
+}

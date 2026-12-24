@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_civilization:day",
+  "function": "realms_civilization:civ_ring_children",
+  "max_ticks": 400,
+  "required": true,
+  "setup_ticks": 0,
+  "sky_access": true,
+  "structure": "realms_civilization:plot"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "H": "minecraft:honeycomb",
+    "F": "#minecraft:small_flowers"
+  },
+  "pattern": [
+    "PPP",
+    "HFH",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:night_hive"
+  }
+}

@@ -54,13 +54,13 @@ final class DenGameTests {
 
     // ------------------------------------------------------------------ pomocné
 
-    private static MinecraftServer server(GameTestHelper h) { return h.getLevel().getServer(); }
-    private static Ledger ledger(GameTestHelper h) { return EconomyService.state(server(h)).ledger(); }
-    private static void fund(GameTestHelper h, String account, long sum) { h.assertTrue(ledger(h).post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, account, sum)), "test", null, 0, 0).ok(), "Účet " + account + " sa nenaplnil"); }
-    private static House house(GameTestHelper h, Settlement s) { return HouseService.palace(WorkGameTests.state(h), s).workplace().house(); }
+    static MinecraftServer server(GameTestHelper h) { return h.getLevel().getServer(); }
+    static Ledger ledger(GameTestHelper h) { return EconomyService.state(server(h)).ledger(); }
+    static void fund(GameTestHelper h, String account, long sum) { h.assertTrue(ledger(h).post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, account, sum)), "test", null, 0, 0).ok(), "Účet " + account + " sa nenaplnil"); }
+    static House house(GameTestHelper h, Settlement s) { return HouseService.palace(WorkGameTests.state(h), s).workplace().house(); }
 
     /** Osada s účtom, palácom a nápojmi; domácnosti mesta majú z čoho platiť. */
-    private static Settlement town(GameTestHelper h, UUID owner, int people) {
+    static Settlement town(GameTestHelper h, UUID owner, int people) {
         Settlement s = WorkGameTests.town(h, new BlockPos(8_000_000 + 1000 * next++, 64, 2_000_000), 48, owner, people, people);
         WorkGameTests.place(h, s, Blueprint.Kind.PALACE);
         MoneyService.open(server(h), s);
@@ -69,7 +69,9 @@ final class DenGameTests {
         for (var g : NpcService.city(server(h)).groups()) {
             if (!ledger(h).hasAccount(g.accountId())) ledger(h).openAccount(g.accountId(), AccountKind.HOUSEHOLD, "", "npc.group." + g.key(), CivilizationService.day(server(h)));
         }
-        fund(h, NpcService.city(server(h)).groups().getFirst().accountId(), 200_000);
+        // Len doplniť: z peňazí domácností sa ráta minimálne imanie firiem a testy Economy bežia v tom istom svete.
+        String rich = NpcService.city(server(h)).groups().getFirst().accountId();
+        if (ledger(h).balance(rich) < 200_000) fund(h, rich, 200_000 - ledger(h).balance(rich));
         WorkGameTests.store(s, Drink.values()[0].item(), 5_000);
         WorkGameTests.store(s, net.minecraft.world.item.Items.BREAD, 20_000);
         for (Citizen c : WorkGameTests.state(h).citizensOf(s)) c.years = Math.max(c.years, 25);
@@ -77,7 +79,7 @@ final class DenGameTests {
     }
 
     /** Obsadí dom: tanec, spoločnosť, bar, hudba a dvere. */
-    private static void staff(GameTestHelper h, Settlement s) {
+    static void staff(GameTestHelper h, Settlement s) {
         House.Post[] posts = {House.Post.DANCER, House.Post.DANCER, House.Post.COMPANION, House.Post.COMPANION, House.Post.BARTENDER, House.Post.MUSICIAN, House.Post.BOUNCER};
         List<Citizen> people = WorkGameTests.state(h).citizensOf(s);
         for (int i = 0; i < posts.length; i++) {
@@ -87,13 +89,13 @@ final class DenGameTests {
         house(h, s).open = true;
     }
 
-    private static void check(GameTestHelper h, Settlement s, long supply) {
+    static void check(GameTestHelper h, Settlement s, long supply) {
         long sum = WorkGameTests.state(h).citizensOf(s).stream().mapToLong(Citizen::purse).sum();
         h.assertTrue(sum == ledger(h).balance(Purses.people(s)), "Podiely " + sum + ", účet " + ledger(h).balance(Purses.people(s)));
         h.assertTrue(ledger(h).checksum() == 0 && ledger(h).moneySupply() == supply, "Kniha nie je vyrovnaná alebo vznikli peniaze");
     }
 
-    private static CivAction act(CivAction.Kind kind, UUID target, int amount, String text) { return CivAction.of(1, kind, target, amount, text); }
+    static CivAction act(CivAction.Kind kind, UUID target, int amount, String text) { return CivAction.of(1, kind, target, amount, text); }
 
     // ------------------------------------------------------------------ testy
 

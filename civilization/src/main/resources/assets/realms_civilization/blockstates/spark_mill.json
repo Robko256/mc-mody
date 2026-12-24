@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "realms_civilization:block/spark_mill"
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/spark_mill",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "realms_civilization:block/spark_mill",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/spark_mill",
+      "y": 270
+    }
+  }
+}

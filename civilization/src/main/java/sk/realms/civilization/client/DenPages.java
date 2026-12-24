@@ -109,7 +109,12 @@ final class DenPages {
     void init(CivSnapshot s, Tab tab) {
         DenSnapshot d = s.den();
         if (tab == Tab.LAW) {
-            if (s.owner()) for (Admin.Law l : Admin.Law.values()) ui.add(Ui.LX0, Ui.TOP + 14 + l.ordinal() * 44, Ui.PAGE_W, 16, text("law." + key(l)), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.DEN_LAW, null, l.ordinal(), "")).selected(d.law() == l.ordinal());
+            int[] now = {d.law(), s.ring().alcoholLaw(), s.ring().substanceLaw()};
+            String[] about = {"", "alcohol", "substances"};
+            for (int i = 0; i < 3; i++) for (Admin.Law l : Admin.Law.values()) {
+                String which = about[i];
+                ui.add(Ui.LX0 + l.ordinal() * 59, Ui.TOP + 12 + i * 47, 57, 15, text("law." + key(l)), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.DEN_LAW, null, l.ordinal(), which)).selected(now[i] == l.ordinal()).active = s.owner();
+            }
             return;
         }
         if (!d.built()) return;
@@ -229,7 +234,7 @@ final class DenPages {
     void draw(GuiGraphicsExtractor g, CivSnapshot s, Tab tab) {
         DenSnapshot d = s.den();
         if (tab == Tab.LAW) {
-            law(g, d);
+            law(g, s, d);
             return;
         }
         if (!d.built()) {
@@ -244,9 +249,13 @@ final class DenPages {
         }
     }
 
-    private void law(GuiGraphicsExtractor g, DenSnapshot d) {
-        Ui.label(g, font(), text("law.title"), Ui.LX0, Ui.TOP, Ui.PAGE_W, SOFT);
-        for (Admin.Law l : Admin.Law.values()) Ui.wrap(g, font(), text("law." + key(l) + ".about", Admin.Law.TAX), Ui.LX0, Ui.TOP + 33 + l.ordinal() * 44, Ui.PAGE_W, d.law() == l.ordinal() ? Ui.INK : SOFT, 2);
+    private void law(GuiGraphicsExtractor g, CivSnapshot s, DenSnapshot d) {
+        int[] now = {d.law(), s.ring().alcoholLaw(), s.ring().substanceLaw()};
+        String[] group = {"", "alcohol.", "substances."};
+        for (int i = 0; i < 3; i++) {
+            Ui.bold(g, font(), RingPages.laws().get(i), Ui.LX0, Ui.TOP + i * 47, Ui.PAGE_W, Ui.INK);
+            Ui.text(g, font(), tr("law." + group[i] + key(Admin.Law.values()[now[i]]) + ".note", Admin.Law.TAX), Ui.LX0, Ui.TOP + 30 + i * 47, Ui.PAGE_W, SOFT);
+        }
         Ui.title(g, font(), text("law.why"), Ui.RX0, 42, 176, Ui.INK);
         Ui.wrap(g, font(), text("law.about"), Ui.RX0, 60, 176, Ui.INK, 12);
     }

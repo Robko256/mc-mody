@@ -146,3 +146,4 @@ capital_market capital market -10 -7 10 12 -1 12 south 0 1 6
 capital_treasury capital treasury -9 -7 9 12 -1 19 south 0 1 6
 capital_guardhouse capital guardhouse -8 -6 8 8 -1 26 south 0 1 5
 capital_palace capital palace -12 -15 12 12 -6 27 south 0 1 8
+capital_herbary capital herbary -9 -7 9 10 -6 16 south 0 1 6

@@ -69,6 +69,8 @@ import sk.realms.civilization.net.CivSnapshot;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
 import sk.realms.civilization.world.HouseService;
+import sk.realms.civilization.world.PlayerHabits;
+import sk.realms.civilization.world.RingService;
 import sk.realms.economy.menu.HideableInventory;
 
 /**
@@ -409,9 +411,19 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
             case DEN_LETTER -> done(HouseService.answer(sp, s, a.amount()));
             case DEN_LAW -> {
                 if (a.amount() < 0 || a.amount() >= Admin.Law.values().length) yield false;
-                s.admin().houses = Admin.Law.values()[a.amount()];
+                Admin.Law law = Admin.Law.values()[a.amount()];
+                if (a.text().equals("alcohol")) s.admin().alcohol = law;
+                else if (a.text().equals("substances")) s.admin().substances = law;
+                else s.admin().houses = law;
                 yield true;
             }
+            case LAB -> done(RingService.lab(sp, s, a.text(), a.amount()));
+            case RING -> done(RingService.ring(sp, s, a.text(), a.amount()));
+            case RIVAL -> done(RingService.rival(server, s, a.amount(), a.text().equals("peace") ? 0 : 1));
+            case RAID -> done(RingService.answer(sp, s, a.amount()));
+            case DEBTOR -> done(HouseService.debtor(server, s, a.target(), a.amount()));
+            case REHAB -> done(RingService.admit(server, s, a.target()));
+            case BREW -> done(PlayerHabits.brew(sp, s));
             case DEN_BUYOUT -> done(HouseService.buyOut(sp, s, a.target()));
             case PROPOSAL_OK, PROPOSAL_NO -> done(StewardService.decide(server.overworld(), s, a.target(), kinds[a.kind()] == CivAction.Kind.PROPOSAL_OK));
         };
@@ -611,7 +623,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         return new CivSnapshot(containerId, place.ordinal(), s.name(), s.ownerName(), s.owner().equals(sp.getUUID()), day, s.radius(),
                 new CivSnapshot.Numbers(s.townHall(), citizens.size(), s.beds().size(), homeless, s.warehouses().size(), s.shelves().size(), used, total, food, daysTenths),
                 s.migration().ordinal(), s.autoJobs(), s.center(), notice, status.ordinal(), s.focus().ordinal(), !own.isEmpty(), materials, here == null ? CivSnapshot.NONE : here.id(), problems, lines, stock, moves, sites, works, zones, guests, s.roadStyle().ordinal(), roads, streets, events, trips, money, TownSnapshot.of(level, state, s, own, citizens),
-                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())));
+                sk.realms.civilization.net.DenSnapshot.of(server, state, s, s.owner().equals(sp.getUUID())), sk.realms.civilization.net.RingSnapshot.of(sp, state, s));
     }
 
     private static CivSnapshot.Craft craft(Settlement s, Site x, Workplace w, int people) {

@@ -70,10 +70,17 @@ public record CivAction(int containerId, int kind, UUID target, int amount, Stri
         /** Rozhodnutie {@code amount} na schôdzke {@code target}. */ DEN_MEETING,
         /** Odpoveď {@code amount} na vydieračský list. */ DEN_LETTER,
         /** Zákon o nevestincoch {@code amount} ({@code Admin.Law}). */ DEN_LAW,
-        /** Vykúpi človeka {@code target} z dlhu; smie každý hráč. */ DEN_BUYOUT;
+        /** Vykúpi človeka {@code target} z dlhu; smie každý hráč. */ DEN_BUYOUT,
+        /** Dielňa látok: {@code text} = čo sa mení, {@code amount} = hodnota. */ LAB,
+        /** Sieť podsvetia: {@code text} = čo sa mení, {@code amount} = hodnota. */ RING,
+        /** Súper {@code amount}: {@code text} = peace alebo report. */ RIVAL,
+        /** Odpoveď {@code amount} pri razii ({@code Ring.Answer}). */ RAID,
+        /** Dlžník paláca {@code target}: 0 odpustiť, 1 vymáhať, 2 odrobiť. */ DEBTOR,
+        /** Obyvateľ {@code target} nastúpi na odvykačku. */ REHAB,
+        /** Hráč si vypýta odvar; smie každý. */ BREW;
 
         /** Smie akciu urobiť aj hráč, ktorý osadu nevlastní? */
-        public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE || this == DEN_BUYOUT; }
+        public boolean open() { return this == PARCEL_TAKE || this == PARCEL_LEAVE || this == DEN_BUYOUT || this == BREW; }
     }
 
     public static final Type<CivAction> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "action"));

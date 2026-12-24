@@ -137,8 +137,9 @@ public final class House {
             Codec.LONG.optionalFieldOf("last_meeting", -1L).forGetter(h -> h.lastMeeting),
             Codec.LONG.optionalFieldOf("till", 0L).forGetter(h -> h.till),
             Codec.INT.optionalFieldOf("deals", 0).forGetter(h -> h.deals),
-            Codec.STRING.listOf().optionalFieldOf("spent", List.of()).forGetter(h -> h.spent)
-    ).apply(i, (open, workers, price, hide, fame, heat, nights, secrets, offers, meeting, shut, last, till, deals, spent) -> {
+            Codec.STRING.listOf().optionalFieldOf("spent", List.of()).forGetter(h -> h.spent),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Debt.CODEC).optionalFieldOf("tabs", Map.of()).forGetter(h -> h.tabs)
+    ).apply(i, (open, workers, price, hide, fame, heat, nights, secrets, offers, meeting, shut, last, till, deals, spent, tabs) -> {
         House h = new House();
         h.open = open;
         h.workers.putAll(workers);
@@ -155,6 +156,7 @@ public final class House {
         h.till = till;
         h.deals = deals;
         h.spent.addAll(spent);
+        h.tabs.putAll(tabs);
         return h;
     }));
 
@@ -182,6 +184,26 @@ public final class House {
     public int deals;
     /** Fakty, ktoré už dom raz mal a minul: druhýkrát sa z nich tajomstvo nestane. */
     public final List<String> spent = new ArrayList<>();
+
+    /** Kto z osady pije na dlh. */
+    public final Map<UUID, Debt> tabs = new LinkedHashMap<>();
+
+    /** Zaplatí za výčapom neskôr; {@code collect} = dom si dlh denne strháva. */
+    public record Debt(long sum, long since, boolean collect) {
+        static final Codec<Debt> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.LONG.fieldOf("sum").forGetter(Debt::sum),
+                Codec.LONG.fieldOf("since").forGetter(Debt::since),
+                Codec.BOOL.optionalFieldOf("collect", false).forGetter(Debt::collect)).apply(i, Debt::new));
+    }
+
+    /** Pripíše hosťovi nápoj na dlh, najviac do {@code limit}. */
+    public boolean credit(UUID who, long sum, long limit, long day) {
+        Debt d = tabs.get(who);
+        long now = d == null ? 0 : d.sum;
+        if (now + sum > limit) return false;
+        tabs.put(who, new Debt(now + sum, d == null ? day : d.since, d != null && d.collect));
+        return true;
+    }
 
     /** Schôdzka v tajnom salóne; vzniká len zo skutočného dôvodu. */
     public record Meeting(UUID id, Kind kind, Secret.Fact fact, long day) {

@@ -67,13 +67,35 @@ public final class FamilyService {
         state.removeCitizen(c.id());
     }
 
+    /** Lôžka, ktoré dnes ostanú na odvykanie: obsluhované miesta bez chorých. Bez liečiteľa žiadne. */
+    static int detoxBeds(CivilizationState state, Settlement s) {
+        int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
+        for (Citizen c : state.citizensOf(s)) if (c.sick > 0) room--;
+        return Math.max(0, room);
+    }
+
+    /** Smrť mimo staroby (vojna gangov, návyk): pohreb, smútok rodiny a zápis v kronike. */
+    static void bury(ServerLevel level, Settlement s, Citizen c, long day) {
+        CivilizationState state = CivilizationService.state(level.getServer());
+        People.Day d = new People.Day();
+        d.dead.add(c);
+        for (Citizen o : state.citizensOf(s)) {
+            boolean partner = c.id().equals(o.partner);
+            if (partner || o.parents.contains(c.id()) || c.parents.contains(o.id())) o.grief = People.GRIEF_DAYS;
+            if (partner) o.partner = null;
+        }
+        s.record(new LifeEvent(day, LifeEvent.Kind.DEATH, c.fullName(), "", c.years));
+        gone(level, state, s, c, true);
+        gather(level, state, s, d);
+    }
+
     /** Miesta (žiaci, pacienti) a priemerná práca obsluhy v percentách. */
     private static int[] care(CivilizationState state, Settlement s, Blueprint.Kind kind) {
         int room = 0, work = 0, staff = 0;
         List<Citizen> people = state.citizensOf(s);
         for (Site x : state.sitesOf(s.id())) {
             if (x.kind() != kind || !x.working()) continue;
-            for (Citizen c : people) if (x.id().equals(c.work()) && c.sick == 0) {
+            for (Citizen c : people) if (x.id().equals(c.work()) && !c.laid()) {
                 room += kind.care();
                 work += c.output();
                 staff++;
@@ -157,7 +179,9 @@ public final class FamilyService {
     static void patients(CivilizationState state, Settlement s) {
         int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
         int n = 0;
-        for (Citizen c : state.citizensOf(s)) c.careBed = c.sick > 0 && n < room ? s.careBeds.get(n++) : null;
+        List<Citizen> all = state.citizensOf(s);
+        for (Citizen c : all) c.careBed = c.sick > 0 && n < room ? s.careBeds.get(n++) : null;
+        for (Citizen c : all) if (c.sick == 0 && c.habit.detox > 0 && n < s.careBeds.size()) c.careBed = s.careBeds.get(n++);
     }
 
     /** Dospelí s vlastnou posteľou, ktorí majú partnera alebo deti, bývajú s nimi. */

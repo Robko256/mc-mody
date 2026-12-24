@@ -95,8 +95,11 @@ public final class Admin {
             Wall.CODEC.optionalFieldOf("wall").forGetter(a -> Optional.ofNullable(a.wall)),
             Codec.INT.optionalFieldOf("repelled", 0).forGetter(a -> a.repelled),
             Codec.STRING.xmap(Law::valueOf, Law::name).optionalFieldOf("house_law", Law.ALLOWED).forGetter(a -> a.houses),
-            House.Letter.CODEC.optionalFieldOf("letter").forGetter(a -> Optional.ofNullable(a.letter))
-    ).apply(i, (stewards, proposals, log, wall, repelled, houses, letter) -> {
+            House.Letter.CODEC.optionalFieldOf("letter").forGetter(a -> Optional.ofNullable(a.letter)),
+            Codec.STRING.xmap(Law::valueOf, Law::name).optionalFieldOf("alcohol_law", Law.ALLOWED).forGetter(a -> a.alcohol),
+            Codec.STRING.xmap(Law::valueOf, Law::name).optionalFieldOf("substance_law", Law.BANNED).forGetter(a -> a.substances),
+            Ring.CODEC.optionalFieldOf("ring").forGetter(a -> Optional.ofNullable(a.ring))
+    ).apply(i, (stewards, proposals, log, wall, repelled, houses, letter, alcohol, substances, ring) -> {
         Admin a = new Admin();
         a.stewards.putAll(stewards);
         a.proposals.addAll(proposals);
@@ -105,6 +108,9 @@ public final class Admin {
         a.repelled = repelled;
         a.houses = houses;
         a.letter = letter.orElse(null);
+        a.alcohol = alcohol;
+        a.substances = substances;
+        a.ring = ring.orElse(null);
         return a;
     }));
 
@@ -116,6 +122,10 @@ public final class Admin {
     public int repelled;
     /** Zákon osady o nevestincoch; prepína ho hráč v radnici, kým zákony nerobí Governance. */
     public Law houses = Law.ALLOWED;
+    public Law alcohol = Law.ALLOWED, substances = Law.BANNED;
+    /** Podsvetie osady; vznikne, keď ho prvýkrát treba. */
+    private Ring ring;
+    public Ring ring() { return ring == null ? ring = new Ring() : ring; }
     /** Niekto vydiera majiteľa osady. */
     public House.Letter letter;
 

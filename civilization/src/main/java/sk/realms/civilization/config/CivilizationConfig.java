@@ -93,6 +93,8 @@ public final class CivilizationConfig {
     public static int roadWidth() { return get(ROAD_WIDTH); }
     public static boolean death() { return SPEC.isLoaded() ? DEATH.get() : DEATH.getDefault(); }
     public static boolean underworld() { return (SPEC.isLoaded() ? UNDERWORLD.get() : UNDERWORLD.getDefault()) != Underworld.OFF; }
+    /** Sú vo svete látky a návyk? */
+    public static boolean substances() { return (SPEC.isLoaded() ? UNDERWORLD.get() : UNDERWORLD.getDefault()) == Underworld.FULL; }
     public static boolean pressPlayers() { return SPEC.isLoaded() ? PRESS_PLAYERS.get() : PRESS_PLAYERS.getDefault(); }
     public static int hungerDays() { return get(HUNGER_DAYS); }
     public static int workSpeed() { return get(WORK_SPEED); }

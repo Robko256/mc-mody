@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "minecraft:stick",
+    "X": "minecraft:string"
+  },
+  "pattern": [
+    "PPP",
+    "SXS",
+    "PXP"
+  ],
+  "result": {
+    "id": "realms_civilization:drying_rack"
+  }
+}
