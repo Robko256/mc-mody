@@ -163,3 +163,7 @@ Zakladateľ môže emócie NPC vytvárať, odstraňovať, zosilňovať, oslabova
 
 ### 12.3 Autorita – motýľ ako symbol a mentálny kontakt (najnovšie smerovanie)
 Zakladateľ chce prepracovať návrh mentálneho kontaktu: motýle sú žiaduca tematická možnosť a majú byť jeho osobným symbolom. Referenčná inšpirácia je mentálna intrúzia a spojenie s cieľom zo seriálu Miraculous (všeobecná mechanika, vlastný originálny vizuál, názvy, pravidlá a implementácia). Cieľom je podstatne rozvinutejšia interakcia s NPC. Predchádzajúci návrh C+D bez motýľov nebol schválený. Presný spôsob vyslania, fyzická/nehmotná povaha motýľa, interakcia, postup ponuky moci, odmietnutie, trvalosť spojenia a rozhranie ostávajú na rozhodnutie; neimplementovať automaticky.
+
+
+### 12.4 Autorita – chov symbolických tvorov (smerovanie)
+Zakladateľ výslovne preferuje možnosť chovať živé fyzické tvory späté s jeho osobnou symbolikou a magickými schopnosťami. Nemá ísť výlučne o nehmotné manifestácie bez chovu; radosť z vlastného chovu je súčasťou zážitku. Motýle zostávajú kandidátom, ale výber osobného symbolu sa znovu otvára a ďalšie návrhy sú žiadané. Konkrétny druh, vzhľad, chov, väzba na nadprirodzenú moc a požiadavky pri kontakte zatiaľ neurčené.
