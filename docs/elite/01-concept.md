@@ -1,0 +1,151 @@
+# REALMS – ELITE: koncepčný dizajn
+
+Dátum: 24. 12. 2026  
+Stav: **rozpracovaná koncepcia, nie schválenie implementácie**.  
+Kreatívne rozhodnutia: zakladateľ (Šimon). Dokument zachytáva doterajší brainstorming, najnovšie rozhodnutia majú prednosť pred staršími variantmi. Názvy domén sú pracovné.
+
+## 1. Vízia a pevné rozhodnutia
+
+Elite je nadprirodzená mocenská vrstva živého sveta REALMS, popri Economy, Civilization, Governance a budúcom Religion, Magic a World. Nepredstavuje náhradu ekonomiky, politiky ani plnohodnotného survivalu. Či pôjde o vlastný mod alebo súčasť Magic, ostáva na technickú a koncepčnú dohodu. Dizajn Elite sa rieši pred Religion, jeho náboženský význam však zatiaľ neurčujeme.
+
+- **Najviac 7 členov vrátane zakladateľa.** Nie je nutné obsadiť všetky miesta.
+- Zakladateľ je automaticky prvým členom a na začiatku disponuje kompletnou vlastnou mocou. Nemusí ju postupne odomykať, získavať z predmetov alebo od iných členov.
+- Elita nie je rada rovnocenných jednotlivcov. Zakladateľ má absolútnu nadprirodzenú autoritu nad ostatnými členmi v Overworlde i vo všetkých aktuálnych a budúcich dimenziách vrátane obsahu World.
+- Ostatní členovia ho nemôžu nadprirodzenými schopnosťami obmedziť, zbaviť moci, proti jeho vôli ovládnuť ani uväzniť. V prípade potreby si zakladateľ môže vynútiť ich podriadenie. V hernom systéme musí mať táto priorita prednosť pred účinkami ostatných portfólií. Nejde o obchádzanie skutočných serverových/administrátorských oprávnení.
+- Jedinou výnimkou je tajná entita Supreme (nižšie).
+- Ostatní členovia budú typicky vysoko postavení politici, podnikatelia, finančníci alebo kombinácia týchto rolí. Členstvo bude podmienené mimoriadne náročnými podmienkami; presné požiadavky a spôsob získania ich moci ešte nie sú rozhodnuté.
+- Magické čísla 3, 5, 7, 9 a 12/13 majú koncepčný význam pre štruktúru sveta. Okrem stropu Elite zatiaľ nemajú definitívne pridelené funkcie.
+
+## 2. Supreme – schválený základ
+
+Supreme je tajná entita mimo Elite, nezapočítava sa medzi siedmich. Existenciu Supreme pozná len zakladateľ. Ostatní členovia nemusia vedieť, odkiaľ pochádzajú jeho strategické ciele.
+
+Supreme zadáva ciele, ktoré má zakladateľ spolu s elitou napĺňať. Zakladateľ môže členom prezentovať zadania ako svoje vlastné a určuje spôsob ich plnenia. Motiváciou nie je získanie nových schopností ani artefaktov: **zakladateľ už má všetky svoje schopnosti a pri nesplnení cieľov mu Supreme môže moc odobrať.** Predchádzajúci návrh odmien vo forme odomykania moci je týmto zrušený.
+
+Ciele majú dlhodobý strategický charakter a potenciálne reagujú na stav sveta, hospodárstva, politickú situáciu, dimenzie a činnosť Elite. Nemajú byť len rutinné úlohy typu nazbieraj predmety. Presný pôvod a povaha Supreme, spôsob komunikácie, generovanie a vyhodnocovanie cieľov, lehoty, sankcia, prípadné obnovenie moci a vzťah k Religion sú otvorené. Žiadne samostatné rozhodnutie o koncepcii božstiev.
+
+## 3. Civilný život a mocenské štruktúry
+
+Zakladateľ bude verejne vystupovať predovšetkým ako finančný magnát s rozsiahlym podnikateľským vplyvom naprieč svetom, s podnikmi, investíciami a finančnými inštitúciami. Svoje postavenie si buduje hraním a nadprirodzené schopnosti mu umožňujú ovplyvňovať svet a dostať sa na vrchol; automatické pridelenie majetku ani politickej funkcie nebolo schválené.
+
+V utajení buduje Elite a vlastnú nadprirodzenú organizáciu, ťahá za nitky, využíva agentov a zasahuje do existujúcich spoločenských systémov. Ďalší členovia môžu byť verejne politici, podnikatelia, panovníci, vojenskí predstavitelia alebo pôsobiť v iných rolách. Politická, ekonomická a nadprirodzená moc sú odlišné, vzájomne sa dopĺňajúce vrstvy.
+
+## 4. Transformácia, civilná mágia a tajná identita
+
+Pevná požiadavka: transformovaný hráč nesmie byť pre bežných hráčov verejne identifikovateľný ako jeho civilná postava.
+
+- Pri transformácii sa zobrazí štandardné serverové oznámenie o odpojení hráča (left).
+- Zmizne z verejného TAB a zoznamu online hráčov. Nad jeho telom sa nezobrazuje civilné používateľské meno ani bežná menovka. Navonok sa javí, že nie je na serveri ani vo svete pod civilnou identitou.
+- Hráč zostáva technicky pripojený. Vzhľad transformovanej postavy sa zmení. Pri detransformácii sa objaví štandardné oznámenie o pripojení (joined).
+- Skontrolovať chat, mapy, verejné štatistiky, oznámenia smrti, príkazy, online statusy a kompatibilné rozhrania ostatných modulov; nemajú cez vedľajší kanál prezradiť identitu.
+- Zachovať skutočné UUID, účet, vlastníctvo, uložené dáta a administrátorské logy; nesfalšovať reálne odpojenie ani bezpečnostné oprávnenia. Herné utajenie nie je prevádzková anonymita.
+- Niektoré schopnosti musia byť dostupné aj bez transformácie. Používanie jemnej mágie v civilnom stave umožňuje každodenné aktivity bez neustálej zmeny podoby.
+- Návrh dostupnosti: civilná aj transformovaná; civilná v obmedzenom rozsahu; iba transformovaná. Napr. vnímanie emócií, diskrétne zásahy a vzdialená správa podriadených v civilnom stave; výrazná mágia a boj prednostne pri transformácii. Presný režim každej schopnosti ešte schváliť.
+
+Mechanizmus, animácie, zbraň, aktivácia, vizuál a spôsob kontaktovania cieľov nie sú definované. Motýle, zvierací spoločníci a šperky nie sú povinné. Zakladateľ nemá záujem o magické artefakty ako zdroj vlastnej moci alebo progresie. Kotva vytvorenej bytosti (ak sa potvrdí) je funkčný predmet, nie zdroj zakladateľovej moci. Pravidlá odhalenia identity budú otvorené, vrátane konfliktu s prioritou zakladateľa.
+
+## 5. Zakladateľ: Autorita, Esencia, Chaos
+
+Najnovšia korekcia inšpirácie: Butterfly + Peacock (obdobie Shadow Motha), nie Monarch so zhromažďovaním ďalších šperkov. Scarlet Witch je sekundárnou inšpiráciou osobnej mágie. Samostatné Strange portfólio nebolo zvolené.
+
+**Priorita: Autorita a Esencia.** Chaos a manipulácia s realitou sa majú prispôsobiť výkonu a uskutočniteľnosti. Netreba kopírovať konkrétne postavy, modely, hudbu, textúry, vizuály, kód ani konkrétnu implementáciu existujúceho módu; vytvárame vlastný originálny dizajn a mechaniky.
+
+### 5.1 Autorita – udeľovanie a ovplyvňovanie moci
+
+- Vnímanie emócií a motivácií, mentálny kontakt, ponúkanie nadprirodzenej schopnosti vybranému NPC; NPC je primárny cieľ.
+- Reakcia na ponuku: prijatie, odmietnutie, váhanie, vyjednávanie alebo zmena názoru podľa osobnosti, nálady, záujmov, vzťahov a situácie. Presná podoba dialógu, podmienky a hranice nátlaku sú otvorené.
+- Po udelení moci môže vzniknúť transformácia a mentálne spojenie. Zakladateľ sleduje stav, polohu, okolie a schopnosti svojich podriadených, komunikuje, zadáva ciele a môže ovplyvňovať či priamo riadiť NPC podľa pravidiel.
+- Správa odvodenej moci: udeliť, zosilniť, oslabiť, modifikovať, preniesť, pozastaviť, obnoviť a odobrať; potenciálne viac držiteľov a hromadné udeľovanie. Podmienky, sila, trvanie a presné rozhrania ešte neurčené.
+- Katalóg udeľovaných schopností bude samostatný dizajnový krok. Nie je automaticky totožný s unikátnymi prvotnými schopnosťami ostatných členov.
+- Herné ovládanie skutočných hráčskych postáv treba definovať osobitne pre SMP; NPC mechaniky neznamenajú automaticky prevzatie hráčskeho účtu či práv.
+
+### 5.2 Esencia – tvorba a riadenie bytostí
+
+Zakladateľ dokáže vytvárať nové živé bytosti: plnohodnotné humanoidné NPC, zvieratá, magické stvorenia, obrancov, bojovníkov, pracovníkov a agentov.
+
+Pracovný návrh tvorby: meno, vzhľad, osobnosť, inteligenciu, vlastnosti a schopnosti možno nastaviť. Výsledkom nemá byť len dočasný summon. Bytosť môže byť plnohodnotnou súčasťou Civilization, pracovať, podnikať, vlastniť majetok, budovať vzťahy, zastávať funkcie a mať vlastnú autonómiu. Jej neprirodzený pôvod môže byť utajený.
+
+- Existenčná kotva: potenciálne predmet spätý s existenciou bytosti. Jeho držanie umožní ovládanie; odovzdanie, ukrytie, krádež, poškodenie a zánik kotvy treba definovať individuálne.
+- Správa bytosti: sledovanie, komunikácia, príkazy, autonómia alebo priame riadenie, úprava podporovaných vlastností a ukončenie existencie.
+- Kombinácia Autority a Esencie: vytvorený agent či NPC môže dostať ďalšiu schopnosť z katalógu.
+- Zánik, vlastníctvo, zamestnanie a politické postavenie musia prejsť existujúcimi integračnými udalosťami, nevytvárať duplicitné NPC alebo účty ani neplatné záznamy.
+
+### 5.3 Chaos – osobná mágia (sekundárny návrh)
+
+Telekinéza (entity, predmety, vybrané bloky/projektily), telepatia, vplyv na myseľ a spomienky NPC, ilúzie (individuálne alebo spoločné), levitácia/let, energetické útoky a bariéry, transformácia hmoty, ovplyvňovanie pravdepodobnosti a lokálne zmeny reality.
+
+Rozsiahle prepisovanie sveta nie je povinné: ak spôsobí lagy, nestabilitu, nekontrolovanú spotrebu, poškodenie uloženého sveta alebo nekonzistentné ekonomické dáta, obmedziť, nahradiť alebo prepracovať. Možné náhrady: klientské ilúzie, ohraničené zóny, explicitné podporované zmeny namiesto globálnych zásahov. Žiadny voľne vykonávaný kód ani sľub ľubovoľnej zmeny reality. Autorita a Esencia majú prednosť pred touto experimentálnou oblasťou.
+
+## 6. Inteligentnejšie NPC (Civilization + Governance)
+
+Pevná požiadavka: NPC sú primárne ciele a musia vierohodne reagovať. Potrebujeme životné ciele, osobnosť, emócie, motiváciu, pamäť významných udalostí, vzťahy, dôveru, lojalitu, politické preferencie a ekonomickú situáciu. Emócie nevznikajú iba náhodne: reagujú na skutočné udalosti (strata práce, bankrot, povýšenie, konflikt, voľby, rodina atď.).
+
+Pracovný model emócií: hnev, strach, smútok, frustrácia, závisť, ambície, spokojnosť, dôvera, lojalita, pomsta, nespravodlivosť, náklonnosť. Individuálna osobnosť určuje obvyklé reakcie, intenzitu a čas odznenia. Udalosti pochádzajú z vlastníkov simulačných dát.
+
+**Vnímanie:** prepínateľný režim, lokálne indikátory/aury, výber NPC, zobrazenie dominantnej emócie, intenzity, príčiny, túžby a motivácie; návrh vzdialeného vyhľadávania vhodných cieľov. **Ovplyvnenie:** zmeniť intenzitu alebo povahu emócie, vyhodnotiť reakciu a následky na správanie a vzťahy. Nie iba dekoratívny status efekt.
+
+Politickí NPC musia samostatne zastávať funkcie, vyhodnocovať situácie, meniť postoje, tvoriť spojenectvá a reagovať na správanie iných predstaviteľov. Magická zmena sa prejaví v existujúcej politickej simulácii, nie v paralelnej falošnej vláde. Presné rozhodovacie faktory, rozsahy a väzby na existujúce API treba auditovať.
+
+Výkon: kombinácia osobnostných parametrov, pamäte, rozhodovacích pravidiel a udalostí; abstraktná/dávková simulácia mimo aktívnej oblasti. Nie povinný externý LLM pre každé NPC, API kľúč či každodenné platené API. Overiť existujúce Civilization C9 háčiky a Governance systémy, nerozbiť bežiacu prácu.
+
+## 7. Vlastná organizácia a sídlo
+
+Organizácia zakladateľa je samostatná od sedemčlennej Elite. Môže obsahovať prirodzené aj vytvorené NPC, hráčov, držiteľov odvodenej moci, agentov, diplomatov, podnikateľov, predstaviteľov politiky, bojovníkov a magické bytosti. Návrh podpory hierarchie, funkcií, oprávnení, úloh, lojality, spravodajstva, prehľadu členov; utajená identita a prepojenia organizácie navonok. Jej členstvo nie je automaticky členstvom Elite.
+
+Elita potrebuje vlastnú zdravú hernú základňu: budovu, tajný komplex, samostatnú sféru, magicky izolované územie alebo kombináciu. Potenciálne rokovacia sála, súkromné priestory členov, archív, správa schopností a bytostí, bezpečné úložiská. Prístup len oprávneným, bez verejného odhalenia polohy. Konkrétna podoba otvorená.
+
+## 8. Ďalší členovia – aktuálny stav
+
+| Pozícia | Pracovný názov | Stav |
+|---|---|---|
+| I | Zakladateľ (Autorita/Esencia/Chaos) | Pevný základ |
+| II | Orákulum alebo Chronarcha | Otvorené; Orákulum zaujal, čas technicky rizikový |
+| III | Dimenzionista | Koncept schválený |
+| IV | Prízrak | Koncept schválený |
+| V | Nekrarcha | Koncept schválený, očakávaná veľká moc |
+| VI | Architekt snov | Silný záujem, pridelenie miesta zatiaľ návrh |
+| VII | Vládca svorky | Silný záujem, podmienkou nové originálne moby; pridelenie miesta zatiaľ návrh |
+
+Supreme je mimo počtu. Žiadny kandidát nemá efekt, ktorý by prelomil pravidlo nadradenej autority zakladateľa. Neurčovať ďalšie portfóliá ako finálne schválené bez potvrdenia.
+
+- **Chronarcha:** pozorovanie minulosti, návrat do zaznamenaného stavu, lokálne spomalenie/zastavenie/zrýchlenie času, časová sféra. Celoserverový rollback a skutočné cestovanie časom extrémne náročné: hrozí nekonzistencia modulov, straty progresu a výkon. Neimplementovať tento model bez samostatného auditu, preferovať lokálne alebo historické reprezentácie. Pozícia otvorená.
+- **Orákulum:** vzdialené pozorovanie, informácie o minulosti, vyhľadávanie artefaktov, odhaľovanie klamu a tajomstiev, identifikácia moci, predikcia pravdepodobných budúcich udalostí (nie neomylné poznanie budúcnosti). Nesmie automaticky odhaliť zakladateľa/Supreme alebo obísť jeho prioritu. Kandidát, ktorý zakladateľa zaujal.
+- **Dimenzionista:** portály, teleportácia jednotlivcov/predmetov/bytostí, vlastné dimenzie, priestorová izolácia, regulácia prístupu, permanentné siete portálov. Ekonomický potenciál dopravy a logistiky.
+- **Prízrak:** zmena vzhľadu/identity, neviditeľnosť, duplikáty, ilúzie, napodobňovanie NPC, astrálna projekcia, prenos vedomia, utajenie prítomnosti. Špionáž/politika/diplomacia.
+- **Nekrarcha:** duše a smrť, komunikácia s mŕtvymi, oživovanie, nemŕtvi, prenos duší, uchovávanie duší, životná sila, prípadná vlastná sféra. Rozdiel od Esencie: pracuje najmä s už existujúcim životom a smrťou, nie tvorbou novej osoby z ničoho.
+- **Architekt snov:** vstupovanie do snov, snové priestory, spomienky a túžby, získavanie informácií z podvedomia NPC, vplývanie na predstavy, väznenie vedomia, tajné stretnutia. Samostatné snové prostredie môže byť technicky jednoduchšie než prepisovanie reálneho sveta.
+- **Vládca svorky:** vplyv na existujúce zvieratá a nehumanoidné bytosti, lojalita, ovládanie a zmyslové spojenie, zvieracie formy, výcvik/evolúcia, sieť služobníkov. Podmienka: pridávať nové originálne moby, napr. lietajúce dopravné stvorenia, pozemné obry, vodné bytosti, magické predátory, prieskumné tvory, ochrancov a vzácne prastaré stvorenia. Vzácnosť, výcvik a chov môžu tvoriť progres. Nevytvárať druhý systém Esencie.
+
+### 8.1 Odložené alternatívy (zásobník nápadov, nie povinný obsah)
+
+Pôvodný Elementarista a Nexus v navrhnutej podobe zakladateľa nezaujali. Ďalšie zvažované portfóliá: Zákonodarca (prísahy, zmluvy, pečate, územné pravidlá), Relikviár (zber a využívanie artefaktov – zakladateľ sám o ne nemá záujem), Evolucionista (premeny existujúcich bytostí), Alchymista výmeny (prenos vlastností výmenou), Vládca prepojení (zmyslové/mentálne spojenia a zdieľanie), Pohlcovač (absorpcia energie a mágie), Suverén rezonancie (zvuk a vibrácie). Nepridávať automaticky.
+
+## 9. Zdroje moci a katalóg inšpirácií
+
+Pracovný model troch zdrojov: prvotná moc (osobná), naučená mágia (štúdium a tréning, požadované), odvodená moc (udelená inou bytosťou alebo prípadne z artefaktu). Zakladateľova moc automatická od začiatku, Supreme ju môže odobrať; jej presný pôvod a pôvod moci ďalších členov otvorený. Pozvanie člena, ktorý už má moc, vs udelenie unikátneho portfólia pri prijatí: **nerozhodnuté**.
+
+Z Miraculous boli vybrané ako inšpirácie: udeľovanie moci, tvorba bytostí, cestovanie časom, elementárne formy, portály, získavanie vybraných schopností, realita, oslobodzovanie, zvieracie formy, transformácia a kombinovanie (individuálne), krádež/prenos/odobratie a blokovanie moci, rozvoj, tajné identity, mentálne spojenie, hierarchia, emócie a vzdialená kontrola. Zakladateľ navyše skôr vyzdvihol ilúzie, Second Chance a narúšanie schopností; Lucky Charm nepovažuje za zaujímavý. Z toho nevyplýva povinnosť všetko implementovať ani dať zakladateľovi všetky portfóliá.
+
+Z Marvelu: pravdepodobnosť, astrálna projekcia, dimenzie, myseľ, počasie, magické duplikáty a motívy Lokiho, Hely, Thanosa, Vision, súbory artefaktov (všeobecná inšpirácia, nie osobný progres zakladateľa), povinná naučená mágia, prastarý rád ochrancov podobný princípom Eternals, tajná elita a prenos vedomia. Avatar, grécka mytológia, Harry Potter a DC neboli pre ďalší brainstorming vybrané. Ďalšie inšpirácie len ako zásobník originálnych mechaník (napr. snové priestory, magické zmluvy a pečate).
+ 
+## 10. Integrácia a technické hranice
+
+Economy naďalej vlastní účty, zostatky, majetok, podniky, obchod a účtovanie. Civilization vlastní populáciu, život NPC, domácnosti, pracoviská, produkciu a stavby. Governance vlastní štáty, pravidlá, inštitúcie, politické funkcie a zmeny. Elite/Magic spravuje nadprirodzený stav, pôvod, účinky a oprávnenia. World dodáva budúce dimenzie a fyzický obsah, Religion zatiaľ otvorený. Žiadny nový paralelný zdroj pravdy, duplicitné účty alebo NPC. Overiť existujúce API (najmä Civilization C9 a spoločné časové pravidlá Economy).
+
+Rešpektovať aktuálny projekt: Minecraft 26.1.2, NeoForge, Java 25; verziu nemeníme. Autoritatívny server, bezpečná perzistencia, žiadne vynútené chunky, výkon na MacBook Air M4 testovať. UI použiť spoločný rámec REALMS a hlavné menu/Guide/Hub (podľa existujúcich pravidiel). Reálne testovanie pred sľubmi. Dátové záznamy a magické udalosti musia byť konzistentné aj po save/reload a pri zmene dimenzie. Transformovaná civilná identita nesmie pretekať cez kompatibilné verejné rozhrania ani rušiť administrátorské záznamy.
+
+## 11. Otvorené rozhodnutia a ďalší postup
+
+1. Povaha Supreme, ciele, vyhodnotenie, spôsob sankcie a obnovy moci; bez odmien za odomykanie osobných schopností.
+2. Pôvod moci ostatných členov a tvrdé podmienky členstva.
+3. Potvrdiť finálnych šesť kandidátov, nahradenie časovej domény.
+4. Mechanizmus transformácie, vizuál, médiá prenosu (motýle nie sú schválené).
+5. Detailná dostupnosť schopností v civilnom a transformovanom stave; pravidlá odhalenia.
+6. Emócie, osobnosť, pamäť a reakcie NPC vrátane politického rozhodovania: navrhnúť podľa skutočnej architektúry.
+7. Katalóg udeľovaných schopností, rozsahy, parametre, počet podriadených, prípadné limity a náklady; zakladateľova autorita je nadradená všetkým členom.
+8. Tvorba bytostí, autonómia a kotvy, detail organizácie.
+9. Sídlo alebo samostatná sféra, nový obsah/moby.
+10. Rozsah Chaosu, technický audit, bezpečný výkon a náhradné mechaniky.
+11. Vzťah Elite, Supreme a Magic k budúcemu Religion a World; nerobiť náboženské rozhodnutia za zakladateľa.
+
+**Pre Claude Code:** prečítaj tento dokument ako koncepčný podklad, najnovšie pevné rozhodnutia sú nadradené starším pracovným návrhom. Vyhodnoť realizovateľnosť v existujúcom REALMS. Nevymýšľaj schválenie neuzavretých mechaník, neimplementuj celý modul naraz a nezasahuj do súbežnej práce Economy, Civilization ani Governance. Ďalšie kroky schvaľuje zakladateľ. Tento zápis neznamená, že je Elite už naprogramovaná alebo otestovaná.
