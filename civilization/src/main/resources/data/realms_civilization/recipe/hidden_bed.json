@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:black_wool",
+    "S": "minecraft:stick",
+    "F": "minecraft:fern",
+    "P": "#minecraft:planks",
+    "D": "minecraft:dirt"
+  },
+  "pattern": [
+    "WWW",
+    "SFS",
+    "PDP"
+  ],
+  "result": {
+    "id": "realms_civilization:hidden_bed"
+  }
+}

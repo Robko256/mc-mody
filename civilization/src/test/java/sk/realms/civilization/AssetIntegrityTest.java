@@ -120,6 +120,45 @@ class AssetIntegrityTest {
         for (String k : keys) assertTrue(lang.has(k), "Chýba text " + k);
     }
 
+    /** Podsvetie: každá stránka, možnosť, blok aj predmet má text a obrázok; čo je v kóde ako skladaný kľúč, sa overí tu. */
+    @Test
+    void ringIsComplete() throws IOException {
+        JsonObject lang = json(ASSETS.resolve("lang/sk_sk.json"));
+        List<String> keys = new java.util.ArrayList<>();
+        Matcher m = Pattern.compile("(?:text|tr|number|meter)\\((?:g, )?(?:\\d+, )?\"([a-z_.0-9]+)\"").matcher(Files.readString(ROOT.resolve("src/main/java/sk/realms/civilization/client/RingPages.java")));
+        while (m.find()) if (!m.group(1).endsWith(".")) keys.add("realms_civilization." + m.group(1));
+        m = Pattern.compile("\"(ring\\.[a-z_]+)\"").matcher(Files.readString(ROOT.resolve("src/main/java/sk/realms/civilization/world/RingService.java")));
+        while (m.find()) keys.add("realms_civilization." + m.group(1));
+        for (var v : sk.realms.civilization.core.Substance.values()) {
+            keys.addAll(List.of(v.translationKey(), v.translationKey() + ".about"));
+            for (String part : List.of("lab.meter.", "lab.control.", "lab.tip.")) keys.add("realms_civilization." + part + v.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        for (var v : sk.realms.civilization.core.Substance.Grade.values()) keys.add(v.translationKey());
+        for (var v : sk.realms.civilization.core.Lab.Stage.values()) keys.add(v.translationKey());
+        for (var v : sk.realms.civilization.core.Lab.Mishap.values()) if (v != sk.realms.civilization.core.Lab.Mishap.NONE) keys.add("realms_civilization.lab.mishap." + v.name().toLowerCase(java.util.Locale.ROOT));
+        for (var v : sk.realms.civilization.core.Ring.Rival.values()) keys.addAll(List.of(v.translationKey(), v.translationKey() + ".about"));
+        for (var v : sk.realms.civilization.core.Ring.WarStage.values()) keys.add(v.translationKey());
+        for (var v : sk.realms.civilization.core.Ring.Answer.values()) keys.addAll(List.of(v.translationKey(), v.translationKey() + ".about", "realms_civilization.raid.done." + v.name().toLowerCase(java.util.Locale.ROOT)));
+        for (var v : sk.realms.civilization.core.Admin.Law.values()) for (String group : List.of("", "alcohol.", "substances.")) keys.add("realms_civilization.law." + group + v.name().toLowerCase(java.util.Locale.ROOT) + ".note");
+        for (var v : sk.realms.civilization.core.Mood.Reason.values()) keys.add(v.translationKey());
+        for (var v : sk.realms.civilization.core.Budget.Flow.values()) keys.add(v.translationKey());
+        for (int i = 0; i < 4; i++) for (String part : List.of("district.", "lab.signs.", "ring.legend.", "rehab.stage.")) keys.add("realms_civilization." + part + i);
+        for (int i = 1; i <= 3; i++) keys.add("realms_civilization.rehab.day." + i);
+        for (int i = 0; i < 3; i++) keys.addAll(List.of("realms_civilization.debtor." + i, "realms_civilization.debtor." + i + ".about"));
+        for (String t : List.of("lab", "streets", "rivals", "holdings", "debtors", "rehab", "raid")) keys.add("realms_civilization.tab." + t);
+        for (String h : List.of("palace", "brewery", "herbary", "lab", "dealers", "smugglers", "protection", "state.open", "state.closed", "state.empty")) keys.add("realms_civilization.holding." + h);
+        for (String t : List.of("herbs", "substances", "dealers", "protection", "smuggling", "bribe", "vent", "book", "black", "extortion", "peace", "rehab", "house_tab")) keys.add("realms_civilization.tx." + t);
+        for (String b : List.of("herb_counter", "drying_rack", "spark_mill", "copper_kettle", "seal_table", "vent_shaft", "hidden_bed", "night_hive", "spark_fungus")) {
+            keys.add("block.realms_civilization." + b);
+            assertTrue(Files.isRegularFile(ASSETS.resolve("blockstates/" + b + ".json")) && Files.isRegularFile(ASSETS.resolve("items/" + b + ".json")), b);
+        }
+        for (String i : List.of("mist_leaf", "spark_cap", "night_honey", "mist", "spark", "black_honey")) {
+            keys.add("item.realms_civilization." + i);
+            assertTrue(Files.isRegularFile(ASSETS.resolve("items/" + i + ".json")) && Files.isRegularFile(ASSETS.resolve("textures/item/" + i + ".png")), i);
+        }
+        for (String k : keys) assertTrue(lang.has(k), "Chýba text " + k);
+    }
+
     /** Prvky modelov musia byť v povolenom rozsahu −16..32 (inak sa model nenačíta). */
     @Test
     void modelElementsWithinBounds() throws IOException {

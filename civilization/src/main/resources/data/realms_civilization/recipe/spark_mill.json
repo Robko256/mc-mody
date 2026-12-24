@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:stick",
+    "T": "minecraft:smooth_stone",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " IS",
+    "TTT",
+    "PIP"
+  ],
+  "result": {
+    "id": "realms_civilization:spark_mill"
+  }
+}

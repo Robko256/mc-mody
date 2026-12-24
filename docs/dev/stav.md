@@ -1,7 +1,13 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-24 – Civilization podsvetie P3: látky, návyk, gangy a zákon (vetva `claude/project-thread-xzdv5o`)
+**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/24](../civilization/24-podsvetie-p3-latky-a-zakon.md).
+**Zmeny:** bylinkáreň s dielňou v pivnici (149. plán), tri vymyslené látky, návyk obyvateľov aj hráča, odvykačka 3 dni, štvrte a tri gangy, razia s minútou na rozhodnutie, čierna kasa a pranie, dlžníci paláca, tri zákony v radnici.
+**Testy:** JUnit, GameTesty Civilization 136 (10 nových `civ_ring_*`), Economy 62, Governance 83, 16 snímok. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
+**Ďalší krok:** C8 viac sídiel, C9 háčiky (docs/civilization/13).
+
 ## 2026-12-24 – Civilization podsvetie P2: kamenný palác, tajomstvá a tanec (vetva `claude/project-thread-xzdv5o`)
-**Stav:** hotové, zlučuje sa po zelenom CI. Popis, predpoklady a merania: [docs/civilization/23](../civilization/23-podsvetie-p2-kamenny-palac.md).
+**Stav:** hotové, v main (PR 47). Popis, predpoklady a merania: [docs/civilization/23](../civilization/23-podsvetie-p2-kamenny-palac.md).
 **Zmeny:** Kamenný palác (148. plán), večer v sále, ľudia domu a dlžné zmluvy, tajomstvá a vydieranie, schôdzky v pivnici, zákon v radnici, typ firmy Nevestinec, vzhľad `Skin.VELVET`, tance cez GeckoLib 5.5.3 (pribalený).
 **Testy:** JUnit, GameTesty Civilization 126 (7 nových `civ_den_*`), Economy 62, Governance 83, 15 snímok a 3 videá. Neoverené: výkon na Macu, viac hráčov, ručné hranie, vyváženie.
 **Ďalší krok:** podsvetie P3 (látky, návyk a odvykačka, razie, gangy; docs/civilization/14), potom C8 viac sídiel.

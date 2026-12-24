@@ -44,7 +44,7 @@ import sk.realms.civilization.core.Material;
 public final class Blueprint {
     public enum Kind {
         HOUSE, LARGE_HOUSE, BUILDER(Job.KEEPER, 2), WAREHOUSE(Job.COURIER, 4), TOWN_HALL, FORESTER(Job.FORESTER, 4), FARM(Job.FARMER, 6), KITCHEN(Job.COOK, 3), TAVERN(Job.INNKEEPER, 2), BREWERY(Job.BREWER, 3), SCHOOL(Job.TEACHER, 2), INFIRMARY(Job.HEALER, 2), CEMETERY,
-        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF);
+        SAWMILL(Job.CARPENTER, 3), SMITHY(Job.SMITH, 3), MASONRY(Job.MASON, 3), BAKERY(Job.BAKER, 2), MINE(Job.MINER, 6), MARKET(Job.TRADER, 3), TREASURY, GUARDHOUSE(Job.GUARD, 4), PALACE(Job.HOST, sk.realms.civilization.core.House.STAFF), HERBARY(Job.HERBALIST, 6);
 
         private final Job job;
         private final int seats;
@@ -75,7 +75,7 @@ public final class Blueprint {
         /** Žiaci na jedného učiteľa, pacienti na jedného liečiteľa. */
         public int care() { return this == SCHOOL ? 14 : this == INFIRMARY ? 6 : 0; }
         /** Jediný vzhľad pre všetky zamerania. */
-        public boolean shared() { return this == PALACE; }
+        public boolean shared() { return this == PALACE || this == HERBARY; }
         public boolean home() { return this == HOUSE || this == LARGE_HOUSE; }
     }
 
@@ -216,7 +216,7 @@ public final class Blueprint {
     /** Pracovný stôl budovy (píla, sýpka, sporák, výčap…), alebo {@code null}. */
     public @Nullable BlockPos desk(BlockPos origin, Direction facing) {
         if (own()) return ownDesk == null ? null : origin.offset(ownDesk);
-        for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock && (kind != Kind.PALACE || p.state().is(sk.realms.civilization.content.CivContent.GUEST_BOOK.get()))) return origin.offset(p.at());
+        for (Part p : layout(facing)) if (p.state().getBlock() instanceof sk.realms.civilization.content.DeskBlock && (kind != Kind.PALACE || p.state().is(sk.realms.civilization.content.CivContent.GUEST_BOOK.get())) && (kind != Kind.HERBARY || p.state().is(sk.realms.civilization.content.CivContent.HERB_COUNTER.get()))) return origin.offset(p.at());
         return null;
     }
 

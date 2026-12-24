@@ -257,6 +257,12 @@ final class TownGameTests {
         long day = CivilizationService.day(level.getServer()) + 1;
         for (int i = 0; i < 80; i++) CivilizationService.runDay(level, s, day + i);
         h.assertTrue(home.condition < Site.FULL / 2 && home.condition > 0, "Dom za 80 dní nezostarol: " + home.condition);
+        // Osemdesiat dní mení ľudí náhodne; opravu skúšame so zdravými dospelými.
+        for (Citizen p : state(h).citizensOf(s)) {
+            p.years = 30;
+            p.sick = 0;
+            p.health = 90;
+        }
         // Diera po výbuchu.
         List<BlockPos> hole = new ArrayList<>();
         BoundingBox b = home.box();

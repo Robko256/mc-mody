@@ -801,6 +801,43 @@ def palace():
     for x in (-6, 6): put(x, 0, 11, "realms_civilization:red_lantern[facing=south,open=true]")
 
 
+@stavba
+def herbary():
+    """Bylinkáreň: predajňa bylín s pultom a sušenými zväzkami, vzadu za falošnou stenou schody do pivnice, kde je dielňa."""
+    interier.LOWEST = -5
+    fs, ys, T = telo(-8, -6, 8, 6, (5,), WQ, checker("polished_andesite", "mossy_stone_bricks"), (("s", 110, 162),))
+    f = fs["s"][0]
+    arch(f.at(7, 0, 0), 3, 4, TEX, "door")
+    for i in (2, 11): arch(f.at(i, 1, 0), 4, 3, TEX, "glass", warm=True)
+    okna(fs["e"][0], 13, 2, 2, 3, (2, 5), "flat"); okna(fs["n"][0], 17, 2, 2, 3, (2,), "flat")
+    for i in (0, 16): pilaster(f.at(i, 0, 1), 5, w=8, d=3)
+    sign(f.at(4, 4, 0), 144, "BYLINKÁREŇ", 1, 8, z=18)
+    manzarda(-8, -6, 8, 6, T, [("s", 3), ("s", 12), ("n", 3), ("n", 12)], low=True); lucerna(0, 0, T + 5, .9); both(lambda: chimney(7, -4, T, T + 6))
+    # pivnica
+    fill(-8, -6, -6, 8, -2, 6, "stone_bricks"); fill(-7, -5, -5, 7, -2, 5, AIR); fill(-7, -6, -5, 7, -6, 5, checker("polished_deepslate", "polished_andesite"))
+    fill(2, -5, -5, 2, -2, 5, "stone_bricks"); fill(2, -5, 0, 2, -4, 0, AIR)
+    # komora so schodmi za falošnou stenou
+    partition(-5, -5, -5, 5, 1, 5, ((-5, 3),))
+    for y in (1, 2): put(-5, y, 3, "realms_civilization:false_wall[facing=west,open=true]")
+    stairs(-7, -5, -4, "s", 6)
+    R = Room(-4, -5, 7, 5, 1, 5, "Predajňa bylín"); praca(R, "herb_counter", sides="n")
+    R.put(blok("herb_counter"), 1, 1, n=1, sides="n"); R.put(lambda f: ledger_shelf(f, 2, 3, 2), 2, 3, n=2, sides="ne"); stolovanie(R, 1); interier._paint(R, ("land", "portrait"), 2)
+    R.put(lambda f: f.put(0, 0, 0, "composter"), 1, 1, n=1); R.put(lambda f: plant(f, 3), 1, 1, n=4); R.put(lambda f: plant(f, 1), 1, 1, n=2)
+    K = Room(-7, 3, -6, 5, 1, 5, "Komora")
+    A = Room(-7, -5, 1, 5, -5, 4, "Dielňa")
+    for name, n in (("drying_rack", 4), ("spark_mill", 1), ("copper_kettle", 1), ("seal_table", 1), ("vent_shaft", 1)): A.put(blok(name), 1, 1, n=n, sides="nes")
+    A.put(lambda f: (f.put(0, 0, 0, "barrel[facing=up]"), f.put(0, 1, 0, "barrel[facing=up]")), 1, 2, n=4)
+    # dlhý pracovný stôl uprostred: z oboch strán sa dá obísť
+    for x, b in ((-4, "seal_table"), (-3, "spark_mill"), (-2, "copper_kettle"), (-1, "seal_table")): put(x, -5, 0, f"realms_civilization:{b}[facing=south]")
+    B = Room(3, -5, 7, 5, -5, 4, "Skrytá záhrada")
+    for x in (4, 6):
+        for z in (-3, -1, 2): put(x, -5, z, "realms_civilization:hidden_bed[facing=south,age=3]")
+    for z in (-3, 2, 4): put(7, -5, z, "realms_civilization:night_hive[facing=west,age=3]")
+    put(3, -5, -5, "realms_civilization:spark_fungus[facing=south,age=3]"); put(5, -5, 5, "realms_civilization:spark_fungus[facing=south,age=2]"); put(3, -5, 5, "allium"); put(7, -5, 0, "azure_bluet")
+    predpolie(-8, 8, 7, 1, 4)
+    for x in (-6, 6): put(x, 0, 9, "potted_fern")
+
+
 # ---------------------------------------------------------------- výstup
 def jedna(name, out):
     """Postaví jednu budovu, skontroluje ju a uloží podklad plánu."""

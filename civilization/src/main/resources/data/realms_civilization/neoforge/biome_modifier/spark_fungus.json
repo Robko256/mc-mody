@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": "realms_civilization:spark_fungus",
+  "step": "underground_decoration"
+}

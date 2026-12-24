@@ -80,7 +80,7 @@ public final class HouseService {
         return null;
     }
 
-    private static Ledger ledger(MinecraftServer server) { return EconomyService.state(server).ledger(); }
+    static Ledger ledger(MinecraftServer server) { return EconomyService.state(server).ledger(); }
 
     /** Účet, na ktorý ide tržba: firma typu nevestinec, inak pokladnica osady. */
     public static String account(MinecraftServer server, Settlement s, Site x) {
@@ -88,16 +88,16 @@ public final class HouseService {
         return c == null || c.type() != CompanyType.BROTHEL ? Purses.treasury(s) : c.accountId();
     }
 
-    private static boolean transfer(MinecraftServer server, String from, String to, long sum, String memo) {
+    static boolean transfer(MinecraftServer server, String from, String to, long sum, String memo) {
         return sum > 0 && !from.equals(to) && ledger(server).transfer(TxType.TRANSFER, from, to, sum, "realms_civilization.tx." + memo, null, CivilizationService.day(server), server.overworld().getGameTime()).ok();
     }
 
     /** Domácnosti mesta, ktoré majú z čoho minúť; prvá je najbohatšia. */
-    private static String town(MinecraftServer server) {
+    static String town(MinecraftServer server) {
         return NpcService.city(server).groups().stream().map(g -> g.accountId()).max(Comparator.comparingLong(a -> ledger(server).balance(a))).orElse("");
     }
 
-    private static String cityTreasury(MinecraftServer server) { return FinanceService.ctx(server).cityTreasury(); }
+    static String cityTreasury(MinecraftServer server) { return FinanceService.ctx(server).cityTreasury(); }
 
     /** Prečo dom dnes neotvorí; prázdne = otvorí. */
     public static String closedWhy(MinecraftServer server, Settlement s, Site x) {
@@ -371,7 +371,7 @@ public final class HouseService {
         Purses.reconcile(bank, s, people);
         List<House.Guest> guests = new ArrayList<>();
         for (Citizen c : people) {
-            if (!House.mayEnter(c) || c.sick > 0 || c.job() == Job.HOST || c.job() == Job.GUARD || r.nextInt(100) >= 35) continue;
+            if (!House.mayEnter(c) || c.laid() || c.job() == Job.HOST || c.job() == Job.GUARD || r.nextInt(100) >= 35) continue;
             guests.add(new House.Guest(c.fullName(), Math.min(wage, c.purse() / 4), c.id()));
         }
         // Z mesta príde, koho mesto uživí: dokopy nikdy viac, než tam na účte je.
@@ -410,6 +410,13 @@ public final class HouseService {
         long own = dues.values().stream().mapToLong(Long::longValue).sum();
         if (own > 0 && Purses.collect(bank, s, to, TxType.TRANSFER, dues, "realms_civilization.tx.house")) taken += own;
         // Zatajená časť skončí u majiteľa; v knihe domu po nej ostane len rozdiel medzi výčapom a tržbou.
+        // Kto si nemá z čoho dať, pije na dlh, kým mu dom verí.
+        for (Citizen c : people) if (House.mayEnter(c) && !c.laid() && c.job() != Job.HOST && c.job() != Job.GUARD && c.purse() < wage / 2 && (c.mood < 45 || c.habit.level >= sk.realms.civilization.core.Habits.OPEN) && r.nextInt(100) < 25) {
+            for (ItemStackTemplate d : drinks()) if (s.stock().count(d) > 0 && h.credit(c.id(), Math.max(1, wage * 9 / 100), wage * 3, day)) {
+                s.stock().take(d, 1, Stock.Reason.SERVED, day);
+                break;
+            }
+        }
         long hidden = Math.min(taken, e.night().hidden());
         String owner = Ledger.playerAccountId(s.owner());
         if (hidden > 0 && ledger(server).hasAccount(owner) && transfer(server, to, owner, hidden, "house_till")) taken -= hidden;
@@ -494,6 +501,7 @@ public final class HouseService {
             MoneyService.gone(server, s, c, false);
             state.removeCitizen(who);
         });
+        collect(server, s, x, day);
         law(level, s, x, day, r);
         threaten(server, s, h, day, r);
         h.offers.removeIf(o -> o.until() < day);
@@ -542,23 +550,81 @@ public final class HouseService {
         return new House.Offer(new UUID(r.nextLong(), r.nextLong()), Names.first(r, female), Names.surname(r, female), female, 19 + r.nextInt(24), Look.random(r, female), wage * (8 + r.nextInt(18)), r.nextInt(House.STORIES), day + OFFER_DAYS);
     }
 
-    /** Kde je dom zakázaný alebo v ňom držia ľudí, stráž raz príde: zavrie ho, dá pokutu a ľudí oslobodí. */
+    /** Kde je dom zakázaný alebo v ňom držia ľudí, stráž raz príde. Pri majiteľovi zabúcha a počká na odpoveď. */
     private static void law(ServerLevel level, Settlement s, Site x, long day, Random r) {
         House h = x.workplace().house();
         if (h.open && s.admin().houses == Admin.Law.BANNED) h.heat = Math.min(100, h.heat + 6);
-        if (h.heat < LIMIT || h.shut >= day || h.forced() == 0 && h.till == 0 && s.admin().houses != Admin.Law.BANNED || r.nextInt(100) >= 40) return;
+        if (h.open && s.admin().alcohol == Admin.Law.BANNED) h.heat = Math.min(100, h.heat + 4);
+        if (h.heat < LIMIT || h.shut >= day || h.forced() == 0 && h.till == 0 && s.admin().houses != Admin.Law.BANNED && s.admin().alcohol != Admin.Law.BANNED || r.nextInt(100) >= 40) return;
+        RingService.knock(level, s, x, day);
+    }
+
+    /** Stráž vošla: {@code fine} % pokuty, zatvorenie na {@code shut} dní a voľnosť pre každého, koho tu drží dlh. */
+    static long searched(ServerLevel level, Settlement s, Site x, long day, int fine, int shut) {
+        House h = x.workplace().house();
         MinecraftServer server = level.getServer();
-        long fine = Math.min(ledger(server).balance(account(server, s, x)), h.nights.stream().limit(3).mapToLong(House.Night::takings).sum() + h.till / 2);
-        transfer(server, account(server, s, x), cityTreasury(server), fine, "house_fine");
-        if (account(server, s, x).equals(Purses.treasury(s))) s.budget().book(day, Budget.Flow.HOUSE_COSTS, fine);
+        String from = account(server, s, x);
+        long sum = Math.min(ledger(server).balance(from), (h.nights.stream().limit(3).mapToLong(House.Night::takings).sum() + h.till / 2) * fine / 100);
+        transfer(server, from, cityTreasury(server), sum, "house_fine");
+        if (from.equals(Purses.treasury(s))) s.budget().book(day, Budget.Flow.HOUSE_COSTS, sum);
         for (UUID id : List.copyOf(h.workers.keySet())) h.free(id);
         h.till = 0;
         h.heat = 30;
         h.fame = Math.max(0, h.fame - 15);
-        h.open = false;
-        h.shut = day + SHUT_DAYS;
-        lamps(level, x);
-        CivilizationService.tell(server, s, Component.translatable("realms_civilization.den.closed_by_guard", fine, SHUT_DAYS));
+        if (shut > 0) {
+            h.open = false;
+            h.shut = day + shut;
+            lamps(level, x);
+        }
+        return sum;
+    }
+
+    // ------------------------------------------------------------------ pitie na dlh
+
+    /** Dom si dlh denne strháva, najviac štvrtinu úspor; kto dlhuje a nič nemá, nič nezaplatí. */
+    private static void collect(MinecraftServer server, Settlement s, Site x, long day) {
+        CivilizationState state = CivilizationService.state(server);
+        House h = x.workplace().house();
+        h.tabs.keySet().removeIf(id -> state.citizen(id) == null || !state.citizen(id).settlement().equals(s.id()));
+        String to = account(server, s, x);
+        for (UUID id : List.copyOf(h.tabs.keySet())) {
+            House.Debt d = h.tabs.get(id);
+            Citizen c = state.citizen(id);
+            long sum = d.collect() ? Math.min(d.sum(), c.purse() / 4) : 0;
+            if (sum <= 0 || !Purses.collect(MoneyService.bank(server), s, to, TxType.TRANSFER, Map.of(c, sum), "realms_civilization.tx.house_tab")) continue;
+            if (to.equals(Purses.treasury(s))) s.budget().book(day, Budget.Flow.HOUSE, sum);
+            c.mood = Math.max(0, c.mood - 5);
+            if (d.sum() <= sum) h.tabs.remove(id);
+            else h.tabs.put(id, new House.Debt(d.sum() - sum, d.since(), true));
+        }
+    }
+
+    /** Dlžník: 0 odpustiť, 1 začať alebo prestať vymáhať, 2 nech si dlh odrobí v dome za mzdu. */
+    public static String debtor(MinecraftServer server, Settlement s, UUID who, int what) {
+        CivilizationState state = CivilizationService.state(server);
+        Site x = palace(state, s);
+        House h = x == null ? null : x.workplace().house();
+        House.Debt d = h == null ? null : h.tabs.get(who);
+        Citizen c = state.citizen(who);
+        if (d == null || c == null) return "realms_civilization.den.gone";
+        switch (what) {
+            case 0 -> {
+                h.tabs.remove(who);
+                c.mood = Math.min(100, c.mood + 10);
+                h.fame = Math.min(100, h.fame + 1);
+            }
+            case 1 -> h.tabs.put(who, new House.Debt(d.sum(), d.since(), !d.collect()));
+            case 2 -> {
+                String problem = post(server, s, who, House.Post.BARTENDER.ordinal());
+                if (!problem.isEmpty()) return problem;
+                // Dostáva mzdu a polovicou z nej spláca, presne to, čo dlhuje.
+                h.workers.get(who).bond = new House.Bond(d.sum(), 0, CivilizationService.day(server), House.Terms.WAGE);
+                h.tabs.remove(who);
+            }
+            default -> { return "realms_civilization.den.gone"; }
+        }
+        CivilizationService.dirty(server);
+        return "";
     }
 
     // ------------------------------------------------------------------ listy majiteľovi
@@ -574,7 +640,7 @@ public final class HouseService {
         letter(server, s, known.get(r.nextInt(known.size())), MoneyService.cityWage(server) * (3 + r.nextInt(8)), "");
     }
 
-    private static void letter(MinecraftServer server, Settlement s, Secret.Kind about, long demand, String from) {
+    static void letter(MinecraftServer server, Settlement s, Secret.Kind about, long demand, String from) {
         s.admin().letter = new House.Letter(UUID.randomUUID(), about, demand, CivilizationService.day(server) + LETTER_DAYS, false, from);
         CivilizationService.tell(server, s, Component.translatable("realms_civilization.den.letter", demand));
     }

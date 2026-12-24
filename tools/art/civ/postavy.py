@@ -398,7 +398,7 @@ def jobs():
     for x in range(1, 7):
         l.px("jacket", "front", x, 7, (196, 150, 70), 6)
     l.save("job_brewer")
-    for name, robe, trim, cap in (("teacher", (52, 58, 88), (206, 172, 88), (40, 44, 70)), ("healer", (228, 230, 224), (70, 138, 122), (238, 238, 232))):
+    for name, robe, trim, cap in (("teacher", (52, 58, 88), (206, 172, 88), (40, 44, 70)), ("healer", (228, 230, 224), (70, 138, 122), (238, 238, 232)), ("herbalist", (92, 116, 70), (206, 190, 130), (70, 92, 56))):
         l = Layer(name)
         l.cube("jacket", robe, 5)
         folds(l, "jacket", 2, 12, 12)

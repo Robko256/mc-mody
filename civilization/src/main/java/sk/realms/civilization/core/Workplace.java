@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 public final class Workplace {
     /** Prečo sa pracuje alebo stojí. Neukladá sa, počíta sa každú sekundu. */
     public enum Status {
-        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, WAITING, PATROL, REPAIRING, UPKEPT, NO_ORE, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, OPEN_HOUSE, SHUT_HOUSE, SERVING, NO_DRINKS, NO_ACCOUNT, NO_DEALS, TRADING;
+        WORKING, GROWING, FERMENTING, ENOUGH, REST, TEACHING, HEALING, WAITING, PATROL, REPAIRING, UPKEPT, NO_ORE, NO_PUPILS, NO_PATIENTS, NO_STAFF, NO_ZONE, NO_SOIL, NO_INPUT, NO_FUEL, NO_FEEDER, NO_ANIMALS, NO_FEED, NO_STORE, STORE_FULL, OPEN_HOUSE, SHUT_HOUSE, SERVING, SHUT_LAB, MISHAP, NO_DRINKS, NO_ACCOUNT, NO_DEALS, TRADING;
 
         public String translationKey() { return "realms_civilization.work." + name().toLowerCase(Locale.ROOT); }
         public boolean trouble() { return ordinal() >= NO_STAFF.ordinal() && this != OPEN_HOUSE && this != SHUT_HOUSE && this != SERVING && this != TRADING; }
@@ -36,8 +36,9 @@ public final class Workplace {
             Codec.INT.optionalFieldOf("fuel", 0).forGetter(w -> w.fuel),
             Craft.CODEC.optionalFieldOf("craft").forGetter(w -> java.util.Optional.of(new Craft(w.priority, java.util.Map.copyOf(w.goals), w.level, w.digging, java.util.Map.copyOf(w.mined), List.copyOf(w.outbox), List.copyOf(w.shipments)))),
             Codec.STRING.optionalFieldOf("company", "").forGetter(w -> w.company),
-            House.CODEC.optionalFieldOf("house").forGetter(w -> java.util.Optional.ofNullable(w.house))
-    ).apply(i, (wanted, zones, drink, batches, points, today, yesterday, fuel, craft, company, house) -> {
+            House.CODEC.optionalFieldOf("house").forGetter(w -> java.util.Optional.ofNullable(w.house)),
+            Lab.CODEC.optionalFieldOf("lab").forGetter(w -> java.util.Optional.ofNullable(w.lab))
+    ).apply(i, (wanted, zones, drink, batches, points, today, yesterday, fuel, craft, company, house, lab) -> {
         Workplace w = new Workplace();
         w.wanted = wanted;
         w.zones.addAll(zones);
@@ -49,6 +50,7 @@ public final class Workplace {
         w.fuel = fuel;
         w.company = company;
         w.house = house.orElse(null);
+        w.lab = lab.orElse(null);
         craft.ifPresent(c -> {
             w.priority = c.priority;
             w.goals.putAll(c.goals);
@@ -109,6 +111,10 @@ public final class Workplace {
     /** Len kamenný palác: ľudia, večery a tajomstvá domu. */
     public House house;
 
+    /** Len bylinkáreň: dielňa v jej pivnici. */
+    public Lab lab;
+
+    public Lab lab() { return lab == null ? lab = new Lab() : lab; }
     public House house() { return house == null ? house = new House() : house; }
     public final List<Zone> zones = new ArrayList<>();
     /** Čo pivovar varí. */

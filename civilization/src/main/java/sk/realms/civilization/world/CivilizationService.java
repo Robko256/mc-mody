@@ -459,12 +459,12 @@ public final class CivilizationService {
         House.Spot den = HouseService.spot(state, s, c.id());
         if (den != null) return den.at();
         if (c.role() == Role.GUEST) return guestPlace(state, s, c);
-        if (c.job() == Job.GUARD && c.sick == 0 && c.work() != null && state.site(c.work()) != null) {
+        if (c.job() == Job.GUARD && !c.laid() && c.work() != null && state.site(c.work()) != null) {
             Site post = state.site(c.work());
             return TownService.onDuty(post, c, clock >= WorkService.NIGHT) ? TownService.patrol(s, post, c, clock) : c.bed();
         }
         if (night) return c.bed();
-        if (c.sick > 0) return c.bed();
+        if (c.laid()) return c.bed();
         Settlement.Gathering g = s.gatherings.peekFirst();
         if (g != null && g.people.contains(c.id())) return g.at;
         if (c.child()) {
@@ -553,6 +553,7 @@ public final class CivilizationService {
             if (newDay) runDay(level, s, day);
             WorkService.second(level, s);
             FamilyService.second(level, s);
+            RingService.second(level, s);
             ensureBodies(level, s);
             if (s.shownVersion != s.stock().version() && server.getTickCount() % 100 == 0) {
                 s.shownVersion = s.stock().version();
@@ -576,6 +577,7 @@ public final class CivilizationService {
         eat(s, citizens, per, day);
         MoneyService.day(level, s, day);
         HouseService.day(level, s, day);
+        RingService.day(level, s, day);
         citizens = state.citizensOf(s);
         WorkService.newDay(state, s, day);
         leave(level, s, citizens);

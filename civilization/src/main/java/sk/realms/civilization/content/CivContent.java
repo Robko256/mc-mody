@@ -73,7 +73,7 @@ public final class CivContent {
     public static final DeferredBlock<GrapeVineBlock> GRAPE_VINE = BLOCKS.registerBlock("grape_vine", GrapeVineBlock::new,
             p -> p.mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
     // C4: škola, ošetrovňa, cintorín
-    public static final DeferredBlock<DeskBlock> TEACHER_DESK = desk("teacher_desk", Place.WORK, 16), MEDICINE_CABINET = desk("medicine_cabinet", Place.WORK, 16);
+    public static final DeferredBlock<DeskBlock> TEACHER_DESK = desk("teacher_desk", Place.WORK, 16), MEDICINE_CABINET = desk("medicine_cabinet", Place.REHAB, 16);
     // C5: remeslá a baňa
     public static final DeferredBlock<DeskBlock> SAW_BENCH = desk("saw_bench", Place.WORK, 12), ORE_BOARD = desk("ore_board", Place.WORK, 16);
     public static final DeferredBlock<DeskBlock> FORGE = stoneDesk("forge", 12), MASON_BENCH = stoneDesk("mason_bench", 0), BREAD_OVEN = stoneDesk("bread_oven", 10);
@@ -90,6 +90,14 @@ public final class CivContent {
     public static final DeferredBlock<DenBlock> FALSE_WALL = BLOCKS.registerBlock("false_wall", p -> new DenBlock(p, DenBlock.Use.WALL),
             p -> p.mapColor(MapColor.STONE).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion());
     public static final DeferredBlock<PropBlock> STAGE = BLOCKS.registerBlock("stage", p -> new PropBlock(p, 8, 0), p -> wooden(p).lightLevel(st -> 9));
+    // Podsvetie P3: bylinkáreň a dielňa v jej pivnici
+    public static final DeferredBlock<DeskBlock> HERB_COUNTER = desk("herb_counter", Place.LAB, 16);
+    public static final DeferredBlock<LabBlock> DRYING_RACK = lab("drying_rack", LabBlock.Use.RACK, 16), SPARK_MILL = lab("spark_mill", LabBlock.Use.MILL, 15), COPPER_KETTLE = lab("copper_kettle", LabBlock.Use.KETTLE, 14),
+            SEAL_TABLE = lab("seal_table", LabBlock.Use.TABLE, 13), VENT_SHAFT = lab("vent_shaft", LabBlock.Use.VENT, 16);
+    public static final DeferredBlock<GrowBlock> HIDDEN_BED = BLOCKS.registerBlock("hidden_bed", p -> new GrowBlock(p, LabBlock.Use.BED, 13), p -> wooden(p).randomTicks()),
+            NIGHT_HIVE = BLOCKS.registerBlock("night_hive", p -> new GrowBlock(p, LabBlock.Use.HIVE, 15), p -> wooden(p).randomTicks()),
+            SPARK_FUNGUS = BLOCKS.registerBlock("spark_fungus", p -> new GrowBlock(p, LabBlock.Use.FUNGUS, 9),
+                    p -> p.mapColor(MapColor.COLOR_ORANGE).noCollision().randomTicks().instabreak().lightLevel(st -> 4 + 2 * st.getValue(GrowBlock.AGE)).sound(SoundType.FUNGUS).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
     public static final DeferredBlock<DeskBlock> MEMORIAL_STONE = BLOCKS.registerBlock("memorial_stone", p -> new DeskBlock(p, Place.MEMORIAL, 16),
             p -> p.mapColor(MapColor.QUARTZ).strength(2.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 10));
     public static final DeferredBlock<PropBlock> HEADSTONE = BLOCKS.registerBlock("headstone", p -> new PropBlock(p, 13),
@@ -109,15 +117,30 @@ public final class CivContent {
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
-    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     /** Hrozno: jedlo, surovina na víno a zároveň sadenica viniča. */
     public static final DeferredItem<BlockItem> GRAPES = ITEMS.registerItem("grapes", p -> new BlockItem(GRAPE_VINE.get(), p),
             p -> p.useItemDescriptionPrefix().food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).build()));
     public static final DeferredItem<DrinkItem> BEER = drink("beer", 1), WINE = drink("wine", 2), BRANDY = drink("brandy", 3);
+    /** Suroviny a látky podsvetia; všetko je vymyslené. */
+    public static final DeferredItem<net.minecraft.world.item.Item> MIST_LEAF = ITEMS.registerSimpleItem("mist_leaf"), SPARK_CAP = ITEMS.registerSimpleItem("spark_cap"), NIGHT_HONEY = ITEMS.registerSimpleItem("night_honey");
+    public static final DeferredItem<SubstanceItem> MIST = substance("mist", sk.realms.civilization.core.Substance.MIST), SPARK = substance("spark", sk.realms.civilization.core.Substance.SPARK),
+            BLACK_HONEY = substance("black_honey", sk.realms.civilization.core.Substance.HONEY);
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<SubstanceItem.Pack>> PACK =
+            COMPONENTS.registerComponentType("pack", b -> b.persistent(SubstanceItem.Pack.CODEC).networkSynchronized(SubstanceItem.Pack.STREAM_CODEC));
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, RealmsCivilization.MODID);
     /** Podnapitosť hráča v percentách. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> DRUNK = ATTACHMENTS.register("drunk",
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("percent"), v -> v > 0).build());
+    /** Návyk hráča; smrťou nezmizne, liečba ho vždy vynuluje. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<sk.realms.civilization.core.Habits.Habit>> HABIT = ATTACHMENTS.register("habit",
+            () -> AttachmentType.builder(() -> new sk.realms.civilization.core.Habits.Habit()).serialize(sk.realms.civilization.core.Habits.Habit.CODEC.fieldOf("habit"), h -> !h.empty()).copyOnDeath().build());
+
+    private static DeferredBlock<LabBlock> lab(String name, LabBlock.Use use, double height) { return BLOCKS.registerBlock(name, p -> new LabBlock(p, use, height), p -> use == LabBlock.Use.VENT || use == LabBlock.Use.KETTLE ? iron(p) : wooden(p)); }
+
+    private static DeferredItem<SubstanceItem> substance(String name, sk.realms.civilization.core.Substance what) {
+        return ITEMS.registerItem(name, p -> new SubstanceItem(p, what), p -> p.stacksTo(16).component(DataComponents.CONSUMABLE, Consumables.DEFAULT_FOOD));
+    }
 
     private static DeferredBlock<DeskBlock> desk(String name, Place place, double height) {
         return BLOCKS.registerBlock(name, p -> new DeskBlock(p, place, height), p -> wooden(p));
@@ -158,6 +181,12 @@ public final class CivContent {
                         output.accept(BEER.get());
                         output.accept(WINE.get());
                         output.accept(BRANDY.get());
+                        output.accept(MIST_LEAF.get());
+                        output.accept(SPARK_CAP.get());
+                        output.accept(NIGHT_HONEY.get());
+                        output.accept(MIST.get());
+                        output.accept(SPARK.get());
+                        output.accept(BLACK_HONEY.get());
                         output.accept(CHRONICLE.get());
                     })
                     .build());

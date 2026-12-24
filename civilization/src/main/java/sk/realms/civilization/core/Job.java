@@ -23,7 +23,8 @@ public enum Job {
     GUARD,
     KEEPER,
     /** Správca úradu: určuje ho len hráč a pracovisko nemá. */ STEWARD,
-    /** Človek kamenného paláca; čo v ňom robí, určuje {@link House.Post}. */ HOST;
+    /** Človek kamenného paláca; čo v ňom robí, určuje {@link House.Post}. */ HOST,
+    HERBALIST;
 
     public String key() { return name().toLowerCase(Locale.ROOT); }
 

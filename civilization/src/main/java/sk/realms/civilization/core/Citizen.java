@@ -34,10 +34,12 @@ public final class Citizen {
             Codec.BOOL.optionalFieldOf("hungry", false).forGetter(c -> c.hungry),
             Codec.STRING.xmap(Job::of, Job::name).optionalFieldOf("job", Job.NONE).forGetter(c -> c.job),
             Labor.CODEC.optionalFieldOf("labor").forGetter(c -> Optional.of(new Labor(Optional.ofNullable(c.work), c.chosen, c.hungryDays, c.cheer, Map.copyOf(c.skills), c.tool))),
-            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse)))
-    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin) -> {
+            Kin.CODEC.optionalFieldOf("kin").forGetter(c -> Optional.of(new Kin(Optional.ofNullable(c.partner), List.copyOf(c.parents), c.lastBirth, c.mood, c.health, c.sick, c.schooling, c.grief, c.gloom, c.purse))),
+            Habits.Habit.CODEC.optionalFieldOf("habit").forGetter(c -> c.habit.empty() ? Optional.empty() : Optional.of(c.habit))
+    ).apply(i, (id, settlement, first, last, female, skin, age, joined, role, home, body, hungry, job, labor, kin, habit) -> {
         Citizen c = new Citizen(id, settlement, first, last, female, skin, age, joined, role);
         c.home = home.orElse(null);
+        habit.ifPresent(h -> c.habit = h);
         c.body = body.orElse(null);
         c.hungry = hungry;
         c.job = job;
@@ -134,6 +136,10 @@ public final class Citizen {
     public int mood = 50, health = 80;
     /** Koľko dní ešte bude chorý. */
     public int sick;
+    /** Návyk na látky a jeho liečba. */
+    public Habits.Habit habit = new Habits.Habit();
+    /** Leží: je chorý alebo na odvykačke. */
+    public boolean laid() { return sick > 0 || habit.detox > 0; }
     /** Vzdelanie zo školy v percentách. */
     public int schooling;
     /** Koľko dní ešte smúti a koľko dní po sebe je veľmi nespokojný. */
@@ -148,6 +154,8 @@ public final class Citizen {
     /** Býva v schátranom dome; pocit bezpečia: 1 = stráže a hradby, −1 = väčšia osada bez stráží. */
     public transient boolean shabby;
     public transient int safe;
+    /** Vonku je vojna gangov alebo priveľa závislých (neukladá sa). */
+    public transient boolean streets;
     /** Dnešné dôvody spokojnosti (neukladá sa). */
     public transient List<Mood> why = List.of();
     /** Vek naposledy spočítaný osadou (neukladá sa). */
@@ -156,7 +164,7 @@ public final class Citizen {
     public transient BlockPos careBed;
 
     /** Kde dnes spí alebo leží. */
-    public BlockPos bed() { return sick > 0 && careBed != null ? careBed : home; }
+    public BlockPos bed() { return laid() && careBed != null ? careBed : home; }
 
     public Citizen(UUID id, UUID settlement, String firstName, String lastName, boolean female, int skin,
                    int ageAtJoin, long joinedTick, Role role) {
@@ -216,13 +224,15 @@ public final class Citizen {
 
     /** Výkon v práci v percentách: 75 % bez praxe až 125 % majster, hladný polovica, po večeri v krčme o desatinu viac. */
     public int output() {
-        if (sick > 0) return 0;
+        if (laid()) return 0;
         int p = 75 + skill(job) / 2;
         if (cheer) p = p * 110 / 100;
         if (tool > 0 && job.tool() != null) p = p * 120 / 100;
         if (elder()) p = p * 70 / 100;
         // Spokojný človek urobí o desatinu viac, nespokojný o desatinu menej.
         p = p * (90 + mood / 5) / 100;
+        // Od 30 % návyku vynecháva, pri 100 % spraví polovicu.
+        if (habit.level >= Habits.OPEN) p = p * (100 - habit.level / 2) / 100;
         return hungry ? p / 2 : p;
     }
 
@@ -232,7 +242,7 @@ public final class Citizen {
     public boolean pupil() { return years >= SCHOOL_AGE && years < ADULT; }
     public boolean elder() { return years >= ELDER; }
     /** Môže dostať prácu? Seniora radnica do práce neposiela, môže ho však vybrať hráč. */
-    public boolean worker() { return !child() && sick == 0 && (!elder() || chosen); }
+    public boolean worker() { return !child() && !laid() && (!elder() || chosen); }
 
     /** Prepočíta vek; volá sa pred každým rozhodovaním osady. */
     public int grow(long gameTime) { return years = age(gameTime); }

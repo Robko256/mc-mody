@@ -1,0 +1,90 @@
+{
+  "type": "minecraft:simple_block",
+  "config": {
+    "to_place": {
+      "type": "minecraft:weighted_state_provider",
+      "entries": [
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "north",
+              "age": "1"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "east",
+              "age": "1"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "south",
+              "age": "1"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "west",
+              "age": "1"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "north",
+              "age": "3"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "east",
+              "age": "3"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "south",
+              "age": "3"
+            }
+          },
+          "weight": 1
+        },
+        {
+          "data": {
+            "Name": "realms_civilization:spark_fungus",
+            "Properties": {
+              "facing": "west",
+              "age": "3"
+            }
+          },
+          "weight": 1
+        }
+      ]
+    }
+  }
+}
