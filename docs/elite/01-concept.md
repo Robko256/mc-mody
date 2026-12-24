@@ -260,3 +260,9 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Zakladateľ chce osobitnú mentálnu podobu s nastaviteľnou farbou; preferovaná farba je fialová.
 - Vizuál má evokovať elegantnú, tajomnú a neidentifikovateľnú astrálnu siluetu (Chrysalis ako estetická referencia, nie reprodukcia jej konkrétneho dizajnu). Originálna silueta, maskovanie a efekty sa navrhnú pre REALMS.
 - Mentálna podoba má byť oddelená od civilnej identity a bežnej transformácie. Voľba prostredia A/B/C a podrobnosti úprav podoby ostávajú otvorené.
+
+
+### 12.25 Autorita – selektívna viditeľnosť astrálnej podoby (schválené C)
+- Zakladateľ sám vyberá jednotlivcov alebo skupiny, ktorým sa astrálna projekcia zjaví; môže ju použiť aj bez existujúceho ovládacieho spojenia.
+- Nevybrané osoby projekciu nevidia ani nevnímajú. Samotné zjavenie nezakladá ovládacie spojenie ani neudeľuje schopnosti; na to platia samostatné schválené pravidlá.
+- Potenciálne využitie: vzdialené súkromné stretnutia Elity. Podrobnosti interakcie s fyzickým svetom zostávajú otvorené.
