@@ -224,3 +224,7 @@ Zakladateľ sám určuje, ako dlho bude udelená moc a magické spojenie existov
 
 ### 12.17 Autorita – pamäť po ukončení posadnutia (schválené C)
 Zakladateľ rozhoduje, ktoré spomienky NPC z obdobia posadnutia ponechá, odstráni alebo pozmení; môže vymazať aj všetky spomienky z tohto obdobia. Nejde automaticky o vymazanie celej predchádzajúcej životnej histórie ani objektívnych záznamov o udalostiach, účtovných transakciách a politických rozhodnutiach. Rozhranie pre výber spomienok a konkrétna reprezentácia pamäti v kóde sa ešte navrhnú.
+
+
+### 12.18 Autorita – prepracovanie zraniteľnosti magického spojenia
+Zakladateľ odmietol návrh priameho spojenia bez sprostredkujúceho predmetu ako príliš silný. Treba vytvoriť originálnu mechaniku, ktorá poskytne protihru pri odhalení/ukončení odvodenej väzby bez automatického obmedzenia osobnej moci zakladateľa. Nie je zatiaľ schválený typ kotvy, spôsob odhalenia, podmienky prerušenia ani následky zásahu tretej strany. Zosúladiť nové pravidlá s doterajším právom zakladateľa odobrať vlastnú udelenú moc a nadradenosťou voči ostatným členom Elite; nerozhodovať za zakladateľa.
