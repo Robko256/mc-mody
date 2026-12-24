@@ -2,7 +2,7 @@
   "type": "minecraft:function",
   "environment": "realms_civilization:day",
   "function": "realms_civilization:civ_town_guards",
-  "max_ticks": 400,
+  "max_ticks": 1600,
   "required": true,
   "setup_ticks": 0,
   "sky_access": true,
