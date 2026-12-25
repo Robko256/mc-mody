@@ -18,7 +18,7 @@ final class NecroScene {
 
     static void script(ReviewCapture r) {
         r.command("difficulty normal", "gamemode survival @a", "clear @a", "effect give @a minecraft:resistance infinite 4 true", "effect give @a minecraft:saturation infinite 1 true",
-                "tp @a " + at(0.5, 0, 0.5) + " 0 8", "time set 13200");
+                "tp @a " + at(0.5, 0, 0.5) + " 0 8", "time set 12700");
         r.waitTicks(40);
         r.command("fill " + at(-16, -1, -16) + " " + at(16, -1, 24) + " minecraft:grass_block", "kill @e[type=!player]");
         r.server(srv -> NecroService.appoint(ReviewCapture.player(srv)));
@@ -50,11 +50,11 @@ final class NecroScene {
                 mc.options.fov().set(60);
             });
             r.command("tp @a " + at(0.5, 0, 8.5) + " 180 6");
-            r.waitTicks(60);
+            muster(r);
             r.shot("armada/" + name, "Armáda za Nekromantom", "world", null, null);
-            r.client("bok", mc -> mc.options.fov().set(38));
-            r.command("tp @a " + at(0.5, 0, 8.5) + " 145 4");
-            r.waitTicks(12);
+            r.command("tp @a " + at(0.5, 0, 8.5) + " 215 4");
+            r.client("bližšie", mc -> mc.options.fov().set(40));
+            r.waitTicks(4);
             r.shot("kosa/tretia_" + name, "Kosa v ruke Nekromanta", "world", null, null);
         }
         r.server(srv -> NecroService.color(ReviewCapture.player(srv), 0));
@@ -63,10 +63,17 @@ final class NecroScene {
             mc.options.fov().set(70);
             mc.options.hideGui = false;
         });
-        r.command("tp @a " + at(0.5, 0, 0.5) + " 0 8", "summon minecraft:husk " + at(0.5, 0, 10.5) + " {CustomName:\"Púštny pán\",attributes:[{id:\"minecraft:max_health\",base:300}],Health:300f}");
-        r.waitTicks(40);
+        r.command("time set 12600", "tp @a " + at(0.5, 0, 0.5) + " 0 8", "summon minecraft:husk " + at(0.5, 0, 10.5) + " {NoAI:1b,CustomName:\"Púštny pán\",attributes:[{id:\"minecraft:max_health\",base:300}],Health:300f}");
+        muster(r);
         r.server(srv -> NecroService.wield(ReviewCapture.player(srv), NecroNetwork.Action.CLICK, 0));
-        r.waitTicks(50);
+        for (int i = 1; i < 4; i++) {
+            r.waitTicks(45);
+            r.shot("armada/utok" + i, "Armáda ide do útoku", "world", null, null);
+        }
+        r.server(srv -> {
+            for (var m : NecroArmy.loaded()) sk.realms.elite.RealmsElite.LOGGER.info("[review] vojak {} cieľ {} poloha {}", m.getType(), m.getTarget(), m.position());
+        });
+        r.waitTicks(5);
         r.shot("armada/utok", "Jeden klik a armáda útočí", "world", null, null);
         r.command("kill @e[type=minecraft:husk]");
         r.waitTicks(10);
@@ -106,6 +113,16 @@ final class NecroScene {
         r.waitTicks(10);
         r.shot("kosa/inventar", "Kosa v inventári", "gui", null, null);
         r.client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    /** Odvolá a znova privolá armádu, aby stála v zástupe za Nekromantom. */
+    private static void muster(ReviewCapture r) {
+        r.waitTicks(10);
+        r.server(srv -> {
+            NecroArmy.recallAll(srv);
+            for (Necro.Kind k : Necro.Kind.values()) while (NecroArmy.send(ReviewCapture.player(srv), k) == Necro.Refusal.NONE) continue;
+        });
+        r.waitTicks(45);
     }
 
     /** Po jednom z každého druhu a zopár navyše. */

@@ -91,6 +91,15 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
         return v == null || v.message.isEmpty() ? null : new Status(Component.translatable(v.message), v.ok);
     }
 
+    /** Karty patria pod tlačidlá, preto sa kreslia už s pozadím. */
+    @Override
+    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
+        NecroMenu.View v = menu.view();
+        if (v == null) return;
+        if (tab == TAB_SCYTHE) for (int i = 0; i < Necro.CAGE; i++) skin().card(g, Ui.LX0, Ui.TOP + 57 + i * 24, Ui.LX1, Ui.TOP + 79 + i * 24, i < v.cage.size());
+        if (tab == TAB_ARMY) for (int i = 0; i < Necro.Kind.values().length; i++) skin().card(g, cardX(i), cardY(i), cardX(i) + PW, cardY(i) + ROW - 3, v.active[i] > 0);
+    }
+
     @Override
     protected void drawTab(GuiGraphicsExtractor g, int tab) {
         NecroMenu.View v = menu.view();
@@ -111,7 +120,6 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
         for (int i = 0; i < Necro.CAGE; i++) {
             int y = Ui.TOP + 57 + i * 24;
             boolean has = i < v.cage.size();
-            s.card(g, Ui.LX0, y, Ui.LX1, y + 22, has);
             Skin.diamond(g, Ui.LX0 + 13, y + 11, 4, has ? 0xFFE9C46A : s.ruleColor(), has ? 0xFFFFF3CE : s.inkOff());
             Ui.bold(g, font, has ? Component.literal(v.cage.get(i)) : tr("cage.free"), Ui.LX0 + 24, y + 7, has ? PW - 88 : PW - 30, has ? s.ink() : s.inkOff());
         }
@@ -126,7 +134,6 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
     private void army(GuiGraphicsExtractor g, NecroMenu.View v, Skin s) {
         for (Necro.Kind k : Necro.Kind.values()) {
             int i = k.ordinal(), x = cardX(i), y = cardY(i);
-            s.card(g, x, y, x + PW, y + ROW - 3, v.active[i] > 0);
             g.item(ICONS[i], x + 6, y + 6);
             Ui.bold(g, font, tr("kind." + k.key()), x + 28, y + 5, PW - 80, s.ink());
             Ui.labelRight(g, font, tr("army.points", k.points).getString(), x + PW - 5, y + 5, s.inkSoft());
