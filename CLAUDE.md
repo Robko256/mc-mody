@@ -21,6 +21,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
+- **Magic / Elita – koncepčný zápis (25. 12.)**: `docs/magic/elite/necromancer.md` – Nekromant, vlastné Podsvetie, regulovaná armáda vanilla typov nemŕtvych bez oživovania Civilization NPC, Kosa smrti. Ostatné mechanické detaily sú návrh; nezačínať implementáciu len z tohto záznamu.
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
 - Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
@@ -34,6 +35,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Peniaze a zmluvy sú dátové záznamy (jedna účtovná kniha), predmety sú len kópie – ochrana proti duplikácii.
 
 ## Pravidlá práce
+- **Povinná kvalita 3D modelov vo VŠETKÝCH moduloch**: pred každou tvorbou alebo úpravou vizuálneho aktíva načítaj a dodrž `.claude/skills/realms-vizualny-styl/SKILL.md`. Funkčný kód s povrchným modelom nie je dokončená mechanika. Žiadny univerzálny limit 12 kociek ani generické pretextúrované hranoly pre komplexné aktíva; členenie Basic/Functional/Signature, pôvodná detailná 3D geometria a pixel-art textúry, vizuálna iterácia, editovateľné zdroje, náhľady z reálnej hry a overenie výkonu podľa potreby. Platí pre súčasné aj budúce moduly a pri redizajnoch existujúcich modelov. Dočasný placeholder označ a neschvaľuj ako hotové aktívum. Pri Signature vyžaduj vizuálne schválenie zakladateľa.
 - Jeden míľnik = jedna session. Na začiatku plan mode, na konci zápis do `docs/dev/stav.md` (stav, testy, zmeny, ďalší krok).
 - Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest). Zakladateľ schvaľuje vizuál a mechaniky cez artefakt so skutočnými screenshotmi z hry (`docs/dev/review-workflow.md`, `tools/review/`), v hre testuje len hrateľné míľniky. Žiadna samostatná review aplikácia.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
