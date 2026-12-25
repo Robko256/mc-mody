@@ -11,7 +11,7 @@ async function load(n){const j=await(await fetch(`/out/${n}.json`)).json();const
  o.by=by;o.scale.setScalar(3/(j.size??3));return o}
 const names=g('m','mask').split(','),n=names.length;
 for(let i=0;i<n;i++){const f=await load(names[i]);const wrap=new T.Group();
- if(names[i]!='cane'){const ar=f.by.arm_r,al=f.by.arm_l;if(+g('pose',1)){ar.rotation.set(-.66,0,-.16);al.rotation.set(.1,0,.07);f.by.leg_l.rotation.x=.05;f.by.leg_r.rotation.x=-.06;if(f.by.mantle)f.by.mantle.rotation.set(-.2,0,-.06);f.by.head.rotation.set(.04,.16,0)}
+ if(names[i]!='cane'){const ar=f.by.arm_r,al=f.by.arm_l;if(+g('pose',1)){ar.rotation.set(-.66,0,-.16);al.rotation.set(.1,0,.07);if(f.by.leg_l){f.by.leg_l.rotation.x=.05;f.by.leg_r.rotation.x=-.06}if(f.by.mantle)f.by.mantle.rotation.set(-.2,0,-.06);f.by.head.rotation.set(.04,.16,0)}
   if(+g('cane',1)){const c=await load('cane');c.scale.setScalar(.75);c.updateMatrix();f.updateMatrixWorld(true);const hand=ar.localToWorld(new T.Vector3(-1,-35,0));c.position.set(hand.x,1,hand.z+1);c.rotation.y=.25;f.add(c)}}
  wrap.add(f);wrap.rotation.y=+(g('a','.35').split(',')[i]??g('a','.35').split(',')[0]);wrap.position.x=(i-(n-1)/2)*+g('gap',80);S.add(wrap)}
 const cr=g('cam','0,64,345,0,50,0,20').split(',').map(Number),C=new T.PerspectiveCamera(cr[6],W/H,5,3000);C.position.set(...cr.slice(0,3));C.lookAt(...cr.slice(3,6));
