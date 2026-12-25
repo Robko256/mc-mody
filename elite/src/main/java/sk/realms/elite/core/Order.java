@@ -39,6 +39,8 @@ public final class Order {
         public boolean carried, transformed;
         /** Koľkokrát pohol svetom (krok sprievodcu). */
         public int swayed;
+        /** Zbierka: bit {@link #piece} za každý druh, ktorý už premenil. */
+        public int seen;
 
         /** Nesie v palici aspoň jeden kus tohto druhu (mora alebo motýľ)? */
         public boolean has(int kind) { return cane.stream().anyMatch(p -> kind(p) == kind); }

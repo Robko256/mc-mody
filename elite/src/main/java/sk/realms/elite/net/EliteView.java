@@ -8,6 +8,8 @@ public final class EliteView {
     public boolean founder, magic, changing;
     public int look, capacity;
     public List<Integer> cane = new ArrayList<>();
+    /** Zbierka druhov (core/Order.Member.seen). */
+    public int seen;
     /** Mená členov podľa pozície; prázdne = voľná. */
     public List<String> seats = new ArrayList<>();
     public int changed;

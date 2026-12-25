@@ -128,6 +128,7 @@ public final class EliteService {
         if (!insect.owned()) {
             insect.claim(sp.getUUID());
             member(sp).changed++;
+            member(sp).seen |= 1 << insect.piece();
             dirty(server);
             // Akuma sa rozžiari fialovo, amok ružovo.
             level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
