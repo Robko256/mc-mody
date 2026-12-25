@@ -17,6 +17,9 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:32: hierarchia so siedmimi hodnosťami je **príliš krátka** a pôvodný veľkňaz sa mu **nepáči**.
 - 02:41: postavy sa mu páčia, ale hierarchiu chce **postavenú ako katolícka cirkev**: vo vedení sedem (kto, sa ešte nevie), pod nimi postupne zastúpenie a uctievači. Jednotlivé rády sa robia po jednom členovi Elity, **prvý je zakladateľov**.
 - 02:48: veľkňaz zakladateľa **nesmie vyzerať ako motýľ**, skoršie návrhy boli lepšie. **Hierarchia:** 7 veľkňazov, arcikardináli, kardináli, biskupi, kňazi, fanatici, veriaci (posledné dva názvy sa môžu zmeniť). Katolícka a grécka hierarchia **schválená**.
+- 02:53: na čele kultu sú **pápeži jednotlivých bohov**, nie veľkňazi. Hierarchia je pre všetkých rovnaká, mení sa len výzor. Nekromant je hotový, dostáva svojich ako druhý.
+- 02:54: Religion má stáť na spoločnom človeku (`docs/economy/50-spolocny-clovek.md`).
+- 02:55: na výber stačia 4 pápeži pre zakladateľa a 3 pre nekromanta.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -45,7 +48,7 @@ Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani 
 
 | Úroveň | Ľudí v kulte | Kam siaha | Pripravených naraz na boha | Dotácia (vyššia z dvoch) |
 |---|---|---|---|---|
-| 1 Šepot | veľkňaz | krypta, mená a tajomstvá jedného mesta | 1 | – |
+| 1 Šepot | pápež | krypta, mená a tajomstvá jedného mesta | 1 | – |
 | 2 Kruh | 7 | krčma, nemocnica, kostol | 2 | 5 000 € alebo 5 % majetku |
 | 3 Sieť | 20 | banka, noviny, obchod | 4 | 20 000 € alebo 8 % |
 | 4 Ruka | 50 | polícia, úrady, viac miest | 7 | 60 000 € alebo 12 % |
@@ -53,7 +56,7 @@ Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani 
 | 6 Trón za trónom | 200 | panovník, zákony, vojna a mier | 16 | 350 000 € alebo 20 % |
 | 7 Vôľa Siedmich | 400 | každý štát sveta | 22 | 800 000 € alebo 25 % |
 
-Každý aktívny člen pridá vlastného veľkňaza a vlastný počet pripravených ľudí.
+Každý aktívny člen pridá vlastného pápeža a vlastný počet pripravených ľudí.
 
 **Dotácie.** Kult má vlastný účet v Economy.
 - Vlastné príjmy (dary členov, služby, majetok) kryjú len bežný chod. Rast ani príkazy z nich platiť nejde.
@@ -84,12 +87,12 @@ Každý aktívny člen pridá vlastného veľkňaza a vlastný počet pripraven�
 
 **Hierarchia.** Poradie určil zakladateľ, úlohy, počty a úrovne sú návrh. Stupne sú pre všetkých bohov rovnaké, líšia sa farbami a znakom. V kóde je to jedna stavba a sedem nastavení. Kreslo bez dizajnu člena je prázdne.
 
-![Sedem veľkňazov](img/rada.jpg)
+![Sedem pápežov](img/rada.jpg)
 
 | Hodnosť | Úloha | Počet a úroveň |
 |---|---|---|
-| Veľkňaz | Jediný pozná vôľu svojho boha. | 1 na boha, úroveň 1 |
-| Arcikardinál | Pravá ruka veľkňaza. Vedie kult v celom štáte. | 1 na štát, úroveň 5 |
+| Pápež | Jediný pozná vôľu svojho boha. | 1 na boha, úroveň 1 |
+| Arcikardinál | Pravá ruka pápeža. Vedie kult v celom štáte. | 1 na štát, úroveň 5 |
 | Kardinál | Drží v štáte jednu moc: peniaze, politiku, zákon alebo noviny. | najviac 4 na štát, úroveň 4 |
 | Biskup | Vedie mesto a drží kľúče od jeho krýpt. | 1 na mesto, úroveň 3 |
 | Kňaz | Vedie kryptu a pripravuje ľudí na tvoju moc. | 1 na kryptu, úroveň 2 |
@@ -104,11 +107,32 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 ![Nočný obrad](img/uctievaci.jpg)
 
-**Veľkňaz zakladateľa (návrh, čaká na výber).** Bábkar: čierny kabát so striebrom, polmaska, bábky na nitiach. Navonok vážený radca. Odložené návrhy Bez tváre a Veštec sú použiteľné pre iných bohov.
+V texte hry sa vždy píše s bohom (Pápež premien, Pápež duší), aby sa neplietol s katolíckym pápežom.
 
-![Veľkňaz zakladateľa](img/velknaz.jpg)
+**Pápež zakladateľa (návrh, čaká na výber).**
 
-**Veľkňaz.** Boh si vyberie skutočného obyvateľa s vysokým rozumom a vzdelaním. Nezradí, ale povie, keď vidí lepšiu cestu. Raz za 7 dní podá správu: čo splnil, akú vidí príležitosť, na čo potrebuje peniaze. Starne; vychová učeníka, ktorý po ňom prevezme celú pamäť. Voľnosť nastavuje boh: *pýta sa*, *drobnosti sám*, *voľná ruka* do určenej sumy. Príkaz sa skladá z ponuky: čo, koho sa týka, kde a dokedy. Zadaný príkaz sa splní. Veľkňaz vyberie ľudí a spôsob, vopred povie čas a stopy, pamätá si výsledky a sám upozorňuje na príležitosti. Rozhoduje pravidlami, bez generatívnej AI a bez voľného textu. Účinky idú cez skutočné účty, hlasy a úrady ostatných modov. Zakladateľ môže zrušiť ktorýkoľvek príkaz a nikto mimo Elity kult neprevezme.
+![Štyria pápeži zakladateľa](img/papezi-zakladatel.jpg)
+
+| Možnosť | Kto to je | Najsilnejší |
+|---|---|---|
+| Bábkar | Navonok vážený radca. V noci drží nite od bankára, sudcu aj kráľa. | politika a peniaze |
+| Bez tváre | Nikto nevie, kto to je, ani vlastní ľudia. Masku nikdy nezloží. | tajnosť a strach |
+| Čierny pápež | Trojitá koruna, zlaté rúcho a v kapucni len dve svetlá. | obrady a verní fanatici |
+| Čierna matka | Tichá žena s rohatou korunou. Trpiaci k nej chodia sami. | noví ľudia a ich dôvera |
+
+**Pápež nekromanta (návrh, čaká na výber).** Karmínová, kosť a striebro. Zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa a Orákulum dostane inú farbu. Pápež je živý človek, nie oživený mŕtvy.
+
+![Traja pápeži nekromanta](img/papezi-nekromant.jpg)
+
+| Možnosť | Kto to je | Najsilnejší |
+|---|---|---|
+| Kostený pápež | Živý človek pod maskou z lebky, v rúchu z kostí. | obrady a strach |
+| Hrobár | Majiteľ pohrebníctva. Vie o každej smrti ako prvý. | pohrebníctvo a mŕtvi |
+| Maršal mŕtvych | Vojak, ktorý už raz mal zomrieť. Velí ľuďom pri armáde. | vojna a bezpečnosť |
+
+![Hodnosti v kulte nekromanta](img/hierarchia-nekromant.jpg)
+
+**Pápež.** Boh si vyberie skutočného obyvateľa s vysokým rozumom a vzdelaním. Nezradí, ale povie, keď vidí lepšiu cestu. Raz za 7 dní podá správu: čo splnil, akú vidí príležitosť, na čo potrebuje peniaze. Starne; vychová učeníka, ktorý po ňom prevezme celú pamäť. Voľnosť nastavuje boh: *pýta sa*, *drobnosti sám*, *voľná ruka* do určenej sumy. Príkaz sa skladá z ponuky: čo, koho sa týka, kde a dokedy. Zadaný príkaz sa splní. Pápež vyberie ľudí a spôsob, vopred povie čas a stopy, pamätá si výsledky a sám upozorňuje na príležitosti. Rozhoduje pravidlami, bez generatívnej AI a bez voľného textu. Účinky idú cez skutočné účty, hlasy a úrady ostatných modov. Zakladateľ môže zrušiť ktorýkoľvek príkaz a nikto mimo Elity kult neprevezme.
 
 **Katolícka cirkev.** Biskupi ovplyvňujú voľby a zákony, vymieňajú podporu za majetok a zbierajú tajomstvá. Od úrovne 5 ich ovláda kult.
 
@@ -135,7 +159,21 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 **Supreme.** Žiadna viera ho nepozná.
 
+**Základ pre kód: spoločný človek** (`sk.realms.economy.mind`, `docs/economy/50`).
+
+| Potreba kultu | Volanie |
+|---|---|
+| nájsť pápeža a zraniteľných ľudí | `Folk.search` |
+| bystrosť pápeža | `Mind.setTrait(WIT)` |
+| oddať pápeža bohu, dať mu príkaz | `Minds.bind`, `Minds.order`; vykoná ho Religion cez `MindEvent` (ORDERED) |
+| nábor a príprava | `Minds.consider`, `Minds.offer`, `Minds.impose` |
+| zážitok z obradu | `Minds.happen`, `Minds.edit` |
+| smrť člena | `MindEvent` (GONE) |
+
+- Vieru, boha a hodnosť drží Religion vo vlastných dátach podľa ID človeka.
+- Človek má naraz jedného pána. Preto je viazaný len pápež (svojím bohom) a premenený Vyvolený. Ostatné hodnosti drží viera a lojalita, nie väzba. Každý člen kultu patrí práve jednému bohu a kto má iného pána, pápežom byť nemôže.
+
 ## 4. Poradie (nahrádza R1–R3 z `03`)
-1. Veľkňaz s príkazmi, krypta, úrovne 1–2, príprava ľudí pre zakladateľa, tri viery v jednoduchej podobe. Vyžaduje spoločnú myseľ NPC a Autoritu zakladateľa.
-2. Úrovne 3–7, veľké činy, stopy, veľkňazi ďalších bohov podľa toho, ako budú pribúdať.
+1. Pápež s príkazmi, krypta, úrovne 1–2, príprava ľudí pre zakladateľa, tri viery v jednoduchej podobe. Vyžaduje spoločnú myseľ NPC a Autoritu zakladateľa.
+2. Úrovne 3–7, veľké činy, stopy, pápeži ďalších bohov podľa toho, ako budú pribúdať.
 3. Katolícka politika: biskupi, pápež, voľby, cirkevné účty a štátna viera.
