@@ -1,0 +1,147 @@
+package sk.realms.elite.dev;
+
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.economy.guide.Guide;
+import sk.realms.economy.world.HubService;
+import sk.realms.elite.RealmsElite;
+import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.world.EliteService;
+import sk.realms.elite.world.InsectEntity;
+
+/** GameTesty Elity. Zakladateľ je vo svete jeden, preto má každý test vlastné prostredie (beží sám) a pozíciu na konci uvoľní. */
+public final class EliteGameTests {
+    private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsElite.MODID);
+
+    static {
+        TESTS.register("elite_founder", () -> EliteGameTests::founder);
+        TESTS.register("elite_insect", () -> EliteGameTests::insect);
+        TESTS.register("elite_cane", () -> EliteGameTests::cane);
+        TESTS.register("elite_change", () -> EliteGameTests::change);
+        TESTS.register("elite_secret", () -> EliteGameTests::secret);
+    }
+
+    private EliteGameTests() {
+    }
+
+    public static void register(IEventBus modBus) { TESTS.register(modBus); }
+
+    private static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        p.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        p.setGameMode(GameType.SURVIVAL);
+        return p;
+    }
+
+    private static ServerPlayer appointed(GameTestHelper helper) {
+        EliteService.dismiss(server(helper));
+        ServerPlayer p = player(helper);
+        helper.assertTrue(EliteService.appoint(p) == Order.Refusal.NONE, "zakladateľ sa nedal určiť");
+        return p;
+    }
+
+    private static InsectEntity wild(GameTestHelper helper, boolean moth) {
+        InsectEntity e = (moth ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        e.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        helper.getLevel().addFreshEntity(e);
+        return e;
+    }
+
+    private static void done(GameTestHelper helper) {
+        EliteService.dismiss(server(helper));
+        EliteService.reset();
+        helper.succeed();
+    }
+
+    /** Zakladateľ je jeden, dostane palicu a druhého hráča server odmietne. */
+    private static void founder(GameTestHelper helper) {
+        ServerPlayer first = appointed(helper), second = player(helper);
+        Order o = EliteService.order(server(helper));
+        helper.assertTrue(o.isFounder(first.getUUID()) && first.getInventory().contains(new ItemStack(EliteContent.CANE.get())), "zakladateľ nemá pozíciu alebo palicu");
+        helper.assertTrue(EliteService.appoint(second) == Order.Refusal.TAKEN && EliteService.appoint(first) == Order.Refusal.ALREADY, "druhý zakladateľ prešiel");
+        helper.assertTrue(o.seats.size() == Order.SEATS && o.seats.subList(1, Order.SEATS).stream().allMatch(String::isEmpty), "ostatné pozície nie sú voľné");
+        helper.assertTrue(EliteService.change(second) == Order.Refusal.NOT_FOUNDER && !EliteService.touch(second, wild(helper, true)), "cudzí hráč použil moc zakladateľa");
+        done(helper);
+    }
+
+    /** Dotyk zakladateľa premení divý hmyz na jeho; cudzí hráč ho nepremení ani nevezme. */
+    private static void insect(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        InsectEntity moth = wild(helper, true), butterfly = wild(helper, false);
+        helper.assertTrue(!EliteService.touch(other, moth) && !moth.owned(), "cudzí hráč premenil moru");
+        helper.assertTrue(EliteService.touch(f, moth) && moth.owned() && f.getUUID().equals(moth.owner()), "mora sa nepremenila");
+        helper.assertTrue(EliteService.touch(f, butterfly) && butterfly.owned() && butterfly.kind() == Order.BUTTERFLY, "motýľ sa nepremenil");
+        helper.assertTrue(EliteService.member(f).changed == 2 && moth.isPersistenceRequired(), "premena sa nezapísala");
+        helper.assertTrue(!EliteService.touch(other, moth) && moth.isAlive(), "cudzí hráč vzal premenenú moru");
+        moth.discard();
+        butterfly.discard();
+        done(helper);
+    }
+
+    /** Palica unesie tri kusy, štvrtý ostane vonku; vypustený kus je rovnakého druhu a patrí zakladateľovi. */
+    private static void cane(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper);
+        f.getInventory().setSelectedSlot(0);
+        f.getInventory().clearContent();
+        f.getInventory().setItem(0, new ItemStack(EliteContent.CANE.get()));
+        InsectEntity[] all = {wild(helper, true), wild(helper, false), wild(helper, true), wild(helper, false)};
+        for (InsectEntity e : all) EliteService.touch(f, e);
+        for (InsectEntity e : all) EliteService.touch(f, e);
+        Order.Member m = EliteService.member(f);
+        helper.assertTrue(m.cane.equals(java.util.List.of(Order.MOTH, Order.BUTTERFLY, Order.MOTH)), "v palici nie sú tri kusy: " + m.cane);
+        helper.assertTrue(all[3].isAlive() && !all[2].isAlive(), "štvrtý kus zmizol alebo tretí ostal vonku");
+        InsectEntity out = EliteService.release(f);
+        helper.assertTrue(out != null && out.kind() == Order.MOTH && out.owned() && m.cane.size() == 2, "vypustenie zlyhalo");
+        f.getInventory().clearContent();
+        EliteService.touch(f, all[3]);
+        helper.assertTrue(all[3].isAlive() && m.cane.size() == 2, "hmyz vošiel do palice bez palice v ruke");
+        EliteService.release(f).discard();
+        EliteService.release(f).discard();
+        helper.assertTrue(EliteService.release(f) == null, "prázdna palica niečo vypustila");
+        out.discard();
+        all[3].discard();
+        done(helper);
+    }
+
+    /** Premena trvá, podoba sa vymení uprostred, magická podoba pridá silu a druhá premena vráti civil. */
+    private static void change(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper);
+        double base = f.getAttributeValue(Attributes.MAX_HEALTH);
+        helper.assertTrue(EliteService.change(f) == Order.Refusal.NONE && EliteService.change(f) == Order.Refusal.BUSY, "premena sa nespustila alebo beží dvakrát");
+        helper.assertTrue(!EliteService.magic(f), "podoba sa vymenila hneď");
+        helper.runAfterDelay(EliteService.CHANGE_TICKS + 4, () -> {
+            helper.assertTrue(EliteService.magic(f) && f.getAttributeValue(Attributes.MAX_HEALTH) == base + 20, "magická podoba nepridala silu");
+            helper.assertTrue(EliteService.look(f, 1) == Order.Refusal.NONE && EliteService.member(f).look == 1 && EliteService.look(f, 9) != Order.Refusal.NONE, "výber podoby");
+            helper.assertTrue(EliteService.change(f) == Order.Refusal.NONE, "návrat sa nespustil");
+            helper.runAfterDelay(EliteService.CHANGE_TICKS + 4, () -> {
+                helper.assertTrue(!EliteService.magic(f) && f.getAttributeValue(Attributes.MAX_HEALTH) == base, "civil nevrátil silu");
+                done(helper);
+            });
+        });
+    }
+
+    /** Kto do Elity nepatrí, nevidí jej kapitolu ani položku v hlavnom menu. */
+    private static void secret(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        helper.assertTrue(Guide.chapters(f).stream().anyMatch(c -> c.key().equals("realms_elite.guide")), "zakladateľ nevidí kapitolu");
+        helper.assertTrue(Guide.chapters(other).stream().noneMatch(c -> c.key().equals("realms_elite.guide")), "cudzí hráč vidí kapitolu Elity");
+        helper.assertTrue(HubService.view(f).extras.stream().anyMatch(s -> s.id().equals("realms_elite.hub")), "zakladateľ nevidí okno");
+        helper.assertTrue(HubService.view(other).extras.stream().noneMatch(s -> s.id().equals("realms_elite.hub")), "cudzí hráč vidí okno Elity");
+        done(helper);
+    }
+}

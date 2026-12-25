@@ -1,0 +1,238 @@
+package sk.realms.elite.world;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+import sk.realms.elite.RealmsElite;
+import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.net.EliteNetwork;
+
+/** Všetko, čo zakladateľ robí vo svete: premena hmyzu, palica a vlastná premena v kŕdli. O všetkom rozhoduje server. */
+public final class EliteService {
+    /** Dĺžka premeny v tikoch a okamih, keď je kŕdeľ najhustejší a podoba sa vymení. */
+    public static final int CHANGE_TICKS = 86, FLIP_TICK = 48;
+    private static final Identifier POWER = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "magic_form");
+    /** Bežiace premeny: hráč a tik servera, v ktorom začala. Neukladá sa; podoba sa prepne naraz. */
+    private static final Map<UUID, Integer> CHANGING = new HashMap<>();
+
+    private EliteService() {
+    }
+
+    public static Order order(MinecraftServer server) { return EliteSavedData.get(server).order(); }
+
+    private static void dirty(MinecraftServer server) { EliteSavedData.get(server).setDirty(); }
+
+    public static boolean founder(ServerPlayer sp) { return order(sp.level().getServer()).isFounder(sp.getUUID()); }
+
+    public static Order.@Nullable Member member(ServerPlayer sp) { return order(sp.level().getServer()).member(sp.getUUID()); }
+
+    public static boolean magic(ServerPlayer sp) {
+        Order.Member m = member(sp);
+        return founder(sp) && m != null && m.magic;
+    }
+
+    public static void reset() { CHANGING.clear(); }
+
+    private static void say(ServerPlayer sp, String key, Object... args) { sp.sendOverlayMessage(Component.translatable("realms_elite." + key, args)); }
+
+    // ------------------------------------------------------------------ zakladateľ
+
+    /** Operátor určí zakladateľa; dostane palicu. */
+    public static Order.Refusal appoint(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        Order.Refusal r = order(server).appoint(sp.getUUID());
+        if (r != Order.Refusal.NONE) return r;
+        dirty(server);
+        cane(sp);
+        sp.sendSystemMessage(Component.translatable("realms_elite.appointed"));
+        return r;
+    }
+
+    public static Order.Refusal dismiss(MinecraftServer server) {
+        Order o = order(server);
+        UUID was = o.founder();
+        Order.Refusal r = o.dismiss();
+        if (r != Order.Refusal.NONE) return r;
+        dirty(server);
+        ServerPlayer sp = was == null ? null : server.getPlayerList().getPlayer(was);
+        if (sp != null) {
+            CHANGING.remove(was);
+            apply(sp, false, 0);
+        }
+        return r;
+    }
+
+    /** Privolá palicu, ak ju zakladateľ pri sebe nemá. */
+    public static void cane(ServerPlayer sp) {
+        if (!founder(sp)) return;
+        if (sp.getInventory().contains(s -> s.is(EliteContent.CANE.get()))) {
+            say(sp, "cane.have");
+            return;
+        }
+        ItemStack stack = new ItemStack(EliteContent.CANE.get());
+        if (!sp.getInventory().add(stack)) sp.drop(stack, false);
+        say(sp, "cane.called");
+    }
+
+    // ------------------------------------------------------------------ hmyz
+
+    /** Klik na hmyz: divý sa zakladateľovým dotykom premení na jeho, vlastný vojde do palice v ruke. */
+    public static boolean touch(ServerPlayer sp, InsectEntity insect) {
+        if (!founder(sp)) return false;
+        MinecraftServer server = sp.level().getServer();
+        ServerLevel level = sp.level();
+        if (!insect.owned()) {
+            insect.claim(sp.getUUID());
+            member(sp).changed++;
+            dirty(server);
+            // Akuma sa rozžiari fialovo, amok ružovo.
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
+            level.sendParticles(ParticleTypes.END_ROD, insect.getX(), insect.getY() + 0.2, insect.getZ(), 4, 0.1, 0.1, 0.1, 0.01);
+            level.playSound(null, insect.getX(), insect.getY(), insect.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.4F);
+            say(sp, insect.kind() == Order.MOTH ? "insect.moth" : "insect.butterfly");
+            return true;
+        }
+        if (!sp.getUUID().equals(insect.owner())) return false;
+        if (!sp.getMainHandItem().is(EliteContent.CANE.get())) {
+            say(sp, "cane.need");
+            return true;
+        }
+        Order.Refusal r = order(server).store(sp.getUUID(), insect.kind());
+        if (r == Order.Refusal.FULL) {
+            say(sp, "cane.full", Order.CANE);
+            return true;
+        }
+        dirty(server);
+        insect.discard();
+        level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.3F, 1.8F);
+        say(sp, "cane.count", member(sp).cane.size(), Order.CANE);
+        return true;
+    }
+
+    /** Vypustí z palice naposledy vložený kus. */
+    public static @Nullable InsectEntity release(ServerPlayer sp) {
+        if (!founder(sp)) return null;
+        MinecraftServer server = sp.level().getServer();
+        int kind = order(server).release(sp.getUUID());
+        if (kind < 0) {
+            say(sp, "cane.empty");
+            return null;
+        }
+        dirty(server);
+        InsectEntity e = (kind == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(sp.level(), EntitySpawnReason.MOB_SUMMONED);
+        if (e == null) return null;
+        e.snapTo(sp.getX(), sp.getEyeY() - 0.2, sp.getZ(), sp.getYRot(), 0);
+        e.claim(sp.getUUID());
+        sp.level().addFreshEntity(e);
+        say(sp, "cane.count", member(sp).cane.size(), Order.CANE);
+        return e;
+    }
+
+    // ------------------------------------------------------------------ premena zakladateľa
+
+    public static boolean changing(ServerPlayer sp) { return CHANGING.containsKey(sp.getUUID()); }
+
+    /** Spustí premenu v kŕdli (do magickej podoby aj späť). */
+    public static Order.Refusal change(ServerPlayer sp) {
+        if (!founder(sp)) return Order.Refusal.NOT_FOUNDER;
+        if (changing(sp)) return Order.Refusal.BUSY;
+        MinecraftServer server = sp.level().getServer();
+        CHANGING.put(sp.getUUID(), server.getTickCount());
+        EliteNetwork.around(sp, new EliteNetwork.Swarm(sp.getId()));
+        sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.8F, 1.5F);
+        return Order.Refusal.NONE;
+    }
+
+    public static Order.Refusal look(ServerPlayer sp, int look) {
+        MinecraftServer server = sp.level().getServer();
+        Order.Refusal r = order(server).look(sp.getUUID(), look);
+        if (r != Order.Refusal.NONE) return r;
+        dirty(server);
+        if (magic(sp)) apply(sp, true, look);
+        return r;
+    }
+
+    public static void tick(MinecraftServer server) {
+        int now = server.getTickCount();
+        for (Iterator<Map.Entry<UUID, Integer>> it = CHANGING.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Integer> e = it.next();
+            ServerPlayer sp = server.getPlayerList().getPlayer(e.getKey());
+            int age = now - e.getValue();
+            if (sp == null || age > CHANGE_TICKS) {
+                it.remove();
+                continue;
+            }
+            if (age == FLIP_TICK) flip(sp);
+        }
+        // Magická podoba: bežná regenerácia primeraná postaveniu, pol srdca za dve sekundy.
+        if (now % 40 == 0) {
+            UUID f = order(server).founder();
+            ServerPlayer sp = f == null ? null : server.getPlayerList().getPlayer(f);
+            if (sp != null && magic(sp) && sp.isAlive() && sp.getHealth() < sp.getMaxHealth()) sp.heal(1);
+        }
+    }
+
+    private static void flip(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        if (order(server).flip(sp.getUUID()) != Order.Refusal.NONE) return;
+        dirty(server);
+        Order.Member m = member(sp);
+        apply(sp, m.magic, m.look);
+        sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8F, m.magic ? 0.8F : 1.2F);
+        // Ostatným hra oznámi, že odišiel alebo prišiel; kto premenu videl na vlastné oči, vie svoje.
+        Component note = Component.translatable(m.magic ? "multiplayer.player.left" : "multiplayer.player.joined", sp.getDisplayName()).withStyle(net.minecraft.ChatFormatting.YELLOW);
+        for (ServerPlayer other : server.getPlayerList().getPlayers()) if (other != sp) other.sendSystemMessage(note);
+    }
+
+    /** Podoba a sila podľa stavu; volá sa aj po prihlásení a oživení. */
+    public static void apply(ServerPlayer sp, boolean magic, int look) {
+        power(sp, Attributes.MAX_HEALTH, magic ? 20 : 0, AttributeModifier.Operation.ADD_VALUE);
+        power(sp, Attributes.ARMOR, magic ? 8 : 0, AttributeModifier.Operation.ADD_VALUE);
+        power(sp, Attributes.ATTACK_DAMAGE, magic ? 4 : 0, AttributeModifier.Operation.ADD_VALUE);
+        power(sp, Attributes.KNOCKBACK_RESISTANCE, magic ? 0.5 : 0, AttributeModifier.Operation.ADD_VALUE);
+        power(sp, Attributes.MOVEMENT_SPEED, magic ? 0.15 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        if (sp.getHealth() > sp.getMaxHealth()) sp.setHealth(sp.getMaxHealth());
+        EliteNetwork.look(sp, magic ? look : -1);
+    }
+
+    private static void power(ServerPlayer sp, Holder<Attribute> attribute, double amount, AttributeModifier.Operation op) {
+        AttributeInstance a = sp.getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(POWER);
+        if (amount != 0) a.addOrUpdateTransientModifier(new AttributeModifier(POWER, amount, op));
+    }
+
+    /** Po prihlásení alebo oživení vráti silu a podobu podľa záznamu. */
+    public static void restore(ServerPlayer sp) {
+        Order.Member m = member(sp);
+        if (founder(sp) && m != null) apply(sp, m.magic, m.look);
+    }
+
+    /** Dočasné pravidlo, kým zakladateľ nerozhodne o smrti: po smrti je späť v civilnej podobe. */
+    public static void died(ServerPlayer sp) {
+        Order.Member m = member(sp);
+        if (!founder(sp) || m == null || !m.magic) return;
+        m.magic = false;
+        dirty(sp.level().getServer());
+        CHANGING.remove(sp.getUUID());
+        apply(sp, false, m.look);
+    }
+}

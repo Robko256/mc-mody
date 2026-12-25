@@ -6,6 +6,11 @@
 - **Neoverené hraním**: dlhodobé vyváženie (koľko hádok a priateľstiev za rok), viac hráčov, Mac.
 - **Ďalší krok**: ovládanie emócií a ponuka moci v okne zakladateľa (mod Elite), emócie mešťanov do ich míňania, hlasovanie ovládnutého politika na príkaz.
 
+## 2026-12-25 – Elite: úroveň vzhľadu zakladateľa
+- **Stav**: po pripomienke zakladateľa prerobená premena v kŕdli (3D hmyz, znak, záblesk, zvuk), skiny 256×256 so svietiacimi očami, 3D doplnky podôb (`RegaliaModel`), 3D palica, okno v novom vzhľade `Skin.ELITE`. Akumy fialové, amoky ružové. Zápis `docs/elite/02`.
+- **Testy**: build Economy + Elite, GameTesty 76 (5 Elite), snímky `tools/review/capture.sh elite sk_sk` (26, bez chýb).
+- **Neoverené**: hranie rukou, viac hráčov, Mac, zvuk (cloud nemá zvukové zariadenie), výkon premeny na cieľovom stroji.
+- **Ďalší krok**: schválenie vizuálu zakladateľom; potom dimenzia so sieňou a hlbší chov.
 ## 2026-12-24 – Guvernér radí, vlastný plagát
 - **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
 - **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.
@@ -461,3 +466,10 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
 - Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
 - Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.
+
+## 2026-12-25 – Elite, zakladateľ 1. časť (vetva `claude/project-thread-stx4jl`)
+- Stav: nový mod `elite/` (`realms_elite`). Mory a motýle vo svete, premena hmyzu dotykom, palica na 3 kusy, premena zakladateľa v kŕdli, dve magické podoby s plášťom, okno zakladateľa, tajná kapitola sprievodcu. Popis a rozhodnutia: docs/elite/02.
+- Testy: JUnit 4/4, GameTesty Elite 5/5 (spolu s Economy 76/76), snímky z klienta 19 bez chýb.
+- Zmeny mimo Elite: `Guide.secret` + `Guide.chapters(hráč)` a `HubService.secret` v Economy; `settings.gradle`, CI.
+- Ďalší krok: chov (hlbší), dimenzia podľa obrázka zakladateľa (farba podľa člena, Sieň siedmich, trezor), potom Autorita s ultrakumou.
+

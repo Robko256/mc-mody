@@ -1,0 +1,63 @@
+package sk.realms.elite.world;
+
+import com.mojang.brigadier.Command;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import sk.realms.economy.world.PowerService;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.net.EliteNetwork;
+
+/** Udalosti hry a príkaz operátora {@code /elita}. */
+public final class EliteEvents {
+    private EliteEvents() {
+    }
+
+    public static void register() {
+        var bus = NeoForge.EVENT_BUS;
+        bus.addListener(ServerTickEvent.Post.class, e -> EliteService.tick(e.getServer()));
+        bus.addListener(ServerStoppedEvent.class, e -> EliteService.reset());
+        bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
+        });
+        bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
+        });
+        // Kto začne zakladateľa vidieť, dostane jeho podobu.
+        bus.addListener(PlayerEvent.StartTracking.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen && EliteService.magic(seen))
+                EliteNetwork.lookTo(watcher, seen, EliteService.member(seen).look);
+        });
+        bus.addListener(LivingDeathEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) EliteService.died(sp);
+        });
+        bus.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(Commands.literal("elita")
+                .requires(s -> s.getPlayer() == null || PowerService.operator(s.getPlayer()))
+                .then(Commands.literal("zakladatel").then(Commands.argument("hrac", EntityArgument.player()).executes(c -> {
+                    ServerPlayer p = EntityArgument.getPlayer(c, "hrac");
+                    Order.Refusal r = EliteService.appoint(p);
+                    if (r != Order.Refusal.NONE) {
+                        c.getSource().sendFailure(Component.translatable("realms_elite.command." + r.name().toLowerCase(java.util.Locale.ROOT)));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.appointed", p.getDisplayName()), true);
+                    return Command.SINGLE_SUCCESS;
+                })))
+                .then(Commands.literal("uvolni").executes(c -> {
+                    Order.Refusal r = EliteService.dismiss(c.getSource().getServer());
+                    if (r != Order.Refusal.NONE) {
+                        c.getSource().sendFailure(Component.translatable("realms_elite.command.empty"));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.dismissed"), true);
+                    return Command.SINGLE_SUCCESS;
+                }))));
+    }
+}
