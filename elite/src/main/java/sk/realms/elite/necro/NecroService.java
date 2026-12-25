@@ -61,7 +61,7 @@ public final class NecroService {
 
     static void dirty(MinecraftServer server) { NecroSavedData.get(server).setDirty(); }
 
-    public static boolean is(ServerPlayer sp) { return necro(sp.level().getServer()).is(sp.getUUID()); }
+    public static boolean is(ServerPlayer sp) { return necro(sp.level().getServer()).is(sp.getUUID()) && !sk.realms.elite.reign.Plumes.muted(sp); }
 
     public static @Nullable ServerPlayer player(MinecraftServer server) {
         UUID id = necro(server).id();

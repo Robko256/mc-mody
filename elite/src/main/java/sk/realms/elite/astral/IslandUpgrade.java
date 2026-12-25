@@ -11,11 +11,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 /**
- * Staré svety dostanú prerobené sídlo: v kuse sveta z prvej verzie sa vymenia len kocky, na ktoré zakladateľ nesiahol.
+ * Staré svety dostanú prerobené sídlo: v kuse sveta zo staršej verzie sa vymenia len kocky, na ktoré zakladateľ nesiahol.
  * Čo si postavil alebo zbúral, ostáva, a rovnako trezor aj s obsahom.
  */
 final class IslandUpgrade {
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     private IslandUpgrade() { }
 
@@ -33,10 +33,11 @@ final class IslandUpgrade {
     }
 
     static int upgrade(ServerLevel level, LevelChunk chunk) {
-        if (chunk.getExistingData(AstralContent.ISLAND_VERSION).orElse(1) >= VERSION) return 0;
+        int old = chunk.getExistingData(AstralContent.ISLAND_VERSION).orElse(1);
+        if (old >= VERSION) return 0;
         chunk.setData(AstralContent.ISLAND_VERSION, VERSION);
         ChunkPos at = chunk.getPos();
-        AstralGenerator.Island was = AstralGenerator.Island.get("island_1"), now = AstralGenerator.Island.get("island");
+        AstralGenerator.Island was = AstralGenerator.Island.get("island_" + old), now = AstralGenerator.Island.get("island");
         byte[] a = was.chunk(at.x(), at.z()), b = now.chunk(at.x(), at.z());
         if (a == null && b == null) return 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

@@ -44,7 +44,7 @@ import sk.realms.elite.world.EliteService;
 public class ReignMenu extends AbstractContainerMenu {
     private static final int FOUND = 60;
 
-    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, CREATE, RESHAPE }
+    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE }
 
     /** Riadok v zozname ľudí; {@code servant} &gt; 0 = už patrí zakladateľovi. */
     public static final class Row {
@@ -68,8 +68,8 @@ public class ReignMenu extends AbstractContainerMenu {
     }
 
     public static final class Slot {
-        public int id, identity, form, look, stage, age, size, nature, powers, order, health, down, left, freedom, until, anchor, blocks;
-        public boolean being, magic, driven, female, once, held;
+        public int id, identity, form, look, stage, age, size, nature, powers, order, health, down, left, freedom, until, anchor, blocks, senti, progress, count, holds;
+        public boolean being, magic, driven, female, once, held, purpose, halted;
         public String name = "", target = "", deputy = "";
         public int[] rest = {};
         public List<Integer> memories = new ArrayList<>();
@@ -83,7 +83,7 @@ public class ReignMenu extends AbstractContainerMenu {
         /** Cieľ rozkazov: vybraný človek, alebo tvor, na ktorého sa zakladateľ pozeral pri otvorení. */
         public String aim = "", message = "", who = "";
         public boolean ok, magic, away, projecting;
-        public int seen, moths, butterflies, select, tab = -1;
+        public int seen, moths, feathers, peacocks, living, cocoons, select, tab = -1;
     }
 
     private static final Gson GSON = new Gson();
@@ -205,25 +205,14 @@ public class ReignMenu extends AbstractContainerMenu {
                 }
             }
             case SELECT -> select = number;
-            case CREATE -> {
-                String[] p = data.split("\\|", 2);
-                int[] a = numbers(p[0], 10);
-                if (a == null || p.length < 2) return;
-                String name = p[1].length() > 24 ? p[1].substring(0, 24) : p[1];
-                out = ReignService.create(sp, new ReignService.Draft(name, a[0], a[1] == 1, a[2], a[3], a[4], a[5], a[6], a[7] <= 0 ? -1 : a[7], a[8] == 1, a[9]));
-                if (out == Refusal.NONE) {
-                    select = r.servants.getLast().id;
-                    tab = 2;
-                    done = "created";
-                }
-            }
             default -> {
                 Servant s = r.servant(select);
                 if (s == null) return;
                 switch (action) {
                     case ORDER -> {
                         Reign.Order o = Reign.Order.of(number);
-                        out = ReignService.order(server, s, o, aim, aimName);
+                        // Sentimonštrum svoje pravidlo použije aj bez cieľa, ak ho nepotrebuje.
+                        out = s.senti > 0 && o == Reign.Order.USE && !s.monster().aims() ? Sentis.command(server, s, null, null) : ReignService.order(server, s, o, aim, aimName);
                         done = "ordered";
                     }
                     case DRIVE -> {
@@ -265,11 +254,13 @@ public class ReignMenu extends AbstractContainerMenu {
                         ReignService.end(server, s, choice);
                         done = "ended";
                     }
-                    case RESHAPE -> {
-                        int[] a = numbers(data, 3);
-                        if (a == null) return;
-                        out = ReignService.reshape(sp, s, a[0], a[1], a[2]);
-                        done = "reshaped";
+                    case PURPOSE -> {
+                        out = Sentis.purpose(server, s);
+                        done = s.purpose ? "purpose" : "rest";
+                    }
+                    case WAKE -> {
+                        out = Sentis.wake(server, s);
+                        done = "awake";
                     }
                     default -> { }
                 }
@@ -331,10 +322,11 @@ public class ReignMenu extends AbstractContainerMenu {
         v.aim = aimName;
         v.who = person;
         v.tab = tab;
-        for (int piece : EliteService.member(sp).cane) {
-            if (Order.kind(piece) == Order.MOTH) v.moths++;
-            else v.butterflies++;
-        }
+        v.moths = EliteService.member(sp).cane.size();
+        v.feathers = r.feathers();
+        v.peacocks = r.flock.peacocks();
+        v.living = r.living();
+        v.cocoons = r.flock.cocoons;
         String wanted = text.strip().toLowerCase(Locale.ROOT);
         if (emotion < 0) for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p != sp && p.getGameProfile().name().toLowerCase(Locale.ROOT).contains(wanted)) v.rows.add(player(p));
         for (Folk.Found f : Folk.search(server, new Folk.Query(emotion < 0 ? text : "", "", emotion < 0 ? null : Emotion.values()[emotion], emotion < 0 ? 0 : 1, 0, 0), FOUND)) v.rows.add(row(r, f.person(), f.emotion() == null ? -1 : f.emotion().ordinal(), f.level()));
@@ -424,6 +416,11 @@ public class ReignMenu extends AbstractContainerMenu {
         o.until = s.until < 0 ? -1 : (int) (s.until - Minds.day(server));
         o.anchor = s.anchor;
         o.being = s.being;
+        o.senti = s.senti;
+        o.progress = s.is(sk.realms.elite.core.Senti.NAFUKANEC) ? s.count : s.progress;
+        o.holds = s.held.size();
+        o.purpose = s.purpose;
+        o.halted = s.halted;
         o.magic = s.magic;
         o.driven = s.driven;
         o.female = s.female;

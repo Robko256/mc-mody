@@ -9,25 +9,28 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.astral.BroodEntity;
 import sk.realms.elite.client.voxel.VoxelModel;
-import sk.realms.elite.core.Brood;
-import sk.realms.elite.core.Order;
 
-/** Hniezdo chovu: kvitnúca vetva a na nej vajíčka, húsenica, kukla alebo čerstvo vyliahnutý kus (tools/art/elite/vox/brood.mjs). */
+/** Vajcia, húsenice, kukly, kvety a koruna (tools/art/elite/vox/pav.mjs). */
 public class BroodRenderer extends EntityRenderer<BroodEntity, BroodRenderer.State> {
     private static final float CUBE = 1F / 26;
 
     public static final class State extends EntityRenderState {
-        int stage, piece;
+        int kind;
         float yaw;
     }
 
     public BroodRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    private static VoxelModel model(String name) { return VoxelModel.get(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "brood_" + name)); }
+    private static VoxelModel model(String name) { return VoxelModel.get(Identifier.fromNamespaceAndPath(RealmsElite.MODID, name)); }
+
+    @Override
+    protected AABB getBoundingBoxForCulling(BroodEntity e) { return super.getBoundingBoxForCulling(e).inflate(1.5); }
 
     @Override
     public State createRenderState() { return new State(); }
@@ -35,38 +38,78 @@ public class BroodRenderer extends EntityRenderer<BroodEntity, BroodRenderer.Sta
     @Override
     public void extractRenderState(BroodEntity entity, State state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
-        state.stage = entity.stage();
-        state.piece = entity.piece();
+        state.kind = entity.kind();
         state.yaw = entity.getYRot();
     }
 
-    private static void draw(VoxelModel m, PoseStack pose, SubmitNodeCollector out, int light, float sway) {
+    private static void draw(String name, PoseStack pose, SubmitNodeCollector out, int light, float cube) {
+        VoxelModel m = model(name);
         for (VoxelModel.Part part : m.parts) {
             pose.pushPose();
-            pose.translate(part.px() * CUBE, -part.py() * CUBE, -part.pz() * CUBE);
-            if (part.bone().equals("sway")) pose.mulPose(Axis.ZP.rotation(sway));
-            if (part.bone().equals("crawl")) pose.mulPose(Axis.XP.rotation(sway * 2.5F));
-            m.submit(part, pose, out, CUBE, light, OverlayTexture.NO_OVERLAY);
+            pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
+            m.submit(part, pose, out, cube, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
     }
 
     @Override
-    public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        float t = state.ageInTicks;
-        String kind = Order.kind(state.piece) == Order.MOTH ? "_moth" : "_butterfly";
+    public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        float t = s.ageInTicks;
+        // Vajcia, kukly aj koruna majú vlastnú slabú žiaru.
+        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 9), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-state.yaw));
+        pose.mulPose(Axis.YP.rotationDegrees(-s.yaw));
         pose.scale(-1, -1, 1);
-        draw(model("branch"), pose, out, state.lightCoords, 0);
-        String stage = state.stage == Brood.EGG ? "egg" : state.stage == Brood.LARVA ? "larva" : state.stage == Brood.PUPA ? "pupa" : null;
-        if (stage != null) draw(model(stage + kind), pose, out, state.lightCoords, Mth.sin(t * (state.stage == Brood.LARVA ? 0.12F : 0.05F)) * (state.stage == Brood.EGG ? 0 : 0.05F));
-        if (state.stage == Brood.ADULT) {
-            pose.translate(0, -29.5F * CUBE, 0);
-            float beat = 0.5F + 0.38F * Mth.sin(t * 0.1F);
-            InsectRenderer.wings(InsectRenderer.model(state.piece, true), pose, out, 1F / 30, beat, beat * 0.85F, state.lightCoords);
+        switch (s.kind) {
+            case BroodEntity.NEST -> draw("hniezdo", pose, out, s.lightCoords, CUBE);
+            case BroodEntity.FIRST, BroodEntity.EGG -> {
+                boolean first = s.kind == BroodEntity.FIRST;
+                draw("hniezdo", pose, out, s.lightCoords, first ? CUBE * 1.5F : CUBE);
+                pose.translate(0, first ? -0.14F : -0.08F, 0);
+                // Vajce sa občas zakolíše.
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.5F) * 0.07F * Math.max(0, Mth.sin(t * 0.045F) - 0.4F)));
+                draw(first ? "vajce_b" : "vajce", pose, out, light, first ? CUBE * 2.6F : CUBE * 1.4F);
+            }
+            case BroodEntity.BRANCH -> draw("brood_branch", pose, out, s.lightCoords, CUBE);
+            case BroodEntity.LARVA, BroodEntity.FED -> {
+                draw("brood_branch", pose, out, s.lightCoords, CUBE);
+                pose.translate(0, -0.95F, 0);
+                pose.mulPose(Axis.XP.rotation(Mth.sin(t * 0.09F) * 0.05F));
+                float full = s.kind == BroodEntity.FED ? 0.85F : 0.62F;
+                draw("husenica", pose, out, light, CUBE * full);
+            }
+            case BroodEntity.COCOON, BroodEntity.SEEKER -> {
+                // Visí zo stropu na vlákne; tá, čo pozná svoju obeť, sa trhá.
+                pose.translate(0, -1.5F, 0);
+                float sway = s.kind == BroodEntity.SEEKER ? Mth.sin(t * 0.35F) * 0.12F : Mth.sin(t * 0.04F + s.yaw) * 0.05F;
+                pose.mulPose(Axis.ZP.rotation(sway));
+                out.submitCustomGeometry(pose, net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads(), (at, b) -> {
+                    float w = 0.012F, y = -9;
+                    b.addVertex(at, -w, 0, 0).setColor(0xB0D8C8F0);
+                    b.addVertex(at, w, 0, 0).setColor(0xB0D8C8F0);
+                    b.addVertex(at, w, y, 0).setColor(0x40D8C8F0);
+                    b.addVertex(at, -w, y, 0).setColor(0x40D8C8F0);
+                    b.addVertex(at, 0, 0, -w).setColor(0xB0D8C8F0);
+                    b.addVertex(at, 0, 0, w).setColor(0xB0D8C8F0);
+                    b.addVertex(at, 0, y, w).setColor(0x40D8C8F0);
+                    b.addVertex(at, 0, y, -w).setColor(0x40D8C8F0);
+                });
+                draw("kuklicka", pose, out, light, CUBE * (s.kind == BroodEntity.SEEKER ? 1.5F : 1.15F));
+            }
+            case BroodEntity.FLOWER -> {
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.05F + s.yaw) * 0.04F));
+                draw("brood_branch", pose, out, light, CUBE * 1.1F);
+            }
+            case BroodEntity.CROWN -> {
+                pose.translate(0, -0.02F + Mth.sin(t * 0.08F) * 0.015F, 0);
+                draw("koruna", pose, out, light, CUBE);
+            }
+            default -> {
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.03F) * 0.015F));
+                draw("kukla", pose, out, light, 1F / 19);
+            }
         }
         pose.popPose();
-        super.submit(state, pose, out, camera);
+        super.submit(s, pose, out, camera);
     }
 }

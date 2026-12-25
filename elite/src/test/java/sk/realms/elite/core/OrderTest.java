@@ -85,11 +85,10 @@ class OrderTest {
         Gson gson = new Gson();
         Order back = gson.fromJson(gson.toJson(o), Order.class).sane();
         assertTrue(back.isFounder(a) && back.member(a).magic);
-        assertEquals(List.of(Order.BUTTERFLY), back.member(a).cane);
+        assertEquals(List.of(Order.MOTH), back.member(a).cane);
         Order old = gson.fromJson("{\"seats\":[\"" + a + "\"],\"members\":{\"" + a + "\":{\"look\":7}}}", Order.class).sane();
         assertEquals(Order.SEATS, old.seats.size());
         assertEquals(0, old.member(a).look);
-        assertEquals(Brood.NESTS, old.nests.size());
         assertTrue(old.member(a).cane.isEmpty());
     }
 

@@ -1,1 +1,31 @@
-{"entries": [{"enum": "net/minecraft/client/model/HumanoidModel$ArmPose", "name": "REALMS_ELITE_CANE", "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V", "parameters": {"class": "sk/realms/elite/client/voxel/CanePose", "field": "PROXY"}}]}
+{
+ "entries": [
+  {
+   "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+   "name": "REALMS_ELITE_CANE",
+   "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+   "parameters": {
+    "class": "sk/realms/elite/client/voxel/CanePose",
+    "field": "PROXY"
+   }
+  },
+  {
+   "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+   "name": "REALMS_ELITE_FAN_REST",
+   "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+   "parameters": {
+    "class": "sk/realms/elite/client/voxel/FanPose",
+    "field": "REST"
+   }
+  },
+  {
+   "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+   "name": "REALMS_ELITE_FAN_WARD",
+   "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+   "parameters": {
+    "class": "sk/realms/elite/client/voxel/FanPose",
+    "field": "WARD"
+   }
+  }
+ ]
+}

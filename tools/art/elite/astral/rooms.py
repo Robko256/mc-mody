@@ -316,124 +316,148 @@ def palace():
 
 # ------------------------------------------------------------------ skleník
 CX, HW = 79, 12
-NESTS = [(CX + sx * 7, z) for z in (4, 21, 27) for sx in (-1, 1)]          # hniezda chovu; poradie ako v astral/Nursery
+NESTS = [(CX + sx * 7, z) for z in (4, 21, 27) for sx in (-1, 1)]          # dve hniezda pávov a štyri vetvy húseníc; poradie ako v astral/Nursery
+GREENHOUSE_DRAWS = 1935                                                   # koľko náhody minul skleník druhej verzie
+
+
+FIRST = (CX, 3)                                                            # prvé vajce uprostred dennej polovice
 
 
 def greenhouse():
-    """Viktoriánsky skleník: mosadzné rebrá, ružicové čelá, chodníky, jazierko s mostíkom, vrstvené záhony a šesť hniezd chovu."""
+    """Virárium: denná polovica pávov (biele rebrá, číre sklo, zlato, biele a modré kvety) a nočná polovica môr (tmavé rebrá a sklo, ktoré
+    neprepúšťa svetlo, tráva a bledý mach). Delí ich jazierko s mostíkom. Kukly visia zo stropu nočnej polovice (astral/Nursery)."""
     Z0, Z1, ZM = -6, 32, 13
+    # Vlastná náhoda; ostrov kreslený po skleníku ostáva taký, aký bol v druhej verzii.
+    own = np.random.default_rng(79); rng.bit_generator.advance(GREENHOUSE_DRAWS)
+    night = lambda z: z > ZM
+    rib = lambda z: DARK if night(z) else PALE
+    trim = lambda z: 'polished_deepslate' if night(z) else BRASSB
     for z in range(Z0, Z1 + 1):
+        n = night(z); base = BRICK if n else PBR; clear = 'tinted_glass' if n else 'glass'; low = 'black_stained_glass' if n else 'white_stained_glass'
         for x in range(CX - HW, CX + HW + 1):
-            if not A[x + R, G - Y0, z + R]: box(x, G - 5, z, x, G, z, BRICK)
+            if not A[x + R, G - Y0, z + R]: box(x, G - 5, z, x, G, z, base)
             a = abs(x - CX); box(x, G + 1, z, x, G + 26, z, None)
-            put(x, G, z, BRICK if a == HW or z in (Z0, Z1) else 'moss_block')
-            end, rib = z in (Z0, Z1), (z - Z0) % 6 == 0 or z == Z1 - 2 and False
+            put(x, G, z, base if a == HW or z in (Z0, Z1) else 'moss_block')
+            end, ribs = z in (Z0, Z1), (z - Z0) % 6 == 0
             for y in range(G + 1, G + 23):
                 d = a if y <= G + 7 else math.hypot(a, (y - G - 7) * 1.02)
                 if HW - .6 <= d < HW + .5:
-                    s = DARK if rib or end else BRASSB if y == G + 7 else BRICK if y <= G + 2 else 'black_stained_glass' if (z - Z0) % 6 == 3 else 'light_gray_stained_glass' if y < G + 13 else GLASS
-                    put(x, y, z, s)
+                    put(x, y, z, rib(z) if ribs or end else trim(z) if y == G + 7 else base if y <= G + 2 else low if (z - Z0) % 6 == 3 else clear)
                 elif end and d < HW - .6:
                     r = math.hypot(a, y - G - 9); ang = math.atan2(y - G - 9, x - CX); petal = abs(math.sin(ang * 4)) * 4.6
-                    if a < 3 and y <= G + 5 + (a < 2): s = None
-                    elif a == 3 and y <= G + 6 or y == G + 7 and a >= 5 or a == 8 and y < G + 7 or y <= G + 2: s = DARK
-                    elif abs(r - 6) < .55: s = BRASSB
-                    elif r < 5.5: s = AME if r < 1.2 else 'magenta_stained_glass' if r < petal else GLASS
-                    else: s = 'light_gray_stained_glass' if y < G + 8 else GLASS
-                    put(x, y, z, s)
-            if rib and not end:                # rebro má hrúbku dovnútra a mosadzné kĺby
+                    if a < 3 and y <= G + 5 + (a < 2): b = None
+                    elif a == 3 and y <= G + 6 or y == G + 7 and a >= 5 or a == 8 and y < G + 7 or y <= G + 2: b = rib(z)
+                    elif abs(r - 6) < .55: b = trim(z)
+                    elif r < 5.5: b = (BRASS if r < 1.2 else 'light_blue_stained_glass' if r < petal else clear) if not n else 'polished_deepslate' if r < 1.2 else 'gray_stained_glass' if r < petal else clear
+                    else: b = clear
+                    put(x, y, z, b)
+            if ribs and not end:               # rebro má hrúbku dovnútra
                 for y in range(G + 1, G + 21):
                     d = a if y <= G + 7 else math.hypot(a, y - G - 7)
-                    if HW - 1.6 <= d < HW - .6: put(x, y, z, DARK if y > G + 7 or a == HW - 1 else None)
-                if a == HW - 1: put(x, G + 7, z, BRASS); put(x, G + 1, z, PALE)
-    for z in range(Z0, Z1 + 1): put(CX, G + 20, z, DARK); put(CX, G + 21, z, BRASSB if z % 3 else BRASS); put(CX, G + 22, z, 'waxed_exposed_copper_bars')
+                    if HW - 1.6 <= d < HW - .6: put(x, y, z, rib(z) if y > G + 7 or a == HW - 1 else None)
+                if a == HW - 1: put(x, G + 7, z, 'polished_deepslate' if n else BRASS); put(x, G + 1, z, base)
+    for z in range(Z0, Z1 + 1): put(CX, G + 20, z, rib(z)); put(CX, G + 21, z, rib(z) if night(z) or z % 3 else BRASS); put(CX, G + 22, z, 'waxed_exposed_copper_bars')
     # Bočné dvere k zásahradám pri paláci
     for x in (CX - HW, CX - HW + 1): box(x, G + 1, 12, x, G + 4, 14, None)
     box(CX - HW, G + 1, 11, CX - HW, G + 5, 11, DARK); box(CX - HW, G + 1, 15, CX - HW, G + 5, 15, DARK); box(CX - HW, G + 5, 11, CX - HW, G + 5, 15, BRASSB)
-    # Chodníky: pozdĺžny a priečny, svetlý lem
+    # Chodníky: vo dne svetlý so zlatým stredom, v noci bridlicový
     for z in range(Z0, Z1 + 1):
+        n = night(z)
         for x in range(CX - HW, CX + HW):
             a, b = abs(x - CX), abs(z - ZM)
-            if a <= 2 or b <= 1 and x < CX: put(x, G, z, PALE if a == 2 and b > 1 else AME if a == 0 and z % 6 == 0 else 'polished_deepslate' if (x + z) % 2 else TILE)
-    # Jazierko uprostred s mostíkom ponad
+            if a <= 2 or b <= 1 and x < CX: put(x, G, z, ('polished_deepslate' if a == 2 and b > 1 else TILE) if n else PALE if a == 2 and b > 1 else BRASS if a == 0 and z % 6 == 0 else 'polished_diorite' if (x + z) % 2 else 'smooth_sandstone')
+    # Jazierko uprostred s mostíkom ponad; delí deň od noci
     for x in range(CX - 6, CX + 7):
         for z in range(ZM - 5, ZM + 6):
             q = math.hypot((x - CX) / 6.2, (z - ZM) / 5.2)
-            if q < .82: put(x, G - 3, z, 'sea_lantern' if (x + z) % 5 == 0 else 'purpur_block'); box(x, G - 2, z, x, G, z, 'water')
-            elif q < 1.02: put(x, G, z, PALE); put(x, G + 1, z, slab('smooth_quartz') if (x * 3 + z) % 4 else 'moss_carpet')
+            if q < .82: put(x, G - 3, z, 'sea_lantern' if (x + z) % 5 == 0 and not night(z) else TILE if night(z) else PBR); box(x, G - 2, z, x, G, z, 'water')
+            elif q < 1.02: put(x, G, z, 'polished_deepslate' if night(z) else PALE); put(x, G + 1, z, ('deepslate_tile_slab[type=bottom]' if night(z) else slab('smooth_quartz')) if (x * 3 + z) % 4 else 'moss_carpet')
     for x in range(CX - 6, CX + 7):
         for z in range(ZM - 5, ZM + 6):
             if get(x, G, z) == 'minecraft:water' and (x * 5 + z * 3) % 7 == 0 and abs(x - CX) > 1: put(x, G + 1, z, 'lily_pad')
     for z in range(ZM - 6, ZM + 7):
-        k = abs(z - ZM); y = G + 1 if k > 3 else G + 2
-        for x in range(CX - 1, CX + 2): put(x, G + 1, z, None); put(x, y, z, stair('smooth_quartz', 'south' if z < ZM else 'north') if k in (5, 6) and k == 5 else slab('smooth_quartz') if k > 3 else slab('smooth_quartz')) if k < 6 else None
-        if k == 4:
-            for x in range(CX - 1, CX + 2): put(x, G + 1, z, stair('smooth_quartz', 'south' if z < ZM else 'north'))
+        k = abs(z - ZM)
+        for x in range(CX - 1, CX + 2):
+            put(x, G + 1, z, None)
+            if k == 4: put(x, G + 1, z, stair('smooth_quartz', 'south' if z < ZM else 'north'))
+            if k <= 3: put(x, G + 1, z, slab('smooth_quartz', 'top')); put(x, G + 2, z, None)
         if k <= 3:
-            for x in range(CX - 1, CX + 2): put(x, G + 1, z, slab('smooth_quartz', 'top')); put(x, G + 2, z, None)
             for x in (CX - 2, CX + 2): put(x, G + 1, z, 'smooth_quartz'); put(x, G + 2, z, 'waxed_exposed_copper_bars')
         if k in (0, 3):
-            for x in (CX - 2, CX + 2): put(x, G + 2, z, PCH); put(x, G + 3, z, LAN)
-        if k == 5:
-            for x in range(CX - 1, CX + 2): put(x, G + 1, z, None)
-    # Záhony: vrstvy podľa výšky, každá skupina jeden druh
-    bed = {0: ['allium', 'realms_elite:lavender'], 1: ['pink_tulip', 'pink_petals[flower_amount=4,facing=north]'], 2: ['white_tulip', 'lily_of_the_valley'], 3: ['open_eyeblossom', 'closed_eyeblossom'], 4: ['cornflower', 'azure_bluet'], 5: ['oxeye_daisy', 'azure_bluet']}
+            for x in (CX - 2, CX + 2): put(x, G + 2, z, PCH if not night(z) else 'chiseled_deepslate'); put(x, G + 3, z, LAMP % 'false')
+    # Záhony: vo dne biele, modré a zlaté kvety v skupinách, v noci paprade, bledý mach a tráva
+    day = [['white_tulip', 'lily_of_the_valley'], ['cornflower', 'azure_bluet'], ['oxeye_daisy', 'dandelion'], ['blue_orchid', 'white_tulip']]
     for z in range(Z0 + 1, Z1):
+        n = night(z)
         for x in range(CX - HW + 1, CX + HW):
             if get(x, G, z) != 'minecraft:moss_block' or get(x, G + 1, z) != 'minecraft:air': continue
-            wall = HW - 1 - abs(x - CX); v = noise(x, z, 4, 8); t = bed[int(v * 5.99)]
-            if wall == 0 and (z - Z0) % 6 not in (0,): put(x, G + 1, z, 'azalea_leaves[persistent=true]' if z % 3 else 'flowering_azalea_leaves[persistent=true]'); put(x, G + 2, z, 'flowering_azalea') if False else None
-            elif wall == 1 and rng.random() < .75: h = ('lilac', 'peony')[int(v * 9) % 2]; put(x, G + 1, z, h + '[half=lower]'); put(x, G + 2, z, h + '[half=upper]')
-            elif rng.random() < .7: put(x, G + 1, z, t[0 if rng.random() < .7 else 1])
-            elif rng.random() < .5: put(x, G + 1, z, 'moss_carpet')
-    # Dva kvitnúce stromy pri jazierku, koruny ako guľa, nie doska
-    for x, z in ((CX + 9, 13), (CX - 8, 9), (CX - 8, 17)):
-        box(x, G + 1, z, x, G + 6, z, 'cherry_log[axis=y]'); put(x, G, z, 'dirt'); rr = 3.3 if x > CX else 2.4
+            wall = HW - 1 - abs(x - CX); v = noise(x, z, 4, 8); q = own.random()
+            if n:
+                put(x, G, z, 'pale_moss_block' if v > .45 else 'moss_block')
+                if wall == 0 and (z - Z0) % 6: put(x, G + 1, z, 'pale_oak_leaves[persistent=true]' if z % 3 else 'dark_oak_leaves[persistent=true]')
+                elif wall == 1 and q < .6: put(x, G + 1, z, 'large_fern[half=lower]'); put(x, G + 2, z, 'large_fern[half=upper]')
+                elif q < .5: put(x, G + 1, z, 'fern' if q < .3 else 'firefly_bush' if q < .36 else 'closed_eyeblossom')
+                elif q < .75: put(x, G + 1, z, 'pale_moss_carpet')
+                continue
+            t = day[int(v * 3.99)]
+            if wall == 0 and (z - Z0) % 6: put(x, G + 1, z, 'azalea_leaves[persistent=true]')
+            elif wall == 1 and q < .5: put(x, G + 1, z, 'tall_grass[half=lower]'); put(x, G + 2, z, 'tall_grass[half=upper]')
+            elif q < .6: put(x, G + 1, z, t[0 if q < .42 else 1])
+            elif q < .8: put(x, G + 1, z, 'short_grass')
+    # Strom v každej polovici, koruna ako guľa, nie doska
+    for x, z, log, leaf in ((CX + 9, 9, 'birch_log', 'birch_leaves'), (CX - 8, 9, 'birch_log', 'birch_leaves'), (CX + 9, 17, 'pale_oak_log', 'pale_oak_leaves')):
+        box(x, G + 1, z, x, G + 6, z, log + '[axis=y]'); put(x, G, z, 'dirt'); rr = 3.1 if x > CX else 2.4
         for a in range(-3, 4):
             for b in range(-3, 4):
                 for c in range(-2, 4):
-                    d = math.sqrt(a * a + b * b + (c * 1.25) ** 2) + rng.random() * .7
-                    if d < rr and get(x + a, G + 8 + c, z + b) == 'minecraft:air': put(x + a, G + 8 + c, z + b, 'cherry_leaves[persistent=true]' if (a * 3 + b + c) % 4 else 'realms_elite:wisteria')
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): put(x + a, G + 1, z + b, 'pink_petals[flower_amount=4,facing=north]') if 'air' in get(x + a, G + 1, z + b) or 'flower' in get(x + a, G + 1, z + b) else None
-    # Závesy vistérie a lampáše z rebier
+                    d = math.sqrt(a * a + b * b + (c * 1.25) ** 2) + own.random() * .7
+                    if d < rr and get(x + a, G + 8 + c, z + b) == 'minecraft:air': put(x + a, G + 8 + c, z + b, leaf + '[persistent=true]')
+    # Z rebier vo dne visia svietiace bobule, v noci bledý mach
     for z in range(Z0 + 6, Z1 - 1, 6):
+        n = night(z)
         for sx in (-1, 1):
-            for a, n in ((9, 3), (8, 2), (6, 1)):
-                y = G + 7 + int(math.sqrt(max(0, (HW - 1.6) ** 2 - a * a)))
-                for j in range(n + int(rng.random() * 2)):
-                    if get(CX + sx * a, y - j, z) == 'minecraft:air': put(CX + sx * a, y - j, z, 'realms_elite:wisteria')
+            for a, m in ((9, 3), (8, 2), (6, 1)):
+                y = G + 7 + int(math.sqrt(max(0, (HW - 1.6) ** 2 - a * a))); m += int(own.random() * 2)
+                for j in range(m):
+                    last = j == m - 1
+                    if get(CX + sx * a, y - j, z) == 'minecraft:air': put(CX + sx * a, y - j, z, 'pale_hanging_moss[tip=%s]' % str(last).lower() if n else ('cave_vines[berries=true]' if last else 'cave_vines_plant[berries=%s]' % ('true' if j % 2 else 'false')))
+        if n: continue
         for y in range(G + 13, G + 18): put(CX, y, z, CHAIN)
         put(CX, G + 12, z, BRASS); put(CX, G + 11, z, LAMP % 'true')
-        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): put(CX + a, G + 12, z + b, GRATE); put(CX + a, G + 11, z + b, LAN)
-    for n, (x, z) in enumerate(NESTS): nest(x, z)
-    # Lavičky pri vstupe a pracovný stôl chovateľa
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): put(CX + a, G + 12, z + b, GRATE); put(CX + a, G + 11, z + b, LAMP % 'true')
+    # Prvé vajce: kvetný kruh so zlatým lôžkom uprostred chodníka
+    x0, z0 = FIRST
+    for a in range(-3, 4):
+        for b in range(-3, 4):
+            r = math.hypot(a, b)
+            if r < 3.3: put(x0 + a, G, z0 + b, BRASS if r < .5 else 'polished_diorite' if r < 1.5 else PALE if r < 2.5 else BRASSB); put(x0 + a, G + 1, z0 + b, None)
+    for n, (x, z) in enumerate(NESTS): (nest if n < 2 else branch)(x, z)
     for sx in (-1, 1):
-        for z in (Z0 + 3, Z1 - 1 - 1): put(CX + sx * 3, G + 1, z, stair('dark_oak', 'east' if sx > 0 else 'west'))
+        for z in (Z0 + 3, Z1 - 2): put(CX + sx * 3, G + 1, z, stair('dark_oak', 'east' if sx > 0 else 'west'))
     for x in range(CX - 11, CX + 12, 5):
         for z in range(Z0 + 2, Z1 - 1, 5):
             for y in (G + 5, G + 11):
-                if get(x, y, z) == 'minecraft:air': put(x, y, z, light(12))
+                if get(x, y, z) == 'minecraft:air': put(x, y, z, light(4 if night(z) else 14))
 
 
 def nest(x, z):
-    """Hniezdo chovu 5 × 5: vyvýšený záhon s mosadzným lemom a oblúková pergola. Kvet stojí na (x, G+2, z), kukla visí na (x, G+5, z)."""
+    """Hniezdo pávov: okrúhly svetlý záhon so slamou a zlatými rohmi. Vajce leží na (x, G+2, z)."""
     for a in range(-2, 3):
         for b in range(-2, 3):
             m = max(abs(a), abs(b)); box(x + a, G + 1, z + b, x + a, G + 8, z + b, None); put(x + a, G, z + b, 'moss_block')
-            if m == 2: put(x + a, G + 1, z + b, PCH if abs(a) == abs(b) else stair('smooth_quartz', 'west' if a == 2 else 'east' if a == -2 else 'north' if b == 2 else 'south'))
-            else: put(x + a, G + 1, z + b, 'moss_block'); put(x + a, G + 2, z + b, None if a == b == 0 else 'moss_carpet' if (a + b) % 2 else 'azure_bluet')
+            if m == 2: put(x + a, G + 1, z + b, BRASS if abs(a) == abs(b) else stair('smooth_quartz', 'west' if a == 2 else 'east' if a == -2 else 'north' if b == 2 else 'south'))
+            else: put(x + a, G + 1, z + b, 'hay_block[axis=y]')
     for a in (-2, 2):
-        for b in (-2, 2): box(x + a, G + 2, z + b, x + a, G + 5, z + b, 'dark_oak_fence'); put(x + a, G + 6, z + b, BRASS)
-    for b in (-2, 2):
-        for a in range(-1, 2): put(x + a, G + 6, z + b, STR % 'x')
-        put(x - 1, G + 5, z + b, stair('dark_oak', 'west', 'top')); put(x + 1, G + 5, z + b, stair('dark_oak', 'east', 'top'))
-    for a in (-2, 2):
-        for b in range(-1, 2): put(x + a, G + 6, z + b, STR % 'z')
-    for a in range(-1, 2):
-        for b in range(-1, 2): put(x + a, G + 7, z + b, slab('waxed_exposed_cut_copper') if a or b else BRASS); 
-    box(x - 1, G + 6, z, x + 1, G + 6, z, STR % 'x'); put(x, G + 8, z, 'amethyst_cluster[facing=up]')
-    for a in (-2, 2): put(x + a, G + 7, z, 'realms_elite:wisteria'); put(x + a, G + 5, z, 'realms_elite:wisteria')
-    put(x - 1, G + 5, z - 1, LAMP % 'true' if False else None); put(x + 1, G + 6, z + 1, GRATE); put(x - 1, G + 6, z - 1, GRATE); put(x + 1, G + 5, z + 1, LAMP % 'true'); put(x - 1, G + 5, z - 1, LAMP % 'true')
+        for b in (-2, 2): put(x + a, G + 2, z + b, LAMP % 'false')
+
+
+def branch(x, z):
+    """Miesto húsenice: vyvýšený mach v tmavom kameni, na rohoch tenké stĺpiky s bledým machom. Vetva stojí na (x, G+2, z)."""
+    for a in range(-2, 3):
+        for b in range(-2, 3):
+            m = max(abs(a), abs(b)); box(x + a, G + 1, z + b, x + a, G + 8, z + b, None); put(x + a, G, z + b, 'pale_moss_block')
+            if m == 2: put(x + a, G + 1, z + b, 'chiseled_deepslate' if abs(a) == abs(b) else stair('deepslate_tile', 'west' if a == 2 else 'east' if a == -2 else 'north' if b == 2 else 'south'))
+            else: put(x + a, G + 1, z + b, 'pale_moss_block'); put(x + a, G + 2, z + b, None if a == b == 0 else 'pale_moss_carpet' if (a + b) % 2 else 'fern')
 
 
 # ------------------------------------------------------------------ trezor
