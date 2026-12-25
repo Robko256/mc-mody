@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Spoločný človek (myseľ NPC) pre Elitu
+- **Stav**: obyvatelia osád, mešťania, magnáti a politici sú jeden druh človeka so stálym ID, povahou, emóciami, pamäťou a vzťahmi (`sk.realms.economy.mind`). Emócie menia spokojnosť, výkon, hlasovanie a vzťahy magnátov. Karta človeka s rozhovorom, krok v sprievodcovi. Rozhranie pre Elitu: vnútenie a potlačenie emócií, ponuka moci s odpoveďou, puto, úprava pamäti, hľadanie na diaľku. Zápis `docs/economy/50`.
+- **Testy**: GameTesty Economy a Governance 97 spolu (`mind_*`, `gov_people`), Civilization 193 aj s nimi (`civ_mind`), JUnit `MindTest`; plný JUnit v CI. Snímky `REVIEW_SCENE=clovek`.
+- **Neoverené hraním**: dlhodobé vyváženie (koľko hádok a priateľstiev za rok), viac hráčov, Mac.
+- **Ďalší krok**: ovládanie emócií a ponuka moci v okne zakladateľa (mod Elite), emócie mešťanov do ich míňania, hlasovanie ovládnutého politika na príkaz.
+
 ## 2026-12-25 – Elite: úroveň vzhľadu zakladateľa
 - **Stav**: po pripomienke zakladateľa prerobená premena v kŕdli (3D hmyz, znak, záblesk, zvuk), skiny 256×256 so svietiacimi očami, 3D doplnky podôb (`RegaliaModel`), 3D palica, okno v novom vzhľade `Skin.ELITE`. Akumy fialové, amoky ružové. Zápis `docs/elite/02`.
 - **Testy**: build Economy + Elite, GameTesty 76 (5 Elite), snímky `tools/review/capture.sh elite sk_sk` (26, bez chýb).

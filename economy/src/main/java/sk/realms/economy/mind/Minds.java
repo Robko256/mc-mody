@@ -1,0 +1,148 @@
+package sk.realms.economy.mind;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.world.EconomyService;
+
+/**
+ * Verejné rozhranie myslí pre všetky mody REALMS (Elite, Supreme, Religion). ID je ID človeka z {@link Folk}. Volať len na serveri.
+ * Následky emócií počítajú mody, ktorým človek patrí: osada náladu a výkon, štát hlasovanie a oddanosť, mesto vzťahy magnátov.
+ */
+public final class Minds {
+    private static final List<Predicate<ServerPlayer>> SIGHT = new CopyOnWriteArrayList<>();
+    private static final Mind BLANK = new Mind();
+
+    private Minds() {
+    }
+
+    public static long day(MinecraftServer server) { return EconomyService.day(server); }
+
+    /** Myseľ len na čítanie; kto ešte nič neprežil, má prázdnu. Meniť cez {@link #edit}. */
+    public static Mind of(MinecraftServer server, UUID id) {
+        Mind m = MindData.get(server).book.minds.get(id.toString());
+        return m == null ? BLANK : m;
+    }
+
+    /** Myseľ na zmenu; uloží sa. */
+    public static Mind edit(MinecraftServer server, UUID id) {
+        MindData d = MindData.get(server);
+        d.setDirty();
+        return d.book.minds.computeIfAbsent(id.toString(), k -> new Mind());
+    }
+
+    // ------------------------------------------------------------------ život
+
+    public static void happen(MinecraftServer server, UUID id, Happening h) { happen(server, id, h, "", ""); }
+
+    /** {@code about} = ID toho, koho sa to týka, {@code who} = jeho meno do spomienky. */
+    public static void happen(MinecraftServer server, UUID id, Happening h, String about, String who) { edit(server, id).happen(id, h, about, who, day(server)); }
+
+    /** Človek zomrel alebo navždy odišiel. */
+    public static void gone(MinecraftServer server, UUID id) {
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.GONE));
+        MindData d = MindData.get(server);
+        if (d.book.minds.remove(id.toString()) != null) d.setDirty();
+    }
+
+    /** Hráč sa už s niekým porozprával. */
+    public static boolean met(ServerPlayer p) { return MindData.get(p.level().getServer()).book.talkers.contains(p.getUUID().toString()); }
+
+    /** Raz za deň: čo sa stalo mešťanom a upratanie myslí, v ktorých už nič nie je. */
+    public static void daily(MinecraftServer server) {
+        MindData d = MindData.get(server);
+        long day = day(server);
+        if (d.book.pruned >= day) return;
+        d.book.pruned = day;
+        Townsfolk.day(server, d.book);
+        d.book.minds.values().removeIf(m -> m.prune(day));
+        d.setDirty();
+    }
+
+    // ------------------------------------------------------------------ moc nad ľuďmi
+
+    /** Vnúti emóciu na {@code days} dní (−1 = kým ju niekto nezruší); {@code level} 0 ju potlačí. */
+    public static void impose(MinecraftServer server, UUID id, Emotion e, int level, String about, String who, int days) {
+        long day = day(server);
+        edit(server, id).impose(e, level, about, who, days < 0 ? -1 : day + days, day);
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.SWAYED));
+    }
+
+    /** Zruší vnútenú emóciu; {@code null} = všetky. */
+    public static boolean release(MinecraftServer server, UUID id, @Nullable Emotion e) {
+        if (!edit(server, id).release(e)) return false;
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.SWAYED));
+        return true;
+    }
+
+    /** Ako by človek odpovedal; nič sa nezmení. */
+    public static Offer.Answer consider(MinecraftServer server, UUID id, Offer offer) { return offer.weigh(id, of(server, id), day(server)); }
+
+    /** Skutočná ponuka: človek odpovie a prijatie či odmietnutie si zapamätá. */
+    public static Offer.Answer offer(MinecraftServer server, UUID id, Offer offer) {
+        Offer.Answer a = consider(server, id, offer);
+        if (of(server, id).grip != null) return a;
+        if (a.verdict() == Offer.Verdict.ACCEPT) happen(server, id, Happening.OFFER_TAKEN, offer.by(), offer.byName());
+        if (a.verdict() == Offer.Verdict.REFUSE) happen(server, id, Happening.OFFER_REFUSED, offer.by(), offer.byName());
+        return a;
+    }
+
+    /** Premení človeka: odvtedy pána neodmietne. {@code freedom} = koľko % vlastnej vôle mu ostane. Vráti false, ak už patrí inému. */
+    public static boolean bind(MinecraftServer server, UUID id, String master, String power, int freedom) {
+        Mind.Grip old = of(server, id).grip;
+        if (old != null && !old.master.equals(master)) return false;
+        Mind.Grip g = new Mind.Grip();
+        g.master = master;
+        g.power = power;
+        g.since = old == null ? day(server) : old.since;
+        if (old != null) {
+            g.order = old.order;
+            g.detail = old.detail;
+            g.ordered = old.ordered;
+        }
+        g.freedom = Mind.clamp(freedom, 0, 100);
+        edit(server, id).grip = g;
+        if (old == null) NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.BOUND));
+        return true;
+    }
+
+    /** Ukončí puto. Spomienky z neho ostávajú označené, kým ich pán nevymaže ({@link Mind#forget}). */
+    public static boolean unbind(MinecraftServer server, UUID id) {
+        if (of(server, id).grip == null) return false;
+        edit(server, id).grip = null;
+        happen(server, id, Happening.POWER_LOST);
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.FREED));
+        return true;
+    }
+
+    /** Príkaz viazanému človeku; uloží sa a mod, ktorému patrí {@code order}, ho vykoná. False = tohto pána neposlúcha. Prázdny príkaz ho zruší. */
+    public static boolean order(MinecraftServer server, UUID id, String master, String order, String detail) {
+        if (!obeys(server, id, master)) return false;
+        Mind.Grip g = edit(server, id).grip;
+        g.order = order;
+        g.detail = detail;
+        g.ordered = day(server);
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.ORDERED));
+        return true;
+    }
+
+    public static boolean obeys(MinecraftServer server, UUID id, String master) {
+        Mind.Grip g = of(server, id).grip;
+        return g != null && g.master.equals(master);
+    }
+
+    // ------------------------------------------------------------------ kto vidí dovnútra
+
+    /** Kto vníma emócie všetkých ľudí (zakladateľ Elity). Ostatní vidia len to, čo by si všimol okoloidúci. */
+    public static void addSight(Predicate<ServerPlayer> who) { SIGHT.add(who); }
+
+    public static boolean sees(ServerPlayer p) {
+        for (Predicate<ServerPlayer> s : SIGHT) if (s.test(p)) return true;
+        return false;
+    }
+}

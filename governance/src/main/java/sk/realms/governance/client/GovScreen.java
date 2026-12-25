@@ -492,6 +492,11 @@ public class GovScreen extends StateScreen {
         int y = Ui.TOP + 60;
         if (p == null) Ui.wrap(g, font, tr("vacant.text"), LX0, y, PW, Ui.INK_SOFT, 4);
         else {
+            // Klik na meno otvorí kartu človeka: povaha, nálada, čo si o hráčovi myslí.
+            if (p.id != null && p.player == null) {
+                row(g, LX0 - 2, y - 2, PW + 4, 11, false, () -> sk.realms.economy.client.PersonScreen.open(p.id));
+                Ui.textRight(g, font, tr("person").getString(), LX1, y, Ui.STAMP);
+            }
             label(g, Component.literal(p.name), LX0, y);
             String[] keys = {"skill", "honesty", "loyalty", "order", "market_view"};
             int[] values = {p.skill, p.honesty, p.loyalty, p.order, p.market};

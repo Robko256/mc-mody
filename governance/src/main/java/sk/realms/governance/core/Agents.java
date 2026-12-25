@@ -33,7 +33,7 @@ public final class Agents {
             s.agency = a = new Agency();
             a.on = true;
             Random r = new Random(s.id.getMostSignificantBits() + e.day());
-            a.chief = Person.random(r, e.day());
+            a.chief = Person.cast(Person.random(r, e.day()));
             s.record(e.day(), "agency", a.chief.name);
         } else if (percent == a.funding) return Realm.Refusal.SAME;
         a.funding = percent;

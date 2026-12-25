@@ -230,6 +230,7 @@ public final class VenueLife {
         v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
         RandomSource r = level.getRandom();
+        v.person = sk.realms.economy.mind.Townsfolk.pick(r);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
         v.setVillagerData(new VillagerData(type, BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow(), 1 + r.nextInt(3)));
         if (level.addFreshEntity(v)) l.guests.add(g);
@@ -297,8 +298,9 @@ public final class VenueLife {
 
     private static Component line(RandomSource r, VenueData.Site s) { return Component.translatable("realms_economy.visitor." + VenuePlan.info(s.venue).kind() + "." + r.nextInt(LINES)); }
 
-    /** Klik na návštevníka. */
+    /** Klik na návštevníka: je to konkrétny mešťan, otvorí sa jeho karta. */
     static void talk(ServerPlayer p, VenueVisitor v) {
+        if (v.person != null && sk.realms.economy.menu.PersonMenu.open(p, v.person)) return;
         VenueData.@Nullable Site s = VenueSite.at(VenueData.get(p.level().getServer()), v.blockPosition());
         if (s != null) p.sendOverlayMessage(line(p.getRandom(), s));
     }

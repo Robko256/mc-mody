@@ -119,7 +119,7 @@ public final class GovService {
         }
         for (State s : List.copyOf(realm.states)) {
             s.towns = towns(server, s);
-            realm.newDay(s, population(server, s), day, pulse(server, s), env(server, s));
+            PeopleLink.day(server, s, () -> realm.newDay(s, population(server, s), day, pulse(server, s), env(server, s)));
             if (Politics.active(s) && s.electionDay - day == Politics.CAMPAIGN) notice(server, s, "campaign", "");
             StateProperty.day(server, s);
         }
@@ -475,7 +475,7 @@ public final class GovService {
         if (s == null) return;
         UUID who = sp.getUUID();
         long day = day(server);
-        Realm.Refusal out = switch (action) {
+        Realm.Refusal out = PeopleLink.around(server, s, () -> switch (action) {
             case RENAME -> realm.rename(s, who, r.text());
             case FLAG -> {
                 GovView.Draft d = r.draft();
@@ -601,7 +601,7 @@ public final class GovService {
             case PEACE -> r.number() < 0 || r.number() % 10 >= War.Peace.values().length ? Realm.Refusal.NOT_FOUND : realm.peace(s, who, r.number() / 10, War.Peace.values()[r.number() % 10], env(server, s));
             case ANSWER_PEACE -> realm.answerPeace(s, who, r.number(), r.text().equals("yes"), env(server, s));
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
-        };
+        });
         boolean waits = switch (action) {
             case AMEND, CHANCELLOR, JUDGE, LAW, TAX, BUDGET, TREATY, DUTY, EMBARGO, LEAGUE, WAR -> out == Realm.Refusal.NONE && s.motions.getLast().status == Motion.Status.OPEN;
             default -> false;
@@ -652,7 +652,7 @@ public final class GovService {
             from = town;
         }
         long day = day(server);
-        State s = realm.found(sp.getUUID(), sp.getGameProfile().name(), d.name, d.constitution, d.flag, pos.getX(), pos.getY(), pos.getZ(), radius, population(server, null), day);
+        State s = PeopleLink.founding(server, pos.getX(), pos.getZ(), radius, () -> realm.found(sp.getUUID(), sp.getGameProfile().name(), d.name, d.constitution, d.flag, pos.getX(), pos.getY(), pos.getZ(), radius, population(server, null), day));
         eco.ledger().openAccount(s.account(), AccountKind.CITY, sp.getUUID().toString(), s.name, day);
         if (cost > 0 && !eco.ledger().transfer(TxType.TRANSFER, from, s.account(), cost, "state", null, day, EconomyService.time(server)).ok()) {
             realm.states.remove(s);

@@ -122,5 +122,6 @@ public final class EconomyService {
         PowerService.tick(server, day);
         CapitalService.tick(server, day);
         if (newDay) CompanyService.accountants(server, day);
+        sk.realms.economy.mind.Minds.daily(server);
     }
 }
