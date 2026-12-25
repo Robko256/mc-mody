@@ -120,7 +120,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
             case TAB_POWERS -> {
                 for (Power p : Power.values()) {
                     int i = p.ordinal();
-                    button(cardX(i) + PW - 52, cardY(i) + 4, 48, 12, tr(i == v.selected ? "powers.chosen" : "powers.choose"), UiButton.Kind.SECONDARY, () -> send(Action.SELECT, i)).selected(i == v.selected);
+                    button(cardX(i) + PW - 55, cardY(i) + 4, 51, 12, tr(i == v.selected ? "powers.chosen" : "powers.choose"), UiButton.Kind.SECONDARY, () -> send(Action.SELECT, i)).selected(i == v.selected);
                 }
                 int i = Power.ORDER.ordinal();
                 for (Command c : Command.values())
@@ -296,7 +296,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
                 for (Power p : Power.values()) {
                     int x = cardX(p.ordinal()), y = cardY(p.ordinal());
                     draw(g, icon(p.key()), x + 5, y + 6, 32, -1);
-                    Ui.bold(g, font, tr("power." + p.key()), x + 42, y + 6, PW - 95, WHITE);
+                    Ui.bold(g, font, tr("power." + p.key()), x + 42, y + 6, PW - 97, WHITE);
                     Ui.wrap(g, font, tr("power." + p.key() + ".text"), x + 42, y + 18, PW - 46, S.ink(), 2);
                     if (p != Power.ORDER) Ui.label(g, font, p.lasts > 0 ? tr("powers.lasts", p.lasts, tr("powers.wait", p.wait)) : tr("powers.wait", p.wait), x + 42, y + CARD - 13, PW - 46, S.inkSoft());
                 }
@@ -342,8 +342,8 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         Ui.label(g, font, tr("head.beneath"), x, 121, w, AMBER);
         for (Trait t : Trait.values()) {
             int i = t.ordinal(), tx = x + i % 2 * 88, y = 132 + i / 2 * 10;
-            Ui.label(g, font, Component.translatable(t.key()), tx, y, 64, 0xFFE8D2BC);
-            MindHud.meter(g, tx + 65, y + 1, 20, 5, in.traits[i], AMBER);
+            Ui.label(g, font, Component.translatable(t.key()), tx, y, 69, 0xFFE8D2BC);
+            MindHud.meter(g, tx + 68, y + 1, 18, 5, in.traits[i], AMBER);
         }
         String tie = in.tieNames.isEmpty() ? tr("head.alone").getString() : tr("head.tie", Folk.name(in.tieNames.getFirst()), in.tieTrust.getFirst()).getString();
         Ui.label(g, font, Component.literal(tie), x, 174, w, 0xFFE8D2BC);
