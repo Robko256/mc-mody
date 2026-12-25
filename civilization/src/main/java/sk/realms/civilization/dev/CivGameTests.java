@@ -707,8 +707,8 @@ public final class CivGameTests {
         foreign.act(other, CivAction.of(2, CivAction.Kind.RENAME, null, 0, "Cudzie"));
         helper.assertTrue(!foreign.buildSnapshot(other).owner() && "Nové Mesto".equals(s.name()), "Cudzí hráč premenoval osadu");
         helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.FOCUS, null, sk.realms.civilization.core.Focus.CRAFT.ordinal(), "")) && s.focus() == sk.realms.civilization.core.Focus.CRAFT, "Zameranie sa nezmenilo");
-        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house")), "Hráč dostal plán iného zamerania");
-        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
+        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house2")), "Hráč dostal plán iného zamerania");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house2")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
                 && count(player, CivContent.BUILDING_PLAN.get()) == 1, "Hráč nemá práve jeden stavebný plán");
         cleanup(helper, s);
         helper.succeed();

@@ -510,3 +510,8 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Siluety ľudí: zvonové sukne, tuniky, nadýchané rukávy v `PersonModel`, docs/economy/50.
 - Testy: Civilization GameTesty prešli, snímky `praca` a `ludia` bez chýb.
 - Ďalej: vojaci Governance, budovy podnikov, modely zo zoznamu docs/dev/kontrola-modelov.md, krok sprievodcu pre stranu Trh.
+
+## 25. 12. Vlastné domy osady (vetva claude/project-thread-jyna91)
+- 12 vlastných domov (`tools/art/civ/domy.py`, docs/civilization/29), staré plány v `stavby/stare.txt` pre už postavené domy.
+- Testy: Civilization GameTesty 193/193, snímky `REVIEW_SCENE=domy`.
+- Ďalej: ostatné stavby osady v rovnakom štýle, potom budovy podnikov.

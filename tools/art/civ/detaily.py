@@ -130,4 +130,4 @@ def details(pid, row):
 if __name__ == "__main__":
     rows = [l.split(" ") for l in (RES / "stavby.txt").read_text().splitlines() if l.strip()]
     want = set(sys.argv[1:])
-    print("pridané", sum(details(r[0], r) for r in rows if not want or r[0] in want))
+    print("pridané", sum(details(r[0], r) for r in rows if (not want or r[0] in want) and not r[0].endswith("house2")))
