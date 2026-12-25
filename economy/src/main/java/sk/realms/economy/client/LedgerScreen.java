@@ -25,7 +25,7 @@ import sk.realms.economy.net.AmountRequest;
 public abstract class LedgerScreen<M extends AbstractContainerMenu> extends FramedScreen<M> {
     protected static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, PW = Ui.PAGE_W;
     /** Známky A–E v registri. */
-    protected static final int[] GRADE = {0xFF2F6B2E, 0xFF7C9A35, 0xFFD9A92B, 0xFFC9682C, 0xFF9B2C1F};
+    protected static final int[] GRADE = {0xFF6FB36C, 0xFFA3C25A, 0xFFE0B84A, 0xFFE08A4E, 0xFFE0685E};
 
     private record Zone(int x, int y, int w, int h, Runnable action) {
         boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
@@ -174,7 +174,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         net.minecraft.client.gui.components.EditBox own = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, gx(x), gy(y), 34, 16, common("own")));
         own.setMaxLength(6);
         own.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
-        own.setHint(common("own"));
+        own.setHint(Ui.hint(common("own")));
         button(x + 36, y, 20, 16, Component.literal("OK"), UiButton.Kind.SECONDARY, () -> {
             long v = PlayerBankScreen.parse(own.getValue(), true);
             if (v >= 0) set.accept(v);
@@ -227,7 +227,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
         if (selected) Ui.selected(g, x, y, x + w, y + h);
-        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, 0x20704020);
+        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, Ui.HOVER);
     }
 
     protected void label(GuiGraphicsExtractor g, Component text, int x, int y) { Ui.label(g, font, text, x, y, PW, Ui.INK_SOFT); }
@@ -287,8 +287,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
     protected void grades(GuiGraphicsExtractor g, int on) {
         for (int i = 0; i < 5; i++) {
             int x = RX0 + i * 36, up = i == on ? 5 : 0;
-            g.fill(x, 56 - up, x + 32, 76 + up, Ui.INK);
-            g.fill(x + 1, 57 - up, x + 31, 75 + up, i == on ? GRADE[i] : (GRADE[i] & 0xFFFFFF) | 0x70000000);
+                        g.fill(x + 1, 57 - up, x + 31, 75 + up, i == on ? GRADE[i] : (GRADE[i] & 0xFFFFFF) | 0x70000000);
             Ui.big(g, font, grade(i), x + 11, 59, 20, i == on && i > 1 && i < 4 ? Ui.INK : 0xFFF4E7C7);
         }
     }

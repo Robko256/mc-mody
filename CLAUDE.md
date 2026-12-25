@@ -31,6 +31,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Spoločný človek** (25. 12., docs/economy/50): balík `sk.realms.economy.mind` – povaha, emócie, pamäť, vzťahy a ponuka moci pre obyvateľov, mešťanov, magnátov aj politikov (`Folk` adresár, `Minds` rozhranie). Nový druh NPC pridaj cez `Folk.add`, zážitok cez `Minds.happen`; ľuďom nevytváraj vlastné nálady bokom.
 - **Vlastné domy osady** (25. 12., docs/civilization/29): `tools/art/civ/domy.py`, plány `*_house2`; nahradené plány patria do `stavby/stare.txt`, aby staré svety fungovali.
 - **Kontrola budov podnikov** (25. 12., docs/economy/52): GameTest `venue_audit` prejde každú budovu ako hráč, opravy plánov `tools/art/podniky/opravy.py`, snímky `REVIEW_SCENE=prehliadka`.
+- **Pečať a rady pre podnik** (25. 12., docs/economy/53): radca `commerce/Advisor` (skutočné čísla firmy, neradí len zlacniť), rady v pečati aj v hlavnom menu (`client/DeskPanel`, `world/AdviceService`), pečať v troch stĺpcoch s posuvníkom. Nová mechanika podniku má pridať aj radu.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
@@ -55,7 +56,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Malé kroky: napíš, zbuilduj, otestuj (JUnit/GameTest). Zakladateľ schvaľuje vizuál a mechaniky cez artefakt so skutočnými screenshotmi z hry (`docs/dev/review-workflow.md`, `tools/review/`), v hre testuje len hrateľné míľniky. Žiadna samostatná review aplikácia.
 - Neimplementuj veci z Fázy 2/3, kým nie sú v zadaní.
 - Nové rozhodnutia zakladateľa zapisuj do `docs/economy/` (Dohodnuté vs. Návrh).
-- **UI je povinne jednotné**: každá obrazovka dedí zo spoločného rámca `economy/.../client/ui/` (dnes `FramedScreen`), vzhľad sa mení len tam. Žiadne vlastné pozadia/tlačidlá na obrazovke, žiadne výbery šípkami. Pravidlá a zvolený smer: `docs/economy/28-ui-system.md`.
+- **UI je povinne jednotné**: každá obrazovka dedí zo spoločného rámca `economy/.../client/ui/` (dnes `FramedScreen`), vzhľad sa mení len tam. Žiadne vlastné pozadia/tlačidlá na obrazovke, žiadne výbery šípkami. Vzhľad **Čistá tma** (25. 12.): bez rámov, jedna farba podľa miesta (`Skin`), jedno biele tlačidlo na okno, písmo Inter. Pravidlá: `docs/economy/28-ui-system.md`.
 - Výstup Gradle skracuje hook na 80 riadkov a vypíše `[trim-build] gradle exit code`; plný log `/tmp/realms-gradle-last.log` čítaj len cez grep/tail.
 - Externé nástroje len pripnuté verzie s overenou licenciou. Žiadne tajné kľúče v repozitári.
 

@@ -36,7 +36,6 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     public static final int PEOPLE = 0, OFFER = 1, SERVANTS = 2, CREATE = 3;
     private static final Skin S = Skin.ELITE;
     private static final int PW = Ui.PAGE_W, HALF = PW / 2 - 2, ROW = 17, ROWS = 7, CELL = 44, AKUMA = 0xFFB57BFF, AMOK = 0xFFFF5CC0;
-    private static final String[] ICONS = {"tab_people", "tab_offer", "tab_servants", "tab_create"};
 
     private ReignMenu.View shown;
     private String query = "", freedom = "20", days = "", name = "", size = "100", will = "20", life = "";
@@ -64,9 +63,6 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
 
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.people"), tr("tab.offer"), tr("tab.servants"), tr("tab.create")); }
-
-    @Override
-    protected Identifier tabIcon(int index) { return art(ICONS[index]); }
 
     @Override
     protected Component subtitle() {
@@ -103,15 +99,14 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         return null;
     }
 
-    private UiButton small(int x, int y, int w, Component text, boolean on, Runnable action) { return button(x, y, w, 14, text, on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, action); }
+    private UiButton small(int x, int y, int w, Component text, boolean on, Runnable action) { return button(x, y, w, 14, text, on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, action); }
 
     /** Políčko na písanie; číslo bez stropu v okne, rozsah posúdi server. */
     private EditBox box(int x, int y, int w, String value, boolean digits, Component hint, java.util.function.Consumer<String> changed) {
         EditBox b = new EditBox(font, gx(x), gy(y), w, 14, hint);
         b.setMaxLength(digits ? 4 : 24);
         if (digits) b.setFilter(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
-        // Bez tieňa, na svetlom políčku by sa rozmazal.
-        b.setHint(hint.copy().withStyle(s -> s.withColor(0x8A7A60).withoutShadow()));
+        b.setHint(Ui.in(Ui.BODY, hint).withStyle(s -> s.withColor(Ui.INK_DISABLED & 0xFFFFFF).withoutShadow()));
         b.setValue(value);
         b.setResponder(changed);
         return addRenderableWidget(b);
@@ -440,7 +435,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             Component c = Component.translatable(Emotion.values()[d.emotions.get(i)].key());
             if (!d.about.get(i).isEmpty()) c = c.copy().append(" · ").append(Folk.name(d.about.get(i)));
             Ui.text(g, font, c, Ui.RX0, y, 116, S.ink());
-            g.fill(Ui.RX0 + 120, y + 3, Ui.RX1, y + 7, 0xFF0E0916);
+            g.fill(Ui.RX0 + 120, y + 3, Ui.RX1, y + 7, Ui.RAIL);
             g.fill(Ui.RX0 + 120, y + 3, Ui.RX0 + 120 + 56 * d.levels.get(i) / 100, y + 7, color(d.emotions.get(i)));
         }
         if (d.emotions.isEmpty()) Ui.text(g, font, tr("calm"), Ui.RX0, y, PW, S.inkSoft());
@@ -514,7 +509,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         Ui.title(g, font, Folk.name(s.name), Ui.RX0 + 44, Ui.RTOP, PW - 44, s.being ? AMOK : AKUMA);
         Ui.text(g, font, tr(s.being ? "form." + Reign.Form.of(s.form).key() : "power." + Reign.Power.of(s.identity).key()), Ui.RX0 + 44, Ui.RTOP + 15, 80, S.inkSoft());
         Ui.textRight(g, font, s.blocks < 0 ? tr("elsewhere").getString() : tr("blocks", s.blocks).getString(), Ui.RX1, Ui.RTOP + 15, S.inkSoft());
-        g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX1, Ui.RTOP + 33, 0xFF0E0916);
+        g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX1, Ui.RTOP + 33, Ui.RAIL);
         g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX0 + 44 + (PW - 44) * s.health / 100, Ui.RTOP + 33, s.being ? AMOK : AKUMA);
         Ui.wrap(g, font, state(s), Ui.RX0, Ui.RTOP + 48, PW, s.left >= 0 ? 0xFFFF7A6A : S.ink(), 2);
         Component ready = Component.empty();

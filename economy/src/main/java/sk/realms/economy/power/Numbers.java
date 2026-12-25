@@ -72,7 +72,10 @@ public final class Numbers {
                     String w = Words.text(co.name());
                     out.add(num("company|" + co.id(), "cash", w, Unit.EURO, c.ledger().balance(co.accountId()), 0, MONEY, "firm"));
                     ShopBook.Shop s = all.shops().shops.get(co.id());
-                    if (s != null) out.add(num("name|" + co.id(), "name", w, Unit.PERCENT, Math.round(s.name * 10_000), 0, 10_000, "firm"));
+                    if (s != null) {
+                        out.add(num("name|" + co.id(), "name", w, Unit.PERCENT, Math.round(s.name * 10_000), 0, 10_000, "firm"));
+                        for (ShopBook.Line l : s.lines) out.add(num("shopprice|" + co.id() + "|" + l.item, "shopprice", w, Unit.EURO, l.price, 1, PRICE, "firm"));
+                    }
                     PressBook.Paper p = all.press.paper(co.id());
                     if (p != null) out.add(num("paper|" + co.id(), "paper_trust", w, Unit.PERCENT, Math.round(p.trust * 10_000), 0, 10_000, "firm"));
                     if (all.capital() != null && co.type() == CompanyType.AUDITOR) out.add(num("auditor|" + co.id(), "auditor", w, Unit.PERCENT, all.capital().audits.name(co.id()), 500, 10_000, "firm"));
@@ -86,7 +89,7 @@ public final class Numbers {
                 }
             }
             case EXCHANGE -> {
-                for (Listing l : c.invest().listings.values()) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, PRICE, "share"));
+                for (Listing l : c.invest().listings.values()) if (l.price > 0) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, PRICE, "share"));
                 // Fondy: hodnota podielu a vstupný poplatok; najprv fondy hráčov, potom mestské.
                 List<sk.realms.economy.invest.Fund> funds = new ArrayList<>(c.invest().funds.values());
                 funds.sort(java.util.Comparator.comparing((sk.realms.economy.invest.Fund f) -> f.companyId.isEmpty()));
@@ -150,7 +153,8 @@ public final class Numbers {
         return out;
     }
 
-    private static String of(Num n) { return n.id().substring(n.id().indexOf('|') + 1); }
+    /** Čie je číslo; pri cene v predajni ({@code shopprice|firma|tovar}) firma. */
+    private static String of(Num n) { return n.id().split("\\|", 3)[1]; }
 
     private static Num num(String id, String key, String subject, Unit u, long value, long min, long max, String topic) {
         return new Num(id, "power.num." + key, subject, u, value, min, Math.max(max, value), topic);
@@ -160,7 +164,7 @@ public final class Numbers {
         return switch (id.split("\\|", 2)[0]) {
             case "price", "stock", "demand", "fee" -> Category.MARKET;
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
-            case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
+            case "company", "name", "paper", "shopprice", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis", "fundnav", "fundentry", "fundmanage" -> Category.EXCHANGE;
             case "money", "basewage", "school", "university", "invest", "purse" -> Category.PEOPLE;
             default -> Category.CITY;
@@ -208,6 +212,11 @@ public final class Numbers {
             case "purse" -> money(c, sk.realms.economy.core.Ledger.playerAccountId(java.util.UUID.fromString(of)), v);
             case "company" -> money(c, Company.accountId(of), v);
             case "name" -> all.shops().shops.get(of).name = v / 10_000.0;
+            case "shopprice" -> {
+                int cut = of.indexOf('|');
+                ShopBook.Line l = all.shops().shops.get(of.substring(0, cut)).line(of.substring(cut + 1));
+                if (l != null) l.price = v;
+            }
             case "paper" -> all.press.paper(of).trust = v / 10_000.0;
             case "citypaper" -> all.press.city().trust = v / 10_000.0;
             case "cash" -> money(c, c.npc().firm(of).accountId(), v);

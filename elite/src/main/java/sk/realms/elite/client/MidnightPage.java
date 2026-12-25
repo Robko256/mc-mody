@@ -16,7 +16,7 @@ import sk.realms.elite.net.PressPage;
 /** Tajná strana v novinách Elity: čím je číslo napísané, koľko mesta číta a čo sa stane zajtra. Bez údajov zo servera neexistuje. */
 public final class MidnightPage implements PaperScreen.Secret {
     static final MidnightPage PAGE = new MidnightPage();
-    private static final int PW = Ui.PAGE_W, NIGHT = 0xFF1A1030, VIOLET = 0xFF5C1FC4, PINK = 0xFFC2187E;
+    private static final int PW = Ui.PAGE_W, VIOLET = 0xFFB294FF, PINK = 0xFFFF8AD0;
     private static @Nullable PressPage page;
     /** Riadky iných modov (napr. kult) pod zajtrajšími správami. */
     private static List<Component> extra = List.of();
@@ -45,11 +45,8 @@ public final class MidnightPage implements PaperScreen.Secret {
         PressPage p = page;
         if (p == null) return;
         Font font = Minecraft.getInstance().font;
-        // Nočné okno s hmyzom, ktorým je číslo napísané.
-        g.fill(Ui.LX0, Ui.TOP, Ui.LX1, Ui.TOP + 66, 0xFF75698A);
-        g.fillGradient(Ui.LX0 + 1, Ui.TOP + 1, Ui.LX1 - 1, Ui.TOP + 65, NIGHT, p.inked < 0 ? 0xFF2B2440 : p.inked < 2 ? 0xFF3F128C : 0xFF7A1258);
-        for (int i = 0; i < 26; i++) g.fill(Ui.LX0 + 5 + i * 47 % 164, Ui.TOP + 4 + i * 29 % 56, Ui.LX0 + 6 + i * 47 % 164, Ui.TOP + 5 + i * 29 % 56, 0xFFCDB4F5);
-        if (p.inked >= 0) EliteScreen.pic(g, EliteScreen.INKS[p.inked], Ui.LX0 + 60, Ui.TOP + 5, 56, 56);
+        // Hmyz, ktorým je číslo napísané.
+        if (p.inked >= 0) EliteScreen.pic(g, EliteScreen.INKS[p.inked], Ui.LX0 + 56, Ui.TOP, 64, 64);
         int y = Ui.TOP + 73;
         Ui.label(g, font, tr("page.issue", p.no), Ui.LX0, y, PW, Ui.INK_SOFT);
         Ui.title(g, font, tr("ink." + p.inked), Ui.LX0, y + 11, PW, p.inked < 0 ? Ui.INK : p.inked < 2 ? VIOLET : PINK);

@@ -23,7 +23,7 @@ final class RiftHud {
         int sel = DimenClient.now.selected(), wait = DimenClient.wait(sel);
         Power p = Power.of(sel);
         int w = 118, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
-        s.card(g, x, y, x + w, y + h, wait == 0);
+        s.panel(g, x, y, x + w, y + h, wait == 0);
         g.blit(RenderPipelines.GUI_TEXTURED, DimenClient.icon(p.key()), x + 4, y + 4, 0, 0, 32, 32, 32, 32, wait > 0 ? 0x70FFFFFF : -1);
         Ui.bold(g, font, Component.translatable("realms_elite.dimen.power." + p.key()), x + 40, y + 6, w - 44, wait > 0 ? s.inkSoft() : 0xFFFFFFFF);
         Component state = wait > 0 ? Component.translatable("realms_elite.dimen.hud.wait", (wait + 19) / 20) : Component.translatable("realms_elite.dimen.hud.ready", DimenClient.KEY.getTranslatedKeyMessage());

@@ -39,7 +39,7 @@ final class TownPages {
     }
 
     static final int ROWS = 9;
-    private static final int SOFT = Ui.INK_SOFT, ROW_H = 15, CARD = 47, HOME = 0x3F7A4A, WORK = 0x3A5F8A, STREET = 0xFFE8D8A8, WALL = 0xFF4A4A52;
+    private static final int SOFT = Ui.INK_SOFT, ROW_H = 15, CARD = 47, HOME = 0x5FA86C, WORK = 0x6A98D0, STREET = 0xFFE8D8A8, WALL = 0xFF4A4A52;
 
     private final CivScreen ui;
     private Mode mode = Mode.DISTRICT;
@@ -237,7 +237,7 @@ final class TownPages {
     void background(GuiGraphicsExtractor g, CivSnapshot s, Tab tab) {
         TownSnapshot t = s.town();
         if (tab == Tab.UPKEEP || tab == Tab.STEWARDS && picking != null) {
-            for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i += 2) g.fill(Ui.LX0 - 2, Ui.TOP - 2 + i * ROW_H, Ui.LX1 + 2, Ui.TOP - 2 + (i + 1) * ROW_H, 0x14704020);
+            for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i += 2) g.fill(Ui.LX0 - 2, Ui.TOP - 2 + i * ROW_H, Ui.LX1 + 2, Ui.TOP - 2 + (i + 1) * ROW_H, Ui.ZEBRA);
             return;
         }
         if (tab != Tab.TOWN) return;

@@ -16,7 +16,7 @@ final class AmountInput {
         EditBox box = new EditBox(font, x, y, w, h, Component.translatable("realms_economy.bank.amount_field"));
         box.setMaxLength(9);
         box.setFilter(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
-        box.setHint(Component.translatable("realms_economy.bank.amount_hint"));
+        box.setHint(sk.realms.economy.client.ui.Ui.hint(Component.translatable("realms_economy.bank.amount_hint")));
         return box;
     }
 

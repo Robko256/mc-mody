@@ -148,9 +148,7 @@ public final class TownMap {
         x1 = right;
         y1 = bottom;
         if (!fitted) fit();
-        g.fill(x0 - 3, y0 - 3, x1 + 3, y1 + 3, 0xFF3A2414);
-        g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, Ui.BRASS);
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, 0xFF3A2414);
+        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, Ui.RULE);
         g.enableScissor(x0, y0, x1, y1);
         g.fill(x0, y0, x1, y1, plan ? 0xFFC9CF98 : PAPER);
         if (plan) quarters(g);
@@ -265,7 +263,7 @@ public final class TownMap {
         String s = p.members.size() > 1 ? h.title + " + " + (p.members.size() - 1) : h.title;
         int w = Ui.width(font, s, Ui.BOLD) + 8, x = Math.max(x0 + 2, Math.min(x1 - w - 2, p.x - w / 2)), y = p.y + 3 + 13 > y1 ? p.y - size - 18 : p.y + 3;
         g.fill(x - 1, y - 1, x + w + 1, y + 13, 0xFF2A1808);
-        g.fill(x, y, x + w, y + 12, 0xFFFBF2DA);
+        g.fill(x, y, x + w, y + 12, Ui.PAPER);
         g.text(font, Ui.in(Ui.BOLD, s), x + 4, y + 2, Ui.INK, false);
     }
 
@@ -324,7 +322,7 @@ public final class TownMap {
         int m = 10;
         while (m * zoom < 34) m *= m % 4 == 0 || m == 10 || m == 100 || m == 1000 ? 2 : 1;
         int w = (int) (m * zoom), x = x0 + 8, y = y1 - 8;
-        g.fill(x - 2, y - 13, x + w + 3, y + 4, 0xB0FBF2DA);
+        g.fill(x - 2, y - 13, x + w + 3, y + 4, 0xD0121317);
         g.fill(x, y, x + w, y + 2, Ui.INK);
         g.fill(x, y - 3, x + 1, y, Ui.INK);
         g.fill(x + w - 1, y - 3, x + w, y, Ui.INK);

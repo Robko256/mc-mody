@@ -29,10 +29,10 @@ final class MaskHud {
         int w = 128, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
         if (!face.isEmpty()) {
             Component as = Component.translatable("realms_elite.phantom.hud.as", Folk.name(face));
-            s.card(g, x, y - 18, x + w, y - 2, true);
+            s.panel(g, x, y - 18, x + w, y - 2, true);
             Ui.text(g, font, as, x + 6, y - 14, w - 10, 0xFFFFFFFF);
         }
-        s.card(g, x, y, x + w, y + h, wait == 0);
+        s.panel(g, x, y, x + w, y + h, wait == 0);
         g.blit(RenderPipelines.GUI_TEXTURED, PhantomClient.icon(p.key()), x + 4, y + 4, 0, 0, 32, 32, 32, 32, wait != 0 && lasts == 0 ? 0x70FFFFFF : -1);
         Ui.bold(g, font, Component.translatable("realms_elite.phantom.power." + p.key()), x + 40, y + 6, w - 44, wait != 0 ? s.inkSoft() : 0xFFFFFFFF);
         Component state = lasts > 0 ? Component.translatable("realms_elite.phantom.hud.lasts", (lasts + 19) / 20)
@@ -47,7 +47,7 @@ final class MaskHud {
         if (hidden <= 0) return;
         String t = Component.translatable("realms_elite.phantom.hud.hidden", (hidden + 19) / 20).getString();
         int tw = Ui.width(font, t, Ui.BOLD), cx = g.guiWidth() / 2, cy = g.guiHeight() / 2 + 24;
-        s.card(g, cx - tw / 2 - 8, cy - 5, cx + tw / 2 + 8, cy + 13, true);
+        s.panel(g, cx - tw / 2 - 8, cy - 5, cx + tw / 2 + 8, cy + 13, true);
         Ui.bold(g, font, Component.literal(t), cx - tw / 2, cy, tw + 4, 0xFFFFFFFF);
     }
 

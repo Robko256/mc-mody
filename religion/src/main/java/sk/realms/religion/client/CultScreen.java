@@ -54,9 +54,6 @@ public class CultScreen extends FramedScreen<CultMenu> {
     protected List<Component> tabs() { return choosing() ? List.of(tr("tab.choose")) : List.of(tr("tab.cult"), tr("tab.people"), tr("tab.ready"), tr("tab.orders")); }
 
     @Override
-    protected net.minecraft.resources.Identifier tabIcon(int index) { return CultClient.id("textures/gui/tab_" + List.of("cult", "people", "ready", "orders").get(index) + ".png"); }
-
-    @Override
     protected void containerTick() {
         super.containerTick();
         if (menu.view() != shown) {
@@ -75,7 +72,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private static void portrait(GuiGraphicsExtractor g, String who, int x, int y, int h) {
         // Svetlejší podklad, aby tmavé rúcho nesplynulo so stranou.
-        g.fillGradient(x, y, x + h * 8 / 9, y + h, 0xFF8A68B4, 0xFF38224F);
+        g.fillGradient(x, y, x + h * 8 / 9, y + h, 0xFF4A3D63, 0xFF2A2338);
         g.blit(RenderPipelines.GUI_TEXTURED, CultClient.id("textures/gui/" + who + ".png"), x, y, 0, 0, h * 8 / 9, h, h * 8 / 9, h);
     }
 
@@ -124,8 +121,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
         for (int i = 0; i < Math.min(2, v.chosen.size()); i++) {
             Row r = v.chosen.get(i);
             int y = 163 + i * 27;
-            button(Ui.LX1 - 54, y, 50, 12, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
-            button(Ui.LX1 - 54, y + 12, 50, 12, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
+            button(Ui.LX1 - 54, y, 50, 11, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
+            button(Ui.LX1 - 54, y + 12, 50, 11, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
         }
         for (int i = 0; i < v.found.size(); i++) {
             Row r = v.found.get(i);

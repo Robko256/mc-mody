@@ -27,7 +27,11 @@ import sk.realms.economy.client.ui.UiButton;
 /** Stránky peňazí v správe osady: pokladnica, mzdy a sadzby, obchod s mestom, kataster a vlastník pracoviska. */
 final class MoneyPages {
     static final int GOODS = 8;
-    private static final int GOOD_H = 18, RATE_Y = 70, PAY_Y = 40, PAY_H = 10;
+    private static final int GOOD_H = 18, RATE_Y = 70, PAY_Y = 42, PAY_H = 13, PAYS = 12;
+    /** Strana v zozname miezd podľa práce. */
+    private int payPage;
+
+    private List<Job> paid() { return java.util.Arrays.stream(Job.values()).filter(j -> j != Job.NONE && j != Job.HOST).skip((long) payPage * PAYS).limit(PAYS).toList(); }
     private static final int SOFT = Ui.INK_SOFT, FREE = 0xD9A92B, TAKEN = 0x2B3F5C, MINE = 0x2F7D3A;
 
     private final CivScreen ui;
@@ -110,7 +114,7 @@ final class MoneyPages {
                     List<Tab> pages = List.of(Tab.WAGES, Tab.TRADE, Tab.CADASTRE);
                     for (int i = 0; i < 3; i++) {
                         Tab t = pages.get(i);
-                        ui.add(Ui.LX0 + i * 60, Ui.ACTION_Y, 56, Ui.ACTION_H, text("tab." + t.name().toLowerCase(java.util.Locale.ROOT)), UiButton.Kind.PRIMARY, () -> ui.page(t));
+                        ui.add(Ui.LX0 + i * 60, Ui.ACTION_Y, 56, Ui.ACTION_H, text("tab." + t.name().toLowerCase(java.util.Locale.ROOT)), UiButton.Kind.SECONDARY, () -> ui.page(t));
                     }
                 }
                 if (!own) return;
@@ -119,6 +123,11 @@ final class MoneyPages {
                 ui.add(Ui.RX0 + 120, Ui.ACTION_Y, 56, Ui.ACTION_H, text("money.withdraw"), UiButton.Kind.SECONDARY, () -> move(CivAction.Kind.WITHDRAW));
             }
             case WAGES -> {
+                int pays = (Job.values().length - 3) / PAYS + 1;
+                ui.add(Ui.RX0, Ui.ACTION_Y, Ui.PAGE_W, Ui.ACTION_H, text("pay.more", payPage + 1, pays), UiButton.Kind.SECONDARY, () -> {
+                    payPage = (payPage + 1) % pays;
+                    ui.refresh();
+                });
                 if (!own) return;
                 for (Budget.Rate r : Budget.Rate.values()) {
                     int now = m.rates().get(r.ordinal()), y = RATE_Y - 3 + r.ordinal() * 17;
@@ -126,11 +135,11 @@ final class MoneyPages {
                     ui.add(Ui.LX1 - 17, y, 17, 14, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.RATE, null, now + 5, r.name())).active = now < r.max;
                 }
                 ui.add(Ui.LX0, Ui.ACTION_Y, Ui.PAGE_W, Ui.ACTION_H, text(m.sellHomes() ? "home.selling" : "home.not_selling"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.HOMES, null, 0, "")).selected(m.sellHomes());
-                for (Job j : Job.values()) {
-                    if (j == Job.NONE || j == Job.HOST) continue;
-                    int now = m.pay().get(j.ordinal()), y = PAY_Y - 2 + (j.ordinal() - 1) * PAY_H;
-                    ui.add(Ui.RX1 - 29, y, 14, 10, Component.literal("−"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.max(0, now - 10)))).active = now > 0;
-                    ui.add(Ui.RX1 - 14, y, 14, 10, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.min(300, now + 10)))).active = now < 300;
+                int line = 0;
+                for (Job j : paid()) {
+                    int now = m.pay().get(j.ordinal()), y = PAY_Y - 2 + line++ * PAY_H;
+                    ui.add(Ui.RX1 - 29, y, 14, 12, Component.literal("−"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.max(0, now - 10)))).active = now > 0;
+                    ui.add(Ui.RX1 - 14, y, 14, 12, Component.literal("+"), UiButton.Kind.SECONDARY, () -> ui.send(CivAction.Kind.JOB_PAY, null, j.ordinal(), Integer.toString(Math.min(300, now + 10)))).active = now < 300;
                 }
             }
             case TRADE -> {
@@ -223,10 +232,10 @@ final class MoneyPages {
         if (!s.money().open()) return;
         if (tab == Tab.TRADE) for (int i = 0; i < GOODS && ui.scrolled() + i < s.money().deals().size(); i++) {
             int y = Ui.TOP - 2 + i * GOOD_H;
-            if (s.money().deals().get(ui.scrolled() + i) == good(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, 0x14704020);
+            if (s.money().deals().get(ui.scrolled() + i) == good(s)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ZEBRA);
         }
-        if (tab == Tab.WAGES) for (int i = 0; i < Job.HOST.ordinal() - 1; i += 2) g.fill(Ui.RX0 - 2, PAY_Y - 2 + i * PAY_H, Ui.RX1 + 2, PAY_Y - 2 + (i + 1) * PAY_H, 0x14704020);
+        if (tab == Tab.WAGES) for (int i = 0; i < paid().size(); i += 2) g.fill(Ui.RX0 - 2, PAY_Y - 2 + i * PAY_H, Ui.RX1 + 2, PAY_Y - 2 + (i + 1) * PAY_H, Ui.ZEBRA);
         if (tab != Tab.CADASTRE) return;
         ui.land(g, s);
         for (MoneySnapshot.ParcelLine p : s.money().parcels()) {
@@ -331,9 +340,9 @@ final class MoneyPages {
         ui.row(g, "realms_civilization.home.owned", tr("site.lives", m.deeds().size(), homes), Ui.LX0, Ui.LX1, 170, Ui.INK);
         ui.row(g, "realms_civilization.home.price", euro(Math.max(1, wage * m.rates().get(Budget.Rate.RENT.ordinal()) / 100) * 20), Ui.LX0, Ui.LX1, 183, Ui.INK);
         Ui.title(g, font(), text("pay.title"), Ui.RX0, Ui.RTOP - 2, ui.onPage() ? 112 : 176, Ui.INK);
-        for (Job j : Job.values()) {
-            if (j == Job.NONE || j == Job.HOST) continue;
-            int now = m.pay().get(j.ordinal()), y = PAY_Y + (j.ordinal() - 1) * PAY_H;
+        int line = 0;
+        for (Job j : paid()) {
+            int now = m.pay().get(j.ordinal()), y = PAY_Y + line++ * PAY_H;
             long people = s.citizens().stream().filter(c -> c.job() == j.ordinal()).count();
             String v = now + " % · " + euro(wage * now / 100);
             Ui.textRight(g, font(), v, Ui.RX1 - 33, y, people > 0 ? Ui.INK : SOFT);

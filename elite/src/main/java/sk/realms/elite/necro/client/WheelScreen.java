@@ -49,21 +49,12 @@ public final class WheelScreen extends Screen {
         super.extractRenderState(g, mouseX, mouseY, a);
         picked = at(mouseX, mouseY);
         int cx = width / 2, cy = height / 2;
-        // Kostené lúče z kryštálu k rozkazom.
-        for (int i = 0; i < 6; i++) {
-            int n = 13;
-            for (int k = 3; k < n; k++) {
-                int px = cx + (int) Math.round(Math.cos(angle(i)) * RX * k / n), py = cy + (int) Math.round(Math.sin(angle(i)) * RY * k / n);
-                int r = k % 3 == 0 ? 2 : 1;
-                g.fill(px - r, py - 1, px + r, py + 1, i == picked ? skin.accent() : 0xFF8F877A);
-            }
-        }
         Skin.diamond(g, cx, cy, 13, 0xFF17131A, 0xFF2A2328);
         Skin.diamond(g, cx, cy, 9, skin.accent(), skin.ink());
         for (int i = 0; i < 6; i++) {
             int x = cx + (int) Math.round(Math.cos(angle(i)) * RX) - W / 2, y = cy + (int) Math.round(Math.sin(angle(i)) * RY * 1.12) - H / 2;
             boolean on = i == picked, now = i == hud.command();
-            skin.card(g, x, y, x + W, y + H, on);
+            skin.panel(g, x, y, x + W, y + H, on);
             g.item(ICONS[i], x + 7, y + 9);
             Ui.bold(g, font, tr(NAMES[i]), x + 28, y + (now ? 8 : 13), W - 32, on ? 0xFFFFFFFF : skin.ink());
             if (now) Ui.label(g, font, tr("wheel.now"), x + 28, y + 20, W - 32, skin.accent());

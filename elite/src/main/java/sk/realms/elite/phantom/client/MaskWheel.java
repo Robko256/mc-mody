@@ -69,7 +69,7 @@ public final class MaskWheel extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, PhantomClient.icon("hall"), cx - 16, cy - 16, 0, 0, 32, 32, 32, 32);
 
         int w = 250, x0 = cx - w / 2, y0 = cy + R + 34;
-        Skin.MASK.card(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
+        Skin.MASK.panel(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
         String key = picked < 0 ? "wheel" : picked == N ? "wheel.open" : "power." + Power.of(picked).key();
         Ui.bold(g, font, tr(key), x0 + 8, y0 + 6, w - 16, 0xFFFFFFFF);
         Ui.text(g, font, tr(key + ".short"), x0 + 8, y0 + 20, w - 14, Skin.MASK.ink());

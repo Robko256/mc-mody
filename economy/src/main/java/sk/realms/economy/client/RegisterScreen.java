@@ -45,7 +45,13 @@ public class RegisterScreen extends FinanceScreen {
     }
 
     /** NPC firma má kľúč prekladu, hráč a jeho firma vlastné meno. */
-    private static String name(Person p) { return Component.translatable(p.name()).getString(); }
+    /** Firma mesta príde ako „kľúč|zakladateľ“, hráč a jeho firma ako obyčajné meno. */
+    private static String name(Person p) {
+        int cut = p.npc() ? p.name().indexOf('|') : -1;
+        if (cut < 0) return p.name();
+        String arg = p.name().substring(cut + 1);
+        return cut == 0 ? arg : Component.translatable(p.name().substring(0, cut), arg).getString();
+    }
 
     @Override
     protected void draw(GuiGraphicsExtractor g, int tab, View v) {
@@ -118,5 +124,5 @@ public class RegisterScreen extends FinanceScreen {
     }
 
     /** Známka ako farba textu na papieri (zlatá C je na papieri nečitateľná). */
-    static int dark(int grade) { return grade == 2 ? Ui.BRASS_DARK : grade == 1 ? 0xFF56702A : GRADE[grade]; }
+    static int dark(int grade) { return grade == 2 ? Ui.BRASS_DARK : grade == 1 ? 0xFFA9C46A : GRADE[grade]; }
 }

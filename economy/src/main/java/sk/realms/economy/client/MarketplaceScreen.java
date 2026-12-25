@@ -45,12 +45,12 @@ public class MarketplaceScreen extends CommerceScreen {
             case TAB_FEES -> {
                 for (int i = 0; i <= 3; i++) {
                     int bps = i * 100;
-                    button(LX0 + i * 31, 64, 28, 16, Component.literal(i + " %"), v.feeBps == bps ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                    button(LX0 + i * 31, 64, 28, 16, Component.literal(i + " %"), v.feeBps == bps ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                             () -> send(CommerceRequest.FEE, "", 0, 0, bps));
                 }
                 ownPercent(LX0 + 124, 64, bps -> send(CommerceRequest.FEE, "", 0, 0, Math.min(bps, sk.realms.economy.commerce.PlaceBook.FEE_HARD)));
-                button(RX0, 35, 86, 16, tr("rent"), storage ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> pick(() -> storage = false));
-                button(RX0 + 90, 35, 86, 16, tr("storage"), storage ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> pick(() -> storage = true));
+                button(RX0, 35, 86, 16, tr("rent"), storage ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN, () -> pick(() -> storage = false));
+                button(RX0 + 90, 35, 86, 16, tr("storage"), storage ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> pick(() -> storage = true));
                 amountBox(RX0, 176, 80, 5);
                 main = primary(PW, tr("save"), () -> send(storage ? CommerceRequest.STORAGE : CommerceRequest.RENT, "", 0, 0, amount()));
             }

@@ -565,6 +565,7 @@
   "realms_civilization.rate.food": "Jedlo",
   "realms_civilization.rate.support": "Podpora",
   "realms_civilization.rate.about": "Mzda je podiel z mzdy mesta, ostatné podiel z mzdy osady.",
+  "realms_civilization.pay.more": "Ďalšie práce, strana %s/%s",
   "realms_civilization.pay.title": "Mzdy podľa práce",
   "realms_civilization.trade.none": "Neobchodovať",
   "realms_civilization.trade.sell": "Predávať",

@@ -31,7 +31,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     public record Chip(Component text, int color) {
     }
 
-    /** Pravý okraj poslednej stužky; čipy sa kreslia len napravo od nej. */
+    /** Pravý okraj poslednej záložky; čipy sa kreslia len napravo od nej. */
     private int ribbonsEnd;
 
     protected FramedScreen(T menu, Inventory inventory, Component title, boolean hasInventoryPanel) {
@@ -41,9 +41,6 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
 
     /** Názvy záložiek (najviac {@link Ui#MAX_TABS}). */
     protected abstract List<Component> tabs();
-
-    /** Obrázok záložky (24×24 bodov textúry) alebo null; zatiaľ ho má len vzhľad Elity. */
-    protected net.minecraft.resources.@org.jspecify.annotations.Nullable Identifier tabIcon(int index) { return null; }
 
     /** Obsah záložky cez celú obrazovku bez rámu, záložiek a hlavičky (veľká mapa). Kreslenie ostáva v súradniciach okna. */
     protected boolean fullPage() { return false; }
@@ -120,7 +117,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         return addRenderableWidget(new UiButton(gx(x), gy(y), w, h, text, kind, b -> action.run()).skin(skin()));
     }
 
-    /** Hlavná akcia (červená pečiatka), vždy na rovnakom mieste: pravá strana dole. */
+    /** Hlavná akcia (biele tlačidlo), vždy na rovnakom mieste: pravá strana dole. */
     protected UiButton primary(int w, Component text, Runnable action) {
         return button(Ui.RX0, Ui.ACTION_Y, w, Ui.ACTION_H, text, UiButton.Kind.PRIMARY, action);
     }
@@ -136,7 +133,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         return tabs().isEmpty() ? Component.empty() : title;
     }
 
-    /** Polia na písanie: kreslia sa bez čierneho rámu vanilla, ako riadok v knihe. */
+    /** Polia na písanie: kreslia sa bez rámu vanilla, ako svetlejší riadok s linkou. */
     private final List<int[]> fields = new java.util.ArrayList<>();
     private final List<net.minecraft.client.gui.components.EditBox> fieldBoxes = new java.util.ArrayList<>();
 
@@ -144,13 +141,13 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     protected void init() {
         super.init();
         List<Component> names = tabs();
-        int x = 18;
+        int x = Ui.LX0;
         for (int i = 0; !fullPage() && i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
-            int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.LABEL) + (tabIcon(i) == null ? 20 : Skin.TAB_ICON + 8));
+            int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.BOLD) + 1);
             addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))
-                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).skin(skin()).icon(tabIcon(i)).selected(i == tab));
-            x += w + 3;
+                    .skin(skin()).selected(i == tab));
+            x += w + 11;
         }
         ribbonsEnd = x;
         if (menu instanceof HideableInventory h) h.setInventoryShown(inventoryVisible());
@@ -163,6 +160,8 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
                 fieldBoxes.add(box);
                 box.setBordered(false);
                 box.setTextShadow(false);
+                box.addFormatter((text, offset) -> net.minecraft.util.FormattedCharSequence.forward(text,
+                        net.minecraft.network.chat.Style.EMPTY.withFont(Ui.BODY)));
                 box.setTextColor(Ui.INK);
                 box.setTextColorUneditable(Ui.INK_DISABLED);
                 box.setX(box.getX() + 4);
@@ -172,14 +171,21 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         }
     }
 
-    /** Vzhľad miesta (rám a záložky); obsah a rozloženie sú rovnaké pre všetky. */
+    /** Miesto, ku ktorému okno patrí (farba); obsah a rozloženie sú rovnaké pre všetky. */
     protected Skin skin() {
         return Skin.BOOK;
     }
 
+    /** Hustota stmavenia sveta v strede obrazovky (0–255); okno s veľkou postavou ju zníži. */
+    protected int middle() { return Skin.MIDDLE; }
+
     protected boolean inventoryVisible() {
         return hasInventoryPanel && showsInventory(tab);
     }
+
+    /** Svet stmavuje {@link Skin#frame}, závoj Minecraftu sa nekreslí. */
+    @Override
+    public void extractTransparentBackground(GuiGraphicsExtractor g) { }
 
     /** Inventár sa kreslí na pravej strane – podtrieda tam vtedy nekreslí nič iné ako popis nad ním. */
     protected static final int INVENTORY_TOP = Ui.INVENTORY_Y - 12;
@@ -189,7 +195,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         super.extractBackground(g, mouseX, mouseY, a);
         this.mouseX = mouseX;
         this.mouseY = mouseY;
-        if (!fullPage()) skin().frame(g, leftPos, topPos);
+        if (!fullPage()) skin().frame(g, Skin.EDGE, middle());
         for (int i = 0; i < fields.size(); i++) {
             int[] f = fields.get(i);
             if (!fieldBoxes.get(i).visible) continue;
@@ -211,8 +217,8 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             drawTab(g, tab);
             return;
         }
-        // Čipy (účet, karta) vpravo nad knihou na tmavom štítku.
-        int right = Ui.W - 4;
+        // Čipy (účet, karta) vpravo hore.
+        int right = Ui.RX1 + 4;
         for (Chip chip : chips()) {
             String s = Ui.fit(font, chip.text().getString(), 120, Ui.LABEL);
             int w = Ui.width(font, s, Ui.LABEL) + 8;
@@ -222,15 +228,14 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
                 w = Ui.width(font, s, Ui.LABEL) + 8;
             }
             if (right - w < ribbonsEnd + 2) break;
-            g.fill(right - w, 1, right, 12, Ui.CHIP);
             g.text(font, Ui.in(Ui.LABEL, s), right - w + 4, 3, chip.color(), false);
             right -= w + 3;
         }
         Component sub = subtitle();
-        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, skin().inkSoft());
+        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y - 1, Ui.PAGE_W, skin().inkSoft());
         Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();
-        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, skin().dark() ? (st.ok() ? 0xFF8BE8B0 : 0xFFFF7A9A) : st.ok() ? Ui.GREEN : Ui.RED);
+        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);
     }
 }

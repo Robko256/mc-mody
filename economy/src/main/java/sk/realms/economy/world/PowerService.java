@@ -432,6 +432,7 @@ public final class PowerService {
             case PowerRequest.FATE -> r.a() < SealBook.Fate.values().length ? done(s.seal.fate(c, s, who, SealBook.Fate.values()[r.a()], r.id(), r.days(), r.tell()), "seal_fate") : null;
             case PowerRequest.EVENT -> r.a() < SealBook.Event.values().length
                     ? done(s.seal.event(c, s, who, SealBook.Event.values()[r.a()], (int) Math.min(9, r.amount()), r.sure() ? p.getUUID().toString() : "", r.tell()), "seal_event") : null;
+            case PowerRequest.ADVICE -> AdviceService.act(p, r.id(), r.a());
             case PowerRequest.UNDO -> done(s.seal.undo(c, s, who, r.amount()), "seal_undo");
             default -> null;
         };
@@ -613,6 +614,7 @@ public final class PowerService {
     private static void seal(PowerSnapshot.View v, Ctx c, PowerState s, ServerPlayer p) {
         for (Numbers.Category k : Numbers.Category.values()) v.numbers.add(Numbers.list(c, s, k));
         v.numbers.add(Numbers.mine(c, s, p.getUUID()));
+        AdviceService.fill(v, p);
         s.seal.pins.forEach((id, x) -> { if (x.mode != SealBook.RELEASE) v.pins.add(new PowerSnapshot.Pin(id, x.mode, x.mode == SealBook.LOCK ? -1 : x.until)); });
         for (SealBook.Plan x : s.seal.plans) {
             if (x.fate == null) {

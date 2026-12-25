@@ -43,6 +43,9 @@ public final class GuideHudLayer {
         now = h.chapter().isEmpty() && h.alert().isEmpty() ? null : h;
     }
 
+    /** Podklad lístka: noc, cez ktorú trochu vidno svet. */
+    private static final int CARD = 0xD0000000 | Ui.NIGHT;
+
     /** Pre snímky a testy: čo je práve na lístku. */
     public static @Nullable GuideHud now() { return now; }
 
@@ -52,8 +55,9 @@ public final class GuideHudLayer {
         Font font = mc.font;
         int x = 4, y = 4;
         if (Util.getMillis() < cheerUntil) {
-            g.fill(x, y, x + W, y + 14, Ui.GREEN);
-            Ui.bold(g, font, Component.translatable("realms_economy.guide.hud.done", Component.translatable(cheer)), x + PAD, y + 3, W - 2 * PAD, Ui.PAPER_HI);
+            g.fill(x, y, x + W, y + 14, CARD);
+            g.fill(x, y, x + 2, y + 14, Ui.GREEN);
+            Ui.bold(g, font, Component.translatable("realms_economy.guide.hud.done", Component.translatable(cheer)), x + PAD, y + 3, W - 2 * PAD, Ui.GREEN);
             y += 16;
         }
         GuideHud h = now;
@@ -62,9 +66,10 @@ public final class GuideHudLayer {
             // Meno firmy a pod ním, čo horí a čo s tým: dlhé meno sa nesmie biť o miesto s radou.
             Component what = Component.translatable("realms_economy.hub.alert." + h.alert() + ".do");
             int rows = Math.min(2, font.split(Ui.in(Ui.BODY, what), W - 2 * PAD).size());
-            g.fill(x, y, x + W, y + 16 + rows * Ui.LINE, Ui.STAMP);
-            Ui.bold(g, font, Component.literal(h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.PAPER_HI);
-            Ui.wrap(g, font, what, x + PAD, y + 14, W - 2 * PAD, Ui.PAPER_HI, 2);
+            g.fill(x, y, x + W, y + 16 + rows * Ui.LINE, CARD);
+            g.fill(x, y, x + 2, y + 16 + rows * Ui.LINE, Ui.RED);
+            Ui.bold(g, font, Component.literal(h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.RED);
+            Ui.wrap(g, font, what, x + PAD, y + 14, W - 2 * PAD, Ui.INK, 2);
             y += 18 + rows * Ui.LINE;
         }
         if (h.chapter().isEmpty()) return;
@@ -72,7 +77,7 @@ public final class GuideHudLayer {
         Component where = I18n.exists(key + ".where") ? Component.translatable(key + ".where") : null;
         int lines = where == null ? 0 : Math.min(3, font.split(Ui.in(Ui.BODY, where), W - 2 * PAD).size());
         int height = 26 + lines * Ui.LINE + (h.placed() ? 13 : 0) + 11;
-        Ui.card(g, x, y, x + W, y + height);
+        g.fill(x, y, x + W, y + height, CARD);
         g.fill(x, y, x + 2, y + height, Ui.STAMP);
         Ui.label(g, font, Component.translatable("realms_economy.guide.hud.head", Component.translatable(h.chapter() + ".tab"), h.done() + 1, h.all()), x + PAD, y + 4, W - 2 * PAD, Ui.INK_SOFT);
         Ui.bold(g, font, Component.translatable(key), x + PAD, y + 14, W - 2 * PAD, Ui.INK);
