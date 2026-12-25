@@ -254,7 +254,7 @@ public final class VenueSite {
         int to = Math.min(columns + plan.pos.length, s.progress + perTick);
         for (; s.progress < to; s.progress++) {
             int i = s.progress - columns;
-            CentralBankSite.place(level, s.origin.offset(plan.pos[i].rotate(turn)), plan.state[i].rotate(turn));
+            CentralBankSite.place(level, s.origin.offset(plan.pos[i].rotate(turn)), GuestFurniture.pick(plan.state[i]).rotate(turn));
         }
         if (s.progress == columns + plan.pos.length) finish(level, s, plan, turn);
     }
@@ -309,7 +309,7 @@ public final class VenueSite {
     /** Odstráni blok stavby; čo tam hráč medzitým dal svoje, ostane. Obsah truhlíc a sudov vypadne. */
     private static void clear(ServerLevel level, BlockPos p, BlockState planned, int y) {
         BlockState now = level.getBlockState(p);
-        if (planned.isAir() || now.getBlock() != planned.getBlock()) return;
+        if (planned.isAir() || now.getBlock() != planned.getBlock() && !GuestFurniture.replaced(planned, now)) return;
         FittingService.removed(level, p, now);
         if (level.getBlockEntity(p) instanceof Container c) Containers.dropContents(level, p, c);
         level.setBlock(p, y < -1 ? Blocks.DIRT.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), FLAGS | Block.UPDATE_SUPPRESS_DROPS);

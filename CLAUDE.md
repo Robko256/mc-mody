@@ -37,6 +37,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Kontrola budov podnikov** (25. 12., docs/economy/52): GameTest `venue_audit` prejde každú budovu ako hráč, opravy plánov `tools/art/podniky/opravy.py`, snímky `REVIEW_SCENE=prehliadka`.
 - **Pečať a rady pre podnik** (25. 12., docs/economy/53): radca `commerce/Advisor` (skutočné čísla firmy, neradí len zlacniť), rady v pečati aj v hlavnom menu (`client/DeskPanel`, `world/AdviceService`), pečať v troch stĺpcoch s posuvníkom. Nová mechanika podniku má pridať aj radu.
 - **Trezor, prepážky a jeden obrys** (25. 12., docs/economy/54): trezorové dvere `world/VaultService` (miestnosť za nimi je chránená), nastavenie cez `BuildingMenu.Target`; nový väčší blok musí prejsť testom `big_blocks_drop_once`. Ovplyvňovanie volieb `docs/governance/11`; vojsko je odložené, len na mapovom stole.
+- **Nábytkové mody** (25. 12., docs/economy/55): keď sú nainštalované, stoličky a kreslá v budovách sú z nich (`world/GuestFurniture`, nepovinné, nepribaľujú sa). Snímky `REVIEW_SCENE=sedenie`.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

@@ -24,6 +24,10 @@ GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, dru
 | JEI, Jade | 29.54, 26.1.12 | MIT, CC BY-NC-SA | recepty a popis bloku |
 | Sound Physics Remastered, AmbientSounds | beta, 6.3.6 | GPL-3, LGPL-3 | ozvena a okolie |
 | Xaero's Minimap a World Map, JourneyMap | – | všetky práva vyhradené | mapa sveta; naše mapy štátov sú vlastné |
+| Macaw's Furniture | 3.4.2 | všetky práva vyhradené | stoličky v našich budovách (docs/economy/55), **skúšané** |
+| Paladin's Furniture + Balm | 26.1.2-v1.5.1, 26.1.2.16 | kód LGPL-3, modely Polyform Shield | kreslá v našich budovách, **skúšané** |
+| Macaw's Windows, Lights and Lamps | 2.4.2, 1.1.5 | všetky práva vyhradené | na vlastné stavanie; naše budovy ich nepoužívajú, spustenie skúšané |
+| Supplementaries + Moonlight | 4.0.4 beta, 4.4.5 | vlastná | na vlastné stavanie, spustenie skúšané |
 | Chunky | 1.5.116 | GPL-3 | vygenerovanie sveta dopredu |
 
 ## Kandidáti (vziať, až keď ich bude potrebovať zadaný míľnik)
@@ -35,7 +39,7 @@ GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, dru
 | Rozum bytostí | SmartBrainLib 2.0.3 | MPL-2 | keď bude mať svorka alebo osada zložitejšie správanie, dnes stačia ciele hry |
 | Generovanie sveta | Lithostitched 1.8.1, TerraBlender beta, Moog's Structure Lib 4.1.1, YUNG's API 6.1.3 | MIT, LGPL-3 | modul World |
 | Brnenie s vlastným tvarom | Armor Model API 1.1.2 | MIT | keď pribudne nosené brnenie |
-| Pevné tvary stavieb | FramedBlocks 11.4.1, Macaw's Doors, Fences, Paths | LGPL-3, MIT | zariadenie stavieb |
+| Pevné tvary stavieb | FramedBlocks 11.4.1 | LGPL-3 | zariadenie stavieb |
 | Mody pre balík | KubeJS beta, LootJS 4.0.0 | LGPL-3 | ak vznikne modpack |
 | Stavanie | WorldEdit 7.4.3 | GPL-3 | len pri vývoji |
 
@@ -51,7 +55,7 @@ GeckoLib a Player Animation Library si nekonkurujú: prvá hýbe bytosťami, dru
 | AzureLib | robí to isté čo GeckoLib |
 | Spell Engine, Spell Power | GPL-3, ale prinášajú vlastné kúzla a pravidlá; naše moci majú schválené pravidlá na serveri |
 | Patchouli | návody mimo hry; máme sprievodcu v hre |
-| Macaw's Furniture, Fantasy's Furniture, Structure Gel, Rechiseled | všetky práva vyhradené |
+| DecoCraft, Fantasy's Furniture, Structure Gel, Rechiseled | všetky práva vyhradené; prvé dva sa spustia, ale štýlom k nám nesedia |
 | Handcrafted, Another Furniture, Chipped, LittleTiles, Presence Footsteps | bez verzie pre NeoForge 26.1.2 |
 | Mowzie's Mobs, Alex's Mobs, Ice and Fire | bez verzie pre 26.1.2; ostávajú len ako vzor kvality, nič sa z nich nepreberá |
 | Kleiders Custom Renderer | bez verzie pre 26.1.2, všetky práva vyhradené |

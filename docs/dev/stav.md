@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Nábytkové mody a kreslá v Centrálnej banke (modernizácia, 2. časť)
+- **Stav**: stoličky a kreslá v budovách sa vymenia za kusy z Macaw's a Paladin's Furniture, keď sú nainštalované (`world/GuestFurniture`, `docs/economy/55`); v Centrálnej banke pribudlo sedenie pre zákazníkov. Architekt mysle má pri premene tyrkysové častice.
+- **Testy**: JUnit a 78 GameTestov Economy (`central_walk` našiel kreslá v ceste ku schodom veže, presunuté do výklenku), snímky `REVIEW_SCENE=sedenie` s modmi aj bez nich.
+- **Neoverené**: hranie rukou, odobratie modu zo sveta, výkon na cieľovom stroji.
+- **Ďalší krok**: okná členov Elity pri rôznych mierkach, zariadenie sídiel členov.
+
 ## 2026-12-25 – Elite: pohyb, premeny, koleso a tvory (modernizácia, 1. časť)
 - **Stav**: Player Animation Library a GeckoLib, 19 giest, premena šiestich členov (`Metamorph`), jedno koleso mocí (`Wheel`), štyri tvory Vládcu svorky s kĺbmi, vlastné zvuky premien, katalóg knižníc (`docs/dev/kniznice.md`). Zakladateľ bez zmeny. Zápis `docs/elite/09`.
 - **Testy**: JUnit Economy a Elite (nové `MotionTest`, `MovesTest`), všetkých 165 GameTestov Elite, snímky a videá `REVIEW_SCENE=pohyb`, `kolesa`, `tvory`.
