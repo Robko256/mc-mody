@@ -133,6 +133,7 @@ public final class CultService {
         Cult c = cult(sp);
         if (c == null) return Refusal.NOT_YOURS;
         MinecraftServer server = server(sp);
+        if (c.level == 0 && c.pope() == null && !pay(sp, PriceLevel.live(Cult.FOUNDING), "realms_religion.memo.level")) return Refusal.NO_MONEY;
         Refusal r = c.found(sp.getUUID().toString(), day(server));
         if (r != Refusal.NONE) return r;
         if (c.site == null) seal(sp);
@@ -232,7 +233,7 @@ public final class CultService {
 
     public static long balance(ServerPlayer sp) { return EconomyService.state(server(sp)).ledger().balance(EconomyService.account(sp).id()); }
 
-    public static long price(ServerPlayer sp) { return mine(sp).level >= Cult.LEVELS ? 0 : Cult.price(mine(sp).level + 1, wealth(sp), PriceLevel::live); }
+    public static long price(ServerPlayer sp) { return mine(sp).level == 0 ? PriceLevel.live(Cult.FOUNDING) : mine(sp).level >= Cult.LEVELS ? 0 : Cult.price(mine(sp).level + 1, wealth(sp), PriceLevel::live); }
 
     /** Nenávratne zaplatí: peniaze dostanú domácnosti ľudí, ktorí kryptu kopú a kultu slúžia. */
     private static boolean pay(ServerPlayer sp, long amount, String memo) {
@@ -362,6 +363,22 @@ public final class CultService {
     }
 
     // ------------------------------------------------------------------ príkazy
+
+    /** Boh niekoho zavolá na diaľku: odpovie mu mora. Mlčiaci neodpovie. */
+    public static Refusal call(ServerPlayer sp, String id) {
+        Cult c = mine(sp);
+        Cult.Member m = c.member(id);
+        if (m == null) return Refusal.NOBODY;
+        Cult.Order o = c.orders.stream().filter(x -> x.doer.equals(id)).findFirst().orElse(null);
+        Component name = Folk.name(m.name);
+        Component line = m.rank == Cult.Rank.POPE ? Words.tr(c.kind(), "call.pope", name, c.members.size() - 1, c.orders.size(), c.subjects.size())
+                : m.silent ? Words.tr(c.kind(), "call.silent", name)
+                : o != null ? Words.tr(c.kind(), "call.busy", name, Folk.name(o.name), (int) Math.ceil(o.left))
+                : Words.tr(c.kind(), "call.free", name);
+        sp.closeContainer();
+        Mail.send(sp, c.kind(), List.of(line));
+        return Refusal.NONE;
+    }
 
     public static Refusal order(ServerPlayer sp, Cult.Task task, UUID target) {
         MinecraftServer server = server(sp);
@@ -663,9 +680,9 @@ public final class CultService {
     }
 
     /** Biskupov stôl a skriňa archívu; cudzí v nich nič nenájde. */
-    public static void read(ServerPlayer sp, BlockPos pos, boolean archive) {
+    public static void read(ServerPlayer sp, BlockPos pos, int tab) {
         if (!master(sp, pos)) say(sp, "archive.locked");
-        else CultMenu.open(sp, archive ? CultMenu.ARCHIVE : -1);
+        else CultMenu.open(sp, tab);
     }
 
     /** Bohu pápež alebo biskup otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */

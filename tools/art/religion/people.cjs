@@ -17,7 +17,7 @@ const PEOPLE = { pope: ['kr1', 3], archcardinal: ['cpap', 3], cardinal: ['kb1', 
 const THEMES = { necro: ['n', '#ff3a48'], judge: ['j', '#ffb83a'], dimen: ['d', '#4f97ff'], phantom: ['f', '#dfe6fa'] }, themeOf = n => THEMES[n.split('_')[0]];
 /** Čo ruka drží, ale koncept to kreslí mimo nej: podľa stredu telesa. */
 const HELD = {
-  bishop: (x, y) => x > 9.5 ? 'arm_l' : x < -6 ? 'arm_r' : 0, archcardinal: (x, y) => x < -10.5 ? 'arm_r' : x > 10.5 ? 'arm_l' : 0, priest: (x, y) => x > 9 ? 'arm_l' : 0, pope: (x, y) => x > 12.5 && y < 60 ? 'arm_l' : 0, fanatic: (x, y) => y > 24 && x > 9.5 ? 'arm_l' : 0,
+  bishop: (x, y) => x > 9.5 ? 'arm_l' : x < -6 ? 'arm_r' : 0, archcardinal: (x, y) => x < -10.5 ? 'arm_r' : x > 10.5 || (y > 38 && x > 1.5) ? 'arm_l' : 0, priest: (x, y) => x > 9 ? 'arm_l' : 0, pope: (x, y) => x > 12.5 && y < 60 ? 'arm_l' : 0, fanatic: (x, y) => y > 24 && x > 9.5 ? 'arm_l' : 0,
   necro_pope: (x, y, z) => x > 9 && z > 8 ? 'arm_l' : x < -7 && z > 8 ? 'arm_r' : 0, necro_archcardinal: (x, y, z) => x > 11.5 && z > 8 ? 'arm_l' : x < -8 && z > 8 ? 'arm_r' : 0, necro_cardinal: (x, y, z) => x > 9.5 && z > 8 ? 'arm_l' : x < -7.5 && z > 6 ? 'arm_r' : 0,
   necro_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, necro_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0,
   judge_pope: (x, y, z) => x > 9.5 && z > 7 ? 'arm_l' : x < -7.5 && z > 8.5 ? 'arm_r' : 0, judge_archcardinal: (x, y, z) => x > 5 && z > 5 && (x > 9 || y > 34) ? 'arm_l' : x < -7 && z > 7 ? 'arm_r' : 0, judge_cardinal: (x, y, z) => x > 5.5 && z > 4 && y < 45 ? 'arm_l' : 0,

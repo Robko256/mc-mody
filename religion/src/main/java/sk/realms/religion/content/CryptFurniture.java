@@ -82,16 +82,17 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
 
     /** Stôl biskupa a skriňa archívu: bohu otvoria okno kultu, skriňa rovno na archíve. */
     public static final class Desk extends CryptFurniture {
-        private final boolean archive;
+        private final int tab;
 
-        public Desk(Properties properties, VoxelShape shape, boolean archive) {
+        /** {@code tab} = na ktorej záložke sa okno otvorí, −1 na úvodnej. */
+        public Desk(Properties properties, VoxelShape shape, int tab) {
             super(properties, shape);
-            this.archive = archive;
+            this.tab = tab;
         }
 
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer sp) CultService.read(sp, pos, archive);
+            if (player instanceof ServerPlayer sp) CultService.read(sp, pos, tab);
             return InteractionResult.SUCCESS;
         }
     }

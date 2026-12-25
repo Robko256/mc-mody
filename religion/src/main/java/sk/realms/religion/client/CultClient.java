@@ -1,9 +1,13 @@
 package sk.realms.religion.client;
 
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.lwjgl.glfw.GLFW;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -21,7 +25,13 @@ public final class CultClient {
 
     static Identifier id(String path) { return Identifier.fromNamespaceAndPath(RealmsReligion.MODID, path); }
 
+    public static final KeyMapping VOICE = new KeyMapping("key.realms_religion.voice", GLFW.GLFW_KEY_K, KeyMapping.Category.GAMEPLAY);
+
     public static void init(IEventBus modBus) {
+        modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(VOICE));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+            while (VOICE.consumeClick()) if (Minecraft.getInstance().screen == null) ClientPacketDistributor.sendToServer(new CultNetwork.Voice());
+        });
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(CultContent.MENU.get(), CultScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CultContent.CULTIST.get(), CultistRenderer::new);

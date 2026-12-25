@@ -57,6 +57,10 @@ public final class CryptLife {
     private double marched;
     private boolean inside;
     private int seconds, bow;
+    /** Denný život: kam kto práve ide (svetové body) a kde v krypte skončí (miestne x, z). */
+    private final Map<String, Deque<Vec3>> routes = new HashMap<>();
+    private final Map<String, double[]> where = new HashMap<>();
+    private Cult.@Nullable Site home;
     private long spoke = -1;
 
     private CryptLife() {
@@ -88,6 +92,15 @@ public final class CryptLife {
             inside = false;
             return;
         }
+        // Iná krypta (nový svet, ďalší test) = telá aj chôdza od začiatku, inak by ostali stáť v starej.
+        if (s != home) {
+            clear();
+            march = List.of();
+            words.clear();
+            seconds = 0;
+            spoke = -1;
+            home = s;
+        }
         seconds++;
         if (hidden(server, level, c, s)) return;
         ServerPlayer god = CultService.god(server, c);
@@ -104,12 +117,31 @@ public final class CryptLife {
             // Koho pápež poslal von, ten v krypte nie je; pápež má telo až od svojho zrodu.
             if (m.silent || c.busy(m.id) || pope && !c.born) continue;
             now.add("m" + m.id);
-            if (march.contains(m.id)) continue;
+            if (march.contains(m.id)) {
+                routes.remove(m.id);
+                where.remove(m.id);
+                continue;
+            }
             Cultist b = cultist(level, c, m);
             if (b == null) continue;
             b.kneel(kneel);
             Vec3 face = !here ? null : pope || throne ? god.position() : null;
-            stand(b, s, pope && throne ? CryptPlan.aside() : at, face);
+            double[] home = {at.x(), at.z()};
+            double[] to = kneel || pope || !b.isAddedToLevel() ? null : errand(s.built, m, c.members.indexOf(m), at);
+            double[] from = where.getOrDefault(m.id, home);
+            double[] goal = to == null ? home : to;
+            if (kneel || pope || !b.isAddedToLevel()) {
+                routes.remove(m.id);
+                where.put(m.id, home);
+                stand(b, s, pope && throne ? CryptPlan.aside() : at, face);
+            } else if (from[0] != goal[0] || from[1] != goal[1]) {
+                // Uličkou: nabok do stredu, po nej a až potom k cieľu, aby nešiel cez lavice a oltár.
+                double lane = s.built < 2 ? -1.9 : .5;
+                Deque<Vec3> route = new ArrayDeque<>();
+                for (double[] p : new double[][]{{lane, from[1]}, {lane, goal[1]}, goal}) route.add(Crypt.pos(s, p[0], CryptPlan.step(p[1]), p[1]));
+                routes.put(m.id, route);
+                where.put(m.id, goal);
+            } else if (!routes.containsKey(m.id) && to == null) stand(b, s, at, face);
         }
         for (int i = 0; i < c.subjects.size(); i++) {
             Cult.Subject x = c.subjects.get(i);
@@ -221,6 +253,8 @@ public final class CryptLife {
         if (bodies.isEmpty()) return;
         bodies.values().forEach(LivingEntity::discard);
         bodies.clear();
+        routes.clear();
+        where.clear();
     }
 
     private @Nullable Cultist cultist(ServerLevel level, Cult c, Cult.Member m) { return cultist(bodies, level, c, "m", m); }
@@ -292,7 +326,38 @@ public final class CryptLife {
     /** Každý tik posunie sprievod o krok. */
     public static void walk(MinecraftServer server, Cult c) { of(c).step(server, c); }
 
+    /**
+     * Kam má člen práve ísť namiesto svojho miesta: kňaz k pápežovmu úradu, fanatik na obchôdzku, veriaci k oltáru alebo daru.
+     * Po 30 sekundách sa striedajú, takže sa vždy niekto hýbe; {@code null} = je na svojom mieste.
+     */
+    private double @Nullable [] errand(int built, Cult.Member m, int index, CryptPlan.Stand at) {
+        if (seconds < 45 || Math.abs(at.x()) > CryptPlan.HALL || (seconds / 30 + index) % 3 != 1) return null;
+        double side = at.x() < 0 ? -1 : 1;
+        return switch (m.rank) {
+            case PRIEST, BISHOP -> built < 2 ? new double[]{-2.6, 22} : new double[]{-3.6, 16.8};
+            case FANATIC -> built < 2 ? new double[]{-1.9, 16} : new double[]{side * 1.2 + .5, 27};
+            case BELIEVER -> built < 2 ? new double[]{-1.9, 19} : new double[]{side * 1.4 + .5, 27.5};
+            default -> null;
+        };
+    }
+
+    private void stroll(MinecraftServer server, Cult c) {
+        if (routes.isEmpty() || c.site == null) return;
+        routes.entrySet().removeIf(e -> {
+            LivingEntity b = bodies.get("m" + e.getKey());
+            Vec3 next = e.getValue().peek();
+            if (b == null || b.isRemoved() || next == null) return true;
+            Vec3 old = b.position(), d = next.subtract(old);
+            double far = d.length();
+            if (far <= PACE) e.getValue().poll();
+            Vec3 p = far <= PACE ? next : old.add(d.scale(PACE / far));
+            place(b, p, d.horizontalDistanceSqr() > 1e-6 ? toward(old, p) : b.getYRot());
+            return e.getValue().isEmpty();
+        });
+    }
+
     private void step(MinecraftServer server, Cult c) {
+        stroll(server, c);
         if (march.isEmpty()) return;
         Cult.Site s = c.site;
         ServerLevel level = s == null ? null : Crypt.level(server, s);

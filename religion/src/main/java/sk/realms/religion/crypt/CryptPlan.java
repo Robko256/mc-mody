@@ -34,7 +34,7 @@ public final class CryptPlan {
     public static final int FLOOR = -11, START = 14, SMALL_END = 24, END = 36, HALL = 7, CELL = 11;
 
     /** Verzia stavby: staršej krypte sa doplní, čo v nej pribudlo. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     /** Trón boha za oltárom, pod presvetlenou morou. */
     public static final BlockPos THRONE = new BlockPos(0, FLOOR + 4, 34);
 
@@ -60,7 +60,8 @@ public final class CryptPlan {
         CryptPlan p = new CryptPlan(level);
         if (level < 2) {
             p.hut();
-            p.cellar();
+            if (god == God.FOUNDER) p.salon();
+            else p.cellar();
             p.stairs();
         } else {
             p.hall();
@@ -72,6 +73,11 @@ public final class CryptPlan {
             if (level > 4) p.council();
         }
         Style.dress(p.out, god);
+        if (god == God.FOUNDER) {
+            p.palace();
+            // Úrad: v salóne pri zadnej stene, neskôr v sieni hneď pri vchode.
+            if (level >= 2) p.set(-4, FLOOR + 1, START + 1, furniture(CultContent.OFFICE.get(), Direction.SOUTH));
+        }
         if (god == God.NECROMANCER && level > 1) {
             Style.ossuary(p.out);
             Style.graves(p.out);
@@ -310,6 +316,56 @@ public final class CryptPlan {
         set(-4, y, 23, Blocks.COBWEB);
         set(3, FLOOR + 3, 15, Blocks.COBWEB);
         set(0, FLOOR + 3, SMALL_END - 1, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+    }
+
+    // ------------------------------------------------------------------ 1. úroveň zakladateľa: zlatý salón
+
+    /** Luxus od začiatku: purpurové steny, pozlátené piliere a rímsa, oltár a pápežov úrad. Piliere stoja tam, kde mala pivnica podpery. */
+    private void salon() {
+        int w = 5, top = FLOOR + 5;
+        BlockState gilt = CultContent.GILT.get().defaultBlockState();
+        box(-w, FLOOR, START, w, top, SMALL_END, (x, y, z) -> {
+            boolean wall = Math.abs(x) == w || z == START || z == SMALL_END;
+            if (y == FLOOR) return Math.abs(x) == w - 1 || z == START + 1 || z == SMALL_END - 1 ? gilt : Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+            if (wall) return y == FLOOR + 1 ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : y == FLOOR + 4 ? gilt : Blocks.PURPLE_WOOL.defaultBlockState();
+            if (y == top) return Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
+        });
+        for (int z = START + 2; z < SMALL_END; z += 3) {
+            for (int s = -1; s <= 1; s += 2) for (int y = FLOOR + 1; y < top - 1; y++) set(s * (w - 1), y, z, gilt);
+            for (int x = -w + 1; x < w; x++) set(x, top - 1, z, Math.abs(x) >= w - 2 ? gilt : pillar(Blocks.STRIPPED_DARK_OAK_LOG, Direction.Axis.X));
+        }
+        int y = FLOOR + 1;
+        for (int z = START + 1; z <= 19; z++) for (int x = -1; x <= 1; x++) set(x, y, z, x == 0 ? Blocks.PURPLE_CARPET : Blocks.BLACK_CARPET);
+        set(0, y, 17, CultContent.MARK.get());
+        for (int x : new int[]{-2, 0, 2}) set(x, top, 18, Blocks.OCHRE_FROGLIGHT);
+        set(0, top, 22, Blocks.OCHRE_FROGLIGHT);
+        set(0, y, 21, furniture(CultContent.ALTAR.get(), Direction.NORTH));
+        for (int s = -1; s <= 1; s += 2) {
+            set(3 * s, y, 16, furniture(CultContent.CANDELABRUM.get(), Direction.NORTH));
+            set(s, y, 23, furniture(CultContent.CANDELABRUM.get(), Direction.NORTH));
+        }
+        // Miesto pripravovaného.
+        set(-3, y, 18, furniture(CultContent.CHAIR.get(), Direction.EAST));
+        set(-3, y, 23, furniture(CultContent.OFFICE.get(), Direction.NORTH));
+        set(3, y, 23, Blocks.CHISELED_BOOKSHELF.defaultBlockState());
+    }
+
+    /** Chatrč zakladateľa je malý kamenný palácik: hladený kameň, pozlátené nárožia, tmavá bridlicová strecha. */
+    private void palace() {
+        for (var e : out.entrySet()) {
+            BlockPos p = e.getKey();
+            if (p.getY() < -2 || p.getZ() > 8 || Math.abs(p.getX()) > 4) continue;
+            BlockState s = e.getValue();
+            Block b = s.getBlock();
+            if (b == Blocks.STRIPPED_SPRUCE_LOG) e.setValue(CultContent.GILT.get().defaultBlockState());
+            else if (b == Blocks.MUD_BRICKS || b == Blocks.COBBLESTONE) e.setValue(Blocks.STONE_BRICKS.defaultBlockState());
+            else if (b == Blocks.SPRUCE_PLANKS) e.setValue((p.getY() <= 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.POLISHED_ANDESITE).defaultBlockState());
+            else if (b == Blocks.DARK_OAK_STAIRS) e.setValue(Blocks.DEEPSLATE_TILE_STAIRS.withPropertiesOf(s));
+            else if (b == Blocks.DARK_OAK_SLAB) e.setValue(Blocks.DEEPSLATE_TILE_SLAB.withPropertiesOf(s));
+            else if (b == Blocks.SPRUCE_DOOR) e.setValue(Blocks.DARK_OAK_DOOR.withPropertiesOf(s));
+            else if (b == Blocks.SPRUCE_FENCE) e.setValue(Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState());
+        }
     }
 
     // ------------------------------------------------------------------ 2. úroveň: sieň

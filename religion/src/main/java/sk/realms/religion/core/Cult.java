@@ -28,6 +28,8 @@ public final class Cult {
     private static final long[] GRANT = {0, 500, 5_000, 20_000, 60_000, 150_000}, UPKEEP = {0, 500, 1_000, 2_000, 4_000, 8_000};
     private static final int[] SHARE = {0, 0, 5, 8, 12, 16};
     public static final long ORDER = 500;
+    /** Zrodenie pápeža, teda 1. úroveň kultu; pevná suma bez podielu z majetku. */
+    public static final long FOUNDING = 2_000;
 
     /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
     public static String popeId(int seat) { return UUID.nameUUIDFromBytes(("realms_religion:pope:" + seat).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(); }
@@ -149,6 +151,7 @@ public final class Cult {
     public String god = "";
     public int level;
     public int influence = FULL;
+    public String favoured = "";
     public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100, gathered = -100, powered = -100;
     /** Ktorú moc drží kardinál. */
     public @Nullable Power power;
@@ -373,7 +376,17 @@ public final class Cult {
 
     /** Koho pápež pošle: najprv fanatikov a veriacich, potom od kňaza nahor, lebo vyšší majú svoju prácu. */
     public @Nullable Member hand() {
+        Member picked = favoured.isEmpty() ? null : member(favoured);
+        if (picked != null && picked.rank != Rank.POPE && !picked.silent && !busy(picked.id)) return picked;
         return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparingInt(m -> m.rank.compareTo(Rank.PRIEST) > 0 ? m.rank.ordinal() : 100 - m.rank.ordinal())).orElse(null);
+    }
+
+    /** Koho boh poveril: keď je voľný, ďalší príkaz dostane on. Druhé poverenie toho istého ho zruší. */
+    public Refusal favour(String id) {
+        Member m = member(id);
+        if (m == null || m.rank == Rank.POPE || m.silent) return Refusal.NOBODY;
+        favoured = id.equals(favoured) ? "" : id;
+        return Refusal.NONE;
     }
 
     /** Príkazy, ktorým chýba človek, dostane ďalší voľný; ak nikto nie je, práca počká. */

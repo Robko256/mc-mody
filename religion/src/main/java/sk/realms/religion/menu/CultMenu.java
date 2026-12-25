@@ -37,7 +37,7 @@ public class CultMenu extends AbstractContainerMenu {
     public static final class Row {
         public String id = "", name = "", role = "", place = "", emotion = "", cause = "", who = "";
         public int rank, percent, days, power;
-        public boolean silent, reader, ripe, busy, known;
+        public boolean silent, reader, ripe, busy, known, picked;
     }
 
     public static final class Line {
@@ -123,6 +123,8 @@ public class CultMenu extends AbstractContainerMenu {
                 yield up;
             }
             case EXPEL -> CultService.expel(sp, id);
+            case CALL -> CultService.call(sp, person);
+            case PICK -> c.favour(person);
             case TAKE -> CultService.take(sp, id);
             case DROP -> c.drop(person, EconomyService.day(server));
             case CLAIM -> CultService.claim(sp, id);
@@ -205,6 +207,7 @@ public class CultMenu extends AbstractContainerMenu {
             r.days = (int) (day - m.since);
             r.silent = m.silent;
             r.busy = c.busy(m.id);
+            r.picked = m.id.equals(c.favoured);
             v.members.add(r);
         }
         for (Cult.Subject s : c.subjects) {

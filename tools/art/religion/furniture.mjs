@@ -10,7 +10,7 @@ import * as masks from './mask.mjs';
 const GOD = process.argv[3], OWN = { necro: bone, judge: court, dimen: sky, phantom: masks }[GOD];
 /** Farba, ktorou svetlo modelu dopadá na jeho okolie. */
 const GLOW = OWN ? { glow: OWN.GLOW, keep: GOD != 'necro' } : {};
-const P = OWN ? OWN.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
+const P = OWN ? OWN.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#8a5f17', '#cf9c32', '#ffdf7a'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
 const pick = (r, x, y, z, k = 1.6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(1 + hsh(x >> 1, y >> 1, z >> 1) * k + hsh(x, y, z) * .5)))];
 const pale = (x, y, z) => pick(P.pale, x, y, z, 1.8), stone = (x, y, z) => pick(P.stone, x, y, z), wood = (x, y, z) => P.wood[Math.min(3, (hsh(x >> 2, y >> 1, z >> 1) * 2.2 + hsh(x >> 1, y, z) * 1.4) | 0)];
 const box = (g, a, b, c, d, e, f, col, o) => { for (let x = a; x <= d; x++) for (let y = b; y <= e; y++) for (let z = c; z <= f; z++) g.set(x, y, z, typeof col == 'function' ? col(x, y, z) : col, o); };
@@ -160,6 +160,37 @@ export function desk() {
   candle(g, 13, 15, -5, 7); candle(g, 11, 15, -6, 4);
   return g;
 }
+/** Pápežov úrad, tri bloky široký: stôl so zlatými nohami, za ním mapa ľudí so špendlíkmi a niťami, listy s pečaťami, mory na bidielku a pávový vejár. */
+export function office() {
+  const g = new G(), gold = P.silver, page = ['#c9b48a', '#e8d9b0', '#f6ecd0'], blue = ['#1c2a6b', '#2b47a8', '#4f79e0'];
+  for (const x of [-22, -7, 6, 21]) for (const z of [-2, 7]) { box(g, x, 0, z, x + 1, 1, z + 1, gold[1], 2); box(g, x, 2, z, x + 1, 11, z + 1, (a, y) => y % 4 == 2 ? gold[2] : P.wood[2]); }
+  box(g, -22, 9, -2, 22, 11, -1, (x, y) => y == 10 && (x + 44) % 6 < 3 ? gold[1] : P.wood[1]);
+  box(g, -23, 12, -3, 23, 13, 9, (x, y, z) => Math.abs(x) == 23 || z == 9 || z == -3 ? gold[y == 13 ? 2 : 1] : wood(x, y, z));
+  box(g, -10, 14, -1, 10, 14, 8, (x, y, z) => Math.abs(x) == 10 || z == 8 ? gold[1] : P.cloth[(x + z & 3) ? 1 : 2]);
+  // Mapa na stene za stolom: pergamen v zlatom ráme, cesty, rieka, ľudia ako špendlíky a nite medzi nimi.
+  for (const x of [-18, 17]) box(g, x, 0, -7, x + 1, 33, -6, (a, y) => y % 7 == 0 ? gold[1] : P.wood[1]);
+  box(g, -20, 17, -6, 20, 37, -5, (x, y) => Math.abs(x) > 18 || y < 19 || y > 35 ? gold[(x + y & 1) ? 1 : 2] : page[hsh(x >> 2, y >> 2, 1) > .5 ? 1 : 2]);
+  for (let x = -18; x <= 18; x++) { g.set(x, 24 + Math.round(2.4 * Math.sin(x * .22)), -4, blue[2]); if (x % 2) g.set(x, 30 - (Math.abs(x) >> 3), -4, page[0]); }
+  const pins = [[-14, 31, 0], [-8, 27, 0], [-1, 32, 1], [6, 28, 0], [13, 32, 0], [10, 22, 0], [-12, 21, 0], [1, 22, 0]];
+  for (const [x, y] of pins) for (let t = 0; t <= 1; t += .05) g.set(Math.round(x + (-1 - x) * t), Math.round(y + (32 - y) * t), -4, P.cloth[3]);
+  for (const [x, y, k] of pins) { box(g, x - 1, y - 1, -4, x, y, -3, k ? gold[2] : P.cloth[2], k ? 2 : 0); g.set(x, y, -2, k ? P.core : P.lit, 1); }
+  moth(g, 0, 37, 6, (x, y, k) => { if (y > 34) for (const z of [-6, -5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? P.core : gold[2], k == 4 ? 1 : k == 3 ? 0 : 2); });
+  // Listy s pečaťami, kalamár s brkom a sviečky.
+  for (const [x, z, n] of [[-9, 1, 3], [-4, 4, 1], [3, 0, 2]]) for (let i = 0; i < n; i++) { box(g, x + (i & 1), 15 + i, z, x + 5 + (i & 1), 15 + i, z + 3, page[i & 1 ? 1 : 2]); if (i == n - 1) box(g, x + 2, 16 + i, z + 1, x + 3, 16 + i, z + 2, P.cloth[3], 1); }
+  box(g, 8, 14, 3, 10, 16, 5, P.stone[3]); for (let i = 0; i < 8; i++) g.set(9 + (i >> 2), 17 + i, 4, i > 2 ? '#f1e8f5' : gold[1]);
+  candle(g, -21, 14, 0, 7); candle(g, -18, 14, 3, 4);
+  // Bidielko s dvoma morami, ktoré nesú listy.
+  box(g, -15, 14, 5, -14, 24, 5, gold[1], 2); box(g, -19, 24, 5, -10, 24, 5, gold[2], 2);
+  for (const x of [-18, -11]) { box(g, x, 25, 5, x, 27, 5, P.stone[1]); for (const s of [-1, 1]) for (let u = 1; u <= 3; u++) box(g, x + s * u, 26, 4, x + s * u, 29 - (u >> 1), 4, u == 3 ? P.pale[2] : P.cloth[3]); box(g, x - 1, 23, 6, x + 1, 23, 6, page[2]); g.set(x, 23, 7, P.lit, 1); }
+  // Pávový vejár: zlatá palica, lúče a kráľovsky modré oká.
+  box(g, 17, 14, 2, 19, 15, 4, gold[1], 2); box(g, 18, 16, 3, 18, 21, 3, gold[2], 2);
+  for (let i = -4; i <= 4; i++) {
+    const a = i * .3, ex = Math.round(18 + Math.sin(a) * 12), ey = Math.round(21 + Math.cos(a) * 12), z = i & 1 ? 2 : 3;
+    for (let t = 0; t < 1; t += .07) { const x = Math.round(18 + (ex - 18) * t), y = Math.round(21 + (ey - 21) * t); g.set(x, y, z, t > .55 ? blue[1] : gold[1], t > .55 ? 0 : 2); if (t > .55) { g.set(x + 1, y, z, blue[0]); g.set(x - 1, y, z, blue[0]); } }
+    for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const r = u * u + v * v; if (r < 7) g.set(ex + u, ey + v, z + 1, r == 0 ? '#0a1030' : r < 2 ? blue[2] : r < 5 ? gold[2] : blue[1], r == 0 ? 0 : r < 5 && r >= 2 ? 2 : 0); }
+  }
+  return g;
+}
 /** Záves cez tajný prechod, dva bloky vysoký: hlboké záhyby, strieborná tyč s krúžkami, dole lem; vyšitú moru zbadá len ten, kto sa pozerá. */
 export function curtain() {
   const g = new G(), fold = x => [0, 1, 2, 2, 1, 0, 0, 1][(x + 16) % 8];
@@ -256,6 +287,7 @@ export function chair() {
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
 const own = OWN ? OWN.pieces({ P, G, box, disc, candle, stone, wood, hsh, base: { altar, pew, candelabrum, shopsign } }) : { altar, pew, candelabrum, window: window_, display, shopsign };
 const ALL = { altar: own.altar(), pew: own.pew(), candelabrum: own.candelabrum(1), candelabrum_off: own.candelabrum(0), mark: mark(), seal: seal(), window: own.window(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: own.display(), shopsign: own.shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() };
+if (!OWN) ALL.office = office();
 if (OWN) ALL.throne = own.throne();
 if (own.soul) ALL.soul = own.soul();
 own.faces?.forEach((f, i) => { ALL['face_' + i] = f(); });

@@ -1,4 +1,10 @@
 {
+  "realms_religion.guide.voice": "Voice from afar",
+  "realms_religion.guide.voice.text": "Press K anywhere to open the list of your people. Pick one, call them or give them the next order. A moth brings the answer.",
+  "realms_religion.guide.office": "The pope's office",
+  "realms_religion.guide.office.text": "A desk with a map and letters stands in the crypt. Click it to see your people.",
+  "block.realms_religion.office": "Pope's office",
+  "block.realms_religion.gilt": "Gilded panel",
  "container.realms_religion.cult": "Cult of the Seven",
  "entity.realms_religion.cultist": "Hooded figure",
  "item.realms_religion.crypt_seal": "Crypt Seal",
@@ -13,7 +19,7 @@
  "realms_religion.tab.orders": "Orders",
  "realms_religion.choose.text": "The Pope is no human. He forms from the emotions and change you are made of, and takes a body in the crypt.",
  "realms_religion.choose.who": "What he will be",
- "realms_religion.choose.take": "Let him be born",
+ "realms_religion.choose.take": "Let him be born · %s",
  "realms_religion.role.none": "No occupation",
  "realms_religion.role.at": "%s, %s",
  "realms_religion.rank.pope": "Pope",
@@ -543,5 +549,12 @@
  "realms_religion.voice.born.1.phantom": "\"Command, nobody will learn who did it.\"",
  "realms_religion.window.phantom": "Cult of Lies and Faces",
  "realms_religion.souls.phantom": "Theatre",
- "realms_religion.souls.count.phantom": "Scandals: %s, actors: %s"
+ "realms_religion.souls.count.phantom": "Scandals: %s, actors: %s",
+ "realms_religion.people.call": "Call",
+ "realms_religion.people.pick": "Appoint",
+ "realms_religion.call.pope": "%1$s: %2$s people serve under me, %3$s orders run, %4$s in preparation.",
+ "realms_religion.call.silent": "%1$s stays silent. The cult has had no gift for long.",
+ "realms_religion.call.busy": "%1$s: I am on it. %2$s, %3$s days left.",
+ "realms_religion.call.free": "%1$s: I am here, master. I await your order.",
+ "key.realms_religion.voice": "Voice of the cult"
 }
