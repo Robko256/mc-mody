@@ -179,6 +179,12 @@ public final class CivContent {
     public static final DeferredHolder<EntityType<?>, EntityType<CitizenEntity>> CITIZEN = ENTITIES.registerEntityType("citizen",
             CitizenEntity::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.civilization.world.BirdEntity>> BIRD = ENTITIES.registerEntityType("bird",
+            sk.realms.civilization.world.BirdEntity::new, MobCategory.MISC, b -> b.sized(0.4F, 0.5F).eyeHeight(0.4F).clientTrackingRange(5).noSave().noLootTable());
+    private static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, RealmsCivilization.MODID);
+    public static final DeferredHolder<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> COO = SOUNDS.register("bird.coo", net.minecraft.sounds.SoundEvent::createVariableRangeEvent),
+            HONK = SOUNDS.register("bird.honk", net.minecraft.sounds.SoundEvent::createVariableRangeEvent);
+
     public static final DeferredHolder<MenuType<?>, MenuType<CivMenu>> TOWN_HALL_MENU = MENUS.register("town_hall",
             () -> new MenuType<>(CivMenu::new, FeatureFlags.VANILLA_SET));
 
@@ -226,10 +232,14 @@ public final class CivContent {
         MENUS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
+        SOUNDS.register(modBus);
         TABS.register(modBus);
         sk.realms.economy.content.TabFill.register(modBus, RealmsCivilization.MODID, TAB.getKey(), i -> false);
         COMPONENTS.register(modBus);
         ATTACHMENTS.register(modBus);
-        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CITIZEN.get(), CitizenEntity.attributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> {
+            e.put(CITIZEN.get(), CitizenEntity.attributes().build());
+            e.put(BIRD.get(), sk.realms.civilization.world.BirdEntity.attributes().build());
+        });
     }
 }

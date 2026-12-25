@@ -189,6 +189,7 @@ public final class ReviewCapture {
         if (scene.equals("rodiny")) catalogScript(b -> b.kind() == Blueprint.Kind.SCHOOL || b.kind() == Blueprint.Kind.INFIRMARY || b.kind() == Blueprint.Kind.CEMETERY);
         if (scene.equals("rodiny") || scene.equals("ludia")) familyScript();
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
+        if (scene.equals("vtaky")) birdScript();
         if (scene.equals("tvare")) populationScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
         if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
@@ -635,6 +636,40 @@ public final class ReviewCapture {
                 m.setYHeadRot(0);
             }
             x += step;
+        }
+    }
+
+    /** Holuby na dlažbe a husi: státie, zobanie, let a syčanie zblízka, potom kŕdeľ pri radnici. */
+    private void birdScript() {
+        command("tp @a 0.5 -57 8.5 180 20", "gamemode spectator @a", "time set 3000", "fill -8 -61 -8 8 -61 8 minecraft:polished_andesite");
+        waitTicks(60);
+        server(srv -> {
+            for (var kind : sk.realms.civilization.world.BirdEntity.Kind.values()) for (int i = 0; i < 5; i++) {
+                var b = CivContent.BIRD.get().create(srv.overworld(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                BlockPos at = new BlockPos(-4 + i * 2, -60, kind.ordinal() * 3 - 1);
+                b.settle(kind, i, at, at);
+                srv.overworld().addFreshEntity(b);
+            }
+        });
+        waitTicks(20);
+        look(new Vec3(.5, -57.2, 3.5), new Vec3(.5, -57.6, -1));
+        for (int i = 0; i < 3; i++) {
+            waitTicks(8);
+            shot("svet/vtaky_prilet_" + i, "Holuby prilietajú", "world", null, null);
+        }
+        waitTicks(80);
+        for (int i = 0; i < 3; i++) {
+            look(new Vec3(-2.5 + i * 3, -59.2, 1.6 + (i == 1 ? 3 : 0)), new Vec3(-2.5 + i * 3, -59.8, -1 + (i == 1 ? 3 : 0)));
+            waitTicks(25);
+            shot("svet/vtaky_" + i, "Vtáky na námestí", "world", null, null);
+        }
+        look(new Vec3(3, -58.9, 5.5), new Vec3(0, -59.6, .5));
+        waitTicks(20);
+        shot("svet/vtaky_spolu", "Holuby a husi", "world", null, null);
+        command("gamemode creative @a", "tp @a 0.5 -60 5.5 180 20");
+        for (int i = 0; i < 4; i++) {
+            waitTicks(6);
+            shot("svet/vtaky_hus_" + i, "Hus syčí na hráča", "world", null, null);
         }
     }
 

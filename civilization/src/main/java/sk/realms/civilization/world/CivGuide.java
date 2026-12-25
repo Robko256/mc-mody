@@ -19,7 +19,8 @@ public final class CivGuide {
                 Guide.step("food", built("farm").or(built("kitchen")).or(built("forester"))).at(CivGuide::hall).opens(CivilizationService::openChronicle),
                 Guide.step("people", mine(s -> s.citizens().size() >= 8)).opens(CivilizationService::openChronicle),
                 Guide.tip("money"),
-                Guide.tip("rooms"))));
+                Guide.tip("rooms"),
+                Guide.tip("birds"))));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
     }
 

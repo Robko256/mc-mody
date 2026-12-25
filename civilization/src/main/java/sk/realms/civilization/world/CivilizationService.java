@@ -627,6 +627,7 @@ public final class CivilizationService {
             WorkService.second(level, s);
             FamilyService.second(level, s);
             RingService.second(level, s);
+            BirdService.second(level, s, state.sitesOf(s.id()));
             ensureBodies(level, s);
             if (s.shownVersion != s.stock().version() && server.getTickCount() % 100 == 0) {
                 s.shownVersion = s.stock().version();
