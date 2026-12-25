@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
@@ -65,7 +66,8 @@ public class LiftBlock extends Block {
         BlockPos to = next(level, from, up);
         if (to == null) return false;
         LAST.put(p.getUUID(), now);
-        p.teleportTo(p.getX(), to.getY() + 1, p.getZ());
+        boolean fits = level.noCollision(p, p.getBoundingBox().move(0, to.getY() + 1 - p.getY(), 0));
+        p.teleportTo(fits ? p.getX() : to.getX() + .5, to.getY() + 1, fits ? p.getZ() : to.getZ() + .5);
         p.resetFallDistance();
         level.playSound(null, to, SoundEvents.COPPER_BULB_TURN_ON, SoundSource.BLOCKS, 0.8F, up ? 1.3F : 0.9F);
         tell(p, to);
@@ -83,7 +85,11 @@ public class LiftBlock extends Block {
         return null;
     }
 
-    private static boolean free(Level level, BlockPos pos) { return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty(); }
+    /** Stačí voľný stred: obklad steny pri výťahu v rohu miestnosti nesmie poschodie vyradiť. */
+    private static boolean free(Level level, BlockPos pos) {
+        AABB body = new AABB(.3, 0, .3, .7, 1, .7);
+        return level.getBlockState(pos).getCollisionShape(level, pos).toAabbs().stream().noneMatch(b -> b.intersects(body));
+    }
 
     private static boolean isLift(Level level, BlockPos pos) { return level.getBlockState(pos).getBlock() instanceof LiftBlock; }
 

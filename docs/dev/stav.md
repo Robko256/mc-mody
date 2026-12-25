@@ -6,11 +6,24 @@
 - **Neoverené**: hranie rukou, viac hráčov, výkon so 40 služobníkmi, Mac, rovnováha čísel.
 - **Ďalší krok**: dom zakladateľa v duchu sídla Gabriela Agresta (`tools/art/elite/astral/home.py`), potom zvyšné totožnosti podľa jeho slova.
 
+## 2026-12-25 – Kontrola budov podnikov
+- **Stav**: 28 budov podnikov a burza skontrolované a opravené (úzke dverné rámy, výťahy, chýbajúce dvere, zastavané schodiská, zamurované povaly). Zápis `docs/economy/52`.
+- **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.
+- **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
+- **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
+
 ## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
 - **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.
 - **Testy**: JUnit a GameTesty Elite, snímky `REVIEW_SCENE=dom|spojenie|sidlo|styl tools/review/capture.sh elite sk_sk`.
 - **Neoverené**: hranie rukou, dvaja skutoční hráči v Astráli, dom v členitom teréne, Mac.
 - **Ďalší krok**: pripomienky zakladateľa, potom ultrakuma a Esencia; domy ostatných členov až na jeho pokyn.
+
+## 2026-12-25 – Religion: Kult Siedmich, 1. časť (kult zakladateľa)
+- **Stav**: nový mod `realms_religion`. Výber pápeža, krypta v dvoch úrovniach, ľudia, dotácie, príkazy, príprava ľudí, obrad, prienik s EliNews, okno a sprievodca. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty `cult_found/crypt/subject/money/orders/secret`, snímky `tools/review/capture.sh religion sk_sk`.
+- **Predpoklady**: všetky čísla sú návrh; kult má zatiaľ len zakladateľ.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, krypta v kopcoch.
+- **Ďalší krok**: kulty ostatných členov a vyššie úrovne podľa zadania.
 
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
