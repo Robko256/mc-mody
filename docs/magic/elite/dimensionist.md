@@ -1,12 +1,16 @@
 # REALMS Magic – Elita: Dimenzionista (Boh priestoru a dimenzií)
-Dátum: 25. 12. 2026. Hlavný návrh zakladateľ schválil s úpravami nižšie; 25. 12. požiadal o ďalší hĺbkový upgrade; rozšírenie 2, presný balans a implementácia otvorené.
+Dátum: 25. 12. 2026. Hlavný návrh a hĺbkový upgrade 2 zakladateľ schválil 25. 12. 2026 („Daj to tam. On bude veľmi powerful v logistických podnikoch. Tak to má byť.“). Presný balans a implementácia otvorené.
 
 ## Schválené úpravy a hranice
 - Boh priestoru, dimenzií, vzdialenosti a hraníc reality. Portálová sieť je kľúčová herná služba pre výrazné zrýchlenie cestovania, obchodu a logistiky a má význam aj pre jeho uctievanie v Religion.
 - **Nevytvára nové dimenzie za behu.** Môže objavovať, navštevovať, registrovať a prepájať viac už existujúcich svetov (vanilla, REALMS aj kompatibilné modové dimenzie). Môže mať územia, základne a prístupové kotvy v rôznych svetoch, nie automatické vlastníctvo celej dimenzie.
 - Všetci členovia Elity bývajú v jedinej spoločnej dimenzii Astrál s individuálnymi vizuálne odlišnými rezidenciami. Jeho Medzipriestor je jeho vlastná rezidencia/portálový uzol v Astrále, nie ďalšia generovaná dimenzia. Spoločný Astrál: [astral.md](astral.md). Nekromantovo samostatné Podsvetie ostáva účelovou existujúcou dimenziou.
-- Rozšírenie schopností musí ísť nad rámec teleportácie a portálov. Ďalšie mechaniky nižšie sú nový pracovný návrh, nie už schválené jednotlivé schopnosti.
+- Rozšírenie schopností musí ísť nad rámec teleportácie a portálov. Hĺbková sada schopností nižšie je koncepčne schválená; presné parametre otvorené.
 - Využívať inšpirácie z existujúcich modov a kompatibilné overené mody integrovať do modpacku ako voliteľný obsah, nie kopírovať ich aktíva alebo vyžadovať zmenu MC verzie. Portálový systém musí fungovať aj bez nich.
+
+## Hospodárska špecializácia Elity
+- Zakladateľ sa špecializuje na finančný sektor, Dimenzionista na logistické podniky a dopravu. Ide o výrazné prirodzené konkurenčné výhody vyplývajúce z ich schopností; automatický právny monopol alebo povinné vlastníctvo všetkých dopravcov nebolo schválené.
+- Logistika musí byť v Economy/Civilization/Maritime skutočne funkčná: portálové trasy zrýchľujú fyzické aj abstraktne simulované zásielky, zachovávajú vlastníctvo, objem/kapacitu, poplatok, záznam doručenia a jednorazový presun zásob. Žiadne duplicitné peniaze alebo tovary.
 
 ## Zachované dohodnuté jadro
 - Teleportácia seba/skupiny, priestorová výmena, krátky skok, priestorový rez, bariéra, kotva proti teleportovaniu, odtláčanie/priťahovanie a dočasné vyhnanstvo. Vyhnanstvo výhradne do existujúcej izolovanej zóny, pod pravidlami PvP a časovým limitom, s bezpečným návratom, nie väzenie duše alebo tvorba dimenzie.
@@ -15,8 +19,8 @@ Dátum: 25. 12. 2026. Hlavný návrh zakladateľ schválil s úpravami nižšie;
 - Pozorovacie okná iba s obmedzeným počtom a na dostupné/bezpečne načítané ciele; mimo dosahu zobraziť posledné dostupné údaje alebo nedostupnosť. Bez trvalých chunk ticketov, nerekurzívne renderovanie a žiadne desiatky živých pohľadov.
 - Astroláb nekonečna (pracovný vizuálny smer schváleného konceptu): originálny 3D artefakt Signature, rotujúce prstence a levitujúci kryštál; správa sietí, kotiev, dostupných svetov a priestorových schopností. Model, textúry, animácie a presný vizuál schváli zakladateľ pri skutočnom náhľade.
 
-## Pracovné prepracovanie 2 – Boh priestoru, nielen portálov (25. 12.)
-Zakladateľ žiada rovnaké rozšírenie hĺbky ako pri Architektovi mysle. Nasledujúca sada je nový pracovný návrh; zachováva schválené jadro, nahrádza predchádzajúci predbežný zoznam rozšírení a nemení zákaz tvorby dimenzií.
+## Schválené prepracovanie 2 – Boh priestoru, nielen portálov (25. 12.)
+Zakladateľ žiada rovnaké rozšírenie hĺbky ako pri Architektovi mysle. Nasledujúca sada je koncepčne schválená; zachováva schválené jadro, nahrádza predchádzajúci predbežný zoznam rozšírení a nemení zákaz tvorby dimenzií.
 
 ### Vzdialenosť a geometria
 - Priestorové oddialenie (predĺženie dráhy v lokálnom poli): blížiace sa bytosti a projektily musia prekonávať efektívne väčšiu vzdialenosť (bounded movement/velocity modification); osobná obrana s kapacitou, nie absolútna nesmrteľnosť ani manipulácia s časom.
@@ -43,7 +47,7 @@ Zakladateľ žiada rovnaké rozšírenie hĺbky ako pri Architektovi mysle. Nasl
 - Priestorové vnímanie: vizualizácia registrovaných portálov, kotiev, dostupných trás, hraníc a fyzických pohybov iba v dostupných oblastiach; nie čítanie mysle, tajných faktov alebo budúcnosti.
 - Sieť uzlov medzi existujúcimi dimenziami: pridávať navštívené destinácie kompatibilných modov, označovať bezpečné body, cesta späť. Rešpektovať progres modulov. Udržiavať zoznam reálnych už registrovaných svetov, nikdy dynamicky nevytvárať ServerLevel.
 - Portálová doprava a geopolitika: verejné uzly, individuálne oprávnenia a ceny, kapacitné trasy pre Civilization/Maritime zásielky, reverzibilná uzávera vlastných trás počas herného konfliktu; jednorazová doručovacia transakcia a existujúci Economy účtovný záznam. Žiadne zrýchlenie celosvetového času. Uctievanie a reputácia vychádzajú z funkčnej služby, nie bezplatná viera.
-- Medzipriestor: rezidencia v spoločnom Astrále, observatórium priestorovej siete, brány a veľké skutočné trezory/miestnosti podľa vyššie uvedených pravidiel. Astroláb ako predtým navrhnutý voliteľný ovládací nástroj; priestorové schopnosti sú vlastné členovi, nie automaticky závislé na nosení artefaktu. Zmena povinnosti artefaktu je pracovný návrh.
+- Medzipriestor: rezidencia v spoločnom Astrále, observatórium priestorovej siete, brány a veľké skutočné trezory/miestnosti podľa vyššie uvedených pravidiel. Astroláb ako predtým navrhnutý voliteľný ovládací nástroj; priestorové schopnosti sú vlastné členovi, nie automaticky závislé na nosení artefaktu. Astroláb je voliteľný ovládací nástroj, nie zdroj moci.
 
 ### Technické hranice
 Každé pole má jasný rozsah, TTL, kapacitu a serverový autoritatívny stav; dotazy iba na relevantné načítané entity, render efektov klientsky podľa dohľadu. Implementácia efektov cez lokálne vektory, oprávnenia, premiestnenia a render, nie celosvetové prepisovanie fyziky, zmena času, skutočné deformovanie chunkov či nové dimenzie. Nevynucovať načítanie mimo bezpečného samotného presunu; prevencia rekurzívnych portálových slučiek, pádov do prázdna, uviaznutia v bloku, duplikácie inventára a projektilov, bezpečné ukončenie pri save/reload/odpojení. Presný dosah, poškodenie, odolnosti a protiopatrenia schváliť a otestovať na cieľovom HW; žiadne tvrdenie o výsledkoch testov. Priestorová moc nemení myseľ, duše, čas ani nadradenú autoritu Zakladateľa.
