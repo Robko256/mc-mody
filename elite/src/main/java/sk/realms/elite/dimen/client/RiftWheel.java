@@ -41,28 +41,16 @@ public final class RiftWheel extends Screen {
         return d > R + 50 ? -1 : Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 4)), 8);
     }
 
-    /** Kruh z vodorovných pásov. */
-    private static void disc(GuiGraphicsExtractor g, int cx, int cy, int out, int in, int color) {
-        for (int y = -out; y <= out; y++) {
-            int a = (int) Math.sqrt(out * out - y * y), b = Math.abs(y) < in ? (int) Math.sqrt(in * in - y * y) : 0;
-            if (b == 0) g.fill(cx - a, cy + y, cx + a, cy + y + 1, color);
-            else {
-                g.fill(cx - a, cy + y, cx - b, cy + y + 1, color);
-                g.fill(cx + b, cy + y, cx + a, cy + y + 1, color);
-            }
-        }
-    }
-
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractRenderState(g, mouseX, mouseY, a);
         picked = at(mouseX, mouseY);
         int cx = width / 2, cy = cy();
         Skin s = Skin.RIFT;
-        disc(g, cx, cy, R + 27, R - 27, 0xB00A0F24);
-        disc(g, cx, cy, R + 28, R + 25, 0xFF93A3C9);
-        disc(g, cx, cy, R + 25, R + 24, 0xFFEEF2FC);
-        disc(g, cx, cy, R - 26, R - 28, 0xFF93A3C9);
+        Ui.disc(g, cx, cy, R + 27, R - 27, 0xB00A0F24);
+        Ui.disc(g, cx, cy, R + 28, R + 25, 0xFF93A3C9);
+        Ui.disc(g, cx, cy, R + 25, R + 24, 0xFFEEF2FC);
+        Ui.disc(g, cx, cy, R - 26, R - 28, 0xFF93A3C9);
         for (int i = 0; i < 8; i++) {
             double m = angle(i) + Math.PI / 8;
             Skin.diamond(g, cx + (int) Math.round(Math.cos(m) * (R + 27)), cy + (int) Math.round(Math.sin(m) * (R + 27)), 4, 0xFF4F86FF, 0xFFEEF2FC);
@@ -71,8 +59,8 @@ public final class RiftWheel extends Screen {
             int x = cx + (int) Math.round(Math.cos(angle(i)) * R), y = cy + (int) Math.round(Math.sin(angle(i)) * R);
             boolean on = i == picked;
             if (on || i == hud.selected()) {
-                disc(g, x, y, BOX / 2 + 3, 0, on ? 0xFF2B48A8 : 0xFF1B2650);
-                disc(g, x, y, BOX / 2 + 3, BOX / 2 + 1, on ? 0xFFEEF2FC : 0xFF4F86FF);
+                Ui.disc(g, x, y, BOX / 2 + 3, 0, on ? 0xFF2B48A8 : 0xFF1B2650);
+                Ui.disc(g, x, y, BOX / 2 + 3, BOX / 2 + 1, on ? 0xFFEEF2FC : 0xFF4F86FF);
             }
             int wait = DimenClient.wait(i);
             g.blit(RenderPipelines.GUI_TEXTURED, DimenClient.icon(Power.of(i).key()), x - 16, y - 16, 0, 0, 32, 32, 32, 32, wait > 0 ? 0x60FFFFFF : -1);
@@ -81,8 +69,8 @@ public final class RiftWheel extends Screen {
                 Ui.bold(g, font, Component.literal(t), x - Ui.width(font, t, Ui.BOLD) / 2, y - 4, 30, 0xFFFFFFFF);
             }
         }
-        disc(g, cx, cy, 21, 0, picked == 8 ? 0xFF2B48A8 : 0xE0101836);
-        disc(g, cx, cy, 21, 19, picked == 8 ? 0xFFEEF2FC : 0xFF93A3C9);
+        Ui.disc(g, cx, cy, 21, 0, picked == 8 ? 0xFF2B48A8 : 0xE0101836);
+        Ui.disc(g, cx, cy, 21, 19, picked == 8 ? 0xFFEEF2FC : 0xFF93A3C9);
         g.blit(RenderPipelines.GUI_TEXTURED, DimenClient.icon("network"), cx - 16, cy - 16, 0, 0, 32, 32, 32, 32);
 
         int w = 250, x0 = cx - w / 2, y0 = cy + R + 34;

@@ -225,6 +225,18 @@ public final class Ui {
         g.fill(left + LX0, top + RULE_Y, left + LX1, top + RULE_Y + 1, RULE);
     }
 
+    /** Kruh alebo medzikružie z vodorovných pásov (kolesá mocí). */
+    public static void disc(GuiGraphicsExtractor g, int cx, int cy, int out, int in, int color) {
+        for (int y = -out; y <= out; y++) {
+            int a = (int) Math.sqrt(out * out - y * y), b = Math.abs(y) < in ? (int) Math.sqrt(in * in - y * y) : 0;
+            if (b == 0) g.fill(cx - a, cy + y, cx + a, cy + y + 1, color);
+            else {
+                g.fill(cx - a, cy + y, cx - b, cy + y + 1, color);
+                g.fill(cx + b, cy + y, cx + a, cy + y + 1, color);
+            }
+        }
+    }
+
     /** Karta: svetlejší papier s tenkým okrajom. */
     public static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
         g.fill(x0, y0, x1, y1, CARD_EDGE);

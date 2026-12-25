@@ -114,7 +114,7 @@ public class UiButton extends Button {
                         : kind == Kind.DANGER ? hot ? 0xFF9A1450 : 0xFF7A0A3E
                         : selected ? skin.tone(0, 0xFF5A1A27, 0xFF114A4A) : hot ? skin.tone(0, 0xFF423843, 0xFF36424A) : skin.tone(0, 0xFF2E272F, 0xFF262E34);
                 bevel(g, x0, y0, x1, y1, face, active ? 0x40FFFFFF : 0x10FFFFFF, 0x50000000, selected || kind == Kind.PRIMARY ? skin.tone(0, 0xFFD9CFBB, 0xFFD9CFBB) : skin.tone(0, 0xFF5A5460, 0xFF5A5460));
-                if (selected && active) g.fill(x0 + 1, y1 - 3, x1 - 1, y1 - 1, skin.tone(0, 0xFFFF4A62, 0xFF35E6D5));
+                if (selected && active) g.fill(x0 + 1, y1 - (getHeight() < 14 ? 2 : 3), x1 - 1, y1 - 1, skin.tone(0, 0xFFFF4A62, 0xFF35E6D5));
             }
             text = !active ? skin.inkOff() : kind == Kind.PRIMARY ? 0xFFFFFFFF : skin.ink();
             String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
