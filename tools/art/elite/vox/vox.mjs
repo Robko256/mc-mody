@@ -6,7 +6,7 @@ const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 export class G {
   constructor() { this.m = new Map(); }
-  /** c = farba alebo null (zmaž); o: 1 = svieti, 2 = kov (výraznejšie hrany). */
+  /** c = farba alebo null (zmaž); o: 1 = svieti, 2 = kov (výraznejšie hrany), 3 = svieti, ale nefarbí okolie. */
   set(x, y, z, c, o = 0) { x = Math.round(x); y = Math.round(y); z = Math.round(z); if (c === undefined) return this; if (c === null) this.m.delete(K(x, y, z)); else this.m.set(K(x, y, z), { x, y, z, c, o }); return this; }
   has(x, y, z) { return this.m.has(K(x, y, z)); }
   get(x, y, z) { return this.m.get(K(x, y, z)); }
@@ -30,7 +30,7 @@ export function bake(g, { glow = '#a35cff', range = 9, power = .85 } = {}) {
     for (const v of m.values()) {
       const p = [v.x, v.y, v.z]; if (solid(p[0] + d[0], p[1] + d[1], p[2] + d[2])) continue;
       const q = p.map((c, i) => c + d[i]), e = (du, dv) => { const r = [...q]; r[ua] += du; r[va] += dv; return r; }, flat = (du, dv) => { const r = [...p]; r[ua] += du; r[va] += dv; return r; };
-      let col = rgb(v.c), glowing = v.o == 1;
+      let col = rgb(v.c), glowing = v.o == 1 || v.o == 3;
       if (!glowing) {
         // Zatienenie kútov zo ôsmich susedov pred plochou, svetlá hrana tam, kde sa povrch láme von.
         let ao = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) ao += solid(...e(a, b)) * (a && b ? .6 : 1);

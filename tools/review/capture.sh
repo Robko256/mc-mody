@@ -6,7 +6,7 @@
 # Governance: REVIEW_SCENE=vojaci (len vojaci vo svete).
 # Civilization s Governance: REVIEW_SCENE=hranie (týždeň hry ako hráč v obyčajnom svete), dane (9 dní daní), miesta (kontrola pozemkov v obyčajnom svete).
 # Civilization: REVIEW_SCENE=stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami), mesto (jeho katalóg aj cesty), ludia (postavy, rodiny a obrazovky C4) rodiny (ludia aj 21 budov C4), dielne (remeslá a kuriéri, C5) alebo remesla (dielne aj 35 budov C5), trznice (14 budov C6) a peniaze (účet, obchod, parcely, C6), straznice (7 budov C7) a sprava (štvrť, hradby, stráže, správcovia, C7).
-# Elite: REVIEW_SCENE=clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, hmyz, podoba, premena, okno.
+# Elite: REVIEW_SCENE=clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, dimenzionista, prizrak, sudca, hmyz, podoba, premena, okno.
 # Karta človeka (Civilization): REVIEW_SCENE=clovek.
 #   palac (palác do katalógu) a vecer (večer v paláci, videá tanca a obrazovky podsvetia, P2; video zloží tools/review/video.sh).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)

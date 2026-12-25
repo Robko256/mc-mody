@@ -25,10 +25,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #ELITE} – sieň Elity: čierna tehla, svetlý kameň, hviezdne okná a vitráž mory; jediný tmavý vzhľad, rám je maľovaný obrázok (Elite).
  *   <li>{@link #GRAVE_RED}, {@link #GRAVE_TEAL} – krypta Nekromanta: čierne železo, kostená chrbtica a svietiace kryštály, okolo stúpajú duše (Elite).</li>
  *   <li>{@link #RIFT} – Medzipriestor Dimenzionistu: nočná obloha, strieborný rám rozrezaný a posunutý, hore prstenec brány (Elite).</li>
+ *   <li>{@link #MASK} – zákulisie Prízraka: čierny lak, strieborná niť, dym a biela maska nad oknom (Elite).</li>
+ *   <li>{@link #OATH} – súdna sieň Sudcu: čierny mramor so zlatými žilami, kanelované stĺpy, reťaz a váhy nad oknom (Elite).</li>
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET, ELITE, GRAVE_RED, GRAVE_TEAL, RIFT;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET, ELITE, GRAVE_RED, GRAVE_TEAL, RIFT, MASK, OATH;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -58,6 +60,8 @@ public enum Skin {
             case ELITE -> 0xFF1A1024;
             case GRAVE_RED, GRAVE_TEAL -> 0xFF17131A;
             case RIFT -> 0xFF0E1430;
+            case MASK -> 0xFF17151C;
+            case OATH -> 0xFF16151A;
             default -> Ui.PAGE;
         };
     }
@@ -65,12 +69,24 @@ public enum Skin {
     // ---------------------------------------------------------------- farby písma a kariet
 
     /** Tmavý vzhľad: svetlé písmo na tmavej ploche. Obrazovka berie farby odtiaľto, nie z {@link Ui}. */
-    public boolean dark() { return this == ELITE || this == RIFT || grave(); }
+    public boolean dark() { return this == ELITE || this == RIFT || this == MASK || this == OATH || grave(); }
 
     private boolean grave() { return this == GRAVE_RED || this == GRAVE_TEAL; }
 
     /** Z troch tmavých vzhľadov vyberie farbu toho svojho. */
-    int tone(int elite, int red, int teal) { return this == GRAVE_RED ? red : this == GRAVE_TEAL ? teal : this == RIFT ? cobalt(teal) : elite; }
+    int tone(int elite, int red, int teal) { return this == GRAVE_RED ? red : this == GRAVE_TEAL ? teal : this == RIFT ? cobalt(teal) : this == MASK ? silver(teal) : this == OATH ? gold(teal) : elite; }
+
+    /** Prízrak nemá vlastnú farbu, len čierny lak, dym a striebro. */
+    private static int silver(int c) {
+        int v = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255));
+        return c & 0xFF000000 | v * 96 / 100 << 16 | v * 94 / 100 << 8 | v;
+    }
+
+    /** Sudca má čierny mramor, slonovinu a zlato; čím sýtejší tón krypty, tým sýtejšie zlato. */
+    private static int gold(int c) {
+        int v = Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)), spread = v - (c >> 16 & 255);
+        return c & 0xFF000000 | v << 16 | Math.max(0, v - spread * 24 / 100) << 8 | Math.max(0, v - spread * 78 / 100);
+    }
 
     /** Medzipriestor má tie isté tóny ako tyrkysová krypta, len posunuté do kobaltovej. */
     private static int cobalt(int c) {
@@ -150,6 +166,8 @@ public enum Skin {
             case VELVET -> plate(g, x, y, x1, y1, 0xFF65152F, 0xFF2A0713, Ui.BRASS_LIGHT, 0xFF65152F);
             case GRAVE_RED, GRAVE_TEAL -> grave(g, x, y, x1, y1);
             case RIFT -> rift(g, x, y, x1, y1);
+            case MASK -> lacquer(g, x, y, x1, y1);
+            case OATH -> tablets(g, x, y, x1, y1);
             case ELITE -> { }
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, ruleColor());
@@ -454,6 +472,166 @@ public enum Skin {
             g.fill(cx - 1 + off, vy, cx + 1 + off, vy + 1, vy % 11 < 2 ? 0xFFEEF2FC : 0xFF4F86FF);
         }
         for (int i = -9; i <= 9; i++) g.fill(cx + i - 1, mid - i / 3, cx + i + 1, mid - i / 3 + 1, 0xFFFFFFFF);
+    }
+
+    /** Dve lakované dosky v striebornej niti; medzi nimi stúpa dym. */
+    private void lacquer(GuiGraphicsExtractor g, int x, int y, int x1, int y1) {
+        g.fill(x, y, x1, y1, 0xFF08070A);
+        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, 0xFF8C8798);
+        g.fill(x + 1, y + 1, x1 - 1, y + 2, 0xFFF1EFF5);
+        g.fill(x + 3, y + 2, x1 - 3, y1 - 3, 0xFF0E0C12);
+        panels(g, x, y, x1, y1, paper());
+        int cx = x + Ui.SPINE;
+        double now = (System.currentTimeMillis() % 100000L) / 1000.0;
+        for (int half = 0; half < 2; half++) {
+            int a = half == 0 ? x + 6 : cx + 1, b = half == 0 ? cx - 1 : x1 - 6;
+            for (int i = 0; i < 26; i++) g.fill(a, y1 - 6 - i, b, y1 - 5 - i, 0x1C - i * 2 / 3 << 24 | 0xB9B4C6);
+        }
+        g.fill(cx - 5, y + 3, cx + 5, y1 - 5, 0xFF0E0C12);
+        for (int i = 0; i < 26; i++) {
+            int size = 2 + i % 3 * 2, py = y1 - 8 - (int) ((now * 9 + i * 41) % (y1 - y - 16)), px = cx - size / 2 + (int) Math.round(Math.sin(now * 0.8 + i * 1.9) * 3);
+            g.fill(px, Math.max(y + 3, py - size), px + size, py, i % 4 == 0 ? 0x90D9D5E2 : 0x705B5666);
+        }
+    }
+
+    /** Zákulisie: čierna opona so záhybmi, strieborný rám, nad oknom biela maska a po stranách dym. */
+    private void backstage(GuiGraphicsExtractor g, int x, int top, int x1, int y1) {
+        int ax = x - 26, ay = top - 20, bx = x1 + 26, by = y1 + 14, mx = (x + x1) / 2;
+        double now = (System.currentTimeMillis() % 100000L) / 1000.0;
+        g.fill(ax, ay, bx, by, 0xFF08070A);
+        int[] fold = {0xFF1A1820, 0xFF211E28, 0xFF2A2733, 0xFF211E28, 0xFF17151C, 0xFF121016};
+        for (int i = ax + 1; i < bx - 1; i += 2) g.fill(i, ay + 1, Math.min(i + 2, bx - 1), by - 1, fold[(i - ax) / 2 % fold.length]);
+        bar(g, ax, ay, bx, ay + 3, 0xFFF1EFF5, 0xFF8C8798);
+        bar(g, ax, by - 3, bx, by, 0xFF8C8798, 0xFF45414F);
+        bar(g, ax, ay, ax + 3, by, 0xFFF1EFF5, 0xFF8C8798);
+        bar(g, bx - 3, ay, bx, by, 0xFF8C8798, 0xFF45414F);
+        for (int i = 0; i < 34; i++) {
+            boolean left = i % 2 == 0;
+            int size = 3 + i % 4 * 2, py = by - (int) ((now * 7 + i * 53) % (by - ay + 20)), px = (left ? ax - 2 : bx - 6) + (int) Math.round(Math.sin(now * 0.6 + i * 2.1) * 9);
+            g.fill(px, py - size, px + size, py, i % 5 == 0 ? 0x70D9D5E2 : 0x604A4655);
+        }
+        int cy = ay + 1;
+        for (int dy = -16; dy <= 18; dy++) {
+            int half = dy < 2 ? 13 : 13 - (dy - 2) * (dy - 2) / 22, y0 = cy + dy;
+            if (dy < -13) half = 13 - (-13 - dy) * 3;
+            g.fill(mx - half - 1, y0, mx + half + 1, y0 + 1, 0xFF08070A);
+            g.fill(mx - half, y0, mx + half, y0 + 1, 0xFFF1EFF5);
+            g.fill(mx + half - 3, y0, mx + half, y0 + 1, 0xFFC2BDCE);
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int ex = mx + s * 6;
+            g.fill(ex - 4, cy - 4, ex + 4, cy - 1, 0xFF100E14);
+            g.fill(ex - 3, cy - 1, ex + 3, cy, 0xFF100E14);
+            g.fill(ex - 4, cy - 8, ex + 4, cy - 7, 0xFF8C8798);
+        }
+        g.fill(mx - 1, cy + 1, mx + 1, cy + 6, 0xFFC2BDCE);
+        g.fill(mx - 4, cy + 10, mx + 4, cy + 11, 0xFF100E14);
+    }
+
+    /** Dve dosky z čierneho mramoru v zlatom ráme, spojené reťazou s pečaťou. */
+    private void tablets(GuiGraphicsExtractor g, int x, int y, int x1, int y1) {
+        g.fill(x, y, x1, y1, 0xFF0B0A0D);
+        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, 0xFF8A6526);
+        g.fill(x + 1, y + 1, x1 - 1, y + 2, 0xFFF2CF7A);
+        g.fill(x + 1, y + 1, x + 2, y1 - 1, 0xFFC99A3A);
+        g.fill(x + 3, y + 2, x1 - 3, y1 - 3, 0xFF0B0A0D);
+        panels(g, x, y, x1, y1, paper());
+        int cx = x + Ui.SPINE;
+        // Žily v mramore: každá ide po svojej lomenej čiare.
+        for (int half = 0; half < 2; half++) {
+            int a = half == 0 ? x + 6 : cx + 1, b = half == 0 ? cx - 1 : x1 - 6;
+            for (int v = 0; v < 5; v++) {
+                double px = a + (b - a) * (0.1 + v * 0.21);
+                for (int py = y + 3; py < y1 - 5; py++) {
+                    px += Math.sin(py * 0.09 + v * 2.1 + half) * 0.7 + Math.sin(py * 0.31 + v) * 0.35 + (v % 2 == 0 ? 0.18 : -0.18);
+                    if (px >= a && px < b - 1) g.fill((int) px, py, (int) px + 1, py + 1, (py + v * 17) % 23 < 5 ? 0x26F2CF7A : 0x0EFFF3D8);
+                }
+            }
+            // Vysekané rohy so zlatom.
+            for (int c = 0; c < 2; c++) for (int r = 0; r < 2; r++) {
+                int ox = c == 0 ? a + 1 : b - 8, oy = r == 0 ? y + 4 : y1 - 13;
+                g.fill(ox, r == 0 ? oy : oy + 6, ox + 7, r == 0 ? oy + 1 : oy + 7, 0xFF8A6526);
+                g.fill(c == 0 ? ox : ox + 6, oy, c == 0 ? ox + 1 : ox + 7, oy + 7, 0xFF8A6526);
+            }
+        }
+        g.fill(cx - 5, y + 3, cx + 5, y1 - 5, 0xFF0B0A0D);
+        for (int py = y + 5, n = 0; py < y1 - 12; py += 7, n++) {
+            if (n % 2 == 0) {
+                g.fill(cx - 3, py, cx + 3, py + 8, 0xFFC99A3A);
+                g.fill(cx - 3, py, cx + 3, py + 1, 0xFFF2CF7A);
+                g.fill(cx - 3, py, cx - 2, py + 8, 0xFFF2CF7A);
+                g.fill(cx - 1, py + 2, cx + 1, py + 6, 0xFF0B0A0D);
+            } else g.fill(cx - 1, py - 1, cx + 1, py + 9, 0xFFE0B458);
+        }
+        seal(g, cx, (y + y1) / 2, 9);
+    }
+
+    /** Okrúhla pečať s vyrytými váhami. */
+    private static void seal(GuiGraphicsExtractor g, int cx, int cy, int r) {
+        Ui.disc(g, cx, cy, r + 1, 0, 0xFF0B0A0D);
+        Ui.disc(g, cx, cy, r, 0, 0xFFC99A3A);
+        Ui.disc(g, cx, cy, r, r - 1, 0xFFF2CF7A);
+        Ui.disc(g, cx, cy, r - 3, r - 4, 0xFF8A6526);
+        int w = r / 2;
+        g.fill(cx - 1, cy - w, cx + 1, cy + w, 0xFF5E431A);
+        g.fill(cx - w, cy - w + 1, cx + w, cy - w + 2, 0xFF5E431A);
+        g.fill(cx - w - 1, cy + 1, cx - w + 2, cy + 2, 0xFF5E431A);
+        g.fill(cx + w - 2, cy + 1, cx + w + 1, cy + 2, 0xFF5E431A);
+    }
+
+    /** Súdna sieň: stupne, kanelované stĺpy z čierneho mramoru so zlatými hlavicami, preklad a váhy, ktoré sa pomaly vyvažujú. */
+    private void courthouse(GuiGraphicsExtractor g, int x, int top, int x1, int y1) {
+        int ax = x - 28, ay = top - 14, bx = x1 + 28, by = y1 + 4, mx = (x + x1) / 2;
+        double now = (System.currentTimeMillis() % 1000000L) / 1000.0;
+        g.fill(ax + 4, ay, bx - 4, by, 0xFF0B0A0D);
+        g.fillGradient(ax + 5, ay, bx - 5, by, 0xFF1D1B22, 0xFF121116);
+        for (int k = 0; k < 3; k++) {
+            int out = k * 5, sy = by + k * 5;
+            g.fill(ax - out, sy, bx + out, sy + 6, 0xFF0B0A0D);
+            g.fill(ax - out + 1, sy, bx + out - 1, sy + 5, 0xFF2A282F);
+            g.fill(ax - out + 1, sy, bx + out - 1, sy + 1, 0xFFC99A3A);
+        }
+        for (int s = 0; s < 2; s++) {
+            int cx = s == 0 ? ax + 1 : bx - 23;
+            g.fill(cx, ay + 8, cx + 22, by, 0xFF0B0A0D);
+            int[] flute = {0xFF1B1A20, 0xFF35333C, 0xFF4A4853, 0xFF2B2931};
+            for (int i = 0; i < 20; i++) g.fill(cx + 1 + i, ay + 18, cx + 2 + i, by - 8, flute[i % 4]);
+            for (int k = 0; k < 3; k++) {
+                bar(g, cx - k, ay + 8 + (2 - k) * 4, cx + 22 + k, ay + 12 + (2 - k) * 4, 0xFFF2CF7A, k == 1 ? 0xFF8A6526 : 0xFFC99A3A);
+            }
+            bar(g, cx - 1, by - 8, cx + 23, by - 4, 0xFFF2CF7A, 0xFFC99A3A);
+            bar(g, cx - 2, by - 4, cx + 24, by, 0xFFC99A3A, 0xFF8A6526);
+            // Vyryté riadky zákona, vždy jeden sa rozsvieti.
+            for (int k = 0; k < 9; k++) {
+                int ly = ay + 34 + k * (by - ay - 60) / 9, w = 6 + Math.floorMod(k * 5 + s * 3, 9);
+                double lit = Math.max(0, Math.sin(now * 0.9 - k * 0.7 + s * 2));
+                g.fill(cx + 11 - w / 2, ly, cx + 11 + w / 2, ly + 2, (int) (70 + 170 * lit) << 24 | 0xFFB52E);
+            }
+        }
+        g.fill(ax - 6, ay - 4, bx + 6, ay + 8, 0xFF0B0A0D);
+        g.fill(ax - 5, ay - 3, bx + 5, ay + 7, 0xFF2A282F);
+        bar(g, ax - 5, ay - 3, bx + 5, ay, 0xFFF2CF7A, 0xFFC99A3A);
+        g.fill(ax - 5, ay + 6, bx + 5, ay + 7, 0xFF8A6526);
+        for (int i = ax + 2; i < bx - 4; i += 9) if (Math.abs(i + 2 - mx) > 24) g.fill(i, ay + 2, i + 4, ay + 5, 0xFF8A6526);
+        // Váhy nad prekladom.
+        double tilt = Math.sin(now * 0.7) * 0.10;
+        int cy = ay - 20;
+        g.fill(mx - 3, cy - 3, mx + 3, ay + 1, 0xFF0B0A0D);
+        g.fill(mx - 2, cy - 2, mx + 2, ay, 0xFFC99A3A);
+        g.fill(mx - 2, cy - 2, mx - 1, ay, 0xFFF2CF7A);
+        bar(g, mx - 16, ay - 6, mx + 16, ay - 2, 0xFFF2CF7A, 0xFF8A6526);
+        for (int i = -58; i <= 58; i++) {
+            int py = cy + (int) Math.round(i * tilt), thick = Math.abs(i) < 20 ? 3 : 2;
+            g.fill(mx + i, py - 1, mx + i + 1, py + thick + 1, 0xFF0B0A0D);
+            g.fill(mx + i, py, mx + i + 1, py + thick, 0xFFC99A3A);
+            g.fill(mx + i, py, mx + i + 1, py + 1, 0xFFF2CF7A);
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            int px = mx + s * 56, py = cy + (int) Math.round(s * 56 * tilt) + 2;
+            for (int k = 0; k < 12; k++) for (int d = -1; d <= 1; d += 2) g.fill(px + d * k * 11 / 12, py + k, px + d * k * 11 / 12 + 1, py + k + 1, k % 3 == 2 ? 0xFF8A6526 : 0xFFE0B458);
+            for (int k = 0; k < 5; k++) g.fill(px - 13 + k * k / 2, py + 12 + k, px + 14 - k * k / 2, py + 13 + k, k == 0 ? 0xFFF2CF7A : k < 3 ? 0xFFC99A3A : 0xFF8A6526);
+        }
+        seal(g, mx, cy + 1, 8);
     }
 
     /** Okolie Medzipriestoru: hviezdna noc v striebornom ráme, ktorého rohy sa odlomili a vznášajú sa; hore prstenec brány. */
@@ -913,6 +1091,8 @@ public enum Skin {
             }
             case GRAVE_RED, GRAVE_TEAL -> crypt(g, x, top, x1, y1);
             case RIFT -> between(g, x, top, x1, y1);
+            case MASK -> backstage(g, x, top, x1, y1);
+            case OATH -> courthouse(g, x, top, x1, y1);
             case VELVET -> {
                 // Salón: zamatové závesy po stranách, nariasená opona s mosadzným lemom a dva červené lampáše.
                 block(g, x - 16, top - 4, x1 + 16, y1 + 12, 0xFF2A0713);
@@ -1223,6 +1403,28 @@ public enum Skin {
                 g.fill(x1 - 4, up + 4, x1 - 1, bottom, c);
                 String rs = Ui.fit(font, text, x1 - x0 - 12, Ui.LABEL);
                 g.text(font, Ui.in(Ui.LABEL, rs), x0 + 6, up + 4, selected ? 0xFF141C3C : 0xFFD3E4FF, false);
+                return;
+            }
+            case MASK -> {
+                // Lakovaná doštička so striebornou niťou; otvorená je biela ako maska.
+                int up = selected ? y0 - 2 : y0, c = selected ? 0xFFF1EFF5 : hot ? 0xFF3C3846 : 0xFF24212B;
+                g.fill(x0 + 1, up, x1 - 1, bottom, selected ? 0xFFFFFFFF : 0xFF8C8798);
+                g.fill(x0, up + 1, x1, bottom, selected ? 0xFFFFFFFF : 0xFF8C8798);
+                g.fill(x0 + 1, up + 1, x1 - 1, bottom, c);
+                String ms = Ui.fit(font, text, x1 - x0 - 12, Ui.LABEL);
+                g.text(font, Ui.in(Ui.LABEL, ms), x0 + 6, up + 4, selected ? 0xFF1B1820 : 0xFFD9D5E2, false);
+                return;
+            }
+            case OATH -> {
+                // Doska z čierneho mramoru so zlatou hranou; otvorená je slonovinová ako zvitok zákona.
+                int up = selected ? y0 - 2 : y0;
+                g.fill(x0, up, x1, bottom, 0xFF0B0A0D);
+                g.fill(x0 + 1, up + 1, x1 - 1, bottom, selected ? 0xFFEFE6D0 : hot ? 0xFF3D3527 : 0xFF25232A);
+                g.fill(x0, up, x1, up + 2, selected ? 0xFFF2CF7A : 0xFFC99A3A);
+                g.fill(x0, up + 2, x0 + 1, bottom, 0xFF8A6526);
+                g.fill(x1 - 1, up + 2, x1, bottom, 0xFF8A6526);
+                String os = Ui.fit(font, text, x1 - x0 - 12, Ui.LABEL);
+                g.text(font, Ui.in(Ui.LABEL, os), x0 + 6, up + 4, selected ? 0xFF2A2115 : 0xFFE8D9B8, false);
                 return;
             }
             case CITY -> {
