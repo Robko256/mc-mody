@@ -30,6 +30,9 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 07:16 až 07:20 (ruší 02:48 „nesmie vyzerať ako motýľ“ aj 03:19 Tvorca): jeho pápež má vychádzať z jeho podstaty a z motýľov. Vybral **Kŕdeľ**, arcikardinál ostáva, ostatní sa menia.
 - 07:25 až 07:35: zjednodušený štýl do Religion **nepatrí**. Kŕdeľ má na hlave **rozpadnutú mitru**, kardinál má široký klobúk so strapcami a masku, biskup je s mitrou, kňaz je biely s polmaskou, fanatik s maskou mory ostáva. Na podobe veriacich mu nezáleží. Pokračovať má kult **Vládcu svorky**.
 - 03:31 a 03:32: koncepty Architekta mysle a Sudcu sú schválené, ich pápeži a ľudia sa kreslia ráno 25. 12. Vládca svorky príde po schválení svojho konceptu.
+- 08:34 (ruší „bystrý človek, ktorému boh prikazuje“): **pápež je dokonalý a vzniká z podstaty svojho boha**. Kult len spravuje a príkazy boha posiela dole, prácu robia ľudia pod ním. Časom budú pápeži žiť aj inde, rieši sa neskôr.
+- 08:34: schválil päť drobností: hlas krypty, pápež osloví, znak mory na dome, trón v sieni, nočný sprievod.
+- 08:42: schválil ďalších päť: listy po more, tajný pozdrav, stena vyvolených **len dočasne**, tajný východ, dar z oltára **peňažný, aby mal na dotácie**.
 - Tituly podľa schválených zápisov v `docs/magic/elite`: Sudca = Boh prísah, záväzkov a odplaty; Vládca svorky = Boh magických stvorení a divočiny.
 
 ## 2. Výklad (predpoklad Claude)

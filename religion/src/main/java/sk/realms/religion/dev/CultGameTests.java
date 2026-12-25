@@ -10,11 +10,17 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import sk.realms.economy.content.BuildingContent;
+import sk.realms.economy.content.VenueVisitor;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.Leg;
 import sk.realms.economy.core.PriceLevel;
@@ -23,20 +29,23 @@ import sk.realms.economy.guide.Guide;
 import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Minds;
-import sk.realms.economy.mind.Trait;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.economy.world.NpcService;
 import sk.realms.elite.api.EliteApi;
 import sk.realms.elite.world.EliteService;
 import sk.realms.religion.RealmsReligion;
+import sk.realms.religion.content.Courier;
 import sk.realms.religion.content.CultContent;
+import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
 import sk.realms.religion.menu.CultMenu;
+import sk.realms.religion.world.CryptLife;
 import sk.realms.religion.world.CultService;
+import sk.realms.religion.world.DoorMarks;
 import sk.realms.religion.world.People;
 
 /** GameTesty kultu. Zakladateľ aj kult sú vo svete jeden, preto má každý test vlastné prostredie a začína odznova. */
@@ -49,6 +58,9 @@ public final class CultGameTests {
         TESTS.register("cult_subject", () -> CultGameTests::subject);
         TESTS.register("cult_money", () -> CultGameTests::money);
         TESTS.register("cult_orders", () -> CultGameTests::orders);
+        TESTS.register("cult_life", () -> CultGameTests::life);
+        TESTS.register("cult_small", () -> CultGameTests::small);
+        TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
 
@@ -78,10 +90,14 @@ public final class CultGameTests {
         Crypt.reset();
     }
 
-    private static Folk.Person pope(GameTestHelper t, ServerPlayer p) {
-        Folk.Person who = People.popes(server(t), CultService.cult(server(t)), 4).getFirst();
-        t.assertTrue(CultService.found(p, who.id()) == Refusal.NONE, "pápež sa nedal vymenovať");
-        return who;
+    private static void pope(GameTestHelper t, ServerPlayer p) { t.assertTrue(CultService.found(p) == Refusal.NONE, "pápež sa nezrodil"); }
+
+    /** Doplní kultu ľudí až po jeho úroveň. */
+    private static void people(GameTestHelper t, Cult c) {
+        while (c.vacancy() != null) {
+            Folk.Person who = People.subjects(server(t), c, 1).getFirst().person();
+            t.assertTrue(c.join(who.id().toString(), who.name(), c.day) == Refusal.NONE, "nikto sa nepridal");
+        }
     }
 
     /** Skala vo výške nad testom, aby krypta neprekopala podlahu testovacieho sveta. */
@@ -98,15 +114,16 @@ public final class CultGameTests {
 
     private static void found(GameTestHelper t) {
         ServerPlayer p = founder(t);
-        Folk.Person who = pope(t, p);
+        pope(t, p);
         Cult c = CultService.cult(server(t));
-        t.assertTrue(c.level == 1 && c.pope().id.equals(who.id().toString()), "kult nevznikol");
-        t.assertTrue(Minds.of(server(t), who.id()).trait(who.id(), Trait.WIT) >= 95, "pápež nie je mimoriadne bystrý");
-        t.assertTrue(Minds.obeys(server(t), who.id(), p.getUUID().toString()), "pápež neposlúcha svojho boha");
+        t.assertTrue(c.level == 1 && c.pope().id.equals(Cult.POPE_ID) && !c.born, "kult nevznikol");
+        t.assertTrue(Folk.find(server(t), c.pope().uuid()) == null, "pápež je obyčajný človek");
+        c.lost(Cult.POPE_ID, c.day);
+        t.assertTrue(c.pope() != null, "pápež zomrel");
         t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEAL.get())), "chýba pečať krypty");
-        t.assertTrue(CultService.found(p, who.id()) == Refusal.HAS_POPE, "dvaja pápeži");
+        t.assertTrue(CultService.found(p) == Refusal.HAS_POPE, "dvaja pápeži");
         ServerPlayer other = t.makeMockServerPlayerInLevel();
-        t.assertTrue(CultService.found(other, who.id()) == Refusal.NOT_YOURS, "kult ovládol cudzí");
+        t.assertTrue(CultService.found(other) == Refusal.NOT_YOURS, "kult ovládol cudzí");
         clear(t);
         t.succeed();
     }
@@ -201,6 +218,8 @@ public final class CultGameTests {
         c.site.world = "minecraft:overworld";
         c.site.built = 1;
         c.taken = 1;
+        t.assertTrue(CultService.grant(p, true) == Refusal.FEW, "povýšenie bez ľudí");
+        people(t, c);
         long price = CultService.price(p);
         t.assertTrue(price >= PriceLevel.live(5_000) && price >= CultService.wealth(p) * 5 / 100, "cena úrovne je nízka: " + price);
         t.assertTrue(CultService.grant(p, true) == Refusal.NONE && c.level == 2, "kult nepovýšil");
@@ -213,8 +232,10 @@ public final class CultGameTests {
         pope(t, p);
         rich(t, p, 100_000);
         Cult c = CultService.cult(server(t));
-        Folk.Person who = People.targets(server(t), c, 1).getFirst();
         String me = p.getUUID().toString();
+        t.assertTrue(CultService.order(p, Cult.Task.FAVOUR, People.targets(server(t), c, 1).getFirst().id()) == Refusal.HANDS, "pápež pracoval sám");
+        people(t, c);
+        Folk.Person who = People.targets(server(t), c, 1).getFirst();
         t.assertTrue(CultService.order(p, Cult.Task.FAVOUR, who.id()) == Refusal.NONE, "príkaz neprešiel");
         t.assertTrue(CultService.order(p, Cult.Task.CALM, who.id()) == Refusal.FULL, "pápež na prvej úrovni robí dve veci naraz");
         int trust = Minds.of(server(t), who.id()).tie(me).trust;
@@ -229,6 +250,146 @@ public final class CultGameTests {
             clear(t);
             t.succeed();
         });
+    }
+
+    /** Zrod pápeža, trón a nočný sprievod. */
+    private static void life(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        Cult c = CultService.cult(server(t));
+        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 2;
+        people(t, c);
+        c.rite = c.day;
+        Crypt.finish(server(t));
+        BlockPos throne = Crypt.pos(c.site, CryptPlan.THRONE);
+        t.assertTrue(level.getBlockState(throne).is(CultContent.THRONE), "v sieni nie je trón");
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 22);
+        p.snapTo(in.x, in.y, in.z);
+        CryptLife.tick(server(t));
+        t.assertTrue(c.born, "pápež sa v krypte nezrodil");
+        List<Cultist> all = level.getEntitiesOfClass(Cultist.class, new AABB(throne).inflate(30));
+        t.assertTrue(all.size() == 7 && all.stream().allMatch(Cultist::kneels), "pri príchode boha nekľačia: " + all.size());
+        for (int i = 0; i < 8; i++) CryptLife.tick(server(t));
+        t.assertTrue(all.stream().noneMatch(Cultist::kneels), "kľačia, aj keď boh len stojí");
+        ServerPlayer other = t.makeMockServerPlayerInLevel();
+        CultService.sit(other, throne, Direction.NORTH);
+        t.assertTrue(!other.isPassenger(), "na trón si sadol cudzí");
+        CultService.sit(p, throne, Direction.NORTH);
+        CryptLife.tick(server(t));
+        t.assertTrue(p.isPassenger() && all.stream().allMatch(Cultist::kneels), "pred trónom nekľačia");
+        p.stopRiding();
+        CryptLife.start(server(t), level, c, c.site);
+        BlockPos door = Crypt.pos(c.site, new BlockPos(0, 1, 1));
+        t.assertTrue(level.getBlockState(door).getValue(BlockStateProperties.OPEN), "sprievodu nikto neotvoril");
+        for (int i = 0; i < 260; i++) CryptLife.walk(server(t));
+        List<Cultist> walking = level.getEntitiesOfClass(Cultist.class, new AABB(throne).inflate(60)).stream().filter(b -> b.role() > 0).toList();
+        t.assertTrue(walking.size() == 6, "v sprievode nie sú všetci: " + walking.size());
+        for (Cultist b : walking) t.assertTrue(level.getBlockState(b.blockPosition()).is(Blocks.SPRUCE_DOOR) || level.getBlockState(b.blockPosition().above()).getCollisionShape(level, b.blockPosition().above()).isEmpty(), "sprievod ide cez stenu " + Crypt.turn(Direction.SOUTH) + b.position().subtract(Vec3.atLowerCornerOf(door)));
+        for (int i = 0; i < 500; i++) CryptLife.walk(server(t));
+        t.assertTrue(!level.getBlockState(door).getValue(BlockStateProperties.OPEN), "dvere ostali otvorené");
+        for (int i = 0; i < 6; i++) {
+            Vec3 at = Crypt.pos(c.site, CryptPlan.members().get(i).x(), CryptPlan.members().get(i).y(), CryptPlan.members().get(i).z());
+            t.assertTrue(walking.stream().anyMatch(b -> b.position().distanceTo(at) < .3), "miesto " + i + " ostalo prázdne");
+        }
+        clear(t);
+        CryptLife.tick(server(t));
+        t.succeed();
+    }
+
+    /** Dar, stena vyvolených, úklon, tajný východ a list po more. */
+    private static void small(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        Cult c = CultService.cult(server(t));
+        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 2;
+        people(t, c);
+        c.rite = c.day;
+        c.born = true;
+        c.gifted = c.day - Cult.WEEK;
+        Crypt.finish(server(t));
+        // Dar: stojí v sieni, cudzí ho nevezme, peniaze prídu z domácností a druhýkrát už nie sú.
+        BlockPos chest = Crypt.pos(c.site, CryptPlan.gift(2));
+        Vec3 near = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 28);
+        p.snapTo(near.x, near.y, near.z);
+        CryptLife.tick(server(t));
+        t.assertTrue(level.getBlockState(chest).is(CultContent.GIFT), "v sieni nie je dar");
+        ServerPlayer other = t.makeMockServerPlayerInLevel();
+        t.assertTrue(CultService.collect(other) == 0 && level.getBlockState(chest).is(CultContent.GIFT), "dar vzal cudzí");
+        long before = CultService.balance(p), all = EconomyService.state(server(t)).ledger().moneySupply(), sum = CultService.collect(p);
+        t.assertTrue(sum > 0 && CultService.balance(p) == before + sum, "dar neprišiel na účet: " + sum);
+        t.assertTrue(EconomyService.state(server(t)).ledger().moneySupply() == all, "dar vyrobil peniaze");
+        t.assertTrue(level.getBlockState(chest).isAir() && CultService.collect(p) == 0, "dar sa dá vziať dvakrát");
+        // Úklon: raz pri príchode, potom sa narovná a znova pozdraví, až keď boh odíde a vráti sa.
+        for (int i = 0; i < 8; i++) CryptLife.tick(server(t));
+        CryptPlan.Stand at = CryptPlan.members().get(4);
+        Cultist who = level.getEntitiesOfClass(Cultist.class, new AABB(BlockPos.containing(Crypt.pos(c.site, at.x(), at.y(), at.z()))).inflate(1)).getFirst();
+        who.greet(20);
+        who.greet(2);
+        t.assertTrue(who.bows(), "nepozdravil");
+        for (int i = 0; i < 4; i++) who.greet(2);
+        t.assertTrue(!who.bows(), "klania sa stále");
+        // Stena vyvolených: sviečka s menom horí a po štyroch týždňoch zhasne.
+        t.assertTrue(CultService.take(p, People.subjects(server(t), c, 1).getFirst().person().id()) == Refusal.NONE, "nikto na prípravu");
+        c.subjects.getFirst().ready = 100;
+        t.assertTrue(CultService.claim(p, c.subjects.getFirst().uuid()) == Refusal.NONE, "nedal sa vziať");
+        BlockPos niche = Crypt.pos(c.site, CryptPlan.niche(0)), plate = Crypt.pos(c.site, CryptPlan.niche(0).offset(0, -1, 1));
+        t.assertTrue(level.getBlockState(niche).getBlock() instanceof net.minecraft.world.level.block.CandleBlock, "na stene nie je sviečka");
+        t.assertTrue(level.getBlockEntity(plate) instanceof net.minecraft.world.level.block.entity.SignBlockEntity e && !e.getFrontText().getMessage(1, false).getString().isBlank(), "pod sviečkou nie je meno");
+        t.assertTrue(level.getBlockState(Crypt.pos(c.site, CryptPlan.niche(1))).isAir(), "horí sviečka navyše");
+        c.dawn(c.day + Cult.BURN);
+        sk.realms.religion.crypt.Wall.show(server(t));
+        t.assertTrue(level.getBlockState(niche).isAir() && level.getBlockState(plate).isAir(), "sviečka horí navždy");
+        // Tajný východ: držané tlačidlo po sadnutí nič neurobí, nový klik prenesie do chatrče.
+        t.assertTrue(!CultService.leave(p), "východ funguje aj bez trónu");
+        CultService.sit(p, Crypt.pos(c.site, CryptPlan.THRONE), Direction.NORTH);
+        t.assertTrue(p.isPassenger() && !CultService.leave(p), "preniesol ho klik, ktorým si sadol");
+        t.runAfterDelay(15, () -> {
+            t.assertTrue(CultService.leave(p), "tajný východ nefunguje");
+            Vec3 out = Crypt.pos(c.site, .5, 1, CryptPlan.EXIT_Z);
+            t.assertTrue(!p.isPassenger() && p.position().distanceTo(out) < 1, "východ nevedie do chatrče");
+            t.assertTrue(level.getBlockState(p.blockPosition()).isAir() && level.getBlockState(p.blockPosition().above()).isAir() && !level.getBlockState(p.blockPosition().below()).isAir(), "východ vedie do steny");
+            sk.realms.religion.world.Mail.send(p, List.of(net.minecraft.network.chat.Component.literal("list")));
+            Courier moth = level.getEntitiesOfClass(Courier.class, new AABB(p.blockPosition()).inflate(30)).getFirst();
+            for (int i = 0; i < 200 && !moth.delivered(); i++) moth.tick();
+            t.assertTrue(moth.delivered() && moth.distanceTo(p) < 4, "mora nedoletela");
+            moth.discard();
+            clear(t);
+            CryptLife.tick(server(t));
+            t.succeed();
+        });
+    }
+
+    /** Znak pred dverami: vznikne pri dome vyhliadnutého a po troch dňoch zmizne. */
+    private static void mark(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        Cult c = CultService.cult(server(t));
+        Folk.Person who = People.subjects(server(t), c, 1).getFirst().person();
+        t.assertTrue(!DoorMarks.draw(server(t), c, who.id()), "znak bez domu");
+        BlockPos top = rock(t), door = top.offset(5, 1, 5);
+        for (int y = 0; y < 2; y++) level.setBlock(door.above(y), Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        // Pred dverami vedie hlinený chodník ako v každej dedine.
+        for (Direction d : Direction.Plane.HORIZONTAL) level.setBlock(door.below().relative(d), Blocks.DIRT_PATH.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        VenueVisitor body = BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT);
+        body.person = who.id();
+        body.snapTo(door.getX() + 2.5, door.getY(), door.getZ() + .5);
+        level.addFreshEntity(body);
+        t.assertTrue(DoorMarks.draw(server(t), c, who.id()) && c.marks.size() == 1, "znak sa nenakreslil");
+        BlockPos at = new BlockPos(c.marks.getFirst().x, c.marks.getFirst().y, c.marks.getFirst().z);
+        t.assertTrue(level.getBlockState(at).is(CultContent.MARK) && at.distManhattan(door) == 1, "znak nie je pred dverami");
+        long day = EconomyService.day(server(t));
+        t.assertTrue(Folk.all(server(t)).keySet().stream().filter(id -> Minds.of(server(t), id).imposed(Emotion.FEAR, null, day) > 20).count() > 3, "susedia si nič nevšimli");
+        c.day += Cult.MARK_DAYS;
+        DoorMarks.clean(server(t), c);
+        t.assertTrue(c.marks.isEmpty() && level.getBlockState(at).isAir(), "znak ostal navždy");
+        body.discard();
+        clear(t);
+        t.succeed();
     }
 
     private static void secret(GameTestHelper t) {

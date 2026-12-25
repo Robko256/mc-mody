@@ -19,9 +19,10 @@ class CultTest {
     /** Kult s pápežom a hotovou pivnicou. */
     private static Cult cult() {
         Cult c = new Cult();
-        assertEquals(Refusal.NONE, c.found(id(99), id(0), "Pápež", 10));
+        assertEquals(Refusal.NONE, c.found(id(99), 10));
         c.site = new Cult.Site();
         c.site.built = 1;
+        assertEquals(Refusal.NONE, c.join(id(1000), "Prvý veriaci", 10));
         return c;
     }
 
@@ -40,12 +41,14 @@ class CultTest {
     void levelNeedsCryptAndClaimedPerson() {
         Cult c = new Cult();
         assertEquals(Refusal.NO_POPE, c.ready());
-        c.found(id(99), id(0), "Pápež", 10);
+        c.found(id(99), 10);
         assertEquals(1, c.level);
         assertEquals(Refusal.NO_CRYPT, c.ready());
         c.site = new Cult.Site();
         assertEquals(Refusal.BUILDING, c.ready());
         c.site.built = 1;
+        assertEquals(Refusal.FEW, c.ready());
+        c.join(id(1000), "Prvý veriaci", 10);
         assertEquals(Refusal.NO_DEED, c.ready());
         assertEquals(2, second().level);
         assertEquals(Refusal.MAX, second().ready());
@@ -83,7 +86,7 @@ class CultTest {
     @Test
     void withoutMoneyItFadesButNeverFalls() {
         Cult c = second();
-        for (int i = 1; i <= 6; i++) assertEquals(Refusal.NONE, c.join(id(i), "Č" + i, 12));
+        for (int i = 1; i <= 5; i++) assertEquals(Refusal.NONE, c.join(id(i), "Č" + i, 12));
         assertNull(c.vacancy());
         for (long d = 13; d < 12 + Cult.GRACE; d++) assertFalse(c.dawn(d).faded);
         assertTrue(c.dawn(12 + Cult.GRACE).faded);
@@ -99,20 +102,20 @@ class CultTest {
     }
 
     @Test
-    void ranksFillFromTheTopAndHeirTakesOver() {
+    void ranksFillFromTheTopAndPopeNeverDies() {
         Cult c = second();
-        for (int i = 1; i <= 6; i++) c.join(id(i), "Č" + i, 12);
+        for (int i = 1; i <= 5; i++) c.join(id(i), "Č" + i, 12);
         assertEquals(1, c.count(Rank.PRIEST));
         assertEquals(2, c.count(Rank.FANATIC));
         assertEquals(3, c.count(Rank.BELIEVER));
         assertEquals(Refusal.FULL, c.join(id(9), "Navyše", 12));
-        assertEquals(Refusal.NONE, c.promote(id(6)));
-        assertEquals(Rank.FANATIC, c.member(id(6)).rank);
+        assertEquals(Refusal.NONE, c.promote(id(5)));
+        assertEquals(Rank.FANATIC, c.member(id(5)).rank);
         assertEquals(2, c.count(Rank.FANATIC));
-        Cult.Member heir = c.lost(id(0), 13);
-        assertNotNull(heir);
-        assertEquals(id(1), heir.id);
-        assertEquals(heir, c.pope());
+        c.lost(Cult.POPE_ID, 13);
+        assertEquals(Cult.POPE_ID, c.pope().id);
+        c.lost(id(1), 13);
+        assertEquals(Rank.PRIEST, c.vacancy());
     }
 
     @Test
@@ -131,9 +134,60 @@ class CultTest {
         assertEquals(0, c.dawn(11).finished.size());
         assertEquals(1, c.dawn(12).finished.size());
         Cult d = second();
+        d.join(id(41), "Druhý", 14);
         d.order(Cult.Task.CALM, id(30), "X", 500);
         assertEquals(Refusal.ALREADY, d.mayOrder(id(30)));
         assertEquals(Refusal.NONE, d.mayOrder(id(31)));
+    }
+
+    @Test
+    void popeSendsOthersAndWorkWaitsWithoutThem() {
+        Cult c = new Cult();
+        c.found(id(99), 10);
+        assertEquals(Refusal.HANDS, c.mayOrder(id(30)));
+        c.join(id(1), "A", 10);
+        assertEquals(Refusal.NONE, c.mayOrder(id(30)));
+        c.order(Cult.Task.CALM, id(30), "X", 500);
+        assertTrue(c.busy(id(1)));
+        c.expel(id(1));
+        for (int d = 11; d < 20; d++) assertEquals(0, c.dawn(d).finished.size());
+        c.join(id(2), "B", 20);
+        assertEquals(0, c.dawn(21).finished.size());
+        assertEquals("B", c.orders.getFirst().doerName);
+        assertEquals(1, c.dawn(22).finished.size());
+    }
+
+    @Test
+    void fourGiftsPayOneGrantAndQuietPeopleGiveLess() {
+        Cult c = second();
+        c.join(id(41), "Druhý", 14);
+        c.born = true;
+        c.granted = c.gifted = 100;
+        assertFalse(c.gift(106));
+        assertTrue(c.gift(107));
+        assertEquals(c.upkeep(x -> x), 4 * c.giftSum(x -> x));
+        c.members.getLast().silent = true;
+        assertEquals(c.upkeep(x -> x), 8 * c.giftSum(x -> x));
+        c.influence = 50;
+        assertEquals(c.upkeep(x -> x), 16 * c.giftSum(x -> x), 8);
+        c.members.forEach(m -> m.silent = true);
+        assertFalse(c.gift(107));
+    }
+
+    @Test
+    void candlesOfChosenBurnOutAndNewestStay() {
+        Cult c = second();
+        c.candles.clear();
+        for (int i = 0; i < 8; i++) {
+            c.subjects.clear();
+            c.take(id(50 + i), "V" + i, Emotion.ANGER, 50, "", 50, 100 + i);
+            c.subjects.getFirst().ready = 100;
+            assertEquals(Refusal.NONE, c.claim(id(50 + i), 100 + i));
+        }
+        assertEquals(Cult.CANDLES, c.candles.size());
+        assertEquals("V7", c.candles.getFirst().name);
+        c.dawn(104 + Cult.BURN);
+        assertEquals(3, c.candles.size());
     }
 
     @Test
@@ -145,6 +199,6 @@ class CultTest {
         assertEquals(Refusal.EARLY, c.rite(26));
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
-        assertEquals("Pápež", back.pope().name);
+        assertEquals(Cult.POPE_NAME, back.pope().name);
     }
 }

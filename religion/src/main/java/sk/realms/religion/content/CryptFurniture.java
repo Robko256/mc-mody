@@ -3,7 +3,11 @@ package sk.realms.religion.content;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -13,9 +17,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import sk.realms.religion.world.CultService;
 
 /** Zariadenie krypty (oltár, lavica, svietnik, znak kriedou). Kreslí ho klient z drobných kociek, blok je len telo a svetlo. */
 public class CryptFurniture extends HorizontalDirectionalBlock implements EntityBlock {
@@ -47,6 +53,28 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState s) { return new Body(pos, s); }
+
+    /** Trón: klik naň posadí boha kultu, cudzieho nepustí. */
+    public static final class Throne extends CryptFurniture {
+        public Throne(Properties properties, VoxelShape shape) { super(properties, shape); }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer sp) CultService.sit(sp, pos, s.getValue(FACING));
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    /** Dar od ľudí: vyzdvihne ho len boh kultu. */
+    public static final class Gift extends CryptFurniture {
+        public Gift(Properties properties, VoxelShape shape) { super(properties, shape); }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer sp) CultService.collect(sp);
+            return InteractionResult.SUCCESS;
+        }
+    }
 
     /** Bez údajov; drží len kresbu. */
     public static final class Body extends BlockEntity {
