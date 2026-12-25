@@ -1,4 +1,6 @@
 # REALMS Religion – final design direction and implementation brief
+> **Doplnenie 25. 12. 2026:** účel, riadenie a rast cirkvi Elite a poradie míľnikov určuje [04-kult-siedmich.md](04-kult-siedmich.md).
+
 25. 12. 2026. **Design commissioned by founder**: founder delegated the detailed design to ChatGPT, requested research and functional gameplay. Approved scope in [01-design.md](01-design.md) remains authoritative. This brief is the current recommended design/implementation specification, with the detailed defaults selected by the designer for playtesting, not claims that founder personally approved every number or that code exists. [02-proposal.md](02-proposal.md) is historical and not an implementation backlog. Implement only a separately assigned milestone, not all features at once.
 
 ## 1. Research, decision and boundaries
