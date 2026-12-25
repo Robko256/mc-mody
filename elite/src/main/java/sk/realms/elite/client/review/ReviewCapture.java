@@ -147,9 +147,9 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         waitTicks(140);
         // Stred domu je 33 blokov pred hráčom a priečelie je k nemu, preto os x aj z idú oproti plánu.
-        String[][] views = {{"priecelie", "0.5 -52 -8 0 8", "Priečelie"}, {"zboku", "42 -40 -4 50 20", "Dom zboku"}, {"vzadu", "-34 -42 66 -135 18", "Zadná strana"}, {"zahrada", "13 -54 6 28 8", "Záhrada a fontána"}, {"vchod", "0.5 -57 14 0 -4", "Vchod"},
+        String[][] views = {{"priecelie", "9 -47 -12 8 6", "Priečelie"}, {"zboku", "42 -40 -4 50 20", "Dom zboku"}, {"vzadu", "-34 -42 66 -135 18", "Zadná strana"}, {"zahrada", "13 -54 6 28 8", "Záhrada a fontána"}, {"vchod", "0.5 -57 14 0 -4", "Vchod"},
                 {"hala", "0.5 -56.5 24 0 -8", "Hala so schodiskom"}, {"galeria", "0.5 -50 40 180 14", "Hala z galérie"}, {"salon", "12.5 -57 25 -40 6", "Salón"}, {"jedalen", "-11.5 -57 25 40 6", "Jedáleň a kuchyňa"},
-                {"pracovna", "12.5 -51 25 -30 6", "Pracovňa"}, {"spalna", "-11.5 -51 25 30 6", "Spálňa"}, {"podkrovie", "0.5 -43.5 24 0 -2", "Tajné podkrovie s bránou"}};
+                {"pracovna", "12.5 -51 25 -30 6", "Pracovňa"}, {"spalna", "-10.5 -51 27 20 8", "Spálňa"}, {"podkrovie", "0.5 -44 24.5 0 -4", "Tajné podkrovie s bránou"}};
         for (String[] v : views) {
             command("tp @a " + v[1]);
             waitTicks(v[0].equals("priecelie") ? 80 : 40);

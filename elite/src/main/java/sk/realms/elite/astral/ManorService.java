@@ -78,6 +78,9 @@ public final class ManorService {
 
     private static BlockPos at(Order.Manor m, int x, int y, int z) { return new BlockPos(x, y - G, z).rotate(turn(m)).offset(m.x, m.y, m.z); }
 
+    /** Základ siaha najviac po dno sveta. */
+    private static int low(Level level, Order.Manor m) { return Math.max(LOW, level.getMinY() - m.y + G); }
+
     private static boolean holds(Order.Manor m, Level level, BlockPos p) {
         if (!level.dimension().identifier().toString().equals(m.level)) return false;
         BlockPos in = p.subtract(new Vec3i(m.x, m.y, m.z)).rotate(turn(m) == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : turn(m) == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : turn(m));
@@ -128,8 +131,8 @@ public final class ManorService {
         // Okraj krajných 5 % (strom, jama) o výške nerozhoduje.
         if (heights[n - 1 - n / 20] - heights[n / 20] > SLOPE) return Refusal.STEEP;
         m.y = heights[n / 2];
-        if (m.y + LOW - G < level.getMinY() || m.y + HIGH - G > level.getMaxY()) return Refusal.STEEP;
-        BlockPos a = at(m, -X, LOW, Z0), b = at(m, X, HIGH, Z1);
+        if (m.y <= level.getMinY() || m.y + HIGH - G > level.getMaxY()) return Refusal.STEEP;
+        BlockPos a = at(m, -X, low(level, m), Z0), b = at(m, X, HIGH, Z1);
         BlockPos min = BlockPos.min(a, b), max = BlockPos.max(a, b);
         // Truhla, posteľ či register znamenajú, že tu už niekto niečo má.
         if (!entities(level, min, max).isEmpty()) return Refusal.OCCUPIED;
@@ -156,7 +159,7 @@ public final class ManorService {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
         StructureTemplate site = server.getStructureManager().get(SITE).orElse(null);
         if (level == null || site == null) return Refusal.FAILED;
-        BlockPos a = at(m, -X, LOW, Z0), b = at(m, X, HIGH, Z1), min = BlockPos.min(a, b), max = BlockPos.max(a, b);
+        BlockPos a = at(m, -X, low(level, m), Z0), b = at(m, X, HIGH, Z1), min = BlockPos.min(a, b), max = BlockPos.max(a, b);
         if (!level.isLoaded(min) || !level.isLoaded(max) || !level.isLoaded(at(m, 0, G, 0))) return Refusal.FAR;
         // Čo si zakladateľ v dome odložil, vypadne na zem.
         for (BlockEntity e : entities(level, min, max)) if (e instanceof Container c) {
@@ -178,6 +181,10 @@ public final class ManorService {
         int layers = HIGH - LOW + 1;
         boolean join = m.layer >= layers;
         int y = LOW + m.layer % layers;
+        if (m.y + y - G < level.getMinY()) {
+            m.layer++;
+            return;
+        }
         AstralGenerator.Island plan = AstralGenerator.Island.get("manor");
         Rotation turn = turn(m);
         for (int cx = -X >> 4; cx <= X >> 4; cx++) for (int cz = Z0 >> 4; cz <= Z1 >> 4; cz++) {

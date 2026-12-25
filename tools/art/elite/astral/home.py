@@ -6,13 +6,13 @@ from kit import *
 
 P = G + 1                                      # podlaha prízemia
 C1, C2 = P + 7, P + 13                         # stropy (podlaha poschodia a podkrovia)
-WALL, WALL2, BASE, TRIM = 'calcite', 'white_terracotta', 'polished_deepslate', 'smooth_quartz'
+WALL, BASE, TRIM = 'calcite', 'polished_deepslate', 'smooth_quartz'
 ROOF, ROOF2 = 'deepslate_tiles', 'deepslate_bricks'
 HX, HZ, CX = 22, 11, 10                        # polovica šírky, hĺbky a šírky stredu
 AIR = 'cave_air'                               # vzduch, ktorý pri stavbe vyprázdni miesto (obyčajný sa vynecháva)
 PANE, OAK, SPR = 'gray_stained_glass', 'dark_oak_planks', 'spruce_planks'
 soft = lambda x, y, z, s: put(x, y, z, s) if get(x, y, z) in ('minecraft:air', 'minecraft:cave_air') else None
-def light(x, y, z, n=11): soft(x, y, z, f'light[level={n}]')
+def light(x, y, z, n=14): soft(x, y, z, f'light[level={n}]')
 
 
 def shell():
@@ -20,9 +20,6 @@ def shell():
     for x in range(-HX - 1, HX + 2):
         for z in range(-HZ - 1, HZ + 2): box(x, G - 9, z, x, G, z, 'cobbled_deepslate' if (x + z) % 3 else 'deepslate_bricks')
     box(-HX, P, -HZ, HX, C2, HZ, WALL); box(-HX, P, -HZ, HX, P + 1, HZ, BASE)
-    for x in range(-HX, HX + 1):
-        for z in range(-HZ, HZ + 1):
-            if get(x, P + 3, z) == 'minecraft:' + WALL and rng.random() < .1: put(x, P + 2 + int(rng.random() * 11), z, WALL2)
     box(-HX + 1, P + 1, -HZ + 1, HX - 1, C1 - 1, HZ - 1, AIR); box(-HX + 1, C1 + 1, -HZ + 1, HX - 1, C2 - 1, HZ - 1, AIR)
     for y in (P, C1, C2): box(-HX + 1, y, -HZ + 1, HX - 1, y, HZ - 1, OAK)
     for z in range(-HZ + 1, HZ):               # parkety a trámy
@@ -81,13 +78,24 @@ def roofs():
         for x in range(-a, a + 1):
             for z in range(-b, b + 1):
                 e = min(a - abs(x), b - abs(z)); corner = a - abs(x) < 1 and b - abs(z) < 1
-                put(x, C2 + 2 + j, z, TRIM if corner else (ROOF if j % 4 else ROOF2) if e < 1 or j == H - 1 else AIR)
+                put(x, C2 + 2 + j, z, TRIM if corner or e < 1 and j == 9 else (ROOF if j % 4 else ROOF2) if e < 1 or j == H - 1 else AIR)
     T = C2 + 2 + H; a, b = CX - 4 + 1, HZ - 4
     box(-a, T, -b, a, T, b, TRIM); box(-a + 1, T + 1, -b + 1, a - 1, T + 1, b - 1, ROOF)
     for x in range(-a, a + 1): put(x, T + 1, b, 'iron_bars'); put(x, T + 1, -b, 'iron_bars')
     for z in range(-b, b + 1): put(a, T + 1, z, 'iron_bars'); put(-a, T + 1, z, 'iron_bars')
     for x in (-a, a):
         for z in (-b, b): put(x, T + 1, z, TRIM); put(x, T + 2, z, 'polished_blackstone_brick_wall'); put(x, T + 3, z, 'lightning_rod')
+    # Okrúhle okná v bočných a zadnej ploche vysokej strechy
+    def oculus(cx, y, cz, axis, s):
+        for a in range(-2, 3):
+            for k in range(-2, 3):
+                d = math.hypot(a, k)
+                if d > 2.5: continue
+                m = TRIM if d > 1.5 else 'magenta_stained_glass' if d < .5 else GLASS
+                for t in (0, 1): put(*((cx + s * t, y + k, cz + a) if axis == 'x' else (cx + a, y + k, cz + s * t)), m if t == 0 or d > 1.5 else AIR)
+    for sx in (-1, 1):
+        for z in (-1, 5): oculus(sx * (CX), C2 + 7, z, 'x', sx)
+        oculus(sx * (CX - 2), C2 + 15, 2, 'x', sx); oculus(sx * 5, C2 + 7, -HZ + 1, 'z', -1)
     # Štít nad vchodom s okrúhlym oknom
     for j in range(9):
         w = 7 - max(0, j - 2)
@@ -123,9 +131,8 @@ def front():
     # Vchod a balkónové dvere
     for y0, w in ((P + 1, 1), (C1 + 1, 1)):
         box(-2, y0, HZ, 2, y0 + 4, HZ, 'quartz_bricks'); box(-1, y0 + 2, HZ, 1, y0 + 3, HZ, GLASS if y0 < C1 else PANE); put(0, y0 + 4, HZ, 'chiseled_quartz_block')
-        for x, h in ((-1, 'left'), (0, 'right')):
-            for k, half in ((0, 'lower'), (1, 'upper')): put(x, y0 + k, HZ, f'dark_oak_door[facing=north,half={half},hinge={h}]')
-        box(1, y0, HZ, 1, y0 + 1, HZ, OAK)
+        for x in (-1, 1): put(x, y0, HZ, OAK); put(x, y0 + 1, HZ, GLASS if y0 < C1 else PANE)
+        for k, half in ((0, 'lower'), (1, 'upper')): put(0, y0 + k, HZ, f'dark_oak_door[facing=north,half={half},hinge=left]')
     for x in (-2, 2): put(x, P + 3, HZ + 1, 'purple_wall_banner[facing=south]')
     for x in (-4, 4): put(x, C1 - 1, HZ + 2, 'lantern[hanging=true]')
 
@@ -211,7 +218,7 @@ def inside():
     for i in range(7):
         for sx in (-1, 1):
             z = 1 - i
-            for x in (7, 8, 9): put(sx * x, p + i, z, stair('dark_oak', 'north')); box(sx * x, p, z, sx * x, p + i - 1, z, OAK) if i else None; box(sx * x, p + i + 1, z, sx * x, C1 if i > 1 else p + i + 3, z, AIR)
+            for x in (7, 8): put(sx * x, p + i, z, stair('dark_oak', 'north')); box(sx * x, p, z, sx * x, p + i - 1, z, OAK) if i else None; box(sx * x, p + i + 1, z, sx * x, C1 if i > 1 else p + i + 3, z, AIR)
             put(sx * 6, p + i, z, 'dark_oak_fence' if i else 'dark_oak_log[axis=y]'); box(sx * 6, p, z, sx * 6, p + i - 1, z, OAK) if i else None
             put(sx * 6, p + i + 1, z, 'dark_oak_fence')
     box(-9, C1, -HZ + 1, 9, C1, -6, OAK)
@@ -256,6 +263,12 @@ def inside():
     for x in (14, 17): put(x, u, -9, 'dark_oak_planks'); put(x, u + 1, -9, 'lantern'); box(x, u + 2, -9, x, C2 - 1, -9, 'dark_oak_fence') if False else None
     for x in range(14, 18): put(x, C2 - 1, -9, 'purple_wool'); put(x, C2 - 1, -8, slab('dark_oak', 'top'))
     box(12, u, 9, 13, u + 1, 9, 'barrel[facing=north]'); box(19, u, 8, 20, u, 9, 'dark_oak_planks'); put(19, u + 1, 9, 'potted_allium'); chandelier(16, C2 - 2, 2)
+    for z in (-2, 2): put(18, u, z, stair('dark_oak', 'north' if z < 0 else 'south')); put(17, u, z, stair('dark_oak', 'north' if z < 0 else 'south'))
+    put(18, u, 0, 'dark_oak_fence'); put(18, u + 1, 0, 'dark_oak_pressure_plate')
+    for x in (11, 12): box(x, u, -10, x, C2 - 1, -10, 'dark_oak_planks'); put(x, u, -9, f'dark_oak_trapdoor[facing=south,half=bottom,open=true]'); put(x, u + 1, -9, f'dark_oak_trapdoor[facing=south,half=bottom,open=true]')
+    box(20, u, -10, 21, C2 - 1, -10, 'bookshelf'); box(20, u, 5, 21, u, 5, slab('dark_oak', 'top')); put(21, u + 1, 5, 'potted_flowering_azalea_bush'); put(14, u, 9, 'potted_flowering_azalea_bush')
+    # Salón a hala: rastliny a stolíky, aby rohy neboli prázdne
+    for x, z in ((-20, 5), (-12, -8), (-8, 9), (8, 9)): put(x, p, z, 'potted_flowering_azalea_bush' if abs(x) < 10 else 'flowering_azalea')
     # Podkrovie: schody za tajnými dverami vedú z pracovne pod strechu stredu
     a = C2 + 1
     for z in range(8, 11): pass
@@ -273,7 +286,7 @@ def attic(a):
     """Tajné podkrovie: vitráž mory svieti zozadu, pred ňou brána do Astrálu, po stranách svetlo a klietky."""
     for x in range(-CX + 1, CX):
         for z in range(-HZ + 2, HZ - 1): put(x, C2, z, TILE if (x + z) % 2 else 'polished_deepslate') if get(x, C2, z) != 'minecraft:ladder[facing=south]' else None
-    z = -7                                     # stena s vitrážou
+    z = -4                                     # stena s vitrážou
     for x in range(-9, 10):
         for y in range(a, a + 20):
             if get(x, y, z) != 'minecraft:cave_air': continue
@@ -281,20 +294,20 @@ def attic(a):
     for j in range(17):
         for x in range(-6, 7): put(x, a + 1 + j, z, 'realms_elite:moth_window[tile=%d]' % (x + 6 + (16 - j) * 13)); put(x, a + 1 + j, z - 1, 'light[level=14]') if get(x, a + 1 + j, z - 1).endswith('air') else None
         for x in (-7, 7): put(x, a + 1 + j, z, PALE) if get(x, a + 1 + j, z) != 'minecraft:air' else None
-    box(-10, a, -9, -8, a + 3, -5, AIR); put(-12, C2, -8, 'ladder[facing=south]')
+    box(-10, a, -9, -8, a + 3, -5, AIR); box(-9, a, -4, -8, a + 2, -4, AIR); put(-12, C2, -8, 'ladder[facing=south]')
     for x in range(-2, 3):                     # brána
         for y in range(0, 6):
             e = abs(x) == 2 or y == 5
-            put(x, a + y, -4, PALE if e else GATE % 'x')
-        put(x, a + 6, -4, slab('smooth_quartz'))
-    for x in (-3, 3): put(x, a, -4, BRICK); put(x, a + 1, -4, LAN)
+            put(x, a + y, -1, PALE if e else GATE % 'x')
+        put(x, a + 6, -1, slab('smooth_quartz'))
+    for x in (-3, 3): put(x, a, -1, BRICK); put(x, a + 1, -1, LAN)
     for x in range(-2, 3):
-        for z in range(-3, 7): put(x, a, z, ('magenta' if abs(x) == 0 else 'purple' if abs(x) == 1 else 'black') + '_carpet')
+        for z in range(0, 8): put(x, a, z, ('magenta' if abs(x) == 0 else 'purple' if abs(x) == 1 else 'black') + '_carpet')
     for sx in (-1, 1):
-        for z in (0, 5): put(sx * 7, a, z, 'dark_oak_planks'); put(sx * 7, a + 1, z, 'potted_allium' if z else 'potted_azure_bluet'); put(sx * 6, a, z, 'dark_oak_planks'); put(sx * 6, a + 1, z, LAN)
-        box(sx * 8, a, 1, sx * 8, a + 2, 4, 'bookshelf'); put(sx * 5, a, 8, 'flowering_azalea'); 
-        for z in (-3, 3): put(sx * 8, a + 4, z, STRIP % ('west' if sx > 0 else 'east'))
-    for z in (-1, 4):
+        for z in (1, 7): put(sx * 7, a, z, 'dark_oak_planks'); put(sx * 7, a + 1, z, 'potted_allium' if z else 'potted_azure_bluet'); put(sx * 6, a, z, 'dark_oak_planks'); put(sx * 6, a + 1, z, LAN)
+        box(sx * 8, a, 3, sx * 8, a + 2, 5, 'bookshelf'); put(sx * 5, a, 8, 'flowering_azalea'); 
+        for z in (0, 4): put(sx * 8, a + 4, z, STRIP % ('west' if sx > 0 else 'east'))
+    for z in (3, 7):
         for y in range(a + 9, a + 18): put(0, y, z, 'iron_chain[axis=y]')
         put(0, a + 8, z, LAN)
 
@@ -305,7 +318,7 @@ for y in (P + 4, C1 + 4):                      # svetlo, aby v dome nič nevznik
         for z in range(-8, 10, 4): light(x, y, z)
 for y in (C2 + 4, C2 + 10):
     for x in (-8, -4, 4, 8):
-        for z in (-3, 2, 7): light(x, y, z, 9)
+        for z in (-3, 2, 7): light(x, y, z, 11)
 for sx in (-1, 1):
     for x in (14, 18):
         for z in (-6, 0, 6): light(sx * x, C2 + 4, z, 8)
