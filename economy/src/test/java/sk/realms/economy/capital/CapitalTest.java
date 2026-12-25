@@ -280,7 +280,8 @@ class CapitalTest {
         money(bob, 1_000_000);
         Fund f = bondFund(1_000_000);
         String id = found(aliceId, alice, "Dlhopisy", CompanyType.INVESTMENT_COMPANY, LegalForm.LLC, 60_000), account = Company.accountId(id);
-        assertEquals(Refusal.AMOUNT, s.desk.set(ctx(), aliceId, id, false, 600).refusal());
+        assertTrue(s.desk.set(ctx(), aliceId, id, false, 600).ok(), "provízia nad bežnú hranicu sa dá (docs/economy/51)");
+        assertEquals(Refusal.AMOUNT, s.desk.set(ctx(), aliceId, id, false, 20_000).refusal());
         assertEquals(Refusal.NOT_OWNER, s.desk.set(ctx(), bobId, id, false, 200).refusal());
         assertTrue(s.desk.set(ctx(), aliceId, id, false, 200).ok());
         s.desk.service(id).name = 100;

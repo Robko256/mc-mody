@@ -110,7 +110,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
                                 () -> send(PlayerBankRequest.TEMPLATE, index, 0, ""));
                     }
                     valueBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(132), 90, 14, tr("pbank.value_field")));
-                    valueBox.setMaxLength(9);
+                    valueBox.setMaxLength(13);
                     valueBox.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
                     valueBox.setValue(valueText);
                     valueBox.setResponder(v -> {
@@ -423,7 +423,9 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         Ui.wrap(g, font, tr("pbank.help." + FIELD_KEYS[field]), Ui.RX0, Ui.RTOP + 32, rw, Ui.INK, 7);
         Ui.label(g, font, tr(FIELD_UNIT[field] == 1 ? "pbank.type_percent" : FIELD_UNIT[field] == 2 ? "pbank.type_weeks" : "pbank.type_euro"),
                 Ui.RX0, 120, rw, Ui.INK_SOFT);
-        Ui.text(g, font, tr("pbank.range", format(field, BankProducts.min(field)), format(field, BankProducts.max(field))), Ui.RX0, 150, rw, Ui.STAMP);
+        boolean over = s.product(field) > BankProducts.usual(field);
+        Ui.wrap(g, font, over ? tr(BankProducts.scaresClients(field) ? "pbank.over.clients" : "pbank.over.loss", format(field, BankProducts.usual(field)))
+                : tr("pbank.usual", format(field, BankProducts.usual(field))), Ui.RX0, 141, rw, over ? Ui.RED : Ui.STAMP, 2);
         Ui.wrap(g, font, tr("pbank.estimate", s.stat(PlayerBankSnapshot.TARGET), s.stat(PlayerBankSnapshot.HOUSEHOLDS)), Ui.RX0, 163, rw, Ui.INK_SOFT, 3);
     }
 

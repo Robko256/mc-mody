@@ -28,6 +28,8 @@ public final class FundBook {
     }
 
     public static final int[] MANAGE = {100, 200, 300}, PERF = {1_000, 2_000, 3_000};
+    /** Technický strop poplatkov fondu (100 %). Bežné sú {@link #MANAGE} a {@link #PERF}; drahý fond investori obchádzajú. */
+    public static final int FEE_HARD = 10_000;
     public static final int WINDOW = 7;
     /** Poplatok za výber mimo okna (hedge) a z rozostavaného projektu. */
     public static final int HEDGE_FEE = 1_000, INFRA_FEE = 1_500;
@@ -109,8 +111,8 @@ public final class FundBook {
         f.no = last == null ? 1 : last.no + 1;
         f.opened = c.day();
         if (kind == Kind.EQUITY) f.ends = c.day() + r.equityDays();
-        f.manageBps = Math.max(MANAGE[0], Math.min(MANAGE[2], manageBps));
-        f.perfBps = Math.max(PERF[0], Math.min(PERF[2], perfBps));
+        f.manageBps = Math.max(0, Math.min(FEE_HARD, manageBps));
+        f.perfBps = Math.max(0, Math.min(FEE_HARD, perfBps));
         c.ledger().openAccount(f.account(), AccountKind.BANK, "", "capital.fund." + kind.key(), c.day());
         funds.add(f);
         c.publicEvent("fund_opened", Company.accountId(company), 0, Map.of("name", c.companies().company(company).map(Company::name).orElse(""), "type", kind.name()));

@@ -101,7 +101,10 @@ public final class InvestMarket {
     }
     public static final int MAX_ORDERS = 10;
     public static final int DEFAULT_BROKER_BPS = 50;
-    public static final int MAX_BROKER_BPS = 300;
+    /** Bežný strop poplatku makléra; vyšší hra dovolí do {@link #FEE_HARD} (100 %), klienti však pôjdu k lacnejšiemu. */
+    public static final int MAX_BROKER_BPS = 300, FEE_HARD = 10_000;
+    /** Bežné stropy poplatkov fondu v poradí vstup, správa, výkon, výstup (do 24. 12. tvrdé). */
+    public static final int[] FUND_USUAL = {500, 300, 2_000, 300};
 
     // ---------------------------------------------------------------- prístup
 
@@ -315,7 +318,7 @@ public final class InvestMarket {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!canBroker(co)) return Result.no(Refusal.NOT_INVESTMENT_COMPANY);
-        brokerFees.put(companyId, (int) Math.max(0, Math.min(MAX_BROKER_BPS, bps)));
+        brokerFees.put(companyId, (int) Math.max(0, Math.min(FEE_HARD, bps)));
         return Result.ok(0);
     }
 
@@ -636,10 +639,10 @@ public final class InvestMarket {
 
     /** Nastavenie fondu vlastníkom; rozsahy poplatkov dáva hra, výšku spoločnosť. */
     public static void clamp(Fund f) {
-        f.entryBps = Math.max(0, Math.min(500, f.entryBps));
-        f.manageBps = Math.max(0, Math.min(300, f.manageBps));
-        f.perfBps = Math.max(0, Math.min(2_000, f.perfBps));
-        f.exitBps = Math.max(0, Math.min(300, f.exitBps));
+        f.entryBps = Math.max(0, Math.min(FEE_HARD, f.entryBps));
+        f.manageBps = Math.max(0, Math.min(FEE_HARD, f.manageBps));
+        f.perfBps = Math.max(0, Math.min(FEE_HARD, f.perfBps));
+        f.exitBps = Math.max(0, Math.min(FEE_HARD, f.exitBps));
         f.mix = Math.max(0, Math.min(100, f.mix));
         f.mixStocks = Math.max(0, Math.min(100 - (f.type == FundType.MIXED ? f.mix : 0), f.mixStocks));
         f.top = Math.max(0, Math.min(25, f.top));

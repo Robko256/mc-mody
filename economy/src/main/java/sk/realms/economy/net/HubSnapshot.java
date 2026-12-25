@@ -26,7 +26,14 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
     /** Cesta sprievodcu: koľko je hotové a ktorý krok je na rade ({@code step} prázdne = hotová). {@code open} = krok má okno. */
     public record Path(String key, int done, int all, boolean locked, String step, boolean open) { }
 
+    /**
+     * Rad hodnôt pre stranu Trh, najstaršia prvá. {@code group} a {@code unit} podľa {@link sk.realms.economy.world.MarketTrend};
+     * {@code name} = kľúč pod {@code realms_economy.hub.trend.}, id predmetu, meno firmy alebo „kľúč druhu fondu|firma“.
+     */
+    public record Series(String group, String name, int unit, List<Long> values) { }
+
     public static final class View {
+        public List<Series> market = new ArrayList<>();
         public List<Path> paths = new ArrayList<>();
         public List<Service> extras = new ArrayList<>();
         /** Cesta, ktorej krok je práve na obrazovke, a cesta, ktorú si hráč zvolil sám (prázdne = vyberá hra). */

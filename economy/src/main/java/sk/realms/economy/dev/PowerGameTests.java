@@ -209,7 +209,7 @@ public final class PowerGameTests {
             ledger(helper);
             // Skupina Moje: účet hráča s pečaťou je v nej prvý a dá sa prepísať.
             String purse = "purse|" + p.getUUID(), account = sk.realms.economy.core.Ledger.playerAccountId(p.getUUID());
-            var mine = sk.realms.economy.power.Numbers.mine(ctx(helper), state(helper), p.getUUID());
+            var mine = sk.realms.economy.power.Numbers.mine(sk.realms.economy.world.FinanceService.ctx(server(helper)), state(helper), p.getUUID());
             helper.assertTrue(!mine.isEmpty() && mine.getFirst().id().equals(purse), "Skupina Moje začína účtom hráča");
             long had = eco(helper).ledger().balance(account);
             ok(helper, menu, p, PowerRequest.SET, purse, SealBook.RELEASE, 0, had + 5_000);

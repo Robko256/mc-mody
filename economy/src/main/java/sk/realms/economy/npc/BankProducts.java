@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Produkty banky hráča z konfigurátora (12, bod 1). Sumy v celých eurách, sadzby v bázických bodoch za 7 herných dní
- * (100 bps = 1 %). Hra nevynucuje „správne“ hodnoty, len rozumné hranice, aby sa nedali zadať nezmysly.
+ * (100 bps = 1 %). Hra nevynucuje „správne“ hodnoty; hranice sú len technické a následky zlej ceny nesie banka.
  *
  * @param currentFee        poplatok za vedenie bežného účtu za 7 dní a domácnosť (aj hráča)
  * @param savingsRateBps    úrok sporiaceho účtu za 7 dní
@@ -32,7 +32,7 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
         public static final Service DEFAULT = new Service(CITY, CITY, (int) CITY, CITY);
 
         Service clamped() {
-            return new Service(clamp(cardFee, CITY, MAX_FEE), clamp(terminalFee, CITY, MAX_TERMINAL), (int) clamp(paymentFeeBps, CITY, MAX_PAYMENT_BPS), clamp(atmLimit, CITY, MAX_ATM));
+            return new Service(clamp(cardFee, CITY, HARD_MONEY), clamp(terminalFee, CITY, HARD_MONEY), (int) clamp(paymentFeeBps, CITY, HARD_BPS), clamp(atmLimit, CITY, HARD_MONEY));
         }
     }
 
@@ -49,10 +49,22 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
         this(currentFee, savingsRateBps, savingsMin, earlyWithdrawalBps, loanRateBps, loanTermWeeks, autoApproveMax, maxInstallmentBps, Service.DEFAULT);
     }
 
-    /** Najmenšia a najväčšia hodnota poľa, aby ich obrazovka vedela povedať skôr, než hráč napíše nezmysel. */
-    public static long min(int field) { return field == 4 || field == 5 ? 1 : field == 7 ? 500 : 0; }
+    /**
+     * Najmenšia a najväčšia hodnota poľa. Od 25. 12. sú to len technické hranice (docs/economy/51): hráč smie napísať aj
+     * číslo, ktoré mu uškodí. Čo je ešte bežné, hovorí {@link #usual}; nad tým obrazovka varuje a následky nesie simulácia.
+     */
+    public static long min(int field) { return field == 5 ? 1 : field == 7 ? 100 : 0; }
 
     public static long max(int field) {
+        return switch (field) {
+            case 1, 3, 4, 7, 10 -> HARD_BPS;
+            case 5 -> HARD_WEEKS;
+            default -> HARD_MONEY;
+        };
+    }
+
+    /** Horná hranica bežných hodnôt (do 24. 12. tvrdý strop). Nad ňou klienti odchádzajú alebo banka prerába. */
+    public static long usual(int field) {
         return switch (field) {
             case 0, 8 -> MAX_FEE;
             case 1, 4 -> MAX_RATE_BPS;
@@ -67,6 +79,11 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
         };
     }
 
+    /** Čo hrozí nad bežnou hranicou: {@code true} = odídu klienti (cena je privysoká), {@code false} = banka prerobí (dáva priveľa). */
+    public static boolean scaresClients(int field) { return field == 0 || field == 2 || field == 3 || field == 4 || field >= 8 && field <= 10; }
+
+    public static final long HARD_MONEY = 1_000_000_000L;
+    public static final int HARD_BPS = 10_000, HARD_WEEKS = 520;
     public static final long MAX_FEE = 3_000;
     public static final int MAX_RATE_BPS = 500;
     public static final long MAX_SAVINGS_MIN = 1_000_000;
@@ -96,12 +113,11 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
 
     public static final BankProducts DEFAULTS = Template.BALANCED.products();
 
-    /** Hodnoty orezané na povolené hranice. */
+    /** Hodnoty orezané na technické hranice (pretečenie, záporné čísla), nie na „rozumné“. */
     public BankProducts clamped() {
-        return new BankProducts(clamp(currentFee, 0, MAX_FEE), (int) clamp(savingsRateBps, 0, MAX_RATE_BPS),
-                clamp(savingsMin, 0, MAX_SAVINGS_MIN), (int) clamp(earlyWithdrawalBps, 0, MAX_EARLY_BPS),
-                (int) clamp(loanRateBps, 1, MAX_RATE_BPS), (int) clamp(loanTermWeeks, 1, MAX_TERM_WEEKS),
-                clamp(autoApproveMax, 0, MAX_AUTO), (int) clamp(maxInstallmentBps, 500, 10_000), service.clamped());
+        long[] v = new long[CORE];
+        for (int i = 0; i < CORE; i++) v[i] = clamp(field(i), min(i), max(i));
+        return new BankProducts(v[0], (int) v[1], v[2], (int) v[3], (int) v[4], (int) v[5], v[6], (int) v[7], service.clamped());
     }
 
     /** Šablóna mení len úroky a poplatky účtov; ceny služieb, ktoré si vlastník nastavil, ostávajú. */
