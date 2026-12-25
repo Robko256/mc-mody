@@ -73,6 +73,8 @@ public final class Order {
         public double[] backAt;
         /** Vychoval už vlastný kus a vošiel už za niekým do Astrálu (kroky sprievodcu). */
         public boolean raised, met;
+        /** Už raz nechal vyjsť noviny napísané svojím atramentom (krok sprievodcu). */
+        public boolean inked;
         /** Už v Astráli bol (krok sprievodcu). */
         public boolean astral;
 
@@ -111,6 +113,13 @@ public final class Order {
         /** Ktorý krok stavby je na rade; po dokončení −1. */
         public int layer;
     }
+    /** Atramenty EliNews: čo majú čitatelia cítiť. {@link #PLAIN} = číslo vyjde bez zásahu. */
+    public static final int PLAIN = -1, FEAR = 0, ANGER = 1, CALM = 2, JOY = 3, INKS = 4;
+    /** Zvolený atrament; píše ním každé ďalšie číslo, kým ho zakladateľ nezmení. */
+    public int ink = PLAIN;
+    /** Posledné spracované vydanie ({@code firma#číslo}), čím bolo napísané a koľko ľudí to cíti. */
+    public String issue = "";
+    public int inked = PLAIN, inkedPeople;
 
     /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
     public long greenhouseDay;
@@ -137,6 +146,8 @@ public final class Order {
         if (nests == null) nests = new ArrayList<>();
         while (nests.size() < Brood.NESTS) nests.add(new Brood());
         if (origins == null) origins = new HashMap<>();
+        if (issue == null) issue = "";
+        if (ink < PLAIN || ink >= INKS) ink = PLAIN;
         if (trial < 0 || trial >= SEATS) trial = 0;
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
@@ -243,6 +254,13 @@ public final class Order {
         s.kind = kind;
         s.until = until;
         sways.put(place, s);
+    }
+
+    /** Zvolí atrament pre ďalšie čísla. Nič nestojí a nikde po ňom neostane stopa. */
+    public Refusal ink(int ink) {
+        if (ink < PLAIN || ink >= INKS) return Refusal.EMPTY;
+        this.ink = ink;
+        return Refusal.NONE;
     }
 
     public Refusal look(UUID who, int look) {

@@ -51,6 +51,19 @@ final class WorldScene {
         EconomySavedData.get(srv).setDirty();
     }
 
+    /** Vydavateľstvo EliNews s lisom, bez stánkov. */
+    static void paper(MinecraftServer srv, ServerPlayer p) {
+        var eco = EconomySavedData.get(srv).state();
+        String account = EconomyService.account(p).id();
+        long day = EconomyService.day(srv);
+        eco.ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, account, 500_000)), "review", null, day, 0);
+        var r = eco.companies().found(new FoundingRequest("EliNews", CompanyType.PUBLISHER, LegalForm.LLC, OwnerKind.PLAYER, p.getUUID().toString(), account, 40_000, "city", "city", "review-polnoc"), day, 0);
+        if (r.company() == null) throw new IllegalStateException("EliNews nevznikla: " + r.refusal());
+        if (!sk.realms.economy.world.PowerService.state(srv).press.open(sk.realms.economy.world.FinanceService.ctx(srv), r.company().id(), "minecraft:overworld|0|64|0").ok()) throw new IllegalStateException("redakcia");
+        EconomySavedData.get(srv).setDirty();
+        sk.realms.economy.world.PowerSavedData.get(srv).setDirty();
+    }
+
     static void state(MinecraftServer srv, ServerPlayer p) {
         GovMenu menu = GovMenu.of(0, sk.realms.governance.menu.Place.DESK, null, new BlockPos(900, 70, 900));
         GovView.Draft d = new GovView.Draft();

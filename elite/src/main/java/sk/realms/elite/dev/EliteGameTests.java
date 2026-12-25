@@ -48,6 +48,7 @@ public final class EliteGameTests {
         TESTS.register("elite_secret", () -> EliteGameTests::secret);
         TESTS.register("elite_world", () -> EliteGameTests::world);
         TESTS.register("elite_name", () -> EliteGameTests::name);
+        TESTS.register("elite_press", () -> EliteGameTests::press);
         TESTS.register("elite_astral", () -> EliteGameTests::astral);
         TESTS.register("elite_throne", () -> EliteGameTests::throne);
         TESTS.register("elite_vault", () -> EliteGameTests::vault);
@@ -296,6 +297,55 @@ public final class EliteGameTests {
             helper.assertTrue(sk.realms.economy.mind.Minds.sees(f) && !sk.realms.economy.mind.Minds.sees(other), "do ľudí nevidí len zakladateľ");
             EliteService.dismiss(server(helper));
             helper.assertTrue(!sk.realms.economy.api.Prestige.finance(me), "výsadné meno ostalo po uvoľnení pozície");
+            done(helper);
+        });
+    }
+
+    /** EliNews: atrament nič nestojí, nové číslo prinesie čitateľom pocit, tajnú stranu dostane len Elita a s pozíciou všetko skončí. */
+    private static void press(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        MinecraftServer server = server(helper);
+        Order o = EliteService.order(server);
+        o.sways.clear();
+        helper.assertTrue(!sk.realms.elite.world.Press.ink(f, Order.FEAR) && !sk.realms.elite.world.Press.page(f).open, "atrament bez novín");
+        var eco = sk.realms.economy.world.EconomySavedData.get(server).state();
+        String me = f.getUUID().toString(), account = sk.realms.economy.world.EconomyService.account(f).id();
+        long day = sk.realms.economy.world.EconomyService.day(server);
+        eco.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, java.util.List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 500_000)), "test", null, day, 0);
+        var type = sk.realms.economy.core.company.CompanyType.PUBLISHER;
+        var form = sk.realms.economy.core.company.LegalForm.LLC;
+        var co = eco.companies().found(new sk.realms.economy.core.company.FoundingRequest("EliNews", type, form, sk.realms.economy.core.company.OwnerKind.PLAYER, me, account, 40_000, "city", "city", "test-press"), day, 0).company();
+        helper.assertTrue(co != null, "vydavateľstvo nevzniklo");
+        var ctx = sk.realms.economy.world.FinanceService.ctx(server);
+        var book = sk.realms.economy.world.PowerService.state(server).press;
+        helper.assertTrue(book.open(ctx, co.id(), "test|0|0|0").ok(), "redakcia sa neotvorila");
+        var paper = book.paper(co.id());
+        java.util.Arrays.fill(paper.readers, 0.8);
+        helper.assertTrue(!sk.realms.elite.world.Press.ink(other, Order.FEAR) && o.ink == Order.PLAIN, "cudzí hráč zvolil atrament");
+        java.util.List<Integer> cane = java.util.List.copyOf(EliteService.member(f).cane);
+        double trust = paper.trust;
+        helper.assertTrue(sk.realms.elite.world.Press.ink(f, Order.FEAR) && paper.tint == -1 && paper.trust == trust && EliteService.member(f).cane.equals(cane), "atrament niečo stál");
+        java.util.List<java.util.UUID> read = new java.util.ArrayList<>();
+        sk.realms.elite.api.EliteApi.addPrinted((srv, emotion, days, reach, readers) -> { if (emotion == sk.realms.economy.mind.Emotion.FEAR && reach == 80) read.addAll(readers); });
+        helper.assertTrue(!sk.realms.elite.api.EliteApi.ink(server, sk.realms.economy.mind.Emotion.ENVY) && sk.realms.elite.api.EliteApi.ink(server, sk.realms.economy.mind.Emotion.CONTENT) && paper.tint == 1
+                && sk.realms.elite.api.EliteApi.ink(server, sk.realms.economy.mind.Emotion.FEAR) && o.ink == Order.FEAR, "atrament cez rozhranie");
+        var issue = new sk.realms.economy.power.PressBook.Issue();
+        issue.paper = co.id();
+        issue.no = 1;
+        issue.day = day;
+        paper.issues.add(issue);
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(o.inked == Order.FEAR && o.inkedPeople > 0 && EliteService.member(f).inked, "číslo nikoho nevystrašilo: " + o.inked + " " + o.inkedPeople);
+            var city = sk.realms.elite.world.Influence.places(server).stream().filter(p -> p.type().equals(sk.realms.elite.world.Influence.CITY)).findFirst().orElseThrow();
+            helper.assertTrue(city.fear() > 0 && city.kind() < 0, "mesto necíti strach: " + city);
+            helper.assertTrue(read.size() == o.inkedPeople, "rozhranie nedostalo čitateľov: " + read.size());
+            var page = sk.realms.elite.world.Press.page(f);
+            helper.assertTrue(page.open && page.no == 1 && page.inked == Order.FEAR && page.reach == 80, "tajná strana zakladateľa");
+            helper.assertTrue(!sk.realms.elite.world.Press.page(other).open && sk.realms.elite.world.Press.page(other).company.isEmpty(), "cudzí hráč vidí tajnú stranu");
+            for (sk.realms.economy.mind.Folk.Person p : sk.realms.economy.mind.Folk.all(server).values()) sk.realms.economy.mind.Minds.release(server, p.id(), null);
+            EliteService.dismiss(server);
+            helper.assertTrue(o.ink == Order.PLAIN && paper.tint == 0 && !sk.realms.elite.world.Press.page(f).open, "noviny ostali v moci po uvoľnení pozície");
+            book.papers.remove(co.id());
             done(helper);
         });
     }

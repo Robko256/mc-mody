@@ -24,16 +24,21 @@ public final class EliteEvents {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ServerTickEvent.Post.class, e -> {
             EliteService.tick(e.getServer());
+            Press.tick(e.getServer());
             sk.realms.elite.astral.AstralService.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             EliteService.reset();
+            Press.reset();
             sk.realms.elite.astral.AstralService.reset();
             sk.realms.elite.astral.Meeting.reset();
             sk.realms.elite.astral.Nursery.reset();
         });
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
+            if (e.getEntity() instanceof ServerPlayer sp) {
+                EliteService.restore(sp);
+                Press.send(sp);
+            }
         });
         bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);

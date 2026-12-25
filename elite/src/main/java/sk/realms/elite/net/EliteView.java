@@ -40,6 +40,18 @@ public final class EliteView {
     public List<Place> places = new ArrayList<>();
     public List<Firm> firms = new ArrayList<>();
 
+    /** Noviny zakladateľa: {@code name} prázdne = vydavateľstvo s lisom ešte nemá. Podiely čitateľov v %. */
+    public static final class Paper {
+        public String name = "", rival = "";
+        public int no, days, reach, rivalReach, trust, copies, adverts, ink = -1, inked = -1, people;
+        public long profit, headline;
+        /** Firmu vydavateľstva už má, chýba jej len lis. */
+        public boolean firm;
+        public List<sk.realms.economy.power.PressBook.Story> stories = new ArrayList<>();
+    }
+
+    public Paper paper = new Paper();
+
     /** Nesie palica moru alebo motýľa? */
     public boolean has(int kind) { return cane.stream().anyMatch(p -> sk.realms.elite.core.Order.kind(p) == kind); }
 }

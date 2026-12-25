@@ -75,6 +75,14 @@ public class EliteMenu extends AbstractContainerMenu {
                 if (EliteService.release(sp) == null) message = "realms_elite.cane.empty";
             }
             case CALM, FEAR -> told(Influence.sway(sp, number, action == EliteNetwork.Action.CALM ? Order.BUTTERFLY : Order.MOTH), action == EliteNetwork.Action.CALM ? "calm" : "fear");
+            case INK -> {
+                ok = sk.realms.elite.world.Press.ink(sp, number - 1);
+                message = "realms_elite.press." + (ok ? number == 0 ? "msg.plain" : "msg.ink" : "none");
+            }
+            case HEADLINE -> {
+                ok = sk.realms.elite.world.Press.headline(sp, number);
+                message = "realms_elite.press." + (ok ? "msg.headline" : "msg.gone");
+            }
             case VOTE_YES, VOTE_NO -> told(Influence.vote(sp, number >>> 10, number & 1023, action == EliteNetwork.Action.VOTE_YES), "vote");
         }
         send(sp);
@@ -136,6 +144,7 @@ public class EliteMenu extends AbstractContainerMenu {
             }
             v.places.add(x);
         }
+        sk.realms.elite.world.Press.view(server, sp, v.paper);
         String me = sp.getUUID().toString();
         for (sk.realms.economy.core.company.Company co : sk.realms.economy.world.EconomySavedData.get(server).state().companies().ownedBy(sk.realms.economy.core.company.OwnerKind.PLAYER, me)) {
             if (!co.active() || v.firms.size() >= 8) continue;
