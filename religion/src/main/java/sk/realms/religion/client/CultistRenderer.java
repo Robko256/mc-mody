@@ -1,0 +1,107 @@
+package sk.realms.religion.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import sk.realms.elite.client.InsectRenderer;
+import sk.realms.elite.client.voxel.VoxelModel;
+import sk.realms.elite.core.Order;
+import sk.realms.religion.content.Cultist;
+
+/** Ľudia kultu z drobných kociek (tools/art/religion/people.cjs). Dýchajú, sledujú kameru, pred bohom kľaknú; okolo pápeža krúži kŕdeľ. */
+public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.State> {
+    private static final Identifier[] MODEL = {CultClient.id("pope"), CultClient.id("priest"), CultClient.id("fanatic"), CultClient.id("believer")};
+    private static final int SWARM = 9;
+
+    public static final class State extends EntityRenderState {
+        int role;
+        /** Kľačanie 0 až 1 (plynulo) a otočenie hlavy voči telu v stupňoch. */
+        float kneel, yaw, head, nod;
+    }
+
+    public CultistRenderer(EntityRendererProvider.Context context) {
+        super(context);
+        shadowRadius = .45F;
+    }
+
+    @Override
+    public State createRenderState() { return new State(); }
+
+    @Override
+    public void extractRenderState(Cultist e, State s, float partial) {
+        super.extractRenderState(e, s, partial);
+        s.role = Math.clamp(e.role(), 0, MODEL.length - 1);
+        s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
+        s.yaw = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
+        var eye = entityRenderDispatcher.camera == null ? null : entityRenderDispatcher.camera.position();
+        float want = 0, nod = 0;
+        if (eye != null && eye.distanceToSqr(e.position()) < 100) {
+            want = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(e.getX() - eye.x, eye.z - e.getZ())) - s.yaw);
+            nod = (float) -Math.toDegrees(Math.atan2(eye.y - e.getEyeY(), eye.subtract(e.position()).horizontalDistance()));
+            // Kto stojí za chrbtom, toho nesleduje.
+            if (Math.abs(want) > 100) want = nod = 0;
+        }
+        s.head += (Math.clamp(want, -55, 55) - s.head) * .08F;
+        s.nod += (Math.clamp(nod, -25, 30) - s.nod) * .08F;
+    }
+
+    @Override
+    public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        VoxelModel m = VoxelModel.get(MODEL[s.role]);
+        float t = s.ageInTicks, k = s.kneel, breath = Mth.sin(t * .05F + s.role) * .012F;
+        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 7), LightCoordsUtil.sky(s.lightCoords));
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
+        pose.scale(-1, -1, 1);
+        // Rúcho siaha po zem, preto kľačanie znamená klesnúť a skloniť sa; pápež sa len skloní.
+        float low = s.role == 0 ? .1F : .42F;
+        pose.translate(0, k * low, 0);
+        for (VoxelModel.Part part : m.parts) {
+            pose.pushPose();
+            if (!part.bone().equals("body") || k > .01F) {
+                pose.translate(0, -1F, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(k * (s.role == 0 ? 7 : 5)));
+                pose.translate(0, 1F, 0);
+            }
+            pose.translate(part.px() * m.cube, -part.py() * m.cube + (part.bone().equals("body") ? 0 : breath), -part.pz() * m.cube);
+            switch (part.bone()) {
+                case "head" -> {
+                    pose.mulPose(Axis.YP.rotationDegrees(s.head * (1 - k)));
+                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) + k * 28));
+                }
+                case "right_arm" -> pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F));
+                case "left_arm" -> pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F));
+                default -> { }
+            }
+            m.submit(part, pose, out, m.cube, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        pose.popPose();
+        if (s.role == 0) swarm(s, pose, out, light);
+        super.submit(s, pose, out, camera);
+    }
+
+    /** Živé mory a motýle: krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
+    private static void swarm(State s, PoseStack pose, SubmitNodeCollector out, int light) {
+        for (int i = 0; i < SWARM; i++) {
+            float t = s.ageInTicks, a = t * (.02F + i % 3 * .006F) + i * Mth.TWO_PI / SWARM, k = s.kneel;
+            float r = Mth.lerp(k, .75F + .22F * Mth.sin(t * .03F + i * 2), .85F), y = Mth.lerp(k, .5F + (i * .37F) % 1.6F + .16F * Mth.sin(t * .06F + i), 2.45F + .07F * Mth.sin(t * .08F + i));
+            float phase = t * (i % 3 == 0 ? .85F : 1.35F) + i;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);
+            pose.mulPose(Axis.YP.rotation(-a));
+            pose.scale(-1, -1, 1);
+            pose.mulPose(Axis.XP.rotation(-.3F));
+            InsectRenderer.wings(InsectRenderer.model(Order.piece(i % 3 == 0 ? Order.BUTTERFLY : Order.MOTH, i % Order.SPECIES), true), pose, out, 1 / 72F, .25F + Mth.cos(phase) * .95F, .2F + Mth.cos(phase - .55F) * .8F, light);
+            pose.popPose();
+        }
+    }
+}

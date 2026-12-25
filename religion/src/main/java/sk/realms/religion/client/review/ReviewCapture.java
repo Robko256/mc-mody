@@ -1,0 +1,348 @@
+package sk.realms.religion.client.review;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.FileUtil;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import java.util.UUID;
+import net.minecraft.core.Direction;
+import sk.realms.economy.core.Ledger;
+import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.TxType;
+import sk.realms.economy.mind.Minds;
+import sk.realms.economy.world.EconomyService;
+import sk.realms.elite.world.EliteService;
+import sk.realms.religion.RealmsReligion;
+import sk.realms.religion.client.CultScreen;
+import sk.realms.religion.core.Cult;
+import sk.realms.religion.crypt.Crypt;
+import sk.realms.religion.menu.CultMenu;
+import sk.realms.religion.world.CultService;
+import sk.realms.religion.world.People;
+
+/**
+ * Automatické snímky z reálneho klienta (len vývoj, vlastnosť {@code realms.review.religion}): výber pápeža, stavba krypty,
+ * obe úrovne s ľuďmi, pokľaknutie pred zakladateľom a všetky záložky okna.
+ */
+public final class ReviewCapture {
+    public static final String PROPERTY = "realms.review.religion";
+    private static final int TIMEOUT_TICKS = 20 * 30;
+    /** Mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
+    private static final int X = 400, Z = 400;
+
+    private final Path out;
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private final JsonArray shots = new JsonArray();
+    private final List<String> errors = new ArrayList<>();
+    private int pendingWrites;
+    private int ticks;
+    private boolean started;
+    private int stepTicks;
+
+    private ReviewCapture(Path out) { this.out = out; }
+
+    public static void initIfEnabled() {
+        String dir = System.getProperty(PROPERTY);
+        if (dir == null || dir.isBlank()) return;
+        ReviewCapture capture = new ReviewCapture(Path.of(dir));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
+        RealmsReligion.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);
+    }
+
+    private void script() {
+        client("jazyk", mc -> {
+            Path file = mc.gameDirectory.toPath().resolve("review-lang.txt");
+            try {
+                String lang = Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+                if (!lang.isEmpty() && !lang.equals(mc.getLanguageManager().getSelected())) {
+                    mc.getLanguageManager().setSelected(lang);
+                    mc.options.languageCode = lang;
+                    mc.reloadResourcePacks();
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        waitTicks(5);
+        until("hlavné menu", mc -> mc.getOverlay() == null && mc.screen != null && mc.level == null && ticks > 20);
+        client("nový plochý svet", mc -> {
+            mc.options.onboardAccessibility = false;
+            try {
+                String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
+                LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261225L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        until("hráč vo svete", mc -> mc.player != null && mc.level != null && mc.screen == null);
+        command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false");
+        waitTicks(60);
+        client("nastavenia", mc -> {
+            mc.options.hideGui = true;
+            mc.options.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
+        });
+        client("svetlo", mc -> mc.options.gamma().set(.6));
+        crypt();
+        finish();
+    }
+
+    private static final int TOP = 80;
+    private static final BlockPos GROUND = new BlockPos(X, TOP, Z);
+
+    private static Vec3 spot(double x, double y, double z) { return new Vec3(X + x, TOP + y, Z + z); }
+
+    /** Lúka na skale, pápež, stavba oboch úrovní, ľudia v krypte a všetky okná. */
+    private void crypt() {
+        command("gamemode spectator @a", String.format(Locale.ROOT, "tp @a %d %d %d", X, TOP + 6, Z + 10));
+        waitTicks(60);
+        for (int y = TOP - 14; y <= TOP; y += 5) command("fill " + (X - 24) + " " + y + " " + (Z - 16) + " " + (X + 24) + " " + Math.min(TOP, y + 4) + " " + (Z + 42) + " minecraft:stone");
+        command("fill " + (X - 24) + " " + TOP + " " + (Z - 16) + " " + (X + 24) + " " + TOP + " " + (Z + 42) + " minecraft:grass_block");
+        for (int[] p : new int[][]{{-8, 5}, {9, 9}, {-9, 14}, {7, -4}, {12, 2}, {-13, -3}, {5, 17}, {-3, 13}}) command("place feature minecraft:spruce " + (X + p[0]) + " " + (TOP + 1) + " " + (Z + p[1]));
+        waitTicks(30);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            EconomyService.state(srv).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 90_000)), "review", null, 0, 0);
+            CultMenu.open(p);
+        });
+        window("vyber", "Vyber si pápeža zo svojich ľudí", 0);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            var s = People.popes(srv, CultService.cult(srv), 1).getFirst();
+            CultService.found(p, s.id());
+            check(Crypt.found(p.level(), GROUND, Direction.SOUTH));
+        });
+        look(spot(-7, 7, -8), spot(.5, 1, 6));
+        waitTicks(30);
+        shot("krypta/stavba", "Najprv vyrastie chatrč, krypta sa pod ňou kope sama", "world", null, null);
+        server(Crypt::finish);
+        view("chatrc", "Zvonka nenápadná chatrč", -5.5, 3.4, -7, .5, 2, 4);
+        view("schody", "Za dverami schody dole", .5, 2.4, 2, .5, -3, 8);
+        view("pivnica", "Prvá úroveň: pivnica a tvoj pápež", .5, -8, 14.5, .5, -9.2, 21.5);
+        view("pivnica_papez", "Pápež Kŕdeľ", 1.7, -8.8, 16.6, .5, -8.9, 19.3);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            Cult c = CultService.cult(srv);
+            var l = People.subjects(srv, c, 3);
+            Minds.happen(srv, l.get(2).person().id(), sk.realms.economy.mind.Happening.OUSTED);
+            Minds.happen(srv, l.get(1).person().id(), sk.realms.economy.mind.Happening.LOSS);
+            check(CultService.take(p, People.subjects(srv, c, 1).getFirst().person().id()));
+        });
+        waitTicks(30);
+        view("pivnica_clovek", "Človek, ktorého pápež pripravuje", 2.4, -8.6, 16.4, -2.5, -9.4, 18.6);
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            c.subjects.getFirst().ready = 64;
+            CultMenu.open(player(srv));
+        });
+        window("kult1", "Kult: stav, dary a čo treba na ďalšiu úroveň", 0);
+        client("pripravení", mc -> ((CultScreen) mc.screen).selectTab(CultScreen.TAB_READY));
+        waitTicks(10);
+        shot("okno/pripraveni", "Pripravení ľudia", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            Cult c = CultService.cult(srv);
+            c.subjects.getFirst().ready = 100;
+            Vec3 in = spot(.5, -10, 17.5);
+            p.teleportTo(in.x, in.y, in.z);
+            check(CultService.claim(p, UUID.fromString(c.subjects.getFirst().id)));
+            check(CultService.grant(p, true));
+            Crypt.finish(srv);
+            for (int i = 1; i <= 6; i++) c.dawn(c.day + 1);
+            c.day = EconomyService.day(srv) - 7;
+        });
+        waitTicks(50);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            Cult c = CultService.cult(srv);
+            for (int i = 0; i < 2; i++) CultService.take(p, People.subjects(srv, c, 1).getFirst().person().id());
+            if (!c.subjects.isEmpty()) c.subjects.getFirst().ready = 100;
+            CultService.order(p, Cult.Task.FAVOUR, People.targets(srv, c, 1).getFirst().id());
+        });
+        waitTicks(30);
+        view("chatrc2", "Po dotácii: komín, drevo a svetlo v okne", -5.5, 3.4, -7, .5, 2, 4);
+        view("sien", "Druhá úroveň: Sieň mory", .5, -8, 15.5, .5, -7.6, 34);
+        view("sien_oltar", "Oltár, pápež a kňaz", 2.6, -7.8, 26.6, -.2, -7.8, 32);
+        view("sien_dvere", "Pohľad od oltára", 2.8, -6.4, 28.6, .2, -9, 17);
+        view("sien_fanatik", "Fanatici strážia dvere", 5.2, -8.6, 15.1, 3.5, -9, 16.5);
+        view("sien_veriaci", "Veriaci medzi lavicami", 1.2, -8.2, 27.6, 4.3, -9.2, 24.2);
+        view("sien_cela", "Cela, kde sa pripravuje človek", 6.6, -8.6, 24.3, 9.6, -9.2, 22.3);
+        command("gamemode creative @a", String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f 8 -4", X + .5, TOP - 10.0, Z + 26.4));
+        waitTicks(70);
+        shot("krypta/sien_boh", "Keď príde ich boh: všetci kľaknú a kŕdeľ sa zdvihne", "world", null, null);
+        server(srv -> CultMenu.open(player(srv)));
+        String[][] tabs = {{"kult", "Kult na 2. úrovni"}, {"ludia", "Ľudia kultu"}, {"pripraveni2", "Pripravený čaká na teba"}, {"prikazy", "Príkazy pápežovi a EliNews"}};
+        for (int i = 0; i < tabs.length; i++) window(tabs[i][0], tabs[i][1], i);
+        client("fanatik", mc -> {
+            ((CultScreen) mc.screen).selectTab(CultScreen.TAB_PEOPLE);
+            ((CultScreen) mc.screen).pick(2);
+        });
+        waitTicks(8);
+        shot("okno/clen", "Fanatik v zozname", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+    }
+
+    private static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
+
+    private void view(String name, String title, double x, double y, double z, double ax, double ay, double az) {
+        look(spot(x, y, z), spot(ax, ay, az));
+        waitTicks(45);
+        shot("krypta/" + name, title, "world", null, null);
+    }
+
+    private void window(String name, String title, int tab) {
+        until("okno", mc -> mc.screen instanceof CultScreen s && s.getMenu().view() != null);
+        client("záložka", mc -> ((CultScreen) mc.screen).selectTab(tab));
+        waitTicks(12);
+        shot("okno/" + name, title, "gui", null, null);
+        if (name.equals("vyber")) client("zavrieť", mc -> mc.player.closeContainer());
+    }
+
+    void look(Vec3 eye, Vec3 at) {
+        Vec3 v = at.subtract(eye);
+        command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
+    }
+
+    static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
+
+    private interface Step {
+        boolean run(Minecraft mc);
+    }
+
+    void until(String name, Predicate<Minecraft> condition) {
+        steps.add(mc -> {
+            if (condition.test(mc)) return true;
+            if (stepTicks > TIMEOUT_TICKS) throw new IllegalStateException("Časový limit: " + name);
+            return false;
+        });
+    }
+
+    void client(String name, Consumer<Minecraft> action) {
+        steps.add(mc -> {
+            action.accept(mc);
+            return true;
+        });
+    }
+
+    void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
+
+    void server(Consumer<MinecraftServer> action) {
+        client("server", mc -> {
+            MinecraftServer server = mc.getSingleplayerServer();
+            server.execute(() -> action.accept(server));
+        });
+        waitTicks(2);
+    }
+
+    void command(String... commands) {
+        server(server -> {
+            for (String c : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), c);
+        });
+    }
+
+    private void finish() {
+        steps.add(mc -> {
+            if (pendingWrites > 0 && stepTicks < 200) return false;
+            writeIndex(null);
+            mc.stop();
+            return true;
+        });
+    }
+
+    void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
+        client("snímka " + name, mc -> {
+            String file = name.replace('/', '_') + ".png";
+            JsonObject meta = new JsonObject();
+            meta.addProperty("name", name);
+            meta.addProperty("file", file);
+            meta.addProperty("title", title);
+            meta.addProperty("kind", kind);
+            if (subject != null) meta.addProperty("subject", subject);
+            if (extra != null) extra.accept(meta);
+            shots.add(meta);
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(out);
+                    img.writeToFile(out.resolve(file));
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+        });
+        waitTicks(2);
+    }
+
+    private void writeIndex(String failure) {
+        JsonObject root = new JsonObject();
+        root.addProperty("mod", RealmsReligion.MODID);
+        root.addProperty("source", "Minecraft klient (NeoForge, Xvfb + Mesa llvmpipe)");
+        root.addProperty("lang", Minecraft.getInstance().getLanguageManager().getSelected());
+        root.add("shots", shots);
+        JsonArray errs = new JsonArray();
+        errors.forEach(errs::add);
+        if (failure != null) errs.add(failure);
+        root.add("errors", errs);
+        try {
+            Files.createDirectories(out);
+            Files.writeString(out.resolve("captures.json"), new GsonBuilder().setPrettyPrinting().create().toJson(root));
+        } catch (IOException e) {
+            RealmsReligion.LOGGER.error("[review] Nepodarilo sa zapísať captures.json", e);
+        }
+    }
+
+    private void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!started) {
+            if (mc.getOverlay() != null || mc.screen == null) return;
+            started = true;
+            script();
+        }
+        ticks++;
+        stepTicks++;
+        try {
+            Step step = steps.peekFirst();
+            if (step != null && step.run(mc)) {
+                steps.pollFirst();
+                stepTicks = 0;
+            }
+        } catch (RuntimeException e) {
+            RealmsReligion.LOGGER.error("[review] Snímanie zlyhalo", e);
+            steps.clear();
+            writeIndex(e.toString());
+            mc.stop();
+        }
+    }
+}

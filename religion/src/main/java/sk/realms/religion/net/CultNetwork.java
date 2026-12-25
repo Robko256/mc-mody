@@ -1,0 +1,61 @@
+package sk.realms.religion.net;
+
+import com.google.gson.Gson;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import sk.realms.religion.RealmsReligion;
+import sk.realms.religion.menu.CultMenu;
+import sk.realms.religion.world.CultService;
+
+/** Správy okna kultu. Klient posiela len želanie a ID človeka; cenu, čas aj výsledok počíta server. */
+public final class CultNetwork {
+    public static final Gson GSON = new Gson();
+    private static final int MAX_VIEW = 1 << 15;
+
+    public enum Action { FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, PROMOTE, EXPEL, TAKE, DROP, CLAIM, SEND, FREE, ORDER, INK }
+
+    private CultNetwork() {
+    }
+
+    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(RealmsReligion.MODID, path); }
+
+    public record Snapshot(int containerId, String json) implements CustomPacketPayload {
+        public static final Type<Snapshot> TYPE = new Type<>(id("view"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Snapshot> CODEC = StreamCodec.of(
+                (b, s) -> b.writeVarInt(s.containerId).writeUtf(s.json, MAX_VIEW), b -> new Snapshot(b.readVarInt(), b.readUtf(MAX_VIEW)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record Request(int containerId, int action, int number, String person) implements CustomPacketPayload {
+        public static final Type<Request> TYPE = new Type<>(id("request"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Request> CODEC = StreamCodec.of(
+                (b, r) -> b.writeVarInt(r.containerId).writeVarInt(r.action).writeVarInt(r.number).writeUtf(r.person, 36),
+                b -> new Request(b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readUtf(36)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public static void send(ServerPlayer sp, CustomPacketPayload payload) {
+        if (sp.connection != null && sp.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(sp, payload);
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("1");
+        registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (p, c) -> {
+            if (c.player().containerMenu instanceof CultMenu menu && menu.containerId == p.containerId()) menu.setView(GSON.fromJson(p.json(), CultMenu.View.class));
+        });
+        registrar.playToServer(Request.TYPE, Request.CODEC, (p, c) -> {
+            Action[] all = Action.values();
+            if (p.action() < 0 || p.action() >= all.length || !(c.player() instanceof ServerPlayer sp) || !CultService.god(sp)) return;
+            if (sp.containerMenu instanceof CultMenu menu && menu.containerId == p.containerId()) menu.handle(sp, all[p.action()], p.number(), p.person());
+        });
+    }
+}
