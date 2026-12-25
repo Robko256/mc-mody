@@ -19,8 +19,7 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
   Plány nie sú v repozitári: `git clone --filter=blob:none --sparse https://github.com/ldtteam/minecolonies`
   a `MC_BLUEPRINTS=<klon>/src/main/resources/blueprints/minecolonies`.
 - Snímky: `CIV_SET=mc tools/art/civ/capture.sh <balík>_<stavba><úroveň> …` (napr. `nordic_residence5`).
-- **Licencia: GPL-3.0** (kód aj plány). Súkromný mod bez povinností; pri zverejnení musia plány a mod s nimi
-  ísť pod GPL-3.0 so zdrojmi a autormi, alebo sa nahradia vlastnými.
+- **Licencia: GPL-3.0** (kód aj plány). Repozitár aj mody sú od 25. 12. 2026 verejné pod GPL-3.0, autori a úpravy sú v `NOTICE.md`.
 
 ## Hlavné mesto (vlastný štýl zo stavebnice podnikov)
 - `palac.py` postaví 10 budov zamerania `capital` a pridá ich nové tvary **na koniec** stavebnej sady Economy (doterajšie čísla sa nemenia).
