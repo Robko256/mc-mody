@@ -307,11 +307,20 @@ public final class ReviewCapture {
     private void windows() {
         server(srv -> {
             ServerPlayer p = player(srv);
-            EliteService.order(srv).store(p.getUUID(), Order.MOTH);
-            EliteService.order(srv).store(p.getUUID(), Order.BUTTERFLY);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.cane.clear();
+            m.seen = 0b0110_1101_0011;
+            m.magic = true;
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.BUTTERFLY, 0));
             EliteMenu.open(p);
         });
         until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        client("palica do ruky", mc -> {
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).is(sk.realms.elite.content.EliteContent.CANE.get())) inv.setSelectedSlot(i);
+        });
         waitTicks(12);
         shot("gui/podoba", "Okno zakladateľa: Podoba", "gui", "podoba", null);
         for (int tab = 1; tab < 3; tab++) {

@@ -12,6 +12,12 @@
 - **Neoverené**: hranie rukou, viac hráčov a PvP, výkon plnej armády na cieľovom stroji, Mac, sila Kosy v dlhšom boji.
 - **Ďalší krok**: prepojenie so skúšaním členov (`sk.realms.elite.trial`), potom Dimenzionista podľa `docs/magic/elite/dimensionist.md`; pre Nekromanta Podsvetie so sochami a členstvo cez podniky (`docs/elite/03-clenstvo.md`).
 
+## 2026-12-25 – Zakladateľ Elity nanovo (postava, palica, hmyz, okno)
+- **Stav**: obe podoby a palica sú voxelové modely 3 až 4 kocky na bod (`tools/art/elite/vox`, vykresľuje `client/voxel`), 12 pôvodných druhov môr a motýľov (druh si pamätá hmyz aj palica), okno ako sieň siedmich: maľovaný rám, záložky s ikonami, portréty podôb, zbierka druhov, stôl siedmich. Titul „Boh emócií, premeny a stvorenia“. Zápis `docs/elite/02`, časť 9.
+- **Testy**: build a JUnit Economy, Governance, Elite; GameTesty 104; snímky `tools/review/capture.sh elite sk_sk` (38, bez chýb; jednotlivo `REVIEW_SCENE=hmyz|podoba|premena|okno`). Vzhľad postavy a palice zakladateľ schválil 25. 12. na renderoch.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, výkon s viacerými zakladateľskými postavami naraz.
+- **Ďalší krok**: astrálny svet (palác na lietajúcom ostrove, sieň siedmich).
+
 ## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
 - **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.
 - **Testy**: JUnit `PrestigeTest`, `GraftTest.foreignSwayMovesVotes`; GameTesty `elite_world`, `elite_name`; snímky `tools/review/capture.sh elite sk_sk`.
@@ -498,3 +504,9 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Zmeny mimo Elite: `Guide.secret` + `Guide.chapters(hráč)` a `HubService.secret` v Economy; `settings.gradle`, CI.
 - Ďalší krok: chov (hlbší), dimenzia podľa obrázka zakladateľa (farba podľa člena, Sieň siedmich, trezor), potom Autorita s ultrakumou.
 
+
+## 25. 12. Prerábka, druhá časť (vetva claude/project-thread-jyna91)
+- Detaily na domoch osady: `tools/art/civ/detaily.py` (debničky pod oknami, drevo a seno na dvore), 444 detailov na 98 plánoch, docs/civilization/28.
+- Siluety ľudí: zvonové sukne, tuniky, nadýchané rukávy v `PersonModel`, docs/economy/50.
+- Testy: Civilization GameTesty prešli, snímky `praca` a `ludia` bez chýb.
+- Ďalej: vojaci Governance, budovy podnikov, modely zo zoznamu docs/dev/kontrola-modelov.md, krok sprievodcu pre stranu Trh.

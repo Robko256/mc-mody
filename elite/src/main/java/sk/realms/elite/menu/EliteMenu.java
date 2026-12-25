@@ -89,6 +89,7 @@ public class EliteMenu extends AbstractContainerMenu {
         v.changed = m.changed;
         v.changing = EliteService.changing(sp);
         v.cane.addAll(m.cane);
+        v.seen = m.seen;
         for (String seat : o.seats) {
             ServerPlayer who = seat.isEmpty() ? null : server.getPlayerList().getPlayer(java.util.UUID.fromString(seat));
             v.seats.add(seat.isEmpty() ? "" : who == null ? "?" : who.getGameProfile().name());

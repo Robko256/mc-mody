@@ -12,3 +12,8 @@ Zadanie zakladateľa: prepracovať stavby. Koordinátor určil poradie: najprv s
 
 ## Neurobené
 - Detaily na samotných domoch (kvetináče pod oknami, lampy pri dverách, zmiešané murivo) a budovy podnikov Economy.
+
+## Detaily na domoch (25. 12.)
+- `tools/art/civ/detaily.py` sa spúšťa po `okolie.py`: pod okná zvonka zavesí debničku (kvitnúce listy, spredu padacie dvierka), na dvor k múru položí kopu dreva alebo seno podľa zamerania (financie a univerzita dvor prázdny).
+- Pridaných 444 detailov na 98 plánoch. Plány, kde sú okná súčasťou hrazdenej steny (krčma, kostol, strážnica), debničky nedostali.
+- Listy a seno sú zadarmo, dvierka a polená stoja pár kusov dreva. Hlavné mesto sa nemení.

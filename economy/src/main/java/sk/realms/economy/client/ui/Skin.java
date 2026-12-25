@@ -22,7 +22,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #UNREST} – strážna veža za súmraku: cimburie, fakle a poplašný zvon (Governance).</li>
  *   <li>{@link #VELVET} – salón: tmavočervený zamat s mosadzou (Civilization, kamenný palác).</li>
  *   <li>{@link #WAR} – vojnový stan: plátno, drevené žrde, zástavy a kopije (Governance).</li>
- *   <li>{@link #ELITE} – nočný salón Elity: čierny lak, striebro, fialový kryštál, okolo lietajú mory a motýle; tmavý vzhľad (Elite).</li>
+ *   <li>{@link #ELITE} – sieň Elity: čierna tehla, svetlý kameň, hviezdne okná a vitráž mory; tmavý vzhľad, rám je maľovaný obrázok (Elite).</li>
  *   <li>{@link #GRAVE_RED}, {@link #GRAVE_TEAL} – krypta Nekromanta: čierne železo, kostená chrbtica a svietiace kryštály, okolo stúpajú duše (Elite).</li>
  * </ul>
  */
@@ -87,10 +87,24 @@ public enum Skin {
             Ui.card(g, x0, y0, x1, y1);
             return;
         }
-        g.fill(x0, y0, x1, y1, lit ? tone(0xFF7A3FE0, 0xFFB02338, 0xFF14938A) : tone(0xFF3A2456, 0xFF443A40, 0xFF38434A));
-        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? tone(0xFF2A1644, 0xFF2E1319, 0xFF0F2A2C) : tone(0xFF21142F, 0xFF211B22, 0xFF1C2127));
-        g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, 0x18FFFFFF);
-        if (lit) g.fill(x0, y0, x0 + 2, y1, tone(0xFFFF5CC0, 0xFFF0E8DC, 0xFFF0E8DC));
+        if (this != ELITE) {
+            g.fill(x0, y0, x1, y1, lit ? tone(0xFF7A3FE0, 0xFFB02338, 0xFF14938A) : tone(0xFF3A2456, 0xFF443A40, 0xFF38434A));
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? tone(0xFF2A1644, 0xFF2E1319, 0xFF0F2A2C) : tone(0xFF21142F, 0xFF211B22, 0xFF1C2127));
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, 0x18FFFFFF);
+            if (lit) g.fill(x0, y0, x0 + 2, y1, tone(0xFFFF5CC0, 0xFFF0E8DC, 0xFFF0E8DC));
+            return;
+        }
+        // Lakovaná doštička so zrezanými rohmi: strieborná hrana, vnútri fialový prechod; zvýraznená svieti.
+        int edge = lit ? 0xFFA56CFF : 0xFF564A6C;
+        g.fill(x0 + 1, y0, x1 - 1, y1, edge);
+        g.fill(x0, y0 + 1, x1, y1 - 1, edge);
+        g.fillGradient(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? 0xFF43207A : 0xFF241A34, lit ? 0xFF221038 : 0xFF150E20);
+        g.fill(x0 + 2, y0 + 1, x1 - 2, y0 + 2, lit ? 0x60E2C9FF : 0x22FFFFFF);
+        if (lit) {
+            g.fill(x0 - 1, y0 + 2, x0, y1 - 2, 0x50A56CFF);
+            g.fill(x1, y0 + 2, x1 + 1, y1 - 2, 0x50A56CFF);
+            g.fill(x0 + 1, y0 + 2, x0 + 3, y1 - 2, 0xFFFF5CC0);
+        }
     }
 
     // ---------------------------------------------------------------- rám
@@ -126,7 +140,7 @@ public enum Skin {
             case UNREST -> plate(g, x, y, x1, y1, 0xFF6E3320, 0xFF2E140C, Ui.BRASS_DARK, 0xFF6E3320);
             case WAR -> plate(g, x, y, x1, y1, 0xFF6B4A2B, 0xFF33220F, Ui.BRASS_DARK, 0xFF6B4A2B);
             case VELVET -> plate(g, x, y, x1, y1, 0xFF65152F, 0xFF2A0713, Ui.BRASS_LIGHT, 0xFF65152F);
-            case ELITE -> elite(g, x, y, x1, y1);
+            case ELITE -> { }
             case GRAVE_RED, GRAVE_TEAL -> grave(g, x, y, x1, y1);
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, ruleColor());
@@ -319,26 +333,20 @@ public enum Skin {
     // ---------------------------------------------------------------- Elita
 
     private static final int E_BLACK = 0xFF0B0810, E_LACQUER = 0xFF140D1D, E_SILVER = 0xFFCFCCDC, E_SILVER_DARK = 0xFF6E6C7C, E_VIOLET = 0xFF8A3FF0, E_VIOLET_HI = 0xFFC9A2FF, E_PINK = 0xFFFF4FB8;
-    /** Polovica šírky krídla po riadkoch: horné krídlo, zárez, dolné krídlo. */
-    private static final int[] WING_MOTH = {2, 4, 6, 7, 6, 4, 5, 5, 4, 2}, WING_BUTTERFLY = {3, 6, 7, 8, 8, 7, 5, 3, 6, 7, 6, 4, 2, 1};
+    /** Presah maľovaného rámu okolo okna; rovnaké čísla má tools/art/elite/gui.py. */
+    private static final int ELITE_X = 40, ELITE_TOP = 50, ELITE_BOTTOM = 22;
 
-    /** Mora alebo motýľ z bodov; {@code flap} 0..1 zatvára krídla, {@code s} je veľkosť bodu. */
-    public static void insect(GuiGraphicsExtractor g, int cx, int cy, int s, boolean moth, double flap, int dark, int mid, int light) {
-        int[] rows = moth ? WING_MOTH : WING_BUTTERFLY;
-        int top = cy - rows.length * s / 2;
-        for (int i = 0; i < rows.length; i++) {
-            int w = (int) Math.max(1, Math.round(rows[i] * s * (0.25 + 0.75 * flap))), y = top + i * s;
-            for (int side = -1; side <= 1; side += 2) {
-                int a = side < 0 ? cx - w : cx + s, b = side < 0 ? cx : cx + s + w;
-                g.fill(a, y, b, y + s, dark);
-                if (w > 2 * s) g.fill(side < 0 ? a + s : a, y, side < 0 ? b : b - s, y + s, mid);
-                if (w > 4 * s && i % 3 == 1) g.fill(side < 0 ? a + 2 * s : b - 3 * s, y, side < 0 ? a + 3 * s : b - 2 * s, y + s, light);
-            }
-        }
-        g.fill(cx, top - s, cx + s, top + rows.length * s, 0xFF08050C);
-        g.fill(cx - s, top - 2 * s, cx, top - s, 0xFF08050C);
-        g.fill(cx + s, top - 2 * s, cx + 2 * s, top - s, 0xFF08050C);
+    private static net.minecraft.resources.Identifier eliteTexture(String name) { return net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.economy.RealmsEconomy.MODID, "textures/gui/elite/" + name + ".png"); }
+
+    /** Hmyz zhora z obrázka pravej polovice (telo vľavo); druhá polovica sa zrkadlí, {@code flap} 0..1 krídla sklápa. */
+    public static void wings(GuiGraphicsExtractor g, net.minecraft.resources.Identifier half, int cx, int cy, int size, double flap) {
+        int w = (int) Math.max(2, Math.round(size * flap)), y0 = cy - size / 2;
+        g.blit(half, cx, y0, cx + w, y0 + size, 0, 1, 0, 1);
+        g.blit(half, cx - w, y0, cx, y0 + size, 1, 0, 0, 1);
     }
+
+    /** Miesto pre ikonu na ľavej strane záložky. */
+    public static final int TAB_ICON = 18;
 
     public static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color, int light) {
         for (int i = -r; i <= r; i++) {
@@ -348,35 +356,6 @@ public enum Skin {
         g.fill(cx, cy - r + 1, cx + 1, cy, 0xFFFFFFFF);
     }
 
-    /** Strieborná linka so zárezmi v rohoch (rám v ráme). */
-    private static void filigree(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
-        g.fill(x0 + 4, y0, x1 - 4, y0 + 1, c);
-        g.fill(x0 + 4, y1 - 1, x1 - 4, y1, c);
-        g.fill(x0, y0 + 4, x0 + 1, y1 - 4, c);
-        g.fill(x1 - 1, y0 + 4, x1, y1 - 4, c);
-        int[][] corners = {{x0, y0, 1, 1}, {x1 - 1, y0, -1, 1}, {x0, y1 - 1, 1, -1}, {x1 - 1, y1 - 1, -1, -1}};
-        for (int[] k : corners) for (int i = 1; i < 4; i++) g.fill(k[0] + k[2] * i, k[1] + k[3] * (4 - i), k[0] + k[2] * i + 1, k[1] + k[3] * (4 - i) + 1, c);
-    }
-
-    private void elite(GuiGraphicsExtractor g, int x, int y, int x1, int y1) {
-        // Čierny lak so striebornou linkou, dve tmavé plochy vo fialovom leme, v strede strieborný stĺpik s kryštálmi.
-        g.fill(x, y, x1, y1, E_BLACK);
-        g.fill(x + 1, y + 1, x1 - 1, y1 - 1, E_LACQUER);
-        filigree(g, x + 2, y + 1, x1 - 2, y1 - 2, E_SILVER_DARK);
-        g.fill(x + 5, y + 2, x + Ui.SPINE, y1 - 4, 0xFF4A2590);
-        g.fill(x + Ui.SPINE, y + 2, x1 - 5, y1 - 4, 0xFF4A2590);
-        panels(g, x, y, x1, y1, paper());
-        // Jemný lesk hore a tieň dole, aby plocha nebola plochá.
-        for (int half = 0; half < 2; half++) {
-            int a = half == 0 ? x + 6 : x + Ui.SPINE + 1, b = half == 0 ? x + Ui.SPINE - 1 : x1 - 6;
-            g.fill(a, y + 3, b, y + 4, 0x30C9A2FF);
-            g.fill(a, y + 4, b, y + 10, 0x0CC9A2FF);
-            g.fill(a, y1 - 12, b, y1 - 5, 0x30000000);
-        }
-        g.fill(x + Ui.SPINE - 1, y + 2, x + Ui.SPINE + 1, y1 - 4, E_BLACK);
-        g.fill(x + Ui.SPINE, y + 2, x + Ui.SPINE + 1, y1 - 4, E_SILVER_DARK);
-        for (int cy = y + 22; cy < y1 - 12; cy += 44) diamond(g, x + Ui.SPINE, cy, 3, E_VIOLET, E_VIOLET_HI);
-    }
 
     // ---------------------------------------------------------------- krypta Nekromanta
 
@@ -482,6 +461,16 @@ public enum Skin {
             int py = by - 20 - (int) up, px = spots[i][0] + (int) Math.round(Math.sin(now * 1.1 + i * 2.1) * 3);
             soul(g, px, py, spots[i][2], main, light, Math.sin(now * 3 + i));
         }
+    }
+
+    /** Strieborná linka so zárezmi v rohoch (rám v ráme). */
+    private static void filigree(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
+        g.fill(x0 + 4, y0, x1 - 4, y0 + 1, c);
+        g.fill(x0 + 4, y1 - 1, x1 - 4, y1, c);
+        g.fill(x0, y0 + 4, x0 + 1, y1 - 4, c);
+        g.fill(x1 - 1, y0 + 4, x1, y1 - 4, c);
+        int[][] corners = {{x0, y0, 1, 1}, {x1 - 1, y0, -1, 1}, {x0, y1 - 1, 1, -1}, {x1 - 1, y1 - 1, -1, -1}};
+        for (int[] k : corners) for (int i = 1; i < 4; i++) g.fill(k[0] + k[2] * i, k[1] + k[3] * (4 - i), k[0] + k[2] * i + 1, k[1] + k[3] * (4 - i) + 1, c);
     }
 
     private static void block(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
@@ -817,35 +806,15 @@ public enum Skin {
                 }
             }
             case ELITE -> {
-                // Nočný salón: čierne pole s fialovým nádychom, strieborné linky, hore znak (mora s kryštálom), okolo živý hmyz.
-                int ax = x - 30, ay = top - 24, bx = x1 + 30, by = y1 + 18;
-                g.fill(ax, ay, bx, by, 0xFF050308);
-                g.fill(ax + 1, ay + 1, bx - 1, by - 1, 0xFF0E0916);
-                for (int cx = ax + 3; cx < bx - 2; cx += 6) g.fill(cx, ay + 2, cx + 1, by - 2, 0x14B57BFF);
-                for (int i = 0; i < 10; i++) g.fill(ax + 1, by - 2 - i, bx - 1, by - 1 - i, (0x26 - i * 3) << 24 | 0x8A3FF0);
-                filigree(g, ax + 3, ay + 3, bx - 3, by - 3, E_SILVER_DARK);
-                filigree(g, ax + 5, ay + 5, bx - 5, by - 5, 0xFF3A2456);
-                int[][] corners = {{ax + 9, ay + 9}, {bx - 10, ay + 9}, {ax + 9, by - 10}, {bx - 10, by - 10}};
-                for (int[] k : corners) diamond(g, k[0], k[1], 3, E_VIOLET, E_VIOLET_HI);
+                // Sieň Elity (tools/art/elite/gui.py): čierna tehla, svetlý kameň, vitráž mory; okolo veží lieta hmyz.
+                g.blit(eliteTexture("frame"), x - ELITE_X, top - ELITE_TOP, x1 + ELITE_X, y1 + ELITE_BOTTOM, 0, 1, 0, 1);
                 double now = (System.currentTimeMillis() % 100000L) / 1000.0;
-                // Znak nad oknom: veľká strieborná mora, v strede fialový kryštál, po stranách linky.
-                int mx = (x + x1) / 2;
-                g.fill(mx - 70, ay + 12, mx - 24, ay + 13, E_SILVER_DARK);
-                g.fill(mx + 25, ay + 12, mx + 71, ay + 13, E_SILVER_DARK);
-                diamond(g, mx - 72, ay + 12, 2, E_PINK, 0xFFFFC0E6);
-                diamond(g, mx + 72, ay + 12, 2, E_PINK, 0xFFFFC0E6);
-                insect(g, mx, ay + 13, 2, true, 1, E_SILVER_DARK, E_SILVER, 0xFFFFFFFF);
-                diamond(g, mx, ay + 12, 4, E_VIOLET, E_VIOLET_HI);
-                // Hmyz po okrajoch: akumy fialové, amoky ružové; každý máva a pomaly sa vznáša.
-                int[][] spots = {{ax + 14, ay + 46, 1}, {bx - 15, ay + 62, 0}, {ax + 16, ay + 120, 0}, {bx - 14, ay + 140, 1}, {ax + 13, by - 46, 1}, {bx - 16, by - 34, 0},
-                        {x + 60, by - 10, 0}, {x1 - 70, by - 11, 1}, {x + 150, by - 9, 1}, {x1 - 150, by - 10, 0}, {x + 40, ay + 11, 0}, {x1 - 40, ay + 10, 1}};
+                int[][] spots = {{x - 52, top + 40, 18}, {x1 + 54, top + 74, 16}, {x - 50, top + 150, 13}, {x1 + 50, top + 176, 19}, {x + 44, top - 26, 12}, {x1 - 40, top - 28, 14}};
                 for (int i = 0; i < spots.length; i++) {
-                    boolean moth = spots[i][2] == 1;
-                    double flap = 0.5 + 0.5 * Math.sin(now * (moth ? 9 : 6) + i * 1.9);
-                    int px = spots[i][0] + (int) Math.round(Math.sin(now * 0.7 + i * 2.3) * 3), py = spots[i][1] + (int) Math.round(Math.cos(now * 0.9 + i * 1.3) * 3);
-                    int sz = i % 3 == 0 ? 2 : 1;
-                    if (moth) insect(g, px, py, sz, true, flap, 0xFF3A0F9C, 0xFF7A34EE, E_VIOLET_HI);
-                    else insect(g, px, py, sz, false, flap, 0xFF8A0A5A, 0xFFE60F8E, 0xFFFFA0DA);
+                    boolean moth = i % 2 == 0;
+                    double flap = 0.74 + 0.26 * Math.sin(now * (moth ? 8 : 5) + i * 1.9);
+                    int px = spots[i][0] + (int) Math.round(Math.sin(now * 0.7 + i * 2.3) * 4), py = spots[i][1] + (int) Math.round(Math.cos(now * 0.9 + i * 1.3) * 6);
+                    wings(g, eliteTexture("wing_" + i % 4), px, py, spots[i][2], flap);
                 }
             }
             case GRAVE_RED, GRAVE_TEAL -> crypt(g, x, top, x1, y1);
@@ -1122,15 +1091,18 @@ public enum Skin {
                 x0 += 4;
             }
             case ELITE -> {
-                // Lakovaná tabuľka so striebornou hranou; otvorená svieti fialovo a má ružový kryštál.
-                int c = selected ? 0xFF4A1FA8 : hot ? 0xFF2E1A48 : 0xFF1C1228;
-                g.fill(x0, y0, x1, bottom, selected ? E_SILVER : E_SILVER_DARK);
-                g.fill(x0 + 1, y0 + 1, x1 - 1, bottom, c);
-                g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, 0x30FFFFFF);
-                if (selected) diamond(g, x0 + 6, y0 + 8, 2, E_PINK, 0xFFFFC0E6);
-                String es = Ui.fit(font, text, x1 - x0 - 14, Ui.LABEL);
-                g.text(font, Ui.in(Ui.LABEL, es), x0 + (selected ? 12 : 6), y0 + 4, selected ? 0xFFFFFFFF : 0xFFB9A4DC, false);
-                if (selected) g.fill(left, y0 - 2, x1, y0, E_VIOLET_HI);
+                // Zástava zo siene: svetlý kameň okolo skla, hrot dole; otvorená svieti a dotýka sa strany.
+                int up = selected ? y0 - 3 : y0, stone = selected ? 0xFFEFE4E4 : hot ? 0xFFB8A9B4 : 0xFF6B6074;
+                g.fill(x0 + 1, up, x1 - 1, bottom, stone);
+                g.fill(x0, up + 1, x1, bottom, stone);
+                g.fillGradient(x0 + 1, up + 1, x1 - 1, bottom, selected ? 0xFF8A45F5 : hot ? 0xFF43207A : 0xFF2A1A40, selected ? 0xFF3F128C : 0xFF150D21);
+                g.fill(x0 + 2, up + 1, x1 - 2, up + 2, selected ? 0xA0FFFFFF : 0x30FFFFFF);
+                if (selected) {
+                    g.fill(x0 + 1, bottom - 1, x1 - 1, bottom, 0xFFFF5CC0);
+                    diamond(g, (x0 + x1) / 2, up - 1, 2, E_PINK, 0xFFFFC0E6);
+                }
+                String es = Ui.fit(font, text, x1 - x0 - TAB_ICON - 4, Ui.LABEL);
+                g.text(font, Ui.in(Ui.LABEL, es), x0 + TAB_ICON, up + 5, selected ? 0xFFFFFFFF : 0xFFC4B4DE, true);
                 return;
             }
             case GRAVE_RED, GRAVE_TEAL -> {
