@@ -29,7 +29,7 @@ final class LawHud {
         int sel = JudgeClient.now.selected(), wait = JudgeClient.wait(sel), lasts = JudgeClient.lasts(sel);
         Power p = Power.of(sel);
         boolean idle = wait != 0 && lasts == 0;
-        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
         if (JudgeClient.now.oaths() > 0) {
             S.panel(g, x, y - 18, x + w, y - 2, false);
             Ui.text(g, font, tr("hud.oaths", JudgeClient.now.oaths()), x + 6, y - 14, w - 10, S.ink());

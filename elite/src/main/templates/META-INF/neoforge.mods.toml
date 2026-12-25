@@ -97,6 +97,14 @@ Tajná Elita REALMS: zakladateľ, mory a motýle, palica a premena.
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
 
+# Kostra a animácie tvorov Vládcu svorky; knižnica (MIT) je pribalená v JAR.
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    type="required"
+    versionRange="[5.5.3,6)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Hlasovanie v štáte; bez Governance sa nič nedeje.
 [[dependencies.${mod_id}]]
     modId="realms_governance"

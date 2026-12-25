@@ -147,8 +147,16 @@ public final class ReviewCapture {
             inspectScript();
             return;
         }
+        if (scene.equals("sedenie")) {
+            seatScript();
+            return;
+        }
         if (scene.equals("trezor")) {
             vaultScript();
+            return;
+        }
+        if (scene.equals("vzorkovna")) {
+            showroomScript();
             return;
         }
         if (scene.equals("kusy")) {
@@ -910,6 +918,29 @@ public final class ReviewCapture {
         finish();
     }
 
+    /** Bloky cudzích modov v radoch podľa scene.txt (tools/review/vzorkovna_scene.py): príkazy, pohľady a snímky. */
+    private void showroomScript() {
+        client("bez panela", mc -> mc.options.hideGui = true);
+        try {
+            for (String line : Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("scene.txt"))) {
+                String[] t = line.split(" ", 2);
+                switch (t[0]) {
+                    case "CMD" -> command(t[1]);
+                    case "SHOT" -> shot(t[1], t[1], "world", null, null);
+                    case "LOOK" -> {
+                        String[] v = t[1].split(" ");
+                        look(Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2]), Float.parseFloat(v[3]), Float.parseFloat(v[4]));
+                        waitTicks(40);
+                    }
+                    default -> { }
+                }
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        finish();
+    }
+
     /** Rozbité väčšie bloky: z každého smie padnúť jeden kus. Menovka je skutočný počet kusov na zemi. */
     private void dropScript() {
         cbWindow();
@@ -1160,6 +1191,45 @@ public final class ReviewCapture {
             });
             waitTicks(30);
             shot("dvere/" + name + (open ? "_otvorene" : "_zatvorene"), title + (open ? ": dvere otvorené" : ": dvere zatvorené"), "world", "realms_economy:venue_" + name, null);
+        }
+    }
+
+    /** Stoličky a kreslá zblízka v centrálnej banke a v bankách hráča; s nábytkovými modmi v run-review/mods aj bez nich. */
+    private void seatScript() {
+        cbWindow();
+        command("gamemode spectator @a", "time set 6000", "forceload add -64 -64 63 63");
+        waitTicks(40);
+        BlockPos o = new BlockPos(0, -60, 0);
+        server(srv -> sk.realms.economy.world.CentralBankSite.buildNow(srv.overworld(), o));
+        waitTicks(40);
+        var cb = sk.realms.economy.world.CentralBankPlan.get();
+        seats("cb", cb.pos, cb.state, 6);
+        look(-3.4, 12.2, -9.6, 230, 28);
+        shot("sedenie/cb_office", "Pracovňa guvernéra", "world", null, null);
+        server(srv -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack().withSuppressedOutput(), "kill @e[type=!player]"));
+        for (int y = -66; y < 0; y += 10) command("fill -30 " + y + " -32 30 " + (y + 9) + " 32 air");
+        for (String v : List.of("banka1", "banka4")) {
+            var plan = sk.realms.economy.world.VenuePlan.get(v);
+            var site = new sk.realms.economy.world.VenueData.Site[1];
+            server(srv -> site[0] = sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), v, "", "Zlatý dukát", srv.getPlayerList().getPlayers().getFirst().getUUID().toString(), o, Direction.SOUTH));
+            waitTicks(30);
+            seats(v, plan.pos, plan.state, 5);
+            server(srv -> sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), site[0]));
+        }
+        finish();
+    }
+
+    private void seats(String name, BlockPos[] pos, net.minecraft.world.level.block.state.BlockState[] state, int most) {
+        List<Integer> all = new ArrayList<>();
+        for (int i = 0; i < pos.length; i++) {
+            if (state[i].getBlock() instanceof sk.realms.economy.content.VenueBlock b && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath().equals("biz_seat") && b.kind(state[i]) != null) all.add(i);
+        }
+        for (int n = 0; n < Math.min(most, all.size()); n++) {
+            int i = all.get(n * all.size() / Math.min(most, all.size()));
+            Direction d = state[i].getValue(sk.realms.economy.content.VenueBlock.FACING), side = d.getClockWise();
+            double x = pos[i].getX() + .5 + d.getStepX() * 2.4 + side.getStepX() * 1.1, z = pos[i].getZ() + .5 + d.getStepZ() * 2.4 + side.getStepZ() * 1.1;
+            look(x, pos[i].getY() + 2.1, z, (float) Math.toDegrees(Math.atan2(-(pos[i].getX() + .5 - x), pos[i].getZ() + .5 - z)), 32);
+            shot("sedenie/" + name + "_" + n, name + " " + pos[i].toShortString() + " " + state[i], "world", null, null);
         }
     }
 

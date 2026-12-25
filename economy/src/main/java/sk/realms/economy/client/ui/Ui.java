@@ -161,6 +161,11 @@ public final class Ui {
     /** Výška riadku textu. */
     public static final int LINE = 11;
 
+    /** Spodný okraj lístka širokého {@code w} v pravom dolnom rohu obrazovky. Na úzkej obrazovke stojí nad výbavou, životmi a jedlom, nie cez ne. */
+    public static int corner(GuiGraphicsExtractor g, int w) {
+        return g.guiHeight() - (g.guiWidth() - w - 4 < g.guiWidth() / 2 + 95 ? 54 : 4);
+    }
+
     // ---------------------------------------------------------------- text
     /** Skráti text na šírku s „…“ (nič nepreteká). Skrátenie zapíše do logu kvôli kontrole screenshotov. */
     public static String fit(Font font, String s, int maxWidth, FontDescription f) {

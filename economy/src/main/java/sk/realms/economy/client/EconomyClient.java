@@ -10,6 +10,7 @@ public final class EconomyClient {
     }
 
     public static void init(IEventBus modBus) {
+        sk.realms.economy.client.motion.Motions.init();
         modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
                 event -> {
                     event.registerBlockEntityRenderer(EconomyContent.MARKET_STALL_BE.get(), MarketStallRenderer::new);

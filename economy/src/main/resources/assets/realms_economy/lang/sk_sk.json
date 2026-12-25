@@ -4635,5 +4635,9 @@
   "realms_economy.fitting.vault_door.intruder": "Alarm! V tvojom trezore je %s (%s %s %s).",
   "realms_economy.guide.big.vault": "Postav si trezor",
   "realms_economy.guide.big.vault.text": "Trezorové dvere (3 × 3) osaď do steny uzavretej miestnosti. Nastav kód a ľudí, ktorých pustia. Steny potom cudzí nerozbije.",
-  "realms_economy.guide.big.vault.where": "Trezorové dvere vyrobíš zo železných blokov, zlata a redstonu."
+  "realms_economy.guide.big.vault.where": "Trezorové dvere vyrobíš zo železných blokov, zlata a redstonu.",
+  "realms_economy.wheel.ready": "pripravené",
+  "realms_economy.wheel.wait": "ešte %s",
+  "realms_economy.wheel.lasts": "trvá ešte %s",
+  "realms_economy.wheel.keys": "Pusti kláves alebo stlač 1 až %s, 0 je stred. Ide aj koliesko myši."
 }

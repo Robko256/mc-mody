@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -128,6 +128,10 @@ public final class ReviewCapture {
             if (scene.equals("sudca")) JudgeScene.script(this);
             if (scene.equals("architekt")) ArchitectScene.script(this);
             if (scene.equals("svorka")) BeastScene.script(this);
+            if (scene.startsWith("pohyb")) MotionScene.script(this, scene);
+            if (scene.equals("kolesa")) MotionScene.wheels(this);
+            if (scene.equals("okna_clenov")) MotionScene.windows(this);
+            if (scene.equals("tvory")) MotionScene.beasts(this);
             finish();
             return true;
         });
@@ -652,6 +656,29 @@ public final class ReviewCapture {
         });
     }
 
+    /** Snímka za každý tik hry; svet beží spomalene, aby ju stihol nakresliť. Video z nich zloží tools/review/video.sh. */
+    void film(String name, int frames) {
+        int[] n = {0};
+        long[] last = {-1};
+        steps.add(mc -> {
+            if (mc.level.getGameTime() == last[0]) return n[0] >= frames;
+            last[0] = mc.level.getGameTime();
+            Path file = out.resolve("video").resolve(name).resolve(String.format(Locale.ROOT, "%04d.png", n[0]++));
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(file.getParent());
+                    img.writeToFile(file);
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+            return n[0] >= frames;
+        });
+    }
+
     void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {
             String file = name.replace('/', '_') + ".png";
@@ -696,8 +723,12 @@ public final class ReviewCapture {
         }
     }
 
+    /** Čo sa má diať každý tik popri scenári, napríklad chôdza na mieste. */
+    Consumer<Minecraft> always = mc -> { };
+
     private void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) always.accept(mc);
         if (!started) {
             if (mc.getOverlay() != null || mc.screen == null) return;
             started = true;

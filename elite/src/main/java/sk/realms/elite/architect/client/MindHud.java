@@ -31,7 +31,7 @@ final class MindHud {
         int sel = ArchitectClient.now.selected(), wait = ArchitectClient.wait(sel), lasts = ArchitectClient.lasts(sel);
         Power p = Power.of(sel);
         boolean idle = wait > 0 && lasts == 0;
-        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
         if (p == Power.ORDER) {
             Command c = Command.of(ArchitectClient.now.command());
             S.panel(g, x, y - 20, x + w, y - 2, false);

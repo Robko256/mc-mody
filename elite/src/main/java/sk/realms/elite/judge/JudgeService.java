@@ -154,6 +154,7 @@ public final class JudgeService {
 
     /** Štát, v ktorom má človek úrad; prázdne = žiadny. */
     static String office(MinecraftServer server, Party p) {
+        if (p.id.isEmpty()) return "";
         Folk.Person f = Folk.find(server, UUID.fromString(p.id));
         if (f != null) for (Folk.Role r : f.roles()) if (r.key().startsWith("realms_governance.") && !r.place().isEmpty()) return r.place();
         return "";

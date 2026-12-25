@@ -1,5 +1,23 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Okná a lístky mocí na úzkych obrazovkách (modernizácia, 3. časť)
+- **Stav**: `FramedScreen.fit` (okno sa neoreže pri 16 : 10), `Ui.corner` (lístok moci neprekrýva výbavu), oprava pádu Sudcovho okna, keď pri ňom nikto nestojí, kratšie anglické texty.
+- **Testy**: 6 GameTestov `judge_*`, 30 snímok okien šiestich členov po slovensky a po anglicky pri 1152 × 720 s automatickou mierkou.
+- **Neoverené**: zakladateľov lístok (`PlumeHud`) má rovnaké prekrývanie, nezmenený, robí sa vo vlákne zakladateľa; skutočný MacBook.
+- **Ďalší krok**: sídla ostatných členov podľa `docs/elite/04` až po dokončení zakladateľa; spoločná stavebná sada.
+
+## 2026-12-25 – Nábytkové mody a kreslá v Centrálnej banke (modernizácia, 2. časť)
+- **Stav**: stoličky a kreslá v budovách sa vymenia za kusy z Macaw's a Paladin's Furniture, keď sú nainštalované (`world/GuestFurniture`, `docs/economy/55`); v Centrálnej banke pribudlo sedenie pre zákazníkov. Architekt mysle má pri premene tyrkysové častice.
+- **Testy**: JUnit a 78 GameTestov Economy (`central_walk` našiel kreslá v ceste ku schodom veže, presunuté do výklenku), snímky `REVIEW_SCENE=sedenie` s modmi aj bez nich.
+- **Neoverené**: hranie rukou, odobratie modu zo sveta, výkon na cieľovom stroji.
+- **Ďalší krok**: okná členov Elity pri rôznych mierkach, zariadenie sídiel členov.
+
+## 2026-12-25 – Elite: pohyb, premeny, koleso a tvory (modernizácia, 1. časť)
+- **Stav**: Player Animation Library a GeckoLib, 19 giest, premena šiestich členov (`Metamorph`), jedno koleso mocí (`Wheel`), štyri tvory Vládcu svorky s kĺbmi, vlastné zvuky premien, katalóg knižníc (`docs/dev/kniznice.md`). Zakladateľ bez zmeny. Zápis `docs/elite/09`.
+- **Testy**: JUnit Economy a Elite (nové `MotionTest`, `MovesTest`), všetkých 165 GameTestov Elite, snímky a videá `REVIEW_SCENE=pohyb`, `kolesa`, `tvory`.
+- **Neoverené**: zvuky nikto nepočul, dvaja skutoční hráči, výkon na cieľovom stroji, vyzeranie členov, ktorí nie sú zakladateľ (server ich podobu ešte neposiela).
+- **Ďalší krok**: vybavenie budov podľa nábytkových modov pre 26.1.2 (vzorkovňa `REVIEW_SCENE=vzorkovna`), prvá banka; potom sídla členov.
+
 ## 2026-12-25 – Veriaci po meste
 - **Stav**: `world/TownLife` + `content/Townsman` (hľadanie cesty, bez dedinčanského rozumu), odznak mory, miesta mesta cez `CityApi.places` (`Seat` má `center`).
 - **Testy**: build, 158 Religion GameTestov 8× po sebe, snímky `mesto/veriaci`, `mesto/odznak`. Testy kultu medzi sebou čistia telá aj zážitky ľudí.

@@ -78,6 +78,7 @@ public final class BeastService {
         if (r != Refusal.NONE) return r;
         dirty(server);
         Pack.adopted(server, sp);
+        EliteNetwork.shift(sp);
         show(sp);
         hud(sp);
         sp.sendSystemMessage(Component.translatable("realms_elite.beast.appointed"));

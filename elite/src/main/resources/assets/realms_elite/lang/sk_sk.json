@@ -1821,5 +1821,11 @@
   "realms_elite.guide.egg.where": "Ďalšie vajcia prídu samy z citov, ktoré sentimonštrá berú ľuďom.",
   "realms_elite.guide.larva": "Pošli moru za niekým",
   "realms_elite.guide.larva.text": "V nočnej polovici viraria vypusti moru z palice, ďalej sa množia samy. Človeku vezmi osobnú vec klikom v zakrádaní a daj ju húsenici. Jej mora ho nájde kdekoľvek na svete.",
-  "realms_elite.guide.larva.where": "Dvanásť kukiel na strope je pripravených na Noc môr."
+  "realms_elite.guide.larva.where": "Dvanásť kukiel na strope je pripravených na Noc môr.",
+  "realms_elite.sound.premena.necro": "Nekromant povstáva z prachu",
+  "realms_elite.sound.premena.dimen": "Priestor sa rozreže",
+  "realms_elite.sound.premena.prizrak": "Sklo sa skladá do tváre",
+  "realms_elite.sound.premena.architekt": "Myšlienky znejú",
+  "realms_elite.sound.premena.sudca": "Kladivo a zvon",
+  "realms_elite.sound.premena.svorka": "Alfa reve"
 }

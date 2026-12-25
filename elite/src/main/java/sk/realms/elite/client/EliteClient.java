@@ -43,6 +43,9 @@ public final class EliteClient {
     public static void init(IEventBus modBus) {
         EliteNetwork.onSwarm = Swarm::play;
         EliteNetwork.onLook = Looks::set;
+        EliteNetwork.onShift = Metamorph::ready;
+        sk.realms.economy.client.motion.Motions.stance(Poise::of);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, Metamorph::tick);
         EliteNetwork.onPage = MidnightPage::set;
         sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MENU.get(), EliteScreen::new));

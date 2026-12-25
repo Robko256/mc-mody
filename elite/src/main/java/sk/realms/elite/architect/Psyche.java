@@ -29,6 +29,8 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Mind;
 import sk.realms.economy.mind.Minds;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.elite.architect.Architect.Command;
 import sk.realms.elite.architect.Architect.Power;
 import sk.realms.elite.architect.Architect.Refusal;
@@ -159,6 +161,14 @@ public final class Psyche {
             case DREAM -> dream(sp, at);
         };
         if (r != Refusal.NONE) return ArchitectService.refuse(sp, r);
+        Motion.play(sp, switch (p) {
+            case HEAD -> Gesture.SPANKY;
+            case ORDER -> Gesture.POVEL;
+            case STRIKE -> Gesture.ODTLAC;
+            case SLEEP -> Gesture.USPI;
+            case SHIELD -> Gesture.ZASTAV;
+            case DREAM -> Gesture.TKAJ;
+        });
         a.used |= 1 << p.ordinal();
         signs(server);
         if (!sp.getAbilities().instabuild) READY.put(p, now + p.wait * 20);
