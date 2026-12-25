@@ -4588,7 +4588,7 @@
   "realms_economy.exchange.manage.settings_draft": "Klienti: %s · po uložení asi %s",
   "realms_economy.exchange.manage.people": "Ľudí za týždeň s týmto poplatkom",
   "realms_economy.exchange.manage.people_draft": "Ľudí za týždeň, ak to uložíš",
-  "realms_economy.exchange.manage.people_value": "asi %s domácností",
+  "realms_economy.exchange.manage.people_value": "asi %s ľudí",
   "realms_economy.exchange.manage.keep": "Ako ich udržať a získať ďalších",
   "realms_economy.exchange.manage.tip": "%s: %s",
   "realms_economy.exchange.manage.fee": "Poplatok",

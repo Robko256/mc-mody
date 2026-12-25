@@ -4588,7 +4588,7 @@
   "realms_economy.exchange.manage.settings_draft": "Clients: %s · about %s if saved",
   "realms_economy.exchange.manage.people": "People per week at this fee",
   "realms_economy.exchange.manage.people_draft": "People per week if you save this",
-  "realms_economy.exchange.manage.people_value": "about %s households",
+  "realms_economy.exchange.manage.people_value": "about %s people",
   "realms_economy.exchange.manage.keep": "How to keep them and win more",
   "realms_economy.exchange.manage.tip": "%s: %s",
   "realms_economy.exchange.manage.fee": "Fee",
