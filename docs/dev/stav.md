@@ -12,6 +12,13 @@
 - **Neoverené**: hranie rukou, Mac, anglické obrazovky.
 - **Ďalší krok**: pripomienky Šimona; pečať (`SealScreen`) robí vlákno stavieb.
 
+## 2026-12-25 – Elite: schopnosti zakladateľa (Autorita, Esencia)
+- **Stav**: ponuka moci, 12 totožností, rozkazy, prevzatie tela, stvorené bytosti, ultrakuma a amok, presun, projekcia. Zápis `docs/elite/07-autorita-a-esencia.md`.
+- **Testy**: JUnit `ReignTest`, 8 GameTestov `reign_*` (132 v module), snímky `REVIEW_SCENE=autorita|moci tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon so 40 služobníkmi, Mac, rovnováha čísel.
+- **Dom**: prerobený v duchu sídla Gabriela Agresta (`tools/art/elite/astral/home.py`), GameTest `elite_manor`, snímky `REVIEW_SCENE=dom`.
+- **Ďalší krok**: zvyšné totožnosti a Supreme podľa slova zakladateľa.
+
 ## 2026-12-25 – Elite: Sudca, 1. časť (prísahy a zákon)
 - **Stav**: šesť mocí na klávese R s kolesom, päť druhov prísah s kauciou a trestom, Súdna sieň (`Skin.OATH`), Moje prísahy pre obyčajného účastníka, kruhy zákona, reťaz so zvitkom, znak a ochrana vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/judge-1.md`.
 - **Testy**: JUnit `JudgeTest`, GameTesty `judge_*`, snímky `REVIEW_SCENE=sudca`. Testy `civ_ring_money` a `mind_folk` už nezávisia od náhody ani od iných testov.
@@ -29,6 +36,13 @@
 - **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.
 - **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
 - **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
+
+## 2026-12-25 – Religion: Kult ožije, 2. časť
+- **Stav**: pápež zrodený z podstaty boha, prácu robia ľudia pod ním; trón, oslovenie, zvuky, znak na dome, nočný sprievod, týždenný peňažný dar, listy po more, pozdrav, stena vyvolených, tajný východ. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_life`, `cult_mark`, `cult_small`), snímky `tools/review/capture.sh religion sk_sk`.
+- **Predpoklady**: štyri dary zaplatia jednu dotáciu na udržanie, sviečky horia 28 dní.
+- **Neoverené**: hranie rukou, zvuky sluchom, viac hráčov, Mac, krypta v kopcoch.
+- **Ďalší krok**: pripomienky zakladateľa, potom kulty ostatných členov alebo vyššie úrovne.
 
 ## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
 - **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.

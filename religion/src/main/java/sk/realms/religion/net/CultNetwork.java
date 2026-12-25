@@ -43,6 +43,15 @@ public final class CultNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Klik na tróne: tajný východ. Či na ňom boh naozaj sedí, overí server. */
+    public record Leave() implements CustomPacketPayload {
+        public static final Type<Leave> TYPE = new Type<>(id("leave"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Leave> CODEC = StreamCodec.unit(new Leave());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void send(ServerPlayer sp, CustomPacketPayload payload) {
         if (sp.connection != null && sp.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(sp, payload);
     }
@@ -51,6 +60,9 @@ public final class CultNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (p, c) -> {
             if (c.player().containerMenu instanceof CultMenu menu && menu.containerId == p.containerId()) menu.setView(GSON.fromJson(p.json(), CultMenu.View.class));
+        });
+        registrar.playToServer(Leave.TYPE, Leave.CODEC, (p, c) -> {
+            if (c.player() instanceof ServerPlayer sp) CultService.leave(sp);
         });
         registrar.playToServer(Request.TYPE, Request.CODEC, (p, c) -> {
             Action[] all = Action.values();

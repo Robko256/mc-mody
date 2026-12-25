@@ -21,11 +21,14 @@ public final class Cult {
     /** Koľko dní sa použitý človek nedá znova pripraviť. */
     public static final int REST = 28;
     public static final int REPORTS = 12;
-    private static final int[] PEOPLE = {0, 1, 7}, SUBJECTS = {0, 1, 2}, TASKS = {0, 1, 2};
+    private static final int[] PEOPLE = {0, 2, 7}, SUBJECTS = {0, 1, 2}, TASKS = {0, 1, 2};
     /** Dotácia na postup a na udržanie; v cenách pri základnej mzde 240 €. */
     private static final long[] GRANT = {0, 500, 5_000}, UPKEEP = {0, 500, 1_000};
     private static final int[] SHARE = {0, 0, 5};
     public static final long ORDER = 500;
+
+    /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
+    public static final String POPE_ID = UUID.nameUUIDFromBytes("realms_religion:pope:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), POPE_NAME = "#realms_religion.pope.0";
 
     public enum Rank { POPE, PRIEST, FANATIC, BELIEVER }
 
@@ -45,7 +48,7 @@ public final class Cult {
         public static Task of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
 
-    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER }
+    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER }
 
     public static class Human {
         public String id = "", name = "";
@@ -87,6 +90,8 @@ public final class Cult {
         public String target = "", name = "";
         /** Dni, ktoré ešte zostávajú. */
         public double left;
+        /** Koho pápež poslal; prázdne = práca stojí, lebo ju nemá kto robiť. */
+        public String doer = "", doerName = "";
     }
 
     /** Riadok správy pápeža: kľúč prekladu a jeho slová. */
@@ -99,19 +104,43 @@ public final class Cult {
     /** Miesto krypty. {@code turn} = štvrťotáčky, {@code built} = hotová úroveň. */
     public static final class Site {
         public String world = "";
-        public int x, y, z, turn, built;
+        public int x, y, z, turn, built, plan;
+    }
+
+    /** Vek znaku na dome a koľko ich môže byť naraz. */
+    public static final int MARK_DAYS = 3, MARKS = 3;
+
+    /** Znak mory nakreslený pred dverami človeka, ktorého si pápež vyhliadol. */
+    public static final class Mark {
+        public String world = "", person = "";
+        public int x, y, z;
+        public long day;
+    }
+
+    /** Koľko dní horí sviečka vyvoleného na stene siene a koľko ich tam je miesta. */
+    public static final int BURN = 28, CANDLES = 6;
+
+    /** Sviečka človeka, ktorého si boh vzal. Nehorí navždy. */
+    public static final class Candle extends Human {
+        public Emotion emotion = Emotion.ANGER;
+        public long since;
     }
 
     public String god = "";
     public int level;
     public int influence = FULL;
-    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported;
+    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100;
+    /** Pápež sa zrodí, keď jeho boh prvýkrát vojde do krypty. {@code heard} = koľko splnených príkazov už bohu povedal. */
+    public boolean born;
+    public int heard;
     public Freedom freedom = Freedom.ASKS;
     public List<Member> members = new ArrayList<>();
     public List<Subject> subjects = new ArrayList<>();
     public List<Chosen> chosen = new ArrayList<>();
     public List<Order> orders = new ArrayList<>();
     public List<Report> reports = new ArrayList<>();
+    public List<Mark> marks = new ArrayList<>();
+    public List<Candle> candles = new ArrayList<>();
     public Map<String, Long> used = new LinkedHashMap<>();
     public @Nullable Site site;
     public int nextOrder = 1;
@@ -130,12 +159,15 @@ public final class Cult {
         if (chosen == null) chosen = new ArrayList<>();
         if (orders == null) orders = new ArrayList<>();
         if (reports == null) reports = new ArrayList<>();
+        if (marks == null) marks = new ArrayList<>();
+        if (candles == null) candles = new ArrayList<>();
         if (used == null) used = new LinkedHashMap<>();
         if (freedom == null) freedom = Freedom.ASKS;
         members.removeIf(m -> m.rank == null);
         subjects.removeIf(s -> s.emotion == null);
         chosen.removeIf(s -> s.emotion == null);
         orders.removeIf(o -> o.task == null);
+        candles.removeIf(x -> x.emotion == null);
         return this;
     }
 
@@ -165,19 +197,17 @@ public final class Cult {
 
     public boolean rested(String id, long day) { return day - used.getOrDefault(id, -1000L) >= REST; }
 
-    /** Založí kult: boh si vybral pápeža. */
-    public Refusal found(String god, String id, String name, long day) {
+    /** Založí kult: z podstaty boha vznikne pápež. */
+    public Refusal found(String god, long day) {
         if (pope() != null) return Refusal.HAS_POPE;
-        if (has(id) && member(id) == null) return Refusal.TAKEN;
         this.god = god;
-        members.removeIf(m -> m.id.equals(id));
-        members.addFirst(member(id, name, Rank.POPE, day));
+        members.addFirst(member(POPE_ID, POPE_NAME, Rank.POPE, day));
         if (level == 0) {
             level = 1;
-            founded = granted = faded = reported = day;
+            founded = granted = faded = reported = gifted = day;
             this.day = day;
         }
-        report(day, "founded", name);
+        report(day, "founded", POPE_NAME);
         return Refusal.NONE;
     }
 
@@ -192,7 +222,8 @@ public final class Cult {
 
     /** Koho kult ešte potrebuje na svojej úrovni, najvyššia hodnosť prvá; {@code null} = nikoho. */
     public @Nullable Rank vacancy() {
-        if (level < 2 || pope() == null || members.size() >= people(level)) return null;
+        if (level < 1 || pope() == null || members.size() >= people(level)) return null;
+        if (level < 2) return Rank.BELIEVER;
         if (count(Rank.PRIEST) < 1) return Rank.PRIEST;
         return count(Rank.FANATIC) < 2 ? Rank.FANATIC : Rank.BELIEVER;
     }
@@ -229,25 +260,42 @@ public final class Cult {
         if (m == null) return Refusal.NOBODY;
         if (m.rank == Rank.POPE) return Refusal.MAX;
         members.remove(m);
+        assign();
         return Refusal.NONE;
     }
 
-    /** Človek zomrel alebo odišiel navždy. Vráti nástupcu, ak odišiel pápež a kult má koho dosadiť. */
-    public @Nullable Member lost(String id, long day) {
+    /** Je teraz vonku na príkaz pápeža? */
+    public boolean busy(String id) { return orders.stream().anyMatch(o -> o.doer.equals(id)); }
+
+    /** Koho pápež pošle: najprv fanatikov a veriacich, kňaza až posledného, lebo pripravuje ľudí. */
+    public @Nullable Member hand() {
+        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparing((Member m) -> m.rank == Rank.PRIEST).thenComparing(m -> m.rank)).orElse(null);
+    }
+
+    /** Príkazy, ktorým chýba človek, dostane ďalší voľný; ak nikto nie je, práca počká. */
+    private void assign() {
+        for (Order o : orders) {
+            Member m = member(o.doer);
+            if (m != null && !m.silent && m.rank != Rank.POPE) continue;
+            o.doer = o.doerName = "";
+            Member next = hand();
+            if (next == null) continue;
+            o.doer = next.id;
+            o.doerName = next.name;
+        }
+    }
+
+    /** Človek zomrel alebo odišiel navždy. Pápeža sa to netýka. */
+    public void lost(String id, long day) {
         subjects.removeIf(s -> s.id.equals(id));
         chosen.removeIf(s -> s.id.equals(id));
         orders.removeIf(o -> o.target.equals(id));
         used.remove(id);
         Member m = member(id);
-        if (m == null) return null;
+        if (m == null || m.rank == Rank.POPE) return;
         members.remove(m);
-        report(day, m.rank == Rank.POPE ? "pope_lost" : "lost", m.name);
-        if (m.rank != Rank.POPE || members.isEmpty()) return null;
-        Member heir = members.getFirst();
-        heir.rank = Rank.POPE;
-        heir.silent = false;
-        report(day, "heir", heir.name);
-        return heir;
+        assign();
+        report(day, "lost", m.name);
     }
 
     // ------------------------------------------------------------------ peniaze a úrovne
@@ -274,6 +322,18 @@ public final class Cult {
         members.forEach(m -> m.silent = false);
         if (up) level = Math.min(LEVELS, level + 1);
         report(day, up ? "level" : "granted", up ? Integer.toString(level) : Long.toString(amount));
+    }
+
+    /** Leží na oltári dar? Raz za týždeň ho prinesú ľudia pod pápežom; nevyzdvihnutý čaká a druhý k nemu nepribudne. */
+    public boolean gift(long day) { return born && day - gifted >= WEEK && members.stream().anyMatch(m -> m.rank != Rank.POPE && !m.silent); }
+
+    /**
+     * Výška daru: štyri týždenné dary zdravého kultu zaplatia práve jednu dotáciu na udržanie. Slabší vplyv a stíchnutí ľudia
+     * ho zmenšia, postup na vyššiu úroveň ide vždy z vrecka boha.
+     */
+    public long giftSum(java.util.function.LongUnaryOperator scale) {
+        long all = members.stream().filter(m -> m.rank != Rank.POPE).count(), loud = members.stream().filter(m -> m.rank != Rank.POPE && !m.silent).count();
+        return all == 0 ? 0 : Math.round(upkeep(scale) * WEEK / (double) GRACE * influence / FULL * loud / all);
     }
 
     /** Za koľko dní začne kult bez dotácie tíchnuť; záporné = už tíchne. */
@@ -323,6 +383,14 @@ public final class Cult {
         c.since = day;
         chosen.add(c);
         taken++;
+        Candle light = new Candle();
+        light.id = s.id;
+        light.name = s.name;
+        light.emotion = s.emotion;
+        light.since = day;
+        candles.removeIf(x -> x.id.equals(s.id));
+        candles.addFirst(light);
+        while (candles.size() > CANDLES) candles.removeLast();
         return Refusal.NONE;
     }
 
@@ -363,7 +431,8 @@ public final class Cult {
         if (pope() == null) return Refusal.NO_POPE;
         if (orders.size() >= hands()) return Refusal.FULL;
         if (orders.stream().anyMatch(o -> o.target.equals(target))) return Refusal.ALREADY;
-        return has(target) ? Refusal.TAKEN : Refusal.NONE;
+        if (has(target)) return Refusal.TAKEN;
+        return hand() == null ? Refusal.HANDS : Refusal.NONE;
     }
 
     public Order order(Task t, String target, String name, long amount) {
@@ -374,6 +443,7 @@ public final class Cult {
         o.name = name;
         o.left = length(t);
         orders.add(o);
+        assign();
         given += amount;
         return o;
     }
@@ -403,8 +473,9 @@ public final class Cult {
                 }
             }
         }
+        assign();
         for (Order o : List.copyOf(orders)) {
-            if (pope() == null || --o.left > 0) continue;
+            if (o.doer.isEmpty() || --o.left > 0) continue;
             orders.remove(o);
             done++;
             d.finished.add(o);
@@ -424,6 +495,7 @@ public final class Cult {
             reported = day;
             d.week = true;
         }
+        candles.removeIf(x -> day - x.since >= BURN);
         used.values().removeIf(t -> day - t >= REST);
         return d;
     }

@@ -2,6 +2,7 @@ package sk.realms.religion.content;
 
 import java.util.Set;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -31,6 +32,7 @@ public final class CultContent {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsReligion.MODID);
     private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(RealmsReligion.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RealmsReligion.MODID);
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, RealmsReligion.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsReligion.MODID);
 
     /** Oltár je širší než blok: presahuje na obe strany. */
@@ -40,12 +42,26 @@ public final class CultContent {
     public static final DeferredBlock<Block> MARK = furniture("mark", Shapes.box(0, 0, 0, 1, .06, 1), 7, p -> p.noCollision().instabreak());
     /** Presvetlená mora za oltárom; široká je osem blokov, telo má len v strede. */
     public static final DeferredBlock<Block> WINDOW = furniture("window", Shapes.box(.25, 0, 0, .75, 1, .4), 15, p -> p.noCollision().sound(SoundType.GLASS).strength(2));
+    /** Trón boha v sieni; sadne si naň len zakladateľ Elity. */
+    public static final DeferredBlock<Block> THRONE = BLOCKS.registerBlock("throne", p -> new CryptFurniture.Throne(p, Shapes.or(Shapes.box(-.4, 0, .1, 1.4, .5, .95), Shapes.box(-.4, .5, .75, 1.4, 2, .95))),
+            p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 9).sound(SoundType.POLISHED_DEEPSLATE).strength(4, 30).pushReaction(PushReaction.BLOCK));
+    /** Truhlička s peniazmi, ktorú raz za týždeň prinesú veriaci. */
+    public static final DeferredBlock<Block> GIFT = BLOCKS.registerBlock("gift", p -> new CryptFurniture.Gift(p, Shapes.box(.05, 0, .15, .95, .75, .85)),
+            p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 8).sound(SoundType.WOOD).strength(-1, 3600000).pushReaction(PushReaction.BLOCK));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CryptFurniture.Body>> FURNITURE =
-            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, Set.of(ALTAR.get(), PEW.get(), CANDELABRUM.get(), MARK.get(), WINDOW.get())));
+            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, Set.of(ALTAR.get(), PEW.get(), CANDELABRUM.get(), MARK.get(), WINDOW.get(), THRONE.get(), GIFT.get())));
     public static final DeferredItem<CryptSealItem> SEAL = ITEMS.registerItem("crypt_seal", CryptSealItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());
+    /** Mora s listom od pápeža. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Courier>> COURIER = ENTITIES.registerEntityType("courier", Courier::new, MobCategory.MISC,
+            b -> b.sized(.8F, .8F).clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune());
     public static final DeferredHolder<MenuType<?>, MenuType<CultMenu>> MENU = MENUS.register("cult", () -> new MenuType<>((id, inv) -> new CultMenu(id), FeatureFlags.VANILLA_SET));
+
+    /** Vlastné zvuky krypty (tools/art/religion/sounds.py). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHANT = sound("chant"), WHISPER = sound("whisper"), BELL = sound("bell"), WINGS = sound("wings");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) { return SOUNDS.register(name, SoundEvent::createVariableRangeEvent); }
 
     private CultContent() {
     }
@@ -61,6 +77,7 @@ public final class CultContent {
         ENTITIES.register(modBus);
         MENUS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        SOUNDS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CULTIST.get(), Mob.createMobAttributes().build()));
     }
 }

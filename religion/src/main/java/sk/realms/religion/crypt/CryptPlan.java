@@ -29,6 +29,20 @@ public final class CryptPlan {
     /** Podlaha krypty pod zemou a kde začína a končí miestnosť. */
     public static final int FLOOR = -11, START = 14, SMALL_END = 24, END = 36, HALL = 7, CELL = 11;
 
+    /** Verzia stavby: staršej krypte sa doplní, čo v nej pribudlo. */
+    public static final int VERSION = 2;
+    /** Trón boha za oltárom, pod presvetlenou morou. */
+    public static final BlockPos THRONE = new BlockPos(0, FLOOR + 4, 34);
+
+    /** Kam z trónu vedie tajný východ: do chatrče, chrbtom ku schodom. */
+    public static final double EXIT_Z = 2.5;
+
+    /** Kde ľudia nechávajú dar: na 1. úrovni vedľa debien, v sieni pred oltárom. */
+    public static BlockPos gift(int level) { return level < 2 ? new BlockPos(2, FLOOR + 1, 20) : new BlockPos(2, FLOOR + 2, 30); }
+
+    /** Výklenok i-tej sviečky vyvoleného na stene oproti oltáru; menovka je o blok nižšie a pred stenou. */
+    public static BlockPos niche(int i) { return new BlockPos((i % 2 == 0 ? 1 : -1) * (3 + i / 2), FLOOR + 3, START); }
+
     /** Miesto človeka v krypte: nohy a kam hľadí (1 = k oltáru, −1 = k dverám). */
     public record Stand(double x, double y, double z, int look) {
     }
@@ -57,14 +71,32 @@ public final class CryptPlan {
 
     public static Stand pope(int level) { return level < 2 ? new Stand(0.5, FLOOR + 1, 19.3, -1) : new Stand(0.5, FLOOR + 2, 30.2, -1); }
 
+    /** Kam pápež ustúpi, keď jeho boh sedí na tróne. */
+    public static Stand aside() { return new Stand(3.6, FLOOR + 2, 31.2, 1); }
+
+    /** Prvý veriaci v pivnici. */
+    public static Stand first() { return new Stand(2.5, FLOOR + 1, 17.6, 1); }
+
     /** Kňaz pri oltári, dvaja fanatici pri dverách, veriaci medzi lavicami. */
     public static List<Stand> members() {
-        return List.of(new Stand(-2.6, FLOOR + 2, 30.8, -1), new Stand(-2.6, FLOOR + 1, 16.2, -1), new Stand(3.6, FLOOR + 1, 16.2, -1),
+        return List.of(new Stand(-2.6, FLOOR + 2, 30.8, -1), new Stand(-2.6, FLOOR + 1, 17.8, -1), new Stand(3.6, FLOOR + 1, 17.8, -1),
                 new Stand(-3.5, FLOOR + 1, 24.5, 1), new Stand(4.5, FLOOR + 1, 24.5, 1), new Stand(4.5, FLOOR + 1, 20.5, 1));
     }
 
     public static Stand subject(int level, int i) {
         return level < 2 ? new Stand(-2.5, FLOOR + 1, 18.5, 1) : i == 0 ? new Stand(-8.5, FLOOR + 1, 22.5, 0) : new Stand(9.5, FLOOR + 1, 22.5, 0);
+    }
+
+    /** Odkiaľ sprievod vychádza (pred chatrčou) a body jeho cesty na miesto v krypte; {@code y} mimo krypty určí povrch zeme. */
+    public static final double MARCH = -12;
+
+    public static List<double[]> path(Stand to) { return List.of(new double[]{.5, MARCH}, new double[]{.5, Math.min(to.z, 28.5)}, new double[]{to.x, to.z}); }
+
+    /** Výška nôh na ceste od dverí chatrče k oltáru. */
+    public static double step(double z) {
+        if (z < 3) return 1;
+        if (z < START) return 4 - z;
+        return FLOOR + 1 + Math.clamp(z - 29, 0, 1);
     }
 
     /** Je bod (miestne súradnice) v podzemnej miestnosti? */
@@ -275,6 +307,14 @@ public final class CryptPlan {
             for (int x = -2; x <= 2; x++) set(x, -4, z, pillar(Blocks.POLISHED_BASALT, Direction.Axis.X));
         }
         moth();
+        // Stena vyvolených: šesť výklenkov po stranách vchodu, sviečky do nich dáva Wall.
+        for (int i = 0; i < 6; i++) {
+            BlockPos n = niche(i);
+            set(n.getX(), n.getY(), START - 1, Blocks.CHISELED_POLISHED_BLACKSTONE);
+            set(n.getX(), n.getY() - 1, START, Blocks.POLISHED_BLACKSTONE);
+            set(n.getX(), n.getY() + 1, START, stair(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, Direction.NORTH, true));
+            set(n.getX(), n.getY(), START, Blocks.AIR);
+        }
         // Koberec k oltáru a dve stupne pod ním.
         for (int z = START + 1; z <= 28; z++) for (int x = -1; x <= 1; x++) set(x, FLOOR + 1, z, x == 0 ? Blocks.PURPLE_CARPET : Blocks.BLACK_CARPET);
         for (int x = -4; x <= 4; x++) for (int z = 29; z < END; z++) {
@@ -282,6 +322,13 @@ public final class CryptPlan {
                     : Math.abs(x) == 4 ? stair(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, x > 0 ? Direction.WEST : Direction.EAST, false) : (Math.abs(x) == 3 || z == 30 ? Blocks.POLISHED_BLACKSTONE : Blocks.PURPUR_BLOCK).defaultBlockState());
         }
         int y = FLOOR + 2;
+        // Trón na dvoch stupňoch, aby bol boh nad oltárom aj nad pápežom.
+        for (int x = -1; x <= 1; x++) {
+            set(x, y, 34, Blocks.POLISHED_BLACKSTONE_BRICKS);
+            set(x, y + 1, 34, x == 0 ? Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState() : stair(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, x > 0 ? Direction.WEST : Direction.EAST, false));
+            set(x, y, 33, stair(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, Direction.SOUTH, false));
+        }
+        set(THRONE.getX(), THRONE.getY(), THRONE.getZ(), furniture(CultContent.THRONE.get(), Direction.NORTH));
         set(0, y, 31, furniture(CultContent.ALTAR.get(), Direction.NORTH));
         for (int s = -1; s <= 1; s += 2) {
             set(3 * s, y, 33, furniture(CultContent.CANDELABRUM.get(), Direction.NORTH));

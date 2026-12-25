@@ -7,6 +7,7 @@ import sk.realms.economy.guide.Guide;
 import sk.realms.economy.world.HubService;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.menu.EliteMenu;
+import sk.realms.elite.reign.ReignMenu;
 
 /** Kapitola sprievodcu a položka hlavného menu. Vidí ich len zakladateľ, pre ostatných Elita neexistuje. */
 public final class EliteGuide {
@@ -20,6 +21,8 @@ public final class EliteGuide {
         };
     }
 
+    private static Predicate<ServerPlayer> reign(Predicate<sk.realms.elite.core.Reign> test) { return p -> EliteService.founder(p) && test.test(sk.realms.elite.reign.ReignService.reign(p.level().getServer())); }
+
     public static void register() {
         Guide.add(new Guide.Chapter("realms_elite.guide", List.of(
                 Guide.step("insect", mine(m -> m.changed > 0)),
@@ -28,6 +31,13 @@ public final class EliteGuide {
                 Guide.tip("look"),
                 Guide.step("astral", mine(m -> m.astral)).opens(EliteMenu::open),
                 Guide.step("meet", mine(m -> m.met)),
+                Guide.step("offer", reign(r -> r.offered)).opens(ReignMenu::open),
+                Guide.step("order", reign(r -> r.ordered)).opens(ReignMenu::open),
+                Guide.step("drive", reign(r -> r.driven)).opens(ReignMenu::open),
+                Guide.step("create", reign(r -> r.created)).opens(ReignMenu::open),
+                Guide.step("step", reign(r -> r.stepped)),
+                Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),
+                Guide.tip("anchor"),
                 Guide.step("brood", mine(m -> m.raised)),
                 Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
                 Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
@@ -36,6 +46,8 @@ public final class EliteGuide {
                 Guide.tip("secret"))).after(EliteService::founder));
         Guide.secret("realms_elite.guide");
         HubService.secret("realms_elite.hub");
+        HubService.secret("realms_elite.hub.reign");
+        HubService.add(new HubService.Entry("realms_elite.hub.reign", EliteService::acting, ReignMenu::open));
         HubService.add(new HubService.Entry("realms_elite.hub", EliteService::founder, EliteMenu::open));
     }
 }
