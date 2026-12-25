@@ -14,6 +14,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:23: Elita má limity, ale **nie náhodu**: žiadne „šanca 20 %“. Mantinely áno, svet však ovláda Elita.
 - 02:27: kult má byť pre Elitu **drahý a má bolieť**. Sám zarába, ale **rast a podobné veci financujú nenávratné dotácie Elity**. Bez toho by to bol nástroj bez mantinelov. Priebeh konceptu podľa úrovní sa mu páči.
 - 02:29: kult **nikdy nie je v strate**. Bez peňazí stagnuje a občas mu klesá vplyv. Peniaze musí byť **vidno**: stavby, pozície členov a podobne.
+- 02:32: hierarchia so siedmimi hodnosťami je **príliš krátka** a pôvodný veľkňaz sa mu **nepáči**. Nový návrh je v časti 3, čaká na výber veľkňaza.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -79,21 +80,38 @@ Každý aktívny člen pridá vlastného veľkňaza a vlastný počet pripraven�
 
 ![Krypta pod kostolom](img/krypta.jpg)
 
-**Hierarchia.** Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka vyššie a k Elite nevedie. Všetci sú skutoční obyvatelia.
+**Hierarchia.** Trinásť hodností v štyroch kruhoch a Vyvolený mimo rebríka. Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka vyššie a k Elite nevedie. Všetci sú skutoční obyvatelia. Povyšuje sa podľa splnených úloh, boh môže kohokoľvek povýšiť alebo zosadiť. Prácu chýbajúcej hodnosti robí niekto vyššie, ale pomalšie.
 
 ![Hodnosti kultu](img/hierarchia.jpg)
 
-| Hodnosť | Počet | Úloha |
-|---|---|---|
-| Veľkňaz | 1 na boha | počúva len svojho boha, riadi všetko pod sebou |
-| Správca krypty | 1 na mesto | vedie ľudí a obrady |
-| Tichý | podľa miest | má skutočné povolanie alebo úrad a využíva ho pre kult |
-| Ucho | podľa úrovne | hľadá ľudí a získava ich |
-| Sprievodca | podľa úrovne | privádza do krypty a pripravuje |
-| Veriaci | zvyšok | dary, hlasy, mlčanie |
-| Vyvolený | podľa úrovne | pripravený pre svojho boha |
+| Kruh | Hodnosť | Úloha | Počet a úroveň |
+|---|---|---|---|
+| Trón | Veľkňaz | Počúva len svojho boha a riadi všetko pod sebou. | 1 na boha, úroveň 1 |
+| Trón | Učeník | Učí sa všetko, čo vie veľkňaz, a po jeho smrti ho nahradí. | 1 na boha, úroveň 3 |
+| Trón | Archivár | Stráži tajomstvá o každom významnom človeku. | 1 v kulte, úroveň 5 |
+| Krypta | Správca krypty | Vedie všetkých ľudí kultu v meste. | 1 na mesto, úroveň 3 |
+| Krypta | Pokladník | Mení vaše dotácie na stavby, úplatky a platy. | 1 na mesto, úroveň 4 |
+| Krypta | Obradník | Vedie obrady, po ktorých ľudia dozrievajú rýchlejšie. | 1 na mesto, úroveň 4 |
+| Mesto | Šedá eminencia | Minister, sudca alebo biskup. Rozhoduje vo váš prospech. | podľa úradov, úroveň 5 |
+| Mesto | Tichý | Bankár, policajt alebo novinár. Otvára dvere a mlčí. | podľa miest, úroveň 2 |
+| Mesto | Čistič | Páli dôkazy a umlčí svedkov skôr, než prehovoria. | 1 na mesto, úroveň 4 |
+| Mesto | Ucho | Počúva v krčme a na trhu. Hľadá ľudí s bolesťou. | podľa úrovne, od 2 |
+| Viera | Sprievodca | Privedie človeka do krypty a pripraví ho. | podľa úrovne, od 2 |
+| Viera | Zasvätený | Zložil prísahu. Z neho sa vyberá do vyšších hodností. | úroveň 3 |
+| Viera | Veriaci | Platí dary, volí, koho má, a nepýta sa. | úroveň 2 |
+| Viera | Vyvolený | Mimo rebríka. Je pripravený a patrí svojmu bohu. | podľa úrovne |
 
-**Veľkňaz.** Boh si ho vyberie zo skutočných ľudí, rozhoduje rozum a vzdelanie. Nezradí, ale povie, keď vidí lepšiu cestu. Raz za 7 dní podá správu: čo splnil, akú vidí príležitosť, na čo potrebuje peniaze. Starne; vychová učeníka, ktorý po ňom prevezme celú pamäť. Voľnosť nastavuje boh: *pýta sa*, *drobnosti sám*, *voľná ruka* do určenej sumy. Príkaz sa skladá z ponuky: čo, koho sa týka, kde a dokedy. Zadaný príkaz sa splní. Veľkňaz vyberie ľudí a spôsob, vopred povie čas a stopy, pamätá si výsledky a sám upozorňuje na príležitosti. Rozhoduje pravidlami, bez generatívnej AI a bez voľného textu. Účinky idú cez skutočné účty, hlasy a úrady ostatných modov. Zakladateľ môže zrušiť ktorýkoľvek príkaz a nikto mimo Elity kult neprevezme.
+**Veľkňaz.** Boh si vyberie skutočného obyvateľa s vysokým rozumom a vzdelaním a jeden z troch typov. Všetky sú rovnako múdre a verné, líšia sa spôsobom vlády.
+
+![Traja veľkňazi: Bez tváre, Bábkar, Veštec](img/velknazi.jpg)
+
+| Typ | Kto to je | Najsilnejší | Cena |
+|---|---|---|---|
+| Bez tváre | Nikto nevie, kto to je, ani vlastní ľudia. | Tajnosť, strach a mlčanie. Nikto ho nespozná, lebo nemá čo spoznať. | Verejne nevybaví nič. Do úradov a bánk musí poslať iných. |
+| Bábkar | Navonok vážený radca, ktorého zvú na každú večeru. | Politika, peniaze a klamstvo. Ľudia mu sami povedia, čo chce počuť. | Má verejnú tvár. Keď padne, stratí úrad a krytie si buduje odznova. |
+| Veštec | Slepý starec, ktorý si pamätá každý hriech mesta. | Tajomstvá a plány. Vopred ti ukáže, čo príkaz spôsobí a komu. | Nevychádza z krypty, preto jeho príkazy trvajú o deň dlhšie. |
+
+Pre zakladateľa odporúčam Bábkara (návrh Claude). Nezradí, ale povie, keď vidí lepšiu cestu. Raz za 7 dní podá správu: čo splnil, akú vidí príležitosť, na čo potrebuje peniaze. Starne; vychová učeníka, ktorý po ňom prevezme celú pamäť. Voľnosť nastavuje boh: *pýta sa*, *drobnosti sám*, *voľná ruka* do určenej sumy. Príkaz sa skladá z ponuky: čo, koho sa týka, kde a dokedy. Zadaný príkaz sa splní. Veľkňaz vyberie ľudí a spôsob, vopred povie čas a stopy, pamätá si výsledky a sám upozorňuje na príležitosti. Rozhoduje pravidlami, bez generatívnej AI a bez voľného textu. Účinky idú cez skutočné účty, hlasy a úrady ostatných modov. Zakladateľ môže zrušiť ktorýkoľvek príkaz a nikto mimo Elity kult neprevezme.
 
 **Katolícka cirkev.** Biskupi ovplyvňujú voľby a zákony, vymieňajú podporu za majetok a zbierajú tajomstvá. Od úrovne 5 ich ovláda kult.
 
