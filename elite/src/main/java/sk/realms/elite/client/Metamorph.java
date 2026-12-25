@@ -229,7 +229,7 @@ public final class Metamorph {
                 // Zlatý kruh vystúpi od zeme nad hlavu presne s hranou vlny.
                 if (age >= FROM && age <= TO) for (int i = 0; i < 9; i++) {
                     double a = i * Mth.TWO_PI / 9 + age * 0.31;
-                    add(p, i % 3 == 0 ? ParticleTypes.WAX_ON : i % 3 == 1 ? light : dark, x + Math.cos(a) * 0.85, y + w * (tall + 0.25), z + Math.sin(a) * 0.85, 0, 0, 0);
+                    if (i % 3 != 0 || age % 2 == 0) add(p, i % 3 == 0 ? ParticleTypes.WAX_ON : i % 3 == 1 ? light : dark, x + Math.cos(a) * 0.85, y + w * (tall + 0.25), z + Math.sin(a) * 0.85, 0, 0, 0);
                 }
                 if (age == FROM - 4) ring(p, light, 40, 1.8, 0, 0.06);
                 if (age == TO) ring(p, ParticleTypes.WAX_ON, 26, 0.6, 3, tall + 0.2);
