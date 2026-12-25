@@ -1,0 +1,1 @@
+{"entries": [{"enum": "net/minecraft/client/model/HumanoidModel$ArmPose", "name": "REALMS_ELITE_CANE", "constructor": "(ZZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V", "parameters": {"class": "sk/realms/elite/client/voxel/CanePose", "field": "PROXY"}}]}
