@@ -1,6 +1,8 @@
 # REALMS – Religion: pracovný návrh celého modulu
 25. 12. 2026. **Pracovný návrh ChatGPT na korekciu zakladateľom.** Nie je schválením všetkých mechaník ani pokynom implementovať ich. Schválený canon je v 01-design.md; konkrétne čísla sú východiskové hodnoty na testovanie.
 
+> **Korekcia zakladateľa (25. 12. 2026):** maximálne päť premakaných cirkví/tradícií, grécky panteón, kresťanstvo (katolícka cirkev), uctievanie Elite. Hierarchie OK; minimum dodatočných stavieb. Neimplementovať procedurálne generovanie nových vier, široký katalóg vlastných panteónov ani samostatné stavby z každého nižšie uvedeného archetypu. Tieto staršie časti sú nadradeným rozhodnutím z 01-design.md zrušené. Konkrétna podoba Elite kultu je otvorená.
+
 ## 1. Herná vízia
 Religion je spoločenská, kultúrna, ekonomická a politická vrstva REALMS. Hráč sa môže venovať duchovnej ceste, založiť náboženstvo, získať vplyv ako duchovný, stať sa hlavou medzinárodnej cirkvi, vytvoriť tajný kult, prijať štátne náboženstvo alebo Religion úplne ignorovať. Hráč nie je nútený veriť, modliť sa ani vykonávať denné úlohy. Otvorený sandbox, bez povinného konfliktu s identitou zakladateľa.
 
