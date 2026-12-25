@@ -17,7 +17,10 @@ import sk.realms.elite.RealmsElite;
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
     /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT). Nové pridávaj na koniec. */
-    public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina"};
+    public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina",
+            "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik"};
+    /** Prvá z podôb agentov (poradie core/Reign.Power). */
+    public static final int AGENT = sk.realms.elite.core.Reign.LOOK;
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
@@ -35,11 +38,11 @@ public final class Looks extends AvatarRenderStateModifier {
     public static Identifier model(int look) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, NAMES[Math.floorMod(look, NAMES.length)]); }
 
     /** Podoba hráča alebo −1. */
-    public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : MAGIC.getOrDefault(who, -1); }
+    public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : Math.max(-1, MAGIC.getOrDefault(who, -1)); }
 
     public static void set(UUID who, int look) {
-        if (look < 0) MAGIC.remove(who);
-        else MAGIC.put(who, Math.floorMod(look, SKINS.length));
+        if (look == -1) MAGIC.remove(who);
+        else MAGIC.put(who, look < 0 ? sk.realms.elite.core.Reign.HIDDEN : Math.floorMod(look, SKINS.length));
     }
 
     public static void clear() { MAGIC.clear(); }
@@ -50,6 +53,17 @@ public final class Looks extends AvatarRenderStateModifier {
     public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
         Integer look = preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
         if (look == null) return;
+        if (look == sk.realms.elite.core.Reign.HIDDEN) {
+            // Projekcia, ktorú tento hráč nevidí: ani telo, ani meno, ani tieň.
+            state.isInvisible = state.isInvisibleToPlayer = true;
+            state.nameTag = null;
+            state.shadowPieces.clear();
+            state.showCape = false;
+            state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+            state.rightHandItemState.clear();
+            state.leftHandItemState.clear();
+            return;
+        }
         state.skin = SKINS[look];
         state.showCape = false;
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.

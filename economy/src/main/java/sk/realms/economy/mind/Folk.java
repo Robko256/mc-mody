@@ -69,6 +69,9 @@ public final class Folk {
 
     public static void add(Source source) { SOURCES.add(source); }
 
+    /** Zdroj, ktorý má pri otázke „kde je“ prednosť: mod, ktorý človeku dočasne zmenil telo. */
+    public static void first(Source source) { SOURCES.add(0, source); }
+
     /** Chyba v jednom mode nesmie zhodiť ostatné. */
     private interface Ask<T> {
         T of(Source s);

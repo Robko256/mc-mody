@@ -104,11 +104,20 @@ public final class Minds {
             g.order = old.order;
             g.detail = old.detail;
             g.ordered = old.ordered;
+            g.away = old.away;
         }
         g.freedom = Mind.clamp(freedom, 0, 100);
         edit(server, id).grip = g;
         if (old == null) NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.BOUND));
         return true;
+    }
+
+    /** Telo premeneného človeka má mod jeho pána; kým to platí, jeho vlastný mod mu iné nevytvorí. */
+    public static void away(MinecraftServer server, UUID id, boolean away) { if (of(server, id).grip != null) edit(server, id).grip.away = away; }
+
+    public static boolean away(MinecraftServer server, UUID id) {
+        Mind.Grip g = of(server, id).grip;
+        return g != null && g.away;
     }
 
     /** Ukončí puto. Spomienky z neho ostávajú označené, kým ich pán nevymaže ({@link Mind#forget}). */

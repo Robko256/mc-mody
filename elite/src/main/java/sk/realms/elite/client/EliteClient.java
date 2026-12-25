@@ -97,6 +97,7 @@ public final class EliteClient {
             Looks.clear();
             MidnightPage.set(null, java.util.List.of());
         });
+        sk.realms.elite.reign.client.ReignClient.init(modBus);
         sk.realms.elite.necro.client.NecroClient.init(modBus);
         sk.realms.elite.dimen.client.DimenClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);

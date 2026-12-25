@@ -65,6 +65,8 @@ public final class Mind {
         /** Posledný príkaz pána a jeho údaj (význam určuje mod, ktorý ho vykoná); prázdny = žiadny. */
         public String order = "", detail = "";
         public long ordered;
+        /** Je v magickej podobe: jeho obyčajné telo vo svete nie je, má ho mod svojho pána. */
+        public boolean away;
     }
 
     public @Nullable Map<Trait, Integer> traits;

@@ -28,6 +28,8 @@ public final class RealmsElite {
         sk.realms.elite.astral.AstralContent.register(modBus);
         EliteContent.register(modBus);
         EliteGuide.register();
+        sk.realms.elite.reign.ReignContent.register(modBus);
+        sk.realms.elite.reign.ReignService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         EliteGameTests.register(modBus);
         sk.realms.elite.necro.NecroGameTests.register(modBus);
         sk.realms.elite.dimen.DimenGameTests.register(modBus);
