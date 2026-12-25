@@ -1,91 +1,63 @@
 package sk.realms.elite.necro.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.Wheel;
 import sk.realms.elite.necro.Necro;
 import sk.realms.elite.necro.NecroNetwork;
 
-/** Koleso rozkazov: drž pravé tlačidlo, ukáž smer a pusti. Nie je to okno, hra pod ním beží ďalej. */
-public final class WheelScreen extends Screen {
+/** Koleso rozkazov Nekromanta v kruhu kostí: štyri rozkazy a návrat do Podsvetia. V strede je okno Kosy. */
+public final class WheelScreen extends Wheel {
     /** Štyri rozkazy v poradí {@link Necro.Command}, potom návrat do Podsvetia a okno Nekromanta. */
     private static final String[] NAMES = {"command.follow", "command.defend", "command.guard", "command.free", "wheel.recall", "wheel.open"};
     private static final ItemStack[] ICONS = {new ItemStack(Items.LEAD), new ItemStack(Items.SHIELD), new ItemStack(Items.IRON_BARS), new ItemStack(Items.BONE), new ItemStack(Items.SOUL_SAND), new ItemStack(Items.WRITABLE_BOOK)};
-    private static final int W = 104, H = 34, RX = 112, RY = 66;
-    private final NecroNetwork.Hud hud;
-    private final Skin skin;
-    private int picked = -1;
 
-    public WheelScreen(NecroNetwork.Hud hud) {
-        super(Component.translatable("realms_elite.necro.wheel"));
-        this.hud = hud;
-        skin = ScytheHud.skin(hud.color());
+    public WheelScreen(NecroNetwork.Hud hud) { this(hud, ScytheHud.skin(hud.color())); }
+
+    private WheelScreen(NecroNetwork.Hud hud, Skin skin) {
+        super(tr("wheel"), Minecraft.getInstance().options.keyUse, skin, new Paint(0xFF100B0E, 0xFF4A4148, skin.accent(), 0xFFF4ECE4, 0xFF231B20, 0xFF4A2A32, skin.ink()), NAMES.length - 1, hud.command());
     }
 
     private static Component tr(String key) { return Component.translatable("realms_elite.necro." + key); }
 
+    /** Obruč z kostí a dvanásť plamienkov duší, ktoré ju pomaly obchádzajú. */
     @Override
-    public boolean isPauseScreen() { return false; }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) { g.fill(0, 0, width, height, 0x60080406); }
-
-    private static double angle(int i) { return -Math.PI / 2 + i * Math.PI / 3; }
-
-    private int at(double mx, double my) {
-        double dx = (mx - width / 2.0) / RX, dy = (my - height / 2.0) / RY;
-        if (dx * dx + dy * dy < 0.05) return -1;
-        return Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI / 3)), 6);
-    }
-
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractRenderState(g, mouseX, mouseY, a);
-        picked = at(mouseX, mouseY);
-        int cx = width / 2, cy = height / 2;
-        Skin.diamond(g, cx, cy, 13, 0xFF17131A, 0xFF2A2328);
-        Skin.diamond(g, cx, cy, 9, skin.accent(), skin.ink());
-        for (int i = 0; i < 6; i++) {
-            int x = cx + (int) Math.round(Math.cos(angle(i)) * RX) - W / 2, y = cy + (int) Math.round(Math.sin(angle(i)) * RY * 1.12) - H / 2;
-            boolean on = i == picked, now = i == hud.command();
-            skin.panel(g, x, y, x + W, y + H, on);
-            g.item(ICONS[i], x + 7, y + 9);
-            Ui.bold(g, font, tr(NAMES[i]), x + 28, y + (now ? 8 : 13), W - 32, on ? 0xFFFFFFFF : skin.ink());
-            if (now) Ui.label(g, font, tr("wheel.now"), x + 28, y + 20, W - 32, skin.accent());
+    protected void decor(GuiGraphicsExtractor g, int cx, int cy, int r, double seconds, int picked) {
+        Ui.disc(g, cx, cy, r + 5, 0, 0xA0170F14);
+        for (int i = 0; i < 60; i++) {
+            double m = i * Math.PI / 30;
+            int x = cx + (int) Math.round(Math.cos(m) * r), y = cy + (int) Math.round(Math.sin(m) * r), s = i % 5 == 0 ? 3 : 2;
+            g.fill(x - s - 1, y - s - 1, x + s + 1, y + s + 1, 0xFF100B0E);
+            g.fill(x - s, y - s, x + s, y + s, i % 5 == 0 ? 0xFFE4D9C8 : 0xFF9A8C80);
         }
-        Component about = picked < 0 ? tr("wheel.hint") : tr(NAMES[picked] + ".short");
-        String s = about.getString();
-        int w = Ui.width(font, s), by = cy + RY + H + 6;
-        g.fill(cx - w / 2 - 6, by - 3, cx + w / 2 + 6, by + 11, 0xC0100B0E);
-        Ui.text(g, font, s, cx - w / 2, by, w + 6, skin.ink());
+        for (int i = 0; i < 12; i++) {
+            double m = i * Math.PI / 6 + seconds * 0.35, d = r * 0.62 + Math.sin(seconds * 2 + i * 1.9) * 3;
+            Skin.diamond(g, cx + (int) Math.round(Math.cos(m) * d), cy + (int) Math.round(Math.sin(m) * d), 2 + i % 2, skin.accent(), skin.ink());
+        }
     }
 
-    private void choose(int i) {
-        onClose();
-        if (i < 0) return;
+    @Override
+    protected void icon(GuiGraphicsExtractor g, int i, int tint) {
+        g.pose().pushMatrix();
+        g.pose().scale(1.6F);
+        g.item(ICONS[i], -8, -8);
+        g.pose().popMatrix();
+    }
+
+    @Override
+    protected Component name(int i) { return i < 0 ? tr("wheel") : tr(NAMES[i]); }
+
+    @Override
+    protected Component about(int i) { return i < 0 ? tr("wheel.hint") : tr(NAMES[i] + ".short"); }
+
+    @Override
+    protected void done(int i) {
         if (i < Necro.Command.values().length) ScytheHud.send(NecroNetwork.Action.COMMAND, i);
-        else ScytheHud.send(i == 4 ? NecroNetwork.Action.RECALL : NecroNetwork.Action.OPEN, 0);
+        else ScytheHud.send(i == count ? NecroNetwork.Action.OPEN : NecroNetwork.Action.RECALL, 0);
     }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        choose(at(event.x(), event.y()));
-        return true;
-    }
-
-    @Override
-    public boolean keyReleased(KeyEvent event) {
-        if (minecraft != null && minecraft.options.keyUse.matches(event)) {
-            choose(picked);
-            return true;
-        }
-        return super.keyReleased(event);
-    }
-
 }

@@ -28,6 +28,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.beast.Beastlord.Aspect;
 import sk.realms.elite.beast.Beastlord.Border;
@@ -149,6 +151,15 @@ public final class Wild {
             case GATE -> gate(sp, sneaking);
         };
         if (r != Refusal.NONE) return BeastService.refuse(sp, r);
+        // Premena má vlastný pohyb (client/Metamorph).
+        if (p != Power.ALPHA && p != Power.ASPECT) Motion.play(sp, switch (p) {
+            case BOND -> Gesture.PRIVOLAJ;
+            case EYES -> Gesture.SPANKY;
+            case TRAIL -> Gesture.KLAK;
+            case BORDER -> Gesture.UDER;
+            case GATE -> Gesture.OTVOR;
+            default -> Gesture.POVEL;
+        });
         if (rest && p.wait > 0) READY.put(p, now + (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20);
         b.used |= 1 << p.ordinal();
         BeastService.dirty(server);
@@ -178,10 +189,8 @@ public final class Wild {
 
     static void changed(ServerPlayer sp) {
         BeastService.strength(sp);
+        sk.realms.elite.net.EliteNetwork.shift(sp);
         BeastService.show(sp);
-        ServerLevel level = sp.level();
-        level.sendParticles(Pack.EMBER, sp.getX(), sp.getY() + 1.2, sp.getZ(), 60, 0.6, 0.9, 0.6, 0);
-        Pack.rustle(level, sp.position().add(0, 1, 0), 40);
     }
 
     static int roar(ServerPlayer sp) {
@@ -233,6 +242,7 @@ public final class Wild {
         Aspect was = worn;
         worn = null;
         if (sp == null) return;
+        sk.realms.elite.net.EliteNetwork.shift(sp);
         if (was == Aspect.WINGS && !sp.onGround()) sp.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, true, false));
         if (was == Aspect.EMBER) sp.removeEffect(MobEffects.FIRE_RESISTANCE);
         BeastService.strength(sp);

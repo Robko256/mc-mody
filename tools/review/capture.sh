@@ -3,6 +3,7 @@
 # Použitie: tools/review/capture.sh [modul] [jazyky]   napr. tools/review/capture.sh economy "sk_sk en_us"
 # Samostatná scéna: REVIEW_SCENE=cb tools/review/capture.sh economy sk_sk (budova CB) alebo cbworld (jej samostavba v obyčajnom svete), podniky (návrhy stavieb podnikov, tools/art/podniky), stavby (tie isté stavby tak, ako ich postaví mod, obrys a výber).
 # Podnikateľský zápisník: REVIEW_SCENE=zapisnik, dvere stavieb: dvere, živé budovy: zive, ďalší krok a hlavné menu: cesta, kontrola budov podnikov po poschodiach: prehliadka, pečať a rady: pecat, jeden kus z veľkého bloku: kusy.
+# Elite: REVIEW_SCENE=pohyb alebo pohyb_<1-6> (premeny a gestá členov s videami), kolesa (kolesá mocí), tvory (tvory svorky s videami).
 # Governance: REVIEW_SCENE=vojaci (len vojaci vo svete).
 # Civilization s Governance: REVIEW_SCENE=hranie (týždeň hry ako hráč v obyčajnom svete), dane (9 dní daní), miesta (kontrola pozemkov v obyčajnom svete).
 # Civilization: REVIEW_SCENE=stavby (70 stavieb zvonka), podniky (30 budov s prácou), osada (stavanie, C2), praca (práca a jedlo, C3) c3 (podniky aj praca), cesty (Hlavné mesto s cestami), mesto (jeho katalóg aj cesty), ludia (postavy, rodiny a obrazovky C4) rodiny (ludia aj 21 budov C4), dielne (remeslá a kuriéri, C5) alebo remesla (dielne aj 35 budov C5), trznice (14 budov C6) a peniaze (účet, obchod, parcely, C6), straznice (7 budov C7) a sprava (štvrť, hradby, stráže, správcovia, C7).

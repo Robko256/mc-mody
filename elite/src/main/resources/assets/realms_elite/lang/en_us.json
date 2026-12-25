@@ -1821,5 +1821,11 @@
   "realms_elite.guide.egg.where": "More eggs come by themselves from emotions your sentimonsters take.",
   "realms_elite.guide.larva": "Send a moth after someone",
   "realms_elite.guide.larva.text": "Release a moth in the night half and they multiply. Sneak-click a person to take a belonging and feed it to a caterpillar. Its moth finds them anywhere.",
-  "realms_elite.guide.larva.where": "Twelve cocoons on the ceiling make a Night of Moths."
+  "realms_elite.guide.larva.where": "Twelve cocoons on the ceiling make a Night of Moths.",
+  "realms_elite.sound.premena.necro": "The Necromancer rises from dust",
+  "realms_elite.sound.premena.dimen": "Space is sliced apart",
+  "realms_elite.sound.premena.prizrak": "Glass forms a face",
+  "realms_elite.sound.premena.architekt": "Thoughts resonate",
+  "realms_elite.sound.premena.sudca": "Gavel and bell",
+  "realms_elite.sound.premena.svorka": "The Alpha roars"
 }

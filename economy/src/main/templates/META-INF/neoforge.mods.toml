@@ -80,6 +80,14 @@ Ekonomický modul REALMS (MAGNÁT): peniaze, banky, trh a firmy. Technická kost
     ordering="NONE"
     side="BOTH"
 
+# Gestá a postoje postáv; knižnica (MIT) je pribalená v JAR.
+[[dependencies.${mod_id}]]
+    modId="player_animation_library"
+    type="required"
+    versionRange="[1.2.10,2)"
+    ordering="AFTER"
+    side="BOTH"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

@@ -1,35 +1,66 @@
 package sk.realms.elite.beast.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import sk.realms.elite.RealmsElite;
 import sk.realms.elite.beast.Beast;
 import sk.realms.elite.beast.Beast.Breed;
-import sk.realms.elite.client.voxel.VoxelLayer;
-import sk.realms.elite.client.voxel.VoxelModel;
 
-/** Pahrebník, Šepotka, Perorožec a Balvanec z drobných kociek: krok, dych, krídla z pier a poklona pred Alfou. */
-final class WildRenderer extends EntityRenderer<Beast, WildRenderer.State> {
-    static final class State extends LivingEntityRenderState {
-        float wings, bow, attack;
+/**
+ * Pahrebník, Šepotka, Perorožec a Balvanec cez GeckoLib: kostru a textúru robí tools/art/elite/vox/geo.py, pohyby tools/art/motion/tvory.py.
+ * Tu sa k pohybu pridá len pohľad hlavy; svietiace diely kreslí druhá vrstva z textúry *_glowmask.
+ */
+final class WildRenderer extends GeoEntityRenderer<Beast, WildRenderer.State> {
+    static final class State extends LivingEntityRenderState implements GeoRenderState {
+        private final Map<DataTicket<?>, Object> data = new HashMap<>();
+        boolean bowing;
+
+        @Override
+        public Map<DataTicket<?>, Object> getDataMap() { return data; }
+
+        @Override
+        public <D> void addGeckolibData(DataTicket<D> ticket, D value) { data.put(ticket, value); }
+
+        @Override
+        public boolean hasGeckolibData(DataTicket<?> ticket) { return data.containsKey(ticket); }
     }
 
-    private final Identifier model;
+    private static final class Body extends GeoModel<Beast> {
+        private final Identifier body, texture;
+
+        Body(Breed breed) {
+            body = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "entity/" + breed.key());
+            texture = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/entity/beast/" + breed.key() + ".png");
+        }
+
+        @Override
+        public Identifier getModelResource(GeoRenderState state) { return body; }
+
+        @Override
+        public Identifier getAnimationResource(Beast beast) { return body; }
+
+        @Override
+        public Identifier getTextureResource(GeoRenderState state) { return texture; }
+    }
+
     private final Breed breed;
 
     WildRenderer(EntityRendererProvider.Context context, Breed breed) {
-        super(context);
+        super(context, new Body(breed));
         this.breed = breed;
-        model = BeastClient.id(breed.key());
+        withRenderLayer(AutoGlowingGeoLayer::new);
         shadowRadius = switch (breed) {
             case SEPOTKA -> 0.35F;
             case PAHREBNIK -> 0.55F;
@@ -43,59 +74,24 @@ final class WildRenderer extends EntityRenderer<Beast, WildRenderer.State> {
     protected AABB getBoundingBoxForCulling(Beast e) { return super.getBoundingBoxForCulling(e).inflate(1.5); }
 
     @Override
-    public State createRenderState() { return new State(); }
+    public State createRenderState(Beast beast, Void nothing) { return new State(); }
 
     @Override
-    public void extractRenderState(Beast e, State s, float partial) {
-        super.extractRenderState(e, s, partial);
-        s.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
-        s.yRot = Mth.wrapDegrees(Mth.rotLerp(partial, e.yHeadRotO, e.yHeadRot) - s.bodyRot);
-        s.xRot = e.getXRot(partial);
-        s.walkAnimationPos = e.walkAnimation.position(partial);
-        s.walkAnimationSpeed = e.walkAnimation.speed(partial);
-        s.scale = e.getScale();
-        s.attack = e.getAttackAnim(partial);
-        s.hasRedOverlay = e.hurtTime > 0 || e.deathTime > 0;
-        s.deathTime = e.deathTime > 0 ? e.deathTime + partial : 0;
-        s.wings = Mth.lerp(partial, e.wingsOld, e.wings);
-        s.bow = Mth.lerp(partial, e.bowOld, e.bow);
+    public void extractRenderState(Beast beast, State state, float partial) {
+        state.bowing = beast.bowing();
+        super.extractRenderState(beast, state, partial);
     }
 
     @Override
-    public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        VoxelModel m = VoxelModel.get(model);
-        float t = s.ageInTicks, heavy = breed == Breed.BALVANEC ? 0.7F : 1, air = s.wings;
-        float step = Mth.cos(s.walkAnimationPos * 0.6F * heavy) * Math.min(1, s.walkAnimationSpeed) * (1 - air), breath = Mth.sin(t * 0.07F), bite = Mth.sin(s.attack * Mth.PI), bow = Mth.sin(s.bow * Mth.HALF_PI);
-        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 5), LightCoordsUtil.sky(s.lightCoords)), overlay = OverlayTexture.pack(0, s.hasRedOverlay);
-        pose.pushPose();
-        pose.scale(s.scale, s.scale, s.scale);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - s.bodyRot));
-        if (s.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(Math.min(1, Mth.sqrt(Math.max(0, s.deathTime - 1) / 20 * 1.6F)) * 90));
-        pose.scale(-1, -1, 1);
-        if (air > 0) pose.translate(0, Mth.sin(t * 0.38F) * -0.06F * air, 0);
-        // Poklona: predok klesne, zadok ostane.
-        if (bow > 0) pose.mulPose(Axis.XP.rotation(bow * 0.16F));
-        for (VoxelModel.Part p : m.parts) {
-            pose.pushPose();
-            pose.translate(p.px() * m.cube, -p.py() * m.cube, -p.pz() * m.cube);
-            switch (p.bone()) {
-                case "head" -> {
-                    pose.mulPose(Axis.YP.rotationDegrees(Mth.clamp(s.yRot, -50, 50) * (1 - bow)));
-                    pose.mulPose(Axis.XP.rotation(Mth.clamp(s.xRot, -30, 30) * Mth.DEG_TO_RAD * (1 - bow) + bow * 0.62F + bite * 0.45F + breath * 0.02F));
-                }
-                case "leg_a" -> pose.mulPose(Axis.XP.rotation(step * 0.75F + air * 0.7F - bow * 0.16F));
-                case "leg_b" -> pose.mulPose(Axis.XP.rotation(-step * 0.75F + air * 0.85F - bow * 0.16F));
-                case "wing_a", "wing_b" -> VoxelLayer.wing(pose, p.bone().equals("wing_a"), air, breed == Breed.SEPOTKA ? t * 2.4F : t);
-                case "tail" -> {
-                    pose.mulPose(Axis.YP.rotation(Mth.sin(t * 0.12F) * (breed == Breed.SEPOTKA ? 0.35F : 0.2F)));
-                    pose.mulPose(Axis.XP.rotation(breath * 0.05F - air * 0.25F));
-                }
-                default -> { }
-            }
-            m.submit(p, pose, out, m.cube, light, overlay);
-            pose.popPose();
-        }
-        pose.popPose();
-        super.submit(s, pose, out, camera);
+    public void adjustModelBonesForRender(RenderPassInfo<State> pass, BoneSnapshots bones) {
+        super.adjustModelBonesForRender(pass, bones);
+        State s = pass.renderState();
+        if (s.bowing) return;
+        float yaw = Mth.clamp(s.yRot, -55, 55) * Mth.DEG_TO_RAD, pitch = Mth.clamp(s.xRot, -30, 30) * Mth.DEG_TO_RAD;
+        // Perorožec má dlhý krk, pohľad si s hlavou rozdelia na polovicu.
+        boolean neck = breed == Breed.PEROROZEC;
+        float part = neck ? 0.5F : 1;
+        bones.ifPresent("head", b -> b.setRotY(b.getRotY() - yaw * part).setRotX(b.getRotX() - pitch * part));
+        if (neck) bones.ifPresent("neck", b -> b.setRotY(b.getRotY() - yaw * part).setRotX(b.getRotX() - pitch * part));
     }
 }

@@ -3,44 +3,24 @@ package sk.realms.elite.beast.client;
 import static sk.realms.elite.beast.client.BeastClient.tr;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
+import sk.realms.economy.client.ui.Wheel;
 import sk.realms.elite.beast.BeastNetwork;
+import sk.realms.elite.beast.Beastlord;
 import sk.realms.elite.beast.Beastlord.Aspect;
 import sk.realms.elite.beast.Beastlord.Command;
 import sk.realms.elite.beast.Beastlord.Power;
 
-/** Koleso ôsmich mocí v kruhu z parohov: drž kláves, ukáž smer a pusti. V strede je svorka (okno). */
-public final class PackWheel extends Screen {
-    private static final int R = 80, N = Power.values().length;
-    private static final int DARK = 0xFF140B0A, WHITE = 0xFFFFF6E8, BONE = 0xFFEFE2C6, SHADE = 0xFFA88F6A, FIRE = 0xFFFF8A3C;
+/** Koleso ôsmich mocí v kruhu z parohov. V strede je svorka (okno). */
+public final class PackWheel extends Wheel {
+    private static final int DARK = 0xFF140B0A, WHITE = 0xFFFFF6E8, BONE = 0xFFEFE2C6, SHADE = 0xFFA88F6A;
     private final BeastNetwork.Hud hud;
-    /** 0–7 moc, 8 = okno, −1 = nič. */
-    private int picked = -1;
 
     public PackWheel(BeastNetwork.Hud hud) {
-        super(tr("wheel"));
+        super(tr("wheel"), BeastClient.KEY, Skin.PACK, new Paint(DARK, 0xFF6B4A33, 0xFFFF8A3C, WHITE, 0xFF553426, 0xFF9A4A22, 0xFFFFD08A), Power.values().length, hud.selected());
         this.hud = hud;
-    }
-
-    @Override
-    public boolean isPauseScreen() { return false; }
-
-    @Override
-    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) { g.fill(0, 0, width, height, 0x60140B0A); }
-
-    private static double angle(double i) { return -Math.PI / 2 + i * Math.PI * 2 / N; }
-
-    private int cy() { return height / 2 - 12; }
-
-    private int at(double mx, double my) {
-        double dx = mx - width / 2.0, dy = my - cy(), d = Math.hypot(dx, dy);
-        if (d < 28) return N;
-        return d > R + 50 ? -1 : Math.floorMod((int) Math.round((Math.atan2(dy, dx) + Math.PI / 2) / (Math.PI * 2 / N)), N);
     }
 
     /** Kosť ako rad štvorčekov, ktorý sa ku koncu zužuje. */
@@ -53,65 +33,51 @@ public final class PackWheel extends Screen {
         }
     }
 
+    /** Medzi mocami rastú od stredu parohy; pri vybranej sa skláňajú k nej. */
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        super.extractRenderState(g, mouseX, mouseY, a);
-        picked = at(mouseX, mouseY);
-        int cx = width / 2, cy = cy();
-        Ui.disc(g, cx, cy, R + 4, 0, 0xA0221412);
-        // Medzi mocami rastú od stredu parohy; pri vybranej sa skláňajú k nej.
-        for (int i = 0; i < N; i++) {
-            double m = angle(i + 0.5), pull = picked == i ? -0.12 : picked == (i + 1) % N ? 0.12 : 0;
-            bone(g, cx, cy, m, 32, m + pull, R + 16, 2.6);
-            bone(g, cx, cy, m, 50, m - 0.2 + pull, R - 14, 1.8);
-            bone(g, cx, cy, m, 50, m + 0.2 + pull, R - 14, 1.8);
+    protected void decor(GuiGraphicsExtractor g, int cx, int cy, int r, double seconds, int picked) {
+        Ui.disc(g, cx, cy, r + 4, 0, 0xA0221412);
+        for (int i = 0; i < count; i++) {
+            double m = angle(i + 0.5), pull = picked == i ? -0.12 : picked == (i + 1) % count ? 0.12 : 0;
+            bone(g, cx, cy, m, r * 0.4, m + pull, r + 16, 2.6);
+            bone(g, cx, cy, m, r * 0.62, m - 0.2 + pull, r - 14, 1.8);
+            bone(g, cx, cy, m, r * 0.62, m + 0.2 + pull, r - 14, 1.8);
         }
-        for (int i = 0; i < N; i++) {
-            int x = cx + (int) Math.round(Math.cos(angle(i)) * R), y = cy + (int) Math.round(Math.sin(angle(i)) * R);
-            boolean on = i == picked, chosen = i == hud.selected();
-            Ui.disc(g, x, y, 25, 0, DARK);
-            Ui.disc(g, x, y, 24, 0, on ? WHITE : chosen ? FIRE : 0xFF6B4A33);
-            Ui.disc(g, x, y, 22, 0, DARK);
-            Ui.disc(g, x, y, 21, 0, on ? 0xFF9A4A22 : 0xFF553426);
-            int wait = BeastClient.wait(i), lasts = BeastClient.lasts(i);
-            BeastClient.draw(g, BeastClient.icon(Power.of(i) == Power.ASPECT ? Aspect.of(hud.aspect()).key() : Power.of(i).key()), x - 16, y - 16, 32, wait > 0 && lasts == 0 ? 0x60FFFFFF : -1);
-            String t = lasts > 2400 ? (lasts + 1199) / 1200 + " min" : lasts > 0 ? Integer.toString((lasts + 19) / 20) : wait > 0 ? Integer.toString((wait + 19) / 20) : "";
-            if (t.isEmpty()) continue;
-            int w = Ui.width(font, t, Ui.BOLD);
-            g.fill(x - w / 2 - 3, y + 6, x + w / 2 + 3, y + 18, 0xD0140B0A);
-            Ui.bold(g, font, Component.literal(t), x - w / 2, y + 8, 60, lasts > 0 ? 0xFFFFD08A : 0xFFFFFFFF);
-        }
-        Ui.disc(g, cx, cy, 26, 0, DARK);
-        Ui.disc(g, cx, cy, 25, 0, picked == N ? WHITE : FIRE);
-        Ui.disc(g, cx, cy, 23, 0, picked == N ? 0xFF9A4A22 : 0xFF553426);
-        BeastClient.draw(g, BeastClient.icon("lovec"), cx - 19, cy - 19, 38, -1);
-
-        int w = 280, x0 = cx - w / 2, y0 = cy + R + 34;
-        Skin.PACK.panel(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
-        String key = picked < 0 ? "wheel" : picked == N ? "wheel.open" : "power." + Power.of(picked).key();
-        Component title = picked == Power.ORDER.ordinal() ? tr("wheel.order", tr("command." + Command.of(hud.command()).key())) : picked == Power.ASPECT.ordinal() ? tr("wheel.aspect", tr("aspect." + Aspect.of(hud.aspect()).key())) : tr(key);
-        Ui.bold(g, font, title, x0 + 8, y0 + 6, w - 16, 0xFFFFFFFF);
-        Ui.text(g, font, tr(key + ".short"), x0 + 8, y0 + 20, w - 14, Skin.PACK.ink());
-    }
-
-    private void choose(int i) {
-        onClose();
-        if (i == N) BeastClient.send(BeastNetwork.Action.OPEN, 0);
-        else if (i >= 0) BeastClient.send(BeastNetwork.Action.SELECT, i);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        choose(at(event.x(), event.y()));
-        return true;
+    protected void icon(GuiGraphicsExtractor g, int i, int tint) {
+        if (i == count) BeastClient.draw(g, BeastClient.icon("lovec"), -18, -18, 36, tint);
+        else BeastClient.draw(g, BeastClient.icon(Power.of(i) == Power.ASPECT ? Aspect.of(hud.aspect()).key() : Power.of(i).key()), -16, -16, 32, tint);
+    }
+
+    private String key(int i) { return i < 0 ? "wheel" : i == count ? "wheel.open" : "power." + Power.of(i).key(); }
+
+    @Override
+    protected Component name(int i) {
+        if (i == Power.ORDER.ordinal()) return tr("wheel.order", tr("command." + Command.of(hud.command()).key()));
+        return i == Power.ASPECT.ordinal() ? tr("wheel.aspect", tr("aspect." + Aspect.of(hud.aspect()).key())) : tr(key(i));
     }
 
     @Override
-    public boolean keyReleased(KeyEvent event) {
-        if (BeastClient.KEY.matches(event)) {
-            choose(picked);
-            return true;
-        }
-        return super.keyReleased(event);
+    protected Component about(int i) { return tr(key(i) + ".short"); }
+
+    @Override
+    protected int wait(int i) { return BeastClient.wait(i); }
+
+    @Override
+    protected int full(int i, boolean lasting) {
+        Power p = Power.of(i);
+        if (lasting) return p == Power.BORDER ? Beastlord.BORDER_LASTS : p.lasts * 20;
+        return (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20;
     }
+
+    @Override
+    protected void done(int i) {
+        if (i == count) BeastClient.send(BeastNetwork.Action.OPEN, 0);
+        else BeastClient.send(BeastNetwork.Action.SELECT, i);
+    }
+
+    @Override
+    protected int lasts(int i) { return BeastClient.lasts(i); }
 }

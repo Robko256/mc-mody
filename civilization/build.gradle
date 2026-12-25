@@ -21,14 +21,6 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
-repositories {
-    // Len GeckoLib (MIT, animácie postáv v paláci); iné knižnice sa odtiaľto nesťahujú.
-    exclusiveContent {
-        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
-}
-
 base {
     archivesName = mod_id
 }

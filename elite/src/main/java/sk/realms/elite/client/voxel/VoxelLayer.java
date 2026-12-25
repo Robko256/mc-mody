@@ -14,7 +14,9 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 import sk.realms.elite.client.Looks;
+import sk.realms.elite.client.Metamorph;
 
 /** Magická podoba namiesto skinu: časti modelu z drobných kociek na kostiach hráča, látka sa hýbe s krokom a vetrom. */
 public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
@@ -26,7 +28,18 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state, float yRot, float xRot) {
         Integer look = state.getRenderData(Looks.LOOK);
+        Metamorph.Shift shift = state.getRenderData(Looks.SHIFT);
+        if (shift != null && !state.isInvisible) {
+            if (shift.from >= 0) draw(shift.from, shift.drawn(state.ageInTicks, true), pose, out, light, state);
+            if (shift.to >= 0) draw(shift.to, shift.drawn(state.ageInTicks, false), pose, out, light, state);
+            return;
+        }
         if (look == null || state.isInvisible) return;
+        draw(look, null, pose, out, light, state);
+        if (Looks.NAMES[look].equals("mask")) eyes(state, getParentModel(), pose, out);
+    }
+
+    private void draw(int look, VoxelModel.@Nullable Warp warp, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
         // Vlastná žiara: aj v úplnej tme ostane postava čitateľná.
         light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 8), LightCoordsUtil.sky(light));
         PlayerModel body = getParentModel();
@@ -37,10 +50,10 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             body.root().translateAndRotate(pose);
             if (model.free) own(model, part, body, state, pose);
             else attach(model, part, body, state, pose);
-            model.submit(part, pose, out, model.cube, light, overlay);
+            if (warp == null) model.submit(part, pose, out, model.cube, light, overlay);
+            else model.submit(part, pose, out, model.cube, light, overlay, warp);
             pose.popPose();
         }
-        if (Looks.NAMES[look].equals("mask")) eyes(state, body, pose, out);
     }
 
     /** Sto očí: na plášti zo pierok sa otvoria svietiace oči a jedno za druhým žmurkajú. */

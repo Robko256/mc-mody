@@ -9,7 +9,17 @@ const F = tex('#4a3428', '#5a4132', '#3d2a20'), DF = tex('#33272a', '#3f3135', '
 const mul = (a, b) => { const r = Array(12); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + (j == 3 ? a[i * 4 + 3] : 0); return r; };
 const mat = (x, y, z, rx, ry, rz) => { const [a, b, c, d, e, f] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)]; return [c * e, -c * f, d, x, a * f + b * e * d, a * e - b * f * d, -b * c, y, b * f - a * e * d, b * e + a * f * d, a * c, z]; };
 const m = (g, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => ({ k: [g], t: mat(x, y, z, rx, ry, rz) });
-const grp = (...k) => m0(k.filter(Boolean)), m0 = k => ({ k, t: mat(0, 0, 0, 0, 0, 0) });
+const grp = (...k) => m0(k.flat().filter(Boolean)), m0 = k => ({ k, t: mat(0, 0, 0, 0, 0, 0) });
+/** Kosti aj diely pre GeckoLib: kosť má rodiča a absolútny kĺb, diel má vlastné natočenie v kosti. */
+export function kostra(root) {
+  const bones = [], leaf = {};
+  (function walk(n, t, b) {
+    if (n instanceof G) { bones.push({ name: b + '_g' + (leaf[b] = (leaf[b] ?? 0) + 1), parent: b, turn: t, g: n }); return; }
+    const u = mul(t, n.t); if (n.bone) { bones.push({ name: n.bone, parent: b, pivot: [u[3], u[7], u[11]] }); b = n.bone; }
+    n.k.forEach(k => walk(k, u, b));
+  })(root, mat(0, 0, 0, 0, 0, 0), null);
+  return bones;
+}
 /** Kosť s kĺbom na danom mieste; deti sú vzhľadom na kĺb. */
 const bone = (name, x, y, z, ...k) => ({ k: k.filter(Boolean), t: mat(x, y, z, 0, 0, 0), bone: name });
 function parts(root) {
@@ -21,7 +31,7 @@ function parts(root) {
   })(root, mat(0, 0, 0, 0, 0, 0), 'body', [0, 0, 0]);
   return out;
 }
-const box = (w, h, d, c, { x = 0, y = 0, z = 0, rag = 0, o = 0, fn } = {}) => { const g = new G(), X = x - (w >> 1), Z = z - (d >> 1); g.box(X, y, Z, X + w - 1, y + h - 1, Z + d - 1, (a, b, e) => rag && b < y + Math.floor(hsh(a >> 1, e >> 1, 7) * (rag + 1)) ? undefined : c(a, b, e), o); fn && fn(g); return g; };
+const box = (w, h, d, col, { x = 0, y = 0, z = 0, rag = 0, o = 0, fn } = {}) => { const c = typeof col == 'string' ? () => col : col, g = new G(), X = x - (w >> 1), Z = z - (d >> 1); g.box(X, y, Z, X + w - 1, y + h - 1, Z + d - 1, (a, b, e) => rag && b < y + Math.floor(hsh(a >> 1, e >> 1, 7) * (rag + 1)) ? undefined : c(a, b, e), o); fn && fn(g); return g; };
 const antl = (s, k = 1) => { const a = new G(), r = Math.round, b = (x, y, z, X, Y, Z) => a.box(s > 0 ? x : -X - 1, y, z, s > 0 ? X : -x - 1, Y, Z, BO); b(0, 0, 0, 1, r(4 * k), 1); b(1, r(4 * k), 0, r(6 * k), r(4 * k) + 1, 1); b(r(5 * k), r(4 * k), 0, r(5 * k) + 1, r(12 * k), 1); b(r(2 * k), r(4 * k), 0, r(2 * k) + 1, r(8 * k), 1); b(r(5 * k) + 1, r(8 * k), 0, r(8 * k) + 1, r(8 * k) + 1, 1); if (k > 1.2) b(r(8 * k), r(8 * k), 0, r(8 * k) + 1, r(10.5 * k), 1); return a; };
 const eyes = (g, z, y, x0, w = 2) => { for (let i = 0; i < w; i++) { g.set(x0 + i, y, z, E, 1); g.set(-x0 - 1 - i, y, z, E, 1); } };
 /** Krídlo z jednotlivých pier v rovine y–z, otáča ho až kosť. */
@@ -56,39 +66,50 @@ export function alfa(asp = '') {
 }
 export const alfa_kridla = () => alfa('kridla'), alfa_skala = () => alfa('skala'), alfa_hlbina = () => alfa('hlbina'), alfa_pahreba = () => alfa('pahreba');
 
-// ---- tvory; leg_a = ľavá predná a pravá zadná, leg_b = druhé dve
-const legs = (l, at) => at.map(([x, y, z], i) => bone(i == 0 || i == 3 ? 'leg_a' : 'leg_b', x, y, z, l(z < 0)));
-export function pahrebnik() {
+// ---- tvory: kostra pre GeckoLib (geo.mjs). Nohy: f/b = predná a zadná, l/r = strana (x > 0 = ľavá), dolná časť má vlastný kĺb.
+const legs = (at, up, low) => at.flatMap(([x, y, z]) => { const n = (z > 0 ? 'f' : 'b') + (x > 0 ? 'l' : 'r'); return bone('leg_' + n, x, y, z, up(z < 0), low && bone('shin_' + n, 0, low.y, low.z?.(z < 0) ?? 0, low.g(z < 0))); });
+function pahrebnik_kostra() {
   const D = tex('#322d33', '#3d373e', '#29252a');
-  return parts(grp(m(box(8, 8, 8, D, { z: 5, y: 8, rag: 1, fn: g => { g.box(-1, 16, 1, 0, 17, 8, E, 1); for (const [x, y, z] of [[3, 12, 5], [3, 11, 4], [3, 10, 5], [-4, 13, 3], [-4, 12, 4], [-4, 11, 3]]) g.set(x, y, z, E, 1); } })), m(box(6, 6, 11, D, { z: -4, y: 9, fn: g => g.box(-1, 15, -9, 0, 15, 1, E, 1) })),
-    ...legs(() => box(3, 9, 3, D, { y: -9, fn: g => g.box(-1, -8, -1, 1, -8, 1, E, 1) }), [[-2, 9, 7], [2, 9, 7], [-2, 9, -7], [2, 9, -7]]),
-    bone('tail', 0, 13, -9, m(box(3, 3, 10, D, { z: -5, fn: g => g.box(-1, -1, -12, 1, 1, -9, (x, y, z) => z < -11 ? E2 : E, 1) }), 0, 0, 0, 0, -.45)),
-    bone('head', 0, 13, 11, box(7, 6, 6, D, { fn: g => { g.box(-2, 0, 3, 1, 2, 6, '#6a6570'); g.box(-1, 2, 7, 0, 2, 7, '#1c1412'); g.set(-2, -1, 6, '#efe2c6'); g.set(1, -1, 6, '#efe2c6'); eyes(g, 3, 3, 1, 2); g.box(-4, 6, -1, -3, 8, -1, D); g.box(1, 6, -1, 2, 8, -1, D); } }))));
+  const ear = s => m(box(2, 3, 1, D, { fn: g => g.set(s > 0 ? 0 : -1, 0, 1, '#5a4a50') }), 0, 0, 0);
+  return grp(bone('body', 0, 12, 0,
+    m(box(8, 8, 8, D, { z: 5, y: -4, rag: 1, fn: g => { g.box(-1, 4, 1, 0, 5, 8, E, 1); for (const [x, y, z] of [[3, 0, 5], [3, -1, 4], [3, -2, 5], [-4, 1, 3], [-4, 0, 4], [-4, -1, 3]]) g.set(x, y, z, E, 1); } })), m(box(6, 6, 11, D, { z: -4, y: -3, fn: g => g.box(-1, 3, -9, 0, 3, 1, E, 1) })),
+    bone('tail', 0, 1, -9, m(box(3, 3, 5, D, { z: -2 }), 0, 0, 0, 0, -.45), bone('tail_tip', 0, -2.1, -4.4, m(box(3, 3, 5, D, { z: -2, fn: g => g.box(-1, -1, -7, 1, 1, -4, (x, y, z) => z < -6 ? E2 : E, 1) }), 0, 0, 0, 0, -.45))),
+    bone('head', 0, 1, 11, box(7, 6, 6, D, { fn: g => { g.box(-2, 1, 3, 1, 2, 6, '#6a6570'); g.box(-1, 2, 7, 0, 2, 7, '#1c1412'); eyes(g, 3, 3, 1, 2); } }), bone('jaw', 0, 1, 2, box(4, 1, 5, '#57525d', { z: 2, y: -1, fn: g => { g.set(-2, 0, 4, '#efe2c6'); g.set(1, 0, 4, '#efe2c6'); g.box(-1, 0, 1, 0, 0, 3, '#7a2a22'); } })),
+      bone('ear_r', -3, 6, -1, ear(-1)), bone('ear_l', 2, 6, -1, ear(1)))),
+    ...legs([[-2, 9, 7], [2, 9, 7], [-2, 9, -7], [2, 9, -7]], () => box(3, 5, 3, D, { y: -5 }), { y: -5, g: () => box(3, 4, 3, D, { y: -4, fn: g => g.box(-1, -3, -1, 1, -3, 1, E, 1) }) }));
 }
-export function balvanec() {
+function balvanec_kostra() {
   const B = tex('#5f4838', '#6b5241', '#543f31');
-  return parts(grp(m(box(18, 16, 26, B), 0, 10, 0), ...[8, 0, -8].map((z, i) => m(box(20, 7, 7, RK), 0, 21 - i, z)), ...[9, 1, -7].map((z, i) => m(box(2, 6 - i, 2, () => E, { o: 1 }), 0, 28 - i, z - 1, 0, -.3)),
-    ...legs(() => box(7, 12, 8, B, { y: -12, fn: g => { g.box(-4, -6, -5, 3, -2, 4, RK); for (const x of [-3, -1, 1]) g.box(x, -12, 4, x, -11, 5, BO); } }), [[-6, 12, 8], [6, 12, 8], [-5, 12, -8], [5, 12, -8]]),
-    bone('head', 0, 15, 17, box(12, 11, 9, B, { fn: g => { g.box(-3, 0, 4, 2, 4, 9, tex('#8d6f58', '#997a62', '#806450')); g.box(-2, 4, 9, 1, 5, 10, '#1c1412'); eyes(g, 5, 6, 2, 2); g.box(-6, 9, -4, 5, 12, 3, RK); g.box(-8, 9, -1, -6, 12, 0, B); g.box(5, 9, -1, 7, 12, 0, B); g.set(-3, -1, 9, '#efe2c6'); g.set(2, -1, 9, '#efe2c6'); } }))));
+  return grp(bone('body', 0, 18, 0, m(box(18, 16, 26, B), 0, -8, 0),
+    ...[8, 0, -8].map((z, i) => bone('plate_' + i, 0, 3 - i, z, m(box(20, 7, 7, RK)), m(box(2, 6 - i, 2, () => E, { o: 1 }), 0, 7, 0, 0, -.3))),
+    bone('head', 0, -3, 17, box(12, 11, 9, B, { fn: g => { g.box(-3, 1, 4, 2, 4, 9, tex('#8d6f58', '#997a62', '#806450')); g.box(-2, 4, 9, 1, 5, 10, '#1c1412'); eyes(g, 5, 6, 2, 2); g.box(-6, 9, -4, 5, 12, 3, RK); } }), bone('jaw', 0, 1, 4, box(5, 2, 6, tex('#806450', '#8d6f58', '#735943'), { z: 2, y: -2, fn: g => { g.set(-2, 0, 4, '#efe2c6'); g.set(1, 0, 4, '#efe2c6'); } })),
+      bone('ear_r', -6, 10, 0, box(3, 4, 2, B, { x: -1, y: -1 })), bone('ear_l', 6, 10, 0, box(3, 4, 2, B, { y: -1 })))),
+    ...legs([[-6, 12, 8], [6, 12, 8], [-5, 12, -8], [5, 12, -8]], () => box(7, 7, 8, B, { y: -7, fn: g => g.box(-4, -6, -5, 3, -2, 4, RK) }), { y: -6, g: () => box(7, 6, 8, B, { y: -6, fn: g => { for (const x of [-3, -1, 1]) g.box(x, -6, 4, x, -5, 5, BO); } }) }));
 }
 const horn = s => { const a = new G(), b = (x, y, X, Y) => a.box(s > 0 ? x : -X - 1, y, 0, s > 0 ? X : -x - 1, Y, 0, BO); b(0, 0, 0, 3); b(1, 3, 1, 6); b(2, 6, 2, 12); b(3, 5, 5, 5); b(5, 6, 5, 9); b(3, 10, 4, 10); b(4, 11, 4, 13); return a; };
-export function perorozec() {
+function perorozec_kostra() {
   const C = tex('#a8794c', '#b48558', '#9a6d43'), W = '#ead9b8', D = tex('#5d3d28', '#694730', '#513422'), w = ['#6b4629', '#a5774a', '#ead9b8'];
-  return parts(grp(m(box(8, 8, 17, (x, y, z) => y < 2 ? W : C(x, y, z), { fn: g => { for (const [y, z] of [[7, -5], [6, -2], [7, 1], [5, -6], [7, 4]]) for (const x of [-4, 3]) g.set(x, y, z, W); } }), 0, 15, -1), m(box(9, 9, 6, (x, y, z) => z > 0 && Math.abs(x + .5) < 3 ? W : D(x, y, z), { rag: 2 }), 0, 15, 7),
-    ...legs(b => grp(m(box(b ? 4 : 3, 8, b ? 5 : 4, C, { y: -7 })), m(box(2, 10, 2, (x, y) => y < -8 ? '#2c1c14' : D(x, y, 1), { y: -10 }), 0, -7, b ? -1 : 0)), [[-2.6, 16, 9], [2.6, 16, 9], [-2.6, 16, -7], [2.6, 16, -7]]),
-    m(box(5, 10, 5, (x, y, z) => z > 0 ? W : D(x, y, z)), 0, 21, 8, 0, .38),
-    bone('head', 0, 29, 11, box(8, 8, 6, D, { fn: g => { g.box(-4, 0, 3, 3, 6, 3, W); g.box(-1, 5, 3, 0, 7, 3, D); for (const x of [-4, 3]) { g.set(x, 0, 3, D(x, 0, 3)); g.set(x, 6, 3, D(x, 6, 3)); } for (const s of [-1, 1]) { const x = s < 0 ? -3 : 1; g.box(x, 3, 4, x + 1, 4, 4, E, 1); g.set(s < 0 ? -2 : 1, 3, 4, '#1c1412'); g.set(s < 0 ? -2 : 1, 4, 4, '#1c1412'); } g.box(-1, 1, 4, 0, 2, 5, '#2c1c14'); for (const x of [-5, 4]) g.box(x, 6, 0, x, 8, 1, D); } }), m(horn(1), 1, 8, 0, -.25, -.15), m(horn(-1), -1, 8, 0, .25, -.15)),
-    bone('tail', 0, 21, -10, m(box(5, 2, 7, (x, y, z) => z < -5 ? W : D(x, y, z), { z: -3 }), 0, 0, 0, 0, -.5)),
-    bone('wing_a', 3.5, 22, 6, feathers(1, 7, 17, w, '#4a2f1e')), bone('wing_b', -3.5, 22, 6, feathers(-1, 7, 17, w, '#4a2f1e'))));
+  const ear = box(2, 3, 1, D, { fn: g => g.box(-1, 0, 1, -1, 1, 1, W) });
+  return grp(bone('body', 0, 18, 0, m(box(8, 8, 17, (x, y, z) => y < 2 ? W : C(x, y, z), { fn: g => { for (const [y, z] of [[7, -5], [6, -2], [7, 1], [5, -6], [7, 4]]) for (const x of [-4, 3]) g.set(x, y, z, W); } }), 0, -3, -1), m(box(9, 9, 6, (x, y, z) => z > 0 && Math.abs(x + .5) < 3 ? W : D(x, y, z), { rag: 2 }), 0, -3, 7),
+    bone('neck', 0, 3, 8, m(box(5, 10, 5, (x, y, z) => z > 0 ? W : D(x, y, z)), 0, 0, 0, 0, .38),
+      bone('head', 0, 8, 3, box(8, 8, 6, D, { fn: g => { g.box(-4, 0, 3, 3, 6, 3, W); g.box(-1, 5, 3, 0, 7, 3, D); for (const x of [-4, 3]) { g.set(x, 0, 3, D(x, 0, 3)); g.set(x, 6, 3, D(x, 6, 3)); } for (const s of [-1, 1]) { const x = s < 0 ? -3 : 1; g.box(x, 3, 4, x + 1, 4, 4, E, 1); g.set(s < 0 ? -2 : 1, 3, 4, '#1c1412'); g.set(s < 0 ? -2 : 1, 4, 4, '#1c1412'); } g.box(-1, 1, 4, 0, 2, 5, '#2c1c14'); } }), m(horn(1), 1, 8, 0, -.25, -.15), m(horn(-1), -1, 8, 0, .25, -.15),
+        bone('ear_l', 4, 6, 1, m(ear, 1, 0, 0, 0, 0, -.9)), bone('ear_r', -4, 6, 1, m(ear, -1, 0, 0, 0, 0, .9)))),
+    bone('tail', 0, 3, -10, m(box(5, 2, 7, (x, y, z) => z < -5 ? W : D(x, y, z), { z: -3 }), 0, 0, 0, 0, -.5)),
+    bone('wing_l', 3.5, 4, 6, feathers(1, 7, 17, w, '#4a2f1e')), bone('wing_r', -3.5, 4, 6, feathers(-1, 7, 17, w, '#4a2f1e'))),
+    ...legs([[-2.6, 16, 9], [2.6, 16, 9], [-2.6, 16, -7], [2.6, 16, -7]], b => box(b ? 4 : 3, 8, b ? 5 : 4, C, { y: -7 }), { y: -7, z: b => b ? -1 : 0, g: () => box(2, 10, 2, (x, y) => y < -8 ? '#2c1c14' : D(x, y, 1), { y: -10 }) }));
 }
-export function sepotka() {
+function sepotka_kostra() {
   const C = tex('#d9702c', '#e5803c', '#c96322'), W = '#f6ead6', K = '#33201a', w = ['#a84a18', '#d9702c', '#f3c795'], ear = new G();
   [4, 4, 4, 2, 2].forEach((n, i) => { for (let x = -n / 2; x < n / 2; x++) for (const z of [0, 1]) ear.set(x, i, z, i > 3 ? K : z && i < 3 && (x == -1 || x == 0) ? '#f3b9a0' : C(x, i, z)); });
-  return parts(grp(m(box(5, 5, 8, (x, y, z) => y < 1 || z > 2 && y < 3 ? W : C(x, y, z)), 0, 4, 0), ...legs(() => box(2, 4, 2, (x, y) => y < -1 ? K : C(x, y, 0), { y: -4 }), [[-1.4, 4, 3], [1.4, 4, 3], [-1.4, 4, -3], [1.4, 4, -3]]),
-    bone('head', 0, 7, 6, box(8, 6, 6, (x, y, z) => y < 2 && z > -1 ? W : C(x, y, z), { fn: g => { g.box(-2, 0, 3, 1, 1, 5, W); g.box(-1, 2, 3, 0, 2, 5, C); g.box(-1, 1, 6, 0, 1, 6, '#1c1412'); for (const s of [-1, 1]) { const x = s < 0 ? -3 : 2; g.box(x, 2, 3, x, 3, 3, E, 1); g.box(x - s, 2, 3, x - s, 3, 3, '#1c1412'); } } }), m(ear, 2.6, 5.6, -1, 0, 0, -.25), m(ear, -2.6, 5.6, -1, 0, 0, .25)),
-    bone('tail', 0, 6, -4, m(box(3, 3, 4, C, { z: -2 }), 0, 0, 0, 0, -.4), m(box(5, 5, 8, (x, y, z) => z < -5 ? W : C(x, y, z), { z: -4 }), 0, 1, -3, 0, -.55)),
-    bone('wing_a', 2, 9, 2, feathers(1, 4, 10, w, W)), bone('wing_b', -2, 9, 2, feathers(-1, 4, 10, w, W))));
+  return grp(bone('body', 0, 6, 0, m(box(5, 5, 8, (x, y, z) => y < 1 || z > 2 && y < 3 ? W : C(x, y, z)), 0, -2, 0),
+    bone('head', 0, 1, 6, box(8, 6, 6, (x, y, z) => y < 2 && z > -1 ? W : C(x, y, z), { fn: g => { g.box(-2, 0, 3, 1, 1, 5, W); g.box(-1, 2, 3, 0, 2, 5, C); g.box(-1, 1, 6, 0, 1, 6, '#1c1412'); for (const s of [-1, 1]) { const x = s < 0 ? -3 : 2; g.box(x, 2, 3, x, 3, 3, E, 1); g.box(x - s, 2, 3, x - s, 3, 3, '#1c1412'); } } }), bone('ear_l', 2.6, 5.6, -1, m(ear, 0, 0, 0, 0, 0, -.25)), bone('ear_r', -2.6, 5.6, -1, m(ear, 0, 0, 0, 0, 0, .25))),
+    bone('tail', 0, 0, -4, m(box(3, 3, 4, C, { z: -2 }), 0, 0, 0, 0, -.4), bone('tail_tip', 0, 1, -3, m(box(5, 5, 8, (x, y, z) => z < -5 ? W : C(x, y, z), { z: -4 }), 0, 0, 0, 0, -.55))),
+    bone('wing_l', 2, 3, 2, feathers(1, 4, 10, w, W)), bone('wing_r', -2, 3, 2, feathers(-1, 4, 10, w, W))),
+    ...legs([[-1.4, 4, 3], [1.4, 4, 3], [-1.4, 4, -3], [1.4, 4, -3]], () => box(2, 4, 2, (x, y) => y < -1 ? K : C(x, y, 0), { y: -4 })));
 }
+/** Kostry tvorov pre geo.mjs; do náhľadu a obrázkov idú ako obyčajné diely. */
+export const KOSTRY = { pahrebnik: pahrebnik_kostra, balvanec: balvanec_kostra, perorozec: perorozec_kostra, sepotka: sepotka_kostra };
+export const pahrebnik = () => parts(pahrebnik_kostra()), balvanec = () => parts(balvanec_kostra()), perorozec = () => parts(perorozec_kostra()), sepotka = () => parts(sepotka_kostra());
 
 // ---- brána z parohov a znak hranice
 export function svorka_brana() {

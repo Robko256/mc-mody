@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: pohyb, premeny, koleso a tvory (modernizácia, 1. časť)
+- **Stav**: Player Animation Library a GeckoLib, 19 giest, premena šiestich členov (`Metamorph`), jedno koleso mocí (`Wheel`), štyri tvory Vládcu svorky s kĺbmi, vlastné zvuky premien, katalóg knižníc (`docs/dev/kniznice.md`). Zakladateľ bez zmeny. Zápis `docs/elite/09`.
+- **Testy**: JUnit Economy a Elite (nové `MotionTest`, `MovesTest`), všetkých 165 GameTestov Elite, snímky a videá `REVIEW_SCENE=pohyb`, `kolesa`, `tvory`.
+- **Neoverené**: zvuky nikto nepočul, dvaja skutoční hráči, výkon na cieľovom stroji, vyzeranie členov, ktorí nie sú zakladateľ (server ich podobu ešte neposiela).
+- **Ďalší krok**: vybavenie budov podľa nábytkových modov pre 26.1.2 (vzorkovňa `REVIEW_SCENE=vzorkovna`), prvá banka; potom sídla členov.
+
 ## 2026-12-25 – Veriaci po meste
 - **Stav**: `world/TownLife` + `content/Townsman` (hľadanie cesty, bez dedinčanského rozumu), odznak mory, miesta mesta cez `CityApi.places` (`Seat` má `center`).
 - **Testy**: build, 158 Religion GameTestov 8× po sebe, snímky `mesto/veriaci`, `mesto/odznak`. Testy kultu medzi sebou čistia telá aj zážitky ľudí.

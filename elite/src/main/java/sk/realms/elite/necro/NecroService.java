@@ -31,6 +31,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.necro.Necro.Refusal;
@@ -214,6 +216,7 @@ public final class NecroService {
         n.commanded = true;
         dirty(server);
         NecroArmy.ordered(sp);
+        Motion.play(sp, Gesture.POVEL);
         say(sp, "command." + n.command.name().toLowerCase(java.util.Locale.ROOT) + ".said");
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 0.5F, 0.7F);
         hud(sp);
@@ -315,6 +318,7 @@ public final class NecroService {
             say(sp, "soul.taken", n.souls);
         }
         dirty(server);
+        Motion.play(sp, Gesture.PRITIAHNI);
         gone(sp, s, true);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 1.4F, s.rare ? 0.6F : 1.1F);
         hud(sp);
@@ -333,6 +337,7 @@ public final class NecroService {
         Necro.Unit u = n.raise(s.kind, time);
         if (u == null) return refuse(sp, Refusal.FULL);
         dirty(server);
+        Motion.play(sp, Gesture.ZDVIH);
         gone(sp, s, true);
         Refusal room = NecroArmy.room(server, s.kind);
         if (room == Refusal.NONE) NecroArmy.embody(sp, u, s.at.subtract(0, Math.min(1.1, 1), 0), true);

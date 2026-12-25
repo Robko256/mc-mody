@@ -3,7 +3,8 @@ import json, pathlib, shutil, sys
 from PIL import Image, ImageEnhance
 here = pathlib.Path(__file__).parent; res = here.parents[3] / 'elite/src/main/resources/assets/realms_elite'
 ASTRAL = ('astral_tien', 'astral_hvezdar', 'astral_hmlovina')  # sklo má byť v hre svetlejšie
-names = sys.argv[1:] or sorted(p.stem for p in (here / "out").glob("*.json"))
+GECKO = ('pahrebnik', 'balvanec', 'perorozec', 'sepotka')  # v hre idú cez GeckoLib (geo.py), tu len na obrázky
+names = sys.argv[1:] or sorted(p.stem for p in (here / "out").glob("*.json") if p.stem not in GECKO)
 for n in names:
     j = json.loads((here / f'out/{n}.json').read_text()); (res / 'voxel').mkdir(exist_ok=True); (res / 'textures/voxel').mkdir(exist_ok=True)
     shutil.copyfile(here / f'out/{n}.json', res / f'voxel/{n}.json')
