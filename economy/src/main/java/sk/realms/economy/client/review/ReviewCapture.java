@@ -1438,16 +1438,6 @@ public final class ReviewCapture {
         });
         waitTicks(80);
         scene(views, "insurance/damage");
-        // Výbuch v pripravenom dome nemusí zasiahnuť poistené bloky; okná škody potrebujú aspoň jednu.
-        server(srv -> {
-            var f = finance(srv);
-            if (!f.insurance.claims.isEmpty()) return;
-            List<Integer> cells = new ArrayList<>();
-            for (int i = 0; i < 400; i++) cells.add(i);
-            f.insurance.damage(sk.realms.economy.world.FinanceService.ctx(srv), f.insurance.policies.getFirst(), 0, sk.realms.economy.finance.InsuranceBook.CREEPER, "", cells);
-            sk.realms.economy.world.FinanceService.dirty(srv);
-        });
-        waitTicks(5);
         BlockPos table = new BlockPos(53, -60, -2), tree = new BlockPos(77, -60, -4), portrait = new BlockPos(73, -59, -5), register = new BlockPos(124, -60, -5), board = new BlockPos(170, -60, 0);
         client("HUD", mc -> mc.options.hideGui = false);
         openFinance(table);
@@ -2422,7 +2412,7 @@ public final class ReviewCapture {
         review(state, p, "Šimon Holding", sk.realms.economy.core.company.CompanyType.HOLDING, joint, 150_000);
         review(state, p, "Tehelňa Šimon", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, joint, 40_000);
         review(state, p, "Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 15_000);
-        review(state, p, "Rybárske cechy", sk.realms.economy.core.company.CompanyType.FISHERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 6_000);
+        review(state, p, "Rybári od mosta", sk.realms.economy.core.company.CompanyType.FISHERY, sk.realms.economy.core.company.LegalForm.SINGLE_MEMBER_LLC, 6_000);
         review(state, p, "Drevorubači", sk.realms.economy.core.company.CompanyType.FORESTRY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 2_000);
         java.util.Map<String, String> ids = new java.util.HashMap<>();
         for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
@@ -2432,7 +2422,7 @@ public final class ReviewCapture {
         var f = finance(srv);
         f.seed = 20261222;
         var rules = sk.realms.economy.config.NpcConfig.rules();
-        String h = ids.get("Šimon Holding"), brick = ids.get("Tehelňa Šimon"), bakery = ids.get("Pekáreň U Šimona"), fish = ids.get("Rybárske cechy");
+        String h = ids.get("Šimon Holding"), brick = ids.get("Tehelňa Šimon"), bakery = ids.get("Pekáreň U Šimona"), fish = ids.get("Rybári od mosta");
         long start = city.lastProcessedDay();
         var ctx = sk.realms.economy.world.FinanceService.ctx(srv);
         for (String d : List.of(brick, bakery, fish, ids.get("Drevorubači"), ids.get("Šimonova banka"))) f.holding.attach(ctx, h, owner, d);
