@@ -18,6 +18,8 @@ Elite je nadprirodzená mocenská vrstva živého sveta REALMS, popri Economy, C
 
 ## 2. Supreme – schválený základ
 
+> Podrobný schválený návrh z 25. 12. 2026: `02-supreme.md`. Kde sa líši od tejto kapitoly, platí on (najmä pozastavenie moci namiesto odobratia a rozhovor na dvore).
+
 Supreme je tajná entita mimo Elite, nezapočítava sa medzi siedmich. Existenciu Supreme pozná len zakladateľ. Ostatní členovia nemusia vedieť, odkiaľ pochádzajú jeho strategické ciele.
 
 Supreme zadáva ciele, ktoré má zakladateľ spolu s elitou napĺňať. Zakladateľ môže členom prezentovať zadania ako svoje vlastné a určuje spôsob ich plnenia. Motiváciou nie je získanie nových schopností ani artefaktov: **zakladateľ už má všetky svoje schopnosti a pri nesplnení cieľov mu Supreme môže moc odobrať.** Predchádzajúci návrh odmien vo forme odomykania moci je týmto zrušený.
