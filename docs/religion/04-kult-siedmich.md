@@ -27,6 +27,8 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:18: robiť aj pápeža a ľudí boha priestoru a boha klamu. Boh vedomia až po koncepte samotného člena Elity (03:20).
 - 03:19: pápež zakladateľa je **Tvorca**.
 - 03:22: **Sudca** je schválený ďalší člen Elity, jeho koncept vzniká samostatne. Výklad: nahrádza Orákulum na mieste II. Kult dostane až po koncepte. Boh živlov zatiaľ miesto nemá.
+- 07:16 až 07:20 (ruší 02:48 „nesmie vyzerať ako motýľ“ aj 03:19 Tvorca): jeho pápež má vychádzať z jeho podstaty a z motýľov. Vybral **Kŕdeľ**, arcikardinál ostáva, ostatní sa menia.
+- 07:25 až 07:35: zjednodušený štýl do Religion **nepatrí**. Kŕdeľ má na hlave **rozpadnutú mitru**, kardinál má široký klobúk so strapcami a masku, biskup je s mitrou, kňaz je biely s polmaskou, fanatik s maskou mory ostáva. Na podobe veriacich mu nezáleží. Pokračovať má kult **Vládcu svorky**.
 - 03:31 a 03:32: koncepty Architekta mysle a Sudcu sú schválené, ich pápeži a ľudia sa kreslia ráno 25. 12. Vládca svorky príde po schválení svojho konceptu.
 - Tituly podľa schválených zápisov v `docs/magic/elite`: Sudca = Boh prísah, záväzkov a odplaty; Vládca svorky = Boh magických stvorení a divočiny.
 
@@ -96,7 +98,7 @@ Každý aktívny člen pridá vlastného pápeža a vlastný počet pripravenýc
 
 ![Krypta pod kostolom](img/krypta.jpg)
 
-**Hierarchia.** Poradie určil zakladateľ, úlohy, počty a úrovne sú návrh. Stupne sú pre všetkých bohov rovnaké, líšia sa farbami a znakom. V kóde je to jedna stavba a sedem nastavení. Kreslo bez dizajnu člena je prázdne.
+**Hierarchia.** Poradie určil zakladateľ, úlohy, počty a úrovne sú návrh. Stupne sú pre všetkých bohov rovnaké, líšia sa farbami a znakom. V kóde je to jedna stavba a sedem nastavení.
 
 ![Sedem pápežov](img/rada.jpg)
 
@@ -112,7 +114,6 @@ Každý aktívny člen pridá vlastného pápeža a vlastný počet pripravenýc
 
 Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka vyššie a k Elite nevedie. Všetci sú skutoční obyvatelia a môžu mať popri tom bežné povolanie alebo úrad. Povyšuje sa podľa splnených úloh, boh môže kohokoľvek povýšiť alebo zosadiť. Prácu chýbajúceho stupňa robí niekto vyššie, ale pomalšie. Vyvolený nie je hodnosť, je to pripravený človek.
 
-![Hodnosti v kulte zakladateľa](img/hierarchia.jpg)
 
 **Obrady.** Raz za 7 dní nočný obrad v krypte, dary, hlasy, mlčanie a správy z práce. Znakom je strieborná mora pod golierom a fialová sviečka v okne. Raz za herný rok Noc premien: najzrelší Vyvolený dostane moc pred celou kryptou.
 
@@ -120,13 +121,17 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 V texte hry sa vždy píše s bohom (Pápež premien, Pápež duší), aby sa neplietol s katolíckym pápežom.
 
-**Pápež zakladateľa: Tvorca.** Napoly človek, napoly mramorová socha so štyrmi rukami. Zastupuje stvorenie z titulu zakladateľa. Úloha je návrh: z veriaceho vytesá fanatika alebo kňaza. Zakladateľ vyberie človeka aj hodnosť, čas a cenu pozná vopred. Zlaté pukliny svietia podľa počtu pripravených ľudí. Nevytvára nových obyvateľov, mení len hodnosť existujúcich.
+**Pápež zakladateľa: Kŕdeľ** (vybral zakladateľ, úlohy sú návrh). Čierna maska so striebornými linkami, palica s kryštálom, polovica tela sa rozpadá na fialové mory a ružové motýle. Mory hľadajú ľudí so silnou emóciou, motýle tých, z ktorých sa dá niečo stvoriť; vyberá vždy zakladateľ. Veľkosť kŕdľa ukazuje počet pripravených ľudí. Kŕdeľ je len vzhľad, nie skutočné bytosti.
 
-![Tvorca](img/papez-zakladatel.jpg)
+![Kŕdeľ](img/papez-zakladatel.jpg)
 
-Keď zakladateľ vojde do krypty, pukliny sa rozžiaria a všetci pokľaknú. Jeho tvár nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú.
+Keď zakladateľ vojde do krypty, mory sa vrátia do pápeža a všetci pokľaknú. Jeho tvár nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú.
 
 ![Príchod zakladateľa do krypty](img/prichod-boha.jpg)
+
+Arcikardinál **Čierny** ostáva bez zmeny. Kardinál je **Motyliar** (meno je návrh): široký klobúk so strapcami, maska zakladateľa a sklenená mora na hrudi. Biskup má moru na mitre, kňaz biele rúcho, polmasku a kryštál na retiazkach, fanatik nosí moru ako masku a veriaci je obyčajný človek v kapucni so sviečkou.
+
+![Ľudia zakladateľa](img/hierarchia-zakladatel.jpg)
 
 **Pápež Dimenzionistu: Pápež Brán** (návrh). Telo má rozdelené bránami, ruky vychádzajú z vlastných brán. Žehná portály a cesty, kult vie, kto nimi prešiel. Arcikardinál **Kartograf** vedie kult v štáte, kardinál **Mýtnik** drží clá, sklady a dopravné firmy. Farby sú modrá a strieborná.
 
@@ -161,6 +166,11 @@ Arcikardinál **Režisér** riadi škandály, ktoré majú ľudí zamestnať, ka
 
 ![Zapečatený pápež](img/papez-sudca.jpg)
 ![Ľudia Sudcu](img/hierarchia-sudca.jpg)
+
+**Pápež Vládcu svorky: Pápež Svorky** (návrh). Drevená maska šelmy, namiesto mitry parohy s jesenným lístím, z plášťa mu vychádzajú vlci (len vzhľad, nie skutočné bytosti). Kult sleduje stopy, preto vie, kde niekto v štáte zazrel vzácneho tvora, a hľadá tých, čo týrajú zvieratá. Arcikardinál **Medveď** vedie kult v štáte, kardinál **Sokoliar** drží stajne, chov a obchod so zvieratami, biskup **Hájnik** mesto a lesy okolo neho, kňaz **Baran** oheň v krypte, fanatik **Vlk** loví v noci. Veriaci sa ujali opusteného líščaťa. Farby sú hnedá, kosť a ohnivá oranžová.
+
+![Pápež Svorky](img/papez-svorka.jpg)
+![Ľudia Vládcu svorky](img/hierarchia-svorka.jpg)
 
 **Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa.
 
