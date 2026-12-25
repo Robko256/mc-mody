@@ -515,3 +515,8 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Stav: dimenzia Astrál s palácom, sieňou siedmich, trezorom a skleníkom, vstup z okna Elity, smrť zakladateľa na trón (docs/elite/04). Dvanásť druhov hmyzu s novými siluetami z mála kociek (docs/elite/02, časť 9).
 - Testy: GameTesty Elite vrátane `elite_astral`, `elite_throne`, `elite_vault`; snímky `astral`, `hmyz`, `okno`, `premena` bez chýb.
 - Ďalší krok: tri astrálne podoby zakladateľa, hlbší chov, ovládanie jedného človeka, Esencia, Supreme.
+
+## 25. 12. Vlastné domy osady (vetva claude/project-thread-jyna91)
+- 12 vlastných domov (`tools/art/civ/domy.py`, docs/civilization/29), staré plány v `stavby/stare.txt` pre už postavené domy.
+- Testy: Civilization GameTesty 193/193, snímky `REVIEW_SCENE=domy`.
+- Ďalej: ostatné stavby osady v rovnakom štýle, potom budovy podnikov.

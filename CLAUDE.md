@@ -23,6 +23,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Guvernér radí a vlastný plagát** (24. 12., docs/economy/49): záložka Rada (`CentralSnapshot.Advice`), plagát predajne klikom na tabuľu (`PowerService.aboutBoard`, `Shop.posterUntil`).
 - **Čísla bez stropu a vývoj trhu** (25. 12., docs/economy/51): hráč smie zadať aj škodlivé číslo, nad bežnou hranicou hra varuje (`BankProducts.usual`, `LedgerScreen.ownPercent`); strana Trh v hlavnom menu (`world/MarketTrend`). **Ľudia REALMS a pečať** (docs/economy/50): spoločný človek v `economy/people` a `client/people`, `StaffPerson` namiesto dedinčanov.
 - **Spoločný človek** (25. 12., docs/economy/50): balík `sk.realms.economy.mind` – povaha, emócie, pamäť, vzťahy a ponuka moci pre obyvateľov, mešťanov, magnátov aj politikov (`Folk` adresár, `Minds` rozhranie). Nový druh NPC pridaj cez `Folk.add`, zážitok cez `Minds.happen`; ľuďom nevytváraj vlastné nálady bokom.
+- **Vlastné domy osady** (25. 12., docs/civilization/29): `tools/art/civ/domy.py`, plány `*_house2`; nahradené plány patria do `stavby/stare.txt`, aby staré svety fungovali.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

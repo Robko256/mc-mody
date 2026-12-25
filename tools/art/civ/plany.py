@@ -175,7 +175,7 @@ def plan(key, kind):
 
 
 if __name__ == "__main__":
-    todo = sys.argv[1:] or [f"{k}/{kind}" for k in zm.Z for kind in KINDS]
+    todo = sys.argv[1:] or [f"{k}/{kind}" for k in zm.Z for kind in KINDS if kind not in ("house", "large_house")]     # domy: domy.py
     if len(todo) == 1: plan(*todo[0].split("/")); sys.exit()
     run, idx = [], {}
     order = list(todo)
