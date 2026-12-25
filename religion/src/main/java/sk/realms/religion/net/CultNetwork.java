@@ -17,7 +17,7 @@ public final class CultNetwork {
     public static final Gson GSON = new Gson();
     private static final int MAX_VIEW = 1 << 17;
 
-    public enum Action { FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, PROMOTE, EXPEL, TAKE, DROP, CLAIM, SEND, FREE, ORDER, INK, GATHER, POWER }
+    public enum Action { FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, PROMOTE, EXPEL, TAKE, DROP, CLAIM, SEND, FREE, ORDER, INK, GATHER, POWER, CALL, PICK }
 
     private CultNetwork() {
     }
@@ -52,6 +52,15 @@ public final class CultNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Kláves „Hlas kultu“: boh hovorí so svojimi ľuďmi, nech je kdekoľvek. */
+    public record Voice() implements CustomPacketPayload {
+        public static final Type<Voice> TYPE = new Type<>(id("voice"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Voice> CODEC = StreamCodec.unit(new Voice());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void send(ServerPlayer sp, CustomPacketPayload payload) {
         if (sp.connection != null && sp.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(sp, payload);
     }
@@ -60,6 +69,9 @@ public final class CultNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (p, c) -> {
             if (c.player().containerMenu instanceof CultMenu menu && menu.containerId == p.containerId()) menu.setView(GSON.fromJson(p.json(), CultMenu.View.class));
+        });
+        registrar.playToServer(Voice.TYPE, Voice.CODEC, (p, c) -> {
+            if (c.player() instanceof ServerPlayer sp && CultService.god(sp) && CultService.cult(sp) != null) CultMenu.open(sp, CultMenu.PEOPLE);
         });
         registrar.playToServer(Leave.TYPE, Leave.CODEC, (p, c) -> {
             if (c.player() instanceof ServerPlayer sp) CultService.leave(sp);

@@ -543,5 +543,12 @@
  "realms_religion.voice.born.1.phantom": "„Prikazuj, nik nespozná, kto to urobil.“",
  "realms_religion.window.phantom": "Kult klamu a tvárí",
  "realms_religion.souls.phantom": "Divadlo",
- "realms_religion.souls.count.phantom": "Škandály: %s, herci: %s"
+ "realms_religion.souls.count.phantom": "Škandály: %s, herci: %s",
+ "realms_religion.people.call": "Zavolať",
+ "realms_religion.people.pick": "Poveriť",
+ "realms_religion.call.pope": "%1$s: Pod sebou mám %2$s ľudí, beží %3$s príkazov, pripravujem %4$s.",
+ "realms_religion.call.silent": "%1$s mlčí. Kult dlho nedostal dar.",
+ "realms_religion.call.busy": "%1$s: Pracujem na tom. %2$s, ešte %3$s d.",
+ "realms_religion.call.free": "%1$s: Som tu, pane. Čakám na príkaz.",
+ "key.realms_religion.voice": "Hlas kultu"
 }

@@ -364,6 +364,22 @@ public final class CultService {
 
     // ------------------------------------------------------------------ príkazy
 
+    /** Boh niekoho zavolá na diaľku: odpovie mu mora. Mlčiaci neodpovie. */
+    public static Refusal call(ServerPlayer sp, String id) {
+        Cult c = mine(sp);
+        Cult.Member m = c.member(id);
+        if (m == null) return Refusal.NOBODY;
+        Cult.Order o = c.orders.stream().filter(x -> x.doer.equals(id)).findFirst().orElse(null);
+        Component name = Folk.name(m.name);
+        Component line = m.rank == Cult.Rank.POPE ? Words.tr(c.kind(), "call.pope", name, c.members.size() - 1, c.orders.size(), c.subjects.size())
+                : m.silent ? Words.tr(c.kind(), "call.silent", name)
+                : o != null ? Words.tr(c.kind(), "call.busy", name, Folk.name(o.name), (int) Math.ceil(o.left))
+                : Words.tr(c.kind(), "call.free", name);
+        sp.closeContainer();
+        Mail.send(sp, c.kind(), List.of(line));
+        return Refusal.NONE;
+    }
+
     public static Refusal order(ServerPlayer sp, Cult.Task task, UUID target) {
         MinecraftServer server = server(sp);
         Cult c = mine(sp);

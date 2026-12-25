@@ -151,6 +151,7 @@ public final class Cult {
     public String god = "";
     public int level;
     public int influence = FULL;
+    public String favoured = "";
     public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100, gathered = -100, powered = -100;
     /** Ktorú moc drží kardinál. */
     public @Nullable Power power;
@@ -375,7 +376,17 @@ public final class Cult {
 
     /** Koho pápež pošle: najprv fanatikov a veriacich, potom od kňaza nahor, lebo vyšší majú svoju prácu. */
     public @Nullable Member hand() {
+        Member picked = favoured.isEmpty() ? null : member(favoured);
+        if (picked != null && picked.rank != Rank.POPE && !picked.silent && !busy(picked.id)) return picked;
         return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparingInt(m -> m.rank.compareTo(Rank.PRIEST) > 0 ? m.rank.ordinal() : 100 - m.rank.ordinal())).orElse(null);
+    }
+
+    /** Koho boh poveril: keď je voľný, ďalší príkaz dostane on. Druhé poverenie toho istého ho zruší. */
+    public Refusal favour(String id) {
+        Member m = member(id);
+        if (m == null || m.rank == Rank.POPE || m.silent) return Refusal.NOBODY;
+        favoured = id.equals(favoured) ? "" : id;
+        return Refusal.NONE;
     }
 
     /** Príkazy, ktorým chýba človek, dostane ďalší voľný; ak nikto nie je, práca počká. */

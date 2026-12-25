@@ -111,7 +111,9 @@ public class CultScreen extends FramedScreen<CultMenu> {
                     member = crowd * PAGE;
                 });
                 Row r = v.members.get(Math.min(member, v.members.size() - 1));
+                button(Ui.RX0, 198, r.rank > 0 ? PW / 2 - 2 : PW, 14, tr("people.call"), Kind.SECONDARY, () -> send(Action.CALL, 0, r.id));
                 if (r.rank > 0) {
+                    button(Ui.RX0 + PW / 2 + 2, 198, PW / 2 - 2, 14, tr("people.pick"), Kind.SECONDARY, () -> send(Action.PICK, 0, r.id)).selected(r.picked).active = !r.silent;
                     button(Ui.RX0, 180, PW / 2 - 2, 16, tr("people.expel"), Kind.DANGER, () -> send(Action.EXPEL, 0, r.id));
                     button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("people.promote"), Kind.SECONDARY, () -> send(Action.PROMOTE, 0, r.id)).active = r.rank > Math.max(1, 6 - v.level);
                     // Kardinál drží jednu zo štyroch mocí; vyberá sa priamo pri ňom.
