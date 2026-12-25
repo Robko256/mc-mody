@@ -65,6 +65,13 @@ public final class PowerService {
 
     public static long lastDay(MinecraftServer server) { return state(server).lastDay; }
 
+    /** Zmení vzťah magnáta k hráčovi (emócie magnáta, {@link sk.realms.economy.mind.Townsfolk}). */
+    public static void like(MinecraftServer server, MagnateBook.Magnate m, String player, int d) {
+        if (d == 0) return;
+        m.relation.merge(player, d, (a, b) -> Math.max(-100, Math.min(100, a + b)));
+        PowerSavedData.get(server).setDirty();
+    }
+
     static void dirty(MinecraftServer server) {
         PowerSavedData.get(server).setDirty();
         CommerceSavedData.get(server).setDirty();

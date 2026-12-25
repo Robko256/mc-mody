@@ -680,6 +680,7 @@ public final class CivilizationService {
         }
         guests(level, s, rng, day);
         StewardService.day(level, s, day);
+        MindLink.day(level, s, life, day);
         ensureBodies(level, s);
         dirty(server);
     }

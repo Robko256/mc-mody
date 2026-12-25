@@ -207,6 +207,7 @@ public final class ReviewCapture {
         // instituce = prístav, lodenica, kostol, fakulta a úrad do katalógu; haciky = osada, v ktorej fungujú, so štátom okolo (C9).
         if (scene.equals("instituce")) catalogScript(b -> b.kind().institution());
         if (scene.equals("haciky")) hookScript();
+        if (scene.equals("clovek")) mindScript();
         finish();
     }
 
@@ -575,6 +576,64 @@ public final class ReviewCapture {
             for (int i = 0; i < 12; i++) CivilizationService.ensureBodies(srv.overworld(), osada(srv));
         });
     }
+
+    private static boolean sight;
+
+    /** Karta človeka: ako ju vidí bežný hráč, dôverník a zakladateľ Elity. */
+    private void mindScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 2000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> {
+            srv.overworld().setBlockAndUpdate(new BlockPos(4, -60, 0), CivContent.WAREHOUSE.get().defaultBlockState());
+            sk.realms.economy.mind.Minds.addSight(p -> sight);
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            java.util.Random rng = new java.util.Random(5);
+            for (int i = 0; i < 10; i++) clovek(srv, i % 2 == 0, Look.random(rng, i % 2 == 0), 22 + i * 3);
+            sklad(s, Items.BREAD, 2000);
+            for (int day = 1; day <= 12; day++) {
+                for (Citizen c : CivilizationService.state(srv).citizensOf(s)) c.setHungryDays(0);
+                CivilizationService.runDay(srv.overworld(), s, day);
+            }
+            Citizen c = hero(srv);
+            var tie = player(srv).getUUID().toString();
+            sk.realms.economy.mind.Minds.happen(srv, c.id(), sk.realms.economy.mind.Happening.LOST_JOB, tie, "Hráč");
+            rad(srv, List.of(c), .5, 6.5, 1);
+        });
+        look(new Vec3(.5, -58.2, 2.8), new Vec3(.5, -58.8, 6.5));
+        waitTicks(40);
+        server(srv -> sk.realms.economy.menu.PersonMenu.open(player(srv), hero(srv).id()));
+        waitTicks(20);
+        guiShot("clovek_cudzi", "Karta človeka, ako ju vidí bežný hráč");
+        server(srv -> sk.realms.economy.mind.PersonTalk.talk(player(srv), hero(srv).id()));
+        waitTicks(20);
+        guiShot("clovek_rozhovor", "Po rozhovore: čo povedal a ako sa zmenil vzťah");
+        close();
+        server(srv -> {
+            sight = true;
+            UUID id = hero(srv).id();
+            String me = player(srv).getUUID().toString();
+            sk.realms.economy.mind.Minds.impose(srv, id, sk.realms.economy.mind.Emotion.REVENGE, 85, "", "", 3);
+            sk.realms.economy.mind.Minds.edit(srv, id).bond(me, "Hráč", 45, 20, sk.realms.economy.mind.Minds.day(srv));
+            sk.realms.economy.menu.PersonMenu.open(player(srv), id);
+        });
+        waitTicks(20);
+        guiShot("clovek_vnutro", "Tá istá karta očami zakladateľa: všetky emócie, príčina a túžba");
+        client("život", mc -> ((sk.realms.economy.client.PersonScreen) mc.screen).showLife());
+        guiShot("clovek_zivot", "Spomienky a vzťahy");
+        close();
+        server(srv -> sight = false);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        server(srv -> CivilizationService.openCitizen(player(srv), hero(srv)));
+        waitTicks(20);
+        guiShot("clovek_osada", "Zoznam obyvateľov s tlačidlom na kartu človeka");
+        close();
+    }
+
+    private static Citizen hero(MinecraftServer srv) { return CivilizationService.state(srv).citizensOf(osada(srv)).stream().filter(c -> c.role() != Role.FOUNDER).findFirst().orElseThrow(); }
 
     private void familyScript() {
         BlockPos hall = new BlockPos(0, -60, 0);

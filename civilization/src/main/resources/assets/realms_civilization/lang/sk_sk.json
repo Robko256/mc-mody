@@ -1553,5 +1553,9 @@
   "realms_civilization.hint.work": "Bez práce: %s. V Stavbách vyber pracovisko, napríklad statok.",
   "realms_civilization.hint.blocked": "Stavba stojí: niečo jej zavadzia. Pozri sa na ňu v Stavbách.",
   "realms_civilization.problem.no_material_what": "Stavba stojí, v sklade chýba: %s.",
-  "realms_civilization.problem.and_more": "a ďalšie"
+  "realms_civilization.problem.and_more": "a ďalšie",
+  "realms_civilization.mood.heart": "Čo má na srdci",
+  "realms_civilization.citizen.person": "Povaha a city",
+  "realms_civilization.folk.child.m": "dieťa",
+  "realms_civilization.folk.child.f": "dieťa"
 }

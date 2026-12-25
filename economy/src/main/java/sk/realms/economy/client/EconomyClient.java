@@ -41,6 +41,7 @@ public final class EconomyClient {
             event.register(sk.realms.economy.content.ExchangeContent.EXCHANGE_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.ExchangeContent.BROKER_MENU.get(), ExchangeScreen::new);
             event.register(sk.realms.economy.content.HubContent.MENU.get(), HubScreen::new);
+            event.register(sk.realms.economy.content.PersonContent.MENU.get(), PersonScreen::new);
             event.register(sk.realms.economy.content.BuildingContent.PIN_MENU.get(), PinScreen::new);
             event.register(sk.realms.economy.content.BuildingContent.STORAGE_MENU.get(), StorageScreen::new);
             event.register(sk.realms.economy.content.BuildingContent.BUILDING_MENU.get(), BuildingScreen::new);

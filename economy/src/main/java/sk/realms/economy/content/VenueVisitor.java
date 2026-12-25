@@ -10,6 +10,9 @@ import sk.realms.economy.people.Person;
 public class VenueVisitor extends Villager implements Person {
     private int look = -1;
 
+    /** Kto to je ({@link sk.realms.economy.mind.Townsfolk}); len na serveri. */
+    public java.util.@org.jspecify.annotations.Nullable UUID person;
+
     public VenueVisitor(EntityType<? extends Villager> type, Level level) { super(type, level); }
 
     @Override

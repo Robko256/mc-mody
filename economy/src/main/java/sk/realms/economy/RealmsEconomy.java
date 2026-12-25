@@ -65,6 +65,7 @@ public final class RealmsEconomy {
         sk.realms.economy.world.VenueEvents.register(NeoForge.EVENT_BUS);
         sk.realms.economy.world.EconomyClock.register(NeoForge.EVENT_BUS);
         sk.realms.economy.content.HubContent.register(modBus);
+        sk.realms.economy.content.PersonContent.register(modBus);
         DevContent.register(modBus);
         // Funkčné bloky REALMS (radnica, sklad, štátny stôl, priehradky…) výbuch nezničí: creeper nesmie zrušiť osadu ani úrad.
         // Ozdobné mestské bloky city_* sa správajú ako obyčajný stavebný materiál.
@@ -87,6 +88,7 @@ public final class RealmsEconomy {
         sk.realms.economy.dev.CapitalGameTests.register(modBus);
         sk.realms.economy.dev.CentralBankGameTests.register(modBus);
         sk.realms.economy.dev.VenueGameTests.register(modBus);
+        sk.realms.economy.dev.MindGameTests.register(modBus);
         modBus.addListener(EconomyNetwork::register);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> EconomyService.tick(event.getServer()));
         if (FMLEnvironment.getDist() == Dist.CLIENT) {

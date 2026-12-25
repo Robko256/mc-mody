@@ -48,12 +48,12 @@ public final class Politics {
 
     /** Predsedom sa stane schopnejší z troch členov. */
     static Person leader(Random r, Party p, long day) {
-        Person best = Person.member(r, p, day);
+        Person best = Person.draft(r, p, day);
         for (int i = 0; i < 2; i++) {
-            Person o = Person.member(r, p, day);
+            Person o = Person.draft(r, p, day);
             if (o.skill > best.skill) best = o;
         }
-        return best;
+        return Person.cast(best);
     }
 
     // ------------------------------------------------------------------ voliči
