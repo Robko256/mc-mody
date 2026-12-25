@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_governance:state",
+  "function": "realms_governance:gov_state_house",
+  "max_ticks": 2400,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_governance:plot"
+}

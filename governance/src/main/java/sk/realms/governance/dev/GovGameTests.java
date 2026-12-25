@@ -32,6 +32,7 @@ import sk.realms.economy.world.FinanceService;
 import sk.realms.economy.world.NpcService;
 import sk.realms.governance.RealmsGovernance;
 import sk.realms.governance.content.FlagBlockEntity;
+import sk.realms.governance.content.GovBlock;
 import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Agency;
 import sk.realms.governance.core.Atlas;
@@ -68,6 +69,7 @@ import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovSavedData;
 import sk.realms.governance.world.GovService;
 import sk.realms.governance.world.SoldierEntity;
+import sk.realms.governance.world.StateHouse;
 
 /**
  * GameTesty Governance. Štáty v testoch bez blokov ležia ďaleko od seba, aby sa ich územia neprekrývali; každý test
@@ -99,6 +101,7 @@ public final class GovGameTests {
         TESTS.register("gov_map_cheats", () -> GovGameTests::mapCheats);
         TESTS.register("gov_people", () -> GovGameTests::people);
         TESTS.register("gov_soldiers", () -> GovGameTests::soldiers);
+        TESTS.register("gov_state_house", () -> GovGameTests::stateHouse);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
 
@@ -184,6 +187,67 @@ public final class GovGameTests {
         helper.assertTrue(!s.judge.name.equals(name) && !was.equals(s.judge.id) && s.judge.id != null, "po odchode nastúpi zástupca");
         cleanup(helper, s);
         helper.succeed();
+    }
+
+    /** Štátny dom: plán dostane len hlava štátu s plnou pokladnicou, stavia sa len na území štátu, platí štát a dá sa v ňom chodiť. */
+    static void stateHouse(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        var level = server.overworld();
+        BlockPos at = new BlockPos(-7_000, 0, -7_000);
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+            level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        }
+        BlockPos o = at.atY(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()));
+        ServerPlayer p = player(helper, 5_000), other = player(helper, 0);
+        GovMenu menu = found(helper, p, o, "Štát s domom", Form.ABSOLUTE_MONARCHY);
+        State s = state(helper, menu);
+        Ledger ledger = EconomyService.state(server).ledger();
+        long cost = StateHouse.cost();
+        GovNetwork.Request ask = GovNetwork.Request.of(0, Action.SEAT, 0, "");
+        java.util.function.Function<ServerPlayer, ItemStack> plan = x -> {
+            for (int i = 0; i < x.getInventory().getContainerSize(); i++) if (sk.realms.economy.content.VenuePlanItem.order(x.getInventory().getItem(i)) != null) return x.getInventory().getItem(i);
+            return ItemStack.EMPTY;
+        };
+        GovService.handle(p, menu, Action.SEAT, ask);
+        helper.assertTrue(plan.apply(p).isEmpty(), "plán sa dá získať bez peňazí v pokladnici");
+        ledger.transfer(TxType.NPC_SEED, Ledger.ISSUANCE, s.account(), cost * 2, "test", null, 0, 0);
+        GovService.handle(other, menu, Action.SEAT, ask);
+        helper.assertTrue(plan.apply(other).isEmpty(), "plán dostal cudzí hráč");
+        GovService.handle(p, menu, Action.SEAT, ask);
+        var order = sk.realms.economy.content.VenuePlanItem.order(plan.apply(p));
+        helper.assertTrue(order != null && order.company().equals(StateHouse.builder(s)), "hlava štátu plán nedostala");
+        for (ServerPlayer x : List.of(p, other)) {
+            x.setServerLevel(level);
+            x.setPos(o.getX(), o.getY(), o.getZ() + 20);
+        }
+        var here = order.at(java.util.Optional.of(o.offset(0, 0, 12)), Direction.SOUTH);
+        long before = ledger.balance(s.account());
+        helper.assertTrue(!sk.realms.economy.world.VenueSite.order(other, here).ok() && ledger.balance(s.account()) == before, "cudzí hráč minul štátne peniaze");
+        var info = sk.realms.economy.world.VenuePlan.info(StateHouse.PLAN);
+        var by = sk.realms.economy.world.VenueSponsor.ALL.get(StateHouse.KIND);
+        helper.assertTrue(by.problem(level, s.id.toString(), info.lot(o, Direction.SOUTH)) == null && by.problem(level, s.id.toString(), info.lot(o.offset(3_000, 0, 0), Direction.SOUTH)) != null, "dom sa dá postaviť mimo územia");
+        var out = sk.realms.economy.world.VenueSite.order(p, here);
+        helper.assertTrue(out.ok() && ledger.balance(s.account()) == before - cost, "stavbu nezaplatila štátna pokladnica: " + out);
+        helper.assertTrue(!sk.realms.economy.world.VenueSite.order(p, here).ok() && ledger.balance(s.account()) == before - cost, "druhý dom na ten istý plán");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(StateHouse.of(server, s).getFirst().done(), "dom ešte nestojí")).thenExecute(() -> {
+            var site = StateHouse.of(server, s).getFirst();
+            helper.assertTrue(s.courtX != null, "súd sa nepresťahoval");
+            java.util.Set<Place> places = java.util.EnumSet.noneOf(Place.class);
+            var walk = new sk.realms.economy.world.VenueWalk(level, site);
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-14, 0, -12), o.offset(14, 3, 14))) {
+                if (!(level.getBlockState(q).getBlock() instanceof GovBlock b)) continue;
+                boolean near = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) near |= walk.reaches(q.relative(d));
+                helper.assertTrue(near, "k bloku sa nedá prísť: " + b.place());
+                places.add(b.place());
+            }
+            helper.assertTrue(places.size() == 9, "v dome chýbajú štátne bloky: " + places);
+            var report = sk.realms.economy.dev.VenueAudit.run(level, site);
+            helper.assertTrue(!report.broken(), "dom má chyby: " + report);
+            helper.assertTrue(sk.realms.economy.world.VenueAccess.manages(p, site) && !sk.realms.economy.world.VenueAccess.manages(other, site), "dom spravuje hlava štátu");
+            helper.assertTrue(sk.realms.economy.world.VenueSite.raze(p, StateHouse.builder(s)).ok(), "hlava štátu dom nezbúra");
+        }).thenWaitUntil(() -> helper.assertTrue(sk.realms.economy.world.VenueData.get(server).of(StateHouse.builder(s)).isEmpty() && level.getBlockState(o.offset(0, 1, -5)).isAir(), "dom ešte nie je zbúraný")).thenExecute(() -> cleanup(helper, s)).thenSucceed();
     }
 
     /** Bloky položené ako hráč: stôl, súd, vlajka podľa štátu a ochrana pred cudzími. */

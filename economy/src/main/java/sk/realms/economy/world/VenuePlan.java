@@ -123,7 +123,10 @@ public final class VenuePlan {
         }
     }
 
+    /** Blok z modu, ktorý nie je nainštalovaný, ostane prázdny (Štátny dom bez Governance nikto neponúka). */
     private static BlockState state(String text) {
+        String mod = text.substring(0, text.indexOf(':'));
+        if (!mod.equals("minecraft") && !net.neoforged.fml.ModList.get().isLoaded(mod)) return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         try {
             return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, true).blockState();
         } catch (CommandSyntaxException e) {

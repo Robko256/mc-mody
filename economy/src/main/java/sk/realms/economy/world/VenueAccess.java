@@ -38,7 +38,11 @@ public final class VenueAccess {
     }
 
     /** Majiteľ; stavbu bez majiteľa (príkaz operátora) spravuje operátor. */
-    public static boolean manages(ServerPlayer p, VenueData.Site s) { return s.owner.isEmpty() ? PowerService.operator(p) : s.owner.equals(p.getUUID().toString()); }
+    public static boolean manages(ServerPlayer p, VenueData.Site s) {
+        VenueSponsor by = VenueSponsor.of(s.company);
+        if (by != null) return by.may(p, VenueSponsor.id(s.company));
+        return s.owner.isEmpty() ? PowerService.operator(p) : s.owner.equals(p.getUUID().toString());
+    }
 
     /** Smie do zázemia: majiteľ, pustený človek, a v budove bez majiteľa každý. */
     public static boolean may(ServerPlayer p, VenueData.Site s) {

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Governance: Štátny dom (modernizácia, 8. časť)
+- **Stav**: štát si dá postaviť Štátny dom so všetkými štátnymi blokmi, platí ho pokladnica (`governance/world/StateHouse`, `docs/governance/12`). Systém budov z Economy vie stavať aj pre iné mody (`economy/world/VenueSponsor`). Okno štátu má riadok na stavbu, sprievodca krok.
+- **Testy**: JUnit Economy a Governance, 79 GameTestov Economy, 102 Governance (nový `gov_state_house`), snímky `REVIEW_SCENE=dom`.
+- **Neoverené**: hranie rukou, dvaja hráči, tlačidlo na zbúranie domu chýba.
+- **Ďalší krok**: tvory v Civilization, okná na úzkej obrazovke.
+
 ## 2026-12-25 – Religion: gestá kultu a zariadenie krypty (modernizácia, 7. časť)
 - **Stav**: každá hodnosť kultu má vlastné gestá v pokoji (`CultistRenderer.gesture`), pivnica a cely majú skutočný nábytok (`CryptPlan`, verzia 4). Sála zakladateľa bez zmeny.
 - **Testy**: JUnit a 162 GameTestov Religion, snímky `REVIEW_SCENE=sudca`.

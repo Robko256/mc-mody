@@ -76,6 +76,7 @@ import sk.realms.governance.core.Terrain;
 import sk.realms.governance.core.War;
 import sk.realms.governance.world.Garrison;
 import sk.realms.governance.world.GovService;
+import sk.realms.governance.world.StateHouse;
 import sk.realms.governance.world.SoldierEntity;
 
 /**
@@ -146,6 +147,11 @@ public final class ReviewCapture {
         client("skryť HUD", mc -> mc.options.hideGui = true);
         hall();
         founding();
+        if (scene().equals("dom")) {
+            house();
+            finish();
+            return;
+        }
         if (scene().equals("vojaci")) {
             server(srv -> {
                 Realm r = GovService.realm(srv);
@@ -213,6 +219,33 @@ public final class ReviewCapture {
         client("založiť", mc -> screen(mc).pressMain());
         until("štát vznikol", mc -> mc.screen instanceof GovScreen s && s.getMenu().view() != null && s.getMenu().view().state != null);
         waitTicks(10);
+    }
+
+    /** Štátny dom zvonka, zvnútra a riadok v okne štátu. */
+    private void house() {
+        guiShot("dom_okno", "Okno štátu: riadok na stavbu Štátneho domu");
+        close();
+        BlockPos o = new BlockPos((int) X, (int) Y, (int) Z + 60);
+        server(srv -> {
+            State s = GovService.realm(srv).states.getFirst();
+            sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), StateHouse.PLAN, StateHouse.builder(s), s.name, player(srv).getUUID().toString(), o, net.minecraft.core.Direction.SOUTH);
+        });
+        waitTicks(60);
+        view("zvonka", o, 17, 9, 32, 0, 9, 3);
+        view("vchod", o, 0, 3, 21, 0, 4, 8);
+        view("hala", o, 0, 3.4, 6.5, 0, 1.5, -5);
+        view("sud", o, -1.5, 2.8, -1, -4.3, 1.4, -5);
+        view("volby", o, -1, 2.8, 6, -4.5, 1.2, 3.5);
+        view("mapa", o, 1, 2.8, 6, 4.5, 1.2, 3.5);
+        view("vlavo", o, -9.5, 2.7, 0, -9, 1.3, 6);
+        view("vpravo", o, 9.5, 2.7, 0, 9, 1.3, -6);
+        view("zhora", o, 5, 5.5, 6, -2, 1, -3);
+    }
+
+    private void view(String name, BlockPos o, double x, double y, double z, double tx, double ty, double tz) {
+        look(new Vec3(o.getX() + .5 + x, o.getY() + y, o.getZ() + .5 + z), new Vec3(o.getX() + .5 + tx, o.getY() + ty, o.getZ() + .5 + tz));
+        waitTicks(25);
+        shot("dom/" + name, "Štátny dom: " + name, "world", null, null);
     }
 
     private void state() {

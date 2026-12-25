@@ -48,3 +48,4 @@ straznica1 security 8000 -8 -6 8 8 -1 26 contract_table:1
 kancelaria1 developer,bailiff,auditor,holding 14000 -10 -7 10 12 -1 25 office_desk:1
 pokladnica1 moneylender,bailiff 9000 -9 -7 9 12 -1 19 office_desk:1
 akademia1 publisher,auditor,holding 20000 -11 -9 11 14 -1 33 office_desk:1
+statnydom1 state 15000 -12 -9 12 12 -1 32 biz_lamp:1

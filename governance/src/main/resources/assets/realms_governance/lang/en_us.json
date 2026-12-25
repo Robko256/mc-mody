@@ -1520,5 +1520,18 @@
   "realms_governance.deal.rig": "Rigged count",
   "realms_governance.record.stolen": "The election is repeated, votes for %s were bought.",
   "realms_governance.guide.canvass": "Influence the vote",
-  "realms_governance.guide.canvass.text": "In the Politics window, the Influence tab shows the expected result of every party and, once you enter a sum, the result after your move. Campaigns and promises are legal. Articles against a rival, bought votes and a rigged count are crimes: evidence grows daily and can be covered up Behind the Scenes."
+  "realms_governance.guide.canvass.text": "In the Politics window, the Influence tab shows the expected result of every party and, once you enter a sum, the result after your move. Campaigns and promises are legal. Articles against a rival, bought votes and a rigged count are crimes: evidence grows daily and can be covered up Behind the Scenes.",
+  "realms_governance.seat": "State House",
+  "realms_governance.seat.build": "Build a State House",
+  "realms_governance.seat.0": "not built",
+  "realms_governance.seat.1": "under construction",
+  "realms_governance.seat.2": "standing",
+  "realms_governance.seat.outside": "The whole State House must stand on your state's land.",
+  "realms_governance.refusal.seat_stands": "The state already has its house.",
+  "realms_governance.refusal.treasury": "The state treasury cannot afford this.",
+  "realms_governance.done.seat": "The State House plan is in your inventory. Click the ground with it.",
+  "realms_governance.record.seat": "The state has its State House.",
+  "realms_governance.guide.seat": "Build a State House",
+  "realms_governance.guide.seat.text": "Click Build a State House in the state window. You get a plan: click the ground to see the outline, click inside it to pay from the treasury. It holds the court, ballots, archive, map and alarm bell.",
+  "realms_governance.guide.seat.where": "Right-click the State desk."
 }
