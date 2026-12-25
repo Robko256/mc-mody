@@ -23,6 +23,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:01: pápež zakladateľa je **Bez tváre** a má si vedieť **meniť masky**. **Čierny pápež** je vzhľad jeho **arcikardinálov**. Pápež nekromanta je **Kostený pápež**, **Maršal mŕtvych** je jeho arcikardinál, **Hrobár** jeho kardinál, poradca pri pohrebných veciach.
 - 03:06: pápež zakladateľa dostane **ešte jednu, poslednú masku**, ktorú má, keď príde sám zakladateľ. Podoba a pravidlá sú návrh.
 - 03:12: **tituly bohov**: I. zakladateľ = Boh emócií, premeny a stvorenia; III. Dimenzionista = Boh priestoru a dimenzií; IV. Prízrak = Boh klamu, identity a tajomstiev; V. Nekromant = Boh smrti a duší; VI. Architekt mysle = Boh vedomia a podvedomia. **Orákulum pravdepodobne nebude**, zakladateľ zaň hľadá náhradu (miesto II).
+- 03:14: pápež **Bez tváre aj s maskami patrí Prízrakovi**, aby sa neplietli. Zakladateľ dostane nového pápeža, vyberá z troch návrhov podľa nového titulu. Ruší jeho výber z 03:01 a poslednú masku z 03:06. K miestu II: „boha živlov nemáme“, výklad: prikláňa sa k Bohu živlov, treba potvrdiť.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -41,9 +42,9 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 | Architekt mysle | Tkáč snov | mesiac | unavených a ustráchaných, zaspia v chráme a pustia ho do sna |
 | Prízrak | Tisíc tvárí | maska | hercov, špiónov a zlodejov |
 | Vládca svorky | Srdce divočiny | laba | lovcov, roľníkov a vyhnancov (člen ešte nemá zápis domény) |
-| II., voľné miesto | doplní sa | doplní sa | podľa nového člena; oko na obrázkoch je dočasné |
+| II., návrh Boh živlov | Pán búrok | blesk | roľníkov, námorníkov a ľudí, ktorým živel zobral dom |
 
-Tituly sú rozhodnuté (časť 1), mená bohov v kulte a pripravovaní ľudia sú návrh. Emócie patria zakladateľovi, Architekt mysle má vedomie, sny a pamäť. Masky nosí pápež zakladateľa, Prízrakov pápež preto musí vyzerať inak. Supreme nemá kult a veriaci o ňom nevedia.
+Tituly sú rozhodnuté (časť 1), mená bohov v kulte a pripravovaní ľudia sú návrh. Emócie patria zakladateľovi, Architekt mysle má vedomie, sny a pamäť. Supreme nemá kult a veriaci o ňom nevedia.
 
 Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani NPC.
 
@@ -114,24 +115,32 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 V texte hry sa vždy píše s bohom (Pápež premien, Pápež duší), aby sa neplietol s katolíckym pápežom.
 
-**Pápež zakladateľa: Bez tváre.** Nikto nevie, kto to je. Masky a ich účinky sú návrh, každá vyvolá v meste inú emóciu cez `Minds.impose`:
+**Pápež zakladateľa: vyberá sa z troch** (návrh, každý podľa jednej časti jeho titulu):
+
+![Srdcový pápež, Sklený pápež, Tvorca](img/papezi-zakladatel.jpg)
+
+| Pápež | Časť titulu | Čo robí |
+|---|---|---|
+| Srdcový pápež | emócie | Srdce v hrudi svieti farbou emócie, ktorú na príkaz šíri v meste (`Minds.impose`). |
+| Sklený pápež (odporúčaný) | premena | Koho požehná, je pripravený na premenu a jeho emócia nevyprchá. |
+| Tvorca | stvorenie | Z obyčajných ľudí tvorí fanatikov a kňazov. |
+
+Keď zakladateľ vojde do krypty, pápež aj všetci ostatní pokľaknú. Tvár zakladateľa nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú. Ako sa pri tom zmení nový pápež, sa doplní po výbere.
+
+**Prízrakov pápež: Bez tváre.** Nikto nevie, kto to je. Farby sú biela a strieborná. Masky slúžia klamu, nie emóciám, tie patria zakladateľovi. Účinky sú návrh:
 
 ![Šesť masiek pápeža](img/papez-masky.jpg)
 
 | Maska | Účinok |
 |---|---|
-| Pokoj | Mesto sa upokojí, ľudia prestanú pátrať a stopy vychladnú. |
-| Hnev | Zvolá prepustených a oklamaných. Rozpúta štrajk alebo vzburu a pripraví ti nahnevaných. |
-| Smútok | Trpiaci mu uveria. Kult získa najviac nových ľudí. |
-| Strach | Svedkovia mlčia, úradníci ustúpia a dlžníci zaplatia. |
-| Závisť | Obchodníci, bankári a politici sa pustia do seba. |
-| Tvár boha | Len keď príde zakladateľ. Mesto neovplyvňuje. |
+| Pokoj | Nikto ho nepodozrieva. Mesto prestane pátrať a stopy vychladnú. |
+| Hnev | Vina padne na niekoho iného. |
+| Smútok | Ľudia ho ľutujú a prezradia mu svoje tajomstvá. |
+| Strach | Svedkovia mlčia a zabudnú, koho videli. |
+| Závisť | Rozpustí klebety a spojenci sa pustia do seba. |
+| Tvár boha | Len keď do krypty príde Prízrak. Mesto neovplyvňuje, neráta sa ako výmena. |
 
-Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež je. Keď ho pri čine odhalia, maska praskne a nová stojí dotáciu. Nie je to moc prízraka: pápež nepreberá podobu konkrétneho človeka, len nosí svojich šesť stálych masiek.
-
-**Tvár boha** si pápež nasadí sám, keď zakladateľ vojde do krypty. Neráta sa ako výmena a inde ju nenosí. Päť masiek zhasne a všetci v krypte pokľaknú. Tvár zakladateľa nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú. Po jeho odchode sa vráti predošlá maska.
-
-![Príchod zakladateľa do krypty](img/prichod-boha.jpg)
+Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež je. Keď ho pri čine odhalia, maska praskne a nová stojí dotáciu. Pápež nepreberá podobu konkrétneho človeka, to vie len Prízrak.
 
 **Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa.
 
