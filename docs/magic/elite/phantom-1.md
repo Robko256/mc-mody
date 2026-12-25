@@ -5,6 +5,7 @@
 - Klame zrak, nie svet: bloky, zdravie, veci ani práva sa nikdy nemenia.
 - Zakladateľa Elity neoklame nič.
 - Podoba (25. 12., 07:27): členovia ostávajú prepracovaní, detaily sa neuberajú, len sa ladí a optimalizuje. Vzor vyváženosti je Nekromant a Dimenzionista.
+- Podoba (25. 12., 12:56, spresňuje predošlý bod): prienik v dizajne. Znaky každého člena ostávajú, ale podoby nesmú byť také náročné na detaily; najmä Prízrak, Architekt a Sudca, Dimenzionista sa len vyladí.
 
 ## Ako sa hrá
 1. Určí ho operátor `/elita prizrak <hráč>`, alebo sa naň zakladateľ prepne v okne Členovia Elity (kláves N).
@@ -28,7 +29,7 @@
 - Chat a zoznam hráčov (Tab) ukazujú skutočné meno.
 
 ## Podoby Prízraka, Architekta mysle a Sudcu
-`tools/art/elite/vox/{phantom,council}.mjs`: látka je z väčších kusov, tváre, masky, bludiská, mesto na hlave a váhy ostali jemné. Prízrak má 8 866 plôch (predtým 24 199), Architekt 11 399, Sudca 14 421. Dolná časť rúcha je jeden diel (`robe`), hýbe sa ako zvon. Architekt má zatiaľ len podobu, Sudca je hrateľný ([judge-1.md](judge-1.md)).
+`tools/art/elite/vox/mid.mjs`: 2 kocky na bod modelu hráča, rovnako ako Nekromant. Prízrak má asi 2 900 plôch (predtým 8 866), Architekt 1 710 (11 399), Sudca 2 883 (14 421). Ostali znaky: päť cudzích tvárí a zrkadlová vesta; mesto na hlave, dve tváre, bludisko a zástavy; parochňa, páska, váhy, pás zákona a prísahy na plášti. Zmizli jemné záhyby, drobné úlomky a tenké vzory. Dimenzionista (`drafts.mjs`) stratil lietajúce úlomky, kruh za hlavou je celý a okraj plášťa pokojnejší. Staré jemné kresby Prízraka, Architekta a Sudcu ostávajú v `phantom.mjs` a `council.mjs` ako predloha. Dolná časť rúcha je jeden diel (`robe`), hýbe sa ako zvon.
 
 ## Ešte nie je
 Maškaráda, projekcia na diaľku, agentúra v podnikoch, palác v Astráli, členstvo cez podniky.
