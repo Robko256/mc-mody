@@ -31,11 +31,9 @@ export function dimenzionista(opt={}){Object.assign(P,GLOW.dimenzionista);
  b.box(-17,50,-9,16,56,8,(x,y,z)=>y==50||y==56?S:N,'flat',2);b.box(-5,49,9,4,57,9,S,'flat',2);b.box(-3,51,10,2,55,10,P.g,'flat',1);
  // sukna kabata: dlha, vpredu rozovreta, spodok sa rozpada na stvorce
  for(let y=6;y<51;y++){const t=(51-y)/45,rx=17+t*9,rz=9+t*10,op=1.5+t*13;for(let x=-28;x<=27;x++)for(let z=-20;z<=20;z++){const q=Math.max(Math.abs(x+.5)/rx,Math.abs(z)/rz),qi=Math.max(Math.abs(x+.5)/(rx-1.7),Math.abs(z)/(rz-1.7));if(q>1||qi<=1)continue;if(z>0&&Math.abs(x+.5)<op)continue;const cr=((x+.5)/rx)**8+(z/rz)**8>1.3;if(cr)continue;
-   const cu=hsh(x>>2,y>>2,z>>2),lim=12+Math.abs(x+z)*.12;if(y<lim+14&&cu>(y-6)/24+.05)continue;const inn=Math.max(Math.abs(x+.5)/(rx-.9),Math.abs(z)/(rz-.9))<=1,ed=z>0&&Math.abs(x+.5)<op+1.5;sk[x<0?0:1].set(x,y,z,ed?B:inn?star(x,y,z):t<.12?W:(Math.abs(Math.round(y-20-Math.abs(x)*.5)%14)<1?B2:Math.round((x+z)/5)%2?N2:'#1b2650'),'flat',ed&&y%2?1:0)}}
- // ulomky, ktore odletuju
- for(let i=0;i<46;i++){const a=hsh(i,1,1)*6.28,r=20+hsh(i,2,1)*17,s=1+(hsh(i,3,1)*2.4|0),x=Math.cos(a)*r,z=Math.sin(a)*r-4,y=2+hsh(i,4,1)*20;if(z>8&&Math.abs(x)<18)continue;sk[x<0?0:1].box(x,y,z,x+s,y+s,z+s,i%4==0?P.g:i%3?W:B2,'flat',i%4==0?1:0)}
+   if(y<6+(hsh((x+28)>>3,(z+24)>>3,4)*4|0)*5)continue;const inn=Math.max(Math.abs(x+.5)/(rx-.9),Math.abs(z)/(rz-.9))<=1,ed=z>0&&Math.abs(x+.5)<op+1.5;sk[x<0?0:1].set(x,y,z,ed?B:inn?star(x,y,z):t<.12?W:(Math.abs(Math.round(y-20-Math.abs(x)*.5)%14)<1?B2:Math.round((x+z)/5)%2?N2:'#1b2650'),'flat',ed&&y%2?1:0)}}
  // plast: zvonka biely, vnutri hviezdna obloha
- for(let y=10;y<98;y++){const t=(98-y)/88,h=17+t*16;for(let x=-Math.round(h);x<=Math.round(h)-1;x++){const z=-11-Math.round(t*9+Math.cos((x+.5)/h*1.4)*3*t+Math.sin(x*.42)*1.4*t);if(y<42&&hsh(x>>2,y>>2,5)>(y-8)/36)continue;const ed=Math.abs(x+.5)>h-2;cp.set(x,y,z-1,ed?W:star2(x,y,Math.sin(x*.42)));cp.set(x,y,z,star(x,y,1))}}
+ for(let y=10;y<98;y++){const t=(98-y)/88,h=17+t*16;for(let x=-Math.round(h);x<=Math.round(h)-1;x++){const z=-11-Math.round(t*9+Math.cos((x+.5)/h*1.4)*3*t+Math.sin(x*.42)*1.4*t);if(y<10+(hsh((x+40)>>3,3,5)*4|0)*6)continue;const ed=Math.abs(x+.5)>h-2;cp.set(x,y,z-1,ed?W:star2(x,y,Math.sin(x*.42)));cp.set(x,y,z,star(x,y,1))}}
  // vysoky golier
  for(let y=94;y<110;y++){const k=(y-94)*.55;for(let x=-20-k;x<=19+k;x++){const e=Math.abs(x+.5);if(e<8)continue;const z=-11+Math.max(0,e-13)*1.5;if(z>9)continue;if(y>100+Math.min(9,(e-8)*.8))continue;for(let d=0;d<2;d++)b.set(x,y,z+d*(e<13?1:0),d||e>17+k?(e>18+k?B:W):N2)}}
  b.box(-9,94,-9,8,97,8,N);
@@ -52,7 +50,7 @@ export function dimenzionista(opt={}){Object.assign(P,GLOW.dimenzionista);
  for(let y=-3;y<37;y++)for(let x=-23;x<=22;x++)for(let z=-23;z<=17;z++){const m=Math.abs(x+.5),top=34.5-m*m*.028,w=19.5-(y>24?(y-24)**2*.05:0)+(y<4?(4-y)*.5:0);const out=m>w||y>top||z<-20+Math.max(0,y-22)*.12;const inn=m<w-2&&y<top-2&&z>-18;if(out||inn)continue;if(z>12&&m<14&&y<28)continue;const front=z>=16;const gl=front&&!(m>w-1||y>top-1);if(gl){h.set(x,y,z,P.g,'flat',1);continue}if(z>17-Math.max(0,(12-y)*.2))continue;h.set(x,y,z,front?(m>w-1||y>top-1?W:P.g):z>14?W2:hsh(x>>1,y>>1,z>>1)>.985?'#cfe0ff':(x+z)%7==0?'#1b2650':N2)}
  f.push(mv(h,0,96,0));
  // jemna obruc za hlavou, preseknuta tym istym rezom
- const c=new G();thin(c,38,0,0,0,2.2,(a,q)=>a>14&&a<24||a>196&&a<206?[0]:[Math.floor(a/6)%5==0?P.g:q>37?S:W,Math.floor(a/6)%5==0?1:2]);thin(c,31,0,0,0,.9,a=>[a%30<20?P.g:0,1]);for(let i=0;i<12;i++){const a=i/12*6.283,l=i%3?3:7;for(let k=0;k<l;k++)c.set(Math.cos(a)*(39+k),Math.sin(a)*(39+k),0,k==l-1?P.g2:W,'flat',k==l-1?1:2)}f.push(at(c.mesh(o),0,115,-27,0,.08,0));
+ const c=new G();thin(c,38,0,0,0,2.2,(a,q)=>a>14&&a<24||a>196&&a<206?[0]:[q>37?S:W,2]);thin(c,32,0,0,0,1.8,a=>[P.g,1]);for(let i=0;i<12;i++){const a=i/12*6.283,l=i%3?3:7;for(let k=0;k<l;k++)c.set(Math.cos(a)*(39+k),Math.sin(a)*(39+k),0,k==l-1?P.g2:W,'flat',k==l-1?1:2)}f.push(at(c.mesh(o),0,115,-27,0,.08,0));
  // ruky
  const arm=(s,cutA)=>{const a=new G();for(let y=-44;y<4;y++)for(let x=-8;x<8;x++)for(let z=-8;z<8;z++){if((Math.abs(x+.5)>6.9)&&(Math.abs(z+.5)>6.9))continue;const e=Math.max(Math.abs(x+.5),Math.abs(z+.5));if(y<-34&&e>6.4)continue;if(cutA&&y<-14&&y>-19)continue;if(cutA&&(y==-14||y==-19)){a.set(x,y,z,e>6?P.g2:P.g,'flat',1);continue}let c=W;if(y<-34)c=N;else if(y<-32)c=B;else if(y<-26)c=z>5||Math.abs(x+.5)>5?W2:W;else if(y>-13&&y<-10)c=B;else if(y>-13)c=(x+z)%8==0?'#1b2650':N2;else if((x+z)%8==0)c=W2;if(y>-26&&y<-19&&s*x>5)c=star(x,y,z);a.set(x,y,z,c)}
   // siroka manzeta a prsty
