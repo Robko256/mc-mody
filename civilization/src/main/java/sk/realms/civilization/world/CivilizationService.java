@@ -43,7 +43,7 @@ import sk.realms.civilization.core.Guest;
 import sk.realms.civilization.core.House;
 import sk.realms.civilization.core.Housing;
 import sk.realms.civilization.core.Job;
-import sk.realms.civilization.core.Look;
+import sk.realms.economy.people.Look;
 import sk.realms.civilization.core.People;
 import sk.realms.civilization.core.MigrationMode;
 import sk.realms.civilization.core.Migration;

@@ -22,7 +22,8 @@ import sk.realms.economy.npc.Sector;
  * predaja zadaného pri jeho stánkoch, nájom a skladné. Voľné stánky majiteľa si prenajímajú mestské firmy.
  */
 public final class PlaceBook {
-    public static final int MAX_FEE_BPS = 300;
+    /** Bežný strop poplatku trhoviska; vyšší poplatok hra dovolí do {@link #FEE_HARD}, ale stánkari odídu ({@link #worth}). */
+    public static final int MAX_FEE_BPS = 300, FEE_HARD = 10_000;
     public static final int MAX_STALLS = 12;
 
     /** Stánok v dosahu brány. */
@@ -125,7 +126,7 @@ public final class PlaceBook {
     // ---------------------------------------------------------------- pravidlá
 
     public Result fee(Place p, long bps) {
-        if (bps < 0 || bps > MAX_FEE_BPS) return Result.no(Refusal.AMOUNT);
+        if (bps < 0 || bps > FEE_HARD) return Result.no(Refusal.AMOUNT);
         p.feeBps = (int) bps;
         return Result.ok(0);
     }

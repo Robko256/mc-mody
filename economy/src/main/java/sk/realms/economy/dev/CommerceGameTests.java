@@ -260,7 +260,7 @@ public final class CommerceGameTests {
         CommerceMenu menu = open(helper, p, CommerceMenu.Kind.MARKETPLACE);
         ok(helper, menu, p, CommerceRequest.OPEN_PLACE, co.id(), 0, 0, 0);
         ok(helper, menu, p, CommerceRequest.FEE, "", 0, 0, 250);
-        helper.assertTrue(!act(menu, p, CommerceRequest.FEE, "", 0, 0, 9_999), "Privysoký poplatok neprejde");
+        helper.assertTrue(!act(menu, p, CommerceRequest.FEE, "", 0, 0, 20_000), "Poplatok nad 100 % neprejde");
         CommerceMenu foreign = open(helper, guest, CommerceMenu.Kind.MARKETPLACE);
         helper.assertTrue(!act(foreign, guest, CommerceRequest.FEE, "", 0, 0, 0), "Cudzí hráč pravidlá nemení");
         BlockPos stall = helper.absolutePos(new BlockPos(4, 1, 1));

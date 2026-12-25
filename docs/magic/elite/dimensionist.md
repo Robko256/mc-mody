@@ -1,12 +1,16 @@
 # REALMS Magic – Elita: Dimenzionista (Boh priestoru a dimenzií)
-Dátum: 25. 12. 2026. Hlavný návrh zakladateľ schválil s úpravami nižšie; detailný balans, nové rozšírenia a implementácia otvorené.
+Dátum: 25. 12. 2026. Hlavný návrh a hĺbkový upgrade 2 zakladateľ schválil 25. 12. 2026 („Daj to tam. On bude veľmi powerful v logistických podnikoch. Tak to má byť.“). Presný balans a implementácia otvorené.
 
 ## Schválené úpravy a hranice
 - Boh priestoru, dimenzií, vzdialenosti a hraníc reality. Portálová sieť je kľúčová herná služba pre výrazné zrýchlenie cestovania, obchodu a logistiky a má význam aj pre jeho uctievanie v Religion.
 - **Nevytvára nové dimenzie za behu.** Môže objavovať, navštevovať, registrovať a prepájať viac už existujúcich svetov (vanilla, REALMS aj kompatibilné modové dimenzie). Môže mať územia, základne a prístupové kotvy v rôznych svetoch, nie automatické vlastníctvo celej dimenzie.
 - Všetci členovia Elity bývajú v jedinej spoločnej dimenzii Astrál s individuálnymi vizuálne odlišnými rezidenciami. Jeho Medzipriestor je jeho vlastná rezidencia/portálový uzol v Astrále, nie ďalšia generovaná dimenzia. Spoločný Astrál: [astral.md](astral.md). Nekromantovo samostatné Podsvetie ostáva účelovou existujúcou dimenziou.
-- Rozšírenie schopností musí ísť nad rámec teleportácie a portálov. Ďalšie mechaniky nižšie sú nový pracovný návrh, nie už schválené jednotlivé schopnosti.
+- Rozšírenie schopností musí ísť nad rámec teleportácie a portálov. Hĺbková sada schopností nižšie je koncepčne schválená; presné parametre otvorené.
 - Využívať inšpirácie z existujúcich modov a kompatibilné overené mody integrovať do modpacku ako voliteľný obsah, nie kopírovať ich aktíva alebo vyžadovať zmenu MC verzie. Portálový systém musí fungovať aj bez nich.
+
+## Hospodárska špecializácia Elity
+- Zakladateľ sa špecializuje na finančný sektor, Dimenzionista na logistické podniky a dopravu. Ide o výrazné prirodzené konkurenčné výhody vyplývajúce z ich schopností; automatický právny monopol alebo povinné vlastníctvo všetkých dopravcov nebolo schválené.
+- Logistika musí byť v Economy/Civilization/Maritime skutočne funkčná: portálové trasy zrýchľujú fyzické aj abstraktne simulované zásielky, zachovávajú vlastníctvo, objem/kapacitu, poplatok, záznam doručenia a jednorazový presun zásob. Žiadne duplicitné peniaze alebo tovary.
 
 ## Zachované dohodnuté jadro
 - Teleportácia seba/skupiny, priestorová výmena, krátky skok, priestorový rez, bariéra, kotva proti teleportovaniu, odtláčanie/priťahovanie a dočasné vyhnanstvo. Vyhnanstvo výhradne do existujúcej izolovanej zóny, pod pravidlami PvP a časovým limitom, s bezpečným návratom, nie väzenie duše alebo tvorba dimenzie.
@@ -15,15 +19,38 @@ Dátum: 25. 12. 2026. Hlavný návrh zakladateľ schválil s úpravami nižšie;
 - Pozorovacie okná iba s obmedzeným počtom a na dostupné/bezpečne načítané ciele; mimo dosahu zobraziť posledné dostupné údaje alebo nedostupnosť. Bez trvalých chunk ticketov, nerekurzívne renderovanie a žiadne desiatky živých pohľadov.
 - Astroláb nekonečna (pracovný vizuálny smer schváleného konceptu): originálny 3D artefakt Signature, rotujúce prstence a levitujúci kryštál; správa sietí, kotiev, dostupných svetov a priestorových schopností. Model, textúry, animácie a presný vizuál schváli zakladateľ pri skutočnom náhľade.
 
-## Nový návrh: moc nad priestorom mimo teleportácie
-- Kompresia priestoru: dočasná ohraničená zóna stláčajúca bytosti smerom k stredu a spôsobujúca obmedzené poškodenie; neprestavuje, negeneruje ani neničí chunky.
-- Expanzia priestoru: vytlačenie bytostí z ohraničenej zóny, uvoľnenie obkľúčenia, rozptýlenie skupiny. Bez ničenia budov.
-- Vektorové pole: zmena smeru pohybu, odklon projektilov a kontrolované nadvihovanie/odtláčanie hráčov či mobov cez obmedzené impulzy; neprepisuje globálnu gravitáciu, čas ani AI.
-- Priestorová deformácia: ochranné lokálne pole, ktoré spomalí/odkloní prichádzajúce projektily a prechod bytostí. Nejde o spomalenie času; vyhodnocuje len pohyb v jasne ohraničenej oblasti.
-- Priestorová klietka: dočasné pevné hranice na existujúcom bojisku, ktoré blokujú odchod a teleportáciu (okrem schválených protiopatrení); nepremiestňuje dušu. Alternatívou k drahej simulácii fyzických blokov je ohraničené serverové pravidlo s klientským vizuálom.
-- Diaľková priestorová manipulácia: uchopenie, premiestňovanie a vrhanie uvoľnených predmetov/bytostí; bez premiestňovania stavieb, vzdialeného načítavania inventárov alebo kopírovania. Vždy jeden autoritatívny predmet/entita.
-- Pečať hraníc: dočasná obrana vlastných alebo oprávnene chránených oblastí proti nepriateľským teleportáciám, privolávaniu a vstupu cez cudzie portály; rešpektovať autoritu Zakladateľa a ochranu cudzích území.
-Tieto nové rozšírenia vyžadujú potvrdenie; počet efektov, dosah, poškodenie, cooldown, interakcia so zálohou sveta a PvP doladiť. Nevytvárať trvalé entity alebo dynamické dimenzie pre každý efekt.
+## Schválené prepracovanie 2 – Boh priestoru, nielen portálov (25. 12.)
+Zakladateľ žiada rovnaké rozšírenie hĺbky ako pri Architektovi mysle. Nasledujúca sada je koncepčne schválená; zachováva schválené jadro, nahrádza predchádzajúci predbežný zoznam rozšírení a nemení zákaz tvorby dimenzií.
+
+### Vzdialenosť a geometria
+- Priestorové oddialenie (predĺženie dráhy v lokálnom poli): blížiace sa bytosti a projektily musia prekonávať efektívne väčšiu vzdialenosť (bounded movement/velocity modification); osobná obrana s kapacitou, nie absolútna nesmrteľnosť ani manipulácia s časom.
+- Skladanie priestoru: dočasná skratka medzi dvoma dostupnými povrchmi/bodmi; predĺžený fyzický dosah existujúcich interakcií a priechodov (kontrola oprávnenia, bezpečnosti, načítania). Žiadne ľubovoľné vzdialené preberanie cudzieho inventára alebo kopírovanie priestoru.
+- Rozdelenie priestoru: projekcia dočasných hraníc, oddelenie bojiska na sektory, prepojenie vybraných vstupov/výstupov. Podporované prechody cez brány a zóny namiesto prepisovania voxelovej geometrie.
+- Vnútorný priestor: dvere/portál môžu sprístupniť väčšiu skutočne vybudovanú miestnosť v existujúcom svete; prenosné prístupové body k skutočnému trezoru. Nie nová dimenzia, nekonečné úložisko, bezplatné kópie materiálov ani skutočné zväčšenie chunkov.
+
+### Vektory a pohyb
+- Kompresia priestoru (ohraničená implózia): ťahá ciele smerom k bodu a spôsobuje limitované poškodenie.
+- Expanzia (ohraničený impulz): vytláča ciele, rozbíja formácie, odráža útoky.
+- Vektorová manipulácia: uchopenie, nadvihnutie, zmena smeru, odtlačenie alebo vrhnutie jednotlivých bytostí a voľných predmetov, posun skupiny; nepremiestňuje automaticky stavby, neriadi myseľ ani globálnu gravitáciu.
+- Fixácia pozície: dočasná brzda pohybu, ukotvenie cieľa alebo projektilu; jasné obmedzenia, protiopatrenia a trvanie. Žiadne zastavenie celosvetového času.
+- Priestorová výmena/záchrana: presun spojenca z nebezpečia, výmena pozícií platných cieľov; pravidlá PvP, vlastníctva, uchytenia a bezpečných koncových miest.
+- Odklon útoku (priestorová refrakcia): zmena dráhy alebo presmerovanie existujúceho projektilu cez krátku bránu; jeden autoritatívny projektil, limit slučiek/TTL, nie kopírovanie útokov a nie automatické odrážanie všetkých kúziel.
+
+### Priestorový boj a teritoriálne hranice
+- Rez priestoru: smerovaný, nabíjateľný krátky priestorový útok; možnosť obmedzeného prelomenia magickej priestorovej obrany, nie automatické obchádzanie všetkých ochrán. Neničí bloky ani chunky predvolene.
+- Trhlina: krátkodobá oblasť fyzického nebezpečenstva, poškodenia alebo odklonu pohybu. Bez nových aktívnych dimenzií/entity pre každý efekt a bez trvalej deformácie sveta.
+- Priestorová klietka: ohraničené dočasné pole, ktoré bráni bežnému odchodu a teleportácii; bezpečné ukončenie a protiopatrenia. Alternatívou je vyhnanstvo do existujúcej izolovanej zóny pri splnení PvP podmienok; žiadne väznenie duší.
+- Absolútna hranica (pracovný názov): dočasná ochrana vlastnej/poverenej zóny pred teleportmi, cudzími portálmi a presunmi; selektívny prístup cez povolené brány a pravidlá konfliktu. Nemôže ľubovoľne uzavrieť svet celej hry alebo obísť Zakladateľa.
+- Priestorová doména: vrcholová schopnosť – lokálny priestor s kombinovateľnými, ale kapacitne obmedzenými hranicami, vektorovými poľami, skratkami a prepojeniami. Dimenzionista má výraznú výhodu v pohybe a umiestnení, nie automatické víťazstvo. Súčasne obmedzený počet úprav, spoločný energetický/kapacitný rozpočet, časový strop, po skončení sa odstránia výlučne dočasné efekty a hráči ostanú na bezpečných pozíciách; pôvodné bloky sa nemenia.
+
+### Priestorové vnímanie a civilizačné využitie
+- Priestorové vnímanie: vizualizácia registrovaných portálov, kotiev, dostupných trás, hraníc a fyzických pohybov iba v dostupných oblastiach; nie čítanie mysle, tajných faktov alebo budúcnosti.
+- Sieť uzlov medzi existujúcimi dimenziami: pridávať navštívené destinácie kompatibilných modov, označovať bezpečné body, cesta späť. Rešpektovať progres modulov. Udržiavať zoznam reálnych už registrovaných svetov, nikdy dynamicky nevytvárať ServerLevel.
+- Portálová doprava a geopolitika: verejné uzly, individuálne oprávnenia a ceny, kapacitné trasy pre Civilization/Maritime zásielky, reverzibilná uzávera vlastných trás počas herného konfliktu; jednorazová doručovacia transakcia a existujúci Economy účtovný záznam. Žiadne zrýchlenie celosvetového času. Uctievanie a reputácia vychádzajú z funkčnej služby, nie bezplatná viera.
+- Medzipriestor: rezidencia v spoločnom Astrále, observatórium priestorovej siete, brány a veľké skutočné trezory/miestnosti podľa vyššie uvedených pravidiel. Astroláb ako predtým navrhnutý voliteľný ovládací nástroj; priestorové schopnosti sú vlastné členovi, nie automaticky závislé na nosení artefaktu. Astroláb je voliteľný ovládací nástroj, nie zdroj moci.
+
+### Technické hranice
+Každé pole má jasný rozsah, TTL, kapacitu a serverový autoritatívny stav; dotazy iba na relevantné načítané entity, render efektov klientsky podľa dohľadu. Implementácia efektov cez lokálne vektory, oprávnenia, premiestnenia a render, nie celosvetové prepisovanie fyziky, zmena času, skutočné deformovanie chunkov či nové dimenzie. Nevynucovať načítanie mimo bezpečného samotného presunu; prevencia rekurzívnych portálových slučiek, pádov do prázdna, uviaznutia v bloku, duplikácie inventára a projektilov, bezpečné ukončenie pri save/reload/odpojení. Presný dosah, poškodenie, odolnosti a protiopatrenia schváliť a otestovať na cieľovom HW; žiadne tvrdenie o výsledkoch testov. Priestorová moc nemení myseľ, duše, čas ani nadradenú autoritu Zakladateľa.
 
 ## Inšpirácie a kandidáti modpacku (overenie verejných stránok 25. 12. 2026)
 Aktuálny cieľ: Minecraft 26.1.2 + NeoForge. Dostupná verzia nie je dôkaz kompatibility s REALMS, všetky kandidáty až po licenčnej kontrole, pripnutí závislostí, testoch na kópii sveta, overení progresových zámkov a výkonnostnom teste. Žiadny tu nebol inštalovaný.

@@ -30,7 +30,7 @@ import sk.realms.economy.npc.Storefront;
 public final class ShopBook {
     public static final int MAX_PRODUCTS = 6;
     public static final int MAX_STOCK = 2_304;
-    public static final long MAX_PRICE = 100_000;
+    public static final long MAX_PRICE = 1_000_000_000L;
     public static final int HISTORY = 28;
     static final double START_NAME = 0.3;
 

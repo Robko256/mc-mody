@@ -14,7 +14,7 @@ Primárne singleplayer na MacBook Air M4, perspektívne SMP s kamarátmi; bez pl
 | 3 | Governance | Štáty, inštitúcie, vlády, parlamenty, zákony, občianstvo, povolenia a diplomacia. | Hlavný koncept schválený 23. 12. 2026 ([dizajn](governance/01-design.md)); [pravidlá a míľniky](governance/03-pravidla-a-milniky.md); [G1](governance/04-milnik-g1-stat-a-ustava.md) schválený 23. 12. 2026. |
 | 4 | Religion | Cirkvi, náboženstvá, kulty, uctievanie, božstvá a náboženský život. | Neskôr, samostatný mod. |
 | 5 | Maritime | Lode, námorné cestovanie, prístavná infraštruktúra a služby plavby. | Neskôr. |
-| 6 | Magic | Nadprirodzené systémy, magické organizácie, artefakty a magické vzdelávanie. | Neskôr. |
+| 6 | Magic | Nadprirodzené systémy, magické organizácie, univerzitné fakulty a Elita; bez artefaktov a rún. | Hlavný koncept schválený 25. 12. 2026 ([dizajn](magic/01-design.md)); implementácia neoverená. |
 | 7 | World | Cudzie civilizácie, kultúry, lokality, prieskum a svetové generovanie. | Úplne na koniec. |
 
 ## Závislosti a budúca integrácia
@@ -72,3 +72,6 @@ Zakladateľ potvrdil posledný blok voľbou C. Doplnili sa korupcia a finančné
 
 ## Prioritizácia po Religion (25. 12. 2026) — schválené zakladateľom
 Maritime ako samostatný plnohodnotný mod odložiť na neurčito, nie definitívne zrušiť. Existujúce prístavy, lodenice, základná abstraktná doprava a ekonomické/logistické systémy ponechať v ich doterajších moduloch; nevytvárať teraz nový engine plavby. Fyzické ovládateľné lode možno neskôr riešiť kompatibilným modom po overení techniky/licencie, prípadne vlastným vývojom ak hranie preukáže potrebu. Ďalšie aktívne poradie: Magic (vrátane rozpracovanej Elite), potom World. Religion koncepčne uzavretá, implementácia stále po pridelených míľnikoch ([canon](religion/01-design.md), [brief](religion/03-implementation-brief.md)).
+
+## Magic – hlavný koncept schválený (25. 12. 2026)
+Zakladateľ schválil revíziu 2 [dizajnu Magic](magic/01-design.md): šesť disciplín a päťstupňovú progresiu, magické fakulty v univerzitách, akademickú hierarchiu, Magický koncil, božskú podriadenosť mágie Elite, patronát a edikty. Bez rún a systému artefaktov. Detailné portfóliá členov Elity sa ďalej vedú osobitne; otvorené návrhy tam neboli automaticky schválené. Čísla, implementačný brief, API audit a testovanie ostávajú otvorené. Nasledujúci aktívny modul na koncepčný návrh je World; Maritime ostáva odložený.

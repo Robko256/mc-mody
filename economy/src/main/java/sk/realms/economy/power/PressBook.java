@@ -32,7 +32,8 @@ public final class PressBook {
     public static final String CITY = "city";
     public static final int NONE = 0, PRAISE = 1, CRITICIZE = 2;
     public static final int AD_SLOTS = 3, POSTERS = 3, KEEP_ISSUES = 4, STORY_DAYS = 6;
-    public static final long MAX_PRICE = 50;
+    /** Technický strop ceny novín a predplatného; bežná cena je do {@link #USUAL_PRICE}, drahšie noviny kúpi málokto. */
+    public static final long MAX_PRICE = 1_000_000, USUAL_PRICE = 50;
     static final double START_TRUST = 0.4, CITY_TRUST = 0.55;
 
     public static final class Paper {
@@ -225,8 +226,8 @@ public final class PressBook {
 
     public Result price(Paper p, long price) { return number(price, v -> p.price = v); }
     public Result subscription(Paper p, long price) { return number(price, v -> p.subscription = v); }
-    public Result adPrice(Paper p, long price) { return price <= 0 || price > 100_000 ? Result.no(Refusal.AMOUNT) : set(price, v -> p.adPrice = v); }
-    public Result posterPrice(Paper p, long price) { return price <= 0 || price > 100_000 ? Result.no(Refusal.AMOUNT) : set(price, v -> p.posterPrice = v); }
+    public Result adPrice(Paper p, long price) { return price <= 0 || price > 1_000_000_000L ? Result.no(Refusal.AMOUNT) : set(price, v -> p.adPrice = v); }
+    public Result posterPrice(Paper p, long price) { return price <= 0 || price > 1_000_000_000L ? Result.no(Refusal.AMOUNT) : set(price, v -> p.posterPrice = v); }
 
     private static Result number(long v, java.util.function.LongConsumer set) { return v <= 0 || v > MAX_PRICE ? Result.no(Refusal.AMOUNT) : set(v, set); }
 
