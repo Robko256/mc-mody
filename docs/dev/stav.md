@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Dimenzionista, 1. časť (moci, brány, kotva)
+- **Stav**: osem vlastných mocí na klávese R s kolesom, trvalé brány medzi miestami aj svetmi s prístupom a mýtom, dočasné skladanie priestoru, priestorová kotva pre ostatných, Astroláb, okno vo vzhľade Medzipriestoru (`Skin.RIFT`), sprievodca, zapojenie do skúšania členov. Zápis `docs/magic/elite/dimensionist-1.md`.
+- **Testy**: JUnit `DimenTest`, GameTesty `dimen_rules/gate/gate_guests/powers/anchor` (116 zo 116 v module), snímky `REVIEW_SCENE=dimenzionista tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov a PvP, prechod medzi svetmi v teste (testuje sa v jednom svete), výkon viacerých brán na cieľovom stroji, Mac.
+- **Ďalší krok**: Prízrak podľa `docs/magic/elite/phantom.md`; pre Dimenzionistu Doména, Hranica zóny a logistika.
+
 ## 2026-12-25 – Elite: skúšanie členov
 - **Stav**: okno Členovia Elity (kláves N, hlavné menu, sprievodca). Zakladateľ sa kedykoľvek prepne na iného člena, kým pozícia nemá hráča. Hrateľný je Zakladateľ a Nekromant (3D podoba v karmínovej a tyrkysovej), Dimenzionista a Prízrak majú schválenú podobu, schopnosti ešte nie. Zápis `docs/elite/05-skusanie.md`.
 - **Testy**: JUnit Elite, GameTesty Elite (z toho `elite_trial`, `elite_trial_yield`), snímky `REVIEW_SCENE=clenovia tools/review/capture.sh elite sk_sk`.

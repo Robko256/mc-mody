@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IEI",
+  "IOI",
+  "OOO"
+ ],
+ "key": {
+  "I": "minecraft:iron_ingot",
+  "E": "minecraft:ender_eye",
+  "O": "minecraft:obsidian"
+ },
+ "result": {
+  "id": "realms_elite:anchor"
+ }
+}

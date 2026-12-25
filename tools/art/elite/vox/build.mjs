@@ -4,12 +4,13 @@ import { bake, atlas } from './vox.mjs';
 import * as founder from './founder.mjs';
 import * as necro from './necro.mjs';
 import * as drafts from './drafts.mjs';
+import * as dimen from './dimen.mjs';
 import * as hall from './hall.mjs';
 import * as astral from './astral.mjs';
 import { SPECIES, insect } from './insects.mjs';
-const out = process.argv[2] || 'out', size = { mask: 256, coat: 256, cane: 128, necro_karmin: 256, necro_tyrkys: 256, dimenzionista: 512, prizrak: 512, throne: 256, chair: 128, table: 512, astral_tien: 512, astral_hvezdar: 512, astral_hmlovina: 512 }, all = { ...drafts, ...hall, ...astral, ...necro, ...founder }, models = Object.fromEntries(Object.keys(size).map(n => [n, all[n]]));
+const out = process.argv[2] || 'out', size = { mask: 256, coat: 256, cane: 128, necro_karmin: 256, necro_tyrkys: 256, dimenzionista: 512, prizrak: 512, throne: 256, chair: 128, table: 512, astral_tien: 512, astral_hvezdar: 512, astral_hmlovina: 512, gate: 256, astrolabe: 256, anchor: 128 }, all = { ...dimen, ...drafts, ...hall, ...astral, ...necro, ...founder }, models = Object.fromEntries(Object.keys(size).map(n => [n, all[n]]));
 // Kociek na bod modelu hráča (predvolene 3) a farba svetla od svietiacich kociek.
-const grain = { necro_karmin: 2, necro_tyrkys: 2, dimenzionista: 4, prizrak: 4 }, glow = { necro_karmin: necro.PAL.karmin.g, necro_tyrkys: necro.PAL.tyrkys.g, dimenzionista: drafts.GLOW.dimenzionista.g, prizrak: drafts.GLOW.prizrak.g };
+const grain = { necro_karmin: 2, necro_tyrkys: 2, dimenzionista: 4, prizrak: 4 }, glow = { necro_karmin: necro.PAL.karmin.g, necro_tyrkys: necro.PAL.tyrkys.g, dimenzionista: drafts.GLOW.dimenzionista.g, prizrak: drafts.GLOW.prizrak.g, gate: dimen.P.g, astrolabe: dimen.P.g, anchor: dimen.P.g };
 // Hmyz: moth_0 až moth_5 a butterfly_0 až butterfly_5, premenený s koncovkou _own
 for (const k in SPECIES) SPECIES[k].forEach((s, i) => { for (const own of [false, true]) models[`${k}_${i}${own ? '_own' : ''}`] = () => insect(k, i, own); });
 for (const n of (process.argv[3] || Object.keys(models).join()).split(',')) {

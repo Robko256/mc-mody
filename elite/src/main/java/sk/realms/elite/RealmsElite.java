@@ -30,6 +30,7 @@ public final class RealmsElite {
         EliteGuide.register();
         EliteGameTests.register(modBus);
         sk.realms.elite.necro.NecroGameTests.register(modBus);
+        sk.realms.elite.dimen.DimenGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
@@ -41,6 +42,11 @@ public final class RealmsElite {
         NecroEvents.register();
         // Skúšanie členov Elity zakladateľom, kým ich pozície nemajú hráčov (docs/elite/05-skusanie.md).
         sk.realms.elite.trial.Trial.register(modBus);
+        // Dimenzionista (docs/magic/elite/dimensionist-1.md): vlastné moci, brány a kotva.
+        sk.realms.elite.dimen.DimenContent.register(modBus);
+        sk.realms.elite.dimen.DimenGuide.register();
+        modBus.addListener(sk.realms.elite.dimen.DimenNetwork::register);
+        sk.realms.elite.dimen.DimenEvents.register();
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

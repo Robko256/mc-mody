@@ -16,9 +16,11 @@ import org.joml.Vector3fc;
 public final class VoxelItem implements NoDataSpecialModelRenderer {
     private final Identifier model;
     private final float cube;
+    private final boolean spin;
 
-    private VoxelItem(Identifier model, float size) {
+    private VoxelItem(Identifier model, float size, boolean spin) {
         this.model = model;
+        this.spin = spin;
         this.cube = 1 / (16 * size);
     }
 
@@ -29,8 +31,26 @@ public final class VoxelItem implements NoDataSpecialModelRenderer {
         // Kocky majú y nahor, vrcholy sú v osiach hráča (y nadol), preto pol otáčky okolo x.
         pose.translate(0.5F, 0, 0.5F);
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180));
-        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, cube, light, overlay);
+        for (VoxelModel.Part part : m.parts) {
+            pose.pushPose();
+            pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
+            if (spin) turn(part.name(), pose);
+            m.submit(part, pose, out, cube, light, overlay);
+            pose.popPose();
+        }
         pose.popPose();
+    }
+
+    /** Prstence Astrolábu: vonkajší drží rúčka, vnútorné sa otáčajú každý okolo svojej osi. */
+    private static final float[][] TILT = {{0, 0, 0}, {1.05F, 0.3F, 0.35F}, {0.35F, 1.15F, -0.5F}, {1.35F, -0.5F, 0.75F}, {-0.7F, 0.6F, -1.1F}};
+
+    private static void turn(String part, PoseStack pose) {
+        float t = net.minecraft.util.Util.getMillis() % 3_600_000L / 1000F;
+        if (part.equals("crystal")) pose.mulPose(com.mojang.math.Axis.YP.rotation(t * 0.9F));
+        if (!part.startsWith("ring")) return;
+        float[] k = TILT[part.charAt(4) - '0'];
+        pose.mulPose(com.mojang.math.Axis.YP.rotation(k[1] + t * k[2]));
+        pose.mulPose(com.mojang.math.Axis.XP.rotation(k[0] + t * k[2] * 0.6F));
     }
 
     @Override
@@ -39,14 +59,14 @@ public final class VoxelItem implements NoDataSpecialModelRenderer {
         output.accept(new Vector3f(1, 1.55F, 1));
     }
 
-    public record Unbaked(Identifier voxel, float size) implements NoDataSpecialModelRenderer.Unbaked {
+    public record Unbaked(Identifier voxel, float size, boolean spin) implements NoDataSpecialModelRenderer.Unbaked {
         public static final MapCodec<Unbaked> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Identifier.CODEC.fieldOf("voxel").forGetter(Unbaked::voxel),
-                Codec.FLOAT.optionalFieldOf("size", 4F).forGetter(Unbaked::size)).apply(i, Unbaked::new));
+                Codec.FLOAT.optionalFieldOf("size", 4F).forGetter(Unbaked::size), Codec.BOOL.optionalFieldOf("spin", false).forGetter(Unbaked::spin)).apply(i, Unbaked::new));
 
         @Override
         public MapCodec<Unbaked> type() { return CODEC; }
 
         @Override
-        public VoxelItem bake(SpecialModelRenderer.BakingContext context) { return new VoxelItem(voxel, size); }
+        public VoxelItem bake(SpecialModelRenderer.BakingContext context) { return new VoxelItem(voxel, size, spin); }
     }
 }
