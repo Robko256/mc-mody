@@ -32,8 +32,10 @@ public final class EliteEvents {
         });
         // Kto začne zakladateľa vidieť, dostane jeho podobu.
         bus.addListener(PlayerEvent.StartTracking.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen && EliteService.magic(seen))
-                EliteNetwork.lookTo(watcher, seen, EliteService.member(seen).look);
+            if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) {
+                int look = EliteService.magic(seen) ? EliteService.member(seen).look : sk.realms.elite.trial.Trial.look(seen);
+                if (look >= 0) EliteNetwork.lookTo(watcher, seen, look);
+            }
         });
         bus.addListener(LivingDeathEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.died(sp);

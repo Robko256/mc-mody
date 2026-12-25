@@ -106,14 +106,14 @@ public final class Influence {
      * jeden vplyv.
      */
     public static Refusal sway(ServerPlayer sp, int placeHash, int kind) {
-        if (!EliteService.founder(sp)) return Refusal.NOT_FOUNDER;
+        if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
         String place = find(server, placeHash);
         return place == null ? Refusal.NO_PLACE : sway(sp, place, kind);
     }
 
     public static Refusal sway(ServerPlayer sp, String place, int kind) {
-        if (!EliteService.founder(sp)) return Refusal.NOT_FOUNDER;
+        if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
         List<UUID> people = byPlace(server).get(place);
         if (people == null || people.isEmpty()) return Refusal.NO_PLACE;
@@ -136,7 +136,7 @@ public final class Influence {
 
     /** Akuma pohne hlasmi o otvorenom návrhu v štáte: za, alebo proti. */
     public static Refusal vote(ServerPlayer sp, int placeHash, int motion, boolean yes) {
-        if (!EliteService.founder(sp)) return Refusal.NOT_FOUNDER;
+        if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
         String place = find(server, placeHash);
         if (place == null || !place.startsWith(STATE + ":") || chamber == null) return Refusal.NO_PLACE;
