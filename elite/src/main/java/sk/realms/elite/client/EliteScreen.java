@@ -75,6 +75,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 button(Ui.LX0, 176, PW, 16, tr("cane.call"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.CANE, 0));
                 primary(PW, tr("cane.release"), () -> send(EliteNetwork.Action.RELEASE, 0)).active = !v.cane.isEmpty();
             }
+            case TAB_ORDER -> primary(PW, tr(v.astral ? "astral.leave" : "astral.enter"), () -> send(EliteNetwork.Action.ASTRAL, 0));
             case TAB_WORLD -> {
                 EliteView.Place p = place(v);
                 if (p == null) return;
@@ -367,7 +368,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             if (i == 0 && taken) g.blit(art(v.look == 0 ? "look_mask" : "look_coat"), cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, v.look == 0 ? 0.31F : 0.30F, v.look == 0 ? 0.69F : 0.68F, 0.02F, 0.59F);
             else Ui.bold(g, font, Component.literal(ROMAN[i]), cx - Ui.width(font, ROMAN[i], Ui.BOLD) / 2, cy - 4, 20, taken ? 0xFFFFFFFF : S.inkOff());
         }
-        Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 157, PW, S.ink(), 3);
-        Ui.wrap(g, font, tr("order.about.1"), Ui.RX0, Ui.RTOP + 184, PW, S.inkSoft(), 2);
+        Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 154, PW, S.ink(), 2);
+        Ui.wrap(g, font, tr("order.about.1"), Ui.LX0, 202, PW, S.inkSoft(), 2);
     }
 }

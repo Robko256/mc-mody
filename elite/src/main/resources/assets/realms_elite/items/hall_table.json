@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:special", "base": "realms_elite:block/hall_table_item", "model": {"type": "realms_elite:voxel", "voxel": "realms_elite:table", "size": 0.5}}}

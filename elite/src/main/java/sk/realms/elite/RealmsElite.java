@@ -20,11 +20,13 @@ public final class RealmsElite {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public RealmsElite(IEventBus modBus, ModContainer container) {
+        sk.realms.elite.astral.AstralContent.register(modBus);
         EliteContent.register(modBus);
         EliteGuide.register();
         EliteGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
+        sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

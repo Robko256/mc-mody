@@ -41,6 +41,11 @@ public final class Order {
         public int swayed;
         /** Zbierka: bit {@link #piece} za každý druh, ktorý už premenil. */
         public int seen;
+        /** Odkiaľ vstúpil do Astrálu: svet a x, y, z, natočenie; null = brána ho pošle domov. */
+        public String back;
+        public double[] backAt;
+        /** Už v Astráli bol (krok sprievodcu). */
+        public boolean astral;
 
         /** Nesie v palici aspoň jeden kus tohto druhu (mora alebo motýľ)? */
         public boolean has(int kind) { return cane.stream().anyMatch(p -> kind(p) == kind); }
@@ -54,6 +59,9 @@ public final class Order {
 
     /** Miesto (kľúč {@code druh:meno}) → vplyv, ktorý tam práve drží. */
     public Map<String, Sway> sways = new HashMap<>();
+
+    /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
+    public long greenhouseDay;
 
     /** UUID členov podľa pozície, prázdny text = voľná pozícia. */
     public List<String> seats = new ArrayList<>();

@@ -8,7 +8,7 @@ for n in names:
     shutil.copyfile(here / f'out/{n}.json', res / f'voxel/{n}.json')
     for s in ('', '_glow'):
         im = Image.frombytes('RGBA', (j['width'], j['height']), (here / f'out/{n}{s}.rgba').read_bytes())
-        if not s and n in ('mask', 'coat', 'cane'):  # hra svieti slabšie než ateliér v náhľade, tmavé látky by splynuli do čiernej
+        if not s and n in ('mask', 'coat', 'cane', 'throne', 'chair', 'table'):  # hra svieti slabšie než ateliér v náhľade, tmavé látky by splynuli do čiernej
             lift = [round(255 * (v / 255) ** .74) for v in range(256)]; im = im.point(lift * 3 + list(range(256)))
         im.save(res / f'textures/voxel/{n}{s}.png', optimize=True)
 if not sys.argv[1:]:

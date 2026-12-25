@@ -117,9 +117,42 @@ public final class ReviewCapture {
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
             if (scene.isEmpty() || scene.equals("okno")) windows();
+            if (scene.isEmpty() || scene.equals("astral")) astral();
             finish();
             return true;
         });
+    }
+
+    /** Astrál: vstup cez okno, ostrov, záhrady, sieň siedmich a skleník; kamera lieta ako divák. */
+    private void astral() {
+        client("dohľad", mc -> {
+            if (mc.screen != null) mc.player.closeContainer();
+            mc.options.renderDistance().set(20);
+            mc.options.broadcastOptions();
+        });
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            srv.getPlayerList().setViewDistance(20);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.magic = true;
+            m.look = 0;
+            EliteService.restore(p);
+            if (!sk.realms.elite.astral.AstralService.cross(p)) throw new IllegalStateException("Astrál neotvoril");
+        });
+        until("svet Astrálu", mc -> mc.level != null && mc.level.dimension() == sk.realms.elite.astral.AstralService.ASTRAL && mc.screen == null);
+        command("gamemode spectator @a");
+        waitTicks(100);
+        String[][] views = {{"ostrov", "0 142 150 180 14", "Ostrov s palácom"}, {"ostrov_bok", "120 150 100 128 20", "Ostrov zboku"}, {"brana", "0.5 104 94 180 2", "Brána a dvor s hviezdou"}, {"cesta", "0.5 106 50 180 -4", "Cesta k palácu"},
+                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"sklenik", "79 104 28 180 -2", "Skleník"}, {"altanok", "-60 107 32 128 6", "Altánok s vistériou"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"},
+                {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"}, {"kupola", "0.5 112 -36 180 -62", "Kupola nad stolom"}, {"galeria", "17 120 -34 130 24", "Pohľad z galérie"}, {"trezor", "2 104.5 -57.5 160 14", "Trezor pod trónom"}, {"rezidencia", "-28 111 -38 110 6", "Súkromné krídlo zakladateľa"}, {"zbierka", "28 111 -38 -110 6", "Zbierka v pravom krídle"}};
+        for (String[] v : views) {
+            command("execute in realms_elite:astral run tp @a " + v[1]);
+            waitTicks(v[0].startsWith("ostrov") ? 160 : 45);
+            shot("astral/" + v[0], v[2], "astral", null, null);
+        }
+        command("gamemode creative @a", "execute in realms_elite:astral run tp @a 0.5 112 -61 0 0");
+        waitTicks(20);
     }
 
     private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }

@@ -22,8 +22,14 @@ public final class EliteEvents {
 
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener(ServerTickEvent.Post.class, e -> EliteService.tick(e.getServer()));
-        bus.addListener(ServerStoppedEvent.class, e -> EliteService.reset());
+        bus.addListener(ServerTickEvent.Post.class, e -> {
+            EliteService.tick(e.getServer());
+            sk.realms.elite.astral.AstralService.tick(e.getServer());
+        });
+        bus.addListener(ServerStoppedEvent.class, e -> {
+            EliteService.reset();
+            sk.realms.elite.astral.AstralService.reset();
+        });
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
         });
@@ -36,7 +42,9 @@ public final class EliteEvents {
                 EliteNetwork.lookTo(watcher, seen, EliteService.member(seen).look);
         });
         bus.addListener(LivingDeathEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer sp) EliteService.died(sp);
+            if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+            if (sk.realms.elite.astral.AstralService.spare(sp)) e.setCanceled(true);
+            else EliteService.died(sp);
         });
         bus.addListener(RegisterCommandsEvent.class, e -> e.getDispatcher().register(Commands.literal("elita")
                 .requires(s -> s.getPlayer() == null || PowerService.operator(s.getPlayer()))

@@ -46,6 +46,11 @@ public class EliteMenu extends AbstractContainerMenu {
                     return;
                 }
             }
+            case ASTRAL -> {
+                sp.closeContainer();
+                sk.realms.elite.astral.AstralService.cross(sp);
+                return;
+            }
             case LOOK -> EliteService.look(sp, number);
             case CANE -> EliteService.cane(sp);
             case RELEASE -> {
@@ -82,6 +87,7 @@ public class EliteMenu extends AbstractContainerMenu {
         v.magic = m.magic;
         v.look = m.look;
         v.changed = m.changed;
+        v.astral = sk.realms.elite.astral.AstralService.inside(sp);
         v.changing = EliteService.changing(sp);
         v.cane.addAll(m.cane);
         v.seen = m.seen;

@@ -1,0 +1,1 @@
+{"gui_light": "side", "textures": {"particle": "minecraft:block/quartz_block_side"}, "display": {"gui": {"rotation": [20, 35, 0], "scale": [0.5, 0.5, 0.5], "translation": [0, -5, 0]}, "ground": {"scale": [0.2, 0.2, 0.2]}, "fixed": {"scale": [0.5, 0.5, 0.5]}, "firstperson_righthand": {"scale": [0.35, 0.35, 0.35]}, "thirdperson_righthand": {"scale": [0.3, 0.3, 0.3]}}}
