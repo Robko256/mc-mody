@@ -26,6 +26,7 @@ public final class EliteNetwork {
     /** Naplní klient (client/EliteClient); na serveri ostávajú prázdne. */
     public static IntConsumer onSwarm = id -> { };
     public static BiConsumer<UUID, Integer> onLook = (who, look) -> { };
+    public static java.util.function.Consumer<UUID> onShift = who -> { };
     public static BiConsumer<PressPage, java.util.List<Component>> onPage = (page, extra) -> { };
 
     public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO, ASTRAL, MANOR, INK, HEADLINE }
@@ -49,6 +50,15 @@ public final class EliteNetwork {
         public static final Type<Look> TYPE = new Type<>(id("look"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Look> CODEC = StreamCodec.of(
                 (b, l) -> { UUIDUtil.STREAM_CODEC.encode(b, l.who); b.writeVarInt(l.look + 2); }, b -> new Look(UUIDUtil.STREAM_CODEC.decode(b), b.readVarInt() - 2));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Ďalšia zmena podoby tohto hráča je premena člena: klient ju prehrá, namiesto toho, aby podobu len vymenil. */
+    public record Shift(UUID who) implements CustomPacketPayload {
+        public static final Type<Shift> TYPE = new Type<>(id("shift"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Shift> CODEC = StreamCodec.of((b, s) -> UUIDUtil.STREAM_CODEC.encode(b, s.who), b -> new Shift(UUIDUtil.STREAM_CODEC.decode(b)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -96,6 +106,9 @@ public final class EliteNetwork {
     /** Podobu hráča pošle všetkým, čo ho vidia, aj jemu. */
     public static void look(ServerPlayer sp, int look) { around(sp, new Look(sp.getUUID(), look)); }
 
+    /** Volať tesne pred zmenou podoby člena, ktorú má byť vidieť ako premenu. Nikdy nie pri zakladateľovej vlastnej podobe. */
+    public static void shift(ServerPlayer sp) { around(sp, new Shift(sp.getUUID())); }
+
     public static void lookTo(ServerPlayer watcher, ServerPlayer seen, int look) { lookTo(watcher, seen.getUUID(), look); }
 
     public static void lookTo(ServerPlayer watcher, UUID seen, int look) {
@@ -112,6 +125,7 @@ public final class EliteNetwork {
         var registrar = event.registrar("1");
         registrar.playToClient(Swarm.TYPE, Swarm.CODEC, (payload, context) -> onSwarm.accept(payload.entity()));
         registrar.playToClient(Look.TYPE, Look.CODEC, (payload, context) -> onLook.accept(payload.who(), payload.look()));
+        registrar.playToClient(Shift.TYPE, Shift.CODEC, (payload, context) -> onShift.accept(payload.who()));
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof EliteMenu menu && menu.containerId == payload.containerId()) menu.setView(GSON.fromJson(payload.json(), EliteView.class));
         });

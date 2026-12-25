@@ -1,5 +1,11 @@
 package sk.realms.elite.beast;
 
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.util.GeckoLibUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -45,7 +51,7 @@ import org.jspecify.annotations.Nullable;
  * Štyri vlastné druhy: Pahrebník, Šepotka, Perorožec a Balvanec. Žijú voľne vo svete a stretne ich každý; druh sa pozná podľa typu bytosti.
  * Vo svorke im ciele odoberie {@link Pack}, tu je len ich vlastná povaha a jazda.
  */
-public class Beast extends Animal {
+public class Beast extends Animal implements com.geckolib.animatable.GeoEntity {
     /** Druhy v poradí okna; body, výška sedla a či lieta. */
     public enum Breed {
         PAHREBNIK(2, 0, false), SEPOTKA(1, 0, true), PEROROZEC(4, 2, true), BALVANEC(5, 1, false);
@@ -64,8 +70,6 @@ public class Beast extends Animal {
 
     private static final EntityDataAccessor<Boolean> BOW = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.BOOLEAN);
     private int bowed;
-    /** Ako veľmi má roztiahnuté krídla alebo sklonenú hlavu (0–1), pre kreslenie. */
-    public float wings, wingsOld, bow, bowOld;
 
     public Beast(EntityType<? extends Beast> type, Level level) {
         super(type, level);
@@ -88,6 +92,35 @@ public class Beast extends Animal {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BOW, false);
+    }
+
+    // ------------------------------------------------------------------ pohyb (tools/art/motion/tvory.py)
+
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("stoj"), WALK = RawAnimation.begin().thenLoop("chod"), RUN = RawAnimation.begin().thenLoop("beh"), FLY = RawAnimation.begin().thenLoop("let"),
+            BOWING = RawAnimation.begin().thenLoop("poklona"), ATTACK = RawAnimation.begin().thenPlay("utok");
+    /** Dokedy (vek bytosti) beží na obrazovke pohyb útoku. */
+    private int strike;
+    private final AnimatableInstanceCache moves = GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() { return moves; }
+
+    /** Chôdza ide tak rýchlo, ako tvor naozaj kráča; útok má prednosť pred všetkým ostatným. */
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<Beast>("pohyb", 5, test -> {
+            float speed = walkAnimation.speed();
+            boolean air = breed().flies && !onGround() && !isInWater();
+            RawAnimation a = bowing() ? BOWING : air ? FLY : speed > 0.75F ? RUN : speed > 0.06F ? WALK : IDLE;
+            test.setControllerSpeed(a == WALK ? Mth.clamp(speed * 1.9F, 0.5F, 1.5F) : a == RUN ? Mth.clamp(speed, 0.8F, 1.4F) : 1);
+            return test.setAndContinue(a);
+        }), new AnimationController<Beast>("utok", 2, test -> {
+            if (swinging && swingTime <= 1 && tickCount >= strike) {
+                test.controller().reset();
+                strike = tickCount + (breed() == Breed.BALVANEC ? 16 : 11);
+            }
+            return tickCount < strike ? test.setAndContinue(ATTACK) : PlayState.STOP;
+        }));
     }
 
     // ------------------------------------------------------------------ povaha vo voľnej prírode
@@ -167,6 +200,7 @@ public class Beast extends Animal {
     @Override
     public void aiStep() {
         super.aiStep();
+        updateSwingTime();
         if (!level().isClientSide()) {
             if (bowed > 0 && --bowed == 0) entityData.set(BOW, false);
             if (bowed > 0) getNavigation().stop();
@@ -174,10 +208,6 @@ public class Beast extends Animal {
             if (breed().flies && !onGround() && !isVehicle() && getDeltaMovement().y < 0) setDeltaMovement(getDeltaMovement().multiply(1, 0.6, 1));
             return;
         }
-        wingsOld = wings;
-        bowOld = bow;
-        wings = Mth.clamp(wings + (breed().flies && !onGround() && !isInWater() ? 0.18F : -0.12F), 0, 1);
-        bow = Mth.clamp(bow + (bowing() ? 0.12F : -0.1F), 0, 1);
         if (breed() == Breed.PAHREBNIK && random.nextInt(5) == 0) {
             double a = Math.toRadians(yBodyRot);
             level().addParticle(random.nextInt(3) == 0 ? ParticleTypes.SMOKE : ParticleTypes.SMALL_FLAME, getX() + Math.sin(a) * 0.95 + random.nextGaussian() * 0.06, getY() + 0.65, getZ() - Math.cos(a) * 0.95 + random.nextGaussian() * 0.06, 0, 0.015, 0);

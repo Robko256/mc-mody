@@ -18,6 +18,7 @@ public final class EconomyNetwork {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
+        sk.realms.economy.motion.Motion.register(registrar);
         registrar.playToClient(PriceLevelPayload.TYPE, PriceLevelPayload.STREAM_CODEC, (payload, context) -> sk.realms.economy.core.PriceLevel.set(payload.bps()));
         registrar.playToClient(CounterSnapshot.TYPE, CounterSnapshot.STREAM_CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof CounterMenu menu && menu.containerId == payload.containerId()) {

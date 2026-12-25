@@ -151,6 +151,10 @@ public final class ReviewCapture {
             vaultScript();
             return;
         }
+        if (scene.equals("vzorkovna")) {
+            showroomScript();
+            return;
+        }
         if (scene.equals("kusy")) {
             dropScript();
             return;
@@ -907,6 +911,29 @@ public final class ReviewCapture {
         look(63.5, 2.2, 5.5, 150, 4);
         waitTicks(20);
         shot("trezor/10_banka_zblizka", "Prepážka zblízka", "world", null, null);
+        finish();
+    }
+
+    /** Bloky cudzích modov v radoch podľa scene.txt (tools/review/vzorkovna_scene.py): príkazy, pohľady a snímky. */
+    private void showroomScript() {
+        client("bez panela", mc -> mc.options.hideGui = true);
+        try {
+            for (String line : Files.readAllLines(Minecraft.getInstance().gameDirectory.toPath().resolve("scene.txt"))) {
+                String[] t = line.split(" ", 2);
+                switch (t[0]) {
+                    case "CMD" -> command(t[1]);
+                    case "SHOT" -> shot(t[1], t[1], "world", null, null);
+                    case "LOOK" -> {
+                        String[] v = t[1].split(" ");
+                        look(Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2]), Float.parseFloat(v[3]), Float.parseFloat(v[4]));
+                        waitTicks(40);
+                    }
+                    default -> { }
+                }
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         finish();
     }
 

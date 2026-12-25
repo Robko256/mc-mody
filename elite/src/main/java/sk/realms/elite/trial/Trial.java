@@ -119,6 +119,8 @@ public final class Trial {
         else leave(server, o.trial);
         Order.Refusal r = o.tryOn(sp.getUUID(), seat);
         Member m = MEMBERS.get(seat);
+        // Do svojej podoby sa zakladateľ vracia po starom, do podoby člena premenou.
+        if (seat > 0) EliteNetwork.shift(sp);
         if (seat > 0 && m != null && !m.enter(sp)) {
             o.tryOn(sp.getUUID(), 0);
             r = Order.Refusal.BUSY;
@@ -126,7 +128,7 @@ public final class Trial {
         if (seat > 0 && r == Order.Refusal.NONE) o.member(sp.getUUID()).tried = true;
         EliteService.dirty(server);
         EliteService.restore(sp);
-        burst(sp, Seat.of(o.trial));
+        if (o.trial == 0) burst(sp, Seat.of(0));
         return r;
     }
 
@@ -197,8 +199,8 @@ public final class Trial {
         if (LOOKS[o.trial].length == 0) return Order.Refusal.EMPTY;
         o.trialForm = !o.trialForm;
         EliteService.dirty(server);
+        EliteNetwork.shift(sp);
         show(sp);
-        burst(sp, Seat.of(o.trial));
         return Order.Refusal.NONE;
     }
 

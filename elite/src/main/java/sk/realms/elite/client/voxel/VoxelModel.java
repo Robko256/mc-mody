@@ -118,6 +118,53 @@ public final class VoxelModel {
         return out;
     }
 
+    /** Pohyb plôch pri premene (client/Metamorph). Súradnice sú v bodoch modelu: x do strany, h výška od chodidiel, z dopredu. */
+    public interface Warp {
+        /** Vráti veľkosť plochy (0 = nevidno ju, 1 = je na mieste) a do {@code move} zapíše posun v bodoch. */
+        float bend(float x, float h, float z, float[] move);
+
+        /** Farba svetla na plochách, ktoré sú práve v pohybe. */
+        int edge();
+    }
+
+    /** Ako {@link #submit}, ale plochy sú v pohybe premeny. */
+    public void submit(Part part, PoseStack pose, SubmitNodeCollector out, float scale, int light, int overlay, Warp warp) {
+        out.submitCustomGeometry(pose, RenderTypes.entityCutout(texture), (at, buffer) -> bent(at, buffer, part, part.all, part.faces, scale, light, overlay, warp, false));
+        if (part.lit.length > 0) out.submitCustomGeometry(pose, RenderTypes.eyes(glow), (at, buffer) -> bent(at, buffer, part, part.lit, part.litFaces, scale, light, overlay, warp, false));
+        out.submitCustomGeometry(pose, RenderTypes.lightning(), (at, buffer) -> bent(at, buffer, part, part.all, part.faces, scale, light, overlay, warp, true));
+    }
+
+    private void bent(PoseStack.Pose pose, VertexConsumer buffer, Part part, float[] data, byte[] faces, float s, int light, int overlay, Warp warp, boolean edge) {
+        Matrix4fc matrix = pose.pose();
+        Vector3f p = new Vector3f();
+        Vector3f[] normals = new Vector3f[6];
+        for (int f = 0; f < 6; f++) normals[f] = pose.transformNormal(part.normals[f].x, part.normals[f].y, part.normals[f].z, new Vector3f());
+        float unit = cube * 16;
+        float[] move = new float[3];
+        for (int q = 0; q < faces.length; q++) {
+            int at = q * 4 * STRIDE;
+            float cx = 0, cy = 0, cz = 0;
+            for (int k = 0; k < 4; k++) {
+                cx += data[at + k * STRIDE] / 4;
+                cy += data[at + k * STRIDE + 1] / 4;
+                cz += data[at + k * STRIDE + 2] / 4;
+            }
+            java.util.Arrays.fill(move, 0);
+            float size = warp.bend((part.px + cx) * unit, (part.py - cy) * unit, (part.pz - cz) * unit, move);
+            if (size <= 0 || edge && size >= 1) continue;
+            Vector3f n = normals[faces[q]], side = part.normals[faces[q]];
+            float lift = edge ? 0.12F / unit : 0;
+            int color = edge ? (int) (Math.min(1, 4 * size * (1 - size)) * 150) << 24 | warp.edge() : -1;
+            for (int k = 0; k < 4; k++) {
+                int v = at + k * STRIDE;
+                matrix.transformPosition((cx + (data[v] - cx) * size + move[0] / unit + side.x * lift) * s, (cy + (data[v + 1] - cy) * size - move[1] / unit + side.y * lift) * s,
+                        (cz + (data[v + 2] - cz) * size - move[2] / unit + side.z * lift) * s, p);
+                if (edge) buffer.addVertex(p.x, p.y, p.z).setColor(color);
+                else buffer.addVertex(p.x, p.y, p.z, -1, data[v + 3], data[v + 4], overlay, light, n.x, n.y, n.z);
+            }
+        }
+    }
+
     /** Nakreslí jednu časť; pose má počiatok v jej kĺbe, scale = veľkosť jednej kocky v blokoch. */
     public void submit(Part part, PoseStack pose, SubmitNodeCollector out, float scale, int light, int overlay) {
         out.submitCustomGeometry(pose, RenderTypes.entityCutout(texture), (at, buffer) -> draw(at, buffer, part.all, part.faces, part.normals, scale, light, overlay));

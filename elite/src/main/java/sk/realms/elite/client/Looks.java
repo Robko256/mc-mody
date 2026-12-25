@@ -28,6 +28,8 @@ public final class Looks extends AvatarRenderStateModifier {
     public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
     /** Ako veľmi má podoba roztiahnuté krídla (0–1). */
     public static final net.minecraft.util.context.ContextKey<Float> WINGS = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "wings"));
+    /** Bežiaca premena člena (Metamorph). */
+    public static final net.minecraft.util.context.ContextKey<Metamorph.Shift> SHIFT = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "shift"));
     private static final Map<UUID, float[]> OPEN = new java.util.HashMap<>();
     /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
     public static int preview = -1;
@@ -47,12 +49,15 @@ public final class Looks extends AvatarRenderStateModifier {
     public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : Math.max(-1, MAGIC.getOrDefault(who, -1)); }
 
     public static void set(UUID who, int look) {
+        int was = MAGIC.getOrDefault(who, -1);
         if (look == -1) MAGIC.remove(who);
         else MAGIC.put(who, look < 0 ? sk.realms.elite.core.Reign.HIDDEN : Math.floorMod(look, SKINS.length));
+        Metamorph.changed(who, was, look);
     }
 
     public static void clear() {
         MAGIC.clear();
+        Metamorph.clear();
         OPEN.clear();
     }
 
@@ -71,6 +76,8 @@ public final class Looks extends AvatarRenderStateModifier {
     @Override
     public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
         Integer look = preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
+        Metamorph.Shift shift = preview >= 0 ? null : Metamorph.of(avatar.getUUID());
+        if (shift != null) state.setRenderData(SHIFT, shift);
         if (look == null) return;
         if (look == sk.realms.elite.core.Reign.HIDDEN) {
             // Projekcia, ktorú tento hráč nevidí: ani telo, ani meno, ani tieň.
@@ -83,7 +90,8 @@ public final class Looks extends AvatarRenderStateModifier {
             state.leftHandItemState.clear();
             return;
         }
-        state.skin = SKINS[look];
+        // Kým kostým nepokryje telo, ostáva pod ním skin hráča.
+        if (shift == null || shift.from >= 0 || shift.at(state.ageInTicks) > 0.55F) state.skin = SKINS[look];
         state.showCape = false;
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;

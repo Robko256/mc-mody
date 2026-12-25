@@ -4635,5 +4635,9 @@
   "realms_economy.fitting.vault_door.intruder": "Alarm! %s is in your vault (%s %s %s).",
   "realms_economy.guide.big.vault": "Build a vault",
   "realms_economy.guide.big.vault.text": "Set a vault door (3 × 3) into the wall of an enclosed room. Choose a code and the people it lets in. Strangers can no longer break the walls.",
-  "realms_economy.guide.big.vault.where": "Craft the vault door from iron blocks, gold and redstone."
+  "realms_economy.guide.big.vault.where": "Craft the vault door from iron blocks, gold and redstone.",
+  "realms_economy.wheel.ready": "ready",
+  "realms_economy.wheel.wait": "%s left",
+  "realms_economy.wheel.lasts": "active for %s",
+  "realms_economy.wheel.keys": "Release the key or press 1 to %s, 0 for the centre. Mouse scroll works too."
 }

@@ -38,6 +38,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.motion.Gesture;
+import sk.realms.economy.motion.Motion;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.dimen.Dimen.Power;
 import sk.realms.elite.dimen.Dimen.Refusal;
@@ -123,7 +125,10 @@ public final class Powers {
         MinecraftServer server = sp.level().getServer();
         int now = server.getTickCount();
         Power p = DimenService.dimen(server).selected;
-        if (p == Power.DIRECT && grabbed != null) return hurl(sp);
+        if (p == Power.DIRECT && grabbed != null) {
+            Motion.play(sp, Gesture.ODTLAC);
+            return hurl(sp);
+        }
         if (charge != null) return DimenService.refuse(sp, Refusal.BUSY);
         if (READY.getOrDefault(p, 0) > now) return DimenService.refuse(sp, Refusal.COOLDOWN);
         Refusal r = switch (p) {
@@ -140,6 +145,15 @@ public final class Powers {
             }
         };
         if (r != Refusal.NONE) return DimenService.refuse(sp, r);
+        Motion.play(sp, switch (p) {
+            case BLINK, CUT -> Gesture.ROZMACH;
+            case DISTANCE -> Gesture.ODTLAC;
+            case FOLD -> Gesture.TKAJ;
+            case DIRECT -> Gesture.PRITIAHNI;
+            case CAGE -> Gesture.ZDVIH;
+            case GATE -> Gesture.OTVOR;
+            case CRUSH -> sneaking ? Gesture.ODTLAC : Gesture.ZOVRI;
+        });
         if (p != Power.CUT && p != Power.GATE && !(p == Power.DIRECT && grabbed != null)) rest(sp, p);
         return r;
     }
