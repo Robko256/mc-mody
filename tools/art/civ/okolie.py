@@ -5,7 +5,7 @@ Použitie: python3 tools/art/civ/okolie.py [plán …]   (bez mien všetky plán
 Okolo stavby pridá pás záhrady široký MARGIN blokov (trávnik, živý plot, chodník od dverí k ulici) a na trávnik zeleň.
 Pridáva len to, čo je pre staviteľa zadarmo (build/Cost.free): cena stavby ani miesto dverí sa nemenia, hranice v stavby.txt
 sa rozšíria o záhradu. Hlavné mesto (capital) je dláždené a záhradu nemá. Dá sa spustiť opakovane, výsledok je rovnaký.
-Po `plany.py` a `palac.py` ho treba spustiť znova.
+Po `plany.py` a `palac.py` ho treba spustiť znova, až po ňom `detaily.py` (na plány s detailmi sa už nespúšťa).
 """
 import sys, zlib
 from pathlib import Path

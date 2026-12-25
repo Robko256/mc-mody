@@ -63,6 +63,7 @@ P minecraft:spruce_button[face=wall,facing=south,powered=false]
 P minecraft:spruce_slab[type=bottom]
 P minecraft:spruce_stairs[facing=east,half=bottom,shape=inner_right]
 P realms_economy:city_craft_door[facing=north,half=lower,hinge=right,open=false,powered=false]
+P minecraft:flowering_azalea_leaves[persistent=true]
 P minecraft:spruce_wall_sign[facing=west]
 P minecraft:spruce_wall_sign[facing=east]
 P realms_economy:city_craft_door[facing=north,half=upper,hinge=right,open=false,powered=false]
@@ -815,14 +816,16 @@ B -5 6 3 1 42
 B -11 6 4 1 42
 B -6 6 4 1 39
 B -5 6 4 1 42
+B -4 6 4 1 65
+B -3 6 4 1 22
 B -11 6 5 1 42
 B -10 6 5 1 51
 B -9 6 5 1 40
 B -5 6 5 1 42
 B -11 6 6 1 10
-B -10 6 6 1 65
+B -10 6 6 1 66
 B -9 6 6 1 50
-B -8 6 6 1 66
+B -8 6 6 1 67
 B -5 6 6 1 10
 B -11 6 7 1 42
 B -5 6 7 1 42
@@ -833,6 +836,8 @@ B -8 6 8 1 42
 B -7 6 8 1 10
 B -6 6 8 1 42
 B -5 6 8 1 10
+B -8 6 9 1 65
+B -8 6 10 1 24
 B -9 7 -10 1 57
 B -8 7 -10 1 51
 B -3 7 -10 1 40
@@ -882,7 +887,7 @@ B -2 7 -1 1 52
 B -11 7 0 1 10
 B -10 7 0 3 42
 B -7 7 0 1 10
-B -6 7 0 1 67
+B -6 7 0 1 68
 B -5 7 0 1 10
 B -3 7 0 1 40
 B -2 7 0 1 52
@@ -899,9 +904,9 @@ B -2 7 2 1 52
 B -12 7 3 1 21
 B -11 7 3 1 53
 B -5 7 3 1 54
-B -4 7 3 1 68
-B -11 7 4 1 69
-B -5 7 4 1 70
+B -4 7 3 1 69
+B -11 7 4 1 70
+B -5 7 4 1 71
 B -11 7 5 1 54
 B -5 7 5 1 53
 B -11 7 6 1 10
@@ -913,11 +918,11 @@ B -5 7 7 1 17
 B -11 7 8 1 10
 B -10 7 8 1 53
 B -9 7 8 1 10
-B -8 7 8 1 71
+B -8 7 8 1 72
 B -7 7 8 1 10
 B -6 7 8 1 54
 B -5 7 8 1 10
-B -7 7 9 1 72
+B -7 7 9 1 73
 B -8 8 -10 1 57
 B -7 8 -10 1 51
 B -4 8 -10 1 40
@@ -974,12 +979,12 @@ B -11 8 2 1 10
 B -5 8 2 1 10
 B -4 8 2 1 40
 B -3 8 2 1 52
-B -12 8 3 1 73
+B -12 8 3 1 74
 B -11 8 3 1 53
 B -5 8 3 1 54
-B -4 8 3 1 68
-B -11 8 4 1 69
-B -5 8 4 1 70
+B -4 8 3 1 69
+B -11 8 4 1 70
+B -5 8 4 1 71
 B -11 8 5 1 54
 B -5 8 5 1 53
 B -11 8 6 1 10
@@ -988,7 +993,7 @@ B -11 8 7 1 16
 B -10 8 7 5 39
 B -5 8 7 1 16
 B -11 8 8 1 33
-B -10 8 8 1 74
+B -10 8 8 1 75
 B -9 8 8 1 10
 B -8 8 8 1 25
 B -7 8 8 1 10
@@ -1052,7 +1057,7 @@ B -11 9 6 1 16
 B -10 9 6 5 39
 B -5 9 6 1 16
 B -11 9 7 2 33
-B -9 9 7 1 75
+B -9 9 7 1 76
 B -8 9 7 1 16
 B -7 9 7 1 56
 B -6 9 7 2 33
