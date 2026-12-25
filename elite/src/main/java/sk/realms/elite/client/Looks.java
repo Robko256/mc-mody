@@ -16,8 +16,9 @@ import sk.realms.elite.RealmsElite;
 
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
-    /** Prvé dve sú zakladateľove (core/Order.LOOKS), ďalšie patria ostatným členom (trial/Trial.LOOKS). Posledné tri sú zakladateľove v Astráli (core/Order.SPIRIT). Nové pridávaj na koniec. */
-    public static final String[] NAMES = {"mask", "coat", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina"};
+    /** Prvé dve sú zakladateľove (core/Order.LOOKS), ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT), *_simple jeho podoby v jednoduchom štýle (core/Order.PLAIN). Nové pridávaj na koniec. */
+    public static final String[] NAMES = {"mask", "coat", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina",
+            "mask_simple", "coat_simple", "astral_tien_simple", "astral_hvezdar_simple", "astral_hmlovina_simple"};
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
@@ -55,7 +56,8 @@ public final class Looks extends AvatarRenderStateModifier {
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
         // V náhľade iného člena nemá čo robiť zakladateľova palica.
-        if (preview >= sk.realms.elite.core.Order.LOOKS) {
+        int own = preview >= sk.realms.elite.core.Order.PLAIN ? preview - sk.realms.elite.core.Order.PLAIN : preview;
+        if (own >= sk.realms.elite.core.Order.LOOKS) {
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();
             state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;

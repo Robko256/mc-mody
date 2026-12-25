@@ -124,6 +124,7 @@ public final class EliteGameTests {
         helper.assertTrue(chairs == 6 && tables == 1, "v sieni je " + chairs + " kresiel a " + tables + " stolov");
         helper.assertTrue(astral.getBlockState(new BlockPos(0, 100, 80)).isSolid() && astral.getBlockState(new BlockPos(0, 101, 80)).isAir(), "dvor pre Supreme nie je voľný");
         helper.assertTrue(EliteService.shown(f) == Order.SPIRIT && EliteService.spirit(f, 2) == Order.Refusal.NONE && EliteService.shown(f) == Order.SPIRIT + 2 && EliteService.spirit(f, 3) != Order.Refusal.NONE, "astrálna podoba sa neukázala alebo nezmenila");
+        helper.assertTrue(EliteService.style(f) == Order.Refusal.NONE && EliteService.shown(f) == Order.PLAIN + Order.LOOKS + 2 && EliteService.style(other) != Order.Refusal.NONE, "jednoduchý štýl sa neukázal");
         helper.assertTrue(AstralService.cross(f) && f.level() == home && f.position().distanceTo(from) < 0.1, "návrat neviedol na pôvodné miesto");
         helper.assertTrue(EliteService.shown(f) == -1, "astrálna podoba ostala aj mimo Astrálu");
         done(helper);
