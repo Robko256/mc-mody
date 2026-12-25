@@ -54,6 +54,12 @@ public final class Looks extends AvatarRenderStateModifier {
         state.showCape = false;
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+        // V náhľade iného člena nemá čo robiť zakladateľova palica.
+        if (preview >= sk.realms.elite.core.Order.LOOKS) {
+            state.rightHandItemState.clear();
+            state.leftHandItemState.clear();
+            state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
+        }
         state.setRenderData(LOOK, look);
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();

@@ -130,12 +130,21 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
         Ui.wrap(g, font, text, Ui.RX0, FIG_Y1 + 19, PW, S.ink(), 3);
     }
 
-    /** Podstavec vo farbe člena a na ňom hráč v jeho podobe; otáča sa za myšou. */
+    /** Podstavec vo farbe člena; kreslí sa pod tlačidlami farieb. */
+    @Override
+    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
+        TrialMenu.View v = menu.view();
+        if (v == null || v.stages.isEmpty()) return;
+        Seat s = Seat.of(picked(v));
+        int x0 = Ui.RX0, x1 = Ui.RX1;
+        S.card(g, x0, FIG_Y0, x1, FIG_Y1, false);
+        for (int i = 0; i < 40; i++) g.fill(x0 + 1, FIG_Y1 - 2 - i, x1 - 1, FIG_Y1 - 1 - i, 0x48 - i * 2 + (i >= 36 ? i * 2 - 0x48 : 0) << 24 | s.color & 0xFFFFFF);
+    }
+
+    /** Hráč v podobe člena; otáča sa za myšou, ale vždy ukazuje tvár. */
     private void figure(GuiGraphicsExtractor g, TrialMenu.View v, int seat, Seat s) {
         int x0 = Ui.RX0, x1 = Ui.RX1, mid = (x0 + x1) / 2;
         int[] looks = Trial.LOOKS[seat];
-        S.card(g, x0, FIG_Y0, x1, FIG_Y1, false);
-        for (int i = 0; i < 40; i++) g.fill(x0 + 1, FIG_Y1 - 2 - i, x1 - 1, FIG_Y1 - 1 - i, 0x48 - i * 2 + (i >= 36 ? i * 2 - 0x48 : 0) << 24 | s.color & 0xFFFFFF);
         if (looks.length == 0) {
             Skin.diamond(g, mid, FIG_Y0 + 46, 16, s.color & 0xFFFFFF | 0x66000000, s.light & 0xFFFFFF | 0x66000000);
             Component c = tr("no_figure");
@@ -147,7 +156,11 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
         try {
             g.pose().pushMatrix();
             g.pose().translate(-leftPos, -topPos);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0 + 2, topPos + FIG_Y0 + 8, leftPos + x1 - 2, topPos + FIG_Y1 - 18, 38, 0.0625F, mouseX(), mouseY(), minecraft.player);
+            // Prízrak má nad sebou kruh masiek, preto je menší a stojí nižšie.
+            boolean tall = seat == Trial.PHANTOM;
+            int y0 = topPos + FIG_Y0 + (tall ? 18 : 8), y1 = topPos + FIG_Y1 - (looks.length > 1 ? 16 : tall ? -6 : 4), cx = leftPos + mid, cy = (y0 + y1) / 2;
+            float mx = Math.clamp(mouseX(), cx - 26, cx + 26), my = Math.clamp(mouseY(), cy - 14, cy + 10);
+            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0 + 2, y0, leftPos + x1 - 2, y1, tall ? 38 : looks.length > 1 ? 40 : 44, 0.0625F, mx, my, minecraft.player);
             g.pose().popMatrix();
         } finally {
             Looks.preview = -1;
