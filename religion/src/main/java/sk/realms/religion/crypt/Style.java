@@ -20,6 +20,8 @@ final class Style {
     private static final Map<Block, Block> LAW = new HashMap<>();
     /** Dimenzionista: nočná modrá, ľad a svetlo hviezd namiesto purpuru. */
     private static final Map<Block, Block> SKY = new HashMap<>();
+    /** Prízrak: biela a čierna ako jeho maska, červený behúň divadla. */
+    private static final Map<Block, Block> SHOW = new HashMap<>();
 
     static {
         Block[][] swap = {{Blocks.PURPUR_BLOCK, Blocks.RED_NETHER_BRICKS}, {Blocks.PURPUR_PILLAR, Blocks.BONE_BLOCK}, {Blocks.AMETHYST_BLOCK, Blocks.BONE_BLOCK}, {Blocks.POLISHED_BASALT, Blocks.BONE_BLOCK},
@@ -37,6 +39,11 @@ final class Style {
                 {Blocks.PURPLE_STAINED_GLASS_PANE, Blocks.BLUE_STAINED_GLASS_PANE}, {Blocks.PURPLE_CARPET, Blocks.LIGHT_GRAY_CARPET}, {Blocks.MAGENTA_CARPET, Blocks.BLUE_CARPET}, {Blocks.PINK_CARPET, Blocks.GRAY_CARPET},
                 {Blocks.PURPLE_CANDLE, Blocks.BLUE_CANDLE}, {Blocks.MAGENTA_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.PINK_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.CALCITE, Blocks.POLISHED_DIORITE}};
         for (Block[] s : sky) SKY.put(s[0], s[1]);
+        Block[][] show = {{Blocks.PURPUR_BLOCK, Blocks.PALE_OAK_PLANKS}, {Blocks.PURPUR_PILLAR, Blocks.PALE_OAK_PLANKS}, {Blocks.AMETHYST_BLOCK, Blocks.BLACK_GLAZED_TERRACOTTA}, {Blocks.POLISHED_BASALT, Blocks.PALE_OAK_PLANKS},
+                {Blocks.CRYING_OBSIDIAN, Blocks.PALE_OAK_PLANKS}, {Blocks.AMETHYST_CLUSTER, Blocks.WHITE_CANDLE}, {Blocks.PURPLE_STAINED_GLASS, Blocks.LIGHT_BLUE_STAINED_GLASS}, {Blocks.MAGENTA_STAINED_GLASS, Blocks.LIGHT_GRAY_STAINED_GLASS},
+                {Blocks.PURPLE_STAINED_GLASS_PANE, Blocks.WHITE_STAINED_GLASS_PANE}, {Blocks.PURPLE_CARPET, Blocks.RED_CARPET}, {Blocks.MAGENTA_CARPET, Blocks.WHITE_CARPET}, {Blocks.PINK_CARPET, Blocks.GRAY_CARPET},
+                {Blocks.PURPLE_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.MAGENTA_CANDLE, Blocks.BLACK_CANDLE}, {Blocks.PINK_CANDLE, Blocks.RED_CANDLE}, {Blocks.CALCITE, Blocks.SMOOTH_STONE}};
+        for (Block[] s : show) SHOW.put(s[0], s[1]);
     }
 
     private Style() {
@@ -51,6 +58,7 @@ final class Style {
             Block b = (switch (god) {
                 case JUDGE -> LAW;
                 case DIMENSIONIST -> SKY;
+                case PHANTOM -> SHOW;
                 default -> BONE;
             }).get(s.getBlock());
             return b == null ? s : b.withPropertiesOf(s);
@@ -98,6 +106,25 @@ final class Style {
         plan.put(new BlockPos(-4, 2, 3), Blocks.STONE_BRICK_WALL.defaultBlockState());
         plan.put(new BlockPos(-4, 3, 3), Blocks.END_ROD.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
         plan.put(new BlockPos(-4, 1, 5), Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+    }
+
+    /** Divadlo: medzi oknami siene visia opony, na stĺpoch čierne a biele zástavy, pred chatrčou stojí bábkové javisko. */
+    static void theatre(Map<BlockPos, BlockState> plan) {
+        for (BlockPos p : java.util.List.copyOf(plan.keySet())) {
+            if (Math.abs(p.getX()) == 6 && p.getY() == CryptPlan.FLOOR + 4 && plan.get(p).is(Blocks.PALE_OAK_PLANKS)) {
+                Direction in = p.getX() > 0 ? Direction.WEST : Direction.EAST;
+                BlockPos front = p.relative(in);
+                if (plan.getOrDefault(front, Blocks.AIR.defaultBlockState()).isAir()) plan.put(front, (Math.floorMod(p.getZ(), 8) < 4 ? Blocks.BLACK_WALL_BANNER : Blocks.WHITE_WALL_BANNER).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, in));
+            }
+            BlockState s = plan.get(p);
+            if (Math.abs(p.getX()) == CryptPlan.HALL && (s.is(Blocks.LIGHT_BLUE_STAINED_GLASS) || s.is(Blocks.LIGHT_GRAY_STAINED_GLASS)) && Math.floorMod(p.getZ() - CryptPlan.START - 3, 4) != 2) plan.put(p, Blocks.RED_WOOL.defaultBlockState());
+        }
+        for (int z = 2; z <= 5; z++) {
+            boolean side = z == 2 || z == 5;
+            plan.put(new BlockPos(-4, 1, z), Blocks.DARK_OAK_PLANKS.defaultBlockState());
+            plan.put(new BlockPos(-4, 2, z), (side ? Blocks.RED_WOOL : z == 3 ? Blocks.LANTERN : Blocks.AIR).defaultBlockState());
+            plan.put(new BlockPos(-4, 3, z), (side ? Blocks.WHITE_WOOL : Blocks.RED_WOOL).defaultBlockState());
+        }
     }
 
     /** Pri márnici nie je drevo, ale dva hroby so sviečkou. */

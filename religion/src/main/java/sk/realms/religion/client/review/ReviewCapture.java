@@ -123,6 +123,11 @@ public final class ReviewCapture {
                 "Pohľad od oltára", "Fanatici pri dverách", "Veriaci medzi lavicami", "Archív tajomstiev", "Mýtnik vo svojom kabinete", "Sieň zasadnutí", "Kartograf na čele stola",
                 "V meste: obchod s mapami", "Predajňa", "Za závesom sedí biskup", "Keď príde Dimenzionista", "Dimenzionista na tróne v bráne", "Kartograf", "List prinesie lastovička",
                 "Okno kultu priestoru a brán", "Ľudia", "Strážcovia", "Odlúčenie", "Archív");
+        else if ("prizrak".equals(System.getenv("REVIEW_SCENE"))) cult(sk.realms.religion.core.God.PHANTOM, "p_",
+                "Pápež Bez tváre vzniká z klamu", "Pápež si nasadzuje prvú tvár", "Prvá úroveň: pivnica", "Chatrč s bábkovým javiskom", "Divadlo", "Oltár, pápež Bez tváre a kňaz", "Pápež Bez tváre",
+                "Pohľad od oltára", "Fanatici pri dverách", "Veriaci medzi lavicami", "Archív tajomstiev", "Dvojník vo svojom kabinete", "Sieň zasadnutí", "Režisér na čele stola",
+                "V meste: maskéreň", "Predajňa", "Za závesom sedí biskup", "Keď príde Prízrak", "Prízrak na zrkadlovom tróne", "Režisér", "List prinesie straka",
+                "Okno kultu klamu a tvárí", "Ľudia", "Herci", "Škandál", "Archív");
         else crypt();
         finish();
     }

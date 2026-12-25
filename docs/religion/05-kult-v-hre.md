@@ -85,9 +85,21 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - Krypta je hvezdáreň (trón v roztvorenej bráne, hviezdy zo stropu, ľadové stĺpy), krycí obchod predáva mapy, listy nosí lastovička.
 - Ceny, úrovne a limity sú rovnaké ako u zakladateľa.
 
+## Kult Prízraka (25. 12.)
+**Dohodnuté:** pápež Bez tváre s piatimi maskami (pokoj, hnev, smútok, strach, závisť), biela a strieborná; rovnaká hierarchia, mení sa vzhľad a práca.
+
+**Návrh Claude (čaká na názor zakladateľa):**
+- Ľudia: Režisér (arcikardinál), Dvojník (kardinál). Okolo pápeža krúži päť masiek.
+- Kult hľadá závistlivých a vystrašených, inak ľudí, ktorí radi klamú. Pripravený človek je herec: požičia Prízrakovi svoju tvár a hrá preňho, kým žije.
+- Keď Prízrakovi niekto strhne tvár, každý herec skráti čakanie na ďalšiu o 10 sekúnd (60 až 10) a kult to nahlási (`EliteApi.lend`, `actors`, `addTorn`, `world/Stage`).
+- Vyslaný herec: ľudia okolo zabudnú, čo zlé vedia o vymyslených postavách Prízraka.
+- Namiesto Rozhnevať má príkaz Škandál: šesť ľudí okolo cieľa (s Režisérom o 12 viac) mu prestane veriť a vina postáv Prízraka padne naňho. Pocity nevkladá, tie patria zakladateľovi.
+- Krypta je divadlo (obrovská maska za zrkadlovým trónom, opony, šachovnica, bábkové javisko), krycí obchod je maskéreň, listy nosí straka.
+- Ceny, úrovne a limity sú rovnaké ako u zakladateľa.
+
 ## Ako pridať ďalšieho boha
 1. Riadok v `core/God` (pozícia, prípona, štyri príkazy).
-2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzory `bone.mjs`, `law.mjs`, `sky.mjs`; striebro a modrú pod teplými lampášmi treba v `install.py` ochladiť, inak vyjdú béžové; pri žiarivej zlatej zapnúť v `bake` voľbu `keep`, inak svetlo prejde do zelenej).
+2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzory `bone.mjs`, `law.mjs`, `sky.mjs`, `mask.mjs`; bielej pod lampášmi navyše treba vlastný jas, inak zhnedne, vzor `God.PHANTOM` v `CultistRenderer` a `FurnitureRenderer`; striebro a modrú pod teplými lampášmi treba v `install.py` ochladiť, inak vyjdú béžové; pri žiarivej zlatej zapnúť v `bake` voľbu `keep`, inak svetlo prejde do zelenej).
 3. Materiály stavby v `crypt/Style`, farba okna v `CultScreen.SKINS`, pečať v `CultContent.SEALS`.
 4. Vlastné vety s príponou v jazykových súboroch (`core/Words` ich použije, ak existujú).
 5. Výber ľudí v `world/People.pick` a účinok v `CultService` (claim, send, finish).
@@ -103,10 +115,10 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
 - Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
 - `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených a svetlo archívu; `crypt/ShopPlan`, `crypt/Shop` a `world/ShopLife` krycí obchod. Zvuky: `tools/art/religion/sounds.py`.
-- Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`, Sudca s `REVIEW_SCENE=sudca`, Dimenzionista s `REVIEW_SCENE=dimenzionista` (spoločná metóda `ReviewCapture.cult`). Testy: `:religion:test`, `:religion:runGameTestServer`.
+- Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`, Sudca s `REVIEW_SCENE=sudca`, Dimenzionista s `REVIEW_SCENE=dimenzionista`, Prízrak s `REVIEW_SCENE=prizrak` (spoločná metóda `ReviewCapture.cult`). Testy: `:religion:test`, `:religion:runGameTestServer`.
 
 ## Čo chýba
-- Kulty ostatných troch bohov (podoby sú schválené alebo navrhnuté v `04`).
+- Kulty ostatných dvoch bohov (Architekt mysle, Vládca svorky) (podoby sú schválené alebo navrhnuté v `04`).
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
 - 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.

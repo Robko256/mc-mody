@@ -24,6 +24,8 @@ public final class People {
     static final List<Emotion> WRONGED = List.of(Emotion.INJUSTICE, Emotion.REVENGE, Emotion.ANGER);
     /** Pocity toho, komu je jeho miesto malé. */
     static final List<Emotion> RESTLESS = List.of(Emotion.FRUSTRATION, Emotion.ENVY, Emotion.AMBITION);
+    /** Pocity toho, kto by bol radšej niekým iným. */
+    static final List<Emotion> MASKED = List.of(Emotion.ENVY, Emotion.FEAR);
     /** Slabšia emócia ako toto ešte nie je dôvod; hľadá sa v povahe. */
     private static final int REAL = 25;
     /** Čitatelia posledného EliNews písaného pocitom; po reštarte pápež hľadá bez nich. */
@@ -54,17 +56,21 @@ public final class People {
         case NECROMANCER -> mourner(server, p);
         case JUDGE -> wronged(server, p);
         case DIMENSIONIST -> restless(server, p);
+        case PHANTOM -> liar(server, p);
         case FOUNDER -> broken(server, p);
     }; }
 
     /** Pre Sudcu: komu sa stala krivda. Kto žiadnu nenesie, toho privedie len čestná povaha. */
-    private static Pick wronged(MinecraftServer server, Folk.Person p) { return seek(server, p, WRONGED, Emotion.INJUSTICE, Trait.HONESTY); }
+    private static Pick wronged(MinecraftServer server, Folk.Person p) { return seek(server, p, WRONGED, Emotion.INJUSTICE, Minds.of(server, p.id()).trait(p.id(), Trait.HONESTY)); }
 
     /** Pre Dimenzionistu: komu je jeho miesto malé. Spokojného privedie len odvaha ísť ďalej. */
-    private static Pick restless(MinecraftServer server, Folk.Person p) { return seek(server, p, RESTLESS, Emotion.AMBITION, Trait.COURAGE); }
+    private static Pick restless(MinecraftServer server, Folk.Person p) { return seek(server, p, RESTLESS, Emotion.AMBITION, Minds.of(server, p.id()).trait(p.id(), Trait.COURAGE)); }
+
+    /** Pre Prízraka: kto by bol radšej niekým iným. Ostatných privedie len to, ako ľahko klamú. */
+    private static Pick liar(MinecraftServer server, Folk.Person p) { return seek(server, p, MASKED, Emotion.ENVY, 100 - Minds.of(server, p.id()).trait(p.id(), Trait.HONESTY)); }
 
     /** Najsilnejší z hľadaných pocitov; keď ho človek nemá, stačí polovica povahy, z ktorej by vyrástol. */
-    private static Pick seek(MinecraftServer server, Folk.Person p, List<Emotion> wanted, Emotion calm, Trait nature) {
+    private static Pick seek(MinecraftServer server, Folk.Person p, List<Emotion> wanted, Emotion calm, int nature) {
         long day = Minds.day(server);
         Mind m = Minds.of(server, p.id());
         int stubborn = m.trait(p.id(), Trait.STUBBORN);
@@ -72,7 +78,7 @@ public final class People {
         Mind.Feeling best = null;
         for (Mind.Feeling f : m.felt(day)) if (wanted.contains(f.emotion) && (best == null || f.at(day) > best.at(day))) best = f;
         if (best != null && best.at(day) >= REAL) return new Pick(p, best.emotion, (int) Math.round(best.at(day)), best.cause, best.who, stubborn, reader);
-        return new Pick(p, calm, m.trait(p.id(), nature) / 2, "", "", stubborn, reader);
+        return new Pick(p, calm, nature / 2, "", "", stubborn, reader);
     }
 
     /** Komu človek najviac verí a koho má najradšej; {@code null} = nikomu. */

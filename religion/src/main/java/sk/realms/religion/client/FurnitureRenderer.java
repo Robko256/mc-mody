@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +38,7 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
     public static final class State extends BlockEntityRenderState {
         Identifier model = THRONE;
         float turn, cube;
-        boolean wall;
+        boolean wall, pale;
     }
 
     @Override
@@ -49,6 +50,7 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
         BlockState b = e.getBlockState();
         s.model = MODELS.computeIfAbsent(b, FurnitureRenderer::model);
         s.wall = b.is(CultContent.WINDOW);
+        s.pale = b.getValue(CryptFurniture.GOD) == God.PHANTOM.ordinal();
         s.cube = s.wall ? 1 / 8F : b.is(CultContent.THRONE) ? 1 / 14F : 1 / 16F;
         s.turn = -b.getValue(CryptFurniture.FACING).toYRot();
     }
@@ -63,7 +65,8 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
         pose.mulPose(Axis.XP.rotationDegrees(180));
         // Mora na stene má hrubšie kocky a visí stredom na svojom bloku, chrbtom pri stene.
         if (s.wall) pose.translate(0, -.5F, .48F);
-        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, s.cube, s.lightCoords, OverlayTexture.NO_OVERLAY);
+        int light = s.pale ? LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 15), LightCoordsUtil.sky(s.lightCoords)) : s.lightCoords;
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, s.cube, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 
