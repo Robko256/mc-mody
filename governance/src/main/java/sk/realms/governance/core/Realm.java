@@ -28,7 +28,9 @@ public final class Realm {
         /** Krízy, tajná služba, podsvetie a rody (G6). */
         FAILED, PRESTIGE,
         /** Územie, vojsko a vojna (G7). */
-        FAR, TAKEN, CORE, MEN, PACT, TRUCE, AT_WAR
+        FAR, TAKEN, CORE, MEN, PACT, TRUCE, AT_WAR,
+        /** Štátny dom (12). */
+        SEAT_STANDS, TREASURY
     }
 
     /** Verejná správa pre Economy (nástenka a noviny). {@code friendly} = cenzúra ju pustí. */

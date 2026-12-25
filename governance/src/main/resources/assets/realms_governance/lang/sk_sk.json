@@ -1520,5 +1520,18 @@
   "realms_governance.deal.rig": "Sfalšované sčítanie",
   "realms_governance.record.stolen": "Voľby sa opakujú, hlasy pre stranu %s boli kúpené.",
   "realms_governance.guide.canvass": "Ovplyvni voľby",
-  "realms_governance.guide.canvass.text": "V okne Politika na záložke Ovplyvniť vidíš čakaný výsledok každej strany a po zadaní sumy aj výsledok po zásahu. Kampaň a sľuby sú čisté. Články proti súperovi, kúpené hlasy a sfalšované sčítanie sú trestné: dôkazy pribúdajú každý deň, zametať sa dajú v Zákulisí."
+  "realms_governance.guide.canvass.text": "V okne Politika na záložke Ovplyvniť vidíš čakaný výsledok každej strany a po zadaní sumy aj výsledok po zásahu. Kampaň a sľuby sú čisté. Články proti súperovi, kúpené hlasy a sfalšované sčítanie sú trestné: dôkazy pribúdajú každý deň, zametať sa dajú v Zákulisí.",
+  "realms_governance.seat": "Štátny dom",
+  "realms_governance.seat.build": "Postaviť Štátny dom",
+  "realms_governance.seat.0": "nestojí",
+  "realms_governance.seat.1": "stavia sa",
+  "realms_governance.seat.2": "stojí",
+  "realms_governance.seat.outside": "Štátny dom musí celý stáť na území tvojho štátu.",
+  "realms_governance.refusal.seat_stands": "Štát už svoj dom má.",
+  "realms_governance.refusal.treasury": "V štátnej pokladnici na to nie je dosť peňazí.",
+  "realms_governance.done.seat": "Plán Štátneho domu máš v inventári. Klikni ním na zem.",
+  "realms_governance.record.seat": "Štát má svoj Štátny dom.",
+  "realms_governance.guide.seat": "Postav Štátny dom",
+  "realms_governance.guide.seat.text": "V okne štátu klikni na Postaviť Štátny dom. Dostaneš plán: klik na zem ukáže obrys, klik do obrysu stavbu zaplatí z pokladnice. Vnútri je súd, voľby, archív, mapa aj poplašný zvon.",
+  "realms_governance.guide.seat.where": "Pravým klikni na Štátny stôl."
 }

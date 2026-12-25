@@ -99,35 +99,59 @@ public final class VenueSite {
         VenuePlan.Info info = VenuePlan.info(venue);
         EconomyService.Outcome no = refusal(p, c, info);
         if (no != null) return no;
+        hand(p, c.id(), c.name(), venue);
+        return said(true, "plan_given", info.price());
+    }
+
+    private static void hand(ServerPlayer p, String builder, String name, String venue) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             VenueOrder o = p.getInventory().getItem(i).get(VenueContent.ORDER.get());
-            if (o != null && o.company().equals(companyId)) p.getInventory().setItem(i, ItemStack.EMPTY);
+            if (o != null && o.company().equals(builder)) p.getInventory().setItem(i, ItemStack.EMPTY);
         }
         ItemStack stack = VenueContent.PLAN.get().getDefaultInstance();
-        stack.set(VenueContent.ORDER.get(), new VenueOrder(c.id(), c.name(), venue, java.util.Optional.empty(), Direction.SOUTH));
+        stack.set(VenueContent.ORDER.get(), new VenueOrder(builder, name, venue, java.util.Optional.empty(), Direction.SOUTH));
         if (!p.getInventory().add(stack)) p.drop(stack, false);
+    }
+
+    private static EconomyService.@Nullable Outcome refusal(ServerPlayer p, VenueSponsor by, String builder, VenuePlan.@Nullable Info info) {
+        MinecraftServer server = p.level().getServer();
+        String account = by.account(server, VenueSponsor.id(builder));
+        if (account == null || !by.may(p, VenueSponsor.id(builder))) return said(false, "not_yours", 0);
+        if (info == null || !VenuePlan.of(VenueSponsor.kind(builder)).contains(info)) return said(false, "wrong_kind", 0);
+        return EconomyService.state(server).ledger().balance(account) < info.price() ? said(false, "sponsor_funds", info.price()) : null;
+    }
+
+    /** Stavebný plán pre stavebníka z iného modu ({@link VenueSponsor}); starý plán toho istého stavebníka sa vymení. */
+    public static EconomyService.Outcome givePlan(ServerPlayer p, VenueSponsor by, String builder, String name, String venue) {
+        VenuePlan.Info info = VenuePlan.info(venue);
+        EconomyService.Outcome no = refusal(p, by, builder, info);
+        if (no != null) return no;
+        hand(p, builder, name, venue);
         return said(true, "plan_given", info.price());
     }
 
     /** Zaplatí a začne stavbu na pripnutom mieste. Všetko overuje znova, predmet je len želanie. */
     public static EconomyService.Outcome order(ServerPlayer p, VenueOrder o) {
-        Company c = CompanyService.owned(p, o.company()).orElse(null);
+        VenueSponsor by = VenueSponsor.of(o.company());
+        Company c = by != null ? null : CompanyService.owned(p, o.company()).orElse(null);
         VenuePlan.Info info = VenuePlan.info(o.venue());
-        EconomyService.Outcome no = refusal(p, c, info);
+        EconomyService.Outcome no = by != null ? refusal(p, by, o.company(), info) : refusal(p, c, info);
         if (no != null) return no;
         if (o.pin().isEmpty() || !o.pin().get().closerThan(p.blockPosition(), 96)) return said(false, "far", 0);
         ServerLevel level = p.level();
         BlockPos origin = info.origin(o.pin().get(), o.facing());
-        Component problem = problem(level, info, origin, o.facing());
+        Component problem = by == null ? null : by.problem(level, VenueSponsor.id(o.company()), info.lot(origin, o.facing()));
+        if (problem == null) problem = problem(level, info, origin, o.facing());
         if (problem != null) {
             p.sendSystemMessage(problem.copy().withStyle(ChatFormatting.RED));
             return said(false, "place", 0);
         }
         MinecraftServer server = level.getServer();
         String request = "venue:" + UUID.randomUUID();
-        if (!EconomyService.state(server).ledger().transfer(TxType.CONSTRUCTION, c.accountId(), CompanyRegistry.cityAccountId(c.cityId()), info.price(), "venue:" + info.id(),
-                request, EconomyService.day(server), EconomyService.time(server)).ok()) return said(false, "company_funds", info.price());
-        start(level, o.venue(), c.id(), c.name(), p.getUUID().toString(), origin, o.facing());
+        String from = by == null ? c.accountId() : by.account(server, VenueSponsor.id(o.company()));
+        if (!EconomyService.state(server).ledger().transfer(TxType.CONSTRUCTION, from, by == null ? CompanyRegistry.cityAccountId(c.cityId()) : sk.realms.economy.core.CityMarket.TREASURY, info.price(), "venue:" + info.id(),
+                request, EconomyService.day(server), EconomyService.time(server)).ok()) return said(false, by == null ? "company_funds" : "sponsor_funds", info.price());
+        start(level, o.venue(), o.company(), by == null ? c.name() : o.companyName(), p.getUUID().toString(), origin, o.facing());
         return said(true, "ordered", info.price());
     }
 
@@ -141,7 +165,8 @@ public final class VenueSite {
 
     /** Začne búrať naposledy postavenú stavbu firmy. Peniaze sa nevracajú. */
     public static EconomyService.Outcome raze(ServerPlayer p, String companyId) {
-        if (CompanyService.owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
+        VenueSponsor by = VenueSponsor.of(companyId);
+        if (by != null ? !by.may(p, VenueSponsor.id(companyId)) : CompanyService.owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
         VenueData d = VenueData.get(p.level().getServer());
         List<VenueData.Site> mine = d.of(companyId);
         if (mine.isEmpty()) return said(false, "none", 0);
@@ -277,6 +302,8 @@ public final class VenueSite {
         s.progress = 0;
         clerks(level, s, plan);
         boards(level, s, plan);
+        VenueSponsor by = VenueSponsor.of(s.company);
+        if (by != null) by.built(level, VenueSponsor.id(s.company), s);
         level.playSound(null, s.origin, net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.BLOCKS, 2F, 1F);
         tell(level, s, "ready");
         RealmsEconomy.LOGGER.info("Stavba podniku {} ({}) stojí na {}", s.venue, s.name, s.origin.toShortString());
@@ -436,7 +463,7 @@ public final class VenueSite {
         var parts = VenuePlan.info(s.venue).parts().keySet();
         for (BlockPos q : BlockPos.withinManhattan(from, 6, 2, 6)) {
             Identifier id = BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(q).getBlock());
-            if (id.getNamespace().equals(RealmsEconomy.MODID) && parts.contains(id.getPath()) && !id.getPath().equals("insurance_plaque") && p.isWithinBlockInteractionRange(q, 3.0)) return q.immutable();
+            if ((id.getNamespace().equals(RealmsEconomy.MODID) ? parts.contains(id.getPath()) : VenueSponsor.of(s.company) != null && !id.getNamespace().equals("minecraft")) && !id.getPath().equals("insurance_plaque") && p.isWithinBlockInteractionRange(q, 3.0)) return q.immutable();
         }
         return null;
     }

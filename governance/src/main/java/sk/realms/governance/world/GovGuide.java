@@ -17,6 +17,7 @@ public final class GovGuide {
                 Guide.tip("charter"),
                 Guide.step("tax", mine(s -> s.taxes.values().stream().anyMatch(v -> v > 0))).at(GovGuide::desk).opens(GovGuide::finance),
                 Guide.tip("budget"),
+                Guide.step("seat", seated()).at(GovGuide::desk),
                 Guide.tip("town"),
                 Guide.tip("vote"),
                 Guide.tip("canvass"),
@@ -44,6 +45,14 @@ public final class GovGuide {
     private static void finance(ServerPlayer p) {
         State s = GovService.realm(p.level().getServer()).ofHead(p.getUUID());
         if (s != null) sk.realms.governance.menu.GovMenu.open(p, sk.realms.governance.menu.Place.SEAL, s.id, null, sk.realms.governance.menu.Window.FINANCE);
+    }
+
+    /** Štátny dom už stojí. */
+    private static Predicate<ServerPlayer> seated() {
+        return p -> {
+            State s = GovService.realm(p.level().getServer()).ofHead(p.getUUID());
+            return s != null && StateHouse.of(p.level().getServer(), s).stream().anyMatch(sk.realms.economy.world.VenueData.Site::done);
+        };
     }
 
     private static Predicate<ServerPlayer> mine(Predicate<State> test) {

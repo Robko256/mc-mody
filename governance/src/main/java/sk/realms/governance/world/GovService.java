@@ -343,6 +343,9 @@ public final class GovService {
         checkCourt(server, s);
         v.state = s;
         v.head = s.isHead(sp.getUUID());
+        var seat = StateHouse.of(server, s);
+        v.seat = seat.isEmpty() ? 0 : seat.getFirst().done() ? 2 : 1;
+        v.seatCost = StateHouse.cost();
         v.sovereign = s.founder.equals(sp.getUUID()) && s.constitution.regime == Regime.SOVEREIGN;
         v.treasury = EconomyService.state(server).ledger().balance(s.account());
         for (Motion m : s.motions) if (m.status == Motion.Status.OPEN) v.estimates.put(m.id, Realm.estimate(s, m).percent());
@@ -607,6 +610,7 @@ public final class GovService {
             case WAR -> r.number() < 0 || r.number() >= War.Aim.values().length ? Realm.Refusal.NOT_FOUND : realm.war(s, who, r.text(), War.Aim.values()[r.number()], day);
             case PEACE -> r.number() < 0 || r.number() % 10 >= War.Peace.values().length ? Realm.Refusal.NOT_FOUND : realm.peace(s, who, r.number() / 10, War.Peace.values()[r.number() % 10], env(server, s));
             case ANSWER_PEACE -> realm.answerPeace(s, who, r.number(), r.text().equals("yes"), env(server, s));
+            case SEAT -> StateHouse.plan(sp, s);
             case FOUND, SWITCH -> Realm.Refusal.NOT_FOUND;
         });
         boolean waits = switch (action) {
