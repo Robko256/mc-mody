@@ -1,10 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
-## 2026-12-25 – Religion: jednohubky a 3. až 5. úroveň kultu
-- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz; kardinál s kabinetom a štyrmi mocami, arcikardinál so sieňou zasadnutí a príkazom na okolie cieľa. Kult zakladateľa má v hre všetky hodnosti. Zápis `docs/religion/05-kult-v-hre.md`.
-- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_shop`, `cult_council`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
-- **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
-- **Ďalší krok**: kulty ostatných členov podľa tejto kostry.
+## 2026-12-25 – Elite: Architekt mysle, 1. časť (hlavy, spomienky, sny)
+- **Stav**: šesť mocí na klávese R s kolesom, Mesto mysle (`Skin.MIND`) s tromi vrstvami mysle, zamykanie a vkladanie spomienok, skladanie snov (19 200 kombinácií), mentálny zrak, kresby vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/architect-1.md`.
+- **Testy**: JUnit `ArchitectTest`, GameTesty `architect_*`, snímky `REVIEW_SCENE=architekt`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči, výkon na cieľovom stroji.
+- **Ďalší krok**: Vládca svorky (`docs/magic/elite/beastlord.md`); pre Architekta súboj myslí v bludisku.
 
 ## 2026-12-25 – Noviny ako skutočné noviny
 - **Stav**: čítanie všetkých novín (EliNews, mestské, hráčove) je papierový list: názov v hlavičke, veľký titulok, stĺpce zarovnané na oba okraje, čiernobiela rytina, inzerát v rámiku, na titulke aj ceny z trhu. Tajná strana je na čiernom papieri. Zápis `docs/economy/28-ui-system.md`.
@@ -17,6 +17,12 @@
 - **Testy**: JUnit `CommerceTest` (rady), GameTesty Economy, snímky `REVIEW_SCENE=pecat tools/review/capture.sh economy sk_sk`.
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
+
+## 2026-12-25 – Religion: jednohubky a 3. až 5. úroveň kultu
+- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz; kardinál s kabinetom a štyrmi mocami, arcikardinál so sieňou zasadnutí a príkazom na okolie cieľa. Kult zakladateľa má v hre všetky hodnosti. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_shop`, `cult_council`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
+- **Ďalší krok**: kulty ostatných členov podľa tejto kostry.
 
 ## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
 - **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance, Religion a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).

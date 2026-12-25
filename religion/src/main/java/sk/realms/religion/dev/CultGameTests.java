@@ -529,7 +529,8 @@ public final class CultGameTests {
         pope(t, p);
         ServerLevel level = t.getLevel();
         Cult c = CultService.cult(server(t));
-        Folk.Person who = People.subjects(server(t), c, 1).getFirst().person();
+        // Magnát nemá vo svete telo, preto ani dom so znakom; podľa nálady po iných testoch môže byť prvý v zozname.
+        Folk.Person who = People.subjects(server(t), c, 40).stream().map(People.Pick::person).filter(x -> !People.magnate(x)).findFirst().orElseThrow();
         t.assertTrue(!DoorMarks.draw(server(t), c, who.id()), "znak bez domu");
         BlockPos top = rock(t), door = top.offset(5, 1, 5);
         for (int y = 0; y < 2; y++) level.setBlock(door.above(y), Blocks.OAK_DOOR.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
