@@ -114,6 +114,7 @@ public final class ReviewCapture {
             if (scene.isEmpty() || scene.equals("okno")) windows();
             if (scene.isEmpty() || scene.equals("astral")) astral(true);
             if (scene.equals("astralne")) astral(false);
+            if (scene.equals("sidlo")) astral(true);
             if (scene.equals("clenovia")) members();
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
@@ -143,8 +144,10 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         waitTicks(100);
         String[][] views = {{"ostrov", "0 142 150 180 14", "Ostrov s palácom"}, {"ostrov_bok", "120 150 100 128 20", "Ostrov zboku"}, {"brana", "0.5 104 94 180 2", "Brána a dvor s hviezdou"}, {"cesta", "0.5 106 50 180 -4", "Cesta k palácu"},
-                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"sklenik", "79 104 28 180 -2", "Skleník"}, {"altanok", "-60 107 32 128 6", "Altánok s vistériou"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"},
-                {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"}, {"kupola", "0.5 112 -36 180 -62", "Kupola nad stolom"}, {"galeria", "17 120 -34 130 24", "Pohľad z galérie"}, {"trezor", "2 104.5 -57.5 160 14", "Trezor pod trónom"}, {"rezidencia", "-28 111 -38 110 6", "Súkromné krídlo zakladateľa"}, {"zbierka", "28 111 -38 -110 6", "Zbierka v pravom krídle"}};
+                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"}, {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"},
+                {"kniznica", "-27 112 -32 150 6", "Knižnica"}, {"kniznica_hore", "-40 118.5 -55 -30 16", "Knižnica z ochodze"}, {"spalna", "-45 112 -32 150 8", "Spálňa"}, {"spalna_kozub", "-46 111 -52 60 8", "Kozub a sedenie"},
+                {"zbierka", "33.5 111.5 -31.5 180 2", "Zbierka"}, {"kupele", "45 113 -32 -150 14", "Kúpele"}, {"sklenik", "79.5 104 -4 0 4", "Skleník"}, {"sklenik_vnutri", "88 110 30 145 20", "Skleník zhora"}, {"hniezdo", "76 102.5 0 -5 6", "Hniezdo chovu"},
+                {"sklenik_zvonka", "50 112 52 -140 10", "Skleník zvonka"}, {"trezor", "0.5 96 -39.5 180 -4", "Pokladnica"}, {"trezor_podesta", "0.5 104 -58 0 14", "Pokladnica z podesty"}, {"trezor_bok", "-3 95 -44 -110 0", "Poklad"}};
         if (world) for (String[] v : views) {
             command("execute in realms_elite:astral run tp @a " + v[1]);
             waitTicks(v[0].startsWith("ostrov") ? 160 : 45);
