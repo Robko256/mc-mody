@@ -525,7 +525,7 @@
   "realms_economy.ui.term.l3": "Poplatok %s z platby platíš ty.",
   "realms_economy.ui.term.buy": "Kúpiť terminál · %s",
   "realms_economy.ui.large.hint": "Veľkú sumu ohlás deň vopred.",
-  "realms_economy.ui.large.hint2": "Mince pripraví trezor banky.",
+  "realms_economy.ui.large.hint2": "Bankovky pripraví trezor banky.",
   "realms_economy.ui.large.order": "Ohlásiť výber",
   "realms_economy.ui.large.list": "Ohlásené výbery",
   "realms_economy.ui.large.none": "Nič nie je ohlásené.",

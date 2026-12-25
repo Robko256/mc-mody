@@ -525,7 +525,7 @@
   "realms_economy.ui.term.l3": "You pay the %s fee per payment.",
   "realms_economy.ui.term.buy": "Buy terminal · %s",
   "realms_economy.ui.large.hint": "Announce large cash a day ahead.",
-  "realms_economy.ui.large.hint2": "The bank vault prepares the coins.",
+  "realms_economy.ui.large.hint2": "The bank vault prepares the banknotes.",
   "realms_economy.ui.large.order": "Announce",
   "realms_economy.ui.large.list": "Announced withdrawals",
   "realms_economy.ui.large.none": "Nothing announced.",
