@@ -15,6 +15,15 @@ public final class Order {
     /** Palica hmyz len prenáša; zakladateľ určil najviac tri kusy. */
     public static final int CANE = 3;
     public static final int MOTH = 0, BUTTERFLY = 1;
+    /** Koľko druhov má mora a koľko motýľ (tools/art/elite/vox/insects.mjs). */
+    public static final int SPECIES = 6;
+
+    /** Kus v palici je jedno číslo: posledný bit mora/motýľ, zvyšok druh. Staré záznamy 0 a 1 sú prvý druh. */
+    public static int piece(int kind, int species) { return (kind & 1) | Math.floorMod(species, SPECIES) << 1; }
+
+    public static int kind(int piece) { return piece & 1; }
+
+    public static int species(int piece) { return Math.floorMod(piece >> 1, SPECIES); }
     /** Počet magických podôb, z ktorých si zakladateľ vyberá. */
     public static final int LOOKS = 2;
 
@@ -30,6 +39,9 @@ public final class Order {
         public boolean carried, transformed;
         /** Koľkokrát pohol svetom (krok sprievodcu). */
         public int swayed;
+
+        /** Nesie v palici aspoň jeden kus tohto druhu (mora alebo motýľ)? */
+        public boolean has(int kind) { return cane.stream().anyMatch(p -> kind(p) == kind); }
     }
 
     /** Vplyv na miesto: druh hmyzu, ktorý ho nesie, a deň, keď doznie. */
@@ -86,17 +98,17 @@ public final class Order {
         return Refusal.NONE;
     }
 
-    /** Premenený hmyz vojde do palice. */
-    public Refusal store(UUID who, int kind) {
+    /** Premenený hmyz ({@link #piece}) vojde do palice. */
+    public Refusal store(UUID who, int piece) {
         if (!isFounder(who)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
         if (m.cane.size() >= CANE) return Refusal.FULL;
-        m.cane.add(kind == MOTH ? MOTH : BUTTERFLY);
+        m.cane.add(piece(kind(piece), species(piece)));
         m.carried = true;
         return Refusal.NONE;
     }
 
-    /** Vypustí naposledy vložený kus; vráti jeho druh alebo −1. */
+    /** Vypustí naposledy vložený kus; vráti ho ({@link #piece}) alebo −1. */
     public int release(UUID who) {
         if (!isFounder(who)) return -1;
         Member m = member(who);
@@ -107,7 +119,10 @@ public final class Order {
     public Refusal spend(UUID who, int kind) {
         if (!isFounder(who)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
-        if (!m.cane.remove((Integer) kind)) return Refusal.EMPTY;
+        int at = -1;
+        for (int i = 0; i < m.cane.size() && at < 0; i++) if (kind(m.cane.get(i)) == kind) at = i;
+        if (at < 0) return Refusal.EMPTY;
+        m.cane.remove(at);
         m.swayed++;
         return Refusal.NONE;
     }

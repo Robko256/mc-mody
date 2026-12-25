@@ -45,6 +45,23 @@ class OrderTest {
     }
 
     @Test
+    void caneKeepsSpecies() {
+        Order o = new Order();
+        o.appoint(a);
+        for (int k = 0; k < 2; k++) for (int s = 0; s < Order.SPECIES; s++) {
+            int p = Order.piece(k, s);
+            assertEquals(k, Order.kind(p));
+            assertEquals(s, Order.species(p));
+        }
+        o.store(a, Order.piece(Order.MOTH, 4));
+        o.store(a, Order.piece(Order.BUTTERFLY, 2));
+        assertTrue(o.member(a).has(Order.MOTH) && o.member(a).has(Order.BUTTERFLY));
+        assertEquals(Order.Refusal.NONE, o.spend(a, Order.MOTH));
+        assertEquals(Order.Refusal.EMPTY, o.spend(a, Order.MOTH));
+        assertEquals(Order.piece(Order.BUTTERFLY, 2), o.release(a));
+    }
+
+    @Test
     void formAndLook() {
         Order o = new Order();
         o.appoint(a);
