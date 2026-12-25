@@ -158,7 +158,7 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
             g.pose().translate(-leftPos, -topPos);
             // Prízrak má nad sebou kruh masiek, preto je menší a stojí nižšie.
             boolean tall = seat == Trial.PHANTOM;
-            int y0 = topPos + FIG_Y0 + (tall ? 18 : 8), y1 = topPos + FIG_Y1 - (looks.length > 1 ? 16 : tall ? -6 : 4), cx = leftPos + mid, cy = (y0 + y1) / 2;
+            int y0 = topPos + FIG_Y0 + (tall ? 2 : 8), y1 = topPos + FIG_Y1 - (looks.length > 1 ? 16 : tall ? -22 : 4), cx = leftPos + mid, cy = (y0 + y1) / 2;
             float mx = Math.clamp(mouseX(), cx - 26, cx + 26), my = Math.clamp(mouseY(), cy - 14, cy + 10);
             InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0 + 2, y0, leftPos + x1 - 2, y1, tall ? 38 : looks.length > 1 ? 40 : 44, 0.0625F, mx, my, minecraft.player);
             g.pose().popMatrix();
