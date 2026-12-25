@@ -7,7 +7,7 @@ Doplnenie `01-concept.md`, kapitola 2. Kde sa líši, platí tento dokument. Zak
 - Riadi ho hra, vie o ňom len zakladateľ a odmenou nikdy nie je nová moc.
 - Jeho cieľom **nikdy** nesmie byť oslabiť Elitu. Cez ňu ovláda štáty a impériá.
 - Ciele prichádzajú v intervaloch herných polrokov a rokov, nie neustále.
-- Na začiatku dá pokoj a uvádza do hry. Pokoj skončí, keď zakladateľ dosiahne určitý majetok (25. 12. 02:03).
+- Na začiatku dá pokoj a uvádza do hry. Pokoj skončí až pri majetku **10 000 000 €**, dovtedy Supreme do jeho života nezasahuje (25. 12. 02:14). Zakladateľ má mať ťažšie podmienky a dlhšiu cestu.
 - Zakladateľ aj ostatní členovia Elity musia môcť majetkovo výrazne rásť. Ich banky, poisťovne a investície majú stále najlepšiu reputáciu a sú najstabilnejšie (25. 12. 02:03).
 - Je aj sprievodca, nie len pán. Niekedy sa nudí a nezaujíma sa.
 - Hovorí ústami cudzích ľudí.
@@ -27,7 +27,7 @@ Doplnenie `01-concept.md`, kapitola 2. Kde sa líši, platí tento dokument. Zak
 ## 3. Rytmus (rok 56 dní, polrok 28)
 | Kedy | Čo |
 |---|---|
-| Úvod | Pokoj, krátke uvedenia (prvá premena, prvá firma, prvý vstup do siene), rady a jeden skúšobný cieľ bez trestu. Končí, keď čistý majetok zakladateľa drží 7 dní aspoň 250 000 € (časť 7). Žiadna časová hranica. |
+| Úvod | Pokoj, krátke uvedenia (prvá premena, prvá firma, prvý vstup do siene), rady a jeden skúšobný cieľ bez trestu. Končí, keď čistý majetok zakladateľa drží 7 dní aspoň 10 000 000 € (časť 7). Žiadna časová hranica. |
 | Začiatok ďalšieho roka | Môže dať veľký cieľ na celý rok, v polovici ho len skontroluje. |
 | Iný polrok | Menší cieľ na polrok, rada alebo nuda (voľno). |
 | Mimo toho | Len na zavolanie, pri smrti alebo zvrate cieľa. |
@@ -68,7 +68,9 @@ Začína na 70 %. Hráč číslo nevidí, vidí okno s morou v sieni: ľavé kr�
 ## 7. Majetok Elity
 Rozhodnutie zakladateľa je v časti 1, čísla a spôsob sú návrh.
 
-**Koniec pokoja: 250 000 €.** Počíta sa čistý majetok (hotovosť, akcie, fondy, peniaze firiem mínus dlhy), ktorý Economy už denne vedie v `power/StandingBook`. Podľa simulácie (`docs/economy/37`) zarobí jedna dobrá predajňa asi 150 000 € za herný rok a banka stojí 550 000 €. Hranica teda príde približne v druhom roku, skôr s viacerými podnikmi. Číslo je v nastaveniach. Neskorší pokles majetku pokoj nevráti.
+**Koniec pokoja: 10 000 000 €** (rozhodnutie zakladateľa). Počíta sa čistý majetok (hotovosť, akcie, fondy, peniaze firiem mínus dlhy), ktorý Economy už denne vedie v `power/StandingBook`. Na pôvode peňazí nezáleží, rátajú sa aj pridané príkazom. Číslo je v nastaveniach. Podmienka 7 dní je návrh. Neskorší pokles majetku pokoj nevráti.
+- Do tej hranice Supreme nedáva záväzné ciele, netrestá a dôvera sa nemení. Zakladateľ ho môže zavolať po radu.
+- Smrť pred hranicou ho vráti na trón bez dlhu (návrh).
 
 **Výhoda Elity** platí pre firmy, ktoré člen Elity ovláda (väčšina hlasov):
 | Firma | Čo dostane |
