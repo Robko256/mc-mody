@@ -115,6 +115,7 @@ public final class ReviewCapture {
             if (scene.isEmpty() || scene.equals("astral")) astral(true);
             if (scene.equals("astralne")) astral(false);
             if (scene.equals("clenovia")) members();
+            if (scene.equals("polnoc")) midnight();
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             finish();
@@ -395,6 +396,54 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.player.closeContainer());
         waitTicks(5);
         world();
+    }
+
+    /** EliNews: okno pred založením, prevaha po dvoch týždňoch, zvolený strach a tajná strana v novinách. */
+    private void midnight() {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            EliteMenu.open(p);
+        });
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        client("polnoc", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_PRESS));
+        waitTicks(8);
+        shot("polnoc/zaciatok", "EliNews pred založením", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        server(srv -> WorldScene.paper(srv, player(srv)));
+        server(srv -> srv.getCommands().performPrefixedCommand(player(srv).createCommandSourceStack(), "pretoc 14"));
+        waitTicks(340);
+        server(srv -> {
+            if (!sk.realms.elite.world.Press.ink(player(srv), Order.FEAR)) throw new IllegalStateException("atrament");
+        });
+        server(srv -> srv.getCommands().performPrefixedCommand(player(srv).createCommandSourceStack(), "pretoc 2"));
+        waitTicks(100);
+        server(srv -> EliteMenu.open(player(srv)));
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        client("polnoc", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_PRESS));
+        waitTicks(8);
+        shot("polnoc/strach", "EliNews: titulka, strach a prevaha nad mestskými novinami", "gui", null, null);
+        client("nadšenie", mc -> ((EliteScreen) mc.screen).ink(Order.JOY));
+        waitTicks(12);
+        client("titulka", mc -> ((EliteScreen) mc.screen).headline(((EliteScreen) mc.screen).getMenu().view().paper.stories.size() - 1));
+        waitTicks(12);
+        shot("polnoc/nadsenie", "EliNews: iná titulka a nadšenie", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            var press = sk.realms.economy.world.PowerService.state(srv).press;
+            for (var paper : press.papers.values()) if (!paper.city()) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sk.realms.economy.content.PowerItems.newspaper(paper.latest()));
+            sk.realms.economy.menu.PowerMenu.open(p, sk.realms.economy.menu.PowerMenu.Kind.READ, null, null, sk.realms.economy.content.PowerItems.json(press.papers.values().stream().filter(x -> !x.city()).findFirst().orElseThrow().latest()));
+        });
+        until("noviny", mc -> mc.screen instanceof sk.realms.economy.client.PaperScreen);
+        waitTicks(10);
+        shot("polnoc/titulka", "Titulka, ako ju vidí mesto", "gui", null, null);
+        client("tajná strana", mc -> ((sk.realms.economy.client.PaperScreen) mc.screen).selectTab(sk.realms.economy.client.PaperScreen.TAB_SECRET));
+        waitTicks(8);
+        shot("polnoc/strana", "Tajná strana, ktorú vidí len Elita", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
     }
 
     /** Záložky Svet a Meno: firmy zakladateľa, mesto, štát s otvoreným návrhom a amok vypustený na mesto. */
