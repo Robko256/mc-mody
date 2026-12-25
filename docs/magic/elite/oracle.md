@@ -1,5 +1,5 @@
 # REALMS Magic – Elita: Orákulum (Boh poznania, pravdy a predvídania)
-Dátum: 25. 12. 2026. **Vyradený kandidát** (25. 12. 2026): zakladateľ odmietol Orákulum pre prekryv s existujúcimi členmi a požiadal o úplne nový koncept. Nasledujúci návrh je ponechaný výhradne ako historická referencia, nie schválený člen alebo zadanie na implementáciu. Miesto II zostáva otvorené pre nového kandidáta.
+Dátum: 25. 12. 2026. **Vyradený kandidát** (25. 12. 2026): zakladateľ odmietol Orákulum pre prekryv s existujúcimi členmi a požiadal o úplne nový koncept. Nasledujúci návrh je ponechaný výhradne ako historická referencia, nie schválený člen alebo zadanie na implementáciu. Miesto II bolo 25. 12. 2026 obsadené schváleným [Sudcom](judge.md).
 
 ## Doména a kompetencie
 Poznanie, objektívne herné informácie, pravda, skryté súvislosti, minulosť a možné budúcnosti. Nie ovládanie času, prepísanie minulosti, automatická tvorba budúcnosti ani všemocný prístup k tajomstvám. Orákulum nahradilo pôvodný nápad skutočného cestovateľa časom. Zakladateľ je nadradená autorita; Supreme ostáva skrytou výnimkou. Prízrak manipuluje vnímaním, Architekt mysle subjektívnym vedomím, Orákulum overuje skutočný stav a udalosti v povolenom rozsahu. Schopnosti vlastné členovi, nie povinný artefakt.
