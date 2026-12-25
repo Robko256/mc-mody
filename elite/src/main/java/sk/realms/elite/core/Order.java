@@ -1,0 +1,109 @@
+package sk.realms.elite.core;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Elita sveta ako dátový záznam: sedem pozícií a údaje členov. Čistá logika bez Minecraftu.
+ * Prvá verzia pozná len zakladateľa (pozícia I.), ostatných šesť ostáva voľných (docs/elite/01, bod 12.54).
+ */
+public final class Order {
+    public static final int SEATS = 7;
+    /** Palica hmyz len prenáša; zakladateľ určil najviac tri kusy. */
+    public static final int CANE = 3;
+    public static final int MOTH = 0, BUTTERFLY = 1;
+    /** Počet magických podôb, z ktorých si zakladateľ vyberá. */
+    public static final int LOOKS = 2;
+
+    public enum Refusal { NONE, NOT_FOUNDER, TAKEN, FULL, EMPTY, BUSY, NOT_YOURS, ALREADY }
+
+    /** Jeden člen Elity. Hmyz v palici je záznam, nie predmet: nedá sa zduplikovať. */
+    public static final class Member {
+        public List<Integer> cane = new ArrayList<>();
+        public boolean magic;
+        public int look;
+        /** Koľko hmyzu už premenil na svoj a či už niekedy niesol hmyz a premenil sa (kroky sprievodcu). */
+        public int changed;
+        public boolean carried, transformed;
+    }
+
+    /** UUID členov podľa pozície, prázdny text = voľná pozícia. */
+    public List<String> seats = new ArrayList<>();
+    public Map<String, Member> members = new HashMap<>();
+
+    public Order() {
+        for (int i = 0; i < SEATS; i++) seats.add("");
+    }
+
+    /** Staré alebo poškodené uloženie doplní na sedem pozícií. */
+    public Order sane() {
+        if (seats == null) seats = new ArrayList<>();
+        while (seats.size() < SEATS) seats.add("");
+        if (members == null) members = new HashMap<>();
+        for (Member m : members.values()) {
+            if (m.cane == null) m.cane = new ArrayList<>();
+            m.look = Math.floorMod(m.look, LOOKS);
+        }
+        return this;
+    }
+
+    public UUID founder() { return seats.get(0).isEmpty() ? null : UUID.fromString(seats.get(0)); }
+
+    public boolean isFounder(UUID who) { return who.toString().equals(seats.get(0)); }
+
+    public Member member(UUID who) { return members.get(who.toString()); }
+
+    /** Zakladateľ je jeden; zmeniť ho smie len operátor po uvoľnení pozície. */
+    public Refusal appoint(UUID who) {
+        if (isFounder(who)) return Refusal.ALREADY;
+        if (!seats.get(0).isEmpty()) return Refusal.TAKEN;
+        seats.set(0, who.toString());
+        members.computeIfAbsent(who.toString(), k -> new Member());
+        return Refusal.NONE;
+    }
+
+    /** Uvoľní pozíciu zakladateľa; jeho záznam ostáva pre prípad návratu. */
+    public Refusal dismiss() {
+        if (seats.get(0).isEmpty()) return Refusal.EMPTY;
+        Member m = members.get(seats.get(0));
+        if (m != null) m.magic = false;
+        seats.set(0, "");
+        return Refusal.NONE;
+    }
+
+    /** Premenený hmyz vojde do palice. */
+    public Refusal store(UUID who, int kind) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        Member m = member(who);
+        if (m.cane.size() >= CANE) return Refusal.FULL;
+        m.cane.add(kind == MOTH ? MOTH : BUTTERFLY);
+        m.carried = true;
+        return Refusal.NONE;
+    }
+
+    /** Vypustí naposledy vložený kus; vráti jeho druh alebo −1. */
+    public int release(UUID who) {
+        if (!isFounder(who)) return -1;
+        Member m = member(who);
+        return m.cane.isEmpty() ? -1 : m.cane.remove(m.cane.size() - 1);
+    }
+
+    public Refusal look(UUID who, int look) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (look < 0 || look >= LOOKS) return Refusal.EMPTY;
+        member(who).look = look;
+        return Refusal.NONE;
+    }
+
+    /** Prepne podobu po skončení premeny v kŕdli. */
+    public Refusal flip(UUID who) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        Member m = member(who);
+        m.magic = !m.magic;
+        if (m.magic) m.transformed = true;
+        return Refusal.NONE;
+    }
+}

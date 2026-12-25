@@ -96,7 +96,7 @@ public final class GuideContent {
 
     public static GuideSnapshot snapshot(ServerPlayer p, int containerId) {
         List<GuideSnapshot.Chapter> out = new ArrayList<>();
-        for (Guide.Chapter c : Guide.chapters()) {
+        for (Guide.Chapter c : Guide.chapters(p)) {
             List<GuideSnapshot.Step> steps = new ArrayList<>();
             for (Guide.Step s : c.steps()) steps.add(new GuideSnapshot.Step(s.key(), Guide.state(s, p)));
             out.add(new GuideSnapshot.Chapter(c.key(), steps));

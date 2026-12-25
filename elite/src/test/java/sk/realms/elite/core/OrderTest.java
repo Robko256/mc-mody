@@ -1,0 +1,77 @@
+package sk.realms.elite.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.Gson;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class OrderTest {
+    private final UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+
+    @Test
+    void oneFounderSevenSeats() {
+        Order o = new Order();
+        assertNull(o.founder());
+        assertEquals(Order.Refusal.NONE, o.appoint(a));
+        assertEquals(Order.Refusal.ALREADY, o.appoint(a));
+        assertEquals(Order.Refusal.TAKEN, o.appoint(b));
+        assertEquals(Order.SEATS, o.seats.size());
+        assertEquals(a, o.founder());
+        assertEquals(Order.Refusal.NONE, o.dismiss());
+        assertEquals(Order.Refusal.EMPTY, o.dismiss());
+        assertEquals(Order.Refusal.NONE, o.appoint(b));
+    }
+
+    @Test
+    void caneCarriesThree() {
+        Order o = new Order();
+        o.appoint(a);
+        assertEquals(Order.Refusal.NOT_FOUNDER, o.store(b, Order.MOTH));
+        assertEquals(Order.Refusal.NONE, o.store(a, Order.MOTH));
+        assertEquals(Order.Refusal.NONE, o.store(a, Order.BUTTERFLY));
+        assertEquals(Order.Refusal.NONE, o.store(a, Order.MOTH));
+        assertEquals(Order.Refusal.FULL, o.store(a, Order.BUTTERFLY));
+        assertEquals(-1, o.release(b));
+        assertEquals(Order.MOTH, o.release(a));
+        assertEquals(Order.BUTTERFLY, o.release(a));
+        assertEquals(Order.MOTH, o.release(a));
+        assertEquals(-1, o.release(a));
+        assertTrue(o.member(a).carried);
+    }
+
+    @Test
+    void formAndLook() {
+        Order o = new Order();
+        o.appoint(a);
+        assertEquals(Order.Refusal.NOT_FOUNDER, o.flip(b));
+        assertFalse(o.member(a).magic);
+        o.flip(a);
+        assertTrue(o.member(a).magic && o.member(a).transformed);
+        o.flip(a);
+        assertFalse(o.member(a).magic);
+        assertEquals(Order.Refusal.NONE, o.look(a, 1));
+        assertEquals(Order.Refusal.EMPTY, o.look(a, Order.LOOKS));
+        assertEquals(1, o.member(a).look);
+    }
+
+    @Test
+    void savesAndRepairs() {
+        Order o = new Order();
+        o.appoint(a);
+        o.store(a, Order.BUTTERFLY);
+        o.flip(a);
+        Gson gson = new Gson();
+        Order back = gson.fromJson(gson.toJson(o), Order.class).sane();
+        assertTrue(back.isFounder(a) && back.member(a).magic);
+        assertEquals(List.of(Order.BUTTERFLY), back.member(a).cane);
+        Order old = gson.fromJson("{\"seats\":[\"" + a + "\"],\"members\":{\"" + a + "\":{\"look\":7}}}", Order.class).sane();
+        assertEquals(Order.SEATS, old.seats.size());
+        assertEquals(1, old.member(a).look);
+        assertTrue(old.member(a).cane.isEmpty());
+    }
+}

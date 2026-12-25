@@ -56,6 +56,16 @@ public final class Guide {
 
     public static List<Chapter> chapters() { return List.copyOf(CHAPTERS); }
 
+    /** Tajné kapitoly (Elita): kým ich hráč nemá odomknuté, nevidí ich vôbec, ani ako zamknuté. */
+    private static final java.util.Set<String> SECRET = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void secret(String chapter) { SECRET.add(chapter); }
+
+    /** Kapitoly, ktoré hráč smie vidieť. */
+    public static List<Chapter> chapters(ServerPlayer p) {
+        return CHAPTERS.stream().filter(c -> !SECRET.contains(c.key()) || unlocked(c, p)).toList();
+    }
+
     public static @Nullable Chapter chapter(String key) {
         for (Chapter c : CHAPTERS) if (c.key().equals(key)) return c;
         return null;

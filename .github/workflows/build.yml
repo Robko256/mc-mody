@@ -41,6 +41,9 @@ jobs:
       - name: GameTesty Governance (spolu s Economy)
         run: ./gradlew :governance:runGameTestServer --console=plain
 
+      - name: GameTesty Elite (spolu s Economy)
+        run: ./gradlew :elite:runGameTestServer --console=plain
+
       - name: GameTesty Civilization (spolu s Economy)
         run: ./gradlew :civilization:runGameTestServer --console=plain
 

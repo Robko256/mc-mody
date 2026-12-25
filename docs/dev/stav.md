@@ -455,3 +455,10 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
 - Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
 - Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.
+
+## 2026-12-25 – Elite, zakladateľ 1. časť (vetva `claude/project-thread-stx4jl`)
+- Stav: nový mod `elite/` (`realms_elite`). Mory a motýle vo svete, premena hmyzu dotykom, palica na 3 kusy, premena zakladateľa v kŕdli, dve magické podoby s plášťom, okno zakladateľa, tajná kapitola sprievodcu. Popis a rozhodnutia: docs/elite/02.
+- Testy: JUnit 4/4, GameTesty Elite 5/5 (spolu s Economy 76/76), snímky z klienta 19 bez chýb.
+- Zmeny mimo Elite: `Guide.secret` + `Guide.chapters(hráč)` a `HubService.secret` v Economy; `settings.gradle`, CI.
+- Ďalší krok: chov (hlbší), dimenzia podľa obrázka zakladateľa (farba podľa člena, Sieň siedmich, trezor), potom Autorita s ultrakumou.
+

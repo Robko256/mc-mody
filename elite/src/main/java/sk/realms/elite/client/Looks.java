@@ -1,0 +1,51 @@
+package sk.realms.elite.client;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.client.entity.ClientAvatarEntity;
+import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
+import sk.realms.elite.RealmsElite;
+
+/** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
+public final class Looks extends AvatarRenderStateModifier {
+    /** Poradie sedí s číslom podoby v zázname (core/Order.LOOKS). */
+    public static final String[] NAMES = {"mask", "coat"};
+    private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
+    private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
+
+    static {
+        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/" + NAMES[i]), texture("entity/look/" + NAMES[i] + "_cape"), null, PlayerModelType.WIDE);
+    }
+
+    private static ClientAsset.ResourceTexture texture(String path) { return new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath(RealmsElite.MODID, path)); }
+
+    public static Identifier skin(int look) { return SKINS[Math.floorMod(look, SKINS.length)].body().texturePath(); }
+
+    public static void set(UUID who, int look) {
+        if (look < 0) MAGIC.remove(who);
+        else MAGIC.put(who, Math.floorMod(look, SKINS.length));
+    }
+
+    public static void clear() { MAGIC.clear(); }
+
+    public static boolean magic(UUID who) { return MAGIC.containsKey(who); }
+
+    @Override
+    public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
+        Integer look = MAGIC.get(avatar.getUUID());
+        if (look == null) return;
+        state.skin = SKINS[look];
+        state.showCape = true;
+        // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.getUUID().equals(avatar.getUUID())) state.nameTag = null;
+    }
+}
