@@ -86,6 +86,7 @@ public record Cost(Material material, int units) {
             case "ladder" -> { return c(Material.WOOD, 1); }
             default -> { }
         }
+        if (b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table) return n.endsWith("_curtain") ? c(Material.WOOL, 1) : c(Material.WOOD, n.endsWith("_counter") || n.endsWith("_wardrobe") ? 2 : 1);
         if (n.startsWith("potted_")) return c(Material.CLAY, 4);
         if (s.is(BlockTags.BEDS)) return c(Material.WOOL, 12);
         if (s.is(BlockTags.WOOL)) return c(Material.WOOL, 4);

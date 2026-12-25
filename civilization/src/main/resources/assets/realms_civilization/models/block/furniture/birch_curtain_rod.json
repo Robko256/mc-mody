@@ -1,0 +1,325 @@
+{
+  "parent": "block/block",
+  "texture_size": [
+    256,
+    256
+  ],
+  "textures": {
+    "0": "realms_civilization:block/furniture/birch",
+    "particle": "realms_civilization:block/furniture/birch_particle"
+  },
+  "elements": [
+    {
+      "name": "curtain_rod/rod",
+      "from": [
+        0,
+        13.6,
+        12.8
+      ],
+      "to": [
+        16,
+        14.6,
+        13.8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            11.875,
+            8.75,
+            12.875,
+            8.8125
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            12.875,
+            8.75,
+            13.875,
+            8.8125
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            13.875,
+            8.75,
+            13.9375,
+            8.8125
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            13.9375,
+            8.75,
+            14.0,
+            8.8125
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            14.0,
+            8.75,
+            15.0,
+            8.8125
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            15.0,
+            8.75,
+            16.0,
+            8.8125
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "curtain_rod/valance",
+      "from": [
+        0,
+        11.4,
+        12.4
+      ],
+      "to": [
+        16,
+        14,
+        12.8
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            14.625,
+            6.75,
+            15.625,
+            6.9375
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            6.9375,
+            1.0,
+            7.125
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            1.0,
+            6.9375,
+            1.0625,
+            7.125
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            1.0625,
+            6.9375,
+            1.125,
+            7.125
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            8.8125,
+            1.0,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            8.8125,
+            2.0,
+            8.875
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "curtain_rod/trim",
+      "from": [
+        0,
+        10.8,
+        12.3
+      ],
+      "to": [
+        16,
+        11.4,
+        12.9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            8.8125,
+            3.0,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            3.0,
+            8.8125,
+            4.0,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            4.0,
+            8.8125,
+            4.0625,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            4.0625,
+            8.8125,
+            4.125,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            4.125,
+            8.8125,
+            5.125,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            5.125,
+            8.8125,
+            6.125,
+            8.875
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.5,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    }
+  },
+  "ambientocclusion": false
+}

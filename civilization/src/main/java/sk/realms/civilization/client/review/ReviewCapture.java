@@ -169,6 +169,7 @@ public final class ReviewCapture {
         boolean all = scene.isEmpty();
         if (all || scene.equals("stavby")) catalogScript(b -> true);
         // domy = len obytné domy do katalógu.
+        if (scene.equals("zariadenie")) furnishedScript();
         if (scene.equals("domy")) catalogScript(b -> b.kind().home());
         if (scene.equals("podniky") || scene.equals("c3")) catalogScript(b -> b.kind().workplace());
         if (all || scene.equals("osada")) {
@@ -251,6 +252,62 @@ public final class ReviewCapture {
             }
         }
     }
+
+    /** Zariadené izby (docs/civilization/30): domy všetkých zameraní a každý druh stavby raz, z miesta, odkiaľ vidno najviac nábytku. */
+    private void furnishedScript() {
+        command("gamemode spectator @a", "time set 6000");
+        int i = 0;
+        for (Blueprint plan : Blueprint.all().stream().filter(b -> b.focus() != Focus.CAPITAL && b.kind() != Blueprint.Kind.CEMETERY && (b.kind().home() || b.focus().ordinal() % 6 == b.kind().ordinal() % 6)).toList()) {
+            BlockPos front = new BlockPos(1000 + i++ * 200, -60, 1000), origin = plan.origin(front, Direction.SOUTH);
+            command("tp @a " + front.getX() + " -40 " + front.getZ());
+            waitTicks(25);
+            server(srv -> {
+                Settlement s = new Settlement(UUID.randomUUID(), "", UUID.randomUUID(), "", front, 48, 0);
+                for (Material m : Material.values()) s.stock().add(new ItemStackTemplate(m.item()), 20_000, Stock.Reason.PLAYER, 0);
+                BuildService.devRush(srv.overworld(), s, new Site(UUID.randomUUID(), s.id(), plan.id(), origin, Direction.SOUTH));
+            });
+            waitTicks(20);
+            for (int n = 0; n < 2; n++) {
+                int turn = n;
+                server(srv -> {
+                    var level = srv.overworld();
+                    List<Vec3> pieces = new ArrayList<>();
+                    java.util.Set<BlockPos> rooms = new java.util.HashSet<>();
+                    for (Blueprint.Part part : plan.layout(Direction.SOUTH)) {
+                        Block b = part.state().getBlock();
+                        if (!(b instanceof sk.realms.civilization.content.Furniture || b instanceof sk.realms.civilization.content.Furniture.Table)) continue;
+                        BlockPos at = origin.offset(part.at());
+                        pieces.add(Vec3.atCenterOf(at));
+                        for (BlockPos q : BlockPos.betweenClosed(at.offset(-6, 0, -6), at.offset(6, 0, 6))) if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir() && !level.getBlockState(q.below()).isAir()) rooms.add(q.immutable());
+                    }
+                    double best = 0;
+                    Vec3 from = null, to = null;
+                    for (BlockPos q : rooms) {
+                        Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+                        for (int a = 0; a < 8; a++) {
+                            Vec3 dir = new Vec3(Math.cos(a * Math.PI / 4), -.25, Math.sin(a * Math.PI / 4)).normalize();
+                            double score = 0;
+                            for (Vec3 v : pieces) {
+                                Vec3 d = v.subtract(eye);
+                                if (d.length() < 1.5 || d.length() > 9 || d.normalize().dot(dir) < .72) continue;
+                                var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, v, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player(srv)));
+                                if (hit.getLocation().distanceTo(v) < .9) score += 1;
+                            }
+                            if (turn == 1 && Math.abs(q.getY() - lastRoom) < 3) score = 0;
+                            if (score > best) { best = score; from = eye; to = eye.add(dir.scale(4)); }
+                        }
+                    }
+                    if (from == null) return;
+                    lastRoom = BlockPos.containing(from).getY();
+                    lookNow(srv, from, to);
+                });
+                waitTicks(20);
+                shot("izby/" + plan.id() + "_" + n, plan.id(), "world", plan.id(), null);
+            }
+        }
+    }
+
+    private static volatile int lastRoom;
 
     /** Kamera šikmo spredu tak, aby bola celá stavba v zábere. */
     private void aim(Blueprint plan, BlockPos origin, Direction facing, double sideways, double pitch) {

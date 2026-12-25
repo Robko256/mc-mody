@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:birch_planks",
+    "T": "minecraft:candle"
+  },
+  "pattern": [
+    "PTP",
+    "P P"
+  ],
+  "result": {
+    "id": "realms_civilization:birch_nightstand",
+    "count": 1
+  },
+  "group": "realms_civilization_nightstand"
+}

@@ -1,0 +1,442 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "top": "true"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_shut"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "top": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_l"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_l"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_l"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_l"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "top": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_r"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_r"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_r"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_r"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "top": "true"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_shut",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "top": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_l",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_l",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_l",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_l",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "top": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_r",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_r",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_r",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_r",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "top": "true"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_shut",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "top": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_l",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_l",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_l",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_l",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "top": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_r",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_r",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_r",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_r",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "top": "true"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_shut",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "top": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_l",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_l",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_l",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "low": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_l",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "top": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_rod_end_r",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_side_r",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_tie_r",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "open": "true",
+        "low": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/oak_curtain_hem_r",
+        "y": 270
+      }
+    }
+  ]
+}

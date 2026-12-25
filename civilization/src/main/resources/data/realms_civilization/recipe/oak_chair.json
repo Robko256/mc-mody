@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:oak_planks",
+    "S": "minecraft:stick",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "P  ",
+    "PWP",
+    "S S"
+  ],
+  "result": {
+    "id": "realms_civilization:oak_chair",
+    "count": 2
+  },
+  "group": "realms_civilization_chair"
+}

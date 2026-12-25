@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Civilization: nábytok a zariadenie stavieb (modernizácia, 5. časť)
+- **Stav**: 36 nových kusov nábytku (`content/Furniture`), zariadených 131 stavieb osady (`tools/art/civ/zariadenie.py`, `docs/civilization/30`).
+- **Testy**: JUnit a 196 GameTestov Civilization, snímky `REVIEW_SCENE=zariadenie`. `civ_family_days` náhodne padal na chorom človeku so smútkom, hranica je teraz skutočné minimum 44.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji, prestavba starých svetov (stoja podľa starého plánu).
+- **Ďalší krok**: tváre ľudí bez nosa z kocky, rozmanitejšia populácia, potom Religion, Governance a okná.
+
 ## 2026-12-25 – Elite: podoba skutočných členov (modernizácia, 4. časť)
 - **Stav**: člena, ktorý nie je zakladateľ, vidia ostatní v podobe jeho pozície; kláves premeny ju prepína (`Trial.sync`, `Order.civil`). Zakladateľ bez zmeny.
 - **Testy**: 17 GameTestov `elite_*` a nový `elite_member_look`.

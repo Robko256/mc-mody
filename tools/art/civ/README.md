@@ -47,3 +47,6 @@ Pult `bloky_c7.py`, budovy `plany.py` (druh `guardhouse`) a `palac.py`, strážn
 
 ## Inštitúcie (C9)
 Pulty `bloky_c9.py`, budovy `plany.py` (druhy `port`, `shipyard`, `church`, `academy`, `office`) a `palac.py`, odev piatich povolaní v `postavy.py`. Loď pri lodenici kreslí `lod()` v `plany.py`. Snímky: `REVIEW_SCENE=instituce`, potom `katalog.py`, potom `REVIEW_SCENE=haciky` a `tools/review/civ_artifact.py`. Zoznam `stavby.txt` sa prepíše len pri spustení `plany.py` s aspoň dvoma budovami.
+
+## Nábytok a zariadenie
+`bloky_nabytok.py` modely nábytku, `zariadenie.py` ho rozmiestni do plánov (posledný krok, opakovať, kým sa plány menia). Snímky: `REVIEW_SCENE=zariadenie`.

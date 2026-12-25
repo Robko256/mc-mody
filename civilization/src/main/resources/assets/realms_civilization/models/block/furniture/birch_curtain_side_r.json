@@ -1,0 +1,256 @@
+{
+  "parent": "block/block",
+  "texture_size": [
+    256,
+    256
+  ],
+  "textures": {
+    "0": "realms_civilization:block/furniture/birch",
+    "particle": "realms_civilization:block/furniture/birch_particle"
+  },
+  "elements": [
+    {
+      "name": "curtain_side_r/fold_a",
+      "from": [
+        2.1999999999999993,
+        0,
+        13
+      ],
+      "to": [
+        4.6,
+        16,
+        14.2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.375,
+            0.0,
+            8.5,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            8.5,
+            0.0,
+            8.625,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            8.625,
+            0.0,
+            8.6875,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            8.6875,
+            0.0,
+            8.75,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            8.75,
+            8.8125,
+            8.875,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            8.875,
+            8.8125,
+            9.0,
+            8.875
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "curtain_side_r/fold_b",
+      "from": [
+        0,
+        0,
+        13.6
+      ],
+      "to": [
+        2.5999999999999996,
+        16,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.75,
+            0.0,
+            8.9375,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            8.9375,
+            0.0,
+            9.125,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            9.125,
+            0.0,
+            9.1875,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            9.1875,
+            0.0,
+            9.25,
+            1.0
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            9.0,
+            8.8125,
+            9.1875,
+            8.875
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            9.1875,
+            8.8125,
+            9.375,
+            8.875
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        -1.5,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    }
+  },
+  "ambientocclusion": false
+}

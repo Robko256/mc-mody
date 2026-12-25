@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:spruce_planks",
+    "C": "minecraft:chest"
+  },
+  "pattern": [
+    "PPP",
+    "PCP",
+    "PPP"
+  ],
+  "result": {
+    "id": "realms_civilization:spruce_counter",
+    "count": 2
+  },
+  "group": "realms_civilization_counter"
+}

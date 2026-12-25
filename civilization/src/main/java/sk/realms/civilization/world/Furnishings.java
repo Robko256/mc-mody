@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import sk.realms.civilization.build.Blueprint;
 import sk.realms.civilization.build.BuildSite;
+import sk.realms.civilization.content.Furniture;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Settlement;
 import sk.realms.civilization.core.Site;
@@ -30,6 +31,7 @@ public final class Furnishings {
     /** Čo zariadenie robí, alebo {@code null} pre obyčajný blok. */
     public static Use of(BlockState s, Blueprint.Kind building) {
         if (s.getBlock() instanceof ChestBlock || s.getBlock() instanceof BarrelBlock) return building == Blueprint.Kind.TAVERN ? Use.TAVERN : Use.STORE;
+        if (s.getBlock() instanceof Furniture.Wardrobe || s.getBlock() instanceof Furniture.Dressed d && d.form() == Furniture.Dressed.Form.COUNTER) return building == Blueprint.Kind.TAVERN ? Use.TAVERN : Use.STORE;
         if (s.getBlock() instanceof LecternBlock || s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF) || s.is(Blocks.CARTOGRAPHY_TABLE)) return Use.BOOK;
         return null;
     }
