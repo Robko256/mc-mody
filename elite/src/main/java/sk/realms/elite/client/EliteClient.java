@@ -2,17 +2,33 @@ package sk.realms.elite.client;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
+import sk.realms.elite.RealmsElite;
+import sk.realms.elite.client.voxel.CanePose;
+import sk.realms.elite.client.voxel.VoxelItem;
+import sk.realms.elite.client.voxel.VoxelLayer;
+import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.net.EliteNetwork;
 
@@ -34,14 +50,24 @@ public final class EliteClient {
         });
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, e -> {
             e.registerLayerDefinition(InsectRenderer.LAYER, InsectModel::layer);
-            e.registerLayerDefinition(RegaliaLayer.LAYERS[0], RegaliaModel::mask);
-            e.registerLayerDefinition(RegaliaLayer.LAYERS[1], RegaliaModel::coat);
         });
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
             for (var type : e.getSkins()) {
                 var renderer = e.getPlayerRenderer(type);
-                if (renderer != null) renderer.addLayer(new RegaliaLayer(renderer, e.getEntityModels()));
+                if (renderer != null) renderer.addLayer(new VoxelLayer(renderer));
             }
+        });
+        modBus.addListener(RegisterSpecialModelRendererEvent.class, e -> e.register(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "voxel"), VoxelItem.Unbaked.CODEC));
+        modBus.addListener(AddClientReloadListenersEvent.class, e -> e.addListener(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "voxel"), (ResourceManagerReloadListener) manager -> VoxelModel.clear()));
+        modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerItem(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) { return CanePose.PROXY.getValue(); }
+        }, EliteContent.CANE.get()));
+        NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, e -> {
+            int look = Looks.of(e.getPlayer().getUUID());
+            if (look < 0) return;
+            VoxelLayer.arm(e.getPoseStack(), e.getSubmitNodeCollector(), e.getPackedLight(), look, e.getArm());
+            e.setCanceled(true);
         });
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(KEY_CHANGE));
         modBus.addListener(RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Looks()));

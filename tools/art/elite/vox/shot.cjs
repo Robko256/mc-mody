@@ -1,0 +1,7 @@
+// node shot.cjs <priečinok s modelmi> <cieľ> 'názov?parametre' ... ; potrebuje three@0.170.0 v <NODE>/node_modules (premenná THREE_DIR)
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');
+const [src,dst,...jobs]=process.argv.slice(2),here=__dirname,three=process.env.THREE_DIR||'/tmp/vox';
+const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]),f=p=='/'?here+'/view.html':p.startsWith('/out/')?path.join(src,p.slice(5)):path.join(three,p);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(d)})}).listen(0,async()=>{
+ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ for(const j of jobs){const[n,q]=j.split('?'),p=await b.newPage({viewport:{width:100,height:100}});p.on('pageerror',e=>console.log(n,e.message));p.on('console',e=>e.type()=='error'&&console.log(n,e.text().slice(0,300)));await p.goto(`http://localhost:${srv.address().port}/?${q||''}`);await p.waitForFunction(()=>document.title=='ok',{timeout:200000});const O=await p.evaluate(()=>window.OUT);O.forEach((d,i)=>fs.writeFileSync(`${dst}/${n}${i?'_g.jpg':'.png'}`,Buffer.from(d.split(',')[1],'base64')));await p.close();console.log(n)}
+ await b.close();srv.close()});
