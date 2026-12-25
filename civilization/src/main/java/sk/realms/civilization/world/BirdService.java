@@ -38,7 +38,7 @@ public final class BirdService {
 
     /** Doplní alebo rozoženie kŕdeľ pri jednom mieste. */
     public static void flock(ServerLevel level, Kind kind, BlockPos home, int wanted, boolean day) {
-        if (!level.isLoaded(home)) return;
+        if (!level.isLoaded(home) || !live(level, home)) return;
         boolean seen = level.getNearestPlayer(home.getX(), home.getY(), home.getZ(), RANGE, false) != null;
         List<BirdEntity> now = around(level, kind, home);
         if (!seen) {
@@ -51,11 +51,16 @@ public final class BirdService {
         }
         if (now.size() >= wanted || level.getRandom().nextInt(3) != 0) return;
         BlockPos at = ground(level, home, level.getRandom());
-        if (at == null || level.getNearestPlayer(at.getX(), at.getY(), at.getZ(), 5, false) != null) return;
+        if (at == null || !live(level, at) || level.getNearestPlayer(at.getX(), at.getY(), at.getZ(), 5, false) != null) return;
         BirdEntity b = CivContent.BIRD.get().create(level, EntitySpawnReason.EVENT);
         if (b == null) return;
         b.settle(kind, level.getRandom().nextInt(kind.skins.length), home, at);
         level.addFreshEntity(b);
+    }
+
+    /** Kým sa okolie ešte načítava, vtáky v ňom nevidno a kŕdeľ by sa doplnil dvakrát. */
+    public static boolean live(ServerLevel level, BlockPos at) {
+        return level.isPositionEntityTicking(at);
     }
 
     /** Voľné miesto pod holým nebom približne v rovine domova (nie strecha). */

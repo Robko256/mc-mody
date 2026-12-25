@@ -376,7 +376,9 @@ public final class CivGameTests {
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.setServerLevel(level);
         p.setPos(home.getX() + 30, home.getY(), home.getZ());
-        helper.startSequence().thenIdle(2).thenExecute(fill).thenIdle(2).thenExecute(() -> helper.assertTrue(flock.get().size() == 4, "Holubov má byť 4, je " + flock.get().size()))
+        helper.startSequence().thenWaitUntil(() -> {
+            for (int x = -9; x <= 9; x += 9) for (int z = -9; z <= 9; z += 9) helper.assertTrue(BirdService.live(level, home.offset(x, 0, z)), "Okolie sa ešte načítava");
+        }).thenExecute(fill).thenIdle(2).thenExecute(() -> helper.assertTrue(flock.get().size() == 4, "Holubov má byť 4, je " + flock.get().size()))
                 .thenWaitUntil(() -> helper.assertTrue(flock.get().stream().allMatch(b -> b.act() != BirdEntity.Act.FLY), "Holuby ešte nepristáli")).thenExecute(() -> {
                     BirdEntity b = flock.get().getFirst();
                     p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 2));
