@@ -304,8 +304,8 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, on);
             pic(g, "tab_" + p.type, Ui.LX0 + 5, y + 3, 12, 12);
             if (p.kind >= 0) Skin.diamond(g, Ui.LX0 + 18, y + 4, 1, p.kind == Order.MOTH ? DREAD : CALM, 0xFFFFFFFF);
-            Ui.bold(g, font, named(p), Ui.LX0 + 23, y + 5, PW - 83, S.ink());
-            Ui.textRight(g, font, tr("world.type." + p.type).getString() + " · " + p.people, Ui.LX1 - 5, y + 5, S.inkSoft());
+            Ui.bold(g, font, named(p), Ui.LX0 + 23, y + 5, PW - 50, S.ink());
+            Ui.textRight(g, font, Integer.toString(p.people), Ui.LX1 - 5, y + 5, S.inkSoft());
         }
         EliteView.Place p = place(v);
         if (p == null) return;
@@ -348,6 +348,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             if (f.finance) pic(g, "tab_name", Ui.LX0 + 5, y + 3, 12, 12);
             else Skin.diamond(g, Ui.LX0 + 11, y + 9, 2, Ui.INK_DISABLED, 0xFFFFFFFF);
             String type = Component.translatable("realms_economy.company.type." + f.type).getString();
+            if (Ui.width(font, f.name, Ui.BOLD) + Ui.width(font, type) > PW - 35) type = ""; // meno firmy je dôležitejšie než odvetvie
             Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 23, y + 5, PW - 35 - Ui.width(font, type), S.ink());
             Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
         }
