@@ -340,17 +340,23 @@ public final class GovGameTests {
         Ledger ledger = EconomyService.state(server(helper)).ledger();
         String account = EconomyService.account(p).id();
         long all = ledger.moneySupply();
-        act(p, menu, Action.CAMPAIGN, 300, "");
+        act(p, menu, Action.CAMPAIGN, 300, "ADS,99");
         helper.assertTrue(ledger.balance(account) == 1_000, "Kampaň bez strany vzala peniaze");
         GovService.handle(p, menu, Action.PARTY, party(Action.PARTY, "Strana testu", 50, 50));
         helper.assertTrue(s.ledBy(p.getUUID()) != null, "Strana nevznikla");
-        for (int bad : new int[]{0, -500, Integer.MIN_VALUE, 1_001}) act(p, menu, Action.CAMPAIGN, bad, "");
+        for (int bad : new int[]{0, -500, Integer.MIN_VALUE, 1_001}) act(p, menu, Action.CAMPAIGN, bad, "ADS," + s.ledBy(p.getUUID()).id);
+        for (String bad : new String[]{"", "ADS", "ADS,-1", "NIC,1"}) act(p, menu, Action.CAMPAIGN, 300, bad);
         helper.assertTrue(ledger.balance(account) == 1_000, "Neplatná suma pohla peniazmi");
-        act(p, menu, Action.CAMPAIGN, 300, "");
+        act(p, menu, Action.CAMPAIGN, 300, "ADS," + s.ledBy(p.getUUID()).id);
         helper.assertTrue(ledger.balance(account) == 700 && s.ledBy(p.getUUID()).campaign == 300 && ledger.moneySupply() == all, "Platba kampane nesedí");
         s.laws.put(Law.CAMPAIGN, 1);
-        act(p, menu, Action.CAMPAIGN, 300, "");
+        act(p, menu, Action.CAMPAIGN, 300, "ADS," + s.ledBy(p.getUUID()).id);
         helper.assertTrue(ledger.balance(account) == 700, "Strop kampane neplatí");
+        int mine = s.ledBy(p.getUUID()).id;
+        act(p, menu, Action.CAMPAIGN, 200, "BUY," + mine);
+        long left = ledger.balance(account);
+        helper.assertTrue(left < 700 && left >= 500 && ledger.moneySupply() == all && s.acts.getLast().amount > 0 && s.deals.getLast().kind == sk.realms.governance.core.Deal.Kind.VOTES, "Kúpené hlasy nesedia");
+        helper.assertTrue(GovService.view(p, menu).acts.size() == 2, "Hráč nevidí svoje zásahy");
         cleanup(helper, s);
         helper.succeed();
     }

@@ -147,6 +147,10 @@ public final class ReviewCapture {
             inspectScript();
             return;
         }
+        if (scene.equals("trezor")) {
+            vaultScript();
+            return;
+        }
         if (scene.equals("zive")) {
             livingScript();
             return;
@@ -829,6 +833,76 @@ public final class ReviewCapture {
         waitTicks(8);
         guiShot("cesta", "06_firma", "Čo ďalej s firmou", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
+        finish();
+    }
+
+    /** Trezor hráča a prepážky v budovách podnikov (docs/economy/54). */
+    private void vaultScript() {
+        cbWindow();
+        BlockPos door = new BlockPos(0, -60, 0);
+        command("gamemode creative @a", "time set 5000", "forceload add -48 -48 100 63");
+        waitTicks(40);
+        look(0.5, 0, 6.2, 180, 2);
+        server(srv -> {
+            var level = srv.overworld();
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            for (BlockPos q : BlockPos.betweenClosed(door.offset(-4, -1, -6), door.offset(4, 4, 0))) {
+                boolean air = Math.abs(q.getX()) < 4 && q.getY() >= -60 && q.getY() < -56 && q.getZ() < 0 && q.getZ() > -6;
+                level.setBlockAndUpdate(q, (air ? net.minecraft.world.level.block.Blocks.AIR : q.getY() < -60 ? net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE : net.minecraft.world.level.block.Blocks.DEEPSLATE_BRICKS).defaultBlockState());
+            }
+            for (BlockPos q : BlockPos.betweenClosed(door.offset(-5, -1, 1), door.offset(5, -1, 8))) level.setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+            level.setBlockAndUpdate(door.offset(0, 3, -3), net.minecraft.world.level.block.Blocks.SEA_LANTERN.defaultBlockState());
+            for (int x = -3; x <= 3; x += 2) level.setBlockAndUpdate(door.offset(x, 0, -5), net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState());
+            sk.realms.economy.content.PanelBlock.placeAt(level, sk.realms.economy.content.BuildingContent.VAULT_DOOR.get(), door, Direction.SOUTH);
+            sk.realms.economy.world.VaultService.placed(p, door);
+            p.closeContainer();
+        });
+        waitTicks(20);
+        look(1.9, 0, 5.2, 162, 2);
+        shot("trezor/01_zatvoreny", "Trezorové dvere", "world", "realms_economy:vault_door", null);
+        server(srv -> sk.realms.economy.world.VaultService.use(srv.getPlayerList().getPlayers().getFirst(), door));
+        waitTicks(22);
+        shot("trezor/02_otvara", "Krídlo sa odklápa", "world", "realms_economy:vault_door", null);
+        waitTicks(30);
+        shot("trezor/03_otvoreny", "Otvorený trezor", "world", "realms_economy:vault_door", null);
+        look(-1.6, 0, -4.4, 340, 4);
+        shot("trezor/04_zvnutra", "Zvnútra", "world", "realms_economy:vault_door", null);
+        look(0.5, 0, 3.2, 180, 6);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.setShiftKeyDown(true);
+            sk.realms.economy.world.VaultService.use(p, door);
+            p.setShiftKeyDown(false);
+        });
+        until("okno trezora", mc -> mc.screen instanceof sk.realms.economy.client.BuildingScreen b && b.getMenu().view() != null);
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var m = (sk.realms.economy.menu.BuildingMenu) p.containerMenu;
+            for (String n : List.of("Kamos_Peto", "Zuzka2010")) m.handle(p, new sk.realms.economy.net.BuildingRequest(m.containerId, sk.realms.economy.net.BuildingRequest.ADD, n));
+            m.handle(p, new sk.realms.economy.net.BuildingRequest(m.containerId, sk.realms.economy.net.BuildingRequest.PIN, "4271"));
+        });
+        waitTicks(10);
+        guiShot("trezor", "05_pristup", "Trezor: prístup", null, null);
+        tab(1);
+        guiShot("trezor", "06_ochrana", "Trezor: ochrana", null, null);
+        tab(2);
+        guiShot("trezor", "07_zaznam", "Trezor: záznam", null, null);
+        server(srv -> srv.getPlayerList().getPlayers().getFirst().closeContainer());
+        waitTicks(5);
+        client("obrys", mc -> mc.options.hideGui = false);
+        look(0.5, 0, 4.4, 180, 0);
+        shot("trezor/08_obrys", "Celé dvere majú jeden obrys", "world", "realms_economy:vault_door", null);
+        client("bez panela", mc -> mc.options.hideGui = true);
+        command("gamemode spectator @a");
+        BlockPos bank = new BlockPos(60, -60, 0);
+        server(srv -> sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), "banka4", "", "Zlatý dukát", srv.getPlayerList().getPlayers().getFirst().getUUID().toString(), bank, Direction.SOUTH));
+        waitTicks(100);
+        look(60.5, 3.4, 9.3, 180, 9);
+        waitTicks(60);
+        shot("trezor/09_banka", "Prepážky v banke podnikov", "world", null, null);
+        look(63.5, 2.2, 5.5, 150, 4);
+        waitTicks(20);
+        shot("trezor/10_banka_zblizka", "Prepážka zblízka", "world", null, null);
         finish();
     }
 

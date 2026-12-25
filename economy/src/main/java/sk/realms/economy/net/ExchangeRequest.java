@@ -5,6 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.invest.InvestMarket;
 
 /**
  * Klient → server: žiadosť na burze (obchod, fond, správa firmy a fondov). Server overí okno, vlastníka, zostatky
@@ -24,7 +25,9 @@ public record ExchangeRequest(int containerId, int action, String id, String tar
             /** Emisná služba investičnej spoločnosti: {@code amount} = provízia v bázických bodoch alebo najhoršia prijatá známka. */
             DESK_FEE = 20, DESK_WORST = 21,
             /** Pobočka v cudzom meste: {@code a} = mesto. Vlastné peniaze spoločnosti: {@code a} = druh fondu + 1, 0 = nikam. */
-            BRANCH_OPEN = 22, BRANCH_CLOSE = 23, KEEP = 24;
+            BRANCH_OPEN = 22, BRANCH_CLOSE = 23, KEEP = 24,
+            /** Koľko klientov by prišlo pri písanom poplatku; nič sa neuloží. {@code target} = fund, broker alebo desk, {@code a} = pole. */
+            PREVIEW = 25;
 
     public static final Type<ExchangeRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "exchange_request"));
 
@@ -39,8 +42,11 @@ public record ExchangeRequest(int containerId, int action, String id, String tar
             },
             buf -> new ExchangeRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(96), buf.readUtf(96), buf.readVarInt(), buf.readVarLong()));
 
+    /** Poplatky smú byť aj záporné. */
+    private boolean fee() { return action == PREVIEW || action == BROKER_FEE || action == DESK_FEE || action == SET_FUND && a < 4; }
+
     public boolean valid() {
-        return action >= BUY && action <= KEEP && a >= 0 && amount >= -1 && amount <= AmountRequest.MAX;
+        return action >= BUY && action <= PREVIEW && a >= 0 && amount >= (fee() ? -InvestMarket.FEE_HARD : -1) && amount <= AmountRequest.MAX;
     }
 
     @Override

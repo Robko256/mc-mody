@@ -216,9 +216,45 @@ class PlayerBankTest {
         assertEquals(b.accountId(), back.bank(b.id()).accountId());
     }
 
+    /** Záporné ceny: peniaze idú z účtu banky, nikdy nevzniknú z ničoho, a štedrá banka láka viac ľudí než drahá. */
+    @Test
+    void negativePricesArePaidByTheBank() {
+        World w = withBank();
+        NpcBank b = bank(w);
+        b.setNetwork(2, 2);
+        BankProducts base = b.products();
+        int now = w.npc.targetClients(w.ledger(), w.rules, b.id());
+        assertTrue(w.npc.targetClients(w.ledger(), w.rules, b.id(), base.with(0, -200)) > now);
+        assertTrue(w.npc.targetClients(w.ledger(), w.rules, b.id(), base.with(0, 5_000)) < now / 4, "vydieračský poplatok ľudí odplaší");
+        assertEquals(base, b.products(), "odhad nič nezmení");
+        b.setProducts(base.with(0, -50).with(1, 200).with(4, -100).with(3, -300));
+        w.run(35);
+        assertEquals(0, w.ledger().checksum());
+        assertTrue(w.npc.clients(b.id()) > 0);
+        assertTrue(w.ledger().balance(b.accountId()) >= 0);
+        assertTrue(b.lastWeekProfit() < 0, "banka klientom platí");
+    }
+
+    /** Rady hovoria, čo zmeniť; každá musí naozaj viesť k viac ľuďom. */
+    @Test
+    void tipsReallyBringMorePeople() {
+        World w = withBank();
+        NpcBank b = bank(w);
+        b.setNetwork(1, 0);
+        b.setProducts(new BankProducts(200, 0, 50_000, 0, 400, 12, 0, 4_000));
+        int now = w.npc.targetClients(w.ledger(), w.rules, b.id());
+        var tips = w.npc.tips(w.ledger(), w.rules, b.id());
+        assertFalse(tips.isEmpty());
+        for (var t : tips) {
+            assertTrue(t.clients() > now);
+            if (t.field() >= 0) assertEquals(t.clients(), w.npc.targetClients(w.ledger(), w.rules, b.id(), b.products().with(t.field(), t.value())));
+        }
+        assertEquals(1, b.branches());
+    }
+
     @Test
     void productsAreClampedAndTemplatesDiffer() {
-        BankProducts p = BankProducts.DEFAULTS.with(1, 99_999);
+        BankProducts p = BankProducts.DEFAULTS.with(1, 99_999_999);
         assertEquals(BankProducts.HARD_BPS, p.savingsRateBps());
         // Hráč smie dať aj úrok nad bežnú hranicu (docs/economy/51); obrazovka varuje.
         assertEquals(2_500, BankProducts.DEFAULTS.with(4, 2_500).loanRateBps());

@@ -109,12 +109,15 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
                         button(Ui.LX0 + i * 59, Ui.TOP, 56, 14, tr("pbank.template." + all[i].key()), UiButton.Kind.SECONDARY,
                                 () -> send(PlayerBankRequest.TEMPLATE, index, 0, ""));
                     }
-                    valueBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(132), 90, 14, tr("pbank.value_field")));
+                    valueBox = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(88), Ui.PAGE_W, 14, tr("pbank.value_field")));
                     valueBox.setMaxLength(13);
-                    valueBox.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    valueBox.setFilter(v -> v.matches(NUMBER));
+                    valueBox.setHint(Ui.hint(tr(typeKey())));
                     valueBox.setValue(valueText);
                     valueBox.setResponder(v -> {
                         valueText = v;
+                        asked = 0;
+                        changedAt = 0;
                         refreshButtons();
                     });
                     primaryButton = primary(150, Component.empty(), this::saveField);
@@ -148,7 +151,29 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         refreshButtons();
     }
 
-    private int hoverRow = -1;
+    /** Číslo s najviac dvomi desatinami, aj záporné. */
+    static final String NUMBER = "[-−]?[0-9]*([.,][0-9]{0,2})?";
+    /** {@link #parse} nerozumel. */
+    static final long BAD = Long.MIN_VALUE;
+    private static final int TIPS_Y = 170;
+    private int asked, changedAt = -1;
+
+    private String typeKey() {
+        String unit = FIELD_UNIT[selectedField] == 1 ? "percent" : FIELD_UNIT[selectedField] == 2 ? "weeks" : "euro";
+        return "pbank.type_" + unit + (BankProducts.signed(selectedField) ? "_signed" : "");
+    }
+
+    private boolean typedOk(long v) { return v != BAD && (v >= 0 || BankProducts.signed(selectedField)); }
+
+    /** Odhad pre práve písané číslo si obrazovka pýta zo servera chvíľu po poslednom písmene. */
+    private void askPreview() {
+        if (!owner() || logical(tab()) != TAB_PRODUCTS || changedAt < 0 || ++asked < 6) return;
+        changedAt = -1;
+        long v = parse(valueText, FIELD_UNIT[selectedField] == 1);
+        send(PlayerBankRequest.PREVIEW, typedOk(v) ? selectedField : -1, typedOk(v) ? v : 0, "");
+    }
+
+    private int hoverRow = -1, hoverTip = -1;
     /** Správa o výsledku patrí k záložke, kde vznikla; po prepnutí záložky zmizne. */
     private boolean statusHidden;
 
@@ -171,6 +196,12 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == 0) {
+            int tip = tipAt(event.x(), event.y());
+            if (tip >= 0) {
+                PlayerBankSnapshot.Tip t = snap().tips().get(tip);
+                typeField(t.field(), typed(t.field(), t.value()));
+                return true;
+            }
             int i = rowAt(event.x(), event.y());
             if (i >= 0) {
                 if (logical(tab()) == TAB_PRODUCTS) selectField(i);
@@ -184,7 +215,20 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     @Override
     public void mouseMoved(double mx, double my) {
         hoverRow = rowAt(mx, my);
+        hoverTip = tipAt(mx, my);
         super.mouseMoved(mx, my);
+    }
+
+    /** Rada pod myšou, ktorá sa dá rovno vyplniť; −1 mimo. */
+    private int tipAt(double mx, double my) {
+        PlayerBankSnapshot s = snap();
+        if (s == null || !owner() || logical(tab()) != TAB_PRODUCTS || mx - leftPos < Ui.RX0 || mx - leftPos > Ui.RX1) return -1;
+        int i = Math.floorDiv((int) my - topPos - TIPS_Y + 1, 10);
+        return i >= 0 && i < s.tips().size() && s.tips().get(i).field() >= 0 ? i : -1;
+    }
+
+    private static String typed(int field, long v) {
+        return FIELD_UNIT[field] != 1 ? Long.toString(v) : new java.math.BigDecimal(v).movePointLeft(2).stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
     private static int rowY(int i) {
@@ -194,7 +238,10 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     private void selectField(int i) {
         selectedField = i;
         valueText = "";
-        if (valueBox != null) valueBox.setValue("");
+        if (valueBox != null) {
+            valueBox.setValue("");
+            valueBox.setHint(Ui.hint(tr(typeKey())));
+        }
         refreshButtons();
     }
 
@@ -210,7 +257,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     /** Uloží napísanú hodnotu vybraného poľa (aj pre scenár screenshotov). */
     public void saveField() {
         long v = parse(valueText, FIELD_UNIT[selectedField] == 1);
-        if (v < 0) return;
+        if (!typedOk(v)) return;
         send(PlayerBankRequest.SET_PRODUCT, selectedField, v, "");
         valueText = "";
         if (valueBox != null) valueBox.setValue("");
@@ -244,15 +291,15 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         if (l != null && l.amount() > 0) send(approve ? PlayerBankRequest.APPROVE : PlayerBankRequest.REJECT, 0, 0, l.firmId());
     }
 
-    /** Celé eurá, alebo percentá s najviac dvomi desatinami (→ bázické body). −1 pri chybe. */
+    /** Celé eurá, alebo percentá s najviac dvomi desatinami (→ bázické body), aj záporné. {@link #BAD} pri chybe. */
     static long parse(String s, boolean percent) {
-        if (s == null || s.isEmpty()) return -1;
-        String t = s.replace(',', '.');
+        if (s == null || s.isEmpty()) return BAD;
+        String t = s.replace(',', '.').replace('−', '-');
         try {
-            if (!percent) return t.contains(".") ? -1 : Long.parseLong(t);
+            if (!percent) return t.contains(".") ? BAD : Long.parseLong(t);
             return Math.round(Double.parseDouble(t) * 100);
         } catch (NumberFormatException e) {
-            return -1;
+            return BAD;
         }
     }
 
@@ -278,8 +325,8 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         switch (t) {
             case TAB_PRODUCTS -> {
                 long v = parse(valueText, FIELD_UNIT[selectedField] == 1);
-                primaryButton.active = v >= 0;
-                primaryButton.setMessage(v >= 0 ? tr("pbank.save_value", format(selectedField, v)) : tr("pbank.save"));
+                primaryButton.active = typedOk(v);
+                primaryButton.setMessage(typedOk(v) ? tr("pbank.save_value", format(selectedField, v)) : tr("pbank.save"));
             }
             case TAB_LOANS -> {
                 PlayerBankSnapshot.Loan l = loanAt(selectedLoan);
@@ -306,6 +353,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
     @Override
     protected void containerTick() {
         super.containerTick();
+        askPreview();
         refreshButtons();
     }
 
@@ -420,13 +468,30 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
         }
         Ui.label(g, font, tr("pbank.field." + FIELD_KEYS[field]), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
         Ui.big(g, font, format(field, s.product(field)), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
-        Ui.wrap(g, font, tr("pbank.help." + FIELD_KEYS[field]), Ui.RX0, Ui.RTOP + 32, rw, Ui.INK, 7);
-        Ui.label(g, font, tr(FIELD_UNIT[field] == 1 ? "pbank.type_percent" : FIELD_UNIT[field] == 2 ? "pbank.type_weeks" : "pbank.type_euro"),
-                Ui.RX0, 120, rw, Ui.INK_SOFT);
-        boolean over = s.product(field) > BankProducts.usual(field);
-        Ui.text(g, font, over ? tr(BankProducts.scaresClients(field) ? "pbank.over.clients" : "pbank.over.loss") : tr("pbank.usual", format(field, BankProducts.usual(field))),
-                Ui.RX0, 150, rw, over ? Ui.RED : Ui.STAMP);
-        Ui.wrap(g, font, tr("pbank.estimate", s.stat(PlayerBankSnapshot.TARGET), s.stat(PlayerBankSnapshot.HOUSEHOLDS)), Ui.RX0, 163, rw, Ui.INK_SOFT, 3);
+        Ui.wrap(g, font, tr("pbank.help." + FIELD_KEYS[field]), Ui.RX0, Ui.RTOP + 29, rw, Ui.INK, 3);
+        long draft = parse(valueText, FIELD_UNIT[field] == 1);
+        long shown = typedOk(draft) ? draft : s.product(field);
+        boolean gift = shown < 0 && shown != BankProducts.Service.CITY, over = shown > BankProducts.usual(field);
+        Ui.text(g, font, gift ? tr(field == 1 ? "pbank.negative.savings" : "pbank.negative") : over ? tr(BankProducts.scaresClients(field) ? "pbank.over.clients" : "pbank.over.loss")
+                : tr("pbank.usual", format(field, BankProducts.usual(field))), Ui.RX0, 106, rw, gift || over ? Ui.RED : Ui.INK_SOFT);
+        long now = s.stat(PlayerBankSnapshot.HOUSEHOLDS);
+        boolean preview = typedOk(draft) && s.stat(PlayerBankSnapshot.DRAFT_FIELD) == field && s.stat(PlayerBankSnapshot.DRAFT_VALUE) == draft;
+        long people = s.stat(preview ? PlayerBankSnapshot.DRAFT_TARGET : PlayerBankSnapshot.TARGET);
+        Ui.label(g, font, tr(preview ? "pbank.people_draft" : "pbank.people"), Ui.RX0, 121, rw, Ui.INK_SOFT);
+        Ui.big(g, font, tr("pbank.people_value", people).getString(), Ui.RX0, 131, rw, people < now ? Ui.RED : people > now ? Ui.GREEN : Ui.INK);
+        Ui.text(g, font, tr(people < now ? "pbank.people_leave" : people > now ? "pbank.people_come" : "pbank.people_stay", now, Math.abs(people - now), s.stat(PlayerBankSnapshot.CITY_HOUSEHOLDS)),
+                Ui.RX0, 148, rw, Ui.INK_SOFT);
+        Ui.label(g, font, tr(s.tips().isEmpty() ? "pbank.tips_none" : "pbank.tips"), Ui.RX0, TIPS_Y - 10, rw, Ui.INK_SOFT);
+        for (int i = 0; i < s.tips().size(); i++) {
+            PlayerBankSnapshot.Tip t = s.tips().get(i);
+            int y = TIPS_Y + i * 10;
+            if (t.field() >= 0 && hoverTip == i) g.fill(Ui.RX0 - 2, y - 1, Ui.RX1 + 2, y + 9, Ui.HOVER);
+            String gain = tr("pbank.tip.gain", t.clients()).getString();
+            Component text = t.field() == sk.realms.economy.npc.NpcEconomy.TIP_BRANCH ? tr("pbank.tip.branch") : t.field() == sk.realms.economy.npc.NpcEconomy.TIP_TRUST ? tr("pbank.tip.trust")
+                    : tr("pbank.tip.field", tr("pbank.short." + FIELD_KEYS[t.field()]), format(t.field(), t.value()));
+            Ui.text(g, font, text, Ui.RX0, y, rw - Ui.width(font, gain, Ui.BOLD) - 6, t.field() >= 0 ? Ui.STAMP : Ui.INK);
+            Ui.boldRight(g, font, gain, Ui.RX1, y, Ui.GREEN);
+        }
     }
 
     private void drawLoans(GuiGraphicsExtractor g, PlayerBankSnapshot s) {
@@ -505,7 +570,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
 
     /** Hodnota poľa konfigurátora s jednotkou. */
     static String format(int field, long v) {
-        if (field >= 8 && v < 0) return I18n.get("realms_economy.pbank.as_city");
+        if (field >= 8 && v == BankProducts.Service.CITY) return I18n.get("realms_economy.pbank.as_city");
         return switch (FIELD_UNIT[field]) {
             case 1 -> CounterScreen.percent((int) v);
             case 2 -> I18n.get("realms_economy.pbank.weeks", v);

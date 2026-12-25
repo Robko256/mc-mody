@@ -98,8 +98,8 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     /** Prehľad zo servera. */
     public void refreshView() {
-        if (bondTab() && view() != null && view().message.isEmpty()) {
-            // Odpoveď na záujem investorov nesmie zobrať kurzor z políčka so sumou.
+        if (view() != null && (!view().draft.isEmpty() || bondTab() && view().message.isEmpty())) {
+            // Odpoveď na záujem investorov ani odhad klientov nesmie zobrať kurzor z políčka so sumou.
             refresh();
             return;
         }
@@ -340,21 +340,21 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 if (c == null) return;
                 if (manageType == MANAGE_BROKER) {
                     amountBox(RX0, 82, 60, 6);
-                    box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    box.setFilter(s -> s.matches(PlayerBankScreen.NUMBER));
                     button(RX0 + 66, 82, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
                         long fee = PlayerBankScreen.parse(typed, true);
                         typed = "";
-                        if (fee >= 0) send(ExchangeRequest.BROKER_FEE, c.id(), "", 0, fee);
+                        if (fee != PlayerBankScreen.BAD) send(ExchangeRequest.BROKER_FEE, c.id(), "", 0, fee);
                     });
                 } else if (manageType == MANAGE_DESK) {
                     ExchangeSnapshot.Desk d = desk();
                     if (d == null) return;
                     amountBox(RX0, 61, 60, 6);
-                    box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    box.setFilter(s -> s.matches(PlayerBankScreen.NUMBER));
                     button(RX0 + 66, 61, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
                         long fee = PlayerBankScreen.parse(typed, true);
                         typed = "";
-                        if (fee >= 0) send(ExchangeRequest.DESK_FEE, c.id(), "", 0, fee);
+                        if (fee != PlayerBankScreen.BAD) send(ExchangeRequest.DESK_FEE, c.id(), "", 0, fee);
                     });
                     for (int i = 0; i <= EmissionDesk.WORST; i++) {
                         int grade = i;
@@ -383,7 +383,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                     main = primary(RW, tr("manage.open"), () -> send(ExchangeRequest.CREATE_FUND, c.id(), "", manageType, 0));
                 } else {
                     amountBox(RX0, fieldBoxY(), 60, 6);
-                    box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
+                    box.setFilter(s -> s.matches(PlayerBankScreen.NUMBER));
                     button(RX0 + 66, fieldBoxY(), 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, this::saveField);
                 }
             }
@@ -401,8 +401,65 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         box.setResponder(s -> {
             typed = s;
             confirm = false;
+            asked = 0;
             refresh();
         });
+    }
+
+    /** Tiky od posledného písmena v poli poplatku; −1 = niet sa čo pýtať. */
+    private int asked = -1;
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (asked < 0 || ++asked < 6) return;
+        asked = -1;
+        if (view() == null || page(tab()) != TAB_MANAGE || company() == null) return;
+        ExchangeSnapshot.Offer o = offer();
+        long fee = PlayerBankScreen.parse(typed, true);
+        int at = manageField();
+        if (o != null && at >= 0 && fee != PlayerBankScreen.BAD) send(ExchangeRequest.PREVIEW, o.id(), o.kind(), at, fee);
+    }
+
+    /** Ktorý poplatok sa práve píše; −1 = nastavenie, ktoré ľudí priamo nezaujíma. */
+    private int manageField() {
+        if (manageType == MANAGE_BROKER || manageType == MANAGE_DESK) return 0;
+        Fund f = managed();
+        int id = f == null ? -1 : settings(f).get(Math.min(field, settings(f).size() - 1)).id;
+        return id < 4 ? id : -1;
+    }
+
+    /** Odhad klientov práve otvoreného fondu, makléra alebo emisií. */
+    private ExchangeSnapshot.Offer offer() {
+        Firm c = company();
+        String kind = manageType == MANAGE_BROKER ? "broker" : manageType == MANAGE_DESK ? "desk" : "fund";
+        String id = kind.equals("fund") ? managed() == null ? "" : managed().id() : c == null ? "" : c.id();
+        for (ExchangeSnapshot.Offer o : view().offers) if (o.id().equals(id) && o.kind().equals(kind)) return o;
+        return null;
+    }
+
+    /** Koľko ľudí by prišlo: pri písaní pre napísané číslo, inak pre dnešnú ponuku. */
+    private int expected(ExchangeSnapshot.Offer o) { return drafted(o) ? view().draftClients : o.clients(); }
+
+    private boolean drafted(ExchangeSnapshot.Offer o) {
+        return view().draft.equals(o.id() + "/" + o.kind()) && view().draftField == manageField() && view().draftValue == PlayerBankScreen.parse(typed, true);
+    }
+
+    /** Najlepšia zmena poplatku; kliknutím sa vyplní do poľa. */
+    private void tip(GuiGraphicsExtractor g, ExchangeSnapshot.Offer o, int y) {
+        if (o == null) return;
+        if (o.field() < 0) {
+            Ui.text(g, font, tr("manage.tip_none"), RX0, y, RW, Ui.INK_SOFT);
+            return;
+        }
+        String better = tr(o.kind().equals("desk") ? "manage.tip_share" : "manage.tip_people", o.better()).getString();
+        String what = tr("manage." + (o.kind().equals("fund") ? List.of("entry", "manage", "perf", "exit").get(o.field()) : "fee")).getString();
+        row(g, RX0 - 2, y - 1, RW + 4, 11, false, () -> {
+            if (o.kind().equals("fund")) selectField(o.field());
+            type(new java.math.BigDecimal(o.value()).movePointLeft(2).stripTrailingZeros().toPlainString().replace('.', ','));
+        });
+        Ui.text(g, font, tr("manage.tip", what, percent(o.value())), RX0, y, RW - Ui.width(font, better, Ui.BOLD) - 6, Ui.STAMP);
+        Ui.boldRight(g, font, better, RX1, y, Ui.GREEN);
     }
 
     /** Vstup na burzu sa potvrdzuje druhým kliknutím (poplatok a predaj časti firmy). */
@@ -971,7 +1028,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         if (f == null) return;
         Setting s = settings(f).get(Math.min(field, settings(f).size() - 1));
         long v = PlayerBankScreen.parse(typed, s.kind == Setting.BPS);
-        if (v < 0) return;
+        if (v == PlayerBankScreen.BAD || v < 0 && s.id > 3) return;
         typed = "";
         send(ExchangeRequest.SET_FUND, f.id(), "", s.id, v);
     }
@@ -1005,7 +1062,10 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         kv(g, tr("desk.volume"), money(d.volume()), RX0, RX1, 150, Ui.INK);
         kv(g, tr("desk.earned"), money(d.earned()), RX0, RX1, 161, d.earned() > 0 ? Ui.GREEN : Ui.INK);
         kv(g, tr("desk.defaults"), Integer.toString(d.defaults()), RX0, RX1, 172, d.defaults() > 0 ? Ui.RED : Ui.INK);
-        Ui.wrap(g, font, tr("desk.hint"), RX0, 187, RW, Ui.INK_SOFT, 4);
+        ExchangeSnapshot.Offer o = offer();
+        if (o != null) kv(g, tr(drafted(o) ? "manage.share_draft" : "manage.share"), expected(o) + " %", RX0, RX1, 183, Ui.INK);
+        tip(g, o, 194);
+        Ui.wrap(g, font, tr("desk.hint"), RX0, 206, RW, Ui.INK_SOFT, 2);
     }
 
     private static final int TOWN_H = 57;
@@ -1098,11 +1158,18 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             kv(g, tr("manage.broker_fee"), percent(fee), RX0, RX1, 47, Ui.INK);
             kv(g, tr("manage.broker_clients"), Integer.toString(brokerClients), RX0, RX1, 58, Ui.INK);
             Ui.label(g, font, tr(fee > InvestMarket.MAX_BROKER_BPS ? "manage.over" : "manage.broker_range", percent(InvestMarket.MAX_BROKER_BPS)), RX0, 71, RW, fee > InvestMarket.MAX_BROKER_BPS ? Ui.RED : Ui.INK_SOFT);
-            Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 106, RW, Ui.INK_SOFT, 7);
+            ExchangeSnapshot.Offer o = offer();
+            if (o != null) {
+                Ui.label(g, font, tr(drafted(o) ? "manage.people_draft" : "manage.people"), RX0, 106, RW, Ui.INK_SOFT);
+                Ui.big(g, font, tr("manage.people_value", expected(o)).getString(), RX0, 116, RW, expected(o) < brokerClients ? Ui.RED : Ui.GREEN);
+                Ui.label(g, font, tr("manage.keep"), RX0, 138, RW, Ui.INK_SOFT);
+                tip(g, o, 148);
+            }
+            Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 166, RW, Ui.INK_SOFT, 5);
             return;
         }
         Fund f = managed();
-        Ui.label(g, font, f == null ? tr("manage.not_open") : tr("manage.settings", f.clients()), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
+        Ui.label(g, font, f == null ? tr("manage.not_open") : offer() == null ? tr("manage.settings", f.clients()) : tr(drafted(offer()) ? "manage.settings_draft" : "manage.settings_goal", f.clients(), expected(offer())), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, fundName(manageType), RX0, Ui.RTOP + 10, RW, Ui.INK);
         if (f == null) {
             Ui.wrap(g, font, tr("fund.desc." + types[manageType].key()), RX0, 52, RW, Ui.INK, 3);
@@ -1146,8 +1213,11 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             if (type == FundType.MIXED) {
                 check(g, RX0, below, RW, tr("manage.hedge"), f.hedge(), () -> send(ExchangeRequest.SET_FUND, f.id(), "", 6, f.hedge() ? 0 : 1));
                 Ui.wrap(g, font, tr("manage.hedge_hint", 100 - f.mix() - f.mixStocks()), RX0, below + 14, RW, Ui.INK_SOFT, 3);
+                tip(g, offer(), below + 52);
             } else {
-                Ui.wrap(g, font, tr("manage.fee_hint"), RX0, below, RW, Ui.INK_SOFT, 4);
+                Ui.label(g, font, tr("manage.keep"), RX0, below, RW, Ui.INK_SOFT);
+                tip(g, offer(), below + 11);
+                Ui.wrap(g, font, tr("manage.fee_hint"), RX0, below + 26, RW, Ui.INK_SOFT, 3);
             }
         }
     }

@@ -51,6 +51,7 @@
   "realms_economy:city_industry_ashlar_stairs",
   "realms_economy:city_industry_ashlar_slab",
   "realms_economy:city_industry_ashlar_wall",
-  "realms_economy:city_industry_plaster"
+  "realms_economy:city_industry_plaster",
+  "realms_economy:vault_door"
  ]
 }

@@ -34,6 +34,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Vlastné domy osady** (25. 12., docs/civilization/29): `tools/art/civ/domy.py`, plány `*_house2`; nahradené plány patria do `stavby/stare.txt`, aby staré svety fungovali.
 - **Kontrola budov podnikov** (25. 12., docs/economy/52): GameTest `venue_audit` prejde každú budovu ako hráč, opravy plánov `tools/art/podniky/opravy.py`, snímky `REVIEW_SCENE=prehliadka`.
 - **Pečať a rady pre podnik** (25. 12., docs/economy/53): radca `commerce/Advisor` (skutočné čísla firmy, neradí len zlacniť), rady v pečati aj v hlavnom menu (`client/DeskPanel`, `world/AdviceService`), pečať v troch stĺpcoch s posuvníkom. Nová mechanika podniku má pridať aj radu.
+- **Trezor, prepážky a jeden obrys** (25. 12., docs/economy/54): trezorové dvere `world/VaultService` (miestnosť za nimi je chránená), nastavenie cez `BuildingMenu.Target`; nový väčší blok musí prejsť testom `big_blocks_drop_once`. Ovplyvňovanie volieb `docs/governance/11`; vojsko je odložené, len na mapovom stole.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

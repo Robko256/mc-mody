@@ -13,7 +13,7 @@ import sk.realms.economy.npc.Temperament;
  * vo fondoch, a skupina zadá jeden pokyn na akcie. Druh fondu určuje povaha, konkrétnu spoločnosť výnos po poplatkoch.
  * Domácnosti nekupujú akcie hráčskych firiem, aby ich majiteľ mohol vždy stiahnuť z burzy.
  */
-final class NpcInvestors {
+public final class NpcInvestors {
     /** Časť majetku (peniaze + fondy), ktorú chce mať trieda vo fondoch. */
     private static final int[] CLASS_BPS = {4_000, 7_000, 9_000};
     /** Násobok podľa povahy: opatrný, chamtivý, verný, pohodlný. */
@@ -130,7 +130,39 @@ final class NpcInvestors {
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;
         // Meno sa buduje: fond spoločnosti, ktorý roky funguje a neprerába, získava dôveru nad rámec Mestskej investičnej.
         double track = f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : sk.realms.economy.api.Prestige.financeFirm(f.companyId) ? Math.max(TRACK_BPS, CITY_TRUST[temperament.ordinal()]) : own >= 0 ? TRACK_BPS * Math.min(1, f.history.size() / (TRACK_YEARS * (double) market.yearDays)) : 0;
-        return r - fees + track;
+        return Math.max(-CARE, Math.min(CARE, r - fees + track));
+    }
+
+    /** Za touto hranicou je ponuka rovnako skvelá alebo rovnako zlá (inak by čísla pretiekli). */
+    private static final double CARE = 3_000;
+
+    private static double broker(String id, int feeBps, int temperament) {
+        return Math.exp(Math.max(-CARE, Math.min(CARE, -2.0 * feeBps + (id.isEmpty() ? CITY_TRUST[temperament] : 0))) / SENSITIVITY[temperament]);
+    }
+
+    /** Ku koľkým domácnostiam fond s dnešnými poplatkami smeruje; peniaze sa presúvajú po častiach raz za týždeň. */
+    public static int expected(InvestMarket market, InvestMarket.Ctx c, Fund f) {
+        double n = 0;
+        for (HouseholdGroup g : c.npc().groups()) {
+            if (CLASS_BPS[g.householdClass().ordinal()] == 0) continue;
+            Map<Fund, Double> offers = offers(market, c, f.type, g.temperament());
+            double sum = offers.values().stream().mapToDouble(Double::doubleValue).sum();
+            if (sum > 0) n += g.households() * TYPE_BPS[g.temperament().ordinal()][f.type.ordinal()] / 10_000.0 * offers.getOrDefault(f, 0.0) / sum;
+        }
+        return (int) Math.round(n);
+    }
+
+    /** Koľko domácností by za týždeň obchodovalo cez makléra s týmto poplatkom. */
+    public static int expected(InvestMarket market, InvestMarket.Ctx c, String company, int feeBps) {
+        double n = 0;
+        for (HouseholdGroup g : c.npc().groups()) {
+            if (CLASS_BPS[g.householdClass().ordinal()] == 0) continue;
+            int t = g.temperament().ordinal();
+            double mine = broker(company, feeBps, t), sum = mine;
+            for (String b : market.activeBrokers(c)) if (!b.equals(company)) sum += broker(b, market.brokerBps(c.rules(), b), t);
+            n += g.households() * mine / sum;
+        }
+        return (int) Math.round(n);
     }
 
     private static double past(Fund f) {
@@ -148,7 +180,7 @@ final class NpcInvestors {
         for (int i = 0; i < weights.length; i++) {
             String b = brokers.get(i);
             // Poplatok sa platí pri každom pokyne, zákazník ho vníma dvojnásobne.
-            sum += weights[i] = Math.exp((-2.0 * market.brokerBps(c.rules(), b) + (b.isEmpty() ? CITY_TRUST[t] : 0)) / SENSITIVITY[t]);
+            sum += weights[i] = broker(b, market.brokerBps(c.rules(), b), t);
         }
         double pick = rnd.nextDouble() * sum;
         int i = 0;

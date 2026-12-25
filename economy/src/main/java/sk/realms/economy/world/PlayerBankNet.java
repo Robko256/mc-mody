@@ -80,9 +80,13 @@ public final class PlayerBankNet {
                 else sk.realms.economy.menu.FinanceMenu.open(sp, sk.realms.economy.menu.FinanceMenu.Kind.LOANS, sp.level(), r.pos(), null, bankId);
                 yield null;
             }
+            case PlayerBankRequest.PREVIEW -> {
+                send(sp, PlayerBankService.preview(sp, bankId, r.pos(), r.field(), r.value()));
+                yield null;
+            }
             default -> null;
         };
-        if (r.action() == PlayerBankRequest.OPEN_COUNTER || r.action() == PlayerBankRequest.OPEN_LOANS) return;
+        if (r.action() == PlayerBankRequest.PREVIEW || r.action() == PlayerBankRequest.OPEN_COUNTER || r.action() == PlayerBankRequest.OPEN_LOANS) return;
         send(sp, PlayerBankService.snapshot(sp, bankId, r.pos(), outcome));
     }
 

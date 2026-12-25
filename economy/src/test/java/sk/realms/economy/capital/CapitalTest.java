@@ -281,7 +281,9 @@ class CapitalTest {
         Fund f = bondFund(1_000_000);
         String id = found(aliceId, alice, "Dlhopisy", CompanyType.INVESTMENT_COMPANY, LegalForm.LLC, 60_000), account = Company.accountId(id);
         assertTrue(s.desk.set(ctx(), aliceId, id, false, 600).ok(), "provízia nad bežnú hranicu sa dá (docs/economy/51)");
-        assertEquals(Refusal.AMOUNT, s.desk.set(ctx(), aliceId, id, false, 20_000).refusal());
+        assertEquals(Refusal.AMOUNT, s.desk.set(ctx(), aliceId, id, false, 2_000_000).refusal());
+        assertTrue(s.desk.set(ctx(), aliceId, id, false, -200).ok(), "záporná provízia: spoločnosť firme priplatí");
+        assertTrue(s.desk.share(ctx(), id, -200) > s.desk.share(ctx(), id, 200), "lacnejšia spoločnosť získa viac emisií");
         assertEquals(Refusal.NOT_OWNER, s.desk.set(ctx(), bobId, id, false, 200).refusal());
         assertTrue(s.desk.set(ctx(), aliceId, id, false, 200).ok());
         s.desk.service(id).name = 100;

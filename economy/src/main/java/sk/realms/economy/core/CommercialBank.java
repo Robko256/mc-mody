@@ -142,7 +142,12 @@ public final class CommercialBank {
     public String terminalOwner(long terminalId) { return terminals.get(terminalId); }
 
     private TxResult chargeFee(Ledger ledger, String accountId, long fee, String what, String requestId, long day, long time) {
-        if (fee <= 0) return TxResult.ok(null);
+        if (fee < 0) {
+            // Záporná cena služby: banka klientovi priplatí, najviac koľko má.
+            long gift = Math.min(-fee, Math.max(0, ledger.balance(accountId())));
+            return gift <= 0 ? TxResult.ok(null) : ledger.transfer(TxType.FEE, accountId(), accountId, gift, what, requestId, day, time);
+        }
+        if (fee == 0) return TxResult.ok(null);
         TxResult result = ledger.transfer(TxType.FEE, accountId, accountId(), fee, what, requestId, day, time);
         if (result.ok()) feesToday += fee;
         return result;
@@ -161,10 +166,11 @@ public final class CommercialBank {
         if (price != expectedPrice) return Result.fail(TxResult.Reject.PRICE_CHANGED);
         if (!cardValid(payer, cardNumber)) return Result.fail(TxResult.Reject.CARD_INVALID);
         if (merchant.equals(payer)) return Result.fail(TxResult.Reject.SAME_ACCOUNT);
-        long fee = rules.paymentFee(price);
+        // Poplatok nad 100 % zoberie obchodníkovi najviac to, čo má; záporný mu banka priplatí zo svojho.
+        long fee = Math.max(-Math.max(0, ledger.balance(accountId())), Math.min(rules.paymentFee(price), price + Math.max(0, ledger.balance(merchantAccount))));
         List<Leg> legs = fee > 0
                 ? List.of(new Leg(payerAccount, merchantAccount, price), new Leg(merchantAccount, accountId(), fee))
-                : List.of(new Leg(payerAccount, merchantAccount, price));
+                : fee < 0 ? List.of(new Leg(payerAccount, merchantAccount, price), new Leg(accountId(), merchantAccount, -fee)) : List.of(new Leg(payerAccount, merchantAccount, price));
         TxResult result = ledger.post(TxType.CARD_PAYMENT, legs, "terminal " + terminalId, requestId, day, time);
         if (result.ok()) {
             feesToday += fee;

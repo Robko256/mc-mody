@@ -1,5 +1,6 @@
 package sk.realms.economy.content;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -126,21 +129,21 @@ public abstract class PanelBlock extends HorizontalDirectionalBlock {
         return below.is(this) && below.getValue(part()) == state.getValue(part()) - cols();
     }
 
-    /** Rozbitie ktorejkoľvek časti odstráni celú tabuľu; ostatné časti zmiznú bez padnutia predmetu (bez KNOWN_SHAPE by sa rozbili navzájom aj s predmetom). */
+    /**
+     * Jeden predmet za celú tabuľu, nech zmizne akokoľvek (hráč, výbuch, piest, odobratá spodná časť). Padá len z časti, ktorá zmizla
+     * ako prvá: vtedy tabuľa ešte stojí celá, alebo ju hráč práve odobral. Ostatné časti sa rozpadnú samy a nedajú nič.
+     */
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide()) {
-            BlockPos origin = originOf(pos, state);
-            Direction facing = state.getValue(FACING);
-            for (int part = 0; part < parts(); part++) {
-                BlockPos p = partPos(origin, facing, part, cols());
-                if (p.equals(pos)) continue;
-                if (level.getBlockState(p).is(this)) {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
-                }
-            }
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        BlockPos pos = BlockPos.containing(params.getParameter(LootContextParams.ORIGIN));
+        Level level = params.getLevel();
+        if (!level.getBlockState(pos).is(this)) return super.getDrops(state, params);
+        BlockPos origin = originOf(pos, state);
+        for (int part = 0; part < parts(); part++) {
+            BlockState there = level.getBlockState(partPos(origin, state.getValue(FACING), part, cols()));
+            if (!there.is(this) || there.getValue(part()) != part || there.getValue(FACING) != state.getValue(FACING)) return List.of();
         }
-        return super.playerWillDestroy(level, pos, state, player);
+        return super.getDrops(state, params);
     }
 
     /** Otočí tvar zo severu do smeru {@code to} okolo stredu bloku (rovnako ako blockstate y 90/180/270). */

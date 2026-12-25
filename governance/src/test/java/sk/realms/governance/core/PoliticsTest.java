@@ -117,8 +117,7 @@ class PoliticsTest {
         assertEquals(Realm.Refusal.NONE, r.foundParty(s, ME, "Moja strana", 5, 48, 52, 1));
         Party mine = s.ledBy(ME);
         assertEquals(Realm.Refusal.NONE, r.joinParty(s, OTHER, mine.id, 1));
-        assertEquals(Realm.Refusal.NONE, r.mayCampaign(s, ME, 9_000, 1));
-        r.campaign(s, ME, 9_000);
+        mine.campaign += 9_000;
         assertEquals(Realm.Refusal.CAMPAIGN_ON, r.program(s, ME, 10, 10, 25));
         run(r, s, 1, 29);
         assertTrue(s.seats(mine.id) > 5, "Strana v strede s kampaňou má dostať kreslá: " + s.seats(mine.id));
@@ -129,8 +128,6 @@ class PoliticsTest {
         assertEquals(1, s.council.stream().filter(p -> OTHER.equals(p.player)).count());
         s.laws.put(Law.PARTIES, 1);
         assertEquals(Realm.Refusal.LAW_FORBIDS, r.foundParty(s, ME, "Ďalšia", 1, 50, 50, 31));
-        s.laws.put(Law.CAMPAIGN, 1);
-        assertEquals(Realm.Refusal.CAP, r.mayCampaign(s, OTHER, Law.CAP + 1, 31));
     }
 
     /** V sandboxe zakladateľ môže prehrať, ísť do opozície a vrátiť sa; v suverénnom režime ostáva. */
@@ -163,7 +160,7 @@ class PoliticsTest {
             UUID me = s.founder;
             assertEquals(Realm.Refusal.NONE, r.foundParty(s, me, "Moja", 5, 48, 52, 0));
             for (int d = 1; d <= 30; d++) {
-                if (d == 22) r.campaign(s, me, 1_000);
+                if (d == 22) s.ledBy(me).campaign += 1_000;
                 r.newDay(s, 600, d, FINE);
             }
             if (s.isHead(me)) stays++;

@@ -30,6 +30,7 @@ import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.CentralSeat;
 import sk.realms.economy.content.Fittings;
 import sk.realms.economy.content.PinLockBlock;
+import sk.realms.economy.content.VaultDoorBlock;
 import sk.realms.economy.content.VenueBlock;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
@@ -160,7 +161,7 @@ public final class FittingService {
 
     // ---------------------------------------------------------------- regál, sejf, schránky
 
-    private static String key(ServerLevel level, BlockPos pos) { return level.dimension().identifier() + "|" + pos.asLong(); }
+    static String key(ServerLevel level, BlockPos pos) { return level.dimension().identifier() + "|" + pos.asLong(); }
 
     /** Regál je jeden stĺpec: obsah patrí najspodnejšiemu kusu. */
     private static BlockPos bottom(ServerLevel level, BlockPos pos) {
@@ -188,7 +189,23 @@ public final class FittingService {
             say(p, "safe.no_pin");
             return;
         }
-        boolean set = lock.pin.isEmpty() || p.isShiftKeyDown() && (boss || lock.owner.equals(me));
+        String who = p.getGameProfile().name();
+        BlockPos at = pos.immutable();
+        if (!lock.pin.isEmpty() && VaultService.mine(p, lock) && p.isShiftKeyDown()) {
+            VaultService.open(p, VaultService.SAFE, at, lock, () -> Fittings.of(level.getBlockState(at)) == Fittings.Kind.SAFE);
+            return;
+        }
+        boolean set = lock.pin.isEmpty() || p.isShiftKeyDown() && boss;
+        if (!set && VaultService.known(p, lock)) {
+            VaultService.log(level, lock, "enter", who);
+            storage(p, pos, Fittings.Kind.SAFE, key, text("safe"));
+            return;
+        }
+        if (!set && !VaultService.hours(level, lock)) {
+            say(p, "vault_door.time");
+            VaultService.log(level, lock, "refused", who);
+            return;
+        }
         PinMenu.open(p, text(set ? "safe.set" : "safe"), set, pos.immutable(), () -> lock.wait(level), code -> {
             if (set) {
                 lock.pin = code;
@@ -199,7 +216,8 @@ public final class FittingService {
                 return false;
             }
             lock.tries = 0;
-            if (site != null && !set) VenueAccess.log(level.getServer(), site, "safe", p.getGameProfile().name());
+            if (!set) VaultService.log(level, lock, "pin", who);
+            if (site != null && !set) VenueAccess.log(level.getServer(), site, "safe", who);
             storage(p, pos, Fittings.Kind.SAFE, key, text("safe"));
             return true;
         });
@@ -209,14 +227,15 @@ public final class FittingService {
     static void wrong(ServerPlayer p, BlockPos pos, FittingData.Lock lock, VenueData.@Nullable Site site) {
         ServerLevel level = p.level();
         sound(level, pos, SoundEvents.VILLAGER_NO);
-        if (!lock.wrong(level)) return;
         String who = p.getGameProfile().name();
+        boolean third = lock.wrong(level);
+        VaultService.log(level, lock, third ? "alarm" : "wrong", who);
+        if (!third) return;
         if (site != null) {
             VenueAccess.alarm(level, site, pos, who);
             return;
         }
-        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3F, .7F);
-        if (!lock.owner.isEmpty()) VenueAccess.tell(level.getServer(), lock.owner, text("lock.alarm", who, pos.getX(), pos.getY(), pos.getZ()));
+        VaultService.ring(level, pos, lock, "alarm", who);
     }
 
     /** Schránka klienta: prvý klik povie cenu, druhý ju prenajme. Poplatok dostane firma, ktorej budova patrí. */
@@ -315,6 +334,10 @@ public final class FittingService {
     /** Cudzí zámok ani sejf s kódom sa nedá len tak vybúrať. */
     static boolean locked(ServerPlayer p, BlockPos pos, BlockState s) {
         if (p.hasInfiniteMaterials()) return false;
+        if (s.getBlock() instanceof VaultDoorBlock) {
+            FittingData.Lock l = FittingData.get(p.level().getServer()).lock(key(p.level(), VaultDoorBlock.originOf(pos, s)));
+            return !l.owner.isEmpty() && !VaultService.mine(p, l);
+        }
         boolean safe = Fittings.of(s) == Fittings.Kind.SAFE;
         if (!safe && !(s.getBlock() instanceof PinLockBlock)) return false;
         ServerLevel level = p.level();

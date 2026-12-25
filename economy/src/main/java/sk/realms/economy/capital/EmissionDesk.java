@@ -42,7 +42,7 @@ public final class EmissionDesk {
     /** Fondy kúpia najviac 80 %, private credit 10 %, zvyšok si týždeň môže kúpiť hocikto na burze. */
     private static final int FUNDS_PCT = 80, CREDIT_PCT = 10;
     /** Pri rovnakom mene získa o 1 % lacnejší sprostredkovateľ asi 2,7× viac emisií; rovnaký náskok dá o 50 lepšie meno. */
-    private static final double FEE_SCALE = 100, NAME_SCALE = 50;
+    private static final double FEE_CARE = 5_000, FEE_SCALE = 100, NAME_SCALE = 50;
 
     /** Emisná služba jednej investičnej spoločnosti. */
     public static final class Service {
@@ -68,14 +68,21 @@ public final class EmissionDesk {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!InvestMarket.canBroker(co)) return Result.no(Refusal.WRONG_COMPANY);
-        if (worst ? value < 0 || value > WORST : value < 0 || value > InvestMarket.FEE_HARD) return Result.no(Refusal.AMOUNT);
+        if (worst ? value < 0 || value > WORST : Math.abs(value) > InvestMarket.FEE_HARD) return Result.no(Refusal.AMOUNT);
         if (worst) service(companyId).worst = (int) value;
         else service(companyId).feeBps = (int) value;
         return Result.ok(0);
     }
 
     /** Ako veľmi firmy chcú tohto sprostredkovateľa: lepšie meno a nižšia provízia. */
-    static double weight(int feeBps, int name) { return Math.exp(name / NAME_SCALE - feeBps / FEE_SCALE); }
+    static double weight(int feeBps, int name) { return Math.exp(name / NAME_SCALE - Math.max(-FEE_CARE, Math.min(FEE_CARE, feeBps)) / FEE_SCALE); }
+
+    /** Akú časť emisií (v %) by spoločnosť pri tejto provízii v priemere získala. */
+    public int share(Ctx c, String companyId, int feeBps) {
+        double mine = weight(feeBps, service(companyId).name), sum = weight(FEE_CITY, NAME_CITY) + mine;
+        for (Company co : c.companies().all()) if (InvestMarket.canBroker(co) && !co.id().equals(companyId)) sum += weight(service(co.id()).feeBps, service(co.id()).name);
+        return (int) Math.round(100 * mine / sum);
+    }
 
     /** Sprostredkovateľ emisie: prázdne = Mestská investičná. */
     private String choose(Ctx c, int grade) {
@@ -110,6 +117,13 @@ public final class EmissionDesk {
         if (!b.arranged || amount <= 0) return;
         boolean active = !b.arranger.isEmpty() && c.companies().company(b.arranger).filter(InvestMarket::canBroker).isPresent();
         long fee = Math.min(amount * b.feeBps / 10_000, Capital.balance(c, b.issuer));
+        if (fee < 0 && active) {
+            // Záporná provízia: spoločnosť firme za emisiu priplatí, najviac koľko má.
+            long gift = Math.min(-fee, Math.max(0, Capital.balance(c, Company.accountId(b.arranger))));
+            if (gift > 0 && c.pay(TxType.BOND_FEE, Company.accountId(b.arranger), b.issuer, gift, "bond " + b.id)) service(b.arranger).earned -= gift;
+            service(b.arranger).volume += amount;
+            return;
+        }
         if (fee <= 0 || !c.pay(TxType.BOND_FEE, b.issuer, active ? Company.accountId(b.arranger) : c.cityTreasury(), fee, "bond " + b.id)) return;
         NpcFirm f = firm(c, b.issuer);
         if (f != null) f.charge(fee);

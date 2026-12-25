@@ -28,12 +28,19 @@ public final class CentralParts {
     public record Part(BigInteger grid, @Nullable Anchor anchor) {
     }
 
+    /** Blok → druh predmetu pre každý tvar (lev, stĺp, prepážka…); {@code null} = nie je časťou väčšieho kusu. */
+    private static final Map<String, String[]> KINDS = new HashMap<>();
     private static final Map<String, List<Part>> PARTS = load();
 
     private CentralParts() {
     }
 
     public static Map<String, List<Part>> all() { return PARTS; }
+
+    public static @Nullable String kind(String block, int part) {
+        String[] k = KINDS.get(block);
+        return k == null || part >= k.length ? null : k[part];
+    }
 
     public static List<Part> of(String block) { return PARTS.get(block); }
 
@@ -52,6 +59,11 @@ public final class CentralParts {
         Map<String, Integer> count = new HashMap<>();
         for (String line : lines("parts.txt")) {
             String[] p = line.split(" ");
+            if (p[0].equals("O")) {
+                String[] kinds = KINDS.computeIfAbsent(p[2], b -> new String[count.get(b)]);
+                for (int i = 3; i < p.length; i++) kinds[Integer.parseInt(p[i])] = p[1];
+                continue;
+            }
             if (p[0].equals("N")) {
                 out.put(p[1], new ArrayList<>());
                 count.put(p[1], Integer.parseInt(p[2]));

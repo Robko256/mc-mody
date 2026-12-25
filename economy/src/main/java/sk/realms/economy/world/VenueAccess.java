@@ -129,13 +129,18 @@ public final class VenueAccess {
     public static void handle(ServerPlayer p, VenueData.Site s, BuildingRequest r) {
         if (!manages(p, s)) return;
         MinecraftServer server = p.level().getServer();
-        VenueData.Access a = s.access;
+        if (r.action() == BuildingRequest.LIGHTS) VenueLife.lights(s, s.access.dark);
+        else change(s.access, r);
+        VenueData.get(server).setDirty();
+    }
+
+    /** Spoločné nastavenie budovy, trezora aj sejfu: hodiny, kód, pustení ľudia, alarm a záznam. */
+    static void change(VenueData.Access a, BuildingRequest r) {
         String text = r.text().strip();
         switch (r.action()) {
             case BuildingRequest.HOURS -> {
                 if (text.length() == 1 && text.charAt(0) >= '0' && text.charAt(0) <= '2') a.hours = text.charAt(0) - '0';
             }
-            case BuildingRequest.LIGHTS -> VenueLife.lights(s, a.dark);
             case BuildingRequest.PIN -> {
                 if (text.isEmpty() || text.matches("[0-9]{4}")) a.pin = text;
             }
@@ -147,6 +152,5 @@ public final class VenueAccess {
             case BuildingRequest.CLEAR_LOG -> a.log.clear();
             default -> { }
         }
-        VenueData.get(server).setDirty();
     }
 }

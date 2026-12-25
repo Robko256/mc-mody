@@ -213,6 +213,15 @@ public final class PlayerBankService {
     // ---------------------------------------------------------------- prehľad pre obrazovku
 
     public static PlayerBankSnapshot snapshot(ServerPlayer p, String bankId, net.minecraft.core.BlockPos pos, EconomyService.Outcome outcome) {
+        return snapshot(p, bankId, pos, outcome, -1, 0);
+    }
+
+    /** Prehľad s odhadom, koľko ľudí by prišlo pri práve písanej hodnote; nič sa neuloží. */
+    public static PlayerBankSnapshot preview(ServerPlayer p, String bankId, net.minecraft.core.BlockPos pos, int field, long value) {
+        return snapshot(p, bankId, pos, null, field < 0 || field >= BankProducts.FIELDS ? -1 : field, value);
+    }
+
+    private static PlayerBankSnapshot snapshot(ServerPlayer p, String bankId, net.minecraft.core.BlockPos pos, EconomyService.Outcome outcome, int field, long value) {
         MinecraftServer server = server(p);
         NpcEconomy city = wire(server);
         EconomyState state = EconomyService.state(server);
@@ -253,8 +262,10 @@ public final class PlayerBankService {
                 new long[]{reserves, city.requiredReserves(ledger, rules, b.id()), deposits, total == 0 ? 0 : deposits * 10_000 / total,
                         city.clients(b.id()), playerClients, city.loans(ledger, b.id()), city.loanRoom(ledger, rules, b), b.reputation(),
                         b.branches(), b.atms(), city.panic(b) ? 1 : 0, cbLoan, b.lastWeekProfit(),
-                        b.interestEarnedWeek() + b.feesWeek() - b.interestPaidWeek(), b.supervisionStrikes(), floor, withdrawable, city.targetClients(ledger, rules, b.id())},
-                pending, loans, outcome == null ? "" : outcome.messageKey(), outcome == null ? 0 : outcome.amount(),
+                        b.interestEarnedWeek() + b.feesWeek() - b.interestPaidWeek(), b.supervisionStrikes(), floor, withdrawable, city.targetClients(ledger, rules, b.id()),
+                        owner ? field : -1, value, owner && field >= 0 ? city.targetClients(ledger, rules, b.id(), b.products().with(field, value)) : 0,
+                        city.groups().stream().mapToLong(g -> g.households()).sum()},
+                pending, loans, owner ? city.tips(ledger, rules, b.id()).stream().map(t -> new PlayerBankSnapshot.Tip(t.field(), t.value(), t.clients())).toList() : List.of(), outcome == null ? "" : outcome.messageKey(), outcome == null ? 0 : outcome.amount(),
                 outcome != null && outcome.ok());
     }
 

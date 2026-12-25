@@ -24,6 +24,7 @@ public final class VenueEvents {
     }
 
     public static void register(IEventBus bus) {
+        VaultService.register(bus);
         bus.addListener(ServerTickEvent.Post.class, e -> {
             VenueSite.tick(e.getServer());
             VenueLife.tick(e.getServer());
@@ -32,15 +33,16 @@ public final class VenueEvents {
             VenueLife.reset();
             VenueAccess.reset();
             FittingService.reset();
+            VaultService.reset();
         });
         bus.addListener(BreakBlockEvent.class, e -> {
-            if (e.getPlayer() instanceof ServerPlayer p && (VenueAccess.guarded(p, e.getPos()) || FittingService.locked(p, e.getPos(), e.getState()))) {
+            if (e.getPlayer() instanceof ServerPlayer p && (VenueAccess.guarded(p, e.getPos()) || VaultService.guarded(p, e.getPos()) || FittingService.locked(p, e.getPos(), e.getState()))) {
                 e.setCanceled(true);
                 p.sendOverlayMessage(Component.translatable("realms_economy.building.guarded"));
             }
         });
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
-            if (e.getEntity() instanceof ServerPlayer p && VenueAccess.guarded(p, e.getPos())) e.setCanceled(true);
+            if (e.getEntity() instanceof ServerPlayer p && (VenueAccess.guarded(p, e.getPos()) || VaultService.guarded(p, e.getPos()))) e.setCanceled(true);
         });
         bus.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
             if (!(e.getTarget() instanceof Villager v) || e.getLevel().isClientSide() || !v.entityTags().contains(VenueSite.TAG)) return;

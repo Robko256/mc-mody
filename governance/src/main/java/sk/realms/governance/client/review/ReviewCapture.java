@@ -53,6 +53,7 @@ import sk.realms.governance.client.StateScreen;
 import sk.realms.governance.client.UnrestScreen;
 import sk.realms.governance.client.WorldScreen;
 import sk.realms.governance.core.Atlas;
+import sk.realms.governance.core.Canvass;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Corps;
@@ -284,12 +285,23 @@ public final class ReviewCapture {
         guiShot("strany", "Strany: prieskum a program");
         tab(1);
         choose(6, 6, false, 0, 0, null);
-        client("suma", mc -> politics(mc).type("500"));
+        guiShot("kampan", "Hlas a cesta k ovplyvneniu volieb");
+        tab(2);
+        for (Canvass.Move m : Canvass.Move.values()) {
+            client("zásah", mc -> politics(mc).canvass(6, m, false));
+            waitTicks(5);
+            if (m != Canvass.Move.PROMISE) client("suma", mc -> politics(mc).type("2000"));
+            waitTicks(5);
+            guiShot("volby_" + m.name().toLowerCase(java.util.Locale.ROOT), "Ovplyvniť voľby: " + m);
+        }
+        client("zásah", mc -> politics(mc).canvass(6, Canvass.Move.BUY, false));
         waitTicks(5);
-        guiShot("kampan", "Hlas a príspevok na kampaň");
+        client("suma", mc -> politics(mc).type("1500"));
+        press();
+        guiShot("volby_zaplatene", "Ovplyvniť voľby: zaplatené zásahy");
         server(srv -> {
             State s = GovService.realm(srv).states.getFirst();
-            GovService.realm(srv).campaign(s, player(srv).getUUID(), 700);
+            s.party(6).campaign += 700;
             s.electionDay = GovService.day(srv) + 3;
         });
         close();
@@ -299,17 +311,17 @@ public final class ReviewCapture {
         guiShot("vysledky", "Výsledky volieb do rady");
         choose(0, -1, true, 0, 0, null);
         guiShot("vysledky_hlava", "Voľba hlavy štátu");
-        tab(2);
+        tab(3);
         choose(2, -1, false, 0, 0, null);
         guiShot("vlada", "Vláda: rada podľa strán a koalícia");
-        tab(3);
+        tab(4);
         choose(6, -1, false, 1, 1, null);
         guiShot("zakony", "Zákony: znenia a ich účinok");
         press();
         days(1);
         close();
         open(BALLOT);
-        tab(4);
+        tab(5);
         guiShot("obcania", "Občania: verejná mienka a jej príčiny");
         close();
         open(DESK);

@@ -52,6 +52,7 @@ public final class VenueGameTests {
 
     static {
         TESTS.register("venue_fittings", () -> VenueGameTests::fittings);
+        TESTS.register("vault_door", () -> VenueGameTests::vault);
         TESTS.register("venue_life", () -> VenueGameTests::life);
         TESTS.register("venue_walk", () -> VenueGameTests::walk);
         TESTS.register("venue_audit", () -> VenueGameTests::audit);
@@ -259,6 +260,78 @@ public final class VenueGameTests {
         h.assertTrue(level.hasNeighborSignal(lock.east()) && level.hasNeighborSignal(lock.north().north()), "Správny kód dá signál vedľa aj za stenu");
         h.runAfterDelay(70, () -> {
             h.assertTrue(!level.hasNeighborSignal(lock.east()), "Po troch sekundách signál zhasne");
+            h.succeed();
+        });
+    }
+
+    /** Trezorové dvere: cudzí ich neotvorí ani neprerazí steny, kód a pustení ľudia áno, senzor nahlási votrelca. */
+    @SuppressWarnings("removal")
+    private static void vault(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        var door = sk.realms.economy.content.BuildingContent.VAULT_DOOR.get();
+        BlockPos o = h.absolutePos(new BlockPos(8, 30, 8)), wall = o.offset(3, 1, -2), inside = o.offset(0, 0, -2);
+        // Miestnosť 5 × 3 × 3 z kameňa, dvere hľadia na juh.
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-3, -1, -4), o.offset(3, 3, 0))) {
+            boolean air = Math.abs(q.getX() - o.getX()) < 3 && q.getY() >= o.getY() && q.getY() < o.getY() + 3 && q.getZ() < o.getZ() && q.getZ() > o.getZ() - 4;
+            level.setBlockAndUpdate(q, (air ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState());
+        }
+        ServerPlayer boss = h.makeMockServerPlayerInLevel();
+        ServerPlayer thief = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("vault-thief".getBytes()), "Zlodej"));
+        thief.setGameMode(GameType.SURVIVAL);
+        sk.realms.economy.content.PanelBlock.placeAt(level, door, o, Direction.SOUTH);
+        boss.setPos(Vec3.atBottomCenterOf(o.south(2)));
+        sk.realms.economy.world.VaultService.placed(boss, o);
+        h.assertTrue(boss.containerMenu instanceof sk.realms.economy.menu.BuildingMenu, "Po položení sa otvorí nastavenie");
+        var menu = (sk.realms.economy.menu.BuildingMenu) boss.containerMenu;
+        java.util.function.BiConsumer<Integer, String> set = (a, v) -> menu.handle(boss, new sk.realms.economy.net.BuildingRequest(menu.containerId, a, v));
+        h.assertTrue(menu.view().room == 45, "Uzavretá miestnosť má 45 voľných blokov: " + menu.view().room);
+        set.accept(sk.realms.economy.net.BuildingRequest.PIN, "7391");
+        h.assertTrue(menu.view().pin.equals("7391"), "Kód sa uložil");
+
+        thief.setPos(Vec3.atBottomCenterOf(o.south(2)));
+        thief.gameMode.destroyBlock(wall);
+        h.assertTrue(level.getBlockState(wall).is(net.minecraft.world.level.block.Blocks.STONE), "Cudzí stenu trezora nerozbije");
+        thief.gameMode.destroyBlock(o.above());
+        h.assertTrue(level.getBlockState(o.above()).is(door), "Cudzí nerozbije ani dvere");
+        level.explode(null, wall.getX() + 2.5, wall.getY(), wall.getZ(), 6, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+        h.assertTrue(level.getBlockState(wall).is(net.minecraft.world.level.block.Blocks.STONE), "Výbuch stenu trezora nezničí");
+
+        ServerPlayer guest = h.makeMockServerPlayerInLevel();
+        guest.setPos(Vec3.atBottomCenterOf(o.south(2)));
+        click(h, guest, o.above());
+        for (int i = 0; i < 3; i++) pin(guest, "0000");
+        set.accept(sk.realms.economy.net.BuildingRequest.MEASURE, "");
+        h.assertTrue(menu.view().log.getFirst().key().equals("alarm"), "Tretí zlý kód je alarm: " + menu.view().log);
+        var be = (sk.realms.economy.content.VaultEntity) level.getBlockEntity(o);
+        h.assertTrue(!be.open(), "Zlý kód neotvorí");
+        guest.closeContainer();
+
+        ServerPlayer friend = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes("vault-friend".getBytes()), "Kamarat"));
+        friend.setPos(Vec3.atBottomCenterOf(o.south(2)));
+        click(h, friend, o);
+        h.assertTrue(!be.open(), "Neznámeho bez kódu nepustí");
+        set.accept(sk.realms.economy.net.BuildingRequest.ADD, "Kamarat");
+        click(h, friend, o);
+        h.assertTrue(be.open(), "Pustenému človeku sa otvorí hneď");
+        h.assertTrue(!level.getBlockState(o).getCollisionShape(level, o.above()).isEmpty(), "Kým sa krídlo hýbe, je zatvorené");
+        h.runAfterDelay(sk.realms.economy.content.VaultEntity.MOVE + 5, () -> {
+            h.assertTrue(level.getBlockState(o.above()).getCollisionShape(level, o.above()).isEmpty(), "Otvorom sa dá prejsť");
+            for (var p : List.of(boss, guest, friend, thief)) p.setPos(Vec3.atBottomCenterOf(o.south(8)));
+            thief.setPos(Vec3.atBottomCenterOf(inside));
+            friend.setPos(Vec3.atBottomCenterOf(inside));
+            h.assertTrue(sk.realms.economy.world.VaultService.sense(thief, o) && !sk.realms.economy.world.VaultService.sense(friend, o), "Senzor hlási votrelca, pusteného človeka nie");
+            set.accept(sk.realms.economy.net.BuildingRequest.MEASURE, "");
+            for (var p : List.of(thief, friend)) p.setPos(Vec3.atBottomCenterOf(o.south(8)));
+        });
+        h.runAfterDelay(400, () -> {
+            h.assertTrue(!be.open() && !level.getBlockState(o.above()).getCollisionShape(level, o.above()).isEmpty(), "Opustené dvere sa samy zavreli");
+            guest.setPos(Vec3.atBottomCenterOf(inside));
+            click(h, guest, o);
+            h.assertTrue(be.open(), "Zvnútra sa dá vždy vyjsť");
+            level.destroyBlock(o, true);
+            h.assertTrue(level.getBlockState(o.above(2)).isAir(), "Dvere zmiznú celé");
+            thief.gameMode.destroyBlock(wall);
+            h.assertTrue(!level.getBlockState(wall).is(net.minecraft.world.level.block.Blocks.STONE), "Bez dverí stena chránená nie je");
             h.succeed();
         });
     }

@@ -16,6 +16,8 @@ public final class Party {
     public long founded;
     /** Sila kampane do najbližších volieb v € a koľko z nej naozaj zaplatili hráči. */
     public long campaign, paid;
+    /** Predvolebné sľuby predsedu, viď {@link Canvass.Move#PROMISE}. */
+    public int promises;
 
     public int distance(int o, int m) { return (Math.abs(order - o) + Math.abs(market - m)) / 2; }
 }

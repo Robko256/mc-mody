@@ -1,1 +1,1 @@
-{"textures":{"t0":"minecraft:block/dark_oak_planks","particle":"minecraft:block/dark_oak_planks"},"elements":[{"from":[14,0,0],"to":[16,3,16],"faces":{"down":{"uv":[14,0,16,16],"texture":"#t0"},"south":{"uv":[14,13,16,16],"texture":"#t0"},"up":{"uv":[14,0,16,16],"texture":"#t0"},"west":{"uv":[0,13,16,16],"texture":"#t0"}}}]}
+{"textures":{"t0":"realms_economy:block/cb/blue_dark","particle":"realms_economy:block/cb/blue_dark"},"elements":[{"from":[0,0,0],"to":[16,4,1.5],"faces":{"south":{"uv":[0,12,16,16],"texture":"#t0"},"up":{"uv":[0,0,16,1.5],"texture":"#t0"}}}]}

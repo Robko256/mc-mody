@@ -38,6 +38,7 @@ public class CentralBlock extends Block implements EntityBlock {
     /** Vlastnosti sa čítajú už v konštruktore predka, preto ide počet tvarov cez túto premennú (registrácia beží v jednom vlákne). */
     private static @Nullable String building;
 
+    private final String id;
     private final Role role;
     private final IntegerProperty part;
     private final List<CentralParts.Part> parts;
@@ -45,6 +46,7 @@ public class CentralBlock extends Block implements EntityBlock {
 
     private CentralBlock(String id, Role role, Properties p) {
         super(p);
+        this.id = id;
         this.role = role;
         parts = CentralParts.of(id);
         part = (IntegerProperty) stateDefinition.getProperty("part");
@@ -61,6 +63,9 @@ public class CentralBlock extends Block implements EntityBlock {
     public Role role() { return role; }
 
     public int part(BlockState s) { return s.getValue(part); }
+
+    /** Predmet, ktorého je blok časťou (pre spoločný obrys); {@code null} = samostatný blok. */
+    public @Nullable String kind(BlockState s) { return CentralParts.kind(id, part(s)); }
 
     public CentralParts.@Nullable Anchor anchor(BlockState s) { return parts.get(part(s)).anchor(); }
 

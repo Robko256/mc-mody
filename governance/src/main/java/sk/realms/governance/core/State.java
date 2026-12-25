@@ -81,6 +81,8 @@ public final class State {
     /** Korupcia; klient dostane len vlastné obchody a to, čo je verejné. */
     public List<Deal> deals = new ArrayList<>();
     public int nextDeal = 1;
+    /** Zásahy hráčov do najbližších volieb; klient dostane len vlastné. */
+    public List<Canvass.Act> acts = new ArrayList<>();
     /** Škandály moci v náladách ľudí; denne slabnú. */
     public int scandal;
     public Imperator imperator = new Imperator();

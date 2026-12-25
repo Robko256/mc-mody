@@ -48,6 +48,7 @@ public final class EconomyGuide {
                 Guide.step("paper", owns(CompanyType.PUBLISHER)).opens(EconomyGuide::registry),
                 Guide.step("funds", owns(CompanyType.INVESTMENT_COMPANY)).opens(EconomyGuide::registry),
                 Guide.step("insurer", owns(CompanyType.INSURANCE)).opens(EconomyGuide::registry),
+                Guide.step("vault", VaultService::owns),
                 Guide.step("bank", owns(CompanyType.BANK)).opens(EconomyGuide::registry))).after(p -> Guide.finished("realms_economy.guide.firm", p)));
     }
 

@@ -245,7 +245,9 @@ def facade():
 def Lion2(g):
     """Lev posunutý na stred dvojblokového sokla."""
     class Off(Frame):
-        def box(self, x0, y0, z0, x1, y1, z1, *a): Frame.box(self, x0 * 1.25 + 6, y0 * 1.25 + 1, z0 * 1.25, x1 * 1.25 + 6, y1 * 1.25 + 1, z1 * 1.25, *a)
+        def box(self, x0, y0, z0, x1, y1, z1, tex, em=0, rot=None):
+            if rot: rot = (rot[0], rot[1], (rot[2][0] * 1.25 + 6, rot[2][1] * 1.25 + 1, rot[2][2] * 1.25))
+            Frame.box(self, x0 * 1.25 + 6, y0 * 1.25 + 1, z0 * 1.25, x1 * 1.25 + 6, y1 * 1.25 + 1, z1 * 1.25, tex, em, rot)
     lion(Off(g.x, g.y, g.z))
 
 

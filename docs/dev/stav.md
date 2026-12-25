@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Pripomienky z testovacieho PDF
+- **Stav**: trezorové dvere, prepážky bánk, nový lev a textúry CB, spoločný obrys väčších predmetov, jeden kus z každého väčšieho bloku (`docs/economy/54`); vlastná banka a investičná bez stropov, so zápornými hodnotami, odhadom počtu ľudí a radami (`docs/economy/51`); ovplyvňovanie volieb, vojsko len na mapovom stole (`docs/governance/11`).
+- **Testy**: JUnit Economy a Governance, GameTesty `vault_door`, `big_blocks_drop_once`, `gov_campaign_money`, snímky `trezor`, `cb`, `pbank`.
+- **Neoverené**: hranie rukou, viac skutočných hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: čo Šimon nájde pri hraní.
+
 ## 2026-12-25 – Elite: stredne podrobné podoby členov
 - **Stav**: Prízrak, Architekt mysle a Sudca prekreslení v mierke Nekromanta (`tools/art/elite/vox/mid.mjs`), Dimenzionista vyladený. Schopnosti bez zmeny. Zápis `docs/magic/elite/phantom-1.md`.
 - **Testy**: build Elite, snímky `REVIEW_SCENE=clenovia`.

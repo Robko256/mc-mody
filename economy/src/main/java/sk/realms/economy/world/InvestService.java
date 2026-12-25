@@ -188,7 +188,7 @@ public final class InvestService {
         if (f.companyId.isEmpty() || CompanyService.owned(p, f.companyId).filter(Company::active).isEmpty()) {
             return new InvestMarket.Result(InvestMarket.Refusal.NOT_OWNER, 0);
         }
-        int v = (int) Math.max(-1, Math.min(10_000, r.amount()));
+        int v = (int) (r.a() < 4 ? Math.max(-InvestMarket.FEE_HARD, Math.min(InvestMarket.FEE_HARD, r.amount())) : Math.max(-1, Math.min(10_000, r.amount())));
         if (r.action() == ExchangeRequest.PICK) {
             if (!market.listings.containsKey(r.target())) return new InvestMarket.Result(InvestMarket.Refusal.NOT_FOUND, 0);
             if (!f.picks.remove(r.target())) f.picks.add(r.target());
@@ -381,12 +381,76 @@ public final class InvestService {
         if (!remote) for (Company co : CompanyService.companiesOf(p)) {
             if (co.active() && co.type() == CompanyType.INVESTMENT_COMPANY) v.branches.add(branches(market, co.id()));
         }
+        if (!remote) for (ExchangeSnapshot.Firm f : v.firms) if (f.investment()) offers(p, market, c, v, f.id());
         if (outcome != null) {
             v.message = outcome.messageKey();
             v.messageAmount = outcome.amount();
             v.messageOk = outcome.ok();
         }
         return v;
+    }
+
+    /** Odhad klientov každého fondu, makléra a emisií spoločnosti a najlepšia zmena poplatku. */
+    private static void offers(ServerPlayer p, InvestMarket market, InvestMarket.Ctx c, ExchangeSnapshot.View v, String company) {
+        for (Fund f : market.funds.values()) {
+            if (!f.companyId.equals(company)) continue;
+            int now = sk.realms.economy.invest.NpcInvestors.expected(market, c, f), best = now, field = -1;
+            long value = 0;
+            for (int i = 0; i < 4; i++) {
+                int fee = fee(f, i);
+                if (fee <= 0) continue;
+                int n = expected(market, c, f, i, fee / 2);
+                if (n <= best) continue;
+                best = n;
+                field = i;
+                value = fee / 2;
+            }
+            v.offers.add(new ExchangeSnapshot.Offer(f.id, "fund", now, field, value, best));
+        }
+        int fee = market.brokerBps(c.rules(), company), low = Math.min(fee, c.rules().cityBrokerBps()) - 10;
+        int now = sk.realms.economy.invest.NpcInvestors.expected(market, c, company, fee), more = sk.realms.economy.invest.NpcInvestors.expected(market, c, company, low);
+        v.offers.add(new ExchangeSnapshot.Offer(company, "broker", now, more > now ? 0 : -1, low, more));
+        int part = CapitalService.emissionShare(p, company, null), better = CapitalService.emissionShare(p, company, 200);
+        v.offers.add(new ExchangeSnapshot.Offer(company, "desk", part, better > part ? 0 : -1, 200, better));
+    }
+
+    private static int fee(Fund f, int field) {
+        return switch (field) { case 0 -> f.entryBps; case 1 -> f.manageBps; case 2 -> f.perfBps; default -> f.exitBps; };
+    }
+
+    private static void fee(Fund f, int field, int bps) {
+        switch (field) {
+            case 0 -> f.entryBps = bps;
+            case 1 -> f.manageBps = bps;
+            case 2 -> f.perfBps = bps;
+            default -> f.exitBps = bps;
+        }
+    }
+
+    private static int expected(InvestMarket market, InvestMarket.Ctx c, Fund f, int field, int bps) {
+        int now = fee(f, field);
+        fee(f, field, bps);
+        try {
+            return sk.realms.economy.invest.NpcInvestors.expected(market, c, f);
+        } finally {
+            fee(f, field, now);
+        }
+    }
+
+    /** Koľko klientov by prišlo pri poplatku, ktorý majiteľ práve píše. */
+    public static void preview(ServerPlayer p, ExchangeSnapshot.View v, ExchangeRequest r) {
+        InvestMarket market = market(p.level().getServer());
+        InvestMarket.Ctx c = ctx(p);
+        if (v.offers.stream().noneMatch(o -> o.id().equals(r.id()) && o.kind().equals(r.target())) || Math.abs(r.amount()) > InvestMarket.FEE_HARD) return;
+        int bps = (int) r.amount();
+        v.draftClients = switch (r.target()) {
+            case "fund" -> r.a() < 4 ? expected(market, c, market.fund(r.id()), r.a(), bps) : 0;
+            case "broker" -> sk.realms.economy.invest.NpcInvestors.expected(market, c, r.id(), bps);
+            default -> CapitalService.emissionShare(p, r.id(), bps);
+        };
+        v.draft = r.id() + "/" + r.target();
+        v.draftField = r.a();
+        v.draftValue = r.amount();
     }
 
     /** Správy z burzy pre nástenku: náznaky, krízy, vstupy, dividendy a nové fondy za posledných 14 dní, najnovšie prvé. */

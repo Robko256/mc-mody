@@ -173,7 +173,9 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
 
     /** Celé percentá bez desatín („20 %“), inak dve desatinné miesta. */
     static String percent(int bps) {
-        if (bps % 100 == 0) return bps / 100 + " %";
-        return I18n.get("realms_economy.percent", bps / 100, String.format("%02d", bps % 100));
+        String sign = bps < 0 ? "−" : "";
+        int v = Math.abs(bps);
+        if (v % 100 == 0) return sign + v / 100 + " %";
+        return sign + I18n.get("realms_economy.percent", v / 100, String.format("%02d", v % 100));
     }
 }

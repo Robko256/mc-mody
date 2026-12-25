@@ -9,6 +9,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
@@ -30,11 +31,18 @@ public final class BuildingContent {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RealmsEconomy.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RealmsEconomy.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, RealmsEconomy.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RealmsEconomy.MODID);
     private static final DeferredRegister.Entities ENTITIES = DeferredRegister.createEntities(RealmsEconomy.MODID);
 
     public static final DeferredBlock<PinLockBlock> PIN_LOCK = BLOCKS.registerBlock("pin_lock", PinLockBlock::new,
             p -> p.mapColor(MapColor.METAL).strength(3F, 1200F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK));
     public static final DeferredItem<BlockItem> PIN_LOCK_ITEM = ITEMS.registerSimpleBlockItem(PIN_LOCK);
+
+    /** Trezorové dvere 3 × 3 (docs/economy/54). */
+    public static final DeferredBlock<VaultDoorBlock> VAULT_DOOR = BLOCKS.registerBlock("vault_door", VaultDoorBlock::new,
+            p -> p.mapColor(MapColor.METAL).strength(8F, 1200F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK).noOcclusion().pushReaction(PushReaction.BLOCK));
+    public static final DeferredItem<BlockItem> VAULT_DOOR_ITEM = ITEMS.registerSimpleBlockItem(VAULT_DOOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultEntity>> VAULT_BE = BLOCK_ENTITIES.register("vault_door", () -> new BlockEntityType<>(VaultEntity::new, java.util.Set.of(VAULT_DOOR.get())));
 
     public static final DeferredHolder<MenuType<?>, MenuType<PinMenu>> PIN_MENU = MENUS.register("pin", () -> new MenuType<>((id, inv) -> new PinMenu(id), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<StorageMenu>> STORAGE_MENU = MENUS.register("storage", () -> new MenuType<>(StorageMenu::new, FeatureFlags.VANILLA_SET));
@@ -53,6 +61,7 @@ public final class BuildingContent {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         MENUS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ENTITIES.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             e.put(VISITOR.get(), Villager.createAttributes().build());
