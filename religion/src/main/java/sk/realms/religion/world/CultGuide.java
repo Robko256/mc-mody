@@ -1,0 +1,32 @@
+package sk.realms.religion.world;
+
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.server.level.ServerPlayer;
+import sk.realms.economy.guide.Guide;
+import sk.realms.economy.world.HubService;
+import sk.realms.religion.core.Cult;
+import sk.realms.religion.menu.CultMenu;
+
+/** Kapitola sprievodcu a položka hlavného menu; vidí ich len zakladateľ Elity. */
+public final class CultGuide {
+    private CultGuide() {
+    }
+
+    private static Predicate<ServerPlayer> mine(Predicate<Cult> test) { return p -> CultService.god(p) && test.test(CultService.cult(p.level().getServer())); }
+
+    public static void register() {
+        String guide = "realms_religion.guide", hub = "realms_religion.hub";
+        Guide.add(new Guide.Chapter(guide, List.of(
+                Guide.step("pope", mine(c -> c.level > 0)).opens(CultMenu::open),
+                Guide.step("crypt", mine(c -> c.site != null && c.site.built > 0)).opens(CultMenu::open),
+                Guide.step("subject", mine(c -> !c.subjects.isEmpty() || c.taken > 0)).opens(CultMenu::open),
+                Guide.step("claim", mine(c -> c.taken > 0)).opens(CultMenu::open),
+                Guide.step("level", mine(c -> c.level > 1)).opens(CultMenu::open),
+                Guide.tip("rite"),
+                Guide.tip("money"))).after(CultService::god));
+        Guide.secret(guide);
+        HubService.secret(hub);
+        HubService.add(new HubService.Entry(hub, CultService::god, CultMenu::open));
+    }
+}

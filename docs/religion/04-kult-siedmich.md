@@ -1,6 +1,6 @@
 # Religion: Kult Siedmich (25. 12. 2026)
 
-Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto dokumentu. V kóde nič nie je. Obrázkový koncept: https://claude.ai/artifact/TS5hRP4Hcq6Mjk93Gx2fRG
+Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto dokumentu. V hre je 1. časť, pozri `05-kult-v-hre.md`. Obrázkový koncept: https://claude.ai/artifact/TS5hRP4Hcq6Mjk93Gx2fRG
 
 ## 1. Rozhodnutia zakladateľa (25. 12. 2026, 02:13)
 - Elita má **kult**. Vieru musí vedieť ovládať hlavne Elita: členovia sú bohmi a so svetom sa hrajú.
