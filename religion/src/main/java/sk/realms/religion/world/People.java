@@ -1,0 +1,85 @@
+package sk.realms.religion.world;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import sk.realms.economy.mind.Emotion;
+import sk.realms.economy.mind.Folk;
+import sk.realms.economy.mind.Mind;
+import sk.realms.economy.mind.Minds;
+import sk.realms.economy.mind.Trait;
+import sk.realms.religion.core.Cult;
+
+/** Koho pápež nájde medzi skutočnými ľuďmi sveta. Poradie je vždy dané ich povahou a zážitkami, nikdy náhodou. */
+public final class People {
+    /** Emócie, na ktorých sa dá stavať, a povaha, z ktorej vyrastú, keď človeka nič nezlomilo. */
+    private static final Emotion[] BROKEN = {Emotion.REVENGE, Emotion.ANGER, Emotion.INJUSTICE, Emotion.ENVY, Emotion.FRUSTRATION, Emotion.SADNESS, Emotion.FEAR};
+    /** Slabšia emócia ako toto ešte nie je dôvod; hľadá sa v povahe. */
+    private static final int REAL = 25;
+    /** Čitatelia posledného EliNews písaného pocitom; po reštarte pápež hľadá bez nich. */
+    private static final Set<UUID> READERS = new HashSet<>();
+
+    /** Človek a emócia, na ktorej sa dá pripraviť. {@code cause} = kľúč spomienky, prázdne = taká je jeho povaha. */
+    public record Pick(Folk.Person person, Emotion emotion, int level, String cause, String who, int stubborn, boolean reader) {
+    }
+
+    private People() {
+    }
+
+    static void readers(List<UUID> ids) {
+        READERS.clear();
+        READERS.addAll(ids);
+    }
+
+    static void reset() { READERS.clear(); }
+
+    public static boolean magnate(Folk.Person p) { return p.roles().stream().anyMatch(r -> r.key().contains("role.magnate")); }
+
+    /** Dospelí, ktorých nikto neovláda a kult ich ešte nemá. */
+    private static List<Folk.Person> free(MinecraftServer server, Cult c) {
+        return Folk.all(server).values().stream().filter(p -> p.adult() && !c.has(p.id().toString()) && Minds.of(server, p.id()).grip == null).toList();
+    }
+
+    /** Najbystrejší kandidáti na pápeža. */
+    public static List<Folk.Person> popes(MinecraftServer server, Cult c, int n) {
+        return free(server, c).stream().filter(p -> !magnate(p)).sorted(Comparator.comparingInt((Folk.Person p) -> -Minds.of(server, p.id()).trait(p.id(), Trait.WIT)).thenComparing(Folk.Person::id)).limit(n).toList();
+    }
+
+    public static Pick pick(MinecraftServer server, Folk.Person p) {
+        long day = Minds.day(server);
+        Mind m = Minds.of(server, p.id());
+        Mind.Feeling best = null;
+        for (Mind.Feeling f : m.felt(day)) if (List.of(BROKEN).contains(f.emotion) && (best == null || f.at(day) > best.at(day))) best = f;
+        int stubborn = m.trait(p.id(), Trait.STUBBORN);
+        boolean reader = READERS.contains(p.id());
+        if (best != null && best.at(day) >= REAL) return new Pick(p, best.emotion, (int) Math.round(best.at(day)), best.cause, best.who, stubborn, reader);
+        int temper = m.trait(p.id(), Trait.TEMPER), hard = 100 - m.trait(p.id(), Trait.KINDNESS), high = m.trait(p.id(), Trait.AMBITION);
+        Emotion e = temper >= hard && temper >= high ? Emotion.ANGER : hard >= high ? Emotion.REVENGE : Emotion.ENVY;
+        return new Pick(p, e, Math.max(temper, Math.max(hard, high)) / 2, "", "", stubborn, reader);
+    }
+
+    /** Koho by pápež pripravoval: najsilnejšia emócia prvá, čitatelia EliNews majú náskok. */
+    public static List<Pick> subjects(MinecraftServer server, Cult c, int n) {
+        long day = Minds.day(server);
+        List<Pick> out = new ArrayList<>();
+        for (Folk.Person p : free(server, c)) if (c.rested(p.id().toString(), day)) out.add(pick(server, p));
+        out.sort(Comparator.comparingInt((Pick p) -> -p.level - (p.reader ? 15 : 0) - (p.cause.isEmpty() ? 0 : 20)).thenComparing(p -> p.person.id()));
+        return out.size() > n ? List.copyOf(out.subList(0, n)) : out;
+    }
+
+    /** Nový člen: ten, koho svet najviac sklamal, okrem boháčov. */
+    static Folk.@org.jspecify.annotations.Nullable Person recruit(MinecraftServer server, Cult c) {
+        for (Pick p : subjects(server, c, 40)) if (!magnate(p.person)) return p.person;
+        return null;
+    }
+
+    /** Na koho sa oplatí mieriť príkazom: najvplyvnejší prví. */
+    public static List<Folk.Person> targets(MinecraftServer server, Cult c, int n) {
+        return Folk.all(server).values().stream().filter(p -> p.adult() && !c.has(p.id().toString()))
+                .sorted(Comparator.comparingInt((Folk.Person p) -> -p.standing()).thenComparing(Folk.Person::id)).limit(n).toList();
+    }
+}

@@ -6,6 +6,13 @@
 - **Neoverené**: hranie rukou, dvaja skutoční hráči v Astráli, dom v členitom teréne, Mac.
 - **Ďalší krok**: pripomienky zakladateľa, potom ultrakuma a Esencia; domy ostatných členov až na jeho pokyn.
 
+## 2026-12-25 – Religion: Kult Siedmich, 1. časť (kult zakladateľa)
+- **Stav**: nový mod `realms_religion`. Výber pápeža, krypta v dvoch úrovniach, ľudia, dotácie, príkazy, príprava ľudí, obrad, prienik s EliNews, okno a sprievodca. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty `cult_found/crypt/subject/money/orders/secret`, snímky `tools/review/capture.sh religion sk_sk`.
+- **Predpoklady**: všetky čísla sú návrh; kult má zatiaľ len zakladateľ.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, krypta v kopcoch.
+- **Ďalší krok**: kulty ostatných členov a vyššie úrovne podľa zadania.
+
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
 - **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
