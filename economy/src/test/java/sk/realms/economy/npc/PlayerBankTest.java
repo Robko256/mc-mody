@@ -219,7 +219,10 @@ class PlayerBankTest {
     @Test
     void productsAreClampedAndTemplatesDiffer() {
         BankProducts p = BankProducts.DEFAULTS.with(1, 99_999);
-        assertEquals(BankProducts.MAX_RATE_BPS, p.savingsRateBps());
+        assertEquals(BankProducts.HARD_BPS, p.savingsRateBps());
+        // Hráč smie dať aj úrok nad bežnú hranicu (docs/economy/51); obrazovka varuje.
+        assertEquals(2_500, BankProducts.DEFAULTS.with(4, 2_500).loanRateBps());
+        assertTrue(2_500 > BankProducts.usual(4));
         assertEquals(1, BankProducts.DEFAULTS.with(5, 0).loanTermWeeks());
         assertTrue(BankProducts.Template.PREMIUM.products().savingsMin() > BankProducts.Template.CHEAP.products().savingsMin());
         assertEquals(BankProducts.DEFAULTS, BankProducts.fromList(BankProducts.DEFAULTS.toList()));

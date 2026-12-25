@@ -38,7 +38,8 @@ public class LenderScreen extends CapitalScreen {
     @Override
     protected void widgets(int tab, View v) {
         if (tab == TAB_ASKS) {
-            choices(LX0, 199, List.of("10 %", "20 %", "30 %"), v.rateBps / 1_000 - 1, i -> send(CapitalRequest.RATE, "", LenderBook.RATES[i], 0, 0));
+            choicesOwn(LX0, 199, List.of("10 %", "20 %", "30 %"), v.rateBps % 1_000 == 0 ? v.rateBps / 1_000 - 1 : -1, i -> send(CapitalRequest.RATE, "", LenderBook.RATES[i], 0, 0),
+                    bps -> send(CapitalRequest.RATE, "", (int) Math.min(bps, LenderBook.RATE_HARD), 0, 0));
             Person p = at(v.people, person);
             if (p == null) return;
             main = primary(PW, tr("lend", money(p.amount())), () -> send(CapitalRequest.LEND, "", 0, 0, p.id()));

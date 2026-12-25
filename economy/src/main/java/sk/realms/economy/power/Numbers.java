@@ -38,7 +38,8 @@ public final class Numbers {
     public record Num(String id, String key, String subject, Unit unit, long value, long min, long max, String topic) {
     }
 
-    private static final long MONEY = 100_000_000L;
+    /** Technické stropy pečate: peniaze, ceny a sadzby. Pečať nemá „rozumné“ hranice (docs/economy/51), len ochranu pred pretečením. */
+    private static final long MONEY = 100_000_000_000L, PRICE = 1_000_000_000L, RATE = 100_000;
 
     public static List<Num> list(Finance.Ctx c, PowerState all, Category cat) {
         List<Num> out = new ArrayList<>();
@@ -47,21 +48,21 @@ public final class Numbers {
             case MARKET -> {
                 for (MarketGood g : c.marketRules().goods()) {
                     String w = Words.item(g.id());
-                    out.add(num("price|" + g.id(), "price", w, Unit.EURO, market.mid(g.id(), c.marketRules()) / 100, 1, 100_000, "goods"));
-                    out.add(num("stock|" + g.id(), "stock", w, Unit.PIECES, market.stockOf(g.id()), 0, 1_000_000, "goods"));
-                    out.add(num("demand|" + g.id(), "demand", w, Unit.PERCENT, Math.round(all.seal.demand(g.id()) * 10_000), 0, 100_000, "goods"));
+                    out.add(num("price|" + g.id(), "price", w, Unit.EURO, market.mid(g.id(), c.marketRules()) / 100, 1, PRICE, "goods"));
+                    out.add(num("stock|" + g.id(), "stock", w, Unit.PIECES, market.stockOf(g.id()), 0, PRICE, "goods"));
+                    out.add(num("demand|" + g.id(), "demand", w, Unit.PERCENT, Math.round(all.seal.demand(g.id()) * 10_000), 0, 10_000_000, "goods"));
                 }
-                out.add(num("fee|", "fee", "", Unit.PERCENT, c.marketRules().feeBps(), 0, 5_000, "city"));
+                out.add(num("fee|", "fee", "", Unit.PERCENT, c.marketRules().feeBps(), 0, RATE, "city"));
             }
             case BANKS -> {
-                out.add(num("cbrate|", "cbrate", "", Unit.PERCENT, c.economy().centralBank().baseRateBps(), 0, 5_000, "city"));
+                out.add(num("cbrate|", "cbrate", "", Unit.PERCENT, c.economy().centralBank().baseRateBps(), 0, RATE, "city"));
                 List<NpcBank> banks = new ArrayList<>(c.npc().banks());
                 banks.sort(java.util.Comparator.comparing((NpcBank b) -> !b.isPlayer()));
                 for (NpcBank b : banks) {
                     if (!b.active()) continue;
                     String w = Words.bank(b);
                     out.add(num("trust|" + b.id(), "trust", w, Unit.PERCENT, b.reputation() * 100L, 0, 10_000, "bank"));
-                    if (!b.isPlayer()) out.add(num("deposit|" + b.id(), "deposit", w, Unit.PERCENT, b.depositRateBps(), 0, 5_000, "bank"));
+                    if (!b.isPlayer()) out.add(num("deposit|" + b.id(), "deposit", w, Unit.PERCENT, b.depositRateBps(), 0, RATE, "bank"));
                     out.add(num("reserves|" + b.id(), "reserves", w, Unit.EURO, c.ledger().balance(b.accountId()), 0, MONEY, "bank"));
                 }
             }
@@ -80,45 +81,49 @@ public final class Numbers {
                 for (NpcFirm f : c.npc().activeFirms()) {
                     String w = Words.firm(f);
                     out.add(num("cash|" + f.id(), "cash", w, Unit.EURO, c.ledger().balance(f.accountId()), 0, MONEY, "firm"));
-                    out.add(num("workers|" + f.id(), "workers", w, Unit.PEOPLE, f.workers(), 1, 200, "firm"));
-                    out.add(num("firmprice|" + f.id(), "firmprice", w, Unit.EURO, Math.max(1, f.priceCenti() / 100), 1, 100_000, "firm"));
+                    out.add(num("workers|" + f.id(), "workers", w, Unit.PEOPLE, f.workers(), 1, 100_000, "firm"));
+                    out.add(num("firmprice|" + f.id(), "firmprice", w, Unit.EURO, Math.max(1, f.priceCenti() / 100), 1, PRICE, "firm"));
                 }
             }
             case EXCHANGE -> {
-                for (Listing l : c.invest().listings.values()) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, 100_000, "share"));
+                for (Listing l : c.invest().listings.values()) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, PRICE, "share"));
                 // Fondy: hodnota podielu a vstupný poplatok; najprv fondy hráčov, potom mestské.
                 List<sk.realms.economy.invest.Fund> funds = new ArrayList<>(c.invest().funds.values());
                 funds.sort(java.util.Comparator.comparing((sk.realms.economy.invest.Fund f) -> f.companyId.isEmpty()));
                 for (sk.realms.economy.invest.Fund f : funds) {
                     String w = f.companyId.isEmpty() ? Words.key("fund.city." + f.type.key())
                             : Words.text(c.companies().company(f.companyId).map(Company::name).orElse("?") + " " + (f.type.ordinal() + 1));
-                    out.add(num("fundnav|" + f.id, "fundnav", w, Unit.EURO, Math.max(1, Math.round(f.nav / 10_000.0)), 1, 100_000, "share"));
-                    out.add(num("fundentry|" + f.id, "fundentry", w, Unit.PERCENT, f.entryBps, 0, 1_000, "share"));
-                    out.add(num("fundmanage|" + f.id, "fundmanage", w, Unit.PERCENT, f.manageBps, 0, 1_000, "share"));
+                    out.add(num("fundnav|" + f.id, "fundnav", w, Unit.EURO, Math.max(1, Math.round(f.nav / 10_000.0)), 1, PRICE, "share"));
+                    out.add(num("fundentry|" + f.id, "fundentry", w, Unit.PERCENT, f.entryBps, 0, 10_000, "share"));
+                    out.add(num("fundmanage|" + f.id, "fundmanage", w, Unit.PERCENT, f.manageBps, 0, 10_000, "share"));
                 }
                 var r = c.investCtx().rules();
-                out.add(num("xfee|", "xfee", "", Unit.EURO, r.listingFee(), 0, 1_000_000, "city"));
+                out.add(num("xfee|", "xfee", "", Unit.EURO, r.listingFee(), 0, PRICE, "city"));
                 out.add(num("xevent|", "xevent", "", Unit.PERCENT, r.eventChanceBps(), 0, 10_000, "city"));
                 out.add(num("xcrisis|", "xcrisis", "", Unit.PERCENT, r.crisisChanceBps(), 0, 10_000, "city"));
             }
             case PEOPLE -> {
+                // Účty hráčov: najrýchlejšia cesta, ako dať niekomu peniaze.
+                for (sk.realms.economy.core.Account a : c.ledger().accounts()) {
+                    if (a.kind() == sk.realms.economy.core.AccountKind.PLAYER) out.add(num("purse|" + a.owner(), "purse", Words.text(a.name()), Unit.EURO, a.balance(), 0, MONEY, "people"));
+                }
                 for (HouseholdClass k : HouseholdClass.values()) {
                     String w = Words.key("npc.class." + k.key());
                     long sum = 0;
                     for (HouseholdGroup g : c.npc().groupsOf(k)) sum += Math.max(0, c.ledger().balance(g.accountId()));
                     out.add(num("money|" + k.name(), "money", w, Unit.EURO, sum, 0, MONEY, "people"));
                 }
-                out.add(num("basewage|", "basewage", "", Unit.EURO, c.npc().baseWageEuro(), 1, 100_000, "people"));
+                out.add(num("basewage|", "basewage", "", Unit.EURO, c.npc().baseWageEuro(), 1, PRICE, "people"));
                 out.add(num("school|", "school", "", Unit.PIECES, c.npc().school(), 0, 100, "people"));
                 out.add(num("university|", "university", "", Unit.PIECES, c.npc().university(), 0, 100, "people"));
                 out.add(num("invest|", "invest", "", Unit.PERCENT, c.investCtx().rules().npcInvestBps(), 0, 10_000, "people"));
             }
             case CITY -> {
                 out.add(num("treasury|", "treasury", "", Unit.EURO, c.ledger().balance(c.cityTreasury()), 0, MONEY, "city"));
-                out.add(num("registry|", "registry", "", Unit.EURO, Tuning.get("city.registry", c.companies().rules().registryFee()), 0, 1_000_000, "city"));
+                out.add(num("registry|", "registry", "", Unit.EURO, Tuning.get("city.registry", c.companies().rules().registryFee()), 0, PRICE, "city"));
                 if (all.capital() != null) {
                     for (InfraBook.Site x : all.capital().infra.sites) {
-                        if (x.project.city != null) out.add(num("traffic|" + x.project.name(), "traffic", x.project.word(), Unit.PIECES, Math.round(x.traffic), 0, 1_000, "city"));
+                        if (x.project.city != null) out.add(num("traffic|" + x.project.name(), "traffic", x.project.word(), Unit.PIECES, Math.round(x.traffic), 0, 1_000_000, "city"));
                     }
                 }
                 out.add(num("citypaper|", "citypaper", "", Unit.PERCENT, Math.round(all.press.city().trust * 10_000), 0, 10_000, "city"));
@@ -126,6 +131,26 @@ public final class Numbers {
         }
         return out;
     }
+
+    /** Čísla, ktoré patria hráčovi s pečaťou: jeho účet, jeho firmy, banka a fondy. Pečať ich ukazuje ako prvé. */
+    public static List<Num> mine(Finance.Ctx c, PowerState all, java.util.UUID player) {
+        String me = player.toString();
+        java.util.Set<String> firms = new java.util.HashSet<>();
+        for (Company co : c.companies().all()) if (co.active() && co.ownedBy(OwnerKind.PLAYER, me)) firms.add(co.id());
+        java.util.Set<String> funds = new java.util.HashSet<>();
+        for (sk.realms.economy.invest.Fund f : c.invest().funds.values()) if (firms.contains(f.companyId)) funds.add(f.id);
+        List<Num> out = new ArrayList<>();
+        for (Num n : list(c, all, Category.PEOPLE)) if (n.id().equals("purse|" + me)) out.add(n);
+        for (Num n : list(c, all, Category.FIRMS)) if (firms.contains(of(n))) out.add(n);
+        for (Num n : list(c, all, Category.BANKS)) {
+            NpcBank b = of(n).isEmpty() ? null : c.npc().bank(of(n));
+            if (b != null && b.isPlayer() && (me.equals(b.owner()) || firms.contains(b.owner()) || firms.contains(b.id()))) out.add(n);
+        }
+        for (Num n : list(c, all, Category.EXCHANGE)) if (firms.contains(of(n)) || funds.contains(of(n))) out.add(n);
+        return out;
+    }
+
+    private static String of(Num n) { return n.id().substring(n.id().indexOf('|') + 1); }
 
     private static Num num(String id, String key, String subject, Unit u, long value, long min, long max, String topic) {
         return new Num(id, "power.num." + key, subject, u, value, min, Math.max(max, value), topic);
@@ -137,7 +162,7 @@ public final class Numbers {
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
             case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis", "fundnav", "fundentry", "fundmanage" -> Category.EXCHANGE;
-            case "money", "basewage", "school", "university", "invest" -> Category.PEOPLE;
+            case "money", "basewage", "school", "university", "invest", "purse" -> Category.PEOPLE;
             default -> Category.CITY;
         };
     }
@@ -180,6 +205,7 @@ public final class Numbers {
             case "trust" -> c.npc().setReputation(c.npc().bank(of), (int) (v / 100));
             case "deposit" -> c.npc().setDepositRate(c.npc().bank(of), (int) v);
             case "reserves" -> money(c, c.npc().bank(of).accountId(), v);
+            case "purse" -> money(c, sk.realms.economy.core.Ledger.playerAccountId(java.util.UUID.fromString(of)), v);
             case "company" -> money(c, Company.accountId(of), v);
             case "name" -> all.shops().shops.get(of).name = v / 10_000.0;
             case "paper" -> all.press.paper(of).trust = v / 10_000.0;

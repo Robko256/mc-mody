@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Čísla bez stropu, vývoj trhu, ľudia REALMS a pečať (vetva `claude/project-thread-jyna91`)
+**Stav:** prvá časť prerábky, zlučuje sa po zelenom CI. Zápisy: [docs/economy/50](../economy/50-ludia-realms-a-pecat.md) (ľudia, pečať, prevzaté z vetvy `wgexvm`) a [docs/economy/51](../economy/51-cisla-bez-stropu-a-vyvoj-trhu.md).
+**Zmeny:** úroky, poplatky a ceny bez „rozumných“ stropov s varovaním, strana Trh v hlavnom menu, pečať (Moje, hľadanie, tlačidlá s %), spoločný človek REALMS v Economy (postavy, doplnky), ľudia namiesto dedinčanov v budovách Economy.
+**Testy:** JUnit, GameTesty Economy 71/71, Civilization 187/187, Governance 92/92; snímky `zapisnik`, `pbank`, `m4`.
+**Neoverené:** ručné hranie, vlastné % v nebankovke, fonde a trhovisku na obrázku (len kompilácia a testy servera), Mac.
+**Ďalší krok:** stavby osady (hĺbka, detaily), výraznejšie siluety ľudí, vojaci, zoznam slabých modelov podľa `realms-vizualny-styl`, nový ZIP.
 ## 2026-12-25 – Spoločný človek (myseľ NPC) pre Elitu
 - **Stav**: obyvatelia osád, mešťania, magnáti a politici sú jeden druh človeka so stálym ID, povahou, emóciami, pamäťou a vzťahmi (`sk.realms.economy.mind`). Emócie menia spokojnosť, výkon, hlasovanie a vzťahy magnátov. Karta človeka s rozhovorom, krok v sprievodcovi. Rozhranie pre Elitu: vnútenie a potlačenie emócií, ponuka moci s odpoveďou, puto, úprava pamäti, hľadanie na diaľku. Zápis `docs/economy/50`.
 - **Testy**: GameTesty Economy a Governance 97 spolu (`mind_*`, `gov_people`), Civilization 193 aj s nimi (`civ_mind`), JUnit `MindTest`; plný JUnit v CI. Snímky `REVIEW_SCENE=clovek`.

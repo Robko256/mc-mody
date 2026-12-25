@@ -34,7 +34,7 @@ import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Drink;
 import sk.realms.civilization.core.House;
 import sk.realms.civilization.core.Job;
-import sk.realms.civilization.core.Look;
+import sk.realms.economy.people.Look;
 import sk.realms.civilization.core.Names;
 import sk.realms.civilization.core.Purses;
 import sk.realms.civilization.core.Role;

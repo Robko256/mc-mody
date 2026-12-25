@@ -16,7 +16,7 @@ import sk.realms.economy.net.CapitalSnapshot.View;
 /** Spoločné okno troch veľkých fondov: založenie fondu a záložka Investori. Kto fond nespravuje, vidí len to, čo potrebuje investor. */
 public abstract class FundScreen extends CapitalScreen {
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
-    private int manage = 1, perf = 1;
+    private int manage = FundBook.MANAGE[1], perf = FundBook.PERF[1];
     private boolean again;
 
     protected FundScreen(CapitalMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
@@ -54,9 +54,9 @@ public abstract class FundScreen extends CapitalScreen {
     protected void widgets(int tab, View v) {
         if (opening(v)) {
             if (!v.mine) return;
-            choices(LX0, 65, List.of("1 %", "2 %", "3 %"), manage, i -> pick(() -> manage = i));
-            choices(LX0, 105, List.of("10 %", "20 %", "30 %"), perf, i -> pick(() -> perf = i));
-            main = primary(PW, cap("fund.open"), () -> send(CapitalRequest.OPEN, "", FundBook.MANAGE[manage], FundBook.PERF[perf], 0));
+            choicesOwn(LX0, 65, List.of("1 %", "2 %", "3 %"), manage % 100 == 0 ? manage / 100 - 1 : -1, i -> pick(() -> manage = FundBook.MANAGE[i]), v2 -> pick(() -> manage = (int) Math.min(v2, FundBook.FEE_HARD)));
+            choicesOwn(LX0, 105, List.of("10 %", "20 %", "30 %"), perf % 1_000 == 0 ? perf / 1_000 - 1 : -1, i -> pick(() -> perf = FundBook.PERF[i]), v2 -> pick(() -> perf = (int) Math.min(v2, FundBook.FEE_HARD)));
+            main = primary(PW, cap("fund.open", percent(manage), percent(perf)), () -> send(CapitalRequest.OPEN, "", manage, perf, 0));
             return;
         }
         if (tab != investors(v)) {
