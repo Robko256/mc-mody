@@ -87,6 +87,7 @@ public final class EliteClient {
             while (KEY_CHANGE.consumeClick()) if (Minecraft.getInstance().screen == null) ClientPacketDistributor.sendToServer(EliteNetwork.Request.of(-1, EliteNetwork.Action.CHANGE, 0));
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> Looks.clear());
+        sk.realms.elite.necro.client.NecroClient.init(modBus);
         sk.realms.elite.client.review.ReviewCapture.initIfEnabled();
     }
 }

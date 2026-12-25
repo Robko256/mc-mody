@@ -38,3 +38,7 @@ Prízrak ovláda vonkajšie zmyslové prejavy a sociálne rozpoznávanie identit
 
 ## Technika/bezpečnosť
 Bez LLM, bez neobmedzeného počtu hologramov, per-entity AI alebo per-player prepisovania blokov. Limitované iluzórne efekty a dočasné projekcie, cielené sieťové pakety, culling, krátke TTL, obmedzené lokálne AI decoy dotazy a agregované NPC hodnotenie. Bez permanentných chunk ticketov. Maskovanie identity nesmie meniť UUID, práva, účtovníctvo, inventár, autentifikáciu, trvalé audit logy ani počet hlasujúcich. Otestovať save/reload, odpojenie, respawn, ukončenie efektu a zobrazenie reálneho sveta pre každého. Presný rozpočet, dosah, protiopatrenia a detail identity v SMP ešte doladiť pred implementáciou. Výkon preukázať meraním.
+
+## Schválený obrázkový koncept (25. 12. 2026, 03:16)
+Zakladateľ: „dimenzionista je schvalený. Aj prízrak“. Koncept: https://claude.ai/artifact/TvtASVMgFu9J3Cor3WpkEs. Prázdna kapucňa s bielou maskou, dymový plášť, krúžiace masky; čierna, dym a striebro bez vlastnej farby. Palác masiek ako divadlo s obrou maskou. Zdroj `art/elite/koncepty/fig.js`, funkcia `fantom`.
+Schválené sú podoba, schopnosti a sídlo na obrázkoch. Čísla v tabuľkách (trvanie, čakanie, dosah) sú návrh, určí ich skúšanie v hre.

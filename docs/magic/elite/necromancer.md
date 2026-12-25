@@ -1,5 +1,5 @@
 # REALMS Magic – Elita: Nekromant (Boh smrti a duší)
-Dátum: 25. 12. 2026. Stav: koncepčný dizajn; nič z tohto záznamu sa neoznačuje za implementované.
+Dátum: 25. 12. 2026. Stav: obrázkový koncept schválený 25. 12. 2026 (02:37), programuje sa po častiach. Čo je v hre, píše [necromancer-1.md](necromancer-1.md).
 
 ## Rozhodnutia zakladateľa
 - Nekromant (Boh smrti a duší) má vlastné Podsvetie, kde môže zhromažďovať duše a nemŕtvych, a samostatnú rezidenciu v spoločnom Astrále Elity. Podsvetie nie je spoločný Astrál.
@@ -25,6 +25,18 @@ Nekromant nemusí vlastniť samostatný hospodársky sektor ani mať monopol. Je
 - **Bezpečnostné služby:** ochrana zvereného majetku a priestorov regulovanými nemŕtvymi strážcami, v súlade s oprávneniami a Governance. Žiadne neobmedzené permanentne načítané stráže.
 - **Vojenské služby:** zmluvný prenájom obmedzených skupín nemŕtvych jednotiek na obranu a vojenské zákazky. Rovnaké osobné, lokálne a celoserverové limity; prenájmom, zmenou vlastníka či rozdelením do firiem sa nesmú obchádzať kapacity Elity. Mimo aktívnej oblasti len povolená abstraktná evidencia, nie trvalý spawn/chunk loading.
 - Platby a vlastníctvo spravuje Economy, fyzické jednotky a ich schopnosti Magic, právne pravidlá a vojenské zmluvy Governance. Nezavádzať druhú ekonomiku ani neobmedzenú bezplatnú pracovnú silu. Nekromant neoživuje Civilization NPC. Presné komerčné ceny, zmluvné podmienky a integračné API doladiť pred implementáciou.
+
+## Schválený obrázkový koncept (25. 12. 2026)
+Koncept: https://claude.ai/artifact/4RjXJ24vgGXA8peQ9fixqy, obrázky `img/nekromant-*.jpg`. Zakladateľ: „Nekromant je veľmi krásny a super.“
+
+Dohodnuté:
+- Farba je na výber člena: karmínová alebo tyrkysová. Zelená sa neponúka.
+- Zajatie hráča najviac 10 minút a v cele je vždy čo robiť.
+- Nekromant nesmie pripomínať Esenciu zakladateľa: veľa vojakov bez mysle, nikdy nie mysliaci nemŕtvy.
+- Celý server má spoločný strop 60 bodov pre armády Elity, číslo potvrdí test. Osobne 24 bodov.
+- „Otázka mŕtvemu“ stojí na spoločnom človeku (`sk.realms.economy.mind`, docs/economy/50).
+- Poradie: 1. Kosa, duše a armáda; 2. Podsvetie so sochami; 3. rezidencia a väzenie; 4. hráči ako väzni.
+- Podniky sú jeho dominanta a cez ne sa členom stáva: [docs/elite/03-clenstvo.md](../../elite/03-clenstvo.md).
 
 ## Pred implementáciou
 Uzavrieť pravidlá kapacity a PvP zajatia, bezpečnostný model, perzistenciu a ochranu pred duplikovaním koristi/XP/výstroja; žiadne trvalé vynucovanie chunkov. Vizuálny návrh Kosy smrti schváliť v existujúcom review workflow. Detaily v sekcii Herný návrh sú pracovné návrhy, ak nie sú výslovne uvedené v rozhodnutiach zakladateľa.

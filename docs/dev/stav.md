@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Nekromant, 1. časť (Kosa, duše, armáda)
+- **Stav**: Kosa smrti (vlastný 3D model, 383 kvádrov, dve farby), duše po zabitých, klietka na tri vzácne duše, vojaci zo šiestich druhov nemŕtvych, koleso rozkazov, okno Nekromanta vo vzhľade krypty, sprievodca. Zápis `docs/magic/elite/necromancer-1.md`. Koncepty Dimenzionistu (2. verzia) a Prízraka zakladateľ schválil 25. 12. o 03:16.
+- **Testy**: JUnit `NecroTest`, GameTesty `necro_army/gear/fall/scythe/limit` (všetkých 109 v module prešlo), snímky `REVIEW_SCENE=nekromant tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov a PvP, výkon plnej armády na cieľovom stroji, Mac, sila Kosy v dlhšom boji.
+- **Ďalší krok**: prepojenie so skúšaním členov (`sk.realms.elite.trial`), potom Dimenzionista podľa `docs/magic/elite/dimensionist.md`; pre Nekromanta Podsvetie so sochami a členstvo cez podniky (`docs/elite/03-clenstvo.md`).
 ## 2026-12-25 – Zakladateľ Elity nanovo (postava, palica, hmyz, okno)
 - **Stav**: obe podoby a palica sú voxelové modely 3 až 4 kocky na bod (`tools/art/elite/vox`, vykresľuje `client/voxel`), 12 pôvodných druhov môr a motýľov (druh si pamätá hmyz aj palica), okno ako sieň siedmich: maľovaný rám, záložky s ikonami, portréty podôb, zbierka druhov, stôl siedmich. Titul „Boh emócií, premeny a stvorenia“. Zápis `docs/elite/02`, časť 9.
 - **Testy**: build a JUnit Economy, Governance, Elite; GameTesty 104; snímky `tools/review/capture.sh elite sk_sk` (38, bez chýb; jednotlivo `REVIEW_SCENE=hmyz|podoba|premena|okno`). Vzhľad postavy a palice zakladateľ schválil 25. 12. na renderoch.

@@ -112,7 +112,8 @@ public final class ReviewCapture {
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno; bez hodnoty všetko.
+            if (scene.equals("nekromant")) NecroScene.script(this);
+            // REVIEW_SCENE: nekromant (len on), hmyz, podoba (sieň s oboma podobami), premena, okno; bez hodnoty všetko.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -185,7 +186,7 @@ public final class ReviewCapture {
         command("time set 6000");
     }
 
-    private static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
+    static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
 
     /** Lúka s kvetmi a lampou; hmyz stojí na mieste, aby ostal v zábere. */
     private void insects() {
@@ -310,18 +311,18 @@ public final class ReviewCapture {
         waitTicks(5);
     }
 
-    private void look(Vec3 eye, Vec3 at) {
+    void look(Vec3 eye, Vec3 at) {
         Vec3 v = at.subtract(eye);
         command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
     }
 
-    private static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
+    static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
 
     private interface Step {
         boolean run(Minecraft mc);
     }
 
-    private void until(String name, Predicate<Minecraft> condition) {
+    void until(String name, Predicate<Minecraft> condition) {
         steps.add(mc -> {
             if (condition.test(mc)) return true;
             if (stepTicks > TIMEOUT_TICKS) throw new IllegalStateException("Časový limit: " + name);
@@ -329,16 +330,16 @@ public final class ReviewCapture {
         });
     }
 
-    private void client(String name, Consumer<Minecraft> action) {
+    void client(String name, Consumer<Minecraft> action) {
         steps.add(mc -> {
             action.accept(mc);
             return true;
         });
     }
 
-    private void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
+    void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
 
-    private void server(Consumer<MinecraftServer> action) {
+    void server(Consumer<MinecraftServer> action) {
         client("server", mc -> {
             MinecraftServer server = mc.getSingleplayerServer();
             server.execute(() -> action.accept(server));
@@ -346,7 +347,7 @@ public final class ReviewCapture {
         waitTicks(2);
     }
 
-    private void command(String... commands) {
+    void command(String... commands) {
         server(server -> {
             for (String c : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), c);
         });
@@ -361,7 +362,7 @@ public final class ReviewCapture {
         });
     }
 
-    private void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
+    void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {
             String file = name.replace('/', '_') + ".png";
             JsonObject meta = new JsonObject();
