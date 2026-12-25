@@ -3,6 +3,8 @@ package sk.realms.religion.content;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +29,8 @@ public class Courier extends Entity {
     private static final int WAIT = 300, GIVE_UP = 400, LEAVE = 60;
     public @Nullable UUID god;
     public List<Component> letter = List.of();
+    /** Sedí na okne domu so znakom; list nenesie a nikam neletí. */
+    private static final EntityDataAccessor<Boolean> PERCHED = SynchedEntityData.defineId(Courier.class, EntityDataSerializers.BOOLEAN);
     private int arrived = -1, leaving = -1;
 
     public Courier(EntityType<?> type, Level level) {
@@ -34,6 +38,10 @@ public class Courier extends Entity {
         noPhysics = true;
         setNoGravity(true);
     }
+
+    public boolean perched() { return entityData.get(PERCHED); }
+
+    public void perch() { entityData.set(PERCHED, true); }
 
     public boolean delivered() { return arrived >= 0; }
 
@@ -46,7 +54,7 @@ public class Courier extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel level)) return;
+        if (!(level() instanceof ServerLevel level) || perched()) return;
         ServerPlayer p = god != null && level.getPlayerByUUID(god) instanceof ServerPlayer sp ? sp : null;
         if (p == null || leaving >= 0 && tickCount - leaving > LEAVE) {
             discard();
@@ -77,11 +85,11 @@ public class Courier extends Entity {
         return InteractionResult.SUCCESS;
     }
 
-    @Override public boolean isPickable() { return true; }
+    @Override public boolean isPickable() { return !perched(); }
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(PERCHED, false); }
     @Override protected void readAdditionalSaveData(ValueInput in) { }
     @Override protected void addAdditionalSaveData(ValueOutput out) { }
 }

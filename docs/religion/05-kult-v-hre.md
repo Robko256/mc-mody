@@ -1,4 +1,4 @@
-# Kult Siedmich v hre, 1. a 2. časť (25. 12. 2026)
+# Kult Siedmich v hre, 1. až 3. časť (25. 12. 2026)
 
 Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Economy a Elite). Koncept a rozhodnutia zakladateľa: `04-kult-siedmich.md`.
 
@@ -31,6 +31,24 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - **Stena vyvolených** pri vchode do siene: sviečka vo farbe emócie a meno, horí 28 dní, najviac šesť, najnovšie ostávajú. Výklad slova „dočasne“: zhasína sviečka, nie celá stena.
 - Staršej krypte sa trón a stena doplnia samy (`CryptPlan.VERSION`), na bloky hráča s obsahom sa nesiahne.
 
+## 3. časť: jednohubky a 3. úroveň (čísla a podrobnosti sú návrh Claude)
+- **Zbierka, spoveď, mora na okne vyhliadnutého a úkryt:** štyri drobnosti schválené 09:06. V úkryte sa krypta pred cudzím hráčom vyprázdni.
+- **3. úroveň, Sieť:** stojí vyššiu zo súm 20 000 € a 8 % majetku a treba na ňu troch vzatých ľudí. Kult má najviac 20 ľudí, štyri miesta v celách a dar 2 000 €.
+- **Biskup** vznikne z najdlhšie slúžiaceho kňaza. Tretí príkaz naraz platí, až keď má v meste sídlo.
+- **Krycí obchod so sviečkami** postaví Pečať osadená aspoň 40 blokov od krypty. Vpredu je predavač a tovar, vzadu za závesom pracovňa biskupa. Pred cudzím hráčom biskup zmizne.
+- **Archív tajomstiev** je nová sála krypty a záložka okna. Vypátraný človek v ňom ostane (najviac 48) a ďalší príkaz naňho trvá polovicu času. Každé tri tajomstvá rozsvietia jednu skriňu z deviatich.
+
+## 4. časť: kardinál a arcikardinál (čísla a podrobnosti sú návrh Claude)
+- **4. úroveň, Ruka:** stojí vyššiu zo súm 60 000 € a 12 % majetku a treba na ňu šiestich vzatých ľudí. Kult má najviac 24 ľudí, päť pripravovaných, štyri príkazy naraz a dar 4 000 €.
+- **Kardinál** povýši z biskupa a má v krypte kabinet so štyrmi znakmi. Drží jednu moc, zmení ju najviac raz za 7 dní (klik na znak alebo okno Ľudia):
+  - Peniaze: týždenný dar aj zbierka o polovicu väčšie.
+  - Politika: príkazy na ľudí s vplyvom aspoň 50 % trvajú polovicu.
+  - Zákon: kult bez daru začne tíchnuť o 14 dní neskôr.
+  - Noviny: EliNews pomáhajú príprave dvojnásobne.
+- **5. úroveň, Tieň:** stojí vyššiu zo súm 150 000 € a 16 % majetku a treba na ňu desiatich vzatých ľudí. Kult má najviac 28 ľudí, šesť pripravovaných, päť príkazov naraz a dar 8 000 €.
+- **Arcikardinál** povýši z kardinála a sedí v sieni zasadnutí za kabinetom. Každý príkaz okrem Vypátrať zasiahne aj najviac 12 ľudí, ktorí s cieľom žijú alebo pracujú; členov Elity a kultu vynechá.
+- Uvoľnené miesto obsadí vždy najdlhšie slúžiaci z nižšej hodnosti. Koncept má sedem úrovní, v hre je päť; posledné dve (`04`) čakajú na ostatných bohov.
+
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.
 - Čitatelia, na ktorých číslo zapôsobilo (`EliteApi.addPrinted`), sú medzi návrhmi na prípravu prví.
@@ -41,13 +59,13 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `crypt/CryptPlan` stavba ako zoznam blokov, `crypt/Crypt` stavba po ôsmich blokoch za tik.
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
 - Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
-- `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených. Zvuky: `tools/art/religion/sounds.py`.
+- `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených a svetlo archívu; `crypt/ShopPlan`, `crypt/Shop` a `world/ShopLife` krycí obchod. Zvuky: `tools/art/religion/sounds.py`.
 - Snímky: `tools/review/capture.sh religion sk_sk`. Testy: `:religion:test`, `:religion:runGameTestServer`.
 
 ## Čo chýba
 - Kulty ostatných šiestich bohov (podoby sú schválené alebo navrhnuté v `04`).
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
-- Vyššie úrovne: biskup, kardinál, arcikardinál.
+- 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.
 - Katolícka a grécka viera v jednoduchej podobe.
 - Neoverené: ako znejú zvuky (kontrolované len spektrogramom), hranie rukou, viac hráčov, Mac, krypta v kopcoch a pri vode.

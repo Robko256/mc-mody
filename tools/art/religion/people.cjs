@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 const out = process.argv[2] || 'out', three = process.env.THREE_DIR || '/tmp/rel';
 // Meno v hre, funkcia konceptu, kociek na bod modelu hráča. Vlastnosti v ruke patria ruke.
-const PEOPLE = { pope: ['kr1', 3], priest: ['kc2', 3], fanatic: ['zfan', 2.5], believer: ['vk1', 2.5] };
+const PEOPLE = { pope: ['kr1', 3], archcardinal: ['cpap', 3], cardinal: ['kb1', 3], bishop: ['zbis', 3], priest: ['kc2', 3], fanatic: ['zfan', 2.5], believer: ['vk1', 2.5] };
 let html = fs.readFileSync(path.join(__dirname, '../../../art/religion/koncept/postavy.html'), 'utf8');
 const put = (a, b) => { if (html.split(a).length != 2) throw new Error('koncept sa zmenil: ' + a); html = html.replace(a, b); };
 put('function arm(g,s,', "function arm(g,s,...a){const n=g.children.length;arm0(g,s,...a);for(let i=n;i<g.children.length;i++)g.children[i].userData.b=s<0?'arm_r':'arm_l'}function arm0(g,s,");
@@ -56,7 +56,7 @@ srv.listen(0, async () => {
     const neck = 24 * size, parts = {}, part = k => parts[k] ??= new G();
     for (const [x, y, z, bone, c, o, mx, my] of cells) {
       let k = bone;
-      if (k == 'body') { if (n == 'priest' && mx > 9 || n == 'pope' && mx > 12.5 && my < 60) k = 'arm_l'; else if (n == 'fanatic' && my > 24 && mx > 9.5) k = 'arm_l'; }
+      if (k == 'body') { if (n == 'bishop' && mx > 9.5) k = 'arm_l'; else if (n == 'bishop' && mx < -6) k = 'arm_r'; else if (n == 'archcardinal' && mx < -10.5) k = 'arm_r'; else if (n == 'archcardinal' && mx > 10.5 || n == 'priest' && mx > 9 || n == 'pope' && mx > 12.5 && my < 60) k = 'arm_l'; else if (n == 'fanatic' && my > 24 && mx > 9.5) k = 'arm_l'; }
       part(k).set(x, y, z, '#' + c, o);
     }
     for (const g of Object.values(parts)) fill(g);

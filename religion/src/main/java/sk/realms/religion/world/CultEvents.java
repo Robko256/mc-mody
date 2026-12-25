@@ -11,6 +11,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import sk.realms.economy.mind.MindEvent;
 import sk.realms.elite.api.EliteApi;
 import sk.realms.religion.crypt.Crypt;
+import sk.realms.religion.crypt.Shop;
 import sk.realms.religion.menu.CultMenu;
 
 /** Udalosti sveta pre kult, príkaz {@code /kult} (len zakladateľ) a prepojenie s novinami EliNews. */
@@ -22,15 +23,20 @@ public final class CultEvents {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ServerTickEvent.Post.class, e -> {
             Crypt.tick(e.getServer());
+            Shop.tick(e.getServer());
             CryptLife.walk(e.getServer());
             if (e.getServer().getTickCount() % 20 != 0) return;
             CultService.daily(e.getServer());
             CryptLife.tick(e.getServer());
+            ShopLife.tick(e.getServer());
             DoorMarks.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             Crypt.reset();
             CryptLife.reset();
+            Shop.reset();
+            ShopLife.reset();
+            DoorMarks.reset();
             People.reset();
         });
         bus.addListener(MindEvent.class, e -> {

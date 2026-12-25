@@ -91,6 +91,7 @@ public final class CryptLife {
             return;
         }
         seconds++;
+        if (hidden(server, level, c, s)) return;
         ServerPlayer god = CultService.god(server);
         boolean here = god != null && god.level() == level && Crypt.inside(s, level, god.position()), throne = here && CultService.enthroned(god, s);
         if (here && !inside) enter(server, level, c, s, god);
@@ -98,9 +99,9 @@ public final class CryptLife {
         if (bow > 0) bow--;
         boolean kneel = throne || here && bow > 0;
         Set<String> now = new HashSet<>();
-        List<CryptPlan.Stand> places = Crypt.stands(s);
-        for (int i = 0; i < c.members.size() && i < places.size(); i++) {
-            Cult.Member m = c.members.get(i);
+        for (Cult.Member m : c.members) {
+            CryptPlan.Stand at = Crypt.stand(c, m);
+            if (at == null) continue;
             boolean pope = m.rank == Cult.Rank.POPE;
             // Koho pápež poslal von, ten v krypte nie je; pápež má telo až od svojho zrodu.
             if (m.silent || c.busy(m.id) || pope && !c.born) continue;
@@ -110,11 +111,11 @@ public final class CryptLife {
             if (b == null) continue;
             b.kneel(kneel);
             Vec3 face = !here ? null : pope || throne ? god.position() : null;
-            stand(b, s, pope && throne ? CryptPlan.aside() : places.get(i), face);
+            stand(b, s, pope && throne ? CryptPlan.aside() : at, face);
         }
         for (int i = 0; i < c.subjects.size(); i++) {
             Cult.Subject x = c.subjects.get(i);
-            VenueVisitor b = (VenueVisitor) body(level, "s" + x.id, () -> BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT));
+            VenueVisitor b = (VenueVisitor) body(BODIES, level, "s" + x.id, () -> BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT));
             if (b == null) continue;
             b.person = x.uuid();
             stand(b, s, CryptPlan.subject(s.built, i), null);
@@ -131,6 +132,41 @@ public final class CryptLife {
         voices(level, c, s);
         if (god != null && !WORDS.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(WORDS.poll());
         if (march.isEmpty() && level.isDarkOutside() && c.day - c.marched >= Cult.WEEK && c.day - c.rite >= Cult.WEEK) start(server, level, c, s);
+    }
+
+    /** Kým je v krypte cudzí bez boha, je tma a nikto v nej nie je. Boh sa dozvie, kto to bol. */
+    private static boolean hidden(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+        ServerPlayer god = CultService.god(server), stranger = null;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !Crypt.inside(s, level, p.position())) continue;
+            if (p == god) {
+                stranger = null;
+                break;
+            }
+            stranger = p;
+        }
+        if (stranger == null) {
+            Crypt.hide(server, false);
+            return false;
+        }
+        if (!c.dark) {
+            vanish(server, level, s);
+            String who = stranger.getGameProfile().name();
+            c.report(c.day, "stranger", who);
+            if (god != null) CultService.say(god, "report.stranger", who);
+        }
+        clear();
+        inside = false;
+        return true;
+    }
+
+    /** Sviečky zhasnú a ľudia sa rozplynú v dyme. */
+    public static void vanish(MinecraftServer server, ServerLevel level, Cult.Site s) {
+        Crypt.hide(server, true);
+        stop(server, s);
+        for (LivingEntity b : BODIES.values()) level.sendParticles(ParticleTypes.SMOKE, b.getX(), b.getY() + 1, b.getZ(), 25, .3, .6, .3, .01);
+        sound(level, s, .5, 24, CultContent.WINGS.get(), 1, .8F);
+        clear();
     }
 
     /** Boh vošiel: pri prvom raze sa zrodí pápež, potom ho vždy osloví. */
@@ -186,16 +222,18 @@ public final class CryptLife {
         BODIES.clear();
     }
 
-    private static @Nullable Cultist cultist(ServerLevel level, Cult.Member m) {
-        Cultist b = (Cultist) body(level, "m" + m.id, () -> CultContent.CULTIST.get().create(level, EntitySpawnReason.EVENT));
+    private static @Nullable Cultist cultist(ServerLevel level, Cult.Member m) { return cultist(BODIES, level, "m", m); }
+
+    static @Nullable Cultist cultist(Map<String, LivingEntity> bodies, ServerLevel level, String key, Cult.Member m) {
+        Cultist b = (Cultist) body(bodies, level, key + m.id, () -> CultContent.CULTIST.get().create(level, EntitySpawnReason.EVENT));
         if (b == null) return null;
         b.person = m.uuid();
         b.role(m.rank.ordinal());
         return b;
     }
 
-    private static @Nullable LivingEntity body(ServerLevel level, String key, Supplier<? extends @Nullable Mob> make) {
-        LivingEntity old = BODIES.get(key);
+    static @Nullable LivingEntity body(Map<String, LivingEntity> bodies, ServerLevel level, String key, Supplier<? extends @Nullable Mob> make) {
+        LivingEntity old = bodies.get(key);
         if (old != null && !old.isRemoved() && old.level() == level) return old;
         Mob b = make.get();
         if (b == null) return null;
@@ -206,13 +244,13 @@ public final class CryptLife {
         b.setSilent(true);
         b.setInvulnerable(true);
         b.snapTo(0, 0, 0);
-        BODIES.put(key, b);
+        bodies.put(key, b);
         return b;
     }
 
     private static float toward(Vec3 from, Vec3 to) { return (float) Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z)); }
 
-    private static void stand(LivingEntity b, Cult.Site s, CryptPlan.Stand at, @Nullable Vec3 look) {
+    static void stand(LivingEntity b, Cult.Site s, CryptPlan.Stand at, @Nullable Vec3 look) {
         Vec3 p = Crypt.pos(s, at.x(), at.y(), at.z());
         float yaw = Crypt.yaw(s) + (at.look() > 0 ? 0 : at.look() < 0 ? 180 : at.x() < 0 ? -90 : 90);
         if (look != null && look.distanceToSqr(p) > 1) yaw = toward(p, look);
@@ -232,7 +270,7 @@ public final class CryptLife {
 
     /** Zvoláva sa zvonom pred chatrčou; ide každý, kto nemlčí a nie je na príkaze. */
     public static void start(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
-        march = c.members.stream().filter(m -> m.rank != Cult.Rank.POPE && !m.silent && !c.busy(m.id)).map(m -> m.id).toList();
+        march = c.members.stream().filter(m -> m.rank != Cult.Rank.POPE && !m.silent && !c.busy(m.id) && Crypt.stand(c, m) != null).map(m -> m.id).toList();
         if (march.isEmpty()) return;
         marched = 0;
         c.marched = c.day;
@@ -258,20 +296,19 @@ public final class CryptLife {
             return;
         }
         marched += PACE;
-        List<CryptPlan.Stand> places = Crypt.stands(s);
         boolean going = false;
         for (int i = 0; i < march.size(); i++) {
             Cult.Member m = c.member(march.get(i));
-            int at = m == null ? -1 : c.members.indexOf(m);
+            CryptPlan.Stand at = m == null ? null : Crypt.stand(c, m);
             double d = marched - i * GAP;
-            if (at < 0 || at >= places.size()) continue;
+            if (at == null) continue;
             if (d < 0) {
                 going = true;
                 continue;
             }
             Cultist b = cultist(level, m);
             if (b == null) continue;
-            List<double[]> path = CryptPlan.path(places.get(at));
+            List<double[]> path = CryptPlan.path(at);
             double[] from = path.getFirst(), to = path.getLast();
             for (int k = 1; k < path.size(); k++) {
                 double[] next = path.get(k);

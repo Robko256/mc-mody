@@ -29,11 +29,14 @@ public class CultMenu extends AbstractContainerMenu {
     /** Pocity, ktorými vie pápež dať napísať EliNews (EliteApi.ink); poradie = tlačidlá a atramenty v Order Elity. */
     public static final List<Emotion> INKS = List.of(Emotion.FEAR, Emotion.ANGER, Emotion.CONTENT, Emotion.AMBITION);
 
+    /** Poradie záložky s archívom a koľko najnovších tajomstiev ukáže. */
+    public static final int PEOPLE = 1, ARCHIVE = 4, SECRETS = 48;
+
     /** Človek v ktoromkoľvek zozname; {@code percent} a {@code days} znamenajú podľa zoznamu pripravenosť, vplyv alebo dni. */
     public static final class Row {
         public String id = "", name = "", role = "", place = "", emotion = "", cause = "", who = "";
         public int rank, percent, days, power;
-        public boolean silent, reader, ripe, busy;
+        public boolean silent, reader, ripe, busy, known;
     }
 
     public static final class Line {
@@ -45,12 +48,16 @@ public class CultMenu extends AbstractContainerMenu {
     public static final class View {
         /** Pocit, ktorým práve píšu EliNews (poradie v {@link #INKS}), −1 = žiadny. */
         public int wish = -1;
+        /** Záložka, ktorá sa má otvoriť, a krycí obchod: −1 nemá miesto, 0 stavia sa, 1 stojí. */
+        public int tab = -1, city = -1, deeds;
+        /** Moc kardinála (−1 = žiadna) a o koľko dní ju môže zmeniť. */
+        public int power = -1, powerWait;
         public int level, influence, crypt, people, slots, hands, freedom, rite, task, reach, taken, sent, done;
         /** {@code crypt}: −1 nemá miesto, inak hotová úroveň. {@code quiet} = dni do tíchnutia. */
         public long quiet, price, upkeep, order, balance, given;
         public String up = "", ink = "", vacancy = "";
-        public boolean here, dark;
-        public List<Row> members = new ArrayList<>(), subjects = new ArrayList<>(), found = new ArrayList<>(), chosen = new ArrayList<>(), targets = new ArrayList<>(), orders = new ArrayList<>();
+        public boolean here, dark, gather;
+        public List<Row> members = new ArrayList<>(), subjects = new ArrayList<>(), found = new ArrayList<>(), chosen = new ArrayList<>(), targets = new ArrayList<>(), secrets = new ArrayList<>(), orders = new ArrayList<>();
         public List<Line> reports = new ArrayList<>();
         public String message = "";
         public boolean ok;
@@ -60,10 +67,12 @@ public class CultMenu extends AbstractContainerMenu {
 
     public CultMenu(int containerId) { super(CultContent.MENU.get(), containerId); }
 
-    public static void open(ServerPlayer sp) {
+    public static void open(ServerPlayer sp) { open(sp, -1); }
+
+    public static void open(ServerPlayer sp, int tab) {
         if (!CultService.god(sp)) return;
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CultMenu(id), Component.translatable("container.realms_religion.cult")));
-        if (sp.containerMenu instanceof CultMenu m) m.send(sp, null, Refusal.NONE);
+        if (sp.containerMenu instanceof CultMenu m) m.send(sp, null, Refusal.NONE, tab);
     }
 
     public @Nullable View view() { return view; }
@@ -81,7 +90,7 @@ public class CultMenu extends AbstractContainerMenu {
             return;
         }
         boolean needs = switch (a) {
-            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK -> false;
+            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER, POWER -> false;
             default -> true;
         };
         if (needs && id == null) return;
@@ -89,7 +98,7 @@ public class CultMenu extends AbstractContainerMenu {
             case FOUND -> CultService.found(sp);
             case SEAL -> {
                 if (c.pope() == null) yield Refusal.NO_POPE;
-                if (c.site != null) yield Refusal.ALREADY;
+                if (c.site != null && (c.level < 3 || c.city != null)) yield Refusal.ALREADY;
                 CultService.seal(sp);
                 yield Refusal.NONE;
             }
@@ -100,7 +109,13 @@ public class CultMenu extends AbstractContainerMenu {
                 yield Refusal.NONE;
             }
             case RITE -> CultService.rite(sp);
-            case PROMOTE -> c.promote(person);
+            case GATHER -> CultService.gather(sp);
+            case POWER -> CultService.wield(sp, Cult.Power.values()[Math.floorMod(number, Cult.Power.values().length)]);
+            case PROMOTE -> {
+                Refusal up = c.promote(person);
+                sk.realms.religion.crypt.Wall.show(server);
+                yield up;
+            }
             case EXPEL -> CultService.expel(sp, id);
             case TAKE -> CultService.take(sp, id);
             case DROP -> c.drop(person, EconomyService.day(server));
@@ -111,11 +126,12 @@ public class CultMenu extends AbstractContainerMenu {
             case INK -> CultService.ink(sp, number >= 0 && number < INKS.size() ? INKS.get(number) : null);
         };
         CultData.get(server).setDirty();
-        send(sp, a, r);
+        send(sp, a, r, -1);
     }
 
-    private void send(ServerPlayer sp, CultNetwork.@Nullable Action a, Refusal r) {
+    private void send(ServerPlayer sp, CultNetwork.@Nullable Action a, Refusal r, int tab) {
         View v = view(sp);
+        v.tab = tab;
         v.ok = r == Refusal.NONE;
         v.message = !v.ok ? "realms_religion." + CultService.key(r) : a == null || a == CultNetwork.Action.FREEDOM ? "" : "realms_religion.ok." + a.name().toLowerCase(java.util.Locale.ROOT);
         CultNetwork.send(sp, new CultNetwork.Snapshot(containerId, CultNetwork.GSON.toJson(v)));
@@ -146,6 +162,10 @@ public class CultMenu extends AbstractContainerMenu {
         if (c.level == 0) return v;
         v.influence = c.influence;
         v.crypt = c.site == null ? -1 : c.site.built;
+        v.city = c.city == null ? -1 : c.city.built;
+        v.power = c.power == null ? -1 : c.power.ordinal();
+        v.powerWait = (int) Math.max(0, c.powered + Cult.WEEK - day);
+        v.deeds = Cult.deeds(c.level + 1);
         v.people = Cult.people(c.level);
         v.slots = c.slots();
         v.hands = c.hands();
@@ -162,6 +182,7 @@ public class CultMenu extends AbstractContainerMenu {
         v.up = c.ready() == Refusal.NONE ? "" : CultService.key(c.ready());
         v.wish = EliteService.order(server).ink;
         v.vacancy = c.vacancy() == null ? "" : c.vacancy().name().toLowerCase(java.util.Locale.ROOT);
+        v.gather = c.mayGather(day) == Refusal.NONE;
         v.here = CultService.present(sp);
         v.dark = sp.level().isDarkOutside();
         if (c.ink != null && day < c.inkUntil) {
@@ -205,7 +226,20 @@ public class CultMenu extends AbstractContainerMenu {
         for (Folk.Person p : People.targets(server, c, 24)) {
             Row r = row(server, p);
             r.percent = p.standing();
+            r.known = c.knows(r.id);
             v.targets.add(r);
+        }
+        if (c.level > 2) for (String id : c.confessed.reversed()) {
+            Folk.Person p = v.secrets.size() < SECRETS ? Folk.find(server, UUID.fromString(id)) : null;
+            if (p == null) continue;
+            Row r = row(server, p);
+            List<String> told = CultService.secret(server, p);
+            r.emotion = told.get(1).substring(1);
+            r.percent = p.wealth();
+            r.cause = told.get(3).substring(1);
+            r.who = told.get(4);
+            r.busy = c.orders.stream().anyMatch(o -> o.target.equals(id));
+            v.secrets.add(r);
         }
         for (Cult.Order o : c.orders) {
             Row r = row(server, o.target, o.name);

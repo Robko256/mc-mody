@@ -117,8 +117,135 @@ export function letter() {
   for (const s of [-3, 2]) box(g, s, 6, 0, s, 9, 0, P.silver[1], 2);
   return g;
 }
+/** Skriňa archívu, dva bloky vysoká: zásuvky so štítkami a strieborným úchytom; plná svieti zo škár a z otvorenej zásuvky trčia listy. */
+export function archive(on = 1) {
+  const g = new G(), page = ['#cbb8d6', '#e3d6ea', '#f1e8f5'];
+  box(g, -8, 0, -7, 7, 2, 4, stone); box(g, -8, 2, 5, 7, 2, 5, P.stone[3]);
+  box(g, -8, 3, -7, 7, 29, 3, wood); for (const x of [-8, 7]) { box(g, x, 3, 4, x, 27, 4, (a, y) => y % 6 == 0 ? P.silver[1] : P.wood[3]); box(g, x, 26, 5, x, 27, 5, P.silver[2], 2); }
+  box(g, -8, 28, 4, 7, 29, 5, (x) => P.wood[(x + 8) % 4 == 0 ? 3 : 2]); box(g, -8, 30, -7, 7, 30, 6, P.stone[3]); box(g, -7, 31, -6, 6, 31, 4, P.stone[1]);
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) {
+    const y = 4 + r * 4, x = c ? 1 : -6, open = on && (r == 3 && c == 1 || r == 1 && c == 0), d = open ? 8 : 4, lit = on && hsh(r, c, 5) > .35;
+    if (open) { box(g, x, y, 4, x + 5, y + 2, d - 1, (a, b, z) => b == y ? P.wood[1] : a == x || a == x + 5 ? P.wood[2] : null); for (let z = 4; z < d - 1; z++) box(g, x + 1, y + 1, z, x + 4, y + 2 + (z & 1), z, z & 1 ? page[2] : page[0]); g.set(x + 2, y + 4, 5, P.lit, 1); }
+    box(g, x, y, d, x + 5, y + 2, d, (a, b) => a == x || a == x + 5 || b == y + 2 ? P.wood[3] : P.wood[2]);
+    box(g, x + 1, y + 1, d + 1, x + 2, y + 1, d + 1, page[1]); box(g, x + 4, y + 1, d + 1, x + 4, y + 1, d + 1, P.silver[2], 2);
+    if (lit) box(g, x, y + 3, 4, x + 5, y + 3, 4, P.lit, 1); else box(g, x, y + 3, 4, x + 5, y + 3, 4, P.wood[0]);
+  }
+  for (let y = 4; y < 28; y++) g.set(0, y, 4, y % 4 ? P.wood[1] : P.silver[1]);
+  moth(g, 0, 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
+  return g;
+}
+/** Biskupov stôl, dva bloky široký: na doske je model mesta zo striebra, mory označujú domy, ktoré už patria kultu. */
+export function desk() {
+  const g = new G();
+  for (const s of [1, -1]) { const a = s > 0 ? 8 : -15; box(g, a, 0, -6, a + 7, 1, 6, stone); box(g, a, 2, -5, a + 7, 12, 5, wood); for (let y = 3; y <= 10; y += 4) { box(g, a + 1, y, 6, a + 6, y + 2, 6, (x, yy) => x == a + 1 || x == a + 6 || yy == y + 2 ? P.wood[3] : P.wood[2]); box(g, a + 3, y + 1, 7, a + 4, y + 1, 7, P.silver[2], 2); } for (const x of [a, a + 7]) for (const z of [-5, 5]) box(g, x, 2, z, x, 12, z, P.silver[1], 2); }
+  box(g, -7, 3, -5, 7, 12, -4, (x, y) => (x + 40) % 5 == 0 ? P.wood[0] : wood(x, y, 0)); moth(g, 0, 7, 6, (x, y, k) => { if (y > 2 && y < 13) g.set(x, y, -6, k == 3 ? P.cloth[3] : P.silver[2], k == 3 ? 0 : 2); });
+  box(g, -17, 13, -8, 17, 14, 8, (x, y, z) => Math.abs(x) > 15 || Math.abs(z) > 6 ? P.wood[3] : P.cloth[(x + z & 3) ? 1 : 2]); box(g, -17, 13, -8, 17, 13, 8, (x, y, z) => Math.abs(x) == 17 || Math.abs(z) == 8 ? P.silver[1] : P.wood[1]);
+  // Mesto: námestie, ulice, domy so sedlovou strechou a veža.
+  box(g, -13, 15, -6, 3, 15, 5, (x, y, z) => x == -13 || x == 3 || z == -6 || z == 5 ? P.silver[1] : Math.abs(x + 5) < 1 || z == 0 ? P.pale[1] : P.stone[2]);
+  const house = (x, z, w, h, own) => { box(g, x, 16, z, x + w, 15 + h, z + 2, (a, y) => own && y == 16 && a == x + 1 ? P.core : P.pale[y & 1 ? 1 : 2], 0); box(g, x, 16 + h, z, x + w, 16 + h, z + 2, P.cloth[2]); box(g, x, 17 + h, z + 1, x + w, 17 + h, z + 1, P.cloth[3]); if (own) { g.set(x + 1, 19 + h, z + 1, P.core, 1); for (const s of [0, 2]) { g.set(x + s, 20 + h, z + 1, P.lit, 1); g.set(x + s, 19 + h, z + 1, P.lit, 1); } } };
+  house(-12, -5, 2, 2, 1); house(-9, -5, 2, 3, 0); house(-3, -5, 3, 2, 0); house(-12, 2, 3, 2, 0); house(-3, 2, 2, 3, 1); house(0, -5, 1, 4, 0); house(-8, 2, 1, 2, 0);
+  box(g, 0, 16, 2, 1, 22, 3, (x, y) => P.pale[y % 3 == 0 ? 1 : 2]); g.set(0, 23, 2, P.silver[2], 2); g.set(1, 23, 3, P.silver[2], 2); g.set(0, 24, 2, P.lit, 1);
+  // Otvorená kniha, brko v kalamári a dve sviečky.
+  for (const s of [0, 1]) box(g, 6 + s * 4, 15, 0, 9 + s * 4, 15 + (s ? 1 : 1), 5, (x, y, z) => y == 15 ? P.cloth[3] : z % 2 ? '#a48fb6' : '#f1e8f5'); 
+  box(g, 6, 15, -5, 8, 17, -3, P.stone[3]); g.set(7, 18, -4, P.stone[0]); for (let i = 0; i < 7; i++) g.set(7 + (i >> 1), 18 + i, -4, i > 2 ? '#efe6e8' : P.silver[1]); g.set(9, 23, -4, '#d8ccd2'); g.set(11, 23, -4, '#d8ccd2');
+  candle(g, 13, 15, -5, 7); candle(g, 11, 15, -6, 4);
+  return g;
+}
+/** Záves cez tajný prechod, dva bloky vysoký: hlboké záhyby, strieborná tyč s krúžkami, dole lem; vyšitú moru zbadá len ten, kto sa pozerá. */
+export function curtain() {
+  const g = new G(), fold = x => [0, 1, 2, 2, 1, 0, 0, 1][(x + 16) % 8];
+  for (let x = -8; x <= 7; x++) for (let y = 0; y <= 28; y++) { const f = fold(x), z = f - 1 + (y < 8 && (x + 16) % 8 == 3 ? 1 : 0); for (const q of [z, z - 1]) g.set(x, y, q, y == 1 || y == 3 ? P.silver[1] : P.cloth[Math.min(3, f + (hsh(x, y >> 2, 1) > .8 ? 1 : 0))], y == 1 || y == 3 ? 2 : 0); }
+  moth(g, 0, 15, 6, (x, y, k) => { if (x > -8 && x < 8) { const z = fold(x); if (k != 3) g.set(x, y, z, k == 5 ? P.cloth[0] : '#a35cc0'); } });
+  box(g, -8, 29, -1, 7, 30, 0, (x) => P.silver[(x + 8) % 4 == 0 ? 2 : 0], 2); for (let x = -7; x <= 7; x += 4) { box(g, x, 28, -2, x, 31, -2, P.silver[2], 2); box(g, x, 28, 1, x, 31, 1, P.silver[2], 2); g.set(x, 31, -1, P.silver[2], 2); g.set(x, 31, 0, P.silver[2], 2); }
+  return g;
+}
+/** Pult s tovarom: stupňovitý stojan so sviečkami všetkých veľkostí, navrchu na niti schnú čerstvo namočené. */
+export function display() {
+  const g = new G(), oak = ['#3b2418', '#56361f', '#74492a', '#93643c'], w = (x, y, z) => oak[Math.min(3, (hsh(x >> 2, y >> 1, z) * 2.4 + hsh(x, y, z) * 1.2) | 0)], wax = ['#f3e4c6', '#e9c9a0', '#c98fa8', '#8f5bb5', '#efe9f2'];
+  const plain = (x, y, z, h, c, big) => { const b = big ? 2 : 1; box(g, x, y, z, x + b, y + h - 1, z + b, (a, yy) => yy == y + h - 1 ? wax[4] : wax[c]); g.set(x, y + h, z, '#2a2024'); };
+  for (let i = 0; i < 3; i++) { const y = 4 + i * 5, z = 5 - i * 5; box(g, -8, y, z - 4, 7, y, z, w); box(g, -8, y - 2, z, 7, y, z, (x, yy) => yy == y ? oak[3] : (x + 8) % 5 == 0 ? oak[0] : oak[2]); }
+  for (const x of [-8, 7]) { box(g, x, 0, -8, x, 29, -7, oak[1]); box(g, x, 0, 4, x, 3, 5, oak[1]); box(g, x, 0, -1, x, 8, 0, oak[1]); for (let i = 0; i < 12; i++) g.set(x, 2 + i, 4 - i, oak[2]); }
+  for (const [x, h, c, b] of [[-7, 4, 0, 1], [-3, 3, 2, 1], [1, 5, 0, 1], [5, 3, 3, 0]]) plain(x, 5, 2, h, c, b);
+  for (const [x, h, c, b] of [[-7, 6, 3, 0], [-4, 7, 0, 0], [-1, 5, 1, 1], [3, 7, 2, 0], [6, 6, 0, 0]]) plain(x > 5 ? 5 : x, 10, -3, h, c, b);
+  for (const [x, h, c, b] of [[-7, 8, 1, 1], [-3, 6, 4, 1], [1, 9, 3, 1]]) plain(x, 15, -8, h, c, b); candle(g, 5, 15, -8, 5);
+  box(g, -8, 29, -8, 7, 29, -7, oak[3]); for (const [x, h, c] of [[-6, 6, 0], [-3, 7, 0], [0, 6, 2], [3, 7, 3]]) { box(g, x, 28 - h, -7, x, 27, -7, wax[c]); g.set(x, 28, -7, '#d8ccd2'); g.set(x, 27 - h, -7, wax[c]); }
+  return g;
+}
+/** Vývesný štít obchodu: kovaná konzola so špirálou a na reťazi veľká sviečka v ráme. */
+export function shopsign() {
+  const g = new G(), iron = ['#1b1a20', '#2d2b35', '#45424f'], v = (x, y) => iron[(hsh(x, y, 2) * 3) | 0];
+  box(g, -1, 8, -8, 0, 22, -8, iron[1]); box(g, -1, 20, -7, 0, 20, 14, (x, y, z) => iron[z % 5 == 0 ? 2 : 1]);
+  for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; box(g, -1, 9 + Math.round(Math.sin(a) * 10), -7 + Math.round((1 - Math.cos(a)) * 12), 0, 9 + Math.round(Math.sin(a) * 10), -7 + Math.round((1 - Math.cos(a)) * 12), v(i, 1)); }
+  for (const [y, z] of [[21, 14], [22, 14], [23, 13], [23, 12], [22, 11], [21, 11]]) box(g, -1, y, z, 0, y, z, iron[2]);
+  for (const z of [-1, 9]) for (let y = 17; y < 20; y++) g.set(y & 1 ? -1 : 0, y, z, iron[2]);
+  // Štít hľadí na obe strany ulice (os x).
+  for (let z = -4; z <= 12; z++) for (let y = -1; y <= 16; y++) { const d = Math.max(Math.abs(z - 4) - 5, 0) + Math.max(Math.abs(y - 7.5) - 5.5, 0); if (d > 4) continue; const edge = Math.abs(z - 4) == 8 || y == -1 || y == 16 || d > 3; box(g, edge ? -2 : -1, y, z, edge ? 1 : 0, y, z, edge ? '#8d8496' : P.cloth[(y + z & 3) ? 0 : 1], edge ? 2 : 0); }
+  for (const x of [-2, 1]) { box(g, x, 2, 3, x, 8, 5, (a, y) => y == 8 ? '#efe9f2' : '#f3e4c6'); g.set(x, 7, 6, '#f3e4c6'); g.set(x, 6, 6, '#e9c9a0'); box(g, x, 1, 1, x, 1, 7, '#8d8496', 2); g.set(x, 2, 1, '#8d8496', 2); g.set(x, 2, 7, '#8d8496', 2); for (const [y, z, c] of [[9, 4, P.warm], [10, 4, P.warm], [11, 4, P.warm], [12, 4, '#ffb45c'], [10, 3, '#ffb45c'], [10, 5, '#ffb45c'], [13, 4, '#ffb45c'], [9, 3, '#ffb45c'], [9, 5, '#ffb45c'], [11, 3, '#ffb45c'], [11, 5, '#ffb45c'], [12, 3, null], [8, 4, P.warm]]) c && g.set(x, y, z, c, 1); }
+  return g;
+}
+/** Podstavec moci: osemboký stĺp s vankúšom; {@code what} položí naň znak. Zhasnutý je zo striebra a bez svetla. */
+function emblem(on, what) {
+  const g = new G(), oct = (y, r, col, o) => { for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (Math.abs(x) + Math.abs(z) <= r * 1.5) g.set(x, y, z, typeof col == 'function' ? col(x, y, z) : col, o); };
+  for (const [y, r] of [[0, 7], [1, 7], [2, 6]]) oct(y, r, (x, yy, z) => yy == 1 ? P.stone[3] : stone(x, yy, z));
+  for (let y = 3; y <= 11; y++) oct(y, 4, stone); for (const [a, b] of [[4, 2], [4, -2], [-4, 2], [-4, -2], [2, 4], [-2, 4], [2, -4], [-2, -4]]) box(g, a, 3, b, a, 11, b, (x, y) => P.silver[y % 4 == 3 ? 2 : 1], 2);
+  oct(12, 6, P.stone[2]); oct(13, 7, (x, y, z) => Math.abs(x) + Math.abs(z) >= 9 || Math.max(Math.abs(x), Math.abs(z)) == 7 ? P.silver[2] : P.stone[3], 2); oct(14, 5, (x, y, z) => P.cloth[(x + z) & 3 ? 2 : 3]); oct(15, 4, (x, y, z) => P.cloth[(x * z) % 3 ? 2 : 1]);
+  for (const [x, z] of [[5, 5], [-5, 5], [5, -5], [-5, -5]]) { box(g, x, 13, z, x, 14, z, P.silver[2], 2); g.set(x, 15, z, on ? P.lit : P.silver[0], on); if (on) g.set(x, 16, z, P.core, 1); }
+  for (const f of [1, -1]) moth(g, 0, 7, 4, (x, y, k) => { if (y > 2 && y < 12) g.set(x, y, 5 * f, k == 3 ? P.cloth[3] : k == 4 && on ? P.core : on && k != 5 ? P.lit : P.silver[2], k == 3 ? 0 : on && k != 5 ? 1 : 2); });
+  what(g, on); return g;
+}
+const gold = ['#7d5a1e', '#b5872f', '#e0b64c', '#f6dc8a'];
+/** Peniaze: stĺpce mincí rôznej výšky a na vrchole jedna postavená. */
+const money = (g, on) => {
+  const coin = (x, z, h) => { for (let i = 0; i < h; i++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (a * a + b * b < 7) { const dx = i % 3 == 1 ? 1 : 0; g.set(x + a + (i % 4 == 2 ? dx : 0), 16 + i, z + b, (a * a + b * b > 3 ? gold[i & 1 ? 1 : 2] : gold[i == h - 1 ? 3 : 1]), 2); } };
+  coin(-2, -2, 9); coin(3, -2, 5); coin(-2, 3, 4); coin(3, 3, 2);
+  for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) { const r = x * x + y * y; if (r < 13) for (const z of [-2, -1]) g.set(x - 2, 28 + y, z, r > 6 ? gold[3] : r < 2 && on ? P.core : gold[1], r < 2 && on ? 1 : 2); }
+};
+/** Politika: volebná urna so vhodeným lístkom a korunou navrchu. */
+const politics = (g, on) => {
+  box(g, -4, 16, -3, 4, 23, 3, wood); for (const x of [-4, 4]) for (const z of [-3, 3]) box(g, x, 16, z, x, 23, z, P.silver[1], 2); box(g, -5, 24, -4, 5, 24, 4, P.silver[2], 2); box(g, -2, 24, 0, 2, 24, 0, '#0c0a10');
+  box(g, -2, 25, 0, 2, 28, 0, (x, y) => y == 26 && x > -2 && x < 2 ? P.cloth[3] : '#f1e8f5'); moth(g, 0, 19, 3, (x, y, k) => { if (y > 16 && y < 24) g.set(x, y, 4, k == 3 ? P.cloth[3] : on ? P.lit : P.silver[2], k == 3 ? 0 : on ? 1 : 2); });
+  for (const f of [-1]) for (let x = -3; x <= 3; x++) for (const z of [-3, -2]) { g.set(x, 25, z, gold[2], 2); if (x % 3 == 0) { g.set(x, 26, z, gold[2], 2); g.set(x, 27, -3, x ? gold[3] : on ? P.core : gold[3], x || !on ? 2 : 1); } }
+};
+/** Zákon: strieborné váhy, na jednej miske mora, na druhej kameň; misky visia na retiazkach. */
+const law = (g, on) => {
+  box(g, -2, 16, -2, 2, 16, 2, P.silver[1], 2); for (let y = 17; y <= 30; y++) box(g, 0, y, 0, y % 5 == 0 ? 1 : 0, y, 0, P.silver[2], 2); box(g, -1, 31, -1, 1, 32, 1, on ? P.core : P.silver[2], on ? 1 : 2);
+  for (let x = -7; x <= 7; x++) g.set(x, 29 + Math.round(x / 5), 0, P.silver[x & 1 ? 1 : 2], 2);
+  for (const s of [1, -1]) { const y0 = 21 + s; for (let y = y0 + 1; y < 29 + s; y++) if (y & 1) { g.set(6 * s - 1, y, 0, P.silver[1], 2); g.set(6 * s + 1, y, 0, P.silver[1], 2); } else g.set(6 * s, y, 0, P.silver[2], 2); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (a * a + b * b < 7) g.set(6 * s + a, y0, b, P.silver[a * a + b * b > 3 ? 2 : 0], 2); }
+  for (const [x, y] of [[-1, 0], [1, 0], [0, 0], [-1, 1], [1, 1]]) g.set(-6 + x, 21 + y, 0, on ? P.lit : P.cloth[3], on); box(g, 5, 23, -1, 7, 24, 1, (x, y, z) => pick(P.stone, x, y, z));
+};
+/** Noviny: stoh výtlačkov previazaný špagátom, navrchu brko v kalamári a svietiaca pečať. */
+const press = (g, on) => {
+  const page = ['#b9a9cf', '#ded2ea', '#f1e8f5'];
+  for (let i = 0; i < 9; i++) { const dx = [0, 0, 1, 0, -1, 0, 0, 1, 0][i]; box(g, -5 + dx, 16 + i, -3, 4 + dx, 16 + i, 3, (x, y, z) => i == 8 ? (z == -3 ? P.stone[1] : z == -2 ? page[2] : z & 1 ? (x + z) % 5 ? '#8a7a9c' : page[2] : page[2]) : page[(i + (x == -5 ? 1 : 0)) % 3]); }
+  box(g, 0, 16, 4, 0, 24, 4, P.cloth[3]); box(g, 0, 16, -4, 0, 24, -4, P.cloth[3]); box(g, 0, 25, -3, 0, 25, 3, P.cloth[3]);
+  box(g, 2, 25, -2, 4, 27, 0, P.stone[3]); g.set(3, 28, -1, P.stone[0]); for (let i = 0; i < 8; i++) { g.set(3 + (i >> 1), 28 + i, -1, i > 1 ? '#efe6e8' : P.silver[1]); if (i > 2 && i < 7) g.set(4 + (i >> 1), 28 + i, -1, P.cloth[3]); }
+  for (let x = -4; x <= -2; x++) for (let z = 0; z <= 2; z++) g.set(x, 25, z, on ? (x == -3 && z == 1 ? P.core : P.lit) : P.cloth[2], on);
+};
+/** Okrúhly stôl siene zasadnutí, tri bloky široký: v doske mapa štátu z purpuru, sedem svetiel je sedem bohov, uprostred plameň. */
+export function council() {
+  const g = new G(), R = 22;
+  for (const [y, r] of [[0, 11], [1, 11], [2, 9]]) disc(g, 0, y, 0, r, (x, yy, z) => yy == 1 ? P.stone[3] : stone(x, yy, z)); for (let y = 3; y < 11; y++) disc(g, 0, y, 0, 7, (x, yy, z) => (Math.floor((Math.atan2(z, x) + 4) * 5) & 1) ? P.stone[1] : stone(x, yy, z));
+  for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7; for (let k = 8; k < 19; k++) { const x = Math.round(Math.sin(a) * k), z = Math.round(-Math.cos(a) * k); box(g, x, 10 - Math.round(Math.pow(1 - (k - 8) / 11, 2) * 7), z, x + 1, 11, z + 1, P.silver[k & 1], 2); } }
+  disc(g, 0, 12, 0, R - 1, stone); disc(g, 0, 13, 0, R, (x, y, z) => x * x + z * z > (R - 1.4) ** 2 ? P.silver[2] : P.stone[2], 2);
+  const land = (x, z) => Math.hypot(x, z) < 11.5 + 3 * Math.sin(Math.atan2(z, x) * 3 + 1) + 1.5 * Math.sin(Math.atan2(z, x) * 7);
+  disc(g, 0, 14, 0, R - 2, (x, y, z) => { const d = Math.hypot(x, z); if (d > R - 4) return P.wood[(x + z) & 3 ? 2 : 3]; if (d > R - 5) return P.silver[1]; if (!land(x, z)) return P.stone[(x + z) & 1 ? 0 : 1]; const edge = !land(x + 1, z) || !land(x - 1, z) || !land(x, z + 1) || !land(x, z - 1); return edge ? P.silver[2] : (x * 3 + z * 5) % 17 == 0 ? P.pale[2] : P.cloth[1 + (hsh(x >> 2, 0, z >> 2) * 2.6 | 0)]; });
+  for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7, x = Math.round(Math.sin(a) * 9.5), z = Math.round(-Math.cos(a) * 9.5); for (let k = 3; k < 9; k++) g.set(Math.round(Math.sin(a) * k), 15, Math.round(-Math.cos(a) * k), P.lit, 1); box(g, x, 15, z, x, 16, z, P.silver[2], 2); g.set(x, 17, z, P.core, 1); g.set(x + 1, 17, z, P.lit, 1); g.set(x - 1, 17, z, P.lit, 1); g.set(x, 18, z, P.lit, 1); }
+  for (const [y, r] of [[15, 3], [16, 2], [17, 1], [18, 1], [19, 3], [20, 4]]) disc(g, 0, y, 0, r, (x, yy, z) => P.silver[(x + z) & 1 ? 1 : 2], 2); disc(g, 0, 20, 0, 3, P.lit, 1); for (const [x, y, z] of [[0, 21, 0], [1, 21, 0], [0, 21, 1], [-1, 22, 0], [0, 22, 0], [0, 23, 1], [0, 24, 0], [1, 25, 0], [0, 27, 0]]) g.set(x, y, z, y > 23 ? P.lit : P.core, 1);
+  for (const [x, z, t] of [[14, 9, 0], [-15, 8, 1], [6, -16, 1], [-12, -12, 0]]) box(g, x - 2, 15, z - 2, x + 2, 15, z + 1, (a, b, c) => a == x - 2 || a == x + 2 ? '#cbb8d6' : c == z + (t ? 0 : -1) ? '#8a7a9c' : '#f1e8f5');
+  return g;
+}
+/** Kreslo siene zasadnutí: vysoké operadlo s krídlami mory, purpurový zamat a strieborné kovanie. */
+export function chair() {
+  const g = new G();
+  for (const x of [-6, 5]) for (const z of [-6, 5]) box(g, x, 0, z, x + 1, 7, z + 1, (a, y) => y < 2 ? P.silver[1] : P.wood[y & 1 ? 1 : 2]);
+  box(g, -6, 6, -5, 6, 7, 6, wood); box(g, -5, 8, -4, 5, 8, 5, (x, y, z) => P.cloth[(x + z) & 3 ? 2 : 3]); box(g, -4, 9, -3, 4, 9, 4, (x, y, z) => P.cloth[(x * z) % 4 ? 2 : 1]);
+  box(g, -6, 8, -7, 6, 26, -6, (x, y) => Math.abs(x) == 6 ? P.wood[3] : wood(x, y, 0)); box(g, -4, 11, -5, 4, 24, -5, (x, y) => (x + y) % 6 == 0 && (x - y) % 6 == 0 ? P.silver[2] : P.cloth[(x + y) % 6 == 0 || (x - y + 60) % 6 == 0 ? 1 : 2]);
+  for (const s of [1, -1]) { box(g, s * 6, 13, -5, s * 6, 14, 5, wood); box(g, s * 6, 8, 5, s * 6, 14, 5, P.wood[3]); g.set(s * 6, 15, 5, P.silver[2], 2); box(g, s * 6, 27, -7, s * 6, 28, -6, P.silver[2], 2); }
+  for (const z of [-7, -6, -5]) moth(g, 0, 28, 6, (x, y, k) => { if (y > 24) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? P.lit : P.silver[2], k == 3 ? 0 : k == 4 ? 1 : 2); });
+  return g;
+}
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
-for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter() })) {
+for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: display(), shopsign: shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() })) {
   const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));

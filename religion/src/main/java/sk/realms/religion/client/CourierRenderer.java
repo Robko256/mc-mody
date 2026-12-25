@@ -22,6 +22,7 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
 
     public static final class State extends EntityRenderState {
         float yaw;
+        boolean perched;
     }
 
     public CourierRenderer(EntityRendererProvider.Context context) {
@@ -36,10 +37,24 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
     public void extractRenderState(Courier e, State s, float partial) {
         super.extractRenderState(e, s, partial);
         s.yaw = e.getYRot(partial);
+        s.perched = e.perched();
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        if (s.perched) {
+            // Prilepená na skle: telo zvislo, krídla rozprestreté a pomaly dýchajú.
+            float slow = .12F + .16F * (.5F + .5F * Mth.sin(s.ageInTicks * .06F));
+            pose.pushPose();
+            pose.translate(0, .4F, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
+            pose.scale(-1, -1, 1);
+            pose.mulPose(Axis.XP.rotationDegrees(-90));
+            InsectRenderer.wings(InsectRenderer.model(Order.piece(Order.MOTH, 0), true), pose, out, 1 / 44F, slow, slow * .8F, LightCoordsUtil.pack(12, LightCoordsUtil.sky(s.lightCoords)));
+            pose.popPose();
+            super.submit(s, pose, out, camera);
+            return;
+        }
         float phase = s.ageInTicks * .8F;
         int light = LightCoordsUtil.pack(Math.max(12, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();

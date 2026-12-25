@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -77,6 +78,12 @@ public final class Crypt {
 
     public static boolean inside(Site s, ServerLevel level, Vec3 at) {
         if (s.built < 1 || !level.dimension().identifier().toString().equals(s.world)) return false;
+        Vec3 v = local(s, at);
+        return CryptPlan.inside(s.built, v.x, v.y, v.z);
+    }
+
+    /** Skutočné súradnice prepočíta na miestne, opak {@link #pos(Site, double, double, double)}. */
+    public static Vec3 local(Site s, Vec3 at) {
         double dx = at.x - s.x - .5, dz = at.z - s.z - .5;
         Vec3 v = switch (rotation(s.turn)) {
             case NONE -> new Vec3(dx, 0, dz);
@@ -84,24 +91,28 @@ public final class Crypt {
             case CLOCKWISE_180 -> new Vec3(-dx, 0, -dz);
             case COUNTERCLOCKWISE_90 -> new Vec3(-dz, 0, dx);
         };
-        return CryptPlan.inside(v.x + .5, at.y - s.y, v.z + .5);
+        return new Vec3(v.x + .5, at.y - s.y, v.z + .5);
     }
 
     private static boolean natural(BlockState b) {
-        return b.isAir() || b.canBeReplaced() || b.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) || b.is(BlockTags.SUBSTRATE_OVERWORLD) || b.is(BlockTags.DIRT) || b.is(BlockTags.SAND) || b.is(BlockTags.LOGS) || b.is(BlockTags.LEAVES)
+        return b.isAir() || b.canBeReplaced() || b.is(BlockTags.OVERWORLD_CARVER_REPLACEABLES) || b.is(BlockTags.SUBSTRATE_OVERWORLD) || b.is(BlockTags.DIRT) || b.is(Blocks.DIRT_PATH) || b.is(BlockTags.SAND) || b.is(BlockTags.LOGS) || b.is(BlockTags.LEAVES)
                 || b.is(BlockTags.BASE_STONE_OVERWORLD) || b.is(Tags.Blocks.ORES) || b.is(Tags.Blocks.GRAVELS) || b.is(Tags.Blocks.STONES);
+    }
+
+    /** Nad zemou smie byť len príroda, pod stavbou musí byť zem a nie voda. */
+    static boolean surface(ServerLevel level, BlockPos ground, int turn, int half, int deep, int high) {
+        for (int x = -half; x <= half; x++) for (int z = 0; z <= deep; z++) for (int y = -1; y <= high; y++) {
+            BlockState b = level.getBlockState(new BlockPos(x, y, z).rotate(rotation(turn)).offset(ground));
+            if (!natural(b) || !b.getFluidState().isEmpty() || y == -1 && b.canBeReplaced() || y >= 2 && !b.isAir() && !b.canBeReplaced() && !b.is(BlockTags.LEAVES) && !b.is(BlockTags.LOGS)) return false;
+        }
+        return true;
     }
 
     /** Dá sa tu postaviť? {@code ground} je blok zeme, na ktorý hráč klikol. */
     public static Refusal check(ServerLevel level, BlockPos ground, int turn) {
         if (ground.getY() + CryptPlan.FLOOR - 1 <= level.getMinY() || ground.getY() + 12 >= level.getMaxY()) return Refusal.PLACE;
         Rotation r = rotation(turn);
-        for (int x = -4; x <= 4; x++) for (int z = 0; z <= 8; z++) for (int y = -1; y <= 8; y++) {
-            BlockPos p = new BlockPos(x, y, z).rotate(r).offset(ground);
-            BlockState b = level.getBlockState(p);
-            // Nad zemou smie byť len príroda, pod chatrčou musí byť zem a nie voda.
-            if (!natural(b) || !b.getFluidState().isEmpty() || y == -1 && b.canBeReplaced() || y >= 2 && !b.isAir() && !b.canBeReplaced() && !b.is(BlockTags.LEAVES) && !b.is(BlockTags.LOGS)) return Refusal.PLACE;
-        }
+        if (!surface(level, ground, turn, 4, 8, 8)) return Refusal.PLACE;
         for (BlockPos l : CryptPlan.underground()) {
             BlockPos p = l.rotate(r).offset(ground);
             if (level.getBlockEntity(p) != null || !natural(level.getBlockState(p))) return Refusal.PLACE;
@@ -162,6 +173,7 @@ public final class Crypt {
     /** Svietniky ukazujú vplyv kultu: pri 50 % z nich horí polovica. */
     public static void lights(MinecraftServer server) {
         Cult c = CultData.get(server).cult();
+        if (c.dark) return;
         Site s = c.site;
         ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
         if (level == null || !level.isLoaded(pos(s, BlockPos.ZERO))) return;
@@ -171,6 +183,26 @@ public final class Crypt {
             BlockState b = level.getBlockState(lamps.get(i));
             if (b.is(CultContent.CANDELABRUM) && b.getValue(CryptFurniture.LIT) != i < on) level.setBlockAndUpdate(lamps.get(i), b.setValue(CryptFurniture.LIT, i < on));
         }
+    }
+
+    /** Úkryt: zhasne alebo znova rozsvieti sviečky a svietniky v krypte. */
+    public static void hide(MinecraftServer server, boolean dark) {
+        Cult c = CultData.get(server).cult();
+        Site s = c.site;
+        ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
+        if (level == null || c.dark == dark) return;
+        c.dark = dark;
+        for (BlockPos l : CryptPlan.of(s.built).keySet()) {
+            if (l.getY() >= 0) continue;
+            BlockPos p = pos(s, l);
+            BlockState b = level.getBlockState(p);
+            if ((b.getBlock() instanceof net.minecraft.world.level.block.CandleBlock || dark && b.is(CultContent.CANDELABRUM)) && b.getValue(CryptFurniture.LIT) == dark)
+                level.setBlock(p, b.setValue(CryptFurniture.LIT, !dark), Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE);
+        }
+        lights(server);
+        Wall.archive(server);
+        Wall.power(server);
+        CultData.get(server).setDirty();
     }
 
     /** Kto stojí v pivnici, keď sa z nej začne kopať sieň, vyjde pred chatrč. */
@@ -210,21 +242,26 @@ public final class Crypt {
         Wall.show(level.getServer());
     }
 
-    private static boolean put(ServerLevel level, Site s, Map.Entry<BlockPos, BlockState> e) {
+    static boolean put(ServerLevel level, Site s, Map.Entry<BlockPos, BlockState> e) {
         BlockPos p = pos(s, e.getKey());
+        // Archív a siene za ním sa kopú až neskôr: truhlicu, ktorú tam má medzitým hráč, nezničí.
+        if (CryptPlan.later(e.getKey()) && s == CultData.get(level.getServer()).cult().site && level.getBlockEntity(p) != null && !(level.getBlockEntity(p) instanceof CryptFurniture.Body)) return false;
         BlockState b = e.getValue().rotate(rotation(s.turn));
         if (level.getBlockState(p) == b) return false;
         level.setBlock(p, b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         return true;
     }
 
-    /** Miesta, kde majú stáť živí ľudia; prázdne, kým sa krypta stavia. */
-    public static List<CryptPlan.Stand> stands(Site s) {
-        List<CryptPlan.Stand> l = new ArrayList<>();
-        if (s.built < 1) return l;
-        l.add(CryptPlan.pope(s.built));
-        if (s.built > 1) l.addAll(CryptPlan.members());
-        else l.add(CryptPlan.first());
-        return l;
+    /** Kde v krypte stojí tento člen; {@code null} = nie je tu, lebo je v meste alebo sa nezmestí. */
+    public static CryptPlan.@Nullable Stand stand(Cult c, Cult.Member m) {
+        Site s = c.site;
+        if (s == null || s.built < 1 || Shop.serves(c, m)) return null;
+        int n = 0;
+        for (Cult.Member x : c.members) {
+            if (x == m) break;
+            if (x.rank == m.rank) n++;
+        }
+        if (s.built > 1) return CryptPlan.place(s.built, m.rank, n);
+        return m.rank == Cult.Rank.POPE ? CryptPlan.pope(1) : n == 0 ? CryptPlan.first() : null;
     }
 }

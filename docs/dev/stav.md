@@ -18,6 +18,12 @@
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
 
+## 2026-12-25 – Religion: jednohubky a 3. až 5. úroveň kultu
+- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz; kardinál s kabinetom a štyrmi mocami, arcikardinál so sieňou zasadnutí a príkazom na okolie cieľa. Kult zakladateľa má v hre všetky hodnosti. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_shop`, `cult_council`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
+- **Ďalší krok**: kulty ostatných členov podľa tejto kostry.
+
 ## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
 - **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance, Religion a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
 - **Testy**: `./gradlew build` (357 JUnit), GameTesty všetkých modov v CI, snímky z hry: economy (`m2` až `m5`, `burza`, `pbank`, `zapisnik`, `npc`), governance (90 okien), civilization (`osada`, `praca`, `peniaze`…), elite (`okno`, `clenovia`, `nekromant`, `dimenzionista`, `polnoc`).

@@ -23,11 +23,17 @@ public final class CultGuide {
                 Guide.step("subject", mine(c -> !c.subjects.isEmpty() || c.taken > 0)).opens(CultMenu::open),
                 Guide.step("claim", mine(c -> c.taken > 0)).opens(CultMenu::open),
                 Guide.step("level", mine(c -> c.level > 1)).opens(CultMenu::open),
+                Guide.step("bishop", mine(c -> c.city != null && c.city.built > 0)).opens(CultMenu::open),
+                Guide.step("cardinal", mine(c -> c.power != null)).opens(CultMenu::open),
+                Guide.tip("archive"),
+                Guide.tip("archcardinal"),
                 Guide.tip("rite"),
                 Guide.tip("throne"),
                 Guide.tip("march"),
                 Guide.tip("gift"),
                 Guide.tip("wall"),
+                Guide.tip("gather"),
+                Guide.tip("hide"),
                 Guide.tip("money"))).after(CultService::god));
         Guide.secret(guide);
         HubService.secret(hub);

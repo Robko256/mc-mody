@@ -51,7 +51,62 @@ class CultTest {
         c.join(id(1000), "Prvý veriaci", 10);
         assertEquals(Refusal.NO_DEED, c.ready());
         assertEquals(2, second().level);
-        assertEquals(Refusal.MAX, second().ready());
+        assertEquals(Refusal.NO_DEED, full(second(), 7).ready());
+        assertEquals(Refusal.MAX, full(5).ready());
+    }
+
+    private static Cult full(Cult c, int people) {
+        for (int i = 1; c.members.size() < people; i++) c.join(id(i), "Č" + i, 12 + i);
+        return c;
+    }
+
+    /** Kult na 3. úrovni s plným počtom ľudí, ešte bez obchodu v meste. */
+    private static Cult third() {
+        Cult c = full(second(), 7);
+        c.taken = 3;
+        assertEquals(Refusal.NONE, c.ready());
+        c.grant(20_000, true, 40);
+        c.site.built = 3;
+        return full(c, 20);
+    }
+
+    @Test
+    void priestBecomesBishopAndTownSeatOpensThirdOrder() {
+        Cult c = third();
+        assertEquals(1, c.count(Rank.BISHOP));
+        assertEquals(2, c.count(Rank.PRIEST));
+        assertEquals(4, c.count(Rank.FANATIC));
+        assertEquals(12, c.count(Rank.BELIEVER));
+        assertEquals(id(1), c.members.get(1).id);
+        assertEquals(2, c.hands());
+        c.city = new Cult.Site();
+        assertEquals(2, c.hands());
+        c.city.built = 1;
+        assertEquals(3, c.hands());
+        // Keď biskup zomrie, nastúpi po ňom kňaz a kult hľadá nového kňaza.
+        c.lost(id(1), 41);
+        assertEquals(1, c.count(Rank.BISHOP));
+        assertEquals(Rank.PRIEST, c.vacancy());
+        assertEquals(3, c.hands());
+        assertEquals(4, c.slots());
+    }
+
+    @Test
+    void noBishopBelowThirdLevel() {
+        Cult c = full(second(), 7);
+        Cult.Member priest = c.members.stream().filter(m -> m.rank == Rank.PRIEST).findFirst().orElseThrow();
+        assertEquals(Refusal.MAX, c.promote(priest.id));
+        assertEquals(0, c.count(Rank.BISHOP));
+    }
+
+    @Test
+    void knownSecretHalvesTheOrder() {
+        Cult c = third();
+        int full = c.length(Cult.Task.FAVOUR);
+        assertEquals(full, c.length(Cult.Task.FAVOUR, id(500)));
+        c.learn(id(500));
+        assertEquals(Math.ceilDiv(full, 2), c.length(Cult.Task.FAVOUR, id(500)));
+        assertFalse(full(second(), 7).knows(id(500)));
     }
 
     @Test
@@ -191,6 +246,29 @@ class CultTest {
     }
 
     @Test
+    void gatheringCostsInfluenceAndStopsAtFloor() {
+        Cult c = cult();
+        for (int i = 0; i < 5; i++) {
+            assertEquals(Refusal.NONE, c.mayGather(20 + 7 * i));
+            c.gather(20 + 7 * i);
+            assertEquals(90 - 10 * i, c.influence);
+            assertEquals(Refusal.GATHERED, c.mayGather(26 + 7 * i));
+        }
+        assertEquals(Refusal.WEAK, c.mayGather(100));
+    }
+
+    @Test
+    void confessionsGoAroundEveryone() {
+        Cult c = cult();
+        java.util.List<String> all = java.util.List.of("a", "b", "c");
+        assertEquals("a", c.confess(all));
+        assertEquals("b", c.confess(all));
+        assertEquals("c", c.confess(all));
+        assertEquals("a", c.confess(all));
+        assertNull(c.confess(java.util.List.of()));
+    }
+
+    @Test
     void riteOnceAWeekAndSurvivesSaving() {
         Cult c = cult();
         c.take(id(1), "A", Emotion.ENVY, 20, "", 50, 10);
@@ -200,5 +278,46 @@ class CultTest {
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
         assertEquals(Cult.POPE_NAME, back.pope().name);
+    }
+
+    /** Plný kult na danej úrovni bez krypty. */
+    private static Cult full(int level) {
+        Cult c = new Cult();
+        c.found("god", 0);
+        c.level = level;
+        for (int i = 0; c.vacancy() != null; i++) c.join("m" + i, "M" + i, i);
+        return c;
+    }
+
+    @Test
+    void highRanksRiseFromBelowAndRefill() {
+        Cult c = full(5);
+        assertEquals(28, c.members.size());
+        for (Rank r : new Rank[]{Rank.ARCHCARDINAL, Rank.CARDINAL, Rank.BISHOP}) assertEquals(1, c.count(r), r.name());
+        assertEquals(3, c.count(Rank.PRIEST));
+        String cardinal = c.members.get(2).id;
+        c.lost(c.members.get(1).id, 40);
+        assertEquals(cardinal, c.members.get(1).id);
+        for (Rank r : new Rank[]{Rank.ARCHCARDINAL, Rank.CARDINAL, Rank.BISHOP}) assertEquals(1, c.count(r), r.name());
+        assertEquals(Rank.PRIEST, c.vacancy());
+    }
+
+    @Test
+    void cardinalHoldsOnePowerForAWeek() {
+        Cult c = full(4);
+        long gift = c.giftSum(x -> x), quiet = c.quiet(0);
+        int days = c.length(Cult.Task.FAVOUR, "x", true);
+        assertEquals(Cult.Refusal.NONE, c.wield(Cult.Power.MONEY, 0));
+        assertEquals(gift * 3 / 2, c.giftSum(x -> x));
+        assertEquals(Cult.Refusal.WAIT, c.wield(Cult.Power.LAW, 6));
+        assertEquals(Cult.Refusal.NONE, c.wield(Cult.Power.LAW, 7));
+        assertEquals(gift, c.giftSum(x -> x));
+        assertEquals(quiet + 14, c.quiet(0));
+        c.wield(Cult.Power.POLITICS, 14);
+        assertEquals((days + 1) / 2, c.length(Cult.Task.FAVOUR, "x", true));
+        assertEquals(days, c.length(Cult.Task.FAVOUR, "x", false));
+        assertEquals(0, c.wide());
+        assertEquals(Cult.WIDE, full(5).wide());
+        assertEquals(Cult.Refusal.NO_CARDINAL, full(3).wield(Cult.Power.LAW, 0));
     }
 }

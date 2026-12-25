@@ -33,6 +33,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 08:34 (ruší „bystrý človek, ktorému boh prikazuje“): **pápež je dokonalý a vzniká z podstaty svojho boha**. Kult len spravuje a príkazy boha posiela dole, prácu robia ľudia pod ním. Časom budú pápeži žiť aj inde, rieši sa neskôr.
 - 08:34: schválil päť drobností: hlas krypty, pápež osloví, znak mory na dome, trón v sieni, nočný sprievod.
 - 08:42: schválil ďalších päť: listy po more, tajný pozdrav, stena vyvolených **len dočasne**, tajný východ, dar z oltára **peňažný, aby mal na dotácie**.
+- 09:06: **najprv sa postaví celý kult zakladateľa**, aj vyššie úrovne; ostatní šiesti potom prevezmú kostru s vlastným vzhľadom, kryptou a prácou. Schválil aj zbierku, spoveď, moru na okne a úkryt.
 - Tituly podľa schválených zápisov v `docs/magic/elite`: Sudca = Boh prísah, záväzkov a odplaty; Vládca svorky = Boh magických stvorení a divočiny.
 
 ## 2. Výklad (predpoklad Claude)
