@@ -22,6 +22,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
+- **Elita – Dimenzionista a Astrál (25. 12.)**: `docs/magic/elite/dimensionist.md`, `docs/magic/elite/astral.md`. Jedna spoločná dimenzia s individuálnymi rezidenciami, Dimenzionista nevytvára nové dimenzie za behu, prepája existujúce svety vrátane overených modových; podrobnosti a kandidáti modpacku v návrhu. Bez implementácie iba na základe zápisu.
 - **Magic / Elita – koncepčný zápis (25. 12.)**: `docs/magic/elite/necromancer.md` – Nekromant, vlastné Podsvetie, regulovaná armáda vanilla typov nemŕtvych bez oživovania Civilization NPC, Kosa smrti. Ostatné mechanické detaily sú návrh; nezačínať implementáciu len z tohto záznamu.
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
