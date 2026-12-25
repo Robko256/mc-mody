@@ -66,13 +66,13 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 if (p == null) return;
                 boolean free = p.kind < 0;
                 int half = PW / 2 - 2;
-                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.cane.contains(Order.BUTTERFLY);
-                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.cane.contains(Order.MOTH);
+                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.has(Order.BUTTERFLY);
+                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.has(Order.MOTH);
                 for (int i = 0; i < p.votes.size() && i < 2; i++) {
                     EliteView.Vote t = p.votes.get(i);
                     int y = 152 + i * 34, number = p.id << 10 | t.id & 1023;
-                    button(Ui.RX0, y, half, 14, tr("world.vote.yes"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_YES, number)).active = v.cane.contains(Order.MOTH);
-                    button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.cane.contains(Order.MOTH);
+                    button(Ui.RX0, y, half, 14, tr("world.vote.yes"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_YES, number)).active = v.has(Order.MOTH);
+                    button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.has(Order.MOTH);
                 }
             }
             default -> { }
@@ -183,7 +183,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         Ui.title(g, font, tr("cane.count", v.cane.size(), v.capacity), Ui.LX0, Ui.TOP + 11, PW, S.ink());
         for (int i = 0; i < v.capacity; i++) {
             int y = Ui.TOP + 32 + i * 24;
-            boolean has = i < v.cane.size(), moth = has && v.cane.get(i) == Order.MOTH;
+            boolean has = i < v.cane.size(), moth = has && Order.kind(v.cane.get(i)) == Order.MOTH;
             S.card(g, Ui.LX0, y, Ui.LX1, y + 21, has);
             if (has) {
                 double flap = 0.75 + 0.25 * Math.sin(System.currentTimeMillis() % 100000L / 1000.0 * (moth ? 9 : 6) + i * 2);

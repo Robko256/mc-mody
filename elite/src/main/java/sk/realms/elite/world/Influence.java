@@ -145,7 +145,7 @@ public final class Influence {
         if (m == null) return Refusal.NO_MOTION;
         Order o = EliteService.order(server);
         Order.Member me = o.member(sp.getUUID());
-        if (me == null || !me.cane.contains(Order.MOTH)) return Refusal.NO_INSECT;
+        if (me == null || !me.has(Order.MOTH)) return Refusal.NO_INSECT;
         if (!chamber.sway(server, state, motion, yes)) return Refusal.LIMIT;
         o.spend(sp.getUUID(), Order.MOTH);
         EliteSavedData.get(server).setDirty();

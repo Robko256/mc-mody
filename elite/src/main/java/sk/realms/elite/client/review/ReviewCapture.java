@@ -204,27 +204,24 @@ public final class ReviewCapture {
     /** Lúka s kvetmi a lampou; hmyz stojí na mieste, aby ostal v zábere. */
     private void insects() {
         command("gamemode spectator @a");
-        look(new Vec3(X + 0.5, Y + 1.9, Z - 1.6), new Vec3(X + 0.5, Y + 1.0, Z + 2.5));
+        look(new Vec3(X + 0.5, Y + 2.3, Z - 0.6), new Vec3(X + 0.5, Y + 1.15, Z + 1.9));
         waitTicks(40);
-        for (int i = 0; i < 7; i++) command("setblock " + block(i - 3, 0, 2 + i % 2) + " minecraft:" + new String[]{"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "pink_tulip"}[i]);
+        for (int i = 0; i < 7; i++) command("setblock " + block(i - 3, 0, 3 + i % 2) + " minecraft:" + new String[]{"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "pink_tulip"}[i]);
         command("setblock " + block(4, 0, 3) + " minecraft:polished_blackstone_wall", "setblock " + block(4, 1, 3) + " minecraft:lantern");
-        for (int i = 0; i < 3; i++) command("summon realms_elite:butterfly " + at(-2.4 + i * 1.1, 0.9 + i * 0.25, 2.2) + " {NoAI:1b,Rotation:[" + (150 + i * 30) + "f,0f]}",
-                "summon realms_elite:moth " + at(1.4 + i * 1.0, 1.2 - i * 0.2, 2.6) + " {NoAI:1b,Rotation:[" + (200 - i * 25) + "f,0f]}");
+        for (int i = 0; i < 6; i++) command("summon realms_elite:butterfly " + at(-1.9 + i * 0.95, 0.75 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}",
+                "summon realms_elite:moth " + at(-1.9 + i * 0.95, 1.6 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}");
         waitTicks(30);
-        shot("hmyz/divy", "Divé motýle a mory", "world", null, null);
+        shot("hmyz/divy", "Dvanásť druhov: hore mory, dole motýle", "world", null, null);
         server(srv -> {
             ServerPlayer p = player(srv);
             EliteService.appoint(p);
             for (var e : p.level().getEntitiesOfClass(InsectEntity.class, p.getBoundingBox().inflate(16))) EliteService.touch(p, e);
         });
-        waitTicks(30);
+        waitTicks(80);
         shot("hmyz/tvoj", "Po tvojom dotyku: fialové akumy a ružové amoky", "world", null, null);
-        look(new Vec3(X - 0.7, Y + 1.7, Z + 0.7), new Vec3(X - 1.3, Y + 1.15, Z + 2.2));
+        look(new Vec3(X - 0.9, Y + 1.55, Z + 0.7), new Vec3(X - 0.95, Y + 1.2, Z + 1.9));
         waitTicks(15);
-        shot("hmyz/motyl", "Tvoj motýľ zblízka", "world", null, null);
-        look(new Vec3(X + 1.9, Y + 1.8, Z + 1.1), new Vec3(X + 2.4, Y + 1.0, Z + 2.6));
-        waitTicks(15);
-        shot("hmyz/mora", "Tvoja mora zblízka", "world", null, null);
+        shot("hmyz/zblizka", "Zblízka", "world", null, null);
         command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
     }
 

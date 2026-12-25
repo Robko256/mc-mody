@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: skúšanie členov
+- **Stav**: okno Členovia Elity (kláves N, hlavné menu, sprievodca). Zakladateľ sa kedykoľvek prepne na iného člena, kým pozícia nemá hráča. Hrateľný je Zakladateľ a Nekromant (3D podoba v karmínovej a tyrkysovej), Dimenzionista a Prízrak sú len neschválené návrhy podoby. Zápis `docs/elite/05-skusanie.md`.
+- **Testy**: JUnit Elite, GameTesty 111 (z toho `elite_trial`, `elite_trial_yield`), snímky `REVIEW_SCENE=clenovia tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, anglické obrazovky, výkon Prízraka (24 199 plôch) na Macu.
+- **Ďalší krok**: schopnosti Dimenzionistu a Prízraka po schválení podoby; ďalší člen sa pripojí cez `trial/Member`.
+
 ## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
 - **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.
 - **Testy**: JUnit `PrestigeTest`, `GraftTest.foreignSwayMovesVotes`; GameTesty `elite_world`, `elite_name`; snímky `tools/review/capture.sh elite sk_sk`.

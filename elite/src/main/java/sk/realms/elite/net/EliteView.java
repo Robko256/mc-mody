@@ -35,4 +35,7 @@ public final class EliteView {
 
     public List<Place> places = new ArrayList<>();
     public List<Firm> firms = new ArrayList<>();
+
+    /** Nesie palica moru alebo motýľa? */
+    public boolean has(int kind) { return cane.stream().anyMatch(p -> sk.realms.elite.core.Order.kind(p) == kind); }
 }

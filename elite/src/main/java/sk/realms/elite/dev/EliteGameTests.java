@@ -210,7 +210,7 @@ public final class EliteGameTests {
         helper.assertTrue(f.getAttributeValue(Attributes.MAX_HEALTH) == base + 20, "zakladateľ nemá magickú silu");
         int necro = Trial.NECROMANCER;
         helper.assertTrue(Trial.play(other, necro) == Order.Refusal.NOT_FOUNDER, "cudzí hráč skúša členov");
-        helper.assertTrue(Trial.play(f, Trial.ORACLE) == Order.Refusal.EMPTY && Trial.play(f, 99) == Order.Refusal.EMPTY, "dá sa skúšať člen, ktorý v hre nie je");
+        helper.assertTrue(Trial.play(f, Trial.OPEN) == Order.Refusal.EMPTY && Trial.play(f, 99) == Order.Refusal.EMPTY, "dá sa skúšať člen, ktorý v hre nie je");
         helper.assertTrue(Trial.play(f, necro) == Order.Refusal.NONE && Trial.acts(f, necro) && !Trial.acts(f, 0), "prepnutie na Nekromanta");
         helper.assertTrue(sk.realms.elite.necro.NecroService.is(f) && f.getInventory().contains(s -> s.is(sk.realms.elite.necro.NecroContent.SCYTHE.get())), "Nekromant nemá moc alebo Kosu");
         helper.assertTrue(f.getAttributeValue(Attributes.MAX_HEALTH) == base && !EliteService.magic(f), "sila zakladateľa ostala zapnutá");

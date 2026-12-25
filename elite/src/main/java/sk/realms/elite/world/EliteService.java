@@ -138,7 +138,7 @@ public final class EliteService {
             level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
             level.sendParticles(ParticleTypes.END_ROD, insect.getX(), insect.getY() + 0.2, insect.getZ(), 4, 0.1, 0.1, 0.1, 0.01);
             level.playSound(null, insect.getX(), insect.getY(), insect.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.4F);
-            say(sp, insect.kind() == Order.MOTH ? "insect.moth" : "insect.butterfly");
+            say(sp, insect.kind() == Order.MOTH ? "insect.moth" : "insect.butterfly", insect.getTypeName());
             return true;
         }
         if (!sp.getUUID().equals(insect.owner())) return false;
@@ -146,7 +146,7 @@ public final class EliteService {
             say(sp, "cane.need");
             return true;
         }
-        Order.Refusal r = order(server).store(sp.getUUID(), insect.kind());
+        Order.Refusal r = order(server).store(sp.getUUID(), insect.piece());
         if (r == Order.Refusal.FULL) {
             say(sp, "cane.full", Order.CANE);
             return true;
@@ -162,15 +162,16 @@ public final class EliteService {
     public static @Nullable InsectEntity release(ServerPlayer sp) {
         if (!acting(sp)) return null;
         MinecraftServer server = sp.level().getServer();
-        int kind = order(server).release(sp.getUUID());
-        if (kind < 0) {
+        int piece = order(server).release(sp.getUUID());
+        if (piece < 0) {
             say(sp, "cane.empty");
             return null;
         }
         dirty(server);
-        InsectEntity e = (kind == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(sp.level(), EntitySpawnReason.MOB_SUMMONED);
+        InsectEntity e = (Order.kind(piece) == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(sp.level(), EntitySpawnReason.MOB_SUMMONED);
         if (e == null) return null;
         e.snapTo(sp.getX(), sp.getEyeY() - 0.2, sp.getZ(), sp.getYRot(), 0);
+        e.species(Order.species(piece));
         e.claim(sp.getUUID());
         sp.level().addFreshEntity(e);
         say(sp, "cane.count", member(sp).cane.size(), Order.CANE);

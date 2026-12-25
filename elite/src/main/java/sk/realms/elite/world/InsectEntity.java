@@ -2,19 +2,23 @@ package sk.realms.elite.world;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ambient.AmbientCreature;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -32,11 +36,12 @@ import sk.realms.elite.core.Order;
 
 /**
  * Mora alebo motýľ. Divý lieta sám (mora v noci za svetlom, motýľ cez deň nad kvetmi) a občas si sadne.
- * Premenený patrí zakladateľovi: je fialový alebo zlatý, drží sa pri ňom a dá sa preniesť v palici.
+ * Premenený patrí zakladateľovi: je fialový (mora) alebo ružový (motýľ), tvar a kresba druhu mu ostanú, drží sa pri ňom a dá sa preniesť v palici.
  */
 public class InsectEntity extends AmbientCreature {
     private static final EntityDataAccessor<Boolean> OWNED = SynchedEntityData.defineId(InsectEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> RESTING = SynchedEntityData.defineId(InsectEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> SPECIES = SynchedEntityData.defineId(InsectEntity.class, EntityDataSerializers.INT);
     private @Nullable UUID owner;
     private @Nullable BlockPos target;
     private int restFor;
@@ -50,9 +55,37 @@ public class InsectEntity extends AmbientCreature {
         super.defineSynchedData(builder);
         builder.define(OWNED, false);
         builder.define(RESTING, false);
+        builder.define(SPECIES, 0);
     }
 
     public int kind() { return getType() == EliteContent.MOTH.get() ? Order.MOTH : Order.BUTTERFLY; }
+
+    public int species() { return Math.floorMod(entityData.get(SPECIES), Order.SPECIES); }
+
+    public void species(int species) { entityData.set(SPECIES, Math.floorMod(species, Order.SPECIES)); }
+
+    /** Číslo, pod ktorým kus nesie palica. */
+    public int piece() { return Order.piece(kind(), species()); }
+
+    /** Každý druh má vlastné meno. */
+    @Override
+    protected Component getTypeName() { return Component.translatable(getType().getDescriptionId() + "." + species()); }
+
+    /** Druh podľa náhody; polovica kusov sa prispôsobí krajine (Ľadovka v mraze, Plamienka a Popolavka v horúčave, Lístkovec a Hadokrídla v lese). */
+    @Override
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+        int pick = random.nextInt(Order.SPECIES);
+        if (random.nextBoolean()) {
+            var biome = level.getBiome(blockPosition());
+            float warm = biome.value().getBaseTemperature();
+            boolean moth = kind() == Order.MOTH;
+            if (warm < 0.2F && !moth) pick = 5;
+            else if (warm > 1.2F) pick = moth ? 3 : 4;
+            else if (biome.is(BiomeTags.IS_FOREST) || biome.is(BiomeTags.IS_JUNGLE)) pick = moth ? 2 : 1;
+        }
+        species(pick);
+        return super.finalizeSpawn(level, difficulty, reason, group);
+    }
 
     public boolean owned() { return entityData.get(OWNED); }
 
@@ -162,6 +195,7 @@ public class InsectEntity extends AmbientCreature {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Owned", owned());
+        output.putInt("Species", species());
         if (owner != null) output.putString("Owner", owner.toString());
     }
 
@@ -174,6 +208,7 @@ public class InsectEntity extends AmbientCreature {
         } catch (IllegalArgumentException bad) {
             owner = null;
         }
+        species(input.getIntOr("Species", 0));
         entityData.set(OWNED, input.getBooleanOr("Owned", false) && owner != null);
     }
 

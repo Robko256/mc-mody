@@ -48,9 +48,6 @@ public final class EliteClient {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BUTTERFLY.get(), InsectRenderer::new);
         });
-        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, e -> {
-            e.registerLayerDefinition(InsectRenderer.LAYER, InsectModel::layer);
-        });
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
             for (var type : e.getSkins()) {
                 var renderer = e.getPlayerRenderer(type);

@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import sk.realms.elite.core.Order;
 
 /**
  * Premena v kŕdli. Akumy (fialové mory) a amoky (ružové motýle) vyletia z kryštálu palice, v dvoch protibežných špirálach
@@ -76,7 +77,7 @@ public final class Swarm {
         private boolean mirror;
 
         Piece(ClientLevel level, Entity around, int index) {
-            super(level, around.getX(), around.getY() + 1, around.getZ(), (index % 2 == 0 ? moths : butterflies).first());
+            super(level, around.getX(), around.getY() + 1, around.getZ(), (index % 2 == 0 ? moths : butterflies).get(index / 2 % Order.SPECIES, Order.SPECIES - 1));
             this.around = around;
             this.index = index;
             moth = index % 2 == 0;
