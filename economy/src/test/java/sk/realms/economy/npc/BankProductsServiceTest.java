@@ -25,10 +25,12 @@ class BankProductsServiceTest {
     @Test
     void servicesAreClampedToLimits() {
         List<Long> wild = new java.util.ArrayList<>(BankProducts.DEFAULTS.toList());
-        wild.set(9, 10_000_000L);
-        wild.set(10, 9_999L);
+        wild.set(9, Long.MAX_VALUE);
+        wild.set(10, 99_999L);
         BankProducts p = BankProducts.fromList(wild);
-        assertEquals(BankProducts.MAX_TERMINAL, p.service().terminalFee());
-        assertEquals(BankProducts.MAX_PAYMENT_BPS, p.service().paymentFeeBps());
+        assertEquals(BankProducts.HARD_MONEY, p.service().terminalFee());
+        assertEquals(BankProducts.HARD_BPS, p.service().paymentFeeBps());
+        // Nad bežnú hranicu sa dá ísť: hra len varuje.
+        assertEquals(9_999, BankProducts.DEFAULTS.with(10, 9_999).service().paymentFeeBps());
     }
 }

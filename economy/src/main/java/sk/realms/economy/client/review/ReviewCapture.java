@@ -938,6 +938,13 @@ public final class ReviewCapture {
         guiShot("hub", "bakery", "Zápisník: pekáreň s predajňou", null, "Hráč klikne na pekáreň");
         hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MONEY));
         guiShot("hub", "money", "Zápisník: moje peniaze", null, "Hráč klikne na záložku Moje peniaze");
+        hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MARKET));
+        guiShot("hub", "market_city", "Trh: vývoj mesta (cenová hladina, sadzba, práca)", null, "Hráč klikne na záložku Trh");
+        hub(s -> s.pickTrend(1, 0));
+        guiShot("hub", "market_goods", "Trh: vývoj ceny tovaru", null, "Hráč klikne „Tovar“");
+        hub(s -> s.pickTrend(2, 0));
+        guiShot("hub", "market_stocks", "Trh: vývoj akcií", null, "Hráč klikne „Akcie“");
+        hub(s -> s.selectTab(sk.realms.economy.client.HubScreen.TAB_MONEY));
         hub(s -> s.pickService(3));
         guiShot("hub", "locked", "Zápisník: burza bez maklérskej knihy", null, "Hráč klikne na Burzu");
         client("otvoriť firmu", mc -> sk.realms.economy.client.HubScreen.send(sk.realms.economy.world.HubService.Target.FIRM, ((sk.realms.economy.client.HubScreen) mc.screen).getMenu().view().firms.getFirst().id()));
@@ -1215,6 +1222,22 @@ public final class ReviewCapture {
         client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
         waitTicks(15);
         guiShot("player_bank", "service_saved", "Uložené ceny služieb", null, null);
+        // Čísla bez stropu (docs/economy/51): úrok úveru 25 % za 7 dní hra dovolí a varuje.
+        client("úrok nad bežnú hranicu", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(4, "25"));
+        waitTicks(5);
+        client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
+        waitTicks(15);
+        client("vybrať pole", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(4, ""));
+        waitTicks(5);
+        guiShot("player_bank", "product_over", "Úrok nad bežnú hranicu: hra dovolí a varuje", null, "Majiteľ napíše 25 %");
+        server(srv -> {
+            var b = sk.realms.economy.world.PlayerBankService.ownedBy(srv.getPlayerList().getPlayers().getFirst());
+            if (b == null || b.products().loanRateBps() != 2_500) throw new IllegalStateException("Úrok 25 % sa neuložil: " + (b == null ? "bez banky" : b.products().loanRateBps()));
+        });
+        client("späť na 8 %", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).typeField(4, "8"));
+        waitTicks(5);
+        client("uložiť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).saveField());
+        waitTicks(15);
         tab(sk.realms.economy.client.PlayerBankScreen.TAB_LOANS);
         guiShot("player_bank", "loans", "Úvery: žiadosti nad limit automatu a poskytnuté úvery", null, "Majiteľ klikne „Úvery“");
         client("vybrať žiadosť", mc -> ((sk.realms.economy.client.PlayerBankScreen) mc.screen).selectLoan(0));
@@ -2610,7 +2633,15 @@ public final class ReviewCapture {
         server(srv -> sk.realms.economy.menu.PowerMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.PowerMenu.Kind.SEAL, null, null, ""));
         until("pečať", mc -> mc.screen instanceof sk.realms.economy.client.SealScreen x && x.getMenu().view() != null);
         waitTicks(15);
-        guiShot("kontrola", "16_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
+        guiShot("kontrola", "16_pecat_moje", "Pečať, Čísla: najprv to, čo patrí mne", null, null);
+        seal(x -> x.type("5000"));
+        guiShot("kontrola", "16b_pecat_suma", "Pečať: nová suma na mojom účte", null, null);
+        seal(x -> x.search("chle"));
+        waitTicks(8);
+        guiShot("kontrola", "16c_pecat_hladanie", "Pečať: hľadanie naprieč skupinami", null, null);
+        seal(x -> x.pickCategory(0));
+        waitTicks(8);
+        guiShot("kontrola", "16d_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
         for (int c = 1; c <= 3; c++) {
             int cat = c;
             seal(x -> x.pickCategory(cat));

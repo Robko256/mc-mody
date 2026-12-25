@@ -80,14 +80,16 @@ class AssetIntegrityTest {
         for (String i : new String[]{"chronicle", "building_plan", "grapes", "beer", "wine", "brandy"}) assertTrue(Files.isRegularFile(ASSETS.resolve("textures/item/" + i + ".png")), i);
         List<String> layers = new java.util.ArrayList<>(List.of("skin", "age", "eyes", "iris", "mouth", "lashes", "brow", "pants", "boots", "beard_1", "beard_2", "beard_3"));
         for (String who : List.of("m", "f")) {
-            for (int i = 0; i < sk.realms.civilization.core.Look.STYLES; i++) layers.add("hair_" + who + i);
-            for (int i = 0; i < sk.realms.civilization.core.Look.CUTS; i++) layers.addAll(List.of("cloth_" + who + i, "belt_" + who + i));
+            for (int i = 0; i < sk.realms.economy.people.Look.STYLES; i++) layers.add("hair_" + who + i);
+            for (int i = 0; i < sk.realms.economy.people.Look.CUTS; i++) layers.addAll(List.of("cloth_" + who + i, "belt_" + who + i));
         }
         for (var j : sk.realms.civilization.core.Job.values()) if (j != sk.realms.civilization.core.Job.NONE && j != sk.realms.civilization.core.Job.HOST) layers.add("job_" + j.key());
         for (String who : List.of("m", "f")) layers.addAll(List.of("job_host_" + who, "job_dancer_" + who));
-        layers.add("props");
+        layers.addAll(List.of("props", "cloak", "gear", "straps", "scarf", "plaincap", "plainhat"));
+        // Vrstvy ľudí sú spoločné pre všetky mody a ležia v Economy.
+        Path people = ROOT.resolve("../economy/src/main/resources/assets/realms_economy/textures/entity/person");
         for (String layer : layers) {
-            assertTrue(Files.isRegularFile(ASSETS.resolve("textures/entity/citizen/" + layer + ".png")), "Chýba vrstva vzhľadu " + layer);
+            assertTrue(Files.isRegularFile(people.resolve(layer + ".png")), "Chýba vrstva vzhľadu " + layer);
         }
     }
 

@@ -166,6 +166,21 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         });
     }
 
+    /**
+     * Malé pole „vlastné %“ vedľa prepínačov (56 bodov): hráč napíše ľubovoľné percento a potvrdí. Hodnota ide ďalej v bázických bodoch.
+     * Hra ju neoreže na „rozumnú“; následky zlej ceny nesie simulácia (docs/economy/51).
+     */
+    protected void ownPercent(int x, int y, java.util.function.LongConsumer set) {
+        net.minecraft.client.gui.components.EditBox own = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, gx(x), gy(y), 34, 16, common("own")));
+        own.setMaxLength(6);
+        own.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
+        own.setHint(common("own"));
+        button(x + 36, y, 20, 16, Component.literal("OK"), UiButton.Kind.SECONDARY, () -> {
+            long v = PlayerBankScreen.parse(own.getValue(), true);
+            if (v >= 0) set.accept(v);
+        });
+    }
+
     /** Vedľajšie tlačidlo v spodnom riadku pravej strany. */
     protected UiButton side(int w, Component text, Runnable action) {
         return button(RX1 - w, Ui.ACTION_Y, w, Ui.ACTION_H, text, UiButton.Kind.SECONDARY, action);

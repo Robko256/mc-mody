@@ -214,7 +214,7 @@ public final class CapitalGameTests {
         Company desk = found(helper, a, "Emisie", CompanyType.INVESTMENT_COMPANY, 30_000);
         ExchangeMenu own = new ExchangeMenu(2, a.getInventory());
         own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 250));
-        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 900));
+        own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 20_000));
         own.handle(a, new sk.realms.economy.net.ExchangeRequest(2, sk.realms.economy.net.ExchangeRequest.DESK_WORST, desk.id(), "", 0, 1));
         menu.handle(b, new sk.realms.economy.net.ExchangeRequest(1, sk.realms.economy.net.ExchangeRequest.DESK_FEE, desk.id(), "", 0, 100));
         var service = state(helper).desk.service(desk.id());

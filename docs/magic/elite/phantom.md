@@ -1,5 +1,5 @@
 # REALMS Magic – Elita: Prízrak (Boh identity, klamu, tieňov a tajomstiev)
-Dátum: 25. 12. 2026. Pôvodný koncept bol zakladateľom prijatý ako zaujímavý; tento hĺbkový upgrade je pracovný návrh na schválenie. Nie implementácia.
+Dátum: 25. 12. 2026. Hĺbkový upgrade Prízraka zakladateľ výslovne schválil 25. 12. 2026 („ok, súhlasím s ním.“). Schválený hlavný koncept a sada schopností; technické detaily, presné parametre a implementácia otvorené.
 
 ## Pôvodné jadro
 Identita, klam, infiltrácia, zmena vzhľadu, alternatívne identity, neviditeľnosť, magické duplikáty, rozsiahle ilúzie, napodobňovanie NPC, astrálna projekcia, prenášanie vedomia do vlastnej projekcie a maskovanie nadprirodzenej prítomnosti. Špionáž, diplomacia a paralelné životy. Každý člen nemusí mať artefakt; Prízrak nepotrebuje povinný predmet.
@@ -37,4 +37,4 @@ Prízrak ovláda vonkajšie zmyslové prejavy a sociálne rozpoznávanie identit
 - Rezidencia v spoločnom Astrále: Palác masiek (pracovný názov), sieň identít, sieň zrkadiel, priehľadové scény a archív vlastných operácií. Vizuálne premenlivá fasáda môže maskovať skutočnú budovu; fyzické bloky ostávajú rovnaké. Žiadne ďalšie dynamické dimenzie ani povinný artefakt.
 
 ## Technika/bezpečnosť
-Bez LLM, bez neobmedzeného počtu hologramov, per-entity AI alebo per-player prepisovania blokov. Limitované iluzórne efekty a dočasné projekcie, cielené sieťové pakety, culling, krátke TTL, obmedzené lokálne AI decoy dotazy a agregované NPC hodnotenie. Bez permanentných chunk ticketov. Maskovanie identity nesmie meniť UUID, práva, účtovníctvo, inventár, autentifikáciu, trvalé audit logy ani počet hlasujúcich. Otestovať save/reload, odpojenie, respawn, ukončenie efektu a zobrazenie reálneho sveta pre každého. Finálny set schopností, rozpočet, dosah, protiopatrenia a detail identity v SMP ešte schváliť. Výkon preukázať meraním.
+Bez LLM, bez neobmedzeného počtu hologramov, per-entity AI alebo per-player prepisovania blokov. Limitované iluzórne efekty a dočasné projekcie, cielené sieťové pakety, culling, krátke TTL, obmedzené lokálne AI decoy dotazy a agregované NPC hodnotenie. Bez permanentných chunk ticketov. Maskovanie identity nesmie meniť UUID, práva, účtovníctvo, inventár, autentifikáciu, trvalé audit logy ani počet hlasujúcich. Otestovať save/reload, odpojenie, respawn, ukončenie efektu a zobrazenie reálneho sveta pre každého. Presný rozpočet, dosah, protiopatrenia a detail identity v SMP ešte doladiť pred implementáciou. Výkon preukázať meraním.

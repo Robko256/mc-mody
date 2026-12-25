@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * platba je transakcia v účtovnej knihe. Pri rozbití sa údaje prenesú do predmetu (loot copy_components).
  */
 public class PaymentTerminalBlockEntity extends BlockEntity {
-    public static final long MAX_PRICE = 1_000_000L;
+    public static final long MAX_PRICE = 1_000_000_000L;
 
     private @Nullable TerminalData data;
     private long price;

@@ -74,6 +74,15 @@ public abstract class CapitalScreen extends LedgerScreen<CapitalMenu> {
         }
     }
 
+    /** Tri prepínače a pole na vlastné percento v jednom riadku. */
+    protected void choicesOwn(int x, int y, List<String> names, int on, java.util.function.IntConsumer pick, java.util.function.LongConsumer own) {
+        for (int i = 0; i < names.size(); i++) {
+            int at = i;
+            button(x + i * 40, y, 37, 16, lit(names.get(i)), i == on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> pick.accept(at));
+        }
+        ownPercent(x + names.size() * 40, y, own);
+    }
+
     protected void more(GuiGraphicsExtractor g, String text, int right, int y, Runnable action) {
         int w = Ui.width(font, text);
         row(g, right - w - 2, y - 1, w + 4, 12, false, action);

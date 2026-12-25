@@ -339,7 +339,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 Firm c = company();
                 if (c == null) return;
                 if (manageType == MANAGE_BROKER) {
-                    amountBox(RX0, 82, 60, 4);
+                    amountBox(RX0, 82, 60, 6);
                     box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
                     button(RX0 + 66, 82, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
                         long fee = PlayerBankScreen.parse(typed, true);
@@ -349,7 +349,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
                 } else if (manageType == MANAGE_DESK) {
                     ExchangeSnapshot.Desk d = desk();
                     if (d == null) return;
-                    amountBox(RX0, 61, 60, 4);
+                    amountBox(RX0, 61, 60, 6);
                     box.setFilter(s -> s.matches("[0-9]*([.,][0-9]{0,2})?"));
                     button(RX0 + 66, 61, 110, 16, tr("manage.save"), UiButton.Kind.PRIMARY, () -> {
                         long fee = PlayerBankScreen.parse(typed, true);
@@ -996,7 +996,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         }
         Ui.label(g, font, tr("manage.settings_broker"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, tr("desk"), RX0, Ui.RTOP + 10, RW, Ui.INK);
-        Ui.label(g, font, tr("desk.fee", percent(d.feeBps()), percent(EmissionDesk.FEE_MIN), percent(EmissionDesk.FEE_MAX)), RX0, 50, RW, Ui.INK_SOFT);
+        Ui.label(g, font, tr("desk.fee", percent(d.feeBps()), percent(EmissionDesk.FEE_MIN), percent(EmissionDesk.FEE_MAX)), RX0, 50, RW, d.feeBps() > EmissionDesk.FEE_MAX ? Ui.RED : Ui.INK_SOFT);
         Ui.label(g, font, tr("desk.worst"), RX0, 82, RW, Ui.INK_SOFT);
         Ui.rule(g, RX0, RX1, 112);
         kv(g, tr("desk.name"), percent(d.name() * 100L), RX0, RX1, 117, d.name() >= v.cityDeskName ? Ui.GREEN : Ui.INK);
@@ -1097,7 +1097,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             Ui.title(g, font, tr("manage.broker"), RX0, Ui.RTOP + 10, RW, Ui.INK);
             kv(g, tr("manage.broker_fee"), percent(fee), RX0, RX1, 47, Ui.INK);
             kv(g, tr("manage.broker_clients"), Integer.toString(brokerClients), RX0, RX1, 58, Ui.INK);
-            Ui.label(g, font, tr("manage.broker_range", percent(InvestMarket.MAX_BROKER_BPS)), RX0, 71, RW, Ui.INK_SOFT);
+            Ui.label(g, font, tr(fee > InvestMarket.MAX_BROKER_BPS ? "manage.over" : "manage.broker_range", percent(InvestMarket.MAX_BROKER_BPS)), RX0, 71, RW, fee > InvestMarket.MAX_BROKER_BPS ? Ui.RED : Ui.INK_SOFT);
             Ui.wrap(g, font, tr("manage.broker_hint"), RX0, 106, RW, Ui.INK_SOFT, 7);
             return;
         }
@@ -1116,7 +1116,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             final int index = i;
             int y = 51 + i * 11;
             row(g, RX0 - 2, y - 1, RW + 4, 11, i == field, () -> selectField(index));
-            kv(g, tr("manage." + s.key), format(s), RX0, RX1, y, Ui.INK);
+            kv(g, tr("manage." + s.key), format(s), RX0, RX1, y, s.id < 4 && s.value > InvestMarket.FUND_USUAL[s.id] ? Ui.RED : Ui.INK);
         }
         int below = fieldBoxY() + 24;
         FundType type = types[f.type()];

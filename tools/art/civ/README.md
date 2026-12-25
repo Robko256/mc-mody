@@ -33,7 +33,7 @@ Zakladateľ zamietol vlastné návrhy (`stavby.py`) a chce vychádzať zo stavie
 - `bloky_ulice.py` pouličné vybavenie (lampy, lavička, kvetináč, smerovník, kanál); spúšťať po `bloky_c2.py` a `bloky_c3.py`. Snímky: `REVIEW_SCENE=cesty`.
 
 ## Ľudia a rodiny (C4)
-- `postavy.py` vrstvy postáv (pleť, vlasy, odev podľa práce) do `textures/entity/citizen/`; hra ich skladá podľa `core/Look`.
+- `postavy.py` vrstvy postáv (pleť, vlasy, odev podľa práce, plášť, batoh, šatka, klobúky) do Economy `textures/entity/person/`; hra ich skladá podľa `economy/people/Look` a `economy/client/people` (spoločné pre obyvateľov osady aj ľudí v budovách Economy).
 - `bloky_c4.py` bloky školy, ošetrovne a cintorína, spúšťať po `bloky_ulice.py`. Snímky: `REVIEW_SCENE=ludia`, s katalógom `REVIEW_SCENE=rodiny`, potom `katalog.py`.
 
 ## Remeslá a baňa (C5)

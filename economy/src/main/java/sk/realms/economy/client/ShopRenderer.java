@@ -182,7 +182,7 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         if (be.cache instanceof Villager[] v && v[0].level() == level) return v;
         Villager[] v = new Villager[FIGURES + 1];
         for (int i = 0; i < v.length; i++) {
-            v[i] = EntityType.VILLAGER.create(level, EntitySpawnReason.LOAD);
+            v[i] = sk.realms.economy.content.BuildingContent.STAFF.get().create(level, EntitySpawnReason.LOAD);
             if (v[i] == null) return null;
         }
         be.cache = v;

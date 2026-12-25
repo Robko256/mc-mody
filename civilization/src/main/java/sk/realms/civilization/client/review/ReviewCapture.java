@@ -59,7 +59,7 @@ import sk.realms.civilization.core.House;
 import sk.realms.civilization.core.CivilizationState;
 import sk.realms.civilization.core.Job;
 import sk.realms.civilization.core.LifeEvent;
-import sk.realms.civilization.core.Look;
+import sk.realms.economy.people.Look;
 import sk.realms.civilization.core.Names;
 import sk.realms.civilization.core.People;
 import sk.realms.civilization.core.Material;
@@ -669,7 +669,7 @@ public final class ReviewCapture {
                 b.setChosen(true);
                 (k == 0 ? women : men).add(b);
             }
-            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 6, (i * 5) % 16, i % 4, i % 4, i % 4), 20 + i * 2));
+            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 6, (i * 5) % 16, i % 4, i % 4, i % 4), i >= 9 ? 62 + i : 20 + i * 2));
             Citizen a = clovek(srv, true, Look.of(true, 2, 5, 5, 1, 1, 0, 1), 34), b = clovek(srv, false, Look.of(false, 5, 0, 1, 3, 0, 2, 1), 36);
             People.marry(a, b);
             Citizen oldA = clovek(srv, true, Look.of(true, 2, 1, 4, 7, 1, 0, 0), 72), oldB = clovek(srv, false, Look.of(false, 1, 3, 3, 9, 2, 3, 2), 76);

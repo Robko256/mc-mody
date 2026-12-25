@@ -68,7 +68,7 @@ public final class EmissionDesk {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (!InvestMarket.canBroker(co)) return Result.no(Refusal.WRONG_COMPANY);
-        if (worst ? value < 0 || value > WORST : value < FEE_MIN || value > FEE_MAX) return Result.no(Refusal.AMOUNT);
+        if (worst ? value < 0 || value > WORST : value < 0 || value > InvestMarket.FEE_HARD) return Result.no(Refusal.AMOUNT);
         if (worst) service(companyId).worst = (int) value;
         else service(companyId).feeBps = (int) value;
         return Result.ok(0);
