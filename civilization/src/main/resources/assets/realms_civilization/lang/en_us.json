@@ -1598,5 +1598,10 @@
   "block.realms_civilization.birch_wardrobe": "Birch Wardrobe",
   "block.realms_civilization.birch_nightstand": "Birch Nightstand",
   "block.realms_civilization.birch_table": "Birch Table",
-  "block.realms_civilization.birch_curtain": "Birch Curtain"
+  "block.realms_civilization.birch_curtain": "Birch Curtain",
+  "entity.realms_civilization.bird": "Bird",
+  "subtitles.realms_civilization.bird.coo": "Pigeon coos",
+  "subtitles.realms_civilization.bird.honk": "Goose honks",
+  "realms_civilization.guide.birds": "Pigeons and geese",
+  "realms_civilization.guide.birds.text": "From four residents on, pigeons visit the square and geese live by the farm. They fly off if you run into them. Right-click with wheat seeds and they come to you."
 }

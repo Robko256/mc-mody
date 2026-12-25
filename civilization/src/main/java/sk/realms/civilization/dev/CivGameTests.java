@@ -42,6 +42,8 @@ import sk.realms.civilization.menu.CivMenu;
 import sk.realms.civilization.menu.Place;
 import sk.realms.civilization.net.CivAction;
 import sk.realms.civilization.net.CivSnapshot;
+import sk.realms.civilization.world.BirdEntity;
+import sk.realms.civilization.world.BirdService;
 import sk.realms.civilization.world.CitizenEntity;
 import sk.realms.civilization.world.CivSavedData;
 import sk.realms.civilization.world.CivilizationService;
@@ -68,6 +70,7 @@ public final class CivGameTests {
         TESTS.register("civ_town_hall_relink", () -> WorkGameTests.loud(CivGameTests::townHallRelink));
         TESTS.register("civ_save_reload", () -> WorkGameTests.loud(CivGameTests::saveReload));
         TESTS.register("civ_sleep_in_bed", () -> WorkGameTests.loud(CivGameTests::sleepInBed));
+        TESTS.register("civ_birds", () -> WorkGameTests.loud(CivGameTests::birds));
         TESTS.register("civ_player_bed", () -> WorkGameTests.loud(CivGameTests::playerBed));
         TESTS.register("civ_stock_ledger", () -> WorkGameTests.loud(CivGameTests::stockLedger));
         TESTS.register("civ_build_and_raze", () -> WorkGameTests.loud(CivGameTests::buildAndRaze));
@@ -353,6 +356,41 @@ public final class CivGameTests {
         helper.assertTrue(bodies == 1, "Obyvateľ má " + bodies + " tiel");
         cleanup(helper, s);
         helper.succeed();
+    }
+
+    /** Kŕdeľ sa doplní len do počtu a len pri hráčovi, človek ho vyplaší, semienka upokoja, úder nezraní a v noci odletí. */
+    @SuppressWarnings("removal")
+    static void birds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel().getServer().overworld();
+        BlockPos chunk = new BlockPos(-9_000, 0, -9_000);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            level.setChunkForced((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z, true);
+            level.getChunk((chunk.getX() >> 4) + x, (chunk.getZ() >> 4) + z);
+        }
+        BlockPos home = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, chunk);
+        Runnable fill = () -> { for (int i = 0; i < 60; i++) BirdService.flock(level, BirdEntity.Kind.PIGEON, home, 4, true); };
+        java.util.function.Supplier<List<BirdEntity>> flock = () -> BirdService.around(level, BirdEntity.Kind.PIGEON, home);
+        fill.run();
+        helper.assertTrue(flock.get().isEmpty(), "Vtáky vznikli bez hráča v okolí");
+        ServerPlayer p = player(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setServerLevel(level);
+        p.setPos(home.getX() + 30, home.getY(), home.getZ());
+        helper.startSequence().thenIdle(2).thenExecute(fill).thenIdle(2).thenExecute(() -> helper.assertTrue(flock.get().size() == 4, "Holubov má byť 4, je " + flock.get().size()))
+                .thenWaitUntil(() -> helper.assertTrue(flock.get().stream().allMatch(b -> b.act() != BirdEntity.Act.FLY), "Holuby ešte nepristáli")).thenExecute(() -> {
+                    BirdEntity b = flock.get().getFirst();
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 2));
+                    p.setPos(b.position().add(1, 0, 0));
+                    p.interactOn(b, net.minecraft.world.InteractionHand.MAIN_HAND, b.position());
+                    helper.assertTrue(b.fed() && p.getMainHandItem().getCount() == 1, "Semienka holuba nenakŕmili");
+                }).thenIdle(15).thenExecute(() -> {
+                    helper.assertTrue(flock.get().stream().filter(BirdEntity::fed).allMatch(b -> b.act() != BirdEntity.Act.FLY), "Nakŕmený holub sa bojí");
+                    BirdEntity b = flock.get().getFirst();
+                    float health = b.getHealth();
+                    b.hurtServer(level, level.damageSources().playerAttack(p), 50);
+                    helper.assertTrue(b.isAlive() && b.getHealth() == health && b.act() == BirdEntity.Act.FLY, "Úder holuba zranil alebo nevyplašil");
+                    BirdService.flock(level, BirdEntity.Kind.PIGEON, home, 4, false);
+                }).thenWaitUntil(() -> helper.assertTrue(flock.get().isEmpty(), "V noci holuby neodleteli")).thenSucceed();
     }
 
     /** Posteľ, v ktorej má hráč bod oživenia, nedostane obyvateľ; po zrušení bodu sa vráti do bývania. */

@@ -1,0 +1,14 @@
+{
+  "bird.coo": {
+    "subtitle": "subtitles.realms_civilization.bird.coo",
+    "sounds": [
+      "realms_civilization:bird/coo"
+    ]
+  },
+  "bird.honk": {
+    "subtitle": "subtitles.realms_civilization.bird.honk",
+    "sounds": [
+      "realms_civilization:bird/honk"
+    ]
+  }
+}

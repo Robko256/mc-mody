@@ -1598,5 +1598,10 @@
   "block.realms_civilization.birch_wardrobe": "Skriňa, breza",
   "block.realms_civilization.birch_nightstand": "Nočný stolík, breza",
   "block.realms_civilization.birch_table": "Stôl, breza",
-  "block.realms_civilization.birch_curtain": "Záves, breza"
+  "block.realms_civilization.birch_curtain": "Záves, breza",
+  "entity.realms_civilization.bird": "Vták",
+  "subtitles.realms_civilization.bird.coo": "Holub hrká",
+  "subtitles.realms_civilization.bird.honk": "Hus gága",
+  "realms_civilization.guide.birds": "Holuby a husi",
+  "realms_civilization.guide.birds.text": "Od štyroch obyvateľov prilietajú na námestie holuby, pri statku sú husi. Keď do nich vbehneš, odletia. Pravým klikom im daj semienka pšenice a prídu k tebe."
 }

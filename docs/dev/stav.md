@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Civilization: holuby a husi (modernizácia, 9. časť)
+- **Stav**: na námestí osady prilietajú holuby, pri statku sú husi (`world/BirdService`, `world/BirdEntity`, `docs/civilization/32`), cez GeckoLib, s vlastnými zvukmi.
+- **Testy**: JUnit a GameTesty Civilization (nový `civ_birds`), snímky `REVIEW_SCENE=vtaky`.
+- **Neoverené**: ako znejú zvuky, hranie rukou, výkon na cieľovom stroji.
+- **Ďalší krok**: okná všetkých modov na úzkej obrazovke.
+
 ## 2026-12-25 – Governance: Štátny dom (modernizácia, 8. časť)
 - **Stav**: štát si dá postaviť Štátny dom so všetkými štátnymi blokmi, platí ho pokladnica (`governance/world/StateHouse`, `docs/governance/12`). Systém budov z Economy vie stavať aj pre iné mody (`economy/world/VenueSponsor`). Okno štátu má riadok na stavbu, sprievodca krok.
 - **Testy**: JUnit Economy a Governance, 79 GameTestov Economy, 102 Governance (nový `gov_state_house`), snímky `REVIEW_SCENE=dom`.

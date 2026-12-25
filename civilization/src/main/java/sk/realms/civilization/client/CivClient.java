@@ -15,6 +15,7 @@ public final class CivClient {
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, CitizenRenderer::registerLayers);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CivContent.CITIZEN.get(), CitizenRenderer::new);
+            e.registerEntityRenderer(CivContent.BIRD.get(), BirdRenderer::new);
             e.registerBlockEntityRenderer(CivContent.SHELF_BE.get(), ShelfRenderer::new);
             e.registerBlockEntityRenderer(CivContent.SITE_BOARD_BE.get(), SiteBoardRenderer::new);
         });
