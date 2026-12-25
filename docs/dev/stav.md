@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Kontrola budov podnikov
+- **Stav**: 28 budov podnikov a burza skontrolované a opravené (úzke dverné rámy, výťahy, chýbajúce dvere, zastavané schodiská, zamurované povaly). Zápis `docs/economy/52`.
+- **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.
+- **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
+- **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
+
 ## 2026-12-25 – Elite: Dimenzionista, 1. časť (moci, brány, kotva)
 - **Stav**: osem vlastných mocí na klávese R s kolesom, trvalé brány medzi miestami aj svetmi s prístupom a mýtom, dočasné skladanie priestoru, priestorová kotva pre ostatných, Astroláb, okno vo vzhľade Medzipriestoru (`Skin.RIFT`), sprievodca, zapojenie do skúšania členov. Zápis `docs/magic/elite/dimensionist-1.md`.
 - **Testy**: JUnit `DimenTest`, GameTesty `dimen_rules/gate/gate_guests/powers/anchor` (116 zo 116 v module), snímky `REVIEW_SCENE=dimenzionista tools/review/capture.sh elite sk_sk`.

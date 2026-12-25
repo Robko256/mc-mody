@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.world.FittingService;
@@ -41,6 +42,12 @@ public class VenueBlock extends Block {
     private final Map<Integer, Fittings.Kind> kinds;
     private final VoxelShape[][] shapes;
 
+    /** Zárubňa cez celú výšku: mriežka by jej dala hrúbku štvrť bloku a hráč (0,6) by polblokovým otvorom neprešiel. */
+    private static final BigInteger JAMBS_X = new BigInteger("9".repeat(32), 16), JAMBS_Z = new BigInteger("f00f".repeat(8), 16);
+    private static final VoxelShape FRAME_X = Shapes.or(box(0, 0, 0, 1.6, 16, 16), box(14.4, 0, 0, 16, 16, 16)), FRAME_Z = Shapes.or(box(0, 0, 0, 16, 16, 1.6), box(0, 0, 14.4, 16, 16, 16));
+
+    private static VoxelShape shape(BigInteger grid) { return grid.equals(JAMBS_X) ? FRAME_X : grid.equals(JAMBS_Z) ? FRAME_Z : CentralBlock.shape(grid); }
+
     private VenueBlock(VenueParts.Entry entry, Properties p) {
         super(p);
         kinds = Fittings.of(entry.id());
@@ -48,7 +55,7 @@ public class VenueBlock extends Block {
         shapes = new VoxelShape[4][entry.grids().size()];
         for (int i = 0; i < entry.grids().size(); i++) {
             BigInteger g = entry.grids().get(i);
-            for (int turn = 0; turn < 4; turn++, g = VenueParts.turn(g)) shapes[turn][i] = CentralBlock.shape(g);
+            for (int turn = 0; turn < 4; turn++, g = VenueParts.turn(g)) shapes[turn][i] = shape(g);
         }
         BlockState s = stateDefinition.any().setValue(FACING, Direction.SOUTH).setValue(part, 0);
         registerDefaultState(s.hasProperty(LIT) ? s.setValue(LIT, true) : s);
