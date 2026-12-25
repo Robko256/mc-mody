@@ -133,3 +133,54 @@ export function sudca(){const P=GLOW.sudca;const b=new G();
  chain(L.g,[[1,-52,3],[3,-62,6],[0,-72,5],[-2,-80,3],[2,-87,4]],.9);
  const[bd,sl,hd,bm,aR,aL]=f,[up,low]=halves(bd.g,52);
  return[...limbs(hd,aR,aL),part('body','body',[0,96,0],up,sl),part('robe','robe',[0,52,0],low),part('cape','cape',[0,90,-15],cp.mesh()),part('halo','halo',[0,157,-26],bm)]}
+// ------------------------------------------------------------------ veci Sudcu v hre (client judge/client/Bonds)
+const tint = (g, map) => { const n = new G(); for (const v of g.m.values()) n.set(v.x, v.y, v.z, map[v.c] ?? v.c, '', v.o); return n; };
+const EMBER = { [Z]: '#5b4a3a', [Z2]: '#8d7252', [Z3]: '#33291f', [GLOW.sudca.g]: '#ff5a24', [GLOW.sudca.g2]: '#ff9a5c' };
+/** Pečať prísahy: celá, a prasknutá v dvoch poloviciach, ktoré sa od seba odchýlia. */
+export function sudca_pecat() { return [part('seal', 'seal', [0, 0, 0], seal(13))]; }
+export function sudca_pecat_zlom() {
+  const g = tint(seal(13, true).g, EMBER), l = new G(), r = new G();
+  for (const v of g.m.values()) (v.x < Math.sin(v.y * .9) * 2 ? l : r).set(v.x, v.y, v.z, v.c, '', v.o);
+  // Žeravá hrana lomu.
+  for (let y = -12; y <= 12; y++) { const c = Math.sin(y * .9) * 2; l.set(Math.floor(c - 1.4), y, 0, '#ff5a24', '', 1); r.set(Math.ceil(c + 1.4), y, 0, '#ff5a24', '', 1); }
+  return [part('left', 'left', [0, -13, 0], l.mesh()), part('right', 'right', [0, -13, 0], r.mesh())];
+}
+/** Jedno ohnivko reťaze; v hre sa kladú za sebou, každé druhé pootočené. Dĺžka v osi x. */
+export function sudca_ohnivko() {
+  const g = new G();
+  for (let x = -7; x <= 7; x++) for (let y = -4; y <= 4; y++) for (let z = -1; z <= 1; z++) { const q = Math.hypot(Math.max(0, Math.abs(x) - 3.5), y); if (q <= 4.4 && q >= 2.2) g.set(x, y, z, y > 1 && z == 1 ? Z2 : z == -1 ? Z3 : Z, '', 2); }
+  for (const x of [-5, 0, 5]) for (const y of [-3, 3]) g.set(x, y, 2, GLOW.sudca.g, '', 1);
+  return [part('link', 'link', [0, 0, 0], g.mesh())];
+}
+/** Zvitok prísahy: slonovinový pás so svietiacimi riadkami medzi dvoma zlatými valčekmi. */
+export function sudca_zvitok() {
+  const g = new G(), P = GLOW.sudca;
+  for (let y = -17; y <= 17; y++) for (let x = -11; x <= 11; x++) {
+    const z = Math.round(Math.sin(y * .16) * 1.4), edge = Math.abs(x) == 11, row = y % 4 == 0 && Math.abs(x) < 9 && y > -13 && y < 14 && x < 3 + hsh(y, 1, 2) * 6 && hsh(x >> 1, y, 5) > .15;
+    g.set(x, y, z, edge ? Z2 : M, '', edge ? 2 : 0); g.set(x, y, z - 1, M3);
+    if (row) g.set(x, y, z, y % 12 == 0 ? P.g2 : P.g, '', 1);
+  }
+  for (const y of [-19, 19]) { for (let x = -14; x <= 14; x++) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.hypot(a, b) <= 3.2) g.set(x, y + a, b, Math.abs(x) > 12 ? Z3 : Math.abs(x) > 10 ? Z2 : a > 1 ? '#fbf7ee' : M2, '', Math.abs(x) > 10 ? 2 : 0); for (const s of [-1, 1]) for (let k = 15; k < 18; k++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) g.set(s * k, y + a, b, k == 17 ? Z2 : Z, '', 2); }
+  const s = seal(5).g; for (const v of s.m.values()) g.set(v.x, v.y - 21, v.z + 4, v.c, '', v.o);
+  return [part('scroll', 'scroll', [0, 0, 0], g.mesh())];
+}
+/** Váhy tribunálu: rameno sa v hre kolíše okolo stredu. */
+export function sudca_vahy() { return [part('beam', 'beam', [0, 0, 0], at(beam(62, 0), 0, 0, 0))]; }
+/** Doska zákona na stĺpiku: znak pravidla kreslí hra na jej čelo. */
+export function sudca_doska() {
+  const g = new G(), P = GLOW.sudca;
+  // podstavec a kanelovaný stĺpik
+  for (let y = 0; y < 5; y++) { const r = 11 - y; g.box(-r, y, -r, r, y, r, (x, _, z) => Math.max(Math.abs(x), Math.abs(z)) == r ? (y % 2 ? Z3 : Z2) : B2, '', 0); }
+  for (let y = 5; y < 34; y++) for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) { const q = Math.hypot(x, z), a = Math.atan2(z, x), r = 5.6 + (Math.sin(a * 8) > .2 ? .6 : 0); if (q <= r) g.set(x, y, z, y < 7 || y > 31 ? Z : Math.sin(a * 8) > .2 ? B3 : B, '', y < 7 || y > 31 ? 2 : 0); }
+  g.box(-9, 34, -7, 9, 36, 7, (x, y, z) => y == 36 || Math.abs(x) == 9 || Math.abs(z) == 7 ? Z2 : Z3, '', 2);
+  // doska s oblúkovým vrchom
+  for (let y = 37; y < 76; y++) for (let x = -16; x <= 16; x++) {
+    const top = 66 + Math.round(Math.sqrt(Math.max(0, 1 - (x / 17) ** 2)) * 9), e = Math.min(16 - Math.abs(x), y - 37, top - y); if (e < 0) continue;
+    for (let z = -3; z <= 3; z++) g.set(x, y, z, e == 0 ? Z2 : e == 1 ? Z : e == 2 ? Z3 : (x * 3 + y * 2 + ((x * y) >> 4)) % 29 == 0 ? B3 : B2, '', e < 3 ? 2 : 0);
+    if (e < 2) { g.set(x, y, 4, e == 0 ? Z2 : Z, '', 2); g.set(x, y, -4, e == 0 ? Z2 : Z, '', 2); }
+    // spodné riadky textu
+    if (e > 4 && y < 46 && y % 3 == 0 && hsh(x >> 1, y, 3) > .2) for (const z of [3, -3]) g.set(x, y, z, P.g, '', 1);
+  }
+  for (const s of [-1, 1]) { g.box(s * 15 - 2, 34, -5, s * 15 + 2, 41, 5, (x, y) => y == 41 ? Z2 : Z3, '', 2); }
+  return [part('plate', 'plate', [0, 0, 0], g.mesh())];
+}

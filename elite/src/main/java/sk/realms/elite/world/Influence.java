@@ -39,6 +39,9 @@ public final class Influence {
         List<Motion> open(MinecraftServer server, String state);
 
         boolean sway(MinecraftServer server, String state, int motion, boolean yes);
+
+        /** Daň z príjmu v štáte v %. */
+        int tax(MinecraftServer server, String state);
     }
 
     public static @Nullable Chamber chamber;

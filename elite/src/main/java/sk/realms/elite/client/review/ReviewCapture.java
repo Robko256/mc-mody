@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak; bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca; bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -119,6 +119,7 @@ public final class ReviewCapture {
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);
+            if (scene.equals("sudca")) JudgeScene.script(this);
             finish();
             return true;
         });

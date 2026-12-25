@@ -28,7 +28,7 @@
 - Chat a zoznam hráčov (Tab) ukazujú skutočné meno.
 
 ## Podoby Prízraka, Architekta mysle a Sudcu
-`tools/art/elite/vox/{phantom,council}.mjs`: látka je z väčších kusov, tváre, masky, bludiská, mesto na hlave a váhy ostali jemné. Prízrak má 8 866 plôch (predtým 24 199), Architekt 11 399, Sudca 14 421. Dolná časť rúcha je jeden diel (`robe`), hýbe sa ako zvon. Architekt a Sudca majú zatiaľ len podobu.
+`tools/art/elite/vox/{phantom,council}.mjs`: látka je z väčších kusov, tváre, masky, bludiská, mesto na hlave a váhy ostali jemné. Prízrak má 8 866 plôch (predtým 24 199), Architekt 11 399, Sudca 14 421. Dolná časť rúcha je jeden diel (`robe`), hýbe sa ako zvon. Architekt má zatiaľ len podobu, Sudca je hrateľný ([judge-1.md](judge-1.md)).
 
 ## Ešte nie je
 Maškaráda, projekcia na diaľku, agentúra v podnikoch, palác v Astráli, členstvo cez podniky.

@@ -32,6 +32,7 @@ public final class RealmsElite {
         sk.realms.elite.necro.NecroGameTests.register(modBus);
         sk.realms.elite.dimen.DimenGameTests.register(modBus);
         sk.realms.elite.phantom.PhantomGameTests.register(modBus);
+        sk.realms.elite.judge.JudgeGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
@@ -53,6 +54,11 @@ public final class RealmsElite {
         sk.realms.elite.phantom.PhantomGuide.register();
         modBus.addListener(sk.realms.elite.phantom.PhantomNetwork::register);
         sk.realms.elite.phantom.PhantomEvents.register();
+        // Sudca (docs/magic/elite/judge-1.md): prísahy, znak porušenia, zverenec, súboj, vlastný záväzok a tribunál.
+        sk.realms.elite.judge.JudgeContent.register(modBus);
+        sk.realms.elite.judge.JudgeGuide.register();
+        modBus.addListener(sk.realms.elite.judge.JudgeNetwork::register);
+        sk.realms.elite.judge.JudgeEvents.register();
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

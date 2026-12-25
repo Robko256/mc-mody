@@ -10,7 +10,7 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import sk.realms.economy.world.LongText;
 import sk.realms.elite.RealmsElite;
 
-/** Uložený Phantomzionista: záznam ako JSON text. */
+/** Uložený Prízrak: záznam ako JSON text. */
 public final class PhantomSavedData extends SavedData {
     private static final Gson GSON = new Gson();
     public static final Codec<PhantomSavedData> CODEC = RecordCodecBuilder.create(i -> i.group(

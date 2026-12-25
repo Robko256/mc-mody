@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Sudca, 1. časť (prísahy a zákon)
+- **Stav**: šesť mocí na klávese R s kolesom, päť druhov prísah s kauciou a trestom, Súdna sieň (`Skin.OATH`), Moje prísahy pre obyčajného účastníka, kruhy zákona, reťaz so zvitkom, znak a ochrana vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/judge-1.md`.
+- **Testy**: JUnit `JudgeTest`, GameTesty `judge_*`, snímky `REVIEW_SCENE=sudca`. Testy `civ_ring_money` a `mind_folk` už nezávisia od náhody ani od iných testov.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči, prísaha o dani v živom štáte, výkon na cieľovom stroji.
+- **Ďalší krok**: moci Architekta mysle.
+
 ## 2026-12-25 – Elite: Prízrak, 1. časť (tváre a klamy), podoby Architekta a Sudcu
 - **Stav**: Prízrak má šesť klamov na klávese R s kolesom, Sieň zrkadiel (`Skin.MASK`), vymyslené aj ukradnuté tváre s vlastnou povesťou u ľudí, sprievodcu a zapojenie do skúšania členov. Podoba Prízraka je doladená (8 866 plôch namiesto 24 199), Architekt mysle a Sudca majú v hre podobu. Odevy ľudí sú spoločné v `economy/client/people/Outfits`. Zápis `docs/magic/elite/phantom-1.md`.
 - **Testy**: JUnit `PhantomTest`, GameTesty `phantom_*` (125 zo 125 v module), snímky `REVIEW_SCENE=prizrak` a `REVIEW_SCENE=clenovia`.
