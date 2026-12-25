@@ -70,7 +70,7 @@ public abstract class CapitalScreen extends LedgerScreen<CapitalMenu> {
         int n = names.size(), step = n == 3 ? 60 : (PW + 4) / n, w = n == 3 ? 56 : step - 4;
         for (int i = 0; i < n; i++) {
             int at = i;
-            button(x + i * step, y, w, 16, lit(names.get(i)), i == on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> pick.accept(at));
+            button(x + i * step, y, w, 16, lit(names.get(i)), i == on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> pick.accept(at));
         }
     }
 
@@ -78,7 +78,7 @@ public abstract class CapitalScreen extends LedgerScreen<CapitalMenu> {
     protected void choicesOwn(int x, int y, List<String> names, int on, java.util.function.IntConsumer pick, java.util.function.LongConsumer own) {
         for (int i = 0; i < names.size(); i++) {
             int at = i;
-            button(x + i * 40, y, 37, 16, lit(names.get(i)), i == on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> pick.accept(at));
+            button(x + i * 40, y, 37, 16, lit(names.get(i)), i == on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> pick.accept(at));
         }
         ownPercent(x + names.size() * 40, y, own);
     }

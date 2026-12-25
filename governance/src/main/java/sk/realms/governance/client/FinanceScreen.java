@@ -123,8 +123,8 @@ public class FinanceScreen extends StateScreen {
                 }
                 Suit x = selected();
                 if (x == null || x.status != Suit.Status.OPEN || !x.defendantId.equals(myId())) return;
-                button(RX0, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.admit"), Boolean.TRUE.equals(x.admitted) ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "yes"));
-                button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.deny"), Boolean.FALSE.equals(x.admitted) ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "no"));
+                button(RX0, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.admit"), Boolean.TRUE.equals(x.admitted) ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "yes"));
+                button(RX0 + 90, Ui.ACTION_Y, 86, Ui.ACTION_H, tr("suit.deny"), Boolean.FALSE.equals(x.admitted) ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(Action.ANSWER, x.id, "no"));
             }
             default -> {
                 if (!s.imperator.on) {

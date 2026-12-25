@@ -196,7 +196,7 @@ public class SealScreen extends PowerScreen {
     // ---------------------------------------------------------------- tlačidlá
 
     private UiButton toggle(int x, int y, int w, Component text, boolean on, Runnable change) {
-        return button(x, y, w, 16, text, on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> keep(change));
+        return button(x, y, w, 16, text, on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> keep(change));
     }
 
     private void categories(boolean outcomes) {

@@ -477,7 +477,7 @@ public class PoliticsScreen extends StateScreen {
             para(g, tr("citizen.text"), y + 40, 4);
         } else {
             line(g, text("citizen.left"), days(Math.max(0, c.wait - me().days)), y + 11);
-            Ui.bar(g, RX0, y + 25, PW, 9, c.wait == 0 ? 1 : Math.min(1, me().days / (double) c.wait), 0xFF4E8A3A);
+            Ui.bar(g, RX0, y + 25, PW, 9, c.wait == 0 ? 1 : Math.min(1, me().days / (double) c.wait), Ui.GREEN);
             para(g, tr("citizen.wait"), y + 42, 4);
         }
     }

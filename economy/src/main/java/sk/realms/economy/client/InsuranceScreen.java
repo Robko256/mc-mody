@@ -88,8 +88,8 @@ public class InsuranceScreen extends FinanceScreen {
         button(right - 34, bottom, 16, 16, Component.literal("−"), UiButton.Kind.SECONDARY, () -> map().zoomCentre(-2));
         button(right - 122, bottom, 86, 16, tr(wide ? "map.back" : "map.wide"), UiButton.Kind.SECONDARY, () -> showWide(!wide));
         if (!wide) {
-            button(RX0, 24, 86, 16, tr("map.town", v.houses.size()), clients ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> showClients(false));
-            button(RX0 + 90, 24, 86, 16, tr("map.clients", quarter.houses().size()), clients ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> showClients(true));
+            button(RX0, 24, 86, 16, tr("map.town", v.houses.size()), clients ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN, () -> showClients(false));
+            button(RX0 + 90, 24, 86, 16, tr("map.clients", quarter.houses().size()), clients ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> showClients(true));
         }
         House h = clients ? null : town.selected() < 0 ? null : at(v.houses, town.selected());
         if (h == null || !h.mine()) return;
@@ -257,7 +257,7 @@ public class InsuranceScreen extends FinanceScreen {
                 });
                 for (int i = 0; i < 3; i++) {
                     int pay = i;
-                    button(RX0 + i * 60, 122, 56, 16, tr("payout." + i), m.terms().get(7) == i ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                    button(RX0 + i * 60, 122, 56, 16, tr("payout." + i), m.terms().get(7) == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                             () -> send(FinanceRequest.SET_TERM, m.id(), "", 7, 0, pay));
                 }
             }

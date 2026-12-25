@@ -202,7 +202,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     UiButton act(int w, Component text, Runnable action) { return primary(w, text, action); }
 
     void small(int x, int y, int w, Component text, boolean on, Runnable action) {
-        button(x, y, w, 16, text, on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, action);
+        button(x, y, w, 16, text, on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, action);
     }
 
     /** Prepínač „Dlhopisy“ vpravo pri nadpise ľavej strany. */
@@ -308,9 +308,9 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             case TAB_PORTFOLIO -> {
                 Fund f = held();
                 if (f == null) return;
-                button(RX0, 69, 86, 16, tr("payout.pay"), f.payout() ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                button(RX0, 69, 86, 16, tr("payout.pay"), f.payout() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                         () -> send(ExchangeRequest.PAYOUT, f.id(), "", 1, 0));
-                button(RX0 + 90, 69, 86, 16, tr("payout.grow"), f.payout() ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY,
+                button(RX0 + 90, 69, 86, 16, tr("payout.grow"), f.payout() ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN,
                         () -> send(ExchangeRequest.PAYOUT, f.id(), "", 0, 0));
                 main = primary(PW_FUND, tr("payout.open"), () -> {
                     selectTab(TAB_FUNDS);

@@ -68,13 +68,13 @@ public class ForwardScreen extends CommerceScreen {
     protected void widgets(int tab, View v) {
         if (tab == TAB_POST) {
             if (v.goods.isEmpty()) return;
-            button(RX0, 35, 86, 16, tr("units"), pricing ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> field(false));
-            button(RX0 + 90, 35, 86, 16, tr("price"), pricing ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> field(true));
+            button(RX0, 35, 86, 16, tr("units"), pricing ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN, () -> field(false));
+            button(RX0 + 90, 35, 86, 16, tr("price"), pricing ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> field(true));
             typed = pricing ? price : units;
             amountBox(RX0, 55, PW, 5);
             for (int i = 0; i < DAYS.length; i++) {
                 int n = DAYS[i];
-                button(RX0 + (i < 3 ? i * 41 : 130), 88, i < 2 ? 38 : 46, 16, Component.literal(days(n)), n == days ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> keep(() -> days = n));
+                button(RX0 + (i < 3 ? i * 41 : 130), 88, i < 2 ? 38 : 46, 16, Component.literal(days(n)), n == days ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> keep(() -> days = n));
             }
             main = primary(PW, Component.empty(), () -> {
                 send(CommerceRequest.POST, at(view().goods, good).id(), days, (int) number(price), number(units));

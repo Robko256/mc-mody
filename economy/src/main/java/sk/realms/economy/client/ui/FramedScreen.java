@@ -232,7 +232,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             right -= w + 3;
         }
         Component sub = subtitle();
-        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, skin().inkSoft());
+        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y - 1, Ui.PAGE_W, skin().inkSoft());
         Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();

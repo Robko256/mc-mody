@@ -162,11 +162,11 @@ public final class Ui {
 
     /** Drobný štítok (hlavičky stĺpcov, popisy). */
     public static void label(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y, color, false);
+        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y - 1, color, false);
     }
 
     public static void labelRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
-        g.text(font, in(LABEL, s), right - width(font, s, LABEL), y, color, false);
+        g.text(font, in(LABEL, s), right - width(font, s, LABEL), y - 1, color, false);
     }
 
     /** Nadpis. */
