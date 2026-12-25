@@ -24,8 +24,8 @@ final class RingPages {
     static final int ROWS = 9;
     private static final int SOFT = Ui.INK_SOFT, ROW_H = 15, W = 176;
     /** Farby pečatí. */
-    private static final int[] SEALS = {0xFF9B2C1F, 0xFF2F5D2A, 0xFF2B3F5C, 0xFFD9A92B, 0xFF4E2F5C, 0xFF2A1D10};
-    private static final int[] SHARES = {0xFFD9A92B, 0xFF7A3E62, 0xFF8A3A24, 0xFF3C4A58};
+    private static final int[] SEALS = {0xFFC95A4E, 0xFF6FA86A, 0xFF6F92C8, 0xFFD9A92B, 0xFFA277B4, 0xFFC9C6BC};
+    private static final int[] SHARES = {0xFFD9A92B, 0xFFB06A94, 0xFFC4694E, 0xFF7C90A6};
 
     private final CivScreen ui;
     private @Nullable UUID person;
@@ -175,7 +175,7 @@ final class RingPages {
             int y = Ui.TOP - 2 + i * ROW_H, k = ui.scrolled() + i;
             Object at = tab == Tab.DEBTORS ? s.ring().debtors().get(k) : s.ring().patients().get(k);
             if (at.equals(on)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
         }
     }
 

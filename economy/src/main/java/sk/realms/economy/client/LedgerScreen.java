@@ -227,7 +227,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
         if (selected) Ui.selected(g, x, y, x + w, y + h);
-        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, 0x20704020);
+        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, Ui.HOVER);
     }
 
     protected void label(GuiGraphicsExtractor g, Component text, int x, int y) { Ui.label(g, font, text, x, y, PW, Ui.INK_SOFT); }
@@ -287,8 +287,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
     protected void grades(GuiGraphicsExtractor g, int on) {
         for (int i = 0; i < 5; i++) {
             int x = RX0 + i * 36, up = i == on ? 5 : 0;
-            g.fill(x, 56 - up, x + 32, 76 + up, Ui.INK);
-            g.fill(x + 1, 57 - up, x + 31, 75 + up, i == on ? GRADE[i] : (GRADE[i] & 0xFFFFFF) | 0x70000000);
+                        g.fill(x + 1, 57 - up, x + 31, 75 + up, i == on ? GRADE[i] : (GRADE[i] & 0xFFFFFF) | 0x70000000);
             Ui.big(g, font, grade(i), x + 11, 59, 20, i == on && i > 1 && i < 4 ? Ui.INK : 0xFFF4E7C7);
         }
     }

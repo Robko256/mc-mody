@@ -281,35 +281,35 @@ public class TradeScreen extends FinanceScreen {
                 g.fill(x - 1, y - 1, x + 2, y + 1, 0xFFF0E4C6);
             }
             int mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-            g.fill(mx - 8, my - 8, mx - 5, my + 4, Ui.INK);
-            for (int i = 0; i < 4; i++) g.fill(mx - 5 + i * 4, my - 6, mx - 1 + i * 4, my - 3, i % 2 == 0 ? Ui.STAMP : 0xFFFBF2DA);
+            g.fill(mx - 8, my - 8, mx - 5, my + 4, Ui.OUTLINE);
+            for (int i = 0; i < 4; i++) g.fill(mx - 5 + i * 4, my - 6, mx - 1 + i * 4, my - 3, i % 2 == 0 ? 0xFFB8322A : 0xFFFBF2DA);
             return;
         }
         for (int i = 0; i <= 20; i += 2) {
             int x = x0 + (x1 - x0) * i / 20, y = y0 + (y1 - y0) * i / 20;
-            g.fill(x - 1, y - 1, x + 2, y + 1, Ui.STAMP);
+            g.fill(x - 1, y - 1, x + 2, y + 1, 0xFFB8322A);
         }
     }
 
     private void town(GuiGraphicsExtractor g, int x, int y, int roof, String name, int labelY) {
         for (int k = 0; k < 3; k++) {
             int hx = x - 13 + k * 9, hy = y - (k == 1 ? 5 : 0), h = k == 1 ? 9 : 6;
-            g.fill(hx - 1, hy - h - 1, hx + 9, hy + 1, Ui.INK);
+            g.fill(hx - 1, hy - h - 1, hx + 9, hy + 1, Ui.OUTLINE);
             g.fill(hx, hy - h, hx + 8, hy, 0xFFF0E4C6);
             for (int i = 0; i < 5; i++) g.fill(hx - 1 + i, hy - h - 1 - i, hx + 9 - i, hy - h - i, roof);
-            g.fill(hx + 3, hy - 4, hx + 5, hy, Ui.INK);
+            g.fill(hx + 3, hy - 4, hx + 5, hy, Ui.OUTLINE);
         }
         int w = Ui.width(font, name) + 6, lx = Math.max(RX0 + 3, Math.min(RX1 - 3 - w, x - w / 2));
-        g.fill(lx, y + labelY, lx + w, y + labelY + 12, 0xE0FBF2DA);
+        g.fill(lx, y + labelY, lx + w, y + labelY + 12, 0xE0121317);
         Ui.text(g, font, name, lx + 3, y + labelY + 1, w, Ui.INK);
     }
 
     private void cart(GuiGraphicsExtractor g, int x, int y, boolean on) {
-        g.fill(x - 7, y - 8, x + 8, y + 1, Ui.INK);
+        g.fill(x - 7, y - 8, x + 8, y + 1, Ui.OUTLINE);
         g.fill(x - 6, y - 7, x + 7, y - 2, on ? 0xFFF3D36B : 0xFFFBF2DA);
         g.fill(x - 6, y - 2, x + 7, y, 0xFF8B6234);
-        g.fill(x - 5, y, x - 1, y + 4, Ui.INK);
-        g.fill(x + 2, y, x + 6, y + 4, Ui.INK);
-        g.fill(x - 2, y - 7, x, y - 2, Ui.STAMP);
+        g.fill(x - 5, y, x - 1, y + 4, Ui.OUTLINE);
+        g.fill(x + 2, y, x + 6, y + 4, Ui.OUTLINE);
+        g.fill(x - 2, y - 7, x, y - 2, 0xFFB8322A);
     }
 }

@@ -203,7 +203,7 @@ final class RealmPages {
         if (tab == Tab.REALM && !founding) for (int i = 0; i < ROWS && ui.scrolled() + i < s.realm().places().size(); i++) {
             int y = Ui.TOP - 2 + i * CARD;
             if (s.realm().places().get(ui.scrolled() + i) == picked(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD, 0x14704020);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD, Ui.ZEBRA);
         }
         if (tab == Tab.HAULS && !others(s).isEmpty()) for (int i = 0; i < GOODS; i++) {
             int x = Ui.LX0 + 1 + i % 9 * CELL, y = goodsTop(s) + i / 9 * CELL, at = ui.scrolled() * 9 + i;

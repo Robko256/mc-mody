@@ -865,7 +865,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 for (int i = 0; i < REG_ROWS && off + i < s.register().size(); i++) {
                     int x0 = i < REG_LEFT ? X0 : R0;
                     int y = i < REG_LEFT ? REG_Y + i * REG_H : REG_RY + (i - REG_LEFT) * REG_H;
-                    if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, 0x18A07840);
+                    if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, Ui.HOVER);
                 }
             }
             case STEP1 -> Ui.card(g, R0, 154, R1, 196);
@@ -875,7 +875,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     int cy = FORM_Y + f.ordinal() * FORM_H;
                     boolean allowed = forms().contains(f);
                     boolean on = allowed && f == form();
-                    g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.WOOD_SOFT : Ui.CARD_EDGE));
+                    g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.INK_SOFT : Ui.CARD_EDGE));
                     g.fill(R0 + 1, cy + 1, R1 - 1, cy + FORM_H - 4,
                             !allowed ? Ui.PAPER_DIM : (on ? Ui.ROW_SELECTED : (hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD)));
                 }
