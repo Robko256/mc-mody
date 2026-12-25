@@ -19,5 +19,12 @@ Domény: smrť, duše, nemŕtvi. Vojenská a nadprirodzená moc, nie neobmedzen�
 - Kosa smrti: hlavný predmet a ovládanie armád, duší a brány. Vizuálny pracovný smer: dlhá tmavá násada, tvarovaná skutočná čepeľ, kovaný kov, originálna geometria, ohraničená spektrálna energia; výrazná silueta aj v inventári, správny úchop, vlastný model aj textúry. Finálne farby, proporcie, materiály, animácie a dizajn schváli zakladateľ po náhľade.
 - Hranice: Nekromant sa špecializuje na svoju dimenziu a duše, Dimenzionista na všeobecnú kontrolu priestoru/dimenzií; Zakladateľ je autorita Elity, Supreme je mimo bežnej hierarchie. Religion eviduje uctievanie, Magic vykonáva schopnosti.
 
+## Hospodárske využitie Nekromanta (doplnenie schválené zakladateľom 25. 12. 2026)
+Nekromant nemusí vlastniť samostatný hospodársky sektor ani mať monopol. Jeho hlavnou silou zostáva kontrola smrti, duší, Podsvetia a regulovaných nemŕtvych. Schválené rozšírenie podnikateľského využitia:
+- **Pohrebníctvo:** pohrebné služby, obrady, správa krýpt a pamätníkov; využitie existujúcej cirkevnej/spoločenskej infraštruktúry bez povinných ďalších budov. Religion spravuje obrady, Civilization fyzické stavby a evidenciu úmrtí a Economy obchodné služby a úhrady podľa existujúcich rozhraní.
+- **Bezpečnostné služby:** ochrana zvereného majetku a priestorov regulovanými nemŕtvymi strážcami, v súlade s oprávneniami a Governance. Žiadne neobmedzené permanentne načítané stráže.
+- **Vojenské služby:** zmluvný prenájom obmedzených skupín nemŕtvych jednotiek na obranu a vojenské zákazky. Rovnaké osobné, lokálne a celoserverové limity; prenájmom, zmenou vlastníka či rozdelením do firiem sa nesmú obchádzať kapacity Elity. Mimo aktívnej oblasti len povolená abstraktná evidencia, nie trvalý spawn/chunk loading.
+- Platby a vlastníctvo spravuje Economy, fyzické jednotky a ich schopnosti Magic, právne pravidlá a vojenské zmluvy Governance. Nezavádzať druhú ekonomiku ani neobmedzenú bezplatnú pracovnú silu. Nekromant neoživuje Civilization NPC. Presné komerčné ceny, zmluvné podmienky a integračné API doladiť pred implementáciou.
+
 ## Pred implementáciou
 Uzavrieť pravidlá kapacity a PvP zajatia, bezpečnostný model, perzistenciu a ochranu pred duplikovaním koristi/XP/výstroja; žiadne trvalé vynucovanie chunkov. Vizuálny návrh Kosy smrti schváliť v existujúcom review workflow. Detaily v sekcii Herný návrh sú pracovné návrhy, ak nie sú výslovne uvedené v rozhodnutiach zakladateľa.
