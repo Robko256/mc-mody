@@ -2,8 +2,8 @@
 ktoré Astrál už mal; žiadne nové. Miestnosti sa kreslia v súradniciach pravého krídla (x 25..61), ľavé je zrkadlo."""
 from kit import *
 
-BRASS, BRASSB, GRATE = 'waxed_copper_block', 'waxed_cut_copper', 'waxed_copper_grate'
-LAMP, CHAIN = 'waxed_copper_lantern[hanging=%s]', 'waxed_copper_chain[axis=y]'
+BRASS, BRASSB, GRATE = 'waxed_exposed_copper', 'waxed_exposed_cut_copper', 'waxed_exposed_copper_grate'
+LAMP, CHAIN = 'waxed_exposed_copper_lantern[hanging=%s]', 'waxed_exposed_copper_chain[axis=y]'
 LOG, STR = 'dark_oak_log[axis=%s]', 'stripped_dark_oak_log[axis=%s]'
 FACE = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}
 BACK = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
@@ -43,7 +43,10 @@ class Side:
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
                 e = min(x - x0, x1 - x, z - z0, z1 - z)
-                self.p(x, F + 1, z, rings[min(e, len(rings) - 1)] + '_carpet')
+                c = rings[min(e, len(rings) - 1)]
+                if e >= len(rings) - 1:
+                    q = (abs((x - x0) % 8 - 4) + abs((z - z0) % 8 - 4)); c = 'magenta' if q == 4 else 'black' if q == 0 else c
+                self.p(x, F + 1, z, c + '_carpet')
 
     def coffer(self, x0, z0, x1, z1, y, mx=4, mz=4, lamps=True):
         """Kazetový strop: rošt trámov, v každom poli zapustený panel so schodíkmi a uprostred skryté svetlo."""
@@ -129,6 +132,23 @@ def divide(s, x, y1):
     s.p(x, F + 7, -45, stair('smooth_quartz', 'north', 'top')); s.p(x, F + 7, -41, stair('smooth_quartz', 'south', 'top')); s.b(x, F, -45, x, F, -41, PALE)
 
 
+def silk(s, x, face, y1, post, field='purple_wool', y0=F + 4):
+    """Holá tehlová stena medzi izbami dostane polia z tmavej látky, stĺpiky, lištu a svietniky. face = strana, z ktorej sa na ňu pozerá."""
+    wall = ('minecraft:' + BRICK, 'minecraft:' + DARK, 'minecraft:cracked_polished_blackstone_bricks', 'minecraft:' + PALE, 'minecraft:' + TILE)
+    for z in range(-56, -30):
+        if 47 > -z > 39: continue
+        for y in range(F + 1, y1 + 1):
+            if s.g(x, y, z) not in wall: continue
+            k = (z + 56) % 5
+            s.p(x, y, z, post if k == 0 else BRASSB if y == y0 - 1 or y == y1 else 'dark_oak_planks' if y < y0 - 1 else 'black_wool' if k in (1, 4) or y in (y0, y1 - 1) else field)
+        if (z + 56) % 5 == 0:
+            for f in face:
+                dx = FACE[f][0]; s.soft(x + dx, F + 5, z, trap(f, 'top', 'false')); s.soft(x + dx, F + 6, z, LAMP % 'false')
+    for z in range(-47, -38):
+        for y in range(F + 11, y1 + 1):
+            if s.g(x, y, z) in wall: s.p(x, y, z, field)
+
+
 def library(s):
     """Knižnica na dve podlažia: police po steny, ochodza so zábradlím, točité schody, písací stôl a glóbus."""
     x0, x1, top = 25, 41, F + 15
@@ -156,19 +176,19 @@ def library(s):
     s.p(32, F + 2, -42, 'decorated_pot[facing=south]')
     s.p(31, F + 1, -39, stair('dark_oak', 'south')); s.p(30, F + 1, -39, trap('west')); s.p(32, F + 1, -39, trap('east')); s.p(29, F + 1, -45, stair('dark_oak', 'north')); s.p(33, F + 1, -45, stair('dark_oak', 'north'))
     # Astrolábium v rohu pri okne: mosadzný podstavec, kruh a ametyst
-    s.b(27, F + 1, -34, 27, F + 1, -34, PALE); s.p(27, F + 2, -34, 'waxed_lightning_rod[facing=up]'); s.p(27, F + 3, -34, AME)
-    for d in (-1, 1): s.p(27 + d, F + 3, -34, 'waxed_copper_bars'); s.p(27, F + 3, -34 + d, 'waxed_copper_bars')
+    s.b(27, F + 1, -34, 27, F + 1, -34, PALE); s.p(27, F + 2, -34, 'waxed_exposed_lightning_rod[facing=up]'); s.p(27, F + 3, -34, AME)
+    for d in (-1, 1): s.p(27 + d, F + 3, -34, 'waxed_exposed_copper_bars'); s.p(27, F + 3, -34 + d, 'waxed_exposed_copper_bars')
     for x in (29, 37): s.p(x, F + 1, -31, 'potted_azalea_bush')
     s.b(31, F + 1, -31, 35, F + 1, -31, stair('dark_oak', 'south')); s.p(31, F + 1, -31, 'dark_oak_planks'); s.p(35, F + 1, -31, 'dark_oak_planks'); s.p(31, F + 2, -31, candle(3)); s.p(35, F + 2, -31, candle(1))
     s.chandelier(31, -42, top, F + 9, 3); s.cornice(x0, -57, x1, -30, top); s.wainscot(x0, -57, x1, -30)
-    s.glow(27, -55, 40, -31, (F + 4, F + 12), 11, 5)
+    s.glow(27, -55, 40, -31, (F + 4, F + 12), 14, 5)
 
 
 def bedroom(s):
     """Spálňa zakladateľa: posteľ s nebesami na stupni, kozub, pracovný kút, šatník a sedenie pri okne."""
     x0, x1, top = 43, 61, F + 13
     shell(s, x0, x1); s.floor(x0, -57, x1, -30, 'dark_oak_planks', 'spruce_planks'); s.b(x0, top + 2, -57, x1, F + 17, -30, 'dark_oak_planks'); s.coffer(x0, -57, x1, -30, top + 1)
-    s.carpet(45, -51, 57, -36, ('black', 'purple', 'purple', 'magenta', 'purple'))
+    s.carpet(45, -51, 57, -36, ('black', 'magenta', 'black', 'purple'))
     # Posteľ pri zadnej stene na dvojstupni
     cx = 51
     s.b(cx - 5, F + 1, -57, cx + 5, F + 1, -51, None); s.b(cx - 4, F + 1, -57, cx + 4, F + 1, -52, 'polished_deepslate'); s.b(cx - 5, F + 1, -51, cx + 5, F + 1, -51, stair('smooth_quartz', 'north'))
@@ -188,7 +208,7 @@ def bedroom(s):
     s.b(61, F + 1, -48, 61, F + 12, -38, BRICK); s.b(60, F + 1, -47, 60, F + 5, -39, PALE); s.b(60, F + 1, -45, 60, F + 3, -41, None); s.p(60, F + 3, -45, stair('smooth_quartz', 'north', 'top')); s.p(60, F + 3, -41, stair('smooth_quartz', 'south', 'top'))
     s.b(61, F + 1, -45, 61, F + 3, -41, 'polished_blackstone_bricks'); s.b(60, F, -45, 60, F, -41, 'netherrack')
     for z in (-44, -42): s.p(60, F + 1, z, 'soul_campfire[lit=true,signal_fire=false]')
-    s.p(60, F + 1, -43, 'soul_campfire[lit=true]'); s.b(59, F + 1, -45, 59, F + 1, -41, 'waxed_copper_bars')
+    s.p(60, F + 1, -43, 'soul_campfire[lit=true]'); s.b(59, F + 1, -45, 59, F + 1, -41, 'waxed_exposed_copper_bars')
     s.b(59, F, -47, 59, F, -39, 'polished_blackstone'); s.b(59, F + 1, -47, 59, F + 5, -47, PIL); s.b(59, F + 1, -39, 59, F + 5, -39, PIL); s.b(59, F + 6, -48, 60, F + 6, -38, slab('smooth_quartz'))
     for z, q in ((-47, candle(4)), (-45, 'decorated_pot[facing=west]'), (-43, 'amethyst_cluster[facing=up]'), (-41, 'decorated_pot[facing=west]'), (-39, candle(4))): s.p(59, F + 7, z, q) if q[0] != 'a' else s.p(59, F + 6, z, PALE) or s.p(59, F + 7, z, q)
     for z in (-45, -41): s.p(59, F + 6, z, PALE)
@@ -196,7 +216,7 @@ def bedroom(s):
     s.b(60, F + 11, -45, 60, F + 11, -41, BRASSB); s.b(60, F + 7, -45, 60, F + 7, -41, BRASSB); s.b(61, F + 8, -44, 61, F + 10, -42, 'pearlescent_froglight[axis=y]')
     # Sedenie pri kozube
     for z, f in ((-46, 'north'), (-40, 'south')): s.b(54, F + 1, z, 56, F + 1, z, stair('dark_oak', f)); s.p(53, F + 1, z, trap('west')); s.p(57, F + 1, z, trap('east'))
-    s.p(55, F + 1, -43, 'waxed_copper_grate'); s.p(56, F + 1, -43, 'waxed_copper_grate'); s.p(55, F + 2, -43, candle(3, 'purple'))
+    s.p(55, F + 1, -43, 'waxed_exposed_copper_grate'); s.p(56, F + 1, -43, 'waxed_exposed_copper_grate'); s.p(55, F + 2, -43, candle(3, 'purple'))
     # Pracovný kút a šatník pri priečke
     s.b(43, F + 1, -56, 44, F + 7, -49, 'dark_oak_planks')
     for z in range(-56, -48):
@@ -209,7 +229,7 @@ def bedroom(s):
     s.p(45, F + 1, -31, 'potted_flowering_azalea_bush'); s.p(58, F + 1, -31, 'potted_flowering_azalea_bush')
     s.chandelier(51, -43, top, F + 8, 3); s.cornice(x0, -57, x1, -30, top); s.wainscot(x0, -57, x1, -30)
     for x, z, f in ((47, -57, 'south'), (56, -57, 'south')): s.pilaster(x, z, top - 1, f)
-    s.glow(46, -54, 58, -32, (F + 4, F + 10), 10, 5)
+    s.glow(46, -54, 58, -32, (F + 4, F + 10), 14, 5)
 
 
 def gallery(s):
@@ -235,7 +255,7 @@ def gallery(s):
     s.b(30, F + 1, -57, 36, F + 1, -57, PALE); s.b(30, F + 1, -56, 36, F + 1, -56, stair('smooth_quartz', 'south'))
     for x in (31, 35): s.p(x, F + 1, -56, PALE); s.p(x, F + 2, -56, candle(4, 'purple'))
     s.cornice(x0, -57, x1, -30, top); s.wainscot(x0, -57, x1, -30, 3)
-    s.chandelier(33, -49, top, F + 10, 2); s.chandelier(33, -37, top, F + 10, 2); s.glow(26, -55, 41, -31, (F + 4, F + 10), 10, 5)
+    s.chandelier(33, -49, top, F + 10, 2); s.chandelier(33, -37, top, F + 10, 2); s.glow(26, -55, 41, -31, (F + 4, F + 10), 14, 5)
 
 
 def case(s, x, z, f):
@@ -246,9 +266,9 @@ def case(s, x, z, f):
     s.p(x, F + 2, z, 'ochre_froglight[axis=y]'); s.p(x, F + 3, z, 'purple_carpet')
     for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)): s.p(x + a, F + 2, z + b, trap({(1, 0): 'east', (-1, 0): 'west', (0, 1): 'south', (0, -1): 'north'}[(a, b)], 'bottom', 'true')); s.p(x + a, F + 3, z + b, 'glass_pane'); s.p(x + a, F + 4, z + b, 'glass_pane')
     for a in (-1, 1):
-        for b in (-1, 1): s.p(x + a, F + 2, z + b, 'waxed_copper_bars'); s.b(x + a, F + 3, z + b, x + a, F + 4, z + b, 'waxed_copper_bars')
+        for b in (-1, 1): s.p(x + a, F + 2, z + b, 'waxed_exposed_copper_bars'); s.b(x + a, F + 3, z + b, x + a, F + 4, z + b, 'waxed_exposed_copper_bars')
     for a in range(-1, 2):
-        for b in range(-1, 2): s.p(x + a, F + 5, z + b, slab('waxed_cut_copper'))
+        for b in range(-1, 2): s.p(x + a, F + 5, z + b, slab('waxed_exposed_cut_copper'))
     s.p(x, F + 5, z, BRASSB); s.p(x, F + 6, z, 'amethyst_cluster[facing=up]')
 
 
@@ -281,12 +301,14 @@ def baths(s):
     for x, z in ((44, -33), (58, -33), (44, -37)): s.p(x, F + 1, z, 'moss_block'); s.p(x, F + 2, z, 'flowering_azalea'); [s.p(x + a, F + 1, z + b, trap(f)) for f, (a, b) in FACE.items() if s.air(x + a, F + 1, z + b)]
     for x, z in ((46, -31), (56, -31), (46, -55), (56, -55)):
         for j in range(3 + x % 3): s.soft(x, top - j, z, 'realms_elite:wisteria')
-    s.cornice(x0, -57, x1, -30, top); s.chandelier(cx, cz, top, F + 9, 2); s.glow(45, -54, 58, -32, (F + 4, F + 10), 9, 5)
+    s.cornice(x0, -57, x1, -30, top); s.chandelier(cx, cz, top, F + 9, 2); s.glow(45, -54, 58, -32, (F + 4, F + 10), 13, 5)
 
 
 def palace():
     left, right = Side(-1), Side(1)
     library(left); bedroom(left); gallery(right); baths(right)
+    for s, post, field in ((left, STR % 'y', 'purple_wool'), (right, PIL, 'purple_concrete')):
+        silk(s, 24, ('east',), F + 14, post, field); silk(s, 42, ('east', 'west'), F + 13, post, field); silk(s, 62, ('west',), F + 12, post, field)
     for s in (left, right):                    # priechod zo siene
         s.b(22, F + 1, -45, 25, F + 6, -41, None); s.b(22, F, -45, 24, F, -41, PALE); s.b(22, F + 1, -46, 25, F + 6, -46, PIL); s.b(22, F + 1, -40, 25, F + 6, -40, PIL); s.b(22, F + 7, -46, 25, F + 7, -40, PALE)
         for x in (23, 24): s.p(x, F + 6, -45, stair('smooth_quartz', 'north', 'top')); s.p(x, F + 6, -41, stair('smooth_quartz', 'south', 'top')); s.p(x, F + 6, -43, LAMP % 'true')
@@ -324,7 +346,7 @@ def greenhouse():
                     d = a if y <= G + 7 else math.hypot(a, y - G - 7)
                     if HW - 1.6 <= d < HW - .6: put(x, y, z, DARK if y > G + 7 or a == HW - 1 else None)
                 if a == HW - 1: put(x, G + 7, z, BRASS); put(x, G + 1, z, PALE)
-    for z in range(Z0, Z1 + 1): put(CX, G + 20, z, DARK); put(CX, G + 21, z, BRASSB if z % 3 else BRASS); put(CX, G + 22, z, 'waxed_copper_bars')
+    for z in range(Z0, Z1 + 1): put(CX, G + 20, z, DARK); put(CX, G + 21, z, BRASSB if z % 3 else BRASS); put(CX, G + 22, z, 'waxed_exposed_copper_bars')
     # Bočné dvere k zásahradám pri paláci
     for x in (CX - HW, CX - HW + 1): box(x, G + 1, 12, x, G + 4, 14, None)
     box(CX - HW, G + 1, 11, CX - HW, G + 5, 11, DARK); box(CX - HW, G + 1, 15, CX - HW, G + 5, 15, DARK); box(CX - HW, G + 5, 11, CX - HW, G + 5, 15, BRASSB)
@@ -349,7 +371,7 @@ def greenhouse():
             for x in range(CX - 1, CX + 2): put(x, G + 1, z, stair('smooth_quartz', 'south' if z < ZM else 'north'))
         if k <= 3:
             for x in range(CX - 1, CX + 2): put(x, G + 1, z, slab('smooth_quartz', 'top')); put(x, G + 2, z, None)
-            for x in (CX - 2, CX + 2): put(x, G + 1, z, 'smooth_quartz'); put(x, G + 2, z, 'waxed_copper_bars')
+            for x in (CX - 2, CX + 2): put(x, G + 1, z, 'smooth_quartz'); put(x, G + 2, z, 'waxed_exposed_copper_bars')
         if k in (0, 3):
             for x in (CX - 2, CX + 2): put(x, G + 2, z, PCH); put(x, G + 3, z, LAN)
         if k == 5:
@@ -408,7 +430,7 @@ def nest(x, z):
     for a in (-2, 2):
         for b in range(-1, 2): put(x + a, G + 6, z + b, STR % 'z')
     for a in range(-1, 2):
-        for b in range(-1, 2): put(x + a, G + 7, z + b, slab('waxed_cut_copper') if a or b else BRASS); 
+        for b in range(-1, 2): put(x + a, G + 7, z + b, slab('waxed_exposed_cut_copper') if a or b else BRASS); 
     box(x - 1, G + 6, z, x + 1, G + 6, z, STR % 'x'); put(x, G + 8, z, 'amethyst_cluster[facing=up]')
     for a in (-2, 2): put(x + a, G + 7, z, 'realms_elite:wisteria'); put(x + a, G + 5, z, 'realms_elite:wisteria')
     put(x - 1, G + 5, z - 1, LAMP % 'true' if False else None); put(x + 1, G + 6, z + 1, GRATE); put(x - 1, G + 6, z - 1, GRATE); put(x + 1, G + 5, z + 1, LAMP % 'true'); put(x - 1, G + 5, z - 1, LAMP % 'true')
@@ -471,12 +493,12 @@ def vault():
                 s = BRASS if r < 1.3 else AME if r < 2.3 else 'iron_block' if min(an, 45 - an) * r < 26 and r < 4.4 else 'waxed_oxidized_cut_copper' if r < 4.4 else BRASSB
                 put(x, y, Z1 + 1, s); put(x, y, Z1, None)
                 if 4.4 < r and round(an) % 22 < 6: put(x, y, Z1, 'stone_button[face=wall,facing=north]')
-    for f, x, y in (('u', 0, 7), ('d', 0, 5), ('l', -1, 6), ('r', 1, 6)): put(x, B + y, Z1, 'waxed_lightning_rod[facing=%s]' % {'u': 'up', 'd': 'down', 'l': 'west', 'r': 'east'}[f])
+    for f, x, y in (('u', 0, 7), ('d', 0, 5), ('l', -1, 6), ('r', 1, 6)): put(x, B + y, Z1, 'waxed_exposed_lightning_rod[facing=%s]' % {'u': 'up', 'd': 'down', 'l': 'west', 'r': 'east'}[f])
     put(0, B + 6, Z1, AME)
     # Podesta s trezorom a slávnostné schody k nej
     PF = F - 7
     box(-W, B + 1, Z0, W, PF, Z0 + 5, BRICK); box(-W, PF, Z0, W, PF, Z0 + 5, 'polished_deepslate')
-    for x in range(-W, W + 1): put(x, PF, Z0 + 5, PALE) if abs(x) > 4 else None; put(x, PF + 1, Z0 + 5, 'waxed_copper_bars') if abs(x) > 5 and get(x, PF + 1, Z0 + 5) == 'minecraft:air' else None
+    for x in range(-W, W + 1): put(x, PF, Z0 + 5, PALE) if abs(x) > 4 else None; put(x, PF + 1, Z0 + 5, 'waxed_exposed_copper_bars') if abs(x) > 5 and get(x, PF + 1, Z0 + 5) == 'minecraft:air' else None
     for i in range(PF - B):
         z = Z0 + 6 + i; y = PF - i
         box(-4, B + 1, z, 4, y - 1, z, BRICK); box(-4, y, z, 4, y, z, stair('polished_deepslate', 'north')); box(-1, y, z, 1, y, z, stair('purpur', 'north'))
@@ -540,13 +562,13 @@ def hall():
                 s.p(13, y, z + 2, LAMP % 'false') if s.air(13, y, z + 2) else None
             s.p(13, F + 7, z, LAMP % 'false') if False else None
         for z in range(-58, -26, 8):           # svietniky medzi stĺpmi
-            if s.air(14, F + 1, z + 1): s.p(14, F + 1, z + 1, PCH); s.p(14, F + 2, z + 1, 'waxed_copper_bars'); s.p(14, F + 3, z + 1, BRASS); s.p(14, F + 4, z + 1, candle(4))
+            if s.air(14, F + 1, z + 1): s.p(14, F + 1, z + 1, PCH); s.p(14, F + 2, z + 1, 'waxed_exposed_copper_bars'); s.p(14, F + 3, z + 1, BRASS); s.p(14, F + 4, z + 1, candle(4))
         for z in range(-58, -25, 4): s.soft(18, F + 4, z, light(12)); s.soft(18, F + 13, z, light(11)); s.soft(11, F + 16, z, light(11)); s.soft(6, F + 8, z, light(10))
         for z in range(-56, -26, 8): s.soft(18, F + 8, z, LAMP % 'true')
         for y in range(F + 5, F + 20, 5): s.soft(4, y, ZN + 5, light(12))
-        s.p(3, F + 4, ZN + 5, PCH); s.p(3, F + 5, ZN + 5, candle(4, 'purple')); s.p(7, F + 4, ZN + 8, 'waxed_copper_bars') if False else None
-        for x in range(4, 8): s.soft(x, F + 4, ZN + 9 - 1, 'waxed_copper_bars') if x == 4 else None
-        s.b(4, F + 4, ZN + 3, 4, F + 4, ZN + 7, 'waxed_copper_bars') if s.sx > 0 else None
+        s.p(3, F + 4, ZN + 5, PCH); s.p(3, F + 5, ZN + 5, candle(4, 'purple')); s.p(7, F + 4, ZN + 8, 'waxed_exposed_copper_bars') if False else None
+        for x in range(4, 8): s.soft(x, F + 4, ZN + 9 - 1, 'waxed_exposed_copper_bars') if x == 4 else None
+        s.b(4, F + 4, ZN + 3, 4, F + 4, ZN + 7, 'waxed_exposed_copper_bars') if s.sx > 0 else None
 
 
 def outside():

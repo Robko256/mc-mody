@@ -27,6 +27,9 @@ public final class EliteGuide {
                 Guide.step("change", mine(m -> m.transformed)).opens(EliteMenu::open),
                 Guide.tip("look"),
                 Guide.step("astral", mine(m -> m.astral)).opens(EliteMenu::open),
+                Guide.step("meet", mine(m -> m.met)),
+                Guide.step("brood", mine(m -> m.raised)),
+                Guide.step("manor", p -> EliteService.founder(p) && EliteService.order(p.level().getServer()).manor != null).opens(EliteMenu::open),
                 Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
                 Guide.tip("name"),
                 Guide.tip("secret"))).after(EliteService::founder));

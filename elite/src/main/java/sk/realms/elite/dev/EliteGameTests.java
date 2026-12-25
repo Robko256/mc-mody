@@ -25,7 +25,12 @@ import sk.realms.elite.RealmsElite;
 import sk.realms.elite.astral.AstralContent;
 import sk.realms.elite.astral.AstralGenerator;
 import sk.realms.elite.astral.AstralService;
+import sk.realms.elite.astral.ManorService;
+import sk.realms.elite.astral.Meeting;
+import sk.realms.elite.astral.MeetingMenu;
+import sk.realms.elite.astral.Nursery;
 import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Brood;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.trial.Trial;
 import sk.realms.elite.world.EliteService;
@@ -48,6 +53,10 @@ public final class EliteGameTests {
         TESTS.register("elite_vault", () -> EliteGameTests::vault);
         TESTS.register("elite_trial", () -> EliteGameTests::trial);
         TESTS.register("elite_trial_yield", () -> EliteGameTests::trialYield);
+        TESTS.register("elite_meeting", () -> EliteGameTests::meeting);
+        TESTS.register("elite_meeting_person", () -> EliteGameTests::meetingPerson);
+        TESTS.register("elite_brood", () -> EliteGameTests::brood);
+        TESTS.register("elite_manor", () -> EliteGameTests::manor);
     }
 
     private EliteGameTests() {
@@ -124,7 +133,6 @@ public final class EliteGameTests {
         helper.assertTrue(chairs == 6 && tables == 1, "v sieni je " + chairs + " kresiel a " + tables + " stolov");
         helper.assertTrue(astral.getBlockState(new BlockPos(0, 100, 80)).isSolid() && astral.getBlockState(new BlockPos(0, 101, 80)).isAir(), "dvor pre Supreme nie je voľný");
         helper.assertTrue(EliteService.shown(f) == Order.SPIRIT && EliteService.spirit(f, 2) == Order.Refusal.NONE && EliteService.shown(f) == Order.SPIRIT + 2 && EliteService.spirit(f, 3) != Order.Refusal.NONE, "astrálna podoba sa neukázala alebo nezmenila");
-        helper.assertTrue(EliteService.style(f) == Order.Refusal.NONE && EliteService.shown(f) == Order.PLAIN + Order.LOOKS + 2 && EliteService.style(other) != Order.Refusal.NONE, "vyvážený štýl sa neukázal");
         helper.assertTrue(AstralService.cross(f) && f.level() == home && f.position().distanceTo(from) < 0.1, "návrat neviedol na pôvodné miesto");
         helper.assertTrue(EliteService.shown(f) == -1, "astrálna podoba ostala aj mimo Astrálu");
         done(helper);
@@ -226,7 +234,7 @@ public final class EliteGameTests {
         helper.assertTrue(!EliteService.magic(f), "podoba sa vymenila hneď");
         helper.runAfterDelay(EliteService.CHANGE_TICKS + 4, () -> {
             helper.assertTrue(EliteService.magic(f) && f.getAttributeValue(Attributes.MAX_HEALTH) == base + 20, "magická podoba nepridala silu");
-            helper.assertTrue(EliteService.look(f, 1) == Order.Refusal.NONE && EliteService.member(f).look == 1 && EliteService.look(f, 9) != Order.Refusal.NONE, "výber podoby");
+            helper.assertTrue(EliteService.look(f, 0) == Order.Refusal.NONE && EliteService.look(f, 1) != Order.Refusal.NONE, "výber podoby");
             helper.assertTrue(EliteService.change(f) == Order.Refusal.NONE, "návrat sa nespustil");
             helper.runAfterDelay(EliteService.CHANGE_TICKS + 4, () -> {
                 helper.assertTrue(!EliteService.magic(f) && f.getAttributeValue(Attributes.MAX_HEALTH) == base, "civil nevrátil silu");
@@ -335,5 +343,120 @@ public final class EliteGameTests {
         helper.assertTrue(sk.realms.elite.necro.NecroService.is(other), "hráč prišiel o pozíciu");
         sk.realms.elite.necro.NecroService.dismiss(server);
         done(helper);
+    }
+
+    private static ServerPlayer transformed(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper);
+        EliteService.order(server(helper)).flip(f.getUUID());
+        EliteService.restore(f);
+        return f;
+    }
+
+    /** Spojenie s hráčom: obaja sú sami v Astráli, zakladateľ je nezraniteľný a obaja sa vrátia presne na svoje miesto. */
+    private static void meeting(GameTestHelper helper) {
+        openAstral(helper);
+        Meeting.reset();
+        ServerPlayer f = transformed(helper), other = player(helper);
+        MinecraftServer server = server(helper);
+        BlockPos spot = helper.absolutePos(new BlockPos(2, 1, 2));
+        other.setPos(spot.getX() + 0.3, spot.getY(), spot.getZ() + 0.7);
+        var home = f.level();
+        var mine = f.position();
+        var theirs = other.position();
+        helper.assertTrue(Meeting.begin(other, f) == Meeting.Refusal.NOT_FOUNDER, "cudzí hráč otvoril spojenie");
+        helper.assertTrue(Meeting.begin(f, other) == Meeting.Refusal.NONE, "spojenie sa neotvorilo");
+        helper.assertTrue(Meeting.zone(f) && Meeting.zone(other) && f.distanceTo(other) > 5 && f.distanceTo(other) < 15, "nie sú spolu na mieste spojenia");
+        helper.assertTrue(f.level().getBlockState(f.blockPosition().below()).isSolid() && f.level().getBlockState(other.blockPosition().below()).isSolid(), "na mieste spojenia chýba zem");
+        float health = f.getHealth();
+        helper.assertTrue(!f.hurtServer(f.level(), f.damageSources().playerAttack(other), 8) && f.getHealth() == health, "zakladateľ sa dá v Astráli zraniť");
+        helper.assertTrue(Meeting.begin(f, other) == Meeting.Refusal.BUSY, "dve spojenia naraz");
+        Meeting.end(server);
+        helper.assertTrue(f.level() == home && f.position().distanceTo(mine) < 0.1 && other.level() == home && other.position().distanceTo(theirs) < 0.1, "návrat neviedol na pôvodné miesta");
+        helper.assertTrue(Meeting.begin(f, other) == Meeting.Refusal.RESTING, "ten istý hráč sa dá vtiahnuť hneď znova");
+        helper.assertTrue(EliteService.order(server).origins.isEmpty() && EliteService.member(f).met, "po spojení ostal neporiadok");
+        Meeting.reset();
+        done(helper);
+    }
+
+    /** Spojenie s človekom sveta: príde jeho obraz, telo ostane, vnútená emócia platí a dá sa uvoľniť. */
+    private static void meetingPerson(GameTestHelper helper) {
+        openAstral(helper);
+        Meeting.reset();
+        ServerPlayer f = transformed(helper);
+        MinecraftServer server = server(helper);
+        InsectEntity moth = wild(helper, true);
+        helper.assertTrue(Meeting.begin(f, moth) == Meeting.Refusal.NO_MIND, "do hmyzu sa dá vojsť");
+        moth.discard();
+        var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        body.person = sk.realms.economy.mind.Townsfolk.pick(helper.getLevel().getRandom());
+        body.snapTo(f.getX() + 1, f.getY(), f.getZ(), 0, 0);
+        helper.getLevel().addFreshEntity(body);
+        var who = body.person;
+        helper.assertTrue(Meeting.begin(f, body) == Meeting.Refusal.NONE && who.equals(Meeting.person(f)), "spojenie s mešťanom sa neotvorilo");
+        helper.assertTrue(body.isAlive() && body.level() == helper.getLevel(), "telo mešťana zmizlo zo sveta");
+        MeetingMenu.impose(server, f.getUUID(), who, sk.realms.economy.mind.Emotion.CONTENT);
+        MeetingMenu.View v = MeetingMenu.view(f);
+        int content = sk.realms.economy.mind.Emotion.CONTENT.ordinal();
+        helper.assertTrue(!v.name.isEmpty() && v.held.get(content) && v.levels.get(content) >= MeetingMenu.LEVEL, "vnútený pokoj neplatí: " + v.levels);
+        sk.realms.economy.mind.Minds.release(server, who, null);
+        helper.assertTrue(!MeetingMenu.view(f).held.contains(true), "emócia sa neuvoľnila");
+        Meeting.end(server);
+        helper.assertTrue(f.level() == helper.getLevel() && Meeting.person(f) == null, "zakladateľ sa nevrátil");
+        body.discard();
+        done(helper);
+    }
+
+    /** Chov od nakladenia po dospelý kus; rodičia ostanú, húsenica zje len svoj kvet a potomok je silnejší. */
+    private static void brood(GameTestHelper helper) {
+        ServerPlayer f = transformed(helper);
+        MinecraftServer server = server(helper);
+        Order o = EliteService.order(server);
+        Brood b = o.nests.getFirst();
+        b.clear();
+        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NO_PAIR, "hniezdo prijalo prázdnu palicu");
+        o.store(f.getUUID(), Order.MOTH);
+        o.store(f.getUUID(), Order.MOTH);
+        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.stage == Brood.EGG && EliteService.member(f).cane.size() == 2, "vajíčka alebo rodičia chýbajú");
+        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NOT_READY, "vajíčka sa dajú zobrať");
+        long day = sk.realms.economy.world.EconomyService.day(server);
+        b.grow(day + 1);
+        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.STONE));
+        helper.assertTrue(b.stage == Brood.LARVA && Nursery.use(f, 0, null) == Brood.Refusal.WRONG_FLOWER, "húsenica zjedla kameň");
+        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(b.flower())), 2));
+        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.fed && f.getMainHandItem().getCount() == 1, "húsenica nezjedla svoj kvet");
+        b.grow(day + 5);
+        helper.assertTrue(b.stage == Brood.ADULT && Order.strength(b.piece) + Order.stamina(b.piece) > 0, "dospelý kus nie je silnejší");
+        int child = b.piece;
+        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.stage == Brood.EMPTY && EliteService.member(f).cane.contains(child) && EliteService.member(f).raised, "dospelý kus nie je v palici");
+        done(helper);
+    }
+
+    /** Dom vo svete ľudí: postaví sa, chráni sa pred cudzími a po zbúraní je terén ako predtým. */
+    private static void manor(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        MinecraftServer server = server(helper);
+        ServerLevel level = helper.getLevel();
+        // Vysoko nad ostatnými testami, na vlastnej kamennej doske.
+        BlockPos at = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxY() - 60);
+        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        f.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        f.setYRot(0);
+        helper.assertTrue(ManorService.toggle(other) == ManorService.Refusal.NOT_FOUNDER, "cudzí hráč postavil dom");
+        ManorService.Refusal r = ManorService.toggle(f);
+        helper.assertTrue(r == ManorService.Refusal.NONE, "dom sa nezačal stavať: " + r);
+        Order o = EliteService.order(server);
+        helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.BUSY, "rozostavaný dom sa dal zbúrať");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(o.manor != null && o.manor.layer < 0, "dom ešte nestojí");
+            BlockPos door = new BlockPos(o.manor.x, o.manor.y + 2, o.manor.z - 11);
+            helper.assertTrue(level.getBlockState(door).is(net.minecraft.world.level.block.Blocks.DARK_OAK_DOOR), "vo vchode nie sú dvere: " + level.getBlockState(door));
+            helper.assertTrue(!other.gameMode.destroyBlock(door.below(1)) && !level.getBlockState(door.below(1)).isAir(), "cudzí hráč rozbil dom");
+            helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.NONE && o.manor == null, "dom sa nedal zbúrať");
+            helper.assertTrue(level.getBlockState(door).isAir() && level.getBlockState(new BlockPos(at.getX(), at.getY() - 1, at.getZ() + 33)).is(net.minecraft.world.level.block.Blocks.STONE), "terén sa nevrátil");
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            EliteService.dismiss(server);
+            EliteService.reset();
+        });
     }
 }

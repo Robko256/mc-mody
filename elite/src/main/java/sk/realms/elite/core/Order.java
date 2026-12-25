@@ -24,15 +24,31 @@ public final class Order {
     public static int kind(int piece) { return piece & 1; }
 
     public static int species(int piece) { return Math.floorMod(piece >> 1, SPECIES); }
-    /** Počet magických podôb, z ktorých si zakladateľ vyberá. */
-    public static final int LOOKS = 2;
+
+    /** Najlepší stupeň vyšľachtenej vlastnosti (0 = divý kus). */
+    public static final int BEST = 3;
+    /** Vyšľachtené vlastnosti sú nad číslom druhu: sila (účinok vplyvu) a výdrž (koľko dní drží). */
+    public static final int KINDS = 2 * SPECIES;
+
+    /** Ten istý druh s danou silou a výdržou. */
+    public static int bred(int piece, int strength, int stamina) { return Math.floorMod(piece, KINDS) + KINDS * (strength + (BEST + 1) * stamina); }
+
+    public static int strength(int piece) { return Math.floorDiv(piece, KINDS) & BEST; }
+
+    public static int stamina(int piece) { return Math.floorDiv(piece, KINDS) >> 2 & BEST; }
+
+    /** Na koľko percent vnúti emóciu a koľko dní drží. */
+    public static int power(int piece) { return 80 + 5 * strength(piece); }
+
+    public static int days(int piece) { return 7 + 3 * stamina(piece); }
+
+    /** Počet magických podôb zakladateľa (kabát zrušil 25. 12.). */
+    public static final int LOOKS = 1;
     /** Astrálne podoby zakladateľa: počet a prvý index v client/Looks.NAMES. */
     public static final int SPIRITS = 3, SPIRIT = 6;
-    /** Prvý index tých istých piatich podôb vo vyváženom štýle: dve magické, za nimi tri astrálne. */
-    public static final int PLAIN = 9;
 
-    /** Číslo vzhľadu (client/Looks.NAMES) pre podobu zakladateľa v zvolenom štýle. */
-    public static int model(boolean astral, int choice, boolean plain) { return plain ? PLAIN + (astral ? LOOKS : 0) + choice : (astral ? SPIRIT : 0) + choice; }
+    /** Číslo vzhľadu (client/Looks.NAMES) pre podobu zakladateľa. */
+    public static int model(boolean astral, int choice) { return (astral ? SPIRIT : 0) + choice; }
 
     public enum Refusal { NONE, NOT_FOUNDER, TAKEN, FULL, EMPTY, BUSY, NOT_YOURS, ALREADY }
 
@@ -43,8 +59,6 @@ public final class Order {
         public int look;
         /** Zvolená astrálna podoba; ukáže sa sama v Astráli. */
         public int spirit;
-        /** Štýl postavy: vyvážený alebo pôvodný. */
-        public boolean plain;
         /** Koľko hmyzu už premenil na svoj a či už niekedy niesol hmyz a premenil sa (kroky sprievodcu). */
         public int changed;
         public boolean carried, transformed;
@@ -57,6 +71,8 @@ public final class Order {
         /** Odkiaľ vstúpil do Astrálu: svet a x, y, z, natočenie; null = brána ho pošle domov. */
         public String back;
         public double[] backAt;
+        /** Vychoval už vlastný kus a vošiel už za niekým do Astrálu (kroky sprievodcu). */
+        public boolean raised, met;
         /** Už v Astráli bol (krok sprievodcu). */
         public boolean astral;
 
@@ -73,6 +89,29 @@ public final class Order {
     /** Miesto (kľúč {@code druh:meno}) → vplyv, ktorý tam práve drží. */
     public Map<String, Sway> sways = new HashMap<>();
 
+    /** Hniezda chovu v skleníku. */
+    public List<Brood> nests = new ArrayList<>();
+
+    /** Odkiaľ prišiel človek, ktorého zakladateľ vtiahol do Astrálu (aj sám zakladateľ): kľúč je UUID hráča. */
+    public static final class Origin {
+        public String level;
+        /** x, y, z, natočenie. */
+        public double[] at;
+    }
+
+    public Map<String, Origin> origins = new HashMap<>();
+
+    /** Dom zakladateľa vo svete ľudí; null = nestojí. */
+    public Manor manor;
+
+    public static final class Manor {
+        public String level;
+        /** Stred pôdorysu na úrovni trávnika a natočenie priečelia (poradie v Rotation). */
+        public int x, y, z, turn;
+        /** Ktorý krok stavby je na rade; po dokončení −1. */
+        public int layer;
+    }
+
     /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
     public long greenhouseDay;
     /** Pozícia, ktorú si zakladateľ práve skúša; 0 = je sám sebou. Vlastný záznam zakladateľa medzitým nemenne čaká. */
@@ -86,6 +125,7 @@ public final class Order {
 
     public Order() {
         for (int i = 0; i < SEATS; i++) seats.add("");
+        for (int i = 0; i < Brood.NESTS; i++) nests.add(new Brood());
     }
 
     /** Staré alebo poškodené uloženie doplní na sedem pozícií. */
@@ -94,6 +134,9 @@ public final class Order {
         while (seats.size() < SEATS) seats.add("");
         if (members == null) members = new HashMap<>();
         if (sways == null) sways = new HashMap<>();
+        if (nests == null) nests = new ArrayList<>();
+        while (nests.size() < Brood.NESTS) nests.add(new Brood());
+        if (origins == null) origins = new HashMap<>();
         if (trial < 0 || trial >= SEATS) trial = 0;
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
@@ -154,7 +197,7 @@ public final class Order {
         if (!acts(who, 0)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
         if (m.cane.size() >= CANE) return Refusal.FULL;
-        m.cane.add(piece(kind(piece), species(piece)));
+        m.cane.add(Math.floorMod(piece, KINDS * (BEST + 1) * (BEST + 1)));
         m.carried = true;
         return Refusal.NONE;
     }
@@ -166,12 +209,19 @@ public final class Order {
         return m.cane.isEmpty() ? -1 : m.cane.remove(m.cane.size() - 1);
     }
 
-    /** Minie z palice jeden kus daného druhu (vyletí do sveta a nevráti sa). */
+    /** Najlepší kus daného druhu v palici; −1 = žiadny. */
+    public int best(UUID who, int kind) {
+        Member m = member(who);
+        int best = -1;
+        if (m != null) for (int p : m.cane) if (kind(p) == kind && (best < 0 || strength(p) + stamina(p) > strength(best) + stamina(best))) best = p;
+        return best;
+    }
+
+    /** Minie z palice najlepší kus daného druhu (vyletí do sveta a nevráti sa). */
     public Refusal spend(UUID who, int kind) {
         if (!acts(who, 0)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
-        int at = -1;
-        for (int i = 0; i < m.cane.size() && at < 0; i++) if (kind(m.cane.get(i)) == kind) at = i;
+        int at = m.cane.indexOf(best(who, kind));
         if (at < 0) return Refusal.EMPTY;
         m.cane.remove(at);
         m.swayed++;
@@ -206,13 +256,6 @@ public final class Order {
         if (!isFounder(who)) return Refusal.NOT_FOUNDER;
         if (spirit < 0 || spirit >= SPIRITS) return Refusal.EMPTY;
         member(who).spirit = spirit;
-        return Refusal.NONE;
-    }
-
-    /** Prepne štýl postavy; platí pre všetky podoby naraz. */
-    public Refusal style(UUID who) {
-        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
-        member(who).plain = !member(who).plain;
         return Refusal.NONE;
     }
 

@@ -29,6 +29,8 @@ public final class EliteEvents {
         bus.addListener(ServerStoppedEvent.class, e -> {
             EliteService.reset();
             sk.realms.elite.astral.AstralService.reset();
+            sk.realms.elite.astral.Meeting.reset();
+            sk.realms.elite.astral.Nursery.reset();
         });
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);

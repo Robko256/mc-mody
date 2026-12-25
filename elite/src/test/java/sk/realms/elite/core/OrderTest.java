@@ -71,9 +71,9 @@ class OrderTest {
         assertTrue(o.member(a).magic && o.member(a).transformed);
         o.flip(a);
         assertFalse(o.member(a).magic);
-        assertEquals(Order.Refusal.NONE, o.look(a, 1));
+        assertEquals(Order.Refusal.NONE, o.look(a, 0));
         assertEquals(Order.Refusal.EMPTY, o.look(a, Order.LOOKS));
-        assertEquals(1, o.member(a).look);
+        assertEquals(0, o.member(a).look);
     }
 
     @Test
@@ -88,7 +88,8 @@ class OrderTest {
         assertEquals(List.of(Order.BUTTERFLY), back.member(a).cane);
         Order old = gson.fromJson("{\"seats\":[\"" + a + "\"],\"members\":{\"" + a + "\":{\"look\":7}}}", Order.class).sane();
         assertEquals(Order.SEATS, old.seats.size());
-        assertEquals(1, old.member(a).look);
+        assertEquals(0, old.member(a).look);
+        assertEquals(Brood.NESTS, old.nests.size());
         assertTrue(old.member(a).cane.isEmpty());
     }
 

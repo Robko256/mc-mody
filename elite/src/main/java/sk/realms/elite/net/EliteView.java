@@ -5,7 +5,9 @@ import java.util.List;
 
 /** Čo okno zakladateľa ukazuje. Posiela sa len zakladateľovi. */
 public final class EliteView {
-    public boolean founder, magic, changing, astral, plain;
+    /** Dom vo svete ľudí: 0 nestojí, 1 stavia sa, 2 stojí. */
+    public int manor;
+    public boolean founder, magic, changing, astral;
     public int look, spirit, capacity;
     public List<Integer> cane = new ArrayList<>();
     /** Zbierka druhov (core/Order.Member.seen). */
