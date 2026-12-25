@@ -14,7 +14,7 @@ import sk.realms.economy.people.Look;
 
 /** Postava človeka REALMS (obyvatelia osady, úradníci a návštevníci budov): ľudské telo s nosom, sukňou, účesmi, bradou a pokrývkou hlavy. Rozmery dielov sú aj v tools/art/civ/postavy.py. */
 public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
-    private final ModelPart bun, braid, longHair, beard, brim, crown, cap, skirt, jacket, cloak, pack, pouch, stick;
+    private final ModelPart bun, braid, longHair, beard, brim, crown, cap, skirt, flare, hem, tunic, puffRight, puffLeft, jacket, cloak, pack, pouch, stick;
 
     public PersonModel(ModelPart root) {
         super(root, RenderTypes::entityCutout);
@@ -26,6 +26,11 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
         crown = head.getChild("crown");
         cap = head.getChild("cap");
         skirt = body.getChild("skirt");
+        flare = skirt.getChild("flare");
+        hem = skirt.getChild("hem");
+        tunic = body.getChild("tunic");
+        puffRight = rightArm.getChild("puff");
+        puffLeft = leftArm.getChild("puff");
         jacket = body.getChild("jacket");
         cloak = body.getChild("cloak");
         pack = body.getChild("pack");
@@ -46,6 +51,13 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
         head.addOrReplaceChild("crown", CubeListBuilder.create().texOffs(64, 32).addBox(-4.0F, -10.6F, -4.0F, 8.0F, 4.0F, 8.0F, loose), PartPose.ZERO);
         head.addOrReplaceChild("cap", CubeListBuilder.create().texOffs(96, 32).addBox(-4.0F, -8.6F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(0.75F)), PartPose.ZERO);
         body.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(64, 46).addBox(-4.5F, 0.0F, -2.5F, 9.0F, 11.0F, 5.0F), PartPose.offset(0.0F, 9.3F, 0.0F));
+        // Zvonová sukňa, tunika a nadýchané rukávy berú farbu z tých istých miest textúry ako sukňa, trup a ruky (spodné, resp. horné riadky).
+        PartDefinition skirt = body.getChild("skirt");
+        skirt.addOrReplaceChild("flare", CubeListBuilder.create().texOffs(64, 49).addBox(-4.5F, 3.0F, -2.5F, 9.0F, 4.0F, 5.0F, new CubeDeformation(0.45F)), PartPose.ZERO);
+        skirt.addOrReplaceChild("hem", CubeListBuilder.create().texOffs(64, 53).addBox(-4.5F, 7.0F, -2.5F, 9.0F, 4.0F, 5.0F, new CubeDeformation(0.95F)), PartPose.ZERO);
+        body.addOrReplaceChild("tunic", CubeListBuilder.create().texOffs(16, 24).addBox(-4.0F, 0.0F, -2.0F, 8.0F, 4.0F, 4.0F, new CubeDeformation(0.42F)), PartPose.offset(0.0F, 11.4F, 0.0F));
+        mesh.getRoot().getChild("right_arm").addOrReplaceChild("puff", CubeListBuilder.create().texOffs(40, 16).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(0.6F)), PartPose.ZERO);
+        mesh.getRoot().getChild("left_arm").addOrReplaceChild("puff", CubeListBuilder.create().texOffs(32, 48).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(0.6F)), PartPose.ZERO);
         body.addOrReplaceChild("cloak", CubeListBuilder.create().texOffs(92, 46).addBox(-4.0F, 0.0F, 0.0F, 8.0F, 13.0F, 1.0F, new CubeDeformation(0.35F)), PartPose.offset(0.0F, 0.4F, 2.5F));
         body.addOrReplaceChild("pack", CubeListBuilder.create().texOffs(110, 46).addBox(-3.0F, 0.0F, 0.0F, 6.0F, 6.0F, 3.0F), PartPose.offset(0.0F, 1.5F, 2.3F));
         body.addOrReplaceChild("pouch", CubeListBuilder.create().texOffs(110, 56).addBox(0.0F, 0.0F, 0.0F, 3.0F, 3.0F, 1.0F), PartPose.offset(1.2F, 9.6F, -3.3F));
@@ -71,6 +83,13 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
         if (state.asleep) brim.visible = crown.visible = cap.visible = false;
         skirt.visible = (female || o.robe()) && !state.isPassenger;
         skirt.zScale = 1 + Math.abs(rightLeg.xRot) * 1.3F;
+        // Strih šiat: rovné, do A, alebo zvon; muži nosia tuniku cez nohavice, časť ľudí má nadýchané rukávy.
+        int bell = female && grown && !o.robe() ? Look.roll(state.look, 8, 3) : 0;
+        flare.visible = bell == 2;
+        hem.visible = bell >= 1;
+        tunic.visible = !female && grown && !o.robe() && !state.isPassenger && Look.roll(state.look, 9, 5) < 3;
+        tunic.zScale = 1 + Math.abs(rightLeg.xRot) * 0.9F;
+        puffRight.visible = puffLeft.visible = grown && (female ? Look.roll(state.look, 10, 3) == 0 : Look.build(state.look) == Look.BROAD);
         jacket.visible = grown;
         boolean up = !state.asleep && !state.isPassenger;
         cloak.visible = grown && PersonLooks.cloak(state.look, o);

@@ -467,3 +467,9 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
 - Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
 - Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.
+
+## 25. 12. Prerábka, druhá časť (vetva claude/project-thread-jyna91)
+- Detaily na domoch osady: `tools/art/civ/detaily.py` (debničky pod oknami, drevo a seno na dvore), 444 detailov na 98 plánoch, docs/civilization/28.
+- Siluety ľudí: zvonové sukne, tuniky, nadýchané rukávy v `PersonModel`, docs/economy/50.
+- Testy: Civilization GameTesty prešli, snímky `praca` a `ludia` bez chýb.
+- Ďalej: vojaci Governance, budovy podnikov, modely zo zoznamu docs/dev/kontrola-modelov.md, krok sprievodcu pre stranu Trh.
