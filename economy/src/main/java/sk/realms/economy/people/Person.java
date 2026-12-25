@@ -9,6 +9,9 @@ public interface Person {
 
     int stage();
 
+    /** Odev, v ktorom človek práve je (názov povolania, prázdne = bežný); podobu mu dá {@code client/people/Outfits}. */
+    default String garb() { return ""; }
+
     static int lookOf(UUID id) {
         Random r = new Random(id.getLeastSignificantBits() ^ id.getMostSignificantBits());
         return Look.random(r, r.nextBoolean());

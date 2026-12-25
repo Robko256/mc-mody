@@ -71,7 +71,8 @@ public final class DimenClient {
     private static void tick() {
         Rifts.tick();
         Minecraft mc = Minecraft.getInstance();
-        while (KEY.consumeClick()) if (held < 0 && now != null && mc.screen == null) held = 0;
+        if (now == null) held = -1;
+        else while (KEY.consumeClick()) if (held < 0 && mc.screen == null) held = 0;
         if (held < 0) return;
         if (mc.screen != null || now == null || mc.player == null) held = -1;
         else if (!KEY.isDown()) {

@@ -281,4 +281,16 @@ public final class Ui {
         g.fill(x - 1, y - 1, x + 17, y + 17, RULE);
         g.fill(x, y, x + 16, y + 16, PAPER_DIM);
     }
+
+    /** Kruh alebo medzikružie z vodorovných pásov (kolesá mocí). */
+    public static void disc(GuiGraphicsExtractor g, int cx, int cy, int out, int in, int color) {
+        for (int y = -out; y <= out; y++) {
+            int a = (int) Math.sqrt(out * out - y * y), b = Math.abs(y) < in ? (int) Math.sqrt(in * in - y * y) : 0;
+            if (b == 0) g.fill(cx - a, cy + y, cx + a, cy + y + 1, color);
+            else {
+                g.fill(cx - a, cy + y, cx - b, cy + y + 1, color);
+                g.fill(cx + b, cy + y, cx + a, cy + y + 1, color);
+            }
+        }
+    }
 }

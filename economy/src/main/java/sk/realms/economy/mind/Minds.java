@@ -3,6 +3,7 @@ package sk.realms.economy.mind;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +17,12 @@ import sk.realms.economy.world.EconomyService;
  */
 public final class Minds {
     private static final List<Predicate<ServerPlayer>> SIGHT = new CopyOnWriteArrayList<>();
+    private static final List<Function<ServerPlayer, @Nullable Guise>> GUISES = new CopyOnWriteArrayList<>();
     private static final Mind BLANK = new Mind();
+
+    /** Za koho človek hráča považuje: ID do vzťahov a spomienok a meno. Peniaze, práva a podpisy patria vždy skutočnému hráčovi. */
+    public record Guise(String id, String name) {
+    }
 
     private Minds() {
     }
@@ -144,5 +150,34 @@ public final class Minds {
     public static boolean sees(ServerPlayer p) {
         for (Predicate<ServerPlayer> s : SIGHT) if (s.test(p)) return true;
         return false;
+    }
+
+    // ------------------------------------------------------------------ prestrojenie
+
+    /** Kto vie vystupovať ako niekto iný (Prízrak v Elite); {@code null} = teraz je sám sebou. */
+    public static void addGuise(Function<ServerPlayer, @Nullable Guise> who) { GUISES.add(who); }
+
+    /** Ako kto pred ľuďmi hráč práve vystupuje. */
+    public static Guise guise(ServerPlayer p) {
+        for (Function<ServerPlayer, @Nullable Guise> f : GUISES) {
+            Guise g = f.apply(p);
+            if (g != null) return g;
+        }
+        return new Guise(p.getUUID().toString(), p.getGameProfile().name());
+    }
+
+    /** Povesť jednej osoby medzi ľuďmi: koľkí ju poznajú a ich priemerná dôvera v %. Prejde všetky mysle, volať len pri otvorení okna. */
+    public record Standing(int known, int trust) {
+    }
+
+    public static Standing standing(MinecraftServer server, String who) {
+        int known = 0, sum = 0;
+        for (Mind m : MindData.get(server).book.minds.values()) {
+            Mind.Tie t = m.ties.get(who);
+            if (t == null) continue;
+            known++;
+            sum += t.trust;
+        }
+        return new Standing(known, known == 0 ? 0 : Math.round(sum / (float) known));
     }
 }

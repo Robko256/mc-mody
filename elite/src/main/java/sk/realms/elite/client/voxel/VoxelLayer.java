@@ -62,6 +62,12 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                 pose.mulPose(Axis.XP.rotation(leg.xRot * follow + wind - (state.isCrouching ? body.body.xRot : 0)));
                 pose.mulPose(Axis.ZP.rotation((part.bone().equals("skirt_r") ? 1 : -1) * (0.02F + Math.abs(leg.xRot) * 0.08F) + (state.isPassenger ? leg.zRot : 0)));
             }
+            // Rúcho bez nôh: dolná časť sa hýbe vcelku ako zvon, len jemne za krokom.
+            case "robe" -> {
+                float step = body.rightLeg.xRot * 0.1F;
+                pose.mulPose(Axis.XP.rotation(state.isPassenger ? -0.9F : lean * 0.3F + rise * 0.15F + wind * 0.6F + Math.abs(step) * 0.6F - (state.isCrouching ? body.body.xRot : 0)));
+                pose.mulPose(Axis.ZP.rotation(step * 0.7F + state.capeLean2 * 0.2F * Mth.DEG_TO_RAD));
+            }
             // Oblúky a črepy okolo hlavy sa vznášajú, stuhy vejú aj bez pohybu.
             case "halo" -> {
                 pose.translate(0, Mth.sin(state.ageInTicks * 0.05F) * 0.035F, 0);

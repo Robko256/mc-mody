@@ -4,7 +4,7 @@ Dátum: 25. 12. 2026. **Koncepčne uzavreté obsadenie siedmich členov.** Nezam
 | Pozícia | Člen | Doména | Dokumentácia |
 |---|---|---|---|
 | I. | Zakladateľ | Emócie, premeny, esencia, tvorba bytostí, autorita nad Elitou a mágiou | Samostatná zakladateľova koncepcia; definitívny formálny božský titul otvorený |
-| II. | Sudca | Prísahy, záväzky a odplata | [judge.md](judge.md) |
+| II. | Sudca | Prísahy, záväzky a odplata | [judge.md](judge.md), v hre [judge-1.md](judge-1.md) |
 | III. | Dimenzionista | Priestor a dimenzie | [dimensionist.md](dimensionist.md) |
 | IV. | Prízrak | Klam, identita a tajomstvá | [phantom.md](phantom.md) |
 | V. | Nekromant | Smrť a duše | [necromancer.md](necromancer.md) |

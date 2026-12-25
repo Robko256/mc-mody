@@ -24,7 +24,9 @@ public final class PersonTalk {
     public static @Nullable String talk(ServerPlayer p, UUID id) {
         MinecraftServer server = p.level().getServer();
         if (Folk.find(server, id) == null || !Folk.reaches(p, id)) return null;
-        String me = p.getUUID().toString();
+        // Prestrojeného pozná človek pod jeho falošným menom.
+        Minds.Guise guise = Minds.guise(p);
+        String me = guise.id();
         long day = Minds.day(server);
         Mind m = Minds.of(server, id);
         String say;
@@ -32,11 +34,11 @@ public final class PersonTalk {
         else {
             Mind.Feeling f = m.strongest(day);
             say = "realms_economy.mind.say." + (f == null ? "calm" : m.level(Emotion.ANGER, me, day) >= 40 || m.level(Emotion.REVENGE, me, day) >= 40 ? "hostile" : f.emotion.name().toLowerCase(Locale.ROOT));
-            Minds.happen(server, id, Happening.TALK, me, p.getGameProfile().name());
+            Minds.happen(server, id, Happening.TALK, me, guise.name());
             m = Minds.edit(server, id);
             m.talked.put(me, day);
-            if (m.trait(id, Trait.KINDNESS) > 60) m.bond(me, p.getGameProfile().name(), 2, 1, day);
-            MindData.get(server).book.talkers.add(me);
+            if (m.trait(id, Trait.KINDNESS) > 60) m.bond(me, guise.name(), 2, 1, day);
+            MindData.get(server).book.talkers.add(p.getUUID().toString());
         }
         if (p.containerMenu instanceof PersonMenu menu && id.equals(menu.person())) PersonMenu.send(p, say);
         return say;
@@ -48,7 +50,7 @@ public final class PersonTalk {
         Folk.Person who = Folk.find(server, id);
         if (who == null) return null;
         long day = Minds.day(server);
-        String me = p.getUUID().toString();
+        String me = Minds.guise(p).id();
         Mind m = Minds.of(server, id);
         PersonSnapshot.View v = new PersonSnapshot.View();
         v.id = id.toString();
