@@ -119,8 +119,8 @@ public final class Gates {
         if (DimenService.anchored(sp.level(), pos.getX(), pos.getY(), pos.getZ())) return Refusal.ANCHOR;
         Dimen d = DimenService.dimen(sp.level().getServer());
         Gate g = d.pending();
-        if (g == null) return d.load() + 1 > Dimen.STRENGTH ? Refusal.STRENGTH : Refusal.NONE;
-        if (!g.a.world.equals(DimenService.world(sp.level()))) return d.load() + 1 > Dimen.STRENGTH ? Refusal.STRENGTH : Refusal.NONE;
+        if (g == null) return d.load() + 1 > d.strength() ? Refusal.STRENGTH : Refusal.NONE;
+        if (!g.a.world.equals(DimenService.world(sp.level()))) return d.load() + 1 > d.strength() ? Refusal.STRENGTH : Refusal.NONE;
         return pos.distSqr(new BlockPos(g.a.x, g.a.y, g.a.z)) < 64 ? Refusal.CLOSE : Refusal.NONE;
     }
 
@@ -326,6 +326,7 @@ public final class Gates {
             g.earned += toll;
             d.passed++;
             DimenService.dirty(server);
+            if (!DimenService.is(who) && !EliteService.founder(who)) sk.realms.elite.api.EliteApi.crossed(server, who.getGameProfile().name(), g.name);
         }
     }
 

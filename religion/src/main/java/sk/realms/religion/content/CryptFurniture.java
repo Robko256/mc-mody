@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -27,6 +28,8 @@ import sk.realms.religion.world.CultService;
 /** Zariadenie krypty (oltár, lavica, svietnik, znak kriedou). Kreslí ho klient z drobných kociek, blok je len telo a svetlo. */
 public class CryptFurniture extends HorizontalDirectionalBlock implements EntityBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Ktorému bohu slúži (poradie v {@link sk.realms.religion.core.God}); mení len podobu. Miesto je aj pre bohov, ktorých kult ešte nie je. */
+    public static final IntegerProperty GOD = IntegerProperty.create("god", 0, 6);
     private static final MapCodec<CryptFurniture> CODEC = simpleCodec(p -> new CryptFurniture(p, Shapes.block()));
     private final VoxelShape along, across;
 
@@ -37,14 +40,14 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
         VoxelShape turned = Shapes.empty();
         for (var b : shape.toAabbs()) turned = Shapes.or(turned, Shapes.create(b.minZ, b.minY, b.minX, b.maxZ, b.maxY, b.maxX));
         across = turned;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, true));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, true).setValue(GOD, 0));
     }
 
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
 
     @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT); }
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, LIT, GOD); }
 
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext context) { return s.getValue(FACING).getAxis() == Direction.Axis.Z ? along : across; }
@@ -72,7 +75,7 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
 
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer sp) CultService.collect(sp);
+            if (player instanceof ServerPlayer sp) CultService.collect(sp, pos);
             return InteractionResult.SUCCESS;
         }
     }
@@ -88,7 +91,7 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
 
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-            if (player instanceof ServerPlayer sp) CultService.read(sp, archive);
+            if (player instanceof ServerPlayer sp) CultService.read(sp, pos, archive);
             return InteractionResult.SUCCESS;
         }
     }
@@ -105,7 +108,7 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (player instanceof ServerPlayer sp) {
-                Cult.Refusal r = CultService.wield(sp, power);
+                Cult.Refusal r = CultService.wield(sp, pos, power);
                 CultService.say(sp, r == Cult.Refusal.NONE ? "report.power." + power.key() : r == Cult.Refusal.ALREADY ? "power." + power.key() + ".text" : CultService.key(r));
             }
             return InteractionResult.SUCCESS;

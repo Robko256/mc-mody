@@ -26,7 +26,7 @@
 | Klietka | 60 s | 10 s | 20 | okruh 3, von sa nedá ani perlou |
 | Brána | 3 s | sústredenie 2 s | 5 | trvalá |
 
-Sila siete 10: súkromná brána 1, verejná o 1 viac, do iného sveta o ďalšiu 1. Kotva 16 blokov. Bossovia nad 200 zdravia sa nedajú uchopiť ani zavrieť.
+Sila siete 10, so strážcami z jeho kultu najviac 15 (návrh Claude, `docs/religion/05`): súkromná brána 1, verejná o 1 viac, do iného sveta o ďalšiu 1. Kotva 16 blokov. Bossovia nad 200 zdravia sa nedajú uchopiť ani zavrieť.
 
 ## Poistky
 - Pravdu má záznam `Dimen.Gate`; blok je len telo a bez záznamu zmizne sám.

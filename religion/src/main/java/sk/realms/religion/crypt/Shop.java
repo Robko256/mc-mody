@@ -1,5 +1,6 @@
 package sk.realms.religion.crypt;
 
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -21,16 +22,14 @@ public final class Shop {
     /** Tak ďaleko od krypty, aby jedno miesto neprezradilo druhé. */
     public static final int FAR = 40;
     private static final int PER_TICK = 6;
-    private static @Nullable Iterator<Map.Entry<BlockPos, BlockState>> work;
+    private static final Map<Integer, Iterator<Map.Entry<BlockPos, BlockState>>> WORK = new HashMap<>();
 
     private Shop() {
     }
 
-    public static void reset() { work = null; }
+    public static void reset() { WORK.clear(); }
 
-    public static Refusal found(ServerLevel level, BlockPos ground, Direction look) {
-        CultData d = CultData.get(level.getServer());
-        Cult c = d.cult();
+    public static Refusal found(ServerLevel level, Cult c, BlockPos ground, Direction look) {
         if (c.level < 3 || c.city != null || c.site == null) return Refusal.ALREADY;
         String world = level.dimension().identifier().toString();
         if (world.equals(c.site.world) && ground.closerThan(new BlockPos(c.site.x, ground.getY(), c.site.z), FAR)) return Refusal.NEAR;
@@ -43,7 +42,7 @@ public final class Shop {
         s.z = ground.getZ();
         s.turn = turn;
         c.city = s;
-        d.setDirty();
+        CultData.get(level.getServer()).setDirty();
         return Refusal.NONE;
     }
 
@@ -53,29 +52,28 @@ public final class Shop {
         return level == null || !level.isLoaded(Crypt.pos(s, BlockPos.ZERO)) || !level.isLoaded(Crypt.pos(s, new BlockPos(ShopPlan.HALF + 1, 0, ShopPlan.BACK + 1))) || !level.isLoaded(Crypt.pos(s, new BlockPos(-ShopPlan.HALF - 1, 0, ShopPlan.BACK + 1))) ? null : level;
     }
 
-    public static void tick(MinecraftServer server) {
-        Site s = CultData.get(server).cult().city;
+    public static void tick(MinecraftServer server, Cult c) {
+        Site s = c.city;
         if (s == null || s.built > 0) return;
         ServerLevel level = level(server, s);
         if (level == null) return;
-        if (work == null) work = ShopPlan.of().entrySet().iterator();
+        var work = WORK.computeIfAbsent(c.seat, x -> ShopPlan.of(c.kind()).entrySet().iterator());
         for (int i = 0; i < PER_TICK && work.hasNext(); ) if (Crypt.put(level, s, work.next())) i++;
-        if (!work.hasNext()) done(server, level, s);
+        if (!work.hasNext()) done(server, level, c, s);
     }
 
     /** Postaví celý obchod naraz (testy a snímky). */
-    public static void finish(MinecraftServer server) {
-        Site s = CultData.get(server).cult().city;
+    public static void finish(MinecraftServer server, Cult c) {
+        Site s = c.city;
         ServerLevel level = level(server, s);
         if (level == null || s.built > 0) return;
-        for (var e : ShopPlan.of().entrySet()) Crypt.put(level, s, e);
-        done(server, level, s);
+        for (var e : ShopPlan.of(c.kind()).entrySet()) Crypt.put(level, s, e);
+        done(server, level, c, s);
     }
 
-    private static void done(MinecraftServer server, ServerLevel level, Site s) {
-        reset();
+    private static void done(MinecraftServer server, ServerLevel level, Cult c, Site s) {
+        WORK.remove(c.seat);
         s.built = 1;
-        Cult c = CultData.get(server).cult();
         c.report(c.day, "shop");
         CultData.get(server).setDirty();
         level.playSound(null, Crypt.pos(s, new BlockPos(0, 1, 0)), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2, .8F);

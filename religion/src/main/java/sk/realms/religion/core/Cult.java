@@ -30,7 +30,9 @@ public final class Cult {
     public static final long ORDER = 500;
 
     /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
-    public static final String POPE_ID = UUID.nameUUIDFromBytes("realms_religion:pope:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), POPE_NAME = "#realms_religion.pope.0";
+    public static String popeId(int seat) { return UUID.nameUUIDFromBytes(("realms_religion:pope:" + seat).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(); }
+
+    public static String popeName(int seat) { return "#realms_religion.pope." + seat; }
 
     public enum Rank { POPE, ARCHCARDINAL, CARDINAL, BISHOP, PRIEST, FANATIC, BELIEVER }
 
@@ -53,7 +55,7 @@ public final class Cult {
 
     /** Príkazy pápežovi a koľko dní trvajú pri plnom vplyve. */
     public enum Task {
-        FAVOUR(4), CALM(2), RAGE(2), SECRET(3);
+        FAVOUR(4), CALM(2), RAGE(2), SECRET(3), FUNERAL(3), PEACE(3), PART(3);
 
         public final int days;
 
@@ -142,6 +144,8 @@ public final class Cult {
         public long since;
     }
 
+    /** Pozícia boha v Elite ({@link God#seat}). */
+    public int seat;
     public String god = "";
     public int level;
     public int influence = FULL;
@@ -176,6 +180,19 @@ public final class Cult {
     public long inkUntil;
     public int inkReach;
 
+    /** Kto Nekromantovi zasvätil dušu alebo prisahal Sudcovi a ešte žije: ID a meno. Platí, aj keď ho boh pustil. */
+    public Map<String, String> pledged = new LinkedHashMap<>();
+    /** Koľko duší kult dokopy priniesol Nekromantovi alebo koľko zmierení Sudcovi. */
+    public int souls;
+
+    public static Cult of(God g) {
+        Cult c = new Cult();
+        c.seat = g.seat;
+        return c;
+    }
+
+    public God kind() { return God.of(seat); }
+
     /** Po načítaní zo súboru doplní, čo staršia verzia nemala. */
     public Cult sane() {
         if (members == null) members = new ArrayList<>();
@@ -186,6 +203,7 @@ public final class Cult {
         if (marks == null) marks = new ArrayList<>();
         if (confessed == null) confessed = new ArrayList<>();
         if (candles == null) candles = new ArrayList<>();
+        if (pledged == null) pledged = new LinkedHashMap<>();
         if (used == null) used = new LinkedHashMap<>();
         if (freedom == null) freedom = Freedom.ASKS;
         members.removeIf(m -> m.rank == null);
@@ -243,13 +261,13 @@ public final class Cult {
     public Refusal found(String god, long day) {
         if (pope() != null) return Refusal.HAS_POPE;
         this.god = god;
-        members.addFirst(member(POPE_ID, POPE_NAME, Rank.POPE, day));
+        members.addFirst(member(popeId(seat), popeName(seat), Rank.POPE, day));
         if (level == 0) {
             level = 1;
             founded = granted = faded = reported = gifted = day;
             this.day = day;
         }
-        report(day, "founded", POPE_NAME);
+        report(day, "founded", popeName(seat));
         return Refusal.NONE;
     }
 
@@ -515,6 +533,31 @@ public final class Cult {
         candles.addFirst(light);
         while (candles.size() > CANDLES) candles.removeLast();
         return Refusal.NONE;
+    }
+
+    // ------------------------------------------------------------------ duše (kult Nekromanta)
+
+    /** Koľko duší prinesie jeden pohreb a koľko najviac jeden vyslaný. */
+    public static final int FUNERAL = 8, FLOCK = 10;
+
+    /** Zasvätenie: človek žije ďalej, boh hneď dostane 6 až 10 duší z jeho strachu a po smrti jeho vlastnú. */
+    public int pledge(String id, String name, int power) {
+        pledged.put(id, name);
+        return reap(Math.clamp(power / 10, 6, 10));
+    }
+
+    /** Pohreb, ktorý vystrojil kult; arcikardinál ich vystrojí v celom okolí ({@code near} ľudí). */
+    public int funeral(int near) { return reap(FUNERAL + near); }
+
+    /** Vyslaný utešuje ľudí okolo seba: za každých štyroch jedna duša. */
+    public int console(int near) { return reap(Math.min(FLOCK, near / 4)); }
+
+    /** Prisažný svedok Sudcu alebo strážca brány Dimenzionistu: žije ďalej a slúži, kým žije. */
+    public void swear(String id, String name) { pledged.put(id, name); }
+
+    public int reap(int n) {
+        souls += n;
+        return n;
     }
 
     /** Vyvolený splnil, na čo bol pripravený, alebo ho boh pustil. */

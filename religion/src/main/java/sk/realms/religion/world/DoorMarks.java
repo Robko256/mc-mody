@@ -31,6 +31,7 @@ import sk.realms.religion.content.Courier;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.CultData;
 
 /** Znak mory pred dverami človeka, ktorého si pápež vyhliadol. Jeden za noc, po troch dňoch zmizne; susedia si začnú šepkať. */
 public final class DoorMarks {
@@ -49,7 +50,7 @@ public final class DoorMarks {
     public static void perch(MinecraftServer server, Cult c) {
         SITTING.entrySet().removeIf(e -> {
             Courier m = e.getValue();
-            if (!m.isRemoved() && m.level().isDarkOutside() && c.marks.stream().anyMatch(x -> x.person.equals(e.getKey()))) return false;
+            if (m.kind() != c.kind() || !m.isRemoved() && m.level().isDarkOutside() && c.marks.stream().anyMatch(x -> x.person.equals(e.getKey()))) return false;
             m.discard();
             return true;
         });
@@ -61,6 +62,7 @@ public final class DoorMarks {
             Sill w = b == null ? null : sill(l, at);
             if (w == null) continue;
             b.perch();
+            b.kind(c.kind());
             b.snapTo(w.at.x, w.at.y, w.at.z, w.out.toYRot(), 0);
             l.addFreshEntity(b);
             SITTING.put(m.person, b);
@@ -95,8 +97,7 @@ public final class DoorMarks {
     private static @Nullable ServerLevel level(MinecraftServer server, String world) { return server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(world))); }
 
     /** Raz za sekundu. */
-    static void tick(MinecraftServer server) {
-        Cult c = CultService.cult(server);
+    static void tick(MinecraftServer server, Cult c) {
         if (c.level == 0) return;
         if (server.getTickCount() % 400 == 0) for (Cult.Mark m : c.marks) {
             ServerLevel l = level(server, m.world);
@@ -138,7 +139,7 @@ public final class DoorMarks {
         ServerLevel l = w == null ? null : server.getLevel(w.level());
         BlockPos at = l == null ? null : spot(l, w.pos());
         if (at == null) return false;
-        l.setBlock(at, CultContent.MARK.get().defaultBlockState().setValue(CryptFurniture.FACING, Direction.NORTH), Block.UPDATE_ALL);
+        l.setBlock(at, CultContent.MARK.get().defaultBlockState().setValue(CryptFurniture.FACING, Direction.NORTH).setValue(CryptFurniture.GOD, c.kind().ordinal()), Block.UPDATE_ALL);
         l.playSound(null, at, CultContent.WHISPER.get(), SoundSource.AMBIENT, .7F, 1);
         Cult.Mark m = new Cult.Mark();
         m.world = l.dimension().identifier().toString();
@@ -151,7 +152,7 @@ public final class DoorMarks {
         int n = 0;
         for (Folk.Person o : Folk.all(server).values()) {
             if (n >= NEAR) break;
-            if (o.id().equals(id) || c.has(o.id().toString()) || o.roles().stream().noneMatch(x -> p.roles().stream().anyMatch(y -> y.place().equals(x.place())))) continue;
+            if (o.id().equals(id) || CultData.get(server).taken(o.id().toString()) || o.roles().stream().noneMatch(x -> p.roles().stream().anyMatch(y -> y.place().equals(x.place())))) continue;
             Minds.impose(server, o.id(), Emotion.FEAR, FEAR, id.toString(), p.name(), Cult.MARK_DAYS);
             n++;
         }

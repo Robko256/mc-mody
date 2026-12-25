@@ -24,6 +24,24 @@
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
 
+## 2026-12-25 – Religion: kult Dimenzionistu
+- **Hotové:** štvrtý boh so všetkými hodnosťami, hvezdáreň, obchod s mapami, lastovička, strážcovia brán (sila siete 10 až 15, hlásenie cudzích prechodov) a príkaz Odlúčiť. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 154 GameTestov Religion (nový `cult_dimen`), 161 GameTestov Elite, snímky `REVIEW_SCENE=dimenzionista`.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Prízraka, potom Architekta mysle a Vládcu svorky.
+
+## 2026-12-25 – Religion: kult Sudcu
+- **Hotové:** tretí boh so všetkými hodnosťami, súdna sieň, notárska kancelária, sova, prisažní svedkovia a príkaz Zmierenie napojené na Sudcovu knihu (`JudgeService.truce`). Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 153 GameTestov Religion (nový `cult_judge`), 161 GameTestov Elite, snímky `REVIEW_SCENE=sudca`.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Dimenzionistu, potom Prízraka, Architekta mysle a Vládcu svorky.
+
+## 2026-12-25 – Religion: kult Nekromanta a kostra pre viac bohov
+- **Hotové:** `core/God` a `core/Words` (viac kultov naraz, staré svety sa načítajú), kult Nekromanta so všetkými hodnosťami, kostnica, pohrebníctvo, havran, zasvätené duše napojené na `NecroService.offer`. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 152 GameTestov (nový `cult_necro`), snímky oboch kultov z hry.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Sudcu, potom Dimenzionistu, Prízraka, Architekta mysle a Vládcu svorky podľa postupu v `05`.
+
 ## 2026-12-25 – Religion: jednohubky a 3. až 5. úroveň kultu
 - **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz; kardinál s kabinetom a štyrmi mocami, arcikardinál so sieňou zasadnutí a príkazom na okolie cieľa. Kult zakladateľa má v hre všetky hodnosti. Zápis `docs/religion/05-kult-v-hre.md`.
 - **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_shop`, `cult_council`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.

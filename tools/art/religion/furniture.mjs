@@ -1,8 +1,15 @@
 // Zariadenie krypty: oltár, lavica, svietnik (horí / zhasnutý) a znak mory kriedou. 16 kociek na blok, predok hľadí do +z, y od podlahy.
-// node furniture.mjs <výstup>; potom install.py
+// node furniture.mjs <výstup> [necro|judge|dimen]; potom install.py. S parametrom sú modely v podobe iného boha (bone.mjs, law.mjs, sky.mjs) a dostanú jeho predponu.
 import fs from 'fs';
 import { G, bake, atlas, hsh } from '../elite/vox/vox.mjs';
-const P = { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
+import * as bone from './bone.mjs';
+import * as court from './law.mjs';
+import * as sky from './sky.mjs';
+/** Meno a vlastný modul boha; zakladateľ nemá nič a kreslí sa základ. */
+const GOD = process.argv[3], OWN = { necro: bone, judge: court, dimen: sky }[GOD];
+/** Farba, ktorou svetlo modelu dopadá na jeho okolie. */
+const GLOW = OWN ? { glow: OWN.GLOW, keep: GOD != 'necro' } : {};
+const P = OWN ? OWN.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
 const pick = (r, x, y, z, k = 1.6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(1 + hsh(x >> 1, y >> 1, z >> 1) * k + hsh(x, y, z) * .5)))];
 const pale = (x, y, z) => pick(P.pale, x, y, z, 1.8), stone = (x, y, z) => pick(P.stone, x, y, z), wood = (x, y, z) => P.wood[Math.min(3, (hsh(x >> 2, y >> 1, z >> 1) * 2.2 + hsh(x >> 1, y, z) * 1.4) | 0)];
 const box = (g, a, b, c, d, e, f, col, o) => { for (let x = a; x <= d; x++) for (let y = b; y <= e; y++) for (let z = c; z <= f; z++) g.set(x, y, z, typeof col == 'function' ? col(x, y, z) : col, o); };
@@ -17,7 +24,8 @@ const candle = (g, x, y, z, h, on = 1) => {
 };
 /** Krídlo mory v rovine (u od tela, v nahor): 0 nič, 1 okraj, 2 rebro, 3 plocha, 4 oko. */
 const wing = (u, v, s) => { const x = u / s, y = v / s, f = (a, b) => { const top = .55 + .42 * Math.sin(a * 2.2) - (a > .82 ? (a - .82) * 1.6 : 0), low = .12 - a * .1 + a * a * .28, up = a > 0 && b < top && b > low && Math.hypot((a - .35) / .66, (b - .42) / .64) < 1, r = Math.hypot((a - .36) / 1.05, b + .2), down = a > 0 && b <= low + .02 && r < .36 && b > -.62; return up || down; }; if (!f(x, y)) return 0; const e = .055; if (!f(x + e, y) || !f(x, y + e) || !f(x, y - e) || !f(x - e, y) && x > .08) return 1; if (Math.hypot(x - .66, y - .5) < .13 || Math.hypot(x - .36, y + .24) < .09) return 4; return Math.floor((Math.atan2(y + .1, x) + 4) * 5.2) % 2 && Math.abs((Math.atan2(y + .1, x) + 4) * 5.2 % 1) < .28 ? 2 : 3; };
-const moth = (g, cx, cy, s, set) => { for (let u = 1; u <= s; u++) for (let v = -s; v <= s; v++) { const k = wing(u, v, s); if (k) { set(cx + u, cy + v, k); set(cx - u, cy + v, k); } } for (let v = -Math.floor(s * .5); v <= Math.floor(s * .42); v++) set(cx, cy + v, 5); for (let i = 0; i < s * .3; i++) { set(cx + 1 + Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); set(cx - 1 - Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); } };
+/** Znak boha v rovine: mora, u ostatných to, čo kreslí ich modul. */
+const moth = (g, cx, cy, s, set) => { if (OWN) return OWN.sign(g, cx, cy, s, set); for (let u = 1; u <= s; u++) for (let v = -s; v <= s; v++) { const k = wing(u, v, s); if (k) { set(cx + u, cy + v, k); set(cx - u, cy + v, k); } } for (let v = -Math.floor(s * .5); v <= Math.floor(s * .42); v++) set(cx, cy + v, 5); for (let i = 0; i < s * .3; i++) { set(cx + 1 + Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); set(cx - 1 - Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); } };
 
 /** Oltár: sarkofág s reliéfom mory, zamatová pokrývka so strapcami, misa so svetlom a dve kopy sviečok. */
 export function altar() {
@@ -131,7 +139,7 @@ export function archive(on = 1) {
     if (lit) box(g, x, y + 3, 4, x + 5, y + 3, 4, P.lit, 1); else box(g, x, y + 3, 4, x + 5, y + 3, 4, P.wood[0]);
   }
   for (let y = 4; y < 28; y++) g.set(0, y, 4, y % 4 ? P.wood[1] : P.silver[1]);
-  moth(g, 0, 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
+  moth(g, 0, OWN ? OWN.RAISE : 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
   return g;
 }
 /** Biskupov stôl, dva bloky široký: na doske je model mesta zo striebra, mory označujú domy, ktoré už patria kultu. */
@@ -245,9 +253,28 @@ export function chair() {
   return g;
 }
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
-for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: display(), shopsign: shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() })) {
-  const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
+const own = OWN ? OWN.pieces({ P, G, box, disc, candle, stone, wood, hsh, base: { altar, pew, candelabrum, shopsign } }) : { altar, pew, candelabrum, window: window_, display, shopsign };
+const ALL = { altar: own.altar(), pew: own.pew(), candelabrum: own.candelabrum(1), candelabrum_off: own.candelabrum(0), mark: mark(), seal: seal(), window: own.window(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: own.display(), shopsign: own.shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() };
+if (OWN) ALL.throne = own.throne();
+if (own.soul) ALL.soul = own.soul();
+for (const [name, g] of Object.entries(ALL)) {
+  const n = OWN ? GOD + '_' + name : name; if (OWN) for (const c of g.m.values()) c.c = OWN.hue(c.c);
+  const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8, ...GLOW }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
   console.log(n, g.m.size, 'plôch', a.count, a.w + 'x' + a.h);
 }
+/** Posol z viacerých častí (telo, hlava, krídla). */
+function courier(name, parts) {
+  for (const p of parts) { for (const c of p.g.m.values()) c.c = OWN.hue(c.c); p.quads = bake(p.g, { range: 5, power: .5, ...GLOW }); }
+  const a = atlas(parts, 128); fs.writeFileSync(`${out}/${name}.rgba`, a.base); fs.writeFileSync(`${out}/${name}_glow.rgba`, a.glow);
+  fs.writeFileSync(`${out}/${name}.json`, JSON.stringify({ width: a.w, height: a.h, size: 2, parts: parts.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
+}
+if (GOD == 'necro') { // Havran s listom: telo z agentov Elity, karmínové svetlo a na prsiach lebka namiesto motýľa.
+  const { raven } = await import('../elite/vox/forms.mjs'), parts = raven();
+  const b = parts[0].g; for (const [k, c] of [...b.m]) if (c.z == 10 && c.o == 1) b.m.delete(k);
+  bone.skull(b, 0, 14, 4, (x, y, k) => { for (const z of [8, 9]) b.set(x, y, z, k == 5 ? P.pale[3] : k == 4 ? P.lit : P.stone[0], k == 4 ? 1 : 0); });
+  courier('necro_raven', parts);
+}
+if (GOD == 'judge') courier('judge_owl', court.owl(P, G));
+if (GOD == 'dimen') courier('dimen_swallow', sky.swallow(P, G));

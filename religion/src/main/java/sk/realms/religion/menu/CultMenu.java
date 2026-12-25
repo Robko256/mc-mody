@@ -20,11 +20,12 @@ import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.Words;
 import sk.realms.religion.net.CultNetwork;
 import sk.realms.religion.world.CultService;
 import sk.realms.religion.world.People;
 
-/** Okno kultu bez slotov. Údaje dostane len zakladateľ Elity. */
+/** Okno kultu bez slotov. Údaje dostane len boh, ktorému kult patrí. */
 public class CultMenu extends AbstractContainerMenu {
     /** Pocity, ktorými vie pápež dať napísať EliNews (EliteApi.ink); poradie = tlačidlá a atramenty v Order Elity. */
     public static final List<Emotion> INKS = List.of(Emotion.FEAR, Emotion.ANGER, Emotion.CONTENT, Emotion.AMBITION);
@@ -46,6 +47,8 @@ public class CultMenu extends AbstractContainerMenu {
     }
 
     public static final class View {
+        /** Pozícia boha, ktorému kult patrí, a koľko duší mu priniesol a koľko ľudí mu dušu zasvätilo. */
+        public int seat, souls, pledged;
         /** Pocit, ktorým práve píšu EliNews (poradie v {@link #INKS}), −1 = žiadny. */
         public int wish = -1;
         /** Záložka, ktorá sa má otvoriť, a krycí obchod: −1 nemá miesto, 0 stavia sa, 1 stojí. */
@@ -64,6 +67,8 @@ public class CultMenu extends AbstractContainerMenu {
     }
 
     private @Nullable View view;
+    /** Ktorého kultu je toto okno; len na serveri. */
+    private int seat;
 
     public CultMenu(int containerId) { super(CultContent.MENU.get(), containerId); }
 
@@ -71,7 +76,7 @@ public class CultMenu extends AbstractContainerMenu {
 
     public static void open(ServerPlayer sp, int tab) {
         if (!CultService.god(sp)) return;
-        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CultMenu(id), Component.translatable("container.realms_religion.cult")));
+        sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new CultMenu(id), Words.tr(java.util.Objects.requireNonNull(CultService.cult(sp)), "window")));
         if (sp.containerMenu instanceof CultMenu m) m.send(sp, null, Refusal.NONE, tab);
     }
 
@@ -80,9 +85,10 @@ public class CultMenu extends AbstractContainerMenu {
     public void setView(View view) { this.view = view; }
 
     public void handle(ServerPlayer sp, CultNetwork.Action a, int number, String person) {
-        if (!CultService.god(sp)) return;
+        Cult c = CultService.cult(sp);
+        // Kým bolo okno otvorené, zakladateľ mohol začať skúšať iného člena.
+        if (c == null || c.seat != seat) return;
         MinecraftServer server = sp.level().getServer();
-        Cult c = CultService.cult(server);
         UUID id = null;
         try {
             if (!person.isEmpty()) id = UUID.fromString(person);
@@ -113,7 +119,7 @@ public class CultMenu extends AbstractContainerMenu {
             case POWER -> CultService.wield(sp, Cult.Power.values()[Math.floorMod(number, Cult.Power.values().length)]);
             case PROMOTE -> {
                 Refusal up = c.promote(person);
-                sk.realms.religion.crypt.Wall.show(server);
+                sk.realms.religion.crypt.Wall.show(server, c);
                 yield up;
             }
             case EXPEL -> CultService.expel(sp, id);
@@ -131,6 +137,7 @@ public class CultMenu extends AbstractContainerMenu {
 
     private void send(ServerPlayer sp, CultNetwork.@Nullable Action a, Refusal r, int tab) {
         View v = view(sp);
+        seat = v.seat;
         v.tab = tab;
         v.ok = r == Refusal.NONE;
         v.message = !v.ok ? "realms_religion." + CultService.key(r) : a == null || a == CultNetwork.Action.FREEDOM ? "" : "realms_religion.ok." + a.name().toLowerCase(java.util.Locale.ROOT);
@@ -153,9 +160,12 @@ public class CultMenu extends AbstractContainerMenu {
 
     public static View view(ServerPlayer sp) {
         View v = new View();
-        if (!CultService.god(sp)) return v;
+        Cult c = CultService.cult(sp);
+        if (c == null) return v;
         MinecraftServer server = sp.level().getServer();
-        Cult c = CultService.cult(server);
+        v.seat = c.seat;
+        v.souls = c.souls;
+        v.pledged = c.pledged.size();
         long day = EconomyService.day(server);
         v.level = c.level;
         v.balance = CultService.balance(sp);

@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 public final class Dimen {
     /** Sila siete: súkromná brána berie 1, brána pre všetkých o 1 viac a brána do iného sveta o ďalšiu 1. */
     public static final int STRENGTH = 10;
+    /** Každí dvaja strážcovia brán z jeho kultu pridajú sieti 1, najviac toľkoto. */
+    public static final int GUARDS = 5;
     public static final int NAME = 24;
     /** Kotva zakáže premiestňovanie v okruhu toľkých blokov. */
     public static final int ANCHOR = 16;
@@ -101,6 +103,8 @@ public final class Dimen {
     /** Ktoré moci už použil (bity) a či bránou niekto prešiel; kroky sprievodcu. */
     public int used;
     public long passed;
+    /** Koľko prisažných strážcov brán mu dal kult; nastavuje ho Religion. */
+    public int guards;
 
     public Dimen sane() {
         if (holder == null) holder = "";
@@ -136,6 +140,9 @@ public final class Dimen {
 
     // ------------------------------------------------------------------ sieť
 
+    /** Koľko sieť unesie. Keď strážcov ubudne, brány ostanú stáť, len sa nedá pridať ďalšia. */
+    public int strength() { return STRENGTH + Math.clamp(guards / 2, 0, GUARDS); }
+
     public int load() { return gates.stream().mapToInt(Gate::cost).sum(); }
 
     public @Nullable Gate gate(int id) {
@@ -153,14 +160,14 @@ public final class Dimen {
     public @Nullable Gate build(End e) {
         Gate g = pending();
         if (g == null) {
-            if (load() + 1 > STRENGTH) return null;
+            if (load() + 1 > strength()) return null;
             g = new Gate();
             g.id = next++;
             g.a = e;
             gates.add(g);
             return g;
         }
-        if (load() + (g.a.world.equals(e.world) ? 0 : 1) > STRENGTH) return null;
+        if (load() + (g.a.world.equals(e.world) ? 0 : 1) > strength()) return null;
         g.b = e;
         return g;
     }
@@ -169,7 +176,7 @@ public final class Dimen {
         Gate g = gate(id);
         if (g == null) return Refusal.EMPTY;
         int more = (to == Access.PUBLIC ? 1 : 0) - (g.access == Access.PUBLIC ? 1 : 0);
-        if (more > 0 && load() + more > STRENGTH) return Refusal.STRENGTH;
+        if (more > 0 && load() + more > strength()) return Refusal.STRENGTH;
         g.access = to;
         return Refusal.NONE;
     }

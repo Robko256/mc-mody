@@ -19,22 +19,25 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
+import sk.realms.religion.core.God;
 
-/** Oltár, lavica, svietnik a znak mory: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (mora na stene 8, trón z paláca Elity 14). */
+/** Zariadenie krypty podľa boha: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (znamenie na stene 8, trón 14; zakladateľ má trón z paláca Elity). */
 public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurniture.Body, FurnitureRenderer.State> {
-    private static final Identifier WINDOW = CultClient.id("window"), THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
+    private static final Identifier THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
     /** Model sa volá ako blok; tieto majú aj zhasnutú podobu s príponou {@code _off}. */
     private static final Map<BlockState, Identifier> MODELS = new IdentityHashMap<>();
 
     private static Identifier model(BlockState b) {
-        if (b.is(CultContent.THRONE)) return THRONE;
+        God god = God.values()[Math.min(b.getValue(CryptFurniture.GOD), God.values().length - 1)];
+        if (b.is(CultContent.THRONE) && god == God.FOUNDER) return THRONE;
         boolean off = !b.getValue(CryptFurniture.LIT) && (b.is(CultContent.CANDELABRUM) || b.is(CultContent.ARCHIVE) || b.getBlock() instanceof CryptFurniture.Emblem);
-        return CultClient.id(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + (off ? "_off" : ""));
+        return CultClient.id(god.art(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + (off ? "_off" : "")));
     }
 
     public static final class State extends BlockEntityRenderState {
-        Identifier model = WINDOW;
-        float turn;
+        Identifier model = THRONE;
+        float turn, cube;
+        boolean wall;
     }
 
     @Override
@@ -45,6 +48,8 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
         BlockEntityRenderer.super.extractRenderState(e, s, partial, camera, breaking);
         BlockState b = e.getBlockState();
         s.model = MODELS.computeIfAbsent(b, FurnitureRenderer::model);
+        s.wall = b.is(CultContent.WINDOW);
+        s.cube = s.wall ? 1 / 8F : b.is(CultContent.THRONE) ? 1 / 14F : 1 / 16F;
         s.turn = -b.getValue(CryptFurniture.FACING).toYRot();
     }
 
@@ -57,9 +62,8 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
         // Vrcholy sú v osiach hráča (y nadol), preto pol otáčky okolo x.
         pose.mulPose(Axis.XP.rotationDegrees(180));
         // Mora na stene má hrubšie kocky a visí stredom na svojom bloku, chrbtom pri stene.
-        boolean wall = s.model == WINDOW;
-        if (wall) pose.translate(0, -.5F, .48F);
-        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, wall ? 1 / 8F : s.model == THRONE ? 1 / 14F : 1 / 16F, s.lightCoords, OverlayTexture.NO_OVERLAY);
+        if (s.wall) pose.translate(0, -.5F, .48F);
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, s.cube, s.lightCoords, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 

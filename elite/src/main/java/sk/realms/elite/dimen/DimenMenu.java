@@ -86,7 +86,7 @@ public class DimenMenu extends AbstractContainerMenu {
         if (!v.mine) return v;
         v.astrolabe = sp.getInventory().contains(s -> s.is(DimenContent.ASTROLABE.get()));
         v.load = d.load();
-        v.strength = Dimen.STRENGTH;
+        v.strength = d.strength();
         v.selected = d.selected.ordinal();
         v.passed = d.passed;
         for (Dimen.Gate g : d.gates) {

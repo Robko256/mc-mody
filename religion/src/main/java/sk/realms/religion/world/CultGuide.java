@@ -8,12 +8,17 @@ import sk.realms.economy.world.HubService;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.menu.CultMenu;
 
-/** Kapitola sprievodcu a položka hlavného menu; vidí ich len zakladateľ Elity. */
+/** Kapitola sprievodcu a položka hlavného menu; vidí ich len boh, ktorý má kult. */
 public final class CultGuide {
     private CultGuide() {
     }
 
-    private static Predicate<ServerPlayer> mine(Predicate<Cult> test) { return p -> CultService.god(p) && test.test(CultService.cult(p.level().getServer())); }
+    private static Predicate<ServerPlayer> mine(Predicate<Cult> test) {
+        return p -> {
+            Cult c = CultService.cult(p);
+            return c != null && test.test(c);
+        };
+    }
 
     public static void register() {
         String guide = "realms_religion.guide", hub = "realms_religion.hub";

@@ -34,7 +34,7 @@ import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
-import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.Words;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
 
@@ -48,26 +48,23 @@ public final class CryptLife {
     private static final int BOW = 7, RITE = 20, PAUSE = 4;
     /** Krok sprievodu za tik a odstup medzi ľuďmi. */
     private static final double PACE = .085, GAP = 1.8;
-    private static final Map<String, LivingEntity> BODIES = new HashMap<>();
-    private static final Deque<Component> WORDS = new ArrayDeque<>();
+    /** Každý kult má v krypte vlastný život. */
+    private static final Map<Integer, CryptLife> LIVES = new HashMap<>();
+    private final Map<String, LivingEntity> bodies = new HashMap<>();
+    private final Deque<Component> words = new ArrayDeque<>();
     /** Kto ide v sprievode, v poradí; {@code marched} = koľko blokov prešiel prvý. */
-    private static List<String> march = List.of();
-    private static double marched;
-    private static boolean inside;
-    private static int seconds, bow;
-    private static long spoke = -1;
+    private List<String> march = List.of();
+    private double marched;
+    private boolean inside;
+    private int seconds, bow;
+    private long spoke = -1;
 
     private CryptLife() {
     }
 
-    static void reset() {
-        BODIES.clear();
-        WORDS.clear();
-        march = List.of();
-        inside = false;
-        seconds = bow = 0;
-        spoke = -1;
-    }
+    static void reset() { LIVES.clear(); }
+
+    private static CryptLife of(Cult c) { return LIVES.computeIfAbsent(c.seat, x -> new CryptLife()); }
 
     private static Vec3 heart(Cult.Site s) { return Crypt.pos(s, .5, CryptPlan.FLOOR + 1, 24.5); }
 
@@ -80,8 +77,9 @@ public final class CryptLife {
     }
 
     /** Raz za sekundu. */
-    public static void tick(MinecraftServer server) {
-        Cult c = CultData.get(server).cult();
+    public static void tick(MinecraftServer server, Cult c) { of(c).second(server, c); }
+
+    private void second(MinecraftServer server, Cult c) {
         Cult.Site s = c.site;
         ServerLevel level = seen(server, s);
         if (level == null) {
@@ -92,7 +90,7 @@ public final class CryptLife {
         }
         seconds++;
         if (hidden(server, level, c, s)) return;
-        ServerPlayer god = CultService.god(server);
+        ServerPlayer god = CultService.god(server, c);
         boolean here = god != null && god.level() == level && Crypt.inside(s, level, god.position()), throne = here && CultService.enthroned(god, s);
         if (here && !inside) enter(server, level, c, s, god);
         inside = here;
@@ -107,7 +105,7 @@ public final class CryptLife {
             if (m.silent || c.busy(m.id) || pope && !c.born) continue;
             now.add("m" + m.id);
             if (march.contains(m.id)) continue;
-            Cultist b = cultist(level, m);
+            Cultist b = cultist(level, c, m);
             if (b == null) continue;
             b.kneel(kneel);
             Vec3 face = !here ? null : pope || throne ? god.position() : null;
@@ -115,42 +113,43 @@ public final class CryptLife {
         }
         for (int i = 0; i < c.subjects.size(); i++) {
             Cult.Subject x = c.subjects.get(i);
-            VenueVisitor b = (VenueVisitor) body(BODIES, level, "s" + x.id, () -> BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT));
+            VenueVisitor b = (VenueVisitor) body(bodies, level, "s" + x.id, () -> BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT));
             if (b == null) continue;
             b.person = x.uuid();
             stand(b, s, CryptPlan.subject(s.built, i), null);
             if (x.ripe()) level.sendParticles(ParticleTypes.WITCH, b.getX(), b.getY() + 1.6, b.getZ(), 2, .3, .3, .3, 0);
             now.add("s" + x.id);
         }
-        if (here) for (LivingEntity b : BODIES.values()) if (b instanceof Cultist x) x.greet(Math.sqrt(x.distanceToSqr(god)));
-        BODIES.entrySet().removeIf(e -> {
+        if (here) for (LivingEntity b : bodies.values()) if (b instanceof Cultist x) x.greet(Math.sqrt(x.distanceToSqr(god)));
+        bodies.entrySet().removeIf(e -> {
             if (now.contains(e.getKey())) return false;
             e.getValue().discard();
             return true;
         });
         offering(level, c, s);
         voices(level, c, s);
-        if (god != null && !WORDS.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(WORDS.poll());
+        if (god != null && !words.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(words.poll());
         if (march.isEmpty() && level.isDarkOutside() && c.day - c.marched >= Cult.WEEK && c.day - c.rite >= Cult.WEEK) start(server, level, c, s);
     }
 
     /** Kým je v krypte cudzí bez boha, je tma a nikto v nej nie je. Boh sa dozvie, kto to bol. */
-    private static boolean hidden(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
-        ServerPlayer god = CultService.god(server), stranger = null;
+    private boolean hidden(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+        ServerPlayer god = CultService.god(server, c), stranger = null;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !Crypt.inside(s, level, p.position())) continue;
-            if (p == god) {
+            // Bohovia sú si navzájom hosťami: pred iným členom Elity sa nikto neskrýva.
+            if (p == god || CultService.god(p)) {
                 stranger = null;
                 break;
             }
             stranger = p;
         }
         if (stranger == null) {
-            Crypt.hide(server, false);
+            Crypt.hide(server, c, false);
             return false;
         }
         if (!c.dark) {
-            vanish(server, level, s);
+            gone(server, level, c, s);
             String who = stranger.getGameProfile().name();
             c.report(c.day, "stranger", who);
             if (god != null) CultService.say(god, "report.stranger", who);
@@ -161,16 +160,18 @@ public final class CryptLife {
     }
 
     /** Sviečky zhasnú a ľudia sa rozplynú v dyme. */
-    public static void vanish(MinecraftServer server, ServerLevel level, Cult.Site s) {
-        Crypt.hide(server, true);
+    public static void vanish(MinecraftServer server, ServerLevel level, Cult c) { of(c).gone(server, level, c, java.util.Objects.requireNonNull(c.site)); }
+
+    private void gone(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+        Crypt.hide(server, c, true);
         stop(server, s);
-        for (LivingEntity b : BODIES.values()) level.sendParticles(ParticleTypes.SMOKE, b.getX(), b.getY() + 1, b.getZ(), 25, .3, .6, .3, .01);
+        for (LivingEntity b : bodies.values()) level.sendParticles(ParticleTypes.SMOKE, b.getX(), b.getY() + 1, b.getZ(), 25, .3, .6, .3, .01);
         sound(level, s, .5, 24, CultContent.WINGS.get(), 1, .8F);
         clear();
     }
 
     /** Boh vošiel: pri prvom raze sa zrodí pápež, potom ho vždy osloví. */
-    private static void enter(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s, ServerPlayer god) {
+    private void enter(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s, ServerPlayer god) {
         bow = BOW;
         sound(level, s, .5, s.built > 1 ? 30 : 19, CultContent.WINGS.get(), 1, 1);
         Cult.Member p = c.pope();
@@ -178,19 +179,19 @@ public final class CryptLife {
         if (!c.born) {
             c.born = true;
             CultService.dirty(server);
-            Cultist b = cultist(level, p);
+            Cultist b = cultist(level, c, p);
             if (b != null) b.birth(true);
             sound(level, s, .5, 20, CultContent.CHANT.get(), 1, 1);
-            WORDS.clear();
-            WORDS.add(Component.translatable("realms_religion.voice.born.0"));
-            WORDS.add(Component.translatable("realms_religion.voice.born.1"));
+            words.clear();
+            words.add(Words.tr(c, "voice.born.0"));
+            words.add(Words.tr(c, "voice.born.1"));
             return;
         }
         // To isté nehovorí dookola, keď boh len prejde cez dvere.
         if (spoke >= 0 && seconds - spoke < 60) return;
         spoke = seconds;
-        WORDS.clear();
-        WORDS.addAll(CultVoice.lines(c));
+        words.clear();
+        words.addAll(CultVoice.lines(c));
         c.heard = c.done;
     }
 
@@ -199,13 +200,13 @@ public final class CryptLife {
         BlockPos at = Crypt.pos(s, CryptPlan.gift(s.built));
         BlockState b = level.getBlockState(at);
         if (c.gift(c.day) && s.built >= c.level && b.isAir()) {
-            level.setBlock(at, CultContent.GIFT.get().defaultBlockState().setValue(CryptFurniture.FACING, Crypt.rotation(s.turn).rotate(Direction.NORTH)), Block.UPDATE_ALL);
+            level.setBlock(at, CultContent.GIFT.get().defaultBlockState().setValue(CryptFurniture.GOD, c.kind().ordinal()).setValue(CryptFurniture.FACING, Crypt.rotation(s.turn).rotate(Direction.NORTH)), Block.UPDATE_ALL);
             level.playSound(null, at, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, .7F, .8F);
         } else if (!c.gift(c.day) && b.is(CultContent.GIFT)) level.removeBlock(at, false);
     }
 
     /** Šepot v pivnici, na 2. úrovni zbor, ak má kto spievať. */
-    private static void voices(ServerLevel level, Cult c, Cult.Site s) {
+    private void voices(ServerLevel level, Cult c, Cult.Site s) {
         if (level.players().stream().noneMatch(p -> Crypt.inside(s, level, p.position()))) return;
         boolean choir = s.built > 1 && c.members.stream().filter(m -> !m.silent).count() > 3;
         if (choir && seconds % 17 == 0) sound(level, s, .5, 27, CultContent.CHANT.get(), .55F, 1);
@@ -216,19 +217,20 @@ public final class CryptLife {
         level.playSound(null, BlockPos.containing(Crypt.pos(s, x, CryptPlan.FLOOR + 2, z)), e, SoundSource.AMBIENT, volume, pitch);
     }
 
-    private static void clear() {
-        if (BODIES.isEmpty()) return;
-        BODIES.values().forEach(LivingEntity::discard);
-        BODIES.clear();
+    private void clear() {
+        if (bodies.isEmpty()) return;
+        bodies.values().forEach(LivingEntity::discard);
+        bodies.clear();
     }
 
-    private static @Nullable Cultist cultist(ServerLevel level, Cult.Member m) { return cultist(BODIES, level, "m", m); }
+    private @Nullable Cultist cultist(ServerLevel level, Cult c, Cult.Member m) { return cultist(bodies, level, c, "m", m); }
 
-    static @Nullable Cultist cultist(Map<String, LivingEntity> bodies, ServerLevel level, String key, Cult.Member m) {
+    static @Nullable Cultist cultist(Map<String, LivingEntity> bodies, ServerLevel level, Cult c, String key, Cult.Member m) {
         Cultist b = (Cultist) body(bodies, level, key + m.id, () -> CultContent.CULTIST.get().create(level, EntitySpawnReason.EVENT));
         if (b == null) return null;
         b.person = m.uuid();
         b.role(m.rank.ordinal());
+        b.kind(c.kind());
         return b;
     }
 
@@ -269,26 +271,29 @@ public final class CryptLife {
     // ------------------------------------------------------------------ sprievod
 
     /** Zvoláva sa zvonom pred chatrčou; ide každý, kto nemlčí a nie je na príkaze. */
-    public static void start(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+    public static void start(MinecraftServer server, ServerLevel level, Cult c) { of(c).start(server, level, c, java.util.Objects.requireNonNull(c.site)); }
+
+    private void start(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
         march = c.members.stream().filter(m -> m.rank != Cult.Rank.POPE && !m.silent && !c.busy(m.id) && Crypt.stand(c, m) != null).map(m -> m.id).toList();
         if (march.isEmpty()) return;
         marched = 0;
         c.marched = c.day;
         CultService.dirty(server);
         for (String id : march) {
-            LivingEntity b = BODIES.remove("m" + id);
+            LivingEntity b = bodies.remove("m" + id);
             if (b != null) b.discard();
         }
         door(level, s, true);
         level.playSound(null, BlockPos.containing(Crypt.pos(s, .5, 4, 2)), CultContent.BELL.get(), SoundSource.BLOCKS, 2, 1);
-        ServerPlayer god = CultService.god(server);
+        ServerPlayer god = CultService.god(server, c);
         if (god != null) CultService.say(god, "march");
     }
 
     /** Každý tik posunie sprievod o krok. */
-    public static void walk(MinecraftServer server) {
+    public static void walk(MinecraftServer server, Cult c) { of(c).step(server, c); }
+
+    private void step(MinecraftServer server, Cult c) {
         if (march.isEmpty()) return;
-        Cult c = CultData.get(server).cult();
         Cult.Site s = c.site;
         ServerLevel level = s == null ? null : Crypt.level(server, s);
         if (level == null) {
@@ -306,7 +311,7 @@ public final class CryptLife {
                 going = true;
                 continue;
             }
-            Cultist b = cultist(level, m);
+            Cultist b = cultist(level, c, m);
             if (b == null) continue;
             List<double[]> path = CryptPlan.path(at);
             double[] from = path.getFirst(), to = path.getLast();
@@ -329,7 +334,7 @@ public final class CryptLife {
         if (!going) stop(server, s);
     }
 
-    private static void stop(MinecraftServer server, Cult.@Nullable Site s) {
+    private void stop(MinecraftServer server, Cult.@Nullable Site s) {
         if (march.isEmpty()) return;
         march = List.of();
         ServerLevel level = s == null ? null : Crypt.level(server, s);
@@ -347,11 +352,11 @@ public final class CryptLife {
     }
 
     /** Obrad: zvon, zbor, mory zo svetla a plameň nad oltárom. */
-    static void rite(MinecraftServer server) {
-        Cult.Site s = CultData.get(server).cult().site;
+    static void rite(MinecraftServer server, Cult c) {
+        Cult.Site s = c.site;
         ServerLevel level = s == null ? null : Crypt.level(server, s);
         if (level == null) return;
-        bow = RITE;
+        of(c).bow = RITE;
         Vec3 at = Crypt.pos(s, .5, CryptPlan.FLOOR + 3, s.built > 1 ? 31.5 : 20.5);
         sound(level, s, .5, 24, CultContent.BELL.get(), 1.4F, .9F);
         sound(level, s, .5, 26, CultContent.CHANT.get(), 1, 1);

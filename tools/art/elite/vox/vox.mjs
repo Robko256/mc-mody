@@ -20,7 +20,7 @@ export class G {
 }
 const D = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 /** Zapečie časť: vráti štvoruholníky {f, u0,v0,w,h, d} a farby plôch. glow = farba svetla od svietiacich kociek. */
-export function bake(g, { glow = '#a35cff', range = 9, power = .85 } = {}) {
+export function bake(g, { glow = '#a35cff', range = 9, power = .85, keep = false } = {}) {
   const m = g.m, L = new Map(), solid = (x, y, z) => m.has(K(x, y, z)) ? 1 : 0;
   let front = [...m.values()].filter(v => v.o == 1).map(v => [v.x, v.y, v.z]);
   for (let l = range; l > 0 && front.length; l--) { const n = []; for (const [x, y, z] of front) for (const d of D) { const a = x + d[0], b = y + d[1], c = z + d[2], k = K(a, b, c); if (m.has(k) || (L.get(k) ?? 0) >= l) continue; L.set(k, l); n.push([a, b, c]); } front = n; }
@@ -37,7 +37,9 @@ export function bake(g, { glow = '#a35cff', range = 9, power = .85 } = {}) {
         let edge = 0; for (const [a, b] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (!solid(...flat(a, b)) && !solid(...e(a, b))) edge += b == 1 ? 1.2 : b == -1 ? -.35 : .55;
         const shade = [.9, .9, 1.16, .62, 1, .94][f] * (1 - Math.min(.55, ao * .1)) * (1 + Math.min(1.6, edge) * (v.o == 2 ? .22 : .17)) * (.95 + hsh(v.x, v.y, v.z) * .1);
         const l = Math.pow((L.get(K(...q)) ?? 0) / range, 1.7) * power;
-        col = col.map((c, i) => Math.min(255, c * shade + G3[i] * l * (.35 + c / 255)));
+        col = col.map((c, i) => c * shade + G3[i] * l * (.35 + c / 255));
+        const over = keep ? Math.max(1, Math.max(...col) / 255) : 1; // keep: presvetlená farba si drží odtieň (zlatá neprejde do zelenej)
+        col = col.map(c => Math.min(255, c / over));
       }
       const pk = p[ax]; let pl = planes.get(pk); if (!pl) planes.set(pk, pl = new Map()); pl.set(p[ua] + ',' + p[va], { u: p[ua], v: p[va], col, glowing });
     }

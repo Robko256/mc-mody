@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
+import sk.realms.religion.core.God;
 
 /**
  * Obchod so sviečkami, za ktorého závesom sedí biskup. Počiatok je zem pred dverami, +z vedie dnu, +x doľava (ako {@link CryptPlan}).
@@ -59,14 +60,14 @@ public final class ShopPlan {
 
     private static BlockState hanging() { return Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true); }
 
-    public static Map<BlockPos, BlockState> of() {
+    public static Map<BlockPos, BlockState> of(God god) {
         ShopPlan p = new ShopPlan();
         p.house();
         p.roof();
         p.front();
         p.shop();
         p.study();
-        return p.out;
+        return Style.dress(p.out, god);
     }
 
     private void house() {

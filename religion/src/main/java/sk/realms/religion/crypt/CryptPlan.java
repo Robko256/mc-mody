@@ -22,6 +22,7 @@ import sk.realms.religion.content.CultContent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.God;
 
 /**
  * Stavba krypty ako zoznam blokov v miestnych súradniciach: počiatok je zem pred dverami chatrče, +z vedie dnu, +x doľava.
@@ -55,7 +56,7 @@ public final class CryptPlan {
 
     private CryptPlan(int level) { this.level = level; }
 
-    public static Map<BlockPos, BlockState> of(int level) {
+    public static Map<BlockPos, BlockState> of(int level, God god) {
         CryptPlan p = new CryptPlan(level);
         if (level < 2) {
             p.hut();
@@ -70,6 +71,13 @@ public final class CryptPlan {
             if (level > 3) p.cabinet();
             if (level > 4) p.council();
         }
+        Style.dress(p.out, god);
+        if (god == God.NECROMANCER && level > 1) {
+            Style.ossuary(p.out);
+            Style.graves(p.out);
+        }
+        if (god == God.JUDGE && level > 1) Style.court(p.out);
+        if (god == God.DIMENSIONIST && level > 1) Style.heavens(p.out);
         return p.out;
     }
 
@@ -509,8 +517,8 @@ public final class CryptPlan {
 
     /** Všetko, čo výkop všetkých úrovní zaberie pod zemou. */
     public static List<BlockPos> underground() {
-        List<BlockPos> l = new ArrayList<>(of(1).keySet());
-        l.addAll(of(Cult.LEVELS).keySet());
+        List<BlockPos> l = new ArrayList<>(of(1, God.FOUNDER).keySet());
+        l.addAll(of(Cult.LEVELS, God.FOUNDER).keySet());
         l.removeIf(p -> p.getY() >= 0);
         return l;
     }

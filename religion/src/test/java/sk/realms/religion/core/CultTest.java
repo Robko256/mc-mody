@@ -167,8 +167,8 @@ class CultTest {
         assertEquals(Refusal.NONE, c.promote(id(5)));
         assertEquals(Rank.FANATIC, c.member(id(5)).rank);
         assertEquals(2, c.count(Rank.FANATIC));
-        c.lost(Cult.POPE_ID, 13);
-        assertEquals(Cult.POPE_ID, c.pope().id);
+        c.lost(Cult.popeId(0), 13);
+        assertEquals(Cult.popeId(0), c.pope().id);
         c.lost(id(1), 13);
         assertEquals(Rank.PRIEST, c.vacancy());
     }
@@ -277,7 +277,7 @@ class CultTest {
         assertEquals(Refusal.EARLY, c.rite(26));
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
-        assertEquals(Cult.POPE_NAME, back.pope().name);
+        assertEquals(Cult.popeName(0), back.pope().name);
     }
 
     /** Plný kult na danej úrovni bez krypty. */
@@ -319,5 +319,19 @@ class CultTest {
         assertEquals(0, c.wide());
         assertEquals(Cult.WIDE, full(5).wide());
         assertEquals(Cult.Refusal.NO_CARDINAL, full(3).wield(Cult.Power.LAW, 0));
+    }
+
+    @Test
+    void necromancerReapsSoulsAndPledgeOutlivesTheVisit() {
+        Cult c = Cult.of(God.NECROMANCER);
+        assertEquals(4, c.seat);
+        assertEquals(6, c.pledge("a", "A", 20));
+        assertEquals(9, c.pledge("b", "B", 95));
+        assertEquals(Cult.FUNERAL + 12, c.funeral(12));
+        assertEquals(3, c.console(12));
+        assertEquals(Cult.FLOCK, c.console(400));
+        assertEquals(6 + 9 + 20 + 3 + 10, c.souls);
+        assertEquals(java.util.Set.of("a", "b"), c.pledged.keySet());
+        for (God g : God.values()) assertEquals(4, g.tasks.size(), g.name());
     }
 }
