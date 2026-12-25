@@ -463,7 +463,7 @@ public final class CivilizationService {
                 // Postava ostala v nenačítanom chunku: pri jeho načítaní sa už nepripustí a vznikne nová tam, kde má obyvateľ byť.
                 c.setBody(null);
                 dirty(level.getServer());
-            } else if (!founder && !near(players, e.blockPosition(), range + 24)) {
+            } else if (sk.realms.economy.mind.Minds.away(level.getServer(), c.id()) || !founder && !near(players, e.blockPosition(), range + 24)) {
                 c.setBody(null);
                 e.discard();
                 dirty(level.getServer());
@@ -477,7 +477,7 @@ public final class CivilizationService {
         for (Citizen c : people(state, s)) {
             if (budget <= 0) return;
             boolean founder = c.role() == Role.FOUNDER;
-            if (c.away || c.body() != null || !founder && alive >= CivilizationConfig.maxBodies()) continue;
+            if (c.away || sk.realms.economy.mind.Minds.away(level.getServer(), c.id()) || c.body() != null || !founder && alive >= CivilizationConfig.maxBodies()) continue;
             BlockPos at = c.role() == Role.GUEST || founder && !near(players, s.hall(), range) ? null : placeFor(state, s, c, level.isDarkOutside(), clock);
             House.Spot den = HouseService.spot(state, s, c.id());
             if (den != null) at = den.at();

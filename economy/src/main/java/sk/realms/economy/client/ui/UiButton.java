@@ -117,8 +117,7 @@ public class UiButton extends Button {
                 if (selected && active) g.fill(x0 + 1, y1 - (getHeight() < 14 ? 2 : 3), x1 - 1, y1 - 1, skin.tone(0, 0xFFFF4A62, 0xFF35E6D5));
             }
             text = !active ? skin.inkOff() : kind == Kind.PRIMARY ? 0xFFFFFFFF : skin.ink();
-            String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
-            g.text(font, Ui.in(Ui.BOLD, label), x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2, y0 + (getHeight() - 9) / 2, text, false);
+            Ui.snug(g, font, getMessage().getString(), x0 + getWidth() / 2, y0 + (getHeight() - 9) / 2, getWidth() - 6, text, Ui.BOLD);
             return;
         }
         switch (kind) {
@@ -139,8 +138,6 @@ public class UiButton extends Button {
                 text = active ? (selected ? Ui.STAMP_DARK : Ui.INK) : Ui.INK_DISABLED;
             }
         }
-        String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
-        int tx = x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2;
-        g.text(font, Ui.in(Ui.BOLD, label), tx, y0 + (getHeight() - 9) / 2, text, false);
+        Ui.snug(g, font, getMessage().getString(), x0 + getWidth() / 2, y0 + (getHeight() - 9) / 2, getWidth() - 6, text, Ui.BOLD);
     }
 }
