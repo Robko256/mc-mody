@@ -1,0 +1,5 @@
+import{S,cam,light,grad,done,at,wisps,rn,reseed,hsh,P,G}from'./lib.js';import{portal,world,CU,astrolab}from'./dim.js';import{dimen2 as dimen}from'./fig.js';
+light({kp:[-12,18,24],ki:3.3,ri:2.6,rp:[16,9,-22],span:20,fn:16,ff:60,ai:2.2,amb:'#aab4d8'});grad('#05070f',P.fog,'#070b1a');reseed(3);
+const g=new G();for(let x=-16;x<=16;x++)for(let z=-15;z<=5;z++){const d=Math.hypot(x/1.35,z+3);if(d>12.4)continue;g.set(x,0,z,d>11.3?'#8f9ab8':(x+z)%2?'#2b3352':'#232a45',d>11.3?'pol':'tile');for(let y=1;y<(12-d)*.8+hsh(x,z,1)*3;y++)g.set(x,-y,z,'#333a55','rock')}S.add(g.mesh());
+const K=[['nether',-10.2,-5.5,.72],['mesto',-5.6,-8.8,.4],['end',0,-10,0],['astral',5.6,-8.8,-.4],['pristav',10.2,-5.5,-.72]];for(const[k,x,z,a]of K)S.add(at(portal(world(k),24,{w:5,d:2,n:10}),x,3.7,z,a,0,0,1/11.5));
+S.add(at(dimen(),-1.3,.5,3.7,.12,0,0,.04));S.add(at(astrolab(),.35,2.75,6,-.2,.15,0,.0105));wisps(60,()=>[(rn()-.5)*30,rn()*9,-14+rn()*13],.07);cam.fov=35;cam.updateProjectionMatrix();cam.position.set(0,2.9,13.2);cam.lookAt(0,3.35,0);done();

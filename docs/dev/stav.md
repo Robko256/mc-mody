@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Nekromant, 1. časť (Kosa, duše, armáda)
+- **Stav**: Kosa smrti (vlastný 3D model, 383 kvádrov, dve farby), duše po zabitých, klietka na tri vzácne duše, vojaci zo šiestich druhov nemŕtvych, koleso rozkazov, okno Nekromanta vo vzhľade krypty, sprievodca. Zápis `docs/magic/elite/necromancer-1.md`. Koncepty Dimenzionistu (2. verzia) a Prízraka zakladateľ schválil 25. 12. o 03:16.
+- **Testy**: JUnit `NecroTest`, GameTesty `necro_army/gear/fall/scythe/limit` (všetkých 109 v module prešlo), snímky `REVIEW_SCENE=nekromant tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov a PvP, výkon plnej armády na cieľovom stroji, Mac, sila Kosy v dlhšom boji.
+- **Ďalší krok**: prepojenie so skúšaním členov (`sk.realms.elite.trial`), potom Dimenzionista podľa `docs/magic/elite/dimensionist.md`; pre Nekromanta Podsvetie so sochami a členstvo cez podniky (`docs/elite/03-clenstvo.md`).
+
 ## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
 - **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.
 - **Testy**: JUnit `PrestigeTest`, `GraftTest.foreignSwayMovesVotes`; GameTesty `elite_world`, `elite_name`; snímky `tools/review/capture.sh elite sk_sk`.

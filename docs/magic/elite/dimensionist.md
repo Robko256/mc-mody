@@ -70,3 +70,7 @@ Koncept: https://claude.ai/artifact/YN2AXZyshCE2anMbkz2gYg, obrázky `img/dimenz
 - Obrana ostatných: kotva na predaj, ktorá v okolí zakáže teleporty.
 - V prvej verzii je v portáli nehybný obraz cieľa, nie živý pohľad.
 - Sídlo: rozrezaná veža s kruhom brán na ostrove v Astrále.
+
+## Schválený obrázkový koncept (25. 12. 2026, 03:16)
+Zakladateľ: „dimenzionista je schvalený. Aj prízrak“. Koncept: https://claude.ai/artifact/YN2AXZyshCE2anMbkz2gYg. Nový kostým: maska preseknutá šikmým rezom, kabát rozpadajúci sa na kocky, kobalt, biela a striebro (meď vyradená). Zdroj modelu `art/elite/koncepty/fig.js`, funkcia `dimen2`.
+Schválené sú podoba, schopnosti a sídlo na obrázkoch. Čísla v tabuľkách (trvanie, čakanie, dosah) sú návrh, určí ich skúšanie v hre.
