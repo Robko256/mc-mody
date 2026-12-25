@@ -16,6 +16,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:29: kult **nikdy nie je v strate**. Bez peňazí stagnuje a občas mu klesá vplyv. Peniaze musí byť **vidno**: stavby, pozície členov a podobne.
 - 02:32: hierarchia so siedmimi hodnosťami je **príliš krátka** a pôvodný veľkňaz sa mu **nepáči**.
 - 02:41: postavy sa mu páčia, ale hierarchiu chce **postavenú ako katolícka cirkev**: vo vedení sedem (kto, sa ešte nevie), pod nimi postupne zastúpenie a uctievači. Jednotlivé rády sa robia po jednom členovi Elity, **prvý je zakladateľov**.
+- 02:48: veľkňaz zakladateľa **nesmie vyzerať ako motýľ**, skoršie návrhy boli lepšie. **Hierarchia:** 7 veľkňazov, arcikardináli, kardináli, biskupi, kňazi, fanatici, veriaci (posledné dva názvy sa môžu zmeniť). Katolícka a grécka hierarchia **schválená**.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -38,7 +39,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 
 Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani NPC.
 
-**Príprava človeka.** Lampár si všimne človeka so skutočnou udalosťou, zblíži sa s ním a privedie ho do krypty, kukliar si ho prevezme a posilní potrebnú emóciu, boh si ho vezme alebo nechá dozrieť. Úlohy majú skutoční obyvatelia. Príprava trvá známy počet dní podľa človeka, výsledok je istý. Okno „Pripravení ľudia“ ukazuje dôvod, emóciu a pripravenosť. Prosby z `03` sú jeden z kanálov, ktorými sa kult o človeku dozvie.
+**Príprava človeka.** Fanatik si všimne človeka so skutočnou udalosťou, zblíži sa s ním a privedie ho do krypty, kňaz si ho prevezme a posilní potrebnú emóciu, boh si ho vezme alebo nechá dozrieť. Úlohy majú skutoční obyvatelia. Príprava trvá známy počet dní podľa človeka, výsledok je istý. Okno „Pripravení ľudia“ ukazuje dôvod, emóciu a pripravenosť. Prosby z `03` sú jeden z kanálov, ktorými sa kult o človeku dozvie.
 
 **Sedem úrovní.** Úroveň určuje dosah a počet vecí naraz, nie šancu na úspech. Postup: dosť ľudí, jeden veľký čin, ktorý Siedmi vykonajú vo svete, a dotácia.
 
@@ -81,41 +82,31 @@ Každý aktívny člen pridá vlastného veľkňaza a vlastný počet pripraven�
 
 ![Krypta pod kostolom](img/krypta.jpg)
 
-**Hierarchia (návrh).** Jeden kult so spoločnou stavbou podľa katolíckej cirkvi. Na čele je Rada siedmich veľkňazov, pod každým vlastný rád s rovnakými stupňami, ale vlastnými menami, oblečením a obradmi. V kóde je to jedna stavba a sedem nastavení. Kreslo bez dizajnu člena je prázdne.
+**Hierarchia.** Poradie určil zakladateľ, úlohy, počty a úrovne sú návrh. Stupne sú pre všetkých bohov rovnaké, líšia sa farbami a znakom. V kóde je to jedna stavba a sedem nastavení. Kreslo bez dizajnu člena je prázdne.
 
-![Rada siedmich](img/rada.jpg)
-
-| Katolícka cirkev | Kult | Riadi |
-|---|---|---|
-| Pápež | Nikto. Nad kultom ste len vy. | svet |
-| Kardináli | Rada siedmich veľkňazov | svet |
-| Arcibiskup | Arcikňaz | štát |
-| Biskup | Nočný biskup | mesto |
-| Farár | Kňaz mory | krypta |
-| Rehoľa | Kukliari a lampári | ulice |
-| Veriaci | Zakuklení a uctievači | domovy |
-
-**Rád mory (zakladateľ).** Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka vyššie a k Elite nevedie. Všetci sú skutoční obyvatelia. Povyšuje sa podľa splnených úloh, boh môže kohokoľvek povýšiť alebo zosadiť. Prácu chýbajúceho stupňa robí niekto vyššie, ale pomalšie.
-
-![Hodnosti Rádu mory](img/hierarchia.jpg)
+![Sedem veľkňazov](img/rada.jpg)
 
 | Hodnosť | Úloha | Počet a úroveň |
 |---|---|---|
-| Veľkňaz mory | Jediný pozná vôľu boha, sedí v Rade siedmich. Navonok vážený radca. | 1, úroveň 1 |
-| Arcikňaz | Zastupuje veľkňaza v celom štáte. | 1 na štát, úroveň 5 |
-| Nočný biskup | Drží kľúče od všetkých krýpt v meste. | 1 na mesto, úroveň 4 |
-| Kňaz mory | Vedie jednu kryptu a jej nočné obrady. | 1 na kryptu, úroveň 2 |
-| Kukliar | Pripravuje ľudí na premenu, kým nedozrejú. | úroveň 3 |
-| Lampár | Chodí nocou s lampášom a privádza zúfalých ku svetlu. | úroveň 2 |
-| Zakuklený | Zložil prísahu mlčania. Z neho sa vyberajú vyšší. | úroveň 3 |
-| Uctievač | Má doma malý oltár, platí dary a robí, čo mu povedia. | úroveň 2 |
-| Vyvolený | Mimo rebríka. Dozrel a čaká na tvoju moru. | podľa úrovne |
+| Veľkňaz | Jediný pozná vôľu svojho boha. | 1 na boha, úroveň 1 |
+| Arcikardinál | Pravá ruka veľkňaza. Vedie kult v celom štáte. | 1 na štát, úroveň 5 |
+| Kardinál | Drží v štáte jednu moc: peniaze, politiku, zákon alebo noviny. | najviac 4 na štát, úroveň 4 |
+| Biskup | Vedie mesto a drží kľúče od jeho krýpt. | 1 na mesto, úroveň 3 |
+| Kňaz | Vedie kryptu a pripravuje ľudí na tvoju moc. | 1 na kryptu, úroveň 2 |
+| Fanatik | Zložil prísahu. Láka nových, stráži kryptu a zahladzuje stopy. | úroveň 2 |
+| Veriaci | Platí dary, volí, koho má, a mlčí. | úroveň 2 |
 
-Tajné úlohy (ľudia v úradoch a bankách, zahladzovanie stôp) nie sú hodnosti. Dostane ich ktorýkoľvek člen popri svojom povolaní.
+Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka vyššie a k Elite nevedie. Všetci sú skutoční obyvatelia a môžu mať popri tom bežné povolanie alebo úrad. Povyšuje sa podľa splnených úloh, boh môže kohokoľvek povýšiť alebo zosadiť. Prácu chýbajúceho stupňa robí niekto vyššie, ale pomalšie. Vyvolený nie je hodnosť, je to pripravený človek.
 
-**Uctievači.** Raz za 7 dní nočný obrad v krypte, dary, hlasy, mlčanie a správy z práce. Znakom je strieborná mora pod golierom a fialová sviečka v okne. Raz za herný rok Noc premien: najzrelší Vyvolený dostane moc pred ostatnými.
+![Hodnosti v kulte zakladateľa](img/hierarchia.jpg)
+
+**Obrady.** Raz za 7 dní nočný obrad v krypte, dary, hlasy, mlčanie a správy z práce. Znakom je strieborná mora pod golierom a fialová sviečka v okne. Raz za herný rok Noc premien: najzrelší Vyvolený dostane moc pred celou kryptou.
 
 ![Nočný obrad](img/uctievaci.jpg)
+
+**Veľkňaz zakladateľa (návrh, čaká na výber).** Bábkar: čierny kabát so striebrom, polmaska, bábky na nitiach. Navonok vážený radca. Odložené návrhy Bez tváre a Veštec sú použiteľné pre iných bohov.
+
+![Veľkňaz zakladateľa](img/velknaz.jpg)
 
 **Veľkňaz.** Boh si vyberie skutočného obyvateľa s vysokým rozumom a vzdelaním. Nezradí, ale povie, keď vidí lepšiu cestu. Raz za 7 dní podá správu: čo splnil, akú vidí príležitosť, na čo potrebuje peniaze. Starne; vychová učeníka, ktorý po ňom prevezme celú pamäť. Voľnosť nastavuje boh: *pýta sa*, *drobnosti sám*, *voľná ruka* do určenej sumy. Príkaz sa skladá z ponuky: čo, koho sa týka, kde a dokedy. Zadaný príkaz sa splní. Veľkňaz vyberie ľudí a spôsob, vopred povie čas a stopy, pamätá si výsledky a sám upozorňuje na príležitosti. Rozhoduje pravidlami, bez generatívnej AI a bez voľného textu. Účinky idú cez skutočné účty, hlasy a úrady ostatných modov. Zakladateľ môže zrušiť ktorýkoľvek príkaz a nikto mimo Elity kult neprevezme.
 
@@ -123,7 +114,7 @@ Tajné úlohy (ľudia v úradoch a bankách, zahladzovanie stôp) nie sú hodnos
 
 **Grécka viera.** Staré chrámy, sviatky, pútnici a vzácne predmety, bez politickej moci.
 
-**Ich hierarchia (návrh).** Každá viera je postavená inak, aby sa nelíšili len farbou.
+**Ich hierarchia (schválená 02:48).** Každá viera je postavená inak, aby sa nelíšili len farbou.
 
 ![Katolícka a grécka hierarchia](img/ostatne-viery.jpg)
 
