@@ -49,6 +49,25 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - **Arcikardinál** povýši z kardinála a sedí v sieni zasadnutí za kabinetom. Každý príkaz okrem Vypátrať zasiahne aj najviac 12 ľudí, ktorí s cieľom žijú alebo pracujú; členov Elity a kultu vynechá.
 - Uvoľnené miesto obsadí vždy najdlhšie slúžiaci z nižšej hodnosti. Koncept má sedem úrovní, v hre je päť; posledné dve (`04`) čakajú na ostatných bohov.
 
+## Kult Nekromanta (25. 12.)
+**Dohodnuté:** hierarchia je tá istá ako u zakladateľa, mení sa vzhľad a práca. Pápež je Kostený pápež, arcikardinál Maršal mŕtvych, kardinál Hrobár. Farba karmínová, zelená nikdy.
+
+**Návrh Claude (čaká na názor zakladateľa):**
+- Kult hľadá smútiacich, vystrašených a ľudí od 45 rokov. Pripravený človek zasvätí Nekromantovi dušu a žije ďalej; Nekromant dostane hneď 6 až 10 duší.
+- Po smrti zasväteného príde jeho duša do klietky v Podsvetí. Pri plných klietkach príde ako obyčajné duše (`Necro.RARE_WORTH`). Z obyvateľa nikdy nevznikne vojak.
+- Vyslaný zasvätený utešuje ľudí okolo seba: týždeň sa neboja a za každých štyroch príde jedna duša, najviac 10. Pocity nevkladá, tie patria zakladateľovi.
+- Namiesto Rozhnevať má príkaz Pohreb: 8 duší, s Maršalom aj po jednej za každého z 12 ľudí okolo.
+- Krypta je kostnica (stĺpy z kosti, lebky v stenách, trón z rebier, kosy na stene), pri chatrči sú hroby, krycí obchod je pohrebníctvo, listy nosí havran.
+- Ceny, úrovne a limity sú rovnaké ako u zakladateľa. EliNews ovláda len zakladateľ.
+- Skúšanie: kláves N, Nekromant, potom okno Kult. Vtedy platia príkazy len pre jeho kult, zakladateľov beží ďalej sám. Členovia Elity sa v cudzej krypte nerátajú ako cudzí.
+
+## Ako pridať ďalšieho boha
+1. Riadok v `core/God` (pozícia, prípona, štyri príkazy).
+2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzor `bone.mjs`).
+3. Materiály stavby v `crypt/Style`, farba okna v `CultScreen.SKINS`, pečať v `CultContent.SEALS`.
+4. Vlastné vety s príponou v jazykových súboroch (`core/Words` ich použije, ak existujú).
+5. Výber ľudí v `world/People.pick` a účinok v `CultService` (claim, send, finish).
+
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.
 - Čitatelia, na ktorých číslo zapôsobilo (`EliteApi.addPrinted`), sú medzi návrhmi na prípravu prví.
@@ -60,10 +79,10 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
 - Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
 - `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených a svetlo archívu; `crypt/ShopPlan`, `crypt/Shop` a `world/ShopLife` krycí obchod. Zvuky: `tools/art/religion/sounds.py`.
-- Snímky: `tools/review/capture.sh religion sk_sk`. Testy: `:religion:test`, `:religion:runGameTestServer`.
+- Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`. Testy: `:religion:test`, `:religion:runGameTestServer`.
 
 ## Čo chýba
-- Kulty ostatných šiestich bohov (podoby sú schválené alebo navrhnuté v `04`).
+- Kulty ostatných piatich bohov (podoby sú schválené alebo navrhnuté v `04`).
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
 - 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.

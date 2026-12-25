@@ -19,7 +19,7 @@ import sk.realms.religion.core.God;
 
 /** Posol kultu; u Nekromanta havran, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
 public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.State> {
-    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = Identifier.fromNamespaceAndPath("realms_elite", "raven");
+    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = CultClient.id("necro_raven");
 
     public static final class State extends EntityRenderState {
         float yaw;

@@ -4,6 +4,8 @@ import fs from 'fs';
 import { G, bake, atlas, hsh } from '../elite/vox/vox.mjs';
 import * as bone from './bone.mjs';
 const NECRO = process.argv[3] == 'necro';
+/** Farba, ktorou svetlo modelu dopadá na jeho okolie. */
+const GLOW = NECRO ? { glow: '#ff3a48' } : {};
 const P = NECRO ? bone.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
 const pick = (r, x, y, z, k = 1.6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(1 + hsh(x >> 1, y >> 1, z >> 1) * k + hsh(x, y, z) * .5)))];
 const pale = (x, y, z) => pick(P.pale, x, y, z, 1.8), stone = (x, y, z) => pick(P.stone, x, y, z), wood = (x, y, z) => P.wood[Math.min(3, (hsh(x >> 2, y >> 1, z >> 1) * 2.2 + hsh(x >> 1, y, z) * 1.4) | 0)];
@@ -134,7 +136,7 @@ export function archive(on = 1) {
     if (lit) box(g, x, y + 3, 4, x + 5, y + 3, 4, P.lit, 1); else box(g, x, y + 3, 4, x + 5, y + 3, 4, P.wood[0]);
   }
   for (let y = 4; y < 28; y++) g.set(0, y, 4, y % 4 ? P.wood[1] : P.silver[1]);
-  moth(g, 0, 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
+  moth(g, 0, NECRO ? 36 : 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
   return g;
 }
 /** Biskupov stôl, dva bloky široký: na doske je model mesta zo striebra, mory označujú domy, ktoré už patria kultu. */
@@ -253,8 +255,16 @@ const ALL = { altar: own.altar(), pew: own.pew(), candelabrum: own.candelabrum(1
 if (NECRO) Object.assign(ALL, { throne: own.throne(), soul: own.soul() });
 for (const [name, g] of Object.entries(ALL)) {
   const n = NECRO ? 'necro_' + name : name; if (NECRO) for (const c of g.m.values()) c.c = bone.hue(c.c);
-  const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
+  const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8, ...GLOW }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
   console.log(n, g.m.size, 'plôch', a.count, a.w + 'x' + a.h);
+}
+if (NECRO) { // Havran s listom: telo z agentov Elity, karmínové svetlo a na prsiach lebka namiesto motýľa.
+  const { raven } = await import('../elite/vox/forms.mjs'), parts = raven();
+  const b = parts[0].g; for (const [k, c] of [...b.m]) if (c.z == 10 && c.o == 1) b.m.delete(k);
+  bone.skull(b, 0, 14, 4, (x, y, k) => { for (const z of [8, 9]) b.set(x, y, z, k == 5 ? P.pale[3] : k == 4 ? P.lit : P.stone[0], k == 4 ? 1 : 0); });
+  for (const p of parts) { for (const c of p.g.m.values()) c.c = bone.hue(c.c); p.quads = bake(p.g, { range: 5, power: .5, ...GLOW }); }
+  const a = atlas(parts, 128); fs.writeFileSync(`${out}/necro_raven.rgba`, a.base); fs.writeFileSync(`${out}/necro_raven_glow.rgba`, a.glow);
+  fs.writeFileSync(`${out}/necro_raven.json`, JSON.stringify({ width: a.w, height: a.h, size: 2, parts: parts.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
 }

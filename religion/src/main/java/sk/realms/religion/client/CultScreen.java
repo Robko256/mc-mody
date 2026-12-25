@@ -87,7 +87,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private void portrait(GuiGraphicsExtractor g, String who, int x, int y, int h) {
         // Svetlejší podklad, aby tmavé rúcho nesplynulo so stranou.
-        g.fillGradient(x, y, x + h * 8 / 9, y + h, 0xFF4A3D63, 0xFF2A2338);
+        g.fillGradient(x, y, x + h * 8 / 9, y + h, god == God.FOUNDER ? 0xFF4A3D63 : 0xFF5E2A32, god == God.FOUNDER ? 0xFF2A2338 : 0xFF2A1418);
         g.blit(RenderPipelines.GUI_TEXTURED, CultClient.id("textures/gui/" + god.art(who) + ".png"), x, y, 0, 0, h * 8 / 9, h, h * 8 / 9, h);
     }
 

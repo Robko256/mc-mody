@@ -56,16 +56,17 @@ export function pieces(H) {
     const g = base.candelabrum(on); for (let y = 4; y < 29; y += 3) { box(g, -1, y, -1, 2, y, 2, P.pale[2]); box(g, -2, y, 0, 3, y, 1, P.pale[1]); g.set(0, y, -2, P.pale[1]); g.set(1, y, -2, P.pale[1]); }
     sk(g, 0, 15, 2, 4, { on }); return g;
   }
-  /** Stena za oltárom (8 kociek na blok): obria lebka s korunou z kostí, za ňou skrížené kosy s karmínovým svetlom na ostrí. */
+  /** Stena za oltárom (8 kociek na blok): za trónom rozprestreté rebrá ako krídla a skrížené kosy s karmínovým svetlom na ostrí. */
   function window() {
     const g = new G();
     for (const s of [1, -1]) {
       for (let i = 0; i <= 74; i++) { const x = Math.round(s * (-24 + i * .62)), y = -23 + Math.round(i * .72); box(g, x - 1, y, 0, x + 1, y + 1, 1, i % 12 < 2 ? P.pale[2] : P.wood[i % 5 ? 2 : 3]); }
       for (let i = 0; i <= 40; i++) { const a = i / 40, x = s * (22 + 14 * Math.sin(a * 2.4)), y = 32 - a * 34 + 4 * Math.sin(a * 3), w = Math.round(6 * Math.sin(Math.min(1, a * 1.15 + .25) * Math.PI * .92) + 1); for (let k = 0; k <= w; k++) g.set(Math.round(x - s * k), Math.round(y), k == 0 ? 1 : 2, k == 0 ? P.lit : k == w ? P.pale[1] : k == 1 ? P.core : P.stone[3], k < 2 ? 1 : 2); for (let k = 1; k <= w; k++) g.set(Math.round(x - s * k), Math.round(y) - 1, 1, P.stone[2]); }
     }
-    for (let i = -4; i <= 4; i++) { const h = 13 - Math.abs(i) * 2 + (i & 1 ? 0 : 4); for (let y = 0; y < h; y++) { const r = Math.max(0, Math.round(1.6 * (1 - y / h))); box(g, Math.round(i * (3.2 + y * .09)) - r, 17 + y - Math.round(i * i * .3), 1, Math.round(i * (3.2 + y * .09)) + r, 17 + y - Math.round(i * i * .3), 1 + r, P.pale[y > h - 3 ? 3 : 1 + (y >> 1 & 1)]); } }
-    for (let x = -15; x <= 15; x++) box(g, x, 15 - Math.round(x * x * .028), 2, x, 18 - Math.round(x * x * .028), 6, (a, y, z) => z == 6 ? x % 5 == 0 ? P.lit : P.pale[2] : P.pale[1], x % 5 == 0 ? 1 : 0);
-    sk(g, 0, 1, 1, 16, { flat: .42 }); return g;
+// Rebrá ako krídla: šesť párov z chrbtice, na koncoch karmínové svetlo. Stred zakrýva trón.
+    for (const s of [1, -1]) for (let r = 0; r < 6; r++) { const L = [15, 20, 23, 23, 20, 15][r], y0 = 19 - r * 6; for (let i = 0; i <= L * 2; i++) { const a = i / L / 2, x = s * (2 + a * L), y = y0 + 6 * Math.sin(a * 2.6) - a * a * 11, z = 1 + Math.round(3.4 * Math.sin(a * 2.7)), w = a < .86 ? 1 : 0; for (let k = -w; k <= w; k++) g.set(x, y + k, z, a > .93 ? P.lit : P.pale[k > 0 ? 3 : k < 0 ? 1 : 2], a > .93 ? 1 : 0); g.set(x, y, z - 1, P.pale[0]); } }
+    for (let y = -22; y <= 26; y++) box(g, -2, y, 0, 2, y, y % 5 < 3 ? 3 : 1, P.pale[y % 5 == 1 ? 3 : y % 5 < 3 ? 2 : 0]);
+    return g;
   }
   /** Trón (14 kociek na blok): sedadlo na stehenných kostiach, operadlo z chrbtice a rebier na karmíne, nad ním lebka s korunou. */
   function throne() {

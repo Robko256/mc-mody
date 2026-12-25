@@ -334,7 +334,7 @@
  "realms_religion.pope.4": "The Bone Pope",
  "realms_religion.cause.age": "Age %s",
  "realms_religion.task.funeral": "Funeral",
- "realms_religion.task.funeral.text": "Holds a funeral for the family. The souls are yours.",
+ "realms_religion.task.funeral.text": "A family funeral brings you souls.",
  "realms_religion.report.done.funeral": "Funeral at the home of %s. Souls: %s.",
  "realms_religion.report.soul": "%s died pledged to you. The soul waits in the Underworld, worth %s souls.",
  "realms_religion.report.soul.full": "%s died pledged to you. The cages are full, you received %s souls.",

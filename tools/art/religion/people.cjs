@@ -71,7 +71,7 @@ srv.listen(0, async () => {
     }
     for (const g of Object.values(parts)) fill(g);
     const S = unit, PIVOT = { head: [0, Math.round(31 * S), 0], body: [0, neck, 0], arm_r: [Math.round(-6.7 * S), Math.round(28 * S), 0], arm_l: [Math.round(6.7 * S), Math.round(28 * S), 0] }, BONE = { arm_r: 'right_arm', arm_l: 'left_arm' };
-    const done = Object.entries(parts).map(([k, g]) => ({ name: k, bone: BONE[k] || k, pivot: PIVOT[k], g, quads: bake(g, { range: 7, power: .5 }) })), a = atlas(done, 512);
+    const done = Object.entries(parts).map(([k, g]) => ({ name: k, bone: BONE[k] || k, pivot: PIVOT[k], g, quads: bake(g, { range: 7, power: .5, ...(want ? { glow: '#ff3a48' } : {}) }) })), a = atlas(done, 512);
     fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
     fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, ...(size == 3 ? {} : { size }), parts: done.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
     console.log(n, Object.entries(parts).map(([k, g]) => k + ':' + g.m.size).join(' '), 'plôch', a.count, a.w + 'x' + a.h);

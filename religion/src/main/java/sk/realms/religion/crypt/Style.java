@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.WallSkullBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.core.God;
 
@@ -31,6 +32,8 @@ final class Style {
         if (god == God.FOUNDER) return plan;
         plan.replaceAll((p, s) -> {
             if (s.getBlock() instanceof CryptFurniture) return s.setValue(CryptFurniture.GOD, god.ordinal());
+            // Stropné trámy ostávajú tmavé, z kosti sú len stĺpy.
+            if (s.is(Blocks.POLISHED_BASALT) && s.getValue(BlockStateProperties.AXIS) == Direction.Axis.X) return s;
             Block b = BONE.get(s.getBlock());
             return b == null ? s : b.withPropertiesOf(s);
         });
@@ -40,6 +43,11 @@ final class Style {
     /** Kostnica: okná siene ostanú len ako úzke červené štrbiny a po ich stranách hľadia z múru lebky. */
     static void ossuary(Map<BlockPos, BlockState> plan) {
         for (BlockPos p : java.util.List.copyOf(plan.keySet())) {
+            // Na každom stĺpe hľadí do uličky lebka.
+            if (Math.abs(p.getX()) == 6 && p.getY() == CryptPlan.FLOOR + 4 && plan.get(p).is(Blocks.BONE_BLOCK)) {
+                BlockPos front = p.relative(p.getX() > 0 ? Direction.WEST : Direction.EAST);
+                if (plan.getOrDefault(front, Blocks.AIR.defaultBlockState()).isAir()) plan.put(front, Blocks.SKELETON_WALL_SKULL.defaultBlockState().setValue(WallSkullBlock.FACING, p.getX() > 0 ? Direction.WEST : Direction.EAST));
+            }
             if (Math.abs(p.getX()) != CryptPlan.HALL || !plan.get(p).is(Blocks.RED_STAINED_GLASS) || Math.floorMod(p.getZ() - CryptPlan.START - 3, 4) == 2) continue;
             int s = Integer.signum(p.getX());
             plan.put(p, Blocks.SKELETON_WALL_SKULL.defaultBlockState().setValue(WallSkullBlock.FACING, s > 0 ? Direction.WEST : Direction.EAST));
