@@ -1,7 +1,7 @@
 # mc-mody
 Minecraft modding laboratory — nápady, prototypy a vývoj s Claude Code a Codexom.
 
-Súkromný projekt pre vlastné hranie a SMP s kamarátmi. Aktuálne sa navrhuje Civilization; Economy je podľa zakladateľa už vo vývoji v Claude Code.
+Projekt pre vlastné hranie a SMP s kamarátmi. Licencia GPL-3.0, autori a prevzaté časti v [NOTICE.md](NOTICE.md).
 
 ## Dokumentácia (20. 12. 2026)
 

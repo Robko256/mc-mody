@@ -30,7 +30,7 @@ Stav k 2026-12-21. **Celý koncept schválil Šimon 21.12.2026** (aj časti ozna
 
 Prečo takto: peňažný a dlhopisový sú prirodzene naviazané na sadzbu CB a mestá, ktoré už v hre sú (míľniky 1–2). Zmiešaný potrebuje suroviny a tie má len mestský trh. Akciový je priamo burza. Realitný nemá v Economy vlastné dáta (budovy prídu s Civilization), preto dočasne beží na stavebnom sektore burzy.
 
-Výpočet hodnoty fondu (podiel): `hodnota_dnes = hodnota_včera × (1 + Σ váha_i × výnos_i) − denný podiel poplatku za správu`. Poplatky podľa schválenej štruktúry PARTNERS zo [14](14-investicna-spolocnost.md) (vstupný, správa, podiel z výnosu s high water mark, výstupný) – výšku určuje spoločnosť, hra dá len rozsah.
+Výpočet hodnoty fondu (podiel): `hodnota_dnes = hodnota_včera × (1 + Σ váha_i × výnos_i) − denný podiel poplatku za správu`. Poplatky podľa schválenej štruktúry zo [14](14-investicna-spolocnost.md) (vstupný, správa, podiel z výnosu s high water mark, výstupný) – výšku určuje spoločnosť, hra dá len rozsah.
 
 ## Návrh – ochrana herných fondov proti manipulácii
 Hráč by mohol napr. zaplaviť trh surovinou alebo nafúknuť poplatky mestskej banky prevodmi sám sebe. Preto:

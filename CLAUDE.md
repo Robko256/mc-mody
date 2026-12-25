@@ -1,6 +1,6 @@
 # mc-mody (REALMS)
 
-Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
+Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 12.): žiadne osobné ani firemné údaje, prevzaté veci len s licenciou zlučiteľnou s GPL-3.0 a zápisom v `NOTICE.md`. Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
 - **Investičná spoločnosť** (docs/economy/41 bod 2.5 a 42; emisie dlhopisov, sporenie zo mzdy, pobočky v cudzích mestách, vlastné peniaze vo fondoch): PR 36, zlučuje sa po PR 29.

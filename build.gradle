@@ -2,3 +2,11 @@
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
+
+// GPL-3.0 a OFL: znenie licencií a autori musia ísť s každým JAR súborom.
+subprojects {
+    tasks.withType(Jar).configureEach {
+        from(rootProject.files('LICENSE', 'NOTICE.md')) { into 'META-INF' }
+        from(rootProject.file('economy/licenses')) { into 'META-INF/licenses' }
+    }
+}
