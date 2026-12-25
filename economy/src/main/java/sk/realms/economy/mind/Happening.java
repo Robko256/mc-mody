@@ -1,0 +1,46 @@
+package sk.realms.economy.mind;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Čo sa človeku môže stať: ako silno si to zapamätá ({@code weight}, záporné = zlé), čo pri tom cíti a ako to zmení jeho
+ * dôveru k tomu, kto za tým stojí. Skutočnú silu upraví povaha človeka.
+ */
+public enum Happening {
+    LOST_JOB(-45, -10, Map.of(Emotion.FRUSTRATION, 35, Emotion.SADNESS, 20, Emotion.INJUSTICE, 15)),
+    GOT_JOB(30, 5, Map.of(Emotion.CONTENT, 30, Emotion.AMBITION, 15)),
+    UNPAID(-40, -10, Map.of(Emotion.ANGER, 25, Emotion.INJUSTICE, 25)),
+    HUNGER(-40, -10, Map.of(Emotion.FEAR, 25, Emotion.ANGER, 15)),
+    HOMELESS(-35, -5, Map.of(Emotion.FRUSTRATION, 25, Emotion.FEAR, 10)),
+    NEW_HOME(30, 5, Map.of(Emotion.CONTENT, 25)),
+    WEDDING(80, 40, Map.of(Emotion.AFFECTION, 60, Emotion.CONTENT, 40)),
+    CHILD(85, 30, Map.of(Emotion.AFFECTION, 50, Emotion.CONTENT, 35, Emotion.AMBITION, 10)),
+    LOSS(-95, 0, Map.of(Emotion.SADNESS, 80, Emotion.FEAR, 15)),
+    MOVED(25, 0, Map.of(Emotion.CONTENT, 10, Emotion.AMBITION, 10)),
+    ILLNESS(-30, 0, Map.of(Emotion.FEAR, 25, Emotion.SADNESS, 15)),
+    RECOVERED(25, 0, Map.of(Emotion.CONTENT, 25)),
+    /** Dostal úrad, prišiel oň, úrad dostal niekto iný, prevalila sa jeho korupcia. */
+    OFFICE(75, 15, Map.of(Emotion.AMBITION, 35, Emotion.CONTENT, 35, Emotion.LOYALTY, 20)),
+    OUSTED(-70, -30, Map.of(Emotion.ANGER, 35, Emotion.REVENGE, 40, Emotion.INJUSTICE, 30)),
+    PASSED_OVER(-30, -5, Map.of(Emotion.ENVY, 35, Emotion.AMBITION, 10)),
+    SCANDAL(-60, 0, Map.of(Emotion.FEAR, 40, Emotion.SADNESS, 15)),
+    FRIEND(20, 6, Map.of(Emotion.AFFECTION, 10)),
+    QUARREL(-25, -15, Map.of(Emotion.ANGER, 25)),
+    TALK(5, 3, Map.of(Emotion.CONTENT, 4)),
+    /** Ponuka moci: prijal ju, odmietol ju, moc mu bola odobratá. */
+    OFFER_TAKEN(60, 10, Map.of(Emotion.AMBITION, 25)),
+    OFFER_REFUSED(-30, -4, Map.of(Emotion.FEAR, 12)),
+    POWER_LOST(-50, 0, Map.of(Emotion.SADNESS, 25, Emotion.FEAR, 15));
+
+    public final int weight, trust;
+    public final Map<Emotion, Integer> feels;
+
+    Happening(int weight, int trust, Map<Emotion, Integer> feels) {
+        this.weight = weight;
+        this.trust = trust;
+        this.feels = feels;
+    }
+
+    public String key() { return "realms_economy.mind.memory." + name().toLowerCase(Locale.ROOT); }
+}

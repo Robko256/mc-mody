@@ -23,6 +23,7 @@ public final class EconomyGuide {
                 Guide.tip("where"),
                 Guide.step("money", p -> EconomyService.account(p).balance() > 0 || !CompanyService.companiesOf(p).isEmpty()),
                 Guide.step("card", p -> BankService.home(p).activeCard(p.getUUID().toString()) > 0).opens(p -> HubService.open(p, HubService.Target.CARD.ordinal(), "")),
+                Guide.step("people", sk.realms.economy.mind.Minds::met),
                 Guide.tip("cash"),
                 Guide.tip("credit"),
                 Guide.tip("notebook"),

@@ -153,6 +153,7 @@ public final class InstitutionService {
                 c.extra = now;
             }
         });
+        MindLink.moods(server, people);
     }
 
     /** Štát zdaní mzdy, ktoré dnes osada vyplatila. */

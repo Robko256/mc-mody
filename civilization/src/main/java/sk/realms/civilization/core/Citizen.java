@@ -165,6 +165,8 @@ public final class Citizen {
     /** Dnes ho obslúžil kostol a úrad; dôvody spokojnosti od ďalších modov (neukladá sa). */
     public transient boolean blessed, attended;
     public transient List<Mood> extra = List.of();
+    /** O koľko % menia výkon jeho emócie (neukladá sa, počíta {@code MindLink}). */
+    public transient int drive;
     /** Vonku je vojna gangov alebo priveľa závislých (neukladá sa). */
     public transient boolean streets;
     /** Dnešné dôvody spokojnosti (neukladá sa). */
@@ -245,6 +247,7 @@ public final class Citizen {
         if (elder()) p = p * 70 / 100;
         // Spokojný človek urobí o desatinu viac, nespokojný o desatinu menej.
         p = p * (90 + mood / 5) / 100;
+        p = p * (100 + drive) / 100;
         // Od 30 % návyku vynecháva, pri 100 % spraví polovicu.
         if (habit.level >= Habits.OPEN) p = p * (100 - habit.level / 2) / 100;
         return hungry ? p / 2 : p;

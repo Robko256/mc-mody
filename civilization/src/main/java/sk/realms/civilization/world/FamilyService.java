@@ -68,6 +68,7 @@ public final class FamilyService {
 
     private static void gone(ServerLevel level, CivilizationState state, Settlement s, Citizen c, boolean died) {
         MoneyService.gone(level.getServer(), s, c, died);
+        if (died) MindLink.mourn(level.getServer(), c, c.partner, state.citizensOf(s));
         CivilizationService.discardBody(level, c);
         state.removeCitizen(c.id());
         Hooks.citizen(level.getServer(), c, died ? sk.realms.civilization.api.CitizenEvent.Kind.DIED : sk.realms.civilization.api.CitizenEvent.Kind.LEFT);
@@ -143,6 +144,9 @@ public final class FamilyService {
         for (Fitting f : s.fittings()) if (f.done && (f.kind == Fitting.Kind.FOUNTAIN || f.kind == Fitting.Kind.WELL)) return f.pos.relative(f.dir, 3);
         return s.hall();
     }
+
+    /** Len vývoj a testy: obyvateľ zomrie. */
+    public static void devDie(ServerLevel level, Settlement s, Citizen c) { bury(level, s, c, CivilizationService.day(level.getServer())); }
 
     /** Len vývoj a testy: usporiada svadbu alebo pohreb hneď. */
     public static void devGather(ServerLevel level, Settlement s, LifeEvent.Kind kind, List<Citizen> near) {

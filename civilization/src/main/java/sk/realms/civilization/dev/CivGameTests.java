@@ -81,6 +81,7 @@ public final class CivGameTests {
         TESTS.register("civ_build_crew", () -> WorkGameTests.loud(CivGameTests::buildCrew));
         TESTS.register("civ_build_every_plan", () -> WorkGameTests.loud(CivGameTests::buildEveryPlan));
         FamilyGameTests.add(TESTS);
+        TESTS.register("civ_mind", () -> WorkGameTests.loud(CivGameTests::mind));
         TESTS.register("civ_new_player_path", () -> WorkGameTests.loud(CivGameTests::newPlayerPath));
         MoneyGameTests.add(TESTS);
         DenGameTests.add(TESTS);
@@ -148,6 +149,33 @@ public final class CivGameTests {
     }
 
     // ------------------------------------------------------------------ testy
+
+    /** Obyvateľ má myseľ: hlad cíti a pamätá si, vnútený smútok zníži výkon aj spokojnosť, smrť zasiahne partnera. */
+    static void mind(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        Settlement s = found(helper, player);
+        var server = helper.getLevel().getServer();
+        Citizen a = state(helper).citizensOf(s).get(0), b = state(helper).citizensOf(s).get(1);
+        helper.assertTrue(sk.realms.economy.mind.Folk.find(server, a.id()).name().equals(a.fullName()), "obyvateľ je v adresári ľudí");
+        long day = CivilizationService.day(server);
+        CivilizationService.runDay(helper.getLevel(), s, day + 1);
+        long now = sk.realms.economy.mind.Minds.day(server);
+        helper.assertTrue(sk.realms.economy.mind.Minds.of(server, a.id()).level(sk.realms.economy.mind.Emotion.FEAR, now) > 0, "bez jedla má strach");
+        helper.assertTrue(sk.realms.economy.mind.Minds.of(server, a.id()).memories.stream().anyMatch(m -> m.key.endsWith("hunger")), "hlad si pamätá");
+        a.setHungry(false);
+        a.sick = 0;
+        sk.realms.economy.mind.Minds.impose(server, a.id(), sk.realms.economy.mind.Emotion.AMBITION, 0, "", "", -1);
+        int calm = a.output();
+        sk.realms.economy.mind.Minds.impose(server, a.id(), sk.realms.economy.mind.Emotion.SADNESS, 100, "", "", -1);
+        helper.assertTrue(a.output() < calm, "vnútený smútok hneď zníži výkon: " + calm + " → " + a.output());
+        CivilizationService.runDay(helper.getLevel(), s, day + 2);
+        helper.assertTrue(a.why.stream().anyMatch(m -> m.reason() == sk.realms.civilization.core.Mood.Reason.HEART && m.value() <= -15), "a pokazí spokojnosť");
+        sk.realms.civilization.world.FamilyService.devDie(helper.getLevel(), s, b);
+        helper.assertTrue(sk.realms.economy.mind.Minds.of(server, a.id()).memories.stream().anyMatch(m -> m.key.endsWith("loss") && m.who.equals(b.fullName())), "smrť partnera si pamätá");
+        helper.assertTrue(sk.realms.economy.mind.Folk.find(server, b.id()) == null, "mŕtvy v adresári nie je");
+        cleanup(helper, s);
+        helper.succeed();
+    }
 
     /** Založenie: dvaja zakladatelia (pár s rovnakým priezviskom), telá vo svete, kronika, druhá osada odmietnutá. */
     static void foundSettlement(GameTestHelper helper) {

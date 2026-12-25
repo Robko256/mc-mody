@@ -57,6 +57,8 @@ public final class State {
     public List<Election> elections = new ArrayList<>();
     /** Hlava štátu, ak ňou nie je hráč. */
     public @Nullable Person headPerson;
+    /** Bývalí politici, ktorí nemajú domov v osade ani v meste; ostávajú v adresári ľudí. */
+    public List<Person> former = new ArrayList<>();
     /** Verejná mienka v %, jej vývoj a čo ju dnes ťahá hore alebo dole (v bodoch). */
     public int mood = 55, badDays;
     /** Ako náladu štátu mení život v osadách z Civilization. */

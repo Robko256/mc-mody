@@ -1553,5 +1553,9 @@
   "realms_civilization.hint.work": "Without work: %s. Pick a workplace in Buildings, for example a farm.",
   "realms_civilization.hint.blocked": "Construction stopped: something is in the way. Check it in Buildings.",
   "realms_civilization.problem.no_material_what": "Construction stopped, the warehouse lacks: %s.",
-  "realms_civilization.problem.and_more": "and more"
+  "realms_civilization.problem.and_more": "and more",
+  "realms_civilization.mood.heart": "What is on their mind",
+  "realms_civilization.citizen.person": "Nature and feelings",
+  "realms_civilization.folk.child.m": "child",
+  "realms_civilization.folk.child.f": "child"
 }
