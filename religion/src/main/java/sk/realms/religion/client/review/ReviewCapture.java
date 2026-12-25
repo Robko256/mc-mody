@@ -307,6 +307,78 @@ public final class ReviewCapture {
         waitTicks(3);
         shot("krypta/tma", "Úkryt: keď vojde cudzí, sviečky zhasnú a ľudia zmiznú", "world", null, null);
         waitTicks(5);
+        third();
+    }
+
+    /** Obchod stojí v malej ulici ďaleko od krypty. */
+    private static final int TOWN = -90;
+
+    private static Vec3 town(double x, double y, double z) { return spot(x, y, z + TOWN); }
+
+    private void shop(String name, String title, double x, double y, double z, double ax, double ay, double az) {
+        look(town(x, y, z), town(ax, ay, az));
+        waitTicks(30);
+        shot("mesto/" + name, title, "world", null, null);
+    }
+
+    /** 3. úroveň: archív, viac ľudí v sieni, obchod v meste a biskup. */
+    private void third() {
+        command("gamemode spectator @a", "time set 1000");
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            c.taken = 3;
+            EconomyService.state(srv).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(player(srv)).id(), 200_000)), "review", null, 0, 0);
+            CultMenu.open(player(srv));
+        });
+        window("kult3_pred", "Čo treba na 3. úroveň", 0);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            check(CultService.grant(player(srv), true));
+            Crypt.finish(srv);
+            fill(srv, c);
+            List<sk.realms.economy.mind.Folk.Person> l = People.targets(srv, c, 60);
+            for (int i = 0; i < 14; i++) c.learn(l.get(i * l.size() / 14).id().toString());
+            for (int i = 0; i < 4 && c.subjects.size() < 4; i++) CultService.take(player(srv), People.subjects(srv, c, 1).getFirst().person().id());
+            sk.realms.religion.crypt.Wall.show(srv);
+        });
+        waitTicks(40);
+        view("sien3", "Tretia úroveň: sieň plná ľudí", .5, -8, 15.5, .5, -7.6, 34);
+        view("archiv_vchod", "Archív má vchod zo siene", 2.4, -8.2, 27.4, 8, -9, 31.6);
+        view("archiv", "Archív tajomstiev", 8.4, -8.4, 32, 13.6, -9.2, 32);
+        view("archiv_skrine", "Skrine svietia, keď je v nich tajomstvo", 11.4, -8.4, 31.2, 11.2, -9.2, 34);
+        int z0 = Z + TOWN;
+        command(String.format(Locale.ROOT, "tp @a %d %d %d", X, TOP + 6, z0));
+        waitTicks(50);
+        for (int y = TOP - 4; y <= TOP; y += 4) command(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", X - 28, y, z0 - 18, X + 28, Math.min(TOP, y + 3), z0 + 20));
+        command(String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:grass_block", X - 28, TOP, z0 - 18, X + 28, TOP, z0 + 20), String.format(Locale.ROOT, "fill %d %d %d %d %d %d minecraft:cobblestone", X - 28, TOP, z0 - 5, X + 28, TOP, z0 - 1),
+                String.format(Locale.ROOT, "place template minecraft:village/plains/houses/plains_medium_house_1 %d %d %d", X + 9, TOP, z0 + 1), String.format(Locale.ROOT, "place template minecraft:village/plains/houses/plains_small_house_3 %d %d %d", X - 17, TOP, z0 + 2),
+                String.format(Locale.ROOT, "fill %d %d %d %d %d %d air replace minecraft:jigsaw", X - 28, TOP, z0 - 8, X + 28, TOP + 9, z0 + 20));
+        waitTicks(20);
+        server(srv -> {
+            check(sk.realms.religion.crypt.Shop.found(player(srv).level(), GROUND.offset(0, 0, TOWN), Direction.SOUTH));
+            sk.realms.religion.crypt.Shop.finish(srv);
+        });
+        waitTicks(40);
+        shop("obchod", "V meste: obchod so sviečkami", -6.5, 3, -9, .3, 4, 2);
+        shop("predajna", "Predajňa s obyčajným predavačom", 2.2, 3, 2.4, -1, 1.8, 6.4);
+        shop("zaves", "Za pultom je záves", .2, 2.8, 3.4, 3.4, 1.9, 7);
+        shop("biskup", "Za závesom sedí biskup", 2.2, 2.9, 8.3, .2, 1.9, 11.6);
+        shop("biskup_blizko", "Biskup pri modeli mesta", -.9, 2.8, 8.9, .5, 2, 11.7);
+        command("time set midnight");
+        shop("noc", "Obchod v noci", 7, 3, -8.5, -.4, 3.4, 2);
+        command("time set 1000");
+        server(srv -> CultMenu.open(player(srv), CultMenu.ARCHIVE));
+        waitTicks(20);
+        shot("okno/archiv", "Archív tajomstiev", "gui", null, null);
+        window("kult3", "Kult na 3. úrovni", 0);
+        window("ludia3", "Dvadsať ľudí", 1);
+        client("biskup", mc -> ((CultScreen) mc.screen).pick(1));
+        waitTicks(8);
+        shot("okno/biskup", "Biskup v zozname", "gui", null, null);
+        window("pripraveni3", "Štyri miesta v celách", 2);
+        window("prikazy3", "Tri príkazy naraz", 3);
+        client("zavrieť", mc -> mc.player.closeContainer());
     }
 
     private Vec3 mark = Vec3.ZERO, moth = Vec3.ZERO;

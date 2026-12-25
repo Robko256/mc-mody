@@ -7,7 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import sk.realms.religion.world.CultService;
 
-/** Pečať krypty: klik na zem určí, kde bude stáť chatrč nad kryptou; krypta sa vykope v smere pohľadu. */
+/** Pečať krypty: klik na zem určí, kde bude stáť chatrč nad kryptou (vykope sa v smere pohľadu); od 3. úrovne krycí obchod biskupa v meste. */
 public class CryptSealItem extends Item {
     public CryptSealItem(Properties properties) { super(properties); }
 

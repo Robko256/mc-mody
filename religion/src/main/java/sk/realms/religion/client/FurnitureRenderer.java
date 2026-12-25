@@ -19,7 +19,7 @@ import sk.realms.religion.content.CultContent;
 
 /** Oltár, lavica, svietnik a znak mory: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (mora na stene 8, trón z paláca Elity 14). */
 public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurniture.Body, FurnitureRenderer.State> {
-    private static final Identifier ALTAR = CultClient.id("altar"), PEW = CultClient.id("pew"), LAMP = CultClient.id("candelabrum"), DARK = CultClient.id("candelabrum_off"), MARK = CultClient.id("mark"), WINDOW = CultClient.id("window"), GIFT = CultClient.id("gift"),
+    private static final Identifier ALTAR = CultClient.id("altar"), PEW = CultClient.id("pew"), LAMP = CultClient.id("candelabrum"), DARK = CultClient.id("candelabrum_off"), MARK = CultClient.id("mark"), WINDOW = CultClient.id("window"), GIFT = CultClient.id("gift"), ARCHIVE = CultClient.id("archive"), CLOSED = CultClient.id("archive_off"), DESK = CultClient.id("desk"), CURTAIN = CultClient.id("curtain"), DISPLAY = CultClient.id("display"), SHOPSIGN = CultClient.id("shopsign"),
             THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
 
     public static final class State extends BlockEntityRenderState {
@@ -34,7 +34,8 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
     public void extractRenderState(CryptFurniture.Body e, State s, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(e, s, partial, camera, breaking);
         BlockState b = e.getBlockState();
-        s.model = b.is(CultContent.ALTAR) ? ALTAR : b.is(CultContent.MARK) ? MARK : b.is(CultContent.GIFT) ? GIFT : b.is(CultContent.WINDOW) ? WINDOW : b.is(CultContent.THRONE) ? THRONE : b.is(CultContent.CANDELABRUM) ? b.getValue(CryptFurniture.LIT) ? LAMP : DARK : PEW;
+        s.model = b.is(CultContent.ALTAR) ? ALTAR : b.is(CultContent.MARK) ? MARK : b.is(CultContent.GIFT) ? GIFT : b.is(CultContent.WINDOW) ? WINDOW : b.is(CultContent.THRONE) ? THRONE : b.is(CultContent.CANDELABRUM) ? b.getValue(CryptFurniture.LIT) ? LAMP : DARK
+                : b.is(CultContent.ARCHIVE) ? b.getValue(CryptFurniture.LIT) ? ARCHIVE : CLOSED : b.is(CultContent.DESK) ? DESK : b.is(CultContent.CURTAIN) ? CURTAIN : b.is(CultContent.DISPLAY) ? DISPLAY : b.is(CultContent.SHOPSIGN) ? SHOPSIGN : PEW;
         s.turn = -b.getValue(CryptFurniture.FACING).toYRot();
     }
 

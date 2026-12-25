@@ -48,8 +48,18 @@ public final class CultContent {
     /** Truhlička s peniazmi, ktorú raz za týždeň prinesú veriaci. */
     public static final DeferredBlock<Block> GIFT = BLOCKS.registerBlock("gift", p -> new CryptFurniture.Gift(p, Shapes.box(.05, 0, .15, .95, .75, .85)),
             p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 8).sound(SoundType.WOOD).strength(-1, 3600000).pushReaction(PushReaction.BLOCK));
+    /** Skriňa s tajomstvami; svieti, keď v nej niečo je. Boh si v nej prečíta archív. */
+    public static final DeferredBlock<Block> ARCHIVE = BLOCKS.registerBlock("archive", p -> new CryptFurniture.Desk(p, Shapes.box(0, 0, .06, 1, 1.97, .8), true),
+            p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> s.getValue(CryptFurniture.LIT) ? 7 : 0).sound(SoundType.WOOD).strength(2).pushReaction(PushReaction.BLOCK));
+    /** Biskupov stôl s modelom mesta, dva bloky široký. */
+    public static final DeferredBlock<Block> DESK = BLOCKS.registerBlock("desk", p -> new CryptFurniture.Desk(p, Shapes.box(-.56, 0, 0, 1.56, .94, 1), false),
+            p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 10).sound(SoundType.WOOD).strength(2).pushReaction(PushReaction.BLOCK));
+    /** Záves cez tajný prechod: dá sa ním prejsť. */
+    public static final DeferredBlock<Block> CURTAIN = furniture("curtain", Shapes.box(0, 0, .4, 1, 1.95, .7), 0, p -> p.noCollision().sound(SoundType.WOOL).strength(.8F));
+    public static final DeferredBlock<Block> DISPLAY = furniture("display", Shapes.or(Shapes.box(0, 0, 0, 1, .3, .85), Shapes.box(0, .3, 0, 1, .95, .5)), 6, p -> p.sound(SoundType.WOOD).strength(2));
+    public static final DeferredBlock<Block> SHOPSIGN = furniture("shopsign", Shapes.box(.38, 0, 0, .56, 1, 1), 12, p -> p.noCollision().sound(SoundType.LANTERN).strength(1));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CryptFurniture.Body>> FURNITURE =
-            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, Set.of(ALTAR.get(), PEW.get(), CANDELABRUM.get(), MARK.get(), WINDOW.get(), THRONE.get(), GIFT.get())));
+            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, Set.of(ALTAR.get(), PEW.get(), CANDELABRUM.get(), MARK.get(), WINDOW.get(), THRONE.get(), GIFT.get(), ARCHIVE.get(), DESK.get(), CURTAIN.get(), DISPLAY.get(), SHOPSIGN.get())));
     public static final DeferredItem<CryptSealItem> SEAL = ITEMS.registerItem("crypt_seal", CryptSealItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());

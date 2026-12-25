@@ -117,8 +117,74 @@ export function letter() {
   for (const s of [-3, 2]) box(g, s, 6, 0, s, 9, 0, P.silver[1], 2);
   return g;
 }
+/** Skriňa archívu, dva bloky vysoká: zásuvky so štítkami a strieborným úchytom; plná svieti zo škár a z otvorenej zásuvky trčia listy. */
+export function archive(on = 1) {
+  const g = new G(), page = ['#cbb8d6', '#e3d6ea', '#f1e8f5'];
+  box(g, -8, 0, -7, 7, 2, 4, stone); box(g, -8, 2, 5, 7, 2, 5, P.stone[3]);
+  box(g, -8, 3, -7, 7, 29, 3, wood); for (const x of [-8, 7]) { box(g, x, 3, 4, x, 27, 4, (a, y) => y % 6 == 0 ? P.silver[1] : P.wood[3]); box(g, x, 26, 5, x, 27, 5, P.silver[2], 2); }
+  box(g, -8, 28, 4, 7, 29, 5, (x) => P.wood[(x + 8) % 4 == 0 ? 3 : 2]); box(g, -8, 30, -7, 7, 30, 6, P.stone[3]); box(g, -7, 31, -6, 6, 31, 4, P.stone[1]);
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 2; c++) {
+    const y = 4 + r * 4, x = c ? 1 : -6, open = on && (r == 3 && c == 1 || r == 1 && c == 0), d = open ? 8 : 4, lit = on && hsh(r, c, 5) > .35;
+    if (open) { box(g, x, y, 4, x + 5, y + 2, d - 1, (a, b, z) => b == y ? P.wood[1] : a == x || a == x + 5 ? P.wood[2] : null); for (let z = 4; z < d - 1; z++) box(g, x + 1, y + 1, z, x + 4, y + 2 + (z & 1), z, z & 1 ? page[2] : page[0]); g.set(x + 2, y + 4, 5, P.lit, 1); }
+    box(g, x, y, d, x + 5, y + 2, d, (a, b) => a == x || a == x + 5 || b == y + 2 ? P.wood[3] : P.wood[2]);
+    box(g, x + 1, y + 1, d + 1, x + 2, y + 1, d + 1, page[1]); box(g, x + 4, y + 1, d + 1, x + 4, y + 1, d + 1, P.silver[2], 2);
+    if (lit) box(g, x, y + 3, 4, x + 5, y + 3, 4, P.lit, 1); else box(g, x, y + 3, 4, x + 5, y + 3, 4, P.wood[0]);
+  }
+  for (let y = 4; y < 28; y++) g.set(0, y, 4, y % 4 ? P.wood[1] : P.silver[1]);
+  moth(g, 0, 33, 6, (x, y, k) => { if (y > 30) for (const z of [4, 5]) g.set(x, y, z, k == 3 ? P.cloth[3] : k == 4 ? on ? P.core : P.silver[1] : k == 5 ? P.silver[2] : P.silver[1], k == 4 && on ? 1 : k == 3 ? 0 : 2); });
+  return g;
+}
+/** Biskupov stôl, dva bloky široký: na doske je model mesta zo striebra, mory označujú domy, ktoré už patria kultu. */
+export function desk() {
+  const g = new G();
+  for (const s of [1, -1]) { const a = s > 0 ? 8 : -15; box(g, a, 0, -6, a + 7, 1, 6, stone); box(g, a, 2, -5, a + 7, 12, 5, wood); for (let y = 3; y <= 10; y += 4) { box(g, a + 1, y, 6, a + 6, y + 2, 6, (x, yy) => x == a + 1 || x == a + 6 || yy == y + 2 ? P.wood[3] : P.wood[2]); box(g, a + 3, y + 1, 7, a + 4, y + 1, 7, P.silver[2], 2); } for (const x of [a, a + 7]) for (const z of [-5, 5]) box(g, x, 2, z, x, 12, z, P.silver[1], 2); }
+  box(g, -7, 3, -5, 7, 12, -4, (x, y) => (x + 40) % 5 == 0 ? P.wood[0] : wood(x, y, 0)); moth(g, 0, 7, 6, (x, y, k) => { if (y > 2 && y < 13) g.set(x, y, -6, k == 3 ? P.cloth[3] : P.silver[2], k == 3 ? 0 : 2); });
+  box(g, -17, 13, -8, 17, 14, 8, (x, y, z) => Math.abs(x) > 15 || Math.abs(z) > 6 ? P.wood[3] : P.cloth[(x + z & 3) ? 1 : 2]); box(g, -17, 13, -8, 17, 13, 8, (x, y, z) => Math.abs(x) == 17 || Math.abs(z) == 8 ? P.silver[1] : P.wood[1]);
+  // Mesto: námestie, ulice, domy so sedlovou strechou a veža.
+  box(g, -13, 15, -6, 3, 15, 5, (x, y, z) => x == -13 || x == 3 || z == -6 || z == 5 ? P.silver[1] : Math.abs(x + 5) < 1 || z == 0 ? P.pale[1] : P.stone[2]);
+  const house = (x, z, w, h, own) => { box(g, x, 16, z, x + w, 15 + h, z + 2, (a, y) => own && y == 16 && a == x + 1 ? P.core : P.pale[y & 1 ? 1 : 2], 0); box(g, x, 16 + h, z, x + w, 16 + h, z + 2, P.cloth[2]); box(g, x, 17 + h, z + 1, x + w, 17 + h, z + 1, P.cloth[3]); if (own) { g.set(x + 1, 19 + h, z + 1, P.core, 1); for (const s of [0, 2]) { g.set(x + s, 20 + h, z + 1, P.lit, 1); g.set(x + s, 19 + h, z + 1, P.lit, 1); } } };
+  house(-12, -5, 2, 2, 1); house(-9, -5, 2, 3, 0); house(-3, -5, 3, 2, 0); house(-12, 2, 3, 2, 0); house(-3, 2, 2, 3, 1); house(0, -5, 1, 4, 0); house(-8, 2, 1, 2, 0);
+  box(g, 0, 16, 2, 1, 22, 3, (x, y) => P.pale[y % 3 == 0 ? 1 : 2]); g.set(0, 23, 2, P.silver[2], 2); g.set(1, 23, 3, P.silver[2], 2); g.set(0, 24, 2, P.lit, 1);
+  // Otvorená kniha, brko v kalamári a dve sviečky.
+  for (const s of [0, 1]) box(g, 6 + s * 4, 15, 0, 9 + s * 4, 15 + (s ? 1 : 1), 5, (x, y, z) => y == 15 ? P.cloth[3] : z % 2 ? '#a48fb6' : '#f1e8f5'); 
+  box(g, 6, 15, -5, 8, 17, -3, P.stone[3]); g.set(7, 18, -4, P.stone[0]); for (let i = 0; i < 7; i++) g.set(7 + (i >> 1), 18 + i, -4, i > 2 ? '#efe6e8' : P.silver[1]); g.set(9, 23, -4, '#d8ccd2'); g.set(11, 23, -4, '#d8ccd2');
+  candle(g, 13, 15, -5, 7); candle(g, 11, 15, -6, 4);
+  return g;
+}
+/** Záves cez tajný prechod, dva bloky vysoký: hlboké záhyby, strieborná tyč s krúžkami, dole lem; vyšitú moru zbadá len ten, kto sa pozerá. */
+export function curtain() {
+  const g = new G(), fold = x => [0, 1, 2, 2, 1, 0, 0, 1][(x + 16) % 8];
+  for (let x = -8; x <= 7; x++) for (let y = 0; y <= 28; y++) { const f = fold(x), z = f - 1 + (y < 8 && (x + 16) % 8 == 3 ? 1 : 0); for (const q of [z, z - 1]) g.set(x, y, q, y == 1 || y == 3 ? P.silver[1] : P.cloth[Math.min(3, f + (hsh(x, y >> 2, 1) > .8 ? 1 : 0))], y == 1 || y == 3 ? 2 : 0); }
+  moth(g, 0, 15, 6, (x, y, k) => { if (x > -8 && x < 8) { const z = fold(x); if (k != 3) g.set(x, y, z, k == 5 ? P.cloth[0] : '#a35cc0'); } });
+  box(g, -8, 29, -1, 7, 30, 0, (x) => P.silver[(x + 8) % 4 == 0 ? 2 : 0], 2); for (let x = -7; x <= 7; x += 4) { box(g, x, 28, -2, x, 31, -2, P.silver[2], 2); box(g, x, 28, 1, x, 31, 1, P.silver[2], 2); g.set(x, 31, -1, P.silver[2], 2); g.set(x, 31, 0, P.silver[2], 2); }
+  return g;
+}
+/** Pult s tovarom: stupňovitý stojan so sviečkami všetkých veľkostí, navrchu na niti schnú čerstvo namočené. */
+export function display() {
+  const g = new G(), oak = ['#3b2418', '#56361f', '#74492a', '#93643c'], w = (x, y, z) => oak[Math.min(3, (hsh(x >> 2, y >> 1, z) * 2.4 + hsh(x, y, z) * 1.2) | 0)], wax = ['#f3e4c6', '#e9c9a0', '#c98fa8', '#8f5bb5', '#efe9f2'];
+  const plain = (x, y, z, h, c, big) => { const b = big ? 2 : 1; box(g, x, y, z, x + b, y + h - 1, z + b, (a, yy) => yy == y + h - 1 ? wax[4] : wax[c]); g.set(x, y + h, z, '#2a2024'); };
+  for (let i = 0; i < 3; i++) { const y = 4 + i * 5, z = 5 - i * 5; box(g, -8, y, z - 4, 7, y, z, w); box(g, -8, y - 2, z, 7, y, z, (x, yy) => yy == y ? oak[3] : (x + 8) % 5 == 0 ? oak[0] : oak[2]); }
+  for (const x of [-8, 7]) { box(g, x, 0, -8, x, 29, -7, oak[1]); box(g, x, 0, 4, x, 3, 5, oak[1]); box(g, x, 0, -1, x, 8, 0, oak[1]); for (let i = 0; i < 12; i++) g.set(x, 2 + i, 4 - i, oak[2]); }
+  for (const [x, h, c, b] of [[-7, 4, 0, 1], [-3, 3, 2, 1], [1, 5, 0, 1], [5, 3, 3, 0]]) plain(x, 5, 2, h, c, b);
+  for (const [x, h, c, b] of [[-7, 6, 3, 0], [-4, 7, 0, 0], [-1, 5, 1, 1], [3, 7, 2, 0], [6, 6, 0, 0]]) plain(x > 5 ? 5 : x, 10, -3, h, c, b);
+  for (const [x, h, c, b] of [[-7, 8, 1, 1], [-3, 6, 4, 1], [1, 9, 3, 1]]) plain(x, 15, -8, h, c, b); candle(g, 5, 15, -8, 5);
+  box(g, -8, 29, -8, 7, 29, -7, oak[3]); for (const [x, h, c] of [[-6, 6, 0], [-3, 7, 0], [0, 6, 2], [3, 7, 3]]) { box(g, x, 28 - h, -7, x, 27, -7, wax[c]); g.set(x, 28, -7, '#d8ccd2'); g.set(x, 27 - h, -7, wax[c]); }
+  return g;
+}
+/** Vývesný štít obchodu: kovaná konzola so špirálou a na reťazi veľká sviečka v ráme. */
+export function shopsign() {
+  const g = new G(), iron = ['#1b1a20', '#2d2b35', '#45424f'], v = (x, y) => iron[(hsh(x, y, 2) * 3) | 0];
+  box(g, -1, 8, -8, 0, 22, -8, iron[1]); box(g, -1, 20, -7, 0, 20, 14, (x, y, z) => iron[z % 5 == 0 ? 2 : 1]);
+  for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI / 2; box(g, -1, 9 + Math.round(Math.sin(a) * 10), -7 + Math.round((1 - Math.cos(a)) * 12), 0, 9 + Math.round(Math.sin(a) * 10), -7 + Math.round((1 - Math.cos(a)) * 12), v(i, 1)); }
+  for (const [y, z] of [[21, 14], [22, 14], [23, 13], [23, 12], [22, 11], [21, 11]]) box(g, -1, y, z, 0, y, z, iron[2]);
+  for (const z of [-1, 9]) for (let y = 17; y < 20; y++) g.set(y & 1 ? -1 : 0, y, z, iron[2]);
+  // Štít hľadí na obe strany ulice (os x).
+  for (let z = -4; z <= 12; z++) for (let y = -1; y <= 16; y++) { const d = Math.max(Math.abs(z - 4) - 5, 0) + Math.max(Math.abs(y - 7.5) - 5.5, 0); if (d > 4) continue; const edge = Math.abs(z - 4) == 8 || y == -1 || y == 16 || d > 3; box(g, edge ? -2 : -1, y, z, edge ? 1 : 0, y, z, edge ? '#8d8496' : P.cloth[(y + z & 3) ? 0 : 1], edge ? 2 : 0); }
+  for (const x of [-2, 1]) { box(g, x, 2, 3, x, 8, 5, (a, y) => y == 8 ? '#efe9f2' : '#f3e4c6'); g.set(x, 7, 6, '#f3e4c6'); g.set(x, 6, 6, '#e9c9a0'); box(g, x, 1, 1, x, 1, 7, '#8d8496', 2); g.set(x, 2, 1, '#8d8496', 2); g.set(x, 2, 7, '#8d8496', 2); for (const [y, z, c] of [[9, 4, P.warm], [10, 4, P.warm], [11, 4, P.warm], [12, 4, '#ffb45c'], [10, 3, '#ffb45c'], [10, 5, '#ffb45c'], [13, 4, '#ffb45c'], [9, 3, '#ffb45c'], [9, 5, '#ffb45c'], [11, 3, '#ffb45c'], [11, 5, '#ffb45c'], [12, 3, null], [8, 4, P.warm]]) c && g.set(x, y, z, c, 1); }
+  return g;
+}
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
-for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter() })) {
+for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: display(), shopsign: shopsign() })) {
   const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));

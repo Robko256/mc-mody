@@ -61,6 +61,7 @@ public final class CultGameTests {
         TESTS.register("cult_life", () -> CultGameTests::life);
         TESTS.register("cult_small", () -> CultGameTests::small);
         TESTS.register("cult_dark", () -> CultGameTests::dark);
+        TESTS.register("cult_shop", () -> CultGameTests::shop);
         TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
@@ -89,6 +90,7 @@ public final class CultGameTests {
         }
         CultData.get(server(t)).reset();
         Crypt.reset();
+        sk.realms.religion.crypt.Shop.reset();
     }
 
     private static void pope(GameTestHelper t, ServerPlayer p) { t.assertTrue(CultService.found(p) == Refusal.NONE, "pápež sa nezrodil"); }
@@ -106,7 +108,13 @@ public final class CultGameTests {
         ServerLevel level = t.getLevel();
         BlockPos top = t.absolutePos(new BlockPos(0, 60, 0));
         for (BlockPos p : BlockPos.betweenClosed(top.offset(-14, -14, -14), top.offset(40, 0, 40))) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        clearing(level, top.offset(-14, 1, -14), top.offset(40, 14, 40));
         return top;
+    }
+
+    /** Pozemky testov sú blízko seba: nad skalou mohla zostať chatrč alebo obchod zo susedného testu. */
+    private static void clearing(ServerLevel level, BlockPos from, BlockPos to) {
+        for (BlockPos p : BlockPos.betweenClosed(from, to)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     private static void rich(GameTestHelper t, ServerPlayer p, long sum) {
@@ -400,6 +408,74 @@ public final class CultGameTests {
         t.assertTrue(CultService.gather(p) == Refusal.GATHERED, "zbierka dvakrát za týždeň");
         clear(t);
         CryptLife.tick(server(t));
+        t.succeed();
+    }
+
+    /** 3. úroveň: archív pod kryptou, krycí obchod, biskup za závesom a jeho úkryt pred cudzím. */
+    private static void shop(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult c = CultService.cult(server);
+        BlockPos top = rock(t);
+        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 3;
+        people(t, c);
+        c.rite = c.day;
+        c.born = true;
+        Crypt.finish(server);
+        t.assertTrue(c.members.size() == 20 && c.count(Cult.Rank.BISHOP) == 1, "kult nemá biskupa: " + c.members.size());
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(r, n) != null; n++) free(t, level, c, CryptPlan.place(r, n));
+        for (int i = 0; i < 4; i++) free(t, level, c, CryptPlan.subject(3, i));
+        // Do archívu sa dá prejsť a skrine sa rozsvecujú podľa počtu tajomstiev.
+        for (int x = 5; x <= 13; x++) free(t, level, c, new CryptPlan.Stand(x + .5, CryptPlan.FLOOR + 1, 31.5, 1));
+        List<Folk.Person> who = People.targets(server, c, 4);
+        for (Folk.Person o : who) c.learn(o.id().toString());
+        sk.realms.religion.crypt.Wall.show(server);
+        long lit = CryptPlan.SHELVES.stream().filter(x -> level.getBlockState(Crypt.pos(c.site, x)).getValue(BlockStateProperties.LIT)).count();
+        t.assertTrue(lit == 2, "štyri tajomstvá majú rozsvietiť dve skrine: " + lit);
+        // Obchod: nie pri krypte, inde áno; biskup tam sedí a kult zvládne tretí príkaz.
+        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, top.offset(10, 0, 0), Direction.SOUTH) == Refusal.NEAR, "obchod stojí pri krypte");
+        BlockPos town = top.offset(0, 0, -70);
+        for (BlockPos b : BlockPos.betweenClosed(town.offset(-8, -4, -8), town.offset(8, 0, 20))) level.setBlock(b, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        clearing(level, town.offset(-8, 1, -8), town.offset(8, 14, 20));
+        t.assertTrue(c.hands() == 2, "tretí príkaz bez biskupa v meste");
+        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, town, Direction.SOUTH) == Refusal.NONE, "obchod sa nezačal");
+        sk.realms.religion.crypt.Shop.finish(server);
+        t.assertTrue(c.city.built == 1 && c.hands() == 3, "obchod nestojí");
+        for (CryptPlan.Stand s : List.of(sk.realms.religion.crypt.ShopPlan.BISHOP, sk.realms.religion.crypt.ShopPlan.GUARD, sk.realms.religion.crypt.ShopPlan.SELLER)) {
+            BlockPos at = BlockPos.containing(Crypt.pos(c.city, s.x(), s.y(), s.z()));
+            t.assertTrue(level.getBlockState(at.above()).isAir() && level.getBlockState(at).getCollisionShape(level, at).max(Direction.Axis.Y) <= s.y() - 1 + .1, "v obchode je zlé miesto " + s + ": " + level.getBlockState(at));
+        }
+        // Od dverí cez uličku a záves až k stolu sa dá prejsť.
+        for (int[] w : new int[][]{{0, 2}, {0, 3}, {0, 4}, {1, 4}, {2, 4}, {2, 5}, {2, 6}, {3, 6}, {3, 7}, {3, 8}, {2, 8}}) for (int y = 1; y <= 2; y++) {
+            BlockPos at = Crypt.pos(c.city, new BlockPos(w[0], y, w[1]));
+            var shape = level.getBlockState(at).getCollisionShape(level, at);
+            t.assertTrue(shape.isEmpty() || shape.max(Direction.Axis.Y) < .1, "cesta za záves je zahradená " + w[0] + "," + w[1] + ": " + level.getBlockState(at));
+        }
+        AABB house = new AABB(Crypt.pos(c.city, new BlockPos(0, 1, 7))).inflate(9);
+        Vec3 out = Crypt.pos(c.city, .5, 1, -3), in = Crypt.pos(c.city, 1.5, 1, 9);
+        p.snapTo(out.x, out.y, out.z);
+        sk.realms.religion.world.ShopLife.tick(server);
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "v obchode nie je biskup, strážca a predavač");
+        ServerPlayer other = t.makeMockServerPlayerInLevel();
+        other.snapTo(in.x, in.y, in.z);
+        sk.realms.religion.world.ShopLife.tick(server);
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).isEmpty() && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "biskup sa pred cudzím neukryl");
+        t.assertTrue(c.reports.getFirst().key.equals("stranger.shop"), "boh o cudzom v obchode nevie");
+        CultService.read(other, true);
+        t.assertTrue(!(other.containerMenu instanceof CultMenu), "cudzí otvoril archív");
+        other.discard();
+        p.snapTo(in.x, in.y, in.z);
+        sk.realms.religion.world.ShopLife.tick(server);
+        Cultist bishop = level.getEntitiesOfClass(Cultist.class, house).stream().filter(b -> b.role() == Cult.Rank.BISHOP.ordinal()).findFirst().orElseThrow();
+        CultService.speak(p, bishop);
+        t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).secrets.size() == 4, "biskup neotvoril okno s archívom");
+        t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, house.inflate(6)).isEmpty(), "z obchodu padajú veci");
+        clear(t);
+        sk.realms.religion.world.ShopLife.tick(server);
+        CryptLife.tick(server);
         t.succeed();
     }
 

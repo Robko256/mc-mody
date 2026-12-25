@@ -23,6 +23,8 @@ public final class CultGuide {
                 Guide.step("subject", mine(c -> !c.subjects.isEmpty() || c.taken > 0)).opens(CultMenu::open),
                 Guide.step("claim", mine(c -> c.taken > 0)).opens(CultMenu::open),
                 Guide.step("level", mine(c -> c.level > 1)).opens(CultMenu::open),
+                Guide.step("bishop", mine(c -> c.city != null && c.city.built > 0)).opens(CultMenu::open),
+                Guide.tip("archive"),
                 Guide.tip("rite"),
                 Guide.tip("throne"),
                 Guide.tip("march"),

@@ -38,6 +38,7 @@ import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
+import sk.realms.religion.crypt.Shop;
 import sk.realms.religion.crypt.Wall;
 import sk.realms.religion.menu.CultMenu;
 
@@ -106,8 +107,9 @@ public final class CultService {
     }
 
     public static boolean place(ServerPlayer sp, ServerLevel level, BlockPos ground) {
-        Refusal r = god(sp) ? Crypt.found(level, ground, sp.getDirection()) : Refusal.NOT_YOURS;
-        say(sp, r == Refusal.NONE ? "crypt.started" : key(r));
+        boolean shop = cult(level.getServer()).site != null;
+        Refusal r = !god(sp) ? Refusal.NOT_YOURS : shop ? Shop.found(level, ground, sp.getDirection()) : Crypt.found(level, ground, sp.getDirection());
+        say(sp, r == Refusal.NONE ? shop ? "shop.started" : "crypt.started" : shop && r == Refusal.PLACE ? "refusal.place.shop" : key(r));
         return r == Refusal.NONE;
     }
 
@@ -173,6 +175,7 @@ public final class CultService {
         long sum = up ? price(sp) : c.upkeep(PriceLevel::live);
         if (!pay(sp, sum, "realms_religion.memo." + (up ? "level" : "grant"))) return Refusal.NO_MONEY;
         c.grant(sum, up, day(server));
+        if (up && c.level == 3) seal(sp);
         Crypt.lights(server);
         dirty(server);
         return Refusal.NONE;
@@ -275,13 +278,14 @@ public final class CultService {
             case RAGE -> Minds.impose(server, id, Emotion.ANGER, 80, "", "", DAYS);
             case SECRET -> {
                 args = secret(server, p);
+                c.learn(o.target);
             }
         }
         c.report(day, "done." + o.task.key(), args.toArray(String[]::new));
     }
 
     /** Meno, najsilnejší pocit, majetok v % a najhlbší zážitok človeka. */
-    private static List<String> secret(MinecraftServer server, Folk.Person p) {
+    public static List<String> secret(MinecraftServer server, Folk.Person p) {
         Mind m = Minds.of(server, p.id());
         Mind.Feeling f = m.strongest(day(server));
         Mind.Memory deep = m.memories.stream().max(java.util.Comparator.comparingInt(x -> Math.abs(x.weight))).orElse(null);
@@ -368,7 +372,8 @@ public final class CultService {
             Cult.Dawn w = c.dawn(d);
             w.finished.forEach(o -> finish(server, o));
             if (w.faded) Crypt.lights(server);
-            if (c.vacancy() != null) {
+            // Väčší kult hľadá ľudí na dvoch miestach naraz.
+            for (int i = 0; i < (c.level > 2 ? 2 : 1) && c.vacancy() != null; i++) {
                 Folk.Person p = People.recruit(server, c);
                 if (p != null) join(server, p);
             }
@@ -484,10 +489,16 @@ public final class CultService {
         return s.built > 1 && god.getVehicle() instanceof CentralSeat && god.getVehicle().position().distanceToSqr(Vec3.atCenterOf(Crypt.pos(s, CryptPlan.THRONE))) < 2;
     }
 
-    /** Zakladateľovi pápež otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */
+    /** Biskupov stôl a skriňa archívu; cudzí v nich nič nenájde. */
+    public static void read(ServerPlayer sp, boolean archive) {
+        if (!god(sp)) say(sp, "archive.locked");
+        else CultMenu.open(sp, archive ? CultMenu.ARCHIVE : -1);
+    }
+
+    /** Zakladateľovi pápež alebo biskup otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */
     public static void speak(ServerPlayer sp, Cultist who) {
         if (!god(sp)) say(sp, "silent");
-        else if (who.role() == 0) CultMenu.open(sp);
+        else if (who.role() == Cult.Rank.POPE.ordinal() || who.role() == Cult.Rank.BISHOP.ordinal()) CultMenu.open(sp);
         else if (who.person == null || !sk.realms.economy.menu.PersonMenu.open(sp, who.person)) say(sp, "bow");
     }
 }

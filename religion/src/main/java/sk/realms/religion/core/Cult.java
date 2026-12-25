@@ -14,23 +14,25 @@ import sk.realms.economy.mind.Emotion;
  * Nikde nie je náhoda: každý čas, cena aj výsledok sa dá povedať vopred.
  */
 public final class Cult {
-    public static final int LEVELS = 2;
+    public static final int LEVELS = 3;
     /** Po koľkých dňoch bez dotácie kult začne tíchnuť, a ako často potom. */
     public static final int GRACE = 28, WEEK = 7;
     public static final int FULL = 100, FLOOR = 50, FADE = 10;
     /** Koľko dní sa použitý človek nedá znova pripraviť. */
     public static final int REST = 28;
     public static final int REPORTS = 12;
-    private static final int[] PEOPLE = {0, 2, 7}, SUBJECTS = {0, 1, 2}, TASKS = {0, 1, 2};
+    private static final int[] PEOPLE = {0, 2, 7, 20}, SUBJECTS = {0, 1, 2, 4}, TASKS = {0, 1, 2, 3};
+    /** Koľko ľudí si boh musel vziať, kým kult na túto úroveň povýši. */
+    private static final int[] DEEDS = {0, 0, 1, 3};
     /** Dotácia na postup a na udržanie; v cenách pri základnej mzde 240 €. */
-    private static final long[] GRANT = {0, 500, 5_000}, UPKEEP = {0, 500, 1_000};
-    private static final int[] SHARE = {0, 0, 5};
+    private static final long[] GRANT = {0, 500, 5_000, 20_000}, UPKEEP = {0, 500, 1_000, 2_000};
+    private static final int[] SHARE = {0, 0, 5, 8};
     public static final long ORDER = 500;
 
     /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
     public static final String POPE_ID = UUID.nameUUIDFromBytes("realms_religion:pope:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), POPE_NAME = "#realms_religion.pope.0";
 
-    public enum Rank { POPE, PRIEST, FANATIC, BELIEVER }
+    public enum Rank { POPE, BISHOP, PRIEST, FANATIC, BELIEVER }
 
     /** Čo smie pápež bez opýtania: nič; sám vyberá ľudí; sám vyberá ľudí a raz za týždeň si aj zaplatí jeden príkaz. */
     public enum Freedom { ASKS, SMALL, FREE }
@@ -48,7 +50,7 @@ public final class Cult {
         public static Task of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
 
-    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED }
+    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED, NEAR }
 
     public static class Human {
         public String id = "", name = "";
@@ -147,6 +149,8 @@ public final class Cult {
     public List<Candle> candles = new ArrayList<>();
     public Map<String, Long> used = new LinkedHashMap<>();
     public @Nullable Site site;
+    /** Krycí obchod v meste, v ktorom sedí biskup. */
+    public @Nullable Site city;
     public int nextOrder = 1;
     /** Čo už kult dokázal: prevzatí ľudia a vyslaní do sveta. */
     public int taken, sent, done;
@@ -182,7 +186,22 @@ public final class Cult {
 
     public int slots() { return SUBJECTS[level]; }
 
-    public int hands() { return TASKS[level]; }
+    /** Tretí príkaz naraz vedie biskup, a ten na to potrebuje svoje miesto v meste. */
+    public int hands() { return level > 2 && !seated() ? TASKS[2] : TASKS[level]; }
+
+    /** Sedí biskup v meste? */
+    public boolean seated() { return city != null && city.built > 0 && speaking(Rank.BISHOP) > 0; }
+
+    /** Koľko ľudí tej hodnosti kult na svojej úrovni má; veriacich je toľko, koľko zostane. */
+    private int quota(Rank r) {
+        return switch (r) {
+            case POPE -> 1;
+            case BISHOP -> level > 2 ? 1 : 0;
+            case PRIEST -> level < 2 ? 0 : level - 1;
+            case FANATIC -> level < 2 ? 0 : 2 * (level - 1);
+            case BELIEVER -> people(level);
+        };
+    }
 
     public @Nullable Member pope() { return members.stream().filter(m -> m.rank == Rank.POPE).findFirst().orElse(null); }
 
@@ -228,9 +247,19 @@ public final class Cult {
     /** Koho kult ešte potrebuje na svojej úrovni, najvyššia hodnosť prvá; {@code null} = nikoho. */
     public @Nullable Rank vacancy() {
         if (level < 1 || pope() == null || members.size() >= people(level)) return null;
-        if (level < 2) return Rank.BELIEVER;
-        if (count(Rank.PRIEST) < 1) return Rank.PRIEST;
-        return count(Rank.FANATIC) < 2 ? Rank.FANATIC : Rank.BELIEVER;
+        // Biskup nikdy nepríde zvonka: stane sa ním kňaz, preto jeho voľné miesto znamená, že treba kňaza.
+        if (count(Rank.PRIEST) + count(Rank.BISHOP) < quota(Rank.PRIEST) + quota(Rank.BISHOP)) return Rank.PRIEST;
+        return count(Rank.FANATIC) < quota(Rank.FANATIC) ? Rank.FANATIC : Rank.BELIEVER;
+    }
+
+    /** Keď kult nemá biskupa, stane sa ním najdlhšie slúžiaci kňaz. */
+    private void rise(long day) {
+        if (count(Rank.BISHOP) >= quota(Rank.BISHOP)) return;
+        Member m = members.stream().filter(x -> x.rank == Rank.PRIEST && !x.silent).min(Comparator.comparingLong(x -> x.since)).orElse(null);
+        if (m == null) return;
+        m.rank = Rank.BISHOP;
+        members.sort(Comparator.comparing(x -> x.rank));
+        report(day, "joined.bishop", m.name);
     }
 
     public int count(Rank r) { return (int) members.stream().filter(m -> m.rank == r).count(); }
@@ -244,6 +273,7 @@ public final class Cult {
         members.add(member(id, name, r, day));
         members.sort(Comparator.comparing(m -> m.rank));
         report(day, "joined." + r.name().toLowerCase(java.util.Locale.ROOT), name);
+        rise(day);
         return Refusal.NONE;
     }
 
@@ -251,8 +281,8 @@ public final class Cult {
     public Refusal promote(String id) {
         Member m = member(id);
         if (m == null) return Refusal.NOBODY;
-        if (m.rank.ordinal() <= Rank.PRIEST.ordinal()) return Refusal.MAX;
-        Rank up = Rank.values()[m.rank.ordinal() - 1];
+        Rank up = m.rank == Rank.POPE ? Rank.POPE : Rank.values()[m.rank.ordinal() - 1];
+        if (up == Rank.POPE || quota(up) == 0) return Refusal.MAX;
         Member old = members.stream().filter(x -> x.rank == up).reduce((a, b) -> b).orElse(null);
         if (old != null) old.rank = m.rank;
         m.rank = up;
@@ -265,6 +295,7 @@ public final class Cult {
         if (m == null) return Refusal.NOBODY;
         if (m.rank == Rank.POPE) return Refusal.MAX;
         members.remove(m);
+        rise(day);
         assign();
         return Refusal.NONE;
     }
@@ -274,7 +305,7 @@ public final class Cult {
 
     /** Koho pápež pošle: najprv fanatikov a veriacich, kňaza až posledného, lebo pripravuje ľudí. */
     public @Nullable Member hand() {
-        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparing((Member m) -> m.rank == Rank.PRIEST).thenComparing(m -> m.rank)).orElse(null);
+        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparing((Member m) -> m.rank == Rank.PRIEST || m.rank == Rank.BISHOP).thenComparing(m -> m.rank)).orElse(null);
     }
 
     /** Príkazy, ktorým chýba človek, dostane ďalší voľný; ak nikto nie je, práca počká. */
@@ -299,8 +330,9 @@ public final class Cult {
         Member m = member(id);
         if (m == null || m.rank == Rank.POPE) return;
         members.remove(m);
-        assign();
         report(day, "lost", m.name);
+        rise(day);
+        assign();
     }
 
     // ------------------------------------------------------------------ peniaze a úrovne
@@ -316,8 +348,10 @@ public final class Cult {
         if (level >= LEVELS) return Refusal.MAX;
         if (site == null || site.built < level) return site == null ? Refusal.NO_CRYPT : Refusal.BUILDING;
         if (members.size() < people(level)) return Refusal.FEW;
-        return taken < 1 ? Refusal.NO_DEED : Refusal.NONE;
+        return taken < deeds(level + 1) ? Refusal.NO_DEED : Refusal.NONE;
     }
+
+    public static int deeds(int level) { return DEEDS[Math.clamp(level, 0, LEVELS)]; }
 
     /** Prijme nenávratnú dotáciu: obnoví vplyv a hlasy, prípadne zdvihne úroveň. */
     public void grant(long amount, boolean up, long day) {
@@ -327,6 +361,7 @@ public final class Cult {
         members.forEach(m -> m.silent = false);
         if (up) level = Math.min(LEVELS, level + 1);
         report(day, up ? "level" : "granted", up ? Integer.toString(level) : Long.toString(amount));
+        rise(day);
     }
 
     /** Leží na oltári dar? Raz za týždeň ho prinesú ľudia pod pápežom; nevyzdvihnutý čaká a druhý k nemu nepribudne. */
@@ -360,11 +395,19 @@ public final class Cult {
     public @Nullable String confess(List<String> people) {
         String who = people.stream().filter(p -> !confessed.contains(p)).findFirst().orElseGet(() -> confessed.stream().filter(people::contains).findFirst().orElse(null));
         if (who == null) return null;
+        learn(who);
+        return who;
+    }
+
+    /** Uloží tajomstvo človeka do archívu; najnovšie je posledné. */
+    public void learn(String who) {
         confessed.remove(who);
         confessed.add(who);
         while (confessed.size() > 200) confessed.removeFirst();
-        return who;
     }
+
+    /** Pozná archív tajomstvo tohto človeka? Archív má kult od 3. úrovne. */
+    public boolean knows(String who) { return level > 2 && confessed.contains(who); }
 
     /** Za koľko dní začne kult bez dotácie tíchnuť; záporné = už tíchne. */
     public long quiet(long day) { return granted + GRACE - day; }
@@ -457,6 +500,9 @@ public final class Cult {
 
     public int length(Task t) { return Math.max(1, (int) Math.ceil(t.days * (level > 1 ? .75 : 1) * FULL / influence)); }
 
+    /** Na koho kult niečo vie, toho zlomí za polovicu času. */
+    public int length(Task t, String target) { return knows(target) ? Math.max(1, Math.ceilDiv(length(t), 2)) : length(t); }
+
     public Refusal mayOrder(String target) {
         if (pope() == null) return Refusal.NO_POPE;
         if (orders.size() >= hands()) return Refusal.FULL;
@@ -471,7 +517,7 @@ public final class Cult {
         o.task = t;
         o.target = target;
         o.name = name;
-        o.left = length(t);
+        o.left = length(t, target);
         orders.add(o);
         assign();
         given += amount;

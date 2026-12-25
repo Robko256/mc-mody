@@ -150,7 +150,7 @@ public final class PhantomGameTests {
         Figment f = (Figment) husk.getTarget();
         h.assertTrue(!f.hurtServer(h.getLevel(), h.getLevel().damageSources().playerAttack(p), 1) && !f.isRemoved(), "vlastný úder dvojníka zrušil");
         f.hurtServer(h.getLevel(), h.getLevel().damageSources().mobAttack(husk), 1);
-        h.assertTrue(f.isRemoved() && near(h, net.minecraft.world.entity.item.ItemEntity.class).isEmpty(), "dvojník sa nerozplynul");
+        h.assertTrue(f.isRemoved() && near(h, net.minecraft.world.entity.item.ItemEntity.class).isEmpty(), "dvojník sa nerozplynul alebo z neho niečo vypadlo: " + near(h, net.minecraft.world.entity.item.ItemEntity.class).stream().map(i -> i.getItem() + " " + i.position().subtract(h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) + " vek " + i.getAge()).toList());
         husk.discard();
         clear(h);
         h.assertTrue(near(h, Figment.class).isEmpty(), "po uvoľnení ostali dvojníci");

@@ -51,7 +51,62 @@ class CultTest {
         c.join(id(1000), "Prvý veriaci", 10);
         assertEquals(Refusal.NO_DEED, c.ready());
         assertEquals(2, second().level);
-        assertEquals(Refusal.MAX, second().ready());
+        assertEquals(Refusal.NO_DEED, full(second(), 7).ready());
+        assertEquals(Refusal.MAX, third().ready());
+    }
+
+    private static Cult full(Cult c, int people) {
+        for (int i = 1; c.members.size() < people; i++) c.join(id(i), "Č" + i, 12 + i);
+        return c;
+    }
+
+    /** Kult na 3. úrovni s plným počtom ľudí, ešte bez obchodu v meste. */
+    private static Cult third() {
+        Cult c = full(second(), 7);
+        c.taken = 3;
+        assertEquals(Refusal.NONE, c.ready());
+        c.grant(20_000, true, 40);
+        c.site.built = 3;
+        return full(c, 20);
+    }
+
+    @Test
+    void priestBecomesBishopAndTownSeatOpensThirdOrder() {
+        Cult c = third();
+        assertEquals(1, c.count(Rank.BISHOP));
+        assertEquals(2, c.count(Rank.PRIEST));
+        assertEquals(4, c.count(Rank.FANATIC));
+        assertEquals(12, c.count(Rank.BELIEVER));
+        assertEquals(id(1), c.members.get(1).id);
+        assertEquals(2, c.hands());
+        c.city = new Cult.Site();
+        assertEquals(2, c.hands());
+        c.city.built = 1;
+        assertEquals(3, c.hands());
+        // Keď biskup zomrie, nastúpi po ňom kňaz a kult hľadá nového kňaza.
+        c.lost(id(1), 41);
+        assertEquals(1, c.count(Rank.BISHOP));
+        assertEquals(Rank.PRIEST, c.vacancy());
+        assertEquals(3, c.hands());
+        assertEquals(4, c.slots());
+    }
+
+    @Test
+    void noBishopBelowThirdLevel() {
+        Cult c = full(second(), 7);
+        Cult.Member priest = c.members.stream().filter(m -> m.rank == Rank.PRIEST).findFirst().orElseThrow();
+        assertEquals(Refusal.MAX, c.promote(priest.id));
+        assertEquals(0, c.count(Rank.BISHOP));
+    }
+
+    @Test
+    void knownSecretHalvesTheOrder() {
+        Cult c = third();
+        int full = c.length(Cult.Task.FAVOUR);
+        assertEquals(full, c.length(Cult.Task.FAVOUR, id(500)));
+        c.learn(id(500));
+        assertEquals(Math.ceilDiv(full, 2), c.length(Cult.Task.FAVOUR, id(500)));
+        assertFalse(full(second(), 7).knows(id(500)));
     }
 
     @Test
