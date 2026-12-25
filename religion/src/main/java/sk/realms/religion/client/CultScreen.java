@@ -124,8 +124,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
         for (int i = 0; i < Math.min(2, v.chosen.size()); i++) {
             Row r = v.chosen.get(i);
             int y = 163 + i * 27;
-            button(Ui.LX1 - 54, y, 50, 12, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
-            button(Ui.LX1 - 54, y + 12, 50, 12, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
+            button(Ui.LX1 - 54, y, 50, 11, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
+            button(Ui.LX1 - 54, y + 12, 50, 11, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
         }
         for (int i = 0; i < v.found.size(); i++) {
             Row r = v.found.get(i);
