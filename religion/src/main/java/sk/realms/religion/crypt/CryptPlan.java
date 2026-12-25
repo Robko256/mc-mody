@@ -34,7 +34,7 @@ public final class CryptPlan {
     public static final int FLOOR = -11, START = 14, SMALL_END = 24, END = 36, HALL = 7, CELL = 11;
 
     /** Verzia stavby: staršej krypte sa doplní, čo v nej pribudlo. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     /** Trón boha za oltárom, pod presvetlenou morou. */
     public static final BlockPos THRONE = new BlockPos(0, FLOOR + 4, 34);
 
@@ -309,8 +309,17 @@ public final class CryptPlan {
         set(0, y + 1, 20, candles(Blocks.PURPLE_CANDLE, 1));
         set(0, y, 17, CultContent.MARK.get());
         for (int[] c : new int[][]{{-3, 16, 2}, {3, 16, 1}, {3, 19, 3}, {-3, 22, 4}, {3, 22, 2}, {2, 15, 1}}) set(c[0], y, c[1], candles(c[2] % 2 == 0 ? Blocks.PURPLE_CANDLE : Blocks.CANDLE, c[2]));
-        // Miesto pripravovaného: obyčajná stolička pri stene.
-        set(-3, y, 18, stair(Blocks.DARK_OAK_STAIRS, Direction.WEST, false));
+        // Miesto pripravovaného: stolička pri stene, pri nej kotlík s vodou a slamník, na ktorom spí.
+        set(-3, y, 18, furniture(CultContent.CHAIR.get(), Direction.EAST));
+        set(-4, y, 17, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3));
+        for (int z = 20; z <= 21; z++) set(-4, y, z, z == 20 ? Blocks.WHITE_CARPET : Blocks.BROWN_CARPET);
+        // Zásoby veriaceho: sudy nad sebou, police a visiace reťaze.
+        for (int z = 17; z <= 18; z++) set(4, y, z, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, z == 17 ? Direction.WEST : Direction.UP));
+        set(4, y + 1, 17, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.WEST));
+        set(4, y + 1, 18, candles(Blocks.CANDLE, 3));
+        for (int z = 20; z <= 21; z++) set(4, y, z, Blocks.CHISELED_BOOKSHELF.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+        set(4, y + 1, 21, candles(Blocks.PURPLE_CANDLE, 2));
+        for (int s = -1; s <= 1; s += 2) set(2 * s, top - 2, 19, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
         set(3, y, 23, Blocks.CHISELED_BOOKSHELF.defaultBlockState());
         set(-2, y, 23, Blocks.BARREL);
         set(-4, y, 23, Blocks.COBWEB);
@@ -454,8 +463,7 @@ public final class CryptPlan {
             }
             for (int z = 20; z <= 25; z += 5) for (int y = FLOOR + 1; y <= FLOOR + 3; y++) set(HALL * s, y, z, pillar(Blocks.POLISHED_BASALT, Direction.Axis.Y));
             for (int z = 21; z <= 24; z++) set(HALL * s, FLOOR + 3, z, stair(Blocks.DEEPSLATE_TILE_STAIRS, z < 23 ? Direction.NORTH : Direction.SOUTH, true));
-            set((CELL - 1) * s, FLOOR + 1, 22, stair(Blocks.DARK_OAK_STAIRS, s > 0 ? Direction.EAST : Direction.WEST, false));
-            set((CELL - 1) * s, FLOOR + 1, 23, stair(Blocks.DARK_OAK_STAIRS, s > 0 ? Direction.EAST : Direction.WEST, false));
+            for (int z = 22; z <= 23; z++) set((CELL - 1) * s, FLOOR + 1, z, furniture(CultContent.CHAIR.get(), s > 0 ? Direction.WEST : Direction.EAST));
             set((CELL - 1) * s, FLOOR + 1, 21, Blocks.AMETHYST_CLUSTER);
             set((CELL - 1) * s, FLOOR + 1, 24, candles(Blocks.PURPLE_CANDLE, 4));
             set(CELL * s, FLOOR + 2, 22, Blocks.MAGENTA_STAINED_GLASS);

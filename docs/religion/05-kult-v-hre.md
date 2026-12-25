@@ -110,6 +110,8 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - Kláves K: zavolať a poveriť ktoréhokoľvek člena na diaľku.
 - Ľudia v krypte nestoja: kňaz chodí k úradu, fanatici na obchôdzku, veriaci k oltáru a daru.
 - Veriaci a fanatici cez deň chodia po meste (stred osady, budovy podnikov, Centrálna banka, krycí obchod) ako obyčajní ľudia s malou morou na hrudi; dá sa s nimi hovoriť ako s každým. V noci a keď je boh v krypte, v meste nie sú (`world/TownLife`).
+- V pokoji má každá hodnosť vlastné držanie rúk a hlavy a každý človek svoj čas, fanatici sa obzerajú (`client/CultistRenderer`).
+- Pivnica má stoličky, kotol, slamené lôžka, sudy, police a visiace lampáše, cely majú stoličky (`crypt/CryptPlan`).
 - **Nie je v kóde:** vlastný dom a práca každého veriaceho, kňazi mimo krypty a obchodu, príkaz celej hodnosti naraz.
 
 ## Prienik s EliNews

@@ -39,6 +39,8 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         /** Úklon na pozdrav 0 až 1. */
         float bow;
         boolean hurt;
+        /** Vlastný čas človeka, aby dvaja vedľa seba nerobili to isté naraz. */
+        float own;
     }
 
     public CultistRenderer(EntityRendererProvider.Context context) {
@@ -55,6 +57,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         s.role = Math.clamp(e.role(), 0, RANK.length - 1);
         s.god = e.kind();
         s.hurt = e.hurtTime > 0 || e.deathTime > 0;
+        s.own = s.ageInTicks + Math.floorMod(e.getUUID().hashCode(), 4000);
         s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
         s.bow += ((e.bows() ? 1 : 0) - s.bow) * .08F;
         s.birth = e.birth() ? Math.clamp((e.tickCount + partial) / BIRTH, 0, 1) : 1;
@@ -75,7 +78,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
         VoxelModel m = VoxelModel.get(MODEL[s.god.ordinal()][s.role]);
-        float t = s.ageInTicks, k = s.kneel, b = s.bow, breath = Mth.sin(t * .05F + s.role) * .012F;
+        float t = s.ageInTicks, k = s.kneel, b = s.bow, act = gesture(s), breath = Mth.sin(t * .05F + s.role) * .012F;
         // Biely porcelán by v tme lampášov zhnedol, preto má vlastný jas.
         int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), s.god == God.PHANTOM ? 15 : 7), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
@@ -99,11 +102,17 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
             pose.translate(part.px() * m.cube, -part.py() * m.cube + (part.bone().equals("body") ? 0 : breath), -part.pz() * m.cube);
             switch (part.bone()) {
                 case "head" -> {
-                    pose.mulPose(Axis.YP.rotationDegrees(s.head * (1 - k)));
-                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) * (1 - b) + k * 28 + b * 30));
+                    pose.mulPose(Axis.YP.rotationDegrees((s.head + (s.role == 5 ? act * 34 * Mth.sin(s.own * .045F) : 0)) * (1 - k)));
+                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) * (1 - b) + k * 28 + b * 30 + act * NOD[s.role]));
                 }
-                case "right_arm" -> pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F - b * .35F));
-                case "left_arm" -> pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F));
+                case "right_arm" -> {
+                    pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F - b * .35F - act * RIGHT[s.role] + sway * .28F));
+                    pose.mulPose(Axis.ZP.rotation(act * OUT[s.role]));
+                }
+                case "left_arm" -> {
+                    pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F - act * LEFT[s.role] - sway * .28F));
+                    pose.mulPose(Axis.ZP.rotation(-act * OUT[s.role]));
+                }
                 default -> { }
             }
             m.submit(part, pose, out, m.cube, light, OverlayTexture.pack(0, s.hurt));
@@ -112,6 +121,17 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         pose.popPose();
         if (s.role == 0) swarm(s, pose, out, light);
         super.submit(s, pose, out, camera);
+    }
+
+    /** Čo robí hodnosť, keď len stojí: o koľko zdvihne pravú a ľavú ruku, rozpaží (radiány) a skloní hlavu (stupne). */
+    private static final float[] RIGHT = {.75F, .5F, .55F, .35F, .8F, .12F, .55F}, LEFT = {.75F, .15F, .1F, .5F, .8F, .12F, .55F}, OUT = {.3F, .1F, .06F, .04F, .18F, 0, -.12F}, NOD = {-8, 0, 0, 12, -10, 0, 20};
+
+    /** Raz za čas každý spraví gesto svojej hodnosti: požehnanie, modlitba, čítanie, stráž sa obzrie. V kľaku, úklone a chôdzi nie. */
+    private static float gesture(State s) {
+        float every = 260 + s.role * 30, at = s.own % every, lasts = s.role >= 5 ? 150 : 110;
+        if (at > lasts || s.birth < 1) return 0;
+        float up = (float) Mth.smoothstep(Math.clamp(Math.min(at, lasts - at) / 22, 0, 1));
+        return up * (1 + .06F * Mth.sin(at * .12F)) * (1 - s.kneel) * (1 - s.bow) * (1 - s.walk);
     }
 
     /** Duša letí tvárou dopredu a plameň ťahá za sebou. */
