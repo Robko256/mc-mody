@@ -3,7 +3,7 @@
 ## Dohodnuté (zakladateľ, 25. 12.)
 - Kým pozície nemajú svojich hráčov, zakladateľ si vie vyskúšať každého člena a prepínať medzi nimi cez rozhranie.
 - Orákulum je vyradené, druhú pozíciu má Sudca (docs/magic/elite/judge.md).
-- Podoby Dimenzionistu a Prízraka sú schválené (25. 12., 03:16). Dimenzionista je hrateľný, Prízrak je zatiaľ bez schopností.
+- Podoby Dimenzionistu a Prízraka sú schválené (25. 12., 03:16). Dimenzionista aj Prízrak sú hrateľní.
 
 ## Ako to funguje
 - Okno Členovia Elity: kláves **N**, položka v hlavnom menu (B) alebo sprievodca. Vidí ho len zakladateľ.
@@ -14,11 +14,11 @@
 | Pozícia | Člen | Stav |
 |---|---|---|
 | I | Zakladateľ | hrateľný |
-| II | Sudca | koncept schválený, v hre nie je |
+| II | Sudca | len podoba, bez schopností |
 | III | Dimenzionista | hrateľný: osem mocí (R), brány, kotva |
-| IV | Prízrak | len podoba (schválená), bez schopností |
+| IV | Prízrak | hrateľný: cudzie tváre a šesť klamov (R) |
 | V | Nekromant | hrateľný (1. časť), karmínová alebo tyrkysová |
-| VI | Architekt mysle | koncept schválený, v hre nie je |
+| VI | Architekt mysle | len podoba, bez schopností |
 | VII | Vládca svorky | koncept schválený, v hre nie je |
 
 ## Návrh (predpoklady bez rozhodnutia)

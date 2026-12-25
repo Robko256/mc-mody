@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Prízrak, 1. časť (tváre a klamy), podoby Architekta a Sudcu
+- **Stav**: Prízrak má šesť klamov na klávese R s kolesom, Sieň zrkadiel (`Skin.MASK`), vymyslené aj ukradnuté tváre s vlastnou povesťou u ľudí, sprievodcu a zapojenie do skúšania členov. Podoba Prízraka je doladená (8 866 plôch namiesto 24 199), Architekt mysle a Sudca majú v hre podobu. Odevy ľudí sú spoločné v `economy/client/people/Outfits`. Zápis `docs/magic/elite/phantom-1.md`.
+- **Testy**: JUnit `PhantomTest`, GameTesty `phantom_*` (125 zo 125 v module), snímky `REVIEW_SCENE=prizrak` a `REVIEW_SCENE=clenovia`.
+- **Neoverené**: hranie rukou, viac hráčov (ako klam vidí skutočný druhý hráč), výkon na cieľovom stroji, Mac.
+- **Ďalší krok**: moci Sudcu a Architekta mysle; pre Prízraka Maškaráda; pre Nekromanta Podsvetie.
+
 ## 2026-12-25 – Elite: Dimenzionista, 1. časť (moci, brány, kotva)
 - **Stav**: osem vlastných mocí na klávese R s kolesom, trvalé brány medzi miestami aj svetmi s prístupom a mýtom, dočasné skladanie priestoru, priestorová kotva pre ostatných, Astroláb, okno vo vzhľade Medzipriestoru (`Skin.RIFT`), sprievodca, zapojenie do skúšania členov. Zápis `docs/magic/elite/dimensionist-1.md`.
 - **Testy**: JUnit `DimenTest`, GameTesty `dimen_rules/gate/gate_guests/powers/anchor` (116 zo 116 v module), snímky `REVIEW_SCENE=dimenzionista tools/review/capture.sh elite sk_sk`.

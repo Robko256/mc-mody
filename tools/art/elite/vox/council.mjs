@@ -50,7 +50,7 @@ function maze(w,h,sd=1){const V=new Set(['0,0']),par={},A=Array.from({length:2*h
 export function architekt(){const P=GLOW.architekt;const b=new G(),rx=y=>{const t=(98-y)/98;return 15+t**1.25*15},rz=y=>rx(y)*.66;
  // ruch
  for(let y=0;y<98;y++){const t=(98-y)/98;for(let i=0;i<520;i++){const a=i/520*6.2832,fo=Math.sin(a*11+y*.012)+Math.sin(a*19)*.4,r=1+fo*.045*t,x=Math.cos(a)*rx(y)*r,z=Math.sin(a)*rz(y)*r,s=Math.sin(a),front=s>.04,seam=Math.abs(s)<=.05;for(let d=0;d<2;d++){const tip=7+Math.abs(((a*57.3+7.5)%15)-7.5)*1.5;if(y<tip-7)continue;const q=1-d*1.2/rx(y);let c=front?(fo>.8?W:fo<-.7?W3:fo<0?W2:W):(fo>.8?K3:fo<-.6?'#0c1a20':K);let m=0;if(seam){c=CU;m=2}if(y<tip-5.4){c=CU;m=2}else if(y>tip+3&&y<tip+4.4){c=front?P.g:AM;m=front?1:3}b.set(x*q,y,z*q,c,'flat',m)}}}
- weave(b,[CU,P.g,AM]);
+ weave(b,[CU]);
  // stola s bludiskom vpredu a vzadu, spravna cesta svieti az do hlavy
  for(const s of[1,-1]){const M=maze(4,21,s>0?3:8),H=M.length*2;for(let v=0;v<H;v++)for(let u=-11;u<11;u++){const y=8+v,m=(u+9)>>1,ed=Math.abs(u+.5)>9,q=ed?-1:M[v>>1][m],z=Math.sqrt(Math.max(0,1-(u/rx(y))**2))*rz(y)*1.05+1;for(let d=0;d<2;d++){const top=d==1;if(top&&q!=1&&q!=-1)continue;b.set(u,y,s*(z+d),q==-1?CU:q==2?(s>0?P.g:AM):q==1?(s>0?W2:K3):(s>0?K:'#081216'),'flat',q==-1?2:q==2?(s>0?1:3):0)}}}
  // vysoky pas z troch kovanych obruci
