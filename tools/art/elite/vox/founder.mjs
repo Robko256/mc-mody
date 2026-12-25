@@ -136,55 +136,6 @@ export function mask() {
   return out;
 }
 
-export function coat() {
-  const out = [];
-  for (const s of [-1, 1]) out.push(part(s < 0 ? 'leg_r' : 'leg_l', s < 0 ? 'right_leg' : 'left_leg', [s * 5.7, 36, 0], leg(BK, SD, false).move(s * 5, 0, 0)));
-  const b = new G();
-  b.fill(-12, 34, -8, 11, 72, 8, (x, y, z) => torso(x, y, z) ? (z < -2 && (Math.abs(x + .5) < 1 || Math.abs(Math.abs(x + .5) - 6 + (y - 50) * .04) < .5) ? BK[0] : pn(BK, x + z + 40, y, 4, 9, 7)) : undefined);
-  const op = y => y < 44 ? 3.6 + (44 - y) * .12 : 3.6 + (y - 44) * .1;
-  for (let y = 32; y < 72; y++) for (let x = -11; x < 11; x++) {
-    const X = Math.abs(x + .5), z = front(x, Math.max(y, 35)), e = op(y); if (z < 0) continue;
-    if (X < e) { const lo = 33 + (X < 1 ? 2 : Math.abs(X - 2.4) * 1.1); if (y >= lo) b.set(x, y, z, y < lo + 1 ? RIM : X < 1 ? '#2b2438' : ['#2f2740', '#352c49', '#3b3151'][(x + 20) % 3]); continue; }
-    if (y < 34) continue; const lw = y > 47 ? Math.min(5, (y - 47) * .7) * (y > 66 ? .8 : 1) : 0; b.set(x, y, z + 1, pn(BK, x + 30, y, 5, 10, 9));
-    if (X < e + 1) b.set(x, y, z + (lw > 1 ? 2 : 1), RIM); else if (X < e + lw) b.set(x, y, z + 2, BK[X > e + lw - 1 ? 3 : 2]); else if (lw > 1 && X < e + lw + 1 && y < 60) b.set(x, y, z + 2, RIM);
-  }
-  for (const y of [39, 45, 51]) b.box(-1, y, front(0, y) + 1, 0, y + 1, front(0, y) + 1, SI, 2);
-  for (const s of [-1, 1]) b.box(s < 0 ? -8 : 6, 43, front(6, 43) + 1, s < 0 ? -7 : 7, 44, front(6, 43) + 2, SI, 2);
-  // Náprsenka, šatka a brošňa mory
-  { const z = front(0, 64) + 1; b.fill(-3, 66, z - 1, 2, 73, z + 1, (x, y, c) => c == z + 1 && y < 69 ? undefined : x == -1 || x == 0 ? '#c9c4d8' : '#efedf6');
-    b.fill(-4, 53, z, 3, 65, z + 2, (x, y, c) => { const X = Math.abs(x + .5), w = 1.6 + (65 - y) * .2, lo = 53 + (X < 1 ? 0 : X < 2 ? 2 : 4), d = z + ((x + 20) % 2 ? 1 : 0) + (y > 60 ? 1 : 0); return X > w || y < lo || c > d ? undefined : LN[(x + 20) % 2 ? 2 : 0]; });
-    b.fill(-9, 58, z + 3, 8, 67, z + 3, (x, y) => { const X = Math.abs(x + .5), Y = y - 62.5; if (X < 1 && Y > -4 && Y < 3) return [Y > 0 ? VI : SI, Y > 0 ? 1 : 2]; if (X < 1) return; const a = X * .5; return Y <= a + .6 && Y >= a - 1.6 + Math.max(0, X - 5) * .8 && X < 8 ? [Y > a - .5 ? SI : SD, 2] : Y < 0 && Y > -3.2 + X * .6 && X < 4 ? [SD, 2] : undefined; });
-    b.fill(-4, 60, z + 1, 3, 64, z + 2, (x, y, c) => b.has(x, y, c) ? undefined : LN[0]); }
-  // Chrbát: znak mory a pásik
-  for (let y = 40; y < 70; y++) for (let x = -10; x < 10; x++) { const k = moth(x + .5, y - 57, .62); if (k) { let z = -8; while (z < 0 && !b.has(x, y, z)) z++; b.set(x, y, z, k == 3 ? PK : k == 2 ? VH : VI, 1); } }
-  b.fill(-12, 41, -8, 11, 43, -3, (x, y, z) => torso(x, y, z, 1.2) && !torso(x, y, z, .2) ? (y == 42 ? BK[3] : BK[0]) : undefined); for (const x of [-6, 4]) b.box(x, 41, -7, x + 1, 43, -7, SI, 2);
-  // Vysoký golier: vzadu po temeno krku, vpredu roztvorené cípy
-  for (let y = 68; y < 82; y++) for (let x = -17; x <= 16; x++) for (let z = -14; z <= 10; z++) {
-    const X = Math.abs(x + .5), u = (y - 68) / 13, w = 9 + u * 5, bk = -7 - u * 4, fr = 6.5 + u * 1.5; if (X > w || z < bk || z > fr) continue; const wall = X > w - 1.6 || z < bk + 1.6; if (!wall || (X > w - 1 && z < bk + 1)) continue;
-    const top = 81.5 - Math.max(0, 6 - X) * .5 - (z < 0 ? 1.5 : 1.5 - z * .25); if (y > top) continue; const e = y > top - 1 || z > fr - 1, inn = X < w - 1 && z >= bk + 1; b.set(x, y, z, e ? RIM : inn ? LN[0] : BK[z < 0 ? 1 : 2]);
-  }
-  out.push(part('body', 'body', [0, 72, 0], b));
-  out.push(part('arm_r', 'right_arm', [-15, 66, 0], arm(BK, RIM, -1, RD).move(-15, 0, 0)), part('arm_l', 'left_arm', [15, 66, 0], arm(BK, RIM, 1, RD).move(15, 0, 0)));
-  const sk = { cloth: BK, lining: LN, trim: RIM, flare: 11.5, open: y => 3.6 + (40 - y) * .17, hem: a => a > 0 ? 7 + Math.max(0, 1 - a) * 2 : 7, gap: y => y < 32 ? .6 + (32 - y) * .1 : 0, folds: 7, metal: 0 };
-  out.push(part('skirt_r', 'skirt_r', [-6, 40, 0], skirt(-1, sk)), part('skirt_l', 'skirt_l', [6, 40, 0], skirt(1, sk)));
-  // Hlava
-  const h = new G();
-  h.fill(-9, 74, -8, 8, 91, 8, (x, y, z) => { const X = Math.abs(x + .5); if ((X > 8 && Math.abs(z + .5) > 7.6) || (y < 75 && X > 7)) return; return SKIN[y < 76 ? 0 : X > 8 ? 1 : y < 78 && X > 4 ? 1 : 2]; });
-  h.fill(-5, 68, -5, 4, 74, 4, () => SKIN[0]);
-  h.box(-2, 77, 8, 1, 77, 8, '#a5695b'); h.box(-1, 76, 8, 0, 76, 8, SKIN[1]); h.box(-1, 79, 9, 0, 81, 9, SKIN[3]); h.box(-10, 79, -1, -10, 82, 1, SKIN[1]); h.box(9, 79, -1, 9, 82, 1, SKIN[1]);
-  h.fill(-10, 79, 0, 9, 87, 10, (x, y, z) => { const X = Math.abs(x + .5), lo = X < 1 ? 80 : X < 3 ? 81 : X < 6 ? 80 : 82, hi = X < 1 ? 85 : X < 3 ? 86 : X < 8 ? 86 : 85; if (y < lo || y > hi) return; if (X > 9) return z < 9 && y > 82 ? BK[0] : undefined; if (z == 10 ? X > 2 || y < 82 : z != 9) return; return y == hi ? BK[3] : BK[X < 2 ? 2 : 1]; });
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s < 0 ? -4 - i : 3 + i; h.set(x, 83 + (i > 1 ? 1 : 0), 9, i < 2 ? VH : VI, 1); if (i > 0) h.set(x, 82 + (i > 1 ? 1 : 0), 9, VI, 1); }
-  // Vlasy po prameňoch: každý prameň samostatný hranol s tmavším koreňom a fialovým leskom
-  const lock = (x, z, w, d, y0, y1, c) => h.fill(x, y0, z, x + w - 1, y1, z + d - 1, (a, y) => { if (y == y0 && w > 2 && (a == x || a == x + w - 1)) return; return HR[y == y1 ? 3 : y < y0 + 2 ? 0 : 1 + (c & 1)]; });
-  h.fill(-10, 87, -9, 9, 94, 8, (x, y, z) => { const X = Math.abs(x + .5), Z = Math.abs(z + .5), r = y > 93 ? 2 : y > 92 ? 1 : 0; if (X > 10 - r || Z > 9 - r || (z > 7 && y < 90)) return; if (y < 91 && X < 9 && Z < 8) return; return HR[1 + ((x >> 1) + (z >> 1) & 1)]; });
-  h.fill(-10, 74, -10, 9, 90, -4, (x, y, z) => { const X = Math.abs(x + .5); if (X < 9 && z > -9) return; if (y < 74 + ((x + 40) % 5 < 2 ? 1 : 0) + (z > -8 ? (z + 8) * 1.2 : 0)) return; return HR[1 + ((x >> 2) & 1)]; });
-  let i = 0; for (const s of [-1, 1]) for (const [z, d, a, c, o] of [[5, 3, 84, 92, 0], [2, 4, 81, 93, 1], [-2, 4, 83, 92, 0], [-2, 3, 86, 94, 1], [-5, 4, 77, 90, 1], [-9, 5, 75, 87, 0], [-8, 5, 84, 93, 1]]) lock(s < 0 ? -11 - o : 10, z, 1 + o, d, a, c, i++);
-  for (const [x, w, a, c, o] of [[-10, 5, 76, 86, 0], [-6, 4, 73, 84, 1], [-3, 5, 75, 88, 0], [1, 4, 73, 85, 1], [5, 5, 76, 87, 0], [-8, 5, 84, 92, 1], [-2, 5, 86, 93, 1], [4, 5, 83, 92, 1]]) lock(x, -11 - o, w, 1 + o, a, c, i++);
-  for (const [x, w, a, c, o] of [[-10, 3, 84, 93, 1], [-8, 3, 86, 95, 2], [-5, 3, 88, 95, 1], [-3, 2, 90, 96, 2], [2, 3, 89, 96, 2], [4, 4, 87, 95, 1], [7, 3, 84, 94, 2]]) lock(x, 8, w, o + 1, a, c, i++);
-  for (const [x, z, w, d, c] of [[-9, 0, 6, 8, 95], [-4, -2, 5, 10, 96], [1, 1, 6, 8, 96], [5, -2, 5, 8, 95], [-8, -7, 7, 7, 95], [0, -8, 7, 8, 95]]) lock(x, z, w, d, 94, c, i++);
-  out.push(part('head', 'head', [0, 72, 0], h));
-  return out;
-}
 
 /** Palica (4 kocky na bod): štíhly čierny driek, strieborné objímky, brúsený kryštál, ktorý drží strieborná mora. */
 export function cane() {
