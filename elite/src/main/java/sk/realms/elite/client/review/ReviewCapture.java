@@ -130,6 +130,7 @@ public final class ReviewCapture {
             if (scene.equals("svorka")) BeastScene.script(this);
             if (scene.startsWith("pohyb")) MotionScene.script(this, scene);
             if (scene.equals("kolesa")) MotionScene.wheels(this);
+            if (scene.equals("okna_clenov")) MotionScene.windows(this);
             if (scene.equals("tvory")) MotionScene.beasts(this);
             finish();
             return true;

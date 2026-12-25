@@ -143,6 +143,7 @@ public final class JudgeGameTests {
     /** Pozícia je jedna, cudzí nemá moci, prísaha platí až po súhlase a trvá aj po odvolaní Sudcu. */
     private static void rules(GameTestHelper h) {
         ServerPlayer p = appointed(h, 4, 4, 0), a = player(h, "a", 3, 4, 0, 0), b = player(h, "b", 5, 4, 0, 0);
+        h.assertTrue(JudgeService.office(server(h), new Judge.Party()).isEmpty(), "Sudca bez nikoho nablízku si musí vedieť otvoriť okno");
         h.assertTrue(JudgeService.appoint(a) == Refusal.TAKEN, "pozícia je len jedna");
         h.assertTrue(Edict.use(a, false) == Refusal.NOT_YOURS && !JudgeMenu.allowed(a) && !JudgeMenu.view(a).judge, "cudzí má prístup k mociam");
         Oath o = oath(Kind.PEACE, a, b);

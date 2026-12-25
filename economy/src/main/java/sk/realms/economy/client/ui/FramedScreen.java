@@ -1,5 +1,6 @@
 package sk.realms.economy.client.ui;
 
+import com.mojang.blaze3d.platform.Window;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -137,8 +138,29 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     private final List<int[]> fields = new java.util.ArrayList<>();
     private final List<net.minecraft.client.gui.components.EditBox> fieldBoxes = new java.util.ArrayList<>();
 
+    /**
+     * Minecraft zväčší rozhranie aj tak, že na šírku ostane len 320 bodov (napr. 1920 × 1200 dá 384); okno má {@link Ui#W}.
+     * Kým je otvorené, mierka je najväčšia, pri ktorej sa zmestí celé.
+     */
+    private void fit() {
+        Window w = minecraft.getWindow();
+        int scale = w.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+        while (scale > 1 && (w.getWidth() / scale < Ui.W || w.getHeight() / scale < Ui.H)) scale--;
+        if (w.getGuiScale() != scale) w.setGuiScale(scale);
+        width = w.getGuiScaledWidth();
+        height = w.getGuiScaledHeight();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        Window w = minecraft.getWindow();
+        w.setGuiScale(w.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode()));
+    }
+
     @Override
     protected void init() {
+        fit();
         super.init();
         List<Component> names = tabs();
         int x = Ui.LX0;

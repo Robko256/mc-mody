@@ -15,6 +15,9 @@ final class MotionScene {
     private static final String[] NAMES = {"", "sudca", "dimenzionista", "prizrak", "nekromant", "architekt", "svorka"};
     private static final Gesture[][] SIGNS = {{}, {Gesture.PRISAHA, Gesture.UDER}, {Gesture.ROZMACH, Gesture.TKAJ}, {Gesture.TVAR, Gesture.OTVOR}, {Gesture.POVEL, Gesture.PRITIAHNI}, {Gesture.SPANKY, Gesture.USPI}, {Gesture.PRIVOLAJ, Gesture.UDER}};
 
+    /** Koľko záložiek má okno pozície. */
+    private static final int[] TABS = {0, 5, 3, 3, 3, 5, 5};
+
     private MotionScene() {
     }
 
@@ -119,6 +122,58 @@ final class MotionScene {
                 });
                 r.waitTicks(5);
             }
+        }
+    }
+
+    /** Okná členov na obrazovke 16 : 10 s automatickou mierkou, kde by sa okno bez prispôsobenia nezmestilo (REVIEW_SCENE=okna_clenov). */
+    static void windows(ReviewCapture r) {
+        r.command("gamemode creative @a", "clear @a", "kill @e[type=!player]", "time set 6000");
+        r.client("16 : 10", mc -> {
+            mc.getWindow().setWindowed(1152, 720);
+            mc.options.guiScale().set(0);
+            mc.options.hideGui = false;
+        });
+        r.waitTicks(20);
+        r.server(srv -> EliteService.appoint(ReviewCapture.player(srv)));
+        for (int seat = 1; seat < NAMES.length; seat++) {
+            int n = seat;
+            r.server(srv -> Trial.play(ReviewCapture.player(srv), n));
+            r.waitTicks(70);
+            r.shot("gui/" + NAMES[n] + "_hud", "Obrazovka: " + NAMES[n], "gui", null, null);
+            r.server(srv -> open(ReviewCapture.player(srv), n));
+            r.until("okno", mc -> mc.screen instanceof sk.realms.economy.client.ui.FramedScreen<?>);
+            r.waitTicks(15);
+            for (int tab = 0; tab < TABS[seat]; tab++) {
+                int t = tab;
+                r.client("záložka", mc -> ((sk.realms.economy.client.ui.FramedScreen<?>) mc.screen).selectTab(t));
+                r.waitTicks(6);
+                r.shot("gui/" + NAMES[n] + "_" + t, "Okno: " + NAMES[n] + ", záložka " + t, "gui", null, null);
+            }
+            r.client("zavrieť", mc -> mc.player.closeContainer());
+            r.waitTicks(5);
+        }
+    }
+
+    private static void open(net.minecraft.server.level.ServerPlayer p, int seat) {
+        var srv = p.level().getServer();
+        switch (seat) {
+            case 1 -> sk.realms.elite.judge.JudgeMenu.open(p);
+            case 2 -> sk.realms.elite.dimen.DimenMenu.open(p);
+            case 3 -> {
+                var ph = sk.realms.elite.phantom.PhantomService.phantom(srv);
+                ph.create("Ema Lipová", sk.realms.elite.phantom.Phantom.another(41, true), 1, "trader");
+                ph.create("Starý Ondrej", sk.realms.elite.phantom.Phantom.another(12, false), 2, "scholar");
+                ph.create("Stráž od brány", sk.realms.elite.phantom.Phantom.another(77, false), 1, "guard");
+                sk.realms.elite.phantom.PhantomMenu.open(p);
+            }
+            case 4 -> {
+                var necro = sk.realms.elite.necro.NecroService.necro(srv);
+                necro.souls = 37;
+                necro.cage("Kráľ Ondrej");
+                sk.realms.elite.necro.NecroMenu.open(p);
+            }
+            case 5 -> sk.realms.elite.architect.ArchitectReview.draft(p, new sk.realms.elite.architect.Dream(12, 11, 9, 5));
+            default -> sk.realms.elite.beast.BeastMenu.open(p);
         }
     }
 
