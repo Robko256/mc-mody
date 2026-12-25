@@ -82,6 +82,8 @@ public final class Advisor {
 
     private static final java.util.Set<String> URGENT = java.util.Set.of("debt", "wages", "empty", "loss");
 
+    private static String eur(long v) { return "m:" + v; }
+
     private static int pct(double v) { return (int) Math.round(v * 100); }
 
     private static Tip tip(String key, long gain, Go go, Object... args) {
@@ -106,19 +108,23 @@ public final class Advisor {
     // ---------------------------------------------------------------- peniaze firmy
 
     private static void money(List<Tip> tips, long balance, long wages, List<Long> profits) {
-        if (balance < 0) tips.add(tip("debt", 0, Go.COMPANY, -balance));
-        else if (wages > 0 && balance < 3 * wages) tips.add(tip("wages", 0, Go.COMPANY, 7 * wages - balance, balance / wages));
+        if (balance < 0) tips.add(tip("debt", 0, Go.COMPANY, eur(-balance)));
+        else if (wages > 0 && balance < 3 * wages) tips.add(tip("wages", 0, Go.COMPANY, eur(7 * wages - balance), balance / wages));
         int n = Math.min(3, profits.size());
         long sum = 0;
         for (int i = profits.size() - n; i < profits.size(); i++) sum += profits.get(i);
-        if (n == 3 && sum < 0) tips.add(tip("loss", 0, Go.COMPANY, -sum));
+        if (n == 3 && sum < 0 && wages > 0) tips.add(tip("loss", 0, Go.COMPANY, eur(-sum)));
     }
 
     // ---------------------------------------------------------------- predajňa
 
     private static void shop(Finance.Ctx c, CommerceRules r, Company co, Shop s, long balance, double[] mine, double[] others, NpcFirm rival, List<Tip> tips) {
-        if (s.lines.isEmpty() || s.lines.stream().allMatch(l -> l.stock <= 0)) {
+        // Vypredaný pult s číslami zo včerajška dostane presnú radu nižšie; toto je pult, na ktorom nič nebolo.
+        if (s.lines.stream().allMatch(l -> l.stock <= 0 && l.refill <= 0 && l.missed <= 0)) {
+            // Prázdny pult vysvetľuje aj stratu, preto je prvý a namiesto nej.
+            tips.removeIf(t -> t.key().equals("loss"));
             tips.add(tip("empty", 0, Go.SHOP));
+            rival(mine, others, rival, tips);
             return;
         }
         int sold = 0;
@@ -156,7 +162,7 @@ public final class Advisor {
                 }
             }
         }
-        if (best != null) tips.add(tip("raise", bestGain, Go.SHOP, "i:" + best.item, best.price, bestPrice, pct(quality)));
+        if (best != null) tips.add(tip("raise", bestGain, Go.SHOP, "i:" + best.item, eur(best.price), eur(bestPrice), pct(quality)));
         // Drahšie, než kvalita unesie: neradí zľavu, ale kvalitu, ktorá cenu obháji.
         if (over) tips.add(tip("defend", 0, Go.SHOP, pct(quality)));
 
@@ -164,35 +170,38 @@ public final class Advisor {
             Appeal.Traits better = with(mine, 0, quality + 0.4 * 0.65 / Math.max(1, r.materialsBps().size() - 1));
             long cost = 0;
             for (Line l : s.lines) cost += Math.round(l.sold * l.usual * (r.materialsBps().get(s.materials + 1) - r.materialsBps().get(s.materials)) / 10_000.0);
-            tips.add(tip("materials", traitGain(r, s, mine, better) - cost, Go.SHOP, pct(quality), cost));
+            tips.add(tip("materials", traitGain(r, s, mine, better) - cost, Go.SHOP, pct(quality), eur(cost)));
         }
         if (s.equipment < r.equipmentCost().size()) {
             long cost = r.equipmentCost().get(s.equipment);
-            if (balance > cost * 2) tips.add(tip("equipment", traitGain(r, s, mine, with(mine, 0, quality + 0.25 * 0.7 / r.equipmentCost().size())), Go.SHOP, cost));
+            if (balance > cost * 2) tips.add(tip("equipment", traitGain(r, s, mine, with(mine, 0, quality + 0.25 * 0.7 / r.equipmentCost().size())), Go.SHOP, eur(cost)));
         }
         double skill = ShopBook.skill(c.npcRules(), c.companies(), co.id());
-        if (skill < 0.65 && ShopBook.workers(c.companies(), co.id()) > 0) tips.add(tip("skill", 0, Go.COMPANY, c.companies().marketWage(1)));
+        if (skill < 0.65 && ShopBook.workers(c.companies(), co.id()) > 0) tips.add(tip("skill", 0, Go.COMPANY, eur(c.companies().marketWage(1))));
         // Reklama až keď je čo ponúknuť, inak privedie ľudí k prázdnemu pultu.
         if (s.leftStock == 0 && s.advert < r.advertCost().size() - 1) {
             long cost = r.advertCost().get(s.advert + 1) - r.advertCost().get(s.advert);
             double target = (s.advert + 1) / (double) (r.advertCost().size() - 1);
             long gain = traitGain(r, s, mine, with(mine, 4, 0.15 + 0.85 * Math.max(s.reach, target))) - cost;
-            if (gain > 0) tips.add(tip("advert", gain, Go.SHOP, cost));
+            if (gain > 0) tips.add(tip("advert", gain, Go.SHOP, eur(cost)));
         }
         if (s.leftStock == 0 && s.posterUntil <= c.day() && s.reach < 0.75) {
             long gain = traitGain(r, s, mine, with(mine, 4, mine[4] + 0.85 * ShopBook.POSTER_REACH));
             if (gain > 0) tips.add(tip("poster", gain, Go.NONE, pct(ShopBook.POSTER_REACH), ShopBook.POSTER_DAYS));
         }
-        if (rival != null) {
-            // V čom najviac zaostáva; inak čím už vedie.
-            int weak = -1, strong = 0;
-            for (int i = 0; i < Appeal.TRAITS; i++) {
-                if (others[i] - mine[i] > 0.05 && (weak < 0 || others[i] - mine[i] > others[weak] - mine[weak])) weak = i;
-                if (mine[i] - others[i] > mine[strong] - others[strong]) strong = i;
-            }
-            if (weak >= 0) tips.add(tip("behind." + weak, 0, Go.SHOP, sk.realms.economy.power.Words.firm(rival), pct(mine[weak]), pct(others[weak])));
-            else tips.add(tip("ahead." + strong, 0, Go.SHOP, sk.realms.economy.power.Words.firm(rival), pct(mine[strong]), pct(others[strong])));
+        rival(mine, others, rival, tips);
+    }
+
+    private static void rival(double[] mine, double[] others, NpcFirm rival, List<Tip> tips) {
+        if (rival == null) return;
+        // V čom najviac zaostáva; inak čím už vedie.
+        int weak = -1, strong = 0;
+        for (int i = 0; i < Appeal.TRAITS; i++) {
+            if (others[i] - mine[i] > 0.05 && (weak < 0 || others[i] - mine[i] > others[weak] - mine[weak])) weak = i;
+            if (mine[i] - others[i] > mine[strong] - others[strong]) strong = i;
         }
+        if (weak >= 0) tips.add(tip("behind." + weak, 0, Go.SHOP, sk.realms.economy.power.Words.firm(rival), pct(mine[weak]), pct(others[weak])));
+        else tips.add(tip("ahead." + strong, 0, Go.SHOP, sk.realms.economy.power.Words.firm(rival), pct(mine[strong]), pct(others[strong])));
     }
 
     /** Čo ostane z jedného kusa pri cene {@code price}: tovar za veľkoobchodnú cenu, suroviny a nájom z tržby. */
@@ -214,9 +223,16 @@ public final class Advisor {
     private static long change(CommerceRules r, Finance.Ctx c, Company co, Shop s, Line l, long price) {
         Appeal.Traits t = ShopBook.traits(c.npcRules(), r, c.companies(), s);
         double factor = factor(s, t, l.price / (double) l.usual, t, price / (double) l.usual);
-        // Kto nestíha alebo má prázdny pult, stratu zákazníkov nepocíti hneď.
-        double sold = Math.min(l.sold, (l.sold + l.missed) * factor);
-        return Math.round(sold * margin(r, s, l, price) - l.sold * margin(r, s, l, l.price));
+        return Math.round(served(l, factor) * margin(r, s, l, price) - l.sold * margin(r, s, l, l.price));
+    }
+
+    /**
+     * Koľko kusov sa predá, keď sa záujem zmení {@code factor}-krát. Viac, ako je na pulte, sa nepredá: kto nestíha, stratu
+     * zákazníkov nepocíti hneď, ale ani noví mu bez tovaru nepomôžu.
+     */
+    private static double served(Line l, double factor) {
+        int most = l.missed > 0 ? l.sold : l.sold + Math.max(0, Math.max(l.stock, l.refill - l.sold));
+        return Math.min(most, (l.sold + l.missed) * factor);
     }
 
     /** Čo spravia iné ceny: {cena, zmena denného zisku, zmena počtu kupujúcich}; bez včerajšieho predaja prázdne. */
@@ -247,7 +263,7 @@ public final class Advisor {
 
     private static long people(Shop s, Line l, double factor) {
         int bought = s.bought[0] + s.bought[1] + s.bought[2], sold = Math.max(1, s.lines.stream().mapToInt(x -> x.sold).sum());
-        return Math.round(bought * (l.sold / (double) sold) * (Math.min(1 + l.missed / (double) Math.max(1, l.sold), factor * (1 + l.missed / (double) Math.max(1, l.sold))) - 1));
+        return Math.round(bought * (served(l, factor) - l.sold) / sold);
     }
 
     private static long traitGain(CommerceRules r, Shop s, double[] mine, Appeal.Traits better) {
@@ -255,7 +271,7 @@ public final class Advisor {
         for (Line l : s.lines) {
             if (l.sold <= 0 || l.usual <= 0) continue;
             double ratio = l.price / (double) l.usual;
-            sum += l.sold * margin(r, s, l, l.price) * (factor(s, traits(mine), ratio, better, ratio) - 1);
+            sum += (served(l, factor(s, traits(mine), ratio, better, ratio)) - l.sold) * margin(r, s, l, l.price);
         }
         return Math.round(sum);
     }
@@ -308,8 +324,8 @@ public final class Advisor {
         long spare = balance - RESERVE_DAYS * wages;
         if (shop && s.places.size() < MAX_PLACES && s.leftStock == 0 && spare > 20 * r.shopRent()) {
             double[] mine = ShopBook.traits(c.npcRules(), r, c.companies(), s).values();
-            tips.add(tip("place", traitGain(r, s, mine, with(mine, 3, mine[3] + 0.18)) - r.shopRent(), Go.SHOP, s.places.size() + 1, r.shopRent()));
+            tips.add(tip("place", traitGain(r, s, mine, with(mine, 3, mine[3] + 0.18)) - r.shopRent(), Go.SHOP, s.places.size() + 1, eur(r.shopRent())));
         }
-        if (stage == Stage.GROW && spare > PriceLevel.of(3_000)) tips.add(tip("second", 0, Go.COMPANY, spare));
+        if (stage == Stage.GROW && spare > PriceLevel.of(3_000)) tips.add(tip("second", 0, Go.COMPANY, eur(spare)));
     }
 }

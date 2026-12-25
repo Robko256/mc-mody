@@ -250,7 +250,7 @@ class CommerceTest {
         good.line(BREAD).price = good.line(BREAD).usual;
         soldIn(good, 3);
         Advisor.Tip raise = tip(advice(good), "raise");
-        assertTrue(raise != null && Long.parseLong(raise.args().get(2)) > good.line(BREAD).price, () -> "rady " + advice(good).tips());
+        assertTrue(raise != null && Long.parseLong(raise.args().get(2).substring(2)) > good.line(BREAD).price, () -> "rady " + advice(good).tips());
         ShopBook.Shop weak = bakery("Drahý chlieb", bobId, bob, "b");
         weak.line(BREAD).price = Math.round(weak.line(BREAD).usual * 1.25) + 1;
         soldIn(weak, 2);

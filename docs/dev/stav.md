@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Pečať a rady pre podnik
+- **Stav**: cisárska pečať prerobená (môj podnik, rady, posuvník), rady aj v hlavnom menu, krok v sprievodcovi. Zápis `docs/economy/53`.
+- **Testy**: JUnit `CommerceTest` (rady), GameTesty Economy, snímky `REVIEW_SCENE=pecat tools/review/capture.sh economy sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
+- **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
+
 ## 2026-12-25 – Kontrola budov podnikov
 - **Stav**: 28 budov podnikov a burza skontrolované a opravené (úzke dverné rámy, výťahy, chýbajúce dvere, zastavané schodiská, zamurované povaly). Zápis `docs/economy/52`.
 - **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.

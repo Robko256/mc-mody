@@ -64,7 +64,7 @@ public final class AdviceService {
         CommerceRules r = CommerceConfig.rules();
         Commerce.Result result = s == null ? null : switch (tip.key()) {
             case "stock" -> book.refill(c, s, tip.args().getFirst().substring(2), Long.parseLong(tip.args().get(1)));
-            case "raise" -> book.price(s, tip.args().getFirst().substring(2), Long.parseLong(tip.args().get(2)));
+            case "raise" -> book.price(s, tip.args().getFirst().substring(2), Long.parseLong(tip.args().get(2).substring(2)));
             case "materials" -> book.materials(r, s, s.materials + 1);
             case "equipment" -> book.upgrade(c, r, s);
             case "advert" -> book.advert(r, s, s.advert + 1);

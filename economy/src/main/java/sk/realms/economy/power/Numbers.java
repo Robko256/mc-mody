@@ -89,7 +89,7 @@ public final class Numbers {
                 }
             }
             case EXCHANGE -> {
-                for (Listing l : c.invest().listings.values()) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, PRICE, "share"));
+                for (Listing l : c.invest().listings.values()) if (l.price > 0) out.add(num("share|" + l.id, "share", Words.listing(c, l), Unit.EURO, Math.max(1, Math.round(l.price / 100.0)), 1, PRICE, "share"));
                 // Fondy: hodnota podielu a vstupný poplatok; najprv fondy hráčov, potom mestské.
                 List<sk.realms.economy.invest.Fund> funds = new ArrayList<>(c.invest().funds.values());
                 funds.sort(java.util.Comparator.comparing((sk.realms.economy.invest.Fund f) -> f.companyId.isEmpty()));

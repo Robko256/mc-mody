@@ -187,6 +187,12 @@ public class SealScreen extends PowerScreen {
 
     private static String value(Num n, long v) { return value(n.unit().ordinal(), v); }
 
+    /** Hodnota do zoznamu: podiely v celých percentách, na dve desatiny je miesto až v detaile. */
+    private static String brief(Num n) {
+        if (n.unit() == Numbers.Unit.PEOPLE) return Long.toString(n.value());
+        return n.unit() == Numbers.Unit.PERCENT && n.value() >= 1_000 ? whole(n.value()) : value(n, n.value());
+    }
+
     /** Napísaná hodnota v jednotkách servera; −1 = nič alebo mimo rozsahu. */
     private long written(Num n) {
         if (n == null || typed.isBlank()) return -1;
@@ -221,7 +227,6 @@ public class SealScreen extends PowerScreen {
         if (place == null) place = v.desks.isEmpty() ? Place.MARKET : Place.DESK;
         if (!listed()) return;
         search = field(MX, 6, MW, 24, query);
-        search.setHint(tr("search").copy().withStyle(s -> s.withFont(Ui.BODY)));
         search.setResponder(t -> {
             if (t.equals(query)) return;
             query = t;
@@ -365,85 +370,20 @@ public class SealScreen extends PowerScreen {
             return;
         }
         Advisor.Report r = d.report();
-        boolean shop = r.name() >= 0;
-        soft(g, tr("desk.profit"), MX, 6, MW);
-        Ui.big(g, font, r.profits().isEmpty() ? "–" : signed(r.profit()), MX, 18, MW, Parts.tone(r.profit()));
-        if (r.profits().size() > 1) Parts.line(g, r.profits(), MX, 46, MX + MW, 72, Parts.tone(r.profit()));
-        else soft(g, tr("desk.first"), MX, 52, MW);
-        int y = 82;
-        line(g, tr("desk.revenue"), money(r.revenue()), MX, MW, y, Ui.INK, Ui.INK);
-        if (shop) line(g, tr("desk.goods"), minus(r.goods()), MX, MW, y += 12, Ui.INK_SOFT, Ui.INK_SOFT);
-        line(g, tr("desk.wages"), minus(r.wages()), MX, MW, y += 12, Ui.INK_SOFT, Ui.INK_SOFT);
-        line(g, tr("desk.running"), minus(r.running()), MX, MW, y += 12, Ui.INK_SOFT, Ui.INK_SOFT);
-        Ui.rule(g, MX, MX + MW, y += 14);
-        if (shop) {
-            y += 5;
-            change(g, tr("desk.name", percent(r.rivals() * 100L)), percent(r.name() * 100L), y, "name|" + d.id());
-            y += 8;
-        } else y += 1;
-        change(g, tr("desk.balance"), money(r.balance()), y += 4, "company|" + d.id());
-        Ui.rule(g, MX, MX + MW, y += 14);
-        // Cesta: kde firma je a čo ešte chýba k ďalšiemu stupňu.
-        Ui.bold(g, font, tr("stage", r.stage().ordinal() + 1, tr("stage." + r.stage().name().toLowerCase(Locale.ROOT))), MX, y += 5, MW, Ui.INK);
-        y += 13;
-        for (Advisor.Goal goal : r.goals()) {
-            String unit = goal.key().endsWith("days") ? "days" : goal.key().equals("places") ? "count" : "percent";
-            line(g, tr("goal." + goal.key()), tr("goal.of." + unit, goal.now(), goal.goal()).getString(), MX, MW, y, Ui.INK_SOFT, goal.done() ? Ui.GREEN : Ui.INK);
-            Parts.bar(g, MX, MX + MW, y + 12, goal.goal() == 0 ? 1 : goal.now() / (double) goal.goal(), goal.done() ? Ui.GREEN : Ui.INK);
-            y += 19;
-        }
-        tips(g, d);
-    }
-
-    /** Riadok s číslom, ktoré sa dá pečaťou zmeniť; šípka hovorí, že sa naň kliká. */
-    private void change(GuiGraphicsExtractor g, Component a, String b, int y, String id) {
-        boolean hot = hot(MX - 3, y - 2, MW + 6, 13);
-        line(g, a, b, MX, MW - 8, y, hot ? Ui.INK : Ui.INK_SOFT, Ui.INK);
-        Ui.textRight(g, font, "›", MX + MW, y, hot ? Ui.INK : Ui.RED);
-        zone(g, MX - 3, y - 2, MW + 6, 13, () -> pickNumber(id));
-    }
-
-    private static Component advice(Advisor.Tip t, String part) { return power("advice." + t.key() + part, t.args().stream().map(sk.realms.economy.world.PowerText::word).toArray()); }
-
-    private void tips(GuiGraphicsExtractor g, Desk d) {
-        List<Advisor.Tip> tips = d.report().tips();
+        panel().summary(g, r, tr("desk.profit"), MX, 6, MW, id -> pickNumber(id + d.id()));
         soft(g, tr("desk.todo"), DX, 6, DW);
-        if (tips.isEmpty()) {
-            Ui.wrap(g, font, tr("desk.fine"), DX, TOP, DW, Ui.INK, 5);
-            return;
-        }
-        int on = Math.min(tip, tips.size() - 1), y = TOP, from = Math.min(scroll, Math.max(0, tips.size() - 2));
-        for (int i = from; i < tips.size(); i++) {
-            Advisor.Tip t = tips.get(i);
-            Component title = advice(t, ""), why = advice(t, ".why");
-            int h = Math.min(2, lines(title, DW, Ui.BOLD)) * 11 + (i == on || i < from + 2 ? Math.min(3, lines(why, DW, Ui.BODY)) * 11 : 0) + (t.gain() > 0 ? 11 : 0);
-            if (y + h > FOOT - 6) break;
-            int at = i, y0 = y;
-            if (i == on) mark(g, DX - 8, y - 1, h);
-            y += bold(g, title, DX, y, DW, i == on || hot(DX - 8, y0 - 3, DW + 8, h + 4) ? Ui.INK : 0xFFD4D7DB);
-            if (i == on || i < from + 2) y += Ui.wrap(g, font, why, DX, y, DW, Ui.INK_SOFT, 3);
-            if (t.gain() > 0) {
-                Ui.text(g, font, tr("desk.gain", money(t.gain())), DX, y, DW, Ui.GREEN);
-                y += 11;
-            }
-            zone(g, DX - 8, y0 - 3, DW + 8, h + 4, () -> pickTip(at));
-            Ui.rule(g, DX, DX + DW, y + 3);
-            y += 9;
-        }
-        Advisor.Tip t = tips.get(on);
-        boolean can = t.go() != Advisor.Go.NONE;
-        action(g, DX, DW, can ? power("advice." + t.key().split("\\.")[0] + ".do") : tr("desk.self"), can, () -> send(PowerRequest.ADVICE, d.id() + "|" + t.key(), on, 0, 0));
+        int on = Math.min(tip, Math.max(0, r.tips().size() - 1));
+        scroll = panel().tips(g, r.tips(), DX, TOP, DW, FOOT - 6, on, scroll, this::pickTip);
+        if (r.tips().isEmpty()) return;
+        Advisor.Tip t = r.tips().get(on);
+        action(g, DX, DW, DeskPanel.action(t), t.go() != Advisor.Go.NONE, () -> send(PowerRequest.ADVICE, d.id() + "|" + t.key(), on, 0, 0));
     }
 
-    private int lines(Component c, int w, net.minecraft.network.chat.FontDescription f) { return font.split(Ui.in(f, c), w).size(); }
-
-    private int bold(GuiGraphicsExtractor g, Component c, int x, int y, int w, int color) {
-        var l = font.split(Ui.in(Ui.BOLD, c), w);
-        for (int i = 0; i < Math.min(2, l.size()); i++) g.text(font, l.get(i), x, y + i * 11, color, false);
-        return Math.min(2, l.size()) * 11;
-    }
+    private DeskPanel panel() { return new DeskPanel(this, font, skin().accent()); }
 
     // ---------------------------------------------------------------- zoznam a posuvník
+
+    private int bold(GuiGraphicsExtractor g, Component c, int x, int y, int w, int color) { return DeskPanel.bold(g, font, c, x, y, w, color); }
 
     private interface Line { void draw(int index, int y, boolean on); }
 
@@ -465,6 +405,7 @@ public class SealScreen extends PowerScreen {
 
     private void numbers(GuiGraphicsExtractor g, View v) {
         Ui.rule(g, MX, MX + MW, 17);
+        if (query.isEmpty() && !search.isFocused()) Ui.text(g, font, tr("search"), MX, 6, MW, Ui.INK_DISABLED);
         Map<String, List<Num>> all = groups(v);
         List<String> keys = new ArrayList<>(all.keySet());
         Num n = number(v);
@@ -477,8 +418,8 @@ public class SealScreen extends PowerScreen {
             List<Num> l = all.get(keys.get(i));
             Num first = l.getFirst();
             boolean held = v.pins.stream().anyMatch(p -> l.stream().anyMatch(x -> x.id().equals(p.id()))) || v.plans.stream().anyMatch(p -> l.stream().anyMatch(x -> x.id().equals(p.number())));
-            line(g, lit(heading(l)), value(first, first.value()), MX, MW, y, on ? Ui.INK : 0xFFD4D7DB, on ? Ui.INK : Ui.INK_SOFT);
-            Ui.text(g, font, held ? tr("held") : lit(l.size() > 1 ? String.join(", ", l.stream().map(SealScreen::label).limit(3).toList()) : note(first)), MX, y + 10, MW, held ? Ui.RED : Ui.INK_DISABLED);
+            line(g, lit(heading(l)), brief(first), MX, MW, y, on ? Ui.INK : 0xFFD4D7DB, on ? Ui.INK : Ui.INK_SOFT);
+            Ui.text(g, font, held ? tr("held") : lit(l.size() > 1 ? String.join(", ", l.stream().skip(1).limit(2).map(x -> label(x) + " " + brief(x)).toList()) : note(first)), MX, y + 10, MW, held ? Ui.RED : Ui.INK_DISABLED);
         }, i -> pick(() -> {
             group = keys.get(i);
             number = "";
@@ -520,16 +461,15 @@ public class SealScreen extends PowerScreen {
         x = DX;
         for (int i = 0; i < 4; i++) {
             int at = i;
-            x += choice(g, tr("when." + i), x, 150, mode == i, () -> keep(() -> mode = at)) + 9;
+            x += choice(g, tr("when." + i), x, 150, mode == i, () -> keep(() -> mode = at)) + 6;
         }
         if (mode == HOLD || mode == SLOWLY) {
-            soft(g, tr(mode == HOLD ? "when.for" : "when.in"), DX, 167, 44);
-            x = DX + 44;
+            soft(g, tr("when.in"), DX, 167, 48);
+            x = DX + 50;
             for (int i = 0; i < DAYS.length; i++) {
                 int at = i;
                 x += choice(g, lit(Integer.toString(DAYS[i])), x, 167, days == i, () -> keep(() -> days = at)) + 11;
             }
-            soft(g, tr("when.days"), x - 3, 167, 30);
         } else Ui.text(g, font, tr(mode == ONCE ? "when.once" : "when.lock"), DX, 167, DW, Ui.INK_DISABLED);
         Ui.rule(g, DX, DX + 64, 195);
         if (typed.isEmpty() && !box.isFocused()) Ui.text(g, font, tr("exact"), DX, 184, 64, Ui.INK_DISABLED);
@@ -588,13 +528,12 @@ public class SealScreen extends PowerScreen {
             Ui.wrap(g, font, tr("future.fate_note"), DX, 66, DW, Ui.INK, 5);
             if (bid) line(g, tr("future.when"), tr("future.at_end").getString(), DX, DW, 150, Ui.INK_SOFT, Ui.INK);
             else {
-                soft(g, tr("when.in"), DX, 150, 44);
-                int x = DX + 44;
+                soft(g, tr("when.in"), DX, 150, 48);
+                int x = DX + 50;
                 for (int i = 0; i < DAYS.length; i++) {
                     int at = i;
                     x += choice(g, lit(Integer.toString(DAYS[i])), x, 150, days == i, () -> keep(() -> days = at)) + 11;
                 }
-                soft(g, tr("when.days"), x - 3, 150, 30);
             }
             tick(g, tr("future.tell"), 172, news, () -> news = !news);
             action(g, DX, DW, tr("plan"), true, () -> send(PowerRequest.FATE, f.subject(), f.kind(), PowerRequest.flags(DAYS[days], true, news), 0));

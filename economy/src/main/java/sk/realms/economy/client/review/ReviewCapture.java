@@ -223,6 +223,11 @@ public final class ReviewCapture {
             finish();
             return;
         }
+        if (scene.equals("pecat")) {
+            sealScript();
+            finish();
+            return;
+        }
         if (scene.equals("kontrola")) {
             checkScript();
             finish();
@@ -2688,6 +2693,61 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.setScreen(null));
     }
 
+    /** Pekáreň, ktorá týždeň predáva, a potom pečať s radami (docs/economy/53). */
+    private void sealScript() {
+        command("kill @e[type=!player]", "clear @a", "gamemode survival @a", "difficulty peaceful");
+        waitTicks(10);
+        java.util.Map<String, BlockPos> at = new java.util.HashMap<>();
+        List<String> blocks = List.of("market_stall", "company_registry", "shop_counter");
+        for (int i = 0; i < blocks.size(); i++) {
+            BlockPos pos = new BlockPos(i * 9, -60, 0);
+            at.put(blocks.get(i), pos);
+            craftAndOpen(blocks.get(i), pos);
+        }
+        command("clear @a", "give @a minecraft:iron_ingot 192", "give @a minecraft:bread 64");
+        useBlock(at.get("market_stall"));
+        button(MarketMenu.BUTTON_SELECT + MarketService.rules().indexOf("minecraft:iron_ingot"));
+        for (int i = 0; i < 3; i++) {
+            typeMarket("64", "");
+            press("Predať");
+        }
+        useBlock(at.get("company_registry"));
+        press("Založiť novú");
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 500));
+        press("Založiť za");
+        client("zavrieť", mc -> mc.setScreen(null));
+        useBlock(at.get("shop_counter"));
+        press("Otvoriť");
+        com(s -> s.selectTab(2));
+        com(s -> ((sk.realms.economy.client.ShopScreen) s).select("minecraft:bread"));
+        com(s -> s.type("64"));
+        press("Dať na pult");
+        client("zavrieť", mc -> mc.setScreen(null));
+        java.util.concurrent.atomic.AtomicLong before = new java.util.concurrent.atomic.AtomicLong(-1);
+        for (int day = 0; day < 4; day++) {
+            before.set(-1);
+            // Posledný deň tovaru nestačí, aby bolo vidno radu o zásobe.
+            int stock = day == 3 ? 14 : 200;
+            server(srv -> {
+                for (var shop : sk.realms.economy.world.CommerceService.state(srv).shops.shops.values()) for (var l : shop.lines) l.stock = stock;
+                before.set(EconomyService.day(srv));
+                srv.getCommands().performPrefixedCommand(srv.getPlayerList().getPlayers().getFirst().createCommandSourceStack(), "pretoc 1");
+            });
+            until("pretočenie dňa", mc -> before.get() >= 0 && EconomyService.day(mc.getSingleplayerServer()) > before.get());
+            waitTicks(5);
+        }
+        client("chat", mc -> mc.gui.getChat().clearMessages(false));
+        server(srv -> sk.realms.economy.menu.PowerMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.PowerMenu.Kind.SEAL, null, null, ""));
+        until("pečať", mc -> mc.screen instanceof sk.realms.economy.client.SealScreen x && x.getMenu().view() != null);
+        waitTicks(15);
+        sealTour("pecat");
+        client("zavrieť", mc -> mc.setScreen(null));
+        hubOpen();
+        hub(x -> x.selectTab(sk.realms.economy.client.HubScreen.TAB_ADVICE));
+        guiShot("pecat", "menu_rady", "Hlavné menu: rady pre môj podnik", null, null);
+        client("zavrieť", mc -> mc.setScreen(null));
+    }
+
     /** Pečať miesto po mieste, otvorená na podniku hráča. */
     private void sealTour(String scene) {
         guiShot(scene, "pecat_1_podnik", "Pečať: môj podnik, zisk a rady", null, null);
@@ -2695,7 +2755,10 @@ public final class ReviewCapture {
         guiShot(scene, "pecat_2_rada", "Pečať: vybraná druhá rada", null, null);
         seal(x -> x.go(sk.realms.economy.client.SealScreen.Place.MINE));
         seal(x -> x.type("5000"));
+        waitTicks(3);
         guiShot(scene, "pecat_3_moje", "Pečať: moje čísla", null, null);
+        seal(x -> x.apply());
+        waitTicks(10);
         client("cena", mc -> {
             var x = (sk.realms.economy.client.SealScreen) mc.screen;
             x.getMenu().view().numbers.get(6).stream().filter(n -> n.id().startsWith("shopprice|")).findFirst().ifPresent(n -> {

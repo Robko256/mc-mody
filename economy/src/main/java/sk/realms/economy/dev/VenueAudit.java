@@ -104,7 +104,13 @@ public final class VenueAudit {
 
     /** Vnútri = strecha nad hlavou a steny aspoň na troch stranách. */
     private static boolean indoor(ServerLevel level, BoundingBox lot, BlockPos q) {
-        if (level.canSeeSky(q)) return false;
+        // Strecha z blokov, nie zo svetla: to sa po stavbe dopočíta až neskôr a výsledok by závisel od rýchlosti stroja. Sklo je obloha.
+        boolean roof = false;
+        for (BlockPos.MutableBlockPos p = q.above().mutable(); !roof && p.getY() <= lot.maxY(); p.move(Direction.UP)) {
+            BlockState b = level.getBlockState(p);
+            roof = !b.propagatesSkylightDown() || b.useShapeForLightOcclusion();
+        }
+        if (!roof) return false;
         int walls = 0;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos.MutableBlockPos p = q.above().mutable();
