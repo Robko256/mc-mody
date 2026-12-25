@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, viac skutočných hráčov, výkon na cieľovom stroji.
 - **Ďalší krok**: čo Šimon nájde pri hraní.
 
+## 2026-12-25 – Elite: stredne podrobné podoby členov
+- **Stav**: Prízrak, Architekt mysle a Sudca prekreslení v mierke Nekromanta (`tools/art/elite/vox/mid.mjs`), Dimenzionista vyladený. Schopnosti bez zmeny. Zápis `docs/magic/elite/phantom-1.md`.
+- **Testy**: build Elite, snímky `REVIEW_SCENE=clenovia`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa k podobám.
+
 ## 2026-12-25 – Elite: Vládca svorky, 1. časť (svorka, Alfa, moci)
 - **Stav**: svorka bez krotenia, osem mocí na klávese R s kolesom, okno Svorka (`Skin.PACK`), štyri vlastné tvory v prírode, jazda a let, štyri aspekty, stopy, hranica, brána, sprievodca a skúšanie členov. Všetkých sedem členov Elity je tým hrateľných (1. časti). Zápis `docs/magic/elite/beastlord-1.md`.
 - **Testy**: JUnit `BeastlordTest`, GameTesty `beast_*` (10), snímky `REVIEW_SCENE=svorka` a `clenovia`.
