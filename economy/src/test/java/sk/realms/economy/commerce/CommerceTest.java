@@ -216,6 +216,67 @@ class CommerceTest {
         return sum;
     }
 
+    private Advisor.Report advice(ShopBook.Shop shop) {
+        return Advisor.of(ctx(), rules, s.port(this::ctx, rules), state.companies().company(shop.company).orElseThrow(), shop);
+    }
+
+    private static Advisor.Tip tip(Advisor.Report r, String key) { return r.tips().stream().filter(t -> t.key().equals(key)).findFirst().orElse(null); }
+
+    /** Radca: prázdny pult hlási ako prvý, vypredaný tovar radí doplniť a doplnenie naozaj zdvihne zisk. */
+    @Test
+    void adviceOnStockRaisesProfit() {
+        ShopBook.Shop shop = bakery("Zlatá kôrka", aliceId, alice, "a");
+        shop.line(BREAD).stock = 0;
+        assertEquals("empty", advice(shop).tips().getFirst().key());
+        staff(shop, 2, 60);
+        assertTrue(s.shops.refill(ctx(), shop, BREAD, 5).ok());
+        run(4);
+        Advisor.Tip t = tip(advice(shop), "stock");
+        assertTrue(t != null && t.gain() > 0, () -> "rady " + advice(shop).tips());
+        long before = shop.profit();
+        assertTrue(s.shops.refill(ctx(), shop, BREAD, Long.parseLong(t.args().get(1))).ok());
+        run(4);
+        assertTrue(shop.revenue - shop.materialsCost - shop.running > 0 && shop.profit() > before, () -> before + " → " + shop.profit());
+    }
+
+    /** Radca nikdy neradí zľavu: dobrej predajni radí zdvihnúť cenu, slabej a drahej kvalitu. */
+    @Test
+    void adviceDefendsThePriceWithQuality() {
+        ShopBook.Shop good = bakery("Zlatá kôrka", aliceId, alice, "a");
+        staff(good, 3, 150);
+        good.materials = 2;
+        good.equipment = 3;
+        good.name = 0.8;
+        good.line(BREAD).price = good.line(BREAD).usual;
+        soldIn(good, 3);
+        Advisor.Tip raise = tip(advice(good), "raise");
+        assertTrue(raise != null && Long.parseLong(raise.args().get(2)) > good.line(BREAD).price, () -> "rady " + advice(good).tips());
+        ShopBook.Shop weak = bakery("Drahý chlieb", bobId, bob, "b");
+        weak.line(BREAD).price = Math.round(weak.line(BREAD).usual * 1.25) + 1;
+        soldIn(weak, 2);
+        Advisor.Report r = advice(weak);
+        assertTrue(tip(r, "raise") == null && tip(r, "defend") != null && tip(r, "materials") != null, () -> "rady " + r.tips());
+        assertEquals(weak.profit(), r.profit());
+    }
+
+    /** Stupne idú po poradí a bez dní v zisku sa expanzia neradí. */
+    @Test
+    void adviceStagesFollowProfit() {
+        ShopBook.Shop shop = bakery("Zlatá kôrka", aliceId, alice, "a");
+        assertEquals(Advisor.Stage.PROFIT, advice(shop).stage());
+        shop.profits = new java.util.ArrayList<>(java.util.Collections.nCopies(4, 10L));
+        assertEquals(Advisor.Stage.STEADY, advice(shop).stage());
+        assertTrue(tip(advice(shop), "place") == null && tip(advice(shop), "second") == null);
+        shop.profits = new java.util.ArrayList<>(java.util.Collections.nCopies(8, 10L));
+        assertEquals(Advisor.Stage.RIVALS, advice(shop).stage());
+        shop.name = 0.95;
+        shop.materials = 2;
+        shop.equipment = 3;
+        staff(shop, 1, 400);
+        assertEquals(Advisor.Stage.GROW, advice(shop).stage(), () -> advice(shop).goals().toString());
+        assertTrue(tip(advice(shop), "second") != null, () -> advice(shop).tips().toString());
+    }
+
     @Test
     void classesWeighPriceDifferently() {
         Appeal.Traits usual = new Appeal.Traits(0.5, 0.5, 0.5, 0.5, 0.5), top = new Appeal.Traits(0.95, 0.9, 0.95, 0.6, 0.6);

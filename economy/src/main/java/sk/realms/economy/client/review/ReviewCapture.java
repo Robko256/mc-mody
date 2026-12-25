@@ -1922,28 +1922,18 @@ public final class ReviewCapture {
         waitTicks(10);
         seal(s -> s.pickNumber("price|minecraft:iron_ingot"));
         pow(s -> s.type("18"));
-        guiShot("seal", "numbers", "Čísla: každé číslo ekonomiky, nová hodnota a čo potom", null, "Operátor použije pečať");
-        seal(s -> s.pickCategory(1));
-        guiShot("seal", "numbers_banks", "Čísla: banky", null, "Operátor klikne „Banky“");
-        pow(s -> s.selectTab(1));
-        client("cieľ", mc -> {
-            var s = (sk.realms.economy.client.SealScreen) mc.screen;
-            s.pickTarget(s.getMenu().view().numbers.get(3).getFirst().id());
-            s.type(Long.toString(Math.round(s.getMenu().view().numbers.get(3).getFirst().value() * 1.39)));
-        });
-        waitTicks(5);
-        guiShot("seal", "future", "Vývoj: kam má číslo dôjsť, za koľko dní a akou cestou", null, "Operátor klikne „Vývoj“");
-        seal(s -> s.choose());
-        seal(s -> s.pickCategory(6));
-        seal(s -> s.choose());
-        guiShot("seal", "future_pick", "Vývoj: výber čísla alebo výsledku a čo je naplánované", null, "Operátor klikne „zmeniť“");
-        seal(s -> s.pickFate(0));
-        guiShot("seal", "fate", "Vývoj: ako dopadne konkrétna vec", null, "Operátor vyberie výsledok");
-        pow(s -> s.selectTab(2));
+        guiShot("seal", "numbers", "Trh: tovar, posuvník a čo sa po zmene stane", null, "Operátor použije pečať a klikne „Trh“");
+        seal(s -> s.pickMode(3, 1));
+        guiShot("seal", "slowly", "Číslo sa k cieľu posúva postupne", null, "Operátor klikne „Postupne“");
+        seal(s -> s.go(sk.realms.economy.client.SealScreen.Place.FINANCE));
+        guiShot("seal", "finance", "Banky a burza", null, "Operátor klikne „Banky a burza“");
+        seal(s -> s.go(sk.realms.economy.client.SealScreen.Place.EVENTS));
         guiShot("seal", "events", "Udalosti: druh, sila a či o tom napíšu noviny", null, "Operátor klikne „Udalosti“");
-        pow(s -> s.selectTab(3));
-        guiShot("seal", "info", "Informácie, ktoré hráči nevidia", null, "Operátor klikne „Informácie“");
-        pow(s -> s.selectTab(4));
+        seal(s -> s.pickFate(0));
+        guiShot("seal", "fate", "Ako dopadne konkrétna vec", null, "Operátor vyberie výsledok v zozname udalostí");
+        seal(s -> s.go(sk.realms.economy.client.SealScreen.Place.SECRETS));
+        guiShot("seal", "info", "Informácie, ktoré hráči nevidia", null, "Operátor klikne „Čo hráči nevidia“");
+        seal(s -> s.go(sk.realms.economy.client.SealScreen.Place.LOG));
         guiShot("seal", "log", "Denník zásahov: každý sa dá vrátiť, nedá sa zmazať", null, "Operátor klikne „Denník“");
         client("zavrieť", mc -> mc.setScreen(null));
         server(srv -> srv.getPlayerList().getPlayers().forEach(ServerPlayer::closeContainer));
@@ -2694,24 +2684,36 @@ public final class ReviewCapture {
         server(srv -> sk.realms.economy.menu.PowerMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.PowerMenu.Kind.SEAL, null, null, ""));
         until("pečať", mc -> mc.screen instanceof sk.realms.economy.client.SealScreen x && x.getMenu().view() != null);
         waitTicks(15);
-        guiShot("kontrola", "16_pecat_moje", "Pečať, Čísla: najprv to, čo patrí mne", null, null);
-        seal(x -> x.type("5000"));
-        guiShot("kontrola", "16b_pecat_suma", "Pečať: nová suma na mojom účte", null, null);
-        seal(x -> x.search("chle"));
-        waitTicks(8);
-        guiShot("kontrola", "16c_pecat_hladanie", "Pečať: hľadanie naprieč skupinami", null, null);
-        seal(x -> x.pickCategory(0));
-        waitTicks(8);
-        guiShot("kontrola", "16d_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
-        for (int c = 1; c <= 3; c++) {
-            int cat = c;
-            seal(x -> x.pickCategory(cat));
-            waitTicks(8);
-            guiShot("kontrola", "17_pecat_" + c, "Pečať, Čísla: skupina " + c, null, null);
-        }
-        seal(x -> x.selectTab(sk.realms.economy.client.SealScreen.TAB_FUTURE));
-        guiShot("kontrola", "18_pecat_vyvoj", "Pečať, Vývoj: vysvetlenie", null, null);
+        sealTour("kontrola");
         client("zavrieť", mc -> mc.setScreen(null));
+    }
+
+    /** Pečať miesto po mieste, otvorená na podniku hráča. */
+    private void sealTour(String scene) {
+        guiShot(scene, "pecat_1_podnik", "Pečať: môj podnik, zisk a rady", null, null);
+        seal(x -> x.pickTip(1));
+        guiShot(scene, "pecat_2_rada", "Pečať: vybraná druhá rada", null, null);
+        seal(x -> x.go(sk.realms.economy.client.SealScreen.Place.MINE));
+        seal(x -> x.type("5000"));
+        guiShot(scene, "pecat_3_moje", "Pečať: moje čísla", null, null);
+        client("cena", mc -> {
+            var x = (sk.realms.economy.client.SealScreen) mc.screen;
+            x.getMenu().view().numbers.get(6).stream().filter(n -> n.id().startsWith("shopprice|")).findFirst().ifPresent(n -> {
+                x.pickNumber(n.id());
+                x.type(Long.toString(n.value() + Math.max(1, n.value() / 10)));
+            });
+        });
+        waitTicks(5);
+        guiShot(scene, "pecat_4_cena", "Pečať: cena v mojej predajni, posuvník a čo sa stane", null, null);
+        for (var p : sk.realms.economy.client.SealScreen.Place.values()) if (p.ordinal() > 1) {
+            seal(x -> x.go(p));
+            waitTicks(3);
+            guiShot(scene, "pecat_" + (p.ordinal() + 3) + "_" + p.name().toLowerCase(java.util.Locale.ROOT), "Pečať: " + p.name(), null, null);
+        }
+        seal(x -> x.go(sk.realms.economy.client.SealScreen.Place.MARKET));
+        seal(x -> x.search("zelez"));
+        waitTicks(5);
+        guiShot(scene, "pecat_12_hladanie", "Pečať: hľadanie", null, null);
     }
 
     private void newPlayerScript(boolean all) {

@@ -42,6 +42,9 @@ public record PowerSnapshot(int containerId, View view) implements CustomPacketP
     /** Výsledok, ktorý sa dá určiť; {@code word} koho sa týka, {@code note} druh ťahu alebo suma. */
     public record Fate(int kind, String subject, String word, String note) { }
 
+    /** Podnik hráča na úvodnej strane pečate: výsledok, stupeň a rady. */
+    public record Desk(String id, String name, sk.realms.economy.commerce.Advisor.Report report) { }
+
     public static final class View {
         public long day;
         public long balance;
@@ -109,6 +112,9 @@ public record PowerSnapshot(int containerId, View view) implements CustomPacketP
         public List<List<Numbers.Num>> numbers = new ArrayList<>();
         public List<Pin> pins = new ArrayList<>();
         public List<Plan> plans = new ArrayList<>();
+        public List<Desk> desks = new ArrayList<>();
+        /** Odhad podľa čísla: {hodnota, zmena denného zisku v €, zmena počtu kupujúcich}. */
+        public java.util.Map<String, List<long[]>> effects = new java.util.LinkedHashMap<>();
         public List<Fate> fates = new ArrayList<>();
         public List<SealBook.Entry> log = new ArrayList<>();
         /** Mám vlastnú banku, ktorú môže panika obísť. */
