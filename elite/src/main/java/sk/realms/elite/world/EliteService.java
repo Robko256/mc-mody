@@ -139,7 +139,7 @@ public final class EliteService {
         if (!insect.owned()) {
             insect.claim(sp.getUUID());
             member(sp).changed++;
-            member(sp).seen |= 1 << insect.piece();
+            member(sp).seen |= 1 << Order.piece(insect.kind(), insect.species());
             dirty(server);
             // Akuma sa rozžiari fialovo, amok ružovo.
             level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
@@ -178,7 +178,7 @@ public final class EliteService {
         InsectEntity e = (Order.kind(piece) == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(sp.level(), EntitySpawnReason.MOB_SUMMONED);
         if (e == null) return null;
         e.snapTo(sp.getX(), sp.getEyeY() - 0.2, sp.getZ(), sp.getYRot(), 0);
-        e.species(Order.species(piece));
+        e.bred(piece);
         e.claim(sp.getUUID());
         sp.level().addFreshEntity(e);
         say(sp, "cane.count", member(sp).cane.size(), Order.CANE);
@@ -225,7 +225,7 @@ public final class EliteService {
         if (!acting(sp)) return Trial.look(sp);
         Order.Member m = member(sp);
         if (m == null) return -1;
-        return sk.realms.elite.astral.AstralService.inside(sp) ? Order.SPIRIT + m.spirit : m.magic ? m.look : -1;
+        return sk.realms.elite.astral.AstralService.inside(sp) ? Order.model(true, m.spirit) : m.magic ? Order.model(false, m.look) : -1;
     }
 
     public static void tick(MinecraftServer server) {

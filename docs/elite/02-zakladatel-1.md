@@ -1,5 +1,7 @@
 # Elite – zakladateľ, 1. časť (hmyz, palica, premena)
 
+> 25. 12., 07:44: kabát s polmaskou je zrušený, ostáva jediná magická podoba Maska. Zmienky o kabáte nižšie sú história.
+
 Mod `realms_elite` (`elite/`, balík `sk.realms.elite`), závisí od Economy (rámec obrazoviek, sprievodca, hlavné menu). Koncept: [01-concept.md](01-concept.md).
 
 ## Dohodnuté (zakladateľ, 25. 12. 2026)

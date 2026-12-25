@@ -30,6 +30,10 @@ public final class EliteContent {
 
     public static final DeferredHolder<EntityType<?>, EntityType<InsectEntity>> MOTH = insect("moth");
     public static final DeferredHolder<EntityType<?>, EntityType<InsectEntity>> BUTTERFLY = insect("butterfly");
+    /** Hniezdo chovu (vajíčko, húsenica, kukla) a obraz človeka v spojení; oboje vytvára server a do sveta sa neukladá. */
+    public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.elite.astral.BroodEntity>> BROOD = ENTITIES.registerEntityType("brood", sk.realms.elite.astral.BroodEntity::new, MobCategory.MISC, b -> b.sized(1.3F, 1.7F).clientTrackingRange(6).updateInterval(20).noSave().noSummon().fireImmune());
+    public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.elite.astral.EchoEntity>> ECHO = ENTITIES.registerEntityType("echo", sk.realms.elite.astral.EchoEntity::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(3).noSave().noSummon().fireImmune());
+    public static final DeferredHolder<MenuType<?>, MenuType<sk.realms.elite.astral.MeetingMenu>> MEETING = MENUS.register("meeting", () -> new MenuType<>((id, inv) -> new sk.realms.elite.astral.MeetingMenu(id), FeatureFlags.VANILLA_SET));
     public static final DeferredItem<CaneItem> CANE = ITEMS.registerItem("cane", CaneItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
     public static final DeferredHolder<MenuType<?>, MenuType<EliteMenu>> MENU = MENUS.register("founder", () -> new MenuType<>((id, inv) -> new EliteMenu(id), FeatureFlags.VANILLA_SET));
     /** Častice kŕdľa pri premene; ich pohyb riadi klient (client/Swarm). */
@@ -60,6 +64,7 @@ public final class EliteContent {
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             e.put(MOTH.get(), InsectEntity.attributes().build());
             e.put(BUTTERFLY.get(), InsectEntity.attributes().build());
+            e.put(ECHO.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
         });
         modBus.addListener(RegisterSpawnPlacementsEvent.class, e -> {
             for (var type : java.util.List.of(MOTH, BUTTERFLY)) e.register(type.get(), net.minecraft.world.entity.SpawnPlacementTypes.NO_RESTRICTIONS,

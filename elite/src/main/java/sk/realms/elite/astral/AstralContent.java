@@ -53,6 +53,11 @@ public final class AstralContent {
         GENERATORS.register("astral", () -> AstralGenerator.CODEC);
     }
 
+    private static final DeferredRegister<net.neoforged.neoforge.attachment.AttachmentType<?>> DATA = DeferredRegister.create(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES, RealmsElite.MODID);
+    /** Z ktorej verzie ostrova je tento kus sveta (astral/IslandUpgrade); chýba = prvá. */
+    public static final DeferredHolder<net.neoforged.neoforge.attachment.AttachmentType<?>, net.neoforged.neoforge.attachment.AttachmentType<Integer>> ISLAND_VERSION =
+            DATA.register("island_version", () -> net.neoforged.neoforge.attachment.AttachmentType.builder(() -> 1).serialize(com.mojang.serialization.Codec.INT.fieldOf("v")).build());
+
     private AstralContent() { }
 
     private static Properties glass(Properties p) { return p.mapColor(MapColor.COLOR_PURPLE).strength(0.6F).sound(SoundType.GLASS); }
@@ -64,5 +69,6 @@ public final class AstralContent {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         GENERATORS.register(modBus);
+        DATA.register(modBus);
     }
 }

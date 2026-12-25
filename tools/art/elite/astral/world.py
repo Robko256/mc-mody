@@ -1,49 +1,7 @@
 """Astrál: lietajúci ostrov s palácom a sieňou siedmich ako kocky sveta. Z obrázkov zakladateľa (dimenzia-palac-ostrov, sien-siedmich).
 Pravá polovica paláca sa kreslí, ľavá je zrkadlo; skleník, altánok a ostrovčeky sa pridávajú potom.
 python3 tools/art/elite/astral/world.py  ->  elite/.../data/realms_elite/astral/island.bin (číta world/AstralGenerator)."""
-import json, math, struct, sys, zlib
-import numpy as np
-
-R, Y0, HH = 184, 8, 192                        # svet x a z v rozsahu -R..R, y v rozsahu Y0..Y0+HH-1
-N = 2 * R + 1
-G, F = 100, 108                                # výška trávnika a podlahy paláca (posledná plná kocka)
-A = np.zeros((N, HH, N), np.uint16)
-PAL, IDX = ['minecraft:air'], {'minecraft:air': 0}
-rng = np.random.default_rng(25)
-
-
-def S(s):
-    if s is None: return 0
-    if ':' not in s: s = 'minecraft:' + s
-    if s not in IDX: IDX[s] = len(PAL); PAL.append(s)
-    return IDX[s]
-
-
-def box(x0, y0, z0, x1, y1, z1, s):
-    if x1 < x0: x0, x1 = x1, x0
-    if z1 < z0: z0, z1 = z1, z0
-    if y1 >= y0: A[x0 + R:x1 + R + 1, y0 - Y0:y1 - Y0 + 1, z0 + R:z1 + R + 1] = S(s)
-
-
-def put(x, y, z, s): A[x + R, y - Y0, z + R] = S(s)
-def get(x, y, z): return PAL[A[x + R, y - Y0, z + R]]
-def noise(x, z, s, k=0):
-    def h(a, b): return (math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453) % 1
-    x, z = x / s, z / s; a, b = math.floor(x), math.floor(z); u, v = x - a, z - b; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
-    return (h(a, b) * (1 - u) + h(a + 1, b) * u) * (1 - v) + (h(a, b + 1) * (1 - u) + h(a + 1, b + 1) * u) * v
-
-
-# ------------------------------------------------------------------ materiály
-BRICK, TILE, DARK, CHIS = 'polished_blackstone_bricks', 'deepslate_tiles', 'polished_blackstone', 'chiseled_polished_blackstone'
-PALE, PIL, PCH, PBR = 'smooth_quartz', 'quartz_pillar[axis=y]', 'chiseled_quartz_block', 'quartz_bricks'
-WOOD, BEAM = 'dark_oak_planks', 'stripped_dark_oak_log'
-GLASS, AME, PUR = 'purple_stained_glass', 'amethyst_block', 'purpur_block'
-LAN, STAR, GATE = 'realms_elite:astral_lantern', 'realms_elite:star_window[tile=%d]', 'realms_elite:astral_gate[axis=%s]'
-STRIP = 'realms_elite:strip_light[facing=%s]'
-def stair(m, f, half='bottom'): return f'{m}_stairs[facing={f},half={half}]'
-def slab(m, t='bottom'): return f'{m}_slab[type={t}]'
-def bricks(x, y, z): return BRICK if rng.random() > .06 else ('cracked_polished_blackstone_bricks' if rng.random() > .4 else DARK)
-
+from kit import *
 
 # ------------------------------------------------------------------ ostrov
 def hept(x, z, turn=0.0):
@@ -84,109 +42,6 @@ main = (np.abs(X) / 104.0) ** 2.6 + (np.abs(Z + 20) / 76.0) ** 2.6 + wob < 1.02
 front = (np.abs(X) / 35.0) ** 2.6 + (np.abs(Z - 68) / 34.0) ** 2.6 + wob * 1.5 < 1.03
 island(main | front, G, 46, 1)
 
-
-# ------------------------------------------------------------------ stavebné prvky (len pravá polovica, x >= 0)
-def window(cx, y, z, w, h, axis='z', out=1, lit=True):
-    """Gotické okno: svetlý rám, hviezdna výplň, stupňovitý hrot. axis z = stena kolmá na z."""
-    r = w // 2
-    for i in range(-r - 1, r + 2):
-        for j in range(-1, h + r + 2):
-            lim = h + r - abs(i) * (1 if r < 3 else 1)          # hrot
-            inside = abs(i) <= r and 0 <= j <= lim - 1
-            edge = not inside and abs(i) <= r + 1 and j <= lim + (1 if abs(i) <= r else 0)
-            if not inside and not edge: continue
-            px, pz = (cx + i, z) if axis == 'z' else (z, cx + i)
-            if inside: put(px, y + j, pz, STAR % ((i + r) % 4 + (31 // 4 - j % 8) * 4))
-            else:
-                put(px, y + j, pz, PALE)
-                if j == -1:
-                    f = ({1: 'north', -1: 'south'} if axis == 'z' else {1: 'west', -1: 'east'})[out]
-                    put(px + (0 if axis == 'z' else out), y + j, pz + (out if axis == 'z' else 0), stair('smooth_quartz', f, 'top'))
-
-
-def spire(cx, cz, r, y, h, tip=True):
-    """Ihlan z tmavých škridiel so svetlou hranou a ametystom na hrote."""
-    for j in range(h):
-        q = r * (1 - j / h) ** 1.15
-        for x in range(cx - r, cx + r + 1):
-            for z in range(cz - r, cz + r + 1):
-                a, b = abs(x - cx), abs(z - cz)
-                if max(a, b, (a + b) * .72) <= q + .3 and x >= -R: put(x, y + j, z, TILE if (j % 6) else 'deepslate_bricks')
-    if tip:
-        put(cx, y + h, cz, 'polished_blackstone_brick_wall'); put(cx, y + h + 1, cz, 'amethyst_cluster[facing=up]')
-
-
-def tower(cx, cz, r, y0, y1, sp, win=3):
-    box(cx - r, y0, cz - r, cx + r, y1, cz + r, BRICK)
-    box(cx - r + 1, y0, cz - r + 1, cx + r - 1, y1 - 1, cz + r - 1, None)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            box(cx + sx * r, y0, cz + sz * r, cx + sx * r, y1, cz + sz * r, DARK)
-            box(cx + sx * (r + 1), y0, cz + sz * (r - 0), cx + sx * (r + 1), y1 - 5, cz + sz * r, BRICK)
-            box(cx + sx * r, y0, cz + sz * (r + 1), cx + sx * r, y1 - 5, cz + sz * (r + 1), BRICK)
-            put(cx + sx * (r + 1), y1 - 4, cz + sz * r, slab('smooth_quartz')); put(cx + sx * r, y1 - 4, cz + sz * (r + 1), slab('smooth_quartz'))
-    for y in (y0 + 17, y1 - 11, y1): ring(cx, cz, r, y, PALE, 'smooth_quartz')
-    y = y0 + 2
-    while y + win + 9 < y1 - 1:
-        if y + 9 < y0 + 17 or y > y0 + 17:
-            for s in (-1, 1): window(cx, y + 1, cz + s * r, win, 7, 'z', s); window(cz, y + 1, cx + s * r, win, 7, 'x', s)
-        y += 12 if y < y0 + 10 else 11
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            box(cx + sx * r, y1 + 1, cz + sz * r, cx + sx * r, y1 + 3, cz + sz * r, BRICK); spire(cx + sx * r, cz + sz * r, 1, y1 + 4, 5, False)
-    spire(cx, cz, r, y1 + 1, sp)
-
-
-def ring(cx, cz, r, y, s, st=None):
-    for x in range(cx - r, cx + r + 1):
-        for z in range(cz - r, cz + r + 1):
-            if max(abs(x - cx), abs(z - cz)) == r: put(x, y, z, s)
-    if st:
-        for i in range(-r, r + 1):
-            put(cx + i, y, cz + r + 1, stair(st, 'north', 'top')); put(cx + i, y, cz - r - 1, stair(st, 'south', 'top'))
-            put(cx + r + 1, y, cz + i, stair(st, 'west', 'top')); put(cx - r - 1, y, cz + i, stair(st, 'east', 'top'))
-
-
-def column(x, z, y0, y1, big=False):
-    """Stĺp s pätkou a hlavicou."""
-    box(x, y0, z, x, y1, z, PIL)
-    for y, half in ((y0, 'bottom'), (y1, 'top')):
-        put(x, y, z, PCH)
-        for dx, dz, f in ((1, 0, 'west'), (-1, 0, 'east'), (0, 1, 'north'), (0, -1, 'south')): put(x + dx, y, z + dz, stair('smooth_quartz', f, half))
-    if big: box(x, y1 + 1, z, x, y1 + 1, z, PALE)
-
-
-def wing(x0, x1, z0, z1, y1, bay=8, w=3, h=9, roof=7, back=True):
-    """Krídlo paláca: stena s piliermi a gotickými oknami, svetlá rímsa, mansardová strecha s vikiermi."""
-    box(x0, F, z0, x1, y1, z1, BRICK); box(x0 + 1, F + 1, z0 + 1, x1 - 1, y1 - 1, z1 - 1, None)
-    box(x0 + 1, F, z0 + 1, x1 - 1, F, z1 - 1, TILE)
-    for x in range(x0, x1 + 1):
-        for z in range(z0, z1 + 1):
-            if (x == x0 or x == x1 or z == z0 or z == z1) and rng.random() < .08: box(x, F + 1 + int(rng.random() * (y1 - F - 1)), z, x, F + 1, z, None) if False else put(x, F + 1 + int(rng.random() * (y1 - F - 1)), z, 'cracked_polished_blackstone_bricks')
-    for z, s in ((z1, 1),) + (((z0, -1),) if back else ()):
-        box(x0, F + 1, z + s, x1, F + 1, z + s, stair('polished_blackstone_brick', 'north' if s > 0 else 'south'))
-        n = max(1, round((x1 - x0) / bay))
-        for i in range(n):
-            a = x0 + (x1 - x0) * i / n; m = round(a + (x1 - x0) / n / 2); window(m, F + 3, z, w, h, 'z', s)
-            put(m, F + 2, z + s, stair('smooth_quartz', 'north' if s > 0 else 'south', 'top'))
-        for i in range(n + 1):
-            p = round(x0 + (x1 - x0) * i / n)
-            box(p, F + 1, z + s, p, y1 - 3, z + s, BRICK); box(p, F + 1, z + 2 * s, p, F + 6, z + 2 * s, BRICK); put(p, F + 7, z + 2 * s, slab('smooth_quartz')); put(p, y1 - 2, z + s, PALE)
-            box(p, y1 + 1, z + s, p, y1 + 3, z + s, BRICK); put(p, y1 + 4, z + s, 'polished_blackstone_brick_wall'); put(p, y1 + 5, z + s, slab('polished_blackstone_brick'))
-            put(p, F + 9, z + 2 * s, STRIP % ('south' if s > 0 else 'north'))
-        box(x0, y1 - 1, z + s, x1, y1 - 1, z + s, stair('smooth_quartz', 'north' if s > 0 else 'south', 'top')); box(x0, y1, z, x1, y1, z + s, PALE)
-        for x in range(x0 + 1, x1): put(x, y1 + 1, z + s, 'polished_blackstone_brick_wall') if get(x, y1 + 1, z + s) == 'minecraft:air' else None
-    for j in range(roof):
-        a, b = z0 + 1 + j // 2, z1 - 1 - j // 2
-        box(x0, y1 + 1 + j, a, x1, y1 + 1 + j, b, TILE)
-        if j % 2 == 0: box(x0, y1 + 1 + j, a, x1, y1 + 1 + j, a, stair('deepslate_tile', 'south')); box(x0, y1 + 1 + j, b, x1, y1 + 1 + j, b, stair('deepslate_tile', 'north'))
-    box(x0 + 1, y1 + 1, z0 + 5, x1 - 1, y1 + roof - 1, z1 - 5, None)
-    for x in range(x0, x1 + 1): put(x, y1 + roof + 1, z1 - 1 - roof // 2, 'iron_bars'); put(x, y1 + roof + 1, z0 + 1 + roof // 2, 'iron_bars')
-    n = max(1, round((x1 - x0) / bay))
-    for i in range(n):  # vikiere
-        m = round(x0 + (x1 - x0) * (i + .5) / n); z = z1 - 1
-        box(m - 1, y1 + 2, z - 3, m + 1, y1 + 4, z, PALE); put(m, y1 + 2, z, STAR % 9); put(m, y1 + 3, z, STAR % 5); box(m, y1 + 5, z - 3, m, y1 + 5, z, TILE)
-        for zz in range(z - 3, z + 1): put(m - 1, y1 + 5, zz, stair('deepslate_tile', 'east')); put(m + 1, y1 + 5, zz, stair('deepslate_tile', 'west'))
 
 
 # ------------------------------------------------------------------ terasa paláca
@@ -340,34 +195,6 @@ for x, z in ((0, CZ), (8, CZ - 8), (8, CZ + 8)):
             if abs(a) + abs(b) == 2 and x + a >= 0: put(x + a, y, z + b, LAN)
             elif abs(a) + abs(b) < 2 and x + a >= 0: put(x + a, y, z + b, DARK)
     for yy in range(DY + 10, DY + RD): put(0, yy, CZ, 'iron_chain[axis=y]')
-# Trezor pod trónom
-box(0, F - 7, ZN + 2, 7, F - 1, ZN + 12, 'obsidian'); box(0, F - 6, ZN + 3, 6, F - 2, ZN + 11, None); box(0, F - 7, ZN + 3, 6, F - 7, ZN + 11, 'polished_blackstone_bricks'); box(1, F - 7, ZN + 3, 1, F - 7, ZN + 11, 'gilded_blackstone')
-for z in (ZN + 3, ZN + 11): box(6, F - 6, z, 6, F - 2, z, PIL); put(5, F - 6, z, LAN)
-for z in range(ZN + 5, ZN + 10, 2): put(6, F - 6, z, 'gold_block'); put(6, F - 5, z, 'amethyst_cluster[facing=up]')
-
-# Krídlo: súkromná rezidencia (podlažie, knižnica, svetlá)
-box(25, F, -57, 61, F, -30, 'dark_oak_planks'); box(25, F + 9, -57, 61, F + 9, -30, WOOD); box(25, F + 17, -57, 61, F + 17, -30, 'dark_oak_planks')
-box(22, F + 1, -44, 25, F + 5, -42, None); box(24, F, -44, 25, F, -42, TILE)
-for x in range(28, 60, 8):
-    for z in range(-54, -32, 7): put(x, F + 8, z, LAN); put(x, F + 16, z, LAN)
-    box(x, F + 1, -57, x + 5, F + 5, -57, 'bookshelf'); box(x, F + 6, -57, x + 5, F + 6, -57, slab('dark_oak'))
-for x0, x1 in ((28, 40), (45, 58)):            # dva koberce s lemom
-    box(x0, F + 1, -48, x1, F + 1, -38, 'black_carpet'); box(x0 + 1, F + 1, -47, x1 - 1, F + 1, -39, 'purple_carpet'); box(x0 + 2, F + 1, -46, x1 - 2, F + 1, -40, 'magenta_carpet'); box(x0 + 3, F + 1, -45, x1 - 3, F + 1, -41, 'purple_carpet')
-for x in (34, 43, 52):                         # stĺpy, trámy a lustre
-    for z in (-50, -36):
-        box(x, F + 1, z, x, F + 8, z, PIL); put(x, F + 1, z, PALE); put(x, F + 7, z - 1, stair('smooth_quartz', 'south', 'top')); put(x, F + 7, z + 1, stair('smooth_quartz', 'north', 'top')); put(x, F + 5, z + 1, STRIP % 'south'); put(x, F + 5, z - 1, STRIP % 'north')
-    box(x, F + 8, -56, x, F + 8, -31, 'dark_oak_log[axis=z]')
-    put(x, F + 7, -43, 'iron_chain[axis=y]'); put(x, F + 6, -43, DARK)
-    for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)): put(x + dx, F + 6, -43 + dz, LAN)
-for x in range(27, 60, 8):                     # lavica pod oknom a kvetináče
-    box(x + 1, F + 1, -31, x + 4, F + 1, -31, stair('dark_oak', 'south')); put(x + 6, F + 1, -31, 'rooted_dirt'); put(x + 6, F + 2, -31, 'realms_elite:lavender')
-# Kozub na konci krídla, pred ním sedenie
-box(60, F + 1, -47, 60, F + 5, -39, PALE); box(59, F + 1, -47, 59, F + 4, -46, PIL); box(59, F + 1, -40, 59, F + 4, -39, PIL); box(60, F + 1, -44, 60, F + 3, -42, None); box(61, F + 1, -44, 61, F + 3, -42, DARK)
-box(60, F, -44, 60, F, -42, 'polished_blackstone'); put(60, F + 1, -43, 'soul_campfire[lit=true]'); box(59, F + 5, -47, 60, F + 5, -39, slab('smooth_quartz')); box(60, F + 6, -45, 60, F + 8, -41, STAR % 13)
-for z in (-46, -40): put(60, F + 6, z, 'amethyst_cluster[facing=up]')
-box(53, F + 1, -45, 53, F + 1, -41, stair('dark_oak', 'west')); put(56, F + 1, -43, 'dark_oak_slab[type=top]'); put(56, F + 2, -43, 'candle[candles=3,lit=true]')
-for i in range(9): box(56 - i, F + 1 + i, -56, 56 - i, F + 1 + i, -54, stair('dark_oak', 'west')); box(56 - i, F + 9, -56, 56 - i, F + 9, -54, None)
-
 # ------------------------------------------------------------------ zrkadlo
 def flip(s): return s.replace('=east', '=@').replace('=west', '=east').replace('=@', '=west')
 def tileflip(s):
@@ -380,15 +207,8 @@ zone = np.zeros(half.shape, bool); zone[:, G - Y0:, :R - 2 + 1] = True      # pa
 zone[:91, F - 8 - Y0:, :R + TF + 11] = True
 keep = np.isin(half, land[:3])
 left[zone & ~keep] = mir[zone & ~keep]; A[:R] = left[::-1]
-# Vľavo spálňa zakladateľa: posteľ s baldachýnom na stupni. Vpravo zbierka: šesť podstavcov pre trofeje.
-box(-41, F + 1, -56, -35, F + 1, -52, 'dark_oak_planks'); box(-41, F + 1, -51, -35, F + 1, -51, stair('dark_oak', 'north')); box(-41, F + 2, -56, -35, F + 5, -52, None)
-for x in (-39, -38, -37): put(x, F + 2, -56, 'purple_bed[facing=north,part=head]'); put(x, F + 2, -55, 'purple_bed[facing=north,part=foot]')
-for x in (-41, -35):
-    for z in (-56, -53): box(x, F + 2, z, x, F + 5, z, 'dark_oak_fence')
-    put(x, F + 2, -55, 'dark_oak_planks'); put(x, F + 3, -55, LAN)
-box(-41, F + 6, -56, -35, F + 6, -53, 'purple_wool'); box(-41, F + 5, -53, -35, F + 5, -53, 'purple_stained_glass_pane') ; box(-40, F + 2, -57, -36, F + 5, -57, 'purple_wool'); box(-39, F + 3, -57, -37, F + 4, -57, 'magenta_wool')
-for i, x in enumerate((30, 34, 38, 46, 50, 54)):
-    z = -52; box(x, F + 1, z, x, F + 1, z, PALE); put(x, F + 2, z, PIL); put(x, F + 3, z, ('realms_elite:astral_lantern', 'amethyst_cluster[facing=up]')[i % 2])
+import rooms
+rooms.palace()
 
 # ------------------------------------------------------------------ záhrady
 def ground(x, z, s, clear=6):
@@ -483,38 +303,9 @@ for x in range(-7, 8):                         # brána: tri stupňovité oblúk
     if a == 6: box(x, G + 1, GZ - 2, x, G + 3, GZ - 2, BRICK); put(x, G + 4, GZ - 2, slab('smooth_quartz')); box(x, G + 1, GZ + 2, x, G + 3, GZ + 2, BRICK); put(x, G + 4, GZ + 2, slab('smooth_quartz')); put(x, G + 3, GZ + 3, STRIP % 'south')
 for z in (GZ - 2, GZ + 2): put(0, G + 10, z, AME); put(0, G + 11, z, LAN); put(1, G + 10, z, PUR); put(-1, G + 10, z, PUR)
 
-# Skleník vpravo
+rooms.greenhouse()
 CX, HW = 79, 12
-for z in range(-6, 33):
-    for x in range(CX - HW, CX + HW + 1):
-        if not A[x + R, G - Y0, z + R]: box(x, G - 5, z, x, G, z, BRICK)
-        a = abs(x - CX); put(x, G, z, BRICK if a == HW or z in (-6, 32) else 'polished_deepslate' if a < 2 or abs(z - 13) < 2 else 'grass_block'); box(x, G + 1, z, x, G + 24, z, None)
-        end = z in (-6, 32); rib = (z + 6) % 6 == 0 or z == 32
-        for y in range(G + 1, G + 22):
-            d = a if y <= G + 7 else math.hypot(a, y - G - 7)
-            shell = HW - .6 <= d < HW + .5
-            if shell: put(x, y, z, DARK if rib or y == G + 7 else BRICK if y == G + 1 else 'glass')
-            elif end and d < HW - .6:
-                fr = a in (3, 7) or y in (G + 7,) or y == G + 1 or abs(math.hypot(a, y - G - 7) - 6) < .5 and y > G + 7
-                door = a < 2 and y <= G + 5
-                put(x, y, z, None if door else DARK if fr else 'purple_stained_glass' if y > G + 7 else 'glass')
-        if a == 0 and rib: put(x, G + 20, z, DARK)
-for z in range(-6, 33): put(CX, G + 20, z, DARK); put(CX, G + 21, z, slab('polished_blackstone'))
-FL = ['allium', 'azure_bluet', 'pink_tulip', 'white_tulip', 'cornflower', 'lily_of_the_valley', 'oxeye_daisy', 'realms_elite:lavender', 'realms_elite:lavender']
-for z in range(-4, 31):
-    for x in range(CX - HW + 1, CX + HW):
-        if get(x, G, z) == 'minecraft:grass_block' and get(x, G + 1, z) == 'minecraft:air' and rng.random() < .62: put(x, G + 1, z, FL[int(noise(x, z, 4, 8) * 8.99)])
-for x, z in ((CX - 6, 4), (CX + 6, 4), (CX - 6, 22), (CX + 6, 22)):
-    box(x, G + 1, z, x, G + 5, z, 'cherry_log[axis=y]')
-    for a in range(-3, 4):
-        for b in range(-3, 4):
-            for c in range(0, 3):
-                if a * a + b * b + c * c * 2 < 10: put(x + a, G + 5 + c, z + b, 'cherry_leaves[persistent=true]' if (a + b + c) % 3 else 'realms_elite:wisteria')
-for z in (1, 13, 25): put(CX, G + 17, z, 'iron_chain[axis=y]'); put(CX, G + 18, z, 'iron_chain[axis=y]'); put(CX, G + 19, z, 'iron_chain[axis=y]'); put(CX, G + 16, z, LAN)
-for a in range(-2, 3):                          # fontánka uprostred
-    for b in range(-2, 3): put(CX + a, G, 13 + b, PALE); put(CX + a, G + 1, 13 + b, slab('smooth_quartz') if max(abs(a), abs(b)) == 2 else 'water')
-box(CX, G + 1, 13, CX, G + 3, 13, PIL); put(CX, G + 4, 13, LAN)
-for x in range(62, CX - HW): ground(x, 13, 'polished_deepslate'); ground(x, 14, 'polished_deepslate')
+for x in range(62, CX - HW): ground(x, 13, 'polished_deepslate'); ground(x, 14, 'polished_deepslate'); ground(x, 12, 'polished_deepslate')
 
 # Altánok vľavo s vistériou
 def temple(cx, cz, y, r, n, h, vines=False):
@@ -581,27 +372,8 @@ put(0, Y, TZ, 'realms_elite:hall_table')
 for i in range(1, 7):
     a = i * 2 * math.pi / 7; put(round(8.6 * math.sin(a)), Y, TZ - round(8.6 * math.cos(a)), f'realms_elite:hall_chair[seat={i}]')
 put(0, F + 4, ZN + 5, 'realms_elite:throne')
-put(0, F - 6, ZN + 4, 'realms_elite:astral_vault')
-# Zostup k trezoru za trónom
-for i in range(0, 9): z = ZN + 3; 
-box(-3, F - 6, ZN + 3, -3, F + 3, ZN + 3, 'ladder[facing=south]'); box(-3, F - 6, ZN + 2, -3, F + 3, ZN + 2, BRICK); 
+rooms.vault()
+rooms.hall()
+rooms.outside()
 
-# ------------------------------------------------------------------ zápis po chunkoch
-used = np.unique(A); re = np.zeros(len(PAL), np.uint16); re[used] = np.arange(len(used)); B = re[A]; pal = [PAL[i] for i in used]
-blobs = []; c0 = -(R // 16) - 1
-for cx in range(c0, -c0 + 1):
-    for cz in range(c0, -c0 + 1):
-        c = np.zeros((16, HH, 16), np.uint16); xa, za = cx * 16 + R, cz * 16 + R
-        i0, i1, j0, j1 = max(0, xa), min(N, xa + 16), max(0, za), min(N, za + 16)
-        if i0 >= i1 or j0 >= j1: continue
-        c[i0 - xa:i1 - xa, :, j0 - za:j1 - za] = B[i0:i1, :, j0:j1]
-        if c.any(): blobs.append((cx, cz, zlib.compress(c.transpose(1, 2, 0).astype('>u2').tobytes(), 9)))   # poradie y, z, x
-out = sys.argv[1] if len(sys.argv) > 1 else 'elite/src/main/resources/data/realms_elite/astral/island.bin'
-import os; os.makedirs(os.path.dirname(out), exist_ok=True)
-p = json.dumps(pal).encode()
-with open(out, 'wb') as f:
-    f.write(struct.pack('>iiii', len(p), Y0, HH, len(blobs))); f.write(p)
-    for cx, cz, b in blobs: f.write(struct.pack('>iii', cx, cz, len(b)))
-    for _, _, b in blobs: f.write(b)
-print('paleta', len(pal), 'chunkov', len(blobs), 'kociek', int((A > 0).sum()), 'kB', os.path.getsize(out) // 1024)
-np.save('/tmp/fr/astral.npy', B.astype(np.uint16)); json.dump(pal, open('/tmp/fr/astral.json', 'w'))
+save(sys.argv[1] if len(sys.argv) > 1 else 'elite/src/main/resources/data/realms_elite/astral/island.bin')
