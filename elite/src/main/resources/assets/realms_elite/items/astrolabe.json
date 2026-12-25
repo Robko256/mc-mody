@@ -1,0 +1,30 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "ground",
+     "fixed",
+     "on_shelf"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "realms_elite:item/astrolabe"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "realms_elite:item/astrolabe_hand",
+   "model": {
+    "type": "realms_elite:voxel",
+    "voxel": "realms_elite:astrolabe",
+    "size": 4,
+    "spin": true
+   }
+  }
+ }
+}

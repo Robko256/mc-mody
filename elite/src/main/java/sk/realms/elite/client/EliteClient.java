@@ -88,6 +88,7 @@ public final class EliteClient {
         });
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> Looks.clear());
         sk.realms.elite.necro.client.NecroClient.init(modBus);
+        sk.realms.elite.dimen.client.DimenClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);
         sk.realms.elite.client.review.ReviewCapture.initIfEnabled();
     }

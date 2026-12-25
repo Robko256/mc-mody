@@ -1,0 +1,11 @@
+{
+ "model": {
+  "type": "minecraft:special",
+  "base": "realms_elite:item/anchor",
+  "model": {
+   "type": "realms_elite:voxel",
+   "voxel": "realms_elite:anchor",
+   "size": 2
+  }
+ }
+}
