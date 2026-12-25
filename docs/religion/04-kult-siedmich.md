@@ -26,6 +26,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:14: pápež **Bez tváre aj s maskami patrí Prízrakovi**, aby sa neplietli. Zakladateľ dostane nového pápeža, vyberá z troch návrhov podľa nového titulu. Ruší jeho výber z 03:01 a poslednú masku z 03:06. K miestu II: „boha živlov nemáme“, výklad: prikláňa sa k Bohu živlov, treba potvrdiť.
 - 03:18: robiť aj pápeža a ľudí boha priestoru a boha klamu. Boh vedomia až po koncepte samotného člena Elity (03:20).
 - 03:19: pápež zakladateľa je **Tvorca**.
+- 03:22: **Sudca** je schválený ďalší člen Elity, jeho koncept vzniká samostatne. Výklad: nahrádza Orákulum na mieste II. Kult dostane až po koncepte. Boh živlov zatiaľ miesto nemá.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -44,7 +45,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 | Architekt mysle | Tkáč snov | mesiac | unavených a ustráchaných, zaspia v chráme a pustia ho do sna |
 | Prízrak | Tisíc tvárí | maska | hercov, špiónov a zlodejov |
 | Vládca svorky | Srdce divočiny | laba | lovcov, roľníkov a vyhnancov (člen ešte nemá zápis domény) |
-| II., návrh Boh živlov | Pán búrok | blesk | roľníkov, námorníkov a ľudí, ktorým živel zobral dom |
+| Sudca (miesto II) | Strážca prísah | váhy | oklamaných, okradnutých a veriteľov |
 
 Tituly sú rozhodnuté (časť 1), mená bohov v kulte a pripravovaní ľudia sú návrh. Emócie patria zakladateľovi, Architekt mysle má vedomie, sny a pamäť. Supreme nemá kult a veriaci o ňom nevedia.
 
