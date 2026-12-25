@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
@@ -81,7 +82,7 @@ public final class DoorMarks {
             if (!pane && !glass && (!top || door != null)) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos o = p.relative(d);
-                if (!l.getBlockState(o).isAir() || !l.canSeeSky(o.relative(d, 2)) || l.getBlockState(p.relative(d.getOpposite())).isCollisionShapeFullBlock(l, p.relative(d.getOpposite()))) continue;
+                if (!l.getBlockState(o).isAir() || !open(l, o.relative(d, 2)) || l.getBlockState(p.relative(d.getOpposite())).isCollisionShapeFullBlock(l, p.relative(d.getOpposite()))) continue;
                 if (pane && (d.getAxis() == Direction.Axis.X ? b.getValue(IronBarsBlock.EAST) || b.getValue(IronBarsBlock.WEST) : b.getValue(IronBarsBlock.NORTH) || b.getValue(IronBarsBlock.SOUTH))) continue;
                 Sill s = new Sill(Vec3.atBottomCenterOf(p).add(0, .1, 0).add(d.getUnitVec3().scale(pane ? .12 : .56)), d);
                 if (!top) return s;
@@ -165,13 +166,16 @@ public final class DoorMarks {
             BlockState b = l.getBlockState(p);
             if (!(b.getBlock() instanceof DoorBlock) || b.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
             for (Direction d : List.of(b.getValue(DoorBlock.FACING).getOpposite(), b.getValue(DoorBlock.FACING))) {
-                if (!l.canSeeSky(p.relative(d, 2))) continue;
+                if (!open(l, p.relative(d, 2))) continue;
                 // Pred dverami býva schodík alebo chodník, vtedy znak skončí o krok ďalej.
                 for (int k = 1; k <= 2; k++) for (int y = 0; y >= -1; y--) if (flat(l, p.relative(d, k).above(y))) return p.relative(d, k).above(y);
             }
         }
         return null;
     }
+
+    /** Nad miestom nie je strecha. Podľa výšky terénu, lebo svetlo sa po stavbe dopočíta až neskôr. */
+    private static boolean open(ServerLevel l, BlockPos p) { return l.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) <= p.getY(); }
 
     /** Voľné miesto na takmer celom bloku; hlinený chodník je o kúsok nižší než blok. */
     private static boolean flat(ServerLevel l, BlockPos o) {

@@ -3,7 +3,7 @@
  "function": "realms_religion:cult_shop",
  "environment": "realms_religion:cult_shop",
  "structure": "realms_religion:plot",
- "max_ticks": 200,
+ "max_ticks": 6000,
  "setup_ticks": 0,
  "required": true
 }

@@ -280,7 +280,7 @@
  "realms_religion.voice.bishop": "„Mesto počúva. Čo si praješ?“",
  "realms_religion.ready.more": "Cely %s/%s",
  "realms_religion.orders.page": "%s z %s",
- "realms_religion.orders.known": "%s, vplyv %s %%, tajomstvo máme",
+ "realms_religion.orders.known": "%s, %s %%, tajomstvo máme",
  "realms_religion.archive.count": "Tajomstvá: %s",
  "realms_religion.archive.empty": "Archív je prázdny. Tajomstvo prinesie spoveď raz za týždeň alebo príkaz Vypátrať.",
  "realms_religion.archive.feels": "Čo cíti",

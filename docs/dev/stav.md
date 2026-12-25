@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Religion: jednohubky a 3. úroveň kultu
+- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nový `cult_shop`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
+- **Ďalší krok**: kardinál a arcikardinál, potom kulty ostatných členov podľa tejto kostry.
+
 ## 2026-12-25 – Elite: Sudca, 1. časť (prísahy a zákon)
 - **Stav**: šesť mocí na klávese R s kolesom, päť druhov prísah s kauciou a trestom, Súdna sieň (`Skin.OATH`), Moje prísahy pre obyčajného účastníka, kruhy zákona, reťaz so zvitkom, znak a ochrana vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/judge-1.md`.
 - **Testy**: JUnit `JudgeTest`, GameTesty `judge_*`, snímky `REVIEW_SCENE=sudca`. Testy `civ_ring_money` a `mind_folk` už nezávisia od náhody ani od iných testov.

@@ -280,7 +280,7 @@
  "realms_religion.voice.bishop": "\"The town is listening. What do you wish?\"",
  "realms_religion.ready.more": "Cells %s/%s",
  "realms_religion.orders.page": "%s of %s",
- "realms_religion.orders.known": "%s, influence %s%%, secret held",
+ "realms_religion.orders.known": "%s, %s%%, secret held",
  "realms_religion.archive.count": "Secrets: %s",
  "realms_religion.archive.empty": "The archive is empty. A confession brings a secret once a week, or use the order Find out.",
  "realms_religion.archive.feels": "Feels",

@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -107,8 +108,8 @@ public final class CultGameTests {
     private static BlockPos rock(GameTestHelper t) {
         ServerLevel level = t.getLevel();
         BlockPos top = t.absolutePos(new BlockPos(0, 60, 0));
-        for (BlockPos p : BlockPos.betweenClosed(top.offset(-14, -14, -14), top.offset(40, 0, 40))) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        clearing(level, top.offset(-14, 1, -14), top.offset(40, 14, 40));
+        for (BlockPos p : BlockPos.betweenClosed(top.offset(-18, -14, -18), top.offset(42, 0, 42))) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        clearing(level, top.offset(-18, 1, -18), top.offset(42, 14, 42));
         return top;
     }
 
@@ -454,11 +455,22 @@ public final class CultGameTests {
             var shape = level.getBlockState(at).getCollisionShape(level, at);
             t.assertTrue(shape.isEmpty() || shape.max(Direction.Axis.Y) < .1, "cesta za záves je zahradená " + w[0] + "," + w[1] + ": " + level.getBlockState(at));
         }
+        // Obchod je ďaleko od testu: ľudí v ňom vidno, až keď svet začne kus mesta naozaj obsluhovať.
+        List<ChunkPos> part = ChunkPos.rangeClosed(ChunkPos.containing(town.offset(-16, 0, -16)), ChunkPos.containing(town.offset(16, 0, 32))).toList();
+        part.forEach(x -> level.setChunkForced(x.x(), x.z(), true));
+        t.startSequence().thenWaitUntil(() -> t.assertTrue(part.stream().allMatch(x -> level.areEntitiesLoaded(x.pack()) && level.isPositionEntityTicking(x.getWorldPosition())), "mesto sa nenačítalo"))
+                .thenExecute(() -> shopPeople(t, p, c, town)).thenExecute(() -> part.forEach(x -> level.setChunkForced(x.x(), x.z(), false))).thenSucceed();
+    }
+
+    /** Biskup, strážca a predavač v hotovom obchode, úkryt pred cudzím a okno s archívom. */
+    private static void shopPeople(GameTestHelper t, ServerPlayer p, Cult c, BlockPos town) {
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
         AABB house = new AABB(Crypt.pos(c.city, new BlockPos(0, 1, 7))).inflate(9);
         Vec3 out = Crypt.pos(c.city, .5, 1, -3), in = Crypt.pos(c.city, 1.5, 1, 9);
         p.snapTo(out.x, out.y, out.z);
         sk.realms.religion.world.ShopLife.tick(server);
-        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "v obchode nie je biskup, strážca a predavač");
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "v obchode nie je biskup, strážca a predavač: " + level.getEntities((net.minecraft.world.entity.Entity) null, house, x -> true).stream().map(x -> x.getType().toShortString() + " " + x.blockPosition().subtract(town).toShortString()).toList() + " " + c.members.stream().map(m -> m.rank + (m.silent ? " ticho" : "") + (sk.realms.religion.crypt.Shop.stand(c, m) == null ? "" : " obchod")).toList());
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         other.snapTo(in.x, in.y, in.z);
         sk.realms.religion.world.ShopLife.tick(server);
@@ -476,7 +488,6 @@ public final class CultGameTests {
         clear(t);
         sk.realms.religion.world.ShopLife.tick(server);
         CryptLife.tick(server);
-        t.succeed();
     }
 
     /** Znak pred dverami: vznikne pri dome vyhliadnutého a po troch dňoch zmizne. */
