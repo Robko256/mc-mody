@@ -19,7 +19,7 @@
 | IV | Prízrak | len podoba (schválená), bez schopností |
 | V | Nekromant | hrateľný (1. časť), karmínová alebo tyrkysová |
 | VI | Architekt mysle | koncept schválený, v hre nie je |
-| VII | Vládca svorky | odložený |
+| VII | Vládca svorky | koncept schválený, v hre nie je |
 
 ## Návrh (predpoklady bez rozhodnutia)
 - Naraz je zakladateľ len jedným členom.

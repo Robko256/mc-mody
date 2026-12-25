@@ -22,7 +22,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #UNREST} – strážna veža za súmraku: cimburie, fakle a poplašný zvon (Governance).</li>
  *   <li>{@link #VELVET} – salón: tmavočervený zamat s mosadzou (Civilization, kamenný palác).</li>
  *   <li>{@link #WAR} – vojnový stan: plátno, drevené žrde, zástavy a kopije (Governance).</li>
- *   <li>{@link #ELITE} – sieň Elity: čierna tehla, svetlý kameň, hviezdne okná a vitráž mory; tmavý vzhľad, rám je maľovaný obrázok (Elite).</li>
+ *   <li>{@link #ELITE} – sieň Elity: čierna tehla, svetlý kameň, hviezdne okná a vitráž mory; jediný tmavý vzhľad, rám je maľovaný obrázok (Elite).
  *   <li>{@link #GRAVE_RED}, {@link #GRAVE_TEAL} – krypta Nekromanta: čierne železo, kostená chrbtica a svietiace kryštály, okolo stúpajú duše (Elite).</li>
  * </ul>
  */
@@ -88,10 +88,10 @@ public enum Skin {
             return;
         }
         if (this != ELITE) {
-            g.fill(x0, y0, x1, y1, lit ? tone(0xFF7A3FE0, 0xFFB02338, 0xFF14938A) : tone(0xFF3A2456, 0xFF443A40, 0xFF38434A));
-            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? tone(0xFF2A1644, 0xFF2E1319, 0xFF0F2A2C) : tone(0xFF21142F, 0xFF211B22, 0xFF1C2127));
+            g.fill(x0, y0, x1, y1, lit ? tone(0, 0xFFB02338, 0xFF14938A) : tone(0, 0xFF443A40, 0xFF38434A));
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? tone(0, 0xFF2E1319, 0xFF0F2A2C) : tone(0, 0xFF211B22, 0xFF1C2127));
             g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, 0x18FFFFFF);
-            if (lit) g.fill(x0, y0, x0 + 2, y1, tone(0xFFFF5CC0, 0xFFF0E8DC, 0xFFF0E8DC));
+            if (lit) g.fill(x0, y0, x0 + 2, y1, tone(0, 0xFFF0E8DC, 0xFFF0E8DC));
             return;
         }
         // Lakovaná doštička so zrezanými rohmi: strieborná hrana, vnútri fialový prechod; zvýraznená svieti.
@@ -140,8 +140,8 @@ public enum Skin {
             case UNREST -> plate(g, x, y, x1, y1, 0xFF6E3320, 0xFF2E140C, Ui.BRASS_DARK, 0xFF6E3320);
             case WAR -> plate(g, x, y, x1, y1, 0xFF6B4A2B, 0xFF33220F, Ui.BRASS_DARK, 0xFF6B4A2B);
             case VELVET -> plate(g, x, y, x1, y1, 0xFF65152F, 0xFF2A0713, Ui.BRASS_LIGHT, 0xFF65152F);
-            case ELITE -> { }
             case GRAVE_RED, GRAVE_TEAL -> grave(g, x, y, x1, y1);
+            case ELITE -> { }
         }
         if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, ruleColor());
     }
@@ -421,6 +421,16 @@ public enum Skin {
         for (int[] p : r) rivet(g, p[0], p[1], 0xFF5A5460, 0xFF8E8794, 0xFF0B090C);
     }
 
+    /** Strieborná linka so zárezmi v rohoch (rám v ráme). */
+    private static void filigree(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
+        g.fill(x0 + 4, y0, x1 - 4, y0 + 1, c);
+        g.fill(x0 + 4, y1 - 1, x1 - 4, y1, c);
+        g.fill(x0, y0 + 4, x0 + 1, y1 - 4, c);
+        g.fill(x1 - 1, y0 + 4, x1, y1 - 4, c);
+        int[][] corners = {{x0, y0, 1, 1}, {x1 - 1, y0, -1, 1}, {x0, y1 - 1, 1, -1}, {x1 - 1, y1 - 1, -1, -1}};
+        for (int[] k : corners) for (int i = 1; i < 4; i++) g.fill(k[0] + k[2] * i, k[1] + k[3] * (4 - i), k[0] + k[2] * i + 1, k[1] + k[3] * (4 - i) + 1, c);
+    }
+
     /** Okolie krypty: železné pole s mrežou, náhrobné hroty hore, lebka so znakom Kosy a stúpajúce duše. */
     private void crypt(GuiGraphicsExtractor g, int x, int top, int x1, int y1) {
         int ax = x - 30, ay = top - 24, bx = x1 + 30, by = y1 + 18, main = accent(), light = tone(0, 0xFFFFA8B2, 0xFFC4FFF8);
@@ -461,16 +471,6 @@ public enum Skin {
             int py = by - 20 - (int) up, px = spots[i][0] + (int) Math.round(Math.sin(now * 1.1 + i * 2.1) * 3);
             soul(g, px, py, spots[i][2], main, light, Math.sin(now * 3 + i));
         }
-    }
-
-    /** Strieborná linka so zárezmi v rohoch (rám v ráme). */
-    private static void filigree(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
-        g.fill(x0 + 4, y0, x1 - 4, y0 + 1, c);
-        g.fill(x0 + 4, y1 - 1, x1 - 4, y1, c);
-        g.fill(x0, y0 + 4, x0 + 1, y1 - 4, c);
-        g.fill(x1 - 1, y0 + 4, x1, y1 - 4, c);
-        int[][] corners = {{x0, y0, 1, 1}, {x1 - 1, y0, -1, 1}, {x0, y1 - 1, 1, -1}, {x1 - 1, y1 - 1, -1, -1}};
-        for (int[] k : corners) for (int i = 1; i < 4; i++) g.fill(k[0] + k[2] * i, k[1] + k[3] * (4 - i), k[0] + k[2] * i + 1, k[1] + k[3] * (4 - i) + 1, c);
     }
 
     private static void block(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
