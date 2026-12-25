@@ -1,5 +1,5 @@
 // Kult Sudcu: paleta čiernej, zlata a slonoviny, váhy namiesto mory a kusy, ktoré má len on. Používa ho furniture.mjs s parametrom judge.
-export const PALETTE = { pale: ['#a3936c', '#c9b98f', '#e6dabd', '#f5eeda'], stone: ['#0e0d0f', '#1a191c', '#28262a', '#403c3f'], wood: ['#1d120c', '#2f1d12', '#462c1a', '#65421f'], cloth: ['#1a1408', '#33270f', '#54401a', '#8a6a26'], silver: ['#8a6420', '#c9962f', '#f3cf6a'], wax: ['#d8c79c', '#f3ead2'], lit: '#ffc23f', core: '#fff3c8', warm: '#ffd27a' };
+export const PALETTE = { pale: ['#a3936c', '#c9b98f', '#e6dabd', '#f5eeda'], stone: ['#0e0d0f', '#1a191c', '#28262a', '#403c3f'], wood: ['#1d120c', '#2f1d12', '#462c1a', '#65421f'], cloth: ['#1a100a', '#352012', '#5a371c', '#93612a'], silver: ['#85561c', '#c98a2e', '#f0bb5e'], wax: ['#d8c09a', '#f3e6d2'], lit: '#ffc23f', core: '#fff3c8', warm: '#ffd27a' };
 export const GLOW = '#ffb83a', RAISE = 34;
 const INK = '#4a3a26';
 /** Fialové odtiene spoločných modelov: tmavé na čiernu, sýte na zlatú, bledé na slonovinu. */

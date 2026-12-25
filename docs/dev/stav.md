@@ -24,6 +24,12 @@
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
 
+## 2026-12-25 – Religion: kult Sudcu
+- **Hotové:** tretí boh so všetkými hodnosťami, súdna sieň, notárska kancelária, sova, prisažní svedkovia a príkaz Zmierenie napojené na Sudcovu knihu (`JudgeService.truce`). Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 153 GameTestov Religion (nový `cult_judge`), 161 GameTestov Elite, snímky `REVIEW_SCENE=sudca`.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Dimenzionistu, potom Prízraka, Architekta mysle a Vládcu svorky.
+
 ## 2026-12-25 – Religion: kult Nekromanta a kostra pre viac bohov
 - **Hotové:** `core/God` a `core/Words` (viac kultov naraz, staré svety sa načítajú), kult Nekromanta so všetkými hodnosťami, kostnica, pohrebníctvo, havran, zasvätené duše napojené na `NecroService.offer`. Zápis `docs/religion/05-kult-v-hre.md`.
 - **Overené:** JUnit, 152 GameTestov (nový `cult_necro`), snímky oboch kultov z hry.

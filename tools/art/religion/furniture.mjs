@@ -7,7 +7,7 @@ import * as court from './law.mjs';
 /** Meno a vlastný modul boha; zakladateľ nemá nič a kreslí sa základ. */
 const GOD = process.argv[3], OWN = { necro: bone, judge: court }[GOD];
 /** Farba, ktorou svetlo modelu dopadá na jeho okolie. */
-const GLOW = OWN ? { glow: OWN.GLOW } : {};
+const GLOW = OWN ? { glow: OWN.GLOW, keep: GOD == 'judge' } : {};
 const P = OWN ? OWN.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
 const pick = (r, x, y, z, k = 1.6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(1 + hsh(x >> 1, y >> 1, z >> 1) * k + hsh(x, y, z) * .5)))];
 const pale = (x, y, z) => pick(P.pale, x, y, z, 1.8), stone = (x, y, z) => pick(P.stone, x, y, z), wood = (x, y, z) => P.wood[Math.min(3, (hsh(x >> 2, y >> 1, z >> 1) * 2.2 + hsh(x >> 1, y, z) * 1.4) | 0)];

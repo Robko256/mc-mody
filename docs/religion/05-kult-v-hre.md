@@ -61,9 +61,21 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - Ceny, úrovne a limity sú rovnaké ako u zakladateľa. EliNews ovláda len zakladateľ.
 - Skúšanie: kláves N, Nekromant, potom okno Kult. Vtedy platia príkazy len pre jeho kult, zakladateľov beží ďalej sám. Členovia Elity sa v cudzej krypte nerátajú ako cudzí.
 
+## Kult Sudcu (25. 12.)
+**Dohodnuté:** rovnaká hierarchia, prisahá sa len z vlastnej vôle, Sudca z prísah nemá peňažnú výhodu.
+
+**Návrh Claude (čaká na názor zakladateľa):**
+- Ľudia: Zapečatený pápež, Žalobca, Notár. Farby čierna, zlatá a slonovina.
+- Kult hľadá ukrivdených (krivda, pomsta, hnev), inak ľudí čestnej povahy. Pripravený človek prisahá, krivda ho pustí a je prisažným svedkom, kým žije. Ovládnutý alebo zastrašený prisahať nemôže.
+- Keď niekto dostane Sudcov znak za porušenie prísahy, svedkovia a ich okolie to vedia a menej mu dôverujú (`EliteApi.addMarked`, `world/Oaths`).
+- Vyslaný svedok svedčí ľuďom okolo seba: pustia krivdu a viac veria Sudcovi.
+- Namiesto Rozhnevať má príkaz Zmierenie: cieľ prisahá na 28 dní mier tomu, s kým má najväčší spor. Prísaha je zapísaná v Sudcovej knihe a platí v jej limite. So Žalobcom sa upokojí aj 12 ľudí okolo.
+- Krypta je súdna sieň (trón medzi váhami, za ním obrí zvitok zákona), krycí obchod notárska kancelária, listy nosí sova.
+- Ceny, úrovne a limity sú rovnaké ako u zakladateľa.
+
 ## Ako pridať ďalšieho boha
 1. Riadok v `core/God` (pozícia, prípona, štyri príkazy).
-2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzor `bone.mjs`).
+2. Ľudia v `people.cjs`, zariadenie v `furniture.mjs` s vlastnou paletou a kusmi (vzory `bone.mjs`, `law.mjs`; pri žiarivej zlatej zapnúť v `bake` voľbu `keep`, inak svetlo prejde do zelenej).
 3. Materiály stavby v `crypt/Style`, farba okna v `CultScreen.SKINS`, pečať v `CultContent.SEALS`.
 4. Vlastné vety s príponou v jazykových súboroch (`core/Words` ich použije, ak existujú).
 5. Výber ľudí v `world/People.pick` a účinok v `CultService` (claim, send, finish).
@@ -79,10 +91,10 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
 - Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
 - `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených a svetlo archívu; `crypt/ShopPlan`, `crypt/Shop` a `world/ShopLife` krycí obchod. Zvuky: `tools/art/religion/sounds.py`.
-- Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`. Testy: `:religion:test`, `:religion:runGameTestServer`.
+- Snímky: `tools/review/capture.sh religion sk_sk`, Nekromant s `REVIEW_SCENE=nekromant`, Sudca s `REVIEW_SCENE=sudca`. Testy: `:religion:test`, `:religion:runGameTestServer`.
 
 ## Čo chýba
-- Kulty ostatných piatich bohov (podoby sú schválené alebo navrhnuté v `04`).
+- Kulty ostatných štyroch bohov (podoby sú schválené alebo navrhnuté v `04`).
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
 - 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.
