@@ -724,7 +724,10 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 }
                 VenuePlan.Info v = venue();
                 for (int i = 0; i < venueButtons.size(); i++) venueButtons.get(i).selected(all.get(i) == v);
-                primaryButton.visible = lookOwn.visible = lookCity.visible = v != null;
+                primaryButton.visible = v != null;
+                // Stavby v štýle Hlavného mesta majú len jeden vzhľad.
+                if (v != null && !VenuePlan.hasCity(v.id())) venueCity = false;
+                lookOwn.visible = lookCity.visible = v != null && VenuePlan.hasCity(v.id());
                 lookOwn.selected(!venueCity);
                 lookCity.selected(venueCity);
                 if (v != null) {

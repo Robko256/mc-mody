@@ -38,6 +38,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         float birth = 1, walk;
         /** Úklon na pozdrav 0 až 1. */
         float bow;
+        boolean hurt;
     }
 
     public CultistRenderer(EntityRendererProvider.Context context) {
@@ -53,6 +54,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         super.extractRenderState(e, s, partial);
         s.role = Math.clamp(e.role(), 0, RANK.length - 1);
         s.god = e.kind();
+        s.hurt = e.hurtTime > 0 || e.deathTime > 0;
         s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
         s.bow += ((e.bows() ? 1 : 0) - s.bow) * .08F;
         s.birth = e.birth() ? Math.clamp((e.tickCount + partial) / BIRTH, 0, 1) : 1;
@@ -104,7 +106,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
                 case "left_arm" -> pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F));
                 default -> { }
             }
-            m.submit(part, pose, out, m.cube, light, OverlayTexture.NO_OVERLAY);
+            m.submit(part, pose, out, m.cube, light, OverlayTexture.pack(0, s.hurt));
             pose.popPose();
         }
         pose.popPose();

@@ -41,8 +41,15 @@ public final class PersonContent {
         });
         registrar.playToServer(PersonRequest.TYPE, PersonRequest.STREAM_CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer sp)) return;
-            if (payload.talk()) PersonTalk.talk(sp, payload.person());
-            else PersonMenu.open(sp, payload.person());
+            switch (payload.action()) {
+                case PersonRequest.CARD -> PersonMenu.open(sp, payload.person());
+                case PersonRequest.TALK -> PersonTalk.talk(sp, payload.person());
+                case PersonRequest.BOOK -> {
+                    Runnable book = PersonMenu.book(sp, payload.person());
+                    if (book != null) book.run();
+                }
+                default -> { }
+            }
         });
     }
 }

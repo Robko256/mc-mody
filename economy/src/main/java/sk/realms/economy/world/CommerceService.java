@@ -74,6 +74,12 @@ public final class CommerceService {
     // ---------------------------------------------------------------- denná dávka
 
     /** Pred trhom a NPC ekonomikou: udalosti, predajne a trhoviská (len odkazy, nič sa nepočíta). */
+    /** Pult v budove podniku začne patriť jej firme, len čo stavba stojí. */
+    static void openShop(ServerLevel level, String company, BlockPos counter) {
+        state(level.getServer()).shops.open(FinanceService.ctx(level.getServer()), company, key(level, counter));
+        CommerceSavedData.get(level.getServer()).setDirty();
+    }
+
     static void wire(MinecraftServer server) {
         state(server).wire(() -> FinanceService.ctx(server), CommerceConfig.rules(), EconomyService.state(server), NpcService.city(server));
     }

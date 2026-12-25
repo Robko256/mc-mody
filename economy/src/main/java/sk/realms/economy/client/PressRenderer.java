@@ -60,7 +60,17 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
     private record Piece(ItemStackRenderState model, float x, float y, float z, float scale) {
     }
 
+    /** Meno predajne a jej tovar na plagáte. */
+    private record ShopPoster(String name, ItemStackRenderState goods, float x) {
+    }
+
+    /** Predok plagátu voči stredu tabule: papier začína na 21,6 a stred modelu je 24. */
+    private static final float PAPER = (21.6F - 24) * BOARD / 16 - 0.006F;
+    /** Zmenšenie a rozostup plagátov, aby krajné nezachádzali za stĺpiky tabule. */
+    private static final float FIT = .92F, GAP = 10.8F;
+
     public static class State extends BlockEntityRenderState {
+        final List<ShopPoster> shops = new ArrayList<>();
         Direction facing = Direction.NORTH;
         String name = "";
         List<Piece> pieces = List.of();
@@ -78,6 +88,7 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
         state.name = "";
         state.seller = null;
         state.pieces = new ArrayList<>();
+        state.shops.clear();
         Level level = be.getLevel();
         if (level == null) return;
         switch (be.getBlockState().getBlock()) {
@@ -86,11 +97,20 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
                 state.lightCoords = LevelRenderer.getLightCoords(level, be.getBlockPos().relative(state.facing).above(2));
                 if (!level.isDarkOutside()) state.seller = seller(be, level, partialTicks);
             }
-            case PowerPanel.Posters p -> {
+            case PowerPanel.Posters board -> {
                 state.lightCoords = LevelRenderer.getLightCoords(level, be.getBlockPos().relative(state.facing).above());
                 for (int i = 0; i < sign.items.size(); i++) {
-                    // Model plagátu stojí v strede (24, 24, 24); na tabuli má stred x 11,7 + i · 12,2 a stred výšky 25.
-                    state.pieces.add(new Piece(model(sign.items.get(i), level), (11.7F + i * 12.2F - 24) * BOARD / 16, 25 * BOARD / 16, 0, BOARD));
+                    // Model plagátu stojí v strede (24, 24, 24); na tabuli má tri miesta okolo stredu a stred výšky 25.
+                    String[] p = sign.items.get(i).split("\\|", -1);
+                    float x = (i - 1) * GAP * BOARD / 16;
+                    state.pieces.add(new Piece(model(p[0], level), x, 25 * BOARD / 16, (21.6F - 24) * (1 - FIT) * BOARD / 16, BOARD * FIT));
+                    if (p.length < 3) continue;
+                    // Tovar je na papieri plochý, meno firmy nad ním.
+                    Identifier id = Identifier.tryParse(p[2]);
+                    ItemStack goods = id == null || p[2].isEmpty() ? ItemStack.EMPTY : new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id));
+                    ItemStackRenderState icon = new ItemStackRenderState();
+                    if (!goods.isEmpty()) items.updateForTopItem(icon, goods, ItemDisplayContext.GUI, level, null, 0);
+                    state.shops.add(new ShopPoster(p[1], icon, x));
                 }
             }
             case PowerPanel.Chess c -> {
@@ -150,6 +170,7 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
             p.model.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
         }
+        for (ShopPoster p : state.shops) poster(p, pose, out, state.lightCoords);
         if (state.seller != null) {
             pose.pushPose();
             pose.translate(0, 0.15F, 0.12F);
@@ -167,6 +188,36 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    private void poster(ShopPoster p, PoseStack pose, SubmitNodeCollector out, int light) {
+        if (!p.goods.isEmpty()) {
+            pose.pushPose();
+            pose.translate(p.x, 23.6F * BOARD / 16, PAPER);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.scale(.46F, .46F, .01F);
+            p.goods.submit(pose, out, light, OverlayTexture.NO_OVERLAY, 0);
+            pose.popPose();
+        }
+        List<net.minecraft.util.FormattedCharSequence> lines = lines(p.name);
+        int w = Math.max(1, lines.stream().mapToInt(font::width).max().orElse(1));
+        float scale = Math.min(8.2F * BOARD / 16 / w, 2.5F * BOARD / 16 / 8);
+        for (int i = 0; i < lines.size(); i++) {
+            pose.pushPose();
+            pose.translate(p.x, (31.8F + (lines.size() - 1) * 1.3F - i * 2.6F) * BOARD / 16, PAPER);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.scale(scale, -scale, scale);
+            out.submitText(pose, -font.width(lines.get(i)) / 2F, -4F, lines.get(i), false, Font.DisplayMode.POLYGON_OFFSET, light, 0xFF2A2230, 0, 0);
+            pose.popPose();
+        }
+    }
+
+    /** Dlhé meno sa zlomí na dva približne rovnaké riadky. */
+    private static List<net.minecraft.util.FormattedCharSequence> lines(String name) {
+        int cut = -1;
+        for (int i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) if (cut < 0 || Math.abs(i - name.length() / 2) < Math.abs(cut - name.length() / 2)) cut = i;
+        if (cut < 0 || name.length() < 9) return List.of(Component.literal(name).getVisualOrderText());
+        return List.of(Component.literal(name.substring(0, cut)).getVisualOrderText(), Component.literal(name.substring(cut + 1)).getVisualOrderText());
     }
 
     @Override

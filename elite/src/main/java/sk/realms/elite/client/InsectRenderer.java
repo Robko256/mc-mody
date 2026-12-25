@@ -22,7 +22,7 @@ public class InsectRenderer extends EntityRenderer<InsectEntity, InsectRenderer.
 
     public static final class State extends EntityRenderState {
         int piece;
-        boolean owned, resting;
+        boolean owned, resting, hurt;
         float yaw;
     }
 
@@ -44,6 +44,7 @@ public class InsectRenderer extends EntityRenderer<InsectEntity, InsectRenderer.
         state.piece = entity.piece();
         state.owned = entity.owned();
         state.resting = entity.resting() || entity.isNoAi();
+        state.hurt = entity.hurtTime > 0 || entity.deathTime > 0;
         state.yaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
     }
 
@@ -59,18 +60,22 @@ public class InsectRenderer extends EntityRenderer<InsectEntity, InsectRenderer.
         pose.scale(-1, -1, 1);
         if (!state.resting) pose.mulPose(Axis.XP.rotation(-0.22F));
         int light = state.owned ? LightCoordsUtil.pack(Math.max(11, LightCoordsUtil.block(state.lightCoords)), LightCoordsUtil.sky(state.lightCoords)) : state.lightCoords;
-        wings(model(state.piece, state.owned), pose, out, CUBE, beat, state.resting ? beat * 0.85F : 0.2F + Mth.cos(phase - 0.55F) * 0.8F, light);
+        wings(model(state.piece, state.owned), pose, out, CUBE, beat, state.resting ? beat * 0.85F : 0.2F + Mth.cos(phase - 0.55F) * 0.8F, light, OverlayTexture.pack(0, state.hurt));
         pose.popPose();
         super.submit(state, pose, out, camera);
     }
 
     /** Nakreslí telo a štyri krídla; fore a hind = zdvih predných a zadných krídel v radiánoch. */
     public static void wings(VoxelModel model, PoseStack pose, SubmitNodeCollector out, float cube, float fore, float hind, int light) {
+        wings(model, pose, out, cube, fore, hind, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    private static void wings(VoxelModel model, PoseStack pose, SubmitNodeCollector out, float cube, float fore, float hind, int light, int overlay) {
         for (VoxelModel.Part part : model.parts) {
             pose.pushPose();
             pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
             if (!part.bone().equals("body")) pose.mulPose(Axis.ZP.rotation((part.bone().endsWith("_l") ? -1 : 1) * (part.bone().startsWith("fore") ? fore : hind)));
-            model.submit(part, pose, out, cube, light, OverlayTexture.NO_OVERLAY);
+            model.submit(part, pose, out, cube, light, overlay);
             pose.popPose();
         }
     }

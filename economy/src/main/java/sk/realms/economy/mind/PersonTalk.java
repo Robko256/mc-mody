@@ -20,20 +20,50 @@ public final class PersonTalk {
     private PersonTalk() {
     }
 
-    /** Raz za deň: rozhovor zvýši dôveru a človek povie, ako sa má. Vráti kľúč vety alebo {@code null}, ak sa hovoriť nedá. */
+    private static final int SMALL_TALK = 8;
+    /** Koľko viet dnes komu kto povedal; po reštarte sa začne odznova. */
+    private static final java.util.Map<String, Integer> SAID = new java.util.HashMap<>();
+
+    /** Pozdrav pri oslovení podľa vzťahu; prázdny, ak je človek ďaleko. */
+    public static String greet(ServerPlayer p, UUID id) {
+        MinecraftServer server = p.level().getServer();
+        if (Folk.find(server, id) == null || !Folk.reaches(p, id)) return "";
+        String me = Minds.guise(p).id();
+        Mind m = Minds.of(server, id);
+        int trust = m.tie(me).trust;
+        return "realms_economy.mind.say.hello." + (hostile(m, me, Minds.day(server)) ? "hostile" : trust >= OPEN ? "friend" : m.talked.containsKey(me) ? "known" : "stranger");
+    }
+
+    private static boolean hostile(Mind m, String me, long day) { return m.level(Emotion.ANGER, me, day) >= 40 || m.level(Emotion.REVENGE, me, day) >= 40; }
+
+    /** Ďalšia veta v ten istý deň: povaha, práca a potom reči o všeličom. Vzťah už nemení. */
+    private static String more(Mind m, Folk.Person who, UUID id, String me, long day) {
+        if (hostile(m, me, day)) return "hostile";
+        if (SAID.size() > 4_096) SAID.clear();
+        int n = SAID.merge(me + id + day, 1, Integer::sum) - 1;
+        if (n == 0) {
+            Trait t = java.util.Arrays.stream(Trait.values()).max(Comparator.comparingInt(x -> Math.abs(m.trait(id, x) - 50))).orElseThrow();
+            return "trait." + t.name().toLowerCase(Locale.ROOT) + (m.trait(id, t) >= 50 ? ".high" : ".low");
+        }
+        if (n == 1) return who.roles().stream().anyMatch(r -> r.key().contains("jobless")) ? "idle" : "work";
+        return "more." + Math.floorMod(id.hashCode() + day * 3 + n, SMALL_TALK);
+    }
+
+    /** Hovoriť sa dá vždy; dôveru zvýši len prvý rozhovor dňa. Vráti kľúč vety alebo {@code null}, ak je človek ďaleko. */
     public static @Nullable String talk(ServerPlayer p, UUID id) {
         MinecraftServer server = p.level().getServer();
-        if (Folk.find(server, id) == null || !Folk.reaches(p, id)) return null;
+        Folk.Person who = Folk.find(server, id);
+        if (who == null || !Folk.reaches(p, id)) return null;
         // Prestrojeného pozná človek pod jeho falošným menom.
         Minds.Guise guise = Minds.guise(p);
         String me = guise.id();
         long day = Minds.day(server);
         Mind m = Minds.of(server, id);
         String say;
-        if (m.talked.getOrDefault(me, -1L) >= day) say = "realms_economy.mind.say.enough";
+        if (m.talked.getOrDefault(me, -1L) >= day) say = "realms_economy.mind.say." + more(m, who, id, me, day);
         else {
             Mind.Feeling f = m.strongest(day);
-            say = "realms_economy.mind.say." + (f == null ? "calm" : m.level(Emotion.ANGER, me, day) >= 40 || m.level(Emotion.REVENGE, me, day) >= 40 ? "hostile" : f.emotion.name().toLowerCase(Locale.ROOT));
+            say = "realms_economy.mind.say." + (f == null ? "calm" : hostile(m, me, day) ? "hostile" : f.emotion.name().toLowerCase(Locale.ROOT));
             Minds.happen(server, id, Happening.TALK, me, guise.name());
             m = Minds.edit(server, id);
             m.talked.put(me, day);
@@ -59,6 +89,7 @@ public final class PersonTalk {
         v.age = who.age();
         v.inside = Minds.sees(p);
         v.near = Folk.reaches(p, id);
+        v.book = PersonMenu.book(p, id) != null;
         v.talked = m.talked.getOrDefault(me, -1L) >= day;
         for (Folk.Role r : who.roles()) {
             v.roles.add(r.key());
