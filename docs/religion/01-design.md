@@ -26,3 +26,6 @@ The founder accepted the immediately preceding three-tradition proposal with an 
 
 ## 4. Current implementation brief (delegated design)
 The founder expressly requested that ChatGPT research other mods and real-world religious institutions and develop the most functional implementation design. See [03-implementation-brief.md](03-implementation-brief.md) for the current three-milestone plan, research, tunable defaults, quality requirements and acceptance tests. It supersedes 02-proposal.md as the working implementation reference; the approved scope above remains authoritative. No code implemented or tests run in this design session.
+
+## 5. Kult Siedmich — rozhodnutia zakladateľa 25. 12. 2026
+Elite má trvalo tajný kult so siedmimi úrovňami, ktorý jej pripravuje ľudí (nie verejnú cirkev); grécki bohovia mlčia, bohmi sú všetci siedmi. Podrobnosti a nové poradie: [04-kult-siedmich.md](04-kult-siedmich.md). Kde sa líši od častí 3 a 4, platí časť 1 toho dokumentu.
