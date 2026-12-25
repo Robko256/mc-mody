@@ -1,4 +1,7 @@
 {
+  "entity.realms_religion.townsman": "Townsperson",
+  "realms_religion.guide.town": "Followers in town",
+  "realms_religion.guide.town.text": "By day followers walk around town like everyone else and return to the crypt at night. A small moth on the chest gives them away.",
   "realms_religion.guide.voice": "Voice from afar",
   "realms_religion.guide.voice.text": "Press K anywhere to open the list of your people. Pick one, call them or give them the next order. A moth brings the answer.",
   "realms_religion.guide.office": "The pope's office",

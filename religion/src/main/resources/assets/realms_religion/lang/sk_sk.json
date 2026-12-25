@@ -1,4 +1,7 @@
 {
+  "entity.realms_religion.townsman": "Obyvateľ mesta",
+  "realms_religion.guide.town": "Veriaci v meste",
+  "realms_religion.guide.town.text": "Cez deň chodia veriaci a fanatici po meste ako ostatní ľudia, večer sa vrátia do krypty. Spoznáš ich podľa malej mory na hrudi.",
   "realms_religion.guide.voice": "Hlas na diaľku",
   "realms_religion.guide.voice.text": "Kdekoľvek stlač K: otvorí sa zoznam tvojich ľudí. Vyber človeka, zavolaj ho alebo ho pover ďalším príkazom. Odpoveď ti prinesie mora.",
   "realms_religion.guide.office": "Pápežov úrad",

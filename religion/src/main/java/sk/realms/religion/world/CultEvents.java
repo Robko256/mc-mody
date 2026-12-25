@@ -33,6 +33,7 @@ public final class CultEvents {
                 if (!second) continue;
                 CryptLife.tick(e.getServer(), c);
                 ShopLife.tick(e.getServer(), c);
+                TownLife.tick(e.getServer(), c);
                 DoorMarks.tick(e.getServer(), c);
             }
         });
@@ -41,6 +42,7 @@ public final class CultEvents {
             CryptLife.reset();
             Shop.reset();
             ShopLife.reset();
+            TownLife.reset();
             DoorMarks.reset();
             People.reset();
         });

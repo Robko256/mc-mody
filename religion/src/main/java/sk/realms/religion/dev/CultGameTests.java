@@ -1,5 +1,7 @@
 package sk.realms.religion.dev;
 
+import java.util.Map;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -70,6 +72,7 @@ public final class CultGameTests {
         TESTS.register("cult_orders", () -> CultGameTests::orders);
         TESTS.register("cult_life", () -> CultGameTests::life);
         TESTS.register("cult_small", () -> CultGameTests::small);
+        TESTS.register("cult_town", () -> CultGameTests::town);
         TESTS.register("cult_dark", () -> CultGameTests::dark);
         TESTS.register("cult_shop", () -> CultGameTests::shop);
         TESTS.register("cult_council", () -> CultGameTests::council);
@@ -100,9 +103,18 @@ public final class CultGameTests {
     }
 
     private static void clear(GameTestHelper t) {
+        // Telá z predošlého testu môžu stáť hneď vedľa nasledujúceho.
+        var old = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        t.getLevel().getAllEntities().forEach(e -> { if (e instanceof Cultist || e instanceof sk.realms.religion.content.Townsman) old.add(e); });
+        old.forEach(net.minecraft.world.entity.Entity::discard);
         for (UUID id : Folk.all(server(t)).keySet()) {
             if (Minds.of(server(t), id).grip != null) Minds.unbind(server(t), id);
             Minds.release(server(t), id, null);
+            // Zážitky z predošlého testu by zmenili, koho pápež vyberie.
+            var m = Minds.edit(server(t), id);
+            m.feelings.clear();
+            m.memories.clear();
+            m.ties.clear();
         }
         CultData.get(server(t)).reset();
         Crypt.reset();
@@ -342,6 +354,42 @@ public final class CultGameTests {
         t.succeed();
     }
 
+    /** Veriaci a fanatici cez deň chodia po meste, večer tam nie sú. */
+    private static void town(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        Cult c = CultService.cult(server(t));
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 2;
+        people(t, c);
+        BlockPos square = Crypt.pos(c.site, new BlockPos(60, 0, 0));
+        // Ľudia kráčajú len v tikajúcich kusoch sveta.
+        var chunks = java.util.stream.IntStream.range(0, 16).mapToObj(i -> new int[]{(square.getX() >> 4) - 1 + i % 4, (square.getZ() >> 4) - 1 + i / 4}).toList();
+        chunks.forEach(k -> level.setChunkForced(k[0], k[1], true));
+        for (int x = -13; x <= 13; x++) for (int z = -13; z <= 13; z++) level.setBlockAndUpdate(square.offset(x, 0, z), Blocks.STONE.defaultBlockState());
+        p.snapTo(square.getX() + .5, square.getY() + 1, square.getZ() + .5);
+        long expected = c.members.stream().filter(m -> m.rank == Cult.Rank.BELIEVER || m.rank == Cult.Rank.FANATIC).count();
+        var town = new sk.realms.religion.world.TownLife();
+        var area = new AABB(square).inflate(20);
+        Map<UUID, Vec3> start = new HashMap<>();
+        // Na cestu sa človek pýta až zo zeme, preto sa sekundy kultu posúvajú počas skutočných tikov.
+        for (int tick = 20; tick < 150; tick += 2) t.runAfterDelay(tick, () -> {
+            town.second(server(t), c, List.of(square.above()), false);
+            level.getEntitiesOfClass(sk.realms.religion.content.Townsman.class, area).forEach(w -> start.putIfAbsent(w.getUUID(), w.position()));
+        });
+        t.runAfterDelay(160, () -> {
+            var walkers = level.getEntitiesOfClass(sk.realms.religion.content.Townsman.class, area);
+            t.assertTrue(walkers.size() == Math.min(expected, 8) && walkers.stream().allMatch(w -> w.person != null), "v meste nie sú veriaci: " + walkers.size() + " z " + expected);
+            t.assertTrue(walkers.stream().anyMatch(w -> start.containsKey(w.getUUID()) && w.position().distanceTo(start.get(w.getUUID())) > 1), "nikto sa nepohol");
+            town.second(server(t), c, List.of(square.above()), true);
+            t.assertTrue(walkers.stream().allMatch(w -> w.isRemoved()), "v noci ostali v meste");
+            chunks.forEach(k -> level.setChunkForced(k[0], k[1], false));
+            clear(t);
+            t.succeed();
+        });
+    }
+
     /** Dar, stena vyvolených, úklon, tajný východ a list po more. */
     private static void small(GameTestHelper t) {
         ServerPlayer p = founder(t);
@@ -504,11 +552,11 @@ public final class CultGameTests {
         Vec3 out = Crypt.pos(c.city, .5, 1, -3), in = Crypt.pos(c.city, 1.5, 1, 9);
         p.snapTo(out.x, out.y, out.z);
         sk.realms.religion.world.ShopLife.tick(server, c);
-        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "v obchode nie je biskup, strážca a predavač: " + level.getEntities((net.minecraft.world.entity.Entity) null, house, x -> true).stream().map(x -> x.getType().toShortString() + " " + x.blockPosition().subtract(town).toShortString()).toList() + " " + c.members.stream().map(m -> m.rank + (m.silent ? " ticho" : "") + (sk.realms.religion.crypt.Shop.stand(c, m) == null ? "" : " obchod")).toList());
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house, x -> !(x instanceof sk.realms.religion.content.Townsman)).size() == 1, "v obchode nie je biskup, strážca a predavač: " + level.getEntities((net.minecraft.world.entity.Entity) null, house, x -> true).stream().map(x -> x.getType().toShortString() + " " + x.blockPosition().subtract(town).toShortString()).toList() + " " + c.members.stream().map(m -> m.rank + (m.silent ? " ticho" : "") + (sk.realms.religion.crypt.Shop.stand(c, m) == null ? "" : " obchod")).toList());
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         other.snapTo(in.x, in.y, in.z);
         sk.realms.religion.world.ShopLife.tick(server, c);
-        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).isEmpty() && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "biskup sa pred cudzím neukryl");
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).isEmpty() && level.getEntitiesOfClass(VenueVisitor.class, house, x -> !(x instanceof sk.realms.religion.content.Townsman)).size() == 1, "biskup sa pred cudzím neukryl");
         t.assertTrue(c.reports.getFirst().key.equals("stranger.shop"), "boh o cudzom v obchode nevie");
         CultService.read(other, other.blockPosition(), CultMenu.ARCHIVE);
         t.assertTrue(!(other.containerMenu instanceof CultMenu), "cudzí otvoril archív");

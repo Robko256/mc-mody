@@ -1,5 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Veriaci po meste
+- **Stav**: `world/TownLife` + `content/Townsman` (hľadanie cesty, bez dedinčanského rozumu), odznak mory, miesta mesta cez `CityApi.places` (`Seat` má `center`).
+- **Testy**: build, 158 Religion GameTestov 8× po sebe, snímky `mesto/veriaci`, `mesto/odznak`. Testy kultu medzi sebou čistia telá aj zážitky ľudí.
+- **Neoverené**: chôdza v zložitom meste (ploty, schody), viac hráčov, výkon na cieľovom stroji.
 ## 2026-12-25 – Elite: páv a mora, moci zakladateľa
 - **Stav**: palica s čepeľou, vejár, osem mocí na kolese (R), pätnásť sentimonštier s pravidlom, údelom a slabinou, pierko v predmete, virárium s dennou a nočnou polovicou (`docs/elite/08`). Stvorenie bytostí a starý chov sú preč.
 - **Testy**: JUnit `FlockTest`, všetkých 165 GameTestov Elite, snímky `REVIEW_SCENE=pav`.

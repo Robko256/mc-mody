@@ -36,6 +36,7 @@ public final class CultClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CultContent.CULTIST.get(), CultistRenderer::new);
             e.registerEntityRenderer(CultContent.COURIER.get(), CourierRenderer::new);
+            e.registerEntityRenderer(CultContent.TOWNSMAN.get(), TownsmanRenderer::new);
             e.registerBlockEntityRenderer(CultContent.FURNITURE.get(), context -> new FurnitureRenderer());
         });
         NeoForge.EVENT_BUS.addListener(InputEvent.InteractionKeyMappingTriggered.class, e -> {

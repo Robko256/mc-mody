@@ -32,6 +32,7 @@ public final class CultGuide {
                 Guide.step("cardinal", mine(c -> c.power != null)).opens(CultMenu::open),
                 Guide.tip("voice"),
                 Guide.tip("office"),
+                Guide.tip("town"),
                 Guide.tip("archive"),
                 Guide.tip("archcardinal"),
                 Guide.tip("rite"),

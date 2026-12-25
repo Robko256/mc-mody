@@ -49,7 +49,7 @@ public final class RealmsCivilization {
         // Najstaršia osada sveta je mesto Economy; jeho domácnosti sú okolie (Q5-A).
         sk.realms.economy.api.CityApi.setSeat(server -> {
             var civ = sk.realms.civilization.world.CivilizationService.state(server);
-            for (var s : civ.settlements()) return new sk.realms.economy.api.CityApi.Seat(s.name(), civ.citizensOf(s).size());
+            for (var s : civ.settlements()) return new sk.realms.economy.api.CityApi.Seat(s.name(), civ.citizensOf(s).size(), s.center());
             return null;
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> CivilizationService.tick(e.getServer()));

@@ -109,7 +109,8 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - 1. úroveň stojí 2 000 € a je hneď luxusná: kamenný palácik, zlatý salón, pápežov úrad (mapa ľudí, listy, vejár). V sieni je úrad pri vchode.
 - Kláves K: zavolať a poveriť ktoréhokoľvek člena na diaľku.
 - Ľudia v krypte nestoja: kňaz chodí k úradu, fanatici na obchôdzku, veriaci k oltáru a daru.
-- **Návrh, nie je v kóde:** členovia ako viditeľní obyvatelia mesta s odznakom, príkaz celej hodnosti naraz.
+- Veriaci a fanatici cez deň chodia po meste (stred osady, budovy podnikov, Centrálna banka, krycí obchod) ako obyčajní ľudia s malou morou na hrudi; dá sa s nimi hovoriť ako s každým. V noci a keď je boh v krypte, v meste nie sú (`world/TownLife`).
+- **Nie je v kóde:** vlastný dom a práca každého veriaceho, kňazi mimo krypty a obchodu, príkaz celej hodnosti naraz.
 
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.

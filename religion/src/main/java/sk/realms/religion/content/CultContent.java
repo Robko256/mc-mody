@@ -78,6 +78,9 @@ public final class CultContent {
             ITEMS.registerItem(g.art("crypt_seal"), p -> new CryptSealItem(p, g), p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant())).toList();
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());
+    /** Veriaci a fanatici cez deň v meste. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Townsman>> TOWNSMAN = ENTITIES.registerEntityType("townsman", Townsman::new, MobCategory.MISC,
+            b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(2).noSave().noSummon());
     /** Mora s listom od pápeža. */
     public static final DeferredHolder<EntityType<?>, EntityType<Courier>> COURIER = ENTITIES.registerEntityType("courier", Courier::new, MobCategory.MISC,
             b -> b.sized(.8F, .8F).clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune());
@@ -103,6 +106,9 @@ public final class CultContent {
         MENUS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         SOUNDS.register(modBus);
-        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(CULTIST.get(), Mob.createMobAttributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> {
+            e.put(CULTIST.get(), Mob.createMobAttributes().build());
+            e.put(TOWNSMAN.get(), net.minecraft.world.entity.npc.villager.Villager.createAttributes().build());
+        });
     }
 }
