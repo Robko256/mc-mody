@@ -98,7 +98,7 @@ function peri() {
 }
 /** Vejár do ruky: rúčka v (0,0), pierka do polkruhu. */
 function vejar(open = 1) { const k = [], n = 9, R = open ? 1.05 : .1; for (let i = 0; i < n; i++) { const p = i / (n - 1) * 2 - 1, a = p * R; k.push(m(box(2, 13, 1, p == 0 ? '#e8c070' : '#0a1534', { fn: g => g.box(-1, 11, 0, 0, 12, 0, '#e8c070', 2) }), 0, 0, i % 2 * 1.2, 0, 0, -a), m(soft(20, 6.2, p * .12, i + 3, SH, 1), Math.sin(a) * 10, Math.cos(a) * 10, i % 2 * 1.2, 0, 0, -a)); }
-  k.push(m(box(4, 5, 4, '#e8c070', { y: -2, fn: g => { g.box(-1, -1, 2, 0, 0, 2, '#5f8aff', 1); } }), 0, 0, 0), m(box(2, 9, 2, '#0a1534', { y: -11 }))); return parts(grp(...k)); }
+  k.push(m(box(4, 5, 4, '#e8c070', { y: -2, fn: g => { g.box(-1, -1, 2, 0, 0, 2, '#5f8aff', 1); } }), 0, 0, 0), m(box(2, 18, 2, '#0a1534', { y: -20, fn: g => g.box(-1, -20, -1, 0, -19, 0, '#e8c070') }))); return parts(grp(...k)); }
 out.mask = () => { const q = body().filter(p => p.name != 'cape'); q.push({ name: 'cape', bone: 'cape', pivot: [0, 71, -7], g: peri() });
   // Golier: mäkké pierka vyrastú za hlavou a stočia sa do strán; na prednom okraji krátke páperie
   const F = [], n = 8; for (let i = 0; i < n; i++) { const p = i / (n - 1) * 2 - 1, a = p * .95; F.push(m(soft(22 - Math.abs(p) * 2, 5.8, p * .34, i + 20, SH), p * 8, 67, -14.5 - (i % 2) * 1.3, 0, -.06, -a)); }

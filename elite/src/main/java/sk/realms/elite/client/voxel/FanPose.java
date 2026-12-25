@@ -8,8 +8,8 @@ import net.neoforged.neoforge.client.IArmPoseTransformer;
 
 /** Držanie vejára pri boku a otvoreného pred sebou, keď ním zakladateľ zastavuje rany (META-INF/enumextensions.json). */
 public final class FanPose {
-    public static final EnumProxy<HumanoidModel.ArmPose> REST = new EnumProxy<>(HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) (model, state, arm) -> pose(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, arm, -0.85F, 0.12F));
-    public static final EnumProxy<HumanoidModel.ArmPose> WARD = new EnumProxy<>(HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) (model, state, arm) -> pose(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, arm, -1.2F, 0.2F));
+    public static final EnumProxy<HumanoidModel.ArmPose> REST = new EnumProxy<>(HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) (model, state, arm) -> pose(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, arm, -0.6F, -0.35F));
+    public static final EnumProxy<HumanoidModel.ArmPose> WARD = new EnumProxy<>(HumanoidModel.ArmPose.class, false, false, (IArmPoseTransformer) (model, state, arm) -> pose(arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm, arm, -1.15F, 0.12F));
 
     private FanPose() {
     }

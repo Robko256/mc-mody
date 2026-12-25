@@ -88,6 +88,9 @@ final class PlumeScene {
         view(r, CameraType.THIRD_PERSON_FRONT, 45, false);
         r.waitTicks(15);
         r.shot("zakladatel/vejar", "Palica v pravej ruke, vejár v ľavej", "world", null, null);
+        r.client("bok", mc -> mc.player.setYBodyRot(mc.player.getYRot()));
+        r.shot("zakladatel/vejar_bok", "Držanie vejára zboku", "world", null, null);
+        r.waitTicks(10);
         r.client("štít", mc -> mc.options.keyUse.setDown(true));
         r.waitTicks(12);
         r.shot("zakladatel/stit", "Vejár zastavuje rany spredu", "world", null, null);
