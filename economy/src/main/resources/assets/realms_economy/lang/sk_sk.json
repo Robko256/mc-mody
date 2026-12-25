@@ -2393,7 +2393,7 @@
   "realms_economy.seal.category.3": "Burza",
   "realms_economy.seal.category.4": "Ľudia",
   "realms_economy.seal.category.5": "Mesto",
-  "realms_economy.seal.category.6": "Výsledky a rozhodnutia",
+  "realms_economy.seal.category.6": "Moje",
   "realms_economy.seal.held": "drží sa",
   "realms_economy.seal.now": "%s teraz",
   "realms_economy.seal.by_lock": "zamkol si ho ty",
@@ -2406,7 +2406,7 @@
   "realms_economy.seal.mode.0": "Zmeniť raz, ďalej sa vyvíja samo",
   "realms_economy.seal.mode.1": "Nepohne sa %s (klik mení dni)",
   "realms_economy.seal.mode.2": "Nepohne sa, kým to nevrátim",
-  "realms_economy.seal.numbers.note": "Prepíšeš ktorékoľvek číslo mesta. Ako dlho platí, určíš vyššie.",
+  "realms_economy.seal.numbers.note": "Tlačidlá s % rátajú za teba. Dá sa písať aj rovno.",
   "realms_economy.seal.set": "Nastaviť %s",
   "realms_economy.seal.write": "Napíš novú hodnotu",
   "realms_economy.seal.future.plans": "Čo je naplánované",
@@ -4233,5 +4233,10 @@
   "realms_economy.hub.alert.short.short": "málo tovaru",
   "realms_economy.hub.alert.debt.do": "Účet je v mínuse. Vlož peniaze alebo zníž mzdy.",
   "realms_economy.hub.alert.empty.do": "Pult je prázdny. Dolož tovar.",
-  "realms_economy.hub.alert.short.do": "Tovar nestačí, ľudia odchádzajú. Dolož viac."
+  "realms_economy.hub.alert.short.do": "Tovar nestačí, ľudia odchádzajú. Dolož viac.",
+  "realms_economy.seal.category.outcomes": "Výsledky a rozhodnutia",
+  "realms_economy.seal.search": "Hľadať…",
+  "realms_economy.seal.search.none": "Nič také sa nenašlo. Skús kratšie slovo, napríklad meno firmy alebo tovar.",
+  "realms_economy.seal.mine.none": "Zatiaľ nemáš účet, firmu ani banku. Vyber inú skupinu hore.",
+  "realms_economy.power.num.purse": "Peniaze na účte hráča"
 }

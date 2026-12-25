@@ -2610,7 +2610,15 @@ public final class ReviewCapture {
         server(srv -> sk.realms.economy.menu.PowerMenu.open(srv.getPlayerList().getPlayers().getFirst(), sk.realms.economy.menu.PowerMenu.Kind.SEAL, null, null, ""));
         until("pečať", mc -> mc.screen instanceof sk.realms.economy.client.SealScreen x && x.getMenu().view() != null);
         waitTicks(15);
-        guiShot("kontrola", "16_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
+        guiShot("kontrola", "16_pecat_moje", "Pečať, Čísla: najprv to, čo patrí mne", null, null);
+        seal(x -> x.type("5000"));
+        guiShot("kontrola", "16b_pecat_suma", "Pečať: nová suma na mojom účte", null, null);
+        seal(x -> x.search("chle"));
+        waitTicks(8);
+        guiShot("kontrola", "16c_pecat_hladanie", "Pečať: hľadanie naprieč skupinami", null, null);
+        seal(x -> x.pickCategory(0));
+        waitTicks(8);
+        guiShot("kontrola", "16d_pecat_trh", "Pečať, Čísla: trh s výberom Ceny, Zásoby, Dopyt", null, null);
         for (int c = 1; c <= 3; c++) {
             int cat = c;
             seal(x -> x.pickCategory(cat));

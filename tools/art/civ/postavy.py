@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[3] / "civilization/src/main/resources/assets/realms_civilization/textures/entity/citizen"
+OUT = Path(__file__).resolve().parents[3] / "economy/src/main/resources/assets/realms_economy/textures/entity/person"
 W, H = 128, 64
 # meno: (u, v, šírka, výška, hĺbka)
 BOX = {
@@ -20,6 +20,7 @@ BOX = {
     "leg_r": (0, 16, 4, 12, 4), "leg_l": (16, 48, 4, 12, 4), "pants_r": (0, 32, 4, 12, 4), "pants_l": (0, 48, 4, 12, 4),
     "nose": (64, 0, 2, 2, 1), "bun": (72, 0, 4, 4, 3), "braid": (88, 0, 2, 10, 2), "long": (96, 0, 8, 7, 2), "beard": (64, 8, 6, 4, 1),
     "brim": (64, 16, 14, 1, 14), "crown": (64, 32, 8, 4, 8), "cap": (96, 32, 8, 2, 8), "skirt": (64, 46, 9, 11, 5),
+    "cloak": (92, 46, 8, 13, 1), "pack": (110, 46, 6, 6, 3), "pouch": (110, 56, 3, 3, 1), "stick": (120, 56, 1, 7, 1),
 }
 ARMS, LEGS = ("arm_r", "arm_l"), ("leg_r", "leg_l")
 SIDES = ("right", "front", "left", "back")
@@ -521,6 +522,70 @@ def jobs():
     l.save("job_steward")
 
 
+def gear():
+    """Doplnky postavy: plášť (farbí hra), batoh, mešec, palica, remene batoha a šatka na hlave (farbí hra)."""
+    l = Layer("cloak")
+    l.cube("cloak", g(214), 5)
+    folds(l, "cloak", 1, 13, 18)
+    for s in ("front", "back"):
+        for x in range(8):
+            l.px("cloak", s, x, 0, g(238), 4)                        # golier
+            l.px("cloak", s, x, 12, g(168), 5)                       # lem
+    l.save("cloak")
+    l = Layer("gear")
+    leather, dark, buckle = (138, 96, 58), (92, 62, 38), (214, 180, 96)
+    l.cube("pack", leather, 8)
+    for s in SIDES:
+        w = rect("pack", s)[2]
+        for x in range(w):
+            l.px("pack", s, x, 2, dark, 4)                           # klopa
+    for x in (1, 4):
+        for y in (2, 3):
+            l.px("pack", "back", x, y, buckle, 4)
+    l.fill("pack", "top", (196, 178, 140), noise=8)                  # zrolovaná deka
+    l.cube("pouch", (122, 82, 48), 6)
+    for x in range(3):
+        l.px("pouch", "front", x, 0, dark, 4)
+    l.px("pouch", "front", 1, 1, buckle)
+    l.cube("stick", (122, 88, 52), 8)
+    l.fill("stick", "top", (150, 112, 68))
+    l.save("gear")
+    l = Layer("straps")
+    for x in (1, 6):
+        for y in range(8):
+            l.px("jacket", "front", x, y, dark, 5)
+            l.px("jacket", "back", x, y, dark, 5)
+    l.save("straps")
+    l = Layer("plaincap")                                            # čapica ľudí bez pracovnej (farbí hra)
+    l.cube("cap", g(206), 6)
+    l.wrap("cap", g(150), 1, 2)
+    l.save("plaincap")
+    l = Layer("plainhat")                                            # klobúk so strieškou (farbí hra)
+    for s in ("top", "bottom"):
+        l.fill("brim", s, g(214) if s == "top" else g(160), noise=8)
+    l.wrap("brim", g(186))
+    l.cube("crown", g(214), 8)
+    l.wrap("crown", g(120), 3, 4)
+    l.save("plainhat")
+    l = Layer("scarf")                                               # šatka: zakrýva vlasy, uviazaná pod bradou
+    for part in ("head", "hat"):
+        l.fill(part, "top", g(226), noise=6)
+        for s in ("right", "left", "back"):
+            l.fill(part, s, g(206 if s != "back" else 196), 0, 0, 8, 6 if s != "back" else 7, noise=6)
+        for x in range(8):
+            l.px(part, "front", x, 0, g(226), 5)
+            l.px(part, "front", x, 1, g(210) if x in (0, 1, 6, 7) else (0, 0, 0, 0))
+        for y in range(2, 7):
+            l.px(part, "front", 0, y, g(206), 5)
+            l.px(part, "front", 7, y, g(206), 5)
+    for s in ("right", "left", "back"):                              # vzor na okraji
+        for x in range(8):
+            l.px("hat", s, x, 5 if s != "back" else 6, g(160), 4)
+    for x in (3, 4):
+        l.px("head", "front", x, 7, g(196), 4)                       # uzol
+    l.save("scarf")
+
+
 def evening():
     """Večerný odev ľudí kamenného paláca. Farbu látky dáva hra podľa človeka, tu je strih, lemy a ozdoby."""
     gold, night, velvet, cream = (222, 180, 76), (40, 34, 52), (104, 24, 48), (238, 228, 208)
@@ -601,6 +666,7 @@ def main():
     beards()
     clothes()
     jobs()
+    gear()
     evening()
     print(len(list(OUT.glob("*.png"))), "vrstiev")
 

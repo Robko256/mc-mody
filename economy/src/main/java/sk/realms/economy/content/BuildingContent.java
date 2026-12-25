@@ -43,6 +43,9 @@ public final class BuildingContent {
     public static final DeferredHolder<EntityType<?>, EntityType<VenueVisitor>> VISITOR = ENTITIES.registerEntityType("venue_visitor", VenueVisitor::new,
             MobCategory.MISC, b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(2).noSummon());
 
+    public static final DeferredHolder<EntityType<?>, EntityType<StaffPerson>> STAFF = ENTITIES.registerEntityType("staff", StaffPerson::new,
+            MobCategory.MISC, b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).noSummon());
+
     private BuildingContent() {
     }
 
@@ -51,7 +54,10 @@ public final class BuildingContent {
         ITEMS.register(modBus);
         MENUS.register(modBus);
         ENTITIES.register(modBus);
-        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(VISITOR.get(), Villager.createAttributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> {
+            e.put(VISITOR.get(), Villager.createAttributes().build());
+            e.put(STAFF.get(), Villager.createAttributes().build());
+        });
         modBus.addListener(RegisterPayloadHandlersEvent.class, e -> {
             var registrar = e.registrar("1");
             registrar.playToClient(BuildingSnapshot.TYPE, BuildingSnapshot.STREAM_CODEC, (payload, context) -> {
