@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:necro_limit",
+  "function": "realms_elite:necro_limit",
+  "max_ticks": 100,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}

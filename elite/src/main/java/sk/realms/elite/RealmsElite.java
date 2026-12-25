@@ -28,6 +28,7 @@ public final class RealmsElite {
         EliteContent.register(modBus);
         EliteGuide.register();
         EliteGameTests.register(modBus);
+        sk.realms.elite.necro.NecroGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         // Nekromant (docs/magic/elite/necromancer-1.md): Kosa smrti, duše a armáda nemŕtvych.

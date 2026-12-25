@@ -48,12 +48,11 @@ class NecroTest {
     }
 
     @Test
-    void raisingCostsASoul() {
-        assertNull(new Necro().raise(Kind.ZOMBIE, 0));
-        Necro n = with(1);
-        assertNotNull(n.raise(Kind.ZOMBIE, 0));
+    void raisingUsesOnlyTheSoulOfTheDead() {
+        Necro n = new Necro();
+        for (int i = 0; i < Necro.MAX_UNITS; i++) assertNotNull(n.raise(Kind.ZOMBIE, 0));
         assertEquals(0, n.souls);
-        assertNull(n.raise(Kind.ZOMBIE, 0));
+        assertNull(n.raise(Kind.ZOMBIE, 0), "evidencia má strop");
     }
 
     @Test
@@ -79,7 +78,7 @@ class NecroTest {
         n.field(u, 0);
         n.fell(u, 0);
         assertEquals(Refusal.NONE, n.wake(Kind.SKELETON, 1));
-        assertEquals(4 - Necro.WAKE_COST, n.souls);
+        assertEquals(5 - Necro.WAKE_COST, n.souls);
         assertEquals(Refusal.EMPTY, n.wake(Kind.SKELETON, 1));
     }
 

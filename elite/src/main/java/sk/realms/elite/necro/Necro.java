@@ -13,8 +13,8 @@ public final class Necro {
     public static final int CAGE = 3;
     /** Najviac záznamov vojakov (aktívni, záloha aj odpočívajúci) a obyčajných duší. */
     public static final int MAX_UNITS = 100, MAX_SOULS = 2000;
-    /** Prebudenie padlého pred koncom odpočinku, cena vzkriesenia a výnos rozpustenia vzácnej duše. */
-    public static final int WAKE_COST = 3, RAISE_COST = 1, RARE_WORTH = 10;
+    /** Prebudenie padlého pred koncom odpočinku a výnos rozpustenia vzácnej duše. */
+    public static final int WAKE_COST = 3, RARE_WORTH = 10;
     /** Za koľko tikov odpočinku v zálohe sa vylieči celé zdravie. */
     public static final int HEAL_TIME = 6000;
     public static final long DAY = 24000;
@@ -170,9 +170,9 @@ public final class Necro {
         return p + others > server ? Refusal.SERVER_LIMIT : Refusal.NONE;
     }
 
-    /** Zapíše nového vojaka do zálohy a zaplatí dušu. Vráti null, ak nie je duša alebo miesto v evidencii. */
+    /** Z padlého spraví vojaka v zálohe: spotrebuje jeho vlastnú dušu, preto nič nestojí. Vráti null, ak nie je miesto v evidencii. */
     public Unit raise(Kind kind, long time) {
-        if (units.size() >= MAX_UNITS || !pay(RAISE_COST)) return null;
+        if (units.size() >= MAX_UNITS) return null;
         Unit u = new Unit();
         u.id = nextId++;
         u.kind = kind.ordinal();
