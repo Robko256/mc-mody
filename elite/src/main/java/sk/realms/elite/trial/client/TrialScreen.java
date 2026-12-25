@@ -153,7 +153,7 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
             g.pose().pushMatrix();
             g.pose().translate(-leftPos, -topPos);
             // Masky, mesto na hlave a váhy siahajú vysoko, preto je postava menšia a stojí nižšie.
-            boolean tall = seat == Trial.PHANTOM || seat == Trial.MIND_ARCHITECT || seat == Trial.JUDGE;
+            boolean tall = seat == Trial.PHANTOM || seat == Trial.MIND_ARCHITECT || seat == Trial.JUDGE || seat == Trial.PACK_LORD;
             int y0 = topPos + (tall ? 10 : 8), y1 = topPos + (tall ? 256 : 234), cx = leftPos + mid, cy = (y0 + y1) / 2;
             float mx = Math.clamp(mouseX(), cx - 26, cx + 26), my = Math.clamp(mouseY(), cy - 14, cy + 10);
             InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0, y0, leftPos + x1, y1, tall ? 52 : 76, 0.0625F, mx, my, minecraft.player);

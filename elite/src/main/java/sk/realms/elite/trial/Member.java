@@ -23,4 +23,7 @@ public interface Member {
     default int color(MinecraftServer server) { return 0; }
 
     default void color(ServerPlayer sp, int color) { }
+
+    /** Podoba, ktorá sa mení aj inak než farbou (aspekty Vládcu svorky); −1 = podľa farby. */
+    default int look(MinecraftServer server) { return -1; }
 }

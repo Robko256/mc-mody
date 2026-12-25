@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -126,6 +126,7 @@ public final class ReviewCapture {
             if (scene.equals("prizrak")) PhantomScene.script(this);
             if (scene.equals("sudca")) JudgeScene.script(this);
             if (scene.equals("architekt")) ArchitectScene.script(this);
+            if (scene.equals("svorka")) BeastScene.script(this);
             finish();
             return true;
         });
@@ -458,15 +459,15 @@ public final class ReviewCapture {
         hall();
         server(srv -> sk.realms.elite.trial.TrialMenu.open(player(srv)));
         until("okno členov", mc -> mc.screen instanceof sk.realms.elite.trial.client.TrialScreen s && s.getMenu().view() != null);
-        int[] seats = {0, sk.realms.elite.trial.Trial.NECROMANCER, sk.realms.elite.trial.Trial.DIMENSIONIST, sk.realms.elite.trial.Trial.PHANTOM, sk.realms.elite.trial.Trial.MIND_ARCHITECT};
+        int[] seats = {0, sk.realms.elite.trial.Trial.NECROMANCER, sk.realms.elite.trial.Trial.DIMENSIONIST, sk.realms.elite.trial.Trial.PHANTOM, sk.realms.elite.trial.Trial.MIND_ARCHITECT, sk.realms.elite.trial.Trial.PACK_LORD};
         for (int seat : seats) {
             client("člen", mc -> ((sk.realms.elite.trial.client.TrialScreen) mc.screen).pick(seat));
             waitTicks(8);
             shot("clenovia/okno_" + seat, "Výber člena", "gui", null, null);
         }
         client("zavrieť", mc -> mc.player.closeContainer());
-        for (int look : new int[]{2, 3, 4, 5, 9, 10}) {
-            int l = look, seat = look < 4 ? sk.realms.elite.trial.Trial.NECROMANCER : look == 4 ? sk.realms.elite.trial.Trial.DIMENSIONIST : look == 5 ? sk.realms.elite.trial.Trial.PHANTOM : look == 9 ? sk.realms.elite.trial.Trial.MIND_ARCHITECT : sk.realms.elite.trial.Trial.JUDGE;
+        for (int look : new int[]{2, 3, 4, 5, 9, 10, 23}) {
+            int l = look, seat = look < 4 ? sk.realms.elite.trial.Trial.NECROMANCER : look == 4 ? sk.realms.elite.trial.Trial.DIMENSIONIST : look == 5 ? sk.realms.elite.trial.Trial.PHANTOM : look == 9 ? sk.realms.elite.trial.Trial.MIND_ARCHITECT : look == 23 ? sk.realms.elite.trial.Trial.PACK_LORD : sk.realms.elite.trial.Trial.JUDGE;
             command("clear @a");
             server(srv -> {
                 sk.realms.elite.trial.Trial.play(player(srv), seat);

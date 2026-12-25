@@ -103,6 +103,7 @@ public final class EliteClient {
         sk.realms.elite.phantom.client.PhantomClient.init(modBus);
         sk.realms.elite.judge.client.JudgeClient.init(modBus);
         sk.realms.elite.architect.client.ArchitectClient.init(modBus);
+        sk.realms.elite.beast.client.BeastClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);
         sk.realms.elite.client.review.ReviewCapture.initIfEnabled();
     }

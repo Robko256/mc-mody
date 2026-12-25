@@ -38,7 +38,7 @@ public final class Trial {
             NECROMANCER = Seat.NECROMANCER.ordinal(), MIND_ARCHITECT = Seat.MIND_ARCHITECT.ordinal(), PACK_LORD = Seat.PACK_LORD.ordinal();
 
     /** Čísla vzhľadov (client/Looks.NAMES) podľa pozície; viac čísel = farby na výber, prázdne = postava ešte nie je v hre. */
-    public static final int[][] LOOKS = {{0}, {10}, {4}, {5}, {2, 3}, {9}, {}};
+    public static final int[][] LOOKS = {{0}, {10}, {4}, {5}, {2, 3}, {9}, {23, 24}};
 
     /** Ako je člen hotový: hrateľný, len podoba, alebo ešte nič. */
     public enum Stage { PLAYABLE, LOOK, PLANNED }
@@ -180,7 +180,11 @@ public final class Trial {
         return m == null || n == 0 ? 0 : Math.floorMod(m.color(server), n);
     }
 
-    private static int look(MinecraftServer server, int seat) { return LOOKS[seat].length == 0 ? -1 : LOOKS[seat][color(server, seat)]; }
+    private static int look(MinecraftServer server, int seat) {
+        Member m = MEMBERS.get(seat);
+        int own = m == null ? -1 : m.look(server);
+        return own >= 0 ? own : LOOKS[seat].length == 0 ? -1 : LOOKS[seat][color(server, seat)];
+    }
 
     /** Pošle okoliu podobu podľa záznamu. */
     public static void show(ServerPlayer sp) { EliteService.apply(sp, false, 0, look(sp)); }
