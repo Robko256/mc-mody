@@ -104,6 +104,13 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 4. Vlastné vety s príponou v jazykových súboroch (`core/Words` ich použije, ak existujú).
 5. Výber ľudí v `world/People.pick` a účinok v `CultService` (claim, send, finish).
 
+## Zakladateľ: nový vzhľad a úrad (25. 12., podľa schváleného konceptu)
+- Štóly s pierkami, páv v kráľovskej modrej len na pierkach, všetko kovanie zlaté, arcikardinál s vejárom, biskup s mitrou z pierok a bez palice.
+- 1. úroveň stojí 2 000 € a je hneď luxusná: kamenný palácik, zlatý salón, pápežov úrad (mapa ľudí, listy, vejár). V sieni je úrad pri vchode.
+- Kláves K: zavolať a poveriť ktoréhokoľvek člena na diaľku.
+- Ľudia v krypte nestoja: kňaz chodí k úradu, fanatici na obchôdzku, veriaci k oltáru a daru.
+- **Návrh, nie je v kóde:** členovia ako viditeľní obyvatelia mesta s odznakom, príkaz celej hodnosti naraz.
+
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.
 - Čitatelia, na ktorých číslo zapôsobilo (`EliteApi.addPrinted`), sú medzi návrhmi na prípravu prví.

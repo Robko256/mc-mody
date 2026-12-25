@@ -325,6 +325,18 @@ public final class CultGameTests {
             Vec3 at = Crypt.pos(c.site, CryptPlan.members().get(i).x(), CryptPlan.members().get(i).y(), CryptPlan.members().get(i).z());
             t.assertTrue(walking.stream().anyMatch(b -> b.position().distanceTo(at) < .3), "miesto " + i + " ostalo prázdne");
         }
+        // Denný život: v krypte nestoja ako sochy, niekto odíde zo svojho miesta a kráča, nie skáče.
+        double away = 0, leap = 0;
+        for (int second = 0; second < 200; second++) {
+            CryptLife.tick(server(t), c);
+            for (int tick = 0; tick < 20; tick++) {
+                Vec3 was = walking.getFirst().position();
+                CryptLife.walk(server(t), c);
+                leap = Math.max(leap, walking.getFirst().position().distanceTo(was));
+            }
+            for (Cultist b : walking) away = Math.max(away, java.util.stream.IntStream.range(0, 6).mapToDouble(i -> b.position().distanceTo(Crypt.pos(c.site, CryptPlan.members().get(i).x(), CryptPlan.members().get(i).y(), CryptPlan.members().get(i).z()))).min().orElse(0));
+        }
+        t.assertTrue(away > 1.5 && leap < .2, "ľudia v krypte sa nehýbu alebo skáču: " + away + " " + leap);
         clear(t);
         CryptLife.tick(server(t), c);
         t.succeed();

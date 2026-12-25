@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Kult zakladateľa podľa nového konceptu
+- **Stav**: nové kostýmy, 1. úroveň za 2 000 €, zlatý salón a palácik, pápežov úrad, hlas na diaľku (K), denný život ľudí v krypte (`docs/religion/05`).
+- **Testy**: build Religion, 157 GameTestov, snímky `tools/review/capture.sh religion sk_sk`. `cult_dark` raz spadol na cudzom predmete v susedstve testu, opakovane prešiel.
+- **Neoverené**: hranie rukou, viac hráčov, staré svety s 1. úrovňou.
+- **Ďalší krok**: pripomienky Šimona; potom obyvatelia kultu v meste.
+
 ## 2026-12-25 – Pripomienky z testovacieho PDF
 - **Stav**: trezorové dvere, prepážky bánk, nový lev a textúry CB, spoločný obrys väčších predmetov, jeden kus z každého väčšieho bloku (`docs/economy/54`); vlastná banka a investičná bez stropov, so zápornými hodnotami, odhadom počtu ľudí a radami (`docs/economy/51`); ovplyvňovanie volieb, vojsko len na mapovom stole (`docs/governance/11`).
 - **Testy**: JUnit Economy a Governance, GameTesty `vault_door`, `big_blocks_drop_once`, `gov_campaign_money`, snímky `trezor`, `cb`, `pbank`.
