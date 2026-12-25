@@ -1155,7 +1155,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             int color = switch (k) {
                 case WEDDING -> 0xFFB04A6A;
                 case BIRTH, ADOPTION -> Ui.GREEN;
-                case DEATH -> 0xFF4A4A54;
+                case DEATH -> 0xFF9A9AA6;
                 case LEFT -> Ui.RED;
                 default -> SOFT;
             };

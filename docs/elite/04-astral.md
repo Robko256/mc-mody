@@ -1,4 +1,22 @@
-# Elite – Astrál, svet zakladateľa (25. 12.)
+# Elite – Dvor Siedmich, Astrál a dom vo svete ľudí (25. 12.)
+
+**Názvy (25. 12., 07:57):** *Dvor Siedmich* je spoločná dimenzia so sídlami, *Astrál* je len priestor, kde je zakladateľ sám so svojou obeťou a komunikujú. Časti nižšie, ktoré vznikli skôr, volajú Astrálom ešte Dvor; v kóde ostáva balík `elite/astral` a dimenzia `realms_elite:astral`.
+
+## Druhá časť (25. 12.)
+**Dohodnuté:** v Astráli sú len dvaja, Elita je tam nezraniteľná; žiadne nové bloky; prerobiť palác, osvetlenie, trezor, skleník a chov; dom vo svete ľudí; Maska a Hmla pôvodné, Tieň a Hvezdár vyvážené, kabát zrušený. Domy ostatných členov až po dokončení zakladateľa.
+
+**V hre**
+- **Astrál** (`Meeting`, okno `MeetingMenu`/`MeetingScreen`): premenený zakladateľ sa zakráda a klikne palicou na hráča alebo človeka. Hráč sa presunie, z človeka príde obraz (`EchoEntity`) a telo žije ďalej. Pri človeku vidí jeho city a jeden vnúti. Obaja sa vrátia presne na svoje miesto, aj po odpojení či páde servera. Správy v rozhovore počujú len oni dvaja.
+- **Chov** (`core/Brood`, `Nursery`, `BroodEntity`): šesť hniezd v skleníku, vajíčko, húsenica (chce svoj kvet), kukla, dospelý kus. Potomok dedí silu a výdrž, ktorými sa riadi vplyv na miesta (`Order.power/days`).
+- **Dom** (`ManorService`, `tools/art/elite/astral/home.py` → `manor.bin`): jeden na svet, stavia sa sám pred zakladateľom, pôvodný terén sa odloží a po zbúraní vráti. Pracovňa na poschodí → malé dvere → rebrík → podkrovie s bránou na Dvor. Cudzí hráč v ňom nič neotvorí ani nerozbije, výbuch ho nepoškodí.
+- **Palác**: nové tapety, svetlá, koberce, trezor a skleník; staré svety sa upravia samy (`IslandUpgrade`), čo si zakladateľ prestaval, ostane.
+
+**Návrh (môj):** spojenie najviac 10 minút, hráč sa môže po minúte vytrhnúť, znova do toho istého hráča po 5 minútach; emócia 90 % na 7 dní; chov 1 + 2 + 2 dni, 12 % iný druh, sila 80 až 95 %, výdrž 7 až 16 dní; dom je zadarmo.
+
+**Skúšky:** JUnit `BroodTest`; GameTesty `elite_meeting`, `elite_meeting_person`, `elite_brood`, `elite_manor`; snímky `REVIEW_SCENE=dom|spojenie|sidlo|styl`.
+
+---
+## Prvá časť
 
 Zadanie: „v dimenzii, vo fialovom, podľa môjho obrázka“, Sieň siedmich v dimenzii, trezor len pre neho, „astrálny svet nezabudni“.
 

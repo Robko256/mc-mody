@@ -38,7 +38,7 @@ public final class Trial {
             NECROMANCER = Seat.NECROMANCER.ordinal(), MIND_ARCHITECT = Seat.MIND_ARCHITECT.ordinal(), PACK_LORD = Seat.PACK_LORD.ordinal();
 
     /** Čísla vzhľadov (client/Looks.NAMES) podľa pozície; viac čísel = farby na výber, prázdne = postava ešte nie je v hre. */
-    public static final int[][] LOOKS = {{0, 1}, {}, {4}, {5}, {2, 3}, {}, {}};
+    public static final int[][] LOOKS = {{0}, {}, {4}, {5}, {2, 3}, {}, {}};
 
     /** Ako je člen hotový: hrateľný, len podoba, alebo ešte nič. */
     public enum Stage { PLAYABLE, LOOK, PLANNED }

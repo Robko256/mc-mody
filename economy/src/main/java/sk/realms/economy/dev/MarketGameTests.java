@@ -181,6 +181,9 @@ public final class MarketGameTests {
         ServerPlayer player = player(helper);
         MarketMenu menu = new MarketMenu(1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(stall.above())));
         helper.assertTrue(menu.stillValid(player), "Menu stánku z hornej polovice nie je platné");
+        // Skoršie testy posúvajú dni a udalosti na trhu vedia chlieb vypredať; tu ide o menu pri bežnej zásobe.
+        CityMarket market = state(helper).market();
+        market.moveCityStock("minecraft:bread", MarketService.rules().good("minecraft:bread").targetStock() - market.stockOf("minecraft:bread"));
         int bread = index("minecraft:bread");
         helper.assertTrue(menu.clickMenuButton(player, MarketMenu.BUTTON_SELECT + bread) && menu.selected() == bread, "Výber tovaru zlyhal");
         EconomyService.sell(player, new ItemStack(Items.DIAMOND, 8));

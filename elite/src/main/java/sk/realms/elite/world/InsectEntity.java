@@ -62,10 +62,14 @@ public class InsectEntity extends AmbientCreature {
 
     public int species() { return Math.floorMod(entityData.get(SPECIES), Order.SPECIES); }
 
+    /** Divý kus daného druhu. */
     public void species(int species) { entityData.set(SPECIES, Math.floorMod(species, Order.SPECIES)); }
 
+    /** Druh aj vyšľachtené vlastnosti podľa čísla kusu. */
+    public void bred(int piece) { entityData.set(SPECIES, Order.species(piece) + Order.SPECIES * Math.floorDiv(piece, Order.KINDS)); }
+
     /** Číslo, pod ktorým kus nesie palica. */
-    public int piece() { return Order.piece(kind(), species()); }
+    public int piece() { return Order.piece(kind(), species()) + Order.KINDS * Math.floorDiv(entityData.get(SPECIES), Order.SPECIES); }
 
     /** Každý druh má vlastné meno. */
     @Override
@@ -195,7 +199,7 @@ public class InsectEntity extends AmbientCreature {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Owned", owned());
-        output.putInt("Species", species());
+        output.putInt("Species", entityData.get(SPECIES));
         if (owner != null) output.putString("Owner", owner.toString());
     }
 

@@ -25,7 +25,7 @@ import sk.realms.economy.net.AmountRequest;
 public abstract class LedgerScreen<M extends AbstractContainerMenu> extends FramedScreen<M> {
     protected static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, PW = Ui.PAGE_W;
     /** Známky A–E v registri. */
-    protected static final int[] GRADE = {0xFF2F6B2E, 0xFF7C9A35, 0xFFD9A92B, 0xFFC9682C, 0xFF9B2C1F};
+    protected static final int[] GRADE = {0xFF6FB36C, 0xFFA3C25A, 0xFFE0B84A, 0xFFE08A4E, 0xFFE0685E};
 
     private record Zone(int x, int y, int w, int h, Runnable action) {
         boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
