@@ -17,6 +17,12 @@
 - **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.
 - **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
 - **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
+## 2026-12-25 – Religion: Kult ožije, 2. časť
+- **Stav**: pápež zrodený z podstaty boha, prácu robia ľudia pod ním; trón, oslovenie, zvuky, znak na dome, nočný sprievod, týždenný peňažný dar, listy po more, pozdrav, stena vyvolených, tajný východ. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_life`, `cult_mark`, `cult_small`), snímky `tools/review/capture.sh religion sk_sk`.
+- **Predpoklady**: štyri dary zaplatia jednu dotáciu na udržanie, sviečky horia 28 dní.
+- **Neoverené**: hranie rukou, zvuky sluchom, viac hráčov, Mac, krypta v kopcoch.
+- **Ďalší krok**: pripomienky zakladateľa, potom kulty ostatných členov alebo vyššie úrovne.
 
 ## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
 - **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.

@@ -92,8 +92,33 @@ export function seal() {
   box(g, -4, 15, -2, 4, 16, 2, P.silver[2], 2); for (const s of [1, -1]) box(g, s * 5, 14, -1, s * 5, 15, 1, P.silver[1], 2);
   return g;
 }
+/** Dar od ľudí: otvorená truhlička so zamatom, zväzky bankoviek s fialovou páskou a jedna sviečka na veku. */
+export function gift() {
+  const g = new G(), note = ['#8b7aa8', '#b9a9cf', '#ded2ea'];
+  box(g, -7, 0, -4, 7, 1, 5, P.wood[0]); box(g, -7, 2, -4, 7, 6, 5, wood); box(g, -6, 2, -3, 6, 6, 4, null); box(g, -6, 2, -3, 6, 2, 4, P.cloth[2]);
+  for (const x of [-7, 7]) for (const z of [-4, 5]) box(g, x, 0, z, x, 7, z, P.silver[1], 2);
+  box(g, -7, 7, -4, 7, 7, -4, P.silver[1], 2); box(g, -7, 7, 5, 7, 7, 5, P.silver[2], 2); box(g, -7, 7, -3, -7, 7, 4, P.silver[1], 2); box(g, 7, 7, -3, 7, 7, 4, P.silver[1], 2);
+  // Veko je odklopené dozadu.
+  for (let y = 8; y <= 14; y++) { const z = -5 - Math.floor((y - 8) / 3); box(g, -7, y, z - 1, 7, y, z - 1, wood); box(g, -6, y, z, 6, y, z, P.cloth[y & 1 ? 2 : 1]); for (const x of [-7, 7]) g.set(x, y, z, P.silver[1], 2); }
+  box(g, -7, 15, -8, 7, 15, -7, P.silver[2], 2);
+  // Zväzky: vrstvy papiera, cez stred páska, navrchu číslo.
+  const wad = (x, y, z, h) => { box(g, x, y, z, x + 3, y + h - 1, z + 6, (a, b, c) => c == z + 3 ? P.cloth[3] : b == y + h - 1 ? note[(a == x || a == x + 3 || c == z || c == z + 6) ? 2 : 1] : note[(b + a) & 1 ? 0 : 2]); g.set(x + 1, y + h - 1, z + 1, P.cloth[1]); g.set(x + 2, y + h - 1, z + 5, P.cloth[1]); };
+  wad(-6, 3, -3, 5); wad(-2, 3, -2, 6); wad(3, 3, -3, 4); wad(-5, 8, -3, 2); wad(2, 7, -2, 2);
+  // Bankovka cez okraj, mora na prednej stene a pečať.
+  box(g, 3, 5, 6, 5, 8, 6, (x, y) => note[(x + y) & 1 ? 1 : 2]); moth(g, 0, 3, 4, (x, y, k) => { if (y > 0 && y < 7) g.set(x, y, 6, k == 3 ? P.cloth[3] : k == 5 ? P.silver[2] : P.lit, k == 3 ? 0 : 1); });
+  return g;
+}
+/** Zapečatený list v nožičkách mory. */
+export function letter() {
+  const g = new G();
+  box(g, -8, -5, 0, 7, 5, 1, (x, y, z) => x == -8 || x == 7 || y == -5 || y == 5 ? '#cbb8d6' : '#f1e8f5');
+  for (let x = -7; x <= 6; x++) { const y = 5 - Math.floor((7.5 - Math.abs(x + .5)) * .8); for (const z of [-1, 2]) g.set(x, y, z, '#a78fb8'); }
+  for (const z of [-1, 2]) { box(g, -2, -3, z, 1, 0, z, P.cloth[3], 1); box(g, -1, -2, z + (z < 0 ? -1 : 1), 0, -1, z + (z < 0 ? -1 : 1), P.lit, 1); }
+  for (const s of [-3, 2]) box(g, s, 6, 0, s, 9, 0, P.silver[1], 2);
+  return g;
+}
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
-for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_() })) {
+for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter() })) {
   const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));

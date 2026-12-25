@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.content.CentralSeat;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.PriceLevel;
 import sk.realms.economy.core.TxType;
@@ -19,7 +22,6 @@ import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Mind;
 import sk.realms.economy.mind.Minds;
 import sk.realms.economy.mind.Townsfolk;
-import sk.realms.economy.mind.Trait;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.power.StandingBook;
 import sk.realms.economy.world.EconomySavedData;
@@ -35,13 +37,15 @@ import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
 import sk.realms.religion.crypt.Crypt;
+import sk.realms.religion.crypt.CryptPlan;
+import sk.realms.religion.crypt.Wall;
 import sk.realms.religion.menu.CultMenu;
 
 /** Všetko, čo kult robí vo svete. O všetkom rozhoduje server a rozkazuje len zakladateľ Elity. */
 public final class CultService {
-    public static final String POPE = "pope", MEMBER = "cult", CHOSEN = "chosen";
-    /** Bystrosť pápeža a koľko dní drží, čo príkaz alebo vyslaný človek spustí. */
-    private static final int WIT = 95, DAYS = 7;
+    public static final String MEMBER = "cult", CHOSEN = "chosen";
+    /** Koľko dní drží, čo príkaz alebo vyslaný človek spustí. */
+    private static final int DAYS = 7;
     /** Najviac ľudí, na ktorých sa prenesie emócia vyslaného. */
     private static final int CROWD = 40;
     /** Dar jedného člena pri obrade. */
@@ -71,27 +75,27 @@ public final class CultService {
 
     // ------------------------------------------------------------------ založenie a členovia
 
-    public static Refusal found(ServerPlayer sp, UUID person) {
+    /** Z podstaty boha sa zrodí pápež; telo dostane, keď jeho boh prvýkrát vojde do krypty. */
+    public static Refusal found(ServerPlayer sp) {
         if (!god(sp)) return Refusal.NOT_YOURS;
         MinecraftServer server = server(sp);
         Cult c = cult(server);
-        Folk.Person p = Folk.find(server, person);
-        if (p == null || !p.adult()) return Refusal.NOBODY;
-        if (c.pope() != null) return Refusal.HAS_POPE;
-        if (Minds.of(server, person).grip != null && c.member(person.toString()) == null) return Refusal.TAKEN;
-        Refusal r = c.found(sp.getUUID().toString(), person.toString(), p.name(), day(server));
+        Refusal r = c.found(sp.getUUID().toString(), day(server));
         if (r != Refusal.NONE) return r;
-        crown(server, person);
         if (c.site == null) seal(sp);
         dirty(server);
         return r;
     }
 
-    /** Pápež je mimoriadne bystrý a patrí svojmu bohu; piatina vôle mu ostala, aby vedel myslieť. */
-    private static void crown(MinecraftServer server, UUID person) {
-        Mind m = Minds.edit(server, person);
-        m.setTrait(Trait.WIT, Math.max(WIT, m.trait(person, Trait.WIT)));
-        Minds.bind(server, person, cult(server).god, POPE, 20);
+    /** Svet z prvej verzie mal za pápeža vybraného človeka: ten dostane slobodu a nahradí ho pápež zrodený z boha. */
+    private static void reborn(MinecraftServer server, Cult c) {
+        Cult.Member p = c.pope();
+        if (p == null || p.id.equals(Cult.POPE_ID)) return;
+        free(server, p.uuid());
+        p.id = Cult.POPE_ID;
+        p.name = Cult.POPE_NAME;
+        p.silent = false;
+        dirty(server);
     }
 
     /** Dá pečať krypty, ak ju zakladateľ pri sebe nemá. */
@@ -124,12 +128,11 @@ public final class CultService {
 
     private static void free(MinecraftServer server, UUID person) { if (Minds.obeys(server, person, cult(server).god)) Minds.unbind(server, person); }
 
-    /** Človek zomrel alebo odišiel; zomrelého pápeža nahradí najvyšší z jeho ľudí. */
+    /** Človek zomrel alebo odišiel. */
     static void lost(MinecraftServer server, UUID person) {
         Cult c = cult(server);
         if (!c.has(person.toString())) return;
-        Cult.Member heir = c.lost(person.toString(), day(server));
-        if (heir != null) crown(server, heir.uuid());
+        c.lost(person.toString(), day(server));
         dirty(server);
     }
 
@@ -204,6 +207,7 @@ public final class CultService {
         Refusal r = c.claim(person.toString(), day(server));
         if (r != Refusal.NONE) return r;
         Minds.impose(server, person, s.emotion, s.power, "", sp.getGameProfile().name(), -1);
+        Wall.show(server);
         dirty(server);
         return r;
     }
@@ -257,7 +261,7 @@ public final class CultService {
         long day = day(server);
         if (p == null) return;
         ServerPlayer sp = god(server);
-        String god = sp == null ? c.members.getFirst().name : sp.getGameProfile().name();
+        String god = sp == null ? "" : sp.getGameProfile().name();
         List<String> args = new ArrayList<>(List.of(o.name));
         switch (o.task) {
             case FAVOUR -> {
@@ -338,8 +342,11 @@ public final class CultService {
     static void daily(MinecraftServer server) {
         Cult c = cult(server);
         long today = day(server);
+        reborn(server, c);
         if (c.level == 0 || c.day >= today) return;
         ServerPlayer sp = god(server);
+        List<Component> news = new ArrayList<>();
+        boolean gift = c.gift(c.day);
         // Po dlhom spánku alebo /pretoc sa dni odohrajú jeden po druhom, najviac mesiac naraz.
         for (long d = Math.max(c.day + 1, today - 28); d <= today; d++) {
             Cult.Dawn w = c.dawn(d);
@@ -358,22 +365,89 @@ public final class CultService {
                 List<Folk.Person> l = People.targets(server, c, 1);
                 if (!l.isEmpty() && order(sp, Cult.Task.FAVOUR, l.getFirst().id()) == Refusal.NONE) c.spree = d;
             }
-            if (sp != null && w.week) letter(sp, c);
-            if (sp != null) for (Cult.Subject s : w.ripe) sp.sendSystemMessage(Component.translatable("realms_religion.letter.ripe", Folk.name(s.name)));
+            if (w.week) news.add(letter(c));
+            for (Cult.Subject s : w.ripe) news.add(Component.translatable("realms_religion.letter.ripe", Folk.name(s.name)));
         }
+        if (!gift && c.gift(c.day)) news.add(Component.translatable("realms_religion.letter.gift", c.giftSum(PriceLevel::live)));
+        if (sp != null) Mail.send(sp, news);
+        Wall.show(server);
         dirty(server);
     }
 
-    /** Týždenná správa: komu, čo sa podarilo a čo treba. Vidí ju len zakladateľ. */
-    private static void letter(ServerPlayer sp, Cult c) {
-        Cult.Member p = c.pope();
-        if (p == null) return;
+    /** Týždenná správa: koľko ľudí máme a čo treba. */
+    private static Component letter(Cult c) {
         long quiet = c.quiet(c.day);
-        sp.sendSystemMessage(Component.translatable("realms_religion.letter", Folk.name(p.name), c.members.size(), c.subjects.size(),
-                Component.translatable(quiet > 0 ? "realms_religion.letter.fine" : "realms_religion.letter.quiet", quiet)));
+        return Component.translatable("realms_religion.letter", Folk.name(Cult.POPE_NAME), c.members.size(), c.subjects.size(),
+                Component.translatable(quiet > 0 ? "realms_religion.letter.fine" : "realms_religion.letter.quiet", quiet));
     }
 
-    // ------------------------------------------------------------------ rozhovor
+    // ------------------------------------------------------------------ trón a rozhovor
+
+    /** Na trón si sadne len boh kultu; sieň kľačí, kým nevstane. */
+    public static void sit(ServerPlayer sp, BlockPos pos, Direction face) {
+        if (!god(sp)) {
+            say(sp, "throne.locked");
+            return;
+        }
+        if (!CentralSeat.sit(sp, pos) || sp.getVehicle() == null) return;
+        sp.getVehicle().setPos(pos.getX() + .5, pos.getY() + .75, pos.getZ() + .5);
+        sp.forceSetRotation(face.toYRot(), false, 8, false);
+        sp.setYHeadRot(face.toYRot());
+        clicked = sp.level().getGameTime();
+        say(sp, "throne.exit");
+    }
+
+    /** Čas posledného kliku na tróne: držané tlačidlo po sadnutí boha hneď neprenesie. */
+    private static long clicked;
+
+    /** Tajný východ: klik na tróne prenesie boha do chatrče nad kryptou. */
+    public static boolean leave(ServerPlayer sp) {
+        Cult.Site s = cult(server(sp)).site;
+        if (s == null || !god(sp) || !enthroned(sp, s)) return false;
+        long now = sp.level().getGameTime(), before = clicked;
+        clicked = now;
+        if (now - before < 10) return false;
+        Vec3 to = Crypt.pos(s, .5, 1, CryptPlan.EXIT_Z);
+        sp.stopRiding();
+        sp.level().playSound(null, sp.blockPosition(), CultContent.WINGS.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        sp.teleportTo(sp.level(), to.x, to.y, to.z, java.util.Set.of(), Crypt.yaw(s) + 180, 0, true);
+        sp.level().playSound(null, sp.blockPosition(), CultContent.WINGS.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1.2F);
+        return true;
+    }
+
+    /** Boh si vyzdvihne týždenný dar: peniaze prídu z domácností mesta na jeho účet, nevznikajú z ničoho. */
+    public static long collect(ServerPlayer sp) {
+        MinecraftServer server = server(sp);
+        Cult c = cult(server);
+        if (!god(sp)) say(sp, "gift.locked");
+        if (!god(sp) || !c.gift(day(server))) return 0;
+        long sum = tithe(server, sp, c.giftSum(PriceLevel::live));
+        c.gifted = day(server);
+        c.report(day(server), "gifts", Long.toString(sum));
+        CryptLife.offering(sp.level(), c, java.util.Objects.requireNonNull(c.site));
+        sp.level().playSound(null, sp.blockPosition(), net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, .8F, .9F);
+        say(sp, "gift.taken", sum);
+        dirty(server);
+        return sum;
+    }
+
+    private static long tithe(MinecraftServer server, ServerPlayer sp, long amount) {
+        Ledger ledger = EconomyService.state(server).ledger();
+        List<HouseholdGroup> homes = List.copyOf(NpcService.city(server).groups());
+        long left = amount;
+        for (int i = 0; i < homes.size(); i++) {
+            // Nikomu nezoberie viac než desatinu úspor.
+            long part = Math.min(Math.ceilDiv(left, homes.size() - i), ledger.balance(homes.get(i).accountId()) / 10);
+            if (part > 0 && ledger.transfer(TxType.TRANSFER, homes.get(i).accountId(), EconomyService.account(sp).id(), part, "realms_religion.memo.gift", null, day(server), EconomyService.time(server)).ok()) left -= part;
+        }
+        EconomySavedData.get(server).setDirty();
+        return amount - left;
+    }
+
+    /** Sedí teraz boh na tróne svojej siene? */
+    static boolean enthroned(ServerPlayer god, Cult.Site s) {
+        return s.built > 1 && god.getVehicle() instanceof CentralSeat && god.getVehicle().position().distanceToSqr(Vec3.atCenterOf(Crypt.pos(s, CryptPlan.THRONE))) < 2;
+    }
 
     /** Zakladateľovi pápež otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */
     public static void speak(ServerPlayer sp, Cultist who) {

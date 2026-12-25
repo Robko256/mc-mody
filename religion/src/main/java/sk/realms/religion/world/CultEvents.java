@@ -22,9 +22,11 @@ public final class CultEvents {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ServerTickEvent.Post.class, e -> {
             Crypt.tick(e.getServer());
+            CryptLife.walk(e.getServer());
             if (e.getServer().getTickCount() % 20 != 0) return;
             CultService.daily(e.getServer());
             CryptLife.tick(e.getServer());
+            DoorMarks.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             Crypt.reset();

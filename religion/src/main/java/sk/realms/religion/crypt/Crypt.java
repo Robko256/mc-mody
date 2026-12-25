@@ -132,9 +132,14 @@ public final class Crypt {
         CultData d = CultData.get(server);
         Cult c = d.cult();
         Site s = c.site;
-        if (s == null || s.built >= c.level) return;
+        if (s == null || s.built >= c.level && s.plan >= CryptPlan.VERSION) return;
         ServerLevel level = level(server, s);
         if (level == null || !level.isLoaded(pos(s, BlockPos.ZERO)) || !level.isLoaded(pos(s, new BlockPos(CryptPlan.CELL, 0, CryptPlan.END + 1))) || !level.isLoaded(pos(s, new BlockPos(-CryptPlan.CELL, 0, CryptPlan.END + 1)))) return;
+        if (s.built >= c.level) {
+            refresh(level, s);
+            d.setDirty();
+            return;
+        }
         int next = s.built + 1;
         if (work == null || working != next) {
             work = new ArrayList<>(CryptPlan.of(next).entrySet()).iterator();
@@ -145,7 +150,9 @@ public final class Crypt {
         if (work.hasNext()) return;
         reset();
         s.built = next;
+        s.plan = CryptPlan.VERSION;
         lights(server);
+        Wall.show(server);
         c.report(c.day, "built", Integer.toString(next));
         d.setDirty();
         BlockPos at = pos(s, new BlockPos(0, 1, 0));
@@ -185,8 +192,22 @@ public final class Crypt {
         while (s.built < d.cult().level) {
             for (var e : CryptPlan.of(s.built + 1).entrySet()) put(level, s, e);
             s.built++;
+            s.plan = CryptPlan.VERSION;
         }
+        Wall.show(server);
         d.setDirty();
+    }
+
+    /** Staršej krypte doplní nové časti; na miesto, kde má hráč truhlicu alebo iný blok s obsahom, nesiahne. */
+    private static void refresh(ServerLevel level, Site s) {
+        for (var e : CryptPlan.of(s.built).entrySet()) {
+            var old = level.getBlockEntity(pos(s, e.getKey()));
+            boolean niche = java.util.stream.IntStream.range(0, Cult.CANDLES).anyMatch(i -> CryptPlan.niche(i).equals(e.getKey()));
+            if ((!e.getValue().isAir() || niche) && (old == null || old instanceof CryptFurniture.Body)) put(level, s, e);
+        }
+        s.plan = CryptPlan.VERSION;
+        lights(level.getServer());
+        Wall.show(level.getServer());
     }
 
     private static boolean put(ServerLevel level, Site s, Map.Entry<BlockPos, BlockState> e) {
@@ -203,6 +224,7 @@ public final class Crypt {
         if (s.built < 1) return l;
         l.add(CryptPlan.pope(s.built));
         if (s.built > 1) l.addAll(CryptPlan.members());
+        else l.add(CryptPlan.first());
         return l;
     }
 }

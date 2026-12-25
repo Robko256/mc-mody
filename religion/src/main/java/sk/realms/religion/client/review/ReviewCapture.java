@@ -36,6 +36,7 @@ import net.minecraft.core.Direction;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.Leg;
 import sk.realms.economy.core.TxType;
+import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Minds;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.world.EliteService;
@@ -43,6 +44,7 @@ import sk.realms.religion.RealmsReligion;
 import sk.realms.religion.client.CultScreen;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.crypt.Crypt;
+import sk.realms.religion.crypt.CryptPlan;
 import sk.realms.religion.menu.CultMenu;
 import sk.realms.religion.world.CultService;
 import sk.realms.religion.world.People;
@@ -133,11 +135,10 @@ public final class ReviewCapture {
             EconomyService.state(srv).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 90_000)), "review", null, 0, 0);
             CultMenu.open(p);
         });
-        window("vyber", "Vyber si pápeža zo svojich ľudí", 0);
+        window("vyber", "Pápež vzniká z podstaty boha", 0);
         server(srv -> {
             ServerPlayer p = player(srv);
-            var s = People.popes(srv, CultService.cult(srv), 1).getFirst();
-            CultService.found(p, s.id());
+            check(CultService.found(p));
             check(Crypt.found(p.level(), GROUND, Direction.SOUTH));
         });
         look(spot(-7, 7, -8), spot(.5, 1, 6));
@@ -146,6 +147,9 @@ public final class ReviewCapture {
         server(Crypt::finish);
         view("chatrc", "Zvonka nenápadná chatrč", -5.5, 3.4, -7, .5, 2, 4);
         view("schody", "Za dverami schody dole", .5, 2.4, 2, .5, -3, 8);
+        server(srv -> fill(srv, CultService.cult(srv)));
+        view("zrod", "Pri prvom príchode boha sa pápež zloží z kŕdľa", .5, -8.6, 15.2, .5, -9.2, 21.5);
+        waitTicks(80);
         view("pivnica", "Prvá úroveň: pivnica a tvoj pápež", .5, -8, 14.5, .5, -9.2, 21.5);
         view("pivnica_papez", "Pápež Kŕdeľ", 1.7, -8.8, 16.6, .5, -8.9, 19.3);
         server(srv -> {
@@ -177,8 +181,7 @@ public final class ReviewCapture {
             check(CultService.claim(p, UUID.fromString(c.subjects.getFirst().id)));
             check(CultService.grant(p, true));
             Crypt.finish(srv);
-            for (int i = 1; i <= 6; i++) c.dawn(c.day + 1);
-            c.day = EconomyService.day(srv) - 7;
+            fill(srv, c);
         });
         waitTicks(50);
         server(srv -> {
@@ -193,12 +196,49 @@ public final class ReviewCapture {
         view("sien", "Druhá úroveň: Sieň mory", .5, -8, 15.5, .5, -7.6, 34);
         view("sien_oltar", "Oltár, pápež a kňaz", 2.6, -7.8, 26.6, -.2, -7.8, 32);
         view("sien_dvere", "Pohľad od oltára", 2.8, -6.4, 28.6, .2, -9, 17);
-        view("sien_fanatik", "Fanatici strážia dvere", 5.2, -8.6, 15.1, 3.5, -9, 16.5);
+        view("sien_fanatik", "Fanatici strážia dvere", 5.2, -8.6, 16.2, 3.5, -9, 17.9);
         view("sien_veriaci", "Veriaci medzi lavicami", 1.2, -8.2, 27.6, 4.3, -9.2, 24.2);
         view("sien_cela", "Cela, kde sa pripravuje človek", 6.6, -8.6, 24.3, 9.6, -9.2, 22.3);
         command("gamemode creative @a", String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f 8 -4", X + .5, TOP - 10.0, Z + 26.4));
         waitTicks(70);
         shot("krypta/sien_boh", "Keď príde ich boh: všetci kľaknú a kŕdeľ sa zdvihne", "world", null, null);
+        waitTicks(80);
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            c.gifted = c.day - Cult.WEEK;
+        });
+        waitTicks(25);
+        view("dar", "Raz za týždeň: dar od ľudí pred oltárom", 3.4, -7.7, 27.2, 2.4, -8.7, 30.4);
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            var l = People.subjects(srv, c, 3);
+            Emotion[] e = {Emotion.ANGER, Emotion.ENVY, Emotion.SADNESS};
+            for (int i = 0; i < 3; i++) {
+                Cult.Candle x = new Cult.Candle();
+                x.id = l.get(i).person().id().toString();
+                x.name = l.get(i).person().name();
+                x.emotion = e[i];
+                x.since = c.day;
+                c.candles.add(x);
+            }
+            sk.realms.religion.crypt.Wall.show(srv);
+        });
+        view("stena", "Stena vyvolených: sviečka s menom, po 28 dňoch zhasne", -3.4, -8, 17, -3.4, -8.2, 14.5);
+        view("stena_siroko", "Stena vyvolených pri vchode", .5, -7.4, 23, .5, -8.4, 14);
+        // Úklon pri prechode okolo.
+        look(spot(-3.5, -7.8, 28), spot(-3.5, -9, 24.5));
+        waitTicks(90);
+        command("gamemode creative @a");
+        look(spot(4.9, -8.4, 15.4), spot(3.6, -8.9, 17.8));
+        waitTicks(45);
+        shot("krypta/pozdrav", "Tajný pozdrav: ukloní sa, keď ideš okolo", "world", null, null);
+        server(srv -> CultService.sit(player(srv), Crypt.pos(CultService.cult(srv).site, CryptPlan.THRONE), Direction.NORTH));
+        waitTicks(110);
+        shot("krypta/tron_pohlad", "Pohľad z trónu: sieň kľačí, kým nevstaneš", "world", null, null);
+        client("zvonka", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        waitTicks(20);
+        shot("krypta/tron", "Boh na tróne pod morou", "world", null, null);
+        client("späť", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         server(srv -> CultMenu.open(player(srv)));
         String[][] tabs = {{"kult", "Kult na 2. úrovni"}, {"ludia", "Ľudia kultu"}, {"pripraveni2", "Pripravený čaká na teba"}, {"prikazy", "Príkazy pápežovi a EliNews"}};
         for (int i = 0; i < tabs.length; i++) window(tabs[i][0], tabs[i][1], i);
@@ -209,7 +249,59 @@ public final class ReviewCapture {
         waitTicks(8);
         shot("okno/clen", "Fanatik v zozname", "gui", null, null);
         client("zavrieť", mc -> mc.player.closeContainer());
+        server(srv -> CultService.sit(player(srv), Crypt.pos(CultService.cult(srv).site, CryptPlan.THRONE), Direction.NORTH));
+        waitTicks(30);
+        server(srv -> {
+            if (!CultService.leave(player(srv))) throw new IllegalStateException("tajný východ nefunguje");
+        });
+        waitTicks(40);
+        shot("krypta/vychod", "Tajný východ: jedným klikom z trónu do chatrče", "world", null, null);
+        command("gamemode creative @a", "time set 1000");
+        look(spot(9, 3, -9), spot(-4, 2.4, 2));
+        waitTicks(20);
+        server(srv -> sk.realms.religion.world.Mail.send(player(srv), java.util.List.of(net.minecraft.network.chat.Component.translatable("realms_religion.letter.gift", 250), net.minecraft.network.chat.Component.translatable("realms_religion.letter.ripe", People.subjects(srv, CultService.cult(srv), 1).getFirst().person().name()))));
+        waitTicks(70);
+        shot("krypta/mora", "Mora prinesie list, nech si kdekoľvek", "world", null, null);
+        // Znak pred domom vyhliadnutého a nočný sprievod.
+        command("gamemode spectator @a", "time set midnight", String.format(Locale.ROOT, "place template minecraft:village/plains/houses/plains_small_house_1 %d %d %d", X - 22, TOP, Z - 14));
+        waitTicks(10);
+        command(String.format(Locale.ROOT, "fill %d %d %d %d %d %d dirt_path replace minecraft:jigsaw", X - 30, TOP, Z - 22, X - 8, TOP + 5, Z - 2));
+        look(spot(4.5, 3.4, -4), spot(-1, 1, -3));
+        waitTicks(190);
+        shot("krypta/sprievod", "Raz za týždeň: nočný sprievod so sviečkami", "world", null, null);
+        look(spot(.5, -7.6, 15.6), spot(.5, -9, 9));
+        waitTicks(95);
+        shot("krypta/sprievod_schody", "Sprievod schádza do krypty", "world", null, null);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            Cult c = CultService.cult(srv);
+            UUID id = People.subjects(srv, c, 1).getFirst().person().id();
+            var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(p.level(), net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            body.person = id;
+            body.snapTo(X - 18.5, TOP + 1, Z - 10.5);
+            p.level().addFreshEntity(body);
+            if (!sk.realms.religion.world.DoorMarks.draw(srv, c, id)) throw new IllegalStateException("znak sa nenakreslil");
+            var m = c.marks.getLast();
+            mark = new Vec3(m.x + .5, m.y, m.z + .5);
+        });
+        client("k znaku", mc -> {
+            Vec3 away = new Vec3(0, 0, 1);
+            for (Direction d : Direction.Plane.HORIZONTAL) if (mc.level.getBlockState(net.minecraft.core.BlockPos.containing(mark).relative(d)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) away = new Vec3(-d.getStepX(), 0, -d.getStepZ());
+            Vec3 from = mark.add(away.scale(4)).add(away.z * 2, 3.4, away.x * 2);
+            mc.player.connection.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f facing %.2f %.2f %.2f", from.x, from.y - 1.62, from.z, mark.x, mark.y + .6, mark.z));
+        });
+        waitTicks(40);
+        shot("krypta/znak", "Znak mory pred domom vyhliadnutého", "world", null, null);
         waitTicks(5);
+    }
+
+    private Vec3 mark = Vec3.ZERO;
+
+    private static void fill(net.minecraft.server.MinecraftServer srv, Cult c) {
+        while (c.vacancy() != null) {
+            var who = People.subjects(srv, c, 1).getFirst().person();
+            check(c.join(who.id().toString(), who.name(), c.day));
+        }
     }
 
     private static void check(Cult.Refusal r) { if (r != Cult.Refusal.NONE) throw new IllegalStateException("odmietnuté: " + r); }
