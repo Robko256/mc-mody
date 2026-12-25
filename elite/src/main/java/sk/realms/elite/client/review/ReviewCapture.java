@@ -56,7 +56,7 @@ public final class ReviewCapture {
     private final Path out;
     private final Deque<Step> steps = new ArrayDeque<>();
     private final JsonArray shots = new JsonArray();
-    private final List<String> errors = new ArrayList<>();
+    private final List<String> errors = java.util.Collections.synchronizedList(new ArrayList<>());
     private int pendingWrites;
     private int ticks;
     private boolean started;
@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista; bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -120,6 +120,7 @@ public final class ReviewCapture {
             if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
+            if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             finish();
@@ -275,7 +276,7 @@ public final class ReviewCapture {
         looks();
     }
 
-    private void hall() {
+    void hall() {
         server(srv -> EliteService.appoint(player(srv)));
         command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
         waitTicks(40);
@@ -626,7 +627,14 @@ public final class ReviewCapture {
     void server(Consumer<MinecraftServer> action) {
         client("server", mc -> {
             MinecraftServer server = mc.getSingleplayerServer();
-            server.execute(() -> action.accept(server));
+            server.execute(() -> {
+                try {
+                    action.accept(server);
+                } catch (RuntimeException e) {
+                    RealmsElite.LOGGER.error("[review] server", e);
+                    errors.add("server: " + e.getMessage());
+                }
+            });
         });
         waitTicks(2);
     }

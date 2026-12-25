@@ -31,6 +31,7 @@ public final class RealmsElite {
         sk.realms.elite.reign.ReignContent.register(modBus);
         sk.realms.elite.reign.ReignService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         EliteGameTests.register(modBus);
+        sk.realms.elite.dev.ReignGameTests.register(modBus);
         sk.realms.elite.necro.NecroGameTests.register(modBus);
         sk.realms.elite.dimen.DimenGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);

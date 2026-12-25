@@ -110,7 +110,8 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         EditBox b = new EditBox(font, gx(x), gy(y), w, 14, hint);
         b.setMaxLength(digits ? 4 : 24);
         if (digits) b.setFilter(s -> s.isEmpty() || s.chars().allMatch(Character::isDigit));
-        b.setHint(hint);
+        // Bez tieňa, na svetlom políčku by sa rozmazal.
+        b.setHint(hint.copy().withStyle(s -> s.withColor(0x8A7A60).withoutShadow()));
         b.setValue(value);
         b.setResponder(changed);
         return addRenderableWidget(b);
@@ -211,7 +212,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         int third = (PW - 8) / 3;
         for (Reign.Order o : Reign.Order.values()) {
             int i = o.ordinal();
-            small(Ui.RX0 + i % 3 * (third + 4), 122 + i / 3 * 17, third, tr("order." + o.key()), s.order == i, () -> send(Action.ORDER, i)).active = s.magic && !s.driven && (!o.aims() || !v.aim.isEmpty()) && (o != Reign.Order.USE || s.powers != 0);
+            small(Ui.RX0 + i % 3 * (third + 4), 117 + i / 3 * 17, third, tr("order." + o.key()), s.order == i, () -> send(Action.ORDER, i)).active = s.magic && !s.driven && (!o.aims() || !v.aim.isEmpty()) && (o != Reign.Order.USE || s.powers != 0);
         }
         int y = 162;
         if (s.being) {
@@ -258,7 +259,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         }
         box(Ui.LX0 + 140, Ui.TOP + 92, 36, size, true, tr("percent"), s -> size = s);
         box(Ui.LX0 + 140, Ui.TOP + 109, 36, will, true, tr("percent"), s -> will = s);
-        box(Ui.LX0 + 140, Ui.TOP + 126, 36, life, true, tr("forever"), s -> life = s);
+        box(Ui.LX0 + 126, Ui.TOP + 126, 50, life, true, tr("forever"), s -> life = s);
         small(Ui.LX0, 200, PW, tr(once ? "once" : "stays"), once, () -> {
             once = !once;
             rebuildWidgets();
@@ -456,8 +457,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         for (int i = 0; i < 12; i++) {
             int x = Ui.LX0 + i % 4 * CELL, y = Ui.TOP + i / 4 * 48;
             pic(g, "agent_" + Reign.Power.of(i).key(), x + 5, y + 2, 32, 32);
-            Component n = tr("power." + Reign.Power.of(i).key());
-            Ui.text(g, font, n, x + Math.max(1, (CELL - 2 - Ui.width(font, n.getString())) / 2), y + 35, CELL - 3, i == power ? 0xFFFFFFFF : S.inkSoft());
+            Ui.snug(g, font, tr("power." + Reign.Power.of(i).key()).getString(), x + (CELL - 2) / 2, y + 35, CELL - 4, i == power ? 0xFFFFFFFF : S.inkSoft(), Ui.BODY);
         }
         Reign.Power p = Reign.Power.of(power);
         Ui.title(g, font, tr("power." + p.key()), Ui.RX0, Ui.RTOP, PW, AKUMA);
@@ -524,7 +524,7 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         }
         Ui.text(g, font, tr("will.is", s.freedom).copy().append(" · ").append(s.until < 0 ? tr("forever.is") : tr("days.is", s.until)), Ui.RX0, Ui.RTOP + 71, PW, S.inkSoft());
         if (s.powers != 0) Ui.text(g, font, tr("ready", ready), Ui.RX0, Ui.RTOP + 81, PW, S.inkSoft());
-        Ui.text(g, font, v.aim.isEmpty() ? tr("aim.none") : tr("aim", Folk.name(v.aim)), Ui.RX0, 157, PW, v.aim.isEmpty() ? S.inkOff() : S.ink());
+        Ui.text(g, font, v.aim.isEmpty() ? tr("aim.none") : tr("aim", Folk.name(v.aim)), Ui.RX0, 150, PW, v.aim.isEmpty() ? S.inkOff() : S.ink());
     }
 
     private void drawMemory(GuiGraphicsExtractor g, ReignMenu.Slot s) {

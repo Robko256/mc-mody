@@ -92,6 +92,10 @@ public class FormEntity extends PathfinderMob implements Person {
     @Override public int look() { return entityData.get(LOOK); }
     @Override public int stage() { return entityData.get(STAGE); }
 
+    /** Bublina má takmer nulové telo (nič neblokuje), hra by ju preto pár krokov ďalej prestala kresliť. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 128 * 128; }
+
     @Override
     protected boolean isImmobile() { return super.isImmobile() || down(); }
 

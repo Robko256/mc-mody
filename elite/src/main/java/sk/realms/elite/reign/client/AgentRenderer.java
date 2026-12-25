@@ -28,11 +28,18 @@ public class AgentRenderer extends MobRenderer<FormEntity, AvatarRenderState, Pl
     public void extractRenderState(FormEntity entity, AvatarRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, itemModelResolver);
-        state.setRenderData(Looks.LOOK, Looks.AGENT + Math.clamp(entity.look(), 0, 11));
+        // Podobu pre vrstvu pridáva modify(): hra dáta vrstiev po tejto metóde maže.
+        // Stav postavy kreslí hra vždy kresličom hráča, preto musí niesť aj prázdny skin.
+        state.skin = Looks.skin(look(entity));
+        state.showCape = false;
         state.isCrouching = entity.down();
         state.capeLean = Math.min(60, state.walkAnimationSpeed * 45);
         if (entity.down()) state.xRot = 40;
     }
+
+    private static int look(FormEntity entity) { return Looks.AGENT + Math.clamp(entity.look(), 0, 11); }
+
+    static void modify(FormEntity entity, AvatarRenderState state) { state.setRenderData(Looks.LOOK, look(entity)); }
 
     @Override
     public Identifier getTextureLocation(AvatarRenderState state) { return EMPTY; }

@@ -37,6 +37,8 @@ public final class Looks extends AvatarRenderStateModifier {
     /** Model podoby z drobných kociek (assets/realms_elite/voxel); skin hráča je pri ňom priehľadný. */
     public static Identifier model(int look) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, NAMES[Math.floorMod(look, NAMES.length)]); }
 
+    public static PlayerSkin skin(int look) { return SKINS[Math.floorMod(look, SKINS.length)]; }
+
     /** Podoba hráča alebo −1. */
     public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : Math.max(-1, MAGIC.getOrDefault(who, -1)); }
 
@@ -69,7 +71,8 @@ public final class Looks extends AvatarRenderStateModifier {
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
         // V náhľade iného člena nemá čo robiť zakladateľova palica.
-        if (preview >= sk.realms.elite.core.Order.LOOKS) {
+        // Rovnako v tele agenta: zakladateľova palica do jeho ruky nepatrí.
+        if (preview >= sk.realms.elite.core.Order.LOOKS || look >= AGENT) {
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();
             state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;

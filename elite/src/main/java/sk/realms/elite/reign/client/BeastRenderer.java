@@ -32,6 +32,10 @@ public class BeastRenderer extends EntityRenderer<FormEntity, BeastRenderer.Stat
         shadowRadius = bubble ? 0 : 0.6F;
     }
 
+    /** Model je väčší než telo (krídla, parohy, celá bublina); inak by na kraji obrazu zmizol. */
+    @Override
+    protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(FormEntity e) { return super.getBoundingBoxForCulling(e).inflate(1.5); }
+
     @Override
     public State createRenderState() { return new State(); }
 

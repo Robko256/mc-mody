@@ -26,6 +26,7 @@ public final class ReignClient {
             e.register(STEP);
         });
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(ReignContent.MENU.get(), ReignScreen::new));
+        modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, e -> e.registerEntityModifier(AgentRenderer.class, AgentRenderer::modify));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(ReignContent.AGENT.get(), AgentRenderer::new);
             e.registerEntityRenderer(ReignContent.HUMAN.get(), CreatedRenderer::new);

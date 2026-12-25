@@ -244,7 +244,9 @@ public final class Possession {
         if (server.getTickCount() < stepReady) return Refusal.RESTING;
         HitResult hit = sp.pick(64, 1, false);
         Vec3 look = sp.getViewVector(1), end = hit.getLocation();
-        for (double back = hit.getType() == HitResult.Type.MISS ? 0 : 0.4; back < 4; back += 0.4) for (double up : new double[] {0, 0.6, 1.05, -0.9, -1.6}) {
+        // Keď sa na konci pohľadu nedá stáť (stena, nenačítaný kraj sveta), skúša bližšie po tej istej voľnej priamke.
+        double far = end.distanceTo(sp.getEyePosition());
+        for (double back = hit.getType() == HitResult.Type.MISS ? 0 : 0.4; back < far; back += back < 4 ? 0.4 : 3) for (double up : new double[] {0, 0.6, 1.05, -0.9, -1.6}) {
             Vec3 to = end.subtract(look.scale(back)).add(0, up, 0);
             if (to.distanceToSqr(sp.position()) < 4 || !sp.level().isInWorldBounds(net.minecraft.core.BlockPos.containing(to)) || !sp.level().noCollision(sp, sp.getDimensions(sp.getPose()).makeBoundingBox(to))) continue;
             stepReady = server.getTickCount() + 30;

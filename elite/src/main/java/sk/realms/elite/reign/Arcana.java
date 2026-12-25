@@ -80,6 +80,9 @@ public final class Arcana {
         return true;
     }
 
+    /** Pre testy a snímky: moc použitá hneď na daný cieľ. */
+    public static boolean trial(MinecraftServer server, Servant s, @Nullable LivingEntity at) { return use(server, s, Power.of(s.identity), ReignService.body(s), at == null ? null : new ReignService.Aim((ServerLevel) at.level(), at.position(), at)); }
+
     /** {@code self} je ten, kto moc naozaj používa: telo agenta, alebo zakladateľ v ňom. */
     static boolean use(MinecraftServer server, ServerLevel level, Vec3 at, @Nullable LivingEntity self, @Nullable FormEntity body, Servant s, Power p, ReignService.@Nullable Aim aim) {
         LivingEntity victim = aim == null ? null : aim.body();
@@ -379,7 +382,7 @@ public final class Arcana {
                 e.hurtMarked = true;
                 if (e instanceof ServerPlayer p) p.sendOverlayMessage(Component.translatable("realms_elite.reign.zone"));
             }
-            if (now % 20 == 0) ring(z.level, z.at, 0xCFE3FF, z.radius);
+            if (now % 10 == 0) for (int h = 0; h < 3; h++) ring(z.level, z.at.add(0, h * 0.9, 0), h == 0 ? 0x7A3CF0 : 0xCFE3FF, z.radius);
         }
     }
 
