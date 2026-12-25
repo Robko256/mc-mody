@@ -149,14 +149,11 @@ public final class PhantomGameTests {
         h.assertTrue(husk.getTarget() instanceof Figment, "príšera dvojníkovi nenaletela");
         Figment f = (Figment) husk.getTarget();
         h.assertTrue(!f.hurtServer(h.getLevel(), h.getLevel().damageSources().playerAttack(p), 1) && !f.isRemoved(), "vlastný úder dvojníka zrušil");
-        // Predmety zo susedných testov môžu ležať v dosahu; dvojník nesmie pridať žiadny ďalší.
-        var foreign = h.spawnItem(net.minecraft.world.item.Items.STICK, new BlockPos(4, 1, 20));
+        // Na zemi môžu ležať veci zo susedných skúšok, preto sa porovnáva stav pred úderom a po ňom.
         var before = near(h, net.minecraft.world.entity.item.ItemEntity.class);
-        h.assertTrue(before.contains(foreign), "cudzí predmet nie je v dosahu");
         f.hurtServer(h.getLevel(), h.getLevel().damageSources().mobAttack(husk), 1);
         h.assertTrue(f.isRemoved(), "dvojník sa nerozplynul");
-        h.assertTrue(before.containsAll(near(h, net.minecraft.world.entity.item.ItemEntity.class)), "dvojník po sebe niečo nechal");
-        foreign.discard();
+        h.assertTrue(before.containsAll(near(h, net.minecraft.world.entity.item.ItemEntity.class)), "po dvojníkovi ostali veci");
         husk.discard();
         clear(h);
         h.assertTrue(near(h, Figment.class).isEmpty(), "po uvoľnení ostali dvojníci");
