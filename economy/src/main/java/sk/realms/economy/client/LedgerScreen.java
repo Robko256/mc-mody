@@ -174,7 +174,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         net.minecraft.client.gui.components.EditBox own = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, gx(x), gy(y), 34, 16, common("own")));
         own.setMaxLength(6);
         own.setFilter(v -> v.matches("[0-9]*([.,][0-9]{0,2})?"));
-        own.setHint(common("own"));
+        own.setHint(Ui.hint(common("own")));
         button(x + 36, y, 20, 16, Component.literal("OK"), UiButton.Kind.SECONDARY, () -> {
             long v = PlayerBankScreen.parse(own.getValue(), true);
             if (v >= 0) set.accept(v);

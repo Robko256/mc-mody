@@ -174,7 +174,7 @@ final class RingPages {
         for (int i = 0; i < ROWS && ui.scrolled() + i < n; i++) {
             int y = Ui.TOP - 2 + i * ROW_H, k = ui.scrolled() + i;
             Object at = tab == Tab.DEBTORS ? s.ring().debtors().get(k) : s.ring().patients().get(k);
-            if (at.equals(on)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
+            if (at.equals(on)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
         }
     }

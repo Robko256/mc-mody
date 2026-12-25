@@ -21,7 +21,7 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
     private static final Skin S = Skin.ELITE;
     private static final int ROW = 23;
     /** Zoznam vľavo, veľká postava v strede, text a tlačidlá vpravo. */
-    private static final int LIST_X1 = 166, TX0 = 282, TW = Ui.RX1 - TX0, NAME_Y = 70, LOOKS_Y = 160;
+    private static final int LIST_X1 = 156, TX0 = 278, TW = Ui.W - 2 - TX0, NAME_Y = 64, LOOKS_Y = 142;
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII"};
     /** Zvolená pozícia; −1 = tá, ktorou zakladateľ práve je. */
     private int pick = -1;
@@ -66,8 +66,8 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
         int seat = picked(v), looks = Trial.LOOKS[seat].length;
         boolean free = v.holders.get(seat).isEmpty() || seat == 0;
         for (int i = 0; free && looks > 1 && i < looks; i++) {
-            int color = i, w = (TW - 4 * (looks - 1)) / looks;
-            button(TX0 + i * (w + 4), LOOKS_Y, w, 15, Component.translatable("realms_elite.look." + Looks.NAMES[Trial.LOOKS[seat][i]]), UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.COLOR, seat << 4 | color))
+            int color = i;
+            button(TX0, LOOKS_Y + i * 18, TW, 15, Component.translatable("realms_elite.look." + Looks.NAMES[Trial.LOOKS[seat][i]]), UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.COLOR, seat << 4 | color))
                     .selected(i == v.colors.get(seat));
         }
         if (seat == v.playing) {
@@ -139,7 +139,7 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
 
     /** Hráč v podobe člena; otáča sa za myšou, ale vždy ukazuje tvár. */
     private void figure(GuiGraphicsExtractor g, TrialMenu.View v, int seat, Seat s) {
-        int x0 = 150, x1 = 296, mid = (x0 + x1) / 2;
+        int x0 = 148, x1 = 286, mid = (x0 + x1) / 2;
         int[] looks = Trial.LOOKS[seat];
         if (looks.length == 0) {
             Skin.diamond(g, mid, 110, 16, s.color & 0xFFFFFF | 0x66000000, s.light & 0xFFFFFF | 0x66000000);
@@ -154,9 +154,9 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
             g.pose().translate(-leftPos, -topPos);
             // Prízrak má nad sebou kruh masiek, preto je menší a stojí nižšie.
             boolean tall = seat == Trial.PHANTOM;
-            int y0 = topPos + (tall ? -4 : 8), y1 = topPos + (tall ? 262 : 234), cx = leftPos + mid, cy = (y0 + y1) / 2;
+            int y0 = topPos + (tall ? 10 : 8), y1 = topPos + (tall ? 256 : 234), cx = leftPos + mid, cy = (y0 + y1) / 2;
             float mx = Math.clamp(mouseX(), cx - 26, cx + 26), my = Math.clamp(mouseY(), cy - 14, cy + 10);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0, y0, leftPos + x1, y1, tall ? 66 : 82, 0.0625F, mx, my, minecraft.player);
+            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0, y0, leftPos + x1, y1, tall ? 52 : 76, 0.0625F, mx, my, minecraft.player);
             g.pose().popMatrix();
         } finally {
             Looks.preview = -1;

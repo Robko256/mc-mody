@@ -231,7 +231,7 @@ public class SealScreen extends PowerScreen {
                 categories(false);
                 boolean kinds = market() && !searching();
                 search = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, gx(LX0), gy(92), kinds ? 46 : PW, 16, tr("search")));
-                search.setHint(tr("search"));
+                search.setHint(Ui.hint(tr("search")));
                 search.setMaxLength(24);
                 search.setValue(query);
                 search.setResponder(t -> {

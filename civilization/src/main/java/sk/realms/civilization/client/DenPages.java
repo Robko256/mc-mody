@@ -226,7 +226,7 @@ final class DenPages {
         for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i++) {
             int y = Ui.TOP - 2 + i * ROW_H;
             UUID at = tab == Tab.PEOPLE ? id(rows(s).get(ui.scrolled() + i)) : s.den().secrets().get(ui.scrolled() + i).id();
-            if (at.equals(chosen)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
+            if (at.equals(chosen)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
         }
     }

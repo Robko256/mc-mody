@@ -202,7 +202,7 @@ final class RealmPages {
     void background(GuiGraphicsExtractor g, CivSnapshot s, Tab tab) {
         if (tab == Tab.REALM && !founding) for (int i = 0; i < ROWS && ui.scrolled() + i < s.realm().places().size(); i++) {
             int y = Ui.TOP - 2 + i * CARD;
-            if (s.realm().places().get(ui.scrolled() + i) == picked(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD, Ui.ROW_SELECTED);
+            if (s.realm().places().get(ui.scrolled() + i) == picked(s)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + CARD, Ui.ZEBRA);
         }
         if (tab == Tab.HAULS && !others(s).isEmpty()) for (int i = 0; i < GOODS; i++) {

@@ -46,6 +46,7 @@ public enum Skin {
 
     /** Podklad okna: stmavenie s hustotou (0–255) na okrajoch a v strede obrazovky. */
     public void frame(GuiGraphicsExtractor g, int edge, int middle) {
+        Ui.accent = accent;
         int w = g.guiWidth(), h = g.guiHeight(), parts = 48;
         for (int i = 0; i < parts; i++) {
             double away = Math.abs((i + 0.5) / parts * 2 - 1), t = Math.min(1, away / 0.55);
