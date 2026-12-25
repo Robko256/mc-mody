@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant; bez hodnoty všetko okrem členov a Nekromanta.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista; bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -116,6 +116,7 @@ public final class ReviewCapture {
             if (scene.equals("astralne")) astral(false);
             if (scene.equals("clenovia")) members();
             if (scene.equals("nekromant")) NecroScene.script(this);
+            if (scene.equals("dimenzionista")) DimenScene.script(this);
             finish();
             return true;
         });
@@ -254,6 +255,8 @@ public final class ReviewCapture {
             throw new IllegalStateException(e);
         }
     }
+
+    static Vec3 spot(double x, double y, double z) { return new Vec3(X + x, Y + y, Z + z); }
 
     static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
 
