@@ -46,9 +46,12 @@ public final class EliteClient {
         EliteNetwork.onPage = MidnightPage::set;
         sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MENU.get(), EliteScreen::new));
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MEETING.get(), MeetingScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BUTTERFLY.get(), InsectRenderer::new);
+            e.registerEntityRenderer(EliteContent.BROOD.get(), BroodRenderer::new);
+            e.registerEntityRenderer(EliteContent.ECHO.get(), sk.realms.economy.client.people.PersonRenderer::new);
             e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.FURNITURE.get(), context -> new HallRenderer());
         });
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {

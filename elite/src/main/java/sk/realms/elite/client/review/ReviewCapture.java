@@ -107,13 +107,17 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca; bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca; bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
             if (scene.isEmpty() || scene.equals("okno")) windows();
             if (scene.isEmpty() || scene.equals("astral")) astral(true);
             if (scene.equals("astralne")) astral(false);
+            if (scene.equals("sidlo")) astral(true);
+            if (scene.equals("dom")) manor();
+            if (scene.equals("spojenie")) meeting();
+            if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
             if (scene.equals("nekromant")) NecroScene.script(this);
@@ -123,6 +127,90 @@ public final class ReviewCapture {
             finish();
             return true;
         });
+    }
+
+    /** Dom vo svete ľudí: postaví sa oknom zakladateľa a kamera ho obíde zvonka aj zvnútra. */
+    private void manor() {
+        command("tp @a 0.5 -60 0.5 0 0");
+        waitTicks(20);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            sk.realms.elite.menu.EliteMenu.open(p);
+        });
+        waitTicks(20);
+        client("záložka Elita", mc -> ((sk.realms.economy.client.ui.FramedScreen<?>) mc.screen).selectTab(EliteScreen.TAB_ORDER));
+        waitTicks(10);
+        shot("dom/okno", "Dom v okne", "gui", null, null);
+        server(srv -> {
+            player(srv).closeContainer();
+            var r = sk.realms.elite.astral.ManorService.toggle(player(srv));
+            if (r != sk.realms.elite.astral.ManorService.Refusal.NONE) throw new IllegalStateException("dom: " + r);
+        });
+        command("gamemode spectator @a");
+        waitTicks(140);
+        // Stred domu je 33 blokov pred hráčom a priečelie je k nemu, preto os x aj z idú oproti plánu.
+        String[][] views = {{"priecelie", "9 -47 -12 8 6", "Priečelie"}, {"zboku", "42 -40 -4 50 20", "Dom zboku"}, {"vzadu", "-34 -42 66 -135 18", "Zadná strana"}, {"zahrada", "13 -54 6 28 8", "Záhrada a fontána"}, {"vchod", "0.5 -57 14 0 -4", "Vchod"},
+                {"hala", "0.5 -56.5 24 0 -8", "Hala so schodiskom"}, {"galeria", "0.5 -50 40 180 14", "Hala z galérie"}, {"salon", "12.5 -57 25 -40 6", "Salón"}, {"jedalen", "-11.5 -57 25 40 6", "Jedáleň a kuchyňa"},
+                {"pracovna", "12.5 -51 25 -30 6", "Pracovňa"}, {"spalna", "-10.5 -51 27 20 8", "Spálňa"}, {"podkrovie", "0.5 -44 24.5 0 -4", "Tajné podkrovie s bránou"}};
+        for (String[] v : views) {
+            command("tp @a " + v[1]);
+            waitTicks(v[0].equals("priecelie") ? 80 : 40);
+            shot("dom/" + v[0], v[2], "world", null, null);
+        }
+        command("time set 14500", "tp @a 24 -48 -14 25 12");
+        waitTicks(60);
+        shot("dom/noc", "Dom v noci", "world", null, null);
+    }
+
+    /** Spojenie s mešťanom a hniezda chovu vo všetkých štádiách. */
+    private void meeting() {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.magic = true;
+            EliteService.restore(p);
+            sk.realms.elite.core.Order o = EliteService.order(srv);
+            long day = sk.realms.economy.world.EconomyService.day(srv);
+            for (int i = 0; i < 6; i++) {
+                var b = o.nests.get(i);
+                b.stage = new int[] {1, 2, 3, 4, 2, 4}[i];
+                b.piece = i % 2 * sk.realms.elite.core.Order.SPECIES + i;
+                b.since = day;
+            }
+            var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(p.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+            body.person = sk.realms.economy.mind.Townsfolk.pick(p.getRandom());
+            body.setNoAi(true);
+            body.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0, 0);
+            p.level().addFreshEntity(body);
+            var r = sk.realms.elite.astral.Meeting.begin(p, body);
+            if (r != sk.realms.elite.astral.Meeting.Refusal.NONE) throw new IllegalStateException("spojenie: " + r);
+        });
+        until("miesto spojenia", mc -> mc.level != null && mc.level.dimension() == sk.realms.elite.astral.AstralService.ASTRAL && mc.screen == null);
+        waitTicks(120);
+        shot("spojenie/ocami", "Spojenie očami zakladateľa", "world", null, null);
+        client("kamera", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        waitTicks(20);
+        shot("spojenie/dvaja", "Len vy dvaja", "world", null, null);
+        client("kamera späť", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        server(srv -> sk.realms.elite.astral.MeetingMenu.open(player(srv)));
+        waitTicks(30);
+        shot("spojenie/okno", "Čo človek cíti", "gui", null, null);
+        server(srv -> player(srv).closeContainer());
+        command("gamemode spectator @a", "execute in realms_elite:astral run tp @a 4114 112 18 135 28");
+        waitTicks(80);
+        shot("spojenie/miesto", "Miesto spojenia", "world", null, null);
+        server(srv -> sk.realms.elite.astral.Meeting.end(srv));
+        waitTicks(20);
+        command("execute in realms_elite:astral run tp @a 72.5 103.2 0.5 0 25");
+        waitTicks(120);
+        String[][] nests = {{"vajicka", "72.5 102.6 1.6 0 22"}, {"husenica", "86.5 102.6 1.6 0 22"}, {"kukla", "72.5 102.6 18.6 0 22"}, {"dospely", "86.5 102.6 18.6 0 22"}, {"husenica_mora", "72.5 102.6 29.4 180 22"}, {"dospely_motyl", "86.5 102.6 29.4 180 22"}};
+        for (String[] n : nests) {
+            command("execute in realms_elite:astral run tp @a " + n[1]);
+            waitTicks(40);
+            shot("chov/" + n[0], n[0], "world", null, null);
+        }
     }
 
     /** Astrál: vstup cez okno, ostrov, záhrady, sieň siedmich a skleník; kamera lieta ako divák. */
@@ -146,8 +234,10 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         waitTicks(100);
         String[][] views = {{"ostrov", "0 142 150 180 14", "Ostrov s palácom"}, {"ostrov_bok", "120 150 100 128 20", "Ostrov zboku"}, {"brana", "0.5 104 94 180 2", "Brána a dvor s hviezdou"}, {"cesta", "0.5 106 50 180 -4", "Cesta k palácu"},
-                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"sklenik", "79 104 28 180 -2", "Skleník"}, {"altanok", "-60 107 32 128 6", "Altánok s vistériou"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"},
-                {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"}, {"kupola", "0.5 112 -36 180 -62", "Kupola nad stolom"}, {"galeria", "17 120 -34 130 24", "Pohľad z galérie"}, {"trezor", "2 104.5 -57.5 160 14", "Trezor pod trónom"}, {"rezidencia", "-28 111 -38 110 6", "Súkromné krídlo zakladateľa"}, {"zbierka", "28 111 -38 -110 6", "Zbierka v pravom krídle"}};
+                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"}, {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"},
+                {"kniznica", "-27 112 -32 150 6", "Knižnica"}, {"kniznica_hore", "-40 118.5 -55 -30 16", "Knižnica z ochodze"}, {"spalna", "-45 112 -32 150 8", "Spálňa"}, {"spalna_kozub", "-46 111 -52 60 8", "Kozub a sedenie"},
+                {"zbierka", "33.5 111.5 -31.5 180 2", "Zbierka"}, {"kupele", "45 113 -32 -150 14", "Kúpele"}, {"sklenik", "79.5 104 -4 0 4", "Skleník"}, {"sklenik_vnutri", "88 110 30 145 20", "Skleník zhora"}, {"hniezdo", "76 102.5 0 -5 6", "Hniezdo chovu"},
+                {"sklenik_zvonka", "50 112 52 -140 10", "Skleník zvonka"}, {"trezor", "0.5 96 -39.5 180 -4", "Pokladnica"}, {"trezor_podesta", "0.5 104 -58 0 14", "Pokladnica z podesty"}, {"trezor_bok", "-3 95 -44 -110 0", "Poklad"}};
         if (world) for (String[] v : views) {
             command("execute in realms_elite:astral run tp @a " + v[1]);
             waitTicks(v[0].startsWith("ostrov") ? 160 : 45);
@@ -202,9 +292,9 @@ public final class ReviewCapture {
     }
 
     private void looks() {
-        for (int look = 0; look < 2; look++) {
+        for (int look = 0; look < Order.LOOKS; look++) {
             int l = look;
-            String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
+            String name = "Maska a plášť";
             server(srv -> {
                 ServerPlayer p = player(srv);
                 EliteService.look(p, l);
@@ -248,6 +338,36 @@ public final class ReviewCapture {
         }
         server(srv -> EliteService.apply(player(srv), false, 0));
         command("time set 6000");
+    }
+
+    /** Všetky štyri podoby, vedľa nich obyčajný hráč ako mierka. */
+    private void styles() {
+        hall();
+        command("clear @a", "summon minecraft:mannequin " + at(2.1, 0, 12.5) + " {Rotation:[180f,0f]}");
+        client("kamera", mc -> mc.options.fov().set(50));
+        for (int i = 0; i < Order.LOOKS + Order.SPIRITS; i++) {
+            int look = Order.model(i >= Order.LOOKS, i >= Order.LOOKS ? i - Order.LOOKS : i);
+            server(srv -> sk.realms.elite.net.EliteNetwork.look(player(srv), look));
+            for (int side = 0; side < 3; side++) {
+                int s = side;
+                client("strana", mc -> mc.options.setCameraType(s < 2 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                command("tp @a " + at(0.5, 0, 12.5) + " " + (side == 1 ? 145 : 180) + " 4");
+                waitTicks(16);
+                client("postoj", mc -> mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.yHeadRot = mc.player.getYRot());
+                shot("styl/" + i + "_" + side, Looks.NAMES[look], "world", null, null);
+            }
+        }
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            var m = EliteService.member(p);
+            m.magic = true;
+            EliteService.restore(p);
+            EliteMenu.open(p);
+        });
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        waitTicks(12);
+        shot("styl/okno", "Podoba v okne", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
     }
 
     private static String scene() {

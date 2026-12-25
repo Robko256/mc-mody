@@ -51,6 +51,12 @@ public final class AstralService {
         bus.addListener(BreakBlockEvent.class, e -> {
             if (e.getPlayer() instanceof ServerPlayer sp && foreign(sp)) e.setCanceled(true);
         });
+        // V Astráli je Elita nezraniteľná; v spojení sa nesmie nič stať ani tomu druhému.
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp && untouchable(sp)) e.setCanceled(true);
+        });
+        Meeting.register(bus);
+        ManorService.register(bus);
         bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp && foreign(sp)) e.setCanceled(true);
         });
@@ -62,7 +68,10 @@ public final class AstralService {
     }
 
     /** Rezidenciu zakladateľa smie prestavať len on. */
-    private static boolean foreign(ServerPlayer sp) { return inside(sp) && !EliteService.founder(sp); }
+    private static boolean foreign(ServerPlayer sp) { return inside(sp) && (!EliteService.founder(sp) || Meeting.zone(sp)); }
+
+    /** Komu sa v Astráli nedá ublížiť: členovi Elity a obom účastníkom spojenia. */
+    public static boolean untouchable(ServerPlayer sp) { return inside(sp) && (member(sp) || Meeting.zone(sp)); }
 
     public static boolean inside(ServerPlayer sp) { return sp.level().dimension() == ASTRAL; }
 
@@ -71,7 +80,8 @@ public final class AstralService {
     /** Vstup alebo návrat, podľa toho, kde člen práve je. */
     public static boolean cross(ServerPlayer sp) {
         if (inside(sp)) {
-            leave(sp);
+            if (Meeting.host(sp)) Meeting.end(sp.level().getServer());
+            else leave(sp);
             return true;
         }
         if (!member(sp)) return false;
@@ -80,7 +90,8 @@ public final class AstralService {
         Order.Member m = EliteService.member(sp);
         if (m != null) {
             m.back = sp.level().dimension().identifier().toString();
-            m.backAt = new double[] {sp.getX(), sp.getY(), sp.getZ(), sp.getYRot()};
+            m.backAt = ManorService.beforeGate(sp);
+            if (m.backAt == null) m.backAt = new double[] {sp.getX(), sp.getY(), sp.getZ(), sp.getYRot()};
             m.astral = true;
             EliteSavedData.get(sp.level().getServer()).setDirty();
         }
@@ -91,9 +102,13 @@ public final class AstralService {
     /** Brána v Astráli vracia do sveta; tesne po príchode ešte nie. */
     static void gate(ServerPlayer sp) {
         Integer at = PASSED.get(sp.getUUID());
-        if (!inside(sp) || at != null && sp.level().getServer().getTickCount() - at < 40) return;
+        if (at != null && sp.level().getServer().getTickCount() - at < 40) return;
         PASSED.put(sp.getUUID(), sp.level().getServer().getTickCount());
-        sp.level().getServer().execute(() -> leave(sp));
+        // Brána v podkroví domu vo svete ľudí vedie opačne a pustí len člena Elity.
+        sp.level().getServer().execute(() -> {
+            if (inside(sp)) leave(sp);
+            else cross(sp);
+        });
     }
 
     private static void leave(ServerPlayer sp) {
@@ -114,7 +129,7 @@ public final class AstralService {
         go(sp, home.newLevel(), home.position(), home.yRot());
     }
 
-    private static void go(ServerPlayer sp, ServerLevel level, Vec3 at, float yaw) {
+    static void go(ServerPlayer sp, ServerLevel level, Vec3 at, float yaw) {
         MinecraftServer server = level.getServer();
         sp.stopRiding();
         glow(sp);
@@ -183,6 +198,7 @@ public final class AstralService {
     // ------------------------------------------------------------------ chod
 
     public static void tick(MinecraftServer server) {
+        ManorService.tick(server);
         if (!FALLEN.isEmpty()) {
             for (UUID id : FALLEN) {
                 ServerPlayer sp = server.getPlayerList().getPlayer(id);
@@ -191,12 +207,14 @@ public final class AstralService {
             FALLEN.clear();
         }
         if (server.getTickCount() % 20 != 0) return;
+        Meeting.tick(server);
         ServerLevel astral = server.getLevel(ASTRAL);
         if (astral == null || astral.players().isEmpty()) return;
         // Kto spadne z ostrova, vráti sa k bráne; opustené sedadlá zmiznú.
-        for (ServerPlayer sp : java.util.List.copyOf(astral.players())) if (sp.getY() < 12 && !sp.isSpectator()) go(sp, astral, ARRIVAL, 180);
+        for (ServerPlayer sp : java.util.List.copyOf(astral.players())) if (sp.getY() < 12 && !sp.isSpectator() && !Meeting.zone(sp)) go(sp, astral, ARRIVAL, 180);
         for (Entity e : java.util.stream.StreamSupport.stream(astral.getAllEntities().spliterator(), false).filter(e -> e.entityTags().contains(SEAT) && !e.isVehicle()).toList()) e.discard();
         greenhouse(server, astral);
+        Nursery.tick(server, astral);
     }
 
     /** V skleníku žije všetkých dvanásť druhov; raz za herný deň sa doplnia tie, ktoré chýbajú. */

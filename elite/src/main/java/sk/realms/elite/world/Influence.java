@@ -156,15 +156,18 @@ public final class Influence {
         Order o = EliteService.order(server);
         long day = Minds.day(server);
         if (o.sway(place, day) != null) return Refusal.ACTIVE;
+        int piece = o.best(sp.getUUID(), kind);
         if (o.spend(sp.getUUID(), kind) != Order.Refusal.NONE) return Refusal.NO_INSECT;
+        // Vyšľachtený kus vnúti emóciu silnejšie a na dlhšie.
+        int level = Order.power(piece), days = Order.days(piece);
         boolean calm = kind == Order.BUTTERFLY;
         String who = sp.getUUID().toString();
         for (UUID id : people) {
-            Minds.impose(server, id, calm ? Emotion.CONTENT : Emotion.FEAR, LEVEL, "", who, DAYS);
+            Minds.impose(server, id, calm ? Emotion.CONTENT : Emotion.FEAR, level, "", who, days);
             // Pokoj strach potlačí, strach spokojnosť.
-            Minds.impose(server, id, calm ? Emotion.FEAR : Emotion.CONTENT, 0, "", who, DAYS);
+            Minds.impose(server, id, calm ? Emotion.FEAR : Emotion.CONTENT, 0, "", who, days);
         }
-        o.sway(place, kind, day + DAYS);
+        o.sway(place, kind, day + days);
         EliteSavedData.get(server).setDirty();
         fly(sp, kind);
         return Refusal.NONE;

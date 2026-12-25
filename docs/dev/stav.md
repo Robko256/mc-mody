@@ -12,6 +12,12 @@
 - **Neoverené**: hranie rukou, viac hráčov (ako klam vidí skutočný druhý hráč), výkon na cieľovom stroji, Mac.
 - **Ďalší krok**: moci Sudcu a Architekta mysle; pre Prízraka Maškaráda; pre Nekromanta Podsvetie.
 
+## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
+- **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.
+- **Testy**: JUnit a GameTesty Elite, snímky `REVIEW_SCENE=dom|spojenie|sidlo|styl tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči v Astráli, dom v členitom teréne, Mac.
+- **Ďalší krok**: pripomienky zakladateľa, potom ultrakuma a Esencia; domy ostatných členov až na jeho pokyn.
+
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
 - **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.

@@ -53,7 +53,7 @@ import sk.realms.civilization.core.Site;
  * Cez deň sa prechádza po území, večer ide domov do svojej postele a spí. Nedá sa zabiť bežným útokom
  * (strata zakladateľa by v prvom míľniku osadu zničila); ak predsa zanikne, telo sa obnoví pri radnici.
  */
-public class CitizenEntity extends PathfinderMob implements sk.realms.economy.people.Person, com.geckolib.animatable.GeoEntity {
+public class CitizenEntity extends PathfinderMob implements com.geckolib.animatable.GeoEntity, sk.realms.economy.people.Person {
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
@@ -122,14 +122,9 @@ public class CitizenEntity extends PathfinderMob implements sk.realms.economy.pe
         }
     }
 
-    @Override
-    public int look() { return skin(); }
-    @Override
-    public String garb() { return Job.values()[Math.floorMod(job(), Job.values().length)].key(); }
     public int job() { return entityData.get(LOOKS) & 31; }
     /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
-    @Override
-    public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
+    @Override public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 
@@ -179,6 +174,8 @@ public class CitizenEntity extends PathfinderMob implements sk.realms.economy.pe
 
     public UUID citizenId() { return citizenId; }
     public UUID settlementId() { return settlementId; }
+    @Override public int look() { return skin(); }
+    @Override public String garb() { return Job.values()[Math.floorMod(job(), Job.values().length)].key(); }
     public int skin() { return entityData.get(SKIN); }
 
     /** Presun na bezpečné miesto pred vchodom stavby (zaseknutý staviteľ, blok pod nohami). */

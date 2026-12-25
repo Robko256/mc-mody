@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:elite_manor",
+  "function": "realms_elite:elite_manor",
+  "max_ticks": 600,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}
