@@ -201,6 +201,12 @@ final class RingGameTests {
         l.put(GOODS);
         CivilizationService.runDay(h.getLevel(), s, day + 13);
         h.assertTrue(g.washed > 0 && g.dirt > 0, "Pranie nad tržbu: vyprané " + g.washed + ", stopa " + g.dirt);
+        // Pranie nad tržbu môže kasu vyprázdniť do dna, preto sa pred výberom deň predáva bez prania.
+        RingService.ring(owner, s, "wash", 0);
+        l.put(GOODS.count(20));
+        l.herbs = 30;
+        l.heat = 0;
+        CivilizationService.runDay(h.getLevel(), s, day + 14);
         long black = RingService.blackMoney(DenGameTests.server(h), s), dirt = g.dirt;
         String mine = sk.realms.economy.world.EconomyService.account(owner).id();
         long before = DenGameTests.ledger(h).balance(mine);
