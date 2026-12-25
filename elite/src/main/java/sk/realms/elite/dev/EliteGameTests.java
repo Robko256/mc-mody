@@ -30,6 +30,8 @@ public final class EliteGameTests {
         TESTS.register("elite_cane", () -> EliteGameTests::cane);
         TESTS.register("elite_change", () -> EliteGameTests::change);
         TESTS.register("elite_secret", () -> EliteGameTests::secret);
+        TESTS.register("elite_world", () -> EliteGameTests::world);
+        TESTS.register("elite_name", () -> EliteGameTests::name);
     }
 
     private EliteGameTests() {
@@ -143,5 +145,52 @@ public final class EliteGameTests {
         helper.assertTrue(HubService.view(f).extras.stream().anyMatch(s -> s.id().equals("realms_elite.hub")), "zakladateľ nevidí okno");
         helper.assertTrue(HubService.view(other).extras.stream().noneMatch(s -> s.id().equals("realms_elite.hub")), "cudzí hráč vidí okno Elity");
         done(helper);
+    }
+
+    /** Amok prinesie miestu pokoj, akuma strach; hmyz sa minie, vplyv drží len jeden a cudzí hráč nepohne ničím. */
+    private static void world(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        MinecraftServer server = server(helper);
+        Order o = EliteService.order(server);
+        o.sways.clear();
+        java.util.List<sk.realms.elite.world.Influence.Place> places = sk.realms.elite.world.Influence.places(server);
+        sk.realms.elite.world.Influence.Place city = places.stream().filter(p -> p.type().equals(sk.realms.elite.world.Influence.CITY)).findFirst().orElse(null);
+        helper.assertTrue(city != null && city.people() > 0 && city.kind() < 0, "mesto s mešťanmi nie je medzi miestami: " + places);
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NO_INSECT, "pokoj bez amoka v palici");
+        o.store(f.getUUID(), Order.BUTTERFLY);
+        o.store(f.getUUID(), Order.MOTH);
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(other, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NOT_FOUNDER, "cudzí hráč pohol svetom");
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, sk.realms.elite.world.Influence.hash(city.key()), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NONE, "amok nevyletel");
+        Order.Member m = EliteService.member(f);
+        helper.assertTrue(m.cane.equals(java.util.List.of(Order.MOTH)) && m.swayed == 1, "amok sa neminul: " + m.cane);
+        sk.realms.elite.world.Influence.Place calm = sk.realms.elite.world.Influence.places(server).stream().filter(p -> p.key().equals(city.key())).findFirst().orElseThrow();
+        helper.assertTrue(calm.content() >= sk.realms.elite.world.Influence.LEVEL && calm.fear() == 0 && calm.kind() == Order.BUTTERFLY && calm.daysLeft() == sk.realms.elite.world.Influence.DAYS, "mesto nemá pokoj: " + calm);
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.MOTH) == sk.realms.elite.world.Influence.Refusal.ACTIVE && m.cane.size() == 1, "druhý vplyv na tom istom mieste prešiel");
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, "city:nie je", Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NO_PLACE, "neznáme miesto prešlo");
+        // Keď vplyv doznie, akuma tam vie priniesť strach.
+        o.sways.clear();
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NONE, "akuma nevyletela");
+        sk.realms.elite.world.Influence.Place dread = sk.realms.elite.world.Influence.places(server).stream().filter(p -> p.key().equals(city.key())).findFirst().orElseThrow();
+        helper.assertTrue(dread.fear() >= sk.realms.elite.world.Influence.LEVEL && dread.content() == 0 && m.cane.isEmpty(), "mesto nemá strach: " + dread);
+        // Okno zakladateľa miesta ukáže; upratať po sebe.
+        helper.assertTrue(!sk.realms.elite.menu.EliteMenu.view(f, "").places.isEmpty(), "okno neukazuje miesta");
+        for (sk.realms.economy.mind.Folk.Person p : sk.realms.economy.mind.Folk.all(server).values()) sk.realms.economy.mind.Minds.release(server, p.id(), null);
+        o.sways.clear();
+        done(helper);
+    }
+
+    /** Výsadné meno vo financiách má len zakladateľ a zaniká s pozíciou. */
+    private static void name(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper), other = player(helper);
+        helper.runAfterDelay(2, () -> {
+            String me = f.getUUID().toString(), them = other.getUUID().toString();
+            helper.assertTrue(sk.realms.economy.api.Prestige.finance(me) && sk.realms.economy.api.Prestige.trade(me), "zakladateľ nemá výsadné meno");
+            helper.assertTrue(!sk.realms.economy.api.Prestige.finance(them) && !sk.realms.economy.api.Prestige.trade(them), "cudzí hráč má výsadné meno");
+            helper.assertTrue(sk.realms.economy.api.Prestige.bankReputation(40, me) == sk.realms.economy.api.Prestige.BANK_FLOOR && sk.realms.economy.api.Prestige.bankReputation(40, them) == 40, "povesť banky nedrží hranicu");
+            helper.assertTrue(sk.realms.economy.mind.Minds.sees(f) && !sk.realms.economy.mind.Minds.sees(other), "do ľudí nevidí len zakladateľ");
+            EliteService.dismiss(server(helper));
+            helper.assertTrue(!sk.realms.economy.api.Prestige.finance(me), "výsadné meno ostalo po uvoľnení pozície");
+            done(helper);
+        });
     }
 }

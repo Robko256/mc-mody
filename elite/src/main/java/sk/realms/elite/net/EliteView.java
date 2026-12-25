@@ -12,4 +12,27 @@ public final class EliteView {
     public List<String> seats = new ArrayList<>();
     public int changed;
     public String message = "";
+    public boolean ok;
+
+    /** Miesto sveta: {@code id} je skrátený odtlačok kľúča, {@code kind} vplyvu −1 = žiadny. */
+    public static final class Place {
+        public int id, people, content, fear, kind, days;
+        public String type = "", name = "";
+        public List<Vote> votes = new ArrayList<>();
+    }
+
+    /** Otvorený návrh v štáte. */
+    public static final class Vote {
+        public int id, yes, needed, sway;
+        public String kind = "";
+    }
+
+    /** Firma zakladateľa a či má výsadné meno finančného domu. */
+    public static final class Firm {
+        public String name = "", type = "";
+        public boolean finance;
+    }
+
+    public List<Place> places = new ArrayList<>();
+    public List<Firm> firms = new ArrayList<>();
 }

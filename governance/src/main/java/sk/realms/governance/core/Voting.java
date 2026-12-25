@@ -82,6 +82,7 @@ public final class Voting {
         }
         int lobby = Graft.lobby(s, m);
         if (lobby != 0) out.put("lobby", lobby);
+        if (m.sway != 0) out.put("whisper", m.sway);
         Boolean sold = m.bought.get(v.name);
         if (sold != null) out.put(SOLD, sold ? 90 : -90);
         return out;

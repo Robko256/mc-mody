@@ -33,7 +33,30 @@ public final class EliteService {
     /** Bežiace premeny: hráč a tik servera, v ktorom začala. Neukladá sa; podoba sa prepne naraz. */
     private static final Map<UUID, Integer> CHANGING = new HashMap<>();
 
+    /** Finančné domy, v ktorých má zakladateľ výsadné meno (docs/elite/03). */
+    public static final java.util.Set<sk.realms.economy.core.company.CompanyType> FINANCE = java.util.EnumSet.of(
+            sk.realms.economy.core.company.CompanyType.BANK, sk.realms.economy.core.company.CompanyType.INSURANCE, sk.realms.economy.core.company.CompanyType.INVESTMENT_COMPANY);
+    /** Elita načítaného sveta pre miesta, kde server nie je po ruke (výsadné meno v Economy). */
+    private static volatile @Nullable Order live;
+
     private EliteService() {
+    }
+
+    /** Výhody vo finančnom sektore má len zakladateľ; lacnejší úver každý, kto v Elite sedí. */
+    public static void prestige() {
+        sk.realms.economy.api.Prestige.setSource(new sk.realms.economy.api.Prestige.Source() {
+            @Override
+            public boolean finance(String owner) {
+                Order o = live;
+                return o != null && owner.equals(o.seats.get(0));
+            }
+
+            @Override
+            public boolean trade(String owner) {
+                Order o = live;
+                return o != null && o.seats.contains(owner);
+            }
+        });
     }
 
     public static Order order(MinecraftServer server) { return EliteSavedData.get(server).order(); }
@@ -49,7 +72,10 @@ public final class EliteService {
         return founder(sp) && m != null && m.magic;
     }
 
-    public static void reset() { CHANGING.clear(); }
+    public static void reset() {
+        CHANGING.clear();
+        live = null;
+    }
 
     private static void say(ServerPlayer sp, String key, Object... args) { sp.sendOverlayMessage(Component.translatable("realms_elite." + key, args)); }
 
@@ -172,6 +198,7 @@ public final class EliteService {
 
     public static void tick(MinecraftServer server) {
         int now = server.getTickCount();
+        if (live == null) live = order(server);
         for (Iterator<Map.Entry<UUID, Integer>> it = CHANGING.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Integer> e = it.next();
             ServerPlayer sp = server.getPlayerList().getPlayer(e.getKey());

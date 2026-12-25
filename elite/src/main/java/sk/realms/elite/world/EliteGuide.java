@@ -26,6 +26,8 @@ public final class EliteGuide {
                 Guide.step("cane", mine(m -> m.carried)),
                 Guide.step("change", mine(m -> m.transformed)).opens(EliteMenu::open),
                 Guide.tip("look"),
+                Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
+                Guide.tip("name"),
                 Guide.tip("secret"))).after(EliteService::founder));
         Guide.secret("realms_elite.guide");
         HubService.secret("realms_elite.hub");

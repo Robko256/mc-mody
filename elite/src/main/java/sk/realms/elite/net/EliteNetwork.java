@@ -24,7 +24,7 @@ public final class EliteNetwork {
     public static IntConsumer onSwarm = id -> { };
     public static BiConsumer<UUID, Integer> onLook = (who, look) -> { };
 
-    public enum Action { CHANGE, LOOK, CANE, RELEASE }
+    public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO }
 
     private EliteNetwork() {
     }
