@@ -308,9 +308,8 @@ public final class NecroService {
         }
         long time = EconomyService.time(server);
         Necro n = necro(server);
-        if (n.units.size() >= Necro.MAX_UNITS) return refuse(sp, Refusal.FULL);
         Necro.Unit u = n.raise(s.kind, time);
-        if (u == null) return refuse(sp, Refusal.NO_SOULS);
+        if (u == null) return refuse(sp, Refusal.FULL);
         dirty(server);
         gone(sp, s, true);
         Refusal room = NecroArmy.room(server, s.kind);

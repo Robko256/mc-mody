@@ -172,10 +172,10 @@ public final class NecroEvents {
 
     private static int answer(net.minecraft.commands.CommandSourceStack source, Necro.Refusal r, String done, Object... args) {
         if (r != Necro.Refusal.NONE) {
-            source.sendFailure(Component.translatable("realms_elite.necro.command." + r.name().toLowerCase(Locale.ROOT)));
+            source.sendFailure(Component.translatable("realms_elite.necro.admin." + r.name().toLowerCase(Locale.ROOT)));
             return 0;
         }
-        source.sendSuccess(() -> Component.translatable("realms_elite.necro.command." + done, args), true);
+        source.sendSuccess(() -> Component.translatable("realms_elite.necro.admin." + done, args), true);
         return Command.SINGLE_SUCCESS;
     }
 }
