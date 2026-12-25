@@ -198,4 +198,36 @@ class PeopleTest {
             assertTrue(Look.style(c) < Look.STYLES && (Look.eyes(c) == Look.eyes(a) || Look.eyes(c) == Look.eyes(b)));
         }
     }
+
+    /** Osada je rozmanitá: nájdu sa v nej páry každého druhu, partner vždy patrí k tomu, koho má človek rád, a karta mu neprotirečí. */
+    @Test
+    void peopleLoveWhomTheyLove() {
+        java.util.Random r = new java.util.Random(4);
+        int same = 0, n = 4000;
+        for (int i = 0; i < n; i++) {
+            Citizen a = person(r, r.nextBoolean(), 30, 0, Role.SETTLER);
+            boolean f = People.partnerFemale(a, r);
+            if (f == a.female()) same++;
+            People.Likes l = People.likes(a.id());
+            assertTrue(l == People.Likes.BOTH || (l == People.Likes.SAME) == (f == a.female()));
+            String key = People.likesKey(a.id(), a.female(), java.util.Optional.of(f));
+            assertTrue(key.endsWith("both") || key.endsWith(f ? "women" : "men"));
+        }
+        assertTrue(same > n * 12 / 100 && same < n * 20 / 100, "Párov rovnakého pohlavia " + same);
+    }
+
+    /** Tváre, postavy a odev sa v bežnej osade neopakujú a každý účes sa niekde nájde. */
+    @Test
+    void facesAreVaried() {
+        java.util.Random r = new java.util.Random(9);
+        java.util.Set<List<Integer>> seen = new java.util.HashSet<>();
+        java.util.Set<Integer> styles = new java.util.HashSet<>();
+        for (int i = 0; i < 200; i++) {
+            int l = Look.random(r, i % 2 == 0);
+            styles.add(Look.style(l));
+            seen.add(List.of(Look.tone(l), Look.hair(l), Look.style(l), Look.nose(l), Look.mouth(l), Look.brow(l), Look.build(l)));
+        }
+        assertEquals(Look.STYLES, styles.size());
+        assertTrue(seen.size() > 190, "Rôznych ľudí " + seen.size());
+    }
 }

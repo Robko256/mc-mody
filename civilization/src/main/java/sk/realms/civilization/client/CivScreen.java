@@ -399,6 +399,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         s.citizens().stream().max(java.util.Comparator.comparingInt(c -> kin(s, c).size())).ifPresent(c -> citizen = c.id());
     }
 
+    public void showPerson(UUID id) { citizen = id; }
+
     public void showChild() { menu.snapshot().citizens().stream().filter(c -> c.age() < Citizen.ADULT && c.age() >= Citizen.SCHOOL_AGE).findFirst().ifPresent(c -> citizen = c.id()); }
 
     /** Pre scenár snímok: vyberie stavbu, obyvateľa či plán bez klikania. */
@@ -1102,7 +1104,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (CivSnapshot.CitizenLine o : s.citizens()) if (c.life().parents().contains(o.id())) out.add(new Kin("parent", o));
         for (CivSnapshot.CitizenLine o : s.citizens()) if (o.life().parents().contains(c.id())) out.add(new Kin("child", o));
         for (CivSnapshot.CitizenLine o : s.citizens()) if (!o.id().equals(c.id()) && o.life().parents().stream().anyMatch(c.life().parents()::contains)) out.add(new Kin("sibling", o));
-        return out.size() > 10 ? out.subList(0, 10) : out;
+        return out.size() > 9 ? out.subList(0, 9) : out;
     }
 
     private void family(GuiGraphicsExtractor g, CivSnapshot s) {
@@ -1134,6 +1136,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
             Ui.text(g, font, o.name(), Ui.RX0, at, 176 - Ui.width(font, rel) - 6, Ui.INK);
         }
         if (kin.isEmpty()) Ui.wrap(g, font, Component.translatable("realms_civilization.family.none"), Ui.RX0, Ui.TOP, 176, SOFT, 3);
+        if (c.age() >= Citizen.ADULT) {
+            var partner = s.citizens().stream().filter(o -> o.id().equals(c.life().partner())).map(CivSnapshot.CitizenLine::female).findFirst();
+            row(g, "realms_civilization.citizen.likes", tr(sk.realms.civilization.core.People.likesKey(c.id(), c.female(), partner)), Ui.RX0, Ui.RX1, 194, Ui.INK);
+        }
         if (c.life().schooling() > 0) row(g, "realms_civilization.citizen.schooling", c.life().schooling() + " %", Ui.RX0, Ui.RX1, 208, Ui.INK);
     }
 

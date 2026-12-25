@@ -563,6 +563,8 @@ public final class CivilizationService {
             if (k != null && Math.floorMod(c.id().hashCode(), Math.max(1, s.citizens().size() / 12)) == 0) return k.desk();
         }
         if (WorkService.evening(clock)) {
+            BlockPos walk = FamilyService.stroll(s, c);
+            if (walk != null) return walk;
             Site t = firstOf(state, s, Blueprint.Kind.TAVERN);
             if (t != null && (c.drank || c.cheer()) && Math.floorMod(c.id().hashCode(), Math.max(1, s.citizens().size() / 12)) == 0) return t.desk();
         }

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Tváre a rozmanitá populácia (modernizácia, 6. časť)
+- **Stav**: ľudia nemajú nos z kocky, viac tvárí a účesov, mená z ďalekých krajov, páry rovnakého pohlavia vidno na karte aj na večernej prechádzke (`docs/civilization/31`).
+- **Testy**: JUnit (nové `peopleLoveWhomTheyLove`, `facesAreVaried`), GameTesty Civilization, snímky `REVIEW_SCENE=tvare`.
+- **Neoverené**: hranie rukou, dlhší beh s hráčmi.
+- **Ďalší krok**: tvory v Civilization, Religion, Governance, okná.
+
 ## 2026-12-25 – Civilization: nábytok a zariadenie stavieb (modernizácia, 5. časť)
 - **Stav**: 36 nových kusov nábytku (`content/Furniture`), zariadených 131 stavieb osady (`tools/art/civ/zariadenie.py`, `docs/civilization/30`).
 - **Testy**: JUnit a 196 GameTestov Civilization, snímky `REVIEW_SCENE=zariadenie`. `civ_family_days` náhodne padal na chorom človeku so smútkom, hranica je teraz skutočné minimum 44.

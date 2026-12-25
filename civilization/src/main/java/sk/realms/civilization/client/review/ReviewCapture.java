@@ -189,6 +189,7 @@ public final class ReviewCapture {
         if (scene.equals("rodiny")) catalogScript(b -> b.kind() == Blueprint.Kind.SCHOOL || b.kind() == Blueprint.Kind.INFIRMARY || b.kind() == Blueprint.Kind.CEMETERY);
         if (scene.equals("rodiny") || scene.equals("ludia")) familyScript();
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
+        if (scene.equals("tvare")) populationScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
         if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
         // trznice = tržnica a pokladnica do katalógu, peniaze = osada s účtom, obchodom, parcelami a firmou (C6).
@@ -637,6 +638,77 @@ public final class ReviewCapture {
         }
     }
 
+    /** Tváre zblízka, rozmanitosť ľudí, rodiny párov rovnakého pohlavia a večerná prechádzka (docs/civilization/31). */
+    private void populationScript() {
+        BlockPos hall = new BlockPos(0, -60, 0);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 2000");
+        waitTicks(80);
+        command("setblock 0 -60 0 " + HALL + "[facing=south]");
+        List<List<Citizen>> rows = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(7);
+            for (int r = 0; r < 4; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 9; i++) row.add(clovek(srv, (i + r) % 2 == 0, Look.random(rng, (i + r) % 2 == 0), r == 3 && i > 5 ? 70 + i : 20 + rng.nextInt(35)));
+                rows.add(row);
+                rad(srv, row, -4.4, 10 + r * 12, 1.1);
+            }
+            List<Citizen> women = new ArrayList<>(), men = new ArrayList<>();
+            for (List<Citizen> to : List.of(women, men)) {
+                boolean f = to == women;
+                Citizen a = clovek(srv, f, Look.of(f, 2, f ? 7 : 1, f ? 3 : 0, 3, 1, 2, 1), 34), b = clovek(srv, f, Look.of(f, 6, 0, 7, 10, 0, 1, 2), 36);
+                People.marry(a, b);
+                to.addAll(List.of(a, b, clovek(srv, true, Look.random(rng, true), 9, a, b)));
+                if (f) to.add(clovek(srv, false, Look.random(rng, false), 5, a, b));
+                rad(srv, to, -2, f ? 60 : 72, 1.2);
+                rows.add(to);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 4; r++) {
+            for (int half = 0; half < 2; half++) {
+                double x = half == 0 ? -2.2 : 2.2, z = 10 + r * 12;
+                look(new Vec3(x, -58.35, z + 2.7), new Vec3(x, -58.6, z));
+                waitTicks(30);
+                shot("svet/tvare_" + r + "_" + half, "Rôzne tváre, vlasy a postavy", "world", null, null);
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            look(new Vec3(-.6, -58.5, 63 + i * 12), new Vec3(-.4, -58.95, 60 + i * 12));
+            waitTicks(30);
+            shot("svet/rodina_" + (i == 0 ? "zien" : "muzov"), "Rodina páru rovnakého pohlavia", "world", null, null);
+        }
+        // Večer: páry idú k lampe alebo lavičke.
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (int i = 0; i < 6; i++) {
+                var f = new sk.realms.civilization.core.Fitting(i % 2 == 0 ? sk.realms.civilization.core.Fitting.Kind.LAMP : sk.realms.civilization.core.Fitting.Kind.BENCH, new BlockPos(-15 + i * 6, -60, -8), Direction.SOUTH, false);
+                f.done = true;
+                s.fittings().add(f);
+                srv.overworld().setBlockAndUpdate(f.pos, i % 2 == 0 ? net.minecraft.world.level.block.Blocks.LANTERN.defaultBlockState() : CivContent.STREET_BENCH.get().defaultBlockState());
+            }
+            for (int r = 0; r < 3; r++) for (int i = 0; i + 1 < 9; i += 2) People.marry(rows.get(r).get(i), rows.get(r).get(i + 1));
+        });
+        command("time set 10600");
+        bodies();
+        waitTicks(500);
+        for (int i = 0; i < 2; i++) {
+            look(new Vec3(-9 + i * 14, -57, -1), new Vec3(-9 + i * 14, -59.5, -8));
+            waitTicks(20);
+            shot("svet/prechadzka_" + i, "Páry na večernej prechádzke", "world", null, null);
+        }
+        command("gamemode creative @a", "time set 2000");
+        open(hall, Place.HALL);
+        client("rodina", mc -> ((CivScreen) mc.screen).showPerson(rows.get(4).getFirst().id()));
+        tab(CivScreen.Tab.FAMILY);
+        guiShot("rodina_karta", "Karta rodiny");
+        close();
+    }
+
     /** Zruší postavy, aby vznikli nanovo tam, kde majú ľudia podľa denného programu byť. */
     private void bodies() {
         server(srv -> {
@@ -724,7 +796,7 @@ public final class ReviewCapture {
                 x.setState(Site.State.DONE);
                 state.sites().add(x);
                 for (int k = 0; k < 2; k++) {
-                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 8, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
                     c.setJob(jobs[i]);
                     c.setWork(x.id());
                     c.setChosen(true);
@@ -737,7 +809,7 @@ public final class ReviewCapture {
                 b.setChosen(true);
                 (k == 0 ? women : men).add(b);
             }
-            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 6, (i * 5) % 16, i % 4, i % 4, i % 4), i >= 9 ? 62 + i : 20 + i * 2));
+            for (int i = 0; i < 12; i++) plain.add(clovek(srv, i % 2 == 0, Look.of(i % 2 == 0, (i * 5 + 1) % 8, (i * 3) % 8, i / 2 % 8, (i * 5) % 16, i % 4, i % 4, i % 4), i >= 9 ? 62 + i : 20 + i * 2));
             Citizen a = clovek(srv, true, Look.of(true, 2, 5, 5, 1, 1, 0, 1), 34), b = clovek(srv, false, Look.of(false, 5, 0, 1, 3, 0, 2, 1), 36);
             People.marry(a, b);
             Citizen oldA = clovek(srv, true, Look.of(true, 2, 1, 4, 7, 1, 0, 0), 72), oldB = clovek(srv, false, Look.of(false, 1, 3, 3, 9, 2, 3, 2), 76);
@@ -919,7 +991,7 @@ public final class ReviewCapture {
                 x.setState(Site.State.DONE);
                 state.sites().add(x);
                 for (int k = 0; k < 2; k++) {
-                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 6, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
+                    Citizen c = clovek(srv, k == 0, Look.of(k == 0, (i * 3 + k * 5) % 8, (i * 5 + k) % 8, (i + k * 2) % 8, (i * 7 + k * 3) % 16, i % 4, i % 4, i % 4), 24 + i * 3);
                     c.setJob(jobs[i]);
                     c.setWork(x.id());
                     c.setChosen(true);
