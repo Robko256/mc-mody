@@ -20,6 +20,7 @@ public final class EconomyClient {
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CentralBankContent.BLOCK_ENTITY.get(), CentralBankRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.BuildingContent.VAULT_BE.get(), VaultRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.BuildingContent.SLIDING_BE.get(), SlidingDoorRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.CentralBankContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.VISITOR.get(), sk.realms.economy.client.people.PersonRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.STAFF.get(), sk.realms.economy.client.people.PersonRenderer::new);

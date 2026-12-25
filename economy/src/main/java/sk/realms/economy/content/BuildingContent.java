@@ -44,6 +44,12 @@ public final class BuildingContent {
     public static final DeferredItem<BlockItem> VAULT_DOOR_ITEM = ITEMS.registerSimpleBlockItem(VAULT_DOOR);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultEntity>> VAULT_BE = BLOCK_ENTITIES.register("vault_door", () -> new BlockEntityType<>(VaultEntity::new, java.util.Set.of(VAULT_DOOR.get())));
 
+    /** Posuvné dvere 3 × 3 z troch krídel (docs/economy/55); sú aj vchodom Centrálnej banky. */
+    public static final DeferredBlock<SlidingDoorBlock> SLIDING_DOOR = BLOCKS.registerBlock("sliding_door", SlidingDoorBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(3F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK));
+    public static final DeferredItem<BlockItem> SLIDING_DOOR_ITEM = ITEMS.registerSimpleBlockItem(SLIDING_DOOR);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SlidingDoorEntity>> SLIDING_BE = BLOCK_ENTITIES.register("sliding_door", () -> new BlockEntityType<>(SlidingDoorEntity::new, java.util.Set.of(SLIDING_DOOR.get())));
+
     public static final DeferredHolder<MenuType<?>, MenuType<PinMenu>> PIN_MENU = MENUS.register("pin", () -> new MenuType<>((id, inv) -> new PinMenu(id), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<StorageMenu>> STORAGE_MENU = MENUS.register("storage", () -> new MenuType<>(StorageMenu::new, FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<BuildingMenu>> BUILDING_MENU = MENUS.register("building", () -> new MenuType<>((id, inv) -> new BuildingMenu(id), FeatureFlags.VANILLA_SET));
