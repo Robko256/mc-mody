@@ -27,6 +27,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:18: robiť aj pápeža a ľudí boha priestoru a boha klamu. Boh vedomia až po koncepte samotného člena Elity (03:20).
 - 03:19: pápež zakladateľa je **Tvorca**.
 - 03:22: **Sudca** je schválený ďalší člen Elity, jeho koncept vzniká samostatne. Výklad: nahrádza Orákulum na mieste II. Kult dostane až po koncepte. Boh živlov zatiaľ miesto nemá.
+- Tituly podľa schválených zápisov v `docs/magic/elite`: Sudca = Boh prísah, záväzkov a odplaty; Vládca svorky = Boh magických stvorení a divočiny.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -44,7 +45,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 | Dimenzionista | Strážca brán | brána | pútnikov a kupcov, strážia portály a nosia náklad |
 | Architekt mysle | Tkáč snov | mesiac | unavených a ustráchaných, zaspia v chráme a pustia ho do sna |
 | Prízrak | Tisíc tvárí | maska | hercov, špiónov a zlodejov |
-| Vládca svorky | Srdce divočiny | laba | lovcov, roľníkov a vyhnancov (člen ešte nemá zápis domény) |
+| Vládca svorky | Srdce divočiny | laba | lovcov, roľníkov a vyhnancov |
 | Sudca (miesto II) | Strážca prísah | váhy | oklamaných, okradnutých a veriteľov |
 
 Tituly sú rozhodnuté (časť 1), mená bohov v kulte a pripravovaní ľudia sú návrh. Emócie patria zakladateľovi, Architekt mysle má vedomie, sny a pamäť. Supreme nemá kult a veriaci o ňom nevedia.
