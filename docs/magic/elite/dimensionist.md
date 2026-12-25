@@ -60,3 +60,13 @@ Aktuálny cieľ: Minecraft 26.1.2 + NeoForge. Dostupná verzia nie je dôkaz kom
 - Immersive Portals (NeoForge) https://modrinth.com/project/immersive-portals-neoforge – inšpirácia pre vizuálny priehľad a priestorové prechody, aktuálna stránka uvádza najviac MC 1.21.1; nie potvrdená závislosť 26.1.2.
 - Dimensional Doors https://modrinth.com/mod/dimensionaldoors – inšpirácia záhadnými priechodmi a izolovanými priestormi, stránka uvádza najviac MC 1.21.1; nepreberáme dynamické generovanie dimenzií.
 - The Aether https://modrinth.com/mod/aether/versions – inšpirácia rozdielnymi svetmi; na kontrolovanej stránke max. 1.21.1, momentálne nepotvrdený pre cieľovú verziu.
+
+## Obrázkový koncept (25. 12. 2026, pracovný, bude sa zlepšovať)
+Koncept: https://claude.ai/artifact/YN2AXZyshCE2anMbkz2gYg, obrázky `img/dimenzionista-*.jpg`. Zakladateľ: „koncept je úžasný“, ale chystá jeho zlepšenie a pripomienky v ňom ignoruje. Nič z tejto časti sa neprogramuje a kde sa líši od schváleného prepracovania 2 vyššie, platí prepracovanie 2.
+- Vzhľad: kobalt a meď, predlaktie siaha cez malý portál, Astroláb s kryštálom a piatimi prstencami.
+- Ovládanie: päť prstencov, každý má dva smery. Skok (seba, výmena), Brána (otvoriť, zavrieť), Tlak (pritiahnuť, odtlačiť), Prúd (spomaliť, zrýchliť pohyb), Hranica (zamknúť, vpustiť). Navyše priestorový rez a vyhnanstvo na 60 sekúnd.
+- Sila Astrolábu 10: súkromná brána berie 1, verejná 2, brána do iného sveta o 1 viac. Tým je počet brán obmedzený bez ďalších pravidiel.
+- Brána pustí hráča len do sveta, kde už bol. Náklad je jeden záznam, nedá sa zdvojiť. Verejná brána môže mať mýto.
+- Obrana ostatných: kotva na predaj, ktorá v okolí zakáže teleporty.
+- V prvej verzii je v portáli nehybný obraz cieľa, nie živý pohľad.
+- Sídlo: rozrezaná veža s kruhom brán na ostrove v Astrále.
