@@ -141,7 +141,11 @@ public final class VenueLife {
 
     private static void shift(ServerLevel level, VenueData d, VenueData.Site s, boolean open) {
         staff(level, s).forEach(Entity::discard);
-        if (open) VenueSite.clerks(level, s, VenuePlan.get(s.venue));
+        if (open) {
+            VenuePlan plan = VenuePlan.get(s.venue);
+            VenueSite.clerks(level, s, plan);
+            GuestFurniture.refit(level, s.origin, VenuePlan.turn(s.facing), plan.pos, plan.state);
+        }
         s.access.empty = !open;
         lights(s, open);
         d.setDirty();

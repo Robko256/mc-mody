@@ -30,7 +30,7 @@ public final class Metamorph {
     /** Ako sa člen mení: animácia a zvuk {@code premena_<key>}, dve farby prachu a farba svetla na hrane vlny. */
     public enum Style {
         NECRO("necro", 0x5A1420, 0x2A262C, 0xD03040), TEAL("necro", 0x1C5A60, 0x23282C, 0x3FD8D0), DIMEN("dimen", 0x2F62D8, 0x9CC4FF, 0x6FA0FF), PRIZRAK("prizrak", 0xD8D4E8, 0x5A5468, 0xE6E0FF),
-        ARCHITEKT("architekt", 0xF0C8B0, 0xE88A6A, 0xFFB890), SUDCA("sudca", 0xFFA728, 0xFFE9B0, 0xFFD870), SVORKA("svorka", 0xC4622A, 0x7A4524, 0xFF8A3A);
+        ARCHITEKT("architekt", 0xC98A5E, 0x5CE0D8, 0x7FF0E6), SUDCA("sudca", 0xFFA728, 0xFFE9B0, 0xFFD870), SVORKA("svorka", 0xC4622A, 0x7A4524, 0xFF8A3A);
 
         public final String key;
         final int dark, light, edge;

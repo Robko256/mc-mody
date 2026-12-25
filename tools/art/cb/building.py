@@ -540,6 +540,10 @@ def hall():
     rug(-1, 1, 1, 5, 3)
     rug(-3, -9, 3, -9, 3)
     both(lambda: bench(Frame(5, 10, 5, "n"), 2))
+    # kreslá: čakanie v sále vo výklenku (okno vedľa vedie na schody do veže, tam nie), po jednom vedľa guvernérovho stola, stolička ku každému čitateľskému pultu
+    both(lambda: seat(8, 3, 5, "north"))
+    both(lambda: seat(5, 10, -12, "west"))
+    both(lambda: seat(10, 10, -11, "west", "chair"))
     # tabuľa so sadzbou na hrane galérie
     b = Frame(0, 9, -10)
     b.box(-58, -3, 20, 74, 15, 24, "gold_dark")
@@ -577,6 +581,12 @@ def hall():
     both(lambda: hanging_lamp(Frame(4, 13, -11), 28))
     rug(-4, -13, 4, -11, 10)
     both(lambda: rug(8, -9, 9, 2, 10))
+
+
+def seat(x, y, z, facing, kind="armchair"):
+    """Stolička alebo kreslo zo stavebnej sady podnikov (sedí sa v nich a nábytkový mod ich vie nahradiť); `facing` je kam sa pozerá sediaci."""
+    low, top = {"armchair": (11, 18), "chair": (21, 24)}[kind]
+    for dy, part in ((0, low), (1, top)): put(x, y + dy, z, f"realms_economy:biz_seat[facing={facing},part={part}]")
 
 
 def banner(f):
