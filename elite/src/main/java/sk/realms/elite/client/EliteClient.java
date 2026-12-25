@@ -47,6 +47,7 @@ public final class EliteClient {
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BUTTERFLY.get(), InsectRenderer::new);
+            e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.FURNITURE.get(), context -> new HallRenderer());
         });
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
             for (var type : e.getSkins()) {
@@ -66,6 +67,7 @@ public final class EliteClient {
             VoxelLayer.arm(e.getPoseStack(), e.getSubmitNodeCollector(), e.getPackedLight(), look, e.getArm());
             e.setCanceled(true);
         });
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, e -> e.registerSkyboxRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), new AstralSky()));
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(KEY_CHANGE));
         modBus.addListener(RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Looks()));
         // Častice kŕdľa vytvára Swarm sám; tu si len vezme ich obrázky.

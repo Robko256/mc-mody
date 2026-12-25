@@ -32,6 +32,7 @@ Sila siete 10: súkromná brána 1, verejná o 1 viac, do iného sveta o ďalši
 - Pravdu má záznam `Dimen.Gate`; blok je len telo a bez záznamu zmizne sám.
 - Obraz v bráne je kresba, cudzí svet sa kvôli nej nenačítava. Cieľ sa načíta až pri prechode hráča; zviera alebo vec prejdú len do načítaného miesta.
 - Hosť prejde len do sveta, kde už sám bol. Príšery a armáda Nekromanta neprejdú nikdy.
+- Astrál: bránu v ňom postaví len zakladateľ (napríklad keď skúša Dimenzionistu) a prejde ňou len člen Elity.
 - Prechod čaká na voľné miesto; mýto sa strhne až potom. Zásah preruší Rez aj Bránu. PvP pravidlá servera platia.
 
 ## Ešte nie je

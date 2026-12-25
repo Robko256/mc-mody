@@ -1,0 +1,1 @@
+{"model": {"type": "minecraft:special", "base": "realms_elite:block/hall_chair_item", "model": {"type": "realms_elite:voxel", "voxel": "realms_elite:chair", "size": 0.5}}}

@@ -39,7 +39,10 @@ public final class EliteContent {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SWARM_FX = PARTICLES.register("swarm_fx", () -> new SimpleParticleType(true));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("elite", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.realms_elite.elite")).icon(() -> CANE.get().getDefaultInstance())
-            .displayItems((params, out) -> out.accept(CANE.get())).build());
+            .displayItems((params, out) -> {
+                out.accept(CANE.get());
+                sk.realms.elite.astral.AstralContent.ITEMIZED.forEach(b -> out.accept(b.get()));
+            }).build());
 
     private EliteContent() {
     }

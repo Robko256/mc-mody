@@ -204,6 +204,24 @@ public final class EliteService {
         return r;
     }
 
+    /** Astrálna podoba: vidno ju len v Astráli, silu nemení. */
+    public static Order.Refusal spirit(ServerPlayer sp, int spirit) {
+        MinecraftServer server = sp.level().getServer();
+        Order.Refusal r = order(server).spirit(sp.getUUID(), spirit);
+        if (r != Order.Refusal.NONE) return r;
+        dirty(server);
+        restore(sp);
+        return r;
+    }
+
+    /** Podoba, ktorú má vidieť okolie; −1 = obyčajný hráč. V Astráli má zakladateľ vždy astrálnu. */
+    public static int shown(ServerPlayer sp) {
+        if (!acting(sp)) return Trial.look(sp);
+        Order.Member m = member(sp);
+        if (m == null) return -1;
+        return sk.realms.elite.astral.AstralService.inside(sp) ? Order.SPIRIT + m.spirit : m.magic ? m.look : -1;
+    }
+
     public static void tick(MinecraftServer server) {
         int now = server.getTickCount();
         if (live == null) live = order(server);
@@ -238,7 +256,7 @@ public final class EliteService {
     }
 
     /** Podoba a sila podľa stavu; volá sa aj po prihlásení a oživení. */
-    public static void apply(ServerPlayer sp, boolean magic, int look) { apply(sp, magic, look, magic ? look : -1); }
+    public static void apply(ServerPlayer sp, boolean magic, int look) { apply(sp, magic, look, acting(sp) ? shown(sp) : magic ? look : -1); }
 
     /** Sila zakladateľa a podoba, ktorú vidí okolie (pri skúšaní iného člena je cudzia a bez jeho sily). */
     public static void apply(ServerPlayer sp, boolean magic, int look, int shown) {

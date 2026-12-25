@@ -3,8 +3,15 @@ package sk.realms.elite.dev;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.DerivedLevelData;
+import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -15,6 +22,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.guide.Guide;
 import sk.realms.economy.world.HubService;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.astral.AstralContent;
+import sk.realms.elite.astral.AstralGenerator;
+import sk.realms.elite.astral.AstralService;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.trial.Trial;
@@ -33,6 +43,9 @@ public final class EliteGameTests {
         TESTS.register("elite_secret", () -> EliteGameTests::secret);
         TESTS.register("elite_world", () -> EliteGameTests::world);
         TESTS.register("elite_name", () -> EliteGameTests::name);
+        TESTS.register("elite_astral", () -> EliteGameTests::astral);
+        TESTS.register("elite_throne", () -> EliteGameTests::throne);
+        TESTS.register("elite_vault", () -> EliteGameTests::vault);
         TESTS.register("elite_trial", () -> EliteGameTests::trial);
         TESTS.register("elite_trial_yield", () -> EliteGameTests::trialYield);
     }
@@ -67,10 +80,91 @@ public final class EliteGameTests {
         return e;
     }
 
+    /** Testovací server nenačítava dimenzie z balíka dát, preto Astrál založí test, s rovnakým generátorom a typom ako v hre. */
+    private static void openAstral(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        if (server.getLevel(AstralService.ASTRAL) != null) return;
+        try {
+            var storage = MinecraftServer.class.getDeclaredField("storageSource");
+            storage.setAccessible(true);
+            var reg = server.registryAccess();
+            var id = AstralService.ASTRAL.identifier();
+            var type = reg.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, id));
+            var biome = reg.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, id));
+            var stem = new LevelStem(type, new AstralGenerator(new FixedBiomeSource(biome)));
+            var data = new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData());
+            server.forgeGetWorldMap().put(AstralService.ASTRAL, new ServerLevel(server, Util.backgroundExecutor(), (LevelStorageSource.LevelStorageAccess) storage.get(server), data, AstralService.ASTRAL, stem, false, 0, java.util.List.of(), false));
+            server.markWorldsDirty();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static void done(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         EliteService.reset();
         helper.succeed();
+    }
+
+    /** Do Astrálu smie len člen Elity; brána ho vráti presne tam, odkiaľ prišiel. Ostrov má sieň, stôl a šesť kresiel. */
+    private static void astral(GameTestHelper helper) {
+        openAstral(helper);
+        ServerPlayer f = appointed(helper), other = player(helper);
+        var home = f.level();
+        var from = f.position();
+        helper.assertTrue(!AstralService.cross(other) && other.level() == home, "cudzí hráč vošiel do Astrálu");
+        helper.assertTrue(AstralService.cross(f) && AstralService.inside(f), "zakladateľ sa do Astrálu nedostal");
+        ServerLevel astral = f.level();
+        helper.assertTrue(astral.getBlockState(AstralService.THRONE).is(AstralContent.THRONE), "v sieni nie je trón");
+        int chairs = 0, tables = 0;
+        for (BlockPos p : BlockPos.betweenClosed(-12, 109, -56, 12, 109, -30)) {
+            if (astral.getBlockState(p).is(AstralContent.CHAIR)) chairs++;
+            if (astral.getBlockState(p).is(AstralContent.TABLE)) tables++;
+        }
+        helper.assertTrue(chairs == 6 && tables == 1, "v sieni je " + chairs + " kresiel a " + tables + " stolov");
+        helper.assertTrue(astral.getBlockState(new BlockPos(0, 100, 80)).isSolid() && astral.getBlockState(new BlockPos(0, 101, 80)).isAir(), "dvor pre Supreme nie je voľný");
+        helper.assertTrue(EliteService.shown(f) == Order.SPIRIT && EliteService.spirit(f, 2) == Order.Refusal.NONE && EliteService.shown(f) == Order.SPIRIT + 2 && EliteService.spirit(f, 3) != Order.Refusal.NONE, "astrálna podoba sa neukázala alebo nezmenila");
+        helper.assertTrue(AstralService.cross(f) && f.level() == home && f.position().distanceTo(from) < 0.1, "návrat neviedol na pôvodné miesto");
+        helper.assertTrue(EliteService.shown(f) == -1, "astrálna podoba ostala aj mimo Astrálu");
+        done(helper);
+    }
+
+    /** Smrť zakladateľa: nič nestratí a preberie sa na tróne. Kto zakladateľ nie je, zomrie ako vždy. */
+    private static void throne(GameTestHelper helper) {
+        openAstral(helper);
+        ServerPlayer f = appointed(helper), other = player(helper);
+        f.giveExperienceLevels(7);
+        f.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 5));
+        for (ServerPlayer p : new ServerPlayer[] {f, other}) {
+            p.setHealth(0);
+            p.die(p.damageSources().genericKill());
+        }
+        helper.assertTrue(f.isAlive() && f.getHealth() == f.getMaxHealth() && !other.isAlive(), "smrť zakladateľa alebo cudzieho hráča dopadla inak");
+        AstralService.tick(server(helper));
+        helper.assertTrue(AstralService.inside(f) && f.blockPosition().closerThan(AstralService.THRONE, 4), "zakladateľ sa neprebral na tróne");
+        helper.assertTrue(f.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 5 && f.experienceLevel == 7, "zakladateľ smrťou niečo stratil");
+        done(helper);
+    }
+
+    /** Trezor otvorí len zakladateľ a cudzí hráč v Astráli nič nerozbije, ani keď sa tam dostane. */
+    private static void vault(GameTestHelper helper) {
+        openAstral(helper);
+        ServerPlayer f = appointed(helper), other = player(helper);
+        AstralService.cross(f);
+        ServerLevel astral = f.level();
+        other.teleportTo(astral, 0.5, 103, -61, java.util.Set.of(), 0, 0, true);
+        BlockPos at = new BlockPos(0, 102, -64);
+        var state = astral.getBlockState(at);
+        helper.assertTrue(state.is(AstralContent.VAULT), "trezor nie je pod trónom");
+        var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.SOUTH, at, false);
+        state.useWithoutItem(astral, other, hit);
+        helper.assertTrue(other.containerMenu == other.inventoryMenu, "cudzí hráč otvoril trezor");
+        state.useWithoutItem(astral, f, hit);
+        helper.assertTrue(f.containerMenu != f.inventoryMenu, "zakladateľ trezor neotvoril");
+        f.closeContainer();
+        BlockPos wall = new BlockPos(0, 101, -61);
+        helper.assertTrue(!other.gameMode.destroyBlock(wall) && !astral.getBlockState(wall).isAir(), "cudzí hráč rozbil rezidenciu");
+        done(helper);
     }
 
     /** Zakladateľ je jeden, dostane palicu a druhého hráča server odmietne. */

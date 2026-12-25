@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:elite_astral",
+  "function": "realms_elite:elite_astral",
+  "max_ticks": 200,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}

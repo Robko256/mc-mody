@@ -112,12 +112,68 @@ public final class ReviewCapture {
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
             if (scene.isEmpty() || scene.equals("okno")) windows();
+            if (scene.isEmpty() || scene.equals("astral")) astral(true);
+            if (scene.equals("astralne")) astral(false);
             if (scene.equals("clenovia")) members();
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             finish();
             return true;
         });
+    }
+
+    /** Astrál: vstup cez okno, ostrov, záhrady, sieň siedmich a skleník; kamera lieta ako divák. */
+    private void astral(boolean world) {
+        client("dohľad", mc -> {
+            if (mc.screen != null) mc.player.closeContainer();
+            mc.options.renderDistance().set(20);
+            mc.options.broadcastOptions();
+        });
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            srv.getPlayerList().setViewDistance(20);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.magic = true;
+            m.look = 0;
+            EliteService.restore(p);
+            if (!sk.realms.elite.astral.AstralService.cross(p)) throw new IllegalStateException("Astrál neotvoril");
+        });
+        until("svet Astrálu", mc -> mc.level != null && mc.level.dimension() == sk.realms.elite.astral.AstralService.ASTRAL && mc.screen == null);
+        command("gamemode spectator @a");
+        waitTicks(100);
+        String[][] views = {{"ostrov", "0 142 150 180 14", "Ostrov s palácom"}, {"ostrov_bok", "120 150 100 128 20", "Ostrov zboku"}, {"brana", "0.5 104 94 180 2", "Brána a dvor s hviezdou"}, {"cesta", "0.5 106 50 180 -4", "Cesta k palácu"},
+                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"sklenik", "79 104 28 180 -2", "Skleník"}, {"altanok", "-60 107 32 128 6", "Altánok s vistériou"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"},
+                {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"}, {"kupola", "0.5 112 -36 180 -62", "Kupola nad stolom"}, {"galeria", "17 120 -34 130 24", "Pohľad z galérie"}, {"trezor", "2 104.5 -57.5 160 14", "Trezor pod trónom"}, {"rezidencia", "-28 111 -38 110 6", "Súkromné krídlo zakladateľa"}, {"zbierka", "28 111 -38 -110 6", "Zbierka v pravom krídle"}};
+        if (world) for (String[] v : views) {
+            command("execute in realms_elite:astral run tp @a " + v[1]);
+            waitTicks(v[0].startsWith("ostrov") ? 160 : 45);
+            shot("astral/" + v[0], v[2], "astral", null, null);
+        }
+        command("gamemode creative @a", "clear @a", "execute in realms_elite:astral run tp @a 0.5 109 -27 0 0");
+        client("kamera", mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            mc.options.fov().set(45);
+        });
+        for (int i = 0; i < 3; i++) {
+            int at = i;
+            server(srv -> EliteService.spirit(player(srv), at));
+            waitTicks(30);
+            client("postoj", mc -> mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.yHeadRot = mc.player.getYRot());
+            shot("astral/podoba_" + i, "Astrálna podoba " + (i + 1), "astral", null, null);
+        }
+        client("kamera zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        waitTicks(20);
+        shot("astral/podoba_zozadu", "Astrálna podoba zozadu", "astral", null, null);
+        client("kamera späť", mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
+        });
+        server(srv -> sk.realms.elite.menu.EliteMenu.open(player(srv)));
+        waitTicks(30);
+        shot("astral/okno", "Výber astrálnej podoby v okne", "astral", null, null);
+        client("zavri", mc -> mc.player.closeContainer());
+        waitTicks(5);
     }
 
     private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
@@ -230,6 +286,7 @@ public final class ReviewCapture {
 
     /** Premena za súmraku pri pohľade spredu (osem okamihov), potom obe podoby a palica za dňa. */
     private void change() {
+        server(srv -> EliteService.appoint(player(srv)));
         command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5", "time set 13000");
         client("kamera", mc -> {
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
@@ -241,7 +298,10 @@ public final class ReviewCapture {
         String[] what = {"Akumy a amoky vyletia z kryštálu", "Dve špirály stúpajú okolo teba", "Kŕdeľ sa sťahuje", "Zámotok ťa zahalí", "Tesne pred výmenou podoby", "Záblesk a rozlet", "Iskry a nová podoba", "Kŕdeľ sa vracia do kryštálu"};
         for (int round = 0; round < 2; round++) {
             String p = round == 0 ? "premena/" : "navrat/";
-            server(srv -> EliteService.change(player(srv)));
+            server(srv -> {
+                var no = EliteService.change(player(srv));
+                if (no != sk.realms.elite.core.Order.Refusal.NONE) throw new IllegalStateException("premena sa nespustila: " + no);
+            });
             int at = 2;
             for (int i = 0; i < when.length; i++) {
                 waitTicks(Math.max(1, when[i] - at - 2));

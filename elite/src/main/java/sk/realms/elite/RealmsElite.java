@@ -25,6 +25,7 @@ public final class RealmsElite {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public RealmsElite(IEventBus modBus, ModContainer container) {
+        sk.realms.elite.astral.AstralContent.register(modBus);
         EliteContent.register(modBus);
         EliteGuide.register();
         EliteGameTests.register(modBus);
@@ -32,6 +33,7 @@ public final class RealmsElite {
         sk.realms.elite.dimen.DimenGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
+        sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
         // Nekromant (docs/magic/elite/necromancer-1.md): Kosa smrti, duše a armáda nemŕtvych.
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, NecroConfig.SPEC, MODID + "-nekromant.toml");
         NecroContent.register(modBus);

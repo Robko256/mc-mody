@@ -109,7 +109,11 @@ public final class Gates {
         return null;
     }
 
+    private static boolean astral(String world) { return world.equals(sk.realms.elite.astral.AstralService.ASTRAL.identifier().toString()); }
+
     static Refusal check(ServerPlayer sp) {
+        // Astrál je zatiaľ rezidencia zakladateľa; stavať v nej smie len on.
+        if (astral(DimenService.world(sp.level())) && !EliteService.founder(sp)) return Refusal.NOT_YOURS;
         BlockPos pos = ahead(sp);
         if (pos == null) return Refusal.NO_ROOM;
         if (DimenService.anchored(sp.level(), pos.getX(), pos.getY(), pos.getZ())) return Refusal.ANCHOR;
@@ -281,6 +285,11 @@ public final class Gates {
         ServerLevel there = DimenService.level(server, out.world);
         if (there == null) return;
         ServerPlayer who = guide(e);
+        // Do Astrálu sa nikto okrem Elity nedostane, ani verejnou bránou.
+        if (astral(out.world) && (who == null || !elite(who) && !EliteService.founder(who))) {
+            if (e == who) hold(who, now, "gate.locked");
+            return;
+        }
         // Bez ľudí prejde verejnou bránou len pokojná bytosť alebo vec; príšery a armáda mŕtvych nie.
         if (who == null ? g.access != Access.PUBLIC || e instanceof Enemy || Bond.of(e) != null : !allowed(who, g)) {
             if (e == who) hold(who, now, "gate.locked");

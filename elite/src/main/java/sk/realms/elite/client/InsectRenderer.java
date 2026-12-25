@@ -16,9 +16,9 @@ import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.world.InsectEntity;
 
-/** Dvanásť vlastných druhov z drobných kociek (tools/art/elite/vox/insects.mjs); premenený kus je fialový alebo ružový a svieti. */
+/** Dvanásť vlastných druhov s výraznou siluetou z mála kociek (tools/art/elite/vox/insects.mjs); premenený kus je fialový alebo ružový a svieti. */
 public class InsectRenderer extends EntityRenderer<InsectEntity, InsectRenderer.State> {
-    private static final float CUBE = 1F / 84;
+    private static final float CUBE = 1F / 46;
 
     public static final class State extends EntityRenderState {
         int piece;
