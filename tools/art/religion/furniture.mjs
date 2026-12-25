@@ -1,8 +1,10 @@
 // Zariadenie krypty: oltár, lavica, svietnik (horí / zhasnutý) a znak mory kriedou. 16 kociek na blok, predok hľadí do +z, y od podlahy.
-// node furniture.mjs <výstup>; potom install.py
+// node furniture.mjs <výstup> [necro]; potom install.py. S parametrom necro sú modely v kosti a karmíne (bone.mjs) a volajú sa necro_*.
 import fs from 'fs';
 import { G, bake, atlas, hsh } from '../elite/vox/vox.mjs';
-const P = { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
+import * as bone from './bone.mjs';
+const NECRO = process.argv[3] == 'necro';
+const P = NECRO ? bone.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
 const pick = (r, x, y, z, k = 1.6) => r[Math.max(0, Math.min(r.length - 1, Math.floor(1 + hsh(x >> 1, y >> 1, z >> 1) * k + hsh(x, y, z) * .5)))];
 const pale = (x, y, z) => pick(P.pale, x, y, z, 1.8), stone = (x, y, z) => pick(P.stone, x, y, z), wood = (x, y, z) => P.wood[Math.min(3, (hsh(x >> 2, y >> 1, z >> 1) * 2.2 + hsh(x >> 1, y, z) * 1.4) | 0)];
 const box = (g, a, b, c, d, e, f, col, o) => { for (let x = a; x <= d; x++) for (let y = b; y <= e; y++) for (let z = c; z <= f; z++) g.set(x, y, z, typeof col == 'function' ? col(x, y, z) : col, o); };
@@ -17,7 +19,8 @@ const candle = (g, x, y, z, h, on = 1) => {
 };
 /** Krídlo mory v rovine (u od tela, v nahor): 0 nič, 1 okraj, 2 rebro, 3 plocha, 4 oko. */
 const wing = (u, v, s) => { const x = u / s, y = v / s, f = (a, b) => { const top = .55 + .42 * Math.sin(a * 2.2) - (a > .82 ? (a - .82) * 1.6 : 0), low = .12 - a * .1 + a * a * .28, up = a > 0 && b < top && b > low && Math.hypot((a - .35) / .66, (b - .42) / .64) < 1, r = Math.hypot((a - .36) / 1.05, b + .2), down = a > 0 && b <= low + .02 && r < .36 && b > -.62; return up || down; }; if (!f(x, y)) return 0; const e = .055; if (!f(x + e, y) || !f(x, y + e) || !f(x, y - e) || !f(x - e, y) && x > .08) return 1; if (Math.hypot(x - .66, y - .5) < .13 || Math.hypot(x - .36, y + .24) < .09) return 4; return Math.floor((Math.atan2(y + .1, x) + 4) * 5.2) % 2 && Math.abs((Math.atan2(y + .1, x) + 4) * 5.2 % 1) < .28 ? 2 : 3; };
-const moth = (g, cx, cy, s, set) => { for (let u = 1; u <= s; u++) for (let v = -s; v <= s; v++) { const k = wing(u, v, s); if (k) { set(cx + u, cy + v, k); set(cx - u, cy + v, k); } } for (let v = -Math.floor(s * .5); v <= Math.floor(s * .42); v++) set(cx, cy + v, 5); for (let i = 0; i < s * .3; i++) { set(cx + 1 + Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); set(cx - 1 - Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); } };
+/** Znak boha v rovine: mora, u Nekromanta lebka. */
+const moth = (g, cx, cy, s, set) => { if (NECRO) return bone.skull(g, cx, cy, Math.max(3, Math.round(s * .75)), set); for (let u = 1; u <= s; u++) for (let v = -s; v <= s; v++) { const k = wing(u, v, s); if (k) { set(cx + u, cy + v, k); set(cx - u, cy + v, k); } } for (let v = -Math.floor(s * .5); v <= Math.floor(s * .42); v++) set(cx, cy + v, 5); for (let i = 0; i < s * .3; i++) { set(cx + 1 + Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); set(cx - 1 - Math.floor(i * .55), cy + Math.floor(s * .42) + i, 1); } };
 
 /** Oltár: sarkofág s reliéfom mory, zamatová pokrývka so strapcami, misa so svetlom a dve kopy sviečok. */
 export function altar() {
@@ -245,7 +248,11 @@ export function chair() {
   return g;
 }
 const out = process.argv[2] ?? 'out'; fs.mkdirSync(out, { recursive: true });
-for (const [n, g] of Object.entries({ altar: altar(), pew: pew(), candelabrum: candelabrum(1), candelabrum_off: candelabrum(0), mark: mark(), seal: seal(), window: window_(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: display(), shopsign: shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() })) {
+const own = NECRO ? bone.pieces({ P, G, box, disc, candle, stone, wood, hsh, base: { altar, pew, candelabrum, shopsign } }) : { altar, pew, candelabrum, window: window_, display, shopsign };
+const ALL = { altar: own.altar(), pew: own.pew(), candelabrum: own.candelabrum(1), candelabrum_off: own.candelabrum(0), mark: mark(), seal: seal(), window: own.window(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: own.display(), shopsign: own.shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() };
+if (NECRO) Object.assign(ALL, { throne: own.throne(), soul: own.soul() });
+for (const [name, g] of Object.entries(ALL)) {
+  const n = NECRO ? 'necro_' + name : name; if (NECRO) for (const c of g.m.values()) c.c = bone.hue(c.c);
   const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8 }) }], a = atlas(part, 256);
   fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
   fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: part.map(d => ({ name: d.name, bone: d.bone, pivot: d.pivot, quads: d.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));

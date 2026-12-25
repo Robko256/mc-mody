@@ -15,15 +15,21 @@ import sk.realms.elite.client.InsectRenderer;
 import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Cultist;
+import sk.realms.religion.core.God;
+import java.util.Arrays;
 
 /** Ľudia kultu z drobných kociek (tools/art/religion/people.cjs). Dýchajú, sledujú kameru, pred bohom kľaknú; okolo pápeža krúži kŕdeľ. */
 public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.State> {
-    private static final Identifier[] MODEL = {CultClient.id("pope"), CultClient.id("archcardinal"), CultClient.id("cardinal"), CultClient.id("bishop"), CultClient.id("priest"), CultClient.id("fanatic"), CultClient.id("believer")};
+    private static final String[] RANK = {"pope", "archcardinal", "cardinal", "bishop", "priest", "fanatic", "believer"};
+    /** Modely podľa boha a hodnosti. */
+    private static final Identifier[][] MODEL = Arrays.stream(God.values()).map(g -> Arrays.stream(RANK).map(r -> CultClient.id(g.art(r))).toArray(Identifier[]::new)).toArray(Identifier[][]::new);
+    private static final Identifier SOUL = CultClient.id("necro_soul");
     private static final int SWARM = 9;
     private static final float BIRTH = 100;
 
     public static final class State extends EntityRenderState {
         int role;
+        God god = God.FOUNDER;
         /** Kľačanie 0 až 1 (plynulo) a otočenie hlavy voči telu v stupňoch. */
         float kneel, yaw, head, nod;
         /** Zrod pápeža 0 až 1 a kráčanie v sprievode 0 až 1. */
@@ -43,7 +49,8 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     @Override
     public void extractRenderState(Cultist e, State s, float partial) {
         super.extractRenderState(e, s, partial);
-        s.role = Math.clamp(e.role(), 0, MODEL.length - 1);
+        s.role = Math.clamp(e.role(), 0, RANK.length - 1);
+        s.god = e.kind();
         s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
         s.bow += ((e.bows() ? 1 : 0) - s.bow) * .08F;
         s.birth = e.birth() ? Math.clamp((e.tickCount + partial) / BIRTH, 0, 1) : 1;
@@ -63,7 +70,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        VoxelModel m = VoxelModel.get(MODEL[s.role]);
+        VoxelModel m = VoxelModel.get(MODEL[s.god.ordinal()][s.role]);
         float t = s.ageInTicks, k = s.kneel, b = s.bow, breath = Mth.sin(t * .05F + s.role) * .012F;
         int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 7), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
@@ -102,7 +109,14 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         super.submit(s, pose, out, camera);
     }
 
-    /** Živé mory a motýle: krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
+    /** Duša letí tvárou dopredu a plameň ťahá za sebou. */
+    private static void soul(PoseStack pose, SubmitNodeCollector out, int i, float t) {
+        VoxelModel m = VoxelModel.get(SOUL);
+        pose.mulPose(Axis.XP.rotation(.3F + Mth.sin(t * .09F + i) * .15F));
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 56F, LightCoordsUtil.pack(13, 13), OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Živé mory a motýle (u Nekromanta duše): krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
     private static void swarm(State s, PoseStack pose, SubmitNodeCollector out, int light) {
         int many = s.birth < 1 ? SWARM * 4 : SWARM;
         for (int i = 0; i < many; i++) {
@@ -116,6 +130,11 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
             pose.mulPose(Axis.YP.rotation(-a));
             pose.scale(-1, -1, 1);
             pose.mulPose(Axis.XP.rotation(-.3F));
+            if (s.god == God.NECROMANCER) {
+                soul(pose, out, i, t);
+                pose.popPose();
+                continue;
+            }
             InsectRenderer.wings(InsectRenderer.model(Order.piece(i % 3 == 0 ? Order.BUTTERFLY : Order.MOTH, i % Order.SPECIES), true), pose, out, 1 / 72F, .25F + Mth.cos(phase) * .95F, .2F + Mth.cos(phase - .55F) * .8F, light);
             pose.popPose();
         }

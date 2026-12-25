@@ -15,14 +15,15 @@ import sk.realms.elite.client.InsectRenderer;
 import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Courier;
+import sk.realms.religion.core.God;
 
-/** Mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
+/** Posol kultu; u Nekromanta havran, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
 public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.State> {
-    private static final Identifier LETTER = CultClient.id("letter");
+    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = Identifier.fromNamespaceAndPath("realms_elite", "raven");
 
     public static final class State extends EntityRenderState {
         float yaw;
-        boolean perched;
+        boolean perched, raven;
     }
 
     public CourierRenderer(EntityRendererProvider.Context context) {
@@ -38,10 +39,16 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         super.extractRenderState(e, s, partial);
         s.yaw = e.getYRot(partial);
         s.perched = e.perched();
+        s.raven = e.kind() == God.NECROMANCER;
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        if (s.raven) {
+            raven(s, pose, out);
+            super.submit(s, pose, out, camera);
+            return;
+        }
         if (s.perched) {
             // Prilepená na skle: telo zvislo, krídla rozprestreté a pomaly dýchajú.
             float slow = .12F + .16F * (.5F + .5F * Mth.sin(s.ageInTicks * .06F));
@@ -71,5 +78,35 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 44F, light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
         super.submit(s, pose, out, camera);
+    }
+
+    /** Nekromantov havran: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
+    private static void raven(State s, PoseStack pose, SubmitNodeCollector out) {
+        VoxelModel m = VoxelModel.get(RAVEN);
+        float t = s.ageInTicks, beat = s.perched ? 1.15F + .04F * Mth.sin(t * .08F) : .15F + Mth.sin(t * .55F) * .75F, cube = m.cube * .8F;
+        int light = LightCoordsUtil.pack(Math.max(12, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
+        pose.pushPose();
+        pose.translate(0, s.perched ? 0 : -.1F - Mth.sin(t * .55F) * .04F, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
+        pose.scale(-1, -1, 1);
+        for (VoxelModel.Part p : m.parts) {
+            pose.pushPose();
+            pose.translate(p.px() * cube, -p.py() * cube, -p.pz() * cube);
+            switch (p.bone()) {
+                case "head" -> pose.mulPose(Axis.YP.rotation(Mth.sin(t * .05F) * (s.perched ? .7F : .15F)));
+                case "wing_a" -> pose.mulPose(Axis.ZP.rotation(beat));
+                case "wing_b" -> pose.mulPose(Axis.ZP.rotation(-beat));
+                default -> { }
+            }
+            m.submit(p, pose, out, cube, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        if (!s.perched) {
+            VoxelModel letter = VoxelModel.get(NECRO_LETTER);
+            pose.translate(0, .02F, -.12F);
+            pose.mulPose(Axis.ZP.rotation(Mth.sin(t * .11F) * .09F));
+            for (VoxelModel.Part p : letter.parts) letter.submit(p, pose, out, 1 / 44F, light, OverlayTexture.NO_OVERLAY);
+        }
+        pose.popPose();
     }
 }

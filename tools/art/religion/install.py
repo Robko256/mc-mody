@@ -15,7 +15,8 @@ for p in (pathlib.Path(sys.argv[2]).glob('p_*.png') if len(sys.argv) > 2 else ()
     im = Image.open(p).convert('RGBA'); im = im.crop(im.getbbox()); k = 144 / im.height; im = im.resize((round(im.width * k), 144), Image.LANCZOS)
     o = Image.new('RGBA', (128, 144)); o.alpha_composite(im.crop((max(0, im.width - 128) // 2, 0, max(0, im.width - 128) // 2 + min(128, im.width), 144)), (max(0, 128 - im.width) // 2, 0)); o.save(res / f'textures/gui/{p.stem[2:]}.png', optimize=True)
     (res / f'textures/gui/{p.stem[2:]}.png.mcmeta').write_text('{"texture":{"blur":true}}\n')
-if len(sys.argv) > 2 and (pathlib.Path(sys.argv[2]) / 'i_seal.png').exists():  # ikona pečate do inventára
-    im = Image.open(pathlib.Path(sys.argv[2]) / 'i_seal.png').convert('RGBA'); im = im.crop(im.getbbox()); im.thumbnail((32, 32), Image.LANCZOS); o = Image.new('RGBA', (32, 32)); o.alpha_composite(im, ((32 - im.width) // 2, (32 - im.height) // 2))
-    a = o.getchannel('A').point(lambda v: 255 if v > 110 else 0); o.putalpha(a); (res / 'textures/item').mkdir(exist_ok=True); o.save(res / 'textures/item/crypt_seal.png')
+for shot, item in (('i_seal', 'crypt_seal'), ('i_necro_seal', 'necro_crypt_seal')):  # ikony pečatí do inventára
+    if len(sys.argv) < 3 or not (f := pathlib.Path(sys.argv[2]) / f'{shot}.png').exists(): continue
+    im = Image.open(f).convert('RGBA'); im = im.crop(im.getbbox()); im.thumbnail((32, 32), Image.LANCZOS); o = Image.new('RGBA', (32, 32)); o.alpha_composite(im, ((32 - im.width) // 2, (32 - im.height) // 2))
+    a = o.getchannel('A').point(lambda v: 255 if v > 110 else 0); o.putalpha(a); (res / 'textures/item').mkdir(exist_ok=True); o.save(res / f'textures/item/{item}.png')
 W, L, D, K = '#f4ecff', '#c58bff', '#7a3fd0', '#1a1024'

@@ -207,7 +207,7 @@ public final class CultService {
     private static void free(MinecraftServer server, Cult c, UUID person) { if (Minds.obeys(server, person, c.god)) Minds.unbind(server, person); }
 
     /** Človek zomrel alebo odišiel. */
-    static void lost(MinecraftServer server, UUID person) {
+    public static void lost(MinecraftServer server, UUID person) {
         String id = person.toString();
         for (Cult c : CultData.get(server).cults()) {
             String name = c.pledged.remove(id);

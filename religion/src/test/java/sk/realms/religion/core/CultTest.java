@@ -320,4 +320,18 @@ class CultTest {
         assertEquals(Cult.WIDE, full(5).wide());
         assertEquals(Cult.Refusal.NO_CARDINAL, full(3).wield(Cult.Power.LAW, 0));
     }
+
+    @Test
+    void necromancerReapsSoulsAndPledgeOutlivesTheVisit() {
+        Cult c = Cult.of(God.NECROMANCER);
+        assertEquals(4, c.seat);
+        assertEquals(6, c.pledge("a", "A", 20));
+        assertEquals(9, c.pledge("b", "B", 95));
+        assertEquals(Cult.FUNERAL + 12, c.funeral(12));
+        assertEquals(3, c.console(12));
+        assertEquals(Cult.FLOCK, c.console(400));
+        assertEquals(6 + 9 + 20 + 3 + 10, c.souls);
+        assertEquals(java.util.Set.of("a", "b"), c.pledged.keySet());
+        for (God g : God.values()) assertEquals(4, g.tasks.size(), g.name());
+    }
 }

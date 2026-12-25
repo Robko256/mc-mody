@@ -4,7 +4,14 @@
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 const out = process.argv[2] || 'out', three = process.env.THREE_DIR || '/tmp/rel';
 // Meno v hre, funkcia konceptu, kociek na bod modelu hráča. Vlastnosti v ruke patria ruke.
-const PEOPLE = { pope: ['kr1', 3], archcardinal: ['cpap', 3], cardinal: ['kb1', 3], bishop: ['zbis', 3], priest: ['kc2', 3], fanatic: ['zfan', 2.5], believer: ['vk1', 2.5] };
+const PEOPLE = { pope: ['kr1', 3], archcardinal: ['cpap', 3], cardinal: ['kb1', 3], bishop: ['zbis', 3], priest: ['kc2', 3], fanatic: ['zfan', 2.5], believer: ['vk1', 2.5],
+  // Nekromantov kult: téma n konceptu (karmín a kosť).
+  necro_pope: ['kost', 3], necro_archcardinal: ['mars', 3], necro_cardinal: ['hrob', 3], necro_bishop: ['bisk', 3], necro_priest: ['mknaz', 3], necro_fanatic: ['fana', 2.5], necro_believer: ['mucti', 2.5] };
+/** Čo ruka drží, ale koncept to kreslí mimo nej: podľa stredu telesa. */
+const HELD = {
+  bishop: (x, y) => x > 9.5 ? 'arm_l' : x < -6 ? 'arm_r' : 0, archcardinal: (x, y) => x < -10.5 ? 'arm_r' : x > 10.5 ? 'arm_l' : 0, priest: (x, y) => x > 9 ? 'arm_l' : 0, pope: (x, y) => x > 12.5 && y < 60 ? 'arm_l' : 0, fanatic: (x, y) => y > 24 && x > 9.5 ? 'arm_l' : 0,
+  necro_pope: (x, y, z) => x > 9 && z > 8 ? 'arm_l' : x < -7 && z > 8 ? 'arm_r' : 0, necro_archcardinal: (x, y, z) => x > 11.5 && z > 8 ? 'arm_l' : x < -8 && z > 8 ? 'arm_r' : 0, necro_cardinal: (x, y, z) => x > 9.5 && z > 8 ? 'arm_l' : x < -7.5 && z > 6 ? 'arm_r' : 0,
+  necro_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, necro_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0 };
 let html = fs.readFileSync(path.join(__dirname, '../../../art/religion/koncept/postavy.html'), 'utf8');
 const put = (a, b) => { if (html.split(a).length != 2) throw new Error('koncept sa zmenil: ' + a); html = html.replace(a, b); };
 put('function arm(g,s,', "function arm(g,s,...a){const n=g.children.length;arm0(g,s,...a);for(let i=n;i<g.children.length;i++)g.children[i].userData.b=s<0?'arm_r':'arm_l'}function arm0(g,s,");
@@ -14,6 +21,8 @@ put('const roj=(g,L)=>', 'const roj=(g,L)=>0&&');
 put("mor(g,x,y,5,k,c?Vi:Ru,Math.sin(x*3+y)*.45)", '0');
 put('mor(g,6,31,9,.5,Ru)', '0');
 put('if(SC[m]){', "window.K={T,RK,Ag};document.title='ready';if(0){");
+// Zelenú kult nenosí.
+put("if(!N||c[0]!='#'", "if(N&&c=='#4d6b45')return'#5c1220';if(!N||c[0]!='#'");
 html = html.replace(/if\(ROW\[m\]\)/g, 'if(0)');
 const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(html); } fs.readFile(path.join(three, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); });
 /** Vyplní dutiny: steny telies sú duté a vnútorné plochy by hra kreslila zbytočne. */
@@ -27,9 +36,10 @@ srv.listen(0, async () => {
   const { G, bake, atlas } = await import('../elite/vox/vox.mjs');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();
   p.on('pageerror', e => console.log(e.message));
-  await p.goto(`http://localhost:${srv.address().port}/?m=z2&w=64&h=64&t=`); await p.waitForFunction(() => document.title == 'ready', { timeout: 60000 });
+  let theme = null;
   for (const n of (process.argv[3] || Object.keys(PEOPLE).join()).split(',')) {
-    const [fn, size] = PEOPLE[n], unit = 96 / 39.6 * size / 3;
+    const [fn, size] = PEOPLE[n], unit = 96 / 39.6 * size / 3, want = n.startsWith('necro_') ? 'n' : '';
+    if (want !== theme) { theme = want; await p.goto(`http://localhost:${srv.address().port}/?m=z2&w=64&h=64&t=${theme}`); await p.waitForFunction(() => document.title == 'ready', { timeout: 60000 }); }
     const cells = await p.evaluate(([fn, unit]) => {
       const { T, RK, Ag } = window.K, g = new T.Group(), out = new Map(); RK[fn](g); g.updateMatrixWorld(true);
       const v = [0, 1, 2].map(() => new T.Vector3()), u = [0, 1, 2].map(() => new T.Vector2()), pix = new Map();
@@ -46,17 +56,17 @@ srv.listen(0, async () => {
             // Kúsok dovnútra telesa, aby plochy presne na hranici kocky padli vždy na tú istú stranu.
             const e = mid.clone().multiplyScalar(unit).sub(q); if (e.lengthSq()) q.addScaledVector(N, Math.sign(N.dot(e)) * .3);
             const key = Math.floor(q.x) + ',' + Math.floor(q.y) + ',' + Math.floor(q.z), old = out.get(key), front = lit == 1 ? 1e4 : lit == 2 ? 10 : 0;
-            if (old && old[5] >= front && old[5] > 0) continue;
-            out.set(key, [bone, c(u[0].x * C + u[1].x * A + u[2].x * B, u[0].y * C + u[1].y * A + u[2].y * B), lit, mid.x, mid.y, front]);
+            if (old && old[6] >= front && old[6] > 0) continue;
+            out.set(key, [bone, c(u[0].x * C + u[1].x * A + u[2].x * B, u[0].y * C + u[1].y * A + u[2].y * B), lit, mid.x, mid.y, mid.z, front]);
           }
         }
       });
-      return [...out].map(([k, d]) => [...k.split(',').map(Number), ...d.slice(0, 5)]);
+      return [...out].map(([k, d]) => [...k.split(',').map(Number), ...d.slice(0, 6)]);
     }, [fn, unit]);
     const neck = 24 * size, parts = {}, part = k => parts[k] ??= new G();
-    for (const [x, y, z, bone, c, o, mx, my] of cells) {
+    for (const [x, y, z, bone, c, o, mx, my, mz] of cells) {
       let k = bone;
-      if (k == 'body') { if (n == 'bishop' && mx > 9.5) k = 'arm_l'; else if (n == 'bishop' && mx < -6) k = 'arm_r'; else if (n == 'archcardinal' && mx < -10.5) k = 'arm_r'; else if (n == 'archcardinal' && mx > 10.5 || n == 'priest' && mx > 9 || n == 'pope' && mx > 12.5 && my < 60) k = 'arm_l'; else if (n == 'fanatic' && my > 24 && mx > 9.5) k = 'arm_l'; }
+      if (k == 'body') k = HELD[n]?.(mx, my, mz) || k;
       part(k).set(x, y, z, '#' + c, o);
     }
     for (const g of Object.values(parts)) fill(g);

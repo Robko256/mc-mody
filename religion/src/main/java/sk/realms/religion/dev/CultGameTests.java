@@ -37,6 +37,10 @@ import sk.realms.elite.world.EliteService;
 import sk.realms.religion.RealmsReligion;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.content.CultContent;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.necro.NecroService;
+import sk.realms.elite.trial.Trial;
+import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
@@ -66,6 +70,7 @@ public final class CultGameTests {
         TESTS.register("cult_shop", () -> CultGameTests::shop);
         TESTS.register("cult_council", () -> CultGameTests::council);
         TESTS.register("cult_mark", () -> CultGameTests::mark);
+        TESTS.register("cult_necro", () -> CultGameTests::necro);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
 
@@ -555,6 +560,62 @@ public final class CultGameTests {
         t.assertTrue(c.marks.isEmpty() && level.getBlockState(at).isAir(), "znak ostal navždy");
         body.discard();
         clear(t);
+        t.succeed();
+    }
+
+    /** Kult Nekromanta: ten istý základ, vlastná podoba a duše; zakladateľov kult pri tom ostáva nedotknutý. */
+    private static void necro(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult first = CultService.cult(server), c = CultData.get(server).cult(God.NECROMANCER.seat);
+        t.assertTrue(Trial.play(p, God.NECROMANCER.seat) == Order.Refusal.NONE && CultService.cult(p) == c, "Nekromant nevelí svojmu kultu");
+        t.assertTrue(CultService.found(p) == Refusal.NONE && c.pope().id.equals(Cult.popeId(4)) && c.level == 1 && first.level == 1, "Kostený pápež nevstal");
+        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEALS.get(God.NECROMANCER.ordinal()).get())), "chýba pečať kostnice");
+        BlockPos top = rock(t);
+        t.assertTrue(Crypt.found(level, c, top, Direction.SOUTH) == Refusal.NONE, "kostnica sa nezačala");
+        c.level = 5;
+        people(t, c);
+        Crypt.finish(server, c);
+        BlockPos altar = Crypt.pos(c.site, new BlockPos(0, CryptPlan.FLOOR + 2, 31));
+        t.assertTrue(level.getBlockState(altar).is(CultContent.ALTAR) && level.getBlockState(altar).getValue(CryptFurniture.GOD) == God.NECROMANCER.ordinal(), "oltár nepatrí Nekromantovi");
+        t.assertTrue(CryptPlan.of(5, God.NECROMANCER).values().stream().noneMatch(s -> s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.PURPLE_CARPET)), "v kostnici ostal purpur");
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
+        for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
+
+        Folk.Person sad = People.targets(server, c, 60).stream().filter(x -> !People.magnate(x)).findFirst().orElseThrow();
+        Minds.impose(server, sad.id(), Emotion.SADNESS, 95, "", "", 30);
+        t.assertTrue(People.subjects(server, c, 60).stream().anyMatch(x -> x.person().id().equals(sad.id())), "pápež nevidí smútiaceho");
+        t.assertTrue(CultService.take(p, sad.id()) == Refusal.NONE, "príprava sa nezačala");
+        t.assertTrue(CultData.get(server).taken(sad.id().toString()) && !first.has(sad.id().toString()), "človek patrí zlému kultu");
+        c.subject(sad.id().toString()).ready = 100;
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 18.5);
+        p.snapTo(in.x, in.y, in.z);
+        int souls = NecroService.necro(server).souls;
+        t.assertTrue(CultService.claim(p, sad.id()) == Refusal.NONE && c.pledged.containsKey(sad.id().toString()), "dušu nezasvätil");
+        t.assertTrue(NecroService.necro(server).souls >= souls + 6 && Folk.find(server, sad.id()) != null, "duše neprišli, alebo človek zmizol");
+        t.assertTrue(CultService.send(p, sad.id(), true) == Refusal.NONE && Minds.of(server, sad.id()).grip == null, "zasvätený sa nevrátil do života");
+        int before = NecroService.necro(server).souls;
+        rich(t, p, 200_000);
+        Folk.Person who = People.targets(server, c, 60).getFirst();
+        t.assertTrue(CultService.order(p, Cult.Task.FUNERAL, who.id()) == Refusal.NONE, "pohreb sa nedá prikázať");
+        c.orders.getFirst().left = .5;
+        c.day = EconomyService.day(server) - 1;
+        CultService.daily(server);
+        t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("done.funeral")) && NecroService.necro(server).souls >= before + Cult.FUNERAL, "pohreb nepriniesol duše");
+        // Po smrti zasväteného príde celá duša, nikdy nie vojak.
+        int cage = NecroService.necro(server).cage.size(), loose = NecroService.necro(server).souls;
+        CultService.lost(server, sad.id());
+        t.assertTrue(!c.pledged.containsKey(sad.id().toString()) && (NecroService.necro(server).cage.size() == cage + 1 || NecroService.necro(server).souls > loose), "duša po smrti neprišla");
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        CultData back = CultData.CODEC.parse(ops, CultData.CODEC.encodeStart(ops, CultData.get(server)).getOrThrow()).getOrThrow();
+        t.assertTrue(back.cult(4).members.size() == c.members.size() && back.cult(4).souls == c.souls && back.cult(0).level == 1, "kulty sa neuložili");
+        CultMenu.open(p);
+        t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 4, "okno neukazuje jeho kult");
+        clear(t);
+        CryptLife.tick(server, c);
+        EliteService.dismiss(server);
         t.succeed();
     }
 
