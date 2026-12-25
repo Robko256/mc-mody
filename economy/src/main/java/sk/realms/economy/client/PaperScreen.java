@@ -24,6 +24,17 @@ import sk.realms.economy.world.PowerText;
 /** Čítanie novín z ruky alebo pri stánku: Titulka, Trh, Burza, Mesto a Rebríček magnátov a hráčov s ponukou magnátovi. */
 public class PaperScreen extends PowerScreen {
     public static final int TAB_FRONT = 0, TAB_MARKET = 1, TAB_EXCHANGE = 2, TAB_CITY = 3, TAB_RANKING = 4;
+    /** Tajná strana, ktorú doplní iný mod; komu nepatrí, ten o nej v novinách nenájde nič. */
+    public interface Secret {
+        boolean open(PressBook.Issue issue);
+
+        Component title();
+
+        void draw(GuiGraphicsExtractor g, PressBook.Issue issue);
+    }
+
+    public static final int TAB_SECRET = 5;
+    public static @org.jspecify.annotations.Nullable Secret secret;
     private static final int RANKS = 4;
     /** −1 = najvyšší iný než ja. */
     private int rank = -1;
@@ -36,7 +47,14 @@ public class PaperScreen extends PowerScreen {
 
     @Override protected Skin skin() { return Skin.PRESS; }
 
-    @Override protected List<Component> tabs() { return List.of(tr("tab.front"), tr("tab.market"), tr("tab.exchange"), tr("tab.city"), tr("tab.ranking")); }
+    private boolean secret() { return secret != null && view() != null && view().issue != null && secret.open(view().issue); }
+
+    @Override
+    protected List<Component> tabs() {
+        List<Component> out = new ArrayList<>(List.of(tr("tab.front"), tr("tab.market"), tr("tab.exchange"), tr("tab.city"), tr("tab.ranking")));
+        if (secret()) out.add(secret.title());
+        return out;
+    }
 
     @Override
     protected Component subtitle() {
@@ -110,6 +128,10 @@ public class PaperScreen extends PowerScreen {
     protected void draw(GuiGraphicsExtractor g, int tab, View v) {
         if (v.issue == null) {
             empty(g, tr("no_issue"));
+            return;
+        }
+        if (tab == TAB_SECRET && secret()) {
+            secret.draw(g, v.issue);
             return;
         }
         if (v.stand && tab != TAB_FRONT) {

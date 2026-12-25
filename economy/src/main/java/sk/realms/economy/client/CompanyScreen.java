@@ -566,7 +566,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         EditBox box = new EditBox(font, gx(x), gy(y), w, 16, hint);
         box.setMaxLength(maxLength);
         if (digits) box.setFilter(v -> v.isEmpty() || v.chars().allMatch(Character::isDigit));
-        box.setHint(hint);
+        box.setHint(Ui.hint(hint));
         box.setValue(values.getOrDefault(key, ""));
         box.setResponder(v -> {
             values.put(key, v);

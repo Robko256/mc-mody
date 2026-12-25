@@ -223,7 +223,7 @@ final class MoneyPages {
         if (!s.money().open()) return;
         if (tab == Tab.TRADE) for (int i = 0; i < GOODS && ui.scrolled() + i < s.money().deals().size(); i++) {
             int y = Ui.TOP - 2 + i * GOOD_H;
-            if (s.money().deals().get(ui.scrolled() + i) == good(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
+            if (s.money().deals().get(ui.scrolled() + i) == good(s)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ZEBRA);
         }
         if (tab == Tab.WAGES) for (int i = 0; i < Job.HOST.ordinal() - 1; i += 2) g.fill(Ui.RX0 - 2, PAY_Y - 2 + i * PAY_H, Ui.RX1 + 2, PAY_Y - 2 + (i + 1) * PAY_H, Ui.ZEBRA);

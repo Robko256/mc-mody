@@ -43,6 +43,8 @@ public final class EliteClient {
     public static void init(IEventBus modBus) {
         EliteNetwork.onSwarm = Swarm::play;
         EliteNetwork.onLook = Looks::set;
+        EliteNetwork.onPage = MidnightPage::set;
+        sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MENU.get(), EliteScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
@@ -88,7 +90,10 @@ public final class EliteClient {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             while (KEY_CHANGE.consumeClick()) if (Minecraft.getInstance().screen == null) ClientPacketDistributor.sendToServer(EliteNetwork.Request.of(-1, EliteNetwork.Action.CHANGE, 0));
         });
-        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> Looks.clear());
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            Looks.clear();
+            MidnightPage.set(null, java.util.List.of());
+        });
         sk.realms.elite.necro.client.NecroClient.init(modBus);
         sk.realms.elite.dimen.client.DimenClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);

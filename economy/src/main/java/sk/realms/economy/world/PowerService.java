@@ -198,7 +198,7 @@ public final class PowerService {
 
     private static Component name(MinecraftServer server, PressBook.Paper p) {
         return p.city() ? Component.translatable("realms_economy.press.city_paper")
-                : Component.literal(EconomyService.state(server).companies().company(p.company).map(Company::name).orElse(""));
+                : Component.literal(EconomyService.state(server).companies().company(p.company).map(sk.realms.economy.api.Prestige::pressName).orElse(""));
     }
 
     /** Kto a kedy sa na tabuli pýtal na cenu plagátu: druhý klik do piatich sekúnd ho kúpi. */
@@ -521,7 +521,7 @@ public final class PowerService {
         }
         Company co = c.companies().company(x.company).orElse(null);
         if (co == null) return;
-        v.name = co.name();
+        v.name = sk.realms.economy.api.Prestige.pressName(co);
         v.open = CompanyService.owned(p, x.company).isPresent();
         if (!v.open) return;
         v.firms.add(new PowerSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));
@@ -542,7 +542,7 @@ public final class PowerService {
         v.reachBps = PressBook.reachBps(c, x);
         v.trustBps = (int) Math.round(x.trust * 10_000);
         v.qualityBps = (int) Math.round(s.press.quality(c, x) * 10_000);
-        v.networkBps = (int) Math.round(PressBook.network(x) * 10_000);
+        v.networkBps = (int) Math.round(PressBook.network(c, x) * 10_000);
         v.editors = ShopBook.workers(c.companies(), x.company);
         v.reach.addAll(x.reach);
         for (String w : x.stands) v.places.add(new PowerSnapshot.Place(w, false));

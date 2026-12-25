@@ -130,7 +130,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
         EditBox b = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, 16, tr("field")));
         b.setMaxLength(max);
         b.setValue(value);
-        b.setHint(Component.literal(hint).withStyle(st -> st.withColor(Ui.INK_DISABLED).withoutShadow()));
+        b.setHint(Ui.hint(Component.literal(hint)));
         b.setResponder(s -> {
             changed.accept(s);
             refresh();

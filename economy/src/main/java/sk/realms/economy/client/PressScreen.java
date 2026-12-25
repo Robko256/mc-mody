@@ -184,7 +184,7 @@ public class PressScreen extends PowerScreen {
         Ui.wrap(g, font, tr("ads.note"), LX0, 154, PW, Ui.INK_SOFT, 6);
         label(g, tr("ads.last"), RX0, Ui.RTOP);
         big(g, money(b.adverts + b.posters + b.shopAdverts), tr("per_issue"), 33, Ui.INK);
-        right(g, tr("ads.sold"), whole(b.adCount * 10_000L / PressBook.AD_SLOTS), 58, b.adCount > 0 ? Ui.INK : Ui.RED);
+        right(g, tr("ads.sold"), whole(Math.min(10_000L, b.adCount * 10_000L / PressBook.AD_SLOTS)), 58, b.adCount > 0 ? Ui.INK : Ui.RED);
         right(g, tr("ads.money"), money(b.adverts), 70, Ui.INK);
         int boards = (int) v.places.stream().filter(Place::board).count();
         right(g, tr("posters.sold"), whole(b.posterCount * 10_000L / Math.max(1, boards * PressBook.POSTERS)), 82, b.posterCount > 0 ? Ui.INK : Ui.RED);

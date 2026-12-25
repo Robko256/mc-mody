@@ -329,7 +329,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     EditBox field(int x, int y, int w, int h, String label, int max, String value, Consumer<String> responder) {
         EditBox box = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, h, Component.translatable(label)));
         box.setMaxLength(max);
-        box.setHint(Component.translatable(label).withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+        box.setHint(Ui.hint(Component.translatable(label)));
         box.setValue(value);
         box.setResponder(responder);
         return box;
@@ -455,7 +455,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                         () -> send(CivAction.Kind.AUTO, null, 0, "")).selected(s.auto());
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(Ui.ACTION_Y), 94, Ui.ACTION_H, Component.translatable("realms_civilization.rename.field")));
                 box.setMaxLength(Settlement.MAX_NAME);
-                box.setHint(Component.translatable("realms_civilization.rename.hint").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+                box.setHint(Ui.hint(Component.translatable("realms_civilization.rename.hint")));
                 box.setValue(typed);
                 box.setResponder(v -> typed = v);
                 button(Ui.RX0 + 98, Ui.ACTION_Y, 78, Ui.ACTION_H, Component.translatable("realms_civilization.rename.button"), UiButton.Kind.PRIMARY, this::rename);
@@ -463,7 +463,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case CITIZENS -> {
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.LX0), gy(Ui.TOP - 2), Ui.PAGE_W, 15, Component.translatable("realms_civilization.search")));
                 box.setMaxLength(32);
-                box.setHint(Component.translatable("realms_civilization.search").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+                box.setHint(Ui.hint(Component.translatable("realms_civilization.search")));
                 box.setValue(search);
                 box.setResponder(v -> {
                     search = v;
@@ -881,14 +881,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
             for (int i = 0; i < page() && scroll + i < n; i++) {
                 int y = listTop() - 2 + i * ROW_H;
                 boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || (t == Tab.WORK || t == Tab.SUPPLY) && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
-                if (on) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
+                if (on) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
                 else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
             }
         }
         if (t == Tab.STORE) grid(g, s);
         if (t == Tab.GOODS) for (int i = 0; i < goods(s).size(); i++) {
             int y = Ui.TOP - 2 + i * GOOD_H;
-            if (goods(s).get(i) == recipe(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
+            if (goods(s).get(i) == recipe(s)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H);
             else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ZEBRA);
         }
         if (t == Tab.WORK && work(s) != null) {

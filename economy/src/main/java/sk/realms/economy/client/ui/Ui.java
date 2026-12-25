@@ -44,6 +44,11 @@ public final class Ui {
         return Component.literal(s).withStyle(st -> st.withFont(f));
     }
 
+    /** Šedá nápoveda v prázdnom políčku. */
+    public static MutableComponent hint(Component c) {
+        return in(BODY, c).withStyle(st -> st.withColor(INK_SOFT & 0xFFFFFF).withoutShadow());
+    }
+
     public static int width(Font font, String s, FontDescription f) {
         return font.width(in(f, s));
     }
@@ -75,6 +80,8 @@ public final class Ui {
     public static final int INK_SOFT = 0xFFA9ADB5;
     public static final int INK_DISABLED = 0xFF6D7179;
     public static final int HEADER_TEXT = INK;
+    /** Farba miesta, ktorého okno sa práve kreslí ({@link Skin#accent()}); nastaví ju {@link Skin#frame}. */
+    static int accent = 0xFFD8B46A;
     /** Tmavý obrys a písmo na svetlom obrázku (mapa, plán, erb). */
     public static final int OUTLINE = 0xFF16171B;
     /** Zvýraznenie spoločné pre všetky okná (odkaz, značka „teraz“). */
@@ -101,7 +108,7 @@ public final class Ui {
     public static final int PAGE_W = LX1 - LX0;
     /** Ľavá strana: drobný nadpis bloku, nadpis sekcie, linka, začiatok obsahu. */
     public static final int SUB_Y = 21;
-    public static final int HEAD_Y = 31;
+    public static final int HEAD_Y = 32;
     public static final int RULE_Y = 47;
     public static final int TOP = 53;
     /** Pravá strana: začiatok obsahu. */
@@ -188,8 +195,8 @@ public final class Ui {
     // ---------------------------------------------------------------- tvary
     /** Zvolený riadok zoznamu: svetlejšia plocha a pásik vľavo, aby bolo na prvý pohľad vidno, čo je vybrané. */
     public static void selected(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
-        g.fill(x0, y0, x1, y1, LIT);
-        g.fill(x0, y0, x0 + 2, y1, STAMP);
+        g.fill(x0 - 4, y0, x1, y1, LIT);
+        g.fill(x0 - 4, y0, x0 - 2, y1, accent);
     }
 
     /** Karta: jemná svetlejšia plocha bez okraja. */

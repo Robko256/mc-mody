@@ -160,6 +160,8 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
                 fieldBoxes.add(box);
                 box.setBordered(false);
                 box.setTextShadow(false);
+                box.addFormatter((text, offset) -> net.minecraft.util.FormattedCharSequence.forward(text,
+                        net.minecraft.network.chat.Style.EMPTY.withFont(Ui.BODY)));
                 box.setTextColor(Ui.INK);
                 box.setTextColorUneditable(Ui.INK_DISABLED);
                 box.setX(box.getX() + 4);
