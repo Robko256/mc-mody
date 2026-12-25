@@ -37,6 +37,8 @@ public final class RealmsElite {
         NecroGuide.register();
         modBus.addListener(NecroNetwork::register);
         NecroEvents.register();
+        // Skúšanie členov Elity zakladateľom, kým ich pozície nemajú hráčov (docs/elite/05-skusanie.md).
+        sk.realms.elite.trial.Trial.register(modBus);
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

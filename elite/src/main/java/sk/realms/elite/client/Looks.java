@@ -16,8 +16,8 @@ import sk.realms.elite.RealmsElite;
 
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
-    /** Poradie sedí s číslom podoby v zázname (core/Order.LOOKS). */
-    public static final String[] NAMES = {"mask", "coat"};
+    /** Prvé dve sú zakladateľove (core/Order.LOOKS), ďalšie patria ostatným členom (trial/Trial.LOOKS). Nové pridávaj na koniec. */
+    public static final String[] NAMES = {"mask", "coat", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak"};
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
@@ -54,6 +54,12 @@ public final class Looks extends AvatarRenderStateModifier {
         state.showCape = false;
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+        // V náhľade iného člena nemá čo robiť zakladateľova palica.
+        if (preview >= sk.realms.elite.core.Order.LOOKS) {
+            state.rightHandItemState.clear();
+            state.leftHandItemState.clear();
+            state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
+        }
         state.setRenderData(LOOK, look);
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();

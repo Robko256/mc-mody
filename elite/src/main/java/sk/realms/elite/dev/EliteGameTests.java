@@ -17,6 +17,7 @@ import sk.realms.economy.world.HubService;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Order;
+import sk.realms.elite.trial.Trial;
 import sk.realms.elite.world.EliteService;
 import sk.realms.elite.world.InsectEntity;
 
@@ -32,6 +33,8 @@ public final class EliteGameTests {
         TESTS.register("elite_secret", () -> EliteGameTests::secret);
         TESTS.register("elite_world", () -> EliteGameTests::world);
         TESTS.register("elite_name", () -> EliteGameTests::name);
+        TESTS.register("elite_trial", () -> EliteGameTests::trial);
+        TESTS.register("elite_trial_yield", () -> EliteGameTests::trialYield);
     }
 
     private EliteGameTests() {
@@ -192,5 +195,50 @@ public final class EliteGameTests {
             helper.assertTrue(!sk.realms.economy.api.Prestige.finance(me), "výsadné meno ostalo po uvoľnení pozície");
             done(helper);
         });
+    }
+
+    /** Zakladateľ sa prepne na Nekromanta a späť: naraz má moc len jedného, jeho hmyz aj podoba počkajú. */
+    private static void trial(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        sk.realms.elite.necro.NecroService.dismiss(server);
+        ServerPlayer f = appointed(helper), other = player(helper);
+        Order o = EliteService.order(server);
+        double base = f.getAttributeValue(Attributes.MAX_HEALTH);
+        o.store(f.getUUID(), Order.MOTH);
+        o.flip(f.getUUID());
+        EliteService.restore(f);
+        helper.assertTrue(f.getAttributeValue(Attributes.MAX_HEALTH) == base + 20, "zakladateľ nemá magickú silu");
+        int necro = Trial.NECROMANCER;
+        helper.assertTrue(Trial.play(other, necro) == Order.Refusal.NOT_FOUNDER, "cudzí hráč skúša členov");
+        helper.assertTrue(Trial.play(f, Trial.JUDGE) == Order.Refusal.EMPTY && Trial.play(f, 99) == Order.Refusal.EMPTY, "dá sa skúšať člen, ktorý v hre nie je");
+        helper.assertTrue(Trial.play(f, necro) == Order.Refusal.NONE && Trial.acts(f, necro) && !Trial.acts(f, 0), "prepnutie na Nekromanta");
+        helper.assertTrue(sk.realms.elite.necro.NecroService.is(f) && f.getInventory().contains(s -> s.is(sk.realms.elite.necro.NecroContent.SCYTHE.get())), "Nekromant nemá moc alebo Kosu");
+        helper.assertTrue(f.getAttributeValue(Attributes.MAX_HEALTH) == base && !EliteService.magic(f), "sila zakladateľa ostala zapnutá");
+        InsectEntity moth = wild(helper, true);
+        helper.assertTrue(!EliteService.touch(f, moth) && EliteService.release(f) == null && EliteService.member(f).cane.size() == 1, "moc zakladateľa počas skúšania nespí");
+        helper.assertTrue(Trial.look(f) >= Order.LOOKS && Trial.color(f, necro, 1) == Order.Refusal.NONE && Trial.look(f) == Trial.LOOKS[necro][1], "farba Nekromanta");
+        helper.assertTrue(EliteService.change(f) == Order.Refusal.NONE && Trial.look(f) == -1, "premena skúšaného člena na civil");
+        helper.assertTrue(o.isFounder(f.getUUID()) && Trial.play(f, 0) == Order.Refusal.NONE && Trial.acts(f, 0), "návrat k zakladateľovi");
+        helper.assertTrue(!sk.realms.elite.necro.NecroService.is(f) && sk.realms.elite.necro.NecroService.necro(server).id() == null, "Nekromant ostal zakladateľovi");
+        helper.assertTrue(EliteService.magic(f) && f.getAttributeValue(Attributes.MAX_HEALTH) == base + 20 && EliteService.member(f).cane.size() == 1, "podoba alebo hmyz zakladateľa sa stratili");
+        moth.discard();
+        done(helper);
+    }
+
+    /** Keď pozíciu dostane hráč, skúšanie sa skončí a znova ju skúšať nejde; hráčova moc ostane jeho. */
+    private static void trialYield(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        sk.realms.elite.necro.NecroService.dismiss(server);
+        ServerPlayer f = appointed(helper), other = player(helper);
+        int necro = Trial.NECROMANCER;
+        helper.assertTrue(Trial.play(f, necro) == Order.Refusal.NONE, "prepnutie na Nekromanta");
+        Trial.yield(server, necro, other);
+        helper.assertTrue(sk.realms.elite.necro.NecroService.appoint(other) == sk.realms.elite.necro.Necro.Refusal.NONE, "hráč pozíciu nedostal");
+        helper.assertTrue(Trial.acts(f, 0) && Trial.play(f, necro) == Order.Refusal.TAKEN && Trial.color(f, necro, 1) == Order.Refusal.TAKEN, "obsadená pozícia sa dá skúšať");
+        // Uvoľnenie zakladateľa hráčovi nič nevezme.
+        EliteService.dismiss(server);
+        helper.assertTrue(sk.realms.elite.necro.NecroService.is(other), "hráč prišiel o pozíciu");
+        sk.realms.elite.necro.NecroService.dismiss(server);
+        done(helper);
     }
 }

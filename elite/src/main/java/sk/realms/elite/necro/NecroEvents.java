@@ -164,6 +164,8 @@ public final class NecroEvents {
                         .then(Commands.literal("uvolni").executes(c -> answer(c.getSource(), NecroService.dismiss(c.getSource().getServer()), "dismissed")))
                         .then(Commands.argument("hrac", EntityArgument.player()).executes(c -> {
                             ServerPlayer p = EntityArgument.getPlayer(c, "hrac");
+                            // Skúšajúci zakladateľ hráčovi ustúpi.
+                            sk.realms.elite.trial.Trial.yield(c.getSource().getServer(), sk.realms.elite.trial.Trial.NECROMANCER, p);
                             return answer(c.getSource(), NecroService.appoint(p), "appointed", p.getDisplayName());
                         }))));
     }
