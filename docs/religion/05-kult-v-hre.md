@@ -1,23 +1,35 @@
-# Kult Siedmich v hre, 1. časť (25. 12. 2026)
+# Kult Siedmich v hre, 1. a 2. časť (25. 12. 2026)
 
 Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Economy a Elite). Koncept a rozhodnutia zakladateľa: `04-kult-siedmich.md`.
 
 ## Dohodnuté
 - 07:49 zakladateľ schválil koncept a zadal programovanie.
 - 07:54 noviny Elity a kult majú **silný prienik**.
-- Z `04`: úrovne bez náhody, nenávratné dotácie, kult nikdy nie je v strate, peniaze vidno na stavbách a ľuďoch, pápež je bystrý človek, ktorému boh prikazuje. Podoby: pápež Kŕdeľ s rozpadnutou mitrou, biely kňaz s polmaskou, fanatik s maskou mory, veriaci v kapucni.
+- Z `04`: úrovne bez náhody, nenávratné dotácie, kult nikdy nie je v strate, peniaze vidno na stavbách a ľuďoch, pápež je dokonalý a zrodený z podstaty boha (08:34). Podoby: pápež Kŕdeľ s rozpadnutou mitrou, biely kňaz s polmaskou, fanatik s maskou mory, veriaci v kapucni.
 
 ## Čo je v hre (čísla sú návrh Claude)
-- Kult má len **zakladateľ Elity**. Vyberie pápeža zo štyroch najbystrejších ľudí sveta (`mind.Folk`), osadí Pečať krypty na zem a krypta sa postaví sama.
-- **1. úroveň, Pivnica:** pápež sám, jeden pripravovaný človek, jeden príkaz naraz.
+- Kult má len **zakladateľ Elity**. Nechá zrodiť pápeža, osadí Pečať krypty na zem a krypta sa postaví sama.
+- **1. úroveň, Pivnica:** pápež a jeden veriaci, jeden pripravovaný človek, jeden príkaz naraz.
 - **2. úroveň, Sieň mory:** stojí vyššiu zo súm 5 000 € a 5 % majetku. Treba hotovú kryptu a jedného vzatého človeka. Pribudne kňaz (príprava o 30 % kratšia), dvaja fanatici, traja veriaci, dvaja pripravovaní a dva príkazy naraz. Chatrč dostane komín, drevo a svetlo.
 - **Dar** 500 € alebo 1 000 €. Po 28 dňoch bez daru klesá vplyv každý týždeň o 10 % (najmenej na 50 %), jeden človek stíchne a svietniky zhasínajú. Dlh nevzniká.
-- **Príkaz** 500 €: Získať, Upokojiť, Rozhnevať, Vypátrať. Výsledok je istý, mení sa len čas.
+- **Príkaz** 500 €: Získať, Upokojiť, Rozhnevať, Vypátrať. Výsledok je istý, mení sa len čas. Vykoná ho človek pod pápežom (najprv fanatik, potom veriaci, kňaz posledný) a kým je na ceste, v krypte nie je. Bez ľudí práca stojí.
 - **Pripravený človek:** 2 až 21 dní podľa sily pocitu. Vziať si ho dá len v krypte. Vyslaný prenesie 60 % svojho pocitu na najviac 40 ľudí na 7 dní, potom má 28 dní pokoj.
 - **Obrad** raz za 7 dní v noci v krypte: vplyv +15 % a dary 10 € od člena.
 - **Voľnosť pápeža:** Pýta sa, Vyberá, Koná.
 - Sumy sa násobia cenovou hladinou. Dotácie dostanú domácnosti NPC, peniaze nemiznú.
 - Keď vstúpi zakladateľ, ľudia kľaknú a kŕdeľ okolo pápeža sa zdvihne.
+
+## 2. časť: kult ožije (čísla a podrobnosti sú návrh Claude)
+- **Zrod pápeža:** má vlastné ID, nie je v `Folk`, nestarne a nezomiera. Telo dostane, keď boh prvý raz vojde do krypty. Svet s vybraným ľudským pápežom sa prevedie sám a človek je voľný.
+- **Trón** v sieni za oltárom: kým na ňom boh sedí, všetci kľačia. Pravý klik z neho prenesie do chatrče (tajný východ).
+- **Pápež osloví** boha pri príchode najviac tromi vetami. **Hlas krypty:** šepot, spev, zvon a krídla, vlastné vypočítané zvuky.
+- **Znak mory** pred dverami vyhliadnutého človeka v osade: jeden za noc, najviac tri, zmizne po 3 dňoch, najviac 12 susedov dostane strach 30 % na 3 dni. Treba načítaný svet a dvere do 9 blokov.
+- **Nočný sprievod** raz za 7 dní, keď je hráč do 48 blokov a obrad je dostupný.
+- **Dar od ľudí** raz za 7 dní v truhličke v krypte. Štyri dary zdravého kultu zaplatia presne jednu dotáciu na udržanie (125 € alebo 250 € týždenne), slabší vplyv a stíchnutí ľudia ho zmenšia. Platia ho domácnosti mesta, nikto nedá viac než 10 % úspor. Nevyzdvihnuté dary sa nehromadia. **Postup na vyššiu úroveň ide vždy z vrecka boha**, aby dotácie ďalej boleli.
+- **Listy po more:** týždenná správa, dozretý človek a nový dar prídu naraz, najviac jedna mora za deň. Klik na ňu otvorí okno kultu.
+- **Tajný pozdrav:** ľudia kultu sa uklonia, keď boh prejde do 4,5 bloku, znova až po vzdialení.
+- **Stena vyvolených** pri vchode do siene: sviečka vo farbe emócie a meno, horí 28 dní, najviac šesť, najnovšie ostávajú. Výklad slova „dočasne“: zhasína sviečka, nie celá stena.
+- Staršej krypte sa trón a stena doplnia samy (`CryptPlan.VERSION`), na bloky hráča s obsahom sa nesiahne.
 
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.
@@ -29,11 +41,13 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - `crypt/CryptPlan` stavba ako zoznam blokov, `crypt/Crypt` stavba po ôsmich blokoch za tik.
 - `content/Cultist` je len podoba, neukladá sa; pravdu má `Cult`.
 - Modely: `tools/art/religion/people.cjs`, `furniture.mjs`, potom `install.py`. Predloha postáv `art/religion/koncept/postavy.html`.
+- `world/CryptLife` telá, zrod, hlasy, dar a sprievod; `world/DoorMarks` znaky; `world/Mail` a `content/Courier` listy; `crypt/Wall` stena vyvolených. Zvuky: `tools/art/religion/sounds.py`.
 - Snímky: `tools/review/capture.sh religion sk_sk`. Testy: `:religion:test`, `:religion:runGameTestServer`.
 
 ## Čo chýba
 - Kulty ostatných šiestich bohov (podoby sú schválené alebo navrhnuté v `04`).
+- Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
 - Vyššie úrovne: biskup, kardinál, arcikardinál.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.
 - Katolícka a grécka viera v jednoduchej podobe.
-- Neoverené: hranie rukou, viac hráčov, Mac, krypta v kopcoch a pri vode.
+- Neoverené: ako znejú zvuky (kontrolované len spektrogramom), hranie rukou, viac hráčov, Mac, krypta v kopcoch a pri vode.

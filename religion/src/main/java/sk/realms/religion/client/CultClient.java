@@ -1,11 +1,18 @@
 package sk.realms.religion.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
+import sk.realms.economy.content.CentralSeat;
 import sk.realms.religion.RealmsReligion;
 import sk.realms.religion.content.CultContent;
+import sk.realms.religion.net.CultNetwork;
 
 /** Klientska registrácia (len na klientovi). */
 public final class CultClient {
@@ -18,7 +25,15 @@ public final class CultClient {
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(CultContent.MENU.get(), CultScreen::new));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(CultContent.CULTIST.get(), CultistRenderer::new);
+            e.registerEntityRenderer(CultContent.COURIER.get(), CourierRenderer::new);
             e.registerBlockEntityRenderer(CultContent.FURNITURE.get(), context -> new FurnitureRenderer());
+        });
+        NeoForge.EVENT_BUS.addListener(InputEvent.InteractionKeyMappingTriggered.class, e -> {
+            var p = Minecraft.getInstance().player;
+            if (!e.isUseItem() || p == null || !(p.getVehicle() instanceof CentralSeat seat) || !p.level().getBlockState(BlockPos.containing(seat.getX(), seat.getY() - .5, seat.getZ())).is(CultContent.THRONE)) return;
+            e.setCanceled(true);
+            e.setSwingHand(false);
+            ClientPacketDistributor.sendToServer(new CultNetwork.Leave());
         });
         sk.realms.religion.client.review.ReviewCapture.initIfEnabled();
     }

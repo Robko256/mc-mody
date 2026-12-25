@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:function",
+  "environment": "realms_elite:reign_anchor",
+  "function": "realms_elite:reign_anchor",
+  "max_ticks": 600,
+  "required": true,
+  "setup_ticks": 0,
+  "structure": "realms_elite:plot"
+}

@@ -175,6 +175,22 @@ public final class Ui {
         return fit(font, s, maxWidth, BODY);
     }
 
+    /** Text na stred; čo sa nezmestí, sa najprv zmenší (najviac na 60 %), až potom skráti. */
+    public static void snug(GuiGraphicsExtractor g, Font font, String s, int center, int y, int maxWidth, int color, FontDescription f) {
+        int w = width(font, s, f);
+        if (w <= maxWidth) {
+            g.text(font, in(f, s), center - w / 2, y, color, false);
+            return;
+        }
+        float k = Math.max(0.6F, maxWidth / (float) w);
+        String label = fit(font, s, (int) Math.ceil(maxWidth / k), f);
+        g.pose().pushMatrix();
+        g.pose().translate(center - width(font, label, f) * k / 2, y + 4.5F * (1 - k));
+        g.pose().scale(k, k);
+        g.text(font, in(f, label), 0, 0, color, false);
+        g.pose().popMatrix();
+    }
+
     /** Bežný text. */
     public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, tone(color), false);

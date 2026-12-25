@@ -1,0 +1,144 @@
+package sk.realms.elite.reign;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.people.Person;
+import sk.realms.elite.core.Reign;
+
+/**
+ * Telo premeneného agenta alebo stvorenej bytosti. Pravdu má záznam {@link Reign.Servant}; telo sa do sveta neukladá a vznikne
+ * znova, keď je pri ňom hráč. Rozkazy vykonáva {@link ReignService}, ktorý telu len určuje cieľ.
+ */
+public class FormEntity extends PathfinderMob implements Person {
+    /** Vzhľad: agent = číslo totožnosti, bytosť = vzhľad človeka; prelud nesie vzhľad svojho pána. */
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.INT);
+    /** Kľačí po porážke. */
+    private static final EntityDataAccessor<Boolean> DOWN = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Záznam, ku ktorému telo patrí; 0 = prelud alebo bublina, ktoré zaniknú samy. */
+    int servant;
+    int fades = -1;
+
+    public FormEntity(EntityType<? extends FormEntity> type, Level level) {
+        super(type, level);
+        getNavigation().setCanOpenDoors(true);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.STEP_HEIGHT, 1).add(Attributes.ARMOR, 6).add(Attributes.SAFE_FALL_DISTANCE, 12);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(LOOK, 0);
+        builder.define(STAGE, 1);
+        builder.define(DOWN, false);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
+        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.55) {
+            @Override
+            public boolean canUse() { return ReignService.idle(FormEntity.this) && super.canUse(); }
+        });
+        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    }
+
+    public void show(int look, int stage) {
+        entityData.set(LOOK, look);
+        entityData.set(STAGE, stage);
+    }
+
+    void down(boolean on) {
+        entityData.set(DOWN, on);
+        if (on) {
+            setTarget(null);
+            getNavigation().stop();
+        }
+    }
+
+    public boolean down() { return entityData.get(DOWN); }
+    public int servant() { return servant; }
+    @Override public int look() { return entityData.get(LOOK); }
+    @Override public int stage() { return entityData.get(STAGE); }
+
+    /** Bublina má takmer nulové telo (nič neblokuje), hra by ju preto pár krokov ďalej prestala kresliť. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 128 * 128; }
+
+    @Override
+    protected boolean isImmobile() { return super.isImmobile() || down(); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide() && fades >= 0 && fades-- == 0) {
+            if (level() instanceof ServerLevel l) l.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.8, getZ(), 12, 0.3, 0.6, 0.3, 0.02);
+            discard();
+        }
+    }
+
+    /** Nezomrie: porážku a stratu predmetu rieši záznam. Preludu sa ublížiť nedá, len zmizne. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, damage);
+        if (servant == 0) {
+            if (fades > 0 && getType() == ReignContent.AGENT.get()) fades = 0;
+            return false;
+        }
+        if (down()) return false;
+        if (damage >= getHealth()) {
+            if (super.hurtServer(level, source, 0.01F)) ReignService.beaten(this, source.getEntity());
+            return true;
+        }
+        boolean hit = super.hurtServer(level, source, damage);
+        if (hit) ReignService.hit(this, source.getEntity());
+        return hit;
+    }
+
+    @Override
+    public boolean canAttack(LivingEntity target) { return super.canAttack(target) && !ReignService.friend(this, target); }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || servant == 0) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) ReignService.touch(sp, this);
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override protected Component getTypeName() { return Component.translatable("entity.realms_elite.form"); }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
+    @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }
+    @Override protected @Nullable SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_HURT; }
+    @Override protected @Nullable SoundEvent getDeathSound() { return null; }
+}

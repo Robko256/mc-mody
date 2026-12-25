@@ -80,7 +80,6 @@ public class UiButton extends Button {
         g.fill(x0, y0, x1, y1, main ? hot ? 0xFFFFFFFF : 0xFFE9E9E5 : !active ? 0x0CFFFFFF : danger ? hot ? 0x50F08A8A : 0x26F08A8A : hot ? 0x3CFFFFFF : selected ? Ui.LIT : 0x1CFFFFFF);
         if (selected) g.fill(x0, y1 - 2, x1, y1, skin.accent());
         int text = !active ? Ui.INK_DISABLED : main ? Ui.OUTLINE : danger ? Ui.RED : Ui.INK;
-        String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
-        g.text(font, Ui.in(Ui.BOLD, label), x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2, y0 + (getHeight() - 9) / 2, text, false);
+        Ui.snug(g, font, getMessage().getString(), x0 + getWidth() / 2, y0 + (getHeight() - 9) / 2, getWidth() - 6, text, Ui.BOLD);
     }
 }

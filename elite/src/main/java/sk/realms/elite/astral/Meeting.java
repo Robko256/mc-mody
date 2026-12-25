@@ -115,10 +115,19 @@ public final class Meeting {
     private static int age(MinecraftServer server) { return (server.getTickCount() - live.since) / 20; }
 
     /** Vtiahne človeka do Astrálu. */
-    public static Refusal begin(ServerPlayer sp, Entity target) {
+    public static Refusal begin(ServerPlayer sp, Entity target) { return begin(sp, target, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target)); }
+
+    /** To isté na diaľku: stačí vedieť o koho ide, telo ani načítaný svet netreba. */
+    public static Refusal begin(ServerPlayer sp, UUID who) {
+        ServerPlayer p = sp.level().getServer().getPlayerList().getPlayer(who);
+        Folk.Where w = p != null ? null : Folk.where(sp.level().getServer(), who);
+        return begin(sp, p != null ? p : w == null ? null : w.body(), who);
+    }
+
+    private static Refusal begin(ServerPlayer sp, @Nullable Entity target, @Nullable UUID id) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
-        if (live != null || target == sp) return Refusal.BUSY;
+        if (live != null || target == sp || sk.realms.elite.reign.Possession.away(sp)) return Refusal.BUSY;
         ServerLevel astral = server.getLevel(AstralService.ASTRAL);
         if (astral == null) return Refusal.CLOSED;
         Live m = new Live();
@@ -132,7 +141,6 @@ public final class Meeting {
             m.player = true;
             m.name = other.getGameProfile().name();
         } else {
-            UUID id = Folk.of(target);
             Folk.Person who = id == null ? null : Folk.find(server, id);
             if (who == null) return Refusal.NO_MIND;
             m.guest = id;

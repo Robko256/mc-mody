@@ -44,11 +44,11 @@ public final class EliteNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Podoba hráča: číslo magickej podoby alebo −1 pre civil. */
+    /** Podoba hráča: číslo magickej podoby −1 pre civil alebo −2 pre projekciu, ktorú tento hráč nevidí. */
     public record Look(UUID who, int look) implements CustomPacketPayload {
         public static final Type<Look> TYPE = new Type<>(id("look"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Look> CODEC = StreamCodec.of(
-                (b, l) -> { UUIDUtil.STREAM_CODEC.encode(b, l.who); b.writeVarInt(l.look + 1); }, b -> new Look(UUIDUtil.STREAM_CODEC.decode(b), b.readVarInt() - 1));
+                (b, l) -> { UUIDUtil.STREAM_CODEC.encode(b, l.who); b.writeVarInt(l.look + 2); }, b -> new Look(UUIDUtil.STREAM_CODEC.decode(b), b.readVarInt() - 2));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -96,8 +96,16 @@ public final class EliteNetwork {
     /** Podobu hráča pošle všetkým, čo ho vidia, aj jemu. */
     public static void look(ServerPlayer sp, int look) { around(sp, new Look(sp.getUUID(), look)); }
 
-    public static void lookTo(ServerPlayer watcher, ServerPlayer seen, int look) {
-        if (watcher.connection != null && watcher.connection.hasChannel(Look.TYPE)) PacketDistributor.sendToPlayer(watcher, new Look(seen.getUUID(), look));
+    public static void lookTo(ServerPlayer watcher, ServerPlayer seen, int look) { lookTo(watcher, seen.getUUID(), look); }
+
+    public static void lookTo(ServerPlayer watcher, UUID seen, int look) {
+        if (watcher.connection != null && watcher.connection.hasChannel(Look.TYPE)) PacketDistributor.sendToPlayer(watcher, new Look(seen, look));
+    }
+
+    /** Pošle správu všetkým, ktorí vidia túto postavu. */
+    public static void near(net.minecraft.world.entity.Entity at, CustomPacketPayload payload) {
+        if (!(at.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < 96 * 96 && p.connection != null && p.connection.hasChannel(payload.type())) PacketDistributor.sendToPlayer(p, payload);
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -108,6 +116,7 @@ public final class EliteNetwork {
             if (context.player().containerMenu instanceof EliteMenu menu && menu.containerId == payload.containerId()) menu.setView(GSON.fromJson(payload.json(), EliteView.class));
         });
         sk.realms.elite.astral.MeetingMenu.register(registrar);
+        sk.realms.elite.reign.ReignMenu.register(registrar);
         registrar.playToClient(Page.TYPE, Page.CODEC, (payload, context) -> onPage.accept(GSON.fromJson(payload.json(), PressPage.class), payload.extra()));
         registrar.playToServer(Request.TYPE, Request.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer sp)) return;

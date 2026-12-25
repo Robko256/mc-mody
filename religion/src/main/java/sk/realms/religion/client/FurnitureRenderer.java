@@ -17,9 +17,10 @@ import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 
-/** Oltár, lavica, svietnik a znak mory: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (mora na stene 8). */
+/** Oltár, lavica, svietnik a znak mory: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (mora na stene 8, trón z paláca Elity 14). */
 public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurniture.Body, FurnitureRenderer.State> {
-    private static final Identifier ALTAR = CultClient.id("altar"), PEW = CultClient.id("pew"), LAMP = CultClient.id("candelabrum"), DARK = CultClient.id("candelabrum_off"), MARK = CultClient.id("mark"), WINDOW = CultClient.id("window");
+    private static final Identifier ALTAR = CultClient.id("altar"), PEW = CultClient.id("pew"), LAMP = CultClient.id("candelabrum"), DARK = CultClient.id("candelabrum_off"), MARK = CultClient.id("mark"), WINDOW = CultClient.id("window"), GIFT = CultClient.id("gift"),
+            THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
 
     public static final class State extends BlockEntityRenderState {
         Identifier model = PEW;
@@ -33,7 +34,7 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
     public void extractRenderState(CryptFurniture.Body e, State s, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(e, s, partial, camera, breaking);
         BlockState b = e.getBlockState();
-        s.model = b.is(CultContent.ALTAR) ? ALTAR : b.is(CultContent.MARK) ? MARK : b.is(CultContent.WINDOW) ? WINDOW : b.is(CultContent.CANDELABRUM) ? b.getValue(CryptFurniture.LIT) ? LAMP : DARK : PEW;
+        s.model = b.is(CultContent.ALTAR) ? ALTAR : b.is(CultContent.MARK) ? MARK : b.is(CultContent.GIFT) ? GIFT : b.is(CultContent.WINDOW) ? WINDOW : b.is(CultContent.THRONE) ? THRONE : b.is(CultContent.CANDELABRUM) ? b.getValue(CryptFurniture.LIT) ? LAMP : DARK : PEW;
         s.turn = -b.getValue(CryptFurniture.FACING).toYRot();
     }
 
@@ -48,10 +49,10 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
         // Mora na stene má hrubšie kocky a visí stredom na svojom bloku, chrbtom pri stene.
         boolean wall = s.model == WINDOW;
         if (wall) pose.translate(0, -.5F, .48F);
-        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, wall ? 1 / 8F : 1 / 16F, s.lightCoords, OverlayTexture.NO_OVERLAY);
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, wall ? 1 / 8F : s.model == THRONE ? 1 / 14F : 1 / 16F, s.lightCoords, OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 
     @Override
-    public AABB getRenderBoundingBox(CryptFurniture.Body e) { return e.getBlockState().is(CultContent.WINDOW) ? new AABB(e.getBlockPos()).inflate(5) : new AABB(e.getBlockPos()).inflate(1.5, 2, 1.5); }
+    public AABB getRenderBoundingBox(CryptFurniture.Body e) { return e.getBlockState().is(CultContent.WINDOW) || e.getBlockState().is(CultContent.THRONE) ? new AABB(e.getBlockPos()).inflate(5) : new AABB(e.getBlockPos()).inflate(1.5, 2, 1.5); }
 }
