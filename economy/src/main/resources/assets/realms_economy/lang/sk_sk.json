@@ -4265,9 +4265,9 @@
   "realms_economy.hub.trend.hint.good": "Stredná cena na trhu v meste. Kúpiš pri trhovom stánku.",
   "realms_economy.hub.trend.hint.stock": "Cena jednej akcie. Obchoduje sa cez makléra na burze.",
   "realms_economy.hub.trend.hint.fund": "Hodnota jedného podielu fondu.",
-  "realms_economy.pbank.usual": "Bežne do %s. Môžeš dať aj viac.",
-  "realms_economy.pbank.over.clients": "Nad bežných %s. Dá sa, ale klienti odídu k lacnejšej banke.",
-  "realms_economy.pbank.over.loss": "Nad bežných %s. Dá sa, ale banka na tom môže prerobiť.",
+  "realms_economy.pbank.usual": "Bežne do %s, môžeš aj viac",
+  "realms_economy.pbank.over.clients": "Viac než bežne: klienti odídu.",
+  "realms_economy.pbank.over.loss": "Viac než bežne: banka prerobí.",
   "realms_economy.finance.own": "iné %",
   "realms_economy.exchange.manage.over": "Nad bežných %s: klienti pôjdu k lacnejšiemu"
 }

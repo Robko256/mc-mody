@@ -4265,9 +4265,9 @@
   "realms_economy.hub.trend.hint.good": "Mid price on the city market. Buy at a market stall.",
   "realms_economy.hub.trend.hint.stock": "Price of one share. Traded through a broker at the exchange.",
   "realms_economy.hub.trend.hint.fund": "Value of one fund unit.",
-  "realms_economy.pbank.usual": "Usually up to %s. You may go higher.",
-  "realms_economy.pbank.over.clients": "Above the usual %s. Allowed, but clients leave for a cheaper bank.",
-  "realms_economy.pbank.over.loss": "Above the usual %s. Allowed, but the bank may lose money.",
+  "realms_economy.pbank.usual": "Usually up to %s, more is allowed",
+  "realms_economy.pbank.over.clients": "Above usual: clients will leave.",
+  "realms_economy.pbank.over.loss": "Above usual: the bank loses.",
   "realms_economy.finance.own": "own %",
   "realms_economy.exchange.manage.over": "Above the usual %s: clients go to a cheaper one"
 }

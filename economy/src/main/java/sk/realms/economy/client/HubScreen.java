@@ -232,7 +232,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
 
     private static String trendValue(Series s, long v) {
         return switch (s.unit()) {
-            case MarketTrend.PERCENT -> percent(v);
+            case MarketTrend.PERCENT -> (v < 0 ? "−" : "") + percent(Math.abs(v));
             case MarketTrend.COUNT -> Long.toString(v);
             case MarketTrend.PRICE -> MarketScreen.price(v);
             default -> money(v);

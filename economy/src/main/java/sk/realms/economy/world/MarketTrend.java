@@ -54,8 +54,8 @@ public final class MarketTrend {
         out.add(new Series(CITY, "work", PERCENT, work));
         out.add(new Series(CITY, "savings", EURO, money));
         out.add(new Series(CITY, "firms", COUNT, firms));
-        out.add(new Series(CITY, "food", EURO, food));
-        out.add(new Series(CITY, "housing", EURO, housing));
+        out.add(new Series(CITY, "food", PRICE, food));
+        out.add(new Series(CITY, "housing", PRICE, housing));
         for (MarketGood g : rules.goods()) {
             List<Long> mids = new ArrayList<>();
             for (CityMarket.DayStat st : market.history(g.id())) mids.add(st.mid());
