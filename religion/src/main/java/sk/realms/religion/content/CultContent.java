@@ -1,6 +1,5 @@
 package sk.realms.religion.content;
 
-import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
@@ -58,8 +57,15 @@ public final class CultContent {
     public static final DeferredBlock<Block> CURTAIN = furniture("curtain", Shapes.box(0, 0, .4, 1, 1.95, .7), 0, p -> p.noCollision().sound(SoundType.WOOL).strength(.8F));
     public static final DeferredBlock<Block> DISPLAY = furniture("display", Shapes.or(Shapes.box(0, 0, 0, 1, .3, .85), Shapes.box(0, .3, 0, 1, .95, .5)), 6, p -> p.sound(SoundType.WOOD).strength(2));
     public static final DeferredBlock<Block> SHOPSIGN = furniture("shopsign", Shapes.box(.38, 0, 0, .56, 1, 1), 12, p -> p.noCollision().sound(SoundType.LANTERN).strength(1));
+    /** Znaky štyroch mocí v kabinete kardinála, v poradí {@link sk.realms.religion.core.Cult.Power}; svieti len ten, ktorý drží. */
+    public static final java.util.List<DeferredBlock<Block>> EMBLEMS = java.util.Arrays.stream(sk.realms.religion.core.Cult.Power.values()).map(w ->
+            BLOCKS.<Block>registerBlock("power_" + w.key(), p -> new CryptFurniture.Emblem(p, Shapes.or(Shapes.box(.1, 0, .1, .9, 1, .9), Shapes.box(.2, 1, .2, .8, 1.75, .8)), w),
+                    p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> s.getValue(CryptFurniture.LIT) ? 12 : 0).sound(SoundType.POLISHED_DEEPSLATE).strength(3).pushReaction(PushReaction.BLOCK))).toList();
+    /** Okrúhly stôl siene zasadnutí, tri bloky široký, a jeho kreslá. */
+    public static final DeferredBlock<Block> COUNCIL = furniture("council", Shapes.box(-.9, 0, -.9, 1.9, .95, 1.9), 13, p -> p.sound(SoundType.POLISHED_DEEPSLATE).strength(4, 30));
+    public static final DeferredBlock<Block> CHAIR = furniture("chair", Shapes.or(Shapes.box(.1, 0, .1, .9, .55, .9), Shapes.box(.1, .55, .1, .9, 1.9, .25)), 0, p -> p.sound(SoundType.WOOD).strength(2));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CryptFurniture.Body>> FURNITURE =
-            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, Set.of(ALTAR.get(), PEW.get(), CANDELABRUM.get(), MARK.get(), WINDOW.get(), THRONE.get(), GIFT.get(), ARCHIVE.get(), DESK.get(), CURTAIN.get(), DISPLAY.get(), SHOPSIGN.get())));
+            BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, BLOCKS.getEntries().stream().map(b -> (Block) b.get()).collect(java.util.stream.Collectors.toSet())));
     public static final DeferredItem<CryptSealItem> SEAL = ITEMS.registerItem("crypt_seal", CryptSealItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant());
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());

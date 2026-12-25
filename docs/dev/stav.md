@@ -1,10 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
-## 2026-12-25 – Religion: jednohubky a 3. úroveň kultu
-- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz. Zápis `docs/religion/05-kult-v-hre.md`.
-- **Testy**: JUnit `CultTest`, GameTesty Religion (nový `cult_shop`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
+## 2026-12-25 – Religion: jednohubky a 3. až 5. úroveň kultu
+- **Stav**: zbierka, spoveď, mora na okne, úkryt; biskup, krycí obchod v meste, archív tajomstiev, tri príkazy naraz; kardinál s kabinetom a štyrmi mocami, arcikardinál so sieňou zasadnutí a príkazom na okolie cieľa. Kult zakladateľa má v hre všetky hodnosti. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty Religion (nové `cult_shop`, `cult_council`), snímky `tools/review/capture.sh religion sk_sk`. Pozemky testov kultu sa pred testom čistia, lebo si navzájom prekážali.
 - **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
-- **Ďalší krok**: kardinál a arcikardinál, potom kulty ostatných členov podľa tejto kostry.
+- **Ďalší krok**: kulty ostatných členov podľa tejto kostry.
 
 ## 2026-12-25 – Noviny ako skutočné noviny
 - **Stav**: čítanie všetkých novín (EliNews, mestské, hráčove) je papierový list: názov v hlavičke, veľký titulok, stĺpce zarovnané na oba okraje, čiernobiela rytina, inzerát v rámiku, na titulke aj ceny z trhu. Tajná strana je na čiernom papieri. Zápis `docs/economy/28-ui-system.md`.

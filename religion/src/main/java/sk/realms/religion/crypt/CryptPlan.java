@@ -25,7 +25,7 @@ import sk.realms.religion.core.Cult;
 
 /**
  * Stavba krypty ako zoznam blokov v miestnych súradniciach: počiatok je zem pred dverami chatrče, +z vedie dnu, +x doľava.
- * Úroveň 3 pridá za stenou siene archív tajomstiev.
+ * Úroveň 3 pridá za stenou siene archív tajomstiev, úroveň 4 oproti nemu kabinet kardinála a úroveň 5 za kabinetom sieň zasadnutí.
  * Úroveň 1 je chatrč, schody a hrubá pivnica; úroveň 2 z pivnice spraví sieň s oltárom, lavicami a dvoma celami.
  */
 public final class CryptPlan {
@@ -67,6 +67,8 @@ public final class CryptPlan {
             p.stairs();
             p.hut();
             if (level > 2) p.archive();
+            if (level > 3) p.cabinet();
+            if (level > 4) p.council();
         }
         return p.out;
     }
@@ -88,13 +90,22 @@ public final class CryptPlan {
     }
 
     /** Miesto n-tého človeka svojej hodnosti v sieni; {@code null} = už sa nezmestí a je doma. */
-    public static @Nullable Stand place(Cult.Rank rank, int n) {
+    public static @Nullable Stand place(int built, Cult.Rank rank, int n) {
+        Stand s = place(rank, n);
+        // Kým sa jeho časť krypty nevykope, človek v nej nie je.
+        return s == null || s.x > HALL && built < 3 || s.x < -HALL && built < 4 || s.x < -15 && built < 5 ? null : s;
+    }
+
+    private static @Nullable Stand place(Cult.Rank rank, int n) {
         List<Stand> l = members();
         return switch (rank) {
             case POPE -> n > 0 ? null : pope(2);
+            case ARCHCARDINAL -> n > 0 ? null : new Stand(-23.5, FLOOR + 1, 32.5, 0);
+            case CARDINAL -> n > 0 ? null : new Stand(-10.5, FLOOR + 1, 33.6, -1);
             case BISHOP -> n > 0 ? null : new Stand(4.4, FLOOR + 1, 26.8, -1);
-            case PRIEST -> n == 0 ? l.getFirst() : n == 1 ? new Stand(-3.4, FLOOR + 1, 26.8, -1) : null;
-            case FANATIC -> n < 2 ? l.get(1 + n) : n < 4 ? new Stand(n == 2 ? -4.7 : 5.7, FLOOR + 1, 22.4, 0) : null;
+            case PRIEST -> n == 0 ? l.getFirst() : n == 1 ? new Stand(-3.4, FLOOR + 1, 26.8, -1) : n == 2 ? new Stand(12.5, FLOOR + 1, 33.3, -1) : null;
+            case FANATIC -> n < 2 ? l.get(1 + n) : n < 4 ? new Stand(n == 2 ? -4.7 : 5.7, FLOOR + 1, 22.4, 0) : n < 6 ? new Stand(n == 4 ? -4.5 : 5.5, FLOOR + 1, 33.4, -1)
+                    : n < 8 ? new Stand(-16.4, FLOOR + 1, n == 6 ? 29.5 : 35.5, 0) : null;
             case BELIEVER -> n < 3 ? l.get(3 + n) : n - 3 < MORE.length ? new Stand(MORE[n - 3][0], FLOOR + 1, MORE[n - 3][1], 1) : null;
         };
     }
@@ -103,6 +114,7 @@ public final class CryptPlan {
     private static final double[][] MORE = {{-3.5, 20.5}, {-1.6, 24.5}, {2.6, 24.5}, {-1.6, 20.5}, {2.6, 20.5}, {-3.5, 22.4}, {4.3, 22.4}, {-1.9, 22.4}, {2.9, 22.4}};
 
     public static Stand subject(int level, int i) {
+        if (i > 3) return new Stand(i == 4 ? -6.6 : 7.6, FLOOR + 1, 22.6, 0);
         if (level > 2) return new Stand(i % 2 == 0 ? -8.5 : 9.5, FLOOR + 1, i < 2 ? 21.8 : 23.4, 0);
         return level < 2 ? new Stand(-2.5, FLOOR + 1, 18.5, 1) : i == 0 ? new Stand(-8.5, FLOOR + 1, 22.5, 0) : new Stand(9.5, FLOOR + 1, 22.5, 0);
     }
@@ -120,7 +132,10 @@ public final class CryptPlan {
     }
 
     /** Je bod (miestne súradnice) v podzemnej miestnosti? */
-    public static boolean inside(double x, double y, double z) { return y > FLOOR && y < -2 && z > START && z < END && Math.abs(x - .5) < CELL; }
+    public static boolean inside(int built, double x, double y, double z) {
+        if (y <= FLOOR || y >= -2 || z <= START) return false;
+        return z < END && Math.abs(x - .5) < CELL || z > 29 && z < 36 && (built > 2 && x > 0 && x < 16 || built > 3 && x < 0 && x > -15) || built > 4 && z > 27 && z < 38 && x > -26 && x < -14;
+    }
 
     // ------------------------------------------------------------------ pomôcky
 
@@ -391,7 +406,8 @@ public final class CryptPlan {
     public static final List<BlockPos> SHELVES = List.of(new BlockPos(11, FLOOR + 1, 34), new BlockPos(10, FLOOR + 1, 34), new BlockPos(12, FLOOR + 1, 34), new BlockPos(9, FLOOR + 1, 34), new BlockPos(13, FLOOR + 1, 34),
             new BlockPos(11, FLOOR + 1, 30), new BlockPos(12, FLOOR + 1, 30), new BlockPos(10, FLOOR + 1, 30), new BlockPos(13, FLOOR + 1, 30));
 
-    public static boolean archive(BlockPos p) { return p.getX() > HALL && p.getZ() > 28 && p.getY() < 0; }
+    /** Časti, ktoré sa kopú až od 3. úrovne. */
+    public static boolean later(BlockPos p) { return Math.abs(p.getX()) > HALL && p.getZ() > 25 && p.getY() < 0; }
 
     private void archive() {
         int x1 = 15, top = FLOOR + 5;
@@ -400,11 +416,7 @@ public final class CryptPlan {
             if (x == x1 || z == 29 || z == 35 || y == top) return smooth(x, y, z);
             return Blocks.AIR.defaultBlockState();
         });
-        // Priechod zo siene na mieste jedného okna, s oblúkom a svetlom na bokoch.
-        for (int z = 30; z <= 32; z++) for (int y = FLOOR; y <= -6; y++) {
-            boolean open = y > FLOOR && y < FLOOR + 4;
-            set(HALL, y, z, y == FLOOR ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : !open ? smooth(HALL, y, z) : y == FLOOR + 3 && z != 31 ? stair(Blocks.DEEPSLATE_TILE_STAIRS, z < 31 ? Direction.NORTH : Direction.SOUTH, true) : Blocks.AIR.defaultBlockState());
-        }
+        arch(HALL, 31);
         // Trámy na strope, dole koberec a čitateľský pult pod malým oknom.
         for (int x = 9; x <= 14; x += 2) for (int z = 30; z <= 34; z++) set(x, top - 1, z, pillar(Blocks.STRIPPED_DARK_OAK_LOG, Direction.Axis.Z));
         for (int x = 9; x <= 13; x++) set(x, FLOOR + 1, 32, Blocks.PURPLE_CARPET);
@@ -418,10 +430,87 @@ public final class CryptPlan {
         for (int z : new int[]{30, 34}) set(14, FLOOR + 1, z, candles(Blocks.PURPLE_CANDLE, 4));
     }
 
-    /** Všetko, čo výkop oboch úrovní zaberie pod zemou. */
+    /** Priechod zo siene na mieste jedného okna, tri bloky široký, s oblúkom. */
+    private void arch(int x, int mid) {
+        for (int z = mid - 1; z <= mid + 1; z++) for (int y = FLOOR; y <= -6; y++) {
+            boolean open = y > FLOOR && y < FLOOR + 4;
+            set(x, y, z, y == FLOOR ? Blocks.POLISHED_DEEPSLATE.defaultBlockState() : !open ? smooth(x, y, z) : y == FLOOR + 3 && z != mid ? stair(Blocks.DEEPSLATE_TILE_STAIRS, z < mid ? Direction.NORTH : Direction.SOUTH, true) : Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    // ------------------------------------------------------------------ 4. úroveň: kabinet kardinála
+
+    /** Podstavce štyroch mocí v poradí {@link Cult.Power}. */
+    public static final List<BlockPos> POWERS = List.of(new BlockPos(-9, FLOOR + 1, 34), new BlockPos(-13, FLOOR + 1, 34), new BlockPos(-9, FLOOR + 1, 30), new BlockPos(-13, FLOOR + 1, 30));
+
+    /** Zrkadlo archívu na druhej strane siene: purpurové steny, v rohoch štyri podstavce, medzi nimi kardinál. */
+    private void cabinet() {
+        int top = FLOOR + 5;
+        box(-15, FLOOR, 29, -HALL - 1, top, 35, (x, y, z) -> {
+            boolean end = x == -15, side = z == 29 || z == 35;
+            if (y == FLOOR) return (end || side ? Blocks.POLISHED_DEEPSLATE : z == 32 ? Blocks.CHISELED_POLISHED_BLACKSTONE : (x + z & 1) == 0 ? Blocks.PURPUR_BLOCK : Blocks.POLISHED_BLACKSTONE).defaultBlockState();
+            if (y == top) return smooth(x, y, z);
+            if (end || side) return y == FLOOR + 1 || y == top - 1 ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : side && (x == -9 || x == -13) ? Blocks.AMETHYST_BLOCK.defaultBlockState() : x == -11 || end && z != 32 ? Blocks.PURPUR_PILLAR.defaultBlockState() : Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
+        });
+        arch(-HALL, 31);
+        for (Cult.Power p : Cult.Power.values()) {
+            BlockPos at = POWERS.get(p.ordinal());
+            set(at.getX(), at.getY(), at.getZ(), furniture(CultContent.EMBLEMS.get(p.ordinal()).get(), at.getZ() > 32 ? Direction.NORTH : Direction.SOUTH).setValue(CryptFurniture.LIT, false));
+        }
+        for (int x = -13; x <= -9; x++) set(x, FLOOR + 1, 32, x == -11 ? Blocks.MAGENTA_CARPET : Blocks.PURPLE_CARPET);
+        for (int x = -13; x <= -9; x += 4) set(x, top - 1, 32, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+        for (int z = 30; z <= 34; z += 4) set(-11, FLOOR + 1, z, z == 34 ? Blocks.AIR.defaultBlockState() : candles(Blocks.PURPLE_CANDLE, 4));
+        // Na čelnej stene svieti sklená mozaika; na 5. úrovni ju nahradí priechod do siene zasadnutí.
+        for (int z = 31; z <= 33; z++) for (int y = FLOOR + 2; y <= FLOOR + 3; y++) {
+            set(-15, y, z, z == 32 ? Blocks.MAGENTA_STAINED_GLASS : Blocks.PURPLE_STAINED_GLASS);
+            if (level == 4) set(-16, y, z, Blocks.PEARLESCENT_FROGLIGHT);
+        }
+    }
+
+    // ------------------------------------------------------------------ 5. úroveň: sieň zasadnutí
+
+    /** Stred okrúhleho stola. */
+    public static final BlockPos TABLE = new BlockPos(-21, FLOOR + 1, 32);
+
+    /** Osemboká sieň s kupolou: okolo stola sedem kresiel, po jednom za každého boha, na čele stojí arcikardinál. */
+    private void council() {
+        int cx = TABLE.getX(), cz = TABLE.getZ(), r = 5;
+        box(cx - r, FLOOR, cz - r, cx + r, -3, cz + r, (x, y, z) -> {
+            int a = Math.abs(x - cx), b = Math.abs(z - cz), d = Math.max(Math.max(a, b), a + b - 3), top = d < 3 ? -3 : d < 4 ? -4 : -5;
+            if (d > r || y > top) return null;
+            if (y == FLOOR) return (d == r ? Blocks.POLISHED_DEEPSLATE : d == 4 ? Blocks.POLISHED_BLACKSTONE_BRICKS : d == 3 ? Blocks.PURPUR_BLOCK : (x + z & 1) == 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.CRYING_OBSIDIAN).defaultBlockState();
+            if (y == top) return d == 0 ? Blocks.AMETHYST_BLOCK.defaultBlockState() : smooth(x, y, z);
+            if (d < r) return Blocks.AIR.defaultBlockState();
+            boolean corner = a + b == r + 3 && a != b;
+            if (corner) return y == FLOOR + 1 || y == -6 ? Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState() : pillar(Blocks.POLISHED_BASALT, Direction.Axis.Y);
+            boolean pane = y > FLOOR + 1 && y < -6 && b == r && a < 2;
+            return pane ? (a == 0 ? Blocks.MAGENTA_STAINED_GLASS : Blocks.PURPLE_STAINED_GLASS).defaultBlockState() : y == FLOOR + 1 || y == -6 ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : smooth(x, y, z);
+        });
+        // Svetlo za sklom na oboch bokoch.
+        for (int s = -1; s <= 1; s += 2) for (int x = cx - 1; x <= cx + 1; x++) for (int y = FLOOR + 2; y < -6; y++) set(x, y, cz + s * (r + 1), y % 2 == 0 ? Blocks.PEARLESCENT_FROGLIGHT : Blocks.AMETHYST_BLOCK);
+        // Mora z ametystu na čelnej stene za arcikardinálom.
+        for (int[] m : new int[][]{{0, 2}, {0, 3}, {1, 3}, {-1, 3}, {1, 4}, {-1, 4}}) set(cx - r, FLOOR + m[1], cz + m[0], Blocks.AMETHYST_BLOCK);
+        // Priechod z kabinetu cez jeho čelnú stenu.
+        for (int x = -16; x <= -15; x++) arch(x, cz);
+        set(cx, TABLE.getY(), cz, furniture(CultContent.COUNCIL.get(), Direction.NORTH));
+        chair(cx + 1, cz - 3, Direction.SOUTH);
+        chair(cx - 1, cz - 3, Direction.SOUTH);
+        chair(cx + 1, cz + 3, Direction.NORTH);
+        chair(cx - 1, cz + 3, Direction.NORTH);
+        chair(cx + 3, cz - 2, Direction.WEST);
+        chair(cx + 3, cz + 2, Direction.WEST);
+        chair(cx - 3, cz + 2, Direction.EAST);
+        set(cx - 3, TABLE.getY(), cz - 2, furniture(CultContent.CANDELABRUM.get(), Direction.EAST));
+        for (int s = -1; s <= 1; s += 2) set(cx + 2 * s, -5, cz, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+    }
+
+    private void chair(int x, int z, Direction look) { set(x, FLOOR + 1, z, furniture(CultContent.CHAIR.get(), look)); }
+
+    /** Všetko, čo výkop všetkých úrovní zaberie pod zemou. */
     public static List<BlockPos> underground() {
         List<BlockPos> l = new ArrayList<>(of(1).keySet());
-        l.addAll(of(3).keySet());
+        l.addAll(of(Cult.LEVELS).keySet());
         l.removeIf(p -> p.getY() >= 0);
         return l;
     }

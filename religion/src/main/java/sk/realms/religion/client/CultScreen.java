@@ -104,7 +104,13 @@ public class CultScreen extends FramedScreen<CultMenu> {
                 Row r = v.members.get(Math.min(member, v.members.size() - 1));
                 if (r.rank > 0) {
                     button(Ui.RX0, 180, PW / 2 - 2, 16, tr("people.expel"), Kind.DANGER, () -> send(Action.EXPEL, 0, r.id));
-                    button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("people.promote"), Kind.SECONDARY, () -> send(Action.PROMOTE, 0, r.id)).active = r.rank > (v.level > 2 ? 1 : 2);
+                    button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("people.promote"), Kind.SECONDARY, () -> send(Action.PROMOTE, 0, r.id)).active = r.rank > Math.max(1, 6 - v.level);
+                    // Kardinál drží jednu zo štyroch mocí; vyberá sa priamo pri ňom.
+                    if (r.rank == Cult.Rank.CARDINAL.ordinal()) for (Cult.Power p : Cult.Power.values()) {
+                        UiButton b = button(Ui.RX0 + p.ordinal() * 44, 163, 43, 14, tr("power." + p.key()), Kind.SECONDARY, () -> send(Action.POWER, p.ordinal(), "")).selected(v.power == p.ordinal());
+                        b.active = !r.silent && (v.power == p.ordinal() || v.powerWait == 0);
+                        b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("power." + p.key() + ".text")));
+                    }
                 }
             }
             case TAB_READY -> readyButtons(v);
@@ -305,7 +311,11 @@ public class CultScreen extends FramedScreen<CultMenu> {
         }
 
         int r = Ui.RTOP;
-        if (v.level < Cult.LEVELS) {
+        // Kým biskup nemá v meste obchod, je to jediný ďalší krok; text o povýšení počká.
+        if (v.level > 2 && v.crypt > 0 && v.city < 0) {
+            Ui.label(g, font, tr("cult.now"), Ui.RX0, r, PW, S.inkSoft());
+            Ui.wrap(g, font, tr("cult.shop." + v.city), Ui.RX0, r + 12, PW, S.ink(), 5);
+        } else if (v.level < Cult.LEVELS) {
             Ui.label(g, font, tr("cult.next", tr("level." + (v.level + 1))), Ui.RX0, r, PW, S.inkSoft());
             r += 12 + Ui.wrap(g, font, tr("level." + (v.level + 1) + ".text"), Ui.RX0, r + 12, PW, S.ink(), 4) + 4;
             r = check(g, r, tr("cult.need.crypt"), v.crypt >= v.level);
@@ -315,7 +325,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
             Ui.label(g, font, tr("cult.now"), Ui.RX0, r, PW, S.inkSoft());
             Ui.wrap(g, font, tr("cult.done", v.taken, v.sent, v.done, euro(v.given)), Ui.RX0, r + 12, PW, S.ink(), 7);
         }
-        if (v.level > 2 && v.crypt > 0) Ui.wrap(g, font, tr("cult.shop." + v.city), Ui.RX0, 84, PW, v.city > 0 ? S.inkSoft() : S.ink(), 3);
+        if (v.level >= Cult.LEVELS && v.crypt > 0 && v.city >= 0) Ui.wrap(g, font, tr("cult.shop." + v.city), Ui.RX0, 84, PW, v.city > 0 ? S.inkSoft() : S.ink(), 3);
         Ui.label(g, font, tr("freedom"), Ui.RX0, 119, PW, S.inkSoft());
         Ui.wrap(g, font, tr("freedom." + v.freedom + ".text"), Ui.RX0, 146, PW, S.inkSoft(), 2);
         if (v.crypt < 0) Ui.wrap(g, font, tr("cult.nocrypt"), Ui.RX0, 170, PW, S.ink(), 2);
@@ -357,7 +367,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
         Ui.bold(g, font, name(r), Ui.RX0, 120, PW, S.ink());
         Ui.textRight(g, font, tr("rank." + rank).getString(), Ui.RX1, 120, S.accent());
         Ui.text(g, font, role(r), Ui.RX0, 131, PW, S.inkSoft());
-        Ui.wrap(g, font, tr("rank." + rank + ".text"), Ui.RX0, 144, PW, S.ink(), 3);
+        boolean cardinal = r.rank == Cult.Rank.CARDINAL.ordinal();
+        Ui.wrap(g, font, !cardinal ? tr("rank." + rank + ".text") : v.power < 0 ? tr("power.none") : tr("power." + Cult.Power.values()[v.power].key() + ".text"), Ui.RX0, 142, PW, S.ink(), cardinal ? 2 : 3);
     }
 
     private void ready(GuiGraphicsExtractor g, CultMenu.View v) {

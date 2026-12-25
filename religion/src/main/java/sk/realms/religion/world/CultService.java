@@ -232,13 +232,9 @@ public final class CultService {
     private static int spread(MinecraftServer server, UUID person, Cult.Chosen h) {
         Folk.Person p = Folk.find(server, person);
         if (p == null) return 0;
-        int n = 0;
-        for (Folk.Person o : Folk.all(server).values()) {
-            if (n >= CROWD || o.id().equals(person) || cult(server).has(o.id().toString()) || o.roles().stream().noneMatch(r -> p.roles().stream().anyMatch(q -> q.place().equals(r.place())))) continue;
-            Minds.impose(server, o.id(), h.emotion, h.power * 6 / 10, person.toString(), h.name, DAYS);
-            n++;
-        }
-        return n;
+        List<Folk.Person> near = around(server, p, CROWD);
+        for (Folk.Person o : near) Minds.impose(server, o.id(), h.emotion, h.power * 6 / 10, person.toString(), h.name, DAYS);
+        return near.size();
     }
 
     // ------------------------------------------------------------------ príkazy
@@ -252,7 +248,7 @@ public final class CultService {
         if (r != Refusal.NONE) return r;
         long sum = Cult.orderPrice(PriceLevel::live);
         if (!pay(sp, sum, "realms_religion.memo.order")) return Refusal.NO_MONEY;
-        c.order(task, target.toString(), p.name(), sum);
+        c.order(task, target.toString(), p.name(), sum, p.standing() >= Cult.MIGHTY);
         dirty(server);
         return r;
     }
@@ -266,9 +262,33 @@ public final class CultService {
         ServerPlayer sp = god(server);
         String god = sp == null ? "" : sp.getGameProfile().name();
         List<String> args = new ArrayList<>(List.of(o.name));
-        switch (o.task) {
+        if (o.task == Cult.Task.SECRET) {
+            args = secret(server, p);
+            c.learn(o.target);
+        } else {
+            effect(server, o.task, id, god);
+            List<Folk.Person> near = around(server, p, c.wide());
+            for (Folk.Person n : near) effect(server, o.task, n.id(), god);
+            if (!near.isEmpty()) c.report(day, "wide", o.name, Integer.toString(near.size()));
+        }
+        c.report(day, "done." + o.task.key(), args.toArray(String[]::new));
+    }
+
+    /** Ľudia, ktorí s ním žijú alebo pracujú na jednom mieste, bez členov kultu. */
+    private static List<Folk.Person> around(MinecraftServer server, Folk.Person p, int most) {
+        List<Folk.Person> l = new ArrayList<>();
+        for (Folk.Person o : Folk.all(server).values()) {
+            if (l.size() >= most) break;
+            if (!o.id().equals(p.id()) && !cult(server).has(o.id().toString()) && o.roles().stream().anyMatch(r -> p.roles().stream().anyMatch(q -> q.place().equals(r.place())))) l.add(o);
+        }
+        return l;
+    }
+
+    private static void effect(MinecraftServer server, Cult.Task task, UUID id, String god) {
+        Cult c = cult(server);
+        switch (task) {
             case FAVOUR -> {
-                Minds.edit(server, id).bond(c.god, god, 25, 20, day);
+                Minds.edit(server, id).bond(c.god, god, 25, 20, day(server));
                 for (MagnateBook.Magnate m : PowerService.state(server).magnates.active()) if (Townsfolk.magnate(m.id).equals(id)) PowerService.like(server, m, c.god, 15);
             }
             case CALM -> {
@@ -276,12 +296,18 @@ public final class CultService {
                 for (Emotion e : List.of(Emotion.ANGER, Emotion.FEAR, Emotion.REVENGE)) Minds.impose(server, id, e, 0, "", "", DAYS);
             }
             case RAGE -> Minds.impose(server, id, Emotion.ANGER, 80, "", "", DAYS);
-            case SECRET -> {
-                args = secret(server, p);
-                c.learn(o.target);
-            }
+            case SECRET -> { }
         }
-        c.report(day, "done." + o.task.key(), args.toArray(String[]::new));
+    }
+
+    /** Kardinál prejde na inú moc; v jeho kabinete sa rozsvieti jej znak. */
+    public static Refusal wield(ServerPlayer sp, Cult.Power p) {
+        MinecraftServer server = server(sp);
+        Refusal r = god(sp) ? cult(server).wield(p, day(server)) : Refusal.NOT_YOURS;
+        if (r != Refusal.NONE) return r;
+        Wall.show(server);
+        dirty(server);
+        return r;
     }
 
     /** Meno, najsilnejší pocit, majetok v % a najhlbší zážitok človeka. */
@@ -359,7 +385,7 @@ public final class CultService {
 
     // ------------------------------------------------------------------ deň
 
-    static void daily(MinecraftServer server) {
+    public static void daily(MinecraftServer server) {
         Cult c = cult(server);
         long today = day(server);
         reborn(server, c);
@@ -373,7 +399,7 @@ public final class CultService {
             w.finished.forEach(o -> finish(server, o));
             if (w.faded) Crypt.lights(server);
             // Väčší kult hľadá ľudí na dvoch miestach naraz.
-            for (int i = 0; i < (c.level > 2 ? 2 : 1) && c.vacancy() != null; i++) {
+            for (int i = 0; i < Math.clamp(c.level - 1, 1, 3) && c.vacancy() != null; i++) {
                 Folk.Person p = People.recruit(server, c);
                 if (p != null) join(server, p);
             }
@@ -498,7 +524,8 @@ public final class CultService {
     /** Zakladateľovi pápež alebo biskup otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */
     public static void speak(ServerPlayer sp, Cultist who) {
         if (!god(sp)) say(sp, "silent");
-        else if (who.role() == Cult.Rank.POPE.ordinal() || who.role() == Cult.Rank.BISHOP.ordinal()) CultMenu.open(sp);
+        else if (who.role() == Cult.Rank.CARDINAL.ordinal()) CultMenu.open(sp, CultMenu.PEOPLE);
+        else if (who.role() <= Cult.Rank.BISHOP.ordinal()) CultMenu.open(sp);
         else if (who.person == null || !sk.realms.economy.menu.PersonMenu.open(sp, who.person)) say(sp, "bow");
     }
 }

@@ -42,6 +42,7 @@ public final class Wall {
     /** Zosúladí stenu so záznamom kultu; bez siene alebo v nenačítanom svete nič neurobí. */
     public static void show(MinecraftServer server) {
         archive(server);
+        power(server);
         Cult c = CultData.get(server).cult();
         Cult.Site s = c.site;
         ServerLevel level = s == null || s.built < 2 || s.plan < CryptPlan.VERSION ? null : Crypt.level(server, s);
@@ -79,6 +80,21 @@ public final class Wall {
             if (!level.isLoaded(p)) return;
             BlockState b = level.getBlockState(p);
             if (b.is(CultContent.ARCHIVE) && b.getValue(CryptFurniture.LIT) != i < full) level.setBlockAndUpdate(p, b.setValue(CryptFurniture.LIT, i < full));
+        }
+    }
+
+    /** V kabinete kardinála svieti znak moci, ktorú práve drží. */
+    static void power(MinecraftServer server) {
+        Cult c = CultData.get(server).cult();
+        Cult.Site s = c.site;
+        ServerLevel level = s == null || s.built < 4 ? null : Crypt.level(server, s);
+        if (level == null) return;
+        for (Cult.Power p : Cult.Power.values()) {
+            BlockPos at = Crypt.pos(s, CryptPlan.POWERS.get(p.ordinal()));
+            if (!level.isLoaded(at)) return;
+            BlockState b = level.getBlockState(at);
+            boolean on = !c.dark && c.holds(p);
+            if (b.getBlock() instanceof CryptFurniture.Emblem && b.getValue(CryptFurniture.LIT) != on) level.setBlockAndUpdate(at, b.setValue(CryptFurniture.LIT, on));
         }
     }
 

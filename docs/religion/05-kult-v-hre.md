@@ -38,6 +38,17 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 - **Krycí obchod so sviečkami** postaví Pečať osadená aspoň 40 blokov od krypty. Vpredu je predavač a tovar, vzadu za závesom pracovňa biskupa. Pred cudzím hráčom biskup zmizne.
 - **Archív tajomstiev** je nová sála krypty a záložka okna. Vypátraný človek v ňom ostane (najviac 48) a ďalší príkaz naňho trvá polovicu času. Každé tri tajomstvá rozsvietia jednu skriňu z deviatich.
 
+## 4. časť: kardinál a arcikardinál (čísla a podrobnosti sú návrh Claude)
+- **4. úroveň, Ruka:** stojí vyššiu zo súm 60 000 € a 12 % majetku a treba na ňu šiestich vzatých ľudí. Kult má najviac 24 ľudí, päť pripravovaných, štyri príkazy naraz a dar 4 000 €.
+- **Kardinál** povýši z biskupa a má v krypte kabinet so štyrmi znakmi. Drží jednu moc, zmení ju najviac raz za 7 dní (klik na znak alebo okno Ľudia):
+  - Peniaze: týždenný dar aj zbierka o polovicu väčšie.
+  - Politika: príkazy na ľudí s vplyvom aspoň 50 % trvajú polovicu.
+  - Zákon: kult bez daru začne tíchnuť o 14 dní neskôr.
+  - Noviny: EliNews pomáhajú príprave dvojnásobne.
+- **5. úroveň, Tieň:** stojí vyššiu zo súm 150 000 € a 16 % majetku a treba na ňu desiatich vzatých ľudí. Kult má najviac 28 ľudí, šesť pripravovaných, päť príkazov naraz a dar 8 000 €.
+- **Arcikardinál** povýši z kardinála a sedí v sieni zasadnutí za kabinetom. Každý príkaz okrem Vypátrať zasiahne aj najviac 12 ľudí, ktorí s cieľom žijú alebo pracujú; členov Elity a kultu vynechá.
+- Uvoľnené miesto obsadí vždy najdlhšie slúžiaci z nižšej hodnosti. Koncept má sedem úrovní, v hre je päť; posledné dve (`04`) čakajú na ostatných bohov.
+
 ## Prienik s EliNews
 - Pápež dá novinám napísať pocitom (`EliteApi.ink`), okno číta zvolený pocit priamo z Elity.
 - Čitatelia, na ktorých číslo zapôsobilo (`EliteApi.addPrinted`), sú medzi návrhmi na prípravu prví.
@@ -54,7 +65,7 @@ Mod `realms_religion` (`religion/`, balík `sk.realms.religion`, závisí od Eco
 ## Čo chýba
 - Kulty ostatných šiestich bohov (podoby sú schválené alebo navrhnuté v `04`).
 - Pápeži žijúci mimo krypty (zakladateľ to rieši neskôr).
-- Vyššie úrovne: kardinál a arcikardinál.
+- 6. a 7. úroveň z konceptu. Kardinál je v hre jeden, nie štyria.
 - Moci ostatných členov nad pripraveným človekom. Teraz ho vie použiť len zakladateľ.
 - Katolícka a grécka viera v jednoduchej podobe.
 - Neoverené: ako znejú zvuky (kontrolované len spektrogramom), hranie rukou, viac hráčov, Mac, krypta v kopcoch a pri vode.

@@ -63,6 +63,7 @@ public final class CultGameTests {
         TESTS.register("cult_small", () -> CultGameTests::small);
         TESTS.register("cult_dark", () -> CultGameTests::dark);
         TESTS.register("cult_shop", () -> CultGameTests::shop);
+        TESTS.register("cult_council", () -> CultGameTests::council);
         TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
@@ -108,8 +109,8 @@ public final class CultGameTests {
     private static BlockPos rock(GameTestHelper t) {
         ServerLevel level = t.getLevel();
         BlockPos top = t.absolutePos(new BlockPos(0, 60, 0));
-        for (BlockPos p : BlockPos.betweenClosed(top.offset(-18, -14, -18), top.offset(42, 0, 42))) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        clearing(level, top.offset(-18, 1, -18), top.offset(42, 14, 42));
+        for (BlockPos p : BlockPos.betweenClosed(top.offset(-28, -14, -28), top.offset(42, 0, 42))) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+        clearing(level, top.offset(-28, 1, -28), top.offset(42, 14, 42));
         return top;
     }
 
@@ -427,7 +428,7 @@ public final class CultGameTests {
         c.born = true;
         Crypt.finish(server);
         t.assertTrue(c.members.size() == 20 && c.count(Cult.Rank.BISHOP) == 1, "kult nemá biskupa: " + c.members.size());
-        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(r, n) != null; n++) free(t, level, c, CryptPlan.place(r, n));
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
         for (int i = 0; i < 4; i++) free(t, level, c, CryptPlan.subject(3, i));
         // Do archívu sa dá prejsť a skrine sa rozsvecujú podľa počtu tajomstiev.
         for (int x = 5; x <= 13; x++) free(t, level, c, new CryptPlan.Stand(x + .5, CryptPlan.FLOOR + 1, 31.5, 1));
@@ -488,6 +489,38 @@ public final class CultGameTests {
         clear(t);
         sk.realms.religion.world.ShopLife.tick(server);
         CryptLife.tick(server);
+    }
+
+    /** Najvyššie úrovne: kabinet kardinála, znak jeho moci, sieň zasadnutí a príkaz, ktorý zasiahne aj okolie cieľa. */
+    private static void council(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult c = CultService.cult(server);
+        BlockPos top = rock(t);
+        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 5;
+        people(t, c);
+        Crypt.finish(server);
+        t.assertTrue(c.members.size() == 28 && c.count(Cult.Rank.ARCHCARDINAL) == 1 && c.count(Cult.Rank.CARDINAL) == 1 && c.count(Cult.Rank.BISHOP) == 1, "chýba vysoká hodnosť");
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
+        for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
+        // Zo siene cez kabinet až k stolu sa dá prejsť.
+        for (int x = -6; x >= -17; x--) free(t, level, c, new CryptPlan.Stand(x + .5, CryptPlan.FLOOR + 1, 31.5, 1));
+        t.assertTrue(Crypt.inside(c.site, level, Crypt.pos(c.site, -21, CryptPlan.FLOOR + 1, 35)), "sieň zasadnutí nepatrí ku krypte");
+        t.assertTrue(CultService.wield(p, Cult.Power.LAW) == Refusal.NONE && CultService.wield(p, Cult.Power.MONEY) == Refusal.WAIT, "moc kardinála sa nedá zvoliť");
+        for (Cult.Power w : Cult.Power.values()) t.assertTrue(level.getBlockState(Crypt.pos(c.site, CryptPlan.POWERS.get(w.ordinal()))).getValue(BlockStateProperties.LIT) == (w == Cult.Power.LAW), "zle svieti znak " + w);
+        rich(t, p, 100_000);
+        Folk.Person who = People.targets(server, c, 60).stream().filter(x -> Folk.all(server).values().stream().anyMatch(o -> !o.id().equals(x.id()) && !c.has(o.id().toString()) && o.roles().stream().anyMatch(a -> x.roles().stream().anyMatch(b -> b.place().equals(a.place()))))).findFirst().orElseThrow();
+        t.assertTrue(CultService.order(p, Cult.Task.RAGE, who.id()) == Refusal.NONE, "príkaz sa nezadal");
+        c.orders.getFirst().left = .5;
+        c.day = EconomyService.day(server) - 1;
+        CultService.daily(server);
+        t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("wide") && Integer.parseInt(r.args.get(1)) > 0), "príkaz nezasiahol okolie");
+        clear(t);
+        CryptLife.tick(server);
+        t.succeed();
     }
 
     /** Znak pred dverami: vznikne pri dome vyhliadnutého a po troch dňoch zmizne. */

@@ -18,7 +18,7 @@ import sk.realms.religion.content.Cultist;
 
 /** Ľudia kultu z drobných kociek (tools/art/religion/people.cjs). Dýchajú, sledujú kameru, pred bohom kľaknú; okolo pápeža krúži kŕdeľ. */
 public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.State> {
-    private static final Identifier[] MODEL = {CultClient.id("pope"), CultClient.id("bishop"), CultClient.id("priest"), CultClient.id("fanatic"), CultClient.id("believer")};
+    private static final Identifier[] MODEL = {CultClient.id("pope"), CultClient.id("archcardinal"), CultClient.id("cardinal"), CultClient.id("bishop"), CultClient.id("priest"), CultClient.id("fanatic"), CultClient.id("believer")};
     private static final int SWARM = 9;
     private static final float BIRTH = 100;
 

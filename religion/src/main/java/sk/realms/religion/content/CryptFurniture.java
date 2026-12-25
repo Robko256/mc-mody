@@ -21,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import sk.realms.religion.core.Cult;
 import sk.realms.religion.world.CultService;
 
 /** Zariadenie krypty (oltár, lavica, svietnik, znak kriedou). Kreslí ho klient z drobných kociek, blok je len telo a svetlo. */
@@ -88,6 +89,25 @@ public class CryptFurniture extends HorizontalDirectionalBlock implements Entity
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (player instanceof ServerPlayer sp) CultService.read(sp, archive);
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    /** Znak jednej moci v kabinete kardinála: klik ju kardinálovi prikáže držať. */
+    public static final class Emblem extends CryptFurniture {
+        private final Cult.Power power;
+
+        public Emblem(Properties properties, VoxelShape shape, Cult.Power power) {
+            super(properties, shape);
+            this.power = power;
+        }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer sp) {
+                Cult.Refusal r = CultService.wield(sp, power);
+                CultService.say(sp, r == Cult.Refusal.NONE ? "report.power." + power.key() : r == Cult.Refusal.ALREADY ? "power." + power.key() + ".text" : CultService.key(r));
+            }
             return InteractionResult.SUCCESS;
         }
     }

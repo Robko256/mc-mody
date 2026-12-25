@@ -30,7 +30,7 @@ public class CultMenu extends AbstractContainerMenu {
     public static final List<Emotion> INKS = List.of(Emotion.FEAR, Emotion.ANGER, Emotion.CONTENT, Emotion.AMBITION);
 
     /** Poradie záložky s archívom a koľko najnovších tajomstiev ukáže. */
-    public static final int ARCHIVE = 4, SECRETS = 48;
+    public static final int PEOPLE = 1, ARCHIVE = 4, SECRETS = 48;
 
     /** Človek v ktoromkoľvek zozname; {@code percent} a {@code days} znamenajú podľa zoznamu pripravenosť, vplyv alebo dni. */
     public static final class Row {
@@ -50,6 +50,8 @@ public class CultMenu extends AbstractContainerMenu {
         public int wish = -1;
         /** Záložka, ktorá sa má otvoriť, a krycí obchod: −1 nemá miesto, 0 stavia sa, 1 stojí. */
         public int tab = -1, city = -1, deeds;
+        /** Moc kardinála (−1 = žiadna) a o koľko dní ju môže zmeniť. */
+        public int power = -1, powerWait;
         public int level, influence, crypt, people, slots, hands, freedom, rite, task, reach, taken, sent, done;
         /** {@code crypt}: −1 nemá miesto, inak hotová úroveň. {@code quiet} = dni do tíchnutia. */
         public long quiet, price, upkeep, order, balance, given;
@@ -88,7 +90,7 @@ public class CultMenu extends AbstractContainerMenu {
             return;
         }
         boolean needs = switch (a) {
-            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER -> false;
+            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER, POWER -> false;
             default -> true;
         };
         if (needs && id == null) return;
@@ -108,7 +110,12 @@ public class CultMenu extends AbstractContainerMenu {
             }
             case RITE -> CultService.rite(sp);
             case GATHER -> CultService.gather(sp);
-            case PROMOTE -> c.promote(person);
+            case POWER -> CultService.wield(sp, Cult.Power.values()[Math.floorMod(number, Cult.Power.values().length)]);
+            case PROMOTE -> {
+                Refusal up = c.promote(person);
+                sk.realms.religion.crypt.Wall.show(server);
+                yield up;
+            }
             case EXPEL -> CultService.expel(sp, id);
             case TAKE -> CultService.take(sp, id);
             case DROP -> c.drop(person, EconomyService.day(server));
@@ -156,6 +163,8 @@ public class CultMenu extends AbstractContainerMenu {
         v.influence = c.influence;
         v.crypt = c.site == null ? -1 : c.site.built;
         v.city = c.city == null ? -1 : c.city.built;
+        v.power = c.power == null ? -1 : c.power.ordinal();
+        v.powerWait = (int) Math.max(0, c.powered + Cult.WEEK - day);
         v.deeds = Cult.deeds(c.level + 1);
         v.people = Cult.people(c.level);
         v.slots = c.slots();

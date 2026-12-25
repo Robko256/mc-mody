@@ -379,6 +379,36 @@ public final class ReviewCapture {
         window("pripraveni3", "Štyri miesta v celách", 2);
         window("prikazy3", "Tri príkazy naraz", 3);
         client("zavrieť", mc -> mc.player.closeContainer());
+        fifth();
+        client("zavrieť", mc -> mc.player.closeContainer());
+    }
+
+    /** 4. a 5. úroveň: kabinet kardinála a sieň zasadnutí s arcikardinálom. */
+    private void fifth() {
+        command(String.format(Locale.ROOT, "tp @a %d %d %d", X, TOP + 3, Z));
+        waitTicks(50);
+        server(srv -> {
+            Cult c = CultService.cult(srv);
+            c.level = 5;
+            fill(srv, c);
+            Crypt.finish(srv);
+            check(CultService.wield(player(srv), Cult.Power.MONEY));
+        });
+        waitTicks(40);
+        view("sien5", "Piata úroveň: sieň", .5, -8, 15.5, .5, -7.6, 34);
+        view("kabinet", "Kabinet kardinála so štyrmi mocami", -8.4, -8.2, 31.4, -14, -9, 32.8);
+        view("kardinal", "Kardinál a znak peňazí", -10.6, -8.6, 30.9, -10.2, -9, 34.2);
+        view("zasadnutie", "Sieň zasadnutí", -16.8, -7.6, 32.5, -24, -9.4, 32.5);
+        view("arcikardinal", "Arcikardinál na čele stola", -21.6, -8.4, 30.2, -23.6, -8.9, 32.5);
+        server(srv -> CultMenu.open(player(srv), CultMenu.PEOPLE));
+        waitTicks(20);
+        client("kardinál", mc -> ((CultScreen) mc.screen).pick(2));
+        waitTicks(8);
+        shot("okno/kardinal", "Kardinál a jeho moc", "gui", null, null);
+        client("arcikardinál", mc -> ((CultScreen) mc.screen).pick(1));
+        waitTicks(8);
+        shot("okno/arcikardinal", "Arcikardinál", "gui", null, null);
+        window("kult5", "Kult na 5. úrovni", 0);
     }
 
     private Vec3 mark = Vec3.ZERO, moth = Vec3.ZERO;

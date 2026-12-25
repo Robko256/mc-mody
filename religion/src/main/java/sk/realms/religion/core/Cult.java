@@ -14,25 +14,39 @@ import sk.realms.economy.mind.Emotion;
  * Nikde nie je náhoda: každý čas, cena aj výsledok sa dá povedať vopred.
  */
 public final class Cult {
-    public static final int LEVELS = 3;
+    public static final int LEVELS = 5;
     /** Po koľkých dňoch bez dotácie kult začne tíchnuť, a ako často potom. */
     public static final int GRACE = 28, WEEK = 7;
     public static final int FULL = 100, FLOOR = 50, FADE = 10;
     /** Koľko dní sa použitý človek nedá znova pripraviť. */
     public static final int REST = 28;
     public static final int REPORTS = 12;
-    private static final int[] PEOPLE = {0, 2, 7, 20}, SUBJECTS = {0, 1, 2, 4}, TASKS = {0, 1, 2, 3};
+    private static final int[] PEOPLE = {0, 2, 7, 20, 24, 28}, SUBJECTS = {0, 1, 2, 4, 5, 6}, TASKS = {0, 1, 2, 3, 4, 5};
     /** Koľko ľudí si boh musel vziať, kým kult na túto úroveň povýši. */
-    private static final int[] DEEDS = {0, 0, 1, 3};
+    private static final int[] DEEDS = {0, 0, 1, 3, 6, 10};
     /** Dotácia na postup a na udržanie; v cenách pri základnej mzde 240 €. */
-    private static final long[] GRANT = {0, 500, 5_000, 20_000}, UPKEEP = {0, 500, 1_000, 2_000};
-    private static final int[] SHARE = {0, 0, 5, 8};
+    private static final long[] GRANT = {0, 500, 5_000, 20_000, 60_000, 150_000}, UPKEEP = {0, 500, 1_000, 2_000, 4_000, 8_000};
+    private static final int[] SHARE = {0, 0, 5, 8, 12, 16};
     public static final long ORDER = 500;
 
     /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
     public static final String POPE_ID = UUID.nameUUIDFromBytes("realms_religion:pope:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), POPE_NAME = "#realms_religion.pope.0";
 
-    public enum Rank { POPE, BISHOP, PRIEST, FANATIC, BELIEVER }
+    public enum Rank { POPE, ARCHCARDINAL, CARDINAL, BISHOP, PRIEST, FANATIC, BELIEVER }
+
+    /**
+     * Moc v štáte, ktorú kultu drží kardinál, vždy len jedna: peniaze zväčšia týždenný dar o polovicu, politika skráti na polovicu
+     * príkazy na vplyvných, zákon odloží tíchnutie kultu o dva týždne a noviny zdvojnásobia, čo EliNews pridajú príprave.
+     */
+    public enum Power {
+        MONEY, POLITICS, LAW, PRESS;
+
+        public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    /** Od akého vplyvu je človek mocný a koľko ľudí okolo cieľa zasiahne príkaz, ktorý vedie arcikardinál. */
+    public static final int MIGHTY = 50, WIDE = 12;
+    private static final int SHELTER = 14;
 
     /** Čo smie pápež bez opýtania: nič; sám vyberá ľudí; sám vyberá ľudí a raz za týždeň si aj zaplatí jeden príkaz. */
     public enum Freedom { ASKS, SMALL, FREE }
@@ -50,7 +64,7 @@ public final class Cult {
         public static Task of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
 
-    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED, NEAR }
+    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED, NEAR, NO_CARDINAL, WAIT }
 
     public static class Human {
         public String id = "", name = "";
@@ -131,7 +145,9 @@ public final class Cult {
     public String god = "";
     public int level;
     public int influence = FULL;
-    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100, gathered = -100;
+    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100, gathered = -100, powered = -100;
+    /** Ktorú moc drží kardinál. */
+    public @Nullable Power power;
     /** Svetlá v krypte zhasli, lebo je v nej cudzí. */
     public boolean dark;
     /** Komu už pápež prezradil tajomstvo, najstarší prvý. */
@@ -196,8 +212,10 @@ public final class Cult {
     private int quota(Rank r) {
         return switch (r) {
             case POPE -> 1;
+            case ARCHCARDINAL -> level > 4 ? 1 : 0;
+            case CARDINAL -> level > 3 ? 1 : 0;
             case BISHOP -> level > 2 ? 1 : 0;
-            case PRIEST -> level < 2 ? 0 : level - 1;
+            case PRIEST -> level < 2 ? 0 : Math.min(3, level - 1);
             case FANATIC -> level < 2 ? 0 : 2 * (level - 1);
             case BELIEVER -> people(level);
         };
@@ -247,20 +265,52 @@ public final class Cult {
     /** Koho kult ešte potrebuje na svojej úrovni, najvyššia hodnosť prvá; {@code null} = nikoho. */
     public @Nullable Rank vacancy() {
         if (level < 1 || pope() == null || members.size() >= people(level)) return null;
-        // Biskup nikdy nepríde zvonka: stane sa ním kňaz, preto jeho voľné miesto znamená, že treba kňaza.
-        if (count(Rank.PRIEST) + count(Rank.BISHOP) < quota(Rank.PRIEST) + quota(Rank.BISHOP)) return Rank.PRIEST;
+        // Kto stojí nad kňazom, nikdy nepríde zvonka: povýši sa zdola, preto jeho voľné miesto znamená, že treba kňaza.
+        int have = 0, want = 0;
+        for (Rank r : LADDER) {
+            have += count(r);
+            want += quota(r);
+        }
+        if (have < want) return Rank.PRIEST;
         return count(Rank.FANATIC) < quota(Rank.FANATIC) ? Rank.FANATIC : Rank.BELIEVER;
     }
 
-    /** Keď kult nemá biskupa, stane sa ním najdlhšie slúžiaci kňaz. */
+    /** Hodnosti od arcikardinála po kňaza; vyššie miesto vždy obsadí najbližší nižší. */
+    private static final List<Rank> LADDER = List.of(Rank.ARCHCARDINAL, Rank.CARDINAL, Rank.BISHOP, Rank.PRIEST);
+
+    /** Voľné vyššie miesto dostane ten, kto je najbližšie pod ním a slúži najdlhšie. */
     private void rise(long day) {
-        if (count(Rank.BISHOP) >= quota(Rank.BISHOP)) return;
-        Member m = members.stream().filter(x -> x.rank == Rank.PRIEST && !x.silent).min(Comparator.comparingLong(x -> x.since)).orElse(null);
-        if (m == null) return;
-        m.rank = Rank.BISHOP;
-        members.sort(Comparator.comparing(x -> x.rank));
-        report(day, "joined.bishop", m.name);
+        for (Rank up : LADDER) {
+            if (up == Rank.PRIEST || count(up) >= quota(up)) continue;
+            Member m = members.stream().filter(x -> !x.silent && x.rank.compareTo(up) > 0 && x.rank.compareTo(Rank.PRIEST) <= 0)
+                    .min(Comparator.comparing((Member x) -> x.rank).thenComparingLong(x -> x.since)).orElse(null);
+            if (m == null) return;
+            m.rank = up;
+            members.sort(Comparator.comparing(x -> x.rank));
+            report(day, "joined." + up.name().toLowerCase(java.util.Locale.ROOT), m.name);
+        }
     }
+
+    // ------------------------------------------------------------------ kardinál a arcikardinál
+
+    /** Drží kardinál práve túto moc? */
+    public boolean holds(Power p) { return power == p && speaking(Rank.CARDINAL) > 0; }
+
+    /** Kardinál presunie svoju sieť do inej moci; raz za sedem dní. */
+    public Refusal wield(Power p, long day) {
+        if (speaking(Rank.CARDINAL) == 0) return Refusal.NO_CARDINAL;
+        if (power == p) return Refusal.ALREADY;
+        if (day - powered < WEEK) return Refusal.WAIT;
+        power = p;
+        powered = day;
+        report(day, "power." + p.key());
+        return Refusal.NONE;
+    }
+
+    /** Koľko ľudí okolo cieľa zasiahne každý príkaz. */
+    public int wide() { return level > 4 && speaking(Rank.ARCHCARDINAL) > 0 ? WIDE : 0; }
+
+    private int grace() { return holds(Power.LAW) ? GRACE + SHELTER : GRACE; }
 
     public int count(Rank r) { return (int) members.stream().filter(m -> m.rank == r).count(); }
 
@@ -303,9 +353,9 @@ public final class Cult {
     /** Je teraz vonku na príkaz pápeža? */
     public boolean busy(String id) { return orders.stream().anyMatch(o -> o.doer.equals(id)); }
 
-    /** Koho pápež pošle: najprv fanatikov a veriacich, kňaza až posledného, lebo pripravuje ľudí. */
+    /** Koho pápež pošle: najprv fanatikov a veriacich, potom od kňaza nahor, lebo vyšší majú svoju prácu. */
     public @Nullable Member hand() {
-        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparing((Member m) -> m.rank == Rank.PRIEST || m.rank == Rank.BISHOP).thenComparing(m -> m.rank)).orElse(null);
+        return members.stream().filter(m -> m.rank != Rank.POPE && !m.silent && !busy(m.id)).min(Comparator.comparingInt(m -> m.rank.compareTo(Rank.PRIEST) > 0 ? m.rank.ordinal() : 100 - m.rank.ordinal())).orElse(null);
     }
 
     /** Príkazy, ktorým chýba človek, dostane ďalší voľný; ak nikto nie je, práca počká. */
@@ -373,7 +423,7 @@ public final class Cult {
      */
     public long giftSum(java.util.function.LongUnaryOperator scale) {
         long all = members.stream().filter(m -> m.rank != Rank.POPE).count(), loud = members.stream().filter(m -> m.rank != Rank.POPE && !m.silent).count();
-        return all == 0 ? 0 : Math.round(upkeep(scale) * WEEK / (double) GRACE * influence / FULL * loud / all);
+        return all == 0 ? 0 : Math.round((holds(Power.MONEY) ? 1.5 : 1) * upkeep(scale) * WEEK / (double) GRACE * influence / FULL * loud / all);
     }
 
     /** Smie sa vybrať mimoriadna zbierka? Raz za sedem dní a len kým má kult z čoho uberať. */
@@ -410,7 +460,7 @@ public final class Cult {
     public boolean knows(String who) { return level > 2 && confessed.contains(who); }
 
     /** Za koľko dní začne kult bez dotácie tíchnuť; záporné = už tíchne. */
-    public long quiet(long day) { return granted + GRACE - day; }
+    public long quiet(long day) { return granted + grace() - day; }
 
     // ------------------------------------------------------------------ príprava ľudí
 
@@ -492,7 +542,7 @@ public final class Cult {
     }
 
     /** O koľko % rýchlejšie dnes dozrieva táto emócia vďaka novinám. */
-    public int press(Emotion e, long day) { return ink == e && day < inkUntil ? inkReach : 0; }
+    public int press(Emotion e, long day) { return ink == e && day < inkUntil ? holds(Power.PRESS) ? Math.min(100, 2 * inkReach) : inkReach : 0; }
 
     // ------------------------------------------------------------------ príkazy
 
@@ -503,6 +553,9 @@ public final class Cult {
     /** Na koho kult niečo vie, toho zlomí za polovicu času. */
     public int length(Task t, String target) { return knows(target) ? Math.max(1, Math.ceilDiv(length(t), 2)) : length(t); }
 
+    /** {@code mighty} = vplyvný človek; na toho má páky politika kardinála. */
+    public int length(Task t, String target, boolean mighty) { return mighty && holds(Power.POLITICS) ? Math.max(1, Math.ceilDiv(length(t, target), 2)) : length(t, target); }
+
     public Refusal mayOrder(String target) {
         if (pope() == null) return Refusal.NO_POPE;
         if (orders.size() >= hands()) return Refusal.FULL;
@@ -511,13 +564,15 @@ public final class Cult {
         return hand() == null ? Refusal.HANDS : Refusal.NONE;
     }
 
-    public Order order(Task t, String target, String name, long amount) {
+    public Order order(Task t, String target, String name, long amount) { return order(t, target, name, amount, false); }
+
+    public Order order(Task t, String target, String name, long amount, boolean mighty) {
         Order o = new Order();
         o.id = nextOrder++;
         o.task = t;
         o.target = target;
         o.name = name;
-        o.left = length(t, target);
+        o.left = length(t, target, mighty);
         orders.add(o);
         assign();
         given += amount;
@@ -557,7 +612,7 @@ public final class Cult {
             d.finished.add(o);
         }
         // Bez dotácie kult nikdy neskrachuje, len každý týždeň stíchne jeden človek a vplyv klesne.
-        if (day - granted >= GRACE && day - Math.max(faded, granted + GRACE - WEEK) >= WEEK) {
+        if (day - granted >= grace() && day - Math.max(faded, granted + grace() - WEEK) >= WEEK) {
             faded = day;
             influence = Math.max(FLOOR, influence - FADE);
             for (int i = members.size() - 1; i > 0; i--) if (!members.get(i).silent) {

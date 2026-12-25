@@ -79,7 +79,7 @@ public final class Crypt {
     public static boolean inside(Site s, ServerLevel level, Vec3 at) {
         if (s.built < 1 || !level.dimension().identifier().toString().equals(s.world)) return false;
         Vec3 v = local(s, at);
-        return CryptPlan.inside(v.x, v.y, v.z);
+        return CryptPlan.inside(s.built, v.x, v.y, v.z);
     }
 
     /** Skutočné súradnice prepočíta na miestne, opak {@link #pos(Site, double, double, double)}. */
@@ -201,6 +201,7 @@ public final class Crypt {
         }
         lights(server);
         Wall.archive(server);
+        Wall.power(server);
         CultData.get(server).setDirty();
     }
 
@@ -243,8 +244,8 @@ public final class Crypt {
 
     static boolean put(ServerLevel level, Site s, Map.Entry<BlockPos, BlockState> e) {
         BlockPos p = pos(s, e.getKey());
-        // Archív sa kope až neskôr: truhlicu, ktorú tam má medzitým hráč, nezničí.
-        if (CryptPlan.archive(e.getKey()) && s == CultData.get(level.getServer()).cult().site && level.getBlockEntity(p) != null && !(level.getBlockEntity(p) instanceof CryptFurniture.Body)) return false;
+        // Archív a siene za ním sa kopú až neskôr: truhlicu, ktorú tam má medzitým hráč, nezničí.
+        if (CryptPlan.later(e.getKey()) && s == CultData.get(level.getServer()).cult().site && level.getBlockEntity(p) != null && !(level.getBlockEntity(p) instanceof CryptFurniture.Body)) return false;
         BlockState b = e.getValue().rotate(rotation(s.turn));
         if (level.getBlockState(p) == b) return false;
         level.setBlock(p, b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -260,7 +261,7 @@ public final class Crypt {
             if (x == m) break;
             if (x.rank == m.rank) n++;
         }
-        if (s.built > 1) return CryptPlan.place(m.rank, n);
+        if (s.built > 1) return CryptPlan.place(s.built, m.rank, n);
         return m.rank == Cult.Rank.POPE ? CryptPlan.pope(1) : n == 0 ? CryptPlan.first() : null;
     }
 }

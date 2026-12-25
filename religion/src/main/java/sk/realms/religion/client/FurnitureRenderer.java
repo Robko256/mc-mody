@@ -2,12 +2,15 @@ package sk.realms.religion.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -19,11 +22,18 @@ import sk.realms.religion.content.CultContent;
 
 /** Oltár, lavica, svietnik a znak mory: modely z tools/art/religion/furniture.mjs, 16 kociek na blok (mora na stene 8, trón z paláca Elity 14). */
 public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurniture.Body, FurnitureRenderer.State> {
-    private static final Identifier ALTAR = CultClient.id("altar"), PEW = CultClient.id("pew"), LAMP = CultClient.id("candelabrum"), DARK = CultClient.id("candelabrum_off"), MARK = CultClient.id("mark"), WINDOW = CultClient.id("window"), GIFT = CultClient.id("gift"), ARCHIVE = CultClient.id("archive"), CLOSED = CultClient.id("archive_off"), DESK = CultClient.id("desk"), CURTAIN = CultClient.id("curtain"), DISPLAY = CultClient.id("display"), SHOPSIGN = CultClient.id("shopsign"),
-            THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
+    private static final Identifier WINDOW = CultClient.id("window"), THRONE = Identifier.fromNamespaceAndPath("realms_elite", "throne");
+    /** Model sa volá ako blok; tieto majú aj zhasnutú podobu s príponou {@code _off}. */
+    private static final Map<BlockState, Identifier> MODELS = new IdentityHashMap<>();
+
+    private static Identifier model(BlockState b) {
+        if (b.is(CultContent.THRONE)) return THRONE;
+        boolean off = !b.getValue(CryptFurniture.LIT) && (b.is(CultContent.CANDELABRUM) || b.is(CultContent.ARCHIVE) || b.getBlock() instanceof CryptFurniture.Emblem);
+        return CultClient.id(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath() + (off ? "_off" : ""));
+    }
 
     public static final class State extends BlockEntityRenderState {
-        Identifier model = PEW;
+        Identifier model = WINDOW;
         float turn;
     }
 
@@ -34,8 +44,7 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
     public void extractRenderState(CryptFurniture.Body e, State s, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
         BlockEntityRenderer.super.extractRenderState(e, s, partial, camera, breaking);
         BlockState b = e.getBlockState();
-        s.model = b.is(CultContent.ALTAR) ? ALTAR : b.is(CultContent.MARK) ? MARK : b.is(CultContent.GIFT) ? GIFT : b.is(CultContent.WINDOW) ? WINDOW : b.is(CultContent.THRONE) ? THRONE : b.is(CultContent.CANDELABRUM) ? b.getValue(CryptFurniture.LIT) ? LAMP : DARK
-                : b.is(CultContent.ARCHIVE) ? b.getValue(CryptFurniture.LIT) ? ARCHIVE : CLOSED : b.is(CultContent.DESK) ? DESK : b.is(CultContent.CURTAIN) ? CURTAIN : b.is(CultContent.DISPLAY) ? DISPLAY : b.is(CultContent.SHOPSIGN) ? SHOPSIGN : PEW;
+        s.model = MODELS.computeIfAbsent(b, FurnitureRenderer::model);
         s.turn = -b.getValue(CryptFurniture.FACING).toYRot();
     }
 
@@ -55,5 +64,5 @@ public final class FurnitureRenderer implements BlockEntityRenderer<CryptFurnitu
     }
 
     @Override
-    public AABB getRenderBoundingBox(CryptFurniture.Body e) { return e.getBlockState().is(CultContent.WINDOW) || e.getBlockState().is(CultContent.THRONE) ? new AABB(e.getBlockPos()).inflate(5) : new AABB(e.getBlockPos()).inflate(1.5, 2, 1.5); }
+    public AABB getRenderBoundingBox(CryptFurniture.Body e) { return e.getBlockState().is(CultContent.WINDOW) || e.getBlockState().is(CultContent.THRONE) ? new AABB(e.getBlockPos()).inflate(5) : new AABB(e.getBlockPos()).inflate(2, 2, 2); }
 }

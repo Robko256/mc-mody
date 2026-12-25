@@ -52,7 +52,7 @@ class CultTest {
         assertEquals(Refusal.NO_DEED, c.ready());
         assertEquals(2, second().level);
         assertEquals(Refusal.NO_DEED, full(second(), 7).ready());
-        assertEquals(Refusal.MAX, third().ready());
+        assertEquals(Refusal.MAX, full(5).ready());
     }
 
     private static Cult full(Cult c, int people) {
@@ -278,5 +278,46 @@ class CultTest {
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
         assertEquals(Cult.POPE_NAME, back.pope().name);
+    }
+
+    /** Plný kult na danej úrovni bez krypty. */
+    private static Cult full(int level) {
+        Cult c = new Cult();
+        c.found("god", 0);
+        c.level = level;
+        for (int i = 0; c.vacancy() != null; i++) c.join("m" + i, "M" + i, i);
+        return c;
+    }
+
+    @Test
+    void highRanksRiseFromBelowAndRefill() {
+        Cult c = full(5);
+        assertEquals(28, c.members.size());
+        for (Rank r : new Rank[]{Rank.ARCHCARDINAL, Rank.CARDINAL, Rank.BISHOP}) assertEquals(1, c.count(r), r.name());
+        assertEquals(3, c.count(Rank.PRIEST));
+        String cardinal = c.members.get(2).id;
+        c.lost(c.members.get(1).id, 40);
+        assertEquals(cardinal, c.members.get(1).id);
+        for (Rank r : new Rank[]{Rank.ARCHCARDINAL, Rank.CARDINAL, Rank.BISHOP}) assertEquals(1, c.count(r), r.name());
+        assertEquals(Rank.PRIEST, c.vacancy());
+    }
+
+    @Test
+    void cardinalHoldsOnePowerForAWeek() {
+        Cult c = full(4);
+        long gift = c.giftSum(x -> x), quiet = c.quiet(0);
+        int days = c.length(Cult.Task.FAVOUR, "x", true);
+        assertEquals(Cult.Refusal.NONE, c.wield(Cult.Power.MONEY, 0));
+        assertEquals(gift * 3 / 2, c.giftSum(x -> x));
+        assertEquals(Cult.Refusal.WAIT, c.wield(Cult.Power.LAW, 6));
+        assertEquals(Cult.Refusal.NONE, c.wield(Cult.Power.LAW, 7));
+        assertEquals(gift, c.giftSum(x -> x));
+        assertEquals(quiet + 14, c.quiet(0));
+        c.wield(Cult.Power.POLITICS, 14);
+        assertEquals((days + 1) / 2, c.length(Cult.Task.FAVOUR, "x", true));
+        assertEquals(days, c.length(Cult.Task.FAVOUR, "x", false));
+        assertEquals(0, c.wide());
+        assertEquals(Cult.WIDE, full(5).wide());
+        assertEquals(Cult.Refusal.NO_CARDINAL, full(3).wield(Cult.Power.LAW, 0));
     }
 }
