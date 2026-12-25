@@ -30,7 +30,6 @@ import sk.realms.elite.astral.Meeting;
 import sk.realms.elite.astral.MeetingMenu;
 import sk.realms.elite.astral.Nursery;
 import sk.realms.elite.content.EliteContent;
-import sk.realms.elite.core.Brood;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.trial.Trial;
 import sk.realms.elite.world.EliteService;
@@ -194,8 +193,9 @@ public final class EliteGameTests {
         InsectEntity moth = wild(helper, true), butterfly = wild(helper, false);
         helper.assertTrue(!EliteService.touch(other, moth) && !moth.owned(), "cudzí hráč premenil moru");
         helper.assertTrue(EliteService.touch(f, moth) && moth.owned() && f.getUUID().equals(moth.owner()), "mora sa nepremenila");
-        helper.assertTrue(EliteService.touch(f, butterfly) && butterfly.owned() && butterfly.kind() == Order.BUTTERFLY, "motýľ sa nepremenil");
-        helper.assertTrue(EliteService.member(f).changed == 2 && moth.isPersistenceRequired(), "premena sa nezapísala");
+        EliteService.touch(f, butterfly);
+        helper.assertTrue(!butterfly.owned() && butterfly.isAlive(), "motýľ sa dal premeniť, hoci patria už len mory");
+        helper.assertTrue(EliteService.member(f).changed == 1 && moth.isPersistenceRequired(), "premena sa nezapísala");
         helper.assertTrue(!EliteService.touch(other, moth) && moth.isAlive(), "cudzí hráč vzal premenenú moru");
         moth.discard();
         butterfly.discard();
@@ -208,11 +208,11 @@ public final class EliteGameTests {
         f.getInventory().setSelectedSlot(0);
         f.getInventory().clearContent();
         f.getInventory().setItem(0, new ItemStack(EliteContent.CANE.get()));
-        InsectEntity[] all = {wild(helper, true), wild(helper, false), wild(helper, true), wild(helper, false)};
+        InsectEntity[] all = {wild(helper, true), wild(helper, true), wild(helper, true), wild(helper, true)};
         for (InsectEntity e : all) EliteService.touch(f, e);
         for (InsectEntity e : all) EliteService.touch(f, e);
         Order.Member m = EliteService.member(f);
-        helper.assertTrue(m.cane.equals(java.util.List.of(Order.MOTH, Order.BUTTERFLY, Order.MOTH)), "v palici nie sú tri kusy: " + m.cane);
+        helper.assertTrue(m.cane.equals(java.util.List.of(Order.MOTH, Order.MOTH, Order.MOTH)), "v palici nie sú tri kusy: " + m.cane);
         helper.assertTrue(all[3].isAlive() && !all[2].isAlive(), "štvrtý kus zmizol alebo tretí ostal vonku");
         InsectEntity out = EliteService.release(f);
         helper.assertTrue(out != null && out.kind() == Order.MOTH && out.owned() && m.cane.size() == 2, "vypustenie zlyhalo");
@@ -263,8 +263,8 @@ public final class EliteGameTests {
         java.util.List<sk.realms.elite.world.Influence.Place> places = sk.realms.elite.world.Influence.places(server);
         sk.realms.elite.world.Influence.Place city = places.stream().filter(p -> p.type().equals(sk.realms.elite.world.Influence.CITY)).findFirst().orElse(null);
         helper.assertTrue(city != null && city.people() > 0 && city.kind() < 0, "mesto s mešťanmi nie je medzi miestami: " + places);
-        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NO_INSECT, "pokoj bez amoka v palici");
-        o.store(f.getUUID(), Order.BUTTERFLY);
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NO_INSECT, "pokoj bez mory v palici");
+        o.store(f.getUUID(), Order.MOTH);
         o.store(f.getUUID(), Order.MOTH);
         helper.assertTrue(sk.realms.elite.world.Influence.sway(other, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NOT_FOUNDER, "cudzí hráč pohol svetom");
         helper.assertTrue(sk.realms.elite.world.Influence.sway(f, sk.realms.elite.world.Influence.hash(city.key()), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NONE, "amok nevyletel");
@@ -457,28 +457,34 @@ public final class EliteGameTests {
         done(helper);
     }
 
-    /** Chov od nakladenia po dospelý kus; rodičia ostanú, húsenica zje len svoj kvet a potomok je silnejší. */
+    /** Virárium: biely páv z prvého vajca, modrý z ďalšieho; mory sa množia samy a húsenica, ktorá zjedla vec obete, ju nájde. */
     private static void brood(GameTestHelper helper) {
         ServerPlayer f = transformed(helper);
         MinecraftServer server = server(helper);
-        Order o = EliteService.order(server);
-        Brood b = o.nests.getFirst();
-        b.clear();
-        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NO_PAIR, "hniezdo prijalo prázdnu palicu");
-        o.store(f.getUUID(), Order.MOTH);
-        o.store(f.getUUID(), Order.MOTH);
-        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.stage == Brood.EGG && EliteService.member(f).cane.size() == 2, "vajíčka alebo rodičia chýbajú");
-        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NOT_READY, "vajíčka sa dajú zobrať");
-        long day = sk.realms.economy.world.EconomyService.day(server);
-        b.grow(day + 1);
+        var r = sk.realms.elite.reign.ReignService.reign(server);
+        r.flock = new sk.realms.elite.core.Flock().sane();
+        var k = r.flock;
+        int kind = sk.realms.elite.astral.BroodEntity.LARVA;
+        helper.assertTrue(r.feathers() == 0 && Nursery.use(f, sk.realms.elite.astral.BroodEntity.FIRST, 0) && k.white && r.feathers() == 1, "z prvého vajca nie je biely páv s pierkom");
+        helper.assertTrue(!Nursery.use(f, sk.realms.elite.astral.BroodEntity.FIRST, 0), "druhý biely páv");
+        long day = sk.realms.economy.mind.Minds.day(server);
+        k.grow(day);
+        k.settle();
+        k.grow(day + 2);
+        helper.assertTrue(k.blue == 1 && r.feathers() == 2 && k.cocoons > 0 && k.moths > 1, "páv alebo mory nerastú: " + k.blue + " " + k.cocoons + " " + k.moths);
+        var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        body.person = sk.realms.economy.mind.Townsfolk.pick(f.getRandom());
         f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.STONE));
-        helper.assertTrue(b.stage == Brood.LARVA && Nursery.use(f, 0, null) == Brood.Refusal.WRONG_FLOWER, "húsenica zjedla kameň");
-        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(b.flower())), 2));
-        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.fed && f.getMainHandItem().getCount() == 1, "húsenica nezjedla svoj kvet");
-        b.grow(day + 5);
-        helper.assertTrue(b.stage == Brood.ADULT && Order.strength(b.piece) + Order.stamina(b.piece) > 0, "dospelý kus nie je silnejší");
-        int child = b.piece;
-        helper.assertTrue(Nursery.use(f, 0, null) == Brood.Refusal.NONE && b.stage == Brood.EMPTY && EliteService.member(f).cane.contains(child) && EliteService.member(f).raised, "dospelý kus nie je v palici");
+        helper.assertTrue(!Nursery.use(f, kind, 0), "húsenica zjedla kameň");
+        f.getInventory().setItem(f.getInventory().getSelectedSlot(), sk.realms.elite.content.KeepsakeItem.create(body.person, "Skúška"));
+        helper.assertTrue(Nursery.use(f, kind, 0) && k.fed && f.getMainHandItem().isEmpty(), "húsenica nezjedla vec obete");
+        k.grow(day + 4);
+        helper.assertTrue(k.seekers.size() == 1 && k.seekers.getFirst().person.equals(body.person.toString()), "mora nepozná svoju obeť");
+        EliteService.member(f).cane.clear();
+        int cocoons = k.cocoons;
+        helper.assertTrue(Nursery.use(f, sk.realms.elite.astral.BroodEntity.COCOON, 0) && k.cocoons == cocoons - 1 && EliteService.member(f).has(Order.MOTH), "mora zo stropu nie je v palici");
+        helper.assertTrue(Nursery.use(f, sk.realms.elite.astral.BroodEntity.SEEKER, 0) && k.seekers.isEmpty(), "mora neodletela za obeťou");
+        r.flock = new sk.realms.elite.core.Flock().sane();
         done(helper);
     }
 

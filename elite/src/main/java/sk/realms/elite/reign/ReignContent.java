@@ -31,6 +31,12 @@ public final class ReignContent {
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> RAVEN = body("created_raven", 0.7F, 0.9F);
     /** Zvonárova bublina okolo väzňa. */
     public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> BUBBLE = body("bubble", 0.1F, 0.1F);
+    /** Pätnásť sentimonštier; Dvojník vlastné telo nemá, žije v tele toho, koho kopíruje. */
+    public static final java.util.Map<sk.realms.elite.core.Senti, DeferredHolder<EntityType<?>, EntityType<FormEntity>>> SENTI = new java.util.EnumMap<>(sk.realms.elite.core.Senti.class);
+    static {
+        for (sk.realms.elite.core.Senti k : sk.realms.elite.core.Senti.values()) if (k != sk.realms.elite.core.Senti.DVOJNIK) SENTI.put(k, body("senti_" + k.key(), k.width, k.height));
+    }
+    public static final DeferredHolder<EntityType<?>, EntityType<FormEntity>> PEAFOWL = body("peafowl", 0.9F, 1.3F);
     public static final DeferredHolder<MenuType<?>, MenuType<ReignMenu>> MENU = MENUS.register("reign", () -> new MenuType<>((id, inv) -> new ReignMenu(id), FeatureFlags.VANILLA_SET));
 
     private ReignContent() {
@@ -41,6 +47,7 @@ public final class ReignContent {
     }
 
     public static EntityType<FormEntity> type(sk.realms.elite.core.Reign.Servant s) {
+        if (s.senti > 0) return SENTI.get(s.monster()).get();
         return (!s.being ? AGENT : switch (s.body()) {
             case HUMAN -> HUMAN;
             case GUARD -> GUARD;
@@ -55,7 +62,8 @@ public final class ReignContent {
         ENTITIES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
-            for (var t : java.util.List.of(AGENT, HUMAN, GUARD, HOUND, RAVEN, BUBBLE)) e.put(t.get(), FormEntity.attributes().build());
+            for (var t : java.util.List.of(AGENT, HUMAN, GUARD, HOUND, RAVEN, BUBBLE, PEAFOWL)) e.put(t.get(), FormEntity.attributes().build());
+            for (var t : SENTI.values()) e.put(t.get(), FormEntity.attributes().build());
         });
     }
 }

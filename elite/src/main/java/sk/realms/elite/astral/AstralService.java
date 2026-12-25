@@ -218,6 +218,8 @@ public final class AstralService {
     }
 
     /** V skleníku žije všetkých dvanásť druhov; raz za herný deň sa doplnia tie, ktoré chýbajú. */
+    public static boolean greenhouse(net.minecraft.world.phys.Vec3 at) { return GREENHOUSE.contains(at); }
+
     private static void greenhouse(MinecraftServer server, ServerLevel astral) {
         Order o = EliteService.order(server);
         long day = EconomyService.day(server);
@@ -232,7 +234,7 @@ public final class AstralService {
             InsectEntity e = (Order.kind(piece) == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(astral, EntitySpawnReason.MOB_SUMMONED);
             if (e == null) continue;
             var r = astral.getRandom();
-            e.snapTo(GREENHOUSE.minX + 2 + r.nextDouble() * 17, 103 + r.nextDouble() * 4, GREENHOUSE.minZ + 2 + r.nextDouble() * 32, r.nextFloat() * 360, 0);
+            e.snapTo(GREENHOUSE.minX + 2 + r.nextDouble() * 17, 103 + r.nextDouble() * 4, Order.kind(piece) == Order.MOTH ? 17 + r.nextDouble() * 13 : GREENHOUSE.minZ + 2 + r.nextDouble() * 15, r.nextFloat() * 360, 0);
             e.species(Order.species(piece));
             e.setPersistenceRequired();
             astral.addFreshEntity(e);

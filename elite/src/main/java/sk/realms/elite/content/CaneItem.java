@@ -10,7 +10,7 @@ import sk.realms.elite.world.EliteService;
 
 /**
  * Palica zakladateľa. Hmyz v nej len prenáša (najviac tri kusy) a sama nie je zdrojom moci: obsah je v zázname Elity,
- * predmet je len jeho kópia. Klik na premenený hmyz ho vloží, klik do vzduchu jeden vypustí, klik v zakrádaní spustí premenu,
+ * predmet je len jeho kópia. Klik na premenený hmyz ho vloží, ľavý klik seká skrytou čepeľou, klik v zakrádaní spustí premenu,
  * klik na človeka v zakrádaní ho vtiahne do Astrálu ({@link sk.realms.elite.astral.Meeting}).
  */
 public class CaneItem extends Item {
@@ -22,9 +22,10 @@ public class CaneItem extends Item {
             // V spojení to isté gesto, ktorým sa začalo, ho aj ukončí.
             if (sp.isShiftKeyDown() && sk.realms.elite.astral.Meeting.host(sp)) sk.realms.elite.astral.Meeting.end(sp.level().getServer());
             else if (sp.isShiftKeyDown()) EliteService.change(sp);
-            else EliteService.release(sp);
+            // V nočnej polovici viraria mory z palice vypustí; inde pravý klik patrí vejáru v druhej ruke.
+            else if (!sk.realms.elite.astral.Nursery.settle(sp)) return InteractionResult.PASS;
             return InteractionResult.SUCCESS_SERVER;
         }
-        return InteractionResult.SUCCESS;
+        return player.isShiftKeyDown() ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 }

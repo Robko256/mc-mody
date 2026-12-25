@@ -17,11 +17,15 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Telo jedného hniezda chovu. Pravdu má záznam {@link sk.realms.elite.core.Brood}, toto je len jeho podoba a miesto na klik. */
+/** Nehybná vec páva alebo mory: vajce, húsenica, kukla, kvet, koruna. Pravdu má záznam ({@link sk.realms.elite.core.Flock}), toto je len jej podoba a miesto na klik. */
 public class BroodEntity extends Entity {
-    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> PIECE = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
-    int nest = -1;
+    /** Hniezdo, prvé vajce, vajce v hniezde, vetva bez húsenice, húsenica, nakŕmená húsenica, kukla mory, kukla, čo pozná obeť, kvet, koruna, kukla s človekom. */
+    public static final int NEST = 0, FIRST = 1, EGG = 2, BRANCH = 3, LARVA = 4, FED = 5, COCOON = 6, SEEKER = 7, FLOWER = 8, CROWN = 9, CELL = 10;
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> COUNT = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
+    /** Číslo hniezda alebo kukly, sentimonštrum, ktorému patrí, a človek v ňom. */
+    public int nest = -1, servant, fades = -1;
+    public String person = "";
 
     public BroodEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -30,30 +34,46 @@ public class BroodEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder data) {
-        data.define(STAGE, 0);
-        data.define(PIECE, 0);
+        data.define(KIND, 0);
+        data.define(COUNT, 0);
     }
 
-    public int stage() { return entityData.get(STAGE); }
+    public int kind() { return entityData.get(KIND); }
 
-    public int piece() { return entityData.get(PIECE); }
+    public int count() { return entityData.get(COUNT); }
 
-    void show(int stage, int piece) {
-        entityData.set(STAGE, stage);
-        entityData.set(PIECE, piece);
+    public void show(int kind, int count) {
+        entityData.set(KIND, kind);
+        entityData.set(COUNT, count);
     }
 
-    @Override public void tick() { }
-    @Override public boolean isPickable() { return true; }
+    @Override
+    public void tick() {
+        if (isPassenger()) rideTick();
+        if (!level().isClientSide() && fades >= 0 && fades-- == 0) discard();
+        // Koruna bez hlavy nevisí vo vzduchu.
+        if (!level().isClientSide() && kind() == CROWN && !isPassenger() && tickCount > 40) discard();
+    }
+
+    @Override public boolean isPickable() { return kind() != CROWN; }
     @Override public boolean canBeHitByProjectile() { return false; }
-    @Override public boolean skipAttackInteraction(Entity source) { return true; }
     @Override public PushReaction getPistonPushReaction() { return PushReaction.IGNORE; }
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
+
+    /** Kuklu s človekom môže ktokoľvek rozbiť úderom. */
+    @Override
+    public boolean skipAttackInteraction(Entity source) {
+        if (source instanceof ServerPlayer sp && kind() == CELL) sk.realms.elite.reign.Plumes.strike(sp, this);
+        return true;
+    }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp) Nursery.use(sp, this);
+        if (player instanceof ServerPlayer sp) {
+            if (kind() >= FLOWER) sk.realms.elite.reign.Plumes.touch(sp, this);
+            else Nursery.use(sp, this);
+        }
         return InteractionResult.SUCCESS;
     }
 

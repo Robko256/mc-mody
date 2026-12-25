@@ -73,7 +73,7 @@ public final class JudgeService {
 
     static void dirty(MinecraftServer server) { JudgeSavedData.get(server).setDirty(); }
 
-    public static boolean is(ServerPlayer sp) { return judge(sp.level().getServer()).is(sp.getUUID()); }
+    public static boolean is(ServerPlayer sp) { return judge(sp.level().getServer()).is(sp.getUUID()) && !sk.realms.elite.reign.Plumes.muted(sp); }
 
     public static @Nullable ServerPlayer player(MinecraftServer server) {
         UUID id = judge(server).id();

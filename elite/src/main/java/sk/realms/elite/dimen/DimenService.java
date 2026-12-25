@@ -33,7 +33,7 @@ public final class DimenService {
 
     static void dirty(MinecraftServer server) { DimenSavedData.get(server).setDirty(); }
 
-    public static boolean is(ServerPlayer sp) { return dimen(sp.level().getServer()).is(sp.getUUID()); }
+    public static boolean is(ServerPlayer sp) { return dimen(sp.level().getServer()).is(sp.getUUID()) && !sk.realms.elite.reign.Plumes.muted(sp); }
 
     public static @Nullable ServerPlayer player(MinecraftServer server) {
         UUID id = dimen(server).id();

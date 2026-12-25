@@ -52,7 +52,7 @@ public final class BeastService {
 
     public static void dirty(MinecraftServer server) { BeastSavedData.get(server).setDirty(); }
 
-    public static boolean is(ServerPlayer sp) { return record(sp.level().getServer()).is(sp.getUUID()); }
+    public static boolean is(ServerPlayer sp) { return record(sp.level().getServer()).is(sp.getUUID()) && !sk.realms.elite.reign.Plumes.muted(sp); }
 
     static boolean lord(@Nullable Entity e) { return e instanceof ServerPlayer sp && is(sp); }
 

@@ -88,7 +88,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 if (p == null) return;
                 boolean free = p.kind < 0;
                 int half = PW / 2 - 2;
-                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.has(Order.BUTTERFLY);
+                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.has(Order.MOTH);
                 button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.has(Order.MOTH);
                 for (int i = 0; i < p.votes.size() && i < 2; i++) {
                     EliteView.Vote t = p.votes.get(i);
@@ -270,17 +270,18 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         pic(g, "cane", Ui.RX0 - 2, Ui.RTOP + 1, 59, 173);
         // Zbierka: 12 druhov, nepremenené len ako tieň
         int cx = Ui.RX0 + 62, mx = mouseX() - leftPos, my = mouseY() - topPos;
-        Ui.label(g, font, tr("cane.collection", Integer.bitCount(v.seen), 2 * Order.SPECIES), cx, Ui.RTOP + 2, PW - 62, S.inkSoft());
+        Ui.label(g, font, tr("cane.collection", Integer.bitCount(v.seen & 0x555), Order.SPECIES), cx, Ui.RTOP + 2, PW - 62, S.inkSoft());
         Component line = tr("cane.changed", v.changed);
-        for (int i = 0; i < 2 * Order.SPECIES; i++) {
-            int piece = Order.piece(i < Order.SPECIES ? Order.MOTH : Order.BUTTERFLY, i % Order.SPECIES), x = cx + i % 3 * 38, y = Ui.RTOP + 14 + i / 3 * 34 + (i >= Order.SPECIES ? 3 : 0);
+        for (int i = 0; i < Order.SPECIES; i++) {
+            int piece = Order.piece(Order.MOTH, i), x = cx + i % 3 * 38, y = Ui.RTOP + 14 + i / 3 * 34;
             boolean known = (v.seen >> piece & 1) != 0, over = mx >= x && mx < x + 35 && my >= y && my < y + 33;
             S.card(g, x, y, x + 35, y + 33, over);
             pic(g, insect(piece), x + 3, y + 2, 29, 29);
             if (!known) g.fill(x + 2, y + 2, x + 33, y + 31, 0xC8100A1A);
             if (over) line = known ? species(piece) : tr("cane.unknown", species(piece));
         }
-        Ui.wrap(g, font, line, cx, Ui.RTOP + 154, PW - 62, S.ink(), 2);
+        Ui.wrap(g, font, line, cx, Ui.RTOP + 88, PW - 62, S.ink(), 2);
+        Ui.wrap(g, font, tr("cane.how"), cx, Ui.RTOP + 112, PW - 62, S.inkSoft(), 6);
     }
 
     private static final int CALM = AMOK, DREAD = AKUMA;

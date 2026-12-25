@@ -68,7 +68,7 @@ public class FormEntity extends PathfinderMob implements Person {
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.55) {
             @Override
-            public boolean canUse() { return ReignService.idle(FormEntity.this) && super.canUse(); }
+            public boolean canUse() { return (peafowl() || ReignService.idle(FormEntity.this)) && super.canUse(); }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -86,6 +86,13 @@ public class FormEntity extends PathfinderMob implements Person {
             getNavigation().stop();
         }
     }
+
+    /** Páv v záhrade viraria: nepatrí mu záznam, nič sa mu nestane. Vzhľad 1 = biely, +2 = roztiahnutý chvost. */
+    public boolean peafowl() { return getType() == ReignContent.PEAFOWL.get(); }
+
+    public boolean fanned() { return (look() & 2) != 0; }
+
+    public void fan(boolean on) { entityData.set(LOOK, look() & 1 | (on ? 2 : 0)); }
 
     public boolean down() { return entityData.get(DOWN); }
     public int servant() { return servant; }
@@ -131,7 +138,12 @@ public class FormEntity extends PathfinderMob implements Person {
 
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || servant == 0) return InteractionResult.PASS;
+        if (hand == InteractionHand.MAIN_HAND && peafowl()) {
+            if (player instanceof ServerPlayer sp) sk.realms.elite.astral.Nursery.greet(sp, this);
+            return InteractionResult.SUCCESS;
+        }
+        // Klient číslo záznamu nepozná, prelud ani bublina klik nepotrebujú.
+        if (hand != InteractionHand.MAIN_HAND || servant == 0 && !level().isClientSide()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp) ReignService.touch(sp, this);
         return InteractionResult.SUCCESS;
     }

@@ -21,7 +21,7 @@ public final class PhantomService {
 
     static void dirty(MinecraftServer server) { PhantomSavedData.get(server).setDirty(); }
 
-    public static boolean is(ServerPlayer sp) { return phantom(sp.level().getServer()).is(sp.getUUID()); }
+    public static boolean is(ServerPlayer sp) { return phantom(sp.level().getServer()).is(sp.getUUID()) && !sk.realms.elite.reign.Plumes.muted(sp); }
 
     public static @Nullable ServerPlayer player(MinecraftServer server) {
         UUID id = phantom(server).id();

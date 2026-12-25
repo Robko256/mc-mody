@@ -21,7 +21,7 @@ import sk.realms.elite.reign.ReignService;
 import sk.realms.elite.reign.client.ReignScreen;
 import sk.realms.elite.world.EliteService;
 
-/** Snímky schopností zakladateľa (REVIEW_SCENE=autorita): agenti, bytosti, moci, okno, cudzie telo a projekcia. */
+/** Snímky schopností zakladateľa (REVIEW_SCENE=autorita): agenti, moci, okno, cudzie telo a projekcia. */
 final class ReignScene {
     private static final java.util.Set<java.util.UUID> USED = new java.util.HashSet<>();
 
@@ -30,9 +30,9 @@ final class ReignScene {
 
     private static String at(double x, double y, double z) { return ReviewCapture.at(x, y, z); }
 
-    private static Reign.Servant servant(MinecraftServer srv, int i) { return ReignService.reign(srv).servants.get(i); }
+    static Reign.Servant servant(MinecraftServer srv, int i) { return ReignService.reign(srv).servants.get(i); }
 
-    private static java.util.UUID person(ServerPlayer p, double x, double z) {
+    static java.util.UUID person(ServerPlayer p, double x, double z) {
         var body = BuildingContent.VISITOR.get().create(p.level(), EntitySpawnReason.MOB_SUMMONED);
         do body.person = Townsfolk.pick(p.getRandom()); while (!USED.add(body.person));
         body.setNoAi(true);
@@ -51,15 +51,7 @@ final class ReignScene {
         if (r != Reign.Refusal.NONE) throw new IllegalStateException(power + ": " + r);
     }
 
-    private static void being(ServerPlayer p, String name, int form, int size, int powers) {
-        EliteService.member(p).cane.clear();
-        EliteService.order(p.level().getServer()).store(p.getUUID(), Order.piece(Order.BUTTERFLY, form));
-        Reign.Refusal r = ReignService.create(p, new ReignService.Draft(name, form, true, ReignService.face(new java.util.Random(7), true), 1, size, form, 20, -1, false, powers));
-        if (r != Reign.Refusal.NONE) throw new IllegalStateException(name + ": " + r);
-        servant(p.level().getServer(), ReignService.reign(p.level().getServer()).servants.size() - 1).order = Reign.Order.LIVE.ordinal();
-    }
-
-    private static void put(Reign.Servant s, double x, double y, double z, float yaw) {
+    static void put(Reign.Servant s, double x, double y, double z, float yaw) {
         FormEntity b = ReignService.body(s);
         if (b == null) throw new IllegalStateException("bez tela: " + s.name);
         Vec3 at = ReviewCapture.spot(x, y, z);
@@ -69,7 +61,7 @@ final class ReignScene {
         b.setYBodyRot(yaw);
     }
 
-    private static void camera(ReviewCapture r, String at, int fov) {
+    static void camera(ReviewCapture r, String at, int fov) {
         r.command("tp @a " + at);
         r.client("zorný uhol", mc -> {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -90,16 +82,11 @@ final class ReignScene {
             if (!EliteService.magic(p)) o.flip(p.getUUID());
             EliteService.restore(p);
             for (Reign.Power x : Reign.Power.values()) agent(p, x);
-            being(p, "Ada", 0, 100, 0b1001);
-            being(p, "Bralo", 1, 130, 0b100000);
-            being(p, "Tieň", 2, 110, 0);
-            being(p, "Korvin", 3, 100, 0);
         });
         r.command("gamemode spectator @a");
         r.waitTicks(10);
         r.server(srv -> {
             for (int i = 0; i < 12; i++) put(servant(srv, i), -4.2 + i % 6 * 1.85, i < 6 ? 0 : 1, i < 6 ? 13 : 16, 180);
-            for (int i = 12; i < 16; i++) put(servant(srv, i), 30 + i * 2, 0, 13, 180);
         });
         if (!only) people(r);
         powers(r);
@@ -118,13 +105,6 @@ final class ReignScene {
             String key = Reign.Power.of(i).key();
             r.shot("agenti/" + key, key, "world", null, null);
         }
-        r.server(srv -> {
-            for (int k = 0; k < 12; k++) put(servant(srv, k), -30, 0, 13, 180);
-            for (int i = 12; i < 16; i++) put(servant(srv, i), new double[] {-1.2, 2.9, -3.2, 0.9}[i - 12], i == 15 ? 0.6 : 0, i == 13 ? 13 : 11.5, i == 14 ? 150 : 175);
-        });
-        camera(r, at(0.5, 0.2, 6.2) + " 0 6", 60);
-        r.shot("bytosti/vsetky", "Stvorené bytosti: človek, strážca, pes a havran", "world", null, null);
-
         // Okno: človek so silnými pocitmi, ponuka, služobníci, stvorenie.
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
@@ -134,7 +114,6 @@ final class ReignScene {
             }
             EliteService.member(p).cane.clear();
             EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
-            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.BUTTERFLY, 1));
             ReignMenu.open(p);
         });
         r.until("okno", mc -> mc.screen instanceof ReignScreen s && s.getMenu().view() != null);
@@ -158,18 +137,6 @@ final class ReignScene {
         r.client("služobníci", mc -> ((ReignScreen) mc.screen).selectTab(2));
         r.waitTicks(10);
         r.shot("gui/sluzobnici", "Služobníci a rozkazy", "gui", null, null);
-        r.client("bytosť", mc -> ((ReignScreen) mc.screen).ask(ReignMenu.Action.SELECT, 14, ""));
-        r.waitTicks(20);
-        r.shot("gui/bytost", "Stvorená bytosť", "gui", null, null);
-        r.client("stvorenie", mc -> {
-            ((ReignScreen) mc.screen).selectTab(3);
-            ((ReignScreen) mc.screen).draft("Ada", 0, true, 1, 0b100101);
-        });
-        r.waitTicks(10);
-        r.shot("gui/stvorenie", "Stvorenie bytosti", "gui", null, null);
-        r.client("strážca", mc -> ((ReignScreen) mc.screen).draft("Bralo", 1, false, 0, 0b100000));
-        r.waitTicks(10);
-        r.shot("gui/stvorenie_strazca", "Stvorenie strážcu", "gui", null, null);
         r.client("zavrieť", mc -> mc.player.closeContainer());
 
     }
@@ -223,7 +190,7 @@ final class ReignScene {
             Possession.back(srv);
             for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of());
         });
-        r.command("give @a realms_elite:ultrakuma", "give @a realms_elite:amok");
+        r.command("give @a realms_elite:ultrakuma");
         r.client("vlastné oči", mc -> {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.fov().set(70);
@@ -232,10 +199,5 @@ final class ReignScene {
         });
         r.waitTicks(20);
         r.shot("predmety/ultrakuma", "Ultrakuma v ruke", "world", null, null);
-        r.client("amok", mc -> {
-            for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).is(sk.realms.elite.reign.ReignContent.AMOK.get())) mc.player.getInventory().setSelectedSlot(i);
-        });
-        r.waitTicks(20);
-        r.shot("predmety/amok", "Amok v ruke", "world", null, null);
     }
 }

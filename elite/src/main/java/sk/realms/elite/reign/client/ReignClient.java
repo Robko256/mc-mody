@@ -21,6 +21,7 @@ public final class ReignClient {
     }
 
     public static void init(IEventBus modBus) {
+        PlumeClient.init(modBus);
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
             e.register(KEY);
             e.register(STEP);
@@ -33,6 +34,8 @@ public final class ReignClient {
             e.registerEntityRenderer(ReignContent.GUARD.get(), c -> new BeastRenderer(c, "guard"));
             e.registerEntityRenderer(ReignContent.HOUND.get(), c -> new BeastRenderer(c, "hound"));
             e.registerEntityRenderer(ReignContent.RAVEN.get(), c -> new BeastRenderer(c, "raven"));
+            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new BeastRenderer(c, "senti_" + k.key(), k.scale / 100F)));
+            e.registerEntityRenderer(ReignContent.PEAFOWL.get(), c -> new BeastRenderer(c, "pav"));
             e.registerEntityRenderer(ReignContent.BUBBLE.get(), c -> new BeastRenderer(c, "bubble"));
         });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {

@@ -117,6 +117,7 @@ public final class EliteNetwork {
         });
         sk.realms.elite.astral.MeetingMenu.register(registrar);
         sk.realms.elite.reign.ReignMenu.register(registrar);
+        sk.realms.elite.reign.PlumeNetwork.register(registrar);
         registrar.playToClient(Page.TYPE, Page.CODEC, (payload, context) -> onPage.accept(GSON.fromJson(payload.json(), PressPage.class), payload.extra()));
         registrar.playToServer(Request.TYPE, Request.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer sp)) return;

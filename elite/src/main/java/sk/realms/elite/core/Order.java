@@ -71,14 +71,14 @@ public final class Order {
         /** Odkiaľ vstúpil do Astrálu: svet a x, y, z, natočenie; null = brána ho pošle domov. */
         public String back;
         public double[] backAt;
-        /** Vychoval už vlastný kus a vošiel už za niekým do Astrálu (kroky sprievodcu). */
-        public boolean raised, met;
+        /** Vošiel už za niekým do Astrálu (krok sprievodcu). */
+        public boolean met;
         /** Už raz nechal vyjsť noviny napísané svojím atramentom (krok sprievodcu). */
         public boolean inked;
         /** Už v Astráli bol (krok sprievodcu). */
         public boolean astral;
 
-        /** Nesie v palici aspoň jeden kus tohto druhu (mora alebo motýľ)? */
+        /** Nesie v palici aspoň jeden kus tohto druhu? */
         public boolean has(int kind) { return cane.stream().anyMatch(p -> kind(p) == kind); }
     }
 
@@ -90,9 +90,6 @@ public final class Order {
 
     /** Miesto (kľúč {@code druh:meno}) → vplyv, ktorý tam práve drží. */
     public Map<String, Sway> sways = new HashMap<>();
-
-    /** Hniezda chovu v skleníku. */
-    public List<Brood> nests = new ArrayList<>();
 
     /** Odkiaľ prišiel človek, ktorého zakladateľ vtiahol do Astrálu (aj sám zakladateľ): kľúč je UUID hráča. */
     public static final class Origin {
@@ -134,7 +131,6 @@ public final class Order {
 
     public Order() {
         for (int i = 0; i < SEATS; i++) seats.add("");
-        for (int i = 0; i < Brood.NESTS; i++) nests.add(new Brood());
     }
 
     /** Staré alebo poškodené uloženie doplní na sedem pozícií. */
@@ -143,14 +139,14 @@ public final class Order {
         while (seats.size() < SEATS) seats.add("");
         if (members == null) members = new HashMap<>();
         if (sways == null) sways = new HashMap<>();
-        if (nests == null) nests = new ArrayList<>();
-        while (nests.size() < Brood.NESTS) nests.add(new Brood());
         if (origins == null) origins = new HashMap<>();
         if (issue == null) issue = "";
         if (ink < PLAIN || ink >= INKS) ink = PLAIN;
         if (trial < 0 || trial >= SEATS) trial = 0;
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
+            // Motýle zakladateľ už nenosí, z tých, čo ostali v palici, sú mory toho istého druhu.
+            m.cane.replaceAll(p -> kind(p) == BUTTERFLY ? p - 1 : p);
             m.look = Math.floorMod(m.look, LOOKS);
             m.spirit = Math.floorMod(m.spirit, SPIRITS);
         }

@@ -1,0 +1,102 @@
+package sk.realms.elite.reign;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import sk.realms.economy.mind.Folk;
+import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.content.KeepsakeItem;
+import sk.realms.elite.core.Reign.Servant;
+import sk.realms.elite.world.EliteService;
+
+/** Udalosti hry, cez ktoré fungujú palica, vejár, predmety s pierkom a slabiny sentimonštier. */
+final class PlumeEvents {
+    private PlumeEvents() {
+    }
+
+    static void register(IEventBus bus) {
+        bus.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class, e -> {
+            if (!(e.getEntity() instanceof ServerPlayer sp) || !EliteService.founder(sp) || e.getAmount() <= 0) return;
+            if (Plumes.ward(sp, e.getSource(), e.getAmount())) e.setCanceled(true);
+            else if (EliteService.acting(sp) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && Sentis.shielded(sp, e.getAmount())) e.setCanceled(true);
+        });
+        // Otvorený vejár zastaví aj cudzie moci, ktoré prichádzajú ako účinky.
+        bus.addListener(MobEffectEvent.Applicable.class, e -> {
+            if (Plumes.warding(e.getEntity()) && e.getEffectInstance() != null && e.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL) e.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        });
+        bus.addListener(AttackEntityEvent.class, e -> {
+            if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+            if (e.getTarget() instanceof LivingEntity l) Sentis.struck(sp, l);
+            if (!sp.getMainHandItem().is(EliteContent.CANE.get()) || !EliteService.acting(sp) || !(e.getTarget() instanceof LivingEntity)) return;
+            e.setCanceled(true);
+            Plumes.slash(sp);
+        });
+        bus.addListener(EventPriority.HIGH, PlayerInteractEvent.EntityInteract.class, e -> {
+            if (command(e.getEntity(), e.getHand(), e.getItemStack())) {
+                e.setCanceled(true);
+                e.setCancellationResult(InteractionResult.SUCCESS);
+                return;
+            }
+            // V zakrádaní s prázdnou rukou vezme človeku drobnosť; húsenica podľa nej nájde majiteľa.
+            if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer sp) || !sp.isShiftKeyDown() || !e.getItemStack().isEmpty() || !EliteService.acting(sp) || e.getTarget() instanceof FormEntity) return;
+            var who = e.getTarget() instanceof ServerPlayer ? null : Folk.of(e.getTarget());
+            if (who == null) return;
+            Folk.Person p = Folk.find(sp.level().getServer(), who);
+            if (p == null) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
+            if (sp.getInventory().contains(s -> KeepsakeItem.of(s, who))) return;
+            ReignService.give(sp, KeepsakeItem.create(who, p.name()));
+            Plumes.say(sp, "keepsake", Folk.name(p.name()));
+        });
+        bus.addListener(EventPriority.HIGH, PlayerInteractEvent.RightClickItem.class, e -> {
+            if (!command(e.getEntity(), e.getHand(), e.getItemStack())) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+        });
+        bus.addListener(EventPriority.HIGH, PlayerInteractEvent.RightClickBlock.class, e -> {
+            if (!command(e.getEntity(), e.getHand(), e.getItemStack())) return;
+            e.setCanceled(true);
+            e.setCancellationResult(InteractionResult.SUCCESS);
+        });
+        bus.addListener(ServerChatEvent.class, e -> {
+            if (Sentis.said(e.getPlayer(), e.getRawText())) e.setCanceled(true);
+        });
+        bus.addListener(CanPlayerSleepEvent.class, e -> {
+            if (!Sentis.sleepless(e.getEntity())) return;
+            e.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);
+            e.getEntity().sendOverlayMessage(net.minecraft.network.chat.Component.translatable("realms_elite.senti.sleepless"));
+        });
+        bus.addListener(BlockEvent.EntityPlaceEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) Sentis.built(sp);
+        });
+    }
+
+    /** Klik s predmetom, v ktorom je pierko. */
+    private static boolean command(Player player, InteractionHand hand, ItemStack stack) {
+        if (!stack.has(ReignContent.LINK.get()) || stack.is(ReignContent.ULTRAKUMA.get()) || stack.is(ReignContent.AMOK.get())) return false;
+        // Klient odkaz nepozná; server mŕtvy odkaz pustí ako obyčajný predmet.
+        if (!(player instanceof ServerPlayer sp)) return true;
+        Servant s = Sentis.linked(sp.level().getServer(), stack);
+        if (s == null) {
+            stack.remove(ReignContent.LINK.get());
+            stack.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
+            return false;
+        }
+        if (hand == InteractionHand.MAIN_HAND || !sp.getMainHandItem().has(ReignContent.LINK.get())) Sentis.order(sp, s);
+        return true;
+    }
+}

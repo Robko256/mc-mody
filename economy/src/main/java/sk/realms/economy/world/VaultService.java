@@ -243,6 +243,9 @@ public final class VaultService {
         return null;
     }
 
+    /** Trezorová miestnosť, ktorú neprerazí ani cudzí mod. */
+    public static boolean shielded(ServerLevel level, BlockPos pos) { return room(level, pos) != null; }
+
     /** Cudzí hráč v trezore ani v jeho stenách nič nerozbije ani nepostaví. */
     static boolean guarded(ServerPlayer p, BlockPos pos) {
         if (p.hasInfiniteMaterials()) return false;
