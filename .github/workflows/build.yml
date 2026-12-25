@@ -44,6 +44,9 @@ jobs:
       - name: GameTesty Elite (spolu s Economy)
         run: ./gradlew :elite:runGameTestServer --console=plain
 
+      - name: GameTesty Religion (spolu s Economy)
+        run: ./gradlew :religion:runGameTestServer --console=plain
+
       - name: GameTesty Civilization (spolu s Economy)
         run: ./gradlew :civilization:runGameTestServer --console=plain
 

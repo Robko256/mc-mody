@@ -294,12 +294,14 @@ final class DenGameTests {
         // Stredný deň, nie priemer: jedna pauza zberu pamäte na vyťaženom stroji nesmie zhodiť test výkonu.
         long late = 0;
         long[] took = new long[10];
+        // Čas procesora tohto vlákna: na zdieľanom stroji sa neráta práca vedľajších procesov.
+        java.lang.management.ThreadMXBean cpu = java.lang.management.ManagementFactory.getThreadMXBean();
         for (int d = 4; d < 14; d++) {
-            long t = System.nanoTime();
+            long t = cpu.getCurrentThreadCpuTime();
             for (Settlement s : all) HouseService.evening(h.getLevel(), s, HouseService.palace(WorkGameTests.state(h), s), day + d - 1);
-            late += System.nanoTime() - t;
+            late += cpu.getCurrentThreadCpuTime() - t;
             for (Settlement s : all) CivilizationService.runDay(h.getLevel(), s, day + d);
-            took[d - 4] = System.nanoTime() - t;
+            took[d - 4] = cpu.getCurrentThreadCpuTime() - t;
         }
         java.util.Arrays.sort(took);
         double daily = took[took.length / 2] / 1e6, nights = late / 1e6 / 10;

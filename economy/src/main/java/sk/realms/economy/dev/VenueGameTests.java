@@ -54,6 +54,7 @@ public final class VenueGameTests {
         TESTS.register("venue_fittings", () -> VenueGameTests::fittings);
         TESTS.register("venue_life", () -> VenueGameTests::life);
         TESTS.register("venue_walk", () -> VenueGameTests::walk);
+        TESTS.register("venue_audit", () -> VenueGameTests::audit);
     }
 
     private VenueGameTests() {
@@ -262,23 +263,23 @@ public final class VenueGameTests {
         });
     }
 
-    private static final BlockPos FAR = new BlockPos(-3_000, 0, 3_000);
+    private static final BlockPos FAR = new BlockPos(-3_000, 0, 3_000), FAR_AUDIT = FAR.offset(0, 0, 400);
 
-    private static ServerLevel far(GameTestHelper h, int chunks) {
+    private static ServerLevel far(GameTestHelper h, BlockPos at, int chunks) {
         ServerLevel level = h.getLevel().getServer().overworld();
         for (int x = -chunks; x <= chunks; x++) for (int z = -chunks; z <= chunks; z++) {
-            level.setChunkForced((FAR.getX() >> 4) + x, (FAR.getZ() >> 4) + z, true);
-            level.getChunk((FAR.getX() >> 4) + x, (FAR.getZ() >> 4) + z);
+            level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+            level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
         }
         return level;
     }
 
-    private static BlockPos ground(ServerLevel level) { return FAR.atY(level.getChunk(FAR).getHeight(Heightmap.Types.WORLD_SURFACE, FAR.getX() & 15, FAR.getZ() & 15) + 1); }
+    private static BlockPos ground(ServerLevel level, BlockPos at) { return at.atY(level.getChunk(at).getHeight(Heightmap.Types.WORLD_SURFACE, at.getX() & 15, at.getZ() & 15) + 1); }
 
     /** Do každej stavby sa dá vojsť a dôjsť aspoň k polovici zamestnancov. */
     private static void walk(GameTestHelper h) {
-        ServerLevel level = far(h, 4);
-        BlockPos o = ground(level);
+        ServerLevel level = far(h, FAR, 4);
+        BlockPos o = ground(level, FAR);
         var steps = h.startSequence();
         List<String> bad = new java.util.ArrayList<>();
         for (VenuePlan.Info info : VenuePlan.all()) {
@@ -293,6 +294,23 @@ public final class VenueGameTests {
             });
         }
         steps.thenExecute(() -> h.assertTrue(bad.isEmpty(), "K zamestnancom sa nedá dôjsť: " + bad)).thenSucceed();
+    }
+
+    /** Hráč sa v každej stavbe dostane na všetky poschodia, vchod má dvere a nič nevisí vo vzduchu. */
+    private static void audit(GameTestHelper h) {
+        ServerLevel level = far(h, FAR_AUDIT, 4);
+        BlockPos o = ground(level, FAR_AUDIT);
+        var steps = h.startSequence();
+        List<String> bad = new java.util.ArrayList<>();
+        for (VenuePlan.Info info : VenuePlan.all()) {
+            steps.thenExecuteAfter(1, () -> {
+                VenueData.Site s = VenueSite.buildNow(level, info.id(), "", info.id(), "", o, Direction.SOUTH);
+                VenueAudit.Report r = VenueAudit.run(level, s);
+                if (r.broken()) bad.add(r.toString());
+                VenueSite.razeNow(level, s);
+            });
+        }
+        steps.thenExecute(() -> h.assertTrue(bad.isEmpty(), "Stavby s chybami: " + bad)).thenSucceed();
     }
 
     /** Budova cez noc zhasne a zamkne sa, PIN ju otvorí, ráno sa vráti personál a prídu návštevníci. */

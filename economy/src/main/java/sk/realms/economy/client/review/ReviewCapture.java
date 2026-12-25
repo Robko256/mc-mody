@@ -143,6 +143,10 @@ public final class ReviewCapture {
             doorScript();
             return;
         }
+        if (scene.equals("prehliadka")) {
+            inspectScript();
+            return;
+        }
         if (scene.equals("zive")) {
             livingScript();
             return;
@@ -1019,6 +1023,63 @@ public final class ReviewCapture {
             waitTicks(30);
             shot("dvere/" + name + (open ? "_otvorene" : "_zatvorene"), title + (open ? ": dvere otvorené" : ": dvere zatvorené"), "world", "realms_economy:venue_" + name, null);
         }
+    }
+
+    /** Prehliadka budov podnikov: kontrola po skutočných tvaroch blokov (run-review/prehliadka.txt) a snímky zvonka aj každého poschodia. REVIEW_VENUES = len niektoré, REVIEW_CHECK_ONLY=1 = bez snímok. */
+    private void inspectScript() {
+        cbWindow();
+        command("gamemode spectator @a", "time set 5000", "gamerule advance_time false", "forceload add -64 -64 63 63");
+        waitTicks(40);
+        String only = System.getenv().getOrDefault("REVIEW_VENUES", "");
+        StringBuilder text = new StringBuilder();
+        BlockPos o = new BlockPos(0, -60, 0);
+        for (var info : sk.realms.economy.world.VenuePlan.all()) {
+            if (!only.isBlank() && !List.of(only.split(",")).contains(info.id())) continue;
+            var site = new sk.realms.economy.world.VenueData.Site[1];
+            server(srv -> site[0] = sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), info.id(), "", "Zlatý dukát", srv.getPlayerList().getPlayers().getFirst().getUUID().toString(), o, Direction.SOUTH));
+            waitTicks(30);
+            if (System.getenv("REVIEW_CHECK_ONLY") != null) {
+                server(srv -> {
+                    text.append(sk.realms.economy.dev.VenueAudit.run(srv.overworld(), site[0])).append('\n');
+                    sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), site[0]);
+                });
+                continue;
+            }
+            double far = Math.max(info.width(), info.top() * 1.05) * .75 + 9;
+            look(far * .62 + .5, info.top() * .55 + 2, info.z1() + far * .8, 143, 14);
+            shot("prehliadka/" + info.id() + "_a", info.id(), "world", null, null);
+            look(-far * .62 + .5, info.top() * .6 + 4, info.z0() - far * .8, -37, 18);
+            shot("prehliadka/" + info.id() + "_b", info.id() + " zozadu", "world", null, null);
+            boolean[] ready = {false};
+            server(srv -> {
+                var report = sk.realms.economy.dev.VenueAudit.run(srv.overworld(), site[0]);
+                text.append(report).append('\n');
+                srv.execute(() -> Minecraft.getInstance().execute(() -> {
+                    List<Step> rest = new ArrayList<>(steps);
+                    steps.clear();
+                    int n = 0;
+                    for (BlockPos v : report.views()) {
+                        float yaw = sk.realms.economy.dev.VenueAudit.yaw(srv.overworld(), o.offset(v));
+                        look(v.getX() + .5, v.getY() + .5, v.getZ() + .5, yaw, 12);
+                        shot("prehliadka/" + info.id() + "_v" + n++, info.id() + " výška " + v.getY(), "world", null, null);
+                    }
+                    steps.addAll(rest);
+                    ready[0] = true;
+                }));
+            });
+            until("kontrola", mc -> ready[0]);
+            server(srv -> {
+                sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), site[0]);
+            });
+        }
+        server(srv -> {
+            try {
+                Files.writeString(Path.of("prehliadka.txt"), text);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        finish();
     }
 
     private void cbWindow() {

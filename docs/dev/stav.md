@@ -1,16 +1,29 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
-- **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
+- **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance, Religion a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
 - **Testy**: `./gradlew build` (357 JUnit), GameTesty všetkých modov v CI, snímky z hry: economy (`m2` až `m5`, `burza`, `pbank`, `zapisnik`, `npc`), governance (90 okien), civilization (`osada`, `praca`, `peniaze`…), elite (`okno`, `clenovia`, `nekromant`, `dimenzionista`, `polnoc`).
 - **Neoverené**: hranie rukou, Mac, anglické obrazovky.
 - **Ďalší krok**: pripomienky Šimona; pečať (`SealScreen`) robí vlákno stavieb.
+
+## 2026-12-25 – Kontrola budov podnikov
+- **Stav**: 28 budov podnikov a burza skontrolované a opravené (úzke dverné rámy, výťahy, chýbajúce dvere, zastavané schodiská, zamurované povaly). Zápis `docs/economy/52`.
+- **Testy**: GameTesty Economy vrátane nového `venue_audit`, snímky `REVIEW_SCENE=prehliadka tools/review/capture.sh economy sk_sk`.
+- **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
+- **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
 
 ## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
 - **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.
 - **Testy**: JUnit a GameTesty Elite, snímky `REVIEW_SCENE=dom|spojenie|sidlo|styl tools/review/capture.sh elite sk_sk`.
 - **Neoverené**: hranie rukou, dvaja skutoční hráči v Astráli, dom v členitom teréne, Mac.
 - **Ďalší krok**: pripomienky zakladateľa, potom ultrakuma a Esencia; domy ostatných členov až na jeho pokyn.
+
+## 2026-12-25 – Religion: Kult Siedmich, 1. časť (kult zakladateľa)
+- **Stav**: nový mod `realms_religion`. Výber pápeža, krypta v dvoch úrovniach, ľudia, dotácie, príkazy, príprava ľudí, obrad, prienik s EliNews, okno a sprievodca. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Testy**: JUnit `CultTest`, GameTesty `cult_found/crypt/subject/money/orders/secret`, snímky `tools/review/capture.sh religion sk_sk`.
+- **Predpoklady**: všetky čísla sú návrh; kult má zatiaľ len zakladateľ.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, krypta v kopcoch.
+- **Ďalší krok**: kulty ostatných členov a vyššie úrovne podľa zadania.
 
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
