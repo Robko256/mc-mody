@@ -383,7 +383,7 @@ public final class FinanceService {
     private static FinanceSnapshot.Person person(CreditBook b, Ctx c, String key, String name, boolean known) {
         NpcFirm firm = c.npc().firm(key);
         if (firm != null) {
-            return new FinanceSnapshot.Person(key, firm.nameKey().isEmpty() ? firm.nameArg() : firm.nameKey(), true, known ? CreditBook.grade(firm) : -1, known && firm.loan() > 0 ? 1 : 0,
+            return new FinanceSnapshot.Person(key, firm.nameKey() + "|" + firm.nameArg(), true, known ? CreditBook.grade(firm) : -1, known && firm.loan() > 0 ? 1 : 0,
                     known ? firm.loan() : 0, known ? firm.lossWeeks() * 7L : 0, 0, 0);
         }
         CreditBook.Entry e = b.entry(key);

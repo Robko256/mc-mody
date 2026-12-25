@@ -48,13 +48,10 @@ public class CultScreen extends FramedScreen<CultMenu> {
     @Override
     protected Skin skin() { return S; }
 
-    private boolean choosing() { return menu.view() != null && (menu.view().level == 0 || !menu.view().popes.isEmpty()); }
+    private boolean choosing() { return menu.view() != null && menu.view().level == 0; }
 
     @Override
     protected List<Component> tabs() { return choosing() ? List.of(tr("tab.choose")) : List.of(tr("tab.cult"), tr("tab.people"), tr("tab.ready"), tr("tab.orders")); }
-
-    @Override
-    protected net.minecraft.resources.Identifier tabIcon(int index) { return CultClient.id("textures/gui/tab_" + List.of("cult", "people", "ready", "orders").get(index) + ".png"); }
 
     @Override
     protected void containerTick() {
@@ -67,7 +64,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private static Component name(Row r) { return Folk.name(r.name); }
 
-    private static MutableComponent role(Row r) { return r.role.isEmpty() ? tr("role.none") : r.place.isEmpty() ? Component.translatable(r.role) : tr("role.at", Component.translatable(r.role), r.place); }
+    private static MutableComponent role(Row r) { return r.rank == 0 && r.id.equals(Cult.POPE_ID) ? tr("role.pope") : r.role.isEmpty() ? tr("role.none") : r.place.isEmpty() ? Component.translatable(r.role) : tr("role.at", Component.translatable(r.role), r.place); }
 
     private static String euro(long v) { return String.format(java.util.Locale.ROOT, "%,d €", v).replace(',', ' '); }
 
@@ -75,7 +72,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private static void portrait(GuiGraphicsExtractor g, String who, int x, int y, int h) {
         // Svetlejší podklad, aby tmavé rúcho nesplynulo so stranou.
-        g.fillGradient(x, y, x + h * 8 / 9, y + h, 0xFF8A68B4, 0xFF38224F);
+        g.fillGradient(x, y, x + h * 8 / 9, y + h, 0xFF4A3D63, 0xFF2A2338);
         g.blit(RenderPipelines.GUI_TEXTURED, CultClient.id("textures/gui/" + who + ".png"), x, y, 0, 0, h * 8 / 9, h, h * 8 / 9, h);
     }
 
@@ -86,10 +83,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         CultMenu.View v = menu.view();
         if (v == null) return;
         if (choosing()) {
-            for (int i = 0; i < v.popes.size(); i++) {
-                Row r = v.popes.get(i);
-                button(Ui.RX1 - 68, Ui.RTOP + 12 + i * CARD + 24, 64, 12, tr("choose.take"), Kind.SECONDARY, () -> send(Action.FOUND, 0, r.id));
-            }
+            primary(PW, tr("choose.take"), () -> send(Action.FOUND, 0, ""));
             return;
         }
         switch (tab) {
@@ -127,8 +121,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
         for (int i = 0; i < Math.min(2, v.chosen.size()); i++) {
             Row r = v.chosen.get(i);
             int y = 163 + i * 27;
-            button(Ui.LX1 - 54, y, 50, 12, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
-            button(Ui.LX1 - 54, y + 12, 50, 12, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
+            button(Ui.LX1 - 54, y, 50, 11, tr("ready.send"), Kind.SECONDARY, () -> send(Action.SEND, 0, r.id));
+            button(Ui.LX1 - 54, y + 12, 50, 11, tr("ready.free"), Kind.SECONDARY, () -> send(Action.FREE, 0, r.id));
         }
         for (int i = 0; i < v.found.size(); i++) {
             Row r = v.found.get(i);
@@ -185,7 +179,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         CultMenu.View v = menu.view();
         if (v == null) return;
         if (choosing()) {
-            for (int i = 0; i < v.popes.size(); i++) S.card(g, Ui.RX0, Ui.RTOP + 12 + i * CARD, Ui.RX1, Ui.RTOP + 12 + i * CARD + CARD - 3, false);
+            for (int i = 0; i < 3; i++) S.card(g, Ui.RX0, Ui.RTOP + 12 + i * CARD, Ui.RX1, Ui.RTOP + 12 + i * CARD + CARD - 3, false);
             return;
         }
         switch (tab) {
@@ -220,12 +214,10 @@ public class CultScreen extends FramedScreen<CultMenu> {
         portrait(g, "pope", Ui.LX0 + (PW - 99) / 2, Ui.TOP - 2, 112);
         Ui.wrap(g, font, tr("choose.text"), Ui.LX0, Ui.TOP + 112, PW, S.ink(), 5);
         Ui.label(g, font, tr("choose.who"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        for (int i = 0; i < v.popes.size(); i++) {
-            Row r = v.popes.get(i);
+        for (int i = 0; i < 3; i++) {
             int y = Ui.RTOP + 12 + i * CARD;
-            Ui.bold(g, font, name(r), Ui.RX0 + 5, y + 4, PW - 10, S.ink());
-            Ui.text(g, font, role(r), Ui.RX0 + 5, y + 15, PW - 10, S.inkSoft());
-            Ui.text(g, font, tr("choose.wit", r.percent), Ui.RX0 + 5, y + 26, PW - 76, S.accent());
+            Ui.bold(g, font, tr("choose." + i), Ui.RX0 + 5, y + 4, PW - 10, S.ink());
+            Ui.wrap(g, font, tr("choose." + i + ".text"), Ui.RX0 + 5, y + 15, PW - 10, S.inkSoft(), 2);
         }
     }
 
@@ -293,7 +285,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
             Row r = v.members.get(i);
             int y = Ui.TOP + 12 + i * ROW;
             Ui.text(g, font, name(r), Ui.LX0 + 6, y + 4, 100, r.silent ? S.inkOff() : S.ink());
-            Ui.labelRight(g, font, tr(r.silent ? "people.silent" : "rank." + RANK[r.rank]).getString(), Ui.LX1 - 5, y + 5, r.silent ? BAD : S.accent());
+            Ui.labelRight(g, font, tr(r.silent ? "people.silent" : r.busy ? "people.busy" : "rank." + RANK[r.rank]).getString(), Ui.LX1 - 5, y + 5, r.silent ? BAD : S.accent());
         }
         int end = Ui.TOP + 16 + v.members.size() * ROW;
         if (!v.vacancy.isEmpty()) Ui.wrap(g, font, tr("people.vacancy", tr("rank." + v.vacancy)), Ui.LX0, end, PW, S.inkSoft(), 2);
@@ -359,7 +351,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         Ui.label(g, font, tr("orders.now", v.orders.size(), v.hands), Ui.RX0, y, PW, S.inkSoft());
         for (int i = 0; i < v.orders.size(); i++) {
             Row o = v.orders.get(i);
-            Ui.text(g, font, tr("orders.line", tr("task." + Cult.Task.of(o.rank).key()), name(o), o.days), Ui.RX0, y + 10 + i * 10, PW, S.ink());
+            Ui.text(g, font, o.who.isEmpty() ? tr("orders.stuck", tr("task." + Cult.Task.of(o.rank).key()), name(o)) : tr("orders.line", Folk.name(o.who), tr("task." + Cult.Task.of(o.rank).key()), name(o), o.days), Ui.RX0, y + 10 + i * 10, PW, S.ink());
         }
         Ui.label(g, font, tr("ink"), Ui.RX0, 187, PW, S.inkSoft());
     }

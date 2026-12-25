@@ -16,10 +16,12 @@ import sk.realms.elite.trial.Trial;
 import sk.realms.elite.trial.TrialMenu;
 import sk.realms.elite.trial.TrialNetwork.Action;
 
-/** Výber člena Elity na skúšanie: vľavo sedem pozícií, vpravo ty v jeho podobe a jedno tlačidlo. */
+/** Výber člena Elity na skúšanie: vľavo sedem pozícií, v strede ty v jeho podobe, vpravo text a jedno tlačidlo. */
 public class TrialScreen extends FramedScreen<TrialMenu> {
     private static final Skin S = Skin.ELITE;
-    private static final int PW = Ui.PAGE_W, ROW = 20, FIG_Y0 = 34, FIG_Y1 = 146;
+    private static final int ROW = 23;
+    /** Zoznam vľavo, veľká postava v strede, text a tlačidlá vpravo. */
+    private static final int LIST_X1 = 156, TX0 = 278, TW = Ui.W - 2 - TX0, NAME_Y = 64, LOOKS_Y = 142;
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII"};
     /** Zvolená pozícia; −1 = tá, ktorou zakladateľ práve je. */
     private int pick = -1;
@@ -61,27 +63,29 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
     protected void initTab(int tab) {
         TrialMenu.View v = menu.view();
         if (v == null || v.stages.isEmpty()) return;
-        int seat = picked(v), half = PW / 2 - 2, looks = Trial.LOOKS[seat].length;
+        int seat = picked(v), looks = Trial.LOOKS[seat].length;
         boolean free = v.holders.get(seat).isEmpty() || seat == 0;
         for (int i = 0; free && looks > 1 && i < looks; i++) {
-            int color = i, w = PW / looks - 4;
-            button(Ui.RX0 + 4 + i * (w + 4) - (i > 0 ? 2 : 0), FIG_Y1 - 17, w, 13, Component.translatable("realms_elite.look." + Looks.NAMES[Trial.LOOKS[seat][i]]),
-                    i == v.colors.get(seat) ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.COLOR, seat << 4 | color));
+            int color = i;
+            button(TX0, LOOKS_Y + i * 18, TW, 15, Component.translatable("realms_elite.look." + Looks.NAMES[Trial.LOOKS[seat][i]]), UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.COLOR, seat << 4 | color))
+                    .selected(i == v.colors.get(seat));
         }
         if (seat == v.playing) {
-            if (seat == 0) primary(PW, tr("window.mine"), () -> TrialClient.send(Action.WINDOW, 0));
+            if (seat == 0) main(tr("window.mine"), () -> TrialClient.send(Action.WINDOW, 0));
             else {
-                button(Ui.RX0, Ui.ACTION_Y, half, Ui.ACTION_H, tr("window"), UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.WINDOW, 0)).active = v.stages.get(seat) == Trial.Stage.PLAYABLE.ordinal();
-                button(Ui.RX0 + half + 4, Ui.ACTION_Y, half, Ui.ACTION_H, tr("back"), UiButton.Kind.PRIMARY, () -> TrialClient.send(Action.PLAY, 0));
+                button(TX0, Ui.ACTION_Y - 20, TW, Ui.ACTION_H, tr("window"), UiButton.Kind.SECONDARY, () -> TrialClient.send(Action.WINDOW, 0)).active = v.stages.get(seat) == Trial.Stage.PLAYABLE.ordinal();
+                main(tr("back"), () -> TrialClient.send(Action.PLAY, 0));
             }
-        } else primary(PW, seat == 0 ? tr("back") : tr("play"), () -> TrialClient.send(Action.PLAY, seat)).active = free && v.stages.get(seat) != Trial.Stage.PLANNED.ordinal();
+        } else main(seat == 0 ? tr("back") : tr("play"), () -> TrialClient.send(Action.PLAY, seat)).active = free && v.stages.get(seat) != Trial.Stage.PLANNED.ordinal();
     }
+
+    private UiButton main(Component text, Runnable action) { return button(TX0, Ui.ACTION_Y, TW, Ui.ACTION_H, text, UiButton.Kind.PRIMARY, action); }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         TrialMenu.View v = menu.view();
         int rx = (int) event.x() - leftPos, ry = (int) event.y() - topPos - Ui.TOP;
-        if (v != null && !v.stages.isEmpty() && rx >= Ui.LX0 && rx < Ui.LX1 && ry >= 0 && ry / ROW < v.stages.size() && ry % ROW < ROW - 2) {
+        if (v != null && !v.stages.isEmpty() && rx >= Ui.LX0 && rx < LIST_X1 && ry >= 0 && ry / ROW < v.stages.size() && ry % ROW < ROW - 2) {
             int seat = ry / ROW;
             // Dvojklik na voľného člena ho rovno vyskúša.
             if (doubleClick && seat == picked(v) && seat != v.playing && v.stages.get(seat) != Trial.Stage.PLANNED.ordinal()) TrialClient.send(Action.PLAY, seat);
@@ -111,44 +115,36 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
         TrialMenu.View v = menu.view();
         if (v == null || v.stages.isEmpty()) return;
         int seat = picked(v);
+        int mx = mouseX() - leftPos, my = mouseY() - topPos;
         for (int i = 0; i < v.stages.size(); i++) {
             int y = Ui.TOP + i * ROW;
-            Seat s = Seat.of(i);
-            boolean now = i == v.playing, off = v.stages.get(i) == Trial.Stage.PLANNED.ordinal();
-            S.card(g, Ui.LX0, y, Ui.LX1, y + ROW - 2, i == seat);
-            if (now) g.fill(Ui.LX0, y, Ui.LX0 + 2, y + ROW - 2, s.light);
-            Skin.diamond(g, Ui.LX0 + 10, y + 9, off ? 2 : 3, off ? 0xFF4A3066 : s.color, off ? 0xFF6B5A88 : s.light);
+            boolean now = i == v.playing, on = i == seat, off = v.stages.get(i) == Trial.Stage.PLANNED.ordinal(), over = mx >= Ui.LX0 && mx < LIST_X1 && my >= y && my < y + ROW - 2;
+            if (on) g.fill(Ui.LX0 - 8, y, Ui.LX0 - 6, y + ROW - 3, Seat.of(i).light);
             String st = state(v, i).getString();
-            Ui.bold(g, font, name(i), Ui.LX0 + 19, y + 5, PW - 30 - Ui.width(font, st), off ? S.inkOff() : S.ink());
-            Ui.textRight(g, font, st, Ui.LX1 - 5, y + 5, now ? s.light : off ? S.inkOff() : S.inkSoft());
+            int ink = on || over ? S.ink() : off ? S.inkOff() : 0xFFD5D7DB;
+            Ui.bold(g, font, name(i), Ui.LX0, y + 5, LIST_X1 - Ui.LX0 - 6 - Ui.width(font, st), ink);
+            Ui.textRight(g, font, st, LIST_X1, y + 5, now ? Seat.of(i).light : off ? S.inkOff() : S.inkSoft());
         }
         Seat s = Seat.of(seat);
-        Ui.label(g, font, tr("seat", ROMAN[seat]), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
         figure(g, v, seat, s);
-        Ui.title(g, font, name(seat), Ui.RX0, FIG_Y1 + 4, PW, s.light);
+        Ui.label(g, font, tr("seat", ROMAN[seat]), TX0, NAME_Y - 11, TW, S.inkSoft());
+        Ui.title(g, font, name(seat), TX0, NAME_Y, TW, S.ink());
         Component text = !v.holders.get(seat).isEmpty() && seat != 0 ? tr("text.taken") : Component.translatable("realms_elite.seat." + s.key() + (seat == v.playing && seat != 0 ? ".now" : ".text"));
-        Ui.wrap(g, font, text, Ui.RX0, FIG_Y1 + 19, PW, S.ink(), 3);
+        Ui.wrap(g, font, text, TX0, NAME_Y + 21, TW, S.ink(), 6);
     }
 
-    /** Podstavec vo farbe člena; kreslí sa pod tlačidlami farieb. */
+    /** Svet je za postavou svetlejší než v iných oknách. */
     @Override
-    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
-        TrialMenu.View v = menu.view();
-        if (v == null || v.stages.isEmpty()) return;
-        Seat s = Seat.of(picked(v));
-        int x0 = Ui.RX0, x1 = Ui.RX1;
-        S.card(g, x0, FIG_Y0, x1, FIG_Y1, false);
-        for (int i = 0; i < 40; i++) g.fill(x0 + 1, FIG_Y1 - 2 - i, x1 - 1, FIG_Y1 - 1 - i, 0x48 - i * 2 + (i >= 36 ? i * 2 - 0x48 : 0) << 24 | s.color & 0xFFFFFF);
-    }
+    protected int middle() { return 0x8C; }
 
     /** Hráč v podobe člena; otáča sa za myšou, ale vždy ukazuje tvár. */
     private void figure(GuiGraphicsExtractor g, TrialMenu.View v, int seat, Seat s) {
-        int x0 = Ui.RX0, x1 = Ui.RX1, mid = (x0 + x1) / 2;
+        int x0 = 148, x1 = 286, mid = (x0 + x1) / 2;
         int[] looks = Trial.LOOKS[seat];
         if (looks.length == 0) {
-            Skin.diamond(g, mid, FIG_Y0 + 46, 16, s.color & 0xFFFFFF | 0x66000000, s.light & 0xFFFFFF | 0x66000000);
+            Skin.diamond(g, mid, 110, 16, s.color & 0xFFFFFF | 0x66000000, s.light & 0xFFFFFF | 0x66000000);
             Component c = tr("no_figure");
-            Ui.text(g, font, c, mid - Ui.width(font, c.getString()) / 2, FIG_Y0 + 76, PW, S.inkSoft());
+            Ui.wrap(g, font, c, mid - 45, 142, 96, S.inkSoft(), 2);
             return;
         }
         if (minecraft == null || minecraft.player == null) return;
@@ -158,9 +154,9 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
             g.pose().translate(-leftPos, -topPos);
             // Masky, mesto na hlave a váhy siahajú vysoko, preto je postava menšia a stojí nižšie.
             boolean tall = seat == Trial.PHANTOM || seat == Trial.MIND_ARCHITECT || seat == Trial.JUDGE;
-            int y0 = topPos + FIG_Y0 + (tall ? 2 : 8), y1 = topPos + FIG_Y1 - (looks.length > 1 ? 16 : tall ? -22 : 4), cx = leftPos + mid, cy = (y0 + y1) / 2;
+            int y0 = topPos + (tall ? 10 : 8), y1 = topPos + (tall ? 256 : 234), cx = leftPos + mid, cy = (y0 + y1) / 2;
             float mx = Math.clamp(mouseX(), cx - 26, cx + 26), my = Math.clamp(mouseY(), cy - 14, cy + 10);
-            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0 + 2, y0, leftPos + x1 - 2, y1, tall ? 38 : looks.length > 1 ? 40 : 44, 0.0625F, mx, my, minecraft.player);
+            InventoryScreen.extractEntityInInventoryFollowsMouse(g, leftPos + x0, y0, leftPos + x1, y1, tall ? 52 : 76, 0.0625F, mx, my, minecraft.player);
             g.pose().popMatrix();
         } finally {
             Looks.preview = -1;

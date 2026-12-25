@@ -14,8 +14,6 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.core.PriceLevel;
 import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Folk;
-import sk.realms.economy.mind.Minds;
-import sk.realms.economy.mind.Trait;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.world.EliteService;
 import sk.realms.religion.content.CultContent;
@@ -31,11 +29,11 @@ public class CultMenu extends AbstractContainerMenu {
     /** Pocity, ktorými vie pápež dať napísať EliNews (EliteApi.ink); poradie = tlačidlá a atramenty v Order Elity. */
     public static final List<Emotion> INKS = List.of(Emotion.FEAR, Emotion.ANGER, Emotion.CONTENT, Emotion.AMBITION);
 
-    /** Človek v ktoromkoľvek zozname; {@code percent} a {@code days} znamenajú podľa zoznamu bystrosť, pripravenosť, vplyv alebo dni. */
+    /** Človek v ktoromkoľvek zozname; {@code percent} a {@code days} znamenajú podľa zoznamu pripravenosť, vplyv alebo dni. */
     public static final class Row {
         public String id = "", name = "", role = "", place = "", emotion = "", cause = "", who = "";
         public int rank, percent, days, power;
-        public boolean silent, reader, ripe;
+        public boolean silent, reader, ripe, busy;
     }
 
     public static final class Line {
@@ -52,7 +50,7 @@ public class CultMenu extends AbstractContainerMenu {
         public long quiet, price, upkeep, order, balance, given;
         public String up = "", ink = "", vacancy = "";
         public boolean here, dark;
-        public List<Row> popes = new ArrayList<>(), members = new ArrayList<>(), subjects = new ArrayList<>(), found = new ArrayList<>(), chosen = new ArrayList<>(), targets = new ArrayList<>(), orders = new ArrayList<>();
+        public List<Row> members = new ArrayList<>(), subjects = new ArrayList<>(), found = new ArrayList<>(), chosen = new ArrayList<>(), targets = new ArrayList<>(), orders = new ArrayList<>();
         public List<Line> reports = new ArrayList<>();
         public String message = "";
         public boolean ok;
@@ -83,12 +81,12 @@ public class CultMenu extends AbstractContainerMenu {
             return;
         }
         boolean needs = switch (a) {
-            case SEAL, GRANT, LEVEL, FREEDOM, RITE, INK -> false;
+            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK -> false;
             default -> true;
         };
         if (needs && id == null) return;
         Refusal r = switch (a) {
-            case FOUND -> CultService.found(sp, id);
+            case FOUND -> CultService.found(sp);
             case SEAL -> {
                 if (c.pope() == null) yield Refusal.NO_POPE;
                 if (c.site != null) yield Refusal.ALREADY;
@@ -145,12 +143,6 @@ public class CultMenu extends AbstractContainerMenu {
         long day = EconomyService.day(server);
         v.level = c.level;
         v.balance = CultService.balance(sp);
-        if (c.pope() == null) for (Folk.Person p : People.popes(server, c, 4)) {
-            Row r = row(server, p);
-            r.percent = Minds.of(server, p.id()).trait(p.id(), Trait.WIT);
-            r.power = Minds.of(server, p.id()).trait(p.id(), Trait.HONESTY);
-            v.popes.add(r);
-        }
         if (c.level == 0) return v;
         v.influence = c.influence;
         v.crypt = c.site == null ? -1 : c.site.built;
@@ -181,6 +173,7 @@ public class CultMenu extends AbstractContainerMenu {
             r.rank = m.rank.ordinal();
             r.days = (int) (day - m.since);
             r.silent = m.silent;
+            r.busy = c.busy(m.id);
             v.members.add(r);
         }
         for (Cult.Subject s : c.subjects) {
@@ -217,6 +210,7 @@ public class CultMenu extends AbstractContainerMenu {
         for (Cult.Order o : c.orders) {
             Row r = row(server, o.target, o.name);
             r.rank = o.task.ordinal();
+            r.who = o.doerName;
             r.days = (int) Math.ceil(o.left);
             v.orders.add(r);
         }

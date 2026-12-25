@@ -1,20 +1,36 @@
 package sk.realms.religion.world;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.VenueVisitor;
+import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
@@ -22,40 +38,79 @@ import sk.realms.religion.core.CultData;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
 
-/** Ľudia v krypte: telá stoja len vtedy, keď je nablízku hráč, a neukladajú sa. Pred zakladateľom všetci pokľaknú. */
+/**
+ * Život v krypte: telá stoja len vtedy, keď je nablízku hráč, a neukladajú sa. Keď vojde boh, kŕdeľ sa zdvihne, všetci na chvíľu
+ * pokľaknú a pápež ho osloví; kým boh sedí na tróne, kľačia stále. Raz za týždeň príde v noci sprievod so sviečkami.
+ */
 public final class CryptLife {
     private static final int SEEN = 48;
+    /** Ako dlho sa kľačí po príchode a po obrade (sekundy) a každých koľko sekúnd povie pápež ďalšiu vetu. */
+    private static final int BOW = 7, RITE = 20, PAUSE = 4;
+    /** Krok sprievodu za tik a odstup medzi ľuďmi. */
+    private static final double PACE = .085, GAP = 1.8;
     private static final Map<String, LivingEntity> BODIES = new HashMap<>();
+    private static final Deque<Component> WORDS = new ArrayDeque<>();
+    /** Kto ide v sprievode, v poradí; {@code marched} = koľko blokov prešiel prvý. */
+    private static List<String> march = List.of();
+    private static double marched;
+    private static boolean inside;
+    private static int seconds, bow;
+    private static long spoke = -1;
 
     private CryptLife() {
     }
 
-    static void reset() { BODIES.clear(); }
+    static void reset() {
+        BODIES.clear();
+        WORDS.clear();
+        march = List.of();
+        inside = false;
+        seconds = bow = 0;
+        spoke = -1;
+    }
 
+    private static Vec3 heart(Cult.Site s) { return Crypt.pos(s, .5, CryptPlan.FLOOR + 1, 24.5); }
+
+    /** Svet krypty, ak je pri nej niekto, kto by ju videl. */
+    private static @Nullable ServerLevel seen(MinecraftServer server, Cult.@Nullable Site s) {
+        ServerLevel level = s == null || s.built < 1 ? null : Crypt.level(server, s);
+        if (level == null) return null;
+        Vec3 heart = heart(s);
+        return level.players().stream().anyMatch(p -> p.distanceToSqr(heart) < SEEN * SEEN) && level.isLoaded(BlockPos.containing(heart)) ? level : null;
+    }
+
+    /** Raz za sekundu. */
     public static void tick(MinecraftServer server) {
         Cult c = CultData.get(server).cult();
         Cult.Site s = c.site;
-        ServerLevel level = s == null || s.built < 1 ? null : Crypt.level(server, s);
-        Vec3 heart = s == null ? Vec3.ZERO : Crypt.pos(s, .5, CryptPlan.FLOOR + 1, 24.5);
-        if (level == null || level.players().stream().noneMatch(p -> p.distanceToSqr(heart) < SEEN * SEEN) || !level.isLoaded(net.minecraft.core.BlockPos.containing(heart))) {
+        ServerLevel level = seen(server, s);
+        if (level == null) {
+            stop(server, s);
             clear();
+            inside = false;
             return;
         }
+        seconds++;
         ServerPlayer god = CultService.god(server);
-        boolean kneel = god != null && god.level() == level && Crypt.inside(s, level, god.position());
-        Map<String, Boolean> now = new HashMap<>();
+        boolean here = god != null && god.level() == level && Crypt.inside(s, level, god.position()), throne = here && CultService.enthroned(god, s);
+        if (here && !inside) enter(server, level, c, s, god);
+        inside = here;
+        if (bow > 0) bow--;
+        boolean kneel = throne || here && bow > 0;
+        Set<String> now = new HashSet<>();
         List<CryptPlan.Stand> places = Crypt.stands(s);
         for (int i = 0; i < c.members.size() && i < places.size(); i++) {
             Cult.Member m = c.members.get(i);
-            if (m.silent) continue;
-            Cultist b = (Cultist) body(level, "m" + m.id, () -> CultContent.CULTIST.get().create(level, EntitySpawnReason.EVENT));
+            boolean pope = m.rank == Cult.Rank.POPE;
+            // Koho pápež poslal von, ten v krypte nie je; pápež má telo až od svojho zrodu.
+            if (m.silent || c.busy(m.id) || pope && !c.born) continue;
+            now.add("m" + m.id);
+            if (march.contains(m.id)) continue;
+            Cultist b = cultist(level, m);
             if (b == null) continue;
-            b.person = m.uuid();
-            b.role(m.rank.ordinal());
-            if (b.kneels() != kneel && kneel && i == 0) level.playSound(null, b.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.NEUTRAL, 1, .5F);
             b.kneel(kneel);
-            stand(b, s, places.get(i), god != null && kneel && i == 0 ? god.position() : null);
-            now.put("m" + m.id, true);
+            Vec3 face = !here ? null : pope || throne ? god.position() : null;
+            stand(b, s, pope && throne ? CryptPlan.aside() : places.get(i), face);
         }
         for (int i = 0; i < c.subjects.size(); i++) {
             Cult.Subject x = c.subjects.get(i);
@@ -64,13 +119,65 @@ public final class CryptLife {
             b.person = x.uuid();
             stand(b, s, CryptPlan.subject(s.built, i), null);
             if (x.ripe()) level.sendParticles(ParticleTypes.WITCH, b.getX(), b.getY() + 1.6, b.getZ(), 2, .3, .3, .3, 0);
-            now.put("s" + x.id, true);
+            now.add("s" + x.id);
         }
+        if (here) for (LivingEntity b : BODIES.values()) if (b instanceof Cultist x) x.greet(Math.sqrt(x.distanceToSqr(god)));
         BODIES.entrySet().removeIf(e -> {
-            if (now.containsKey(e.getKey())) return false;
+            if (now.contains(e.getKey())) return false;
             e.getValue().discard();
             return true;
         });
+        offering(level, c, s);
+        voices(level, c, s);
+        if (god != null && !WORDS.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(WORDS.poll());
+        if (march.isEmpty() && level.isDarkOutside() && c.day - c.marched >= Cult.WEEK && c.day - c.rite >= Cult.WEEK) start(server, level, c, s);
+    }
+
+    /** Boh vošiel: pri prvom raze sa zrodí pápež, potom ho vždy osloví. */
+    private static void enter(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s, ServerPlayer god) {
+        bow = BOW;
+        sound(level, s, .5, s.built > 1 ? 30 : 19, CultContent.WINGS.get(), 1, 1);
+        Cult.Member p = c.pope();
+        if (p == null) return;
+        if (!c.born) {
+            c.born = true;
+            CultService.dirty(server);
+            Cultist b = cultist(level, p);
+            if (b != null) b.birth(true);
+            sound(level, s, .5, 20, CultContent.CHANT.get(), 1, 1);
+            WORDS.clear();
+            WORDS.add(Component.translatable("realms_religion.voice.born.0"));
+            WORDS.add(Component.translatable("realms_religion.voice.born.1"));
+            return;
+        }
+        // To isté nehovorí dookola, keď boh len prejde cez dvere.
+        if (spoke >= 0 && seconds - spoke < 60) return;
+        spoke = seconds;
+        WORDS.clear();
+        WORDS.addAll(CultVoice.lines(c));
+        c.heard = c.done;
+    }
+
+    /** Truhlička s darom stojí v krypte, kým si ju boh nevyzdvihne. */
+    static void offering(ServerLevel level, Cult c, Cult.Site s) {
+        BlockPos at = Crypt.pos(s, CryptPlan.gift(s.built));
+        BlockState b = level.getBlockState(at);
+        if (c.gift(c.day) && s.built >= c.level && b.isAir()) {
+            level.setBlock(at, CultContent.GIFT.get().defaultBlockState().setValue(CryptFurniture.FACING, Crypt.rotation(s.turn).rotate(Direction.NORTH)), Block.UPDATE_ALL);
+            level.playSound(null, at, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, .7F, .8F);
+        } else if (!c.gift(c.day) && b.is(CultContent.GIFT)) level.removeBlock(at, false);
+    }
+
+    /** Šepot v pivnici, na 2. úrovni zbor, ak má kto spievať. */
+    private static void voices(ServerLevel level, Cult c, Cult.Site s) {
+        if (level.players().stream().noneMatch(p -> Crypt.inside(s, level, p.position()))) return;
+        boolean choir = s.built > 1 && c.members.stream().filter(m -> !m.silent).count() > 3;
+        if (choir && seconds % 17 == 0) sound(level, s, .5, 27, CultContent.CHANT.get(), .55F, 1);
+        if (seconds % 13 == 5) sound(level, s, seconds % 2 == 0 ? -3 : 4, s.built > 1 ? 17 + seconds % 14 : 17, CultContent.WHISPER.get(), .5F, 1);
+    }
+
+    private static void sound(ServerLevel level, Cult.Site s, double x, double z, SoundEvent e, float volume, float pitch) {
+        level.playSound(null, BlockPos.containing(Crypt.pos(s, x, CryptPlan.FLOOR + 2, z)), e, SoundSource.AMBIENT, volume, pitch);
     }
 
     private static void clear() {
@@ -79,10 +186,18 @@ public final class CryptLife {
         BODIES.clear();
     }
 
-    private static @org.jspecify.annotations.Nullable LivingEntity body(ServerLevel level, String key, java.util.function.Supplier<? extends net.minecraft.world.entity.Mob> make) {
+    private static @Nullable Cultist cultist(ServerLevel level, Cult.Member m) {
+        Cultist b = (Cultist) body(level, "m" + m.id, () -> CultContent.CULTIST.get().create(level, EntitySpawnReason.EVENT));
+        if (b == null) return null;
+        b.person = m.uuid();
+        b.role(m.rank.ordinal());
+        return b;
+    }
+
+    private static @Nullable LivingEntity body(ServerLevel level, String key, Supplier<? extends @Nullable Mob> make) {
         LivingEntity old = BODIES.get(key);
         if (old != null && !old.isRemoved() && old.level() == level) return old;
-        net.minecraft.world.entity.Mob b = make.get();
+        Mob b = make.get();
         if (b == null) return null;
         // Tvár človeka je vždy tá istá, lebo ju určuje jeho ID.
         b.setUUID(UUID.nameUUIDFromBytes(("realms_religion:" + key).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -95,23 +210,114 @@ public final class CryptLife {
         return b;
     }
 
-    private static void stand(LivingEntity b, Cult.Site s, CryptPlan.Stand at, @org.jspecify.annotations.Nullable Vec3 look) {
+    private static float toward(Vec3 from, Vec3 to) { return (float) Math.toDegrees(Math.atan2(from.x - to.x, to.z - from.z)); }
+
+    private static void stand(LivingEntity b, Cult.Site s, CryptPlan.Stand at, @Nullable Vec3 look) {
         Vec3 p = Crypt.pos(s, at.x(), at.y(), at.z());
         float yaw = Crypt.yaw(s) + (at.look() > 0 ? 0 : at.look() < 0 ? 180 : at.x() < 0 ? -90 : 90);
-        if (look != null && look.distanceToSqr(p) > 1) yaw = (float) Math.toDegrees(Math.atan2(p.x - look.x, look.z - p.z));
-        b.snapTo(p.x, p.y, p.z, yaw, 0);
+        if (look != null && look.distanceToSqr(p) > 1) yaw = toward(p, look);
+        place(b, p, yaw);
+    }
+
+    private static void place(LivingEntity b, Vec3 p, float yaw) {
+        if (b.isAddedToLevel()) b.setPos(p);
+        else b.snapTo(p.x, p.y, p.z, yaw, 0);
+        b.setYRot(yaw);
         b.setYHeadRot(yaw);
         b.setYBodyRot(yaw);
         if (!b.isAddedToLevel()) ((ServerLevel) b.level()).addFreshEntity(b);
     }
 
-    /** Obrad: zvon, mory zo svetla a plameň nad oltárom. */
+    // ------------------------------------------------------------------ sprievod
+
+    /** Zvoláva sa zvonom pred chatrčou; ide každý, kto nemlčí a nie je na príkaze. */
+    public static void start(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+        march = c.members.stream().filter(m -> m.rank != Cult.Rank.POPE && !m.silent && !c.busy(m.id)).map(m -> m.id).toList();
+        if (march.isEmpty()) return;
+        marched = 0;
+        c.marched = c.day;
+        CultService.dirty(server);
+        for (String id : march) {
+            LivingEntity b = BODIES.remove("m" + id);
+            if (b != null) b.discard();
+        }
+        door(level, s, true);
+        level.playSound(null, BlockPos.containing(Crypt.pos(s, .5, 4, 2)), CultContent.BELL.get(), SoundSource.BLOCKS, 2, 1);
+        ServerPlayer god = CultService.god(server);
+        if (god != null) CultService.say(god, "march");
+    }
+
+    /** Každý tik posunie sprievod o krok. */
+    public static void walk(MinecraftServer server) {
+        if (march.isEmpty()) return;
+        Cult c = CultData.get(server).cult();
+        Cult.Site s = c.site;
+        ServerLevel level = s == null ? null : Crypt.level(server, s);
+        if (level == null) {
+            march = List.of();
+            return;
+        }
+        marched += PACE;
+        List<CryptPlan.Stand> places = Crypt.stands(s);
+        boolean going = false;
+        for (int i = 0; i < march.size(); i++) {
+            Cult.Member m = c.member(march.get(i));
+            int at = m == null ? -1 : c.members.indexOf(m);
+            double d = marched - i * GAP;
+            if (at < 0 || at >= places.size()) continue;
+            if (d < 0) {
+                going = true;
+                continue;
+            }
+            Cultist b = cultist(level, m);
+            if (b == null) continue;
+            List<double[]> path = CryptPlan.path(places.get(at));
+            double[] from = path.getFirst(), to = path.getLast();
+            for (int k = 1; k < path.size(); k++) {
+                double[] next = path.get(k);
+                double long_ = Math.hypot(next[0] - from[0], next[1] - from[1]);
+                if (d <= long_) {
+                    to = new double[]{from[0] + (next[0] - from[0]) * d / long_, from[1] + (next[1] - from[1]) * d / long_};
+                    going = true;
+                    break;
+                }
+                d -= long_;
+                from = next;
+            }
+            Vec3 p = Crypt.pos(s, to[0], CryptPlan.step(to[1]), to[1]);
+            if (to[1] < 0) p = new Vec3(p.x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(p.x), (int) Math.floor(p.z)), p.z);
+            Vec3 old = b.position();
+            place(b, p, b.isAddedToLevel() && old.distanceToSqr(p) > 1e-5 && old.subtract(p).horizontalDistanceSqr() > 1e-6 ? toward(old, p) : b.isAddedToLevel() ? b.getYRot() : Crypt.yaw(s));
+        }
+        if (!going) stop(server, s);
+    }
+
+    private static void stop(MinecraftServer server, Cult.@Nullable Site s) {
+        if (march.isEmpty()) return;
+        march = List.of();
+        ServerLevel level = s == null ? null : Crypt.level(server, s);
+        if (level != null) door(level, s, false);
+    }
+
+    private static void door(ServerLevel level, Cult.Site s, boolean open) {
+        for (int y = 1; y <= 2; y++) {
+            BlockPos p = Crypt.pos(s, new BlockPos(0, y, 1));
+            if (!level.isLoaded(p)) return;
+            BlockState b = level.getBlockState(p);
+            if (b.getBlock() instanceof DoorBlock && b.getValue(DoorBlock.OPEN) != open) level.setBlock(p, b.setValue(DoorBlock.OPEN, open), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+        level.playSound(null, Crypt.pos(s, new BlockPos(0, 1, 1)), open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1, .8F);
+    }
+
+    /** Obrad: zvon, zbor, mory zo svetla a plameň nad oltárom. */
     static void rite(MinecraftServer server) {
         Cult.Site s = CultData.get(server).cult().site;
         ServerLevel level = s == null ? null : Crypt.level(server, s);
         if (level == null) return;
+        bow = RITE;
         Vec3 at = Crypt.pos(s, .5, CryptPlan.FLOOR + 3, s.built > 1 ? 31.5 : 20.5);
-        level.playSound(null, net.minecraft.core.BlockPos.containing(at), SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 2, .7F);
+        sound(level, s, .5, 24, CultContent.BELL.get(), 1.4F, .9F);
+        sound(level, s, .5, 26, CultContent.CHANT.get(), 1, 1);
         level.sendParticles(ParticleTypes.WITCH, at.x, at.y, at.z, 80, 1.6, 1.2, 1.6, .1);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 30, .8, .3, .8, .03);
     }

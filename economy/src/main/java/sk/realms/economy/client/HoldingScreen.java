@@ -72,7 +72,7 @@ public class HoldingScreen extends FinanceScreen {
                 if (d.manageable()) {
                     for (int i = 0; i < 4; i++) {
                         int n = i;
-                        button(RX0 + i % 2 * 90, 59 + i / 2 * 18, 86, 16, tr("goal." + i), goal == i ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> keep(() -> goal = n))
+                        button(RX0 + i % 2 * 90, 59 + i / 2 * 18, 86, 16, tr("goal." + i), goal == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> keep(() -> goal = n))
                                 .active = level > 0;
                     }
                     main = primary(110, tr("save"), () -> send(FinanceRequest.MANAGE, h.id(), d.id(), level, goal | own << 2, 0));

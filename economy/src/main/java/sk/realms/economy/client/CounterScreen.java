@@ -119,7 +119,7 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
         // Ľavá strana: zostatok a výpis z účtu.
         Ui.label(g, font, Component.translatable("realms_economy.counter.balance"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
         Ui.big(g, font, money(s.balance()), Ui.LX0, Ui.TOP + 10, lw, Ui.INK);
-        Ui.label(g, font, Component.translatable("realms_economy.counter.statement"), Ui.LX0, 90, lw, Ui.INK_SOFT);
+        Ui.label(g, font, Component.translatable("realms_economy.counter.statement"), Ui.LX0, 87, lw, Ui.INK_SOFT);
         Ui.rule(g, Ui.LX0, Ui.LX1, 99);
         if (s.statement().isEmpty()) Ui.text(g, font, Component.translatable("realms_economy.counter.statement_empty"), Ui.LX0, 104, lw, Ui.INK_SOFT);
         int y = 104;

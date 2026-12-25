@@ -566,6 +566,7 @@
   "realms_civilization.rate.food": "Food",
   "realms_civilization.rate.support": "Support",
   "realms_civilization.rate.about": "The wage is a share of the city wage, the rest a share of the settlement wage.",
+  "realms_civilization.pay.more": "more jobs, page %s/%s",
   "realms_civilization.pay.title": "Wages by job",
   "realms_civilization.trade.none": "No trade",
   "realms_civilization.trade.sell": "Sell",

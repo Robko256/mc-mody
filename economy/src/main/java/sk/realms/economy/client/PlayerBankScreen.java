@@ -407,7 +407,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
             int y = rowY(i) + top;
             boolean sel = edit && i == selectedField;
             if (sel) Ui.selected(g, Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3);
-            if (!sel && edit && hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
+            if (!sel && edit && hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.HOVER);
             Ui.text(g, font, tr("pbank.short." + FIELD_KEYS[i]), Ui.LX0, y, lw - 60, Ui.INK);
             Ui.boldRight(g, font, format(i, s.product(i)), Ui.LX1, y, Ui.INK);
         }
@@ -438,7 +438,7 @@ public class PlayerBankScreen extends FramedScreen<PlayerBankMenu> {
             PlayerBankSnapshot.Loan l = all.get(i);
             int y = Ui.TOP + 14 + i * ROW_H;
             if (i == selectedLoan) Ui.selected(g, Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3);
-            else if (hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, 0x18A07840);
+            else if (hoverRow == i) g.fill(Ui.LX0 - 2, y - 2, Ui.LX1 + 2, y + ROW_H - 3, Ui.HOVER);
             boolean request = l.amount() > 0;
             Ui.text(g, font, firmName(l), Ui.LX0, y, lw - 66, request ? Ui.STAMP : Ui.INK);
             Ui.boldRight(g, font, CounterScreen.money(request ? l.amount() : l.debt()), Ui.LX1, y, request ? Ui.STAMP : Ui.INK);

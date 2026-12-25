@@ -151,8 +151,8 @@ public class GovScreen extends StateScreen {
                     main = button(RX0, Ui.ACTION_Y, 100, Ui.ACTION_H, tr(confirm ? "force_sure" : "force"), UiButton.Kind.DANGER, () -> confirmed(() -> send(Action.FORCE, m.id, "")));
                 if (open && (iDecide(m.holder) || leads(m))) {
                     Boolean line = iDecide(m.holder) ? null : m.lines.get(state().ledBy(minecraft.player.getUUID()).id);
-                    button(RX0, 180, 86, Ui.ACTION_H, tr("vote.yes"), line != null && line ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "yes"));
-                    button(RX0 + 90, 180, 86, Ui.ACTION_H, tr("vote.no"), line != null && !line ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "no"));
+                    button(RX0, 180, 86, Ui.ACTION_H, tr("vote.yes"), line != null && line ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "yes"));
+                    button(RX0 + 90, 180, 86, Ui.ACTION_H, tr("vote.no"), line != null && !line ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(Action.LINE, m.id, "no"));
                 }
                 if (open && (head() || !m.by.isEmpty() && m.by.equals(view().me.name))) second = side(70, tr("withdraw"), () -> send(Action.WITHDRAW, m.id, ""));
             }
@@ -503,7 +503,7 @@ public class GovScreen extends StateScreen {
             for (int i = 0; i < keys.length; i++) {
                 y += 12;
                 Ui.text(g, font, tr("trait." + keys[i]), LX0, y, 88, Ui.INK_SOFT);
-                Ui.bar(g, LX0 + 90, y + 1, 54, 7, values[i] / 100.0, i > 2 ? 0xFF2F6FA8 : colour(values[i]));
+                Ui.bar(g, LX0 + 90, y + 1, 54, 7, values[i] / 100.0, i > 2 ? 0xFF7FB0E0 : colour(values[i]));
                 Ui.boldRight(g, font, values[i] + " %", LX1, y, Ui.INK);
             }
         }
@@ -602,7 +602,7 @@ public class GovScreen extends StateScreen {
         if (open || m.total > 0) {
             y += 28;
             big(g, value + " %", tr(open ? "estimate" : "in_favour"), y, value >= m.needed ? Ui.GREEN : Ui.RED);
-            Ui.bar(g, RX0, y + 19, PW, 9, value / 100.0, value >= m.needed ? 0xFF4E8A3A : 0xFF9B2C1F);
+            Ui.bar(g, RX0, y + 19, PW, 9, value / 100.0, value >= m.needed ? Ui.GREEN : Ui.RED);
             int mark = RX0 + PW * m.needed / 100;
             g.fill(mark, y + 17, mark + 1, y + 30, Ui.INK);
             y += 34;

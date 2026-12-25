@@ -35,7 +35,7 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
     public static final int TAB_HEAD = ArchitectMenu.HEAD, TAB_MEMORIES = ArchitectMenu.MEMORIES, TAB_DREAMS = ArchitectMenu.DREAMS, TAB_POWERS = 3, TAB_HOW = 4;
     private static final Skin S = Skin.MIND;
     private static final int PW = Ui.PAGE_W, CARD = 57, ROW = 17, MEMORIES = 8, OPTION = 26, OPTIONS = 5, OPTION_Y = 69, FEELINGS = 3;
-    private static final int TEAL = 0xFF35DCD6, AMBER = 0xFFFFA24A, WHITE = 0xFFFFFFFF, BAD = 0xFFFF7A4C;
+    private static final int TEAL = 0xFF5FD0C6, AMBER = 0xFFE3A766, WHITE = 0xFFFFFFFF, BAD = Ui.RED;
     private ArchitectMenu.@Nullable View shown;
     private int page, memory, lie;
     private String about = "";
@@ -238,9 +238,9 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         if (tab == TAB_POWERS) for (int i = 0; i < Power.values().length; i++) S.card(g, cardX(i), cardY(i), cardX(i) + PW, cardY(i) + CARD, i == v.selected);
         if (tab == TAB_HEAD) for (int i = 0; i < v.minds.size(); i++) S.card(g, Ui.LX0, rowY(i), Ui.LX1, rowY(i) + ROW - 2, v.minds.get(i).id.equals(v.chosen));
         if (tab == TAB_HEAD && in != null) {
-            layer(g, 20, 54, 0xFFF3EEE3, 0xFFD8D0C0);
-            layer(g, 57, 113, 0xFF35DCD6, 0xFF16383F);
-            layer(g, 116, 196, 0xFFC98A55, 0xFF2B1A14);
+            layer(g, 20, 54, WHITE);
+            layer(g, 57, 113, TEAL);
+            layer(g, 116, 196, AMBER);
         }
         if (tab == TAB_MEMORIES && in != null) for (int i = 0; i < MEMORIES && page * MEMORIES + i < in.memories.size(); i++) S.card(g, Ui.LX0, rowY(i), Ui.LX1, rowY(i) + ROW - 2, in.memories.get(page * MEMORIES + i) == memo(in));
         if (tab == TAB_DREAMS) {
@@ -249,29 +249,25 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         }
     }
 
-    /** Vrstva mysle ako poschodie veže: okraj svojej farby, vnútri tma. */
-    private static void layer(GuiGraphicsExtractor g, int y0, int y1, int edge, int face) {
-        g.fill(Ui.RX0 - 3, y0, Ui.RX1 + 3, y1, 0xFF071216);
-        g.fill(Ui.RX0 - 2, y0 + 1, Ui.RX1 + 2, y1 - 1, edge);
-        g.fill(Ui.RX0 - 2, y0 + 3, Ui.RX1 + 2, y1 - 1, face);
-        g.fill(Ui.RX0 - 2, y1 - 2, Ui.RX1 + 2, y1 - 1, 0x40000000);
+    /** Vrstva mysle: jemná plocha s pásikom svojej farby (navonok biela, vedomie tyrkysová, podvedomie jantárová). */
+    private static void layer(GuiGraphicsExtractor g, int y0, int y1, int edge) {
+        g.fill(Ui.RX0 - 3, y0, Ui.RX1 + 3, y1, Ui.VEIL);
+        g.fill(Ui.RX0 - 3, y0, Ui.RX0 - 1, y1, edge);
     }
 
     /** Okno do sna: pekný má nočnú oblohu s ostrovom, zlý hnedú tmu s očami. */
     private static void window(GuiGraphicsExtractor g, boolean bad) {
         int x0 = Ui.RX0, y0 = Ui.RTOP - 1, x1 = Ui.RX1, y1 = 122, line = bad ? AMBER : TEAL;
         double now = (System.currentTimeMillis() % 1000000L) / 1000.0;
-        g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, 0xFF071216);
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, bad ? 0xFF8D5A35 : 0xFFF3EEE3);
-        g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, line);
-        g.fillGradient(x0 + 2, y0 + 2, x1 - 2, y1 - 2, bad ? 0xFF120A08 : 0xFF0B1E3A, bad ? 0xFF3A1D10 : 0xFF1B5560);
+        g.fillGradient(x0, y0, x1, y1 - 2, bad ? 0xFF120A08 : 0xFF0B1E3A, bad ? 0xFF3A1D10 : 0xFF1B5560);
         for (int i = 0; i < 40; i++) {
             int px = x0 + 5 + Math.floorMod(i * 7919, x1 - x0 - 12), py = y0 + 5 + Math.floorMod(i * 5407, 88);
             int glow = 60 + (int) (90 * Math.max(0, Math.sin(now * 1.3 + i * 2.3)));
             g.fill(px, py, px + (i % 7 == 0 ? 2 : 1), py + (i % 7 == 0 ? 2 : 1), glow << 24 | (bad ? 0xFFA24A : 0xD8FFFB));
         }
+        g.fill(x0, y1 - 2, x1, y1, line);
         // Dolu buď ostrov s domom, alebo oči, ktoré občas žmurknú.
-        int cx = (x0 + x1) / 2, by = y1 - 4;
+        int cx = (x0 + x1) / 2, by = y1 - 6;
         if (bad) for (int i = 0; i < 4; i++) {
             int ex = x0 + 24 + i * 40, open = (now * 0.7 + i * 1.7) % 5 < 0.25 ? 1 : 4;
             for (int s = 0; s < 2; s++) g.fill(ex + s * 9, by - 7 - i % 2 * 3 - open / 2, ex + s * 9 + 5, by - 7 - i % 2 * 3 + open - open / 2, 0xD0FFA24A);
@@ -323,9 +319,9 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         int x = Ui.RX0 + 2, w = PW - 4;
         // Navonok: meno, vek, práca.
         draw(g, icon("outside"), x, 28, 20, -1);
-        Ui.bold(g, font, Folk.name(r.name), x + 25, 27, w - 26, 0xFF13262D);
+        Ui.bold(g, font, Folk.name(r.name), x + 25, 27, w - 26, WHITE);
         Component role = in.role.isEmpty() ? tr("head.nobody") : Component.translatable(in.role);
-        Ui.label(g, font, tr("head.age", in.age, role), x + 25, 39, w - 26, 0xFF4B5A5C);
+        Ui.label(g, font, tr("head.age", in.age, role), x + 25, 39, w - 26, S.inkSoft());
         // Vedomie: čo práve cíti.
         Ui.label(g, font, tr("head.mind"), x, 62, 90, TEAL);
         Ui.labelRight(g, font, tr("head.resist", r.resistance).getString(), Ui.RX1 - 2, 62, r.resistance >= Architect.FIRM ? AMBER : S.inkSoft());
@@ -342,12 +338,12 @@ public class ArchitectScreen extends FramedScreen<ArchitectMenu> {
         Ui.label(g, font, tr("head.beneath"), x, 121, w, AMBER);
         for (Trait t : Trait.values()) {
             int i = t.ordinal(), tx = x + i % 2 * 88, y = 132 + i / 2 * 10;
-            Ui.label(g, font, Component.translatable(t.key()), tx, y, 69, 0xFFE8D2BC);
+            Ui.label(g, font, Component.translatable(t.key()), tx, y, 69, S.ink());
             MindHud.meter(g, tx + 68, y + 1, 18, 5, in.traits[i], AMBER);
         }
         String tie = in.tieNames.isEmpty() ? tr("head.alone").getString() : tr("head.tie", Folk.name(in.tieNames.getFirst()), in.tieTrust.getFirst()).getString();
-        Ui.label(g, font, Component.literal(tie), x, 174, w, 0xFFE8D2BC);
-        Ui.label(g, font, in.owned ? tr("head.owned") : tr("head.dream", tr("dream.motif." + Dream.of(in.laid >= 0 ? in.laid : in.dream).motif())), x, 184, w, in.owned ? BAD : 0xFFE8D2BC);
+        Ui.label(g, font, Component.literal(tie), x, 174, w, S.ink());
+        Ui.label(g, font, in.owned ? tr("head.owned") : tr("head.dream", tr("dream.motif." + Dream.of(in.laid >= 0 ? in.laid : in.dream).motif())), x, 184, w, in.owned ? BAD : S.ink());
     }
 
     private void memories(GuiGraphicsExtractor g, ArchitectMenu.View v) {

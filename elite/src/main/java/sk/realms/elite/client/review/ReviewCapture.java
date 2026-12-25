@@ -56,7 +56,7 @@ public final class ReviewCapture {
     private final Path out;
     private final Deque<Step> steps = new ArrayDeque<>();
     private final JsonArray shots = new JsonArray();
-    private final List<String> errors = new ArrayList<>();
+    private final List<String> errors = java.util.Collections.synchronizedList(new ArrayList<>());
     private int pendingWrites;
     private int ticks;
     private boolean started;
@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt; bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -120,6 +120,7 @@ public final class ReviewCapture {
             if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
+            if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);
@@ -152,8 +153,8 @@ public final class ReviewCapture {
         waitTicks(140);
         // Stred domu je 33 blokov pred hráčom a priečelie je k nemu, preto os x aj z idú oproti plánu.
         String[][] views = {{"priecelie", "9 -47 -12 8 6", "Priečelie"}, {"zboku", "42 -40 -4 50 20", "Dom zboku"}, {"vzadu", "-34 -42 66 -135 18", "Zadná strana"}, {"zahrada", "13 -54 6 28 8", "Záhrada a fontána"}, {"vchod", "0.5 -57 14 0 -4", "Vchod"},
-                {"hala", "0.5 -56.5 24 0 -8", "Hala so schodiskom"}, {"galeria", "0.5 -50 40 180 14", "Hala z galérie"}, {"salon", "12.5 -57 25 -40 6", "Salón"}, {"jedalen", "-11.5 -57 25 40 6", "Jedáleň a kuchyňa"},
-                {"pracovna", "12.5 -51 25 -30 6", "Pracovňa"}, {"spalna", "-10.5 -51 27 20 8", "Spálňa"}, {"podkrovie", "0.5 -44 24.5 0 -4", "Tajné podkrovie s bránou"}};
+                {"hala", "0.5 -57 23.5 0 -6", "Hala so schodiskom"}, {"galeria", "8.5 -50 25 28 14", "Hala z galérie"}, {"atelier", "13.5 -57 27 -14 2", "Ateliér s portrétom"}, {"jedalen", "-12.5 -56.5 24 20 10", "Jedáleň"},
+                {"pracovna", "12 -51 23 -50 6", "Pracovňa"}, {"spalna", "-13 -51 36 165 6", "Spálňa so sklenou stenou"}, {"podkrovie", "0.5 -44.5 25.5 0 -4", "Brána v kupole"}, {"okno_mory", "0.5 -44 32 180 -18", "Tajná komnata za oknom"}};
         for (String[] v : views) {
             command("tp @a " + v[1]);
             waitTicks(v[0].equals("priecelie") ? 80 : 40);
@@ -278,7 +279,7 @@ public final class ReviewCapture {
         looks();
     }
 
-    private void hall() {
+    void hall() {
         server(srv -> EliteService.appoint(player(srv)));
         command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
         waitTicks(40);
@@ -629,7 +630,14 @@ public final class ReviewCapture {
     void server(Consumer<MinecraftServer> action) {
         client("server", mc -> {
             MinecraftServer server = mc.getSingleplayerServer();
-            server.execute(() -> action.accept(server));
+            server.execute(() -> {
+                try {
+                    action.accept(server);
+                } catch (RuntimeException e) {
+                    RealmsElite.LOGGER.error("[review] server", e);
+                    errors.add("server: " + e.getMessage());
+                }
+            });
         });
         waitTicks(2);
     }

@@ -86,7 +86,7 @@ public class MeetingScreen extends FramedScreen<MeetingMenu> {
             S.card(g, Ui.LX0, y, Ui.LX1, y + ROW - 2, i == pick || i == over);
             if (v.held.get(i)) Skin.diamond(g, Ui.LX0 + 7, y + 6, 2, color, 0xFFFFFFFF);
             Ui.text(g, font, Component.translatable(e.key()), Ui.LX0 + 14, y + 2, 74, i == pick ? 0xFFFFFFFF : S.ink());
-            g.fill(Ui.LX0 + 90, y + 4, Ui.LX0 + 142, y + 8, 0xFF0E0916);
+            g.fill(Ui.LX0 + 90, y + 4, Ui.LX0 + 142, y + 8, Ui.OUTLINE);
             g.fill(Ui.LX0 + 90, y + 4, Ui.LX0 + 90 + 52 * level / 100, y + 8, color);
             Ui.textRight(g, font, level + " %", Ui.LX1 - 5, y + 2, level > 0 ? S.ink() : S.inkOff());
         }

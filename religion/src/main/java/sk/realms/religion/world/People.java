@@ -44,11 +44,6 @@ public final class People {
         return Folk.all(server).values().stream().filter(p -> p.adult() && !c.has(p.id().toString()) && Minds.of(server, p.id()).grip == null).toList();
     }
 
-    /** Najbystrejší kandidáti na pápeža. */
-    public static List<Folk.Person> popes(MinecraftServer server, Cult c, int n) {
-        return free(server, c).stream().filter(p -> !magnate(p)).sorted(Comparator.comparingInt((Folk.Person p) -> -Minds.of(server, p.id()).trait(p.id(), Trait.WIT)).thenComparing(Folk.Person::id)).limit(n).toList();
-    }
-
     public static Pick pick(MinecraftServer server, Folk.Person p) {
         long day = Minds.day(server);
         Mind m = Minds.of(server, p.id());

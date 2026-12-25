@@ -24,6 +24,10 @@ public final class CultGuide {
                 Guide.step("claim", mine(c -> c.taken > 0)).opens(CultMenu::open),
                 Guide.step("level", mine(c -> c.level > 1)).opens(CultMenu::open),
                 Guide.tip("rite"),
+                Guide.tip("throne"),
+                Guide.tip("march"),
+                Guide.tip("gift"),
+                Guide.tip("wall"),
                 Guide.tip("money"))).after(CultService::god));
         Guide.secret(guide);
         HubService.secret(hub);

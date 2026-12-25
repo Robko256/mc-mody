@@ -1,0 +1,46 @@
+{
+ "chant": {
+  "subtitle": "subtitles.realms_religion.chant",
+  "sounds": [
+   {
+    "name": "realms_religion:chant",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "whisper": {
+  "subtitle": "subtitles.realms_religion.whisper",
+  "sounds": [
+   {
+    "name": "realms_religion:whisper1",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "realms_religion:whisper2",
+    "attenuation_distance": 28
+   },
+   {
+    "name": "realms_religion:whisper3",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "bell": {
+  "subtitle": "subtitles.realms_religion.bell",
+  "sounds": [
+   {
+    "name": "realms_religion:bell",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "wings": {
+  "subtitle": "subtitles.realms_religion.wings",
+  "sounds": [
+   {
+    "name": "realms_religion:wings",
+    "attenuation_distance": 28
+   }
+  ]
+ }
+}

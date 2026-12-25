@@ -177,7 +177,7 @@ public class EquityScreen extends FundScreen {
     /** Výkazy po týždňoch: graf tržieb a posledné výsledky. */
     private void reports(GuiGraphicsExtractor g, Firm f) {
         label(g, tr("chart"), RX0, 54);
-        Ui.lineChart(g, f.revenue(), RX0, 65, RX1, 102, 0xFF2B3F5C, false);
+        Ui.lineChart(g, f.revenue(), RX0, 65, RX1, 102, 0xFF8FB4E0, false);
         List<EquityBook.Report> r = f.reports();
         if (r.isEmpty()) wrap(g, tr("no_report"), RX0, 112, Ui.INK_SOFT, 4);
         else {

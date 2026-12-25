@@ -102,6 +102,7 @@ public final class EliteService {
 
     public static Order.Refusal dismiss(MinecraftServer server) {
         Order o = order(server);
+        sk.realms.elite.reign.ReignService.dissolve(server);
         UUID was = o.founder();
         if (o.trial > 0) Trial.stop(server);
         Order.Refusal r = o.dismiss();
@@ -193,6 +194,8 @@ public final class EliteService {
     public static Order.Refusal change(ServerPlayer sp) {
         if (!founder(sp)) return Order.Refusal.NOT_FOUNDER;
         if (!acting(sp)) return Trial.change(sp);
+        // V tele agenta patrí ten istý kláves jeho moci.
+        if (sk.realms.elite.reign.Possession.key(sp)) return Order.Refusal.NONE;
         if (changing(sp)) return Order.Refusal.BUSY;
         MinecraftServer server = sp.level().getServer();
         CHANGING.put(sp.getUUID(), server.getTickCount());
@@ -223,6 +226,7 @@ public final class EliteService {
     /** Podoba, ktorú má vidieť okolie; −1 = obyčajný hráč. V Astráli má zakladateľ vždy astrálnu. */
     public static int shown(ServerPlayer sp) {
         if (!acting(sp)) return Trial.look(sp);
+        if (sk.realms.elite.reign.Possession.away(sp)) return sk.realms.elite.reign.Possession.look(sp);
         Order.Member m = member(sp);
         if (m == null) return -1;
         return sk.realms.elite.astral.AstralService.inside(sp) ? Order.model(true, m.spirit) : m.magic ? Order.model(false, m.look) : -1;

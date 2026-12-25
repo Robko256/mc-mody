@@ -16,7 +16,7 @@ import sk.realms.elite.architect.ArchitectNetwork;
 /** Okrúhle bludisko šiestich mocí: drž kláves, ukáž smer a pusti. Od stredu k vybranej moci svieti cesta; v strede je mesto mysle (okno). */
 public final class MindWheel extends Screen {
     private static final int R = 74, N = Power.values().length;
-    private static final int DARK = 0xFF071216, WHITE = 0xFFF3EEE3, TEAL = 0xFF35DCD6, COPPER = 0xFFC98A55;
+    private static final int DARK = 0xFF071216, WHITE = 0xFFF3EEE3, TEAL = 0xFF5FD0C6, COPPER = 0xFFC98A55;
     private final ArchitectNetwork.Hud hud;
     /** 0–5 moc, 6 = okno, −1 = nič. */
     private int picked = -1;
@@ -70,7 +70,7 @@ public final class MindWheel extends Screen {
             if (i == picked || i == hud.selected()) for (int r = 24; r < R - 24; r += 3) {
                 double lit = i == picked ? 0.5 + 0.5 * Math.sin(now * 9 - r * 0.3) : 0.35;
                 int x = cx + (int) Math.round(Math.cos(m) * r), y = cy + (int) Math.round(Math.sin(m) * r);
-                g.fill(x - 1, y - 1, x + 2, y + 2, (int) (80 + 175 * lit) << 24 | 0x35DCD6);
+                g.fill(x - 1, y - 1, x + 2, y + 2, (int) (80 + 175 * lit) << 24 | 0x5FD0C6);
             }
         }
         for (int i = 0; i < N; i++) {
@@ -94,7 +94,7 @@ public final class MindWheel extends Screen {
         ArchitectClient.draw(g, ArchitectClient.icon("palace"), cx - 16, cy - 16, 32, -1);
 
         int w = 270, x0 = cx - w / 2, y0 = cy + R + 34;
-        Skin.MIND.card(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
+        Skin.MIND.panel(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
         String key = picked < 0 ? "wheel" : picked == N ? "wheel.open" : "power." + Power.of(picked).key();
         Ui.bold(g, font, picked == Power.ORDER.ordinal() ? tr("wheel.order", tr("command." + Command.of(hud.command()).key())) : tr(key), x0 + 8, y0 + 6, w - 16, 0xFFFFFFFF);
         Ui.text(g, font, tr(key + ".short"), x0 + 8, y0 + 20, w - 14, Skin.MIND.ink());

@@ -20,11 +20,16 @@ import sk.realms.religion.content.Cultist;
 public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.State> {
     private static final Identifier[] MODEL = {CultClient.id("pope"), CultClient.id("priest"), CultClient.id("fanatic"), CultClient.id("believer")};
     private static final int SWARM = 9;
+    private static final float BIRTH = 100;
 
     public static final class State extends EntityRenderState {
         int role;
         /** Kľačanie 0 až 1 (plynulo) a otočenie hlavy voči telu v stupňoch. */
         float kneel, yaw, head, nod;
+        /** Zrod pápeža 0 až 1 a kráčanie v sprievode 0 až 1. */
+        float birth = 1, walk;
+        /** Úklon na pozdrav 0 až 1. */
+        float bow;
     }
 
     public CultistRenderer(EntityRendererProvider.Context context) {
@@ -40,6 +45,9 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         super.extractRenderState(e, s, partial);
         s.role = Math.clamp(e.role(), 0, MODEL.length - 1);
         s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
+        s.bow += ((e.bows() ? 1 : 0) - s.bow) * .08F;
+        s.birth = e.birth() ? Math.clamp((e.tickCount + partial) / BIRTH, 0, 1) : 1;
+        s.walk += ((e.position().distanceToSqr(e.xOld, e.yOld, e.zOld) > 1e-4 ? 1 : 0) - s.walk) * .1F;
         s.yaw = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
         var eye = entityRenderDispatcher.camera == null ? null : entityRenderDispatcher.camera.position();
         float want = 0, nod = 0;
@@ -56,7 +64,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
         VoxelModel m = VoxelModel.get(MODEL[s.role]);
-        float t = s.ageInTicks, k = s.kneel, breath = Mth.sin(t * .05F + s.role) * .012F;
+        float t = s.ageInTicks, k = s.kneel, b = s.bow, breath = Mth.sin(t * .05F + s.role) * .012F;
         int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 7), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
@@ -64,20 +72,25 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         // Rúcho siaha po zem, preto kľačanie znamená klesnúť a skloniť sa; pápež sa len skloní.
         float low = s.role == 0 ? .1F : .42F;
         pose.translate(0, k * low, 0);
+        // V sprievode sa kolíše z nohy na nohu; pri zrode rastie, až keď sa kŕdeľ zletí.
+        float body = (float) Mth.smoothstep(Math.clamp(s.birth * 1.6F - .6F, 0, 1)), sway = s.walk * Mth.sin(t * .32F);
+        pose.translate(0, -Math.abs(sway) * .035F, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(sway * 2.4F));
+        pose.scale(Math.max(body, .001F), Math.max(body, .001F), Math.max(body, .001F));
         for (VoxelModel.Part part : m.parts) {
             pose.pushPose();
-            if (!part.bone().equals("body") || k > .01F) {
+            if (!part.bone().equals("body") || k > .01F || b > .01F) {
                 pose.translate(0, -1F, 0);
-                pose.mulPose(Axis.XP.rotationDegrees(k * (s.role == 0 ? 7 : 5)));
+                pose.mulPose(Axis.XP.rotationDegrees(k * (s.role == 0 ? 7 : 5) + b * 20));
                 pose.translate(0, 1F, 0);
             }
             pose.translate(part.px() * m.cube, -part.py() * m.cube + (part.bone().equals("body") ? 0 : breath), -part.pz() * m.cube);
             switch (part.bone()) {
                 case "head" -> {
                     pose.mulPose(Axis.YP.rotationDegrees(s.head * (1 - k)));
-                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) + k * 28));
+                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) * (1 - b) + k * 28 + b * 30));
                 }
-                case "right_arm" -> pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F));
+                case "right_arm" -> pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F - b * .35F));
                 case "left_arm" -> pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F));
                 default -> { }
             }
@@ -91,9 +104,12 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
 
     /** Živé mory a motýle: krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
     private static void swarm(State s, PoseStack pose, SubmitNodeCollector out, int light) {
-        for (int i = 0; i < SWARM; i++) {
-            float t = s.ageInTicks, a = t * (.02F + i % 3 * .006F) + i * Mth.TWO_PI / SWARM, k = s.kneel;
+        int many = s.birth < 1 ? SWARM * 4 : SWARM;
+        for (int i = 0; i < many; i++) {
+            float t = s.ageInTicks, a = t * (.02F + i % 3 * .006F) + i * Mth.TWO_PI / SWARM, k = s.kneel, far = 1 - (float) Mth.smoothstep(s.birth);
             float r = Mth.lerp(k, .75F + .22F * Mth.sin(t * .03F + i * 2), .85F), y = Mth.lerp(k, .5F + (i * .37F) % 1.6F + .16F * Mth.sin(t * .06F + i), 2.45F + .07F * Mth.sin(t * .08F + i));
+            r += far * (3 + i % 7 * .6F);
+            y += far * (i % 5 * .5F - .4F);
             float phase = t * (i % 3 == 0 ? .85F : 1.35F) + i;
             pose.pushPose();
             pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);

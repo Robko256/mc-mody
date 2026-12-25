@@ -174,10 +174,14 @@ public final class CommerceGameTests {
         p.closeContainer();
         Company co = found(helper, p, "Cesta", CompanyType.BAKERY);
         n = GuideTrack.now(p);
-        helper.assertTrue(n.step().key().equals("shop") && n.done() == 1 && n.all() == 4, "Po založení je na rade predajňa");
+        helper.assertTrue(n.step().key().equals("shop") && n.done() == 1 && n.all() == 5, "Po založení je na rade predajňa");
         build(helper, CommerceContent.SHOP_COUNTER.get());
         CommerceMenu near = open(helper, p, CommerceMenu.Kind.SHOP);
         ok(helper, near, p, CommerceRequest.OPEN_SHOP, co.id(), 0, 0, 0);
+        var desks = sk.realms.economy.world.HubService.view(p).desks;
+        helper.assertTrue(desks.size() == 1 && desks.getFirst().report().tips().getFirst().key().equals("empty"), "Prázdny pult je prvá rada v hlavnom menu");
+        sk.realms.economy.world.HubService.open(p, sk.realms.economy.world.HubService.Target.ADVICE.ordinal(), "0|" + co.id() + "|empty");
+        helper.assertTrue(p.containerMenu instanceof CommerceMenu, "Rada otvorí okno predajne");
         p.closeContainer();
         n = GuideTrack.now(p);
         helper.assertTrue(n.step().key().equals("goods") && helper.absolutePos(AT).equals(GuideTrack.place(n.step(), p)), "Tovar: hra ukáže pult predajne");

@@ -118,13 +118,13 @@ public class ShopScreen extends CommerceScreen {
                 Books b = v.books;
                 for (int i = 0; i < v.materialsBps.size(); i++) {
                     int at = i;
-                    button(LX0 + i * 60, 64, 56, 16, tr("materials." + i), i == b.level() ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                    button(LX0 + i * 60, 64, 56, 16, tr("materials." + i), i == b.level() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                             () -> send(CommerceRequest.MATERIALS, "", at, 0, 0));
                 }
                 for (int i = 0; i < v.advertCost.size(); i++) {
                     int at = i;
                     button(LX0 + i * 45, 127, 41, 16, i == 0 ? tr("none") : Component.literal(money(v.advertCost.get(i))),
-                            i == b.advert() ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(CommerceRequest.ADVERT, "", at, 0, 0));
+                            i == b.advert() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(CommerceRequest.ADVERT, "", at, 0, 0));
                 }
                 if (b.nextEquipment() > 0) {
                     main = primary(PW, tr("upgrade", money(b.nextEquipment())), () -> send(CommerceRequest.UPGRADE, "", 0, 0, 0));
