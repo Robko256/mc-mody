@@ -151,6 +151,10 @@ public final class ReviewCapture {
             vaultScript();
             return;
         }
+        if (scene.equals("kusy")) {
+            dropScript();
+            return;
+        }
         if (scene.equals("zive")) {
             livingScript();
             return;
@@ -903,6 +907,61 @@ public final class ReviewCapture {
         look(63.5, 2.2, 5.5, 150, 4);
         waitTicks(20);
         shot("trezor/10_banka_zblizka", "Prepážka zblízka", "world", null, null);
+        finish();
+    }
+
+    /** Rozbité väčšie bloky: z každého smie padnúť jeden kus. Menovka je skutočný počet kusov na zemi. */
+    private void dropScript() {
+        cbWindow();
+        BlockPos o = new BlockPos(0, -60, 0);
+        List<net.minecraft.world.level.block.Block> blocks = List.of(sk.realms.economy.content.CommerceContent.SHOP_COUNTER.get(),
+                sk.realms.economy.content.PowerContent.PRINTING_PRESS.get(), sk.realms.economy.content.EconomyContent.NOTICE_BOARD.get(),
+                sk.realms.economy.content.BuildingContent.VAULT_DOOR.get());
+        command("gamemode creative @a", "time set 5000", "forceload add -48 -48 47 63");
+        waitTicks(40);
+        look(0.5, 0, 9.5, 180, 8);
+        server(srv -> {
+            var level = srv.overworld();
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-12, -1, -4), o.offset(12, -1, 8))) level.setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+            for (int i = 0; i < blocks.size(); i++) {
+                BlockPos at = o.offset(-7 + i * 5, 0, 0);
+                if (blocks.get(i) instanceof sk.realms.economy.content.PanelBlock panel) sk.realms.economy.content.PanelBlock.placeAt(level, panel, at, Direction.SOUTH);
+                else {
+                    var stack = new net.minecraft.world.item.ItemStack(blocks.get(i));
+                    ((net.minecraft.world.item.BlockItem) stack.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, stack,
+                            new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false)));
+                }
+            }
+            p.closeContainer();
+        });
+        waitTicks(30);
+        shot("kusy/1_pred", "Štyri veľké bloky", "world", null, null);
+        server(srv -> {
+            var level = srv.overworld();
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            for (int i = 0; i < blocks.size(); i++) {
+                BlockPos at = o.offset(-7 + i * 5, 0, 0);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(i == 3 ? net.minecraft.world.item.Items.NETHERITE_PICKAXE : net.minecraft.world.item.Items.NETHERITE_AXE));
+                p.gameMode.destroyBlock(at);
+                var found = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2.4, 4, 3));
+                int n = found.stream().mapToInt(e -> e.getItem().getCount()).sum();
+                for (int k = 0; k < found.size(); k++) {
+                    var e = found.get(k);
+                    e.setPos(at.getX() + 0.5 + k * 0.6, at.getY(), at.getZ() + 1.5);
+                    e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                    e.setPickUpDelay(32767);
+                    e.setCustomName(net.minecraft.network.chat.Component.literal(e.getItem().getHoverName().getString() + ": " + n + " ks"));
+                    e.setCustomNameVisible(true);
+                }
+            }
+            p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        });
+        waitTicks(20);
+        look(0.5, 0, 9.5, 180, 8);
+        waitTicks(10);
+        shot("kusy/2_po", "Z každého padol jeden kus", "world", null, null);
         finish();
     }
 
@@ -2057,7 +2116,7 @@ public final class ReviewCapture {
         var joint = sk.realms.economy.core.company.LegalForm.JOINT_STOCK;
         review(state, p, "Banka Trojlístok", sk.realms.economy.core.company.CompanyType.BANK, joint, 500_000);
         review(state, p, "Kuriér", sk.realms.economy.core.company.CompanyType.PUBLISHER, llc, 40_000);
-        review(state, p, "Tehelňa Hlinisko", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, joint, 60_000);
+        review(state, p, "Tehelňa Hlinisko", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, joint, 160_000);
         review(state, p, "U troch klasov", sk.realms.economy.core.company.CompanyType.BAKERY, llc, 20_000);
         java.util.Map<String, String> ids = new java.util.HashMap<>();
         for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
