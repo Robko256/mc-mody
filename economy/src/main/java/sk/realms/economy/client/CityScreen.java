@@ -169,7 +169,7 @@ public class CityScreen extends Screen {
             g.fill(x, py, x + 2, py + 1, Ui.RULE);
             g.fill(x, py + ph / 2, x + 2, py + ph / 2 + 1, Ui.RULE);
         }
-        Ui.labelRight(g, font, "100 %", Ui.RX1, py + 2, Ui.INK_SOFT);
+        Ui.labelRight(g, font, "100 %", Ui.RX1, py - 9, Ui.INK_SOFT);
         Ui.labelRight(g, font, "50 %", Ui.RX1, py + ph / 2 + 2, Ui.INK_SOFT);
         if (h.size() >= 2) {
             for (int i = 1; i < h.size(); i++) {
