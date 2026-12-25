@@ -479,9 +479,9 @@
   "realms_elite.look.astral_tien": "Tieň",
   "realms_elite.look.astral_hvezdar": "Hvezdár",
   "realms_elite.look.astral_hmlovina": "Hmla",
-  "realms_elite.screen.tab.press": "Polnoc",
+  "realms_elite.screen.tab.press": "EliNews",
   "realms_elite.screen.press.start": "Tvoje noviny. Keď ich založíš, mesto prestane čítať ostatné a ty rozhodneš, čo budú ľudia cítiť.",
-  "realms_elite.screen.press.start.0": "Založ vydavateľstvo. Pomenuj ho napríklad Polnoc.",
+  "realms_elite.screen.press.start.0": "Založ vydavateľstvo. Noviny sa budú volať EliNews.",
   "realms_elite.screen.press.start.1": "Postav tlačiarenský lis a otvor na ňom redakciu.",
   "realms_elite.screen.press.start.2": "Hotovo. Stánky netreba, noviny roznesú mory.",
   "realms_elite.screen.press.start.why": "Vychádzajú každý deň, všetko vedia o deň skôr a dôvera v ne neklesne pod 95 %%. Zisk z predaja a inzerátov ide na účet tvojej firmy.",
@@ -509,7 +509,7 @@
   "realms_elite.press.msg.plain": "Ďalšie číslo vyjde bez zásahu.",
   "realms_elite.press.msg.headline": "Titulka je vybraná.",
   "realms_elite.press.msg.gone": "Táto správa už nie je v redakcii.",
-  "realms_elite.press.page": "Polnoc",
+  "realms_elite.press.page": "Tajné",
   "realms_elite.press.page.issue": "Číslo %s je napísané ako",
   "realms_elite.press.page.plain": "Toto číslo píše len to, čo sa stalo.",
   "realms_elite.press.page.felt": "Práve to cíti toľkoto ľudí: %s",
@@ -520,6 +520,6 @@
   "realms_elite.press.page.next": "Ďalšie číslo",
   "realms_elite.press.page.only": "Túto stranu vidí len Elita.",
   "realms_elite.guide.press": "Ovládni noviny",
-  "realms_elite.guide.press.text": "Založ vydavateľstvo a otvor redakciu na tlačiarenskom lise. Mesto prejde k tvojim novinám samo. V okne Elita na záložke Polnoc potom vyberieš titulku a čo majú ľudia cítiť: strach, hnev, pokoj alebo nadšenie. Nič to nestojí.",
+  "realms_elite.guide.press.text": "Založ vydavateľstvo a otvor redakciu na tlačiarenskom lise. Mesto prejde k tvojim novinám samo. V okne Elita na záložke EliNews potom vyberieš titulku a čo majú ľudia cítiť: strach, hnev, pokoj alebo nadšenie. Nič to nestojí.",
   "realms_elite.guide.press.where": "Krok sa splní, keď vyjde prvé číslo s vybraným pocitom."
 }

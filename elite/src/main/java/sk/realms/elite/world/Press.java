@@ -25,7 +25,7 @@ import sk.realms.elite.net.PressPage;
 import sk.realms.elite.trial.Trial;
 
 /**
- * Polnoc – noviny Elity (docs/elite/06). Sú to obyčajné vydavateľstvo zakladateľa; prevahu nad ostatnými im drží Economy cez
+ * EliNews – noviny Elity (docs/elite/06). Sú to obyčajné vydavateľstvo zakladateľa; prevahu nad ostatnými im drží Economy cez
  * {@link sk.realms.economy.api.Prestige#press}. Tu sa rozhoduje, čo majú čitatelia cítiť, a členom sa posiela tajná strana.
  */
 public final class Press {
@@ -62,7 +62,7 @@ public final class Press {
 
     private static String name(MinecraftServer server, String company) {
         Optional<Company> co = EconomySavedData.get(server).state().companies().company(company);
-        return co.map(Company::name).orElse("");
+        return co.map(sk.realms.economy.api.Prestige::pressName).orElse("");
     }
 
     static void tick(MinecraftServer server) {

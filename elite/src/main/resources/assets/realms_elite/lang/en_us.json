@@ -479,9 +479,9 @@
   "realms_elite.look.astral_tien": "Shade",
   "realms_elite.look.astral_hvezdar": "Stargazer",
   "realms_elite.look.astral_hmlovina": "Nebula",
-  "realms_elite.screen.tab.press": "Midnight",
+  "realms_elite.screen.tab.press": "EliNews",
   "realms_elite.screen.press.start": "Your newspaper. Once you found it, the city stops reading the others and you decide what people feel.",
-  "realms_elite.screen.press.start.0": "Found a publishing house. Call it Midnight, for example.",
+  "realms_elite.screen.press.start.0": "Found a publishing house. The paper will be called EliNews.",
   "realms_elite.screen.press.start.1": "Place a printing press and open the newsroom on it.",
   "realms_elite.screen.press.start.2": "Done. No stands needed, the moths deliver it.",
   "realms_elite.screen.press.start.why": "It comes out every day, knows everything a day early and trust in it never drops below 95 %%. Profit from sales and adverts goes to your company account.",
@@ -509,7 +509,7 @@
   "realms_elite.press.msg.plain": "The next issue will be plain.",
   "realms_elite.press.msg.headline": "Headline chosen.",
   "realms_elite.press.msg.gone": "That story is no longer in the newsroom.",
-  "realms_elite.press.page": "Midnight",
+  "realms_elite.press.page": "Secret",
   "realms_elite.press.page.issue": "Issue %s is written as",
   "realms_elite.press.page.plain": "This issue only writes what happened.",
   "realms_elite.press.page.felt": "People feeling it right now: %s",
@@ -520,6 +520,6 @@
   "realms_elite.press.page.next": "Next issue",
   "realms_elite.press.page.only": "Only the Elite sees this page.",
   "realms_elite.guide.press": "Take over the news",
-  "realms_elite.guide.press.text": "Found a publishing house and open the newsroom on a printing press. The city switches to your paper by itself. In the Elite window, on the Midnight tab, you then pick the headline and what people should feel: fear, anger, calm or thrill. It costs nothing.",
+  "realms_elite.guide.press.text": "Found a publishing house and open the newsroom on a printing press. The city switches to your paper by itself. In the Elite window, on the EliNews tab, you then pick the headline and what people should feel: fear, anger, calm or thrill. It costs nothing.",
   "realms_elite.guide.press.where": "Done when the first issue with a chosen feeling comes out."
 }

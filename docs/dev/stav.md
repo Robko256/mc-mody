@@ -1,9 +1,9 @@
 # Stav vývoja (zápis na konci každej session)
 
-## 2026-12-25 – Elite: noviny Polnoc, 1. časť
+## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
 - **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
-- **Predpoklady**: názov Polnoc, výhoda len pre zakladateľa, správy ostávajú pravdivé (mení sa len pocit a účinok titulky).
+- **Predpoklady**: výhoda len pre zakladateľa, správy ostávajú pravdivé (mení sa len pocit a účinok titulky).
 - **Ďalší krok**: atramenty ostatných členov podľa zakladateľa.
 
 ## 2026-12-25 – Elite: Dimenzionista, 1. časť (moci, brány, kotva)

@@ -198,7 +198,7 @@ public final class PowerService {
 
     private static Component name(MinecraftServer server, PressBook.Paper p) {
         return p.city() ? Component.translatable("realms_economy.press.city_paper")
-                : Component.literal(EconomyService.state(server).companies().company(p.company).map(Company::name).orElse(""));
+                : Component.literal(EconomyService.state(server).companies().company(p.company).map(sk.realms.economy.api.Prestige::pressName).orElse(""));
     }
 
     /** Kto a kedy sa na tabuli pýtal na cenu plagátu: druhý klik do piatich sekúnd ho kúpi. */
@@ -520,7 +520,7 @@ public final class PowerService {
         }
         Company co = c.companies().company(x.company).orElse(null);
         if (co == null) return;
-        v.name = co.name();
+        v.name = sk.realms.economy.api.Prestige.pressName(co);
         v.open = CompanyService.owned(p, x.company).isPresent();
         if (!v.open) return;
         v.firms.add(new PowerSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())));

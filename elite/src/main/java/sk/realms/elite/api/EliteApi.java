@@ -23,7 +23,7 @@ public final class EliteApi {
     /** Stále ID božskej domény podľa pozície; prázdne = doména ešte nie je určená (docs/religion/03, cirkev Elity). */
     private static final String[] DOMAINS = {"authority", "", "", "", "", "", ""};
 
-    /** Číslo Polnoci napísané pocitom práve vyšlo: {@code readers} sú ľudia z Folk, ktorí ho odteraz {@code days} dní cítia, {@code reach} čítanosť v %. */
+    /** Číslo EliNews napísané pocitom práve vyšlo: {@code readers} sú ľudia z Folk, ktorí ho odteraz {@code days} dní cítia, {@code reach} čítanosť v %. */
     public interface Printed {
         void printed(MinecraftServer server, Emotion emotion, int days, int reach, List<UUID> readers);
     }
@@ -35,7 +35,7 @@ public final class EliteApi {
     private EliteApi() {
     }
 
-    // ------------------------------------------------------------------ noviny Polnoc (docs/elite/06)
+    // ------------------------------------------------------------------ noviny EliNews (docs/elite/06)
 
     /** Riadky na tajnú stranu novín; spolu sa zmestia tri krátke. Server ich pošle len členom Elity. */
     public static void addPage(Function<MinecraftServer, List<Component>> lines) { PAGES.add(lines); }

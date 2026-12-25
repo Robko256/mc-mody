@@ -490,7 +490,7 @@ public final class PressBook {
 
         Issue i = new Issue();
         i.paper = p.company;
-        i.name = p.city() ? "" : c.companies().company(p.company).map(Company::name).orElse("");
+        i.name = p.city() ? "" : c.companies().company(p.company).map(Prestige::pressName).orElse("");
         i.no = p.nextNo++;
         i.day = c.day();
         i.price = p.price;

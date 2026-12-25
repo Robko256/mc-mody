@@ -398,7 +398,7 @@ public final class ReviewCapture {
         world();
     }
 
-    /** Polnoc: okno pred založením, prevaha po dvoch týždňoch, zvolený strach a tajná strana v novinách. */
+    /** EliNews: okno pred založením, prevaha po dvoch týždňoch, zvolený strach a tajná strana v novinách. */
     private void midnight() {
         server(srv -> {
             ServerPlayer p = player(srv);
@@ -408,7 +408,7 @@ public final class ReviewCapture {
         until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
         client("polnoc", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_PRESS));
         waitTicks(8);
-        shot("polnoc/zaciatok", "Polnoc pred založením", "gui", null, null);
+        shot("polnoc/zaciatok", "EliNews pred založením", "gui", null, null);
         client("zavrieť", mc -> mc.player.closeContainer());
         server(srv -> WorldScene.paper(srv, player(srv)));
         server(srv -> srv.getCommands().performPrefixedCommand(player(srv).createCommandSourceStack(), "pretoc 14"));
@@ -422,12 +422,12 @@ public final class ReviewCapture {
         until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
         client("polnoc", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_PRESS));
         waitTicks(8);
-        shot("polnoc/strach", "Polnoc: titulka, strach a prevaha nad mestskými novinami", "gui", null, null);
+        shot("polnoc/strach", "EliNews: titulka, strach a prevaha nad mestskými novinami", "gui", null, null);
         client("nadšenie", mc -> ((EliteScreen) mc.screen).ink(Order.JOY));
         waitTicks(12);
         client("titulka", mc -> ((EliteScreen) mc.screen).headline(((EliteScreen) mc.screen).getMenu().view().paper.stories.size() - 1));
         waitTicks(12);
-        shot("polnoc/nadsenie", "Polnoc: iná titulka a nadšenie", "gui", null, null);
+        shot("polnoc/nadsenie", "EliNews: iná titulka a nadšenie", "gui", null, null);
         client("zavrieť", mc -> mc.player.closeContainer());
         waitTicks(5);
         server(srv -> {

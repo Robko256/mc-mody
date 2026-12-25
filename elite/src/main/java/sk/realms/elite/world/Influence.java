@@ -73,7 +73,7 @@ public final class Influence {
     }
 
     /**
-     * Vydanie Polnoci: {@code percent} dospelých celého sveta prijme pocit z titulky. Kto noviny číta, je dané jeho ID, nie
+     * Vydanie EliNews: {@code percent} dospelých celého sveta prijme pocit z titulky. Kto noviny číta, je dané jeho ID, nie
      * náhodou, takže denný čitateľ ostáva denným čitateľom. Miesto, na ktoré zakladateľ pustil hmyz sám, si nechá svoje.
      */
     static List<UUID> read(MinecraftServer server, int percent, int ink) {

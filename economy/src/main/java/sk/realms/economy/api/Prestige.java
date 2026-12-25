@@ -39,6 +39,9 @@ public final class Prestige {
 
         /** Vydavateľstvo: noviny, ktoré mesto číta ako prvé. */
         default boolean press(String owner) { return finance(owner); }
+
+        /** Meno, pod ktorým také noviny vychádzajú; prázdne = meno firmy. */
+        default String pressName() { return ""; }
     }
 
     private static volatile @Nullable Source source;
@@ -65,6 +68,13 @@ public final class Prestige {
     public static boolean press(@Nullable String owner) {
         Source s = source;
         return s != null && owner != null && !owner.isEmpty() && s.press(owner);
+    }
+
+    /** Meno novín firmy: výsadné noviny majú vlastné, ostatné sa volajú ako vydavateľstvo. */
+    public static String pressName(Company co) {
+        Source s = source;
+        String own = s != null && co.ownerKind() == OwnerKind.PLAYER && press(co.owner()) ? s.pressName() : "";
+        return own.isEmpty() ? co.name() : own;
     }
 
     private static @Nullable String ownerOf(@Nullable String companyId) {

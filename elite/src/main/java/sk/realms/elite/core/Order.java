@@ -68,7 +68,7 @@ public final class Order {
     /** Miesto (kľúč {@code druh:meno}) → vplyv, ktorý tam práve drží. */
     public Map<String, Sway> sways = new HashMap<>();
 
-    /** Atramenty Polnoci: čo majú čitatelia cítiť. {@link #PLAIN} = číslo vyjde bez zásahu. */
+    /** Atramenty EliNews: čo majú čitatelia cítiť. {@link #PLAIN} = číslo vyjde bez zásahu. */
     public static final int PLAIN = -1, FEAR = 0, ANGER = 1, CALM = 2, JOY = 3, INKS = 4;
     /** Zvolený atrament; píše ním každé ďalšie číslo, kým ho zakladateľ nezmení. */
     public int ink = PLAIN;

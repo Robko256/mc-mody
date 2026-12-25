@@ -63,7 +63,7 @@ public final class EliteNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Tajná strana Polnoci. Dostane ju len člen Elity; kto z nej odíde, dostane zatvorenú. */
+    /** Tajná strana EliNews. Dostane ju len člen Elity; kto z nej odíde, dostane zatvorenú. */
     public record Page(String json, java.util.List<Component> extra) implements CustomPacketPayload {
         private static final StreamCodec<RegistryFriendlyByteBuf, java.util.List<Component>> LINES = ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list());
         public static final Type<Page> TYPE = new Type<>(id("page"));

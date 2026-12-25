@@ -292,7 +292,7 @@ public final class EliteGameTests {
         });
     }
 
-    /** Polnoc: atrament nič nestojí, nové číslo prinesie čitateľom pocit, tajnú stranu dostane len Elita a s pozíciou všetko skončí. */
+    /** EliNews: atrament nič nestojí, nové číslo prinesie čitateľom pocit, tajnú stranu dostane len Elita a s pozíciou všetko skončí. */
     private static void press(GameTestHelper helper) {
         ServerPlayer f = appointed(helper), other = player(helper);
         MinecraftServer server = server(helper);
@@ -305,7 +305,7 @@ public final class EliteGameTests {
         eco.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, java.util.List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, account, 500_000)), "test", null, day, 0);
         var type = sk.realms.economy.core.company.CompanyType.PUBLISHER;
         var form = sk.realms.economy.core.company.LegalForm.LLC;
-        var co = eco.companies().found(new sk.realms.economy.core.company.FoundingRequest("Polnoc", type, form, sk.realms.economy.core.company.OwnerKind.PLAYER, me, account, 40_000, "city", "city", "test-press"), day, 0).company();
+        var co = eco.companies().found(new sk.realms.economy.core.company.FoundingRequest("EliNews", type, form, sk.realms.economy.core.company.OwnerKind.PLAYER, me, account, 40_000, "city", "city", "test-press"), day, 0).company();
         helper.assertTrue(co != null, "vydavateľstvo nevzniklo");
         var ctx = sk.realms.economy.world.FinanceService.ctx(server);
         var book = sk.realms.economy.world.PowerService.state(server).press;

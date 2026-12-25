@@ -397,14 +397,14 @@ class PowerTest {
         PressBook.Paper rival = paper("Kuriér", 5, 3);
         run(14);
         int before = PressBook.reachBps(ctx(), rival);
-        PressBook.Paper mine = paper("Polnoc", 0, 1);
+        PressBook.Paper mine = paper("EliNews", 0, 1);
         Prestige.bind(state.companies()::company);
         Prestige.setSource(new Prestige.Source() {
             @Override public boolean finance(String owner) { return false; }
             @Override public boolean trade(String owner) { return false; }
             @Override public boolean press(String owner) { return owner.equals(aliceId); }
         });
-        // Obe firmy vlastní Alice, preto Kuriér skončí a Polnoc sa porovnáva s mestskými novinami.
+        // Obe firmy vlastní Alice, preto Kuriér skončí a EliNews sa porovnáva s mestskými novinami.
         rival.press = "";
         long cash = state.ledger().balance(Company.accountId(mine.company));
         int no = mine.nextNo;
@@ -413,7 +413,7 @@ class PowerTest {
             run(1);
             profit += mine.last.profit();
         }
-        System.out.println("[power] Polnoc čítanosť " + PressBook.reachBps(ctx(), mine) + " mestské " + PressBook.reachBps(ctx(), s.press.city()) + " Kuriér predtým " + before + " zisk za 28 dní " + profit
+        System.out.println("[power] EliNews čítanosť " + PressBook.reachBps(ctx(), mine) + " mestské " + PressBook.reachBps(ctx(), s.press.city()) + " Kuriér predtým " + before + " zisk za 28 dní " + profit
                 + " účet " + cash + " -> " + state.ledger().balance(Company.accountId(mine.company)) + " inzercia " + mine.last.adverts + " predaj " + (mine.last.sales + mine.last.subscriptions) + " papier " + mine.last.material);
         assertTrue(mine.nextNo - no >= 27, "nevychádza denne");
         assertTrue(PressBook.reachBps(ctx(), mine) >= 7_500 && PressBook.reachBps(ctx(), s.press.city()) <= 1_500);
@@ -422,7 +422,7 @@ class PowerTest {
         // Tri herné roky takého zárobku mestské firmy nepoložia.
         for (int i = 0; i < 6; i++) {
             run(28);
-            System.out.println("[power] Polnoc deň " + day + " firmy " + npc.activeFirms().size() + " zisk " + mine.last.profit() + " inzercia " + mine.last.adverts + " čítanosť " + PressBook.reachBps(ctx(), mine));
+            System.out.println("[power] EliNews deň " + day + " firmy " + npc.activeFirms().size() + " zisk " + mine.last.profit() + " inzercia " + mine.last.adverts + " čítanosť " + PressBook.reachBps(ctx(), mine));
         }
         assertTrue(npc.activeFirms().size() >= 5 && mine.last.profit() > 0);
         // Komentár, ktorý sa ukáže ako nepravda, noviny nič nestojí a nepíše sa o ňom.
@@ -443,7 +443,7 @@ class PowerTest {
     /** Tón novín otočí účinok titulky: z dobrej správy o tovare spraví strach o zásoby. */
     @Test
     void tintTurnsTheHeadlineAround() {
-        PressBook.Paper p = paper("Polnoc", 5, 3);
+        PressBook.Paper p = paper("EliNews", 5, 3);
         run(8);
         p.nextDay = day + 1;
         PressBook.Story x = s.press.add(day, "price_down", "market", 3, "good:" + IRON, 1, Words.item(IRON), Words.money(20), Words.money(10), Words.whole(5_000));

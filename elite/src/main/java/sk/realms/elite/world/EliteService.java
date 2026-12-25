@@ -53,6 +53,9 @@ public final class EliteService {
             }
 
             @Override
+            public String pressName() { return "EliNews"; }
+
+            @Override
             public boolean trade(String owner) {
                 Order o = live;
                 return o != null && o.seats.contains(owner);

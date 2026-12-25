@@ -366,7 +366,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         Ui.wrap(g, font, tr("name.what.4"), Ui.RX0, Ui.RTOP + 176, PW, S.inkSoft(), 3);
     }
 
-    // ------------------------------------------------------------------ Polnoc
+    // ------------------------------------------------------------------ EliNews
 
     private static final int STORY_Y = Ui.TOP + 12, STORY_H = 18, INK_Y = STORY_Y + 5 * STORY_H + 14, INK_H = 31;
 
