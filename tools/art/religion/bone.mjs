@@ -15,7 +15,10 @@ const face = (u, v) => {
   if (v < -.6 && v > -.92 && Math.abs(Math.abs(u * 3.4) % 1 - .5) < .22) return 3;
   return 5;
 };
+export const GLOW = '#ff3a48', RAISE = 36;
 export const skull = (g, cx, cy, s, set) => { for (let x = -s; x <= s; x++) for (let y = -Math.ceil(s * 1.15); y <= Math.ceil(s * 1.25); y++) { const k = face(x / (s + .3), y / (s + .3)); if (k) set(cx + x, cy + y, k); } };
+/** Lebka ako znak kultu; oproti more je širšia, preto menšia. */
+export const sign = (g, cx, cy, s, set) => skull(g, cx, cy, Math.max(3, Math.round(s * .75)), set);
 /** Priestorová lebka: klenba, tvár, sánka, očné jamky so svetlom, zuby. {@code flat} ju splošťuje na stenu. */
 export function head(P, g, cx, cy, cz, s, { on = 1, flat = 1, hsh }) {
   const S = s + .3, D = Math.round(s * 1.15 * flat);

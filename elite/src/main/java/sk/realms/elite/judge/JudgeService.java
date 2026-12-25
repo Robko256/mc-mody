@@ -211,8 +211,7 @@ public final class JudgeService {
         if (!f.adult()) return Refusal.CHILD;
         Mind m = Minds.of(server, id);
         long day = day(server);
-        if (m.grip != null) return Refusal.BOUND;
-        for (Emotion e : List.of(Emotion.FEAR, Emotion.LOYALTY, Emotion.TRUST)) if (m.imposed(e, null, day) >= Offer.GRIPPED) return Refusal.BOUND;
+        if (gripped(m, day)) return Refusal.BOUND;
         boolean bound = o.a == who || o.kind.mutual();
         Minds.Guise me = Minds.guise(sp);
         int gain = !bound ? 90 : switch (o.kind) {
@@ -227,6 +226,29 @@ public final class JudgeService {
         if (yes) return Refusal.NONE;
         a.reasons().stream().filter(x -> x.points() < 0).findFirst().ifPresent(x -> reason = x.text());
         return Refusal.REFUSED;
+    }
+
+    /**
+     * Mier dvoch ľudí sveta, ktorý dohodol niekto iný než Sudca sám (jeho kult). Presvedčiť ich musel on; tu platí len to, čo
+     * nikto neobíde: neprisahá dieťa ani človek, ktorého niekto ovláda.
+     */
+    public static Refusal truce(MinecraftServer server, Folk.Person a, Folk.Person b, int days) {
+        for (Folk.Person p : List.of(a, b)) {
+            if (!p.adult()) return Refusal.CHILD;
+            if (gripped(Minds.of(server, p.id()), day(server))) return Refusal.BOUND;
+        }
+        Oath o = new Oath();
+        o.a = new Party(a.id().toString(), a.name(), a.id().toString(), false);
+        o.b = new Party(b.id().toString(), b.name(), b.id().toString(), false);
+        o.days = days;
+        return seal(server, o);
+    }
+
+    /** Ovláda ho niekto alebo má v sebe vnútený strach, oddanosť či dôveru? */
+    private static boolean gripped(Mind m, long day) {
+        if (m.grip != null) return true;
+        for (Emotion e : List.of(Emotion.FEAR, Emotion.LOYALTY, Emotion.TRUST)) if (m.imposed(e, null, day) >= Offer.GRIPPED) return true;
+        return false;
     }
 
     /** Len pre snímky: predloží hráčovi text, na ktorý sa čaká. */
@@ -506,6 +528,7 @@ public final class JudgeService {
             UUID id = Folk.of(e);
             if (id != null) Minds.edit(server, id).bond(who.face, who.name, -12, -4, day);
         }
+        sk.realms.elite.api.EliteApi.marked(server, who.face, who.name);
         changed(server);
     }
 

@@ -20,6 +20,8 @@ import sk.realms.religion.core.God;
 public final class People {
     /** Emócie, na ktorých sa dá stavať, a povaha, z ktorej vyrastú, keď človeka nič nezlomilo. */
     private static final Emotion[] BROKEN = {Emotion.REVENGE, Emotion.ANGER, Emotion.INJUSTICE, Emotion.ENVY, Emotion.FRUSTRATION, Emotion.SADNESS, Emotion.FEAR};
+    /** Pocity toho, komu niekto ublížil. */
+    static final List<Emotion> WRONGED = List.of(Emotion.INJUSTICE, Emotion.REVENGE, Emotion.ANGER);
     /** Slabšia emócia ako toto ešte nie je dôvod; hľadá sa v povahe. */
     private static final int REAL = 25;
     /** Čitatelia posledného EliNews písaného pocitom; po reštarte pápež hľadá bez nich. */
@@ -46,7 +48,43 @@ public final class People {
         return Folk.all(server).values().stream().filter(p -> p.adult() && !CultData.get(server).taken(p.id().toString()) && !c.pledged.containsKey(p.id().toString()) && Minds.of(server, p.id()).grip == null).toList();
     }
 
-    public static Pick pick(MinecraftServer server, Cult c, Folk.Person p) { return c.kind() == God.NECROMANCER ? mourner(server, p) : broken(server, p); }
+    public static Pick pick(MinecraftServer server, Cult c, Folk.Person p) { return switch (c.kind()) {
+        case NECROMANCER -> mourner(server, p);
+        case JUDGE -> wronged(server, p);
+        case FOUNDER -> broken(server, p);
+    }; }
+
+    /** Pre Sudcu: komu sa stala krivda. Kto žiadnu nenesie, toho privedie len čestná povaha. */
+    private static Pick wronged(MinecraftServer server, Folk.Person p) {
+        long day = Minds.day(server);
+        Mind m = Minds.of(server, p.id());
+        int stubborn = m.trait(p.id(), Trait.STUBBORN);
+        boolean reader = READERS.contains(p.id());
+        Mind.Feeling best = null;
+        for (Mind.Feeling f : m.felt(day)) if (WRONGED.contains(f.emotion) && (best == null || f.at(day) > best.at(day))) best = f;
+        if (best != null && best.at(day) >= REAL) return new Pick(p, best.emotion, (int) Math.round(best.at(day)), best.cause, best.who, stubborn, reader);
+        return new Pick(p, Emotion.INJUSTICE, m.trait(p.id(), Trait.HONESTY) / 2, "", "", stubborn, reader);
+    }
+
+    /** S kým má človek najväčší spor: komu najmenej verí alebo na koho sa hnevá; {@code null} = s nikým. */
+    static Folk.@org.jspecify.annotations.Nullable Person rival(MinecraftServer server, Folk.Person p) {
+        long day = Minds.day(server);
+        Mind m = Minds.of(server, p.id());
+        java.util.Map<String, Integer> grudge = new java.util.TreeMap<>();
+        m.ties.forEach((id, t) -> { if (t.trust + t.affection < 0) grudge.merge(id, -t.trust - t.affection, Integer::sum); });
+        for (Mind.Feeling f : m.felt(day)) if (WRONGED.contains(f.emotion) && !f.about.isEmpty()) grudge.merge(f.about, (int) f.at(day), Integer::sum);
+        return grudge.entrySet().stream().sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed()).map(e -> find(server, e.getKey()))
+                .filter(o -> o != null && o.adult() && !o.id().equals(p.id())).findFirst().orElse(null);
+    }
+
+    private static Folk.@org.jspecify.annotations.Nullable Person find(MinecraftServer server, String id) {
+        try {
+            return Folk.find(server, UUID.fromString(id));
+        } catch (IllegalArgumentException e) {
+            // Spor nemusí byť s človekom, ale napríklad s firmou.
+            return null;
+        }
+    }
 
     /** Vek, od ktorého človek myslí na smrť, a najmladší, koho Nekromantov kult bez smútku prijme. */
     private static final int OLD = 45;

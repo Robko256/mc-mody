@@ -50,9 +50,9 @@ import sk.realms.religion.menu.CultMenu;
 public final class CultService {
     public static final String MEMBER = "cult", CHOSEN = "chosen";
     /** Koľko dní drží, čo príkaz alebo vyslaný človek spustí. */
-    private static final int DAYS = 7;
+    static final int DAYS = 7;
     /** Najviac ľudí, na ktorých sa prenesie emócia vyslaného. */
-    private static final int CROWD = 40;
+    static final int CROWD = 40;
     /** Dar jedného člena pri obrade. */
     private static final long GIFT = 10;
     /** Tak ďaleko od chatrče ešte siaha krypta. */
@@ -168,8 +168,8 @@ public final class CultService {
         Minds.bind(server, who, c.god, power, freedom);
     }
 
-    /** Koľko vlastnej vôle ostane vyvolenému: zakladateľ si ho berie celého, Nekromantovi stačí duša. */
-    private static int will(Cult c) { return c.kind() == God.NECROMANCER ? 80 : 0; }
+    /** Koľko vlastnej vôle ostane vyvolenému: zakladateľ si ho berie celého, ostatným stačí jeho duša alebo slovo. */
+    private static int will(Cult c) { return c.kind() == God.FOUNDER ? 0 : 80; }
 
     /** Dá pečať krypty, ak ju boh pri sebe nemá. */
     public static void seal(ServerPlayer sp) {
@@ -211,7 +211,10 @@ public final class CultService {
         String id = person.toString();
         for (Cult c : CultData.get(server).cults()) {
             String name = c.pledged.remove(id);
-            if (name != null) Souls.arrive(server, c, name);
+            if (name != null) {
+                if (c.kind() == God.NECROMANCER) Souls.arrive(server, c, name);
+                else c.report(day(server), "witness", name);
+            }
             if (name == null && !c.has(id)) continue;
             c.lost(id, day(server));
             dirty(server);
@@ -289,7 +292,11 @@ public final class CultService {
         if (s != null && s.ripe() && !Minds.bind(server, person, c.god, CHOSEN, will(c))) return Refusal.TAKEN;
         Refusal r = c.claim(person.toString(), day(server));
         if (r != Refusal.NONE) return r;
-        if (c.kind() == God.NECROMANCER) {
+        if (c.kind() == God.JUDGE) {
+            // Krivda, s ktorou prišiel, je vypočutá; prisahal z vlastnej vôle a je svedkom, kým žije.
+            for (Emotion e : People.WRONGED) Minds.impose(server, person, e, 0, "", "", DAYS);
+            c.swear(person.toString(), s.name);
+        } else if (c.kind() == God.NECROMANCER) {
             // Strach zo smrti z neho spadne; pocity mu Nekromant nevkladá, tie patria zakladateľovi.
             Minds.impose(server, person, s.emotion, 0, "", "", DAYS);
             Souls.give(server, c.pledge(person.toString(), s.name, s.power));
@@ -307,7 +314,11 @@ public final class CultService {
         if (h == null) return Refusal.NOBODY;
         Minds.release(server, person, h.emotion);
         free(server, c, person);
-        int n = !act ? 0 : c.kind() == God.NECROMANCER ? console(server, c, person, sp) : spread(server, person, h);
+        int n = !act ? 0 : switch (c.kind()) {
+            case NECROMANCER -> console(server, c, person, sp);
+            case JUDGE -> Oaths.testify(server, c, person, sp);
+            case FOUNDER -> spread(server, person, h);
+        };
         c.report(day(server), act ? "sent" : "freed", h.name, Integer.toString(n), "#" + h.emotion.key());
         dirty(server);
         return Refusal.NONE;
@@ -359,6 +370,7 @@ public final class CultService {
         ServerPlayer sp = god(server, c);
         String god = sp == null ? "" : sp.getGameProfile().name();
         List<String> args = new ArrayList<>(List.of(o.name));
+        String key = o.task.key();
         if (o.task == Cult.Task.SECRET) {
             args = secret(server, p);
             c.learn(o.target);
@@ -366,17 +378,19 @@ public final class CultService {
             int n = c.funeral(around(server, p, c.wide()).size());
             Souls.give(server, n);
             args.add(Integer.toString(n));
+        } else if (o.task == Cult.Task.PEACE) {
+            key = Oaths.reconcile(server, c, p, args);
         } else {
             effect(server, c, o.task, id, god);
             List<Folk.Person> near = around(server, p, c.wide());
             for (Folk.Person n : near) effect(server, c, o.task, n.id(), god);
             if (!near.isEmpty()) c.report(day, "wide", o.name, Integer.toString(near.size()));
         }
-        c.report(day, "done." + o.task.key(), args.toArray(String[]::new));
+        c.report(day, "done." + key, args.toArray(String[]::new));
     }
 
     /** Ľudia, ktorí s ním žijú alebo pracujú na jednom mieste, bez členov kultu. */
-    private static List<Folk.Person> around(MinecraftServer server, Folk.Person p, int most) {
+    static List<Folk.Person> around(MinecraftServer server, Folk.Person p, int most) {
         List<Folk.Person> l = new ArrayList<>();
         for (Folk.Person o : Folk.all(server).values()) {
             if (l.size() >= most) break;
@@ -396,7 +410,7 @@ public final class CultService {
                 for (Emotion e : List.of(Emotion.ANGER, Emotion.FEAR, Emotion.REVENGE)) Minds.impose(server, id, e, 0, "", "", DAYS);
             }
             case RAGE -> Minds.impose(server, id, Emotion.ANGER, 80, "", "", DAYS);
-            case SECRET, FUNERAL -> { }
+            case SECRET, FUNERAL, PEACE -> { }
         }
     }
 

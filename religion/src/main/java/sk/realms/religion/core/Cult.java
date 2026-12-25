@@ -55,7 +55,7 @@ public final class Cult {
 
     /** Príkazy pápežovi a koľko dní trvajú pri plnom vplyve. */
     public enum Task {
-        FAVOUR(4), CALM(2), RAGE(2), SECRET(3), FUNERAL(3);
+        FAVOUR(4), CALM(2), RAGE(2), SECRET(3), FUNERAL(3), PEACE(3);
 
         public final int days;
 
@@ -180,9 +180,9 @@ public final class Cult {
     public long inkUntil;
     public int inkReach;
 
-    /** Kto kultu Nekromanta zasvätil dušu a ešte žije: ID a meno. Platí, aj keď ho boh pustil. */
+    /** Kto Nekromantovi zasvätil dušu alebo prisahal Sudcovi a ešte žije: ID a meno. Platí, aj keď ho boh pustil. */
     public Map<String, String> pledged = new LinkedHashMap<>();
-    /** Koľko duší kult svojmu bohu dokopy priniesol. */
+    /** Koľko duší kult dokopy priniesol Nekromantovi alebo koľko zmierení Sudcovi. */
     public int souls;
 
     public static Cult of(God g) {
@@ -551,6 +551,9 @@ public final class Cult {
 
     /** Vyslaný utešuje ľudí okolo seba: za každých štyroch jedna duša. */
     public int console(int near) { return reap(Math.min(FLOCK, near / 4)); }
+
+    /** Prisažný svedok Sudcu: žije ďalej a jeho okolie vie o každom znaku porušenia. */
+    public void swear(String id, String name) { pledged.put(id, name); }
 
     public int reap(int n) {
         souls += n;

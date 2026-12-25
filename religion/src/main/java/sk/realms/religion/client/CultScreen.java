@@ -27,9 +27,11 @@ import sk.realms.religion.net.CultNetwork.Action;
 /** Okno kultu: stav a peniaze, ľudia, pripravení a príkazy. Kým nie je pápež, len jeho výber. */
 public class CultScreen extends FramedScreen<CultMenu> {
     public static final int TAB_CULT = 0, TAB_PEOPLE = 1, TAB_READY = 2, TAB_ORDERS = 3, TAB_ARCHIVE = CultMenu.ARCHIVE;
-    private static final Skin[] SKINS = {Skin.ELITE, Skin.GRAVE_RED};
+    private static final Skin[] SKINS = {Skin.ELITE, Skin.GRAVE_RED, Skin.OATH};
     /** Kult ktorého boha okno ukazuje; pred prvou správou zo servera zakladateľa. */
     private God god = God.FOUNDER;
+    /** Podklad portrétov, hore a dole. */
+    private static final int[][] BACK = {{0xFF4A3D63, 0xFF2A2338}, {0xFF5E2A32, 0xFF2A1418}, {0xFF574527, 0xFF241C10}};
     private Skin S = SKINS[0];
     private static final int PW = Ui.PAGE_W, ROW = 17, PAGE = 8, FOUND = 27, CARD = 41, CELLS = 2;
     private static final String[] RANK = java.util.Arrays.stream(Cult.Rank.values()).map(r -> r.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
@@ -87,7 +89,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private void portrait(GuiGraphicsExtractor g, String who, int x, int y, int h) {
         // Svetlejší podklad, aby tmavé rúcho nesplynulo so stranou.
-        g.fillGradient(x, y, x + h * 8 / 9, y + h, god == God.FOUNDER ? 0xFF4A3D63 : 0xFF5E2A32, god == God.FOUNDER ? 0xFF2A2338 : 0xFF2A1418);
+        g.fillGradient(x, y, x + h * 8 / 9, y + h, BACK[god.ordinal()][0], BACK[god.ordinal()][1]);
         g.blit(RenderPipelines.GUI_TEXTURED, CultClient.id("textures/gui/" + god.art(who) + ".png"), x, y, 0, 0, h * 8 / 9, h, h * 8 / 9, h);
     }
 

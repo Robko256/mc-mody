@@ -38,6 +38,8 @@ import sk.realms.religion.RealmsReligion;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.content.CultContent;
 import sk.realms.elite.core.Order;
+import sk.realms.elite.judge.Judge;
+import sk.realms.elite.judge.JudgeService;
 import sk.realms.elite.necro.NecroService;
 import sk.realms.elite.trial.Trial;
 import sk.realms.religion.content.CryptFurniture;
@@ -71,6 +73,7 @@ public final class CultGameTests {
         TESTS.register("cult_council", () -> CultGameTests::council);
         TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_necro", () -> CultGameTests::necro);
+        TESTS.register("cult_judge", () -> CultGameTests::judge);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
 
@@ -613,6 +616,64 @@ public final class CultGameTests {
         t.assertTrue(back.cult(4).members.size() == c.members.size() && back.cult(4).souls == c.souls && back.cult(0).level == 1, "kulty sa neuložili");
         CultMenu.open(p);
         t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 4, "okno neukazuje jeho kult");
+        clear(t);
+        CryptLife.tick(server, c);
+        EliteService.dismiss(server);
+        t.succeed();
+    }
+
+    /** Kult Sudcu: prisažný svedok, zmierenie skutočnou prísahou a znak, o ktorom vie okolie svedka. */
+    private static void judge(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult c = CultData.get(server).cult(God.JUDGE.seat);
+        t.assertTrue(Trial.play(p, God.JUDGE.seat) == Order.Refusal.NONE && CultService.cult(p) == c, "Sudca nevelí svojmu kultu");
+        t.assertTrue(CultService.found(p) == Refusal.NONE && c.pope().id.equals(Cult.popeId(1)), "Zapečatený pápež nevznikol");
+        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEALS.get(God.JUDGE.ordinal()).get())), "chýba pečať súdnej siene");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "sieň sa nezačala");
+        c.level = 5;
+        people(t, c);
+        Crypt.finish(server, c);
+        t.assertTrue(CryptPlan.of(5, God.JUDGE).values().stream().noneMatch(s -> s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.PURPLE_CARPET) || s.is(Blocks.GOLD_BLOCK)), "v sieni je cudzí alebo drahý blok");
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
+        for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
+
+        List<Folk.Person> all = People.targets(server, c, 60).stream().filter(x -> !People.magnate(x) && Minds.of(server, x.id()).grip == null).toList();
+        Folk.Person hurt = all.get(0), a = all.get(1), b = all.get(2);
+        long day = EconomyService.day(server);
+        Minds.impose(server, hurt.id(), Emotion.INJUSTICE, 95, "", "", 30);
+        t.assertTrue(People.pick(server, c, hurt).emotion() == Emotion.INJUSTICE && CultService.take(p, hurt.id()) == Refusal.NONE, "pápež nevidí krivdu");
+        c.subject(hurt.id().toString()).ready = 100;
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 18.5);
+        p.snapTo(in.x, in.y, in.z);
+        t.assertTrue(CultService.claim(p, hurt.id()) == Refusal.NONE && c.pledged.containsKey(hurt.id().toString()), "neprisahal");
+        t.assertTrue(Minds.of(server, hurt.id()).level(Emotion.INJUSTICE, day) == 0, "krivda ho ešte ťaží");
+        t.assertTrue(CultService.send(p, hurt.id(), true) == Refusal.NONE && Minds.of(server, hurt.id()).grip == null, "svedok sa nevrátil do života");
+
+        rich(t, p, 200_000);
+        Minds.edit(server, a.id()).bond(b.id().toString(), b.name(), -90, -90, day);
+        t.assertTrue(CultService.order(p, Cult.Task.PEACE, a.id()) == Refusal.NONE, "zmierenie sa nedá prikázať");
+        c.orders.getFirst().left = .5;
+        c.day = day - 1;
+        CultService.daily(server);
+        t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("done.peace")) && c.souls == 1, "nezmierili sa: " + c.reports.stream().map(r -> r.key).toList());
+        Judge.Oath oath = JudgeService.judge(server).active().stream().filter(o -> o.has(a.id().toString()) && o.has(b.id().toString())).findFirst().orElse(null);
+        t.assertTrue(oath != null && oath.kind == Judge.Kind.PEACE && oath.days == 28, "prísaha nie je v Sudcovej knihe");
+        // Kto nemá slobodnú vôľu, neprisahá ani kultu.
+        Minds.bind(server, b.id(), "niekto", "test", 0);
+        t.assertTrue(JudgeService.truce(server, b, hurt, 5) == Judge.Refusal.BOUND, "ovládnutý prisahal");
+        Minds.unbind(server, b.id());
+
+        // Znak porušenia pozná svedok, hoci pri tom nebol.
+        int before = Minds.of(server, hurt.id()).tie(a.id().toString()).trust;
+        sk.realms.elite.api.EliteApi.marked(server, a.id().toString(), a.name());
+        t.assertTrue(Minds.of(server, hurt.id()).tie(a.id().toString()).trust < before && c.reports.getFirst().key.equals("told"), "svedok o znaku nevie");
+        CultService.lost(server, hurt.id());
+        t.assertTrue(c.pledged.isEmpty() && c.reports.getFirst().key.equals("witness"), "mŕtvy ostal svedkom");
+        CultMenu.open(p);
+        t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 1, "okno neukazuje jeho kult");
+        JudgeService.judge(server).oaths.remove(oath);
         clear(t);
         CryptLife.tick(server, c);
         EliteService.dismiss(server);

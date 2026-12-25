@@ -28,9 +28,15 @@ public final class EliteApi {
         void printed(MinecraftServer server, Emotion emotion, int days, int reach, List<UUID> readers);
     }
 
+    /** Sudca alebo porušená prísaha vypálili niekomu znak: tvár a meno, pod ktorými prisahal. */
+    public interface Marked {
+        void marked(MinecraftServer server, String face, String name);
+    }
+
     private static final int LINES = 3;
     private static final List<Function<MinecraftServer, List<Component>>> PAGES = new CopyOnWriteArrayList<>();
     private static final List<Printed> PRINTED = new CopyOnWriteArrayList<>();
+    private static final List<Marked> MARKED = new CopyOnWriteArrayList<>();
 
     private EliteApi() {
     }
@@ -41,6 +47,11 @@ public final class EliteApi {
     public static void addPage(Function<MinecraftServer, List<Component>> lines) { PAGES.add(lines); }
 
     public static void addPrinted(Printed p) { PRINTED.add(p); }
+
+    public static void addMarked(Marked m) { MARKED.add(m); }
+
+    /** Volá len Elite. */
+    public static void marked(MinecraftServer server, String face, String name) { for (Marked m : MARKED) m.marked(server, face, name); }
 
     /**
      * Pocit, ktorým vyjdú ďalšie čísla: FEAR, ANGER, CONTENT, AMBITION, alebo {@code null} = bez zásahu. Prepíše voľbu

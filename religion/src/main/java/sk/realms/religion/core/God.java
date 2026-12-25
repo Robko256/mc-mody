@@ -12,7 +12,9 @@ public enum God {
     /** Boh emócií, premeny a stvorenia: pripravuje ľudí na prevzatie. */
     FOUNDER(0, "", List.of(Task.FAVOUR, Task.CALM, Task.RAGE, Task.SECRET)),
     /** Boh smrti a duší: smútiaci a starí mu zasvätia dušu; žijú ďalej a duša príde až po ich smrti. */
-    NECROMANCER(4, "necro", List.of(Task.FAVOUR, Task.CALM, Task.FUNERAL, Task.SECRET));
+    NECROMANCER(4, "necro", List.of(Task.FAVOUR, Task.CALM, Task.FUNERAL, Task.SECRET)),
+    /** Boh prísah, záväzkov a odplaty: ukrivdení mu prisahajú a sú jeho svedkami. Poradie sa ukladá v blokoch, nový boh ide na koniec. */
+    JUDGE(1, "judge", List.of(Task.FAVOUR, Task.CALM, Task.PEACE, Task.SECRET));
 
     /** Pozícia v Elite. */
     public final int seat;

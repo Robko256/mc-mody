@@ -76,6 +76,7 @@ public final class CryptPlan {
             Style.ossuary(p.out);
             Style.graves(p.out);
         }
+        if (god == God.JUDGE && level > 1) Style.court(p.out);
         return p.out;
     }
 

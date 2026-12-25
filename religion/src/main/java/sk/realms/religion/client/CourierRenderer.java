@@ -17,13 +17,15 @@ import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.core.God;
 
-/** Posol kultu; u Nekromanta havran, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
+/** Posol kultu; u Nekromanta havran, u Sudcu sova, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
 public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.State> {
-    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = CultClient.id("necro_raven");
+    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = CultClient.id("necro_raven"),
+            JUDGE_LETTER = CultClient.id("judge_letter"), OWL = CultClient.id("judge_owl");
 
     public static final class State extends EntityRenderState {
         float yaw;
-        boolean perched, raven;
+        boolean perched;
+        God god = God.FOUNDER;
     }
 
     public CourierRenderer(EntityRendererProvider.Context context) {
@@ -39,13 +41,13 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         super.extractRenderState(e, s, partial);
         s.yaw = e.getYRot(partial);
         s.perched = e.perched();
-        s.raven = e.kind() == God.NECROMANCER;
+        s.god = e.kind();
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        if (s.raven) {
-            raven(s, pose, out);
+        if (s.god != God.FOUNDER) {
+            bird(s, pose, out);
             super.submit(s, pose, out, camera);
             return;
         }
@@ -80,9 +82,9 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         super.submit(s, pose, out, camera);
     }
 
-    /** Nekromantov havran: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
-    private static void raven(State s, PoseStack pose, SubmitNodeCollector out) {
-        VoxelModel m = VoxelModel.get(RAVEN);
+    /** Havran alebo sova: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
+    private static void bird(State s, PoseStack pose, SubmitNodeCollector out) {
+        VoxelModel m = VoxelModel.get(s.god == God.JUDGE ? OWL : RAVEN);
         float t = s.ageInTicks, beat = s.perched ? 1.15F + .04F * Mth.sin(t * .08F) : .15F + Mth.sin(t * .55F) * .75F, cube = m.cube * .8F;
         int light = LightCoordsUtil.pack(Math.max(12, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
@@ -102,7 +104,7 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
             pose.popPose();
         }
         if (!s.perched) {
-            VoxelModel letter = VoxelModel.get(NECRO_LETTER);
+            VoxelModel letter = VoxelModel.get(s.god == God.JUDGE ? JUDGE_LETTER : NECRO_LETTER);
             pose.translate(0, .02F, -.12F);
             pose.mulPose(Axis.ZP.rotation(Mth.sin(t * .11F) * .09F));
             for (VoxelModel.Part p : letter.parts) letter.submit(p, pose, out, 1 / 44F, light, OverlayTexture.NO_OVERLAY);
