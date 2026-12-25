@@ -264,8 +264,8 @@ public class AtlasScreen extends StateScreen {
 
     private void map(GuiGraphicsExtractor g, Layer l) {
         int c = cell(), w = MAP_W / c, h = MAP_H / c, wx = west(), nz = north();
-        g.fill(LX0 - 2, Ui.TOP - 2, LX0 + MAP_W + 2, Ui.TOP + MAP_H + 2, 0xFF4A3420);
-        g.fill(LX0 - 1, Ui.TOP - 1, LX0 + MAP_W + 1, Ui.TOP + MAP_H + 1, Ui.BRASS);
+        g.fill(LX0 - 2, Ui.TOP - 2, LX0 + MAP_W + 2, Ui.TOP + MAP_H + 2, Ui.OUTLINE);
+        g.fill(LX0 - 1, Ui.TOP - 1, LX0 + MAP_W + 1, Ui.TOP + MAP_H + 1, Ui.RULE);
         for (int i = 0; i < w; i++) for (int k = 0; k < h; k++) {
             int x = LX0 + i * c, y = Ui.TOP + k * c, at = (nz + k - chart().z) * Chart.W + wx + i - chart().x;
             int ground = at < 0 || at >= chart().terrain.length() ? 0 : chart().terrain.charAt(at) - '0';
@@ -339,16 +339,16 @@ public class AtlasScreen extends StateScreen {
 
     private static void castle(GuiGraphicsExtractor g, int x, int y, boolean big) {
         int s = big ? 4 : 3;
-        g.fill(x - s, y - s + 1, x + s, y + s, Ui.INK);
-        for (int i = -s; i < s; i += 2) g.fill(x + i, y - s, x + i + 1, y - s + 1, Ui.INK);
+        g.fill(x - s, y - s + 1, x + s, y + s, Ui.OUTLINE);
+        for (int i = -s; i < s; i += 2) g.fill(x + i, y - s, x + i + 1, y - s + 1, Ui.OUTLINE);
         g.fill(x - s + 1, y - s + 2, x + s - 1, y + s - 1, 0xFFF6EDD2);
-        g.fill(x - 1, y, x + 1, y + s - 1, Ui.INK);
+        g.fill(x - 1, y, x + 1, y + s - 1, Ui.OUTLINE);
     }
 
     private static void frame(GuiGraphicsExtractor g, int x, int y, int c) {
         if (x < LX0 || y < Ui.TOP || x >= LX0 + MAP_W || y >= Ui.TOP + MAP_H) return;
         for (int s = 0; s < 2; s++) {
-            int a = x - s, b = y - s, r = x + c + s, d = y + c + s, color = s == 0 ? 0xFFFFE27A : Ui.INK;
+            int a = x - s, b = y - s, r = x + c + s, d = y + c + s, color = s == 0 ? 0xFFFFE27A : Ui.OUTLINE;
             g.fill(a, b, r, b + 1, color);
             g.fill(a, d - 1, r, d, color);
             g.fill(a, b, a + 1, d, color);
@@ -372,8 +372,8 @@ public class AtlasScreen extends StateScreen {
         for (Unit u : top.values()) {
             int x = LX0 + (u.x() - wx) * c + c / 2, y = Ui.TOP + (u.z() - nz) * c + c / 2;
             if (x < LX0 + 4 || y < Ui.TOP + 6 || x >= LX0 + MAP_W - 7 || y >= Ui.TOP + MAP_H - 4) continue;
-            g.fill(x - 3, y - 6, x - 2, y + 4, Ui.INK);
-            g.fill(x - 2, y - 6, x + 6, y, u == on ? 0xFFFFE27A : Ui.INK);
+            g.fill(x - 3, y - 6, x - 2, y + 4, Ui.OUTLINE);
+            g.fill(x - 2, y - 6, x + 6, y, u == on ? 0xFFFFE27A : Ui.OUTLINE);
             g.fill(x - 1, y - 5, x + 5, y - 1, country(u.owner()));
             g.fill(x, y - 4, x + (u.kind() == Corps.Kind.MILITIA ? 1 : u.kind() == Corps.Kind.INFANTRY ? 2 : 4), y - 2, 0xFFF6EDD2);
         }
@@ -381,7 +381,7 @@ public class AtlasScreen extends StateScreen {
 
     private static void dot(GuiGraphicsExtractor g, int x, int y, int color) {
         if (x < LX0 + 1 || y < Ui.TOP + 1 || x >= LX0 + MAP_W - 1 || y >= Ui.TOP + MAP_H - 1) return;
-        g.fill(x - 1, y - 1, x + 2, y + 2, Ui.INK);
+        g.fill(x - 1, y - 1, x + 2, y + 2, Ui.OUTLINE);
         g.fill(x, y, x + 1, y + 1, color);
     }
 

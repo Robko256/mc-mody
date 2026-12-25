@@ -498,7 +498,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
         if (selected) Ui.selected(g, x, y, x + w, y + h);
-        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, 0x20704020);
+        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, Ui.HOVER);
     }
 
     private void check(GuiGraphicsExtractor g, int x, int y, int w, Component text, boolean on, Runnable action) {

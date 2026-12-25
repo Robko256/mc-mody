@@ -882,14 +882,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 int y = listTop() - 2 + i * ROW_H;
                 boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || (t == Tab.WORK || t == Tab.SUPPLY) && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
                 if (on) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
-                else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
+                else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
             }
         }
         if (t == Tab.STORE) grid(g, s);
         if (t == Tab.GOODS) for (int i = 0; i < goods(s).size(); i++) {
             int y = Ui.TOP - 2 + i * GOOD_H;
             if (goods(s).get(i) == recipe(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, 0x14704020);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ZEBRA);
         }
         if (t == Tab.WORK && work(s) != null) {
             Blueprint b = plan(s, work(s).id());
@@ -1128,7 +1128,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (int i = 0; i < kin.size(); i++) {
             CivSnapshot.CitizenLine o = kin.get(i).who();
             int at = Ui.TOP + i * ROW_H;
-            if (i % 2 == 0) g.fill(Ui.RX0 - 2, at - 3, Ui.RX1 + 2, at + ROW_H - 3, 0x14704020);
+            if (i % 2 == 0) g.fill(Ui.RX0 - 2, at - 3, Ui.RX1 + 2, at + ROW_H - 3, Ui.ZEBRA);
             String rel = tr("realms_civilization.family." + kin.get(i).relation() + (o.female() ? ".f" : ".m")) + ", " + o.age();
             Ui.textRight(g, font, rel, Ui.RX1, at, SOFT);
             Ui.text(g, font, o.name(), Ui.RX0, at, 176 - Ui.width(font, rel) - 6, Ui.INK);

@@ -36,8 +36,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name")); }
 
-    private static final String[] ICONS = {"tab_look", "tab_cane", "tab_order", "tab_world", "tab_name"};
-
     private static Identifier art(String name) { return Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "textures/gui/" + name + ".png"); }
 
     private static void pic(GuiGraphicsExtractor g, String name, int x, int y, int w, int h) { g.blit(art(name), x, y, x + w, y + h, 0, 1, 0, 1); }
@@ -46,9 +44,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     private static String insect(int piece) { return (Order.kind(piece) == Order.MOTH ? "moth_" : "butterfly_") + Order.species(piece); }
 
     private static Component species(int piece) { return Component.translatable("entity.realms_elite." + insect(piece).replace('_', '.')); }
-
-    @Override
-    protected Identifier tabIcon(int index) { return art(ICONS[index]); }
 
     @Override
     protected Component subtitle() { return tr("title"); }
@@ -153,7 +148,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     }
 
     private static final Skin S = Skin.ELITE;
-    private static final int AKUMA = 0xFFB57BFF, AMOK = 0xFFFF5CC0;
+    private static final int AKUMA = 0xFFAE8CF0, AMOK = 0xFFF08CC4;
 
     @Override
     protected void drawTab(GuiGraphicsExtractor g, int tab) {
@@ -172,22 +167,15 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         }
     }
 
-    /** Postava v zvolenej magickej podobe, v 3D aj s doplnkami; otáča sa za myšou. */
+    /** Postava v zvolenej podobe, v 3D aj s doplnkami, voľne na tme; otáča sa za myšou. */
     private void figure(GuiGraphicsExtractor g, int look, int x0, int y0, int x1, int y1) {
         if (minecraft == null || minecraft.player == null) return;
-        // Javisko je sieň siedmich; okolo postavy žiara a svetlo zospodu.
-        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, 0xFFB8A9B4);
-        g.fill(x0, y0, x1, y1, 0xFF0B0810);
-        pic(g, "stage", x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
-        for (int i = 0; i < 40; i++) g.fill(x0 + 1, y1 - 2 - i, x1 - 1, y1 - 1 - i, (0x50 - i * 2) << 24 | 0x8A3FF0);
-        int mid = (x0 + x1) / 2;
-        for (int i = 0; i < 5; i++) g.fill(mid - 46 + i * 5, y1 - 13 + i, mid + 46 - i * 5, y1 - 12 + i, 0x907F3CF0);
         Looks.preview = look;
         try {
             int ax = leftPos + x0, ay = topPos + y0, bx = leftPos + x1, by = topPos + y1;
             g.pose().pushMatrix();
             g.pose().translate(-leftPos, -topPos);
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, ax + 2, ay + 2, bx - 2, by - 8, 74, 0.0625F, mouseX(), mouseY(), minecraft.player);
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, ax + 2, ay + 2, bx - 2, by - 8, 78, 0.0625F, mouseX(), mouseY(), minecraft.player);
             g.pose().popMatrix();
         } finally {
             Looks.preview = -1;
@@ -217,14 +205,14 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             Ui.bold(g, font, n, x + (w - Ui.width(font, n.getString(), Ui.BOLD)) / 2, CARD_Y + 62, w, on ? 0xFFFFFFFF : S.inkSoft());
         }
         int y = CARD_Y + CARD_H + 8;
-        Skin.diamond(g, Ui.LX0 + 4, y + 5, 3, v.magic ? AKUMA : 0xFF4A3066, 0xFFFFFFFF);
+        Skin.diamond(g, Ui.LX0 + 4, y + 5, 3, v.magic ? AKUMA : Ui.INK_DISABLED, 0xFFFFFFFF);
         Ui.title(g, font, tr(v.astral ? "form.astral" : v.magic ? "form.magic" : "form.civil"), Ui.LX0 + 14, y, PW - 14, v.magic || v.astral ? AKUMA : S.ink());
         Ui.wrap(g, font, tr(v.astral ? "form.astral.text" : v.magic ? "form.magic.text" : "form.civil.text"), Ui.LX0, y + 18, PW, S.ink(), 3);
         // Čo dáva premena; v civile zhasnuté
         for (int i = 0; i < 4; i++) {
             int px = Ui.LX0 + i % 2 * (CARD_W + 6), py = 194 + i / 2 * 19;
             S.card(g, px, py, px + CARD_W, py + 16, v.magic);
-            Skin.diamond(g, px + 10, py + 8, 2, v.magic ? AMOK : 0xFF4A3066, 0xFFFFC0E6);
+            Skin.diamond(g, px + 10, py + 8, 2, v.magic ? AMOK : Ui.INK_DISABLED, 0xFFFFC0E6);
             Ui.text(g, font, tr("power." + i), px + 18, py + 4, CARD_W - 20, v.magic ? 0xFFFFFFFF : S.inkSoft());
         }
         figure(g, v.astral ? Order.SPIRIT + v.spirit : v.look, Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
@@ -235,11 +223,8 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int y = Ui.TOP + 1 + i * 40;
             boolean has = i < v.cane.size(), moth = has && Order.kind(v.cane.get(i)) == Order.MOTH;
             S.card(g, Ui.LX0, y, Ui.LX1, y + 36, has);
-            // Lôžko v striebre
-            g.fill(Ui.LX0 + 6, y + 2, Ui.LX0 + 38, y + 34, has ? 0xFFB8A9B4 : 0xFF4A3F58);
-            g.fillGradient(Ui.LX0 + 7, y + 3, Ui.LX0 + 37, y + 33, has ? (moth ? 0xFF2C1260 : 0xFF5A0F48) : 0xFF150E20, 0xFF0B0713);
             if (has) pic(g, insect(v.cane.get(i)), Ui.LX0 + 7, y + 3, 30, 30);
-            else Skin.diamond(g, Ui.LX0 + 22, y + 18, 5, 0xFF2A1A40, 0xFF4A3066);
+            else Skin.diamond(g, Ui.LX0 + 22, y + 18, 5, Ui.PAPER_HI, Ui.RULE);
             if (has) {
                 Ui.bold(g, font, species(v.cane.get(i)), Ui.LX0 + 44, y + 8, PW - 48, 0xFFFFFFFF);
                 Ui.text(g, font, tr(moth ? "moth" : "butterfly"), Ui.LX0 + 44, y + 20, PW - 48, moth ? AKUMA : AMOK);
@@ -264,17 +249,11 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         Ui.wrap(g, font, line, cx, Ui.RTOP + 154, PW - 62, S.ink(), 2);
     }
 
-    private static final int CALM = 0xFFFF5CC0, DREAD = 0xFFB57BFF;
+    private static final int CALM = AMOK, DREAD = AKUMA;
 
-    /** Ukazovateľ z desiatich kryštálov v striebornom lôžku. */
+    /** Ukazovateľ v percentách. */
     private void meter(GuiGraphicsExtractor g, int x, int y, int w, int percent, int color) {
-        g.fill(x - 1, y - 1, x + w + 1, y + 6, 0xFF75698A);
-        g.fill(x, y, x + w, y + 5, 0xFF0E0916);
-        int full = Math.max(0, Math.min(w, w * percent / 100));
-        g.fill(x, y, x + full, y + 5, color);
-        g.fill(x, y, x + full, y + 1, 0x80FFFFFF);
-        g.fill(x, y + 4, x + full, y + 5, 0x60000000);
-        for (int i = 1; i < 10; i++) g.fill(x + w * i / 10, y, x + w * i / 10 + 1, y + 5, 0xFF0E0916);
+        Ui.bar(g, x, y, w, 4, percent / 100.0, color);
     }
 
     /** Vľavo miesta sveta, vpravo zvolené miesto a čo s ním vie hmyz z palice urobiť. */
@@ -333,7 +312,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int y = Ui.TOP + 12 + i * 20;
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, f.finance);
             if (f.finance) pic(g, "tab_name", Ui.LX0 + 5, y + 3, 12, 12);
-            else Skin.diamond(g, Ui.LX0 + 11, y + 9, 2, 0xFF4A3066, 0xFFFFFFFF);
+            else Skin.diamond(g, Ui.LX0 + 11, y + 9, 2, Ui.INK_DISABLED, 0xFFFFFFFF);
             String type = Component.translatable("realms_economy.company.type." + f.type).getString();
             Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 23, y + 5, PW - 35 - Ui.width(font, type), S.ink());
             Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
@@ -344,7 +323,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             S.card(g, Ui.RX0, y, Ui.RX1, y + 37, i < 3);
             String big = tr("name.big." + i).getString();
             Ui.title(g, font, Component.literal(big), Ui.RX0 + 28 - Ui.width(font, big, Ui.TITLE) / 2, y + 12, 54, i < 3 ? AMOK : AKUMA);
-            g.fill(Ui.RX0 + 56, y + 5, Ui.RX0 + 57, y + 32, 0x60CDB4F5);
+            g.fill(Ui.RX0 + 56, y + 5, Ui.RX0 + 57, y + 32, Ui.RULE);
             Ui.bold(g, font, tr("name.head." + i), Ui.RX0 + 62, y + 4, PW - 66, 0xFFFFFFFF);
             Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 62, y + 14, PW - 66, S.ink(), 2);
         }
@@ -354,7 +333,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     /** Vľavo zoznam kresiel, vpravo stôl siedmich zhora s kreslami vo vrcholoch. */
     private void order(GuiGraphicsExtractor g, EliteView v) {
         Ui.label(g, font, tr("order.seats"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
-        g.fill(Ui.RX0 - 1, Ui.RTOP, Ui.RX1 + 1, Ui.RTOP + 152, 0xFF75698A);
         pic(g, "table", Ui.RX0, Ui.RTOP + 1, 176, 150);
         for (int i = 0; i < v.seats.size() && i < ROMAN.length; i++) {
             int y = Ui.TOP + 12 + i * 19;

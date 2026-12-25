@@ -237,7 +237,7 @@ final class TownPages {
     void background(GuiGraphicsExtractor g, CivSnapshot s, Tab tab) {
         TownSnapshot t = s.town();
         if (tab == Tab.UPKEEP || tab == Tab.STEWARDS && picking != null) {
-            for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i += 2) g.fill(Ui.LX0 - 2, Ui.TOP - 2 + i * ROW_H, Ui.LX1 + 2, Ui.TOP - 2 + (i + 1) * ROW_H, 0x14704020);
+            for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i += 2) g.fill(Ui.LX0 - 2, Ui.TOP - 2 + i * ROW_H, Ui.LX1 + 2, Ui.TOP - 2 + (i + 1) * ROW_H, Ui.ZEBRA);
             return;
         }
         if (tab != Tab.TOWN) return;

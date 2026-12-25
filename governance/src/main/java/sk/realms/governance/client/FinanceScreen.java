@@ -34,7 +34,7 @@ import sk.realms.governance.net.GovView;
 /** Financie štátu a súd: pokladnica, dane, rozpočet, spory a oddelená záložka Political Imperator. Všetko počíta server. */
 public class FinanceScreen extends StateScreen {
     private static final int COURT = 3, CHART_DAYS = 28, SUITS = 5, PEOPLE = 5, TAXES = Tax.values().length, HOARD = 30;
-    private static final int GREEN = 0xFF4E8A3A, RED = 0xFF9B2C1F, GOLD = 0xFFD9A92B, BLUE = 0xFF2F6FA8;
+    private static final int GREEN = Ui.GREEN, RED = Ui.RED, GOLD = Ui.BRASS, BLUE = 0xFF7FA6DC;
     private static final Law[] ECONOMIC = {Law.SCALE, Law.FOOD};
 
     private @Nullable GovView seen;
