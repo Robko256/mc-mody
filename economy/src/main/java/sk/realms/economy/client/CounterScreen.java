@@ -156,7 +156,7 @@ public class CounterScreen extends FramedScreen<CounterMenu> {
     }
 
     /** 1234567 → „1 234 567 €“ (bežná medzera, vanilla font). */
-    static String money(long amount) {
+    public static String money(long amount) {
         String digits = Long.toString(Math.abs(amount));
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < digits.length(); i++) {

@@ -72,6 +72,39 @@ public final class Influence {
         return out;
     }
 
+    /**
+     * Vydanie EliNews: {@code percent} dospelých celého sveta prijme pocit z titulky. Kto noviny číta, je dané jeho ID, nie
+     * náhodou, takže denný čitateľ ostáva denným čitateľom. Miesto, na ktoré zakladateľ pustil hmyz sám, si nechá svoje.
+     */
+    static List<UUID> read(MinecraftServer server, int percent, int ink) {
+        long day = Minds.day(server);
+        Order o = EliteService.order(server);
+        java.util.Set<UUID> people = new java.util.LinkedHashSet<>();
+        java.util.Set<UUID> held = new java.util.HashSet<>();
+        for (Map.Entry<String, List<UUID>> e : byPlace(server).entrySet()) (o.sway(e.getKey(), day) == null ? people : held).addAll(e.getValue());
+        people.removeAll(held);
+        List<UUID> readers = new ArrayList<>();
+        for (UUID id : people) {
+            if (Math.floorMod(id.hashCode(), 100) >= percent) continue;
+            for (Feel f : FEELS[ink]) Minds.impose(server, id, f.emotion, f.level, "", "", Press.DAYS);
+            readers.add(id);
+        }
+        return readers;
+    }
+
+    /** Hlavný pocit atramentu (poradie Order.FEAR až Order.JOY). */
+    static Emotion emotion(int ink) { return FEELS[ink][0].emotion; }
+
+    private record Feel(Emotion emotion, int level) {
+    }
+
+    /** Čo spraví ktorý atrament; 0 = pocit potlačí. */
+    private static final Feel[][] FEELS = {
+            {new Feel(Emotion.FEAR, LEVEL), new Feel(Emotion.CONTENT, 0), new Feel(Emotion.ANGER, 0)},
+            {new Feel(Emotion.ANGER, LEVEL), new Feel(Emotion.CONTENT, 0), new Feel(Emotion.FEAR, 0)},
+            {new Feel(Emotion.CONTENT, LEVEL), new Feel(Emotion.FEAR, 0), new Feel(Emotion.ANGER, 0)},
+            {new Feel(Emotion.AMBITION, LEVEL), new Feel(Emotion.CONTENT, LEVEL), new Feel(Emotion.FEAR, 0), new Feel(Emotion.ANGER, 0)}};
+
     /** Miesta sveta, najľudnatejšie prvé; najviac {@link #SHOWN}. */
     public static List<Place> places(MinecraftServer server) {
         long day = Minds.day(server);

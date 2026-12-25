@@ -17,7 +17,7 @@ import sk.realms.elite.net.EliteView;
 
 /** Súkromné okno zakladateľa: Podoba (výber a premena), Palica (prenášaný hmyz) a Elita (sedem pozícií). */
 public class EliteScreen extends FramedScreen<EliteMenu> {
-    public static final int TAB_LOOK = 0, TAB_CANE = 1, TAB_ORDER = 2, TAB_WORLD = 3, TAB_NAME = 4;
+    public static final int TAB_LOOK = 0, TAB_CANE = 1, TAB_ORDER = 2, TAB_WORLD = 3, TAB_NAME = 4, TAB_PRESS = 5;
     /** Zvolené miesto na záložke Svet (odtlačok kľúča). */
     private int pick;
     private static final int PW = Ui.PAGE_W;
@@ -34,11 +34,14 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     protected Skin skin() { return Skin.ELITE; }
 
     @Override
-    protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name")); }
+    protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name"), tr("tab.press")); }
+
+    /** Hmyz, ktorým píše atrament (poradie Order.FEAR až Order.JOY). */
+    static final String[] INKS = {"moth_0", "moth_3", "butterfly_1", "butterfly_4"};
 
     private static Identifier art(String name) { return Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "textures/gui/" + name + ".png"); }
 
-    private static void pic(GuiGraphicsExtractor g, String name, int x, int y, int w, int h) { g.blit(art(name), x, y, x + w, y + h, 0, 1, 0, 1); }
+    static void pic(GuiGraphicsExtractor g, String name, int x, int y, int w, int h) { g.blit(art(name), x, y, x + w, y + h, 0, 1, 0, 1); }
 
     /** Obrázok druhu hmyzu ({@link Order#piece}). */
     private static String insect(int piece) { return (Order.kind(piece) == Order.MOTH ? "moth_" : "butterfly_") + Order.species(piece); }
@@ -85,6 +88,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                     button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.has(Order.MOTH);
                 }
             }
+            case TAB_PRESS -> { if (!v.paper.name.isEmpty()) primary(PW, tr("press.plain"), () -> send(EliteNetwork.Action.INK, 0)).active = v.paper.ink >= 0; }
             default -> { }
         }
     }
@@ -119,6 +123,17 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             if (rx >= Ui.LX0 && rx <= Ui.LX1 && ry >= 0 && ry / 20 < Math.min(ROWS, v.places.size()) && ry % 20 < 18) {
                 pick = v.places.get(ry / 20).id;
                 rebuildWidgets();
+                return true;
+            }
+        }
+        if (tab() == TAB_PRESS && v != null && !v.paper.name.isEmpty()) {
+            int mx = (int) event.x() - leftPos, my = (int) event.y() - topPos, story = storyAt(v, mx, my), ink = inkAt(mx, my);
+            if (story >= 0) {
+                headline(story);
+                return true;
+            }
+            if (ink >= 0) {
+                ink(ink);
                 return true;
             }
         }
@@ -163,6 +178,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             case TAB_CANE -> cane(g, v);
             case TAB_WORLD -> world(g, v);
             case TAB_NAME -> name(g, v);
+            case TAB_PRESS -> press(g, v, v.paper);
             default -> order(g, v);
         }
     }
@@ -328,6 +344,86 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 62, y + 14, PW - 66, S.ink(), 2);
         }
         Ui.wrap(g, font, tr("name.what.4"), Ui.RX0, Ui.RTOP + 176, PW, S.inkSoft(), 3);
+    }
+
+    // ------------------------------------------------------------------ EliNews
+
+    private static final int STORY_Y = Ui.TOP + 12, STORY_H = 18, INK_Y = STORY_Y + 5 * STORY_H + 14, INK_H = 31;
+
+    private static int storyAt(EliteView v, int x, int y) {
+        return x < Ui.LX0 || x >= Ui.LX1 || y < STORY_Y || (y - STORY_Y) / STORY_H >= v.paper.stories.size() || (y - STORY_Y) % STORY_H >= STORY_H - 2 ? -1 : (y - STORY_Y) / STORY_H;
+    }
+
+    private static int inkAt(int x, int y) {
+        for (int i = 0; i < Order.INKS; i++) {
+            int x0 = Ui.LX0 + i % 2 * (CARD_W + 6), y0 = INK_Y + i / 2 * (INK_H + 2);
+            if (x >= x0 && x < x0 + CARD_W && y >= y0 && y < y0 + INK_H) return i;
+        }
+        return -1;
+    }
+
+    /** Vyberie titulku ďalšieho čísla (aj pre snímanie). */
+    public void headline(int i) { send(EliteNetwork.Action.HEADLINE, (int) menu.view().paper.stories.get(i).id); }
+
+    /** Zvolí atrament; ten istý klik ho zruší. */
+    public void ink(int i) { send(EliteNetwork.Action.INK, menu.view().paper.ink == i ? 0 : i + 1); }
+
+    private static int inkColor(int ink) { return ink < 0 ? S.ink() : ink < Order.CALM ? DREAD : CALM; }
+
+    /** Vľavo titulka a pocit ďalšieho čísla, vpravo prevaha nad ostatnými novinami a zisk. */
+    private void press(GuiGraphicsExtractor g, EliteView v, EliteView.Paper p) {
+        if (p.name.isEmpty()) {
+            Ui.wrap(g, font, tr("press.start"), Ui.LX0, Ui.TOP, PW, S.ink(), 5);
+            for (int i = 0; i < 3; i++) {
+                int y = Ui.TOP + 62 + i * 36;
+                boolean done = i == 0 && p.firm;
+                S.card(g, Ui.LX0, y, Ui.LX1, y + 33, done || i == (p.firm ? 1 : 0));
+                Ui.wrap(g, font, tr("press.start." + i), Ui.LX0 + 10, y + 6, PW - 16, done ? S.inkSoft() : S.ink(), 2);
+            }
+            pic(g, INKS[0], Ui.RX0 + 40, Ui.RTOP + 10, 96, 96);
+            Ui.wrap(g, font, tr("press.start.why"), Ui.RX0, Ui.RTOP + 120, PW, S.ink(), 6);
+            return;
+        }
+        int mx = mouseX() - leftPos, my = mouseY() - topPos, over = storyAt(v, mx, my), overInk = inkAt(mx, my);
+        Ui.label(g, font, tr(p.days <= 1 ? "press.next" : "press.next.in", p.no, p.days), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        for (int i = 0; i < p.stories.size(); i++) {
+            sk.realms.economy.power.PressBook.Story s = p.stories.get(i);
+            int y = STORY_Y + i * STORY_H;
+            boolean on = s.id == p.headline;
+            S.card(g, Ui.LX0, y, Ui.LX1, y + STORY_H - 2, on || i == over);
+            Ui.text(g, font, sk.realms.economy.world.PowerText.story(s, "title"), Ui.LX0 + 8, y + 4, PW - 12, on ? 0xFFFFFFFF : S.ink());
+        }
+        Ui.label(g, font, tr("press.feel"), Ui.LX0, INK_Y - 11, PW, S.inkSoft());
+        for (int i = 0; i < Order.INKS; i++) {
+            int x = Ui.LX0 + i % 2 * (CARD_W + 6), y = INK_Y + i / 2 * (INK_H + 2);
+            boolean on = i == p.ink;
+            S.card(g, x, y, x + CARD_W, y + INK_H, on || i == overInk);
+            pic(g, INKS[i], x + 3, y + 3, 25, 25);
+            Ui.bold(g, font, Component.translatable("realms_elite.press.ink." + i), x + 31, y + 11, CARD_W - 33, on ? 0xFFFFFFFF : inkColor(i));
+        }
+
+        Ui.label(g, font, tr("press.read"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+        share(g, Ui.RTOP + 12, Component.literal(p.name), p.reach, AMOK, true);
+        share(g, Ui.RTOP + 42, p.rival.isEmpty() ? Component.translatable("realms_economy.press.city_paper") : Component.literal(p.rival), p.rivalReach, Ui.INK_SOFT, false);
+        String[] big = {sk.realms.economy.client.CounterScreen.money(p.profit), Integer.toString(p.copies), p.trust + " %"};
+        int w = (PW - 8) / 3;
+        for (int i = 0; i < 3; i++) {
+            int x = Ui.RX0 + i * (w + 4), y = Ui.RTOP + 68;
+            S.card(g, x, y, x + w, y + 32, i == 0);
+            Ui.bold(g, font, Component.literal(big[i]), x + (w - Math.min(w - 4, Ui.width(font, big[i], Ui.BOLD))) / 2, y + 6, w - 4, i == 0 ? AMOK : 0xFFFFFFFF);
+            String l = tr("press.num." + i).getString();
+            Ui.text(g, font, l, x + (w - Math.min(w - 4, Ui.width(font, l))) / 2, y + 19, w - 4, S.inkSoft());
+        }
+        int show = overInk >= 0 ? overInk : p.ink, y = Ui.RTOP + 108;
+        Ui.title(g, font, Component.translatable("realms_elite.press.ink." + show), Ui.RX0, y, PW, inkColor(show));
+        Ui.wrap(g, font, Component.translatable("realms_elite.press.ink." + show + ".text"), Ui.RX0, y + 16, PW, S.ink(), 3);
+        if (p.inked >= 0) Ui.text(g, font, tr("press.felt", Component.translatable("realms_elite.press.ink." + p.inked), p.people), Ui.RX0, Ui.ACTION_Y - 13, PW, inkColor(p.inked));
+    }
+
+    private void share(GuiGraphicsExtractor g, int y, Component name, int percent, int color, boolean mine) {
+        Ui.bold(g, font, name, Ui.RX0, y, PW - 40, mine ? 0xFFFFFFFF : S.inkSoft());
+        Ui.boldRight(g, font, percent + " %", Ui.RX1, y, mine ? color : S.inkSoft());
+        meter(g, Ui.RX0 + 1, y + 13, PW - 2, percent, color);
     }
 
     /** Vľavo zoznam kresiel, vpravo stôl siedmich zhora s kreslami vo vrcholoch. */

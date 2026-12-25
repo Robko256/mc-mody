@@ -53,6 +53,9 @@ public final class EliteService {
             }
 
             @Override
+            public String pressName() { return "EliNews"; }
+
+            @Override
             public boolean trade(String owner) {
                 Order o = live;
                 return o != null && o.seats.contains(owner);
@@ -92,6 +95,7 @@ public final class EliteService {
         if (r != Order.Refusal.NONE) return r;
         dirty(server);
         cane(sp);
+        Press.sendAll(server);
         sp.sendSystemMessage(Component.translatable("realms_elite.appointed"));
         return r;
     }
@@ -104,7 +108,9 @@ public final class EliteService {
         if (r != Order.Refusal.NONE) return r;
         dirty(server);
         ServerPlayer sp = was == null ? null : server.getPlayerList().getPlayer(was);
+        Press.dismissed(server, was);
         if (sp != null) {
+            Press.send(sp);
             CHANGING.remove(was);
             apply(sp, false, 0);
         }
