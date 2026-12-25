@@ -333,5 +333,15 @@
   "realms_elite.screen.astral.leave": "Return to the world",
   "realms_elite.guide.astral": "Enter the Astral",
   "realms_elite.guide.astral.text": "The Elite tab of your window leads to your world: a palace on a floating island, the hall of the seven and a greenhouse with every species. Your vault lies under the throne. The gate in front of the palace leads back.",
-  "realms_elite.guide.astral.where": "If something kills you, you wake on the throne and lose nothing."
+  "realms_elite.guide.astral.where": "If something kills you, you wake on the throne and lose nothing.",
+  "realms_elite.screen.spirit.0": "Shade",
+  "realms_elite.screen.spirit.1": "Stargazer",
+  "realms_elite.screen.spirit.2": "Nebula",
+  "realms_elite.screen.form.astral": "In the Astral",
+  "realms_elite.screen.form.astral.text": "Here you always wear an astral form. Choose one of three.",
+  "realms_elite.screen.power.on": "Power on",
+  "realms_elite.screen.power.off": "Power off",
+  "realms_elite.look.astral_tien": "Shade",
+  "realms_elite.look.astral_hvezdar": "Stargazer",
+  "realms_elite.look.astral_hmlovina": "Nebula"
 }

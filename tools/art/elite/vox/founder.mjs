@@ -9,11 +9,11 @@ const pn = (p, a, b, w = 4, h = 7, s = 0) => p[[0, 1, 1, 1, 2, 2][Math.floor(hsh
 const part = (name, bone, pivot, g) => ({ name, bone, pivot, g });
 const seg = (px, py, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); };
 const poly = (x, y, p) => { let m = 99; for (let i = 0; i < p.length - 1; i++) m = Math.min(m, seg(x, y, p[i], p[i + 1])); return m; };
-const lerp = (y, t) => { for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const a = t[i - 1], b = t[i], u = Math.max(0, (y - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; } return t[t.length - 1][1]; };
+export const lerp = (y, t) => { for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const a = t[i - 1], b = t[i], u = Math.max(0, (y - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; } return t[t.length - 1][1]; };
 const HW = [[34, 8.6], [45, 7.6], [58, 9.8], [66, 10.5], [70, 10], [72, 7]], HD = [[34, 5], [45, 4.6], [58, 5.8], [68, 5.4], [72, 4]];
 /** Trup: vráti true vo vnútri zrezaného hranola; o = nafúknutie. */
-const torso = (x, y, z, o = 0) => { const X = Math.abs(x + .5), Z = Math.abs(z + .5), w = lerp(y, HW) + o, d = lerp(y, HD) + o; return X < w && Z < d && X + Z < w + d - 2.2; };
-const front = (x, y, o = 0) => { let z = 12; while (z > -2 && !torso(x, y, z, o)) z--; return z; };
+export const torso = (x, y, z, o = 0) => { const X = Math.abs(x + .5), Z = Math.abs(z + .5), w = lerp(y, HW) + o, d = lerp(y, HD) + o; return X < w && Z < d && X + Z < w + d - 2.2; };
+export const front = (x, y, o = 0) => { let z = 12; while (z > -2 && !torso(x, y, z, o)) z--; return z; };
 
 function leg(cloth, trim, tall) {
   const g = new G(), top = tall ? 15 : 9;

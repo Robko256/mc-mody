@@ -6,7 +6,7 @@ import java.util.List;
 /** Čo okno zakladateľa ukazuje. Posiela sa len zakladateľovi. */
 public final class EliteView {
     public boolean founder, magic, changing, astral;
-    public int look, capacity;
+    public int look, spirit, capacity;
     public List<Integer> cane = new ArrayList<>();
     /** Zbierka druhov (core/Order.Member.seen). */
     public int seen;

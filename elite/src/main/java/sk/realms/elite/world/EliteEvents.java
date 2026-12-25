@@ -36,10 +36,14 @@ public final class EliteEvents {
         bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
         });
+        // Astrálna podoba platí len v Astráli, preto sa pri každej zmene sveta určí znova.
+        bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer sp) EliteService.restore(sp);
+        });
         // Kto začne zakladateľa vidieť, dostane jeho podobu.
         bus.addListener(PlayerEvent.StartTracking.class, e -> {
             if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) {
-                int look = EliteService.magic(seen) ? EliteService.member(seen).look : sk.realms.elite.trial.Trial.look(seen);
+                int look = EliteService.shown(seen);
                 if (look >= 0) EliteNetwork.lookTo(watcher, seen, look);
             }
         });

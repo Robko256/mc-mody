@@ -333,5 +333,15 @@
   "realms_elite.screen.astral.leave": "Vrátiť sa do sveta",
   "realms_elite.guide.astral": "Vstúp do Astrálu",
   "realms_elite.guide.astral.text": "V okne Elita na záložke Elita je vchod do tvojho sveta: palác na lietajúcom ostrove, sieň siedmich a skleník so všetkými druhmi. Pod trónom máš trezor, ktorý neotvorí nikto iný. Späť ťa vráti brána pred palácom.",
-  "realms_elite.guide.astral.where": "Ak ťa niečo zabije, preberieš sa na tróne a nič nestratíš."
+  "realms_elite.guide.astral.where": "Ak ťa niečo zabije, preberieš sa na tróne a nič nestratíš.",
+  "realms_elite.screen.spirit.0": "Tieň",
+  "realms_elite.screen.spirit.1": "Hvezdár",
+  "realms_elite.screen.spirit.2": "Hmla",
+  "realms_elite.screen.form.astral": "V Astráli",
+  "realms_elite.screen.form.astral.text": "Tu máš vždy astrálnu podobu. Vyber si jednu z troch.",
+  "realms_elite.screen.power.on": "Zapnúť silu",
+  "realms_elite.screen.power.off": "Vypnúť silu",
+  "realms_elite.look.astral_tien": "Tieň",
+  "realms_elite.look.astral_hvezdar": "Hvezdár",
+  "realms_elite.look.astral_hmlovina": "Hmla"
 }

@@ -26,6 +26,8 @@ public final class Order {
     public static int species(int piece) { return Math.floorMod(piece >> 1, SPECIES); }
     /** Počet magických podôb, z ktorých si zakladateľ vyberá. */
     public static final int LOOKS = 2;
+    /** Astrálne podoby zakladateľa: počet a prvý index v client/Looks.NAMES. */
+    public static final int SPIRITS = 3, SPIRIT = 6;
 
     public enum Refusal { NONE, NOT_FOUNDER, TAKEN, FULL, EMPTY, BUSY, NOT_YOURS, ALREADY }
 
@@ -34,6 +36,8 @@ public final class Order {
         public List<Integer> cane = new ArrayList<>();
         public boolean magic;
         public int look;
+        /** Zvolená astrálna podoba; ukáže sa sama v Astráli. */
+        public int spirit;
         /** Koľko hmyzu už premenil na svoj a či už niekedy niesol hmyz a premenil sa (kroky sprievodcu). */
         public int changed;
         public boolean carried, transformed;
@@ -87,6 +91,7 @@ public final class Order {
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
             m.look = Math.floorMod(m.look, LOOKS);
+            m.spirit = Math.floorMod(m.spirit, SPIRITS);
         }
         return this;
     }
@@ -187,6 +192,13 @@ public final class Order {
         if (!isFounder(who)) return Refusal.NOT_FOUNDER;
         if (look < 0 || look >= LOOKS) return Refusal.EMPTY;
         member(who).look = look;
+        return Refusal.NONE;
+    }
+
+    public Refusal spirit(UUID who, int spirit) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (spirit < 0 || spirit >= SPIRITS) return Refusal.EMPTY;
+        member(who).spirit = spirit;
         return Refusal.NONE;
     }
 

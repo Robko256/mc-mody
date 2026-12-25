@@ -56,7 +56,10 @@ public class EliteMenu extends AbstractContainerMenu {
                 sk.realms.elite.astral.AstralService.cross(sp);
                 return;
             }
-            case LOOK -> EliteService.look(sp, number);
+            case LOOK -> {
+                if (number >= Order.SPIRIT) EliteService.spirit(sp, number - Order.SPIRIT);
+                else EliteService.look(sp, number);
+            }
             case CANE -> EliteService.cane(sp);
             case RELEASE -> {
                 if (EliteService.release(sp) == null) message = "realms_elite.cane.empty";
@@ -91,6 +94,7 @@ public class EliteMenu extends AbstractContainerMenu {
         Order.Member m = o.member(sp.getUUID());
         v.magic = m.magic;
         v.look = m.look;
+        v.spirit = m.spirit;
         v.changed = m.changed;
         v.astral = sk.realms.elite.astral.AstralService.inside(sp);
         v.changing = EliteService.changing(sp);
