@@ -26,6 +26,7 @@
 - Obrázok len vtedy, keď niečo hovorí (postava, stavba, mapa, hmyz). Žiadne ozdoby okolo.
 - Rozmer 400×240 bodov GUI (`Ui.W/H`), ľavý stĺpec `LX0..LX1`, pravý `RX0..RX1` (176 bodov), najviac 6 záložiek. Podnadpis, nadpis, obsah od `Ui.TOP`, vpravo od `Ui.RTOP`, správa o výsledku vpravo dole (`status()`).
 - Písmo **Inter** (Medium a SemiBold, OFL, `economy/licenses/OFL-Inter.txt`), `Ui.BODY/BOLD/BIG/TITLE/LABEL`.
+- **Výnimka: čítanie novín je skutočný papier** (Šimon 25. 12. 09:04: „noviny by mohli už vyzerať fakt jak noviny“). `PaperScreen` vracia `print()` = `Ui.Print.PAPER`, tajná strana Elity `NIGHT` (čierny papier). Rámec nakreslí list, `Ui` sám prepne písmo na Source Serif 4 a farby okna na atrament (`Ui.tone`), takže aj cudzí mod kreslí na papier obyčajnými funkciami `Ui`. Priame `g.fill` na papieri vždy cez `Ui.tone`. Redakcia a ostatné okná ostávajú v Čistej tme.
 
 ## Rámec a história
 - Obrazovka s kontajnerom dedí `FramedScreen`; obrazovka bez kontajnera (Ekonomika mesta) kreslí `Skin.frame` a používa tie isté `UiButton` a `Ui` pomocné metódy.

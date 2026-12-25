@@ -227,16 +227,16 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
         Zone z = new Zone(x, y, w, h, action);
         zones.add(z);
         if (selected) Ui.selected(g, x, y, x + w, y + h);
-        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, Ui.HOVER);
+        else if (z.has(mouseX() - leftPos, mouseY() - topPos)) g.fill(x, y, x + w, y + h, Ui.tone(Ui.HOVER));
     }
 
     protected void label(GuiGraphicsExtractor g, Component text, int x, int y) { Ui.label(g, font, text, x, y, PW, Ui.INK_SOFT); }
 
     protected void check(GuiGraphicsExtractor g, int x, int y, int w, Component text, boolean on, Runnable action) {
         row(g, x, y - 1, w, 12, false, action);
-        g.fill(x + 1, y + 1, x + 8, y + 8, Ui.INK_SOFT);
-        g.fill(x + 2, y + 2, x + 7, y + 7, Ui.PAPER_HI);
-        if (on) g.fill(x + 3, y + 3, x + 6, y + 6, Ui.STAMP);
+        g.fill(x + 1, y + 1, x + 8, y + 8, Ui.tone(Ui.INK_SOFT));
+        g.fill(x + 2, y + 2, x + 7, y + 7, Ui.tone(Ui.PAPER_HI));
+        if (on) g.fill(x + 3, y + 3, x + 6, y + 6, Ui.tone(Ui.STAMP));
         Ui.text(g, font, text, x + 12, y, w - 12, on ? Ui.INK : Ui.INK_SOFT);
     }
 

@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, viac hráčov, Mac, obchod v členitom teréne.
 - **Ďalší krok**: kardinál a arcikardinál, potom kulty ostatných členov podľa tejto kostry.
 
+## 2026-12-25 – Noviny ako skutočné noviny
+- **Stav**: čítanie všetkých novín (EliNews, mestské, hráčove) je papierový list: názov v hlavičke, veľký titulok, stĺpce zarovnané na oba okraje, čiernobiela rytina, inzerát v rámiku, na titulke aj ceny z trhu. Tajná strana je na čiernom papieri. Zápis `docs/economy/28-ui-system.md`.
+- **Testy**: snímky `m4` (economy) a `polnoc` (elite), GameTesty v CI.
+- **Neoverené**: hranie rukou, Mac, anglické obrazovky.
+- **Ďalší krok**: pripomienky Šimona.
+
 ## 2026-12-25 – Pečať a rady pre podnik
 - **Stav**: cisárska pečať prerobená (môj podnik, rady, posuvník), rady aj v hlavnom menu, krok v sprievodcovi. Zápis `docs/economy/53`.
 - **Testy**: JUnit `CommerceTest` (rady), GameTesty Economy, snímky `REVIEW_SCENE=pecat tools/review/capture.sh economy sk_sk`.
