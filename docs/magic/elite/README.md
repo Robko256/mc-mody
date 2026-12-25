@@ -9,7 +9,7 @@ Dátum: 25. 12. 2026. **Koncepčne uzavreté obsadenie siedmich členov.** Nezam
 | IV. | Prízrak | Klam, identita a tajomstvá | [phantom.md](phantom.md) |
 | V. | Nekromant | Smrť a duše | [necromancer.md](necromancer.md) |
 | VI. | Architekt mysle | Vedomie a podvedomie | [dream-architect.md](dream-architect.md), v hre [architect-1.md](architect-1.md) |
-| VII. | Vládca svorky | Magické stvorenia a divočina, prirodzená vernosť bez krotenia | [beastlord.md](beastlord.md) |
+| VII. | Vládca svorky | Magické stvorenia a divočina, prirodzená vernosť bez krotenia | [beastlord.md](beastlord.md), v hre [beastlord-1.md](beastlord-1.md) |
 
 Supreme stojí mimo limitu siedmich; nie je členom verejného panteónu ani verejnou náboženskou autoritou. Orákulum bolo vyradené a nahradené Sudcom; [oracle.md](oracle.md) je historický návrh, nie podklad implementácie.
 

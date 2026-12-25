@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Vládca svorky, 1. časť (svorka, Alfa, moci)
+- **Stav**: svorka bez krotenia, osem mocí na klávese R s kolesom, okno Svorka (`Skin.PACK`), štyri vlastné tvory v prírode, jazda a let, štyri aspekty, stopy, hranica, brána, sprievodca a skúšanie členov. Všetkých sedem členov Elity je tým hrateľných (1. časti). Zápis `docs/magic/elite/beastlord-1.md`.
+- **Testy**: JUnit `BeastlordTest`, GameTesty `beast_*` (10), snímky `REVIEW_SCENE=svorka` a `clenovia`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa; potom 2. časti (prastará svorka a sídlo Vládcu, súboj myslí, Podsvetie Nekromanta) a členstvo cez podniky.
+
 ## 2026-12-25 – Elite: Architekt mysle, 1. časť (hlavy, spomienky, sny)
 - **Stav**: šesť mocí na klávese R s kolesom, Mesto mysle (`Skin.MIND`) s tromi vrstvami mysle, zamykanie a vkladanie spomienok, skladanie snov (19 200 kombinácií), mentálny zrak, kresby vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/architect-1.md`.
 - **Testy**: JUnit `ArchitectTest`, GameTesty `architect_*`, snímky `REVIEW_SCENE=architekt`.

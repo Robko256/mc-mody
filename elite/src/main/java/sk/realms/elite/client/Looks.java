@@ -18,13 +18,17 @@ import sk.realms.elite.RealmsElite;
 public final class Looks extends AvatarRenderStateModifier {
     /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT). Nové pridávaj na koniec. */
     public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina", "architekt", "sudca",
-            "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik"};
+            "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik",
+            "lovec", "alfa", "alfa_kridla", "alfa_skala", "alfa_hlbina", "alfa_pahreba"};
     /** Prvá z podôb agentov (poradie core/Reign.Power). */
     public static final int AGENT = sk.realms.elite.core.Reign.LOOK;
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
     public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
+    /** Ako veľmi má podoba roztiahnuté krídla (0–1). */
+    public static final net.minecraft.util.context.ContextKey<Float> WINGS = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "wings"));
+    private static final Map<UUID, float[]> OPEN = new java.util.HashMap<>();
     /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
     public static int preview = -1;
 
@@ -47,7 +51,20 @@ public final class Looks extends AvatarRenderStateModifier {
         else MAGIC.put(who, look < 0 ? sk.realms.elite.core.Reign.HIDDEN : Math.floorMod(look, SKINS.length));
     }
 
-    public static void clear() { MAGIC.clear(); }
+    public static void clear() {
+        MAGIC.clear();
+        OPEN.clear();
+    }
+
+    /** Krídla sa otvárajú a skladajú plynule, asi štvrť sekundy. */
+    private static float wings(Avatar avatar, float time) {
+        boolean up = !avatar.onGround() && !avatar.isInWater() && !avatar.isPassenger();
+        float[] v = OPEN.computeIfAbsent(avatar.getUUID(), k -> new float[]{up ? 1 : 0, time});
+        float step = Math.clamp((time - v[1]) / 6, 0, 1);
+        v[0] = Math.clamp(v[0] + (up ? step : -step), 0, 1);
+        v[1] = time;
+        return v[0];
+    }
 
     public static boolean magic(UUID who) { return MAGIC.containsKey(who); }
 
@@ -71,13 +88,14 @@ public final class Looks extends AvatarRenderStateModifier {
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
         // V náhľade iného člena nemá čo robiť zakladateľova palica.
-        // Rovnako v tele agenta: zakladateľova palica do jeho ruky nepatrí.
-        if (preview >= sk.realms.elite.core.Order.LOOKS || look >= AGENT) {
+        // Rovnako v tele agenta a Alfy: do ich rúk predmet nepatrí. Lovec veci drží ako každý.
+        if (preview >= sk.realms.elite.core.Order.LOOKS || look >= AGENT && NAMES[look].startsWith("a")) {
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();
             state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
         }
         state.setRenderData(LOOK, look);
+        if (NAMES[look].equals("alfa_kridla")) state.setRenderData(WINGS, preview >= 0 ? 0F : wings(avatar, state.ageInTicks));
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.getUUID().equals(avatar.getUUID())) state.nameTag = null;
