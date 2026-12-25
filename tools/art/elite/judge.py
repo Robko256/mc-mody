@@ -150,7 +150,7 @@ for n, pts in enumerate((((2, 0), (2, 1), (2, 2), (2, 3), (2, 4), (2, 5), (0, 1)
 r.save(FX / 'ring.png')
 v = Image.new('RGBA', (32, 32))
 for x in range(32):
-    t = (hash((x * 7919) % 101) % 10) / 10
+    t = .55 + .2 * math.cos(x * math.pi / 4) + .12 * math.cos(x * math.pi / 8)  # hladké pásy, okraje na seba nadväzujú
     for y in range(32):
         a = (y / 31) ** 1.8 * (.35 + .65 * t); v.putpixel((x, y), (255, 200 + int(40 * t), 100 + int(60 * t), int(255 * round(a * 8) / 8)))
 v.save(FX / 'veil.png')
