@@ -458,3 +458,10 @@ Predmetová kotva môže byť kdekoľvek a nemusí byť neustále nosená NPC. N
 - Používateľ chce prednostne rozpracovať a postupne vytvoriť tri ďalšie domény: Nekromant (predtým Nekrarcha), Dimenzionista a Architekt snov. Presné poradie implementácie medzi nimi zatiaľ neurčil.
 - Orákulum, Prízrak a Vládca svorky zostávajú odložené, nezáväzné návrhy. Pozície a schopnosti sa nemajú automaticky obsadiť ani sprístupniť bez ďalšieho schválenia.
 - Prvá verzia zakladateľa zostáva základom; tri prioritné domény možno dopracovať ako samostatné rozšírenia alebo moduly v neskorších etapách. Čísla pozícií z pracovného návrhu nie sú definitívne pridelené.
+
+
+### 12.57 Tri prioritné domény – pracovný balík na rýchle schválenie
+- Nekromant: animácia pozostatkov, privolanie a riadenie nemŕtvych, komunikácia s dušami, vysávanie životnej energie, dočasná nemŕtva premena a špecializovaní originálni nemŕtvi mobovia. Na potvrdenie: spôsob získavania duší, organizácia armád, zánik nemŕtvych.
+- Dimenzionista: osobné aj skupinové portály, sieť trvalých priechodov, presun medzi povolenými dimenziami, izolované priestorové komory, zatváranie vlastných portálov. Na potvrdenie: podmienky nových cieľov, rozsah vlastných priestorov a komu možno sprístupniť priechody. Prístup do súkromnej dimenzie zakladateľa vyžaduje jeho povolenie.
+- Architekt snov: vyvolávanie spánku, vstup do snov, tvorba samostatných alebo spoločných snových scén, nočné mory, dočasné snové uväznenie a zmena emócií v rámci snovej scény. Na potvrdenie: vstup do bdelého vedomia, následky prebudenia a podmienky úniku. Sny nemajú automaticky prepisovať reálny svet; Autorita zakladateľa ostáva nadradená.
+- Všetko uvedené je pracovný návrh, nie schválená implementácia. Ďalšie tri domény zostávajú otvorené.
