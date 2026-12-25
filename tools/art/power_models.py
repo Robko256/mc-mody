@@ -131,6 +131,13 @@ def poster_feast(face, f):
     if face != "north": return
     for x in range(1, 11): f.put(x, 3 + (x % 4 > 1), (RED[1], LEAF[1], NAVY[1])[x // 2 % 3]); f.put(x, 4 + (x % 4 > 1), (RED[1], LEAF[1], NAVY[1])[x // 2 % 3])
     f.rect(3, 8, 9, 15, (150, 92, 48)); f.rect(3, 8, 9, 10, WHITE); f.rect(9, 10, 11, 14, (120, 72, 36)); f.rect(2, 18, 10, 19, INK); f.rect(2, 21, 8, 22, INK)
+def poster_shop(face, f):
+    """Plagát predajne hráča: papier so stuhou; meno a tovar dokreslí hra."""
+    f.noise([(244, 236, 214), (240, 231, 207)]); f.bevel(0, 0, f.w, f.h, GOLD_COIN[1], BRASS[0])
+    if face != "north": return
+    f.rect(1, 7, 11, 8, BRASS[1]); f.rect(1, 17, 11, 18, BRASS[1])
+    f.rect(1, 19, 11, 23, RED[1]); f.rect(2, 20, 10, 21, GOLD_COIN[1]); f.rect(3, 21, 9, 22, CREAM[1])
+SHOP = {"poster_shop": poster_shop}
 POSTERS = {"poster_bank": poster_bank, "poster_man": poster_man, "poster_feast": poster_feast}
 def poster(p, x=18.3): return [([x, 12, 21.6], [x + 11.4, 36, 22.4], p), ([x + 5, 35, 21], [x + 6.2, 36.2, 21.6], I)]
 def pigeon(x, y, z, letter=False):
@@ -212,7 +219,7 @@ if __name__ == "__main__":
         states(n, cols * rows, lambda p, _: out.get(p)); item(n, n, scale, lift)
         data(f"realms_economy/loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:survives_explosion"}], "entries": [{"type": "minecraft:item", "name": f"realms_economy:{n}"}], "rolls": 1.0}], "random_sequence": f"realms_economy:blocks/{n}"})
         print(n, out)
-    for n, p in POSTERS.items(): loose(n, poster(p))
+    for n, p in (POSTERS | SHOP).items(): loose(n, poster(p))
     for color, kinds in {"light": ("king", "bank", "house", "paper"), "dark": ("bank", "house", "man", "paper")}.items():
         # Spodok figúrky je v strede modelu, aby ju hra postavila na políčko.
         for k in kinds: loose(f"chess_{color}_{k}", [([a[0] + 24, a[1] + 24, a[2] + 24], [b[0] + 24, b[1] + 24, b[2] + 24], p) for a, b, p in piece(k, color == "dark")])

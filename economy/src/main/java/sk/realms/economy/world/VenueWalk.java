@@ -232,6 +232,8 @@ public final class VenueWalk {
     private VoxelShape shape(BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (s.getBlock() instanceof DoorBlock d) return doors && d.type().canOpenByHand() ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
+        // Posuvné dvere sa otvoria samy, zavreté sú len pre kontrolu „má budova dvere“.
+        if (s.getBlock() instanceof sk.realms.economy.content.SlidingDoorBlock) return doors ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
         return s.getCollisionShape(level, p);
     }
 

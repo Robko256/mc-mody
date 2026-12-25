@@ -405,6 +405,11 @@ public final class ReviewCapture {
         look(new Vec3(X - 0.9, Y + 1.55, Z + 0.7), new Vec3(X - 0.95, Y + 1.2, Z + 1.9));
         waitTicks(15);
         shot("hmyz/zblizka", "Zblízka", "world", null, null);
+        client("zásah", mc -> mc.level.entitiesForRendering().forEach(e -> {
+            if (e instanceof InsectEntity i) i.hurtTime = 60;
+        }));
+        waitTicks(8);
+        shot("hmyz/zasah", "Po zásahu sčervenejú", "world", null, null);
         command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
     }
 

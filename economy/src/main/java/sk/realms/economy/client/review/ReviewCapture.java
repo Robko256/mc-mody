@@ -151,6 +151,11 @@ public final class ReviewCapture {
             seatScript();
             return;
         }
+        if (scene.equals("opravy")) {
+            fixesScript();
+            finish();
+            return;
+        }
         if (scene.equals("trezor")) {
             vaultScript();
             return;
@@ -848,6 +853,46 @@ public final class ReviewCapture {
         finish();
     }
 
+    /** Opravy z hrania (docs/economy/56): posuvné dvere a plagát predajne na tabuli. */
+    private void fixesScript() {
+        cbWindow();
+        BlockPos door = new BlockPos(0, -60, 0), low = new BlockPos(10, -60, 0), board = new BlockPos(20, -60, 0);
+        command("gamemode spectator @a", "time set 5000", "forceload add -48 -48 100 63");
+        waitTicks(40);
+        look(1.9, 0, 5.2, 162, 2);
+        server(srv -> {
+            var level = srv.overworld();
+            for (BlockPos o : List.of(door, low)) {
+                int h = o == door ? 3 : 2;
+                for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, 0, 0), o.offset(4, 4, 0))) if (Math.abs(q.getX() - o.getX()) > 1 || q.getY() - o.getY() >= h) level.setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.QUARTZ_BRICKS.defaultBlockState());
+                sk.realms.economy.content.PanelBlock.placeAt(level, (h == 3 ? sk.realms.economy.content.BuildingContent.SLIDING_DOOR : sk.realms.economy.content.BuildingContent.SLIDING_DOOR_LOW).get(), o, Direction.SOUTH);
+            }
+            for (BlockPos q : BlockPos.betweenClosed(door.offset(-6, -1, -6), door.offset(26, -1, 8))) level.setBlockAndUpdate(q, net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE.defaultBlockState());
+            sk.realms.economy.content.PanelBlock.placeAt(level, sk.realms.economy.content.PowerContent.POSTER_BOARD.get(), board, Direction.SOUTH);
+        });
+        waitTicks(20);
+        shot("opravy/01_zavrete", "Posuvné dvere", "world", null, null);
+        server(srv -> ((sk.realms.economy.content.SlidingDoorEntity) srv.overworld().getBlockEntity(door)).move(true));
+        waitTicks(1);
+        shot("opravy/02_otvaraju", "Krídla sa rozostupujú", "world", null, null);
+        look(11.9, 0, 5.2, 162, 2);
+        waitTicks(10);
+        shot("opravy/03_nizke", "Nízke posuvné dvere", "world", null, null);
+        look(20.5, 0, 3.4, 180, 0);
+        for (int i = 0; i < 6; i++) {                        // tabuľu medzitým prekresľuje aj server
+            server(srv -> posters((sk.realms.economy.content.PowerBlockEntity) srv.overworld().getBlockEntity(board), new String[][] {{"Pekáreň U Rybára", "minecraft:bread"}, {"Vyhňa", "minecraft:iron_pickaxe"}}));
+            waitTicks(3);
+        }
+        shot("opravy/04_plagat", "Plagáty predajní na tabuli", "world", null, null);
+    }
+
+    private static void posters(sk.realms.economy.content.PowerBlockEntity b, String[][] shops) {
+        var sign = new sk.realms.economy.world.PowerService.Sign();
+        for (String[] s : shops) sign.items.add("poster_shop|" + s[0] + "|" + s[1]);
+        sign.items.add("poster_feast");
+        b.setText(new com.google.gson.Gson().toJson(sign));
+    }
+
     /** Trezor hráča a prepážky v budovách podnikov (docs/economy/54). */
     private void vaultScript() {
         cbWindow();
@@ -1233,7 +1278,7 @@ public final class ReviewCapture {
         }
     }
 
-    /** Prehliadka budov podnikov: kontrola po skutočných tvaroch blokov (run-review/prehliadka.txt) a snímky zvonka aj každého poschodia. REVIEW_VENUES = len niektoré, REVIEW_CHECK_ONLY=1 = bez snímok. */
+    /** Prehliadka budov podnikov: kontrola po skutočných tvaroch blokov (run-review/prehliadka.txt) a snímky zvonka aj každého poschodia. REVIEW_VENUES = len niektoré, REVIEW_CHECK_ONLY=1 = bez snímok, REVIEW_PICTURES=1 = len obrázok do výberu budov (tools/art/podniky/obrazky.py). */
     private void inspectScript() {
         cbWindow();
         command("gamemode spectator @a", "time set 5000", "gamerule advance_time false", "forceload add -64 -64 63 63");
@@ -1255,6 +1300,13 @@ public final class ReviewCapture {
             }
             double far = Math.max(info.width(), info.top() * 1.05) * .75 + 9;
             look(far * .62 + .5, info.top() * .55 + 2, info.z1() + far * .8, 143, 14);
+            if (System.getenv("REVIEW_PICTURES") != null) {
+                client("zorný uhol", mc -> mc.options.fov().set(48));
+                waitTicks(20);
+                shot("podniky/" + info.id() + "/ext", info.id(), "world", null, null);
+                server(srv -> sk.realms.economy.world.VenueSite.razeNow(srv.overworld(), site[0]));
+                continue;
+            }
             shot("prehliadka/" + info.id() + "_a", info.id(), "world", null, null);
             look(-far * .62 + .5, info.top() * .6 + 4, info.z0() - far * .8, -37, 18);
             shot("prehliadka/" + info.id() + "_b", info.id() + " zozadu", "world", null, null);

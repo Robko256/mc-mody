@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "N": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "D": "minecraft:dark_oak_planks",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "NRN",
+    "DGD"
+  ],
+  "result": {
+    "id": "realms_economy:sliding_door_low"
+  }
+}

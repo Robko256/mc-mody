@@ -140,10 +140,13 @@ public final class CommerceGameTests {
         // Vlastný plagát: prvý klik na tabuľu len povie cenu, druhý ho kúpi z účtu firmy a visí 7 dní.
         BlockPos board = helper.absolutePos(new BlockPos(1, 2, 1));
         long day = sk.realms.economy.world.EconomyService.day(helper.getLevel().getServer()), firm = eco(helper).ledger().balance(co.accountId());
+        sk.realms.economy.content.PanelBlock.placeAt(helper.getLevel(), sk.realms.economy.content.PowerContent.POSTER_BOARD.get(), board, net.minecraft.core.Direction.NORTH);
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         helper.assertTrue(s.posterUntil == 0 && eco(helper).ledger().balance(co.accountId()) == firm, "Prvý klik plagát nekúpi");
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         helper.assertTrue(s.posterUntil == day + ShopBook.POSTER_DAYS && eco(helper).ledger().balance(co.accountId()) < firm, "Druhý klik plagát kúpi: visí do " + s.posterUntil + ", firma " + firm + " -> " + eco(helper).ledger().balance(co.accountId()));
+        helper.assertTrue(helper.getLevel().getBlockEntity(board) instanceof sk.realms.economy.content.PowerBlockEntity b && sk.realms.economy.world.PowerService.Sign.parse(b.text()).items.getFirst().equals("poster_shop|" + co.name() + "|" + BREAD),
+                "Plagát predajne visí na tabuli hneď po kúpe");
         long paid = eco(helper).ledger().balance(co.accountId());
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);
         sk.realms.economy.world.PowerService.aboutBoard(p, helper.getLevel(), board);

@@ -265,6 +265,8 @@ public final class VenueSite {
         for (int i = 0; i < plan.pos.length; i++) {
             BlockPos p = s.origin.offset(plan.pos[i].rotate(turn));
             if (VenuePlan.shaped(plan.state[i])) CentralBankSite.place(level, p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p));
+            if (plan.state[i].getBlock() instanceof sk.realms.economy.content.CommercePanel.Counter && !s.company.isEmpty()
+                    && sk.realms.economy.content.PanelBlock.originOf(p, level.getBlockState(p)).equals(p)) CommerceService.openShop(level, s.company, p);
             if (!plan.state[i].hasBlockEntity()) continue;
             BlockEntity be = level.getBlockEntity(p);
             if (be instanceof BankLinkBlockEntity link && bank != null) link.link(level, bank.id(), bank.displayName());

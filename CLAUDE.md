@@ -38,6 +38,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Pečať a rady pre podnik** (25. 12., docs/economy/53): radca `commerce/Advisor` (skutočné čísla firmy, neradí len zlacniť), rady v pečati aj v hlavnom menu (`client/DeskPanel`, `world/AdviceService`), pečať v troch stĺpcoch s posuvníkom. Nová mechanika podniku má pridať aj radu.
 - **Trezor, prepážky a jeden obrys** (25. 12., docs/economy/54): trezorové dvere `world/VaultService` (miestnosť za nimi je chránená), nastavenie cez `BuildingMenu.Target`; nový väčší blok musí prejsť testom `big_blocks_drop_once`. Ovplyvňovanie volieb `docs/governance/11`; vojsko je odložené, len na mapovom stole.
 - **Nábytkové mody** (25. 12., docs/economy/55): keď sú nainštalované, stoličky a kreslá v budovách sú z nich (`world/GuestFurniture`, nepovinné, nepribaľujú sa). Snímky `REVIEW_SCENE=sedenie`.
+- **Opravy z hrania** (25. 12. večer, docs/economy/56): posuvné dvere `content/SlidingDoorBlock` (otvárajú sa samy), klik na obyvateľa = karta človeka (`PersonMenu.addBook`), plagát predajne na tabuli, budovy pre všetky typy firiem (`tools/art/podniky/remesla.py`, `VenuePlan.Info.kind` je zoznam). Snímky `REVIEW_SCENE=opravy`.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo

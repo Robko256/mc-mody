@@ -223,6 +223,8 @@ public final class PowerService {
         long day = EconomyService.day(server);
         String shopName = EconomyService.state(server).companies().company(shop.company).map(Company::name).orElse("");
         if (shop.posterUntil > day) {
+            // Plagát zo staršieho sveta ešte nemá svoju tabuľu.
+            if (shop.posterAt.isEmpty()) hang(level, origin, shop);
             p.sendSystemMessage(Component.translatable("realms_economy.press.board.hangs", shopName, shop.posterUntil - day), true);
             return;
         }
@@ -238,11 +240,29 @@ public final class PowerService {
         Result r = state(server).press.ownPoster(c, PowerConfig.rules(), x, Company.accountId(shop.company));
         if (r.ok()) {
             shop.posterUntil = day + sk.realms.economy.commerce.ShopBook.POSTER_DAYS;
-            sk.realms.economy.world.CommerceSavedData.get(server).setDirty();
+            hang(level, origin, shop);
             dirty(server);
         }
         p.sendSystemMessage(r.ok() ? Component.translatable("realms_economy.press.board.bought", shopName, sk.realms.economy.commerce.ShopBook.POSTER_DAYS, CompanyService.money(r.amount()))
                 : Component.translatable("realms_economy.press.board.no_money", CompanyService.money(price)), true);
+    }
+
+    /** Zavesí plagát predajne na túto tabuľu; vidno ho hneď. */
+    private static void hang(Level level, BlockPos origin, sk.realms.economy.commerce.ShopBook.Shop shop) {
+        shop.posterAt = CommerceService.key(level, origin);
+        CommerceSavedData.get(level.getServer()).setDirty();
+        if (level instanceof ServerLevel sl && level.getBlockEntity(origin) instanceof PowerBlockEntity be) refresh(sl, be);
+    }
+
+    /** Plagáty predajní, ktoré visia na tejto tabuli: {@code poster_shop|meno|tovar}. */
+    private static void shopPosters(MinecraftServer server, String where, List<String> out) {
+        long day = EconomyService.day(server);
+        for (var shop : CommerceSavedData.get(server).state().shops.shops.values()) {
+            if (shop.posterUntil <= day || !where.equals(shop.posterAt) || out.size() >= POSTERS.length) continue;
+            String name = EconomyService.state(server).companies().company(shop.company).map(Company::name).orElse("");
+            String item = shop.lines.stream().filter(l -> l.stock > 0).findFirst().or(() -> shop.lines.stream().findFirst()).map(l -> l.item).orElse("");
+            if (!name.isEmpty()) out.add(SHOP_POSTER + "|" + name.replace('|', ' ') + "|" + item);
+        }
     }
 
     public static void aboutDovecote(ServerPlayer p, Level level, BlockPos origin) {
@@ -265,6 +285,8 @@ public final class PowerService {
         }
     }
 
+    /** Plagát predajne: hra naň dopíše meno a nakreslí tovar. */
+    public static final String SHOP_POSTER = "poster_shop";
     private static final String[] POSTERS = {"poster_feast", "poster_man", "poster_bank"};
 
     public static void refresh(ServerLevel level, PowerBlockEntity be) {
@@ -282,7 +304,8 @@ public final class PowerService {
                 PressBook.Paper p = s.press.atBoard(where);
                 // Voľnú tabuľu polepí mesto; na prenajatej visí len to, čo si firmy zaplatili.
                 int n = p == null ? POSTERS.length : p.boards.isEmpty() ? 0 : (int) Math.ceil(p.last.posterCount / (double) p.boards.size());
-                for (int i = 0; i < Math.min(n, POSTERS.length); i++) sign.items.add(POSTERS[i]);
+                shopPosters(server, where, sign.items);
+                for (int i = 0; i < n && sign.items.size() < POSTERS.length; i++) sign.items.add(POSTERS[i]);
             }
             case PowerPanel.Chess x -> pieces(server, s, be.owner(), sign.items);
             default -> {

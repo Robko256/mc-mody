@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Opravy z hrania (večer)
+- **Stav**: posuvné trojdielne dvere v Centrálnej banke, rozhovor s obyvateľmi osady na karte človeka, plagát predajne na tabuli, 21 budov pre ostatné typy firiem, zrozumiteľná rada o konkurencii, tvory po zásahu sčervenejú (`docs/economy/56`).
+- **Testy**: JUnit všetkých modov; GameTesty Economy 79 (nový `sliding_door`, `venue_audit` prešiel aj cez 21 nových budov), Civilization 197, Governance 101, Elite 166, Religion 161. `civ_ring_thousand` (meranie rýchlosti) padol raz pri plne zaťaženom stroji, samostatne prešiel. Snímky `REVIEW_SCENE=opravy`, `prehliadka`, `cb`, `clovek`, `hmyz`.
+- **Neoverené**: hranie rukou, viac skutočných hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa; chyby Elity rieši vlákno zakladateľa.
+
 ## 2026-12-25 – Elite: podoba skutočných členov (modernizácia, 4. časť)
 - **Stav**: člena, ktorý nie je zakladateľ, vidia ostatní v podobe jeho pozície; kláves premeny ju prepína (`Trial.sync`, `Order.civil`). Zakladateľ bez zmeny.
 - **Testy**: 17 GameTestov `elite_*` a nový `elite_member_look`.
