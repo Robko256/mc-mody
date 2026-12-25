@@ -178,7 +178,15 @@ def i_name(g):
     g.rectangle((11, 13, 13, 16), fill=P)
 
 
-for n, f in (('look', i_look), ('cane', i_cane), ('order', i_order), ('world', i_world), ('name', i_name)): icon(n, f)
+
+def i_press(g):
+    """Noviny a mora, ktorá z nich vylieta."""
+    g.polygon([(2, 9), (15, 6), (18, 19), (5, 22)], fill=hx('#d9cbd0'), outline=SH); g.line((5, 11, 14, 9), fill=hx('#241a33'), width=2)
+    for y in (13, 15, 17, 19): g.line((6 + (y - 13) // 4, y + 1, 15 + (y - 13) // 4, y - 1), fill=SV)
+    g.polygon([(16, 8), (22, 2), (22, 7), (19, 10)], fill=V, outline=L); g.polygon([(15, 8), (10, 1), (9, 5), (12, 9)], fill=V, outline=L); g.line((15, 6, 16, 11), fill=P)
+
+
+for n, f in (('look', i_look), ('cane', i_cane), ('order', i_order), ('world', i_world), ('name', i_name), ('press', i_press)): icon(n, f)
 
 def i_settlement(g):
     g.polygon([(3, 11), (12, 3), (21, 11)], fill=V, outline=SH); g.rectangle((5, 11, 19, 20), fill=hx('#8a7c8c'), outline=SV); g.rectangle((10, 14, 14, 20), fill=hx('#241a33')); g.rectangle((16, 13, 17, 15), fill=P)

@@ -28,6 +28,7 @@ public final class EliteGuide {
                 Guide.tip("look"),
                 Guide.step("astral", mine(m -> m.astral)).opens(EliteMenu::open),
                 Guide.step("world", mine(m -> m.swayed > 0)).opens(EliteMenu::open),
+                Guide.step("press", mine(m -> m.inked)).opens(EliteMenu::open),
                 Guide.tip("name"),
                 Guide.tip("secret"))).after(EliteService::founder));
         Guide.secret("realms_elite.guide");

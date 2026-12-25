@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
 - **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
 
+## 2026-12-25 – Elite: noviny EliNews, 1. časť
+- **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
+- **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
+- **Predpoklady**: výhoda len pre zakladateľa, správy ostávajú pravdivé (mení sa len pocit a účinok titulky).
+- **Ďalší krok**: atramenty ostatných členov podľa zakladateľa.
+
 ## 2026-12-25 – Elite: Dimenzionista, 1. časť (moci, brány, kotva)
 - **Stav**: osem vlastných mocí na klávese R s kolesom, trvalé brány medzi miestami aj svetmi s prístupom a mýtom, dočasné skladanie priestoru, priestorová kotva pre ostatných, Astroláb, okno vo vzhľade Medzipriestoru (`Skin.RIFT`), sprievodca, zapojenie do skúšania členov. Zápis `docs/magic/elite/dimensionist-1.md`.
 - **Testy**: JUnit `DimenTest`, GameTesty `dimen_rules/gate/gate_guests/powers/anchor` (116 zo 116 v module), snímky `REVIEW_SCENE=dimenzionista tools/review/capture.sh elite sk_sk`.
