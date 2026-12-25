@@ -34,6 +34,8 @@ public final class VoxelModel {
 
     public final List<Part> parts = new ArrayList<>();
     private final Identifier texture, glow;
+    /** Veľkosť kocky postavy v blokoch a výška krku v kockách (predvolene 3 kocky na bod modelu). */
+    public final float cube, neck;
 
     /** Načíta model assets/(mod)/voxel/(cesta).json; po prvý raz z disku, potom z pamäte. Volať z vykresľovacieho vlákna. */
     public static VoxelModel get(Identifier id) { return LOADED.computeIfAbsent(id, VoxelModel::new); }
@@ -46,6 +48,9 @@ public final class VoxelModel {
         glow = id.withPath("textures/voxel/" + id.getPath() + "_glow.png");
         try (Reader in = Minecraft.getInstance().getResourceManager().openAsReader(id.withPath("voxel/" + id.getPath() + ".json"))) {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
+            float size = root.has("size") ? root.get("size").getAsFloat() : 3;
+            cube = 1 / (16 * size);
+            neck = 24 * size;
             float w = root.get("width").getAsFloat(), h = root.get("height").getAsFloat();
             for (var element : root.getAsJsonArray("parts")) {
                 JsonObject p = element.getAsJsonObject();

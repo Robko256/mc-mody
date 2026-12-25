@@ -74,4 +74,28 @@ class OrderTest {
         assertEquals(1, old.member(a).look);
         assertTrue(old.member(a).cane.isEmpty());
     }
+
+    /** Zakladateľ koná vždy len za jednu pozíciu; hráč na pozícii skúšku ukončí aj bez zásahu. */
+    @Test
+    void founderTriesFreeSeats() {
+        Order o = new Order();
+        o.appoint(a);
+        o.store(a, Order.MOTH);
+        assertEquals(Order.Refusal.NOT_FOUNDER, o.tryOn(b, 4));
+        assertEquals(Order.Refusal.EMPTY, o.tryOn(a, Order.SEATS));
+        assertEquals(Order.Refusal.NONE, o.tryOn(a, 4));
+        assertEquals(4, o.role(a));
+        assertTrue(o.isFounder(a));
+        assertFalse(o.acts(a, 0));
+        assertEquals(-1, o.release(a));
+        assertEquals(Order.Refusal.NOT_FOUNDER, o.flip(a));
+        o.seats.set(4, b.toString());
+        assertEquals(0, o.role(a));
+        assertEquals(4, o.role(b));
+        assertEquals(Order.Refusal.NONE, o.tryOn(a, 0));
+        assertEquals(Order.Refusal.TAKEN, o.tryOn(a, 4));
+        assertEquals(1, o.member(a).cane.size());
+        Order back = new Gson().fromJson("{\"trial\":99}", Order.class).sane();
+        assertEquals(0, back.trial);
+    }
 }

@@ -198,15 +198,18 @@ public final class Trial {
         return Order.Refusal.NONE;
     }
 
-    /** Zmení farbu skúšaného člena. */
-    public static Order.Refusal color(ServerPlayer sp, int color) {
+    /** Zmení podobu alebo farbu člena; dá sa aj pred vyskúšaním, kým pozíciu nemá hráč. */
+    public static Order.Refusal color(ServerPlayer sp, int seat, int color) {
         MinecraftServer server = sp.level().getServer();
         Order o = EliteService.order(server);
-        Member m = MEMBERS.get(o.trial);
-        if (!o.isFounder(sp.getUUID()) || o.trial == 0 || m == null) return Order.Refusal.NOT_FOUNDER;
-        if (color < 0 || color >= LOOKS[o.trial].length) return Order.Refusal.EMPTY;
+        if (!o.isFounder(sp.getUUID())) return Order.Refusal.NOT_FOUNDER;
+        if (seat < 0 || seat >= Order.SEATS || color < 0 || color >= LOOKS[seat].length) return Order.Refusal.EMPTY;
+        if (seat == 0) return EliteService.look(sp, color);
+        if (holder(server, seat) != null) return Order.Refusal.TAKEN;
+        Member m = MEMBERS.get(seat);
+        if (m == null) return Order.Refusal.EMPTY;
         m.color(sp, color);
-        show(sp);
+        if (o.trial == seat) show(sp);
         return Order.Refusal.NONE;
     }
 

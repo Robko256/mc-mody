@@ -16,8 +16,8 @@ import sk.realms.elite.RealmsElite;
 
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
-    /** Poradie sedí s číslom podoby v zázname (core/Order.LOOKS). */
-    public static final String[] NAMES = {"mask", "coat"};
+    /** Prvé dve sú zakladateľove (core/Order.LOOKS), ďalšie patria ostatným členom (trial/Trial.LOOKS). Nové pridávaj na koniec. */
+    public static final String[] NAMES = {"mask", "coat", "necro_karmin", "necro_tyrkys"};
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */

@@ -49,7 +49,7 @@ public class TrialMenu extends AbstractContainerMenu {
                 if (r == Order.Refusal.NONE) sp.closeContainer();
                 else send(sp, r);
             }
-            case COLOR -> send(sp, Trial.color(sp, number));
+            case COLOR -> send(sp, Trial.color(sp, number >> 4, number & 15));
             case WINDOW -> Trial.window(sp);
             case OPEN -> { }
         }
