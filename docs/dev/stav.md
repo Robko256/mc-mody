@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
+- **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.
+- **Testy**: JUnit `PrestigeTest`, `GraftTest.foreignSwayMovesVotes`; GameTesty `elite_world`, `elite_name`; snímky `tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: vyváženie (či banka zakladateľa nevytlačí ostatné), hranie rukou, viac hráčov, Mac.
+- **Ďalší krok**: ovládanie jedného človeka (okno emócií, ponuka moci, ultrakuma), prednosť pri zákazkách, emócie mešťanov do míňania.
+
 ## 2026-12-25 – Spoločný človek (myseľ NPC) pre Elitu
 - **Stav**: obyvatelia osád, mešťania, magnáti a politici sú jeden druh človeka so stálym ID, povahou, emóciami, pamäťou a vzťahmi (`sk.realms.economy.mind`). Emócie menia spokojnosť, výkon, hlasovanie a vzťahy magnátov. Karta človeka s rozhovorom, krok v sprievodcovi. Rozhranie pre Elitu: vnútenie a potlačenie emócií, ponuka moci s odpoveďou, puto, úprava pamäti, hľadanie na diaľku. Zápis `docs/economy/50`.
 - **Testy**: GameTesty Economy a Governance 97 spolu (`mind_*`, `gov_people`), Civilization 193 aj s nimi (`civ_mind`), JUnit `MindTest`; plný JUnit v CI. Snímky `REVIEW_SCENE=clovek`.

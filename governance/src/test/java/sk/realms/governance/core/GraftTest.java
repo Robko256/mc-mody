@@ -38,6 +38,20 @@ class GraftTest {
         return w.s.motions.getLast();
     }
 
+    /** Cudzia moc (Elite) pohne hlasmi oboma smermi a v dôvodoch je len nálada v sále. */
+    @Test
+    void foreignSwayMovesVotes() {
+        World w = world(Form.PRESIDENTIAL_REPUBLIC);
+        Motion m = pending(w);
+        int before = Realm.estimate(w.s, m).percent();
+        m.sway = 40;
+        int pushed = Realm.estimate(w.s, m).percent();
+        m.sway = -40;
+        int blocked = Realm.estimate(w.s, m).percent();
+        assertTrue(pushed > before && blocked < before, blocked + " < " + before + " < " + pushed);
+        assertTrue(pushed >= m.needed && blocked < m.needed, "Dva zásahy majú rozhodnúť bežný návrh");
+    }
+
     @Test
     void boughtVotesDecideAndMoneyStaysInTheCity() {
         World w = world(Form.PRESIDENTIAL_REPUBLIC);

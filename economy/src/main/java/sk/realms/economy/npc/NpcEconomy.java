@@ -1949,7 +1949,7 @@ public final class NpcEconomy {
             boolean losing = b.interestEarnedWeek() < b.interestPaidWeek();
             if (b.isPlayer()) {
                 // Banka hráča: sadzby určuje vlastník, reputácia rastie s históriou bez problémov.
-                if (b.supervisionStrikes() == 0 && owed == 0 && b.network() > 0 && b.reputation() < 80) b.setReputation(b.reputation() + 1);
+                if (b.supervisionStrikes() == 0 && owed == 0 && b.network() > 0 && b.reputation() < (sk.realms.economy.api.Prestige.finance(b.owner()) ? 100 : 80)) b.setReputation(b.reputation() + 1);
                 events.record(day, "player_bank_week", EventVisibility.PRIVATE, b.accountId(), capital, Map.of(
                         "bank", b.id(), "deposits", Long.toString(allDeposits(ledger, b.id())),
                         "loans", Long.toString(loans(ledger, b.id())), "cb_loan", Long.toString(owed),

@@ -87,5 +87,44 @@ public final class GovernanceApi {
         return s == null ? 0 : Math.min(8, Fiscal.joy(s) / 3);
     }
 
+    // ------------------------------------------------------------------ cudzia moc nad hlasovaním
+
+    /** Jeden zásah pohne každým hlasujúcim o toľko bodov; spolu najviac {@link #SWAY_MAX} na jeden návrh. */
+    public static final int SWAY_STEP = 20, SWAY_MAX = 40;
+
+    /** Otvorený návrh: {@code kind} je druh malými písmenami ({@code law}), {@code yes} odhad súhlasu a {@code needed} potrebný súhlas v %. */
+    public record OpenMotion(int id, String kind, int yes, int needed, int sway) {
+    }
+
+    public static java.util.List<OpenMotion> openMotions(MinecraftServer server, UUID state) {
+        State s = GovService.realm(server).byId(state);
+        java.util.List<OpenMotion> out = new java.util.ArrayList<>();
+        if (s != null) for (sk.realms.governance.core.Motion m : s.motions) {
+            if (m.status == sk.realms.governance.core.Motion.Status.OPEN) out.add(new OpenMotion(m.id, m.kind.name().toLowerCase(java.util.Locale.ROOT), sk.realms.governance.core.Realm.estimate(s, m).percent(), m.needed, m.sway));
+        }
+        return out;
+    }
+
+    /**
+     * Cudzia moc (Elite) pohne hlasmi o otvorenom návrhu: {@code yes} za, inak proti. Governance nevie, kto to bol; v dôvodoch
+     * hlasovania sa to ukáže len ako nálada v sále. {@code false} = návrh nie je otvorený alebo je už na strope.
+     */
+    public static boolean sway(MinecraftServer server, UUID state, int motion, boolean yes) {
+        State s = GovService.realm(server).byId(state);
+        sk.realms.governance.core.Motion m = s == null ? null : s.motion(motion);
+        if (m == null || m.status != sk.realms.governance.core.Motion.Status.OPEN) return false;
+        int next = Math.max(-SWAY_MAX, Math.min(SWAY_MAX, m.sway + (yes ? SWAY_STEP : -SWAY_STEP)));
+        if (next == m.sway) return false;
+        m.sway = next;
+        sk.realms.governance.world.GovSavedData.get(server).setDirty();
+        return true;
+    }
+
+    /** Štát podľa mena (adresár ľudí pozná miesta podľa mena). */
+    public static Optional<StateInfo> stateNamed(MinecraftServer server, String name) {
+        for (State s : GovService.realm(server).states) if (s.name.equals(name)) return Optional.of(info(s));
+        return Optional.empty();
+    }
+
     public static StateInfo info(State s) { return new StateInfo(s.id, s.name, s.head, new BlockPos(s.x, s.y, s.z), s.radius, s.account(), s.constitution.copy()); }
 }

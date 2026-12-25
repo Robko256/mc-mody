@@ -28,7 +28,18 @@ public final class Order {
         /** Koľko hmyzu už premenil na svoj a či už niekedy niesol hmyz a premenil sa (kroky sprievodcu). */
         public int changed;
         public boolean carried, transformed;
+        /** Koľkokrát pohol svetom (krok sprievodcu). */
+        public int swayed;
     }
+
+    /** Vplyv na miesto: druh hmyzu, ktorý ho nesie, a deň, keď doznie. */
+    public static final class Sway {
+        public int kind;
+        public long until;
+    }
+
+    /** Miesto (kľúč {@code druh:meno}) → vplyv, ktorý tam práve drží. */
+    public Map<String, Sway> sways = new HashMap<>();
 
     /** UUID členov podľa pozície, prázdny text = voľná pozícia. */
     public List<String> seats = new ArrayList<>();
@@ -43,6 +54,7 @@ public final class Order {
         if (seats == null) seats = new ArrayList<>();
         while (seats.size() < SEATS) seats.add("");
         if (members == null) members = new HashMap<>();
+        if (sways == null) sways = new HashMap<>();
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
             m.look = Math.floorMod(m.look, LOOKS);
@@ -89,6 +101,32 @@ public final class Order {
         if (!isFounder(who)) return -1;
         Member m = member(who);
         return m.cane.isEmpty() ? -1 : m.cane.remove(m.cane.size() - 1);
+    }
+
+    /** Minie z palice jeden kus daného druhu (vyletí do sveta a nevráti sa). */
+    public Refusal spend(UUID who, int kind) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        Member m = member(who);
+        if (!m.cane.remove((Integer) kind)) return Refusal.EMPTY;
+        m.swayed++;
+        return Refusal.NONE;
+    }
+
+    /** Vplyv, ktorý na mieste ešte drží, alebo {@code null}; doznené záznamy zmaže. */
+    public Sway sway(String place, long day) {
+        Sway s = sways.get(place);
+        if (s != null && s.until <= day) {
+            sways.remove(place);
+            return null;
+        }
+        return s;
+    }
+
+    public void sway(String place, int kind, long until) {
+        Sway s = new Sway();
+        s.kind = kind;
+        s.until = until;
+        sways.put(place, s);
     }
 
     public Refusal look(UUID who, int look) {

@@ -27,7 +27,7 @@ public final class GovNetwork {
         public boolean shouldSkipField(FieldAttributes f) {
             Class<?> in = f.getDeclaringClass();
             // Tajné obchody, kúpené hlasy, kúpený sudca, sprisahania, podsvetie a tajná služba ostanú na serveri.
-            return in == State.class && Set.of("citizens", "past", "populations", "profits", "deals", "plots", "gangs", "agency").contains(f.getName()) || in == Motion.class && f.getName().equals("bought") || in == Suit.class && f.getName().equals("lean");
+            return in == State.class && Set.of("citizens", "past", "populations", "profits", "deals", "plots", "gangs", "agency").contains(f.getName()) || in == Motion.class && (f.getName().equals("bought") || f.getName().equals("sway")) || in == Suit.class && f.getName().equals("lean");
         }
 
         @Override

@@ -25,6 +25,10 @@ public final class RealmsElite {
         EliteGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
+        // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
+        sk.realms.elite.world.EliteService.prestige();
+        sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);
+        if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) sk.realms.elite.compat.GovernanceLink.init();
         if (FMLEnvironment.getDist() == Dist.CLIENT) sk.realms.elite.client.EliteClient.init(modBus);
         LOGGER.info("REALMS Elite načítaný (zakladateľ, 1. časť).");
     }

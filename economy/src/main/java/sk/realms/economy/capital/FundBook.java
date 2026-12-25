@@ -92,9 +92,10 @@ public final class FundBook {
         return null;
     }
 
-    public int trust(String company) { return trust.getOrDefault(company, 5_000); }
+    /** Spoločnosť majiteľa s výsadným menom má dôveru nad spodnou hranicou. */
+    public int trust(String company) { return sk.realms.economy.api.Prestige.trust(trust.getOrDefault(company, 5_000), company); }
 
-    void trust(String company, int change) { trust.put(company, Math.max(500, Math.min(10_000, trust(company) + change))); }
+    void trust(String company, int change) { trust.put(company, sk.realms.economy.api.Prestige.trust(Math.max(500, Math.min(10_000, trust(company) + change)), company)); }
 
     public static long minimum(CapitalRules r, Kind k) { return switch (k) { case EQUITY -> r.equityMin(); case HEDGE -> r.hedgeMin(); case INFRA -> r.infraMin(); }; }
 
@@ -250,7 +251,7 @@ public final class FundBook {
             room -= put(c, s, f, g.accountId(), want / 10 * 10);
         }
         // V okne hedge fondu odchádzajú sklamaní klienti.
-        if (f.kind == Kind.HEDGE && c.day() % WINDOW == 0 && f.results.size() >= 3 && f.results.stream().limit(3).allMatch(x -> x < 0)) {
+        if (f.kind == Kind.HEDGE && c.day() % WINDOW == 0 && f.results.size() >= 3 && f.results.stream().limit(3).allMatch(x -> x < 0) && !sk.realms.economy.api.Prestige.financeFirm(f.company)) {
             for (String a : List.copyOf(f.holders.keySet())) if (a.startsWith("household:") && c.random().nextInt(3) == 0) redeem(c, r, s, a, f.id);
         }
     }

@@ -224,6 +224,36 @@ public final class ReviewCapture {
         }
         client("zavrieť", mc -> mc.player.closeContainer());
         waitTicks(5);
+        world();
+    }
+
+    /** Záložky Svet a Meno: firmy zakladateľa, mesto, štát s otvoreným návrhom a amok vypustený na mesto. */
+    private void world() {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            WorldScene.firms(srv, p);
+            if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) WorldScene.state(srv, p);
+            Order o = EliteService.order(srv);
+            while (o.member(p.getUUID()).cane.size() < Order.CANE) o.store(p.getUUID(), o.member(p.getUUID()).cane.size() == 1 ? Order.BUTTERFLY : Order.MOTH);
+            EliteMenu.open(p);
+        });
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null && !s.getMenu().view().places.isEmpty());
+        client("svet", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_WORLD));
+        waitTicks(8);
+        shot("gui/svet", "Svet: miesta a čo ich ľudia cítia", "gui", null, null);
+        client("štát", mc -> ((EliteScreen) mc.screen).pick("state"));
+        waitTicks(6);
+        shot("gui/svet_stat", "Svet: štát a hlasovanie, ktorým vie akuma pohnúť", "gui", null, null);
+        client("mesto", mc -> ((EliteScreen) mc.screen).pick("city"));
+        waitTicks(4);
+        client("amok", mc -> ((EliteScreen) mc.screen).press(sk.realms.elite.net.EliteNetwork.Action.CALM));
+        waitTicks(12);
+        shot("gui/svet_pokoj", "Svet: amok priniesol mestu týždeň pokoja", "gui", null, null);
+        client("meno", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_NAME));
+        waitTicks(8);
+        shot("gui/meno", "Meno: čo zakladateľovi vo svete peňazí nikto nevezme", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
     }
 
     private void look(Vec3 eye, Vec3 at) {

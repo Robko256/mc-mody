@@ -16,7 +16,9 @@ import sk.realms.elite.net.EliteView;
 
 /** Súkromné okno zakladateľa: Podoba (výber a premena), Palica (prenášaný hmyz) a Elita (sedem pozícií). */
 public class EliteScreen extends FramedScreen<EliteMenu> {
-    public static final int TAB_LOOK = 0, TAB_CANE = 1, TAB_ORDER = 2;
+    public static final int TAB_LOOK = 0, TAB_CANE = 1, TAB_ORDER = 2, TAB_WORLD = 3, TAB_NAME = 4;
+    /** Zvolené miesto na záložke Svet (odtlačok kľúča). */
+    private int pick;
     private static final int PW = Ui.PAGE_W;
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII"};
     private EliteView shown;
@@ -31,7 +33,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     protected Skin skin() { return Skin.ELITE; }
 
     @Override
-    protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order")); }
+    protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name")); }
 
     /** Nové údaje zo servera prekreslia tlačidlá (zvolená podoba, plná palica). */
     @Override
@@ -59,8 +61,73 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 button(Ui.LX0, 176, PW, 16, tr("cane.call"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.CANE, 0));
                 primary(PW, tr("cane.release"), () -> send(EliteNetwork.Action.RELEASE, 0)).active = !v.cane.isEmpty();
             }
+            case TAB_WORLD -> {
+                EliteView.Place p = place(v);
+                if (p == null) return;
+                boolean free = p.kind < 0;
+                int half = PW / 2 - 2;
+                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.cane.contains(Order.BUTTERFLY);
+                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.cane.contains(Order.MOTH);
+                for (int i = 0; i < p.votes.size() && i < 2; i++) {
+                    EliteView.Vote t = p.votes.get(i);
+                    int y = 152 + i * 34, number = p.id << 10 | t.id & 1023;
+                    button(Ui.RX0, y, half, 14, tr("world.vote.yes"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_YES, number)).active = v.cane.contains(Order.MOTH);
+                    button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.cane.contains(Order.MOTH);
+                }
+            }
             default -> { }
         }
+    }
+
+    private static final int ROWS = 7;
+
+    private static Component named(EliteView.Place p) { return p.name.isEmpty() ? tr("world.unnamed") : Component.literal(p.name); }
+
+    private int picked(EliteView v) {
+        for (EliteView.Place p : v.places) if (p.id == pick) return pick;
+        return v.places.isEmpty() ? 0 : v.places.getFirst().id;
+    }
+
+    private EliteView.Place place(EliteView v) {
+        int id = picked(v);
+        for (EliteView.Place p : v.places) if (p.id == id) return p;
+        return null;
+    }
+
+    @Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        EliteView v = menu.view();
+        if (tab() == TAB_WORLD && v != null) {
+            int rx = (int) event.x() - leftPos, ry = (int) event.y() - topPos - (Ui.TOP + 12);
+            if (rx >= Ui.LX0 && rx <= Ui.LX1 && ry >= 0 && ry / 20 < Math.min(ROWS, v.places.size()) && ry % 20 < 18) {
+                pick = v.places.get(ry / 20).id;
+                rebuildWidgets();
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    /** Pre snímanie: zvolí prvé miesto daného druhu a stlačí zásah na zvolené miesto. */
+    public void pick(String type) {
+        EliteView v = menu.view();
+        if (v == null) return;
+        for (EliteView.Place p : v.places) if (p.type.equals(type)) {
+            pick = p.id;
+            rebuildWidgets();
+            return;
+        }
+    }
+
+    public void press(EliteNetwork.Action action) {
+        EliteView v = menu.view();
+        if (v != null && place(v) != null) send(action, place(v).id);
+    }
+
+    @Override
+    protected Status status() {
+        EliteView v = menu.view();
+        return v == null || v.message.isEmpty() ? null : new Status(Component.translatable(v.message), v.ok);
     }
 
     private static final Skin S = Skin.ELITE;
@@ -77,6 +144,8 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         switch (tab) {
             case TAB_LOOK -> look(g, v);
             case TAB_CANE -> cane(g, v);
+            case TAB_WORLD -> world(g, v);
+            case TAB_NAME -> name(g, v);
             default -> order(g, v);
         }
     }
@@ -131,6 +200,78 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         }
         g.fill(Ui.RX0, y, Ui.RX1, y + 1, S.ruleColor());
         Ui.wrap(g, font, tr("cane.changed", v.changed), Ui.RX0, y + 6, PW, S.inkSoft(), 2);
+    }
+
+    private static final int CALM = 0xFFFF5CC0, DREAD = 0xFFB57BFF;
+
+    private void meter(GuiGraphicsExtractor g, int x, int y, int w, int percent, int color) {
+        g.fill(x, y, x + w, y + 4, 0xFF2A1A3C);
+        g.fill(x, y, x + Math.max(0, Math.min(w, w * percent / 100)), y + 4, color);
+    }
+
+    /** Vľavo miesta sveta, vpravo zvolené miesto a čo s ním vie hmyz z palice urobiť. */
+    private void world(GuiGraphicsExtractor g, EliteView v) {
+        Ui.label(g, font, tr("world.places"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        if (v.places.isEmpty()) {
+            Ui.wrap(g, font, tr("world.none"), Ui.LX0, Ui.TOP + 14, PW, S.inkSoft(), 4);
+            return;
+        }
+        for (int i = 0; i < v.places.size() && i < ROWS; i++) {
+            EliteView.Place p = v.places.get(i);
+            int y = Ui.TOP + 12 + i * 20;
+            boolean on = p.id == picked(v);
+            S.card(g, Ui.LX0, y, Ui.LX1, y + 18, on);
+            Skin.diamond(g, Ui.LX0 + 8, y + 9, 2, p.kind < 0 ? 0xFF4A3066 : p.kind == Order.MOTH ? DREAD : CALM, 0xFFFFFFFF);
+            Ui.bold(g, font, named(p), Ui.LX0 + 16, y + 5, PW - 76, S.ink());
+            Ui.textRight(g, font, tr("world.type." + p.type).getString() + " · " + p.people, Ui.LX1 - 5, y + 5, S.inkSoft());
+        }
+        EliteView.Place p = place(v);
+        if (p == null) return;
+        Ui.label(g, font, tr("world.type." + p.type), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+        if (Ui.width(font, named(p).getString()) > PW - 70) Ui.bold(g, font, named(p), Ui.RX0, Ui.RTOP + 14, PW, S.ink());
+        else Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW, S.ink());
+        Ui.text(g, font, tr("world.people", p.people), Ui.RX0, Ui.RTOP + 28, PW, S.inkSoft());
+        int y = Ui.RTOP + 42;
+        Ui.text(g, font, tr("world.content"), Ui.RX0, y, 70, S.ink());
+        meter(g, Ui.RX0 + 74, y + 2, 70, p.content, CALM);
+        Ui.textRight(g, font, p.content + " %", Ui.RX1, y, S.ink());
+        Ui.text(g, font, tr("world.dread"), Ui.RX0, y + 12, 70, S.ink());
+        meter(g, Ui.RX0 + 74, y + 14, 70, p.fear, DREAD);
+        Ui.textRight(g, font, p.fear + " %", Ui.RX1, y + 12, S.ink());
+        Ui.text(g, font, p.kind < 0 ? tr("world.free") : tr(p.kind == Order.MOTH ? "world.held.fear" : "world.held.calm", p.days), Ui.RX0, 92, PW, p.kind < 0 ? S.inkSoft() : p.kind == Order.MOTH ? DREAD : CALM);
+        if (p.votes.isEmpty()) {
+            Ui.wrap(g, font, tr(p.type.equals("state") ? "world.no_votes" : "world.how." + p.type), Ui.RX0, 128, PW, S.inkSoft(), 5);
+            return;
+        }
+        Ui.label(g, font, tr("world.votes"), Ui.RX0, 128, PW, S.inkSoft());
+        for (int i = 0; i < p.votes.size() && i < 2; i++) {
+            EliteView.Vote t = p.votes.get(i);
+            int ty = 140 + i * 34;
+            Ui.bold(g, font, tr("motion." + t.kind), Ui.RX0, ty, 86, S.ink());
+            Ui.textRight(g, font, tr("world.vote.odds", t.yes, t.needed).getString(), Ui.RX1, ty, t.yes >= t.needed ? CALM : S.inkSoft());
+            if (t.sway != 0) Skin.diamond(g, Ui.RX0 + 92, ty + 4, 2, DREAD, 0xFFFFFFFF);
+        }
+    }
+
+    /** Výsadné meno: čo zakladateľovi vo svete peňazí nikto nevezme. */
+    private void name(GuiGraphicsExtractor g, EliteView v) {
+        Ui.label(g, font, tr("name.houses"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        if (v.firms.isEmpty()) Ui.wrap(g, font, tr("name.none"), Ui.LX0, Ui.TOP + 14, PW, S.inkSoft(), 5);
+        for (int i = 0; i < v.firms.size() && i < 7; i++) {
+            EliteView.Firm f = v.firms.get(i);
+            int y = Ui.TOP + 12 + i * 20;
+            S.card(g, Ui.LX0, y, Ui.LX1, y + 18, f.finance);
+            Skin.diamond(g, Ui.LX0 + 8, y + 9, 2, f.finance ? CALM : 0xFF4A3066, 0xFFFFFFFF);
+            String type = Component.translatable("realms_economy.company.type." + f.type).getString();
+            Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 16, y + 5, PW - 28 - Ui.width(font, type), S.ink());
+            Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
+        }
+        Ui.label(g, font, tr("name.what"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
+        int y = Ui.RTOP + 12;
+        for (int i = 0; i < 5; i++) {
+            Skin.diamond(g, Ui.RX0 + 3, y + 4, 2, i < 3 ? CALM : 0xFF8A3FF0, 0xFFFFC0E6);
+            y += Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 10, y, PW - 10, S.ink(), 4) + 4;
+        }
     }
 
     private void order(GuiGraphicsExtractor g, EliteView v) {
