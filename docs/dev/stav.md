@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Čísla bez stropu, vývoj trhu, ľudia REALMS a pečať (vetva `claude/project-thread-jyna91`)
+**Stav:** prvá časť prerábky, zlučuje sa po zelenom CI. Zápisy: [docs/economy/50](../economy/50-ludia-realms-a-pecat.md) (ľudia, pečať, prevzaté z vetvy `wgexvm`) a [docs/economy/51](../economy/51-cisla-bez-stropu-a-vyvoj-trhu.md).
+**Zmeny:** úroky, poplatky a ceny bez „rozumných“ stropov s varovaním, strana Trh v hlavnom menu, pečať (Moje, hľadanie, tlačidlá s %), spoločný človek REALMS v Economy (postavy, doplnky), ľudia namiesto dedinčanov v budovách Economy.
+**Testy:** JUnit, GameTesty Economy 71/71, Civilization 187/187, Governance 92/92; snímky `zapisnik`, `pbank`, `m4`.
+**Neoverené:** ručné hranie, vlastné % v nebankovke, fonde a trhovisku na obrázku (len kompilácia a testy servera), Mac.
+**Ďalší krok:** stavby osady (hĺbka, detaily), výraznejšie siluety ľudí, vojaci, zoznam slabých modelov podľa `realms-vizualny-styl`, nový ZIP.
+
 ## 2026-12-24 – Guvernér radí, vlastný plagát
 - **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
 - **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.
