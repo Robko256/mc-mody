@@ -31,7 +31,7 @@ final class PackHud {
         int sel = BeastClient.now.selected(), wait = BeastClient.wait(sel), lasts = BeastClient.lasts(sel);
         Power p = Power.of(sel);
         boolean idle = wait > 0 && lasts == 0;
-        int w = 138, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        int w = 138, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
         Command c = Command.of(BeastClient.now.command());
         S.panel(g, x, y - 20, x + w, y - 2, false);
         BeastClient.draw(g, BeastClient.icon(c.key()), x + 5, y - 19, 16, -1);

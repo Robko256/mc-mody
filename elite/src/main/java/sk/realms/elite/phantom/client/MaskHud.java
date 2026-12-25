@@ -26,7 +26,7 @@ final class MaskHud {
         int sel = PhantomClient.now.selected(), wait = PhantomClient.wait(sel), lasts = PhantomClient.lasts(sel);
         Power p = Power.of(sel);
         String face = PhantomClient.now.face();
-        int w = 128, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        int w = 128, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
         if (!face.isEmpty()) {
             Component as = Component.translatable("realms_elite.phantom.hud.as", Folk.name(face));
             s.panel(g, x, y - 18, x + w, y - 2, true);

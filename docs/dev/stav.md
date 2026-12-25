@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Okná a lístky mocí na úzkych obrazovkách (modernizácia, 3. časť)
+- **Stav**: `FramedScreen.fit` (okno sa neoreže pri 16 : 10), `Ui.corner` (lístok moci neprekrýva výbavu), oprava pádu Sudcovho okna, keď pri ňom nikto nestojí, kratšie anglické texty.
+- **Testy**: 6 GameTestov `judge_*`, 30 snímok okien šiestich členov po slovensky a po anglicky pri 1152 × 720 s automatickou mierkou.
+- **Neoverené**: zakladateľov lístok (`PlumeHud`) má rovnaké prekrývanie, nezmenený, robí sa vo vlákne zakladateľa; skutočný MacBook.
+- **Ďalší krok**: sídla ostatných členov podľa `docs/elite/04` až po dokončení zakladateľa; spoločná stavebná sada.
+
 ## 2026-12-25 – Nábytkové mody a kreslá v Centrálnej banke (modernizácia, 2. časť)
 - **Stav**: stoličky a kreslá v budovách sa vymenia za kusy z Macaw's a Paladin's Furniture, keď sú nainštalované (`world/GuestFurniture`, `docs/economy/55`); v Centrálnej banke pribudlo sedenie pre zákazníkov. Architekt mysle má pri premene tyrkysové častice.
 - **Testy**: JUnit a 78 GameTestov Economy (`central_walk` našiel kreslá v ceste ku schodom veže, presunuté do výklenku), snímky `REVIEW_SCENE=sedenie` s modmi aj bez nich.
