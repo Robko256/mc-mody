@@ -22,6 +22,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:55: na výber stačia 4 pápeži pre zakladateľa a 3 pre nekromanta.
 - 03:01: pápež zakladateľa je **Bez tváre** a má si vedieť **meniť masky**. **Čierny pápež** je vzhľad jeho **arcikardinálov**. Pápež nekromanta je **Kostený pápež**, **Maršal mŕtvych** je jeho arcikardinál, **Hrobár** jeho kardinál, poradca pri pohrebných veciach.
 - 03:06: pápež zakladateľa dostane **ešte jednu, poslednú masku**, ktorú má, keď príde sám zakladateľ. Podoba a pravidlá sú návrh.
+- 03:12: **tituly bohov**: I. zakladateľ = Boh emócií, premeny a stvorenia; III. Dimenzionista = Boh priestoru a dimenzií; IV. Prízrak = Boh klamu, identity a tajomstiev; V. Nekromant = Boh smrti a duší; VI. Architekt mysle = Boh vedomia a podvedomia. **Orákulum pravdepodobne nebude**, zakladateľ zaň hľadá náhradu (miesto II).
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -37,12 +38,12 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 | Zakladateľ | Pán premien | mora | nahnevaných, závistlivých a zúfalých na ultrakumu |
 | Nekromant | Pastier duší | kosa | smútiacich a starých; zasvätia mu dušu, po prirodzenej smrti príde do Podsvetia (NPC sa neoživujú) |
 | Dimenzionista | Strážca brán | brána | pútnikov a kupcov, strážia portály a nosia náklad |
-| Architekt snov | Tkáč snov | mesiac | unavených a ustráchaných, zaspia v chráme a pustia ho do sna |
+| Architekt mysle | Tkáč snov | mesiac | unavených a ustráchaných, zaspia v chráme a pustia ho do sna |
 | Prízrak | Tisíc tvárí | maska | hercov, špiónov a zlodejov |
 | Vládca svorky | Srdce divočiny | laba | lovcov, roľníkov a vyhnancov (člen ešte nemá zápis domény) |
-| Orákulum | Bdelé oko | oko | učencov, novinárov a sudcov |
+| II., voľné miesto | doplní sa | doplní sa | podľa nového člena; oko na obrázkoch je dočasné |
 
-Rozdelenie bohov je návrh z 25. 12., čaká na potvrdenie zakladateľa. Emócie patria Pánovi premien, Tkáč snov má myseľ, sny a pamäť. Masky nosí pápež zakladateľa, Prízrakov pápež preto musí vyzerať inak. Supreme nemá kult a veriaci o ňom nevedia.
+Tituly sú rozhodnuté (časť 1), mená bohov v kulte a pripravovaní ľudia sú návrh. Emócie patria zakladateľovi, Architekt mysle má vedomie, sny a pamäť. Masky nosí pápež zakladateľa, Prízrakov pápež preto musí vyzerať inak. Supreme nemá kult a veriaci o ňom nevedia.
 
 Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani NPC.
 
@@ -132,7 +133,7 @@ Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež
 
 ![Príchod zakladateľa do krypty](img/prichod-boha.jpg)
 
-**Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa a Orákulum dostane inú farbu.
+**Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa.
 
 ![Kostený pápež](img/papez-nekromant.jpg)
 
