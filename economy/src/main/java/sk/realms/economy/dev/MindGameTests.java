@@ -90,7 +90,9 @@ public final class MindGameTests {
     private static void folk(GameTestHelper t) {
         MinecraftServer server = t.getLevel().getServer();
         t.assertTrue(Folk.all(server).size() >= 48, "mešťania sú v adresári");
-        t.assertTrue(Folk.all(server).values().stream().map(Folk.Person::name).distinct().count() == Folk.all(server).size(), "mená sa neopakujú");
+        // Jedinečné mená sľubujú len mešťania; obyvatelia osád z iných testov v adresári sa môžu volať rovnako.
+        var town = new sk.realms.economy.mind.Townsfolk().all(server);
+        t.assertTrue(town.stream().map(Folk.Person::name).distinct().count() == town.size(), "mená sa neopakujú");
         UUID id = face(server, 9);
         Minds.impose(server, id, Emotion.ENVY, 97, "", "", 1);
         List<Folk.Found> found = Folk.search(server, new Folk.Query("", "", Emotion.ENVY, 90, 0, 0), 10);

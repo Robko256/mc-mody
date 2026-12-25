@@ -18,4 +18,4 @@ Zadanie zakladateľa: stavby majú byť naozaj funkčné, nie kulisy. Inšpirác
 - Vchod `investicna3` má schody namiesto polblokov (ľudia sa nedostali dnu); len pri novej stavbe.
 
 ## Nerobené
-Lev a stĺpy ako jeden model, guvernér s viac možnosťami, kreditné karty, vlastné plagáty; `banka5` a `investicna2` sú bez dverí.
+Lev a stĺpy ako jeden model, guvernér s viac možnosťami, kreditné karty, vlastné plagáty.

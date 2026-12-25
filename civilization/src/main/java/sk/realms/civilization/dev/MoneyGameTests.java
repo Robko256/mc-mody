@@ -225,11 +225,13 @@ final class MoneyGameTests {
         long day = CivilizationService.day(server) + 1;
         for (int i = 0; i < 5; i++) CivilizationService.runDay(h.getLevel(), s, day + i);
         // Stredný deň, nie priemer: jedna pauza zberu pamäte na vyťaženom stroji nesmie zhodiť test výkonu.
+        // Čas procesora tohto vlákna, nie hodiny na stene: do merania nepatrí to, čo na zdieľanom stroji beží vedľa.
+        java.lang.management.ThreadMXBean cpu = java.lang.management.ManagementFactory.getThreadMXBean();
         long[] took = new long[20];
         for (int i = 5; i < 25; i++) {
-            long t = System.nanoTime();
+            long t = cpu.getCurrentThreadCpuTime();
             CivilizationService.runDay(h.getLevel(), s, day + i);
-            took[i - 5] = System.nanoTime() - t;
+            took[i - 5] = cpu.getCurrentThreadCpuTime() - t;
         }
         java.util.Arrays.sort(took);
         double daily = took[took.length / 2] / 1e6;

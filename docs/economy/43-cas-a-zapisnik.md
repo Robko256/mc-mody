@@ -23,4 +23,4 @@ Vychádza z prvého herného testu zakladateľa (24. 12. 2026).
 
 - Poistený dom: keď sa oheň rozhorel znova skôr, než sa škoda opravila, poisťovňa vyradila zhorené bloky zo zmluvy a dom ostal zničený. Bloky z otvorenej škody už v zmluve ostávajú, stavbári počkajú, kým dohorí, a za nekrytú škodu príde majiteľovi správa s dôvodom.
 - Veľké bloky (novinový stánok, nástenka a ďalšie) sa pri rozbití v survivale vrátia len raz. Predtým padol kus z každej časti.
-- Centrálna banka a stavby `banka4`, `investicna3`, `investicna5`, `poistovna4` majú skutočné dvere. CB sa v existujúcom svete prestavia sama, hotové stavby podnikov nie (treba ich zbúrať a postaviť znova). `banka5` a `investicna2` majú naďalej otvorený priechod bez dverí.
+- Centrálna banka a stavby `banka4`, `investicna3`, `investicna5`, `poistovna4` majú skutočné dvere. CB sa v existujúcom svete prestavia sama, hotové stavby podnikov nie (treba ich zbúrať a postaviť znova). `banka5` a `investicna2` dostali dvere pri kontrole budov (docs/economy/52).
