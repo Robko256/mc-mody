@@ -228,7 +228,8 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         EliteView.Place p = place(v);
         if (p == null) return;
         Ui.label(g, font, tr("world.type." + p.type), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW, S.ink());
+        if (Ui.width(font, named(p).getString()) > PW - 70) Ui.bold(g, font, named(p), Ui.RX0, Ui.RTOP + 14, PW, S.ink());
+        else Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW, S.ink());
         Ui.text(g, font, tr("world.people", p.people), Ui.RX0, Ui.RTOP + 28, PW, S.inkSoft());
         int y = Ui.RTOP + 42;
         Ui.text(g, font, tr("world.content"), Ui.RX0, y, 70, S.ink());
@@ -261,8 +262,9 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int y = Ui.TOP + 12 + i * 20;
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, f.finance);
             Skin.diamond(g, Ui.LX0 + 8, y + 9, 2, f.finance ? CALM : 0xFF4A3066, 0xFFFFFFFF);
-            Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 16, y + 5, PW - 86, S.ink());
-            Ui.textRight(g, font, Component.translatable("realms_economy.company.type." + f.type).getString(), Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
+            String type = Component.translatable("realms_economy.company.type." + f.type).getString();
+            Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 16, y + 5, PW - 28 - Ui.width(font, type), S.ink());
+            Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
         }
         Ui.label(g, font, tr("name.what"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
         int y = Ui.RTOP + 12;
