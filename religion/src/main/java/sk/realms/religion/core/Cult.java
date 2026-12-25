@@ -28,6 +28,8 @@ public final class Cult {
     private static final long[] GRANT = {0, 500, 5_000, 20_000, 60_000, 150_000}, UPKEEP = {0, 500, 1_000, 2_000, 4_000, 8_000};
     private static final int[] SHARE = {0, 0, 5, 8, 12, 16};
     public static final long ORDER = 500;
+    /** Zrodenie pápeža, teda 1. úroveň kultu; pevná suma bez podielu z majetku. */
+    public static final long FOUNDING = 2_000;
 
     /** Pápež nie je človek: zrodil sa z podstaty svojho boha, preto má stále ID, nestarne a nezomiera. */
     public static String popeId(int seat) { return UUID.nameUUIDFromBytes(("realms_religion:pope:" + seat).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(); }

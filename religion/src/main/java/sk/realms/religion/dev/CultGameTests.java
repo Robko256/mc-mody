@@ -95,6 +95,7 @@ public final class CultGameTests {
         ServerPlayer p = t.makeMockServerPlayerInLevel();
         EliteService.dismiss(s);
         EliteService.appoint(p);
+        EconomyService.state(s).ledger().post(TxType.NPC_SEED, List.of(new Leg(Ledger.ISSUANCE, EconomyService.account(p).id(), 5 * sk.realms.economy.core.PriceLevel.live(Cult.FOUNDING))), "test", null, 0, 0);
         return p;
     }
 

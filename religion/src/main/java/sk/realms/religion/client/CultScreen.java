@@ -100,7 +100,7 @@ public class CultScreen extends FramedScreen<CultMenu> {
         CultMenu.View v = menu.view();
         if (v == null) return;
         if (choosing()) {
-            primary(PW, tr("choose.take"), () -> send(Action.FOUND, 0, ""));
+            primary(PW, tr("choose.take", euro(v.price)), () -> send(Action.FOUND, 0, "")).active = v.balance >= v.price;
             return;
         }
         switch (tab) {

@@ -13,7 +13,7 @@
  "realms_religion.tab.orders": "Orders",
  "realms_religion.choose.text": "The Pope is no human. He forms from the emotions and change you are made of, and takes a body in the crypt.",
  "realms_religion.choose.who": "What he will be",
- "realms_religion.choose.take": "Let him be born",
+ "realms_religion.choose.take": "Let him be born · %s",
  "realms_religion.role.none": "No occupation",
  "realms_religion.role.at": "%s, %s",
  "realms_religion.rank.pope": "Pope",

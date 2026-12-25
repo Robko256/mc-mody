@@ -13,7 +13,7 @@
  "realms_religion.tab.orders": "Príkazy",
  "realms_religion.choose.text": "Pápež nie je človek. Vznikne z emócií a premeny, z ktorých si aj ty, a telo dostane v krypte.",
  "realms_religion.choose.who": "Aký bude",
- "realms_religion.choose.take": "Nech sa zrodí",
+ "realms_religion.choose.take": "Nech sa zrodí · %s",
  "realms_religion.role.none": "Bez povolania",
  "realms_religion.role.at": "%s, %s",
  "realms_religion.rank.pope": "Pápež",
