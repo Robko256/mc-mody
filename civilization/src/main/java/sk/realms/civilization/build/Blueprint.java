@@ -98,6 +98,8 @@ public final class Blueprint {
 
     private static final String DIR = "/data/realms_civilization/stavby/";
     private static final Map<String, Blueprint> ALL = new LinkedHashMap<>();
+    /** Platný plán pre zameranie a druh budovy; {@link #ALL} pozná aj nahradené plány starších osád. */
+    private static final Map<String, Blueprint> CURRENT = new LinkedHashMap<>();
 
     private final String id;
     private final Focus focus;
@@ -128,8 +130,12 @@ public final class Blueprint {
     }
 
     static {
-        for (String line : read("stavby.txt")) register(line, null);
+        for (String line : read("stavby.txt")) CURRENT.put(key(register(line, null)), ALL.get(line.split(" ")[0]));
+        // Pôvodné domy: už postavené sa podľa nich opravujú a búrajú, nové sa podľa nich nestavajú.
+        for (String line : read("stare.txt")) register(line, null);
     }
+
+    private static String key(Blueprint b) { return b.focus.key() + "_" + b.kind.key(); }
 
     private static Blueprint register(String line, @Nullable List<String> source) {
         String[] f = line.trim().split(" ");
@@ -177,8 +183,8 @@ public final class Blueprint {
     }
 
     public static @Nullable Blueprint get(String id) { return own(id) ? OWNED.computeIfAbsent(id, Blueprint::parse) : ALL.get(id); }
-    public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(ALL.values()); }
-    public static Blueprint of(Focus focus, Kind kind) { return ALL.get((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key()); }
+    public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(CURRENT.values()); }
+    public static Blueprint of(Focus focus, Kind kind) { return CURRENT.get((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key()); }
     /** Dá sa plán stavať v osade s týmto zameraním? */
     public boolean fits(Focus f) { return focus == f || kind.shared(); }
 

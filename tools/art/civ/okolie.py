@@ -121,7 +121,7 @@ if __name__ == "__main__":
     want = set(sys.argv[1:])
     total = 0
     for r in rows:
-        if want and r[0] not in want: continue
+        if want and r[0] not in want or r[0].endswith("house2"): continue      # domy z domy.py majú vlastnú záhradu
         added, bounds = garden(r[0], r)
         if bounds: r[3:7] = map(str, bounds)
         total += added
