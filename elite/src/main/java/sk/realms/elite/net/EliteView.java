@@ -8,6 +8,8 @@ public final class EliteView {
     public boolean founder, magic, changing;
     public int look, capacity;
     public List<Integer> cane = new ArrayList<>();
+    /** Zbierka druhov (core/Order.Member.seen). */
+    public int seen;
     /** Mená členov podľa pozície; prázdne = voľná. */
     public List<String> seats = new ArrayList<>();
     public int changed;
@@ -35,4 +37,7 @@ public final class EliteView {
 
     public List<Place> places = new ArrayList<>();
     public List<Firm> firms = new ArrayList<>();
+
+    /** Nesie palica moru alebo motýľa? */
+    public boolean has(int kind) { return cane.stream().anyMatch(p -> sk.realms.elite.core.Order.kind(p) == kind); }
 }

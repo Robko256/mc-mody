@@ -3,6 +3,7 @@ package sk.realms.elite.client;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import sk.realms.economy.client.ui.FramedScreen;
@@ -35,6 +36,23 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name")); }
 
+    private static final String[] ICONS = {"tab_look", "tab_cane", "tab_order", "tab_world", "tab_name"};
+
+    private static Identifier art(String name) { return Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "textures/gui/" + name + ".png"); }
+
+    private static void pic(GuiGraphicsExtractor g, String name, int x, int y, int w, int h) { g.blit(art(name), x, y, x + w, y + h, 0, 1, 0, 1); }
+
+    /** Obrázok druhu hmyzu ({@link Order#piece}). */
+    private static String insect(int piece) { return (Order.kind(piece) == Order.MOTH ? "moth_" : "butterfly_") + Order.species(piece); }
+
+    private static Component species(int piece) { return Component.translatable("entity.realms_elite." + insect(piece).replace('_', '.')); }
+
+    @Override
+    protected Identifier tabIcon(int index) { return art(ICONS[index]); }
+
+    @Override
+    protected Component subtitle() { return tr("title"); }
+
     /** Nové údaje zo servera prekreslia tlačidlá (zvolená podoba, plná palica). */
     @Override
     protected void containerTick() {
@@ -51,10 +69,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         if (v == null || !v.founder) return;
         switch (tab) {
             case TAB_LOOK -> {
-                for (int i = 0; i < Order.LOOKS; i++) {
-                    int at = i;
-                    button(Ui.LX0 + i * (PW / 2 + 2), 150, PW / 2 - 2, 16, tr("look.short." + i), i == v.look ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.LOOK, at));
-                }
                 primary(PW, tr(v.magic ? "to_civil" : "to_magic"), () -> send(EliteNetwork.Action.CHANGE, 0)).active = !v.changing;
             }
             case TAB_CANE -> {
@@ -66,13 +80,13 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
                 if (p == null) return;
                 boolean free = p.kind < 0;
                 int half = PW / 2 - 2;
-                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.cane.contains(Order.BUTTERFLY);
-                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.cane.contains(Order.MOTH);
+                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.has(Order.BUTTERFLY);
+                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.has(Order.MOTH);
                 for (int i = 0; i < p.votes.size() && i < 2; i++) {
                     EliteView.Vote t = p.votes.get(i);
                     int y = 152 + i * 34, number = p.id << 10 | t.id & 1023;
-                    button(Ui.RX0, y, half, 14, tr("world.vote.yes"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_YES, number)).active = v.cane.contains(Order.MOTH);
-                    button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.cane.contains(Order.MOTH);
+                    button(Ui.RX0, y, half, 14, tr("world.vote.yes"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_YES, number)).active = v.has(Order.MOTH);
+                    button(Ui.RX0 + half + 4, y, half, 14, tr("world.vote.no"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.VOTE_NO, number)).active = v.has(Order.MOTH);
                 }
             }
             default -> { }
@@ -97,6 +111,13 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         EliteView v = menu.view();
+        if (tab() == TAB_LOOK && v != null && v.founder) {
+            int at = portrait((int) event.x() - leftPos, (int) event.y() - topPos);
+            if (at >= 0) {
+                if (at != v.look) send(EliteNetwork.Action.LOOK, at);
+                return true;
+            }
+        }
         if (tab() == TAB_WORLD && v != null) {
             int rx = (int) event.x() - leftPos, ry = (int) event.y() - topPos - (Ui.TOP + 12);
             if (rx >= Ui.LX0 && rx <= Ui.LX1 && ry >= 0 && ry / 20 < Math.min(ROWS, v.places.size()) && ry % 20 < 18) {
@@ -153,60 +174,104 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     /** Postava v zvolenej magickej podobe, v 3D aj s doplnkami; otáča sa za myšou. */
     private void figure(GuiGraphicsExtractor g, int look, int x0, int y0, int x1, int y1) {
         if (minecraft == null || minecraft.player == null) return;
-        // Podstavec: tmavé pole s fialovou žiarou zdola.
-        S.card(g, x0, y0, x1, y1, false);
-        for (int i = 0; i < 26; i++) g.fill(x0 + 1, y1 - 2 - i, x1 - 1, y1 - 1 - i, (0x34 - i * 2) << 24 | 0x8A3FF0);
-        Skin.diamond(g, (x0 + x1) / 2, y1 - 5, 2, AMOK, 0xFFFFC0E6);
+        // Javisko je sieň siedmich; okolo postavy žiara a svetlo zospodu.
+        g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, 0xFFB8A9B4);
+        g.fill(x0, y0, x1, y1, 0xFF0B0810);
+        pic(g, "stage", x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
+        for (int i = 0; i < 40; i++) g.fill(x0 + 1, y1 - 2 - i, x1 - 1, y1 - 1 - i, (0x50 - i * 2) << 24 | 0x8A3FF0);
+        int mid = (x0 + x1) / 2;
+        for (int i = 0; i < 5; i++) g.fill(mid - 46 + i * 5, y1 - 13 + i, mid + 46 - i * 5, y1 - 12 + i, 0x907F3CF0);
         Looks.preview = look;
         try {
             int ax = leftPos + x0, ay = topPos + y0, bx = leftPos + x1, by = topPos + y1;
             g.pose().pushMatrix();
             g.pose().translate(-leftPos, -topPos);
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, ax + 2, ay + 2, bx - 2, by - 8, 64, 0.0625F, mouseX(), mouseY(), minecraft.player);
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, ax + 2, ay + 2, bx - 2, by - 8, 74, 0.0625F, mouseX(), mouseY(), minecraft.player);
             g.pose().popMatrix();
         } finally {
             Looks.preview = -1;
         }
     }
 
+    private static final int CARD_W = PW / 2 - 3, CARD_Y = Ui.TOP + 1, CARD_H = 74;
+
+    /** Ktorý portrét je pod bodom okna; −1 = žiadny. */
+    private static int portrait(int x, int y) {
+        if (y < CARD_Y || y >= CARD_Y + CARD_H) return -1;
+        for (int i = 0; i < Order.LOOKS; i++) if (x >= Ui.LX0 + i * (CARD_W + 6) && x < Ui.LX0 + i * (CARD_W + 6) + CARD_W) return i;
+        return -1;
+    }
+
     private void look(GuiGraphicsExtractor g, EliteView v) {
-        Ui.label(g, font, tr("look.now"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
-        Ui.title(g, font, tr(v.magic ? "form.magic" : "form.civil"), Ui.LX0, Ui.TOP + 11, PW, v.magic ? AKUMA : S.ink());
-        Ui.wrap(g, font, tr(v.magic ? "form.magic.text" : "form.civil.text"), Ui.LX0, Ui.TOP + 30, PW, S.ink(), 5);
-        Ui.label(g, font, tr("look.pick"), Ui.LX0, 138, PW, S.inkSoft());
-        Ui.label(g, font, tr("look." + v.look), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        figure(g, v.look, Ui.RX0, Ui.RTOP + 11, Ui.RX1, Ui.ACTION_Y - 5);
+        int over = portrait(mouseX() - leftPos, mouseY() - topPos);
+        for (int i = 0; i < Order.LOOKS; i++) {
+            int x = Ui.LX0 + i * (CARD_W + 6);
+            boolean on = i == v.look;
+            S.card(g, x, CARD_Y, x + CARD_W, CARD_Y + CARD_H, on || i == over);
+            pic(g, i == 0 ? "look_mask" : "look_coat", x + 3, CARD_Y + 3, CARD_W - 6, 54);
+            if (!on) g.fill(x + 3, CARD_Y + 3, x + CARD_W - 3, CARD_Y + 57, i == over ? 0x20000000 : 0x70080410);
+            Component n = tr("look.short." + i);
+            Ui.bold(g, font, n, x + (CARD_W - Ui.width(font, n.getString(), Ui.BOLD)) / 2, CARD_Y + 62, CARD_W, on ? 0xFFFFFFFF : S.inkSoft());
+        }
+        int y = CARD_Y + CARD_H + 8;
+        Skin.diamond(g, Ui.LX0 + 4, y + 5, 3, v.magic ? AKUMA : 0xFF4A3066, 0xFFFFFFFF);
+        Ui.title(g, font, tr(v.magic ? "form.magic" : "form.civil"), Ui.LX0 + 14, y, PW - 14, v.magic ? AKUMA : S.ink());
+        Ui.wrap(g, font, tr(v.magic ? "form.magic.text" : "form.civil.text"), Ui.LX0, y + 18, PW, S.ink(), 3);
+        // Čo dáva premena; v civile zhasnuté
+        for (int i = 0; i < 4; i++) {
+            int px = Ui.LX0 + i % 2 * (CARD_W + 6), py = 194 + i / 2 * 19;
+            S.card(g, px, py, px + CARD_W, py + 16, v.magic);
+            Skin.diamond(g, px + 10, py + 8, 2, v.magic ? AMOK : 0xFF4A3066, 0xFFFFC0E6);
+            Ui.text(g, font, tr("power." + i), px + 18, py + 4, CARD_W - 20, v.magic ? 0xFFFFFFFF : S.inkSoft());
+        }
+        figure(g, v.look, Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
     }
 
     private void cane(GuiGraphicsExtractor g, EliteView v) {
-        Ui.label(g, font, tr("cane.inside"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
-        Ui.title(g, font, tr("cane.count", v.cane.size(), v.capacity), Ui.LX0, Ui.TOP + 11, PW, S.ink());
         for (int i = 0; i < v.capacity; i++) {
-            int y = Ui.TOP + 32 + i * 24;
-            boolean has = i < v.cane.size(), moth = has && v.cane.get(i) == Order.MOTH;
-            S.card(g, Ui.LX0, y, Ui.LX1, y + 21, has);
+            int y = Ui.TOP + 1 + i * 40;
+            boolean has = i < v.cane.size(), moth = has && Order.kind(v.cane.get(i)) == Order.MOTH;
+            S.card(g, Ui.LX0, y, Ui.LX1, y + 36, has);
+            // Lôžko v striebre
+            g.fill(Ui.LX0 + 6, y + 2, Ui.LX0 + 38, y + 34, has ? 0xFFB8A9B4 : 0xFF4A3F58);
+            g.fillGradient(Ui.LX0 + 7, y + 3, Ui.LX0 + 37, y + 33, has ? (moth ? 0xFF2C1260 : 0xFF5A0F48) : 0xFF150E20, 0xFF0B0713);
+            if (has) pic(g, insect(v.cane.get(i)), Ui.LX0 + 7, y + 3, 30, 30);
+            else Skin.diamond(g, Ui.LX0 + 22, y + 18, 5, 0xFF2A1A40, 0xFF4A3066);
             if (has) {
-                double flap = 0.75 + 0.25 * Math.sin(System.currentTimeMillis() % 100000L / 1000.0 * (moth ? 9 : 6) + i * 2);
-                if (moth) Skin.insect(g, Ui.LX0 + 16, y + 11, 1, true, flap, 0xFF3A0F9C, 0xFF7A34EE, 0xFFC9A2FF);
-                else Skin.insect(g, Ui.LX0 + 16, y + 11, 1, false, flap, 0xFF8A0A5A, 0xFFE60F8E, 0xFFFFA0DA);
-            } else Skin.diamond(g, Ui.LX0 + 16, y + 10, 3, 0xFF3A2456, 0xFF4A3066);
-            Ui.bold(g, font, has ? tr(moth ? "moth" : "butterfly") : tr("cane.free"), Ui.LX0 + 32, y + 6, PW - 38, has ? (moth ? AKUMA : AMOK) : S.inkOff());
+                Ui.bold(g, font, species(v.cane.get(i)), Ui.LX0 + 44, y + 8, PW - 48, 0xFFFFFFFF);
+                Ui.text(g, font, tr(moth ? "moth" : "butterfly"), Ui.LX0 + 44, y + 20, PW - 48, moth ? AKUMA : AMOK);
+            } else {
+                Ui.bold(g, font, tr("cane.free"), Ui.LX0 + 44, y + 4, PW - 48, S.inkOff());
+                Ui.wrap(g, font, tr("cane.fill"), Ui.LX0 + 44, y + 14, PW - 50, S.inkSoft(), 2);
+            }
         }
-        Ui.label(g, font, tr("cane.how"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        int y = Ui.RTOP + 12;
-        for (int i = 0; i < 4; i++) {
-            Skin.diamond(g, Ui.RX0 + 3, y + 4, 2, 0xFF8A3FF0, 0xFFC9A2FF);
-            y += Ui.wrap(g, font, tr("cane.how." + i), Ui.RX0 + 10, y, PW - 10, S.ink(), 4) + 5;
+        pic(g, "cane", Ui.RX0 - 2, Ui.RTOP + 1, 59, 173);
+        // Zbierka: 12 druhov, nepremenené len ako tieň
+        int cx = Ui.RX0 + 62, mx = mouseX() - leftPos, my = mouseY() - topPos;
+        Ui.label(g, font, tr("cane.collection", Integer.bitCount(v.seen), 2 * Order.SPECIES), cx, Ui.RTOP + 2, PW - 62, S.inkSoft());
+        Component line = tr("cane.changed", v.changed);
+        for (int i = 0; i < 2 * Order.SPECIES; i++) {
+            int piece = Order.piece(i < Order.SPECIES ? Order.MOTH : Order.BUTTERFLY, i % Order.SPECIES), x = cx + i % 3 * 38, y = Ui.RTOP + 14 + i / 3 * 34 + (i >= Order.SPECIES ? 3 : 0);
+            boolean known = (v.seen >> piece & 1) != 0, over = mx >= x && mx < x + 35 && my >= y && my < y + 33;
+            S.card(g, x, y, x + 35, y + 33, over);
+            pic(g, insect(piece), x + 3, y + 2, 29, 29);
+            if (!known) g.fill(x + 2, y + 2, x + 33, y + 31, 0xC8100A1A);
+            if (over) line = known ? species(piece) : tr("cane.unknown", species(piece));
         }
-        g.fill(Ui.RX0, y, Ui.RX1, y + 1, S.ruleColor());
-        Ui.wrap(g, font, tr("cane.changed", v.changed), Ui.RX0, y + 6, PW, S.inkSoft(), 2);
+        Ui.wrap(g, font, line, cx, Ui.RTOP + 154, PW - 62, S.ink(), 2);
     }
 
     private static final int CALM = 0xFFFF5CC0, DREAD = 0xFFB57BFF;
 
+    /** Ukazovateľ z desiatich kryštálov v striebornom lôžku. */
     private void meter(GuiGraphicsExtractor g, int x, int y, int w, int percent, int color) {
-        g.fill(x, y, x + w, y + 4, 0xFF2A1A3C);
-        g.fill(x, y, x + Math.max(0, Math.min(w, w * percent / 100)), y + 4, color);
+        g.fill(x - 1, y - 1, x + w + 1, y + 6, 0xFF75698A);
+        g.fill(x, y, x + w, y + 5, 0xFF0E0916);
+        int full = Math.max(0, Math.min(w, w * percent / 100));
+        g.fill(x, y, x + full, y + 5, color);
+        g.fill(x, y, x + full, y + 1, 0x80FFFFFF);
+        g.fill(x, y + 4, x + full, y + 5, 0x60000000);
+        for (int i = 1; i < 10; i++) g.fill(x + w * i / 10, y, x + w * i / 10 + 1, y + 5, 0xFF0E0916);
     }
 
     /** Vľavo miesta sveta, vpravo zvolené miesto a čo s ním vie hmyz z palice urobiť. */
@@ -221,15 +286,18 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int y = Ui.TOP + 12 + i * 20;
             boolean on = p.id == picked(v);
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, on);
-            Skin.diamond(g, Ui.LX0 + 8, y + 9, 2, p.kind < 0 ? 0xFF4A3066 : p.kind == Order.MOTH ? DREAD : CALM, 0xFFFFFFFF);
-            Ui.bold(g, font, named(p), Ui.LX0 + 16, y + 5, PW - 76, S.ink());
+            pic(g, "tab_" + p.type, Ui.LX0 + 5, y + 3, 12, 12);
+            if (p.kind >= 0) Skin.diamond(g, Ui.LX0 + 18, y + 4, 1, p.kind == Order.MOTH ? DREAD : CALM, 0xFFFFFFFF);
+            Ui.bold(g, font, named(p), Ui.LX0 + 23, y + 5, PW - 83, S.ink());
             Ui.textRight(g, font, tr("world.type." + p.type).getString() + " · " + p.people, Ui.LX1 - 5, y + 5, S.inkSoft());
         }
         EliteView.Place p = place(v);
         if (p == null) return;
+        S.card(g, Ui.RX1 - 32, Ui.RTOP, Ui.RX1, Ui.RTOP + 32, true);
+        pic(g, "tab_" + p.type, Ui.RX1 - 28, Ui.RTOP + 4, 24, 24);
         Ui.label(g, font, tr("world.type." + p.type), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        if (Ui.width(font, named(p).getString()) > PW - 70) Ui.bold(g, font, named(p), Ui.RX0, Ui.RTOP + 14, PW, S.ink());
-        else Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW, S.ink());
+        if (Ui.width(font, named(p).getString()) > PW - 90) Ui.bold(g, font, named(p), Ui.RX0, Ui.RTOP + 14, PW - 38, S.ink());
+        else Ui.title(g, font, named(p), Ui.RX0, Ui.RTOP + 11, PW - 38, S.ink());
         Ui.text(g, font, tr("world.people", p.people), Ui.RX0, Ui.RTOP + 28, PW, S.inkSoft());
         int y = Ui.RTOP + 42;
         Ui.text(g, font, tr("world.content"), Ui.RX0, y, 70, S.ink());
@@ -261,30 +329,45 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             EliteView.Firm f = v.firms.get(i);
             int y = Ui.TOP + 12 + i * 20;
             S.card(g, Ui.LX0, y, Ui.LX1, y + 18, f.finance);
-            Skin.diamond(g, Ui.LX0 + 8, y + 9, 2, f.finance ? CALM : 0xFF4A3066, 0xFFFFFFFF);
+            if (f.finance) pic(g, "tab_name", Ui.LX0 + 5, y + 3, 12, 12);
+            else Skin.diamond(g, Ui.LX0 + 11, y + 9, 2, 0xFF4A3066, 0xFFFFFFFF);
             String type = Component.translatable("realms_economy.company.type." + f.type).getString();
-            Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 16, y + 5, PW - 28 - Ui.width(font, type), S.ink());
+            Ui.bold(g, font, Component.literal(f.name), Ui.LX0 + 23, y + 5, PW - 35 - Ui.width(font, type), S.ink());
             Ui.textRight(g, font, type, Ui.LX1 - 5, y + 5, f.finance ? AKUMA : S.inkSoft());
         }
         Ui.label(g, font, tr("name.what"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        int y = Ui.RTOP + 12;
-        for (int i = 0; i < 5; i++) {
-            Skin.diamond(g, Ui.RX0 + 3, y + 4, 2, i < 3 ? CALM : 0xFF8A3FF0, 0xFFFFC0E6);
-            y += Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 10, y, PW - 10, S.ink(), 4) + 4;
+        for (int i = 0; i < 4; i++) {
+            int y = Ui.RTOP + 13 + i * 40;
+            S.card(g, Ui.RX0, y, Ui.RX1, y + 37, i < 3);
+            String big = tr("name.big." + i).getString();
+            Ui.title(g, font, Component.literal(big), Ui.RX0 + 28 - Ui.width(font, big, Ui.TITLE) / 2, y + 12, 54, i < 3 ? AMOK : AKUMA);
+            g.fill(Ui.RX0 + 56, y + 5, Ui.RX0 + 57, y + 32, 0x60CDB4F5);
+            Ui.bold(g, font, tr("name.head." + i), Ui.RX0 + 62, y + 4, PW - 66, 0xFFFFFFFF);
+            Ui.wrap(g, font, tr("name.what." + i), Ui.RX0 + 62, y + 14, PW - 66, S.ink(), 2);
         }
+        Ui.wrap(g, font, tr("name.what.4"), Ui.RX0, Ui.RTOP + 176, PW, S.inkSoft(), 3);
     }
 
+    /** Vľavo zoznam kresiel, vpravo stôl siedmich zhora s kreslami vo vrcholoch. */
     private void order(GuiGraphicsExtractor g, EliteView v) {
         Ui.label(g, font, tr("order.seats"), Ui.LX0, Ui.TOP, PW, S.inkSoft());
+        g.fill(Ui.RX0 - 1, Ui.RTOP, Ui.RX1 + 1, Ui.RTOP + 152, 0xFF75698A);
+        pic(g, "table", Ui.RX0, Ui.RTOP + 1, 176, 150);
         for (int i = 0; i < v.seats.size() && i < ROMAN.length; i++) {
             int y = Ui.TOP + 12 + i * 19;
             boolean taken = !v.seats.get(i).isEmpty();
             S.card(g, Ui.LX0, y, Ui.LX1, y + 16, taken);
-            Ui.bold(g, font, Component.literal(ROMAN[i] + "."), Ui.LX0 + 7, y + 4, 22, taken ? AKUMA : S.inkOff());
+            Ui.bold(g, font, Component.literal(ROMAN[i]), Ui.LX0 + 8, y + 4, 22, taken ? AMOK : S.inkOff());
             Ui.text(g, font, taken ? (i == 0 ? tr("order.founder", v.seats.get(i)) : Component.literal(v.seats.get(i))) : tr("order.free"), Ui.LX0 + 30, y + 4, PW - 35, taken ? S.ink() : S.inkOff());
+            double at = i * 2 * Math.PI / 7;
+            int cx = Ui.RX0 + 88 + (int) Math.round(Math.sin(at) * 70), cy = Ui.RTOP + 82 - (int) Math.round(Math.cos(at) * 65), r = i == 0 ? 14 : 9;
+            g.fill(cx - r, cy - r, cx + r, cy + r, taken ? 0xFFEFE4E4 : 0xFF8A7C8C);
+            g.fill(cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, taken ? 0xFF3F128C : 0xFF130E1A);
+            // Tvár zakladateľa z portrétu zvolenej podoby
+            if (i == 0 && taken) g.blit(art(v.look == 0 ? "look_mask" : "look_coat"), cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, v.look == 0 ? 0.31F : 0.30F, v.look == 0 ? 0.69F : 0.68F, 0.02F, 0.59F);
+            else Ui.bold(g, font, Component.literal(ROMAN[i]), cx - Ui.width(font, ROMAN[i], Ui.BOLD) / 2, cy - 4, 20, taken ? 0xFFFFFFFF : S.inkOff());
         }
-        Ui.label(g, font, tr("order.about"), Ui.RX0, Ui.RTOP, PW, S.inkSoft());
-        int y = Ui.RTOP + 12;
-        for (int i = 0; i < 3; i++) y += Ui.wrap(g, font, tr("order.about." + i), Ui.RX0, y, PW, S.ink(), 5) + 5;
+        Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 157, PW, S.ink(), 3);
+        Ui.wrap(g, font, tr("order.about.1"), Ui.RX0, Ui.RTOP + 184, PW, S.inkSoft(), 2);
     }
 }

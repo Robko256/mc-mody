@@ -42,6 +42,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     /** Názvy záložiek (najviac {@link Ui#MAX_TABS}). */
     protected abstract List<Component> tabs();
 
+    /** Obrázok záložky (24×24 bodov textúry) alebo null; zatiaľ ho má len vzhľad Elity. */
+    protected net.minecraft.resources.@org.jspecify.annotations.Nullable Identifier tabIcon(int index) { return null; }
+
     /** Obsah záložky cez celú obrazovku bez rámu, záložiek a hlavičky (veľká mapa). Kreslenie ostáva v súradniciach okna. */
     protected boolean fullPage() { return false; }
 
@@ -144,9 +147,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         int x = 18;
         for (int i = 0; !fullPage() && i < names.size() && i < Ui.MAX_TABS; i++) {
             final int index = i;
-            int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.LABEL) + 20);
+            int w = Math.min(112, Ui.width(font, names.get(i).getString(), Ui.LABEL) + (tabIcon(i) == null ? 20 : Skin.TAB_ICON + 8));
             addRenderableWidget(new UiButton(gx(x), gy(0), w, 16, names.get(i), UiButton.Kind.TAB, b -> selectTab(index))
-                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).skin(skin()).selected(i == tab));
+                    .ribbon(Ui.RIBBON[i % Ui.RIBBON.length]).skin(skin()).icon(tabIcon(i)).selected(i == tab));
             x += w + 3;
         }
         ribbonsEnd = x;
@@ -228,6 +231,6 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();
-        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);
+        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, skin().dark() ? (st.ok() ? 0xFF8BE8B0 : 0xFFFF7A9A) : st.ok() ? Ui.GREEN : Ui.RED);
     }
 }

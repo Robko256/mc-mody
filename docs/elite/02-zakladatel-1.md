@@ -61,3 +61,11 @@ Zakladateľ 25. 12. 01:58: premena „ako z Temu“, skiny a palica „úbohé�
 Môj predpoklad: „akumovia“ sú premenené mory a „amokovia“ premenené motýle. Ak mali byť fialové a ružové až bytosti z Autority a Esencie, farby hmyzu sa zmenia jedným riadkom v `gen.py`.
 
 Neurobené / otvorené: zdroj `.bbmodel` palice (model je písaný skriptom, Blockbench som nepoužil); ruka z prvej osoby má pôvodný skin; skiny sú moja kresba podľa obrázkov, nie ich presný prepis; vizuál triedy Signature čaká na schválenie zakladateľa.
+
+## 9. Druhá prerábka vzhľadu (25. 12., 02:51)
+Zakladateľ: jeho postava a palica vyzerajú oproti Nekromantovi „lacno“, okná majú byť krajšie a prepracovanejšie, motýle majú byť skutočne jedinečné druhy. Táto časť nahrádza zápis o skinoch, `RegaliaModel` a palici vyššie.
+- **Postava**: `tools/art/elite/vox/founder.mjs` stavia obe podoby z kociek (3 na bod), `install.py` ich zapečie do `assets/realms_elite/voxel` a textúr. V hre `client/voxel/VoxelLayer` (časti na kostiach hráča, plášť a šosy sa hýbu, vlastná ruka z prvej osoby). Schválené zakladateľom 25. 12. 03:02 na renderoch.
+- **Palica**: ten istý postup, 4 kocky na bod, `client/voxel/VoxelItem`, vlastný postoj ruky (`CanePose`).
+- **Druhy** (`insects.mjs`): mory Lebkonos zlatý, Mesačnica chvostatá, Hadokrídla kráľovská, Popolavka žeravá, Čipkárka svetlooká, Súhvezdnica nočná; motýle Chvostovka safírová, Lístkovec zlatožilný, Vitrážnik pestrý, Pávooka karmínová, Plamienka ohnivá, Ľadovka kryštálová. Divé majú vlastné farby, premenené sú fialové alebo ružové. Druh závisí od krajiny a pamätá si ho hmyz aj palica (`Order.piece`).
+- **Okno**: `tools/art/elite/gui.py` maľuje rám (Economy `textures/gui/elite`, `Skin.ELITE`), ikony záložiek, stôl siedmich a pozadie javiska z obrázka siene od zakladateľa; `vox/thumbs.sh` robí portréty a obrázky druhov z tých istých modelov. Zbierka druhov je `Order.Member.seen`.
+- **Titul** v okne: „Boh emócií, premeny a stvorenia“ (rozhodnutie 25. 12. 03:12).

@@ -104,22 +104,86 @@ public final class ReviewCapture {
             mc.options.hideGui = true;
             mc.options.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
         });
-        if (scene().equals("nekromant")) NecroScene.script(this);
-        else {
-            insects();
-            change();
-            windows();
-        }
-        finish();
+        steps.add(mc -> {
+            String scene = "";
+            try {
+                Path file = mc.gameDirectory.toPath().resolve("review-scene.txt");
+                if (Files.isRegularFile(file)) scene = Files.readString(file).trim();
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            if (scene.equals("nekromant")) NecroScene.script(this);
+            // REVIEW_SCENE: nekromant (len on), hmyz, podoba (sieň s oboma podobami), premena, okno; bez hodnoty všetko.
+            if (scene.isEmpty() || scene.equals("hmyz")) insects();
+            if (scene.isEmpty() || scene.equals("podoba")) stage();
+            if (scene.isEmpty() || scene.equals("premena")) change();
+            if (scene.isEmpty() || scene.equals("okno")) windows();
+            finish();
+            return true;
+        });
     }
 
-    private static String scene() {
-        try {
-            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("review-scene.txt");
-            return Files.isRegularFile(file) ? Files.readString(file).trim() : "";
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
+    private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
+
+    /** Tmavá sieň so svetlom sviečok a ametystu: obe podoby zo všetkých strán, chôdza, zakrádanie a palica z vlastných očí. */
+    private void stage() {
+        server(srv -> EliteService.appoint(player(srv)));
+        command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
+        waitTicks(40);
+        command("fill " + block(-9, -1, 3) + " " + block(9, 9, 22) + " minecraft:purpur_block hollow", "fill " + block(-8, -1, 4) + " " + block(8, -1, 21) + " minecraft:polished_blackstone",
+                "fill " + block(-2, -1, 4) + " " + block(2, -1, 21) + " minecraft:purple_concrete", "fill " + block(-1, -1, 4) + " " + block(1, -1, 21) + " minecraft:polished_blackstone_bricks");
+        for (int side = -1; side <= 1; side += 2) for (int z = 5; z <= 20; z += 5) command("fill " + block(7 * side, 0, z) + " " + block(7 * side, 8, z) + " minecraft:purpur_pillar",
+                "setblock " + block(6 * side, 0, z) + " minecraft:amethyst_block", "setblock " + block(6 * side, 1, z) + " minecraft:amethyst_cluster", "setblock " + block(6 * side, 4, z) + " minecraft:pearlescent_froglight");
+        for (int z = 3; z <= 22; z += 19) for (int x = -4; x <= 4; x += 4) command("fill " + block(x - 1, 2, z) + " " + block(x + 1, 6, z) + " minecraft:" + (x == 0 ? "magenta" : "purple") + "_stained_glass");
+        for (int x = -4; x <= 4; x += 8) for (int z = 8; z <= 17; z += 3) command("setblock " + block(x, 0, z) + " minecraft:purple_candle[candles=4,lit=true]");
+        command("fill " + block(-3, 4, 7) + " " + block(3, 4, 18) + " minecraft:light[level=15]", "time set 14000");
+        waitTicks(60);
+        for (int look = 0; look < 2; look++) {
+            int l = look;
+            String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
+            server(srv -> {
+                ServerPlayer p = player(srv);
+                EliteService.look(p, l);
+                EliteService.apply(p, true, l);
+            });
+            client("spredu", mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.options.fov().set(48);
+            });
+            int[] yaw = {180, 140, 90};
+            for (int i = 0; i < yaw.length; i++) {
+                command("tp @a " + at(0.5, 0, 12.5) + " " + yaw[i] + " 4");
+                waitTicks(14);
+                shot("podoba/" + look + "_" + i, name + new String[]{" spredu", " mierne zboku", " spredu, druhé svetlo"}[i], "world", null, null);
+            }
+            client("chôdza", mc -> mc.options.keyUp.setDown(true));
+            command("tp @a " + at(0.5, 0, 15.5) + " 180 4");
+            waitTicks(9);
+            shot("podoba/" + look + "_chodza", name + ": chôdza", "world", null, null);
+            client("stoj", mc -> mc.options.keyUp.setDown(false));
+            command("tp @a " + at(0.5, 0, 10.5) + " 180 4");
+            client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            waitTicks(16);
+            shot("podoba/" + look + "_chrbat", name + " zozadu", "world", null, null);
+            client("bok", mc -> mc.options.keyShift.setDown(true));
+            waitTicks(8);
+            shot("podoba/" + look + "_zakradanie", name + ": zakrádanie", "world", null, null);
+            client("vstaň", mc -> {
+                mc.options.keyShift.setDown(false);
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                mc.options.fov().set(70);
+                mc.options.hideGui = false;
+            });
+            waitTicks(12);
+            shot("palica/ruka" + look, "Palica z vlastných očí", "world", null, null);
+            command("clear @a");
+            waitTicks(12);
+            shot("palica/prazdna" + look, "Rukavica z vlastných očí", "world", null, null);
+            command("give @a realms_elite:cane");
+            client("bez lišty", mc -> mc.options.hideGui = true);
         }
+        server(srv -> EliteService.apply(player(srv), false, 0));
+        command("time set 6000");
     }
 
     static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
@@ -127,27 +191,24 @@ public final class ReviewCapture {
     /** Lúka s kvetmi a lampou; hmyz stojí na mieste, aby ostal v zábere. */
     private void insects() {
         command("gamemode spectator @a");
-        look(new Vec3(X + 0.5, Y + 1.9, Z - 1.6), new Vec3(X + 0.5, Y + 1.0, Z + 2.5));
+        look(new Vec3(X + 0.5, Y + 2.3, Z - 0.6), new Vec3(X + 0.5, Y + 1.15, Z + 1.9));
         waitTicks(40);
-        for (int i = 0; i < 7; i++) command("setblock " + at(i - 3, 0, 2 + i % 2) + " minecraft:" + new String[]{"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "pink_tulip"}[i]);
-        command("setblock " + at(4, 0, 3) + " minecraft:polished_blackstone_wall", "setblock " + at(4, 1, 3) + " minecraft:lantern");
-        for (int i = 0; i < 3; i++) command("summon realms_elite:butterfly " + at(-2.4 + i * 1.1, 0.9 + i * 0.25, 2.2) + " {NoAI:1b,Rotation:[" + (150 + i * 30) + "f,0f]}",
-                "summon realms_elite:moth " + at(1.4 + i * 1.0, 1.2 - i * 0.2, 2.6) + " {NoAI:1b,Rotation:[" + (200 - i * 25) + "f,0f]}");
+        for (int i = 0; i < 7; i++) command("setblock " + block(i - 3, 0, 3 + i % 2) + " minecraft:" + new String[]{"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "pink_tulip"}[i]);
+        command("setblock " + block(4, 0, 3) + " minecraft:polished_blackstone_wall", "setblock " + block(4, 1, 3) + " minecraft:lantern");
+        for (int i = 0; i < 6; i++) command("summon realms_elite:butterfly " + at(-1.9 + i * 0.95, 0.75 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}",
+                "summon realms_elite:moth " + at(-1.9 + i * 0.95, 1.6 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}");
         waitTicks(30);
-        shot("hmyz/divy", "Divé motýle a mory", "world", null, null);
+        shot("hmyz/divy", "Dvanásť druhov: hore mory, dole motýle", "world", null, null);
         server(srv -> {
             ServerPlayer p = player(srv);
             EliteService.appoint(p);
             for (var e : p.level().getEntitiesOfClass(InsectEntity.class, p.getBoundingBox().inflate(16))) EliteService.touch(p, e);
         });
-        waitTicks(30);
+        waitTicks(80);
         shot("hmyz/tvoj", "Po tvojom dotyku: fialové akumy a ružové amoky", "world", null, null);
-        look(new Vec3(X - 0.7, Y + 1.7, Z + 0.7), new Vec3(X - 1.3, Y + 1.15, Z + 2.2));
+        look(new Vec3(X - 0.9, Y + 1.55, Z + 0.7), new Vec3(X - 0.95, Y + 1.2, Z + 1.9));
         waitTicks(15);
-        shot("hmyz/motyl", "Tvoj motýľ zblízka", "world", null, null);
-        look(new Vec3(X + 1.9, Y + 1.8, Z + 1.1), new Vec3(X + 2.4, Y + 1.0, Z + 2.6));
-        waitTicks(15);
-        shot("hmyz/mora", "Tvoja mora zblízka", "world", null, null);
+        shot("hmyz/zblizka", "Zblízka", "world", null, null);
         command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
     }
 
@@ -175,33 +236,6 @@ public final class ReviewCapture {
             waitTicks(30);
             if (round == 0) {
                 shot("premena/9", "Magická podoba za súmraku: oči a kryštál svietia", "world", null, null);
-                command("time set 6000");
-                waitTicks(20);
-                for (int look = 0; look < 2; look++) {
-                    int l = look;
-                    String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
-                    server(srv -> EliteService.look(player(srv), l));
-                    client("spredu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
-                    command("tp @a " + at(0.5, 0, 12.5) + " 180 5");
-                    waitTicks(12);
-                    shot("podoba/" + look, name + " spredu", "world", null, null);
-                    command("tp @a " + at(0.5, 0, 12.5) + " 140 5");
-                    waitTicks(10);
-                    shot("podoba/" + look + "_bok", name + " zboku", "world", null, null);
-                    command("tp @a " + at(0.5, 0, 12.5) + " 180 5");
-                    client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-                    waitTicks(10);
-                    shot("podoba/" + look + "_chrbat", name + " zozadu", "world", null, null);
-                }
-                client("z vlastných očí", mc -> {
-                    mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
-                    mc.options.fov().set(70);
-                    mc.options.hideGui = false;
-                });
-                command("tp @a " + at(0.5, 0, 12.5) + " 180 10");
-                waitTicks(12);
-                shot("palica/ruka", "Palica z vlastných očí", "world", null, null);
-                client("bez lišty", mc -> mc.options.hideGui = true);
                 server(srv -> EliteService.look(player(srv), 0));
                 client("kamera", mc -> {
                     mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
@@ -221,11 +255,20 @@ public final class ReviewCapture {
     private void windows() {
         server(srv -> {
             ServerPlayer p = player(srv);
-            EliteService.order(srv).store(p.getUUID(), Order.MOTH);
-            EliteService.order(srv).store(p.getUUID(), Order.BUTTERFLY);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.cane.clear();
+            m.seen = 0b0110_1101_0011;
+            m.magic = true;
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.BUTTERFLY, 0));
             EliteMenu.open(p);
         });
         until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        client("palica do ruky", mc -> {
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).is(sk.realms.elite.content.EliteContent.CANE.get())) inv.setSelectedSlot(i);
+        });
         waitTicks(12);
         shot("gui/podoba", "Okno zakladateľa: Podoba", "gui", "podoba", null);
         for (int tab = 1; tab < 3; tab++) {

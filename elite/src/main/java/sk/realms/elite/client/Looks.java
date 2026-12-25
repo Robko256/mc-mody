@@ -20,18 +20,22 @@ public final class Looks extends AvatarRenderStateModifier {
     public static final String[] NAMES = {"mask", "coat"};
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
-    /** Podoba pre vrstvu doplnkov (RegaliaLayer). */
+    /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
     public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
     /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
     public static int preview = -1;
 
     static {
-        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/" + NAMES[i]), null, null, PlayerModelType.WIDE);
+        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/empty"), null, null, PlayerModelType.WIDE);
     }
 
     private static ClientAsset.ResourceTexture texture(String path) { return new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath(RealmsElite.MODID, path)); }
 
-    public static Identifier skin(int look) { return SKINS[Math.floorMod(look, SKINS.length)].body().texturePath(); }
+    /** Model podoby z drobných kociek (assets/realms_elite/voxel); skin hráča je pri ňom priehľadný. */
+    public static Identifier model(int look) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, NAMES[Math.floorMod(look, NAMES.length)]); }
+
+    /** Podoba hráča alebo −1. */
+    public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : MAGIC.getOrDefault(who, -1); }
 
     public static void set(UUID who, int look) {
         if (look < 0) MAGIC.remove(who);
@@ -48,6 +52,8 @@ public final class Looks extends AvatarRenderStateModifier {
         if (look == null) return;
         state.skin = SKINS[look];
         state.showCape = false;
+        // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
+        state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
         state.setRenderData(LOOK, look);
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();
