@@ -8,7 +8,7 @@ public enum Seat {
     PHANTOM(0xFF6A7390, 0xFFC4CCE2),
     NECROMANCER(0xFFE02A3C, 0xFFFF9A92),
     MIND_ARCHITECT(0xFFD08A3C, 0xFFFFDCA0),
-    PACK_LORD(0xFF4E9A4A, 0xFFB6E8A0);
+    PACK_LORD(0xFFE8641E, 0xFFFFC08A);
 
     /** Farba člena a jej svetlý odtieň. */
     public final int color, light;
