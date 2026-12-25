@@ -129,7 +129,7 @@ final class NpcInvestors {
         double r = Math.max(-500, Math.min(500, known * own + (1 - known) * peer));
         double fees = (f.entryBps + f.exitBps) / 4.0 + Math.max(0, r) * f.perfBps / 10_000;
         // Meno sa buduje: fond spoločnosti, ktorý roky funguje a neprerába, získava dôveru nad rámec Mestskej investičnej.
-        double track = f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : own >= 0 ? TRACK_BPS * Math.min(1, f.history.size() / (TRACK_YEARS * (double) market.yearDays)) : 0;
+        double track = f.companyId.isEmpty() ? CITY_TRUST[temperament.ordinal()] : sk.realms.economy.api.Prestige.financeFirm(f.companyId) ? Math.max(TRACK_BPS, CITY_TRUST[temperament.ordinal()]) : own >= 0 ? TRACK_BPS * Math.min(1, f.history.size() / (TRACK_YEARS * (double) market.yearDays)) : 0;
         return r - fees + track;
     }
 

@@ -106,6 +106,7 @@ public final class EconomyService {
         PowerService.wire(server);
         CommerceService.wire(server);
         CapitalService.wire(server);
+        sk.realms.economy.api.Prestige.bind(data.state().companies()::company);
         boolean newDay = data.state().lastProcessedDay() < day;
         if (newDay) {
             data.state().companies().setRules(EconomyConfig.companyRules(NpcService.cityMoney(server)));

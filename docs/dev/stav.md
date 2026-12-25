@@ -1,17 +1,35 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Zakladateľ Elity nanovo (postava, palica, hmyz, okno)
+- **Stav**: obe podoby a palica sú voxelové modely 3 až 4 kocky na bod (`tools/art/elite/vox`, vykresľuje `client/voxel`), 12 pôvodných druhov môr a motýľov (druh si pamätá hmyz aj palica), okno ako sieň siedmich: maľovaný rám, záložky s ikonami, portréty podôb, zbierka druhov, stôl siedmich. Titul „Boh emócií, premeny a stvorenia“. Zápis `docs/elite/02`, časť 9.
+- **Testy**: build a JUnit Economy, Governance, Elite; GameTesty 104; snímky `tools/review/capture.sh elite sk_sk` (38, bez chýb; jednotlivo `REVIEW_SCENE=hmyz|podoba|premena|okno`). Vzhľad postavy a palice zakladateľ schválil 25. 12. na renderoch.
+- **Neoverené**: hranie rukou, viac hráčov, Mac, výkon s viacerými zakladateľskými postavami naraz.
+- **Ďalší krok**: astrálny svet (palác na lietajúcom ostrove, sieň siedmich).
+
+## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
+- **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.
+- **Testy**: JUnit `PrestigeTest`, `GraftTest.foreignSwayMovesVotes`; GameTesty `elite_world`, `elite_name`; snímky `tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: vyváženie (či banka zakladateľa nevytlačí ostatné), hranie rukou, viac hráčov, Mac.
+- **Ďalší krok**: ovládanie jedného človeka (okno emócií, ponuka moci, ultrakuma), prednosť pri zákazkách, emócie mešťanov do míňania.
+
 ## 2026-12-25 – Čísla bez stropu, vývoj trhu, ľudia REALMS a pečať (vetva `claude/project-thread-jyna91`)
 **Stav:** prvá časť prerábky, zlučuje sa po zelenom CI. Zápisy: [docs/economy/50](../economy/50-ludia-realms-a-pecat.md) (ľudia, pečať, prevzaté z vetvy `wgexvm`) a [docs/economy/51](../economy/51-cisla-bez-stropu-a-vyvoj-trhu.md).
 **Zmeny:** úroky, poplatky a ceny bez „rozumných“ stropov s varovaním, strana Trh v hlavnom menu, pečať (Moje, hľadanie, tlačidlá s %), spoločný človek REALMS v Economy (postavy, doplnky), ľudia namiesto dedinčanov v budovách Economy.
 **Testy:** JUnit, GameTesty Economy 71/71, Civilization 187/187, Governance 92/92; snímky `zapisnik`, `pbank`, `m4`.
 **Neoverené:** ručné hranie, vlastné % v nebankovke, fonde a trhovisku na obrázku (len kompilácia a testy servera), Mac.
 **Ďalší krok:** stavby osady (hĺbka, detaily), výraznejšie siluety ľudí, vojaci, zoznam slabých modelov podľa `realms-vizualny-styl`, nový ZIP.
+
 ## 2026-12-25 – Spoločný človek (myseľ NPC) pre Elitu
 - **Stav**: obyvatelia osád, mešťania, magnáti a politici sú jeden druh človeka so stálym ID, povahou, emóciami, pamäťou a vzťahmi (`sk.realms.economy.mind`). Emócie menia spokojnosť, výkon, hlasovanie a vzťahy magnátov. Karta človeka s rozhovorom, krok v sprievodcovi. Rozhranie pre Elitu: vnútenie a potlačenie emócií, ponuka moci s odpoveďou, puto, úprava pamäti, hľadanie na diaľku. Zápis `docs/economy/50`.
 - **Testy**: GameTesty Economy a Governance 97 spolu (`mind_*`, `gov_people`), Civilization 193 aj s nimi (`civ_mind`), JUnit `MindTest`; plný JUnit v CI. Snímky `REVIEW_SCENE=clovek`.
 - **Neoverené hraním**: dlhodobé vyváženie (koľko hádok a priateľstiev za rok), viac hráčov, Mac.
 - **Ďalší krok**: ovládanie emócií a ponuka moci v okne zakladateľa (mod Elite), emócie mešťanov do ich míňania, hlasovanie ovládnutého politika na príkaz.
 
+## 2026-12-25 – Elite: úroveň vzhľadu zakladateľa
+- **Stav**: po pripomienke zakladateľa prerobená premena v kŕdli (3D hmyz, znak, záblesk, zvuk), skiny 256×256 so svietiacimi očami, 3D doplnky podôb (`RegaliaModel`), 3D palica, okno v novom vzhľade `Skin.ELITE`. Akumy fialové, amoky ružové. Zápis `docs/elite/02`.
+- **Testy**: build Economy + Elite, GameTesty 76 (5 Elite), snímky `tools/review/capture.sh elite sk_sk` (26, bez chýb).
+- **Neoverené**: hranie rukou, viac hráčov, Mac, zvuk (cloud nemá zvukové zariadenie), výkon premeny na cieľovom stroji.
+- **Ďalší krok**: schválenie vizuálu zakladateľom; potom dimenzia so sieňou a hlbší chov.
 ## 2026-12-24 – Guvernér radí, vlastný plagát
 - **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
 - **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.
@@ -467,6 +485,13 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Testy: kompilácia a snímky z hry prešli; JUnit a GameTesty beží CI.
 - Zmeny: tools/art/civ (zamerania.py, kontrola.py, bloky_mod.py, minecolonies.py), economy content/CityContent + CityParts, zdroje blokov.
 - Ďalší krok: ručne opraviť 6 označených stavieb, funkčné bloky v C2, preladiť banky do palety finančného mesta.
+
+## 2026-12-25 – Elite, zakladateľ 1. časť (vetva `claude/project-thread-stx4jl`)
+- Stav: nový mod `elite/` (`realms_elite`). Mory a motýle vo svete, premena hmyzu dotykom, palica na 3 kusy, premena zakladateľa v kŕdli, dve magické podoby s plášťom, okno zakladateľa, tajná kapitola sprievodcu. Popis a rozhodnutia: docs/elite/02.
+- Testy: JUnit 4/4, GameTesty Elite 5/5 (spolu s Economy 76/76), snímky z klienta 19 bez chýb.
+- Zmeny mimo Elite: `Guide.secret` + `Guide.chapters(hráč)` a `HubService.secret` v Economy; `settings.gradle`, CI.
+- Ďalší krok: chov (hlbší), dimenzia podľa obrázka zakladateľa (farba podľa člena, Sieň siedmich, trezor), potom Autorita s ultrakumou.
+
 
 ## 25. 12. Prerábka, druhá časť (vetva claude/project-thread-jyna91)
 - Detaily na domoch osady: `tools/art/civ/detaily.py` (debničky pod oknami, drevo a seno na dvore), 444 detailov na 98 plánoch, docs/civilization/28.

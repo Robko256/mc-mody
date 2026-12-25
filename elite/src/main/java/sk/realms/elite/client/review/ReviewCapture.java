@@ -1,0 +1,430 @@
+package sk.realms.elite.client.review;
+
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.FileUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import sk.realms.elite.RealmsElite;
+import sk.realms.elite.client.EliteScreen;
+import sk.realms.elite.core.Order;
+import sk.realms.elite.menu.EliteMenu;
+import sk.realms.elite.world.EliteService;
+import sk.realms.elite.world.InsectEntity;
+
+/**
+ * Automatické snímky z reálneho klienta (len vývoj, vlastnosť {@code realms.review.elite}).
+ * Plochý svet: divý a premenený hmyz, premena zakladateľa v kŕdli v piatich okamihoch, obe podoby a okno zakladateľa.
+ */
+public final class ReviewCapture {
+    public static final String PROPERTY = "realms.review.elite";
+    private static final int TIMEOUT_TICKS = 20 * 30;
+    /** Mimo budovy Centrálnej banky, ktorá sa v plochom svete postaví pri štarte. */
+    private static final int X = 400, Y = -60, Z = 400;
+
+    private final Path out;
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private final JsonArray shots = new JsonArray();
+    private final List<String> errors = new ArrayList<>();
+    private int pendingWrites;
+    private int ticks;
+    private boolean started;
+    private int stepTicks;
+
+    private ReviewCapture(Path out) { this.out = out; }
+
+    public static void initIfEnabled() {
+        String dir = System.getProperty(PROPERTY);
+        if (dir == null || dir.isBlank()) return;
+        ReviewCapture capture = new ReviewCapture(Path.of(dir));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> capture.tick());
+        RealmsElite.LOGGER.info("[review] Snímanie screenshotov zapnuté → {}", dir);
+    }
+
+    private void script() {
+        client("jazyk", mc -> {
+            Path file = mc.gameDirectory.toPath().resolve("review-lang.txt");
+            try {
+                String lang = Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+                if (!lang.isEmpty() && !lang.equals(mc.getLanguageManager().getSelected())) {
+                    mc.getLanguageManager().setSelected(lang);
+                    mc.options.languageCode = lang;
+                    mc.reloadResourcePacks();
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        waitTicks(5);
+        until("hlavné menu", mc -> mc.getOverlay() == null && mc.screen != null && mc.level == null && ticks > 20);
+        client("nový plochý svet", mc -> {
+            mc.options.onboardAccessibility = false;
+            try {
+                String folder = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "review", "");
+                LevelSettings settings = new LevelSettings("review", GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true, WorldDataConfiguration.DEFAULT);
+                mc.createWorldOpenFlows().createFreshLevel(folder, settings, new WorldOptions(20261225L, false, false), WorldPresets::createFlatWorldDimensions, mc.screen);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        until("hráč vo svete", mc -> mc.player != null && mc.level != null && mc.screen == null);
+        command("time set 6000", "weather clear 100000", "difficulty peaceful", "gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false");
+        waitTicks(60);
+        client("nastavenia", mc -> {
+            mc.options.hideGui = true;
+            mc.options.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
+        });
+        steps.add(mc -> {
+            String scene = "";
+            try {
+                Path file = mc.gameDirectory.toPath().resolve("review-scene.txt");
+                if (Files.isRegularFile(file)) scene = Files.readString(file).trim();
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno; bez hodnoty všetko.
+            if (scene.isEmpty() || scene.equals("hmyz")) insects();
+            if (scene.isEmpty() || scene.equals("podoba")) stage();
+            if (scene.isEmpty() || scene.equals("premena")) change();
+            if (scene.isEmpty() || scene.equals("okno")) windows();
+            finish();
+            return true;
+        });
+    }
+
+    private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
+
+    /** Tmavá sieň so svetlom sviečok a ametystu: obe podoby zo všetkých strán, chôdza, zakrádanie a palica z vlastných očí. */
+    private void stage() {
+        server(srv -> EliteService.appoint(player(srv)));
+        command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
+        waitTicks(40);
+        command("fill " + block(-9, -1, 3) + " " + block(9, 9, 22) + " minecraft:purpur_block hollow", "fill " + block(-8, -1, 4) + " " + block(8, -1, 21) + " minecraft:polished_blackstone",
+                "fill " + block(-2, -1, 4) + " " + block(2, -1, 21) + " minecraft:purple_concrete", "fill " + block(-1, -1, 4) + " " + block(1, -1, 21) + " minecraft:polished_blackstone_bricks");
+        for (int side = -1; side <= 1; side += 2) for (int z = 5; z <= 20; z += 5) command("fill " + block(7 * side, 0, z) + " " + block(7 * side, 8, z) + " minecraft:purpur_pillar",
+                "setblock " + block(6 * side, 0, z) + " minecraft:amethyst_block", "setblock " + block(6 * side, 1, z) + " minecraft:amethyst_cluster", "setblock " + block(6 * side, 4, z) + " minecraft:pearlescent_froglight");
+        for (int z = 3; z <= 22; z += 19) for (int x = -4; x <= 4; x += 4) command("fill " + block(x - 1, 2, z) + " " + block(x + 1, 6, z) + " minecraft:" + (x == 0 ? "magenta" : "purple") + "_stained_glass");
+        for (int x = -4; x <= 4; x += 8) for (int z = 8; z <= 17; z += 3) command("setblock " + block(x, 0, z) + " minecraft:purple_candle[candles=4,lit=true]");
+        command("fill " + block(-3, 4, 7) + " " + block(3, 4, 18) + " minecraft:light[level=15]", "time set 14000");
+        waitTicks(60);
+        for (int look = 0; look < 2; look++) {
+            int l = look;
+            String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
+            server(srv -> {
+                ServerPlayer p = player(srv);
+                EliteService.look(p, l);
+                EliteService.apply(p, true, l);
+            });
+            client("spredu", mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.options.fov().set(48);
+            });
+            int[] yaw = {180, 140, 90};
+            for (int i = 0; i < yaw.length; i++) {
+                command("tp @a " + at(0.5, 0, 12.5) + " " + yaw[i] + " 4");
+                waitTicks(14);
+                shot("podoba/" + look + "_" + i, name + new String[]{" spredu", " mierne zboku", " spredu, druhé svetlo"}[i], "world", null, null);
+            }
+            client("chôdza", mc -> mc.options.keyUp.setDown(true));
+            command("tp @a " + at(0.5, 0, 15.5) + " 180 4");
+            waitTicks(9);
+            shot("podoba/" + look + "_chodza", name + ": chôdza", "world", null, null);
+            client("stoj", mc -> mc.options.keyUp.setDown(false));
+            command("tp @a " + at(0.5, 0, 10.5) + " 180 4");
+            client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            waitTicks(16);
+            shot("podoba/" + look + "_chrbat", name + " zozadu", "world", null, null);
+            client("bok", mc -> mc.options.keyShift.setDown(true));
+            waitTicks(8);
+            shot("podoba/" + look + "_zakradanie", name + ": zakrádanie", "world", null, null);
+            client("vstaň", mc -> {
+                mc.options.keyShift.setDown(false);
+                mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                mc.options.fov().set(70);
+                mc.options.hideGui = false;
+            });
+            waitTicks(12);
+            shot("palica/ruka" + look, "Palica z vlastných očí", "world", null, null);
+            command("clear @a");
+            waitTicks(12);
+            shot("palica/prazdna" + look, "Rukavica z vlastných očí", "world", null, null);
+            command("give @a realms_elite:cane");
+            client("bez lišty", mc -> mc.options.hideGui = true);
+        }
+        server(srv -> EliteService.apply(player(srv), false, 0));
+        command("time set 6000");
+    }
+
+    private static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
+
+    /** Lúka s kvetmi a lampou; hmyz stojí na mieste, aby ostal v zábere. */
+    private void insects() {
+        command("gamemode spectator @a");
+        look(new Vec3(X + 0.5, Y + 2.3, Z - 0.6), new Vec3(X + 0.5, Y + 1.15, Z + 1.9));
+        waitTicks(40);
+        for (int i = 0; i < 7; i++) command("setblock " + block(i - 3, 0, 3 + i % 2) + " minecraft:" + new String[]{"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "azure_bluet", "pink_tulip"}[i]);
+        command("setblock " + block(4, 0, 3) + " minecraft:polished_blackstone_wall", "setblock " + block(4, 1, 3) + " minecraft:lantern");
+        for (int i = 0; i < 6; i++) command("summon realms_elite:butterfly " + at(-1.9 + i * 0.95, 0.75 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}",
+                "summon realms_elite:moth " + at(-1.9 + i * 0.95, 1.6 + (i & 1) * 0.12, 1.9) + " {NoAI:1b,Species:" + i + ",Rotation:[" + (160 + i * 8) + "f,0f]}");
+        waitTicks(30);
+        shot("hmyz/divy", "Dvanásť druhov: hore mory, dole motýle", "world", null, null);
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            for (var e : p.level().getEntitiesOfClass(InsectEntity.class, p.getBoundingBox().inflate(16))) EliteService.touch(p, e);
+        });
+        waitTicks(80);
+        shot("hmyz/tvoj", "Po tvojom dotyku: fialové akumy a ružové amoky", "world", null, null);
+        look(new Vec3(X - 0.9, Y + 1.55, Z + 0.7), new Vec3(X - 0.95, Y + 1.2, Z + 1.9));
+        waitTicks(15);
+        shot("hmyz/zblizka", "Zblízka", "world", null, null);
+        command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
+    }
+
+    /** Premena za súmraku pri pohľade spredu (osem okamihov), potom obe podoby a palica za dňa. */
+    private void change() {
+        command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5", "time set 13000");
+        client("kamera", mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            mc.options.fov().set(45);
+        });
+        waitTicks(40);
+        shot("premena/0", "Pred premenou: civil s palicou", "world", null, null);
+        int[] when = {7, 16, 26, 36, 44, 50, 58, 72};
+        String[] what = {"Akumy a amoky vyletia z kryštálu", "Dve špirály stúpajú okolo teba", "Kŕdeľ sa sťahuje", "Zámotok ťa zahalí", "Tesne pred výmenou podoby", "Záblesk a rozlet", "Iskry a nová podoba", "Kŕdeľ sa vracia do kryštálu"};
+        for (int round = 0; round < 2; round++) {
+            String p = round == 0 ? "premena/" : "navrat/";
+            server(srv -> EliteService.change(player(srv)));
+            int at = 2;
+            for (int i = 0; i < when.length; i++) {
+                waitTicks(Math.max(1, when[i] - at - 2));
+                at = when[i];
+                if (round == 0 || i == 3 || i == 5) shot(p + (i + 1), (round == 0 ? "" : "Návrat: ") + what[i], "world", null, null);
+                else waitTicks(2);
+            }
+            waitTicks(30);
+            if (round == 0) {
+                shot("premena/9", "Magická podoba za súmraku: oči a kryštál svietia", "world", null, null);
+                server(srv -> EliteService.look(player(srv), 0));
+                client("kamera", mc -> {
+                    mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                    mc.options.fov().set(45);
+                });
+                command("time set 13000");
+                waitTicks(30);
+            }
+        }
+        command("time set 6000");
+        client("kamera späť", mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            mc.options.fov().set(70);
+        });
+    }
+
+    private void windows() {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            EliteService.appoint(p);
+            var m = EliteService.member(p);
+            m.cane.clear();
+            m.seen = 0b0110_1101_0011;
+            m.magic = true;
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
+            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.BUTTERFLY, 0));
+            EliteMenu.open(p);
+        });
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
+        client("palica do ruky", mc -> {
+            var inv = mc.player.getInventory();
+            for (int i = 0; i < 9; i++) if (inv.getItem(i).is(sk.realms.elite.content.EliteContent.CANE.get())) inv.setSelectedSlot(i);
+        });
+        waitTicks(12);
+        shot("gui/podoba", "Okno zakladateľa: Podoba", "gui", "podoba", null);
+        for (int tab = 1; tab < 3; tab++) {
+            int t = tab;
+            client("záložka", mc -> ((EliteScreen) mc.screen).selectTab(t));
+            waitTicks(6);
+            shot("gui/" + (tab == 1 ? "palica" : "elita"), "Okno zakladateľa: " + (tab == 1 ? "Palica" : "Elita"), "gui", null, null);
+        }
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+        world();
+    }
+
+    /** Záložky Svet a Meno: firmy zakladateľa, mesto, štát s otvoreným návrhom a amok vypustený na mesto. */
+    private void world() {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            WorldScene.firms(srv, p);
+            if (net.neoforged.fml.ModList.get().isLoaded("realms_governance")) WorldScene.state(srv, p);
+            Order o = EliteService.order(srv);
+            while (o.member(p.getUUID()).cane.size() < Order.CANE) o.store(p.getUUID(), o.member(p.getUUID()).cane.size() == 1 ? Order.BUTTERFLY : Order.MOTH);
+            EliteMenu.open(p);
+        });
+        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null && !s.getMenu().view().places.isEmpty());
+        client("svet", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_WORLD));
+        waitTicks(8);
+        shot("gui/svet", "Svet: miesta a čo ich ľudia cítia", "gui", null, null);
+        client("štát", mc -> ((EliteScreen) mc.screen).pick("state"));
+        waitTicks(6);
+        shot("gui/svet_stat", "Svet: štát a hlasovanie, ktorým vie akuma pohnúť", "gui", null, null);
+        client("mesto", mc -> ((EliteScreen) mc.screen).pick("city"));
+        waitTicks(4);
+        client("amok", mc -> ((EliteScreen) mc.screen).press(sk.realms.elite.net.EliteNetwork.Action.CALM));
+        waitTicks(12);
+        shot("gui/svet_pokoj", "Svet: amok priniesol mestu týždeň pokoja", "gui", null, null);
+        client("meno", mc -> ((EliteScreen) mc.screen).selectTab(EliteScreen.TAB_NAME));
+        waitTicks(8);
+        shot("gui/meno", "Meno: čo zakladateľovi vo svete peňazí nikto nevezme", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        waitTicks(5);
+    }
+
+    private void look(Vec3 eye, Vec3 at) {
+        Vec3 v = at.subtract(eye);
+        command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
+    }
+
+    private static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
+
+    private interface Step {
+        boolean run(Minecraft mc);
+    }
+
+    private void until(String name, Predicate<Minecraft> condition) {
+        steps.add(mc -> {
+            if (condition.test(mc)) return true;
+            if (stepTicks > TIMEOUT_TICKS) throw new IllegalStateException("Časový limit: " + name);
+            return false;
+        });
+    }
+
+    private void client(String name, Consumer<Minecraft> action) {
+        steps.add(mc -> {
+            action.accept(mc);
+            return true;
+        });
+    }
+
+    private void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
+
+    private void server(Consumer<MinecraftServer> action) {
+        client("server", mc -> {
+            MinecraftServer server = mc.getSingleplayerServer();
+            server.execute(() -> action.accept(server));
+        });
+        waitTicks(2);
+    }
+
+    private void command(String... commands) {
+        server(server -> {
+            for (String c : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), c);
+        });
+    }
+
+    private void finish() {
+        steps.add(mc -> {
+            if (pendingWrites > 0 && stepTicks < 200) return false;
+            writeIndex(null);
+            mc.stop();
+            return true;
+        });
+    }
+
+    private void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
+        client("snímka " + name, mc -> {
+            String file = name.replace('/', '_') + ".png";
+            JsonObject meta = new JsonObject();
+            meta.addProperty("name", name);
+            meta.addProperty("file", file);
+            meta.addProperty("title", title);
+            meta.addProperty("kind", kind);
+            if (subject != null) meta.addProperty("subject", subject);
+            if (extra != null) extra.accept(meta);
+            shots.add(meta);
+            pendingWrites++;
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try (NativeImage img = image) {
+                    Files.createDirectories(out);
+                    img.writeToFile(out.resolve(file));
+                } catch (IOException e) {
+                    errors.add(file + ": " + e.getMessage());
+                } finally {
+                    pendingWrites--;
+                }
+            });
+        });
+        waitTicks(2);
+    }
+
+    private void writeIndex(String failure) {
+        JsonObject root = new JsonObject();
+        root.addProperty("mod", RealmsElite.MODID);
+        root.addProperty("source", "Minecraft klient (NeoForge, Xvfb + Mesa llvmpipe)");
+        root.addProperty("lang", Minecraft.getInstance().getLanguageManager().getSelected());
+        root.add("shots", shots);
+        JsonArray errs = new JsonArray();
+        errors.forEach(errs::add);
+        if (failure != null) errs.add(failure);
+        root.add("errors", errs);
+        try {
+            Files.createDirectories(out);
+            Files.writeString(out.resolve("captures.json"), new GsonBuilder().setPrettyPrinting().create().toJson(root));
+        } catch (IOException e) {
+            RealmsElite.LOGGER.error("[review] Nepodarilo sa zapísať captures.json", e);
+        }
+    }
+
+    private void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!started) {
+            if (mc.getOverlay() != null || mc.screen == null) return;
+            started = true;
+            script();
+        }
+        ticks++;
+        stepTicks++;
+        try {
+            Step step = steps.peekFirst();
+            if (step != null && step.run(mc)) {
+                steps.pollFirst();
+                stepTicks = 0;
+            }
+        } catch (RuntimeException e) {
+            RealmsElite.LOGGER.error("[review] Snímanie zlyhalo", e);
+            steps.clear();
+            writeIndex(e.toString());
+            mc.stop();
+        }
+    }
+}

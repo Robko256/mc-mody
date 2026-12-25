@@ -91,7 +91,8 @@ public final class NpcBank implements BankOffer {
         pending.clear();
         if (requests != null) pending.addAll(requests);
     }
-    @Override public int reputation() { return reputation; }
+    /** Majiteľ s výsadným menom ({@link sk.realms.economy.api.Prestige}) drží povesť banky nad spodnou hranicou. */
+    @Override public int reputation() { return sk.realms.economy.api.Prestige.bankReputation(reputation, owner); }
     /** Úverový účet: záporný zostatok = úvery firmám (peniaze, ktoré banka vytvorila). */
     public String creditAccountId() { return "bank:" + id + ":credit"; }
     /** Banka funguje (neskrachovala). */
@@ -104,7 +105,7 @@ public final class NpcBank implements BankOffer {
     public long interestEarnedWeek() { return interestEarnedWeek; }
 
     void setDepositRate(int bps) { depositRateBps = Math.max(0, bps); }
-    void setReputation(int value) { reputation = Math.max(0, Math.min(100, value)); }
+    void setReputation(int value) { reputation = sk.realms.economy.api.Prestige.bankReputation(Math.max(0, Math.min(100, value)), owner); }
     void setNetwork(int value) { network = Math.max(0, value); }
     void addInterestPaid(long amount) { interestPaidWeek += amount; }
     public void addInterestEarned(long amount) { interestEarnedWeek += amount; }

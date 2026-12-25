@@ -51,6 +51,14 @@ public class UiButton extends Button {
         return this;
     }
 
+    /** Obrázok pred názvom záložky (12×12 bodov). */
+    private net.minecraft.resources.@org.jspecify.annotations.Nullable Identifier icon;
+
+    public UiButton icon(net.minecraft.resources.@org.jspecify.annotations.Nullable Identifier icon) {
+        this.icon = icon;
+        return this;
+    }
+
     public UiButton ribbon(int color) {
         this.ribbonColor = color;
         return this;
@@ -77,9 +85,32 @@ public class UiButton extends Button {
         Font font = Minecraft.getInstance().font;
         if (kind == Kind.TAB) {
             skin.tab(g, font, x0, y0, x1, y1, selected, hot, ribbonColor, getMessage().getString());
+            if (icon != null) g.blit(icon, x0 + 3, y0 + (selected ? -1 : 2), x0 + 15, y0 + (selected ? 11 : 14), 0, 1, 0, 1);
             return;
         }
         int text;
+        if (skin.dark()) {
+            // Tmavý vzhľad (Elita): hlavné tlačidlo je brúsený kryštál v striebre, vedľajšie lakované, vybrané má ružovú linku.
+            boolean main = kind == Kind.PRIMARY, danger = kind == Kind.DANGER;
+            int edge = !active ? 0xFF3A3248 : main || selected ? 0xFFDCD3E8 : hot ? 0xFFB9A9D0 : 0xFF75698A;
+            int up = !active ? 0xFF1E1728 : main ? (hot ? 0xFFA972FF : 0xFF8A45F5) : danger ? 0xFF9A1450 : selected ? 0xFF5A2A96 : hot ? 0xFF43306A : 0xFF302144;
+            int down = !active ? 0xFF150F1E : main ? (hot ? 0xFF5A1FD0 : 0xFF3F128C) : danger ? 0xFF4A0828 : selected ? 0xFF2C1250 : 0xFF1A1126;
+            g.fill(x0 + 2, y0, x1 - 2, y1, edge);
+            g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, edge);
+            g.fill(x0, y0 + 2, x1, y1 - 2, edge);
+            g.fillGradient(x0 + 1, y0 + 2, x1 - 1, y1 - 2, up, down);
+            g.fill(x0 + 2, y0 + 1, x1 - 2, y0 + 2, active ? 0x70FFFFFF : 0x14FFFFFF);
+            if (active && main) {
+                g.fill(x0 + 2, y0 + 2, x1 - 2, y0 + getHeight() / 2, 0x20FFFFFF);
+                Skin.diamond(g, x0 + 8, y0 + getHeight() / 2, 2, 0xFFFF4FB8, 0xFFFFC0E6);
+                Skin.diamond(g, x1 - 9, y0 + getHeight() / 2, 2, 0xFFFF4FB8, 0xFFFFC0E6);
+            }
+            if (selected && active) g.fill(x0 + 2, y1 - 3, x1 - 2, y1 - 1, 0xFFFF4FB8);
+            text = !active ? skin.inkOff() : kind == Kind.PRIMARY ? 0xFFFFFFFF : skin.ink();
+            String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
+            g.text(font, Ui.in(Ui.BOLD, label), x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2, y0 + (getHeight() - 9) / 2, text, false);
+            return;
+        }
         switch (kind) {
             case PRIMARY -> {
                 if (active) bevel(g, x0, y0, x1, y1, hot ? Ui.STAMP_HI : Ui.STAMP, 0x60FFFFFF, Ui.STAMP_DARK, Ui.INK_DARK);

@@ -9,6 +9,7 @@ Doplnenie `01-concept.md`, kapitola 2. Kde sa líši, platí tento dokument. Zak
 - Ciele prichádzajú v intervaloch herných polrokov a rokov, nie neustále.
 - Na začiatku dá pokoj a uvádza do hry. Pokoj skončí až pri majetku **10 000 000 €**, dovtedy Supreme do jeho života nezasahuje (25. 12. 02:14). Zakladateľ má mať ťažšie podmienky a dlhšiu cestu.
 - Zakladateľ aj ostatní členovia Elity musia môcť majetkovo výrazne rásť. Ich banky, poisťovne a investície majú stále najlepšiu reputáciu a sú najstabilnejšie (25. 12. 02:03).
+- **Zmena 25. 12. 02:28:** výhody vo finančnom sektore má len zakladateľ, ostatní členovia nie (nechce konkurenciu). Platné znenie a kód: `03-integracia.md`.
 - Je aj sprievodca, nie len pán. Niekedy sa nudí a nezaujíma sa.
 - Hovorí ústami cudzích ľudí.
 - Najvyšší trest je **pozastavenie** schopností. Trvalé odobratie ani výmena vo vedení od Supreme neexistujú.
@@ -72,7 +73,7 @@ Rozhodnutie zakladateľa je v časti 1, čísla a spôsob sú návrh.
 - Do tej hranice Supreme nedáva záväzné ciele, netrestá a dôvera sa nemení. Zakladateľ ho môže zavolať po radu.
 - Smrť pred hranicou ho vráti na trón bez dlhu (návrh).
 
-**Výhoda Elity** platí pre firmy, ktoré člen Elity ovláda (väčšina hlasov):
+**Výhoda zakladateľa** (pôvodne všetkých členov; od 25. 12. 02:28 banka, poisťovňa a investičná spoločnosť len zakladateľovi, v kóde `economy/api/Prestige`, podrobnosti `03-integracia.md`):
 | Firma | Čo dostane |
 |---|---|
 | Banka | Reputácia neklesne pod 90 zo 100, bežné banky samy rastú len po 80. Zlé správy a fámy ju nedostanú do paniky. |
@@ -82,11 +83,11 @@ Rozhodnutie zakladateľa je v časti 1, čísla a spôsob sú návrh.
 
 - Rast ide cez skutočných klientov, vklady a zákazky. Nikdy nevznikajú peniaze z ničoho, kniha musí sedieť.
 - Stabilná neznamená nesmrteľná: výhoda chráni pred panikou, fámami a stratou dôvery. Zlé úvery alebo prečerpaný kapitál stoja majiteľa peniaze ako každého.
-- Výhoda platí od vstupu do Elity a ostáva aj pri pozastavených schopnostiach, aby trest neoslabil Elitu. Zanikne vylúčením.
-- Členovia majú rovnakú výhodu. Medzi sebou súťažia úrokom, cenou a sieťou pobočiek.
+- Výhoda platí od určenia zakladateľa a ostáva aj pri pozastavených schopnostiach, aby trest neoslabil Elitu. Zanikne uvoľnením pozície.
+- Ostatní členovia výhodu vo finančnom sektore nemajú; ostáva im len lacnejší úver pre bežné firmy (návrh).
 - Verejne pôsobí ako dobré meno majiteľa. Hra nikde nenapíše, že firma patrí Elite.
 - Domáci trh má strop, lebo vklady a kupujúcich má mesto len toľko, koľko má ľudí. Veľké majetky preto majú vznikať vo viacerých mestách a štátoch, čo sedí s cieľmi Supreme.
-- Technicky: Economy ponúkne háčik na spodnú hranicu dôvery firmy, Elite ho naplní. Economy o Elite nevie. Pred zapnutím treba simuláciu, či banka Elity nevytlačí všetky ostatné (cieľ: najväčšia, ale nie jediná).
+- Technicky: háčik `Prestige` v Economy, Elite ho napĺňa (hotové 25. 12.). Economy o Elite nevie. Chýba simulácia, či banka Elity nevytlačí všetky ostatné (cieľ: najväčšia, ale nie jediná).
 
 ## 8. Odložené
 Vzbura proti Supreme nie je v prvej verzii.

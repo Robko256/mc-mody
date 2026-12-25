@@ -22,10 +22,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  *   <li>{@link #UNREST} – strážna veža za súmraku: cimburie, fakle a poplašný zvon (Governance).</li>
  *   <li>{@link #VELVET} – salón: tmavočervený zamat s mosadzou (Civilization, kamenný palác).</li>
  *   <li>{@link #WAR} – vojnový stan: plátno, drevené žrde, zástavy a kopije (Governance).</li>
+ *   <li>{@link #ELITE} – sieň Elity: čierna tehla, svetlý kameň, hviezdne okná a vitráž mory; jediný tmavý vzhľad, rám je maľovaný obrázok (Elite).
  * </ul>
  */
 public enum Skin {
-    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET;
+    BOOK, BANK, ATM, TERMINAL, BOARD, MARKET, CITY, EXCHANGE, INSURANCE, HOLDING, REGISTER, TRADE, PRESS, INFLUENCE, FX, SHOP, STATE, COURT, SHADOW, WORLD, UNREST, WAR, VELVET, ELITE;
 
     /** Farba plochy, na ktorej je text (do nej „splýva“ vybraná záložka). */
     public int paper() {
@@ -52,8 +53,44 @@ public enum Skin {
             case UNREST -> 0xFFF3E8D6;
             case WAR -> 0xFFF0E6CB;
             case VELVET -> 0xFFF6EADB;
+            case ELITE -> 0xFF1A1024;
             default -> Ui.PAGE;
         };
+    }
+
+    // ---------------------------------------------------------------- farby písma a kariet
+
+    /** Tmavý vzhľad: svetlé písmo na tmavej ploche. Obrazovka berie farby odtiaľto, nie z {@link Ui}. */
+    public boolean dark() { return this == ELITE; }
+
+    public int ink() { return dark() ? 0xFFEDE3FF : Ui.INK; }
+
+    public int inkSoft() { return dark() ? 0xFFA98FD6 : Ui.INK_SOFT; }
+
+    public int inkOff() { return dark() ? 0xFF6B5A88 : Ui.INK_DISABLED; }
+
+    /** Hlavná farba miesta (zvýraznenie, čísla poradia). */
+    public int accent() { return dark() ? 0xFFB57BFF : Ui.STAMP; }
+
+    public int ruleColor() { return dark() ? 0xFF5B2DA8 : Ui.RULE; }
+
+    /** Karta v zozname; {@code lit} ju zvýrazní (obsadené miesto, vybraný riadok). */
+    public void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, boolean lit) {
+        if (!dark()) {
+            Ui.card(g, x0, y0, x1, y1);
+            return;
+        }
+        // Lakovaná doštička so zrezanými rohmi: strieborná hrana, vnútri fialový prechod; zvýraznená svieti.
+        int edge = lit ? 0xFFA56CFF : 0xFF564A6C;
+        g.fill(x0 + 1, y0, x1 - 1, y1, edge);
+        g.fill(x0, y0 + 1, x1, y1 - 1, edge);
+        g.fillGradient(x0 + 1, y0 + 1, x1 - 1, y1 - 1, lit ? 0xFF43207A : 0xFF241A34, lit ? 0xFF221038 : 0xFF150E20);
+        g.fill(x0 + 2, y0 + 1, x1 - 2, y0 + 2, lit ? 0x60E2C9FF : 0x22FFFFFF);
+        if (lit) {
+            g.fill(x0 - 1, y0 + 2, x0, y1 - 2, 0x50A56CFF);
+            g.fill(x1, y0 + 2, x1 + 1, y1 - 2, 0x50A56CFF);
+            g.fill(x0 + 1, y0 + 2, x0 + 3, y1 - 2, 0xFFFF5CC0);
+        }
     }
 
     // ---------------------------------------------------------------- rám
@@ -89,8 +126,9 @@ public enum Skin {
             case UNREST -> plate(g, x, y, x1, y1, 0xFF6E3320, 0xFF2E140C, Ui.BRASS_DARK, 0xFF6E3320);
             case WAR -> plate(g, x, y, x1, y1, 0xFF6B4A2B, 0xFF33220F, Ui.BRASS_DARK, 0xFF6B4A2B);
             case VELVET -> plate(g, x, y, x1, y1, 0xFF65152F, 0xFF2A0713, Ui.BRASS_LIGHT, 0xFF65152F);
+            case ELITE -> { }
         }
-        if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, Ui.RULE);
+        if (this != BOOK) g.fill(left + Ui.LX0, top + Ui.RULE_Y, left + Ui.LX1, top + Ui.RULE_Y + 1, ruleColor());
     }
 
     /** Ľavá a pravá plocha (rovnaké miesta ako strany knihy). */
@@ -276,6 +314,33 @@ public enum Skin {
         panels(g, x, y, x1, y1, paper());
         g.fill(x + Ui.SPINE - 1, y + 2, x + Ui.SPINE + 1, y1 - 4, spine);
     }
+
+    // ---------------------------------------------------------------- Elita
+
+    private static final int E_BLACK = 0xFF0B0810, E_LACQUER = 0xFF140D1D, E_SILVER = 0xFFCFCCDC, E_SILVER_DARK = 0xFF6E6C7C, E_VIOLET = 0xFF8A3FF0, E_VIOLET_HI = 0xFFC9A2FF, E_PINK = 0xFFFF4FB8;
+    /** Presah maľovaného rámu okolo okna; rovnaké čísla má tools/art/elite/gui.py. */
+    private static final int ELITE_X = 40, ELITE_TOP = 50, ELITE_BOTTOM = 22;
+
+    private static net.minecraft.resources.Identifier eliteTexture(String name) { return net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.economy.RealmsEconomy.MODID, "textures/gui/elite/" + name + ".png"); }
+
+    /** Hmyz zhora z obrázka pravej polovice (telo vľavo); druhá polovica sa zrkadlí, {@code flap} 0..1 krídla sklápa. */
+    public static void wings(GuiGraphicsExtractor g, net.minecraft.resources.Identifier half, int cx, int cy, int size, double flap) {
+        int w = (int) Math.max(2, Math.round(size * flap)), y0 = cy - size / 2;
+        g.blit(half, cx, y0, cx + w, y0 + size, 0, 1, 0, 1);
+        g.blit(half, cx - w, y0, cx, y0 + size, 1, 0, 0, 1);
+    }
+
+    /** Miesto pre ikonu na ľavej strane záložky. */
+    public static final int TAB_ICON = 18;
+
+    public static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color, int light) {
+        for (int i = -r; i <= r; i++) {
+            int w = r - Math.abs(i);
+            g.fill(cx - w, cy + i, cx + w + 1, cy + i + 1, i < 0 ? light : color);
+        }
+        g.fill(cx, cy - r + 1, cx + 1, cy, 0xFFFFFFFF);
+    }
+
 
     private static void block(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c) {
         g.fill(x0, y0, x1, y1, 0xFF1A120B);
@@ -609,6 +674,18 @@ public enum Skin {
                     g.fill(px - 2, top - 18 - h, px + 2, top - 15 - h, k == 0 ? 0xFFB8322A : k % 2 == 0 ? 0xFF2F6FA8 : 0xFF3F8F4A);
                 }
             }
+            case ELITE -> {
+                // Sieň Elity (tools/art/elite/gui.py): čierna tehla, svetlý kameň, vitráž mory; okolo veží lieta hmyz.
+                g.blit(eliteTexture("frame"), x - ELITE_X, top - ELITE_TOP, x1 + ELITE_X, y1 + ELITE_BOTTOM, 0, 1, 0, 1);
+                double now = (System.currentTimeMillis() % 100000L) / 1000.0;
+                int[][] spots = {{x - 52, top + 40, 18}, {x1 + 54, top + 74, 16}, {x - 50, top + 150, 13}, {x1 + 50, top + 176, 19}, {x + 44, top - 26, 12}, {x1 - 40, top - 28, 14}};
+                for (int i = 0; i < spots.length; i++) {
+                    boolean moth = i % 2 == 0;
+                    double flap = 0.74 + 0.26 * Math.sin(now * (moth ? 8 : 5) + i * 1.9);
+                    int px = spots[i][0] + (int) Math.round(Math.sin(now * 0.7 + i * 2.3) * 4), py = spots[i][1] + (int) Math.round(Math.cos(now * 0.9 + i * 1.3) * 6);
+                    wings(g, eliteTexture("wing_" + i % 4), px, py, spots[i][2], flap);
+                }
+            }
             case VELVET -> {
                 // Salón: zamatové závesy po stranách, nariasená opona s mosadzným lemom a dva červené lampáše.
                 block(g, x - 16, top - 4, x1 + 16, y1 + 12, 0xFF2A0713);
@@ -880,6 +957,21 @@ public enum Skin {
                 g.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, selected ? Ui.BRASS_LIGHT : Ui.BRASS);
                 label = 0xFFF4E6C6;
                 x0 += 4;
+            }
+            case ELITE -> {
+                // Zástava zo siene: svetlý kameň okolo skla, hrot dole; otvorená svieti a dotýka sa strany.
+                int up = selected ? y0 - 3 : y0, stone = selected ? 0xFFEFE4E4 : hot ? 0xFFB8A9B4 : 0xFF6B6074;
+                g.fill(x0 + 1, up, x1 - 1, bottom, stone);
+                g.fill(x0, up + 1, x1, bottom, stone);
+                g.fillGradient(x0 + 1, up + 1, x1 - 1, bottom, selected ? 0xFF8A45F5 : hot ? 0xFF43207A : 0xFF2A1A40, selected ? 0xFF3F128C : 0xFF150D21);
+                g.fill(x0 + 2, up + 1, x1 - 2, up + 2, selected ? 0xA0FFFFFF : 0x30FFFFFF);
+                if (selected) {
+                    g.fill(x0 + 1, bottom - 1, x1 - 1, bottom, 0xFFFF5CC0);
+                    diamond(g, (x0 + x1) / 2, up - 1, 2, E_PINK, 0xFFFFC0E6);
+                }
+                String es = Ui.fit(font, text, x1 - x0 - TAB_ICON - 4, Ui.LABEL);
+                g.text(font, Ui.in(Ui.LABEL, es), x0 + TAB_ICON, up + 5, selected ? 0xFFFFFFFF : 0xFFC4B4DE, true);
+                return;
             }
             case CITY -> {
                 int c = selected ? 0xFF2D4466 : hot ? 0xFF2A3D5C : 0xFF1F2E44;

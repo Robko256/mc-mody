@@ -1,0 +1,22 @@
+// node build.mjs <výstupný priečinok>: zapečie modely zakladateľa do JSON + RGBA (PNG z nich spraví build.py).
+import fs from 'node:fs';
+import { bake, atlas } from './vox.mjs';
+import * as F from './founder.mjs';
+import { SPECIES, insect } from './insects.mjs';
+const out = process.argv[2] || 'out', size = { mask: 256, coat: 256, cane: 128 }, models = { ...F };
+// Hmyz: moth_0 až moth_5 a butterfly_0 až butterfly_5, premenený s koncovkou _own
+for (const k in SPECIES) SPECIES[k].forEach((s, i) => { for (const own of [false, true]) models[`${k}_${i}${own ? '_own' : ''}`] = () => insect(k, i, own); });
+for (const n of (process.argv[3] || Object.keys(models).join()).split(',')) {
+  const parts = models[n]().map(p => ({ ...p, quads: bake(p.g, n == 'cane' ? { range: 4, power: .3 } : size[n] ? { range: 7, power: .5 } : { range: 2, power: .25, glow: n.startsWith('b') ? '#ff5cc0' : '#a35cff' }) })), a = atlas(parts, size[n] ?? 128);
+  fs.writeFileSync(`${out}/${n}.rgba`, a.base); fs.writeFileSync(`${out}/${n}_glow.rgba`, a.glow);
+  // Štvoruholník: stena, rovina, u, v, šírka, výška, x a y v textúre, svieti
+  fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ width: a.w, height: a.h, parts: parts.map(p => ({ name: p.name, bone: p.bone, pivot: p.pivot, quads: p.quads.flatMap(q => [q.f, q.w, q.u, q.v, q.W, q.H, q.tx, q.ty, q.px.some(c => c.glowing) ? 1 : 0]) })) }));
+  console.log(n, 'kociek', parts.reduce((s, p) => s + p.g.m.size, 0), 'plôch', a.count, 'textúra', a.w + 'x' + a.h);
+}
+// Kŕdeľ premeny: pravé krídlo a pol tela zhora, 32x32; druhá polovica sa zrkadlí v hre (client/Swarm).
+if (!process.argv[3]) for (const k in SPECIES) SPECIES[k].forEach((s, i) => {
+  const px = Buffer.alloc(32 * 32 * 4), put = (x, y, c) => { if (x >= 0 && y >= 0 && x < 32 && y < 32) { [1, 3, 5].forEach((o, n) => px[(y * 32 + x) * 4 + n] = parseInt(c.slice(o, o + 2), 16)); px[(y * 32 + x) * 4 + 3] = 255; } };
+  const parts = insect(k, i, true), top = {}; for (const p of parts) if (p.name.endsWith('_l') || p.name == 'body') for (const v of p.g.m.values()) if (v.x >= 0) { const key = v.x + ',' + v.z; if (!top[key] || top[key].y < v.y) top[key] = v; }
+  const zs = Object.values(top).map(v => v.z), hi = Math.max(...zs), f = Math.max(1, (hi - Math.min(...zs) + 1) / 32); for (const v of Object.values(top)) put(Math.floor(v.x / f), Math.floor((hi - v.z) / f), v.c);
+  fs.writeFileSync(`${out}/swarm_${k}_${i}.rgba`, px);
+});

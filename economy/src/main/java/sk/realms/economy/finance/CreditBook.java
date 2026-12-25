@@ -276,7 +276,8 @@ public final class CreditBook {
     }
 
     public int rate(NpcBank bank, String account) {
-        return Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
+        int rate = Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
+        return sk.realms.economy.api.Prestige.tradeAccount(account) ? Math.max(1, rate * sk.realms.economy.api.Prestige.LOAN_RATE_PCT / 100) : rate;
     }
 
     public Result take(Ctx c, String account, String owner, String bankId, long amount, int weeks, int kind, String pledge, long units) {

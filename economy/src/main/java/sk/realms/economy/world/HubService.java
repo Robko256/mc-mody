@@ -55,6 +55,11 @@ public final class HubService {
 
     private static final List<Entry> EXTRAS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Tajné okná (Elita): kto ich nemá, nevidí ich ani ako zamknuté. */
+    private static final java.util.Set<String> SECRET = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static void secret(String key) { SECRET.add(key); }
+
     public static void add(Entry entry) {
         EXTRAS.removeIf(e -> e.key().equals(entry.key()));
         EXTRAS.add(entry);
@@ -94,14 +99,14 @@ public final class HubService {
         v.hud = !GuideTrack.hidden(p);
         v.tracked = now == null ? "" : now.chapter().key();
         v.chosen = GuideTrack.chosen(p);
-        for (Guide.Chapter c : Guide.chapters()) {
+        for (Guide.Chapter c : Guide.chapters(p)) {
             GuideTrack.Now n = GuideTrack.of(c, p);
             if (n.all() == 0) continue;
             boolean locked = !Guide.unlocked(c, p);
             Guide.Step s = n.step();
             v.paths.add(new HubSnapshot.Path(c.key(), n.done(), n.all(), locked, s == null ? "" : s.key(), s != null && !locked && s.open() != null));
         }
-        for (Entry e : EXTRAS) v.extras.add(new HubSnapshot.Service(Target.EXTRA.ordinal(), e.key(), "", e.has().test(p)));
+        for (Entry e : EXTRAS) if (!SECRET.contains(e.key()) || e.has().test(p)) v.extras.add(new HubSnapshot.Service(Target.EXTRA.ordinal(), e.key(), "", e.has().test(p)));
     }
 
     public static HubSnapshot.View view(ServerPlayer p) {

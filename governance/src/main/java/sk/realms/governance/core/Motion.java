@@ -54,5 +54,8 @@ public final class Motion {
     /** Kúpené hlasy: meno → za alebo proti. Klient ich nedostane. */
     public Map<String, Boolean> bought = new HashMap<>();
 
+    /** Body, o ktoré hlasmi pohla cudzia moc ({@code GovernanceApi.sway}). Klient ich nedostane. */
+    public int sway;
+
     public int percent() { return total == 0 ? 0 : (int) (100L * yes / total); }
 }

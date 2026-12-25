@@ -1,0 +1,62 @@
+package sk.realms.elite.client;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.client.entity.ClientAvatarEntity;
+import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
+import sk.realms.elite.RealmsElite;
+
+/** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
+public final class Looks extends AvatarRenderStateModifier {
+    /** Poradie sedí s číslom podoby v zázname (core/Order.LOOKS). */
+    public static final String[] NAMES = {"mask", "coat"};
+    private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
+    private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
+    /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
+    public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
+    /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
+    public static int preview = -1;
+
+    static {
+        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/empty"), null, null, PlayerModelType.WIDE);
+    }
+
+    private static ClientAsset.ResourceTexture texture(String path) { return new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath(RealmsElite.MODID, path)); }
+
+    /** Model podoby z drobných kociek (assets/realms_elite/voxel); skin hráča je pri ňom priehľadný. */
+    public static Identifier model(int look) { return Identifier.fromNamespaceAndPath(RealmsElite.MODID, NAMES[Math.floorMod(look, NAMES.length)]); }
+
+    /** Podoba hráča alebo −1. */
+    public static int of(UUID who) { return preview >= 0 ? Math.floorMod(preview, NAMES.length) : MAGIC.getOrDefault(who, -1); }
+
+    public static void set(UUID who, int look) {
+        if (look < 0) MAGIC.remove(who);
+        else MAGIC.put(who, Math.floorMod(look, SKINS.length));
+    }
+
+    public static void clear() { MAGIC.clear(); }
+
+    public static boolean magic(UUID who) { return MAGIC.containsKey(who); }
+
+    @Override
+    public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
+        Integer look = preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
+        if (look == null) return;
+        state.skin = SKINS[look];
+        state.showCape = false;
+        // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
+        state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
+        state.setRenderData(LOOK, look);
+        // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !mc.player.getUUID().equals(avatar.getUUID())) state.nameTag = null;
+    }
+}
