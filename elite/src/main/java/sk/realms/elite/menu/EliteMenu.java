@@ -26,6 +26,11 @@ public class EliteMenu extends AbstractContainerMenu {
 
     public static void open(ServerPlayer sp) {
         if (!EliteService.founder(sp)) return;
+        // Kým zakladateľ skúša iného člena, jeho vlastné okno je zavreté; cesta späť vedie cez výber členov.
+        if (!EliteService.acting(sp)) {
+            sk.realms.elite.trial.TrialMenu.open(sp);
+            return;
+        }
         sp.openMenu(new SimpleMenuProvider((id, inventory, p) -> new EliteMenu(id), Component.translatable("container.realms_elite.founder")));
         if (sp.containerMenu instanceof EliteMenu m) m.send(sp);
     }
@@ -35,7 +40,7 @@ public class EliteMenu extends AbstractContainerMenu {
     public void setView(EliteView view) { this.view = view; }
 
     public void handle(ServerPlayer sp, EliteNetwork.Action action, int number) {
-        if (!EliteService.founder(sp)) return;
+        if (!EliteService.acting(sp)) return;
         message = "";
         ok = false;
         switch (action) {

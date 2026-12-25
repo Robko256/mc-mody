@@ -2,7 +2,7 @@
 # Obrázky do okna Elity z tých istých modelov (po node build.mjs): 12 druhov, dva portréty a celá palica.
 set -euo pipefail
 cd "$(dirname "$0")"; T=$(mktemp -d); J=()
-for k in moth butterfly; do for i in 0 1 2 3 4 5; do J+=("${k}_$i?m=${k}_${i}_own&cols=1&w=288&h=288&a=0&tilt=1.2&up=.28&cam=0,-5,190,0,-5,0,20&floor=0&bg=none&ex=2.7"); done; done
+for k in moth butterfly; do for i in 0 1 2 3 4 5; do J+=("${k}_$i?m=${k}_${i}_own&cols=1&w=288&h=288&a=0&tilt=1.2&up=.28&cam=0,-1,112,0,-1,0,20&floor=0&bg=none&ex=2.7"); done; done
 for l in mask coat; do J+=("look_$l?m=$l&cane=0&a=-.18&w=672&h=448&cam=0,82,200,0,75,0,14&floor=0&bg=%23805ab8&bg2=%2330204a&ex=2"); done
 J+=("cane?m=cane&a=.3&w=368&h=1080&cam=0,52,300,0,49,0,20&floor=0&bg=none&ex=2")
 node shot.cjs out "$T" "${J[@]}" > /dev/null

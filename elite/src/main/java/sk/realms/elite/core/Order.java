@@ -39,6 +39,8 @@ public final class Order {
         public boolean carried, transformed;
         /** Koľkokrát pohol svetom (krok sprievodcu). */
         public int swayed;
+        /** Či si už zakladateľ vyskúšal iného člena (krok sprievodcu). */
+        public boolean tried;
         /** Zbierka: bit {@link #piece} za každý druh, ktorý už premenil. */
         public int seen;
         /** Odkiaľ vstúpil do Astrálu: svet a x, y, z, natočenie; null = brána ho pošle domov. */
@@ -62,6 +64,10 @@ public final class Order {
 
     /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
     public long greenhouseDay;
+    /** Pozícia, ktorú si zakladateľ práve skúša; 0 = je sám sebou. Vlastný záznam zakladateľa medzitým nemenne čaká. */
+    public int trial;
+    /** Či je pri skúšaní v podobe skúšaného člena. */
+    public boolean trialForm;
 
     /** UUID členov podľa pozície, prázdny text = voľná pozícia. */
     public List<String> seats = new ArrayList<>();
@@ -77,6 +83,7 @@ public final class Order {
         while (seats.size() < SEATS) seats.add("");
         if (members == null) members = new HashMap<>();
         if (sways == null) sways = new HashMap<>();
+        if (trial < 0 || trial >= SEATS) trial = 0;
         for (Member m : members.values()) {
             if (m.cane == null) m.cane = new ArrayList<>();
             m.look = Math.floorMod(m.look, LOOKS);
@@ -87,6 +94,26 @@ public final class Order {
     public UUID founder() { return seats.get(0).isEmpty() ? null : UUID.fromString(seats.get(0)); }
 
     public boolean isFounder(UUID who) { return who.toString().equals(seats.get(0)); }
+
+    /** Pozícia, za ktorú hráč práve koná: jeho vlastná, alebo tá, ktorú zakladateľ skúša; −1 = nepatrí do Elity. */
+    public int role(UUID who) {
+        if (isFounder(who)) return trial > 0 && seats.get(trial).isEmpty() ? trial : 0;
+        return seats.indexOf(who.toString());
+    }
+
+    /** Či hráč práve koná za danú pozíciu. Zakladateľ má naraz moc len jedného člena. */
+    public boolean acts(UUID who, int seat) { return seat >= 0 && role(who) == seat; }
+
+    /** Zakladateľ začne skúšať inú pozíciu alebo sa vráti k sebe (0). Obsadená pozícia sa skúšať nedá. */
+    public Refusal tryOn(UUID who, int seat) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (seat < 0 || seat >= SEATS) return Refusal.EMPTY;
+        if (seat == trial) return Refusal.ALREADY;
+        if (seat > 0 && !seats.get(seat).isEmpty()) return Refusal.TAKEN;
+        trial = seat;
+        trialForm = seat > 0;
+        return Refusal.NONE;
+    }
 
     public Member member(UUID who) { return members.get(who.toString()); }
 
@@ -104,13 +131,15 @@ public final class Order {
         if (seats.get(0).isEmpty()) return Refusal.EMPTY;
         Member m = members.get(seats.get(0));
         if (m != null) m.magic = false;
+        trial = 0;
+        trialForm = false;
         seats.set(0, "");
         return Refusal.NONE;
     }
 
     /** Premenený hmyz ({@link #piece}) vojde do palice. */
     public Refusal store(UUID who, int piece) {
-        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (!acts(who, 0)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
         if (m.cane.size() >= CANE) return Refusal.FULL;
         m.cane.add(piece(kind(piece), species(piece)));
@@ -120,14 +149,14 @@ public final class Order {
 
     /** Vypustí naposledy vložený kus; vráti ho ({@link #piece}) alebo −1. */
     public int release(UUID who) {
-        if (!isFounder(who)) return -1;
+        if (!acts(who, 0)) return -1;
         Member m = member(who);
         return m.cane.isEmpty() ? -1 : m.cane.remove(m.cane.size() - 1);
     }
 
     /** Minie z palice jeden kus daného druhu (vyletí do sveta a nevráti sa). */
     public Refusal spend(UUID who, int kind) {
-        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (!acts(who, 0)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
         int at = -1;
         for (int i = 0; i < m.cane.size() && at < 0; i++) if (kind(m.cane.get(i)) == kind) at = i;
@@ -163,7 +192,7 @@ public final class Order {
 
     /** Prepne podobu po skončení premeny v kŕdli. */
     public Refusal flip(UUID who) {
-        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        if (!acts(who, 0)) return Refusal.NOT_FOUNDER;
         Member m = member(who);
         m.magic = !m.magic;
         if (m.magic) m.transformed = true;

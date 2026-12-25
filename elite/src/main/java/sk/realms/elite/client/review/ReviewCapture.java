@@ -37,6 +37,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.client.EliteScreen;
+import sk.realms.elite.client.Looks;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.menu.EliteMenu;
 import sk.realms.elite.world.EliteService;
@@ -105,19 +106,15 @@ public final class ReviewCapture {
             mc.options.particles().set(net.minecraft.server.level.ParticleStatus.ALL);
         });
         steps.add(mc -> {
-            String scene = "";
-            try {
-                Path file = mc.gameDirectory.toPath().resolve("review-scene.txt");
-                if (Files.isRegularFile(file)) scene = Files.readString(file).trim();
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
-            }
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno; bez hodnoty všetko.
+            String scene = scene();
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant; bez hodnoty všetko okrem členov a Nekromanta.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
             if (scene.isEmpty() || scene.equals("okno")) windows();
             if (scene.isEmpty() || scene.equals("astral")) astral();
+            if (scene.equals("clenovia")) members();
+            if (scene.equals("nekromant")) NecroScene.script(this);
             finish();
             return true;
         });
@@ -159,6 +156,11 @@ public final class ReviewCapture {
 
     /** Tmavá sieň so svetlom sviečok a ametystu: obe podoby zo všetkých strán, chôdza, zakrádanie a palica z vlastných očí. */
     private void stage() {
+        hall();
+        looks();
+    }
+
+    private void hall() {
         server(srv -> EliteService.appoint(player(srv)));
         command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
         waitTicks(40);
@@ -170,6 +172,9 @@ public final class ReviewCapture {
         for (int x = -4; x <= 4; x += 8) for (int z = 8; z <= 17; z += 3) command("setblock " + block(x, 0, z) + " minecraft:purple_candle[candles=4,lit=true]");
         command("fill " + block(-3, 4, 7) + " " + block(3, 4, 18) + " minecraft:light[level=15]", "time set 14000");
         waitTicks(60);
+    }
+
+    private void looks() {
         for (int look = 0; look < 2; look++) {
             int l = look;
             String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
@@ -218,7 +223,16 @@ public final class ReviewCapture {
         command("time set 6000");
     }
 
-    private static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
+    private static String scene() {
+        try {
+            Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("review-scene.txt");
+            return Files.isRegularFile(file) ? Files.readString(file).trim() : "";
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static String at(double x, double y, double z) { return String.format(Locale.ROOT, "%.2f %.2f %.2f", X + x, Y + y, Z + z); }
 
     /** Lúka s kvetmi a lampou; hmyz stojí na mieste, aby ostal v zábere. */
     private void insects() {
@@ -246,6 +260,7 @@ public final class ReviewCapture {
 
     /** Premena za súmraku pri pohľade spredu (osem okamihov), potom obe podoby a palica za dňa. */
     private void change() {
+        server(srv -> EliteService.appoint(player(srv)));
         command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5", "time set 13000");
         client("kamera", mc -> {
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
@@ -257,7 +272,10 @@ public final class ReviewCapture {
         String[] what = {"Akumy a amoky vyletia z kryštálu", "Dve špirály stúpajú okolo teba", "Kŕdeľ sa sťahuje", "Zámotok ťa zahalí", "Tesne pred výmenou podoby", "Záblesk a rozlet", "Iskry a nová podoba", "Kŕdeľ sa vracia do kryštálu"};
         for (int round = 0; round < 2; round++) {
             String p = round == 0 ? "premena/" : "navrat/";
-            server(srv -> EliteService.change(player(srv)));
+            server(srv -> {
+                var no = EliteService.change(player(srv));
+                if (no != sk.realms.elite.core.Order.Refusal.NONE) throw new IllegalStateException("premena sa nespustila: " + no);
+            });
             int at = 2;
             for (int i = 0; i < when.length; i++) {
                 waitTicks(Math.max(1, when[i] - at - 2));
@@ -282,6 +300,45 @@ public final class ReviewCapture {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.options.fov().set(70);
         });
+    }
+
+    /** Skúšanie členov: okno výberu, Nekromant s Kosou v oboch farbách, návrhy Dimenzionistu a Prízraka, obsadená pozícia. */
+    private void members() {
+        hall();
+        server(srv -> sk.realms.elite.trial.TrialMenu.open(player(srv)));
+        until("okno členov", mc -> mc.screen instanceof sk.realms.elite.trial.client.TrialScreen s && s.getMenu().view() != null);
+        int[] seats = {0, sk.realms.elite.trial.Trial.NECROMANCER, sk.realms.elite.trial.Trial.DIMENSIONIST, sk.realms.elite.trial.Trial.PHANTOM, sk.realms.elite.trial.Trial.MIND_ARCHITECT};
+        for (int seat : seats) {
+            client("člen", mc -> ((sk.realms.elite.trial.client.TrialScreen) mc.screen).pick(seat));
+            waitTicks(8);
+            shot("clenovia/okno_" + seat, "Výber člena", "gui", null, null);
+        }
+        client("zavrieť", mc -> mc.player.closeContainer());
+        for (int look = 2; look < 6; look++) {
+            int l = look, seat = look < 4 ? sk.realms.elite.trial.Trial.NECROMANCER : look == 4 ? sk.realms.elite.trial.Trial.DIMENSIONIST : sk.realms.elite.trial.Trial.PHANTOM;
+            command("clear @a");
+            server(srv -> {
+                sk.realms.elite.trial.Trial.play(player(srv), seat);
+                sk.realms.elite.trial.Trial.color(player(srv), seat, l == 3 ? 1 : 0);
+            });
+            client("spredu", mc -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                mc.options.fov().set(50);
+                mc.player.getInventory().setSelectedSlot(0);
+            });
+            for (int turn = 0; turn < 3; turn++) {
+                if (turn == 2) client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                command("tp @a " + at(0.5, 0, 12.5) + " " + (turn == 0 ? 165 : turn == 1 ? 120 : 200) + " 5");
+                waitTicks(turn == 0 ? 50 : 14);
+                shot("clenovia/" + Looks.NAMES[look] + "_" + turn, "Skúšaný člen: " + Looks.NAMES[look], "world", null, null);
+            }
+        }
+        server(srv -> sk.realms.elite.trial.TrialMenu.open(player(srv)));
+        until("okno členov", mc -> mc.screen instanceof sk.realms.elite.trial.client.TrialScreen s && s.getMenu().view() != null);
+        waitTicks(8);
+        shot("clenovia/okno_prizrak_teraz", "Keď si práve Prízrak", "gui", null, null);
+        client("zavrieť", mc -> mc.player.closeContainer());
+        server(srv -> sk.realms.elite.trial.Trial.play(player(srv), 0));
     }
 
     private void windows() {
@@ -343,18 +400,18 @@ public final class ReviewCapture {
         waitTicks(5);
     }
 
-    private void look(Vec3 eye, Vec3 at) {
+    void look(Vec3 eye, Vec3 at) {
         Vec3 v = at.subtract(eye);
         command(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, Math.toDegrees(Math.atan2(-v.x, v.z)), -Math.toDegrees(Math.atan2(v.y, v.horizontalDistance()))));
     }
 
-    private static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
+    static ServerPlayer player(MinecraftServer srv) { return srv.getPlayerList().getPlayers().getFirst(); }
 
     private interface Step {
         boolean run(Minecraft mc);
     }
 
-    private void until(String name, Predicate<Minecraft> condition) {
+    void until(String name, Predicate<Minecraft> condition) {
         steps.add(mc -> {
             if (condition.test(mc)) return true;
             if (stepTicks > TIMEOUT_TICKS) throw new IllegalStateException("Časový limit: " + name);
@@ -362,16 +419,16 @@ public final class ReviewCapture {
         });
     }
 
-    private void client(String name, Consumer<Minecraft> action) {
+    void client(String name, Consumer<Minecraft> action) {
         steps.add(mc -> {
             action.accept(mc);
             return true;
         });
     }
 
-    private void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
+    void waitTicks(int n) { steps.add(mc -> stepTicks >= n); }
 
-    private void server(Consumer<MinecraftServer> action) {
+    void server(Consumer<MinecraftServer> action) {
         client("server", mc -> {
             MinecraftServer server = mc.getSingleplayerServer();
             server.execute(() -> action.accept(server));
@@ -379,7 +436,7 @@ public final class ReviewCapture {
         waitTicks(2);
     }
 
-    private void command(String... commands) {
+    void command(String... commands) {
         server(server -> {
             for (String c : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), c);
         });
@@ -394,7 +451,7 @@ public final class ReviewCapture {
         });
     }
 
-    private void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
+    void shot(String name, String title, String kind, String subject, Consumer<JsonObject> extra) {
         client("snímka " + name, mc -> {
             String file = name.replace('/', '_') + ".png";
             JsonObject meta = new JsonObject();

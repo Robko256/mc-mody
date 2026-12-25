@@ -1,5 +1,17 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: skúšanie členov
+- **Stav**: okno Členovia Elity (kláves N, hlavné menu, sprievodca). Zakladateľ sa kedykoľvek prepne na iného člena, kým pozícia nemá hráča. Hrateľný je Zakladateľ a Nekromant (3D podoba v karmínovej a tyrkysovej), Dimenzionista a Prízrak majú schválenú podobu, schopnosti ešte nie. Zápis `docs/elite/05-skusanie.md`.
+- **Testy**: JUnit Elite, GameTesty Elite (z toho `elite_trial`, `elite_trial_yield`), snímky `REVIEW_SCENE=clenovia tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, anglické obrazovky, výkon Prízraka (24 199 plôch) na Macu.
+- **Ďalší krok**: schopnosti Dimenzionistu a Prízraka (vlákno Nekromanta), podoba Sudcu a Architekta mysle; ďalší člen sa pripojí cez `trial/Member`.
+
+## 2026-12-25 – Elite: Nekromant, 1. časť (Kosa, duše, armáda)
+- **Stav**: Kosa smrti (vlastný 3D model, 383 kvádrov, dve farby), duše po zabitých, klietka na tri vzácne duše, vojaci zo šiestich druhov nemŕtvych, koleso rozkazov, okno Nekromanta vo vzhľade krypty, sprievodca. Zápis `docs/magic/elite/necromancer-1.md`. Koncepty Dimenzionistu (2. verzia) a Prízraka zakladateľ schválil 25. 12. o 03:16.
+- **Testy**: JUnit `NecroTest`, GameTesty `necro_army/gear/fall/scythe/limit` (všetkých 109 v module prešlo), snímky `REVIEW_SCENE=nekromant tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov a PvP, výkon plnej armády na cieľovom stroji, Mac, sila Kosy v dlhšom boji.
+- **Ďalší krok**: prepojenie so skúšaním členov (`sk.realms.elite.trial`), potom Dimenzionista podľa `docs/magic/elite/dimensionist.md`; pre Nekromanta Podsvetie so sochami a členstvo cez podniky (`docs/elite/03-clenstvo.md`).
+
 ## 2026-12-25 – Zakladateľ Elity nanovo (postava, palica, hmyz, okno)
 - **Stav**: obe podoby a palica sú voxelové modely 3 až 4 kocky na bod (`tools/art/elite/vox`, vykresľuje `client/voxel`), 12 pôvodných druhov môr a motýľov (druh si pamätá hmyz aj palica), okno ako sieň siedmich: maľovaný rám, záložky s ikonami, portréty podôb, zbierka druhov, stôl siedmich. Titul „Boh emócií, premeny a stvorenia“. Zápis `docs/elite/02`, časť 9.
 - **Testy**: build a JUnit Economy, Governance, Elite; GameTesty 104; snímky `tools/review/capture.sh elite sk_sk` (38, bez chýb; jednotlivo `REVIEW_SCENE=hmyz|podoba|premena|okno`). Vzhľad postavy a palice zakladateľ schválil 25. 12. na renderoch.
@@ -498,3 +510,8 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Siluety ľudí: zvonové sukne, tuniky, nadýchané rukávy v `PersonModel`, docs/economy/50.
 - Testy: Civilization GameTesty prešli, snímky `praca` a `ludia` bez chýb.
 - Ďalej: vojaci Governance, budovy podnikov, modely zo zoznamu docs/dev/kontrola-modelov.md, krok sprievodcu pre stranu Trh.
+
+## 2026-12-25 – Elite, Astrál a nový hmyz (vetva `claude/project-thread-stx4jl`)
+- Stav: dimenzia Astrál s palácom, sieňou siedmich, trezorom a skleníkom, vstup z okna Elity, smrť zakladateľa na trón (docs/elite/04). Dvanásť druhov hmyzu s novými siluetami z mála kociek (docs/elite/02, časť 9).
+- Testy: GameTesty Elite vrátane `elite_astral`, `elite_throne`, `elite_vault`; snímky `astral`, `hmyz`, `okno`, `premena` bez chýb.
+- Ďalší krok: tri astrálne podoby zakladateľa, hlbší chov, ovládanie jedného človeka, Esencia, Supreme.

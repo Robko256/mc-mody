@@ -9,6 +9,11 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.dev.EliteGameTests;
+import sk.realms.elite.necro.NecroConfig;
+import sk.realms.elite.necro.NecroContent;
+import sk.realms.elite.necro.NecroEvents;
+import sk.realms.elite.necro.NecroGuide;
+import sk.realms.elite.necro.NecroNetwork;
 import sk.realms.elite.net.EliteNetwork;
 import sk.realms.elite.world.EliteEvents;
 import sk.realms.elite.world.EliteGuide;
@@ -24,9 +29,18 @@ public final class RealmsElite {
         EliteContent.register(modBus);
         EliteGuide.register();
         EliteGameTests.register(modBus);
+        sk.realms.elite.necro.NecroGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
+        // Nekromant (docs/magic/elite/necromancer-1.md): Kosa smrti, duše a armáda nemŕtvych.
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, NecroConfig.SPEC, MODID + "-nekromant.toml");
+        NecroContent.register(modBus);
+        NecroGuide.register();
+        modBus.addListener(NecroNetwork::register);
+        NecroEvents.register();
+        // Skúšanie členov Elity zakladateľom, kým ich pozície nemajú hráčov (docs/elite/05-skusanie.md).
+        sk.realms.elite.trial.Trial.register(modBus);
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

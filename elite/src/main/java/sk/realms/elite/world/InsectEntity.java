@@ -71,7 +71,7 @@ public class InsectEntity extends AmbientCreature {
     @Override
     protected Component getTypeName() { return Component.translatable(getType().getDescriptionId() + "." + species()); }
 
-    /** Druh podľa náhody; polovica kusov sa prispôsobí krajine (Ľadovka v mraze, Plamienka a Popolavka v horúčave, Lístkovec a Hadokrídla v lese). */
+    /** Druh podľa náhody; polovica kusov sa prispôsobí krajine (Ľadovka v mraze, Plamienka a Perovka v horúčave, Lístkovec a Plášťovka v lese). */
     @Override
     public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
         int pick = random.nextInt(Order.SPECIES);

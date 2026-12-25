@@ -17,9 +17,6 @@ import sk.realms.elite.client.Looks;
 
 /** Magická podoba namiesto skinu: časti modelu z drobných kociek na kostiach hráča, látka sa hýbe s krokom a vetrom. */
 public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    /** Kocka postavy v blokoch: 3 kocky na bod modelu, 16 bodov na blok. */
-    public static final float CUBE = 1F / 48;
-
     public VoxelLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
 
     @Override
@@ -34,13 +31,13 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         for (VoxelModel.Part part : model.parts) {
             pose.pushPose();
             body.root().translateAndRotate(pose);
-            attach(part, body, state, pose);
-            model.submit(part, pose, out, CUBE, light, overlay);
+            attach(model, part, body, state, pose);
+            model.submit(part, pose, out, model.cube, light, overlay);
             pose.popPose();
         }
     }
 
-    private static void attach(VoxelModel.Part part, PlayerModel body, AvatarRenderState state, PoseStack pose) {
+    private static void attach(VoxelModel model, VoxelModel.Part part, PlayerModel body, AvatarRenderState state, PoseStack pose) {
         ModelPart bone = switch (part.bone()) {
             case "head" -> body.head;
             case "right_arm" -> body.rightArm;
@@ -51,8 +48,8 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         };
         bone.translateAndRotate(pose);
         if (bone != body.body || part.bone().equals("body")) return;
-        // Voľné diely visia na trupe (kĺb trupu je krk, 72 kociek nad zemou).
-        pose.translate(part.px() * CUBE, (72 - part.py()) * CUBE, -part.pz() * CUBE);
+        // Voľné diely visia na trupe (kĺb trupu je krk).
+        pose.translate(part.px() * model.cube, (model.neck - part.py()) * model.cube, -part.pz() * model.cube);
         float wind = Mth.sin(state.ageInTicks * 0.055F + part.px()) * 0.025F, lean = Math.max(0, state.capeLean) * Mth.DEG_TO_RAD, rise = state.capeFlap * Mth.DEG_TO_RAD;
         switch (part.bone()) {
             case "cape" -> {
@@ -81,9 +78,9 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         for (VoxelModel.Part part : model.parts) {
             if (!part.bone().equals(right ? "right_arm" : "left_arm")) continue;
             pose.pushPose();
-            pose.translate(part.px() * CUBE, (72 - part.py()) * CUBE, 0);
+            pose.translate(part.px() * model.cube, (model.neck - part.py()) * model.cube, 0);
             pose.mulPose(Axis.ZP.rotation(right ? 0.1F : -0.1F));
-            model.submit(part, pose, out, CUBE, light, OverlayTexture.NO_OVERLAY);
+            model.submit(part, pose, out, model.cube, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
     }
