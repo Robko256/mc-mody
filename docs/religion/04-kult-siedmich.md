@@ -20,6 +20,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:53: na čele kultu sú **pápeži jednotlivých bohov**, nie veľkňazi. Hierarchia je pre všetkých rovnaká, mení sa len výzor. Nekromant je hotový, dostáva svojich ako druhý.
 - 02:54: Religion má stáť na spoločnom človeku (`docs/economy/50-spolocny-clovek.md`).
 - 02:55: na výber stačia 4 pápeži pre zakladateľa a 3 pre nekromanta.
+- 03:01: pápež zakladateľa je **Bez tváre** a má si vedieť **meniť masky**. **Čierny pápež** je vzhľad jeho **arcikardinálov**. Pápež nekromanta je **Kostený pápež**, **Maršal mŕtvych** je jeho arcikardinál, **Hrobár** jeho kardinál, poradca pri pohrebných veciach.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -109,26 +110,23 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 V texte hry sa vždy píše s bohom (Pápež premien, Pápež duší), aby sa neplietol s katolíckym pápežom.
 
-**Pápež zakladateľa (návrh, čaká na výber).**
+**Pápež zakladateľa: Bez tváre.** Nikto nevie, kto to je. Masky a ich účinky sú návrh, každá vyvolá v meste inú emóciu cez `Minds.impose`:
 
-![Štyria pápeži zakladateľa](img/papezi-zakladatel.jpg)
+![Päť masiek pápeža](img/papez-masky.jpg)
 
-| Možnosť | Kto to je | Najsilnejší |
-|---|---|---|
-| Bábkar | Navonok vážený radca. V noci drží nite od bankára, sudcu aj kráľa. | politika a peniaze |
-| Bez tváre | Nikto nevie, kto to je, ani vlastní ľudia. Masku nikdy nezloží. | tajnosť a strach |
-| Čierny pápež | Trojitá koruna, zlaté rúcho a v kapucni len dve svetlá. | obrady a verní fanatici |
-| Čierna matka | Tichá žena s rohatou korunou. Trpiaci k nej chodia sami. | noví ľudia a ich dôvera |
+| Maska | Účinok |
+|---|---|
+| Pokoj | Mesto sa upokojí, ľudia prestanú pátrať a stopy vychladnú. |
+| Hnev | Zvolá prepustených a oklamaných. Rozpúta štrajk alebo vzburu a pripraví ti nahnevaných. |
+| Smútok | Trpiaci mu uveria. Kult získa najviac nových ľudí. |
+| Strach | Svedkovia mlčia, úradníci ustúpia a dlžníci zaplatia. |
+| Závisť | Obchodníci, bankári a politici sa pustia do seba. |
 
-**Pápež nekromanta (návrh, čaká na výber).** Karmínová, kosť a striebro. Zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa a Orákulum dostane inú farbu. Pápež je živý človek, nie oživený mŕtvy.
+Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež je. Keď ho pri čine odhalia, maska praskne a nová stojí dotáciu. Nie je to moc prízraka: pápež nepreberá podobu konkrétneho človeka, len nosí päť stálych masiek.
 
-![Traja pápeži nekromanta](img/papezi-nekromant.jpg)
+**Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa a Orákulum dostane inú farbu.
 
-| Možnosť | Kto to je | Najsilnejší |
-|---|---|---|
-| Kostený pápež | Živý človek pod maskou z lebky, v rúchu z kostí. | obrady a strach |
-| Hrobár | Majiteľ pohrebníctva. Vie o každej smrti ako prvý. | pohrebníctvo a mŕtvi |
-| Maršal mŕtvych | Vojak, ktorý už raz mal zomrieť. Velí ľuďom pri armáde. | vojna a bezpečnosť |
+![Kostený pápež](img/papez-nekromant.jpg)
 
 ![Hodnosti v kulte nekromanta](img/hierarchia-nekromant.jpg)
 
