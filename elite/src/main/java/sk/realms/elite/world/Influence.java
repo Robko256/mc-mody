@@ -166,9 +166,9 @@ public final class Influence {
         Order o = EliteService.order(server);
         long day = Minds.day(server);
         if (o.sway(place, day) != null) return Refusal.ACTIVE;
-        int piece = o.best(sp.getUUID(), kind);
-        if (o.spend(sp.getUUID(), kind) != Order.Refusal.NONE) return Refusal.NO_INSECT;
-        // Vyšľachtený kus vnúti emóciu silnejšie a na dlhšie.
+        int piece = o.best(sp.getUUID(), Order.MOTH);
+        if (o.spend(sp.getUUID(), Order.MOTH) != Order.Refusal.NONE) return Refusal.NO_INSECT;
+        // Pokoj aj strach nesie mora; ktorý z nich, určí zakladateľ.
         int level = Order.power(piece), days = Order.days(piece);
         boolean calm = kind == Order.BUTTERFLY;
         String who = sp.getUUID().toString();
@@ -179,7 +179,7 @@ public final class Influence {
         }
         o.sway(place, kind, day + days);
         EliteSavedData.get(server).setDirty();
-        fly(sp, kind);
+        fly(sp, Order.MOTH);
         return Refusal.NONE;
     }
 

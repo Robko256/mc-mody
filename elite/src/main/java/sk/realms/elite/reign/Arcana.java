@@ -315,9 +315,9 @@ public final class Arcana {
 
     // ------------------------------------------------------------------ telá
 
-    private static boolean protectedFrom(MinecraftServer server, LivingEntity e) { return e instanceof FormEntity || EliteService.order(server).seats.contains(e.getUUID().toString()) || Possession.husk(e); }
+    static boolean protectedFrom(MinecraftServer server, LivingEntity e) { return e instanceof FormEntity || EliteService.order(server).seats.contains(e.getUUID().toString()) || Possession.husk(e); }
 
-    private static List<LivingEntity> around(ServerLevel level, Vec3 at, double r, @Nullable Entity not) {
+    static List<LivingEntity> around(ServerLevel level, Vec3 at, double r, @Nullable Entity not) {
         return level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r, 6, r), e -> e != not && e.isAlive() && !e.isSpectator() && !(e instanceof ServerPlayer p && p.isCreative())
                 && !protectedFrom(level.getServer(), e) && Folk.of(e) == null && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && !(e instanceof sk.realms.elite.world.InsectEntity));
     }
@@ -335,7 +335,7 @@ public final class Arcana {
 
     private static void hurt(ServerLevel level, @Nullable LivingEntity self, LivingEntity e, float damage) { e.hurtServer(level, self == null ? level.damageSources().magic() : self instanceof ServerPlayer p ? level.damageSources().playerAttack(p) : level.damageSources().mobAttack(self), damage); }
 
-    private static void effect(LivingEntity e, Holder<MobEffect> effect, int seconds, int level) { e.addEffect(new MobEffectInstance(effect, seconds * 20, level, false, true)); }
+    static void effect(LivingEntity e, Holder<MobEffect> effect, int seconds, int level) { e.addEffect(new MobEffectInstance(effect, seconds * 20, level, false, true)); }
 
     /** Znehybní tvora alebo hráča; povolí samo, aj keď ten, kto ho drží, zmizne. */
     static void still(LivingEntity e, int seconds) {
@@ -396,12 +396,12 @@ public final class Arcana {
         }
     }
 
-    private static void cloud(ServerLevel level, Vec3 at, int color, double r, int n) { level.sendParticles(new DustParticleOptions(color, 2.2F), at.x, at.y + 1.2, at.z, n, r / 2, 0.8, r / 2, 0.02); }
+    static void cloud(ServerLevel level, Vec3 at, int color, double r, int n) { level.sendParticles(new DustParticleOptions(color, 2.2F), at.x, at.y + 1.2, at.z, n, r / 2, 0.8, r / 2, 0.02); }
 
-    private static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {
+    static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {
         int n = (int) (a.distanceTo(b) * 3) + 1;
         for (int i = 0; i <= n; i++) level.sendParticles(p, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n + Math.sin(Math.PI * i / n), a.z + (b.z - a.z) * i / n, 1, 0.04, 0.04, 0.04, 0);
     }
 
-    private static void sound(ServerLevel level, Vec3 at, SoundEvent s, float volume, float pitch) { level.playSound(null, BlockPos.containing(at), s, SoundSource.PLAYERS, volume, pitch); }
+    static void sound(ServerLevel level, Vec3 at, SoundEvent s, float volume, float pitch) { level.playSound(null, BlockPos.containing(at), s, SoundSource.PLAYERS, volume, pitch); }
 }

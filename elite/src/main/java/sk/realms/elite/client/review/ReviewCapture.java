@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -121,6 +121,7 @@ public final class ReviewCapture {
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
             if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
+            if (scene.equals("pav")) PlumeScene.script(this);
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);
@@ -175,13 +176,6 @@ public final class ReviewCapture {
             m.magic = true;
             EliteService.restore(p);
             sk.realms.elite.core.Order o = EliteService.order(srv);
-            long day = sk.realms.economy.world.EconomyService.day(srv);
-            for (int i = 0; i < 6; i++) {
-                var b = o.nests.get(i);
-                b.stage = new int[] {1, 2, 3, 4, 2, 4}[i];
-                b.piece = i % 2 * sk.realms.elite.core.Order.SPECIES + i;
-                b.since = day;
-            }
             var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(p.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             body.person = sk.realms.economy.mind.Townsfolk.pick(p.getRandom());
             body.setNoAi(true);
@@ -272,7 +266,7 @@ public final class ReviewCapture {
         waitTicks(5);
     }
 
-    private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
+    static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
 
     /** Tmavá sieň so svetlom sviečok a ametystu: obe podoby zo všetkých strán, chôdza, zakrádanie a palica z vlastných očí. */
     private void stage() {

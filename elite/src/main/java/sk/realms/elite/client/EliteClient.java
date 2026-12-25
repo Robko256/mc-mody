@@ -66,6 +66,10 @@ public final class EliteClient {
             @Override
             public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) { return CanePose.PROXY.getValue(); }
         }, EliteContent.CANE.get()));
+        modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerItem(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) { return (holder.isUsingItem() && holder.getUsedItemHand() == hand ? sk.realms.elite.client.voxel.FanPose.WARD : sk.realms.elite.client.voxel.FanPose.REST).getValue(); }
+        }, EliteContent.FAN.get()));
         NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, e -> {
             int look = Looks.of(e.getPlayer().getUUID());
             if (look < 0) return;

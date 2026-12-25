@@ -40,6 +40,31 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             model.submit(part, pose, out, model.cube, light, overlay);
             pose.popPose();
         }
+        if (Looks.NAMES[look].equals("mask")) eyes(state, body, pose, out);
+    }
+
+    /** Sto očí: na plášti zo pierok sa otvoria svietiace oči a jedno za druhým žmurkajú. */
+    private static void eyes(AvatarRenderState state, PlayerModel body, PoseStack pose, SubmitNodeCollector out) {
+        float open = sk.realms.elite.reign.client.PlumeClient.eyes(state.id);
+        if (open <= 0) return;
+        VoxelModel eye = VoxelModel.get(net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "oko"));
+        for (int row = 0; row < 5; row++) for (int i = 0; i < 3 + row % 2; i++) {
+            float x = (i - (2 + row % 2) / 2F) * 0.25F, blink = Mth.clamp(Math.abs(Mth.sin(state.ageInTicks * 0.06F + row * 1.7F + i * 2.3F)) * 4, 0.1F, 1) * open;
+            pose.pushPose();
+            body.root().translateAndRotate(pose);
+            body.body.translateAndRotate(pose);
+            pose.translate(x, 0.16F + row * 0.23F, 0.36F + row * 0.05F);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.scale(1, blink, 1);
+            for (VoxelModel.Part part : eye.parts) {
+                pose.pushPose();
+                float cube = 1 / 110F;
+                pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
+                eye.submit(part, pose, out, cube, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                pose.popPose();
+            }
+            pose.popPose();
+        }
     }
 
     /** Postava s vlastnými proporciami: z hráča berie len uhly kĺbov. */

@@ -1,5 +1,7 @@
 # Zakladateľ: Autorita, Esencia, presun a projekcia
 
+> **Zmena 25. 12.:** stvorenie bytostí (Esencia) nahradilo `08-pav-a-mora.md`.
+
 Kód `sk.realms.elite.reign`, dáta `core/Reign`, modely `tools/art/elite/vox/{agents,forms}.mjs`. Vychádza z konceptu `01-concept.md`, kapitola 12.
 
 ## Čo je v hre

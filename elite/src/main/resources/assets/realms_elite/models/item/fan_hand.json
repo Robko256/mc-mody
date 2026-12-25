@@ -1,0 +1,92 @@
+{
+ "textures": {
+  "particle": "minecraft:block/lapis_block"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    20,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    20,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    1
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    12,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    5,
+    -1.5
+   ],
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    12,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    5,
+    -1.5
+   ],
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    2,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ }
+}

@@ -130,6 +130,21 @@ public final class EliteService {
         say(sp, "cane.called");
     }
 
+    /** Pri premene mu vejár pristane v ľavej ruke; keď je plná, ostane v batohu. */
+    static void fan(ServerPlayer sp) {
+        var inv = sp.getInventory();
+        if (sp.getOffhandItem().is(EliteContent.FAN.get())) return;
+        ItemStack fan = ItemStack.EMPTY;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(EliteContent.FAN.get())) {
+            if (!sp.getOffhandItem().isEmpty()) return;
+            fan = inv.removeItemNoUpdate(i);
+            break;
+        }
+        if (fan.isEmpty()) fan = new ItemStack(EliteContent.FAN.get());
+        if (sp.getOffhandItem().isEmpty()) sp.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, fan);
+        else if (!inv.add(fan)) sp.drop(fan, false);
+    }
+
     // ------------------------------------------------------------------ hmyz
 
     /** Klik na hmyz: divý sa zakladateľovým dotykom premení na jeho, vlastný vojde do palice v ruke. */
@@ -137,6 +152,11 @@ public final class EliteService {
         if (!acting(sp)) return false;
         MinecraftServer server = sp.level().getServer();
         ServerLevel level = sp.level();
+        // Motýle sú už len ozdoba sveta, moc nesú mory.
+        if (!insect.owned() && insect.kind() != Order.MOTH) {
+            say(sp, "insect.plain");
+            return true;
+        }
         if (!insect.owned()) {
             insect.claim(sp.getUUID());
             member(sp).changed++;
@@ -259,6 +279,7 @@ public final class EliteService {
         dirty(server);
         Order.Member m = member(sp);
         apply(sp, m.magic, m.look);
+        if (m.magic) fan(sp);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8F, m.magic ? 0.8F : 1.2F);
         // Ostatným hra oznámi, že odišiel alebo prišiel; kto premenu videl na vlastné oči, vie svoje.
         Component note = Component.translatable(m.magic ? "multiplayer.player.left" : "multiplayer.player.joined", sp.getDisplayName()).withStyle(net.minecraft.ChatFormatting.YELLOW);
