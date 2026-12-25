@@ -462,6 +462,8 @@ public final class InsuranceBook {
         long value = homeValue();
         // Kto má hypotéku, poistku potrebuje: záujem je dvojnásobný oproti mestu bez úverov.
         int base = debt > 0 ? 120 : 60;
+        // Poisťovni majiteľa s výsadným menom ľudia veria najviac v meste.
+        if (sk.realms.economy.api.Prestige.financeFirm(id)) base = base * sk.realms.economy.api.Prestige.INSURER_PCT / 100;
         int target = (int) Math.max(0, Math.min(homes, Math.round(base / (price * price) * strength)));
         int room = (int) Math.min(homes, Math.max(0, c.ledger().balance(account(id)) * LEVERAGE - insured(id)) / Math.max(1, value));
         int step = Math.max(3, i.clients / 10);
