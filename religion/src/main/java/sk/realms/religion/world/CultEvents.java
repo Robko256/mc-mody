@@ -10,11 +10,13 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import sk.realms.economy.mind.MindEvent;
 import sk.realms.elite.api.EliteApi;
+import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.CultData;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.Shop;
 import sk.realms.religion.menu.CultMenu;
 
-/** Udalosti sveta pre kult, príkaz {@code /kult} (len zakladateľ) a prepojenie s novinami EliNews. */
+/** Udalosti sveta pre kult, príkaz {@code /kult} (len boh, ktorý má kult) a prepojenie s novinami EliNews. */
 public final class CultEvents {
     private CultEvents() {
     }
@@ -22,14 +24,17 @@ public final class CultEvents {
     public static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(ServerTickEvent.Post.class, e -> {
-            Crypt.tick(e.getServer());
-            Shop.tick(e.getServer());
-            CryptLife.walk(e.getServer());
-            if (e.getServer().getTickCount() % 20 != 0) return;
-            CultService.daily(e.getServer());
-            CryptLife.tick(e.getServer());
-            ShopLife.tick(e.getServer());
-            DoorMarks.tick(e.getServer());
+            boolean second = e.getServer().getTickCount() % 20 == 0;
+            if (second) CultService.daily(e.getServer());
+            for (Cult c : CultData.get(e.getServer()).cults()) {
+                Crypt.tick(e.getServer(), c);
+                Shop.tick(e.getServer(), c);
+                CryptLife.walk(e.getServer(), c);
+                if (!second) continue;
+                CryptLife.tick(e.getServer(), c);
+                ShopLife.tick(e.getServer(), c);
+                DoorMarks.tick(e.getServer(), c);
+            }
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             Crypt.reset();
@@ -48,7 +53,7 @@ public final class CultEvents {
                     CultMenu.open(c.getSource().getPlayerOrException());
                     return Command.SINGLE_SUCCESS;
                 })));
-        EliteApi.addPage(server -> CultPage.lines(CultService.cult(server)));
+        EliteApi.addPage(server -> CultPage.lines(CultData.get(server).cults()));
         EliteApi.addPrinted(CultService::printed);
     }
 

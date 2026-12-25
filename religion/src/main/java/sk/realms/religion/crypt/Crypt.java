@@ -1,6 +1,7 @@
 package sk.realms.religion.crypt;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -35,15 +36,16 @@ import sk.realms.religion.world.CultService;
 public final class Crypt {
     private static final int PER_TICK = 8;
     /** Čo sa ešte má položiť; po reštarte sa rozostavaná úroveň začne ukladať odznova. */
-    private static @Nullable Iterator<Map.Entry<BlockPos, BlockState>> work;
-    private static int working;
+    private static final Map<Integer, Work> WORK = new HashMap<>();
+
+    private record Work(int level, Iterator<Map.Entry<BlockPos, BlockState>> left) {
+    }
 
     private Crypt() {
     }
 
     public static void reset() {
-        work = null;
-        working = 0;
+        WORK.clear();
     }
 
     public static Rotation rotation(int turn) { return Rotation.values()[Math.floorMod(turn, 4)]; }
@@ -120,10 +122,9 @@ public final class Crypt {
         return Refusal.NONE;
     }
 
-    public static Refusal found(ServerLevel level, BlockPos ground, Direction look) {
-        CultData d = CultData.get(level.getServer());
-        if (d.cult().pope() == null) return Refusal.NO_POPE;
-        if (d.cult().site != null) return Refusal.ALREADY;
+    public static Refusal found(ServerLevel level, Cult c, BlockPos ground, Direction look) {
+        if (c.pope() == null) return Refusal.NO_POPE;
+        if (c.site != null) return Refusal.ALREADY;
         int turn = turn(look);
         Refusal r = check(level, ground, turn);
         if (r != Refusal.NONE) return r;
@@ -133,37 +134,34 @@ public final class Crypt {
         s.y = ground.getY();
         s.z = ground.getZ();
         s.turn = turn;
-        d.cult().site = s;
-        d.setDirty();
+        c.site = s;
+        CultData.get(level.getServer()).setDirty();
         return r;
     }
 
     /** Kus stavby, ak je krypta za úrovňou kultu a jej miesto je načítané. */
-    public static void tick(MinecraftServer server) {
+    public static void tick(MinecraftServer server, Cult c) {
         CultData d = CultData.get(server);
-        Cult c = d.cult();
         Site s = c.site;
         if (s == null || s.built >= c.level && s.plan >= CryptPlan.VERSION) return;
         ServerLevel level = level(server, s);
         if (level == null || !level.isLoaded(pos(s, BlockPos.ZERO)) || !level.isLoaded(pos(s, new BlockPos(CryptPlan.CELL, 0, CryptPlan.END + 1))) || !level.isLoaded(pos(s, new BlockPos(-CryptPlan.CELL, 0, CryptPlan.END + 1)))) return;
         if (s.built >= c.level) {
-            refresh(level, s);
+            refresh(level, c, s);
             d.setDirty();
             return;
         }
         int next = s.built + 1;
-        if (work == null || working != next) {
-            work = new ArrayList<>(CryptPlan.of(next).entrySet()).iterator();
-            working = next;
-        }
+        Work w = WORK.get(c.seat);
+        if (w == null || w.level != next) WORK.put(c.seat, w = new Work(next, new ArrayList<>(CryptPlan.of(next, c.kind()).entrySet()).iterator()));
         if (next > 1) vacate(level, s);
-        for (int i = 0; i < PER_TICK && work.hasNext(); ) if (put(level, s, work.next())) i++;
-        if (work.hasNext()) return;
-        reset();
+        for (int i = 0; i < PER_TICK && w.left.hasNext(); ) if (put(level, s, w.left.next())) i++;
+        if (w.left.hasNext()) return;
+        WORK.remove(c.seat);
         s.built = next;
         s.plan = CryptPlan.VERSION;
-        lights(server);
-        Wall.show(server);
+        lights(server, c);
+        Wall.show(server, c);
         c.report(c.day, "built", Integer.toString(next));
         d.setDirty();
         BlockPos at = pos(s, new BlockPos(0, 1, 0));
@@ -171,13 +169,12 @@ public final class Crypt {
     }
 
     /** Svietniky ukazujú vplyv kultu: pri 50 % z nich horí polovica. */
-    public static void lights(MinecraftServer server) {
-        Cult c = CultData.get(server).cult();
+    public static void lights(MinecraftServer server, Cult c) {
         if (c.dark) return;
         Site s = c.site;
         ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
         if (level == null || !level.isLoaded(pos(s, BlockPos.ZERO))) return;
-        List<BlockPos> lamps = CryptPlan.of(s.built).entrySet().stream().filter(e -> e.getValue().is(CultContent.CANDELABRUM)).map(e -> pos(s, e.getKey())).toList();
+        List<BlockPos> lamps = CryptPlan.of(s.built, c.kind()).entrySet().stream().filter(e -> e.getValue().is(CultContent.CANDELABRUM)).map(e -> pos(s, e.getKey())).toList();
         int on = Math.ceilDiv(lamps.size() * c.influence, 100);
         for (int i = 0; i < lamps.size(); i++) {
             BlockState b = level.getBlockState(lamps.get(i));
@@ -186,22 +183,21 @@ public final class Crypt {
     }
 
     /** Úkryt: zhasne alebo znova rozsvieti sviečky a svietniky v krypte. */
-    public static void hide(MinecraftServer server, boolean dark) {
-        Cult c = CultData.get(server).cult();
+    public static void hide(MinecraftServer server, Cult c, boolean dark) {
         Site s = c.site;
         ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
         if (level == null || c.dark == dark) return;
         c.dark = dark;
-        for (BlockPos l : CryptPlan.of(s.built).keySet()) {
+        for (BlockPos l : CryptPlan.of(s.built, c.kind()).keySet()) {
             if (l.getY() >= 0) continue;
             BlockPos p = pos(s, l);
             BlockState b = level.getBlockState(p);
             if ((b.getBlock() instanceof net.minecraft.world.level.block.CandleBlock || dark && b.is(CultContent.CANDELABRUM)) && b.getValue(CryptFurniture.LIT) == dark)
                 level.setBlock(p, b.setValue(CryptFurniture.LIT, !dark), Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE);
         }
-        lights(server);
-        Wall.archive(server);
-        Wall.power(server);
+        lights(server, c);
+        Wall.archive(server, c);
+        Wall.power(server, c);
         CultData.get(server).setDirty();
     }
 
@@ -215,37 +211,36 @@ public final class Crypt {
     }
 
     /** Postaví celú úroveň naraz (testy a snímky). */
-    public static void finish(MinecraftServer server) {
-        CultData d = CultData.get(server);
-        Site s = d.cult().site;
+    public static void finish(MinecraftServer server, Cult c) {
+        Site s = c.site;
         ServerLevel level = s == null ? null : level(server, s);
         if (level == null) return;
-        reset();
-        while (s.built < d.cult().level) {
-            for (var e : CryptPlan.of(s.built + 1).entrySet()) put(level, s, e);
+        WORK.remove(c.seat);
+        while (s.built < c.level) {
+            for (var e : CryptPlan.of(s.built + 1, c.kind()).entrySet()) put(level, s, e);
             s.built++;
             s.plan = CryptPlan.VERSION;
         }
-        Wall.show(server);
-        d.setDirty();
+        Wall.show(server, c);
+        CultData.get(server).setDirty();
     }
 
     /** Staršej krypte doplní nové časti; na miesto, kde má hráč truhlicu alebo iný blok s obsahom, nesiahne. */
-    private static void refresh(ServerLevel level, Site s) {
-        for (var e : CryptPlan.of(s.built).entrySet()) {
+    private static void refresh(ServerLevel level, Cult c, Site s) {
+        for (var e : CryptPlan.of(s.built, c.kind()).entrySet()) {
             var old = level.getBlockEntity(pos(s, e.getKey()));
             boolean niche = java.util.stream.IntStream.range(0, Cult.CANDLES).anyMatch(i -> CryptPlan.niche(i).equals(e.getKey()));
             if ((!e.getValue().isAir() || niche) && (old == null || old instanceof CryptFurniture.Body)) put(level, s, e);
         }
         s.plan = CryptPlan.VERSION;
-        lights(level.getServer());
-        Wall.show(level.getServer());
+        lights(level.getServer(), c);
+        Wall.show(level.getServer(), c);
     }
 
     static boolean put(ServerLevel level, Site s, Map.Entry<BlockPos, BlockState> e) {
         BlockPos p = pos(s, e.getKey());
         // Archív a siene za ním sa kopú až neskôr: truhlicu, ktorú tam má medzitým hráč, nezničí.
-        if (CryptPlan.later(e.getKey()) && s == CultData.get(level.getServer()).cult().site && level.getBlockEntity(p) != null && !(level.getBlockEntity(p) instanceof CryptFurniture.Body)) return false;
+        if (CryptPlan.later(e.getKey()) && CultData.get(level.getServer()).cults().stream().anyMatch(c -> c.site == s) && level.getBlockEntity(p) != null && !(level.getBlockEntity(p) instanceof CryptFurniture.Body)) return false;
         BlockState b = e.getValue().rotate(rotation(s.turn));
         if (level.getBlockState(p) == b) return false;
         level.setBlock(p, b, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

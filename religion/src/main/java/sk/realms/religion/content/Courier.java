@@ -20,6 +20,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import sk.realms.religion.core.God;
 import sk.realms.religion.menu.CultMenu;
 import sk.realms.religion.world.CultService;
 
@@ -31,6 +32,8 @@ public class Courier extends Entity {
     public List<Component> letter = List.of();
     /** Sedí na okne domu so znakom; list nenesie a nikam neletí. */
     private static final EntityDataAccessor<Boolean> PERCHED = SynchedEntityData.defineId(Courier.class, EntityDataSerializers.BOOLEAN);
+    /** Čia pošta to je: zakladateľova mora alebo Nekromantov havran. */
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Courier.class, EntityDataSerializers.INT);
     private int arrived = -1, leaving = -1;
 
     public Courier(EntityType<?> type, Level level) {
@@ -38,6 +41,10 @@ public class Courier extends Entity {
         noPhysics = true;
         setNoGravity(true);
     }
+
+    public God kind() { return God.values()[Math.clamp(entityData.get(KIND), 0, God.values().length - 1)]; }
+
+    public void kind(God god) { entityData.set(KIND, god.ordinal()); }
 
     public boolean perched() { return entityData.get(PERCHED); }
 
@@ -89,7 +96,10 @@ public class Courier extends Entity {
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(PERCHED, false); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(PERCHED, false);
+        b.define(KIND, 0);
+    }
     @Override protected void readAdditionalSaveData(ValueInput in) { }
     @Override protected void addAdditionalSaveData(ValueOutput out) { }
 }

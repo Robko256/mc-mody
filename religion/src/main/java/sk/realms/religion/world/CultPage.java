@@ -11,7 +11,15 @@ public final class CultPage {
     private CultPage() {
     }
 
-    public static List<Component> lines(Cult c) {
+    /** Kulty ostatných bohov majú po riadku, zakladateľov dostane, čo zostane z troch. */
+    public static List<Component> lines(List<Cult> all) {
+        List<Component> rest = all.stream().skip(1).filter(c -> c.pope() != null).map(c -> (Component) tr("pope", Folk.name(java.util.Objects.requireNonNull(c.pope()).name), c.members.size(), c.level)).toList(), out = new ArrayList<>(lines(all.getFirst()));
+        while (out.size() + rest.size() > 3 && out.size() > 1) out.removeLast();
+        out.addAll(rest);
+        return out;
+    }
+
+    private static List<Component> lines(Cult c) {
         List<Component> out = new ArrayList<>();
         Cult.Member p = c.pope();
         if (p == null) return out;

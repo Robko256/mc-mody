@@ -41,6 +41,7 @@ import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.Cult;
 import sk.realms.religion.core.Cult.Refusal;
 import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.God;
 import sk.realms.religion.crypt.Crypt;
 import sk.realms.religion.crypt.CryptPlan;
 import sk.realms.religion.menu.CultMenu;
@@ -127,11 +128,11 @@ public final class CultGameTests {
         ServerPlayer p = founder(t);
         pope(t, p);
         Cult c = CultService.cult(server(t));
-        t.assertTrue(c.level == 1 && c.pope().id.equals(Cult.POPE_ID) && !c.born, "kult nevznikol");
+        t.assertTrue(c.level == 1 && c.pope().id.equals(Cult.popeId(0)) && !c.born, "kult nevznikol");
         t.assertTrue(Folk.find(server(t), c.pope().uuid()) == null, "pápež je obyčajný človek");
-        c.lost(Cult.POPE_ID, c.day);
+        c.lost(Cult.popeId(0), c.day);
         t.assertTrue(c.pope() != null, "pápež zomrel");
-        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEAL.get())), "chýba pečať krypty");
+        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEALS.getFirst().get())), "chýba pečať krypty");
         t.assertTrue(CultService.found(p) == Refusal.HAS_POPE, "dvaja pápeži");
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         t.assertTrue(CultService.found(other) == Refusal.NOT_YOURS, "kult ovládol cudzí");
@@ -147,15 +148,15 @@ public final class CultGameTests {
         Cult c = CultService.cult(server(t));
         // Pod zemou stojí cudzia stavba: tam sa kopať nesmie.
         level.setBlock(top.offset(0, -8, 20), Blocks.CHEST.defaultBlockState(), Block.UPDATE_CLIENTS);
-        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.PLACE, "krypta prekopala cudziu truhlicu");
+        t.assertTrue(Crypt.found(level, c, top, Direction.SOUTH) == Refusal.PLACE, "krypta prekopala cudziu truhlicu");
         level.setBlock(top.offset(0, -8, 20), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
-        Crypt.finish(server(t));
+        t.assertTrue(Crypt.found(level, c, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        Crypt.finish(server(t), c);
         t.assertTrue(c.site.built == 1, "pivnica nestojí");
         for (int z = 3; z <= 12; z++) t.assertTrue(level.getBlockState(top.offset(0, 3 - z, z)).isAir() && level.getBlockState(top.offset(0, 4 - z, z)).isAir(), "schody sú zasypané pri " + z);
         c.taken = 1;
         c.grant(0, true, c.day);
-        Crypt.finish(server(t));
+        Crypt.finish(server(t), c);
         t.assertTrue(c.site.built == 2 && level.getBlockState(Crypt.pos(c.site, new BlockPos(0, CryptPlan.FLOOR + 2, 31))).is(CultContent.ALTAR), "v sieni chýba oltár");
         for (CryptPlan.Stand s : CryptPlan.members()) free(t, level, c, s);
         free(t, level, c, CryptPlan.pope(2));
@@ -164,8 +165,8 @@ public final class CultGameTests {
         Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 20), out = Crypt.pos(c.site, .5, 1, -3);
         t.assertTrue(Crypt.inside(c.site, level, in) && !Crypt.inside(c.site, level, out), "krypta nevie, kto je dnu");
         c.influence = 50;
-        Crypt.lights(server(t));
-        long lit = CryptPlan.of(2).entrySet().stream().filter(e -> e.getValue().is(CultContent.CANDELABRUM)).filter(e -> level.getBlockState(Crypt.pos(c.site, e.getKey())).getValue(sk.realms.religion.content.CryptFurniture.LIT)).count();
+        Crypt.lights(server(t), c);
+        long lit = CryptPlan.of(2, God.FOUNDER).entrySet().stream().filter(e -> e.getValue().is(CultContent.CANDELABRUM)).filter(e -> level.getBlockState(Crypt.pos(c.site, e.getKey())).getValue(sk.realms.religion.content.CryptFurniture.LIT)).count();
         t.assertTrue(lit == 3, "svietniky neukazujú vplyv: " + lit);
         for (int turn = 0; turn < 4; turn++) {
             Cult.Site s = new Cult.Site();
@@ -194,8 +195,8 @@ public final class CultGameTests {
         t.assertTrue(People.subjects(server(t), c, 1).getFirst().person().id().equals(angry.id()), "pápež prehliadol najzlomenejšieho");
         t.assertTrue(CultService.take(p, angry.id()) == Refusal.NO_CRYPT, "príprava bez krypty");
         BlockPos top = rock(t);
-        t.assertTrue(Crypt.found(t.getLevel(), top, Direction.EAST) == Refusal.NONE, "krypta na východ sa nezačala");
-        Crypt.finish(server(t));
+        t.assertTrue(Crypt.found(t.getLevel(), c, top, Direction.EAST) == Refusal.NONE, "krypta na východ sa nezačala");
+        Crypt.finish(server(t), c);
         t.assertTrue(CultService.take(p, angry.id()) == Refusal.NONE && c.subject(angry.id().toString()).emotion == Emotion.INJUSTICE, "príprava sa nezačala");
         c.subject(angry.id().toString()).ready = 100;
         t.assertTrue(CultService.claim(p, angry.id()) == Refusal.COME, "vzal si ho na diaľku");
@@ -269,43 +270,43 @@ public final class CultGameTests {
         pope(t, p);
         ServerLevel level = t.getLevel();
         Cult c = CultService.cult(server(t));
-        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
         c.level = 2;
         people(t, c);
         c.rite = c.day;
-        Crypt.finish(server(t));
+        Crypt.finish(server(t), c);
         BlockPos throne = Crypt.pos(c.site, CryptPlan.THRONE);
         t.assertTrue(level.getBlockState(throne).is(CultContent.THRONE), "v sieni nie je trón");
         Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 22);
         p.snapTo(in.x, in.y, in.z);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.assertTrue(c.born, "pápež sa v krypte nezrodil");
         List<Cultist> all = level.getEntitiesOfClass(Cultist.class, new AABB(throne).inflate(30));
         t.assertTrue(all.size() == 7 && all.stream().allMatch(Cultist::kneels), "pri príchode boha nekľačia: " + all.size());
-        for (int i = 0; i < 8; i++) CryptLife.tick(server(t));
+        for (int i = 0; i < 8; i++) CryptLife.tick(server(t), c);
         t.assertTrue(all.stream().noneMatch(Cultist::kneels), "kľačia, aj keď boh len stojí");
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         CultService.sit(other, throne, Direction.NORTH);
         t.assertTrue(!other.isPassenger(), "na trón si sadol cudzí");
         CultService.sit(p, throne, Direction.NORTH);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.assertTrue(p.isPassenger() && all.stream().allMatch(Cultist::kneels), "pred trónom nekľačia");
         p.stopRiding();
-        CryptLife.start(server(t), level, c, c.site);
+        CryptLife.start(server(t), level, c);
         BlockPos door = Crypt.pos(c.site, new BlockPos(0, 1, 1));
         t.assertTrue(level.getBlockState(door).getValue(BlockStateProperties.OPEN), "sprievodu nikto neotvoril");
-        for (int i = 0; i < 260; i++) CryptLife.walk(server(t));
+        for (int i = 0; i < 260; i++) CryptLife.walk(server(t), c);
         List<Cultist> walking = level.getEntitiesOfClass(Cultist.class, new AABB(throne).inflate(60)).stream().filter(b -> b.role() > 0).toList();
         t.assertTrue(walking.size() == 6, "v sprievode nie sú všetci: " + walking.size());
         for (Cultist b : walking) t.assertTrue(level.getBlockState(b.blockPosition()).is(Blocks.SPRUCE_DOOR) || level.getBlockState(b.blockPosition().above()).getCollisionShape(level, b.blockPosition().above()).isEmpty(), "sprievod ide cez stenu " + Crypt.turn(Direction.SOUTH) + b.position().subtract(Vec3.atLowerCornerOf(door)));
-        for (int i = 0; i < 500; i++) CryptLife.walk(server(t));
+        for (int i = 0; i < 500; i++) CryptLife.walk(server(t), c);
         t.assertTrue(!level.getBlockState(door).getValue(BlockStateProperties.OPEN), "dvere ostali otvorené");
         for (int i = 0; i < 6; i++) {
             Vec3 at = Crypt.pos(c.site, CryptPlan.members().get(i).x(), CryptPlan.members().get(i).y(), CryptPlan.members().get(i).z());
             t.assertTrue(walking.stream().anyMatch(b -> b.position().distanceTo(at) < .3), "miesto " + i + " ostalo prázdne");
         }
         clear(t);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.succeed();
     }
 
@@ -315,27 +316,27 @@ public final class CultGameTests {
         pope(t, p);
         ServerLevel level = t.getLevel();
         Cult c = CultService.cult(server(t));
-        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
         c.level = 2;
         people(t, c);
         c.rite = c.day;
         c.born = true;
         c.gifted = c.day - Cult.WEEK;
-        Crypt.finish(server(t));
+        Crypt.finish(server(t), c);
         // Dar: stojí v sieni, cudzí ho nevezme, peniaze prídu z domácností a druhýkrát už nie sú.
         BlockPos chest = Crypt.pos(c.site, CryptPlan.gift(2));
         Vec3 near = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 28);
         p.snapTo(near.x, near.y, near.z);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.assertTrue(level.getBlockState(chest).is(CultContent.GIFT), "v sieni nie je dar");
         ServerPlayer other = t.makeMockServerPlayerInLevel();
-        t.assertTrue(CultService.collect(other) == 0 && level.getBlockState(chest).is(CultContent.GIFT), "dar vzal cudzí");
-        long before = CultService.balance(p), all = EconomyService.state(server(t)).ledger().moneySupply(), sum = CultService.collect(p);
+        t.assertTrue(CultService.collect(other, chest) == 0 && level.getBlockState(chest).is(CultContent.GIFT), "dar vzal cudzí");
+        long before = CultService.balance(p), all = EconomyService.state(server(t)).ledger().moneySupply(), sum = CultService.collect(p, chest);
         t.assertTrue(sum > 0 && CultService.balance(p) == before + sum, "dar neprišiel na účet: " + sum);
         t.assertTrue(EconomyService.state(server(t)).ledger().moneySupply() == all, "dar vyrobil peniaze");
-        t.assertTrue(level.getBlockState(chest).isAir() && CultService.collect(p) == 0, "dar sa dá vziať dvakrát");
+        t.assertTrue(level.getBlockState(chest).isAir() && CultService.collect(p, chest) == 0, "dar sa dá vziať dvakrát");
         // Úklon: raz pri príchode, potom sa narovná a znova pozdraví, až keď boh odíde a vráti sa.
-        for (int i = 0; i < 8; i++) CryptLife.tick(server(t));
+        for (int i = 0; i < 8; i++) CryptLife.tick(server(t), c);
         CryptPlan.Stand at = CryptPlan.members().get(4);
         Cultist who = level.getEntitiesOfClass(Cultist.class, new AABB(BlockPos.containing(Crypt.pos(c.site, at.x(), at.y(), at.z()))).inflate(1)).getFirst();
         who.greet(20);
@@ -352,7 +353,7 @@ public final class CultGameTests {
         t.assertTrue(level.getBlockEntity(plate) instanceof net.minecraft.world.level.block.entity.SignBlockEntity e && !e.getFrontText().getMessage(1, false).getString().isBlank(), "pod sviečkou nie je meno");
         t.assertTrue(level.getBlockState(Crypt.pos(c.site, CryptPlan.niche(1))).isAir(), "horí sviečka navyše");
         c.dawn(c.day + Cult.BURN);
-        sk.realms.religion.crypt.Wall.show(server(t));
+        sk.realms.religion.crypt.Wall.show(server(t), c);
         t.assertTrue(level.getBlockState(niche).isAir() && level.getBlockState(plate).isAir(), "sviečka horí navždy");
         // Tajný východ: držané tlačidlo po sadnutí nič neurobí, nový klik prenesie do chatrče.
         t.assertTrue(!CultService.leave(p), "východ funguje aj bez trónu");
@@ -363,13 +364,13 @@ public final class CultGameTests {
             Vec3 out = Crypt.pos(c.site, .5, 1, CryptPlan.EXIT_Z);
             t.assertTrue(!p.isPassenger() && p.position().distanceTo(out) < 1, "východ nevedie do chatrče");
             t.assertTrue(level.getBlockState(p.blockPosition()).isAir() && level.getBlockState(p.blockPosition().above()).isAir() && !level.getBlockState(p.blockPosition().below()).isAir(), "východ vedie do steny");
-            sk.realms.religion.world.Mail.send(p, List.of(net.minecraft.network.chat.Component.literal("list")));
+            sk.realms.religion.world.Mail.send(p, God.FOUNDER, List.of(net.minecraft.network.chat.Component.literal("list")));
             Courier moth = level.getEntitiesOfClass(Courier.class, new AABB(p.blockPosition()).inflate(30)).getFirst();
             for (int i = 0; i < 200 && !moth.delivered(); i++) moth.tick();
             t.assertTrue(moth.delivered() && moth.distanceTo(p) < 4, "mora nedoletela");
             moth.discard();
             clear(t);
-            CryptLife.tick(server(t));
+            CryptLife.tick(server(t), c);
             t.succeed();
         });
     }
@@ -380,27 +381,27 @@ public final class CultGameTests {
         pope(t, p);
         ServerLevel level = t.getLevel();
         Cult c = CultService.cult(server(t));
-        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
         c.level = 2;
         people(t, c);
         c.rite = c.day;
         c.born = true;
-        Crypt.finish(server(t));
+        Crypt.finish(server(t), c);
         Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 22), out = Crypt.pos(c.site, .5, 1, -6);
         AABB hall = new AABB(BlockPos.containing(in)).inflate(16);
         p.snapTo(out.x, out.y, out.z);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.assertTrue(level.getEntitiesOfClass(Cultist.class, hall).size() == 7, "v krypte nie sú ľudia");
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         other.snapTo(in.x, in.y, in.z);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         BlockPos lamp = Crypt.pos(c.site, new BlockPos(3, CryptPlan.FLOOR + 2, 33));
         t.assertTrue(c.dark && level.getEntitiesOfClass(Cultist.class, hall).isEmpty() && !level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "pred cudzím sa neukryli");
         t.assertTrue(c.reports.getFirst().key.equals("stranger"), "boh o cudzom nevie");
         t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)).isEmpty(), "z krypty padajú veci: " + level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)));
         // S bohom po boku je cudzí hosť.
         p.snapTo(in.x, in.y, in.z);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.assertTrue(!c.dark && level.getEntitiesOfClass(Cultist.class, hall).size() == 7 && level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "po úkryte sa nerozsvietilo");
         other.discard();
         // Zbierka: peniaze hneď, vplyv o 10 % nižší, druhýkrát až o týždeň.
@@ -409,7 +410,7 @@ public final class CultGameTests {
         t.assertTrue(EconomyService.state(server(t)).ledger().moneySupply() == all, "zbierka vyrobila peniaze");
         t.assertTrue(CultService.gather(p) == Refusal.GATHERED, "zbierka dvakrát za týždeň");
         clear(t);
-        CryptLife.tick(server(t));
+        CryptLife.tick(server(t), c);
         t.succeed();
     }
 
@@ -421,12 +422,12 @@ public final class CultGameTests {
         MinecraftServer server = server(t);
         Cult c = CultService.cult(server);
         BlockPos top = rock(t);
-        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        t.assertTrue(Crypt.found(level, c, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
         c.level = 3;
         people(t, c);
         c.rite = c.day;
         c.born = true;
-        Crypt.finish(server);
+        Crypt.finish(server, c);
         t.assertTrue(c.members.size() == 20 && c.count(Cult.Rank.BISHOP) == 1, "kult nemá biskupa: " + c.members.size());
         for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
         for (int i = 0; i < 4; i++) free(t, level, c, CryptPlan.subject(3, i));
@@ -434,17 +435,17 @@ public final class CultGameTests {
         for (int x = 5; x <= 13; x++) free(t, level, c, new CryptPlan.Stand(x + .5, CryptPlan.FLOOR + 1, 31.5, 1));
         List<Folk.Person> who = People.targets(server, c, 4);
         for (Folk.Person o : who) c.learn(o.id().toString());
-        sk.realms.religion.crypt.Wall.show(server);
+        sk.realms.religion.crypt.Wall.show(server, c);
         long lit = CryptPlan.SHELVES.stream().filter(x -> level.getBlockState(Crypt.pos(c.site, x)).getValue(BlockStateProperties.LIT)).count();
         t.assertTrue(lit == 2, "štyri tajomstvá majú rozsvietiť dve skrine: " + lit);
         // Obchod: nie pri krypte, inde áno; biskup tam sedí a kult zvládne tretí príkaz.
-        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, top.offset(10, 0, 0), Direction.SOUTH) == Refusal.NEAR, "obchod stojí pri krypte");
+        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, c, top.offset(10, 0, 0), Direction.SOUTH) == Refusal.NEAR, "obchod stojí pri krypte");
         BlockPos town = top.offset(0, 0, -70);
         for (BlockPos b : BlockPos.betweenClosed(town.offset(-8, -4, -8), town.offset(8, 0, 20))) level.setBlock(b, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
         clearing(level, town.offset(-8, 1, -8), town.offset(8, 14, 20));
         t.assertTrue(c.hands() == 2, "tretí príkaz bez biskupa v meste");
-        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, town, Direction.SOUTH) == Refusal.NONE, "obchod sa nezačal");
-        sk.realms.religion.crypt.Shop.finish(server);
+        t.assertTrue(sk.realms.religion.crypt.Shop.found(level, c, town, Direction.SOUTH) == Refusal.NONE, "obchod sa nezačal");
+        sk.realms.religion.crypt.Shop.finish(server, c);
         t.assertTrue(c.city.built == 1 && c.hands() == 3, "obchod nestojí");
         for (CryptPlan.Stand s : List.of(sk.realms.religion.crypt.ShopPlan.BISHOP, sk.realms.religion.crypt.ShopPlan.GUARD, sk.realms.religion.crypt.ShopPlan.SELLER)) {
             BlockPos at = BlockPos.containing(Crypt.pos(c.city, s.x(), s.y(), s.z()));
@@ -470,25 +471,25 @@ public final class CultGameTests {
         AABB house = new AABB(Crypt.pos(c.city, new BlockPos(0, 1, 7))).inflate(9);
         Vec3 out = Crypt.pos(c.city, .5, 1, -3), in = Crypt.pos(c.city, 1.5, 1, 9);
         p.snapTo(out.x, out.y, out.z);
-        sk.realms.religion.world.ShopLife.tick(server);
+        sk.realms.religion.world.ShopLife.tick(server, c);
         t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).size() == 2 && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "v obchode nie je biskup, strážca a predavač: " + level.getEntities((net.minecraft.world.entity.Entity) null, house, x -> true).stream().map(x -> x.getType().toShortString() + " " + x.blockPosition().subtract(town).toShortString()).toList() + " " + c.members.stream().map(m -> m.rank + (m.silent ? " ticho" : "") + (sk.realms.religion.crypt.Shop.stand(c, m) == null ? "" : " obchod")).toList());
         ServerPlayer other = t.makeMockServerPlayerInLevel();
         other.snapTo(in.x, in.y, in.z);
-        sk.realms.religion.world.ShopLife.tick(server);
+        sk.realms.religion.world.ShopLife.tick(server, c);
         t.assertTrue(level.getEntitiesOfClass(Cultist.class, house).isEmpty() && level.getEntitiesOfClass(VenueVisitor.class, house).size() == 1, "biskup sa pred cudzím neukryl");
         t.assertTrue(c.reports.getFirst().key.equals("stranger.shop"), "boh o cudzom v obchode nevie");
-        CultService.read(other, true);
+        CultService.read(other, other.blockPosition(), true);
         t.assertTrue(!(other.containerMenu instanceof CultMenu), "cudzí otvoril archív");
         other.discard();
         p.snapTo(in.x, in.y, in.z);
-        sk.realms.religion.world.ShopLife.tick(server);
+        sk.realms.religion.world.ShopLife.tick(server, c);
         Cultist bishop = level.getEntitiesOfClass(Cultist.class, house).stream().filter(b -> b.role() == Cult.Rank.BISHOP.ordinal()).findFirst().orElseThrow();
         CultService.speak(p, bishop);
         t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).secrets.size() == 4, "biskup neotvoril okno s archívom");
         t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, house.inflate(6)).isEmpty(), "z obchodu padajú veci");
         clear(t);
-        sk.realms.religion.world.ShopLife.tick(server);
-        CryptLife.tick(server);
+        sk.realms.religion.world.ShopLife.tick(server, c);
+        CryptLife.tick(server, c);
     }
 
     /** Najvyššie úrovne: kabinet kardinála, znak jeho moci, sieň zasadnutí a príkaz, ktorý zasiahne aj okolie cieľa. */
@@ -499,10 +500,10 @@ public final class CultGameTests {
         MinecraftServer server = server(t);
         Cult c = CultService.cult(server);
         BlockPos top = rock(t);
-        t.assertTrue(Crypt.found(level, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        t.assertTrue(Crypt.found(level, c, top, Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
         c.level = 5;
         people(t, c);
-        Crypt.finish(server);
+        Crypt.finish(server, c);
         t.assertTrue(c.members.size() == 28 && c.count(Cult.Rank.ARCHCARDINAL) == 1 && c.count(Cult.Rank.CARDINAL) == 1 && c.count(Cult.Rank.BISHOP) == 1, "chýba vysoká hodnosť");
         for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
         for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
@@ -519,7 +520,7 @@ public final class CultGameTests {
         CultService.daily(server);
         t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("wide") && Integer.parseInt(r.args.get(1)) > 0), "príkaz nezasiahol okolie");
         clear(t);
-        CryptLife.tick(server);
+        CryptLife.tick(server, c);
         t.succeed();
     }
 

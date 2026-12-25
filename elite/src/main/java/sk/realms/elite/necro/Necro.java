@@ -130,6 +130,9 @@ public final class Necro {
         return Refusal.NONE;
     }
 
+    /** Duše, ktoré mu priniesol jeho kult. */
+    public void offer(int n) { souls = Math.clamp(souls + Math.max(0, n), 0, MAX_SOULS); }
+
     /** Rozpustí vzácnu dušu na obyčajné. */
     public Refusal dissolve(int index) {
         if (index < 0 || index >= cage.size()) return Refusal.EMPTY;

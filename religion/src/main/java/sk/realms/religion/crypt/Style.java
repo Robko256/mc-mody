@@ -1,0 +1,60 @@
+package sk.realms.religion.crypt;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WallSkullBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import sk.realms.religion.content.CryptFurniture;
+import sk.realms.religion.core.God;
+
+/** Krypta a obchod majú pre každého boha ten istý pôdorys; tu sa zmenia na jeho materiály a dostanú, čo má len on. */
+final class Style {
+    /** Nekromant: kosti namiesto ametystu a čadiča, karmín namiesto purpuru. */
+    private static final Map<Block, Block> BONE = new HashMap<>();
+
+    static {
+        Block[][] swap = {{Blocks.PURPUR_BLOCK, Blocks.RED_NETHER_BRICKS}, {Blocks.PURPUR_PILLAR, Blocks.BONE_BLOCK}, {Blocks.AMETHYST_BLOCK, Blocks.BONE_BLOCK}, {Blocks.POLISHED_BASALT, Blocks.BONE_BLOCK},
+                {Blocks.CRYING_OBSIDIAN, Blocks.RED_NETHER_BRICKS}, {Blocks.AMETHYST_CLUSTER, Blocks.SKELETON_SKULL}, {Blocks.PURPLE_STAINED_GLASS, Blocks.RED_STAINED_GLASS}, {Blocks.MAGENTA_STAINED_GLASS, Blocks.RED_STAINED_GLASS},
+                {Blocks.PURPLE_STAINED_GLASS_PANE, Blocks.RED_STAINED_GLASS_PANE}, {Blocks.PURPLE_CARPET, Blocks.RED_CARPET}, {Blocks.MAGENTA_CARPET, Blocks.GRAY_CARPET}, {Blocks.PINK_CARPET, Blocks.GRAY_CARPET},
+                {Blocks.PURPLE_CANDLE, Blocks.RED_CANDLE}, {Blocks.MAGENTA_CANDLE, Blocks.BLACK_CANDLE}, {Blocks.PINK_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.CALCITE, Blocks.POLISHED_ANDESITE}};
+        for (Block[] s : swap) BONE.put(s[0], s[1]);
+    }
+
+    private Style() {
+    }
+
+    static Map<BlockPos, BlockState> dress(Map<BlockPos, BlockState> plan, God god) {
+        if (god == God.FOUNDER) return plan;
+        plan.replaceAll((p, s) -> {
+            if (s.getBlock() instanceof CryptFurniture) return s.setValue(CryptFurniture.GOD, god.ordinal());
+            Block b = BONE.get(s.getBlock());
+            return b == null ? s : b.withPropertiesOf(s);
+        });
+        return plan;
+    }
+
+    /** Kostnica: okná siene ostanú len ako úzke červené štrbiny a po ich stranách hľadia z múru lebky. */
+    static void ossuary(Map<BlockPos, BlockState> plan) {
+        for (BlockPos p : java.util.List.copyOf(plan.keySet())) {
+            if (Math.abs(p.getX()) != CryptPlan.HALL || !plan.get(p).is(Blocks.RED_STAINED_GLASS) || Math.floorMod(p.getZ() - CryptPlan.START - 3, 4) == 2) continue;
+            int s = Integer.signum(p.getX());
+            plan.put(p, Blocks.SKELETON_WALL_SKULL.defaultBlockState().setValue(WallSkullBlock.FACING, s > 0 ? Direction.WEST : Direction.EAST));
+            plan.put(p.relative(s > 0 ? Direction.EAST : Direction.WEST), Blocks.BONE_BLOCK.defaultBlockState());
+        }
+    }
+
+    /** Pri márnici nie je drevo, ale dva hroby so sviečkou. */
+    static void graves(Map<BlockPos, BlockState> plan) {
+        for (int z = 2; z <= 5; z++) {
+            boolean stone = z % 2 == 0;
+            plan.put(new BlockPos(-4, 0, z), (stone ? Blocks.STONE_BRICKS : Blocks.COARSE_DIRT).defaultBlockState());
+            plan.put(new BlockPos(-4, 1, z), (stone ? Blocks.CHISELED_STONE_BRICKS : Blocks.RED_CANDLE).defaultBlockState());
+            plan.put(new BlockPos(-4, 2, z), stone ? Blocks.STONE_BRICK_SLAB.defaultBlockState() : Blocks.AIR.defaultBlockState());
+        }
+        for (int z = 3; z <= 5; z += 2) plan.computeIfPresent(new BlockPos(-4, 1, z), (p, s) -> s.setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+    }
+}

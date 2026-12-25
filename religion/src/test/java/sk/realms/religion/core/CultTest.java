@@ -167,8 +167,8 @@ class CultTest {
         assertEquals(Refusal.NONE, c.promote(id(5)));
         assertEquals(Rank.FANATIC, c.member(id(5)).rank);
         assertEquals(2, c.count(Rank.FANATIC));
-        c.lost(Cult.POPE_ID, 13);
-        assertEquals(Cult.POPE_ID, c.pope().id);
+        c.lost(Cult.popeId(0), 13);
+        assertEquals(Cult.popeId(0), c.pope().id);
         c.lost(id(1), 13);
         assertEquals(Rank.PRIEST, c.vacancy());
     }
@@ -277,7 +277,7 @@ class CultTest {
         assertEquals(Refusal.EARLY, c.rite(26));
         Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
         assertEquals(15, back.subject(id(1)).ready);
-        assertEquals(Cult.POPE_NAME, back.pope().name);
+        assertEquals(Cult.popeName(0), back.pope().name);
     }
 
     /** Plný kult na danej úrovni bez krypty. */

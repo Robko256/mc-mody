@@ -139,12 +139,12 @@ public final class ReviewCapture {
         server(srv -> {
             ServerPlayer p = player(srv);
             check(CultService.found(p));
-            check(Crypt.found(p.level(), GROUND, Direction.SOUTH));
+            check(Crypt.found(p.level(), CultService.cult(srv), GROUND, Direction.SOUTH));
         });
         look(spot(-7, 7, -8), spot(.5, 1, 6));
         waitTicks(30);
         shot("krypta/stavba", "Najprv vyrastie chatrč, krypta sa pod ňou kope sama", "world", null, null);
-        server(Crypt::finish);
+        server(srv -> Crypt.finish(srv, CultService.cult(srv)));
         view("chatrc", "Zvonka nenápadná chatrč", -5.5, 3.4, -7, .5, 2, 4);
         view("schody", "Za dverami schody dole", .5, 2.4, 2, .5, -3, 8);
         server(srv -> fill(srv, CultService.cult(srv)));
@@ -180,7 +180,7 @@ public final class ReviewCapture {
             p.teleportTo(in.x, in.y, in.z);
             check(CultService.claim(p, UUID.fromString(c.subjects.getFirst().id)));
             check(CultService.grant(p, true));
-            Crypt.finish(srv);
+            Crypt.finish(srv, CultService.cult(srv));
             fill(srv, c);
         });
         waitTicks(50);
@@ -221,7 +221,7 @@ public final class ReviewCapture {
                 x.since = c.day;
                 c.candles.add(x);
             }
-            sk.realms.religion.crypt.Wall.show(srv);
+            sk.realms.religion.crypt.Wall.show(srv, CultService.cult(srv));
         });
         view("stena", "Stena vyvolených: sviečka s menom, po 28 dňoch zhasne", -3.4, -8, 17, -3.4, -8.2, 14.5);
         view("stena_siroko", "Stena vyvolených pri vchode", .5, -7.4, 23, .5, -8.4, 14);
@@ -259,7 +259,7 @@ public final class ReviewCapture {
         command("gamemode creative @a", "time set 1000");
         look(spot(9, 3, -9), spot(-4, 2.4, 2));
         waitTicks(20);
-        server(srv -> sk.realms.religion.world.Mail.send(player(srv), java.util.List.of(net.minecraft.network.chat.Component.translatable("realms_religion.letter.gift", 250), net.minecraft.network.chat.Component.translatable("realms_religion.letter.ripe", People.subjects(srv, CultService.cult(srv), 1).getFirst().person().name()))));
+        server(srv -> sk.realms.religion.world.Mail.send(player(srv), sk.realms.religion.core.God.FOUNDER, java.util.List.of(net.minecraft.network.chat.Component.translatable("realms_religion.letter.gift", 250), net.minecraft.network.chat.Component.translatable("realms_religion.letter.ripe", People.subjects(srv, CultService.cult(srv), 1).getFirst().person().name()))));
         waitTicks(70);
         shot("krypta/mora", "Mora prinesie list, nech si kdekoľvek", "world", null, null);
         // Znak pred domom vyhliadnutého a nočný sprievod.
@@ -303,7 +303,7 @@ public final class ReviewCapture {
         look(spot(.5, -8, 15.5), spot(.5, -7.6, 34));
         waitTicks(60);
         // Scénu hrá sám boh, preto sa krypta do sekundy znova rozsvieti; snímka sa robí hneď.
-        server(srv -> sk.realms.religion.world.CryptLife.vanish(srv, player(srv).level(), CultService.cult(srv).site));
+        server(srv -> sk.realms.religion.world.CryptLife.vanish(srv, player(srv).level(), CultService.cult(srv)));
         waitTicks(3);
         shot("krypta/tma", "Úkryt: keď vojde cudzí, sviečky zhasnú a ľudia zmiznú", "world", null, null);
         waitTicks(5);
@@ -335,12 +335,12 @@ public final class ReviewCapture {
         server(srv -> {
             Cult c = CultService.cult(srv);
             check(CultService.grant(player(srv), true));
-            Crypt.finish(srv);
+            Crypt.finish(srv, CultService.cult(srv));
             fill(srv, c);
             List<sk.realms.economy.mind.Folk.Person> l = People.targets(srv, c, 60);
             for (int i = 0; i < 14; i++) c.learn(l.get(i * l.size() / 14).id().toString());
             for (int i = 0; i < 4 && c.subjects.size() < 4; i++) CultService.take(player(srv), People.subjects(srv, c, 1).getFirst().person().id());
-            sk.realms.religion.crypt.Wall.show(srv);
+            sk.realms.religion.crypt.Wall.show(srv, CultService.cult(srv));
         });
         waitTicks(40);
         view("sien3", "Tretia úroveň: sieň plná ľudí", .5, -8, 15.5, .5, -7.6, 34);
@@ -356,8 +356,8 @@ public final class ReviewCapture {
                 String.format(Locale.ROOT, "fill %d %d %d %d %d %d air replace minecraft:jigsaw", X - 28, TOP, z0 - 8, X + 28, TOP + 9, z0 + 20));
         waitTicks(20);
         server(srv -> {
-            check(sk.realms.religion.crypt.Shop.found(player(srv).level(), GROUND.offset(0, 0, TOWN), Direction.SOUTH));
-            sk.realms.religion.crypt.Shop.finish(srv);
+            check(sk.realms.religion.crypt.Shop.found(player(srv).level(), CultService.cult(srv), GROUND.offset(0, 0, TOWN), Direction.SOUTH));
+            sk.realms.religion.crypt.Shop.finish(srv, CultService.cult(srv));
         });
         waitTicks(40);
         shop("obchod", "V meste: obchod so sviečkami", -6.5, 3, -9, .3, 4, 2);
@@ -391,7 +391,7 @@ public final class ReviewCapture {
             Cult c = CultService.cult(srv);
             c.level = 5;
             fill(srv, c);
-            Crypt.finish(srv);
+            Crypt.finish(srv, CultService.cult(srv));
             check(CultService.wield(player(srv), Cult.Power.MONEY));
         });
         waitTicks(40);

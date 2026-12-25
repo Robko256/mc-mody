@@ -13,6 +13,8 @@ import sk.realms.economy.mind.Mind;
 import sk.realms.economy.mind.Minds;
 import sk.realms.economy.mind.Trait;
 import sk.realms.religion.core.Cult;
+import sk.realms.religion.core.CultData;
+import sk.realms.religion.core.God;
 
 /** Koho pápež nájde medzi skutočnými ľuďmi sveta. Poradie je vždy dané ich povahou a zážitkami, nikdy náhodou. */
 public final class People {
@@ -41,10 +43,27 @@ public final class People {
 
     /** Dospelí, ktorých nikto neovláda a kult ich ešte nemá. */
     private static List<Folk.Person> free(MinecraftServer server, Cult c) {
-        return Folk.all(server).values().stream().filter(p -> p.adult() && !c.has(p.id().toString()) && Minds.of(server, p.id()).grip == null).toList();
+        return Folk.all(server).values().stream().filter(p -> p.adult() && !CultData.get(server).taken(p.id().toString()) && !c.pledged.containsKey(p.id().toString()) && Minds.of(server, p.id()).grip == null).toList();
     }
 
-    public static Pick pick(MinecraftServer server, Folk.Person p) {
+    public static Pick pick(MinecraftServer server, Cult c, Folk.Person p) { return c.kind() == God.NECROMANCER ? mourner(server, p) : broken(server, p); }
+
+    /** Vek, od ktorého človek myslí na smrť, a najmladší, koho Nekromantov kult bez smútku prijme. */
+    private static final int OLD = 45;
+
+    /** Pre Nekromanta: kto smúti alebo sa bojí smrti, a kto je starý. Vek počíta ako strach zo smrti. */
+    private static Pick mourner(MinecraftServer server, Folk.Person p) {
+        long day = Minds.day(server);
+        Mind m = Minds.of(server, p.id());
+        int stubborn = m.trait(p.id(), Trait.STUBBORN), age = p.age() < OLD ? p.age() / 3 : Math.min(95, 40 + (p.age() - OLD) * 2);
+        Mind.Feeling best = null;
+        for (Mind.Feeling f : m.felt(day)) if ((f.emotion == Emotion.SADNESS || f.emotion == Emotion.FEAR) && (best == null || f.at(day) > best.at(day))) best = f;
+        boolean reader = READERS.contains(p.id());
+        if (best != null && best.at(day) >= REAL && best.at(day) >= age) return new Pick(p, best.emotion, (int) Math.round(best.at(day)), best.cause, best.who, stubborn, reader);
+        return new Pick(p, Emotion.FEAR, age, "realms_religion.cause.age", Integer.toString(p.age()), stubborn, reader);
+    }
+
+    private static Pick broken(MinecraftServer server, Folk.Person p) {
         long day = Minds.day(server);
         Mind m = Minds.of(server, p.id());
         Mind.Feeling best = null;
@@ -61,7 +80,7 @@ public final class People {
     public static List<Pick> subjects(MinecraftServer server, Cult c, int n) {
         long day = Minds.day(server);
         List<Pick> out = new ArrayList<>();
-        for (Folk.Person p : free(server, c)) if (c.rested(p.id().toString(), day)) out.add(pick(server, p));
+        for (Folk.Person p : free(server, c)) if (c.rested(p.id().toString(), day)) out.add(pick(server, c, p));
         out.sort(Comparator.comparingInt((Pick p) -> -p.level - (p.reader ? 15 : 0) - (p.cause.isEmpty() ? 0 : 20)).thenComparing(p -> p.person.id()));
         return out.size() > n ? List.copyOf(out.subList(0, n)) : out;
     }
@@ -74,7 +93,7 @@ public final class People {
 
     /** Na koho sa oplatí mieriť príkazom: najvplyvnejší prví. */
     public static List<Folk.Person> targets(MinecraftServer server, Cult c, int n) {
-        return Folk.all(server).values().stream().filter(p -> p.adult() && !c.has(p.id().toString()))
+        return Folk.all(server).values().stream().filter(p -> p.adult() && !CultData.get(server).taken(p.id().toString()))
                 .sorted(Comparator.comparingInt((Folk.Person p) -> -p.standing()).thenComparing(Folk.Person::id)).limit(n).toList();
     }
 }

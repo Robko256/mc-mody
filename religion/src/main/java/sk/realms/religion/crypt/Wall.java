@@ -19,7 +19,6 @@ import sk.realms.economy.mind.Folk;
 import sk.realms.religion.content.CryptFurniture;
 import sk.realms.religion.content.CultContent;
 import sk.realms.religion.core.Cult;
-import sk.realms.religion.core.CultData;
 
 /** Stena vyvolených v sieni: za každého, koho si boh vzal, horí štyri týždne sviečka vo farbe jeho emócie, pod ňou je jeho meno. */
 public final class Wall {
@@ -40,10 +39,9 @@ public final class Wall {
     }
 
     /** Zosúladí stenu so záznamom kultu; bez siene alebo v nenačítanom svete nič neurobí. */
-    public static void show(MinecraftServer server) {
-        archive(server);
-        power(server);
-        Cult c = CultData.get(server).cult();
+    public static void show(MinecraftServer server, Cult c) {
+        archive(server, c);
+        power(server, c);
         Cult.Site s = c.site;
         ServerLevel level = s == null || s.built < 2 || s.plan < CryptPlan.VERSION ? null : Crypt.level(server, s);
         if (level == null || !level.isLoaded(Crypt.pos(s, CryptPlan.niche(4))) || !level.isLoaded(Crypt.pos(s, CryptPlan.niche(5)))) return;
@@ -69,8 +67,7 @@ public final class Wall {
     private static final int DRAWER = 3;
 
     /** Skrine archívu: každé tri tajomstvá rozsvietia ďalšiu. */
-    static void archive(MinecraftServer server) {
-        Cult c = CultData.get(server).cult();
+    static void archive(MinecraftServer server, Cult c) {
         Cult.Site s = c.site;
         ServerLevel level = s == null || s.built < 3 ? null : Crypt.level(server, s);
         if (level == null) return;
@@ -84,8 +81,7 @@ public final class Wall {
     }
 
     /** V kabinete kardinála svieti znak moci, ktorú práve drží. */
-    static void power(MinecraftServer server) {
-        Cult c = CultData.get(server).cult();
+    static void power(MinecraftServer server, Cult c) {
         Cult.Site s = c.site;
         ServerLevel level = s == null || s.built < 4 ? null : Crypt.level(server, s);
         if (level == null) return;

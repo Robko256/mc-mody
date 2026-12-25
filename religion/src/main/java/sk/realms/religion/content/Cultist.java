@@ -12,11 +12,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
+import sk.realms.religion.core.God;
 import sk.realms.religion.world.CultService;
 
 /** Podoba člena kultu v krypte. Pravda je v {@link sk.realms.religion.core.Cult}; telo sa neukladá a objaví sa, keď je niekto blízko. */
 public class Cultist extends Mob {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(Cultist.class, EntityDataSerializers.INT);
+    /** Komu slúži, poradie v {@link God}. */
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Cultist.class, EntityDataSerializers.INT);
     /** Kľačí, lebo je v krypte jeho boh. */
     private static final EntityDataAccessor<Boolean> KNEEL = SynchedEntityData.defineId(Cultist.class, EntityDataSerializers.BOOLEAN);
     /** Práve sa rodí: kŕdeľ sa zlieta a skladá telo. */
@@ -41,6 +44,7 @@ public class Cultist extends Mob {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(ROLE, 0);
+        b.define(KIND, 0);
         b.define(KNEEL, false);
         b.define(BIRTH, false);
         b.define(BOW, false);
@@ -50,6 +54,10 @@ public class Cultist extends Mob {
     public int role() { return entityData.get(ROLE); }
 
     public void role(int role) { entityData.set(ROLE, role); }
+
+    public God kind() { return God.values()[Math.clamp(entityData.get(KIND), 0, God.values().length - 1)]; }
+
+    public void kind(God god) { entityData.set(KIND, god.ordinal()); }
 
     public boolean kneels() { return entityData.get(KNEEL); }
 

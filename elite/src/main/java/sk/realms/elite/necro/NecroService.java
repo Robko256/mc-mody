@@ -121,6 +121,28 @@ public final class NecroService {
         return Refusal.NONE;
     }
 
+    // ------------------------------------------------------------------ dary kultu (docs/religion/05)
+
+    /** Pripíše duše pozícii Nekromanta, aj keď ju práve nikto nedrží. */
+    public static void offer(MinecraftServer server, int souls) {
+        necro(server).offer(souls);
+        changed(server);
+    }
+
+    /** Vzácna duša človeka, ktorý ju Nekromantovi zasvätil a zomrel; {@code false} = klietka je plná a rozpadla sa na obyčajné. */
+    public static boolean offer(MinecraftServer server, String name) {
+        boolean caged = necro(server).cage(name) == Refusal.NONE;
+        if (!caged) necro(server).offer(Necro.RARE_WORTH);
+        changed(server);
+        return caged;
+    }
+
+    private static void changed(MinecraftServer server) {
+        dirty(server);
+        ServerPlayer sp = player(server);
+        if (sp != null) hud(sp);
+    }
+
     // ------------------------------------------------------------------ Kosa
 
     private static void give(ServerPlayer sp) {

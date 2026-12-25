@@ -23,6 +23,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.religion.RealmsReligion;
+import sk.realms.religion.core.God;
 import sk.realms.religion.menu.CultMenu;
 
 /** Zariadenie krypty, pečať krypty, ľudia kultu a okno kultu. */
@@ -66,7 +67,9 @@ public final class CultContent {
     public static final DeferredBlock<Block> CHAIR = furniture("chair", Shapes.or(Shapes.box(.1, 0, .1, .9, .55, .9), Shapes.box(.1, .55, .1, .9, 1.9, .25)), 0, p -> p.sound(SoundType.WOOD).strength(2));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CryptFurniture.Body>> FURNITURE =
             BLOCK_ENTITIES.register("furniture", () -> new BlockEntityType<>(CryptFurniture.Body::new, BLOCKS.getEntries().stream().map(b -> (Block) b.get()).collect(java.util.stream.Collectors.toSet())));
-    public static final DeferredItem<CryptSealItem> SEAL = ITEMS.registerItem("crypt_seal", CryptSealItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    /** Pečať krypty, každý boh má svoju; poradie ako {@link God}. */
+    public static final java.util.List<DeferredItem<CryptSealItem>> SEALS = java.util.Arrays.stream(God.values()).map(g ->
+            ITEMS.registerItem(g.art("crypt_seal"), p -> new CryptSealItem(p, g), p -> p.stacksTo(1).rarity(Rarity.EPIC).fireResistant())).toList();
     public static final DeferredHolder<EntityType<?>, EntityType<Cultist>> CULTIST = ENTITIES.registerEntityType("cultist", Cultist::new, MobCategory.MISC,
             b -> b.sized(.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).noSummon());
     /** Mora s listom od pápeža. */
