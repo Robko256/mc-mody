@@ -69,12 +69,13 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         if (v == null || !v.founder) return;
         switch (tab) {
             case TAB_LOOK -> {
-                primary(PW, tr(v.magic ? "to_civil" : "to_magic"), () -> send(EliteNetwork.Action.CHANGE, 0)).active = !v.changing;
+                primary(PW, tr(v.astral ? v.magic ? "power.off" : "power.on" : v.magic ? "to_civil" : "to_magic"), () -> send(EliteNetwork.Action.CHANGE, 0)).active = !v.changing;
             }
             case TAB_CANE -> {
                 button(Ui.LX0, 176, PW, 16, tr("cane.call"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.CANE, 0));
                 primary(PW, tr("cane.release"), () -> send(EliteNetwork.Action.RELEASE, 0)).active = !v.cane.isEmpty();
             }
+            case TAB_ORDER -> primary(PW, tr(v.astral ? "astral.leave" : "astral.enter"), () -> send(EliteNetwork.Action.ASTRAL, 0));
             case TAB_WORLD -> {
                 EliteView.Place p = place(v);
                 if (p == null) return;
@@ -112,9 +113,9 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         EliteView v = menu.view();
         if (tab() == TAB_LOOK && v != null && v.founder) {
-            int at = portrait((int) event.x() - leftPos, (int) event.y() - topPos);
+            int at = portrait(v, (int) event.x() - leftPos, (int) event.y() - topPos);
             if (at >= 0) {
-                if (at != v.look) send(EliteNetwork.Action.LOOK, at);
+                if (at != (v.astral ? v.spirit : v.look)) send(EliteNetwork.Action.LOOK, v.astral ? Order.SPIRIT + at : at);
                 return true;
             }
         }
@@ -193,30 +194,32 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         }
     }
 
-    private static final int CARD_W = PW / 2 - 3, CARD_Y = Ui.TOP + 1, CARD_H = 74;
+    private static final int CARD_W = PW / 2 - 3, SPIRIT_W = (PW - 12) / 3, CARD_Y = Ui.TOP + 1, CARD_H = 74;
+    private static final String[] LOOKS = {"look_mask", "look_coat"}, SPIRITS = {"look_tien", "look_hvezdar", "look_hmlovina"};
 
-    /** Ktorý portrét je pod bodom okna; −1 = žiadny. */
-    private static int portrait(int x, int y) {
+    /** Ktorý portrét je pod bodom okna; −1 = žiadny. V Astráli sú na výber astrálne podoby. */
+    private static int portrait(EliteView v, int x, int y) {
         if (y < CARD_Y || y >= CARD_Y + CARD_H) return -1;
-        for (int i = 0; i < Order.LOOKS; i++) if (x >= Ui.LX0 + i * (CARD_W + 6) && x < Ui.LX0 + i * (CARD_W + 6) + CARD_W) return i;
+        int w = v.astral ? SPIRIT_W : CARD_W;
+        for (int i = 0; i < (v.astral ? Order.SPIRITS : Order.LOOKS); i++) if (x >= Ui.LX0 + i * (w + 6) && x < Ui.LX0 + i * (w + 6) + w) return i;
         return -1;
     }
 
     private void look(GuiGraphicsExtractor g, EliteView v) {
-        int over = portrait(mouseX() - leftPos, mouseY() - topPos);
-        for (int i = 0; i < Order.LOOKS; i++) {
-            int x = Ui.LX0 + i * (CARD_W + 6);
-            boolean on = i == v.look;
-            S.card(g, x, CARD_Y, x + CARD_W, CARD_Y + CARD_H, on || i == over);
-            pic(g, i == 0 ? "look_mask" : "look_coat", x + 3, CARD_Y + 3, CARD_W - 6, 54);
-            if (!on) g.fill(x + 3, CARD_Y + 3, x + CARD_W - 3, CARD_Y + 57, i == over ? 0x20000000 : 0x70080410);
-            Component n = tr("look.short." + i);
-            Ui.bold(g, font, n, x + (CARD_W - Ui.width(font, n.getString(), Ui.BOLD)) / 2, CARD_Y + 62, CARD_W, on ? 0xFFFFFFFF : S.inkSoft());
+        int over = portrait(v, mouseX() - leftPos, mouseY() - topPos), w = v.astral ? SPIRIT_W : CARD_W;
+        for (int i = 0; i < (v.astral ? Order.SPIRITS : Order.LOOKS); i++) {
+            int x = Ui.LX0 + i * (w + 6);
+            boolean on = i == (v.astral ? v.spirit : v.look);
+            S.card(g, x, CARD_Y, x + w, CARD_Y + CARD_H, on || i == over);
+            pic(g, (v.astral ? SPIRITS : LOOKS)[i], x + 3, CARD_Y + 3, w - 6, 54);
+            if (!on) g.fill(x + 3, CARD_Y + 3, x + w - 3, CARD_Y + 57, i == over ? 0x20000000 : 0x70080410);
+            Component n = tr((v.astral ? "spirit." : "look.short.") + i);
+            Ui.bold(g, font, n, x + (w - Ui.width(font, n.getString(), Ui.BOLD)) / 2, CARD_Y + 62, w, on ? 0xFFFFFFFF : S.inkSoft());
         }
         int y = CARD_Y + CARD_H + 8;
         Skin.diamond(g, Ui.LX0 + 4, y + 5, 3, v.magic ? AKUMA : 0xFF4A3066, 0xFFFFFFFF);
-        Ui.title(g, font, tr(v.magic ? "form.magic" : "form.civil"), Ui.LX0 + 14, y, PW - 14, v.magic ? AKUMA : S.ink());
-        Ui.wrap(g, font, tr(v.magic ? "form.magic.text" : "form.civil.text"), Ui.LX0, y + 18, PW, S.ink(), 3);
+        Ui.title(g, font, tr(v.astral ? "form.astral" : v.magic ? "form.magic" : "form.civil"), Ui.LX0 + 14, y, PW - 14, v.magic || v.astral ? AKUMA : S.ink());
+        Ui.wrap(g, font, tr(v.astral ? "form.astral.text" : v.magic ? "form.magic.text" : "form.civil.text"), Ui.LX0, y + 18, PW, S.ink(), 3);
         // Čo dáva premena; v civile zhasnuté
         for (int i = 0; i < 4; i++) {
             int px = Ui.LX0 + i % 2 * (CARD_W + 6), py = 194 + i / 2 * 19;
@@ -224,7 +227,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             Skin.diamond(g, px + 10, py + 8, 2, v.magic ? AMOK : 0xFF4A3066, 0xFFFFC0E6);
             Ui.text(g, font, tr("power." + i), px + 18, py + 4, CARD_W - 20, v.magic ? 0xFFFFFFFF : S.inkSoft());
         }
-        figure(g, v.look, Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
+        figure(g, v.astral ? Order.SPIRIT + v.spirit : v.look, Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
     }
 
     private void cane(GuiGraphicsExtractor g, EliteView v) {
@@ -367,7 +370,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             if (i == 0 && taken) g.blit(art(v.look == 0 ? "look_mask" : "look_coat"), cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, v.look == 0 ? 0.31F : 0.30F, v.look == 0 ? 0.69F : 0.68F, 0.02F, 0.59F);
             else Ui.bold(g, font, Component.literal(ROMAN[i]), cx - Ui.width(font, ROMAN[i], Ui.BOLD) / 2, cy - 4, 20, taken ? 0xFFFFFFFF : S.inkOff());
         }
-        Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 157, PW, S.ink(), 3);
-        Ui.wrap(g, font, tr("order.about.1"), Ui.RX0, Ui.RTOP + 184, PW, S.inkSoft(), 2);
+        Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 154, PW, S.ink(), 2);
+        Ui.wrap(g, font, tr("order.about.1"), Ui.LX0, 202, PW, S.inkSoft(), 2);
     }
 }

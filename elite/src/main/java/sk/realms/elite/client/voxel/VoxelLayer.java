@@ -62,6 +62,16 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                 pose.mulPose(Axis.XP.rotation(leg.xRot * follow + wind - (state.isCrouching ? body.body.xRot : 0)));
                 pose.mulPose(Axis.ZP.rotation((part.bone().equals("skirt_r") ? 1 : -1) * (0.02F + Math.abs(leg.xRot) * 0.08F) + (state.isPassenger ? leg.zRot : 0)));
             }
+            // Oblúky a črepy okolo hlavy sa vznášajú, stuhy vejú aj bez pohybu.
+            case "halo" -> {
+                pose.translate(0, Mth.sin(state.ageInTicks * 0.05F) * 0.035F, 0);
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(state.ageInTicks * 0.031F) * 0.045F));
+            }
+            case "ribbon_r", "ribbon_l" -> {
+                float side = part.bone().equals("ribbon_r") ? 1 : -1;
+                pose.mulPose(Axis.ZP.rotation(side * (Mth.sin(state.ageInTicks * 0.06F + side) * 0.07F + lean * 0.25F)));
+                pose.mulPose(Axis.XP.rotation(Math.min(1.2F, lean * 0.6F + Mth.cos(state.ageInTicks * 0.045F + side) * 0.06F)));
+            }
             case "mantle" -> {
                 pose.mulPose(Axis.ZP.rotation(body.rightArm.zRot * 0.7F));
                 pose.mulPose(Axis.XP.rotation(Mth.clamp(body.rightArm.xRot * 0.45F, -0.9F, 0.6F) + wind));
