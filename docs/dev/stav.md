@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Architekt mysle, 1. časť (hlavy, spomienky, sny)
+- **Stav**: šesť mocí na klávese R s kolesom, Mesto mysle (`Skin.MIND`) s tromi vrstvami mysle, zamykanie a vkladanie spomienok, skladanie snov (19 200 kombinácií), mentálny zrak, kresby vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/architect-1.md`.
+- **Testy**: JUnit `ArchitectTest`, GameTesty `architect_*`, snímky `REVIEW_SCENE=architekt`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči, výkon na cieľovom stroji.
+- **Ďalší krok**: Vládca svorky (`docs/magic/elite/beastlord.md`); pre Architekta súboj myslí v bludisku.
+
 ## 2026-12-25 – Noviny ako skutočné noviny
 - **Stav**: čítanie všetkých novín (EliNews, mestské, hráčove) je papierový list: názov v hlavičke, veľký titulok, stĺpce zarovnané na oba okraje, čiernobiela rytina, inzerát v rámiku, na titulke aj ceny z trhu. Tajná strana je na čiernom papieri. Zápis `docs/economy/28-ui-system.md`.
 - **Testy**: snímky `m4` (economy) a `polnoc` (elite), GameTesty v CI.

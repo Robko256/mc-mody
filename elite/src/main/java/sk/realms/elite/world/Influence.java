@@ -75,6 +75,16 @@ public final class Influence {
         return out;
     }
 
+    /** Všetci dospelí, ktorí žijú na tom istom mieste ako tento človek (osada, inak mesto alebo štát); neznámy žije sám. */
+    public static List<UUID> neighbours(MinecraftServer server, UUID id) {
+        List<UUID> best = List.of(id);
+        for (Map.Entry<String, List<UUID>> e : byPlace(server).entrySet()) if (e.getValue().contains(id)) {
+            best = e.getValue();
+            if (e.getKey().startsWith(SETTLEMENT + ":")) break;
+        }
+        return best;
+    }
+
     /**
      * Vydanie EliNews: {@code percent} dospelých celého sveta prijme pocit z titulky. Kto noviny číta, je dané jeho ID, nie
      * náhodou, takže denný čitateľ ostáva denným čitateľom. Miesto, na ktoré zakladateľ pustil hmyz sám, si nechá svoje.
