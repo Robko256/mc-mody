@@ -130,7 +130,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
         EditBox b = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, 16, tr("field")));
         b.setMaxLength(max);
         b.setValue(value);
-        b.setHint(Component.literal(hint).withStyle(st -> st.withColor(Ui.INK_DISABLED).withoutShadow()));
+        b.setHint(Ui.hint(Component.literal(hint)));
         b.setResponder(s -> {
             changed.accept(s);
             refresh();
@@ -178,7 +178,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
         note(g, open(l), Power.LAWS, y);
     }
 
-    protected static int colour(int percent) { return percent >= GOOD ? 0xFF4E8A3A : percent >= WEAK ? 0xFFD9A92B : 0xFF9B2C1F; }
+    protected static int colour(int percent) { return percent >= GOOD ? Ui.GREEN : percent >= WEAK ? 0xFFD9A92B : Ui.RED; }
 
     /** Farba strany; 0 = bez strany. */
     protected int partyColour(int id) {

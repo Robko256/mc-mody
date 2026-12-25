@@ -294,9 +294,9 @@ public class UnrestScreen extends StateScreen {
     private void crisis(GuiGraphicsExtractor g, Crisis c, GovView.Calm x) {
         int y = para(g, tr("crisis." + key(c.kind) + ".text"), title(g, text("crisis." + key(c.kind)), Ui.RTOP), 3) + 4;
         line(g, text("crisis.leader"), c.leader, y);
-        y = meter(g, text("crisis.strength"), c.strength, 0xFF9B2C1F, RX0, y + 14);
+        y = meter(g, text("crisis.strength"), c.strength, Ui.RED, RX0, y + 14);
         if (c.kind == Crisis.Kind.COUP) {
-            y = meter(g, text("plot.defence"), view().defence, 0xFF4E8A3A, RX0, y);
+            y = meter(g, text("plot.defence"), view().defence, Ui.GREEN, RX0, y);
             line(g, text("crisis.chance.crush"), x.crush() + " %", y);
             para(g, tr(view().keys ? "crisis.coup.do" : "crisis.watch"), y + 14, 2);
             return;
@@ -332,8 +332,8 @@ public class UnrestScreen extends StateScreen {
         int y = title(g, text("plots"), Ui.RTOP);
         if (plotter()) {
             y = para(g, tr("plot.text"), y, 4) + 4;
-            y = meter(g, text("plot.support"), own == null ? 0 : own.support(), 0xFF9B2C1F, RX0, y);
-            y = meter(g, text("plot.defence"), view().defence, 0xFF4E8A3A, RX0, y);
+            y = meter(g, text("plot.support"), own == null ? 0 : own.support(), Ui.RED, RX0, y);
+            y = meter(g, text("plot.defence"), view().defence, Ui.GREEN, RX0, y);
             line(g, text("plot.trace"), (own == null ? 0 : own.trace()) + " %", y);
             label(g, tr("plot.amount"), RX0, 149);
             line(g, text("plot.gain"), "+" + (amount() == 0 ? 0 : Unrest.backing(state(), amount(), view().plotUnit)) + " %", 181);
@@ -364,13 +364,13 @@ public class UnrestScreen extends StateScreen {
             return;
         }
         label(g, tr("agency.funding", funding()), LX0, Ui.TOP);
-        scale(g, LX0, Ui.TOP + 12, 1, funding(), a.on ? a.funding : 0, true, 0xFF2E4A6E, v -> pick(() -> funding = v));
+        scale(g, LX0, Ui.TOP + 12, 1, funding(), a.on ? a.funding : 0, true, 0xFF7FA6DC, v -> pick(() -> funding = v));
         if (!a.on) {
             Ui.wrap(g, font, tr("agency.none"), LX0, Ui.TOP + 32, PW, Ui.INK_SOFT, 8);
             para(g, tr("agency.text"), title(g, text("tab.agency"), Ui.RTOP), 8);
             return;
         }
-        int y = meter(g, text("agency.level"), a.level, 0xFF2E4A6E, LX0, Ui.TOP + 29);
+        int y = meter(g, text("agency.level"), a.level, 0xFF7FA6DC, LX0, Ui.TOP + 29);
         if (a.chief != null) left(g, tr("agency.chief"), a.chief.name + ", " + a.chief.skill + " %", y, Ui.INK);
         label(g, tr("agency.missions"), LX0, y + 15);
         y += 27;
@@ -428,7 +428,7 @@ public class UnrestScreen extends StateScreen {
         GovView.Band x = gang();
         if (x == null) return;
         y = para(g, tr("gang." + key(x.kind()) + ".text"), title(g, x.name(), Ui.RTOP), 4) + 5;
-        y = meter(g, text("mob.strength"), x.strength(), 0xFF9B2C1F, RX0, y);
+        y = meter(g, text("mob.strength"), x.strength(), Ui.RED, RX0, y);
         line(g, text("mob.weekly"), money(x.weekly()), y);
         line(g, text("mob.taken"), money(x.taken()), y + 12);
         y += 30;

@@ -26,6 +26,7 @@ public final class EliteEvents {
             EliteService.tick(e.getServer());
             Press.tick(e.getServer());
             sk.realms.elite.astral.AstralService.tick(e.getServer());
+            sk.realms.elite.reign.ReignService.tick(e.getServer());
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             EliteService.reset();
@@ -33,6 +34,7 @@ public final class EliteEvents {
             sk.realms.elite.astral.AstralService.reset();
             sk.realms.elite.astral.Meeting.reset();
             sk.realms.elite.astral.Nursery.reset();
+            sk.realms.elite.reign.ReignService.reset();
         });
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer sp) {

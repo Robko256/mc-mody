@@ -8,8 +8,8 @@ description: Tvorba intuitívnych herných rozhraní REALMS (obrazovky, karty, g
 ## Princípy
 - Nie Excel: karta = 3–5 čísel, malý graf, jedna veta vysvetlenia („Prečo?“). Detail až na požiadanie (rozbaliť, druhá záložka).
 - Hráč nič neúčtuje – hra počíta a vysvetľuje (edukácia). Každé číslo má popis a trend (▲▼).
-- Stredoveký/renesančný vzhľad: pergamen, drevené rámy, pečate, mosadzné tlačidlá; ikony namiesto textu, kde je to jasné. Jednotný rámec a 9-slice textúry pre všetky moduly.
-- Čitateľnosť: vanilla font, kontrast, min. 2 px okraj, žiadne prekrývanie pri GUI scale 2–4 a 16:10 (MacBook).
+- Vzhľad **Čistá tma** (docs/economy/28-ui-system.md, povinný): bez rámov a ozdôb, stmavený svet za textom, jedna farba podľa miesta, jedno biele tlačidlo na okno. Spoločný rámec `economy/.../client/ui/` pre všetky moduly.
+- Čitateľnosť: písmo Inter z `Ui`, kontrast, min. 2 px okraj, žiadne prekrývanie pri GUI scale 2–4 a 16:10 (MacBook).
 - Akcia = jasné tlačidlo so slovesom („Vložiť 50 zl.“), potvrdenie pri nevratnej akcii, chyby vysvetlené vetou.
 
 ## Technika

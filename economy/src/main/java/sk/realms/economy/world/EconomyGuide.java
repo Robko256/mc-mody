@@ -34,6 +34,8 @@ public final class EconomyGuide {
                 Guide.step("goods", shop(s -> !s.lines.isEmpty())).at(EconomyGuide::counter),
                 Guide.step("staff", p -> CompanyService.companiesOf(p).stream().anyMatch(c -> !EconomyService.state(server(p)).companies().employees(c.id()).isEmpty())).opens(EconomyGuide::registry),
                 Guide.tip("customers"),
+                // Tri dni v zisku po sebe; cestu k nim ukazujú Rady v hlavnom menu (docs/economy/53).
+                Guide.step("profit", shop(s -> s.profits.size() >= 3 && s.profits.subList(s.profits.size() - 3, s.profits.size()).stream().allMatch(v -> v > 0))).opens(sk.realms.economy.menu.HubMenu::open),
                 Guide.tip("poster"))).after(p -> Guide.did("realms_economy.guide.start", "money", p)));
         Guide.add(new Guide.Chapter("realms_economy.guide.invest", List.of(
                 Guide.step("fund", p -> market(p).funds.values().stream().anyMatch(f -> held(f, p))),

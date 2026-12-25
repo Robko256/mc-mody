@@ -72,7 +72,7 @@ public class CityScreen extends Screen {
             Component name = Component.translatable(keys[i]);
             int w = Math.min(112, Ui.width(font, name.getString(), Ui.LABEL) + 20);
             tabs[i] = addRenderableWidget(new UiButton(left + x, top, w, 16, name, UiButton.Kind.TAB, b -> setTab(index))
-                    .ribbon(Ui.RIBBON[i]).skin(Skin.CITY));
+                    .skin(Skin.CITY));
             x += w + 3;
         }
         addRenderableWidget(new UiButton(left + Ui.RX1 - 80, top + Ui.ACTION_Y, 80, Ui.ACTION_H, Component.translatable("realms_economy.city.back"),
@@ -101,12 +101,12 @@ public class CityScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
-        Skin.CITY.frame(g, left, top);
+        Skin.CITY.frame(g, Skin.EDGE, Skin.MIDDLE);
         if (tab == TAB_FIRMS) {
             for (int i = 0; i < FIRM_ROWS; i += 2) {
                 int y = top + FIRM_Y - 2 + i * FIRM_ROW;
-                g.fill(left + Ui.LX0 - 2, y, left + Ui.LX1 + 2, y + FIRM_ROW, 0x14704020);
-                g.fill(left + Ui.RX0 - 2, y, left + Ui.RX1 + 2, y + FIRM_ROW, 0x14704020);
+                g.fill(left + Ui.LX0 - 2, y, left + Ui.LX1 + 2, y + FIRM_ROW, Ui.ZEBRA);
+                g.fill(left + Ui.RX0 - 2, y, left + Ui.RX1 + 2, y + FIRM_ROW, Ui.ZEBRA);
             }
         }
     }
@@ -119,8 +119,7 @@ public class CityScreen extends Screen {
         g.pose().translate(left, top);
         String day = Ui.fit(font, I18n.get("realms_economy.board.day", s.day()), 120, Ui.LABEL);
         int dw = Ui.width(font, day, Ui.LABEL) + 8;
-        g.fill(Ui.W - 4 - dw, 1, Ui.W - 4, 12, Ui.CHIP);
-        g.text(font, Ui.in(Ui.LABEL, day), Ui.W - dw, 3, Ui.HEADER_TEXT, false);
+        g.text(font, Ui.in(Ui.LABEL, day), Ui.RX1 + 8 - dw, 3, Ui.HEADER_TEXT, false);
         Ui.text(g, font, s.seat().isEmpty() ? title : Component.translatable("realms_economy.city.title.seat", s.seat(), s.settlers()), Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
         Ui.title(g, font, tabs[tab].getMessage(), Ui.LX0, Ui.HEAD_Y, Ui.PAGE_W, Ui.INK);
         switch (tab) {
@@ -170,7 +169,7 @@ public class CityScreen extends Screen {
             g.fill(x, py, x + 2, py + 1, Ui.RULE);
             g.fill(x, py + ph / 2, x + 2, py + ph / 2 + 1, Ui.RULE);
         }
-        Ui.labelRight(g, font, "100 %", Ui.RX1, py + 2, Ui.INK_SOFT);
+        Ui.labelRight(g, font, "100 %", Ui.RX1, py - 9, Ui.INK_SOFT);
         Ui.labelRight(g, font, "50 %", Ui.RX1, py + ph / 2 + 2, Ui.INK_SOFT);
         if (h.size() >= 2) {
             for (int i = 1; i < h.size(); i++) {

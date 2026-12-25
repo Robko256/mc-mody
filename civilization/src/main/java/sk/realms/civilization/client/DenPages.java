@@ -226,8 +226,8 @@ final class DenPages {
         for (int i = 0; i < ROWS && ui.scrolled() + i < listSize(s, tab); i++) {
             int y = Ui.TOP - 2 + i * ROW_H;
             UUID at = tab == Tab.PEOPLE ? id(rows(s).get(ui.scrolled() + i)) : s.den().secrets().get(ui.scrolled() + i).id();
-            if (at.equals(chosen)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
+            if (at.equals(chosen)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
         }
     }
 
@@ -288,7 +288,7 @@ final class DenPages {
             if (n.hidden() > 0) ui.row(g, "realms_civilization.den.hidden", euro(n.hidden()), x0, x1, y += 11, Ui.RED);
             List<Long> values = new ArrayList<>();
             for (House.Night m : d.nights()) values.addFirst(m.takings());
-            if (values.size() > 1) Ui.lineChart(g, values, x0, 170, x1, 194, 0xFF65152F, true);
+            if (values.size() > 1) Ui.lineChart(g, values, x0, 170, x1, 194, 0xFFE07A9A, true);
         }
         Ui.title(g, font(), text("den.house"), Ui.RX0, Ui.RTOP, 176, Ui.INK);
         meter(g, "den.mood", d.mood(), 43, true);
@@ -319,12 +319,12 @@ final class DenPages {
             if (o instanceof DenSnapshot.PersonLine p) {
                 name = p.name();
                 right = CivScreen.tr(House.Post.values()[p.post()].translationKey(p.female()));
-                dot = p.terms() < 0 ? 0xFF2F5D2A : p.terms() == House.Terms.WAGE.ordinal() ? Ui.BRASS : Ui.RED;
+                dot = p.terms() < 0 ? 0xFF8FCB98 : p.terms() == House.Terms.WAGE.ordinal() ? Ui.BRASS : Ui.RED;
             } else if (o instanceof DenSnapshot.OfferLine f) {
                 name = f.name();
                 right = tr("den.offer");
                 color = SOFT;
-                dot = 0xFF65152F;
+                dot = 0xFFE07A9A;
             } else {
                 CivSnapshot.CitizenLine c = (CivSnapshot.CitizenLine) o;
                 name = c.name();

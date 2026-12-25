@@ -87,7 +87,7 @@ public class LoanScreen extends FinanceScreen {
                 amountBox(RX0, 34, 86, 8);
                 for (int i = 0; i < WEEKS.length; i++) {
                     int n = i;
-                    button(LX0 + i * 44, 177, 42, 16, Component.literal(Integer.toString(WEEKS[i])), weeks == i ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> keep(() -> weeks = n));
+                    button(LX0 + i * 44, 177, 42, 16, Component.literal(Integer.toString(WEEKS[i])), weeks == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> keep(() -> weeks = n));
                 }
                 main = primary(PW, Component.empty(), () -> {
                     Pledge p = pledge(v);

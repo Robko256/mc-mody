@@ -28,7 +28,7 @@ import sk.realms.economy.world.MarketTrend;
  */
 public class HubScreen extends LedgerScreen<HubMenu> {
     public static final KeyMapping KEY = new KeyMapping("key.realms_economy.hub", GLFW.GLFW_KEY_B, KeyMapping.Category.INVENTORY);
-    public static final int TAB_PATH = 0, TAB_FIRMS = 1, TAB_MONEY = 2, TAB_MARKET = 3, TAB_WORLD = 4;
+    public static final int TAB_PATH = 0, TAB_FIRMS = 1, TAB_ADVICE = 2, TAB_MONEY = 3, TAB_MARKET = 4, TAB_WORLD = 5;
     private static final int ROWS = 6;
     /** Firma, ktorej karta sa má otvoriť hneď, ako príde register. */
     private static String openFirm = "";
@@ -40,6 +40,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     private int trend;
     private int trendPage;
     private int trendGroup;
+    private int tip;
+    private int tipScroll;
 
     public HubScreen(HubMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "hub"); }
 
@@ -68,11 +70,21 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     @Override
     protected List<Component> tabs() {
         View v = menu.view();
-        return v == null || v.extras.isEmpty() ? List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.market")) : List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.market"), tr("tab.world"));
+        List<Component> all = List.of(tr("tab.path"), tr("tab.firms"), tr("tab.advice"), tr("tab.money"), tr("tab.market"), tr("tab.world"));
+        return v == null || v.extras.isEmpty() ? all.subList(0, TAB_WORLD) : all;
     }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return menu.view().balance; }
-    @Override protected Status message() { return null; }
+
+    @Override
+    protected Status message() {
+        View v = menu.view();
+        return v == null || v.message.isEmpty() ? null : new Status(Component.translatable(v.message, money(v.messageAmount)), v.messageOk);
+    }
+
+    /** Rady majú vlastné rozloženie bez nadpisu strany: vľavo podnik, vpravo čo urobiť. */
+    @Override protected Component subtitle() { return tab() == TAB_ADVICE ? Component.empty() : super.subtitle(); }
+    @Override protected Component heading() { return tab() == TAB_ADVICE ? Component.empty() : super.heading(); }
 
     public void pickFirm(int i) { pick(() -> firm = i); }
     public void pickService(int i) { pick(() -> service = i); }
@@ -114,6 +126,15 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             return;
         }
         if (tab == TAB_MARKET) return;
+        if (tab == TAB_ADVICE) {
+            var d = at(v.desks, firm);
+            if (d == null || d.report().tips().isEmpty()) return;
+            int on = Math.min(tip, d.report().tips().size() - 1);
+            var t = d.report().tips().get(on);
+            main = primary(PW, DeskPanel.action(t), () -> send(Target.ADVICE, on + "|" + d.id() + "|" + t.key()));
+            main.active = t.go() != sk.realms.economy.commerce.Advisor.Go.NONE;
+            return;
+        }
         if (tab == TAB_MONEY || tab == TAB_WORLD) {
             Service s = tab == TAB_MONEY ? at(v.services, service) : at(v.extras, extra);
             if (s == null) return;
@@ -140,6 +161,10 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             paths(g, v);
             return;
         }
+        if (tab == TAB_ADVICE) {
+            advice(g, v);
+            return;
+        }
         if (tab == TAB_MARKET) {
             market(g, v);
             return;
@@ -164,6 +189,31 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         Ui.title(g, font, Component.literal(f.name()), RX0, 33, PW, Ui.INK);
         big(g, money(f.balance()), tr("on_account"), 57, tone(f.balance()));
         if (f.alert() != null && !f.alert().isEmpty()) Ui.wrap(g, font, tr("alert." + f.alert(), f.name()), RX0, 72, PW, Ui.RED, 1);
+    }
+
+    /** Rady: vľavo zisk a smer podniku, vpravo čo teraz urobiť. Podnik prepína riadok hore. */
+    private void advice(GuiGraphicsExtractor g, View v) {
+        var d = at(v.desks, firm);
+        if (d == null) {
+            Ui.wrap(g, font, tr("advice.none"), LX0, 24, PW, Ui.INK_SOFT, 5);
+            return;
+        }
+        if (v.desks.size() > 1) {
+            Ui.textRight(g, font, tr("advice.next").getString(), LX1, 34, Ui.STAMP);
+            row(g, LX0 - 3, 30, PW + 6, 18, false, () -> pick(() -> { firm = (v.desks.indexOf(d) + 1) % v.desks.size(); tip = tipScroll = 0; }));
+        }
+        DeskPanel panel = new DeskPanel(this, font, skin().accent());
+        panel.summary(g, d.report(), tr("advice.profit", d.name()), LX0, 20, PW, null);
+        Ui.text(g, font, Component.translatable("realms_economy.seal.desk.todo"), RX0, 20, PW, Ui.INK_SOFT);
+        List<sk.realms.economy.commerce.Advisor.Tip> tips = d.report().tips();
+        tipScroll = panel.tips(g, tips, RX0, 38, PW, Ui.ACTION_Y - 5, Math.min(tip, Math.max(0, tips.size() - 1)), tipScroll, i -> pick(() -> tip = i));
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (tab() != TAB_ADVICE || dy == 0) return super.mouseScrolled(x, y, dx, dy);
+        tipScroll = Math.max(0, tipScroll + (dy < 0 ? 1 : -1));
+        return true;
     }
 
     /** Cesta: vľavo cesty s postupom, vpravo krok, ktorý je na rade. */
@@ -226,7 +276,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
                 String firm = s.name().substring(cut + 1);
                 yield Component.translatable(s.name().substring(0, cut)).getString() + (firm.isEmpty() ? "" : " · " + firm);
             }
-            default -> s.name();
+            default -> Component.translatable(s.name()).getString();
         };
     }
 

@@ -218,7 +218,7 @@ public class ShadowScreen extends StateScreen {
     private int head(GuiGraphicsExtractor g, Motion m) {
         int y = title(g, motionName(m), Ui.RTOP), yes = view().estimates.getOrDefault(m.id, 0);
         label(g, tr("shadow.estimate", m.needed), RX0, y);
-        Ui.bar(g, RX0, y + 11, PW - 34, 9, yes / 100.0, yes >= m.needed ? 0xFF4E8A3A : 0xFF9B2C1F);
+        Ui.bar(g, RX0, y + 11, PW - 34, 9, yes / 100.0, yes >= m.needed ? Ui.GREEN : Ui.RED);
         g.fill(RX0 + (PW - 34) * m.needed / 100, y + 9, RX0 + (PW - 34) * m.needed / 100 + 1, y + 22, Ui.INK);
         Ui.boldRight(g, font, yes + " %", RX1, y + 11, Ui.INK);
         return y + 30;
@@ -276,7 +276,7 @@ public class ShadowScreen extends StateScreen {
             int px = RX0 + i * 16, value = i;
             if (i > 0 && (i - 1) * step() >= n) break;
             g.fill(px, y + 12, px + 15, y + 21, Ui.CARD_EDGE);
-            g.fill(px + 1, y + 13, px + 14, y + 20, i == 0 ? now == 0 ? Ui.INK_SOFT : Ui.PAPER_CARD : i <= heads ? 0xFF9B2C1F : Ui.PAPER_CARD);
+            g.fill(px + 1, y + 13, px + 14, y + 20, i == 0 ? now == 0 ? Ui.INK_SOFT : Ui.PAPER_CARD : i <= heads ? Ui.RED : Ui.PAPER_CARD);
             row(g, px, y + 11, 16, 12, false, () -> pick(() -> heads = value));
         }
         int trail = now == 0 ? 0 : o.trails().get(now - 1);
@@ -308,7 +308,7 @@ public class ShadowScreen extends StateScreen {
                 return;
             }
             label(g, tr("skim.share"), RX0, y);
-            scale(g, RX0, y + 12, Graft.SKIM_LIMIT / 10, share, -1, true, 0xFF9B2C1F, v -> pick(() -> share = v));
+            scale(g, RX0, y + 12, Graft.SKIM_LIMIT / 10, share, -1, true, Ui.RED, v -> pick(() -> share = v));
             line(g, text("skim.sum"), share + " %, " + money(taken()), y + 32);
             return;
         }

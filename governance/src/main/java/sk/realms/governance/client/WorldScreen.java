@@ -131,7 +131,7 @@ public class WorldScreen extends StateScreen {
             default -> {
                 for (int i = 0; i < 3; i++) {
                     int value = i;
-                    button(LX0 + i * 59, Ui.ACTION_Y, i == 2 ? PW - 118 : 57, Ui.ACTION_H, tr("property." + i), part == i ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> pick(() -> {
+                    button(LX0 + i * 59, Ui.ACTION_Y, i == 2 ? PW - 118 : 57, Ui.ACTION_H, tr("property." + i), part == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> pick(() -> {
                         part = value;
                         row = page = 0;
                     }));
@@ -262,7 +262,7 @@ public class WorldScreen extends StateScreen {
         Ui.rule(g, RX0, RX1, y - 4);
         line(g, text("land.their_duty"), l.dutyOut() + " %", y);
         line(g, text("land.our_duty", state().duty(l.key())), duty() + " %", y + 12);
-        scale(g, RX0, y + 25, Diplomacy.STEP, duty(), state().duty(l.key()), may(), 0xFF1F4E5F, v -> pick(() -> duty = v));
+        scale(g, RX0, y + 25, Diplomacy.STEP, duty(), state().duty(l.key()), may(), 0xFF7CC0D8, v -> pick(() -> duty = v));
         boolean free = l.dutyOut() == 0 && l.dutyIn() == 0 && state().duty(l.key()) > 0 || l.pacts().get(Treaty.Kind.TRADE.name()).active();
         para(g, tr(!may() ? "refusal." + key(view().propose) : free ? "land.free" : "land.duty_text"), y + 40, 2);
     }
@@ -330,7 +330,7 @@ public class WorldScreen extends StateScreen {
     private int will(GuiGraphicsExtractor g, Map<String, Integer> wants, int y) {
         int sum = Diplomacy.sum(wants);
         label(g, tr("treaty.will"), RX0, y);
-        Ui.bar(g, RX0, y + 11, PW - 34, 9, sum / 100.0, sum >= 50 ? 0xFF4E8A3A : 0xFF9B2C1F);
+        Ui.bar(g, RX0, y + 11, PW - 34, 9, sum / 100.0, sum >= 50 ? Ui.GREEN : Ui.RED);
         g.fill(RX0 + (PW - 34) / 2, y + 9, RX0 + (PW - 34) / 2 + 1, y + 22, Ui.INK);
         Ui.boldRight(g, font, sum + " %", RX1, y + 11, Ui.INK);
         return reasons(g, wants, y + 26, 5);
@@ -386,7 +386,7 @@ public class WorldScreen extends StateScreen {
         y = para(g, tr("league.level." + level() + ".text"), y + 4, 4) + 6;
         if (level() > 0) {
             label(g, tr("league.fee", fee), RX0, y);
-            scale(g, RX0, y + 12, 1, fee, own.fee, may(), 0xFF1F4E5F, v -> pick(() -> fee = v));
+            scale(g, RX0, y + 12, 1, fee, own.fee, may(), 0xFF7CC0D8, v -> pick(() -> fee = v));
             y += 32;
         }
         Motion m = state().open(Motion.Kind.LEAGUE);

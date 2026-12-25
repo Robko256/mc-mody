@@ -338,7 +338,7 @@ public class MarketScreen extends FramedScreen<MarketMenu> {
         int y = GRID_Y + 2 * CELL + 6;
         row(g, Component.translatable("realms_economy.market.city_sells"), good.ask() > 0 ? price(good.ask()) : I18n.get("realms_economy.market.none"), y, Ui.INK);
         row(g, Component.translatable("realms_economy.market.city_buys"), good.bid() > 0 ? price(good.bid()) : I18n.get("realms_economy.market.none"), y + Ui.LINE, Ui.INK);
-        int[] levelColor = {Ui.RED, 0xFF8A5A14, Ui.GREEN, 0xFF2B3F5C};
+        int[] levelColor = {Ui.RED, 0xFFE0A860, Ui.GREEN, 0xFF8FB4E0};
         row(g, Component.translatable("realms_economy.market.stock"), I18n.get("realms_economy.market.stock_level." + good.stockLevel()),
                 y + 2 * Ui.LINE, levelColor[Math.max(0, Math.min(3, good.stockLevel()))]);
         y += 3 * Ui.LINE + 4;

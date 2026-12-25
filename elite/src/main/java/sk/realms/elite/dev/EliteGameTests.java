@@ -65,9 +65,9 @@ public final class EliteGameTests {
 
     public static void register(IEventBus modBus) { TESTS.register(modBus); }
 
-    private static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
+    static MinecraftServer server(GameTestHelper helper) { return helper.getLevel().getServer(); }
 
-    private static ServerPlayer player(GameTestHelper helper) {
+    static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         p.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -75,14 +75,14 @@ public final class EliteGameTests {
         return p;
     }
 
-    private static ServerPlayer appointed(GameTestHelper helper) {
+    static ServerPlayer appointed(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         ServerPlayer p = player(helper);
         helper.assertTrue(EliteService.appoint(p) == Order.Refusal.NONE, "zakladateľ sa nedal určiť");
         return p;
     }
 
-    private static InsectEntity wild(GameTestHelper helper, boolean moth) {
+    static InsectEntity wild(GameTestHelper helper, boolean moth) {
         InsectEntity e = (moth ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
         e.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
@@ -91,7 +91,7 @@ public final class EliteGameTests {
     }
 
     /** Testovací server nenačítava dimenzie z balíka dát, preto Astrál založí test, s rovnakým generátorom a typom ako v hre. */
-    private static void openAstral(GameTestHelper helper) {
+    static void openAstral(GameTestHelper helper) {
         MinecraftServer server = server(helper);
         if (server.getLevel(AstralService.ASTRAL) != null) return;
         try {
@@ -110,7 +110,7 @@ public final class EliteGameTests {
         }
     }
 
-    private static void done(GameTestHelper helper) {
+    static void done(GameTestHelper helper) {
         EliteService.dismiss(server(helper));
         EliteService.reset();
         helper.succeed();
@@ -395,7 +395,7 @@ public final class EliteGameTests {
         done(helper);
     }
 
-    private static ServerPlayer transformed(GameTestHelper helper) {
+    static ServerPlayer transformed(GameTestHelper helper) {
         ServerPlayer f = appointed(helper);
         EliteService.order(server(helper)).flip(f.getUUID());
         EliteService.restore(f);

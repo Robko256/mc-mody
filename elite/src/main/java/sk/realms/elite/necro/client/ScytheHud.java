@@ -95,7 +95,7 @@ final class ScytheHud {
         Skin s = skin(h.color());
         Font font = mc.font;
         int w = 116, x = g.guiWidth() - w - 4, y = g.guiHeight() - 50;
-        s.card(g, x, y, x + w, y + 46, true);
+        s.panel(g, x, y, x + w, y + 46, true);
         Ui.bold(g, font, tr("hud.souls", h.souls()), x + 8, y + 5, w - 40, s.ink());
         for (int i = 0; i < Necro.CAGE; i++) Skin.diamond(g, x + w - 30 + i * 11, y + 9, 3, i < h.cage() ? 0xFFE9C46A : s.ruleColor(), i < h.cage() ? 0xFFFFF3CE : s.inkOff());
         Ui.text(g, font, tr("hud.army", h.points(), h.limit()), x + 8, y + 17, w - 14, s.inkSoft());

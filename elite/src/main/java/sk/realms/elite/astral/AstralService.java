@@ -129,7 +129,7 @@ public final class AstralService {
         go(sp, home.newLevel(), home.position(), home.yRot());
     }
 
-    static void go(ServerPlayer sp, ServerLevel level, Vec3 at, float yaw) {
+    public static void go(ServerPlayer sp, ServerLevel level, Vec3 at, float yaw) {
         MinecraftServer server = level.getServer();
         sp.stopRiding();
         glow(sp);

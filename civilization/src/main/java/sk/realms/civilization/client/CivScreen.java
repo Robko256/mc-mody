@@ -329,7 +329,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     EditBox field(int x, int y, int w, int h, String label, int max, String value, Consumer<String> responder) {
         EditBox box = addRenderableWidget(new EditBox(font, gx(x), gy(y), w, h, Component.translatable(label)));
         box.setMaxLength(max);
-        box.setHint(Component.translatable(label).withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+        box.setHint(Ui.hint(Component.translatable(label)));
         box.setValue(value);
         box.setResponder(responder);
         return box;
@@ -443,8 +443,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         boolean own = s.owner();
         switch (current()) {
             case OVERVIEW -> {
-                button(Ui.LX0, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.PRIMARY, () -> page(Tab.TOWN));
-                button(Ui.LX0 + 59, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.realm"), UiButton.Kind.PRIMARY, () -> page(Tab.REALM));
+                button(Ui.LX0, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.SECONDARY, () -> page(Tab.TOWN));
+                button(Ui.LX0 + 59, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.realm"), UiButton.Kind.SECONDARY, () -> page(Tab.REALM));
                 button(Ui.LX0 + 118, Ui.ACTION_Y - 18, 58, 15, Component.translatable("realms_civilization.tab.events"), UiButton.Kind.SECONDARY, () -> page(Tab.EVENTS));
                 if (!own) return;
                 for (MigrationMode m : MigrationMode.values()) {
@@ -455,7 +455,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
                         () -> send(CivAction.Kind.AUTO, null, 0, "")).selected(s.auto());
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.RX0), gy(Ui.ACTION_Y), 94, Ui.ACTION_H, Component.translatable("realms_civilization.rename.field")));
                 box.setMaxLength(Settlement.MAX_NAME);
-                box.setHint(Component.translatable("realms_civilization.rename.hint").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+                box.setHint(Ui.hint(Component.translatable("realms_civilization.rename.hint")));
                 box.setValue(typed);
                 box.setResponder(v -> typed = v);
                 button(Ui.RX0 + 98, Ui.ACTION_Y, 78, Ui.ACTION_H, Component.translatable("realms_civilization.rename.button"), UiButton.Kind.PRIMARY, this::rename);
@@ -463,7 +463,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             case CITIZENS -> {
                 EditBox box = addRenderableWidget(new EditBox(font, gx(Ui.LX0), gy(Ui.TOP - 2), Ui.PAGE_W, 15, Component.translatable("realms_civilization.search")));
                 box.setMaxLength(32);
-                box.setHint(Component.translatable("realms_civilization.search").withStyle(st -> st.withColor(SOFT & 0xFFFFFF).withoutShadow()));
+                box.setHint(Ui.hint(Component.translatable("realms_civilization.search")));
                 box.setValue(search);
                 box.setResponder(v -> {
                     search = v;
@@ -471,11 +471,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 });
                 CivSnapshot.CitizenLine c = citizen(s);
                 if (c != null) {
-                    button(Ui.LX0, 194, 98, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.PRIMARY, () -> {
+                    button(Ui.LX0, 194, 98, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.SECONDARY, () -> {
                         citizen = c.id();
                         page(Tab.FAMILY);
                     });
-                    button(Ui.LX0 + 101, 194, 75, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.PRIMARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
+                    button(Ui.LX0 + 101, 194, 75, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.SECONDARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
                 }
                 if (!own || c == null || c.age() < Citizen.ADULT) return;
                 if (!picking) {
@@ -881,15 +881,15 @@ public class CivScreen extends FramedScreen<CivMenu> {
             for (int i = 0; i < page() && scroll + i < n; i++) {
                 int y = listTop() - 2 + i * ROW_H;
                 boolean on = t == Tab.CITIZENS && found(s).get(scroll + i) == citizen(s) || (t == Tab.WORK || t == Tab.SUPPLY) && s.works().get(scroll + i) == work(s) || t == Tab.GUESTS && s.guests().get(scroll + i) == guest(s) || t == Tab.SITES && s.sites().get(scroll + i) == site(s);
-                if (on) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ROW_SELECTED);
-                else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
+                if (on) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
+                else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
             }
         }
         if (t == Tab.STORE) grid(g, s);
         if (t == Tab.GOODS) for (int i = 0; i < goods(s).size(); i++) {
             int y = Ui.TOP - 2 + i * GOOD_H;
-            if (goods(s).get(i) == recipe(s)) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ROW_SELECTED);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, 0x14704020);
+            if (goods(s).get(i) == recipe(s)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + GOOD_H, Ui.ZEBRA);
         }
         if (t == Tab.WORK && work(s) != null) {
             Blueprint b = plan(s, work(s).id());
@@ -1128,7 +1128,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         for (int i = 0; i < kin.size(); i++) {
             CivSnapshot.CitizenLine o = kin.get(i).who();
             int at = Ui.TOP + i * ROW_H;
-            if (i % 2 == 0) g.fill(Ui.RX0 - 2, at - 3, Ui.RX1 + 2, at + ROW_H - 3, 0x14704020);
+            if (i % 2 == 0) g.fill(Ui.RX0 - 2, at - 3, Ui.RX1 + 2, at + ROW_H - 3, Ui.ZEBRA);
             String rel = tr("realms_civilization.family." + kin.get(i).relation() + (o.female() ? ".f" : ".m")) + ", " + o.age();
             Ui.textRight(g, font, rel, Ui.RX1, at, SOFT);
             Ui.text(g, font, o.name(), Ui.RX0, at, 176 - Ui.width(font, rel) - 6, Ui.INK);
@@ -1155,7 +1155,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             int color = switch (k) {
                 case WEDDING -> 0xFFB04A6A;
                 case BIRTH, ADOPTION -> Ui.GREEN;
-                case DEATH -> 0xFF4A4A54;
+                case DEATH -> 0xFF9A9AA6;
                 case LEFT -> Ui.RED;
                 default -> SOFT;
             };

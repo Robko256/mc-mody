@@ -413,7 +413,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
                 int x0 = k < ROWS_LEFT ? Ui.LX0 : Ui.RX0;
                 int y = k < ROWS_LEFT ? LEFT_ROWS_Y + k * Ui.LINE : RIGHT_ROWS_Y + (k - ROWS_LEFT) * Ui.LINE;
                 int x1 = x0 + LW;
-                if (k % 2 == 1) g.fill(x0, y - 2, x1, y + 9, 0x18A07840);
+                if (k % 2 == 1) g.fill(x0, y - 2, x1, y + 9, Ui.HOVER);
                 TxType type = TxType.values()[Math.floorMod(line.type(), TxType.values().length)];
                 Ui.text(g, font, tr("counter.statement_day", line.day()), x0, y, 30, Ui.INK_SOFT);
                 String amount = (line.net() > 0 ? "+" : "") + CounterScreen.money(line.net());
@@ -436,7 +436,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
         // Obrázok karty vo zvolenej farbe.
         int x0 = Ui.LX0 + 8;
         int y0 = Ui.TOP + 4;
-        g.fill(x0, y0, x0 + 140, y0 + 84, Ui.INK_DARK);
+        g.fill(x0, y0, x0 + 140, y0 + 84, Ui.OUTLINE);
         g.fill(x0 + 1, y0 + 1, x0 + 139, y0 + 83, SWATCH[sel]);
         g.fill(x0 + 1, y0 + 1, x0 + 139, y0 + 2, 0x40FFFFFF);
         g.fill(x0 + 1, y0 + 78, x0 + 139, y0 + 83, 0x40000000);

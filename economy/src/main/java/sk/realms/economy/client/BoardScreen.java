@@ -117,7 +117,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
             if (rowGood(i, n) < 0 && !more) continue;
             int y = LIST_Y - 1 + i * ROW_H;
             if (!more && rowGood(i, n) == Math.min(selected, n - 1)) Ui.selected(g, Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H);
-            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, 0x14704020);
+            else if (i % 2 == 0) g.fill(Ui.LX0 - 2, y, Ui.LX1 + 2, y + ROW_H, Ui.ZEBRA);
         }
     }
 
@@ -220,7 +220,7 @@ public class BoardScreen extends FramedScreen<BoardMenu> {
         Ui.label(g, font, Component.translatable("realms_economy.board.rate_title"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
         Ui.wrap(g, font, Component.translatable("realms_economy.board.rate_explain"), Ui.RX0, Ui.RTOP + 11, rw, Ui.INK, 5);
         Ui.label(g, font, Component.translatable("realms_economy.board.basket_title", s.basket().size()), Ui.RX0, GRAPH_Y0 - 12, rw, Ui.INK_SOFT);
-        graph(g, s.basket(), 0xFF2B3F5C);
+        graph(g, s.basket(), 0xFF8FB4E0);
     }
 
     /** Čiarový graf na pravej strane (jednotný graf rámca). */

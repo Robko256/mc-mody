@@ -42,6 +42,11 @@ public record HubSnapshot(int containerId, View view) implements CustomPacketPay
         public long balance;
         public List<Firm> firms = new ArrayList<>();
         public List<Service> services = new ArrayList<>();
+        /** Rady pre každý podnik, rovnaké ako v pečati. */
+        public List<PowerSnapshot.Desk> desks = new ArrayList<>();
+        public String message = "";
+        public long messageAmount;
+        public boolean messageOk;
     }
 
     public static final Type<HubSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "hub_snapshot"));

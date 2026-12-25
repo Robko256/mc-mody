@@ -188,13 +188,9 @@ public class DimenScreen extends FramedScreen<DimenMenu> {
         Ui.label(g, font, tr("net.uses", r.uses, r.earned), Ui.RX0, 144, PW, S.inkSoft());
     }
 
-    /** Okrúhly obraz sveta v tenkom ráme. */
+    /** Obraz sveta za bránou. */
     private static void picture(GuiGraphicsExtractor g, int scene, int x, int y, int size) {
-        g.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xFF93A3C9);
         g.blit(RenderPipelines.GUI_TEXTURED, GateRenderer.picture(scene), x, y, 0, 0, size, size, 128, 128, 128, 128);
-        if (size < 20) return;
-        g.fill(x - 1, y - 1, x + size, y, 0xFFEEF2FC);
-        for (int[] c : new int[][]{{x, y}, {x + size, y}, {x, y + size}, {x + size, y + size}}) Skin.diamond(g, c[0], c[1], 3, 0xFF93A3C9, 0xFFEEF2FC);
     }
 
     private void powers(GuiGraphicsExtractor g) {

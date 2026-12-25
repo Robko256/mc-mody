@@ -56,7 +56,7 @@ public final class CommerceService {
 
     public static long lastDay(MinecraftServer server) { return state(server).lastDay; }
 
-    private static void dirty(MinecraftServer server) {
+    static void dirty(MinecraftServer server) {
         CommerceSavedData.get(server).setDirty();
         FinanceService.dirty(server);
     }

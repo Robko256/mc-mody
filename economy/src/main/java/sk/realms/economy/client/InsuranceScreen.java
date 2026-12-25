@@ -88,8 +88,8 @@ public class InsuranceScreen extends FinanceScreen {
         button(right - 34, bottom, 16, 16, Component.literal("−"), UiButton.Kind.SECONDARY, () -> map().zoomCentre(-2));
         button(right - 122, bottom, 86, 16, tr(wide ? "map.back" : "map.wide"), UiButton.Kind.SECONDARY, () -> showWide(!wide));
         if (!wide) {
-            button(RX0, 24, 86, 16, tr("map.town", v.houses.size()), clients ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> showClients(false));
-            button(RX0 + 90, 24, 86, 16, tr("map.clients", quarter.houses().size()), clients ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> showClients(true));
+            button(RX0, 24, 86, 16, tr("map.town", v.houses.size()), clients ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN, () -> showClients(false));
+            button(RX0 + 90, 24, 86, 16, tr("map.clients", quarter.houses().size()), clients ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> showClients(true));
         }
         House h = clients ? null : town.selected() < 0 ? null : at(v.houses, town.selected());
         if (h == null || !h.mine()) return;
@@ -111,14 +111,13 @@ public class InsuranceScreen extends FinanceScreen {
     protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
         if (tab != TAB_MAP || view() == null) return;
         if (fullPage()) {
-            g.fill(-leftPos, -topPos, width - leftPos, height - topPos, 0xFF2E1F14);
+            g.fill(-leftPos, -topPos, width - leftPos, height - topPos, Ui.PAPER);
             g.fill(-leftPos + 4, mapY1() + 5, width - leftPos - 4, height - topPos - 4, skin().paper());
         }
-        else g.fill(Ui.SPINE - 1, 46, Ui.SPINE + 1, Ui.H - 5, skin().paper()); // mapa je cez obe strany
         map().draw(g, font, mapX0(), mapY0(), mapX1(), mapY1(), mouseX() - leftPos, mouseY() - topPos);
         if (map().houses().isEmpty()) {
             int x = (mapX0() + mapX1()) / 2 - 110, y = (mapY0() + mapY1()) / 2 - 20;
-            g.fill(x - 6, y - 6, x + 226, y + 40, 0xE8FBF2DA);
+            g.fill(x - 6, y - 6, x + 226, y + 40, 0xE8121317);
             Ui.wrap(g, font, tr(clients ? view().mine.isEmpty() ? "map.no_clients" : "map.soon" : "map.empty"), x, y, 220, Ui.INK, 3);
         }
     }
@@ -158,7 +157,7 @@ public class InsuranceScreen extends FinanceScreen {
         for (Policy p : v.policies) if (s == null && p.id() == h.policy() && h.zone() < p.zones().size()) s = p.zones().get(h.zone()).sketch();
         if (s == null) return;
         int x1 = mapX1() - 6, y0 = mapY0() + 6;
-        g.fill(x1 - 93, y0 - 1, x1 + 1, y0 + 69, 0xFF3A2414);
+        g.fill(x1 - 93, y0 - 1, x1 + 1, y0 + 69, Ui.RULE);
         HousePicture.draw(g, s, x1 - 92, y0, x1, y0 + 68);
     }
 
@@ -258,7 +257,7 @@ public class InsuranceScreen extends FinanceScreen {
                 });
                 for (int i = 0; i < 3; i++) {
                     int pay = i;
-                    button(RX0 + i * 60, 122, 56, 16, tr("payout." + i), m.terms().get(7) == i ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                    button(RX0 + i * 60, 122, 56, 16, tr("payout." + i), m.terms().get(7) == i ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                             () -> send(FinanceRequest.SET_TERM, m.id(), "", 7, 0, pay));
                 }
             }
@@ -386,7 +385,7 @@ public class InsuranceScreen extends FinanceScreen {
                 Ui.text(g, font, z.sx() + " × " + z.sz(), x + w + 6, 115, PW - w - 6, Ui.INK_SOFT);
                 Ui.text(g, font, tr("height", z.sy()), x + w + 6, 127, PW - w - 6, Ui.INK_SOFT);
             } else {
-                g.fill(x + 1, 140, x + w - 1, 150, 0xC0FBF2DA);
+                g.fill(x + 1, 140, x + w - 1, 150, 0xD0121317);
                 Ui.text(g, font, n > 2 ? money(z.value()) : tr("kind." + z.kind()).getString() + " " + money(z.value()), x + 3, 140, w - 4, Ui.INK);
             }
         }
