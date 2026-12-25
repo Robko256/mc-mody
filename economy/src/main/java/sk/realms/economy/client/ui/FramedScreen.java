@@ -162,7 +162,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
                 box.setTextShadow(false);
                 box.addFormatter((text, offset) -> net.minecraft.util.FormattedCharSequence.forward(text,
                         net.minecraft.network.chat.Style.EMPTY.withFont(Ui.BODY)));
-                box.setTextColor(Ui.INK);
+                box.setTextColor(print() == Ui.Print.PAPER ? Ui.SHEET_INK : Ui.INK);
                 box.setTextColorUneditable(Ui.INK_DISABLED);
                 box.setX(box.getX() + 4);
                 box.setY(box.getY() + (box.getHeight() - 8) / 2);
@@ -175,6 +175,9 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     protected Skin skin() {
         return Skin.BOOK;
     }
+
+    /** Na čo sa kreslí obsah okna; noviny vracajú papier. */
+    protected Ui.Print print() { return Ui.Print.NONE; }
 
     /** Hustota stmavenia sveta v strede obrazovky (0–255); okno s veľkou postavou ju zníži. */
     protected int middle() { return Skin.MIDDLE; }
@@ -196,11 +199,18 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         this.mouseX = mouseX;
         this.mouseY = mouseY;
         if (!fullPage()) skin().frame(g, Skin.EDGE, middle());
+        Ui.print = print();
+        if (Ui.print != Ui.Print.NONE) {
+            g.pose().pushMatrix();
+            g.pose().translate(leftPos, topPos);
+            sheet(g);
+            g.pose().popMatrix();
+        }
         for (int i = 0; i < fields.size(); i++) {
             int[] f = fields.get(i);
             if (!fieldBoxes.get(i).visible) continue;
-            g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.PAPER_HI);
-            g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.INK_SOFT);
+            g.fill(f[0], f[1], f[0] + f[2], f[1] + f[3], Ui.tone(Ui.PAPER_HI));
+            g.fill(f[0], f[1] + f[3] - 1, f[0] + f[2], f[1] + f[3], Ui.tone(Ui.INK_SOFT));
         }
         g.pose().pushMatrix();
         g.pose().translate(leftPos, topPos);
@@ -218,6 +228,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             return;
         }
         // Čipy (účet, karta) vpravo hore.
+        Ui.print = Ui.Print.NONE;
         int right = Ui.RX1 + 4;
         for (Chip chip : chips()) {
             String s = Ui.fit(font, chip.text().getString(), 120, Ui.LABEL);
@@ -231,11 +242,37 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             g.text(font, Ui.in(Ui.LABEL, s), right - w + 4, 3, chip.color(), false);
             right -= w + 3;
         }
+        Ui.print = print();
         Component sub = subtitle();
         if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y - 1, Ui.PAGE_W, skin().inkSoft());
         Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();
         if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);
+        Ui.print = Ui.Print.NONE;
+    }
+
+    /** List novín pod záložkami: papier s tieňom, okrajom ďalšej strany a prehybom, alebo čierna tajná strana. */
+    private static void sheet(GuiGraphicsExtractor g) {
+        boolean night = Ui.print == Ui.Print.NIGHT;
+        int y0 = 18, y1 = Ui.H + 2, paper = night ? 0xFF100D18 : Ui.SHEET, shade = night ? 0x18FFFFFF : 0x12000000;
+        g.fill(5, y0 + 5, Ui.W + 5, y1 + 5, 0x70000000);
+        g.fill(3, y0 + 3, Ui.W + 3, y1 + 3, night ? 0xFF231C33 : 0xFFB9AE94);
+        g.fill(2, y0 + 2, Ui.W + 2, y1 + 2, night ? 0xFF0A0810 : 0xFFD6CBB0);
+        g.fill(0, y0, Ui.W, y1, paper);
+        // Zašednuté okraje a vodorovný prehyb v polovici listu.
+        for (int i = 0; i < 4; i++) {
+            g.fill(0, y1 - 4 + i, Ui.W, y1 - 3 + i, shade / 0x1000000 * (i + 1) / 4 << 24 | shade & 0xFFFFFF);
+            g.fill(Ui.W - 4 + i, y0, Ui.W - 3 + i, y1, shade / 0x1000000 * (i + 1) / 4 << 24 | shade & 0xFFFFFF);
+        }
+        int fold = (y0 + y1) / 2;
+        g.fill(0, fold, Ui.W, fold + 1, shade);
+        g.fill(0, fold + 1, Ui.W, fold + 2, night ? 0x08FFFFFF : 0x30FFFFFF);
+        // Vlákna papiera, vždy na tom istom mieste.
+        java.util.Random r = new java.util.Random(7);
+        for (int i = 0; i < 70; i++) {
+            int x = r.nextInt(Ui.W - 3), y = y0 + r.nextInt(y1 - y0 - 1);
+            g.fill(x, y, x + 1 + r.nextInt(3), y + 1, night ? 0x08FFFFFF : 0x0C3A2A10);
+        }
     }
 }

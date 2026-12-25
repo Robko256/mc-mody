@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Noviny ako skutočné noviny
+- **Stav**: čítanie všetkých novín (EliNews, mestské, hráčove) je papierový list: názov v hlavičke, veľký titulok, stĺpce zarovnané na oba okraje, čiernobiela rytina, inzerát v rámiku, na titulke aj ceny z trhu. Tajná strana je na čiernom papieri. Zápis `docs/economy/28-ui-system.md`.
+- **Testy**: snímky `m4` (economy) a `polnoc` (elite), GameTesty v CI.
+- **Neoverené**: hranie rukou, Mac, anglické obrazovky.
+- **Ďalší krok**: pripomienky Šimona.
+
 ## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
 - **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance, Religion a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
 - **Testy**: `./gradlew build` (357 JUnit), GameTesty všetkých modov v CI, snímky z hry: economy (`m2` až `m5`, `burza`, `pbank`, `zapisnik`, `npc`), governance (90 okien), civilization (`osada`, `praca`, `peniaze`…), elite (`okno`, `clenovia`, `nekromant`, `dimenzionista`, `polnoc`).

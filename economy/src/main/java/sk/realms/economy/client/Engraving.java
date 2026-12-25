@@ -1,11 +1,10 @@
 package sk.realms.economy.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import sk.realms.economy.client.ui.Ui;
 
-/** Rytiny na titulke novín podľa druhu správy; všetko sú len obdĺžniky v troch hnedých. */
+/** Rytiny na titulke novín podľa druhu správy; všetko sú len obdĺžniky v odtieňoch tlačiarenskej čiernej. */
 final class Engraving {
-    private static final int SKY = 0xFFDDD2B6, HATCH = 0xFFCFC2A2, LAND = 0xFFB79A6A, MID = 0xFF6A4A2C, DARK = 0xFF4A3218, BLACK = 0xFF2A1D10, LIGHT = 0xFFEDE4CC, SUN = 0xFFEFD48A;
+    private static final int SKY = 0xFFDDD3BB, HATCH = 0xFFC6BCA3, LAND = 0xFF9C927D, MID = 0xFF5C5446, DARK = 0xFF383128, BLACK = 0xFF1C1813, LIGHT = 0xFFEFE7D3, SUN = 0xFFE6DCC2;
 
     private final GuiGraphicsExtractor g;
     private final int x0, y0, x1, y1;
@@ -38,7 +37,7 @@ final class Engraving {
     private int h() { return y1 - y0; }
 
     private void paper() {
-        g.fill(x0, y0, x1, y1, Ui.INK);
+        g.fill(x0, y0, x1, y1, BLACK);
         g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, SKY);
         for (int y = 3; y < h() - 22; y += 3) f(1, y, w() - 1, y + 1, HATCH);
     }

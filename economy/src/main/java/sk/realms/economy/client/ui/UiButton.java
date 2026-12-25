@@ -59,7 +59,21 @@ public class UiButton extends Button {
         boolean hot = active && isHoveredOrFocused();
         Font font = Minecraft.getInstance().font;
         if (kind == Kind.TAB) {
+            Ui.Print was = Ui.print;
+            Ui.print = Ui.Print.NONE;
             skin.tab(g, font, x0, y0, x1, y1, selected, hot, getMessage().getString());
+            Ui.print = was;
+            return;
+        }
+        if (Ui.print == Ui.Print.PAPER) {
+            // Na papieri je hlavná akcia čierny pás s bielym písmom, vedľajšia len orámovaný ústrižok.
+            boolean solid = kind == Kind.PRIMARY && active;
+            int ink = active ? Ui.SHEET_INK : Ui.tone(Ui.INK_DISABLED);
+            g.fill(x0, y0, x1, y1, ink);
+            if (!solid) g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, hot ? 0xFFD9CEB3 : Ui.SHEET);
+            else if (hot) g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF3A332A);
+            String cut = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
+            g.text(font, Ui.in(Ui.BOLD, cut), x0 + (getWidth() - Ui.width(font, cut, Ui.BOLD)) / 2, y0 + (getHeight() - 9) / 2, solid ? Ui.SHEET : ink, false);
             return;
         }
         boolean main = kind == Kind.PRIMARY && active, danger = kind == Kind.DANGER;
