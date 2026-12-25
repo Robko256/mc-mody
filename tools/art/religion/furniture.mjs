@@ -1,12 +1,13 @@
 // Zariadenie krypty: oltár, lavica, svietnik (horí / zhasnutý) a znak mory kriedou. 16 kociek na blok, predok hľadí do +z, y od podlahy.
-// node furniture.mjs <výstup> [necro|judge|dimen]; potom install.py. S parametrom sú modely v podobe iného boha (bone.mjs, law.mjs, sky.mjs) a dostanú jeho predponu.
+// node furniture.mjs <výstup> [necro|judge|dimen|phantom]; potom install.py. S parametrom sú modely v podobe iného boha (bone.mjs, law.mjs, sky.mjs, mask.mjs) a dostanú jeho predponu.
 import fs from 'fs';
 import { G, bake, atlas, hsh } from '../elite/vox/vox.mjs';
 import * as bone from './bone.mjs';
 import * as court from './law.mjs';
 import * as sky from './sky.mjs';
+import * as masks from './mask.mjs';
 /** Meno a vlastný modul boha; zakladateľ nemá nič a kreslí sa základ. */
-const GOD = process.argv[3], OWN = { necro: bone, judge: court, dimen: sky }[GOD];
+const GOD = process.argv[3], OWN = { necro: bone, judge: court, dimen: sky, phantom: masks }[GOD];
 /** Farba, ktorou svetlo modelu dopadá na jeho okolie. */
 const GLOW = OWN ? { glow: OWN.GLOW, keep: GOD != 'necro' } : {};
 const P = OWN ? OWN.PALETTE : { pale: ['#8f8490', '#b9adb6', '#d8ccd2', '#efe6e8'], stone: ['#0f0c14', '#1a1522', '#272032', '#3a3049'], wood: ['#1c1216', '#2b1b1e', '#3c2829', '#523a35'], cloth: ['#280c36', '#43174f', '#5f2369', '#86408e'], silver: ['#5d5a68', '#9a97a6', '#d5d2de'], wax: ['#cdb9d8', '#ecdff0'], lit: '#b06bff', core: '#efdcff', warm: '#ffd9a0' };
@@ -257,6 +258,7 @@ const own = OWN ? OWN.pieces({ P, G, box, disc, candle, stone, wood, hsh, base: 
 const ALL = { altar: own.altar(), pew: own.pew(), candelabrum: own.candelabrum(1), candelabrum_off: own.candelabrum(0), mark: mark(), seal: seal(), window: own.window(), gift: gift(), letter: letter(), archive: archive(1), archive_off: archive(0), desk: desk(), curtain: curtain(), display: own.display(), shopsign: own.shopsign(), power_money: emblem(1, money), power_money_off: emblem(0, money), power_politics: emblem(1, politics), power_politics_off: emblem(0, politics), power_law: emblem(1, law), power_law_off: emblem(0, law), power_press: emblem(1, press), power_press_off: emblem(0, press), council: council(), chair: chair() };
 if (OWN) ALL.throne = own.throne();
 if (own.soul) ALL.soul = own.soul();
+own.faces?.forEach((f, i) => { ALL['face_' + i] = f(); });
 for (const [name, g] of Object.entries(ALL)) {
   const n = OWN ? GOD + '_' + name : name; if (OWN) for (const c of g.m.values()) c.c = OWN.hue(c.c);
   const part = [{ name: 'body', bone: 'block', pivot: [0, 0, 0], g, quads: bake(g, { range: 9, power: .8, ...GLOW }) }], a = atlas(part, 256);
@@ -278,3 +280,4 @@ if (GOD == 'necro') { // Havran s listom: telo z agentov Elity, karmínové svet
 }
 if (GOD == 'judge') courier('judge_owl', court.owl(P, G));
 if (GOD == 'dimen') courier('dimen_swallow', sky.swallow(P, G));
+if (GOD == 'phantom') courier('phantom_magpie', masks.magpie(P, G));

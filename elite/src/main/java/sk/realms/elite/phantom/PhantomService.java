@@ -40,6 +40,32 @@ public final class PhantomService {
     /** Dá sa tento hráč oklamať? Zakladateľ nikdy, Prízrak svoje klamy vidí. */
     static boolean deceived(ServerPlayer p) { return is(p) || !EliteService.founder(p); }
 
+    /** Kult povedal, koľko hercov práve žije. */
+    public static void actors(MinecraftServer server, int n) {
+        Phantom p = phantom(server);
+        if (p.actors == n) return;
+        p.actors = n;
+        dirty(server);
+    }
+
+    /** Človek mu požičal svoju tvár z vlastnej vôle. Vybraná tvár ostane; {@code false} = sieň je plná alebo človek nie je nablízku. */
+    public static boolean lend(MinecraftServer server, UUID person) {
+        Folk.Where w = Folk.where(server, person);
+        if (w == null || w.body() == null) return false;
+        Phantom p = phantom(server);
+        int chosen = p.chosen;
+        boolean ok = Guile.copy(server, w.body()) == Refusal.NONE;
+        if (p.face(chosen) != null) p.chosen = chosen;
+        return ok;
+    }
+
+    /** Vymyslené tváre: kto sú v očiach ľudí a ako sa volajú. */
+    public static java.util.Map<String, String> roles(MinecraftServer server) {
+        java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+        for (Face f : phantom(server).faces) if (!f.stolen()) m.put(f.person, f.name);
+        return m;
+    }
+
     static void fooled(MinecraftServer server) {
         phantom(server).fooled++;
         dirty(server);

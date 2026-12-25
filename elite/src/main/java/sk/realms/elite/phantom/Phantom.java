@@ -42,6 +42,8 @@ public final class Phantom {
 
     /** Čakanie po tom, čo Prízrakovi tvár niekto strhol. */
     public static final int TORN = 60;
+    /** O koľko sekúnd ho skráti každý herec z jeho kultu a pod čo nikdy neklesne. */
+    public static final int COVER = 10, SOONEST = 10;
 
     /** Jedna tvár: vymyslená postava, alebo podoba skutočného obyvateľa ({@code real} = ID jeho postavy). */
     public static final class Face {
@@ -68,6 +70,8 @@ public final class Phantom {
     /** Ktoré klamy už použil (bity) a či pod cudzou tvárou s niekým hovoril; kroky sprievodcu. */
     public int used;
     public boolean spoke;
+    /** Koľko hercov ho kryje; nastavuje ho Religion. */
+    public int actors;
     /** Koľkokrát niekto naletel. */
     public long fooled;
 
@@ -175,6 +179,9 @@ public final class Phantom {
         if (chosen == id) chosen = faces.isEmpty() ? 0 : faces.getFirst().id;
         return Refusal.NONE;
     }
+
+    /** Ako dlho po strhnutí tváre nemôže nasadiť ďalšiu, v sekundách. */
+    public int torn() { return Math.max(SOONEST, TORN - COVER * Math.max(0, actors)); }
 
     /** Ďalšia tvár v poradí. */
     public @Nullable Face next() {

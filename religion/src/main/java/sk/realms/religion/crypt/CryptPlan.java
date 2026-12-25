@@ -78,6 +78,7 @@ public final class CryptPlan {
         }
         if (god == God.JUDGE && level > 1) Style.court(p.out);
         if (god == God.DIMENSIONIST && level > 1) Style.heavens(p.out);
+        if (god == God.PHANTOM && level > 1) Style.theatre(p.out);
         return p.out;
     }
 

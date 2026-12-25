@@ -17,11 +17,11 @@ import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.core.God;
 
-/** Posol kultu; u Nekromanta havran, u Sudcu sova, u Dimenzionistu lastovička, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
+/** Posol kultu; u Nekromanta havran, u Sudcu sova, u Dimenzionistu lastovička, u Prízraka straka, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
 public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.State> {
     private static final Identifier LETTER = CultClient.id("letter");
     /** Vtáky podľa poradia {@link God}; zakladateľ má moru. */
-    private static final Identifier[] BIRDS = {null, CultClient.id("necro_raven"), CultClient.id("judge_owl"), CultClient.id("dimen_swallow")};
+    private static final Identifier[] BIRDS = {null, CultClient.id("necro_raven"), CultClient.id("judge_owl"), CultClient.id("dimen_swallow"), CultClient.id("phantom_magpie")};
 
     public static final class State extends EntityRenderState {
         float yaw;
@@ -83,7 +83,7 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         super.submit(s, pose, out, camera);
     }
 
-    /** Havran, sova alebo lastovička: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
+    /** Havran, sova, lastovička alebo straka: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
     private static void bird(State s, PoseStack pose, SubmitNodeCollector out) {
         VoxelModel m = VoxelModel.get(BIRDS[s.god.ordinal()]);
         float t = s.ageInTicks, beat = s.perched ? 1.15F + .04F * Mth.sin(t * .08F) : .15F + Mth.sin(t * .55F) * .75F, cube = m.cube * .8F;

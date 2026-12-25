@@ -57,6 +57,7 @@ public final class CultEvents {
         EliteApi.addPrinted(CultService::printed);
         EliteApi.addMarked(Oaths::marked);
         EliteApi.addCrossed(Roads::crossed);
+        EliteApi.addTorn(Stage::torn);
     }
 
     /** Text z riadku správy; „#“ na začiatku znamená kľúč prekladu. */

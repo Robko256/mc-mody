@@ -180,18 +180,20 @@ public final class Guile {
         return wear(sp, f);
     }
 
-    /** Zloží tvár. {@code torn} = strhol ju zásah alebo stretnutie s pravým, vtedy treba minútu počkať. */
+    /** Zloží tvár. {@code torn} = strhol ju zásah alebo stretnutie s pravým, vtedy treba počkať ({@link Phantom#torn}). */
     static Refusal unmask(ServerPlayer sp, boolean torn) {
         MinecraftServer server = sp.level().getServer();
         Phantom ph = PhantomService.phantom(server);
-        if (ph.worn == 0) return Refusal.NO_FACE;
+        Face had = ph.worn();
+        if (had == null) return Refusal.NO_FACE;
         ph.worn = 0;
-        READY.put(Power.FACE, server.getTickCount() + (sp.getAbilities().instabuild ? 0 : (torn ? Phantom.TORN : Power.FACE.wait) * 20));
+        READY.put(Power.FACE, server.getTickCount() + (sp.getAbilities().instabuild ? 0 : (torn ? ph.torn() : Power.FACE.wait) * 20));
         PhantomService.dirty(server);
         fx(sp, Fx.on(Effect.DROP, sp, 30));
         sound(sp, torn ? SoundEvents.GLASS_BREAK : SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.7F, torn ? 0.8F : 1.2F);
         PhantomService.show(sp);
         PhantomService.hud(sp);
+        if (torn) sk.realms.elite.api.EliteApi.torn(server, had.name);
         return Refusal.NONE;
     }
 
@@ -204,6 +206,12 @@ public final class Guile {
     }
 
     static Refusal steal(ServerPlayer sp, Entity of) {
+        Refusal r = copy(sp.level().getServer(), of);
+        return r != Refusal.NONE ? r : wear(sp, PhantomService.phantom(sp.level().getServer()).face(PhantomService.phantom(sp.level().getServer()).chosen));
+    }
+
+    /** Uloží podobu človeka do siene zrkadiel a vyberie ju. */
+    static Refusal copy(MinecraftServer server, Entity of) {
         if (of instanceof Player) return Refusal.PLAYER;
         int look, stage;
         String garb;
@@ -218,13 +226,13 @@ public final class Guile {
             garb = Phantom.VILLAGER + v.getVillagerData().profession().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:none") + "|" + v.getVillagerData().type().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:plains");
         } else return Refusal.NO_TARGET;
         if (stage == 0) return Refusal.CHILD;
-        MinecraftServer server = sp.level().getServer();
         UUID person = Folk.of(of);
         Folk.Person known = person == null ? null : Folk.find(server, person);
         String name = of.getCustomName() != null ? of.getCustomName().getString() : known != null ? known.name() : "#" + of.getType().getDescriptionId();
         Face f = PhantomService.phantom(server).steal(of.getUUID().toString(), (person == null ? of.getUUID() : person).toString(), name, look, stage, garb);
         if (f == null) return Refusal.FULL;
-        return wear(sp, f);
+        PhantomService.dirty(server);
+        return Refusal.NONE;
     }
 
     /** Stojí tu ten pravý? Dva rovnaké ľudia vedľa seba klam prezradia. */

@@ -24,6 +24,8 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     /** Modely podľa boha a hodnosti. */
     private static final Identifier[][] MODEL = Arrays.stream(God.values()).map(g -> Arrays.stream(RANK).map(r -> CultClient.id(g.art(r))).toArray(Identifier[]::new)).toArray(Identifier[][]::new);
     private static final Identifier SOUL = CultClient.id("necro_soul"), DEED = Identifier.fromNamespaceAndPath("realms_elite", "sudca_zvitok"), STAR = CultClient.id("dimen_soul");
+    /** Päť tvárí Prízrakovho pápeža: pokoj, hnev, smútok, strach a závisť. */
+    private static final Identifier[] FACES = java.util.stream.IntStream.range(0, 5).mapToObj(i -> CultClient.id("phantom_face_" + i)).toArray(Identifier[]::new);
     private static final int SWARM = 9;
     private static final float BIRTH = 100;
 
@@ -72,7 +74,8 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
         VoxelModel m = VoxelModel.get(MODEL[s.god.ordinal()][s.role]);
         float t = s.ageInTicks, k = s.kneel, b = s.bow, breath = Mth.sin(t * .05F + s.role) * .012F;
-        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), 7), LightCoordsUtil.sky(s.lightCoords));
+        // Biely porcelán by v tme lampášov zhnedol, preto má vlastný jas.
+        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), s.god == God.PHANTOM ? 15 : 7), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
         pose.scale(-1, -1, 1);
@@ -132,7 +135,15 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 64F, LightCoordsUtil.pack(14, 14), OverlayTexture.NO_OVERLAY);
     }
 
-    /** Živé mory a motýle (u Nekromanta duše, u Sudcu prísahy, u Dimenzionistu úlomky brán): krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
+    /** Maska okolo pápeža Bez tváre: hľadí od neho a pomaly sa nakláňa, akoby počúvala. */
+    private static void face(PoseStack pose, SubmitNodeCollector out, int i, float t) {
+        VoxelModel m = VoxelModel.get(FACES[i % FACES.length]);
+        pose.mulPose(Axis.YP.rotation(-Mth.HALF_PI + Mth.sin(t * .05F + i) * .35F));
+        pose.mulPose(Axis.ZP.rotation(Mth.sin(t * .07F + i * 2) * .25F));
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 52F, LightCoordsUtil.pack(12, 12), OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Živé mory a motýle (u Nekromanta duše, u Sudcu prísahy, u Dimenzionistu úlomky brán, u Prízraka masky): krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
     private static void swarm(State s, PoseStack pose, SubmitNodeCollector out, int light) {
         int many = s.birth < 1 ? SWARM * 4 : SWARM;
         for (int i = 0; i < many; i++) {
@@ -158,6 +169,11 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
             }
             if (s.god == God.DIMENSIONIST) {
                 star(pose, out, i, t);
+                pose.popPose();
+                continue;
+            }
+            if (s.god == God.PHANTOM) {
+                face(pose, out, i, t);
                 pose.popPose();
                 continue;
             }

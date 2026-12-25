@@ -16,7 +16,9 @@ public enum God {
     /** Boh prísah, záväzkov a odplaty: ukrivdení mu prisahajú a sú jeho svedkami. */
     JUDGE(1, "judge", List.of(Task.FAVOUR, Task.CALM, Task.PEACE, Task.SECRET)),
     /** Boh priestoru a dimenzií: nespokojní a odvážni strážia jeho brány. Poradie sa ukladá v blokoch, nový boh ide na koniec. */
-    DIMENSIONIST(2, "dimen", List.of(Task.FAVOUR, Task.CALM, Task.PART, Task.SECRET));
+    DIMENSIONIST(2, "dimen", List.of(Task.FAVOUR, Task.CALM, Task.PART, Task.SECRET)),
+    /** Boh klamu, identity a tajomstiev: závistliví a klamári mu požičajú tvár a hrajú preňho. */
+    PHANTOM(3, "phantom", List.of(Task.FAVOUR, Task.CALM, Task.SCANDAL, Task.SECRET));
 
     /** Pozícia v Elite. */
     public final int seat;

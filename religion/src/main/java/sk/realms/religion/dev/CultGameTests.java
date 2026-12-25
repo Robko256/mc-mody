@@ -77,6 +77,7 @@ public final class CultGameTests {
         TESTS.register("cult_necro", () -> CultGameTests::necro);
         TESTS.register("cult_judge", () -> CultGameTests::judge);
         TESTS.register("cult_dimen", () -> CultGameTests::dimen);
+        TESTS.register("cult_phantom", () -> CultGameTests::phantom);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
 
@@ -677,6 +678,69 @@ public final class CultGameTests {
         CultMenu.open(p);
         t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 1, "okno neukazuje jeho kult");
         JudgeService.judge(server).oaths.remove(oath);
+        clear(t);
+        CryptLife.tick(server, c);
+        EliteService.dismiss(server);
+        t.succeed();
+    }
+
+    /** Kult Prízraka: divadlo, herec požičia tvár a kryje boha, hra očistí postavu, škandál zničí povesť cieľa. */
+    private static void phantom(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult c = CultData.get(server).cult(God.PHANTOM.seat);
+        t.assertTrue(Trial.play(p, God.PHANTOM.seat) == Order.Refusal.NONE && CultService.cult(p) == c, "Prízrak nevelí svojmu kultu");
+        t.assertTrue(CultService.found(p) == Refusal.NONE && c.pope().id.equals(Cult.popeId(3)), "Pápež Bez tváre nevznikol");
+        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEALS.get(God.PHANTOM.ordinal()).get())), "chýba pečať divadla");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "divadlo sa nezačalo");
+        c.level = 5;
+        people(t, c);
+        Crypt.finish(server, c);
+        t.assertTrue(CryptPlan.of(5, God.PHANTOM).values().stream().noneMatch(s -> s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.PURPLE_CARPET)), "v divadle je cudzí blok");
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
+        for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
+
+        sk.realms.elite.phantom.Phantom ph = sk.realms.elite.phantom.PhantomService.phantom(server);
+        List<Folk.Person> all = People.targets(server, c, 60).stream().filter(x -> !People.magnate(x) && Minds.of(server, x.id()).grip == null).toList();
+        Folk.Person liar = all.get(0);
+        long day = EconomyService.day(server);
+        Minds.impose(server, liar.id(), Emotion.ENVY, 95, "", "", 30);
+        t.assertTrue(People.pick(server, c, liar).emotion() == Emotion.ENVY && CultService.take(p, liar.id()) == Refusal.NONE, "pápež nevidí závistlivého");
+        c.subject(liar.id().toString()).ready = 100;
+        c.swear("00000000-0000-0000-0000-00000000000b", "Starý herec");
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 18.5);
+        p.snapTo(in.x, in.y, in.z);
+        t.assertTrue(CultService.claim(p, liar.id()) == Refusal.NONE && c.pledged.size() == 2, "herec nehrá");
+        t.assertTrue(ph.torn() == sk.realms.elite.phantom.Phantom.TORN - 2 * sk.realms.elite.phantom.Phantom.COVER, "herci Prízraka nekryjú: " + ph.torn());
+        t.assertTrue(Minds.of(server, liar.id()).level(Emotion.ENVY, day) == 0, "stále závidí");
+
+        // Susedia herca si o vymyslenej postave pamätajú zlé; po hre jej zasa veria.
+        String role = sk.realms.elite.api.EliteApi.roles(server).keySet().iterator().next();
+        Folk.Person seen = all.stream().skip(1).filter(o -> o.roles().stream().anyMatch(r -> liar.roles().stream().anyMatch(q -> q.place().equals(r.place())))).findFirst().orElseThrow();
+        Minds.edit(server, seen.id()).bond(role, "Matej Hruška", -60, -40, day);
+        t.assertTrue(CultService.send(p, liar.id(), true) == Refusal.NONE && Minds.of(server, seen.id()).tie(role).trust > 0, "postava ostala s pokazenou povesťou");
+
+        rich(t, p, 200_000);
+        Folk.Person target = all.stream().skip(1).filter(o -> !o.id().equals(seen.id()) && o.roles().stream().anyMatch(r -> seen.roles().stream().anyMatch(q -> q.place().equals(r.place())))).findFirst().orElseThrow();
+        t.assertTrue(CultService.order(p, Cult.Task.RAGE, target.id()) == Refusal.NOT_YOURS, "plní príkaz iného boha");
+        t.assertTrue(CultService.order(p, Cult.Task.SCANDAL, target.id()) == Refusal.NONE, "škandál sa nedá prikázať");
+        java.util.Map<UUID, Integer> before = new java.util.HashMap<>();
+        for (Folk.Person o : all) before.put(o.id(), Minds.of(server, o.id()).tie(target.id().toString()).trust);
+        c.orders.getFirst().left = .5;
+        c.day = day - 1;
+        CultService.daily(server);
+        t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("done.scandal")) && c.souls == 1, "škandál nebol: " + c.reports.stream().map(r -> r.key).toList());
+        t.assertTrue(all.stream().filter(o -> Minds.of(server, o.id()).tie(target.id().toString()).trust <= before.get(o.id()) - 30).count() > 0, "okolie cieľu stále verí");
+
+        sk.realms.elite.api.EliteApi.torn(server, "Matej Hruška");
+        t.assertTrue(c.reports.getFirst().key.equals("torn"), "herci nehlásia strhnutú tvár");
+        CultService.lost(server, liar.id());
+        t.assertTrue(c.pledged.size() == 1 && ph.torn() == sk.realms.elite.phantom.Phantom.TORN - sk.realms.elite.phantom.Phantom.COVER, "mŕtvy ostal hercom");
+        CultMenu.open(p);
+        t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 3, "okno neukazuje jeho kult");
+        c.pledged.clear();
+        sk.realms.elite.phantom.PhantomService.actors(server, 0);
         clear(t);
         CryptLife.tick(server, c);
         EliteService.dismiss(server);

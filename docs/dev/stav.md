@@ -24,6 +24,12 @@
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
 
+## 2026-12-25 – Religion: kult Prízraka
+- **Hotové:** piaty boh so všetkými hodnosťami, divadlo, maskéreň, straka, herci (požičaná tvár, čakanie po strhnutí 60 až 10 s) a príkaz Škandál. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 155 GameTestov Religion (nový `cult_phantom`), 161 GameTestov Elite, snímky `REVIEW_SCENE=prizrak`.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Architekta mysle, potom Vládcu svorky.
+
 ## 2026-12-25 – Religion: kult Dimenzionistu
 - **Hotové:** štvrtý boh so všetkými hodnosťami, hvezdáreň, obchod s mapami, lastovička, strážcovia brán (sila siete 10 až 15, hlásenie cudzích prechodov) a príkaz Odlúčiť. Zápis `docs/religion/05-kult-v-hre.md`.
 - **Overené:** JUnit, 154 GameTestov Religion (nový `cult_dimen`), 161 GameTestov Elite, snímky `REVIEW_SCENE=dimenzionista`.

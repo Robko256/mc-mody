@@ -38,11 +38,17 @@ public final class EliteApi {
         void crossed(MinecraftServer server, String who, String gate);
     }
 
+    /** Prízrakovi niekto strhol tvár; {@code face} je meno, pod ktorým vystupoval. */
+    public interface Torn {
+        void torn(MinecraftServer server, String face);
+    }
+
     private static final int LINES = 3;
     private static final List<Function<MinecraftServer, List<Component>>> PAGES = new CopyOnWriteArrayList<>();
     private static final List<Printed> PRINTED = new CopyOnWriteArrayList<>();
     private static final List<Marked> MARKED = new CopyOnWriteArrayList<>();
     private static final List<Crossed> CROSSED = new CopyOnWriteArrayList<>();
+    private static final List<Torn> TORN = new CopyOnWriteArrayList<>();
 
     private EliteApi() {
     }
@@ -63,6 +69,23 @@ public final class EliteApi {
 
     /** Koľko strážcov brán má Dimenzionista vo svojom kulte; posilňujú jeho sieť. */
     public static void guards(MinecraftServer server, int n) { sk.realms.elite.dimen.DimenService.guards(server, n); }
+
+    public static void addTorn(Torn t) { TORN.add(t); }
+
+    /** Volá len Elite. */
+    public static void torn(MinecraftServer server, String face) { for (Torn t : TORN) t.torn(server, face); }
+
+    /** Koľko hercov má Prízrak vo svojom kulte; po strhnutí tváre mu skrátia čakanie. Vráti nové čakanie v sekundách. */
+    public static int actors(MinecraftServer server, int n) {
+        sk.realms.elite.phantom.PhantomService.actors(server, n);
+        return sk.realms.elite.phantom.PhantomService.phantom(server).torn();
+    }
+
+    /** Človek z kultu požičia Prízrakovi svoju tvár. */
+    public static boolean lend(MinecraftServer server, UUID person) { return sk.realms.elite.phantom.PhantomService.lend(server, person); }
+
+    /** Osoby, ktoré si Prízrak vymyslel: ID v očiach ľudí a meno. */
+    public static java.util.Map<String, String> roles(MinecraftServer server) { return sk.realms.elite.phantom.PhantomService.roles(server); }
 
     /** Volá len Elite. */
     public static void marked(MinecraftServer server, String face, String name) { for (Marked m : MARKED) m.marked(server, face, name); }

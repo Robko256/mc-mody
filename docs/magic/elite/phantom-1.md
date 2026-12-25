@@ -15,7 +15,7 @@
 ## Čísla (môj návrh, meniteľné v `Phantom.Power`)
 | Klam | Čakanie | Trvanie | Účinok |
 |---|---|---|---|
-| Tvár | 3 s | kým ju nezloží | zásah ju strhne a minútu sa nedá nasadiť ďalšia |
+| Tvár | 3 s | kým ju nezloží | zásah ju strhne a minútu sa nedá nasadiť ďalšia; každý herec kultu (docs/religion/05) čakanie skráti o 10 s, najmenej na 10 s |
 | Krádež tváre | 10 s | – | dosah 8 blokov; hráča ani dieťa nie |
 | Dvojníci | 40 s | 20 s | traja, príšery idú po nich; pri zakrádaní stoja |
 | Falošná stena | 30 s | 60 s | zakryje priechod do 7 × 5 blokov materiálom múru vedľa; prejsť sa dá |
