@@ -214,22 +214,12 @@ public final class EliteService {
         return r;
     }
 
-    /** Jednoduchý alebo detailný štýl postavy; silu ani podobu nemení. */
-    public static Order.Refusal style(ServerPlayer sp) {
-        MinecraftServer server = sp.level().getServer();
-        Order.Refusal r = order(server).style(sp.getUUID());
-        if (r != Order.Refusal.NONE) return r;
-        dirty(server);
-        restore(sp);
-        return r;
-    }
-
     /** Podoba, ktorú má vidieť okolie; −1 = obyčajný hráč. V Astráli má zakladateľ vždy astrálnu. */
     public static int shown(ServerPlayer sp) {
         if (!acting(sp)) return Trial.look(sp);
         Order.Member m = member(sp);
         if (m == null) return -1;
-        return sk.realms.elite.astral.AstralService.inside(sp) ? Order.model(true, m.spirit, m.plain) : m.magic ? Order.model(false, m.look, m.plain) : -1;
+        return sk.realms.elite.astral.AstralService.inside(sp) ? Order.SPIRIT + m.spirit : m.magic ? m.look : -1;
     }
 
     public static void tick(MinecraftServer server) {

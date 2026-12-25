@@ -70,7 +70,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         switch (tab) {
             case TAB_LOOK -> {
                 primary(PW, tr(v.astral ? v.magic ? "power.off" : "power.on" : v.magic ? "to_civil" : "to_magic"), () -> send(EliteNetwork.Action.CHANGE, 0)).active = !v.changing;
-                button(Ui.RX1 - 112, Ui.RTOP + 5, 108, 14, tr(v.plain ? "style.plain" : "style.rich"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.STYLE, 0));
             }
             case TAB_CANE -> {
                 button(Ui.LX0, 176, PW, 16, tr("cane.call"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.CANE, 0));
@@ -173,13 +172,6 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
         }
     }
 
-    /** Postava patrí pod tlačidlo štýlu, preto sa kreslí ešte pred tlačidlami. */
-    @Override
-    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
-        EliteView v = menu.view();
-        if (v != null && v.founder && tab == TAB_LOOK) figure(g, Order.model(v.astral, v.astral ? v.spirit : v.look, v.plain), Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
-    }
-
     /** Postava v zvolenej magickej podobe, v 3D aj s doplnkami; otáča sa za myšou. */
     private void figure(GuiGraphicsExtractor g, int look, int x0, int y0, int x1, int y1) {
         if (minecraft == null || minecraft.player == null) return;
@@ -219,7 +211,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             int x = Ui.LX0 + i * (w + 6);
             boolean on = i == (v.astral ? v.spirit : v.look);
             S.card(g, x, CARD_Y, x + w, CARD_Y + CARD_H, on || i == over);
-            pic(g, (v.astral ? SPIRITS : LOOKS)[i] + (v.plain ? "_simple" : ""), x + 3, CARD_Y + 3, w - 6, 54);
+            pic(g, (v.astral ? SPIRITS : LOOKS)[i], x + 3, CARD_Y + 3, w - 6, 54);
             if (!on) g.fill(x + 3, CARD_Y + 3, x + w - 3, CARD_Y + 57, i == over ? 0x20000000 : 0x70080410);
             Component n = tr((v.astral ? "spirit." : "look.short.") + i);
             Ui.bold(g, font, n, x + (w - Ui.width(font, n.getString(), Ui.BOLD)) / 2, CARD_Y + 62, w, on ? 0xFFFFFFFF : S.inkSoft());
@@ -235,6 +227,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             Skin.diamond(g, px + 10, py + 8, 2, v.magic ? AMOK : 0xFF4A3066, 0xFFFFC0E6);
             Ui.text(g, font, tr("power." + i), px + 18, py + 4, CARD_W - 20, v.magic ? 0xFFFFFFFF : S.inkSoft());
         }
+        figure(g, v.astral ? Order.SPIRIT + v.spirit : v.look, Ui.RX0, Ui.RTOP + 1, Ui.RX1, Ui.ACTION_Y - 5);
     }
 
     private void cane(GuiGraphicsExtractor g, EliteView v) {
@@ -374,7 +367,7 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             g.fill(cx - r, cy - r, cx + r, cy + r, taken ? 0xFFEFE4E4 : 0xFF8A7C8C);
             g.fill(cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, taken ? 0xFF3F128C : 0xFF130E1A);
             // Tvár zakladateľa z portrétu zvolenej podoby
-            if (i == 0 && taken) g.blit(art(LOOKS[v.look] + (v.plain ? "_simple" : "")), cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, v.look == 0 ? 0.31F : 0.30F, v.look == 0 ? 0.69F : 0.68F, 0.02F, 0.59F);
+            if (i == 0 && taken) g.blit(art(v.look == 0 ? "look_mask" : "look_coat"), cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, v.look == 0 ? 0.31F : 0.30F, v.look == 0 ? 0.69F : 0.68F, 0.02F, 0.59F);
             else Ui.bold(g, font, Component.literal(ROMAN[i]), cx - Ui.width(font, ROMAN[i], Ui.BOLD) / 2, cy - 4, 20, taken ? 0xFFFFFFFF : S.inkOff());
         }
         Ui.wrap(g, font, tr("order.about.0"), Ui.RX0, Ui.RTOP + 154, PW, S.ink(), 2);

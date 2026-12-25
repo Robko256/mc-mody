@@ -478,12 +478,5 @@
   "realms_elite.screen.power.off": "Power off",
   "realms_elite.look.astral_tien": "Shade",
   "realms_elite.look.astral_hvezdar": "Stargazer",
-  "realms_elite.look.astral_hmlovina": "Nebula",
-  "realms_elite.screen.style.plain": "Style: simple",
-  "realms_elite.screen.style.rich": "Style: detailed",
-  "realms_elite.look.mask_simple": "Mask (simple)",
-  "realms_elite.look.coat_simple": "Coat (simple)",
-  "realms_elite.look.astral_tien_simple": "Shade (simple)",
-  "realms_elite.look.astral_hvezdar_simple": "Stargazer (simple)",
-  "realms_elite.look.astral_hmlovina_simple": "Nebula (simple)"
+  "realms_elite.look.astral_hmlovina": "Nebula"
 }

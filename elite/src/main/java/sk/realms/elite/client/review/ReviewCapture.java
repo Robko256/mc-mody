@@ -107,14 +107,13 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby v oboch štýloch), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista; bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista; bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
             if (scene.isEmpty() || scene.equals("okno")) windows();
             if (scene.isEmpty() || scene.equals("astral")) astral(true);
             if (scene.equals("astralne")) astral(false);
-            if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
@@ -246,36 +245,6 @@ public final class ReviewCapture {
         }
         server(srv -> EliteService.apply(player(srv), false, 0));
         command("time set 6000");
-    }
-
-    /** Všetkých päť podôb v detailnom aj jednoduchom štýle, vedľa nich obyčajný hráč ako mierka. */
-    private void styles() {
-        hall();
-        command("clear @a", "summon minecraft:mannequin " + at(2.1, 0, 12.5) + " {Rotation:[180f,0f]}");
-        client("kamera", mc -> mc.options.fov().set(50));
-        for (int i = 0; i < 5; i++) for (int plain = 0; plain < 2; plain++) {
-            int look = Order.model(i >= Order.LOOKS, i >= Order.LOOKS ? i - Order.LOOKS : i, plain == 1);
-            server(srv -> sk.realms.elite.net.EliteNetwork.look(player(srv), look));
-            for (int side = 0; side < 3; side++) {
-                int s = side;
-                client("strana", mc -> mc.options.setCameraType(s < 2 ? net.minecraft.client.CameraType.THIRD_PERSON_FRONT : net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-                command("tp @a " + at(0.5, 0, 12.5) + " " + (side == 1 ? 145 : 180) + " 4");
-                waitTicks(16);
-                client("postoj", mc -> mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.yHeadRot = mc.player.getYRot());
-                shot("styl/" + i + "_" + plain + "_" + side, Looks.NAMES[look], "world", null, null);
-            }
-        }
-        server(srv -> {
-            ServerPlayer p = player(srv);
-            var m = EliteService.member(p);
-            m.magic = m.plain = true;
-            EliteService.restore(p);
-            EliteMenu.open(p);
-        });
-        until("okno", mc -> mc.screen instanceof EliteScreen s && s.getMenu().view() != null);
-        waitTicks(12);
-        shot("styl/okno", "Výber štýlu v okne", "gui", null, null);
-        client("zavrieť", mc -> mc.player.closeContainer());
     }
 
     private static String scene() {
