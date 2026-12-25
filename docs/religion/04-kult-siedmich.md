@@ -12,6 +12,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 02:21: katolícka cirkev je hlavne o **politike a manipulácii**, grécka viera je skôr **historické dedičstvo**.
 - 02:23: Elita ostáva **stále kultom**, na verejné náboženstvo neprerastie (ruší jeho odpoveď z 02:13). Chce **úrovne kultu**.
 - 02:23: Elita má limity, ale **nie náhodu**: žiadne „šanca 20 %“. Mantinely áno, svet však ovláda Elita.
+- 02:27: kult má byť pre Elitu **drahý a má bolieť**. Sám zarába, ale **rast a podobné veci financujú nenávratné dotácie Elity**. Bez toho by to bol nástroj bez mantinelov. Priebeh konceptu podľa úrovní sa mu páči.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -36,19 +37,27 @@ Meno ani znak nevytvárajú držiteľa: neobsadené miesto nemá schopnosti ani 
 
 **Príprava človeka.** Ucho si všimne človeka so skutočnou udalosťou, šepkár sa s ním zblíži, sprievodca ho privedie do krypty a posilní potrebnú emóciu, boh si ho vezme alebo nechá dozrieť. Úlohy majú skutoční obyvatelia. Príprava trvá známy počet dní podľa človeka, výsledok je istý. Okno „Pripravení ľudia“ ukazuje dôvod, emóciu a pripravenosť. Prosby z `03` sú jeden z kanálov, ktorými sa kult o človeku dozvie.
 
-**Sedem úrovní.** Úroveň určuje dosah a počet vecí naraz, nie šancu na úspech. Postup: dosť ľudí a jeden veľký čin, ktorý Siedmi vykonajú vo svete.
+**Sedem úrovní.** Úroveň určuje dosah a počet vecí naraz, nie šancu na úspech. Postup: dosť ľudí, jeden veľký čin, ktorý Siedmi vykonajú vo svete, a dotácia.
 
-| Úroveň | Ľudí v kulte | Kam siaha | Pripravených naraz na boha |
-|---|---|---|---|
-| 1 Šepot | veľkňaz | krypta, mená a tajomstvá jedného mesta | 1 |
-| 2 Kruh | 7 | krčma, nemocnica, kostol | 2 |
-| 3 Sieť | 20 | banka, noviny, obchod | 4 |
-| 4 Ruka | 50 | polícia, úrady, viac miest | 7 |
-| 5 Tieň | 100 | strany, sudcovia, biskupi | 11 |
-| 6 Trón za trónom | 200 | panovník, zákony, vojna a mier | 16 |
-| 7 Vôľa Siedmich | 400 | každý štát sveta | 22 |
+| Úroveň | Ľudí v kulte | Kam siaha | Pripravených naraz na boha | Dotácia (vyššia z dvoch) |
+|---|---|---|---|---|
+| 1 Šepot | veľkňaz | krypta, mená a tajomstvá jedného mesta | 1 | – |
+| 2 Kruh | 7 | krčma, nemocnica, kostol | 2 | 5 000 € alebo 5 % majetku |
+| 3 Sieť | 20 | banka, noviny, obchod | 4 | 20 000 € alebo 8 % |
+| 4 Ruka | 50 | polícia, úrady, viac miest | 7 | 60 000 € alebo 12 % |
+| 5 Tieň | 100 | strany, sudcovia, biskupi | 11 | 150 000 € alebo 16 % |
+| 6 Trón za trónom | 200 | panovník, zákony, vojna a mier | 16 | 350 000 € alebo 20 % |
+| 7 Vôľa Siedmich | 400 | každý štát sveta | 22 | 800 000 € alebo 25 % |
 
 Každý aktívny člen pridá vlastného veľkňaza a vlastný počet pripravených ľudí.
+
+**Dotácie.** Kult má vlastný účet v Economy.
+- Vlastné príjmy (dary členov, služby, majetok) kryjú len bežný chod. Rast ani príkazy z nich platiť nejde.
+- Rast a príkazy platia členovia Elity z osobných peňazí, nie z účtov firiem. Skladajú sa podľa dohody a podiel sa ráta z čistého majetku prispievateľov.
+- Príkaz stojí asi 10 % pevnej sumy za úroveň, na ktorú siaha, najmenej 500 €. Cenu vidno vopred.
+- Dotácia je nenávratná a z kultu sa nedá vyberať. Peniaze nezanikajú, dostanú ich skutoční ľudia a firmy (mzdy, stavby, úplatky).
+- Pevné sumy × cenová hladina mesta. Kto nemá dosť, môže si požičať, alebo úroveň počká.
+- Použitý človek z kultu odchádza a treba ho nahradiť.
 
 **Mantinely** (vždy vopred viditeľné, žiadny hod kockou): počet naraz, dosah podľa úrovne, čas príkazu, stopy (kult ich zahladí, ale je vtedy zamestnaný). Príkaz mimo dosahu sa nedá zadať a okno ukáže, ktorá úroveň ho odomkne.
 
