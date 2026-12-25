@@ -6,11 +6,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import org.jspecify.annotations.Nullable;
@@ -24,14 +26,42 @@ public final class FittingData extends SavedData {
         static final int TRIES = 3, WAIT_TICKS = 600;
         static final Codec<Lock> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.optionalFieldOf("owner", "").forGetter(l -> l.owner),
-                Codec.STRING.optionalFieldOf("pin", "").forGetter(l -> l.pin)
-        ).apply(i, Lock::new));
+                Codec.STRING.optionalFieldOf("pin", "").forGetter(l -> l.pin),
+                VenueData.Access.CODEC.optionalFieldOf("rule").forGetter(l -> Optional.of(l.rule)),
+                Codec.BOOL.optionalFieldOf("door", false).forGetter(l -> l.door),
+                Codec.BOOL.optionalFieldOf("sensor", true).forGetter(l -> l.sensor),
+                Codec.INT.optionalFieldOf("close", 10).forGetter(l -> l.close),
+                Codec.INT.optionalFieldOf("cells", 0).forGetter(l -> l.cells),
+                BoundingBox.CODEC.optionalFieldOf("room").forGetter(l -> Optional.ofNullable(l.room))
+        ).apply(i, (owner, pin, rule, door, sensor, close, cells, room) -> {
+            Lock l = new Lock(owner, pin, rule.orElseGet(Lock::rule));
+            l.door = door;
+            l.sensor = sensor;
+            l.close = close;
+            l.cells = cells;
+            l.room = room.orElse(null);
+            return l;
+        }));
+
+        /** Zámok bez vlastného nastavenia prijíma kód stále. */
+        private static VenueData.Access rule() {
+            VenueData.Access a = new VenueData.Access();
+            a.hours = VenueData.Access.ALWAYS;
+            return a;
+        }
 
         String owner, pin;
+        /** Koho pustí okrem majiteľa, kedy prijíma kód, alarm a záznam. */
+        final VenueData.Access rule;
+        /** Trezorové dvere: senzor pohybu, o koľko sekúnd sa zavrú, veľkosť a obal uzavretej miestnosti aj so stenami. */
+        boolean door, sensor = true;
+        int close = 10, cells;
+        @Nullable BoundingBox room;
         int tries;
         private long until;
 
-        private Lock(String owner, String pin) {
+        private Lock(String owner, String pin, VenueData.Access rule) {
+            this.rule = rule;
             this.owner = owner;
             this.pin = pin;
         }
@@ -91,7 +121,9 @@ public final class FittingData extends SavedData {
 
     List<String> keys(String prefix) { return boxes.keySet().stream().filter(k -> k.startsWith(prefix)).toList(); }
 
-    public Lock lock(String key) { return locks.computeIfAbsent(key, k -> new Lock("", "")); }
+    public Lock lock(String key) { return locks.computeIfAbsent(key, k -> new Lock("", "", Lock.rule())); }
+
+    Map<String, Lock> locks() { return locks; }
 
     void unlock(String key) { if (locks.remove(key) != null) setDirty(); }
 

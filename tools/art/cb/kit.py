@@ -4,7 +4,7 @@ Sochársky kváder sa zadá v pixeloch (1/16 bloku) vo vlastnom rámci (Frame). 
 buniek urobí jeden model a zapíše ich ako stavy blokov modu (cb_*). Rola (`with role("box")`) určí, ktorý blok bunka dostane,
 a tým aj jej funkciu v hre. Výstup: modely, textúry, stavy blokov, `building.txt` (stavba) a `parts.txt` (tvary a kotvy).
 """
-import hashlib, json, math, random, shutil
+import collections, functools, hashlib, json, math, random, shutil
 from pathlib import Path
 from PIL import Image
 
@@ -38,6 +38,26 @@ class role:
     def __exit__(self, *a):
         global _role
         _role = self.old
+
+
+kinds: list[tuple] = []            # (od, do, druh): kvádre jedného predmetu; hra ho obkreslí ako jeden celok
+_kind = None
+
+
+def thing(name):
+    """Prvok je pre hráča jeden predmet (lev, stĺp, prepážka), aj keď zaberá viac buniek. Vnorený prvok patrí vonkajšiemu."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def run(*a, **k):
+            global _kind
+            if _kind: return fn(*a, **k)
+            _kind, n = name, len(boxes)
+            try: return fn(*a, **k)
+            finally:
+                _kind = None
+                kinds.append((n, len(boxes), name))
+        return run
+    return deco
 
 
 class loose:
@@ -197,16 +217,72 @@ class Frame:
 
 
 # ---------------------------------------------------------------- textúry
-def tex_noise(path, base, var=8, seed=1, streak=None, edge=None):
-    rnd = random.Random(seed)
+def _soft(rnd, size, cells):
+    """Hladký šum 16 × 16, ktorý sa dá skladať vedľa seba: body mriežky `cells` a prechod medzi nimi, hodnoty 0..1."""
+    cx, cy = cells
+    g = [[rnd.random() for _ in range(cx)] for _ in range(cy)]
+    s = lambda t: t * t * (3 - 2 * t)
+    out = []
+    for y in range(size):
+        v = y * cy / size
+        a, p = int(v), s(v % 1)
+        for x in range(size):
+            u = x * cx / size
+            b, q = int(u), s(u % 1)
+            top = g[a % cy][b % cx] * (1 - q) + g[a % cy][(b + 1) % cx] * q
+            low = g[(a + 1) % cy][b % cx] * (1 - q) + g[(a + 1) % cy][(b + 1) % cx] * q
+            out.append(top * (1 - p) + low * p)
+    lo, hi = min(out), max(out)
+    return [(v - lo) / (hi - lo or 1) for v in out]
+
+
+METAL = {"gold", "gold_dark", "gold_lit", "bronze", "bronze_dark", "iron", "iron_dark", "steel", "copper", "copper_dark"}
+STONE = {"marble", "marble_shade", "marble_dark", "sand", "sand_shade", "lime", "lime_shade", "white", "cream"}
+CLOTH = {"velvet", "leather", "red", "blue", "blue_dark", "teal", "green", "green_dark", "green_v", "burg", "burg_dark", "burg_v", "petrol", "petrol_dark", "petrol_v"}
+
+
+def tex_paint(path, name, base, var=8, seed=1, streak=None):
+    """Materiál namiesto náhodných bodiek: päť odtieňov v súvislých plôškach, tieň do studena a svetlo do tepla.
+
+    Kov má šikmý odlesk a zriedkavé ryhy, mramor žilky, drevo letokruhy a škáry dosiek, látka jemnú väzbu."""
+    rnd = random.Random(seed * 7919 + 13)
+    metal, stone, cloth, wood = name in METAL, name in STONE, name in CLOTH, name.startswith("wood")
+    warm = base[0] >= base[2]
+    k = 1.7 if metal else 1.1 if stone else 1.25
+    steps = [-2, -1, 0, 1, 2]
+    tone = []
+    for i, v in enumerate(_soft(rnd, 16, (4, 4) if not streak else (2, 8) if streak == "h" else (8, 2))):
+        x, y = i % 16, i // 16
+        if metal: v = v * .45 + .55 * (.5 + .5 * math.sin((x + y) * math.tau / 16 + .6))
+        t = min(4, int(v * 5))
+        if cloth and not streak and (x + y) % 4 == 0 and y % 2: t = max(0, t - 1)
+        tone.append(t)
+    if stone:                                            # žilky: dve šikmé lomené čiary cez celú dlaždicu
+        for _ in range(2):
+            x, drift = rnd.randrange(16), rnd.choice((-1, 1))
+            for y in range(16):
+                tone[y * 16 + x % 16] = 0
+                if rnd.random() < .3: tone[y * 16 + (x + 1) % 16] = min(tone[y * 16 + (x + 1) % 16], 1)
+                if rnd.random() < .55: x += drift
+    if metal:                                            # ryhy
+        for _ in range(3):
+            x, y, n = rnd.randrange(16), rnd.randrange(16), rnd.randint(2, 4)
+            for q in range(n): tone[((y + q) % 16) * 16 + (x + q) % 16] = 4 if rnd.random() < .6 else 0
+    if wood:
+        for q in range(16):                              # škára dosiek a uzol
+            a, b = (q, 0) if streak != "v" else (0, q)
+            tone[b * 16 + a] = 0
+            a, b = (q, 8) if streak != "v" else (8, q)
+            tone[b * 16 + a] = min(tone[b * 16 + a], 1)
+        kx, ky = rnd.randint(3, 6), rnd.randint(11, 13)
+        for a, b, v in ((0, 0, 0), (1, 0, 0), (-1, 0, 1), (2, 0, 1), (0, -1, 1), (1, -1, 1), (0, 1, 1), (1, 1, 1)): tone[(ky + b) * 16 + kx + a] = v
     im = Image.new("RGBA", (16, 16))
-    for y in range(16):
-        row = rnd.randint(-var, var) if streak == "h" else 0
-        for x in range(16):
-            random_col = (random.Random(seed * 99 + x).randint(-var, var) if streak == "v" else 0)
-            n = rnd.choice((-var, -var // 2, 0, 0, var // 2, var)) // (2 if streak else 1) + row + random_col
-            a = base[3] if len(base) > 3 else 255
-            im.putpixel((x, y), tuple(max(0, min(255, c + n)) for c in base[:3]) + (a,))
+    a = base[3] if len(base) > 3 else 255
+    for i, t in enumerate(tone):
+        d = steps[t] * var * k / 2
+        cool, hot = (-d * .25, d * .1) if d > 0 else (-d * .22, d * .12)      # svetlo dožlta, tieň domodra
+        c = (base[0] + d + (hot if warm else 0), base[1] + d, base[2] + d + (cool if warm else 0))
+        im.putpixel((i % 16, i // 16), tuple(max(0, min(255, round(v))) for v in c) + (a,))
     im.save(path)
 
 
@@ -226,7 +302,7 @@ TEX = {  # názov: (farba, rozptyl, smer)
 
 def make_textures(d: Path):
     d.mkdir(parents=True, exist_ok=True)
-    for i, (n, (c, v, s)) in enumerate(TEX.items()): tex_noise(d / f"{n}.png", c, v, i + 3, s)
+    for i, (n, (c, v, s)) in enumerate(TEX.items()): tex_paint(d / f"{n}.png", n, c, v, i + 3, s)
     # sklo: jemný modrý nádych a dva odlesky
     im = Image.new("RGBA", (16, 16), (176, 206, 224, 62))
     for i in range(16):
@@ -263,6 +339,7 @@ def _uv(d, a, b, wrap=True):
     return [round(v, 3) for v in (u0, v0, u1, v1)]
 
 
+cell_kinds: dict[tuple, collections.Counter] = {}
 N6 = ((0, 0, 1), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, -1), (0, -1, 0))
 MOD = "realms_economy"
 
@@ -277,7 +354,11 @@ def _cells():
             n = (c[0] + d[0], c[1] + d[1], c[2] + d[2])
             if n not in blocks: return n, d
         return None, None
-    for x0, y0, z0, x1, y1, z1, tex, em, rot, rl in boxes:
+    of = [None] * len(boxes)
+    for a, b, n in kinds:
+        for i in range(a, min(b, len(of))): of[i] = n
+    cell_kinds.clear()
+    for (x0, y0, z0, x1, y1, z1, tex, em, rot, rl), kd in zip(boxes, of):
         lo, hi = (x0, y0, z0), (x1, y1, z1)
         if rot:
             ctr = [(lo[i] + hi[i]) / 2 for i in range(3)]
@@ -318,6 +399,7 @@ def _cells():
                   None if not rot else (rot[0], rot[1], tuple(round(rot[2][i] - o[i] + sh[i], 3) for i in range(3))))
             if any(v < -16 or v > 32 for v in el[0] + el[1]): raise ValueError(f"mimo rozsahu {c} {tex}")
             cells.setdefault(k, set()).add(el)
+            cell_kinds.setdefault(k, collections.Counter())[kd] += 1
             if rl: roles.setdefault(k, rl)
     return cells, roles, dropped
 
@@ -376,6 +458,7 @@ def export(res: Path, lot):
         roles[c] = a[0]
     dump = lambda p, o: p.write_text(json.dumps(o, separators=(",", ":")))
     ids, count, parts, variants, rows = {}, {}, [], {}, []
+    things = {}
     for k in sorted(cells, key=lambda c: (c[1], c[2], c[0])):
         rl = roles.get(k)
         key = (rl, anchors.get(k), tuple(sorted(cells[k], key=repr)))
@@ -391,9 +474,15 @@ def export(res: Path, lot):
             variants.setdefault(b, {})[f"part={i}"] = {"model": f"{MOD}:block/cb/{b[3:]}_{i}"}
             parts.append(f"{b} {i} {_shape(key[2]):x}" + (" %s %s %s %s %s %s" % key[1][1:] if key[1] else ""))
         rows.append((k, f"{MOD}:%s[part=%d]" % ids[key]))
+        things.setdefault(ids[key], collections.Counter()).update(cell_kinds.get(k, {}))
+    by = {}
+    for (b, i), c in things.items():
+        n = c.most_common(1)[0][0] if c else None
+        if n: by.setdefault((n, b), []).append(i)
+    groups = [f"O {n} {b} " + " ".join(map(str, sorted(v))) for (n, b), v in sorted(by.items())]
     for b in count: variants[b].setdefault("part=0", variants[b]["part=0"])
     for b, v in variants.items(): dump(bd / f"{b}.json", {"variants": v})
-    (data / "parts.txt").write_text("\n".join([f"N {b} {n}" for b, n in sorted(count.items())] + parts) + "\n")
+    (data / "parts.txt").write_text("\n".join([f"N {b} {n}" for b, n in sorted(count.items())] + parts + groups) + "\n")
     for n, (scale, bx) in loose_models.items():
         els = []
         for x0, y0, z0, x1, y1, z1, tex, em, rot, _ in bx:

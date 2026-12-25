@@ -258,7 +258,7 @@ public final class NpcEconomy {
     private void playerBankWeek(NpcRules rules, NpcBank b, Map<String, Long> cash, List<Leg> interest, List<Leg> fees) {
         BankProducts p = b.products();
         List<Leg> legs = new ArrayList<>();
-        long total = 0;
+        long total = 0, before = cash.get(b.accountId());
         for (HouseholdGroup g : groups) {
             int share = g.share(b.id());
             if (share <= 0) continue;
@@ -270,23 +270,56 @@ public final class NpcEconomy {
                 if (amount > 0) {
                     legs.add(new Leg(b.accountId(), g.accountId(), amount));
                     total += amount;
+                } else if (amount < 0) {
+                    // Záporný úrok: sporiteľ platí banke za to, že mu peniaze drží.
+                    charge(b, g, Math.min(cash.get(g.accountId()), -amount), cash, fees);
                 }
             }
             long households = (long) g.households() * share / BPS;
-            long fee = Math.min(cash.get(g.accountId()), households * p.currentFee());
-            if (fee > 0) {
-                fees.add(new Leg(g.accountId(), b.accountId(), fee));
-                cash.merge(g.accountId(), -fee, Long::sum);
-                cash.merge(b.accountId(), fee, Long::sum);
-                b.addFees(fee);
+            long fee = households * p.currentFee();
+            if (fee > 0) charge(b, g, Math.min(cash.get(g.accountId()), fee), cash, fees);
+            else if (fee < 0) {
+                // Záporný poplatok: banka platí klientom za to, že u nej majú účet.
+                legs.add(new Leg(b.accountId(), g.accountId(), -fee));
+                total += -fee;
             }
         }
-        if (total > 0 && total <= cash.get(b.accountId())) {
-            for (Leg leg : legs) cash.merge(leg.to(), leg.amount(), Long::sum);
-            cash.merge(b.accountId(), -total, Long::sum);
-            b.addInterestPaid(total);
-            interest.addAll(legs);
+        // Poplatky z tejto dávky sa účtujú až po úrokoch, preto sa s nimi ešte neráta.
+        long have = Math.max(0, Math.min(before, cash.get(b.accountId())));
+        if (total <= 0) return;
+        if (total > have) {
+            // Banka sľúbila viac, než má: rozdelí sa všetko, čo má, pomerne, a ľudia jej prestanú veriť.
+            List<Leg> part = new ArrayList<>();
+            for (Leg leg : legs) {
+                long amount = (long) ((double) leg.amount() / total * have);
+                if (amount > 0) part.add(new Leg(leg.from(), leg.to(), amount));
+            }
+            legs = part;
+            total = legs.stream().mapToLong(Leg::amount).sum();
+            b.setReputation(b.reputation() - 25);
         }
+        for (Leg leg : legs) cash.merge(leg.to(), leg.amount(), Long::sum);
+        cash.merge(b.accountId(), -total, Long::sum);
+        b.addInterestPaid(total);
+        interest.addAll(legs);
+    }
+
+    private static void charge(NpcBank b, HouseholdGroup g, long amount, Map<String, Long> cash, List<Leg> fees) {
+        if (amount <= 0) return;
+        fees.add(new Leg(g.accountId(), b.accountId(), amount));
+        cash.merge(g.accountId(), -amount, Long::sum);
+        cash.merge(b.accountId(), amount, Long::sum);
+        b.addFees(amount);
+    }
+
+    /** Záporný úrok úveru: banka platí dlžníkovi, najviac koľko má. */
+    private static void reward(NpcBank b, String to, long amount, Map<String, Long> cash, List<Leg> interest) {
+        long pay = Math.min(amount, Math.max(0, cash.get(b.accountId())));
+        if (pay <= 0) return;
+        cash.merge(b.accountId(), -pay, Long::sum);
+        cash.merge(to, pay, Long::sum);
+        b.addInterestPaid(pay);
+        interest.add(new Leg(b.accountId(), to, pay));
     }
 
     /**
@@ -413,7 +446,61 @@ public final class NpcEconomy {
         return out;
     }
 
-    /** Počet domácností, ktoré majú v banke vklady (prepočet podielov na domácnosti). */
+    /** Odhad cieľa, keby banka mala iné produkty; nič sa neuloží. */
+    public int targetClients(Ledger ledger, NpcRules rules, String bankId, BankProducts products) {
+        NpcBank b = bank(bankId);
+        if (b == null || !b.isPlayer()) return 0;
+        BankProducts now = b.products();
+        b.setProducts(products);
+        try {
+            return targetClients(ledger, rules, bankId);
+        } finally {
+            b.setProducts(now);
+        }
+    }
+
+    /** Od koľkých bps peňazí domácnosti za týždeň je cena banky vydieračská. */
+    private static final double GREED_BPS = 1_000;
+
+    /** Rada, ako pritiahnuť a udržať ľudí: čo zmeniť ({@link #TIP_BRANCH}, {@link #TIP_TRUST} alebo pole produktu), na koľko a k akému počtu domácností to vedie. */
+    public record Tip(int field, long value, int clients) {
+    }
+
+    public static final int TIP_BRANCH = -1, TIP_TRUST = -2;
+
+    /** Najviac tri zmeny, ktoré pri dnešnom trhu privedú najviac ľudí; každá je prepočítaná rovnako ako skutočné prechody medzi bankami. */
+    public List<Tip> tips(Ledger ledger, NpcRules rules, String bankId) {
+        NpcBank b = bank(bankId);
+        if (b == null || !b.isPlayer() || !b.active()) return List.of();
+        int now = targetClients(ledger, rules, bankId);
+        BankProducts p = b.products();
+        int rate = 0, loan = Integer.MAX_VALUE;
+        for (NpcBank o : banks) if (o.active() && o != b) {
+            rate = Math.max(rate, o.depositRateBps());
+            loan = Math.min(loan, o.loanRateBps());
+        }
+        List<Tip> out = new ArrayList<>();
+        java.util.function.BiConsumer<Integer, Long> test = (f, v) -> out.add(new Tip(f, v, targetClients(ledger, rules, bankId, p.with(f, v))));
+        if (p.currentFee() > 0) test.accept(0, p.currentFee() / 2);
+        int better = Math.max(p.savingsRateBps(), 0) + Math.max(5, rate / 2);
+        test.accept(1, (long) better);
+        if (p.savingsMin() > 0) test.accept(2, 0L);
+        if (loan != Integer.MAX_VALUE && p.loanRateBps() > loan - 10) test.accept(4, (long) loan - 10);
+        int branches = b.branches(), atms = b.atms();
+        b.setNetwork(branches + 1, atms);
+        out.add(new Tip(TIP_BRANCH, branches + 1, targetClients(ledger, rules, bankId)));
+        b.setNetwork(branches, atms);
+        int trust = b.reputation();
+        if (trust < 80) {
+            b.setReputation(80);
+            out.add(new Tip(TIP_TRUST, 80, targetClients(ledger, rules, bankId)));
+            b.setReputation(trust);
+        }
+        out.removeIf(t -> t.clients() <= now);
+        out.sort((x, y) -> y.clients() - x.clients());
+        return List.copyOf(out.subList(0, Math.min(3, out.size())));
+    }
+
     /** Ku koľkým domácnostiam banka so súčasnou ponukou smeruje; ľudia prechádzajú postupne, takže je to odhad cieľa, nie sľub. */
     public int targetClients(Ledger ledger, NpcRules rules, String bankId) {
         int at = -1;
@@ -1433,6 +1520,8 @@ public final class NpcEconomy {
             double rate = Math.max(-maxRate, offer[i]);
             double s = 0.15 + (w[0] * rate / maxRate + w[1] * b.network() / maxNet + w[2] * b.reputation() / 100.0) / BPS;
             s = Math.max(0.01, s);
+            // Banka, ktorá zoberie viac než desatinu peňazí za týždeň, odplaší ľudí tým viac, čím viac pýta.
+            if (offer[i] < -GREED_BPS) s *= GREED_BPS / -offer[i];
             if (panic(b)) s *= g.temperament() == Temperament.LOYAL ? 0.5 : 0.1;
             score[i] = s * s;
         }
@@ -1469,10 +1558,15 @@ public final class NpcEconomy {
                 moved[i] += balance * (split[i] - before) / BPS;
                 NpcBank b = banks.get(i);
                 // Sankcia za predčasný výber zo sporiaceho účtu banky hráča pri odchode do inej banky.
-                if (b.isPlayer() && b.active() && split[i] < before && b.products().earlyWithdrawalBps() > 0) {
+                if (b.isPlayer() && b.active() && split[i] < before && b.products().earlyWithdrawalBps() != 0) {
                     long out = balance * (before - split[i]) / BPS * savingsShareBps(rules, g) / BPS;
-                    long fee = out * b.products().earlyWithdrawalBps() / BPS;
-                    if (fee > 0) {
+                    long fee = Math.min(out * b.products().earlyWithdrawalBps() / BPS, ledger.balance(g.accountId()) / Math.max(1, banks.size()));
+                    if (fee < 0) {
+                        // Záporná sankcia: banka klientovi na odchod priplatí.
+                        long bonus = Math.min(-fee, Math.max(0, ledger.balance(b.accountId())) / Math.max(1, groups.size()));
+                        if (bonus > 0) penalties.add(new Leg(b.accountId(), g.accountId(), bonus));
+                        b.addInterestPaid(bonus);
+                    } else if (fee > 0) {
                         penalties.add(new Leg(g.accountId(), b.accountId(), fee));
                         b.addFees(fee);
                     }
@@ -1591,7 +1685,11 @@ public final class NpcEconomy {
         List<Leg> fees = new ArrayList<>();
         for (NpcFirm f : activeFirms()) {
             NpcBank b = bank(f.bankId());
-            if (b == null || f.loan() <= 0) continue;
+            if (b == null || f.loan() <= 0 || b.loanRateBps() == 0) continue;
+            if (b.loanRateBps() < 0) {
+                reward(b, f.accountId(), -f.loan() * b.loanRateBps() / BPS, cash, interest);
+                continue;
+            }
             long due = Math.max(1, f.loan() * b.loanRateBps() / BPS);
             long pay = Math.min(due, cash.get(f.accountId()));
             if (pay <= 0) continue;
@@ -1605,7 +1703,11 @@ public final class NpcEconomy {
         for (HouseholdGroup g : groups) {
             for (NpcBank b : banks) {
                 long loan = g.loan(b.id());
-                if (!b.active() || loan <= 0) continue;
+                if (!b.active() || loan <= 0 || b.loanRateBps() == 0) continue;
+                if (b.loanRateBps() < 0) {
+                    reward(b, g.accountId(), -loan * b.loanRateBps() / BPS, cash, interest);
+                    continue;
+                }
                 long pay = Math.min(Math.max(1, loan * b.loanRateBps() / BPS), cash.get(g.accountId()));
                 if (pay <= 0) continue;
                 cash.merge(g.accountId(), -pay, Long::sum);

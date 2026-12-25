@@ -3,7 +3,7 @@ import math
 from PIL import Image, ImageDraw
 from kit import *
 
-Q, QL, QP, QB = "minecraft:block/quartz_block_bottom", "marble_shade", "minecraft:block/quartz_pillar", "minecraft:block/quartz_bricks"
+Q, QL, QP, QB = "marble", "marble_shade", "minecraft:block/quartz_pillar", "minecraft:block/quartz_bricks"
 CAL, AND, DEEP = "minecraft:block/calcite", "minecraft:block/polished_andesite", "minecraft:block/deepslate_tiles"
 SPR, DOK = "minecraft:block/spruce_planks", "minecraft:block/dark_oak_planks"
 
@@ -503,47 +503,60 @@ def deposit_boxes(f, w, h):
 
 # ---------------------------------------------------------------- zariadenie sály
 def teller(f, n):
-    """Prepážka CB dlhá n blokov: dubový pult s kazetami, mramorová doska, mosadzná mreža s okienkami, lampa, písacie potreby."""
+    """Prepážka CB dlhá n blokov: pult s kazetami, mramorová doska a sklo v štíhlom mosadznom ráme s okienkami.
+
+    Celá končí rovno na výške 48 px, aby sa tabuľa nad ňou nikdy neprekrývala s rámom."""
     W = n * 16
     f.box(0, 0, 3, W, 2, 14, "marble_dark")
-    f.box(0, 2, 4, W, 15, 13, DOK)
-    f.box(-1, 15, 1, W + 1, 18, 16, "marble")
-    f.box(-1, 14, 2, W + 1, 15, 14.6, "gold_dark")
+    f.box(0, 2, 4, W, 15, 12.6, DOK)
+    f.box(0, 2, 12.6, W, 3.6, 13.8, SPR)
+    f.box(0, 13.2, 12.6, W, 14, 13.8, SPR)
+    for i in range(n + 1):                                # lizény medzi kazetami
+        x = min(W - 1.4, max(1.4, i * 16))
+        f.box(x - 1.4, 3.6, 12.6, x + 1.4, 13.2, 14.2, SPR)
+        f.box(x - .6, 5, 14.2, x + .6, 12, 14.6, "gold_dark")
     for i in range(n):
-        f.box(i * 16 + 2, 4, 13, i * 16 + 14, 13, 13.8, SPR)
-        f.box(i * 16 + 4, 6, 13.8, i * 16 + 12, 11, 14.4, "wood_light")
-        f.box(i * 16 + 7, 7.5, 14.4, i * 16 + 9, 9.5, 15, "gold")
-    # mreža
+        f.box(i * 16 + 2.6, 4.8, 12.6, i * 16 + 13.4, 12, 13.2, "wood_light")
+        f.box(i * 16 + 4, 6, 13.2, i * 16 + 12, 10.8, 13.8, SPR)
+    f.box(-.6, 14, 1.4, W + .6, 15, 15.4, "gold_dark")
+    f.box(-1, 15, 1, W + 1, 17, 16, "marble")
+    f.box(-.4, 17, 1.8, W + .4, 18, 15.2, "marble")
+    # rám: stĺpiky len medzi blokmi, jeden trám hore
     for i in range(n + 1):
-        x = i * 16
-        f.box(max(-1, x - 1.5), 18, 6, min(W + 1, x + 1.5), 50, 9, "gold_dark")
-        f.oct(min(W, max(0, x)), 7.5, 2.4, 50, 54, "gold")
-    f.box(0, 46, 6.4, W, 48, 8.6, "gold")
-    f.box(0, 36, 6.8, W, 37.2, 8.2, "gold")
+        x = min(W - 1, max(1, i * 16))
+        f.box(x - 1, 18, 6.4, x + 1, 43, 8.6, "gold")
+        f.box(x - 1.5, 18, 5.9, x + 1.5, 20, 9.1, "gold_dark")
+    f.box(0, 43, 5.6, W, 47, 9.4, SPR)
+    f.box(-.5, 42.4, 5.2, W + .5, 43.4, 9.8, "gold_dark")
+    f.box(-.5, 47, 5.2, W + .5, 48, 9.8, "gold")
     for i in range(n):
         x = i * 16
+        a, b = 1, 15
         win = i % 2 == (0 if n % 2 else 1) if n > 1 else True
-        for k in range(1, 6):
-            xx = x + k * 16 / 6 - .5
-            f.box(xx, 36 if win and 1 <= k <= 5 else 18, 7, xx + 1, 46, 8, "gold")
-        if win:
-            f.box(x + 1.5, 34.5, 6.4, x + 14.5, 36, 8.6, "gold_lit")
-            f.box(x + 3, 38, 8.6, x + 13, 44, 9.6, "blue")
-            f.box(x + 5, 40, 9.6, x + 11, 42, 10, "gold_lit")
-            f.box(x + 9, 18, 10, x + 13, 18.6, 15, "note")
-            f.box(x + 4, 18, 11, x + 7, 20.5, 14, "gold_lit")
+        if win:                                           # okienko: otvor dole, sklo nad ním
+            for u, v in ((a, 3), (13, b)): f.box(x + u, 18, 7.2, x + v, 30, 7.8, "glass")
+            f.box(x + a, 31, 7.2, x + b, 42.4, 7.8, "glass")
+            f.box(x + 3, 18, 6.8, x + 4, 30, 8.2, "gold_dark")
+            f.box(x + 12, 18, 6.8, x + 13, 30, 8.2, "gold_dark")
+            f.box(x + a, 30, 6.6, x + b, 31, 8.4, "gold")
+            f.box(x + 4, 28.6, 6.9, x + 5.4, 30, 8.1, "gold_dark")
+            f.box(x + 10.6, 28.6, 6.9, x + 12, 30, 8.1, "gold_dark")
+            f.box(x + 4.6, 18, 9.6, x + 11.4, 18.5, 14.4, "leather")            # podložka na peniaze
+            f.box(x + 5.2, 18.5, 10.2, x + 8.4, 19, 13.6, "note")
+            f.oct(x + 10, 11.6, 1, 18.5, 20.1, "gold_lit")
         else:
-            desk_lamp(f, x + 8, 18, 12.5)
+            f.box(x + a, 18, 7.2, x + b, 42.4, 7.8, "glass")
+            desk_lamp(f, x + 8, 18, 12)
 
 
 def teller_sign(f, n, r):
-    """Tabuľa nad mrežou prepážky; nápis (služba okienka) kreslí hra v jazyku hráča."""
+    """Tabuľa stojí priamo na tráme prepážky; nápis (služba okienka) kreslí hra v jazyku hráča."""
     c = n * 8
-    for x in (c - 20, c + 18): f.box(x, 48, 7, x + 2, 56, 8, "gold_dark")
-    f.box(c - 29, 55, 5.5, c + 29, 67, 9, "gold_dark")
-    f.box(c - 28, 56, 5, c + 28, 66, 9.6, "blue_dark")
-    f.box(c - 30, 67, 5, c + 30, 68.5, 10, "gold")
-    anchor(f, r, c, 61, 9.6, 52, 6)
+    f.box(c - 30, 48, 5, c + 30, 49.4, 10, "gold_dark")
+    f.box(c - 28, 49.4, 5.4, c + 28, 60, 9.6, "blue_dark")
+    for x in (c - 30, c + 28): f.box(x, 49.4, 5, x + 2, 60, 10, "gold")
+    f.box(c - 31, 60, 4.6, c + 31, 61.6, 10.4, "gold")
+    anchor(f, r, c, 54.8, 9.6, 52, 6)
 
 
 def desk_lamp(f, cx, y, cz):
@@ -707,38 +720,59 @@ def chandelier(f, R=40, chain=60):
 
 
 def lion(f):
-    """Ležiaci bronzový lev na stráži s mincou medzi labami; hľadí dopredu (+z)."""
+    """Ležiaci bronzový lev na stráži s mincou medzi labami; hľadí dopredu (+z). Hriva sú dva vence prameňov okolo tváre."""
     B, M, L = "bronze", "bronze_dark", "gold_dark"
-    f.box(2.5, 1, -15, 13.5, 10, 6, B)                   # trup
-    f.box(1.5, 0, -17, 14.5, 9, -7, B)                   # zadok
-    f.box(3.5, 10, -15, 12.5, 11.5, 2, B)
-    for x in (.5, 11.5):
-        f.box(x, 0, -9, x + 4, 3, 1, B)                  # zadné laby
-        f.box(x, 0, 3, x + 4, 4, 17, B)                  # predné laby
-        f.box(x - .4, 0, 17, x + 4.4, 3, 20.5, L)
-        for k in (.6, 2, 3.4): f.box(x + k - .3, 0, 20.5, x + k + .3, 1.5, 21, "ink")
-    f.box(3, 3, 5, 13, 11, 11, M)                        # hruď
-    f.box(1, 9, 1, 15, 22, 8, M)                         # hriva: tri vrstvy a strapce
-    f.box(-.5, 11, 2.5, 16.5, 20.5, 7, M)
-    f.box(2.5, 7.5, 3, 13.5, 24, 9.5, M)
-    f.box(1.5, 10, 8, 14.5, 21.5, 10.5, M)
-    for x, y in ((0, 9), (13, 9), (3, 6), (10, 6), (6.5, 5)): f.box(x, y, 6, x + 3, y + 4, 10.8, M)
-    f.box(4, 11.5, 10, 12, 20.5, 14.5, B)                # tvár
-    f.box(5.5, 11.5, 14.5, 10.5, 15.2, 18, L)            # papuľa
-    f.box(6.8, 14, 17.6, 9.2, 15.6, 18.6, "ink")
-    f.box(6, 12.4, 17.7, 10, 12.9, 18.2, "ink")
-    f.box(5.8, 10.6, 13.5, 10.2, 11.6, 16.5, M)          # brada
-    for x in (4.8, 9.7): f.box(x, 16.4, 14.3, x + 1.5, 17.6, 14.9, "gold_lit")
-    f.box(4, 17.8, 14, 7.4, 18.8, 15.2, M)
-    f.box(8.6, 17.8, 14, 12, 18.8, 15.2, M)
-    f.box(7, 15.2, 14.4, 9, 19.5, 15.4, L)
-    for x in (2, 11.5): f.box(x, 21, 7, x + 2.5, 24, 9.8, B)
-    f.box(13.5, 1, -20, 15.5, 3, -7, B)                  # chvost
-    f.box(8, 1, -20, 15.5, 3, -18, B)
-    f.box(13, .5, -7, 16, 3.5, -3, M)
-    f.oct(8, 13, 2.6, 0, 1.5, "gold_dark")
-    f.box(5, 1, 12, 11, 7.5, 14, "gold")
-    f.box(6.3, 2.3, 14, 9.7, 6.2, 14.6, "gold_lit")
+    f.box(3, 1.5, -15, 13, 9.5, 5, B)                     # trup
+    f.box(4.2, 9.5, -14, 11.8, 11.2, 3, B)
+    f.box(6.4, 11.2, -13, 9.6, 11.9, 0, B)                # chrbtica
+    f.box(3.6, 0, -11, 12.4, 1.5, 5, M)
+    f.box(3.2, 1, -18.6, 12.8, 8.6, -14, B)               # zadok
+    f.box(4.6, 8.6, -17.4, 11.4, 10.4, -13, B)
+    for s in (0, 1):
+        def side(x0, y0, z0, x1, y1, z1, t): f.box(*((x0, y0, z0, x1) if not s else (16 - x1, y0, z0, 16 - x0)), y1, z1, t)
+        side(1, .8, -16.6, 4.6, 8.4, -6.8, B)             # stehno: tri vrstvy
+        side(.1, 1.6, -15.2, 1, 7, -8.2, B)
+        side(2, 8.4, -15, 5, 10, -8.4, B)
+        side(.2, 0, -9.4, 3.8, 2.4, -.4, B)               # zadná laba
+        side(0, 0, -.4, 4, 2, 1.6, B)
+        side(1, 3.4, .4, 4.4, 10.6, 7.6, B)               # plece
+        side(.4, 4.6, 1.6, 1, 9.2, 6.4, B)
+        side(.8, 0, 4, 4.4, 3.8, 16, B)                   # predná laba
+        side(1.4, 3.8, 5, 4, 5, 12, B)
+        side(.3, 0, 16, 4.9, 3.2, 20.6, B)
+        side(.9, 3.2, 16.6, 4.3, 3.9, 19.6, B)
+        for k in (1.7, 3.2): side(k, .4, 20.6, k + .4, 2.4, 20.8, "ink")
+    f.box(4, 1.5, 5, 12, 11, 11.4, M)                     # hruď s prameňmi
+    for x, y in ((4.4, 3), (7, 1.8), (9.6, 3)): f.box(x, y, 11.4, x + 2, y + 6, 12.2, M)
+    f.box(3.4, 8, -1.6, 12.6, 20, 6, M)                   # hriva: jadro a dva vence
+    f.box(4.6, 20, -.6, 11.4, 21.6, 6, M)
+    c = (8, 16, 0)
+    for i in range(14):
+        a = i * 360 / 14
+        f.box(6.3, 20, 3.4, 9.7, 25.4 - (i % 2) * 1.4, 7, M if i % 2 else "bronze_dark", 0, ("z", a, c))
+    for i in range(12):
+        a = i * 30 + 15
+        f.box(6.5, 19.6, 7, 9.5, 23.6 - (i % 2), 10, B if i % 2 else M, 0, ("z", a, c))
+    f.box(4.4, 11.8, 7, 11.6, 20.6, 13.6, B)              # hlava
+    f.box(5, 20.6, 8, 11, 21.4, 13, B)
+    f.box(4.2, 18.8, 13.2, 11.8, 20.4, 14.8, M)           # obočie
+    f.box(6.9, 15.6, 13.6, 9.1, 19.6, 16, B)              # koreň nosa
+    f.box(5.2, 12.4, 13.6, 10.8, 15.8, 17.8, L)           # papuľa
+    f.box(4.7, 12.8, 13.6, 11.3, 15, 16.4, L)
+    f.box(6.7, 14.8, 17.6, 9.3, 16.4, 18.6, "ink")
+    f.box(7.8, 13, 17.7, 8.2, 14.8, 18.1, "ink")
+    f.box(5.8, 12.6, 17.7, 10.2, 13.1, 18.1, "ink")
+    f.box(6, 10.8, 12.6, 10, 12.4, 16.8, M)               # brada
+    for x in (5, 9.4):                                    # oči hlboko pod obočím
+        f.box(x, 17, 13.5, x + 1.6, 18.8, 13.9, "ink")
+        f.box(x + .4, 17.3, 13.8, x + 1.2, 18.4, 14.1, "gold_lit")
+    for x, a in ((3.4, 24), (10.2, -24)): f.box(x, 20.4, 8.4, x + 2.4, 23.4, 10.4, B, 0, ("z", a, (x + 1.2, 20.4, 9.4)))
+    f.box(13.4, .4, -19.4, 15, 2, -9, B)                  # chvost ovinutý okolo stehna
+    f.box(7, .4, -19.4, 13.4, 2, -17.8, B)
+    f.box(12.9, 0, -9, 15.7, 3, -5, M)
+    f.relief(circle_img(10, 0, 5), 3, 10.6, 13, 14.6, "gold")
+    f.relief(circle_img(10, 4, 5), 3, 10.6, 14.6, 15.2, "gold_lit")
+    f.box(6.4, 4.2, 14.6, 9.6, 7.2, 15.2, "gold_lit")
 
 
 def dormer(f):
@@ -841,3 +875,9 @@ def long_banner(f, w=20, h=84):
         y = -40 - i * 12
         for k in range(4): f.box(8 - 1 - k, y - 4 + k, 4.7, 8 + 1 + k, y + 4 - k, 5 + k * .01, "gold" if i % 2 == 0 else "velvet")
     for i in range(int(w / 4)): f.box(x + i * 4 + .5, -h - 4, 3.5, x + i * 4 + 3.5, -h, 4.5, "gold")
+
+
+# Čo je pre hráča jeden predmet: obrys v hre ide okolo celku, nie okolo každej bunky.
+for _name in ("column pilaster window balustrade pedestal hanging_lamp wall_lamp lamp_post clock tympanum vault_frame gold_bars coins money_sack deposit_boxes "
+              "teller teller_sign ledger_shelf bench rope_post plant writing_desk statue_scales chandelier lion dormer finial long_banner").split():
+    globals()[_name] = thing({"teller_sign": "teller", "vault_frame": "vault"}.get(_name, _name))(globals()[_name])

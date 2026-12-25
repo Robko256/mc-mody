@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import sk.realms.governance.core.Canvass;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
 import sk.realms.governance.core.Deal;
@@ -35,6 +36,9 @@ public final class GovView {
     public Realm.Refusal propose = Realm.Refusal.NONE;
     /** Prieskum v %: strany a uchádzači o hlavu štátu. */
     public Map<Integer, Integer> poll = new LinkedHashMap<>(), headPoll = new LinkedHashMap<>();
+    /** Vlastné zásahy do najbližších volieb a dnešné ceny ďalších. */
+    public List<Canvass.Act> acts = new ArrayList<>();
+    public Canvass.@Nullable Prices prices;
     /** Uchádzači o hlavu štátu, ak ju volia občania alebo rada. */
     public List<Politics.Runner> runners = new ArrayList<>();
     /** Počet hráčov v stranách. */

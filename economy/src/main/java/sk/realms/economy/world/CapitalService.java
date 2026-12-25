@@ -377,6 +377,13 @@ public final class CapitalService {
 
     // ---------------------------------------------------------------- dlhopisy na burze
 
+    /** Akú časť emisií (v %) spoločnosť v priemere získa; {@code bps} = iná provízia než dnešná. */
+    static int emissionShare(ServerPlayer p, String company, Integer bps) {
+        MinecraftServer server = p.level().getServer();
+        EmissionDesk desk = state(server).desk;
+        return desk.share(FinanceService.ctx(server), company, bps == null ? desk.feeBps(company) : bps);
+    }
+
     static EconomyService.Outcome bonds(ServerPlayer p, ExchangeRequest r) {
         MinecraftServer server = p.level().getServer();
         CapitalState s = state(server);

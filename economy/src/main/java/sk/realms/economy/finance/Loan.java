@@ -35,6 +35,8 @@ public final class Loan {
     public long owed() { return owedPrincipal + owedInterest; }
     public long lateDays(long today) { return lateSince < 0 ? 0 : today - lateSince; }
     public long installment() { return Math.min(left, Finance.ceil(principal, Math.max(1, weeks))) + interest(); }
-    public long interest() { return Math.max(1, left * rateBps / 10_000); }
+    public long interest() { return rateBps <= 0 ? 0 : Math.max(1, left * rateBps / 10_000); }
+    /** Pri zápornom úroku platí banka dlžníkovi toľkoto za týždeň. */
+    public long bonus() { return rateBps >= 0 ? 0 : left * -rateBps / 10_000; }
     public String pledgeAccount() { return "pledge:" + id; }
 }

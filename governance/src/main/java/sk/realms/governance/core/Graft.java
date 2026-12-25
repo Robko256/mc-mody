@@ -178,6 +178,14 @@ public final class Graft {
         d.ruler = true;
     }
 
+    /** Špinavý zásah do volieb. */
+    static void election(State s, UUID by, Canvass.Move move, String party, long cost, int evidence, long day) {
+        Deal d = open(s, move == Canvass.Move.SMEAR ? Deal.Kind.SMEAR : move == Canvass.Move.BUY ? Deal.Kind.VOTES : Deal.Kind.RIG, by, name(s, by), cost, cost, day);
+        d.account = "player:" + by;
+        d.with = party;
+        d.evidence = evidence;
+    }
+
     // ------------------------------------------------------------------ zametanie, priznanie, vyšetrovanie
 
     public static long coverCost(Deal d) { return Math.max(PriceLevel.live(200), d.gain * COVER_COST / 100); }
@@ -306,6 +314,11 @@ public final class Graft {
                     }
                 }
             }
+            // Ukradnuté voľby sa opakujú.
+            if ((d.kind == Deal.Kind.VOTES || d.kind == Deal.Kind.RIG) && s.constitution.elected() && s.councilSince >= d.day && s.electionDay > day + Realm.WEEK) {
+                s.electionDay = day + Realm.WEEK;
+                s.record(day, "stolen", d.with);
+            }
             // Kto vzal peniaze, príde o kreslo; sudcu nahradí ďalší uchádzač.
             for (int i = 0; i < s.council.size(); i++) {
                 Person p = s.council.get(i);
@@ -329,11 +342,11 @@ public final class Graft {
     }
 
     /** Ľudia v meste, ku ktorým peniaze prejdú; v ekonomike tak ostanú. */
-    private static String home(Fiscal.Env e, HouseholdClass c) {
+    static String home(Fiscal.Env e, HouseholdClass c) {
         return e.npc().groupsOf(c).stream().map(HouseholdGroup::accountId).filter(e.ledger()::hasAccount).findFirst().orElse(sk.realms.economy.core.Ledger.TREASURY);
     }
 
-    private static boolean pay(Fiscal.Env e, TxType type, String from, String to, long amount, String memo) {
+    static boolean pay(Fiscal.Env e, TxType type, String from, String to, long amount, String memo) {
         return amount > 0 && e.balance(from) >= amount && e.pay(type, new ArrayList<>(List.of(new Leg(from, to, amount))), memo);
     }
 }

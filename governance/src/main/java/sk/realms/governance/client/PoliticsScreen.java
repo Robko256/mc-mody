@@ -2,6 +2,7 @@ package sk.realms.governance.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
+import sk.realms.governance.core.Canvass;
 import sk.realms.governance.core.Choice;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Constitution;
@@ -28,12 +30,13 @@ import sk.realms.governance.net.GovView;
 
 /** Politika štátu: strany, voľby, vláda, zákony a občania. Prieskumy aj výsledky počíta server. */
 public class PoliticsScreen extends StateScreen {
-    private static final int MAP = 88, MAP_Y = 98, ROWS = 8;
+    private static final int MAP = 88, MAP_Y = 98, ROWS = 8, CANVASS = 2;
 
     private @Nullable GovView seen;
     /** Vybraná strana (0 = nič), pri strane −1 = zakladanie novej. */
     private int party, vote, result, law, option;
     private boolean headVote;
+    private Canvass.Move move = Canvass.Move.ADS;
     private String name = "";
     private int color = 6, order = 50, market = 50;
 
@@ -76,7 +79,7 @@ public class PoliticsScreen extends StateScreen {
     protected Skin skin() { return Skin.STATE; }
 
     @Override
-    protected List<Component> tabs() { return loaded() ? List.of(tr("tab.parties"), tr("tab.elections"), tr("tab.government"), tr("tab.laws"), tr("tab.citizens")) : List.of(); }
+    protected List<Component> tabs() { return loaded() ? List.of(tr("tab.parties"), tr("tab.elections"), tr("tab.canvass"), tr("tab.government"), tr("tab.laws"), tr("tab.citizens")) : List.of(); }
 
     /** Politiku platí hráč zo svojho, preto hore vidí vlastný účet. */
     @Override
@@ -108,19 +111,24 @@ public class PoliticsScreen extends StateScreen {
             case 1 -> {
                 if (vote < 0 || !me().citizen() || headVote && s.constitution.choice != Choice.PEOPLE) return;
                 main = primary(PW, tr("vote.cast"), () -> send(headVote ? Action.VOTE_HEAD : Action.VOTE, vote, ""));
-                if (mine() != null && mine().id == vote && s.law(Law.CAMPAIGN) < 2) {
-                    amountBox(RX0, 150, 78, 7);
-                    second = button(RX0 + 84, 150, 92, 16, tr("campaign.pay"), UiButton.Kind.SECONDARY, () -> send(Action.CAMPAIGN, (int) amount(), ""));
-                }
+                if (vote > 0) second = button(RX0, 150, PW, 16, tr("canvass.open"), UiButton.Kind.SECONDARY, () -> {
+                    choose(vote);
+                    selectTab(CANVASS);
+                });
             }
-            case 2 -> {
+            case CANVASS -> {
+                if (!Politics.active(s) || s.party(party) == null || !me().citizen()) return;
+                if (move != Canvass.Move.PROMISE) amountBox(RX0, 128, 70, 8);
+                main = primary(PW, tr("canvass.do." + key(move)), () -> send(Action.CAMPAIGN, (int) Math.min(Integer.MAX_VALUE, amount()), move.name() + "," + party));
+            }
+            case 3 -> {
                 Party p = s.party(party), own = s.ledBy(minecraft.player.getUUID());
                 boolean cabinet = s.chancellorIs(minecraft.player.getUUID());
                 if (cabinet && p != null && p != own && s.seats(p.id) > 0) main = primary(PW, tr(s.coalition.contains(p.id) ? "coalition.end" : "coalition.invite"), () -> send(Action.COALITION, p.id, ""));
                 else if (!cabinet && own != null && s.seats(own.id) > 0 && s.constitution.parliamentary() && s.chancellor != null) main = primary(PW, tr("confidence"), () -> send(Action.CONFIDENCE, 0, ""));
                 else if (head() && Politics.active(s) && s.law(Law.EARLY) < 2 && s.electionDay - view().day > Realm.WEEK) main = primary(PW, tr(confirm ? "sure" : "election.call"), () -> confirmed(() -> send(Action.CALL, 0, "")));
             }
-            case 3 -> {
+            case 4 -> {
                 if (view().propose != Realm.Refusal.NONE) return;
                 boolean own = minecraft.player.getUUID().equals(Realm.decidingPlayer(s, Realm.decider(s, Power.LAWS)));
                 main = primary(PW, tr(own ? "law.enact" : "law.propose"), () -> send(Action.LAW, law * 10 + option, ""));
@@ -153,16 +161,18 @@ public class PoliticsScreen extends StateScreen {
             }
             case 1 -> {
                 if (main != null) main.active = vote != (headVote ? me().headVote : me().vote);
-                if (second != null) second.active = amount() > 0 && amount() <= view().funds;
             }
-            case 2 -> {
+            case CANVASS -> {
+                if (main != null) main.active = blocked() == null && (move == Canvass.Move.PROMISE || bought() > 0 && price() <= view().funds);
+            }
+            case 3 -> {
                 if (main == null) return;
                 if (confirm) main.setMessage(tr("sure"));
                 Party p = s.party(party);
                 if (s.chancellorIs(minecraft.player.getUUID()) && p != null) main.active = s.coalition.contains(p.id) || will(p) >= 50;
                 else if (s.ledBy(minecraft.player.getUUID()) != null) main.active = s.open(Motion.Kind.CONFIDENCE) == null;
             }
-            case 3 -> {
+            case 4 -> {
                 Law l = Law.values()[law];
                 if (main != null) main.active = s.law(l) != option && open(l) == null;
             }
@@ -180,8 +190,9 @@ public class PoliticsScreen extends StateScreen {
         switch (tab) {
             case 0 -> parties(g);
             case 1 -> elections(g);
-            case 2 -> government(g);
-            case 3 -> laws(g);
+            case CANVASS -> canvass(g);
+            case 3 -> government(g);
+            case 4 -> laws(g);
             default -> citizens(g);
         }
     }
@@ -333,10 +344,98 @@ public class PoliticsScreen extends StateScreen {
         }
         int chosen = headVote ? me().headVote : me().vote;
         para(g, headVote && s.constitution.choice == Choice.COUNCIL ? tr("vote.by_council") : tr(chosen == vote ? "vote.yours" : chosen < 0 && me().party == vote && vote > 0 ? "vote.default" : "vote.text"), y, 3);
-        if (box != null) {
-            label(g, tr("campaign.amount"), RX0, 138);
-            para(g, s.law(Law.CAMPAIGN) == 1 ? tr("campaign.cap", money(Law.CAP - mine().paid)) : tr("campaign.text"), 170, 2);
+        if (vote > 0) para(g, tr("canvass.hint"), 170, 2);
+    }
+
+    // ---------------------------------------------------------------- ovplyvniť voľby
+
+    /** Čo sa za napísanú sumu dostane a koľko z nej sa naozaj zaplatí. */
+    private int bought() { return Canvass.amount(state(), view().prices, move, party, amount()); }
+
+    private long price() { return Canvass.cost(view().prices, move, bought(), amount()); }
+
+    /** Prečo sa zásah nedá urobiť, bez ohľadu na sumu. */
+    private @Nullable Component blocked() {
+        State s = state();
+        Party p = s.party(party);
+        if (move == Canvass.Move.PROMISE && !leads(p)) return tr("refusal.leader");
+        if (move == Canvass.Move.PROMISE && p.promises >= Canvass.PROMISES) return tr("canvass.promise.full");
+        if (move == Canvass.Move.ADS && s.law(Law.CAMPAIGN) == 2) return tr("canvass.ads.banned");
+        if (move == Canvass.Move.ADS && s.law(Law.CAMPAIGN) == 1 && p.paid + amount() > Law.CAP) return tr("campaign.cap", money(Math.max(0, Law.CAP - p.paid)));
+        if (move == Canvass.Move.SMEAR && s.law(Law.PRESS) == 2 && ruling(p)) return tr("canvass.smear.banned");
+        return null;
+    }
+
+    private boolean ruling(Party p) { return state().coalition.contains(p.id) || p.leader.player != null && state().isHead(p.leader.player); }
+
+    /** Vľavo čakaný výsledok strán pred zásahom a po ňom, vpravo päť spôsobov, ako ho zmeniť. */
+    private void canvass(GuiGraphicsExtractor g) {
+        State s = state();
+        Constitution c = s.constitution;
+        if (!Politics.active(s)) {
+            Ui.wrap(g, font, tr("canvass.none"), LX0, Ui.TOP, PW, Ui.INK_SOFT, 6);
+            para(g, tr("canvass.text"), title(g, text("canvass.title"), Ui.RTOP), 10);
+            return;
         }
+        boolean head = !c.elected() || headVote && c.choice == Choice.PEOPLE;
+        int n = bought(), y = Ui.TOP;
+        left(g, tr("elections.next"), in(s.secondCouncil || s.secondHead ? 1 : s.electionDay - view().day), y, Ui.INK);
+        y += 16;
+        if (c.elected() && c.choice == Choice.PEOPLE) {
+            check(g, LX0, y, 84, tr("elections.council"), !head, () -> keep(() -> headVote = false));
+            check(g, LX0 + 88, y, 88, tr("elections.head"), head, () -> keep(() -> headVote = true));
+            y += 16;
+        }
+        Map<Integer, Integer> now = Canvass.forecast(s, head, view().acts, null, 0, 0);
+        boolean trial = blocked() == null && (n > 0 || move == Canvass.Move.PROMISE);
+        Map<Integer, Integer> then = trial ? Canvass.forecast(s, head, view().acts, move, party, n) : now;
+        label(g, tr("canvass.forecast"), LX0, y);
+        y += 11;
+        List<Party> all = s.parties.stream().sorted(java.util.Comparator.comparingInt(p -> -now.getOrDefault(p.id, 0))).limit(ROWS).toList();
+        for (Party p : all) {
+            int a = now.getOrDefault(p.id, 0), b = then.getOrDefault(p.id, 0);
+            partyRow(g, y, rgb(p.color), p.name, a == b ? a + " %" : a + " → " + b + " %", b > a ? Ui.GREEN : b < a ? Ui.RED : Ui.INK, party == p.id, () -> keep(() -> choose(p.id)));
+            y += 12;
+        }
+        if (!view().acts.isEmpty() && y < 150) {
+            y += 5;
+            label(g, tr("canvass.yours"), LX0, y);
+            y += 11;
+            for (Canvass.Act a : view().acts.reversed().subList(0, Math.min((206 - y) / 12, view().acts.size()))) {
+                Party p = s.party(a.party);
+                left(g, Component.literal(text("canvass." + key(a.move)) + (p == null ? "" : " · " + p.name)), money(a.paid), y, Ui.INK_SOFT);
+                y += 12;
+            }
+        }
+        Party p = s.party(party);
+        y = title(g, text("canvass.title"), Ui.RTOP);
+        for (Canvass.Move m : Canvass.Move.values()) {
+            check(g, RX0, y, PW - 62, tr("canvass." + key(m)), move == m, () -> keep(() -> move = m));
+            Ui.textRight(g, font, text(m.dirty ? "canvass.dirty" : "canvass.clean"), RX1, y, m.dirty ? Ui.RED : Ui.INK_SOFT);
+            y += 12;
+        }
+        para(g, tr("canvass." + key(move) + ".text"), y + 4, 2);
+        if (p == null || !me().citizen()) {
+            para(g, tr(p == null ? "canvass.pick" : "vote.not_citizen"), 132, 4);
+            return;
+        }
+        if (move != Canvass.Move.PROMISE) {
+            String gets = switch (move) {
+                case BUY -> text("canvass.votes", n);
+                case RIG -> text("canvass.points", n);
+                default -> "";
+            };
+            if (!gets.isEmpty()) {
+                Ui.bold(g, font, Component.literal(gets), RX0 + 78, 128, PW - 78, Ui.INK);
+                Ui.text(g, font, text("canvass.price", money(price())), RX0 + 78, 138, PW - 78, Ui.INK_SOFT);
+            } else if (amount() == 0) Ui.text(g, font, text("canvass.type"), RX0 + 78, 132, PW - 78, Ui.INK_SOFT);
+        }
+        int a = now.getOrDefault(p.id, 0), b = then.getOrDefault(p.id, 0);
+        Ui.big(g, font, a == b ? a + " %" : a + " → " + b + " %", RX0, 154, PW, b > a ? Ui.GREEN : b < a ? Ui.RED : Ui.INK);
+        Component no = blocked();
+        if (no != null) para(g, no, 176, 2);
+        else if (move.dirty) para(g, tr("canvass.trail", Canvass.trail(s, move, n)), 176, 2);
+        else para(g, tr("canvass.result", p.name), 176, 2);
     }
 
     private void results(GuiGraphicsExtractor g) {
@@ -483,6 +582,14 @@ public class PoliticsScreen extends StateScreen {
     }
 
     // ---------------------------------------------------------------- snímky náhľadu
+
+    /** Vyberie zásah do volieb pre snímku. */
+    public void canvass(int party, Canvass.Move move, boolean head) {
+        choose(party);
+        this.move = move;
+        headVote = head;
+        changed();
+    }
 
     /** Nastaví výber pre snímku; mimo snímania sa nevolá. */
     public void show(int party, int vote, boolean headVote, int law, int option, @Nullable String name) {

@@ -218,7 +218,7 @@ public final class CreditBook {
         }
         l.left += amount;
         l.principal = l.left;
-        l.rateBps = Math.max(1, rate(bank, account) * CARD_RATE_PCT / 100);
+        l.rateBps = rate(bank, account) <= 0 ? rate(bank, account) : Math.max(1, rate(bank, account) * CARD_RATE_PCT / 100);
         return Result.ok(amount);
     }
 
@@ -276,6 +276,8 @@ public final class CreditBook {
     }
 
     public int rate(NpcBank bank, String account) {
+        // Zadarmo alebo záporne požičiava len banka hráča; prirážka za známku sa vtedy neráta.
+        if (bank.loanRateBps() <= 0) return bank.loanRateBps();
         int rate = Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
         return sk.realms.economy.api.Prestige.tradeAccount(account) ? Math.max(1, rate * sk.realms.economy.api.Prestige.LOAN_RATE_PCT / 100) : rate;
     }
@@ -437,6 +439,11 @@ public final class CreditBook {
             if (c.day() >= l.nextDue) {
                 l.nextDue += 7;
                 l.owedInterest += l.interest();
+                NpcBank lender = l.bonus() > 0 ? c.npc().bank(l.bank) : null;
+                if (lender != null) {
+                    long gift = Math.min(l.bonus(), Math.max(0, c.ledger().balance(lender.accountId())));
+                    if (gift > 0 && c.pay(TxType.INTEREST, lender.accountId(), l.borrower, gift, "loan " + l.id)) lender.addInterestEarned(-gift);
+                }
                 l.owedPrincipal = Math.min(l.left, l.owedPrincipal + Finance.ceil(l.principal, l.weeks));
             }
             if (l.owed() == 0) continue;

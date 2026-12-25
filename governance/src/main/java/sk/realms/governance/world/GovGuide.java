@@ -19,6 +19,7 @@ public final class GovGuide {
                 Guide.tip("budget"),
                 Guide.tip("town"),
                 Guide.tip("vote"),
+                Guide.tip("canvass"),
                 Guide.tip("world"))).after(p -> mine(s -> true).test(p) || sk.realms.economy.world.EconomyService.account(p).balance() >= 1000 || townPays(p)));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_governance.hub",
                 p -> { var realm = GovService.realm(p.level().getServer()); return realm.ofHead(p.getUUID()) != null || realm.states.stream().anyMatch(s -> s.founder.equals(p.getUUID())); }, GovService::openSeal));

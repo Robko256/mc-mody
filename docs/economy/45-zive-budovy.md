@@ -12,7 +12,7 @@ Zadanie zakladateľa: stavby majú byť naozaj funkčné, nie kulisy. Inšpirác
 - **Prevádzka** (`world/VenueLife`): otvorené 7:00 až 19:00 podľa slnka, ráno prídu zamestnanci a rozsvieti sa, večer sa zhasne a zamkne. Režimy Cez deň, Nonstop, Zatvorené. Lampy pod holým nebom svietia aj v noci.
 - **Návštevníci** (`content/VenueVisitor`): idú od vchodu k prepážke, povedia vetu a odídu. Počet podľa skutočných klientov podniku. Sú obraz klientov, peniaze nehýbu a neukladajú sa.
 - **Prístup** (`world/VenueAccess`): majiteľ, pustení hráči, PIN dverí, alarm po troch zlých kódoch, záznam. Cudzí hráč v hotovej budove nerozbije blok. Správa budovy je aj v zápisníku (kláves B).
-- **PIN zámok** (`pin_lock`): blok na stenu pri železných dverách, vyrobiteľný; tri zlé kódy = 30 s blok.
+- **PIN zámok** (`pin_lock`, od 25. 12. nahradený trezorovými dverami, docs/economy/54): blok na stenu pri železných dverách, vyrobiteľný; tri zlé kódy = 30 s blok.
 - **Trezor CB**: dvere sa zatvoria voľne, otvoria na osobný PIN, ktorý si hráč zvolí pri prvom použití; schránka sa pýta PIN, ak ho hráč v posledných 2 minútach nezadal.
 - Poplatok za bezpečnostnú schránku v budove podniku ide firme, ktorej budova patrí.
 - Vchod `investicna3` má schody namiesto polblokov (ľudia sa nedostali dnu); len pri novej stavbe.

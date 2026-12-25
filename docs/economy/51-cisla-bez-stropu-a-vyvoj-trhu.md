@@ -27,6 +27,12 @@
   Tovar, Akcie, Fondy. Pri každom posledná hodnota, šípka, graf, zmena, najmenej a najviac. Dáta hra už zapisovala (`world/MarketTrend`), nič sa nepočíta navyše.
 - Kód: `BankProducts.usual/max`, `InvestMarket.FEE_HARD`, `PlaceBook.FEE_HARD`, `LenderBook.RATE_HARD`, `FundBook.FEE_HARD`, `LedgerScreen.ownPercent`, `HubScreen.market`.
 
+## Doplnené 25. 12. (pripomienky z PDF)
+- Zakladateľ: žiadne limity na poplatky a %, dovoliť aj záporné hodnoty, ukázať približne koľko ľudí príde a ako ich udržať.
+- Vlastná banka a investičná spoločnosť prijmú každé číslo, aj záporné. Záporný poplatok je odmena klientovi, záporný úrok úveru platí banka dlžníkovi.
+- Okno pri písaní ukazuje odhad: koľko ľudí ponuka pritiahne a tri rady, čím ich udržať (`NpcEconomy.targetClients`, `tips`).
+- Tabuľka vyššie pre tieto dve firmy platí už len ako hranica varovania („bežne do“).
+
 ## Neurobené
 - Poistné tarify, dlhopisy (pevné voľby úroku a dĺžky) a mzdy majú stále pevné voľby.
 - Graf priamo pri trhovom stánku (je v menu a na kurzovej tabuli).

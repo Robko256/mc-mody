@@ -84,12 +84,12 @@ public final class Politics {
     /** Vládnuca strana: v koalícii, alebo vedená hlavou štátu. */
     static boolean ruling(State s, Party p) { return s.coalition.contains(p.id) || p.leader.player != null && s.isHead(p.leader.player); }
 
-    /** Koľko bodov pridá kampaň, 0 až 16; každé ďalšie euro pomôže menej. */
+    /** Koľko bodov pridá kampaň, 0 až 16; každé ďalšie euro pomôže menej. Sľuby sa pripočítajú. */
     static int campaign(State s, Party p) {
         double value = p.campaign;
         if (s.law(Law.PRESS) == 2 && !ruling(s, p)) value /= 2;
         double half = Math.max(100, s.electorate * 2.0);
-        return (int) Math.round(16 * value / (value + half));
+        return (int) Math.round(16 * value / (value + half)) + p.promises * Canvass.PROMISE;
     }
 
     private static int appeal(State s, Person v, Person leader, int order, int market, boolean ruling, int campaign) {
@@ -187,6 +187,12 @@ public final class Politics {
         return scale(sample(s, field, head, null), 100);
     }
 
+    /** Očakávané hlasy NPC bez nálady dňa; základ pre {@link Canvass#forecast}. */
+    static Map<Integer, Integer> expected(State s, boolean head) {
+        Map<Integer, Integer> votes = sample(s, head ? runners(s) : parties(s), head, null);
+        return head && s.constitution.choice == Choice.COUNCIL ? votes : scale(votes, Math.max(1, s.electorate));
+    }
+
     private static List<Runner> parties(State s) { return ballot(s).stream().map(p -> new Runner(p.id, p.name, p.color, p.leader, p.order, p.market)).toList(); }
 
     // ------------------------------------------------------------------ voľby
@@ -200,6 +206,7 @@ public final class Politics {
         boolean council = head && s.constitution.choice == Choice.COUNCIL;
         Map<Integer, Integer> sample = sample(s, field, head, r);
         Map<Integer, Integer> votes = council ? sample : scale(sample, Math.max(1, s.electorate));
+        if (!council) Canvass.apply(s, votes, s.acts);
         if (!council) for (Citizen c : s.citizens.values()) {
             if (!c.citizen()) continue;
             int choice = head ? c.headVote : c.vote;
@@ -281,6 +288,7 @@ public final class Politics {
         news.add(new Realm.News("state_election", first.name(), e.percent(first), ruling(s, s.party(first.party()))));
         s.badDays = 0;
         govern(s, day, news, 0);
+        Canvass.after(s);
     }
 
     /** Political Imperator určil víťaza: dostane 55 % hlasov, ostatným sa pomerne uberie. */
@@ -307,6 +315,7 @@ public final class Politics {
 
     private static void finishCampaign(State s) {
         for (Party p : s.parties) p.campaign = p.paid = 0;
+        s.acts.clear();
         for (Citizen c : s.citizens.values()) c.vote = c.headVote = -1;
     }
 

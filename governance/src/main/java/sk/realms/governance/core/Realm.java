@@ -18,7 +18,7 @@ public final class Realm {
     public enum Refusal {
         NONE, NAME, NAME_TAKEN, HAS_STATE, OVERLAP, MONEY, NOT_HEAD, NOT_FOUND, SAME, PENDING, NOT_SOVEREIGN,
         /** Politika (G2). */
-        NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION,
+        NOT_CITIZEN, TOO_SOON, LAW_FORBIDS, CAP, FULL, UNWILLING, CAMPAIGN_ON, NO_ELECTION, COALITION, LEADER,
         /** Financie a súd (G3). */
         AMOUNT, BUDGET, BANNED, CHEATS_OFF,
         /** Zákulisie (G4). */
@@ -852,21 +852,8 @@ public final class Realm {
         return Refusal.NONE;
     }
 
-    /** Smie hráč zaplatiť túto sumu na kampaň svojej strany? Peniaze presúva volajúci. */
-    public Refusal mayCampaign(State s, UUID player, long amount, long day) {
-        Citizen c = s.citizens.get(player);
-        Party p = c == null ? null : s.party(c.party);
-        if (p == null || amount <= 0) return Refusal.NOT_FOUND;
-        if (!Politics.active(s)) return Refusal.NO_ELECTION;
-        if (s.law(Law.CAMPAIGN) == 2) return Refusal.LAW_FORBIDS;
-        return s.law(Law.CAMPAIGN) == 1 && p.paid + amount > Law.CAP ? Refusal.CAP : Refusal.NONE;
-    }
-
-    public void campaign(State s, UUID player, long amount) {
-        Party p = s.party(s.citizens.get(player).party);
-        p.campaign += amount;
-        p.paid += amount;
-    }
+    /** Zásah hráča do volieb: kampaň, sľuby, očierňovanie, kúpené hlasy alebo sfalšované sčítanie. */
+    public Refusal canvass(State s, UUID player, Canvass.Move move, int party, long money, Fiscal.Env e) { return Canvass.act(s, e, player, move, party, money); }
 
     public Refusal vote(State s, UUID player, int party, boolean head) {
         if (!s.isCitizen(player)) return Refusal.NOT_CITIZEN;

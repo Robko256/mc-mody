@@ -19,6 +19,7 @@ public final class EconomyClient {
                     event.registerBlockEntityRenderer(sk.realms.economy.content.PowerContent.POWER_BE.get(), PressRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CapitalContent.CAPITAL_BE.get(), CapitalRenderer::new);
                     event.registerBlockEntityRenderer(sk.realms.economy.content.CentralBankContent.BLOCK_ENTITY.get(), CentralBankRenderer::new);
+                    event.registerBlockEntityRenderer(sk.realms.economy.content.BuildingContent.VAULT_BE.get(), VaultRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.CentralBankContent.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.VISITOR.get(), sk.realms.economy.client.people.PersonRenderer::new);
                     event.registerEntityRenderer(sk.realms.economy.content.BuildingContent.STAFF.get(), sk.realms.economy.client.people.PersonRenderer::new);
@@ -53,6 +54,7 @@ public final class EconomyClient {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent.class, event -> event.register(HubScreen.KEY));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, event -> HubScreen.tick(net.minecraft.client.Minecraft.getInstance()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, SurveyRenderer::extract);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent.class, ObjectOutline::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, VenueOutline::extract);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent.class, GuideHudLayer::extract);
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent.class,

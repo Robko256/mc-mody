@@ -49,14 +49,19 @@ public class ExchangeMenu extends AbstractContainerMenu {
 
     public void handle(ServerPlayer sp, ExchangeRequest r) {
         if (!stillValid(sp)) return;
-        lastOutcome = InvestService.handle(sp, r, remote);
+        draft = r.action() == ExchangeRequest.PREVIEW && !remote ? r : null;
+        lastOutcome = draft != null ? null : InvestService.handle(sp, r, remote);
         sendSnapshot(sp);
     }
+
+    private ExchangeRequest draft;
 
     public void sendSnapshot(ServerPlayer sp) {
         sentDay = InvestService.lastDay(sp.level().getServer());
         if (sp.connection == null || !sp.connection.hasChannel(ExchangeSnapshot.TYPE)) return;
-        PacketDistributor.sendToPlayer(sp, new ExchangeSnapshot(containerId, InvestService.view(sp, lastOutcome, remote)));
+        ExchangeSnapshot.View v = InvestService.view(sp, lastOutcome, remote);
+        if (draft != null) InvestService.preview(sp, v, draft);
+        PacketDistributor.sendToPlayer(sp, new ExchangeSnapshot(containerId, v));
     }
 
     /** Nový deň pri otvorenom okne: pošli nové ceny (kontrola je len porovnanie čísla). */

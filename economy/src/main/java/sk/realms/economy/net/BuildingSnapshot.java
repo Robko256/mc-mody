@@ -22,6 +22,9 @@ public record BuildingSnapshot(int containerId, View view) implements CustomPack
         public int hours, inside, served, clerks;
         public boolean open, lights, alarm;
         public long balance;
+        /** 0 = budova, inak trezorové dvere alebo sejf ({@code VaultService}); {@code room} = počet voľných blokov uzavretej miestnosti, 0 = nie je uzavretá. */
+        public int kind, close, room;
+        public boolean sensor;
         public List<String> guests = new ArrayList<>();
         public List<Entry> log = new ArrayList<>();
     }

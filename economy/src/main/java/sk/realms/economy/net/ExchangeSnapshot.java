@@ -74,7 +74,16 @@ public record ExchangeSnapshot(int containerId, View view) implements CustomPack
         public long total() { return homes + funds + magnateMoney; }
     }
 
+    /** Ponuka mojej spoločnosti: ku koľkým klientom smeruje (pri emisiách % trhu) a čo zmeniť, aby ich prišlo viac. {@code field} −1 = bez rady. */
+    public record Offer(String id, String kind, int clients, int field, long value, int better) {
+    }
+
     public static final class View {
+        public List<Offer> offers = new ArrayList<>();
+        /** Odhad pre práve písaný poplatok (prázdne = nič sa nepíše). */
+        public String draft = "";
+        public int draftField, draftClients;
+        public long draftValue;
         /** Otvorené z maklérskej knihy (obchody idú cez makléra na ďalší deň). */
         public boolean remote;
         public String broker = "";

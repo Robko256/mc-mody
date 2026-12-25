@@ -21,8 +21,6 @@ import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.TradeBook;
-import sk.realms.economy.npc.HouseholdClass;
-import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.world.CapitalService;
 import sk.realms.economy.world.EconomySavedData;
 import sk.realms.economy.world.EconomyService;
@@ -34,6 +32,7 @@ import sk.realms.governance.content.GovBlock;
 import sk.realms.governance.content.GovContent;
 import sk.realms.governance.core.Agency;
 import sk.realms.governance.core.Agents;
+import sk.realms.governance.core.Canvass;
 import sk.realms.governance.core.Citizen;
 import sk.realms.governance.core.Corps;
 import sk.realms.governance.core.Crisis;
@@ -349,7 +348,11 @@ public final class GovService {
         for (Motion m : s.motions) if (m.status == Motion.Status.OPEN) v.estimates.put(m.id, Realm.estimate(s, m).percent());
         v.me = s.citizens.getOrDefault(sp.getUUID(), v.me);
         v.propose = Realm.mayPropose(s, sp.getUUID());
-        if (Politics.active(s)) v.poll = Politics.poll(s, false);
+        if (Politics.active(s)) {
+            v.poll = Politics.poll(s, false);
+            v.prices = Canvass.prices(s);
+            for (Canvass.Act a : s.acts) if (a.by.equals(sp.getUUID().toString())) v.acts.add(a);
+        }
         if (s.headContested()) {
             v.runners = Politics.runners(s);
             v.headPoll = Politics.poll(s, true);
@@ -500,7 +503,11 @@ public final class GovService {
                 GovView.Draft d = r.draft();
                 yield d == null ? Realm.Refusal.NOT_FOUND : realm.program(s, who, d.order, d.market, day);
             }
-            case CAMPAIGN -> campaign(sp, realm, s, r.number(), day);
+            case CAMPAIGN -> {
+                String[] t = r.text().split(",");
+                Canvass.Move move = t.length != 2 || !t[1].matches("\\d{1,6}") ? null : java.util.Arrays.stream(Canvass.Move.values()).filter(x -> x.name().equals(t[0])).findFirst().orElse(null);
+                yield move == null ? Realm.Refusal.NOT_FOUND : realm.canvass(s, who, move, Integer.parseInt(t[1]), r.number(), env(server, s));
+            }
             case VOTE -> realm.vote(s, who, r.number(), false);
             case VOTE_HEAD -> realm.vote(s, who, r.number(), true);
             case LAW -> r.number() < 0 || r.number() / 10 >= Law.values().length ? Realm.Refusal.NOT_FOUND : realm.law(s, who, Law.values()[r.number() / 10], r.number() % 10, day);
@@ -615,20 +622,6 @@ public final class GovService {
             default -> EconomySavedData.get(server).setDirty();
         }
         GovSavedData.get(server).setDirty();
-    }
-
-    /** Kampaň platí hráč zo svojho účtu ľuďom v meste (tlačiari, pomocníci); peniaze nezaniknú. */
-    private static Realm.Refusal campaign(ServerPlayer sp, Realm realm, State s, int amount, long day) {
-        MinecraftServer server = sp.level().getServer();
-        Realm.Refusal no = realm.mayCampaign(s, sp.getUUID(), amount, day);
-        if (no != Realm.Refusal.NONE) return no;
-        EconomyState eco = EconomyService.state(server);
-        String to = NpcService.city(server).groupsOf(HouseholdClass.MIDDLE).stream().map(HouseholdGroup::accountId).filter(eco.ledger()::hasAccount).findFirst().orElse(Ledger.TREASURY);
-        String from = EconomyService.account(sp).id();
-        if (eco.ledger().balance(from) < amount || !eco.ledger().transfer(TxType.TRANSFER, from, to, amount, "campaign", null, day, EconomyService.time(server)).ok()) return Realm.Refusal.MONEY;
-        realm.campaign(s, sp.getUUID(), amount);
-        EconomySavedData.get(server).setDirty();
-        return Realm.Refusal.NONE;
     }
 
     private static void tell(GovMenu menu, Realm.Refusal out, String done) {

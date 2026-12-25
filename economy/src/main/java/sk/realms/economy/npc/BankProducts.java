@@ -28,12 +28,14 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
      * @param atmLimit      koľko si klient denne vyberie z bankomatu
      */
     public record Service(long cardFee, long terminalFee, int paymentFeeBps, long atmLimit) {
-        public static final long CITY = -1;
+        public static final long CITY = Integer.MIN_VALUE;
         public static final Service DEFAULT = new Service(CITY, CITY, (int) CITY, CITY);
 
         Service clamped() {
-            return new Service(clamp(cardFee, CITY, HARD_MONEY), clamp(terminalFee, CITY, HARD_MONEY), (int) clamp(paymentFeeBps, CITY, HARD_BPS), clamp(atmLimit, CITY, HARD_MONEY));
+            return new Service(own(cardFee, 8), own(terminalFee, 9), (int) own(paymentFeeBps, 10), own(atmLimit, 11));
         }
+
+        private static long own(long v, int field) { return v == CITY ? CITY : clamp(v, min(field), max(field)); }
     }
 
     public static final long MAX_TERMINAL = 100_000;
@@ -53,7 +55,10 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
      * Najmenšia a najväčšia hodnota poľa. Od 25. 12. sú to len technické hranice (docs/economy/51): hráč smie napísať aj
      * číslo, ktoré mu uškodí. Čo je ešte bežné, hovorí {@link #usual}; nad tým obrazovka varuje a následky nesie simulácia.
      */
-    public static long min(int field) { return field == 5 ? 1 : field == 7 ? 100 : 0; }
+    public static long min(int field) { return signed(field) ? -max(field) : field == 5 ? 1 : field == 7 ? 100 : 0; }
+
+    /** Polia, ktoré smú byť záporné: banka vtedy klientovi platí namiesto toho, aby od neho brala (pri úroku sporenia naopak). */
+    public static boolean signed(int field) { return field == 0 || field == 1 || field == 3 || field == 4 || field >= 8 && field <= 10; }
 
     public static long max(int field) {
         return switch (field) {
@@ -83,7 +88,8 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
     public static boolean scaresClients(int field) { return field == 0 || field == 2 || field == 3 || field == 4 || field >= 8 && field <= 10; }
 
     public static final long HARD_MONEY = 1_000_000_000L;
-    public static final int HARD_BPS = 10_000, HARD_WEEKS = 520;
+    /** 10 000 % za týždeň; bráni len pretečeniu, nie zlému rozhodnutiu. */
+    public static final int HARD_BPS = 1_000_000, HARD_WEEKS = 520;
     public static final long MAX_FEE = 3_000;
     public static final int MAX_RATE_BPS = 500;
     public static final long MAX_SAVINGS_MIN = 1_000_000;
@@ -113,7 +119,7 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
 
     public static final BankProducts DEFAULTS = Template.BALANCED.products();
 
-    /** Hodnoty orezané na technické hranice (pretečenie, záporné čísla), nie na „rozumné“. */
+    /** Hodnoty orezané na technické hranice (pretečenie), nie na „rozumné“. */
     public BankProducts clamped() {
         long[] v = new long[CORE];
         for (int i = 0; i < CORE; i++) v[i] = clamp(field(i), min(i), max(i));
@@ -171,16 +177,23 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
 
     public static final int FIELDS = 12;
     private static final int CORE = 8;
+    /** Značka na konci zoznamu: záporné ceny služieb sú naozaj záporné. Bez nej (svety do 25. 12.) znamená −1 „ako v Mestskej“. */
+    private static final long SAVE = 2;
 
     public List<Long> toList() {
         return List.of(currentFee, (long) savingsRateBps, savingsMin, (long) earlyWithdrawalBps, (long) loanRateBps,
-                (long) loanTermWeeks, autoApproveMax, (long) maxInstallmentBps, service.cardFee, service.terminalFee, (long) service.paymentFeeBps, service.atmLimit);
+                (long) loanTermWeeks, autoApproveMax, (long) maxInstallmentBps, service.cardFee, service.terminalFee, (long) service.paymentFeeBps, service.atmLimit, SAVE);
     }
 
     public static BankProducts fromList(List<Long> v) {
         if (v == null || v.size() < CORE) return DEFAULTS;
         // Svet uložený pred cenami služieb má len osem čísel: služby ostanú ako v Mestskej banke.
-        Service s = v.size() < FIELDS ? Service.DEFAULT : new Service(v.get(8), v.get(9), v.get(10).intValue(), v.get(11));
+        Service s = Service.DEFAULT;
+        if (v.size() >= FIELDS) {
+            long[] x = new long[4];
+            for (int i = 0; i < 4; i++) x[i] = v.size() == FIELDS && v.get(CORE + i) < 0 ? Service.CITY : v.get(CORE + i);
+            s = new Service(x[0], x[1], (int) x[2], x[3]);
+        }
         return new BankProducts(v.get(0), v.get(1).intValue(), v.get(2), v.get(3).intValue(), v.get(4).intValue(),
                 v.get(5).intValue(), v.get(6), v.get(7).intValue(), s).clamped();
     }
@@ -188,8 +201,8 @@ public record BankProducts(long currentFee, int savingsRateBps, long savingsMin,
     /** Týždenná splátka úveru (istina podľa dĺžky + úrok), v celých eurách nahor. */
     public long weeklyInstallment(long amount) {
         long principal = (amount + loanTermWeeks - 1) / Math.max(1, loanTermWeeks);
-        long interest = (amount * loanRateBps + 9_999) / 10_000;
-        return principal + interest;
+        long interest = loanRateBps <= 0 ? amount * loanRateBps / 10_000 : (amount * loanRateBps + 9_999) / 10_000;
+        return Math.max(0, principal + interest);
     }
 
     private static long clamp(long v, long min, long max) {

@@ -17,7 +17,11 @@ public final class Deal {
         /** Krytie skupiny podsvetia za podiel. */
         GANG(1.2),
         /** Tajná služba proti domácej strane. */
-        SMEAR(1.5);
+        SMEAR(1.5),
+        /** Hlasy kúpené od voličov. */
+        VOTES(2),
+        /** Sfalšované sčítanie hlasov. */
+        RIG(2.5);
 
         public final double rate;
 

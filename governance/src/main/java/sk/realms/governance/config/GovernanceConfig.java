@@ -15,7 +15,8 @@ public final class GovernanceConfig {
         FOUNDING = b.comment("Zakladný vklad v €. Prejde z účtu zakladateľa do pokladnice štátu, nestratí sa.").defineInRange("founding_deposit", 1_000, 0, 10_000_000);
         PER_HOUSEHOLD = b.comment("Koľko obyvateľov sa ráta na jednu domácnosť mesta z Economy, kým obyvateľov nedodá Civilization.").defineInRange("people_per_household", 3, 1, 10);
         IMPERATOR = b.comment("Smie zakladateľ štátu zapnúť Political Imperator (cheaty)? Na serveri s viacerými hráčmi ich správca môže zakázať.").define("political_imperator", true);
-        SOLDIERS = b.comment("Koľko postáv vojakov smie naraz stáť pri hráčoch. 0 = vojsko je len na mape.").defineInRange("soldiers", 40, 0, 120);
+        // Nový kľúč, aby staršie nastavenie (40 postáv) prestalo platiť aj v existujúcich svetoch.
+        SOLDIERS = b.comment("Koľko postáv vojakov smie naraz stáť pri hráčoch. 0 = vojsko je len na mapovom stole (rozhodnutie z 25. 12.).").defineInRange("soldiers_in_world", 0, 0, 120);
         b.pop();
         SPEC = b.build();
     }

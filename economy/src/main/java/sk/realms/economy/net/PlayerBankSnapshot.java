@@ -13,23 +13,29 @@ import sk.realms.economy.RealmsEconomy;
  * Server → klient: banka hráča pre obrazovku pobočky. Vlastník vidí aj rezervy, úvery a žiadosti; ostatní len
  * cenník produktov a svoj účet. Klient nič nepočíta.
  *
+ * @param tips  čo zmeniť, aby prišlo viac ľudí (len pre vlastníka)
  * @param stats rezervy, povinné rezervy, vklady, podiel na vkladoch mesta (bps), domácnosti klienti, hráči klienti,
  *              úvery, priestor na úvery, reputácia, pobočky, bankomaty, panika (0/1), úver CB, výsledok minulých 7 dní,
- *              výsledok tohto obdobia, upozornenia dohľadu, minimum kapitálu, dá sa vybrať, ku koľkým domácnostiam ponuka smeruje
+ *              výsledok tohto obdobia, upozornenia dohľadu, minimum kapitálu, dá sa vybrať, ku koľkým domácnostiam ponuka smeruje,
+ *              práve písaná zmena (pole, hodnota, koľko domácností by prišlo; pole −1 = nič), domácnosti v meste
  */
 public record PlayerBankSnapshot(BlockPos pos, String bankId, String name, boolean owner, boolean active, boolean client,
-                                 long balance, List<Long> products, long[] stats, List<Loan> pending, List<Loan> loans,
+                                 long balance, List<Long> products, long[] stats, List<Loan> pending, List<Loan> loans, List<Tip> tips,
                                  String message, long messageAmount, boolean messageOk) implements CustomPacketPayload {
     public static final int RESERVES = 0, REQUIRED = 1, DEPOSITS = 2, SHARE = 3, HOUSEHOLDS = 4, PLAYERS = 5, LOANS = 6,
             ROOM = 7, REPUTATION = 8, BRANCHES = 9, ATMS = 10, PANIC = 11, CB_LOAN = 12, LAST_WEEK = 13, THIS_WEEK = 14,
-            STRIKES = 15, FLOOR = 16, WITHDRAWABLE = 17, TARGET = 18, STATS = 19;
+            STRIKES = 15, FLOOR = 16, WITHDRAWABLE = 17, TARGET = 18, DRAFT_FIELD = 19, DRAFT_VALUE = 20, DRAFT_TARGET = 21, CITY_HOUSEHOLDS = 22, STATS = 23;
 
     /** Úver alebo žiadosť: firma, žiadaná suma (0 pri bežiacom úvere), dlh, týždenné tržby, týždenná splátka, deň/stupeň ťažkostí. */
     public record Loan(String firmId, String nameKey, String nameArg, long amount, long debt, long revenue, long installment, long extra) {
     }
 
+    /** Rada: pole produktu (alebo −1 pobočka, −2 povesť), nová hodnota a koľko domácností by k banke smerovalo. */
+    public record Tip(int field, long value, int clients) {
+    }
+
     public static PlayerBankSnapshot missing(BlockPos pos, String message) {
-        return new PlayerBankSnapshot(pos, "", "", false, false, false, 0, List.of(), new long[STATS], List.of(), List.of(), message, 0, false);
+        return new PlayerBankSnapshot(pos, "", "", false, false, false, 0, List.of(), new long[STATS], List.of(), List.of(), List.of(), message, 0, false);
     }
 
     public long stat(int i) { return i < stats.length ? stats[i] : 0; }
@@ -53,6 +59,12 @@ public record PlayerBankSnapshot(BlockPos pos, String bankId, String name, boole
         for (long v : s.stats) buf.writeLong(v);
         writeLoans(buf, s.pending);
         writeLoans(buf, s.loans);
+        buf.writeVarInt(s.tips.size());
+        for (Tip t : s.tips) {
+            buf.writeInt(t.field());
+            buf.writeLong(t.value());
+            buf.writeVarInt(t.clients());
+        }
         buf.writeUtf(s.message);
         buf.writeLong(s.messageAmount);
         buf.writeBoolean(s.messageOk);
@@ -95,7 +107,9 @@ public record PlayerBankSnapshot(BlockPos pos, String bankId, String name, boole
         for (int i = 0; i < stats.length; i++) stats[i] = buf.readLong();
         List<Loan> pending = readLoans(buf);
         List<Loan> loans = readLoans(buf);
-        return new PlayerBankSnapshot(pos, id, name, owner, active, client, balance, products, stats, pending, loans,
+        List<Tip> tips = new ArrayList<>();
+        for (int i = Math.min(8, buf.readVarInt()); i > 0; i--) tips.add(new Tip(buf.readInt(), buf.readLong(), buf.readVarInt()));
+        return new PlayerBankSnapshot(pos, id, name, owner, active, client, balance, products, stats, pending, loans, tips,
                 buf.readUtf(), buf.readLong(), buf.readBoolean());
     }
 

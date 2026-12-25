@@ -46,6 +46,7 @@ public final class PowerGameTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> TESTS = DeferredRegister.create(Registries.TEST_FUNCTION, RealmsEconomy.MODID);
 
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DROPS = TESTS.register("panel_blocks_drop_once", () -> PowerGameTests::drops);
+    public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> ONE_DROP = TESTS.register("big_blocks_drop_once", () -> OneDrop::run);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> BLOCKS = TESTS.register("power_blocks", () -> PowerGameTests::blocks);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PRESS = TESTS.register("power_press", () -> PowerGameTests::press);
     public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> SEAL = TESTS.register("power_seal", () -> PowerGameTests::seal);

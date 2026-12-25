@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Pripomienky z testovacieho PDF
+- **Stav**: trezorové dvere, prepážky bánk, nový lev a textúry CB, spoločný obrys väčších predmetov, jeden kus z každého väčšieho bloku (`docs/economy/54`); vlastná banka a investičná bez stropov, so zápornými hodnotami, odhadom počtu ľudí a radami (`docs/economy/51`); ovplyvňovanie volieb, vojsko len na mapovom stole (`docs/governance/11`).
+- **Testy**: JUnit Economy a Governance, GameTesty `vault_door`, `big_blocks_drop_once`, `gov_campaign_money`, snímky `trezor`, `cb`, `pbank`.
+- **Neoverené**: hranie rukou, viac skutočných hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: čo Šimon nájde pri hraní.
+
 ## 2026-12-25 – Elite: Vládca svorky, 1. časť (svorka, Alfa, moci)
 - **Stav**: svorka bez krotenia, osem mocí na klávese R s kolesom, okno Svorka (`Skin.PACK`), štyri vlastné tvory v prírode, jazda a let, štyri aspekty, stopy, hranica, brána, sprievodca a skúšanie členov. Všetkých sedem členov Elity je tým hrateľných (1. časti). Zápis `docs/magic/elite/beastlord-1.md`.
 - **Testy**: JUnit `BeastlordTest`, GameTesty `beast_*` (10), snímky `REVIEW_SCENE=svorka` a `clenovia`.
