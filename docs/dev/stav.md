@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, viac skutočných hráčov, výkon na cieľovom stroji.
 - **Ďalší krok**: pripomienky zakladateľa; chyby Elity rieši vlákno zakladateľa.
 
+## 2026-12-25 – Elite: podoba skutočných členov (modernizácia, 4. časť)
+- **Stav**: člena, ktorý nie je zakladateľ, vidia ostatní v podobe jeho pozície; kláves premeny ju prepína (`Trial.sync`, `Order.civil`). Zakladateľ bez zmeny.
+- **Testy**: 17 GameTestov `elite_*` a nový `elite_member_look`.
+- **Neoverené**: dvaja skutoční hráči na dvoch počítačoch.
+- **Ďalší krok**: modernizácia všetkých modov: stavby a zariadenie osady, krypty, budov štátu, okná.
+
 ## 2026-12-25 – Okná a lístky mocí na úzkych obrazovkách (modernizácia, 3. časť)
 - **Stav**: `FramedScreen.fit` (okno sa neoreže pri 16 : 10), `Ui.corner` (lístok moci neprekrýva výbavu), oprava pádu Sudcovho okna, keď pri ňom nikto nestojí, kratšie anglické texty.
 - **Testy**: 6 GameTestov `judge_*`, 30 snímok okien šiestich členov po slovensky a po anglicky pri 1152 × 720 s automatickou mierkou.

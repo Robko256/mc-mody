@@ -52,6 +52,7 @@ public final class EliteGameTests {
         TESTS.register("elite_throne", () -> EliteGameTests::throne);
         TESTS.register("elite_vault", () -> EliteGameTests::vault);
         TESTS.register("elite_trial", () -> EliteGameTests::trial);
+        TESTS.register("elite_member_look", () -> EliteGameTests::memberLook);
         TESTS.register("elite_trial_yield", () -> EliteGameTests::trialYield);
         TESTS.register("elite_meeting", () -> EliteGameTests::meeting);
         TESTS.register("elite_meeting_person", () -> EliteGameTests::meetingPerson);
@@ -393,6 +394,28 @@ public final class EliteGameTests {
         EliteService.dismiss(server);
         helper.assertTrue(sk.realms.elite.necro.NecroService.is(other), "hráč prišiel o pozíciu");
         sk.realms.elite.necro.NecroService.dismiss(server);
+        done(helper);
+    }
+
+    /** Skutočný člen (nie zakladateľ) má podobu svojej pozície, kláves premeny ju prepína a uvoľnením ju stratí. */
+    private static void memberLook(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        sk.realms.elite.necro.NecroService.dismiss(server);
+        ServerPlayer f = appointed(helper), member = player(helper), other = player(helper);
+        int necro = Trial.NECROMANCER;
+        helper.assertTrue(Trial.look(member) == -1 && EliteService.change(member) == Order.Refusal.NOT_FOUNDER, "obyčajný hráč sa vie premeniť");
+        helper.assertTrue(sk.realms.elite.necro.NecroService.appoint(member) == sk.realms.elite.necro.Necro.Refusal.NONE, "pozícia Nekromanta");
+        int look = Trial.look(member);
+        helper.assertTrue(look >= Order.LOOKS && Trial.seat(server, member.getUUID()) == necro, "člen nemá podobu svojej pozície: " + look);
+        helper.assertTrue(Trial.look(f) == -1 && Trial.look(other) == -1, "podobu člena dostal niekto iný");
+        EliteService.restore(member);
+        helper.assertTrue(Trial.known(member) && !Trial.known(other), "okolie podobu nedostalo");
+        helper.assertTrue(EliteService.change(member) == Order.Refusal.NONE && Trial.look(member) == -1, "návrat do civilu");
+        helper.assertTrue(sk.realms.elite.necro.NecroService.is(member), "člen v civile prišiel o pozíciu");
+        helper.assertTrue(EliteService.change(member) == Order.Refusal.NONE && Trial.look(member) == look, "premena späť");
+        sk.realms.elite.necro.NecroService.dismiss(server);
+        helper.assertTrue(Trial.look(member) == -1, "podoba ostala po uvoľnení pozície");
+        EliteService.dismiss(server);
         done(helper);
     }
 

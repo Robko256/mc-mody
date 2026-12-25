@@ -76,7 +76,9 @@ public final class Trial {
             public void color(ServerPlayer sp, int color) { NecroService.color(sp, color); }
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
-            if (e.getServer().getTickCount() % 20 == 0) settle(e.getServer());
+            if (e.getServer().getTickCount() % 20 != 0) return;
+            settle(e.getServer());
+            sync(e.getServer());
         });
         HubService.secret("realms_elite.trial.hub");
         HubService.add(new HubService.Entry("realms_elite.trial.hub", EliteService::founder, TrialMenu::open));
@@ -169,11 +171,52 @@ public final class Trial {
 
     // ------------------------------------------------------------------ podoba
 
-    /** Vzhľad, v ktorom má byť skúšajúci zakladateľ vidieť, alebo −1. */
+    /** Pozícia, ktorú hráč naozaj drží (nie zakladateľ); 0 = žiadna. */
+    public static int seat(MinecraftServer server, UUID who) {
+        for (int seat = 1; seat < Order.SEATS; seat++) if (who.equals(holder(server, seat))) return seat;
+        return 0;
+    }
+
+    /** Vzhľad člena alebo skúšajúceho zakladateľa, alebo −1. */
     public static int look(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         Order o = EliteService.order(server);
-        return o.isFounder(sp.getUUID()) && o.trial > 0 && o.trialForm ? look(server, o.trial) : -1;
+        if (o.isFounder(sp.getUUID())) return o.trial > 0 && o.trialForm ? look(server, o.trial) : -1;
+        int seat = seat(server, sp.getUUID());
+        return seat > 0 && !o.civil.contains(sp.getUUID().toString()) ? look(server, seat) : -1;
+    }
+
+    /** Podoba, ktorú okolie o členovi naposledy dostalo. */
+    private static final Map<UUID, Integer> SHOWN = new HashMap<>();
+
+    /**
+     * Podobu skutočných členov drží jedno miesto: pridelenie, uvoľnenie, farba aj aspekt sa prejavia do sekundy,
+     * bez toho, aby ju musela posielať každá pozícia zvlášť.
+     */
+    private static void sync(MinecraftServer server) {
+        SHOWN.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) if (!EliteService.founder(sp)) sync(sp);
+    }
+
+    private static void sync(ServerPlayer sp) {
+        int look = look(sp), was = SHOWN.getOrDefault(sp.getUUID(), -1);
+        if (look == was) return;
+        SHOWN.put(sp.getUUID(), look);
+        EliteNetwork.shift(sp);
+        EliteNetwork.look(sp, look);
+    }
+
+    /** Dostal už o ňom niekto podobu? Potom treba poslať aj návrat do civilu tomu, kto pri ňom nebol. */
+    public static boolean known(ServerPlayer sp) { return SHOWN.containsKey(sp.getUUID()); }
+
+    public static void forget() { SHOWN.clear(); }
+
+    /** Po prihlásení, oživení a zmene sveta: pošle podobu znova, bez premeny. */
+    public static void restore(ServerPlayer sp) {
+        int look = look(sp);
+        if (look < 0 && !known(sp)) return;
+        SHOWN.put(sp.getUUID(), look);
+        EliteNetwork.look(sp, look);
     }
 
     public static int color(MinecraftServer server, int seat) {
@@ -195,7 +238,15 @@ public final class Trial {
     public static Order.Refusal change(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         Order o = EliteService.order(server);
-        if (!o.isFounder(sp.getUUID()) || o.trial == 0) return Order.Refusal.NOT_FOUNDER;
+        if (!o.isFounder(sp.getUUID())) {
+            if (seat(server, sp.getUUID()) == 0) return Order.Refusal.NOT_FOUNDER;
+            String id = sp.getUUID().toString();
+            if (!o.civil.remove(id)) o.civil.add(id);
+            EliteService.dirty(server);
+            sync(sp);
+            return Order.Refusal.NONE;
+        }
+        if (o.trial == 0) return Order.Refusal.NOT_FOUNDER;
         if (LOOKS[o.trial].length == 0) return Order.Refusal.EMPTY;
         o.trialForm = !o.trialForm;
         EliteService.dirty(server);

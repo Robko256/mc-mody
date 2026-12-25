@@ -9,11 +9,13 @@ Zadanie zakladateľa: technologická modernizácia a prerábka Elite. Platí na 
 - **Tvory Vládcu svorky** cez GeckoLib: kostra s kolenami, čeľusťou, ušami a dvojdielnym chvostom (`tools/art/elite/vox/beast.mjs`, `geo.py`), pohyby stoj, chôdza, beh, útok, let a poklona (`tools/art/motion/tvory.py`). ID, správanie a uložené svorky sú rovnaké.
 - **Opravený starý nedostatok**: útok tvorov sa nikdy nepohol, lebo `swing` sa pri zvieratách nepočíta sám (`Beast.aiStep` teraz volá `updateSwingTime`).
 
+- **Podoba skutočných členov** (`trial/Trial.sync`): kto drží pozíciu, toho vidia ostatní v jeho podobe. Kláves premeny ho prepne do civilu a späť, moc mu ostáva. Zapamätá sa v `Order.civil`, po prihlásení a zmene sveta sa pošle znova.
+
 ## Predpoklady (moje, dajú sa zmeniť)
+- Nový člen je hneď v podobe svojej pozície, do civilu sa vracia sám klávesom premeny.
 - Mierka a farby tvorov ostali podľa schváleného jednoduchého štýlu, pribudli len kĺby.
 - Knižnice sú v `docs/dev/kniznice.md` (čo berieme, čo nie a prečo).
 
 ## Čo ešte nie je
-- Podobu člena, ktorý nie je zakladateľ, dnes posiela server len pre Vládcu svorky; ostatní sú viditeľní v skúšaní členov (N).
 - Zariadenie sídiel členov a stavebnica architektúry (časti E a 6 zadania).
 - Hranie dvoch skutočných hráčov a výkon na cieľovom stroji.
