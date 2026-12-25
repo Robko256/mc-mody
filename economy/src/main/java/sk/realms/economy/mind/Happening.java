@@ -28,6 +28,10 @@ public enum Happening {
     FRIEND(20, 6, Map.of(Emotion.AFFECTION, 10)),
     QUARREL(-25, -15, Map.of(Emotion.ANGER, 25)),
     TALK(5, 3, Map.of(Emotion.CONTENT, 4)),
+    /** Magická prísaha (Elite): druhá strana ju dodržala, porušila, alebo ju porušil on sám. */
+    OATH_KEPT(35, 15, Map.of(Emotion.TRUST, 25, Emotion.CONTENT, 20)),
+    OATH_BROKEN(-45, -30, Map.of(Emotion.ANGER, 25, Emotion.INJUSTICE, 35)),
+    OATH_FAILED(-30, 0, Map.of(Emotion.FEAR, 20, Emotion.SADNESS, 15)),
     /** Ponuka moci: prijal ju, odmietol ju, moc mu bola odobratá. */
     OFFER_TAKEN(60, 10, Map.of(Emotion.AMBITION, 25)),
     OFFER_REFUSED(-30, -4, Map.of(Emotion.FEAR, 12)),

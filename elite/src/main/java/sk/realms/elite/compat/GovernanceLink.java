@@ -23,4 +23,7 @@ public final class GovernanceLink implements Influence.Chamber {
     public boolean sway(MinecraftServer server, String state, int motion, boolean yes) {
         return GovernanceApi.stateNamed(server, state).filter(s -> GovernanceApi.sway(server, s.id(), motion, yes)).isPresent();
     }
+
+    @Override
+    public int tax(MinecraftServer server, String state) { return GovernanceApi.stateNamed(server, state).map(s -> GovernanceApi.incomeTax(server, s.id())).orElse(0); }
 }

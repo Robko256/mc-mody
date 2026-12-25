@@ -38,7 +38,9 @@ public final class HubService {
     public enum Target {
         HUB, FIRM, SHOP, PLACE, PRESS, BANK, EQUITY, HEDGE, INFRA, OFFICE, CARD, LOANS, INSURANCE, HOLDING, EXCHANGE, TRADE, BUILDING,
         /** Cesta: urob ďalší krok, sleduj cestu, ukáž všetky kroky, zapni alebo vypni pás na obrazovke, okno iného modu. */
-        PATH_DO, PATH_TRACK, PATH_STEPS, PATH_HUD, EXTRA;
+        PATH_DO, PATH_TRACK, PATH_STEPS, PATH_HUD, EXTRA,
+        /** Urob radu; id = „poradie|firma|kľúč rady“. */
+        ADVICE;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -129,6 +131,7 @@ public final class HubService {
         v.services.add(service(Target.EXCHANGE, "", broker(p)));
         v.services.add(service(Target.TRADE, "", true));
         v.market = MarketTrend.series(server);
+        v.desks = AdviceService.desks(p);
         paths(p, v);
         return v;
     }
@@ -198,6 +201,13 @@ public final class HubService {
             }
             case EXTRA -> {
                 for (Entry e : EXTRAS) if (e.key().equals(id) && e.has().test(p)) e.open().accept(p);
+                return;
+            }
+            case ADVICE -> {
+                int cut = id.indexOf('|');
+                if (cut <= 0 || cut > 2 || !id.substring(0, cut).chars().allMatch(Character::isDigit)) return;
+                EconomyService.Outcome done = AdviceService.act(p, id.substring(cut + 1), Integer.parseInt(id.substring(0, cut)));
+                if (done != null) HubMenu.refresh(p, done);
                 return;
             }
             default -> { }

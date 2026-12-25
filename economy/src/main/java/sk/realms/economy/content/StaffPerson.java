@@ -21,4 +21,6 @@ public class StaffPerson extends Villager implements Person {
     @Override public int stage() { return Look.roll(look(), 8, 4) == 0 ? 2 : 1; }
 
     @Override public boolean isPushable() { return false; }
+
+    @Override public String garb() { return getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).filter(s -> !s.equals("none")).orElse(""); }
 }
