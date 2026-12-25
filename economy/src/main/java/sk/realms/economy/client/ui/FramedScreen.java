@@ -266,8 +266,10 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             g.fill(Ui.W - 4 + i, y0, Ui.W - 3 + i, y1, shade / 0x1000000 * (i + 1) / 4 << 24 | shade & 0xFFFFFF);
         }
         int fold = (y0 + y1) / 2;
-        g.fill(0, fold, Ui.W, fold + 1, shade);
-        g.fill(0, fold + 1, Ui.W, fold + 2, night ? 0x08FFFFFF : 0x30FFFFFF);
+        if (!night) {
+            g.fill(0, fold, Ui.W, fold + 1, shade);
+            g.fill(0, fold + 1, Ui.W, fold + 2, 0x30FFFFFF);
+        }
         // Vlákna papiera, vždy na tom istom mieste.
         java.util.Random r = new java.util.Random(7);
         for (int i = 0; i < 70; i++) {

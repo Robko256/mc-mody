@@ -253,13 +253,13 @@ public class PaperScreen extends PowerScreen {
                 int h = headline(g, PowerText.story(s, "title"), x, top, w, 2);
                 column(g, PowerText.story(s, "sub"), x, top + h, w, 4 - h / 10, Ui.INK_SOFT, false);
             }
-            g.fill(294, 80, 295, rows == 2 && i.news.size() > 2 ? 158 : 117, Ui.tone(Ui.RULE));
+            g.fill(294, 80, 295, rows == 2 && i.news.size() > 2 ? 158 : i.comment > 0 ? 112 : 117, Ui.tone(Ui.RULE));
             if (rows == 2 && i.news.size() > 2) g.fill(x0, 119, X1, 120, Ui.tone(Ui.RULE));
         }
         if (i.comment > 0 && !v.stand) {
-            g.fill(x0, 118, X1, 119, Ui.tone(Ui.RULE));
-            headline(g, tr("editorial"), x0, 122, X1 - x0, 1);
-            column(g, tr(i.comment == PressBook.PRAISE ? "praise" : "criticize", word(i.commentBank)), x0, 133, X1 - x0, 3, Ui.STAMP, false);
+            g.fill(x0, 114, X1, 115, Ui.tone(Ui.RULE));
+            headline(g, tr("editorial"), x0, 118, X1 - x0, 1);
+            column(g, tr(i.comment == PressBook.PRAISE ? "praise" : "criticize", word(i.commentBank)), x0, 129, X1 - x0, 3, Ui.STAMP, false);
         }
         advert(g, i, x0, 163);
         if (!v.stand && v.subscribedUntil >= v.day && main == null) Ui.text(g, font, tr("subscribed", in(v.subscribedUntil - v.day)), x0, 204, X1 - x0, Ui.GREEN);
