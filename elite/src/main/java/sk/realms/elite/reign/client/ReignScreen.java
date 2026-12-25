@@ -521,6 +521,6 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             Ui.label(g, font, label, Ui.RX0, y, PW, S.inkSoft());
             y += 11;
         }
-        return Ui.wrap(g, font, text, Ui.RX0, y, PW, S.ink(), 5) + 4;
+        return y + Ui.wrap(g, font, text, Ui.RX0, y, PW, S.ink(), 5) + 4;
     }
 }

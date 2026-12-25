@@ -28,6 +28,8 @@ import sk.realms.elite.RealmsElite;
 /** Obloha Astrálu: jedna guľa s maľovaným obrazom dookola (hmlovina, ružový obzor, more oblakov pod ostrovom). */
 public final class AstralSky implements CustomSkyboxRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/astral_sky.png");
+    /** Vo viráriu je za sklom deň alebo noc podľa polovice, nie hmlovina dvora. */
+    private static final Identifier DAY = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_day.png"), NIGHT = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_night.png");
     private static final int SIDES = 40, RINGS = 20;
     private @Nullable GpuBuffer sphere;
 
@@ -46,6 +48,11 @@ public final class AstralSky implements CustomSkyboxRenderer {
         }
     }
 
+    private static Identifier sky() {
+        var eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        return !sk.realms.elite.astral.AstralService.greenhouse(eye) ? TEXTURE : eye.z < 13 ? DAY : NIGHT;
+    }
+
     private static void vertex(BufferBuilder b, int side, int ring) {
         double a = side * 2 * Math.PI / SIDES, h = ring * Math.PI / RINGS;
         b.addVertex((float) (Math.sin(h) * Math.sin(a)) * 100, (float) Math.cos(h) * 100, (float) (Math.sin(h) * -Math.cos(a)) * 100).setUv((float) side / SIDES, (float) ring / RINGS).setColor(-1);
@@ -55,7 +62,7 @@ public final class AstralSky implements CustomSkyboxRenderer {
     public boolean renderSky(LevelRenderState level, SkyRenderState sky, Matrix4fc modelView, Runnable setupFog) {
         if (sphere == null) sphere = build();
         Minecraft mc = Minecraft.getInstance();
-        AbstractTexture texture = mc.getTextureManager().getTexture(TEXTURE);
+        AbstractTexture texture = mc.getTextureManager().getTexture(sky());
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
         int count = SIDES * RINGS * 6;
         GpuBuffer index = indices.getBuffer(count);

@@ -98,7 +98,7 @@ public final class Sentis {
         if (k == Senti.DVOJNIK) s.magic = false;
         else {
             FormEntity b = ReignService.embody(server, s);
-            if (b != null) sk.realms.elite.net.EliteNetwork.near(b, new sk.realms.elite.net.EliteNetwork.Swarm(b.getId()));
+            if (b != null) for (int i = 0; i < 4; i++) Arcana.ring(sp.level(), at.add(0, i * k.height / 4, 0), ReignService.BLUE, 1.6 + k.width / 2 - i * 0.3);
         }
         ServerLevel level = sp.level();
         level.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.5F), at.x, at.y + 1, at.z, 80, 0.6, 1, 0.6, 0.04);

@@ -111,8 +111,14 @@ final class PlumeScene {
             boolean sun = k == Senti.SLNKO;
             r.server(srv -> {
                 clear(srv);
-                senti(srv, k, 0.5, sun ? 3 : 0, -26, 0);
+                senti(srv, k, 0.5, 0, -26, 0);
             });
+            if (sun) {
+                ReignScene.camera(r, at(9, 6, -4) + " 158 -36", 60);
+                r.waitTicks(25);
+                r.shot("sentimonstra/slnko", "slnko", "world", null, null);
+                continue;
+            }
             double far = Math.max(3.4, Math.max(k.height, k.width) * 1.7) + (sun ? 6 : 0);
             ReignScene.camera(r, at(0.5 + far * 0.35, k.height * 0.55 - 1.2, -26 + far) + " 160 6", 55);
             r.waitTicks(15);
@@ -188,8 +194,9 @@ final class PlumeScene {
         ReignScene.camera(r, at(1.8, 0.2, -20.5) + " 155 8", 50);
         r.waitTicks(20);
         r.shot("moci/kukla", "Človek zatvorený v kukle", "world", null, null);
+        r.server(srv -> Plumes.uncage(srv));
         // Baran prerazí dom.
-        r.command("fill " + at(-3, 0, -40) + " " + at(4, 4, -34) + " minecraft:stone_bricks hollow", "fill " + at(-3, 5, -40) + " " + at(4, 5, -34) + " minecraft:dark_oak_planks");
+        r.command("fill " + ReviewCapture.block(-3, 0, -40) + " " + ReviewCapture.block(4, 4, -34) + " minecraft:stone_bricks hollow", "fill " + ReviewCapture.block(-3, 5, -40) + " " + ReviewCapture.block(4, 5, -34) + " minecraft:dark_oak_planks");
         r.server(srv -> {
             Reign.Servant s = senti(srv, Senti.BARAN, 0.5, 0, -24, 180);
             ReignService.body(s).setNoAi(false);
@@ -197,7 +204,7 @@ final class PlumeScene {
             sk.realms.elite.reign.Sentis.command(srv, s, null, new net.minecraft.core.BlockPos(s.spot[0], s.spot[1], s.spot[2]));
         });
         ReignScene.camera(r, at(9, 3, -26) + " 135 14", 65);
-        r.waitTicks(4);
+        r.waitTicks(2);
         r.shot("moci/baran", "Baran cez dom", "world", null, null);
         r.server(PlumeScene::clear);
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 180 -4");

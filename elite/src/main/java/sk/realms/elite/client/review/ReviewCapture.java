@@ -266,7 +266,7 @@ public final class ReviewCapture {
         waitTicks(5);
     }
 
-    private static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
+    static String block(int x, int y, int z) { return (X + x) + " " + (Y + y) + " " + (Z + z); }
 
     /** Tmavá sieň so svetlom sviečok a ametystu: obe podoby zo všetkých strán, chôdza, zakrádanie a palica z vlastných očí. */
     private void stage() {

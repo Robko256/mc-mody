@@ -70,12 +70,12 @@ public class BroodRenderer extends EntityRenderer<BroodEntity, BroodRenderer.Sta
                 pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.5F) * 0.07F * Math.max(0, Mth.sin(t * 0.045F) - 0.4F)));
                 draw(first ? "vajce_b" : "vajce", pose, out, light, first ? CUBE * 2.6F : CUBE * 1.4F);
             }
-            case BroodEntity.BRANCH -> draw("brood_branch", pose, out, s.lightCoords, CUBE);
+            case BroodEntity.BRANCH -> draw("brood_branch", pose, out, s.lightCoords, CUBE * 1.3F);
             case BroodEntity.LARVA, BroodEntity.FED -> {
-                draw("brood_branch", pose, out, s.lightCoords, CUBE);
-                pose.translate(0, -0.95F, 0);
+                draw("brood_branch", pose, out, light, CUBE * 1.3F);
+                pose.translate(0, -1.2F, 0);
                 pose.mulPose(Axis.XP.rotation(Mth.sin(t * 0.09F) * 0.05F));
-                float full = s.kind == BroodEntity.FED ? 0.85F : 0.62F;
+                float full = s.kind == BroodEntity.FED ? 1.5F : 1.1F;
                 draw("husenica", pose, out, light, CUBE * full);
             }
             case BroodEntity.COCOON, BroodEntity.SEEKER -> {
@@ -106,6 +106,7 @@ public class BroodRenderer extends EntityRenderer<BroodEntity, BroodRenderer.Sta
             }
             default -> {
                 pose.mulPose(Axis.ZP.rotation(Mth.sin(t * 0.03F) * 0.015F));
+                pose.translate(0, 0.3F, 0);
                 draw("kukla", pose, out, light, 1F / 19);
             }
         }

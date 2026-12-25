@@ -36,6 +36,10 @@ final class IslandUpgrade {
         int old = chunk.getExistingData(AstralContent.ISLAND_VERSION).orElse(1);
         if (old >= VERSION) return 0;
         chunk.setData(AstralContent.ISLAND_VERSION, VERSION);
+        if (AstralGenerator.vivarium(chunk, level.registryAccess())) {
+            chunk.markUnsaved();
+            level.getChunkSource().chunkMap.resendBiomesForChunks(java.util.List.of(chunk));
+        }
         ChunkPos at = chunk.getPos();
         AstralGenerator.Island was = AstralGenerator.Island.get("island_" + old), now = AstralGenerator.Island.get("island");
         byte[] a = was.chunk(at.x(), at.z()), b = now.chunk(at.x(), at.z());

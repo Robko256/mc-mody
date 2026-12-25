@@ -295,6 +295,9 @@ public final class Plumes {
         return null;
     }
 
+    /** Otvorí všetky kukly (snímky z hry). */
+    public static void uncage(MinecraftServer server) { for (Flock.Cell c : List.copyOf(flock(server).cells)) open(server, c); }
+
     static void uncell(MinecraftServer server, int servant) { for (Flock.Cell c : List.copyOf(flock(server).cells)) if (c.servant == servant) open(server, c); }
 
     /** Zobudený Dvojník si pravého zavesí späť, ak ten medzitým nepatrí niekomu inému. */

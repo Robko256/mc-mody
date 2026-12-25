@@ -100,6 +100,21 @@ public final class AstralGenerator extends ChunkGenerator {
 
     public AstralGenerator(BiomeSource biomes) { super(biomes); }
 
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome(String name) { return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, name)); }
+
+    /** Vo viráriu je iné svetlo než na dvore: v dennej polovici deň, v nočnej noc. {@code true} = kus sveta ho obsahuje. */
+    static boolean vivarium(ChunkAccess chunk, net.minecraft.core.RegistryAccess registries) {
+        ChunkPos at = chunk.getPos();
+        if (at.x() < 4 || at.x() > 5 || at.z() < -1 || at.z() > 2) return false;
+        var all = registries.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var day = all.getOrThrow(biome("vivarium_day"));
+        var night = all.getOrThrow(biome("vivarium_night"));
+        var was = new java.util.HashMap<Long, net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>>();
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) for (int y = chunk.getMinY() >> 2; y <= chunk.getMaxY() >> 2; y++) was.put(BlockPos.asLong((at.getMinBlockX() >> 2) + x, y, (at.getMinBlockZ() >> 2) + z), chunk.getNoiseBiome((at.getMinBlockX() >> 2) + x, y, (at.getMinBlockZ() >> 2) + z));
+        chunk.fillBiomesFromNoise((x, y, z, sampler) -> x >= 16 && x <= 22 && z >= -2 && z <= 8 && y >= 24 && y <= 31 ? z < 3 ? day : night : was.get(BlockPos.asLong(x, y, z)), net.minecraft.world.level.biome.Climate.empty());
+        return true;
+    }
+
     @Override
     protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
 
@@ -110,6 +125,7 @@ public final class AstralGenerator extends ChunkGenerator {
         chunk.setData(AstralContent.ISLAND_VERSION, IslandUpgrade.VERSION);
         byte[] data = island.chunk(at.x() >= Meeting.CHUNK / 2 ? at.x() - Meeting.CHUNK : at.x(), at.z());
         if (data == null) return CompletableFuture.completedFuture(chunk);
+        if (island == Island.get("island")) vivarium(chunk, structures.registryAccess());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < data.length; i += 2) {
             int id = (data[i] & 255) << 8 | data[i + 1] & 255;
