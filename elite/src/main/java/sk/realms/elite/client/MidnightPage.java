@@ -57,10 +57,10 @@ public final class MidnightPage implements PaperScreen.Secret {
         Ui.text(g, font, tr("page.others"), Ui.LX0, y + 24, 120, Ui.INK_SOFT);
         Ui.boldRight(g, font, p.rivals + " %", Ui.LX1, y + 24, Ui.INK_SOFT);
 
-        Ui.label(g, font, tr("page.tomorrow"), Ui.RX0, Ui.RTOP, PW, Ui.INK_SOFT);
-        int ry = Ui.RTOP + 12;
+        Ui.label(g, font, tr("page.tomorrow"), Ui.RX0, Ui.TOP + 2, PW, Ui.INK_SOFT);
+        int ry = Ui.TOP + 14;
         for (PressBook.Story s : p.tomorrow) {
-            if (ry > (extra.isEmpty() ? 160 : 70)) break;
+            if (ry > (extra.isEmpty() ? 140 : 90)) break;
             Ui.bold(g, font, PowerText.story(s, "title"), Ui.RX0, ry, PW, VIOLET);
             ry += 12 + Ui.wrap(g, font, PowerText.story(s, "body"), Ui.RX0, ry + 12, PW, Ui.INK, 4) + 6;
         }
@@ -68,7 +68,7 @@ public final class MidnightPage implements PaperScreen.Secret {
         if (!extra.isEmpty()) {
             Ui.rule(g, Ui.RX0, Ui.RX1, ry);
             ry += 6;
-            for (Component line : extra) if (ry < 165) ry += Ui.wrap(g, font, line, Ui.RX0, ry, PW, Ui.INK, 2) + 4;
+            for (Component line : extra) if (ry < 160) ry += Ui.wrap(g, font, line, Ui.RX0, ry, PW, Ui.INK, 2) + 4;
         }
         Ui.rule(g, Ui.RX0, Ui.RX1, 176);
         Ui.label(g, font, tr("page.next"), Ui.RX0, 181, PW, Ui.INK_SOFT);
