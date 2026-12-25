@@ -24,6 +24,8 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:06: pápež zakladateľa dostane **ešte jednu, poslednú masku**, ktorú má, keď príde sám zakladateľ. Podoba a pravidlá sú návrh.
 - 03:12: **tituly bohov**: I. zakladateľ = Boh emócií, premeny a stvorenia; III. Dimenzionista = Boh priestoru a dimenzií; IV. Prízrak = Boh klamu, identity a tajomstiev; V. Nekromant = Boh smrti a duší; VI. Architekt mysle = Boh vedomia a podvedomia. **Orákulum pravdepodobne nebude**, zakladateľ zaň hľadá náhradu (miesto II).
 - 03:14: pápež **Bez tváre aj s maskami patrí Prízrakovi**, aby sa neplietli. Zakladateľ dostane nového pápeža, vyberá z troch návrhov podľa nového titulu. Ruší jeho výber z 03:01 a poslednú masku z 03:06. K miestu II: „boha živlov nemáme“, výklad: prikláňa sa k Bohu živlov, treba potvrdiť.
+- 03:18: robiť aj pápeža a ľudí boha priestoru a boha klamu. Boh vedomia až po koncepte samotného člena Elity (03:20).
+- 03:19: pápež zakladateľa je **Tvorca**.
 
 ## 2. Výklad (predpoklad Claude)
 - „Obeť“ je pripravený človek, na ktorom člen použije svoju schopnosť. Nejde o rituálne zabíjanie.
@@ -115,17 +117,18 @@ Každý pozná len toho nad sebou, odhalenie preto končí o jedného človeka v
 
 V texte hry sa vždy píše s bohom (Pápež premien, Pápež duší), aby sa neplietol s katolíckym pápežom.
 
-**Pápež zakladateľa: vyberá sa z troch** (návrh, každý podľa jednej časti jeho titulu):
+**Pápež zakladateľa: Tvorca.** Napoly človek, napoly mramorová socha so štyrmi rukami. Zastupuje stvorenie z titulu zakladateľa. Úloha je návrh: z veriaceho vytesá fanatika alebo kňaza. Zakladateľ vyberie človeka aj hodnosť, čas a cenu pozná vopred. Zlaté pukliny svietia podľa počtu pripravených ľudí. Nevytvára nových obyvateľov, mení len hodnosť existujúcich.
 
-![Srdcový pápež, Sklený pápež, Tvorca](img/papezi-zakladatel.jpg)
+![Tvorca](img/papez-zakladatel.jpg)
 
-| Pápež | Časť titulu | Čo robí |
-|---|---|---|
-| Srdcový pápež | emócie | Srdce v hrudi svieti farbou emócie, ktorú na príkaz šíri v meste (`Minds.impose`). |
-| Sklený pápež (odporúčaný) | premena | Koho požehná, je pripravený na premenu a jeho emócia nevyprchá. |
-| Tvorca | stvorenie | Z obyčajných ľudí tvorí fanatikov a kňazov. |
+Keď zakladateľ vojde do krypty, pukliny sa rozžiaria a všetci pokľaknú. Jeho tvár nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú.
 
-Keď zakladateľ vojde do krypty, pápež aj všetci ostatní pokľaknú. Tvár zakladateľa nevidia a nedozvedia sa, kto je. Kým je v krypte, emócie pripravených ľudí neslabnú. Ako sa pri tom zmení nový pápež, sa doplní po výbere.
+![Príchod zakladateľa do krypty](img/prichod-boha.jpg)
+
+**Pápež Dimenzionistu: Pápež Brán** (návrh). Telo má rozdelené bránami, ruky vychádzajú z vlastných brán. Žehná portály a cesty, kult vie, kto nimi prešiel. Arcikardinál **Kartograf** vedie kult v štáte, kardinál **Mýtnik** drží clá, sklady a dopravné firmy. Farby sú modrá a strieborná.
+
+![Pápež Brán](img/papez-dimenzionista.jpg)
+![Ľudia Dimenzionistu](img/hierarchia-dimenzionista.jpg)
 
 **Prízrakov pápež: Bez tváre.** Nikto nevie, kto to je. Farby sú biela a strieborná. Masky slúžia klamu, nie emóciám, tie patria zakladateľovi. Účinky sú návrh:
 
@@ -141,6 +144,10 @@ Keď zakladateľ vojde do krypty, pápež aj všetci ostatní pokľaknú. Tvár 
 | Tvár boha | Len keď do krypty príde Prízrak. Mesto neovplyvňuje, neráta sa ako výmena. |
 
 Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež je. Keď ho pri čine odhalia, maska praskne a nová stojí dotáciu. Pápež nepreberá podobu konkrétneho človeka, to vie len Prízrak.
+
+Arcikardinál **Režisér** riadi škandály, ktoré majú ľudí zamestnať, kardinál **Dvojník** má dva životy a v každom inú funkciu (návrh).
+
+![Ľudia Prízraka](img/hierarchia-prizrak.jpg)
 
 **Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa.
 
