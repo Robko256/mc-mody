@@ -37,7 +37,7 @@ final class Style {
         Block[][] sky = {{Blocks.PURPUR_BLOCK, Blocks.BLUE_GLAZED_TERRACOTTA}, {Blocks.PURPUR_PILLAR, Blocks.PACKED_ICE}, {Blocks.AMETHYST_BLOCK, Blocks.BLUE_GLAZED_TERRACOTTA}, {Blocks.POLISHED_BASALT, Blocks.PACKED_ICE},
                 {Blocks.CRYING_OBSIDIAN, Blocks.BLUE_GLAZED_TERRACOTTA}, {Blocks.AMETHYST_CLUSTER, Blocks.END_ROD}, {Blocks.PURPLE_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS}, {Blocks.MAGENTA_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS},
                 {Blocks.PURPLE_STAINED_GLASS_PANE, Blocks.BLUE_STAINED_GLASS_PANE}, {Blocks.PURPLE_CARPET, Blocks.LIGHT_GRAY_CARPET}, {Blocks.MAGENTA_CARPET, Blocks.BLUE_CARPET}, {Blocks.PINK_CARPET, Blocks.GRAY_CARPET},
-                {Blocks.PURPLE_CANDLE, Blocks.BLUE_CANDLE}, {Blocks.MAGENTA_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.PINK_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.CALCITE, Blocks.PALE_OAK_PLANKS}};
+                {Blocks.PURPLE_CANDLE, Blocks.BLUE_CANDLE}, {Blocks.MAGENTA_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.PINK_CANDLE, Blocks.WHITE_CANDLE}, {Blocks.CALCITE, Blocks.POLISHED_DIORITE}};
         for (Block[] s : sky) SKY.put(s[0], s[1]);
         Block[][] show = {{Blocks.PURPUR_BLOCK, Blocks.PALE_OAK_PLANKS}, {Blocks.PURPUR_PILLAR, Blocks.PALE_OAK_PLANKS}, {Blocks.AMETHYST_BLOCK, Blocks.BLACK_GLAZED_TERRACOTTA}, {Blocks.POLISHED_BASALT, Blocks.PALE_OAK_PLANKS},
                 {Blocks.CRYING_OBSIDIAN, Blocks.PALE_OAK_PLANKS}, {Blocks.AMETHYST_CLUSTER, Blocks.WHITE_CANDLE}, {Blocks.PURPLE_STAINED_GLASS, Blocks.LIGHT_BLUE_STAINED_GLASS}, {Blocks.MAGENTA_STAINED_GLASS, Blocks.LIGHT_GRAY_STAINED_GLASS},
@@ -117,7 +117,7 @@ final class Style {
                 if (plan.getOrDefault(front, Blocks.AIR.defaultBlockState()).isAir()) plan.put(front, (Math.floorMod(p.getZ(), 8) < 4 ? Blocks.BLACK_WALL_BANNER : Blocks.WHITE_WALL_BANNER).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, in));
             }
             BlockState s = plan.get(p);
-            if (Math.abs(p.getX()) == CryptPlan.HALL && (s.is(Blocks.WHITE_STAINED_GLASS) || s.is(Blocks.LIGHT_GRAY_STAINED_GLASS)) && Math.floorMod(p.getZ() - CryptPlan.START - 3, 4) != 2) plan.put(p, Blocks.RED_WOOL.defaultBlockState());
+            if (Math.abs(p.getX()) == CryptPlan.HALL && (s.is(Blocks.LIGHT_BLUE_STAINED_GLASS) || s.is(Blocks.LIGHT_GRAY_STAINED_GLASS)) && Math.floorMod(p.getZ() - CryptPlan.START - 3, 4) != 2) plan.put(p, Blocks.RED_WOOL.defaultBlockState());
         }
         for (int z = 2; z <= 5; z++) {
             boolean side = z == 2 || z == 5;
