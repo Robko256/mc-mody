@@ -282,6 +282,8 @@ public final class ReviewCapture {
             p.level().addFreshEntity(body);
             if (!sk.realms.religion.world.DoorMarks.draw(srv, c, id)) throw new IllegalStateException("znak sa nenakreslil");
             var m = c.marks.getLast();
+            sk.realms.religion.world.DoorMarks.perch(srv, c);
+            sk.realms.religion.world.DoorMarks.moths().forEach(e -> moth = e);
             mark = new Vec3(m.x + .5, m.y, m.z + .5);
         });
         client("k znaku", mc -> {
@@ -292,10 +294,22 @@ public final class ReviewCapture {
         });
         waitTicks(40);
         shot("krypta/znak", "Znak mory pred domom vyhliadnutého", "world", null, null);
+        client("k more", mc -> {
+            Vec3 c = new Vec3(X - 18.5, moth.y, Z - 10.5), d = moth.subtract(c).normalize(), from = moth.add(d.scale(3)).add(-d.z, .6, d.x);
+            mc.player.connection.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f facing %.2f %.2f %.2f", from.x, from.y - 1.62, from.z, moth.x, moth.y + .4, moth.z));
+        });
+        waitTicks(40);
+        shot("krypta/okno", "V noci sadne na okno označeného domu mora", "world", null, null);
+        look(spot(.5, -8, 15.5), spot(.5, -7.6, 34));
+        waitTicks(60);
+        // Scénu hrá sám boh, preto sa krypta do sekundy znova rozsvieti; snímka sa robí hneď.
+        server(srv -> sk.realms.religion.world.CryptLife.vanish(srv, player(srv).level(), CultService.cult(srv).site));
+        waitTicks(3);
+        shot("krypta/tma", "Úkryt: keď vojde cudzí, sviečky zhasnú a ľudia zmiznú", "world", null, null);
         waitTicks(5);
     }
 
-    private Vec3 mark = Vec3.ZERO;
+    private Vec3 mark = Vec3.ZERO, moth = Vec3.ZERO;
 
     private static void fill(net.minecraft.server.MinecraftServer srv, Cult c) {
         while (c.vacancy() != null) {

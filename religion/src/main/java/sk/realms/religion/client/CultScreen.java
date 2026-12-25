@@ -109,8 +109,11 @@ public class CultScreen extends FramedScreen<CultMenu> {
             primary(PW, tr("cult.seal"), () -> send(Action.SEAL, 0, ""));
             return;
         }
-        button(Ui.RX0, 180, PW / 2 - 2, 16, tr("cult.rite"), Kind.SECONDARY, () -> send(Action.RITE, 0, "")).active = v.rite == 0 && v.here && v.dark;
-        button(Ui.RX0 + PW / 2 + 2, 180, PW / 2 - 2, 16, tr("cult.grant", euro(v.upkeep)), Kind.SECONDARY, () -> send(Action.GRANT, 0, "")).active = v.balance >= v.upkeep;
+        button(Ui.RX0, 180, 42, 16, tr("cult.rite"), Kind.SECONDARY, () -> send(Action.RITE, 0, "")).active = v.rite == 0 && v.here && v.dark;
+        UiButton gather = button(Ui.RX0 + 112, 180, 64, 16, tr("cult.gather"), Kind.SECONDARY, () -> send(Action.GATHER, 0, ""));
+        gather.active = v.gather;
+        gather.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tr("cult.gather.text")));
+        button(Ui.RX0 + 45, 180, 64, 16, tr("cult.grant", euro(v.upkeep)), Kind.SECONDARY, () -> send(Action.GRANT, 0, "")).active = v.balance >= v.upkeep;
         primary(PW, v.level >= Cult.LEVELS ? tr("cult.max") : tr("cult.up", euro(v.price)), () -> send(Action.LEVEL, 0, "")).active = v.up.isEmpty() && v.balance >= v.price;
     }
 

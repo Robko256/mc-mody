@@ -91,6 +91,7 @@ public final class CryptLife {
             return;
         }
         seconds++;
+        if (hidden(server, level, c, s)) return;
         ServerPlayer god = CultService.god(server);
         boolean here = god != null && god.level() == level && Crypt.inside(s, level, god.position()), throne = here && CultService.enthroned(god, s);
         if (here && !inside) enter(server, level, c, s, god);
@@ -131,6 +132,41 @@ public final class CryptLife {
         voices(level, c, s);
         if (god != null && !WORDS.isEmpty() && seconds % PAUSE == 0) god.sendOverlayMessage(WORDS.poll());
         if (march.isEmpty() && level.isDarkOutside() && c.day - c.marched >= Cult.WEEK && c.day - c.rite >= Cult.WEEK) start(server, level, c, s);
+    }
+
+    /** Kým je v krypte cudzí bez boha, je tma a nikto v nej nie je. Boh sa dozvie, kto to bol. */
+    private static boolean hidden(MinecraftServer server, ServerLevel level, Cult c, Cult.Site s) {
+        ServerPlayer god = CultService.god(server), stranger = null;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !Crypt.inside(s, level, p.position())) continue;
+            if (p == god) {
+                stranger = null;
+                break;
+            }
+            stranger = p;
+        }
+        if (stranger == null) {
+            Crypt.hide(server, false);
+            return false;
+        }
+        if (!c.dark) {
+            vanish(server, level, s);
+            String who = stranger.getGameProfile().name();
+            c.report(c.day, "stranger", who);
+            if (god != null) CultService.say(god, "report.stranger", who);
+        }
+        clear();
+        inside = false;
+        return true;
+    }
+
+    /** Sviečky zhasnú a ľudia sa rozplynú v dyme. */
+    public static void vanish(MinecraftServer server, ServerLevel level, Cult.Site s) {
+        Crypt.hide(server, true);
+        stop(server, s);
+        for (LivingEntity b : BODIES.values()) level.sendParticles(ParticleTypes.SMOKE, b.getX(), b.getY() + 1, b.getZ(), 25, .3, .6, .3, .01);
+        sound(level, s, .5, 24, CultContent.WINGS.get(), 1, .8F);
+        clear();
     }
 
     /** Boh vošiel: pri prvom raze sa zrodí pápež, potom ho vždy osloví. */

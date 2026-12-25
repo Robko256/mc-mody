@@ -49,7 +49,7 @@ public class CultMenu extends AbstractContainerMenu {
         /** {@code crypt}: −1 nemá miesto, inak hotová úroveň. {@code quiet} = dni do tíchnutia. */
         public long quiet, price, upkeep, order, balance, given;
         public String up = "", ink = "", vacancy = "";
-        public boolean here, dark;
+        public boolean here, dark, gather;
         public List<Row> members = new ArrayList<>(), subjects = new ArrayList<>(), found = new ArrayList<>(), chosen = new ArrayList<>(), targets = new ArrayList<>(), orders = new ArrayList<>();
         public List<Line> reports = new ArrayList<>();
         public String message = "";
@@ -81,7 +81,7 @@ public class CultMenu extends AbstractContainerMenu {
             return;
         }
         boolean needs = switch (a) {
-            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK -> false;
+            case FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, INK, GATHER -> false;
             default -> true;
         };
         if (needs && id == null) return;
@@ -100,6 +100,7 @@ public class CultMenu extends AbstractContainerMenu {
                 yield Refusal.NONE;
             }
             case RITE -> CultService.rite(sp);
+            case GATHER -> CultService.gather(sp);
             case PROMOTE -> c.promote(person);
             case EXPEL -> CultService.expel(sp, id);
             case TAKE -> CultService.take(sp, id);
@@ -162,6 +163,7 @@ public class CultMenu extends AbstractContainerMenu {
         v.up = c.ready() == Refusal.NONE ? "" : CultService.key(c.ready());
         v.wish = EliteService.order(server).ink;
         v.vacancy = c.vacancy() == null ? "" : c.vacancy().name().toLowerCase(java.util.Locale.ROOT);
+        v.gather = c.mayGather(day) == Refusal.NONE;
         v.here = CultService.present(sp);
         v.dark = sp.level().isDarkOutside();
         if (c.ink != null && day < c.inkUntil) {

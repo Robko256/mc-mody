@@ -242,5 +242,18 @@
  "realms_religion.guide.wall.text": "Za každého, koho si vezmeš, horí v sieni sviečka s jeho menom. Po 28 dňoch zhasne.",
  "realms_religion.voice.gift": "„Ľudia ti nechali dar. Je pri oltári.“",
  "block.realms_religion.gift": "Dar od ľudí",
- "entity.realms_religion.courier": "Mora s listom"
+ "entity.realms_religion.courier": "Mora s listom",
+ "realms_religion.cult.gather": "Zbierka",
+ "realms_religion.ok.gather": "Peniaze sú na účte. Vplyv klesol o 10 %.",
+ "realms_religion.refusal.weak": "Kult nemá z čoho uberať. Najprv mu daj dar.",
+ "realms_religion.refusal.gathered": "Zbierka môže byť raz za sedem dní.",
+ "realms_religion.report.gathered": "Zbierka vyniesla %s €. Vplyv je teraz %s %%.",
+ "realms_religion.report.confession": "Spoveď: %s cíti %s, majetok %s %%. Najviac: %s %s",
+ "realms_religion.letter.confession": "Tajomstvo: %s cíti %s, majetok %s %%. Najviac: %s %s",
+ "realms_religion.report.stranger": "Do krypty vošiel cudzí: %s. Všetci sa ukryli.",
+ "realms_religion.guide.gather": "Zbierka",
+ "realms_religion.guide.gather.text": "Keď potrebuješ peniaze hneď, pápež ich vyberie mimo poradia. Kult pri tom stratí 10 % vplyvu.",
+ "realms_religion.guide.hide": "Úkryt",
+ "realms_religion.guide.hide.text": "Keď do krypty vojde cudzí, sviečky zhasnú a ľudia zmiznú. Dozvieš sa, kto to bol.",
+ "realms_religion.cult.gather.text": "Peniaze hneď, vplyv klesne o 10 %. Raz za sedem dní."
 }

@@ -242,5 +242,18 @@
  "realms_religion.guide.wall.text": "For everyone you take, a candle with their name burns in the hall. It goes out after 28 days.",
  "realms_religion.voice.gift": "\"Your people left you a gift. It is by the altar.\"",
  "block.realms_religion.gift": "The people's gift",
- "entity.realms_religion.courier": "Moth with a letter"
+ "entity.realms_religion.courier": "Moth with a letter",
+ "realms_religion.cult.gather": "Collection",
+ "realms_religion.ok.gather": "The money is in your account. Influence fell by 10%.",
+ "realms_religion.refusal.weak": "The cult has nothing left to give. Send it a grant first.",
+ "realms_religion.refusal.gathered": "A collection can be held once in seven days.",
+ "realms_religion.report.gathered": "The collection brought €%s. Influence is now %s%%.",
+ "realms_religion.report.confession": "Confession: %s feels %s, wealth %s%%. Deepest: %s %s",
+ "realms_religion.letter.confession": "A secret: %s feels %s, wealth %s%%. Deepest: %s %s",
+ "realms_religion.report.stranger": "A stranger entered the crypt: %s. Everyone hid.",
+ "realms_religion.guide.gather": "Collection",
+ "realms_religion.guide.gather.text": "When you need money at once, the pope collects it early. The cult loses 10% influence.",
+ "realms_religion.guide.hide": "Hiding",
+ "realms_religion.guide.hide.text": "When a stranger enters the crypt, the candles go out and the people vanish. You learn who it was.",
+ "realms_religion.cult.gather.text": "Money at once, influence falls by 10%. Once in seven days."
 }

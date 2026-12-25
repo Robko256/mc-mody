@@ -60,6 +60,7 @@ public final class CultGameTests {
         TESTS.register("cult_orders", () -> CultGameTests::orders);
         TESTS.register("cult_life", () -> CultGameTests::life);
         TESTS.register("cult_small", () -> CultGameTests::small);
+        TESTS.register("cult_dark", () -> CultGameTests::dark);
         TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
@@ -363,6 +364,45 @@ public final class CultGameTests {
         });
     }
 
+    /** Úkryt pred cudzím, mimoriadna zbierka a spoveď. */
+    private static void dark(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        pope(t, p);
+        ServerLevel level = t.getLevel();
+        Cult c = CultService.cult(server(t));
+        t.assertTrue(Crypt.found(level, rock(t), Direction.SOUTH) == Refusal.NONE, "krypta sa nezačala");
+        c.level = 2;
+        people(t, c);
+        c.rite = c.day;
+        c.born = true;
+        Crypt.finish(server(t));
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 22), out = Crypt.pos(c.site, .5, 1, -6);
+        AABB hall = new AABB(BlockPos.containing(in)).inflate(16);
+        p.snapTo(out.x, out.y, out.z);
+        CryptLife.tick(server(t));
+        t.assertTrue(level.getEntitiesOfClass(Cultist.class, hall).size() == 7, "v krypte nie sú ľudia");
+        ServerPlayer other = t.makeMockServerPlayerInLevel();
+        other.snapTo(in.x, in.y, in.z);
+        CryptLife.tick(server(t));
+        BlockPos lamp = Crypt.pos(c.site, new BlockPos(3, CryptPlan.FLOOR + 2, 33));
+        t.assertTrue(c.dark && level.getEntitiesOfClass(Cultist.class, hall).isEmpty() && !level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "pred cudzím sa neukryli");
+        t.assertTrue(c.reports.getFirst().key.equals("stranger"), "boh o cudzom nevie");
+        t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)).isEmpty(), "z krypty padajú veci: " + level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)));
+        // S bohom po boku je cudzí hosť.
+        p.snapTo(in.x, in.y, in.z);
+        CryptLife.tick(server(t));
+        t.assertTrue(!c.dark && level.getEntitiesOfClass(Cultist.class, hall).size() == 7 && level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "po úkryte sa nerozsvietilo");
+        other.discard();
+        // Zbierka: peniaze hneď, vplyv o 10 % nižší, druhýkrát až o týždeň.
+        long before = CultService.balance(p), all = EconomyService.state(server(t)).ledger().moneySupply();
+        t.assertTrue(CultService.gather(p) == Refusal.NONE && CultService.balance(p) > before && c.influence == 90, "zbierka nevyšla");
+        t.assertTrue(EconomyService.state(server(t)).ledger().moneySupply() == all, "zbierka vyrobila peniaze");
+        t.assertTrue(CultService.gather(p) == Refusal.GATHERED, "zbierka dvakrát za týždeň");
+        clear(t);
+        CryptLife.tick(server(t));
+        t.succeed();
+    }
+
     /** Znak pred dverami: vznikne pri dome vyhliadnutého a po troch dňoch zmizne. */
     private static void mark(GameTestHelper t) {
         ServerPlayer p = founder(t);
@@ -382,6 +422,10 @@ public final class CultGameTests {
         t.assertTrue(DoorMarks.draw(server(t), c, who.id()) && c.marks.size() == 1, "znak sa nenakreslil");
         BlockPos at = new BlockPos(c.marks.getFirst().x, c.marks.getFirst().y, c.marks.getFirst().z);
         t.assertTrue(level.getBlockState(at).is(CultContent.MARK) && at.distManhattan(door) == 1, "znak nie je pred dverami");
+        if (level.isDarkOutside()) {
+            DoorMarks.perch(server(t), c);
+            t.assertTrue(level.getEntitiesOfClass(Courier.class, new AABB(door).inflate(8)).stream().filter(Courier::perched).count() == 1, "na dome nesedí mora");
+        }
         long day = EconomyService.day(server(t));
         t.assertTrue(Folk.all(server(t)).keySet().stream().filter(id -> Minds.of(server(t), id).imposed(Emotion.FEAR, null, day) > 20).count() > 3, "susedia si nič nevšimli");
         c.day += Cult.MARK_DAYS;

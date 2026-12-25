@@ -274,16 +274,32 @@ public final class CultService {
             }
             case RAGE -> Minds.impose(server, id, Emotion.ANGER, 80, "", "", DAYS);
             case SECRET -> {
-                Mind m = Minds.of(server, id);
-                Mind.Feeling f = m.strongest(day);
-                Mind.Memory deep = m.memories.stream().max(java.util.Comparator.comparingInt(x -> Math.abs(x.weight))).orElse(null);
-                args.add(f == null ? "#realms_religion.report.calm" : "#" + f.emotion.key());
-                args.add(Integer.toString(p.wealth()));
-                args.add(deep == null ? "#realms_religion.report.clean" : "#" + deep.key);
-                args.add(deep == null ? "" : deep.who);
+                args = secret(server, p);
             }
         }
         c.report(day, "done." + o.task.key(), args.toArray(String[]::new));
+    }
+
+    /** Meno, najsilnejší pocit, majetok v % a najhlbší zážitok človeka. */
+    private static List<String> secret(MinecraftServer server, Folk.Person p) {
+        Mind m = Minds.of(server, p.id());
+        Mind.Feeling f = m.strongest(day(server));
+        Mind.Memory deep = m.memories.stream().max(java.util.Comparator.comparingInt(x -> Math.abs(x.weight))).orElse(null);
+        return List.of(p.name(), f == null ? "#realms_religion.report.calm" : "#" + f.emotion.key(), Integer.toString(p.wealth()), deep == null ? "#realms_religion.report.clean" : "#" + deep.key, deep == null ? "" : deep.who);
+    }
+
+    /** Spoveď: raz za týždeň pápež povie bohu tajomstvo jedného človeka; prví idú tí s najhlbším zážitkom. */
+    static @Nullable Component confession(MinecraftServer server, Cult c) {
+        if (!c.born || c.members.stream().noneMatch(m -> m.rank != Cult.Rank.POPE && !m.silent)) return null;
+        java.util.Map<String, Integer> depth = new java.util.HashMap<>();
+        for (Folk.Person p : Folk.all(server).values()) if (p.adult() && !c.has(p.id().toString()))
+            depth.put(p.id().toString(), Minds.of(server, p.id()).memories.stream().mapToInt(x -> Math.abs(x.weight)).max().orElse(0));
+        String who = c.confess(depth.keySet().stream().sorted(java.util.Comparator.comparingInt((String s) -> -depth.get(s)).thenComparing(s -> s)).toList());
+        Folk.Person p = who == null ? null : Folk.find(server, UUID.fromString(who));
+        if (p == null) return null;
+        List<String> args = secret(server, p);
+        c.report(c.day, "confession", args.toArray(String[]::new));
+        return Component.translatable("realms_religion.letter.confession", args.stream().map(CultEvents::word).toArray());
     }
 
     /** Pápež dá EliNews napísať pocitom; {@code null} = nech píšu, ako chcú. */
@@ -365,7 +381,11 @@ public final class CultService {
                 List<Folk.Person> l = People.targets(server, c, 1);
                 if (!l.isEmpty() && order(sp, Cult.Task.FAVOUR, l.getFirst().id()) == Refusal.NONE) c.spree = d;
             }
-            if (w.week) news.add(letter(c));
+            if (w.week) {
+                news.add(letter(c));
+                Component told = confession(server, c);
+                if (told != null) news.add(told);
+            }
             for (Cult.Subject s : w.ripe) news.add(Component.translatable("realms_religion.letter.ripe", Folk.name(s.name)));
         }
         if (!gift && c.gift(c.day)) news.add(Component.translatable("realms_religion.letter.gift", c.giftSum(PriceLevel::live)));
@@ -429,6 +449,21 @@ public final class CultService {
         say(sp, "gift.taken", sum);
         dirty(server);
         return sum;
+    }
+
+    /** Mimoriadna zbierka: ten istý dar hneď, ale kult pri nej stratí 10 % vplyvu. */
+    public static Refusal gather(ServerPlayer sp) {
+        MinecraftServer server = server(sp);
+        Cult c = cult(server);
+        long day = day(server);
+        Refusal r = god(sp) ? c.mayGather(day) : Refusal.NOT_YOURS;
+        if (r != Refusal.NONE) return r;
+        long sum = tithe(server, sp, c.giftSum(PriceLevel::live));
+        c.gather(day);
+        c.report(day, "gathered", Long.toString(sum), Integer.toString(c.influence));
+        Crypt.lights(server);
+        dirty(server);
+        return r;
     }
 
     private static long tithe(MinecraftServer server, ServerPlayer sp, long amount) {

@@ -191,6 +191,29 @@ class CultTest {
     }
 
     @Test
+    void gatheringCostsInfluenceAndStopsAtFloor() {
+        Cult c = cult();
+        for (int i = 0; i < 5; i++) {
+            assertEquals(Refusal.NONE, c.mayGather(20 + 7 * i));
+            c.gather(20 + 7 * i);
+            assertEquals(90 - 10 * i, c.influence);
+            assertEquals(Refusal.GATHERED, c.mayGather(26 + 7 * i));
+        }
+        assertEquals(Refusal.WEAK, c.mayGather(100));
+    }
+
+    @Test
+    void confessionsGoAroundEveryone() {
+        Cult c = cult();
+        java.util.List<String> all = java.util.List.of("a", "b", "c");
+        assertEquals("a", c.confess(all));
+        assertEquals("b", c.confess(all));
+        assertEquals("c", c.confess(all));
+        assertEquals("a", c.confess(all));
+        assertNull(c.confess(java.util.List.of()));
+    }
+
+    @Test
     void riteOnceAWeekAndSurvivesSaving() {
         Cult c = cult();
         c.take(id(1), "A", Emotion.ENVY, 20, "", 50, 10);

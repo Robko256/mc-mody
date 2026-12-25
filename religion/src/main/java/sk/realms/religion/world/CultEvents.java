@@ -31,6 +31,7 @@ public final class CultEvents {
         bus.addListener(ServerStoppedEvent.class, e -> {
             Crypt.reset();
             CryptLife.reset();
+            DoorMarks.reset();
             People.reset();
         });
         bus.addListener(MindEvent.class, e -> {

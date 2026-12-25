@@ -28,6 +28,8 @@ public final class CultGuide {
                 Guide.tip("march"),
                 Guide.tip("gift"),
                 Guide.tip("wall"),
+                Guide.tip("gather"),
+                Guide.tip("hide"),
                 Guide.tip("money"))).after(CultService::god));
         Guide.secret(guide);
         HubService.secret(hub);

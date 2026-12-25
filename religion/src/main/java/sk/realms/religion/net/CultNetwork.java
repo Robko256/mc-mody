@@ -17,7 +17,7 @@ public final class CultNetwork {
     public static final Gson GSON = new Gson();
     private static final int MAX_VIEW = 1 << 15;
 
-    public enum Action { FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, PROMOTE, EXPEL, TAKE, DROP, CLAIM, SEND, FREE, ORDER, INK }
+    public enum Action { FOUND, SEAL, GRANT, LEVEL, FREEDOM, RITE, PROMOTE, EXPEL, TAKE, DROP, CLAIM, SEND, FREE, ORDER, INK, GATHER }
 
     private CultNetwork() {
     }

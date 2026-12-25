@@ -162,6 +162,7 @@ public final class Crypt {
     /** Svietniky ukazujú vplyv kultu: pri 50 % z nich horí polovica. */
     public static void lights(MinecraftServer server) {
         Cult c = CultData.get(server).cult();
+        if (c.dark) return;
         Site s = c.site;
         ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
         if (level == null || !level.isLoaded(pos(s, BlockPos.ZERO))) return;
@@ -171,6 +172,24 @@ public final class Crypt {
             BlockState b = level.getBlockState(lamps.get(i));
             if (b.is(CultContent.CANDELABRUM) && b.getValue(CryptFurniture.LIT) != i < on) level.setBlockAndUpdate(lamps.get(i), b.setValue(CryptFurniture.LIT, i < on));
         }
+    }
+
+    /** Úkryt: zhasne alebo znova rozsvieti sviečky a svietniky v krypte. */
+    public static void hide(MinecraftServer server, boolean dark) {
+        Cult c = CultData.get(server).cult();
+        Site s = c.site;
+        ServerLevel level = s == null || s.built < 1 ? null : level(server, s);
+        if (level == null || c.dark == dark) return;
+        c.dark = dark;
+        for (BlockPos l : CryptPlan.of(s.built).keySet()) {
+            if (l.getY() >= 0) continue;
+            BlockPos p = pos(s, l);
+            BlockState b = level.getBlockState(p);
+            if ((b.getBlock() instanceof net.minecraft.world.level.block.CandleBlock || dark && b.is(CultContent.CANDELABRUM)) && b.getValue(CryptFurniture.LIT) == dark)
+                level.setBlock(p, b.setValue(CryptFurniture.LIT, !dark), Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE);
+        }
+        lights(server);
+        CultData.get(server).setDirty();
     }
 
     /** Kto stojí v pivnici, keď sa z nej začne kopať sieň, vyjde pred chatrč. */

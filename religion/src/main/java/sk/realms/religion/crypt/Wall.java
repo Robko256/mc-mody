@@ -48,7 +48,7 @@ public final class Wall {
             Cult.Candle x = i < c.candles.size() ? c.candles.get(i) : null;
             // Sviečka sa v poslednej polovici času skracuje z dvoch na jednu.
             BlockState light = x == null ? Blocks.AIR.defaultBlockState()
-                    : candle(x.emotion).defaultBlockState().setValue(CandleBlock.CANDLES, c.day - x.since < Cult.BURN / 2 ? 2 : 1).setValue(CandleBlock.LIT, true);
+                    : candle(x.emotion).defaultBlockState().setValue(CandleBlock.CANDLES, c.day - x.since < Cult.BURN / 2 ? 2 : 1).setValue(CandleBlock.LIT, !c.dark);
             BlockState plate = x == null ? Blocks.AIR.defaultBlockState()
                     : Blocks.DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Crypt.rotation(s.turn).rotate(Direction.SOUTH));
             put(level, at, light);

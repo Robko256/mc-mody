@@ -48,7 +48,7 @@ public final class Cult {
         public static Task of(int i) { return values()[Math.floorMod(i, values().length)]; }
     }
 
-    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER }
+    public enum Refusal { NONE, NOT_YOURS, NO_POPE, HAS_POPE, NOBODY, TAKEN, FULL, NO_MONEY, NO_CRYPT, BUILDING, NO_DEED, FEW, MAX, NOT_READY, TIRED, HANDS, COME, ALREADY, PLACE, DAY, EARLY, NO_PAPER, WEAK, GATHERED }
 
     public static class Human {
         public String id = "", name = "";
@@ -129,7 +129,11 @@ public final class Cult {
     public String god = "";
     public int level;
     public int influence = FULL;
-    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100;
+    public long founded, granted, day = -1, faded, rite = -100, spree = -100, reported, marched = -100, marked = -100, gifted = -100, gathered = -100;
+    /** Svetlá v krypte zhasli, lebo je v nej cudzí. */
+    public boolean dark;
+    /** Komu už pápež prezradil tajomstvo, najstarší prvý. */
+    public List<String> confessed = new ArrayList<>();
     /** Pápež sa zrodí, keď jeho boh prvýkrát vojde do krypty. {@code heard} = koľko splnených príkazov už bohu povedal. */
     public boolean born;
     public int heard;
@@ -160,6 +164,7 @@ public final class Cult {
         if (orders == null) orders = new ArrayList<>();
         if (reports == null) reports = new ArrayList<>();
         if (marks == null) marks = new ArrayList<>();
+        if (confessed == null) confessed = new ArrayList<>();
         if (candles == null) candles = new ArrayList<>();
         if (used == null) used = new LinkedHashMap<>();
         if (freedom == null) freedom = Freedom.ASKS;
@@ -334,6 +339,31 @@ public final class Cult {
     public long giftSum(java.util.function.LongUnaryOperator scale) {
         long all = members.stream().filter(m -> m.rank != Rank.POPE).count(), loud = members.stream().filter(m -> m.rank != Rank.POPE && !m.silent).count();
         return all == 0 ? 0 : Math.round(upkeep(scale) * WEEK / (double) GRACE * influence / FULL * loud / all);
+    }
+
+    /** Smie sa vybrať mimoriadna zbierka? Raz za sedem dní a len kým má kult z čoho uberať. */
+    public Refusal mayGather(long day) {
+        if (pope() == null) return Refusal.NO_POPE;
+        if (site == null || site.built < 1) return site == null ? Refusal.NO_CRYPT : Refusal.BUILDING;
+        if (members.stream().noneMatch(m -> m.rank != Rank.POPE && !m.silent)) return Refusal.FEW;
+        if (day - gathered < WEEK) return Refusal.GATHERED;
+        return influence - FADE < FLOOR ? Refusal.WEAK : Refusal.NONE;
+    }
+
+    /** Zbierka stojí 10 % vplyvu; bežný týždenný dar nechá tak, ako je. */
+    public void gather(long day) {
+        gathered = day;
+        influence = Math.max(FLOOR, influence - FADE);
+    }
+
+    /** Koho tajomstvo pápež povie teraz: prvého, koho ešte nepovedal; keď povedal všetkých, začne od najstaršieho. */
+    public @Nullable String confess(List<String> people) {
+        String who = people.stream().filter(p -> !confessed.contains(p)).findFirst().orElseGet(() -> confessed.stream().filter(people::contains).findFirst().orElse(null));
+        if (who == null) return null;
+        confessed.remove(who);
+        confessed.add(who);
+        while (confessed.size() > 200) confessed.removeFirst();
+        return who;
     }
 
     /** Za koľko dní začne kult bez dotácie tíchnuť; záporné = už tíchne. */
