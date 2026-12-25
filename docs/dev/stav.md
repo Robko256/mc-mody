@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Religion: gestá kultu a zariadenie krypty (modernizácia, 7. časť)
+- **Stav**: každá hodnosť kultu má vlastné gestá v pokoji (`CultistRenderer.gesture`), pivnica a cely majú skutočný nábytok (`CryptPlan`, verzia 4). Sála zakladateľa bez zmeny.
+- **Testy**: JUnit a 162 GameTestov Religion, snímky `REVIEW_SCENE=sudca`.
+- **Neoverené**: hranie rukou, krypty v starých svetoch.
+- **Ďalší krok**: budova štátu v Governance, tvory v Civilization, okná.
+
 ## 2026-12-25 – Tváre a rozmanitá populácia (modernizácia, 6. časť)
 - **Stav**: ľudia nemajú nos z kocky, viac tvárí a účesov, mená z ďalekých krajov, páry rovnakého pohlavia vidno na karte aj na večernej prechádzke (`docs/civilization/31`).
 - **Testy**: JUnit (nové `peopleLoveWhomTheyLove`, `facesAreVaried`), GameTesty Civilization, snímky `REVIEW_SCENE=tvare`.
