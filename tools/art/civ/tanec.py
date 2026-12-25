@@ -880,7 +880,7 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False) + "\n")
         print(path.name, path.stat().st_size // 1024, "kB")
-    p.im.save(RES / "textures/entity/citizen/props.png")
+    p.im.save(RES.parents[5] / "economy/src/main/resources/assets/realms_economy/textures/entity/person/props.png")
 
 
 if __name__ == "__main__":

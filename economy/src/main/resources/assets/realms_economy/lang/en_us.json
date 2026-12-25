@@ -2393,7 +2393,7 @@
   "realms_economy.seal.category.3": "Exchange",
   "realms_economy.seal.category.4": "People",
   "realms_economy.seal.category.5": "City",
-  "realms_economy.seal.category.6": "Outcomes and decisions",
+  "realms_economy.seal.category.6": "Mine",
   "realms_economy.seal.held": "held",
   "realms_economy.seal.now": "%s now",
   "realms_economy.seal.by_lock": "locked by you",
@@ -2406,7 +2406,7 @@
   "realms_economy.seal.mode.0": "Change once, then it moves on its own",
   "realms_economy.seal.mode.1": "Frozen for %s (click changes days)",
   "realms_economy.seal.mode.2": "Frozen until I undo it",
-  "realms_economy.seal.numbers.note": "Overwrite any number in the city. Set above how long it holds.",
+  "realms_economy.seal.numbers.note": "The % buttons do the maths for you. You can also type.",
   "realms_economy.seal.set": "Set %s",
   "realms_economy.seal.write": "Type a new value",
   "realms_economy.seal.future.plans": "What is planned",
@@ -4233,5 +4233,10 @@
   "realms_economy.hub.alert.short.short": "low stock",
   "realms_economy.hub.alert.debt.do": "The account is in the red. Add money or lower wages.",
   "realms_economy.hub.alert.empty.do": "The counter is empty. Restock it.",
-  "realms_economy.hub.alert.short.do": "Not enough goods, customers are leaving. Restock more."
+  "realms_economy.hub.alert.short.do": "Not enough goods, customers are leaving. Restock more.",
+  "realms_economy.seal.category.outcomes": "Outcomes and decisions",
+  "realms_economy.seal.search": "Search…",
+  "realms_economy.seal.search.none": "Nothing found. Try a shorter word, such as a firm name or a good.",
+  "realms_economy.seal.mine.none": "You have no account, firm or bank yet. Pick another group above.",
+  "realms_economy.power.num.purse": "Money on the player's account"
 }

@@ -1,5 +1,6 @@
 package sk.realms.civilization.core;
 
+import sk.realms.economy.people.Look;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;

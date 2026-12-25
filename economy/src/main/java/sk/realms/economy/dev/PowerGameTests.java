@@ -207,6 +207,17 @@ public final class PowerGameTests {
             ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, e.id);
             helper.assertTrue(eco(helper).ledger().balance(treasury) == was, "Vrátenie obnoví pôvodné číslo");
             ledger(helper);
+            // Skupina Moje: účet hráča s pečaťou je v nej prvý a dá sa prepísať.
+            String purse = "purse|" + p.getUUID(), account = sk.realms.economy.core.Ledger.playerAccountId(p.getUUID());
+            var mine = sk.realms.economy.power.Numbers.mine(ctx(helper), state(helper), p.getUUID());
+            helper.assertTrue(!mine.isEmpty() && mine.getFirst().id().equals(purse), "Skupina Moje začína účtom hráča");
+            long had = eco(helper).ledger().balance(account);
+            ok(helper, menu, p, PowerRequest.SET, purse, SealBook.RELEASE, 0, had + 5_000);
+            helper.assertTrue(eco(helper).ledger().balance(account) == had + 5_000, "Hráč má na účte o 5 000 € viac");
+            ledger(helper);
+            ok(helper, menu, p, PowerRequest.UNDO, "", 0, 0, state(helper).seal.log.getLast().id);
+            helper.assertTrue(eco(helper).ledger().balance(account) == had, "Vrátenie obnoví účet hráča");
+            ledger(helper);
         } finally {
             server(helper).getPlayerList().deop(p.nameAndId());
         }

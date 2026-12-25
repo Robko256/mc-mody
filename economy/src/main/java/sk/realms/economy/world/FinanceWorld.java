@@ -464,7 +464,7 @@ public final class FinanceWorld {
     private static void worker(ServerLevel level, Zone z, BlockPos spot, Direction looks, ResourceKey<VillagerProfession> job, ItemStack tool) {
         BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot);
         if (Math.abs(at.getY() - z.y) > 3) return;
-        Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+        Villager v = sk.realms.economy.content.BuildingContent.STAFF.get().create(level, EntitySpawnReason.EVENT);
         if (v == null) return;
         v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess(), job).withLevel(3));
         v.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);

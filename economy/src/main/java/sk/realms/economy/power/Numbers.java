@@ -102,6 +102,10 @@ public final class Numbers {
                 out.add(num("xcrisis|", "xcrisis", "", Unit.PERCENT, r.crisisChanceBps(), 0, 10_000, "city"));
             }
             case PEOPLE -> {
+                // Účty hráčov: najrýchlejšia cesta, ako dať niekomu peniaze.
+                for (sk.realms.economy.core.Account a : c.ledger().accounts()) {
+                    if (a.kind() == sk.realms.economy.core.AccountKind.PLAYER) out.add(num("purse|" + a.owner(), "purse", Words.text(a.name()), Unit.EURO, a.balance(), 0, MONEY, "people"));
+                }
                 for (HouseholdClass k : HouseholdClass.values()) {
                     String w = Words.key("npc.class." + k.key());
                     long sum = 0;
@@ -127,6 +131,26 @@ public final class Numbers {
         return out;
     }
 
+    /** Čísla, ktoré patria hráčovi s pečaťou: jeho účet, jeho firmy, banka a fondy. Pečať ich ukazuje ako prvé. */
+    public static List<Num> mine(Finance.Ctx c, PowerState all, java.util.UUID player) {
+        String me = player.toString();
+        java.util.Set<String> firms = new java.util.HashSet<>();
+        for (Company co : c.companies().all()) if (co.active() && co.ownedBy(OwnerKind.PLAYER, me)) firms.add(co.id());
+        java.util.Set<String> funds = new java.util.HashSet<>();
+        for (sk.realms.economy.invest.Fund f : c.invest().funds.values()) if (firms.contains(f.companyId)) funds.add(f.id);
+        List<Num> out = new ArrayList<>();
+        for (Num n : list(c, all, Category.PEOPLE)) if (n.id().equals("purse|" + me)) out.add(n);
+        for (Num n : list(c, all, Category.FIRMS)) if (firms.contains(of(n))) out.add(n);
+        for (Num n : list(c, all, Category.BANKS)) {
+            NpcBank b = of(n).isEmpty() ? null : c.npc().bank(of(n));
+            if (b != null && b.isPlayer() && (me.equals(b.owner()) || firms.contains(b.owner()) || firms.contains(b.id()))) out.add(n);
+        }
+        for (Num n : list(c, all, Category.EXCHANGE)) if (firms.contains(of(n)) || funds.contains(of(n))) out.add(n);
+        return out;
+    }
+
+    private static String of(Num n) { return n.id().substring(n.id().indexOf('|') + 1); }
+
     private static Num num(String id, String key, String subject, Unit u, long value, long min, long max, String topic) {
         return new Num(id, "power.num." + key, subject, u, value, min, Math.max(max, value), topic);
     }
@@ -137,7 +161,7 @@ public final class Numbers {
             case "cbrate", "trust", "deposit", "reserves" -> Category.BANKS;
             case "company", "name", "paper", "cash", "workers", "firmprice", "auditor", "fundtrust" -> Category.FIRMS;
             case "share", "xfee", "xevent", "xcrisis", "fundnav", "fundentry", "fundmanage" -> Category.EXCHANGE;
-            case "money", "basewage", "school", "university", "invest" -> Category.PEOPLE;
+            case "money", "basewage", "school", "university", "invest", "purse" -> Category.PEOPLE;
             default -> Category.CITY;
         };
     }
@@ -180,6 +204,7 @@ public final class Numbers {
             case "trust" -> c.npc().setReputation(c.npc().bank(of), (int) (v / 100));
             case "deposit" -> c.npc().setDepositRate(c.npc().bank(of), (int) v);
             case "reserves" -> money(c, c.npc().bank(of).accountId(), v);
+            case "purse" -> money(c, sk.realms.economy.core.Ledger.playerAccountId(java.util.UUID.fromString(of)), v);
             case "company" -> money(c, Company.accountId(of), v);
             case "name" -> all.shops().shops.get(of).name = v / 10_000.0;
             case "paper" -> all.press.paper(of).trust = v / 10_000.0;

@@ -351,7 +351,7 @@ public final class VenueSite {
 
     static void clerks(ServerLevel level, VenueData.Site s, VenuePlan plan) {
         for (VenuePlan.Clerk c : plan.clerks) {
-            Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+            Villager v = sk.realms.economy.content.BuildingContent.STAFF.get().create(level, EntitySpawnReason.EVENT);
             if (v == null) continue;
             Vec3 at = VenuePlan.point(s.origin, s.facing, c.at());
             float yaw = c.yaw() + s.facing.toYRot();

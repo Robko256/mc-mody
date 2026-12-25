@@ -23,9 +23,16 @@ import sk.realms.economy.power.SealBook;
 /** Cisárska pečať, len pre operátora: Čísla, Vývoj, Udalosti, Informácie a Denník. */
 public class SealScreen extends PowerScreen {
     public static final int TAB_NUMBERS = 0, TAB_FUTURE = 1, TAB_EVENTS = 2, TAB_INFO = 3, TAB_LOG = 4;
-    private static final int OUTCOMES = 6, ROWS = 4;
+    private static final int MINE = 6, OUTCOMES = 7, ROWS = 4;
+    /** Poradie skupín na obrazovke: najprv to, čo patrí hráčovi s pečaťou. */
+    private static final int[] ORDER = {MINE, 0, 1, 2, 3, 4, 5};
+    private static final int[] QUICK = {-50, -10, 10, 100};
     private static final int[] HOLD_DAYS = {1, 3, 5, 7, 14, 28};
-    private int category;
+    private int category = MINE;
+    private boolean opened;
+    /** Hľadanie naprieč všetkými skupinami. */
+    private String query = "";
+    private net.minecraft.client.gui.components.EditBox search;
     /** Trh: 0 ceny, 1 zásoby, 2 dopyt; jeden riadok na tovar. */
     private int kind;
     private int page;
@@ -57,7 +64,8 @@ public class SealScreen extends PowerScreen {
 
     // ---------------------------------------------------------------- výber (volá ho aj scenár snímok)
 
-    public void pickCategory(int c) { pick(() -> { category = c; page = 0; }); }
+    public void pickCategory(int c) { pick(() -> { category = c; page = 0; query = ""; }); }
+    public void search(String text) { pick(() -> { query = text; page = 0; }); }
     public void pickNumber(String id) {
         pick(() -> {
             number = id;
@@ -69,6 +77,19 @@ public class SealScreen extends PowerScreen {
     public void pickFate(int i) { pick(() -> { fate = i; choosing = false; page = 0; }); }
     public void choose() { pick(() -> { choosing = true; page = 0; }); }
     public void pickEvent(int e) { keep(() -> event = e); }
+
+    /** Kým sa píše do hľadania, klávesy (E, čísla) nezatvárajú okno. */
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (search != null && search.isFocused() && (search.keyPressed(event) || search.canConsumeInput()) && !event.isEscape()) return true;
+        return super.keyPressed(event);
+    }
+
+    @Override
+    protected void initTab(int tab) {
+        search = null;
+        super.initTab(tab);
+    }
 
     /** Koliesko listuje v dlhých zoznamoch. */
     @Override
@@ -85,7 +106,14 @@ public class SealScreen extends PowerScreen {
 
     private boolean market() { return category == Numbers.Category.MARKET.ordinal(); }
 
-    private int rows() { return market() ? 3 : ROWS; }
+    private int rows() { return ROWS; }
+
+    private boolean searching() { return !query.isBlank() && tab() == TAB_NUMBERS; }
+
+    /** Malé písmená bez dĺžňov a mäkčeňov, aby „zelezo“ našlo železo. */
+    private static String plain(String t) {
+        return java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(java.util.Locale.ROOT);
+    }
 
     private static boolean named(Num n) { return !n.subject().isEmpty() && !n.subject().startsWith("i:"); }
 
@@ -94,7 +122,16 @@ public class SealScreen extends PowerScreen {
      * inde najprv to, čo patrí hráčom (ich banky a firmy majú meno ako text, mestské ako kľúč prekladu).
      */
     private List<Num> shown(View v) {
-        List<Num> l = new ArrayList<>(v.numbers.get(category));
+        if (searching()) {
+            String q = plain(query.strip());
+            List<Num> found = new ArrayList<>();
+            for (int i = 0; i < Numbers.Category.values().length; i++) {
+                for (Num n : v.numbers.get(i)) if (plain(name(n.key(), n.subject()) + " " + (named(n) ? word(n.subject()) : sub(n))).contains(q)) found.add(n);
+            }
+            return found;
+        }
+        List<Num> l = new ArrayList<>(v.numbers.get(Math.min(category, v.numbers.size() - 1)));
+        if (category == MINE) return l;
         if (market()) {
             String[] prefix = {"price|", "stock|", "demand|"};
             l.removeIf(n -> n.subject().startsWith("i:") && !n.id().startsWith(prefix[kind]));
@@ -163,11 +200,23 @@ public class SealScreen extends PowerScreen {
     }
 
     private void categories(boolean outcomes) {
-        for (int i = 0; i < 6; i++) {
-            int at = i;
-            toggle(LX0 + i % 3 * 60, 53 + i / 3 * 19, 56, tr("category." + i), i == category, () -> { category = at; page = 0; typed = ""; });
+        for (int i = 0; i < ORDER.length; i++) {
+            int at = ORDER[i];
+            toggle(LX0 + i % 4 * 45, 53 + i / 4 * 19, 41, tr("category." + at), at == category && !searching(), () -> { category = at; page = 0; typed = ""; query = ""; });
         }
-        if (outcomes) toggle(LX0, 91, PW, tr("category.6"), category == OUTCOMES, () -> { category = OUTCOMES; page = 0; });
+        if (outcomes) toggle(LX0, 91, PW, tr("category.outcomes"), category == OUTCOMES, () -> { category = OUTCOMES; page = 0; });
+    }
+
+    /** Rýchla zmena napísanej (alebo dnešnej) hodnoty o percentá; z nuly sa začína malou sumou. */
+    private void quick(int percent) {
+        Num n = number(view());
+        if (n == null) return;
+        long base = written(n) >= 0 ? written(n) : n.value();
+        long step = n.unit() == Numbers.Unit.EURO || n.unit() == Numbers.Unit.PERCENT ? 1_000 : 10;
+        long to = base == 0 ? (percent > 0 ? step : 0) : Math.round(base * (100 + percent) / 100.0);
+        if (to == base && percent != 0) to += percent > 0 ? 1 : -1;
+        to = Math.max(n.min(), Math.min(n.max(), to));
+        type(n.unit() == Numbers.Unit.PERCENT ? to / 100 + (to % 100 == 0 ? "" : "," + (to % 100 < 10 ? "0" : "") + to % 100) : Long.toString(to));
     }
 
     @Override
@@ -176,14 +225,39 @@ public class SealScreen extends PowerScreen {
         switch (tab) {
             case TAB_NUMBERS -> {
                 if (category == OUTCOMES) category = 0;
+                // Kto nemá nič vlastné, začína na trhu.
+                if (!opened && (v.numbers.size() <= MINE || v.numbers.get(MINE).isEmpty())) category = 0;
+                opened = true;
                 categories(false);
-                if (market()) for (int i = 0; i < 3; i++) {
+                boolean kinds = market() && !searching();
+                search = addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font, gx(LX0), gy(92), kinds ? 46 : PW, 16, tr("search")));
+                search.setHint(tr("search"));
+                search.setMaxLength(24);
+                search.setValue(query);
+                search.setResponder(t -> {
+                    if (t.equals(query)) return;
+                    boolean was = searching();
+                    query = t;
+                    page = 0;
+                    // Tlačidlá skupín a druhov sa menia len pri začiatku a konci hľadania; políčko ostáva na písanie.
+                    if (was != searching()) {
+                        keep(() -> { });
+                        setFocused(search);
+                        search.setFocused(true);
+                        search.moveCursorToEnd(false);
+                    }
+                });
+                if (kinds) for (int i = 0; i < 3; i++) {
                     int at = i;
-                    toggle(LX0 + i * 60, 97, 56, tr("kind." + i), i == kind, () -> { kind = at; page = 0; typed = ""; });
+                    toggle(LX0 + 50 + i * 42, 92, 41, tr("kind." + i), i == kind, () -> { kind = at; page = 0; typed = ""; });
                 }
                 Num n = number(v);
                 if (n == null) return;
                 numberBox(n, RX0, 69);
+                for (int i = 0; i < QUICK.length; i++) {
+                    int by = QUICK[i];
+                    button(RX0 + i * 45, 89, 41, 14, lit(by == 100 ? "2×" : (by > 0 ? "+" : "−") + Math.abs(by) + " %"), UiButton.Kind.SECONDARY, () -> quick(by));
+                }
                 main = primary(PW, Component.empty(), () -> {
                     Num x = number(view());
                     send(PowerRequest.SET, x.id(), mode, mode == SealBook.HOLD ? HOLD_DAYS[hold] : 0, written(x));
@@ -279,10 +353,12 @@ public class SealScreen extends PowerScreen {
     }
 
     private void numbers(GuiGraphicsExtractor g, View v) {
-        Ui.rule(g, LX0, LX1, 94);
         Num n = number(v);
-        if (n == null) return;
-        list(g, v, market() ? 118 : 100, rows(), n.id(), this::pickNumber);
+        if (n == null) {
+            Ui.wrap(g, font, tr(searching() ? "search.none" : "mine.none"), LX0, 116, PW, Ui.INK_SOFT, 4);
+            return;
+        }
+        list(g, v, 113, rows(), n.id(), this::pickNumber);
         Pin pin = v.pins.stream().filter(x -> x.id().equals(n.id())).findFirst().orElse(null);
         Plan plan = v.plans.stream().filter(x -> x.number().equals(n.id())).findFirst().orElse(null);
         // Dlhé meno firmy by nadpis skrátilo: vtedy stačí názov čísla, firma je označená v zozname vľavo.
@@ -291,17 +367,17 @@ public class SealScreen extends PowerScreen {
         big(g, value(n, n.value()), pin != null ? pin.mode() == SealBook.LOCK ? tr("by_lock") : tr("by_you", in(pin.until() - v.day)) : plan != null ? tr("by_plan") : tr("by_market"), 33, Ui.INK);
         label(g, tr("new_value", unit(n)), RX0, 58);
         long to = written(n);
-        kv(g, tr("change"), to < 0 ? "–" : difference(n, to), RX0, RX1, 94, to < 0 ? Ui.INK_SOFT : Ui.STAMP);
-        Ui.rule(g, RX0, RX1, 109);
-        label(g, tr("then"), RX0, 114);
-        check(g, RX0, 126, PW, tr("mode.0"), mode == SealBook.RELEASE, () -> keep(() -> mode = SealBook.RELEASE));
+        kv(g, tr("change"), to < 0 ? "–" : difference(n, to), RX0, RX1, 109, to < 0 ? Ui.INK_SOFT : Ui.STAMP);
+        Ui.rule(g, RX0, RX1, 123);
+        label(g, tr("then"), RX0, 128);
+        check(g, RX0, 140, PW, tr("mode.0"), mode == SealBook.RELEASE, () -> keep(() -> mode = SealBook.RELEASE));
         // Ďalší klik na zvolené držanie mení počet dní.
-        check(g, RX0, 138, PW, tr("mode.1", days(HOLD_DAYS[hold])), mode == SealBook.HOLD, () -> keep(() -> {
+        check(g, RX0, 152, PW, tr("mode.1", days(HOLD_DAYS[hold])), mode == SealBook.HOLD, () -> keep(() -> {
             if (mode == SealBook.HOLD) hold = (hold + 1) % HOLD_DAYS.length;
             mode = SealBook.HOLD;
         }));
-        check(g, RX0, 150, PW, tr("mode.2"), mode == SealBook.LOCK, () -> keep(() -> mode = SealBook.LOCK));
-        Ui.wrap(g, font, tr("numbers.note"), RX0, 164, PW, Ui.INK_SOFT, 3);
+        check(g, RX0, 164, PW, tr("mode.2"), mode == SealBook.LOCK, () -> keep(() -> mode = SealBook.LOCK));
+        Ui.wrap(g, font, tr("numbers.note"), RX0, 178, PW, Ui.INK_SOFT, 2);
     }
 
     private void future(GuiGraphicsExtractor g, View v) {
