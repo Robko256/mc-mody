@@ -28,6 +28,11 @@ public final class Order {
     public static final int LOOKS = 2;
     /** Astrálne podoby zakladateľa: počet a prvý index v client/Looks.NAMES. */
     public static final int SPIRITS = 3, SPIRIT = 6;
+    /** Prvý index tých istých piatich podôb vo vyváženom štýle: dve magické, za nimi tri astrálne. */
+    public static final int PLAIN = 9;
+
+    /** Číslo vzhľadu (client/Looks.NAMES) pre podobu zakladateľa v zvolenom štýle. */
+    public static int model(boolean astral, int choice, boolean plain) { return plain ? PLAIN + (astral ? LOOKS : 0) + choice : (astral ? SPIRIT : 0) + choice; }
 
     public enum Refusal { NONE, NOT_FOUNDER, TAKEN, FULL, EMPTY, BUSY, NOT_YOURS, ALREADY }
 
@@ -38,6 +43,8 @@ public final class Order {
         public int look;
         /** Zvolená astrálna podoba; ukáže sa sama v Astráli. */
         public int spirit;
+        /** Štýl postavy: vyvážený alebo pôvodný. */
+        public boolean plain;
         /** Koľko hmyzu už premenil na svoj a či už niekedy niesol hmyz a premenil sa (kroky sprievodcu). */
         public int changed;
         public boolean carried, transformed;
@@ -199,6 +206,13 @@ public final class Order {
         if (!isFounder(who)) return Refusal.NOT_FOUNDER;
         if (spirit < 0 || spirit >= SPIRITS) return Refusal.EMPTY;
         member(who).spirit = spirit;
+        return Refusal.NONE;
+    }
+
+    /** Prepne štýl postavy; platí pre všetky podoby naraz. */
+    public Refusal style(UUID who) {
+        if (!isFounder(who)) return Refusal.NOT_FOUNDER;
+        member(who).plain = !member(who).plain;
         return Refusal.NONE;
     }
 

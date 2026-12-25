@@ -478,5 +478,12 @@
   "realms_elite.screen.power.off": "Vypnúť silu",
   "realms_elite.look.astral_tien": "Tieň",
   "realms_elite.look.astral_hvezdar": "Hvezdár",
-  "realms_elite.look.astral_hmlovina": "Hmla"
+  "realms_elite.look.astral_hmlovina": "Hmla",
+  "realms_elite.screen.style.plain": "Štýl: vyvážený",
+  "realms_elite.screen.style.rich": "Štýl: pôvodný",
+  "realms_elite.look.mask_balanced": "Maska (vyvážený)",
+  "realms_elite.look.coat_balanced": "Kabát (vyvážený)",
+  "realms_elite.look.astral_tien_balanced": "Tieň (vyvážený)",
+  "realms_elite.look.astral_hvezdar_balanced": "Hvezdár (vyvážený)",
+  "realms_elite.look.astral_hmlovina_balanced": "Hmla (vyvážený)"
 }
