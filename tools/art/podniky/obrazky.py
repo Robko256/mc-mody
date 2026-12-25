@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Obrázky do výberu budovy v registri firiem: vystrihne stavbu zo snímok „ext“ (`obrazky.py [priečinok so snímkami]`)."""
+"""Obrázky do výberu budovy v registri firiem: vystrihne stavbu zo snímok „ext“ (`obrazky.py [priečinok so snímkami [len tieto budovy…]]`)."""
 import sys
 from pathlib import Path
 from PIL import Image
@@ -9,13 +9,15 @@ SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "economy/build/review-c
 OUT = ROOT / "economy/src/main/resources/assets/realms_economy/textures/gui/venue"
 W, H = 528, 240
 
+DATA = ROOT / "economy/src/main/resources/data/realms_economy/podniky"
 OUT.mkdir(parents=True, exist_ok=True)
-ids = [l.split()[0] for l in (ROOT / "economy/src/main/resources/data/realms_economy/podniky/stavby.txt").read_text().splitlines()]
+ids = [l.split()[0] for l in (DATA / "stavby.txt").read_text().splitlines()]
 pictures = []
 for venue in ids:
     if venue.startswith("burza"): continue               # nie je v ponuke firiem
-    pictures += [venue, venue + "_finance"]
+    pictures += [venue] + [venue + "_finance"] * (DATA / f"{venue}_finance.txt").is_file()
 for venue in pictures:
+    if len(sys.argv) > 2 and venue not in sys.argv[2:]: continue
     im = Image.open(SRC / f"podniky_{venue}_ext.png").convert("RGB")
     h = im.width * H // W                                # celá šírka, výška podľa rámčeka
     if h > im.height: raise SystemExit(f"{venue}: snímka je príliš nízka")

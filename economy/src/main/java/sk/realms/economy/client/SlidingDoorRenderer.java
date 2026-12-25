@@ -56,7 +56,7 @@ public class SlidingDoorRenderer implements BlockEntityRenderer<SlidingDoorEntit
         s.lightCoords = LevelRenderer.getLightCoords(level, be.getBlockPos().relative(face).above());
         float t = be.opened(partial);
         s.open = t * t * (3 - 2 * t);
-        for (int i = 0; i < 3; i++) s.leaves[i] = model(LEAF[i], level);
+        for (int i = 0; i < 3; i++) s.leaves[i] = model(LEAF[i] + (((SlidingDoorBlock) be.getBlockState().getBlock()).rows() == 2 ? "_low" : ""), level);
         s.ready = true;
     }
 

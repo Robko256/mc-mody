@@ -62,8 +62,18 @@ public class SlidingDoorEntity extends BlockEntity {
         return true;
     }
 
+    /** Dvere sa otvoria ľuďom (hráčom aj obyvateľom), nie zvieratám a príšerám; kto stojí rovno v nich, toho neprivrú. */
     private boolean someone(ServerLevel sl) {
-        return !sl.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).expandTowards(0, 1.8, 0).inflate(NEAR, 0, NEAR), e -> !e.isSpectator()).isEmpty();
+        AABB at = new AABB(worldPosition).expandTowards(0, 1.8, 0);
+        boolean x = getBlockState().getValue(SlidingDoorBlock.FACING).getAxis() == net.minecraft.core.Direction.Axis.Z;
+        AABB gap = at.inflate(x ? 1 : -.1, 0, x ? -.1 : 1);
+        return !sl.getEntitiesOfClass(LivingEntity.class, at.inflate(NEAR, 0, NEAR), e -> !e.isSpectator() && (person(e) || e.getBoundingBox().intersects(gap))).isEmpty();
+    }
+
+    private boolean person(LivingEntity e) {
+        if (e instanceof net.minecraft.server.level.ServerPlayer p) return sk.realms.economy.world.VenueAccess.opensFor(p, worldPosition);
+        // Úradník za pultom nikam nejde, dvere by držal otvorené celý deň.
+        return !(e instanceof StaffPerson || e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof net.minecraft.world.entity.animal.Animal || e instanceof net.minecraft.world.entity.decoration.ArmorStand);
     }
 
     private void passable(ServerLevel sl, boolean to) {

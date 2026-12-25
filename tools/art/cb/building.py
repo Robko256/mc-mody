@@ -166,12 +166,9 @@ def facade():
     d.box(-9, 80, 15, 57, 86, 21, Q)
     d.box(19, 74, 15, 29, 92, 24, QL)
     big_coin(d, 12, 90, 21, 18)
-    # skutočné dvere hry, dajú sa otvoriť aj zavrieť; nad nimi zasklený pás po prekladový trám
-    for x in (-1, 0, 1):
-        for y, half in ((3, "lower"), (4, "upper")): put(x, y, 6, f"dark_oak_door[facing=north,half={half},hinge={'right' if x > 0 else 'left'},open=false]")
-    d.box(0, 32, 5, 48, 35, 11, DOK)
-    d.box(0, 35, 7, 48, 54, 8, "glass_warm")
-    for a in (0, 15, 31, 46): d.box(a, 35, 6, a + 2, 54, 10, DOK)
+    # posuvné dvere 3 × 3 (blok hry): samy sa rozostúpia, krídla sa zasunú do muriva po stranách
+    for part in range(9): put(1 - part % 3, 3 + part // 3, 6, f"realms_economy:sliding_door[facing=south,open=false,part={part}]")
+    d.box(0, 48, 5, 48, 54, 11, DOK)
 
     @both
     def side():

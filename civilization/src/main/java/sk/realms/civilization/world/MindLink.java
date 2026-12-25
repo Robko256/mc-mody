@@ -49,6 +49,12 @@ public final class MindLink implements Folk.Source {
 
     public static void register(IEventBus bus) {
         Folk.add(new MindLink());
+        // Z karty človeka vedie tlačidlo na jeho prácu a bývanie v knihe osady.
+        sk.realms.economy.menu.PersonMenu.addBook((sp, id) -> {
+            sk.realms.civilization.core.Citizen c = CivilizationService.state(sp.level().getServer()).citizen(id);
+            sk.realms.civilization.core.Settlement s = c == null ? null : CivilizationService.state(sp.level().getServer()).settlement(c.settlement());
+            return s == null || !s.owner().equals(sp.getUUID()) ? null : () -> CivilizationService.openCitizen(sp, c);
+        });
         bus.addListener(ServerStoppedEvent.class, e -> BEFORE.clear());
         bus.addListener(ServerStartedEvent.class, e -> {
             CivilizationState state = CivilizationService.state(e.getServer());

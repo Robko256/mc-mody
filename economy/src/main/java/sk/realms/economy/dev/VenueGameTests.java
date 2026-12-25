@@ -52,6 +52,7 @@ public final class VenueGameTests {
 
     static {
         TESTS.register("venue_fittings", () -> VenueGameTests::fittings);
+        TESTS.register("sliding_door", () -> VenueGameTests::sliding);
         TESTS.register("vault_door", () -> VenueGameTests::vault);
         TESTS.register("venue_life", () -> VenueGameTests::life);
         TESTS.register("venue_walk", () -> VenueGameTests::walk);
@@ -113,12 +114,14 @@ public final class VenueGameTests {
     /** Každý plán z ponuky sa dá načítať, zmestí sa na svoj pozemok a má sľúbené vybavenie, zamestnancov aj tabuľu. */
     private static void plans(GameTestHelper h) {
         for (CompanyType type : List.of(CompanyType.BANK, CompanyType.INSURANCE, CompanyType.INVESTMENT_COMPANY)) h.assertTrue(VenueSite.offers(type).size() >= 9, "Málo stavieb pre " + type);
-        h.assertTrue(VenueSite.offers(CompanyType.BAKERY).isEmpty(), "Pekáreň nemá stavby v ponuke");
+        // Burza je len pre mestá, úverový register vedie centrálna banka a nevestinec má palác v osade.
+        for (CompanyType type : CompanyType.values()) if (type != CompanyType.CREDIT_REGISTRY && type != CompanyType.BROTHEL) h.assertTrue(!VenueSite.offers(type).isEmpty(), "Podnik nemá čo postaviť: " + type);
         for (VenuePlan.Info info : VenuePlan.all()) {
             VenuePlan plan = VenuePlan.get(info.id());
             Map<String, Integer> have = new HashMap<>();
             for (int i = 0; i < plan.pos.length; i++) {
                 BlockPos p = plan.pos[i];
+                h.assertTrue(!BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getNamespace().equals("realms_civilization"), info.id() + ": blok z iného modu");
                 h.assertTrue(p.getX() >= info.x0() && p.getX() <= info.x1() && p.getZ() >= info.z0() && p.getZ() <= info.z1() && p.getY() >= info.low() && p.getY() <= info.top(), info.id() + ": blok mimo pozemku " + p);
                 have.merge(BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath(), 1, Integer::sum);
             }
@@ -370,6 +373,31 @@ public final class VenueGameTests {
     }
 
     /** Hráč sa v každej stavbe dostane na všetky poschodia, vchod má dvere a nič nevisí vo vzduchu. */
+    /** Posuvné dvere: pred človekom sa otvoria samy, bez neho sa zavrú, zvieraťu ostanú zavreté. */
+    @SuppressWarnings("removal")
+    private static void sliding(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(1, 2, 1));
+        var door = sk.realms.economy.content.BuildingContent.SLIDING_DOOR.get();
+        sk.realms.economy.content.PanelBlock.placeAt(level, door, at, Direction.SOUTH);
+        java.util.function.BooleanSupplier open = () -> level.getBlockState(at).getValue(sk.realms.economy.content.SlidingDoorBlock.OPEN);
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        cow.setNoAi(true);
+        cow.setNoGravity(true);
+        cow.snapTo(Vec3.atBottomCenterOf(at.south(2)));
+        level.addFreshEntity(cow);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.CREATIVE);
+        p.setPos(Vec3.atBottomCenterOf(at.south(12)));
+        h.startSequence().thenIdle(12).thenExecute(() -> h.assertTrue(!open.getAsBoolean() && !level.getBlockState(at).getCollisionShape(level, at).isEmpty(), "Zvieraťu ostanú zavreté"))
+                .thenExecute(() -> p.setPos(Vec3.atBottomCenterOf(at.south(2)))).thenWaitUntil(() -> h.assertTrue(open.getAsBoolean() && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty(), "Pred človekom sa otvoria"))
+                .thenExecute(() -> p.setPos(Vec3.atBottomCenterOf(at.south(12)))).thenWaitUntil(() -> h.assertTrue(!open.getAsBoolean(), "Bez ľudí sa zavrú"))
+                .thenExecute(() -> {
+                    cow.discard();
+                    level.removeBlock(at, false);
+                }).thenSucceed();
+    }
+
     private static void audit(GameTestHelper h) {
         ServerLevel level = far(h, FAR_AUDIT, 4);
         BlockPos o = ground(level, FAR_AUDIT);

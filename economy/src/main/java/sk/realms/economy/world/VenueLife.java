@@ -300,7 +300,13 @@ public final class VenueLife {
         });
     }
 
-    private static Component line(RandomSource r, VenueData.Site s) { return Component.translatable("realms_economy.visitor." + VenuePlan.info(s.venue).kind() + "." + r.nextInt(LINES)); }
+    /** Čo povie návštevník: finančné podniky majú všetky vety svoje, ostatné tri a spoločné. */
+    private static Component line(RandomSource r, VenueData.Site s) {
+        String kind = VenuePlan.info(s.venue).mainKind();
+        int n = r.nextInt(LINES);
+        boolean own = n < 3 || java.util.Set.of("bank", "insurance", "investment_company", "exchange").contains(kind);
+        return Component.translatable("realms_economy.visitor." + (own ? kind : "any") + "." + n);
+    }
 
     /** Klik na návštevníka: je to konkrétny mešťan, otvorí sa jeho karta. */
     static void talk(ServerPlayer p, VenueVisitor v) {

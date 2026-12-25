@@ -44,14 +44,21 @@ public class SlidingDoorBlock extends PanelBlock implements EntityBlock {
         }
     }
 
-    public SlidingDoorBlock(Properties p) {
+    private final int rows;
+
+    public SlidingDoorBlock(Properties p) { this(p, ROWS); }
+
+    /** Nízke dvere majú dva bloky, koľajnicu nad nimi drží preklad. */
+    public SlidingDoorBlock(Properties p, int rows) {
         super(p);
+        this.rows = rows;
         registerDefaultState(defaultBlockState().setValue(OPEN, false));
     }
 
     @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
     @Override protected IntegerProperty part() { return PART; }
     @Override protected int cols() { return COLS; }
+    @Override public int rows() { return rows; }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, PART, OPEN); }

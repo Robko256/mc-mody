@@ -48,7 +48,11 @@ public final class BuildingContent {
     public static final DeferredBlock<SlidingDoorBlock> SLIDING_DOOR = BLOCKS.registerBlock("sliding_door", SlidingDoorBlock::new,
             p -> p.mapColor(MapColor.WOOD).strength(3F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK));
     public static final DeferredItem<BlockItem> SLIDING_DOOR_ITEM = ITEMS.registerSimpleBlockItem(SLIDING_DOOR);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SlidingDoorEntity>> SLIDING_BE = BLOCK_ENTITIES.register("sliding_door", () -> new BlockEntityType<>(SlidingDoorEntity::new, java.util.Set.of(SLIDING_DOOR.get())));
+    /** Tie isté dvere vysoké dva bloky: vchody budov podnikov. */
+    public static final DeferredBlock<SlidingDoorBlock> SLIDING_DOOR_LOW = BLOCKS.registerBlock("sliding_door_low", p -> new SlidingDoorBlock(p, 2),
+            p -> p.mapColor(MapColor.WOOD).strength(3F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK));
+    public static final DeferredItem<BlockItem> SLIDING_DOOR_LOW_ITEM = ITEMS.registerSimpleBlockItem(SLIDING_DOOR_LOW);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SlidingDoorEntity>> SLIDING_BE = BLOCK_ENTITIES.register("sliding_door", () -> new BlockEntityType<>(SlidingDoorEntity::new, java.util.Set.of(SLIDING_DOOR.get(), SLIDING_DOOR_LOW.get())));
 
     public static final DeferredHolder<MenuType<?>, MenuType<PinMenu>> PIN_MENU = MENUS.register("pin", () -> new MenuType<>((id, inv) -> new PinMenu(id), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<MenuType<?>, MenuType<StorageMenu>> STORAGE_MENU = MENUS.register("storage", () -> new MenuType<>(StorageMenu::new, FeatureFlags.VANILLA_SET));

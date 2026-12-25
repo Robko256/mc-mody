@@ -59,7 +59,11 @@ public final class MindGameTests {
         t.getLevel().addFreshEntity(v);
         t.assertTrue(PersonTalk.talk(p, v.person) != null, "s človekom vedľa mňa sa dá hovoriť");
         t.assertTrue(Minds.of(server, v.person).tie(p.getUUID().toString()).trust > 0, "rozhovor zvýši dôveru");
-        t.assertTrue(PersonTalk.talk(p, v.person).endsWith("enough"), "len raz za deň");
+        int trust = Minds.of(server, v.person).tie(p.getUUID().toString()).trust;
+        java.util.Set<String> said = new java.util.HashSet<>();
+        for (int i = 0; i < 8; i++) said.add(PersonTalk.talk(p, v.person));
+        t.assertTrue(!said.contains(null) && said.size() >= 6, "človek hovorí ďalej a neopakuje sa: " + said);
+        t.assertTrue(Minds.of(server, v.person).tie(p.getUUID().toString()).trust == trust, "dôvera rastie len raz za deň");
         t.assertTrue(Minds.met(p), "krok sprievodcu je splnený");
         t.assertFalse(PersonMenu.open(p, far), "karta cudzieho človeka na diaľku");
         t.assertTrue(PersonMenu.open(p, v.person) && p.containerMenu instanceof PersonMenu, "karta človeka");
