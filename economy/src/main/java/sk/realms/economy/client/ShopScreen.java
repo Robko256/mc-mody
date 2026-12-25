@@ -94,7 +94,7 @@ public class ShopScreen extends CommerceScreen {
                     main = primary(PW, tr("to_stock"), () -> selectTab(TAB_STOCK));
                     return;
                 }
-                amountBox(LX0, 176, 80, 6);
+                amountBox(LX0, 176, 80, 9);
                 main = primary(PW, Component.empty(), () -> send(CommerceRequest.PRICE, line(view()).item(), 0, 0, amount()));
             }
             case TAB_CUSTOMERS -> main = primary(PW, tr("to_quality"), () -> selectTab(TAB_QUALITY));

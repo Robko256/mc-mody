@@ -270,8 +270,8 @@ public final class CentralBankSite {
         List<Villager> old = new ArrayList<>(level.getEntitiesOfClass(Villager.class, box(o), v -> v.entityTags().contains(CLERK_TAG)));
         for (CentralBankPlan.Clerk c : plan.clerks) {
             double x = o.getX() + c.x(), y = o.getY() + c.y(), z = o.getZ() + c.z();
-            if (old.removeIf(v -> v.distanceToSqr(x, y, z) < .01)) continue;
-            Villager v = EntityType.VILLAGER.create(level, EntitySpawnReason.EVENT);
+            if (old.removeIf(v -> v instanceof sk.realms.economy.content.StaffPerson && v.distanceToSqr(x, y, z) < .01)) continue;
+            Villager v = sk.realms.economy.content.BuildingContent.STAFF.get().create(level, EntitySpawnReason.EVENT);
             if (v == null) continue;
             v.snapTo(x, y, z, c.yaw(), 0);
             v.setYHeadRot(c.yaw());

@@ -16,9 +16,11 @@ import sk.realms.economy.net.HubRequest;
 import sk.realms.economy.net.HubSnapshot.Firm;
 import sk.realms.economy.net.HubSnapshot.Link;
 import sk.realms.economy.net.HubSnapshot.Path;
+import sk.realms.economy.net.HubSnapshot.Series;
 import sk.realms.economy.net.HubSnapshot.Service;
 import sk.realms.economy.net.HubSnapshot.View;
 import sk.realms.economy.world.HubService.Target;
+import sk.realms.economy.world.MarketTrend;
 
 /**
  * Hlavné menu REALMS (zápisník): Cesta (čo robiť ďalej), Moje firmy, Peniaze a okná ďalších modov (osada, štát).
@@ -26,7 +28,7 @@ import sk.realms.economy.world.HubService.Target;
  */
 public class HubScreen extends LedgerScreen<HubMenu> {
     public static final KeyMapping KEY = new KeyMapping("key.realms_economy.hub", GLFW.GLFW_KEY_B, KeyMapping.Category.INVENTORY);
-    public static final int TAB_PATH = 0, TAB_FIRMS = 1, TAB_MONEY = 2, TAB_WORLD = 3;
+    public static final int TAB_PATH = 0, TAB_FIRMS = 1, TAB_MONEY = 2, TAB_MARKET = 3, TAB_WORLD = 4;
     private static final int ROWS = 6;
     /** Firma, ktorej karta sa má otvoriť hneď, ako príde register. */
     private static String openFirm = "";
@@ -35,6 +37,9 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     private int page;
     private int path = -1;
     private int extra;
+    private int trend;
+    private int trendPage;
+    private int trendGroup;
 
     public HubScreen(HubMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "hub"); }
 
@@ -63,7 +68,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     @Override
     protected List<Component> tabs() {
         View v = menu.view();
-        return v == null || v.extras.isEmpty() ? List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money")) : List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.world"));
+        return v == null || v.extras.isEmpty() ? List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.market")) : List.of(tr("tab.path"), tr("tab.firms"), tr("tab.money"), tr("tab.market"), tr("tab.world"));
     }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return menu.view().balance; }
@@ -72,6 +77,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     public void pickFirm(int i) { pick(() -> firm = i); }
     public void pickService(int i) { pick(() -> service = i); }
     public void pickPath(int i) { pick(() -> path = i); }
+    /** Strana Trh: skupina (mesto, tovar, akcie, fondy) a riadok v nej. */
+    public void pickTrend(int group, int row) { pick(() -> { trendGroup = group; trendPage = 0; trend = row; }); }
 
     /** Vybraná cesta; bez voľby tá, ktorej krok je práve na obrazovke. */
     private Path path(View v) {
@@ -106,6 +113,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             if (p.open()) main = primary(PW, tr("path.do"), () -> send(Target.PATH_DO, p.key()));
             return;
         }
+        if (tab == TAB_MARKET) return;
         if (tab == TAB_MONEY || tab == TAB_WORLD) {
             Service s = tab == TAB_MONEY ? at(v.services, service) : at(v.extras, extra);
             if (s == null) return;
@@ -130,6 +138,10 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         View v = menu.view();
         if (tab == TAB_PATH) {
             paths(g, v);
+            return;
+        }
+        if (tab == TAB_MARKET) {
+            market(g, v);
             return;
         }
         if (tab == TAB_MONEY || tab == TAB_WORLD) {
@@ -201,5 +213,83 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         Ui.title(g, font, Component.translatable(key), RX0, 33, PW, Ui.INK);
         int height = Ui.wrap(g, font, Component.translatable(key + ".text"), RX0, 57, PW, Ui.INK, 8);
         if (!s.open()) Ui.wrap(g, font, Component.translatable(key + ".locked"), RX0, 63 + height, PW, Ui.RED, 4);
+    }
+
+    private static final String[] GROUPS = {MarketTrend.CITY, MarketTrend.GOOD, MarketTrend.STOCK, MarketTrend.FUND};
+
+    private static String trendName(Series s) {
+        return switch (s.group()) {
+            case MarketTrend.CITY -> Component.translatable("realms_economy.hub.trend." + s.name()).getString();
+            case MarketTrend.GOOD -> item(s.name());
+            case MarketTrend.FUND -> {
+                int cut = s.name().indexOf('|');
+                String firm = s.name().substring(cut + 1);
+                yield Component.translatable(s.name().substring(0, cut)).getString() + (firm.isEmpty() ? "" : " · " + firm);
+            }
+            default -> s.name();
+        };
+    }
+
+    private static String trendValue(Series s, long v) {
+        return switch (s.unit()) {
+            case MarketTrend.PERCENT -> (v < 0 ? "−" : "") + percent(Math.abs(v));
+            case MarketTrend.COUNT -> Long.toString(v);
+            case MarketTrend.PRICE -> MarketScreen.price(v);
+            default -> money(v);
+        };
+    }
+
+    /** Zmena od prvej po poslednú hodnotu: pri percentách rozdiel v bodoch, inak v % z prvej hodnoty. */
+    private static long trendChange(Series s) {
+        if (s.values().size() < 2) return 0;
+        long first = s.values().getFirst(), last = s.values().getLast();
+        return s.unit() == MarketTrend.PERCENT ? last - first : first == 0 ? 0 : (last - first) * 10_000 / Math.abs(first);
+    }
+
+    /** Trh: vľavo čo sa dá sledovať (mesto, tovar, akcie, fondy), vpravo graf vývoja a zmena za zapísané dni. */
+    private void market(GuiGraphicsExtractor g, View v) {
+        int x = LX0;
+        for (int i = 0; i < GROUPS.length; i++) {
+            int n = i;
+            Component name = tr("trend.group." + GROUPS[i]);
+            int w = Ui.width(font, name.getString(), Ui.BOLD) + 8;
+            boolean on = i == trendGroup;
+            row(g, x, Ui.TOP - 2, w, 13, on, () -> pick(() -> { trendGroup = n; trendPage = 0; trend = 0; }));
+            Ui.text(g, font, name, x + 4, Ui.TOP + 1, w, on ? Ui.INK : Ui.INK_SOFT);
+            x += w + 2;
+        }
+        List<Series> all = v.market.stream().filter(s -> s.group().equals(GROUPS[trendGroup])).toList();
+        if (all.isEmpty()) {
+            Ui.wrap(g, font, tr("trend.none"), LX0, Ui.TOP + 20, PW, Ui.INK_SOFT, 4);
+            return;
+        }
+        int rows = 7, top = Ui.TOP + 17;
+        int p = pager(g, trendPage, all.size(), rows, 206, n -> trendPage = n);
+        int sel = Math.min(trend, all.size() - 1);
+        for (int i = 0; i < rows && p * rows + i < all.size(); i++) {
+            int n = p * rows + i;
+            Series s = all.get(n);
+            long change = trendChange(s);
+            String arrow = change > 0 ? "▲ " : change < 0 ? "▼ " : "";
+            one(g, top + i * 19, trendName(s), s.values().isEmpty() ? "–" : arrow + trendValue(s, s.values().getLast()), change > 0 ? Ui.GREEN : change < 0 ? Ui.RED : Ui.INK, n == sel, () -> pick(() -> trend = n));
+        }
+        Series s = all.get(sel);
+        label(g, tr("trend.group." + s.group()), RX0, Ui.RTOP);
+        Ui.title(g, font, Component.literal(trendName(s)), RX0, 33, PW, Ui.INK);
+        if (s.values().isEmpty()) {
+            Ui.wrap(g, font, tr("trend.wait"), RX0, 57, PW, Ui.INK_SOFT, 5);
+            return;
+        }
+        long change = trendChange(s);
+        big(g, trendValue(s, s.values().getLast()), tr("trend.now"), 57, Ui.INK);
+        String delta = (change > 0 ? "+" : change < 0 ? "−" : "") + percent(Math.abs(change));
+        Ui.text(g, font, tr(s.values().size() < 2 ? "trend.first" : "trend.change", delta, s.values().size()), RX0, 74, PW, change > 0 ? Ui.GREEN : change < 0 ? Ui.RED : Ui.INK_SOFT);
+        long min = s.values().stream().mapToLong(Long::longValue).min().orElse(0), max = s.values().stream().mapToLong(Long::longValue).max().orElse(0);
+        Ui.lineChart(g, s.values(), RX0, 92, RX1, 166, change < 0 ? Ui.RED : Ui.STAMP, false);
+        Ui.text(g, font, tr("trend.days", s.values().size()), RX0, 170, PW / 2, Ui.INK_SOFT);
+        Ui.textRight(g, font, tr("trend.today").getString(), RX1, 170, Ui.INK_SOFT);
+        right(g, tr("trend.min"), trendValue(s, min), 184, Ui.INK);
+        right(g, tr("trend.max"), trendValue(s, max), 184 + Ui.LINE, Ui.INK);
+        Ui.wrap(g, font, tr("trend.hint." + s.group()), RX0, 208, PW, Ui.INK_SOFT, 2);
     }
 }

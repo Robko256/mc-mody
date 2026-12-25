@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 import sk.realms.civilization.RealmsCivilization;
 import sk.realms.civilization.core.Act;
 import sk.realms.civilization.core.Job;
-import sk.realms.civilization.core.Look;
+import sk.realms.economy.people.Look;
 import sk.realms.civilization.world.CitizenEntity;
 
 /**

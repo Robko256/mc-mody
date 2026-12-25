@@ -24,6 +24,8 @@ import sk.realms.economy.npc.HouseholdClass;
 public final class LenderBook {
     public static final int DAYS = 14, WAIT = 7;
     public static final int[] RATES = {1_000, 2_000, 3_000};
+    /** Technický strop úroku (1 000 %). Bežné sú {@link #RATES}; pri vyššom úroku dlžníci častejšie nesplatia ({@link #chance}). */
+    public static final int RATE_HARD = 100_000;
     public static final int PEOPLE = 14;
 
     /** Koho hra ponúka: bežná suma, zárobok za deň a zástava (0 bez zástavy, inak druh veci). */
@@ -178,7 +180,7 @@ public final class LenderBook {
 
     public Result setRate(Ctx c, String owner, String company, int rateBps) {
         if (Capital.company(c, company, owner, CompanyType.MONEYLENDER) == null) return Result.no(Refusal.NOT_OWNER);
-        if (java.util.Arrays.stream(RATES).noneMatch(r -> r == rateBps)) return Result.no(Refusal.AMOUNT);
+        if (rateBps < 0 || rateBps > RATE_HARD) return Result.no(Refusal.AMOUNT);
         rates.put(company, rateBps);
         return Result.ok(rateBps);
     }

@@ -118,7 +118,7 @@ public class PressRenderer implements BlockEntityRenderer<PowerBlockEntity, Pres
     private @Nullable EntityRenderState seller(PowerBlockEntity be, Level level, float partial) {
         Villager v = be.cache instanceof Villager old && old.level() == level ? old : null;
         if (v == null) {
-            v = EntityType.VILLAGER.create(level, EntitySpawnReason.LOAD);
+            v = sk.realms.economy.content.BuildingContent.STAFF.get().create(level, EntitySpawnReason.LOAD);
             if (v == null) return null;
             v.setVillagerData(v.getVillagerData().withProfession(level.registryAccess().lookupOrThrow(Registries.VILLAGER_PROFESSION).getOrThrow(VillagerProfession.LIBRARIAN)));
             be.cache = v;

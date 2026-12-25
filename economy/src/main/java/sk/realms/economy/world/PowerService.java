@@ -612,6 +612,7 @@ public final class PowerService {
 
     private static void seal(PowerSnapshot.View v, Ctx c, PowerState s, ServerPlayer p) {
         for (Numbers.Category k : Numbers.Category.values()) v.numbers.add(Numbers.list(c, s, k));
+        v.numbers.add(Numbers.mine(c, s, p.getUUID()));
         s.seal.pins.forEach((id, x) -> { if (x.mode != SealBook.RELEASE) v.pins.add(new PowerSnapshot.Pin(id, x.mode, x.mode == SealBook.LOCK ? -1 : x.until)); });
         for (SealBook.Plan x : s.seal.plans) {
             if (x.fate == null) {

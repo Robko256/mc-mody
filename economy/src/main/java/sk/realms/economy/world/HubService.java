@@ -128,6 +128,7 @@ public final class HubService {
         v.services.add(service(Target.INSURANCE, "", true));
         v.services.add(service(Target.EXCHANGE, "", broker(p)));
         v.services.add(service(Target.TRADE, "", true));
+        v.market = MarketTrend.series(server);
         paths(p, v);
         return v;
     }

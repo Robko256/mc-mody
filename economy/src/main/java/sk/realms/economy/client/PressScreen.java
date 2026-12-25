@@ -70,7 +70,7 @@ public class PressScreen extends PowerScreen {
                 if (s != null) main = primary(PW, tr(v.ready ? "print_change" : "print"), () -> send(PowerRequest.PRINT, "", comment(view()), 0, chosen(view()).id));
             }
             case TAB_ADS, TAB_SALES -> {
-                amountBox(LX0, 126, 92, 6);
+                amountBox(LX0, 126, 92, 9);
                 // Druhá cena na záložke má akciu hneď za prvou (PRICE, SUBSCRIPTION a AD_PRICE, POSTER_PRICE).
                 main = primary(PW, Component.empty(), () -> send((tab() == TAB_ADS ? PowerRequest.AD_PRICE : PowerRequest.PRICE) + which, "", 0, 0, amount()));
             }
