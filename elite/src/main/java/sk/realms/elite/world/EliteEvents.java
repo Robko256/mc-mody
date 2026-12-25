@@ -30,6 +30,7 @@ public final class EliteEvents {
         });
         bus.addListener(ServerStoppedEvent.class, e -> {
             EliteService.reset();
+            sk.realms.elite.trial.Trial.forget();
             Press.reset();
             sk.realms.elite.astral.AstralService.reset();
             sk.realms.elite.astral.Meeting.reset();
@@ -53,7 +54,7 @@ public final class EliteEvents {
         bus.addListener(PlayerEvent.StartTracking.class, e -> {
             if (e.getEntity() instanceof ServerPlayer watcher && e.getTarget() instanceof ServerPlayer seen) {
                 int look = EliteService.shown(seen);
-                if (look >= 0) EliteNetwork.lookTo(watcher, seen, look);
+                if (look >= 0 || sk.realms.elite.trial.Trial.known(seen)) EliteNetwork.lookTo(watcher, seen, look);
             }
         });
         bus.addListener(LivingDeathEvent.class, e -> {

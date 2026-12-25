@@ -125,6 +125,9 @@ public final class Order {
     /** Či je pri skúšaní v podobe skúšaného člena. */
     public boolean trialForm;
 
+    /** Členovia (UUID), ktorí sa klávesom premeny vrátili do civilu; kto tu nie je, nosí podobu svojej pozície. */
+    public java.util.Set<String> civil = new java.util.HashSet<>();
+
     /** UUID členov podľa pozície, prázdny text = voľná pozícia. */
     public List<String> seats = new ArrayList<>();
     public Map<String, Member> members = new HashMap<>();
