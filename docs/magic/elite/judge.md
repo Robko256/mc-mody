@@ -1,5 +1,5 @@
 # REALMS Magic – Elita: Sudca (Boh prísah, záväzkov a odplaty)
-Dátum: 25. 12. 2026. Hĺbkový pracovný kandidát na voľnú pozíciu II; nie schválený člen ani implementácia. Ostatné alternatívy zatiaľ neurčené.
+Dátum: 25. 12. 2026. **Schválené zakladateľom 25. 12. 2026** („ok schvaleny“): Sudca obsadzuje pozíciu II Elity. Schválený hlavný koncept a sada schopností; presné parametre, balans, integračné API a vizuály otvorené. Nie implementácia.
 
 ## Zásadné vymedzenie
 - Jedinečná doména Sudcu je **magicky záväzná podmienka a jej vopred určený následok**. Nie kontrola mysle, tvorba/odoberanie všeobecnej mágie, manipulácia priestoru, duší, identity, času, štatutárneho práva ani vševedúca spravodlivosť.
