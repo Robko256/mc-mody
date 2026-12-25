@@ -100,6 +100,11 @@ public final class Minds {
         g.master = master;
         g.power = power;
         g.since = old == null ? day(server) : old.since;
+        if (old != null) {
+            g.order = old.order;
+            g.detail = old.detail;
+            g.ordered = old.ordered;
+        }
         g.freedom = Mind.clamp(freedom, 0, 100);
         edit(server, id).grip = g;
         if (old == null) NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.BOUND));
@@ -112,6 +117,17 @@ public final class Minds {
         edit(server, id).grip = null;
         happen(server, id, Happening.POWER_LOST);
         NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.FREED));
+        return true;
+    }
+
+    /** Príkaz viazanému človeku; uloží sa a mod, ktorému patrí {@code order}, ho vykoná. False = tohto pána neposlúcha. Prázdny príkaz ho zruší. */
+    public static boolean order(MinecraftServer server, UUID id, String master, String order, String detail) {
+        if (!obeys(server, id, master)) return false;
+        Mind.Grip g = edit(server, id).grip;
+        g.order = order;
+        g.detail = detail;
+        g.ordered = day(server);
+        NeoForge.EVENT_BUS.post(new MindEvent(server, id, MindEvent.Kind.ORDERED));
         return true;
     }
 

@@ -27,6 +27,9 @@ public class PersonScreen extends LedgerScreen<PersonMenu> {
     /** Otvorí kartu odkiaľkoľvek; či sa to smie, rozhodne server. */
     public static void open(UUID person) { ClientPacketDistributor.sendToServer(new PersonRequest(person, false)); }
 
+    /** Záložka so spomienkami a vzťahmi. */
+    public void showLife() { reopen(1); }
+
     @Override protected List<Component> tabs() { return List.of(tr("tab.person"), tr("tab.life")); }
     @Override protected boolean loaded() { return menu.view() != null; }
     @Override protected long balance() { return 0; }

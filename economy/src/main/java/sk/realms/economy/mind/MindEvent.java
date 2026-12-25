@@ -4,9 +4,9 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.Event;
 
-/** Čo sa zmenilo v živote človeka. {@code GONE} = zomrel alebo navždy odišiel; myseľ v tej chvíli ešte existuje. {@code SWAYED} = niekto mu zmenil emócie mocou. */
+/** Čo sa zmenilo v živote človeka. {@code GONE} = zomrel alebo navždy odišiel; myseľ v tej chvíli ešte existuje. {@code SWAYED} = niekto mu zmenil emócie mocou, {@code ORDERED} = pán mu dal príkaz. */
 public final class MindEvent extends Event {
-    public enum Kind { GONE, BOUND, FREED, SWAYED }
+    public enum Kind { GONE, BOUND, FREED, SWAYED, ORDERED }
 
     private final MinecraftServer server;
     private final UUID person;

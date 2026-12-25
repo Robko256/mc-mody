@@ -80,6 +80,7 @@ public final class MindGameTests {
         Minds.impose(server, id, Emotion.LOYALTY, 100, me, "Skúšobný", 2);
         t.assertTrue(Minds.offer(server, id, risky).verdict() == Offer.Verdict.ACCEPT, "vnútená lojalita ho zlomí");
         t.assertTrue(Minds.bind(server, id, me, "skuska", 30) && !Minds.bind(server, id, "niekto iný", "x", 0), "patrí len jednému pánovi");
+        t.assertTrue(!Minds.order(server, id, "niekto iný", "skuska", "") && Minds.order(server, id, me, "skuska", "x") && Minds.of(server, id).grip.order.equals("skuska"), "príkazy berie len od svojho pána");
         Minds.release(server, id, null);
         t.assertTrue(Minds.offer(server, id, risky).verdict() == Offer.Verdict.ACCEPT, "po premene už neodmietne");
         t.assertTrue(Minds.obeys(server, id, me) && Minds.unbind(server, id) && !Minds.obeys(server, id, me), "puto sa dá ukončiť");

@@ -471,11 +471,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 });
                 CivSnapshot.CitizenLine c = citizen(s);
                 if (c != null) {
-                    button(Ui.LX0, 194, 86, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.PRIMARY, () -> {
+                    button(Ui.LX0, 194, 98, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.PRIMARY, () -> {
                         citizen = c.id();
                         page(Tab.FAMILY);
                     });
-                    button(Ui.LX0 + 90, 194, 86, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.PRIMARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
+                    button(Ui.LX0 + 101, 194, 75, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.PRIMARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
                 }
                 if (!own || c == null || c.age() < Citizen.ADULT) return;
                 if (!picking) {

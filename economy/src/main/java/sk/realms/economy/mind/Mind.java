@@ -62,6 +62,9 @@ public final class Mind {
         public String master = "", power = "";
         public long since;
         public int freedom;
+        /** Posledný príkaz pána a jeho údaj (význam určuje mod, ktorý ho vykoná); prázdny = žiadny. */
+        public String order = "", detail = "";
+        public long ordered;
     }
 
     public @Nullable Map<Trait, Integer> traits;
@@ -284,9 +287,9 @@ public final class Mind {
         return clamp((int) Math.round(Math.max(-5, Math.min(5, natural / 5)) + forced), -25, 25);
     }
 
-    /** Zmena výkonu v práci v %, −30 až 20: ctižiadosť ženie, strach a smútok brzdia. Platí len pre vnútené a silné emócie. */
+    /** Zmena výkonu v práci v %, −30 až 20: ctižiadosť ženie, strach a smútok brzdia. Prirodzené emócie najviac ±5, vnútené naplno. */
     public int drive(long day) {
-        double v = 0;
+        double natural = 0, forced = 0;
         for (Emotion e : Emotion.values()) {
             double w = switch (e) {
                 case AMBITION -> .20;
@@ -295,10 +298,11 @@ public final class Mind {
                 case ANGER, FRUSTRATION, REVENGE -> -.10;
                 default -> 0;
             };
-            int held = imposed(e, null, day), own = level(e, day);
-            v += w * (held > 0 ? held : Math.max(0, own - 50));
+            int held = imposed(e, null, day);
+            if (held > 0) forced += w * held;
+            else natural += w * Math.max(0, level(e, day) - 50);
         }
-        return clamp((int) Math.round(v), -30, 20);
+        return clamp((int) Math.round(Math.max(-5, Math.min(5, natural)) + forced), -30, 20);
     }
 
     static int clamp(int v, int lo, int hi) { return Math.max(lo, Math.min(hi, v)); }

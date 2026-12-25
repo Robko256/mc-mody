@@ -72,6 +72,8 @@ public final class PersonTalk {
         if (!open) traits = traits.stream().sorted(Comparator.comparingInt((PersonSnapshot.Trait t) -> -Math.abs(t.percent() - 50))).limit(2).toList();
         v.traits.addAll(traits);
         for (Mind.Feeling f : m.felt(day)) {
+            // Jeden riadok na emóciu: rovnaká voči viacerým ľuďom sa ukáže najsilnejšia.
+            if (v.feelings.stream().anyMatch(x -> x.emotion().equals(f.emotion.key()))) continue;
             boolean held = f.held(day);
             if (!v.inside && (!v.feelings.isEmpty() || f.at(day) < 15)) break;
             v.feelings.add(new PersonSnapshot.Feeling(f.emotion.key(), v.inside ? (int) Math.round(f.at(day)) : f.at(day) >= 50 ? 75 : 25, open && !held ? f.cause : "", f.who, v.inside ? f.who : "",

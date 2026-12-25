@@ -167,7 +167,7 @@ public final class MindLink implements Folk.Source {
     }
 
     private static Folk.Person person(Settlement s, Citizen c) {
-        String role = c.child() ? "realms_civilization.folk.child" + (c.female() ? ".f" : ".m") : c.job() == Job.NONE ? c.role().translationKey(c.female()) : c.job().translationKey(c.female());
+        String role = c.child() ? "realms_civilization.folk.child." + (c.female() ? "f" : "m") : c.job() == Job.NONE ? c.role().translationKey(c.female()) : c.job().translationKey(c.female());
         int standing = c.child() ? 0 : 10 + (c.role() == Role.FOUNDER ? 25 : 0) + (c.job() == Job.STEWARD ? 35 : 0) + (c.job() == Job.NONE ? 0 : c.skill(c.job()) / 5);
         int wealth = (int) Math.min(100, 5 + Math.max(0, c.purse()) / 40 + (c.ownHome ? 20 : 0));
         return new Folk.Person(c.id(), c.fullName(), c.female(), c.years, List.of(new Folk.Role(role, s.name())), wealth, standing, s.hall());
