@@ -36,11 +36,47 @@ public final class Ui {
         return new FontDescription.Resource(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, name));
     }
 
-    public static MutableComponent in(FontDescription f, Component c) {
+    // ---------------------------------------------------------------- tlač
+    /** Na čo sa práve kreslí: okno, papier novín, alebo čierna tajná strana novín. */
+    public enum Print { NONE, PAPER, NIGHT }
+
+    /** Mení ho len {@link FramedScreen} na čas kreslenia obsahu; noviny tak používajú tie isté funkcie, len s iným písmom a atramentom. */
+    static Print print = Print.NONE;
+    private static final FontDescription PRESS_BODY = font("press_body"), PRESS_BOLD = font("press_bold"), PRESS_BIG = font("press_big"), PRESS_TITLE = font("press_title"), PRESS_LABEL = font("press_label");
+    /** Názov novín v hlavičke titulky. */
+    public static final FontDescription MASTHEAD = font("press_mast");
+    public static final int SHEET = 0xFFE8DFC8, SHEET_INK = 0xFF1C1813;
+
+    private static FontDescription face(FontDescription f) {
+        if (print == Print.NONE) return f;
+        return f == BODY ? PRESS_BODY : f == BOLD ? PRESS_BOLD : f == BIG ? PRESS_BIG : f == TITLE ? PRESS_TITLE : f == LABEL ? PRESS_LABEL : f;
+    }
+
+    /** Farba okna prevedená na atrament, keď sa kreslí na papier. */
+    public static int tone(int color) {
+        if (print != Print.PAPER) return color;
+        return switch (color) {
+            case INK -> SHEET_INK;
+            case INK_SOFT -> 0xFF5C5345;
+            case INK_DISABLED -> 0xFF948A79;
+            case RULE -> 0xFF8F8573;
+            case RAIL -> 0xFFD3C8AD;
+            case GREEN -> 0xFF2C6637;
+            case RED -> 0xFF9C2B22;
+            case STAMP -> 0xFF7C2A1C;
+            case LIT -> 0x24000000;
+            case HOVER, VEIL -> 0x12000000;
+            default -> color;
+        };
+    }
+
+    public static MutableComponent in(FontDescription face, Component c) {
+        FontDescription f = face(face);
         return c.copy().withStyle(s -> s.withFont(f));
     }
 
-    public static MutableComponent in(FontDescription f, String s) {
+    public static MutableComponent in(FontDescription face, String s) {
+        FontDescription f = face(face);
         return Component.literal(s).withStyle(st -> st.withFont(f));
     }
 
@@ -157,43 +193,43 @@ public final class Ui {
 
     /** Bežný text. */
     public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, color, false);
+        g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, tone(color), false);
     }
 
     public static void text(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BODY, fit(font, s, maxWidth, BODY)), x, y, color, false);
+        g.text(font, in(BODY, fit(font, s, maxWidth, BODY)), x, y, tone(color), false);
     }
 
     public static void bold(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(BOLD, fit(font, c.getString(), maxWidth, BOLD)), x, y, color, false);
+        g.text(font, in(BOLD, fit(font, c.getString(), maxWidth, BOLD)), x, y, tone(color), false);
     }
 
     public static void textRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
-        g.text(font, in(BODY, s), right - width(font, s), y, color, false);
+        g.text(font, in(BODY, s), right - width(font, s), y, tone(color), false);
     }
 
     public static void boldRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
-        g.text(font, in(BOLD, s), right - width(font, s, BOLD), y, color, false);
+        g.text(font, in(BOLD, s), right - width(font, s, BOLD), y, tone(color), false);
     }
 
     /** Drobný štítok (hlavičky stĺpcov, popisy). */
     public static void label(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y - 1, color, false);
+        g.text(font, in(LABEL, fit(font, c.getString(), maxWidth, LABEL)), x, y - 1, tone(color), false);
     }
 
     public static void labelRight(GuiGraphicsExtractor g, Font font, String s, int right, int y, int color) {
-        g.text(font, in(LABEL, s), right - width(font, s, LABEL), y - 1, color, false);
+        g.text(font, in(LABEL, s), right - width(font, s, LABEL), y - 1, tone(color), false);
     }
 
     /** Nadpis. */
     public static void title(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
-        g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, color, false);
+        g.text(font, in(TITLE, fit(font, c.getString(), maxWidth, TITLE)), x, y, tone(color), false);
     }
 
     /** Veľké číslo. Vráti šírku v bodoch GUI. */
     public static int big(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color) {
         String t = fit(font, s, maxWidth, BIG);
-        g.text(font, in(BIG, t), x, y, color, false);
+        g.text(font, in(BIG, t), x, y, tone(color), false);
         return width(font, t, BIG);
     }
 
@@ -204,30 +240,30 @@ public final class Ui {
         var lines = font.split(in(BODY, joined.equals(whole) ? c : Component.literal(joined)), w);
         int n = Math.min(lines.size(), maxLines);
         if (lines.size() > maxLines && CUT.add(c.getString())) LOG.info("[review] skrátený text ({} riadkov): {}", maxLines, c.getString());
-        for (int i = 0; i < n; i++) g.text(font, lines.get(i), x, y + i * LINE, color, false);
+        for (int i = 0; i < n; i++) g.text(font, lines.get(i), x, y + i * LINE, tone(color), false);
         return n * LINE;
     }
 
     // ---------------------------------------------------------------- tvary
     /** Zvolený riadok zoznamu: svetlejšia plocha a pásik vľavo, aby bolo na prvý pohľad vidno, čo je vybrané. */
     public static void selected(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
-        g.fill(x0 - 4, y0, x1, y1, LIT);
-        g.fill(x0 - 4, y0, x0 - 2, y1, accent);
+        g.fill(x0 - 4, y0, x1, y1, tone(LIT));
+        g.fill(x0 - 4, y0, x0 - 2, y1, print == Print.PAPER ? SHEET_INK : accent);
     }
 
     /** Karta: jemná svetlejšia plocha bez okraja. */
-    public static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) { g.fill(x0, y0, x1, y1, VEIL); }
+    public static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) { g.fill(x0, y0, x1, y1, tone(VEIL)); }
 
     /** Tenká linka. */
     public static void rule(GuiGraphicsExtractor g, int x0, int x1, int y) {
-        g.fill(x0, y, x1, y + 1, RULE);
+        g.fill(x0, y, x1, y + 1, tone(RULE));
     }
 
     /** Ukazovateľ (napr. denný limit): plochá koľajnica a výplň. */
     public static void bar(GuiGraphicsExtractor g, int x0, int y0, int w, int h, double fraction, int color) {
-        g.fill(x0, y0, x0 + w, y0 + h, RAIL);
+        g.fill(x0, y0, x0 + w, y0 + h, tone(RAIL));
         int fw = (int) Math.round(w * Math.max(0, Math.min(1, fraction)));
-        if (fw > 0) g.fill(x0, y0, x0 + fw, y0 + h, color);
+        if (fw > 0) g.fill(x0, y0, x0 + fw, y0 + h, tone(color));
     }
 
     /** Úsečka grafu hrúbky 2 px (čiarový graf je jednotný pre všetky obrazovky). */

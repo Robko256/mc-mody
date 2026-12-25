@@ -1,0 +1,1 @@
+{"providers":[{"type":"space","advances":{" ":3,"\u00a0":3}},{"type":"ttf","file":"realms_economy:sourceserif.ttf","size":9.5,"oversample":6.0,"shift":[0.0,1.0],"skip":" \u00a0"},{"type":"reference","id":"minecraft:include/default"}]}
