@@ -100,7 +100,6 @@ def cubes():
         out.append(part(bone, u, v, x, y, z, w, h, d, r0, r1, grow))
     add("head", "head", -4, -8, -4)
     add("head", "hat", -4, -8, -4, grow=0.5)
-    add("head", "nose", -1, -4, -5)
     add("head", "bun", -2, -7.5, 3.6)
     add("head", "beard", -3, -1.5, -4.6)
     add("hair", "braid", -1, -2, 3, 0, 5)

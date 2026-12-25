@@ -118,6 +118,8 @@ public final class CivContent {
     public static final DeferredBlock<StreetPartBlock> SIGNPOST = BLOCKS.registerBlock("signpost", p -> new StreetPartBlock(p, 2, 16), p -> iron(p).forceSolidOn());
     public static final DeferredBlock<net.minecraft.world.level.block.Block> STREET_DRAIN = BLOCKS.registerBlock("street_drain", net.minecraft.world.level.block.Block::new,
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
+    /** Nábytok osady v štyroch drevinách: {@code <drevina>_<kus>}. */
+    public static final List<DeferredItem<BlockItem>> FURNITURE_ITEMS = Furniture.WOODS.stream().flatMap(w -> furniture(w).stream()).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
@@ -138,6 +140,18 @@ public final class CivContent {
     /** Návyk hráča; smrťou nezmizne, liečba ho vždy vynuluje. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<sk.realms.civilization.core.Habits.Habit>> HABIT = ATTACHMENTS.register("habit",
             () -> AttachmentType.builder(() -> new sk.realms.civilization.core.Habits.Habit()).serialize(sk.realms.civilization.core.Habits.Habit.CODEC.fieldOf("habit"), h -> !h.empty()).copyOnDeath().build());
+
+    private static List<DeferredBlock<?>> furniture(String wood) {
+        java.util.function.UnaryOperator<net.minecraft.world.level.block.state.BlockBehaviour.Properties> soft = p -> wooden(p).forceSolidOff();
+        return List.of(BLOCKS.registerBlock(wood + "_chair", p -> new Furniture.Seat(p, true), soft), BLOCKS.registerBlock(wood + "_bench", p -> new Furniture.Seat(p, false), soft),
+                BLOCKS.registerBlock(wood + "_table", Furniture.Table::new, p -> soft.apply(p).lightLevel(s -> s.getValue(Furniture.Table.SET) == 1 ? 7 : 0)),
+                BLOCKS.registerBlock(wood + "_counter", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.COUNTER), soft),
+                BLOCKS.registerBlock(wood + "_wall_shelf", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.SHELF), p -> soft.apply(p).noCollision()),
+                BLOCKS.registerBlock(wood + "_wardrobe", Furniture.Wardrobe::new, soft),
+                BLOCKS.registerBlock(wood + "_nightstand", Furniture.Nightstand::new, p -> soft.apply(p).lightLevel(s -> s.getValue(Furniture.Nightstand.LIT) ? 9 : 0)),
+                BLOCKS.registerBlock(wood + "_hanger", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.HANGER), p -> soft.apply(p).noCollision()),
+                BLOCKS.registerBlock(wood + "_curtain", Furniture.Curtain::new, p -> soft.apply(p).noCollision().strength(0.4F).sound(SoundType.WOOL).ignitedByLava()));
+    }
 
     private static DeferredBlock<LabBlock> lab(String name, LabBlock.Use use, double height) { return BLOCKS.registerBlock(name, p -> new LabBlock(p, use, height), p -> use == LabBlock.Use.VENT || use == LabBlock.Use.KETTLE ? iron(p) : wooden(p)); }
 
@@ -180,6 +194,7 @@ public final class CivContent {
                         output.accept(HOME_BOOK_ITEM.get());
                         WORK_ITEMS.forEach(i -> output.accept(i.get()));
                         STREET_ITEMS.forEach(i -> output.accept(i.get()));
+                        FURNITURE_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(GRAPES.get());
                         output.accept(BEER.get());
                         output.accept(WINE.get());

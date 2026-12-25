@@ -185,6 +185,15 @@ public final class FamilyService {
         return null;
     }
 
+    /** Večerná prechádzka páru: každý druhý pár má svoje miesto pri lavičke alebo lampe. {@code null}, ak dnes nejde. */
+    static BlockPos stroll(Settlement s, Citizen c) {
+        if (c.partner == null || c.child() || c.laid() || !s.citizens().contains(c.partner)) return null;
+        int pair = c.id().hashCode() ^ c.partner.hashCode();
+        if ((pair >>> 4 & 1) == 0) return null;
+        List<Fitting> spots = s.fittings().stream().filter(f -> f.done && (f.kind == Fitting.Kind.BENCH || f.kind == Fitting.Kind.LAMP)).toList();
+        return spots.isEmpty() ? null : spots.get(Math.floorMod(pair, spots.size())).pos;
+    }
+
     /** Lôžka ošetrovne dostanú chorí v poradí, v akom ich lieči denný výpočet. */
     static void patients(CivilizationState state, Settlement s) {
         int room = Math.min(care(state, s, Blueprint.Kind.INFIRMARY)[0], s.careBeds.size());
@@ -210,7 +219,7 @@ public final class FamilyService {
         Citizen a = CivilizationService.addCitizen(level.getServer(), s, rng, rng.nextBoolean(), Role.SETTLER, null, 18 + rng.nextInt(30));
         came.add(a);
         if (population >= 6 && room >= 2 && rng.nextInt(100) < 35) {
-            Citizen b = CivilizationService.addCitizen(level.getServer(), s, rng, rng.nextInt(100) < 90 ? !a.female() : a.female(), Role.SETTLER, null, Math.max(18, a.years - 4 + rng.nextInt(9)));
+            Citizen b = CivilizationService.addCitizen(level.getServer(), s, rng, People.partnerFemale(a, rng), Role.SETTLER, null, Math.max(18, a.years - 4 + rng.nextInt(9)));
             People.marry(a, b);
             came.add(b);
             int kids = Math.min(room - 2, rng.nextInt(4) - 1), oldest = Math.min(a.years, b.years) - 18;

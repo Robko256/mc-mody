@@ -1,5 +1,17 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Tváre a rozmanitá populácia (modernizácia, 6. časť)
+- **Stav**: ľudia nemajú nos z kocky, viac tvárí a účesov, mená z ďalekých krajov, páry rovnakého pohlavia vidno na karte aj na večernej prechádzke (`docs/civilization/31`).
+- **Testy**: JUnit (nové `peopleLoveWhomTheyLove`, `facesAreVaried`), GameTesty Civilization, snímky `REVIEW_SCENE=tvare`.
+- **Neoverené**: hranie rukou, dlhší beh s hráčmi.
+- **Ďalší krok**: tvory v Civilization, Religion, Governance, okná.
+
+## 2026-12-25 – Civilization: nábytok a zariadenie stavieb (modernizácia, 5. časť)
+- **Stav**: 36 nových kusov nábytku (`content/Furniture`), zariadených 131 stavieb osady (`tools/art/civ/zariadenie.py`, `docs/civilization/30`).
+- **Testy**: JUnit a 196 GameTestov Civilization, snímky `REVIEW_SCENE=zariadenie`. `civ_family_days` náhodne padal na chorom človeku so smútkom, hranica je teraz skutočné minimum 44.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji, prestavba starých svetov (stoja podľa starého plánu).
+- **Ďalší krok**: tváre ľudí bez nosa z kocky, rozmanitejšia populácia, potom Religion, Governance a okná.
+
 ## 2026-12-25 – Opravy z hrania (večer)
 - **Stav**: posuvné trojdielne dvere v Centrálnej banke, rozhovor s obyvateľmi osady na karte človeka, plagát predajne na tabuli, 21 budov pre ostatné typy firiem, zrozumiteľná rada o konkurencii, tvory po zásahu sčervenejú (`docs/economy/56`).
 - **Testy**: JUnit všetkých modov; GameTesty Economy 79 (nový `sliding_door`, `venue_audit` prešiel aj cez 21 nových budov), Civilization 197, Governance 101, Elite 166, Religion 161. `civ_ring_thousand` (meranie rýchlosti) padol raz pri plne zaťaženom stroji, samostatne prešiel. Snímky `REVIEW_SCENE=opravy`, `prehliadka`, `cb`, `clovek`, `hmyz`.

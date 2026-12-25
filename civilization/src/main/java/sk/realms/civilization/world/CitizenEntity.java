@@ -572,6 +572,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** {@code post} je pult či políčko, {@code target} miesto, kde pri ňom stojí. */
         private BlockPos target, post, stood;
         private Site work;
+        /** S kým je na večernej prechádzke: stoja pri sebe a pozerajú na seba. */
+        private @org.jspecify.annotations.Nullable CitizenEntity mate;
         /** Čo nesie kuriér. */
         private ItemStack load = ItemStack.EMPTY;
 
@@ -595,7 +597,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             load = trip == null || trip.item() == null ? ItemStack.EMPTY : trip.item().create();
             Settlement.Gathering g = s.gatherings.peekFirst();
             int seat = g != null && g.at.equals(now) ? g.people.indexOf(c.id()) : -1;
-            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : around(level, now, seat);
+            boolean walk = WorkService.evening(clock) && now != null && now.equals(FamilyService.stroll(s, c));
+            if (walk) seat = c.id().compareTo(c.partner) < 0 ? 0 : 1;
+            mate = walk ? level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(5)).stream().filter(o -> c.partner.equals(o.citizenId())).findFirst().orElse(null) : null;
+            if (now != null && (!now.equals(post) || stood == null)) stood = seat < 0 ? stand(level, now) : walk ? beside(level, now, seat, c.id().hashCode() ^ c.partner.hashCode()) : around(level, now, seat);
             post = now;
             target = now == null ? null : stood;
             if (target != null && c.work() != null && !WorkService.lunch(clock)) work = state.site(c.work());
@@ -605,6 +610,12 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Pri pulte sa ľudia rozostúpia po miestnosti, nestoja všetci na jednom mieste. Mimo pultu ostáva miesto, ako je. */
         private BlockPos stand(ServerLevel level, BlockPos at) {
             if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return at;
+            List<BlockPos> free = free(level, at);
+            return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
+        }
+
+        /** Voľné miesta do troch blokov, odkiaľ na cieľ vidno. */
+        private List<BlockPos> free(ServerLevel level, BlockPos at) {
             List<BlockPos> free = new ArrayList<>();
             Vec3 from = Vec3.atBottomCenterOf(at).add(0, 1.4, 0);
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 0, 3))) {
@@ -613,7 +624,15 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
                 Vec3 to = Vec3.atBottomCenterOf(p).add(0, 1.4, 0);
                 if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType() == HitResult.Type.MISS) free.add(p.immutable());
             }
-            return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
+            return free;
+        }
+
+        /** Pár na prechádzke: dve voľné miesta hneď vedľa seba, každý pár má svoje. */
+        private BlockPos beside(ServerLevel level, BlockPos at, int seat, int pair) {
+            List<BlockPos> free = free(level, at);
+            if (free.isEmpty()) return at;
+            BlockPos first = free.get(Math.floorMod(pair, free.size()));
+            return seat == 0 ? first : free.stream().filter(p -> !p.equals(first)).min(java.util.Comparator.comparingDouble(p -> p.distSqr(first))).orElse(first);
         }
 
         /** Zhromaždenie: prví dvaja stoja v strede, ostatní v kruhu okolo nich, každý na svojom mieste. */
@@ -708,14 +727,17 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             if (target == null) return;
             ticks++;
             if (palace()) return;
-            if (bench()) return;
+            if (mate == null && bench()) return;
             mob.sit(false);
             double dx = mob.getX() - target.getX() - 0.5, dz = mob.getZ() - target.getZ() - 0.5, d = dx * dx + dz * dz;
             if (d < 9) {
                 stuck = 0;
                 if (d < 0.6 || d < 5 && target.equals(post)) mob.getNavigation().stop();
                 else if (mob.getNavigation().isDone() && ticks % 40 == 0) mob.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.65);
-                mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
+                if (mate != null && mate.isAlive()) {
+                    mob.getLookControl().setLookAt(mate);
+                    if (ticks % 160 == 0) ((ServerLevel) mob.level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, mob.getX(), mob.getEyeY() + 0.5, mob.getZ(), 1, 0.15, 0.05, 0.15, 0);
+                } else mob.getLookControl().setLookAt(post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5);
             } else {
                 stuck++;
                 if (mob.getNavigation().isDone() && ticks % 10 == 0 || ticks % 60 == 0) {

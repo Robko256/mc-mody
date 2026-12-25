@@ -7,7 +7,9 @@ import java.util.Random;
  * Vzhľad nemá vplyv na schopnosti. Dieťa dedí pleť, vlasy a oči po rodičoch.
  */
 public final class Look {
-    public static final int TONES = 8, HAIRS = 8, STYLES = 6, CLOTHS = 16, EYES = 4, BEARDS = 4, CUTS = 4;
+    public static final int TONES = 8, HAIRS = 8, STYLES = 8, CLOTHS = 16, EYES = 4, BEARDS = 4, CUTS = 4;
+    /** Účes s hustými drobnými kučerami (má väčší objem). */
+    public static final int COILS = 7;
     private static final int TONE = 1, HAIR = 4, STYLE = 7, CLOTH = 10, EYE = 14, BEARD = 16, CUT = 18;
 
     private Look() {
@@ -48,6 +50,20 @@ public final class Look {
     /** Vlastnosť, ktorú má jeden z {@code oneIn} ľudí (plášť, kapsa, šatka). */
     public static boolean trait(int look, int salt, int oneIn) { return mix(look, salt) % oneIn == 0; }
 
+    /** Nohavice s tunikou namiesto sukne nosí štvrtina žien. */
+    public static boolean trousers(int look) { return female(look) && trait(look, 11, 4); }
+
+    /** Tvár sa odvodzuje zo vzhľadu ako postava: tvar nosa, ústa, obočie. */
+    public static int nose(int look) { return roll(look, 12, 3); }
+    public static int mouth(int look) { return roll(look, 13, 4); }
+    public static int brow(int look) { return roll(look, 14, 3); }
+    /** Pehy má tretina ľudí so svetlejšou pleťou, ryšaví častejšie. */
+    public static boolean freckles(int look) { return tone(look) < 4 && trait(look, 15, hair(look) == 7 ? 2 : 4); }
+    public static boolean patches(int look) { return trait(look, 16, 45); }
+    public static boolean scar(int look) { return trait(look, 17, 24); }
+    /** Okuliare: v dospelosti zriedka, v starobe tretina ľudí. */
+    public static boolean glasses(int look, int stage) { return stage > 0 && trait(look, 18, stage == 3 ? 3 : 11); }
+
     public static int of(boolean female, int tone, int hair, int style, int cloth, int eyes, int beard, int cut) {
         return (female ? 1 : 0) | tone << TONE | hair << HAIR | style << STYLE | cloth << CLOTH | eyes << EYE | beard << BEARD | cut << CUT;
     }
@@ -56,7 +72,8 @@ public final class Look {
         int tone = rng.nextInt(TONES);
         // K tmavšej pleti častejšie tmavé vlasy, výnimky ostávajú.
         int hair = tone >= 4 && rng.nextInt(5) > 0 ? rng.nextInt(3) : rng.nextInt(HAIRS);
-        return of(female, tone, hair, rng.nextInt(STYLES), rng.nextInt(CLOTHS), rng.nextInt(EYES), rng.nextInt(BEARDS), rng.nextInt(CUTS));
+        int style = tone >= 5 && rng.nextInt(5) < 2 ? COILS : rng.nextInt(STYLES);
+        return of(female, tone, hair, style, rng.nextInt(CLOTHS), rng.nextInt(EYES), rng.nextInt(BEARDS), rng.nextInt(CUTS));
     }
 
     /** Dieťa dvoch rodičov: pleť medzi nimi, vlasy a oči po jednom z nich. */

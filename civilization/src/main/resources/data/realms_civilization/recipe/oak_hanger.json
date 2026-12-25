@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "minecraft:stick",
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:oak_planks"
+  },
+  "pattern": [
+    "PIP",
+    "SSS"
+  ],
+  "result": {
+    "id": "realms_civilization:oak_hanger",
+    "count": 2
+  },
+  "group": "realms_civilization_hanger"
+}

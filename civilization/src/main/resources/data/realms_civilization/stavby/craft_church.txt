@@ -40,7 +40,7 @@ P realms_economy:city_craft_ashlar_stairs[facing=west,half=top,shape=straight]
 P realms_economy:city_craft_ashlar_stairs[facing=east,half=top,shape=straight]
 P minecraft:spruce_stairs[facing=south,half=bottom,shape=straight]
 P minecraft:wall_torch[facing=west]
-P minecraft:flower_pot
+P minecraft:potted_poppy
 P realms_economy:city_craft_door[facing=east,half=lower,hinge=right,open=false,powered=false]
 P realms_civilization:altar[facing=north]
 P minecraft:spruce_fence_gate[facing=west,in_wall=false,open=false,powered=false]

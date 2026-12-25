@@ -1,0 +1,107 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_top"
+      }
+    },
+    {
+      "when": {
+        "set": "1"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_set1"
+      }
+    },
+    {
+      "when": {
+        "set": "2"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_set2"
+      }
+    },
+    {
+      "when": {
+        "set": "3"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_set3"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_apron"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_leg"
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_apron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_leg",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_apron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_leg",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_apron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "realms_civilization:block/furniture/spruce_table_leg",
+        "y": 270
+      }
+    }
+  ]
+}

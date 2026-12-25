@@ -75,17 +75,22 @@ public final class PersonLooks {
     private static NativeImage compose(int look, int stage, Outfit o, boolean props) {
         NativeImage im = new NativeImage(W, H, true);
         String who = Look.female(look) ? "f" : "m";
-        int hair = HAIRS[Look.hair(look)];
+        // Každý má o kúsok iný odtieň vlasov.
+        int shade = Look.roll(look, 19, 7) - 3, hair = mix(HAIRS[Look.hair(look)], shade < 0 ? 0x1A1210 : 0xF0DCC0, Math.abs(shade) * 0.05F);
         if (stage == 2) hair = mix(hair, 0xB4B0A8, 0.4F);
         if (stage == 3) hair = mix(hair, 0xE4E0D8, 0.85F);
         int cloth = CLOTHS[Look.cloth(look)];
         paint(im, "skin", TONES[Look.tone(look)]);
+        if (Look.patches(look)) paint(im, "patches", 0xFFFFFF);
+        paint(im, "nose_" + Look.nose(look), 0xFFFFFF);
+        if (Look.freckles(look)) paint(im, "freckles", 0xFFFFFF);
         if (stage == 3) paint(im, "age", 0xFFFFFF);
         paint(im, "eyes", 0xFFFFFF);
         paint(im, "iris", EYES[Look.eyes(look)]);
-        paint(im, "mouth", 0xFFFFFF);
+        paint(im, "mouth_" + Look.mouth(look), 0xFFFFFF);
         if (Look.female(look)) paint(im, "lashes", 0xFFFFFF);
-        paint(im, "brow", hair);
+        paint(im, "brow_" + Look.brow(look), hair);
+        if (stage > 0 && Look.scar(look)) paint(im, "scar", 0xFFFFFF);
         paint(im, "pants", PANTS[Look.cloth(look) & 3]);
         paint(im, "cloth_" + who + Look.cut(look), cloth);
         paint(im, "belt_" + who + Look.cut(look), 0xFFFFFF);
@@ -93,6 +98,7 @@ public final class PersonLooks {
         int beard = beard(look, stage);
         if (beard > 0) paint(im, "beard_" + beard, hair);
         paint(im, "hair_" + who + Look.style(look), hair);
+        if (Look.glasses(look, stage)) paint(im, "glasses", 0xFFFFFF);
         if (scarf(look, o, stage)) paint(im, "scarf", CLOTHS[(Look.cloth(look) + 5) & 15]);
         if (o.head() == Outfit.BY_PERSON) {
             int head = head(look, o, stage);

@@ -296,6 +296,8 @@ public final class BuildService {
     /** Hotový blok = rovnaký druh bloku; natočenie nechávame na hráča, ktorý pomáhal. */
     public static boolean matches(BlockState now, BlockState want) {
         if (now.getBlock() == want.getBlock() || soil(now) && soil(want)) return true;
+        // Osada postavená pred nábytkom má stoličky zo schodov a stoly z plotov; staviteľ ich pri oprave neberie ako chybu.
+        if (want.getBlock() instanceof sk.realms.civilization.content.Furniture.Seat && now.is(BlockTags.WOODEN_STAIRS) || want.getBlock() instanceof sk.realms.civilization.content.Furniture.Table && now.is(BlockTags.WOODEN_FENCES)) return true;
         return (want.is(Blocks.CAULDRON) || want.is(Blocks.WATER_CAULDRON)) && (now.is(Blocks.CAULDRON) || now.getBlock() instanceof LayeredCauldronBlock);
     }
 

@@ -177,9 +177,37 @@ public final class People {
 
     /** Koho človek priťahuje: väčšinu opačné pohlavie, časť rovnaké, časť obe. Je dané človekom, nie nastavením. */
     static boolean drawn(Citizen a, Citizen b) {
-        int k = Math.floorMod(a.id().getLeastSignificantBits() ^ a.id().getMostSignificantBits(), 100);
-        boolean same = a.female() == b.female();
-        return k < 80 ? !same : k < 92 ? same : true;
+        return switch (likes(a.id())) {
+            case OTHER -> a.female() != b.female();
+            case SAME -> a.female() == b.female();
+            case BOTH -> true;
+        };
+    }
+
+    public enum Likes { OTHER, SAME, BOTH }
+
+    public static Likes likes(UUID id) {
+        int k = Math.floorMod(id.getLeastSignificantBits() ^ id.getMostSignificantBits(), 100);
+        return k < 80 ? Likes.OTHER : k < 92 ? Likes.SAME : Likes.BOTH;
+    }
+
+    /** Pohlavie partnera, s ktorým človek do osady príde. */
+    public static boolean partnerFemale(Citizen a, Random rng) {
+        Likes l = likes(a.id());
+        return l == Likes.BOTH ? rng.nextBoolean() : (l == Likes.SAME) == a.female();
+    }
+
+    /**
+     * Čo o človeku ukázať: kľúč textu „ženy“, „muži“ alebo „ženy aj muži“. Kto má partnera, s tým sa to nikdy nebije.
+     */
+    public static String likesKey(UUID id, boolean female, java.util.Optional<Boolean> partner) {
+        Likes l = likes(id);
+        boolean women = l == Likes.BOTH || (l == Likes.SAME) == female, men = l == Likes.BOTH || (l == Likes.SAME) != female;
+        if (partner.isPresent()) {
+            women |= partner.get();
+            men |= !partner.get();
+        }
+        return "realms_civilization.likes." + (women && men ? "both" : women ? "women" : "men");
     }
 
     static boolean related(Citizen a, Citizen b) {

@@ -35,7 +35,7 @@ P realms_economy:city_university_door[facing=east,half=upper,hinge=right,open=fa
 P minecraft:tripwire_hook[attached=false,facing=south,powered=false]
 P minecraft:flowering_azalea_leaves[persistent=true]
 P minecraft:wall_torch[facing=north]
-P minecraft:flower_pot
+P minecraft:potted_allium
 P realms_economy:lift
 P minecraft:potted_red_mushroom
 P realms_economy:city_university_shutter[facing=north,half=bottom,open=true]
