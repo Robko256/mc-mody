@@ -17,7 +17,7 @@ import sk.realms.elite.RealmsElite;
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
     /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT). Nové pridávaj na koniec. */
-    public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina",
+    public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina", "architekt", "sudca",
             "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik"};
     /** Prvá z podôb agentov (poradie core/Reign.Power). */
     public static final int AGENT = sk.realms.elite.core.Reign.LOOK;

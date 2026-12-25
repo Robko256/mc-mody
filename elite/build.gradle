@@ -61,7 +61,8 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // JUnit XML pre CI a REALMS Review Studio.
             programArguments.addAll '--report', file('build/test-results/gametest/TEST-gametest.xml').getAbsolutePath()
-            if (project.hasProperty('gametests')) programArguments.addAll '--tests', project.property('gametests').toString()
+            // Len vybrané testy: -PgameTests=realms_elite:judge_*
+            if (project.hasProperty('gameTests')) programArguments.addAll '--tests', project.property('gameTests')
         }
 
         // Automatické snímky z reálneho klienta pre REALMS Review Studio (tools/review/capture.sh, Xvfb).

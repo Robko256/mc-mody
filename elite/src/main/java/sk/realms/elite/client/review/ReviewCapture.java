@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, autorita (schopnosti zakladateľa); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -123,6 +123,8 @@ public final class ReviewCapture {
             if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
+            if (scene.equals("prizrak")) PhantomScene.script(this);
+            if (scene.equals("sudca")) JudgeScene.script(this);
             finish();
             return true;
         });
@@ -462,8 +464,8 @@ public final class ReviewCapture {
             shot("clenovia/okno_" + seat, "Výber člena", "gui", null, null);
         }
         client("zavrieť", mc -> mc.player.closeContainer());
-        for (int look = 2; look < 6; look++) {
-            int l = look, seat = look < 4 ? sk.realms.elite.trial.Trial.NECROMANCER : look == 4 ? sk.realms.elite.trial.Trial.DIMENSIONIST : sk.realms.elite.trial.Trial.PHANTOM;
+        for (int look : new int[]{2, 3, 4, 5, 9, 10}) {
+            int l = look, seat = look < 4 ? sk.realms.elite.trial.Trial.NECROMANCER : look == 4 ? sk.realms.elite.trial.Trial.DIMENSIONIST : look == 5 ? sk.realms.elite.trial.Trial.PHANTOM : look == 9 ? sk.realms.elite.trial.Trial.MIND_ARCHITECT : sk.realms.elite.trial.Trial.JUDGE;
             command("clear @a");
             server(srv -> {
                 sk.realms.elite.trial.Trial.play(player(srv), seat);

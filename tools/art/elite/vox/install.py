@@ -9,7 +9,7 @@ for n in names:
     shutil.copyfile(here / f'out/{n}.json', res / f'voxel/{n}.json')
     for s in ('', '_glow'):
         im = Image.frombytes('RGBA', (j['width'], j['height']), (here / f'out/{n}{s}.rgba').read_bytes())
-        if not s and n in ('mask', 'cane', 'throne', 'chair', 'table') + ASTRAL:  # hra svieti slabšie než ateliér v náhľade, tmavé látky by splynuli do čiernej
+        if not s and n in ('mask', 'cane', 'throne', 'chair', 'table', 'architekt', 'sudca') + ASTRAL:  # hra svieti slabšie než ateliér v náhľade, tmavé látky by splynuli do čiernej
             lift = [round(255 * (v / 255) ** (.66 if n in ASTRAL else .74)) for v in range(256)]; im = im.point(lift * 3 + list(range(256)))
         if n in ASTRAL[:2]:  # veľké plochy bez obrysov potrebujú v hre sýtejšiu farbu
             rgb = ImageEnhance.Color(im.convert('RGB')).enhance(1.45); rgb.putalpha(im.getchannel('A')); im = rgb

@@ -14,7 +14,7 @@ public final class Reign {
     /** Po strate alebo zničení ultrakumy ostáva toľko sekúnd (docs/elite/01, 12.21). */
     public static final int GRACE = 180;
     /** Prvé číslo vzhľadu agentov (client/Looks.NAMES) a vzhľad, ktorý znamená „tento hráč ťa nevidí“. */
-    public static final int LOOK = 9, HIDDEN = -2;
+    public static final int LOOK = 11, HIDDEN = -2;
     /** Koľko sekúnd porazený agent kľačí, kým sa pozbiera. */
     public static final int DOWN = 20;
 

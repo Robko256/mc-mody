@@ -30,4 +30,6 @@ public class VenueVisitor extends Villager implements Person {
 
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean isPushable() { return false; }
+
+    @Override public String garb() { return getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).filter(s -> !s.equals("none")).orElse(""); }
 }

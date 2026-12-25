@@ -175,6 +175,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     public UUID citizenId() { return citizenId; }
     public UUID settlementId() { return settlementId; }
     @Override public int look() { return skin(); }
+    @Override public String garb() { return Job.values()[Math.floorMod(job(), Job.values().length)].key(); }
     public int skin() { return entityData.get(SKIN); }
 
     /** Presun na bezpečné miesto pred vchodom stavby (zaseknutý staviteľ, blok pod nohami). */

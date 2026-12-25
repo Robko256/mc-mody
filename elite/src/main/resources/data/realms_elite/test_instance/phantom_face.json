@@ -1,0 +1,9 @@
+{
+ "type": "minecraft:function",
+ "function": "realms_elite:phantom_face",
+ "environment": "realms_elite:phantom_face",
+ "structure": "realms_elite:plot",
+ "max_ticks": 200,
+ "setup_ticks": 0,
+ "required": true
+}
