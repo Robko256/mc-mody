@@ -23,7 +23,7 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
     private static final String[] RANK = {"pope", "archcardinal", "cardinal", "bishop", "priest", "fanatic", "believer"};
     /** Modely podľa boha a hodnosti. */
     private static final Identifier[][] MODEL = Arrays.stream(God.values()).map(g -> Arrays.stream(RANK).map(r -> CultClient.id(g.art(r))).toArray(Identifier[]::new)).toArray(Identifier[][]::new);
-    private static final Identifier SOUL = CultClient.id("necro_soul"), DEED = Identifier.fromNamespaceAndPath("realms_elite", "sudca_zvitok");
+    private static final Identifier SOUL = CultClient.id("necro_soul"), DEED = Identifier.fromNamespaceAndPath("realms_elite", "sudca_zvitok"), STAR = CultClient.id("dimen_soul");
     private static final int SWARM = 9;
     private static final float BIRTH = 100;
 
@@ -124,7 +124,15 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
         for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 100F, LightCoordsUtil.pack(12, 12), OverlayTexture.NO_OVERLAY);
     }
 
-    /** Živé mory a motýle (u Nekromanta duše, u Sudcu prísahy): krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
+    /** Úlomok brány okolo Pápeža Brán: kryštál s kúskami kameňa sa pomaly prevracia. */
+    private static void star(PoseStack pose, SubmitNodeCollector out, int i, float t) {
+        VoxelModel m = VoxelModel.get(STAR);
+        pose.mulPose(Axis.YP.rotation(t * .05F + i));
+        pose.mulPose(Axis.ZP.rotation(.4F + Mth.sin(t * .05F + i * 2) * .4F));
+        for (VoxelModel.Part part : m.parts) m.submit(part, pose, out, 1 / 64F, LightCoordsUtil.pack(14, 14), OverlayTexture.NO_OVERLAY);
+    }
+
+    /** Živé mory a motýle (u Nekromanta duše, u Sudcu prísahy, u Dimenzionistu úlomky brán): krúžia okolo pápeža, pred bohom sa zdvihnú do koruny nad jeho hlavou. */
     private static void swarm(State s, PoseStack pose, SubmitNodeCollector out, int light) {
         int many = s.birth < 1 ? SWARM * 4 : SWARM;
         for (int i = 0; i < many; i++) {
@@ -145,6 +153,11 @@ public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.Sta
             }
             if (s.god == God.JUDGE) {
                 deed(pose, out, i, t);
+                pose.popPose();
+                continue;
+            }
+            if (s.god == God.DIMENSIONIST) {
+                star(pose, out, i, t);
                 pose.popPose();
                 continue;
             }

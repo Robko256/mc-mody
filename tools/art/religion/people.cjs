@@ -8,16 +8,20 @@ const PEOPLE = { pope: ['kr1', 3], archcardinal: ['cpap', 3], cardinal: ['kb1', 
   // Nekromantov kult: téma n konceptu (karmín a kosť).
   necro_pope: ['kost', 3], necro_archcardinal: ['mars', 3], necro_cardinal: ['hrob', 3], necro_bishop: ['bisk', 3], necro_priest: ['mknaz', 3], necro_fanatic: ['fana', 2.5], necro_believer: ['mucti', 2.5],
   // Sudcov kult: téma j (čierna, zlato a slonovina). Veľký zvitok za pápežom visí v hre na stene siene.
-  judge_pope: ['ppecat', 3, 0], judge_archcardinal: ['zaloba', 3], judge_cardinal: ['notar', 3], judge_bishop: ['bisk', 3], judge_priest: ['mknaz', 3], judge_fanatic: ['fana', 2.5], judge_believer: ['mucti', 2.5] };
+  judge_pope: ['ppecat', 3, 0], judge_archcardinal: ['zaloba', 3], judge_cardinal: ['notar', 3], judge_bishop: ['bisk', 3], judge_priest: ['mknaz', 3], judge_fanatic: ['fana', 2.5], judge_believer: ['mucti', 2.5],
+  // Dimenzionistov kult: téma d (nočná modrá a striebro). Brána za pápežom je menšia než v koncepte, aby prešiel sieňou.
+  dimen_pope: ['pbran', 3], dimen_archcardinal: ['karto', 3], dimen_cardinal: ['mytnik', 3], dimen_bishop: ['bisk', 3], dimen_priest: ['mknaz', 3], dimen_fanatic: ['fana', 2.5], dimen_believer: ['mucti', 2.5] };
 /** Téma konceptu a farba svetla podľa predpony mena. */
-const THEMES = { necro: ['n', '#ff3a48'], judge: ['j', '#ffb83a'] }, themeOf = n => THEMES[n.split('_')[0]];
+const THEMES = { necro: ['n', '#ff3a48'], judge: ['j', '#ffb83a'], dimen: ['d', '#4f97ff'] }, themeOf = n => THEMES[n.split('_')[0]];
 /** Čo ruka drží, ale koncept to kreslí mimo nej: podľa stredu telesa. */
 const HELD = {
   bishop: (x, y) => x > 9.5 ? 'arm_l' : x < -6 ? 'arm_r' : 0, archcardinal: (x, y) => x < -10.5 ? 'arm_r' : x > 10.5 ? 'arm_l' : 0, priest: (x, y) => x > 9 ? 'arm_l' : 0, pope: (x, y) => x > 12.5 && y < 60 ? 'arm_l' : 0, fanatic: (x, y) => y > 24 && x > 9.5 ? 'arm_l' : 0,
   necro_pope: (x, y, z) => x > 9 && z > 8 ? 'arm_l' : x < -7 && z > 8 ? 'arm_r' : 0, necro_archcardinal: (x, y, z) => x > 11.5 && z > 8 ? 'arm_l' : x < -8 && z > 8 ? 'arm_r' : 0, necro_cardinal: (x, y, z) => x > 9.5 && z > 8 ? 'arm_l' : x < -7.5 && z > 6 ? 'arm_r' : 0,
   necro_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, necro_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0,
   judge_pope: (x, y, z) => x > 9.5 && z > 7 ? 'arm_l' : x < -7.5 && z > 8.5 ? 'arm_r' : 0, judge_archcardinal: (x, y, z) => x > 5 && z > 5 && (x > 9 || y > 34) ? 'arm_l' : x < -7 && z > 7 ? 'arm_r' : 0, judge_cardinal: (x, y, z) => x > 5.5 && z > 4 && y < 45 ? 'arm_l' : 0,
-  judge_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, judge_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0 };
+  judge_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, judge_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0,
+  dimen_pope: (x, y, z) => z > -3 && x > 11 ? 'arm_l' : z > -3 && x < -9.8 ? 'arm_r' : 0, dimen_cardinal: (x, y, z) => x > 5.5 && z > 8 ? 'arm_l' : x < -1 && z > 8 ? 'arm_r' : 0,
+  dimen_bishop: (x, y, z) => x > 9.5 && z > 6 ? 'arm_l' : x < -6 && z > 8 ? 'arm_r' : 0, dimen_fanatic: (x, y) => y > 21 && x > 10.5 ? 'arm_l' : 0 };
 let html = fs.readFileSync(path.join(__dirname, '../../../art/religion/koncept/postavy.html'), 'utf8');
 const put = (a, b) => { if (html.split(a).length != 2) throw new Error('koncept sa zmenil: ' + a); html = html.replace(a, b); };
 put('function arm(g,s,', "function arm(g,s,...a){const n=g.children.length;arm0(g,s,...a);for(let i=n;i<g.children.length;i++)g.children[i].userData.b=s<0?'arm_r':'arm_l'}function arm0(g,s,");
@@ -28,7 +32,9 @@ put("mor(g,x,y,5,k,c?Vi:Ru,Math.sin(x*3+y)*.45)", '0');
 put('mor(g,6,31,9,.5,Ru)', '0');
 put('if(SC[m]){', "window.K={T,RK,Ag};document.title='ready';if(0){");
 // Zelenú kult nenosí.
-put("if(!N||c[0]!='#'", "if(N&&c=='#4d6b45')return'#5c1220';if(!N||c[0]!='#'");
+put("if(!N||c[0]!='#'", "if(N&&c=='#4d6b45')return'#5c1220';if(TM=='d'&&c=='#4d6b45')return'#24428a';if(!N||c[0]!='#'");
+put('gate(g,0,37,-9,15.5);ring(B,0,0,-.4,18.4,28', 'gate(g,0,35,-8,11.4);ring(B,0,0,-.4,13.6,22');
+put('Math.cos(a)*20.2,Math.sin(a)*20.2-.8', 'Math.cos(a)*15.4,Math.sin(a)*15.4-.8');
 html = html.replace(/if\(ROW\[m\]\)/g, 'if(0)');
 const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(html); } fs.readFile(path.join(three, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); });
 /** Vyplní dutiny: steny telies sú duté a vnútorné plochy by hra kreslila zbytočne. */

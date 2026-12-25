@@ -17,10 +17,11 @@ import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.core.God;
 
-/** Posol kultu; u Nekromanta havran, u Sudcu sova, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
+/** Posol kultu; u Nekromanta havran, u Sudcu sova, u Dimenzionistu lastovička, ináč mora z kŕdľa pápeža, v nožičkách nesie zapečatený list (tools/art/religion/furniture.mjs, letter). */
 public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.State> {
-    private static final Identifier LETTER = CultClient.id("letter"), NECRO_LETTER = CultClient.id("necro_letter"), RAVEN = CultClient.id("necro_raven"),
-            JUDGE_LETTER = CultClient.id("judge_letter"), OWL = CultClient.id("judge_owl");
+    private static final Identifier LETTER = CultClient.id("letter");
+    /** Vtáky podľa poradia {@link God}; zakladateľ má moru. */
+    private static final Identifier[] BIRDS = {null, CultClient.id("necro_raven"), CultClient.id("judge_owl"), CultClient.id("dimen_swallow")};
 
     public static final class State extends EntityRenderState {
         float yaw;
@@ -82,9 +83,9 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
         super.submit(s, pose, out, camera);
     }
 
-    /** Havran alebo sova: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
+    /** Havran, sova alebo lastovička: letí s listom v pazúroch, na okne sedí so zloženými krídlami a obzerá sa. */
     private static void bird(State s, PoseStack pose, SubmitNodeCollector out) {
-        VoxelModel m = VoxelModel.get(s.god == God.JUDGE ? OWL : RAVEN);
+        VoxelModel m = VoxelModel.get(BIRDS[s.god.ordinal()]);
         float t = s.ageInTicks, beat = s.perched ? 1.15F + .04F * Mth.sin(t * .08F) : .15F + Mth.sin(t * .55F) * .75F, cube = m.cube * .8F;
         int light = LightCoordsUtil.pack(Math.max(12, LightCoordsUtil.block(s.lightCoords)), LightCoordsUtil.sky(s.lightCoords));
         pose.pushPose();
@@ -104,7 +105,7 @@ public class CourierRenderer extends EntityRenderer<Courier, CourierRenderer.Sta
             pose.popPose();
         }
         if (!s.perched) {
-            VoxelModel letter = VoxelModel.get(s.god == God.JUDGE ? JUDGE_LETTER : NECRO_LETTER);
+            VoxelModel letter = VoxelModel.get(CultClient.id(s.god.art("letter")));
             pose.translate(0, .02F, -.12F);
             pose.mulPose(Axis.ZP.rotation(Mth.sin(t * .11F) * .09F));
             for (VoxelModel.Part p : letter.parts) letter.submit(p, pose, out, 1 / 44F, light, OverlayTexture.NO_OVERLAY);

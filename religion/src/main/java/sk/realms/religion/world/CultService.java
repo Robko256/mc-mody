@@ -214,6 +214,7 @@ public final class CultService {
             if (name != null) {
                 if (c.kind() == God.NECROMANCER) Souls.arrive(server, c, name);
                 else c.report(day(server), "witness", name);
+                if (c.kind() == God.DIMENSIONIST) Roads.count(server);
             }
             if (name == null && !c.has(id)) continue;
             c.lost(id, day(server));
@@ -296,6 +297,11 @@ public final class CultService {
             // Krivda, s ktorou prišiel, je vypočutá; prisahal z vlastnej vôle a je svedkom, kým žije.
             for (Emotion e : People.WRONGED) Minds.impose(server, person, e, 0, "", "", DAYS);
             c.swear(person.toString(), s.name);
+        } else if (c.kind() == God.DIMENSIONIST) {
+            // Dostal miesto, ktoré mu chýbalo: stráži bránu a sieť vďaka nemu unesie viac.
+            for (Emotion e : People.RESTLESS) Minds.impose(server, person, e, 0, "", "", DAYS);
+            c.swear(person.toString(), s.name);
+            Roads.count(server);
         } else if (c.kind() == God.NECROMANCER) {
             // Strach zo smrti z neho spadne; pocity mu Nekromant nevkladá, tie patria zakladateľovi.
             Minds.impose(server, person, s.emotion, 0, "", "", DAYS);
@@ -317,6 +323,7 @@ public final class CultService {
         int n = !act ? 0 : switch (c.kind()) {
             case NECROMANCER -> console(server, c, person, sp);
             case JUDGE -> Oaths.testify(server, c, person, sp);
+            case DIMENSIONIST -> Roads.map(server, c, person);
             case FOUNDER -> spread(server, person, h);
         };
         c.report(day(server), act ? "sent" : "freed", h.name, Integer.toString(n), "#" + h.emotion.key());
@@ -380,6 +387,8 @@ public final class CultService {
             args.add(Integer.toString(n));
         } else if (o.task == Cult.Task.PEACE) {
             key = Oaths.reconcile(server, c, p, args);
+        } else if (o.task == Cult.Task.PART) {
+            key = Roads.part(server, c, p, args);
         } else {
             effect(server, c, o.task, id, god);
             List<Folk.Person> near = around(server, p, c.wide());
@@ -410,7 +419,7 @@ public final class CultService {
                 for (Emotion e : List.of(Emotion.ANGER, Emotion.FEAR, Emotion.REVENGE)) Minds.impose(server, id, e, 0, "", "", DAYS);
             }
             case RAGE -> Minds.impose(server, id, Emotion.ANGER, 80, "", "", DAYS);
-            case SECRET, FUNERAL, PEACE -> { }
+            case SECRET, FUNERAL, PEACE, PART -> { }
         }
     }
 
@@ -503,7 +512,10 @@ public final class CultService {
 
     // ------------------------------------------------------------------ deň
 
-    public static void daily(MinecraftServer server) { for (Cult c : CultData.get(server).cults()) daily(server, c); }
+    public static void daily(MinecraftServer server) {
+        for (Cult c : CultData.get(server).cults()) daily(server, c);
+        Roads.count(server);
+    }
 
     private static void daily(MinecraftServer server, Cult c) {
         long today = day(server);

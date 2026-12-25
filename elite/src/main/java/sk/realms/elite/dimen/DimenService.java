@@ -23,6 +23,14 @@ public final class DimenService {
 
     public static Dimen dimen(MinecraftServer server) { return DimenSavedData.get(server).dimen(); }
 
+    /** Kult povedal, koľko strážcov brán práve žije. */
+    public static void guards(MinecraftServer server, int n) {
+        Dimen d = dimen(server);
+        if (d.guards == n) return;
+        d.guards = n;
+        dirty(server);
+    }
+
     static void dirty(MinecraftServer server) { DimenSavedData.get(server).setDirty(); }
 
     public static boolean is(ServerPlayer sp) { return dimen(sp.level().getServer()).is(sp.getUUID()); }

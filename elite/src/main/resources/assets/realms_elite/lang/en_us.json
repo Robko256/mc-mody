@@ -442,7 +442,7 @@
   "realms_elite.dimen.guide.public.text": "In your window, tab Network, pick a gate, click Everyone and set a toll. Each passage sends money to your account.",
   "realms_elite.dimen.guide.public.where": "A public gate takes 1 more strength.",
   "realms_elite.dimen.guide.strength": "Network strength",
-  "realms_elite.dimen.guide.strength.text": "The network holds 10 points. Choose: many private gates or a few public ones between worlds.",
+  "realms_elite.dimen.guide.strength.text": "The network holds 10 points, up to 15 with guards from your cult. Choose: many private gates or a few public ones between worlds.",
   "realms_elite.dimen.guide.anchor": "What stops you",
   "realms_elite.dimen.guide.anchor.text": "A Spatial Anchor. Within 16 blocks you cannot blink and gates fall silent. Anyone may own one, even your enemy.",
   "item.realms_elite.astrolabe.text": "The map of your gate network. Right-click opens it.",

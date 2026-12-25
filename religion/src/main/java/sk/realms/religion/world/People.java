@@ -22,6 +22,8 @@ public final class People {
     private static final Emotion[] BROKEN = {Emotion.REVENGE, Emotion.ANGER, Emotion.INJUSTICE, Emotion.ENVY, Emotion.FRUSTRATION, Emotion.SADNESS, Emotion.FEAR};
     /** Pocity toho, komu niekto ublížil. */
     static final List<Emotion> WRONGED = List.of(Emotion.INJUSTICE, Emotion.REVENGE, Emotion.ANGER);
+    /** Pocity toho, komu je jeho miesto malé. */
+    static final List<Emotion> RESTLESS = List.of(Emotion.FRUSTRATION, Emotion.ENVY, Emotion.AMBITION);
     /** Slabšia emócia ako toto ešte nie je dôvod; hľadá sa v povahe. */
     private static final int REAL = 25;
     /** Čitatelia posledného EliNews písaného pocitom; po reštarte pápež hľadá bez nich. */
@@ -51,19 +53,33 @@ public final class People {
     public static Pick pick(MinecraftServer server, Cult c, Folk.Person p) { return switch (c.kind()) {
         case NECROMANCER -> mourner(server, p);
         case JUDGE -> wronged(server, p);
+        case DIMENSIONIST -> restless(server, p);
         case FOUNDER -> broken(server, p);
     }; }
 
     /** Pre Sudcu: komu sa stala krivda. Kto žiadnu nenesie, toho privedie len čestná povaha. */
-    private static Pick wronged(MinecraftServer server, Folk.Person p) {
+    private static Pick wronged(MinecraftServer server, Folk.Person p) { return seek(server, p, WRONGED, Emotion.INJUSTICE, Trait.HONESTY); }
+
+    /** Pre Dimenzionistu: komu je jeho miesto malé. Spokojného privedie len odvaha ísť ďalej. */
+    private static Pick restless(MinecraftServer server, Folk.Person p) { return seek(server, p, RESTLESS, Emotion.AMBITION, Trait.COURAGE); }
+
+    /** Najsilnejší z hľadaných pocitov; keď ho človek nemá, stačí polovica povahy, z ktorej by vyrástol. */
+    private static Pick seek(MinecraftServer server, Folk.Person p, List<Emotion> wanted, Emotion calm, Trait nature) {
         long day = Minds.day(server);
         Mind m = Minds.of(server, p.id());
         int stubborn = m.trait(p.id(), Trait.STUBBORN);
         boolean reader = READERS.contains(p.id());
         Mind.Feeling best = null;
-        for (Mind.Feeling f : m.felt(day)) if (WRONGED.contains(f.emotion) && (best == null || f.at(day) > best.at(day))) best = f;
+        for (Mind.Feeling f : m.felt(day)) if (wanted.contains(f.emotion) && (best == null || f.at(day) > best.at(day))) best = f;
         if (best != null && best.at(day) >= REAL) return new Pick(p, best.emotion, (int) Math.round(best.at(day)), best.cause, best.who, stubborn, reader);
-        return new Pick(p, Emotion.INJUSTICE, m.trait(p.id(), Trait.HONESTY) / 2, "", "", stubborn, reader);
+        return new Pick(p, calm, m.trait(p.id(), nature) / 2, "", "", stubborn, reader);
+    }
+
+    /** Komu človek najviac verí a koho má najradšej; {@code null} = nikomu. */
+    static Folk.@org.jspecify.annotations.Nullable Person friend(MinecraftServer server, Folk.Person p) {
+        return Minds.of(server, p.id()).ties.entrySet().stream().filter(e -> e.getValue().trust + e.getValue().affection > 0)
+                .sorted(Comparator.comparingInt((java.util.Map.Entry<String, Mind.Tie> e) -> -e.getValue().trust - e.getValue().affection).thenComparing(java.util.Map.Entry::getKey))
+                .map(e -> find(server, e.getKey())).filter(o -> o != null && o.adult() && !o.id().equals(p.id())).findFirst().orElse(null);
     }
 
     /** S kým má človek najväčší spor: komu najmenej verí alebo na koho sa hnevá; {@code null} = s nikým. */

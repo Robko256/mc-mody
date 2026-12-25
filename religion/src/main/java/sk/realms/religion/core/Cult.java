@@ -55,7 +55,7 @@ public final class Cult {
 
     /** Príkazy pápežovi a koľko dní trvajú pri plnom vplyve. */
     public enum Task {
-        FAVOUR(4), CALM(2), RAGE(2), SECRET(3), FUNERAL(3), PEACE(3);
+        FAVOUR(4), CALM(2), RAGE(2), SECRET(3), FUNERAL(3), PEACE(3), PART(3);
 
         public final int days;
 
@@ -552,7 +552,7 @@ public final class Cult {
     /** Vyslaný utešuje ľudí okolo seba: za každých štyroch jedna duša. */
     public int console(int near) { return reap(Math.min(FLOCK, near / 4)); }
 
-    /** Prisažný svedok Sudcu: žije ďalej a jeho okolie vie o každom znaku porušenia. */
+    /** Prisažný svedok Sudcu alebo strážca brány Dimenzionistu: žije ďalej a slúži, kým žije. */
     public void swear(String id, String name) { pledged.put(id, name); }
 
     public int reap(int n) {

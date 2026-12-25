@@ -33,10 +33,16 @@ public final class EliteApi {
         void marked(MinecraftServer server, String face, String name);
     }
 
+    /** Bránou Dimenzionistu prešiel cudzí hráč: jeho meno a meno brány. */
+    public interface Crossed {
+        void crossed(MinecraftServer server, String who, String gate);
+    }
+
     private static final int LINES = 3;
     private static final List<Function<MinecraftServer, List<Component>>> PAGES = new CopyOnWriteArrayList<>();
     private static final List<Printed> PRINTED = new CopyOnWriteArrayList<>();
     private static final List<Marked> MARKED = new CopyOnWriteArrayList<>();
+    private static final List<Crossed> CROSSED = new CopyOnWriteArrayList<>();
 
     private EliteApi() {
     }
@@ -49,6 +55,14 @@ public final class EliteApi {
     public static void addPrinted(Printed p) { PRINTED.add(p); }
 
     public static void addMarked(Marked m) { MARKED.add(m); }
+
+    public static void addCrossed(Crossed c) { CROSSED.add(c); }
+
+    /** Volá len Elite. */
+    public static void crossed(MinecraftServer server, String who, String gate) { for (Crossed c : CROSSED) c.crossed(server, who, gate); }
+
+    /** Koľko strážcov brán má Dimenzionista vo svojom kulte; posilňujú jeho sieť. */
+    public static void guards(MinecraftServer server, int n) { sk.realms.elite.dimen.DimenService.guards(server, n); }
 
     /** Volá len Elite. */
     public static void marked(MinecraftServer server, String face, String name) { for (Marked m : MARKED) m.marked(server, face, name); }

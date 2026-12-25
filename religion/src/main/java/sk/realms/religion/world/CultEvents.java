@@ -56,6 +56,7 @@ public final class CultEvents {
         EliteApi.addPage(server -> CultPage.lines(CultData.get(server).cults()));
         EliteApi.addPrinted(CultService::printed);
         EliteApi.addMarked(Oaths::marked);
+        EliteApi.addCrossed(Roads::crossed);
     }
 
     /** Text z riadku správy; „#“ na začiatku znamená kľúč prekladu. */

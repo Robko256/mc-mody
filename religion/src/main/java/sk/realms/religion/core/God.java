@@ -13,8 +13,10 @@ public enum God {
     FOUNDER(0, "", List.of(Task.FAVOUR, Task.CALM, Task.RAGE, Task.SECRET)),
     /** Boh smrti a duší: smútiaci a starí mu zasvätia dušu; žijú ďalej a duša príde až po ich smrti. */
     NECROMANCER(4, "necro", List.of(Task.FAVOUR, Task.CALM, Task.FUNERAL, Task.SECRET)),
-    /** Boh prísah, záväzkov a odplaty: ukrivdení mu prisahajú a sú jeho svedkami. Poradie sa ukladá v blokoch, nový boh ide na koniec. */
-    JUDGE(1, "judge", List.of(Task.FAVOUR, Task.CALM, Task.PEACE, Task.SECRET));
+    /** Boh prísah, záväzkov a odplaty: ukrivdení mu prisahajú a sú jeho svedkami. */
+    JUDGE(1, "judge", List.of(Task.FAVOUR, Task.CALM, Task.PEACE, Task.SECRET)),
+    /** Boh priestoru a dimenzií: nespokojní a odvážni strážia jeho brány. Poradie sa ukladá v blokoch, nový boh ide na koniec. */
+    DIMENSIONIST(2, "dimen", List.of(Task.FAVOUR, Task.CALM, Task.PART, Task.SECRET));
 
     /** Pozícia v Elite. */
     public final int seat;

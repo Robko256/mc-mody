@@ -38,6 +38,8 @@ import sk.realms.religion.RealmsReligion;
 import sk.realms.religion.content.Courier;
 import sk.realms.religion.content.CultContent;
 import sk.realms.elite.core.Order;
+import sk.realms.elite.dimen.Dimen;
+import sk.realms.elite.dimen.DimenService;
 import sk.realms.elite.judge.Judge;
 import sk.realms.elite.judge.JudgeService;
 import sk.realms.elite.necro.NecroService;
@@ -74,6 +76,7 @@ public final class CultGameTests {
         TESTS.register("cult_mark", () -> CultGameTests::mark);
         TESTS.register("cult_necro", () -> CultGameTests::necro);
         TESTS.register("cult_judge", () -> CultGameTests::judge);
+        TESTS.register("cult_dimen", () -> CultGameTests::dimen);
         TESTS.register("cult_secret", () -> CultGameTests::secret);
     }
 
@@ -674,6 +677,66 @@ public final class CultGameTests {
         CultMenu.open(p);
         t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 1, "okno neukazuje jeho kult");
         JudgeService.judge(server).oaths.remove(oath);
+        clear(t);
+        CryptLife.tick(server, c);
+        EliteService.dismiss(server);
+        t.succeed();
+    }
+
+    /** Kult Dimenzionistu: strážcovia posilnia sieť brán, pútnik zmapuje okolie a kult odlúči dvoch blízkych. */
+    private static void dimen(GameTestHelper t) {
+        ServerPlayer p = founder(t);
+        ServerLevel level = t.getLevel();
+        MinecraftServer server = server(t);
+        Cult c = CultData.get(server).cult(God.DIMENSIONIST.seat);
+        t.assertTrue(Trial.play(p, God.DIMENSIONIST.seat) == Order.Refusal.NONE && CultService.cult(p) == c, "Dimenzionista nevelí svojmu kultu");
+        t.assertTrue(CultService.found(p) == Refusal.NONE && c.pope().id.equals(Cult.popeId(2)), "Pápež Brán nevznikol");
+        t.assertTrue(p.getInventory().contains(s -> s.is(CultContent.SEALS.get(God.DIMENSIONIST.ordinal()).get())), "chýba pečať hvezdárne");
+        t.assertTrue(Crypt.found(level, c, rock(t), Direction.SOUTH) == Refusal.NONE, "hvezdáreň sa nezačala");
+        c.level = 5;
+        people(t, c);
+        Crypt.finish(server, c);
+        t.assertTrue(CryptPlan.of(5, God.DIMENSIONIST).values().stream().noneMatch(s -> s.is(Blocks.PURPUR_BLOCK) || s.is(Blocks.AMETHYST_BLOCK) || s.is(Blocks.PURPLE_CARPET) || s.is(Blocks.LAPIS_BLOCK)), "v hvezdárni je cudzí alebo drahý blok");
+        for (Cult.Rank r : Cult.Rank.values()) for (int n = 0; CryptPlan.place(c.level, r, n) != null; n++) free(t, level, c, CryptPlan.place(c.level, r, n));
+        for (int i = 0; i < 6; i++) free(t, level, c, CryptPlan.subject(5, i));
+
+        List<Folk.Person> all = People.targets(server, c, 60).stream().filter(x -> !People.magnate(x) && Minds.of(server, x.id()).grip == null).toList();
+        Folk.Person bored = all.get(0), a = all.get(1), b = all.get(2);
+        long day = EconomyService.day(server);
+        Minds.impose(server, bored.id(), Emotion.FRUSTRATION, 95, "", "", 30);
+        t.assertTrue(People.pick(server, c, bored).emotion() == Emotion.FRUSTRATION && CultService.take(p, bored.id()) == Refusal.NONE, "pápež nevidí nespokojného");
+        c.subject(bored.id().toString()).ready = 100;
+        c.swear("00000000-0000-0000-0000-00000000000a", "Starý strážca");
+        Vec3 in = Crypt.pos(c.site, .5, CryptPlan.FLOOR + 1, 18.5);
+        p.snapTo(in.x, in.y, in.z);
+        t.assertTrue(CultService.claim(p, bored.id()) == Refusal.NONE && c.pledged.size() == 2, "strážca bránu neprijal");
+        t.assertTrue(DimenService.dimen(server).strength() == Dimen.STRENGTH + 1, "dvaja strážcovia sieť neposilnili");
+        t.assertTrue(Minds.of(server, bored.id()).level(Emotion.FRUSTRATION, day) == 0, "stále je nespokojný");
+        int known = c.confessed.size();
+        t.assertTrue(CultService.send(p, bored.id(), true) == Refusal.NONE && c.confessed.size() > known && c.confessed.size() <= known + 5, "pútnik nič nezmapoval");
+
+        rich(t, p, 200_000);
+        Minds.edit(server, a.id()).bond(b.id().toString(), b.name(), 90, 90, day);
+        Minds.edit(server, b.id()).bond(a.id().toString(), a.name(), 90, 90, day);
+        int was = Minds.of(server, a.id()).tie(b.id().toString()).trust, back = Minds.of(server, b.id()).tie(a.id().toString()).trust;
+        t.assertTrue(CultService.order(p, Cult.Task.PEACE, a.id()) == Refusal.NOT_YOURS, "plní príkaz iného boha");
+        t.assertTrue(CultService.order(p, Cult.Task.PART, a.id()) == Refusal.NONE, "odlúčenie sa nedá prikázať");
+        c.orders.getFirst().left = .5;
+        c.day = day - 1;
+        CultService.daily(server);
+        t.assertTrue(c.reports.stream().anyMatch(r -> r.key.equals("done.part")) && c.souls == 1, "neodlúčili sa: " + c.reports.stream().map(r -> r.key).toList());
+        t.assertTrue(Minds.of(server, a.id()).tie(b.id().toString()).trust <= was - 40 && Minds.of(server, b.id()).tie(a.id().toString()).trust <= back - 40, "stále si veria");
+
+        // Strážca hlási cudzieho v bráne raz za deň; po smrti strážcu sieť zoslabne.
+        sk.realms.elite.api.EliteApi.crossed(server, "Hosť", "Prístav");
+        sk.realms.elite.api.EliteApi.crossed(server, "Hosť", "Prístav");
+        t.assertTrue(c.reports.stream().filter(r -> r.key.equals("crossed")).count() == 1, "strážca hlási zle");
+        CultService.lost(server, bored.id());
+        t.assertTrue(c.pledged.size() == 1 && c.reports.getFirst().key.equals("witness") && DimenService.dimen(server).strength() == Dimen.STRENGTH, "mŕtvy ostal strážcom");
+        CultMenu.open(p);
+        t.assertTrue(p.containerMenu instanceof CultMenu && CultMenu.view(p).seat == 2, "okno neukazuje jeho kult");
+        c.pledged.clear();
+        DimenService.guards(server, 0);
         clear(t);
         CryptLife.tick(server, c);
         EliteService.dismiss(server);

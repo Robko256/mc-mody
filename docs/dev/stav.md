@@ -24,6 +24,12 @@
 - **Neoverené**: hranie rukou, viac hráčov, presnosť odhadov zisku v dlhšej hre, Mac.
 - **Ďalší krok**: rady pre banku, poisťovňu a ďalšie firmy bez predajne.
 
+## 2026-12-25 – Religion: kult Dimenzionistu
+- **Hotové:** štvrtý boh so všetkými hodnosťami, hvezdáreň, obchod s mapami, lastovička, strážcovia brán (sila siete 10 až 15, hlásenie cudzích prechodov) a príkaz Odlúčiť. Zápis `docs/religion/05-kult-v-hre.md`.
+- **Overené:** JUnit, 154 GameTestov Religion (nový `cult_dimen`), 161 GameTestov Elite, snímky `REVIEW_SCENE=dimenzionista`.
+- **Neoverené:** hranie rukou, viac hráčov, Mac, členitý terén.
+- **Ďalší krok:** kult Prízraka, potom Architekta mysle a Vládcu svorky.
+
 ## 2026-12-25 – Religion: kult Sudcu
 - **Hotové:** tretí boh so všetkými hodnosťami, súdna sieň, notárska kancelária, sova, prisažní svedkovia a príkaz Zmierenie napojené na Sudcovu knihu (`JudgeService.truce`). Zápis `docs/religion/05-kult-v-hre.md`.
 - **Overené:** JUnit, 153 GameTestov Religion (nový `cult_judge`), 161 GameTestov Elite, snímky `REVIEW_SCENE=sudca`.
