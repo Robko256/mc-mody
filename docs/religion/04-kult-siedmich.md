@@ -27,6 +27,7 @@ Dopĺňa `01-design.md`. Kde sa líši od `01` alebo `03`, platí časť 1 tohto
 - 03:18: robiť aj pápeža a ľudí boha priestoru a boha klamu. Boh vedomia až po koncepte samotného člena Elity (03:20).
 - 03:19: pápež zakladateľa je **Tvorca**.
 - 03:22: **Sudca** je schválený ďalší člen Elity, jeho koncept vzniká samostatne. Výklad: nahrádza Orákulum na mieste II. Kult dostane až po koncepte. Boh živlov zatiaľ miesto nemá.
+- 03:31 a 03:32: koncepty Architekta mysle a Sudcu sú schválené, ich pápeži a ľudia sa kreslia ráno 25. 12. Vládca svorky príde po schválení svojho konceptu.
 - Tituly podľa schválených zápisov v `docs/magic/elite`: Sudca = Boh prísah, záväzkov a odplaty; Vládca svorky = Boh magických stvorení a divočiny.
 
 ## 2. Výklad (predpoklad Claude)
@@ -150,6 +151,16 @@ Naraz jedna maska, výmena raz za herný deň, účinok len v meste, kde pápež
 Arcikardinál **Režisér** riadi škandály, ktoré majú ľudí zamestnať, kardinál **Dvojník** má dva životy a v každom inú funkciu (návrh).
 
 ![Ľudia Prízraka](img/hierarchia-prizrak.jpg)
+
+**Pápež Architekta mysle: Námesačný pápež** (návrh). Telo v porceláne spí a chodí, za ním bdie jeho podvedomie v tmavom bronze s piatimi jantárovými očami. Cez deň učí, v noci navštevuje sny a ráno hlási, čo si človek praje a čoho sa bojí. Emócie nemení, tie patria zakladateľovi. Arcikardinál **Rektor** má akadémie, kardinál **Snár** domy spánku. Farby sú porcelán, tyrkysová, bronz a jantár.
+
+![Námesačný pápež](img/papez-architekt.jpg)
+![Ľudia Architekta mysle](img/hierarchia-architekt.jpg)
+
+**Pápež Sudcu: Zapečatený pápež** (návrh). Ústa má zapečatené, preto nikdy neklame, všetko píše. Na plášti nosí prísahy ľudí a vie, kto porušil prísahu zapečatenú v kulte (nie každú zmluvu sveta). Trest je známy pred prísahou, nič sa nelosuje. Arcikardinál **Žalobca** stíha porušené slovo, kardinál **Notár** má zmluvné kancelárie a archív prísah. Rozsudok vynáša súd v hre, kult ho nenahrádza. Farby sú čierna, zlatá a slonovina.
+
+![Zapečatený pápež](img/papez-sudca.jpg)
+![Ľudia Sudcu](img/hierarchia-sudca.jpg)
 
 **Pápež nekromanta: Kostený pápež.** Živý človek v maske z lebky, nie oživený mŕtvy. Vedie obrady za mŕtvych. Maršal mŕtvych (arcikardinál) má vojenské a strážne zákazky, Hrobár (kardinál) pohreby, cintoríny a krypty. Farba je karmínová, zelená sa nepoužíva. Ak si člen vyberie tyrkysovú, prefarbí sa.
 
