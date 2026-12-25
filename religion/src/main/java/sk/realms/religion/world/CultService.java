@@ -680,9 +680,9 @@ public final class CultService {
     }
 
     /** Biskupov stôl a skriňa archívu; cudzí v nich nič nenájde. */
-    public static void read(ServerPlayer sp, BlockPos pos, boolean archive) {
+    public static void read(ServerPlayer sp, BlockPos pos, int tab) {
         if (!master(sp, pos)) say(sp, "archive.locked");
-        else CultMenu.open(sp, archive ? CultMenu.ARCHIVE : -1);
+        else CultMenu.open(sp, tab);
     }
 
     /** Bohu pápež alebo biskup otvorí okno, ostatní sa poklonia; cudzí nikoho nepočuje. */

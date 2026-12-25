@@ -1,4 +1,10 @@
 {
+  "realms_religion.guide.voice": "Hlas na diaľku",
+  "realms_religion.guide.voice.text": "Kdekoľvek stlač K: otvorí sa zoznam tvojich ľudí. Vyber človeka, zavolaj ho alebo ho pover ďalším príkazom. Odpoveď ti prinesie mora.",
+  "realms_religion.guide.office": "Pápežov úrad",
+  "realms_religion.guide.office.text": "V krypte stojí stôl s mapou a listami. Klikni naň a máš svojich ľudí pred sebou.",
+  "block.realms_religion.office": "Pápežov úrad",
+  "block.realms_religion.gilt": "Pozlátený obklad",
  "container.realms_religion.cult": "Kult Siedmich",
  "entity.realms_religion.cultist": "Postava v kapucni",
  "item.realms_religion.crypt_seal": "Pečať krypty",

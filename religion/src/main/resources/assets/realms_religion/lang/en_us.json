@@ -1,4 +1,10 @@
 {
+  "realms_religion.guide.voice": "Voice from afar",
+  "realms_religion.guide.voice.text": "Press K anywhere to open the list of your people. Pick one, call them or give them the next order. A moth brings the answer.",
+  "realms_religion.guide.office": "The pope's office",
+  "realms_religion.guide.office.text": "A desk with a map and letters stands in the crypt. Click it to see your people.",
+  "block.realms_religion.office": "Pope's office",
+  "block.realms_religion.gilt": "Gilded panel",
  "container.realms_religion.cult": "Cult of the Seven",
  "entity.realms_religion.cultist": "Hooded figure",
  "item.realms_religion.crypt_seal": "Crypt Seal",

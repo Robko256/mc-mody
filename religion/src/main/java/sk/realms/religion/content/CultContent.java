@@ -49,11 +49,17 @@ public final class CultContent {
     public static final DeferredBlock<Block> GIFT = BLOCKS.registerBlock("gift", p -> new CryptFurniture.Gift(p, Shapes.box(.05, 0, .15, .95, .75, .85)),
             p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 8).sound(SoundType.WOOD).strength(-1, 3600000).pushReaction(PushReaction.BLOCK));
     /** Skriňa s tajomstvami; svieti, keď v nej niečo je. Boh si v nej prečíta archív. */
-    public static final DeferredBlock<Block> ARCHIVE = BLOCKS.registerBlock("archive", p -> new CryptFurniture.Desk(p, Shapes.box(0, 0, .06, 1, 1.97, .8), true),
+    public static final DeferredBlock<Block> ARCHIVE = BLOCKS.registerBlock("archive", p -> new CryptFurniture.Desk(p, Shapes.box(0, 0, .06, 1, 1.97, .8), CultMenu.ARCHIVE),
             p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> s.getValue(CryptFurniture.LIT) ? 7 : 0).sound(SoundType.WOOD).strength(2).pushReaction(PushReaction.BLOCK));
     /** Biskupov stôl s modelom mesta, dva bloky široký. */
-    public static final DeferredBlock<Block> DESK = BLOCKS.registerBlock("desk", p -> new CryptFurniture.Desk(p, Shapes.box(-.56, 0, 0, 1.56, .94, 1), false),
+    public static final DeferredBlock<Block> DESK = BLOCKS.registerBlock("desk", p -> new CryptFurniture.Desk(p, Shapes.box(-.56, 0, 0, 1.56, .94, 1), -1),
             p -> p.mapColor(MapColor.COLOR_PURPLE).noOcclusion().noLootTable().lightLevel(s -> 10).sound(SoundType.WOOD).strength(2).pushReaction(PushReaction.BLOCK));
+    /** Pápežov úrad: stôl s mapou ľudí, listy na morách a zlatý vejár; boh z neho otvorí zoznam ľudí. */
+    public static final DeferredBlock<Block> OFFICE = BLOCKS.registerBlock("office", p -> new CryptFurniture.Desk(p, Shapes.box(-1, 0, 0, 2, 1, 1), CultMenu.PEOPLE),
+            p -> p.mapColor(MapColor.GOLD).noOcclusion().noLootTable().lightLevel(s -> 10).sound(SoundType.WOOD).strength(2).pushReaction(PushReaction.BLOCK));
+    /** Pozlátený obklad krypty. Vlastný blok bez koristi, aby sa z krypty nedalo ťažiť zlato. */
+    public static final DeferredBlock<Block> GILT = BLOCKS.registerBlock("gilt", Block::new,
+            p -> p.mapColor(MapColor.GOLD).noLootTable().lightLevel(s -> 4).sound(SoundType.METAL).strength(2).pushReaction(PushReaction.BLOCK));
     /** Záves cez tajný prechod: dá sa ním prejsť. */
     public static final DeferredBlock<Block> CURTAIN = furniture("curtain", Shapes.box(0, 0, .4, 1, 1.95, .7), 0, p -> p.noCollision().sound(SoundType.WOOL).strength(.8F));
     public static final DeferredBlock<Block> DISPLAY = furniture("display", Shapes.or(Shapes.box(0, 0, 0, 1, .3, .85), Shapes.box(0, .3, 0, 1, .95, .5)), 6, p -> p.sound(SoundType.WOOD).strength(2));

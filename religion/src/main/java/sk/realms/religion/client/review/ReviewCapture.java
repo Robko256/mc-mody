@@ -168,6 +168,7 @@ public final class ReviewCapture {
         waitTicks(80);
         view("pivnica", "Prvá úroveň: pivnica a tvoj pápež", .5, -8, 14.5, .5, -9.2, 21.5);
         view("pivnica_papez", "Pápež Kŕdeľ", 1.7, -8.8, 16.6, .5, -8.9, 19.3);
+        view("pivnica_urad", "Pápežov úrad", -2.2, -8.3, 20.4, -2.6, -9.2, 23.5);
         server(srv -> {
             ServerPlayer p = player(srv);
             Cult c = CultService.cult(srv);
@@ -210,6 +211,7 @@ public final class ReviewCapture {
         waitTicks(30);
         view("chatrc2", "Po dotácii: komín, drevo a svetlo v okne", -5.5, 3.4, -7, .5, 2, 4);
         view("sien", "Druhá úroveň: Sieň mory", .5, -8, 15.5, .5, -7.6, 34);
+        view("sien_urad", "Úrad v sieni", -2.6, -8, 18.2, -3.7, -9.2, 15.5);
         view("sien_oltar", "Oltár, pápež a kňaz", 2.6, -7.8, 26.6, -.2, -7.8, 32);
         view("sien_dvere", "Pohľad od oltára", 2.8, -6.4, 28.6, .2, -9, 17);
         view("sien_fanatik", "Fanatici strážia dvere", 5.2, -8.6, 16.2, 3.5, -9, 17.9);

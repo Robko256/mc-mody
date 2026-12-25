@@ -1,5 +1,7 @@
 package sk.realms.religion.crypt;
 
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.CandleBlock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -230,7 +232,11 @@ public final class Crypt {
         for (var e : CryptPlan.of(s.built, c.kind()).entrySet()) {
             var old = level.getBlockEntity(pos(s, e.getKey()));
             boolean niche = java.util.stream.IntStream.range(0, Cult.CANDLES).anyMatch(i -> CryptPlan.niche(i).equals(e.getKey()));
-            if ((!e.getValue().isAir() || niche) && (old == null || old instanceof CryptFurniture.Body)) put(level, s, e);
+            // Pavučiny, sviečky a prázdne sudy starej pivnice v salóne nemajú čo robiť.
+            var was = level.getBlockState(pos(s, e.getKey()));
+            boolean junk = was.is(Blocks.COBWEB) || was.getBlock() instanceof CandleBlock || old instanceof BarrelBlockEntity barrel && barrel.isEmpty();
+            if (junk && e.getValue().isAir()) level.removeBlock(pos(s, e.getKey()), false);
+            else if ((!e.getValue().isAir() || niche) && (old == null || old instanceof CryptFurniture.Body)) put(level, s, e);
         }
         s.plan = CryptPlan.VERSION;
         lights(level.getServer(), c);
