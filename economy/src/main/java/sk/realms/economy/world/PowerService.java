@@ -541,7 +541,7 @@ public final class PowerService {
         v.reachBps = PressBook.reachBps(c, x);
         v.trustBps = (int) Math.round(x.trust * 10_000);
         v.qualityBps = (int) Math.round(s.press.quality(c, x) * 10_000);
-        v.networkBps = (int) Math.round(PressBook.network(x) * 10_000);
+        v.networkBps = (int) Math.round(PressBook.network(c, x) * 10_000);
         v.editors = ShopBook.workers(c.companies(), x.company);
         v.reach.addAll(x.reach);
         for (String w : x.stands) v.places.add(new PowerSnapshot.Place(w, false));

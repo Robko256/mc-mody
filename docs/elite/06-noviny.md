@@ -1,38 +1,50 @@
-# Elite – noviny (Siedma strana)
+# Elite – noviny Polnoc
 
-**Stav 25. 12. 2026: obrázkový koncept, čaká na názor zakladateľa. V kóde nič.** Zadanie: „noviny pre elitu potrebujem vyriešiť“ (25. 12. 02:58).
+**Stav 25. 12. 2026: 1. časť v kóde** (noviny zakladateľa, štyri pocity, tajná strana). Pôvodný obrázkový koncept sa volal „Siedma strana“, zakladateľ názov zmenil.
 
-![Siedma strana](img/siedma-strana.jpg)
+## Dohodnuté (zakladateľ, 25. 12. 07:41)
+- Iný názov. **Polnoc** je môj návrh, ľahko sa zmení (jazykové súbory `realms_elite.screen.tab.press`, `realms_elite.press.page`).
+- Médiá Elity ostatné noviny úplne porazia: najviac správ, stále čitatelia, dôveryhodnosť.
+- Dobre financujú Elitu.
+- Manipulácia na úrovni a nič nestojí: žiadny minutý hmyz, žiadna strata dôvery, žiadne oslabenie.
+- Žiadna stopa. Drobná mora na titulke ani fáma nie sú.
 
-## Dohodnuté skôr (z čoho koncept vychádza)
-- Bežné noviny už existujú, druhý novinový systém sa nerobí. Elita dostane rozšírenie s účinkom na pocity a názory NPC (`01-concept.md` 12.49 a 12.50).
-- Výhody vo financiách má len zakladateľ (`03-integracia.md`).
-- Schopnosti Elity bez náhody, len s limitmi. Mory sú fialové, motýle ružové.
-- Správy v novinách sú vždy pravdivé (`docs/economy/34`).
+## Ako to funguje
+- Polnoc je obyčajné vydavateľstvo, ktoré vlastní zakladateľ (môže sa volať hocijako). Treba firmu a lis, stánky nie.
+- Prevahu drží Economy cez `api/Prestige.press` (Economy nevie, kto Elita je):
 
-## Návrh (nič z toho zakladateľ ešte nepotvrdil)
-- **Siedma strana:** člen Elity vidí v každých novinách záložku VII: pravda za titulkou, zajtrajšie správy a jedno hlásenie od každého člena. Server ju posiela len členom. Správy o bankách a burze sú iba vo výtlačku zakladateľa.
-- **Atrament:** v noci pred vydaním vyberie zakladateľ v okne (záložka Noviny, „Nočná redakcia“) jednu správu a pocit. Mora z palice dá strach alebo hnev, motýľ pokoj alebo nadšenie. Hmyz sa minie.
-- **Rozdiel oproti záložke Svet:** tam hmyz zasiahne jedno miesto na 7 dní. Noviny zasiahnu všetkých čitateľov vo všetkých mestách, kde sa predávajú, ale len na 2 dni, do ďalšieho čísla.
-- **Podmienka:** len vydavateľstvo, ktoré vlastní člen Elity. Dosah je podiel čitateľov.
-- **Cena:** dôvera čitateľov −5 %, ten istý atrament dvakrát po sebe zaberie na 50 %, jeden atrament na číslo.
-- **Stopa:** pri zafarbenej titulke je drobná mora. Kto si ju všimne, začne šíriť fámu.
-- **Sedem atramentov**, o použití rozhoduje zakladateľ:
+| | Polnoc | Bežné noviny |
+|---|---|---|
+| Vydanie | každý deň | každé 2 dni |
+| Správy | o deň skôr, bez licencie a holubníka, 12 v čísle | v deň udalosti, 6 v čísle |
+| Čitatelia | 85 % z tých, čo čítajú (asi 81 % mesta) | delia sa o zvyšok |
+| Dôvera | neklesne pod 95 % | podľa redakcie, nepravda ju zráža |
+| Inzeráty | 6, za najvyššiu cenu, akú firmy dajú | 3 |
+| Zisk v teste | asi 2 600 € denne | mierna strata (−60 až −85 € na vydanie) |
+
+- Peniaze platia čitatelia a inzerenti, z ničoho nevznikajú. V teste to mestské firmy vydržali 3 herné roky.
+- Cenu možno zdvihnúť na trojnásobok mestských novín, nad ňou čitatelia odchádzajú.
+- **Pocit** (okno Elita, záložka Polnoc): strach, hnev, pokoj, nadšenie alebo bez zásahu. Ostáva zvolený, kým ho zakladateľ nezmení. Pocit dostane toľko % ľudí, koľko noviny číta, vo všetkých osadách, štátoch aj v meste. Kto je čitateľ, je dané jeho ID, nie náhodou.
+- Pocit otočí aj účinok titulky (`Paper.tint`): strach a hnev uškodia tomu, o kom píše (banka, firma, tovar), pokoj a nadšenie pomôžu. Text správ ostáva pravdivý.
+- Miesto, na ktoré zakladateľ pustil hmyz na záložke Svet, si nechá svoj vplyv.
+- **Tajná strana**: šiesta záložka v novinách Polnoc. Server ju posiela len členom Elity; správy o burze vopred len zakladateľovi.
+- Výhody má len zakladateľ (rovnako ako ostatné financie). Po uvoľnení pozície sú z Polnoci obyčajné noviny.
+
+## Prienik s kultom (zakladateľ, 25. 12. 07:54: „noviny a kult majú silný prienik“)
+Noviny vlastnia pocit, dosah a dôveru, kult (mod Religion) pápeža, členov a prípravu ľudí. Kult sa pripája cez `elite/api/EliteApi`: `addPage` (najviac 3 riadky na tajnú stranu), `addPrinted` (vyšlo číslo s pocitom a zoznam ľudí, ktorí ho cítia) a `ink` (zmena pocitu na príkaz zakladateľa).
+
+Kód: `economy/power/PressBook` (`lead`), `economy/api/Prestige`, `economy/client/PaperScreen.Secret`, `elite/world/Press`, `elite/world/Influence.read`, `elite/client/MidnightPage`, `EliteScreen` (záložka Polnoc). Testy `PowerTest.leadingPaperCrushesTheRest`, `tintTurnsTheHeadlineAround`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
+
+## Návrh, zatiaľ nie v kóde
+Atramenty ostatných členov, keď bude ich člen hrateľný a zakladateľ ich potvrdí. Tiež bez ceny a bez stopy.
 
 | Člen | Atrament | Účinok |
 |---|---|---|
-| Zakladateľ | Pocit | strach, hnev, pokoj, nadšenie |
 | Sudca | Obvinenie | zverejní, kto porušil zmluvu, ľudia s ním prestanú obchodovať |
 | Dimenzionista | Všade naraz | číslo vyjde naraz vo všetkých mestách |
-| Prízrak | Lož | jedna nepravdivá správa, po odhalení dôvera −20 % |
+| Prízrak | Lož | jedna vymyslená správa |
 | Nekromant | Parte | 2 dni nikto nezačne bitku ani vzburu |
 | Architekt mysle | Myšlienka | čitatelia o nej snívajú a prijmú ju za svoju |
 | Vládca svorky | Výstraha | ľudia sa vyhnú vybranému lesu |
 
-- Prízrakova lož je výnimka z pravidla pravdivých správ, treba ju výslovne schváliť.
-- Nový blok: nočný lis (Signature, vzhľad schvaľuje zakladateľ).
-
-## Kde sa to napojí
-`economy/power/PressBook` a `NewsDesk` (vydanie, čitatelia, dôvera), `PaperScreen` (záložka VII cez háčik, Economy o Elite nevie), `elite/world/Influence` a `economy/mind/Minds` (pocity). Prvá časť výroby: siedma strana a atrament zakladateľa; atramenty ostatných až keď bude ich člen hrateľný.
-
-Obrázky a zdroje: `/mnt/project-files/elite/noviny/`, scény aj v `art/elite/koncepty/noviny/`.
+Obrázky pôvodného konceptu: `docs/elite/img/siedma-strana.jpg`, scény `art/elite/koncepty/noviny/` (starý názov a zrušené pravidlá).

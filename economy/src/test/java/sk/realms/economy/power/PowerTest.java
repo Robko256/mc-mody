@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import sk.realms.economy.api.Prestige;
 import sk.realms.economy.commerce.CommerceRules;
 import sk.realms.economy.commerce.CommerceState;
 import sk.realms.economy.core.EconomyState;
@@ -75,6 +76,8 @@ class PowerTest {
 
     @AfterEach
     void bookIsBalanced() {
+        Prestige.setSource(null);
+        Prestige.bind(null);
         Tuning.clear();
         assertEquals(0, state.ledger().checksum());
         assertEquals(0, state.ledger().balance(npc.clearingAccountId()));
@@ -386,6 +389,68 @@ class PowerTest {
         assertEquals(json, g.toJson(s));
         run(3);
         assertEquals(30, price());
+    }
+
+    /** Noviny s výsadným menom: bez stánkov ich číta väčšina mesta, konkurencii ostane zvyšok, dôvera nespadne a vydavateľ zarába. */
+    @Test
+    void leadingPaperCrushesTheRest() {
+        PressBook.Paper rival = paper("Kuriér", 5, 3);
+        run(14);
+        int before = PressBook.reachBps(ctx(), rival);
+        PressBook.Paper mine = paper("Polnoc", 0, 1);
+        Prestige.bind(state.companies()::company);
+        Prestige.setSource(new Prestige.Source() {
+            @Override public boolean finance(String owner) { return false; }
+            @Override public boolean trade(String owner) { return false; }
+            @Override public boolean press(String owner) { return owner.equals(aliceId); }
+        });
+        // Obe firmy vlastní Alice, preto Kuriér skončí a Polnoc sa porovnáva s mestskými novinami.
+        rival.press = "";
+        long cash = state.ledger().balance(Company.accountId(mine.company));
+        int no = mine.nextNo;
+        long profit = 0;
+        for (int i = 0; i < 28; i++) {
+            run(1);
+            profit += mine.last.profit();
+        }
+        System.out.println("[power] Polnoc čítanosť " + PressBook.reachBps(ctx(), mine) + " mestské " + PressBook.reachBps(ctx(), s.press.city()) + " Kuriér predtým " + before + " zisk za 28 dní " + profit
+                + " účet " + cash + " -> " + state.ledger().balance(Company.accountId(mine.company)) + " inzercia " + mine.last.adverts + " predaj " + (mine.last.sales + mine.last.subscriptions) + " papier " + mine.last.material);
+        assertTrue(mine.nextNo - no >= 27, "nevychádza denne");
+        assertTrue(PressBook.reachBps(ctx(), mine) >= 7_500 && PressBook.reachBps(ctx(), s.press.city()) <= 1_500);
+        assertTrue(mine.trust >= Prestige.PRESS_TRUST && profit > 0 && state.ledger().balance(Company.accountId(mine.company)) > cash);
+        assertTrue(s.press.early(ctx(), mine), "bez licencie nevie správy vopred");
+        // Tri herné roky takého zárobku mestské firmy nepoložia.
+        for (int i = 0; i < 6; i++) {
+            run(28);
+            System.out.println("[power] Polnoc deň " + day + " firmy " + npc.activeFirms().size() + " zisk " + mine.last.profit() + " inzercia " + mine.last.adverts + " čítanosť " + PressBook.reachBps(ctx(), mine));
+        }
+        assertTrue(npc.activeFirms().size() >= 5 && mine.last.profit() > 0);
+        // Komentár, ktorý sa ukáže ako nepravda, noviny nič nestojí a nepíše sa o ňom.
+        mine.promises.add(new PressBook.Promise("nie je", PressBook.PRAISE, day + 1));
+        run(1);
+        assertTrue(mine.trust >= Prestige.PRESS_TRUST && s.press.stories.stream().noneMatch(x -> x.type.equals("press_lie")));
+        // Nehorázna cena čitateľov predsa len odoženie.
+        s.press.price(mine, 60);
+        run(14);
+        assertTrue(PressBook.reachBps(ctx(), mine) < 2_500);
+        // Bez výsady sa z nich stanú obyčajné noviny bez stánkov.
+        Prestige.setSource(null);
+        s.press.price(mine, 2);
+        run(28);
+        assertTrue(PressBook.reachBps(ctx(), mine) < 500 && mine.trust < Prestige.PRESS_TRUST);
+    }
+
+    /** Tón novín otočí účinok titulky: z dobrej správy o tovare spraví strach o zásoby. */
+    @Test
+    void tintTurnsTheHeadlineAround() {
+        PressBook.Paper p = paper("Polnoc", 5, 3);
+        run(8);
+        p.nextDay = day + 1;
+        PressBook.Story x = s.press.add(day, "price_down", "market", 3, "good:" + IRON, 1, Words.item(IRON), Words.money(20), Words.money(10), Words.whole(5_000));
+        assertTrue(s.press.print(ctx(), p, x.id, PressBook.NONE).ok());
+        p.tint = -1;
+        run(1);
+        assertTrue(s.press.demand(IRON, day) > 1, "dopyt " + s.press.demand(IRON, day));
     }
 
     /** Dlhý beh: mesto sa nezrúti, noviny zarábajú a magnáti neostanú ani večne bohatí, ani mŕtvi. Výpis pomáha pri ladení. */

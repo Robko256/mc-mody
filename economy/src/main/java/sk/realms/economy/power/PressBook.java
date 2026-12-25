@@ -8,10 +8,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import sk.realms.economy.api.Prestige;
 import sk.realms.economy.commerce.ShopBook;
 import sk.realms.economy.core.TxType;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
+import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance;
 import sk.realms.economy.invest.Listing;
 import sk.realms.economy.npc.Appeal;
@@ -56,6 +58,8 @@ public final class PressBook {
         public long headline;
         public int comment;
         public boolean ready;
+        /** Akým tónom noviny píšu o tom, koho sa titulka týka: −1 zle, 1 dobre, 0 podľa pravdy. Nastaví ho iný mod. */
+        public int tint;
         /** Posledná správa, ktorú redakcia dostala vopred do ruky. */
         public long told;
         public Books last = new Books();
@@ -215,8 +219,19 @@ public final class PressBook {
         dovecotes.remove(where);
     }
 
+    /** Noviny s výsadným menom ({@link Prestige#press}): vychádzajú denne, všetko vedia o deň skôr a ľudia im veria. */
+    public static boolean lead(Finance.Ctx c, Paper p) {
+        return !p.city() && c.companies().company(p.company).map(co -> co.ownerKind() == OwnerKind.PLAYER && Prestige.press(co.owner())).orElse(false);
+    }
+
+    /** Koľko dní je medzi dvoma vydaniami. */
+    public static int every(Finance.Ctx c, PowerRules r, Paper p) { return lead(c, p) ? 1 : r.issueDays(); }
+
+    private static void hold(Finance.Ctx c, Paper p) { if (lead(c, p)) p.trust = Math.max(Prestige.PRESS_TRUST, p.trust); }
+
     /** Vydavateľ má licenciu a vlastný holubník. */
     public boolean early(Finance.Ctx c, Paper p) {
+        if (lead(c, p)) return true;
         if (!p.license) return false;
         String owner = c.companies().company(p.company).map(Company::owner).orElse("");
         return !owner.isEmpty() && dovecotes.containsValue(owner);
@@ -345,16 +360,19 @@ public final class PressBook {
     /** Redakcia: počet redaktorov a ich zručnosť, rýchlosť správ. */
     public double quality(Finance.Ctx c, Paper p) {
         if (p.city()) return 0.4;
+        if (lead(c, p)) return 1;
         int staff = ShopBook.workers(c.companies(), p.company);
         double skill = ShopBook.skill(c.npcRules(), c.companies(), p.company);
         return Power.clamp(0.2 + 0.3 * Math.min(3, staff) / 3 + 0.3 * skill + (early(c, p) ? 0.2 : 0));
     }
 
     /** Sieť: stánky a plagátové tabule. */
-    public static double network(Paper p) { return p.city() ? 0.5 : Power.clamp(0.1 + 0.16 * p.stands.size() + 0.05 * p.boards.size()); }
+    public static double network(Finance.Ctx c, Paper p) { return lead(c, p) ? 1 : network(p); }
+
+    private static double network(Paper p) { return p.city() ? 0.5 : Power.clamp(0.1 + 0.16 * p.stands.size() + 0.05 * p.boards.size()); }
 
     public Appeal.Traits traits(Finance.Ctx c, Paper p) {
-        return new Appeal.Traits(quality(c, p), p.trust, 0.7, network(p), p.city() ? 0.35 : 0.15 + 0.15 * p.boards.size());
+        return new Appeal.Traits(quality(c, p), p.trust, 0.7, network(c, p), p.city() ? 0.35 : 0.15 + 0.15 * p.boards.size());
     }
 
     // ---------------------------------------------------------------- správy z herných dát
@@ -402,6 +420,7 @@ public final class PressBook {
         rushes.values().removeIf(x -> x.until() < c.day());
         papers.values().removeIf(p -> !p.city() && c.companies().company(p.company).map(co -> !co.active()).orElse(true));
         checkPromises(c);
+        for (Paper p : papers.values()) hold(c, p);
         List<Paper> due = new ArrayList<>();
         for (Paper p : papers.values()) if (p.nextDay <= c.day() && (p.city() || !p.press.isEmpty())) due.add(p);
         if (due.isEmpty()) return;
@@ -419,13 +438,22 @@ public final class PressBook {
 
     /** Kto si čo prečíta: podiely tried sa posunú o polovicu rozdielu k novej ponuke. */
     void choose(Finance.Ctx c, PowerRules r) {
+        List<Paper> leads = new ArrayList<>();
+        for (Paper p : papers.values()) if (!p.press.isEmpty() && lead(c, p)) leads.add(p);
         for (HouseholdClass k : HouseholdClass.values()) {
             Map<Paper, Double> w = new LinkedHashMap<>();
-            double sum = 0, best = 0;
+            double sum = 0, best = 0, rest = 1;
+            // Noviny s výsadným menom si čitateľov vezmú prvé a stánky nepotrebujú; pustia ich len nehoráznou cenou.
+            for (Paper p : leads) {
+                double part = Prestige.PRESS_SHARE / leads.size() * Math.min(1, Prestige.PRESS_PRICE * r.cityPrice() / (double) Math.max(1, p.price));
+                p.readers[k.ordinal()] += (0.95 * part - p.readers[k.ordinal()]) * 0.5;
+                rest -= part;
+            }
             for (Paper p : papers.values()) {
+                if (leads.contains(p)) continue;
                 if (!p.city() && (p.press.isEmpty() || p.stands.isEmpty())) continue;
                 Appeal.Traits t = traits(c, p);
-                double v = Appeal.weight(k, t, 1 + 9 * network(p), priceRatio(p.price, r.cityPrice()));
+                double v = Appeal.weight(k, t, 1 + 9 * network(c, p), priceRatio(p.price, r.cityPrice()));
                 w.put(p, v);
                 sum += v;
                 if (v > 0) best = Math.max(best, Appeal.value(k, t));
@@ -433,9 +461,10 @@ public final class PressBook {
             // Koľko ľudí vôbec číta, určuje najlepšia ponuka v meste.
             double interest = new double[]{0.35, 0.55, 0.65}[k.ordinal()] + 0.45 * best;
             for (Paper p : papers.values()) {
-                double target = sum <= 0 ? 0 : Math.min(0.95, interest) * w.getOrDefault(p, 0.0) / sum;
+                if (leads.contains(p)) continue;
+                double target = sum <= 0 ? 0 : rest * Math.min(0.95, interest) * w.getOrDefault(p, 0.0) / sum;
                 // Kto nemá noviny kde kúpiť, ten ich nečíta: jeden stánok celé mesto neobslúži.
-                target *= Math.min(1, 0.25 + network(p));
+                target *= Math.min(1, 0.25 + network(c, p));
                 p.readers[k.ordinal()] += (target - p.readers[k.ordinal()]) * 0.5;
             }
         }
@@ -443,7 +472,8 @@ public final class PressBook {
 
     private void issue(Finance.Ctx c, PowerRules r, PowerState all, Paper p) {
         if (p.city()) p.price = p.subscription = r.cityPrice();
-        p.nextDay = c.day() + r.issueDays();
+        boolean lead = lead(c, p);
+        p.nextDay = c.day() + every(c, r, p);
         List<Story> news = available(c, p);
         Story head = p.ready ? story(p.headline) : null;
         if (head == null) head = news.isEmpty() ? null : news.getFirst();
@@ -451,7 +481,7 @@ public final class PressBook {
 
         Books b = new Books();
         b.day = c.day();
-        b.wages = p.city() ? 0 : wages(c, p.company) * r.issueDays();
+        b.wages = p.city() ? 0 : wages(c, p.company) * every(c, r, p);
         sell(c, r, p, b);
         adverts(c, r, p, b);
         p.last = b;
@@ -465,7 +495,7 @@ public final class PressBook {
         i.day = c.day();
         i.price = p.price;
         i.head = head;
-        for (Story s : news) if (s != head && i.news.size() < 6 && s.publicDay <= c.day()) i.news.add(s);
+        for (Story s : news) if (s != head && i.news.size() < (lead ? 12 : 6) && (lead || s.publicDay <= c.day())) i.news.add(s);
         NpcBank about = p.ready && p.comment != NONE ? commentBank(c, p, p.comment) : null;
         if (about != null) {
             i.comment = p.comment;
@@ -480,6 +510,7 @@ public final class PressBook {
         // Dôvera rastie pomaly vydaním, ktoré stojí za čítanie.
         double goal = p.city() ? CITY_TRUST : Power.clamp(0.25 + 0.75 * quality(c, p));
         p.trust += (goal - p.trust) * (goal > p.trust ? 0.05 : 0.08);
+        hold(c, p);
         p.ready = false;
         p.headline = 0;
         p.comment = NONE;
@@ -565,8 +596,11 @@ public final class PressBook {
         if (firms.isEmpty()) return;
         String till = till(c, p);
         int from = p.nextNo;
+        boolean lead = lead(c, p);
+        // Do najčítanejších novín chce každý: inzerenti dajú toľko, koľko im inzerát stojí.
+        if (lead) p.adPrice = Math.max(1, advertWorth(r, p, b.sold + b.subscribers));
         if (p.adPrice <= advertWorth(r, p, b.sold + b.subscribers)) {
-            for (int i = 0; i < Math.min(AD_SLOTS, firms.size()); i++) {
+            for (int i = 0; i < Math.min(lead ? Prestige.PRESS_ADS : AD_SLOTS, firms.size()); i++) {
                 NpcFirm f = firms.get((from + i) % firms.size());
                 if (!c.pay(TxType.ADVERT, f.accountId(), till, p.adPrice, "advert")) continue;
                 f.charge(p.adPrice);
@@ -626,19 +660,20 @@ public final class PressBook {
     private void react(Finance.Ctx c, Paper p, Story s, NpcBank about) {
         double weight = reachBps(c, p) / 10_000.0 * (0.4 + p.trust);
         if (about != null) c.npc().setReputation(about, about.reputation() + (int) Math.round((p.comment == PRAISE ? 5 : -5) * weight));
-        if (s.target.isEmpty() || s.tone == 0) return;
+        int tone = p.tint != 0 ? p.tint : s.tone;
+        if (s.target.isEmpty() || tone == 0) return;
         int cut = s.target.indexOf(':');
         String what = s.target.substring(0, cut), id = s.target.substring(cut + 1);
         switch (what) {
             case "bank" -> {
                 NpcBank b = c.npc().bank(id);
-                if (b != null && b.active()) c.npc().setReputation(b, b.reputation() + (int) Math.round(s.tone * s.strength * 3 * weight));
+                if (b != null && b.active()) c.npc().setReputation(b, b.reputation() + (int) Math.round(tone * s.strength * 3 * weight));
             }
             // Pri zlej správe si ľudia robia zásoby, pri dobrej počkajú.
-            case "good" -> rushes.put(id, new Rush((int) Math.round(100 + (s.tone < 0 ? 18 : -8) * s.strength * weight), c.day() + 2));
+            case "good" -> rushes.put(id, new Rush((int) Math.round(100 + (tone < 0 ? 18 : -8) * s.strength * weight), c.day() + 2));
             case "firm" -> {
                 Listing l = c.invest().listings.get(id);
-                if (l != null) l.mood = Math.max(-0.5, Math.min(0.5, l.mood + s.tone * s.strength * 0.015 * weight));
+                if (l != null) l.mood = Math.max(-0.5, Math.min(0.5, l.mood + tone * s.strength * 0.015 * weight));
             }
             default -> {
             }
@@ -654,6 +689,7 @@ public final class PressBook {
                 if (!bad && c.day() < x.until()) continue;
                 p.promises.remove(x);
                 boolean lie = bad == (x.comment() == PRAISE);
+                if (lie && lead(c, p)) continue;
                 p.trust = Power.clamp(p.trust + (lie ? -0.12 : 0.02));
                 if (lie) add(c.day(), "press_lie", "city", 2, "", 0, p.city() ? Words.key("press.city_paper") : Words.company(c, p.company), b == null ? Words.text("?") : Words.bank(b));
             }

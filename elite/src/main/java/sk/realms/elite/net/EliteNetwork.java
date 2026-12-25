@@ -6,6 +6,9 @@ import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -19,12 +22,13 @@ import sk.realms.elite.world.EliteService;
 /** Správy medzi klientom a serverom. Klient posiela len želania; o všetkom rozhodne server. */
 public final class EliteNetwork {
     public static final Gson GSON = new Gson();
-    private static final int MAX_VIEW = 1 << 14;
+    private static final int MAX_VIEW = 1 << 16;
     /** Naplní klient (client/EliteClient); na serveri ostávajú prázdne. */
     public static IntConsumer onSwarm = id -> { };
     public static BiConsumer<UUID, Integer> onLook = (who, look) -> { };
+    public static BiConsumer<PressPage, java.util.List<Component>> onPage = (page, extra) -> { };
 
-    public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO, ASTRAL }
+    public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO, ASTRAL, INK, HEADLINE }
 
     private EliteNetwork() {
     }
@@ -54,6 +58,17 @@ public final class EliteNetwork {
         public static final Type<Snapshot> TYPE = new Type<>(id("snapshot"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Snapshot> CODEC = StreamCodec.of(
                 (b, s) -> b.writeVarInt(s.containerId).writeUtf(s.json, MAX_VIEW), b -> new Snapshot(b.readVarInt(), b.readUtf(MAX_VIEW)));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Tajná strana Polnoci. Dostane ju len člen Elity; kto z nej odíde, dostane zatvorenú. */
+    public record Page(String json, java.util.List<Component> extra) implements CustomPacketPayload {
+        private static final StreamCodec<RegistryFriendlyByteBuf, java.util.List<Component>> LINES = ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list());
+        public static final Type<Page> TYPE = new Type<>(id("page"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Page> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeUtf(p.json, MAX_VIEW); LINES.encode(b, p.extra); }, b -> new Page(b.readUtf(MAX_VIEW), LINES.decode(b)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -92,6 +107,7 @@ public final class EliteNetwork {
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof EliteMenu menu && menu.containerId == payload.containerId()) menu.setView(GSON.fromJson(payload.json(), EliteView.class));
         });
+        registrar.playToClient(Page.TYPE, Page.CODEC, (payload, context) -> onPage.accept(GSON.fromJson(payload.json(), PressPage.class), payload.extra()));
         registrar.playToServer(Request.TYPE, Request.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer sp)) return;
             Action[] actions = Action.values();

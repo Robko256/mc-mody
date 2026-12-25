@@ -1,14 +1,19 @@
 package sk.realms.elite.api;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.mind.Emotion;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.world.EliteService;
 import sk.realms.elite.world.Influence;
+import sk.realms.elite.world.Press;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * Verejné rozhranie Elity pre ďalšie mody (Religion, Magic). Volať len na serveri. Kto v Elite sedí, je tajomstvo: výsledok
@@ -18,8 +23,36 @@ public final class EliteApi {
     /** Stále ID božskej domény podľa pozície; prázdne = doména ešte nie je určená (docs/religion/03, cirkev Elity). */
     private static final String[] DOMAINS = {"authority", "", "", "", "", "", ""};
 
+    /** Číslo Polnoci napísané pocitom práve vyšlo: {@code readers} sú ľudia z Folk, ktorí ho odteraz {@code days} dní cítia, {@code reach} čítanosť v %. */
+    public interface Printed {
+        void printed(MinecraftServer server, Emotion emotion, int days, int reach, List<UUID> readers);
+    }
+
+    private static final int LINES = 3;
+    private static final List<Function<MinecraftServer, List<Component>>> PAGES = new CopyOnWriteArrayList<>();
+    private static final List<Printed> PRINTED = new CopyOnWriteArrayList<>();
+
     private EliteApi() {
     }
+
+    // ------------------------------------------------------------------ noviny Polnoc (docs/elite/06)
+
+    /** Riadky na tajnú stranu novín; spolu sa zmestia tri krátke. Server ich pošle len členom Elity. */
+    public static void addPage(Function<MinecraftServer, List<Component>> lines) { PAGES.add(lines); }
+
+    public static void addPrinted(Printed p) { PRINTED.add(p); }
+
+    /**
+     * Pocit, ktorým vyjdú ďalšie čísla: FEAR, ANGER, CONTENT, AMBITION, alebo {@code null} = bez zásahu. Prepíše voľbu
+     * zakladateľa, preto volať len na jeho príkaz. {@code false} = zakladateľ noviny nemá alebo taký atrament nie je.
+     */
+    public static boolean ink(MinecraftServer server, @Nullable Emotion emotion) { return Press.ink(server, emotion); }
+
+    /** Volá len Elite. */
+    public static List<Component> page(MinecraftServer server) { return PAGES.stream().flatMap(f -> f.apply(server).stream()).limit(LINES).toList(); }
+
+    /** Volá len Elite. */
+    public static void printed(MinecraftServer server, Emotion emotion, int days, int reach, List<UUID> readers) { for (Printed p : PRINTED) p.printed(server, emotion, days, reach, readers); }
 
     /** Pozícia hráča v Elite (0 = zakladateľ), alebo −1. */
     public static int seat(MinecraftServer server, UUID player) { return EliteService.order(server).seats.indexOf(player.toString()); }
