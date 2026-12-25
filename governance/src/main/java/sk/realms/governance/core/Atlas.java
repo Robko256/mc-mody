@@ -191,7 +191,7 @@ public final class Atlas {
         p.name = name;
         p.from = from;
         p.since = day;
-        p.governor = Person.random(new Random(day * 31 + p.id * 977L + s.id.hashCode()), day);
+        p.governor = Person.cast(Person.random(new Random(day * 31 + p.id * 977L + s.id.hashCode()), day));
         p.governorSince = day;
         if (!from.isEmpty()) {
             p.resist = 45;
@@ -235,7 +235,7 @@ public final class Atlas {
         if (!Unrest.rules(s, player)) return Realm.Refusal.NOT_HEAD;
         if (p == null) return Realm.Refusal.NOT_FOUND;
         if (day - p.governorSince < GOVERNOR_WAIT) return Realm.Refusal.TOO_SOON;
-        p.governor = Person.random(new Random(day * 131 + p.id * 977L + s.id.hashCode()), day);
+        p.governor = Person.cast(Person.random(new Random(day * 131 + p.id * 977L + s.id.hashCode()), day));
         p.governorSince = day;
         s.record(day, "province.governor", p.name, p.governor.name);
         return Realm.Refusal.NONE;

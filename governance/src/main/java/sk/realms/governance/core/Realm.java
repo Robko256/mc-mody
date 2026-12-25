@@ -141,7 +141,7 @@ public final class Realm {
     private static Person fresh(List<Person> pool, Random r, long day) {
         for (int i = 0; ; i++) {
             Person p = Person.random(r, day);
-            if (i >= 50 || pool.stream().noneMatch(o -> o.name.equals(p.name))) return p;
+            if (i >= 50 || pool.stream().noneMatch(o -> o.name.equals(p.name))) return Person.cast(p);
         }
     }
 

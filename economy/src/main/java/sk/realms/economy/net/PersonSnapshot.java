@@ -1,0 +1,57 @@
+package sk.realms.economy.net;
+
+import com.google.gson.Gson;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import sk.realms.economy.RealmsEconomy;
+
+/** Server → klient: karta človeka (JSON). Čo hráč nemôže vedieť, server vôbec nepošle. */
+public record PersonSnapshot(int containerId, View view) implements CustomPacketPayload {
+    private static final Gson GSON = new Gson();
+    private static final int MAX = 1 << 16;
+
+    /** {@code level} v %; {@code cause} kľúč spomienky a {@code who} jej meno; {@code days} = dokedy ju drží moc (0 = prirodzená, −1 = až do zrušenia). */
+    public record Feeling(String emotion, int level, String cause, String who, String about, int days) { }
+
+    public record Trait(String trait, int percent) { }
+
+    public record Memory(String key, String who, long ago, boolean good) { }
+
+    /** Vzťah k inému človeku. */
+    public record Tie(String who, int trust, int affection) { }
+
+    public static final class View {
+        public String id = "", name = "";
+        public boolean female, talked, inside;
+        public int age, wealth, standing;
+        public List<String> roles = new ArrayList<>(), places = new ArrayList<>();
+        public List<Trait> traits = new ArrayList<>();
+        public List<Feeling> feelings = new ArrayList<>();
+        /** Kľúč túžby (len kto vidí dovnútra). */
+        public String wish = "";
+        public List<Memory> memories = new ArrayList<>();
+        public List<Tie> ties = new ArrayList<>();
+        /** Vzťah k hráčovi, ktorý sa pozerá. */
+        public int trust, affection;
+        /** Čo práve povedal (kľúč prekladu), prázdne = nič. */
+        public String say = "";
+        /** Hráč ho môže osloviť. */
+        public boolean near;
+    }
+
+    public static final Type<PersonSnapshot> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "person_snapshot"));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, PersonSnapshot> STREAM_CODEC = StreamCodec.of(
+            (buf, s) -> {
+                buf.writeVarInt(s.containerId);
+                buf.writeUtf(GSON.toJson(s.view), MAX);
+            },
+            buf -> new PersonSnapshot(buf.readVarInt(), GSON.fromJson(buf.readUtf(MAX), View.class)));
+
+    @Override
+    public Type<PersonSnapshot> type() { return TYPE; }
+}

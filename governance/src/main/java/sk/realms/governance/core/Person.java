@@ -2,6 +2,7 @@ package sk.realms.governance.core;
 
 import java.util.Random;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /** NPC v politike: radca, kancelár, sudca alebo uchádzač. Povahy sú v % a rozhodujú o hlasovaní. */
@@ -15,6 +16,11 @@ public final class Person {
 
     public String name = "";
     public boolean female;
+    /** Kto to je v adresári ľudí ({@code economy.mind.Folk}); {@code real} = skutočný obyvateľ osady alebo mešťan, nielen úradník. */
+    public @Nullable UUID id;
+    public boolean real;
+    /** O koľko mu dnes emócie posunuli oddanosť, poctivosť a pevnú ruku; pri ďalšom prepočte sa najprv vráti späť. */
+    public int swayLoyalty, swayHonesty, swayOrder;
     /** Schopnosť a poctivosť. */
     public int skill, honesty;
     /** 0 = sloboda, 100 = pevná ruka. */
@@ -41,8 +47,17 @@ public final class Person {
         return p;
     }
 
+    /** Kto obsadí nové miesto skutočným človekom; nastavuje ho len svet počas dávky, inak ostávajú vymyslení. */
+    private static @Nullable UnaryOperator<Person> casting;
+
+    public static void casting(@Nullable UnaryOperator<Person> c) { casting = c; }
+
+    static Person cast(Person p) { return casting == null ? p : casting.apply(p); }
+
+    static Person member(Random r, Party party, long day) { return cast(draft(r, party, day)); }
+
     /** Človek s názormi blízko programu strany. */
-    static Person member(Random r, Party party, long day) {
+    static Person draft(Random r, Party party, long day) {
         Person p = random(r, day);
         p.party = party.id;
         p.order = bell(r, party.order, 10);
@@ -65,7 +80,7 @@ public final class Person {
             case ELECTION -> {
             }
         }
-        return p;
+        return cast(p);
     }
 
     public static Person random(Random r, long day) {

@@ -97,6 +97,7 @@ public final class GovGameTests {
         TESTS.register("gov_power_cheats", () -> GovGameTests::powerCheats);
         TESTS.register("gov_map_war", () -> GovGameTests::mapWar);
         TESTS.register("gov_map_cheats", () -> GovGameTests::mapCheats);
+        TESTS.register("gov_people", () -> GovGameTests::people);
         TESTS.register("gov_soldiers", () -> GovGameTests::soldiers);
         TESTS.register("gov_save_reload", () -> GovGameTests::saveReload);
     }
@@ -155,6 +156,35 @@ public final class GovGameTests {
     }
 
     // ------------------------------------------------------------------ testy
+
+    /** Politici sú ľudia: úrady dostanú mešťania, emócie menia oddanosť a po odchode človeka nastúpi zástupca. */
+    static void people(GameTestHelper helper) {
+        MinecraftServer server = server(helper);
+        ServerPlayer p = player(helper, 5_000);
+        Realm realm = GovService.realm(server);
+        // Mešťania patria najstaršiemu štátu, preto sa ostatné štáty testov na chvíľu odložia.
+        List<State> others = List.copyOf(realm.states);
+        realm.states.clear();
+        GovMenu menu = found(helper, p, far(77), "Ľudový štát", Form.CONSTITUTIONAL_MONARCHY);
+        State s = state(helper, menu);
+        realm.states.addAll(others);
+        sk.realms.governance.core.Person judge = s.judge;
+        helper.assertTrue(judge.real && sk.realms.economy.mind.Folk.find(server, judge.id).roles().size() == 2, "sudcom je mešťan, má dve úlohy");
+        helper.assertTrue(s.council.stream().map(c -> c.id).distinct().count() == s.council.size(), "každý v rade je iný človek");
+        helper.assertTrue(!sk.realms.economy.mind.Minds.of(server, judge.id).memories.isEmpty(), "na získanie úradu si pamätá");
+        int loyalty = judge.loyalty;
+        String head = p.getUUID().toString();
+        sk.realms.economy.mind.Minds.impose(server, judge.id, sk.realms.economy.mind.Emotion.REVENGE, 100, head, "Hlava", -1);
+        helper.assertTrue(judge.loyalty < loyalty - 20 || judge.loyalty <= 5, "vnútená pomsta zhodí oddanosť: " + loyalty + " → " + judge.loyalty);
+        sk.realms.economy.mind.Minds.release(server, judge.id, null);
+        helper.assertTrue(judge.loyalty == loyalty, "po uvoľnení sa vráti: " + judge.loyalty);
+        java.util.UUID was = judge.id;
+        String name = judge.name;
+        sk.realms.economy.mind.Minds.gone(server, was);
+        helper.assertTrue(!s.judge.name.equals(name) && !was.equals(s.judge.id) && s.judge.id != null, "po odchode nastúpi zástupca");
+        cleanup(helper, s);
+        helper.succeed();
+    }
 
     /** Bloky položené ako hráč: stôl, súd, vlajka podľa štátu a ochrana pred cudzími. */
     static void blocks(GameTestHelper helper) {
