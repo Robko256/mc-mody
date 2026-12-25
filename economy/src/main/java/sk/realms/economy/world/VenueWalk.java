@@ -9,12 +9,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import sk.realms.economy.content.LiftBlock;
 
 /**
  * Kade sa dá budovou prejsť: z miesta pred vchodom sa po skutočných tvaroch blokov rozleje cesta ku všetkým pultom.
@@ -28,23 +30,32 @@ public final class VenueWalk {
     private static final int MAX_CELLS = 9_000, UP = 14;
 
     private final ServerLevel level;
+    private final boolean doors;
     private final BoundingBox area;
     private final Map<BlockPos, BlockPos> from = new HashMap<>();
     private final Map<BlockPos, Double> height = new HashMap<>();
     public final List<Spot> spots = new ArrayList<>();
 
-    public VenueWalk(ServerLevel level, VenueData.Site s) {
+    public VenueWalk(ServerLevel level, VenueData.Site s) { this(level, s, false, true); }
+
+    /** {@code whole}: celá budova s výťahmi a rebríkmi (kontrola stavieb); {@code doors}: dvere sa dajú otvoriť. */
+    public VenueWalk(ServerLevel level, VenueData.Site s, boolean whole, boolean doors) {
         this.level = level;
+        this.doors = doors;
         VenuePlan plan = VenuePlan.get(s.venue);
         BoundingBox lot = s.lot();
-        area = new BoundingBox(lot.minX() - 4, s.origin.getY() - 2, lot.minZ() - 4, lot.maxX() + 4, Math.min(lot.maxY(), s.origin.getY() + UP), lot.maxZ() + 4);
+        area = new BoundingBox(lot.minX() - 4, s.origin.getY() - 2, lot.minZ() - 4, lot.maxX() + 4, whole ? lot.maxY() + 2 : Math.min(lot.maxY(), s.origin.getY() + UP), lot.maxZ() + 4);
         BlockPos start = start(s);
         if (start == null) return;
         ArrayDeque<BlockPos> todo = new ArrayDeque<>(List.of(start));
         from.put(start, start);
-        while (!todo.isEmpty() && from.size() < MAX_CELLS) {
+        while (!todo.isEmpty() && (whole || from.size() < MAX_CELLS)) {
             BlockPos c = todo.poll();
             double y = c.getY() + height.get(c);
+            if (whole) for (BlockPos n : vertical(c)) if (!from.containsKey(n) && !Double.isNaN(stand(n))) {
+                from.put(n, c);
+                todo.add(n);
+            }
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 for (int dy = 1; dy >= -1; dy--) {
                     BlockPos n = c.relative(d).above(dy);
@@ -53,6 +64,7 @@ public final class VenueWalk {
                     if (Double.isNaN(h)) continue;
                     double rise = n.getY() + h - y;
                     if (Math.abs(rise) > 1.01 || Math.abs(rise) > .63 && !stepped(rise > 0 ? n : c)) continue;
+                    if (whole && !blockers(c, y, n, n.getY() + h).isEmpty()) continue;
                     from.put(n, c);
                     todo.add(n);
                     break;
@@ -68,6 +80,117 @@ public final class VenueWalk {
             if (!BuiltInRegistries.BLOCK.getKey(plan.state[i].getBlock()).getPath().equals("player_bank_atm")) continue;
             nearest(Vec3.atBottomCenterOf(s.origin.offset(plan.pos[i].rotate(VenuePlan.turn(s.facing)))), null, .5, 1.6, false);
         }
+    }
+
+    /** Susedné poschodia výťahu a miesta, kam sa dá vyliezť po rebríku. */
+    private List<BlockPos> vertical(BlockPos c) {
+        List<BlockPos> out = new ArrayList<>();
+        for (boolean up : new boolean[] {true, false}) {
+            BlockPos to = level.getBlockState(c.below()).getBlock() instanceof LiftBlock ? LiftBlock.next(level, c.below(), up) : null;
+            if (to != null) out.add(to.above());
+        }
+        List<BlockPos> feet = new ArrayList<>(List.of(c, c.below()));
+        for (Direction d : Direction.Plane.HORIZONTAL) feet.addAll(List.of(c.relative(d), c.relative(d).below()));
+        for (BlockPos f : feet) {
+            if (!level.getBlockState(f).is(BlockTags.CLIMBABLE)) continue;
+            BlockPos lo = f, hi = f;
+            while (level.getBlockState(lo.below()).is(BlockTags.CLIMBABLE)) lo = lo.below();
+            while (level.getBlockState(hi.above()).is(BlockTags.CLIMBABLE)) hi = hi.above();
+            for (BlockPos q : BlockPos.betweenClosed(lo, hi.above())) {
+                out.add(q.immutable());
+                for (Direction d : Direction.Plane.HORIZONTAL) out.add(q.relative(d));
+            }
+        }
+        return out;
+    }
+
+    /** Dá sa sem dôjsť z ulice? */
+    public boolean reaches(BlockPos c) { return from.containsKey(c); }
+
+    /** Dá sa tu stáť? */
+    public boolean standable(BlockPos c) { return !Double.isNaN(stand(c)); }
+
+    /** Čo treba vybrať, aby sa dalo dôjsť do miestnosti: najlacnejšia cesta, na ktorej prekážajú bloky (kontrola stavieb). */
+    public List<BlockPos> obstacles(java.util.Set<BlockPos> room) {
+        record Node(BlockPos c, double cost) {}
+        Map<BlockPos, Double> cost = new HashMap<>();
+        Map<BlockPos, BlockPos> back = new HashMap<>();
+        Map<BlockPos, List<BlockPos>> blocks = new HashMap<>();
+        java.util.PriorityQueue<Node> todo = new java.util.PriorityQueue<>(java.util.Comparator.comparingDouble(Node::cost));
+        for (BlockPos c : from.keySet()) {
+            cost.put(c, 0.0);
+            todo.add(new Node(c, 0));
+        }
+        while (!todo.isEmpty()) {
+            Node at = todo.poll();
+            BlockPos c = at.c;
+            if (at.cost > cost.get(c)) continue;
+            if (room.contains(c)) {
+                List<BlockPos> out = new ArrayList<>();
+                for (BlockPos q = c; q != null; q = back.get(q)) for (BlockPos b : blocks.getOrDefault(q, List.of())) if (!out.contains(b)) out.add(b);
+                return out;
+            }
+            double y = c.getY() + floor(c);
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int dy = 1; dy >= -1; dy--) {
+                BlockPos n = c.relative(d).above(dy);
+                if (!area.isInside(n) || Double.isNaN(floor(n))) continue;
+                double rise = n.getY() + floor(n) - y;
+                if (Math.abs(rise) > 1.01 || Math.abs(rise) > .63 && !stepped(rise > 0 ? n : c)) continue;
+                List<BlockPos> hit = new ArrayList<>();
+                double price = at.cost + .01;
+                for (BlockPos q : blockers(c, y, n, n.getY() + floor(n))) {
+                    hit.add(q);
+                    price += BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().startsWith("biz_") ? 1 : 4;
+                }
+                for (BlockPos q : BlockPos.betweenClosed(n, n.above(2))) {
+                    if (hit.contains(q) || q.equals(n) && floor(n) > 0) continue;
+                    AABB body = new AABB(n.getX() + .2, n.getY() + floor(n) + .05, n.getZ() + .2, n.getX() + .8, n.getY() + floor(n) + 1.85, n.getZ() + .8);
+                    if (shape(q).toAabbs().stream().noneMatch(b -> b.move(q).intersects(body))) continue;
+                    hit.add(q.immutable());
+                    price += BuiltInRegistries.BLOCK.getKey(level.getBlockState(q).getBlock()).getPath().startsWith("biz_") ? 1 : 4;
+                }
+                if (price >= cost.getOrDefault(n, 1e9)) continue;
+                cost.put(n, price);
+                back.put(n, c);
+                blocks.put(n, hit);
+                todo.add(new Node(n, price));
+            }
+        }
+        return List.of();
+    }
+
+    /**
+     * Čo zavadzia hráčovi (0,6 × 1,8) medzi dvoma bunkami, keď si vyberie najvoľnejšiu stopu. Po schode vystúpi v dvoch krokoch po pol bloku,
+     * zboku naň vyskočí.
+     */
+    private List<BlockPos> blockers(BlockPos c, double y, BlockPos n, double yn) {
+        BlockPos lo = yn >= y ? c : n, hi = yn >= y ? n : c;
+        double low = Math.min(y, yn), high = Math.max(y, yn);
+        int dx = hi.getX() - lo.getX(), dz = hi.getZ() - lo.getZ();
+        List<BlockPos> best = null;
+        for (boolean jump : high - low > .63 ? new boolean[] {false, true} : new boolean[] {true}) {
+            for (double side : new double[] {0, -.1, .1, -.2, .2}) {
+                List<BlockPos> out = new ArrayList<>();
+                for (double t : jump ? new double[] {.5} : new double[] {.5, .72}) {
+                    double x = lo.getX() + .5 + dx * t + dz * side, z = lo.getZ() + .5 + dz * t + dx * side, feet = jump || t > .6 ? high : low + .5;
+                    AABB body = new AABB(x - .28, feet + .05, z - .28, x + .28, feet + 1.8, z + .28);
+                    for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(body.minX, body.minY, body.minZ), BlockPos.containing(body.maxX, body.maxY, body.maxZ))) {
+                        if (!out.contains(q) && shape(q).toAabbs().stream().anyMatch(b -> b.move(q).intersects(body))) out.add(q.immutable());
+                    }
+                }
+                if (out.isEmpty()) return out;
+                if (best == null || out.size() < best.size()) best = out;
+            }
+        }
+        return best;
+    }
+
+    /** Výška podlahy v bunke bez ohľadu na to, čo je nad ňou. */
+    private double floor(BlockPos c) {
+        VoxelShape own = shape(c);
+        double h = own.isEmpty() ? Double.NEGATIVE_INFINITY : top(own, .5, .5);
+        if (h > 0 && h <= .9) return h;
+        return Math.abs(top(shape(c.below()), .5, .5) - 1) < .02 ? 0 : Double.NaN;
     }
 
     private BlockPos start(VenueData.Site s) {
@@ -108,10 +231,16 @@ public final class VenueWalk {
 
     private VoxelShape shape(BlockPos p) {
         BlockState s = level.getBlockState(p);
-        return s.getBlock() instanceof DoorBlock d && d.type().canOpenByHand() ? net.minecraft.world.phys.shapes.Shapes.empty() : s.getCollisionShape(level, p);
+        if (s.getBlock() instanceof DoorBlock d) return doors && d.type().canOpenByHand() ? net.minecraft.world.phys.shapes.Shapes.empty() : net.minecraft.world.phys.shapes.Shapes.block();
+        return s.getCollisionShape(level, p);
     }
 
-    private static double top(VoxelShape s, double x, double z) { return s.max(Direction.Axis.Y, z, x); }
+    /** Najvyšší bod v okolí zvislice: na hranici dvoch polovíc schodu platí tá vyššia, nech je schod natočený hocikam. */
+    private static double top(VoxelShape s, double x, double z) {
+        double out = Double.NEGATIVE_INFINITY;
+        for (double dx = -.01; dx < .02; dx += .02) for (double dz = -.01; dz < .02; dz += .02) out = Math.max(out, s.max(Direction.Axis.Y, z + dz, x + dx));
+        return out;
+    }
 
     /** Výška chodidiel v bunke, alebo NaN, keď sa v nej stáť nedá. */
     private double stand(BlockPos c) {

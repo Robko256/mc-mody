@@ -1,0 +1,150 @@
+package sk.realms.religion.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.Gson;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import sk.realms.economy.mind.Emotion;
+import sk.realms.religion.core.Cult.Rank;
+import sk.realms.religion.core.Cult.Refusal;
+
+class CultTest {
+    private static String id(int i) { return new UUID(7, i).toString(); }
+
+    /** Kult s pápežom a hotovou pivnicou. */
+    private static Cult cult() {
+        Cult c = new Cult();
+        assertEquals(Refusal.NONE, c.found(id(99), id(0), "Pápež", 10));
+        c.site = new Cult.Site();
+        c.site.built = 1;
+        return c;
+    }
+
+    private static Cult second() {
+        Cult c = cult();
+        c.take(id(20), "Prvý", Emotion.ANGER, 100, "", 0, 10);
+        c.dawn(11);
+        c.dawn(12);
+        assertEquals(Refusal.NONE, c.claim(id(20), 12));
+        c.grant(5_000, true, 12);
+        c.site.built = 2;
+        return c;
+    }
+
+    @Test
+    void levelNeedsCryptAndClaimedPerson() {
+        Cult c = new Cult();
+        assertEquals(Refusal.NO_POPE, c.ready());
+        c.found(id(99), id(0), "Pápež", 10);
+        assertEquals(1, c.level);
+        assertEquals(Refusal.NO_CRYPT, c.ready());
+        c.site = new Cult.Site();
+        assertEquals(Refusal.BUILDING, c.ready());
+        c.site.built = 1;
+        assertEquals(Refusal.NO_DEED, c.ready());
+        assertEquals(2, second().level);
+        assertEquals(Refusal.MAX, second().ready());
+    }
+
+    @Test
+    void priceIsHigherOfSumAndShare() {
+        assertEquals(5_000, Cult.price(2, 40_000, x -> x));
+        assertEquals(50_000, Cult.price(2, 1_000_000, x -> x));
+        assertEquals(5_000, Cult.price(2, -300, x -> x));
+    }
+
+    @Test
+    void strongerFeelingRipensSoonerAndNothingIsRandom() {
+        Cult c = cult();
+        assertTrue(c.prepare(80, 50) < c.prepare(20, 50));
+        assertTrue(c.prepare(40, 90) > c.prepare(40, 10));
+        c.take(id(1), "A", Emotion.ENVY, 60, "", 50, 10);
+        int days = c.subject(id(1)).days;
+        for (int d = 1; d < days; d++) c.dawn(10 + d);
+        assertFalse(c.subject(id(1)).ripe());
+        assertEquals(Refusal.NOT_READY, c.claim(id(1), 10 + days));
+        assertEquals(1, c.dawn(10 + days).ripe.size());
+    }
+
+    @Test
+    void newspaperSpeedsUpOnlyItsOwnFeeling() {
+        Cult c = cult();
+        c.printed(Emotion.ANGER, 2, 60, 10);
+        assertEquals(60, c.press(Emotion.ANGER, 11));
+        assertEquals(0, c.press(Emotion.ENVY, 11));
+        assertEquals(0, c.press(Emotion.ANGER, 12));
+    }
+
+    @Test
+    void withoutMoneyItFadesButNeverFalls() {
+        Cult c = second();
+        for (int i = 1; i <= 6; i++) assertEquals(Refusal.NONE, c.join(id(i), "Č" + i, 12));
+        assertNull(c.vacancy());
+        for (long d = 13; d < 12 + Cult.GRACE; d++) assertFalse(c.dawn(d).faded);
+        assertTrue(c.dawn(12 + Cult.GRACE).faded);
+        assertEquals(90, c.influence);
+        for (long d = 13 + Cult.GRACE; d < 400; d++) c.dawn(d);
+        assertEquals(Cult.FLOOR, c.influence);
+        assertEquals(2, c.level);
+        assertFalse(c.pope().silent);
+        assertEquals(6, c.members.stream().filter(m -> m.silent).count());
+        c.grant(1_000, false, 400);
+        assertEquals(100, c.influence);
+        assertTrue(c.members.stream().noneMatch(m -> m.silent));
+    }
+
+    @Test
+    void ranksFillFromTheTopAndHeirTakesOver() {
+        Cult c = second();
+        for (int i = 1; i <= 6; i++) c.join(id(i), "Č" + i, 12);
+        assertEquals(1, c.count(Rank.PRIEST));
+        assertEquals(2, c.count(Rank.FANATIC));
+        assertEquals(3, c.count(Rank.BELIEVER));
+        assertEquals(Refusal.FULL, c.join(id(9), "Navyše", 12));
+        assertEquals(Refusal.NONE, c.promote(id(6)));
+        assertEquals(Rank.FANATIC, c.member(id(6)).rank);
+        assertEquals(2, c.count(Rank.FANATIC));
+        Cult.Member heir = c.lost(id(0), 13);
+        assertNotNull(heir);
+        assertEquals(id(1), heir.id);
+        assertEquals(heir, c.pope());
+    }
+
+    @Test
+    void usedPersonRestsForAMonth() {
+        Cult c = second();
+        assertNotNull(c.release(id(20), true, 12));
+        assertEquals(Refusal.TIRED, c.take(id(20), "Prvý", Emotion.ANGER, 50, "", 50, 30));
+        assertEquals(Refusal.NONE, c.take(id(20), "Prvý", Emotion.ANGER, 50, "", 50, 12 + Cult.REST));
+    }
+
+    @Test
+    void oneOrderAtFirstLevelTwoAtSecond() {
+        Cult c = cult();
+        c.order(Cult.Task.CALM, id(30), "X", 500);
+        assertEquals(Refusal.FULL, c.mayOrder(id(31)));
+        assertEquals(0, c.dawn(11).finished.size());
+        assertEquals(1, c.dawn(12).finished.size());
+        Cult d = second();
+        d.order(Cult.Task.CALM, id(30), "X", 500);
+        assertEquals(Refusal.ALREADY, d.mayOrder(id(30)));
+        assertEquals(Refusal.NONE, d.mayOrder(id(31)));
+    }
+
+    @Test
+    void riteOnceAWeekAndSurvivesSaving() {
+        Cult c = cult();
+        c.take(id(1), "A", Emotion.ENVY, 20, "", 50, 10);
+        assertEquals(Refusal.NONE, c.rite(20));
+        assertEquals(15, c.subject(id(1)).ready);
+        assertEquals(Refusal.EARLY, c.rite(26));
+        Cult back = new Gson().fromJson(new Gson().toJson(c), Cult.class).sane();
+        assertEquals(15, back.subject(id(1)).ready);
+        assertEquals("Pápež", back.pope().name);
+    }
+}

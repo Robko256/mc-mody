@@ -15,6 +15,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Elite – Prízrak** (25. 12., 1. časť v kóde: cudzie tváre a šesť klamov): balík `sk.realms.elite.phantom`, zápis `docs/magic/elite/phantom-1.md`. Klam mení len to, čo je vidieť, nikdy bloky ani práva; tvár je záznam `Phantom.Face`, kreslí ju `client/Masks`. Kláves R spoločný s Dimenzionistom. Určenie: `/elita prizrak <hráč>`. Podoby členov ostávajú prepracované, detaily neuberať (zakladateľ 25. 12.).
 - **Elite – Sudca** (25. 12., 1. časť v kóde: prísahy, znak, zverenec, súboj, záväzok, tribunál): balík `sk.realms.elite.judge`, zápis `docs/magic/elite/judge-1.md`. Prísahu vždy vytváraj cez `JudgeService.propose` (súhlas strán) a končí ju len `JudgeService.end`; kaucie držia účet `JudgeService.ESCROW`. Kláves R spoločný. Určenie: `/elita sudca <hráč>`.
 - **EliNews, noviny Elity** (25. 12., docs/elite/06): 1. časť v kóde; prevahu drží `Prestige.press` a `PressBook.lead`, pocity `elite/world/Press`, tajná strana cez `PaperScreen.Secret`. Atramenty ostatných členov sú len návrh.
+- **Religion – Kult Siedmich** (25. 12., 1. časť v kóde: kult zakladateľa, dve úrovne, krypta, prienik s EliNews): mod `realms_religion`, zápis `docs/religion/05-kult-v-hre.md`, rozhodnutia `docs/religion/04`. Pravdu má `Cult`, telo v krypte je len podoba. Zjednodušený štýl postáv je tu zakázaný.
 - **Skúšanie členov Elity** (25. 12., docs/elite/05): kláves N, `elite/trial/Trial` (`Seat`, `Member`); nový člen sa pripojí tam, nie vlastným prepínačom.
 - Governance: mod `governance/` (`realms_governance`, závisí od Economy); pravidlá a míľniky G1–G7 `docs/governance/03`, G1 štát a ústava `docs/governance/04`, G2 politika `docs/governance/05`, G3 dane, rozpočet a súd `docs/governance/06`, G4 korupcia `docs/governance/07`, G5 svet a majetok štátu `docs/governance/08`, G6 krízy a moc `docs/governance/09`, G7 mapa a vojna `docs/governance/10`.
 - **Sprievodca v hre a opravy z prvého herného testu** (24. 12.): `docs/economy/43` (čas, zápisník) a `docs/economy/44` (sprievodca `sk.realms.economy.guide`, pečať, banka, výbava firmy); ďalší mod pridá kapitolu cez `Guide.add`.
@@ -28,6 +29,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - **Čísla bez stropu a vývoj trhu** (25. 12., docs/economy/51): hráč smie zadať aj škodlivé číslo, nad bežnou hranicou hra varuje (`BankProducts.usual`, `LedgerScreen.ownPercent`); strana Trh v hlavnom menu (`world/MarketTrend`). **Ľudia REALMS a pečať** (docs/economy/50): spoločný človek v `economy/people` a `client/people`, `StaffPerson` namiesto dedinčanov.
 - **Spoločný človek** (25. 12., docs/economy/50): balík `sk.realms.economy.mind` – povaha, emócie, pamäť, vzťahy a ponuka moci pre obyvateľov, mešťanov, magnátov aj politikov (`Folk` adresár, `Minds` rozhranie). Nový druh NPC pridaj cez `Folk.add`, zážitok cez `Minds.happen`; ľuďom nevytváraj vlastné nálady bokom.
 - **Vlastné domy osady** (25. 12., docs/civilization/29): `tools/art/civ/domy.py`, plány `*_house2`; nahradené plány patria do `stavby/stare.txt`, aby staré svety fungovali.
+- **Kontrola budov podnikov** (25. 12., docs/economy/52): GameTest `venue_audit` prejde každú budovu ako hráč, opravy plánov `tools/art/podniky/opravy.py`, snímky `REVIEW_SCENE=prehliadka`.
 - Posledný stav session: `docs/dev/stav.md` (prečítaj na začiatku, aktualizuj na konci).
 
 ## Kde je čo
@@ -37,7 +39,7 @@ Súkromné Minecraft módy zakladateľa (Šimon). Zakladateľ je kreatívny riad
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
 - Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
-- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`), `governance/` (mod `realms_governance`), `elite/` (mod `realms_elite`, balík `sk.realms.elite`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
+- Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`), `governance/` (mod `realms_governance`), `elite/` (mod `realms_elite`, balík `sk.realms.elite`), `religion/` (mod `realms_religion`, balík `sk.realms.religion`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika
 - Minecraft 26.1.2, NeoForge 26.1.2.130, Java 25 (Temurin, `/opt/jdk-25`), Gradle 9.2.1 wrapper, ModDevGradle 2.0.151. Cieľovú verziu MC nemeň bez súhlasu zakladateľa.
