@@ -28,7 +28,7 @@ public final class EliteNetwork {
     public static BiConsumer<UUID, Integer> onLook = (who, look) -> { };
     public static BiConsumer<PressPage, java.util.List<Component>> onPage = (page, extra) -> { };
 
-    public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO, ASTRAL, INK, HEADLINE }
+    public enum Action { CHANGE, LOOK, CANE, RELEASE, CALM, FEAR, VOTE_YES, VOTE_NO, ASTRAL, MANOR, INK, HEADLINE }
 
     private EliteNetwork() {
     }
@@ -107,6 +107,7 @@ public final class EliteNetwork {
         registrar.playToClient(Snapshot.TYPE, Snapshot.CODEC, (payload, context) -> {
             if (context.player().containerMenu instanceof EliteMenu menu && menu.containerId == payload.containerId()) menu.setView(GSON.fromJson(payload.json(), EliteView.class));
         });
+        sk.realms.elite.astral.MeetingMenu.register(registrar);
         registrar.playToClient(Page.TYPE, Page.CODEC, (payload, context) -> onPage.accept(GSON.fromJson(payload.json(), PressPage.class), payload.extra()));
         registrar.playToServer(Request.TYPE, Request.CODEC, (payload, context) -> {
             if (!(context.player() instanceof ServerPlayer sp)) return;

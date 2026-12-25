@@ -12,6 +12,18 @@
 - **Neoverené**: hranie rukou, Mac. Opravy plánov sa prejavia len pri nových stavbách.
 - **Ďalší krok**: ostatné stavby osady v štýle nových domov, keď zakladateľ potvrdí ich vzhľad.
 
+## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
+- **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
+- **Testy**: `./gradlew build` (357 JUnit), GameTesty všetkých modov v CI, snímky z hry: economy (`m2` až `m5`, `burza`, `pbank`, `zapisnik`, `npc`), governance (90 okien), civilization (`osada`, `praca`, `peniaze`…), elite (`okno`, `clenovia`, `nekromant`, `dimenzionista`, `polnoc`).
+- **Neoverené**: hranie rukou, Mac, anglické obrazovky.
+- **Ďalší krok**: pripomienky Šimona; pečať (`SealScreen`) robí vlákno stavieb.
+
+## 2026-12-25 – Elite: dom zakladateľa, Astrál pre dvoch, chov, nový palác
+- **Stav**: dom vo svete ľudí, súkromný Astrál s hráčom alebo človekom, chov v šiestich hniezdach, prerobené vnútro paláca na Dvore Siedmich, doladené podoby (kabát zrušený). Zápis `docs/elite/04-astral.md`.
+- **Testy**: JUnit a GameTesty Elite, snímky `REVIEW_SCENE=dom|spojenie|sidlo|styl tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči v Astráli, dom v členitom teréne, Mac.
+- **Ďalší krok**: pripomienky zakladateľa, potom ultrakuma a Esencia; domy ostatných členov až na jeho pokyn.
+
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
 - **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
@@ -66,6 +78,7 @@
 - **Testy**: build Economy + Elite, GameTesty 76 (5 Elite), snímky `tools/review/capture.sh elite sk_sk` (26, bez chýb).
 - **Neoverené**: hranie rukou, viac hráčov, Mac, zvuk (cloud nemá zvukové zariadenie), výkon premeny na cieľovom stroji.
 - **Ďalší krok**: schválenie vizuálu zakladateľom; potom dimenzia so sieňou a hlbší chov.
+
 ## 2026-12-24 – Guvernér radí, vlastný plagát
 - **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
 - **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.
@@ -203,7 +216,6 @@
 **Testy:** JUnit a GameTesty, snímky z hry SK a EN. Ručne na Macu a s dvoma hráčmi neoverené.
 **Ďalší krok:** G5 (susedné štáty, zmluvy, organizácie, štátne firmy).
 
-
 ## 2026-12-23 – Civilization: infraštruktúra osady (vetva `claude/project-thread-xzdv5o`, PR 33)
 **Stav:** hotové, zlúčiť po zelenom CI (podľa pokynu zakladateľa z 23. 12. sa na schválenie nečaká). Popis: [docs/civilization/18](../civilization/18-cesty-a-hlavne-mesto.md), časť Infraštruktúra.
 **Zmeny:** lampy, hlavné ulice, námestie s fontánou, lavičky, stromy, smerovníky, zábradlia, obrazovka Infraštruktúra (`core/Fitting`, `core/Infra`, `build/InfraService`, `tools/art/civ/bloky_ulice.py`). Tri testy Economy, ktoré padali náhodne, opravené.
@@ -286,6 +298,7 @@
 **Návrh ďalšieho míľnika (23.12. 22:10):** docs/economy/41 – emisie dlhopisov cez investičnú spoločnosť, sporenie zo mzdy (zakladateľ súhlasil), koncepty nových poistení (čaká na jeho výber). Nenaprogramované; patrí do novej session.
 
 **Desiate kolo (23.12. 22:15, poisťovňa):** poistenie k úveru, poistenie firiem NPC, výnos z rezerv, páka 40 (docs/economy/41 bod 3.1). Poisťovňa rastie z ~10 na 145–180 tis. €/rok v šiestom roku. JUnit 192, GameTesty 62. Emisie dlhopisov rieši vlákno na vetve `claude/project-thread-1iz2qz`.
+
 ## 2026-12-23 – Governance G1: štát a ústava (vetva `claude/project-thread-kqzkr6`)
 **Stav:** náhľad schválený 23. 12. 2026, zlúčené do main (PR 35). Popis a predpoklady: [docs/governance/04](../governance/04-milnik-g1-stat-a-ustava.md), pravidlá a míľniky G1–G7: [03](../governance/03-pravidla-a-milniky.md).
 **Zmeny:** nový mod `governance/`; v Economy len vzhľady `Skin.STATE` a `Skin.COURT`, správy o štáte v novinách a na nástenke.
@@ -421,7 +434,6 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 **Testy:** JUnit 47/47 (nové `NpcEconomyTest` 8: súčet = 0, rok stability, presun vkladov, trhový index, vznik a krach firmy, uloženie), GameTesty 14/14 (nový `npc_city_economy`), build OK.
 **Ďalší krok:** po zlúčení PR 6 napojiť NPC firmy na register firiem a spoločné TxType; trh napojiť cez `MarketPort`.
 
-
 ## 2026-12-21 – Fáza 1, míľnik 3: trh v meste, trhovisko, mestská nástenka (vetva `claude/project-thread-vm5jx5`)
 **Stav:** schválené zakladateľom 21.12. a zlúčené do main (PR #8), vrátane cenníka v celých eurách, dotácie mesta 600 000 €, smaragdu ako 13. tovaru a bankoviek € ([návod na test](test-milnik-3.md)). Rozhodnutia a návrhy: [docs/economy/27](../economy/27-milnik-3-trh.md). Míľnik 2 bol schválený a zlúčený (PR #2–#4).
 **Implementované:** `core/CityMarket` – 12 tovarov (config `market.goods`), cena mesta podľa zásoby (pružnosť, rozpätie predaj/kúpa), denná dávka (spotreba obyvateľov, dodávka NPC, návrat k rovnováhe), trhovisko hráčov: okamžitý nákup/predaj (najlepšia ponuka z knihy alebo od mesta), objednávky s limitom ceny (peniaze/tovar v úschove, vypršanie po 7 dňoch, max 10), poplatok 1 % platí predávajúci do pokladnice mesta, sklad trhoviska (kúpený tovar čaká, vyzdvihnutie). Pokladnica mesta `city:city` (rovnaký účet ako firmy v PR #6) si pri nedostatku požičia od CB do limitu 20 000, prebytok nad rozpočet spláca. Sadzba CB raz za 7 dní podľa inflácie košíka cien (`RateRules`). Bloky Trhovisko a Mestská nástenka (dvojbloky, recepty), obrazovka trhu a nástenka (cenník s grafom 14 dní, sadzba CB s vysvetlením a indexom košíka). Udalosti `market_daily`, `market_order_expired`, `cb_rate` pre nástenku/noviny. Schéma uloženia 3.
@@ -436,6 +448,7 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 **Zmeny:** bankovky 1/10/100 € (`BanknoteItem`, `Denomination` ONE/TEN/HUNDRED, alias starých mincí v registri), textúry bankoviek, texty SK/EN (€, hotovosť, bankovky). Pravidlá CB z míľnika 1 sa nemenia. Dokument [25](../economy/25-mena-euro.md).
 **Testy:** JUnit 39/39, GameTesty 13/13 (nová kontrola aliasu mincí), build OK, snímanie SK + EN bez chýb.
 **Ďalší krok:** po schválení zlúčiť; ostatné vlákna používajú € a bankovky.
+
 ## 2026-12-21 – Firmy, 2. kolo (register v2)
 **Stav:** blok registra je dvojblok; obrazovka prerobená na záložky (Moje firmy / Register mesta), založenie v 3 krokoch a firmu so 4 záložkami (docs/economy/24, časť „Úprava po spätnej väzbe“). Snapshot nesie register mesta, výpis firmy a trend zisku.
 **Testy:** `./gradlew build` OK, GameTesty 16/16, snímky `REVIEW_SCENE=firmy` SK aj EN po 20, bez skrátených textov (grep „[review] skrátený text“).
@@ -527,7 +540,6 @@ Po zlúčení main s PR 9 snímky ukazujú €. Návrh: mzdy týždenne (`NpcRul
 - Testy: JUnit 4/4, GameTesty Elite 5/5 (spolu s Economy 76/76), snímky z klienta 19 bez chýb.
 - Zmeny mimo Elite: `Guide.secret` + `Guide.chapters(hráč)` a `HubService.secret` v Economy; `settings.gradle`, CI.
 - Ďalší krok: chov (hlbší), dimenzia podľa obrázka zakladateľa (farba podľa člena, Sieň siedmich, trezor), potom Autorita s ultrakumou.
-
 
 ## 25. 12. Prerábka, druhá časť (vetva claude/project-thread-jyna91)
 - Detaily na domoch osady: `tools/art/civ/detaily.py` (debničky pod oknami, drevo a seno na dvore), 444 detailov na 98 plánoch, docs/civilization/28.

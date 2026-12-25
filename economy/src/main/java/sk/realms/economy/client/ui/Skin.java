@@ -33,6 +33,12 @@ public enum Skin {
 
     public int ruleColor() { return Ui.RULE; }
 
+    /** Karta priamo nad svetom (koleso, ukazovateľ počas hry), kde pod ňou nie je stmavené okno. */
+    public void panel(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, boolean on) {
+        g.fill(x0, y0, x1, y1, 0xC80B0B10);
+        card(g, x0, y0, x1, y1, on);
+    }
+
     /** Karta v zozname: jemná plocha bez okraja; {@code lit} ju zosvetlí a dá jej pásik vo farbe miesta. */
     public void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, boolean lit) {
         g.fill(x0, y0, x1, y1, lit ? Ui.LIT : Ui.VEIL);

@@ -202,7 +202,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
     UiButton act(int w, Component text, Runnable action) { return primary(w, text, action); }
 
     void small(int x, int y, int w, Component text, boolean on, Runnable action) {
-        button(x, y, w, 16, text, on ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, action);
+        button(x, y, w, 16, text, on ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, action);
     }
 
     /** Prepínač „Dlhopisy“ vpravo pri nadpise ľavej strany. */
@@ -308,9 +308,9 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
             case TAB_PORTFOLIO -> {
                 Fund f = held();
                 if (f == null) return;
-                button(RX0, 69, 86, 16, tr("payout.pay"), f.payout() ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                button(RX0, 69, 86, 16, tr("payout.pay"), f.payout() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
                         () -> send(ExchangeRequest.PAYOUT, f.id(), "", 1, 0));
-                button(RX0 + 90, 69, 86, 16, tr("payout.grow"), f.payout() ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY,
+                button(RX0 + 90, 69, 86, 16, tr("payout.grow"), f.payout() ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN,
                         () -> send(ExchangeRequest.PAYOUT, f.id(), "", 0, 0));
                 main = primary(PW_FUND, tr("payout.open"), () -> {
                     selectTab(TAB_FUNDS);
@@ -626,7 +626,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.label(g, font, manager(sel), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         Ui.title(g, font, fundName(sel.type()), RX0, Ui.RTOP + 10, RW, Ui.INK);
         Ui.wrap(g, font, tr("fund.desc." + FundType.values()[sel.type()].key()), RX0, 48, RW, Ui.INK, 2);
-        Ui.lineChart(g, sel.history(), RX0, 72, RX1, 102, 0xFF2B3F5C, false);
+        Ui.lineChart(g, sel.history(), RX0, 72, RX1, 102, 0xFF8FB4E0, false);
         Ui.text(g, font, tr("fund.risk"), RX0, 107, 60, Ui.INK_SOFT);
         for (int i = 1; i <= 7; i++) {
             int x = RX1 - 7 * 11 + (i - 1) * 11;
@@ -694,7 +694,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
         Ui.label(g, font, tr("portfolio.split"), RX0, Ui.RTOP, RW, Ui.INK_SOFT);
         long total = Math.max(1, v.balance + stocks + funds);
         long[] parts = {v.balance, stocks, funds};
-        int[] colors = {Ui.BRASS_DARK, Ui.STAMP, 0xFF2B3F5C};
+        int[] colors = {Ui.BRASS_DARK, Ui.STAMP, 0xFF8FB4E0};
         String[] keys = {"portfolio.cash", "portfolio.stocks", "portfolio.funds"};
         for (int i = 0; i < 3; i++) {
             int y = 38 + i * 30;
@@ -806,7 +806,7 @@ public class ExchangeScreen extends FramedScreen<ExchangeMenu> {
 
     private void drawTakeover(GuiGraphicsExtractor g, ExchangeSnapshot.View v, Firm f, ExchangeSnapshot.Takeover t) {
         Ui.label(g, font, tr("takeover.owners", f.name()), LX0, Ui.TOP, Ui.PAGE_W, Ui.INK_SOFT);
-        int[] color = {Ui.GREEN, Ui.RED, Ui.BRASS, 0xFF46587A};
+        int[] color = {Ui.GREEN, Ui.RED, Ui.BRASS, 0xFF8FB4E0};
         g.fill(LX0, 65, LX1, 79, Ui.INK);
         long before = 0;
         for (int i = 0; i < t.owners().size(); i++) {

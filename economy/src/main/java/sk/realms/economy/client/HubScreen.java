@@ -276,7 +276,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
                 String firm = s.name().substring(cut + 1);
                 yield Component.translatable(s.name().substring(0, cut)).getString() + (firm.isEmpty() ? "" : " · " + firm);
             }
-            default -> s.name();
+            default -> Component.translatable(s.name()).getString();
         };
     }
 

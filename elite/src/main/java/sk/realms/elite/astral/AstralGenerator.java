@@ -47,20 +47,13 @@ public final class AstralGenerator extends ChunkGenerator {
 
     /** Celý ostrov v pamäti ako zbalené kusy (asi 300 kB). */
     public record Island(BlockState[] palette, int minY, int height, Map<Long, byte[]> chunks) {
-        private static volatile Island loaded;
+        private static final Map<String, Island> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
 
-        public static Island get() {
-            Island i = loaded;
-            if (i == null) {
-                synchronized (Island.class) {
-                    if ((i = loaded) == null) loaded = i = read();
-                }
-            }
-            return i;
-        }
+        /** island = sídlo zakladateľa, meeting = miesto spojenia, island_1 = sídlo pred prerobením, manor = dom vo svete ľudí. */
+        public static Island get(String name) { return LOADED.computeIfAbsent(name, Island::read); }
 
-        private static Island read() {
-            try (InputStream raw = AstralGenerator.class.getResourceAsStream("/data/realms_elite/astral/island.bin"); DataInputStream in = new DataInputStream(raw)) {
+        private static Island read(String name) {
+            try (InputStream raw = AstralGenerator.class.getResourceAsStream("/data/realms_elite/astral/" + name + ".bin"); DataInputStream in = new DataInputStream(raw)) {
                 int text = in.readInt(), minY = in.readInt(), height = in.readInt(), count = in.readInt();
                 var names = JsonParser.parseString(new String(in.readNBytes(text), StandardCharsets.UTF_8)).getAsJsonArray();
                 BlockState[] palette = new BlockState[names.size()];
@@ -112,9 +105,10 @@ public final class AstralGenerator extends ChunkGenerator {
 
     @Override
     public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
-        Island island = Island.get();
         ChunkPos at = chunk.getPos();
-        byte[] data = island.chunk(at.x(), at.z());
+        Island island = Island.get(at.x() >= Meeting.CHUNK / 2 ? "meeting" : "island");
+        chunk.setData(AstralContent.ISLAND_VERSION, IslandUpgrade.VERSION);
+        byte[] data = island.chunk(at.x() >= Meeting.CHUNK / 2 ? at.x() - Meeting.CHUNK : at.x(), at.z());
         if (data == null) return CompletableFuture.completedFuture(chunk);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < data.length; i += 2) {

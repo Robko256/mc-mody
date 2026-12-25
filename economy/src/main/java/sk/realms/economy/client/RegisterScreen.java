@@ -118,5 +118,5 @@ public class RegisterScreen extends FinanceScreen {
     }
 
     /** Známka ako farba textu na papieri (zlatá C je na papieri nečitateľná). */
-    static int dark(int grade) { return grade == 2 ? Ui.BRASS_DARK : grade == 1 ? 0xFF56702A : GRADE[grade]; }
+    static int dark(int grade) { return grade == 2 ? Ui.BRASS_DARK : grade == 1 ? 0xFFA9C46A : GRADE[grade]; }
 }

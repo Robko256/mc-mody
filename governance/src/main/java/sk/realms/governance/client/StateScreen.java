@@ -178,7 +178,7 @@ public abstract class StateScreen extends LedgerScreen<GovMenu> {
         note(g, open(l), Power.LAWS, y);
     }
 
-    protected static int colour(int percent) { return percent >= GOOD ? 0xFF4E8A3A : percent >= WEAK ? 0xFFD9A92B : 0xFF9B2C1F; }
+    protected static int colour(int percent) { return percent >= GOOD ? Ui.GREEN : percent >= WEAK ? 0xFFD9A92B : Ui.RED; }
 
     /** Farba strany; 0 = bez strany. */
     protected int partyColour(int id) {

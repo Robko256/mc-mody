@@ -110,7 +110,7 @@ final class MoneyPages {
                     List<Tab> pages = List.of(Tab.WAGES, Tab.TRADE, Tab.CADASTRE);
                     for (int i = 0; i < 3; i++) {
                         Tab t = pages.get(i);
-                        ui.add(Ui.LX0 + i * 60, Ui.ACTION_Y, 56, Ui.ACTION_H, text("tab." + t.name().toLowerCase(java.util.Locale.ROOT)), UiButton.Kind.PRIMARY, () -> ui.page(t));
+                        ui.add(Ui.LX0 + i * 60, Ui.ACTION_Y, 56, Ui.ACTION_H, text("tab." + t.name().toLowerCase(java.util.Locale.ROOT)), UiButton.Kind.SECONDARY, () -> ui.page(t));
                     }
                 }
                 if (!own) return;

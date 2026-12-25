@@ -73,8 +73,8 @@ public class TradeScreen extends FinanceScreen {
             case TAB_PRICES -> main = primary(PW, tr("send_here"), () -> selectTab(TAB_SEND));
             case TAB_SEND -> {
                 if (v.firms.isEmpty() || v.remote) return;
-                button(LX0, 52, 86, 16, tr("export"), export ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY, () -> setExport(true));
-                button(LX0 + 90, 52, 86, 16, tr("import"), export ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> setExport(false));
+                button(LX0, 52, 86, 16, tr("export"), export ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> setExport(true));
+                button(LX0 + 90, 52, 86, 16, tr("import"), export ? UiButton.Kind.SECONDARY : UiButton.Kind.CHOSEN, () -> setExport(false));
                 amountBox(LX0, 97, 60, 4);
                 int[] quick = {64, 256};
                 for (int i = 0; i < 2; i++) {

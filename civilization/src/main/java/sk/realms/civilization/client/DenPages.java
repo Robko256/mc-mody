@@ -288,7 +288,7 @@ final class DenPages {
             if (n.hidden() > 0) ui.row(g, "realms_civilization.den.hidden", euro(n.hidden()), x0, x1, y += 11, Ui.RED);
             List<Long> values = new ArrayList<>();
             for (House.Night m : d.nights()) values.addFirst(m.takings());
-            if (values.size() > 1) Ui.lineChart(g, values, x0, 170, x1, 194, 0xFF65152F, true);
+            if (values.size() > 1) Ui.lineChart(g, values, x0, 170, x1, 194, 0xFFE07A9A, true);
         }
         Ui.title(g, font(), text("den.house"), Ui.RX0, Ui.RTOP, 176, Ui.INK);
         meter(g, "den.mood", d.mood(), 43, true);
@@ -319,12 +319,12 @@ final class DenPages {
             if (o instanceof DenSnapshot.PersonLine p) {
                 name = p.name();
                 right = CivScreen.tr(House.Post.values()[p.post()].translationKey(p.female()));
-                dot = p.terms() < 0 ? 0xFF2F5D2A : p.terms() == House.Terms.WAGE.ordinal() ? Ui.BRASS : Ui.RED;
+                dot = p.terms() < 0 ? 0xFF8FCB98 : p.terms() == House.Terms.WAGE.ordinal() ? Ui.BRASS : Ui.RED;
             } else if (o instanceof DenSnapshot.OfferLine f) {
                 name = f.name();
                 right = tr("den.offer");
                 color = SOFT;
-                dot = 0xFF65152F;
+                dot = 0xFFE07A9A;
             } else {
                 CivSnapshot.CitizenLine c = (CivSnapshot.CitizenLine) o;
                 name = c.name();

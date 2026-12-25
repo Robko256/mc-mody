@@ -443,8 +443,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
         boolean own = s.owner();
         switch (current()) {
             case OVERVIEW -> {
-                button(Ui.LX0, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.PRIMARY, () -> page(Tab.TOWN));
-                button(Ui.LX0 + 59, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.realm"), UiButton.Kind.PRIMARY, () -> page(Tab.REALM));
+                button(Ui.LX0, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.town"), UiButton.Kind.SECONDARY, () -> page(Tab.TOWN));
+                button(Ui.LX0 + 59, Ui.ACTION_Y - 18, 57, 15, Component.translatable("realms_civilization.tab.realm"), UiButton.Kind.SECONDARY, () -> page(Tab.REALM));
                 button(Ui.LX0 + 118, Ui.ACTION_Y - 18, 58, 15, Component.translatable("realms_civilization.tab.events"), UiButton.Kind.SECONDARY, () -> page(Tab.EVENTS));
                 if (!own) return;
                 for (MigrationMode m : MigrationMode.values()) {
@@ -471,11 +471,11 @@ public class CivScreen extends FramedScreen<CivMenu> {
                 });
                 CivSnapshot.CitizenLine c = citizen(s);
                 if (c != null) {
-                    button(Ui.LX0, 194, 98, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.PRIMARY, () -> {
+                    button(Ui.LX0, 194, 98, 15, Component.translatable("realms_civilization.tab.family"), UiButton.Kind.SECONDARY, () -> {
                         citizen = c.id();
                         page(Tab.FAMILY);
                     });
-                    button(Ui.LX0 + 101, 194, 75, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.PRIMARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
+                    button(Ui.LX0 + 101, 194, 75, 15, Component.translatable("realms_civilization.citizen.person"), UiButton.Kind.SECONDARY, () -> sk.realms.economy.client.PersonScreen.open(c.id()));
                 }
                 if (!own || c == null || c.age() < Citizen.ADULT) return;
                 if (!picking) {
@@ -1155,7 +1155,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
             int color = switch (k) {
                 case WEDDING -> 0xFFB04A6A;
                 case BIRTH, ADOPTION -> Ui.GREEN;
-                case DEATH -> 0xFF4A4A54;
+                case DEATH -> 0xFF9A9AA6;
                 case LEFT -> Ui.RED;
                 default -> SOFT;
             };
