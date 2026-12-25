@@ -192,7 +192,7 @@ public final class Edict {
         JudgeService.dirty(server);
     }
 
-    static @Nullable LivingEntity aim(ServerPlayer sp, int reach) {
+    public static @Nullable LivingEntity aim(ServerPlayer sp, int reach) {
         Vec3 eye = sp.getEyePosition(), end = eye.add(sp.getViewVector(1).scale(reach));
         end = sp.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, sp)).getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(sp.level(), sp, eye, end, new AABB(eye, end).inflate(1), e -> e instanceof LivingEntity && e.isAlive() && e != sp && !e.isSpectator(), 0.35F);

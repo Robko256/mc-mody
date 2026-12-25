@@ -33,6 +33,7 @@ public final class RealmsElite {
         sk.realms.elite.dimen.DimenGameTests.register(modBus);
         sk.realms.elite.phantom.PhantomGameTests.register(modBus);
         sk.realms.elite.judge.JudgeGameTests.register(modBus);
+        sk.realms.elite.architect.ArchitectGameTests.register(modBus);
         modBus.addListener(EliteNetwork::register);
         EliteEvents.register();
         sk.realms.elite.astral.AstralService.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
@@ -59,6 +60,11 @@ public final class RealmsElite {
         sk.realms.elite.judge.JudgeGuide.register();
         modBus.addListener(sk.realms.elite.judge.JudgeNetwork::register);
         sk.realms.elite.judge.JudgeEvents.register();
+        // Architekt mysle (docs/magic/elite/architect-1.md): vstup do hlavy, spomienky, príkaz, úder, uspatie, štít a sny.
+        sk.realms.elite.architect.ArchitectContent.register(modBus);
+        sk.realms.elite.architect.ArchitectGuide.register();
+        modBus.addListener(sk.realms.elite.architect.ArchitectNetwork::register);
+        sk.realms.elite.architect.ArchitectEvents.register();
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addSight(sk.realms.elite.world.EliteService::founder);

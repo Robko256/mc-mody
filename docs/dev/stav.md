@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: Architekt mysle, 1. časť (hlavy, spomienky, sny)
+- **Stav**: šesť mocí na klávese R s kolesom, Mesto mysle (`Skin.MIND`) s tromi vrstvami mysle, zamykanie a vkladanie spomienok, skladanie snov (19 200 kombinácií), mentálny zrak, kresby vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/architect-1.md`.
+- **Testy**: JUnit `ArchitectTest`, GameTesty `architect_*`, snímky `REVIEW_SCENE=architekt`.
+- **Neoverené**: hranie rukou, dvaja skutoční hráči, výkon na cieľovom stroji.
+- **Ďalší krok**: Vládca svorky (`docs/magic/elite/beastlord.md`); pre Architekta súboj myslí v bludisku.
+
 ## 2026-12-25 – Elite: Sudca, 1. časť (prísahy a zákon)
 - **Stav**: šesť mocí na klávese R s kolesom, päť druhov prísah s kauciou a trestom, Súdna sieň (`Skin.OATH`), Moje prísahy pre obyčajného účastníka, kruhy zákona, reťaz so zvitkom, znak a ochrana vo svete, sprievodca a zapojenie do skúšania členov. Zápis `docs/magic/elite/judge-1.md`.
 - **Testy**: JUnit `JudgeTest`, GameTesty `judge_*`, snímky `REVIEW_SCENE=sudca`. Testy `civ_ring_money` a `mind_folk` už nezávisia od náhody ani od iných testov.

@@ -111,7 +111,7 @@ public class UiButton extends Button {
                 // Tmavý vzhľad (Nekromant): hlavné tlačidlo vo farbe miesta, vedľajšie tmavé, vybrané má svetlú linku.
                 int face = !active ? skin.tone(0, 0xFF1C181D, 0xFF181C1F)
                         : kind == Kind.PRIMARY ? hot ? skin.tone(0, 0xFFC2283F, 0xFF169E95) : skin.tone(0, 0xFF9C1A30, 0xFF0F7A74)
-                        : kind == Kind.DANGER ? skin == Skin.OATH ? hot ? 0xFFA62E20 : 0xFF7E2118 : hot ? 0xFF9A1450 : 0xFF7A0A3E
+                        : kind == Kind.DANGER ? skin == Skin.OATH || skin == Skin.MIND ? hot ? 0xFFA62E20 : 0xFF7E2118 : hot ? 0xFF9A1450 : 0xFF7A0A3E
                         : selected ? skin.tone(0, 0xFF5A1A27, 0xFF114A4A) : hot ? skin.tone(0, 0xFF423843, 0xFF36424A) : skin.tone(0, 0xFF2E272F, 0xFF262E34);
                 bevel(g, x0, y0, x1, y1, face, active ? 0x40FFFFFF : 0x10FFFFFF, 0x50000000, selected || kind == Kind.PRIMARY ? skin.tone(0, 0xFFD9CFBB, 0xFFD9CFBB) : skin.tone(0, 0xFF5A5460, 0xFF5A5460));
                 if (selected && active) g.fill(x0 + 1, y1 - (getHeight() < 14 ? 2 : 3), x1 - 1, y1 - 1, skin.tone(0, 0xFFFF4A62, 0xFF35E6D5));
