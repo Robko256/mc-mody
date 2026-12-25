@@ -4,7 +4,8 @@
 - **Stav**: ponuka moci, 12 totožností, rozkazy, prevzatie tela, stvorené bytosti, ultrakuma a amok, presun, projekcia. Zápis `docs/elite/07-autorita-a-esencia.md`.
 - **Testy**: JUnit `ReignTest`, 8 GameTestov `reign_*` (132 v module), snímky `REVIEW_SCENE=autorita|moci tools/review/capture.sh elite sk_sk`.
 - **Neoverené**: hranie rukou, viac hráčov, výkon so 40 služobníkmi, Mac, rovnováha čísel.
-- **Ďalší krok**: dom zakladateľa v duchu sídla Gabriela Agresta (`tools/art/elite/astral/home.py`), potom zvyšné totožnosti podľa jeho slova.
+- **Dom**: prerobený v duchu sídla Gabriela Agresta (`tools/art/elite/astral/home.py`), GameTest `elite_manor`, snímky `REVIEW_SCENE=dom`.
+- **Ďalší krok**: zvyšné totožnosti a Supreme podľa slova zakladateľa.
 
 ## 2026-12-25 – Kontrola budov podnikov
 - **Stav**: 28 budov podnikov a burza skontrolované a opravené (úzke dverné rámy, výťahy, chýbajúce dvere, zastavané schodiská, zamurované povaly). Zápis `docs/economy/52`.
