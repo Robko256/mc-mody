@@ -1,5 +1,5 @@
 // Dimenzionista a Prízrak: NÁVRHY podoby z vlákna o členoch Elity (/mnt/project-files/elite/prizrak/render/fig.js), zakladateľ ich
-// ešte neschválil. Kresba je prevzatá, len rozdelená na časti tela; natočené diely stoja rovno.
+// schválil 25. 12. Kresba je prevzatá, len rozdelená na časti tela; natočené diely stoja rovno.
 // Mierka 4 kocky na 1 bod modelu hráča (chodidlá 0, bedrá 48, krk 96).
 import { G as Base, hsh } from './vox.mjs';
 class G extends Base {

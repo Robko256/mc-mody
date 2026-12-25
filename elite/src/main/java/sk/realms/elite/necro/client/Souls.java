@@ -25,7 +25,7 @@ public final class Souls {
     /** Poradie obrázkov v particles/soul.json. */
     private static final int GLOW = 4, SPARK = 5, RING = 6;
     static final int[] MAIN = {0xFFFF2E4E, 0xFF1EE0CE}, HI = {0xFFFFA8B2, 0xFFC4FFF8};
-    private static final int RARE = 0xFFFFE9B0;
+    private static final int RARE = 0xFFFFC23A;
     static @Nullable SpriteSet sprites;
     private static final Map<Integer, Body> LIVE = new HashMap<>();
 
@@ -98,7 +98,7 @@ public final class Souls {
             rare = s.rare();
             kind = s.kind() < 0 ? null : Necro.Kind.of(s.kind());
             tone = rare ? RARE : MAIN[s.color()];
-            hi = rare ? 0xFFFFFFFF : HI[s.color()];
+            hi = rare ? 0xFFFFDE85 : HI[s.color()];
             phase = s.id() * 1.7F;
             lifetime = s.ticks() + 40;
             hasPhysics = false;

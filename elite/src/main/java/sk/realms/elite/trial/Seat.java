@@ -3,8 +3,7 @@ package sk.realms.elite.trial;
 /** Sedem pozícií Elity v poradí z docs/elite/01 (kapitola 8). Pracovné názvy sú v jazykových súboroch pod {@link #key()}. */
 public enum Seat {
     FOUNDER(0xFF8A3FF0, 0xFFC9A2FF),
-    /** Voľná: Orákulum zakladateľ 25. 12. vyradil, náhrada sa hľadá. */
-    OPEN(0xFF8E94A6, 0xFFD5DAE8),
+    JUDGE(0xFFB9903C, 0xFFF2DFAE),
     DIMENSIONIST(0xFF2F62D8, 0xFFE6AA7C),
     PHANTOM(0xFF6A7390, 0xFFC4CCE2),
     NECROMANCER(0xFFE02A3C, 0xFFFF9A92),

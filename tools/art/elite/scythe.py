@@ -291,7 +291,7 @@ def main():
     base = build(g, atlas, g, offset)
     souls = [build(s, atlas, s, offset) for s in (soul(hx, n) for n in range(3))]
     third = {'rotation': [0, -90, 0], 'translation': [0, 1.5, 1], 'scale': [1.12, 1.12, 1.12]}
-    first = {'rotation': [4, -82, 14], 'translation': [2.2, 1.5, -2], 'scale': [.78, .78, .78]}
+    first = {'rotation': [6, 122, -8], 'translation': [4.4, 2.2, -2], 'scale': [.6, .6, .6]}
     show = {'thirdperson_righthand': third, 'thirdperson_lefthand': third, 'firstperson_righthand': first, 'firstperson_lefthand': first,
             'ground': {'translation': [0, 6, 0], 'scale': [.6, .6, .6]}, 'fixed': {'rotation': [0, 180, 0], 'scale': [.62, .62, .62]},
             'head': {'translation': [0, 12, 0]}}

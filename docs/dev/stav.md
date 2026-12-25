@@ -1,10 +1,16 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-25 – Elite: skúšanie členov
-- **Stav**: okno Členovia Elity (kláves N, hlavné menu, sprievodca). Zakladateľ sa kedykoľvek prepne na iného člena, kým pozícia nemá hráča. Hrateľný je Zakladateľ a Nekromant (3D podoba v karmínovej a tyrkysovej), Dimenzionista a Prízrak sú len neschválené návrhy podoby. Zápis `docs/elite/05-skusanie.md`.
-- **Testy**: JUnit Elite, GameTesty 111 (z toho `elite_trial`, `elite_trial_yield`), snímky `REVIEW_SCENE=clenovia tools/review/capture.sh elite sk_sk`.
+- **Stav**: okno Členovia Elity (kláves N, hlavné menu, sprievodca). Zakladateľ sa kedykoľvek prepne na iného člena, kým pozícia nemá hráča. Hrateľný je Zakladateľ a Nekromant (3D podoba v karmínovej a tyrkysovej), Dimenzionista a Prízrak majú schválenú podobu, schopnosti ešte nie. Zápis `docs/elite/05-skusanie.md`.
+- **Testy**: JUnit Elite, GameTesty Elite (z toho `elite_trial`, `elite_trial_yield`), snímky `REVIEW_SCENE=clenovia tools/review/capture.sh elite sk_sk`.
 - **Neoverené**: hranie rukou, viac hráčov naraz, anglické obrazovky, výkon Prízraka (24 199 plôch) na Macu.
-- **Ďalší krok**: schopnosti Dimenzionistu a Prízraka po schválení podoby; ďalší člen sa pripojí cez `trial/Member`.
+- **Ďalší krok**: schopnosti Dimenzionistu a Prízraka (vlákno Nekromanta), podoba Sudcu a Architekta mysle; ďalší člen sa pripojí cez `trial/Member`.
+
+## 2026-12-25 – Elite: Nekromant, 1. časť (Kosa, duše, armáda)
+- **Stav**: Kosa smrti (vlastný 3D model, 383 kvádrov, dve farby), duše po zabitých, klietka na tri vzácne duše, vojaci zo šiestich druhov nemŕtvych, koleso rozkazov, okno Nekromanta vo vzhľade krypty, sprievodca. Zápis `docs/magic/elite/necromancer-1.md`. Koncepty Dimenzionistu (2. verzia) a Prízraka zakladateľ schválil 25. 12. o 03:16.
+- **Testy**: JUnit `NecroTest`, GameTesty `necro_army/gear/fall/scythe/limit` (všetkých 109 v module prešlo), snímky `REVIEW_SCENE=nekromant tools/review/capture.sh elite sk_sk`.
+- **Neoverené**: hranie rukou, viac hráčov a PvP, výkon plnej armády na cieľovom stroji, Mac, sila Kosy v dlhšom boji.
+- **Ďalší krok**: prepojenie so skúšaním členov (`sk.realms.elite.trial`), potom Dimenzionista podľa `docs/magic/elite/dimensionist.md`; pre Nekromanta Podsvetie so sochami a členstvo cez podniky (`docs/elite/03-clenstvo.md`).
 
 ## 2026-12-25 – Elite hýbe svetom (Economy, Civilization, Governance)
 - **Stav**: výsadné meno zakladateľa vo financiách (`economy/api/Prestige`: banka povesť od 90, poisťovňa záujem 150 %, investičná spoločnosť dôvera od 90 %; len zakladateľ), lacnejší úver firmám členov. Záložky Svet a Meno v okne Elity: amok prinesie miestu pokoj, akuma strach (`elite/world/Influence` nad `Folk`/`Minds`), akuma pohne hlasovaním v štáte (`GovernanceApi.openMotions/sway`, `Motion.sway`). Zakladateľ vidí do ľudí. Háčik `elite/api/EliteApi` pre Religion. Zápis `docs/elite/03`.

@@ -34,7 +34,7 @@ import sk.realms.elite.world.EliteService;
  * jeho vlastná moc medzitým spí a po návrate je presne tam, kde bola. Keď pozíciu dostane hráč, skúška sa sama skončí.
  */
 public final class Trial {
-    public static final int OPEN = Seat.OPEN.ordinal(), DIMENSIONIST = Seat.DIMENSIONIST.ordinal(), PHANTOM = Seat.PHANTOM.ordinal(),
+    public static final int JUDGE = Seat.JUDGE.ordinal(), DIMENSIONIST = Seat.DIMENSIONIST.ordinal(), PHANTOM = Seat.PHANTOM.ordinal(),
             NECROMANCER = Seat.NECROMANCER.ordinal(), MIND_ARCHITECT = Seat.MIND_ARCHITECT.ordinal(), PACK_LORD = Seat.PACK_LORD.ordinal();
 
     /** Čísla vzhľadov (client/Looks.NAMES) podľa pozície; viac čísel = farby na výber, prázdne = postava ešte nie je v hre. */
