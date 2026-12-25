@@ -54,5 +54,5 @@ public class ScytheItem extends Item {
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility ability) { return ability == ItemAbilities.SWORD_SWEEP; }
+    public boolean canPerformAction(net.minecraft.world.item.ItemInstance stack, ItemAbility ability) { return ability == ItemAbilities.SWORD_SWEEP; }
 }

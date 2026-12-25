@@ -180,6 +180,7 @@ public final class NecroService {
             case SNEAK_CLICK -> click(sp, true);
             case COMMAND -> command(sp, number);
             case RECALL -> NecroArmy.recallAll(sp.level().getServer());
+            case OPEN -> NecroMenu.open(sp);
             default -> { }
         }
     }

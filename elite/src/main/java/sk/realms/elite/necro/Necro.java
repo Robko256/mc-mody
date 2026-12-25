@@ -38,15 +38,15 @@ public final class Necro {
     /** Rozkaz celej armády. */
     public enum Command { FOLLOW, DEFEND, GUARD, FREE }
 
-    public enum Refusal { NONE, NOT_NECROMANCER, NO_SOULS, FULL, PERSONAL_LIMIT, SERVER_LIMIT, RESTING, EMPTY, TAKEN, ALREADY, TOO_SOON }
+    public enum Refusal { NONE, NOT_NECROMANCER, NO_SOULS, FULL, PERSONAL_LIMIT, SERVER_LIMIT, RESTING, EMPTY, TAKEN, ALREADY, TOO_SOON, BUSY, AWAY }
 
     public static final class Unit {
         public int id, kind;
         public State state = State.RESERVE;
         /** Poradie tela: každé privolanie ho zvýši, takže staré telo z neuloženého kusa sveta už neplatí. */
         public int body;
-        /** Výzbroj zostala na tele, ktoré pri odvolaní nebolo načítané; telo ju odovzdá, keď sa načíta. */
-        public boolean gearAway;
+        /** Čísla tiel, ktoré pri odvolaní neboli načítané; výzbroj odovzdajú, keď sa načítajú. */
+        public List<Integer> away = new ArrayList<>();
         public long restUntil;
         /** Zdravie v percentách v čase {@link #since}. */
         public int health = 100;
@@ -87,7 +87,10 @@ public final class Necro {
         if (command == null) command = Command.DEFEND;
         units.removeIf(u -> u == null);
         cage.removeIf(r -> r == null);
-        for (Unit u : units) if (u.state == null) u.state = State.RESERVE;
+        for (Unit u : units) {
+            if (u.state == null) u.state = State.RESERVE;
+            if (u.away == null) u.away = new ArrayList<>();
+        }
         color = Math.floorMod(color, COLORS);
         souls = Math.clamp(souls, 0, MAX_SOULS);
         return this;
@@ -207,8 +210,11 @@ public final class Necro {
         u.state = State.RESERVE;
         u.health = Math.clamp(health, 1, 100);
         u.since = time;
-        u.gearAway = !loaded;
+        if (!loaded) u.away.add(u.body);
     }
+
+    /** Našlo sa staré telo. Hovorí, či je jeho výzbroj platná; druhý raz tú istú neprizná. */
+    public boolean found(Unit u, int body) { return u.away.remove(Integer.valueOf(body)); }
 
     /** Padlý vojak odpočíva jeden herný deň. */
     public void fell(Unit u, long time) {

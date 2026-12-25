@@ -22,7 +22,7 @@ public final class NecroNetwork {
     public static Consumer<Hud> onHud = h -> { };
 
     /** Kosa: klik, klik v zakrádaní, rozkaz a návrat armády. Okno: farba, privolanie Kosy, rozpustenie duše, vojaci. */
-    public enum Action { CLICK, SNEAK_CLICK, COMMAND, RECALL, COLOR, SCYTHE, DISSOLVE, SEND, BACK, WAKE }
+    public enum Action { CLICK, SNEAK_CLICK, COMMAND, RECALL, COLOR, SCYTHE, DISSOLVE, SEND, BACK, WAKE, OPEN }
 
     private NecroNetwork() {
     }

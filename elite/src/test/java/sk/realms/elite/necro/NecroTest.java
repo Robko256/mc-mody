@@ -94,7 +94,8 @@ class NecroTest {
         assertEquals(100, Necro.healthNow(u, 1000 + Necro.HEAL_TIME * 5L));
         assertEquals(body + 1, n.field(u, 2000), "nové telo má nové poradie");
         n.recall(u, 50, false, 3000);
-        assertTrue(u.gearAway);
+        assertTrue(n.found(u, u.body));
+        assertFalse(n.found(u, u.body), "tú istú výzbroj telo odovzdá len raz");
     }
 
     @Test
