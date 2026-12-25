@@ -1377,6 +1377,16 @@ public final class ReviewCapture {
         });
         waitTicks(80);
         scene(views, "insurance/damage");
+        // Výbuch v pripravenom dome nemusí zasiahnuť poistené bloky; okná škody potrebujú aspoň jednu.
+        server(srv -> {
+            var f = finance(srv);
+            if (!f.insurance.claims.isEmpty()) return;
+            List<Integer> cells = new ArrayList<>();
+            for (int i = 0; i < 400; i++) cells.add(i);
+            f.insurance.damage(sk.realms.economy.world.FinanceService.ctx(srv), f.insurance.policies.getFirst(), 0, sk.realms.economy.finance.InsuranceBook.CREEPER, "", cells);
+            sk.realms.economy.world.FinanceService.dirty(srv);
+        });
+        waitTicks(5);
         BlockPos table = new BlockPos(53, -60, -2), tree = new BlockPos(77, -60, -4), portrait = new BlockPos(73, -59, -5), register = new BlockPos(124, -60, -5), board = new BlockPos(170, -60, 0);
         client("HUD", mc -> mc.options.hideGui = false);
         openFinance(table);

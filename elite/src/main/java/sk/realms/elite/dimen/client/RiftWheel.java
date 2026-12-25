@@ -86,7 +86,7 @@ public final class RiftWheel extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, DimenClient.icon("network"), cx - 16, cy - 16, 0, 0, 32, 32, 32, 32);
 
         int w = 250, x0 = cx - w / 2, y0 = cy + R + 34;
-        s.card(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
+        s.panel(g, x0, y0, x0 + w, y0 + 36, picked >= 0);
         Component name = picked < 0 ? tr("wheel") : picked == 8 ? tr("wheel.open") : tr("power." + Power.of(picked).key());
         Component text = picked < 0 ? tr("wheel.hint") : picked == 8 ? tr("wheel.open.short") : tr("power." + Power.of(picked).key() + ".short");
         Ui.bold(g, font, name, x0 + 8, y0 + 6, w - 16, 0xFFFFFFFF);

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Čistá tma: nový vzhľad všetkých okien
+- **Stav**: Šimon vybral smer B Čistá tma (`docs/economy/28-ui-system.md`). Prerobený spoločný základ (`client/ui/{Ui,Skin,UiButton,FramedScreen}`), tým aj všetky okná Economy, Civilization, Governance a Elite vrátane EliNews; skúšanie členov má nové rozloženie s veľkou postavou v strede. Písmo Inter namiesto Source Serif 4. V prehľade trhu sa mená firiem prekladajú (predtým ukazoval kľúče).
+- **Testy**: `./gradlew build` (357 JUnit), GameTesty všetkých modov v CI, snímky z hry: economy (`m2` až `m5`, `burza`, `pbank`, `zapisnik`, `npc`), governance (90 okien), civilization (`osada`, `praca`, `peniaze`…), elite (`okno`, `clenovia`, `nekromant`, `dimenzionista`, `polnoc`).
+- **Neoverené**: hranie rukou, Mac, anglické obrazovky.
+- **Ďalší krok**: pripomienky Šimona; pečať (`SealScreen`) robí vlákno stavieb.
+
 ## 2026-12-25 – Elite: noviny EliNews, 1. časť
 - **Stav**: noviny zakladateľa porazia ostatné (čitatelia, dôvera, denné vydanie, zisk), štyri pocity bez ceny a bez stopy, tajná strana. Zápis `docs/elite/06-noviny.md`.
 - **Testy**: JUnit `PowerTest`, GameTest `elite_press`, snímky `REVIEW_SCENE=polnoc`.
