@@ -32,7 +32,17 @@ public final class EliteClient {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BUTTERFLY.get(), InsectRenderer::new);
         });
-        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, e -> e.registerLayerDefinition(InsectRenderer.LAYER, InsectModel::layer));
+        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, e -> {
+            e.registerLayerDefinition(InsectRenderer.LAYER, InsectModel::layer);
+            e.registerLayerDefinition(RegaliaLayer.LAYERS[0], RegaliaModel::mask);
+            e.registerLayerDefinition(RegaliaLayer.LAYERS[1], RegaliaModel::coat);
+        });
+        modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
+            for (var type : e.getSkins()) {
+                var renderer = e.getPlayerRenderer(type);
+                if (renderer != null) renderer.addLayer(new RegaliaLayer(renderer, e.getEntityModels()));
+            }
+        });
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(KEY_CHANGE));
         modBus.addListener(RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Looks()));
         // Častice kŕdľa vytvára Swarm sám; tu si len vezme ich obrázky.
@@ -43,6 +53,10 @@ public final class EliteClient {
             });
             e.registerSpriteSet(EliteContent.SWARM_BUTTERFLY.get(), sprites -> {
                 Swarm.butterflies = sprites;
+                return (options, level, x, y, z, xa, ya, za, random) -> null;
+            });
+            e.registerSpriteSet(EliteContent.SWARM_FX.get(), sprites -> {
+                Swarm.fx = sprites;
                 return (options, level, x, y, z, xa, ya, za, random) -> null;
             });
         });

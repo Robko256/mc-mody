@@ -129,7 +129,7 @@ public final class ReviewCapture {
             for (var e : p.level().getEntitiesOfClass(InsectEntity.class, p.getBoundingBox().inflate(16))) EliteService.touch(p, e);
         });
         waitTicks(30);
-        shot("hmyz/tvoj", "Po tvojom dotyku: fialové mory a zlaté motýle", "world", null, null);
+        shot("hmyz/tvoj", "Po tvojom dotyku: fialové akumy a ružové amoky", "world", null, null);
         look(new Vec3(X - 0.7, Y + 1.7, Z + 0.7), new Vec3(X - 1.3, Y + 1.15, Z + 2.2));
         waitTicks(15);
         shot("hmyz/motyl", "Tvoj motýľ zblízka", "world", null, null);
@@ -139,38 +139,67 @@ public final class ReviewCapture {
         command("kill @e[type=realms_elite:moth]", "kill @e[type=realms_elite:butterfly]");
     }
 
-    /** Premena pri pohľade spredu: pred ňou, kŕdeľ vyletí, zahalí, rozletí sa a nová podoba. */
+    /** Premena za súmraku pri pohľade spredu (osem okamihov), potom obe podoby a palica za dňa. */
     private void change() {
-        command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5");
+        command("gamemode creative @a", "clear @a", "give @a realms_elite:cane", "tp @a " + at(0.5, 0, 12.5) + " 180 5", "time set 13000");
         client("kamera", mc -> {
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
             mc.options.fov().set(45);
         });
-        waitTicks(30);
+        waitTicks(40);
         shot("premena/0", "Pred premenou: civil s palicou", "world", null, null);
+        int[] when = {7, 16, 26, 36, 44, 50, 58, 72};
+        String[] what = {"Akumy a amoky vyletia z kryštálu", "Dve špirály stúpajú okolo teba", "Kŕdeľ sa sťahuje", "Zámotok ťa zahalí", "Tesne pred výmenou podoby", "Záblesk a rozlet", "Iskry a nová podoba", "Kŕdeľ sa vracia do kryštálu"};
         for (int round = 0; round < 2; round++) {
             String p = round == 0 ? "premena/" : "navrat/";
             server(srv -> EliteService.change(player(srv)));
-            waitTicks(4);
-            shot(p + "1", round == 0 ? "Kŕdeľ vyletí z palice" : "Návrat: kŕdeľ vyletí", "world", null, null);
-            waitTicks(16);
-            shot(p + "2", round == 0 ? "Mory a motýle ťa zahalia" : "Návrat: zahalia ťa", "world", null, null);
-            waitTicks(12);
-            shot(p + "3", round == 0 ? "Rozletia sa a stojí tam magická podoba" : "Návrat: rozletia sa", "world", null, null);
-            waitTicks(40);
-            shot(p + "4", round == 0 ? "Magická podoba: maska a plášť" : "Späť v civile", "world", null, null);
+            int at = 2;
+            for (int i = 0; i < when.length; i++) {
+                waitTicks(Math.max(1, when[i] - at - 2));
+                at = when[i];
+                if (round == 0 || i == 3 || i == 5) shot(p + (i + 1), (round == 0 ? "" : "Návrat: ") + what[i], "world", null, null);
+                else waitTicks(2);
+            }
+            waitTicks(30);
             if (round == 0) {
-                client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
-                waitTicks(10);
-                shot("podoba/0_chrbat", "Maska a plášť zozadu", "world", null, null);
-                server(srv -> EliteService.look(player(srv), 1));
-                waitTicks(10);
-                shot("podoba/1_chrbat", "Kabát a polmaska zozadu", "world", null, null);
-                client("spredu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
-                waitTicks(10);
-                shot("podoba/1", "Magická podoba: kabát a polmaska", "world", null, null);
+                shot("premena/9", "Magická podoba za súmraku: oči a kryštál svietia", "world", null, null);
+                command("time set 6000");
+                waitTicks(20);
+                for (int look = 0; look < 2; look++) {
+                    int l = look;
+                    String name = look == 0 ? "Maska a plášť" : "Kabát a polmaska";
+                    server(srv -> EliteService.look(player(srv), l));
+                    client("spredu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+                    command("tp @a " + at(0.5, 0, 12.5) + " 180 5");
+                    waitTicks(12);
+                    shot("podoba/" + look, name + " spredu", "world", null, null);
+                    command("tp @a " + at(0.5, 0, 12.5) + " 140 5");
+                    waitTicks(10);
+                    shot("podoba/" + look + "_bok", name + " zboku", "world", null, null);
+                    command("tp @a " + at(0.5, 0, 12.5) + " 180 5");
+                    client("zozadu", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+                    waitTicks(10);
+                    shot("podoba/" + look + "_chrbat", name + " zozadu", "world", null, null);
+                }
+                client("z vlastných očí", mc -> {
+                    mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                    mc.options.fov().set(70);
+                    mc.options.hideGui = false;
+                });
+                command("tp @a " + at(0.5, 0, 12.5) + " 180 10");
+                waitTicks(12);
+                shot("palica/ruka", "Palica z vlastných očí", "world", null, null);
+                client("bez lišty", mc -> mc.options.hideGui = true);
+                server(srv -> EliteService.look(player(srv), 0));
+                client("kamera", mc -> {
+                    mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                    mc.options.fov().set(45);
+                });
+                command("time set 13000");
+                waitTicks(30);
             }
         }
+        command("time set 6000");
         client("kamera späť", mc -> {
             mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
             mc.options.fov().set(70);

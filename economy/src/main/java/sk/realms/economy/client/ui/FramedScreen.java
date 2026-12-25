@@ -114,7 +114,7 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
     }
 
     protected UiButton button(int x, int y, int w, int h, Component text, UiButton.Kind kind, Runnable action) {
-        return addRenderableWidget(new UiButton(gx(x), gy(y), w, h, text, kind, b -> action.run()));
+        return addRenderableWidget(new UiButton(gx(x), gy(y), w, h, text, kind, b -> action.run()).skin(skin()));
     }
 
     /** Hlavná akcia (červená pečiatka), vždy na rovnakom mieste: pravá strana dole. */
@@ -224,8 +224,8 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
             right -= w + 3;
         }
         Component sub = subtitle();
-        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, Ui.INK_SOFT);
-        Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, Ui.INK);
+        if (!sub.getString().isEmpty()) Ui.text(g, font, sub, Ui.LX0, Ui.SUB_Y, Ui.PAGE_W, skin().inkSoft());
+        Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();
         if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);

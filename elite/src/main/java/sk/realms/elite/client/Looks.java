@@ -20,9 +20,13 @@ public final class Looks extends AvatarRenderStateModifier {
     public static final String[] NAMES = {"mask", "coat"};
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
+    /** Podoba pre vrstvu doplnkov (RegaliaLayer). */
+    public static final net.minecraft.util.context.ContextKey<Integer> LOOK = new net.minecraft.util.context.ContextKey<>(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "look"));
+    /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
+    public static int preview = -1;
 
     static {
-        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/" + NAMES[i]), texture("entity/look/" + NAMES[i] + "_cape"), null, PlayerModelType.WIDE);
+        for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/" + NAMES[i]), null, null, PlayerModelType.WIDE);
     }
 
     private static ClientAsset.ResourceTexture texture(String path) { return new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath(RealmsElite.MODID, path)); }
@@ -40,10 +44,11 @@ public final class Looks extends AvatarRenderStateModifier {
 
     @Override
     public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
-        Integer look = MAGIC.get(avatar.getUUID());
+        Integer look = preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
         if (look == null) return;
         state.skin = SKINS[look];
-        state.showCape = true;
+        state.showCape = false;
+        state.setRenderData(LOOK, look);
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.getUUID().equals(avatar.getUUID())) state.nameTag = null;

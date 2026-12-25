@@ -23,7 +23,7 @@ Má prednosť pred staršími bodmi konceptu, kde sa líšia.
 
 ## Čo je v hre
 - **Mory a motýle** (`world/InsectEntity`): mora sa rodí v noci pod holým nebom a letí za svetlom, motýľ cez deň na tráve a letí ku kvetom. Občas si sadnú. Rodia sa cez `data/realms_elite/neoforge/biome_modifier/insects.json`.
-- **Premena hmyzu**: zakladateľ klikne na divý kus, ten zmení farbu (mora fialová, motýľ zlatý), ostane pri ňom a nezmizne. Cudzí hráč ho nepremení ani nevezme.
+- **Premena hmyzu**: zakladateľ klikne na divý kus, ten zmení farbu (mora = akuma, sýto fialová; motýľ = amok, sýto ružový), ostane pri ňom a nezmizne. Cudzí hráč ho nepremení ani nevezme.
 - **Palica** (`content/CaneItem`): klik na vlastný hmyz ho vloží (3 kusy), klik do vzduchu jeden vypustí, klik v zakrádaní spustí premenu. Obsah je v zázname Elity (`core/Order`), predmet je len kópia. Privolá sa v okne.
 - **Premena zakladateľa** (`world/EliteService`, `client/Swarm`): kláves V alebo palica. 86 tikov, podoba sa vymení v 48. tiku, keď je kŕdeľ najhustejší. Ostatným príde hlásenie o odchode alebo príchode hráča a nad hlavou nemá meno.
 - **Magická podoba** (`client/Looks`): dva skiny s plášťom (maska a plášť, kabát a polmaska). +20 života, +8 brnenia, +4 útoku, +15 % rýchlosti, odolnosť proti odhodeniu 50 %, liečenie pol srdca za 2 sekundy.
@@ -47,3 +47,17 @@ Má prednosť pred staršími bodmi konceptu, kde sa líšia.
 ## Testy
 - JUnit `OrderTest` 4/4, GameTesty 5 (`elite_founder`, `elite_insect`, `elite_cane`, `elite_change`, `elite_secret`).
 - Snímky: `tools/review/capture.sh elite sk_sk`. Textúry: `python3 tools/art/elite/gen.py`.
+
+## Úroveň vzhľadu (25. 12., po pripomienke zakladateľa)
+
+Zakladateľ 25. 12. 01:58: premena „ako z Temu“, skiny a palica „úbohé“, okno má byť v jeho motíve s motýľmi; akumy fialové, amoky ružové, sýto. Prerobené:
+
+- **Premena** (`client/Swarm`): 190 kusov 3D hmyzu (dve mávajúce krídla, telo v smere letu), dve protibežné špirály, zámotok, záblesk a rozlet, návrat do kryštálu; znak na zemi, žiara, závoj, iskry, svetelný prach, vrstvený zvuk. Čas 86 tikov, výmena v 48. ostáva.
+- **Podoby**: skiny 256×256 (4 body na bod modelu), svietiace oči a kryštál (`*_glow.png`), 3D doplnky `client/RegaliaModel` + `RegaliaLayer`: maska = golier, plecia na rukách, spona, kryštál, dlhý plášť, šosy; kabát = vlasy, polmaska, stojatý golier, viazanka, brošňa, šosy s fialovou podšívkou. Vanilla plášť sa nepoužíva.
+- **Palica** (trieda Signature): 3D model `models/item/cane_hand.json` (20 prvkov, zdroj `tools/art/elite/cane.py`), kryštál svieti; v inventári plochá ikona.
+- **Okno**: nový vzhľad `Skin.ELITE` v spoločnom rámci Economy (jediný tmavý vzhľad: `Skin.dark/ink/inkSoft/card`), okolo živé akumy a amoky, postava v 3D.
+- Textúry: `tools/art/elite/gen.py`.
+
+Môj predpoklad: „akumovia“ sú premenené mory a „amokovia“ premenené motýle. Ak mali byť fialové a ružové až bytosti z Autority a Esencie, farby hmyzu sa zmenia jedným riadkom v `gen.py`.
+
+Neurobené / otvorené: zdroj `.bbmodel` palice (model je písaný skriptom, Blockbench som nepoužil); ruka z prvej osoby má pôvodný skin; skiny sú moja kresba podľa obrázkov, nie ich presný prepis; vizuál triedy Signature čaká na schválenie zakladateľa.

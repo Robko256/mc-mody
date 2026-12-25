@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Elite: úroveň vzhľadu zakladateľa
+- **Stav**: po pripomienke zakladateľa prerobená premena v kŕdli (3D hmyz, znak, záblesk, zvuk), skiny 256×256 so svietiacimi očami, 3D doplnky podôb (`RegaliaModel`), 3D palica, okno v novom vzhľade `Skin.ELITE`. Akumy fialové, amoky ružové. Zápis `docs/elite/02`.
+- **Testy**: build Economy + Elite, GameTesty 76 (5 Elite), snímky `tools/review/capture.sh elite sk_sk` (26, bez chýb).
+- **Neoverené**: hranie rukou, viac hráčov, Mac, zvuk (cloud nemá zvukové zariadenie), výkon premeny na cieľovom stroji.
+- **Ďalší krok**: schválenie vizuálu zakladateľom; potom dimenzia so sieňou a hlbší chov.
 ## 2026-12-24 – Guvernér radí, vlastný plagát
 - **Stav**: záložka Rada v knihe Centrálnej banky (odhad sadzby, najlepšie ponuky bánk, známka), vlastný plagát predajne na plagátovej tabuli (7 dní, dosah +25). Zápis `docs/economy/49`.
 - **Testy**: build + JUnit, GameTesty Economy 71 (plagát v teste `shop`). Hranie `REVIEW_SCENE=karta` so snímkou rady guvernéra.

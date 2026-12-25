@@ -80,6 +80,17 @@ public class UiButton extends Button {
             return;
         }
         int text;
+        if (skin.dark()) {
+            // Tmavý vzhľad (Elita): fialové hlavné tlačidlo, lakované vedľajšie, vybrané má ružovú linku.
+            int face = !active ? 0xFF1E1628 : kind == Kind.PRIMARY ? (hot ? 0xFF8444F4 : 0xFF6A1EE0) : kind == Kind.DANGER ? (hot ? 0xFF9A1450 : 0xFF7A0A3E)
+                    : selected ? 0xFF45206E : hot ? 0xFF38224E : 0xFF2A1A3C;
+            bevel(g, x0, y0, x1, y1, face, active ? 0x40FFFFFF : 0x10FFFFFF, 0x50000000, selected || kind == Kind.PRIMARY ? 0xFFCFCCDC : 0xFF6E6C7C);
+            if (selected && active) g.fill(x0 + 1, y1 - 3, x1 - 1, y1 - 1, 0xFFFF4FB8);
+            text = !active ? skin.inkOff() : kind == Kind.PRIMARY ? 0xFFFFFFFF : skin.ink();
+            String label = Ui.fit(font, getMessage().getString(), getWidth() - 6, Ui.BOLD);
+            g.text(font, Ui.in(Ui.BOLD, label), x0 + (getWidth() - Ui.width(font, label, Ui.BOLD)) / 2, y0 + (getHeight() - 9) / 2, text, false);
+            return;
+        }
         switch (kind) {
             case PRIMARY -> {
                 if (active) bevel(g, x0, y0, x1, y1, hot ? Ui.STAMP_HI : Ui.STAMP, 0x60FFFFFF, Ui.STAMP_DARK, Ui.INK_DARK);

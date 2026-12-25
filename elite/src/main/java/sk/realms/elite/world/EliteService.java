@@ -103,8 +103,9 @@ public final class EliteService {
             insect.claim(sp.getUUID());
             member(sp).changed++;
             dirty(server);
-            level.sendParticles(ParticleTypes.WITCH, insect.getX(), insect.getY() + 0.2, insect.getZ(), 14, 0.2, 0.2, 0.2, 0.02);
-            level.sendParticles(ParticleTypes.END_ROD, insect.getX(), insect.getY() + 0.2, insect.getZ(), 6, 0.15, 0.15, 0.15, 0.01);
+            // Akuma sa rozžiari fialovo, amok ružovo.
+            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
+            level.sendParticles(ParticleTypes.END_ROD, insect.getX(), insect.getY() + 0.2, insect.getZ(), 4, 0.1, 0.1, 0.1, 0.01);
             level.playSound(null, insect.getX(), insect.getY(), insect.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.4F);
             say(sp, insect.kind() == Order.MOTH ? "insect.moth" : "insect.butterfly");
             return true;
