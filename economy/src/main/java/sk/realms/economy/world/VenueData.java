@@ -124,5 +124,8 @@ public final class VenueData extends SavedData {
 
     public static VenueData get(MinecraftServer server) { return server.getDataStorage().computeIfAbsent(TYPE); }
 
+    /** Stredy hotových budov. */
+    public List<BlockPos> doneAt() { return sites.stream().filter(s -> s.done && !s.razing).map(s -> s.lot().getCenter().atY(s.origin.getY() + 1)).toList(); }
+
     public List<Site> of(String company) { return sites.stream().filter(s -> s.company.equals(company) && !s.razing).toList(); }
 }

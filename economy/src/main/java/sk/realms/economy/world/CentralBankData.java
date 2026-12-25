@@ -33,6 +33,9 @@ public final class CentralBankData extends SavedData {
 
     /** Bod (0, 0, 0) plánu: prvý blok nad trávou v osi budovy; {@code null} = miesto sa ešte hľadá. */
     @Nullable BlockPos origin;
+
+    /** Kde banka stojí, alebo {@code null}. */
+    public @Nullable BlockPos at() { return origin; }
     /** Koľko krokov stavby je hotových. */
     int progress;
     /** Verzia plánu, podľa ktorej budova stojí; prázdna = ešte nie je dostavaná. */

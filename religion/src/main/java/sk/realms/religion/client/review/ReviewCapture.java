@@ -386,6 +386,18 @@ public final class ReviewCapture {
         command("time set midnight");
         shop("noc", "Obchod v noci", 7, 3, -8.5, -.4, 3.4, 2);
         command("time set 1000");
+        look(town(5, 4, -12), town(0, 1, -6));
+        waitTicks(200);
+        shot("mesto/veriaci", "Veriaci sú cez deň obyčajní ľudia mesta", "world", null, null);
+        client("k veriacemu", mc -> {
+            sk.realms.religion.content.Townsman w = null;
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof sk.realms.religion.content.Townsman t && (w == null || t.distanceTo(mc.player) < w.distanceTo(mc.player))) w = t;
+            if (w == null) throw new IllegalStateException("v meste nikto z kultu nechodí");
+            Vec3 ahead = Vec3.directionFromRotation(0, w.yBodyRot), from = w.position().add(ahead.scale(1.6));
+            mc.player.connection.sendCommand(String.format(Locale.ROOT, "tp @s %.2f %.2f %.2f facing %.2f %.2f %.2f", from.x, from.y - .3, from.z, w.getX(), from.y - .75, w.getZ()));
+        });
+        waitTicks(8);
+        shot("mesto/odznak", "Prezradí ho len malá mora na hrudi", "world", null, null);
         server(srv -> CultMenu.open(player(srv), CultMenu.ARCHIVE));
         waitTicks(20);
         shot("okno/archiv", "Archív tajomstiev", "gui", null, null);

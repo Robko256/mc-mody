@@ -10,12 +10,22 @@ import org.jspecify.annotations.Nullable;
  */
 public final class CityApi {
     /** {@code people} = skutoční obyvatelia osady. */
-    public record Seat(String name, int people) {
+    public record Seat(String name, int people, net.minecraft.core.@Nullable BlockPos center) {
     }
 
     private static @Nullable Function<MinecraftServer, Seat> source;
 
     private CityApi() {
+    }
+
+    /** Kde v Overworlde mesto naozaj stojí: stred sídla, budovy podnikov a Centrálna banka. Sem chodia ľudia, ktorých kreslia iné mody. */
+    public static java.util.List<net.minecraft.core.BlockPos> places(MinecraftServer server) {
+        java.util.List<net.minecraft.core.BlockPos> out = new java.util.ArrayList<>(sk.realms.economy.world.VenueData.get(server).doneAt());
+        var bank = sk.realms.economy.world.CentralBankData.get(server).at();
+        if (bank != null) out.add(bank);
+        Seat s = seat(server);
+        if (s != null && s.center() != null) out.add(s.center());
+        return out;
     }
 
     public static void setSeat(@Nullable Function<MinecraftServer, Seat> s) { source = s; }

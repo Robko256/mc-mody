@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-25 – Veriaci po meste
+- **Stav**: `world/TownLife` + `content/Townsman` (hľadanie cesty, bez dedinčanského rozumu), odznak mory, miesta mesta cez `CityApi.places` (`Seat` má `center`).
+- **Testy**: build, 158 Religion GameTestov 8× po sebe, snímky `mesto/veriaci`, `mesto/odznak`. Testy kultu medzi sebou čistia telá aj zážitky ľudí.
+- **Neoverené**: chôdza v zložitom meste (ploty, schody), viac hráčov, výkon na cieľovom stroji.
+
 ## 2026-12-25 – Kult zakladateľa podľa nového konceptu
 - **Stav**: nové kostýmy, 1. úroveň za 2 000 €, zlatý salón a palácik, pápežov úrad, hlas na diaľku (K), denný život ľudí v krypte (`docs/religion/05`).
 - **Testy**: build Religion, 157 GameTestov, snímky `tools/review/capture.sh religion sk_sk`. `cult_dark` raz spadol na cudzom predmete v susedstve testu, opakovane prešiel.
