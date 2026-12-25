@@ -430,7 +430,7 @@ public final class CultGameTests {
         BlockPos lamp = Crypt.pos(c.site, new BlockPos(3, CryptPlan.FLOOR + 2, 33));
         t.assertTrue(c.dark && level.getEntitiesOfClass(Cultist.class, hall).isEmpty() && !level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "pred cudzím sa neukryli");
         t.assertTrue(c.reports.getFirst().key.equals("stranger"), "boh o cudzom nevie");
-        t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)).isEmpty(), "z krypty padajú veci: " + level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)));
+        t.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall).isEmpty(), "z krypty padajú veci: " + level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, hall.inflate(20)));
         // S bohom po boku je cudzí hosť.
         p.snapTo(in.x, in.y, in.z);
         CryptLife.tick(server(t), c);

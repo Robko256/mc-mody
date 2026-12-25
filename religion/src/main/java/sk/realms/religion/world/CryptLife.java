@@ -60,6 +60,7 @@ public final class CryptLife {
     /** Denný život: kam kto práve ide (svetové body) a kde v krypte skončí (miestne x, z). */
     private final Map<String, Deque<Vec3>> routes = new HashMap<>();
     private final Map<String, double[]> where = new HashMap<>();
+    private Cult.@Nullable Site home;
     private long spoke = -1;
 
     private CryptLife() {
@@ -90,6 +91,15 @@ public final class CryptLife {
             clear();
             inside = false;
             return;
+        }
+        // Iná krypta (nový svet, ďalší test) = telá aj chôdza od začiatku, inak by ostali stáť v starej.
+        if (s != home) {
+            clear();
+            march = List.of();
+            words.clear();
+            seconds = 0;
+            spoke = -1;
+            home = s;
         }
         seconds++;
         if (hidden(server, level, c, s)) return;
