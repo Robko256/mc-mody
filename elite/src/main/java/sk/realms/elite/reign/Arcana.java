@@ -136,6 +136,12 @@ public final class Arcana {
     /** Preletí z jedného miesta do druhého. */
     public static void fly(ServerLevel level, Vec3 a, Vec3 b, Act what) { show(level, PlumeNetwork.Glimpse.FLY, a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, what, 1); }
 
+    /** Vytrhnutý blok: celý vletí do papule, alebo odletí a dopadne na zem. */
+    static void block(ServerLevel level, BlockPos at, net.minecraft.world.level.block.state.BlockState st, Vec3 way, boolean eaten) {
+        PlumeNetwork.Glimpse g = new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.BLOCK, at.getX(), at.getY(), at.getZ(), (float) way.x, (float) way.y, (float) way.z, net.minecraft.world.level.block.Block.getId(st), eaten ? 0 : 1);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at.getX(), at.getY(), at.getZ()) < 96 * 96) PlumeNetwork.send(p, g);
+    }
+
     /** Reťaz alebo niť napnutá medzi dvoma miestami. */
     public static void chain(ServerLevel level, Vec3 a, Vec3 b, Act what) { show(level, PlumeNetwork.Glimpse.CHAIN, a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, what, 1); }
 
