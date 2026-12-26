@@ -26,6 +26,7 @@ public final class RealmsElite {
 
     public RealmsElite(IEventBus modBus, ModContainer container) {
         sk.realms.elite.astral.AstralContent.register(modBus);
+        sk.realms.elite.home.HomeContent.register(modBus);
         EliteContent.register(modBus);
         EliteGuide.register();
         sk.realms.elite.reign.ReignContent.register(modBus);

@@ -61,6 +61,12 @@ public class EliteMenu extends AbstractContainerMenu {
                 else EliteService.look(sp, number);
             }
             case MANOR -> {
+                // Najprv ukážka vo svete, stavia sa až po potvrdení.
+                if (EliteService.order(sp.level().getServer()).manor == null) {
+                    sp.closeContainer();
+                    sk.realms.elite.astral.ManorService.preview(sp);
+                    return;
+                }
                 sk.realms.elite.astral.ManorService.Refusal r = sk.realms.elite.astral.ManorService.toggle(sp);
                 ok = r == sk.realms.elite.astral.ManorService.Refusal.NONE;
                 // Stavbu je vidno vo svete, nie v okne.

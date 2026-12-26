@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: dom a rezidencia (5. z 5 častí prerábky Argosa)
+- **Stav**: `docs/elite/16-dom-a-rezidencia.md`. Dom vo svete ľudí a rezidencia na Dvore Siedmich podľa schváleného konceptu, chov zrušený, efekty ako 3D modely v pohybe.
+- **Testy**: JUnit, 183 GameTestov Elity (nové `elite_vault` = sochy, výťah, presun trezora), snímky a videá z hry `dom`, `sidlo`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa z hrania.
+
 ## 2026-12-26 – Elite: prerábka šiestich členov
 - **Stav**: `docs/elite/15-clenovia.md`. Každý člen má úder, moc na dav, úder do konca a pohyb na spoločných klávesoch, nápovedu na obrazovke a premenu morfingom; všetky moci účinkujú na obyčajné tvory a bez častíc.
 - **Testy**: JUnit, GameTesty Elity (nové `arts_*`), videá `REVIEW_SCENE=prerabka`.

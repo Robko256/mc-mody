@@ -24,8 +24,8 @@ public class CaneItem extends Item {
             // V spojení to isté gesto, ktorým sa začalo, ho aj ukončí.
             if (sp.isShiftKeyDown() && sk.realms.elite.astral.Meeting.host(sp)) sk.realms.elite.astral.Meeting.end(sp.level().getServer());
             else if (sp.isShiftKeyDown()) EliteService.change(sp);
-            // V nočnej polovici viraria mory z palice vypustí; inde pravý klik patrí vejáru v druhej ruke.
-            else if (!sk.realms.elite.astral.Nursery.settle(sp)) return InteractionResult.PASS;
+            // Bez zakrádania patrí pravý klik vejáru v druhej ruke.
+            else return InteractionResult.PASS;
             return InteractionResult.SUCCESS_SERVER;
         }
         return player.isShiftKeyDown() ? InteractionResult.SUCCESS : InteractionResult.PASS;

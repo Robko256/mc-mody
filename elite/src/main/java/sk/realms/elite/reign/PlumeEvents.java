@@ -20,7 +20,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import sk.realms.economy.mind.Folk;
 import sk.realms.elite.content.EliteContent;
-import sk.realms.elite.content.KeepsakeItem;
 import sk.realms.elite.core.Reign.Servant;
 import sk.realms.elite.world.EliteService;
 
@@ -73,17 +72,6 @@ final class PlumeEvents {
                 e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
                 return;
             }
-            // V zakrádaní s prázdnou rukou vezme človeku drobnosť; húsenica podľa nej nájde majiteľa.
-            if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer sp) || !sp.isShiftKeyDown() || !e.getItemStack().isEmpty() || !EliteService.acting(sp) || e.getTarget() instanceof FormEntity) return;
-            var who = e.getTarget() instanceof ServerPlayer ? null : Folk.of(e.getTarget());
-            if (who == null) return;
-            Folk.Person p = Folk.find(sp.level().getServer(), who);
-            if (p == null) return;
-            e.setCanceled(true);
-            e.setCancellationResult(InteractionResult.SUCCESS_SERVER);
-            if (sp.getInventory().contains(s -> KeepsakeItem.of(s, who))) return;
-            ReignService.give(sp, KeepsakeItem.create(who, p.name()));
-            Plumes.say(sp, "keepsake", Folk.name(p.name()));
         });
         bus.addListener(EventPriority.HIGH, PlayerInteractEvent.RightClickItem.class, e -> {
             if (!command(e.getEntity(), e.getHand(), e.getItemStack())) return;

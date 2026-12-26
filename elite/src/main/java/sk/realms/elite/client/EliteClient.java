@@ -78,17 +78,24 @@ public final class EliteClient {
         EliteNetwork.onLook = Looks::set;
         EliteNetwork.onShift = Metamorph::ready;
         sk.realms.economy.client.motion.Motions.stance(Poise::of);
+        HomeGhost.register(NeoForge.EVENT_BUS);
         EliteNetwork.onPage = MidnightPage::set;
         sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
         menu();
         modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MENU.get(), EliteScreen::new));
-        modBus.addListener(RegisterMenuScreensEvent.class, e -> e.register(EliteContent.MEETING.get(), MeetingScreen::new));
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> {
+            e.register(EliteContent.MEETING.get(), MeetingScreen::new);
+            e.register(sk.realms.elite.home.HomeContent.LIFT_MENU.get(), LiftScreen::new);
+        });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             e.registerEntityRenderer(EliteContent.MOTH.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BUTTERFLY.get(), InsectRenderer::new);
             e.registerEntityRenderer(EliteContent.BROOD.get(), BroodRenderer::new);
             e.registerEntityRenderer(EliteContent.ECHO.get(), sk.realms.economy.client.people.PersonRenderer::new);
             e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.FURNITURE.get(), context -> new HallRenderer());
+            e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.STATUE_ENTITY.get(), StatueRenderer::new);
+            e.registerBlockEntityRenderer(sk.realms.elite.home.HomeContent.MOTOR.get(), context -> new HomeRenderers.Motor());
+            e.registerEntityRenderer(sk.realms.elite.home.HomeContent.CAR.get(), HomeRenderers.Car::new);
         });
         modBus.addListener(EntityRenderersEvent.AddLayers.class, e -> {
             for (var type : e.getSkins()) {

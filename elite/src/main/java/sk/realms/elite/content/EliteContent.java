@@ -30,7 +30,7 @@ public final class EliteContent {
 
     public static final DeferredHolder<EntityType<?>, EntityType<InsectEntity>> MOTH = insect("moth");
     public static final DeferredHolder<EntityType<?>, EntityType<InsectEntity>> BUTTERFLY = insect("butterfly");
-    /** Hniezdo chovu (vajíčko, húsenica, kukla) a obraz človeka v spojení; oboje vytvára server a do sveta sa neukladá. */
+    /** Kvet, koruna a kukla s človekom a obraz človeka v spojení; oboje vytvára server a do sveta sa neukladá. */
     public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.elite.astral.BroodEntity>> BROOD = ENTITIES.registerEntityType("brood", sk.realms.elite.astral.BroodEntity::new, MobCategory.MISC, b -> b.sized(1.3F, 1.7F).clientTrackingRange(6).updateInterval(20).noSave().noSummon().fireImmune());
     public static final DeferredHolder<EntityType<?>, EntityType<sk.realms.elite.astral.EchoEntity>> ECHO = ENTITIES.registerEntityType("echo", sk.realms.elite.astral.EchoEntity::new, MobCategory.MISC, b -> b.sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(6).updateInterval(3).noSave().noSummon().fireImmune());
     public static final DeferredHolder<MenuType<?>, MenuType<sk.realms.elite.astral.MeetingMenu>> MEETING = MENUS.register("meeting", () -> new MenuType<>((id, inv) -> new sk.realms.elite.astral.MeetingMenu(id), FeatureFlags.VANILLA_SET));
@@ -38,7 +38,6 @@ public final class EliteContent {
     public static final DeferredItem<FanItem> FAN = ITEMS.registerItem("fan", FanItem::new, p -> p.stacksTo(1).rarity(Rarity.EPIC));
     /** Prsteň, ktorý sa zhmotní, keď pierko nemá do čoho vletieť. */
     public static final DeferredItem<net.minecraft.world.item.Item> RING = ITEMS.registerItem("ring", net.minecraft.world.item.Item::new, p -> p.stacksTo(1).rarity(Rarity.RARE));
-    public static final DeferredItem<KeepsakeItem> KEEPSAKE = ITEMS.registerItem("keepsake", KeepsakeItem::new, p -> p.stacksTo(1));
     public static final DeferredHolder<MenuType<?>, MenuType<EliteMenu>> MENU = MENUS.register("founder", () -> new MenuType<>((id, inv) -> new EliteMenu(id), FeatureFlags.VANILLA_SET));
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("elite", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.realms_elite.elite")).icon(() -> CANE.get().getDefaultInstance())
@@ -46,6 +45,7 @@ public final class EliteContent {
                 out.accept(CANE.get());
                 out.accept(FAN.get());
                 sk.realms.elite.astral.AstralContent.ITEMIZED.forEach(b -> out.accept(b.get()));
+                sk.realms.elite.home.HomeContent.SHOWN.forEach(b -> out.accept(b.get()));
             }).build());
 
     private EliteContent() {

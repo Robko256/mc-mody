@@ -109,6 +109,8 @@ public final class Order {
         public int x, y, z, turn;
         /** Ktorý krok stavby je na rade; po dokončení −1. */
         public int layer;
+        /** Ktorý dom to je: 0 = prvý, 1 = dom na kopci. */
+        public int plan;
     }
     /** Atramenty EliNews: čo majú čitatelia cítiť. {@link #PLAIN} = číslo vyjde bez zásahu. */
     public static final int PLAIN = -1, FEAR = 0, ANGER = 1, CALM = 2, JOY = 3, INKS = 4;
@@ -118,8 +120,6 @@ public final class Order {
     public String issue = "";
     public int inked = PLAIN, inkedPeople;
 
-    /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
-    public long greenhouseDay;
     /** Pozícia, ktorú si zakladateľ práve skúša; 0 = je sám sebou. Vlastný záznam zakladateľa medzitým nemenne čaká. */
     public int trial;
     /** Či je pri skúšaní v podobe skúšaného člena. */

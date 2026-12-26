@@ -113,12 +113,6 @@ public final class Plumes {
         return k == null ? Refusal.SAME : ReignService.offer(sp, who, k, false, flown);
     }
 
-    /** Mora z viraria, ktorá zjedla jeho vec, ho nájde kdekoľvek na svete. */
-    public static String seek(ServerPlayer sp, UUID who) {
-        Refusal r = moth(sp, who, true);
-        return r == Refusal.NONE ? "taken" : r == Refusal.REFUSED ? "refused" : "lost";
-    }
-
     // Kukla Dvojníka ---------------------------------------------------
 
     /** Uzavrie človeka do kukly; {@code servant} &gt; 0 = visí v nej pravý, kým ho nahrádza Dvojník. */
@@ -265,6 +259,9 @@ public final class Plumes {
         return Refusal.NONE;
     }
 
+    /** Predmet z police v dome privolá svojho amoka; prečo to nejde, povie sám. */
+    public static void call(ServerPlayer sp, Senti k) { say(sp, summon(sp, k.ordinal())); }
+
     // ------------------------------------------------------------------ palica a vejár
 
     private static int slashed, opened;
@@ -336,7 +333,6 @@ public final class Plumes {
         Reign r = ReignService.reign(server);
         Flock f = r.flock;
         f.second();
-        if (f.grow(Minds.day(server))) ReignService.dirty(server);
         ServerPlayer sp = ReignService.founder(server);
         for (Flock.Cell c : List.copyOf(f.cells)) {
             ServerLevel level = ReignService.level(server, c.level);
