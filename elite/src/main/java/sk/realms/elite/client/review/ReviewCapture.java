@@ -124,7 +124,7 @@ public final class ReviewCapture {
             if (scene.equals("polnoc")) midnight();
             if (scene.startsWith("akumovia")) ReignScene.script(this, scene);
             if (scene.startsWith("argos")) ArgosScene.script(this, scene.length() > 6 ? scene.substring(6) : "");
-            if (scene.equals("pav") || scene.equals("skaza") || scene.equals("amoky") || scene.equals("svety") || scene.equals("predstavenie") || scene.equals("amoky_pohyb") || scene.equals("amoky_moc")) PlumeScene.script(this, scene);
+            if (scene.equals("pav") || scene.equals("skaza") || scene.equals("amoky") || scene.equals("svety") || scene.equals("predstavenie") || scene.equals("mory") || scene.equals("amoky_pohyb") || scene.equals("amoky_moc")) PlumeScene.script(this, scene);
             if (scene.equals("prerabka") || scene.startsWith("prerabka_")) ArtsScene.script(this, scene.length() > 9 ? scene.substring(9) : "");
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);

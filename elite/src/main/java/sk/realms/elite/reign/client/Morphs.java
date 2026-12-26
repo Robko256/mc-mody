@@ -100,6 +100,11 @@ public final class Morphs extends AvatarRenderStateModifier {
         camera = null;
     }
 
+    /** Telo, ktoré sa dá zachytiť do kvádrov. Mora, motýľ a drak sa kreslia inak než ostatné živé bytosti a morfing nimi hru zhodí. */
+    public static boolean fleshy(@Nullable LivingEntity e) {
+        return e != null && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e).createRenderState(e, 1) instanceof LivingEntityRenderState;
+    }
+
     static boolean shaped(UUID who) { return WORN.containsKey(who); }
 
     static @Nullable LivingEntity shape(UUID who) { return WORN.get(who) instanceof Form f ? f.body : null; }
@@ -109,6 +114,7 @@ public final class Morphs extends AvatarRenderStateModifier {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         LivingEntity body = m.kind().isEmpty() ? null : Shape.model(mc.level, m.kind(), m.data()), old = shape(m.who());
+        if (!fleshy(body)) body = null;
         if (body == null) WORN.remove(m.who());
         else WORN.put(m.who(), new Form(body, m.name()));
         Player p = mc.level.getPlayerByUUID(m.who());
@@ -153,7 +159,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Z človeka alebo tvora {@code was} vyrastie akuma {@code entity}; staré telo si klient podrží, aj keď ho server už odstránil. */
     static void host(int entity, int was) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getEntity(was) instanceof LivingEntity body) TURNS.put(entity, new Turn(Visions.now(), body, null, -1, -1));
+        if (mc.level != null && mc.level.getEntity(was) instanceof LivingEntity body && fleshy(body)) TURNS.put(entity, new Turn(Visions.now(), body, null, -1, -1));
     }
 
     /** Telo zostane rovnaké, len pod kožou narastie alebo sa zmenší. */
@@ -166,7 +172,7 @@ public final class Morphs extends AvatarRenderStateModifier {
     /** Bytosť zanikne: hmota jej telo zakryje a po kúskoch odletí k tomu, kto si ju vzal, alebo sa rozletí. */
     static void vanish(int entity, int to) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !(mc.level.getEntity(entity) instanceof LivingEntity body) || body == mc.player) return;
+        if (mc.level == null || !(mc.level.getEntity(entity) instanceof LivingEntity body) || body == mc.player || !fleshy(body)) return;
         if (GONE.size() >= 24) GONE.removeFirst();
         GONE.add(new Gone(body, body.position(), to, Visions.now(), new Flesh.Memory()));
     }

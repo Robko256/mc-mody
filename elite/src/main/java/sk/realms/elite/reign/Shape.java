@@ -64,6 +64,8 @@ public final class Shape {
 
     /** Zapamätá si bytosť, na ktorú sa díva; {@code null} = na toto sa zmeniť nedá. */
     static Flock.@Nullable Sight look(ServerPlayer sp, LivingEntity e) {
+        // Drak ani hmyz nemajú telo, do ktorého sa dá prejsť.
+        if (e instanceof sk.realms.elite.world.InsectEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return null;
         Entity seen = e;
         Flock.Sight s = new Flock.Sight();
         if (e instanceof ServerPlayer p) {

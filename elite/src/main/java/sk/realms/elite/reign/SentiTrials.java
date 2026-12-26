@@ -38,6 +38,11 @@ public final class SentiTrials {
 
     public static void snap(ServerPlayer sp, int kind) { Mights.snap(sp, kind); }
 
+    /** Zánik hmoty aj na tom, čo telo z kvádrov nemá; snímka stráži, že to hru nezhodí. */
+    public static void vanish(net.minecraft.server.level.ServerLevel level) {
+        for (var e : level.getAllEntities()) if (e instanceof sk.realms.elite.world.InsectEntity || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) Beasts.vanish(e, null);
+    }
+
     public static void doom(ServerPlayer sp) { Mights.doom(sp); }
 
     public static String plan(ServerPlayer sp) { return Mights.plan(sp).act().name(); }
