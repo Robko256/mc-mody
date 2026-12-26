@@ -13,7 +13,7 @@ import java.util.zip.GZIPInputStream;
 import org.joml.Vector3f;
 
 /**
- * Diely ľudí mesta: odevy, hlavy, účesy a veci do rúk ako hladké plochy v jednej spoločnej textúre. Súbor {@code people.bin} pripravuje
+ * Diely ľudí mesta: odevy, hlavy, účesy a veci do rúk ako jednoduché kvádre v jednej spoločnej textúre. Súbor {@code people.bin} pripravuje
  * tools/art/ludia. Plocha buď má farbu priamo v textúre, alebo patrí do priehradky (pleť, vlasy, tri farby odevu, oči) a farbu dostane pri kreslení.
  */
 public final class PersonMesh {
