@@ -157,7 +157,7 @@ public class TerminalScreen extends FramedScreen<TerminalMenu> {
         } else {
             Ui.label(g, font, tr("ui.terminal.recipient"), Ui.LX0, Ui.TOP, lw, Ui.INK_SOFT);
             Ui.bold(g, font, Component.literal(s.ownerName()), Ui.LX0, Ui.TOP + 11, lw, Ui.INK);
-            Ui.text(g, font, Component.literal(String.valueOf(s.terminalId())), Ui.LX0, Ui.TOP + 23, lw, Ui.INK_SOFT);
+            if (s.terminalId() > 0) Ui.text(g, font, tr("ui.terminal.number", s.terminalId()), Ui.LX0, Ui.TOP + 23, lw, Ui.INK_SOFT);
             Ui.label(g, font, tr("ui.terminal.to"), Ui.RX0, Ui.RTOP, rw, Ui.INK_SOFT);
             Ui.big(g, font, CounterScreen.money(s.price()), Ui.RX0, Ui.RTOP + 10, rw, Ui.INK);
         }

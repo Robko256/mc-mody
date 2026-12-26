@@ -295,11 +295,11 @@ public final class ReviewCapture {
             return;
         }
 
-        // Bloky modu: každý zo 4 strán a zhora. Scéna „market“ = len bloky a obrazovky trhu (míľnik 3).
-        boolean marketOnly = scene.equals("market");
+        // Bloky modu: každý zo 4 strán a zhora. Scéna „market“ = len bloky a obrazovky trhu (míľnik 3), „okna“ = len obrazovky.
+        boolean marketOnly = scene.equals("market"), windows = scene.equals("okna");
         List<Identifier> blocks = BuiltInRegistries.BLOCK.keySet().stream()
                 .filter(id -> id.getNamespace().equals(RealmsEconomy.MODID))
-                .filter(id -> !marketOnly || id.getPath().equals("market_stall") || id.getPath().equals("notice_board")).sorted().toList();
+                .filter(id -> !windows).filter(id -> !marketOnly || id.getPath().equals("market_stall") || id.getPath().equals("notice_board")).sorted().toList();
         for (int i = 0; i < blocks.size(); i++) {
             Identifier id = blocks.get(i);
             int x = i * 6;
@@ -2464,7 +2464,11 @@ public final class ReviewCapture {
         review(state, p, "Tehelňa Hlinisko", sk.realms.economy.core.company.CompanyType.CONSTRUCTION, llc, 30_000);
         review(state, p, "Pražiareň Zrnko", sk.realms.economy.core.company.CompanyType.WORKSHOP, llc, 15_000);
         java.util.Map<String, String> ids = new java.util.HashMap<>();
-        for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) ids.put(c.name(), c.id());
+        for (var c : sk.realms.economy.world.CompanyService.companiesOf(p)) {
+            ids.put(c.name(), c.id());
+            // Ceny auditu a úradov rastú s mestom: ukážkové firmy musia mať na účte dosť na všetky kroky.
+            state.ledger().post(sk.realms.economy.core.TxType.NPC_SEED, List.of(new sk.realms.economy.core.Leg(sk.realms.economy.core.Ledger.ISSUANCE, c.accountId(), 60_000)), "review", null, 0, 0);
+        }
         String kotva = ids.get("Fondy Kotva"), vrana = ids.get("Pôžičky Vrana"), havran = ids.get("Exekúcie Havran"), sova = ids.get("Audit Sova"), brick = ids.get("Tehelňa Hlinisko"), roast = ids.get("Pražiareň Zrnko");
         sk.realms.economy.world.CompanyService.setNpcWorkers(p, brick, 2, 0, 240);
         var s = sk.realms.economy.world.CapitalService.state(srv);
@@ -2797,7 +2801,7 @@ public final class ReviewCapture {
         guiShot("company_registry", "step2_limited", "Krok 2: nebankovka – živnosť a 1-os. s.r.o. nie sú dovolené", null, "Hráč zvolil nebankovku");
         companyClient(s -> s.fillFounding("Strážna služba Sever", sk.realms.economy.core.company.CompanyType.SECURITY, sk.realms.economy.core.company.LegalForm.SOLE_TRADER, 1_000));
         guiShot("company_registry", "step3_short", "Krok 3: imanie pod minimom – tlačidlo nepustí ďalej", null, "Hráč zadá malé imanie");
-        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 6_000));
+        companyClient(s -> s.fillFounding("Pekáreň U Šimona", sk.realms.economy.core.company.CompanyType.BAKERY, sk.realms.economy.core.company.LegalForm.LLC, 15_000));
         guiShot("company_registry", "step3", "Založenie, krok 3: meno, imanie a zhrnutie", null, "Hráč vyplní meno a imanie");
         companyClient(sk.realms.economy.client.CompanyScreen::found);
         waitTicks(10);

@@ -880,7 +880,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     boolean on = allowed && f == form();
                     g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.INK_SOFT : Ui.CARD_EDGE));
                     g.fill(R0 + 1, cy + 1, R1 - 1, cy + FORM_H - 4,
-                            !allowed ? Ui.PAPER_DIM : (on ? Ui.ROW_SELECTED : (hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD)));
+                            !allowed ? Ui.PAPER_DIM : (on || hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD));
                 }
             }
             case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);

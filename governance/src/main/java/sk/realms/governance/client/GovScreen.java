@@ -699,7 +699,7 @@ public class GovScreen extends StateScreen {
     private void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean on, Runnable change) {
         row(g, x, y, w, h, false, () -> pick(change));
         g.fill(x, y, x + w, y + h, on ? Ui.STAMP : Ui.CARD_EDGE);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, on ? Ui.ROW_SELECTED : Ui.PAPER_CARD);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, on ? Ui.PAPER_HI : Ui.PAPER_CARD);
     }
 
     private static void emblem(GuiGraphicsExtractor g, Flag.Emblem e, int x, int y) {

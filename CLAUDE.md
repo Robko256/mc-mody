@@ -51,7 +51,7 @@ Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 1
 - **Magic / Elita – koncepčný zápis (25. 12.)**: `docs/magic/elite/necromancer.md` – Nekromant, vlastné Podsvetie, regulovaná armáda vanilla typov nemŕtvych bez oživovania Civilization NPC, Kosa smrti. Ostatné mechanické detaily sú návrh; nezačínať implementáciu len z tohto záznamu.
 - Rozhodnutia Economy: skill `economy-kontext`. Plné `docs/economy/01–19` čítaj **len keď skill nestačí**, len konkrétny súbor.
 - Plán Fázy 1: `docs/economy/17-prva-verzia.md`. Roadmap: `docs/00-roadmap.md`.
-- Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `realms-pohyb`, `realms-kniznice`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
+- Skills podľa úlohy (nenačítavaj všetky): `realms-architektura`, `realms-vizualny-styl`, `realms-bezpecnost-vykon`, `realms-rozhrania`, `realms-pohyb`, `realms-kniznice`, `realms-stavby`, `minecraft-modding`, `minecraft-testing`, `minecraft-resource-pack`, `minecraft-ci-release`.
 - Kód: `economy/` (mod `realms_economy`, balík `sk.realms.economy`), `civilization/` (mod `realms_civilization`, balík `sk.realms.civilization`), `governance/` (mod `realms_governance`), `elite/` (mod `realms_elite`, balík `sk.realms.elite`), `religion/` (mod `realms_religion`, balík `sk.realms.religion`). Modely: `art/`. Nástroje: `tools/`, `scripts/cloud-setup.sh`.
 
 ## Technika

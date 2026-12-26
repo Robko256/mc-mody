@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Okná všetkých modov na úzkej obrazovke (modernizácia, 10. časť)
+- **Stav**: okná Economy, Civilization, Governance, Religion a kolesá Elity prezreté na obrazovke 16 : 10 (1152 × 720) po anglicky, časť Economy aj po slovensky. Opravených asi 30 orezaných textov, nečitateľná vybraná právna forma pri založení firmy, prekrytie rady a hlásenia pri emisiách, prázdne číslo terminálu. Holuby sa dopĺňajú až po načítaní okolia. Stavebná sada je spísaná v skille `realms-stavby`.
+- **Nástroje**: `REVIEW_SIZE=1152x720` pre snímky, scéna `okna` (Economy bez blokov), ukážkové dáta scén `firmy` a `m5` opravené po prepočte cien.
+- **Testy**: JUnit všetkých modov, GameTesty na GitHube.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji. Dlhé vlastné mená firiem sa v zozname pečate skrátia (celé sú v podrobnostiach).
+- **Ďalší krok**: sídla ostatných členov Elity po dokončení zakladateľa, tlačidlo na zbúranie Štátneho domu.
+
 ## 2026-12-25 – Civilization: holuby a husi (modernizácia, 9. časť)
 - **Stav**: na námestí osady prilietajú holuby, pri statku sú husi (`world/BirdService`, `world/BirdEntity`, `docs/civilization/32`), cez GeckoLib, s vlastnými zvukmi.
 - **Testy**: JUnit a GameTesty Civilization (nový `civ_birds`), snímky `REVIEW_SCENE=vtaky`.

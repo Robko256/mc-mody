@@ -10,6 +10,7 @@
 # Elite: REVIEW_SCENE=autorita (schopnosti zakladateľa) alebo len moci, clenovia (skúšanie členov), polnoc (noviny Elity), nekromant, dimenzionista, prizrak, sudca, architekt, hmyz, podoba, premena, okno, pav (páv, mora a sentimonštrá).
 # Karta človeka (Civilization): REVIEW_SCENE=clovek.
 #   palac (palác do katalógu) a vecer (večer v paláci, videá tanca a obrazovky podsvetia, P2; video zloží tools/review/video.sh).
+# Okná účtu, bankomatu, banky a trhu bez blokov: REVIEW_SCENE=okna. Úzka obrazovka 16 : 10: REVIEW_SIZE=1152x720 (orezané texty: grep „skrátený text“ v logu).
 # Výstup: <modul>/build/review-captures/<jazyk>/ (captures.json + PNG)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
