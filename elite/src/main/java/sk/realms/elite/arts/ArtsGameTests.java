@@ -138,6 +138,8 @@ public final class ArtsGameTests {
         seq.thenExecute(() -> {
             MinecraftServer s = h.getLevel().getServer();
             dismiss(s);
+            // Korisť porazených nesmie ostať ležať pre ďalšie skúšky.
+            for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(net.minecraft.core.BlockPos.ZERO)).inflate(48))) e.discard();
             s.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
         }).thenSucceed();
     }

@@ -170,9 +170,11 @@ public final class ReignGameTests {
         MinecraftServer server = server(helper);
         Reign.Servant s = akuma(helper, f, Akuma.GOVERNESS, 0);
         FormEntity body = ReignService.body(s);
+        // Počítajú sa len veci, ktoré pribudli: korisť zo susednej skúšky sem môže dokotúľať.
+        var lying = helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(4));
         body.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 10_000);
         helper.assertTrue(body.isAlive() && s.down > 0 && s.left < 0 && ReignService.reign(server).servants.contains(s), "porážka akumu: " + s.down + " " + s.left);
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(4)).isEmpty(), "niečo z neho vypadlo");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(4), x -> !lying.contains(x)).isEmpty(), "niečo z neho vypadlo");
         EliteGameTests.done(helper);
     }
 
