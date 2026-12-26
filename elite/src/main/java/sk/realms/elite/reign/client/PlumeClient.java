@@ -61,7 +61,7 @@ public final class PlumeClient {
     }
 
     /** Čo práve teraz robí lusknutie a zánik. */
-    static PlumeNetwork.Hints hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false);
+    static PlumeNetwork.Hints hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false, 0, "");
     static final int BLUE = 0xFF3E6BFF, MOTH = 0xFFB57BFF, GOLD = 0xFFF0C65A;
     /** Od koľkých tikov je stlačenie podržaním. */
     private static final int HOLD = 7;
@@ -149,6 +149,7 @@ public final class PlumeClient {
             names = x.names();
             open(PlumeWheel.Kind.SEEN);
         };
+        modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, e -> hide(e));
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
             e.register(SNAP);
             e.register(DOOM);
@@ -194,6 +195,7 @@ public final class PlumeClient {
         bus.addListener(RenderPlayerEvent.Post.class, Wings::level);
         bus.addListener(SubmitCustomGeometryEvent.class, Visions::submit);
         bus.addListener(EventPriority.HIGH, RenderPlayerEvent.Pre.class, Morphs::draw);
+        bus.addListener(EventPriority.HIGH, net.neoforged.neoforge.client.event.RenderLivingEvent.Pre.class, Morphs::hidden);
         bus.addListener(ClientTickEvent.Pre.class, e -> Wings.before(Minecraft.getInstance()));
         // V cudzej podobe nie sú vidieť ani vlastné ruky; vo vlastných očiach je kupola tesne pred nimi a jej stred je priehľadný.
         bus.addListener(RenderHandEvent.class, e -> {
@@ -223,11 +225,16 @@ public final class PlumeClient {
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
-            hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false);
+            hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false, 0, "");
             Morphs.clear();
             Visions.clear();
             Wings.clear();
         });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void hide(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent e) {
+        e.registerEntityModifier((Class) net.minecraft.client.renderer.entity.LivingEntityRenderer.class, (entity, state) -> Morphs.hide((net.minecraft.world.entity.Entity) entity, (net.minecraft.client.renderer.entity.state.EntityRenderState) state));
     }
 
     private static void open(PlumeWheel.Kind kind) { if (Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new PlumeWheel(kind)); }

@@ -44,7 +44,6 @@ final class AmoksAbyss {
             Vec3 over = a.body() != null ? a.body().position() : a.who() != null ? c.where(a.who()) : c.at;
             c.s.spot = new int[] {(int) Math.floor(over.x), (int) Math.floor(over.y), (int) Math.floor(over.z)};
             c.grow(BIG);
-            c.scene(Prop.SNAP, over.add(0, 1, 0), 0);
             for (ServerPlayer p : c.level.players()) if (p.position().distanceToSqr(over) < 96 * 96) Arcana.sound(c.level, p.position(), SoundEvents.BELL_RESONATE, 1.4F, 0.5F);
             return Refusal.NONE;
         }
@@ -149,7 +148,7 @@ final class AmoksAbyss {
                     c.end(UUID.fromString(x.id), MindEvent.Kind.ERASED);
                 }
             }
-            c.scene(Prop.ERASE, c.at.add(0, 1, 0), 0);
+            c.swing();
             Abyss.quake(c.server, c.s);
             c.report("red_moon.erased", n);
             c.dirty();

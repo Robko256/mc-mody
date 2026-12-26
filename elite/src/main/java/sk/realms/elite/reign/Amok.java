@@ -341,7 +341,8 @@ abstract class Amok {
             Props.remove(s.id + "/" + n.id);
             if (n.wild()) {
                 ServerLevel home = ReignService.level(server, n.level);
-                Beasts.release(home == null ? level : home, n.beast, new Vec3(n.x, n.y, n.z));
+                net.minecraft.world.entity.Entity back = Beasts.release(home == null ? level : home, n.beast, new Vec3(n.x, n.y, n.z));
+                if (back != null) PlumeNetwork.near(back, new PlumeNetwork.Fx(PlumeNetwork.RETURN, back.getId(), body == null || body.level() != back.level() ? 0 : body.getId() + 1));
                 dirty();
                 return;
             }
@@ -388,8 +389,6 @@ abstract class Amok {
             ReignService.shape(body, s);
             body.setHealth(Math.max(1, body.getMaxHealth() * part));
         }
-
-        void scene(int kind, Vec3 spot, float yaw) { Props.scene(level, kind, spot, yaw); }
 
         BlockPos ground(double x, double z) { return level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, at.y, z)); }
     }

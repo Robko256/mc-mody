@@ -39,6 +39,14 @@ def intrusion():
     img.save('elite/src/main/resources/assets/realms_elite/textures/environment/intrusion.png')
 
 
+def red():
+    """Hmota Red Moona: tá istá koža, obrys a mora, len fialová je červená."""
+    for n in ('tma', 'obrys', 'mora'):
+        img = Image.open(OUT + n + '.png').convert('RGBA')
+        img.putdata([(max(r, b), min(r, g, b) * 7 // 10, min(r, g, b) * 3 // 4, a) for r, g, b, a in img.getdata()])
+        img.save(OUT + n + '_cervena.png')
+
+
 def glow():
     n = 48
     img = Image.new('RGBA', (n, n))
@@ -58,6 +66,7 @@ def main():
             e, f = a(x + 0.5, y + 0.5), b(x + 0.5, y + 0.5)
             base.putpixel((x, y), (104, 52, 196, 255) if e < 0.55 else (46, 26, 88, 255) if e < 1.3 else (24, 15, 43, 255) if f < 1.6 else (17, 11, 31, 255))
     base.save(OUT + 'tma.png')
+    red()
     silhouette()
     intrusion()
     glow()

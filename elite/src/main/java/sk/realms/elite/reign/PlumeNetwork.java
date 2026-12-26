@@ -17,7 +17,7 @@ import sk.realms.elite.world.EliteService;
 /** Koleso mocí, stav na obrazovke a obrazy mocí. Klient posiela len želania. */
 public final class PlumeNetwork {
     /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly, žiara v očiach toho, v kom Argos je, reč hlavy nad mestom, cit, ktorý akuma na človeku cíti, premena hostiteľa na akumu ({@code ticks} = telo, z ktorého vyrastie). */
-    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12, HOST = 13, VANISH = 14, GROW = 15;
+    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12, HOST = 13, VANISH = 14, GROW = 15, RETURN = 16;
     /** Želania: použi moc (1 = hlbšia podoba), vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno, pošepkaj cit, zmeň sa, luskni, kĺž, ďalšie oči. */
     public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10, DOOM = 11, DIRECT = 12, BLADES = 13, BURST = 14, LEAP = 15, SPEED = 16;
     public static Consumer<Hud> onHud = h -> { };
@@ -102,10 +102,10 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Čo práve teraz spraví lusknutie a čo zánik, a na koho ({@code by} = kto to spraví); prázdny kľúč = nič. */
-    public record Hints(String snap, String by, String on, String doom, String doomed, int blows, boolean fast) implements CustomPacketPayload {
+    /** Čo práve teraz spraví lusknutie a čo zánik, a na koho ({@code by} = kto to spraví); prázdny kľúč = nič. {@code held} = koľkých by pustilo lusknutie v zakrádaní, {@code hold} = čo spraví podržanie. */
+    public record Hints(String snap, String by, String on, String doom, String doomed, int blows, boolean fast, int held, String hold) implements CustomPacketPayload {
         public static final Type<Hints> TYPE = new Type<>(id("hints"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Hints> CODEC = StreamCodec.of((b, h) -> b.writeUtf(h.snap).writeUtf(h.by).writeUtf(h.on).writeUtf(h.doom).writeUtf(h.doomed).writeByte(h.blows).writeBoolean(h.fast), b -> new Hints(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readByte(), b.readBoolean()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hints> CODEC = StreamCodec.of((b, h) -> b.writeUtf(h.snap).writeUtf(h.by).writeUtf(h.on).writeUtf(h.doom).writeUtf(h.doomed).writeByte(h.blows).writeBoolean(h.fast).writeVarInt(h.held).writeUtf(h.hold), b -> new Hints(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readByte(), b.readBoolean(), b.readVarInt(), b.readUtf()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -20,6 +20,13 @@
 - Okno Svet má prvé miesto „Okolo teba“: pokoj a strach do 48 blokov, hneď a zadarmo.
 - Trón: `AstralService.enthrone`, o 70 % väčší, kým sedí.
 
+## Pripomienky z hrania (zakladateľ 27. 12., 0:24)
+- **Bez lúčov**: Red Moon berie, vymazáva aj vracia len hmotou morfingu, a tá je červená (`Morphs.red`). Výjavy s lúčom sú zmazané, aj z Theatre; nevracaj ich.
+- **Vypustenie**: lusknutie v zakrádaní najprv pustí všetkých, koho mesiac alebo Devourer drží (`Mights.holding`), až ďalšie amoka odvolá. Tvory sa z hmoty zložia späť (`PlumeNetwork.RETURN`, `Morphs.back`). Počet je v nápise na obrazovke.
+- **Behemoth**: podržané lusknutie z neho spraví obra, druhé ho upokojí; úder platí ďalej. Rast amokov je plynulý (`AmokEntity.grown`).
+- **Telo pre morfing** majú len bytosti, ktoré prejdú `Morphs.fleshy`; mora, motýľ a drak nie, inak hra spadne.
+- Snímky `REVIEW_SCENE=mesiac`, `mory`.
+
 ## Predpoklady (môj výklad)
 - Z obyčajného tvora vznikne náhodný akuma, ktorého Argos ešte nemá; zviera s vlastným druhom (líška, vlk, kôň…) má svojho.
 - Zánik človeka jedným klávesom ide len s Red Moonom, hráča nezruší nikdy.

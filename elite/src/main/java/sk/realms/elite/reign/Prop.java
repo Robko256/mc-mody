@@ -22,13 +22,12 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Vec alebo výjav amoka: kufor nájomníka, pierko v bruchu, lusknutie Red Moona a vymazanie. Výjav sa prehrá raz a zmizne. */
+/** Vec amoka: kufor nájomníka alebo pierko v bruchu. */
 public class Prop extends Entity implements GeoEntity {
-    public static final int SUITCASE = 0, FEATHER = 1, SNAP = 2, ERASE = 3;
-    private static final String[] MODELS = {"kufor", "pierko", "red_moon_lusk", "red_moon_zmazanie"};
-    private static final int[] LIVES = {0, 0, 72, 112};
+    public static final int SUITCASE = 0, FEATHER = 1;
+    private static final String[] MODELS = {"kufor", "pierko"};
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT);
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("pokoj"), ONCE = RawAnimation.begin().thenPlayAndHold("moc");
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("pokoj");
     private final AnimatableInstanceCache moves = GeckoLibUtil.createInstanceCache(this);
     int owner;
 
@@ -43,8 +42,8 @@ public class Prop extends Entity implements GeoEntity {
     void kind(int k) { entityData.set(KIND, k); }
     public String model() { return MODELS[kind()]; }
 
-    @Override public void tick() { if (!level().isClientSide() && LIVES[kind()] > 0 && tickCount > LIVES[kind()]) discard(); }
-    @Override public boolean isPickable() { return kind() <= FEATHER; }
+    @Override public void tick() { }
+    @Override public boolean isPickable() { return true; }
     @Override public boolean canBeHitByProjectile() { return false; }
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
     @Override public boolean shouldRenderAtSqrDistance(double distance) { return distance < 160 * 160; }
@@ -64,7 +63,7 @@ public class Prop extends Entity implements GeoEntity {
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return moves; }
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { controllers.add(new AnimationController<Prop>("pohyb", 0, test -> test.setAndContinue(kind() >= SNAP ? ONCE : IDLE))); }
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { controllers.add(new AnimationController<Prop>("pohyb", 0, test -> test.setAndContinue(IDLE))); }
     @Override protected void readAdditionalSaveData(ValueInput input) { }
     @Override protected void addAdditionalSaveData(ValueOutput output) { }
 }

@@ -92,7 +92,7 @@ final class Scenes {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || f.show() < 0 || f.show() >= Show.values().length) return;
         Scene s = new Scene(f, now());
-        LivingEntity e = entity(f.on()) instanceof LivingEntity l ? l : null;
+        LivingEntity e = entity(f.on()) instanceof LivingEntity l && sk.realms.elite.reign.client.Morphs.fleshy(l) ? l : null;
         if (e != null) {
             s.tall = e.getBbHeight();
             s.wide = e.getBbWidth();
