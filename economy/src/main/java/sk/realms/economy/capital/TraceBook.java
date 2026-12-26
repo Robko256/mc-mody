@@ -98,6 +98,12 @@ public final class TraceBook {
         }
     }
 
+    /** Operátor podvod pustí von hneď; {@code gain} = koľko mal podvod vyniesť, ak firma žiadny nemá. */
+    public void burst(Ctx c, CapitalRules r, CapitalState s, String company, String player, long gain) {
+        if (gain > 0) add(c, company, player, Kind.BOOKS, 50, gain);
+        if (!of(company).isEmpty()) expose(c, r, s, company);
+    }
+
     /** Odhalenie: pokuta z firmy, a čo nemá, od majiteľa; známka E a správa v novinách. */
     void expose(Ctx c, CapitalRules r, CapitalState s, String company) {
         Company co = c.companies().company(company).orElse(null);

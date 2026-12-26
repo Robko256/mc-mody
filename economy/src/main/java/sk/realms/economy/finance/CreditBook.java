@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.AccountKind;
 import sk.realms.economy.core.CityMarket;
 import sk.realms.economy.core.EconomicEvent;
@@ -70,6 +71,11 @@ public final class CreditBook {
     private transient Bailiff bailiff;
 
     public void setBailiff(Bailiff b) { bailiff = b; }
+
+    /** Známka od audítora mení cenu úveru (v % bežnej ceny). */
+    private transient java.util.function.ToIntFunction<String> audited;
+
+    public void setAudited(java.util.function.ToIntFunction<String> f) { audited = f; }
 
     // ---------------------------------------------------------------- register
 
@@ -279,12 +285,15 @@ public final class CreditBook {
         // Zadarmo alebo záporne požičiava len banka hráča; prirážka za známku sa vtedy neráta.
         if (bank.loanRateBps() <= 0) return bank.loanRateBps();
         int rate = Math.max(1, bank.loanRateBps() * FinanceRules.RATE_PCT[grade(account)] / 100);
+        rate = Math.max(1, rate * (10_000 - Math.min(10_000, Tuning.get("loan.cheap", 0))) / 10_000);
+        if (audited != null) rate = Math.max(1, rate * audited.applyAsInt(account) / 100);
         return sk.realms.economy.api.Prestige.tradeAccount(account) ? Math.max(1, rate * sk.realms.economy.api.Prestige.LOAN_RATE_PCT / 100) : rate;
     }
 
     public Result take(Ctx c, String account, String owner, String bankId, long amount, int weeks, int kind, String pledge, long units) {
         NpcBank bank = c.npc().bank(bankId);
         if (bank == null || !bank.active()) return Result.no(Refusal.NOT_FOUND);
+        if (Tuning.get("loan.stop", 0) != 0) return Result.no(Refusal.BANK_ROOM);
         if (amount < MIN_LOAN || weeks < 1 || weeks > 26) return Result.no(Refusal.AMOUNT);
         if (grade(account) >= WORST) return Result.no(Refusal.GRADE);
         if (of(account).stream().filter(Loan::open).count() >= MAX_LOANS) return Result.no(Refusal.TOO_MANY);
@@ -403,6 +412,26 @@ public final class CreditBook {
         l.reminders = 0;
         if (l.left == 0) close(c, l);
         return Result.ok(amount);
+    }
+
+    /** Operátor odpustí časť dlhu a banke ju nahradí ({@code from}); splatený úver sa uzavrie. */
+    public long writeOff(Ctx c, String from, int bps) {
+        long all = 0;
+        for (Loan l : List.copyOf(loans)) {
+            NpcBank b = c.npc().bank(l.bank);
+            long part = l.left * Math.min(10_000, bps) / 10_000;
+            if (l.status != Loan.ACTIVE || b == null || part <= 0 || !c.pay(TxType.OPERATOR, from, b.creditAccountId(), part, "forgive " + l.id)) continue;
+            all += part;
+            l.left -= part;
+            l.owedPrincipal = Math.min(l.left, l.owedPrincipal * (10_000 - Math.min(10_000, bps)) / 10_000);
+            l.owedInterest = l.owedInterest * (10_000 - Math.min(10_000, bps)) / 10_000;
+            if (l.owed() == 0) {
+                l.lateSince = -1;
+                l.reminders = 0;
+            }
+            if (l.left <= 0 && l.owed() == 0) close(c, l);
+        }
+        return all;
     }
 
     private Loan parse(String id) {

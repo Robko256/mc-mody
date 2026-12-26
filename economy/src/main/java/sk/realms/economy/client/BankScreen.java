@@ -295,7 +295,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
                 case TAB_TERMINAL -> {
                     long fee = s == null ? 0 : s.terminalFee();
                     primaryButton.setMessage(tr("ui.term.buy", CounterScreen.money(fee)));
-                    primaryButton.active = s != null && s.balance() >= fee;
+                    primaryButton.active = s != null;
                 }
                 case TAB_LARGE -> {
                     primaryButton.setMessage(typed > 0

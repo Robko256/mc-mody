@@ -18,6 +18,8 @@ import sk.realms.economy.world.InvestService;
 public class ExchangeMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final boolean remote;
+    /** Spoločnosť, ktorej fondy okno ukazuje; {@code null} = obyčajná burza. */
+    private String company;
     private ExchangeSnapshot.View view;
     private EconomyService.Outcome lastOutcome;
     private long sentDay = -1;
@@ -41,6 +43,18 @@ public class ExchangeMenu extends AbstractContainerMenu {
         return new ExchangeMenu(ExchangeContent.BROKER_MENU.get(), containerId, ContainerLevelAccess.NULL, true);
     }
 
+    /** Fondy vlastnej investičnej spoločnosti: otvoria sa odkiaľkoľvek. */
+    public static ExchangeMenu desk(int containerId, Inventory inventory, String company) {
+        ExchangeMenu m = new ExchangeMenu(ExchangeContent.FUND_DESK_MENU.get(), containerId, ContainerLevelAccess.NULL, false);
+        m.company = company;
+        return m;
+    }
+
+    public static void openDesk(ServerPlayer sp, String company) {
+        sp.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> desk(id, inventory, company), net.minecraft.network.chat.Component.translatable("realms_economy.trade.investment_company")));
+        if (sp.containerMenu instanceof ExchangeMenu menu) menu.sendSnapshot(sp);
+    }
+
     public boolean isRemote() { return remote; }
 
     public ExchangeSnapshot.View view() { return view; }
@@ -60,6 +74,7 @@ public class ExchangeMenu extends AbstractContainerMenu {
         sentDay = InvestService.lastDay(sp.level().getServer());
         if (sp.connection == null || !sp.connection.hasChannel(ExchangeSnapshot.TYPE)) return;
         ExchangeSnapshot.View v = InvestService.view(sp, lastOutcome, remote);
+        if (company != null) v.focus = company;
         if (draft != null) InvestService.preview(sp, v, draft);
         PacketDistributor.sendToPlayer(sp, new ExchangeSnapshot(containerId, v));
     }
@@ -76,7 +91,7 @@ public class ExchangeMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (remote) return player.getInventory().contains(s -> s.is(ExchangeContent.BROKER_BOOK.get()));
+        if (company != null || remote) return true;
         return stillValid(access, player, ExchangeContent.EXCHANGE.get());
     }
 }

@@ -155,7 +155,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
     private CardColor color() {
         if (color == null) {
             CardData card = player instanceof ServerPlayer sp ? BankService.findCard(sp) : null;
-            color = card == null ? CardColor.GREEN : CardColor.byId(card.color());
+            color = card == null ? CardColor.BLUE : CardColor.byId(card.color());
         }
         return color;
     }
@@ -197,7 +197,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
                 picked = null;
             }
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_TERMINAL) {
-            lastOutcome = BankService.issueTerminal(sp);
+            lastOutcome = BankService.buyTerminal(sp);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_ORDER) {
             lastOutcome = BankService.orderCash(sp, ORDER_AMOUNT);
         } else if (mode == Mode.BRANCH && buttonId == BUTTON_COLLECT) {
@@ -286,7 +286,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
         for (CommercialBank.CashOrder o : bank.ordersOf(owner)) orders.add(new BankSnapshot.Order(o.id(), o.amount(), o.readyDay()));
         List<BankSnapshot.Line> lines = new ArrayList<>();
         for (Transaction tx : state.ledger().statement(account.id(), EconomyConfig.bankStatementLines())) {
-            lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(account.id())));
+            lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), state.ledger().net(tx, account.id())));
         }
         EconomyService.Outcome o = lastOutcome;
         CardColor sel = mode == Mode.BRANCH ? shown() : CardColor.GREEN;

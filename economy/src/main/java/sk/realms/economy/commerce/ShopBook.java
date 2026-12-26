@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.commerce.Commerce.Refusal;
 import sk.realms.economy.commerce.Commerce.Result;
 import sk.realms.economy.core.CityMarket;
@@ -47,6 +48,42 @@ public final class ShopBook {
         public int sold;
         public long usual;
         public int missed;
+        /** Dnes naživo: predané kusy a ľudia, na ktorých sa nedostalo. */
+        public int nowSold;
+        public int nowMissed;
+        /** Z dnešného predaja kusy z veľkoobchodu; tie stáli peniaze. */
+        public int nowBulk;
+    }
+
+    /** Ako podnik pracuje: isto, poctivejšie a drahšie, alebo lacnejšie s rizikom. Názvy má každý druh podniku vlastné. */
+    public enum Way {
+        SAFE(100, 0, 0), FINE(125, 0.15, 0), BOLD(60, -0.05, 1_500);
+
+        /** Náklad na tovar v % bežného, posun kvality a šanca, že ráno príde o tovar (bázické body). */
+        public final int costPct, riskBps;
+        public final double quality;
+
+        Way(int costPct, double quality, int riskBps) {
+            this.costPct = costPct;
+            this.quality = quality;
+            this.riskBps = riskBps;
+        }
+    }
+
+    /** Dnešok naživo ({@link ShopLive}); pri dennej uzávierke prejde do čísel predajne. */
+    public static final class Today {
+        public int[] visitors = new int[3];
+        public int[] bought = new int[3];
+        public long revenue;
+        public int items;
+        public int leftPrice;
+        public int leftStock;
+        public int leftQueue;
+        /** Čo za dnešný tovar podnik zaplatil a o koľko ho ráno pripravila smola ({@link Way#BOLD}). */
+        public int spoiled;
+        public long spoiledCost;
+        /** Koľko dennej potreby už ľudia za pultom predali. */
+        public int served;
     }
 
     /** Vlastný plagát: o koľko zdvihne dosah reklamy a koľko dní visí. */
@@ -80,10 +117,24 @@ public final class ShopBook {
         /** Prečo odišli bez nákupu: drahé, vypredané. */
         public int leftPrice;
         public int leftStock;
+        /** Z nich tí, čo nedočkali v rade. */
+        public int leftQueue;
         /** Zmena dobrého mena za posledný deň. */
         public double nameChange;
         public long lastDay = -1;
         public List<Long> profits = new ArrayList<>();
+        public Today now = new Today();
+        /** Pokus zvolený na večernej karte: kedy a s akým dnešným ziskom, aby hra zajtra povedala, čo spravil. */
+        public Evening.Idea tried;
+        /** Hráč už napísal vlastnú cenu (krok sprievodcu). */
+        public boolean priced;
+        public long triedDay = -1;
+        public long triedProfit;
+        public Way way = Way.SAFE;
+        /** Terminál z banky: platí sa rýchlejšie, banka si z každej platby vezme svoje. */
+        public boolean terminal;
+        /** Deň, za ktorý majiteľ už videl večernú kartu. */
+        public long evening = -1;
         /** Predaj hráčom od poslednej dávky. */
         public long playerRevenue;
         public int playerItems;
@@ -119,12 +170,60 @@ public final class ShopBook {
         return switch (type) {
             case SHOP, DEPARTMENT_STORE -> List.of(Sector.FOOD, Sector.CRAFTS);
             case BAKERY, BREWERY, TAVERN, RESTAURANT, FARM, FISHERY -> List.of(Sector.FOOD);
-            case WORKSHOP, TAILOR, FORESTRY, MINING -> List.of(Sector.CRAFTS);
+            case WORKSHOP, TAILOR, FORESTRY, MINING, CLINIC, SECURITY, TRANSPORT -> List.of(Sector.CRAFTS);
+            case HOTEL -> List.of(Sector.HOUSING, Sector.FOOD);
+            case CONSTRUCTION -> List.of(Sector.HOUSING);
+            case DEVELOPER -> List.of(Sector.HOUSING, Sector.CRAFTS);
             default -> List.of();
         };
     }
 
-    public static boolean sells(CompanyType type, ShopProduct p) { return p != null && sectors(type).contains(p.sector()); }
+    public static boolean sells(CompanyType type, ShopProduct p) { return p != null && sectors(type).contains(p.sector()) && (!Wares.intangible(p.item()) || Wares.of(type).contains(p.item())); }
+
+    /** Prvý tovar nového podniku: štyri veci, ktoré k nemu patria, za bežnú cenu a s ranným počtom, ktorý mesto kúpi. */
+    public void stockUp(Finance.Ctx c, CommerceRules r, Shop s, ShopLive live) {
+        Company co = c.companies().company(s.company).orElse(null);
+        if (co == null || !s.lines.isEmpty()) return;
+        for (String item : Wares.of(co.type())) if (s.lines.size() < 4) add(c, r, s, item);
+        for (Line l : s.lines) {
+            l.refill = usualDay(c, r, s, l, live);
+            l.stock = l.bulk = l.refill;
+        }
+    }
+
+    /** Koľko kusov za deň mesto kúpi a predavači stihnú predať. */
+    private static int usualDay(Finance.Ctx c, CommerceRules r, Shop s, Line l, ShopLive live) {
+        Forecast f = live.forecast(c, r, s, l);
+        return f == null ? 5 : Math.max(3, Math.min(MAX_STOCK, (int) Math.ceil(f.sold(l.price) * 1.1)));
+    }
+
+    /** Pridá vec na pult za bežnú cenu mesta, zatiaľ bez kusov. */
+    public Result add(Finance.Ctx c, CommerceRules r, Shop s, String item) { return s.line(item) != null ? Result.no(Refusal.ALREADY) : put(c, r, s, item, 0); }
+
+    /** Pridá vec aj s ranným počtom podľa odhadu a hneď ju objedná. */
+    public Result offer(Finance.Ctx c, CommerceRules r, Shop s, String item, ShopLive live) {
+        Result res = add(c, r, s, item);
+        return res.ok() ? daily(c, r, s, item, usualDay(c, r, s, s.line(item), live)) : res;
+    }
+
+    /** Koľko kusov má byť na pulte každé ráno; čo dnes chýba, dokúpi podnik hneď. */
+    public Result daily(Finance.Ctx c, CommerceRules r, Shop s, String item, long to) {
+        Line l = s.line(item);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (to < 0 || to > MAX_STOCK) return Result.no(Refusal.AMOUNT);
+        l.refill = (int) to;
+        refillLine(c, r, s, l, Company.accountId(s.company));
+        return Result.ok(to);
+    }
+
+    /** Stiahne vec z ponuky; kusy z veľkoobchodu prepadnú, vlastné si hráč musí najprv vziať. */
+    public Result drop(Shop s, String item) {
+        Line l = s.line(item);
+        if (l == null) return Result.no(Refusal.NOT_FOUND);
+        if (l.stock > l.bulk) return Result.no(Refusal.NOT_ALLOWED);
+        s.lines.remove(l);
+        return Result.ok(0);
+    }
 
     /** Predajňa firmy podľa miesta pultu; {@code null}, ak pult ešte nikomu nepatrí. */
     public Shop at(String place) {
@@ -189,13 +288,14 @@ public final class ShopBook {
         if (l == null) return Result.no(Refusal.NOT_FOUND);
         if (price <= 0 || price > MAX_PRICE) return Result.no(Refusal.AMOUNT);
         l.price = price;
+        s.priced = true;
         return Result.ok(price);
     }
 
     public Result refill(Finance.Ctx c, Shop s, String item, long to) {
         Line l = s.line(item);
         if (l == null) return Result.no(Refusal.NOT_FOUND);
-        if (to > 0 && c.marketRules().good(item) == null) return Result.no(Refusal.NOT_SOLD_HERE);
+        if (to > 0 && c.marketRules().good(item) == null && Wares.extra(item) == null) return Result.no(Refusal.NOT_SOLD_HERE);
         if (to < 0 || to > MAX_STOCK) return Result.no(Refusal.AMOUNT);
         l.refill = (int) to;
         return Result.ok(to);
@@ -262,6 +362,10 @@ public final class ShopBook {
         return n == 0 ? 0.45 : sum / n;
     }
 
+    /** O koľko viac ľudí stihne pult s terminálom; {@link #TERMINAL_BPS} z tržby dostane banka. */
+    public static final double TERMINAL_PACE = 1.25;
+    public static final int TERMINAL_BPS = 100;
+
     private static final double[] LEVEL_SKILL = {0.40, 0.70, 0.90, 1.0};
 
     /**
@@ -284,7 +388,7 @@ public final class ShopBook {
     public static double quality(CommerceRules r, Shop s, double skill) {
         double top = Math.max(1, r.materialsBps().size() - 1);
         double kit = Math.max(1, r.equipmentCost().size());
-        return 0.4 * (0.35 + 0.65 * s.materials / top) + 0.35 * skill + 0.25 * (0.3 + 0.7 * s.equipment / kit);
+        return Math.max(0, Math.min(1, 0.4 * (0.35 + 0.65 * s.materials / top) + 0.35 * skill + 0.25 * (0.3 + 0.7 * s.equipment / kit) + s.way.quality));
     }
 
     /** Blízkosť podľa počtu pultov. */
@@ -306,11 +410,17 @@ public final class ShopBook {
         if (s.places.isEmpty()) return 0;
         int n = workers(companies, s.company);
         double pace = n == 0 ? 1 : (100 - r.skillServePct() / 2.0 + r.skillServePct() * skill(npc, companies, s.company)) / 100.0;
-        return r.serveOwner() + (int) Math.round(r.serveWorker() * n * pace);
+        return (int) Math.round((r.serveOwner() + r.serveWorker() * n * pace) * (s.terminal ? TERMINAL_PACE : 1));
     }
 
-    private static boolean active(Finance.Ctx c, Shop s) {
-        return !s.places.isEmpty() && c.companies().company(s.company).map(Company::active).orElse(false);
+    /** Veľkosť predajne v pracovníkoch mestskej firmy, na jeden tovar. */
+    static double size(Finance.Ctx c, CommerceRules r, Shop s, Sector sector) {
+        long goods = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
+        return serves(r, c.npcRules(), c.companies(), s) / (double) Math.max(1, goods) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
+    }
+
+    static boolean active(Finance.Ctx c, Shop s) {
+        return !s.places.isEmpty() && Tuning.get("closed|" + s.company, 0) == 0 && c.companies().company(s.company).map(Company::active).orElse(false);
     }
 
     // ---------------------------------------------------------------- denná dávka
@@ -321,16 +431,15 @@ public final class ShopBook {
         for (Shop s : shops.values()) {
             if (!active(c, s)) continue;
             int serves = serves(r, c.npcRules(), c.companies(), s);
-            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(serves * r.serveUnit()));
-            long sameSector = s.lines.stream().filter(l -> l.price > 0 && r.product(l.item) != null).count();
+            Storefront.Till till = tills.computeIfAbsent(s, k -> new Storefront.Till(Math.max(0, serves * r.serveUnit() - s.now.served)));
             Appeal.Traits t = traits(c.npcRules(), r, c.companies(), s);
             for (Line l : s.lines) {
                 ShopProduct p = r.product(l.item);
                 // Keď sa naraz dobieha viac dní, na pult sa pozerá len raz.
-                if (p == null || p.sector() != sector || today.containsValue(l)) continue;
+                if (p == null || p.sector() != sector || today.containsValue(l) || Tuning.get("ban|" + l.item, 0) != 0) continue;
                 l.usual = usualPrice(p, unitPrice);
                 // Predavači sa delia medzi tovary, takže viac tovarov nezväčší predajňu, len ponuku.
-                double size = serves / (double) Math.max(1, sameSector) * r.serveUnit() / c.npcRules().productivity[sector.ordinal()];
+                double size = size(c, r, s, sector) * (10_000 + Tuning.get("crowd|" + s.company, 0)) / 10_000;
                 Storefront f = new Storefront(Company.accountId(s.company), t, p.unit(), l.price, l.stock, till, size);
                 today.put(f, l);
                 owners.put(f, s);
@@ -349,38 +458,57 @@ public final class ShopBook {
     /** Po nákupoch domácností: sklad, suroviny, reklama, nájom, dokúpenie, dobré meno. */
     void onNewDay(Finance.Ctx c, CommerceRules r) {
         for (Shop s : shops.values()) {
-            s.visitors = new int[3];
-            s.bought = new int[3];
-            s.revenue = s.playerRevenue;
-            s.soldItems = s.playerItems;
+            Today live = s.now;
+            s.now = new Today();
+            s.visitors = live.visitors;
+            s.bought = live.bought;
+            s.revenue = s.playerRevenue + live.revenue;
+            s.soldItems = s.playerItems + live.items;
             s.playerRevenue = 0;
             s.playerItems = 0;
-            s.materialsCost = s.refillCost = s.wages = s.running = 0;
-            s.leftPrice = s.leftStock = 0;
-            for (Line l : s.lines) l.sold = l.missed = 0;
+            s.materialsCost = s.wages = s.running = 0;
+            s.refillCost = live.spoiledCost;
+            s.leftPrice = live.leftPrice;
+            s.leftStock = live.leftStock + live.leftQueue;
+            s.leftQueue = live.leftQueue;
+            for (Line l : s.lines) {
+                l.sold = l.nowSold;
+                l.missed = l.nowMissed;
+                s.refillCost += l.nowBulk * unitCost(r, s, l);
+                l.nowSold = l.nowMissed = l.nowBulk = 0;
+                s.materialsCost += material(r, s, l, l.sold);
+            }
         }
         for (Map.Entry<Storefront, Line> e : today.entrySet()) {
             Storefront f = e.getKey();
             Line l = e.getValue();
             Shop s = owners.get(f);
-            l.sold = f.sold();
+            int missed = 0;
+            l.sold += f.sold();
             l.stock -= f.sold();
+            s.refillCost += Math.min(l.bulk, f.sold()) * unitCost(r, s, l);
             l.bulk = Math.max(0, l.bulk - f.sold());
             s.soldItems += f.sold();
             s.revenue += f.sold() * f.price;
             for (int k = 0; k < 3; k++) {
                 s.visitors[k] += f.visitors[k];
                 s.bought[k] += f.bought[k];
-                l.missed += f.wanted[k] - f.bought[k];
+                missed += f.wanted[k] - f.bought[k];
                 s.leftPrice += f.visitors[k] - f.wanted[k];
             }
-            s.leftStock += l.missed;
+            l.missed += missed;
+            s.leftStock += missed;
+            if (l.stock > 0) s.leftQueue += missed;
             // Lepšie suroviny platí firma z každého predaného kusu.
-            s.materialsCost += Math.round(f.sold() * l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0);
+            s.materialsCost += material(r, s, l, f.sold());
         }
         for (Shop s : shops.values()) if (active(c, s)) close(c, r, s);
         begin();
         npcReputation(c);
+    }
+
+    static long material(CommerceRules r, Shop s, Line l, int n) {
+        return Math.round(n * l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0);
     }
 
     private void close(Finance.Ctx c, CommerceRules r, Shop s) {
@@ -397,11 +525,26 @@ public final class ShopBook {
         if (c.pay(TxType.SHOP_COST, account, c.cityTreasury(), rent, "shop rent")) s.running += rent;
         boolean advertised = ad > 0 && (ads == null ? c.pay(TxType.SHOP_COST, account, c.cityTreasury(), ad, "shop advert") : ads.pay(c, account, ad));
         if (advertised) s.running += ad;
+        long fee = s.terminal ? s.revenue * TERMINAL_BPS / 10_000 : 0;
+        if (fee > 0 && c.pay(TxType.SHOP_COST, account, c.economy().cityBank().accountId(), fee, "shop terminal")) s.running += fee;
         double target = advertised ? s.advert / (double) (r.advertCost().size() - 1) : 0;
         // Vlastný plagát na tabuli (docs/economy/49): kým visí, pozná predajňu viac ľudí.
         if (s.posterUntil > c.day()) target = Math.min(1, target + POSTER_REACH);
         s.reach += (target - s.reach) * 0.25;
-        for (Line l : s.lines) refillLine(c, r, s, l, account);
+        boolean accountant = c.companies().employees(s.company).stream().anyMatch(Employment::accountant);
+        boolean bad = s.way.riskBps > 0 && c.random().nextInt(10_000) < s.way.riskBps;
+        for (Line l : s.lines) {
+            // Účtovník objednáva podľa včerajška. Komu sa neušlo, ráta len pri prázdnom pulte: inak chýbal predavač, nie tovar.
+            if (accountant && l.refill > 0 && l.sold + l.missed > 0) l.refill = Math.min(MAX_STOCK, (l.sold + (l.stock == 0 ? Math.min(l.missed, l.sold) : 0)) * 11 / 10 + 2);
+            long paid = refillLine(c, r, s, l, account);
+            if (r.wholesalePct() == 0) s.refillCost += paid;
+            if (!bad) continue;
+            int lost = l.bulk * 2 / 3;
+            l.stock -= lost;
+            l.bulk -= lost;
+            s.now.spoiled += lost;
+            s.now.spoiledCost += lost * unitCost(r, s, l);
+        }
 
         int wanted = s.leftStock + s.bought[0] + s.bought[1] + s.bought[2];
         double served = s.lines.stream().allMatch(l -> l.stock == 0) ? 0 : wanted == 0 ? s.stocked : 1 - s.leftStock / (double) wanted;
@@ -427,27 +570,31 @@ public final class ShopBook {
         return name + (target - name) * (target > name ? 0.05 : 0.15);
     }
 
-    private void refillLine(Finance.Ctx c, CommerceRules r, Shop s, Line l, String account) {
-        if (l.refill <= l.stock || c.marketRules().good(l.item) == null) return;
+    /** Doplní pult do ranného počtu; vráti, koľko to stálo. */
+    private long refillLine(Finance.Ctx c, CommerceRules r, Shop s, Line l, String account) {
         ShopProduct p = r.product(l.item);
+        if (l.refill <= l.stock || p == null && c.marketRules().good(l.item) == null) return 0;
+        if (p != null && l.usual == 0) l.usual = usualPrice(p, c.npc().sectorPrice(p.sector()));
         if (p != null && r.wholesalePct() > 0 && l.usual > 0) {
             // Veľkoobchod: tovar dodajú mestskí výrobcovia sektora, peniaze idú im (a cez mzdy späť domácnostiam).
-            long unit = Math.max(1, (l.usual * r.wholesalePct() + 99) / 100);
-            long n = Math.min(l.refill - l.stock, c.ledger().balance(account) / unit);
-            if (n <= 0) return;
+            long unit = unitCost(r, s, l), n = Math.min(l.refill - l.stock, Math.max(0, c.ledger().balance(account)) / unit);
+            if (n <= 0) return 0;
             paySector(c, s, p.sector(), n * unit, "wholesale " + l.item);
             l.stock += (int) n;
             l.bulk += (int) n;
-            s.refillCost += n * unit;
-            return;
+            return n * unit;
         }
+        if (c.marketRules().good(l.item) == null) return 0;
         String owner = "shop:" + s.company;
         CityMarket market = c.economy().market();
         CityMarket.Result got = market.buyNow(c.economy().marketCtx(c.marketRules(), c.day(), c.time()), owner, account, l.item, l.refill - l.stock, Long.MAX_VALUE);
-        if (!got.ok()) return;
+        if (!got.ok()) return 0;
         l.stock += (int) market.takeFromWarehouse(owner, l.item, got.units());
-        s.refillCost += got.amount();
+        return got.amount();
     }
+
+    /** Za koľko podnik získa jeden kus, bez lepších surovín. */
+    public static long unitCost(CommerceRules r, Shop s, Line l) { return Math.max(1, (l.usual * r.wholesalePct() * s.way.costPct + 9_999) / 10_000); }
 
     /** Platba mestským firmám sektora rovným dielom; bez firiem dostane peniaze mesto. */
     private static void paySector(Finance.Ctx c, Shop s, Sector sector, long amount, String memo) {

@@ -315,26 +315,23 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     private static final Map<Target, String[][]> TABS = new LinkedHashMap<>();
 
     static {
-        TABS.put(Target.FIRM, new String[][] {{"company.tab.result", "stats"}, {"company.tab.money", "coins"}, {"company.tab.staff", "people"}, {"company.tab.info", "scroll"}, {"hub.tile.build", "house"}});
-        TABS.put(Target.SHOP, new String[][] {{"shop.tab.counter", "tent"}, {"shop.tab.customers", "people"}, {"shop.tab.stock", "crate"}, {"shop.tab.quality", "star"}});
+        TABS.put(Target.FIRM, new String[][] {{"company.tab.result", "stats"}, {"company.tab.staff", "people"}, {"company.tab.info", "scroll"}, {"hub.tile.build", "house"}});
         TABS.put(Target.PLACE, new String[][] {{"place.tab.overview", "tent"}, {"place.tab.fees", "tax"}, {"place.tab.sellers", "people"}});
         TABS.put(Target.PRESS, new String[][] {{"press.tab.issue", "news"}, {"press.tab.ads", "tag"}, {"press.tab.sales", "coins"}, {"press.tab.staff", "people"}});
-        TABS.put(Target.BANK, new String[][] {{"pbank.tab.overview", "stats"}, {"pbank.tab.products", "tag"}, {"pbank.tab.loans", "loan"}, {"pbank.tab.money", "coins"}, {"pbank.tab.client", "people"}});
         TABS.put(Target.BUILDING, new String[][] {{"building.tab.run", "house"}, {"building.tab.access", "key"}, {"building.tab.log", "scroll"}});
         TABS.put(Target.CARD, new String[][] {{"ui.tab.card", "card"}, {"ui.tab.terminal", "tag"}, {"ui.tab.large", "coins"}, {"ui.tab.terms", "scroll"}});
         TABS.put(Target.LOANS, new String[][] {{"loan.tab.new", "plus"}, {"loan.tab.mine", "loan"}});
         TABS.put(Target.EXCHANGE, new String[][] {{"exchange.tab.stocks", "stats"}, {"exchange.tab.funds", "coins"}, {"exchange.tab.portfolio", "scroll"}, {"exchange.tab.broker", "people"}});
-        TABS.put(Target.INSURANCE, new String[][] {{"ins.tab.map", "map"}, {"ins.tab.sign", "plus"}, {"ins.tab.policies", "scroll"}, {"ins.tab.claims", "bell"}, {"ins.tab.mine", "office"}});
         TABS.put(Target.TRADE, new String[][] {{"tradeui.tab.prices", "tag"}, {"tradeui.tab.send", "cart"}, {"tradeui.tab.road", "road"}});
     }
 
-    private static final Map<Target, String> ICONS = Map.of(Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.INSURANCE, "shield", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown");
+    private static final Map<Target, String> ICONS = Map.of(Target.SHOP, "tent", Target.CARD, "card", Target.LOANS, "loan", Target.EXCHANGE, "stats", Target.TRADE, "cart", Target.OFFICE, "office", Target.HOLDING, "crown", Target.FUNDS, "stats");
 
     /** Dlaždice jedného okna Economy; {@code who} = id firmy alebo prázdne. */
     private void window(List<Tile> out, Target t, String who, String from) {
         String[][] tabs = TABS.get(t);
         String tail = who.isEmpty() ? "" : "|" + who;
-        if (tabs == null || t == Target.INSURANCE && !who.isEmpty()) { // okno bez vlastných dlaždíc: záložky ostanú v ňom
+        if (tabs == null) { // okno bez vlastných dlaždíc: záložky ostanú v ňom
             String whole = I18n.get("realms_economy.hub.go." + t.key());
             int cut = whole.indexOf(':');
             add(out, t.key() + tail, Component.literal(cut < 0 ? whole : whole.substring(0, cut)), "", HubPages.icon(ICONS.getOrDefault(t, "coins")), () -> go(t, who, 0, x -> { }));
@@ -343,12 +340,19 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         for (int i = 0; i < tabs.length; i++) {
             int at = i;
             String key = tabs[i][0];
+            // Ľudí má podnik s pultom vo svojom okne.
+            if (key.equals("company.tab.staff") && sells(who)) continue;
             if (key.equals("hub.tile.build")) {
                 Firm f = firm(who);
                 if (f == null || !f.builds() || !f.venue().isEmpty()) continue;
             }
             add(out, t.key() + "." + key.substring(key.lastIndexOf('.') + 1) + tail, name("realms_economy." + key), from, HubPages.icon(tabs[i][1]), () -> go(t, who, tabs.length, x -> x.selectTab(at)));
         }
+    }
+
+    private boolean sells(String id) {
+        Firm f = firm(id);
+        return f != null && f.links().stream().anyMatch(l -> l.target() == Target.SHOP.ordinal());
     }
 
     private @Nullable Firm firm(String id) {
@@ -377,6 +381,8 @@ public class HubScreen extends LedgerScreen<HubMenu> {
         links.sort(java.util.Comparator.comparingInt(l -> l.target() == Target.SHOP.ordinal() ? 0 : l.target() == Target.BUILDING.ordinal() ? 2 : 1));
         for (Link l : links) {
             Target t = Target.values()[l.target()];
+            // Veľké fondy sa otvárajú z okna Fondy.
+            if (t == Target.EQUITY || t == Target.HEDGE || t == Target.INFRA) continue;
             String from = "realms_economy.hub.from." + t.key();
             window(out, t, l.id(), I18n.exists(from) ? I18n.get(from) : "");
         }
@@ -670,11 +676,12 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             y += 68;
         }
         List<Tile> all = new ArrayList<>();
+        if (v.firms.stream().anyMatch(f -> sells(f.id()))) all.add(new Tile("", tr("evening"), tr("evening.note").getString(), HubPages.icon("bulb"), loud(() -> go(Target.EVENING, "", 0, x -> { }))));
         for (Firm f : v.firms) {
             if (f.alert().isEmpty()) continue;
             boolean shop = f.links().stream().anyMatch(l -> l.target() == Target.SHOP.ordinal()) && !f.alert().equals("debt");
             all.add(new Tile("", Component.literal(f.name()), tr("alert." + f.alert() + ".short").getString(), HubPages.icon("bell"), Ui.RED, -1,
-                    loud(() -> go(shop ? Target.SHOP : Target.FIRM, f.id(), shop ? 4 : 5, x -> x.selectTab(shop ? 2 : 1)))));
+                    loud(() -> go(shop ? Target.SHOP : Target.FIRM, f.id(), shop ? 0 : 4, x -> { }))));
         }
         for (Path q : v.paths) {
             if (q == p || q.locked() || q.step().isEmpty()) continue;
@@ -780,18 +787,20 @@ public class HubScreen extends LedgerScreen<HubMenu> {
     /** Podniky: hore firmy s ich budovou, dole všetko, čo sa dá s vybranou robiť. */
     private void firms(GuiGraphicsExtractor g, View v) {
         Firm on = firm();
-        int n = v.firms.size() + 1, cols = n > 3 ? 4 : 3, w = (x1 - x0 - (cols - 1) * GAP) / cols, h = Math.min(66, Math.max(44, (floor() - top) * 3 / 10));
+        int lead = v.firms.isEmpty() ? 0 : 1, n = v.firms.size() + 1 + lead, cols = n > 3 ? 4 : 3, w = (x1 - x0 - (cols - 1) * GAP) / cols, h = Math.min(66, Math.max(44, (floor() - top) * 3 / 10));
         firmScroll = Math.min(firmScroll, Math.max(0, n - cols));
         for (int i = 0; i < cols && i + firmScroll < n; i++) {
             int x = x0 + i * (w + GAP);
-            if (i + firmScroll == v.firms.size()) {
-                boolean hot = zone(x, top, w, h, loud(() -> go(Target.FIRM, "", 0, s -> s.selectTab(2))));
+            int at = i + firmScroll - lead;
+            if (at < 0 || at == v.firms.size()) {
+                // Prvé políčko sú všetky podniky naraz, posledné nový podnik.
+                boolean empire = at < 0, hot = zone(x, top, w, h, loud(() -> go(empire ? Target.EMPIRE : Target.OPEN, "", 0, s -> { })));
                 g.fill(x, top, x + w, top + h, hot ? 0x3CFFFFFF : 0x1CFFFFFF);
-                pic(g, HubPages.icon("plus"), x + w / 2 - 8, top + h / 2 - 15, 16, 16);
-                Ui.snug(g, font, tr("found").getString(), x + w / 2, top + h / 2 + 5, w - 8, Ui.INK, Ui.BOLD);
+                pic(g, HubPages.icon(empire ? "crown" : "plus"), x + w / 2 - 8, top + h / 2 - 15, 16, 16);
+                Ui.snug(g, font, tr(empire ? "empire" : "found").getString(), x + w / 2, top + h / 2 + 5, w - 8, Ui.INK, Ui.BOLD);
                 continue;
             }
-            Firm f = v.firms.get(i + firmScroll);
+            Firm f = v.firms.get(at);
             boolean here = f == on, hot = zone(x, top, w, h, loud(() -> {
                 firm = f.id();
                 rebuildWidgets();
@@ -809,7 +818,7 @@ public class HubScreen extends LedgerScreen<HubMenu> {
             if (here) g.fill(x, top + h - 2, x + w, top + h, skin().accent());
             boolean bad = !f.alert().isEmpty();
             Ui.tight(g, font, f.name(), x + 6, top + h - 26, w - 10, Ui.INK, Ui.BOLD);
-            Ui.tight(g, font, bad ? tr("alert." + f.alert() + ".short").getString() : money(f.balance()), x + 6, top + h - 14, w - 10, bad || f.balance() < 0 ? Ui.RED : 0xFFC9CCD2, Ui.BODY);
+            Ui.tight(g, font, bad ? tr("alert." + f.alert() + ".short").getString() : tr("week", signed(f.week())).getString(), x + 6, top + h - 14, w - 10, bad || f.week() < 0 ? Ui.RED : 0xFFC9CCD2, Ui.BODY);
         }
         if (on == null) {
             Ui.wrap(g, font, tr("no_firm"), x0, top + h + 10, x1 - x0, Ui.INK_SOFT, 6);

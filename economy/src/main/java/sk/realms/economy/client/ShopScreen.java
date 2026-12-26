@@ -1,320 +1,515 @@
 package sk.realms.economy.client;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import sk.realms.economy.client.ui.Skin;
+import org.jspecify.annotations.Nullable;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
+import sk.realms.economy.commerce.Forecast;
+import sk.realms.economy.commerce.ShopBook;
+import sk.realms.economy.commerce.Wares;
+import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.net.CommerceRequest;
-import sk.realms.economy.net.CommerceSnapshot.Books;
-import sk.realms.economy.net.CommerceSnapshot.Goods;
 import sk.realms.economy.net.CommerceSnapshot.Line;
+import sk.realms.economy.net.CommerceSnapshot.More;
+import sk.realms.economy.net.CommerceSnapshot.Panel;
 import sk.realms.economy.net.CommerceSnapshot.View;
-import sk.realms.economy.npc.HouseholdClass;
 
 /**
- * Predajňa. Majiteľ: Pult (tovar, cena, dnešný zisk), Zákazníci (prečo chodia a kto kúpil), Sklad, Kvalita. Ostatní vidia
- * ponuku a kupujú. Obrazovka ukazuje fakty, neradí, akú cenu dať.
+ * Podnik na jednom okne (docs/economy/60): vľavo čo je na pulte a za koľko, pod tým čo zvolená cena spraví, vpravo šesť vecí, ktorými sa
+ * podnik zlepšuje. Cena sa uloží sama, len čo hráč prestane písať. Kto podnik nevlastní, vidí ponuku a kupuje.
  */
-public class ShopScreen extends CommerceScreen {
-    public static final int TAB_COUNTER = 0, TAB_CUSTOMERS = 1, TAB_STOCK = 2, TAB_QUALITY = 3;
-    private static final int ROWS = 4;
-    private static final String[] TRAIT = {"quality", "name", "stock", "near", "advert"};
+public class ShopScreen extends WideScreen {
+    /** Čo je otvorené v pravom stĺpci. */
+    public enum Side { LIST, WAY, STAFF, ADVERT, QUALITY, TERMINAL, ACCOUNTANT, AUDIT, BRANCH, ADD }
+
+    private static final int ROW = 23, WAIT = 12;
+    private Side side = Side.LIST;
     private String selected = "";
-    private int page;
+    private int people = -1;
+    private String wage = "", daily = "";
+    private final Map<String, EditBox> prices = new LinkedHashMap<>();
+    /** Napísané ceny, ktoré ešte neodišli na server, a tik, kedy odídu. */
+    private final Map<String, Long> pending = new HashMap<>();
+    /** Odoslané ceny, kým ich server nepotvrdí; bez nich by okno na chvíľu ukázalo starú. */
+    private final Map<String, Long> sent = new HashMap<>();
+    private int sendIn = -1;
+    private @Nullable EditBox dailyBox, wageBox;
+    private boolean closing;
+    /** Obrázok čísel v páse plynule dobieha skutočné. */
+    private float shownPeople, shownMoney;
 
     public ShopScreen(CommerceMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, "shop"); }
 
-    @Override
-    protected Skin skin() { return Skin.SHOP; }
+    // ---------------------------------------------------------------- ovládanie (aj pre snímky)
 
-    @Override
-    protected List<Component> tabs() {
-        View v = view();
-        if (v == null || !v.mine) return List.of(tr(v != null && v.name.isEmpty() ? "tab.new" : "tab.offer"));
-        return List.of(tr("tab.counter"), tr("tab.customers"), tr("tab.stock"), tr("tab.quality"));
+    public void select(String item) {
+        if (item.equals(selected)) return;
+        selected = item;
+        daily = "";
+        changed();
     }
 
-    @Override
-    protected Component subtitle() { return view() == null || view().name.isEmpty() ? super.subtitle() : Component.literal(view().name); }
+    public void open(Side s) {
+        side = s;
+        people = -1;
+        wage = "";
+        closing = false;
+        changed();
+    }
 
-    public void select(String item) { pick(() -> selected = item); }
+    /** Napíše cenu, akoby ju hráč naťukal. */
+    public void price(String item, long price) {
+        EditBox box = prices.get(item);
+        if (box != null) box.setValue(Long.toString(price));
+    }
 
-    private Line line(View v) {
+    private @Nullable Line line() {
+        View v = view();
         for (Line l : v.lines) if (l.item().equals(selected)) return l;
         return v.lines.isEmpty() ? null : v.lines.getFirst();
     }
 
-    /** Tovar na pulte a tovar v inventári, ktorý sa sem dá dať. */
-    private List<Goods> stock(View v) {
-        List<Goods> out = new ArrayList<>();
-        for (Line l : v.lines) out.add(new Goods(l.item(), carried(v, l.item())));
-        for (Goods x : v.inventory) if (v.lines.stream().noneMatch(l -> l.item().equals(x.item()))) out.add(x);
-        return out;
+    /** Cena, ktorú hráč práve vidí v políčku. */
+    private long priceOf(Line l) { return pending.getOrDefault(l.item(), sent.getOrDefault(l.item(), l.price())); }
+
+    private void flush() {
+        sendIn = -1;
+        pending.forEach((item, price) -> send(CommerceRequest.PRICE, item, 0, 0, price));
+        sent.putAll(pending);
+        pending.clear();
     }
 
-    private static int carried(View v, String item) {
-        for (Goods x : v.inventory) if (x.item().equals(item)) return x.count();
-        return 0;
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (sendIn > 0 && --sendIn == 0) flush();
     }
 
-    private Goods goods(View v) {
-        List<Goods> all = stock(v);
-        for (Goods x : all) if (x.item().equals(selected)) return x;
-        return all.isEmpty() ? null : all.getFirst();
+    @Override
+    public void removed() {
+        flush();
+        super.removed();
     }
 
-    private static Line onCounter(View v, String item) {
-        for (Line l : v.lines) if (l.item().equals(item)) return l;
-        return null;
+    /** Prehľad prišiel počas písania: okno ostane, zmenia sa len čísla. */
+    @Override
+    public void refreshView() {
+        sent.clear();
+        boolean writing = false;
+        for (EditBox b : prices.values()) writing |= b.isFocused();
+        View v = view();
+        if (writing && v.mine && v.lines.size() == prices.size() && v.lines.stream().allMatch(l -> prices.containsKey(l.item()))) return;
+        people = -1;
+        super.refreshView();
     }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        for (EditBox b : prices.values()) if (AmountInput.consumesKey(b, event)) return true;
+        for (EditBox b : new EditBox[]{dailyBox, wageBox}) if (b != null && AmountInput.consumesKey(b, event)) return true;
+        return super.keyPressed(event);
+    }
+
+    /** Koliesko nad riadkom mení cenu. */
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (loaded() && view().mine && dy != 0 && x - leftPos < mid()) {
+            int row = (int) Math.floor((y - topPos - rowsTop()) / ROW);
+            if (row >= 0 && row < view().lines.size()) {
+                step(view().lines.get(row), dy > 0 ? 1 : -1);
+                return true;
+            }
+        }
+        return super.mouseScrolled(x, y, dx, dy);
+    }
+
+    private void step(Line l, int dir) {
+        long now = priceOf(l), by = now < 20 ? 1 : now < 100 ? 5 : now < 1_000 ? 25 : now < 10_000 ? 250 : 2_500;
+        if (Minecraft.getInstance().hasShiftDown()) by *= 10;
+        price(l.item(), Math.max(1, now + dir * by));
+        selected = l.item();
+    }
+
+    // ---------------------------------------------------------------- rozmery
+
+    private int mid() { return x0 + (x1 - x0) * 57 / 100; }
+    private int right() { return mid() + 14; }
+    private int rowsTop() { return top + 18; }
+    private int bandTop() { return rowsTop() + Math.max(4, view().lines.size() + (view().lines.size() < ShopBook.MAX_PRODUCTS && !view().more.isEmpty() ? 1 : 0)) * ROW + 4; }
+    private int nameWidth() { return Math.max(70, (mid() - x0) - 20 - 74 - 72); }
+    private int priceX() { return x0 + 20 + nameWidth(); }
 
     // ---------------------------------------------------------------- tlačidlá
 
     @Override
-    protected void widgets(int tab, View v) {
-        if (v.name.isEmpty()) {
-            openWidgets(v, CommerceRequest.OPEN_SHOP);
-            return;
-        }
+    protected void wide(View v) {
+        prices.clear();
+        dailyBox = wageBox = null;
         if (!v.mine) {
-            Line l = line(v);
+            Line l = line();
             if (l == null) return;
-            amountBox(RX0, 176, 60, 4);
-            main = primary(PW, Component.empty(), () -> send(CommerceRequest.BUY, line(view()).item(), 0, 0, amount()));
+            amountBox(right(), top + 92, 60, 4);
+            box.setY(gy(top + 92));
+            main = button(right(), top + 116, x1 - right(), 18, Component.empty(), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.BUY, line().item(), 0, 0, amount()));
             return;
         }
-        switch (tab) {
-            case TAB_COUNTER -> {
-                if (line(v) == null) {
-                    main = primary(PW, tr("to_stock"), () -> selectTab(TAB_STOCK));
-                    return;
-                }
-                amountBox(LX0, 176, 80, 9);
-                main = primary(PW, Component.empty(), () -> send(CommerceRequest.PRICE, line(view()).item(), 0, 0, amount()));
+        int y = rowsTop();
+        for (Line l : v.lines) {
+            int x = priceX();
+            button(x, y + 3, 15, 15, Component.literal("−"), UiButton.Kind.SECONDARY, () -> step(l, -1));
+            EditBox b = addRenderableWidget(AmountInput.create(font, gx(x + 17), gy(y + 3), 38, 15));
+            b.setHint(Component.empty());
+            b.setValue(Long.toString(priceOf(l)));
+            b.setResponder(s -> {
+                long n = AmountInput.value(b);
+                selected = l.item();
+                if (n <= 0) return;
+                pending.put(l.item(), n);
+                sendIn = WAIT;
+            });
+            prices.put(l.item(), b);
+            button(x + 57, y + 3, 15, 15, Component.literal("+"), UiButton.Kind.SECONDARY, () -> step(l, 1));
+            y += ROW;
+        }
+        Line l = line();
+        if (l != null) band(v, l);
+        panel(v);
+    }
+
+    /** Ranný počet a tovar z batohu pre vybranú vec. */
+    private void band(View v, Line l) {
+        int y = bandTop() + 40, x = x0 + 8;
+        if (daily.isEmpty()) daily = Integer.toString(l.refill());
+        int lw = Ui.width(font, tr("every_morning").getString()) + 6;
+        dailyBox = addRenderableWidget(AmountInput.create(font, gx(x + lw), gy(y), 36, 15));
+        dailyBox.setHint(Component.empty());
+        dailyBox.setMaxLength(4);
+        dailyBox.setValue(daily);
+        x += lw + 40;
+        UiButton ok = button(x, y, 40, 15, tr("prepare"), UiButton.Kind.SECONDARY, () -> {
+            long n = AmountInput.value(dailyBox);
+            daily = "";
+            send(CommerceRequest.DAILY, l.item(), 0, 0, n);
+        });
+        ok.active = false;
+        dailyBox.setResponder(s -> {
+            daily = s;
+            ok.active = !s.isEmpty() && AmountInput.value(dailyBox) != l.refill();
+        });
+        x += 44;
+        int room = mid() - x;
+        if (l.carried() > 0) button(x, y, room, 15, tr("from_bag", l.carried()), UiButton.Kind.SECONDARY, () -> send(CommerceRequest.PUT, l.item(), 0, 0, l.carried()));
+        else if (l.own() > 0) button(x, y, room, 15, tr("to_bag", l.own()), UiButton.Kind.SECONDARY, () -> send(CommerceRequest.TAKE, l.item(), 0, 0, l.own()));
+        else button(x, y, room, 15, tr("drop"), UiButton.Kind.SECONDARY, () -> send(CommerceRequest.DROP, l.item(), 0, 0, 0));
+    }
+
+    private void panel(View v) {
+        Panel p = v.panel;
+        int x = right(), w = x1 - x;
+        if (side != Side.LIST) button(x1 - 50, top - 1, 50, 14, tr("back"), UiButton.Kind.SECONDARY, () -> open(Side.LIST));
+        switch (side) {
+            case STAFF -> {
+                if (people < 0) people = p.workers();
+                if (wage.isEmpty()) wage = Long.toString(p.wage() > 0 ? p.wage() : p.usualWage());
+                button(x + w - 74, top + 22, 16, 16, Component.literal("−"), UiButton.Kind.SECONDARY, () -> keep(() -> people = Math.max(0, people - 1)));
+                button(x + w - 16, top + 22, 16, 16, Component.literal("+"), UiButton.Kind.SECONDARY, () -> keep(() -> people = Math.min(50, people + 1)));
+                wageBox = addRenderableWidget(AmountInput.create(font, gx(x + w - 74), gy(top + 44), 74, 16));
+                wageBox.setHint(Component.empty());
+                wageBox.setValue(wage);
+                main = button(x, top + 128, w, 18, tr("staff.save"), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.STAFF, "", people, 0, AmountInput.value(wageBox)));
+                Runnable check = () -> main.active = (people != p.workers() || AmountInput.value(wageBox) != p.wage()) && (people == 0 || AmountInput.value(wageBox) > 0) && people + p.workers() > 0;
+                wageBox.setResponder(s -> {
+                    wage = s;
+                    check.run();
+                });
+                check.run();
             }
-            case TAB_CUSTOMERS -> main = primary(PW, tr("to_quality"), () -> selectTab(TAB_QUALITY));
-            case TAB_STOCK -> {
-                Goods x = goods(v);
-                if (x == null) return;
-                Line l = onCounter(v, x.item());
-                amountBox(RX0, 104, 60, 4);
-                button(RX0 + 66, 104, 110, 16, tr("all"), UiButton.Kind.SECONDARY, () -> type(Integer.toString(Math.max(1, carried(view(), x.item())))));
-                second = button(RX0, 126, 86, 16, tr("take"), UiButton.Kind.SECONDARY, () -> send(CommerceRequest.TAKE, x.item(), 0, 0, amount()));
-                if (l != null && l.onMarket()) {
-                    boolean off = l.refill() > 0;
-                    button(RX0 + 90, 126, 86, 16, tr(off ? "refill_stop" : "refill"), UiButton.Kind.SECONDARY,
-                            () -> send(CommerceRequest.REFILL, x.item(), 0, 0, off ? 0 : amount()));
-                } else if (l != null && l.stock() == 0) {
-                    button(RX0 + 90, 126, 86, 16, tr("remove"), UiButton.Kind.SECONDARY, () -> send(CommerceRequest.REMOVE_LINE, x.item(), 0, 0, 0));
-                }
-                main = primary(PW, tr("put"), () -> send(CommerceRequest.PUT, x.item(), 0, 0, amount()));
-            }
-            default -> {
-                Books b = v.books;
-                for (int i = 0; i < v.materialsBps.size(); i++) {
-                    int at = i;
-                    button(LX0 + i * 60, 64, 56, 16, tr("materials." + i), i == b.level() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY,
-                            () -> send(CommerceRequest.MATERIALS, "", at, 0, 0));
-                }
-                for (int i = 0; i < v.advertCost.size(); i++) {
-                    int at = i;
-                    button(LX0 + i * 45, 127, 41, 16, i == 0 ? tr("none") : Component.literal(money(v.advertCost.get(i))),
-                            i == b.advert() ? UiButton.Kind.CHOSEN : UiButton.Kind.SECONDARY, () -> send(CommerceRequest.ADVERT, "", at, 0, 0));
-                }
-                if (b.nextEquipment() > 0) {
-                    main = primary(PW, tr("upgrade", money(b.nextEquipment())), () -> send(CommerceRequest.UPGRADE, "", 0, 0, 0));
-                    main.active = b.balance() >= b.nextEquipment();
+            case QUALITY -> {
+                if (p.equipmentCost() > 0) {
+                    main = button(x, bottom - 20, w, 18, tr("equip", money(p.equipmentCost())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.UPGRADE, "", 0, 0, 0));
+                    main.active = v.balance >= p.equipmentCost();
                 }
             }
+            case TERMINAL -> {
+                if (p.terminal()) return;
+                main = button(x, top + 110, w, 18, tr("terminal.buy", money(p.terminalCost())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.TERMINAL, "", 0, 0, 0));
+                main.active = v.balance >= p.terminalCost();
+            }
+            case ACCOUNTANT -> main = button(x, top + 110, w, 18, p.accountant() ? tr("accountant.fire") : tr("accountant.hire", money(p.accountantWage())),
+                    p.accountant() ? UiButton.Kind.SECONDARY : UiButton.Kind.PRIMARY, () -> send(CommerceRequest.ACCOUNTANT, "", 0, 0, 0));
+            case AUDIT -> {
+                main = button(x, bottom - 20, w, 18, tr(p.mark() < 0 ? "audit.go" : "audit.again", money(p.auditFee())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.AUDIT, "", 0, 0, 0));
+                main.active = v.balance >= p.auditFee();
+            }
+            case BRANCH -> {
+                main = button(x, top + 88, w, 18, tr("branch.buy", money(p.branchCost())), UiButton.Kind.PRIMARY, () -> send(CommerceRequest.BRANCH, "", 0, 0, 0));
+                main.active = v.balance >= p.branchCost();
+                button(x, bottom - 18, w, 16, tr(closing ? "close.sure" : "close"), UiButton.Kind.DANGER, () -> {
+                    if (closing) send(CommerceRequest.CLOSE, "", 0, 0, 0);
+                    else keep(() -> closing = true);
+                });
+            }
+            default -> { }
         }
     }
 
     @Override
     protected void refresh() {
         View v = view();
-        if (v.name.isEmpty() || main == null) return;
+        if (v.mine || main == null || line() == null) return;
         long n = amount();
-        if (!v.mine) {
-            Line l = line(v);
-            main.active = n > 0 && n <= l.stock() && n * l.price() <= v.balance;
-            main.setMessage(n > 0 ? tr("buy_for", money(n * l.price())) : tr("buy"));
-        } else if (tab() == TAB_COUNTER && line(v) != null) {
-            main.active = n > 0 && n != line(v).price();
-            main.setMessage(n > 0 ? tr("save_price", money(n)) : tr("save_price_empty"));
-        } else if (tab() == TAB_STOCK && goods(v) != null) {
-            Line l = onCounter(v, goods(v).item());
-            main.active = n > 0 && n <= goods(v).count();
-            second.active = l != null && l.stock() > 0 && n > 0;
-        }
+        main.active = n > 0 && n <= line().stock() && n * line().price() <= v.balance && !Wares.intangible(line().item());
+        main.setMessage(n > 0 ? tr("buy_for", money(n * line().price())) : tr("buy"));
     }
 
-    // ---------------------------------------------------------------- obsah
+    // ---------------------------------------------------------------- kreslenie
+
+    /** Zvolený riadok a pás s odhadom sú pod políčkami a tlačidlami. */
+    @Override
+    protected void drawTabBackground(GuiGraphicsExtractor g, int tab) {
+        if (!loaded() || !view().mine) return;
+        Line on = line();
+        if (on == null) return;
+        int y = rowsTop() + view().lines.indexOf(on) * ROW, b = bandTop();
+        g.fill(x0 - 4, y, mid(), y + ROW - 1, 0x1CFFFFFF);
+        g.fill(x0 - 4, y, x0 - 2, y + ROW - 1, skin().accent());
+        g.fill(x0, b, mid(), b + 60, DARK);
+        g.fill(x0, b, x0 + 2, b + 60, skin().accent());
+    }
 
     @Override
     protected void draw(GuiGraphicsExtractor g, int tab, View v) {
-        if (v.name.isEmpty()) drawOpen(g, v);
-        else if (!v.mine) drawOffer(g, v);
-        else switch (tab) {
-            case TAB_COUNTER -> drawCounter(g, v);
-            case TAB_CUSTOMERS -> drawCustomers(g, v);
-            case TAB_STOCK -> drawStock(g, v);
-            default -> drawQuality(g, v);
-        }
-    }
-
-    private void lines(GuiGraphicsExtractor g, View v, int rows) {
-        page = pager(g, page, v.lines.size(), rows, Ui.TOP + rows * 25, p -> page = p);
-        for (int i = 0; i < rows && page * rows + i < v.lines.size(); i++) {
-            Line l = v.lines.get(page * rows + i);
-            boolean out = l.stock() == 0;
-            two(g, Ui.TOP + i * 25, item(l.item()), out ? tr("sold_out").getString() : tr("on_counter", l.stock()).getString(), money(l.price()),
-                    tr("elsewhere", money(l.usual())).getString(), Ui.INK, Ui.INK_SOFT, l == line(v), () -> select(l.item()));
-        }
-    }
-
-    private void drawOffer(GuiGraphicsExtractor g, View v) {
-        Line l = line(v);
-        if (l == null) {
-            empty(g, tr("empty_offer"));
+        if (!v.mine) {
+            offer(g, v);
             return;
         }
-        lines(g, v, 5);
-        label(g, Component.literal(item(l.item())), RX0, Ui.RTOP);
-        big(g, money(l.price()), tr("per_piece"), 33, Ui.INK);
-        right(g, tr("stock_here"), pieces(l.stock()), 60, l.stock() == 0 ? Ui.RED : Ui.INK);
-        right(g, tr("usual"), money(l.usual()), 72, Ui.INK);
-        label(g, tr("how_many"), RX0, 165);
+        Panel p = v.panel;
+        header(g, v.name, tr("under", p.came(), p.bought()).getString(), tr("today", signed(p.profit())).getString(), p.profit() < 0 ? Ui.RED : skin().accent());
+        Ui.bold(g, font, tr("counter"), x0, top + 2, 120, Ui.INK_SOFT);
+        int y = rowsTop();
+        for (Line l : v.lines) {
+            row(g, l, y);
+            y += ROW;
+        }
+        if (v.lines.size() < ShopBook.MAX_PRODUCTS && !v.more.isEmpty()) {
+            card(g, x0, y + 2, mid() - x0, ROW - 5, false, () -> open(Side.ADD));
+            Ui.text(g, font, tr("add"), x0 + 8, y + 6, mid() - x0 - 10, side == Side.ADD ? skin().accent() : SOFT);
+        }
+        Line on = line();
+        if (on != null) effect(g, on);
+        else Ui.wrap(g, font, tr("nothing"), x0, bandTop(), mid() - x0, Ui.INK_SOFT, 3);
+        if (bandTop() + 66 + Ui.LINE < bottom + 6) Ui.text(g, font, tr("any_number"), x0, bandTop() + 66, mid() - x0, Ui.INK_SOFT);
+        if (bandTop() + 82 + 5 * 14 < bottom + 6) today(g, p, bandTop() + 84);
+        Ui.bold(g, font, side == Side.LIST ? tr("firm") : tr("side." + side.name().toLowerCase(java.util.Locale.ROOT)), right(), top + 2, x1 - right() - 54, side == Side.LIST ? Ui.INK_SOFT : Ui.INK);
+        side(g, v, p);
     }
 
-    private void drawCounter(GuiGraphicsExtractor g, View v) {
-        Books b = v.books;
-        Line l = line(v);
-        if (l == null) {
-            empty(g, tr("empty_counter"));
-        } else {
-            lines(g, v, ROWS);
-            label(g, tr("price_of", item(l.item())), LX0, 166);
+    /** Dnešok v štyroch pásoch: čo prišlo a čo z toho odišlo. */
+    private void today(GuiGraphicsExtractor g, Panel p, int y) {
+        String[] names = {"sold", "goods", "wages", "running"};
+        long max = Math.max(1, Math.max(p.flow().getFirst(), p.flow().get(1) + p.flow().get(2) + p.flow().get(3)));
+        int nw = 62, bw = mid() - x0 - nw - 50, lost = p.left().get(0) + p.left().get(1) + p.left().get(2);
+        Ui.bold(g, font, tr("so_far"), x0, y, 80, Ui.INK_SOFT);
+        if (lost > 0) Ui.textRight(g, font, tr("left", p.left().get(0), p.left().get(1), p.left().get(2)).getString(), mid(), y, Ui.INK_SOFT);
+        y += 14;
+        for (int i = 0; i < names.length; i++) {
+            long n = p.flow().get(i);
+            Ui.text(g, font, Component.translatable("realms_economy.evening." + names[i]), x0, y + 1, nw - 4, SOFT);
+            g.fill(x0 + nw, y, x0 + nw + bw, y + 10, CARD);
+            g.fill(x0 + nw, y, x0 + nw + (int) (bw * n / max * grown(100 + i * 120, 600)), y + 10, i == 0 ? skin().accent() : 0xFF7D818C);
+            Ui.boldRight(g, font, n == 0 ? money(0) : (i == 0 ? "+" : "−") + money(n), mid(), y + 1, Ui.INK);
+            y += 14;
         }
-        label(g, tr("earned"), RX0, Ui.RTOP);
-        if (b.day() < 0) {
-            Ui.wrap(g, font, tr("no_day"), RX0, 36, PW, Ui.INK, 5);
-            right(g, tr("serves"), tr("per_day", b.serves()).getString(), 183, Ui.INK);
+    }
+
+    private void row(GuiGraphicsExtractor g, Line l, int y) {
+        zone(x0 - 4, y, priceX() - x0, ROW - 1, () -> select(l.item()));
+        ware(g, l.item(), x0, y + 3, 16);
+        int w = nameWidth() - 4;
+        Ui.tight(g, font, item(l.item()), x0 + 21, y + 2, w, Ui.INK, Ui.BOLD);
+        boolean out = l.stock() <= 0;
+        Ui.tight(g, font, out ? tr("sold_out", l.missed()).getString() : tr("stock", l.stock(), l.sold()).getString(), x0 + 21, y + 12, w, out ? Ui.RED : Ui.INK_SOFT, Ui.BODY);
+        int x = priceX() + 78, tw = mid() - x - 2;
+        long made = Math.round(priceOf(l) - l.cost());
+        Ui.tight(g, font, made >= 0 ? tr("made", money(made)).getString() : tr("lost", money(-made)).getString(), x, y + 2, tw, made > 0 ? Ui.INK : Ui.RED, Ui.BODY);
+        Ui.tight(g, font, tr("elsewhere", money(l.usual())).getString(), x, y + 12, tw, Ui.INK_SOFT, Ui.BODY);
+    }
+
+    /** Čo spraví napísaná cena: veta, dve susedné ceny a krivka zisku s bodom, kde hráč práve je. */
+    private void effect(GuiGraphicsExtractor g, Line l) {
+        int y = bandTop() + 6, x = x0 + 9, curve = 64, w = mid() - x - curve - 10;
+        Forecast f = l.forecast();
+        long price = priceOf(l);
+        if (f == null) return;
+        double people = f.buyers(price);
+        shownPeople += (float) (people - shownPeople) * 0.2F;
+        shownMoney += (f.profit(price) - shownMoney) * 0.2F;
+        if (Math.abs(people - shownPeople) < 0.6) shownPeople = (float) people;
+        if (Math.abs(f.profit(price) - shownMoney) < 1.5) shownMoney = f.profit(price);
+        Ui.tight(g, font, tr(shownMoney < 0 ? "effect.loss" : "effect", item(l.item()), money(price), Math.round(shownPeople), money(Math.abs(Math.round(shownMoney)))).getString(), x, y, w, Ui.INK, Ui.BOLD);
+        long by = Math.max(1, price / 6), low = Math.max(1, price - by), high = price + by;
+        Ui.tight(g, font, tr("beside", money(low), Math.round(f.buyers(low)), signed(f.profit(low))).getString(), x, y + 12, w, Ui.INK_SOFT, Ui.BODY);
+        Ui.tight(g, font, tr("beside", money(high), Math.round(f.buyers(high)), signed(f.profit(high))).getString(), x, y + 22, w, Ui.INK_SOFT, Ui.BODY);
+        // Krivka: vodorovne cena od 1 do trojnásobku bežnej, zvislo zisk.
+        int cx = mid() - curve - 4, ch = 28, base = y + ch;
+        long max = Math.max(price, Math.max(4, l.usual() * 5 / 2)), best = Math.max(1, f.profit(f.best()));
+        int was = base;
+        for (int i = 0; i <= curve; i += 2) {
+            int h = base - (int) (ch * Math.max(0, f.profit(Math.max(1, max * i / curve))) / best);
+            if (i > 0) Ui.segment(g, cx + i - 2, was, cx + i, h, 0x90FFFFFF);
+            was = h;
+        }
+        int at = cx + (int) (curve * price / max), h = base - (int) (ch * Math.max(0, Math.min(best, f.profit(price))) / best);
+        g.fill(at - 2, h - 2, at + 3, h + 3, skin().accent());
+        g.fill(at, h + 3, at + 1, base + 1, (skin().accent() & 0xFFFFFF) | 0x80000000);
+        Ui.text(g, font, tr("every_morning"), x0 + 8, bandTop() + 44, 120, SOFT);
+    }
+
+    // ---------------------------------------------------------------- pravý stĺpec
+
+    private void side(GuiGraphicsExtractor g, View v, Panel p) {
+        int x = right(), w = x1 - x, y = rowsTop();
+        CompanyType type = CompanyType.valueOf(p.type());
+        switch (side) {
+            case LIST -> {
+                String way = Trades.text(type, "way" + p.way());
+                String[][] rows = {{"way", way, ""}, {"staff", p.workers() == 0 ? tr("staff.none").getString() : tr("staff.some", p.workers(), p.serves()).getString(), p.workers() == 0 ? tr("staff.add").getString() : tr("per_day", money(p.wage() * p.workers())).getString()},
+                        {"advert", p.posterDays() > 0 ? tr("advert.poster", p.posterDays()).getString() : tr("advert.level." + Math.min(3, p.advert())).getString(), p.advert() == 0 ? tr("staff.add").getString() : tr("per_day", money(v.advertCost.get(p.advert()))).getString()},
+                        {"quality", tr("quality.others", p.others()).getString(), p.quality() + " %"},
+                        {"terminal", tr(p.terminal() ? "terminal.have" : "terminal.none").getString(), p.terminal() ? tr("have").getString() : money(p.terminalCost())},
+                        {"accountant", tr(p.accountant() ? "accountant.have" : "accountant.none").getString(), p.accountant() ? tr("per_day", money(p.accountantWage())).getString() : tr("staff.add").getString()},
+                        {"audit", p.mark() < 0 ? tr("audit.none").getString() : tr("audit.weak." + p.weak()).getString(), p.mark() < 0 ? money(p.auditFee()) : Character.toString("ABCDE".charAt(p.mark()))},
+                        {"branch", tr("branch.count", p.places()).getString(), money(p.branchCost())}};
+                String[] icons = {"star", "people", "bell", "stats", "card", "scroll", "ballot", "house"};
+                int h = Math.min(30, (bottom - y) / rows.length);
+                for (int i = 0; i < rows.length; i++) {
+                    Side to = Side.values()[i + 1];
+                    int at = y + i * h;
+                    boolean hot = card(g, x, at, w, h - 3, false, () -> open(to));
+                    if (hot) g.fill(x, at, x + 2, at + h - 3, skin().accent());
+                    int k = Math.min(18, h - 9);
+                    pic(g, HubPages.icon(icons[i]), x + 6, at + (h - 3 - k) / 2, k, k);
+                    int rw = Ui.width(font, rows[i][2], Ui.BOLD);
+                    Ui.boldRight(g, font, rows[i][2], x1 - 6, at + (h - 11) / 2, skin().accent());
+                    Ui.tight(g, font, tr("side." + rows[i][0]).getString(), x + 12 + k, at + (h - 3) / 2 - 10, w - k - rw - 24, Ui.INK, Ui.BOLD);
+                    Ui.tight(g, font, rows[i][1], x + 12 + k, at + (h - 3) / 2 + 1, w - k - rw - 24, Ui.INK_SOFT, Ui.BODY);
+                }
+            }
+            case WAY -> {
+                for (int i = 0; i < 3; i++) {
+                    int n = i;
+                    option(g, x, y + i * 50, w, 46, Trades.text(type, "way" + i), Trades.text(type, "way" + i + ".text"), tr("way.effect." + i).getString(), i == p.way(), () -> send(CommerceRequest.WAY, "", n, 0, 0));
+                }
+            }
+            case STAFF -> {
+                Ui.text(g, font, tr("staff.count"), x, top + 26, w - 80, SOFT);
+                Ui.snug(g, font, Integer.toString(people), x + w - 37, top + 26, 38, Ui.INK, Ui.BOLD);
+                Ui.text(g, font, tr("staff.wage"), x, top + 48, w - 80, SOFT);
+                Ui.text(g, font, tr("staff.usual", money(p.usualWage())), x, top + 66, w, Ui.INK_SOFT);
+                Ui.wrap(g, font, tr("staff.text", p.serves()), x, top + 82, w, Ui.INK_SOFT, 4);
+            }
+            case ADVERT -> {
+                for (int i = 0; i < v.advertCost.size(); i++) {
+                    int n = i;
+                    option(g, x, y + i * 36, w, 33, tr("advert.level." + i).getString(), "", i == 0 ? tr("advert.free").getString() : tr("per_day", money(v.advertCost.get(i))).getString(), i == p.advert(), () -> send(CommerceRequest.ADVERT, "", n, 0, 0));
+                }
+                Ui.wrap(g, font, tr("advert.text"), x, y + v.advertCost.size() * 36 + 4, w, Ui.INK_SOFT, 3);
+            }
+            case QUALITY -> {
+                Ui.bar(g, x, y + 2, w, 8, p.quality() / 100.0, skin().accent());
+                g.fill(x + w * p.others() / 100, y, x + w * p.others() / 100 + 2, y + 12, Ui.INK);
+                Ui.text(g, font, tr("quality.me", p.quality(), p.others()), x, y + 15, w, Ui.INK_SOFT);
+                for (int i = 0; i < v.materialsBps.size(); i++) {
+                    int n = i;
+                    option(g, x, y + 30 + i * 34, w, 31, tr("materials." + i).getString(), "", i == 0 ? tr("materials.base").getString() : tr("materials.more", percent(v.materialsBps.get(i))).getString(), i == p.materials(), () -> send(CommerceRequest.MATERIALS, "", n, 0, 0));
+                }
+                Ui.text(g, font, tr("equip.now", tr("equipment." + Math.min(3, p.equipment()))), x, bottom - 33, w, SOFT);
+            }
+            case TERMINAL -> Ui.wrap(g, font, tr(p.terminal() ? "terminal.on" : "terminal.text"), x, y + 4, w, SOFT, 7);
+            case ACCOUNTANT -> Ui.wrap(g, font, tr("accountant.text"), x, y + 4, w, SOFT, 7);
+            case AUDIT -> {
+                for (int i = 0; i < 4; i++) {
+                    int bx = x + i * (w + 4) / 4, bw = (w - 12) / 4;
+                    boolean on = i == p.mark();
+                    g.fill(bx, y, bx + bw, y + 30, on ? skin().accent() : CARD);
+                    String s = Character.toString("ABCD".charAt(i));
+                    Ui.big(g, font, s, bx + (bw - Ui.width(font, s, Ui.BIG)) / 2, y + 8, bw, on ? 0xFF16181D : Ui.INK_SOFT);
+                }
+                if (p.mark() < 0) {
+                    Ui.wrap(g, font, tr("audit.text"), x, y + 40, w, SOFT, 6);
+                    return;
+                }
+                int loan = sk.realms.economy.capital.AuditBook.LOAN_PCT[p.mark()] - 100, share = sk.realms.economy.capital.AuditBook.SHARE_PCT[p.mark()] - 100;
+                Ui.text(g, font, tr("audit.loan"), x, y + 40, w - 50, SOFT);
+                Ui.boldRight(g, font, (loan > 0 ? "+" : "") + loan + " %", x1, y + 40, Ui.INK);
+                Ui.text(g, font, tr("audit.share"), x, y + 54, w - 50, SOFT);
+                Ui.boldRight(g, font, (share > 0 ? "+" : "") + share + " %", x1, y + 54, Ui.INK);
+                Ui.wrap(g, font, tr("audit.weak." + p.weak() + ".text"), x, y + 72, w, Ui.INK, 4);
+                Ui.text(g, font, tr("audit.until", p.markDays()), x, bottom - 33, w, Ui.INK_SOFT);
+            }
+            case BRANCH -> {
+                Ui.wrap(g, font, tr("branch.text"), x, y + 4, w, SOFT, 5);
+                Ui.wrap(g, font, tr("close.text"), x, bottom - 46, w, Ui.INK_SOFT, 2);
+            }
+            case ADD -> {
+                int h = Math.min(28, (bottom - y) / Math.max(1, v.more.size()));
+                for (int i = 0; i < v.more.size(); i++) {
+                    More m = v.more.get(i);
+                    int at = y + i * h;
+                    card(g, x, at, w, h - 3, false, () -> {
+                        selected = m.item();
+                        side = Side.LIST;
+                        send(CommerceRequest.OFFER, m.item(), 0, 0, 0);
+                    });
+                    ware(g, m.item(), x + 5, at + (h - 19) / 2, 16);
+                    Ui.tight(g, font, item(m.item()), x + 27, at + (h - 3) / 2 - 10, w - 90, Ui.INK, Ui.BOLD);
+                    Ui.tight(g, font, tr("elsewhere", money(m.usual())).getString(), x + 27, at + (h - 3) / 2 + 1, w - 90, Ui.INK_SOFT, Ui.BODY);
+                    Ui.boldRight(g, font, tr("about", signed(m.gain())).getString(), x1 - 6, at + (h - 11) / 2, m.gain() > 0 ? skin().accent() : Ui.INK_SOFT);
+                }
+            }
+        }
+    }
+
+    /** Jedna z možností pod sebou: názov, veta a čo to spraví. */
+    private void option(GuiGraphicsExtractor g, int x, int y, int w, int h, String name, String text, String effect, boolean on, Runnable action) {
+        card(g, x, y, w, h, on, on ? null : action);
+        Ui.tight(g, font, name, x + 7, y + 5, w - 14, on ? Ui.OUTLINE : Ui.INK, Ui.BOLD);
+        if (!text.isEmpty()) Ui.wrap(g, font, Component.literal(text), x + 7, y + 16, w - 12, on ? 0xFF4A4D55 : Ui.INK_SOFT, h > 40 ? 2 : 1);
+        Ui.tight(g, font, effect, x + 7, y + h - 12, w - 14, on ? 0xFFA0521F : skin().accent(), Ui.BODY);
+    }
+
+    // ---------------------------------------------------------------- zákazník
+
+    private void offer(GuiGraphicsExtractor g, View v) {
+        header(g, v.name, tr("offer").getString(), "", Ui.INK);
+        Line on = line();
+        if (on == null) {
+            Ui.wrap(g, font, tr("empty_offer"), x0, top + 4, x1 - x0, Ui.INK_SOFT, 3);
             return;
         }
-        big(g, signed(b.profit()), tr(b.profit() < 0 ? "loss" : "profit"), 33, tone(b.profit()));
-        int y = 58;
-        right(g, tr("sales", b.sold()), money(b.revenue()), y, Ui.INK);
-        if (b.materials() > 0) right(g, tr("materials"), minus(b.materials()), y += 12, Ui.INK);
-        if (b.refill() > 0) right(g, tr("refilled"), minus(b.refill()), y += 12, Ui.INK);
-        right(g, tr("wages"), minus(b.wages()), y += 12, Ui.INK);
-        right(g, tr("running"), minus(b.running()), y += 12, Ui.INK);
-        Ui.rule(g, RX0, RX1, y += 15);
-        right(g, tr("came"), Integer.toString(b.visitors()), y += 6, Ui.INK);
-        right(g, tr("left"), Integer.toString(b.left()), y += 12, b.left() > 0 ? Ui.RED : Ui.INK);
-        if (b.left() > 0) Ui.wrap(g, font, reason(b), RX0, y + 14, PW, Ui.INK, 3);
-        right(g, tr("serves"), tr("per_day", b.serves()).getString(), 183, Ui.INK);
-    }
-
-    /** Prečo odišli, v percentách; bez rady, čo s tým. */
-    private Component reason(Books b) {
-        int out = Math.max(1, b.leftPrice() + b.leftStock());
-        int price = Math.round(b.leftPrice() * 100F / out);
-        return tr("reason", price, 100 - price);
-    }
-
-    /** Porovnanie s ostatnými firmami: výplň som ja, čiarka je ich priemer. */
-    private void versus(GuiGraphicsExtractor g, int y, String trait, double me, double others) {
-        Ui.text(g, font, tr("trait." + trait), LX0, y, 74, Ui.INK);
-        Ui.bar(g, LX0 + 76, y + 1, 100, 8, me, me >= others ? Ui.GREEN : Ui.STAMP);
-        int x = LX0 + 76 + (int) (Math.min(0.98, others) * 100);
-        g.fill(x, y - 1, x + 2, y + 11, Ui.INK);
-    }
-
-    /** Kde je nízka cena na stupnici: bežná cena mesta je v strede. */
-    private static double cheap(Line l) { return Math.max(0.02, Math.min(1, 0.5 + (l.usual() - l.price()) / (double) Math.max(1, l.usual()))); }
-
-    private void drawCustomers(GuiGraphicsExtractor g, View v) {
-        Books b = v.books;
-        for (int i = 0; i < TRAIT.length; i++) versus(g, 56 + i * 16, TRAIT[i], b.me().get(i), b.others().get(i));
-        Line l = line(v);
-        if (l != null) versus(g, 136, "price", cheap(l), 0.5);
-        Ui.rule(g, LX0, LX1, 154);
-        Ui.wrap(g, font, tr("versus_hint"), LX0, 160, PW, Ui.INK_SOFT, 5);
-        if (l == null || b.day() < 0) {
-            label(g, tr("bought"), RX0, Ui.RTOP);
-            Ui.wrap(g, font, tr("no_day"), RX0, 36, PW, Ui.INK, 5);
-            return;
+        int y = top + 2, w = mid() - x0;
+        for (Line l : v.lines) {
+            boolean sel = l == on;
+            card(g, x0, y, w, 25, sel, () -> select(l.item()));
+            ware(g, l.item(), x0 + 5, y + 4, 16);
+            Ui.tight(g, font, item(l.item()), x0 + 28, y + 3, w - 90, sel ? Ui.OUTLINE : Ui.INK, Ui.BOLD);
+            Ui.tight(g, font, (Wares.intangible(l.item()) ? tr("people_only") : l.stock() > 0 ? tr("on_counter", l.stock()) : tr("sold_out_short")).getString(), x0 + 28, y + 13, w - 90, sel ? 0xFF4A4D55 : Ui.INK_SOFT, Ui.BODY);
+            Ui.boldRight(g, font, money(l.price()), mid() - 8, y + 8, sel ? Ui.OUTLINE : Ui.INK);
+            y += 28;
         }
-        label(g, tr("price_of", item(l.item())), RX0, Ui.RTOP);
-        big(g, money(l.price()), tr("elsewhere_long", money(l.usual())), 33, Ui.INK);
-        label(g, tr("bought"), RX0, 57);
-        for (int i = 0; i < 3; i++) {
-            int pct = b.pct().get(2 - i);
-            right(g, Component.translatable("realms_economy.npc.class." + HouseholdClass.values()[2 - i].key()), pct < 0 ? tr("nobody").getString() : pct + " %", 69 + i * 12,
-                    pct < 0 ? Ui.INK_SOFT : pct >= 70 ? Ui.GREEN : pct < 40 ? Ui.RED : Ui.INK);
-        }
-        right(g, tr("name_change"), (b.nameChangeBps() < 0 ? "−" : "+") + percent(Math.abs(b.nameChangeBps())), 105, tone(b.nameChangeBps()));
-        Ui.rule(g, RX0, RX1, 120);
-        label(g, tr("said"), RX0, 126);
-        int best = 0, worst = 0;
-        for (int i = 1; i < TRAIT.length; i++) {
-            if (b.me().get(i) - b.others().get(i) > b.me().get(best) - b.others().get(best)) best = i;
-            if (b.me().get(i) - b.others().get(i) < b.me().get(worst) - b.others().get(worst)) worst = i;
-        }
-        boolean good = b.me().get(best) > b.others().get(best) + 0.03, bad = b.me().get(worst) < b.others().get(worst) - 0.03;
-        int y = 138;
-        if (good) y += Ui.wrap(g, font, tr("said.good." + TRAIT[best]), RX0, y, PW, Ui.INK, 2) + 4;
-        if (b.leftPrice() > b.leftStock() && b.leftPrice() > 0) Ui.wrap(g, font, tr("said.price"), RX0, y, PW, Ui.INK, 2);
-        else if (bad) Ui.wrap(g, font, tr("said.bad." + TRAIT[worst]), RX0, y, PW, Ui.INK, 2);
-        else if (!good) Ui.wrap(g, font, tr("said.plain"), RX0, y, PW, Ui.INK, 2);
-    }
-
-    private void drawStock(GuiGraphicsExtractor g, View v) {
-        List<Goods> all = stock(v);
-        Goods x = goods(v);
-        label(g, tr("how"), RX0, Ui.RTOP);
-        if (x == null) {
-            empty(g, tr("empty_stock"));
-            Ui.wrap(g, font, tr("how.text"), RX0, 36, PW, Ui.INK, 10);
-            return;
-        }
-        page = pager(g, page, all.size(), 6, Ui.TOP + 6 * 25, p -> page = p);
-        for (int i = 0; i < 6 && page * 6 + i < all.size(); i++) {
-            Goods y = all.get(page * 6 + i);
-            Line l = onCounter(v, y.item());
-            two(g, Ui.TOP + i * 25, item(y.item()), y.count() > 0 ? tr("carried", y.count()).getString() : tr("not_carried").getString(),
-                    l == null ? tr("not_sold").getString() : pieces(l.stock()), l != null && l.refill() > 0 ? tr("refills", l.refill()).getString() : "",
-                    l == null ? Ui.INK_SOFT : l.stock() == 0 ? Ui.RED : Ui.INK, Ui.GREEN, y == x || y.item().equals(x.item()), () -> select(y.item()));
-        }
-        Line l = onCounter(v, x.item());
-        Ui.title(g, font, Component.literal(item(x.item())), RX0, 33, PW, Ui.INK);
-        right(g, tr("stock_here"), pieces(l == null ? 0 : l.stock()), 54, Ui.INK);
-        right(g, tr("carried_label"), pieces(x.count()), 66, Ui.INK);
-        right(g, tr("yesterday"), pieces(l == null ? 0 : l.sold()), 78, Ui.INK);
-        label(g, tr("how_many"), RX0, 93);
-        Ui.wrap(g, font, tr(l != null && l.onMarket() ? "refill_hint" : "put_hint"), RX0, 149, PW, Ui.INK_SOFT, 4);
-    }
-
-    private void drawQuality(GuiGraphicsExtractor g, View v) {
-        Books b = v.books;
-        label(g, tr("materials_title"), LX0, Ui.TOP);
-        int add = v.materialsBps.get(b.level());
-        Ui.wrap(g, font, add == 0 ? tr("materials_basic") : tr("materials_cost", percent(add)), LX0, 85, PW, Ui.INK_SOFT, 2);
-        label(g, tr("advert_title"), LX0, 116);
-        Ui.wrap(g, font, tr("advert_hint"), LX0, 148, PW, Ui.INK_SOFT, 4);
-        label(g, tr("quality_title"), RX0, Ui.RTOP);
-        big(g, share(b.me().getFirst()), tr("quality_others", share(b.others().getFirst())), 33, b.me().getFirst() >= b.others().getFirst() ? Ui.GREEN : Ui.INK);
-        right(g, tr("equipment"), tr("equipment." + b.equipment()).getString(), 60, Ui.INK);
-        right(g, tr("staff"), Integer.toString(b.workers()), 72, Ui.INK);
-        right(g, tr("serves"), tr("per_day", b.serves()).getString(), 84, Ui.INK);
-        right(g, tr("counters"), Integer.toString(b.places()), 96, Ui.INK);
-        right(g, tr("firm_money"), money(b.balance()), 108, Ui.INK);
-        Ui.rule(g, RX0, RX1, 123);
-        Ui.wrap(g, font, tr("staff_hint"), RX0, 129, PW, Ui.INK_SOFT, 6);
+        ware(g, on.item(), right(), top + 4, 40);
+        Ui.title(g, font, Component.literal(item(on.item())), right() + 50, top + 10, x1 - right() - 50, Ui.INK);
+        Ui.text(g, font, tr("per_piece", money(on.price())), right() + 50, top + 26, x1 - right() - 50, Ui.INK_SOFT);
+        Ui.text(g, font, tr("elsewhere", money(on.usual())), right(), top + 56, x1 - right(), Ui.INK_SOFT);
+        Ui.label(g, font, tr("how_many"), right(), top + 82, x1 - right(), Ui.INK_SOFT);
     }
 }

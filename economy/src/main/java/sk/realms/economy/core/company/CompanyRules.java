@@ -101,4 +101,40 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
         };
         return registryFee + license;
     }
+
+    /** Podniky, ktoré sa dajú otvoriť, v poradí výberu (docs/economy/60). */
+    public static final java.util.List<CompanyType> OPENABLE = java.util.List.of(CompanyType.FARM, CompanyType.FISHERY, CompanyType.FORESTRY, CompanyType.MINING,
+            CompanyType.BAKERY, CompanyType.WORKSHOP, CompanyType.TAILOR, CompanyType.BREWERY,
+            CompanyType.SHOP, CompanyType.DEPARTMENT_STORE, CompanyType.MARKETPLACE, CompanyType.TRANSPORT,
+            CompanyType.TAVERN, CompanyType.RESTAURANT, CompanyType.HOTEL, CompanyType.CLINIC, CompanyType.SECURITY,
+            CompanyType.CONSTRUCTION, CompanyType.DEVELOPER, CompanyType.PUBLISHER,
+            CompanyType.BANK, CompanyType.INVESTMENT_COMPANY, CompanyType.MONEYLENDER, CompanyType.AUDITOR, CompanyType.BAILIFF, CompanyType.HOLDING);
+
+    /** Jedna cena otvorenia; stánkové podniky sú zadarmo, aby sa dalo začať bez peňazí. Banka a fondy k nej vkladajú vlastné imanie. */
+    public long openingPrice(CompanyType type) {
+        return PriceLevel.of(switch (type) {
+            case MINING, BREWERY -> 200;
+            case WORKSHOP, TAILOR -> 100;
+            case TAVERN -> 300;
+            case SECURITY -> 500;
+            case RESTAURANT -> 600;
+            case TRANSPORT, CONSTRUCTION -> 800;
+            case CLINIC, BAILIFF, AUDITOR -> 1_000;
+            case HOTEL -> 1_200;
+            case MARKETPLACE, PUBLISHER -> 1_500;
+            case DEPARTMENT_STORE -> 2_000;
+            case DEVELOPER -> 3_000;
+            case MONEYLENDER, HOLDING -> 5_000;
+            default -> 0;
+        });
+    }
+
+    /** Vlastné peniaze, ktoré musí mať podnik s cudzími vkladmi (banka, fondy); ostávajú jeho a majiteľ ich vidí ako svoj majetok. */
+    public long openingCapital(CompanyType type) {
+        return switch (type) {
+            case BANK -> minCapitalFull;
+            case INVESTMENT_COMPANY -> minCapitalInvestment;
+            default -> 0;
+        };
+    }
 }

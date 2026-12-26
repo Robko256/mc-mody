@@ -14,7 +14,7 @@ public final class EconomyClientHooks {
 
     /** Prišiel nový prehľad predajne, trhoviska, dodávky vopred alebo zmluvného stola. */
     public static void commerceUpdated() {
-        if (Minecraft.getInstance().screen instanceof CommerceScreen screen) screen.refreshView();
+        if (Minecraft.getInstance().screen instanceof CommerceScreen screen) CommerceScreen.updated(screen);
     }
 
     /** Prišiel nový prehľad stola, recepcie alebo kancelárie kasína. */
@@ -32,11 +32,9 @@ public final class EconomyClientHooks {
         if (Minecraft.getInstance().screen instanceof CapitalScreen screen) screen.refreshView();
     }
 
-    /** Obhliadka domu sa zmenila. */
-    public static void survey(sk.realms.economy.net.SurveyOverlay.Data data) { SurveyRenderer.set(data); }
-
     /** Prišiel nový prehľad burzy: prekresli otvorenú obrazovku. */
     public static void exchangeUpdated() {
         if (Minecraft.getInstance().screen instanceof ExchangeScreen screen) screen.refreshView();
+        if (Minecraft.getInstance().screen instanceof FundDeskScreen screen) screen.updated();
     }
 }

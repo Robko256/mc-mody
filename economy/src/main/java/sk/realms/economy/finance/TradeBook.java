@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.CommercialBank;
 import sk.realms.economy.core.MarketGood;
 import sk.realms.economy.core.TxType;
@@ -79,11 +80,11 @@ public final class TradeBook {
     }
 
     /** Čo zásielka stojí a prinesie; čísla vidí hráč pred odoslaním. */
-    public record Quote(long goods, long freight, long bank, long insurance, long duty, int days) {
+    public record Quote(long goods, long freight, long bank, long duty, int days) {
         /** Čistý príjem z vývozu (bez nákupnej ceny tovaru). */
-        public long exportNet() { return goods - freight - bank - insurance - duty; }
+        public long exportNet() { return goods - freight - bank - duty; }
         /** Celková cena dovozu. */
-        public long importCost() { return goods + freight + insurance + duty; }
+        public long importCost() { return goods + freight + duty; }
     }
 
     /** Nová cesta alebo most do mesta (infraštruktúrny fond): o koľko dní skráti cestu a aké je mýto. */
@@ -121,7 +122,7 @@ public final class TradeBook {
 
     public Roads roads() { return roads == null ? Roads.NONE : roads; }
 
-    public int days(City city) { return Math.max(1, city.days - roads().saves(city)); }
+    public int days(City city) { return Math.max(1, city.days - roads().saves(city) - Tuning.get("trade.fast", 0)); }
 
     public long nextId = 1;
     public List<Shipment> shipments = new ArrayList<>();
@@ -139,6 +140,7 @@ public final class TradeBook {
     public double factor(Ctx c, City city, String good) {
         double f = city.pct(good) / 100.0 * (1 + drift.getOrDefault(key(city, good), 0.0));
         for (News n : news) if (n.city == city.ordinal() && n.good.equals(good)) f *= n.pct / 100.0;
+        f *= (10_000 + Tuning.get("trade|" + city.name(), 0)) / 10_000.0;
         // Obchodná bilancia: komu mesto dlhuje veľa, od toho kupuje lacnejšie.
         double balance = -c.ledger().balance(city.account()) / 1_200_000.0;
         return f * (1 - Math.max(-0.25, Math.min(0.25, balance)));
@@ -160,28 +162,28 @@ public final class TradeBook {
         return Math.max(1, Math.round(base * factor * avg * units / 100));
     }
 
-    public Quote quote(Ctx c, City city, String good, long units, boolean export, boolean insured, boolean prepaid) {
+    public Quote quote(Ctx c, City city, String good, long units, boolean export, boolean prepaid) {
         MarketGood g = c.marketRules().good(good);
-        if (g == null) return new Quote(0, 0, 0, 0, 0, days(city));
-        return quote(g.basePrice(), factor(c, city, good), pressureOf(city, good), g.targetStock(), units, export, insured, prepaid,
-                c.rules().freightBps(), c.rules().cargoInsuranceBps(), dutyBps(city, export), days(city) + (storm(city) ? 1 : 0));
+        if (g == null) return new Quote(0, 0, 0, 0, days(city));
+        return quote(g.basePrice(), factor(c, city, good), pressureOf(city, good), g.targetStock(), units, export, prepaid,
+                c.rules().freightBps(), dutyBps(city, export), days(city) + (storm(city) ? 1 : 0));
     }
 
     /** Ten istý výpočet používa obrazovka na predbežné čísla. */
-    public static Quote quote(long base, double factor, double pressure, long target, long units, boolean export, boolean insured, boolean prepaid,
-                              int freightBps, int insuranceBps, int dutyBps, int days) {
-        if (units <= 0) return new Quote(0, 0, 0, 0, 0, days);
+    public static Quote quote(long base, double factor, double pressure, long target, long units, boolean export, boolean prepaid,
+                              int freightBps, int dutyBps, int days) {
+        if (units <= 0) return new Quote(0, 0, 0, 0, days);
         long value = total(base, factor, pressure, target, units, export);
         if (export && prepaid) value = value * PREPAID_PCT / 100;
         return new Quote(value, Finance.ceil(value * freightBps, 10_000), export && !prepaid ? Finance.ceil(value * BANK_FEE_BPS, 10_000) : 0,
-                insured ? Finance.ceil(value * insuranceBps, 10_000) : 0, Finance.ceil(value * dutyBps, 10_000), days);
+                Finance.ceil(value * dutyBps, 10_000), days);
     }
 
     public boolean storm(City city) { return news.stream().anyMatch(n -> n.city == city.ordinal() && n.good.isEmpty()); }
 
     // ---------------------------------------------------------------- zásielky
 
-    public Result send(Ctx c, String owner, String companyId, City city, String good, long units, boolean export, boolean insured, boolean prepaid) {
+    public Result send(Ctx c, String owner, String companyId, City city, String good, long units, boolean export, boolean prepaid) {
         Company co = c.companies().company(companyId).orElse(null);
         if (co == null || !co.active() || !co.ownedBy(OwnerKind.PLAYER, owner)) return Result.no(Refusal.NOT_OWNER);
         if (c.marketRules().good(good) == null) return Result.no(Refusal.NOT_FOUND);
@@ -189,10 +191,9 @@ public final class TradeBook {
         if (units <= 0 || units > 2_304) return Result.no(Refusal.AMOUNT);
         if (travelling(owner).size() >= 6) return Result.no(Refusal.TOO_MANY);
         if (export && c.economy().market().warehouseOf(owner, good) < units) return Result.no(Refusal.NO_GOODS);
-        if (export && prepaid) insured = false; // vopred zaplatený náklad je už starosť mesta
-        Quote q = quote(c, city, good, units, export, insured, prepaid);
+        Quote q = quote(c, city, good, units, export, prepaid);
         long toll = roads().toll(city);
-        long now = toll + q.freight() + q.insurance() + q.duty() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
+        long now = toll + q.freight() + q.duty() + (export ? 0 : q.goods()) - (export && prepaid ? q.goods() : 0);
         if (c.ledger().balance(co.accountId()) < now) return Result.no(Refusal.COMPANY_FUNDS);
         c.ledger().openCreditAccount(city.account(), "", "trade." + city.name().toLowerCase(java.util.Locale.ROOT), c.day());
         if (export && prepaid) c.pay(TxType.FOREIGN_TRADE, city.account(), co.accountId(), q.goods(), good + " x" + units);
@@ -201,8 +202,6 @@ public final class TradeBook {
         c.pay(TxType.FREIGHT, co.accountId(), CARRIERS, q.freight(), city.name());
         if (q.duty() > 0) c.pay(TxType.CUSTOMS, co.accountId(), export ? city.account() : customs().account(), q.duty(), city.name());
         if (toll > 0) roads().used(city, co.accountId(), toll);
-        InsuranceBook.ensureAccounts(c);
-        c.pay(TxType.INSURANCE_PREMIUM, co.accountId(), InsuranceBook.CITY_ACCOUNT, q.insurance(), "cargo");
         if (export) c.economy().market().takeFromWarehouse(owner, good, units);
         Shipment s = new Shipment();
         s.id = nextId++;
@@ -213,7 +212,6 @@ public final class TradeBook {
         s.good = good;
         s.units = units;
         s.money = q.goods();
-        s.insured = insured;
         s.prepaid = export && prepaid;
         s.departed = c.day();
         s.delayed = storm(city) || c.random().nextInt(100) < 8;
@@ -286,7 +284,7 @@ public final class TradeBook {
         if (!c.ledger().hasAccount(account) || c.companies().company(s.company).filter(Company::active).isEmpty()) account = "player:" + s.owner;
         if (s.doomed) {
             s.status = LOST;
-            if (s.insured) c.pay(TxType.INSURANCE_CLAIM, InsuranceBook.CITY_ACCOUNT, account, s.money, "cargo " + s.id);
+            if (s.insured && c.ledger().hasAccount(InsuranceBook.CITY_ACCOUNT)) c.pay(TxType.INSURANCE_CLAIM, InsuranceBook.CITY_ACCOUNT, account, s.money, "cargo " + s.id);
             return;
         }
         s.status = DELIVERED;

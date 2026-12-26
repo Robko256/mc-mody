@@ -88,7 +88,7 @@ public final class HedgeBook {
     public long units(Ctx c, CapitalState s, TradeBook trade, BigFund f, Offer o, int pct) {
         long budget = Math.min(FundBook.cash(c, f), s.funds.book(c, s, f) * pct / 100);
         long n = Math.min(2_304, budget / Math.max(1, o.buy));
-        while (n > 0 && trade.quote(c, City.values()[o.from], o.good, n, false, false, false).goods() > budget) n = n * 97 / 100 - (n < 40 ? 1 : 0);
+        while (n > 0 && trade.quote(c, City.values()[o.from], o.good, n, false, false).goods() > budget) n = n * 97 / 100 - (n < 40 ? 1 : 0);
         return Math.max(0, n);
     }
 
@@ -100,7 +100,7 @@ public final class HedgeBook {
         long n = units(c, s, trade, f, o, Math.max(SHARES[0], Math.min(SHARES[2], pct)));
         if (n <= 0) return Result.no(Refusal.FUND_FUNDS);
         City from = City.values()[o.from];
-        long paid = trade.quote(c, from, good, n, false, false, false).goods();
+        long paid = trade.quote(c, from, good, n, false, false).goods();
         c.ledger().openCreditAccount(from.account(), "", "trade." + from.name().toLowerCase(java.util.Locale.ROOT), c.day());
         if (!c.pay(TxType.FOREIGN_TRADE, f.account(), from.account(), paid, good + " x" + n)) return Result.no(Refusal.FUND_FUNDS);
         trade.push(c, from, good, n, false);
@@ -141,7 +141,7 @@ public final class HedgeBook {
     private void arrive(Ctx c, CapitalRules r, CapitalState s, TradeBook trade, Trip t) {
         City to = City.values()[t.to];
         BigFund f = s.funds.get(t.fund);
-        long money = trade.quote(c, to, t.good, t.units, true, false, false).goods();
+        long money = trade.quote(c, to, t.good, t.units, true, false).goods();
         c.ledger().openCreditAccount(to.account(), "", "trade." + to.name().toLowerCase(java.util.Locale.ROOT), c.day());
         t.got = 0;
         if (f == null || !c.pay(TxType.FOREIGN_TRADE, to.account(), f.account(), money, t.good + " x" + t.units)) return;

@@ -96,18 +96,31 @@ public final class CompanyService {
         return ok("realms_economy.company.msg.founded", capital);
     }
 
+    /** Otvorí podnik na jeden klik: jedna cena, žiadna forma ani licencia (docs/economy/60). {@code counter} = pult už stojí, netreba ho dávať. */
+    public static CompanyResult open(ServerPlayer p, String name, CompanyType type, boolean counter, String requestId) {
+        if (sk.realms.economy.api.BusinessBan.banned(server(p), p.getUUID())) return null;
+        CompanyResult r = registry(p).open(name, type, p.getUUID().toString(), EconomyService.account(p).id(), "city", requestId, day(p), time(p));
+        if (r.ok() && !(counter && kit(type).equals(List.of("shop_counter")))) starterKit(p, type);
+        return r;
+    }
+
+    /** Koľko ľudí za akú mzdu má podnik; stupeň sa odvodí zo mzdy, hráč zadáva len dve čísla. */
+    public static EconomyService.Outcome staff(ServerPlayer p, String companyId, int headcount, long wage) {
+        CompanyRegistry r = registry(p);
+        int level = wage >= r.marketWage(3) ? 3 : wage >= r.marketWage(2) ? 2 : wage >= r.marketWage(1) ? 1 : 0;
+        return setNpcWorkers(p, companyId, headcount, level, wage);
+    }
+
     /** Čím firma pracuje: bloky, bez ktorých nová firma nič nerobí. Hráč ich dostane pri založení a hra mu povie, čo s nimi. */
     static List<String> kit(CompanyType type) {
-        if (!sk.realms.economy.commerce.ShopBook.sectors(type).isEmpty()) return List.of("shop_counter");
+        if (!sk.realms.economy.commerce.ShopBook.sectors(type).isEmpty()) return type == CompanyType.TRANSPORT ? List.of("shop_counter", "trade_board") : List.of("shop_counter");
         return switch (type) {
             case PUBLISHER -> List.of("printing_press", "news_stand");
             case BANK -> List.of("player_bank_branch", "player_bank_atm");
-            case INSURANCE -> List.of("insurance_table", "survey_notebook");
             case INVESTMENT_COMPANY -> List.of("exchange");
             case HOLDING -> List.of("holding_tree");
             case CREDIT_REGISTRY -> List.of("credit_register");
             case MARKETPLACE -> List.of("market_gate");
-            case TRANSPORT -> List.of("trade_board");
             default -> List.of();
         };
     }
@@ -182,26 +195,51 @@ public final class CompanyService {
         if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
         CompanyRegistry r = registry(p);
         if (r.employees(companyId).stream().anyMatch(Employment::accountant)) return dismiss(p, companyId, Employment.ACCOUNTANT);
-        long wage = sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get());
+        long wage = accountantWage(r, companyId);
         state(p).ledger().openAccount(ACCOUNTANT_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.trained_cautious", day(p));
         CompanyResult res = r.employ(companyId, new Employment(Employment.ACCOUNTANT, ACCOUNTANT_ACCOUNT, true, 1, wage, day(p), 1), day(p));
         return res.ok() ? ok("realms_economy.company.msg.accountant_hired", wage) : refused(res.refusal());
     }
 
+    /** Účtovník malého podniku robí len na pár hodín: plnú mzdu berie až pri piatich ľuďoch. */
+    static long accountantWage(CompanyRegistry r, String companyId) {
+        long people = 0;
+        for (Employment e : r.employees(companyId)) if (!e.accountant()) people += e.headcount();
+        return Math.max(1, sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()) * Math.min(6, people + 1) / 6);
+    }
+
     /** Raz za herný deň: účtovníci napíšu majiteľom, ktorí sú v hre, čo ich firmu ohrozuje. Keď je všetko v poriadku, mlčia. */
     static void accountants(MinecraftServer server, long day) {
         EconomyState state = EconomyService.state(server);
+        for (Company c : state.companies().all()) {
+            if (!c.active()) continue;
+            Employment now = state.companies().employees(c.id()).stream().filter(Employment::accountant).findFirst().orElse(null);
+            long wage = accountantWage(state.companies(), c.id());
+            if (now != null && now.dailyWage() != wage) state.companies().employ(c.id(), new Employment(now.employeeId(), now.payeeAccountId(), true, 1, wage, now.hiredDay(), now.level()), day);
+        }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             for (Company c : companiesOf(p)) {
                 if (!c.active() || state.companies().employees(c.id()).stream().noneMatch(Employment::accountant)) continue;
                 CompanyReport now = state.companies().currentPeriod(c.id(), day);
                 long balance = state.ledger().balance(c.accountId());
+                losers(p, server, c);
                 if (now.wages() > balance) warn(p, c, "wages", balance, now.wages());
-                else if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
+                else if (now.profit() < 0 && day - now.fromDay() == 3) warn(p, c, "loss", -now.profit(), 0);
                 long owed = 0;
                 for (Loan l : FinanceService.state(server).credit.loans) if (l.open() && l.borrower.equals(c.accountId())) owed += l.owed();
                 if (owed > 0) warn(p, c, "debt", owed, 0);
             }
+        }
+    }
+
+    /** Na čom podnik prerába: veci, ktoré predáva lacnejšie, než ho stoja. */
+    private static void losers(ServerPlayer p, MinecraftServer server, Company c) {
+        sk.realms.economy.commerce.ShopBook.Shop s = CommerceService.state(server).shops.shops.get(c.id());
+        if (s == null) return;
+        for (sk.realms.economy.commerce.ShopBook.Line l : s.lines) {
+            long cost = sk.realms.economy.commerce.ShopBook.unitCost(sk.realms.economy.config.CommerceConfig.rules(), s, l);
+            if (l.price < cost) p.sendSystemMessage(Component.translatable("realms_economy.company.accountant.line", c.name(), MarketService.name(l.item), money(l.price), money(cost))
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     }
 

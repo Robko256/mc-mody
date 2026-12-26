@@ -57,7 +57,9 @@ public final class CommerceContent {
     private static <B extends Block> DeferredBlock<B> furniture(String name, Function<BlockBehaviour.Properties, B> factory) {
         DeferredBlock<B> b = BLOCKS.registerBlock(name, factory,
                 p -> p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK));
-        TAB.add(ITEMS.registerSimpleBlockItem(b));
+        DeferredItem<BlockItem> item = ITEMS.registerSimpleBlockItem(b);
+        // Vyradený blok (docs/economy/60): v starých svetoch funguje, nový sa už nedá získať.
+        if (!name.equals("contract_table")) TAB.add(item);
         return b;
     }
 
@@ -80,6 +82,7 @@ public final class CommerceContent {
                 sk.realms.economy.client.EconomyClientHooks.commerceUpdated();
             }
         });
+        registrar.playToClient(sk.realms.economy.net.ShopVisits.TYPE, sk.realms.economy.net.ShopVisits.STREAM_CODEC, (payload, context) -> sk.realms.economy.client.ShopCrowd.accept(payload));
         registrar.playToServer(CommerceRequest.TYPE, CommerceRequest.STREAM_CODEC, (payload, context) -> {
             if (!payload.valid() || !(context.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
             if (sp.containerMenu instanceof CommerceMenu menu && menu.containerId == payload.containerId()) menu.handle(sp, payload);

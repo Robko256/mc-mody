@@ -75,7 +75,7 @@ public final class PowerItems {
 
         @Override
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (player instanceof ServerPlayer sp) PowerMenu.open(sp, PowerMenu.Kind.SEAL, null, null, "");
+            if (player instanceof ServerPlayer sp) PowerMenu.open(sp, PowerMenu.Kind.SEAL, null, null, sk.realms.economy.world.MightService.aimed(sp));
             return InteractionResult.SUCCESS;
         }
 

@@ -22,7 +22,7 @@ import sk.realms.economy.world.FinanceService;
 /** Spoločné menu okien míľnika 2. Bez slotov; akcie prichádzajú ako {@link FinanceRequest} a vykoná ich server. */
 public class FinanceMenu extends AbstractContainerMenu {
     public enum Kind {
-        INSURANCE, HOLDING, PORTRAIT, REGISTER, LOANS, TRADE;
+        HOLDING, PORTRAIT, REGISTER, LOANS, TRADE;
 
         public String key() { return name().toLowerCase(Locale.ROOT); }
     }

@@ -17,17 +17,13 @@ public record PowerRequest(int containerId, int action, String id, int a, int b,
     public static final int BUY = 20, SUBSCRIBE = 21, PROPOSE = 22, SEE_OFFER = 23;
     // ponuka magnáta
     public static final int ANSWER = 30;
-    // pečať: {@code a} režim alebo cesta, {@code b} dni a príznaky (stovky)
-    public static final int SET = 50, PLAN = 51, FATE = 52, EVENT = 53, UNDO = 54;
-    /** Vykoná radu: {@code id} = „firma|kľúč rady“, {@code a} = poradie rady. */
-    public static final int ADVICE = 55;
+    // moc operátora: {@code id} cieľ, {@code a} poradie moci, {@code b} trvanie a či sa o tom napíše; vrátenie má číslo zásahu v {@code amount}
+    public static final int MIGHT = 50, UNDO = 51, UNDO_OLD = 52;
 
-    /** Príznaky v {@code b}: b = dni + 100 · (isté) + 200 · (napísať do novín). */
-    public static int flags(int days, boolean sure, boolean tell) { return days + (sure ? 100 : 0) + (tell ? 200 : 0); }
+    public static int flags(int time, boolean tell) { return time + (tell ? 10 : 0); }
 
-    public int days() { return b % 100; }
-    public boolean sure() { return b / 100 % 2 == 1; }
-    public boolean tell() { return b / 200 % 2 == 1; }
+    public int time() { return b % 10; }
+    public boolean tell() { return b >= 10; }
 
     public static final Type<PowerRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "power_request"));
 
@@ -42,7 +38,7 @@ public record PowerRequest(int containerId, int action, String id, int a, int b,
             },
             buf -> new PowerRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(128), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
 
-    public boolean valid() { return action >= 0 && action <= ADVICE && a >= 0 && b >= 0 && amount >= 0 && amount <= AmountRequest.MAX; }
+    public boolean valid() { return action >= 0 && action <= UNDO_OLD && a >= 0 && b >= 0 && amount >= 0 && amount <= AmountRequest.MAX; }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

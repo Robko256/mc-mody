@@ -35,20 +35,6 @@ public final class AdviceService {
         return Advisor.of(c, r, st.port(() -> c, r), co, st.shops.shops.get(co.id()));
     }
 
-    static void fill(PowerSnapshot.View v, ServerPlayer p) {
-        MinecraftServer server = p.level().getServer();
-        v.desks = desks(p);
-        Finance.Ctx c = FinanceService.ctx(server);
-        CommerceRules r = CommerceConfig.rules();
-        for (PowerSnapshot.Desk d : v.desks) {
-            ShopBook.Shop s = CommerceService.state(server).shops.shops.get(d.id());
-            Company co = c.companies().company(d.id()).orElse(null);
-            if (s == null || co == null) continue;
-            v.effects.put("name|" + d.id(), Advisor.nameCurve(c, r, s));
-            for (ShopBook.Line l : s.lines) v.effects.put("shopprice|" + d.id() + "|" + l.item, Advisor.priceCurve(c, r, co, s, l));
-        }
-    }
-
     /** {@code id} = „firma|kľúč“; rada sa počíta znova, takže zastaraný klik nič nepokazí. Čo sa nedá urobiť samo, otvorí správne okno. */
     public static EconomyService.@Nullable Outcome act(ServerPlayer p, String id, int index) {
         int cut = id.indexOf('|');

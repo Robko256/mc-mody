@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.level.ChunkPos;
@@ -22,13 +21,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.RealmsEconomy;
-import sk.realms.economy.config.CentralConfig;
 
 /**
  * Svet si centrálnu banku postaví sám: raz nájde rovné suché miesto blízko zrodu (odhad výšok z generátora, bez načítania chunkov),
@@ -39,14 +35,9 @@ public final class CentralBankSite {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** Šírka svahu okolo pozemku. */
     static final int MARGIN = 7;
-    private static final int COLUMNS_PER_TICK = 48, BLOCKS_PER_TICK = 160, CANDIDATES_PER_TICK = 2;
+    private static final int COLUMNS_PER_TICK = 48, BLOCKS_PER_TICK = 160;
     public static final String CLERK_TAG = "realms_central_bank";
 
-    /** Hľadanie miesta je len v pamäti: po reštarte začne znova a dopadne rovnako. */
-    private static List<int[]> candidates = List.of();
-    private static final List<BlockPos> ranked = new ArrayList<>();
-    private static final List<Integer> scores = new ArrayList<>();
-    private static int next = -1;
     private static boolean clerksChecked;
     /** Vypína len scenár snímok. */
     public static volatile boolean enabled = true;
@@ -55,10 +46,6 @@ public final class CentralBankSite {
     }
 
     static void reset() {
-        candidates = List.of();
-        ranked.clear();
-        scores.clear();
-        next = -1;
         clerksChecked = false;
     }
 
@@ -70,11 +57,8 @@ public final class CentralBankSite {
             if (!clerksChecked && level.getGameTime() % 100 == 0) clerks(level, d.origin);
             return;
         }
-        if (d.origin == null && !CentralConfig.autoBuild() || server.getPlayerList().getPlayers().isEmpty()) return;
-        if (d.origin == null) {
-            search(level, d);
-            return;
-        }
+        // Nové svety budovu nedostanú, centrálna banka je appka (docs/economy/60); rozostavaná sa ešte dokončí.
+        if (d.origin == null || server.getPlayerList().getPlayers().isEmpty()) return;
         if (d.progress == 0 && level.getGameTime() % 20 != 0 || !loaded(level, d.origin)) return;
         if (d.progress == 0 && d.version.isEmpty() && !untouched(level, d.origin)) {
             RealmsEconomy.LOGGER.info("Centrálna banka: na mieste {} už niečo stojí, hľadám ďalšie", d.origin.toShortString());
@@ -83,65 +67,6 @@ public final class CentralBankSite {
             return;
         }
         step(level, d);
-    }
-
-    // ---------------------------------------------------------------- miesto
-
-    private static void search(ServerLevel level, CentralBankData d) {
-        if (next < 0) {
-            BlockPos spawn = level.getRespawnData().dimension() == Level.OVERWORLD ? level.getRespawnData().pos() : BlockPos.ZERO;
-            candidates = new ArrayList<>();
-            for (int r = CentralConfig.near(); r <= CentralConfig.far(); r += 24) {
-                int n = Math.max(8, r / 6);
-                for (int i = 0; i < n; i++) {
-                    double a = -Math.PI / 2 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * Math.TAU / n;      // začína na severe, nech je predok k zrodu
-                    candidates.add(new int[] {spawn.getX() + (int) Math.round(Math.cos(a) * r), spawn.getZ() + (int) Math.round(Math.sin(a) * r), r});
-                }
-            }
-            next = 0;
-        }
-        for (int i = 0; i < CANDIDATES_PER_TICK && next < candidates.size(); i++) {
-            int[] c = candidates.get(next++);
-            rate(level, c[0], c[1], c[2]);
-            // Rovné miesto blízko zrodu netreba porovnávať s ďalšími okruhmi.
-            if (!scores.isEmpty() && scores.getFirst() < 60 && (next == candidates.size() || candidates.get(next)[2] != c[2])) next = candidates.size();
-        }
-        if (next < candidates.size()) return;
-        if (ranked.isEmpty()) {
-            if (level.getGameTime() % 1200 == 0) RealmsEconomy.LOGGER.warn("Centrálna banka: v okolí {} blokov sa nenašlo miesto (more?). Operátor ju postaví príkazom /centralna_banka tu.", CentralConfig.far());
-            return;
-        }
-        d.origin = ranked.removeFirst();
-        scores.removeFirst();
-        d.progress = 0;
-        d.setDirty();
-        RealmsEconomy.LOGGER.info("Centrálna banka bude stáť na {}", d.origin.toShortString());
-    }
-
-    /** Ohodnotí miesto podľa prevýšenia a vzdialenosti; voda a prudké svahy vypadnú. */
-    private static void rate(ServerLevel level, int cx, int cz, int distance) {
-        CentralBankPlan plan = CentralBankPlan.get();
-        ChunkGenerator gen = level.getChunkSource().getGenerator();
-        RandomState random = level.getChunkSource().randomState();
-        List<Integer> heights = new ArrayList<>();
-        int sx = cx - (plan.x0 + plan.x1) / 2, sz = cz - (plan.z0 + plan.z1) / 2;
-        for (int i = 0; i <= 4; i++) {
-            for (int j = 0; j <= 4; j++) {
-                int x = sx + plan.x0 + (plan.x1 - plan.x0) * i / 4, z = sz + plan.z0 + (plan.z1 - plan.z0) * j / 4;
-                int top = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, random);
-                if (top - gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random) > 0) return;
-                heights.add(top);
-            }
-        }
-        heights.sort(null);
-        int range = heights.getLast() - heights.getFirst();
-        int y = heights.get(heights.size() / 2);
-        if (range > 24 || y + CentralBankPlan.TOP >= level.getMaxY() || y - 4 < level.getMinY()) return;
-        int score = range * range + distance / 8;
-        int at = 0;
-        while (at < scores.size() && scores.get(at) <= score) at++;
-        scores.add(at, score);
-        ranked.add(at, new BlockPos(sx, y, sz));
     }
 
     private static boolean loaded(ServerLevel level, BlockPos o) {

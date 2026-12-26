@@ -44,6 +44,7 @@ public final class InvestService {
     /** Napojí burzu na mesto a register: udalosti menia dopyt, firmy na burze majú obmedzený výber a zatvorenie. */
     static void wire(InvestMarket market, EconomyState state, NpcEconomy city) {
         state.companies().setListed(market.listings::containsKey);
+        state.companies().setPooling(true);
         state.companies().setListedMaxWage(BurzaConfig.rules().listedMaxWage());
         city.setDemandShock(sector -> market.demandBps(sector, city.lastProcessedDay() + 1));
     }
@@ -190,9 +191,11 @@ public final class InvestService {
         }
         int v = (int) (r.a() < 4 ? Math.max(-InvestMarket.FEE_HARD, Math.min(InvestMarket.FEE_HARD, r.amount())) : Math.max(-1, Math.min(10_000, r.amount())));
         if (r.action() == ExchangeRequest.PICK) {
-            if (!market.listings.containsKey(r.target())) return new InvestMarket.Result(InvestMarket.Refusal.NOT_FOUND, 0);
-            if (!f.picks.remove(r.target())) f.picks.add(r.target());
-            f.wholeMarket = false;
+            boolean firm = market.listings.containsKey(r.target());
+            // Klient si pýta 0 aj pre firmu, ktorá medzitým z burzy zmizla.
+            if (!firm && !Fund.KINDS.contains(r.target()) && !f.parts.containsKey(r.target())) return new InvestMarket.Result(InvestMarket.Refusal.NOT_FOUND, 0);
+            if (firm && !f.parts.containsKey(r.target()) && f.parts.size() >= Fund.MAX_PARTS) return new InvestMarket.Result(InvestMarket.Refusal.AMOUNT, 0);
+            f.part(r.target(), (int) Math.max(0, Math.min(100, r.amount())));
         } else {
             switch (r.a()) {
                 case 0 -> f.entryBps = v;
@@ -364,7 +367,8 @@ public final class InvestService {
             v.funds.add(new ExchangeSnapshot.Fund(f.id, co == null ? "" : co.name(), f.type.ordinal(), f.nav, List.copyOf(f.history),
                     market.risk(f), f.entryBps, f.manageBps, f.perfBps, f.exitBps, f.value(account), h == null ? 0 : h.cost, f.assets(), mine,
                     f.mix, f.mixStocks, f.hedge, f.wholeMarket, f.sector, f.style, f.top, new ArrayList<>(f.picks), market.clients(c, f),
-                    h != null && h.payout, h == null ? 0 : pending(market, account, f.id, h.dayGain), coming(p, market, account, f.id), f.lent));
+                    h != null && h.payout, h == null ? 0 : pending(market, account, f.id, h.dayGain), coming(p, market, account, f.id), f.lent,
+                    mine ? new java.util.LinkedHashMap<>(f.parts) : java.util.Map.of(), mine ? List.copyOf(f.people) : List.of()));
         }
         for (Company co : CompanyService.companiesOf(p)) {
             boolean investment = co.type() == CompanyType.INVESTMENT_COMPANY;

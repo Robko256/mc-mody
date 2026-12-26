@@ -112,29 +112,22 @@ class PlayerBankTest {
     }
 
     @Test
-    void largeLoanWaitsForOwnerAndApprovalLends() {
+    void firmGetsAtMostWhatOwnerAllows() {
         World w = withBank();
         NpcBank b = bank(w);
         b.setNetwork(1, 0);
-        // Automat schváli len 1 €, všetko väčšie čaká na vlastníka.
-        b.setProducts(new BankProducts(0, 5, 0, 0, 20, 26, 1, 10_000));
+        // Majiteľ dovolil najviac 100 € naraz: firma dostane toľko a nič nečaká na schválenie.
+        b.setProducts(new BankProducts(0, 5, 0, 0, 20, 26, 100, 10_000));
         NpcFirm f = w.npc.activeFirms().getFirst();
         f.setBank(b.id());
-        long debtBefore = f.loan();
+        long day = w.day;
         // Firma prišla o hotovosť – na výplatu si musí požičať.
         w.ledger().transfer(TxType.TRANSFER, f.accountId(), Ledger.TREASURY, w.ledger().balance(f.accountId()), "loss", null, w.day, 0);
-        for (int i = 0; i < 21 && b.pending().isEmpty(); i++) w.run(1);
-        assertFalse(b.pending().isEmpty(), "žiadosť nad hranicou automatu");
-        LoanRequest req = b.pending().getFirst();
-        NpcFirm asking = w.npc.firm(req.firmId());
-        long before = asking.loan();
-        assertEquals(NpcEconomy.LoanDecision.APPROVED,
-                w.npc.approveLoan(w.ledger(), w.state.events(), w.rules, b.id(), req.firmId(), w.day));
-        assertTrue(asking.loan() > before);
-        assertTrue(w.npc.loans(w.ledger(), b.id()) > 0);
-        assertEquals(NpcEconomy.LoanDecision.NO_REQUEST,
-                w.npc.rejectLoan(w.state.events(), b.id(), req.firmId(), w.day));
-        assertTrue(debtBefore >= 0);
+        w.run(21);
+        var loans = w.state.events().recent(1_000, e -> e.type().equals("player_bank_loan"));
+        assertFalse(loans.isEmpty(), "banka po dni " + day + " nič nepožičala");
+        assertTrue(loans.stream().allMatch(e -> e.amount() <= 100));
+        assertTrue(b.pending().isEmpty());
         assertEquals(0, w.ledger().checksum());
     }
 

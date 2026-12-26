@@ -17,6 +17,7 @@ import sk.realms.economy.core.EventJournal;
 import sk.realms.economy.core.EventVisibility;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.Leg;
+import sk.realms.economy.core.Tuning;
 import sk.realms.economy.core.TxResult;
 import sk.realms.economy.core.TxType;
 
@@ -435,6 +436,7 @@ public final class NpcEconomy {
 
     /** Koľko ešte banka smie požičať, aby rezervy pokryli povinnú časť vkladov. */
     public long loanRoom(Ledger ledger, NpcRules rules, NpcBank bank) {
+        if (Tuning.get("loan.stop", 0) != 0) return 0;
         long reserves = ledger.balance(bank.accountId()) - rules.bankMinCapital;
         return Math.max(0, reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(ledger, bank.id()));
     }
@@ -732,7 +734,9 @@ public final class NpcEconomy {
         for (NpcFirm f : active) {
             double noise = 1 + (rnd.nextDouble() * 2 - 1) * noiseFor(f.style());
             double eff = effectiveWorkers(rules, f, fill) * paidRatio.getOrDefault(f, 1.0);
-            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise * (BPS - workStop.getAsInt()) / BPS)));
+            capacity.put(f, Math.max(0, Math.round(eff * boost(rules, f) * rules.productivity[f.sector().ordinal()] * noise * (BPS - workStop.getAsInt()) / BPS
+                    * (BPS - Math.min(BPS, Tuning.get("city.sick", 0))) / BPS)));
+            if (Tuning.get("closed|" + f.id(), 0) != 0) capacity.put(f, 0L);
         }
         int[] index = new int[Sector.values().length];
         for (Sector s : Sector.values()) index[s.ordinal()] = Math.max(1, market.priceIndexBps(city, s, day));
@@ -747,13 +751,24 @@ public final class NpcEconomy {
         List<Leg> sales = new ArrayList<>();
         Map<HouseholdGroup, Long> spent = new HashMap<>();
         Map<HouseholdGroup, long[]> boughtUnits = new HashMap<>();
+        ShopPort.Live live = shops.live();
+        for (HouseholdGroup g : groups) {
+            long[] got = live.units().get(g.accountId());
+            if (got == null) continue;
+            boughtUnits.put(g, got.clone());
+            spent.merge(g, live.spent().getOrDefault(g.accountId(), 0L), Long::sum);
+            long[] w = wanted.get(g);
+            for (int i = 0; i < w.length; i++) w[i] = Math.max(0, w[i] - got[i]);
+        }
         for (Sector s : Sector.values()) {
             if (!s.consumer()) continue;
+            long already = 0;
+            for (long[] u : live.units().values()) already += u[s.ordinal()];
             long demand = 0;
             for (long[] w : wanted.values()) demand += w[s.ordinal()];
-            sectorDemand[s.ordinal()] = demand;
+            sectorDemand[s.ordinal()] = demand + already;
             // Najprv predajne hráčov (celé kusy za celé eurá), zvyšok dopytu ide k NPC firmám.
-            long shopUnits = shopping(rules, s, wanted, capacity, index, cash, spent, boughtUnits, sales, rnd);
+            long shopUnits = shopping(rules, s, 1 - live.covered(), wanted, capacity, index, cash, spent, boughtUnits, sales, rnd);
             long[] byClass = classDemand(wanted, s);
             Map<NpcFirm, Long> sold = allocate(rules, s, byClass, capacity, index, rawDemand);
             long soldUnits = 0;
@@ -762,7 +777,7 @@ public final class NpcEconomy {
                 soldUnits += e.getValue();
                 revenue += e.getValue() * effectivePrice(e.getKey(), index) / (double) BPS;
             }
-            sectorSold[s.ordinal()] = soldUnits + shopUnits;
+            sectorSold[s.ordinal()] = soldUnits + shopUnits + already;
             long rest = byClass[0] + byClass[1] + byClass[2];
             if (rest == 0 || soldUnits == 0) continue;
             double fulfilled = soldUnits / (double) rest;
@@ -1142,6 +1157,8 @@ public final class NpcEconomy {
         long reserves = cash.getOrDefault(bank.accountId(), 0L) - rules.bankMinCapital;
         long room = reserves * BPS / Math.max(1, rules.reserveRatioBps) - allDeposits(cash, bank.id());
         long amount = Math.min(wanted, Math.min(limit - f.loan(), room));
+        // Koľko najviac požičia, určil majiteľ; firma s väčšou chuťou dostane len toľko.
+        if (bank.isPlayer()) amount = Math.min(amount, bank.products().autoApproveMax());
         if (amount <= 0) return;
         if (bank.isPlayer() && !autoApprove(rules, bank, f, amount, events, day)) return;
         TxResult result = ledger.transfer(TxType.LOAN, bank.creditAccountId(), f.accountId(), amount, "npc loan " + f.id(),
@@ -1155,19 +1172,11 @@ public final class NpcEconomy {
     }
 
     /**
-     * Automat schvaľovania banky hráča (12, bod 3): úver do hranice vlastníka schváli, ak týždenná splátka celého dlhu
-     * nepresiahne zvolenú časť týždenných tržieb firmy. Väčší úver zapíše ako žiadosť pre vlastníka.
+     * Automat schvaľovania banky hráča (12, bod 3): úver schváli, ak týždenná splátka celého dlhu nepresiahne zvolenú
+     * časť týždenných tržieb firmy. Majiteľ jednotlivé žiadosti nerieši (docs/economy/60).
      */
     private boolean autoApprove(NpcRules rules, NpcBank bank, NpcFirm f, long amount, EventJournal events, long day) {
         BankProducts p = bank.products();
-        if (amount > p.autoApproveMax()) {
-            LoanRequest old = pendingOf(bank, f.id());
-            if (old != null) bank.pending().remove(old);
-            bank.pending().add(new LoanRequest(f.id(), amount, old == null ? day : old.day()));
-            if (old == null) events.record(day, "player_bank_loan_request", EventVisibility.PRIVATE, bank.accountId(), amount,
-                    Map.of("bank", bank.id(), "firm", f.id()));
-            return false;
-        }
         long revenue = Math.max(f.lastWeekRevenue(), f.revenueWeek());
         long installment = p.weeklyInstallment(f.loan() + amount);
         if (installment * BPS > revenue * p.maxInstallmentBps()) {
@@ -1203,7 +1212,7 @@ public final class NpcEconomy {
                     long extraMoney = Math.min(budget, Math.max(0, cash.get(g.accountId()) - reserve) * rules.wealthSpendBps[t] / BPS);
                     want += extraMoney * BPS / price[s.ordinal()];
                 }
-                want = want * demandShock.applyAsInt(s) / BPS;
+                want = want * demandShock.applyAsInt(s) / BPS * Math.max(0, BPS - Tuning.get("city.slump", 0)) / BPS;
                 long cost = ceilDiv(want * price[s.ordinal()], BPS);
                 if (cost > budget) {
                     want = budget * BPS / price[s.ordinal()];
@@ -1217,6 +1226,39 @@ public final class NpcEconomy {
         return out;
     }
 
+    /** Dopyt po tovare sektora na deň {@code day} pre predaj naživo; nič nemení. */
+    public Crowd crowd(Ledger ledger, NpcRules rules, Sector s, long day) {
+        Map<String, Long> cash = new HashMap<>();
+        for (HouseholdGroup g : groups) cash.put(g.accountId(), ledger.balance(g.accountId()));
+        Map<NpcFirm, Long> capacity = new LinkedHashMap<>();
+        for (NpcFirm f : activeFirms()) capacity.put(f, f.capacityToday());
+        int[] index = new int[Sector.values().length];
+        for (Sector x : Sector.values()) index[x.ordinal()] = Math.max(1, market.priceIndexBps(city, x, day));
+        long avg = avgPrice(s, capacity, index);
+        if (avg <= 0) return Crowd.NONE;
+        long[] demand = classDemand(householdDemand(rules, capacity, index, cash, day), s);
+        double[] want = new double[demand.length], rivals = new double[demand.length];
+        for (HouseholdClass c : HouseholdClass.values()) {
+            want[c.ordinal()] = demand[c.ordinal()];
+            for (NpcFirm f : capacity.keySet()) if (f.sector() == s) rivals[c.ordinal()] += pull(rules, f, c, avg, index);
+        }
+        return new Crowd(avg, want, rivals);
+    }
+
+    /** Kto z triedy príde k pultu a má na zaplatenie; väčšie skupiny chodia častejšie. {@code null} = nikto nemá dosť. */
+    public HouseholdGroup payer(Ledger ledger, HouseholdClass c, long price, Random rnd) {
+        long homes = 0;
+        for (HouseholdGroup g : groups) if (g.householdClass() == c && ledger.balance(g.accountId()) >= price) homes += g.households();
+        if (homes <= 0) return null;
+        long at = (long) (rnd.nextDouble() * homes);
+        for (HouseholdGroup g : groups) {
+            if (g.householdClass() != c || ledger.balance(g.accountId()) < price) continue;
+            at -= g.households();
+            if (at < 0) return g;
+        }
+        return null;
+    }
+
     /** Dopyt sektora podľa tried domácností. */
     private static long[] classDemand(Map<HouseholdGroup, long[]> wanted, Sector s) {
         long[] out = new long[HouseholdClass.values().length];
@@ -1228,7 +1270,7 @@ public final class NpcEconomy {
     private double pull(NpcRules rules, NpcFirm f, HouseholdClass c, double avg, int[] index) {
         double ratio = effectivePrice(f, index) / Math.max(1, avg);
         if (!f.sector().consumer()) return Math.sqrt(Math.max(1, f.workers())) * Math.pow(1 / Math.max(0.01, ratio), rules.priceElasticity);
-        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio));
+        return Math.max(1e-6, Appeal.weight(c, shops.traits(f), Math.max(1, f.workers()), ratio) * (BPS + Tuning.get("crowd|" + f.id(), 0)) / BPS);
     }
 
     /**
@@ -1237,11 +1279,11 @@ public final class NpcEconomy {
      *
      * @return predané množstvo v stotinách jednotky
      */
-    private long shopping(NpcRules rules, Sector s, Map<HouseholdGroup, long[]> wanted, Map<NpcFirm, Long> capacity, int[] index,
+    private long shopping(NpcRules rules, Sector s, double open, Map<HouseholdGroup, long[]> wanted, Map<NpcFirm, Long> capacity, int[] index,
                           Map<String, Long> cash, Map<HouseholdGroup, Long> spent, Map<HouseholdGroup, long[]> boughtUnits,
                           List<Leg> sales, Random rnd) {
         long avg = avgPrice(s, capacity, index);
-        if (avg <= 0) return 0;
+        if (avg <= 0 || open <= 0) return 0;
         List<Storefront> fronts = shops.open(s, avg);
         if (fronts.isEmpty()) return 0;
         long[] demand = classDemand(wanted, s);
@@ -1262,8 +1304,8 @@ public final class NpcEconomy {
             for (int i = 0; i < w.length; i++) {
                 Storefront f = fronts.get(i);
                 double usual = Appeal.weight(c, f.traits, f.size, Math.min(1, ratio(f, avg)));
-                f.wanted[k] = whole(demand[k] * w[i] / all / f.unit, rnd);
-                f.visitors[k] = Math.max(f.wanted[k], (int) Math.round(demand[k] * usual / (all - w[i] + usual) / f.unit));
+                f.wanted[k] = whole(open * demand[k] * w[i] / all / f.unit, rnd);
+                f.visitors[k] = Math.max(f.wanted[k], (int) Math.round(open * demand[k] * usual / (all - w[i] + usual) / f.unit));
             }
         }
         // Predaj po kusoch: keď tovar alebo predavači nestačia, dostane sa na každú triedu pomerne.
@@ -1469,6 +1511,45 @@ public final class NpcEconomy {
     /** Ľudia začnú vyberať vklady z tejto banky. */
     public void startPanic(NpcBank b, int days) { if (b.active()) b.setPanicDays(Math.max(b.panicDays(), days)); }
 
+    /**
+     * Odpustí {@code bps} z úverov mestských firiem a domácností. Bankám príde rovnaká suma ({@code from}), takže na tom neprerobia.
+     */
+    public long forgive(Ledger ledger, String from, int bps, long day) {
+        long all = 0;
+        for (NpcFirm f : activeFirms()) {
+            NpcBank b = bank(f.bankId());
+            long part = f.loan() * Math.min(BPS, bps) / BPS;
+            if (part <= 0 || b == null || !ledger.transfer(TxType.OPERATOR, from, b.creditAccountId(), part, "forgive", null, day, day * 24_000L).ok()) continue;
+            f.reduceLoan(part);
+            all += part;
+        }
+        for (HouseholdGroup g : groups) for (var e : g.loans().entrySet()) {
+            NpcBank b = bank(e.getKey());
+            long part = e.getValue() * Math.min(BPS, bps) / BPS;
+            if (part <= 0 || b == null || !ledger.transfer(TxType.OPERATOR, from, b.creditAccountId(), part, "forgive", null, day, day * 24_000L).ok()) continue;
+            e.setValue(e.getValue() - part);
+            all += part;
+        }
+        return all;
+    }
+
+    /** Upokojí ľudí: panika v banke hneď skončí. */
+    public void calm(NpcBank b) { b.setPanicDays(0); }
+
+    /** Do mesta príde (alebo z neho odíde) {@code n} domácností, rovnomerne podľa toho, koľko v ktorej skupine už žije. Vráti skutočnú zmenu. */
+    public int settle(int n) {
+        double[] homes = groups.stream().mapToDouble(HouseholdGroup::households).toArray();
+        long[] part = apportion(Math.abs(n), homes);
+        int done = 0;
+        for (int i = 0; i < part.length; i++) {
+            HouseholdGroup g = groups.get(i);
+            int move = n > 0 ? (int) part[i] : -(int) Math.min(part[i], Math.max(0, g.households() - 1));
+            g.setHouseholds(g.households() + move);
+            done += move;
+        }
+        return done;
+    }
+
     public void setWorkers(NpcFirm f, int n) { if (f.active()) f.setWorkers(Math.max(1, n)); }
 
     public void setPrice(NpcFirm f, long centi) { if (f.active()) f.setPrice(centi); }
@@ -1549,6 +1630,16 @@ public final class NpcEconomy {
             for (int i = 0; i < banks.size(); i++) {
                 int current = g.share(banks.get(i).id());
                 next[i] = current + (target[i] - current) * (double) speed / BPS;
+            }
+            // Nápor, ktorý určil operátor: z každej domácnosti odíde presne toľko vkladov.
+            for (int i = 0; i < banks.size(); i++) {
+                int run = Math.min(BPS, Tuning.get("run|" + banks.get(i).id(), 0)), have = g.share(banks.get(i).id());
+                if (run <= 0 || have <= 0) continue;
+                double stay = have * (double) (BPS - run) / BPS, gone = Math.max(0, next[i] - stay), rest = 0;
+                for (int j = 0; j < next.length; j++) if (j != i && banks.get(j).active()) rest += next[j];
+                if (rest <= 0) continue;
+                next[i] -= gone;
+                for (int j = 0; j < next.length; j++) if (j != i && banks.get(j).active()) next[j] += gone * next[j] / rest;
             }
             long[] split = apportion(BPS, next);
             long balance = ledger.balance(g.accountId());

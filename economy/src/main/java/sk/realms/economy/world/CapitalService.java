@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.capital.AuditBook;
 import sk.realms.economy.capital.BailiffBook;
@@ -81,6 +80,15 @@ public final class CapitalService {
     public static void changed(MinecraftServer server) { dirty(server); }
 
     // ---------------------------------------------------------------- denná dávka
+
+    /** Audit z okna podniku: na počkanie, jedna cena, známka platí hneď. */
+    static EconomyService.Outcome audit(ServerPlayer p, String company) {
+        MinecraftServer server = p.level().getServer();
+        wire(server);
+        EconomyService.Outcome out = done(state(server).audits.order(FinanceService.ctx(server), CapitalConfig.rules(), state(server), p.getUUID().toString(), company, false), "audited");
+        CapitalSavedData.get(server).setDirty();
+        return out;
+    }
 
     static void wire(MinecraftServer server) {
         state(server).wire(() -> FinanceService.ctx(server), CapitalConfig.rules(), FinanceService.state(server), PowerService.state(server));
@@ -550,7 +558,7 @@ public final class CapitalService {
                 for (int pct : HedgeBook.SHARES) {
                     long n = s.hedge.units(c, s, trade, f, o, pct);
                     units.add(n);
-                    cost.add(n <= 0 ? 0 : trade.quote(c, TradeBook.City.values()[o.from()], o.good(), n, false, false, false).goods());
+                    cost.add(n <= 0 ? 0 : trade.quote(c, TradeBook.City.values()[o.from()], o.good(), n, false, false).goods());
                 }
                 v.trades.add(new CapitalSnapshot.Offer(o.good(), o.from(), o.to(), o.buy(), o.sell(), o.age(), o.depth(), units, cost));
             }

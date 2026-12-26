@@ -40,6 +40,6 @@ public record CommerceRules(List<ShopProduct> products, int serveOwner, int serv
 
     public ShopProduct product(String item) {
         for (ShopProduct p : products) if (p.item().equals(item)) return p;
-        return null;
+        return Wares.extra(item);
     }
 }

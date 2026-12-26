@@ -10,12 +10,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import sk.realms.economy.menu.FinanceMenu;
-import sk.realms.economy.world.FinanceWorld;
 
-/** Papiere míľnika 2: poistná zmluva, nákladný list a upomienka otvoria príslušné okno; zápisník robí obhliadku domu. */
+/** Papiere míľnika 2: nákladný list a upomienka otvoria príslušné okno. */
 public class FinanceItem extends Item {
     private final FinanceMenu.Kind kind;
     private final String hint;
@@ -40,25 +38,11 @@ public class FinanceItem extends Item {
         out.accept(Component.translatable(hint).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
-    /** Zápisník obhliadky: dva rohy označia jednu časť domu, v kľaku sa rozpísaná obhliadka zmaže. */
-    public static class Notebook extends FinanceItem {
-        public Notebook(Properties properties) {
-            super(properties, FinanceMenu.Kind.INSURANCE, "item.realms_economy.survey_notebook.hint");
-        }
+    /** Papiere zrušenej poisťovne zo starých svetov: ostali na pamiatku, nič neotvoria. */
+    public static class Relic extends FinanceItem {
+        public Relic(Properties properties) { super(properties, FinanceMenu.Kind.TRADE, "item.realms_economy.insurance_relic.hint"); }
 
         @Override
-        public InteractionResult useOn(UseOnContext context) {
-            if (context.getPlayer() instanceof ServerPlayer sp) FinanceWorld.mark(sp, context.getClickedPos());
-            return InteractionResult.SUCCESS;
-        }
-
-        @Override
-        public InteractionResult use(Level level, Player player, InteractionHand hand) {
-            if (player instanceof ServerPlayer sp) {
-                if (sp.isShiftKeyDown()) FinanceWorld.clearSurvey(sp);
-                else sp.sendSystemMessage(Component.translatable("realms_economy.survey.help"), true);
-            }
-            return InteractionResult.SUCCESS;
-        }
+        public InteractionResult use(Level level, Player player, InteractionHand hand) { return InteractionResult.PASS; }
     }
 }

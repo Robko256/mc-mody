@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.server.MinecraftServer;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.net.CitySnapshot;
-import sk.realms.economy.npc.HouseholdClass;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.NpcBank;
 import sk.realms.economy.npc.NpcFirm;

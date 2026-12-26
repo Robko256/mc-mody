@@ -11,11 +11,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import sk.realms.economy.capital.FundBook;
 import sk.realms.economy.commerce.CommerceState;
 import sk.realms.economy.commerce.PlaceBook;
 import sk.realms.economy.commerce.ShopBook;
-import sk.realms.economy.content.ExchangeContent;
 import sk.realms.economy.core.company.Company;
 import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.menu.CapitalMenu;
@@ -42,7 +40,15 @@ public final class HubService {
         /** Urob radu; id = „poradie|firma|kľúč rady“. */
         ADVICE,
         /** Odškrtni krok sprievodcu („kapitola|krok“), pripni alebo odopni dlaždicu (jej id). */
-        PATH_MARK, PIN;
+        PATH_MARK, PIN,
+        /** Výber nového podniku a večerná karta (docs/economy/60). */
+        OPEN, EVENING,
+        /** Fondy investičnej spoločnosti na jednom okne. */
+        FUNDS,
+        /** Appka centrálnej banky; id = čo sa v nej kliklo. */
+        CENTRAL,
+        /** Všetky podniky na jednom okne a ich riaditelia. */
+        EMPIRE;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -145,7 +151,7 @@ public final class HubService {
             if (!co.active()) continue;
             long balance = EconomyService.state(server).ledger().balance(co.accountId());
             String alert = alert(co, CommerceService.state(server).shops.shops.get(co.id()), balance);
-            v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), balance, links(server, co, bank), alert == null ? "" : alert, site(server, co), !VenueSite.offers(co.type()).isEmpty()));
+            v.firms.add(new HubSnapshot.Firm(co.id(), co.name(), co.type().translationKey(), sk.realms.economy.commerce.DirectorBook.week(FinanceService.ctx(server), CommerceService.state(server), co.id()), links(server, co, bank), alert == null ? "" : alert, site(server, co), !VenueSite.offers(co.type()).isEmpty()));
             notes(server, co, v);
         }
         v.firms.sort(Comparator.comparing(HubSnapshot.Firm::name, String.CASE_INSENSITIVE_ORDER));
@@ -153,8 +159,8 @@ public final class HubService {
         NpcBank homeBank = PlayerBankService.bank(server, home);
         v.services.add(service(Target.CARD, homeBank == null ? "" : homeBank.displayName(), true));
         v.services.add(service(Target.LOANS, "", true));
-        v.services.add(service(Target.INSURANCE, "", true));
-        v.services.add(service(Target.EXCHANGE, "", broker(p)));
+        v.services.add(service(Target.CENTRAL, "", true));
+        v.services.add(service(Target.EXCHANGE, "", true));
         v.services.add(service(Target.TRADE, "", true));
         v.market = MarketTrend.series(server);
         v.desks = AdviceService.desks(p);
@@ -176,8 +182,7 @@ public final class HubService {
         v.notes.put("firm.staff|" + co.id(), "realms_economy.hub.note.staff|" + people);
         ShopBook.Shop s = CommerceService.state(server).shops.shops.get(co.id());
         if (s == null) return;
-        v.notes.put("shop.stock|" + co.id(), "realms_economy.hub.note.stock|" + s.lines.stream().mapToInt(l -> l.stock + l.bulk).sum());
-        v.notes.put("shop.customers|" + co.id(), "realms_economy.hub.note.customers|" + (s.visitors[0] + s.visitors[1] + s.visitors[2]));
+        v.notes.put("shop|" + co.id(), "realms_economy.hub.note.shop|" + s.now.items);
     }
 
     private static HubSnapshot.Service service(Target t, String note, boolean open) { return new HubSnapshot.Service(t.ordinal(), "", note, open); }
@@ -196,12 +201,8 @@ public final class HubService {
         if (paper != null && !paper.press.isEmpty()) out.add(link(Target.PRESS, co.id()));
         if (co.type() == CompanyType.BANK && bank != null) out.add(link(Target.BANK, co.id()));
         if (co.type() == CompanyType.HOLDING) out.add(link(Target.HOLDING, co.id()));
-        if (co.type() == CompanyType.INSURANCE) out.add(link(Target.INSURANCE, co.id()));
         if (office(co) != null) out.add(link(Target.OFFICE, co.id()));
-        FundBook funds = CapitalService.state(server).funds;
-        if (funds.of(co.id(), FundBook.Kind.EQUITY) != null) out.add(link(Target.EQUITY, co.id()));
-        if (funds.of(co.id(), FundBook.Kind.HEDGE) != null) out.add(link(Target.HEDGE, co.id()));
-        if (funds.of(co.id(), FundBook.Kind.INFRA) != null) out.add(link(Target.INFRA, co.id()));
+        if (co.type() == CompanyType.INVESTMENT_COMPANY) for (Target t : List.of(Target.FUNDS, Target.EQUITY, Target.HEDGE, Target.INFRA)) out.add(link(t, co.id()));
         return out;
     }
 
@@ -214,7 +215,15 @@ public final class HubService {
         };
     }
 
-    private static boolean broker(ServerPlayer p) { return p.getInventory().contains(s -> s.is(ExchangeContent.BROKER_BOOK.get())); }
+    /** Hlavné okno podniku: jeho pult, banka alebo fondy; ostatné podniky majú prehľad firmy. */
+    public static void openMain(ServerPlayer p, String id) {
+        Company co = CompanyService.owned(p, id).filter(Company::active).orElse(null);
+        if (co == null) return;
+        List<HubSnapshot.Link> links = links(p.level().getServer(), co, PlayerBankService.ownedBy(p));
+        Target t = Target.FIRM;
+        for (Target x : List.of(Target.SHOP, Target.BANK, Target.FUNDS)) if (links.stream().anyMatch(l -> l.target() == x.ordinal())) t = x;
+        open(p, t.ordinal(), id);
+    }
 
     /** Otvorí okno, ak naň hráč má právo; inak nespraví nič. */
     public static void open(ServerPlayer p, int target, String id) {
@@ -259,17 +268,21 @@ public final class HubService {
             }
             default -> { }
         }
+        if (t == Target.CENTRAL) {
+            CentralBankService.app(p, id);
+            return;
+        }
+        if (t == Target.OPEN || t == Target.EVENING || t == Target.EMPIRE || t == Target.FIRM && id.isEmpty()) {
+            CommerceMenu.open(p, t == Target.EVENING ? CommerceMenu.Kind.EVENING : t == Target.EMPIRE ? CommerceMenu.Kind.EMPIRE : CommerceMenu.Kind.OPEN);
+            return;
+        }
         if (t == Target.BUILDING) {
             VenueData.Site s = VenueAccess.building(p.level().getServer(), id);
             if (s != null) sk.realms.economy.menu.BuildingMenu.open(p, s);
             return;
         }
-        if (t.ordinal() >= Target.CARD.ordinal()) {
+        if (t != Target.FUNDS && t.ordinal() >= Target.CARD.ordinal()) {
             service(p, t);
-            return;
-        }
-        if (t == Target.FIRM && id.isEmpty()) { // zatiaľ žiadna firma: register sa otvorí kvôli založeniu
-            registry(p);
             return;
         }
         Company co = CompanyService.owned(p, id).filter(Company::active).orElse(null);
@@ -283,6 +296,7 @@ public final class HubService {
             case PLACE -> CommerceMenu.openAway(p, CommerceMenu.Kind.MARKETPLACE, CommerceService.state(server).places.places.get(id).pos);
             case PRESS -> PowerMenu.openAway(p, PowerMenu.Kind.PRESS, PowerService.state(server).press.papers.get(id).press);
             case BANK -> PlayerBankNet.openAway(p, bank.id());
+            case FUNDS -> ExchangeMenu.openDesk(p, id);
             case EQUITY -> CapitalMenu.open(p, CapitalMenu.Kind.EQUITY, null, null, id);
             case HEDGE -> CapitalMenu.open(p, CapitalMenu.Kind.HEDGE, null, null, id);
             case INFRA -> CapitalMenu.open(p, CapitalMenu.Kind.INFRA, null, null, id);
@@ -300,11 +314,9 @@ public final class HubService {
         switch (t) {
             case CARD -> PlayerBankNet.openCounterAway(p, BankService.home(p).id());
             case LOANS -> FinanceMenu.openAway(p, FinanceMenu.Kind.LOANS, BankService.home(p).id());
-            case INSURANCE -> FinanceMenu.openAway(p, FinanceMenu.Kind.INSURANCE, "");
             case HOLDING -> FinanceMenu.openAway(p, FinanceMenu.Kind.HOLDING, "");
             case TRADE -> FinanceMenu.openAway(p, FinanceMenu.Kind.TRADE, "");
             case EXCHANGE -> {
-                if (!broker(p)) return;
                 p.openMenu(new SimpleMenuProvider((c, inv, x) -> ExchangeMenu.remote(c, inv), Component.translatable("container.realms_economy.broker_book")));
                 if (p.containerMenu instanceof ExchangeMenu menu) menu.sendSnapshot(p);
             }

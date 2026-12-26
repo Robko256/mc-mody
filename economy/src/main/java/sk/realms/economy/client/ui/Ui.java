@@ -125,8 +125,8 @@ public final class Ui {
     public static final int BRASS = 0xFFD8B46A;
     public static final int BRASS_LIGHT = 0xFFF0D9A0;
     public static final int BRASS_DARK = 0xFFB9975A;
-    public static final int GREEN = 0xFF8FCB98;
-    public static final int GREEN_CHIP = 0xFF8FCB98;
+    public static final int GREEN = 0xFFFFCB5C;
+    public static final int GREEN_CHIP = 0xFFFFCB5C;
     public static final int RED = 0xFFF08A8A;
     public static final int RED_CHIP = 0xFFF08A8A;
 

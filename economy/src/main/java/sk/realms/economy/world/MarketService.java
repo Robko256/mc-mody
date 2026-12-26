@@ -47,9 +47,14 @@ public final class MarketService {
     }
 
     public static Item item(String id) {
-        Identifier key = Identifier.tryParse(id);
+        Identifier key = Identifier.tryParse(sk.realms.economy.commerce.Wares.icon(id));
         if (key == null) return Items.AIR;
         return BuiltInRegistries.ITEM.getValue(key);
+    }
+
+    /** Názov tovaru; služby a nápoje, ktoré nie sú predmetom, majú vlastný. */
+    public static net.minecraft.network.chat.Component name(String id) {
+        return sk.realms.economy.commerce.Wares.intangible(id) ? net.minecraft.network.chat.Component.translatable(sk.realms.economy.commerce.Wares.nameKey(id)) : new ItemStack(item(id)).getHoverName();
     }
 
     /** Čistý tovar (bez vlastných mien, poškodenia a pod.) – len taký sa dá na trhu predať. */

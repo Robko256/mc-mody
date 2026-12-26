@@ -8,9 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.RealmsEconomy;
-import sk.realms.economy.power.Numbers;
 import sk.realms.economy.power.PressBook;
-import sk.realms.economy.power.SealBook;
 import sk.realms.economy.power.StandingBook;
 
 /** Server → klient: prehľad jedného okna míľnika 4 pre jedného hráča (JSON; po otvorení, akcii a novom dni). */
@@ -35,12 +33,14 @@ public record PowerSnapshot(int containerId, View view) implements CustomPacketP
     /** Ponuka magnáta na firmu mimo burzy. */
     public record Offer(String company, String name, String magnate, String nature, long price, long until, long balance, long debt, long profit, int workers) { }
 
-    public record Pin(String id, int mode, long until) { }
+    /**
+     * Koho sa dá mocou zasiahnuť. {@code note} drobný popis, {@code item} tovar na obrázku, {@code now} dnešná hodnota; {@code hint} pri banke
+     * vklady, ktoré ešte vyplatí (bázické body), pri akcii skutočná hodnota.
+     */
+    public record Target(String id, String word, String note, String item, long now, long hint) { }
 
-    public record Plan(long entry, String number, String word, String subject, int unit, long from, long target, long start, int days, int path, boolean sure) { }
-
-    /** Výsledok, ktorý sa dá určiť; {@code word} koho sa týka, {@code note} druh ťahu alebo suma. */
-    public record Fate(int kind, String subject, String word, String note) { }
+    /** Zápis v denníku; {@code might} −1 = zásah starej pečate s menom {@code old}. {@code until} −1 = natrvalo. */
+    public record Done(long id, long day, int might, String old, String word, String amount, long until, boolean runs, boolean undone, boolean back) { }
 
     /** Podnik hráča na úvodnej strane pečate: výsledok, stupeň a rady. */
     public record Desk(String id, String name, sk.realms.economy.commerce.Advisor.Report report) { }
@@ -108,17 +108,15 @@ public record PowerSnapshot(int containerId, View view) implements CustomPacketP
         public List<StandingBook.Fact> why = new ArrayList<>();
         public List<StandingBook.Rank> ranking = new ArrayList<>();
 
-        // ---- pečať
-        public List<List<Numbers.Num>> numbers = new ArrayList<>();
-        public List<Pin> pins = new ArrayList<>();
-        public List<Plan> plans = new ArrayList<>();
-        public List<Desk> desks = new ArrayList<>();
-        /** Odhad podľa čísla: {hodnota, zmena denného zisku v €, zmena počtu kupujúcich}. */
-        public java.util.Map<String, List<long[]>> effects = new java.util.LinkedHashMap<>();
-        public List<Fate> fates = new ArrayList<>();
-        public List<SealBook.Entry> log = new ArrayList<>();
-        /** Mám vlastnú banku, ktorú môže panika obísť. */
-        public boolean ownBank;
+        // ---- moci operátora
+        public java.util.Map<sk.realms.economy.power.Might.Aim, List<Target>> targets = new java.util.EnumMap<>(sk.realms.economy.power.Might.Aim.class);
+        /** Na čo sa operátor pozeral, keď okno otvoril ({@code c|} podnik, {@code b|} banka, {@code folk|} človek, účet hráča). */
+        public String aimed = "";
+        /** Dnešné hodnoty celého mesta podľa moci. */
+        public java.util.Map<String, Long> now = new java.util.LinkedHashMap<>();
+        public List<Done> acts = new ArrayList<>();
+        /** Beží „Vidíš všetko“. */
+        public boolean seeing;
         public List<PressBook.Row> secrets = new ArrayList<>();
     }
 

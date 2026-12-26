@@ -17,6 +17,7 @@ public final class PowerState {
     public MagnateBook magnates = new MagnateBook();
     public StandingBook standing = new StandingBook();
     public SealBook seal = new SealBook();
+    public MightBook mights = new MightBook();
 
     private transient CommerceState commerce;
     private transient FinanceState finance;
@@ -39,12 +40,14 @@ public final class PowerState {
         shops.demand = (good, day) -> press.demand(good, day) * seal.demand(good);
         shops.shops.ads = press::sellAdvert;
         c.npc().setPriceCut(x -> magnates.wars.containsKey(x.id()) && magnates.wars.get(x.id()).until() >= c.day() ? magnates.wars.get(x.id()).cutBps() : 0);
+        seal.live = mights.live(c.day());
         seal.apply(c, this);
     }
 
     /** Denná dávka po NPC ekonomike, burze, míľniku 2 a predajniach. */
     public void onNewDay(Finance.Ctx c, PowerRules r) {
         seal.onNewDay(c, r, this);
+        mights.onNewDay(c, this);
         magnates.onNewDay(c, r, this);
         standing.onNewDay(c, this);
         press.onNewDay(c, r, this);

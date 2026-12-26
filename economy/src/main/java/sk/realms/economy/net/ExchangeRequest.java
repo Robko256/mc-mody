@@ -12,7 +12,7 @@ import sk.realms.economy.invest.InvestMarket;
  * aj rozsahy; klient nič nepočíta.
  *
  * @param id     firma alebo fond podľa akcie
- * @param target pri {@link #PICK} firma, ktorú má fond zaradiť alebo vyradiť
+ * @param target pri {@link #PICK} časť fondu (druh majetku alebo firma), {@code amount} je jej podiel v %
  * @param a      typ fondu ({@link #CREATE_FUND}) alebo pole nastavenia ({@link #SET_FUND})
  * @param amount počet akcií, suma, číslo pokynu alebo hodnota nastavenia
  */

@@ -143,7 +143,7 @@ public final class BankGameTests {
         helper.assertTrue("burgundy".equals(card.get(EconomyContent.CARD_DATA.get()).color())
                 && "burgundy".equals(card.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).getString(0))
                 && account.balance() == afterCard, "Prefarbenie karty nesedí");
-        helper.assertTrue(menu.clickMenuButton(player, BankMenu.BUTTON_TERMINAL), "Vydanie terminálu zlyhalo");
+        helper.assertTrue(sk.realms.economy.world.BankService.issueTerminal(player).ok(), "Vydanie terminálu zlyhalo");
         helper.assertTrue(count(player, EconomyContent.PAYMENT_TERMINAL_ITEM.get()) == 1, "Terminál nebol vydaný");
         long fees = EconomyConfigView.cardFee() + EconomyConfigView.terminalFee();
         helper.assertTrue(account.balance() == start - fees, "Poplatky za kartu a terminál nesedia");
@@ -220,15 +220,15 @@ public final class BankGameTests {
         ContainerLevelAccess branchAccess = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 0, 0)));
         earn(merchant, 12);
         earn(customer, 10);
-        new BankMenu(BankMenu.Mode.BRANCH, 1, merchant.getInventory(), branchAccess).clickMenuButton(merchant, BankMenu.BUTTON_TERMINAL);
+        sk.realms.economy.world.BankService.issueTerminal(merchant).ok();
         BankMenu menu = new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(), branchAccess);
         Account cust = EconomyService.account(customer);
         long start = cust.balance();
         menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
-        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Prvá karta nie je bežná");
+        helper.assertTrue("blue".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Prvá karta nie je bežná");
         // Výber zlatej farby kartu nezmení: kreditnú vydá banka až tlačidlom a za päťnásobok.
         menu.clickMenuButton(customer, BankMenu.BUTTON_COLOR + CardColor.GOLD.ordinal());
-        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Kreditná karta zadarmo");
+        helper.assertTrue("blue".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Kreditná karta zadarmo");
         sk.realms.economy.net.BankSnapshot offer = menu.buildSnapshot(customer);
         helper.assertTrue(offer.creditLimit() > 0 && offer.creditOk() && offer.cardFee() == EconomyConfigView.cardFee() * 5, "Ponuka zlatej karty nesedí");
         menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
@@ -282,7 +282,7 @@ public final class BankGameTests {
         ContainerLevelAccess branchAccess = ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(new BlockPos(1, 0, 0)));
         earn(merchant, 12); // terminál stojí 300 €
         earn(customer, 10);
-        new BankMenu(BankMenu.Mode.BRANCH, 1, merchant.getInventory(), branchAccess).clickMenuButton(merchant, BankMenu.BUTTON_TERMINAL);
+        sk.realms.economy.world.BankService.issueTerminal(merchant).ok();
         new BankMenu(BankMenu.Mode.BRANCH, 2, customer.getInventory(), branchAccess).clickMenuButton(customer, BankMenu.BUTTON_CARD);
         TerminalData data = null;
         for (ItemStack stack : merchant.getInventory().getNonEquipmentItems()) {
@@ -343,7 +343,7 @@ public final class BankGameTests {
         helper.setBlock(BlockPos.ZERO, EconomyContent.BANK_COUNTER.get());
         BankMenu branch = new BankMenu(BankMenu.Mode.BRANCH, 1, player.getInventory(), ContainerLevelAccess.create(helper.getLevel(), helper.absolutePos(BlockPos.ZERO)));
         branch.clickMenuButton(player, BankMenu.BUTTON_CARD);
-        branch.clickMenuButton(player, BankMenu.BUTTON_TERMINAL);
+        sk.realms.economy.world.BankService.issueTerminal(player).ok();
         branch.clickMenuButton(player, BankMenu.BUTTON_ORDER);
         branch.clickMenuButton(player, 2);
         MinecraftServer server = helper.getLevel().getServer();
