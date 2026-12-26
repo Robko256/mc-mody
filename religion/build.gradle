@@ -165,6 +165,9 @@ idea {
 dependencies {
     implementation project(':economy')
     implementation project(':elite')
+    // GeckoLib pribaľuje Elite, tu ho treba len na preklad.
+    compileOnly("maven.modrinth:geckolib:${geckolib_version}")
+    testCompileOnly("maven.modrinth:geckolib:${geckolib_version}")
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

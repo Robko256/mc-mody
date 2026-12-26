@@ -1,137 +1,132 @@
 package sk.realms.religion.client;
 
+import com.geckolib.cache.model.BakedGeoModel;
+import com.geckolib.constant.DataTickets;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import sk.realms.elite.client.InsectRenderer;
+import sk.realms.elite.client.mesh.MeshModel;
 import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.core.Order;
 import sk.realms.religion.content.Cultist;
 import sk.realms.religion.core.God;
-import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Ľudia kultu z drobných kociek (tools/art/religion/people.cjs). Dýchajú, sledujú kameru, pred bohom kľaknú; okolo pápeža krúži kŕdeľ. */
-public class CultistRenderer extends EntityRenderer<Cultist, CultistRenderer.State> {
-    private static final String[] RANK = {"pope", "archcardinal", "cardinal", "bishop", "priest", "fanatic", "believer"};
-    /** Modely podľa boha a hodnosti. */
-    private static final Identifier[][] MODEL = Arrays.stream(God.values()).map(g -> Arrays.stream(RANK).map(r -> CultClient.id(g.art(r))).toArray(Identifier[]::new)).toArray(Identifier[][]::new);
+/**
+ * Ľudia kultu cez GeckoLib: hladké modely s kĺbmi a ohybnou látkou ({@link MeshModel}, tools/art/religion/mesh.cjs), pohyby tools/art/motion/kult.py.
+ * Tu sa pridá len pohľad hlavy na kameru, rast pri zrode a kŕdeľ okolo pápeža.
+ */
+public class CultistRenderer extends GeoEntityRenderer<Cultist, CultistRenderer.State> {
+    static final String[] RANK = {"pope", "archcardinal", "cardinal", "bishop", "priest", "fanatic", "believer"};
     private static final Identifier SOUL = CultClient.id("necro_soul"), DEED = Identifier.fromNamespaceAndPath("realms_elite", "sudca_zvitok"), STAR = CultClient.id("dimen_soul");
     /** Päť tvárí Prízrakovho pápeža: pokoj, hnev, smútok, strach a závisť. */
     private static final Identifier[] FACES = java.util.stream.IntStream.range(0, 5).mapToObj(i -> CultClient.id("phantom_face_" + i)).toArray(Identifier[]::new);
     private static final int SWARM = 9;
     private static final float BIRTH = 100;
 
-    public static final class State extends EntityRenderState {
+    public static final class State extends LivingEntityRenderState implements GeoRenderState {
+        private final Map<DataTicket<?>, Object> data = new HashMap<>();
         int role;
         God god = God.FOUNDER;
-        /** Kľačanie 0 až 1 (plynulo) a otočenie hlavy voči telu v stupňoch. */
-        float kneel, yaw, head, nod;
-        /** Zrod pápeža 0 až 1 a kráčanie v sprievode 0 až 1. */
-        float birth = 1, walk;
-        /** Úklon na pozdrav 0 až 1. */
-        float bow;
-        boolean hurt;
-        /** Vlastný čas človeka, aby dvaja vedľa seba nerobili to isté naraz. */
-        float own;
+        /** Kľačanie 0 až 1 (zdvihne kŕdeľ), pohľad hlavy v stupňoch a zrod pápeža 0 až 1. */
+        float kneel, look, nod, birth = 1;
+
+        String art() { return god.art(RANK[role]); }
+
+        @Override
+        public Map<DataTicket<?>, Object> getDataMap() { return data; }
+
+        @Override
+        public <D> void addGeckolibData(DataTicket<D> ticket, D value) { data.put(ticket, value); }
+
+        @Override
+        public boolean hasGeckolibData(DataTicket<?> ticket) { return data.containsKey(ticket); }
+    }
+
+    private static final class Body extends GeoModel<Cultist> {
+        @Override
+        public Identifier getModelResource(GeoRenderState state) { return CultClient.id(state instanceof State s ? s.art() : RANK[6]); }
+
+        @Override
+        public Identifier getTextureResource(GeoRenderState state) { return CultClient.id("textures/entity/cult/" + (state instanceof State s ? s.art() : RANK[6]) + ".png"); }
+
+        @Override
+        public Identifier getAnimationResource(Cultist e) { return CultClient.id("entity/cult/" + e.kind().art(RANK[Math.clamp(e.role(), 0, RANK.length - 1)])); }
+
+        @Override
+        public BakedGeoModel getBakedModel(Identifier id) { return MeshModel.get(id); }
     }
 
     public CultistRenderer(EntityRendererProvider.Context context) {
-        super(context);
+        super(context, new Body());
+        withRenderLayer(AutoGlowingGeoLayer::new);
         shadowRadius = .45F;
     }
 
+    /** Plášť, berla a brána za pápežom siahajú ďalej než telo. */
     @Override
-    public State createRenderState() { return new State(); }
+    protected AABB getBoundingBoxForCulling(Cultist e) { return super.getBoundingBoxForCulling(e).inflate(1); }
+
+    @Override
+    public State createRenderState(Cultist e, Void nothing) { return new State(); }
 
     @Override
     public void extractRenderState(Cultist e, State s, float partial) {
-        super.extractRenderState(e, s, partial);
         s.role = Math.clamp(e.role(), 0, RANK.length - 1);
         s.god = e.kind();
-        s.hurt = e.hurtTime > 0 || e.deathTime > 0;
-        s.own = s.ageInTicks + Math.floorMod(e.getUUID().hashCode(), 4000);
-        s.kneel += ((e.kneels() ? 1 : 0) - s.kneel) * .06F;
-        s.bow += ((e.bows() ? 1 : 0) - s.bow) * .08F;
         s.birth = e.birth() ? Math.clamp((e.tickCount + partial) / BIRTH, 0, 1) : 1;
-        s.walk += ((e.position().distanceToSqr(e.xOld, e.yOld, e.zOld) > 1e-4 ? 1 : 0) - s.walk) * .1F;
-        s.yaw = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
+        s.kneel = e.settle += ((e.kneels() ? 1 : 0) - e.settle) * .06F;
         var eye = entityRenderDispatcher.camera == null ? null : entityRenderDispatcher.camera.position();
         float want = 0, nod = 0;
-        if (eye != null && eye.distanceToSqr(e.position()) < 100) {
-            want = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(e.getX() - eye.x, eye.z - e.getZ())) - s.yaw);
+        if (eye != null && !e.kneels() && !e.bows() && !e.birth() && eye.distanceToSqr(e.position()) < 100) {
+            want = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(e.getX() - eye.x, eye.z - e.getZ())) - Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot));
             nod = (float) -Math.toDegrees(Math.atan2(eye.y - e.getEyeY(), eye.subtract(e.position()).horizontalDistance()));
             // Kto stojí za chrbtom, toho nesleduje.
             if (Math.abs(want) > 100) want = nod = 0;
         }
-        s.head += (Math.clamp(want, -55, 55) - s.head) * .08F;
-        s.nod += (Math.clamp(nod, -25, 30) - s.nod) * .08F;
+        s.look = e.look += (Math.clamp(want, -55, 55) - e.look) * .08F;
+        s.nod = e.nod += (Math.clamp(nod, -25, 30) - e.nod) * .08F;
+        super.extractRenderState(e, s, partial);
+        // Biely porcelán by v tme lampášov zhnedol, preto má vlastný jas.
+        s.lightCoords = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), s.god == God.PHANTOM ? 15 : 7), LightCoordsUtil.sky(s.lightCoords));
+        s.addGeckolibData(DataTickets.PACKED_LIGHT, s.lightCoords);
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<State> pass, BoneSnapshots bones) {
+        super.adjustModelBonesForRender(pass, bones);
+        State s = pass.renderState();
+        bones.ifPresent("head", b -> b.setRotY(b.getRotY() - s.look * Mth.DEG_TO_RAD).setRotX(b.getRotX() - s.nod * Mth.DEG_TO_RAD));
+    }
+
+    /** Pri zrode rastie, až keď sa kŕdeľ zletí. */
+    @Override
+    public void scaleModelForRender(RenderPassInfo<State> pass, float width, float height) {
+        float body = Math.max((float) Mth.smoothstep(Math.clamp(pass.renderState().birth * 1.6F - .6F, 0, 1)), .001F);
+        super.scaleModelForRender(pass, width * body, height * body);
     }
 
     @Override
     public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
-        VoxelModel m = VoxelModel.get(MODEL[s.god.ordinal()][s.role]);
-        float t = s.ageInTicks, k = s.kneel, b = s.bow, act = gesture(s), breath = Mth.sin(t * .05F + s.role) * .012F;
-        // Biely porcelán by v tme lampášov zhnedol, preto má vlastný jas.
-        int light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(s.lightCoords), s.god == God.PHANTOM ? 15 : 7), LightCoordsUtil.sky(s.lightCoords));
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
-        pose.scale(-1, -1, 1);
-        // Rúcho siaha po zem, preto kľačanie znamená klesnúť a skloniť sa; pápež sa len skloní.
-        float low = s.role == 0 ? .1F : .42F;
-        pose.translate(0, k * low, 0);
-        // V sprievode sa kolíše z nohy na nohu; pri zrode rastie, až keď sa kŕdeľ zletí.
-        float body = (float) Mth.smoothstep(Math.clamp(s.birth * 1.6F - .6F, 0, 1)), sway = s.walk * Mth.sin(t * .32F);
-        pose.translate(0, -Math.abs(sway) * .035F, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(sway * 2.4F));
-        pose.scale(Math.max(body, .001F), Math.max(body, .001F), Math.max(body, .001F));
-        for (VoxelModel.Part part : m.parts) {
-            pose.pushPose();
-            if (!part.bone().equals("body") || k > .01F || b > .01F) {
-                pose.translate(0, -1F, 0);
-                pose.mulPose(Axis.XP.rotationDegrees(k * (s.role == 0 ? 7 : 5) + b * 20));
-                pose.translate(0, 1F, 0);
-            }
-            pose.translate(part.px() * m.cube, -part.py() * m.cube + (part.bone().equals("body") ? 0 : breath), -part.pz() * m.cube);
-            switch (part.bone()) {
-                case "head" -> {
-                    pose.mulPose(Axis.YP.rotationDegrees((s.head + (s.role == 5 ? act * 34 * Mth.sin(s.own * .045F) : 0)) * (1 - k)));
-                    pose.mulPose(Axis.XP.rotationDegrees(s.nod * (1 - k) * (1 - b) + k * 28 + b * 30 + act * NOD[s.role]));
-                }
-                case "right_arm" -> {
-                    pose.mulPose(Axis.XP.rotation(breath * 2 - k * .12F - b * .35F - act * RIGHT[s.role] + sway * .28F));
-                    pose.mulPose(Axis.ZP.rotation(act * OUT[s.role]));
-                }
-                case "left_arm" -> {
-                    pose.mulPose(Axis.XP.rotation(-breath * 2 - k * .12F - act * LEFT[s.role] - sway * .28F));
-                    pose.mulPose(Axis.ZP.rotation(-act * OUT[s.role]));
-                }
-                default -> { }
-            }
-            m.submit(part, pose, out, m.cube, light, OverlayTexture.pack(0, s.hurt));
-            pose.popPose();
-        }
-        pose.popPose();
-        if (s.role == 0) swarm(s, pose, out, light);
         super.submit(s, pose, out, camera);
-    }
-
-    /** Čo robí hodnosť, keď len stojí: o koľko zdvihne pravú a ľavú ruku, rozpaží (radiány) a skloní hlavu (stupne). */
-    private static final float[] RIGHT = {.75F, .5F, .55F, .35F, .8F, .12F, .55F}, LEFT = {.75F, .15F, .1F, .5F, .8F, .12F, .55F}, OUT = {.3F, .1F, .06F, .04F, .18F, 0, -.12F}, NOD = {-8, 0, 0, 12, -10, 0, 20};
-
-    /** Raz za čas každý spraví gesto svojej hodnosti: požehnanie, modlitba, čítanie, stráž sa obzrie. V kľaku, úklone a chôdzi nie. */
-    private static float gesture(State s) {
-        float every = 260 + s.role * 30, at = s.own % every, lasts = s.role >= 5 ? 150 : 110;
-        if (at > lasts || s.birth < 1) return 0;
-        float up = (float) Mth.smoothstep(Math.clamp(Math.min(at, lasts - at) / 22, 0, 1));
-        return up * (1 + .06F * Mth.sin(at * .12F)) * (1 - s.kneel) * (1 - s.bow) * (1 - s.walk);
+        if (s.role == 0) swarm(s, pose, out, s.lightCoords);
     }
 
     /** Duša letí tvárou dopredu a plameň ťahá za sebou. */

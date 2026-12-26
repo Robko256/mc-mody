@@ -64,7 +64,10 @@ public final class EliteClient {
             }
         });
         modBus.addListener(RegisterSpecialModelRendererEvent.class, e -> e.register(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "voxel"), VoxelItem.Unbaked.CODEC));
-        modBus.addListener(AddClientReloadListenersEvent.class, e -> e.addListener(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "voxel"), (ResourceManagerReloadListener) manager -> VoxelModel.clear()));
+        modBus.addListener(AddClientReloadListenersEvent.class, e -> e.addListener(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "voxel"), (ResourceManagerReloadListener) manager -> {
+            VoxelModel.clear();
+            sk.realms.elite.client.mesh.MeshModel.clear();
+        }));
         modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerItem(new IClientItemExtensions() {
             @Override
             public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) { return CanePose.PROXY.getValue(); }
