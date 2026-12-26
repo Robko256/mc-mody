@@ -44,7 +44,7 @@ import sk.realms.elite.world.EliteService;
 public class ReignMenu extends AbstractContainerMenu {
     private static final int FOUND = 60;
 
-    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE }
+    public enum Action { SEARCH, PICK, ENTER, TRAVEL, PROJECT, SEEN, HOME, BACK, SWAY, OFFER, SELECT, ORDER, DRIVE, SHIFT, COME, DEPUTY, END, PURPOSE, WAKE, RESTORE }
 
     /** Riadok v zozname ľudí; {@code servant} &gt; 0 = už patrí zakladateľovi. */
     public static final class Row {
@@ -84,6 +84,8 @@ public class ReignMenu extends AbstractContainerMenu {
         public String aim = "", message = "", who = "";
         public boolean ok, magic, away, projecting;
         public int seen, moths, feathers, peacocks, living, cocoons, select, tab = -1;
+        /** Bloky, ktoré sa dajú vrátiť, a tie, ktoré sa už vracajú. */
+        public int ruins, mending;
     }
 
     private static final Gson GSON = new Gson();
@@ -205,6 +207,10 @@ public class ReignMenu extends AbstractContainerMenu {
                 }
             }
             case SELECT -> select = number;
+            case RESTORE -> {
+                if (Ruins.restore(server) == 0) return;
+                done = "restoring";
+            }
             default -> {
                 Servant s = r.servant(select);
                 if (s == null) return;
@@ -327,6 +333,8 @@ public class ReignMenu extends AbstractContainerMenu {
         v.peacocks = r.flock.peacocks();
         v.living = r.living();
         v.cocoons = r.flock.cocoons;
+        v.ruins = Ruins.waiting(server);
+        v.mending = Ruins.mending(server);
         String wanted = text.strip().toLowerCase(Locale.ROOT);
         if (emotion < 0) for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p != sp && p.getGameProfile().name().toLowerCase(Locale.ROOT).contains(wanted)) v.rows.add(player(p));
         for (Folk.Found f : Folk.search(server, new Folk.Query(emotion < 0 ? text : "", "", emotion < 0 ? null : Emotion.values()[emotion], emotion < 0 ? 0 : 1, 0, 0), FOUND)) v.rows.add(row(r, f.person(), f.emotion() == null ? -1 : f.emotion().ordinal(), f.level()));

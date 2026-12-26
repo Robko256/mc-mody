@@ -206,7 +206,16 @@ final class PlumeScene {
         ReignScene.camera(r, at(9, 3, -26) + " 135 14", 65);
         r.waitTicks(2);
         r.shot("moci/baran", "Baran cez dom", "world", null, null);
+        r.waitTicks(60);
         r.server(PlumeScene::clear);
+        ReignScene.camera(r, at(9, 5, -27) + " 140 20", 65);
+        r.waitTicks(10);
+        r.shot("moci/skaza", "Dom po Baranovi", "world", null, null);
+        r.server(srv -> sk.realms.elite.reign.Ruins.restore(srv));
+        r.waitTicks(16);
+        r.shot("moci/obnova", "Dom sa skladá späť", "world", null, null);
+        r.waitTicks(120);
+        r.shot("moci/obnovene", "Dom po obnove", "world", null, null);
         r.command("gamemode survival @a", "tp @a " + at(0.5, 0, -20) + " 180 -4");
         view(r, CameraType.THIRD_PERSON_BACK, 70, false);
         r.server(srv -> sk.realms.elite.reign.PlumeNetwork.send(ReviewCapture.player(srv), new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.NIGHT, 0, 1200)));

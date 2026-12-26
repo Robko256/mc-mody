@@ -74,6 +74,15 @@ public final class EliteEvents {
                     c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.appointed", p.getDisplayName()), true);
                     return Command.SINGLE_SUCCESS;
                 })))
+                .then(Commands.literal("obnova").executes(c -> {
+                    int n = sk.realms.elite.reign.Ruins.restore(c.getSource().getServer());
+                    if (n == 0) {
+                        c.getSource().sendFailure(Component.translatable("realms_elite.command.no_ruins"));
+                        return 0;
+                    }
+                    c.getSource().sendSuccess(() -> Component.translatable("realms_elite.command.ruins", n), true);
+                    return n;
+                }))
                 .then(Commands.literal("uvolni").executes(c -> {
                     Order.Refusal r = EliteService.dismiss(c.getSource().getServer());
                     if (r != Order.Refusal.NONE) {

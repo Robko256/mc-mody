@@ -583,6 +583,7 @@ public final class Plumes {
 
     static void tick(MinecraftServer server) {
         Sentis.tick(server);
+        Ruins.tick(server);
         int now = server.getTickCount();
         if (now % 5 == 0) stare(server);
         if (now % 20 != 0) return;

@@ -1,8 +1,10 @@
 package sk.realms.elite.dev;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -13,6 +15,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -34,6 +37,8 @@ import sk.realms.elite.reign.Plumes;
 import sk.realms.elite.reign.Possession;
 import sk.realms.elite.reign.ReignContent;
 import sk.realms.elite.reign.ReignService;
+import sk.realms.elite.reign.Ruins;
+import sk.realms.elite.reign.RuinsData;
 import sk.realms.elite.reign.Sentis;
 import sk.realms.elite.world.EliteService;
 
@@ -51,6 +56,7 @@ public final class ReignGameTests {
         TESTS.register("reign_fifteen", () -> ReignGameTests::fifteen);
         TESTS.register("reign_plumes", () -> ReignGameTests::plumes);
         TESTS.register("reign_project", () -> ReignGameTests::project);
+        TESTS.register("reign_ruins", () -> ReignGameTests::ruins);
         TESTS.register("reign_step", () -> ReignGameTests::step);
     }
 
@@ -295,6 +301,63 @@ public final class ReignGameTests {
         }
         r.flock = new Flock().sane();
         EliteGameTests.done(helper);
+    }
+
+    /** Dom s truhlicou, dverami, fakľou, pieskom a trhovým stánkom: po skaze nič nevypadne, po obnove je všetko späť. */
+    private static void ruins(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        var level = helper.getLevel();
+        Reign r = ReignService.reign(server);
+        r.flock = new Flock().sane();
+        r.flock.hatch(0);
+        UUID who = person(helper, f, 2);
+        f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Folk.where(server, who).body().getEyePosition());
+        Reign.Refusal made = Plumes.summon(f, Senti.BARAN.ordinal());
+        helper.assertTrue(made == Reign.Refusal.NONE, "Baran nevznikol: " + made);
+        Reign.Servant s = r.servants.getLast();
+        FormEntity body = ReignService.body(s);
+        BlockPos o = f.blockPosition().offset(-1, 12, -1), end = o.offset(3, 3, 1);
+        for (BlockPos p : BlockPos.betweenClosed(o, o.offset(3, 0, 1))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(o.above(), Blocks.CHEST.defaultBlockState(), 3);
+        ((net.minecraft.world.Container) level.getBlockEntity(o.above())).setItem(4, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+        level.setBlock(o.offset(1, 1, 0), Blocks.SAND.defaultBlockState(), 3);
+        level.setBlock(o.offset(1, 2, 0), Blocks.TORCH.defaultBlockState(), 3);
+        var door = Blocks.OAK_DOOR.defaultBlockState();
+        var half = net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
+        level.setBlock(o.offset(2, 1, 0), door, 2 | 16);
+        level.setBlock(o.offset(2, 2, 0), door.setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+        level.setBlock(o.offset(3, 1, 0), Blocks.OAK_FENCE.defaultBlockState(), 3);
+        level.setBlock(o.offset(3, 1, 1), Blocks.OAK_FENCE.defaultBlockState(), 3);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> before = new java.util.LinkedHashMap<>();
+        for (BlockPos p : BlockPos.betweenClosed(o, end)) before.put(p.immutable(), level.getBlockState(p));
+        for (BlockPos p : BlockPos.betweenClosed(o, o.offset(3, 0, 1))) Ruins.smash(level, p, s, body);
+        for (BlockPos p : List.of(o.above(), o.offset(3, 1, 0), o.offset(3, 1, 1))) Ruins.smash(level, p, s, body);
+        for (BlockPos p : before.keySet()) helper.assertTrue(level.getBlockState(p).isAir(), "ostalo stáť: " + level.getBlockState(p));
+        AABB box = AABB.encapsulatingFullBlocks(o, end).inflate(3);
+        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, box).isEmpty(), "zo skazy vypadli predmety, po obnove by boli dvakrát");
+        s.purpose = true;
+        s.halted = false;
+        helper.assertTrue(Ruins.restore(server) == 0, "obnova beží, hoci ničiteľ ešte búra");
+        ReignService.end(server, s, Map.of());
+        // Uložený svet: pamäť prežije zápis a čítanie.
+        var ops = level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        RuinsData copy = RuinsData.CODEC.parse(ops, RuinsData.CODEC.encodeStart(ops, RuinsData.get(server)).getOrThrow()).getOrThrow();
+        helper.assertTrue(copy.size() == RuinsData.get(server).size() && copy.size() >= 14, "pamäť skazy sa neuložila celá: " + copy.size());
+        // Kde medzitým hráč staval, tam obnova jeho blok nechá a pôvodný vráti ako predmet.
+        BlockPos own = o.offset(0, 0, 1);
+        level.setBlock(own, Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        helper.assertTrue(Ruins.restore(server) == copy.size(), "nie všetko sa dá vrátiť");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(RuinsData.get(server).size() == 0 && Ruins.settled(server), "obnova ešte beží");
+            for (var e : before.entrySet()) if (!e.getKey().equals(own)) helper.assertTrue(level.getBlockState(e.getKey()).equals(e.getValue()), "namiesto " + e.getValue() + " je " + level.getBlockState(e.getKey()));
+            helper.assertTrue(level.getBlockState(own).is(Blocks.GOLD_BLOCK), "obnova prepísala stavbu hráča");
+            helper.assertTrue(((net.minecraft.world.Container) level.getBlockEntity(o.above())).getItem(4).getCount() == 7, "truhlica je prázdna");
+            for (BlockPos p : BlockPos.betweenClosed(o, end)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32 | 256);
+            for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, box.inflate(0, 14, 0))) i.discard();
+            r.flock = new Flock().sane();
+            EliteGameTests.done(helper);
+        });
     }
 
     /** Čepeľ palice, vejár spredu a zozadu, zavretie po piatich ranách, kŕdeľ, kukla a vytrhnutý cit. */
