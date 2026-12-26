@@ -148,7 +148,10 @@ final class DenGameTests {
         HouseService.evening(h.getLevel(), s, x, day);
         h.assertTrue(a.nights.size() == 1 && ledger(h).balance(Purses.treasury(s)) - treasury == house, "Večer sa započítal dvakrát");
         check(h, s, supply);
-        for (int i = 1; i <= 10; i++) CivilizationService.runDay(h.getLevel(), s, day + i);
+        for (int i = 1; i <= 10; i++) {
+            a.heat = 0; // náhodná razia zatvorí dom na niekoľko dní; má vlastný test
+            CivilizationService.runDay(h.getLevel(), s, day + i);
+        }
         h.assertTrue(a.nights.size() == 10 && a.workers.size() == 7, "Po desiatich dňoch: večerov " + a.nights.size() + ", ľudí " + a.workers.size());
         check(h, s, supply);
         // Bez ľudí alebo so zhasnutým lampášom sa nič nedeje.
