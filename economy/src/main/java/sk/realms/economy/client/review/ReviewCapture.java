@@ -160,7 +160,7 @@ public final class ReviewCapture {
             vaultScript();
             return;
         }
-        if (scene.equals("vzorkovna")) {
+        if (scene.equals("vzorkovna") || scene.equals("podnikanie")) {
             showroomScript();
             return;
         }
@@ -977,6 +977,46 @@ public final class ReviewCapture {
                         String[] v = t[1].split(" ");
                         look(Double.parseDouble(v[0]), Double.parseDouble(v[1]), Double.parseDouble(v[2]), Float.parseFloat(v[3]), Float.parseFloat(v[4]));
                         waitTicks(40);
+                    }
+                    case "WAIT" -> waitTicks(Integer.parseInt(t[1]));
+                    // BUILD stavba x z meno: hotová budova podniku; PULT x z: pult predajne
+                    case "BUILD" -> {
+                        String[] v = t[1].split(" ", 4);
+                        server(srv -> sk.realms.economy.world.VenueSite.buildNow(srv.overworld(), v[0], "", v[3], srv.getPlayerList().getPlayers().getFirst().getUUID().toString(),
+                                new BlockPos(Integer.parseInt(v[1]), -60, Integer.parseInt(v[2])), Direction.SOUTH));
+                    }
+                    // PERSON x z otočenie povolanie [predmet v ruke]: nehybný človek; SIGN x z cena meno: tabuľa a tovar na pulte
+                    case "PERSON" -> {
+                        String[] v = t[1].split(" ");
+                        server(srv -> {
+                            var p = sk.realms.economy.content.BuildingContent.STAFF.get().create(srv.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                            float yaw = Float.parseFloat(v[2]);
+                            p.setNoAi(true);
+                            p.setSilent(true);
+                            p.snapTo(Double.parseDouble(v[0]), -60, Double.parseDouble(v[1]), yaw, 0);
+                            p.setYHeadRot(yaw);
+                            p.setYBodyRot(yaw);
+                            p.setVillagerData(p.getVillagerData().withProfession(srv.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.VILLAGER_PROFESSION)
+                                    .getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.VILLAGER_PROFESSION, Identifier.withDefaultNamespace(v[3])))));
+                            if (v.length > 4) p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(v[4]))));
+                            srv.overworld().addFreshEntity(p);
+                        });
+                    }
+                    case "SIGN" -> {
+                        String[] v = t[1].split(" ", 4);
+                        server(srv -> {
+                            var sign = new sk.realms.economy.world.CommerceService.Sign();
+                            sign.name = v[3];
+                            sign.price = Long.parseLong(v[2]);
+                            sign.items.addAll(List.of("minecraft:bread", "minecraft:pumpkin_pie", "minecraft:cookie", "minecraft:cake"));
+                            ((sk.realms.economy.content.CommerceBlockEntity) srv.overworld().getBlockEntity(new BlockPos(Integer.parseInt(v[0]), -60, Integer.parseInt(v[1])))).setText(new com.google.gson.Gson().toJson(sign));
+                        });
+                        waitTicks(3);
+                    }
+                    case "PULT" -> {
+                        String[] v = t[1].split(" ");
+                        server(srv -> sk.realms.economy.content.PanelBlock.placeAt(srv.overworld(), sk.realms.economy.content.CommerceContent.SHOP_COUNTER.get(),
+                                new BlockPos(Integer.parseInt(v[0]), -60, Integer.parseInt(v[1])), Direction.SOUTH));
                     }
                     default -> { }
                 }
