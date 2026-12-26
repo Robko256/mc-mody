@@ -14,7 +14,7 @@ Posledná časť konceptu mesta z [33](33-ludia-velkomesta.md) a [34](34-mestske
 
 ## Predpoklady (nerozhodnuté)
 - Názvy Pokladnica a Krčma ostali, zmenil sa vzhľad. Čísla vyššie (sedem dní, tri dni, spokojnosť, drevo, lístok) určil Claude.
-- Tržnica, kostol, škola a dielne majú ešte starší vzhľad.
+- Ostatné budovy (tržnica, kostol, škola, dielne…) sú v [37](37-ostatne-budovy.md).
 
 ## Nástroje
 `tools/art/civ/bloky_mesto.py` (bloky) → `verejne.py [druh]` (plány aj so zariadením; `zariadenie.py` ich zámerne preskočí) → `katalog.py` po snímkach `REVIEW_SCENE=verejne`. Jedno zameranie s interiérmi: `verejne_trade`, námestie, hry a kúpanie s ľuďmi: `hry`. Kód: `world/LeisureService`, testy `civ_leisure_baths`, `civ_leisure_games`.

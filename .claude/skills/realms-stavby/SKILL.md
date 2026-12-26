@@ -14,7 +14,7 @@ Budova je plán z nástroja v `tools/art`, nikdy nie blok po bloku písaný v Ja
 | Bloky miest `city_*` (šesť zameraní) a štýl Hlavné mesto | `civ/bloky_mod.py`, `civ/zamerania.py`, `civ/palac.py` |
 | Nábytok osady (36 kusov) | `civ/bloky_nabytok.py`, blok `content/Furniture` |
 | Miestnosti, schodiská, svetlo | `podniky/interier.py` |
-| Mestské domy a verejné budovy (bloky `town_*`: stĺpy, oblúky, okná, hodiny, levy, kupola) | `civ/bloky_mesto.py`, `civ/mesto.py`, `civ/verejne.py` |
+| Mestské domy a verejné budovy (bloky `town_*`: stĺpy, oblúky, okná, hodiny, levy, kupola) | `civ/bloky_mesto.py`, `civ/mesto.py`, `civ/verejne.py`, `civ/osada.py` |
 | Zeleň a drobnosti pri múre | `civ/okolie.py`, `civ/detaily.py` |
 | Dvere: skutočné, posuvné, trezorové | `podniky/dvere.py`, `tools/art/posuvne.py`, `tools/art/vault.py` |
 

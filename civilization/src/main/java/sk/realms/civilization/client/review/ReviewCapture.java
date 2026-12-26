@@ -172,6 +172,8 @@ public final class ReviewCapture {
         if (scene.startsWith("domy_")) catalogScript(b -> b.kind().home() && (b.id().startsWith(scene.substring(5) + "_") || b.id().endsWith(scene.substring(4))));
         // verejne = radnica, banka, kaviareň, kúpele a aréna do katalógu, verejne_trade = len jedno zameranie aj zvnútra.
         if (scene.startsWith("verejne")) catalogScript(b -> isPublic(b.kind()) && (scene.equals("verejne") ? b.focus() != Focus.CAPITAL || b.kind().institution() : b.id().startsWith(scene.substring(8) + "_")));
+        // nove = ostatné budovy v novom vzhľade do katalógu, nove_trade = jedno zameranie aj zvnútra, nove_church = jeden druh.
+        if (scene.startsWith("nove")) catalogScript(b -> b.id().endsWith("_m") && !isPublic(b.kind()) && (scene.equals("nove") || b.id().startsWith(scene.substring(5) + "_") || scene.contains("_" + b.kind().key().replace("_", "")) && b.focus() == Focus.TRADE));
         if (scene.equals("zariadenie")) furnishedScript();
         if (scene.equals("domy")) catalogScript(b -> b.kind().home());
         if (scene.equals("podniky") || scene.equals("c3")) catalogScript(b -> b.kind().workplace());
@@ -263,6 +265,18 @@ public final class ReviewCapture {
                     }
                 }
             }
+            if (scene().startsWith("nove_")) {
+                look(new Vec3(origin.getX() - 9.5, origin.getY() + 1.7, origin.getZ() + 17), new Vec3(origin.getX() + 1, origin.getY() + 5.2, origin.getZ()));
+                waitTicks(15);
+                shot("ulica/" + plan.id(), plan.id(), "world", plan.id(), null);
+                interior(plan, origin, 2);
+                int n = 2;
+                for (double[] c : corners(plan.kind())) {
+                    look(new Vec3(origin.getX() + c[0], origin.getY() + c[1], origin.getZ() + c[2]), new Vec3(origin.getX() + c[3], origin.getY() + c[4], origin.getZ() + c[5]));
+                    waitTicks(15);
+                    shot("izby/" + plan.id() + "_" + n++, plan.id(), "world", plan.id(), null);
+                }
+            }
             if (scene().startsWith("domy_") && plan.focus() != Focus.CAPITAL) {
                 look(new Vec3(origin.getX() + 7.5, origin.getY() + 1.7, origin.getZ() + 11), new Vec3(origin.getX() - .5, origin.getY() + 4.2, origin.getZ()));
                 waitTicks(15);
@@ -307,6 +321,27 @@ public final class ReviewCapture {
             case TAVERN -> new double[][]{{5.5, 1.8, -.3, -5, .8, -8}, {-1.5, 1.8, -5.5, -4, .9, -10}, {-3.2, 6.8, .4, -7, 5.4, -4}, {3.2, 11, .2, -3, 9.6, -7}, {7.6, 1.8, 6.6, -4, .8, 2}};
             case BATHS -> new double[][]{{.5, 1.8, -2.6, .5, .4, -11}, {-7.5, 1.8, -.6, 4.5, .9, -3}, {-6.8, 1.8, -4.8, -9, .9, -14}, {7.4, 1.8, -4.6, 8.8, .9, -14}, {4.5, 7.4, -4.6, -2, 0, -11}};
             default -> new double[][]{{.5, 1.8, 1.4, .5, 1.6, -12}, {10, 6.8, -5, -5, 0, -18}, {0.5, 1.8, -8, 0, 1.5, -24}, {-3.2, 1.7, -1.4, -9, .8, -2.5}, {-11.5, 6.8, -13, 3, 2, -12}};
+        };
+    }
+
+    /** Miesta kamery v ostatných budovách (docs/civilization/37), kde samotný nábytok neukáže to hlavné. */
+    private static double[][] corners(Blueprint.Kind kind) {
+        return switch (kind) {
+            case MARKET -> new double[][]{{9, 1.8, -5.5, -6, 1.2, -7}};
+            case CHURCH -> new double[][]{{.5, 2.6, -4.6, .5, 3.6, -22}, {-5.5, 1.8, -17, 2, 6, -21}};
+            case ACADEMY -> new double[][]{{.5, 2, -1.5, .5, 3.4, -11}, {-7, 6.8, -2, 3, 6, -12}};
+            case INFIRMARY -> new double[][]{{.5, 1.8, -1.5, .5, 1.6, -9}};
+            case BAKERY -> new double[][]{{3.5, 1.8, -7, -3, .8, -10}};
+            case BREWERY -> new double[][]{{.5, 1.9, -1.2, .5, 1.6, -12}};
+            case SMITHY -> new double[][]{{1.8, 1.9, -.6, -1.5, 1, -7}};
+            case SAWMILL -> new double[][]{{4.5, 2.6, 1.5, -1, .8, -7}, {17, 4.5, 2, 8, 2.4, -6}};
+            case WAREHOUSE -> new double[][]{{2.5, 1.8, -1.5, -5, 1, -12}, {5.5, 6.8, -1.5, -6, 5.6, -12}};
+            case SHIPYARD -> new double[][]{{-6.5, 5.5, .5, 1, 3, -13}};
+            case MINE -> new double[][]{{6.5, 2, 6, 6.5, 1.8, -9}};
+            case PORT -> new double[][]{{-10, 5, 14, 2, 4.5, 0}, {8.5, 1.8, -.5, 8.5, 6, -7}};
+            case CEMETERY -> new double[][]{{.5, 2.4, 10, .5, 1.8, -8}};
+            case FARM -> new double[][]{{-6, 4, 11, 5, 3, -3}};
+            default -> new double[0][];
         };
     }
 
@@ -482,10 +517,10 @@ public final class ReviewCapture {
         rush("trade_house_a", Integer.MAX_VALUE);
 
         // Ostatné stavby námestia.
-        order("trade_builder", new BlockPos(-2, -60, 16), Direction.NORTH);
-        rush("trade_builder", Integer.MAX_VALUE);
-        order("trade_warehouse", new BlockPos(-14, -60, 6), Direction.EAST);
-        rush("trade_warehouse", Integer.MAX_VALUE);
+        order("trade_builder_m", new BlockPos(-2, -60, 16), Direction.NORTH);
+        rush("trade_builder_m", Integer.MAX_VALUE);
+        order("trade_warehouse_m", new BlockPos(-14, -60, 6), Direction.EAST);
+        rush("trade_warehouse_m", Integer.MAX_VALUE);
         order("trade_town_hall_m", new BlockPos(0, -60, -10), Direction.SOUTH);
         server(srv -> { for (Material m : Material.values()) sklad(osada(srv), m.item(), 1200); });
         rush("trade_town_hall_m", Integer.MAX_VALUE);
@@ -513,8 +548,8 @@ public final class ReviewCapture {
         look(new Vec3(3, -52, 34), new Vec3(21, -57, 21));
         waitTicks(60);
         shot("svet/svah", "Rodinný dom vo svahu: pozemok sa zrezal a dosypal", "world", null, null);
-        inside("trade_warehouse", CivContent.STORAGE_SHELF.get(), "sklad", "Sklad zvnútra: regály ukazujú, čo v ňom naozaj je");
-        inside("trade_builder", CivContent.DRAFTING_TABLE.get(), "urad", "Stavebný úrad: rysovacia doska");
+        inside("trade_warehouse_m", CivContent.STORAGE_SHELF.get(), "sklad", "Sklad zvnútra: regály ukazujú, čo v ňom naozaj je");
+        inside("trade_builder_m", CivContent.DRAFTING_TABLE.get(), "urad", "Stavebný úrad: rysovacia doska");
         inside("trade_house_a", CivContent.HOME_BOOK.get(), "dom", "Dom zvnútra: kniha domácnosti");
         inside("trade_town_hall_m", CivContent.TOWN_HALL.get(), "radnica", "Radnica zvnútra");
 
@@ -528,10 +563,10 @@ public final class ReviewCapture {
         guiShot("zasoby", "Radnica: zásoby a pohyby skladu");
         tab(CivScreen.Tab.OVERVIEW);
         close();
-        desk("trade_builder", CivContent.DRAFTING_TABLE.get(), Place.BUILDER);
+        desk("trade_builder_m", CivContent.DRAFTING_TABLE.get(), Place.BUILDER);
         guiShot("stavby", "Rysovacia doska: zoznam stavieb");
         close();
-        desk("trade_warehouse", CivContent.WAREHOUSE.get(), Place.STORE);
+        desk("trade_warehouse_m", CivContent.WAREHOUSE.get(), Place.STORE);
         show(null, Blueprint.Kind.HOUSE, 0);
         guiShot("sklad", "Sklad: výber a vloženie, inventár hráča dole");
         tab(CivScreen.Tab.MOVES);
@@ -734,7 +769,7 @@ public final class ReviewCapture {
             sklad(s, Items.BREAD, 4000);
         });
         Object[][] lots = {{"trade_town_hall_m", 0, -8, Direction.SOUTH}, {"trade_treasury_m", -13, 6, Direction.EAST}, {"trade_tavern_m", 14, 6, Direction.WEST}, {"trade_baths", -13, 34, Direction.EAST}, {"trade_arena", 14, 38, Direction.WEST},
-                {"trade_large_house_a", -26, -10, Direction.SOUTH}, {"trade_house_c", 24, -10, Direction.SOUTH}, {"trade_warehouse", -8, 60, Direction.NORTH}};
+                {"trade_large_house_a", -26, -10, Direction.SOUTH}, {"trade_house_c", 24, -10, Direction.SOUTH}, {"trade_warehouse_m", -8, 60, Direction.NORTH}};
         for (Object[] x : lots) {
             command("tp @a " + x[1] + " -30 " + x[2]);
             waitTicks(20);
@@ -2391,7 +2426,7 @@ public final class ReviewCapture {
             for (int i = 0; i < 22; i++) CivilizationService.devAddCitizen(srv, s, i, Role.SETTLER);
             for (Material m : Material.values()) sklad(s, m.item(), 20_000);
         });
-        String[] plans = {"trade_warehouse", "trade_farm", "trade_kitchen", "trade_tavern_m", "trade_brewery", "trade_forester", "trade_large_house_a"};
+        String[] plans = {"trade_warehouse_m", "trade_farm_m", "trade_kitchen_m", "trade_tavern_m", "trade_brewery_m", "trade_forester_m", "trade_large_house_a"};
         BlockPos[] pins = {new BlockPos(-16, -60, 6), new BlockPos(30, -60, -12), new BlockPos(-34, -60, -8), new BlockPos(10, -60, -12), new BlockPos(-14, -60, 20), new BlockPos(8, -60, 20), new BlockPos(-36, -60, 22)};
         Direction[] sides = {Direction.EAST, Direction.SOUTH, Direction.SOUTH, Direction.SOUTH, Direction.NORTH, Direction.NORTH, Direction.NORTH};
         for (int i = 0; i < plans.length; i++) {
@@ -2409,12 +2444,12 @@ public final class ReviewCapture {
             sklad(s, Items.BREAD, 160);
             sklad(s, CivContent.GRAPES.get(), 60);
             sklad(s, CivContent.BEER.get(), 40);
-            pozemok(srv, "trade_farm", ZoneUse.WHEAT, 20, -8, 33, 6);
-            pozemok(srv, "trade_farm", ZoneUse.POTATO, 35, -8, 46, 0);
-            pozemok(srv, "trade_farm", ZoneUse.GRAPE, 35, 2, 46, 9);
-            pozemok(srv, "trade_farm", ZoneUse.PASTURE, 18, 9, 32, 20);
-            pozemok(srv, "trade_forester", ZoneUse.OAK, 18, 24, 32, 46);
-            pozemok(srv, "trade_forester", ZoneUse.BIRCH, 34, 24, 46, 46);
+            pozemok(srv, "trade_farm_m", ZoneUse.WHEAT, 20, -8, 33, 6);
+            pozemok(srv, "trade_farm_m", ZoneUse.POTATO, 35, -8, 46, 0);
+            pozemok(srv, "trade_farm_m", ZoneUse.GRAPE, 35, 2, 46, 9);
+            pozemok(srv, "trade_farm_m", ZoneUse.PASTURE, 18, 9, 32, 20);
+            pozemok(srv, "trade_forester_m", ZoneUse.OAK, 18, 24, 32, 46);
+            pozemok(srv, "trade_forester_m", ZoneUse.BIRCH, 34, 24, 46, 46);
             CivilizationService.rescan(srv.overworld(), s);
         });
         command("fill 17 -60 8 33 -60 21 minecraft:oak_fence outline", "fill 18 -60 9 32 -60 20 minecraft:air", "setblock 25 -60 14 realms_civilization:feeder",
@@ -2455,29 +2490,29 @@ public final class ReviewCapture {
         look(new Vec3(16, -53, 4), new Vec3(6, -57, -18));
         waitTicks(100);
         shot("svet/krcma", "Krčma pri hlavnej ceste", "world", null, null);
-        inside("trade_kitchen", CivContent.STOVE.get(), "kuchyna", "Kuchyňa zvnútra: pec");
-        inside("trade_brewery", CivContent.BREW_VAT.get(), "pivovar", "Pivovar zvnútra: kvasné sudy");
+        inside("trade_kitchen_m", CivContent.STOVE.get(), "kuchyna", "Kuchyňa zvnútra: pec");
+        inside("trade_brewery_m", CivContent.BREW_VAT.get(), "pivovar", "Pivovar zvnútra: kvasné sudy");
         look(new Vec3(17, -56, 14), new Vec3(8, -59, 25));
         waitTicks(60);
         shot("svet/lesovna", "Lesovňa s kozou na pílenie", "world", null, null);
-        inside("trade_farm", CivContent.GRANARY.get(), "statok", "Statok zvnútra: sýpka");
+        inside("trade_farm_m", CivContent.GRANARY.get(), "statok", "Statok zvnútra: sýpka");
 
         command("gamemode creative @a");
-        desk("trade_farm", CivContent.GRANARY.get(), Place.WORK);
+        desk("trade_farm_m", CivContent.GRANARY.get(), Place.WORK);
         showWork(Blueprint.Kind.FARM, 0);
         guiShot("praca_statok", "Statok: ľudia, polia a pastvina s postupom v %");
         tab(CivScreen.Tab.LAND);
         guiShot("uzemie", "Územie: nové pole sa vyznačí dvoma klikmi do mapy");
         close();
-        desk("trade_kitchen", CivContent.STOVE.get(), Place.WORK);
+        desk("trade_kitchen_m", CivContent.STOVE.get(), Place.WORK);
         showWork(Blueprint.Kind.KITCHEN, -1);
         guiShot("praca_kuchyna", "Kuchyňa: palivo a hotové jedlo");
         close();
-        desk("trade_brewery", CivContent.BREW_VAT.get(), Place.WORK);
+        desk("trade_brewery_m", CivContent.BREW_VAT.get(), Place.WORK);
         showWork(Blueprint.Kind.BREWERY, -1);
         guiShot("praca_pivovar", "Pivovar: výber nápoja a várky v sudoch");
         close();
-        desk("trade_forester", CivContent.SAWHORSE.get(), Place.WORK);
+        desk("trade_forester_m", CivContent.SAWHORSE.get(), Place.WORK);
         showWork(Blueprint.Kind.FORESTER, 0);
         guiShot("praca_les", "Lesovňa: dva lesy, koľko stromov je vzrastených");
         close();
