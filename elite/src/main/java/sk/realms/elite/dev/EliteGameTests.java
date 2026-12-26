@@ -543,6 +543,10 @@ public final class EliteGameTests {
         ServerPlayer f = transformed(helper), other = player(helper);
         MinecraftServer server = server(helper);
         ServerLevel level = helper.getLevel();
+        // Oddych mocí a amoky z predošlých testov by zvonček nenechali zavolať svojho amoka.
+        var reign = sk.realms.elite.reign.ReignService.reign(server);
+        for (var old : java.util.List.copyOf(reign.servants)) sk.realms.elite.reign.ReignService.end(server, old, new java.util.HashMap<>());
+        java.util.Arrays.fill(reign.flock.rest, 0);
         // Vysoko nad ostatnými testami, na vlastnej kamennej doske.
         BlockPos at = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxY() - 60);
         for (int x = -3; x <= 3; x++) for (int z = -1; z <= 7; z++) {
@@ -596,7 +600,7 @@ public final class EliteGameTests {
             click(level, f, c);
             stand.accept(f, new int[] {0, 101, -5});
         }).thenWaitUntil(() -> {
-            helper.assertTrue(level.getBlockState(shelf[0]).getValue(sk.realms.elite.home.CurtainBlock.PULL) == 3, "záves sa nezatiahol");
+            helper.assertTrue(level.getBlockState(shelf[0]).is(sk.realms.elite.home.HomeContent.CURTAIN) && level.getBlockState(shelf[0]).getValue(sk.realms.elite.home.CurtainBlock.PULL) == 3, "záves sa nezatiahol");
             net.minecraft.world.level.block.state.BlockState door = level.getBlockState(spot.apply(new int[] {0, 102, -7}));
             helper.assertTrue(door.is(sk.realms.elite.home.HomeContent.LIFT_DOOR) && door.getValue(sk.realms.elite.home.MotorBlock.OPEN), "dvere výťahu sa neotvorili: " + door);
         }).thenExecute(() -> {
