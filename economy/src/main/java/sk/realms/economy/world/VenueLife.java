@@ -48,8 +48,10 @@ public final class VenueLife {
     private static final int NEAR = 48, LIGHTS_PER_TICK = 24, RING_TICKS = 160, WALK_AGE = 6_000, LINES = 6;
     private static final double SPEED = .11;
 
-    private static final class Guest {
+    static final class Guest {
         VenueVisitor body;
+        /** Kedy pri hre zas niečo spraví. */
+        int next;
         List<Vec3> path;
         VenueWalk.Spot spot;
         int at = 1, wait;
@@ -73,7 +75,11 @@ public final class VenueLife {
     private VenueLife() {
     }
 
-    static void reset() { LIVES.clear(); }
+    static void reset() {
+        LIVES.clear();
+        CasinoShow.reset();
+        DareService.reset();
+    }
 
     private static Life life(VenueData.Site s) { return LIVES.computeIfAbsent(s, k -> new Life()); }
 
@@ -102,6 +108,8 @@ public final class VenueLife {
     }
 
     static void tick(MinecraftServer server) {
+        DareService.tick(server);
+        CasinoShow.tick();
         VenueData d = VenueData.get(server);
         if (d.sites.isEmpty()) return;
         ServerLevel level = server.overworld();
@@ -117,6 +125,7 @@ public final class VenueLife {
             if (l.ring > 0 && l.ring-- % 8 == 0) level.playSound(null, l.ringAt, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3F, .7F);
             if (now % 10 == 0) look(level, s, l);
             guests(level, d, s, l, open, now);
+            if (s.company.equals(CasinoHouse.BUILDER) && l.walk != null) DareService.home(level, s, l.walk);
         }
     }
 
@@ -196,7 +205,7 @@ public final class VenueLife {
             // V kasíne je rušno od večera do rána, s Dare po celý deň.
             int m = VenueAccess.minute(server.overworld());
             boolean dare = CasinoService.dare(server);
-            return Math.min(l.walk.spots.size(), dare ? 16 : m >= OPENS && m < 17 * 60 ? 3 : 10);
+            return Math.min(l.walk.spots.size(), dare ? 24 : m >= OPENS && m < 17 * 60 ? 3 : 10);
         }
         for (NpcBank b : PlayerBankService.wire(server).playerBanks()) {
             if (b.companyId().equals(s.company)) return Math.min(room, b.active() ? 1 + NpcService.city(server).clients(b.id()) / 40 : 0);
@@ -211,7 +220,8 @@ public final class VenueLife {
         }
         RandomSource r = level.getRandom();
         if (open && --l.next <= 0 && l.lamp < 0) {
-            l.next = 60 + r.nextInt(140);
+            boolean busy = s.company.equals(CasinoHouse.BUILDER);
+            l.next = busy ? 20 + r.nextInt(50) : 60 + r.nextInt(140);
             List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
             // Keď je tu Dare, väčšina hostí ide rovno dolu do ALL IN.
             if (s.company.equals(CasinoHouse.BUILDER) && CasinoService.dare(level.getServer()) && r.nextInt(3) > 0) {
@@ -255,8 +265,15 @@ public final class VenueLife {
 
     /** Krok návštevníka; {@code true} = odišiel. */
     private static boolean step(ServerLevel level, VenueData d, VenueData.Site s, Life l, Guest g, long now) {
+        boolean casino = s.company.equals(CasinoHouse.BUILDER);
         if (g.wait > 0) {
+            if (casino && --g.next <= 0) g.next = CasinoShow.guest(level, g, l.guests);
+            if (casino && g.body.isCustomNameVisible() && g.wait % 100 == 0) g.body.setCustomNameVisible(false);
             if (--g.wait > 0) return false;
+            if (g.body.seated()) {
+                g.body.seat(false);
+                g.body.setPos(g.path.getLast());
+            }
             g.body.setCustomNameVisible(false);
             g.body.setCustomName(null);
             g.leaving = true;
@@ -265,7 +282,14 @@ public final class VenueLife {
         }
         if (g.leaving ? g.at < 0 : g.at >= g.path.size()) {
             if (g.leaving) return true;
-            g.wait = 120 + level.getRandom().nextInt(160);
+            g.wait = (casino ? 500 : 120) + level.getRandom().nextInt(casino ? 900 : 160);
+            g.next = 20 + level.getRandom().nextInt(50);
+            if (g.spot.seat() != null) {
+                // Sedí kúsok od stroja, aby mal kolená kam dať.
+                Vec3 seat = Vec3.atBottomCenterOf(g.spot.seat()), back = seat.subtract(g.spot.look()).multiply(1, 0, 1).normalize();
+                g.body.setPos(seat.add(back.scale(.16)));
+                g.body.seat(true);
+            }
             turn(g.body, yaw(g.body.position(), g.spot.look()));
             g.body.setCustomName(line(level.getRandom(), s));
             g.body.setCustomNameVisible(true);

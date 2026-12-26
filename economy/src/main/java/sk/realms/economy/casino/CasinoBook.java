@@ -88,9 +88,9 @@ public final class CasinoBook {
     public No enter(Section where, Guest g, long wealth, long day) {
         Room r = s.room(where);
         if (!s.founded) return No.CLOSED;
-        if (g.id.equals(s.founder)) return where == Section.ALL_IN && !s.dare(day) ? No.NEED_DARE : No.NONE;
+        if (g.id.equals(s.founder)) return where == Section.ALL_IN && !s.dare() ? No.NEED_DARE : No.NONE;
         if (g.banned) return No.BANNED;
-        if (where == Section.ALL_IN && !s.dare(day)) return No.NEED_DARE;
+        if (where == Section.ALL_IN && !s.dare()) return No.NEED_DARE;
         if (!r.open) return No.SECTION_CLOSED;
         if (r.who == Room.INVITED && !g.invited) return No.NEED_INVITE;
         if (r.who == Room.RICH && wealth < r.wealth && g.memberUntil < day && !g.invited) return No.NEED_WEALTH;
@@ -168,18 +168,25 @@ public final class CasinoBook {
         return new Spin(No.NONE, n, won, null, 0);
     }
 
-    public Spin slots(Ctx c, Guest g, Section where, long stake) {
-        No no = stake(c, g, where, stake, stake * Odds.PAYS[Odds.PAYS.length - 1]);
+    public Spin slots(Ctx c, Guest g, Section where, Odds.Machine m, long stake) {
+        No no = stake(c, g, where, stake, stake * m.best());
         if (no != No.NONE) return Spin.no(no);
-        Odds.Pull pull = Odds.pull(Math.max(0, s.back(Game.SLOTS, g.luck, c.day) - s.potCut), c.random);
+        Odds.Pull pull = Odds.pull(m, Math.max(0, s.back(Game.SLOTS, g.luck, c.day) - s.potCut), c.random);
         long won = stake * pull.pays(), cut = Math.min(stake, stake * s.potCut / 10_000 + (c.random.nextInt(10_000) < stake * s.potCut % 10_000 ? 1 : 0));
         c.pay(TxType.CASINO_BET, chips(c, g.id), CasinoState.HOUSE, stake, "slots");
         c.pay(TxType.CASINO_WIN, CasinoState.HOUSE, chips(c, g.id), won, "slots");
         c.pay(TxType.CASINO_BET, CasinoState.HOUSE, CasinoState.POT, cut, "jackpot");
         long pot = 0;
         if (full(c) && (s.potFor.equals(g.id) || s.potFor.isEmpty() && c.random.nextInt(50) == 0)) pot = jackpot(c, g, chips(c, g.id));
-        settle(c, g, Game.SLOTS, stake, won, pull.a() + "" + pull.b() + pull.c());
+        settle(c, g, Game.SLOTS, stake, won, note(m, pull));
         return new Spin(No.NONE, 0, won, pull, pot);
+    }
+
+    /** Obrázky do histórie: písmeno podľa poradia v {@link Odds#SYMBOLS}. */
+    private static String note(Odds.Machine m, Odds.Pull p) {
+        StringBuilder out = new StringBuilder();
+        for (int i : new int[] {p.a(), p.b(), p.c()}) out.append((char) ('a' + m.symbols[i]));
+        return out.toString();
     }
 
     public boolean full(Ctx c) { return s.potGoal > 0 && c.of(CasinoState.POT) >= s.potGoal; }
@@ -366,7 +373,7 @@ public final class CasinoBook {
         if (!s.founded || s.lastDay >= c.day) return fates;
         s.lastDay = c.day;
         open(c);
-        boolean dare = s.dare(c.day);
+        boolean dare = s.dare();
         Random r = new Random(s.seed * 31 + c.day * 7_919);
         Evening e = evening(c.day);
         e.dare = dare;
@@ -430,11 +437,11 @@ public final class CasinoBook {
                 : g.rich && s.room(Section.VIP).open && s.room(Section.VIP).who != Room.INVITED ? Section.VIP : Section.HALL;
         if (!s.room(where).open) return;
         today(g, c.day);
-        int party = Math.max(1, dare ? t.party * 3 : t.party);
+        int party = Math.max(1, dare ? t.party * (s.fresh(c.day) ? 3 : 2) : t.party);
         e.guests += party;
         s.room(where).guests += party;
         long purse = magnate ? Math.min(PriceLevel.live(8_000), t.share / 50) : PriceLevel.live(PURSE) * party * new int[] {1, 2, 5}[Math.min(2, t.rank)] / 2;
-        purse = Math.min(purse * (dare ? s.dareStakes : 1) / (dare ? 3 : 1), t.share * (dare ? 15 : 4) / 100);
+        purse = Math.min(purse * (dare ? s.dareStakes : 1) / (dare ? 3 : 1), t.share * (!dare ? 4 : s.fresh(c.day) ? 15 : 6) / 100);
         if (where == Section.VIP && s.on(Trade.MEMBERSHIP) && g.memberUntil < c.day && c.pay(TxType.CASINO_FEE, t.account, CasinoState.HOUSE, s.membership, "member")) {
             g.memberUntil = c.day + MEMBER_DAYS;
             e.members += s.membership;
@@ -482,7 +489,7 @@ public final class CasinoBook {
 
     /** Kto prehral, čo si priniesol, a chce hrať ďalej: požičia si, alebo na recepcii nechá dom. */
     private void more(Ctx c, Guest g, Townsman t, Game game, Section where, long purse, int party, Evening e, boolean dare, Random r, List<Fate> fates) {
-        if (s.on(Trade.PROPERTY) && !g.homeless && t.rank < 3 && r.nextInt(100) < (dare ? 25 : 6)) {
+        if (s.on(Trade.PROPERTY) && !g.homeless && t.rank < 3 && r.nextInt(100) < (s.fresh(c.day) ? 25 : 6)) {
             long value = PriceLevel.live(new long[] {6_000, 14_000, 32_000}[Math.min(2, t.rank)]);
             if (c.of(CasinoState.HOUSE) > value * 2 && pledge(c, g, Pledge.HOME, g.id, "", 1, value) == No.NONE) {
                 g.homeless = true;

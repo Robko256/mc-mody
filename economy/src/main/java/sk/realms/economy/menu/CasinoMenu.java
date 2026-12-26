@@ -50,6 +50,7 @@ public class CasinoMenu extends AbstractContainerMenu {
 
     public Kind kind() { return kind; }
     public Section section() { return section; }
+    public @Nullable BlockPos pos() { return pos; }
     public CasinoSnapshot.View view() { return view; }
     public void setView(CasinoSnapshot.View view) { this.view = view; }
 

@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
 import sk.realms.economy.content.CasinoBlock;
 import sk.realms.economy.content.LiftBlock;
 
@@ -25,7 +26,8 @@ import sk.realms.economy.content.LiftBlock;
  */
 public final class VenueWalk {
     /** Miesto, kde sa klient zastaví, a kam sa pri tom díva. */
-    public record Spot(BlockPos cell, Vec3 look, boolean clerk) {
+    public record Spot(BlockPos cell, Vec3 look, boolean clerk, @Nullable BlockPos game, @Nullable BlockPos seat) {
+        Spot(BlockPos cell, Vec3 look, boolean clerk) { this(cell, look, clerk, null, null); }
     }
 
     private static final int MAX_CELLS = 9_000, UP = 14;
@@ -92,10 +94,25 @@ public final class VenueWalk {
     private void players(VenueData.Site s, BlockPos core, BlockState planned, CasinoBlock.Piece piece) {
         Direction front = VenuePlan.turn(s.facing).rotate(planned.getValue(CasinoBlock.FACING));
         BlockPos at = s.origin.offset(core.rotate(VenuePlan.turn(s.facing)));
+        if (piece == CasinoBlock.Piece.WHEEL) {
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int i = -3; i <= 3; i += 2) {
+                BlockPos q = at.relative(d, 4).relative(d.getClockWise(), i);
+                if (from.containsKey(q)) spots.add(new Spot(q, Vec3.atBottomCenterOf(at), false, at, null));
+            }
+            return;
+        }
         int half = piece.w / 2, far = piece.d - (piece.d - 1) / 2;
         for (int i = -half; i <= half; i++) {
             BlockPos q = at.relative(front, far).relative(front.getCounterClockWise(), i);
-            if (from.containsKey(q) && !(level.getBlockState(q).getBlock() instanceof CasinoBlock)) spots.add(new Spot(q, Vec3.atBottomCenterOf(q.relative(front.getOpposite())), false));
+            Vec3 look = Vec3.atBottomCenterOf(q.relative(front.getOpposite()));
+            if (level.getBlockState(q).getBlock() instanceof CasinoBlock b) {
+                // Na stoličke pred hrou sa sedí; príde sa k nej odzadu alebo zboku.
+                if (b.piece != CasinoBlock.Piece.STOOL) continue;
+                for (Direction d : List.of(front, front.getClockWise(), front.getCounterClockWise())) if (from.containsKey(q.relative(d)) && !(level.getBlockState(q.relative(d)).getBlock() instanceof CasinoBlock)) {
+                    spots.add(new Spot(q.relative(d), look, false, at, q));
+                    break;
+                }
+            } else if (from.containsKey(q)) spots.add(new Spot(q, look, false, at, null));
         }
     }
 
@@ -245,6 +262,16 @@ public final class VenueWalk {
     }
 
     public int size() { return from.size(); }
+
+    /** Cesta z miesta na miesto: späť po spoločnej ceste od vchodu, kým sa nerozídu. */
+    public List<Vec3> between(BlockPos a, BlockPos b) {
+        List<Vec3> x = path(a), y = path(b);
+        int same = 0;
+        while (same < x.size() && same < y.size() && x.get(same).equals(y.get(same))) same++;
+        List<Vec3> out = new ArrayList<>(x.subList(Math.max(0, same - 1), x.size()).reversed());
+        out.addAll(y.subList(same, y.size()));
+        return out;
+    }
 
     private VoxelShape shape(BlockPos p) {
         BlockState s = level.getBlockState(p);

@@ -16,9 +16,11 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -31,17 +33,19 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.casino.CasinoState;
+import sk.realms.economy.casino.Odds;
 import sk.realms.economy.world.CasinoService;
 
 /**
  * Zariadenie Chrámu Fortúny (docs/economy/59): stoly, automaty, recepcia, brána a kolesá. Kus je mriežka šírka × hĺbka × výška, celý model
  * nesie jedna časť. Kladie ho len stavba kasína, predmet nemá; rozbitím jednej časti zmizne celý.
  */
-public class CasinoBlock extends HorizontalDirectionalBlock {
+public class CasinoBlock extends HorizontalDirectionalBlock implements EntityBlock {
     /** Rozmery sedia s {@code tools/art/kasino/bloky.py}; {@code high} = výška horného radu v bodoch. */
     public enum Piece {
-        ROULETTE(5, 2, 1, 16), BLACKJACK(3, 2, 1, 16), POKER(5, 3, 1, 16), SLOTS(1, 1, 2, 16), SLOTS_GOLD(1, 1, 2, 16), DESK(5, 1, 3, 14), STOOL(1, 1, 1, 10),
-        GATE(5, 1, 5, 16), WHEEL(7, 7, 1, 7), CREST(1, 1, 1, 0), FORTUNE(1, 1, 4, 16);
+        ROULETTE(5, 2, 1, 16), BLACKJACK(3, 2, 1, 16), POKER(5, 3, 1, 16), SLOTS(1, 1, 2, 16), SLOTS_CITRUS(1, 1, 2, 16), SLOTS_GRAPE(1, 1, 2, 16), SLOTS_GOLD(1, 1, 2, 16), DESK(5, 1, 3, 14),
+        STOOL(1, 1, 1, 10), GATE(5, 1, 5, 16), WHEEL(7, 7, 1, 15), CREST(1, 1, 1, 0), FORTUNE(1, 1, 4, 16), THRONE(3, 2, 4, 12), CANDELABRA(1, 1, 3, 12), CHIPS(1, 1, 1, 8), SHELF(5, 1, 4, 14),
+        BAR(5, 1, 1, 16), SOFA(3, 1, 1, 9), SOFA_PLUM(3, 1, 1, 9), SIGN(1, 1, 1, 0), LUSTER(1, 1, 1, 0), LUSTER_VIOLET(1, 1, 1, 0);
 
         public final int w, d, h, high;
 
@@ -60,10 +64,34 @@ public class CasinoBlock extends HorizontalDirectionalBlock {
         public int core() { return (d - 1) / 2 * w + w / 2; }
 
         /** Stoja pri ňom hostia z mesta. */
-        public boolean guests() { return table() && this != WHEEL; }
+        public boolean guests() { return table(); }
+
+        public boolean slots() { return ordinal() >= SLOTS.ordinal() && ordinal() <= SLOTS_GOLD.ordinal(); }
+
+        /** Ktorý automat to je; názvy sú rovnaké. */
+        public Odds.Machine machine() { return Odds.Machine.valueOf(name()); }
+
+        /** Hýbu sa na ňom valce alebo koleso ({@link CasinoEntity}). */
+        public boolean moves() { return slots() || this == ROULETTE || this == WHEEL; }
+
+        /** Dá sa naň sadnúť. */
+        public boolean seat() { return this == STOOL || this == SOFA || this == SOFA_PLUM; }
+
+        /** Visí alebo svieti, prejde sa cez to. */
+        boolean air() { return this == CREST || this == SIGN || this == LUSTER || this == LUSTER_VIOLET; }
+
+        int light() {
+            return switch (this) {
+                case SLOTS, SLOTS_CITRUS, SLOTS_GRAPE, SLOTS_GOLD -> 9;
+                case SIGN, LUSTER, LUSTER_VIOLET -> 15;
+                case CANDELABRA -> 13;
+                case SHELF -> 8;
+                default -> 0;
+            };
+        }
 
         /** Hrá sa tu, takže záleží na sekcii. */
-        boolean table() { return this != DESK && this != STOOL && this != GATE && this != CREST && this != FORTUNE; }
+        boolean table() { return slots() || this == ROULETTE || this == BLACKJACK || this == POKER || this == WHEEL; }
     }
 
     /** Sekcia, v ktorej stôl stojí. */
@@ -138,11 +166,15 @@ public class CasinoBlock extends HorizontalDirectionalBlock {
         int n = part(s), row = n / (piece.w * piece.d), col = n % piece.w;
         boolean top = row == piece.h - 1;
         return switch (piece) {
-            case CREST -> Shapes.empty();
+            case CREST, SIGN, LUSTER, LUSTER_VIOLET -> Shapes.empty();
+            case CANDELABRA -> Block.box(5, 0, 5, 11, 16, 11);
+            case CHIPS -> Block.box(2, 0, 2, 14, 8, 14);
+            case SHELF -> front(s, 0, 0, 12, 16);
+            case THRONE -> n / 3 % 2 == 1 ? row == 0 ? Block.box(0, 0, 0, 16, 11, 16) : Shapes.empty() : Block.box(0, 0, 0, 16, 16, 16);
             case STOOL -> Block.box(4, 0, 4, 12, 10, 12);
             case GATE -> row == 0 && !s.getValue(OPEN) || row > 0 || col == 0 || col == 4 ? gate(s, col, row) : Shapes.empty();
             case DESK -> Shapes.or(front(s, 3, 0, 13, top ? 14 : 16));
-            case SLOTS, SLOTS_GOLD -> front(s, 1, 0, 15, 16);
+            case SLOTS, SLOTS_CITRUS, SLOTS_GRAPE, SLOTS_GOLD -> front(s, 1, 0, 15, 16);
             default -> Block.box(0, 0, 0, 16, top ? piece.high : 16, 16);
         };
     }
@@ -166,8 +198,8 @@ public class CasinoBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (piece == Piece.CREST || piece == Piece.FORTUNE) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) CasinoService.use(p, core(pos, s), s, piece);
+        if (!piece.table() && !piece.seat() && piece != Piece.DESK && piece != Piece.GATE) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer p) CasinoService.use(p, piece.seat() ? pos : core(pos, s), s, piece);
         return InteractionResult.SUCCESS;
     }
 
@@ -189,7 +221,16 @@ public class CasinoBlock extends HorizontalDirectionalBlock {
 
     @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
 
-    @Override protected boolean isPathfindable(BlockState s, PathComputationType type) { return piece == Piece.CREST || piece == Piece.GATE && s.getValue(OPEN); }
+    @Override protected boolean isPathfindable(BlockState s, PathComputationType type) { return piece.air() || piece == Piece.GATE && s.getValue(OPEN); }
+
+    @Override
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState s) { return piece.moves() && part(s) == piece.core() ? new CasinoEntity(pos, s) : null; }
+
+    @Override
+    protected boolean triggerEvent(BlockState s, Level level, BlockPos pos, int id, int value) { return level.getBlockEntity(pos) instanceof CasinoEntity e && e.triggerEvent(id, value); }
+
+    /** Roztočí valce alebo koleso; {@code result} je to, na čom zastanú ({@link CasinoEntity#reels} alebo číslo). */
+    public static void play(Level level, BlockPos core, int result) { level.blockEvent(core, level.getBlockState(core).getBlock(), CasinoEntity.PLAY, result); }
 
     @Override protected boolean propagatesSkylightDown(BlockState s) { return true; }
 }

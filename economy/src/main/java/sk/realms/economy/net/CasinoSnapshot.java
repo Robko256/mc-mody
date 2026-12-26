@@ -43,6 +43,8 @@ public record CasinoSnapshot(int containerId, View view) implements CustomPacket
         public List<Integer> spins = new ArrayList<>();
         public int number = -1;
         public long won;
+        /** Ktorý automat ({@link sk.realms.economy.casino.Odds.Machine}). */
+        public int machine;
         public List<Integer> reels = new ArrayList<>();
         public long pot, potGoal, potWon;
 

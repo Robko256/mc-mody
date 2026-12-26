@@ -15,16 +15,36 @@ public final class Odds {
     // Stávky rulety: 0–36 číslo, ďalej skupiny.
     public static final int LOW = 37, EVEN = 38, RED = 39, BLACK = 40, ODD = 41, HIGH = 42, BETS = 43;
 
-    /** Obrázky na valcoch a koľkonásobok stávky vrátia tri rovnaké. */
-    public static final int[] PAYS = {2, 5, 10, 20, 50, 200};
-    private static final double[] WEIGHT = {.13, .04, .015, .006, .0016, .0003};
-    /** Koľko by automat vrátil bez úprav. */
-    private static final double BASE;
+    /** Všetko, čo sa môže objaviť na valcoch; poradie je v atlase {@code tools/art/kasino/ovocie.py}. */
+    public static final List<String> SYMBOLS = List.of("cherry", "lemon", "orange", "plum", "grape", "strawberry", "banana", "bell", "star", "bar", "crown", "diamond", "seven");
 
-    static {
-        double sum = 0;
-        for (int i = 0; i < PAYS.length; i++) sum += PAYS[i] * WEIGHT[i];
-        BASE = sum;
+    /** Automaty: každý má svojich šesť obrázkov (od najčastejšieho), koľkonásobok stávky vrátia tri rovnaké a akou časťou sa podieľajú na návratnosti. */
+    public enum Machine {
+        SLOTS(new int[] {0, 1, 2, 3, 7, 12}, new int[] {2, 5, 10, 20, 50, 200}, .26, .20, .15, .12, .08, .06),
+        SLOTS_CITRUS(new int[] {1, 2, 6, 5, 8, 7}, new int[] {2, 3, 5, 8, 20, 80}, .46, .20, .10, .06, .03, .02),
+        SLOTS_GRAPE(new int[] {4, 3, 5, 0, 11, 12}, new int[] {3, 8, 20, 50, 120, 500}, .20, .16, .15, .14, .12, .10),
+        SLOTS_GOLD(new int[] {9, 7, 8, 10, 11, 12}, new int[] {5, 10, 25, 50, 100, 300}, .30, .20, .13, .10, .08, .06);
+
+        public final int[] symbols, pays;
+        private final double[] weight;
+        /** Koľko by automat vrátil bez úprav. */
+        private final double base;
+
+        Machine(int[] symbols, int[] pays, double... share) {
+            this.symbols = symbols;
+            this.pays = pays;
+            weight = new double[share.length];
+            double sum = 0;
+            for (int i = 0; i < share.length; i++) {
+                weight[i] = share[i] / pays[i];
+                sum += share[i];
+            }
+            base = sum;
+        }
+
+        public String key() { return "realms_economy.casino.machine." + name().toLowerCase(java.util.Locale.ROOT); }
+
+        public int best() { return pays[pays.length - 1]; }
     }
 
     private Odds() {
@@ -58,30 +78,28 @@ public final class Odds {
         return n;
     }
 
-    /** Zatočenie automatu: tri obrázky a násobok stávky (0 = nič). */
+    /** Zatočenie automatu: tri obrázky (poradie v {@link Machine#symbols}) a násobok stávky (0 = nič). */
     public record Pull(int a, int b, int c, int pays) { }
 
     /** {@code back} je návratnosť bez podielu, ktorý ide do hlavnej výhry. */
-    public static Pull pull(int back, RandomGenerator r) {
-        double scale = Math.max(0, back / 10_000.0 / BASE), x = r.nextDouble();
-        for (int i = PAYS.length - 1; i >= 0; i--) {
-            x -= WEIGHT[i] * scale;
-            if (x < 0) return new Pull(i, i, i, PAYS[i]);
+    public static Pull pull(Machine m, int back, RandomGenerator r) {
+        double scale = Math.max(0, back / 10_000.0 / m.base), x = r.nextDouble();
+        for (int i = 6 - 1; i >= 0; i--) {
+            x -= m.weight[i] * scale;
+            if (x < 0) return new Pull(i, i, i, m.pays[i]);
         }
-        int a = r.nextInt(PAYS.length), b = r.nextInt(PAYS.length), c = r.nextInt(PAYS.length);
-        if (a == b && b == c) c = (c + 1 + r.nextInt(PAYS.length - 1)) % PAYS.length;
+        int a = r.nextInt(6), b = r.nextInt(6), c = r.nextInt(6);
+        if (a == b && b == c) c = (c + 1 + r.nextInt(6 - 1)) % 6;
         return new Pull(a, b, c, 0);
     }
 
     /** Ako často automat aspoň niečo vráti. */
-    public static double hits(int back) {
+    public static double hits(Machine m, int back) {
         double sum = 0;
-        for (double w : WEIGHT) sum += w;
-        return Math.min(1, sum * back / 10_000.0 / BASE);
+        for (double w : m.weight) sum += w;
+        return Math.min(1, sum * back / 10_000.0 / m.base);
     }
 
     /** Koľko zatočení po 1 € vydrží priemerný človek so 100 €; −1 = neminie ich. */
     public static long lasts(int back) { return back >= 10_000 ? -1 : Math.round(100 / (1 - back / 10_000.0)); }
-
-    public static final List<String> SYMBOLS = List.of("cherry", "coin", "star", "bell", "crown", "seven");
 }

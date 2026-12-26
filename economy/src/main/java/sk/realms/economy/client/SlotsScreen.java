@@ -67,6 +67,7 @@ final class SlotsScreen extends CasinoScreen.Table {
     @Override
     void game(GuiGraphicsExtractor g, View v) {
         long now = Util.getMillis();
+        Odds.Machine m = Odds.Machine.values()[v.machine];
         g.fill(LX0, 54, LX1, 108, 0xFFC4922A);
         g.fill(LX0 + 2, 56, LX1 - 2, 106, 0xFF5A1322);
         boolean win = !spinning() && v.won > 0;
@@ -74,16 +75,20 @@ final class SlotsScreen extends CasinoScreen.Table {
             int x = LX0 + 6 + i * 56;
             g.fill(x, 60, x + 52, 102, win ? 0xFFFFE9A8 : 0xFFF7F0DF);
             boolean rolls = now - start < STOPS[i];
-            int sign = rolls ? (int) (now / 70 + i * 2) % 6 : v.reels.size() == 3 ? v.reels.get(i) : 5;
-            sign(g, sign, x + 8, 63, 36);
+            // Obrázky bežia zhora nadol a na výsledku zastanú; orezanie drží rám valca.
+            double roll = rolls ? (STOPS[i] - (now - start)) / 62.0 : 0;
+            int own = v.reels.size() == 3 ? v.reels.get(i) : 5, whole = (int) Math.floor(roll);
+            g.enableScissor(x, 60, x + 52, 102);
+            for (int k = -1; k <= 1; k++) sign(g, m.symbols[Math.floorMod(own + whole + k + 1, 6)], x + 10, (int) Math.round(65 + (roll - whole - k - 1) * 36), 32);
+            g.disableScissor();
             g.fill(x, 60, x + 52, 63, 0x40000000);
             g.fill(x, 99, x + 52, 102, 0x40000000);
         }
-        label(g, tr("pays"), LX0, 114);
+        label(g, Component.translatable(m.key()), LX0, 114);
         for (int i = 0; i < 6; i++) {
             int x = LX0 + i % 3 * 60, y = 125 + i / 3 * 16;
-            for (int k = 0; k < 3; k++) sign(g, i, x + k * 9, y, 12);
-            Ui.bold(g, font, Component.literal(Odds.PAYS[i] + "×"), x + 33, y + 2, 26, Ui.INK);
+            for (int k = 0; k < 3; k++) sign(g, m.symbols[i], x + k * 10, y - 1, 12);
+            Ui.bold(g, font, Component.literal(m.pays[i] + "×"), x + 34, y + 2, 26, Ui.INK);
         }
         say(g, Plain.cost(v.back, v.plain), LX0, 162, PW);
         if (shut()) {
@@ -98,7 +103,7 @@ final class SlotsScreen extends CasinoScreen.Table {
         }
         label(g, tr("stake"), RX0, 74);
         if (!spinning() && v.round > 0) kv(g, tr(v.won > 0 ? "won" : "lost"), money(v.won > 0 ? v.won + v.potWon : v.stake), RX0, RX1, 105, v.won > 0 ? GOLD : Ui.RED);
-        else kv(g, tr("pays.best"), money(stake() * Odds.PAYS[5]), RX0, RX1, 105, Ui.INK);
+        else kv(g, tr("pays.best"), money(stake() * m.best()), RX0, RX1, 105, Ui.INK);
         kv(g, tr("chance.some"), Plain.num(v.chance) + " %", RX0, RX1, 118, v.luck > 0 ? GOLD : v.luck < 0 ? Ui.RED : Ui.INK);
         say(g, Plain.chance(v.chance, v.luck), RX0, 134, PW);
     }
@@ -106,7 +111,7 @@ final class SlotsScreen extends CasinoScreen.Table {
     @Override
     String played(CasinoState.Played p) {
         StringBuilder s = new StringBuilder();
-        for (char c : p.note().toCharArray()) s.append(s.isEmpty() ? "" : ", ").append(tr("sign." + Odds.SYMBOLS.get(c - '0')).getString());
+        for (char c : p.note().toCharArray()) s.append(s.isEmpty() ? "" : ", ").append(tr("sign." + Odds.SYMBOLS.get(Math.floorMod(c - 'a', Odds.SYMBOLS.size()))).getString());
         return s.toString();
     }
 }

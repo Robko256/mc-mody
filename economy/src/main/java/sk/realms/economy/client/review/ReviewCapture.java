@@ -1379,7 +1379,7 @@ public final class ReviewCapture {
             look(.5, o.getY() + 66, 3.2, 180f, 12f);
             waitTicks(1_200);
             for (Object[] v : new Object[][] {{"vecer_sala", .5, 6.5, 3.2, 180f, 12f}, {"vecer_stol", -.5, 5.2, 2.6, 125f, 22f}, {"vecer_vip", -9.5, 12., 2.5, 150f, 14f}}) casinoLook(o, v);
-            server(srv -> sk.realms.economy.api.CasinoApi.dare(srv, 3));
+            server(srv -> sk.realms.economy.api.CasinoApi.dare(srv, true));
             look(.5, o.getY() + 57.5, -15.5, 0f, 16f);
             waitTicks(900);
             for (Object[] v : new Object[][] {{"brana_otvorena", .5, 5., -10., 180f, 0f}, {"allin", .5, -2.5, -15.5, 0f, 16f}, {"allin_kut", 12.5, -2., 1.5, 125f, 15f}, {"allin_schody", 2.5, 4., -18.5, -90f, 25f}}) casinoLook(o, v);

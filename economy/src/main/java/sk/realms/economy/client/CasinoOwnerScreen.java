@@ -32,7 +32,7 @@ final class CasinoOwnerScreen extends CasinoScreen {
     private int row, page;
     /** Rozrobené čísla jazdcov; −1 = zatiaľ nepohnuté. */
     private long one = -1, two = -1;
-    private boolean homes;
+    private boolean homes, arrived;
 
     CasinoOwnerScreen(CasinoMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
 
@@ -73,6 +73,11 @@ final class CasinoOwnerScreen extends CasinoScreen {
         clear();
         typed = "";
         super.refreshView();
+        // Klik na Dareho otvorí okno rovno na jeho stránke.
+        if (!arrived && loaded()) {
+            arrived = true;
+            if (view().founded && view().section == Section.ALL_IN.ordinal()) selectTab(5);
+        }
     }
 
     private void choose(int i) {
@@ -175,13 +180,13 @@ final class CasinoOwnerScreen extends CasinoScreen {
                 if (two < 0) two = s.dareBonus;
                 slider(54, "dare.stakes", 1, 20, 1, one, () -> GOLD, x -> one = x);
                 slider(104, "dare.bonus", 0, 500, 10, two, () -> two > 260 ? Ui.RED : GOLD, x -> two = x);
-                main = primary(PW, tr("save"), () -> {
+                if (s.dare != CasinoState.NOWHERE) main = primary(PW, tr("save"), () -> {
                     if (one != s.dareStakes) set("dare_stakes", 0, one);
                     if (two != s.dareBonus) set("dare_bonus", 0, two);
                 });
-                boolean here = s.dare(v.day);
-                button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr(here ? "dare.off" : "dare.on", days(CasinoService.DARE_DAYS)), here ? UiButton.Kind.DANGER : UiButton.Kind.SECONDARY,
-                        () -> send(CasinoRequest.DARE, "", 0, here ? 0 : CasinoService.DARE_DAYS));
+                boolean here = s.dare(), none = s.dare == CasinoState.NOWHERE;
+                button(LX0, Ui.ACTION_Y, PW, Ui.ACTION_H, tr(none ? "dare.make" : here ? "dare.call" : "dare.home"), none ? UiButton.Kind.PRIMARY : UiButton.Kind.SECONDARY,
+                        () -> send(CasinoRequest.DARE, "", 0, here ? CasinoState.WITH : CasinoState.HOME));
             }
         }
     }
@@ -354,7 +359,7 @@ final class CasinoOwnerScreen extends CasinoScreen {
     }
 
     private void sections(GuiGraphicsExtractor g, View v, CasinoState s) {
-        boolean dare = s.dare(v.day);
+        boolean dare = s.dare();
         for (int i = 0; i < 4; i++) {
             int at = i;
             Room r = s.rooms[i];
@@ -482,8 +487,8 @@ final class CasinoOwnerScreen extends CasinoScreen {
         label(g, tr("dare.bonus"), RX0, 74);
         Ui.big(g, font, percent(Math.max(0, two)), RX0, 84, PW, two > 260 ? Ui.RED : GOLD);
         int y = say(g, Plain.dare((int) Math.max(0, two)), RX0, 124, PW) + 8;
-        boolean here = s.dare(v.day);
-        kv(g, Component.translatable(Section.ALL_IN.key()), here ? tr("dare.open", days(s.dareUntil - v.day + 1)).getString() : tr("dare.wait").getString(), RX0, RX1, y, here ? GOLD : Ui.INK_SOFT);
+        boolean here = s.dare();
+        kv(g, Component.translatable(Section.ALL_IN.key()), here ? tr("dare.open").getString() : tr("dare.wait").getString(), RX0, RX1, y, here ? GOLD : Ui.INK_SOFT);
     }
 
     private void pair(GuiGraphicsExtractor g, String key, int y, String a, String b) {

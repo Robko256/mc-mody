@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## Kasíno, 2. časť: POZASTAVENÉ (26. 12., 16:59)
+Zakladateľ prácu pozastavil, bez jeho slova nepokračovať a PR 126 nezlučovať. Rozrobené je v jednom commite „Rozrobené“ na vrchu vetvy `claude/project-thread-jz01i5`; hotová 1. časť je commit pred ním.
+- Napísané a preložené (compileJava), v hre neskúšané: `DareEntity`, `DareService` (sedí na tróne, pije, tancuje, chodí so zakladateľom), `DareRenderer`, `CasinoShow` a `Gesture` (krupiéri a hostia), `CasinoRenderer` (valce, páka, ruleta), štyri druhy automatov (`Odds.Machine`), sada blokov `CasinoDecor`, nové kusy (trón, bar, svietniky, lustre, nápis).
+- Chýba: prestavba plánu `tools/art/podniky/kasino.py` z nových blokov (ALL IN hlbšie, trón, bar; dnes plán trón nemá, takže Dare nemá kde sedieť), úprava `CasinoGameTests` a pozícií kamier, GameTesty, snímky, docs/economy/59.
+
 ## 2026-12-26 – Kasíno: Chrám Fortúny
 - **Stav**: kasíno zakladateľa je v hre (`docs/economy/59`): budova so šiestimi miestnosťami, ruleta, blackjack, poker, automaty, recepcia, večer hostí, Dare a sekcia ALL IN, okno zakladateľa v hlavnom menu. Hrá sa rovno z účtu.
 - **Testy**: JUnit (nový `CasinoTest`), GameTesty Economy (nový `casino_house`, `venue_audit` s kasínom), snímky `REVIEW_SCENE=kasino`.

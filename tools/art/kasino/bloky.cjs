@@ -6,16 +6,30 @@ const K = path.join(__dirname, '../../../art/civilization/koncept'), rd = f => f
 const out = process.argv[2] || 'out';
 // meno: kreslenie do skupiny g, mierka [x, y, z] na 1/16 bloku, posun [x, y, z] v 1/16 bloku, hustota textúry
 const B = {
-  roulette: ['stolRuleta(g,{cisla:1})', [.75, .8, .74], [0, 0, 0]],
+  roulette: ['stolRuletaBez(g)', [.75, .8, .74], [0, 0, 0]],
   blackjack: ['stolKarty(g)', [.62, .76, .72], [0, 0, -9]],
   poker: ['stolPoker(g)', [.78, .74, .78], [0, 0, 0]],
-  slots: ['automat(g,0,0,0,{v:0})', [.68, .68, .8], [0, 0, 0]],
-  slots_gold: ['automat(g,0,0,0,{v:2,c:"#241c28"})', [.68, .68, .8], [0, 0, 0]],
+  slots: ['hraci(g,{c:"#8a1626",c2:"#c02a34",sym:[0,1,2],vrch:"ceresne",mena:"ČEREŠNE"})', [.68, .68, .8], [0, 0, 0]],
+  slots_citrus: ['hraci(g,{c:"#c8741c",c2:"#f0b83a",sym:[1,2,6],vrch:"citrusy",mena:"CITRUSY"})', [.68, .68, .8], [0, 0, 0]],
+  slots_grape: ['hraci(g,{c:"#3a1c66",c2:"#6a3ab0",sym:[4,5,3],vrch:"hrozno",mena:"HROZNO"})', [.68, .68, .8], [0, 0, 0]],
+  slots_gold: ['hraci(g,{c:"#17121d",c2:"#3a2c40",sym:[10,12,11],vrch:"sedem",mena:"777"})', [.68, .68, .8], [0, 0, 0]],
   desk: ['pokladna(g,0,0)', [.81, .82, .9], [0, 0, 0]],
   stool: ['stolicka(g,0,0,0)', [1, .86, 1], [0, 0, 0]],
   gate: ['brana(g,0,0,0,30,0)', [1.02, 1.02, 1.02], [0, 37, 0]],
   gate_open: ['brana(g,0,0,0,30,1)', [1.02, 1.02, 1.02], [0, 37, 0]],
-  wheel: ['ruletaKolo(g,0,0,0,42,{cisla:1})', [1.04, .5, 1.04], [0, 3, 0]],
+  wheel: ['jamaKolo(g)', [1, 1, 1], [0, 0, 0]],
+  wheel_rotor: ['rotor(g,36)', [1, .95, 1], [0, 0, 0]],
+  roulette_rotor: ['rotor(g,15)', [.75, .8, .74], [0, 0, 0]],
+  throne: ['tron(g)', [1, 1, 1], [0, 0, 0]],
+  candelabra: ['svietnik(g)', [1, 1, 1], [0, 0, 0]],
+  chips: ['hromada(g)', [1, 1, 1], [0, 0, 0]],
+  shelf: ['regal(g)', [1, 1, 1], [0, 0, 0]],
+  bar: ['barpult(g)', [1, 1, 1], [0, 0, 0]],
+  sofa: ['gauc(g,"#8a1f2f")', [1, 1, 1], [0, 0, 0]],
+  sofa_plum: ['gauc(g,"#4a2a86")', [1, 1, 1], [0, 0, 0]],
+  sign: ['napis(g)', [1, 1, 1], [0, 0, 0]],
+  luster: ['luster(g,0,0,0,24,{h:16,c:"#ffd07a",k:"#ffe6b0"})', [1, 1, 1], [0, 4, 0]],
+  luster_violet: ['luster(g,0,0,0,24,{h:16,c:"#e0b0ff",k:"#b070ff"})', [1, 1, 1], [0, 4, 0]],
   crest: ['const w=new T.Group();w.rotation.x=Math.PI/2;g.add(w);ruletaKolo(w,0,0,0,30,{cisla:1})', [1, 1, .6], [0, 8, -4]],
   fortune: ['const f=g;f.scale.setScalar(1);tp(f,0,0,0,13,20,9,Au,{w:9,d:6});tp(f,0,20,0,10,12,6,Au,{w:12});tp(f,0,33,0,7,8,7,Au);for(const k of[-1,1])bar(f,V(k*6,30,0),V(k*10,42,3),3,3,Au);const w=new T.Group();w.position.set(0,46,3);w.rotation.x=Math.PI/2;f.add(w);ruletaKolo(w,0,0,0,9)', [1.1, 1.1, 1.1], [0, 0, 0]],
 };
@@ -58,7 +72,7 @@ function build(code, S, O) {
 }
 
 (async () => {
-  const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(base.slice(0, base.indexOf('const SC={')) + '{' + ['ludia', 'praca', 'mesto', 'domy'].map(f => rd(path.join(K, f + '.js'))).join('\n') + rd(path.join(__dirname, '../../../art/economy/kasino/kasino.js')).replace("g:'#2f7a3f'", "g:'#8a5a2c'") + "\nwindow.KAS={T,F:(code,g)=>eval(code)};document.title='ready';}</script>"); } fs.readFile(path.join(process.env.THREE_DIR, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); }); await new Promise(f => srv.listen(0, f));
+  const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(base.slice(0, base.indexOf('const SC={')) + '{' + ['ludia', 'praca', 'mesto', 'domy'].map(f => rd(path.join(K, f + '.js'))).join('\n') + rd(path.join(__dirname, '../../../art/economy/kasino/kasino.js')).replace("g:'#2f7a3f'", "g:'#8a5a2c'") + rd(path.join(__dirname, 'kusy.js')).replace('@SIGNS', 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../../../economy/src/main/resources/assets/realms_economy/textures/gui/casino/signs.png')).toString('base64')) + "\nwindow.KAS={T,F:(code,g)=>eval(code)};SG.decode().then(()=>document.title='ready');}</script>"); } fs.readFile(path.join(process.env.THREE_DIR, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); }); await new Promise(f => srv.listen(0, f));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); fs.mkdirSync(out, { recursive: true });
   p.on('pageerror', e => console.log(e.message));
   await p.goto(`http://localhost:${srv.address().port}/?m=x&w=64&h=64&s=x`); await p.waitForFunction(() => document.title == 'ready', null, { timeout: 60000 }); await p.evaluate(`window.bake=${bake};window.build=${build}`);

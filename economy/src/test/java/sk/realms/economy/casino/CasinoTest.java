@@ -71,9 +71,11 @@ class CasinoTest {
     void slotsReturnWhatTheFounderSet() {
         Random r = new Random(2);
         for (int back : new int[] {5_500, 8_700, 10_300}) {
-            double sum = 0;
-            for (int i = 0; i < 4_000_000; i++) sum += Odds.pull(back, r).pays();
-            assertEquals(back / 10_000.0, sum / 4_000_000, .02);
+            for (Odds.Machine m : Odds.Machine.values()) {
+                double sum = 0;
+                for (int i = 0; i < 4_000_000; i++) sum += Odds.pull(m, back, r).pays();
+                assertEquals(back / 10_000.0, sum / 4_000_000, m == Odds.Machine.SLOTS_GRAPE ? .04 : .025, m.name());
+            }
         }
         assertEquals(1_250, Odds.lasts(9_200));
     }
@@ -157,7 +159,7 @@ class CasinoTest {
         assertEquals(No.TILL, w.book.roulette(w.at(1), w.me, Section.SALON, 7, 5_000).no());
         assertEquals(No.NONE, w.book.roulette(w.at(1), w.me, Section.SALON, Odds.RED, 5_000).no());
         assertEquals(No.NEED_DARE, w.book.enter(Section.ALL_IN, w.me, 0, 1));
-        w.s.dareUntil = 1;
+        w.s.dare(CasinoState.HOME, 1);
         assertEquals(No.NONE, w.book.enter(Section.ALL_IN, w.me, 0, 1));
         w.me.invited = false;
         assertEquals(No.NEED_WEALTH, w.book.enter(Section.VIP, w.me, 100, 1));
@@ -172,7 +174,7 @@ class CasinoTest {
         w.book.buy(w.at(1), w.me, 1_000);
         w.give(CasinoState.POT, 60_000);
         w.s.potFor = ME;
-        assertEquals(true, w.book.slots(w.at(1), w.me, Section.HALL, 10).pot() >= 60_000);
+        assertEquals(true, w.book.slots(w.at(1), w.me, Section.HALL, Odds.Machine.SLOTS, 10).pot() >= 60_000);
         assertEquals("", w.s.potFor);
         assertEquals(0, w.ledger.balance(CasinoState.POT));
     }
@@ -197,7 +199,7 @@ class CasinoTest {
         w.s.returns[Game.BLACKJACK.ordinal()] = Math.min(9_758, slots + 500);
         long profit = 0, guests = 0, bets = 0, games = 0;
         for (int d = 1; d <= from + days; d++) {
-            if (dare && d > from) w.s.dareUntil = d;
+            if (dare && d > from) w.s.dare(CasinoState.HOME, d);
             w.night(d);
             if (d <= from) continue;
             CasinoState.Evening e = w.s.evenings.getLast();

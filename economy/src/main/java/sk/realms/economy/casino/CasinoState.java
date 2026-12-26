@@ -117,8 +117,12 @@ public final class CasinoState {
     // ---- Dare
     public int dareStakes = 8;
     public int dareBonus = 40;
-    /** Posledný deň, keď je Dare v kasíne; −1 = nie je. */
-    public long dareUntil = -1;
+    /** Kde je Dare: ešte nie je stvorený, je v kasíne, alebo si ho zavolal zakladateľ. */
+    public static final int NOWHERE = 0, HOME = 1, WITH = 2;
+    /** Prvé dni po príchode je najväčší nával; novinka sa obnoví, keď bol aspoň {@link #MISSED} dní preč. */
+    public static final int FRESH = 3, MISSED = 7;
+    public int dare = NOWHERE;
+    public long dareSince = -1, dareLeft = -1;
 
     public Map<String, Guest> guests = new LinkedHashMap<>();
     public List<Pledge> pledges = new ArrayList<>();
@@ -143,21 +147,31 @@ public final class CasinoState {
         return -1;
     }
 
-    public boolean dare(long day) { return day <= dareUntil; }
+    public boolean dare() { return dare == HOME; }
+
+    /** Presunie Dareho a zapamätá si, odkedy je v kasíne. */
+    public void dare(int where, long day) {
+        if (where == HOME && dare != HOME && (dareSince < 0 || day - dareLeft >= MISSED)) dareSince = day;
+        if (dare == HOME && where != HOME) dareLeft = day;
+        dare = where;
+    }
+
+    /** Dare je tu nový, celé mesto ho chce vidieť. */
+    public boolean fresh(long day) { return dare() && day - dareSince < FRESH; }
 
     public Room room(Section s) { return rooms[s.ordinal()]; }
 
     public boolean on(Trade t) { return trades[t.ordinal()]; }
 
     /** Najvyššia stávka v sekcii; s Dare sa stávky zvýšia. */
-    public long max(Section s, long day) { return room(s).max * (dare(day) ? dareStakes : 1); }
+    public long max(Section s, long day) { return room(s).max * (dare() ? dareStakes : 1); }
 
     public long min(Section s) { return room(s).min; }
 
     /** Návratnosť hry pre hosťa v bázických bodoch: nastavenie, šťastie a Dare. Pri pokri je to podiel domu a nemení sa. */
     public int back(Game g, int luck, long day) {
         int own = returns[g.ordinal()];
-        return g == Game.POKER ? own : Math.max(0, own + Odds.LUCK * luck + (dare(day) ? dareBonus : 0));
+        return g == Game.POKER ? own : Math.max(0, own + Odds.LUCK * luck + (dare() ? dareBonus : 0));
     }
 
     public void note(String player, Played p) {

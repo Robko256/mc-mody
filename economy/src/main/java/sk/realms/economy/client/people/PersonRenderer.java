@@ -28,6 +28,10 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
         state.age = entity.age();
         state.asleep = entity.isSleeping();
         state.outfit = Outfits.of(entity.garb());
+        state.isPassenger |= entity.seated();
+        var g = entity.gesture();
+        state.gestureTime = g == null ? 1 : (entity.tickCount + partialTicks - entity.gestureAt()) / g.ticks;
+        state.gesture = state.gestureTime < 1 ? g : null;
     }
 
     @Override

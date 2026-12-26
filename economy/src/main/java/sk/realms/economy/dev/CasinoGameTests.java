@@ -70,9 +70,9 @@ public final class CasinoGameTests {
         });
         h.assertTrue(gate.size() == 1 && table.size() == 4 + 1 && cores[CasinoBlock.Piece.WHEEL.ordinal()] == 1, "brána, ruletové stoly a obrie koleso stoja: " + java.util.Arrays.toString(cores));
         h.assertFalse(level.getBlockState(gate.getFirst()).getValue(CasinoBlock.OPEN), "bez Dare je ALL IN zamknuté");
-        CasinoApi.dare(server, 3);
+        CasinoApi.dare(server, true);
         h.assertTrue(level.getBlockState(gate.getFirst()).getValue(CasinoBlock.OPEN), "Dare otvorí bránu");
-        CasinoApi.dare(server, 0);
+        CasinoApi.dare(server, false);
         h.assertFalse(level.getBlockState(gate.getFirst()).getValue(CasinoBlock.OPEN), "po Dare sa brána zavrie");
 
         Ledger ledger = EconomyService.state(server).ledger();

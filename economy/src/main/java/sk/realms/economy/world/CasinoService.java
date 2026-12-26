@@ -65,8 +65,6 @@ public final class CasinoService {
     public static final String HUB = "realms_economy.casino.hub";
     /** Najviac toľko stupňov šťastia alebo smoly sa počíta a toľko hostí vidí zakladateľ v zozname. */
     private static final int LUCK = 5, LISTED = 60;
-    /** Koľko dní ostane Dare, keď ho pozve zakladateľ. */
-    public static final int DARE_DAYS = 3;
 
     private CasinoService() {
     }
@@ -108,16 +106,24 @@ public final class CasinoService {
         dirty(server);
     }
 
+    /** {@code dare}: rovno na jeho stránku (klik na Dareho). */
+    public static void openOwner(ServerPlayer p, boolean dare) {
+        if (!founder(p)) return;
+        CasinoMenu.open(p, CasinoMenu.Kind.OWNER, dare ? Section.ALL_IN : Section.HALL, null);
+    }
+
     public static void openOwner(ServerPlayer p) { if (founder(p)) CasinoMenu.open(p, CasinoMenu.Kind.OWNER, Section.HALL, null); }
 
     // ---------------------------------------------------------------- Dare a brána
 
-    public static boolean dare(MinecraftServer server) { return state(server).founded && state(server).dare(EconomyService.day(server)); }
+    public static boolean dare(MinecraftServer server) { return state(server).founded && state(server).dare(); }
 
-    public static boolean dare(MinecraftServer server, int days) {
+    /** Pošle Dareho na miesto {@link CasinoState#HOME}, {@link CasinoState#WITH} alebo ho nechá zmiznúť; brána sa pohne s ním. */
+    public static boolean dare(MinecraftServer server, int where) {
         CasinoState s = state(server);
-        if (!s.founded) return false;
-        s.dareUntil = days <= 0 ? -1 : EconomyService.day(server) + days - 1;
+        if (!s.founded || s.dare == where) return s.founded;
+        DareService.vanish();
+        s.dare(where, EconomyService.day(server));
         gates(server);
         dirty(server);
         return true;
@@ -146,7 +152,7 @@ public final class CasinoService {
     // ---------------------------------------------------------------- klik na zariadenie
 
     public static void use(ServerPlayer p, BlockPos core, BlockState s, CasinoBlock.Piece piece) {
-        if (piece == CasinoBlock.Piece.STOOL) {
+        if (piece.seat()) {
             CentralSeat.sit(p, core);
             return;
         }
@@ -158,7 +164,7 @@ public final class CasinoService {
         CasinoMenu.open(p, switch (piece) {
             case BLACKJACK -> CasinoMenu.Kind.BLACKJACK;
             case POKER -> CasinoMenu.Kind.POKER;
-            case SLOTS, SLOTS_GOLD -> CasinoMenu.Kind.SLOTS;
+            case SLOTS, SLOTS_CITRUS, SLOTS_GRAPE, SLOTS_GOLD -> CasinoMenu.Kind.SLOTS;
             case DESK -> CasinoMenu.Kind.DESK;
             default -> CasinoMenu.Kind.ROULETTE;
         }, where, core);
@@ -249,7 +255,7 @@ public final class CasinoService {
         No n = switch (r.action()) {
             case CasinoRequest.SPIN, CasinoRequest.PULL -> {
                 boolean slots = r.action() == CasinoRequest.PULL;
-                CasinoBook.Spin spin = slots ? book.slots(c, g, where, r.amount()) : book.roulette(c, g, where, r.a(), r.amount());
+                CasinoBook.Spin spin = slots ? book.slots(c, g, where, machine(p, menu), r.amount()) : book.roulette(c, g, where, r.a(), r.amount());
                 if (spin.no() == No.NONE) {
                     last.round++;
                     last.number = spin.n();
@@ -258,6 +264,7 @@ public final class CasinoService {
                     last.potWon = spin.pot();
                     if (slots) last.reels = List.of(spin.pull().a(), spin.pull().b(), spin.pull().c());
                     p.level().playSound(null, p.blockPosition(), slots ? SoundEvents.CHAIN_PLACE : SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, .6F, slots ? 1.6F : .7F);
+                    CasinoShow.player(p.level(), menu.pos(), slots ? sk.realms.economy.content.CasinoEntity.reels(spin.pull()) : spin.n(), spin.won(), r.amount(), slots ? Game.SLOTS : Game.ROULETTE);
                     if (spin.pot() > 0) tell(p.level().getServer(), "jackpot", p.getGameProfile().name(), spin.pot());
                 }
                 yield spin.no();
@@ -270,6 +277,10 @@ public final class CasinoService {
         };
         if (n == No.NONE && r.action() >= CasinoRequest.DEAL && r.action() != CasinoRequest.STAND) p.level().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, .7F, 1.3F);
         return n == No.NONE ? null : no(n);
+    }
+
+    private static Odds.Machine machine(ServerPlayer p, CasinoMenu menu) {
+        return menu.pos() != null && p.level().getBlockState(menu.pos()).getBlock() instanceof CasinoBlock b && b.piece.slots() ? b.piece.machine() : Odds.Machine.SLOTS;
     }
 
     /** Hráč zavrel okno stola alebo recepcie: všetko je zas na jeho účte. */
@@ -380,8 +391,10 @@ public final class CasinoService {
                 return done(out == No.FUNDS ? No.NO_BUYER : out, "sell", x.value);
             }
             case CasinoRequest.DARE:
-                dare(server, (int) Math.min(sum, 28));
-                return done(No.NONE, sum > 0 ? "dare" : "dare_away", 0);
+                if (sum < CasinoState.HOME || sum > CasinoState.WITH) return no(No.NOTHING);
+                boolean first = s.dare == CasinoState.NOWHERE;
+                dare(server, (int) sum);
+                return done(No.NONE, sum == CasinoState.WITH ? "dare_with" : first ? "dare_new" : "dare", 0);
             default: return no(No.NOTHING);
         }
     }
@@ -389,7 +402,9 @@ public final class CasinoService {
     /** Zbúrané kasíno: rozohrané karty sa vrátia hosťom, zálohy majiteľom, žetóny aj kasa na účty. */
     private static void close(MinecraftServer server, Ctx c, CasinoState s, String mine) {
         s.founded = false;
-        s.dareUntil = -1;
+        s.dare = CasinoState.NOWHERE;
+        s.dareSince = s.dareLeft = -1;
+        DareService.vanish();
         Ledger l = c.ledger();
         for (Pledge x : List.copyOf(s.pledges)) if (x.kind != Pledge.HOME) move(server, x.kind, x.ref, x.units, CasinoState.HOUSE, x.account, OwnerKind.PLAYER, x.owner);
         s.pledges.clear();
@@ -458,17 +473,12 @@ public final class CasinoService {
     static void tick(MinecraftServer server, long day) {
         CasinoState s = state(server);
         if (!s.founded || s.lastDay >= day) return;
-        boolean had = s.dareUntil >= 0;
         Ctx c = new Ctx(EconomyService.state(server).ledger(), day, EconomyService.time(server), new Random(s.seed ^ day));
         List<String> workers = NpcService.city(server).groups().stream().filter(g -> g.householdClass().ordinal() == 0).map(HouseholdGroup::accountId).toList();
         for (CasinoBook.Fate f : book(server).night(c, town(server), workers, CityMarket.TREASURY)) {
             Minds.happen(server, UUID.fromString(f.id()), f.home() ? Happening.CASINO_HOME : f.won() ? Happening.CASINO_WON : Happening.CASINO_LOST);
         }
         kept(server, s);
-        if (had && !s.dare(day)) {
-            s.dareUntil = -1;
-            gates(server);
-        }
         dirty(server);
         ServerPlayer boss = s.founder.isEmpty() ? null : server.getPlayerList().getPlayer(UUID.fromString(s.founder));
         if (boss == null || s.evenings.isEmpty()) return;
@@ -502,6 +512,7 @@ public final class CasinoService {
         v.balance = EconomyService.account(p).balance();
         v.founded = s.founded;
         v.founder = founder(p);
+        v.section = menu.section().ordinal();
         v.dare = dare(server);
         if (outcome != null) {
             v.message = outcome.messageKey();
@@ -547,7 +558,11 @@ public final class CasinoService {
         v.spins = s.spins;
         v.pot = c.ledger().balance(CasinoState.POT);
         v.potGoal = s.potGoal;
-        if (game == Game.SLOTS) v.chance = Odds.hits(Math.max(0, v.back - s.potCut)) * 100;
+        if (game == Game.SLOTS) {
+            Odds.Machine m = machine(p, menu);
+            v.machine = m.ordinal();
+            v.chance = Odds.hits(m, Math.max(0, v.back - s.potCut)) * 100;
+        }
         if (game == Game.BLACKJACK) blackjack(s.blackjack.get(g.id), v);
         if (game == Game.POKER) poker(s.poker.get(g.id), v);
         return v;

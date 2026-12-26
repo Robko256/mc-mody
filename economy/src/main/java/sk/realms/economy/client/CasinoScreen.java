@@ -110,7 +110,9 @@ public abstract class CasinoScreen extends LedgerScreen<CasinoMenu> {
 
     protected static String rank(int card) { return RANKS[card / 4]; }
 
-    protected static void sign(GuiGraphicsExtractor g, int i, int x, int y, int size) { g.blit(SIGNS, x, y, x + size, y + size, i / 6F, (i + 1) / 6F, 0, 1); }
+    private static final int SIGN_COUNT = sk.realms.economy.casino.Odds.SYMBOLS.size();
+
+    protected static void sign(GuiGraphicsExtractor g, int i, int x, int y, int size) { g.blit(SIGNS, x, y, x + size, y + size, i / (float) SIGN_COUNT, (i + 1) / (float) SIGN_COUNT, 0, 1); }
 
     // ================================================================ hry pri stole
 
