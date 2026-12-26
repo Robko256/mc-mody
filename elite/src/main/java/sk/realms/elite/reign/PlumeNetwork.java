@@ -92,11 +92,11 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Krátky obraz moci: kŕdeľ, ktorý sa rozletí (počet), kruh na zemi ({@code dx} = polomer) vlákno (do {@code dx, dy, dz}) alebo perá, ktoré letia smerom {@code dx, dy, dz} (nulový smer = na všetky strany). */
-    public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int color, int count) implements CustomPacketPayload {
-        public static final int MOTHS = 0, RING = 1, THREAD = 2, FEATHERS = 3;
+    /** Výjav z 3D modelov ({@link Act}): kŕdeľ (dx = šírka, dy = výška nad zemou), vlna (dx = polomer), let a reťaz (smer do cieľa), páví vejár (smer, nulový = do kruhu), výjav na mieste (natočenie, mierka, náklon). */
+    public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int act, int count) implements CustomPacketPayload {
+        public static final int BURST = 0, RING = 1, FLY = 2, FAN = 3, CHAIN = 4, PLAY = 5;
         public static final Type<Glimpse> TYPE = new Type<>(id("glimpse"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeInt(g.color).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readByte()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeByte(g.act).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readByte(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

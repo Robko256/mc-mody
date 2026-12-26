@@ -3,7 +3,6 @@ package sk.realms.elite.reign;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -106,7 +105,7 @@ final class AkumasBeasts {
                     });
                 }
             }
-            Arcana.ring(c.level, c.at, 0x8A8A94, RADIUS);
+            Arcana.ring(c.level, c.at, Act.STIT, RADIUS);
             c.sound(SoundEvents.WARDEN_EMERGE, 1.4F, 0.7F);
             return Refusal.NONE;
         }
@@ -328,7 +327,7 @@ final class AkumasBeasts {
                 if (e instanceof ServerPlayer p) c.tell(p, "stare");
                 else if (Folk.of(e) != null) c.feel(Folk.of(e), Emotion.AFFECTION, 60, 2);
             }
-            Arcana.burst(c.level, ReignService.BLUE, c.at.x, c.at.y + 2, c.at.z, 80, 2);
+            Arcana.feathers(c.level, c.at.add(0, 1.5, 0), Vec3.ZERO, 16);
             c.sound(SoundEvents.ENDER_DRAGON_FLAP, 1.6F, 0.8F);
             return Refusal.NONE;
         }

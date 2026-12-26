@@ -140,7 +140,7 @@ public final class PlumeClient {
                 default -> { }
             }
         };
-        PlumeNetwork.onGlimpse = Sparks::accept;
+        PlumeNetwork.onGlimpse = Acts::accept;
         PlumeNetwork.onHints = h -> hints = h;
         PlumeNetwork.onMorph = Morphs::accept;
         PlumeNetwork.onHead = Visions::accept;

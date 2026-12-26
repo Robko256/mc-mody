@@ -58,8 +58,8 @@ public final class Sentis {
         ReignService.reign(server).created = true;
         ReignService.embody(server, s);
         ServerLevel level = sp.level();
-        for (int i = 0; i < 4; i++) Arcana.ring(level, at.add(0, i * k.height / 4, 0), ReignService.BLUE, 1.6 + k.width / 2 - i * 0.3);
-        Arcana.burst(level, ReignService.BLUE, at.x, at.y + 1, at.z, 60, 0.6);
+        Arcana.ring(level, at.add(0, k.height / 4, 0), Act.PERO, 2.5 + k.width / 2);
+        Arcana.burst(level, Act.PERO, at.x, at.y + 1, at.z, 10, 0.6);
         Arcana.sound(level, at, SoundEvents.EVOKER_PREPARE_SUMMON, 1, 1.3F);
         ReignService.dirty(server);
         return s;
@@ -318,7 +318,7 @@ public final class Sentis {
             s.halted = true;
             FormEntity b = ReignService.body(s);
             if (b != null && b.level() instanceof ServerLevel l) {
-                Arcana.burst(l, 0x8A3FF0, b.getX(), b.getY() + 1, b.getZ(), 90, 0.6);
+                Arcana.burst(l, Act.CREPINA, b.getX(), b.getY() + 1, b.getZ(), 12, 0.6);
                 Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6F, 0.7F);
                 // Kto je pri tom, vidí, čím ho hrdina porazil.
                 for (ServerPlayer p : l.players()) if (p.distanceToSqr(b) < 48 * 48) p.sendOverlayMessage(Component.translatable("realms_elite.akuma.cured", ReignService.name(s)));
@@ -341,7 +341,7 @@ public final class Sentis {
             blame(server, s, b);
             b.setTarget(null);
             if (b.level() instanceof ServerLevel l) {
-                Arcana.burst(l, ReignService.BLUE, b.getX(), b.getY() + 1, b.getZ(), 50, 0.5);
+                Arcana.burst(l, Act.CREPINA_MODRA, b.getX(), b.getY() + 1, b.getZ(), 10, 0.5);
                 Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4F, 0.5F);
             }
         }

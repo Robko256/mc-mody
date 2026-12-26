@@ -57,7 +57,7 @@ final class AmoksTown {
             return Refusal.NONE;
         }
 
-        private static void gild(Here c, Vec3 at) { Arcana.burst(c.level, 0xF2C230, at.x, at.y + 1, at.z, 50, 0.35); }
+        private static void gild(Here c, Vec3 at) { Arcana.burst(c.level, Act.MINCA, at.x, at.y + 1, at.z, 11, 0.35); }
 
         @Override
         void day(Here c) {
@@ -212,7 +212,7 @@ final class AmoksTown {
             c.s.mark(id.toString(), c.name(id));
             c.feel(id, Emotion.FEAR, 75, 3);
             Vec3 at = c.where(id);
-            Arcana.burst(c.level, 0x7A2FD0, at.x, at.y + 1.6, at.z, 16, 0.3);
+            Arcana.play(c.level, at.add(0, 2.3, 0), Act.FLASA);
         }
 
         @Override
@@ -299,8 +299,10 @@ final class AmoksTown {
         }
 
         /** Vlna svetla od hodín do ulíc. */
-        private static void wave(Here c, int color) {
-            for (int r = 6; r <= 30; r += 8) Arcana.ring(c.level, new Vec3(c.at.x, c.s.py, c.at.z), color, r);
+        private static void wave(Here c) {
+            Vec3 at = new Vec3(c.at.x, c.s.py, c.at.z);
+            Arcana.play(c.level, at.add(0, 9, 0), Act.HODINY);
+            for (int r = 10; r <= 26; r += 16) Arcana.ring(c.level, at, Act.PERO, r);
         }
 
         @Override
@@ -308,7 +310,7 @@ final class AmoksTown {
             if (c.s.count > 0) return Refusal.BUSY;
             c.s.count = DAYS;
             toll(c);
-            wave(c, 0x3A4FD8);
+            wave(c);
             c.swing();
             c.feel(c.some(c.town(), 64), Emotion.FEAR, 70, 4);
             c.report("doomsday.starts", DAYS);
@@ -324,7 +326,7 @@ final class AmoksTown {
 
         @Override
         void second(Here c) {
-            if (c.s.count > 0 && c.body != null) Arcana.burst(c.level, 0x3A4FD8, c.at.x, c.at.y + 3, c.at.z, 30, 9);
+            if (c.s.count > 0 && c.body != null) Arcana.burst(c.level, Act.PERO, c.at.x, c.at.y + 4, c.at.z, 8, 9);
         }
 
         @Override
@@ -339,7 +341,7 @@ final class AmoksTown {
                 for (UUID id : all) c.devote(id, 85, 14);
                 c.report("doomsday.over", got);
                 for (ServerPlayer p : c.level.players()) if (p.distanceToSqr(c.at) < 160 * 160) Arcana.sound(c.level, p.position(), SoundEvents.BELL_RESONATE, 2, 0.4F);
-                wave(c, 0xFFD873);
+                wave(c);
                 return;
             }
             c.feel(all, Emotion.FEAR, 85, 2);
@@ -351,7 +353,7 @@ final class AmoksTown {
             }
             c.report("doomsday.day", c.s.count, got);
             toll(c);
-            wave(c, 0x3A4FD8);
+            wave(c);
             c.swing();
         }
 

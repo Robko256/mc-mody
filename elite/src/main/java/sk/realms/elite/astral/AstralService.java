@@ -149,7 +149,7 @@ public final class AstralService {
 
     private static void glow(ServerPlayer sp) {
         ServerLevel l = sp.level();
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1, sp.getZ(), 60, 0.4, 0.9, 0.4, 0.06);
+        sk.realms.elite.reign.Arcana.burst(l, sk.realms.elite.reign.Act.MORA, sp.getX(), sp.getY() + 1, sp.getZ(), 9, 0.4);
         l.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 0.6F);
     }
 

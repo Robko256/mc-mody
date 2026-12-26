@@ -119,7 +119,8 @@ final class AkumasTown {
             Minds.edit(c.server, b).bond(a.toString(), c.name(a), 40, 70, day);
             c.feel(a, Emotion.AFFECTION, 90, 7);
             c.feel(b, Emotion.AFFECTION, 90, 7);
-            Arcana.line(c.level, c.where(a).add(0, 1.2, 0), c.where(b).add(0, 1.2, 0), 0xE58AC0);
+            Arcana.chain(c.level, c.where(a).add(0, 1.2, 0), c.where(b).add(0, 1.2, 0), Act.NIT);
+            for (Vec3 one : new Vec3[] {c.where(a), c.where(b)}) Arcana.play(c.level, one.add(0, 2.6, 0), Act.PRSTEN);
             c.report("bride.pair", Folk.name(c.name(a)), Folk.name(c.name(b)));
             return Refusal.NONE;
         }
@@ -325,7 +326,7 @@ final class AkumasTown {
             Vec3 at = a.body().position();
             // Čím viac sa hrdina bojí, teda čím horšie je na tom, tým silnejší blesk.
             float fear = 8 + 10 * (1 - a.body().getHealth() / a.body().getMaxHealth());
-            Arcana.ring(c.level, at, 0x8CC8F0, 2.4);
+            Arcana.play(c.level, at.add(0, 4.6, 0), Act.MRAK);
             Arcana.sound(c.level, at, SoundEvents.TRIDENT_THUNDER.value(), 0.7F, 1.8F);
             if (a.player() != null) c.tell(a.player(), "mark");
             Curses.later(c.server, 34, () -> strike(c, at, fear));
@@ -362,7 +363,7 @@ final class AkumasTown {
         @Override
         Refusal use(Here c, Aimed a) {
             c.sound(SoundEvents.BOOK_PAGE_TURN, 2, 0.8F);
-            if (a.body() != null) Arcana.burst(c.level, 0xE9E2D0, a.body().getX(), a.body().getY() + 1.4, a.body().getZ(), 24, 0.6);
+            if (a.body() != null) Arcana.burst(c.level, Act.LIST, a.body().getX(), a.body().getY() + 1.4, a.body().getZ(), 7, 0.6);
             if (a.player() != null) {
                 Arcana.still(a.player(), 6);
                 Arcana.effect(a.player(), MobEffects.DARKNESS, 7, 0);

@@ -10,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -116,29 +115,37 @@ public final class Arcana {
 
     // ------------------------------------------------------------------ obraz a zvuk
 
-    static void ring(ServerLevel level, Vec3 at, int color, double r) {
-        show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.RING, at.x, at.y + 0.1, at.z, (float) r, 0, 0, color, 1));
+    private static void show(ServerLevel level, int kind, double x, double y, double z, double dx, double dy, double dz, Act what, int n) {
+        PlumeNetwork.Glimpse g = new PlumeNetwork.Glimpse(kind, x, y, z, (float) dx, (float) dy, (float) dz, what.ordinal(), n);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(x, y, z) < 80 * 80) PlumeNetwork.send(p, g);
     }
 
-    static void cloud(ServerLevel level, Vec3 at, int color, double r, int n) { burst(level, color, at.x, at.y + 1.2, at.z, n, r / 2); }
+    /** Vlna do kruhu: mory a perá letia nad zemou, kamene a ľad z nej vyrastú. */
+    public static void ring(ServerLevel level, Vec3 at, Act what, double r) { show(level, PlumeNetwork.Glimpse.RING, at.x, at.y, at.z, r, 0, 0, what, 1); }
 
-    /** Kŕdeľ môr, ktorý sa z miesta rozletí. Namiesto prachu: pár tvarov, ktoré sa hýbu, nie stovky bodiek (docs/elite/14). */
-    static void burst(net.minecraft.world.level.Level level, int color, double x, double y, double z, int n, double spread) {
-        if (level instanceof ServerLevel l) show(l, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.MOTHS, x, y, z, (float) spread, 0, 0, color, Math.clamp(n / 6, 1, 10)));
+    /** Kŕdeľ, ktorý sa z miesta rozletí; ťažké veci vyletia a spadnú na zem. */
+    public static void burst(net.minecraft.world.level.Level level, Act what, double x, double y, double z, int n, double spread) {
+        if (!(level instanceof ServerLevel l)) return;
+        // Ako hlboko pod výjavom je zem.
+        int down = 0;
+        BlockPos at = BlockPos.containing(x, y, z);
+        while (down < 5 && l.getBlockState(at.below(down)).getCollisionShape(l, at.below(down)).isEmpty()) down++;
+        show(l, PlumeNetwork.Glimpse.BURST, x, y, z, spread, Math.max(0.1, y - (at.getY() - down + 1) - 0.1), 0, what, Math.clamp(n, 1, 14));
     }
 
-    /** Vlákno, ktoré z jedného miesta šľahne do druhého. */
-    static void line(ServerLevel level, Vec3 a, Vec3 b, int color) { show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.THREAD, a.x, a.y, a.z, (float) (b.x - a.x), (float) (b.y - a.y), (float) (b.z - a.z), color, 1)); }
+    /** Preletí z jedného miesta do druhého. */
+    public static void fly(ServerLevel level, Vec3 a, Vec3 b, Act what) { show(level, PlumeNetwork.Glimpse.FLY, a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, what, 1); }
+
+    /** Reťaz alebo niť napnutá medzi dvoma miestami. */
+    public static void chain(ServerLevel level, Vec3 a, Vec3 b, Act what) { show(level, PlumeNetwork.Glimpse.CHAIN, a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, what, 1); }
+
+    /** Výjav na jednom mieste; {@code tilt} = náklon v stupňoch. */
+    public static void play(ServerLevel level, Vec3 at, Act what, float yaw, double scale, float tilt) { show(level, PlumeNetwork.Glimpse.PLAY, at.x, at.y, at.z, yaw, scale, tilt, what, 1); }
+
+    public static void play(ServerLevel level, Vec3 at, Act what) { play(level, at, what, level.getRandom().nextInt(360), 1, 0); }
 
     /** Perá vejára: s nulovým smerom na všetky strany, inak vo vejári pred ním. */
-    static void feathers(ServerLevel level, Vec3 at, Vec3 way, int n) { show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.FEATHERS, at.x, at.y, at.z, (float) way.x, (float) way.y, (float) way.z, ReignService.BLUE, n)); }
-
-    private static void show(ServerLevel level, PlumeNetwork.Glimpse g) { for (ServerPlayer p : level.players()) if (p.distanceToSqr(g.x(), g.y(), g.z()) < 80 * 80) PlumeNetwork.send(p, g); }
-
-    static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {
-        int n = (int) a.distanceTo(b) + 1;
-        for (int i = 0; i <= n; i++) level.sendParticles(p, a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n + Math.sin(Math.PI * i / n), a.z + (b.z - a.z) * i / n, 1, 0.04, 0.04, 0.04, 0);
-    }
+    public static void feathers(ServerLevel level, Vec3 at, Vec3 way, int n) { show(level, PlumeNetwork.Glimpse.FAN, at.x, at.y, at.z, way.x, way.y, way.z, Act.PERO, n); }
 
     static void sound(ServerLevel level, Vec3 at, SoundEvent s, float volume, float pitch) { level.playSound(null, BlockPos.containing(at), s, SoundSource.PLAYERS, volume, pitch); }
 }

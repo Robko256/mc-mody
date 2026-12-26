@@ -164,7 +164,7 @@ public class FormEntity extends PathfinderMob implements Person {
     public void tick() {
         super.tick();
         if (!level().isClientSide() && fades >= 0 && fades-- == 0) {
-            if (level() instanceof ServerLevel l) l.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY() + 0.8, getZ(), 12, 0.3, 0.6, 0.3, 0.02);
+            if (level() instanceof ServerLevel l) Arcana.burst(l, Act.CREPINA, getX(), getY() + 0.8, getZ(), 6, 0.4);
             discard();
         }
     }

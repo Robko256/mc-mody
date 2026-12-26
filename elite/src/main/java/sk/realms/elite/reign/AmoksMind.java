@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -68,7 +67,7 @@ final class AmoksMind {
         /** Oči mu občas zažiaria na modro; kto sa díva, ten vie. */
         @Override
         void second(Here c) {
-            if (c.body != null && !c.s.told.isEmpty() && c.body.tickCount % 60 < 20) Arcana.burst(c.level, ReignService.BLUE, c.at.x, c.body.getEyeY(), c.at.z, 3, 0.12);
+            if (c.body != null && !c.s.told.isEmpty() && c.body.tickCount % 60 < 20) Arcana.play(c.level, new Vec3(c.at.x, c.body.getEyeY() + 0.7, c.at.z), Act.MASKA, c.body.getYRot(), 0.8, 0);
         }
 
         private static void leave(Here c) {
@@ -199,7 +198,7 @@ final class AmoksMind {
         /** Telo si novú tvár vezme samo, keď sa znova objaví. */
         private static void redress(Here c, UUID id) {
             Folk.Where w = Folk.where(c.server, id);
-            if (w != null && w.body() != null && !(w.body() instanceof net.minecraft.world.entity.player.Player)) Arcana.burst(c.level, 0xF0E2C0, w.body().getX(), w.body().getY() + 1.4, w.body().getZ(), 14, 0.3);
+            if (w != null && w.body() != null && !(w.body() instanceof net.minecraft.world.entity.player.Player)) Arcana.burst(c.level, Act.RUZA, w.body().getX(), w.body().getY() + 1.4, w.body().getZ(), 5, 0.3);
         }
 
         /** Tvár, ktorú človek nosí namiesto svojej; −1 = svoju. */
@@ -245,7 +244,7 @@ final class AmoksMind {
                 n++;
             }
             if (n == 0) return Refusal.NO_PERSON;
-            Arcana.ring(c.level, c.at, 0xF4E3A0, 4);
+            Arcana.play(c.level, c.at.add(0, c.body == null ? 2.6 : c.body.getBbHeight() + 0.5, 0), Act.SVATOZIARA);
             c.report("saint.owed", c.s.notes.size());
             return Refusal.NONE;
         }
@@ -479,8 +478,8 @@ final class AmoksMind {
                     (t % 2 == 0 ? a : b).swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
                     Arcana.sound(c.level, mid, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.1F);
                 }
-                if (kind == LOVE && t > 12) c.level.sendParticles(ParticleTypes.HEART, mid.x, mid.y + 2.1, mid.z, 2, 0.5, 0.2, 0.5, 0);
-                if (kind == FAREWELL && t > 12) c.level.sendParticles(ParticleTypes.SOUL, mid.x, mid.y + 1, mid.z, 2, 0.9, 0.3, 0.3, 0.01);
+                if (kind == LOVE && t > 12) Arcana.burst(c.level, Act.SRDCE, mid.x, mid.y + 1.8, mid.z, 3, 0.4);
+                if (kind == FAREWELL && t > 12) Arcana.burst(c.level, Act.MORA_BIELA, mid.x, mid.y + 1.2, mid.z, 3, 0.6);
             }
             for (UUID id : c.near(20)) if (c.s.count % 8 == 0) c.devote(id, 50, 3);
             if (--c.s.count == 0) finish(c, kind);
@@ -514,7 +513,7 @@ final class AmoksMind {
             }
             if (t < LONG - BOW) return;
             Vec3 at = c.at.add(ahead.scale(1.4)).add(0, 4.5, 0);
-            c.level.sendParticles(ParticleTypes.CHERRY_LEAVES, at.x, at.y, at.z, 24, 2.2, 0.6, 1.4, 0);
+            Arcana.burst(c.level, Act.RUZA, at.x, at.y - 2, at.z, 9, 2.5);
             c.sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1, 1.2F);
             c.sound(SoundEvents.VILLAGER_CELEBRATE, 1.2F, 0.9F + c.level.getRandom().nextFloat() * 0.3F);
         }

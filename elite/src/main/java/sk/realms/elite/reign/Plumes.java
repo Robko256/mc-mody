@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -102,8 +101,8 @@ public final class Plumes {
         return best;
     }
 
-    private static void trail(ServerPlayer sp, Vec3 to, int color) {
-        Arcana.line(sp.level(), sp.position().add(0, 1.3, 0), to, color);
+    private static void trail(ServerPlayer sp, Vec3 to, Act what) {
+        Arcana.fly(sp.level(), sp.position().add(0, 1.3, 0), to, what);
         Arcana.sound(sp.level(), to, SoundEvents.BAT_TAKEOFF, 1, 1.5F);
     }
 
@@ -143,7 +142,7 @@ public final class Plumes {
         f.cells.add(c);
         ReignService.dirty(server);
         Props.cell(level, c.id, c.x, c.y, c.z, c.person, c.name);
-        Arcana.burst(level, 0x8A3FF0, at.x, at.y + 1, at.z, 60, 0.4);
+        Arcana.burst(level, Act.MORA, at.x, at.y + 1, at.z, 9, 0.4);
         return c;
     }
 
@@ -157,7 +156,7 @@ public final class Plumes {
         if (Minds.of(server, who).grip != null && ReignService.reign(server).of(who) == null) Minds.edit(server, who).grip = null;
         ServerLevel level = ReignService.level(server, c.level);
         if (level != null && level.isLoaded(BlockPos.containing(c.x, c.y, c.z))) {
-            Arcana.burst(level, 0xB57BFF, c.x, c.y + 1, c.z, 40, 0.6);
+            Arcana.burst(level, Act.MORA_BIELA, c.x, c.y + 1, c.z, 8, 0.6);
             Arcana.sound(level, new Vec3(c.x, c.y, c.z), SoundEvents.TURTLE_EGG_CRACK, 1.6F, 0.6F);
         }
         ReignService.dirty(server);
@@ -288,8 +287,7 @@ public final class Plumes {
             hit = true;
         }
         Vec3 at = eye.add(look.scale(2)).subtract(0, 0.4, 0);
-        sp.level().sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        Arcana.burst(sp.level(), 0xB57BFF, at.x, at.y, at.z, 14, 0.9);
+        Arcana.play(sp.level(), eye.add(look.scale(0.6)).subtract(0, 0.4, 0), Act.SEK, sp.getYRot(), 1, sp.getRandom().nextBoolean() ? 24 : -24);
         Arcana.sound(sp.level(), at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, hit ? 1.1F : 1.5F);
         flock(server).slashed = true;
         ReignService.dirty(server);
@@ -317,7 +315,7 @@ public final class Plumes {
             l.hurtMarked = true;
         }
         Vec3 at = sp.getEyePosition().add(sp.getViewVector(1));
-        Arcana.burst(sp.level(), turned ? 0xF0C65A : ReignService.BLUE, at.x, at.y, at.z, 24, 0.5);
+        Arcana.burst(sp.level(), turned ? Act.CREPINA_MODRA : Act.PERO, at.x, at.y, at.z, turned ? 6 : 3, 0.5);
         Arcana.sound(sp.level(), at, turned ? SoundEvents.TRIDENT_RETURN : SoundEvents.SHIELD_BLOCK.value(), 1, turned ? 1.4F : 1.3F);
         around(sp, new PlumeNetwork.Fx(PlumeNetwork.HIT, sp.getId(), 0));
         flock(server).warded = true;

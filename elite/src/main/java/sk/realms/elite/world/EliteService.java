@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -189,8 +188,7 @@ public final class EliteService {
             member(sp).seen |= 1 << Order.piece(insect.kind(), insect.species());
             dirty(server);
             // Akuma sa rozžiari fialovo, amok ružovo.
-            level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(insect.kind() == Order.MOTH ? 0x8A3FF0 : 0xFF3FB0, 0.8F), insect.getX(), insect.getY() + 0.2, insect.getZ(), 22, 0.22, 0.2, 0.22, 0.02);
-            level.sendParticles(ParticleTypes.END_ROD, insect.getX(), insect.getY() + 0.2, insect.getZ(), 4, 0.1, 0.1, 0.1, 0.01);
+            sk.realms.elite.reign.Arcana.burst(level, insect.kind() == Order.MOTH ? sk.realms.elite.reign.Act.MORA : sk.realms.elite.reign.Act.PERO, insect.getX(), insect.getY() + 0.3, insect.getZ(), 4, 0.2);
             level.playSound(null, insect.getX(), insect.getY(), insect.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.4F);
             say(sp, insect.kind() == Order.MOTH ? "insect.moth" : "insect.butterfly", insect.getTypeName());
             return true;

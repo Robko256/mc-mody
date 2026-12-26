@@ -91,9 +91,7 @@ public final class Prowess {
         blows = 0;
         stored = 0;
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(WIDE), x -> foe(sp, x) && x.distanceToSqr(sp) < WIDE * WIDE)) strike(sp, e, damage, 1.7);
-        Arcana.ring(sp.level(), sp.position(), ReignService.BLUE, WIDE);
-        Arcana.ring(sp.level(), sp.position().add(0, 0.9, 0), 0x7FB4FF, WIDE * 0.7);
-        Arcana.feathers(sp.level(), sp.position().add(0, 1.1, 0), Vec3.ZERO, 20);
+                Arcana.feathers(sp.level(), sp.position().add(0, 1.1, 0), Vec3.ZERO, 20);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.ENDER_DRAGON_FLAP, 1.4F, 1.2F);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.TRIDENT_RETURN, 1.4F, 0.8F);
         sp.getCooldowns().addCooldown(sp.getUseItem(), SHUT);
@@ -105,7 +103,7 @@ public final class Prowess {
         if (!able(sp) || sp.isPassenger()) return;
         leaping = true;
         leapt = sp.level().getServer().getTickCount();
-        Arcana.ring(sp.level(), sp.position(), 0x8A3FF0, 3.5);
+        Arcana.ring(sp.level(), sp.position(), Act.MORA, 3.5);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.ENDER_DRAGON_FLAP, 0.8F, 1.6F);
     }
 
@@ -117,7 +115,7 @@ public final class Prowess {
         }
         fast = !fast;
         swift(sp, fast);
-        if (fast) Arcana.burst(sp.level(), 0xB57BFF, sp.getX(), sp.getY() + 0.8, sp.getZ(), 30, 0.4);
+        if (fast) Arcana.burst(sp.level(), Act.MORA, sp.getX(), sp.getY() + 0.8, sp.getZ(), 7, 0.4);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.BAT_TAKEOFF, 0.8F, fast ? 1.6F : 0.9F);
         Plumes.say(sp, fast ? "speed.on" : "speed.off");
     }
@@ -155,7 +153,7 @@ public final class Prowess {
             // Nové telo po smrti alebo zmene sveta zmenu nemá.
             var a = sp.getAttribute(Attributes.MOVEMENT_SPEED);
             if (a != null && a.getModifier(SWIFT) == null) swift(sp, true);
-            if (now % 8 == 0 && sp.isSprinting()) Arcana.burst(sp.level(), 0x9A52FF, sp.getX(), sp.getY() + 0.7, sp.getZ(), 6, 0.2);
+            if (now % 8 == 0 && sp.isSprinting()) Arcana.burst(sp.level(), Act.MORA, sp.getX(), sp.getY() + 0.7, sp.getZ(), 2, 0.2);
         }
     }
 }

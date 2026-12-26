@@ -4,8 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -282,12 +280,9 @@ public final class Trial {
     /** Stĺp svetla a prachu vo farbe člena, v ktorom sa podoba vymení. */
     private static void burst(ServerPlayer sp, Seat seat) {
         var level = sp.level();
-        int[] colors = {seat.color & 0xFFFFFF, seat.light & 0xFFFFFF};
-        for (int i = 0; i < 72; i++) {
-            double a = i * 0.42, r = 0.85 - i * 0.006;
-            level.sendParticles(new DustParticleOptions(colors[i & 1], 1.3F), sp.getX() + Math.cos(a) * r, sp.getY() + i * 0.031, sp.getZ() + Math.sin(a) * r, 2, 0.05, 0.05, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1, sp.getZ(), 14, 0.35, 0.7, 0.35, 0.03);
+        // Podoba sa zmení vo výbuchu úlomkov, z ktorých sa rozletia mory a perá.
+        sk.realms.elite.reign.Arcana.burst(level, sk.realms.elite.reign.Act.CREPINA, sp.getX(), sp.getY() + 1, sp.getZ(), 8, 0.4);
+        sk.realms.elite.reign.Arcana.burst(level, sk.realms.elite.reign.Act.MORA, sp.getX(), sp.getY() + 1.2, sp.getZ(), 5, 0.5);
         level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7F, 1);
     }
 }

@@ -162,9 +162,9 @@ public final class Beasts {
     public static int sway(ServerPlayer sp, double r, boolean calm, int seconds) { return feel(near(sp.level(), sp.position(), r), calm ? Mood.CALM : Mood.FEAR, seconds); }
 
     /** Vplyv vyjde z Argosa: kŕdeľ a kruh po zemi. */
-    public static void wave(ServerPlayer sp, int color) {
-        Arcana.burst(sp.level(), color, sp.getX(), sp.getEyeY(), sp.getZ(), 60, 0.4);
-        Arcana.ring(sp.level(), sp.position(), color, 24);
+    public static void wave(ServerPlayer sp, Act what) {
+        Arcana.burst(sp.level(), what, sp.getX(), sp.getEyeY(), sp.getZ(), 9, 0.4);
+        Arcana.ring(sp.level(), sp.position(), what, 24);
     }
 
     static void tick(MinecraftServer server) {
@@ -240,7 +240,7 @@ public final class Beasts {
             feel(m, Mood.FEAR, 15);
         } else if (k == Akuma.HEIST) return rob(c, m);
         else return false;
-        Arcana.burst(c.level, c.s.senti > 0 ? ReignService.BLUE : 0x8A3FF0, m.getX(), m.getY() + m.getBbHeight() * 0.7, m.getZ(), 12, 0.3);
+        Arcana.burst(c.level, c.s.senti > 0 ? Act.PERO : Act.MORA, m.getX(), m.getY() + m.getBbHeight() * 0.7, m.getZ(), 4, 0.3);
         return true;
     }
 
@@ -317,7 +317,7 @@ public final class Beasts {
             any = true;
         }
         if (!any) ReignService.give(lord, new ItemStack(Items.GOLD_NUGGET, 1 + c.level.getRandom().nextInt(4)));
-        Arcana.line(c.level, m.position().add(0, 1, 0), lord.position().add(0, 1, 0), 0xF2C230);
+        Arcana.fly(c.level, m.position().add(0, 1, 0), lord.position().add(0, 1, 0), Act.MINCA);
         return true;
     }
 

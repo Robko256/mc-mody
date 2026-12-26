@@ -11,6 +11,8 @@ import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Flock;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
+import sk.realms.elite.reign.Act;
+import sk.realms.elite.reign.Arcana;
 import sk.realms.elite.reign.PlumeNetwork;
 import sk.realms.elite.reign.Plumes;
 import sk.realms.elite.reign.Possession;
@@ -68,6 +70,7 @@ final class ArgosScene {
         if (only.isEmpty() || only.equals("moci")) mights(r);
         if (only.equals("volne")) free(r);
         if (only.equals("boj")) fight(r);
+        if (only.equals("vyjavy")) acts(r);
         if (only.equals("tvar")) face(r);
         if (only.equals("telo")) for (int i = 0; i < 2; i++) possession(r);
         if (only.isEmpty() || only.equals("okna")) windows(r);
@@ -405,5 +408,51 @@ final class ArgosScene {
         r.film("rychlost", 30);
         r.shot("boj/rychlost", "Rýchlosť", "gui", null, null);
         r.client("stoj", mc -> mc.options.keyUp.setDown(false));
+    }
+
+    /** Všetky 3D výjavy mocí: každý model zblízka a každý druh pohybu. */
+    private static void acts(ReviewCapture r) {
+        r.command("time set 6000", "kill @e[type=!player]", "gamemode spectator @a", "tp @a " + at(0.5, 1, -20) + " 180 8");
+        view(r, CameraType.FIRST_PERSON, 60, false);
+        r.waitTicks(20);
+        slow(r, true);
+        Act[] all = Act.values();
+        for (int page = 0; page * 8 < all.length; page++) {
+            int from = page * 8;
+            r.server(srv -> {
+                for (int i = 0; i < 8 && from + i < all.length; i++) {
+                    Act what = all[from + i];
+                    var to = here(srv).add(i % 4 * 2.2 - 3.3, i / 4 * 2.4 - 0.6, -7);
+                    if (what.way == Act.Way.LINKS) Arcana.chain(ReviewCapture.player(srv).level(), to.add(-1, 0.3, 0), to.add(1, 0.6, 0), what);
+                    else Arcana.play(ReviewCapture.player(srv).level(), to, what, 180, what == Act.HODINY ? 0.25 : what.size < 0.8F ? 1.6 : 0.9, 0);
+                }
+            });
+            r.film("vyjavy" + page, 34);
+        }
+        play(r, "kruhy", (l, at) -> {
+            Arcana.ring(l, at.add(-4, 0, -9), Act.MORA, 3);
+            Arcana.ring(l, at.add(4, 0, -9), Act.LAD, 2.4);
+            Arcana.ring(l, at.add(0, 0, -15), Act.STIT, 4);
+        });
+        play(r, "rozlet", (l, at) -> {
+            Arcana.burst(l, Act.MORA, at.x - 4, at.y + 1, at.z - 7, 9, 0.4);
+            Arcana.burst(l, Act.PERO, at.x, at.y + 1, at.z - 7, 9, 0.4);
+            Arcana.burst(l, Act.MINCA, at.x + 4, at.y + 1, at.z - 7, 11, 0.4);
+        });
+        play(r, "spoje", (l, at) -> {
+            Arcana.chain(l, at.add(-5, 1.4, -8), at.add(5, 0.6, -8), Act.RETAZ);
+            Arcana.chain(l, at.add(-5, 2.8, -9), at.add(5, 2.2, -9), Act.NIT);
+            Arcana.fly(l, at.add(-6, 1, -6), at.add(6, 2, -9), Act.MORA);
+            Arcana.play(l, at.add(3, 0, -7), Act.KOTVA);
+        });
+        slow(r, false);
+    }
+
+    private static net.minecraft.world.phys.Vec3 here(net.minecraft.server.MinecraftServer srv) { return ReviewCapture.player(srv).position(); }
+
+    private static void play(ReviewCapture r, String film, java.util.function.BiConsumer<net.minecraft.server.level.ServerLevel, net.minecraft.world.phys.Vec3> show) {
+        r.waitTicks(20);
+        r.server(srv -> show.accept(ReviewCapture.player(srv).level(), here(srv).subtract(0, 1, 0)));
+        r.film(film, 36);
     }
 }

@@ -265,7 +265,7 @@ public final class Influence {
 
     /** Hmyz vyletí z palice a rozplynie sa; nikto iný nevie kam. */
     private static void fly(ServerPlayer sp, int kind) {
-        sk.realms.elite.reign.Beasts.wave(sp, kind == Order.MOTH ? 0x8A3FF0 : 0x2F5BFF);
+        sk.realms.elite.reign.Beasts.wave(sp, kind == Order.MOTH ? sk.realms.elite.reign.Act.MORA : sk.realms.elite.reign.Act.PERO);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.4F, 1.9F);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, kind == Order.MOTH ? 0.7F : 1.5F);
     }
