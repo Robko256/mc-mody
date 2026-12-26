@@ -10,8 +10,9 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 - V boji sa nezrania. Ako tím sú silnejší, nie neporaziteľní.
 - Vzhľad aj okná jednoduchšie ako Elita. Žiadne šperky, žiadne vtáky.
 - Ich moc Supreme neovláda a chce ju spútať; môže zakladateľa od Supreme oslobodiť.
+- **Hlavná dvojica sú Persefona a Hádes** (vybrané 26. 12., 15:43).
 
-## Návrh: dve dvojice na výber
+## Návrh: porovnanie dvojíc (vybraná je pravá)
 | | Afrodita a Ares | Persefona a Hádes |
 |---|---|---|
 | Tvorenie | dotykom oživí sochy a domy | kde vkročí, rastú kvety a z nich, čo treba |
@@ -20,7 +21,10 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 | Slabina | po Harmónii sú bez sily; počas nej stoja; dajú sa oddeliť | šesť zrniek = šesť použití, zakladateľ ich vidí |
 | V civile | susedia, ktorí sa neznášajú, pod maskou zaľúbení | stretnú sa len občas, spoločné stretnutie je stopa |
 
-Podsvetie Persefony a Háda nesmie splynúť s Podsvetím Nekromanta; pri tejto voľbe to treba rozhodnúť.
+## Návrh: čo ďalej (čaká na zakladateľa)
+- **Zrnko a Supreme:** kto zje zrnko granátového jablka, patrí podsvetiu. Zakladateľa by tak zrnko vyviazalo spod Supreme, cenou je časť roka v podsvetí.
+- **Nekromant:** Hádes je skutočný pán podsvetia, Nekromant mu berie mŕtvych. Preto sú nepriatelia a podsvetia ostávajú dve.
+- **Rozum:** vyšetrujú stopy po Elite a menia plán, keď nevyjde.
 
 ## Zamietnuté
 Úlomky a štvorica, ihla a nožnice, živé tiene, Origin a Finis, Aegis a Havoc, Hefaistos s Areom.
