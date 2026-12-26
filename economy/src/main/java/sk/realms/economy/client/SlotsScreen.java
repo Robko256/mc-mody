@@ -1,9 +1,7 @@
 package sk.realms.economy.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
 import sk.realms.economy.casino.CasinoState;
@@ -17,7 +15,7 @@ import sk.realms.economy.net.CasinoSnapshot.View;
 /** Automat: tri valce sa zastavujú jeden po druhom, pod nimi je, čo ktorý obrázok platí. */
 final class SlotsScreen extends CasinoScreen.Table {
     private static final long[] STOPS = {900, 1500, 2200};
-    private int seen = -1, stopped;
+    private int seen = -1;
     private long start, before;
 
     SlotsScreen(CasinoMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
@@ -29,7 +27,6 @@ final class SlotsScreen extends CasinoScreen.Table {
         View v = view();
         if (seen >= 0 && v.round > seen) {
             start = Util.getMillis();
-            stopped = 0;
             before = v.chips - v.won - v.potWon;
         }
         seen = v.round;
@@ -42,11 +39,8 @@ final class SlotsScreen extends CasinoScreen.Table {
     protected void containerTick() {
         super.containerTick();
         if (start == 0 || !loaded()) return;
-        while (stopped < 3 && Util.getMillis() - start >= STOPS[stopped]) {
-            stopped++;
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(stopped == 3 && view().won > 0 ? SoundEvents.PLAYER_LEVELUP : SoundEvents.WOODEN_BUTTON_CLICK_OFF, 1.1F, .5F));
-        }
-        if (stopped == 3) start = 0;
+        // Cvakanie valcov aj výhru počuť zo sveta (world/CasinoShow), aby ich počuli všetci.
+        if (!spinning()) start = 0;
         refresh();
     }
 

@@ -1458,6 +1458,10 @@ public final class ReviewCapture {
         look(.5, o.getY() + 60 - 6, -10.5, 0f, 12f);
         waitTicks(160);
         command("tick rate 8");
+        if ("hrac".equals(System.getenv("REVIEW_FILM"))) {
+            casinoStroll(o);
+            return;
+        }
         look(.5, o.getY() + 60 - 7.6, 4.2, 0f, 7f);
         waitTicks(15);
         for (var a : List.of(sk.realms.economy.content.DareEntity.Act.PIJE, sk.realms.economy.content.DareEntity.Act.SMIECH, sk.realms.economy.content.DareEntity.Act.MINCA, sk.realms.economy.content.DareEntity.Act.OSLAVA, sk.realms.economy.content.DareEntity.Act.OPITY)) {
@@ -1467,12 +1471,101 @@ public final class ReviewCapture {
         look(.5, o.getY() + 60 - 6, -11.5, 0f, 14f);
         waitTicks(15);
         film("allin", 240);
+        casinoStroll(o);
         look(-9.2, o.getY() + 60 + 5, 2., 125f, 8f);
         waitTicks(60);
         film("automaty", 200);
         look(-1.2, o.getY() + 60 + 5.6, 2.4, 135f, 24f);
         waitTicks(15);
         film("ruleta", 200);
+        command("tick rate 20");
+    }
+
+    /** Dare vstane a ide tancovať ku kolesu, hráč hrá na automate a pri rulete, potom Dare chodí za ním. */
+    private void casinoStroll(BlockPos o) {
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            EconomyService.state(srv).ledger().transfer(sk.realms.economy.core.TxType.BUYBACK, sk.realms.economy.core.Ledger.ISSUANCE, EconomyService.account(p).id(), 400_000, "review", null, 0, 0);
+            sk.realms.economy.world.CasinoService.openOwner(p);
+            var menu = (sk.realms.economy.menu.CasinoMenu) p.containerMenu;
+            menu.handle(p, new sk.realms.economy.net.CasinoRequest(menu.containerId, sk.realms.economy.net.CasinoRequest.FILL, "", 0, 300_000));
+            p.closeContainer();
+        });
+        look(-1.5, o.getY() + 60 - 7.4, -8.6, 0f, 14f);
+        waitTicks(15);
+        server(srv -> sk.realms.economy.world.DareService.stroll());
+        film("dare_ide", 300);
+        command("tick rate 20", "gamemode creative @a", "effect clear @a");
+        casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.SLOTS_GRAPE, sk.realms.economy.menu.CasinoMenu.Kind.SLOTS, "hrac_automat", 70);
+        casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.WHEEL, sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, "hrac_koleso", 170);
+        // Dare sedí a vidí, ako hráč dohral: privíta ho a zareaguje na výsledok.
+        server(srv -> sk.realms.economy.world.DareService.perform(sk.realms.economy.content.DareEntity.Act.SEDI));
+        casinoPlay(o, sk.realms.economy.content.CasinoBlock.Piece.WHEEL, sk.realms.economy.menu.CasinoMenu.Kind.ROULETTE, "hrac_koleso_2", 20);
+        client("oči", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        look(1.6, o.getY() + 60 - 7.6, 4.2, 14f, 4f);
+        command("tick rate 8");
+        film("dare_reaguje", 190);
+        command("tick rate 20");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            p.stopRiding();
+            p.teleportTo(o.getX() + .5, o.getY() + 3, o.getZ() - 12.5);
+            sk.realms.economy.api.CasinoApi.dare(srv, false);
+        });
+        waitTicks(40);
+        client("chôdza", mc -> {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            mc.player.setYRot(0);
+            mc.player.setXRot(8);
+        });
+        command("tick rate 8");
+        client("vpred", mc -> mc.options.keyUp.setDown(true));
+        film("dare_za_mnou", 90);
+        client("stoj", mc -> mc.options.keyUp.setDown(false));
+        film("dare_pri_mne", 60);
+        client("kamera", mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        server(srv -> {
+            sk.realms.economy.api.CasinoApi.dare(srv, true);
+            sk.realms.economy.world.VenueLife.forget(sk.realms.economy.world.CasinoHouse.site(srv));
+        });
+        command("gamemode spectator @a");
+        waitTicks(30);
+    }
+
+    /** Hráč naozaj zahrá pri danom kuse; okno sa hneď zavrie, aby bolo vidieť postavu. */
+    private void casinoPlay(BlockPos o, sk.realms.economy.content.CasinoBlock.Piece piece, sk.realms.economy.menu.CasinoMenu.Kind kind, String name, int frames) {
+        BlockPos[] at = {null};
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-14, -13, -18), o.offset(14, 6, 10))) {
+                var s = srv.overworld().getBlockState(q);
+                if (at[0] == null && s.getBlock() instanceof sk.realms.economy.content.CasinoBlock b && b.piece == piece && b.part(s) == b.piece.core()) at[0] = q.immutable();
+            }
+            Direction f = srv.overworld().getBlockState(at[0]).getValue(sk.realms.economy.content.CasinoBlock.FACING);
+            p.stopRiding();
+            BlockPos to = at[0].relative(f, piece == sk.realms.economy.content.CasinoBlock.Piece.WHEEL ? 5 : 1);
+            if (piece.slots()) sk.realms.economy.content.CentralSeat.sit(p, to);
+            else p.teleportTo(to.getX() + .5, to.getY(), to.getZ() + .5);
+        });
+        waitTicks(10);
+        client("pohľad", mc -> {
+            Direction f = mc.level.getBlockState(at[0]).getValue(sk.realms.economy.content.CasinoBlock.FACING);
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            mc.player.setYRot(f.getOpposite().toYRot() - 38);
+            mc.player.setYBodyRot(f.getOpposite().toYRot());
+            mc.player.setXRot(18);
+        });
+        command("tick rate 8");
+        server(srv -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();
+            var where = srv.overworld().getBlockState(at[0]).getValue(sk.realms.economy.content.CasinoBlock.HALL).section();
+            sk.realms.economy.menu.CasinoMenu.open(p, kind, where, at[0]);
+            var out = ((sk.realms.economy.menu.CasinoMenu) p.containerMenu);
+            out.handle(p, new sk.realms.economy.net.CasinoRequest(out.containerId, piece.slots() ? sk.realms.economy.net.CasinoRequest.PULL : sk.realms.economy.net.CasinoRequest.SPIN, "", 39, 10));
+            RealmsEconomy.LOGGER.info("[review] {} výsledok {}", name, sk.realms.economy.world.CasinoService.state(srv).played);
+            p.closeContainer();
+        });
+        film(name, frames);
         command("tick rate 20");
     }
 
