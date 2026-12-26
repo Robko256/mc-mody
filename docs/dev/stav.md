@@ -1,5 +1,8 @@
 # Stav vývoja (zápis na konci každej session)
 
+## Kasíno, 3. časť (26. 12.)
+Pokojnejší vzhľad (textúry 16 × 16, menej ozdôb, jednoduchší Dare, trón, bar, lustre), Dare reaguje na hráča, gestá hráča pri hrách, vlastné zvuky. V hre natočené: chôdza a tanec Dareho, cesta za zakladateľom, hra hráča na automate a pri kolese. Zvuky sú vypočítané, v cloude ich nepočuť. Neskúšané: viac hráčov, výkon na cieľovom stroji. Ďalší krok: pripomienky zakladateľa.
+
 ## Kasíno, 2. časť (26. 12.)
 Prerobený Chrám Fortúny a živý Dare (docs/economy/59). Budova z vlastnej sady blokov, ALL IN je vysoká sála s trónom, barom a obrím kolesom, 30 ovocných automatov v štyroch druhoch, Dare s 14 pohybmi, gestá krupiérov a hostí. Testy `CasinoTest`, `casino_house`, `venue_audit`. Neskúšané rukou: chôdza Dareho za zakladateľom, hra na automate myšou. Ďalší krok: pripomienky zakladateľa.
 

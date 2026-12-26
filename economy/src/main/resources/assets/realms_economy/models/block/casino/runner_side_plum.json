@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/carpet","textures":{"wool":"realms_economy:block/casino/runner_side_plum"},"texture_size":[32,32]}
+{"parent":"minecraft:block/carpet","textures":{"wool":"realms_economy:block/casino/runner_side_plum"},"texture_size":[16,16]}

@@ -28,8 +28,8 @@ const B = {
   sofa: ['gauc(g,"#8a1f2f")', [1, 1, 1], [0, 0, 0]],
   sofa_plum: ['gauc(g,"#4a2a86")', [1, 1, 1], [0, 0, 0]],
   sign: ['napis(g)', [1, 1, 1], [0, 0, 0]],
-  luster: ['luster(g,0,0,0,24,{h:16,c:"#ffd07a",k:"#ffe6b0"})', [1, 1, 1], [0, 4, 0]],
-  luster_violet: ['luster(g,0,0,0,24,{h:16,c:"#e0b0ff",k:"#b070ff"})', [1, 1, 1], [0, 4, 0]],
+  luster: ['lustrik(g,"#ffd07a")', [1, 1, 1], [0, 4, 0]],
+  luster_violet: ['lustrik(g,"#c890ff")', [1, 1, 1], [0, 4, 0]],
   crest: ['const w=new T.Group();w.rotation.x=Math.PI/2;g.add(w);ruletaKolo(w,0,0,0,30,{cisla:1})', [1, 1, .6], [0, 8, -4]],
   fortune: ['const f=g;f.scale.setScalar(1);tp(f,0,0,0,13,20,9,Au,{w:9,d:6});tp(f,0,20,0,10,12,6,Au,{w:12});tp(f,0,33,0,7,8,7,Au);for(const k of[-1,1])bar(f,V(k*6,30,0),V(k*10,42,3),3,3,Au);const w=new T.Group();w.position.set(0,46,3);w.rotation.x=Math.PI/2;f.add(w);ruletaKolo(w,0,0,0,9)', [1.1, 1.1, 1.1], [0, 0, 0]],
 };

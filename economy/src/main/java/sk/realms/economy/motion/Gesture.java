@@ -24,7 +24,11 @@ public enum Gesture {
     /** Prejde si dlaňou po tvári. */ TVAR,
     /** Kľakne a dotkne sa zeme. */ KLAK,
     /** Zakloní sa a zareve. */ REV,
-    /** Úklon. */ POKLONA;
+    /** Úklon. */ POKLONA,
+    /** Stiahne páku automatu. */ PAKA,
+    /** Posunie žetóny na stôl. */ STAVKA,
+    /** Skáče rukami hore. */ VYHRA,
+    /** Chytí sa za hlavu. */ PREHRA;
 
     public final Identifier id = Identifier.fromNamespaceAndPath(RealmsEconomy.MODID, "gesto_" + name().toLowerCase(Locale.ROOT));
 }

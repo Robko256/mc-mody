@@ -26,7 +26,7 @@ import sk.realms.economy.world.DareService;
 public class DareEntity extends PathfinderMob implements GeoEntity {
     /** Pohyby z {@code tools/art/kasino/dare.mjs}; {@code ticks} = dĺžka jednorazového, 0 = opakuje sa. */
     public enum Act {
-        SEDI(0, true), PIJE(80, false), SMIECH(72, false), MINCA(68, false), VYZVA(60, true), OSLAVA(56, false), OPITY(0, false), SPI(0, false), STOJI(0, true), IDE(0, true), TACA_SA(0, false), PRIPITOK(68, false), TANEC(0, false);
+        SEDI(0, true), PIJE(80, false), SMIECH(72, false), MINCA(68, false), VYZVA(60, true), OSLAVA(56, false), OPITY(0, false), SPI(0, false), STOJI(0, true), IDE(0, true), TACA_SA(0, false), PRIPITOK(68, false), TANEC(0, false), REHOT(60, false);
 
         public final int ticks;
         /** Hlava pritom sleduje hráča. */
