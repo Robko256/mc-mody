@@ -28,7 +28,7 @@ public class Figment extends PathfinderMob {
     public static final int RUN = 0, STAND = 1, BODY = 2;
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(Figment.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Figment.class, EntityDataSerializers.INT);
-    int until = Integer.MAX_VALUE;
+    public int until = Integer.MAX_VALUE;
 
     public Figment(EntityType<? extends Figment> type, Level level) { super(type, level); }
 
@@ -41,7 +41,7 @@ public class Figment extends PathfinderMob {
         builder.define(KIND, RUN);
     }
 
-    void of(ServerPlayer owner, int kind) {
+    public void of(ServerPlayer owner, int kind) {
         entityData.set(OWNER, owner.getId());
         entityData.set(KIND, kind);
         setYBodyRot(getYRot());

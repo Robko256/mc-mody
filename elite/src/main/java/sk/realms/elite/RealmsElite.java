@@ -74,6 +74,11 @@ public final class RealmsElite {
         sk.realms.elite.beast.BeastGuide.register();
         modBus.addListener(sk.realms.elite.beast.BeastNetwork::register);
         sk.realms.elite.beast.BeastEvents.register();
+        // Štyri spoločné činy šiestich členov na jednom klávese (docs/elite/14): platia na každého tvora.
+        sk.realms.elite.arts.ArtsContent.register(modBus);
+        modBus.addListener(sk.realms.elite.arts.ArtsNetwork::register);
+        sk.realms.elite.arts.ArtsEvents.register();
+        sk.realms.elite.arts.ArtsGameTests.register(modBus);
         // Prepojenie so svetom (docs/elite/03): výsadné meno v Economy, pohľad do ľudí, hlasovanie v štáte.
         sk.realms.elite.world.EliteService.prestige();
         sk.realms.economy.mind.Minds.addGuise(sk.realms.elite.reign.Shape::guise);

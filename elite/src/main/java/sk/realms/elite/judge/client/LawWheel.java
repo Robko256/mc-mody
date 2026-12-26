@@ -56,7 +56,4 @@ public final class LawWheel extends Wheel {
 
     @Override
     protected int lasts(int i) { return JudgeClient.lasts(i); }
-
-    @Override
-    protected Component days(int wait) { return tr("wheel.days", -wait); }
 }

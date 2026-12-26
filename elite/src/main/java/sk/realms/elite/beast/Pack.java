@@ -80,7 +80,7 @@ public final class Pack {
 
     public static @Nullable Mob body(int friend) { return LOADED.get(friend); }
 
-    static List<Mob> loaded() { return List.copyOf(LOADED.values()); }
+    public static List<Mob> loaded() { return List.copyOf(LOADED.values()); }
 
     static boolean ordering() { return ordering; }
 
@@ -389,7 +389,7 @@ public final class Pack {
     }
 
     /** Pribudne cieľ (votrelec na území, ten, koho Vládca práve udrel). */
-    static void chase(ServerPlayer sp, LivingEntity t, int ticks) {
+    public static void chase(ServerPlayer sp, LivingEntity t, int ticks) {
         MARKED.put(t, sp.level().getServer().getTickCount() + ticks);
         assign(sp);
     }

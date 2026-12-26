@@ -74,7 +74,6 @@ public final class PhantomGameTests {
         Guile.reset();
         Phantom p = phantom(h);
         p.faces.clear();
-        p.days.clear();
         p.worn = p.chosen = p.used = 0;
         p.selected = Power.FACE;
     }
@@ -190,7 +189,7 @@ public final class PhantomGameTests {
         husk.setNoAi(true);
         husk.setTarget(p);
         h.assertTrue(use(p, Power.ARMY, false) == Refusal.NONE, "armáda nenastúpila");
-        h.assertTrue(use(p, Power.ARMY, false) == Refusal.TOMORROW, "armáda má byť raz za deň");
+        h.assertTrue(use(p, Power.ARMY, false) == Refusal.COOLDOWN, "armáda chvíľu odpočíva");
         FalseArmy a = near(h, FalseArmy.class).getFirst();
         h.runAfterDelay(15, () -> {
             h.assertTrue(husk.getTarget() == null, "príšera armáde neuverila");

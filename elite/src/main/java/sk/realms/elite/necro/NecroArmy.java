@@ -94,7 +94,14 @@ public final class NecroArmy {
             case SKELETON_HORSE -> EntityType.SKELETON_HORSE;
             case PHANTOM -> EntityType.PHANTOM;
             case WITHER_SKELETON -> EntityType.WITHER_SKELETON;
+            case OTHER -> EntityType.ZOMBIE;
         };
+    }
+
+    /** Telo konkrétneho vojaka: vlk ostane vlkom, pavúk pavúkom. */
+    private static Mob body(Unit u, ServerLevel level) {
+        if (u.kind() == Kind.OTHER && EntityType.byString(u.type).map(t -> t.create(level, EntitySpawnReason.MOB_SUMMONED)).orElse(null) instanceof Mob m) return m;
+        return type(u.kind()).create(level, EntitySpawnReason.MOB_SUMMONED);
     }
 
     // ------------------------------------------------------------------ privolanie a odvolanie
@@ -142,7 +149,7 @@ public final class NecroArmy {
     static boolean embody(ServerPlayer sp, Unit u, Vec3 at, boolean rise) {
         ServerLevel level = sp.level();
         MinecraftServer server = level.getServer();
-        Mob m = type(u.kind()).create(level, EntitySpawnReason.MOB_SUMMONED);
+        Mob m = body(u, level);
         if (m == null) return false;
         Necro n = necro(server);
         int body = n.field(u, EconomyService.time(server));
@@ -308,6 +315,8 @@ public final class NecroArmy {
             m.goalSelector.addGoal(3, new ZombieAttackGoal(d, 1.1, false));
         }
         if (m instanceof PathfinderMob p) {
+            // Krava ani creeper sa biť nevedia; vojak sa naučí.
+            if (m.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof MeleeAttackGoal || g.getGoal() instanceof RangedBowAttackGoal<?> || g.getGoal() instanceof RangedAttackGoal)) m.goalSelector.addGoal(2, new Maul(p));
             m.goalSelector.addGoal(5, new March(m));
             m.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(p, 0.9) {
                 @Override
@@ -382,7 +391,7 @@ public final class NecroArmy {
         }
     }
 
-    static boolean attack(ServerPlayer sp, LivingEntity target) {
+    public static boolean attack(ServerPlayer sp, LivingEntity target) {
         if (!allowed(sp, target)) {
             NecroService.say(sp, "attack.never");
             return false;
@@ -513,6 +522,19 @@ public final class NecroArmy {
     private static Vec3 place(ServerPlayer sp, int index) {
         double yaw = Math.toRadians(sp.getYRot()), side = (index % 5 - 2) * 1.7, behind = 2.6 + index / 5 * 1.7;
         return new Vec3(sp.getX() - Math.cos(yaw) * side + Math.sin(yaw) * behind, sp.getY(), sp.getZ() - Math.sin(yaw) * side - Math.cos(yaw) * behind);
+    }
+
+    /** Útok tela, ktoré v živote bojovať nevedelo. */
+    private static final class Maul extends MeleeAttackGoal {
+        Maul(PathfinderMob mob) { super(mob, 1.25, true); }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {
+            if (!canPerformAttack(target) || !(mob.level() instanceof ServerLevel level)) return;
+            resetAttackCooldown();
+            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            target.hurtServer(level, level.damageSources().mobAttack(mob), sk.realms.elite.arts.Brawl.strength(mob));
+        }
     }
 
     /** Pochod: vojak bez cieľa drží miesto v zástupe alebo na stráži. */

@@ -22,7 +22,7 @@ public final class Necro {
 
     /** Druhy vojakov a ich váha v bodoch. Poradie sa ukladá, nové druhy pridávaj na koniec. */
     public enum Kind {
-        ZOMBIE(1), SKELETON(2), DROWNED(2), SKELETON_HORSE(2), PHANTOM(3), WITHER_SKELETON(4);
+        ZOMBIE(1), SKELETON(2), DROWNED(2), SKELETON_HORSE(2), PHANTOM(3), WITHER_SKELETON(4), OTHER(2);
 
         public final int points;
 
@@ -42,6 +42,8 @@ public final class Necro {
 
     public static final class Unit {
         public int id, kind;
+        /** Druh tela, keď vojak nie je z pôvodných nemŕtvych ({@link Kind#OTHER}). */
+        public String type = "";
         public State state = State.RESERVE;
         /** Poradie tela: každé privolanie ho zvýši, takže staré telo z neuloženého kusa sveta už neplatí. */
         public int body;
@@ -88,6 +90,7 @@ public final class Necro {
         units.removeIf(u -> u == null);
         cage.removeIf(r -> r == null);
         for (Unit u : units) {
+            if (u.type == null) u.type = "";
             if (u.state == null) u.state = State.RESERVE;
             if (u.away == null) u.away = new ArrayList<>();
         }
@@ -174,11 +177,14 @@ public final class Necro {
     }
 
     /** Z padlého spraví vojaka v zálohe: spotrebuje jeho vlastnú dušu, preto nič nestojí. Vráti null, ak nie je miesto v evidencii. */
-    public Unit raise(Kind kind, long time) {
+    public Unit raise(Kind kind, long time) { return raise(kind, "", time); }
+
+    public Unit raise(Kind kind, String type, long time) {
         if (units.size() >= MAX_UNITS) return null;
         Unit u = new Unit();
         u.id = nextId++;
         u.kind = kind.ordinal();
+        u.type = type;
         u.since = time;
         units.add(u);
         raised++;

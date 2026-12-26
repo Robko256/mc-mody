@@ -160,7 +160,7 @@ public final class Wild {
             case GATE -> Gesture.OTVOR;
             default -> Gesture.POVEL;
         });
-        if (rest && p.wait > 0) READY.put(p, now + (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20);
+        if (rest && p.wait > 0) READY.put(p, now + p.wait * 20);
         b.used |= 1 << p.ordinal();
         BeastService.dirty(server);
         BeastService.hud(sp);

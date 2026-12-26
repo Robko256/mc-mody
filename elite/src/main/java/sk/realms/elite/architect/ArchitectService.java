@@ -88,14 +88,18 @@ public final class ArchitectService {
     /** Človek REALMS so záznamom mysle; {@code null} = niekto iný. */
     static @Nullable UUID person(@Nullable Entity e) { return e == null || e instanceof ServerPlayer ? null : Folk.of(e); }
 
-    /** Odpor tvorov, ktoré rozmýšľajú, ale nemajú záznam mysle; −1 = žiadne vedomie. Nemŕtvi, stroje a zvieratá ho nemajú. */
+    /** Odpor tvorov bez záznamu mysle. Niečo sa hýbe v každej hlave: nemŕtvy a zviera sa takmer nebránia, bossa nezlomí nikto; −1 = vec bez hlavy. */
     static int instinct(Entity e) {
-        if (e instanceof Ravager) return -1;
+        if (e instanceof net.minecraft.world.entity.decoration.ArmorStand || !(e instanceof net.minecraft.world.entity.LivingEntity)) return -1;
+        if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon || e instanceof net.minecraft.world.entity.boss.wither.WitherBoss || e instanceof net.minecraft.world.entity.monster.warden.Warden) return 100;
+        if (e instanceof Ravager) return 50;
         if (e instanceof Raider r) return r.isPatrolLeader() ? 60 : 45;
         if (e instanceof PiglinBrute) return 65;
         if (e instanceof AbstractPiglin) return 40;
         if (e instanceof EnderMan) return 65;
-        return e instanceof AbstractVillager ? 30 : -1;
+        if (e instanceof AbstractVillager) return 30;
+        if (e instanceof net.minecraft.world.entity.animal.golem.AbstractGolem) return 50;
+        return e.is(net.minecraft.tags.EntityTypeTags.UNDEAD) ? 10 : e instanceof net.minecraft.world.entity.monster.Enemy ? 25 : 5;
     }
 
     /** Koľko % odporu má táto bytosť práve teraz; −1 = nemá myseľ, do ktorej by sa dalo vstúpiť. */

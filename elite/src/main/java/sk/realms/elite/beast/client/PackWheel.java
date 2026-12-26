@@ -69,7 +69,7 @@ public final class PackWheel extends Wheel {
     protected int full(int i, boolean lasting) {
         Power p = Power.of(i);
         if (lasting) return p == Power.BORDER ? Beastlord.BORDER_LASTS : p.lasts * 20;
-        return (p.wait + (p == Power.GATE ? 0 : p.lasts)) * 20;
+        return p.wait * 20;
     }
 
     @Override

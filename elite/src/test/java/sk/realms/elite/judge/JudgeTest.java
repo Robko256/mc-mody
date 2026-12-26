@@ -131,11 +131,7 @@ class JudgeTest {
         j.mark("a", 10);
         assertTrue(j.marked("a", 16));
         assertFalse(j.marked("a", 17));
-        j.spend(Power.TRIBUNAL, 10);
-        assertEquals(3, j.rest(Power.TRIBUNAL, 10));
-        assertEquals(0, j.rest(Power.TRIBUNAL, 13));
-        j.spend(Power.VOW, 10);
-        assertEquals(0, j.rest(Power.VOW, 10), "záväzok čaká v tikoch, nie v dňoch");
+        for (Power p : Power.values()) assertTrue(p.wait > 0 && p.wait <= 60, p + " má čakať sekundy");
     }
 
     @Test

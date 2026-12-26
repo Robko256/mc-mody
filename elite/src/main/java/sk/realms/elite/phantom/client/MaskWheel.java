@@ -52,7 +52,4 @@ public final class MaskWheel extends Wheel {
 
     @Override
     protected int lasts(int i) { return PhantomClient.lasts(i); }
-
-    @Override
-    protected Component days(int wait) { return tr("wheel.tomorrow"); }
 }
