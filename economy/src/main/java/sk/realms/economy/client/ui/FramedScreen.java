@@ -316,9 +316,11 @@ public abstract class FramedScreen<T extends AbstractContainerMenu> extends Abst
         Ui.title(g, font, heading(), Ui.LX0, sub.getString().isEmpty() ? Ui.HEAD_Y - 4 : Ui.HEAD_Y, Ui.PAGE_W, skin().ink());
         drawTab(g, tab);
         Status st = status();
-        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? Ui.GREEN : Ui.RED);
+        if (st != null) Ui.text(g, font, st.text(), Ui.RX0, Ui.STATUS_Y, Ui.RX1 - Ui.RX0, st.ok() ? okColor() : Ui.RED);
         Ui.print = Ui.Print.NONE;
     }
+
+    protected int okColor() { return Ui.GREEN; }
 
     /** List novín pod záložkami: papier s tieňom, okrajom ďalšej strany a prehybom, alebo čierna tajná strana. */
     private static void sheet(GuiGraphicsExtractor g) {

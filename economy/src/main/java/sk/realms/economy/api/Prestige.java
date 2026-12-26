@@ -55,6 +55,9 @@ public final class Prestige {
     /** Economy sem dá register firiem načítaného sveta. */
     public static void bind(@Nullable Function<String, Optional<Company>> lookup) { companies = lookup; }
 
+    /** Je tu mod, ktorý vie, kto je zakladateľ? */
+    public static boolean known() { return source != null; }
+
     public static boolean finance(@Nullable String owner) {
         Source s = source;
         return s != null && owner != null && !owner.isEmpty() && s.finance(owner);

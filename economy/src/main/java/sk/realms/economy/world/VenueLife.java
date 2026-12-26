@@ -48,8 +48,10 @@ public final class VenueLife {
     private static final int NEAR = 48, LIGHTS_PER_TICK = 24, RING_TICKS = 160, WALK_AGE = 6_000, LINES = 6;
     private static final double SPEED = .11;
 
-    private static final class Guest {
+    static final class Guest {
         VenueVisitor body;
+        /** Kedy pri hre zas niečo spraví. */
+        int next;
         List<Vec3> path;
         VenueWalk.Spot spot;
         int at = 1, wait;
@@ -59,7 +61,7 @@ public final class VenueLife {
     private static final class Life {
         int[] lamps;
         int lamp = -1;
-        boolean near;
+        boolean near, filled;
         VenueWalk walk;
         long walked;
         int next = 20, ring;
@@ -73,11 +75,21 @@ public final class VenueLife {
     private VenueLife() {
     }
 
-    static void reset() { LIVES.clear(); }
+    static void reset() {
+        LIVES.clear();
+        CasinoShow.reset();
+        DareService.reset();
+    }
 
     private static Life life(VenueData.Site s) { return LIVES.computeIfAbsent(s, k -> new Life()); }
 
-    static void forget(VenueData.Site s) {
+    /** Otvorila alebo zavrela sa brána: cesty hostí sa počítajú znova. */
+    static void rewalk(VenueData.Site s) {
+        Life l = LIVES.get(s);
+        if (l != null) l.walk = null;
+    }
+
+    public static void forget(VenueData.Site s) {
         Life l = LIVES.remove(s);
         if (l != null) l.guests.forEach(g -> g.body.discard());
     }
@@ -102,6 +114,8 @@ public final class VenueLife {
     }
 
     static void tick(MinecraftServer server) {
+        DareService.tick(server);
+        CasinoShow.tick();
         VenueData d = VenueData.get(server);
         if (d.sites.isEmpty()) return;
         ServerLevel level = server.overworld();
@@ -117,11 +131,12 @@ public final class VenueLife {
             if (l.ring > 0 && l.ring-- % 8 == 0) level.playSound(null, l.ringAt, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3F, .7F);
             if (now % 10 == 0) look(level, s, l);
             guests(level, d, s, l, open, now);
+            if (s.company.equals(CasinoHouse.BUILDER) && l.walk != null) DareService.home(level, s, l.walk);
         }
     }
 
     private static void near(ServerLevel level, VenueData.Site s, Life l) {
-        AABB around = AABB.of(s.lot()).inflate(NEAR);
+        AABB around = AABB.of(s.whole()).inflate(NEAR);
         l.near = level.players().stream().anyMatch(p -> around.contains(p.position())) && VenueSite.loaded(level, s.lot(), 4);
         if (l.near) return;
         l.guests.forEach(g -> g.body.discard());
@@ -192,6 +207,12 @@ public final class VenueLife {
     private static int crowd(MinecraftServer server, VenueData.Site s, Life l) {
         int room = Math.min(6, l.walk.spots.size());
         if (s.company.isEmpty()) return room;
+        if (s.company.equals(CasinoHouse.BUILDER)) {
+            // V kasíne je rušno od večera do rána, s Dare po celý deň.
+            int m = VenueAccess.minute(server.overworld());
+            boolean dare = CasinoService.dare(server);
+            return Math.min(l.walk.spots.size(), dare ? 34 : m >= OPENS && m < 17 * 60 ? 3 : 10);
+        }
         for (NpcBank b : PlayerBankService.wire(server).playerBanks()) {
             if (b.companyId().equals(s.company)) return Math.min(room, b.active() ? 1 + NpcService.city(server).clients(b.id()) / 40 : 0);
         }
@@ -204,10 +225,23 @@ public final class VenueLife {
             l.walked = now;
         }
         RandomSource r = level.getRandom();
+        if (!l.filled && s.company.equals(CasinoHouse.BUILDER)) {
+            // Hráč prišiel: v kasíne sa už hrá, hostia sedia pri hrách. Ďalší prichádzajú dverami.
+            l.filled = true;
+            for (int n = open ? crowd(level.getServer(), s, l) * 3 / 4 : 0; n > 0; n--) {
+                arrive(level, l, choose(level, s, l, r), true);
+                if (l.guests.isEmpty()) break;
+                Guest g = l.guests.getLast();
+                if (g.wait == 0) {
+                    g.at = g.path.size();
+                    g.body.setPos(g.path.getLast());
+                }
+            }
+        }
         if (open && --l.next <= 0 && l.lamp < 0) {
-            l.next = 60 + r.nextInt(140);
-            List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
-            if (!free.isEmpty() && l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, free.get(r.nextInt(free.size())));
+            boolean busy = s.company.equals(CasinoHouse.BUILDER);
+            l.next = busy ? 20 + r.nextInt(50) : 60 + r.nextInt(140);
+            if (l.guests.size() < crowd(level.getServer(), s, l)) arrive(level, l, choose(level, s, l, r), s.company.equals(CasinoHouse.BUILDER));
         }
         for (Iterator<Guest> it = l.guests.iterator(); it.hasNext(); ) {
             Guest g = it.next();
@@ -219,7 +253,21 @@ public final class VenueLife {
         if (now % 10 == 0) doors(level, l, now);
     }
 
-    private static void arrive(ServerLevel level, Life l, VenueWalk.Spot spot) {
+    /** Voľné miesto pre ďalšieho návštevníka; {@code null} = plno. */
+    private static VenueWalk.@org.jspecify.annotations.Nullable Spot choose(ServerLevel level, VenueData.Site s, Life l, RandomSource r) {
+        List<VenueWalk.Spot> free = l.walk.spots.stream().filter(q -> l.guests.stream().noneMatch(g -> !g.leaving && g.spot.cell().equals(q.cell()))).toList();
+        // Keď je tu Dare, väčšina hostí ide rovno dolu do ALL IN a tam najradšej k obriemu kolesu.
+        if (s.company.equals(CasinoHouse.BUILDER) && CasinoService.dare(level.getServer()) && r.nextInt(3) > 0) {
+            List<VenueWalk.Spot> down = free.stream().filter(q -> q.cell().getY() < s.origin.getY()).toList();
+            List<VenueWalk.Spot> wheel = down.stream().filter(q -> q.game() != null && level.getBlockState(q.game()).getBlock() instanceof sk.realms.economy.content.CasinoBlock b && b.piece == sk.realms.economy.content.CasinoBlock.Piece.WHEEL).toList();
+            if (!wheel.isEmpty() && r.nextInt(5) > 1) down = wheel;
+            if (!down.isEmpty()) free = down;
+        }
+        return free.isEmpty() ? null : free.get(r.nextInt(free.size()));
+    }
+
+    private static void arrive(ServerLevel level, Life l, VenueWalk.@org.jspecify.annotations.Nullable Spot spot, boolean casino) {
+        if (spot == null) return;
         VenueVisitor v = BuildingContent.VISITOR.get().create(level, EntitySpawnReason.EVENT);
         if (v == null) return;
         Guest g = new Guest();
@@ -234,7 +282,7 @@ public final class VenueLife {
         v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
         RandomSource r = level.getRandom();
-        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, 8);
+        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, casino ? 18 : 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
         // Deti a starí do budovy nechodia v pracovnom odeve.
         var work = v.stage() == 0 || v.stage() == 3 ? BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE) : BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow();
@@ -244,8 +292,15 @@ public final class VenueLife {
 
     /** Krok návštevníka; {@code true} = odišiel. */
     private static boolean step(ServerLevel level, VenueData d, VenueData.Site s, Life l, Guest g, long now) {
+        boolean casino = s.company.equals(CasinoHouse.BUILDER);
         if (g.wait > 0) {
+            if (casino && --g.next <= 0) g.next = CasinoShow.guest(level, g, l.guests);
+            if (casino && g.body.isCustomNameVisible() && g.wait % 100 == 0) g.body.setCustomNameVisible(false);
             if (--g.wait > 0) return false;
+            if (g.body.seated()) {
+                g.body.seat(false);
+                g.body.setPos(g.path.getLast());
+            }
             g.body.setCustomNameVisible(false);
             g.body.setCustomName(null);
             g.leaving = true;
@@ -254,7 +309,14 @@ public final class VenueLife {
         }
         if (g.leaving ? g.at < 0 : g.at >= g.path.size()) {
             if (g.leaving) return true;
-            g.wait = 120 + level.getRandom().nextInt(160);
+            g.wait = (casino ? 500 : 120) + level.getRandom().nextInt(casino ? 900 : 160);
+            g.next = 20 + level.getRandom().nextInt(50);
+            if (g.spot.seat() != null) {
+                // Sedí kúsok od stroja, aby mal kolená kam dať.
+                Vec3 seat = Vec3.atBottomCenterOf(g.spot.seat()), back = seat.subtract(g.spot.look()).multiply(1, 0, 1).normalize();
+                g.body.setPos(seat.add(back.scale(.16)));
+                g.body.seat(true);
+            }
             turn(g.body, yaw(g.body.position(), g.spot.look()));
             g.body.setCustomName(line(level.getRandom(), s));
             g.body.setCustomNameVisible(true);
