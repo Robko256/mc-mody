@@ -270,6 +270,42 @@ public final class ReignService {
         return l != null && l.servant() == s.id && s.valid(l.serial());
     }
 
+    /**
+     * Čo ostalo po službe, ktorá skončila alebo jej spojenie niekto rozbil: prsteň, ultrakuma a amok zmiznú, z obyčajnej veci
+     * pierko odletí a vec ostane svojmu majiteľovi. Vráti true, ak predmet zmizol.
+     */
+    public static boolean fade(MinecraftServer server, ItemStack stack) {
+        AnchorItem.Link l = stack.get(ReignContent.LINK.get());
+        if (l == null) return false;
+        Servant s = reign(server).servant(l.servant());
+        if (s != null && s.valid(l.serial())) return false;
+        if (stack.is(EliteContent.RING.get()) || stack.is(ReignContent.AMOK.get()) || stack.is(ReignContent.ULTRAKUMA.get())) {
+            stack.setCount(0);
+            return true;
+        }
+        stack.remove(ReignContent.LINK.get());
+        stack.remove(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE);
+        return false;
+    }
+
+    /** Raz za sekundu v batohoch hráčov a pri nich na zemi; čo leží v truhle, zmizne, keď to niekto vezme. */
+    private static void fade(MinecraftServer server) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            boolean gone = false;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) gone |= fade(server, p.getInventory().getItem(i));
+            for (ItemEntity item : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(48), e -> e.getItem().has(ReignContent.LINK.get()))) {
+                ItemStack stack = item.getItem().copy();
+                if (fade(server, stack)) {
+                    p.level().sendParticles(new DustParticleOptions(BLUE, 1), item.getX(), item.getY() + 0.2, item.getZ(), 12, 0.15, 0.15, 0.15, 0.02);
+                    item.discard();
+                } else if (!stack.has(ReignContent.LINK.get())) item.setItem(stack);
+            }
+            if (!gone) continue;
+            p.level().sendParticles(new DustParticleOptions(BLUE, 1), p.getX(), p.getY() + 1, p.getZ(), 16, 0.3, 0.4, 0.3, 0.02);
+            p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
+        }
+    }
+
     /** Niekto predmet rozbil. */
     static void shatter(ServerLevel level, ItemStack stack, Vec3 at) {
         MinecraftServer server = level.getServer();
@@ -577,6 +613,7 @@ public final class ReignService {
         Possession.tick(server);
         int now = server.getTickCount();
         if (now % 10 != 0) return;
+        if (now % 20 == 0) fade(server);
         Reign r = reign(server);
         if (r.servants.isEmpty() && r.plagues.isEmpty()) return;
         boolean second = now % 20 == 0;

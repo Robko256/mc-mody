@@ -36,6 +36,15 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         }
         if (look == null || state.isInvisible) return;
         draw(look, null, pose, out, light, state);
+        Fan.Held fan = state.getRenderData(Fan.HELD);
+        if (fan != null) {
+            pose.pushPose();
+            getParentModel().root().translateAndRotate(pose);
+            ModelPart hand = fan.arm() == HumanoidArm.LEFT ? getParentModel().leftArm : getParentModel().rightArm;
+            hand.translateAndRotate(pose);
+            Fan.hand(pose, out, fan.open(), hand.yRot, LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 8), LightCoordsUtil.sky(light)), OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
         if (Looks.NAMES[look].equals("mask")) eyes(state, getParentModel(), pose, out);
     }
 

@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: opravy (brána, portál, sedenie, B, vejár), opravy_vejar (len vejár), hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -116,6 +116,7 @@ public final class ReviewCapture {
             if (scene.equals("astralne")) astral(false);
             if (scene.equals("sidlo")) astral(true);
             if (scene.equals("dom")) manor();
+            if (scene.startsWith("opravy")) FixScene.script(this, scene.endsWith("vejar"));
             if (scene.equals("spojenie")) meeting();
             if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();

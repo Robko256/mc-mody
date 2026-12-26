@@ -88,10 +88,9 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
             case TAB_WORLD -> {
                 EliteView.Place p = place(v);
                 if (p == null) return;
-                boolean free = p.kind < 0;
                 int half = PW / 2 - 2;
-                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = free && v.has(Order.MOTH);
-                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = free && v.has(Order.MOTH);
+                button(Ui.RX0, 106, half, 16, tr("world.calm"), UiButton.Kind.PRIMARY, () -> send(EliteNetwork.Action.CALM, p.id)).active = p.kind != Order.BUTTERFLY;
+                button(Ui.RX0 + half + 4, 106, half, 16, tr("world.fear"), UiButton.Kind.SECONDARY, () -> send(EliteNetwork.Action.FEAR, p.id)).active = p.kind != Order.MOTH && v.has(Order.MOTH);
                 for (int i = 0; i < p.votes.size() && i < 2; i++) {
                     EliteView.Vote t = p.votes.get(i);
                     int y = 152 + i * 34, number = p.id << 10 | t.id & 1023;

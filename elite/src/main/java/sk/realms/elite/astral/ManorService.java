@@ -3,6 +3,7 @@ package sk.realms.elite.astral;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -172,10 +173,73 @@ public final class ManorService {
         return Refusal.NONE;
     }
 
+    // ------------------------------------------------------------------ kovaná brána na ulicu a stará výplň portálu
+
+    /** Bližšie než {@link #OPENS} sa brána zakladateľovi otvorí, ďalej než {@link #CLOSES} sa za ním zavrie. */
+    private static final int OPENS = 7, CLOSES = 10, FRAMES = 3, STEP = 4;
+    /** Kde stoja krídla: zatvorené, v polovici, otvorené; {@code x} od osi, {@code z}, výška. Pravé krídlo je zrkadlové. */
+    private static final int[][][] LEAF = {{{3, Z1, 5}, {2, Z1, 5}, {1, Z1, 4}, {0, Z1, 4}}, {{3, Z1 - 1, 5}, {2, Z1 - 2, 5}, {1, Z1 - 3, 4}}, {{4, Z1 - 1, 5}, {4, Z1 - 2, 5}, {4, Z1 - 3, 4}}};
+    /** Kde práve je; −1 = treba zistiť zo sveta. */
+    private static int leaf = -1;
+    private static boolean checked;
+
+    static void reset() {
+        leaf = -1;
+        checked = false;
+    }
+
+    /** Je brána na ulicu otvorená? */
+    public static boolean open() { return leaf == FRAMES - 1; }
+
+    private static void street(MinecraftServer server, Order.Manor m) {
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
+        if (level == null) return;
+        if (!checked && level.isLoaded(at(m, 0, G + 15, -1))) {
+            checked = true;
+            // Domy postavené predtým, než sa výplň vedela otočiť.
+            BlockState right = AstralContent.GATE.get().defaultBlockState().rotate(level, at(m, 0, G + 15, -1), turn(m));
+            for (int x = -1; x <= 1; x++) for (int y = 0; y < 5; y++) {
+                BlockPos p = at(m, x, G + 15 + y, -1);
+                if (level.getBlockState(p).is(AstralContent.GATE) && level.getBlockState(p) != right) level.setBlock(p, right, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+        if (server.getTickCount() % STEP != 0) return;
+        BlockPos middle = at(m, 0, G + 1, Z1);
+        if (!level.isLoaded(middle) || !level.isLoaded(at(m, 4, G + 1, Z1 - 3)) || !level.isLoaded(at(m, -4, G + 1, Z1 - 3))) return;
+        if (leaf < 0) leaf = level.getBlockState(at(m, 4, G + 1, Z1 - 1)).is(Blocks.IRON_BARS) ? FRAMES - 1 : 0;
+        UUID founder = EliteService.order(server).founder();
+        ServerPlayer sp = founder == null ? null : server.getPlayerList().getPlayer(founder);
+        double far = sp == null || sp.level() != level ? Double.MAX_VALUE : Math.sqrt(sp.blockPosition().distSqr(middle));
+        int next = far <= OPENS ? Math.min(leaf + 1, FRAMES - 1) : far >= CLOSES ? Math.max(leaf - 1, 0) : leaf;
+        if (next == leaf) return;
+        if (next == 0 && !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(middle).inflate(3.5, 2, 3.5)).isEmpty()) return;
+        leaf(level, m, leaf, false);
+        if (leaf == 0 || next == 0) level.playSound(null, middle, next == 0 ? net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE : net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1, 0.6F);
+        leaf = next;
+        leaf(level, m, leaf, true);
+    }
+
+    private static void leaf(ServerLevel level, Order.Manor m, int frame, boolean put) {
+        List<BlockPos> cells = new ArrayList<>();
+        for (int[] c : LEAF[frame]) for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= c[2]; y++) {
+            BlockPos p = at(m, side * c[0], G + y, c[1]);
+            BlockState now = level.getBlockState(p);
+            if (put ? !now.isAir() : !now.is(Blocks.IRON_BARS)) continue;
+            level.setBlock(p, (put ? Blocks.IRON_BARS : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+            cells.add(p);
+        }
+        if (put) for (BlockPos p : cells) level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), Block.UPDATE_CLIENTS);
+    }
+
     /** Jedna vrstva za tik: najprv kocky zdola nahor, potom sa ploty, sklá a schody napoja na susedov. */
     static void tick(MinecraftServer server) {
         Order.Manor m = EliteService.order(server).manor;
-        if (m == null || m.layer < 0) return;
+        if (m == null) return;
+        if (m.layer < 0) {
+            street(server, m);
+            return;
+        }
+        reset();
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
         if (level == null || !level.isLoaded(at(m, -X, G, Z0)) || !level.isLoaded(at(m, X, G, Z1)) || !level.isLoaded(at(m, X, G, Z0)) || !level.isLoaded(at(m, -X, G, Z1))) return;
         int layers = HIGH - LOW + 1;
