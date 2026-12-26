@@ -853,7 +853,8 @@ public final class InvestMarket {
                 if (day % 7 == 0) {
                     // Zisk, ktorý patrí akcionárom (po podieloch rodín zakladateľov).
                     long profit = f.lastWeekProfit() * c.npc().shareholderBps() / 10_000;
-                    l.profits.add(profit);
+                    // Firma, ktorá ešte celý týždeň nepredávala (nový svet), výkaz nemá; nula by akciu otvorila za euro.
+                    if (!l.halted || profit != 0) l.profits.add(profit);
                     // Bežný zisk sa mení pomaly (roky); nová firma začína pod prvým výkazom, lebo začiatky bývajú nadpriemerné.
                     // Stratový prvý týždeň o bežnom zisku nič nehovorí: firma sa dovtedy hodnotí podľa priemeru výkazov.
                     if (l.normal <= 0) l.normal = profit > 0 ? Math.max(1, profit * c.rules().startPct() / 100.0) : 0;
@@ -874,7 +875,7 @@ public final class InvestMarket {
             long previous = l.price;
             if (!l.profits.isEmpty()) l.value = earningsValue(c.rules(), l, l.debt, cash);
             if (l.halted) {
-                if (!fresh) continue;
+                if (!fresh || l.npc && l.normal <= 0 && l.profits.size() < 4) continue;
                 // Prvý výkaz otvorí obchodovanie priamo na hodnote (predtým sa s akciou neobchoduje).
                 l.halted = false;
                 l.price = l.value;

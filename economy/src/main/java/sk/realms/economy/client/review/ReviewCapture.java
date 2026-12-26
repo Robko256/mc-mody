@@ -3153,8 +3153,8 @@ public final class ReviewCapture {
     private void newPlayerScript(boolean all) {
         command("kill @e[type=!player]", "clear @a", "gamemode survival @a", "difficulty peaceful");
         waitTicks(10);
-        List<String> craft = List.of("central_bank_counter", "bank_counter", "atm", "company_registry", "market_stall", "shop_counter", "notice_board", "player_bank_atm", "player_bank_branch",
-                "broker_book", "chess_table", "contract_table", "credit_register", "dovecote", "exchange", "fund_hourglass", "fund_scales", "holding_portrait", "holding_tree",
+        List<String> craft = List.of("central_bank_counter", "bank_counter", "atm", "company_registry", "market_stall", "shop_counter", "notice_board",
+                "broker_book", "credit_register", "dovecote", "exchange", "fund_hourglass", "fund_scales", "holding_portrait", "holding_tree",
                 "market_gate", "news_stand", "office_desk", "poster_board", "printing_press", "toll_gate", "trade_board", "trade_cart", "trade_signpost");
         java.util.Map<String, BlockPos> at = new java.util.HashMap<>();
         for (int i = 0; i < (all ? craft.size() : 6); i++) {
@@ -3204,7 +3204,7 @@ public final class ReviewCapture {
         useBlock(at.get("company_registry"));
         guiShot("novy_hrac", "firma_tyzden", "Moje firmy po 7 dňoch", null, null);
         client("zavrieť", mc -> mc.setScreen(null));
-        if (all) for (String b : List.of("exchange", "insurance_table", "credit_register", "news_stand", "chess_table", "office_desk", "trade_board", "contract_table")) {
+        if (all) for (String b : List.of("exchange", "credit_register", "news_stand", "office_desk", "trade_board")) {
             useBlock(at.get(b));
             guiShot("novy_hrac", "blok_" + b, "Prvé otvorenie: " + b, null, null);
         }

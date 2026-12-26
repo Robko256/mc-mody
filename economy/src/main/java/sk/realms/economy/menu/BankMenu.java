@@ -155,7 +155,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
     private CardColor color() {
         if (color == null) {
             CardData card = player instanceof ServerPlayer sp ? BankService.findCard(sp) : null;
-            color = card == null ? CardColor.GREEN : CardColor.byId(card.color());
+            color = card == null ? CardColor.BLUE : CardColor.byId(card.color());
         }
         return color;
     }

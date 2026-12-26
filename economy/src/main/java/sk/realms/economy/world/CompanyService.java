@@ -195,15 +195,28 @@ public final class CompanyService {
         if (owned(p, companyId).isEmpty()) return refused(CompanyRefusal.NOT_OWNER);
         CompanyRegistry r = registry(p);
         if (r.employees(companyId).stream().anyMatch(Employment::accountant)) return dismiss(p, companyId, Employment.ACCOUNTANT);
-        long wage = sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get());
+        long wage = accountantWage(r, companyId);
         state(p).ledger().openAccount(ACCOUNTANT_ACCOUNT, AccountKind.HOUSEHOLD, "", "household.city.trained_cautious", day(p));
         CompanyResult res = r.employ(companyId, new Employment(Employment.ACCOUNTANT, ACCOUNTANT_ACCOUNT, true, 1, wage, day(p), 1), day(p));
         return res.ok() ? ok("realms_economy.company.msg.accountant_hired", wage) : refused(res.refusal());
     }
 
+    /** Účtovník malého podniku robí len na pár hodín: plnú mzdu berie až pri piatich ľuďoch. */
+    static long accountantWage(CompanyRegistry r, String companyId) {
+        long people = 0;
+        for (Employment e : r.employees(companyId)) if (!e.accountant()) people += e.headcount();
+        return Math.max(1, sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()) * Math.min(6, people + 1) / 6);
+    }
+
     /** Raz za herný deň: účtovníci napíšu majiteľom, ktorí sú v hre, čo ich firmu ohrozuje. Keď je všetko v poriadku, mlčia. */
     static void accountants(MinecraftServer server, long day) {
         EconomyState state = EconomyService.state(server);
+        for (Company c : state.companies().all()) {
+            if (!c.active()) continue;
+            Employment now = state.companies().employees(c.id()).stream().filter(Employment::accountant).findFirst().orElse(null);
+            long wage = accountantWage(state.companies(), c.id());
+            if (now != null && now.dailyWage() != wage) state.companies().employ(c.id(), new Employment(now.employeeId(), now.payeeAccountId(), true, 1, wage, now.hiredDay(), now.level()), day);
+        }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             for (Company c : companiesOf(p)) {
                 if (!c.active() || state.companies().employees(c.id()).stream().noneMatch(Employment::accountant)) continue;
@@ -211,7 +224,7 @@ public final class CompanyService {
                 long balance = state.ledger().balance(c.accountId());
                 losers(p, server, c);
                 if (now.wages() > balance) warn(p, c, "wages", balance, now.wages());
-                else if (now.profit() < 0) warn(p, c, "loss", -now.profit(), 0);
+                else if (now.profit() < 0 && day - now.fromDay() == 3) warn(p, c, "loss", -now.profit(), 0);
                 long owed = 0;
                 for (Loan l : FinanceService.state(server).credit.loans) if (l.open() && l.borrower.equals(c.accountId())) owed += l.owed();
                 if (owed > 0) warn(p, c, "debt", owed, 0);
