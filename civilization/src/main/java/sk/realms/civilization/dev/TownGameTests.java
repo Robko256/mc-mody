@@ -302,6 +302,8 @@ final class TownGameTests {
         h.assertTrue(problem.isEmpty() && state(h).sitesOf(s.id()).size() == 1 && s.admin().log.getLast().asked(), "Prijatý návrh sa neurobil: " + problem);
         for (Office o : Office.values()) s.admin().stewards.put(o, new Admin.Steward(people.get(o.ordinal()).id(), Freedom.ACTS, 100));
         long day = CivilizationService.day(level.getServer()) + 1;
+        // Správca stavieb hneď ochorie: zastúpi ho iný správca, inak by osada bez skladu za pár dní vyhladovala.
+        people.get(Office.BUILD.ordinal()).sick = 4;
         for (int i = 0; i < 30; i++) {
             CivilizationService.runDay(level, s, day + i);
             for (int k = 0; k < 3; k++) WorkService.second(level, s, 1000 + k, k * 20L);

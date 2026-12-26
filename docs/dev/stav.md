@@ -5,6 +5,9 @@
 - **Testy**: JUnit, GameTesty (nové `reign_amoks`, `reign_holder`, `reign_moon`, `reign_abyss`, `reign_money`), snímky a videá z hry.
 - **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
 - **Ďalší krok**: 4. časť (28 akumov), potom dom a rezidencia.
+## 2026-12-26 – Nestabilné testy mesta a kultu
+- **Mesto** (`civ_town_stewards`): keď správca stavieb v prvý deň ochorel, nikto nestaval, osada nemala sklad, ľudia nemali z čoho jesť a do pár dní odišli. Chorého správcu teraz zastúpi iný správca; test chorobu vynucuje.
+- **Kult** (`cult_town`): pád „nikto sa nepohol“ sa nepodarilo zopakovať, príčina nie je známa. Test čaká dlhšie a pri páde vypíše stav postáv.
 
 ## 2026-12-26 – Elite: Argos sám (2. z 5 častí prerábky)
 - **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie s pávím chvostom, kupola z vejára, let akumy (cíti ľudí so silným citom), Argus, Possession a rozhovor v Intrusion, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
