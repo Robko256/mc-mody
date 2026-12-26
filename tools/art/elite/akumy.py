@@ -2,6 +2,7 @@
 Zdroj sú modely z akumy/zdroj; z priečinka návrhu sa berú pri prvom vložení. Pohyby sa v hre volajú všade rovnako:
 pokoj, chod, moc (na cieľ), velka (na celé mesto) a let (len nočný páv). Prípona _b je druhé pohlavie."""
 import json, pathlib, shutil, sys
+from cas import usporiadaj
 here = pathlib.Path(__file__).parent / 'akumy' / 'zdroj'; res = here.parents[4] / 'elite/src/main/resources/assets/realms_elite'
 BOTH = 'governess bride martyr majority overtime rematch forecast postscript blueprint montecristo strings frostbite gorgon stitched hyde verbatim undertow plusone freefall sisyphus'.split()
 ONE = 'blackout elder bastion cerberus insomnia echo heist pav_noc'.split()
@@ -25,7 +26,7 @@ for n in names:
         out.setdefault(name, v)
     # Kto vlastnú chôdzu nemá, kĺže v pokoji.
     out.setdefault('chod', out['pokoj'])
-    a['animations'] = out
+    a['animations'] = usporiadaj(out)
     (res / f'geckolib/animations/entity/akuma/{m}.animation.json').write_text(json.dumps(a, ensure_ascii=False, separators=(',', ':')) + '\n')
     shutil.copy(here / f'{n}.geo.json', res / f'geckolib/models/entity/akuma/{m}.geo.json')
     for s in ('', '_glowmask'): shutil.copy(here / f'{n}{s}.png', res / f'textures/entity/akuma/{m}{s}.png')
