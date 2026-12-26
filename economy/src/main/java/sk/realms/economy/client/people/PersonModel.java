@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.RealmsEconomy;
+import sk.realms.economy.people.Life;
 import sk.realms.economy.people.Look;
 
 /**
@@ -93,16 +94,17 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
     @Override
     public void setupAnim(S state) {
         super.setupAnim(state);
-        dress = Wardrobe.of(state.look, state.stage, state.outfit);
+        dress = Wardrobe.of(state.look, state.age, state.outfit);
         detail = state.distanceToCameraSq > 48 * 48 ? 2 : state.distanceToCameraSq > 24 * 24 ? 1 : 0;
         // V posteli bez klobúka.
         bareHead = state.asleep;
-        boolean female = Look.female(state.look), grown = state.stage > 0, up = !state.asleep && !state.isPassenger;
+        boolean female = Look.female(state.look), up = !state.asleep && !state.isPassenger;
         // Postava: štíhla, bežná, plecnatá, tučná.
-        int build = grown ? Look.build(state.look) : Look.NORMAL;
-        float wide = (female ? 0.94F : 1) * (build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.1F : build == Look.STOUT ? 1.2F : 1);
-        float deep = build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.08F : build == Look.STOUT ? 1.4F : 1;
-        float arm = (female || !grown ? 0.92F : 1) * (build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.12F : build == Look.STOUT ? 1.08F : 1);
+        int build = Look.build(state.look);
+        float grown = Life.grown(state.age);
+        float wide = (female ? 0.94F : 1) * adult(grown, build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.1F : build == Look.STOUT ? 1.2F : 1);
+        float deep = adult(grown, build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.08F : build == Look.STOUT ? 1.4F : 1);
+        float arm = (female ? 0.92F : adult(1 - grown, 0.92F)) * adult(grown, build == Look.SLIM ? 0.9F : build == Look.BROAD ? 1.12F : build == Look.STOUT ? 1.08F : 1);
         body.xScale = wide;
         body.zScale = deep;
         rightArm.xScale = leftArm.xScale = rightArm.zScale = leftArm.zScale = arm;
@@ -113,29 +115,33 @@ public class PersonModel<S extends PersonState> extends HumanoidModel<S> {
             rightLeg.xRot = Math.clamp(rightLeg.xRot * 0.8F, -0.8F, 0.8F);
             leftLeg.xRot = Math.clamp(leftLeg.xRot * 0.8F, -0.8F, 0.8F);
         }
-        rightLeg.xScale = leftLeg.xScale = build == Look.SLIM ? 0.92F : build == Look.NORMAL ? 1 : 1.08F;
-        rightLeg.zScale = leftLeg.zScale = build == Look.STOUT ? 1.15F : 1;
-        boolean old = state.stage == 3 && up;
-        // Starý človek je zhrbený.
-        if (old) {
-            body.xRot += 0.2F;
-            body.y += 0.23F;
-            body.z -= 2.26F;
-            skirt.xRot = -0.2F;
-            head.y += 0.8F;
-            head.z -= 2.2F;
-            rightArm.z -= 1.5F;
-            leftArm.z -= 1.5F;
-            rightArm.y += 0.5F;
-            leftArm.y += 0.5F;
+        rightLeg.xScale = leftLeg.xScale = adult(grown, build == Look.SLIM ? 0.92F : build == Look.NORMAL ? 1 : 1.08F);
+        rightLeg.zScale = leftLeg.zScale = adult(grown, build == Look.STOUT ? 1.15F : 1);
+        // Chrbát sa zohýna postupne od šesťdesiatky.
+        float old = up ? Life.stoop(state.age) : 0;
+        if (old > 0) {
+            body.xRot += 0.2F * old;
+            body.y += 0.23F * old;
+            body.z -= 2.26F * old;
+            skirt.xRot = -0.2F * old;
+            head.y += 0.8F * old;
+            head.z -= 2.2F * old;
+            rightArm.z -= 1.5F * old;
+            leftArm.z -= 1.5F * old;
+            rightArm.y += 0.5F * old;
+            leftArm.y += 0.5F * old;
         }
         bend = new PersonMesh.Bend(rightLeg.xRot, leftLeg.xRot, state.isPassenger);
         prop.visible = dress.prop() != null && up && !state.isUsingItem && !state.isCrouching && state.attackTime <= 0 && state.rightHandItemState.isEmpty() && (!dress.prop().both() || state.leftHandItemState.isEmpty());
         if (prop.visible) hold(dress.prop());
-        // Dieťa má väčšiu hlavu, nízky dospelý nie maličkú.
-        float big = grown ? (float) Math.sqrt(100.0 / Look.height(state.look)) : 1.22F;
-        head.xScale = head.yScale = head.zScale = big;
+        // Batoľa má hlavu voči telu najväčšiu, s rastom sa pomer zmenší; nízky dospelý ju nemá maličkú. Tvár je u každého inak široká.
+        float big = (1 + 0.36F * (1 - Math.min(1, state.age / 17F))) * (float) Math.sqrt(1 / Life.tall(state.look, state.age));
+        head.yScale = head.zScale = big;
+        head.xScale = big * (0.95F + Look.roll(state.look, 57, 5) * 0.025F);
     }
+
+    /** Znak dospelej postavy: u detí sa neprejaví, od dvanástich do osemnástich postupne pribudne. */
+    private static float adult(float grown, float scale) { return 1 + (scale - 1) * grown; }
 
     /** Ruka drží vec: visiaca sa hýbe s ňou, zdvihnutá ostáva zvislá. */
     private void hold(PersonMesh.Part p) {

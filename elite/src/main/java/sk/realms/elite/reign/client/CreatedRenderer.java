@@ -23,7 +23,7 @@ public class CreatedRenderer extends MobRenderer<FormEntity, PersonState, Person
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, itemModelResolver);
         state.look = entity.look();
-        state.stage = entity.stage();
+        state.age = entity.age();
         state.outfit = Outfit.PLAIN;
         state.isCrouching = entity.down();
     }

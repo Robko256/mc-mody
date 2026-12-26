@@ -181,7 +181,7 @@ public final class ReviewCapture {
             EliteService.restore(p);
             sk.realms.elite.core.Order o = EliteService.order(srv);
             var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(p.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
-            body.person = sk.realms.economy.mind.Townsfolk.pick(p.getRandom());
+            body.person = sk.realms.economy.mind.Townsfolk.pick(p.level().getServer(), p.getRandom());
             body.setNoAi(true);
             body.snapTo(p.getX() + 2, p.getY(), p.getZ(), 0, 0);
             p.level().addFreshEntity(body);

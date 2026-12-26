@@ -57,6 +57,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     /** Práca (bity 0–4), vekový stupeň (5–6) a sedenie na lavičke (7). */
     private static final EntityDataAccessor<Integer> LOOKS = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    /** Vek tela v rokoch. */
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final int SITTING = 1 << 7;
     /** Po toľkých tickoch neúspešnej cesty domov sa obyvateľ bezpečne presunie k vlastnej posteli. */
@@ -80,7 +82,8 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         super.defineSynchedData(builder);
         builder.define(ACT, 0);
         builder.define(SKIN, 0);
-        builder.define(LOOKS, 1 << 5);
+        builder.define(LOOKS, 0);
+        builder.define(AGE, 28);
     }
 
     @Override
@@ -109,12 +112,13 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     /** Zosúladí vzhľad so záznamom: meno po sobáši, práca, vek a vzrast. */
     public void refresh(Citizen c) {
         entityData.set(SKIN, c.skin());
-        int stage = c.child() ? 0 : c.years < 45 ? 1 : c.years < 62 ? 2 : 3;
-        entityData.set(LOOKS, c.job().ordinal() | stage << 5 | (sitting() ? SITTING : 0));
+        // Vek podľa hodín osád, nie podľa záznamu z poslednej dávky: po načítaní sveta by telo na chvíľu omladlo.
+        if (level() instanceof ServerLevel sl) c.grow(CivilizationService.time(sl.getServer()));
+        entityData.set(AGE, c.bodyAge());
+        entityData.set(LOOKS, c.job().ordinal() | (sitting() ? SITTING : 0));
         if (getCustomName() == null || !getCustomName().getString().equals(c.fullName())) setCustomName(Component.literal(c.fullName()));
-        // Výška sa u dospelých mierne líši, deti rastú do šestnástich.
-        double adult = 0.95 + Math.floorMod(c.id().hashCode(), 9) * 0.01 + (c.female() ? -0.02 : 0.02);
-        double size = c.years >= Citizen.ADULT ? adult : 0.42 + (adult - 0.42) * c.years / Citizen.ADULT;
+        // Rast je tu, aby malé dieťa malo aj malé telo; vlastnú výšku človeka pridá vykreslenie (Life.tall).
+        double size = sk.realms.economy.people.Life.growth(c.bodyAge());
         var attribute = getAttribute(Attributes.SCALE);
         if (attribute != null && Math.abs(attribute.getBaseValue() - size) > 0.001) {
             attribute.setBaseValue(size);
@@ -123,8 +127,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
     }
 
     public int job() { return entityData.get(LOOKS) & 31; }
-    /** 0 dieťa, 1 dospelý, 2 prešedivený, 3 senior. */
-    @Override public int stage() { return entityData.get(LOOKS) >> 5 & 3; }
+    @Override public int age() { return entityData.get(AGE); }
     public boolean sitting() { return (entityData.get(LOOKS) & SITTING) != 0; }
     public void sit(boolean on) { entityData.set(LOOKS, entityData.get(LOOKS) & ~SITTING | (on ? SITTING : 0)); }
 

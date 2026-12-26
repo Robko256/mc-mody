@@ -234,9 +234,11 @@ public final class VenueLife {
         v.setInvulnerable(true);
         v.addTag(VenueSite.TAG);
         RandomSource r = level.getRandom();
-        v.person = sk.realms.economy.mind.Townsfolk.pick(r);
+        v.person = sk.realms.economy.mind.Townsfolk.pick(level.getServer(), r, 8);
         Holder.Reference<net.minecraft.world.entity.npc.villager.VillagerType> type = BuiltInRegistries.VILLAGER_TYPE.getRandom(r).orElseThrow();
-        v.setVillagerData(new VillagerData(type, BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow(), 1 + r.nextInt(3)));
+        // Deti a starí do budovy nechodia v pracovnom odeve.
+        var work = v.stage() == 0 || v.stage() == 3 ? BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE) : BuiltInRegistries.VILLAGER_PROFESSION.getRandom(r).orElseThrow();
+        v.setVillagerData(new VillagerData(type, work, 1 + r.nextInt(3)));
         if (level.addFreshEntity(v)) l.guests.add(g);
     }
 

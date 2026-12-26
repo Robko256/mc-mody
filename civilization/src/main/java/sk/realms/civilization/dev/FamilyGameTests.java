@@ -183,6 +183,12 @@ final class FamilyGameTests {
         CitizenEntity adult = (CitizenEntity) level.getEntity(people(h, s).get(1).body());
         h.assertTrue(small.stage() == 0 && small.getAttributeValue(Attributes.SCALE) < 0.75 && small.getBbHeight() < adult.getBbHeight() * 0.8, "Dieťa nie je menšie");
         h.assertTrue(elder.stage() == 3, "Senior nemá šediny");
+        for (Citizen c : people(h, s)) if (c.body() != null && level.getEntity(c.body()) instanceof CitizenEntity e) h.assertTrue(e.age() == c.age(CivilizationService.time(level.getServer())), c.fullName() + ": telo má iný vek než karta");
+        // Ten istý záznam o štyridsať rokov neskôr: telo vyrástlo a zostarlo s ním.
+        Citizen later = new Citizen(kid.id(), s.id(), kid.firstName(), kid.lastName(), kid.female(), kid.skin(), 6, CivilizationService.time(level.getServer()) - 60L * Citizen.TICKS_PER_YEAR, Role.SETTLER);
+        CitizenEntity grown = sk.realms.civilization.content.CivContent.CITIZEN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+        grown.refresh(later);
+        h.assertTrue(grown.age() == 66 && grown.stage() == 3 && grown.skin() == small.skin() && grown.getBbHeight() > small.getBbHeight() * 1.3, "Človek nezostarol");
         elder.snapTo(bench.getX() + 0.5, bench.getY(), bench.getZ() + 1.5);
         h.succeedWhen(() -> {
             h.assertTrue(elder.sitting() && elder.distanceToSqr(bench.getX() + 0.5, bench.getY() + 0.5, bench.getZ() + 0.5) < 0.5, "Senior nesedí na lavičke");

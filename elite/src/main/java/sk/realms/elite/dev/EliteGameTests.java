@@ -462,7 +462,7 @@ public final class EliteGameTests {
         helper.assertTrue(Meeting.begin(f, moth) == Meeting.Refusal.NO_MIND, "do hmyzu sa dá vojsť");
         moth.discard();
         var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
-        body.person = sk.realms.economy.mind.Townsfolk.pick(helper.getLevel().getRandom());
+        body.person = sk.realms.economy.mind.Townsfolk.pick(helper.getLevel().getServer(), helper.getLevel().getRandom());
         body.snapTo(f.getX() + 1, f.getY(), f.getZ(), 0, 0);
         helper.getLevel().addFreshEntity(body);
         var who = body.person;
@@ -496,7 +496,7 @@ public final class EliteGameTests {
         k.grow(day + 2);
         helper.assertTrue(k.blue == 1 && r.feathers() == 2 && k.cocoons > 0 && k.moths > 1, "páv alebo mory nerastú: " + k.blue + " " + k.cocoons + " " + k.moths);
         var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
-        body.person = sk.realms.economy.mind.Townsfolk.pick(f.getRandom());
+        body.person = sk.realms.economy.mind.Townsfolk.pick(f.level().getServer(), f.getRandom());
         f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.STONE));
         helper.assertTrue(!Nursery.use(f, kind, 0), "húsenica zjedla kameň");
         f.getInventory().setItem(f.getInventory().getSelectedSlot(), sk.realms.elite.content.KeepsakeItem.create(body.person, "Skúška"));

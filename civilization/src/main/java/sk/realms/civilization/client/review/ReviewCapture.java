@@ -194,6 +194,7 @@ public final class ReviewCapture {
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
         if (scene.equals("vtaky")) birdScript();
         if (scene.equals("tvare")) populationScript();
+        if (scene.equals("vek")) ageScript();
         if (scene.equals("ulica")) streetScript();
         if (scene.equals("hry")) gamesScript();
         if (scene.equals("odevy")) outfitScript();
@@ -931,6 +932,89 @@ public final class ReviewCapture {
         for (int i = 0; i < 4; i++) {
             waitTicks(6);
             shot("svet/vtaky_hus_" + i, "Hus syčí na hráča", "world", null, null);
+        }
+    }
+
+    /** Život človeka: tí istí ľudia v deviatich vekoch, zmiešaná osada a tí istí susedia o dvadsať rokov (docs/civilization/36). */
+    private void ageScript() {
+        BlockPos hall = new BlockPos(0, -60, -20);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 -20 " + HALL + "[facing=south]", "fill -9 -61 4 9 -61 110 minecraft:smooth_stone");
+        int[] ages = {2, 7, 13, 19, 28, 42, 56, 68, 82};
+        List<Citizen> town = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(77);
+            for (int r = 0; r < 6; r++) {
+                boolean female = r % 2 == 0;
+                int look = Look.random(rng, female);
+                List<Citizen> row = new ArrayList<>();
+                for (int age : ages) row.add(clovek(srv, female, look, age));
+                rad(srv, row, -4.4, 10 + r * 10, 1.1);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 6; r++) {
+            double z = 10 + r * 10;
+            look(new Vec3(0, -58.3, z + 5.2), new Vec3(0, -59, z));
+            waitTicks(25);
+            shot("svet/vek_" + r, "Jeden človek od detstva po starobu", "world", null, null);
+            for (int half = 0; half < 2 && r < 2; half++) {
+                look(new Vec3(half == 0 ? -2.6 : 2.6, -58.5, z + 2.6), new Vec3(half == 0 ? -2.6 : 2.6, -58.8, z));
+                waitTicks(20);
+                shot("svet/vek_" + r + "_" + half, "Tvár v rôznom veku", "world", null, null);
+            }
+        }
+        look(new Vec3(0, -57.9, 14.6), new Vec3(0, -59.2, 9));
+        waitTicks(60);
+        server(srv -> {
+            Settlement s = osada(srv);
+            for (Citizen c : CivilizationService.state(srv).citizensOf(s)) if (c.role() != Role.FOUNDER) {
+                if (c.body() != null && srv.overworld().getEntity(c.body()) instanceof Entity e) e.discard();
+                CivilizationService.state(srv).removeCitizen(c.id());
+            }
+            java.util.Random rng = new java.util.Random(77);
+            for (int r = 0; r < 2; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 9; i++) row.add(clovek(srv, (i + r) % 2 == 0, Look.random(rng, (i + r) % 2 == 0), 1 + (i * 37 + r * 19) % 84));
+                town.addAll(row);
+                rad(srv, row, -4.4 + r * .5, 10 - r * 1.3, 1.1);
+            }
+        });
+        look(new Vec3(0, -57.9, 14.6), new Vec3(0, -59.2, 9));
+        waitTicks(25);
+        shot("svet/vek_osada", "Ľudia osady v rôznom veku", "world", null, null);
+        // Dvadsať dní = desať rokov; osada z ukážky nemá sklad ani domy, preto ju po dňoch kŕmim, nech zostarnú a neodídu.
+        for (int d = 0; d < 20; d++) {
+            server(srv -> {
+                for (Citizen c : CivilizationService.state(srv).citizensOf(osada(srv))) {
+                    c.setHungryDays(0);
+                    c.mood = 80;
+                    c.health = 95;
+                }
+                sk.realms.economy.world.EconomyClock.get(srv).queue(1);
+            });
+            waitTicks(25);
+        }
+        command("time set 3000");
+        waitTicks(60);
+        server(srv -> {
+            for (Citizen c : town) System.out.println("[vek] " + c.fullName() + " " + c.age(CivilizationService.time(srv)) + (CivilizationService.state(srv).citizen(c.id()) == null ? " zomrel" : ""));
+        });
+        shot("svet/vek_osada_potom", "Tí istí ľudia o desať rokov", "world", null, null);
+        for (int i : new int[]{2, 5}) {
+            server(srv -> {
+                Citizen c = town.get(i);
+                player(srv).teleportTo(srv.overworld(), -4.4 + i * 1.1, -60, 12, java.util.Set.of(), 180, 0, true);
+                sk.realms.economy.menu.PersonMenu.open(player(srv), c.id());
+            });
+            waitTicks(20);
+            guiShot("vek_karta_" + i, "Karta človeka s vekom");
+            client("zavri", mc -> mc.player.closeContainer());
         }
     }
 

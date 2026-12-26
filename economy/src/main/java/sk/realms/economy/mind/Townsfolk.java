@@ -17,6 +17,7 @@ import sk.realms.economy.content.VenueVisitor;
 import sk.realms.economy.npc.Education;
 import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.Temperament;
+import sk.realms.economy.people.Life;
 import sk.realms.economy.power.MagnateBook;
 import sk.realms.economy.world.NpcService;
 import sk.realms.economy.world.PowerService;
@@ -24,9 +25,10 @@ import sk.realms.economy.world.PowerService;
 /**
  * Mešťania z Economy. Domácnosti mesta sa ďalej počítajú po skupinách, ale z každej majú traja ľudia stále meno, povahu a pamäť:
  * chodia po budovách, prichádzajú o prácu spolu so svojou skupinou a dá sa s nimi hovoriť. K nim patria magnáti.
+ * Každé z ich miest je rod: človek na ňom starne, zomrie a po ňom vyrastá ďalší s iným menom aj tvárou ({@link Life#turn}).
  */
 public final class Townsfolk implements Folk.Source {
-    private static final int FACES = 3;
+    private static final int FACES = 3, RETIRED = 62;
     private static final String[] MEN = {"Adam", "Boris", "Cyril", "Dalibor", "Emil", "Filip", "Gabriel", "Hugo", "Igor", "Ján", "Karol", "Ľuboš", "Marek", "Norbert", "Oskar", "Pavol",
             "Róbert", "Samuel", "Tibor", "Urban", "Viktor", "Zoltán", "Alojz", "Bohuš"};
     private static final String[] WOMEN = {"Alžbeta", "Beáta", "Cecília", "Darina", "Edita", "Flóra", "Gizela", "Hana", "Irena", "Jolana", "Klára", "Lýdia", "Magda", "Nina", "Oľga", "Paula",
@@ -36,20 +38,49 @@ public final class Townsfolk implements Folk.Source {
             {"Rybár", "Rybárová"}, {"Sedlák", "Sedláková"}, {"Tkáč", "Tkáčová"}, {"Urban", "Urbanová"}, {"Vrabec", "Vrabcová"}, {"Zeman", "Zemanová"}, {"Bielik", "Bieliková"}, {"Hudec", "Hudecová"},
             {"Slivka", "Slivková"}, {"Tomko", "Tomková"}};
 
-    /** Jeden stály mešťan. */
-    private record Face(UUID id, String name, boolean female, int age, Education education, Temperament temperament, int seat) {
+    /** Miesto rodu v meste; {@code first} je vek prvého človeka v roku 0. */
+    private record Seat(UUID root, int n, int first, Education education, Temperament temperament, int seat) {
     }
 
-    private static final Map<UUID, Face> ALL = new LinkedHashMap<>();
+    /** Človek, ktorý na mieste práve žije. */
+    private record Face(UUID id, String name, boolean female, int age, Seat at) {
+        boolean adult() { return age >= Life.ADULT; }
+    }
+
+    private static final List<Seat> SEATS = new ArrayList<>();
+    /** Dnešní ľudia; zmenia sa len s rokom sveta. */
+    private static Map<UUID, Face> now = Map.of();
+    private static long nowYear = Long.MIN_VALUE;
 
     static {
         int n = 0;
         for (Education e : Education.values()) for (Temperament t : Temperament.values()) for (int i = 0; i < FACES; i++, n++) {
-            UUID id = id("mesto/" + e.key() + "/" + t.key() + "/" + i);
-            boolean female = n % 2 == 1;
-            // Každé krstné meno je len raz.
-            ALL.put(id, new Face(id, (female ? WOMEN : MEN)[n / 2] + " " + LAST[n * 5 % 24][female ? 1 : 0], female, 20 + n * 17 % 45, e, t, i));
+            // Mesto nezačína len z dospelých: šestina sú deti, osmina starí.
+            int first = n % 6 == 5 ? 4 + n % 11 : n % 8 == 0 ? 66 + n % 13 : 20 + n * 17 % 45;
+            SEATS.add(new Seat(id("mesto/" + e.key() + "/" + t.key() + "/" + i), n, first, e, t, i));
         }
+    }
+
+    private static Face live(Seat s, long year) {
+        Life.Turn t = Life.turn(s.root.getLeastSignificantBits(), s.first, 0, 66, 26, year);
+        int g = t.generation(), n = s.n;
+        // Každé krstné meno je v prvej generácii len raz, priezvisko sa v rode dedí.
+        boolean female = (n + g) % 2 == 1;
+        return new Face(Life.heir(s.root, g), (female ? WOMEN : MEN)[(n / 2 + g * 7) % 24] + " " + LAST[n * 5 % 24][female ? 1 : 0], female, t.age(), s);
+    }
+
+    private static synchronized Map<UUID, Face> faces(MinecraftServer server) {
+        long year = Minds.day(server) / Life.DAYS_PER_YEAR;
+        if (year != nowYear) {
+            Map<UUID, Face> out = new LinkedHashMap<>();
+            for (Seat s : SEATS) {
+                Face f = live(s, year);
+                out.put(f.id, f);
+            }
+            now = out;
+            nowYear = year;
+        }
+        return now;
     }
 
     private static UUID id(String s) { return UUID.nameUUIDFromBytes(("realms_economy:" + s).getBytes(StandardCharsets.UTF_8)); }
@@ -61,36 +92,42 @@ public final class Townsfolk implements Folk.Source {
         return s == null ? "" : s.name();
     }
 
-    /** Náhodný mešťan, ktorý práve vošiel do budovy. */
-    public static UUID pick(RandomSource r) { return List.copyOf(ALL.keySet()).get(r.nextInt(ALL.size())); }
+    /** Náhodný dospelý mešťan. */
+    public static UUID pick(MinecraftServer server, RandomSource r) { return pick(server, r, Life.ADULT); }
+
+    /** Náhodný mešťan, ktorý má aspoň {@code from} rokov. */
+    public static UUID pick(MinecraftServer server, RandomSource r, int from) {
+        List<Face> some = faces(server).values().stream().filter(f -> f.age >= from).toList();
+        return some.get(r.nextInt(some.size())).id;
+    }
 
     @Override
     public Collection<Folk.Person> all(MinecraftServer server) {
         List<Folk.Person> out = new ArrayList<>();
-        for (Face f : ALL.values()) out.add(person(server, f));
+        for (Face f : faces(server).values()) out.add(person(server, f));
         for (MagnateBook.Magnate m : PowerService.state(server).magnates.active()) out.add(person(server, m));
         return out;
     }
 
     @Override
     public Folk.@Nullable Person find(MinecraftServer server, UUID id) {
-        Face f = ALL.get(id);
+        Face f = faces(server).get(id);
         if (f != null) return person(server, f);
         for (MagnateBook.Magnate m : PowerService.state(server).magnates.active()) if (magnate(m.id).equals(id)) return person(server, m);
         return null;
     }
 
     private static @Nullable HouseholdGroup group(MinecraftServer server, Face f) {
-        for (HouseholdGroup g : NpcService.city(server).groups()) if (g.education() == f.education && g.temperament() == f.temperament) return g;
+        for (HouseholdGroup g : NpcService.city(server).groups()) if (g.education() == f.at.education && g.temperament() == f.at.temperament) return g;
         return null;
     }
 
     private static Folk.Person person(MinecraftServer server, Face f) {
         HouseholdGroup g = group(server, f);
-        int wealth = g == null ? 30 : 10 + g.householdClass().ordinal() * 30 + f.seat * 5;
+        int wealth = g == null ? 30 : 10 + g.householdClass().ordinal() * 30 + f.at.seat * 5;
         boolean idle = MindData.get(server).book.jobless.contains(f.id.toString());
-        String role = "realms_economy.mind.role." + (idle ? "jobless" : f.education.key()) + (f.female ? ".f" : ".m");
-        return new Folk.Person(f.id, f.name, f.female, f.age, List.of(new Folk.Role(role, city(server))), wealth, 5 + f.education.ordinal() * 8, null);
+        String role = "realms_economy.mind.role." + (!f.adult() ? "child" : f.age >= RETIRED ? "retired" : idle ? "jobless" : f.at.education.key()) + (f.female ? ".f" : ".m");
+        return new Folk.Person(f.id, f.name, f.female, f.age, List.of(new Folk.Role(role, city(server))), wealth, f.adult() ? 5 + f.at.education.ordinal() * 8 : 0, null);
     }
 
     private static Folk.Person person(MinecraftServer server, MagnateBook.Magnate m) {
@@ -101,7 +138,7 @@ public final class Townsfolk implements Folk.Source {
 
     @Override
     public Folk.@Nullable Where where(MinecraftServer server, UUID id) {
-        if (!ALL.containsKey(id)) return null;
+        if (!faces(server).containsKey(id)) return null;
         for (ServerLevel level : server.getAllLevels()) for (VenueVisitor v : level.getEntities(sk.realms.economy.content.BuildingContent.VISITOR.get(), v -> id.equals(v.person))) return new Folk.Where(level.dimension(), v.blockPosition(), v);
         return null;
     }
@@ -111,15 +148,28 @@ public final class Townsfolk implements Folk.Source {
 
     /** Denná dávka: mešťan zažije to, čo jeho skupina; magnáti podľa vnútených emócií menia vzťah k hráčom. */
     static void day(MinecraftServer server, MindData.Book book) {
-        for (Face f : ALL.values()) {
+        // Kto bol v meste naposledy a dnes už na jeho mieste vyrastá niekto iný, zomrel.
+        java.util.Set<String> alive = new java.util.HashSet<>();
+        for (UUID id : faces(server).keySet()) alive.add(id.toString());
+        for (String id : book.living) if (!alive.contains(id)) {
+            book.jobless.remove(id);
+            Minds.gone(server, UUID.fromString(id));
+        }
+        book.living = alive;
+        for (Face f : faces(server).values()) {
             HouseholdGroup g = group(server, f);
             if (g == null || g.households() == 0) continue;
             String key = f.id.toString();
+            if (!f.adult() || f.age >= RETIRED) {
+                book.jobless.remove(key);
+                if (g.fulfilledBps() < 5_000 + f.at.seat * 1_000) Minds.happen(server, f.id, Happening.HUNGER);
+                continue;
+            }
             // Prvý z trojice príde o prácu, keď je bez nej štvrtina skupiny, posledný až pri troch štvrtinách.
-            boolean idle = g.unemployed() * 4L >= g.households() * (f.seat + 1L);
+            boolean idle = g.unemployed() * 4L >= g.households() * (f.at.seat + 1L);
             if (idle && book.jobless.add(key)) Minds.happen(server, f.id, Happening.LOST_JOB);
             else if (!idle && book.jobless.remove(key)) Minds.happen(server, f.id, Happening.GOT_JOB);
-            if (g.fulfilledBps() < 5_000 + f.seat * 1_000) Minds.happen(server, f.id, Happening.HUNGER);
+            if (g.fulfilledBps() < 5_000 + f.at.seat * 1_000) Minds.happen(server, f.id, Happening.HUNGER);
         }
         long day = Minds.day(server);
         for (MagnateBook.Magnate m : PowerService.state(server).magnates.active()) {

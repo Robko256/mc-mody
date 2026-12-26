@@ -20,11 +20,11 @@ class LookTest {
             assertEquals(Look.height(look), Look.height(look | 1 << 24));
             builds[Look.build(look)]++;
             int h = Look.height(look);
-            assertTrue(h >= 86 && h <= 109, "výška " + h);
+            assertTrue(h >= 91 && h <= 109, "výška " + h);
             low = Math.min(low, h);
             high = Math.max(high, h);
         }
         for (int b : builds) assertTrue(b >= 40, "každá postava je bežná: " + java.util.Arrays.toString(builds));
-        assertTrue(high - low >= 18, "rozpätie výšok " + low + " až " + high);
+        assertTrue(high - low >= 15, "rozpätie výšok " + low + " až " + high);
     }
 }

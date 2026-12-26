@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Vek ľudí a kolobeh života (modernizácia, 16. časť)
+- **Stav**: telo každého človeka zodpovedá veku v okne, ľudia mesta aj osady postupne starnú, zomierajú a prichádzajú noví (`docs/civilization/36`). 12 odevov, 16 účesov a 3 brady navyše.
+- **Testy**: JUnit všetkých modov (nový `LifeTest`, 200-ročná simulácia osady), GameTest `mind_body`, snímky `REVIEW_SCENE=vek`.
+- **Neoverené**: hranie rukou, dlhá hra v skutočnom svete. Magnáti a politici nestarnú (nemajú telo).
+- **Ďalší krok**: tržnica, kostol, škola a dielne v novom štýle; sídla členov Elity po dokončení zakladateľa.
+
 ## 2026-12-26 – Verejné budovy, kúpele a hry v aréne (modernizácia, 15. časť)
 - **Stav**: radnica s idúcimi hodinami, pokladnica, krčma, kúpele a aréna v novom štýle; kúpele a aréna sú nové druhy pracovísk (`docs/civilization/35`). Celý koncept mesta je v kóde.
 - **Testy**: JUnit, GameTesty Civilization (nové `civ_leisure_*`, `civ_build_every_plan` stavia 234 plánov), snímky `REVIEW_SCENE=verejne`, `verejne_trade`, `hry`.

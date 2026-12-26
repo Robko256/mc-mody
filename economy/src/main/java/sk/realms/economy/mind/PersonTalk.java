@@ -87,6 +87,8 @@ public final class PersonTalk {
         v.name = who.name();
         v.female = who.female();
         v.age = who.age();
+        Folk.Face face = Folk.face(server, id);
+        v.body = face == null ? who.age() : face.age();
         v.inside = Minds.sees(p);
         v.near = Folk.reaches(p, id);
         v.book = PersonMenu.book(p, id) != null;

@@ -19,8 +19,8 @@ public final class MindData extends SavedData {
     public static final class Book {
         public Map<String, Mind> minds = new HashMap<>();
         public long pruned = -1;
-        /** Hráči, ktorí sa už s niekým porozprávali (krok sprievodcu), a mešťania, ktorí sú dnes bez práce. */
-        public Set<String> talkers = new HashSet<>(), jobless = new HashSet<>();
+        /** Hráči, ktorí sa už s niekým porozprávali (krok sprievodcu), mešťania, ktorí sú dnes bez práce, a tí, čo naposledy žili. */
+        public Set<String> talkers = new HashSet<>(), jobless = new HashSet<>(), living = new HashSet<>();
     }
 
     private static final Gson GSON = new Gson();
