@@ -58,6 +58,7 @@ final class TownStartGameTests {
         RivalService.react(server);
         h.assertTrue(sold.price > 1, "Konkurent predáva pod náklad");
 
+        RivalService.devClear(h.getLevel().getServer().overworld(), my, 200);
         FirstTown.devForget(server);
         WorkGameTests.done(h, s);
     }

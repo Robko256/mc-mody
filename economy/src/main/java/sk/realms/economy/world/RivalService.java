@@ -131,6 +131,20 @@ public final class RivalService {
         return s == null ? null : front(s, 0);
     }
 
+    /** Test po sebe upratuje: podniky v okolí zmiznú aj s ľuďmi a stavbou, aby neplatili mzdy do ďalších skúšok. */
+    public static void devClear(ServerLevel level, BlockPos near, int radius) {
+        MinecraftServer server = level.getServer();
+        Finance.Ctx c = FinanceService.ctx(server);
+        for (VenueData.Site s : List.copyOf(VenueData.get(server).sites)) {
+            if (!s.origin.closerThan(near, radius)) continue;
+            for (Employment e : List.copyOf(c.companies().employees(s.company))) c.companies().dismiss(s.company, e.employeeId(), c.day());
+            CommerceService.state(server).directors.directors.remove(s.company);
+            CommerceService.state(server).shops.shops.remove(s.company);
+            VenueSite.razeNow(level, s);
+        }
+        streetAt = Long.MIN_VALUE;
+    }
+
     /** Predbehol už hráč aspoň raz svojho konkurenta? */
     public static boolean beaten(MinecraftServer server, String player) {
         return CommerceService.state(server).directors.directors.values().stream().anyMatch(d -> d.against.equals(player) && d.beaten);

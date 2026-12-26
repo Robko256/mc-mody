@@ -28,6 +28,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -84,6 +86,8 @@ public final class FirstTown {
     private static final int SEARCH = 384, GRID = 16;
     private static final int LAY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final int PEOPLE = 40;
+    /** Starý svet: ako ďaleko od hráča sa hľadá a koľko tikov smel niekto na mieste stráviť. */
+    private static final int AWAY = 1_500, TOUCHED = 200;
 
     /** Uložený priebeh: krok, miesto a majiteľ. {@code step} = {@link #DONE} po dokončení. */
     public static final class Data extends SavedData {
@@ -92,14 +96,16 @@ public final class FirstTown {
                 BlockPos.CODEC.optionalFieldOf("at").forGetter(d -> Optional.ofNullable(d.at)),
                 UUIDUtil.STRING_CODEC.optionalFieldOf("owner").forGetter(d -> Optional.ofNullable(d.owner)),
                 Codec.STRING.optionalFieldOf("owner_name", "").forGetter(d -> d.ownerName),
-                UUIDUtil.STRING_CODEC.optionalFieldOf("settlement").forGetter(d -> Optional.ofNullable(d.settlement))
-        ).apply(i, (step, at, owner, name, settlement) -> {
+                UUIDUtil.STRING_CODEC.optionalFieldOf("settlement").forGetter(d -> Optional.ofNullable(d.settlement)),
+                BlockPos.CODEC.optionalFieldOf("near").forGetter(d -> Optional.ofNullable(d.near))
+        ).apply(i, (step, at, owner, name, settlement, near) -> {
             Data d = new Data();
             d.step = step;
             d.at = at.orElse(null);
             d.owner = owner.orElse(null);
             d.ownerName = name;
             d.settlement = settlement.orElse(null);
+            d.near = near.orElse(null);
             return d;
         }));
         static final SavedDataType<Data> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "first_town"), Data::new, CODEC);
@@ -110,6 +116,8 @@ public final class FirstTown {
         @Nullable UUID owner;
         String ownerName = "";
         @Nullable UUID settlement;
+        /** Len starý svet: okolo čoho hľadať miesto, na ktorom ešte nikto nebol. */
+        @Nullable BlockPos near;
 
         static Data get(MinecraftServer server) { return server.getDataStorage().computeIfAbsent(TYPE); }
     }
@@ -199,17 +207,19 @@ public final class FirstTown {
                 .requires(s -> s.getPlayer() != null).executes(c -> command(c.getSource().getPlayerOrException()))));
     }
 
-    /** {@code /mesto}: prenesie hráča na hlavnú ulicu; vo svete bez mesta ho operátor takto postaví. */
+    /** {@code /mesto}: prenesie hráča na hlavnú ulicu; vo svete bez mesta ho operátor alebo majiteľ sveta takto postaví. */
     private static int command(ServerPlayer p) {
         MinecraftServer server = p.level().getServer();
         Data d = Data.get(server);
-        boolean operator = p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
-        if (!operator) {
+        boolean may = p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER) || p.getUUID().equals(d.owner)
+                || server.getSingleplayerProfile() != null && server.getSingleplayerProfile().id().equals(p.getUUID());
+        if (!may) {
             p.sendSystemMessage(Component.translatable("realms_civilization.first_town.operator"));
             return 0;
         }
         if (d.step == -1) {
             begin(d);
+            d.near = p.blockPosition().offset(AWAY, 0, 0);
             own(d, p.getUUID(), p.getGameProfile().name());
             p.sendSystemMessage(Component.translatable("realms_civilization.first_town.started"));
             return 1;
@@ -280,9 +290,16 @@ public final class FirstTown {
         ServerLevel level = server.overworld();
         int n = d.step;
         try {
-            if (n == 0) d.at = site(level, level.getRespawnData().pos());
+            if (n == 0) d.at = site(level, d.near != null ? d.near : level.getRespawnData().pos());
             else if ((n -= 1) < CHUNKS) chunk(level, d.at, n, true);
-            else if ((n -= CHUNKS) < TERRAIN) terrain(level, d.at, n);
+            else if ((n -= CHUNKS) < TERRAIN) {
+                if (n == 0 && d.near != null && touched(level, d.at)) {
+                    // Na hráčovom sa nikdy nestavia: hľadá sa ďalej.
+                    for (int i = 0; i < CHUNKS; i++) chunk(level, d.at, i, false);
+                    d.near = d.near.offset(2 * SEARCH, 0, 0);
+                    d.step = -1;
+                } else terrain(level, d.at, n);
+            }
             else if ((n -= TERRAIN) == 0) found(server, d);
             else if ((n -= 1) < LOTS.size()) build(level, d, LOTS.get(n));
             else if ((n -= LOTS.size()) < Shop.values().length) shop(level, d, Shop.values()[n]);
@@ -299,7 +316,7 @@ public final class FirstTown {
         d.step++;
         d.setDirty();
         if (d.step == DONE) {
-            BlockPos at = d.at.offset(0, 0, 3);
+            BlockPos at = d.at.offset(2, 0, 9);
             level.setRespawnData(LevelData.RespawnData.of(level.dimension(), at, 0, 0));
             for (ServerPlayer p : server.getPlayerList().getPlayers()) welcome(p, d);
         }
@@ -307,6 +324,11 @@ public final class FirstTown {
 
     private static void chunk(ServerLevel level, BlockPos at, int n, boolean on) {
         level.setChunkForced((at.getX() - HALF - RING >> 4) + n % CX, (at.getZ() + NORTH - RING >> 4) + n / CX, on);
+    }
+
+    private static boolean touched(ServerLevel level, BlockPos at) {
+        for (int n = 0; n < CHUNKS; n++) if (level.getChunk((at.getX() - HALF - RING >> 4) + n % CX, (at.getZ() + NORTH - RING >> 4) + n / CX).getInhabitedTime() > TOUCHED) return true;
+        return false;
     }
 
     // ---------------------------------------------------------------- miesto
@@ -423,6 +445,12 @@ public final class FirstTown {
         for (int i = 0; i < crops.length; i++) {
             Zone z = new Zone(UUID.randomUUID(), crops[i], d.at.getX() - 61 + i * 11, d.at.getZ() + 8, d.at.getX() - 52 + i * 11, d.at.getZ() + 24);
             site.workplace().zones.add(z);
+            // Prvá úroda už dozrela, roľníci ju začnú zberať hneď.
+            BlockState crop = ((CropBlock) crops[i].plant()).getStateForAge(CropBlock.MAX_AGE), soil = Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);
+            for (BlockPos p : BlockPos.betweenClosed(z.x0, d.at.getY(), z.z0, z.x1, d.at.getY(), z.z1)) {
+                level.setBlock(p.below(), soil, LAY);
+                level.setBlock(p, crop, LAY);
+            }
         }
     }
 
@@ -449,6 +477,19 @@ public final class FirstTown {
         }
         RoadService.connectAll(level, s);
         RoadService.devRush(level, s);
+        // Hlavná ulica a námestie sú celé z dlažby, od dverí po dvere.
+        pave(level, d.at, -5, 1, 5, STREET - 2);
+        pave(level, d.at, -13, -1, 13, 7);
+    }
+
+    private static void pave(ServerLevel level, BlockPos at, int x0, int z0, int x1, int z1) {
+        Block[] stone = RoadService.paving(Focus.TRADE);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(x0, -1, z0), at.offset(x1, -1, z1))) {
+            BlockState above = level.getBlockState(p.above());
+            if (!level.getBlockState(p).is(Blocks.GRASS_BLOCK) || above.is(BlockTags.LOGS)) continue;
+            level.setBlock(p, stone[Math.floorMod(p.hashCode() * 31, 100) < 74 ? 0 : 1].defaultBlockState(), LAY);
+            if (above.canBeReplaced() && !above.isAir()) level.setBlock(p.above(), Blocks.AIR.defaultBlockState(), LAY);
+        }
     }
 
     private static void people(ServerLevel level, Data d) {
@@ -475,7 +516,7 @@ public final class FirstTown {
     // ---------------------------------------------------------------- hráč
 
     private static void place(ServerPlayer p, Data d) {
-        p.teleportTo(p.level().getServer().overworld(), d.at.getX() + 0.5, d.at.getY(), d.at.getZ() + 4.5, java.util.Set.of(), 0, 0, true);
+        p.teleportTo(p.level().getServer().overworld(), d.at.getX() + 2.5, d.at.getY(), d.at.getZ() + 9.5, java.util.Set.of(), 0, 0, true);
     }
 
     /** Prvý príchod: hráč stojí na začiatku hlavnej ulice a majiteľ dostane kroniku mesta. */

@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Prvé mesto a skutočný konkurent
+- **Stav**: `docs/civilization/39-prve-mesto.md`. Nový svet (plochý aj obyčajný) začína s hotovým mestom, hráč má pekáreň a oproti nej konkurenta, ktorý zlacňuje pod jeho ceny. Cenové tabule, nakupovanie ľudí po ulici, `/mesto` pre staré svety, kapitola v sprievodcovi.
+- **Testy**: JUnit, 77 GameTestov Economy, 204 spolu s Civilization (nový `civ_first_town`), snímky `prve_mesto` a `prve_mesto_flat`. Testy `civ_law_*` a `panel_blocks_drop_once` už čakajú na úplne načítaný svet.
+- **Neoverené**: hranie rukou, viac hráčov a vlastný server, mesto spolu s Elitou a Religion vo svete, dĺžka načítania na cieľovom stroji (v cloude 33 s obyčajný svet, 2 s plochý).
+- **Ďalší krok**: dojmy zakladateľa, potom prípadne silnejší alebo ďalší konkurenti.
+
 ## 2026-12-26 – Elite: dom a rezidencia (5. z 5 častí prerábky Argosa)
 - **Stav**: `docs/elite/16-dom-a-rezidencia.md`. Dom vo svete ľudí a rezidencia na Dvore Siedmich podľa schváleného konceptu, chov zrušený, efekty ako 3D modely v pohybe.
 - **Testy**: JUnit, 183 GameTestov Elity (nové `elite_vault` = sochy, výťah, presun trezora), snímky a videá z hry `dom`, `sidlo`.

@@ -129,6 +129,13 @@ public final class PowerGameTests {
 
     /** Každý veľký blok sa pri rozbití v survivale vráti najviac raz (stánok s novinami padal osemkrát). */
     private static void drops(GameTestHelper helper) {
+        // Padnutý predmet sa dá nájsť, až keď je kus sveta celý načítaný; to beží na pozadí.
+        BlockPos at = helper.absolutePos(new BlockPos(6, 0, 6));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) helper.getLevel().setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+        helper.runAfterDelay(30, () -> dropOnce(helper));
+    }
+
+    private static void dropOnce(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = player(helper, 0);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);

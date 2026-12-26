@@ -889,6 +889,17 @@ public final class ReviewCapture {
         client("ukázať čet", mc -> mc.options.hideGui = false);
         waitTicks(60);
         shot("mesto/" + kind + "_15_zlacnil", "Konkurent zlacnil", "world", null, null);
+        if (kind.equals("flat")) return;
+        // Starý svet bez mesta: príkaz ho postaví ďaleko od hráča a prenesie ho tam.
+        server(srv -> {
+            sk.realms.civilization.world.FirstTown.devForget(srv);
+            player(srv).getPersistentData().remove(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+            srv.getCommands().performPrefixedCommand(player(srv).createCommandSourceStack(), "mesto");
+        });
+        waitTicks(100);
+        until("mesto z príkazu", mc -> mc.player != null && mc.getSingleplayerServer() != null && sk.realms.civilization.world.FirstTown.street(mc.getSingleplayerServer()) != null);
+        waitTicks(200);
+        shot("mesto/" + kind + "_16_prikaz", "Mesto postavené príkazom", "world", null, null);
     }
 
     private void streetScript() {
