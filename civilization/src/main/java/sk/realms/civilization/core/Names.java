@@ -2,20 +2,17 @@ package sk.realms.civilization.core;
 
 import java.util.List;
 import java.util.Random;
+import java.util.stream.Stream;
+import sk.realms.economy.people.Calendar;
 
 /**
- * Mená obyvateľov (stredoeurópsky stredovek/renesancia a rodiny z ďalekých krajov, vlastný zoznam). Ženské priezvisko sa tvorí slovenskou
+ * Mená obyvateľov (krstné z {@link Calendar}, priezviská vlastný zoznam). Ženské priezvisko sa tvorí slovenskou
  * prechyľovacou koncovkou. Rovnaké pre SK aj EN – mená sa neprekladajú.
  */
 public final class Names {
-    static final List<String> MALE = List.of("Adam", "Benedikt", "Ctibor", "Dobroslav", "Eliáš", "Filip", "Gregor", "Henrich",
-            "Imrich", "Jakub", "Kliment", "Ladislav", "Matej", "Mikuláš", "Ondrej", "Pavol", "Radoslav", "Samuel", "Šimon",
-            "Tomáš", "Urban", "Václav", "Vavrinec", "Vojtech", "Zoltán",
-            "Amir", "Bálint", "Emil", "Kofi", "Leo", "Luca", "Mateo", "Mehmed", "Rafael", "Tariq", "Wei", "Yusuf");
-    static final List<String> FEMALE = List.of("Agáta", "Barbora", "Cecília", "Dorota", "Eva", "Františka", "Hedviga", "Ilona",
-            "Johana", "Katarína", "Ľudmila", "Magdaléna", "Margita", "Mária", "Nora", "Otília", "Rozália", "Sabína", "Terézia",
-            "Uršuľa", "Veronika", "Vilma", "Zuzana", "Žofia", "Alžbeta",
-            "Aisha", "Ama", "Chiara", "Elena", "Ester", "Iris", "Leila", "Mei", "Noemi", "Sofia", "Zara", "Yasmin");
+    /** Zriedkavé mená slovenského kalendára (spoločné pre všetky mody) a zopár mien rodín z ďalekých krajov. */
+    static final List<String> MALE = with(Calendar.MEN, "Amir", "Kofi", "Mehmed", "Tariq", "Wei", "Yusuf");
+    static final List<String> FEMALE = with(Calendar.WOMEN, "Aisha", "Ama", "Leila", "Mei", "Yasmin", "Zara");
     /** Priezvisko v mužskom tvare; ženský tvar podľa {@link #feminine}. */
     static final List<String> SURNAMES = List.of("Kováč", "Mlynár", "Tesár", "Kolár", "Hrnčiar", "Sedlár", "Rybár", "Bednár",
             "Krajčír", "Pekár", "Debnár", "Šuster", "Richter", "Novák", "Horváth", "Lipa", "Breza", "Javor", "Sokol",
@@ -30,6 +27,8 @@ public final class Names {
 
     private Names() {
     }
+
+    private static List<String> with(List<String> calendar, String... far) { return Stream.concat(calendar.stream(), Stream.of(far)).toList(); }
 
     /** Meno sídla, ktoré hráč ešte nemá. */
     public static String place(Random rng, List<String> taken) {

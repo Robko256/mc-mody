@@ -30,8 +30,7 @@ public class PhantomMenu extends AbstractContainerMenu {
         public String message = "";
     }
 
-    private static final String[] NAMES = {"Ondrej", "Barbora", "Jakub", "Dorota", "Štefan", "Žofia", "Martin", "Alžbeta"},
-            SURNAMES = {"Kováč", "Vlčková", "Bystrický", "Lipová", "Tichý", "Brezinová", "Oravec", "Zlatá"};
+    private static final String[] SURNAMES = {"Kováč", "Vlčková", "Bystrický", "Lipová", "Tichý", "Brezinová", "Oravec", "Zlatá"};
 
     private @Nullable View view;
 
@@ -64,9 +63,9 @@ public class PhantomMenu extends AbstractContainerMenu {
                 yield Guile.ready(sp, f);
             }
             case CREATE -> {
-                int i = sp.getRandom().nextInt(NAMES.length);
-                boolean female = i % 2 == 1;
-                yield ph.create(NAMES[i] + " " + SURNAMES[sp.getRandom().nextInt(4) * 2 + (female ? 1 : 0)], Phantom.another(sp.getRandom().nextLong(), female), 1, "") == null ? Refusal.FULL : Refusal.NONE;
+                boolean female = sp.getRandom().nextBoolean();
+                var first = sk.realms.economy.people.Calendar.of(female);
+                yield ph.create(first.get(sp.getRandom().nextInt(first.size())) + " " + SURNAMES[sp.getRandom().nextInt(4) * 2 + (female ? 1 : 0)], Phantom.another(sp.getRandom().nextLong(), female), 1, "") == null ? Refusal.FULL : Refusal.NONE;
             }
             case RENAME -> ph.rename(face, text);
             case LOOK -> f == null ? Refusal.EMPTY : ph.reshape(face, (int) number, f.stage, f.garb);

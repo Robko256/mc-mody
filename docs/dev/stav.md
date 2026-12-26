@@ -1,10 +1,16 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Nezvyčajné mená zo slovenského kalendára (modernizácia, 18. časť)
+- **Stav**: krstné mená mešťanov, obyvateľov osady, politikov a Prízrakových tvárí idú z jedného zoznamu 301 zriedkavých mien `economy/people/Calendar`; magnáti a ľudia z podvodných ponúk majú tiež také mená (jazykové súbory). Ľudia už zapísaní v osade si meno nechajú, noví a narodení dostanú nové.
+- **Testy**: JUnit (nový `CalendarTest`).
+- **Neoverené**: hranie rukou.
+- **Ďalší krok**: pripomienky zakladateľa k menám.
+
 ## 2026-12-26 – Ľudia v jednoduchom štýle (modernizácia, 17. časť)
 - **Stav**: zakladateľ podrobné modely ľudí zamietol. Všetkých 71 odevov, účesy, tváre a veci do rúk sú prekreslené v štýle Vládcu svorky (`tools/art/ludia/ludia.py`, `docs/civilization/33`); 6 042 plôch namiesto 23 426. Vek a kolobeh ostali.
 - **Testy**: JUnit (nový `people_stay_simple`), snímky `REVIEW_SCENE=vek`, `odevy`.
 - **Neoverené**: hranie rukou, výkon na cieľovom stroji.
-- **Ďalší krok**: rozhodnutie zakladateľa, či rovnako prerobiť aj postavy kultu v krypte.
+- **Ďalší krok**: žiadny; postavy kultu v krypte ostávajú, ako sú (zakladateľ 26. 12.).
 
 ## 2026-12-26 – Vek ľudí a kolobeh života (modernizácia, 16. časť)
 - **Stav**: telo každého človeka zodpovedá veku v okne, ľudia mesta aj osady postupne starnú, zomierajú a prichádzajú noví (`docs/civilization/36`). 12 odevov, 16 účesov a 3 brady navyše.
