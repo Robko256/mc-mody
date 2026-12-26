@@ -130,6 +130,9 @@ public final class Arcana {
     /** Vlákno, ktoré z jedného miesta šľahne do druhého. */
     static void line(ServerLevel level, Vec3 a, Vec3 b, int color) { show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.THREAD, a.x, a.y, a.z, (float) (b.x - a.x), (float) (b.y - a.y), (float) (b.z - a.z), color, 1)); }
 
+    /** Perá vejára: s nulovým smerom na všetky strany, inak vo vejári pred ním. */
+    static void feathers(ServerLevel level, Vec3 at, Vec3 way, int n) { show(level, new PlumeNetwork.Glimpse(PlumeNetwork.Glimpse.FEATHERS, at.x, at.y, at.z, (float) way.x, (float) way.y, (float) way.z, ReignService.BLUE, n)); }
+
     private static void show(ServerLevel level, PlumeNetwork.Glimpse g) { for (ServerPlayer p : level.players()) if (p.distanceToSqr(g.x(), g.y(), g.z()) < 80 * 80) PlumeNetwork.send(p, g); }
 
     static void line(ServerLevel level, Vec3 a, Vec3 b, ParticleOptions p) {

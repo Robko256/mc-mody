@@ -47,6 +47,8 @@ public final class PlumeClient {
     public static final KeyMapping KEY = DimenClient.KEY, SNAP = new KeyMapping("key.realms_elite.snap", GLFW.GLFW_KEY_C, KeyMapping.Category.GAMEPLAY);
     /** Zánik: služobník, tvor alebo človek, na ktorého sa díva; so zakrádaním vojde do mesiaca alebo do Devourera. */
     public static final KeyMapping DOOM = new KeyMapping("key.realms_elite.doom", GLFW.GLFW_KEY_Z, KeyMapping.Category.GAMEPLAY);
+    /** Rýchlosť sa zapne a vypne. */
+    static final KeyMapping SPEED = new KeyMapping("key.realms_elite.speed", GLFW.GLFW_KEY_GRAVE_ACCENT, KeyMapping.Category.GAMEPLAY);
     /** Osem mocí rovno na klávesoch, bez kolesa; hráč si ich môže prekliknúť, ako chce. */
     static final KeyMapping[] MIGHTS = new KeyMapping[Might.values().length];
     private static final Press[] DIRECT = new Press[MIGHTS.length];
@@ -59,7 +61,7 @@ public final class PlumeClient {
     }
 
     /** Čo práve teraz robí lusknutie a zánik. */
-    static PlumeNetwork.Hints hints = new PlumeNetwork.Hints("", "", "", "", "");
+    static PlumeNetwork.Hints hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false);
     static final int BLUE = 0xFF3E6BFF, MOTH = 0xFFB57BFF, GOLD = 0xFFF0C65A;
     /** Od koľkých tikov je stlačenie podržaním. */
     private static final int HOLD = 7;
@@ -150,6 +152,7 @@ public final class PlumeClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
             e.register(SNAP);
             e.register(DOOM);
+            e.register(SPEED);
             for (KeyMapping k : MIGHTS) e.register(k);
         });
         modBus.addListener(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Morphs()));
@@ -220,7 +223,7 @@ public final class PlumeClient {
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
-            hints = new PlumeNetwork.Hints("", "", "", "", "");
+            hints = new PlumeNetwork.Hints("", "", "", "", "", 0, false);
             Morphs.clear();
             Visions.clear();
             Wings.clear();
@@ -238,6 +241,7 @@ public final class PlumeClient {
         if (snap > 0 && (now != null || linked(mc.player))) send(PlumeNetwork.SNAP, snap - 1);
         if (now == null) return;
         while (DOOM.consumeClick()) if (mc.screen == null) send(PlumeNetwork.DOOM, mc.options.keyShift.isDown() ? 1 : 0);
+        while (SPEED.consumeClick()) if (mc.screen == null) send(PlumeNetwork.SPEED, 0);
         for (int i = 0; i < DIRECT.length; i++) {
             int how = DIRECT[i].tick(mc);
             if (how > 0) send(PlumeNetwork.DIRECT, how == 2 ? i + DIRECT.length : i);

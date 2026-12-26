@@ -55,6 +55,7 @@ public final class ReignGameTests {
         TESTS.register("reign_order", () -> ReignGameTests::order);
         TESTS.register("reign_akumas", () -> ReignGameTests::akumas);
         TESTS.register("reign_medicine", () -> ReignGameTests::medicine);
+        TESTS.register("reign_prowess", () -> ReignGameTests::prowess);
         TESTS.register("reign_wild", () -> ReignGameTests::wild);
         TESTS.register("reign_wild_akumas", () -> ReignGameTests::wildAkumas);
         TESTS.register("reign_wild_mights", () -> ReignGameTests::wildMights);
@@ -498,6 +499,44 @@ public final class ReignGameTests {
         }
         helper.assertTrue(bad.isEmpty(), bad.toString());
         EliteGameTests.done(helper);
+    }
+
+    /** Perá z vejára, odveta v obkľúčení na všetky strany a rýchlosť. */
+    private static void prowess(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        var was = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        f.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(EliteContent.FAN.get()));
+        f.getCooldowns().removeCooldown(f.getCooldowns().getCooldownGroup(f.getOffhandItem()));
+        Vec3 look = Vec3.directionFromRotation(0, f.getYRot());
+        Mob front = zombie(helper, f.position().add(look.scale(3))), back = zombie(helper, f.position().subtract(look.scale(3))), side = zombie(helper, f.position().add(look.yRot(1.6F).scale(3)));
+        // Na slnku by horeli a rany by sa plietli.
+        for (Mob m : List.of(front, back, side)) m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.CARVED_PUMPKIN));
+        Mob cow = sheep(helper, f.position().add(look.yRot(-1.6F).scale(3)));
+        look(f, front);
+        sk.realms.elite.reign.Prowess.blades(f);
+        helper.assertTrue(front.getHealth() == front.getMaxHealth(), "perá letia aj zo zavretého vejára");
+        f.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+        // Otvorený už dávno, aby sa rany nevracali jednotlivo.
+        helper.runAfterDelay(12, () -> {
+            sk.realms.elite.reign.Prowess.blades(f);
+            helper.assertTrue(front.getHealth() < front.getMaxHealth() && back.getHealth() == back.getMaxHealth(), "perá nezasiahli toho pred ním: " + front.getHealth() + ", " + back.getHealth());
+            float full = f.getHealth();
+            hit(helper, f, front);
+            helper.assertTrue(f.isUsingItem() && back.getHealth() == back.getMaxHealth(), "odveta prišla hneď po prvej rane");
+            hit(helper, f, front);
+            helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth());
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu");
+            double walk = f.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            sk.realms.elite.reign.Prowess.speed(f);
+            helper.assertTrue(f.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > walk * 2, "rýchlosť nič nezrýchlila");
+            sk.realms.elite.reign.Prowess.speed(f);
+            helper.assertTrue(f.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == walk, "rýchlosť sa nevypla");
+            server.setDifficulty(was, true);
+            for (Mob m : List.of(front, back, side, cow)) m.discard();
+            EliteGameTests.done(helper);
+        });
     }
 
     /** Lusknutie, zánik, mesiac a moci samotného Argosa bez jediného človeka. */

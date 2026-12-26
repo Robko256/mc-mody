@@ -268,7 +268,7 @@ public final class Plumes {
 
     // ------------------------------------------------------------------ palica a vejár
 
-    private static int slashed, opened, blows;
+    private static int slashed, opened;
 
     /** Skrytá čepeľ: zasiahne každého pred ním, bez čakania. */
     public static void slash(ServerPlayer sp) {
@@ -322,13 +322,8 @@ public final class Plumes {
         around(sp, new PlumeNetwork.Fx(PlumeNetwork.HIT, sp.getId(), 0));
         flock(server).warded = true;
         ReignService.dirty(server);
-        // Po piatich ranách sa zavrie na desať sekúnd; vrátená rana sa nepočíta.
-        if (!turned && ++blows >= 5) {
-            blows = 0;
-            sp.getCooldowns().addCooldown(sp.getUseItem(), 200);
-            sp.stopUsingItem();
-            Arcana.sound(sp.level(), at, SoundEvents.SHIELD_BREAK.value(), 1, 1.2F);
-        }
+        // Čo kupola zadrží, to sa v nej zbiera; vrátená rana sa nepočíta.
+        if (!turned) Prowess.caught(sp, damage);
         return true;
     }
 

@@ -17,13 +17,13 @@ import sk.realms.elite.reign.PlumeNetwork.Glimpse;
 
 /** Krátke obrazy mocí namiesto častíc hry: pár môr, ktoré sa rozletia, kruh, ktorý prebehne po zemi, a vlákno od jedného k druhému. */
 final class Sparks {
-    private static final float MOTHS = 20, RING = 16, THREAD = 14;
+    private static final float MOTHS = 20, RING = 16, THREAD = 14, FEATHERS = 13;
     /** Naraz ich môže byť vidieť len toľko; najstaršie ustúpia. */
     private static final int MOST = 60;
-    private static final Identifier MOTH = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/mora_biela.png"), GLOW = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/ziara.png");
+    private static final Identifier MOTH = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/mora_biela.png"), GLOW = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/svetlo/ziara.png"), FEATHER = PlumeClient.icon("pierko");
 
     private record Spark(Glimpse g, float since) {
-        float life() { return g.kind() == Glimpse.MOTHS ? MOTHS : g.kind() == Glimpse.RING ? RING : THREAD; }
+        float life() { return g.kind() == Glimpse.MOTHS ? MOTHS : g.kind() == Glimpse.RING ? RING : g.kind() == Glimpse.FEATHERS ? FEATHERS : THREAD; }
     }
 
     private static final List<Spark> ALL = new ArrayList<>();
@@ -51,6 +51,7 @@ final class Sparks {
             pose.translate(g.x() - cam.pos.x, g.y() - cam.pos.y, g.z() - cam.pos.z);
             switch (g.kind()) {
                 case Glimpse.MOTHS -> out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(MOTH), (p, b) -> moths(p, b, cam, g, t, s.since));
+                case Glimpse.FEATHERS -> out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(FEATHER), (p, b) -> feathers(p, b, g, t));
                 case Glimpse.RING -> out.submitCustomGeometry(pose, RenderTypes.eyes(GLOW), (p, b) -> ring(p, b, g, t));
                 default -> out.submitCustomGeometry(pose, RenderTypes.eyes(GLOW), (p, b) -> thread(p, b, cam, g, t));
             }
@@ -77,6 +78,30 @@ final class Sparks {
             put(p, b, Mth.cos(a) * (r + wide), Mth.sin(a) * (r + wide), 1, color);
         }
     }
+
+    /** Perá letia hrotom dopredu a krútia sa; pred ním vo vejári, pri odvete do kruhu. */
+    private static void feathers(PoseStack.Pose p, VertexConsumer b, Glimpse g, float t) {
+        Vector3f way = new Vector3f(g.dx(), g.dy(), g.dz());
+        boolean round = way.lengthSquared() < 1e-4F;
+        float k = 1 - (1 - t) * (1 - t);
+        int color = (int) (255 * Math.min(1, (1 - t) * 2.5F)) << 24 | 0xFFFFFF;
+        for (int i = 0; i < g.count(); i++) {
+            Vector3f to = round ? new Vector3f(Mth.cos(Mth.TWO_PI * i / g.count()), i % 2 * 0.12F, Mth.sin(Mth.TWO_PI * i / g.count())) : new Vector3f(way).rotateY((i - (g.count() - 1) / 2F) * 0.085F);
+            Vector3f side = new Vector3f(to).cross(0, 1, 0);
+            if (side.lengthSquared() < 1e-4F) side.set(1, 0, 0);
+            side.normalize().rotateAxis(t * 9 + i, to.x, to.y, to.z);
+            float far = 0.6F + k * (round ? 9 : 15), half = 0.42F;
+            Vector3f at = new Vector3f(to).mul(far);
+            // Obrázok pierka má hrot vpravo hore, preto stojí na uhlopriečke.
+            Vector3f u = new Vector3f(to).add(side).mul(half), v = new Vector3f(to).sub(side).mul(half);
+            feather(p, b, at.x - u.x - v.x, at.y - u.y - v.y, at.z - u.z - v.z, 0, 1, color);
+            feather(p, b, at.x + u.x - v.x, at.y + u.y - v.y, at.z + u.z - v.z, 1, 1, color);
+            feather(p, b, at.x + u.x + v.x, at.y + u.y + v.y, at.z + u.z + v.z, 1, 0, color);
+            feather(p, b, at.x - u.x + v.x, at.y - u.y + v.y, at.z - u.z + v.z, 0, 0, color);
+        }
+    }
+
+    private static void feather(PoseStack.Pose p, VertexConsumer b, float x, float y, float z, float u, float v, int color) { b.addVertex(p, x, y, z).setColor(color).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0); }
 
     private static void put(PoseStack.Pose p, VertexConsumer b, float x, float z, float v, int color) { corner(p, b, x, 0.04F, z, v, color); }
 

@@ -57,6 +57,7 @@ public final class Mights {
         KNELT.clear();
         whisper = null;
         told = null;
+        Prowess.reset();
     }
 
     // ------------------------------------------------------------------ kláves moci
@@ -563,10 +564,10 @@ public final class Mights {
 
     /** Čo práve robia klávesy, sa počíta na serveri, lebo len on vie, čo sa naozaj stane. */
     private static void hints(ServerPlayer sp) {
-        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "");
+        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "", Prowess.blows(), Prowess.fast());
         if (EliteService.magic(sp) && !Meeting.host(sp) && Possession.mode(sp) != Reign.FLY) {
             Plan a = plan(sp), z = end(sp);
-            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on));
+            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on), Prowess.blows(), Prowess.fast());
         }
         if (h.equals(told) && sp.level().getServer().getTickCount() % 200 != 0) return;
         told = h;
@@ -768,6 +769,7 @@ public final class Mights {
         ServerPlayer sp = ReignService.founder(server);
         if (sp == null) return;
         Flight.tick(sp);
+        Prowess.tick(sp);
         int now = server.getTickCount();
         if (now % 10 == 0 && wheel > now) {
             if (EliteService.magic(sp) && !Possession.away(sp)) kneel(server, sp);
