@@ -58,6 +58,8 @@ public class CultScreen extends FramedScreen<CultMenu> {
 
     private boolean choosing() { return menu.view() != null && menu.view().level == 0; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (choosing()) return List.of(tr("tab.choose"));

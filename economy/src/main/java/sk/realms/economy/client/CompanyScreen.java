@@ -138,6 +138,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         return page == Page.STEP1 || page == Page.STEP2 || page == Page.STEP3;
     }
 
+    @Override protected boolean ready() { return menu.snapshot() != null && HubScreen.openFirm.isEmpty(); }
+
     @Override
     protected List<Component> tabs() {
         if (companyPage()) {

@@ -1,4 +1,8 @@
 {
+  "realms_religion.guide.goal": "Budovať kult",
+  "realms_religion.hub.part": "Kult",
+  "realms_religion.hub.note.count": "počet: %s",
+  "realms_religion.hub.note.level": "úroveň %s",
   "entity.realms_religion.townsman": "Obyvateľ mesta",
   "realms_religion.guide.town": "Veriaci v meste",
   "realms_religion.guide.town.text": "Cez deň chodia veriaci a fanatici po meste ako ostatní ľudia, večer sa vrátia do krypty. Spoznáš ich podľa malej mory na hrudi.",

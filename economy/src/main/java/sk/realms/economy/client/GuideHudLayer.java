@@ -1,6 +1,7 @@
 package sk.realms.economy.client;
 
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,19 +12,24 @@ import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.RealmsEconomy;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.net.GuideHud;
+import sk.realms.economy.net.PurseHud;
 
 /**
- * Ďalší krok na obrazovke: malý lístok vľavo hore s jedným krokom sprievodcu, smerom a vzdialenosťou k miestu, kde sa robí,
- * a značka na tom mieste vo svete. Čo ukázať, určuje server ({@link sk.realms.economy.world.GuideTrack}).
+ * Úzky pás hore: vľavo jeden krok sprievodcu so smerom a vzdialenosťou k miestu, kde sa robí, vpravo stále peniaze hráča;
+ * značka na tom mieste vo svete. Čo ukázať, určuje server ({@link sk.realms.economy.world.GuideTrack}).
  */
 public final class GuideHudLayer {
     private static final int W = 152, PAD = 5, MARK = 0xFFFFD84A;
@@ -43,64 +49,130 @@ public final class GuideHudLayer {
         now = h.chapter().isEmpty() && h.alert().isEmpty() ? null : h;
     }
 
-    /** Podklad lístka: noc, cez ktorú trochu vidno svet. */
+    /** Podklad pásu: noc, cez ktorú trochu vidno svet. */
     private static final int CARD = 0xD0000000 | Ui.NIGHT;
+    /** Výška pásu hore; o toľko sa posunú ikony účinkov a pás bossa. */
+    private static final int BAR = 18;
+    /** Ako dlho po zmene kroku je pod pásom aj veta, kde a čo. */
+    private static final long SHOW = 15_000;
+    private static @Nullable PurseHud purse;
+    private static String shown = "";
+    private static long shownUntil;
+    private static boolean moved;
 
-    /** Pre snímky a testy: čo je práve na lístku. */
+    public static void purse(PurseHud p) { purse = p; }
+
+    /** Pre snímky a testy: čo je práve na páse. */
     public static @Nullable GuideHud now() { return now; }
+
+    private static boolean visible(Minecraft mc) { return mc.player != null && !mc.options.hideGui && mc.screen == null && !mc.getDebugOverlay().showDebugScreen(); }
+
+    /** Ikony účinkov a pás bossa sú tiež hore, preto sa posunú pod pás. */
+    static void makeRoom(RenderGuiLayerEvent.Pre e) {
+        if (e.isCanceled() || !e.getName().equals(VanillaGuiLayers.EFFECTS) && !e.getName().equals(VanillaGuiLayers.BOSS_OVERLAY) || !visible(Minecraft.getInstance())) return;
+        moved = true;
+        e.getGuiGraphics().pose().pushMatrix();
+        e.getGuiGraphics().pose().translate(0, BAR);
+    }
+
+    static void giveBack(RenderGuiLayerEvent.Post e) {
+        if (!moved || !e.getName().equals(VanillaGuiLayers.EFFECTS) && !e.getName().equals(VanillaGuiLayers.BOSS_OVERLAY)) return;
+        moved = false;
+        e.getGuiGraphics().pose().popMatrix();
+    }
 
     static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
+        if (!visible(mc)) return;
         Font font = mc.font;
-        int x = 4, y = 4;
-        if (Util.getMillis() < cheerUntil) {
-            g.fill(x, y, x + W, y + 14, CARD);
-            g.fill(x, y, x + 2, y + 14, Ui.GREEN);
-            Ui.bold(g, font, Component.translatable("realms_economy.guide.hud.done", Component.translatable(cheer)), x + PAD, y + 3, W - 2 * PAD, Ui.GREEN);
-            y += 16;
-        }
         GuideHud h = now;
-        if (h == null) return;
-        if (!h.alert().isEmpty()) {
-            // Meno firmy a pod ním, čo horí a čo s tým: dlhé meno sa nesmie biť o miesto s radou.
-            Component what = Component.translatable("realms_economy.hub.alert." + h.alert() + ".do");
-            int rows = Math.min(2, font.split(Ui.in(Ui.BODY, what), W - 2 * PAD).size());
-            g.fill(x, y, x + W, y + 16 + rows * Ui.LINE, CARD);
-            g.fill(x, y, x + 2, y + 16 + rows * Ui.LINE, Ui.RED);
-            Ui.bold(g, font, Component.literal(h.alertWho()), x + PAD, y + 3, W - 2 * PAD, Ui.RED);
-            Ui.wrap(g, font, what, x + PAD, y + 14, W - 2 * PAD, Ui.INK, 2);
-            y += 18 + rows * Ui.LINE;
+        boolean step = h != null && !h.chapter().isEmpty(), done = Util.getMillis() < cheerUntil;
+        int right = purse == null ? g.guiWidth() : g.guiWidth() - purseWidth(font) - 14;
+        if (step || done) {
+            g.fill(0, 0, g.guiWidth(), BAR - 1, CARD);
+            g.fill(0, BAR - 1, g.guiWidth(), BAR, 0x40000000 | Ui.STAMP & 0xFFFFFF);
+        } else if (purse != null) g.fill(right, 0, g.guiWidth(), BAR - 1, CARD);
+        if (purse != null) purse(g, font, g.guiWidth() - 8);
+        int y = BAR + 3;
+        if (done) {
+            Ui.bold(g, font, Component.translatable("realms_economy.guide.hud.done", Component.translatable(cheer)), 8, 5, right - 12, Ui.STAMP);
+        } else if (step) {
+            String key = h.chapter() + "." + h.step();
+            if (!key.equals(shown)) {
+                shown = key;
+                shownUntil = Util.getMillis() + SHOW;
+            }
+            g.blit(BOOK, 6, 2, 19, 15, 0, 1, 0, 1);
+            int x = 24;
+            String name = I18n.get(key), far = h.placed() ? far(mc, h.pos()) : "";
+            int room = right - x - (far.isEmpty() ? 0 : Ui.width(font, far) + 8), w = Math.min(room, Ui.width(font, name, Ui.BOLD));
+            Ui.tight(g, font, name, x, 5, room, Ui.INK, Ui.BOLD);
+            x += w + 8;
+            if (!far.isEmpty()) {
+                Ui.text(g, font, far, x, 5, right - x, Ui.STAMP);
+                x += Ui.width(font, far) + 12;
+            }
+            x = key(g, font, HubScreen.KEY_DONE, "realms_economy.guide.hud.mark", x, right);
+            key(g, font, HubScreen.KEY_HIDE, "realms_economy.guide.hud.hide", x, right);
+            // Nový hráč vidí, kde a čo, stále; inak len chvíľu po zmene kroku.
+            boolean fresh = h.chapter().equals("realms_economy.guide.start") || Util.getMillis() < shownUntil;
+            if (fresh && I18n.exists(key + ".where")) {
+                Component where = Component.translatable(key + ".where");
+                int lines = Math.min(3, font.split(Ui.in(Ui.BODY, where), W - 2 * PAD).size()), height = 6 + lines * Ui.LINE + 11;
+                g.fill(0, y, W, y + height, CARD);
+                g.fill(0, y, 2, y + height, Ui.STAMP);
+                Ui.wrap(g, font, where, 2 + PAD, y + 4, W - 2 * PAD, Ui.INK, 3);
+                Ui.text(g, font, Component.translatable(h.open() ? "realms_economy.guide.hud.key.do" : "realms_economy.guide.hud.key", HubScreen.KEY.getTranslatedKeyMessage()), 2 + PAD, y + 4 + lines * Ui.LINE, W - 2 * PAD, Ui.STAMP);
+                y += height + 3;
+            }
         }
-        if (h.chapter().isEmpty()) return;
-        String key = h.chapter() + "." + h.step();
-        Component where = I18n.exists(key + ".where") ? Component.translatable(key + ".where") : null;
-        int lines = where == null ? 0 : Math.min(3, font.split(Ui.in(Ui.BODY, where), W - 2 * PAD).size());
-        int height = 26 + lines * Ui.LINE + (h.placed() ? 13 : 0) + 11;
-        g.fill(x, y, x + W, y + height, CARD);
-        g.fill(x, y, x + 2, y + height, Ui.STAMP);
-        Ui.label(g, font, Component.translatable("realms_economy.guide.hud.head", Component.translatable(h.chapter() + ".tab"), h.done() + 1, h.all()), x + PAD, y + 4, W - 2 * PAD, Ui.INK_SOFT);
-        Ui.bold(g, font, Component.translatable(key), x + PAD, y + 14, W - 2 * PAD, Ui.INK);
-        int at = y + 26;
-        if (where != null) at += Ui.wrap(g, font, where, x + PAD, at, W - 2 * PAD, Ui.INK, 3);
-        if (h.placed()) {
-            compass(g, font, mc, h.pos(), x + PAD, at + 2);
-            at += 13;
-        }
-        Ui.label(g, font, Component.translatable(h.open() ? "realms_economy.guide.hud.key.do" : "realms_economy.guide.hud.key", HubScreen.KEY.getTranslatedKeyMessage()), x + PAD, at + 1, W - 2 * PAD, Ui.STAMP);
+        if (h == null || h.alert().isEmpty()) return;
+        // Meno firmy a pod ním, čo horí a čo s tým: dlhé meno sa nesmie biť o miesto s radou.
+        Component what = Component.translatable("realms_economy.hub.alert." + h.alert() + ".do");
+        int rows = Math.min(2, font.split(Ui.in(Ui.BODY, what), W - 2 * PAD).size());
+        g.fill(0, y, W, y + 16 + rows * Ui.LINE, CARD);
+        g.fill(0, y, 2, y + 16 + rows * Ui.LINE, Ui.RED);
+        Ui.bold(g, font, Component.literal(h.alertWho()), 2 + PAD, y + 3, W - 2 * PAD, Ui.RED);
+        Ui.wrap(g, font, what, 2 + PAD, y + 14, W - 2 * PAD, Ui.INK, 2);
     }
 
-    /** Lišta smeru: značka je v strede, keď sa hráč pozerá na cieľ; vedľa vzdialenosť v blokoch. */
-    private static void compass(GuiGraphicsExtractor g, Font font, Minecraft mc, BlockPos pos, int x, int y) {
+    private static final Identifier BOOK = HubPages.item(RealmsEconomy.MODID, "guide"), NOTE = HubPages.item(RealmsEconomy.MODID, "banknote_100");
+
+    private static String today() { return purse.today() == 0 ? "" : LedgerScreen.signed(purse.today()); }
+
+    private static int purseWidth(Font font) {
+        String day = today();
+        return Ui.width(font, CounterScreen.money(purse.balance()), Ui.BOLD) + 18 + (day.isEmpty() ? 0 : Ui.width(font, day) + 7);
+    }
+
+    /** Účet stále na očiach, vľavo od neho dnešná zmena. */
+    private static void purse(GuiGraphicsExtractor g, Font font, int right) {
+        String all = CounterScreen.money(purse.balance()), day = today();
+        int w = Ui.width(font, all, Ui.BOLD);
+        Ui.boldRight(g, font, all, right, 5, purse.balance() < 0 ? Ui.RED : Ui.INK);
+        g.blit(NOTE, right - w - 17, 2, right - w - 3, 16, 0, 1, 0, 1);
+        if (!day.isEmpty()) Ui.textRight(g, font, day, right - w - 21, 5, purse.today() < 0 ? Ui.RED : Ui.STAMP);
+    }
+
+    /** Kláves ako malé tlačidlo a za ním slovo; keď niet miesta, nekreslí sa. Vráti ďalšie x. */
+    private static int key(GuiGraphicsExtractor g, Font font, KeyMapping key, String what, int x, int right) {
+        if (key.isUnbound()) return x;
+        String k = key.getTranslatedKeyMessage().getString(), t = I18n.get(what);
+        int w = Ui.width(font, k, Ui.BOLD) + 6, end = x + w + 3 + Ui.width(font, t);
+        if (end > right) return x;
+        g.fill(x, 3, x + w, 14, 0x40FFFFFF);
+        Ui.bold(g, font, Component.literal(k), x + 3, 5, w, Ui.INK);
+        Ui.text(g, font, t, x + w + 3, 5, right - x, Ui.INK_SOFT);
+        return end + 8;
+    }
+
+    private static final String[] TURNS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
+
+    /** Smer voči pohľadu hráča a vzdialenosť v blokoch. */
+    private static String far(Minecraft mc, BlockPos pos) {
         Vec3 d = Vec3.atCenterOf(pos).subtract(mc.player.position());
         float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-d.x, d.z)) - mc.player.getYRot());
-        int w = 84, mid = x + w / 2;
-        g.fill(x, y + 3, x + w, y + 4, Ui.RULE);
-        g.fill(mid, y + 1, mid + 1, y + 6, Ui.INK_SOFT);
-        int at = mid + Math.round(Mth.clamp(turn / 90F, -1F, 1F) * (w / 2 - 2));
-        g.fill(at - 2, y, at + 3, y + 7, Ui.STAMP);
-        g.fill(at - 1, y + 1, at + 2, y + 6, Ui.BRASS_LIGHT);
-        Ui.textRight(g, font, I18n.get("realms_economy.guide.hud.far", Math.round(d.horizontalDistance())), x + 152 - 2 * PAD, y, Ui.INK);
+        return TURNS[Math.floorMod(Math.round(turn / 45F), 8)] + " " + I18n.get("realms_economy.guide.hud.far", Math.round(d.horizontalDistance()));
     }
 
     /** Značka na mieste kroku: obrys bloku a názov kroku nad ním, viditeľné cez steny. */

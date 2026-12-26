@@ -1537,5 +1537,13 @@
   "realms_governance.record.seat_razed": "Štátny dom dal štát zbúrať.",
   "realms_governance.guide.seat": "Postav Štátny dom",
   "realms_governance.guide.seat.text": "V okne štátu klikni na Postaviť Štátny dom. Dostaneš plán: klik na zem ukáže obrys, klik do obrysu stavbu zaplatí z pokladnice. Vnútri je súd, voľby, archív, mapa aj poplašný zvon.",
-  "realms_governance.guide.seat.where": "Pravým klikni na Štátny stôl."
+  "realms_governance.guide.seat.where": "Pravým klikni na Štátny stôl.",
+  "realms_governance.guide.goal": "Viesť štát",
+  "realms_governance.hub.part": "Štát",
+  "realms_governance.hub.politics": "Politika",
+  "realms_governance.hub.finance": "Financie",
+  "realms_governance.hub.shadow": "V tieni",
+  "realms_governance.hub.world": "Svet",
+  "realms_governance.hub.unrest": "Nepokoje",
+  "realms_governance.hub.map": "Mapa"
 }

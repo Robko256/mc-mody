@@ -52,6 +52,8 @@ public class BeastScreen extends FramedScreen<BeastMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.pack"), tr("tab.aspects"), tr("tab.powers"), tr("tab.wilds"), tr("tab.how")); }
 

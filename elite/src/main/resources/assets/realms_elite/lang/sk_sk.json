@@ -63,6 +63,7 @@
   "realms_elite.screen.cane.free": "voľné miesto",
   "realms_elite.screen.moth": "Akuma: strach",
   "realms_elite.screen.butterfly": "Mora: pokoj",
+  "realms_elite.screen.cane.how": "Palica nesie najviac tri kusy. Sila je, na koľko percent vnúti emóciu, dni sú, ako dlho drží.",
   "realms_elite.screen.cane.call": "Privolať palicu",
   "realms_elite.screen.cane.release": "Vypustiť jeden kus",
   "realms_elite.screen.cane.changed": "Premenených: %s",
@@ -1835,5 +1836,10 @@
   "realms_elite.sound.premena.prizrak": "Sklo sa skladá do tváre",
   "realms_elite.sound.premena.architekt": "Myšlienky znejú",
   "realms_elite.sound.premena.sudca": "Kladivo a zvon",
-  "realms_elite.sound.premena.svorka": "Alfa reve"
+  "realms_elite.sound.premena.svorka": "Alfa reve",
+  "realms_elite.guide.goal": "Vládnuť Elite",
+  "realms_elite.hub.part": "Elita",
+  "realms_elite.trial.guide.goal": "Skúšať členov",
+  "realms_elite.hub.note.agents": "počet: %s",
+  "realms_elite.hub.note.moths": "mory: %s, pierka: %s"
 }

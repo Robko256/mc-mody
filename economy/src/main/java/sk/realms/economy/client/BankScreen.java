@@ -78,6 +78,8 @@ public class BankScreen extends FramedScreen<BankMenu> {
         return menu.mode() == sk.realms.economy.menu.BankMenu.Mode.ATM ? Skin.ATM : Skin.BANK;
     }
 
+    @Override protected boolean ready() { return menu.snapshot() != null; }
+
     @Override
     protected List<Component> tabs() {
         if (atm()) return List.of(tr("ui.tab.withdraw"), tr("ui.tab.deposit"), tr("ui.tab.statement"));
@@ -332,7 +334,7 @@ public class BankScreen extends FramedScreen<BankMenu> {
         if (!s.messageKey().isEmpty()) {
             return new Status(Component.translatable(s.messageKey(), CounterScreen.money(s.messageAmount())), s.messageOk());
         }
-        return new Status(tr("ui.atm.status"), true);
+        return covered() >= 0 ? null : new Status(tr("ui.atm.status"), true);
     }
 
     @Override

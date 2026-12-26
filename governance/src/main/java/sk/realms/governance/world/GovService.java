@@ -313,13 +313,15 @@ public final class GovService {
         GovMenu.open(sp, place, here == null ? null : here.id, pos, here == null ? Window.STATE : place == Place.BALLOT ? Window.POLITICS : place == Place.TREASURY || place == Place.COURT ? Window.FINANCE : place == Place.ARCHIVE ? Window.SHADOW : place == Place.GLOBE ? Window.WORLD : place == Place.BELL ? Window.UNREST : place == Place.MAP ? Window.MAP : Window.STATE);
     }
 
-    public static void openSeal(ServerPlayer sp) {
+    public static void openSeal(ServerPlayer sp) { openSeal(sp, Window.STATE); }
+
+    public static void openSeal(ServerPlayer sp, Window window) {
         Realm realm = realm(sp.level().getServer());
         State own = realm.ofHead(sp.getUUID());
         // Kto vládu stratil, otvorí pečaťou štát, ktorý založil.
         if (own == null) own = realm.states.stream().filter(s -> s.founder.equals(sp.getUUID())).findFirst().orElse(null);
         if (own == null) sp.sendOverlayMessage(Component.translatable("realms_governance.open.seal_empty"));
-        else GovMenu.open(sp, Place.SEAL, own.id, null, Window.STATE);
+        else GovMenu.open(sp, Place.SEAL, own.id, null, window);
     }
 
     // ------------------------------------------------------------------ okno

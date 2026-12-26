@@ -36,6 +36,8 @@ public class TrialScreen extends FramedScreen<TrialMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(); }
 

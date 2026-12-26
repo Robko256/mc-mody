@@ -34,6 +34,8 @@ public class EliteScreen extends FramedScreen<EliteMenu> {
     @Override
     protected Skin skin() { return Skin.ELITE; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.look"), tr("tab.cane"), tr("tab.order"), tr("tab.world"), tr("tab.name"), tr("tab.press")); }
 
