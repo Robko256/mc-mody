@@ -86,7 +86,7 @@ public final class StandingBook {
         for (Fund x : c.invest().funds.values()) p.funds += x.value(account);
         for (Company co : firms == null ? companies(c, account) : firms.getOrDefault(account, List.of())) {
             p.debt += debts == null ? f.credit.debt(co.accountId()) : debts.getOrDefault(co.accountId(), 0L);
-            p.firms += Math.max(0, c.ledger().balance(co.accountId())) + MagnateBook.shareValue(c, f, co.accountId());
+            p.firms += Math.max(0, c.companies().ownCash(co)) + MagnateBook.shareValue(c, f, co.accountId());
         }
         return p;
     }

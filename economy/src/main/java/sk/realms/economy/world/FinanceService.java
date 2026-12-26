@@ -76,6 +76,7 @@ public final class FinanceService {
         f.wire(state.companies());
         InvestMarket market = InvestSavedData.get(server).state();
         state.companies().setListed(market.listings::containsKey);
+        state.companies().setPooling(true);
         return ctx(f, state, npc, market, day);
     }
 

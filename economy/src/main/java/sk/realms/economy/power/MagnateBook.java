@@ -436,7 +436,7 @@ public final class MagnateBook {
     public static long worth(Finance.Ctx c, Company co) {
         long profit = 0;
         for (long p : c.companies().profits(co.id())) profit += p;
-        return Math.max(0, c.ledger().balance(co.accountId()) + Math.max(0, profit) * 3);
+        return Math.max(0, c.companies().ownCash(co) + Math.max(0, profit) * 3);
     }
 
     private boolean loan(Finance.Ctx c, PowerState all, Magnate m) {

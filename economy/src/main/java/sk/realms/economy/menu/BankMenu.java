@@ -286,7 +286,7 @@ public class BankMenu extends AbstractContainerMenu implements HideableInventory
         for (CommercialBank.CashOrder o : bank.ordersOf(owner)) orders.add(new BankSnapshot.Order(o.id(), o.amount(), o.readyDay()));
         List<BankSnapshot.Line> lines = new ArrayList<>();
         for (Transaction tx : state.ledger().statement(account.id(), EconomyConfig.bankStatementLines())) {
-            lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), tx.netFor(account.id())));
+            lines.add(new BankSnapshot.Line(tx.gameDay(), tx.type().ordinal(), state.ledger().net(tx, account.id())));
         }
         EconomyService.Outcome o = lastOutcome;
         CardColor sel = mode == Mode.BRANCH ? shown() : CardColor.GREEN;

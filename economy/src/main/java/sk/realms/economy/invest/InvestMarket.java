@@ -229,7 +229,7 @@ public final class InvestMarket {
 
     private long proceeds(Ctx c, Listing l, long floatShares) {
         long byValue = sellProceeds(c.rules(), l, floatShares);
-        long cash = Math.max(0, c.ledger().balance(Company.accountId(l.id)));
+        long cash = Math.max(0, c.companies().company(l.id).map(co -> cash(c, co)).orElse(0L));
         long claim = floatShares >= Listing.SHARES ? cash : cash * floatShares / (Listing.SHARES - floatShares);
         return Math.min(byValue, Math.min(cash, claim));
     }
@@ -405,12 +405,15 @@ public final class InvestMarket {
         if (co == null || !co.active()) return Refusal.NOT_FOUND;
         if (listings.containsKey(companyId)) return Refusal.ALREADY;
         if (co.form() != LegalForm.JOINT_STOCK) return Refusal.NOT_JOINT_STOCK;
-        if (co.capital() < c.rules().listingMinCapital()) return Refusal.CAPITAL;
+        if (c.companies().pooled(companyId) ? c.ledger().balance(co.accountId()) < c.rules().listingMinCapital() : co.capital() < c.rules().listingMinCapital()) return Refusal.CAPITAL;
         List<Long> profits = c.companies().profits(companyId);
         if (profits.size() < c.rules().listingReports()
                 || profits.stream().filter(p -> p > 0).count() < c.rules().listingProfitable()) return Refusal.REPORTS;
         return Refusal.NONE;
     }
+
+    /** Peniaze firmy na burze: podnik v spoločnej peňaženke dostane pri vstupe imanie z účtu majiteľa. */
+    private static long cash(Ctx c, Company co) { return c.companies().pooled(co.id()) ? c.rules().listingMinCapital() : c.ledger().balance(co.accountId()); }
 
     private Listing prospectus(Ctx c, Company co) {
         Listing l = new Listing();
@@ -419,7 +422,7 @@ public final class InvestMarket {
         l.sector = sectorOf(co.type());
         l.style = FirmStyle.STABLE;
         l.profits = new ArrayList<>(c.companies().profits(co.id()));
-        l.value = earningsValue(c.rules(), l, 0, c.ledger().balance(co.accountId()));
+        l.value = earningsValue(c.rules(), l, 0, cash(c, co));
         l.price = l.value;
         return l;
     }
@@ -436,13 +439,16 @@ public final class InvestMarket {
         if (floatShares < Listing.SHARES * c.rules().listingMinFloatBps() / 10_000 || floatShares > Listing.SHARES) {
             return Result.no(Refusal.FLOAT);
         }
+        if (!c.companies().separate(companyId, c.rules().listingMinCapital(), c.day(), c.time())) return Result.no(Refusal.CAPITAL);
         Listing l = prospectus(c, co);
         l.history.add(l.price);
         l.holders.put(account, Listing.SHARES);
         long money = proceeds(c, l, floatShares);
-        if (money <= 0) return Result.no(Refusal.MARKET_LIMIT);
         long fee = c.rules().listingFee();
-        if (c.ledger().balance(co.accountId()) + money < fee) return Result.no(Refusal.COMPANY_FUNDS);
+        if (money <= 0 || c.ledger().balance(co.accountId()) + money < fee) {
+            c.companies().repool(c.day(), c.time());
+            return Result.no(money <= 0 ? Refusal.MARKET_LIMIT : Refusal.COMPANY_FUNDS);
+        }
         c.ledger().transfer(TxType.SHARE_TRADE, MARKET_ACCOUNT, co.accountId(), money, "ipo " + companyId, "", c.day(), c.time());
         if (fee > 0) {
             c.ledger().transfer(TxType.LISTING_FEE, co.accountId(), CompanyRegistry.cityAccountId(co.cityId()), fee, "listing " + companyId, "",

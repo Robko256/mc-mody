@@ -44,6 +44,7 @@ public final class InvestService {
     /** Napojí burzu na mesto a register: udalosti menia dopyt, firmy na burze majú obmedzený výber a zatvorenie. */
     static void wire(InvestMarket market, EconomyState state, NpcEconomy city) {
         state.companies().setListed(market.listings::containsKey);
+        state.companies().setPooling(true);
         state.companies().setListedMaxWage(BurzaConfig.rules().listedMaxWage());
         city.setDemandShock(sector -> market.demandBps(sector, city.lastProcessedDay() + 1));
     }
