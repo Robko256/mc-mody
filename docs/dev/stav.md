@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Vek ľudí a kolobeh života (modernizácia, 16. časť)
+- **Stav**: telo každého človeka zodpovedá veku v okne, ľudia mesta aj osady postupne starnú, zomierajú a prichádzajú noví (`docs/civilization/36`). 12 odevov, 16 účesov a 3 brady navyše.
+- **Testy**: JUnit všetkých modov (nový `LifeTest`, 200-ročná simulácia osady), GameTest `mind_body`, snímky `REVIEW_SCENE=vek`.
+- **Neoverené**: hranie rukou, dlhá hra v skutočnom svete. Magnáti a politici nestarnú (nemajú telo).
+- **Ďalší krok**: tržnica, kostol, škola a dielne v novom štýle; sídla členov Elity po dokončení zakladateľa.
 ## 2026-12-26 – Dlaždicové menu, peniaze na obrazovke a vlastný sprievodca
 - **Stav**: hlavné menu (B) má vľavo časti a vpravo stránky na jeden klik, pripnuté stránky, pás hore s krokom a peniazmi, ručné odškrtnutie kroku a výber cieľa (`docs/economy/58`). Osada, Štát, Elita a Kult majú vlastné časti cez `HubPages`.
 - **Testy**: JUnit a GameTesty všetkých piatich modov, snímky so skutočným klikaním `REVIEW_SCENE=menu` (religion) v 1920 × 1080 a 1280 × 720.

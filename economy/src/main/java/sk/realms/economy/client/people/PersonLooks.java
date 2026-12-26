@@ -98,7 +98,7 @@ public final class PersonLooks {
         int beard = beard(look, stage);
         if (beard > 0) paint(im, "beard_" + beard, hair);
         paint(im, "hair_" + who + Look.style(look), hair);
-        if (Look.glasses(look, stage)) paint(im, "glasses", 0xFFFFFF);
+        if (sk.realms.economy.people.Life.glasses(look, sk.realms.economy.people.Life.typical(stage))) paint(im, "glasses", 0xFFFFFF);
         if (scarf(look, o, stage)) paint(im, "scarf", CLOTHS[(Look.cloth(look) + 5) & 15]);
         if (o.head() == Outfit.BY_PERSON) {
             int head = head(look, o, stage);

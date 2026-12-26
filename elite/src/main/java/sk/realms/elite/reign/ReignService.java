@@ -192,7 +192,9 @@ public final class ReignService {
         s.name = person.name();
         s.female = person.female();
         s.age = person.age();
-        s.look = Person.lookOf(who);
+        Folk.Face face = Folk.face(server, who);
+        s.look = face == null ? Person.lookOf(who) : face.look();
+        s.stage = face == null ? 1 : Math.max(1, sk.realms.economy.people.Life.stage(face.age()));
         s.identity = p.ordinal();
         s.powers = 1 << p.ordinal();
         s.piece = piece;

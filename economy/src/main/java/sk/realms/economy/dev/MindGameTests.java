@@ -35,6 +35,7 @@ public final class MindGameTests {
     static {
         TESTS.register("mind_talk", () -> MindGameTests::talk);
         TESTS.register("mind_offer", () -> MindGameTests::offer);
+        TESTS.register("mind_body", () -> MindGameTests::body);
         TESTS.register("mind_folk", () -> MindGameTests::folk);
         TESTS.register("mind_save_reload", () -> MindGameTests::saveReload);
     }
@@ -71,6 +72,24 @@ public final class MindGameTests {
         PersonSnapshot.View view = PersonTalk.view(p, v.person);
         t.assertTrue(view.memories.isEmpty() && view.traits.size() == 2 && view.wish.isEmpty(), "cudzí vidí len povrch");
         v.discard();
+        t.succeed();
+    }
+
+    /** Telo každého mešťana sedí s jeho záznamom: vek, pohlavie aj výška; v meste sú deti aj starí. */
+    private static void body(GameTestHelper t) {
+        MinecraftServer server = t.getLevel().getServer();
+        int kids = 0, old = 0;
+        for (Folk.Person who : new Townsfolk().all(server)) {
+            VenueVisitor v = BuildingContent.VISITOR.get().create(t.getLevel(), EntitySpawnReason.EVENT);
+            v.person = who.id();
+            t.assertTrue(v.age() == who.age(), who.name() + ": telo má " + v.age() + ", okno " + who.age());
+            t.assertTrue(sk.realms.economy.people.Look.female(v.look()) == who.female(), who.name() + ": iné pohlavie než v okne");
+            t.assertTrue(Math.abs(v.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) - sk.realms.economy.people.Life.growth(who.age())) < 0.001, who.name() + ": výška nesedí s vekom");
+            if (who.age() < 16) kids++;
+            if (who.age() >= 62) old++;
+            v.discard();
+        }
+        t.assertTrue(kids >= 3 && old >= 3, "v meste chýbajú deti (" + kids + ") alebo starí (" + old + ")");
         t.succeed();
     }
 

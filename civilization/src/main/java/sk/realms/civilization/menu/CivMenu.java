@@ -558,7 +558,7 @@ public class CivMenu extends AbstractContainerMenu implements HideableInventory 
         int homeless = (int) citizens.stream().filter(c -> c.home() == null).count();
         int hungry = (int) citizens.stream().filter(Citizen::hungry).count();
         int used = s.stock().slotsUsed(), total = CivilizationService.capacity(s);
-        Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationService.cap(s));
+        Migration.Status status = Migration.decide(s, citizens.size(), food, day, per, CivilizationConfig.foodReserveDays(), CivilizationService.cap(s), sk.realms.civilization.core.People.cradles(citizens));
 
         List<CivSnapshot.ProblemLine> problems = new ArrayList<>();
         for (Problem.Entry e : Problem.collect(s, homeless, hungry, daysTenths, Math.max(0, total - used), CivilizationConfig.lowFoodDays())) {

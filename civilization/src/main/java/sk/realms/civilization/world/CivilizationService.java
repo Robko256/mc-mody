@@ -672,8 +672,9 @@ public final class CivilizationService {
         long food = food(s);
         List<String> came = new ArrayList<>();
         for (int i = Migration.arrivals(population); i > 0; i--) {
-            if (Migration.decide(s, population, food, day, per, CivilizationConfig.foodReserveDays(), cap(s)) != Migration.Status.ARRIVES) break;
-            int room = Math.min(Housing.freeBeds(s, population), cap(s) - population);
+            int cradles = People.cradles(state.citizensOf(s));
+            if (Migration.decide(s, population, food, day, per, CivilizationConfig.foodReserveDays(), cap(s), cradles) != Migration.Status.ARRIVES) break;
+            int room = Math.min(Housing.freeBeds(s, population), cap(s) - population) - cradles;
             for (Citizen c : FamilyService.arrive(level, s, rng, population, room, day)) {
                 came.add(c.fullName());
                 MoneyService.arrived(server, s, c);

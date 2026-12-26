@@ -78,7 +78,7 @@ public final class ReignGameTests {
     private static UUID person(GameTestHelper helper, ServerPlayer f, double dx) {
         var body = BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
         // Každý iný, inak by priateľ mohol byť ten istý človek ako agent.
-        do body.person = Townsfolk.pick(helper.getLevel().getRandom()); while (USED.contains(body.person));
+        do body.person = Townsfolk.pick(helper.getLevel().getServer(), helper.getLevel().getRandom()); while (USED.contains(body.person));
         USED.add(body.person);
         if (USED.size() > 6) USED.removeFirst();
         body.setNoAi(true);

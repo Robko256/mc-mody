@@ -92,9 +92,9 @@ public final class FinanceGameTests {
         helper.assertTrue(menu.lastOutcome() != null && menu.lastOutcome().ok(), "Akcia " + action + " má prejsť: " + (menu.lastOutcome() == null ? "null" : menu.lastOutcome().messageKey()));
     }
 
-    /** Domček 5×4×5 z dosiek; vráti jeho spodný roh (absolútne). */
+    /** Domček 5×4×5 z dosiek; vráti jeho spodný roh (absolútne). Stojí vo výške, lebo na zemi doň vedľajší test postaví hráča a stavbári na neho čakajú. */
     private static BlockPos house(GameTestHelper helper, int dx) {
-        BlockPos o = helper.absolutePos(new BlockPos(dx, 2, 20));
+        BlockPos o = helper.absolutePos(new BlockPos(dx, 30, 20));
         for (int x = 0; x < 5; x++) for (int y = 0; y < 4; y++) for (int z = 0; z < 5; z++) {
             boolean wall = x == 0 || z == 0 || x == 4 || z == 4 || y == 0 || y == 3;
             helper.getLevel().setBlock(o.offset(x, y, z), wall ? Blocks.OAK_PLANKS.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
@@ -147,7 +147,8 @@ public final class FinanceGameTests {
         helper.assertTrue(drops == 0, "Z poistených blokov nesmie nič padnúť, padlo " + drops);
         ok(helper, (FinanceMenu) p.containerMenu, p, FinanceRequest.SETTLE, Long.toString(claim.id), "", 0, 0, 0);
         helper.succeedWhen(() -> {
-            helper.assertTrue(claim.status == InsuranceBook.REPAIRED, "Oprava ešte beží");
+            helper.assertTrue(claim.status == InsuranceBook.REPAIRED, "Oprava ešte beží: " + claim.repaired + " z " + claim.cells.size() + ", dom načítaný " + level.isLoaded(o)
+                    + ", hráči v dome " + level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, new net.minecraft.world.phys.AABB(o).expandTowards(4, 3, 4)).stream().map(q -> q.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(o)).toString()).toList());
             helper.assertTrue(planks(level, o) == 82, "Všetky bloky majú byť späť");
             helper.assertTrue(eco(helper).ledger().checksum() == 0, "Kniha musí sedieť");
         });

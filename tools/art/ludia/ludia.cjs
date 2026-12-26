@@ -1,4 +1,4 @@
-// Ľudia mesta: tvary z art/civilization/koncept/{ludia,praca}.js rozoberie na odevy, účesy, tváre a veci do rúk, zapečie tiene a uloží jednu spoločnú
+// Ľudia mesta: tvary z art/civilization/koncept/{ludia,praca,vek}.js rozoberie na odevy, účesy, tváre a veci do rúk, zapečie tiene a uloží jednu spoločnú
 // textúru a súbor plôch pre economy/client/people/PersonMesh.
 // THREE_DIR=<priečinok s node_modules/three@0.170.0> node ludia.cjs <výstup>; potom python3 -I ludia.py <výstup>
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
@@ -24,7 +24,9 @@ ludia = swap(ludia, 'function hlava(g,', `function hlava(g,skin,hc,st,o={}){cons
 ludia = swap(ludia, ' buf=(g,s,c,c3)=>{', ' buf=(g,s,...a)=>{const k=g.children.length;buf0(g,s,...a);znac(g,k,"arm"+(s<0?"_r":"_l"))},buf0=(g,s,c,c3)=>{');
 const scene = `
 window.K={T,F,VECI,HLAVA,DER,hlava0,ok:1};document.title='ready';`;
-const html = base + '{' + ludia + read('art/civilization/koncept/praca.js') + veci + scene + '}</script>';
+// Odevy, účesy a vrásky podľa veku; čítajú sa až po veciach, lebo dopĺňajú hlavy.
+const VEK = read('art/civilization/koncept/vek.js').replaceAll("'#ece0dc'", "'#e9c1a1'");
+const html = base + '{' + ludia + read('art/civilization/koncept/praca.js') + veci + VEK + scene + '}</script>';
 const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(html); } fs.readFile(path.join(three, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); });
 
 /** Beží v prehliadači: jeden diel (druh, meno, pevné farby) -> ostrovy textúry a plochy po kostiach. */

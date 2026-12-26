@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.npc.villager.Villager;
-import sk.realms.economy.people.Look;
+import sk.realms.economy.people.Life;
 import sk.realms.economy.people.Person;
 
 /** Ľudia v budovách Economy (úradníci, predavači, návštevníci): tá istá postava ako obyvatelia osady, odev podľa povolania. */
@@ -25,7 +25,7 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, this.itemModelResolver);
         state.look = entity.look();
-        state.stage = entity.stage();
+        state.age = entity.age();
         state.asleep = entity.isSleeping();
         state.outfit = Outfits.of(entity.garb());
     }
@@ -35,6 +35,6 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
 
     @Override
     protected void scale(PersonState state, PoseStack poseStack) {
-        poseStack.scale(0.9375F, 0.9375F * Look.height(state.look) / 100F, 0.9375F);
+        poseStack.scale(0.9375F, 0.9375F * Life.tall(state.look, state.age), 0.9375F);
     }
 }

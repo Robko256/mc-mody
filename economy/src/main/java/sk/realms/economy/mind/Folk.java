@@ -43,6 +43,10 @@ public final class Folk {
         }
     }
 
+    /** Podoba človeka: vzhľad ({@link sk.realms.economy.people.Look}) a vek tela. */
+    public record Face(int look, int age) {
+    }
+
     /** Kde je človek teraz; {@code body} = jeho postava, ak je v načítanom svete. */
     public record Where(ResourceKey<Level> level, BlockPos pos, @Nullable Entity body) {
     }
@@ -54,6 +58,9 @@ public final class Folk {
         @Nullable Person find(MinecraftServer server, UUID id);
 
         default @Nullable Where where(MinecraftServer server, UUID id) { return null; }
+
+        /** Ako človek vyzerá; {@code null} = vzhľad sa odvodí z ID a pohlavia, vek zo záznamu. */
+        default @Nullable Face face(MinecraftServer server, UUID id) { return null; }
 
         /** Čí je to postava. */
         default @Nullable UUID of(Entity body) { return null; }
@@ -84,6 +91,16 @@ public final class Folk {
             RealmsEconomy.LOGGER.error("Adresár ľudí: zdroj {} zlyhal", s.getClass().getName(), e);
             return null;
         }
+    }
+
+    /** Podoba človeka pre každé telo, ktoré ho vo svete predstavuje. */
+    public static @Nullable Face face(MinecraftServer server, UUID id) {
+        for (Source s : SOURCES) {
+            Face f = ask(s, x -> x.face(server, id));
+            if (f != null) return f;
+        }
+        Person p = find(server, id);
+        return p == null ? null : new Face(sk.realms.economy.people.Person.lookOf(id, p.female), p.age);
     }
 
     public static Map<UUID, Person> all(MinecraftServer server) {

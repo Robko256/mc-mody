@@ -1,31 +1,74 @@
 package sk.realms.economy.content;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
+import sk.realms.economy.mind.Folk;
+import sk.realms.economy.people.Life;
 import sk.realms.economy.people.Look;
 import sk.realms.economy.people.Person;
 
-/** Návštevník budovy podniku. Vyzerá ako človek REALMS, vedie ho {@link sk.realms.economy.world.VenueLife}; neukladá sa. */
+/**
+ * Návštevník budovy podniku. Vedie ho {@link sk.realms.economy.world.VenueLife}; neukladá sa. Telo je podoba konkrétneho človeka z adresára
+ * ({@link Folk}): vzhľad, pohlavie aj vek má vždy podľa jeho záznamu, aby sedeli s tým, čo ukáže okno.
+ */
 public class VenueVisitor extends Villager implements Person {
-    private int look = -1;
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(VenueVisitor.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AGE = SynchedEntityData.defineId(VenueVisitor.class, EntityDataSerializers.INT);
 
     /** Kto to je ({@link sk.realms.economy.mind.Townsfolk}); len na serveri. */
-    public java.util.@org.jspecify.annotations.Nullable UUID person;
+    public java.util.@Nullable UUID person;
+    /** Koho telo práve ukazuje. */
+    private java.util.@Nullable UUID shown;
 
     public VenueVisitor(EntityType<? extends Villager> type, Level level) { super(type, level); }
 
     @Override
-    public int look() {
-        if (look < 0) look = Person.lookOf(getUUID());
-        return look;
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(LOOK, -1);
+        b.define(AGE, -1);
     }
 
-    /** Každý šiesty návštevník je starec, každý štvrtý starší človek. */
+    /** Telo podľa záznamu človeka; volá sa sama pri zmene osoby a potom každé dve sekundy, lebo ľudia starnú. */
+    private void refresh() {
+        if (person == null || !(level() instanceof ServerLevel level)) return;
+        Folk.Face f = Folk.face(level.getServer(), person);
+        shown = person;
+        if (f == null) return;
+        entityData.set(LOOK, f.look());
+        entityData.set(AGE, f.age());
+        var scale = getAttribute(Attributes.SCALE);
+        if (scale != null && scale.getBaseValue() != Life.growth(f.age())) {
+            scale.setBaseValue(Life.growth(f.age()));
+            refreshDimensions();
+        }
+    }
+
     @Override
-    public int stage() {
-        int r = Look.roll(look(), 8, 12);
-        return r < 2 ? 3 : r < 5 ? 2 : 1;
+    public void tick() {
+        if (!level().isClientSide() && tickCount % 40 == 0) refresh();
+        super.tick();
+    }
+
+    @Override
+    public int look() {
+        if (!java.util.Objects.equals(person, shown)) refresh();
+        int look = entityData.get(LOOK);
+        return look < 0 ? Person.lookOf(getUUID()) : look;
+    }
+
+    @Override
+    public int age() {
+        if (!java.util.Objects.equals(person, shown)) refresh();
+        int age = entityData.get(AGE);
+        return age < 0 ? 18 + Look.roll(look(), 8, 60) : age;
     }
 
     @Override public boolean shouldBeSaved() { return false; }

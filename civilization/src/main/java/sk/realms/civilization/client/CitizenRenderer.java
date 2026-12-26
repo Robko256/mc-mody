@@ -24,7 +24,7 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         addLayer(new ItemInHandLayer<>(this));
     }
 
-    /** Stav vykreslenia: vzhľad, práca a vekový stupeň. */
+    /** Stav vykreslenia: vzhľad, práca a vek. */
     public static final class State extends PersonState {
         Job job = Job.NONE;
         /** Večer v paláci: postavu kreslí {@link DancerRenderer}. */
@@ -41,7 +41,7 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
         super.extractRenderState(entity, state, partialTicks);
         HumanoidMobRenderer.extractHumanoidRenderState(entity, state, partialTicks, this.itemModelResolver);
         state.look = entity.skin();
-        state.stage = entity.stage();
+        state.age = entity.age();
         state.job = Job.values()[Math.min(entity.job(), Job.values().length - 1)];
         state.outfit = CitizenLooks.outfit(state.look, state.job, 0);
         state.asleep = entity.isSleeping();
@@ -62,7 +62,7 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
 
     @Override
     protected void scale(State state, PoseStack poseStack) {
-        float tall = 0.9375F * (state.stage > 0 ? sk.realms.economy.people.Look.height(state.look) / 100F : 1);
+        float tall = 0.9375F * sk.realms.economy.people.Life.tall(state.look, state.age);
         poseStack.scale(0.9375F, tall, 0.9375F);
         // Sediaci má boky na lavičke, nie chodidlá.
         if (state.isPassenger) poseStack.translate(0, 0.62F, 0);

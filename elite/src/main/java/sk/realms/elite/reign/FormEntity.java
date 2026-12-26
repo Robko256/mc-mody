@@ -98,6 +98,7 @@ public class FormEntity extends PathfinderMob implements Person {
     public int servant() { return servant; }
     @Override public int look() { return entityData.get(LOOK); }
     @Override public int stage() { return entityData.get(STAGE); }
+    @Override public int age() { return sk.realms.economy.people.Life.typical(stage()); }
 
     /** Bublina má takmer nulové telo (nič neblokuje), hra by ju preto pár krokov ďalej prestala kresliť. */
     @Override
