@@ -14,6 +14,7 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 - **Sedem zrniek** (16:09): zakladateľ ich zbiera postupne, jedno za každú porážku dvojice, lebo Elita má sedem členov. Po porážke si bohovia vyberú iných ľudí, takže ich musí poraziť sedemkrát.
 - **Učia sa a stále sa vyvíjajú** (16:09), hoci sú to NPC bez AI.
 - **Podoba dvojice, sedem zrniek a učenie schválené** (16:26). K dvojici sa majú pridávať **ďalší hrdinovia**, aby ich neporážal prirýchlo. Artemis, Hermes a Dionýzos zamietnutí (16:32, „iných použi“).
+- **Nemesis áno, Proteus nie, namiesto neho Erínye** (16:42). Po siedmej dvojici príde **finálny boss s mocou nad časom** a až jeho porážka dá siedme zrnko.
 - Zakladateľ sa kreslí len v platnom kostýme (palica a vejár, moci-hlbka/verzia5), nie v starom.
 
 ## Návrh: porovnanie dvojíc (vybraná je pravá)
@@ -38,8 +39,10 @@ Zrnko nedávajú, porazený na čas vypadne a boh vyberie iného človeka. Model
 | Po zrnku | Boh | Moc | Slabina |
 |---|---|---|---|
 | 2. | Psyché, duša | upokojí človeka, mora sa nemá čoho chytiť | musí stáť pri ňom, stráži len jedného |
-| 4. | Proteus, premena | stojí medzi akumami ako jeden z nich | zrkadlo ukáže jeho pravú podobu |
+| 4. | Erínye, tri sestry trestajúce vinu | idú po stope každej jeho škody, kým ho nenájdu | vina sa dá hodiť na niekoho iného |
 | 6. | Nemesis, odplata | koleso vráti úder tomu, kto ho dal | len jeden úder, potom sa koleso dotáča |
+
+**Kronos (boss, výklad želania „mal by čas“):** titan, ktorého po vojne uväznili a neskôr prepustili, preto sedí k „po všetkých vojnách“. Zrnko má v hodinách na hrudi, zdedil pamäť všetkých dvojíc. Keď prehráva, vráti boj na začiatok; trikrát, potom mu dôjde piesok. Starý postup už druhý raz nezaberie. Odlíšiť od Overtime (ten berie ľuďom roky) a od Kosy Nekromanta (Kronos má srp).
 
 Tempo: tri plány dvojice sú v rôzne dni, po porážke sa noví vyvolení pár dní skrývajú; aspoň týždeň hry na dvojicu.
 
