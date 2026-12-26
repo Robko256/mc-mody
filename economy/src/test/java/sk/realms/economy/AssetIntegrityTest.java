@@ -8,6 +8,10 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -91,5 +95,31 @@ class AssetIntegrityTest {
             if (o.has("type") && "minecraft:model".equals(o.get("type").getAsString())) out.add(o.get("model").getAsString());
             for (var e : o.entrySet()) if (e.getValue().isJsonObject() || e.getValue().isJsonArray()) collectModels(e.getValue(), out);
         }
+    }
+
+    /** Text napísaný v kóde celým kľúčom alebo cez skratku {@code tr} musí mať preklad, inak hráč vidí kľúč. */
+    @Test
+    void textsInCodeAreTranslated() throws IOException {
+        JsonObject sk = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/sk_sk.json"))).getAsJsonObject();
+        JsonObject en = JsonParser.parseString(Files.readString(ASSETS.resolve("lang/en_us.json"))).getAsJsonObject();
+        Pattern whole = Pattern.compile("(?:translatable|I18n\\.get)\\(\\s*\"([\\w.]*realms_economy[\\w.]*)\"\\s*[,)]");
+        Pattern helper = Pattern.compile("Component tr\\(String key[^{]*\\{\\s*return Component\\.translatable\\(\"(realms_economy[\\w.]*\\.)\" \\+ key, args\\);");
+        Pattern call = Pattern.compile("(?<![.\\w])tr\\(([^;]*?)[,)]");
+        Pattern literal = Pattern.compile("\"([\\w.]+)\"(?!\\s*\\+)");
+        Set<String> missing = new TreeSet<>();
+        try (Stream<Path> code = Files.walk(ASSETS.resolve("../../../java/sk/realms/economy"))) {
+            for (Path file : code.filter(p -> p.toString().endsWith(".java") && !p.toString().contains("review")).toList()) {
+                String text = Files.readString(file);
+                Set<String> keys = new TreeSet<>();
+                for (Matcher m = whole.matcher(text); m.find(); ) keys.add(m.group(1));
+                Matcher prefix = helper.matcher(text);
+                if (prefix.find()) for (Matcher m = call.matcher(text); m.find(); ) {
+                    // Pri podmienke sú v zátvorke dva texty, zložené kľúče (s plusom) sa overiť nedajú.
+                    if (!m.group(1).contains("+")) for (Matcher l = literal.matcher(m.group(1)); l.find(); ) keys.add(prefix.group(1) + l.group(1));
+                }
+                for (String k : keys) if (!sk.has(k) || !en.has(k)) missing.add(file.getFileName() + ": " + k);
+            }
+        }
+        assertEquals(Set.of(), missing);
     }
 }
