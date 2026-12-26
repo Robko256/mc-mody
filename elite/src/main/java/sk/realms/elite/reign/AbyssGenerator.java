@@ -27,12 +27,12 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 
 /**
  * Dva malé svety amokov. Mesiac Red Moona je červená pláň, ktorá sa po 192 blokoch opakuje, takže z nej niet kam dôjsť. Brucho Devourera
- * je uzavretá modrá jaskyňa s lávou, plťami a napoly potopenými domami.
+ * je uzavretá modrá jaskyňa s kyselinou, plťami a napoly potopenými domami.
  */
 public final class AbyssGenerator extends ChunkGenerator {
     public static final MapCodec<AbyssGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource), Codec.BOOL.fieldOf("moon").forGetter(g -> g.moon)).apply(i, AbyssGenerator::new));
-    /** Po koľkých blokoch sa mesiac opakuje; polomery brucha a hladina lávy. */
-    public static final int TILE = 192, WIDE = 46, HIGH = 30, MIDDLE = 66, LAVA = 56;
+    /** Po koľkých blokoch sa mesiac opakuje; polomery brucha a hladina kyseliny. */
+    public static final int TILE = 192, WIDE = 46, HIGH = 30, MIDDLE = 66, ACID = 56;
     /** Domy v bruchu: x, z a výška hrebeňa strechy. */
     public static final int[][] HOUSES = {{-26, -8, 68}, {22, -16, 66}, {8, 27, 67}};
     private static final double TURN = Math.PI * 2 / TILE;
@@ -88,29 +88,29 @@ public final class AbyssGenerator extends ChunkGenerator {
             // Oči v stene: zlatý kruh, lazuritová dúhovka.
             double turn = Math.atan2(z, x) * 7 / Math.PI;
             double a = (turn - Math.floor(turn) - 0.5) * 7, b = (y - 74 - Math.floorMod((int) Math.floor(turn) * 5, 9)) / 1.4, eye = Math.hypot(a * 1.6, b);
-            if (wall < 1.1 && y > LAVA + 5) {
+            if (wall < 1.1 && y > ACID + 5) {
                 if (eye < 1) return Blocks.BLACK_CONCRETE.defaultBlockState();
                 if (eye < 2.4) return Blocks.LAPIS_BLOCK.defaultBlockState();
                 if (eye < 3.4) return Blocks.GOLD_BLOCK.defaultBlockState();
             }
             double n = hash(x >> 1, y >> 1, z >> 1);
-            return (n > 0.93 && y > LAVA ? Blocks.SEA_LANTERN : n > 0.5 ? Blocks.BLUE_CONCRETE : Blocks.BLUE_TERRACOTTA).defaultBlockState();
+            return (n > 0.93 && y > ACID ? Blocks.SEA_LANTERN : n > 0.5 ? Blocks.BLUE_CONCRETE : Blocks.BLUE_TERRACOTTA).defaultBlockState();
         }
         // Hlavná plť s plachtou a cesta z menších ku každému domu.
-        if (y == LAVA + 1 && Math.abs(x) <= 5 && Math.abs(z) <= 4) return hash(x, 0, z >> 1) > 0.12 ? (z % 3 == 0 ? Blocks.SPRUCE_PLANKS : Blocks.DARK_OAK_PLANKS).defaultBlockState() : Blocks.SPRUCE_SLAB.defaultBlockState();
-        if (x == -5 && z == 0 && y > LAVA + 1 && y < LAVA + 9) return Blocks.DARK_OAK_FENCE.defaultBlockState();
-        if (x >= -4 && x <= -1 && z == 0 && y > LAVA + 4 && y < LAVA + 8) return Blocks.WHITE_WOOL.defaultBlockState();
-        if (x == 5 && z == 4 && y == LAVA + 2) return Blocks.LANTERN.defaultBlockState();
+        if (y == ACID + 1 && Math.abs(x) <= 5 && Math.abs(z) <= 4) return hash(x, 0, z >> 1) > 0.12 ? (z % 3 == 0 ? Blocks.SPRUCE_PLANKS : Blocks.DARK_OAK_PLANKS).defaultBlockState() : Blocks.SPRUCE_SLAB.defaultBlockState();
+        if (x == -5 && z == 0 && y > ACID + 1 && y < ACID + 9) return Blocks.DARK_OAK_FENCE.defaultBlockState();
+        if (x >= -4 && x <= -1 && z == 0 && y > ACID + 4 && y < ACID + 8) return Blocks.WHITE_WOOL.defaultBlockState();
+        if (x == 5 && z == 4 && y == ACID + 2) return Blocks.LANTERN.defaultBlockState();
         for (int[] h : HOUSES) {
             BlockState s = house(x - h[0], y - h[2], z - h[1]);
             if (s != null) return s;
-            for (int i = 1; i < 6 && y == LAVA + 1; i++) {
+            for (int i = 1; i < 6 && y == ACID + 1; i++) {
                 double t = 0.16 + i * 0.13;
                 int px = (int) Math.round(h[0] * t + (i % 2 == 0 ? 1.4 : -1.4)), pz = (int) Math.round(h[1] * t + (i % 2 == 0 ? -1.4 : 1.4));
                 if (x >= px && x <= px + 1 && z >= pz && z <= pz + 1) return Blocks.SPRUCE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, i % 3 == 0 ? SlabType.TOP : SlabType.BOTTOM);
             }
         }
-        return y <= LAVA ? Blocks.LAVA.defaultBlockState() : AIR;
+        return y <= ACID ? Acid.BLOCK.get().defaultBlockState() : AIR;
     }
 
     /** Dom, z ktorého trčí strecha a kus steny; {@code y} = 0 je hrebeň. */
@@ -150,7 +150,7 @@ public final class AbyssGenerator extends ChunkGenerator {
     @Override public int getGenDepth() { return 256; }
     @Override public int getSeaLevel() { return 0; }
     @Override public int getMinY() { return 0; }
-    @Override public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) { return moon ? ground(x, z) + 1 : LAVA + 1; }
+    @Override public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) { return moon ? ground(x, z) + 1 : ACID + 1; }
     @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) { return new NoiseColumn(0, new BlockState[] {AIR}); }
     @Override public void addDebugScreenInfo(List<String> result, RandomState random, BlockPos feet) { }
 }

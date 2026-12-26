@@ -92,6 +92,7 @@ final class Props {
         e.owner = s.id;
         e.person = n.id;
         e.show(face == null ? sk.realms.economy.people.Person.lookOf(who) : face.look(), face == null ? 1 : Math.max(1, Life.stage(face.age())));
+        if (face != null) e.age(face.age());
         e.tone(tone);
         e.setCustomName(Folk.name(n.name));
         return put(level, key, e, at);

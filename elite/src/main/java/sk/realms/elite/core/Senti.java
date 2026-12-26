@@ -22,7 +22,7 @@ public enum Senti implements Kind {
     THEATRE(160, 0, 0, 3.2F, 3.4F, 62, 60, Emotion.LOYALTY),
     BUTLER(70, 7, 100, 0.6F, 2.0F, 100, 52, Emotion.FRUSTRATION),
     DOCTOR(60, 5, 90, 0.7F, 2.0F, 100, 44, Emotion.FEAR),
-    DOOMSDAY(200, 0, 0, 3.0F, 3.4F, 80, 80, Emotion.SADNESS, Emotion.FEAR),
+    DOOMSDAY(200, 0, 0, 4.6F, 5.2F, 122, 80, Emotion.SADNESS, Emotion.FEAR),
     DARE(80, 7, 110, 0.6F, 2.0F, 100, 48, Emotion.AMBITION),
     BEHEMOTH(70, 6, 115, 0.9F, 0.9F, 45, 12, Emotion.FRUSTRATION, Emotion.ANGER),
     RIPPER(110, 12, 130, 0.7F, 2.2F, 100, 60, Emotion.REVENGE);

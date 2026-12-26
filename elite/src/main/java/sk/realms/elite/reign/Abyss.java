@@ -75,7 +75,7 @@ public final class Abyss {
             n.player = n.held = true;
         }
         if (c.s.is(Senti.RED_MOON)) copy(c);
-        Vec3 at = c.s.is(Senti.RED_MOON) ? spot(c.s, guest ? "argos" : x.player) : new Vec3(guest ? 3.5 : -2.5, AbyssGenerator.LAVA + 2, 2.5);
+        Vec3 at = c.s.is(Senti.RED_MOON) ? spot(c.s, guest ? "argos" : x.player) : new Vec3(guest ? 3.5 : -2.5, AbyssGenerator.ACID + 2, 2.5);
         AstralService.go(sp, to, at, 0);
         if (!guest) Amok.say(sp, c.s.monster().key() + ".inside");
         c.dirty();
@@ -121,7 +121,7 @@ public final class Abyss {
     /** Miesto človeka na mesiaci alebo na plti; vždy to isté, kým tam je. */
     private static Vec3 spot(Servant s, String id) {
         java.util.Random r = new java.util.Random(id.hashCode() * 31L + s.id);
-        if (!s.is(Senti.RED_MOON)) return new Vec3(r.nextInt(8) - 3 + 0.5, AbyssGenerator.LAVA + 2, r.nextInt(7) - 3 + 0.5);
+        if (!s.is(Senti.RED_MOON)) return new Vec3(r.nextInt(8) - 3 + 0.5, AbyssGenerator.ACID + 2, r.nextInt(7) - 3 + 0.5);
         double a = r.nextDouble() * Math.PI * 2, d = 6 + r.nextDouble() * 22;
         int x = (int) Math.floor(Math.cos(a) * d), z = (int) Math.floor(Math.sin(a) * d);
         return new Vec3(x + 0.5, AbyssGenerator.ground(x, z) + 1, z + 0.5);

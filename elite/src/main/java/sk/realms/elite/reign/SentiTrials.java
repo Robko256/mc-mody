@@ -24,6 +24,10 @@ public final class SentiTrials {
         }
     }
 
+    public static sk.realms.elite.core.Reign.Refusal use(MinecraftServer server, Servant s) { return Amok.of(s).use(Amok.Here.of(server, s), Amok.Aimed.NOBODY); }
+
+    public static sk.realms.elite.core.Reign.Refusal play(MinecraftServer server, Servant s, int kind) { return AmoksMind.Theatre.play(Amok.Here.of(server, s), kind); }
+
     public static boolean visit(MinecraftServer server, Servant s, ServerPlayer sp) { return Abyss.enter(Amok.Here.of(server, s), sp, true); }
 
     public static void seconds(MinecraftServer server, Servant s, int n) { for (int i = 0; i < n; i++) Sentis.second(server, s, Minds.day(server)); }

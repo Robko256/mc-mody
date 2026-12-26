@@ -102,6 +102,15 @@ public final class EliteClient {
             VoxelModel.clear();
             sk.realms.elite.client.mesh.MeshModel.clear();
         }));
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent.class, e -> {
+            var still = new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "block/acid_still"));
+            var flow = new net.minecraft.client.resources.model.sprite.Material(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "block/acid_flow"));
+            e.register(new net.minecraft.client.renderer.block.FluidModel.Unbaked(still, flow, null, (net.neoforged.neoforge.client.fluid.FluidTintSource) null), sk.realms.elite.reign.Acid.STILL, sk.realms.elite.reign.Acid.FLOWING);
+        });
+        modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+            @Override
+            public void modifyFogColor(net.minecraft.client.Camera camera, float partial, net.minecraft.client.multiplayer.ClientLevel level, int far, float dark, org.joml.Vector4f color) { color.set(0.62F, 0.36F, 0.05F, 1); }
+        }, sk.realms.elite.reign.Acid.TYPE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, e -> e.registerItem(new IClientItemExtensions() {
             @Override
             public HumanoidModel.ArmPose getArmPose(LivingEntity holder, InteractionHand hand, ItemStack stack) { return CanePose.PROXY.getValue(); }

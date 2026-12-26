@@ -61,6 +61,8 @@ public final class ReignGameTests {
         TESTS.register("reign_holder", () -> ReignGameTests::holder);
         TESTS.register("reign_moon", () -> ReignGameTests::moon);
         TESTS.register("reign_abyss", () -> ReignGameTests::abyss);
+        TESTS.register("reign_spectacle", () -> ReignGameTests::spectacle);
+        TESTS.register("reign_acid", () -> ReignGameTests::acid);
         TESTS.register("reign_money", () -> ReignGameTests::money);
         TESTS.register("reign_plumes", () -> ReignGameTests::plumes);
         TESTS.register("reign_mights", () -> ReignGameTests::mights);
@@ -278,6 +280,8 @@ public final class ReignGameTests {
                 helper.assertTrue(Sentis.trial(server, s, z) == Reign.Refusal.NONE, k + " neposlúchol");
             }
             z.discard();
+            // Hostiteľ s krivdou z inej skúšky by hneď odišiel za vinníkom a jeho vlastná moc by ho minula.
+            ReignService.order(server, s, Reign.Order.LIVE, "", "");
             return s;
         }).toList();
         helper.runAfterDelay(50, () -> {
@@ -481,6 +485,70 @@ public final class ReignGameTests {
         }
         other.discard();
         r(server).flock = new Flock().sane();
+        EliteGameTests.done(helper);
+    }
+
+    /** Doomsday vystúpi nad mesto, s dňami rastie a po konci sa vráti; Theatre narastie, odohrá hru so skutočnými ľuďmi a splní ju. */
+    private static void spectacle(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign.Servant clock = amok(helper, f, Senti.DOOMSDAY);
+        FormEntity big = ReignService.body(clock);
+        double from = big.getY(), high = big.getBbHeight();
+        helper.assertTrue(SentiTrials.use(server, clock) == Reign.Refusal.NONE && clock.count == 3, "odpočet sa nezačal");
+        helper.runAfterDelay(170, () -> {
+            helper.assertTrue(big.getY() > from + 10 && big.getBbHeight() > high * 5, "Doomsday je malý: " + big.getBbHeight() + ", výška " + (big.getY() - from));
+            SentiTrials.days(server, clock, 3);
+            helper.assertTrue(clock.count == 0, "odpočet neskončil");
+            Sentis.halt(server, clock);
+            helper.assertTrue(Math.abs(big.getY() - from) < 1 && big.getBbHeight() < high * 1.1, "zastavené hodiny ostali nad mestom");
+            ReignService.end(server, clock, Map.of());
+            Reign.Servant s = amok(helper, f, Senti.THEATRE);
+            UUID a = person(helper, f, -2), b = person(helper, f, -3);
+            helper.assertTrue(SentiTrials.play(server, s, 0) == Reign.Refusal.NONE && s.notes.size() == 2, "hra sa nezačala");
+            FormEntity body = ReignService.body(s);
+            helper.assertTrue(body.getBbHeight() > 10 && body.look() == 2, "javisko nenarástlo alebo je opona hore");
+            UUID one = UUID.fromString(s.notes.get(0).id), two = UUID.fromString(s.notes.get(1).id);
+            SentiTrials.seconds(server, s, 4);
+            for (sk.realms.elite.reign.Echo e : helper.getLevel().getEntitiesOfClass(sk.realms.elite.reign.Echo.class, body.getBoundingBox().inflate(8)))
+                helper.assertTrue(java.util.stream.Stream.of(one, two).map(id -> sk.realms.economy.mind.Folk.face(server, id)).anyMatch(x -> x.look() == e.look() && x.age() == e.age()), "herec nevyzerá ako človek, ktorý hrá");
+            helper.assertTrue(body.look() == 1, "opona nešla hore");
+            SentiTrials.seconds(server, s, 40);
+            helper.assertTrue(s.count == 0 && s.notes.isEmpty() && s.grown == 0 && body.look() == 0, "po hre ostalo javisko");
+            helper.assertTrue(Minds.of(server, one).level(Emotion.AFFECTION, Minds.day(server)) > 0 && Minds.of(server, two).level(Emotion.AFFECTION, Minds.day(server)) > 0, "čo zahrali, sa nestalo");
+            ReignService.end(server, s, Map.of());
+            EliteGameTests.done(helper);
+        });
+    }
+
+    /** Kyselina: leptá hrdinu, veci a postavené bloky, Argosa a dreva sa nedotkne; láva zo starého brucha sa na ňu zmení. */
+    private static void acid(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        LivingEntity other = helper.spawn(net.minecraft.world.entity.EntityType.VILLAGER, 1, 2, 1);
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        BlockPos pool = helper.absolutePos(new BlockPos(3, 2, 3));
+        for (BlockPos p : BlockPos.betweenClosed(pool.offset(-1, -1, -1), pool.offset(1, 0, 1))) level.setBlock(p, net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+        var acid = sk.realms.elite.reign.Acid.BLOCK.get();
+        level.setBlock(pool, acid.defaultBlockState(), 2);
+        float health = other.getHealth(), mine = f.getHealth();
+        for (int i = 0; i < 40; i++) {
+            other.tickCount = f.tickCount = i;
+            other.invulnerableTime = f.invulnerableTime = 0;
+            for (LivingEntity p : java.util.List.of(other, f)) acid.defaultBlockState().entityInside(level, pool, p, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+        }
+        helper.assertTrue(other.getHealth() < health && !other.isOnFire(), "kyselina živého neleptá alebo páli ohňom");
+        helper.assertTrue(f.getHealth() == mine, "kyselina zranila Argosa");
+        for (int i = 0; i < 300; i++) helper.assertTrue(!sk.realms.elite.reign.Acid.eat(level, pool, level.getRandom()), "kyselina zjedla plť");
+        level.setBlock(pool.above(), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+        boolean gone = false;
+        for (int i = 0; i < 2000 && !gone; i++) gone = sk.realms.elite.reign.Acid.eat(level, pool, level.getRandom());
+        helper.assertTrue(gone && level.getBlockState(pool.above()).isAir(), "postavený blok kyselina nerozpustila");
+        BlockPos deep = pool.atY(sk.realms.elite.reign.AbyssGenerator.ACID - 4);
+        level.setBlock(deep, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 2);
+        helper.assertTrue(sk.realms.elite.reign.Acid.cool(level, level.getChunkAt(deep)) >= 1 && level.getBlockState(deep).is(acid), "láva sa nezmenila na kyselinu");
+        level.setBlock(deep, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(pool, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        other.discard();
         EliteGameTests.done(helper);
     }
 

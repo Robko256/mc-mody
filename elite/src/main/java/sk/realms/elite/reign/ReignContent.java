@@ -84,6 +84,7 @@ public final class ReignContent {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         MENUS.register(modBus);
+        Acid.register(modBus);
         modBus.addListener(EntityAttributeCreationEvent.class, e -> {
             for (var t : java.util.List.of(HUMAN, GUARD, HOUND, RAVEN, BUBBLE, PEAFOWL)) e.put(t.get(), FormEntity.attributes().build());
             for (var t : SENTI.values()) e.put(t.get(), FormEntity.attributes().build());

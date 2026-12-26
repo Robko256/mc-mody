@@ -11,6 +11,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 import sk.realms.elite.reign.AkumaEntity;
+import sk.realms.elite.reign.AmokEntity;
 import sk.realms.elite.reign.ReignContent;
 import sk.realms.elite.reign.ReignMenu;
 
@@ -33,7 +34,7 @@ public final class ReignClient {
             e.registerEntityRenderer(ReignContent.GUARD.get(), c -> new BeastRenderer(c, "guard"));
             e.registerEntityRenderer(ReignContent.HOUND.get(), c -> new BeastRenderer(c, "hound"));
             e.registerEntityRenderer(ReignContent.RAVEN.get(), c -> new BeastRenderer(c, "raven"));
-            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer<>(c, k, b -> "amok/" + b.model())));
+            ReignContent.SENTI.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer<>(c, k, AmokEntity::model)));
             ReignContent.AKUMA.forEach((k, t) -> e.registerEntityRenderer(t.get(), c -> new AmokRenderer<>(c, k, AkumaEntity::model)));
             e.registerEntityRenderer(ReignContent.ECHO.get(), EchoRenderer::new);
             e.registerEntityRenderer(ReignContent.PROP.get(), PropRenderer::new);

@@ -20,10 +20,10 @@ Sedemnásť amokov nahradilo pätnásť sentimonštier (`08-pav-a-mora.md`, čas
 | Widow | Privedie smútiacim ich mŕtvych. Dajú jej za to vernosť. Armádu Nekromanta odvolá. | Každý deň obíde ďalších smútiacich. | Zbohom povedané nahlas pri nej. |
 | Slayer | Vyzve na súboj. Kto prehrá, zomrie. Kto vyhrá, zbroj oblečie a už mu nepatrí ruka. | Každý deň vyzve jedného, najradšej prchkého. | Prilba strhnutá prázdnou rukou. |
 | Lodger | Nasťahuje sa k človeku s jedným kufrom. Za päť dní je dom jeho. | Keď jeden dom získa, ide do ďalšieho. | Kufor vyhodený z domu skôr, než prejde päť dní. |
-| Theatre | Obsadí dvoch ľudí do hry. Čo zahrajú, to sa im stane. | Každý deň odohrá jednu hru. | Herec, ktorého niekto udrie uprostred hry. |
+| Theatre | Narastie na javisko, opona sa zdvihne a dvaja skutoční ľudia odohrajú hru podľa textu, obecenstvo si sadne. Čo zahrajú, to sa im stane. | Každý deň odohrá jednu hru. | Herec, ktorého niekto udrie uprostred hry. |
 | Butler | Vynáša peniaze z cudzej firmy, ktorú mu určíš. Po štvrtej návšteve firma skrachuje. | Každý deň obslúži jednu cudziu firmu. | Porážka v boji. |
 | Doctor | Roznesie strach z choroby a predáva na ňu liek. | Každý pacient nakazí ďalšieho a všetci platia tebe. | Deň bez lieku. Kto vydrží, zistí, že chorý nebol. |
-| Doomsday | Hodiny odpočítajú mestu tri dni do konca. Ľudia rozdávajú, spovedajú sa a poslúchajú. | Po konci začne odpočet znova. | Niečo zasadené, kým hodiny bežia. |
+| Doomsday | Hodiny vystúpia nad strechy, každým dňom rastú a odpočítajú mestu tri dni do konca. Ľudia rozdávajú, spovedajú sa a poslúchajú. | Po konci začne odpočet znova. | Niečo zasadené, kým hodiny bežia. |
 | Dare | Vezme ľuďom strach a s ním rozum. Stavia sa na všetko. | Každý večer hrá v kasíne alebo na ulici a výhry sú tvoje. | Tri výhry po sebe v hode jeho mincou. |
 | Behemoth | Čierny teriér ohlodáva dom, ktorý ukážeš. Kto ho udrie, má pred sebou na minútu obra. | Každý deň ohlodá jeden dom. | Jedlo. Nakŕmený zaspí. |
 | Ripper | Prvé lusknutie vyberie obeť a začne lov. Druhé ho ukončí, nech je kdekoľvek. Milosť ho odvolá. | Každý deň jedna obeť. | Lampáš v ruke. Svetlo ho spomalí. |
@@ -37,6 +37,12 @@ Predmet v ruke má prednosť, potom amok, na ktorého sa díva. Klik = jeho moc 
 - Človek v bruchu je po siedmich dňoch mŕtvy; vymazaný Red Moonom zmizne aj zo spomienok, magnát a politik v úrade sa vymazať nedá.
 - Peniaze sú vždy prevod z úspor mesta alebo z firmy (`economy/api/CityMoney`), nové nevznikajú.
 - Staré svety: sentimonštrá zmiznú a koho držali, je voľný (`Sentis.migrate`).
+
+## Kyselina, Doomsday a Theatre (zakladateľ 26. 12., 21:11)
+- **Kyselina** (`reign/Acid`, tekutina `realms_elite:acid`): v bruchu nahradila lávu. Nehorí, leptá živých aj predmety a pomaly rozožiera drevo a bloky, ktoré v nej ležia. Argosovi a Elite neublíži. Staré brucho sa prerobí samo.
+- **Doomsday**: na odpočet vystúpi 18 blokov nad mesto a rastie až na pätnásťnásobok; svetlo sa šíri v kruhoch a na konci udrie zvon. Slabina ostáva: niečo zasadené, kým hodiny bežia. Po zastavení klesne a zmenší sa.
+- **Theatre**: hra trvá asi pol minúty, má šesť replík a tri konce podľa voľby. Údel odohrá jednu hru denne aj bez publika.
+- Predpoklady (môj návrh): farba kyseliny jantárová, veľkosti a dĺžka hry. Test `reign_acid`, `reign_spectacle`, snímky `REVIEW_SCENE=predstavenie`.
 
 ## Kód
 - Pravidlá `elite/reign/Amoks{Abyss,Mind,Town,Wild}`, spoločný život `Sentis`, jeden druh = jedna trieda `Amok`. Pravdu má `Reign.Servant` (`notes` = ľudia v jeho moci), telo je len podoba.

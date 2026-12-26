@@ -1,10 +1,16 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: kyselina, veľký Doomsday a Theatre
+- **Stav**: `docs/elite/12-amoky.md`, časť o kyseline. Vlastná tekutina v bruchu Devourera, Doomsday nad strechami, celé predstavenie Theatre s hercami a obecenstvom. Dom a rezidenciu zakladateľ odložil (26. 12., 21:32), nezačínať bez jeho slova.
+- **Testy**: JUnit, GameTesty Elity (nové `reign_acid`, `reign_spectacle`), snímky a videá z hry.
+- **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa z hrania.
+
 ## 2026-12-26 – Elite: 28 akumov (4. z 5 častí prerábky Argosa)
 - **Stav**: `docs/elite/13-akumovia.md`. Dvadsaťosem akumov s vlastnou mocou, údelom a medicínou, okno výberu s popismi, Intrusion s vlastným svetom pre každého, jazda na nočnom pávovi. Starí agenti sú preč.
 - **Testy**: JUnit, GameTesty (nové `reign_akumas`, `reign_medicine`), snímky a videá z hry.
 - **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
-- **Ďalší krok**: 5. časť (dom a rezidencia), potom kyselina v bruchu Devourera, väčší Doomsday a dorobiť Theatre.
+- **Ďalší krok**: kyselina v bruchu Devourera, väčší Doomsday a dorobiť Theatre.
 
 ## 2026-12-26 – Elite: 17 amokov (3. z 5 častí prerábky Argosa)
 - **Stav**: `docs/elite/12-amoky.md`. Sedemnásť amokov s vlastným pravidlom, údelom a slabinou, svety mesiac a brucho, velenie podľa predmetu v batohu, okno s ľuďmi v moci amoka, lusknutia.

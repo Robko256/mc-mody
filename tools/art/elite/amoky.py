@@ -1,6 +1,7 @@
 """python3 amoky.py: sedemnásť amokov Argosa (amoky/models.mjs) vloží do modu Elite: kostry, textúry a pohyby pre GeckoLib.
 Pohyby sa v hre volajú všade rovnako: pokoj, chod, moc."""
 import json, pathlib, shutil, subprocess
+from cas import usporiadaj
 here = pathlib.Path(__file__).parent / 'amoky'; res = here.parents[3] / 'elite/src/main/resources/assets/realms_elite'
 subprocess.run(['node', 'models.mjs'], cwd=here, check=True)
 for d in ('geckolib/models/entity/amok', 'geckolib/animations/entity/amok', 'textures/entity/amok'): (res / d).mkdir(parents=True, exist_ok=True)
@@ -14,7 +15,7 @@ for n in sorted(SHOWN):
         name = 'pokoj' if k == 'pokoj' else 'chod' if k in ('chôdza', 'beh') else 'moc'
         if name == 'moc': v['loop'] = False
         out.setdefault(name, v)
-    a['animations'] = out
+    a['animations'] = usporiadaj(out)
     (res / f'geckolib/animations/entity/amok/{n}.animation.json').write_text(json.dumps(a, ensure_ascii=False, separators=(',', ':')) + '\n')
     for s in ('', '_glowmask'): shutil.copy(here / 'out' / f'{n}{s}.png', res / f'textures/entity/amok/{n}{s}.png')
     g = json.loads(p.read_text())['minecraft:geometry'][0]; c = [q for b in g['bones'] for q in b.get('cubes', [])]
