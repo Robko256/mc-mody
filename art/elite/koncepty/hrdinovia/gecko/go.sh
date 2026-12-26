@@ -1,0 +1,1 @@
+cd /tmp/ak && cat head.mjs tvory.mjs pavy.mjs ludia.mjs ppl.mjs dav.mjs /home/user/mc-mody/art/elite/koncepty/hrdinovia/gecko/hrd.mjs tail.mjs > models.mjs && node models.mjs | grep -i "persefona\|hades\|error"
