@@ -1,0 +1,351 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "realms_civilization:block/town/cloth_red",
+    "cloth_red": "realms_civilization:block/town/cloth_red",
+    "gold": "realms_civilization:block/town/gold"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        5,
+        2
+      ],
+      "to": [
+        13,
+        16,
+        2.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            11
+          ],
+          "texture": "#cloth_red"
+        },
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            11
+          ],
+          "texture": "#cloth_red"
+        },
+        "east": {
+          "uv": [
+            13.4,
+            0,
+            14.0,
+            11
+          ],
+          "texture": "#cloth_red"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            2.6,
+            11
+          ],
+          "texture": "#cloth_red"
+        },
+        "up": {
+          "uv": [
+            3,
+            2,
+            13,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        },
+        "down": {
+          "uv": [
+            3,
+            2,
+            13,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        }
+      }
+    },
+    {
+      "from": [
+        6.6,
+        5,
+        1.9
+      ],
+      "to": [
+        9.4,
+        16,
+        2.8
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6.6,
+            0,
+            9.4,
+            11
+          ],
+          "texture": "#gold"
+        },
+        "north": {
+          "uv": [
+            6.6,
+            0,
+            9.4,
+            11
+          ],
+          "texture": "#gold"
+        },
+        "east": {
+          "uv": [
+            13.2,
+            0,
+            14.1,
+            11
+          ],
+          "texture": "#gold"
+        },
+        "west": {
+          "uv": [
+            1.9,
+            0,
+            2.8,
+            11
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            6.6,
+            1.9,
+            9.4,
+            2.8
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            6.6,
+            1.9,
+            9.4,
+            2.8
+          ],
+          "texture": "#gold"
+        }
+      }
+    },
+    {
+      "from": [
+        4.6,
+        3.6,
+        2
+      ],
+      "to": [
+        11.4,
+        5.0,
+        2.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            4.6,
+            11.0,
+            11.4,
+            12.4
+          ],
+          "texture": "#cloth_red"
+        },
+        "north": {
+          "uv": [
+            4.6,
+            11.0,
+            11.4,
+            12.4
+          ],
+          "texture": "#cloth_red"
+        },
+        "east": {
+          "uv": [
+            13.4,
+            11.0,
+            14.0,
+            12.4
+          ],
+          "texture": "#cloth_red"
+        },
+        "west": {
+          "uv": [
+            2,
+            11.0,
+            2.6,
+            12.4
+          ],
+          "texture": "#cloth_red"
+        },
+        "up": {
+          "uv": [
+            4.6,
+            2,
+            11.4,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        },
+        "down": {
+          "uv": [
+            4.6,
+            2,
+            11.4,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        }
+      }
+    },
+    {
+      "from": [
+        6.2,
+        2.2,
+        2
+      ],
+      "to": [
+        9.8,
+        3.6,
+        2.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            6.2,
+            12.4,
+            9.8,
+            13.8
+          ],
+          "texture": "#cloth_red"
+        },
+        "north": {
+          "uv": [
+            6.2,
+            12.4,
+            9.8,
+            13.8
+          ],
+          "texture": "#cloth_red"
+        },
+        "east": {
+          "uv": [
+            13.4,
+            12.4,
+            14.0,
+            13.8
+          ],
+          "texture": "#cloth_red"
+        },
+        "west": {
+          "uv": [
+            2,
+            12.4,
+            2.6,
+            13.8
+          ],
+          "texture": "#cloth_red"
+        },
+        "up": {
+          "uv": [
+            6.2,
+            2,
+            9.8,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        },
+        "down": {
+          "uv": [
+            6.2,
+            2,
+            9.8,
+            2.6
+          ],
+          "texture": "#cloth_red"
+        }
+      }
+    },
+    {
+      "from": [
+        7.8,
+        0.8,
+        2
+      ],
+      "to": [
+        8.2,
+        2.2,
+        2.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            7.8,
+            13.8,
+            8.2,
+            15.2
+          ],
+          "texture": "#gold"
+        },
+        "north": {
+          "uv": [
+            7.8,
+            13.8,
+            8.2,
+            15.2
+          ],
+          "texture": "#gold"
+        },
+        "east": {
+          "uv": [
+            13.4,
+            13.8,
+            14.0,
+            15.2
+          ],
+          "texture": "#gold"
+        },
+        "west": {
+          "uv": [
+            2,
+            13.8,
+            2.6,
+            15.2
+          ],
+          "texture": "#gold"
+        },
+        "up": {
+          "uv": [
+            7.8,
+            2,
+            8.2,
+            2.6
+          ],
+          "texture": "#gold"
+        },
+        "down": {
+          "uv": [
+            7.8,
+            2,
+            8.2,
+            2.6
+          ],
+          "texture": "#gold"
+        }
+      }
+    }
+  ]
+}

@@ -50,6 +50,8 @@ public final class InfraService {
     private static final int MAIN_FROM = 3;
     private static final int LAMP_GAP = 10, MAIN_LAMP_GAP = 8, SIGN_GAP = 9, BENCH_GAP = 13, TREE_GAP = 9;
     private static final int LIT_TICKS = 100;
+    /** Vlajočky nad hlavnou ulicou: stĺpiky sú tesne za krajnicou, šnúra je vysoko nad hlavami. */
+    private static final int GARLAND_GAP = 12, GARLAND_SPAN = 6, GARLAND_HIGH = 4;
 
     private InfraService() {
     }
@@ -59,7 +61,7 @@ public final class InfraService {
     /** Bloky, podľa ktorých sa pozná vybavenie ulice pri zakladaní stavby. */
     public static boolean furniture(BlockState s) {
         return s.is(CivContent.STREET_LAMP.get()) || s.is(CivContent.STREET_POST.get()) || s.is(CivContent.PATH_LAMP.get()) || s.is(CivContent.PATH_POST.get())
-                || s.is(CivContent.STREET_BENCH.get()) || s.is(CivContent.STREET_PLANTER.get()) || s.is(CivContent.SIGNPOST.get()) || s.is(Blocks.SPRUCE_WALL_SIGN);
+                || s.is(CivContent.STREET_BENCH.get()) || s.is(CivContent.STREET_PLANTER.get()) || s.is(CivContent.town("pedestal")) || s.is(CivContent.town("garland")) || s.is(CivContent.SIGNPOST.get()) || s.is(Blocks.SPRUCE_WALL_SIGN);
     }
 
     private static BlockState post(boolean paved, boolean base) {
@@ -75,7 +77,7 @@ public final class InfraService {
     static Map<BlockPos, BlockState> parts(Settlement s, Fitting f) {
         Map<BlockPos, BlockState> out = new LinkedHashMap<>();
         BlockPos p = f.pos;
-        BlockState stone = RoadService.paving(s.focus())[0].defaultBlockState(), water = Blocks.WATER.defaultBlockState(), fence = Blocks.SPRUCE_FENCE.defaultBlockState();
+        BlockState stone = (s.focus() == Focus.CAPITAL ? RoadService.stone(s.focus())[0] : CivContent.town("marble")).defaultBlockState(), water = Blocks.WATER.defaultBlockState(), fence = Blocks.SPRUCE_FENCE.defaultBlockState();
         switch (f.kind) {
             case LAMP -> {
                 int h = f.paved ? 3 : 2;
@@ -98,7 +100,12 @@ public final class InfraService {
                 out.put(p, b);
                 out.put(p.relative(f.dir.getClockWise()), b);
             }
-            case PLANTER -> out.put(p, CivContent.STREET_PLANTER.get().defaultBlockState());
+            case PLANTER -> out.put(p, (f.paved && s.focus() != Focus.CAPITAL ? CivContent.town("pedestal") : CivContent.STREET_PLANTER.get()).defaultBlockState());
+            case GARLAND -> {
+                for (int y = 0; y <= GARLAND_HIGH; y++) for (int k = 0; k <= GARLAND_SPAN; k += GARLAND_SPAN) out.put(p.relative(f.dir, k).above(y), post(f.paved, y == 0));
+                BlockState flags = CivContent.town("garland").defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, f.dir.getClockWise());
+                for (int k = 1; k < GARLAND_SPAN; k++) out.put(p.relative(f.dir, k).above(GARLAND_HIGH), flags);
+            }
             case TREE -> {
                 boolean light = s.focus() == Focus.HARBOR || s.focus() == Focus.UNIVERSITY;
                 BlockState log = (light ? Blocks.BIRCH_LOG : Blocks.OAK_LOG).defaultBlockState();
@@ -234,6 +241,7 @@ public final class InfraService {
         }
         rails(p);
         if (s.has(Infra.SIGNS)) signs(p);
+        if (p.paved && s.has(Infra.MAIN)) garlands(p);
         if (s.has(Infra.LAMPS)) lamps(p);
         if (s.has(Infra.GREEN)) green(p);
         for (Fitting f : s.fittings()) if (f.kind == Kind.SIGN && f.done) write(p, f);
@@ -251,6 +259,21 @@ public final class InfraService {
                 if (p.t.flats.contains(RoadService.flat(q)) || p.used.contains(RoadService.flat(q)) || p.t.closed(q.getX(), q.getZ()) || p.t.at(q) != RoadService.Ground.WATER) continue;
                 p.add(Kind.RAIL, q, Math.floorMod(q.getX() + q.getZ(), 6) == 0 ? Direction.UP : d);
             }
+        }
+    }
+
+    /** Šnúry vlajočiek naprieč hlavnou ulicou, kde sa oba stĺpiky zmestia na rovinu. */
+    private static void garlands(Plan p) {
+        for (Road r : p.s.roads()) for (int i = 2; i < r.line.size() - 2; i++) {
+            BlockPos c = r.line.get(i);
+            if (!p.main.contains(RoadService.flat(c)) || p.bridge(c) || !p.apart(Kind.GARLAND, c, GARLAND_GAP)) continue;
+            Direction along = along(r, i), side = along.getClockWise();
+            if (RoadService.toward(r.line.get(i - 1), c) != along) continue;
+            BlockPos a = p.spot(c.relative(side, -GARLAND_SPAN / 2), GARLAND_HIGH + 1, false), b = a == null ? null : p.spot(c.relative(side, GARLAND_SPAN / 2), GARLAND_HIGH + 1, false);
+            if (b == null || a.getY() != b.getY() || a.getY() != c.getY() + 1) continue;
+            boolean free = true;
+            for (int k = 1; k < GARLAND_SPAN; k++) free &= RoadService.passable(p.t.level.getBlockState(a.relative(side, k).above(GARLAND_HIGH)));
+            if (free) p.add(Kind.GARLAND, a, side);
         }
     }
 
@@ -543,7 +566,9 @@ public final class InfraService {
         long day = CivilizationService.day(level.getServer());
         for (BlockPos p : order) {
             BlockState now = level.getBlockState(p);
-            if (!level.isLoaded(p) || !now.is(parts.get(p).getBlock())) continue;
+            // Kvetináč a kameň fontány môžu byť zo starších osád ešte v pôvodnom vyhotovení.
+            boolean old = f.kind == Kind.PLANTER && now.is(CivContent.STREET_PLANTER.get()) || (f.kind == Kind.FOUNTAIN || f.kind == Kind.WELL) && RoadService.surface(now);
+            if (!level.isLoaded(p) || !old && !now.is(parts.get(p).getBlock())) continue;
             Cost c = Cost.of(now);
             if (!c.free()) s.stock().giveUnits(c.material(), c.units(), day);
             level.setBlock(p, (f.kind == Kind.RAIL && p.equals(f.pos) ? Blocks.WATER : Blocks.AIR).defaultBlockState(), RoadService.LAY);
@@ -580,7 +605,7 @@ public final class InfraService {
     /** Lampy a smerovníky dostanú vyhotovenie k novému povrchu ciest. */
     static void restyle(Settlement s) {
         boolean paved = s.roadStyle() == RoadStyle.PAVED;
-        for (Fitting f : s.fittings()) if (f.done && (f.kind == Kind.LAMP || f.kind == Kind.SIGN)) f.swap = f.paved != paved;
+        for (Fitting f : s.fittings()) if (f.done && (f.kind == Kind.LAMP || f.kind == Kind.SIGN || f.kind == Kind.PLANTER)) f.swap = f.paved != paved;
         s.replan = true;
     }
 

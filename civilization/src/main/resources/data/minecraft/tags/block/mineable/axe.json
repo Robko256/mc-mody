@@ -80,6 +80,16 @@
     "realms_civilization:birch_wardrobe",
     "realms_civilization:birch_nightstand",
     "realms_civilization:birch_table",
-    "realms_civilization:birch_curtain"
+    "realms_civilization:birch_curtain",
+    "realms_civilization:town_casement",
+    "realms_civilization:town_awning_red",
+    "realms_civilization:town_banner_red",
+    "realms_civilization:town_awning_teal",
+    "realms_civilization:town_banner_teal",
+    "realms_civilization:town_awning_gold",
+    "realms_civilization:town_banner_gold",
+    "realms_civilization:town_goods",
+    "realms_civilization:town_flower_box",
+    "realms_civilization:town_garland"
   ]
 }

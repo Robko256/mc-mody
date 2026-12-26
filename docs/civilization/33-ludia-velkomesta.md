@@ -1,6 +1,6 @@
 # Ľudia mesta: moderný stredovek a antika
 
-Koncept: `art/civilization/koncept` – ľudia `ludia.js` a `praca.js`, domy `mesto.js` a `domy.js`, ulica `ulica.js`; obrázok urobí `ludia.cjs`. **Ľudia sú v hre**, domy a ulice nasledujú.
+Koncept: `art/civilization/koncept` – ľudia `ludia.js` a `praca.js`, domy `mesto.js` a `domy.js`, ulica `ulica.js`; obrázok urobí `ludia.cjs`. Ľudia sú v hre, domy a ulice tiež ([34](34-mestske-domy-a-ulice.md)).
 
 ## Dohodnuté (zakladateľ, 26. 12.)
 - Doterajšia populácia je „riadna bieda“: čakal pestrú spoločnosť, nie dedinu.

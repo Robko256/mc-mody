@@ -1,0 +1,381 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "realms_civilization:block/town/marble",
+    "marble": "realms_civilization:block/town/marble",
+    "marble_dark": "realms_civilization:block/town/marble_dark",
+    "marble_plain": "realms_civilization:block/town/marble_plain"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "south"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        16
+      ],
+      "to": [
+        13,
+        16,
+        19
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            16
+          ],
+          "texture": "#marble_dark"
+        },
+        "east": {
+          "uv": [
+            13,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble_dark"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ],
+          "texture": "#marble_dark"
+        },
+        "up": {
+          "uv": [
+            3,
+            0,
+            13,
+            3
+          ],
+          "texture": "#marble_dark"
+        },
+        "down": {
+          "uv": [
+            3,
+            0,
+            13,
+            3
+          ],
+          "texture": "#marble_dark"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        16
+      ],
+      "to": [
+        4.9,
+        16,
+        20
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            0,
+            4.9,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "up": {
+          "uv": [
+            3,
+            0,
+            4.9,
+            4
+          ],
+          "texture": "#marble_plain"
+        },
+        "down": {
+          "uv": [
+            3,
+            0,
+            4.9,
+            4
+          ],
+          "texture": "#marble_plain"
+        }
+      }
+    },
+    {
+      "from": [
+        5.7,
+        0,
+        16
+      ],
+      "to": [
+        7.6,
+        16,
+        20
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            5.7,
+            0,
+            7.6,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "up": {
+          "uv": [
+            5.7,
+            0,
+            7.6,
+            4
+          ],
+          "texture": "#marble_plain"
+        },
+        "down": {
+          "uv": [
+            5.7,
+            0,
+            7.6,
+            4
+          ],
+          "texture": "#marble_plain"
+        }
+      }
+    },
+    {
+      "from": [
+        8.4,
+        0,
+        16
+      ],
+      "to": [
+        10.3,
+        16,
+        20
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            8.4,
+            0,
+            10.3,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "up": {
+          "uv": [
+            8.4,
+            0,
+            10.3,
+            4
+          ],
+          "texture": "#marble_plain"
+        },
+        "down": {
+          "uv": [
+            8.4,
+            0,
+            10.3,
+            4
+          ],
+          "texture": "#marble_plain"
+        }
+      }
+    },
+    {
+      "from": [
+        11.1,
+        0,
+        16
+      ],
+      "to": [
+        13.0,
+        16,
+        20
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            11.1,
+            0,
+            13.0,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            16
+          ],
+          "texture": "#marble_plain"
+        },
+        "up": {
+          "uv": [
+            11.1,
+            0,
+            13.0,
+            4
+          ],
+          "texture": "#marble_plain"
+        },
+        "down": {
+          "uv": [
+            11.1,
+            0,
+            13.0,
+            4
+          ],
+          "texture": "#marble_plain"
+        }
+      }
+    }
+  ]
+}

@@ -208,7 +208,7 @@ public final class StewardService {
         // Najprv staviteľ a sklad, potom bývanie, až potom ostatné.
         if (homes) ideas.add(Math.min(ideas.size(), (int) ideas.stream().filter(k -> k == Kind.BUILDER || k == Kind.WAREHOUSE).count()), people < 12 ? Kind.HOUSE : Kind.LARGE_HOUSE);
         for (Kind k : ideas.stream().limit(2).toList()) {
-            Blueprint plan = Blueprint.of(s.focus(), k);
+            Blueprint plan = Blueprint.of(s.focus(), k, (int) sites.stream().filter(x -> x.kind() != null && x.kind().home()).count());
             DistrictService.Lot lot = plan == null ? null : DistrictService.spot(level, s, plan);
             if (lot != null) return List.of(new Proposal(UUID.randomUUID(), Office.BUILD, Act.BUILD, plan.id(), plan.beds(), 0, Optional.of(lot.origin()), lot.facing().get2DDataValue()));
         }

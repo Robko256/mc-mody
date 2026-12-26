@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Mestské domy a ulice (modernizácia, 14. časť)
+- **Stav**: 48 nových domov osady v štyroch podobách, ktoré sa na ulici striedajú, 33 blokov `town_*`, svetlá dlažba, vlajočky nad hlavnou ulicou a výber podoby v katalógu (`docs/civilization/34`).
+- **Testy**: JUnit a GameTesty Civilization (`civ_build_every_plan` stavia všetkých 220 plánov), snímky `REVIEW_SCENE=domy`, `domy_trade`, `ulica`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji.
+- **Ďalší krok**: verejné budovy (radnica, pokladnica, krčma, tržnica) v tom istom štýle.
+
 ## 2026-12-26 – Ľudia mesta: moderný stredovek a antika (modernizácia, 13. časť)
 - **Stav**: zakladateľ schválil „Ľudia aj domy“. Ľudia vo všetkých modoch (obyvatelia, úradníci, návštevníci, cudzie tváre Prízraka, stvorené bytosti, kuriéri kultu) majú nové telá, 56 odevov, 23 účesov a veci v rukách (`docs/civilization/33`).
 - **Testy**: JUnit všetkých modov (nový `WardrobeTest`), snímky `REVIEW_SCENE=odevy` (civilization) a `prizrak` (elite).
