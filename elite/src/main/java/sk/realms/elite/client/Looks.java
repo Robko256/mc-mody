@@ -114,8 +114,8 @@ public final class Looks extends AvatarRenderStateModifier {
             (fan.arm() == net.minecraft.world.entity.HumanoidArm.LEFT ? state.leftHandItemState : state.rightHandItemState).clear();
         }
         state.setRenderData(LOOK, look);
-        // Letiaca akuma ani astrálna podoba nič nedržia.
-        if (look == sk.realms.elite.core.Reign.MOTH || look >= sk.realms.elite.core.Order.SPIRIT && look < sk.realms.elite.core.Order.SPIRIT + sk.realms.elite.core.Order.SPIRITS) {
+        // Letiaca akuma ani astrálna podoba nič nedržia; pri kĺzaní má Argos ruky roztiahnuté a prázdne.
+        if (sk.realms.elite.reign.client.Visions.glide(avatar.getId(), 0) > 0.2F || look == sk.realms.elite.core.Reign.MOTH || look >= sk.realms.elite.core.Order.SPIRIT && look < sk.realms.elite.core.Order.SPIRIT + sk.realms.elite.core.Order.SPIRITS) {
             state.setRenderData(sk.realms.elite.client.voxel.Fan.HELD, null);
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();

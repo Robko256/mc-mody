@@ -563,6 +563,9 @@ public final class Mights {
         return Refusal.NONE;
     }
 
+    /** Ako keby to napísal do rozhovoru (snímky). */
+    public static boolean speak(ServerPlayer sp, String text) { return said(sp, text); }
+
     /** Čo povie, kým je hlava nad mestom, počuje celé mesto. */
     static boolean said(ServerPlayer sp, String text) {
         MinecraftServer server = sp.level().getServer();
@@ -572,6 +575,7 @@ public final class Mights {
             p.sendSystemMessage(line);
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(line));
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.empty()));
+            PlumeNetwork.send(p, new PlumeNetwork.Fx(PlumeNetwork.TALK, 0, Math.clamp(text.length() * 2L, 20, 160)));
         }
         return true;
     }

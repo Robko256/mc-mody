@@ -62,6 +62,7 @@ public final class ReignGameTests {
         TESTS.register("reign_flight", () -> ReignGameTests::flight);
         TESTS.register("reign_project", () -> ReignGameTests::project);
         TESTS.register("reign_ruins", () -> ReignGameTests::ruins);
+        TESTS.register("reign_intrusion", () -> ReignGameTests::intrusion);
         TESTS.register("reign_step", () -> ReignGameTests::step);
     }
 
@@ -241,6 +242,28 @@ public final class ReignGameTests {
             helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6, "po konci spojenia ostal mimo tela");
             EliteGameTests.done(helper);
         });
+    }
+
+    /** Kto hovorí so služobníkom, je s ním v Intrusion: rozkaz počuje telo vo svete a po rozhovore sa Argos vráti do toho istého tela. */
+    private static void intrusion(GameTestHelper helper) {
+        EliteGameTests.openAstral(helper);
+        sk.realms.elite.astral.Meeting.reset();
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign.Servant s = agent(helper, f, Reign.Power.KOLOS, 0);
+        FormEntity body = ReignService.body(s);
+        Vec3 own = f.position();
+        s.order = Reign.Order.LIVE.ordinal();
+        Possession.drive(f, s);
+        helper.assertTrue(sk.realms.elite.reign.Eyes.speak(f, "Stráž toto miesto."), "slová nikto nepočul");
+        helper.assertTrue(sk.realms.elite.astral.Meeting.host(f) && sk.realms.elite.astral.Meeting.zone(f) && sk.realms.elite.astral.Meeting.person(f) == null, "rozhovor nie je v Intrusion");
+        helper.assertTrue(!Possession.away(f) && body.isAlive() && s.order == Reign.Order.GUARD.ordinal(), "rozkaz sa k telu nedostal: " + s.order);
+        helper.assertTrue(f.level().getEntitiesOfClass(FormEntity.class, f.getBoundingBox().inflate(12)).size() == 1, "stojí tam sám");
+        helper.assertTrue(sk.realms.elite.astral.Meeting.key(f) && !sk.realms.elite.astral.Meeting.host(f) && Possession.mode(f) == Reign.STEER, "nevrátil sa do jeho tela");
+        Possession.back(server);
+        helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6, "nevrátil sa do seba");
+        sk.realms.elite.astral.Meeting.reset();
+        EliteGameTests.done(helper);
     }
 
     /** Pierko vojde do veci, kto ju drží, velí; zničené telo ani predmet sentimonštrum nezrušia, len zakladateľ a pierko je späť. */

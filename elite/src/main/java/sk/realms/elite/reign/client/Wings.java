@@ -108,6 +108,26 @@ final class Wings {
         p.resetFallDistance();
     }
 
+    /** Akuma je malá, preto by pri nej bola kamera nalepená; odstup má ako pri človeku a pri rýchlom lete trochu väčší. */
+    static void distance(net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent e) {
+        if (mode() == Reign.FLY) e.setDistance(3.4F + (float) Math.min(1.4, speed.length()));
+    }
+
+    /** Pri kĺzaní sa celé telo nakloní do zákruty a pri klesaní ide hlavou dole. */
+    static void lean(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre<?> e) {
+        var s = e.getRenderState();
+        float glide = Visions.glide(s.id, 0);
+        e.getPoseStack().pushPose();
+        if (glide <= 0) return;
+        Vec3 way = Vec3.directionFromRotation(0, s.bodyRot), side = Vec3.directionFromRotation(0, s.bodyRot + 90);
+        float dive = moving && Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == s.id ? (float) Mth.clamp((-speed.y - SINK) * 0.55, 0, 0.5) : 0;
+        e.getPoseStack().translate(0, 0.9, 0);
+        e.getPoseStack().mulPose(new org.joml.Quaternionf().rotateAxis(Visions.bank(s.id) * glide * 1.3F, (float) way.x, 0, (float) way.z).rotateAxis(-dive * glide, (float) side.x, 0, (float) side.z));
+        e.getPoseStack().translate(0, -0.9, 0);
+    }
+
+    static void level(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post<?> e) { e.getPoseStack().popPose(); }
+
     /** Vedené telo príde zo servera o chvíľu neskôr; kamera preto počúva myš hneď. */
     static void angles(ViewportEvent.ComputeCameraAngles e) {
         LocalPlayer p = Minecraft.getInstance().player;
@@ -117,6 +137,7 @@ final class Wings {
             e.setYaw(p.getViewYRot(part));
             e.setPitch(p.getViewXRot(part));
         }
+        if (mode() == Reign.FLY) e.setRoll(e.getRoll() + Visions.bank(p.getId()) * 14);
         float glide = Visions.glide(p.getId(), 0);
         if (glide <= 0) return;
         // V zákrute sa obzor nakloní.

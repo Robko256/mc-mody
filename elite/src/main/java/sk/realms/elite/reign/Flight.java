@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import sk.realms.economy.mind.Folk;
+import sk.realms.economy.mind.Minds;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.astral.Meeting;
 import sk.realms.elite.core.Order;
@@ -22,6 +23,8 @@ import sk.realms.elite.world.EliteService;
 /** Let: akuma, ktorú Argos vedie sám a ktorá vletí do človeka, a kĺzanie na plášti. Pohyb počíta klient (client/Wings), server určuje, či smie. */
 public final class Flight {
     private static final Identifier SMALL = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "akuma");
+    /** Ako ďaleko akuma cíti ľudí (bloky). */
+    private static final int SCENT = 40;
     private static boolean gliding;
 
     private Flight() {
@@ -45,7 +48,6 @@ public final class Flight {
         sp.teleportTo(sp.level(), out.x, out.y, out.z, java.util.Set.of(), sp.getYRot(), sp.getXRot(), false);
         EliteService.restore(sp);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.BAT_TAKEOFF, 1, ultra ? 0.7F : 1.4F);
-        sp.sendOverlayMessage(Component.translatable("realms_elite.fly.start"));
         return Refusal.NONE;
     }
 
@@ -80,11 +82,24 @@ public final class Flight {
         sp.resetFallDistance();
         int now = server.getTickCount();
         if (now % 2 == 0) sp.level().sendParticles(new DustParticleOptions(a.ultra ? 0xE0C8FF : 0x8A3FF0, 0.8F), sp.getX(), sp.getY() + 0.3, sp.getZ(), 1, 0.15, 0.1, 0.15, 0);
+        if (now % 6 == 0) scent(sp);
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(0.45), x -> x != sp && x.isAlive() && !x.isSpectator() && !Possession.husk(x))) {
             java.util.UUID who = e instanceof ServerPlayer p ? p.getUUID() : Folk.of(e);
             if (who == null || ReignService.of(e) != null) continue;
             strike(sp, e, a.ultra);
             return;
+        }
+    }
+
+    /** Akuma cíti ľudí: kto práve niečo silno prežíva, ten svieti. Vidí ho len Argos. */
+    private static void scent(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        long day = Minds.day(server);
+        for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(SCENT), x -> x != sp && x.isAlive() && ReignService.of(x) == null)) {
+            java.util.UUID who = Folk.of(e);
+            sk.realms.economy.mind.Mind.Feeling f = who == null ? null : Minds.of(server, who).strongest(day);
+            if (f == null) continue;
+            PlumeNetwork.send(sp, new PlumeNetwork.Fx(PlumeNetwork.SCENT, e.getId(), 12));
         }
     }
 

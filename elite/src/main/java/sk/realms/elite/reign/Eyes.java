@@ -143,7 +143,7 @@ public final class Eyes {
                 b.steer(new FormEntity.Steer(b.getYRot(), b.getXRot(), Vec3.ZERO, false, false));
             }
         }
-        PlumeNetwork.near(body, new PlumeNetwork.Fx(s != null && s.being ? PlumeNetwork.MASK_BLUE : PlumeNetwork.MASK, body.getId(), 30));
+        PlumeNetwork.near(body, new PlumeNetwork.Fx(s != null && s.being ? PlumeNetwork.GAZE_BLUE : PlumeNetwork.GAZE, body.getId(), 30));
     }
 
     static void tick(ServerPlayer sp, Reign.Away a) {
@@ -246,16 +246,34 @@ public final class Eyes {
 
     private static double far(ServerPlayer sp, Servant s) { return s.level.equals(ReignService.id(sp.level())) ? sp.distanceToSqr(s.x, s.y, s.z) : Double.MAX_VALUE; }
 
-    /** Čo povie, kým sa pozerá: služobník to počuje ako rozkaz, človek so spiacou morou ako vlastnú myšlienku. */
+    /** Ako keby to napísal do rozhovoru (skúšky a snímky). */
+    public static boolean speak(ServerPlayer sp, String text) { return said(sp, text); }
+
+    /** Po Intrusion sa vráti tam, odkiaľ sa s ním rozprával. */
+    public static void resume(ServerPlayer sp, int servant, int mode) {
+        Servant s = ReignService.reign(sp.level().getServer()).servant(servant);
+        if (s != null) enter(sp, s, mode);
+    }
+
+    /** Čo povie, kým sa pozerá: so služobníkom sa rozpráva v Intrusion, človek so spiacou morou to počuje ako vlastnú myšlienku. */
     static boolean said(ServerPlayer sp, String text) {
         if (Possession.mode(sp) < Reign.WATCH) return false;
         MinecraftServer server = sp.level().getServer();
         Servant s = servant(sp);
         sp.sendSystemMessage(Component.translatable("realms_elite.meeting.says", Component.translatable("realms_elite.meeting.voice"), text).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
         if (s == null) return true;
+        int mode = Possession.mode(sp);
+        Possession.back(server);
+        sk.realms.elite.astral.Meeting.begin(sp, s, mode);
+        command(sp, s, text);
+        return true;
+    }
+
+    /** Slová, ktoré služobník počuje v mysli, vykoná jeho telo vo svete; mieri na to, na čo sa práve pozerá. */
+    public static void command(ServerPlayer sp, Servant s, String text) {
+        MinecraftServer server = sp.level().getServer();
         String t = java.text.Normalizer.normalize(text.toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        Entity eyes = eyes(server, Possession.away(server));
-        LivingEntity at = eyes instanceof LivingEntity l ? Possession.target(l, l.getViewVector(1), 48) : null;
+        LivingEntity at = ReignService.body(s) instanceof FormEntity l ? Possession.target(l, l.getViewVector(1), 48) : null;
         String id = at == null ? "" : at instanceof ServerPlayer || Folk.of(at) == null ? at.getUUID().toString() : Folk.of(at).toString(), name = at == null ? "" : at.getDisplayName().getString();
         Refusal r;
         if (t.contains("utoc") || t.contains("znic") || t.contains("chyt")) r = ReignService.order(server, s, Reign.Order.ATTACK, id, name);
@@ -263,9 +281,8 @@ public final class Eyes {
         else if (t.contains("straz") || t.contains("stoj") || t.contains("cakaj")) r = ReignService.order(server, s, Reign.Order.GUARD, "", "");
         else if (t.contains("pod") || t.contains("ku mne")) r = ReignService.order(server, s, Reign.Order.FOLLOW, "", "");
         else if (t.contains("volno") || t.contains("zi si")) r = ReignService.order(server, s, Reign.Order.LIVE, "", "");
-        else return true;
+        else return;
         if (r == Refusal.NONE) sp.sendOverlayMessage(Component.translatable("realms_elite.reign.heard", ReignService.name(s)));
         else Plumes.say(sp, r);
-        return true;
     }
 }

@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -24,6 +25,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.people.Person;
+import sk.realms.elite.core.Reign.Servant;
+import sk.realms.elite.reign.Eyes;
+import sk.realms.elite.reign.ReignService;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.world.EliteSavedData;
@@ -31,16 +35,18 @@ import sk.realms.elite.world.EliteService;
 import sk.realms.elite.world.InsectEntity;
 
 /**
- * Spojenie: zakladateľ vojde za človekom a ten uvidí svet, v ktorom sú len oni dvaja. Miesto leží ďaleko od ostrova v tej istej
+ * Intrusion: Argos vojde do cudzej mysle, svet okolo zmizne a ostanú len oni dvaja; tak sa rozpráva s človekom aj so svojím služobníkom. Miesto leží ďaleko od ostrova v tej istej
  * dimenzii. Hráč sa tam naozaj presunie a po skončení sa vráti presne na svoje miesto; z človeka sveta príde len obraz
  * ({@link EchoEntity}) a jeho telo žije ďalej. Naraz beží jedno spojenie. Odkiaľ kto prišiel, je uložené v Elite, takže sa vráti
  * aj po odpojení alebo páde servera.
  */
 public final class Meeting {
-    /** O koľko chunkov je miesto spojenia posunuté od ostrova (tools/art/elite/astral/meeting.py ho kreslí okolo nuly). */
-    static final int CHUNK = 256;
+    /** O koľko chunkov je miesto spojenia posunuté od ostrova a ako ďaleko od starého miesta leží (bloky). */
+    static final int CHUNK = 256, FAR = 512;
+    /** Čierna podlaha pod nimi. */
+    private static final int FLOOR = 32;
     private static final double X = CHUNK * 16 + 0.5, Y = 101;
-    private static final Vec3 HOST = new Vec3(X, Y, 5.5), GUEST = new Vec3(X, Y, -4.5);
+    private static final Vec3 HOST = new Vec3(X, Y, FAR + 3.5), GUEST = new Vec3(X, Y, FAR - 2.5);
     /** Najdlhšie spojenie, kedy sa mu hráč môže začať brániť, ako dlho sa musí brániť a prestávka pred ďalším (sekundy). */
     public static final int LONGEST = 600, HOLD = 60, STRUGGLE = 3, REST = 300;
 
@@ -53,7 +59,9 @@ public final class Meeting {
         boolean ultra;
         /** Argosovo telo, ktoré zatiaľ stojí tam, odkiaľ prišiel. */
         @Nullable Entity standin;
-        @Nullable EchoEntity echo;
+        @Nullable LivingEntity echo;
+        /** Služobník, s ktorým hovorí (0 = človek alebo hráč), a či sa po rozhovore vráti k jeho očiam alebo do jeho tela. */
+        int servant, mode;
     }
 
     private static @Nullable Live live;
@@ -69,7 +77,7 @@ public final class Meeting {
         bus.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
             // To isté gesto ako premena, len mierené na človeka. Klient ho musí zrušiť tiež, inak by použil aj palicu.
             if (e.getHand() != InteractionHand.MAIN_HAND || !e.getEntity().isShiftKeyDown() || !e.getItemStack().is(EliteContent.CANE.get())) return;
-            if (!(e.getTarget() instanceof LivingEntity target) || target instanceof InsectEntity || target instanceof EchoEntity) return;
+            if (!(e.getTarget() instanceof LivingEntity target) || target instanceof InsectEntity || target instanceof EchoEntity || zone(e.getEntity())) return;
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
             if (!(e.getEntity() instanceof ServerPlayer sp)) return;
@@ -89,6 +97,8 @@ public final class Meeting {
             Live m = live;
             if (m == null || !zone(from)) return;
             e.setCanceled(true);
+            Servant s = m.servant == 0 ? null : ReignService.reign(from.level().getServer()).servant(m.servant);
+            if (s != null) Eyes.command(from, s, e.getRawText());
             Component who = from.getUUID().equals(m.host) ? Component.translatable("realms_elite.meeting.voice") : from.getDisplayName();
             Component line = Component.translatable("realms_elite.meeting.says", who, e.getRawText()).withStyle(ChatFormatting.LIGHT_PURPLE);
             for (UUID id : new UUID[] {m.host, m.guest}) {
@@ -104,13 +114,13 @@ public final class Meeting {
     }
 
     /** Stojí hráč na mieste spojenia? */
-    public static boolean zone(ServerPlayer sp) { return AstralService.inside(sp) && sp.getX() > CHUNK * 8; }
+    public static boolean zone(net.minecraft.world.entity.player.Player p) { return p.level().dimension() == AstralService.ASTRAL && p.getX() > CHUNK * 8; }
 
     /** Práve vedie spojenie. */
     public static boolean host(ServerPlayer sp) { return live != null && live.host.equals(sp.getUUID()); }
 
     /** Človek sveta, s ktorým zakladateľ práve hovorí; {@code null} = nikto alebo hráč. */
-    public static @Nullable UUID person(ServerPlayer sp) { return host(sp) && !live.player ? live.guest : null; }
+    public static @Nullable UUID person(ServerPlayer sp) { return host(sp) && !live.player && live.servant == 0 ? live.guest : null; }
 
     static String name() { return live == null ? "" : live.name; }
 
@@ -124,16 +134,19 @@ public final class Meeting {
     /** Vtiahne človeka do Astrálu. */
     public static Refusal begin(ServerPlayer sp, Entity target) { return begin(sp, target, false); }
 
-    public static Refusal begin(ServerPlayer sp, Entity target, boolean ultra) { return begin(sp, target, ultra, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target)); }
+    public static Refusal begin(ServerPlayer sp, Entity target, boolean ultra) { return begin(sp, target, ultra, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target), null, -1); }
+
+    /** Rozhovor so služobníkom; {@code mode} = kam sa po ňom Argos vráti ({@link sk.realms.elite.core.Reign#WATCH}, STEER, −1 = do seba). */
+    public static Refusal begin(ServerPlayer sp, Servant s, int mode) { return begin(sp, ReignService.body(s), false, UUID.randomUUID(), s, mode); }
 
     /** To isté na diaľku: stačí vedieť o koho ide, telo ani načítaný svet netreba. */
     public static Refusal begin(ServerPlayer sp, UUID who) {
         ServerPlayer p = sp.level().getServer().getPlayerList().getPlayer(who);
         Folk.Where w = p != null ? null : Folk.where(sp.level().getServer(), who);
-        return begin(sp, p != null ? p : w == null ? null : w.body(), false, who);
+        return begin(sp, p != null ? p : w == null ? null : w.body(), false, who, null, -1);
     }
 
-    private static Refusal begin(ServerPlayer sp, @Nullable Entity target, boolean ultra, @Nullable UUID id) {
+    private static Refusal begin(ServerPlayer sp, @Nullable Entity target, boolean ultra, @Nullable UUID id, @Nullable Servant servant, int mode) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         if (live != null || target == sp || sk.realms.elite.reign.Possession.away(sp)) return Refusal.BUSY;
@@ -150,16 +163,26 @@ public final class Meeting {
             m.guest = other.getUUID();
             m.player = true;
             m.name = other.getGameProfile().name();
+        } else if (servant != null) {
+            m.guest = id;
+            m.name = servant.name;
+            m.servant = servant.id;
+            m.mode = mode;
         } else {
             Folk.Person who = id == null ? null : Folk.find(server, id);
             if (who == null) return Refusal.NO_MIND;
             m.guest = id;
             m.name = who.name();
         }
-        astral.getChunk(CHUNK, 0);
-        astral.getChunk(CHUNK, -1);
+        floor(astral);
         if (other != null) travel(other, astral, GUEST, 0);
-        else {
+        else if (servant != null) {
+            m.echo = ReignService.image(astral, servant);
+            if (m.echo == null) return Refusal.CLOSED;
+            m.echo.snapTo(GUEST.x, GUEST.y, GUEST.z, 0, 0);
+            m.echo.setYHeadRot(0);
+            m.echo.setYBodyRot(0);
+        } else {
             EchoEntity echo = EliteContent.ECHO.get().create(astral, EntitySpawnReason.TRIGGERED);
             if (echo == null) return Refusal.CLOSED;
             if (target instanceof Person p) echo.as(p.look(), p.stage());
@@ -178,9 +201,19 @@ public final class Meeting {
         glow(server);
         EliteService.member(sp).met = true;
         EliteSavedData.get(server).setDirty();
-        sp.sendOverlayMessage(Component.translatable(m.player ? "realms_elite.meeting.host.player" : "realms_elite.meeting.host.person", Folk.name(m.name)));
+        if (servant != null) sp.sendOverlayMessage(Component.translatable("realms_elite.meeting.host.servant", Folk.name(m.name)));
+        else sp.sendOverlayMessage(Component.translatable(m.player ? "realms_elite.meeting.host.player" : "realms_elite.meeting.host.person", Folk.name(m.name)));
         if (other != null) other.sendOverlayMessage(Component.translatable("realms_elite.meeting.guest"));
         return Refusal.NONE;
+    }
+
+    /** Čierna podlaha bez okrajov, ktoré by bolo vidieť; položí sa raz. */
+    private static void floor(ServerLevel astral) {
+        BlockPos mid = BlockPos.containing(X, Y - 1, FAR);
+        for (int x = -FLOOR >> 4; x <= FLOOR >> 4; x++) for (int z = -FLOOR >> 4; z <= FLOOR >> 4; z++) astral.getChunk((mid.getX() >> 4) + x, (mid.getZ() >> 4) + z);
+        var black = net.minecraft.world.level.block.Blocks.BLACK_CONCRETE.defaultBlockState();
+        if (astral.getBlockState(mid) == black) return;
+        for (int x = -FLOOR; x <= FLOOR; x++) for (int z = -FLOOR; z <= FLOOR; z++) if (x * x + z * z <= FLOOR * FLOOR) astral.setBlock(mid.offset(x, 0, z), black, 2);
     }
 
     private static void travel(ServerPlayer sp, ServerLevel astral, Vec3 to, float yaw) {
@@ -204,6 +237,12 @@ public final class Meeting {
     /** Vonku: obeti aj Argosovmu telu svieti na tvári tá istá maska a obeť okolie nevníma. */
     private static void glow(MinecraftServer server) {
         if (live.standin != null) sk.realms.elite.reign.PlumeNetwork.near(live.standin, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.MASK, live.standin.getId(), 30));
+        if (live.servant != 0) {
+            Servant s = ReignService.reign(server).servant(live.servant);
+            Entity body = s == null ? null : ReignService.body(s);
+            if (body != null) sk.realms.elite.reign.PlumeNetwork.near(body, new sk.realms.elite.reign.PlumeNetwork.Fx(s.being ? sk.realms.elite.reign.PlumeNetwork.MASK_BLUE : sk.realms.elite.reign.PlumeNetwork.MASK, body.getId(), 30));
+            return;
+        }
         Folk.Where w = live.player ? null : Folk.where(server, live.guest);
         if (w == null || !(w.body() instanceof LivingEntity body) || body.isRemoved()) return;
         sk.realms.elite.reign.ReignService.daze(body);
@@ -213,11 +252,20 @@ public final class Meeting {
     /** Ponúkne moc tomu, v koho mysli je. Kto prijme, premení sa a spojenie sa skončí. */
     public static sk.realms.elite.core.Reign.Refusal offer(ServerPlayer sp) {
         Live m = live;
-        if (m == null || !host(sp)) return sk.realms.elite.core.Reign.Refusal.NO_TARGET;
+        if (m == null || !host(sp) || m.servant != 0) return sk.realms.elite.core.Reign.Refusal.NO_TARGET;
         if (m.player) return sk.realms.elite.core.Reign.Refusal.PLAYER;
         sk.realms.elite.core.Reign.Refusal r = sk.realms.elite.reign.ReignService.akumatize(sp, m.guest, m.ultra);
         if (r == sk.realms.elite.core.Reign.Refusal.NONE) end(sp.level().getServer());
         return r;
+    }
+
+    /** Kláves premeny skončí Intrusion a vráti Argosa tam, odkiaľ sa rozprával. */
+    public static boolean key(ServerPlayer sp) {
+        if (!host(sp)) return false;
+        int servant = live.servant, mode = live.mode;
+        end(sp.level().getServer());
+        if (servant != 0 && mode >= 0) Eyes.resume(sp, servant, mode);
+        return true;
     }
 
     /** Ukončí spojenie; obaja sa vrátia, odkiaľ prišli. */
@@ -260,6 +308,7 @@ public final class Meeting {
                 m.struggle = guest.isShiftKeyDown() ? m.struggle + 1 : 0;
                 if (m.struggle == 0) guest.sendOverlayMessage(Component.translatable("realms_elite.meeting.struggle", STRUGGLE));
             }
+            if (m.servant != 0 && ReignService.reign(server).servant(m.servant) == null) gone = true;
             if (!gone) glow(server);
             if (gone || age(server) >= LONGEST || m.struggle >= STRUGGLE) end(server);
         }

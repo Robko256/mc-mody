@@ -4,6 +4,7 @@ import static sk.realms.elite.reign.client.PlumeClient.tr;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -20,11 +21,19 @@ final class PlumeHud {
     private PlumeHud() {
     }
 
+    /** Akuma nemá ruky ani život človeka: lišta s vecami a srdcia by jej len zakrývali mesto. V Intrusion tiež nie sú. */
+    static void clean(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
+        if ((PlumeClient.now == null || PlumeClient.now.mode() != Reign.FLY) && !sk.realms.elite.client.AstralSky.mind()) return;
+        var n = e.getName();
+        if (n.equals(VanillaGuiLayers.HOTBAR) || n.equals(VanillaGuiLayers.PLAYER_HEALTH) || n.equals(VanillaGuiLayers.ARMOR_LEVEL) || n.equals(VanillaGuiLayers.FOOD_LEVEL) || n.equals(VanillaGuiLayers.AIR_LEVEL) || n.equals(VanillaGuiLayers.CROSSHAIR)) e.setCanceled(true);
+    }
+
     static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (PlumeClient.now == null || mc.options.hideGui || mc.player == null || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         Font font = mc.font;
         int mode = PlumeClient.now.mode(), w = 150, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        if (sk.realms.elite.client.AstralSky.mind()) return;
         if (mode >= 0) {
             away(g, mc, font, mode);
             return;
@@ -60,7 +69,7 @@ final class PlumeHud {
             case Reign.STEER -> "reign.steer.keys";
             default -> "reign.project.keys";
         }, PlumeClient.KEY.getTranslatedKeyMessage(), sk.realms.elite.client.EliteClient.KEY_CHANGE.getTranslatedKeyMessage());
-        int w = Math.min(g.guiWidth() - 20, Ui.width(font, text.getString()) + 16), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (mode < Reign.WATCH ? 106 : 24);
+        int w = Math.min(g.guiWidth() - 20, Ui.width(font, text.getString()) + 16), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (mode == Reign.PROJECT ? 106 : 24);
         S.panel(g, x, y, x + w, y + 18, false);
         Ui.text(g, font, text, x + 8, y + 5, w - 10, S.ink());
     }

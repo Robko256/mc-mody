@@ -66,6 +66,7 @@ final class ArgosScene {
         r.waitTicks(50);
         if (only.isEmpty() || only.equals("plast")) cloak(r);
         if (only.isEmpty() || only.equals("moci")) mights(r);
+        if (only.equals("tvar")) face(r);
         if (only.isEmpty() || only.equals("okna")) windows(r);
     }
 
@@ -123,10 +124,13 @@ final class ArgosScene {
         r.waitTicks(2);
         r.client("medzerník", mc -> mc.options.keyJump.setDown(false));
         r.film("klzanie", 60);
+        r.client("doprava", mc -> mc.player.turn(220, 0));
+        r.film("zakruta", 24);
         r.shot("plast/klzanie", "Kĺzanie na plášti", "world", null, null);
         view(r, CameraType.THIRD_PERSON_FRONT, 70, false);
         r.waitTicks(4);
         r.shot("plast/klzanie_spredu", "Kĺzanie spredu", "world", null, null);
+        r.film("spredu", 24);
         slow(r, false);
         r.waitTicks(80);
     }
@@ -161,10 +165,18 @@ final class ArgosScene {
         // Let akumy.
         view(r, CameraType.THIRD_PERSON_BACK, 60, true);
         r.command("tp @a " + at(0.5, 0, -20) + " 180 -8");
+        r.server(srv -> {
+            for (int i = 0; i < 3; i++) {
+                java.util.UUID who = ReignScene.person(ReviewCapture.player(srv), -5 + i * 5, -34 - i * 2);
+                sk.realms.economy.mind.Minds.impose(srv, who, sk.realms.economy.mind.Emotion.ANGER, 80, "", "", 3);
+            }
+        });
         might(r, Flock.Might.AKUMA, false);
         r.waitTicks(4);
         r.client("leť", mc -> mc.options.keyUp.setDown(true));
-        r.film("let", 40);
+        r.film("let", 26);
+        r.client("doľava", mc -> mc.player.turn(-120, 20));
+        r.film("let2", 20);
         r.client("stoj", mc -> mc.options.keyUp.setDown(false));
         r.shot("moci/let", "Let akumy", "world", null, null);
         slow(r, false);
@@ -189,7 +201,17 @@ final class ArgosScene {
         r.shot("moci/telo", "V tele agenta", "world", null, null);
         view(r, CameraType.THIRD_PERSON_FRONT, 45, false);
         r.waitTicks(10);
-        r.shot("moci/telo_maska", "Maska svieti z tváre agenta", "world", null, null);
+        r.shot("moci/telo_oci", "Possession: svietia mu oči", "world", null, null);
+        // Rozhovor: svet zmizne a ostanú len oni dvaja.
+        view(r, CameraType.FIRST_PERSON, 65, true);
+        r.server(srv -> sk.realms.elite.reign.Eyes.speak(ReviewCapture.player(srv), "Počúvaj ma. Stráž námestie."));
+        r.waitTicks(50);
+        r.shot("moci/intrusion", "Intrusion očami Argosa", "world", null, null);
+        view(r, CameraType.THIRD_PERSON_FRONT, 65, false);
+        r.waitTicks(10);
+        r.shot("moci/intrusion_on", "Argos v Intrusion", "world", null, null);
+        r.server(srv -> sk.realms.elite.astral.Meeting.key(ReviewCapture.player(srv)));
+        r.waitTicks(40);
         r.server(srv -> {
             Possession.back(srv);
             for (Reign.Servant s : List.copyOf(ReignService.reign(srv).servants)) ReignService.end(srv, s, Map.of());
@@ -205,12 +227,21 @@ final class ArgosScene {
         r.shot("moci/astral", "Astrálna podoba", "world", null, null);
         r.server(srv -> Possession.back(srv));
         r.waitTicks(20);
+        face(r);
+    }
+
+    private static void face(ReviewCapture r) {
         // Tvár nad mestom.
         r.command("tp @a " + at(0.5, 0, -20) + " 180 -62");
-        view(r, CameraType.FIRST_PERSON, 75, true);
+        view(r, CameraType.FIRST_PERSON, 75, false);
         r.waitTicks(10);
         ask(r, PlumeNetwork.SNAP, 0);
-        r.waitTicks(90);
+        r.waitTicks(2);
+        r.command("tp @a " + at(0.5, 0, -20) + " 180 -28");
+        r.film("hlava", 60);
+        r.server(srv -> sk.realms.elite.reign.Mights.speak(ReviewCapture.player(srv), "Ľudia. Dnes vám dám moc, ktorú vám vzali."));
+        r.film("hlava_rec", 40);
+        r.waitTicks(20);
         r.shot("moci/tvar", "Tvár nad mestom", "world", null, null);
         r.command("tp @a " + at(0.5, 0, -20) + " 180 -30");
         r.waitTicks(10);

@@ -49,8 +49,8 @@ final class Cloth {
                 float wave = Mth.lerp(go, Mth.sin(w - i * 0.75F), Mth.sin(step - i * 0.75F)) * (0.012F + i * 0.009F) * (1 + glide * 1.5F + go);
                 float x = 0.015F + wave + lean * (i > 0 ? 0.1F : 0.42F) + rise * (i > 0 ? 0.07F : 0.3F) + wind * (i > 0 ? 0.1F : 0.16F) + (i > 0 ? 0 : bow * 0.6F);
                 // Pri kĺzaní sa plášť vypne za telom ako krídla.
-                turn(pose, Mth.lerp(glide, x, (i > 0 ? 0.03F : 0.34F) + Mth.sin(t * 7 - i * 0.9F) * (0.02F + i * 0.014F)), 0, Mth.sin(w * 0.7F - i * 0.5F) * 0.008F + (i > 0 ? 0 : -state.capeLean2 * 0.4F * Mth.DEG_TO_RAD));
-                if (i == 0 && glide > 0) pose.scale(1 + glide * 0.75F, 1, 1);
+                turn(pose, Mth.lerp(glide, x, (i > 0 ? 0.02F : 0.1F) + Mth.sin(t * 7 - i * 0.9F) * (0.02F + i * 0.014F)), 0, Mth.sin(w * 0.7F - i * 0.5F) * 0.008F + (i > 0 ? 0 : -state.capeLean2 * 0.4F * Mth.DEG_TO_RAD));
+                if (i == 0 && glide > 0) pose.scale(1 + glide * 0.3F, 1, 1);
             }
             case "skirt_r", "skirt_l" -> {
                 if (astral) {

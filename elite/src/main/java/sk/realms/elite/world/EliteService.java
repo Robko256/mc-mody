@@ -243,7 +243,7 @@ public final class EliteService {
             return Trial.change(sp);
         }
         // Mimo vlastného tela ho ten istý kláves vráti doň.
-        if (sk.realms.elite.reign.Possession.key(sp)) return Order.Refusal.NONE;
+        if (sk.realms.elite.reign.Possession.key(sp) || sk.realms.elite.astral.Meeting.key(sp)) return Order.Refusal.NONE;
         if (changing(sp)) return Order.Refusal.BUSY;
         MinecraftServer server = sp.level().getServer();
         CHANGING.put(sp.getUUID(), server.getTickCount());

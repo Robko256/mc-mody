@@ -167,12 +167,27 @@ public final class PlumeClient {
             e.setSwingHand(true);
             send(PlumeNetwork.SLASH, 0);
         });
+        bus.addListener(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre.class, PlumeHud::clean);
         bus.addListener(ViewportEvent.ComputeCameraAngles.class, Wings::angles);
+        // Intrusion je tma: ani vzdialená podlaha sa nesmie stratiť vo fialovej hmle Dvora.
+        bus.addListener(ViewportEvent.ComputeFogColor.class, e -> {
+            if (!sk.realms.elite.client.AstralSky.mind()) return;
+            e.setRed(0.01F);
+            e.setGreen(0.01F);
+            e.setBlue(0.025F);
+        });
+        bus.addListener(net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent.class, Wings::distance);
+        bus.addListener(EventPriority.LOWEST, RenderPlayerEvent.Pre.class, Wings::lean);
+        bus.addListener(RenderPlayerEvent.Post.class, Wings::level);
         bus.addListener(SubmitCustomGeometryEvent.class, Visions::submit);
         bus.addListener(EventPriority.HIGH, RenderPlayerEvent.Pre.class, Morphs::draw);
         bus.addListener(ClientTickEvent.Pre.class, e -> Wings.before(Minecraft.getInstance()));
         // V cudzej podobe nie sú vidieť ani vlastné ruky; vo vlastných očiach je kupola tesne pred nimi a jej stred je priehľadný.
         bus.addListener(RenderHandEvent.class, e -> {
+            if (sk.realms.elite.client.AstralSky.mind()) {
+                e.setCanceled(true);
+                return;
+            }
             Player p = Minecraft.getInstance().player;
             if (p == null) return;
             if (Morphs.shaped(p.getUUID())) {

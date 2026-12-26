@@ -16,8 +16,8 @@ import sk.realms.elite.world.EliteService;
 
 /** Koleso mocí, stav na obrazovke a obrazy mocí. Klient posiela len želania. */
 public final class PlumeNetwork {
-    /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly. */
-    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8;
+    /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly, žiara v očiach toho, v kom Argos je, reč hlavy nad mestom, cit, ktorý akuma na človeku cíti. */
+    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12;
     /** Želania: použi moc (1 = hlbšia podoba), vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno, pošepkaj cit, zmeň sa, luskni, kĺž, ďalšie oči. */
     public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10;
     public static Consumer<Hud> onHud = h -> { };

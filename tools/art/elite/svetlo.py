@@ -1,5 +1,5 @@
 """Koža premeny Argosa (reign/client/Morphs): tmavý základ s tenkými fialovými žilami, dá sa klásť vedľa seba bez švu.
-Tvár nad mestom (reign/client/Visions): každý bod obrázka je jedna mora, za ňou je žiara.
+Mora a žiara hlavy nad mestom (reign/client/Visage) a obloha Intrusion (client/AstralSky).
 Spustenie: python3 tools/art/elite/svetlo.py"""
 import random
 from PIL import Image
@@ -17,41 +17,26 @@ def cells(size, n, seed):
     return edge
 
 
-def inside(poly, x, y):
-    hit = False
-    for i in range(len(poly)):
-        (a, b), (c, d) = poly[i], poly[i - 1]
-        if (b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a: hit = not hit
-    return hit
+def silhouette():
+    """Celá mora jednou farbou; hra ju zafarbí (tvár a oči hlavy nad mestom)."""
+    img = Image.open(OUT + 'mora.png').convert('RGBA')
+    img.putdata([(255, 255, 255, 255) if a > 100 else (0, 0, 0, 0) for r, g, b, a in img.getdata()])
+    img.save(OUT + 'mora_biela.png')
 
 
-def near(poly, x, y):
-    out = 99
-    for i in range(len(poly)):
-        (a, b), (c, d) = poly[i], poly[i - 1]
-        t = max(0, min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)))
-        out = min(out, ((x - a - t * (c - a)) ** 2 + (y - b - t * (d - b)) ** 2) ** 0.5)
-    return out
-
-
-def face():
-    """Čierna koruna, maska z krídel, biele oči, fialová tvár a prísne ústa (schválený obraz z 26. 12.)."""
-    w, h = 42, 44
-    wing = [(0.5, 19), (5, 13.5), (12, 11.5), (20.5, 5), (20.5, 13), (17.5, 20), (14.5, 27.5), (9.5, 27), (4, 22.5)]
-    eye = [(3.5, 21.5), (6.5, 17.6), (14.5, 14.8), (13.2, 18.4), (8.5, 21.4)]
-    img = Image.new('RGBA', (w, h))
-    for x in range(w):
-        for y in range(h):
-            a, q = abs(x + 0.5 - w / 2), y + 0.5
-            wide = 13.5 * max(0, 1 - ((14 - q) / 13) ** 2) ** 0.5 if q < 14 else 16.5 if q < 24 else 16.5 * max(0, 1 - ((q - 24) / 19.5) ** 2) ** 0.5
-            c = None
-            if a < wide: c = (30, 17, 52) if q < 14 else (88, 40, 196) if a < wide - 5 else (68, 28, 158)
-            if a < 7.5 and 33 + (a / 7.5) ** 2 * 2.4 < q < 35.4 + (a / 7.5) ** 2 * 2.8: c = (24, 13, 42)
-            edge = near(wing, a, q)
-            if inside(wing, a, q): c = (176, 98, 255) if edge < 1.25 else (30, 17, 52)
-            if inside(eye, a, q): c = (255, 255, 255)
-            if c: img.putpixel((x, y), c + (255,))
-    img.save(OUT + 'tvar.png')
+def intrusion():
+    """Obloha Intrusion: tma, za Argosom aj za druhým široká fialová žiara, pod obzorom čierno ako podlaha."""
+    w, h = 512, 256
+    img, r = Image.new('RGB', (w, h)), random.Random(5)
+    for y in range(h):
+        up = (h / 2 - y) / (h / 2)
+        for x in range(w):
+            a = min(abs(x - w / 2), x, w - x) / (w / 4)
+            d = (a * a * 1.1 + ((up - 0.16) * 2.1) ** 2) ** 0.5
+            k = max(0, 1 - d / 1.25) ** 1.35 if up > 0 else 0
+            k += (r.random() - 0.5) * 0.012
+            img.putpixel((x, y), tuple(int(max(0, min(255, b + (c - b) * k))) for b, c in zip((6, 4, 12) if up > 0 else (3, 3, 6), (112, 62, 158))))
+    img.save('elite/src/main/resources/assets/realms_elite/textures/environment/intrusion.png')
 
 
 def glow():
@@ -73,7 +58,8 @@ def main():
             e, f = a(x + 0.5, y + 0.5), b(x + 0.5, y + 0.5)
             base.putpixel((x, y), (104, 52, 196, 255) if e < 0.55 else (46, 26, 88, 255) if e < 1.3 else (24, 15, 43, 255) if f < 1.6 else (17, 11, 31, 255))
     base.save(OUT + 'tma.png')
-    face()
+    silhouette()
+    intrusion()
     glow()
 
 

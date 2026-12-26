@@ -478,6 +478,18 @@ public final class ReignService {
         return b;
     }
 
+    /** Obraz služobníka, s ktorým sa Argos rozpráva v Intrusion: vyzerá ako on, nehýbe sa a jeho telo žije vo svete ďalej. */
+    public static @Nullable FormEntity image(ServerLevel level, Servant s) {
+        FormEntity b = ReignContent.type(s).create(level, EntitySpawnReason.TRIGGERED);
+        if (b == null) return null;
+        b.show(s.being ? s.look : s.identity, s.stage);
+        shape(b, s);
+        b.setNoAi(true);
+        b.setSilent(true);
+        b.setInvulnerable(true);
+        return b;
+    }
+
     /** Sila, zdravie a veľkosť podľa záznamu. */
     static void shape(FormEntity b, Servant s) {
         set(b, Attributes.MAX_HEALTH, s.maxHealth());

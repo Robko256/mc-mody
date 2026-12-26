@@ -26,10 +26,13 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.elite.RealmsElite;
 
 /** Obloha Astrálu: jedna guľa s maľovaným obrazom dookola (hmlovina, ružový obzor, more oblakov pod ostrovom). */
-public final class AstralSky implements CustomSkyboxRenderer {
+public final class AstralSky implements CustomSkyboxRenderer, net.neoforged.neoforge.client.CustomCloudsRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/astral_sky.png");
     /** Vo viráriu je za sklom deň alebo noc podľa polovice, nie hmlovina dvora. */
     private static final Identifier DAY = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_day.png"), NIGHT = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_night.png");
+    /** V Intrusion nie je svet, len tma a fialová žiara za tým, kto hovorí; leží ďaleko od ostrova (astral/Meeting). */
+    private static final Identifier MIND = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/intrusion.png");
+    private static final int INTRUSION = 2048;
     private static final int SIDES = 40, RINGS = 20;
     private @Nullable GpuBuffer sphere;
 
@@ -48,8 +51,19 @@ public final class AstralSky implements CustomSkyboxRenderer {
         }
     }
 
+    /** Je kamera v Intrusion? */
+    public static boolean mind() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.dimension() == sk.realms.elite.astral.AstralService.ASTRAL && mc.gameRenderer.getMainCamera().position().x > INTRUSION;
+    }
+
+    /** Oblaky pod ostrovom by v Intrusion prezradili svet okolo. */
+    @Override
+    public boolean renderClouds(LevelRenderState level, net.minecraft.world.phys.Vec3 camera, net.minecraft.client.CloudStatus status, int color, float height, int range, Matrix4fc modelView) { return mind(); }
+
     private static Identifier sky() {
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        if (eye.x > INTRUSION) return MIND;
         return !sk.realms.elite.astral.AstralService.greenhouse(eye) ? TEXTURE : eye.z < 13 ? DAY : NIGHT;
     }
 

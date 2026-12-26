@@ -51,6 +51,7 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         if (!Looks.NAMES[look].equals("mask")) return;
         if (fan != null) dome(state, Fan.dome(fan.open()), pose, out);
         wheel(state, light, pose, out);
+        tail(state, light, pose, out);
     }
 
     private void draw(int look, VoxelModel.@Nullable Warp warp, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
@@ -80,15 +81,17 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     /** Akuma, ktorou Argos letí: telo hráča nevidno, len moru, ktorá máva krídlami a nakláňa sa do smeru letu. */
     private static void moth(VoxelModel model, PoseStack pose, SubmitNodeCollector out, AvatarRenderState state) {
-        float beat = Mth.sin(state.ageInTicks * 1.1F), cube = 1 / 22F;
+        float t = state.ageInTicks, beat = Mth.sin(t * 0.95F), cube = 1 / 17F;
         pose.pushPose();
-        pose.translate(0, 0.75F + beat * 0.05F, 0);
-        pose.mulPose(Axis.XP.rotationDegrees(Mth.clamp(state.xRot, -70, 70) * 0.8F + 25));
+        // Letí nižšie než stred obrazu, aby bolo vidieť, kam letí; máva krídlami okolo tela a v zákrute sa kladie nabok.
+        pose.translate(Mth.sin(t * 0.11F) * 0.12F, 1.7F - beat * 0.09F, 0);
+        pose.mulPose(Axis.ZP.rotation(Visions.bank(state.id) * 1.5F));
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.clamp(state.xRot, -70, 70) * 0.7F + 44));
         for (VoxelModel.Part part : model.parts) {
             pose.pushPose();
             pose.translate(part.px() * cube, -part.py() * cube, -part.pz() * cube);
             float side = part.name().equals("wing_r") ? 1 : part.name().equals("wing_l") ? -1 : 0;
-            pose.mulPose(Axis.YP.rotation(side * (0.35F + beat * 0.75F)));
+            pose.mulPose(Axis.ZP.rotation(side * (0.22F + beat * 0.62F)));
             model.submit(part, pose, out, cube, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
@@ -125,6 +128,31 @@ public class VoxelLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             pose.translate(0, 28 / 48F, (19 - (i % 2 == 1 ? -1.5F : 0) - row * 4 + Math.abs(p) * 2) / 48);
             pose.mulPose(Axis.XP.rotation(-0.1F + Mth.sin(w * 1.2F + i) * 0.02F * u));
             pose.mulPose(Axis.ZP.rotation(-z));
+            pose.scale(size, size, size);
+            m.submit(part, pose, out, 1 / 48F, light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+    }
+
+    /** Kĺzanie: z pása sa za telom roztvorí dlhý páví chvost, perá sa vlnia vo vetre a v zákrute zaostávajú. */
+    private void tail(AvatarRenderState state, int light, PoseStack pose, SubmitNodeCollector out) {
+        float glide = Visions.glide(state.id, state.ageInTicks);
+        if (glide <= 0.01F) return;
+        VoxelModel m = VoxelModel.get(WHEEL);
+        float t = state.ageInTicks / 20, bank = Visions.bank(state.id);
+        light = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(light), 11), LightCoordsUtil.sky(light));
+        for (VoxelModel.Part part : m.parts) {
+            if (part.name().charAt(0) != 'k') continue;
+            int row = part.name().charAt(1) - '0', i = Integer.parseInt(part.name().substring(3)), n = row == 0 ? 15 : 12;
+            float p = (i - (n - 1) / 2F) / ((n - 1) / 2F), u = Mth.clamp(Dome.back(Mth.clamp(glide * 1.5F - Math.abs(p) * 0.4F, 0, 1)), 0, 1.1F);
+            float wave = Mth.sin(t * 5.2F - Math.abs(p) * 2.2F - row) * 0.045F, spread = p * (row == 0 ? 1.12F : 0.95F) * u - bank * 0.5F * (1 - Math.abs(p) * 0.4F), size = (row == 0 ? 1.72F : 1.5F) * (1 - p * p * 0.16F) * (0.3F + 0.7F * u);
+            pose.pushPose();
+            getParentModel().root().translateAndRotate(pose);
+            getParentModel().body.translateAndRotate(pose);
+            pose.translate(0, 30 / 48F, (11 - row * 2 + (i % 2) * 0.8F) / 48);
+            // Od pása dozadu a hore, kraje klesajú nižšie ako stred.
+            pose.mulPose(Axis.XP.rotation((0.5F + row * 0.1F - p * p * 0.2F + wave) * u + 0.05F));
+            pose.mulPose(Axis.ZP.rotation(Mth.PI + spread));
             pose.scale(size, size, size);
             m.submit(part, pose, out, 1 / 48F, light, OverlayTexture.NO_OVERLAY);
             pose.popPose();

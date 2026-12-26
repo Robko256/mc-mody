@@ -111,7 +111,11 @@ public final class EliteClient {
             VoxelLayer.arm(e.getPoseStack(), e.getSubmitNodeCollector(), e.getPackedLight(), look, e.getArm());
             e.setCanceled(true);
         });
-        modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, e -> e.registerSkyboxRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), new AstralSky()));
+        modBus.addListener(net.neoforged.neoforge.client.event.RegisterCustomEnvironmentEffectRendererEvent.class, e -> {
+            AstralSky sky = new AstralSky();
+            e.registerSkyboxRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), sky);
+            e.registerCloudRenderer(Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"), sky);
+        });
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> e.register(KEY_CHANGE));
         modBus.addListener(RegisterRenderStateModifiersEvent.class, e -> e.registerAvatarEntityModifier(new Looks()));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
