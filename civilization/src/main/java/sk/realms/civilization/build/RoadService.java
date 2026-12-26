@@ -54,7 +54,7 @@ public final class RoadService {
     /** Každé koľké políčko krajnice hlavnej ulice je kanál. */
     private static final int DRAIN_EVERY = 9;
     private static final int RETRY_TICKS = 200;
-    private static final Map<Focus, Block[]> PAVING = new HashMap<>();
+    private static final Map<Focus, Block[]> STONE = new HashMap<>();
 
     private RoadService() {
     }
@@ -67,9 +67,15 @@ public final class RoadService {
         return b;
     }
 
-    /** Dlažba mesta: dva bloky plochy a schody. */
+    /** Dlažba ulíc: veľké svetlé platne (docs/civilization/34), Hlavné mesto má svoj kameň. */
     static Block[] paving(Focus f) {
-        return PAVING.computeIfAbsent(f, k -> k == Focus.CAPITAL ? new Block[]{Blocks.STONE_BRICKS, Blocks.SMOOTH_STONE, Blocks.STONE_BRICK_STAIRS}
+        if (f == Focus.CAPITAL) return stone(f);
+        return new Block[]{block("realms_civilization:town_paving"), block("realms_civilization:town_paving"), block("realms_civilization:town_paving_stairs")};
+    }
+
+    /** Kameň mesta (hradby, fontána a staršia dlažba): dva bloky plochy a schody. */
+    static Block[] stone(Focus f) {
+        return STONE.computeIfAbsent(f, k -> k == Focus.CAPITAL ? new Block[]{Blocks.STONE_BRICKS, Blocks.SMOOTH_STONE, Blocks.STONE_BRICK_STAIRS}
                 : new Block[]{block("realms_economy:city_" + k.key() + "_ashlar"), Blocks.STONE_BRICKS, block("realms_economy:city_" + k.key() + "_ashlar_stairs")});
     }
 
@@ -80,7 +86,10 @@ public final class RoadService {
     }
 
     private static boolean paved(BlockState s) {
-        for (Focus f : Focus.values()) for (Block b : paving(f)) if (s.is(b)) return true;
+        for (Focus f : Focus.values()) {
+            for (Block b : paving(f)) if (s.is(b)) return true;
+            for (Block b : stone(f)) if (s.is(b)) return true;
+        }
         return false;
     }
 

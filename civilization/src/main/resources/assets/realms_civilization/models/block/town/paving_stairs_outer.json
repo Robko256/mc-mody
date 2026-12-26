@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "realms_civilization:block/town/paving_0",
+    "top": "realms_civilization:block/town/paving_0",
+    "side": "realms_civilization:block/town/paving_0"
+  }
+}

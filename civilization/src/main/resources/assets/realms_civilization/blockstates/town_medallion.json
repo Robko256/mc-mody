@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/medallion"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/medallion",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/medallion",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/medallion",
+      "y": 270
+    }
+  }
+}

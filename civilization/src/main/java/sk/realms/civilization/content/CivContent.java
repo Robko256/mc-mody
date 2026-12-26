@@ -120,6 +120,8 @@ public final class CivContent {
             p -> p.mapColor(MapColor.STONE).strength(1.5F, 6.0F).sound(SoundType.STONE));
     /** Nábytok osady v štyroch drevinách: {@code <drevina>_<kus>}. */
     public static final List<DeferredItem<BlockItem>> FURNITURE_ITEMS = Furniture.WOODS.stream().flatMap(w -> furniture(w).stream()).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
+    /** Fasády mesta (docs/civilization/34): {@code town_<kus>}. */
+    public static final List<DeferredItem<BlockItem>> TOWN_ITEMS = town().stream().map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> STREET_ITEMS = java.util.stream.Stream.of(STREET_LAMP, STREET_POST, PATH_LAMP, PATH_POST, STREET_BENCH, STREET_PLANTER, SIGNPOST, STREET_DRAIN)
             .map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
     public static final List<DeferredItem<BlockItem>> WORK_ITEMS = java.util.stream.Stream.of(SAWHORSE, GRANARY, STOVE, TAP, BREW_VAT, TEACHER_DESK, MEDICINE_CABINET, MEMORIAL_STONE, HEADSTONE, FEEDER, SCARECROW, SAW_BENCH, FORGE, MASON_BENCH, BREAD_OVEN, ORE_BOARD, MARKET_STALL, CITY_TREASURY, CADASTRE_BOOK, GUARD_POST, HARBOR_DESK, SHIP_TABLE, ALTAR, RUNE_LECTERN, OFFICE_DESK, GUEST_BOOK, RED_LANTERN, STAGE, DEN_BAR, LODGE_CURTAIN, DEN_TABLE, LISTENING_TUBE, SECRET_CABINET, BOND_CHEST, FALSE_WALL, HERB_COUNTER, HIDDEN_BED, NIGHT_HIVE, SPARK_FUNGUS, DRYING_RACK, SPARK_MILL, COPPER_KETTLE, SEAL_TABLE, VENT_SHAFT).map(b -> ITEMS.registerSimpleBlockItem(b)).toList();
@@ -151,6 +153,43 @@ public final class CivContent {
                 BLOCKS.registerBlock(wood + "_nightstand", Furniture.Nightstand::new, p -> soft.apply(p).lightLevel(s -> s.getValue(Furniture.Nightstand.LIT) ? 9 : 0)),
                 BLOCKS.registerBlock(wood + "_hanger", p -> new Furniture.Dressed(p, Furniture.Dressed.Form.HANGER), p -> soft.apply(p).noCollision()),
                 BLOCKS.registerBlock(wood + "_curtain", Furniture.Curtain::new, p -> soft.apply(p).noCollision().strength(0.4F).sound(SoundType.WOOL).ignitedByLava()));
+    }
+
+    /** Kamenné a hlinené kusy mesta. */
+    private static net.minecraft.world.level.block.state.BlockBehaviour.Properties masonry(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.QUARTZ).strength(1.8F, 6.0F).sound(SoundType.STONE);
+    }
+
+    /** Kus mestskej sady podľa mena bez predpony {@code town_}. */
+    public static net.minecraft.world.level.block.Block town(String name) {
+        net.minecraft.world.level.block.Block b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "town_" + name));
+        if (b == net.minecraft.world.level.block.Blocks.AIR) throw new IllegalStateException("Chýba blok town_" + name);
+        return b;
+    }
+
+    private static List<DeferredBlock<?>> town() {
+        List<DeferredBlock<?>> all = new java.util.ArrayList<>();
+        java.util.function.UnaryOperator<net.minecraft.world.level.block.state.BlockBehaviour.Properties> stone = CivContent::masonry, open = p -> masonry(p).noOcclusion(),
+                glass = p -> masonry(p).noOcclusion().sound(SoundType.GLASS).strength(0.6F).forceSolidOff().isRedstoneConductor((s, l, at) -> false).isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false),
+                hang = p -> wooden(p).strength(0.4F).noCollision().forceSolidOff();
+        for (String n : List.of("marble", "brick_red", "brick_amber", "paving")) all.add(BLOCKS.registerBlock("town_" + n, net.minecraft.world.level.block.Block::new, stone));
+        for (String c : Facade.PLASTERS) all.add(BLOCKS.registerBlock("town_plaster_" + c, net.minecraft.world.level.block.Block::new, stone));
+        for (String n : List.of("marble", "paving")) all.add(BLOCKS.registerBlock("town_" + n + "_stairs", p -> new net.minecraft.world.level.block.StairBlock(net.minecraft.world.level.block.Blocks.QUARTZ_BLOCK.defaultBlockState(), p), stone));
+        all.add(BLOCKS.registerBlock("town_marble_slab", net.minecraft.world.level.block.SlabBlock::new, stone));
+        all.add(BLOCKS.registerBlock("town_column", p -> new Facade.Joined(p, Facade.Form.WALL, true), stone));
+        for (String n : List.of("mosaic", "cornice")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.WALL), stone));
+        all.add(BLOCKS.registerBlock("town_arch", p -> new Facade.Joined(p, Facade.Form.WALL, false), glass));
+        all.add(BLOCKS.registerBlock("town_glazing", p -> new Facade(p, Facade.Form.PANE), glass));
+        for (String n : List.of("window", "casement")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade.Joined(p, Facade.Form.WALL, true), glass));
+        for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_awning_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, false), hang));
+        for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_banner_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, true), hang));
+        for (String n : List.of("flower_box", "clock", "medallion")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.HANG), hang));
+        all.add(BLOCKS.registerBlock("town_lantern", p -> new Facade(p, Facade.Form.HANG), p -> hang.apply(p).lightLevel(s -> 15)));
+        all.add(BLOCKS.registerBlock("town_garland", p -> new Facade(p, Facade.Form.ROPE), hang));
+        all.add(BLOCKS.registerBlock("town_goods", Facade.Goods::new, p -> wooden(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_balustrade", p -> new Facade(p, Facade.Form.RAIL), p -> open.apply(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_pedestal", p -> new Facade(p, Facade.Form.FLOOR), p -> open.apply(p).forceSolidOff()));
+        return all;
     }
 
     private static DeferredBlock<LabBlock> lab(String name, LabBlock.Use use, double height) { return BLOCKS.registerBlock(name, p -> new LabBlock(p, use, height), p -> use == LabBlock.Use.VENT || use == LabBlock.Use.KETTLE ? iron(p) : wooden(p)); }
@@ -200,6 +239,7 @@ public final class CivContent {
                         output.accept(HOME_BOOK_ITEM.get());
                         WORK_ITEMS.forEach(i -> output.accept(i.get()));
                         STREET_ITEMS.forEach(i -> output.accept(i.get()));
+                        TOWN_ITEMS.forEach(i -> output.accept(i.get()));
                         FURNITURE_ITEMS.forEach(i -> output.accept(i.get()));
                         output.accept(GRAPES.get());
                         output.accept(BEER.get());

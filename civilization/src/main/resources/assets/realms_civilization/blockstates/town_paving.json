@@ -1,0 +1,18 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "realms_civilization:block/town/paving_0",
+        "weight": 3
+      },
+      {
+        "model": "realms_civilization:block/town/paving_1",
+        "weight": 2
+      },
+      {
+        "model": "realms_civilization:block/town/paving_2",
+        "weight": 2
+      }
+    ]
+  }
+}

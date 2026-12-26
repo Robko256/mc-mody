@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Fitting {
     public enum Kind {
-        RAIL(null), LAMP(Infra.LAMPS), SIGN(Infra.SIGNS), BENCH(Infra.GREEN), TREE(Infra.GREEN), PLANTER(Infra.GREEN), FOUNTAIN(Infra.SQUARE), WELL(Infra.SQUARE);
+        RAIL(null), LAMP(Infra.LAMPS), SIGN(Infra.SIGNS), BENCH(Infra.GREEN), TREE(Infra.GREEN), PLANTER(Infra.GREEN), FOUNTAIN(Infra.SQUARE), WELL(Infra.SQUARE), GARLAND(Infra.MAIN);
 
         /** Prepínač, ku ktorému kus patrí; {@code null} = patrí k ceste a vypnúť sa nedá. */
         public final @Nullable Infra group;

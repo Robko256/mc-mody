@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "minecraft:white_wool",
+  "result": {
+    "id": "realms_civilization:town_awning_gold",
+    "count": 2
+  }
+}
