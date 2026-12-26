@@ -29,10 +29,6 @@ import sk.realms.economy.world.PowerService;
  */
 public final class Townsfolk implements Folk.Source {
     private static final int FACES = 3, RETIRED = 62;
-    private static final String[][] LAST = {{"Baláž", "Balážová"}, {"Cibuľa", "Cibuľová"}, {"Dudáš", "Dudášová"}, {"Farkaš", "Farkašová"}, {"Gajdoš", "Gajdošová"}, {"Horváth", "Horváthová"},
-            {"Chovan", "Chovanová"}, {"Jurík", "Juríková"}, {"Kováč", "Kováčová"}, {"Lacko", "Lacková"}, {"Mráz", "Mrázová"}, {"Novotný", "Novotná"}, {"Oravec", "Oravcová"}, {"Polák", "Poláková"},
-            {"Rybár", "Rybárová"}, {"Sedlák", "Sedláková"}, {"Tkáč", "Tkáčová"}, {"Urban", "Urbanová"}, {"Vrabec", "Vrabcová"}, {"Zeman", "Zemanová"}, {"Bielik", "Bieliková"}, {"Hudec", "Hudecová"},
-            {"Slivka", "Slivková"}, {"Tomko", "Tomková"}};
 
     /** Miesto rodu v meste; {@code first} je vek prvého človeka v roku 0. */
     private record Seat(UUID root, int n, int first, Education education, Temperament temperament, int seat) {
@@ -62,7 +58,7 @@ public final class Townsfolk implements Folk.Source {
         int g = t.generation(), n = s.n;
         // Každé krstné meno je v prvej generácii len raz, priezvisko sa v rode dedí.
         boolean female = (n + g) % 2 == 1;
-        return new Face(Life.heir(s.root, g), sk.realms.economy.people.Calendar.at(female, n / 2 + g * 41) + " " + LAST[n * 5 % 24][female ? 1 : 0], female, t.age(), s);
+        return new Face(Life.heir(s.root, g), sk.realms.economy.people.Calendar.at(female, n / 2 + g * 41) + " " + sk.realms.economy.people.Surnames.at(female, n), female, t.age(), s);
     }
 
     private static synchronized Map<UUID, Face> faces(MinecraftServer server) {
