@@ -1,0 +1,24 @@
+{
+ "values": [
+  "minecraft:bedrock",
+  "minecraft:spruce_planks",
+  "minecraft:spruce_slab",
+  "minecraft:dark_oak_planks",
+  "minecraft:dark_oak_slab",
+  "minecraft:dark_oak_stairs",
+  "minecraft:dark_oak_log",
+  "minecraft:dark_oak_fence",
+  "minecraft:white_wool",
+  "minecraft:lantern",
+  "minecraft:white_terracotta",
+  "minecraft:yellow_stained_glass",
+  "minecraft:blue_concrete",
+  "minecraft:blue_terracotta",
+  "minecraft:lapis_block",
+  "minecraft:gold_block",
+  "minecraft:sea_lantern",
+  "minecraft:black_concrete",
+  "minecraft:glass",
+  "minecraft:glass_pane"
+ ]
+}

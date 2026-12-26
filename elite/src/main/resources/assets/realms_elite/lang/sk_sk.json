@@ -2322,5 +2322,8 @@
   "realms_elite.akuma.governess.mistake": "Zle. Späť do lavice.",
   "realms_elite.akuma.stitched.infected": "Zobral si aj tvoju slabosť.",
   "realms_elite.reign.deputy": "Zver velenie",
-  "realms_elite.reign.deputy.off": "Vezmi velenie"
+  "realms_elite.reign.deputy.off": "Vezmi velenie",
+  "block.realms_elite.acid": "Kyselina",
+  "death.attack.realms_elite.acid": "%1$s sa rozpustil v kyseline",
+  "death.attack.realms_elite.acid.player": "%1$s sa rozpustil v kyseline"
 }

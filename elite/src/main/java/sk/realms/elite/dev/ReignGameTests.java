@@ -61,6 +61,7 @@ public final class ReignGameTests {
         TESTS.register("reign_holder", () -> ReignGameTests::holder);
         TESTS.register("reign_moon", () -> ReignGameTests::moon);
         TESTS.register("reign_abyss", () -> ReignGameTests::abyss);
+        TESTS.register("reign_acid", () -> ReignGameTests::acid);
         TESTS.register("reign_money", () -> ReignGameTests::money);
         TESTS.register("reign_plumes", () -> ReignGameTests::plumes);
         TESTS.register("reign_mights", () -> ReignGameTests::mights);
@@ -481,6 +482,37 @@ public final class ReignGameTests {
         }
         other.discard();
         r(server).flock = new Flock().sane();
+        EliteGameTests.done(helper);
+    }
+
+    /** Kyselina: leptá hrdinu, veci a postavené bloky, Argosa a dreva sa nedotkne; láva zo starého brucha sa na ňu zmení. */
+    private static void acid(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        LivingEntity other = helper.spawn(net.minecraft.world.entity.EntityType.VILLAGER, 1, 2, 1);
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        BlockPos pool = helper.absolutePos(new BlockPos(3, 2, 3));
+        for (BlockPos p : BlockPos.betweenClosed(pool.offset(-1, -1, -1), pool.offset(1, 0, 1))) level.setBlock(p, net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+        var acid = sk.realms.elite.reign.Acid.BLOCK.get();
+        level.setBlock(pool, acid.defaultBlockState(), 2);
+        float health = other.getHealth(), mine = f.getHealth();
+        for (int i = 0; i < 40; i++) {
+            other.tickCount = f.tickCount = i;
+            other.invulnerableTime = f.invulnerableTime = 0;
+            for (LivingEntity p : java.util.List.of(other, f)) acid.defaultBlockState().entityInside(level, pool, p, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+        }
+        helper.assertTrue(other.getHealth() < health && !other.isOnFire(), "kyselina živého neleptá alebo páli ohňom");
+        helper.assertTrue(f.getHealth() == mine, "kyselina zranila Argosa");
+        for (int i = 0; i < 300; i++) helper.assertTrue(!sk.realms.elite.reign.Acid.eat(level, pool, level.getRandom()), "kyselina zjedla plť");
+        level.setBlock(pool.above(), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+        boolean gone = false;
+        for (int i = 0; i < 2000 && !gone; i++) gone = sk.realms.elite.reign.Acid.eat(level, pool, level.getRandom());
+        helper.assertTrue(gone && level.getBlockState(pool.above()).isAir(), "postavený blok kyselina nerozpustila");
+        BlockPos deep = pool.atY(sk.realms.elite.reign.AbyssGenerator.ACID - 4);
+        level.setBlock(deep, net.minecraft.world.level.block.Blocks.LAVA.defaultBlockState(), 2);
+        helper.assertTrue(sk.realms.elite.reign.Acid.cool(level, level.getChunkAt(deep)) >= 1 && level.getBlockState(deep).is(acid), "láva sa nezmenila na kyselinu");
+        level.setBlock(deep, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        level.setBlock(pool, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        other.discard();
         EliteGameTests.done(helper);
     }
 

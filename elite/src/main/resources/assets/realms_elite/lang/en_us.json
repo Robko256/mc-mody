@@ -2322,5 +2322,8 @@
   "realms_elite.akuma.governess.mistake": "Wrong. Back to your desk.",
   "realms_elite.akuma.stitched.infected": "It took your weakness too.",
   "realms_elite.reign.deputy": "Give command",
-  "realms_elite.reign.deputy.off": "Take command back"
+  "realms_elite.reign.deputy.off": "Take command back",
+  "block.realms_elite.acid": "Acid",
+  "death.attack.realms_elite.acid": "%1$s dissolved in acid",
+  "death.attack.realms_elite.acid.player": "%1$s dissolved in acid"
 }
