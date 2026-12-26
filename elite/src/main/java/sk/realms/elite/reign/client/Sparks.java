@@ -89,8 +89,8 @@ final class Sparks {
             Vector3f to = round ? new Vector3f(Mth.cos(Mth.TWO_PI * i / g.count()), i % 2 * 0.12F, Mth.sin(Mth.TWO_PI * i / g.count())) : new Vector3f(way).rotateY((i - (g.count() - 1) / 2F) * 0.085F);
             Vector3f side = new Vector3f(to).cross(0, 1, 0);
             if (side.lengthSquared() < 1e-4F) side.set(1, 0, 0);
-            side.normalize().rotateAxis(t * 9 + i, to.x, to.y, to.z);
-            float far = 0.6F + k * (round ? 9 : 15), half = 0.42F;
+            side.normalize().rotateAxis(round ? t * 9 + i : (i < g.count() / 2F ? -1 : 1) * (0.9F + t * 1.2F), to.x, to.y, to.z);
+            float far = 0.6F + k * (round ? 9 : 15), half = round ? 0.42F : 0.4F + k * 0.8F;
             Vector3f at = new Vector3f(to).mul(far);
             // Obrázok pierka má hrot vpravo hore, preto stojí na uhlopriečke.
             Vector3f u = new Vector3f(to).add(side).mul(half), v = new Vector3f(to).sub(side).mul(half);
