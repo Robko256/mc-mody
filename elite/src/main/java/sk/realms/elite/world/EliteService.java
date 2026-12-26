@@ -94,7 +94,7 @@ public final class EliteService {
         Order.Refusal r = order(server).appoint(sp.getUUID());
         if (r != Order.Refusal.NONE) return r;
         dirty(server);
-        cane(sp);
+        gear(sp);
         Press.sendAll(server);
         sp.sendSystemMessage(Component.translatable("realms_elite.appointed"));
         return r;
@@ -114,13 +114,39 @@ public final class EliteService {
             Press.send(sp);
             CHANGING.remove(was);
             apply(sp, false, 0);
+            gear(sp);
         }
         return r;
     }
 
+    /** Palica a vejár patria k podobe: má ich len po premene a v Astráli. */
+    public static boolean armed(ServerPlayer sp) { return acting(sp) && (magic(sp) || sk.realms.elite.astral.AstralService.inside(sp)); }
+
+    /** Po premene mu palica a vejár pristanú v rukách, bez podoby sa rozplynú. */
+    public static void gear(ServerPlayer sp) {
+        var inv = sp.getInventory();
+        if (!armed(sp)) {
+            for (int i = 0; i < inv.getContainerSize(); i++) if (gear(inv.getItem(i))) inv.removeItemNoUpdate(i);
+            if (gear(sp.containerMenu.getCarried())) sp.containerMenu.setCarried(ItemStack.EMPTY);
+            return;
+        }
+        if (!inv.contains(s -> s.is(EliteContent.CANE.get()))) {
+            ItemStack stack = new ItemStack(EliteContent.CANE.get());
+            if (sp.getMainHandItem().isEmpty()) sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+            else inv.add(stack);
+        }
+        fan(sp);
+    }
+
+    public static boolean gear(ItemStack s) { return s.is(EliteContent.CANE.get()) || s.is(EliteContent.FAN.get()); }
+
     /** Privolá palicu, ak ju zakladateľ pri sebe nemá. */
     public static void cane(ServerPlayer sp) {
         if (!acting(sp)) return;
+        if (!armed(sp)) {
+            say(sp, "cane.change");
+            return;
+        }
         if (sp.getInventory().contains(s -> s.is(EliteContent.CANE.get()))) {
             say(sp, "cane.have");
             return;
@@ -131,7 +157,7 @@ public final class EliteService {
     }
 
     /** Pri premene mu vejár pristane v ľavej ruke; keď je plná, ostane v batohu. */
-    static void fan(ServerPlayer sp) {
+    private static void fan(ServerPlayer sp) {
         var inv = sp.getInventory();
         if (sp.getOffhandItem().is(EliteContent.FAN.get())) return;
         ItemStack fan = ItemStack.EMPTY;
@@ -142,7 +168,7 @@ public final class EliteService {
         }
         if (fan.isEmpty()) fan = new ItemStack(EliteContent.FAN.get());
         if (sp.getOffhandItem().isEmpty()) sp.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, fan);
-        else if (!inv.add(fan)) sp.drop(fan, false);
+        else inv.add(fan);
     }
 
     // ------------------------------------------------------------------ hmyz
@@ -264,6 +290,12 @@ public final class EliteService {
             }
             if (age == FLIP_TICK) flip(sp);
         }
+        // Bez podoby v batohu nič neostane, ani keď ju stratil v cudzom okne alebo si ju vybral z tvorivého režimu.
+        if (now % 20 == 0) {
+            UUID f = order(server).founder();
+            ServerPlayer sp = f == null ? null : server.getPlayerList().getPlayer(f);
+            if (sp != null && !armed(sp)) gear(sp);
+        }
         // Magická podoba: bežná regenerácia primeraná postaveniu, pol srdca za dve sekundy.
         if (now % 40 == 0) {
             UUID f = order(server).founder();
@@ -278,7 +310,7 @@ public final class EliteService {
         dirty(server);
         Order.Member m = member(sp);
         apply(sp, m.magic, m.look);
-        if (m.magic) fan(sp);
+        gear(sp);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.8F, m.magic ? 0.8F : 1.2F);
         // Ostatným hra oznámi, že odišiel alebo prišiel; kto premenu videl na vlastné oči, vie svoje.
         Component note = Component.translatable(m.magic ? "multiplayer.player.left" : "multiplayer.player.joined", sp.getDisplayName()).withStyle(net.minecraft.ChatFormatting.YELLOW);
@@ -316,6 +348,7 @@ public final class EliteService {
         if (m == null) return;
         if (acting(sp)) apply(sp, m.magic, m.look);
         else Trial.show(sp);
+        gear(sp);
     }
 
     /** Dočasné pravidlo, kým zakladateľ nerozhodne o smrti: po smrti je späť v civilnej podobe. */
@@ -326,5 +359,6 @@ public final class EliteService {
         dirty(sp.level().getServer());
         CHANGING.remove(sp.getUUID());
         apply(sp, false, m.look);
+        gear(sp);
     }
 }

@@ -25,9 +25,9 @@ public final class EliteGuide {
 
     public static void register() {
         Guide.add(new Guide.Chapter("realms_elite.guide", List.of(
+                Guide.step("change", mine(m -> m.transformed)).opens(EliteMenu::open),
                 Guide.step("insect", mine(m -> m.changed > 0)),
                 Guide.step("cane", mine(m -> m.carried)),
-                Guide.step("change", mine(m -> m.transformed)).opens(EliteMenu::open),
                 Guide.tip("look"),
                 Guide.step("astral", mine(m -> m.astral)).opens(EliteMenu::open),
                 Guide.step("meet", mine(m -> m.met)),

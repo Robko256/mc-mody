@@ -57,6 +57,8 @@ public final class EliteGameTests {
         TESTS.register("elite_meeting", () -> EliteGameTests::meeting);
         TESTS.register("elite_meeting_person", () -> EliteGameTests::meetingPerson);
         TESTS.register("elite_brood", () -> EliteGameTests::brood);
+        TESTS.register("elite_gear", () -> EliteGameTests::gear);
+        TESTS.register("elite_portal", () -> EliteGameTests::portal);
         TESTS.register("elite_manor", () -> EliteGameTests::manor);
     }
 
@@ -177,11 +179,11 @@ public final class EliteGameTests {
         done(helper);
     }
 
-    /** Zakladateľ je jeden, dostane palicu a druhého hráča server odmietne. */
+    /** Zakladateľ je jeden, palicu dostane až s premenou a druhého hráča server odmietne. */
     private static void founder(GameTestHelper helper) {
         ServerPlayer first = appointed(helper), second = player(helper);
         Order o = EliteService.order(server(helper));
-        helper.assertTrue(o.isFounder(first.getUUID()) && first.getInventory().contains(new ItemStack(EliteContent.CANE.get())), "zakladateľ nemá pozíciu alebo palicu");
+        helper.assertTrue(o.isFounder(first.getUUID()) && !first.getInventory().contains(EliteService::gear), "zakladateľ nemá pozíciu alebo má palicu bez premeny");
         helper.assertTrue(EliteService.appoint(second) == Order.Refusal.TAKEN && EliteService.appoint(first) == Order.Refusal.ALREADY, "druhý zakladateľ prešiel");
         helper.assertTrue(o.seats.size() == Order.SEATS && o.seats.subList(1, Order.SEATS).stream().allMatch(String::isEmpty), "ostatné pozície nie sú voľné");
         helper.assertTrue(EliteService.change(second) == Order.Refusal.NOT_FOUNDER && !EliteService.touch(second, wild(helper, true)), "cudzí hráč použil moc zakladateľa");
@@ -264,22 +266,21 @@ public final class EliteGameTests {
         java.util.List<sk.realms.elite.world.Influence.Place> places = sk.realms.elite.world.Influence.places(server);
         sk.realms.elite.world.Influence.Place city = places.stream().filter(p -> p.type().equals(sk.realms.elite.world.Influence.CITY)).findFirst().orElse(null);
         helper.assertTrue(city != null && city.people() > 0 && city.kind() < 0, "mesto s mešťanmi nie je medzi miestami: " + places);
-        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NO_INSECT, "pokoj bez mory v palici");
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NO_INSECT, "strach bez mory v palici");
         o.store(f.getUUID(), Order.MOTH);
         o.store(f.getUUID(), Order.MOTH);
         helper.assertTrue(sk.realms.elite.world.Influence.sway(other, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NOT_FOUNDER, "cudzí hráč pohol svetom");
         helper.assertTrue(sk.realms.elite.world.Influence.sway(f, sk.realms.elite.world.Influence.hash(city.key()), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.NONE, "amok nevyletel");
         Order.Member m = EliteService.member(f);
-        helper.assertTrue(m.cane.equals(java.util.List.of(Order.MOTH)) && m.swayed == 1, "amok sa neminul: " + m.cane);
+        helper.assertTrue(m.cane.size() == 2 && m.swayed == 1, "amok minul moru: " + m.cane);
         sk.realms.elite.world.Influence.Place calm = sk.realms.elite.world.Influence.places(server).stream().filter(p -> p.key().equals(city.key())).findFirst().orElseThrow();
         helper.assertTrue(calm.content() >= sk.realms.elite.world.Influence.LEVEL && calm.fear() == 0 && calm.kind() == Order.BUTTERFLY && calm.daysLeft() == sk.realms.elite.world.Influence.DAYS, "mesto nemá pokoj: " + calm);
-        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.MOTH) == sk.realms.elite.world.Influence.Refusal.ACTIVE && m.cane.size() == 1, "druhý vplyv na tom istom mieste prešiel");
+        helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.BUTTERFLY) == sk.realms.elite.world.Influence.Refusal.ACTIVE, "ten istý vplyv prešiel dvakrát");
         helper.assertTrue(sk.realms.elite.world.Influence.sway(f, "city:nie je", Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NO_PLACE, "neznáme miesto prešlo");
-        // Keď vplyv doznie, akuma tam vie priniesť strach.
-        o.sways.clear();
+        // Pokojné mesto akume nebráni: strach pokoj hneď nahradí.
         helper.assertTrue(sk.realms.elite.world.Influence.sway(f, city.key(), Order.MOTH) == sk.realms.elite.world.Influence.Refusal.NONE, "akuma nevyletela");
         sk.realms.elite.world.Influence.Place dread = sk.realms.elite.world.Influence.places(server).stream().filter(p -> p.key().equals(city.key())).findFirst().orElseThrow();
-        helper.assertTrue(dread.fear() >= sk.realms.elite.world.Influence.LEVEL && dread.content() == 0 && m.cane.isEmpty(), "mesto nemá strach: " + dread);
+        helper.assertTrue(dread.fear() >= sk.realms.elite.world.Influence.LEVEL && dread.content() == 0 && m.cane.size() == 1, "mesto nemá strach: " + dread);
         // Okno zakladateľa miesta ukáže; upratať po sebe.
         helper.assertTrue(!sk.realms.elite.menu.EliteMenu.view(f, "").places.isEmpty(), "okno neukazuje miesta");
         for (sk.realms.economy.mind.Folk.Person p : sk.realms.economy.mind.Folk.all(server).values()) sk.realms.economy.mind.Minds.release(server, p.id(), null);
@@ -511,6 +512,45 @@ public final class EliteGameTests {
         done(helper);
     }
 
+    /** Palica a vejár prídu s premenou a bez nej zmiznú; prsteň po zrušenej službe zmizne tiež, obyčajná vec ostane. */
+    private static void gear(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper);
+        MinecraftServer server = server(helper);
+        java.util.function.BooleanSupplier has = () -> f.getInventory().contains(EliteService::gear);
+        helper.assertTrue(!has.getAsBoolean(), "bez premeny má palicu alebo vejár");
+        f.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.STONE));
+        EliteService.order(server).flip(f.getUUID());
+        EliteService.restore(f);
+        helper.assertTrue(f.getOffhandItem().is(EliteContent.FAN.get()) && f.getInventory().contains(s -> s.is(EliteContent.CANE.get())), "premena nedala palicu a vejár");
+        EliteService.order(server).flip(f.getUUID());
+        EliteService.restore(f);
+        helper.assertTrue(!has.getAsBoolean() && f.getInventory().contains(s -> s.is(net.minecraft.world.item.Items.STONE)), "po návrate mu palica alebo vejár ostali");
+        var link = new sk.realms.elite.reign.AnchorItem.Link(999_999, 1);
+        ItemStack ring = new ItemStack(EliteContent.RING.get()), sword = new ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        ring.set(sk.realms.elite.reign.ReignContent.LINK.get(), link);
+        sword.set(sk.realms.elite.reign.ReignContent.LINK.get(), link);
+        helper.assertTrue(sk.realms.elite.reign.ReignService.fade(server, ring) && ring.isEmpty(), "prsteň po službe ostal");
+        helper.assertTrue(!sk.realms.elite.reign.ReignService.fade(server, sword) && !sword.has(sk.realms.elite.reign.ReignContent.LINK.get()) && !sword.isEmpty(), "meč neostal obyčajným mečom");
+        done(helper);
+    }
+
+    /** Portál sa otáča s domom a kto doň vojde, je na Dvore Siedmich. */
+    private static void portal(GameTestHelper helper) {
+        ServerPlayer f = appointed(helper);
+        var gate = sk.realms.elite.astral.AstralContent.GATE.get().defaultBlockState();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        for (net.minecraft.world.level.block.Rotation r : net.minecraft.world.level.block.Rotation.values()) {
+            boolean side = r == net.minecraft.world.level.block.Rotation.CLOCKWISE_90 || r == net.minecraft.world.level.block.Rotation.COUNTERCLOCKWISE_90;
+            helper.assertTrue(gate.rotate(helper.getLevel(), at, r) == (side ? gate.cycle(sk.realms.elite.astral.AstralBlocks.Gate.AXIS) : gate), "portál sa neotočil: " + r);
+        }
+        gate.entityInside(helper.getLevel(), at, f, net.minecraft.world.entity.InsideBlockEffectApplier.NOOP, true);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(sk.realms.elite.astral.AstralService.inside(f), "portál nikam nevedie");
+            EliteService.dismiss(server(helper));
+            EliteService.reset();
+        });
+    }
+
     /** Dom vo svete ľudí: postaví sa, chráni sa pred cudzími a po zbúraní je terén ako predtým. */
     private static void manor(GameTestHelper helper) {
         ServerPlayer f = appointed(helper), other = player(helper);
@@ -518,7 +558,11 @@ public final class EliteGameTests {
         ServerLevel level = helper.getLevel();
         // Vysoko nad ostatnými testami, na vlastnej kamennej doske.
         BlockPos at = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxY() - 60);
-        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) {
+            // Stavba trvá pol minúty, kraj pozemku sa dovtedy nesmie uvoľniť z pamäte.
+            level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+            level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        }
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         f.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         f.setYRot(0);
@@ -529,12 +573,18 @@ public final class EliteGameTests {
         helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.BUSY, "rozostavaný dom sa dal zbúrať");
         helper.succeedWhen(() -> {
             helper.assertTrue(o.manor != null && o.manor.layer < 0, "dom ešte nestojí");
+            BlockPos portal = new BlockPos(o.manor.x, o.manor.y + 15, o.manor.z + 1);
+            helper.assertTrue(level.getBlockState(portal).is(sk.realms.elite.astral.AstralContent.GATE), "v podkroví nie je portál: " + level.getBlockState(portal));
+            // Zakladateľ stojí pred bránou na ulicu, tá sa mu otvorí a cesta je voľná.
+            helper.assertTrue(ManorService.open(), "brána na ulicu sa neotvorila");
+            for (int x = -3; x <= 3; x++) helper.assertTrue(level.getBlockState(new BlockPos(o.manor.x + x, o.manor.y + 1, o.manor.z - 30)).isAir(), "v bráne niečo stojí");
             BlockPos door = new BlockPos(o.manor.x, o.manor.y + 2, o.manor.z - 11);
             helper.assertTrue(level.getBlockState(door).is(net.minecraft.world.level.block.Blocks.DARK_OAK_DOOR), "vo vchode nie sú dvere: " + level.getBlockState(door));
             helper.assertTrue(!other.gameMode.destroyBlock(door.below(1)) && !level.getBlockState(door.below(1)).isAir(), "cudzí hráč rozbil dom");
             helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.NONE && o.manor == null, "dom sa nedal zbúrať");
             helper.assertTrue(level.getBlockState(door).isAir() && level.getBlockState(new BlockPos(at.getX(), at.getY() - 1, at.getZ() + 33)).is(net.minecraft.world.level.block.Blocks.STONE), "terén sa nevrátil");
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, false);
             EliteService.dismiss(server);
             EliteService.reset();
         });

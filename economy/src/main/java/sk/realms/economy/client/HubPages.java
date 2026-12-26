@@ -85,6 +85,13 @@ public final class HubPages {
     /** Textúra predmetu ako ikona. */
     public static Identifier item(String mod, String name) { return Identifier.fromNamespaceAndPath(mod, "textures/item/" + name + ".png"); }
 
+    private static volatile String home = "";
+
+    /** Kto túto časť vidí, tomu sa hlavné menu otvára na nej (zakladateľovi Elity na Elite). */
+    public static void home(String section) { home = section; }
+
+    static String home() { return home; }
+
     static List<Section> sections() { return SECTIONS.stream().sorted(Comparator.comparingInt(Section::order)).toList(); }
 
     static List<Window> windows(String section) { return WINDOWS.stream().filter(w -> w.section.equals(section)).toList(); }

@@ -64,6 +64,7 @@ public final class AstralService {
 
     public static void reset() {
         PASSED.clear();
+        ManorService.reset();
         FALLEN.clear();
     }
 
@@ -188,11 +189,20 @@ public final class AstralService {
         Entity seat = EntityType.INTERACTION.create(level, EntitySpawnReason.TRIGGERED);
         if (seat == null) return;
         float turn = AstralBlocks.Chair.turn(s);
-        seat.snapTo(at.getX() + 0.5, at.getY() + (s.is(AstralContent.THRONE) ? 0.5 : 0), at.getZ() + 0.5, -turn, 0);
+        seat.snapTo(at.getX() + 0.5, at.getY() + (s.is(AstralContent.THRONE) ? 1.5 : 1), at.getZ() + 0.5 + (s.is(AstralContent.THRONE) ? 0.3 : 0), -turn, 0);
         seat.addTag(SEAT);
         level.addFreshEntity(seat);
-        sp.setYRot(-turn);
         sp.startRiding(seat, true, true);
+        // Chrbtom k operadlu, nech prišiel odkiaľkoľvek.
+        sp.forceSetRotation(-turn, false, 0, false);
+        sp.setYBodyRot(-turn);
+    }
+
+    /** Pre snímky: posadí hráča na trón alebo na najbližšie kreslo pri ňom. */
+    public static void review(ServerPlayer sp, boolean throne) {
+        ServerLevel level = sp.level();
+        BlockPos at = throne ? THRONE : BlockPos.findClosestMatch(THRONE, 24, 6, p -> level.getBlockState(p).is(AstralContent.CHAIR)).orElseThrow();
+        sit(sp, at, level.getBlockState(at));
     }
 
     // ------------------------------------------------------------------ chod
