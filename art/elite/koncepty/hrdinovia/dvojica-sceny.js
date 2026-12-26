@@ -33,4 +33,3 @@ Object.assign(SCN,{
   const k=new T.PerspectiveCamera(32,W/H,1,3000);k.position.set(0,60,236);k.lookAt(0,58,-30);r.toneMappingExposure=1.25;r.render(S,k)},
  async tvar(){const n=q.get('n');S.background=new T.Color('#2b2736');slnko(60,'#fff0d8',2.6,'#e4def5','#6a5a50',1.4,[-40,60,90]);if(DV[n])DV[n](grp(0,0,0,1,.45),{});else F[n](grp(0,0,0,1,.3));const k=new T.PerspectiveCamera(16,W/H,1,900);k.position.set(0,35,85);k.lookAt(0,DV[n]?31:33,0);r.render(S,k)}
 });
-await SCN[q.get('s')]();document.title='ready';
