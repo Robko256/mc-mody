@@ -179,10 +179,30 @@ public final class Morphs extends AvatarRenderStateModifier {
         }
     }
 
-    private static void crumble(Gone g, List<Box> boxes, float tall, float age, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
+    /** Telo z pár veľkých kvádrov sa rozpadne na drobné kúsky, inak by odletela celá ruka naraz. */
+    private static List<Box> chips(List<Box> boxes) {
+        float room = 0;
+        for (Box b : boxes) room += 8 * b.half().x * b.half().y * b.half().z;
+        // Obrovská bytosť má väčšie kúsky, nie viac kúskov.
+        float side = Math.max(0.17F, (float) Math.cbrt(room / 130));
+        List<Box> out = new ArrayList<>();
+        for (Box b : boxes) {
+            int nx = Math.clamp(Math.round(b.half().x * 2 / side), 1, 6), ny = Math.clamp(Math.round(b.half().y * 2 / side), 1, 6), nz = Math.clamp(Math.round(b.half().z * 2 / side), 1, 6);
+            Vector3f half = new Vector3f(b.half().x / nx, b.half().y / ny, b.half().z / nz);
+            for (int x = 0; x < nx; x++) for (int y = 0; y < ny; y++) for (int z = 0; z < nz; z++) {
+                // Vnútro nie je vidieť.
+                if (x > 0 && x < nx - 1 && y > 0 && y < ny - 1 && z > 0 && z < nz - 1 || out.size() >= 260) continue;
+                Vector3f at = new Vector3f((2 * x + 1 - nx) * half.x, (2 * y + 1 - ny) * half.y, (2 * z + 1 - nz) * half.z);
+                out.add(new Box(b.turn().transform(at).add(b.at()), new Vector3f(half), b.turn()));
+            }
+        }
+        return out;
+    }
+
+    private static void crumble(Gone g, List<Box> whole, float tall, float age, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
         Entity to = g.to < 0 || Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(g.to);
         Vec3 goal = to == null ? null : to.getBoundingBox().getCenter().subtract(g.at);
-        List<Box> left = new ArrayList<>();
+        List<Box> boxes = chips(whole), left = new ArrayList<>();
         List<float[]> wings = new ArrayList<>();
         for (int i = 0; i < boxes.size(); i++) {
             Box b = boxes.get(i);
@@ -194,8 +214,8 @@ public final class Morphs extends AvatarRenderStateModifier {
             if (goal != null) at.lerp(new Vector3f((float) goal.x, (float) goal.y, (float) goal.z), in).add(Mth.cos(angle) * Mth.sin(k * Mth.PI) * 0.5F, Mth.sin(k * Mth.PI) * 0.4F, Mth.sin(angle) * Mth.sin(k * Mth.PI) * 0.5F);
             else at.add(Mth.cos(angle) * in * 1.3F, in * (0.8F + seed), Mth.sin(angle) * in * 1.3F);
             left.add(new Box(at, new Vector3f(b.half()).mul(1 - smooth(0, 1, k)).max(new Vector3f(0.01F)), new Quaternionf(b.turn()).rotateLocalY(k * 2)));
-            // Z každého ôsmeho kúska ostane mora.
-            if (i % 8 == 0 && k > 0.3F && wings.size() < 12) wings.add(new float[] {at.x, at.y + 0.1F, at.z, k, i});
+            // Z niektorých kúskov ostane mora.
+            if (i % 11 == 0 && k > 0.3F && wings.size() < 12) wings.add(new float[] {at.x, at.y + 0.1F, at.z, k, i});
         }
         if (!left.isEmpty()) skin(left, pose, out, 0.01F, Float.MAX_VALUE, Float.MAX_VALUE, age);
         if (!wings.isEmpty()) out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(MOTH), (p, v) -> {

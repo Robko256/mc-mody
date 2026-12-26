@@ -2383,7 +2383,7 @@
   "key.realms_elite.might.mothfall": "Mothfall (Argos, hold = deeper form)",
   "key.realms_elite.might.akuma": "Akuma (Argos, hold = deeper form)",
   "realms_elite.guide.doom": "Dismiss someone with one key",
-  "realms_elite.guide.doom.text": "Look at a creature, amok or akuma and press Z. It vanishes at once. Z at nothing erases everyone on the moon.",
+  "realms_elite.guide.doom.text": "Look at a creature, amok or akuma and press the doom key (shown at the bottom right). It vanishes at once. At nothing it erases everyone on the moon.",
   "realms_elite.guide.doom.where": "Sneak to enter the moon or the Devourer. Keys can be changed in the controls.",
   "realms_elite.guide.direct": "Use a power directly",
   "realms_elite.guide.direct.text": "The eight powers are on Alt + 1 to 8, hold for the deeper form. The numbers are at the bottom right.",

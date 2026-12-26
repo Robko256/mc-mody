@@ -65,6 +65,9 @@ final class PlumeHud {
             String t = wait > 0 ? Integer.toString(wait) : Integer.toString(i + 1);
             g.text(font, t, x + 17 - font.width(t), y + 10, wait > 0 ? 0xFFF0C65A : 0xFFFFFFFF, true);
         }
+        Component alt = Component.literal("ALT +");
+        int aw = Ui.width(font, alt.getString());
+        Ui.bold(g, font, alt, right - 8 * 19 - aw - 4, y + 5, aw + 6, PlumeClient.GOLD);
         y -= 15;
         if (PlumeClient.now.mode() < 0 && (h.snap().startsWith("take") || h.by().endsWith(".devourer"))) y = line(g, font, right, y, tr("key.sneak", PlumeClient.DOOM.getTranslatedKeyMessage()), tr("hint.enter"));
         if (!h.doom().isEmpty()) y = line(g, font, right, y, PlumeClient.DOOM.getTranslatedKeyMessage(), tr("hint.doom." + h.doom(), name(h.doomed())));

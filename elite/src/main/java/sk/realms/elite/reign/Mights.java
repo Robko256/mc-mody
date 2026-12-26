@@ -493,9 +493,10 @@ public final class Mights {
         if (seen != null) {
             Servant ripper = ReignService.reign(server).of(Senti.RIPPER);
             if (ripper != null && !ripper.halted && (seen instanceof ServerPlayer || Folk.of(seen) != null || Beasts.is(seen))) return order(ripper, seen);
-            for (Servant x : ReignService.reign(server).servants) if (x.senti > 0 && x.ruled() && !x.halted && x.kind().aims() && ReignService.body(x) instanceof FormEntity b && b.level() == sp.level() && b.distanceToSqr(sp) < 64 * 64) return order(x, seen);
         }
         if (away) return new Plan(Snap.NOTHING, null, null);
+        // Kto má pri sebe amoka, ktorý ide po obeti, tomu lusknutie patrí jemu; bez ukázaného cieľa si vyberie najbližšieho.
+        for (Servant x : ReignService.reign(server).servants) if (x.senti > 0 && x.ruled() && !x.halted && x.kind().aims() && (seen != null || !x.is(Senti.RIPPER)) && ReignService.body(x) instanceof FormEntity b && b.level() == sp.level() && b.distanceToSqr(sp) < 64 * 64) return order(x, seen);
         if (!Plumes.flock(server).sleepers.isEmpty()) return new Plan(Snap.WAKE, null, null);
         return new Plan(Beasts.near(sp.level(), sp.position(), 28).isEmpty() ? Snap.NOTHING : Snap.RAGE, null, null);
     }
