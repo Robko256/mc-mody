@@ -13,6 +13,7 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 - **Hlavná dvojica sú Persefona a Hádes** (vybrané 26. 12., 15:43).
 - **Sedem zrniek** (16:09): zakladateľ ich zbiera postupne, jedno za každú porážku dvojice, lebo Elita má sedem členov. Po porážke si bohovia vyberú iných ľudí, takže ich musí poraziť sedemkrát.
 - **Učia sa a stále sa vyvíjajú** (16:09), hoci sú to NPC bez AI.
+- **Podoba dvojice, sedem zrniek a učenie schválené** (16:26). K dvojici sa majú pridávať **ďalší hrdinovia**, aby ich neporážal prirýchlo. Artemis, Hermes a Dionýzos zamietnutí (16:32, „iných použi“).
 - Zakladateľ sa kreslí len v platnom kostýme (palica a vejár, moci-hlbka/verzia5), nie v starom.
 
 ## Návrh: porovnanie dvojíc (vybraná je pravá)
@@ -31,6 +32,16 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 - **Učenie bez AI:** vedú si záznam bojov (jeho ťahy, vlastná odpoveď, výsledok), hádajú ďalší ťah podľa toho, čo zvykne robiť po posledných ťahoch, a volia odpoveď, ktorá zabrala. Pamäť zdedia ďalší vyvolení. Skúsenosťami sa odomykajú ďalšie pripravené schopnosti; úplne nové si nevymyslia. Dajú sa oklamať zmenou zvyku. Ukážka výpočtu je na stránke konceptu.
 - **Nekromant:** Hádes je skutočný pán podsvetia, Nekromant mu berie mŕtvych, preto sú nepriatelia.
 - **Stopy:** po Persefone lupene, po Hádovi námraza. Okno „Kto je Hádes?“ zbiera stopy k ľuďom; falošné obvinenie prezradí, že ho zakladateľ hľadá.
+
+## Návrh: pomocníci (čaká na zakladateľa)
+Zrnko nedávajú, porazený na čas vypadne a boh vyberie iného človeka. Modely `gecko/pomocnici.mjs`.
+| Po zrnku | Boh | Moc | Slabina |
+|---|---|---|---|
+| 2. | Psyché, duša | upokojí človeka, mora sa nemá čoho chytiť | musí stáť pri ňom, stráži len jedného |
+| 4. | Proteus, premena | stojí medzi akumami ako jeden z nich | zrkadlo ukáže jeho pravú podobu |
+| 6. | Nemesis, odplata | koleso vráti úder tomu, kto ho dal | len jeden úder, potom sa koleso dotáča |
+
+Tempo: tri plány dvojice sú v rôzne dni, po porážke sa noví vyvolení pár dní skrývajú; aspoň týždeň hry na dvojicu.
 
 Neplatí už: šesť zrniek ako šesť použití moci.
 
