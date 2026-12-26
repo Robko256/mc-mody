@@ -87,6 +87,17 @@ final class LawGameTests {
         return e;
     }
 
+    /**
+     * Spustí skúšku, až keď svet telá naozaj vidí: vynútený chunk sa načíta na pozadí a kým nie je pripravený, telo v ňom nenájde nikto.
+     */
+    private static void seen(GameTestHelper h, Runnable then) {
+        BlockPos o = h.absolutePos(BlockPos.ZERO), far = h.absolutePos(new BlockPos(23, 0, 23));
+        boolean ready = h.getTick() >= 2;
+        for (BlockPos p : BlockPos.betweenClosed(o, far)) ready &= h.getLevel().isPositionEntityTicking(p);
+        if (ready || h.getTick() > 150) then.run();
+        else h.runAfterDelay(1, () -> seen(h, then));
+    }
+
     private static void at(GameTestHelper h, ServerPlayer p, double x, double z, double toX, double toZ) {
         BlockPos o = h.absolutePos(new BlockPos(0, 2, 0));
         p.setPos(o.getX() + x, o.getY(), o.getZ() + z);
@@ -134,7 +145,7 @@ final class LawGameTests {
         at(h, p, 12, 12, 12, 14);
         fund(h, p, 3_000);
         long supply = money(h, s, p);
-        h.runAfterDelay(2, () -> {
+        seen(h, () -> {
             LawService.pocket(p, victim, true);
             long loot = cash(p);
             h.assertTrue(loot > 0 && loot == 400 - all.get(0).purse(), "V ruke " + loot + ", okradnutému ostalo " + all.get(0).purse());
@@ -173,7 +184,7 @@ final class LawGameTests {
         at(h, p, 12, 12, 12, 14);
         fund(h, p, 5_000);
         long supply = money(h, s, p);
-        h.runAfterDelay(2, () -> {
+        seen(h, () -> {
             LawService.struck(p, victim);
             for (Citizen c : all) h.assertTrue(LawService.devSight(c.id()) == Law.Sight.FACE, "Bitku videli všetci: " + LawService.devSight(c.id()) + ", na hlave " + p.getItemBySlot(EquipmentSlot.HEAD) + ", hráč " + p.position() + " " + p.getYHeadRot() + ", svedok " + all.indexOf(c));
             PersonMenu.open(p, all.get(0).id());
@@ -209,7 +220,7 @@ final class LawGameTests {
         at(h, p, 6, 6, 6, 8);
         fund(h, p, 5_000);
         long supply = money(h, s, p), treasury = MoneyService.balance(server(h), s);
-        h.runAfterDelay(2, () -> LawService.pocket(p, victim, true));
+        seen(h, () -> LawService.pocket(p, victim, true));
         long[] fine = {0};
         boolean[] poster = {false};
         h.succeedWhen(() -> {
