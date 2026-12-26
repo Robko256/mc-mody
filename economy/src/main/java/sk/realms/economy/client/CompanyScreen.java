@@ -31,7 +31,7 @@ import sk.realms.economy.world.VenueSite;
 /**
  * Register firiem mesta v jednotnom rámci UI (schválený návrh 21.12.2026).
  * <ul>
- *   <li>Zoznam: záložky Moje podniky a Register (všetky firmy mesta). Nový podnik sa otvára v {@link OpenScreen} (docs/economy/59).</li>
+ *   <li>Zoznam: záložky Moje podniky a Register (všetky firmy mesta). Nový podnik sa otvára v {@link OpenScreen} (docs/economy/60).</li>
  *   <li>Detail podniku: záložky Výsledok, Ľudia, Pohyby a Budova; vľavo dole návrat na zoznam. Peniaze podniku sú peniaze hráča.</li>
  * </ul>
  * Čísla prichádzajú zo servera ({@link CompanySnapshot}); nevratné zatvorenie firmy sa potvrdzuje druhým stlačením.

@@ -217,7 +217,7 @@ public final class CompanyRegistry implements CompanyApi {
         for (Company c : companies.values()) ensureAccounts(c, c.foundedDay());
     }
 
-    // ------------------------------------------------------------------ spoločná peňaženka (docs/economy/59)
+    // ------------------------------------------------------------------ spoločná peňaženka (docs/economy/60)
 
     private boolean pooling;
 
@@ -447,7 +447,7 @@ public final class CompanyRegistry implements CompanyApi {
     }
 
     /**
-     * Otvorí podnik na jeden klik: bez formy, licencie a imania, len jedna cena (docs/economy/59). Obsadené meno dostane číslo.
+     * Otvorí podnik na jeden klik: bez formy, licencie a imania, len jedna cena (docs/economy/60). Obsadené meno dostane číslo.
      * Pod povrchom je podnik akciovka, aby mohol hneď na burzu aj vydávať dlhopisy.
      */
     public CompanyResult open(String wish, CompanyType type, String owner, String account, String city, String requestId, long day, long time) {

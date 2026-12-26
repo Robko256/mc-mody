@@ -225,10 +225,10 @@ public final class BankGameTests {
         Account cust = EconomyService.account(customer);
         long start = cust.balance();
         menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);
-        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Prvá karta nie je bežná");
+        helper.assertTrue("blue".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Prvá karta nie je bežná");
         // Výber zlatej farby kartu nezmení: kreditnú vydá banka až tlačidlom a za päťnásobok.
         menu.clickMenuButton(customer, BankMenu.BUTTON_COLOR + CardColor.GOLD.ordinal());
-        helper.assertTrue("green".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Kreditná karta zadarmo");
+        helper.assertTrue("blue".equals(cardStack(customer).get(EconomyContent.CARD_DATA.get()).color()), "Kreditná karta zadarmo");
         sk.realms.economy.net.BankSnapshot offer = menu.buildSnapshot(customer);
         helper.assertTrue(offer.creditLimit() > 0 && offer.creditOk() && offer.cardFee() == EconomyConfigView.cardFee() * 5, "Ponuka zlatej karty nesedí");
         menu.clickMenuButton(customer, BankMenu.BUTTON_CARD);

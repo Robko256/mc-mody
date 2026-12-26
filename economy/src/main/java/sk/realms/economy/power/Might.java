@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 64 mocí operátora v ôsmich skupinách po osem (docs/economy/59). Tu je len to, čo moc potrebuje vedieť: na koho mieri, aká je silná,
+ * 64 mocí operátora v ôsmich skupinách po osem (docs/economy/60). Tu je len to, čo moc potrebuje vedieť: na koho mieri, aká je silná,
  * či vie trvať a či sa dá vrátiť. Čo naozaj spraví, je v {@link MightBook}.
  */
 public enum Might {

@@ -2096,7 +2096,7 @@ public final class ReviewCapture {
         return views;
     }
 
-    /** Podnik podľa docs/economy/59: otvorenie, okno, zákazníci naživo a večerná karta. */
+    /** Podnik podľa docs/economy/60: otvorenie, okno, zákazníci naživo a večerná karta. */
     private void businessScript() {
         java.util.Map<String, String[]> views = sceneFile();
         command("time set 1000");
@@ -3190,7 +3190,7 @@ public final class ReviewCapture {
         guiShot(scene, "moc_26_plati", "Čo práve platí", null, null);
     }
 
-    /** Mesto po dvoch týždňoch, budova banky a pred ňou operátor s pečaťou (docs/economy/59). */
+    /** Mesto po dvoch týždňoch, budova banky a pred ňou operátor s pečaťou (docs/economy/60). */
     private void mightScript() {
         command("time set 1000", "clear @a", "kill @e[type=!player]");
         days(3);
@@ -3510,7 +3510,7 @@ public final class ReviewCapture {
     }
 
     /** Fáza 2, míľnik 1: blok Burza, 36 dní mesta, akcie, fondy, portfólio, vstup firmy na burzu, vlastné fondy, zmena formy. */
-    /** Appka centrálnej banky (docs/economy/59): predaj diamantov, bankovky a schránka bez budovy. */
+    /** Appka centrálnej banky (docs/economy/60): predaj diamantov, bankovky a schránka bez budovy. */
     private void empireScript() {
         command("time set 1000");
         days(3);
@@ -3606,7 +3606,7 @@ public final class ReviewCapture {
         client("zavrieť", mc -> mc.player.closeContainer());
     }
 
-    /** Fondy na jednom okne (docs/economy/59): zloženie, poplatky, pridanie firmy, správa z burzy a veľké fondy. */
+    /** Fondy na jednom okne (docs/economy/60): zloženie, poplatky, pridanie firmy, správa z burzy a veľké fondy. */
     private void fundsScript() {
         server(srv -> {
             ServerPlayer p = srv.getPlayerList().getPlayers().getFirst();

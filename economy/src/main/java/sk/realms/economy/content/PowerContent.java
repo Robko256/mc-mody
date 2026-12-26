@@ -73,7 +73,7 @@ public final class PowerContent {
         DeferredBlock<B> b = BLOCKS.registerBlock(name, factory,
                 p -> p.mapColor(MapColor.WOOD).strength(2.5F, 6.0F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK));
         DeferredItem<BlockItem> item = ITEMS.registerSimpleBlockItem(b);
-        // Vyradený blok (docs/economy/59): v starých svetoch funguje, nový sa už nedá získať.
+        // Vyradený blok (docs/economy/60): v starých svetoch funguje, nový sa už nedá získať.
         if (!name.equals("chess_table")) TAB.add(item);
         return b;
     }

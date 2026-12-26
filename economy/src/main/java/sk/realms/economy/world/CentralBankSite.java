@@ -57,7 +57,7 @@ public final class CentralBankSite {
             if (!clerksChecked && level.getGameTime() % 100 == 0) clerks(level, d.origin);
             return;
         }
-        // Nové svety budovu nedostanú, centrálna banka je appka (docs/economy/59); rozostavaná sa ešte dokončí.
+        // Nové svety budovu nedostanú, centrálna banka je appka (docs/economy/60); rozostavaná sa ešte dokončí.
         if (d.origin == null || server.getPlayerList().getPlayers().isEmpty()) return;
         if (d.progress == 0 && level.getGameTime() % 20 != 0 || !loaded(level, d.origin)) return;
         if (d.progress == 0 && d.version.isEmpty() && !untouched(level, d.origin)) {

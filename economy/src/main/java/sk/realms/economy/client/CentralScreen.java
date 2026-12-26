@@ -17,7 +17,7 @@ import sk.realms.economy.net.CentralSnapshot.Bought;
 import sk.realms.economy.net.HubRequest;
 import sk.realms.economy.world.HubService.Target;
 
-/** Appka centrálnej banky (docs/economy/59): peniaze lacné, bežné alebo drahé, veta guvernéra a štyri služby. Nič sa v nej nenastavuje. */
+/** Appka centrálnej banky (docs/economy/60): peniaze lacné, bežné alebo drahé, veta guvernéra a štyri služby. Nič sa v nej nenastavuje. */
 public class CentralScreen extends PageScreen<CentralBookMenu> {
     private static final String[] MOODS = {"cheap", "normal", "dear"};
     private int refreshed = -1;

@@ -78,7 +78,7 @@ public final class Ledger {
     public Account account(String id) { return accounts.get(id); }
 
     /**
-     * Spoločná peňaženka (docs/economy/59): účet podniku nemá vlastné peniaze, všetky jeho pohyby idú z účtu majiteľa. Zápis v knihe
+     * Spoločná peňaženka (docs/economy/60): účet podniku nemá vlastné peniaze, všetky jeho pohyby idú z účtu majiteľa. Zápis v knihe
      * si pamätá účet podniku, preto má každý podnik ďalej vlastný výsledok. Neukladá sa, po načítaní ju obnoví register firiem.
      */
     private final Map<String, String> purses = new HashMap<>();

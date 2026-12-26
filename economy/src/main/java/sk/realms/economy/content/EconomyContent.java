@@ -159,7 +159,7 @@ public final class EconomyContent {
         TabFill.register(modBus, RealmsEconomy.MODID, TAB.getKey(), i -> CityContent.ITEM_SET.values().stream().anyMatch(x -> x.get() == i) || i == sk.realms.economy.dev.DevContent.DEV_STRONGBOX_ITEM.get()
                 // PIN zámok nahradili trezorové dvere (docs/economy/54); v starých svetoch funguje ďalej.
                 || i == BuildingContent.PIN_LOCK_ITEM.get()
-                // Stoly nahradilo hlavné menu a poisťovňa zanikla (docs/economy/59).
+                // Stoly nahradilo hlavné menu a poisťovňa zanikla (docs/economy/60).
                 || i == PowerContent.CHESS_TABLE.asItem() || i == CommerceContent.CONTRACT_TABLE.asItem() || i == FinanceContent.INSURANCE_TABLE.asItem());
     }
 }

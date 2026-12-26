@@ -58,7 +58,7 @@ public final class Fund {
     public Set<String> picks = new LinkedHashSet<>();
 
     /**
-     * Zloženie podľa majiteľa v % (docs/economy/59): kľúč je druh majetku ({@link #CASH}, {@link #CITY_BONDS}, {@link #FIRM_BONDS},
+     * Zloženie podľa majiteľa v % (docs/economy/60): kľúč je druh majetku ({@link #CASH}, {@link #CITY_BONDS}, {@link #FIRM_BONDS},
      * {@link #MARKET}, {@link #WORLD}, {@link #GOODS}, {@link #HOUSES}) alebo firma z burzy. Čo chýba do 100 %, leží v hotovosti.
      * Prázdne = fond spred 26. 12., riadi sa ešte poľami vyššie.
      */

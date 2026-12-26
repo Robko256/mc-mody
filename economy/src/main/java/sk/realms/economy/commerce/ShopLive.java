@@ -18,7 +18,7 @@ import sk.realms.economy.npc.HouseholdGroup;
 import sk.realms.economy.npc.Sector;
 
 /**
- * Predaj naživo (docs/economy/59): ľudia prichádzajú k pultu cez deň po jednom, platia hneď zo svojich účtov a zmena ceny platí od
+ * Predaj naživo (docs/economy/60): ľudia prichádzajú k pultu cez deň po jednom, platia hneď zo svojich účtov a zmena ceny platí od
  * ďalšieho zákazníka. Čo si takto kúpili, denná dávka mesta im už nepredá; čas, ktorý sa preskočil (spánok, pretočenie), dopočíta ona.
  */
 public final class ShopLive {

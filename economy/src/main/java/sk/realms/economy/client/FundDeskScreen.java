@@ -28,7 +28,7 @@ import sk.realms.economy.net.HubRequest;
 import sk.realms.economy.world.HubService.Target;
 
 /**
- * Fondy hráča na jednom okne (docs/economy/59): vľavo osem fondov s rizikom, v strede čo v ňom je v % a štyri poplatky, vpravo výsledok
+ * Fondy hráča na jednom okne (docs/economy/60): vľavo osem fondov s rizikom, v strede čo v ňom je v % a štyri poplatky, vpravo výsledok
  * proti mestu, ľudia a správa z burzy. Tri veľké fondy majú vlastnú hru, tu sa len vysvetlia a otvoria.
  */
 public class FundDeskScreen extends PageScreen<ExchangeMenu> {

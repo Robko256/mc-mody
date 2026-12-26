@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pozadia pre koncept zjednodušenej Economy (docs/economy/59): pultík pod plachtou, štyri veľkosti podniku a ulica. REVIEW_SCENE=podnikanie."""
+"""Pozadia pre koncept zjednodušenej Economy (docs/economy/60): pultík pod plachtou, štyri veľkosti podniku a ulica. REVIEW_SCENE=podnikanie."""
 import pathlib, sys
 
 L = []

@@ -12,7 +12,7 @@ import sk.realms.economy.core.EconomyState;
 import sk.realms.economy.core.Ledger;
 import sk.realms.economy.core.TxType;
 
-/** Spoločná peňaženka hráča a jeho podnikov (docs/economy/59). */
+/** Spoločná peňaženka hráča a jeho podnikov (docs/economy/60). */
 class PoolTest {
     private final EconomyState state = EconomyState.fresh(300);
     private final CompanyRegistry reg = state.companies();

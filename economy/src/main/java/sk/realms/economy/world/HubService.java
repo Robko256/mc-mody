@@ -41,7 +41,7 @@ public final class HubService {
         ADVICE,
         /** Odškrtni krok sprievodcu („kapitola|krok“), pripni alebo odopni dlaždicu (jej id). */
         PATH_MARK, PIN,
-        /** Výber nového podniku a večerná karta (docs/economy/59). */
+        /** Výber nového podniku a večerná karta (docs/economy/60). */
         OPEN, EVENING,
         /** Fondy investičnej spoločnosti na jednom okne. */
         FUNDS,

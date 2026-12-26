@@ -12,7 +12,7 @@ import sk.realms.economy.core.company.Employment;
 import sk.realms.economy.finance.Finance;
 
 /**
- * Večerná karta (docs/economy/59): čo deň nechal, jedna vec, ktorú sa na ňom dá naučiť, a tri pokusy na zajtra. Čísla sú z dnešného
+ * Večerná karta (docs/economy/60): čo deň nechal, jedna vec, ktorú sa na ňom dá naučiť, a tri pokusy na zajtra. Čísla sú z dnešného
  * predaja, odhady z toho istého vzorca, akým ľudia nakupujú ({@link Forecast}). Len číta; zvolený pokus vykoná {@link #act}.
  */
 public final class Evening {

@@ -27,7 +27,7 @@ import sk.realms.economy.power.Might.Unit;
 import sk.realms.economy.power.PressBook;
 
 /**
- * Moc operátora (docs/economy/59): vľavo svet a osem mocí skupiny do kruhu, vpravo sila, trvanie, správa v novinách a čo sa stane.
+ * Moc operátora (docs/economy/60): vľavo svet a osem mocí skupiny do kruhu, vpravo sila, trvanie, správa v novinách a čo sa stane.
  * Okno sa otvorí rovno na tom, na čo sa operátor pozeral.
  */
 public final class MightScreen extends PowerScreen {

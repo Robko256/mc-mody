@@ -9,7 +9,7 @@ import sk.realms.economy.core.company.OwnerKind;
 import sk.realms.economy.finance.Finance.Ctx;
 
 /**
- * Zrušené poisťovne (docs/economy/59). Ostalo len vyrovnanie starých svetov: nevybavené a rozostavané škody sa vyplatia,
+ * Zrušené poisťovne (docs/economy/60). Ostalo len vyrovnanie starých svetov: nevybavené a rozostavané škody sa vyplatia,
  * zmluvy skončia a firma typu INSURANCE sa zatvorí tak, že jej peniaze dostane majiteľ.
  */
 public final class InsuranceBook {

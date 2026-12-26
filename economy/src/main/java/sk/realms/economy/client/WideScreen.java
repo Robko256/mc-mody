@@ -7,7 +7,7 @@ import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.net.CommerceSnapshot.View;
 
-/** Podnik, výber podniku a večerná karta: okno cez celú obrazovku (docs/economy/59). */
+/** Podnik, výber podniku a večerná karta: okno cez celú obrazovku (docs/economy/60). */
 public abstract class WideScreen extends CommerceScreen {
     protected WideScreen(CommerceMenu menu, Inventory inventory, Component title, String prefix) { super(menu, inventory, title, prefix); }
 

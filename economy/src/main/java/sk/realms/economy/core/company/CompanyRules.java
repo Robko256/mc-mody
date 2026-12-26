@@ -102,7 +102,7 @@ public record CompanyRules(long minCapitalSoleTrader, long minCapitalSingleLlc, 
         return registryFee + license;
     }
 
-    /** Podniky, ktoré sa dajú otvoriť, v poradí výberu (docs/economy/59). */
+    /** Podniky, ktoré sa dajú otvoriť, v poradí výberu (docs/economy/60). */
     public static final java.util.List<CompanyType> OPENABLE = java.util.List.of(CompanyType.FARM, CompanyType.FISHERY, CompanyType.FORESTRY, CompanyType.MINING,
             CompanyType.BAKERY, CompanyType.WORKSHOP, CompanyType.TAILOR, CompanyType.BREWERY,
             CompanyType.SHOP, CompanyType.DEPARTMENT_STORE, CompanyType.MARKETPLACE, CompanyType.TRANSPORT,

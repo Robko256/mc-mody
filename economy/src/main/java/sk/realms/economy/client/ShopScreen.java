@@ -24,7 +24,7 @@ import sk.realms.economy.net.CommerceSnapshot.Panel;
 import sk.realms.economy.net.CommerceSnapshot.View;
 
 /**
- * Podnik na jednom okne (docs/economy/59): vľavo čo je na pulte a za koľko, pod tým čo zvolená cena spraví, vpravo šesť vecí, ktorými sa
+ * Podnik na jednom okne (docs/economy/60): vľavo čo je na pulte a za koľko, pod tým čo zvolená cena spraví, vpravo šesť vecí, ktorými sa
  * podnik zlepšuje. Cena sa uloží sama, len čo hráč prestane písať. Kto podnik nevlastní, vidí ponuku a kupuje.
  */
 public class ShopScreen extends WideScreen {

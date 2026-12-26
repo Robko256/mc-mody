@@ -7,7 +7,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.core.company.CompanyType;
 
-/** 26 podnikov po skupinách a ich ikony (docs/economy/59). Texty sú pod {@code realms_economy.trade.<typ>}. */
+/** 26 podnikov po skupinách a ich ikony (docs/economy/60). Texty sú pod {@code realms_economy.trade.<typ>}. */
 final class Trades {
     /** Skupina na obrazovke: kľúč názvu a typy v poradí. */
     record Group(String key, List<CompanyType> types) { }

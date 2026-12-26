@@ -122,7 +122,7 @@ public final class CommerceService {
         });
     }
 
-    // ---------------------------------------------------------------- predaj naživo a večer (docs/economy/59)
+    // ---------------------------------------------------------------- predaj naživo a večer (docs/economy/60)
 
     /** Ako často prichádzajú zákazníci (tiky) a z akej diaľky ich hráč vidí. */
     private static final int LIVE_TICKS = 40, SEE = 48;

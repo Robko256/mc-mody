@@ -1,4 +1,4 @@
-"""Scéna snímok podniku (REVIEW_SCENE=podnik, docs/economy/59): pekáreň v dome, druhý pult na ulici a prázdne pulty pre hotel a kliniku."""
+"""Scéna snímok podniku (REVIEW_SCENE=podnik, docs/economy/60): pekáreň v dome, druhý pult na ulici a prázdne pulty pre hotel a kliniku."""
 import sys
 from pathlib import Path
 

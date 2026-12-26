@@ -1173,7 +1173,7 @@ public final class NpcEconomy {
 
     /**
      * Automat schvaľovania banky hráča (12, bod 3): úver schváli, ak týždenná splátka celého dlhu nepresiahne zvolenú
-     * časť týždenných tržieb firmy. Majiteľ jednotlivé žiadosti nerieši (docs/economy/59).
+     * časť týždenných tržieb firmy. Majiteľ jednotlivé žiadosti nerieši (docs/economy/60).
      */
     private boolean autoApprove(NpcRules rules, NpcBank bank, NpcFirm f, long amount, EventJournal events, long day) {
         BankProducts p = bank.products();

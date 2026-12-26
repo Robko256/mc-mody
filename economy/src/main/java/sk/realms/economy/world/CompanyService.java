@@ -96,7 +96,7 @@ public final class CompanyService {
         return ok("realms_economy.company.msg.founded", capital);
     }
 
-    /** Otvorí podnik na jeden klik: jedna cena, žiadna forma ani licencia (docs/economy/59). {@code counter} = pult už stojí, netreba ho dávať. */
+    /** Otvorí podnik na jeden klik: jedna cena, žiadna forma ani licencia (docs/economy/60). {@code counter} = pult už stojí, netreba ho dávať. */
     public static CompanyResult open(ServerPlayer p, String name, CompanyType type, boolean counter, String requestId) {
         if (sk.realms.economy.api.BusinessBan.banned(server(p), p.getUUID())) return null;
         CompanyResult r = registry(p).open(name, type, p.getUUID().toString(), EconomyService.account(p).id(), "city", requestId, day(p), time(p));

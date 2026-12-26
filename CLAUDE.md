@@ -3,6 +3,7 @@
 Minecraft módy zakladateľa (Šimon). Repozitár je verejný pod GPL-3.0 (25. 12.): žiadne osobné ani firemné údaje, prevzaté veci len s licenciou zlučiteľnou s GPL-3.0 a zápisom v `NOTICE.md`. Zakladateľ je kreatívny riaditeľ a tester, neprogramuje ani nemodeluje. Komunikácia po slovensky, stručne.
 
 ## Stav
+- **Economy bez byrokracie** (26. 12., docs/economy/60, má prednosť pred staršími zápismi): podnik na jeden klik a jednom okne (`ShopScreen`, `commerce/ShopLive`), peniaze podniku = peniaze majiteľa, nič sa nezamyká, žiadne formy, licencie ani poplatky. **Poisťovňa, cisárska pečať, zmluvný a šachový stôl, dodávka vopred a blok terminálu sú vyradené** (ostali len kvôli starým svetom, nevracaj ich). Moc operátora = `power/Might` + `world/MightService` (64 mocí). CB je appka, nie budova. Snímky `REVIEW_SCENE=hrac`, `moci`, `imperium`.
 - **Investičná spoločnosť** (docs/economy/41 bod 2.5 a 42; emisie dlhopisov, sporenie zo mzdy, pobočky v cudzích mestách, vlastné peniaze vo fondoch): PR 36, zlučuje sa po PR 29.
 - **Prepočet čísel, mzdy a finančný sektor** (docs/economy/37–41, herný rok = 56 dní; mzdy podľa vzdelania a trhu práce, základná mzda mesta 240 €, pevné sumy × cenová hladina mesta `core/PriceLevel`; úvery domácností a firiem NPC, poistenie k úveru a firiem) v main. Emisie dlhopisov a sporenie zo mzdy vo vetve `claude/project-thread-1iz2qz`.
 - **Economy uzavretá na prvé hranie** (docs/economy/36) v main.

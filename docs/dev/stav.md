@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Economy bez byrokracie
+- **Stav**: schválený návrh 3 je v hre (`docs/economy/60`): 26 podnikov na jeden klik, živý predaj, banka a fondy na jednom okne, CB ako appka, impérium na jednej obrazovke, 64 mocí namiesto pečate, poisťovňa preč.
+- **Testy**: JUnit všetkých modov (nové `MightTest`, `FirstPriceTest`), GameTesty všetkých piatich modov, snímky `REVIEW_SCENE=hrac` (hra od nuly) a `moci`.
+- **Neoverené**: hranie rukou, viac hráčov, anglické obrazovky. Bankomat, prepážka, úverový register, burza a obchodná stanica majú ešte starší vzhľad okna.
+- **Ďalší krok**: pripomienky zakladateľa.
+
 ## Kasíno, 3. časť (26. 12.)
 Pokojnejší vzhľad (textúry 16 × 16, menej ozdôb, jednoduchší Dare, trón, bar, lustre), Dare reaguje na hráča, gestá hráča pri hrách, vlastné zvuky. V hre natočené: chôdza a tanec Dareho, cesta za zakladateľom, hra hráča na automate a pri kolese. Zvuky sú vypočítané, v cloude ich nepočuť. Neskúšané: viac hráčov, výkon na cieľovom stroji. Ďalší krok: pripomienky zakladateľa.
 

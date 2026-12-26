@@ -7,7 +7,7 @@ import sk.realms.economy.core.company.CompanyType;
 import sk.realms.economy.npc.Sector;
 
 /**
- * Čo ktorý podnik predáva (docs/economy/59). Okrem predmetov sveta sú tu aj veci a služby, ktoré predmetom nie sú (izba, liečenie,
+ * Čo ktorý podnik predáva (docs/economy/60). Okrem predmetov sveta sú tu aj veci a služby, ktoré predmetom nie sú (izba, liečenie,
  * pivo): majú id {@code realms:…}, na pult sa len pripravia a obrazovka im požičia ikonu.
  */
 public final class Wares {

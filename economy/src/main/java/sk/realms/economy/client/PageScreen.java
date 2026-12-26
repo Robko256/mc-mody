@@ -15,7 +15,7 @@ import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.world.MarketService;
 
 /**
- * Spoločný základ okien cez celú obrazovku bez záložiek (docs/economy/59): plocha, hlavička s peniazmi, karty a nábeh. Podtrieda, ktorá
+ * Spoločný základ okien cez celú obrazovku bez záložiek (docs/economy/60): plocha, hlavička s peniazmi, karty a nábeh. Podtrieda, ktorá
  * ešte má staré okno so záložkami, vráti z {@link #fullPage()} {@code false}.
  */
 public abstract class PageScreen<M extends AbstractContainerMenu> extends LedgerScreen<M> {

@@ -22,7 +22,7 @@ import sk.realms.economy.npc.NpcBank;
 import sk.realms.economy.world.CompanyService;
 
 /**
- * Riaditelia podnikov (docs/economy/59): majiteľ povie cieľ, riaditeľ robí to isté, čo by v okne podniku, banky alebo fondov robil
+ * Riaditelia podnikov (docs/economy/60): majiteľ povie cieľ, riaditeľ robí to isté, čo by v okne podniku, banky alebo fondov robil
  * hráč. Väčší výdavok si vypýta ({@link Wish}), o probléme povie; zvyšok beží bez majiteľa. Berie si desatinu zo zisku.
  */
 public final class DirectorBook {

@@ -20,7 +20,7 @@ import sk.realms.economy.net.PlayerBankSnapshot;
 import sk.realms.economy.npc.BankProducts;
 
 /**
- * Banka hráča na jednom okne (docs/economy/59): deväť čísel v troch skupinách, pri každom to isté číslo Mestskej banky, pod nimi čo zmena
+ * Banka hráča na jednom okne (docs/economy/60): deväť čísel v troch skupinách, pri každom to isté číslo Mestskej banky, pod nimi čo zmena
  * spraví a vpravo z čoho banka žije. Pôžičky rozhoduje hranica, majiteľ ich neschvaľuje. Kto banku nevlastní, vidí jej ceny a svoj účet.
  */
 public class PlayerBankScreen extends PageScreen<PlayerBankMenu> {

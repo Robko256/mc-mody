@@ -53,7 +53,7 @@ public final class PlayerBankService {
             if (c.type() != CompanyType.BANK || !c.active() || c.license() != LicenseKind.FULL) continue;
             NpcBank b = city.addPlayerBank(state.ledger(), rules, c.id(), c.owner(), c.name(), day);
             state.openPlayerBank(b.id(), b.accountId(), EconomyConfig.bankRules());
-            // Čísla, ktoré v okne už nie sú, drží hra (docs/economy/59); starý svet ich mohol mať prepísané.
+            // Čísla, ktoré v okne už nie sú, drží hra (docs/economy/60); starý svet ich mohol mať prepísané.
             for (int f : new int[]{3, 7}) if (b.products().field(f) != BankProducts.DEFAULTS.field(f)) b.setProducts(b.products().with(f, BankProducts.DEFAULTS.field(f)));
             if (b.products().field(11) != BankProducts.Service.CITY) b.setProducts(b.products().with(11, BankProducts.Service.CITY));
         }

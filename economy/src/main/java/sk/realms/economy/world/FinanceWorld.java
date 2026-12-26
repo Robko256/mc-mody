@@ -42,7 +42,7 @@ import sk.realms.economy.finance.Loan;
 import sk.realms.economy.finance.TradeBook;
 
 /**
- * Úverové listy na dverách a živé bloky financií vo svete. Po zrušenej poisťovni (docs/economy/59) tu ostalo len
+ * Úverové listy na dverách a živé bloky financií vo svete. Po zrušenej poisťovni (docs/economy/60) tu ostalo len
  * upratovanie: páska, trosky a stavbári zo starých svetov zmiznú. Nič nedrží načítané chunky; čo sa nedá, počká.
  */
 public final class FinanceWorld {

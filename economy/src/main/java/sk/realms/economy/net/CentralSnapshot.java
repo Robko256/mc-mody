@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import sk.realms.economy.RealmsEconomy;
 
-/** Appka centrálnej banky (docs/economy/59): sadzba slovom a štyri služby. Klient len zobrazuje, čo poslal server. */
+/** Appka centrálnej banky (docs/economy/60): sadzba slovom a štyri služby. Klient len zobrazuje, čo poslal server. */
 public record CentralSnapshot(int containerId, View view) implements CustomPacketPayload {
     private static final Gson GSON = new Gson();
 

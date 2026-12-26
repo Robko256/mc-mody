@@ -21,7 +21,7 @@ import sk.realms.economy.power.Words;
  */
 public final class AuditBook {
     public static final int DELAY = 14;
-    /** Čo známka A–E robí: úver v % bežnej ceny a hodnota akcií v % bez známky (docs/economy/59). */
+    /** Čo známka A–E robí: úver v % bežnej ceny a hodnota akcií v % bez známky (docs/economy/60). */
     public static final int[] LOAN_PCT = {80, 90, 100, 115, 130}, SHARE_PCT = {110, 105, 100, 92, 80};
     /** Čo firmu ťahá dole: nič, dlh, strata, krátka história, málo peňazí, zlé splácanie, podozrivé účty. */
     public static final int FINE = 0, DEBT = 1, LOSS = 2, YOUNG = 3, CASH = 4, LATE = 5, SHADY = 6;
