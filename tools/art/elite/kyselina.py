@@ -2,7 +2,7 @@
 import json, math, pathlib, random
 from PIL import Image
 out = pathlib.Path(__file__).parents[3] / 'elite/src/main/resources/assets/realms_elite/textures/block'
-TONES = [(150, 84, 10), (186, 112, 16), (214, 140, 26), (236, 170, 46), (255, 214, 112)]
+TONES = [(184, 112, 18), (194, 121, 21), (204, 131, 25), (216, 146, 33), (240, 188, 78)]
 
 
 def tone(v): return TONES[0 if v < -0.62 else 1 if v < -0.12 else 2 if v < 0.62 else 3]
