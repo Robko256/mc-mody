@@ -4861,7 +4861,7 @@
   "realms_economy.venue.part.casino_roulette": "roulette",
   "realms_economy.venue.part.casino_blackjack": "blackjack",
   "realms_economy.venue.part.casino_poker": "poker",
-  "realms_economy.venue.part.casino_slots": "slot machine",
+  "realms_economy.venue.part.casino_slots": "cherry slots",
   "realms_economy.venue.part.casino_desk": "reception",
   "realms_economy.visitor.casino.0": "I feel lucky today. Maybe.",
   "realms_economy.visitor.casino.1": "One more game and I am going home.",
@@ -5351,5 +5351,10 @@
   "realms_economy.casino.dare.says.8": "Pour him more. He is losing too slowly.",
   "realms_economy.casino.dare.says.9": "I bet you won't bet.",
   "realms_economy.casino.dare.says.10": "Where is my crown? Ah, on my head.",
-  "realms_economy.casino.dare.says.11": "Leave your reason in the cloakroom."
+  "realms_economy.casino.dare.says.11": "Leave your reason in the cloakroom.",
+  "realms_economy.venue.part.casino_slots_citrus": "citrus slots",
+  "realms_economy.venue.part.casino_slots_grape": "grape slots",
+  "realms_economy.venue.part.casino_slots_gold": "777 slots",
+  "realms_economy.venue.part.casino_wheel": "giant wheel",
+  "realms_economy.venue.part.casino_throne": "Dare's throne"
 }

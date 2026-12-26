@@ -4861,7 +4861,7 @@
   "realms_economy.venue.part.casino_roulette": "ruleta",
   "realms_economy.venue.part.casino_blackjack": "blackjack",
   "realms_economy.venue.part.casino_poker": "poker",
-  "realms_economy.venue.part.casino_slots": "automat",
+  "realms_economy.venue.part.casino_slots": "automat Čerešne",
   "realms_economy.venue.part.casino_desk": "recepcia",
   "realms_economy.visitor.casino.0": "Dnes cítim šťastie. Asi.",
   "realms_economy.visitor.casino.1": "Ešte jedna hra a idem domov.",
@@ -5351,5 +5351,10 @@
   "realms_economy.casino.dare.says.8": "Dolejte mu. Prehráva príliš pomaly.",
   "realms_economy.casino.dare.says.9": "Stavím sa, že nestavíš.",
   "realms_economy.casino.dare.says.10": "Kde mám korunu? Aha, na hlave.",
-  "realms_economy.casino.dare.says.11": "Rozum nechajte v šatni."
+  "realms_economy.casino.dare.says.11": "Rozum nechajte v šatni.",
+  "realms_economy.venue.part.casino_slots_citrus": "automat Citrusy",
+  "realms_economy.venue.part.casino_slots_grape": "automat Hrozno",
+  "realms_economy.venue.part.casino_slots_gold": "automat 777",
+  "realms_economy.venue.part.casino_wheel": "obrie koleso",
+  "realms_economy.venue.part.casino_throne": "Dareho trón"
 }

@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"side":"realms_economy:block/casino/tile_dark","top":"realms_economy:block/casino/tile_dark","bottom":"realms_economy:block/casino/coffer_wood"}}
+{"parent":"minecraft:block/cube_bottom_top","textures":{"side":"realms_economy:block/casino/tile_dark","top":"realms_economy:block/casino/tile_dark","bottom":"realms_economy:block/casino/coffer_wood"},"texture_size":[32,32]}

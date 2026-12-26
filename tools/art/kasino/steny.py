@@ -203,7 +203,7 @@ def box(a, b, tex, uv=None, faces="north south east west up down", **k):
 
 def main():
     tx, md, st = RES / "textures/block/casino", RES / "models/block/casino", RES / "blockstates"
-    dump = lambda p, o: p.write_text(json.dumps(o, separators=(",", ":")) + "\n")
+    dump = lambda p, o: p.write_text(json.dumps({**o, "texture_size": [32, 32]} if p.parent == md else o, separators=(",", ":")) + "\n")
     ref = lambda n: "realms_economy:block/casino/" + n
     sheet = {}
     def save(n, im): im.save(tx / f"{n}.png"); sheet[n] = im
