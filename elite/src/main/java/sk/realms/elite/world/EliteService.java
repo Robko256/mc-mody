@@ -29,7 +29,7 @@ import sk.realms.elite.trial.Trial;
 /** Všetko, čo zakladateľ robí vo svete: premena hmyzu, palica a vlastná premena v kŕdli. O všetkom rozhoduje server. */
 public final class EliteService {
     /** Dĺžka premeny v tikoch a okamih, keď je kŕdeľ najhustejší a podoba sa vymení. */
-    public static final int CHANGE_TICKS = 86, FLIP_TICK = 48;
+    public static final int CHANGE_TICKS = 34, FLIP_TICK = 17;
     private static final Identifier POWER = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "magic_form");
     /** Bežiace premeny: hráč a tik servera, v ktorom začala. Neukladá sa; podoba sa prepne naraz. */
     private static final Map<UUID, Integer> CHANGING = new HashMap<>();
@@ -238,8 +238,11 @@ public final class EliteService {
 
     /** Spustí premenu v kŕdli (do magickej podoby aj späť). */
     public static Order.Refusal change(ServerPlayer sp) {
-        if (!acting(sp)) return Trial.change(sp);
-        // V tele agenta patrí ten istý kláves jeho moci.
+        if (!acting(sp)) {
+            sk.realms.elite.reign.Plumes.unmute(sp);
+            return Trial.change(sp);
+        }
+        // Mimo vlastného tela ho ten istý kláves vráti doň.
         if (sk.realms.elite.reign.Possession.key(sp)) return Order.Refusal.NONE;
         if (changing(sp)) return Order.Refusal.BUSY;
         MinecraftServer server = sp.level().getServer();

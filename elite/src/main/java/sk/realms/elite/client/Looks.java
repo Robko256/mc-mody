@@ -16,10 +16,10 @@ import sk.realms.elite.RealmsElite;
 
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
-    /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT). Nové pridávaj na koniec. */
+    /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT), letka je akuma, ktorou letí (core/Reign.MOTH). Nové pridávaj na koniec. */
     public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina", "architekt", "sudca",
             "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik",
-            "lovec", "alfa", "alfa_kridla", "alfa_skala", "alfa_hlbina", "alfa_pahreba"};
+            "lovec", "alfa", "alfa_kridla", "alfa_skala", "alfa_hlbina", "alfa_pahreba", "letka"};
     /** Prvá z podôb agentov (poradie core/Reign.Power). */
     public static final int AGENT = sk.realms.elite.core.Reign.LOOK;
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
@@ -33,6 +33,10 @@ public final class Looks extends AvatarRenderStateModifier {
     private static final Map<UUID, float[]> OPEN = new java.util.HashMap<>();
     /** Náhľad v okne zakladateľa: postava sa nakreslí v tejto podobe bez ohľadu na skutočný stav (−1 = vypnuté). */
     public static int preview = -1;
+
+    /** Pri premene treba nakresliť aj podobu, ktorú hráč práve nemá (reign/client/Morphs); {@link #HONEST} = platí skutočná. */
+    public static final int HONEST = Integer.MIN_VALUE;
+    public static int pretend = HONEST;
 
     static {
         for (int i = 0; i < NAMES.length; i++) SKINS[i] = PlayerSkin.insecure(texture("entity/look/empty"), null, null, PlayerModelType.WIDE);
@@ -76,7 +80,7 @@ public final class Looks extends AvatarRenderStateModifier {
 
     @Override
     public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
-        Integer look = preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
+        Integer look = pretend != HONEST ? pretend < 0 ? null : Integer.valueOf(pretend) : preview >= 0 ? Integer.valueOf(Math.floorMod(preview, SKINS.length)) : MAGIC.get(avatar.getUUID());
         Metamorph.Shift shift = preview >= 0 ? null : Metamorph.of(avatar.getUUID());
         if (shift != null) state.setRenderData(SHIFT, shift);
         if (look == null) return;
@@ -110,6 +114,13 @@ public final class Looks extends AvatarRenderStateModifier {
             (fan.arm() == net.minecraft.world.entity.HumanoidArm.LEFT ? state.leftHandItemState : state.rightHandItemState).clear();
         }
         state.setRenderData(LOOK, look);
+        // Letiaca akuma ani astrálna podoba nič nedržia.
+        if (look == sk.realms.elite.core.Reign.MOTH || look >= sk.realms.elite.core.Order.SPIRIT && look < sk.realms.elite.core.Order.SPIRIT + sk.realms.elite.core.Order.SPIRITS) {
+            state.setRenderData(sk.realms.elite.client.voxel.Fan.HELD, null);
+            state.rightHandItemState.clear();
+            state.leftHandItemState.clear();
+            state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;
+        }
         if (NAMES[look].equals("alfa_kridla")) state.setRenderData(WINGS, preview >= 0 ? 0F : wings(avatar, state.ageInTicks));
         // Vlastné meno hráč nevidí nikdy; ostatným ho magická podoba skryje.
         Minecraft mc = Minecraft.getInstance();

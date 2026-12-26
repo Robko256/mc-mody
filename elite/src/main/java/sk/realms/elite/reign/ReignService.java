@@ -183,6 +183,25 @@ public final class ReignService {
         return Refusal.NONE;
     }
 
+    /** Ponuka v mysli: moc sa rodí z najsilnejšieho citu. Ultrakuma vôľu zlomí a pridá aj moc druhého citu. */
+    public static Refusal akumatize(ServerPlayer sp, UUID who, boolean ultra) {
+        MinecraftServer server = sp.level().getServer();
+        List<Mind.Feeling> felt = new ArrayList<>(Minds.of(server, who).felt(Minds.day(server)));
+        felt.sort(java.util.Comparator.comparingInt((Mind.Feeling f) -> (int) -f.at(Minds.day(server))));
+        Reign.Power first = Plumes.born(server, who);
+        if (ultra) sway(sp, who);
+        Refusal r = offer(sp, who, first, ultra ? 0 : 20, -1);
+        Servant s = r == Refusal.NONE && ultra ? reign(server).of(who) : null;
+        if (s != null) for (Mind.Feeling f : felt) if (Plumes.born(f.emotion) != first) {
+            s.powers |= 1 << Plumes.born(f.emotion).ordinal();
+            break;
+        }
+        return r;
+    }
+
+    /** Obeť spojenia stojí a okolie nevníma. */
+    public static void daze(LivingEntity e) { Arcana.still(e, 2); }
+
     /** Človek, ktorého myseľ už patrí zakladateľovi, sa premení. */
     static Servant agent(ServerPlayer sp, Folk.Person person, Reign.Power p, int piece, int freedom, int days) {
         MinecraftServer server = sp.level().getServer();
@@ -441,7 +460,7 @@ public final class ReignService {
     }
 
     static @Nullable FormEntity embody(MinecraftServer server, Servant s) {
-        if (body(s) != null || !s.magic || s.driven) return body(s);
+        if (body(s) != null || !s.magic) return body(s);
         ServerLevel level = level(server, s.level);
         BlockPos at = BlockPos.containing(s.x, s.y, s.z);
         if (level == null || !level.isLoaded(at)) return null;
@@ -481,7 +500,7 @@ public final class ReignService {
 
     static boolean idle(FormEntity b) {
         Servant s = of(b);
-        return s != null && s.command() == Reign.Order.LIVE && s.down <= 0;
+        return s != null && !s.driven && s.command() == Reign.Order.LIVE && s.down <= 0;
     }
 
     public static @Nullable Servant of(Entity e) { return e instanceof FormEntity f && f.servant != 0 && f.level().getServer() != null ? reign(f.level().getServer()).servant(f.servant) : null; }
@@ -812,7 +831,7 @@ public final class ReignService {
     private static void grudge(MinecraftServer server, Servant s, FormEntity b) {
         long day = Minds.day(server);
         for (Mind.Feeling f : Minds.of(server, s.uuid()).felt(day)) {
-            if (f.emotion != Emotion.ANGER && f.emotion != Emotion.REVENGE && f.emotion != Emotion.ENVY || f.about.isEmpty() || f.at(day) < 40) continue;
+            if (f.emotion != Emotion.ANGER && f.emotion != Emotion.REVENGE && f.emotion != Emotion.ENVY || f.about.isEmpty() || (int) f.at(day) < 40) continue;
             String was = s.target;
             s.target = f.about;
             Aim a = aim(server, s);

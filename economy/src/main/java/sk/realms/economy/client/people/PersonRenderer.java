@@ -17,6 +17,26 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
         addLayer(new ItemInHandLayer<>(this));
     }
 
+    /** Kto kľačí a dokedy (čas hodín v milisekundách): iný mod ho na chvíľu zrazí na kolená, je to len obraz. */
+    private static final java.util.Map<Integer, long[]> KNEEL = new java.util.HashMap<>();
+    private static final float DROP = 350;
+
+    public static void kneel(int entity, int ticks) {
+        long now = net.minecraft.util.Util.getMillis();
+        long[] k = KNEEL.get(entity);
+        KNEEL.put(entity, new long[] {k == null || k[1] < now ? now : k[0], now + ticks * 50L});
+        if (KNEEL.size() > 256) KNEEL.values().removeIf(v -> v[1] < now);
+    }
+
+    private static float kneeling(int entity) {
+        long[] k = KNEEL.get(entity);
+        if (k == null) return 0;
+        long now = net.minecraft.util.Util.getMillis();
+        if (now > k[1]) KNEEL.remove(entity);
+        float t = Math.clamp(Math.min((now - k[0]) / DROP, (k[1] - now) / DROP), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
     @Override
     public PersonState createRenderState() { return new PersonState(); }
 
@@ -27,6 +47,7 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
         state.look = entity.look();
         state.age = entity.age();
         state.asleep = entity.isSleeping();
+        state.kneel = kneeling(entity.getId());
         state.outfit = Outfits.of(entity.garb());
         state.isPassenger |= entity.seated();
         var g = entity.gesture();
@@ -39,6 +60,7 @@ public class PersonRenderer<T extends Villager & Person> extends MobRenderer<T, 
 
     @Override
     protected void scale(PersonState state, PoseStack poseStack) {
+        if (state.kneel > 0) poseStack.translate(0, 0.6F * state.kneel, 0);
         poseStack.scale(0.9375F, 0.9375F * Life.tall(state.look, state.age), 0.9375F);
     }
 }

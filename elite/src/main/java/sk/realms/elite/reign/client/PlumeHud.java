@@ -9,10 +9,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.client.ui.Ui;
-import sk.realms.elite.core.Flock;
+import sk.realms.economy.mind.Emotion;
 import sk.realms.elite.core.Flock.Might;
+import sk.realms.elite.core.Reign;
 
-/** Zvolená moc a zásoby: pierka vo vejári, mory v palici a kukly pod stropom. Pri Noci môr všetkým sčervená obraz. */
+/** Zvolená moc v oboch podobách a zásoby: mory v palici, spiace mory v ľuďoch a cit, ktorý drží vytiahnutý. */
 final class PlumeHud {
     private static final Skin S = Skin.ELITE;
 
@@ -21,29 +22,51 @@ final class PlumeHud {
 
     static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        float red = PlumeClient.redness();
-        if (red > 0) g.fillGradient(0, 0, g.guiWidth(), g.guiHeight(), (int) (0x50 * red) << 24 | 0xA00010, (int) (0x14 * red) << 24 | 0x600010);
-        if (PlumeClient.now == null || mc.options.hideGui || mc.player == null || mc.player.isSpectator() || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
+        if (PlumeClient.now == null || mc.options.hideGui || mc.player == null || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
         Font font = mc.font;
-        int sel = PlumeClient.now.selected(), wait = PlumeClient.wait(sel), w = 138, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
-        Might m = Might.of(sel);
+        int mode = PlumeClient.now.mode(), w = 150, h = 40, x = g.guiWidth() - w - 4, y = g.guiHeight() - h - 4;
+        if (mode >= 0) {
+            away(g, mc, font, mode);
+            return;
+        }
+        if (mc.player.isSpectator()) return;
+        Might m = Might.of(PlumeClient.now.selected());
+        int near = PlumeClient.wait(m.ordinal(), false), deep = PlumeClient.wait(m.ordinal(), true), accent = m.peacock() ? PlumeClient.BLUE : PlumeClient.MOTH, pulled = PlumeClient.now.pulled();
         S.panel(g, x, y - 20, x + w, y - 2, false);
-        stock(g, font, "pierko", Integer.toString(PlumeClient.now.feathers()), x + 5, y - 18);
-        stock(g, font, "akuma", Integer.toString(PlumeClient.now.moths()), x + 48, y - 18);
-        stock(g, font, "kukla", PlumeClient.now.cocoons() * 100 / Flock.CEILING + " %", x + 88, y - 18);
-        S.panel(g, x, y, x + w, y + h, wait == 0);
-        PlumeClient.draw(g, m.key(), x + 4, y + 4, 32, wait != 0 ? 0x70FFFFFF : -1);
-        Ui.bold(g, font, tr("might." + m.key()), x + 41, y + 6, w - 45, wait != 0 ? S.inkSoft() : 0xFFFFFFFF);
-        Component state = wait > 0 ? tr("might.wait", wait) : wait < 0 ? tr("might.wait.days", -wait) : tr("might.ready", PlumeClient.KEY.getTranslatedKeyMessage());
-        int accent = m.peacock() ? PlumeClient.BLUE : PlumeClient.MOTH;
-        Ui.text(g, font, state, x + 41, y + 18, w - 45, wait != 0 ? S.inkSoft() : accent);
-        int bar = w - 47, full = m.days > 0 ? m.days : m.rest;
-        g.fill(x + 41, y + 31, x + 41 + bar, y + 34, S.ruleColor());
-        g.fill(x + 41, y + 31, x + 41 + bar * Math.clamp(full - Math.abs(wait), 0, full) / full, y + 34, accent);
+        stock(g, font, "akuma", Integer.toString(PlumeClient.now.moths()), x + 5, y - 18, 20);
+        stock(g, font, "noc", Integer.toString(PlumeClient.now.sleepers()), x + 42, y - 18, 20);
+        if (pulled > 0) stock(g, font, "vytrhnutie", Component.translatable(Emotion.values()[pulled - 1].key()).getString(), x + 80, y - 18, 50);
+        S.panel(g, x, y, x + w, y + h, near == 0 || deep == 0);
+        PlumeClient.draw(g, m.icon, x + 4, y + 4, 32, near != 0 && deep != 0 ? 0x70FFFFFF : -1);
+        row(g, font, m, false, near, x + 41, y + 5, w - 45, accent);
+        row(g, font, m, true, deep, x + 41, y + 22, w - 45, accent);
     }
 
-    private static void stock(GuiGraphicsExtractor g, Font font, String icon, String text, int x, int y) {
+    /** Jedna podoba moci: meno, čakanie a pod ním čiara, ktorá sa plní. */
+    private static void row(GuiGraphicsExtractor g, Font font, Might m, boolean deep, int wait, int x, int y, int w, int accent) {
+        String t = wait > 0 ? tr("might.wait", wait).getString() : "";
+        int tw = t.isEmpty() ? 0 : Ui.width(font, t) + 4, full = Math.max(1, m.rest(deep));
+        Ui.bold(g, font, tr("might." + m.key(deep)), x, y, w - tw, wait > 0 ? S.inkSoft() : 0xFFFFFFFF);
+        if (tw > 0) Ui.text(g, font, Component.literal(t), x + w - tw + 4, y, tw, S.inkSoft());
+        g.fill(x, y + 11, x + w, y + 12, S.ruleColor());
+        g.fill(x, y + 11, x + w * Math.clamp(full - wait, 0, full) / full, y + 12, accent);
+    }
+
+    /** Mimo svojho tela vidí len to, čo tam vie robiť. */
+    private static void away(GuiGraphicsExtractor g, Minecraft mc, Font font, int mode) {
+        Component text = tr(switch (mode) {
+            case Reign.FLY -> "fly.keys";
+            case Reign.WATCH -> "reign.watch.keys";
+            case Reign.STEER -> "reign.steer.keys";
+            default -> "reign.project.keys";
+        }, PlumeClient.KEY.getTranslatedKeyMessage(), sk.realms.elite.client.EliteClient.KEY_CHANGE.getTranslatedKeyMessage());
+        int w = Math.min(g.guiWidth() - 20, Ui.width(font, text.getString()) + 16), x = (g.guiWidth() - w) / 2, y = g.guiHeight() - (mode < Reign.WATCH ? 94 : 24);
+        S.panel(g, x, y, x + w, y + 18, false);
+        Ui.text(g, font, text, x + 8, y + 5, w - 10, S.ink());
+    }
+
+    private static void stock(GuiGraphicsExtractor g, Font font, String icon, String text, int x, int y, int w) {
         PlumeClient.draw(g, icon, x, y, 14, -1);
-        Ui.text(g, font, text, x + 18, y + 3, 40, S.ink());
+        Ui.text(g, font, text, x + 18, y + 3, w, S.ink());
     }
 }

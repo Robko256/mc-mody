@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: Argos sám (2. z 5 častí prerábky)
+- **Stav**: `docs/elite/11-argos.md`. Morfing zo živých tiel, osem mocí v dvoch podobách, kĺzanie na plášti, kupola z vejára, let akumy, pohľad očami a vedenie tela, pávie koleso, lusknutie, tvár nad mestom, meno Argos v hre, nové kroky sprievodcu.
+- **Testy**: JUnit, GameTesty (nové `reign_mights`, `reign_shape`, `reign_flight`, prerobený `reign_drive`), videá `REVIEW_SCENE=argos`.
+- **Neoverené**: hranie rukou, výkon na cieľovom stroji, viac hráčov naraz.
+- **Ďalší krok**: 3. časť (17 amokov; do veci v ruke, ovláda ju ten, kto ju má v inventári).
+
 ## 2026-12-26 – Elite: opravy z hrania zakladateľa (1. z 5 častí prerábky Argosa)
 - **Stav**: `docs/elite/11-argos.md`. B otvorí menu na Elite, brána domu sa otvára a zatvára, portál sa otáča s domom, pokojné mesto nebráni akume, prsteň po službe zmizne, na tróne vidno celú postavu, vejár je v dlani a rozvíja sa, palica a vejár len po premene.
 - **Testy**: JUnit, GameTesty (nové `elite_gear`, `elite_portal`; `elite_manor` kontroluje aj bránu), snímky `REVIEW_SCENE=opravy`.

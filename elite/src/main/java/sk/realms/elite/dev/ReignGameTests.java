@@ -33,6 +33,7 @@ import sk.realms.elite.core.Reign;
 import sk.realms.elite.core.Senti;
 import sk.realms.elite.reign.Arcana;
 import sk.realms.elite.reign.FormEntity;
+import sk.realms.elite.reign.Mights;
 import sk.realms.elite.reign.Plumes;
 import sk.realms.elite.reign.Possession;
 import sk.realms.elite.reign.ReignContent;
@@ -40,6 +41,7 @@ import sk.realms.elite.reign.ReignService;
 import sk.realms.elite.reign.Ruins;
 import sk.realms.elite.reign.RuinsData;
 import sk.realms.elite.reign.Sentis;
+import sk.realms.elite.reign.Shape;
 import sk.realms.elite.world.EliteService;
 
 /** Schopnosti zakladateľa: Autorita, sentimonštrá, moci páva a mory, ovládnutie tela, projekcia a presun. */
@@ -55,6 +57,9 @@ public final class ReignGameTests {
         TESTS.register("reign_create", () -> ReignGameTests::create);
         TESTS.register("reign_fifteen", () -> ReignGameTests::fifteen);
         TESTS.register("reign_plumes", () -> ReignGameTests::plumes);
+        TESTS.register("reign_mights", () -> ReignGameTests::mights);
+        TESTS.register("reign_shape", () -> ReignGameTests::shape);
+        TESTS.register("reign_flight", () -> ReignGameTests::flight);
         TESTS.register("reign_project", () -> ReignGameTests::project);
         TESTS.register("reign_ruins", () -> ReignGameTests::ruins);
         TESTS.register("reign_step", () -> ReignGameTests::step);
@@ -212,27 +217,30 @@ public final class ReignGameTests {
         EliteGameTests.done(helper);
     }
 
-    /** V tele agenta: jeho telo zmizne, vlastné ostane stáť; smrteľný úder zasiahne agenta, nie zakladateľa. */
+    /** Argus a Possession: pozerá sa očami služobníka, vedie jeho telo a vlastné ostane doma; po konci je zase vo svojom. */
     private static void drive(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
         Reign.Servant s = agent(helper, f, Reign.Power.KOLOS, 0);
         FormEntity body = ReignService.body(s);
-        Vec3 own = f.position(), his = body.position();
+        Vec3 own = f.position();
+        var game = f.gameMode.getGameModeForPlayer();
         Reign.Refusal r = Possession.drive(f, s);
-        helper.assertTrue(r == Reign.Refusal.NONE && Possession.away(f) && body.isRemoved(), "prevzatie tela: " + r);
-        helper.assertTrue(f.position().distanceTo(his) < 0.6 && Possession.look(f) == Reign.LOOK + Reign.Power.KOLOS.ordinal(), "nie je v agentovi");
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new AABB(f.blockPosition()).inflate(6)).size() == 1, "vlastné telo nestojí na mieste");
-        helper.assertTrue(Possession.drive(f, s) == Reign.Refusal.BUSY, "dve telá naraz");
-        Possession.back(server);
-        FormEntity again = ReignService.body(s);
-        helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6 && again != null && again.isAlive(), "návrat do tela");
-        helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new AABB(f.blockPosition()).inflate(6)).isEmpty(), "ostalo prázdne telo");
-        // Kto počas ovládania príde o spojenie, vráti sa sám.
-        Possession.drive(f, s);
-        ReignService.end(server, s, Map.of());
-        helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6, "po konci spojenia ostal mimo tela");
-        EliteGameTests.done(helper);
+        helper.assertTrue(r == Reign.Refusal.NONE && Possession.mode(f) == Reign.STEER && body.isAlive() && f.getCamera() == body && f.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR, "vedenie tela: " + r + " " + Possession.mode(f) + " " + (f.getCamera() == body) + " " + f.gameMode.getGameModeForPlayer());
+        helper.assertTrue(Mights.use(f, Flock.Might.AKUMA, false) == Reign.Refusal.BUSY, "akuma, kým nie je vo svojom tele");
+        Vec3 his = body.position();
+        for (int i = 1; i <= 20; i++) helper.runAfterDelay(i, () -> sk.realms.elite.reign.Eyes.steer(f, 0, 0, 1));
+        helper.runAfterDelay(24, () -> {
+            helper.assertTrue(body.position().distanceTo(his) > 0.8, "telo nejde, kam ho vedie: " + body.position().distanceTo(his));
+            Possession.back(server);
+            helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6 && f.gameMode.getGameModeForPlayer() == game && f.getCamera() == f && body.isAlive(), "návrat do tela");
+            Possession.drive(f, s);
+            ReignService.end(server, s, Map.of());
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(!Possession.away(f) && f.position().distanceTo(own) < 0.6, "po konci spojenia ostal mimo tela");
+            EliteGameTests.done(helper);
+        });
     }
 
     /** Pierko vojde do veci, kto ju drží, velí; zničené telo ani predmet sentimonštrum nezrušia, len zakladateľ a pierko je späť. */
@@ -242,13 +250,11 @@ public final class ReignGameTests {
         Reign r = ReignService.reign(server);
         r.flock = new Flock().sane();
         f.getInventory().clearContent();
-        helper.assertTrue(Plumes.summon(f, Senti.STITONOS.ordinal()) == Reign.Refusal.NO_FEATHER, "sentimonštrum bez pierka");
-        r.flock.hatch(0);
         f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.CLOCK));
         helper.assertTrue(Plumes.summon(f, Senti.STITONOS.ordinal()) == Reign.Refusal.NONE, "sentimonštrum nevzniklo");
         Reign.Servant s = r.servants.getLast();
         FormEntity body = ReignService.body(s);
-        helper.assertTrue(body != null && s.is(Senti.STITONOS) && r.feathers() == 0, "nemá telo alebo sa pierko neminulo");
+        helper.assertTrue(body != null && s.is(Senti.STITONOS), "nemá telo");
         ItemStack thing = f.getInventory().getNonEquipmentItems().stream().filter(x -> x.is(net.minecraft.world.item.Items.CLOCK)).findFirst().orElse(ItemStack.EMPTY);
         helper.assertTrue(Sentis.linked(server, thing) == s, "pierko nie je v predmete, ktorý držal");
         helper.assertTrue(Plumes.summon(f, 0) == Reign.Refusal.RESTING, "dve pierka bez čakania");
@@ -259,7 +265,7 @@ public final class ReignGameTests {
         Sentis.halt(server, s, "faces");
         helper.assertTrue(s.halted && r.servants.contains(s) && Sentis.command(server, s, null, null) == Reign.Refusal.HALTED && Sentis.wake(server, s) == Reign.Refusal.NONE && !s.halted, "slabina ho má len zastaviť");
         ReignService.end(server, s, Map.of());
-        helper.assertTrue(!body.isAlive() && !r.servants.contains(s) && r.feathers() == 1, "nezaniklo alebo sa pierko nevrátilo");
+        helper.assertTrue(!body.isAlive() && !r.servants.contains(s), "nezaniklo");
         other.discard();
         r.flock = new Flock().sane();
         EliteGameTests.done(helper);
@@ -278,7 +284,6 @@ public final class ReignGameTests {
             Mob target = (Mob) Folk.where(server, who).body();
             f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
             java.util.Arrays.fill(r.flock.rest, 0);
-            java.util.Arrays.fill(r.flock.free, 0);
             Reign.Refusal made = Plumes.summon(f, k.ordinal());
             helper.assertTrue(made == Reign.Refusal.NONE, k + " nevzniklo: " + made);
             Reign.Servant s = r.servants.getLast();
@@ -295,7 +300,7 @@ public final class ReignGameTests {
             helper.assertTrue(s.halted && s.held.isEmpty() && r.servants.contains(s), k + " slabina nezastavila");
             Sentis.wake(server, s);
             ReignService.end(server, s, Map.of());
-            helper.assertTrue(!r.servants.contains(s) && r.feathers() == 1 && r.flock.cells.isEmpty() && Folk.find(server, who) != null, k + " po sebe niečo nechalo");
+            helper.assertTrue(!r.servants.contains(s) && r.flock.cells.isEmpty() && Folk.find(server, who) != null, k + " po sebe niečo nechalo");
             for (var e : helper.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(f.blockPosition()).inflate(12), e -> !(e instanceof ServerPlayer))) e.discard();
             f.getInventory().clearContent();
         }
@@ -398,24 +403,105 @@ public final class ReignGameTests {
             server.setDifficulty(was, true);
             f.stopUsingItem();
             f.setHealth(f.getMaxHealth());
-            helper.assertTrue(Plumes.use(f, Flock.Might.KRDEL) == Reign.Refusal.NONE && front.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION) && !back.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION), "kŕdeľ nezdvihol toho vpredu");
-            helper.assertTrue(Plumes.use(f, Flock.Might.KRDEL) == Reign.Refusal.RESTING, "kŕdeľ bez čakania");
             front.discard();
             back.discard();
-            UUID who = person(helper, f, 2);
-            Minds.impose(server, who, sk.realms.economy.mind.Emotion.ANGER, 90, "", "", 5);
-            // Hnev voči konkrétnemu človeku musí zmiznúť tiež.
-            Minds.impose(server, who, sk.realms.economy.mind.Emotion.ANGER, 75, UUID.randomUUID().toString(), "niekto", 7);
-            f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ((LivingEntity) Folk.where(server, who).body()).getEyePosition());
-            helper.assertTrue(Plumes.use(f, Flock.Might.VYTRHNUTIE) == Reign.Refusal.NONE && r.feathers() == 1 && Minds.of(server, who).level(sk.realms.economy.mind.Emotion.ANGER, Minds.day(server)) == 0, "vytrhnutý cit nedal pierko");
-            helper.assertTrue(Plumes.use(f, Flock.Might.KUKLA) == Reign.Refusal.NONE && r.flock.cells.size() == 1 && Minds.away(server, who), "kukla ho neuväznila");
-            helper.assertTrue(Plumes.use(f, Flock.Might.OCI) == Reign.Refusal.NONE && Plumes.use(f, Flock.Might.NOC) == Reign.Refusal.NO_COCOONS, "sto očí alebo noc môr bez kukiel");
-            Minds.away(server, who, false);
-            Minds.edit(server, who).grip = null;
+            EliteGameTests.done(helper);
+        });
+    }
+
+    /** Osem mocí v oboch podobách: cit z človeka do veci a do iného človeka, spiace mory, našepkaný cit, zhasnutie moci a pomsta sentimonštier. */
+    private static void mights(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign r = ReignService.reign(server);
+        r.flock = new Flock().sane();
+        f.getInventory().clearContent();
+        UUID who = person(helper, f, 2);
+        Mob body = (Mob) Folk.where(server, who).body();
+        long day = Minds.day(server);
+        var anger = sk.realms.economy.mind.Emotion.ANGER;
+        Minds.impose(server, who, anger, 95, "", "", 7);
+        // Cit voči konkrétnemu človeku musí zmiznúť tiež.
+        Minds.impose(server, who, anger, 75, UUID.randomUUID().toString(), "niekto", 7);
+        look(f, body);
+        helper.assertTrue(Mights.use(f, Flock.Might.HOLLOW, true) == Reign.Refusal.EMPTY, "relikvia bez vytiahnutého citu");
+        helper.assertTrue(Mights.use(f, Flock.Might.HOLLOW, false) == Reign.Refusal.NONE && r.flock.pulled == 1 + anger.ordinal() && Minds.of(server, who).level(anger, day) == 0, "Hollow cit nevytiahol");
+        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.CLOCK));
+        helper.assertTrue(Mights.use(f, Flock.Might.HOLLOW, true) == Reign.Refusal.NONE && r.flock.pulled == 0 && f.getInventory().contains(x -> x.has(ReignContent.RELIC.get())), "Relic cit do veci nevložil");
+        helper.assertTrue(Mights.use(f, Flock.Might.NOCTURNE, false) == Reign.Refusal.NONE && r.flock.sleepers.size() == 1 && Mights.use(f, Flock.Might.NOCTURNE, false) == Reign.Refusal.RESTING, "Nocturne moru neuložil");
+        helper.assertTrue(Mights.use(f, Flock.Might.NOCTURNE, true) == Reign.Refusal.NONE && Mights.whisper(f, sk.realms.economy.mind.Emotion.TRUST.ordinal()) == Reign.Refusal.NONE && Minds.of(server, who).level(sk.realms.economy.mind.Emotion.TRUST, day) > 60, "Black Whisper cit nenašepkal");
+        Minds.edit(server, who).grip = null;
+        helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, false) == Reign.Refusal.NONE && r.of(who) != null && r.flock.sleepers.isEmpty(), "Mothfall spiacu moru neprebudil");
+        helper.assertTrue(Mights.use(f, Flock.Might.MOTHFALL, true) == Reign.Refusal.NONE && r.of(who) == null && r.flock.sleepers.size() == 1, "Curtain Call neuložil premenených spať");
+        Mob husk = helper.spawn(EntityType.HUSK, helper.relativePos(f.blockPosition().offset(0, 0, 4)));
+        husk.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, 600));
+        look(f, husk);
+        helper.assertTrue(Mights.use(f, Flock.Might.ECLIPSE, false) == Reign.Refusal.NONE && !husk.hasEffect(net.minecraft.world.effect.MobEffects.STRENGTH) && husk.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "Eclipse nezhasol silu tvora");
+        helper.assertTrue(Mights.use(f, Flock.Might.ECLIPSE, true) == Reign.Refusal.NONE, "White Requiem nenašiel nikoho");
+        husk.discard();
+        java.util.Arrays.fill(r.flock.rest, 0);
+        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.CLOCK));
+        helper.assertTrue(Plumes.summon(f, Senti.STITONOS.ordinal()) == Reign.Refusal.NONE, "sentimonštrum nevzniklo");
+        Reign.Servant s = r.servants.getLast();
+        helper.assertTrue(Mights.use(f, Flock.Might.GENESIS, true) == Reign.Refusal.EMPTY, "Vendetta bez zastaveného sentimonštra");
+        Sentis.halt(server, s, "test");
+        helper.assertTrue(Mights.use(f, Flock.Might.GENESIS, true) == Reign.Refusal.NONE && !s.halted && r.servants.contains(s), "Vendetta ho neprivolala");
+        helper.assertTrue(Mights.authority(f) == Reign.Refusal.NONE && Mights.authority(f) == Reign.Refusal.RESTING, "pávie koleso");
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(Minds.of(server, who).level(sk.realms.economy.mind.Emotion.LOYALTY, Minds.day(server)) > 60, "kto videl koleso, nepokľakol");
+            ReignService.end(server, s, Map.of());
             r.flock = new Flock().sane();
             f.getInventory().clearContent();
             EliteGameTests.done(helper);
         });
+    }
+
+    private static void look(ServerPlayer f, LivingEntity at) { f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at.getEyePosition()); }
+
+    /** Metamorphosis a Nameless: je tým, čo vidí, s jeho veľkosťou a letom, a ľudia ho berú ako toho, za koho sa vydáva. */
+    private static void shape(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign r = ReignService.reign(server);
+        r.flock = new Flock().sane();
+        float tall = f.getBbHeight();
+        LivingEntity bee = helper.spawn(EntityType.BEE, helper.relativePos(f.blockPosition().offset(0, 1, 3)));
+        ((Mob) bee).setNoAi(true);
+        look(f, bee);
+        Reign.Refusal a = Mights.use(f, Flock.Might.METAMORPHOSIS, false);
+        helper.assertTrue(a == Reign.Refusal.NONE && Shape.on(f) && f.getBbHeight() < tall / 2 && f.getAbilities().mayfly, "včela: " + a + " " + f.getBbHeight());
+        bee.discard();
+        UUID who = person(helper, f, 2);
+        r.flock.rest[Flock.Might.METAMORPHOSIS.ordinal()] = 0;
+        look(f, (LivingEntity) Folk.where(server, who).body());
+        Reign.Refusal b = Mights.use(f, Flock.Might.METAMORPHOSIS, true);
+        helper.assertTrue(b == Reign.Refusal.NONE && Shape.nameless(f) && Minds.guise(f).id().equals(who.toString()) && r.flock.seen.size() == 2, "Nameless: " + b);
+        Shape.shed(f);
+        helper.assertTrue(!Shape.on(f) && f.getBbHeight() == tall && !Minds.guise(f).id().equals(who.toString()), "nie je zase sebou");
+        r.flock = new Flock().sane();
+        EliteGameTests.done(helper);
+    }
+
+    /** Akuma: vlastné telo stojí, on letí malý a cez V sa vráti; plášť ide otvoriť len vo vzduchu a pád nebolí. */
+    private static void flight(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Vec3 own = f.position();
+        float tall = f.getBbHeight(), health = f.getHealth();
+        Reign.Refusal a = Mights.use(f, Flock.Might.AKUMA, false);
+        helper.assertTrue(a == Reign.Refusal.NONE && Possession.mode(f) == Reign.FLY && f.getAbilities().flying && f.getBbHeight() < tall * 0.6 && Possession.look(f) == Reign.MOTH, "let akumy: " + a);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new AABB(BlockPos.containing(own)).inflate(4)).size() == 1, "vlastné telo nestojí");
+        helper.assertTrue(Possession.key(f) && !Possession.away(f) && f.position().distanceTo(own) < 0.6 && f.getBbHeight() == tall && !f.getAbilities().flying, "V ho nevrátilo do tela");
+        f.setOnGround(true);
+        sk.realms.elite.reign.Flight.glide(f, true);
+        helper.assertTrue(!sk.realms.elite.reign.Flight.gliding(f), "kĺzanie zo zeme");
+        f.setOnGround(false);
+        sk.realms.elite.reign.Flight.glide(f, true);
+        helper.assertTrue(sk.realms.elite.reign.Flight.gliding(f), "plášť sa neotvoril");
+        f.causeFallDamage(40, 1, helper.getLevel().damageSources().fall());
+        helper.assertTrue(f.getHealth() == health, "pád bolí");
+        sk.realms.elite.reign.Flight.glide(f, false);
+        EliteGameTests.done(helper);
     }
 
     private static void hit(GameTestHelper helper, ServerPlayer f, Mob by) {

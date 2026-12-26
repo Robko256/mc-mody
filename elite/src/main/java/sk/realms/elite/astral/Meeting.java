@@ -49,6 +49,10 @@ public final class Meeting {
         boolean player;
         String name = "";
         int since, struggle;
+        /** Ultrakuma: vôľa je zlomená a ponuka nesie dva city. */
+        boolean ultra;
+        /** Argosovo telo, ktoré zatiaľ stojí tam, odkiaľ prišiel. */
+        @Nullable Entity standin;
         @Nullable EchoEntity echo;
     }
 
@@ -114,17 +118,22 @@ public final class Meeting {
 
     private static int age(MinecraftServer server) { return (server.getTickCount() - live.since) / 20; }
 
+    /** Telo, ktoré Argos nechal stáť počas spojenia. */
+    public static boolean standin(Entity e) { return live != null && live.standin == e; }
+
     /** Vtiahne človeka do Astrálu. */
-    public static Refusal begin(ServerPlayer sp, Entity target) { return begin(sp, target, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target)); }
+    public static Refusal begin(ServerPlayer sp, Entity target) { return begin(sp, target, false); }
+
+    public static Refusal begin(ServerPlayer sp, Entity target, boolean ultra) { return begin(sp, target, ultra, target instanceof ServerPlayer p ? p.getUUID() : Folk.of(target)); }
 
     /** To isté na diaľku: stačí vedieť o koho ide, telo ani načítaný svet netreba. */
     public static Refusal begin(ServerPlayer sp, UUID who) {
         ServerPlayer p = sp.level().getServer().getPlayerList().getPlayer(who);
         Folk.Where w = p != null ? null : Folk.where(sp.level().getServer(), who);
-        return begin(sp, p != null ? p : w == null ? null : w.body(), who);
+        return begin(sp, p != null ? p : w == null ? null : w.body(), false, who);
     }
 
-    private static Refusal begin(ServerPlayer sp, @Nullable Entity target, @Nullable UUID id) {
+    private static Refusal begin(ServerPlayer sp, @Nullable Entity target, boolean ultra, @Nullable UUID id) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         if (live != null || target == sp || sk.realms.elite.reign.Possession.away(sp)) return Refusal.BUSY;
@@ -133,6 +142,7 @@ public final class Meeting {
         Live m = new Live();
         m.host = sp.getUUID();
         m.since = server.getTickCount();
+        m.ultra = ultra;
         ServerPlayer other = target instanceof ServerPlayer p ? p : null;
         if (other != null) {
             if (RESTING.getOrDefault(other.getUUID(), 0) > server.getTickCount()) return Refusal.RESTING;
@@ -160,9 +170,12 @@ public final class Meeting {
             echo.setCustomName(Folk.name(m.name));
             m.echo = echo;
         }
+        m.standin = sk.realms.elite.reign.Possession.husk(sp, EliteService.shown(sp));
         travel(sp, astral, HOST, 180);
+        grow(sp, true);
         if (m.echo != null) astral.addFreshEntity(m.echo);
         live = m;
+        glow(server);
         EliteService.member(sp).met = true;
         EliteSavedData.get(server).setDirty();
         sp.sendOverlayMessage(Component.translatable(m.player ? "realms_elite.meeting.host.player" : "realms_elite.meeting.host.person", Folk.name(m.name)));
@@ -179,12 +192,41 @@ public final class Meeting {
         AstralService.go(sp, astral, to, yaw);
     }
 
+    /** V cudzej mysli je oveľa väčší než ten, komu patrí. */
+    private static void grow(ServerPlayer sp, boolean on) {
+        var a = sp.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (a == null) return;
+        Identifier id = Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "apparition");
+        a.removeModifier(id);
+        if (on) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, 0.6, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    /** Vonku: obeti aj Argosovmu telu svieti na tvári tá istá maska a obeť okolie nevníma. */
+    private static void glow(MinecraftServer server) {
+        if (live.standin != null) sk.realms.elite.reign.PlumeNetwork.near(live.standin, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.MASK, live.standin.getId(), 30));
+        Folk.Where w = live.player ? null : Folk.where(server, live.guest);
+        if (w == null || !(w.body() instanceof LivingEntity body) || body.isRemoved()) return;
+        sk.realms.elite.reign.ReignService.daze(body);
+        sk.realms.elite.reign.PlumeNetwork.near(body, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.MASK, body.getId(), 30));
+    }
+
+    /** Ponúkne moc tomu, v koho mysli je. Kto prijme, premení sa a spojenie sa skončí. */
+    public static sk.realms.elite.core.Reign.Refusal offer(ServerPlayer sp) {
+        Live m = live;
+        if (m == null || !host(sp)) return sk.realms.elite.core.Reign.Refusal.NO_TARGET;
+        if (m.player) return sk.realms.elite.core.Reign.Refusal.PLAYER;
+        sk.realms.elite.core.Reign.Refusal r = sk.realms.elite.reign.ReignService.akumatize(sp, m.guest, m.ultra);
+        if (r == sk.realms.elite.core.Reign.Refusal.NONE) end(sp.level().getServer());
+        return r;
+    }
+
     /** Ukončí spojenie; obaja sa vrátia, odkiaľ prišli. */
     public static void end(MinecraftServer server) {
         Live m = live;
         if (m == null) return;
         live = null;
         if (m.echo != null) m.echo.discard();
+        if (m.standin != null) m.standin.discard();
         if (m.player) RESTING.put(m.guest, server.getTickCount() + REST * 20);
         for (UUID id : new UUID[] {m.host, m.guest}) {
             ServerPlayer sp = server.getPlayerList().getPlayer(id);
@@ -193,6 +235,7 @@ public final class Meeting {
     }
 
     private static void home(ServerPlayer sp) {
+        grow(sp, false);
         MinecraftServer server = sp.level().getServer();
         Order.Origin o = EliteService.order(server).origins.remove(sp.getUUID().toString());
         EliteSavedData.get(server).setDirty();
@@ -217,6 +260,7 @@ public final class Meeting {
                 m.struggle = guest.isShiftKeyDown() ? m.struggle + 1 : 0;
                 if (m.struggle == 0) guest.sendOverlayMessage(Component.translatable("realms_elite.meeting.struggle", STRUGGLE));
             }
+            if (!gone) glow(server);
             if (gone || age(server) >= LONGEST || m.struggle >= STRUGGLE) end(server);
         }
         for (ServerPlayer sp : java.util.List.copyOf(astral.players())) {
