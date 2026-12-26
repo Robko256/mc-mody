@@ -96,9 +96,24 @@ public final class CompanyService {
         return ok("realms_economy.company.msg.founded", capital);
     }
 
+    /** Otvorí podnik na jeden klik: jedna cena, žiadna forma ani licencia (docs/economy/59). {@code counter} = pult už stojí, netreba ho dávať. */
+    public static CompanyResult open(ServerPlayer p, String name, CompanyType type, boolean counter, String requestId) {
+        if (sk.realms.economy.api.BusinessBan.banned(server(p), p.getUUID())) return null;
+        CompanyResult r = registry(p).open(name, type, p.getUUID().toString(), EconomyService.account(p).id(), "city", requestId, day(p), time(p));
+        if (r.ok() && !(counter && kit(type).equals(List.of("shop_counter")))) starterKit(p, type);
+        return r;
+    }
+
+    /** Koľko ľudí za akú mzdu má podnik; stupeň sa odvodí zo mzdy, hráč zadáva len dve čísla. */
+    public static EconomyService.Outcome staff(ServerPlayer p, String companyId, int headcount, long wage) {
+        CompanyRegistry r = registry(p);
+        int level = wage >= r.marketWage(3) ? 3 : wage >= r.marketWage(2) ? 2 : wage >= r.marketWage(1) ? 1 : 0;
+        return setNpcWorkers(p, companyId, headcount, level, wage);
+    }
+
     /** Čím firma pracuje: bloky, bez ktorých nová firma nič nerobí. Hráč ich dostane pri založení a hra mu povie, čo s nimi. */
     static List<String> kit(CompanyType type) {
-        if (!sk.realms.economy.commerce.ShopBook.sectors(type).isEmpty()) return List.of("shop_counter");
+        if (!sk.realms.economy.commerce.ShopBook.sectors(type).isEmpty()) return type == CompanyType.TRANSPORT ? List.of("shop_counter", "trade_board") : List.of("shop_counter");
         return switch (type) {
             case PUBLISHER -> List.of("printing_press", "news_stand");
             case BANK -> List.of("player_bank_branch", "player_bank_atm");
@@ -107,7 +122,6 @@ public final class CompanyService {
             case HOLDING -> List.of("holding_tree");
             case CREDIT_REGISTRY -> List.of("credit_register");
             case MARKETPLACE -> List.of("market_gate");
-            case TRANSPORT -> List.of("trade_board");
             default -> List.of();
         };
     }

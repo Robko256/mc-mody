@@ -10,24 +10,17 @@ import sk.realms.economy.RealmsEconomy;
  * Klient → server: požiadavka v registri firiem (založenie, výber firmy, vklad, výber, ľudia, terminál, zatvorenie).
  * Je to len žiadosť – server overí okno, vlastníka firmy, pravidlá registra a zostatky.
  *
- * @param text   meno firmy, meno hráča alebo ID zamestnanca (podľa akcie)
- * @param a      typ firmy / počet ľudí
- * @param b      právna forma
- * @param amount suma (imanie, vklad, výber, mzda)
+ * @param text   ID firmy, meno hráča alebo ID zamestnanca (podľa akcie)
+ * @param a      počet ľudí
+ * @param b      stupeň vzdelania
+ * @param amount mzda
  */
 public record CompanyRequest(int containerId, int action, String text, int a, int b, long amount) implements CustomPacketPayload {
-    public static final int FOUND = 0;
     public static final int SELECT = 1;
-    public static final int DEPOSIT = 2;
-    public static final int WITHDRAW = 3;
     public static final int NPC_WORKERS = 4;
     public static final int HIRE_PLAYER = 5;
     public static final int DISMISS = 6;
     public static final int CLOSE = 7;
-    public static final int TERMINAL = 8;
-    /** Zmena právnej formy vybranej firmy ({@code b} = nová forma). */
-    public static final int CHANGE_FORM = 9;
-    public static final int RAISE_CAPITAL = 10;
     /** Najme alebo prepustí plateného účtovníka vybranej firmy. */
     public static final int ACCOUNTANT = 11;
     /** Vydá stavebný plán stavby {@code text} vybranej firme. */
@@ -50,7 +43,7 @@ public record CompanyRequest(int containerId, int action, String text, int a, in
             buf -> new CompanyRequest(buf.readVarInt(), buf.readVarInt(), buf.readUtf(MAX_TEXT), buf.readVarInt(), buf.readVarInt(), buf.readVarLong()));
 
     public boolean valid() {
-        return action >= FOUND && action <= VENUE_RAZE && amount >= 0 && amount <= AmountRequest.MAX && a >= 0 && b >= 0;
+        return action >= SELECT && action <= VENUE_RAZE && amount >= 0 && amount <= AmountRequest.MAX && a >= 0 && b >= 0;
     }
 
     @Override

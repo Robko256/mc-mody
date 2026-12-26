@@ -358,7 +358,9 @@ class CommerceTest {
         assertTrue(s.shops.refill(ctx(), shop, BREAD, 60).ok());
         run(1);
         assertEquals(60, l.stock);
-        assertTrue(shop.refillCost > 0);
+        // Náklad je cena predaného tovaru, nie nákupu: objaví sa, až keď sa prikúpené kusy predajú.
+        run(1);
+        assertTrue(shop.soldItems > 0 && shop.refillCost > 0);
         assertEquals(CompanyRefusal.HAS_STOCK, state.companies().close(shop.company, alice, day, 0).refusal());
     }
 

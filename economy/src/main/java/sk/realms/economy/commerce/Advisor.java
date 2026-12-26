@@ -206,7 +206,7 @@ public final class Advisor {
 
     /** Čo ostane z jedného kusa pri cene {@code price}: tovar za veľkoobchodnú cenu, suroviny a nájom z tržby. */
     static long margin(CommerceRules r, Shop s, Line l, long price) {
-        double cost = (l.usual * r.wholesalePct() + 99) / 100 + l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0
+        double cost = ShopBook.unitCost(r, s, l) + l.usual * r.materialsBps().get(Math.min(s.materials, r.materialsBps().size() - 1)) / 10_000.0
                 + price * r.rentBps() / 10_000.0;
         return Math.round(price - cost);
     }

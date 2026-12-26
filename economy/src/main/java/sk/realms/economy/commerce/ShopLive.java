@@ -27,7 +27,7 @@ public final class ShopLive {
 
     public enum Why { BOUGHT, PRICE, EMPTY, QUEUE }
 
-    /** Jeden zákazník: čo chcel, za koľko a ako to dopadlo. */
+    /** Jeden zákazník: čo chcel, koľko za to dal (za všetky kusy) a ako to dopadlo. */
     public record Visit(String company, int who, String item, long price, Why why) { }
 
     /** Deň, ktorý sa práve predáva, a po ktorý tik sú zákazníci vybavení. */
@@ -101,7 +101,7 @@ public final class ShopLive {
                 Offer o = offers.get(n);
                 double usual = Appeal.weight(k, o.traits, o.size, Math.min(1, ratio(o, crowd))), come = all - w[n] + usual;
                 if (come <= 0) continue;
-                double day = crowd.demand()[i] * part / o.product.unit(), visitors = day * usual / come;
+                double day = crowd.demand()[i] * part / o.product.unit() / o.product.pack(), visitors = day * usual / come;
                 double buys = visitors <= 0 || all <= 0 ? 0 : Math.min(1, day * w[n] / all / visitors);
                 int people = (int) Math.floor(visitors + rnd.nextDouble());
                 for (int v = 0; v < people; v++) out.add(visit(c, r, o, s, k, rnd.nextDouble() < buys, rnd));
@@ -115,31 +115,35 @@ public final class ShopLive {
         t.visitors[i]++;
         Why why = Why.BOUGHT;
         HouseholdGroup payer = null;
+        int pieces = Math.max(1, Math.min(o.product.pack(), o.line.stock));
+        long total = pieces * o.line.price;
         if (!wants) why = Why.PRICE;
         else if (o.line.stock <= 0) why = Why.EMPTY;
-        else if (t.served + o.product.unit() > ShopBook.serves(r, c.npcRules(), c.companies(), o.shop) * r.serveUnit()) why = Why.QUEUE;
-        else if ((payer = c.npc().payer(c.ledger(), k, o.line.price, rnd)) == null) why = Why.PRICE;
-        else if (!c.pay(TxType.NPC_SALES, payer.accountId(), Company.accountId(o.shop.company), o.line.price, "live " + o.line.item)) why = Why.PRICE;
+        else if (t.served + pieces * o.product.unit() > ShopBook.serves(r, c.npcRules(), c.companies(), o.shop) * r.serveUnit()) why = Why.QUEUE;
+        else if ((payer = c.npc().payer(c.ledger(), k, total, rnd)) == null) why = Why.PRICE;
+        else if (!c.pay(TxType.NPC_SALES, payer.accountId(), Company.accountId(o.shop.company), total, "live " + o.line.item)) why = Why.PRICE;
         switch (why) {
             case PRICE -> t.leftPrice++;
             case EMPTY, QUEUE -> {
-                o.line.nowMissed++;
+                o.line.nowMissed += o.product.pack();
                 if (why == Why.EMPTY) t.leftStock++;
                 else t.leftQueue++;
             }
             case BOUGHT -> {
-                o.line.stock--;
-                o.line.bulk = Math.max(0, o.line.bulk - 1);
-                o.line.nowSold++;
+                o.line.stock -= pieces;
+                int bulk = Math.min(pieces, o.line.bulk);
+                o.line.bulk -= bulk;
+                o.line.nowBulk += bulk;
+                o.line.nowSold += pieces;
                 t.bought[i]++;
-                t.items++;
-                t.revenue += o.line.price;
-                t.served += o.product.unit();
-                units.computeIfAbsent(payer.accountId(), x -> new long[Sector.values().length])[s.ordinal()] += o.product.unit();
-                spent.merge(payer.accountId(), o.line.price, Long::sum);
+                t.items += pieces;
+                t.revenue += total;
+                t.served += pieces * o.product.unit();
+                units.computeIfAbsent(payer.accountId(), x -> new long[Sector.values().length])[s.ordinal()] += (long) pieces * o.product.unit();
+                spent.merge(payer.accountId(), total, Long::sum);
             }
         }
-        return new Visit(o.shop.company, i, o.line.item, o.line.price, why);
+        return new Visit(o.shop.company, i, o.line.item, total, why);
     }
 
     private static double ratio(Offer o, Crowd crowd) { return o.line.price * 10_000.0 / (crowd.avg() * (double) o.product.unit()); }
@@ -152,7 +156,7 @@ public final class ShopLive {
         if (crowd.avg() <= 0) return null;
         long usual = ShopBook.usualPrice(p, crowd.avg());
         double can = ShopBook.serves(r, c.npcRules(), c.companies(), shop) * (double) r.serveUnit() / p.unit() / Math.max(1, shop.lines.size());
-        double cost = usual * (r.wholesalePct() / 100.0 + r.materialsBps().get(Math.min(shop.materials, r.materialsBps().size() - 1)) / 10_000.0);
-        return Forecast.of(crowd, ShopBook.traits(c.npcRules(), r, c.companies(), shop), ShopBook.size(c, r, shop, p.sector()), p.unit(), usual, can, cost, r.rentBps());
+        double cost = usual * (r.wholesalePct() / 100.0 * shop.way.costPct / 100 + r.materialsBps().get(Math.min(shop.materials, r.materialsBps().size() - 1)) / 10_000.0);
+        return Forecast.of(crowd, ShopBook.traits(c.npcRules(), r, c.companies(), shop), ShopBook.size(c, r, shop, p.sector()), p.unit(), p.pack(), usual, can, cost, r.rentBps() + (shop.terminal ? ShopBook.TERMINAL_BPS : 0));
     }
 }

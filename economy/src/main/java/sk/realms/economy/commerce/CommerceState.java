@@ -25,6 +25,8 @@ public final class CommerceState {
     public DealBook deals = new DealBook();
     public MarketEvents events = new MarketEvents();
     public ShopLive live = new ShopLive();
+    /** Posledná večerná karta každého hráča. */
+    public Map<String, Evening.Card> evenings = new LinkedHashMap<>();
     public FairPrice fair = new FairPrice();
 
     /** Ako noviny a operátor menia dopyt po tovare (1 = bežný); dodá ho míľnik 4. */

@@ -120,6 +120,7 @@ public final class EconomyService {
         InvestService.tick(server, data, day);
         FinanceService.tick(server, day);
         CommerceService.tick(server, day);
+        CommerceService.live(server, day);
         PowerService.tick(server, day);
         CapitalService.tick(server, day);
         if (newDay) CompanyService.accountants(server, day);

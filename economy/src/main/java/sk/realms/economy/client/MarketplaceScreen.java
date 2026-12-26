@@ -112,7 +112,7 @@ public class MarketplaceScreen extends CommerceScreen {
             right(g, tr("rent_label"), money(v.rent), 72, Ui.INK);
             right(g, tr("storage_label"), money(v.storage), 84, Ui.INK);
             Ui.rule(g, RX0, RX1, 99);
-            Ui.wrap(g, font, tr(v.open ? "open_all" : "open_invited"), RX0, 105, PW, Ui.INK, 3);
+            Ui.wrap(g, font, tr(v.opened ? "open_all" : "open_invited"), RX0, 105, PW, Ui.INK, 3);
             Ui.wrap(g, font, tr("shared"), RX0, 142, PW, Ui.INK_SOFT, 5);
             return;
         }
@@ -146,8 +146,8 @@ public class MarketplaceScreen extends CommerceScreen {
 
     private void drawSellers(GuiGraphicsExtractor g, View v) {
         label(g, tr("who"), LX0, Ui.TOP);
-        check(g, LX0, 66, PW, tr("who_all"), v.open, () -> send(CommerceRequest.ACCESS, "", 1, 0, 0));
-        check(g, LX0, 80, PW, tr("who_invited"), !v.open, () -> send(CommerceRequest.ACCESS, "", 0, 0, 0));
+        check(g, LX0, 66, PW, tr("who_all"), v.opened, () -> send(CommerceRequest.ACCESS, "", 1, 0, 0));
+        check(g, LX0, 80, PW, tr("who_invited"), !v.opened, () -> send(CommerceRequest.ACCESS, "", 0, 0, 0));
         Ui.rule(g, LX0, LX1, 97);
         Ui.wrap(g, font, tr("who_hint"), LX0, 103, PW, Ui.INK_SOFT, 6);
         label(g, tr("invited"), RX0, Ui.RTOP);

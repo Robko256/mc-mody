@@ -35,8 +35,6 @@ public class CompanyMenu extends AbstractContainerMenu {
     private CompanySnapshot snapshot;
     private String selected = "";
     private EconomyService.Outcome lastOutcome;
-    /** Ochrana proti dvojkliku pri založení: jedno otvorenie okna = jedna požiadavka s rovnakým menom. */
-    private final String session = java.util.UUID.randomUUID().toString();
 
     public CompanyMenu(int containerId, Inventory inventory) {
         this(containerId, inventory, ContainerLevelAccess.NULL);
@@ -54,35 +52,15 @@ public class CompanyMenu extends AbstractContainerMenu {
     public void handle(ServerPlayer sp, CompanyRequest r) {
         if (!stillValid(sp)) return;
         switch (r.action()) {
-            case CompanyRequest.FOUND -> {
-                CompanyType[] types = CompanyType.values();
-                LegalForm[] forms = LegalForm.values();
-                if (r.a() >= types.length || r.b() >= forms.length) return;
-                lastOutcome = CompanyService.found(sp, r.text(), types[r.a()], forms[r.b()], r.amount(),
-                        session + ":" + CompanyRegistry.normalize(r.text()));
-                if (lastOutcome.ok()) {
-                    List<Company> mine = CompanyService.companiesOf(sp);
-                    if (!mine.isEmpty()) selected = mine.getLast().id();
-                }
-            }
             case CompanyRequest.SELECT -> {
                 selected = CompanyService.owned(sp, r.text()).map(Company::id).orElse("");
                 lastOutcome = null;
             }
-            case CompanyRequest.DEPOSIT -> lastOutcome = CompanyService.deposit(sp, selected, r.amount());
-            case CompanyRequest.WITHDRAW -> lastOutcome = CompanyService.withdraw(sp, selected, r.amount());
             case CompanyRequest.NPC_WORKERS -> lastOutcome = CompanyService.setNpcWorkers(sp, selected, r.a(), r.b(), r.amount());
             case CompanyRequest.HIRE_PLAYER -> lastOutcome = CompanyService.hirePlayer(sp, selected, r.text(), r.amount());
             case CompanyRequest.DISMISS -> lastOutcome = CompanyService.dismiss(sp, selected, r.text());
             case CompanyRequest.ACCOUNTANT -> lastOutcome = CompanyService.toggleAccountant(sp, selected);
             case CompanyRequest.CLOSE -> lastOutcome = CompanyService.close(sp, selected);
-            case CompanyRequest.TERMINAL -> lastOutcome = CompanyService.issueTerminal(sp, selected);
-            case CompanyRequest.CHANGE_FORM -> {
-                LegalForm[] forms = LegalForm.values();
-                if (r.b() >= forms.length) return;
-                lastOutcome = InvestService.changeForm(sp, selected, forms[r.b()]);
-            }
-            case CompanyRequest.RAISE_CAPITAL -> lastOutcome = InvestService.raiseCapital(sp, selected, r.amount());
             case CompanyRequest.VENUE_PLAN -> lastOutcome = sk.realms.economy.world.VenueSite.givePlan(sp, selected, r.text());
             case CompanyRequest.VENUE_RAZE -> lastOutcome = sk.realms.economy.world.VenueSite.raze(sp, selected);
             default -> {

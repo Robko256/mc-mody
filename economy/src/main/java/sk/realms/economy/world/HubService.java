@@ -42,7 +42,9 @@ public final class HubService {
         /** Urob radu; id = „poradie|firma|kľúč rady“. */
         ADVICE,
         /** Odškrtni krok sprievodcu („kapitola|krok“), pripni alebo odopni dlaždicu (jej id). */
-        PATH_MARK, PIN;
+        PATH_MARK, PIN,
+        /** Výber nového podniku a večerná karta (docs/economy/59). */
+        OPEN, EVENING;
 
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -176,8 +178,7 @@ public final class HubService {
         v.notes.put("firm.staff|" + co.id(), "realms_economy.hub.note.staff|" + people);
         ShopBook.Shop s = CommerceService.state(server).shops.shops.get(co.id());
         if (s == null) return;
-        v.notes.put("shop.stock|" + co.id(), "realms_economy.hub.note.stock|" + s.lines.stream().mapToInt(l -> l.stock + l.bulk).sum());
-        v.notes.put("shop.customers|" + co.id(), "realms_economy.hub.note.customers|" + (s.visitors[0] + s.visitors[1] + s.visitors[2]));
+        v.notes.put("shop|" + co.id(), "realms_economy.hub.note.shop|" + s.now.items);
     }
 
     private static HubSnapshot.Service service(Target t, String note, boolean open) { return new HubSnapshot.Service(t.ordinal(), "", note, open); }
@@ -259,6 +260,10 @@ public final class HubService {
             }
             default -> { }
         }
+        if (t == Target.OPEN || t == Target.EVENING || t == Target.FIRM && id.isEmpty()) {
+            CommerceMenu.open(p, t == Target.EVENING ? CommerceMenu.Kind.EVENING : CommerceMenu.Kind.OPEN);
+            return;
+        }
         if (t == Target.BUILDING) {
             VenueData.Site s = VenueAccess.building(p.level().getServer(), id);
             if (s != null) sk.realms.economy.menu.BuildingMenu.open(p, s);
@@ -266,10 +271,6 @@ public final class HubService {
         }
         if (t.ordinal() >= Target.CARD.ordinal()) {
             service(p, t);
-            return;
-        }
-        if (t == Target.FIRM && id.isEmpty()) { // zatiaľ žiadna firma: register sa otvorí kvôli založeniu
-            registry(p);
             return;
         }
         Company co = CompanyService.owned(p, id).filter(Company::active).orElse(null);

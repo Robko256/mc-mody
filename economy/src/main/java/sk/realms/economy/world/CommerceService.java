@@ -2,7 +2,6 @@ package sk.realms.economy.world;
 
 import com.google.gson.Gson;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,16 +12,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.commerce.Commerce.Refusal;
 import sk.realms.economy.commerce.Commerce.Result;
 import sk.realms.economy.commerce.CommerceRules;
 import sk.realms.economy.commerce.CommerceState;
 import sk.realms.economy.commerce.DealBook;
+import sk.realms.economy.commerce.Evening;
 import sk.realms.economy.commerce.ForwardBook;
 import sk.realms.economy.commerce.MarketEvents;
 import sk.realms.economy.commerce.PlaceBook;
 import sk.realms.economy.commerce.ShopBook;
+import sk.realms.economy.commerce.ShopLive;
 import sk.realms.economy.commerce.ShopProduct;
 import sk.realms.economy.config.CommerceConfig;
 import sk.realms.economy.config.EconomyConfig;
@@ -42,7 +44,7 @@ import sk.realms.economy.invest.Listing;
 import sk.realms.economy.menu.CommerceMenu;
 import sk.realms.economy.net.CommerceRequest;
 import sk.realms.economy.net.CommerceSnapshot;
-import sk.realms.economy.npc.HouseholdClass;
+import sk.realms.economy.net.ShopVisits;
 import sk.realms.economy.npc.NpcFirm;
 
 /** Predajne, trhoviská, dodávka vopred a zmluvný stôl na serveri: denná dávka, akcie hráča s overením a prehľady. */
@@ -107,6 +109,153 @@ public final class CommerceService {
             for (ForwardBook.Contract k : s.forwards.closedOn(day, p.getUUID().toString())) p.sendSystemMessage(closed(k, p.getUUID().toString()));
             if (p.containerMenu instanceof CommerceMenu menu) menu.refreshIfNewDay(p);
         }
+    }
+
+    // ---------------------------------------------------------------- predaj naživo a večer (docs/economy/59)
+
+    /** Ako často prichádzajú zákazníci (tiky) a z akej diaľky ich hráč vidí. */
+    private static final int LIVE_TICKS = 40, SEE = 48;
+
+    static void live(MinecraftServer server, long day) {
+        if (server.getTickCount() % LIVE_TICKS != 0) return;
+        CommerceState s = state(server);
+        if (!NpcConfig.enabled() || s.lastDay != day || s.shops.shops.isEmpty()) return;
+        int tick = (int) Math.floorMod(EconomyService.time(server), EconomyService.TICKS_PER_DAY);
+        boolean open = s.live.day != day || s.live.upTo < ShopLive.OPEN_TICKS;
+        if (!open) return;
+        Ctx c = FinanceService.ctx(server, day);
+        List<ShopLive.Visit> visits = s.live.run(c, CommerceConfig.rules(), s.shops, day, tick, new java.util.Random());
+        dirty(server);
+        if (!visits.isEmpty()) show(server, s, visits);
+        if (s.live.upTo >= ShopLive.OPEN_TICKS) for (ServerPlayer p : server.getPlayerList().getPlayers()) evening(p);
+    }
+
+    /** Každému pultu jeho ľudia; pri viacerých pultoch sa striedajú. */
+    private static void show(MinecraftServer server, CommerceState s, List<ShopLive.Visit> visits) {
+        Map<String, List<ShopVisits.Visit>> at = new java.util.LinkedHashMap<>();
+        for (ShopLive.Visit v : visits) {
+            ShopBook.Shop shop = s.shops.shops.get(v.company());
+            if (shop == null || shop.places.isEmpty()) continue;
+            String place = shop.places.stream().skip(server.getTickCount() / LIVE_TICKS % shop.places.size()).findFirst().orElseThrow();
+            List<ShopVisits.Visit> list = at.computeIfAbsent(place, k -> new ArrayList<>());
+            ShopBook.Line l = shop.line(v.item());
+            if (list.size() < ShopVisits.MAX) list.add(new ShopVisits.Visit(v.who(), v.item(), v.price(), v.why().ordinal(), l == null ? 0 : l.usual));
+        }
+        at.forEach((place, list) -> {
+            if (!(levelAt(server, place) instanceof ServerLevel level)) return;
+            BlockPos pos = posOf(place);
+            for (ServerPlayer p : level.players()) {
+                if (p.blockPosition().closerThan(pos, SEE) && p.connection != null && p.connection.hasChannel(ShopVisits.TYPE)) PacketDistributor.sendToPlayer(p, new ShopVisits(pos, list));
+            }
+        });
+    }
+
+    private static final String LESSONS = "realms_lessons";
+
+    /** Obchody zavreli: hráč dostane jednu kartu za všetky svoje podniky. Sama sa otvorí len tomu, kto stojí pri svojom podniku a nič nerobí. */
+    private static void evening(ServerPlayer p) {
+        Evening.Card card = card(p);
+        if (card == null) return;
+        p.sendSystemMessage(Component.translatable("realms_economy.evening.note", card.profit() < 0 ? Component.literal("−").append(CompanyService.money(-card.profit())) : Component.literal("+").append(CompanyService.money(card.profit()))));
+        if (p.containerMenu != p.inventoryMenu || p.isSleeping() || p.tickCount - p.getLastHurtByMobTimestamp() < 200 && p.getLastHurtByMob() != null) return;
+        CommerceState s = state(p.level().getServer());
+        for (Evening.Day d : card.days()) {
+            for (String place : s.shops.shops.get(d.company()).places) {
+                if (levelAt(p.level().getServer(), place) == p.level() && p.blockPosition().closerThan(posOf(place), 24)) {
+                    CommerceMenu.open(p, CommerceMenu.Kind.EVENING);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Dnešná karta hráča; počas dňa posledná uložená. */
+    public static Evening.@Nullable Card card(ServerPlayer p) {
+        MinecraftServer server = p.level().getServer();
+        CommerceState s = state(server);
+        String id = p.getUUID().toString();
+        Evening.Card had = s.evenings.get(id);
+        long day = EconomyService.day(server);
+        if (had != null && had.day() == day || s.live.day != day || s.live.upTo < ShopLive.OPEN_TICKS) return had;
+        List<ShopBook.Shop> mine = new ArrayList<>();
+        for (Company co : CompanyService.companiesOf(p)) if (s.shops.shops.containsKey(co.id())) mine.add(s.shops.shops.get(co.id()));
+        java.util.Set<String> seen = new java.util.LinkedHashSet<>(List.of(GuideTrack.kept(p).getStringOr(LESSONS, "").split(",")));
+        Evening.Card card = Evening.of(FinanceService.ctx(server), CommerceConfig.rules(), s.live, mine, seen);
+        if (card == null) return had;
+        // Keď hráč videl všetky lekcie, začnú sa opakovať.
+        if (!seen.add(card.lesson().key())) seen.clear();
+        GuideTrack.keep(p, t -> t.putString(LESSONS, String.join(",", seen)));
+        s.evenings.put(id, card);
+        CommerceSavedData.get(server).setDirty();
+        return card;
+    }
+
+    /** Hráč si vybral pokus: hra ho zariadi a zajtra večer povie, čo spravil. */
+    private static EconomyService.Outcome attempt(ServerPlayer p, int index) {
+        MinecraftServer server = p.level().getServer();
+        CommerceState s = state(server);
+        Evening.Card card = s.evenings.get(p.getUUID().toString());
+        if (card == null || index < 0 || index >= card.ideas().size()) return no(Refusal.NOT_FOUND);
+        Evening.Idea i = card.ideas().get(index);
+        ShopBook.Shop shop = s.shops.shops.get(i.company());
+        if (shop == null || CompanyService.owned(p, i.company()).isEmpty()) return no(Refusal.NOT_OWNER);
+        if (shop.triedDay == card.day()) return no(Refusal.ALREADY);
+        EconomyService.Outcome out = switch (i.kind()) {
+            case STAFF -> CompanyService.staff(p, i.company(), ShopBook.workers(EconomyService.state(server).companies(), i.company()) + 1, i.value());
+            case TERMINAL -> terminal(p, shop);
+            default -> done(Evening.act(FinanceService.ctx(server), CommerceConfig.rules(), s.shops, s.live, shop, i), "tried", 0);
+        };
+        if (!out.ok()) return out;
+        shop.tried = i;
+        shop.triedDay = card.day();
+        shop.triedProfit = card.days().stream().filter(d -> d.company().equals(i.company())).mapToLong(Evening.Day::profit).findFirst().orElse(0);
+        return new EconomyService.Outcome(true, "realms_economy.commerce.msg.tried", 0, 0);
+    }
+
+    // ---------------------------------------------------------------- otvorenie a vylepšenia podniku
+
+    private static EconomyService.Outcome found(ServerPlayer p, CommerceMenu menu, CommerceRequest r) {
+        CompanyType[] types = CompanyType.values();
+        if (r.a() >= types.length) return no(Refusal.NOT_FOUND);
+        CompanyType type = types[r.a()];
+        MinecraftServer server = p.level().getServer();
+        ShopBook book = state(server).shops;
+        boolean counter = menu.kind() == CommerceMenu.Kind.SHOP && book.at(menu.where()) == null && !ShopBook.sectors(type).isEmpty();
+        var res = CompanyService.open(p, r.id(), type, counter, menu.session + ":" + type + ":" + r.id());
+        if (res == null) return new EconomyService.Outcome(false, "realms_economy.company.refusal.banned", 0, 0);
+        if (!res.ok()) return new EconomyService.Outcome(false, res.refusal().translationKey(), 0, 0);
+        if (counter) attach(server, res.company().id(), menu.where());
+        return new EconomyService.Outcome(true, "realms_economy.commerce.msg." + (counter ? "founded" : "founded_kit"), 0, 0);
+    }
+
+    /** Pult začne patriť podniku; prvý pult dostane aj prvý tovar. */
+    private static Result attach(MinecraftServer server, String company, String where) {
+        CommerceState s = state(server);
+        Ctx c = FinanceService.ctx(server);
+        Result r = s.shops.open(c, company, where);
+        if (r.ok()) s.shops.stockUp(c, CommerceConfig.rules(), s.shops.shops.get(company), s.live);
+        return r;
+    }
+
+    /** Terminál sa kupuje v banke, kde má hráč účet, a podniku pribudne sám. */
+    private static EconomyService.Outcome terminal(ServerPlayer p, ShopBook.Shop s) {
+        if (s.terminal) return no(Refusal.ALREADY);
+        Ctx c = FinanceService.ctx(p.level().getServer());
+        long cost = EconomyConfig.bankRules().terminalFee();
+        if (!c.pay(sk.realms.economy.core.TxType.SHOP_COST, Company.accountId(s.company), c.economy().cityBank().accountId(), cost, "terminal")) return no(Refusal.COMPANY_FUNDS);
+        s.terminal = true;
+        return done(Result.ok(cost), "terminal", 0);
+    }
+
+    static long branchCost(ShopBook.Shop s) { return sk.realms.economy.core.PriceLevel.of(500L * Math.max(1, s.places.size())); }
+
+    /** Ďalšia pobočka: hráč dostane pult toho istého podniku a postaví ho v inej ulici. */
+    private static EconomyService.Outcome branch(ServerPlayer p, ShopBook.Shop s) {
+        Ctx c = FinanceService.ctx(p.level().getServer());
+        long cost = branchCost(s);
+        if (!c.pay(sk.realms.economy.core.TxType.SHOP_COST, Company.accountId(s.company), c.cityTreasury(), cost, "branch")) return no(Refusal.COMPANY_FUNDS);
+        p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(sk.realms.economy.content.CommerceContent.SHOP_COUNTER.get()));
+        return done(Result.ok(cost), "branch", 0);
     }
 
     private static Component closed(ForwardBook.Contract k, String player) {
@@ -210,6 +359,18 @@ public final class CommerceService {
     // ---------------------------------------------------------------- otvorenie a spoločný stôl
 
     public static void opened(ServerPlayer p, CommerceMenu menu) {
+        if (menu.kind() == CommerceMenu.Kind.SHOP) {
+            // Pult patrí podniku, ktorý na ten svoj ešte čaká; netreba nič vyberať.
+            CommerceState s = state(p.level().getServer());
+            if (s.shops.at(menu.where()) != null) return;
+            List<Company> waiting = CompanyService.companiesOf(p).stream().filter(co -> co.active() && !ShopBook.sectors(co.type()).isEmpty()
+                    && (!s.shops.shops.containsKey(co.id()) || s.shops.shops.get(co.id()).places.isEmpty())).toList();
+            if (waiting.size() == 1) {
+                attach(p.level().getServer(), waiting.getFirst().id(), menu.where());
+                dirty(p.level().getServer());
+            }
+            return;
+        }
         if (menu.kind() != CommerceMenu.Kind.DEAL) return;
         MinecraftServer server = p.level().getServer();
         state(server).deals.sit(menu.where(), p.getUUID().toString(), p.getGameProfile().name(), EconomyService.account(p).id(), EconomyService.day(server));
@@ -241,7 +402,9 @@ public final class CommerceService {
         MinecraftServer server = p.level().getServer();
         wire(server);
         EconomyService.Outcome out = switch (menu.kind()) {
-            case SHOP -> r.action() <= CommerceRequest.BUY ? shop(p, menu, r) : null;
+            case SHOP -> r.action() == CommerceRequest.FOUND ? found(p, menu, r) : r.action() <= CommerceRequest.DROP ? shop(p, menu, r) : null;
+            case OPEN -> r.action() == CommerceRequest.FOUND ? found(p, menu, r) : null;
+            case EVENING -> r.action() == CommerceRequest.TRY ? attempt(p, r.a()) : null;
             case MARKETPLACE -> r.action() >= CommerceRequest.OPEN_PLACE && r.action() <= CommerceRequest.INVITE ? place(p, menu, r) : null;
             case FORWARD -> r.action() >= CommerceRequest.POST && r.action() <= CommerceRequest.DELIVER ? forward(p, r) : null;
             case DEAL -> r.action() >= CommerceRequest.MONEY ? deal(p, menu, r) : null;
@@ -262,10 +425,12 @@ public final class CommerceService {
         CommerceRules rules = CommerceConfig.rules();
         Ctx c = FinanceService.ctx(server);
         if (r.action() == CommerceRequest.OPEN_SHOP) {
-            return CompanyService.owned(p, r.id()).isEmpty() ? no(Refusal.NOT_OWNER) : done(book.open(c, r.id(), menu.where()), "shop_opened", 0);
+            return CompanyService.owned(p, r.id()).isEmpty() ? no(Refusal.NOT_OWNER) : done(attach(server, r.id(), menu.where()), "shop_opened", 0);
         }
         ShopBook.Shop s = book.at(menu.where());
         if (s == null) return no(Refusal.NOT_FOUND);
+        boolean hand = r.action() == CommerceRequest.BUY || r.action() == CommerceRequest.PUT || r.action() == CommerceRequest.TAKE;
+        if (hand && sk.realms.economy.commerce.Wares.intangible(r.id())) return no(Refusal.ONLY_PEOPLE);
         Item item = MarketService.item(r.id());
         int n = (int) Math.min(ShopBook.MAX_STOCK, r.amount());
         if (r.action() == CommerceRequest.BUY) {
@@ -294,6 +459,19 @@ public final class CommerceService {
             case CommerceRequest.MATERIALS -> done(book.materials(rules, s, r.a()), "saved", 0);
             case CommerceRequest.ADVERT -> done(book.advert(rules, s, r.a()), "saved", 0);
             case CommerceRequest.UPGRADE -> done(book.upgrade(c, rules, s), "upgraded", 0);
+            case CommerceRequest.DAILY -> done(book.daily(c, rules, s, r.id(), r.amount()), "daily", n);
+            case CommerceRequest.OFFER -> done(book.offer(c, rules, s, r.id(), state(server).live), "offered", 0);
+            case CommerceRequest.DROP -> done(book.drop(s, r.id()), "saved", 0);
+            case CommerceRequest.STAFF -> CompanyService.staff(p, s.company, r.a(), r.amount());
+            case CommerceRequest.ACCOUNTANT -> CompanyService.toggleAccountant(p, s.company);
+            case CommerceRequest.TERMINAL -> terminal(p, s);
+            case CommerceRequest.BRANCH -> branch(p, s);
+            case CommerceRequest.WAY -> {
+                if (r.a() >= ShopBook.Way.values().length) yield no(Refusal.AMOUNT);
+                s.way = ShopBook.Way.values()[r.a()];
+                yield done(Result.ok(0), "saved", 0);
+            }
+            case CommerceRequest.CLOSE -> CompanyService.close(p, s.company);
             default -> null;
         };
     }
@@ -368,6 +546,8 @@ public final class CommerceService {
             case MARKETPLACE -> place(v, c, p, menu.where());
             case FORWARD -> forward(v, c, p);
             case DEAL -> deal(v, c, p, menu.where());
+            case OPEN -> openable(server, v);
+            case EVENING -> v.evening = card(p);
         }
         if (outcome != null) {
             v.message = outcome.messageKey();
@@ -380,14 +560,20 @@ public final class CommerceService {
 
     private static CommerceSnapshot.Firm firm(Ctx c, Company co) { return new CommerceSnapshot.Firm(co.id(), co.name(), c.ledger().balance(co.accountId())); }
 
-    private static List<Double> list(double[] v) { return Arrays.stream(v).boxed().toList(); }
+    /** Čo sa dá otvoriť a za koľko; poradie je poradie skupín na obrazovke. */
+    private static void openable(MinecraftServer server, CommerceSnapshot.View v) {
+        var rules = EconomyConfig.companyRules(NpcService.cityMoney(server));
+        for (CompanyType t : sk.realms.economy.core.company.CompanyRules.OPENABLE) v.open.add(new CommerceSnapshot.Open(t.name(), rules.openingPrice(t), rules.openingCapital(t)));
+    }
 
     private static void shop(CommerceSnapshot.View v, Ctx c, ServerPlayer p, String where) {
-        CommerceState st = state(p.level().getServer());
+        MinecraftServer server = p.level().getServer();
+        CommerceState st = state(server);
         CommerceRules rules = CommerceConfig.rules();
         ShopBook.Shop s = st.shops.at(where);
         if (s == null) {
             for (Company co : CompanyService.companiesOf(p)) if (co.active() && !ShopBook.sectors(co.type()).isEmpty()) v.firms.add(firm(c, co));
+            openable(server, v);
             return;
         }
         Company co = c.companies().company(s.company).orElse(null);
@@ -395,30 +581,36 @@ public final class CommerceService {
         v.name = co.name();
         v.mine = CompanyService.owned(p, s.company).isPresent();
         for (ShopBook.Line l : s.lines) {
-            // Cudzí vidí len ponuku; dokupovanie a predaj patria majiteľovi.
-            v.lines.add(new CommerceSnapshot.Line(l.item, l.price, l.stock, v.mine ? l.refill : 0, v.mine ? l.sold : 0, l.usual, v.mine ? l.missed : 0, c.marketRules().good(l.item) != null));
+            int carried = sk.realms.economy.commerce.Wares.intangible(l.item) ? 0 : (int) MarketService.countInInventory(p, MarketService.item(l.item));
+            // Cudzí vidí len ponuku; ostatné patrí majiteľovi.
+            v.lines.add(v.mine ? new CommerceSnapshot.Line(l.item, l.price, l.stock, l.refill, l.stock - l.bulk, l.nowSold, l.nowMissed, l.usual, ShopBook.unitCost(rules, s, l), carried, st.live.forecast(c, rules, s, l))
+                    : new CommerceSnapshot.Line(l.item, l.price, l.stock - l.bulk, 0, 0, 0, 0, l.usual, 0, 0, null));
         }
         if (!v.mine) return;
-        List<Integer> pct = new ArrayList<>();
-        int visitors = 0, bought = 0;
-        for (HouseholdClass k : HouseholdClass.values()) {
-            pct.add(ShopBook.boughtPct(s, k));
-            visitors += s.visitors[k.ordinal()];
-            bought += s.bought[k.ordinal()];
+        long wage = 0, accountant = 0;
+        for (sk.realms.economy.core.company.Employment e : c.companies().employees(s.company)) {
+            if (e.accountant()) accountant = e.dailyWage();
+            else if (e.npc()) wage = e.dailyWage();
         }
-        v.books = new CommerceSnapshot.Books(s.lastDay, s.revenue, s.materialsCost, s.refillCost, s.wages, s.running, s.profit(), s.soldItems, visitors, Math.max(0, visitors - bought),
-                s.leftPrice, s.leftStock, pct, list(ShopBook.traits(c.npcRules(), rules, c.companies(), s).values()),
-                list(ShopBook.others(c.npc().activeFirms(), ShopBook.sectors(co.type()), st.port(() -> c, rules))), (int) Math.round(s.nameChange * 10_000),
-                List.copyOf(s.profits), s.materials, s.equipment, s.advert, ShopBook.workers(c.companies(), s.company), ShopBook.serves(rules, c.npcRules(), c.companies(), s), s.places.size(),
-                c.ledger().balance(co.accountId()), s.equipment < rules.equipmentCost().size() ? rules.equipmentCost().get(s.equipment) : 0);
-        for (ShopProduct x : rules.products()) {
-            if (!ShopBook.sells(co.type(), x)) continue;
-            long n = MarketService.countInInventory(p, MarketService.item(x.item()));
-            // Aj to, čo hráč pri sebe nemá: Sklad tak ukáže všetko, čo táto firma smie predávať.
-            v.inventory.add(new CommerceSnapshot.Goods(x.item(), (int) n));
+        double[] mine = ShopBook.traits(c.npcRules(), rules, c.companies(), s).values(), others = ShopBook.others(c.npc().activeFirms(), ShopBook.sectors(co.type()), st.port(() -> c, rules));
+        Evening.Card today = Evening.of(c, rules, st.live, List.of(s), java.util.Set.of());
+        long revenue = today == null ? 0 : today.days().getFirst().revenue(), profit = today == null ? 0 : today.profit();
+        v.panel = new CommerceSnapshot.Panel(s.company, co.type().name(), ShopBook.workers(c.companies(), s.company), wage, c.companies().marketWage(0), accountant > 0,
+                accountant > 0 ? accountant : sk.realms.economy.core.PriceLevel.of(EconomyConfig.CO_ACCOUNTANT.get()), s.terminal, EconomyConfig.bankRules().terminalFee(), s.advert, s.materials, s.equipment,
+                s.equipment < rules.equipmentCost().size() ? rules.equipmentCost().get(s.equipment) : 0, s.way.ordinal(), s.places.size(), branchCost(s),
+                ShopBook.serves(rules, c.npcRules(), c.companies(), s), (int) Math.round(mine[0] * 100), (int) Math.round(others[0] * 100), (int) Math.round(mine[1] * 100),
+                (int) Math.round(others[1] * 100), s.now.visitors[0] + s.now.visitors[1] + s.now.visitors[2], s.now.bought[0] + s.now.bought[1] + s.now.bought[2], revenue, profit,
+                (int) Math.max(0, s.posterUntil - c.day()),
+                today == null ? List.of(0L, 0L, 0L, 0L) : List.of(revenue, today.days().getFirst().goods(), today.days().getFirst().wages(), today.days().getFirst().running()),
+                List.of(s.now.leftPrice, s.now.leftStock, s.now.leftQueue));
+        for (String item : sk.realms.economy.commerce.Wares.of(co.type())) {
+            ShopProduct x = rules.product(item);
+            if (x == null || s.line(item) != null) continue;
+            ShopBook.Line probe = new ShopBook.Line();
+            probe.item = item;
+            sk.realms.economy.commerce.Forecast f = st.live.forecast(c, rules, s, probe);
+            if (f != null) v.more.add(new CommerceSnapshot.More(item, f.usual, f.profit(f.usual)));
         }
-        v.inventory.sort(java.util.Comparator.comparing((CommerceSnapshot.Goods x) -> x.count() == 0));
-        v.equipmentCost.addAll(rules.equipmentCost());
         v.materialsBps.addAll(rules.materialsBps());
         v.advertCost.addAll(rules.advertCost());
     }
@@ -443,7 +635,7 @@ public final class CommerceService {
         v.feeBps = x.feeBps;
         v.rent = x.rent;
         v.storage = x.storage;
-        v.open = x.open;
+        v.opened = x.open;
         String owner = p.getUUID().toString();
         String landlord = c.companies().company(x.company).map(Company::owner).orElse("");
         for (PlaceBook.Stall s : x.stalls.values()) {

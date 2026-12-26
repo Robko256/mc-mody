@@ -36,14 +36,13 @@ import sk.realms.economy.world.VenueSite;
 /**
  * Register firiem mesta v jednotnom rámci UI (schválený návrh 21.12.2026).
  * <ul>
- *   <li>Zoznam: záložky Moje firmy (karty firiem), Register (všetky firmy mesta), Založiť (sprievodca v 3 krokoch).
- *       Typ aj forma sa vyberajú priamo – všetky voľby sú vidieť naraz (zakladateľ: žiadne preklikávanie šípkami).</li>
- *   <li>Detail firmy: záložky Výsledok, Peniaze, Ľudia, Údaje; v páse vľavo návrat na Moje firmy.</li>
+ *   <li>Zoznam: záložky Moje podniky a Register (všetky firmy mesta). Nový podnik sa otvára v {@link OpenScreen} (docs/economy/59).</li>
+ *   <li>Detail podniku: záložky Výsledok, Ľudia, Pohyby a Budova; vľavo dole návrat na zoznam. Peniaze podniku sú peniaze hráča.</li>
  * </ul>
  * Čísla prichádzajú zo servera ({@link CompanySnapshot}); nevratné zatvorenie firmy sa potvrdzuje druhým stlačením.
  */
 public class CompanyScreen extends FramedScreen<CompanyMenu> {
-    public enum Page { HOME, REGISTER, STEP1, STEP2, STEP3, RESULT, MONEY, STAFF, INFO, VENUE }
+    public enum Page { HOME, REGISTER, RESULT, STAFF, INFO, VENUE }
 
     /** Ľavá a pravá strana knihy. */
     private static final int X0 = Ui.LX0;
@@ -62,10 +61,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     /** Riadok registra: meno a pod ním typ firmy. */
     private static final int REG_H = 21;
     private static final int PAGER_Y = 178;
-    private static final int LIST_Y = 82;
-    private static final int LIST_ROW = 15;
-    private static final int FORM_Y = Ui.RTOP;
-    private static final int FORM_H = 42;
     private static final int STAFF_ROWS = 5;
     private static final int STAFF_ROW_H = 22;
     private static final int LINES = 14;
@@ -76,16 +71,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private Page page = Page.HOME;
     private boolean showLast;
     private boolean confirmClose;
-    private int typeIndex;
-    private int formIndex;
     private int homePage;
     private int registerPage;
     /** Napísané hodnoty políčok (prežijú prestavanie ovládania pri zmene záložky). */
     private final Map<String, String> values = new HashMap<>();
 
-    private EditBox nameBox;
-    private EditBox capitalBox;
-    private EditBox amountBox;
     private EditBox workersBox;
     private int staffLevel;
     private EditBox wageBox;
@@ -93,22 +83,14 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private EditBox playerBox;
     private EditBox playerWageBox;
     private UiButton primaryButton;
-    private UiButton depositButton;
-    private UiButton withdrawButton;
     private UiButton workersButton;
     private UiButton hireButton;
     private UiButton accountantButton;
     private UiButton periodNow;
     private UiButton periodLast;
-    private UiButton terminalButton;
     private UiButton closeButton;
     private UiButton pagePrev;
     private UiButton pageNext;
-    /** Zmena formy a zvýšenie imania (záložka Údaje). */
-    private EditBox raiseBox;
-    private UiButton raiseButton;
-    private final List<UiButton> formButtons = new ArrayList<>();
-    private LegalForm confirmForm;
     /** Záložka Budova: vybraná stavba a potvrdenie búrania. */
     private int venueIndex;
     private boolean venueCity;
@@ -118,7 +100,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     private final List<UiButton> venueButtons = new ArrayList<>();
     private UiButton razeButton;
     private final List<UiButton> dismissButtons = new ArrayList<>();
-    private final List<UiButton> choiceButtons = new ArrayList<>();
 
     public CompanyScreen(CompanyMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, false);
@@ -131,11 +112,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     // ------------------------------------------------------------------ stav a záložky
 
     private boolean companyPage() {
-        return page == Page.RESULT || page == Page.MONEY || page == Page.STAFF || page == Page.INFO || page == Page.VENUE;
-    }
-
-    private boolean wizard() {
-        return page == Page.STEP1 || page == Page.STEP2 || page == Page.STEP3;
+        return page == Page.RESULT || page == Page.STAFF || page == Page.INFO || page == Page.VENUE;
     }
 
     @Override protected boolean ready() { return menu.snapshot() != null && HubScreen.openFirm.isEmpty(); }
@@ -143,20 +120,19 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     @Override
     protected List<Component> tabs() {
         if (companyPage()) {
-            List<Component> tabs = new ArrayList<>(List.of(tr("company.tab.result"), tr("company.tab.money"), tr("company.tab.staff"), tr("company.tab.info")));
+            List<Component> tabs = new ArrayList<>(List.of(tr("company.tab.result"), tr("company.tab.staff"), tr("company.tab.info")));
             if (page == Page.VENUE || !venues().isEmpty()) tabs.add(tr("company.tab.venue"));
             return tabs;
         }
-        return List.of(tr("company.tab.mine"), tr("ui.company.tab.register"), tr("ui.company.tab.found"));
+        return List.of(tr("company.tab.mine"), tr("ui.company.tab.register"));
     }
 
     private static int tabOf(Page p) {
         return switch (p) {
             case HOME, RESULT -> 0;
-            case REGISTER, MONEY -> 1;
-            case STEP1, STEP2, STEP3, STAFF -> 2;
-            case INFO -> 3;
-            case VENUE -> 4;
+            case REGISTER, STAFF -> 1;
+            case INFO -> 2;
+            case VENUE -> 3;
         };
     }
 
@@ -164,30 +140,11 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
     protected void beforeTabChange(int from, int to) {
         saveValues();
         confirmClose = false;
-        confirmForm = null;
         confirmRaze = false;
-        if (companyPage()) {
-            page = new Page[]{Page.RESULT, Page.MONEY, Page.STAFF, Page.INFO, Page.VENUE}[to];
-        } else if (to == 2) {
-            if (!wizard()) resetFounding();
-            page = Page.STEP1;
-        } else {
-            page = to == 0 ? Page.HOME : Page.REGISTER;
-        }
-    }
-
-    private void resetFounding() {
-        typeIndex = 0;
-        formIndex = 0;
-        values.remove("name");
-        values.remove("capital");
-        nameBox = capitalBox = null;
+        page = companyPage() ? new Page[]{Page.RESULT, Page.STAFF, Page.INFO, Page.VENUE}[to] : to == 0 ? Page.HOME : Page.REGISTER;
     }
 
     private void saveValues() {
-        save("name", nameBox);
-        save("capital", capitalBox);
-        save("amount", amountBox);
         save("workers", workersBox);
         save("wage", wageBox);
         save("player", playerBox);
@@ -211,10 +168,8 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         return page;
     }
 
-    public void startFounding() {
-        resetFounding();
-        show(Page.STEP1);
-    }
+    /** Otvorí výber podniku. */
+    public void startFounding() { HubScreen.send(sk.realms.economy.world.HubService.Target.OPEN, ""); }
 
     public void select(int row) {
         CompanySnapshot s = menu.snapshot();
@@ -224,51 +179,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         show(Page.RESULT);
     }
 
-    /** Pre scenár: vyplní založenie a otvorí krok 3. */
-    public void fillFounding(String name, CompanyType type, LegalForm form, long capital) {
-        setType(type);
-        formIndex = Math.max(0, forms().indexOf(form));
-        saveValues();
-        values.put("name", name);
-        values.put("capital", Long.toString(capital));
-        nameBox = capitalBox = null; // show() už nesmie prepísať hodnoty zo starých polí
-        show(Page.STEP3);
-    }
-
-    /** Pre scenár: zvolí typ a otvorí krok 1 alebo 2. */
-    public void chooseType(CompanyType type, Page step) {
-        setType(type);
-        formIndex = 0;
-        show(step);
-    }
-
-    private void setType(CompanyType type) {
-        CompanyType[] types = foundable();
-        for (int i = 0; i < types.length; i++) if (types[i] == type) typeIndex = i;
-    }
-
-    public void found() {
-        saveValues();
-        send(CompanyRequest.FOUND, values.getOrDefault("name", "").trim(), type().ordinal(), form().ordinal(), number(values.get("capital")));
-        showLast = false;
-        resetFounding();
-        show(Page.RESULT);
-    }
-
     public void setStaff(String workers, String wage) {
         if (workersBox != null) workersBox.setValue(workers);
         if (wageBox != null) wageBox.setValue(wage);
-    }
-
-    public void setAmount(String value) {
-        values.put("amount", value);
-        if (amountBox != null) amountBox.setValue(value);
-    }
-
-    public void money(int action) {
-        long amount = amountBox == null ? number(values.get("amount")) : number(amountBox.getValue());
-        if (amount > 0) send(action, "", 0, 0, amount);
-        setAmount("");
     }
 
     public void setWorkers(int count, long wage) {
@@ -317,39 +230,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         CompanySnapshot s = menu.snapshot();
         if (s == null || s.detail() == null || row >= s.detail().employees().size()) return;
         send(CompanyRequest.DISMISS, s.detail().employees().get(row).id(), 0, 0, 0);
-    }
-
-    public void changeForm(LegalForm next) {
-        if (confirmForm != next) {
-            confirmForm = next;
-            refresh();
-            return;
-        }
-        confirmForm = null;
-        send(CompanyRequest.CHANGE_FORM, "", 0, next.ordinal(), 0);
-    }
-
-    private void raiseCapital() {
-        long amount = number(raiseBox.getValue());
-        if (amount <= 0) return;
-        send(CompanyRequest.RAISE_CAPITAL, "", 0, 0, amount);
-        raiseBox.setValue("");
-    }
-
-    /** Formy, na ktoré sa vybraná firma môže zmeniť (rovnaké pravidlo ako server). */
-    private List<LegalForm> nextForms() {
-        CompanySnapshot s = menu.snapshot();
-        CompanySnapshot.Detail d = s == null ? null : s.detail();
-        List<LegalForm> out = new ArrayList<>();
-        if (d == null || d.status() != CompanyStatus.ACTIVE.ordinal()) return out;
-        for (LegalForm f : LegalForm.values()) {
-            if (CompanyRegistry.canChange(CompanyType.values()[d.type()], LegalForm.values()[d.form()], f)) out.add(f);
-        }
-        return out;
-    }
-
-    private static long formCost(CompanySnapshot s, CompanySnapshot.Detail d, LegalForm next) {
-        return CompanyRegistry.formFee(next) + Math.max(0, minCapital(s, CompanyType.values()[d.type()], next) - d.capital());
     }
 
     /** Stavby, ktoré si vybraná firma môže dať postaviť (len banka, poisťovňa a investičná spoločnosť). */
@@ -412,49 +292,14 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         ClientPacketDistributor.sendToServer(new CompanyRequest(menu.containerId, action, text, a, b, amount));
     }
 
-    // ------------------------------------------------------------------ typy a formy
-
-    private static CompanyType[] foundable() {
-        List<CompanyType> out = new ArrayList<>();
-        for (CompanyType t : CompanyType.values()) if (t.phase() == 1) out.add(t);
-        return out.toArray(CompanyType[]::new);
-    }
-
-    private CompanyType type() {
-        CompanyType[] types = foundable();
-        return types[Math.floorMod(typeIndex, types.length)];
-    }
-
-    private List<LegalForm> forms() {
-        return new ArrayList<>(EnumSet.copyOf(type().allowedForms()));
-    }
-
-    private LegalForm form() {
-        List<LegalForm> forms = forms();
-        return forms.get(Math.floorMod(formIndex, forms.size()));
-    }
-
-    private static List<CompanyCategory> categories() {
-        List<CompanyCategory> out = new ArrayList<>();
-        for (CompanyType t : foundable()) if (!out.contains(t.category())) out.add(t.category());
-        return out;
-    }
-
-    private static List<CompanyType> typesOf(CompanyCategory c) {
-        List<CompanyType> out = new ArrayList<>();
-        for (CompanyType t : foundable()) if (t.category() == c) out.add(t);
-        return out;
-    }
-
     // ------------------------------------------------------------------ ovládanie
 
     @Override
     protected void initTab(int tab) {
-        nameBox = capitalBox = amountBox = workersBox = wageBox = playerBox = playerWageBox = null;
-        primaryButton = depositButton = withdrawButton = workersButton = hireButton = null;
-        periodNow = periodLast = terminalButton = closeButton = pagePrev = pageNext = null;
+        workersBox = wageBox = playerBox = playerWageBox = null;
+        primaryButton = workersButton = hireButton = null;
+        periodNow = periodLast = closeButton = pagePrev = pageNext = null;
         dismissButtons.clear();
-        choiceButtons.clear();
 
         if (companyPage()) {
             button(X0, Ui.ACTION_Y, 90, Ui.ACTION_H, tr("ui.company.back"), UiButton.Kind.SECONDARY, () -> show(Page.HOME));
@@ -465,47 +310,9 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 primaryButton = primary(R1 - R0, tr("company.found_open"), this::startFounding);
             }
             case REGISTER -> pager(R0, R1, Ui.ACTION_Y);
-            case STEP1 -> {
-                List<CompanyCategory> cats = categories();
-                for (int i = 0; i < cats.size(); i++) {
-                    CompanyCategory c = cats.get(i);
-                    choiceButtons.add(button(X0, LIST_Y + i * LIST_ROW, X1 - X0, LIST_ROW - 2, Component.translatable(c.translationKey()),
-                            UiButton.Kind.SECONDARY, () -> chooseType(typesOf(c).getFirst(), Page.STEP1)).selected(c == type().category()));
-                }
-                List<CompanyType> types = typesOf(type().category());
-                for (int i = 0; i < types.size(); i++) {
-                    CompanyType t = types.get(i);
-                    Component name = t.requiredLicense() == LicenseKind.NONE ? Component.translatable(t.translationKey())
-                            : tr("company.type_licensed", Component.translatable(t.translationKey()));
-                    choiceButtons.add(button(R0, Ui.RTOP + 13 + i * LIST_ROW, R1 - R0, LIST_ROW - 2, name, UiButton.Kind.SECONDARY,
-                            () -> chooseType(t, Page.STEP1)).selected(t == type()));
-                }
-                primaryButton = primary(110, tr("company.next"), () -> show(Page.STEP2));
-            }
-            case STEP2 -> {
-                primaryButton = primary(110, tr("company.next"), () -> {
-                    if (values.getOrDefault("capital", "").isEmpty()) {
-                        CompanySnapshot s = menu.snapshot();
-                        if (s != null) values.put("capital", Long.toString(minCapital(s, type(), form())));
-                    }
-                    show(Page.STEP3);
-                });
-                button(R1 - 62, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP1));
-            }
-            case STEP3 -> {
-                nameBox = edit("name", X0, 92, X1 - X0, 32, tr("company.name_hint"), false);
-                capitalBox = edit("capital", X0, 144, 90, 9, tr("bank.amount_hint"), true);
-                primaryButton = primary(110, Component.empty(), this::found);
-                button(R1 - 62, Ui.ACTION_Y, 62, Ui.ACTION_H, tr("company.prev"), UiButton.Kind.SECONDARY, () -> show(Page.STEP2));
-            }
             case RESULT -> {
                 periodNow = button(X0, Ui.TOP, 86, 15, tr("company.show_current"), UiButton.Kind.SECONDARY, () -> togglePeriod(false));
                 periodLast = button(X0 + 90, Ui.TOP, 86, 15, tr("company.show_last"), UiButton.Kind.SECONDARY, () -> togglePeriod(true));
-            }
-            case MONEY -> {
-                amountBox = edit("amount", X0, 140, X1 - X0, 9, tr("bank.amount_hint"), true);
-                depositButton = button(X0, 162, 86, 16, tr("company.deposit"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.DEPOSIT));
-                withdrawButton = button(X0 + 90, 162, 86, 16, tr("company.withdraw"), UiButton.Kind.SECONDARY, () -> money(CompanyRequest.WITHDRAW));
             }
             case STAFF -> {
                 // Stupeň vzdelania sa vyberá kliknutím; mzda sa predvyplní bežnou mzdou stupňa v meste.
@@ -542,19 +349,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 primaryButton = primary(R1 - R0, Component.empty(), this::takePlan);
                 razeButton = button(X0 + 94, Ui.ACTION_Y, X1 - X0 - 94, Ui.ACTION_H, Component.empty(), UiButton.Kind.DANGER, this::razeVenue);
             }
-            case INFO -> {
-                formButtons.clear();
-                List<LegalForm> next = nextForms();
-                for (int i = 0; i < next.size(); i++) {
-                    LegalForm f = next.get(i);
-                    formButtons.add(button(X0, 146 + i * 17, X1 - X0, 15, Component.empty(), UiButton.Kind.SECONDARY, () -> changeForm(f)));
-                }
-                raiseBox = edit("raise", R0, 96, 60, 9, Component.empty(), true);
-                raiseButton = button(R0 + 66, 96, R1 - R0 - 66, 16, tr("company.raise_capital"), UiButton.Kind.SECONDARY, this::raiseCapital);
-                terminalButton = button(R0, 62, R1 - R0, 16, Component.empty(), UiButton.Kind.SECONDARY,
-                        () -> send(CompanyRequest.TERMINAL, "", 0, 0, 0));
-                closeButton = button(R0, 168, R1 - R0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
-            }
+            case INFO -> closeButton = button(X0, 168, X1 - X0, 16, Component.empty(), UiButton.Kind.DANGER, this::closeCompany);
         }
         refresh();
     }
@@ -605,7 +400,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        for (EditBox box : new EditBox[]{nameBox, capitalBox, amountBox, workersBox, wageBox, playerBox, playerWageBox, raiseBox}) {
+        for (EditBox box : new EditBox[]{workersBox, wageBox, playerBox, playerWageBox}) {
             if (box != null && AmountInput.consumesKey(box, event)) return true;
         }
         return super.keyPressed(event);
@@ -617,14 +412,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             int rx = (int) event.x() - leftPos;
             int ry = (int) event.y() - topPos;
             CompanySnapshot s = menu.snapshot();
-            if (page == Page.STEP2) {
-                int fi = formAt(rx, ry);
-                if (fi >= 0 && forms().contains(LegalForm.values()[fi])) {
-                    formIndex = forms().indexOf(LegalForm.values()[fi]);
-                    refresh();
-                    return true;
-                }
-            }
             if (page == Page.HOME && s != null) {
                 int i = cardAt(rx, ry, s);
                 if (i >= 0) {
@@ -634,13 +421,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             }
         }
         return super.mouseClicked(event, doubleClick);
-    }
-
-    /** Karta právnej formy pod myšou (ordinal {@link LegalForm}), inak -1. */
-    private static int formAt(int rx, int ry) {
-        if (rx < R0 || rx >= R1 || ry < FORM_Y) return -1;
-        int i = (ry - FORM_Y) / FORM_H;
-        return i < LegalForm.values().length && (ry - FORM_Y) % FORM_H < FORM_H - 3 ? i : -1;
     }
 
     private int cardAt(int rx, int ry, CompanySnapshot s) {
@@ -674,35 +454,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
             pageNext.visible = paged;
         }
         switch (page) {
-            case STEP1 -> primaryButton.active = s != null && !(type() == CompanyType.BANK && !s.banksEnabled());
-            case STEP3 -> {
-                if (s != null) {
-                    long capital = number(values.get("capital"));
-                    primaryButton.setMessage(tr("company.found_for", CounterScreen.money(capital + fees(s, type()))));
-                    primaryButton.active = foundingProblem(s) == null;
-                } else {
-                    primaryButton.active = false;
-                }
-            }
             case RESULT -> {
                 boolean hasLast = d != null && d.last() != null;
                 periodNow.visible = periodLast.visible = d != null;
                 periodNow.selected(!showLast || !hasLast);
                 periodLast.selected(showLast && hasLast);
                 periodLast.active = hasLast;
-            }
-            case MONEY -> {
-                long amount = amountBox == null ? 0 : number(amountBox.getValue());
-                amountBox.visible = depositButton.visible = withdrawButton.visible = active;
-                depositButton.active = s != null && amount > 0 && s.playerBalance() >= amount;
-                withdrawButton.active = d != null && amount > 0 && d.balance() >= amount;
-                String m = CounterScreen.money(amount);
-                // Suma na tlačidle len ak sa zmestí; inak len sloveso (suma je v políčku vedľa).
-                Component dep = tr("company.deposit_n", m);
-                Component wd = tr("company.withdraw_n", m);
-                boolean fits = amount > 0 && Ui.width(font, dep.getString(), Ui.BOLD) <= 80 && Ui.width(font, wd.getString(), Ui.BOLD) <= 80;
-                depositButton.setMessage(fits ? dep : tr("company.deposit"));
-                withdrawButton.setMessage(fits ? wd : tr("company.withdraw"));
             }
             case STAFF -> {
                 workersBox.visible = wageBox.visible = workersButton.visible = active;
@@ -740,65 +497,12 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                 razeButton.setMessage(tr(confirmRaze ? "venue.raze_confirm" : "venue.raze"));
             }
             case INFO -> {
-                terminalButton.visible = closeButton.visible = active;
-                if (s != null) {
-                    terminalButton.setMessage(tr("company.terminal_for", CounterScreen.money(s.terminalFee())));
-                    terminalButton.active = d != null && d.balance() >= s.terminalFee();
-                }
-                List<LegalForm> next = nextForms();
-                if (next.size() != formButtons.size()) {
-                    // Po zmene formy (nový prehľad zo servera) treba iné tlačidlá.
-                    rebuildWidgets();
-                    return;
-                }
-                for (int i = 0; i < formButtons.size(); i++) {
-                    LegalForm f = next.get(i);
-                    long cost = formCost(s, d, f);
-                    formButtons.get(i).setMessage(tr(confirmForm == f ? "company.form_confirm" : "company.form_change",
-                            Component.translatable(f.shortKey()), CounterScreen.money(cost)));
-                    formButtons.get(i).active = s.playerBalance() >= cost;
-                }
-                raiseBox.visible = raiseButton.visible = active;
-                raiseButton.active = s != null && number(raiseBox.getValue()) > 0 && number(raiseBox.getValue()) <= s.playerBalance();
+                closeButton.visible = active;
                 closeButton.setMessage(tr(confirmClose ? "company.close_confirm" : "company.close"));
             }
             default -> {
             }
         }
-    }
-
-    /** Prvý dôvod, prečo sa firma nedá založiť, alebo null. */
-    private Component foundingProblem(CompanySnapshot s) {
-        if (type() == CompanyType.BANK && !s.banksEnabled()) return tr("company.bank_later");
-        String name = values.getOrDefault("name", "").trim();
-        if (name.length() < 3) return tr("company.name_rules");
-        long capital = number(values.get("capital"));
-        long min = minCapital(s, type(), form());
-        if (capital < min) return tr("company.capital_short_n", CounterScreen.money(min));
-        if (s.playerBalance() < capital + fees(s, type())) return tr("company.money_short");
-        return null;
-    }
-
-    private static long minCapital(CompanySnapshot s, CompanyType type, LegalForm form) {
-        long byForm = s.rules().get(form.ordinal());
-        long byLicense = switch (type.requiredLicense()) {
-            case NONE -> 0;
-            case LIGHT -> s.rules().get(4);
-            case FULL -> s.rules().get(switch (type) { case INSURANCE -> 11; case INVESTMENT_COMPANY -> 9; default -> 5; });
-        };
-        return Math.max(byForm, byLicense);
-    }
-
-    private static long licenseFee(CompanySnapshot s, CompanyType type) {
-        return switch (type.requiredLicense()) {
-            case NONE -> 0;
-            case LIGHT -> s.rules().get(7);
-            case FULL -> s.rules().get(switch (type) { case INSURANCE -> 12; case INVESTMENT_COMPANY -> 10; default -> 8; });
-        };
-    }
-
-    private static long fees(CompanySnapshot s, CompanyType type) {
-        return s.rules().get(6) + licenseFee(s, type);
     }
 
     // ------------------------------------------------------------------ hlavička a správa
@@ -809,9 +513,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         if (s == null) return List.of();
         List<Chip> out = new ArrayList<>();
         out.add(new Chip(tr("ui.chip.account", CounterScreen.money(s.playerBalance())), Ui.HEADER_TEXT));
-        if (companyPage() && s.detail() != null) {
-            out.add(new Chip(tr("ui.company.chip_firm", CounterScreen.money(s.detail().balance())), Ui.GREEN_CHIP));
-        }
         return out;
     }
 
@@ -840,8 +541,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         if (companyPage() && s != null && s.detail() != null) {
             CompanySnapshot.Detail d = s.detail();
             return d.status() == CompanyStatus.ACTIVE.ordinal()
-                    ? tr("company.row_sub", Component.translatable(CompanyType.values()[d.type()].translationKey()),
-                            Component.translatable(LegalForm.values()[d.form()].translationKey()))
+                    ? Component.translatable(CompanyType.values()[d.type()].translationKey())
                     : Component.translatable(CompanyStatus.values()[d.status()].translationKey());
         }
         return super.subtitle();
@@ -873,19 +573,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
                     if (i % 2 == 1) g.fill(x0, y - 2, x0 + Ui.PAGE_W, y + REG_H - 2, Ui.HOVER);
                 }
             }
-            case STEP1 -> Ui.card(g, R0, 154, R1, 196);
-            case STEP2 -> {
-                int hf = formAt(rx, ry);
-                for (LegalForm f : LegalForm.values()) {
-                    int cy = FORM_Y + f.ordinal() * FORM_H;
-                    boolean allowed = forms().contains(f);
-                    boolean on = allowed && f == form();
-                    g.fill(R0, cy, R1, cy + FORM_H - 3, on ? Ui.STAMP : (allowed && hf == f.ordinal() ? Ui.INK_SOFT : Ui.CARD_EDGE));
-                    g.fill(R0 + 1, cy + 1, R1 - 1, cy + FORM_H - 4,
-                            !allowed ? Ui.PAPER_DIM : (on || hf == f.ordinal() ? Ui.PAPER_HI : Ui.PAPER_CARD));
-                }
-            }
-            case STEP3 -> Ui.card(g, R0, Ui.RTOP, R1, Ui.RTOP + 54);
             case RESULT -> Ui.card(g, R0, 132, R1, 192);
             case VENUE -> {
                 VenuePlan.Info v = venue();
@@ -906,9 +593,7 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         switch (page) {
             case HOME -> homeLabels(g, s);
             case REGISTER -> registerLabels(g, s);
-            case STEP1, STEP2, STEP3 -> wizardLabels(g, s);
             case RESULT -> resultLabels(g, s);
-            case MONEY -> moneyLabels(g, s);
             case STAFF -> staffLabels(g, s);
             case INFO -> infoLabels(g, s);
             case VENUE -> venueLabels(g, s);
@@ -986,72 +671,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         pagerLabel(g, registerPage, s.register().size(), REG_ROWS, R0, R1, Ui.ACTION_Y);
     }
 
-    private void steps(GuiGraphicsExtractor g) {
-        int current = page.ordinal() - Page.STEP1.ordinal();
-        String[] keys = {"company.step1", "company.step2", "company.step3"};
-        for (int i = 0; i < 3; i++) {
-            int x = X0 + i * 59;
-            int color = i < current ? Ui.GREEN : (i == current ? Ui.STAMP : Ui.INK_SOFT);
-            g.fill(x, Ui.TOP, x + 10, Ui.TOP + 10, color);
-            Ui.label(g, font, Component.literal(i < current ? "✔" : Integer.toString(i + 1)), x + 3, Ui.TOP + 1, 8, Ui.PAPER);
-            Ui.label(g, font, tr(keys[i]), x + 13, Ui.TOP + 1, 44, i == current ? Ui.INK : Ui.INK_SOFT);
-        }
-    }
-
-    private void wizardLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
-        steps(g);
-        CompanyType type = type();
-        LegalForm form = form();
-        LicenseKind license = type.requiredLicense();
-        switch (page) {
-            case STEP1 -> {
-                Ui.wrap(g, font, tr("company.step1_q"), X0, 68, X1 - X0, Ui.INK, 1);
-                Ui.label(g, font, tr("company.col_type"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
-                if (type == CompanyType.BANK && !s.banksEnabled()) {
-                    Ui.wrap(g, font, tr("company.bank_later"), R0 + 4, 162, R1 - R0 - 8, Ui.RED, 2);
-                } else {
-                    kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), R0 + 5, R1 - 5, 159);
-                    kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), R0 + 5, R1 - 5, 171);
-                    kvRow(g, "company.sum_capital", tr("company.from", CounterScreen.money(minCapital(s, type, forms().getFirst()))).getString(), R0 + 5, R1 - 5, 183);
-                }
-            }
-            case STEP2 -> {
-                int y = 70;
-                y += Ui.wrap(g, font, tr("company.step2_q_for", Component.translatable(type.translationKey())), X0, y, X1 - X0, Ui.INK, 3) + 8;
-                kvRow(g, "company.terms_license", Component.translatable(license.translationKey()).getString(), X0, X1, y);
-                kvRow(g, "company.terms_fees", CounterScreen.money(fees(s, type)), X0, X1, y + 12);
-                for (LegalForm f : LegalForm.values()) {
-                    int fy = FORM_Y + f.ordinal() * FORM_H;
-                    boolean allowed = forms().contains(f);
-                    String min = allowed ? tr("company.from", CounterScreen.money(minCapital(s, type, f))).getString()
-                            : tr("company.form_not_for").getString();
-                    Ui.bold(g, font, Component.translatable(f.translationKey()), R0 + 6, fy + 4, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
-                    Ui.text(g, font, tr(f.limitedLiability() ? "company.liability_short_limited" : "company.liability_short_full"),
-                            R0 + 6, fy + 15, R1 - R0 - 12, Ui.INK_SOFT);
-                    Ui.text(g, font, Component.literal(min), R0 + 6, fy + 26, R1 - R0 - 12, allowed ? Ui.INK : Ui.INK_SOFT);
-                }
-            }
-            case STEP3 -> {
-                Ui.label(g, font, tr("company.step3_name"), X0, 80, X1 - X0, Ui.INK_SOFT);
-                Ui.wrap(g, font, tr("company.name_rules"), X0, 111, X1 - X0, Ui.INK_SOFT, 2);
-                Ui.label(g, font, tr("company.capital_label"), X0, 132, X1 - X0, Ui.INK_SOFT);
-                long min = minCapital(s, type, form);
-                Ui.text(g, font, tr("company.minimum", CounterScreen.money(min)), X0, 164, X1 - X0, Ui.INK_SOFT);
-                long capital = number(values.get("capital"));
-                long fees = fees(s, type);
-                kvRow(g, "company.sum_type", Component.translatable(type.translationKey()).getString(), R0 + 5, R1 - 5, Ui.RTOP + 5);
-                kvRow(g, "company.sum_capital", CounterScreen.money(capital), R0 + 5, R1 - 5, Ui.RTOP + 17);
-                kvRow(g, "company.terms_fees", CounterScreen.money(fees), R0 + 5, R1 - 5, Ui.RTOP + 29);
-                kvRow(g, "company.terms_total", CounterScreen.money(capital + fees), R0 + 5, R1 - 5, Ui.RTOP + 41);
-                Component problem = foundingProblem(s);
-                if (problem != null) Ui.wrap(g, font, problem, R0, 86, R1 - R0, Ui.RED, 3);
-                else Ui.wrap(g, font, tr("company.after"), R0, 86, R1 - R0, Ui.GREEN, 3);
-            }
-            default -> {
-            }
-        }
-    }
-
     /** Riadok „popis …… hodnota“. */
     private void kvRow(GuiGraphicsExtractor g, String key, String value, int x0, int x1, int y) {
         String v = Ui.fit(font, value, (x1 - x0) * 2 / 3, Ui.BOLD);
@@ -1102,14 +721,13 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         Ui.textRight(g, font, v, X1, y, color);
     }
 
-    private void moneyLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
+    /** Vľavo čo podnik je a zatvorenie, vpravo posledné pohyby peňazí. */
+    private void infoLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
         CompanySnapshot.Detail d = s.detail();
         if (d == null) return;
-        Ui.label(g, font, tr("company.balance"), X0, Ui.TOP, X1 - X0, Ui.INK_SOFT);
-        Ui.big(g, font, CounterScreen.money(d.balance()), X0, Ui.TOP + 10, X1 - X0, Ui.INK);
-        Ui.label(g, font, tr("company.your_balance"), X0, 90, X1 - X0, Ui.INK_SOFT);
-        Ui.bold(g, font, Component.literal(CounterScreen.money(s.playerBalance())), X0, 100, X1 - X0, Ui.INK);
-        if (d.status() == CompanyStatus.ACTIVE.ordinal()) Ui.wrap(g, font, tr("company.money_hint"), X0, 114, X1 - X0, Ui.INK_SOFT, 2);
+        kvRow(g, "company.sum_type", Component.translatable(CompanyType.values()[d.type()].translationKey()).getString(), X0, X1, Ui.TOP);
+        kvRow(g, "company.founded", tr("company.day_short", d.foundedDay()).getString(), X0, X1, Ui.TOP + 14);
+        if (d.status() == CompanyStatus.ACTIVE.ordinal()) Ui.wrap(g, font, tr(confirmClose ? "company.close_warn" : "company.close_hint", CounterScreen.money(0)), X0, 120, X1 - X0, confirmClose ? Ui.RED : Ui.INK_SOFT, 4);
         Ui.label(g, font, tr("company.movements"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT);
         Ui.rule(g, R0, R1, Ui.RTOP + 9);
         if (d.statement().isEmpty()) Ui.text(g, font, tr("company.movements_none"), R0, REG_RY, R1 - R0, Ui.INK_SOFT);
@@ -1168,24 +786,6 @@ public class CompanyScreen extends FramedScreen<CompanyMenu> {
         v.parts().forEach((id, n) -> parts.append(parts.isEmpty() ? "" : ", ").append(n > 1 ? n + "× " : "").append(Component.translatable("realms_economy.venue.part." + id).getString()));
         Ui.wrap(g, font, tr("venue.inside", parts.toString()), R0, y + 11, R1 - R0, Ui.INK, 3);
         if (s.detail().buildings() > 0) Ui.text(g, font, tr("venue.standing", s.detail().buildings()), X0, Ui.TOP + venueButtons.size() * VENUE_ROW + 1, X1 - X0, Ui.INK_SOFT);
-    }
-
-    private void infoLabels(GuiGraphicsExtractor g, CompanySnapshot s) {
-        CompanySnapshot.Detail d = s.detail();
-        if (d == null) return;
-        int y = Ui.TOP;
-        kvRow(g, "company.sum_type", Component.translatable(CompanyType.values()[d.type()].translationKey()).getString(), X0, X1, y);
-        kvRow(g, "company.form_label", Component.translatable(LegalForm.values()[d.form()].translationKey()).getString(), X0, X1, y + 14);
-        kvRow(g, "company.terms_license", Component.translatable(LicenseKind.values()[d.license()].translationKey()).getString(), X0, X1, y + 28);
-        kvRow(g, "company.sum_capital", CounterScreen.money(d.capital()), X0, X1, y + 42);
-        kvRow(g, "company.founded", tr("company.day_short", d.foundedDay()).getString(), X0, X1, y + 56);
-        kvRow(g, "company.terminals_label", Integer.toString(d.terminals()), X0, X1, y + 70);
-        if (d.status() != CompanyStatus.ACTIVE.ordinal()) return;
-        Ui.label(g, font, tr(nextForms().isEmpty() ? "company.form_none" : "company.form_title"), X0, 136, X1 - X0, Ui.INK_SOFT);
-        Ui.label(g, font, tr("company.raise_title"), R0, 85, R1 - R0, Ui.INK_SOFT);
-        Ui.wrap(g, font, tr("company.terminal_hint"), R0, Ui.RTOP, R1 - R0, Ui.INK_SOFT, 3);
-        if (confirmClose) Ui.wrap(g, font, tr("company.close_warn", CounterScreen.money(d.balance())), R0, 120, R1 - R0, Ui.RED, 4);
-        else Ui.wrap(g, font, tr("company.close_hint"), R0, 120, R1 - R0, Ui.INK_SOFT, 4);
     }
 
     // ------------------------------------------------------------------ text

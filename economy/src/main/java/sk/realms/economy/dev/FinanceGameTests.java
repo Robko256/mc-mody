@@ -267,7 +267,7 @@ public final class FinanceGameTests {
         ok(helper, menu, p, FinanceRequest.MANAGE, h.id(), d.id(), 3, 1 | 4 << 2, 0);
         long before = eco(helper).ledger().balance(h.accountId());
         ok(helper, menu, p, FinanceRequest.MOVE, h.id(), d.id(), 0, 0, 5_000);
-        helper.assertTrue(eco(helper).ledger().balance(h.accountId()) == before - 5_000, "Vklad do dcéry odíde z holdingu");
+        helper.assertTrue(eco(helper).ledger().balance(h.accountId()) == before && eco(helper).ledger().balance(d.accountId()) == before, "Holding a jeho podnik majú jednu peňaženku, presun nič nemení");
         menu.handle(p, new FinanceRequest(menu.containerId, FinanceRequest.SIPHON, h.id(), d.id(), 0, 0, 1_000));
         helper.assertTrue(!menu.lastOutcome().ok(), "Zo stromu sa presun zadať nedá");
         FinanceMenu safe = open(helper, p, FinanceMenu.Kind.PORTRAIT, FinanceContent.HOLDING_PORTRAIT.get());

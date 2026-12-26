@@ -25,6 +25,9 @@ public record ShopProduct(String item, Sector sector, int unit) {
 
     private static ShopProduct craft(String id, int unit) { return new ShopProduct("minecraft:" + id, Sector.CRAFTS, unit); }
 
+    /** Koľko kusov si človek berie naraz: drobnosti si nikto nechodí kupovať po jednej. */
+    public int pack() { return Math.max(1, Math.min(6, 9 / unit)); }
+
     /** Zápis do configu: {@code id;SEKTOR;stotiny jednotky}. */
     public String toConfig() { return item + ";" + sector + ";" + unit; }
 

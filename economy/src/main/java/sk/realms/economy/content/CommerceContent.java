@@ -80,6 +80,7 @@ public final class CommerceContent {
                 sk.realms.economy.client.EconomyClientHooks.commerceUpdated();
             }
         });
+        registrar.playToClient(sk.realms.economy.net.ShopVisits.TYPE, sk.realms.economy.net.ShopVisits.STREAM_CODEC, (payload, context) -> sk.realms.economy.client.ShopCrowd.accept(payload));
         registrar.playToServer(CommerceRequest.TYPE, CommerceRequest.STREAM_CODEC, (payload, context) -> {
             if (!payload.valid() || !(context.player() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
             if (sp.containerMenu instanceof CommerceMenu menu && menu.containerId == payload.containerId()) menu.handle(sp, payload);

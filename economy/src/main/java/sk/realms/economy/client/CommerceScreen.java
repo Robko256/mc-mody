@@ -24,7 +24,25 @@ public abstract class CommerceScreen extends LedgerScreen<CommerceMenu> {
             case MARKETPLACE -> new MarketplaceScreen(menu, inventory, title);
             case FORWARD -> new ForwardScreen(menu, inventory, title);
             case DEAL -> new DealScreen(menu, inventory, title);
+            case OPEN -> new OpenScreen(menu, inventory, title);
+            case EVENING -> new EveningScreen(menu, inventory, title);
         };
+    }
+
+    /** Prišiel prehľad: prázdny pult ukáže výber podniku, ktorý po otvorení uvoľní miesto oknu podniku. */
+    static void updated(CommerceScreen screen) {
+        CommerceMenu menu = screen.menu;
+        View v = menu.view();
+        boolean empty = menu.kind() == CommerceMenu.Kind.SHOP && v != null && v.name.isEmpty();
+        if (menu.kind() == CommerceMenu.Kind.SHOP && empty != screen instanceof OpenScreen) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            Inventory inv = mc.player.getInventory();
+            // Rovnaké menu, iná obrazovka; bez zavretia okna na serveri.
+            mc.screen = null;
+            mc.setScreen(empty ? new OpenScreen(menu, inv, screen.getTitle()) : new ShopScreen(menu, inv, screen.getTitle()));
+            return;
+        }
+        screen.refreshView();
     }
 
     protected abstract void draw(GuiGraphicsExtractor g, int tab, View v);

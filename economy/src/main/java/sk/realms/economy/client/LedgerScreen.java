@@ -7,12 +7,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
 import sk.realms.economy.client.ui.FramedScreen;
 import sk.realms.economy.client.ui.Ui;
 import sk.realms.economy.client.ui.UiButton;
@@ -25,7 +22,7 @@ import sk.realms.economy.net.AmountRequest;
 public abstract class LedgerScreen<M extends AbstractContainerMenu> extends FramedScreen<M> {
     protected static final int LX0 = Ui.LX0, LX1 = Ui.LX1, RX0 = Ui.RX0, RX1 = Ui.RX1, PW = Ui.PAGE_W;
     /** Známky A–E v registri. */
-    protected static final int[] GRADE = {0xFF6FB36C, 0xFFA3C25A, 0xFFE0B84A, 0xFFE08A4E, 0xFFE0685E};
+    protected static final int[] GRADE = {0xFF6F9FDC, 0xFFA9C4DD, 0xFFE0B84A, 0xFFE08A4E, 0xFFE0685E};
 
     private record Zone(int x, int y, int w, int h, Runnable action) {
         boolean has(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
@@ -79,7 +76,7 @@ public abstract class LedgerScreen<M extends AbstractContainerMenu> extends Fram
 
     protected static int tone(long v) { return v > 0 ? Ui.GREEN : v < 0 ? Ui.RED : Ui.INK_SOFT; }
 
-    protected static String item(String id) { return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))).getHoverName().getString(); }
+    protected static String item(String id) { return sk.realms.economy.world.MarketService.name(id).getString(); }
 
     protected static String days(long n) { return common(n == 1 ? "day" : n > 1 && n < 5 ? "days_few" : "days", n).getString(); }
 

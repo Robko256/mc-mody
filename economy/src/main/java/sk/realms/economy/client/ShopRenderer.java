@@ -42,12 +42,10 @@ import sk.realms.economy.world.MarketService;
 
 /**
  * Meno a tovar na pulte, štít brány trhoviska a zákazníci pred pultom. Postavy existujú len na obraze (žiadne entity vo svete):
- * chodia cez deň, je ich toľko, koľko ľudí včera naozaj prišlo, a tovar v ruke majú len tí, čo kúpili.
+ * každá je skutočný zákazník, ktorého práve obslúžil server ({@link ShopCrowd}). Povie, čo chce, zaplatí alebo povie, prečo odchádza.
  */
 public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, ShopRenderer.State> {
-    private static final int FIGURES = 4;
-    /** Jedna návšteva: príchod, státie pri pulte, odchod. */
-    private static final int VISIT = 400, WALK = 70, STAY = 180;
+    private static final int FIGURES = ShopCrowd.SLOTS;
     private static final float FAR = 3.2F, NEAR = 1.35F;
 
     private final Font font;
@@ -60,7 +58,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         entities = context.entityRenderer();
     }
 
-    private record Figure(EntityRenderState state, float x, float z) {
+    /** {@code say} = bublina nad hlavou, {@code paid} = suma, ktorá práve stúpa ({@code rise} 0 až 1). */
+    private record Figure(EntityRenderState state, float x, float z, String say, String paid, float rise) {
     }
 
     public static class State extends BlockEntityRenderState {
@@ -85,7 +84,7 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         state.note = sign.note;
         state.label = "";
         if (panel instanceof CommercePanel.Counter && !sign.items.isEmpty()) {
-            state.label = new ItemStack(MarketService.item(sign.items.getFirst())).getHoverName().getString();
+            state.label = MarketService.name(sign.items.getFirst()).getString();
             state.note = sk.realms.economy.world.CompanyService.money(sign.price).getString();
         }
         state.goods = new ArrayList<>();
@@ -97,50 +96,62 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         }
         state.figures = List.of();
         if (panel instanceof CommercePanel.Counter && !sign.name.isEmpty()) {
-            state.figures = new ArrayList<>(customers(be, sign, state.facing, partialTicks));
+            state.figures = new ArrayList<>(customers(be, state.facing, partialTicks));
             seller(be, state, partialTicks);
         }
     }
 
     // ---------------------------------------------------------------- zákazníci
 
-    private List<Figure> customers(CommerceBlockEntity be, CommerceService.Sign sign, Direction facing, float partial) {
+    private List<Figure> customers(CommerceBlockEntity be, Direction facing, float partial) {
         Level level = be.getLevel();
-        int people = sign.crowd[0] + sign.crowd[1] + sign.crowd[2];
-        if (people == 0 || level.isDarkOutside() || !free(level, be.getBlockPos(), facing)) return List.of();
+        ShopCrowd.Guest[] guests = ShopCrowd.at(be.origin());
+        if (guests == null || !free(level, be.getBlockPos(), facing)) return List.of();
         Villager[] cast = cast(be, level);
         if (cast == null) return List.of();
         List<Figure> out = new ArrayList<>();
-        int slots = people >= 90 ? 4 : people >= 45 ? 3 : people >= 15 ? 2 : 1;
-        long now = level.getGameTime() + (be.getBlockPos().asLong() & 0xFFF);
-        for (int i = 0; i < slots; i++) {
-            long shifted = now + (long) i * VISIT / slots;
-            float t = shifted % VISIT + partial;
-            if (t >= 2 * WALK + STAY) continue;
-            // Kto príde, určuje včerajšok: trieda podľa podielu, tovar v ruke podľa toho, či kúpil.
-            java.util.Random r = new java.util.Random(shifted / VISIT * 31 + i * 7_919L + be.getBlockPos().asLong());
-            int pick = r.nextInt(people), who = pick < sign.crowd[0] ? 0 : pick < sign.crowd[0] + sign.crowd[1] ? 1 : 2;
-            boolean bought = r.nextInt(Math.max(1, sign.crowd[who])) < sign.bought[who];
-            boolean leaving = t > WALK + STAY, walking = t < WALK || leaving;
-            float way = t < WALK ? 1 - t / WALK : leaving ? (t - WALK - STAY) / WALK : 0;
+        long now = level.getGameTime();
+        for (int i = 0; i < guests.length; i++) {
+            ShopCrowd.Guest guest = guests[i];
+            if (guest == null) continue;
+            float t = guest.age(now, partial);
+            if (t < 0 || t >= ShopCrowd.WHOLE) continue;
+            boolean leaving = t > ShopCrowd.WALK + ShopCrowd.STAY, walking = t < ShopCrowd.WALK || leaving, bought = guest.visit().why() == 0;
+            float way = t < ShopCrowd.WALK ? 1 - t / ShopCrowd.WALK : leaving ? (t - ShopCrowd.WALK - ShopCrowd.STAY) / ShopCrowd.WALK : 0;
             Villager v = cast[i];
-            dress(v, level, who, leaving && bought && !sign.items.isEmpty() ? sign.items.get(r.nextInt(sign.items.size())) : "");
-            v.tickCount = (int) level.getGameTime();
+            dress(v, level, guest.visit().who(), leaving && bought ? guest.visit().item() : "");
+            v.tickCount = (int) now + i * 50;
             EntityRenderState s = entities.extractEntity(v, partial);
             if (s instanceof LivingEntityRenderState l) {
                 // Otočený k pultu, pri odchode chrbtom k nemu.
                 l.bodyRot = leaving ? 180 : 0;
                 l.yRot = walking ? 0 : (float) Math.sin((t + i * 40) / 23) * 14;
-                l.xRot = walking ? 0 : 12;
+                l.xRot = walking ? bought || !leaving ? 0 : 20 : 12;
                 l.walkAnimationPos = t * 0.45F;
                 l.walkAnimationSpeed = walking ? 0.55F : 0;
             }
             s.lightCoords = net.minecraft.client.renderer.LevelRenderer.getLightCoords(level, be.getBlockPos().relative(facing));
             s.nameTag = null;
             s.shadowPieces.clear();
-            out.add(new Figure(s, (i - (slots - 1) / 2F) * 0.85F, NEAR + (FAR - NEAR) * way));
+            float since = t - ShopCrowd.WALK, paid = since - (ShopCrowd.STAY - 30);
+            String say = since < 0 || since > ShopCrowd.STAY + 25 ? "" : paid < 0 ? wish(guest) : bought ? "" : reply(guest);
+            out.add(new Figure(s, (i - (guests.length - 1) / 2F) * 0.95F, NEAR + (FAR - NEAR) * way, say,
+                    bought && paid >= 0 && paid < 45 ? "+" + sk.realms.economy.world.CompanyService.money(guest.visit().price()).getString() : "", Math.max(0, paid) / 45));
         }
         return out;
+    }
+
+    private static final int WISHES = 4;
+
+    private static String wish(ShopCrowd.Guest g) {
+        return Component.translatable("realms_economy.crowd.wish." + Math.floorMod(g.seed(), WISHES), MarketService.name(g.visit().item())).getString();
+    }
+
+    /** Prečo odchádza bez nákupu; pri cene povie, za koľko to majú inde. */
+    private static String reply(ShopCrowd.Guest g) {
+        var v = g.visit();
+        String key = v.why() == 1 ? v.price() > v.usual() ? "price" : "other" : v.why() == 2 ? "empty" : "queue";
+        return Component.translatable("realms_economy.crowd." + key, sk.realms.economy.world.CompanyService.money(v.price()), sk.realms.economy.world.CompanyService.money(v.usual())).getString();
     }
 
     /** Predavač za pultom, ak je tam voľno; cez noc má zavreté. */
@@ -163,7 +174,7 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
         s.lightCoords = net.minecraft.client.renderer.LevelRenderer.getLightCoords(level, p);
         s.nameTag = null;
         s.shadowPieces.clear();
-        state.figures.add(new Figure(s, 0, -1.0F));
+        state.figures.add(new Figure(s, 0, -1.0F, "", "", 0));
     }
 
     /** Pred pultom musí byť miesto, inak by postavy stáli v stene. */
@@ -199,6 +210,18 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
 
     // ---------------------------------------------------------------- kreslenie
 
+    /** Text otočený ku kamere, čitateľný aj z diaľky niekoľkých krokov. */
+    private void bubble(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera, String text, float x, float y, float z, int color, int back) {
+        if (text.isEmpty()) return;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.YP.rotationDegrees(state.facing.toYRot()));
+        pose.mulPose(camera.orientation);
+        pose.scale(0.021F, -0.021F, 0.021F);
+        out.submitText(pose, -font.width(text) / 2F, 0, Component.literal(text).getVisualOrderText(), false, Font.DisplayMode.NORMAL, 0xF000F0, color, back, 0);
+        pose.popPose();
+    }
+
     private void text(State state, PoseStack pose, SubmitNodeCollector out, String text, float y, float z, float width, float height, int color) {
         if (text.isEmpty()) return;
         int w = Math.max(1, font.width(text));
@@ -232,6 +255,8 @@ public class ShopRenderer implements BlockEntityRenderer<CommerceBlockEntity, Sh
                     pose.mulPose(Axis.YP.rotationDegrees(180));
                     entities.submit(f.state, camera, 0, 0, 0, pose, out);
                     pose.popPose();
+                    bubble(state, pose, out, camera, f.say, f.x, 2.35F, f.z, 0xFF16171B, 0xF0F4F1EA);
+                    if (!f.paid.isEmpty()) bubble(state, pose, out, camera, f.paid, f.x, 2.3F + f.rise * 0.8F, f.z, 0xFFFFCB5C, 0xC016171B);
                 }
             }
             case CommercePanel.Gate g -> {

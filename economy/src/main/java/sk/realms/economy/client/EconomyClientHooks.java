@@ -14,7 +14,7 @@ public final class EconomyClientHooks {
 
     /** Prišiel nový prehľad predajne, trhoviska, dodávky vopred alebo zmluvného stola. */
     public static void commerceUpdated() {
-        if (Minecraft.getInstance().screen instanceof CommerceScreen screen) screen.refreshView();
+        if (Minecraft.getInstance().screen instanceof CommerceScreen screen) CommerceScreen.updated(screen);
     }
 
     /** Prišiel nový prehľad novín, ponuky, šachového stola alebo pečate. */

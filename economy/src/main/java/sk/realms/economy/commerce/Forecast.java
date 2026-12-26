@@ -16,6 +16,8 @@ public final class Forecast {
     public double size;
     public long avg;
     public int unit = 1;
+    /** Koľko kusov si jeden človek berie naraz. */
+    public int pack = 1;
     /** Bežná cena kusu v meste. */
     public long usual;
     /** Koľko kusov denne stihnú predať ľudia za pultom. */
@@ -24,7 +26,7 @@ public final class Forecast {
     public double cost;
     public int rentBps;
 
-    public static Forecast of(Crowd crowd, Appeal.Traits t, double size, int unit, long usual, double can, double cost, int rentBps) {
+    public static Forecast of(Crowd crowd, Appeal.Traits t, double size, int unit, int pack, long usual, double can, double cost, int rentBps) {
         Forecast f = new Forecast();
         f.demand = crowd.demand();
         f.rivals = crowd.rivals();
@@ -32,6 +34,7 @@ public final class Forecast {
         f.size = size;
         f.avg = crowd.avg();
         f.unit = Math.max(1, unit);
+        f.pack = Math.max(1, pack);
         f.usual = usual;
         f.can = can;
         f.cost = cost;
@@ -39,7 +42,7 @@ public final class Forecast {
         return f;
     }
 
-    /** Koľko ľudí by za túto cenu kúpilo a koľko by odišlo, lebo je drahá. */
+    /** Koľko kusov by sa za túto cenu kúpilo a koľko by ich ostalo ležať, lebo sú drahé. */
     public double[] people(long price) {
         double buy = 0, come = 0;
         if (avg <= 0) return new double[2];
@@ -53,6 +56,9 @@ public final class Forecast {
         }
         return new double[]{buy, Math.max(0, come - buy)};
     }
+
+    /** Koľko ľudí s nákupom odíde. */
+    public double buyers(long price) { return sold(price) / pack; }
 
     public double sold(long price) { return Math.min(can, people(price)[0]); }
 
