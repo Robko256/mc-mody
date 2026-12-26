@@ -118,7 +118,7 @@ public final class WallService {
     /** Bloky hradby v poradí práce. */
     public static List<Map.Entry<BlockPos, BlockState>> list(Settlement s, Wall w) {
         if (w.parts != null) return w.parts;
-        Block[] stone = RoadService.paving(s.focus());
+        Block[] stone = RoadService.stone(s.focus());
         BlockState main = stone[0].defaultBlockState(), foot = Blocks.STONE_BRICKS.defaultBlockState(), rail = InfraService.wall(s.focus()).defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         LinkedHashMap<BlockPos, BlockState> m = new LinkedHashMap<>();
         int n = w.length();

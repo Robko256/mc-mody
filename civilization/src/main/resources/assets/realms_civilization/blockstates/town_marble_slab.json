@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "realms_civilization:block/town/marble_slab"
+    },
+    "type=double": {
+      "model": "realms_civilization:block/town/marble"
+    },
+    "type=top": {
+      "model": "realms_civilization:block/town/marble_slab_top"
+    }
+  }
+}

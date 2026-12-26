@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/garland"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/garland",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/garland",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/garland",
+      "y": 270
+    }
+  }
+}

@@ -98,8 +98,8 @@ public final class Blueprint {
 
     private static final String DIR = "/data/realms_civilization/stavby/";
     private static final Map<String, Blueprint> ALL = new LinkedHashMap<>();
-    /** Platný plán pre zameranie a druh budovy; {@link #ALL} pozná aj nahradené plány starších osád. */
-    private static final Map<String, Blueprint> CURRENT = new LinkedHashMap<>();
+    /** Platné plány pre zameranie a druh budovy, domy majú viac podôb s rovnakým pozemkom; {@link #ALL} pozná aj nahradené plány starších osád. */
+    private static final Map<String, List<Blueprint>> CURRENT = new LinkedHashMap<>();
 
     private final String id;
     private final Focus focus;
@@ -130,7 +130,10 @@ public final class Blueprint {
     }
 
     static {
-        for (String line : read("stavby.txt")) CURRENT.put(key(register(line, null)), ALL.get(line.split(" ")[0]));
+        for (String line : read("stavby.txt")) {
+            Blueprint b = register(line, null);
+            CURRENT.computeIfAbsent(key(b), k -> new ArrayList<>()).add(b);
+        }
         // Pôvodné domy: už postavené sa podľa nich opravujú a búrajú, nové sa podľa nich nestavajú.
         for (String line : read("stare.txt")) register(line, null);
     }
@@ -183,8 +186,15 @@ public final class Blueprint {
     }
 
     public static @Nullable Blueprint get(String id) { return own(id) ? OWNED.computeIfAbsent(id, Blueprint::parse) : ALL.get(id); }
-    public static Collection<Blueprint> all() { return java.util.Collections.unmodifiableCollection(CURRENT.values()); }
-    public static Blueprint of(Focus focus, Kind kind) { return CURRENT.get((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key()); }
+    public static Collection<Blueprint> all() { return CURRENT.values().stream().flatMap(List::stream).toList(); }
+    /** Všetky podoby budovy, ktoré sa dnes stavajú; prvá je základná. */
+    public static List<Blueprint> looks(Focus focus, Kind kind) { return CURRENT.getOrDefault((kind.shared() ? Focus.CAPITAL : focus).key() + "_" + kind.key(), List.of()); }
+    public static @Nullable Blueprint of(Focus focus, Kind kind) { return of(focus, kind, 0); }
+    /** Podoba číslo {@code n} dookola, aby na ulici nestáli vedľa seba rovnaké domy. */
+    public static @Nullable Blueprint of(Focus focus, Kind kind, int n) {
+        List<Blueprint> all = looks(focus, kind);
+        return all.isEmpty() ? null : all.get(Math.floorMod(n, all.size()));
+    }
     /** Dá sa plán stavať v osade s týmto zameraním? */
     public boolean fits(Focus f) { return focus == f || kind.shared(); }
 

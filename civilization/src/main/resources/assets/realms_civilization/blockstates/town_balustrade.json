@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/balustrade"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/balustrade",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/balustrade",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/balustrade",
+      "y": 270
+    }
+  }
+}

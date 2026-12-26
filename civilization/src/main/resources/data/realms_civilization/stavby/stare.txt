@@ -10,3 +10,15 @@ craft_house craft house -9 -9 8 8 -2 11 east 1 0 -3
 craft_large_house craft large_house -9 -9 8 9 -2 15 south 0 0 7
 industry_house industry house -9 -9 8 8 -1 13 south -4 0 3
 industry_large_house industry large_house -9 -9 8 9 -1 13 south -4 0 4
+craft_house2 craft house -8 -8 8 7 -1 15 south -1 0 2
+craft_large_house2 craft large_house -10 -8 10 7 -1 15 south -1 0 2
+trade_house2 trade house -7 -8 6 8 -1 14 south -1 0 2
+trade_large_house2 trade large_house -9 -8 8 8 -1 13 south -1 0 2
+finance_house2 finance house -7 -8 6 7 -1 18 south 0 0 2
+finance_large_house2 finance large_house -9 -8 8 7 -1 18 south 0 0 2
+university_house2 university house -8 -8 9 7 -1 24 south 0 0 2
+university_large_house2 university large_house -9 -8 12 7 -1 26 south 3 0 2
+harbor_house2 harbor house -9 -9 7 7 -1 13 south 0 1 1
+harbor_large_house2 harbor large_house -10 -9 8 8 -1 20 south 0 1 2
+industry_house2 industry house -7 -9 8 7 -1 16 south 2 0 2
+industry_large_house2 industry large_house -9 -9 10 7 -1 16 south 0 0 2

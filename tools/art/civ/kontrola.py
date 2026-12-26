@@ -2,9 +2,9 @@
 import collections
 
 FLOWERS = ("poppy", "dandelion", "cornflower", "allium", "azure_bluet", "oxeye_daisy", "short_grass", "tall_grass", "fern", "dead_bush", "lily_of_the_valley", "blue_orchid")
-THIN = ("torch", "carpet", "pressure_plate", "button", "ladder", "vine", "sign", "banner", "rail", "lever", "candle", "sapling", "tulip", "mushroom", "redstone_wire", "tripwire", "lantern", "flower_pot", "chain")
-SEE = ("stairs", "slab", "glass", "fence", "wall", "trapdoor", "door", "leaves", "bars", "pane", "chest", "bed", "lectern", "barrel", "anvil", "cauldron", "campfire", "lift", "scaffolding", "shutter")
-GLOW = {"torch": 14, "wall_torch": 14, "lantern": 15, "glowstone": 15, "shroomlight": 15, "sea_lantern": 15, "campfire": 15, "jack_o_lantern": 15, "fire": 15, "lava": 15, "end_rod": 14,
+THIN = ("torch", "carpet", "pressure_plate", "button", "ladder", "vine", "sign", "banner", "rail", "lever", "candle", "sapling", "tulip", "mushroom", "redstone_wire", "tripwire", "lantern", "flower_pot", "chain", "town_banner_red", "town_banner_teal", "town_banner_gold", "town_awning_red", "town_awning_teal", "town_awning_gold", "flower_box", "town_clock", "town_medallion", "town_garland")
+SEE = ("stairs", "slab", "glass", "fence", "wall", "trapdoor", "door", "leaves", "bars", "pane", "chest", "bed", "lectern", "barrel", "anvil", "cauldron", "campfire", "lift", "scaffolding", "shutter", "town_window", "casement", "glazing", "town_arch", "balustrade", "pedestal", "town_goods")
+GLOW = {"torch": 14, "wall_torch": 14, "lantern": 15, "town_lantern": 15, "glowstone": 15, "shroomlight": 15, "sea_lantern": 15, "campfire": 15, "jack_o_lantern": 15, "fire": 15, "lava": 15, "end_rod": 14,
         "soul_lantern": 10, "soul_torch": 10, "soul_wall_torch": 10, "ochre_froglight": 15, "pearlescent_froglight": 15, "verdant_froglight": 15, "lift": 10}
 N6 = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 

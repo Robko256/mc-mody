@@ -618,7 +618,13 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 184, "Plánov má byť 184, je " + plans.size());
+        helper.assertTrue(plans.size() == 220, "Plánov má byť 220, je " + plans.size());
+        // Podoby domu sa na ulici striedajú, preto musia mať rovnaký pozemok aj rovnako postelí.
+        for (sk.realms.civilization.core.Focus f : sk.realms.civilization.core.Focus.values()) for (Blueprint.Kind k : Blueprint.Kind.values()) {
+            List<Blueprint> looks = Blueprint.looks(f, k).stream().filter(b -> b != hut).toList();
+            for (Blueprint b : looks) helper.assertTrue(b.width() == looks.getFirst().width() && b.depth() == looks.getFirst().depth() && b.beds() == looks.getFirst().beds(), "Podoba " + b.id() + " má iný pozemok alebo postele");
+            if (k.home() && f != sk.realms.civilization.core.Focus.CAPITAL) helper.assertTrue(looks.size() == 4, "Podôb " + f + " " + k + " je " + looks.size());
+        }
         List<String> bad = new java.util.ArrayList<>();
         for (int i = 0; i < plans.size() * 4; i++) {
             Blueprint plan = plans.get(i / 4);
@@ -747,8 +753,8 @@ public final class CivGameTests {
         foreign.act(other, CivAction.of(2, CivAction.Kind.RENAME, null, 0, "Cudzie"));
         helper.assertTrue(!foreign.buildSnapshot(other).owner() && "Nové Mesto".equals(s.name()), "Cudzí hráč premenoval osadu");
         helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.FOCUS, null, sk.realms.civilization.core.Focus.CRAFT.ordinal(), "")) && s.focus() == sk.realms.civilization.core.Focus.CRAFT, "Zameranie sa nezmenilo");
-        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house2")), "Hráč dostal plán iného zamerania");
-        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house2")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
+        helper.assertTrue(!menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "trade_house_a")), "Hráč dostal plán iného zamerania");
+        helper.assertTrue(menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_house_a")) && menu.act(player, CivAction.of(1, CivAction.Kind.TAKE_PLAN, null, 0, "craft_builder"))
                 && count(player, CivContent.BUILDING_PLAN.get()) == 1, "Hráč nemá práve jeden stavebný plán");
         cleanup(helper, s);
         helper.succeed();

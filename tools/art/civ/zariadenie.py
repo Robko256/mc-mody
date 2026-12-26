@@ -34,6 +34,7 @@ HOME = (("counter3", "counter2", "counter0", "counter1"), (0, 1, 2), (0, 2, 1), 
 BEDROOM = (("wardrobe", "bench"), (2,), (), DESK, True)
 AUTO = ("_counter", "_wall_shelf", "_wardrobe", "_nightstand", "_hanger", "_curtain", "_bench")
 THINGS = ("chest", "barrel", "furnace", "smoker", "blast_furnace", "crafting_table", "lectern", "loom", "cartography_table", "smithing_table", "anvil", "composter", "brewing_stand", "cauldron", "water_cauldron")
+WINDOWS = ("glass_pane", "town_window", "town_casement")
 AIRY = ("_wall_shelf", "_hanger", "_curtain")
 
 
@@ -62,7 +63,7 @@ class Dom:
     def full(self, c):
         """Plný múr, na ktorom drží nábytok."""
         n = self.name(c)
-        return c in self.B and not self.free(c) and not any(t in n for t in kontrola.SEE) and n not in THINGS and not self.B[c].startswith(NS) and "biz_" not in n and n != "bookshelf"
+        return c in self.B and not self.free(c) and not any(t in n for t in kontrola.SEE) and n not in THINGS and (n.startswith(("town_brick", "town_plaster", "town_marble")) or not self.B[c].startswith(NS)) and "biz_" not in n and n != "bookshelf"
     def stand(self, c): return self.free(c) and self.free((c[0], c[1] + 1, c[2])) and not self.free((c[0], c[1] - 1, c[2]))
     def put(self, c, piece, **st):
         self.B[c] = f"{NS}{self.w}_{piece}" + ("[" + ",".join(f"{k}={v}" for k, v in sorted(st.items())) + "]" if st else "")
@@ -171,10 +172,10 @@ class Dom:
         # Závesy na okná.
         if curtain:
             for (px, py, pz), s in sorted(B.items()):
-                if not base(s).endswith("glass_pane") or not y <= py <= y + 2: continue
+                if not base(s).endswith(WINDOWS) or not y <= py <= y + 2: continue
                 for f, (dx, dz) in DIRS.items():
                     c = (px - dx, py, pz - dz)
-                    if (c[0], y, c[2]) not in room or not self.empty(c) or self.name((px + dx, py, pz + dz)).endswith("glass_pane"): continue
+                    if (c[0], y, c[2]) not in room or not self.empty(c) or self.name((px + dx, py, pz + dz)).endswith(WINDOWS): continue
                     if self.name((c[0], py + 1, c[2])).endswith("_curtain") is False and py == y + 2 and not self.empty(c): continue
                     self.put(c, "curtain", facing=OPP[f], open="true"); self.count["záves"] += 1; break
         busy = lambda c: not self.empty(c) and not self.name(c).endswith("_curtain")

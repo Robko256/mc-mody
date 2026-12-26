@@ -73,6 +73,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     private @Nullable ItemStackTemplate good;
     private @Nullable Focus viewed;
     private Blueprint.Kind kind = Blueprint.Kind.HOUSE;
+    /** Ktorá podoba domu sa v katalógu ukazuje. */
+    private int look;
     private boolean confirm;
     /** Podstránka záložky (plány v Stavbách, pozemky a hostia v Práci), {@code null} = záložka sama. */
     private @Nullable Tab sub;
@@ -659,9 +661,14 @@ public class CivScreen extends FramedScreen<CivMenu> {
                         rebuildWidgets();
                     }).selected(k == kind);
                 }
+                int looks = Blueprint.looks(now, kind).size();
+                if (looks > 1) button(Ui.RX1 - 62, Ui.RTOP + 87, 62, 11, Component.translatable("realms_civilization.catalog.look", Math.floorMod(look, looks) + 1, looks), UiButton.Kind.SECONDARY, () -> {
+                    look = Math.floorMod(look, looks) + 1;
+                    rebuildWidgets();
+                });
                 if (!own) return;
                 if (now.ordinal() == s.focus()) primary(176, Component.translatable("realms_civilization.catalog.take"), () -> {
-                    send(CivAction.Kind.TAKE_PLAN, null, 0, Blueprint.of(now, kind).id());
+                    send(CivAction.Kind.TAKE_PLAN, null, 0, Blueprint.of(now, kind, look).id());
                     onClose();
                 });
                 else if (!s.focusLocked()) primary(176, Component.translatable("realms_civilization.catalog.choose"), () -> send(CivAction.Kind.FOCUS, null, now.ordinal(), ""));
@@ -904,7 +911,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
         if (RingPages.has(t)) ring.background(g, s, t);
         if (RealmPages.has(t)) realm.background(g, s, t);
         if (t == Tab.ROADS) roads(g, s);
-        if (t == Tab.CATALOG) picture(g, viewed(s), kind);
+        if (t == Tab.CATALOG) photo(g, Blueprint.of(viewed(s), kind, look));
         if (t == Tab.SITES && site(s) != null) {
             CivSnapshot.SiteLine x = site(s);
             Blueprint b = Blueprint.get(x.plan());
@@ -919,7 +926,7 @@ public class CivScreen extends FramedScreen<CivMenu> {
     /** Budova hráča snímku nemá, namiesto nej je štítok. */
     private void picture(GuiGraphicsExtractor g, Blueprint b) {
         if (!b.own()) {
-            picture(g, b.focus(), b.kind());
+            photo(g, b);
             return;
         }
         Ui.card(g, Ui.RX0, Ui.RTOP, Ui.RX1, Ui.RTOP + 84);
@@ -928,8 +935,8 @@ public class CivScreen extends FramedScreen<CivMenu> {
     }
 
     /** Skutočná snímka stavby z hry (textures/gui/stavby). */
-    private void picture(GuiGraphicsExtractor g, Focus f, Blueprint.Kind k) {
-        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + (k.shared() ? Focus.CAPITAL : f).key() + "_" + k.key() + ".png");
+    private void photo(GuiGraphicsExtractor g, Blueprint b) {
+        Identifier id = Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "textures/gui/stavby/" + b.id() + ".png");
         g.fill(Ui.RX0 - 1, Ui.RTOP - 1, Ui.RX1 + 1, Ui.RTOP + 85, Ui.CARD_EDGE);
         g.blit(RenderPipelines.GUI_TEXTURED, id, Ui.RX0, Ui.RTOP, 0, 0, 176, 84, 352, 168, 352, 168);
     }
@@ -1528,10 +1535,10 @@ public class CivScreen extends FramedScreen<CivMenu> {
 
     private void catalog(GuiGraphicsExtractor g, CivSnapshot s) {
         Focus f = viewed(s);
-        Blueprint b = Blueprint.of(f, kind);
+        Blueprint b = Blueprint.of(f, kind, look);
         int y = Ui.RTOP + 89;
         String size = tr("realms_civilization.catalog.size", b.width(), b.depth()) + (b.beds() > 0 ? " · " + tr("realms_civilization.catalog.beds", b.beds()) : "");
-        Ui.text(g, font, size, Ui.RX0, y, 176, SOFT);
+        Ui.text(g, font, size, Ui.RX0, y, Blueprint.looks(f, kind).size() > 1 ? 110 : 176, SOFT);
         Ui.wrap(g, font, Component.translatable("realms_civilization.about." + kind.key()), Ui.RX0, y + 12, 176, Ui.INK, 2);
         List<Integer> need = new ArrayList<>();
         for (Material m : Material.values()) need.add(Material.pieces(b.materials().getOrDefault(m, 0)));
