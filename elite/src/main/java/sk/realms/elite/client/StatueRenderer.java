@@ -47,10 +47,9 @@ public final class StatueRenderer extends GeoBlockRenderer<StatueEntity, StatueR
         withRenderLayer(AutoGlowingGeoLayer::new);
     }
 
-    /** Veľkí tvorovia sa na podstavec zmenšia, malý Behemoth sa zväčší. */
+    /** Veľkí tvorovia sa na podstavec zmenšia, menší sa zväčšia, aby ich bolo vidieť aj z uličky. */
     static float scale(Kind k) {
-        float s = k.scale() / 100F, grow = k == Senti.BEHEMOTH ? 2.2F : 1;
-        return s * Math.min(grow, Math.min(WIDE / k.width(), HIGH / k.height()));
+        return k.scale() / 100F * Math.min(k == Senti.BEHEMOTH ? 2.2F : 1.6F, Math.min(WIDE / k.width(), HIGH / k.height()));
     }
 
     @Override public State createRenderState() { return new State(); }

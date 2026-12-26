@@ -290,9 +290,9 @@ public final class ReviewCapture {
         command("gamemode spectator @a");
         waitTicks(100);
         String[][] views = {{"ostrov", "46 150 118 150 18", "Rezidencia a most"}, {"zboku", "95 140 40 105 12", "Zboku"}, {"zozadu", "-40 142 -80 -30 14", "Zozadu"}, {"brana", "0.5 110 86 180 -4", "Od brány"}, {"most", "0.5 109.5 58 180 -5", "Most so sochami"}, {"most_sochy", "0.5 109.5 40 145 -4", "Sochy na moste"}, {"most_sochy2", "0.5 109.5 26 -145 -4", "Sochy na druhej strane"}, {"priecelie", "0.5 110 16 180 -22", "Priečelie"},
-                {"lod", "0.5 110 -3 180 -4", "Loď so sochami amokov"}, {"lod_socha", "2 110 -8 125 -2", "Amoky vľavo"}, {"lod_socha2", "-2 110 -14 -125 -2", "Amoky vpravo"}, {"lod_zozadu", "0.5 111 -25 0 -8", "Loď od výťahu a Red Moon"}, {"vytah", "3.5 110 -21 160 -8", "Klietkový výťah"},
+                {"lod", "0.5 110 -3 180 -4", "Loď so sochami amokov"}, {"lod_socha", "-4 110 -8 90 -4", "Amoky vľavo"}, {"lod_socha2", "4 110 -16 -90 -4", "Amoky vpravo"}, {"lod_zozadu", "0.5 111 -25 0 -8", "Loď od výťahu a Red Moon"}, {"vytah", "3.5 110 -21 160 -8", "Klietkový výťah"},
                 {"jedalen", "3.5 124 -23 12 2", "Jedáleň členov"}, {"jedalen_okno", "0.5 124.5 -16 0 -8", "Jedáleň a okno mory"}, {"kabinet", "-7 125 -4 128 14", "Kabinet s mestom na stole"}, {"kabinet2", "-14 124.5 -17 -40 8", "Kabinet z druhej strany"}, {"kniznica", "-7 124.5 -20 145 6", "Knižnica"}, {"kniznica2", "-14 124.5 -32 -55 6", "Knižnica pri kozube"},
-                {"spalna", "7.5 124.5 -17.5 -30 6", "Spálňa"}, {"spalna2", "14 124.5 -8 125 6", "Spálňa pri kozube"}, {"kupele", "7.5 125 -20 -150 12", "Kúpele"},
+                {"spalna", "8.5 124.5 -17.5 -20 6", "Spálňa"}, {"spalna2", "14 124.5 -8 125 6", "Spálňa pri kozube"}, {"spalna3", "8 124.5 -13 -28 8", "Posteľ"}, {"kupele", "7.5 125 -20 -150 12", "Kúpele"},
                 {"sien", "0.5 132.5 -27 0 -4", "Sieň siedmich od výťahu"}, {"sien_zozadu", "0.5 134 -3.5 180 6", "Sieň od okna"}, {"kupola", "0.5 132 -18 180 -68", "Nočná kupola"}, {"sien_bok", "-13 134 -30 -45 8", "Sieň z rohu"}};
         if (world) for (String[] v : views) {
             command("execute in realms_elite:astral run tp @a " + v[1]);
@@ -302,19 +302,27 @@ public final class ReviewCapture {
         command("gamemode creative @a", "clear @a");
         if (world) {
             // Socha sa prebudí, výťah vyvezie Argosa cez všetky podlažia, okno mory sa otvorí.
-            residence("0.5 109 38 145 -4");
-            waitTicks(40);
-            film("sidlo_socha", 80, () -> press(net.minecraft.core.BlockPos.betweenClosed(-14, 108, 26, -4, 113, 34), sk.realms.elite.astral.AstralContent.STATUE.get()));
+            for (int i : new int[] {0, 7}) {
+                residence((i == 0 ? "-5.5 111 " : "5.5 111 ") + (73.5 - i * 5) + (i == 0 ? " 90 -6" : " -90 -6"));
+                waitTicks(40);
+                film("sidlo_socha" + i, 70, () -> server(srv -> {
+                    ServerPlayer p = player(srv);
+                    var at = net.minecraft.core.BlockPos.findClosestMatch(p.blockPosition(), 12, 5, q -> p.level().getBlockState(q).is(sk.realms.elite.astral.AstralContent.STATUE.get())).orElseThrow();
+                    p.gameMode.useItemOn(p, p.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+                }));
+            }
             residence("0.5 109 -26 180 0");
             waitTicks(30);
-            film("sidlo_vytah", 170, () -> {
+            film("sidlo_vytah", 110, () -> {
                 residence("0.5 109 -29.5 0 0");
                 waitTicks(6);
                 server(srv -> ((sk.realms.elite.home.MotorEntity) player(srv).level().getBlockEntity(new net.minecraft.core.BlockPos(0, 109, -30))).go(22));
             });
-            residence("0.5 123 -12 0 -10");
-            waitTicks(30);
+            command("gamemode spectator @a");
+            residence("0.5 131 26 180 0");
+            waitTicks(60);
             film("sidlo_okno", 90, () -> press(net.minecraft.core.BlockPos.betweenClosed(3, 123, -5, 6, 127, -1), sk.realms.elite.home.HomeContent.PIECES.get(sk.realms.elite.home.Piece.WINDOW_CRANK).get()));
+            command("gamemode creative @a");
         }
         residence("0.5 109 -8 0 0");
         client("kamera", mc -> {

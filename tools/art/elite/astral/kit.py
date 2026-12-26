@@ -1,4 +1,4 @@
-"""Spoločné stavebné prvky pre ostrov (world.py), izby (rooms.py), miesto stretnutia (meeting.py) a dom vo svete ľudí (home.py)."""
+"""Spoločné stavebné prvky pre rezidenciu (residence.py), miesto stretnutia (meeting.py) a dom vo svete ľudí (home.py)."""
 import json, math, struct, sys, zlib
 import numpy as np
 

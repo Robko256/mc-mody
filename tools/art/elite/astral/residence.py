@@ -105,7 +105,7 @@ def steny(y0, y1, up, pas=3):
                 if (abs(x) == X0 - 1 or z in (Z0 + 1, Z1 - 1)) and get(x, y, z) == 'minecraft:' + BRICK:
                     c = z if abs(x) == X0 - 1 else x; r = y - y0
                     put(x, y, z, 'stripped_dark_oak_log[axis=y]' if c % 7 == 0 else 'dark_oak_planks' if r < pas else 'stripped_dark_oak_log[axis=x]' if r == pas or y == y1 else up)
-steny(L1 + 1, L2 - 1, 'gray_terracotta', 2); steny(L2 + 1, TOP - 1, 'gray_terracotta')
+steny(L1 + 1, L2 - 1, 'light_gray_terracotta', 2); steny(L2 + 1, TOP - 1, 'light_gray_terracotta')
 for x in range(-15, 16):
     for z in range(Z0 + 2, Z1 - 1):
         put(x, F, z, BR if abs(x) in (4,) and z % 4 == 0 else 'polished_blackstone' if abs(x) == 4 else 'black_concrete' if abs(x) < 4 and (x + z) % 2 else ST2 if (x // 2 + z // 2) % 2 else ST)
@@ -135,7 +135,7 @@ put(0, F + 1, LZ, 'realms_elite:home_lift[facing=south]')
 def stena(x0, z0, x1, z1):
     for x in range(x0, x1 + 1):
         for z in range(z0, z1 + 1):
-            for y in range(L1 + 1, L2): r = y - L1 - 1; c = x + z; put(x, y, z, 'stripped_dark_oak_log[axis=y]' if c % 5 == 0 else 'dark_oak_planks' if r < 2 else 'stripped_dark_oak_log[axis=x]' if r in (2, 6) else 'gray_terracotta')
+            for y in range(L1 + 1, L2): r = y - L1 - 1; c = x + z; put(x, y, z, 'stripped_dark_oak_log[axis=y]' if c % 5 == 0 else 'dark_oak_planks' if r < 2 else 'stripped_dark_oak_log[axis=x]' if r in (2, 6) else 'light_gray_terracotta')
 q = L1 + 1
 stena(-6, -34, -6, -2); stena(6, -34, 6, -2); stena(-15, -19, -7, -19); stena(7, -19, 15, -19)
 for x, z0, z1 in ((-6, -9, -7), (6, -9, -7), (-6, -27, -25), (6, -27, -25)): box(x, q, z0, x, q + 2, z1, AIR)
@@ -181,9 +181,15 @@ for z in range(-19, -6, 2): put(-2, q, z, H('chair', 'east')); put(2, q, z, H('c
 put(0, q, -4, H('armchair', 'north'))
 for z in (-18, -13, -8): put(0, q + 1, z, 'white_candle[candles=4,lit=true]')
 put(0, q + 1, -6, H('dinner_bell', 'south')); rug(-4, -22, 4, -3, q)
-for z in (-18, -9): put(0, L2 - 1, z, H('chandelier', 'south', 0, 'true'))
+# strop súkromného poschodia: vzor podlahy siene zhora nemá byť vidieť
+for x in range(-15, 16):
+    for z in range(-33, -2):
+        if get(x, L2 - 1, z) in AIRS and not (abs(x) < 3 and z < -27): put(x, L2 - 1, z, 'stripped_dark_oak_log[axis=x]' if z % 6 == 0 else 'spruce_planks')
+for z in (-18, -9): put(0, L2 - 2, z, H('chandelier', 'south', 0, 'true'))
 for x in (-11, 11): 
-    for z in (-10, -27): put(x, L2 - 1, z, H('chandelier', 'south', 0, 'true'))
+    for z in (-10, -27): put(x, L2 - 2, z, H('chandelier', 'south', 0, 'true'))
+for z in (-22, -17, -12):
+    for t in (-5, 5): put(t, q + 3, z, H('sconce', 'east' if t < 0 else 'west', 0, 'true'))
 for z in list(range(-24, -10)): put(-5, q, z, H('cabinet', 'east')); put(5, q, z, H('cabinet', 'west'))
 # ------------------------------------------------ Sieň siedmich
 w = L2 + 1; put(0, w, CZ, 'realms_elite:hall_table')
@@ -200,13 +206,15 @@ for s in (-1, 1):                              # pri stenách skrinky so sviečk
 # ------------------------------------------------ okno mory (otvára sa kľukou v jedálni), sochy majú svetlo, v rezidencii nič nevznikne
 put(0, CYR, Z1, 'realms_elite:home_window[facing=south]'); put(5, q + 1, -3, 'polished_deepslate'); put(5, q, -3, 'polished_deepslate'); put(5, q + 2, -3, H('window_crank', 'west'))
 def light(x, y, z, n): put(x, y, z, f'light[level={n}]') if get(x, y, z) in AIRS else None
-for x in range(-13, 14, 5):
-    for z in range(-33, -2, 5):
-        light(x, F + 6, z, 14); light(x, L1 + 5, z, 14); light(x, L2 + 5, z, 14)
+for x in range(-14, 15, 4):
+    for z in range(-33, -2, 4):
+        light(x, F + 6, z, 15); light(x, L1 + 4, z, 15); light(x, L2 + 5, z, 15)
+for x in (-11, 11):
+    for z in range(-33, -2, 4): light(x, F + 4, z, 15)
 for z in range(6, 78, 6):
     for x in (-3, 3): light(x, F + 6, z, 13)
 for x, z in ((-7, 84), (7, 84), (0, 80), (-8, 92), (8, 92), (0, 91)): light(x, F + 5, z, 13)
 for x in (-8, 0, 8):
-    for z in (CZ - 8, CZ, CZ + 8): light(x, TOP + 8, z, 13)
+    for z in (CZ - 8, CZ, CZ + 8): light(x, TOP + 8, z, 15)
 print('F', F, 'L1', L1, 'L2', L2, 'TOP', TOP, 'CYR', CYR, 'CZ', CZ)
 save(sys.argv[1])

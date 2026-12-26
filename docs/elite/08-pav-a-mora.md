@@ -2,6 +2,8 @@
 
 Nahrádza stvorenie bytostí z docs/elite/07 a chov z docs/elite/04. Koncept schválil zakladateľ 25. 12. (správy 12:44 až 16:35).
 
+> **Zmena 26. 12.:** chov a virárium sú zrušené, pierok je neobmedzene (`15-dom-a-rezidencia.md`).
+
 ## Dohodnuté
 - **Farby**: mora a kostým fialové, páv kráľovsky modrý, zlaté doplnky. Prostredie nie je fialové. Hviezda Čepele je znak Elity, nikto ju nenosí.
 - **Palica na útok, vejár na bránenie.** Moci na jednom kolese: vľavo mora, vpravo páv.

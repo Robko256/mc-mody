@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: dom a rezidencia (5. z 5 častí prerábky Argosa)
+- **Stav**: `docs/elite/15-dom-a-rezidencia.md`. Dom vo svete ľudí a rezidencia na Dvore Siedmich podľa schváleného konceptu, chov zrušený, efekty ako 3D modely v pohybe.
+- **Testy**: JUnit, 183 GameTestov Elity (nové `elite_vault` = sochy, výťah, presun trezora), snímky a videá z hry `dom`, `sidlo`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
+- **Ďalší krok**: pripomienky zakladateľa z hrania; častice u ostatných členov Elity rieši ich vlákno.
+
 ## 2026-12-26 – Elite: Argos funguje aj bez ľudí
 - **Stav**: `docs/elite/14-bez-ludi.md`. Všetky moci, 17 amokov a 28 akumov účinkujú na obyčajné tvory v prázdnom svete, Red Moon bez čakania, priame klávesy (Z zánik, Alt + 1 až 8 moci), nápis, čo klávesy práve robia, zánik morfingom, miesto „Okolo teba“ v okne Svet, väčší Argos na tróne.
 - **Testy**: 183 GameTestov Elity a Economy (nové `reign_wild`, `reign_wild_akumas`, `reign_wild_mights`), snímky a videá `REVIEW_SCENE=argos_volne`.
