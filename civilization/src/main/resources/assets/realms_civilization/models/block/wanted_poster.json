@@ -1,0 +1,147 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "0": "realms_civilization:block/wanted_poster",
+    "particle": "realms_civilization:block/wanted_poster"
+  },
+  "elements": [
+    {
+      "name": "papier",
+      "from": [
+        2,
+        1,
+        15.4
+      ],
+      "to": [
+        14,
+        15.6,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1,
+            16
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            1
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "roh",
+      "from": [
+        2,
+        1,
+        14.9
+      ],
+      "to": [
+        4,
+        2.6,
+        15.4
+      ],
+      "rotation": {
+        "origin": [
+          3,
+          2.6,
+          15.4
+        ],
+        "axis": "x",
+        "angle": -22.5
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            13,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            13,
+            13,
+            16,
+            16
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            13,
+            1,
+            16
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            13,
+            1,
+            16
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            13,
+            15,
+            16,
+            16
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}
