@@ -64,7 +64,7 @@ public final class Reign {
     /** Kde je predmet, na ktorý je moc naviazaná: pri agentovi, niekde vo svete, zničený. */
     public static final int WITH = 0, LOOSE = 1, BROKEN = 2;
 
-    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, NO_FEATHER, NO_COCOONS, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS, INSIDE, THREE, SAME, NO_BEAST }
+    public enum Refusal { NONE, NOT_FOUNDER, MAGIC, NO_INSECT, NO_PERSON, CHILD, TAKEN, REFUSED, LIMIT, GONE, RESTING, NO_TARGET, NO_POWER, BUSY, NEAR, NO_PLACE, HALTED, PLAYER, EMPTY, NO_EYES, NO_ITEM, NO_SLEEPERS, INSIDE, THREE, SAME, NO_BEAST }
 
     public static final class Servant {
         public int id;
@@ -311,8 +311,6 @@ public final class Reign {
         for (Servant s : servants) if (s.senti > 0 && !s.loan) n++;
         return n;
     }
-
-    public int feathers() { return flock.feathers(living()); }
 
     /** Živý amok tohto druhu; naraz je z každého jeden. */
     public Servant of(Senti k) {

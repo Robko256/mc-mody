@@ -33,13 +33,14 @@ import sk.realms.elite.world.EliteSavedData;
 import sk.realms.elite.world.EliteService;
 import sk.realms.elite.world.InsectEntity;
 
-/** Vstup do Astrálu, návrat, smrť zakladateľa na tróne, sedenie a skleník. O všetkom rozhoduje server. */
+/** Vstup na Dvor Siedmich, návrat, smrť zakladateľa na tróne a sedenie. O všetkom rozhoduje server. */
 public final class AstralService {
     public static final ResourceKey<Level> ASTRAL = ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath(RealmsElite.MODID, "astral"));
-    /** Pred bránou smerom k palácu; trón v sieni; skleník (súradnice z tools/art/elite/astral/world.py). */
-    private static final Vec3 ARRIVAL = new Vec3(0.5, 101, 55.5);
-    public static final BlockPos THRONE = new BlockPos(0, 112, -63);
-    private static final AABB GREENHOUSE = new AABB(69, 101, -5, 90, 116, 32);
+    /** Pred bránou na konci mosta; trón v Sieni siedmich chrbtom k oknu mory; stred kupoly (súradnice z tools/art/elite/astral/residence.py). */
+    private static final Vec3 ARRIVAL = new Vec3(0.5, 109, 90.5);
+    public static final BlockPos THRONE = new BlockPos(0, 131, -10);
+    private static final BlockPos DOME = new BlockPos(0, 133, -18);
+    private static final AABB HALL = new AABB(-14, 131, -32, 15, 160, -3);
     private static final String SEAT = "realms_elite_seat";
     /** Kto práve prešiel bránou, nech ho hneď nevráti (tik servera). */
     private static final Map<UUID, Integer> PASSED = new HashMap<>();
@@ -177,7 +178,7 @@ public final class AstralService {
             m.backAt = null;
             EliteSavedData.get(server).setDirty();
         }
-        go(sp, astral, new Vec3(THRONE.getX() + 0.5, THRONE.getY(), THRONE.getZ() + 2), 0);
+        go(sp, astral, new Vec3(THRONE.getX() + 0.5, THRONE.getY(), THRONE.getZ() - 1.5), 180);
         sp.sendSystemMessage(Component.translatable("realms_elite.astral.spared"));
         BlockState s = astral.getBlockState(THRONE);
         if (s.is(AstralContent.THRONE)) sit(sp, THRONE, s);
@@ -195,7 +196,7 @@ public final class AstralService {
         Entity seat = EntityType.INTERACTION.create(level, EntitySpawnReason.TRIGGERED);
         if (seat == null) return;
         float turn = AstralBlocks.Chair.turn(s);
-        seat.snapTo(at.getX() + 0.5, at.getY() + (s.is(AstralContent.THRONE) ? 1.5 : 1), at.getZ() + 0.5 + (s.is(AstralContent.THRONE) ? 0.3 : 0), -turn, 0);
+        seat.snapTo(at.getX() + 0.5, at.getY() + (s.is(AstralContent.THRONE) ? 1.5 : 1), at.getZ() + 0.5 + (s.is(AstralContent.THRONE) ? 0.3 * Math.cos(Math.toRadians(turn)) : 0), -turn, 0);
         seat.addTag(SEAT);
         level.addFreshEntity(seat);
         sp.startRiding(seat, true, true);
@@ -236,6 +237,9 @@ public final class AstralService {
     public static void tick(MinecraftServer server) {
         ManorService.tick(server);
         for (ServerPlayer sp : server.getPlayerList().getPlayers()) enthrone(sp);
+        ServerLevel court = server.getLevel(ASTRAL);
+        // Pod kupolou lietajú mory a klavír v knižnici hrá.
+        if (court != null && !court.players().isEmpty()) sk.realms.elite.home.HomeService.tick(court, DOME, HALL);
         if (!FALLEN.isEmpty()) {
             for (UUID id : FALLEN) {
                 ServerPlayer sp = server.getPlayerList().getPlayer(id);
@@ -250,31 +254,5 @@ public final class AstralService {
         // Kto spadne z ostrova, vráti sa k bráne; opustené sedadlá zmiznú.
         for (ServerPlayer sp : java.util.List.copyOf(astral.players())) if (sp.getY() < 12 && !sp.isSpectator() && !Meeting.zone(sp)) go(sp, astral, ARRIVAL, 180);
         for (Entity e : java.util.stream.StreamSupport.stream(astral.getAllEntities().spliterator(), false).filter(e -> e.entityTags().contains(SEAT) && !e.isVehicle()).toList()) e.discard();
-        greenhouse(server, astral);
-        Nursery.tick(server, astral);
-    }
-
-    /** V skleníku žije všetkých dvanásť druhov; raz za herný deň sa doplnia tie, ktoré chýbajú. */
-    public static boolean greenhouse(net.minecraft.world.phys.Vec3 at) { return GREENHOUSE.contains(at); }
-
-    private static void greenhouse(MinecraftServer server, ServerLevel astral) {
-        Order o = EliteService.order(server);
-        long day = EconomyService.day(server);
-        BlockPos mid = BlockPos.containing(GREENHOUSE.getCenter());
-        if (o.greenhouseDay == day + 1 || !astral.isLoaded(mid) || !astral.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(mid))) return;
-        o.greenhouseDay = day + 1;
-        EliteSavedData.get(server).setDirty();
-        var here = astral.getEntitiesOfClass(InsectEntity.class, GREENHOUSE.inflate(6), e -> !e.owned());
-        for (int i = 0; i < 2 * Order.SPECIES; i++) {
-            int piece = i;
-            if (here.stream().anyMatch(e -> e.piece() == piece)) continue;
-            InsectEntity e = (Order.kind(piece) == Order.MOTH ? EliteContent.MOTH : EliteContent.BUTTERFLY).get().create(astral, EntitySpawnReason.MOB_SUMMONED);
-            if (e == null) continue;
-            var r = astral.getRandom();
-            e.snapTo(GREENHOUSE.minX + 2 + r.nextDouble() * 17, 103 + r.nextDouble() * 4, Order.kind(piece) == Order.MOTH ? 17 + r.nextDouble() * 13 : GREENHOUSE.minZ + 2 + r.nextDouble() * 15, r.nextFloat() * 360, 0);
-            e.species(Order.species(piece));
-            e.setPersistenceRequired();
-            astral.addFreshEntity(e);
-        }
     }
 }

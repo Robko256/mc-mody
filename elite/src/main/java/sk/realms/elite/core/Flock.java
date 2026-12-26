@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pávy a mory zakladateľa a osem mocí kolesa ako záznamy (docs/elite/08). Čistá logika bez Minecraftu. Pierko nie je predmet, ktorý by sa dal
- * zdvojiť: koľko ich vo vejári je, sa vždy vypočíta z počtu pávov a živých sentimonštier.
+ * Osem mocí kolesa, spiace mory, kukly a videné podoby ako záznamy (docs/elite/08). Čistá logika bez Minecraftu. Pierok má Argos vo
+ * vejári, koľko chce; z každého druhu amoka žije jeden.
  */
 public final class Flock {
     /**
@@ -57,23 +57,6 @@ public final class Flock {
 
     public static final int SIGHTS = 12, SLEEPERS = 24;
 
-    /** Strop skleníka: toľko kukiel sa zmestí a toľko ich treba na Noc môr. */
-    public static final int CEILING = 12;
-    public static final int LARVAE = 4, SWARM = 12;
-    /** Koľko citov musia sentimonštrá z ľudí nabrať na jedno vajce. */
-    public static final int EGG = 10;
-
-    /** Húsenica: raz za deň dorastie. Keď zje vec obete, vyjde z nej mora, ktorá ju nájde sama. */
-    public static final class Larva {
-        public long since = -1;
-        public String person = "", name = "";
-    }
-
-    /** Kukla mory, ktorá pozná svoju obeť. */
-    public static final class Seeker {
-        public String person = "", name = "";
-    }
-
     /** Človek v kukle; {@code servant} = číslo jeho Dvojníka, 0 = je tam len väznený. */
     public static final class Cell {
         public int id, servant, hits;
@@ -81,20 +64,8 @@ public final class Flock {
         public double x, y, z;
     }
 
-    public boolean white;
-    public int blue;
-    /** Vytrhnuté pierka, každé na jedno sentimonštrum. */
-    public int loose;
-    /** Vajcia: deň, keď pribudli. */
-    public List<Long> eggs = new ArrayList<>();
-    /** City nabrané z ľudí od posledného vajca. */
-    public double drawn;
-    public int moths, cocoons;
-    public List<Larva> larvae = new ArrayList<>();
-    public List<Seeker> seekers = new ArrayList<>();
     public List<Cell> cells = new ArrayList<>();
     public int nextCell = 1;
-    public long day = -1, hatched = -1;
     public int selected;
     /** Sekundy do ďalšieho použitia základnej a hlbšej podoby. */
     public int[] rest = new int[Might.values().length], deep = new int[Might.values().length];
@@ -105,7 +76,7 @@ public final class Flock {
     /** Cit vytiahnutý z človeka, ktorý čaká na vec: 1 + poradie emócie, 0 = nič. */
     public int pulled;
     /** Kroky sprievodcu. */
-    public boolean used, slashed, warded, fed, deeper, snapped, wheeled, doomed, direct;
+    public boolean used, slashed, warded, deeper, snapped, wheeled, doomed, direct;
 
     public Flock sane() {
         int n = Might.values().length;
@@ -113,26 +84,9 @@ public final class Flock {
         if (deep == null || deep.length != n) deep = new int[n];
         if (sleepers == null) sleepers = new ArrayList<>();
         if (seen == null) seen = new ArrayList<>();
-        if (eggs == null) eggs = new ArrayList<>();
-        if (larvae == null) larvae = new ArrayList<>();
-        while (larvae.size() < LARVAE) larvae.add(new Larva());
-        if (seekers == null) seekers = new ArrayList<>();
         if (cells == null) cells = new ArrayList<>();
         selected = Math.floorMod(selected, n);
         return this;
-    }
-
-    public int peacocks() { return (white ? 1 : 0) + blue; }
-
-    /** Pierka vo vejári: každý páv dá jedno, kým z neho nežije sentimonštrum. */
-    public int feathers(int living) { return Math.max(0, peacocks() - living) + loose; }
-
-    /** Prvé vajce: zakladateľ doň vložil vlastný cit a vyliahol sa biely páv. */
-    public boolean hatch(long day) {
-        if (white) return false;
-        white = true;
-        hatched = day;
-        return true;
     }
 
     public boolean ready(Might m, boolean deeper) { return (deeper ? deep : rest)[m.ordinal()] <= 0; }
@@ -163,63 +117,5 @@ public final class Flock {
         seen.removeIf(s::same);
         seen.addFirst(s);
         while (seen.size() > SIGHTS) seen.removeLast();
-    }
-
-    /** Vypustí more v nočnej polovici; {@code false} = je ich tam dosť. */
-    public boolean settle() {
-        if (moths >= SWARM) return false;
-        moths++;
-        return true;
-    }
-
-    /** Húsenica zje osobnú vec. */
-    public boolean feed(int nest, String person, String name) {
-        if (nest < 0 || nest >= larvae.size()) return false;
-        Larva l = larvae.get(nest);
-        if (l.since < 0 || !l.person.isEmpty()) return false;
-        l.person = person;
-        l.name = name;
-        return fed = true;
-    }
-
-    /** Dobehne všetky dni, ktoré medzitým prešli; {@code true} = niečo sa zmenilo. */
-    public boolean grow(long now) {
-        if (day < 0) day = now;
-        if (now <= day) return false;
-        // Po dlhej prestávke stačí posledný mesiac, viac by sa aj tak nezmestilo.
-        for (day = Math.max(day, now - 28); day < now; ) next(++day);
-        return true;
-    }
-
-    private void next(long d) {
-        for (var it = eggs.iterator(); it.hasNext(); ) if (d > it.next()) {
-            it.remove();
-            blue++;
-        }
-        // Prvé modré vajce znesie biely sám, ďalšie rastú z citov, ktoré sentimonštrá berú ľuďom.
-        if (white && blue == 0 && eggs.isEmpty() && d > hatched) eggs.add(d);
-        while (white && drawn >= EGG && eggs.size() < 3) {
-            drawn -= EGG;
-            eggs.add(d);
-        }
-        if (moths == 0) return;
-        cocoons = Math.min(CEILING, cocoons + Math.max(1, moths / 2));
-        moths = Math.min(SWARM, moths + 1);
-        for (Larva l : larvae) {
-            if (l.since >= 0 && d > l.since) {
-                if (l.person.isEmpty()) {
-                    // Bez veci obete čaká deň a potom je z nej obyčajná kukla.
-                    if (d - l.since < 2) continue;
-                    cocoons = Math.min(CEILING, cocoons + 1);
-                } else {
-                    Seeker s = new Seeker();
-                    s.person = l.person;
-                    s.name = l.name;
-                    seekers.add(s);
-                }
-                l.person = l.name = "";
-                l.since = d;
-            } else if (l.since < 0) l.since = d;
-        }
     }
 }

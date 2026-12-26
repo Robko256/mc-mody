@@ -1,0 +1,1 @@
+{"ambientocclusion":false,"textures":{"t":"realms_elite:block/residence/brass","particle":"realms_elite:block/residence/brass"},"elements":[{"from":[7.5,0,7.5],"to":[8.5,16,8.5],"faces":{"north":{"texture":"#t"},"south":{"texture":"#t"},"east":{"texture":"#t"},"west":{"texture":"#t"},"up":{"texture":"#t"},"down":{"texture":"#t"}}}]}

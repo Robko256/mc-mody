@@ -765,7 +765,6 @@ public final class ReignGameTests {
         var level = helper.getLevel();
         Reign r = ReignService.reign(server);
         r.flock = new Flock().sane();
-        r.flock.hatch(0);
         UUID who = person(helper, f, 2);
         f.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Folk.where(server, who).body().getEyePosition());
         Reign.Refusal made = Plumes.summon(f, Senti.BEHEMOTH.ordinal());

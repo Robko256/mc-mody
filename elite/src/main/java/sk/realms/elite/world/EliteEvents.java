@@ -34,7 +34,6 @@ public final class EliteEvents {
             Press.reset();
             sk.realms.elite.astral.AstralService.reset();
             sk.realms.elite.astral.Meeting.reset();
-            sk.realms.elite.astral.Nursery.reset();
             sk.realms.elite.reign.ReignService.reset();
         });
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {

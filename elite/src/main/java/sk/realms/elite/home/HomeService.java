@@ -28,7 +28,7 @@ public final class HomeService {
     private static final int MOTHS = 12, BIRTH = 60;
     /** Pieseň, ktorú klavír zahrá: poltóny od F♯, −1 = pomlka. */
     private static final int[] SONG = {3, 7, 10, 15, 14, 10, 7, -1, 2, 5, 10, 14, 12, 10, 5, -1, 0, 3, 7, 12, 10, 7, 3, -1, 2, 5, 8, 14, 15, -1, 10, 3};
-    private static final java.util.Map<BlockPos, long[]> PLAYING = new java.util.HashMap<>();
+    private static final java.util.Map<net.minecraft.core.GlobalPos, long[]> PLAYING = new java.util.HashMap<>();
 
     private HomeService() { }
 
@@ -47,7 +47,7 @@ public final class HomeService {
             case LIGHT -> light(level, pos, s, piece);
             case LIFT -> MotorEntity.call(sp, pos);
             case PIANO -> {
-                BlockPos at = pos.immutable();
+                var at = net.minecraft.core.GlobalPos.of(level.dimension(), pos.immutable());
                 if (PLAYING.remove(at) == null) PLAYING.put(at, new long[] {level.getGameTime(), 0});
             }
             case DINNER -> {
@@ -91,12 +91,13 @@ public final class HomeService {
     /** Každý tik: klavír hrá a v streche sa rodia mory. */
     public static void tick(ServerLevel level, BlockPos attic, AABB room) {
         PLAYING.entrySet().removeIf(e -> {
+            if (e.getKey().dimension() != level.dimension()) return false;
             long[] t = e.getValue();
             if (level.getGameTime() < t[0]) return false;
             int note = SONG[(int) t[1] % SONG.length];
-            if (note >= 0) level.playSound(null, e.getKey(), SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.RECORDS, 1.2F, (float) Math.pow(2, (note - 12) / 12.0));
+            if (note >= 0) level.playSound(null, e.getKey().pos(), SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.RECORDS, 1.2F, (float) Math.pow(2, (note - 12) / 12.0));
             t[0] = level.getGameTime() + 6;
-            return ++t[1] >= SONG.length * 2L || !(level.getBlockState(e.getKey()).getBlock() instanceof HomeBlock);
+            return ++t[1] >= SONG.length * 2L || !(level.getBlockState(e.getKey().pos()).getBlock() instanceof HomeBlock);
         });
         if (level.getGameTime() % BIRTH != 0 || !level.isLoaded(attic) || level.getNearestPlayer(attic.getX(), attic.getY(), attic.getZ(), 40, false) == null) return;
         if (level.getEntitiesOfClass(InsectEntity.class, room).size() >= MOTHS) return;

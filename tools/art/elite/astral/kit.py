@@ -147,6 +147,28 @@ def wing(x0, x1, z0, z1, y1, bay=8, w=3, h=9, roof=7, back=True):
         for zz in range(z - 3, z + 1): put(m - 1, y1 + 5, zz, stair('deepslate_tile', 'east')); put(m + 1, y1 + 5, zz, stair('deepslate_tile', 'west'))
 
 
+# ------------------------------------------------------------------ nábytok Argosa (bloky home_*, spoločné pre dom aj rezidenciu)
+AIRS = {'minecraft:air', 'minecraft:cave_air'}
+H = lambda k, f='south', p=0, lit=None: f'realms_elite:home_{k}[facing={f},part={p}' + (f',lit={lit}' if lit else '') + ']'
+RIGHT = {'north': (1, 0), 'east': (0, 1), 'south': (-1, 0), 'west': (0, -1)}
+def row(k, x, y, z, f, n, part=None):
+    for i in range(n): put(x + RIGHT[f][0] * i, y, z + RIGHT[f][1] * i, H(k, f, i if part is None else part(i)))
+def tall(k, x, y, z, f): put(x, y, z, H(k, f, 0)); put(x, y + 1, z, H(k, f, 1))
+def sofa(x, y, z, f, n=3): row('sofa', x, y, z, f, n, lambda i: 0 if i == 0 else 2 if i == n - 1 else 1)
+def rug(x0, z0, x1, z1, y, a='light_gray', b='black'):
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1):
+            if get(x, y, z) in AIRS: put(x, y, z, (b if x in (x0, x1) or z in (z0, z1) else a) + '_carpet')
+def books(x, z, f, y0, y1):
+    for y in range(y0, y1 + 1): put(x, y, z, H('bookcase', f, 1 if y == y1 else 0))
+def NEBESA(x0, x1, z0, z1, y):
+    """Nebesá nad posteľou: štyri stĺpiky, zlatý veniec a modrá látka."""
+    for x in (x0, x1):
+        for q in range(1, 3): put(x, y + q, z1, 'dark_oak_fence')
+        for q in range(0, 3): put(x, y + q, z0, 'dark_oak_fence')
+    for x in range(x0, x1 + 1):
+        for z in range(z0, z1 + 1): put(x, y + 3, z, 'stripped_dark_oak_log[axis=y]' if x in (x0, x1) and z in (z0, z1) else 'black_wool')
+
 
 def save(out, keep_empty=False):
     """Zapíše kocky po chunkoch (číta astral/AstralGenerator.Island)."""

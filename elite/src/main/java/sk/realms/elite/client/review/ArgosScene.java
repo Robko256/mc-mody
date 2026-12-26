@@ -347,7 +347,7 @@ final class ArgosScene {
         r.waitTicks(5);
         face(r);
         // Trón.
-        r.command("execute in realms_elite:astral run tp @a 0.5 111 -55 180 0");
+        r.command("execute in realms_elite:astral run tp @a 0.5 131 -14 0 0");
         r.until("Dvor", mc -> mc.level != null && mc.level.dimension().identifier().getPath().equals("astral") && mc.screen == null);
         r.waitTicks(60);
         view(r, CameraType.THIRD_PERSON_FRONT, 60, false);

@@ -167,9 +167,9 @@ public final class AstralBlocks {
         }
     }
 
-    /** Kreslo člena; seat 1 až 6 je miesto pri stole a určuje natočenie k jeho stredu. */
+    /** Trón a kreslo člena; seat určuje natočenie: 0 až 6 sú siedmy kruhu od juhu, 7 až 13 to isté otočené chrbtom. */
     public static final class Chair extends Furniture {
-        public static final IntegerProperty SEAT = IntegerProperty.create("seat", 0, 6);
+        public static final IntegerProperty SEAT = IntegerProperty.create("seat", 0, 13);
 
         public Chair(Properties p) {
             super(p);
@@ -180,14 +180,41 @@ public final class AstralBlocks {
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(SEAT); }
 
         /** Otočenie okolo zvislej osi v stupňoch; 0 = hľadí na juh. */
-        public static float turn(BlockState s) { return s.hasProperty(SEAT) ? -s.getValue(SEAT) * 360F / 7 : 0; }
+        public static float turn(BlockState s) {
+            if (!s.hasProperty(SEAT)) return 0;
+            int n = s.getValue(SEAT);
+            return n < 7 ? -n * 360F / 7 : 180 - (n - 7) * 360F / 7;
+        }
     }
 
     public static final class FurnitureEntity extends BlockEntity {
         public FurnitureEntity(BlockPos at, BlockState s) { super(AstralContent.FURNITURE.get(), at, s); }
     }
 
-    /** Trezor pod trónom otvorí jedine zakladateľ. */
+    /** Kus mesta na stole v kabinete: klik otvorí okno Elity, z ktorého Argos vyberá cieľ. */
+    public static final class MapHouse extends Block {
+        public static final IntegerProperty PART = IntegerProperty.create("part", 0, 3);
+        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 8, 15);
+
+        public MapHouse(Properties p) { super(p); }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART); }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(PART, c.getLevel().getRandom().nextInt(4)); }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos at, CollisionContext c) { return SHAPE; }
+
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
+            if (player instanceof ServerPlayer sp && EliteService.founder(sp)) sk.realms.elite.menu.EliteMenu.open(sp);
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    /** Trezor zo starej rezidencie otvorí jedine zakladateľ. */
     public static final class Vault extends BaseEntityBlock {
         public static final MapCodec<Vault> CODEC = simpleCodec(Vault::new);
 

@@ -35,7 +35,7 @@ final class FixScene {
         r.waitTicks(15);
         r.shot("opravy/menu", "Kláves B otvorí Elitu", "gui", null, null);
         r.client("zavri", mc -> mc.player.closeContainer());
-        r.command("execute in realms_elite:astral run tp @a 0.5 111 -55 180 0");
+        r.command("execute in realms_elite:astral run tp @a 0.5 131 -14 0 0");
         r.waitTicks(80);
         r.server(srv -> AstralService.review(ReviewCapture.player(srv), true));
         r.waitTicks(20);

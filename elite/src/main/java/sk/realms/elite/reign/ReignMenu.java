@@ -94,7 +94,7 @@ public class ReignMenu extends AbstractContainerMenu {
         /** Cieľ rozkazov: vybraný človek, alebo tvor, na ktorého sa zakladateľ pozeral pri otvorení. */
         public String aim = "", message = "", who = "";
         public boolean ok, magic, away, projecting;
-        public int seen, moths, feathers, peacocks, living, cocoons, select, tab = -1;
+        public int seen, moths, living, select, tab = -1;
         /** 1 + akuma, ktorý vznikne z tvora, na ktorého Argos ukázal, a akumovia, ktorých už má. */
         public int beast;
         public List<Integer> taken = new ArrayList<>();
@@ -408,10 +408,7 @@ public class ReignMenu extends AbstractContainerMenu {
         v.who = person;
         v.tab = tab;
         v.moths = EliteService.member(sp).cane.size();
-        v.feathers = r.feathers();
-        v.peacocks = r.flock.peacocks();
         v.living = r.living();
-        v.cocoons = r.flock.cocoons;
         v.ruins = Ruins.waiting(server);
         v.mending = Ruins.mending(server);
         String wanted = text.strip().toLowerCase(Locale.ROOT);

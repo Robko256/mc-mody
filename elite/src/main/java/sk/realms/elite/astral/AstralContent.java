@@ -35,7 +35,14 @@ public final class AstralContent {
     public static final DeferredBlock<Block> LAVENDER = BLOCKS.registerBlock("lavender", AstralBlocks.Lavender::new, p -> p.mapColor(MapColor.COLOR_PURPLE).noCollision().instabreak().sound(SoundType.GRASS).offsetType(net.minecraft.world.level.block.state.BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY));
     public static final DeferredBlock<Block> WISTERIA = BLOCKS.registerBlock("wisteria", Block::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(0.2F).sound(SoundType.CHERRY_LEAVES).noOcclusion().isSuffocating((s, l, at) -> false).isViewBlocking((s, l, at) -> false));
     public static final DeferredBlock<Block> GATE = BLOCKS.registerBlock("astral_gate", AstralBlocks.Gate::new, p -> p.mapColor(MapColor.COLOR_PURPLE).noCollision().strength(-1).sound(SoundType.GLASS).lightLevel(s -> 12).noLootTable().pushReaction(PushReaction.BLOCK));
-    public static final DeferredBlock<Block> THRONE = BLOCKS.registerBlock("throne", AstralBlocks.Furniture::new, AstralContent::furniture);
+    /** Rezidencia: jantárové okná a lampáše, nočná kupola, mreža výťahu, mesto na stole a sochy (tools/art/elite/rezidencia.py). */
+    public static final DeferredBlock<Block> AMBER_WINDOW = BLOCKS.registerBlock("amber_window", Block::new, p -> glass(p).mapColor(MapColor.COLOR_ORANGE).lightLevel(s -> 12));
+    public static final DeferredBlock<Block> AMBER_LANTERN = BLOCKS.registerBlock("amber_lantern", AstralBlocks.Lantern::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(1).sound(SoundType.LANTERN).lightLevel(s -> 15).noOcclusion());
+    public static final DeferredBlock<Block> STAR_VAULT = BLOCKS.registerBlock("star_vault", Block::new, p -> glass(p).mapColor(MapColor.COLOR_BLUE).lightLevel(s -> 7));
+    public static final DeferredBlock<Block> LIFT_CAGE = BLOCKS.registerBlock("lift_cage", net.minecraft.world.level.block.IronBarsBlock::new, p -> p.mapColor(MapColor.GOLD).strength(3, 1200).sound(SoundType.METAL).noOcclusion());
+    public static final DeferredBlock<Block> MAP_HOUSE = BLOCKS.registerBlock("map_house", AstralBlocks.MapHouse::new, p -> p.mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> 4));
+    public static final DeferredBlock<Block> STATUE = BLOCKS.registerBlock("statue", StatueBlock::new, p -> p.mapColor(MapColor.DEEPSLATE).strength(3, 1200).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion().noLootTable().lightLevel(s -> 5).pushReaction(PushReaction.BLOCK));
+    public static final DeferredBlock<Block> THRONE = BLOCKS.registerBlock("throne", AstralBlocks.Chair::new, AstralContent::furniture);
     public static final DeferredBlock<Block> CHAIR = BLOCKS.registerBlock("hall_chair", AstralBlocks.Chair::new, AstralContent::furniture);
     public static final DeferredBlock<Block> TABLE = BLOCKS.registerBlock("hall_table", AstralBlocks.Furniture::new, p -> furniture(p).noCollision());
     public static final DeferredBlock<Block> VAULT = BLOCKS.registerBlock("astral_vault", AstralBlocks.Vault::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(50, 1200).sound(SoundType.NETHERITE_BLOCK).lightLevel(s -> 7));
@@ -45,8 +52,10 @@ public final class AstralContent {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AstralBlocks.VaultEntity>> VAULT_ENTITY =
             ENTITIES.register("astral_vault", () -> new BlockEntityType<>(AstralBlocks.VaultEntity::new, Set.of(VAULT.get())));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StatueEntity>> STATUE_ENTITY = ENTITIES.register("statue", () -> new BlockEntityType<>(StatueEntity::new, Set.of(STATUE.get())));
+
     /** Čo si zakladateľ môže vziať na prestavbu. */
-    public static final List<DeferredBlock<Block>> ITEMIZED = List.of(STAR_WINDOW, LANTERN, STRIP_LIGHT, LAVENDER, WISTERIA, THRONE, CHAIR, TABLE, VAULT);
+    public static final List<DeferredBlock<Block>> ITEMIZED = List.of(STAR_WINDOW, LANTERN, STRIP_LIGHT, LAVENDER, WISTERIA, THRONE, CHAIR, TABLE, VAULT, AMBER_WINDOW, AMBER_LANTERN, STAR_VAULT, LIFT_CAGE, MAP_HOUSE);
 
     static {
         for (DeferredBlock<Block> b : ITEMIZED) ITEMS.registerSimpleBlockItem(b);

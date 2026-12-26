@@ -17,13 +17,12 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** Nehybná vec páva alebo mory: vajce, húsenica, kukla, kvet, koruna. Pravdu má záznam ({@link sk.realms.elite.core.Flock}), toto je len jej podoba a miesto na klik. */
+/** Nehybná vec, ktorú nechala moc: kvet, koruna alebo kukla s človekom. Pravdu má záznam ({@link sk.realms.elite.core.Flock}), toto je len jej podoba a miesto na klik. */
 public class BroodEntity extends Entity {
-    /** Hniezdo, prvé vajce, vajce v hniezde, vetva bez húsenice, húsenica, nakŕmená húsenica, kukla mory, kukla, čo pozná obeť, kvet, koruna, kukla s človekom. */
-    public static final int NEST = 0, FIRST = 1, EGG = 2, BRANCH = 3, LARVA = 4, FED = 5, COCOON = 6, SEEKER = 7, FLOWER = 8, CROWN = 9, CELL = 10;
+    public static final int FLOWER = 8, CROWN = 9, CELL = 10;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COUNT = SynchedEntityData.defineId(BroodEntity.class, EntityDataSerializers.INT);
-    /** Číslo hniezda alebo kukly, sentimonštrum, ktorému patrí, a človek v ňom. */
+    /** Číslo kukly, amok, ktorému patrí, a človek v ňom. */
     public int nest = -1, servant, fades = -1;
     public String person = "";
 
@@ -70,10 +69,7 @@ public class BroodEntity extends Entity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp) {
-            if (kind() >= FLOWER) sk.realms.elite.reign.Plumes.touch(sp, this);
-            else Nursery.use(sp, this);
-        }
+        if (player instanceof ServerPlayer sp) sk.realms.elite.reign.Plumes.touch(sp, this);
         return InteractionResult.SUCCESS;
     }
 

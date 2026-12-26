@@ -28,7 +28,6 @@ import sk.realms.elite.astral.AstralService;
 import sk.realms.elite.astral.ManorService;
 import sk.realms.elite.astral.Meeting;
 import sk.realms.elite.astral.MeetingMenu;
-import sk.realms.elite.astral.Nursery;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.trial.Trial;
@@ -56,7 +55,6 @@ public final class EliteGameTests {
         TESTS.register("elite_trial_yield", () -> EliteGameTests::trialYield);
         TESTS.register("elite_meeting", () -> EliteGameTests::meeting);
         TESTS.register("elite_meeting_person", () -> EliteGameTests::meetingPerson);
-        TESTS.register("elite_brood", () -> EliteGameTests::brood);
         TESTS.register("elite_gear", () -> EliteGameTests::gear);
         TESTS.register("elite_portal", () -> EliteGameTests::portal);
         TESTS.register("elite_manor", () -> EliteGameTests::manor);
@@ -131,12 +129,17 @@ public final class EliteGameTests {
         ServerLevel astral = f.level();
         helper.assertTrue(astral.getBlockState(AstralService.THRONE).is(AstralContent.THRONE), "v sieni nie je trón");
         int chairs = 0, tables = 0;
-        for (BlockPos p : BlockPos.betweenClosed(-12, 109, -56, 12, 109, -30)) {
+        for (BlockPos p : BlockPos.betweenClosed(-12, 131, -30, 12, 131, -6)) {
             if (astral.getBlockState(p).is(AstralContent.CHAIR)) chairs++;
             if (astral.getBlockState(p).is(AstralContent.TABLE)) tables++;
         }
         helper.assertTrue(chairs == 6 && tables == 1, "v sieni je " + chairs + " kresiel a " + tables + " stolov");
-        helper.assertTrue(astral.getBlockState(new BlockPos(0, 100, 80)).isSolid() && astral.getBlockState(new BlockPos(0, 101, 80)).isAir(), "dvor pre Supreme nie je voľný");
+        helper.assertTrue(astral.getBlockState(new BlockPos(0, 108, 88)).isSolid() && astral.getBlockState(new BlockPos(0, 109, 88)).isAir(), "plošina na konci mosta nie je voľná");
+        // Popri moste a v lodi stojí každý akuma a každý amok práve raz.
+        java.util.List<sk.realms.elite.core.Kind> kinds = new java.util.ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(-18, 105, -36, 18, 122, 100)) if (astral.getBlockState(p).is(AstralContent.STATUE)) kinds.add(sk.realms.elite.astral.StatueBlock.kind(astral.getBlockState(p)));
+        int all = sk.realms.elite.core.Akuma.values().length + sk.realms.elite.core.Senti.values().length;
+        helper.assertTrue(kinds.size() == all && new java.util.HashSet<>(kinds).size() == all, "sôch je " + kinds.size() + ", rôznych " + new java.util.HashSet<>(kinds).size());
         helper.assertTrue(EliteService.shown(f) == Order.SPIRIT && EliteService.spirit(f, 2) == Order.Refusal.NONE && EliteService.shown(f) == Order.SPIRIT + 2 && EliteService.spirit(f, 3) != Order.Refusal.NONE, "astrálna podoba sa neukázala alebo nezmenila");
         helper.assertTrue(AstralService.cross(f) && f.level() == home && f.position().distanceTo(from) < 0.1, "návrat neviedol na pôvodné miesto");
         helper.assertTrue(EliteService.shown(f) == -1, "astrálna podoba ostala aj mimo Astrálu");
@@ -160,25 +163,37 @@ public final class EliteGameTests {
         done(helper);
     }
 
-    /** Trezor otvorí len zakladateľ a cudzí hráč v Astráli nič nerozbije, ani keď sa tam dostane. */
+    /** Rezidencia: socha sa klikom prebudí, výťah vyvezie Argosa cez všetky tri podlažia, cudzí hráč nič nerozbije a obsah starého trezora prejde do knižnice. */
     private static void vault(GameTestHelper helper) {
         openAstral(helper);
         ServerPlayer f = appointed(helper), other = player(helper);
         AstralService.cross(f);
         ServerLevel astral = f.level();
-        other.teleportTo(astral, 0.5, 103, -61, java.util.Set.of(), 0, 0, true);
-        BlockPos at = new BlockPos(0, 102, -64);
-        var state = astral.getBlockState(at);
-        helper.assertTrue(state.is(AstralContent.VAULT), "trezor nie je pod trónom");
-        var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.SOUTH, at, false);
-        state.useWithoutItem(astral, other, hit);
-        helper.assertTrue(other.containerMenu == other.inventoryMenu, "cudzí hráč otvoril trezor");
-        state.useWithoutItem(astral, f, hit);
-        helper.assertTrue(f.containerMenu != f.inventoryMenu, "zakladateľ trezor neotvoril");
-        f.closeContainer();
-        BlockPos wall = new BlockPos(0, 101, -61);
+        BlockPos lift = new BlockPos(0, 109, -30), wall = new BlockPos(0, 108, -10);
+        other.teleportTo(astral, 0.5, 109, -10, java.util.Set.of(), 0, 0, true);
         helper.assertTrue(!other.gameMode.destroyBlock(wall) && !astral.getBlockState(wall).isAir(), "cudzí hráč rozbil rezidenciu");
-        done(helper);
+        BlockPos statue = java.util.stream.StreamSupport.stream(BlockPos.betweenClosed(-14, 109, 4, 14, 114, 78).spliterator(), false).filter(p -> astral.getBlockState(p).is(AstralContent.STATUE)).findFirst().orElseThrow().immutable();
+        helper.assertTrue(astral.getBlockEntity(statue) instanceof sk.realms.elite.astral.StatueEntity, "socha nemá telo");
+        click(astral, f, statue);
+        var old = AstralContent.VAULT.get().defaultBlockState();
+        BlockPos at = new BlockPos(0, 102, -64);
+        astral.setBlock(at, old, 2);
+        ((net.minecraft.world.Container) astral.getBlockEntity(at)).setItem(3, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+        var chunk = astral.getChunkAt(at);
+        chunk.setData(AstralContent.ISLAND_VERSION, 4);
+        sk.realms.elite.astral.IslandUpgrade.review(astral, chunk);
+        int found = 0;
+        for (BlockPos p : BlockPos.betweenClosed(-15, 123, -34, -7, 128, -34)) if (astral.getBlockEntity(p) instanceof net.minecraft.world.Container c) found += c.countItem(net.minecraft.world.item.Items.DIAMOND);
+        helper.assertTrue(found == 7 && !astral.getBlockState(at).is(AstralContent.VAULT), "obsah starého trezora neprešiel do knižnice: " + found + " " + astral.getBlockState(at));
+        var m = (sk.realms.elite.home.MotorEntity) astral.getBlockEntity(lift);
+        f.teleportTo(astral, 0.5, 109, -28.5, java.util.Set.of(), 0, 0, true);
+        helper.startSequence().thenIdle(5).thenExecute(() -> f.teleportTo(astral, 0.5, 109, -29.5, java.util.Set.of(), 0, 0, true)).thenIdle(3).thenExecute(() -> {
+            helper.assertTrue(m.floors() == 3, "výťah nemá tri podlažia: " + m.floors());
+            m.go(14);
+        }).thenWaitUntil(() -> helper.assertTrue(m.at() == 14 && !m.moving() && Math.abs(f.getY() - 123) < 0.6, "výťah nedošiel na súkromné poschodie: " + m.at() + " " + f.getY())).thenExecute(() -> m.go(22)).thenWaitUntil(() -> helper.assertTrue(m.at() == 22 && !m.moving() && Math.abs(f.getY() - 131) < 0.6, "výťah nedošiel do Siene siedmich: " + m.at() + " " + f.getY())).thenExecute(() -> {
+            EliteService.dismiss(server(helper));
+            EliteService.reset();
+        }).thenSucceed();
     }
 
     /** Zakladateľ je jeden, palicu dostane až s premenou a druhého hráča server odmietne. */
@@ -480,37 +495,6 @@ public final class EliteGameTests {
         Meeting.end(server);
         helper.assertTrue(f.level() == helper.getLevel() && Meeting.person(f) == null, "zakladateľ sa nevrátil");
         body.discard();
-        done(helper);
-    }
-
-    /** Virárium: biely páv z prvého vajca, modrý z ďalšieho; mory sa množia samy a húsenica, ktorá zjedla vec obete, ju nájde. */
-    private static void brood(GameTestHelper helper) {
-        ServerPlayer f = transformed(helper);
-        MinecraftServer server = server(helper);
-        var r = sk.realms.elite.reign.ReignService.reign(server);
-        r.flock = new sk.realms.elite.core.Flock().sane();
-        var k = r.flock;
-        int kind = sk.realms.elite.astral.BroodEntity.LARVA;
-        helper.assertTrue(r.feathers() == 0 && Nursery.use(f, sk.realms.elite.astral.BroodEntity.FIRST, 0) && k.white && r.feathers() == 1, "z prvého vajca nie je biely páv s pierkom");
-        helper.assertTrue(!Nursery.use(f, sk.realms.elite.astral.BroodEntity.FIRST, 0), "druhý biely páv");
-        long day = sk.realms.economy.mind.Minds.day(server);
-        k.grow(day);
-        k.settle();
-        k.grow(day + 2);
-        helper.assertTrue(k.blue == 1 && r.feathers() == 2 && k.cocoons > 0 && k.moths > 1, "páv alebo mory nerastú: " + k.blue + " " + k.cocoons + " " + k.moths);
-        var body = sk.realms.economy.content.BuildingContent.VISITOR.get().create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
-        body.person = sk.realms.economy.mind.Townsfolk.pick(f.level().getServer(), f.getRandom());
-        f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.STONE));
-        helper.assertTrue(!Nursery.use(f, kind, 0), "húsenica zjedla kameň");
-        f.getInventory().setItem(f.getInventory().getSelectedSlot(), sk.realms.elite.content.KeepsakeItem.create(body.person, "Skúška"));
-        helper.assertTrue(Nursery.use(f, kind, 0) && k.fed && f.getMainHandItem().isEmpty(), "húsenica nezjedla vec obete");
-        k.grow(day + 4);
-        helper.assertTrue(k.seekers.size() == 1 && k.seekers.getFirst().person.equals(body.person.toString()), "mora nepozná svoju obeť");
-        EliteService.member(f).cane.clear();
-        int cocoons = k.cocoons;
-        helper.assertTrue(Nursery.use(f, sk.realms.elite.astral.BroodEntity.COCOON, 0) && k.cocoons == cocoons - 1 && EliteService.member(f).has(Order.MOTH), "mora zo stropu nie je v palici");
-        helper.assertTrue(Nursery.use(f, sk.realms.elite.astral.BroodEntity.SEEKER, 0) && k.seekers.isEmpty(), "mora neodletela za obeťou");
-        r.flock = new sk.realms.elite.core.Flock().sane();
         done(helper);
     }
 

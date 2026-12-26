@@ -94,6 +94,7 @@ public final class EliteClient {
             e.registerEntityRenderer(EliteContent.BROOD.get(), BroodRenderer::new);
             e.registerEntityRenderer(EliteContent.ECHO.get(), sk.realms.economy.client.people.PersonRenderer::new);
             e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.FURNITURE.get(), context -> new HallRenderer());
+            e.registerBlockEntityRenderer(sk.realms.elite.astral.AstralContent.STATUE_ENTITY.get(), StatueRenderer::new);
             e.registerBlockEntityRenderer(sk.realms.elite.home.HomeContent.MOTOR.get(), context -> new HomeRenderers.Motor());
             e.registerEntityRenderer(sk.realms.elite.home.HomeContent.CAR.get(), HomeRenderers.Car::new);
         });

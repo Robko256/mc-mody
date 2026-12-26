@@ -221,7 +221,7 @@ public final class ReviewCapture {
         });
     }
 
-    /** Spojenie s mešťanom a hniezda chovu vo všetkých štádiách. */
+    /** Spojenie s mešťanom. */
     private void meeting() {
         server(srv -> {
             ServerPlayer p = player(srv);
@@ -254,17 +254,22 @@ public final class ReviewCapture {
         shot("spojenie/miesto", "Miesto spojenia", "world", null, null);
         server(srv -> sk.realms.elite.astral.Meeting.end(srv));
         waitTicks(20);
-        command("execute in realms_elite:astral run tp @a 72.5 103.2 0.5 0 25");
-        waitTicks(120);
-        String[][] nests = {{"vajicka", "72.5 102.6 1.6 0 22"}, {"husenica", "86.5 102.6 1.6 0 22"}, {"kukla", "72.5 102.6 18.6 0 22"}, {"dospely", "86.5 102.6 18.6 0 22"}, {"husenica_mora", "72.5 102.6 29.4 180 22"}, {"dospely_motyl", "86.5 102.6 29.4 180 22"}};
-        for (String[] n : nests) {
-            command("execute in realms_elite:astral run tp @a " + n[1]);
-            waitTicks(40);
-            shot("chov/" + n[0], n[0], "world", null, null);
-        }
     }
 
-    /** Astrál: vstup cez okno, ostrov, záhrady, sieň siedmich a skleník; kamera lieta ako divák. */
+    private void residence(String at) { command("execute in realms_elite:astral run tp @a " + at); }
+
+    private void press(Iterable<net.minecraft.core.BlockPos> where, net.minecraft.world.level.block.Block what) {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            for (var at : where) if (p.level().getBlockState(at).is(what)) {
+                p.gameMode.useItemOn(p, p.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at.immutable(), false));
+                return;
+            }
+            throw new IllegalStateException("nenašiel sa " + what);
+        });
+    }
+
+    /** Astrál: vstup cez okno, most so sochami, rezidencia a sieň siedmich; kamera lieta ako divák. */
     private void astral(boolean world) {
         client("dohľad", mc -> {
             if (mc.screen != null) mc.player.closeContainer();
@@ -284,17 +289,34 @@ public final class ReviewCapture {
         until("svet Astrálu", mc -> mc.level != null && mc.level.dimension() == sk.realms.elite.astral.AstralService.ASTRAL && mc.screen == null);
         command("gamemode spectator @a");
         waitTicks(100);
-        String[][] views = {{"ostrov", "0 142 150 180 14", "Ostrov s palácom"}, {"ostrov_bok", "120 150 100 128 20", "Ostrov zboku"}, {"brana", "0.5 104 94 180 2", "Brána a dvor s hviezdou"}, {"cesta", "0.5 106 50 180 -4", "Cesta k palácu"},
-                {"zahrady", "34 116 48 150 18", "Záhrady a bazény"}, {"portikus", "0.5 112 4 180 -14", "Schodisko a portikus"}, {"sien", "0.5 114 -27 180 4", "Sieň siedmich"}, {"tron", "4 111.5 -54 155 -4", "Trón zakladateľa"},
-                {"kniznica", "-27 112 -32 150 6", "Knižnica"}, {"kniznica_hore", "-40 118.5 -55 -30 16", "Knižnica z ochodze"}, {"spalna", "-45 112 -32 150 8", "Spálňa"}, {"spalna_kozub", "-46 111 -52 60 8", "Kozub a sedenie"},
-                {"zbierka", "33.5 111.5 -31.5 180 2", "Zbierka"}, {"kupele", "45 113 -32 -150 14", "Kúpele"}, {"sklenik", "79.5 104 -4 0 4", "Skleník"}, {"sklenik_vnutri", "88 110 30 145 20", "Skleník zhora"}, {"hniezdo", "76 102.5 0 -5 6", "Hniezdo chovu"},
-                {"sklenik_zvonka", "50 112 52 -140 10", "Skleník zvonka"}, {"trezor", "0.5 96 -39.5 180 -4", "Pokladnica"}, {"trezor_podesta", "0.5 104 -58 0 14", "Pokladnica z podesty"}, {"trezor_bok", "-3 95 -44 -110 0", "Poklad"}};
+        String[][] views = {{"ostrov", "46 150 118 150 18", "Rezidencia a most"}, {"zboku", "95 140 40 105 12", "Zboku"}, {"zozadu", "-40 142 -80 -30 14", "Zozadu"}, {"brana", "0.5 110 86 180 -4", "Od brány"}, {"most", "0.5 109.5 58 180 -5", "Most so sochami"}, {"most_sochy", "0.5 109.5 40 145 -4", "Sochy na moste"}, {"most_sochy2", "0.5 109.5 26 -145 -4", "Sochy na druhej strane"}, {"priecelie", "0.5 110 16 180 -22", "Priečelie"},
+                {"lod", "0.5 110 -3 180 -4", "Loď so sochami amokov"}, {"lod_socha", "2 110 -8 125 -2", "Amoky vľavo"}, {"lod_socha2", "-2 110 -14 -125 -2", "Amoky vpravo"}, {"lod_zozadu", "0.5 111 -25 0 -8", "Loď od výťahu a Red Moon"}, {"vytah", "3.5 110 -21 160 -8", "Klietkový výťah"},
+                {"jedalen", "3.5 124 -23 12 2", "Jedáleň členov"}, {"jedalen_okno", "0.5 124.5 -16 0 -8", "Jedáleň a okno mory"}, {"kabinet", "-7 125 -4 128 14", "Kabinet s mestom na stole"}, {"kabinet2", "-14 124.5 -17 -40 8", "Kabinet z druhej strany"}, {"kniznica", "-7 124.5 -20 145 6", "Knižnica"}, {"kniznica2", "-14 124.5 -32 -55 6", "Knižnica pri kozube"},
+                {"spalna", "7.5 124.5 -17.5 -30 6", "Spálňa"}, {"spalna2", "14 124.5 -8 125 6", "Spálňa pri kozube"}, {"kupele", "7.5 125 -20 -150 12", "Kúpele"},
+                {"sien", "0.5 132.5 -27 0 -4", "Sieň siedmich od výťahu"}, {"sien_zozadu", "0.5 134 -3.5 180 6", "Sieň od okna"}, {"kupola", "0.5 132 -18 180 -68", "Nočná kupola"}, {"sien_bok", "-13 134 -30 -45 8", "Sieň z rohu"}};
         if (world) for (String[] v : views) {
             command("execute in realms_elite:astral run tp @a " + v[1]);
-            waitTicks(v[0].startsWith("ostrov") ? 160 : 45);
+            waitTicks(v[0].startsWith("ostrov") ? 200 : v[0].startsWith("z") ? 90 : 40);
             shot("astral/" + v[0], v[2], "astral", null, null);
         }
-        command("gamemode creative @a", "clear @a", "execute in realms_elite:astral run tp @a 0.5 109 -27 0 0");
+        command("gamemode creative @a", "clear @a");
+        if (world) {
+            // Socha sa prebudí, výťah vyvezie Argosa cez všetky podlažia, okno mory sa otvorí.
+            residence("0.5 109 38 145 -4");
+            waitTicks(40);
+            film("sidlo_socha", 80, () -> press(net.minecraft.core.BlockPos.betweenClosed(-14, 108, 26, -4, 113, 34), sk.realms.elite.astral.AstralContent.STATUE.get()));
+            residence("0.5 109 -26 180 0");
+            waitTicks(30);
+            film("sidlo_vytah", 170, () -> {
+                residence("0.5 109 -29.5 0 0");
+                waitTicks(6);
+                server(srv -> ((sk.realms.elite.home.MotorEntity) player(srv).level().getBlockEntity(new net.minecraft.core.BlockPos(0, 109, -30))).go(22));
+            });
+            residence("0.5 123 -12 0 -10");
+            waitTicks(30);
+            film("sidlo_okno", 90, () -> press(net.minecraft.core.BlockPos.betweenClosed(3, 123, -5, 6, 127, -1), sk.realms.elite.home.HomeContent.PIECES.get(sk.realms.elite.home.Piece.WINDOW_CRANK).get()));
+        }
+        residence("0.5 109 -8 0 0");
         client("kamera", mc -> {
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
             mc.options.fov().set(45);

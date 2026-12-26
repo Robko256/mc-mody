@@ -33,7 +33,6 @@ final class PlumeScene {
     private static Reign.Servant senti(MinecraftServer srv, Senti k, double x, double y, double z, float yaw) {
         ServerPlayer p = ReviewCapture.player(srv);
         Reign r = ReignService.reign(srv);
-        r.flock.blue = 20;
         java.util.Arrays.fill(r.flock.rest, 0);
         Reign.Refusal no = Plumes.summon(p, k.ordinal());
         if (no != Reign.Refusal.NONE) throw new IllegalStateException(k + ": " + no);
@@ -65,10 +64,6 @@ final class PlumeScene {
             m.changed = 1;
             for (int i = 0; i < 3; i++) EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, i));
             Flock f = Plumes.flock(srv);
-            f.white = true;
-            f.blue = 4;
-            f.moths = 6;
-            f.cocoons = 12;
             f.selected = Flock.Might.AKUMA.ordinal();
             p.getInventory().clearContent();
             p.getInventory().setItem(0, new ItemStack(EliteContent.CANE.get()));
@@ -89,7 +84,6 @@ final class PlumeScene {
             default -> {
                 founder(r);
                 mights(r);
-                vivarium(r);
             }
         }
     }
@@ -411,34 +405,5 @@ final class PlumeScene {
 
     private static String fill(int x, int y, int z, int a, int b, int c, String block) {
         return "fill " + ReviewCapture.block(x, y, z) + " " + ReviewCapture.block(a, b, c) + " minecraft:" + block;
-    }
-
-    private static void vivarium(ReviewCapture r) {
-        r.server(srv -> {
-            Flock f = Plumes.flock(srv);
-            f.white = true;
-            f.blue = 5;
-            f.cocoons = 11;
-            f.moths = 8;
-            f.eggs.clear();
-            f.eggs.add(Minds.day(srv));
-            for (int i = 0; i < 4; i++) f.larvae.get(i).since = Minds.day(srv);
-            f.larvae.get(1).person = java.util.UUID.randomUUID().toString();
-            f.larvae.get(1).name = "Skúška";
-            if (!AstralService.cross(ReviewCapture.player(srv))) throw new IllegalStateException("Dvor neotvoril");
-        });
-        r.until("Dvor", mc -> mc.level != null && mc.level.dimension() == AstralService.ASTRAL && mc.screen == null);
-        view(r, CameraType.FIRST_PERSON, 75, false);
-        String[][] v = {{"den", "79.5 102.5 -4.5 0 4", "Denná polovica: biely páv a jeho modré pávy"}, {"noc", "79.5 102.5 16.5 0 -4", "Nočná polovica: húsenice a kukly pod stropom"}, {"strop", "79.5 101.5 16 0 -38", "Kukly na strope"}, {"hniezdo", "75.5 102.2 0.5 45 14", "Vajce v hniezde"},
-                {"husenica", "75.2 102.2 18.4 50 14", "Húsenica čaká na vec obete"}, {"pavy", "76.5 100.6 -2 -25 10", "Pávy zblízka"}, {"most", "79.5 106 13 180 14", "Z mostíka do dňa"}};
-        for (String[] s : v) {
-            r.command("gamemode spectator @a", "execute in realms_elite:astral run tp @a " + s[1]);
-            r.waitTicks(s == v[0] ? 100 : 40);
-            r.shot("virarium/" + s[0], s[2], "world", null, null);
-        }
-        r.server(srv -> Plumes.flock(srv).white = false);
-        r.command("execute in realms_elite:astral run tp @a 79.5 101.4 -1 0 14");
-        r.waitTicks(40);
-        r.shot("virarium/prve", "Prvé vajce čaká na tvoj cit", "world", null, null);
     }
 }

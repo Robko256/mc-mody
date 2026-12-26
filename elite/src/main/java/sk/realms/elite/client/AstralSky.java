@@ -28,8 +28,6 @@ import sk.realms.elite.RealmsElite;
 /** Obloha Astrálu: jedna guľa s maľovaným obrazom dookola (hmlovina, ružový obzor, more oblakov pod ostrovom). */
 public final class AstralSky implements CustomSkyboxRenderer, net.neoforged.neoforge.client.CustomCloudsRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/astral_sky.png");
-    /** Vo viráriu je za sklom deň alebo noc podľa polovice, nie hmlovina dvora. */
-    private static final Identifier DAY = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_day.png"), NIGHT = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/vivarium_night.png");
     /** V Intrusion nie je svet, len tma a fialová žiara za tým, kto hovorí; leží ďaleko od ostrova (astral/Meeting). */
     private static final Identifier MIND = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "textures/environment/intrusion.png");
     private static final int INTRUSION = 2048;
@@ -64,7 +62,7 @@ public final class AstralSky implements CustomSkyboxRenderer, net.neoforged.neof
     private static Identifier sky() {
         var eye = Minecraft.getInstance().gameRenderer.getMainCamera().position();
         if (eye.x > INTRUSION) return MIND;
-        return !sk.realms.elite.astral.AstralService.greenhouse(eye) ? TEXTURE : eye.z < 13 ? DAY : NIGHT;
+        return TEXTURE;
     }
 
     private static void vertex(BufferBuilder b, int side, int ring) {

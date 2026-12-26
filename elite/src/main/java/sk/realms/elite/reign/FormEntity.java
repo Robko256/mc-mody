@@ -199,7 +199,7 @@ public class FormEntity extends PathfinderMob implements Person {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND && peafowl()) {
-            if (player instanceof ServerPlayer sp) sk.realms.elite.astral.Nursery.greet(sp, this);
+            if (player instanceof ServerPlayer sp) fan(!fanned());
             return InteractionResult.SUCCESS;
         }
         // Klient číslo záznamu nepozná, prelud ani bublina klik nepotrebujú.

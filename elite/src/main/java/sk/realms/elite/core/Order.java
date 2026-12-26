@@ -120,8 +120,6 @@ public final class Order {
     public String issue = "";
     public int inked = PLAIN, inkedPeople;
 
-    /** Deň ekonomiky + 1, keď sa naposledy doplnil skleník; 0 = nikdy. */
-    public long greenhouseDay;
     /** Pozícia, ktorú si zakladateľ práve skúša; 0 = je sám sebou. Vlastný záznam zakladateľa medzitým nemenne čaká. */
     public int trial;
     /** Či je pri skúšaní v podobe skúšaného člena. */
