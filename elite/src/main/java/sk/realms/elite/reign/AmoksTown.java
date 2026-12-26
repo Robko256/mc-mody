@@ -276,12 +276,44 @@ final class AmoksTown {
     /** Hodiny, ktoré mestu odpočítavajú tri dni do konca. Kto verí, rozdáva, spovedá sa a poslúcha. Kto napriek tomu niečo zasadí, zastaví ich. */
     static final class Doomsday extends Amok {
         static final int DAYS = 3, DAILY = 500, LAST = 2000;
+        /** O koľko percent narastie nad mestom, keď ostávajú tri, dva dni a jeden deň; ako vysoko visí nad zemou. */
+        private static final int[] BIG = {0, 900, 700, 500};
+        private static final int HIGH = 15;
+
+        /** Hodiny vystúpia nad mesto a s každým dňom sú väčšie. */
+        @Override
+        void tick(Here c) {
+            double to = c.s.py + (c.s.count > 0 ? HIGH : 0), way = to - c.at.y;
+            c.body.setDeltaMovement(0, Math.clamp(way * 0.05, -0.5, 0.35), 0);
+            c.body.hurtMarked = true;
+            int want = BIG[Math.clamp(c.s.count, 0, DAYS)];
+            if (c.s.grown != want && c.level.getGameTime() % 2 == 0) c.grow(c.s.grown + Math.clamp(want - c.s.grown, -12, 8));
+        }
+
+        @Override
+        void release(Here c) {
+            c.s.count = 0;
+            c.grow(0);
+            if (c.body == null) return;
+            c.body.setDeltaMovement(Vec3.ZERO);
+            c.body.teleportTo(c.body.getX(), c.s.py, c.body.getZ());
+        }
+
+        /** Vlna svetla od hodín do ulíc. */
+        private static void wave(Here c, int color) {
+            for (int i = 0; i < 48; i++) {
+                double a = i * Math.PI / 24;
+                for (int r = 6; r <= 30; r += 8) c.level.sendParticles(new DustParticleOptions(color, 2.2F), c.at.x + Math.cos(a) * r, c.s.py + 1.2, c.at.z + Math.sin(a) * r, 1, 0.2, 0.3, 0.2, 0);
+            }
+        }
 
         @Override
         Refusal use(Here c, Aimed a) {
             if (c.s.count > 0) return Refusal.BUSY;
             c.s.count = DAYS;
             toll(c);
+            wave(c, 0x3A4FD8);
+            c.swing();
             c.feel(c.some(c.town(), 64), Emotion.FEAR, 70, 4);
             c.report("doomsday.starts", DAYS);
             return Refusal.NONE;
@@ -296,7 +328,7 @@ final class AmoksTown {
 
         @Override
         void second(Here c) {
-            if (c.s.count > 0 && c.body != null) c.level.sendParticles(new DustParticleOptions(0x3A4FD8, 1.4F), c.at.x, c.at.y + 5, c.at.z, 6 * c.s.count, 0.8, 1.6, 0.8, 0);
+            if (c.s.count > 0 && c.body != null) c.level.sendParticles(new DustParticleOptions(0x3A4FD8, 1.4F), c.at.x, c.at.y + 3, c.at.z, 30, 9, 1.5, 9, 0);
         }
 
         @Override
@@ -310,6 +342,8 @@ final class AmoksTown {
                 // Koniec neprišiel: kto prežil, ten za to vďačí Argosovi.
                 for (UUID id : all) c.devote(id, 85, 14);
                 c.report("doomsday.over", got);
+                for (ServerPlayer p : c.level.players()) if (p.distanceToSqr(c.at) < 160 * 160) Arcana.sound(c.level, p.position(), SoundEvents.BELL_RESONATE, 2, 0.4F);
+                wave(c, 0xFFD873);
                 return;
             }
             c.feel(all, Emotion.FEAR, 85, 2);
@@ -321,6 +355,8 @@ final class AmoksTown {
             }
             c.report("doomsday.day", c.s.count, got);
             toll(c);
+            wave(c, 0x3A4FD8);
+            c.swing();
         }
 
         /** S údelom sa po konci sveta začína ďalší. */

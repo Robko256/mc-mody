@@ -39,6 +39,9 @@ public class AmokRenderer<T extends FormEntity & GeoEntity> extends GeoEntityRen
         private final Map<DataTicket<?>, Object> data = new HashMap<>();
         String model = "";
         Morphs.@Nullable Turn turn;
+        /** Divadlo: kam siahajú ruky s nitkami (v bodoch modelu) a ako je zatiahnutá opona. */
+        float @Nullable [] hands;
+        float veil;
 
         @Override
         public String model() { return model; }
@@ -101,11 +104,30 @@ public class AmokRenderer<T extends FormEntity & GeoEntity> extends GeoEntityRen
         state.model = name.apply(e);
         state.turn = Morphs.turn(e.getId());
         super.extractRenderState(e, state, partial);
+        state.hands = null;
+        if (e instanceof sk.realms.elite.reign.AmokEntity a && a.look() > 0 && a.model().endsWith("theatre")) {
+            state.veil = a.veil(partial);
+            state.hands = new float[] {-10, 10};
+            net.minecraft.world.phys.Vec3 right = net.minecraft.world.phys.Vec3.directionFromRotation(0, e.getYRot() + 90);
+            for (sk.realms.elite.reign.Echo x : e.level().getEntitiesOfClass(sk.realms.elite.reign.Echo.class, e.getBoundingBox())) {
+                float side = (float) (x.getPosition(partial).subtract(e.getPosition(partial)).dot(right) * 1600 / (Senti.THEATRE.scale() * e.getScale()));
+                state.hands[side < 0 ? 0 : 1] = Mth.clamp(side, -17, 17);
+            }
+        }
     }
 
     @Override
     public void adjustModelBonesForRender(RenderPassInfo<State> pass, BoneSnapshots bones) {
         super.adjustModelBonesForRender(pass, bones);
+        float[] hands = pass.renderState().hands;
+        if (hands != null) {
+            // Na veľkom javisku hrajú skutoční ľudia; bábky zmiznú a ruky vedú ich.
+            for (String n : new String[] {"herec_r", "herec_l"}) bones.ifPresent(n, b -> b.setScale(0, 0, 0));
+            bones.ifPresent("ruka_r", b -> b.setTranslateX(hands[0] + 10));
+            bones.ifPresent("ruka_l", b -> b.setTranslateX(hands[1] - 10));
+            float wide = 1 + 1.2F * pass.renderState().veil;
+            for (String n : new String[] {"opona_r", "opona_l"}) bones.ifPresent(n, b -> b.setScaleX(wide));
+        }
         if (!head) return;
         State s = pass.renderState();
         float yaw = Mth.clamp(s.yRot, -55, 55) * Mth.DEG_TO_RAD, pitch = Mth.clamp(s.xRot, -30, 30) * Mth.DEG_TO_RAD;

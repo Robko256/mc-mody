@@ -348,7 +348,12 @@ final class AmoksMind {
     /** Živé javisko. Čo na ňom dvaja zahrajú, to sa im potom stane. Predstavenie zničí ten, kto udrie herca. */
     static final class Theatre extends Amok {
         /** Hry v poradí, v akom sú v okne. */
-        static final int LOVE = 0, BETRAYAL = 1, DUEL = 2, FAREWELL = 3, PLAYS = 4, LONG = 24;
+        static final int LOVE = 0, BETRAYAL = 1, DUEL = 2, FAREWELL = 3, PLAYS = 4, LONG = 32;
+        /** O koľko narastie, kým sa hrá: javisko je potom pre skutočných ľudí. */
+        static final int STAGE = 320, SEATS = 24;
+        /** Koľko sekúnd od začiatku sa hovorí ktorá veta; opona ide hore v druhej a dole štyri sekundy pred koncom. */
+        private static final int[] LINES = {4, 8, 12, 16, 20, 24};
+        private static final int OPEN = 2, BOW = 5, SHUT = 2;
 
         @Override Refusal use(Here c, Aimed a) { return play(c, c.level.getRandom().nextInt(PLAYS)); }
 
@@ -368,11 +373,15 @@ final class AmoksMind {
                 Note n = c.s.mark(cast.get(i).toString(), c.name(cast.get(i)));
                 n.n = i;
                 n.level = ReignService.id(c.level);
-                Vec3 side = Vec3.directionFromRotation(0, (c.body == null ? 0 : c.body.getYRot()) + 90).scale(i == 0 ? 0.9 : -0.9);
-                n.x = c.at.x + side.x;
-                n.y = c.at.y + 0.9;
-                n.z = c.at.z + side.z;
+                Vec3 at = mark(c, i, i == 0 ? -1.6 : 1.6, 0);
+                n.x = at.x;
+                n.y = at.y;
+                n.z = at.z;
             }
+            c.grow(STAGE);
+            if (c.body != null) c.body.show(CLOSED, 0);
+            c.scene(Prop.SNAP, c.at.add(0, 1, 0), 0);
+            c.sound(SoundEvents.BELL_BLOCK, 1.6F, 1.4F);
             c.s.count = LONG;
             c.s.told = Integer.toString(kind);
             c.report("theatre.play." + kind, Folk.name(c.s.notes.get(0).name), Folk.name(c.s.notes.get(1).name));
@@ -381,24 +390,134 @@ final class AmoksMind {
             return Refusal.NONE;
         }
 
-        /** Na javisku sú podoby; ich gestá hovoria, čo sa hrá. */
+        /** Podoba tela: malé divadlo, veľké so zdvihnutou oponou, veľké so zatiahnutou. */
+        static final int IDLE = 0, SHOWN = 1, CLOSED = 2;
+
+        /** Miesto na javisku: {@code x} od stredu doľava alebo doprava, {@code front} k divákom. */
+        private static Vec3 mark(Here c, int who, double x, double front) {
+            float yaw = c.body == null ? 0 : c.body.getYRot();
+            return c.at.add(Vec3.directionFromRotation(0, yaw + 90).scale(x)).add(Vec3.directionFromRotation(0, yaw).scale(front - 0.7)).add(0, 1.02, 0);
+        }
+
+        /** Kde má kto v ktorej sekunde stáť. */
+        private static Vec3 place(Here c, int kind, int who, int t) {
+            double side = who == 0 ? -1 : 1, far = 1.6, front = 0;
+            if (t >= LONG - BOW) {
+                far = 0.9;
+                front = 0.9;
+            } else switch (kind) {
+                case LOVE -> far = Math.max(0.42, 2 - t * 0.075);
+                case BETRAYAL -> {
+                    far = t < 18 ? 0.6 : who == 0 ? 2 : 0.5;
+                    front = who == 1 && t >= 13 && t < 18 ? -0.8 : 0;
+                }
+                case DUEL -> {
+                    double turn = t * 0.8;
+                    far = Math.abs(1.1 + 0.6 * Math.cos(turn));
+                    front = side * 0.5 * Math.sin(turn);
+                }
+                default -> far = t < 9 ? 0.45 : Math.min(2.3, 0.45 + (t - 9) * (who == 0 ? 0.06 : 0.14));
+            }
+            return mark(c, who, side * far, front);
+        }
+
+        /** Herci chodia po javisku celý čas, nie skokom raz za sekundu. */
+        @Override
+        void tick(Here c) {
+            if (c.s.count <= 0 || c.s.notes.size() < 2) return;
+            int kind = kind(c), t = LONG - c.s.count;
+            for (int i = 0; i < 2; i++) {
+                Echo e = Props.echo(c, c.s.notes.get(i));
+                if (e == null) continue;
+                Vec3 to = place(c, kind, i, t), way = to.subtract(e.position());
+                double step = kind == DUEL ? 0.12 : 0.06;
+                Vec3 next = way.length() < step ? to : e.position().add(way.normalize().scale(step));
+                e.setPos(next.x, to.y, next.z);
+                float yaw;
+                if (t < OPEN || t >= LONG - BOW) yaw = c.body.getYRot();
+                else {
+                    Echo other = Props.echo(c, c.s.notes.get(1 - i));
+                    Vec3 look = other == null ? way : other.position().subtract(e.position());
+                    if (kind == FAREWELL && t > 12 && i == 1) look = look.scale(-1);
+                    yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));
+                }
+                e.setYRot(yaw);
+                e.setYBodyRot(yaw);
+                e.setYHeadRot(yaw);
+                e.setPose(t >= LONG - BOW + 1 && t < LONG - 2 && c.level.getGameTime() % 40 < 22 ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+            }
+        }
+
+        private static int kind(Here c) { return c.s.told.isEmpty() ? 0 : Integer.parseInt(c.s.told); }
+
+        /** Predstavenie: opona, šesť viet, gestá, poklona a potlesk. Ľudia z okolia si prídu sadnúť pred javisko. */
         @Override
         void second(Here c) {
             if (c.s.count <= 0) return;
+            int kind = kind(c), t = LONG - c.s.count;
             Echo a = Props.echo(c, c.s.notes.isEmpty() ? null : c.s.notes.get(0)), b = Props.echo(c, c.s.notes.size() < 2 ? null : c.s.notes.get(1));
-            int kind = c.s.told.isEmpty() ? 0 : Integer.parseInt(c.s.told);
-            if (a != null && b != null) {
-                a.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, kind == FAREWELL && c.s.count < 10 ? a.position().scale(2).subtract(b.position()) : b.getEyePosition());
-                b.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, a.getEyePosition());
-                if (kind == DUEL || kind == BETRAYAL && c.s.count < 8) (c.s.count % 2 == 0 ? a : b).swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-                if (kind == LOVE) c.level.sendParticles(ParticleTypes.HEART, c.at.x, c.at.y + 2.8, c.at.z, 2, 0.6, 0.2, 0.6, 0);
-                if (kind == FAREWELL) c.level.sendParticles(ParticleTypes.SOUL, c.at.x, c.at.y + 2.4, c.at.z, 2, 0.6, 0.2, 0.6, 0.01);
+            if (c.body != null) {
+                if (t == OPEN) {
+                    c.body.show(SHOWN, 0);
+                    c.sound(SoundEvents.WOOL_PLACE, 1.6F, 0.5F);
+                    c.swing();
+                }
+                if (t == LONG - SHUT) {
+                    c.body.show(CLOSED, 0);
+                    c.sound(SoundEvents.WOOL_PLACE, 1.6F, 0.5F);
+                }
+                audience(c, t);
+            }
+            for (int i = 0; i < LINES.length; i++) if (LINES[i] == t && c.s.notes.size() == 2) {
+                Echo who = i % 2 == 0 ? a : b;
+                if (who != null) who.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+                for (ServerPlayer p : c.players(36)) p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("realms_elite.senti.theatre.line", Folk.name(c.s.notes.get(i % 2).name), net.minecraft.network.chat.Component.translatable("realms_elite.senti.theatre.line." + kind + "." + i)));
+            }
+            if (a != null && b != null && t > OPEN && t < LONG - BOW) {
+                Vec3 mid = a.position().add(b.position()).scale(0.5);
+                if (kind == DUEL || kind == BETRAYAL && t >= 16 && t < 20) {
+                    (t % 2 == 0 ? a : b).swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+                    c.level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y + 1.2, mid.z, 8, 0.3, 0.3, 0.3, 0.1);
+                    Arcana.sound(c.level, mid, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8F, 1.1F);
+                }
+                if (kind == LOVE && t > 12) c.level.sendParticles(ParticleTypes.HEART, mid.x, mid.y + 2.1, mid.z, 2, 0.5, 0.2, 0.5, 0);
+                if (kind == FAREWELL && t > 12) c.level.sendParticles(ParticleTypes.SOUL, mid.x, mid.y + 1, mid.z, 2, 0.9, 0.3, 0.3, 0.01);
             }
             for (UUID id : c.near(20)) if (c.s.count % 8 == 0) c.devote(id, 50, 3);
             if (--c.s.count == 0) finish(c, kind);
         }
 
+        /** Diváci stoja v radoch pred javiskom, na konci tlieskajú. */
+        private static void audience(Here c, int t) {
+            int i = 0;
+            Vec3 ahead = Vec3.directionFromRotation(0, c.body.getYRot()), side = Vec3.directionFromRotation(0, c.body.getYRot() + 90);
+            Vec3 stage = c.at.add(0, 2.4, 0);
+            for (UUID id : c.near(40)) {
+                Folk.Where w = Folk.where(c.server, id);
+                if (i >= SEATS || w == null || !(w.body() instanceof net.minecraft.world.entity.Mob m) || m instanceof FormEntity) continue;
+                Vec3 seat = c.at.add(ahead.scale(5 + i / 6 * 1.5)).add(side.scale((i % 6 - 2.5) * 1.25 + (i / 6 % 2) * 0.6));
+                i++;
+                if (m.position().distanceToSqr(seat.x, m.getY(), seat.z) > 1.4) m.getNavigation().moveTo(seat.x, seat.y, seat.z, 1.1);
+                else {
+                    m.getNavigation().stop();
+                    m.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, stage);
+                    if (t >= LONG - BOW) m.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+                }
+            }
+            if (t < LONG - BOW) return;
+            Vec3 at = c.at.add(ahead.scale(1.4)).add(0, 4.5, 0);
+            c.level.sendParticles(ParticleTypes.CHERRY_LEAVES, at.x, at.y, at.z, 24, 2.2, 0.6, 1.4, 0);
+            c.sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1, 1.2F);
+            c.sound(SoundEvents.VILLAGER_CELEBRATE, 1.2F, 0.9F + c.level.getRandom().nextFloat() * 0.3F);
+        }
+
+        private static void home(Here c) {
+            c.grow(0);
+            if (c.body != null) c.body.show(IDLE, 0);
+        }
+
         private static void finish(Here c, int kind) {
+            home(c);
             if (c.s.notes.size() < 2) return;
             UUID a = UUID.fromString(c.s.notes.get(0).id), b = UUID.fromString(c.s.notes.get(1).id);
             String an = c.name(a), bn = c.name(b);
@@ -426,7 +545,12 @@ final class AmoksMind {
         }
 
         @Override void fate(Here c) { play(c, c.level.getRandom().nextInt(PLAYS)); }
-        @Override void release(Here c) { c.s.count = 0; }
+        @Override
+        void release(Here c) {
+            c.s.count = 0;
+            home(c);
+        }
+
         @Override int rest() { return LONG + 4; }
     }
 }

@@ -543,7 +543,7 @@ public final class ReignService {
         FormEntity b = ReignContent.type(s).create(level, EntitySpawnReason.TRIGGERED);
         if (b == null) return null;
         b.servant = s.id;
-        b.show(s.is(sk.realms.elite.core.Senti.BEHEMOTH) ? s.count > 0 ? 1 : 0 : s.look, s.stage);
+        b.show(s.is(sk.realms.elite.core.Senti.BEHEMOTH) || s.is(sk.realms.elite.core.Senti.THEATRE) ? s.count > 0 ? 1 : 0 : s.look, s.stage);
         b.female(s.female);
         b.setCustomName(s.akuma > 0 ? Component.translatable(s.kind().tag()) : s.is(sk.realms.elite.core.Senti.SENTIDOUBLE) && !s.told.isEmpty() ? Folk.name(s.toldName) : name(s));
         b.snapTo(s.x, s.y, s.z, level.getRandom().nextFloat() * 360, 0);

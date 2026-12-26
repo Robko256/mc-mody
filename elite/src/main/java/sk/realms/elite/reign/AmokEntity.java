@@ -23,8 +23,10 @@ public class AmokEntity extends FormEntity implements GeoEntity {
         if (!kind.rooted()) return;
         // Mesiac pláva, javisko a hodiny stoja; nikoho nehľadajú a nedajú sa odtlačiť.
         setNoGravity(true);
-        noPhysics = kind == Senti.RED_MOON;
+        noPhysics = kind == Senti.RED_MOON || kind == Senti.DOOMSDAY;
     }
+
+    private float veil, before;
 
     @Override protected void registerGoals() { if (kind() == null || !kind().rooted()) super.registerGoals(); }
 
@@ -42,7 +44,22 @@ public class AmokEntity extends FormEntity implements GeoEntity {
     }
 
     @Override public boolean isPushable() { return !kind.rooted() && super.isPushable(); }
-    @Override public boolean canBeCollidedWith(net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity other) { return kind == Senti.THEATRE; }
+    @Override public boolean canBeCollidedWith(net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity other) { return kind == Senti.THEATRE && look() == 0; }
+
+    /** Počas predstavenia sa cez veľké divadlo dá vyjsť na javisko a udrieť herca. */
+    @Override public boolean isPickable() { return (kind() != Senti.THEATRE || look() == 0) && super.isPickable(); }
+
+    /** Len u hráča: opona divadla od 0 (hore) po 1 (dole). */
+    public float veil(float partial) { return net.minecraft.util.Mth.lerp(partial, before, veil); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide() || kind != Senti.THEATRE) return;
+        before = veil;
+        veil = net.minecraft.util.Mth.clamp(veil + (look() == 2 ? 0.05F : -0.04F), 0, 1);
+    }
+
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return moves; }
 
     @Override
