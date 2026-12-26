@@ -85,6 +85,7 @@ final class PlumeScene {
             case "svety" -> worlds(r);
             case "amoky_pohyb" -> moves(r);
             case "amoky_moc" -> deeds(r);
+            case "predstavenie" -> shows(r);
             default -> {
                 founder(r);
                 mights(r);
@@ -200,6 +201,38 @@ final class PlumeScene {
         });
         ReignScene.camera(r, at(16, 7, -66) + " 38 6", 75);
         r.film("cin_behemoth2", 80);
+        r.server(PlumeScene::clear);
+    }
+
+    /** Doomsday nad domami od začiatku odpočtu po posledný deň a jedna celá hra Theatre s hercami a obecenstvom. */
+    private static void shows(ReviewCapture r) {
+        stage(r);
+        for (int x : new int[] {-18, -10, -2, 6, 14}) house(r, x);
+        r.server(srv -> {
+            Reign.Servant s = senti(srv, Senti.DOOMSDAY, 0.5, 0, -52, 0);
+            ReignService.body(s).setNoAi(false);
+            sk.realms.elite.reign.SentiTrials.use(srv, s);
+        });
+        ReignScene.camera(r, at(0.5, 3, 8) + " 180 -18", 80);
+        r.film("doomsday", 160);
+        for (int day = 1; day <= 2; day++) {
+            int n = day;
+            r.server(srv -> sk.realms.elite.reign.SentiTrials.days(srv, ReignService.reign(srv).servants.getLast(), 1));
+            r.film("doomsday", 80 + 80 * n, 160 + 80 * n);
+        }
+        r.shot("predstavenie/doomsday", "Posledný deň", "world", null, null);
+        r.server(srv -> {
+            clear(srv);
+            var p = ReviewCapture.player(srv);
+            for (int i = 0; i < 10; i++) ReignScene.person(p, -6 + i * 1.4, -12 + i % 3);
+            for (var v : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(60))) v.setNoAi(false);
+            Reign.Servant s = senti(srv, Senti.THEATRE, 0.5, 0, -28, 0);
+            ReignService.body(s).setNoAi(false);
+        });
+        ReignScene.camera(r, at(0.5, 5, -6) + " 180 4", 70);
+        r.waitTicks(20);
+        r.server(srv -> sk.realms.elite.reign.SentiTrials.play(srv, ReignService.reign(srv).servants.getLast(), 0));
+        r.film("theatre", 760);
         r.server(PlumeScene::clear);
     }
 
