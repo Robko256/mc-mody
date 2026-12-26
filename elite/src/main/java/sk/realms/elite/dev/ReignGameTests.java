@@ -680,7 +680,8 @@ public final class ReignGameTests {
         FormEntity big = ReignService.body(clock);
         double from = big.getY(), high = big.getBbHeight();
         helper.assertTrue(SentiTrials.use(server, clock) == Reign.Refusal.NONE && clock.count == 3, "odpočet sa nezačal");
-        helper.runAfterDelay(170, () -> {
+        // Čaká na skutočný rast, nie na pevný čas: koľko tikov telo dostane, závisí od toho, kedy sa načíta jeho miesto.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(big.getY() > from + 10 && big.getBbHeight() > high * 5, "Doomsday je malý: " + big.getBbHeight() + ", výška " + (big.getY() - from))).thenExecute(() -> {
             helper.assertTrue(big.getY() > from + 10 && big.getBbHeight() > high * 5, "Doomsday je malý: " + big.getBbHeight() + ", výška " + (big.getY() - from));
             SentiTrials.days(server, clock, 3);
             helper.assertTrue(clock.count == 0, "odpočet neskončil");
@@ -688,7 +689,8 @@ public final class ReignGameTests {
             helper.assertTrue(Math.abs(big.getY() - from) < 1 && big.getBbHeight() < high * 1.1, "zastavené hodiny ostali nad mestom");
             ReignService.end(server, clock, Map.of());
             Reign.Servant s = amok(helper, f, Senti.THEATRE);
-            UUID a = person(helper, f, -2), b = person(helper, f, -3);
+            // Viac ľudí, než hra potrebuje: niekto z nich môže mať práve inú prácu (kult, noviny).
+            for (int i = 2; i < 8; i++) person(helper, f, -i * 0.6);
             helper.assertTrue(SentiTrials.play(server, s, 0) == Reign.Refusal.NONE && s.notes.size() == 2, "hra sa nezačala");
             FormEntity body = ReignService.body(s);
             helper.assertTrue(body.getBbHeight() > 10 && body.look() == 2, "javisko nenarástlo alebo je opona hore");
@@ -700,6 +702,7 @@ public final class ReignGameTests {
             SentiTrials.seconds(server, s, 40);
             helper.assertTrue(s.count == 0 && s.notes.isEmpty() && s.grown == 0 && body.look() == 0, "po hre ostalo javisko");
             helper.assertTrue(Minds.of(server, one).level(Emotion.AFFECTION, Minds.day(server)) > 0 && Minds.of(server, two).level(Emotion.AFFECTION, Minds.day(server)) > 0, "čo zahrali, sa nestalo");
+            for (var e : helper.getLevel().getEntities(BuildingContent.VISITOR.get(), body.getBoundingBox().inflate(12), x -> true)) e.discard();
             ReignService.end(server, s, Map.of());
             EliteGameTests.done(helper);
         });

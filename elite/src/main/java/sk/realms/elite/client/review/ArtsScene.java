@@ -152,9 +152,11 @@ final class ArtsScene {
         r.film(n + "_dav", 90);
         side(r, 62, 7);
         if (n.equals("svorka") || n.equals("necro")) company(r, n.equals("necro"));
+        if (n.equals("necro")) side(r, -58, 10);
         stage(r, 1);
         act(r, Act.FINISH);
         r.film(n + "_koniec", 80);
+        side(r, 62, 7);
         stage(r, 1);
         act(r, Act.DASH);
         r.film(n + "_pohyb", 40);
