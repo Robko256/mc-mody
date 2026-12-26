@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Ostatné budovy osady v novom štýle (modernizácia, 19. časť)
+- **Stav**: zvyšných 21 druhov budov (126 plánov pre šesť zameraní) je prekreslených (`tools/art/civ/osada.py`, `docs/civilization/37`). Staré plány ostávajú pre uložené svety. Obrázky v katalógu sú nové.
+- **Testy**: GameTesty Civilization (`civ_build_every_plan` postaví a zbúra každý plán vo všetkých smeroch), JUnit, snímky `REVIEW_SCENE=nove`, `nove_trade`.
+- **Neoverené**: hranie rukou, chôdza ľudí v nových budovách počas dlhej hry; interiéry boli odfotené len pre jedno zameranie.
+- **Ďalší krok**: pripomienky zakladateľa k budovám.
+
 ## Kasíno, 3. časť (26. 12.)
 Pokojnejší vzhľad (textúry 16 × 16, menej ozdôb, jednoduchší Dare, trón, bar, lustre), Dare reaguje na hráča, gestá hráča pri hrách, vlastné zvuky. V hre natočené: chôdza a tanec Dareho, cesta za zakladateľom, hra hráča na automate a pri kolese. Zvuky sú vypočítané, v cloude ich nepočuť. Neskúšané: viac hráčov, výkon na cieľovom stroji. Ďalší krok: pripomienky zakladateľa.
 

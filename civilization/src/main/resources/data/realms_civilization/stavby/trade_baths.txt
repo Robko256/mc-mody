@@ -79,8 +79,8 @@ P realms_civilization:town_cornice[facing=north]
 P realms_civilization:town_cornice[facing=west]
 P realms_civilization:town_cornice[facing=east]
 P realms_civilization:town_cornice[facing=south]
-P minecraft:waxed_oxidized_cut_copper
-P minecraft:waxed_oxidized_cut_copper_slab[type=bottom,waterlogged=false]
+P minecraft:waxed_cut_copper
+P minecraft:waxed_cut_copper_slab[type=bottom,waterlogged=false]
 P realms_economy:city_trade_ashlar_wall
 P minecraft:end_rod[facing=up]
 B -3 -2 -12 7 0
