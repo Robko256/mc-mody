@@ -7,7 +7,7 @@ const scene = `const dlazba=(x0,x1,z0,z1,s)=>{tp(S,(x0+x1)/2,-2.2,(z0+z1)/2,x1-x
 const s=q.get('s'),n=+s.slice(-1);const cam3=s=='sala'?SALA(0):s=='dare'?SALA(1):s.startsWith('hra')?DETAIL(n):BUDOVA(n);
 if(s=='dare'&&${!!D}){const g=await (async()=>{${gecko}\nconst g=await build(${JSON.stringify(dare)});pose(g,'výzva',.9);return g})();g.scale.setScalar(1.45);g.position.set(4,6,150);g.rotation.y=Math.PI+.12;const pd=grp(4,0,150);tp(pd,0,0,0,30,3,24,mat(DW,'wood'));tp(pd,0,3,0,26,3,20,Au);S.add(g);halo(S,4,38,140,120,'#b06aff',.35);const l=new T.PointLight('#ffe0a0',1600,120,1.7);l.position.set(4,62,190);S.add(l)}
 r.render(S,cam3);document.title='ready';`;
-const SC = { bud0: [1800, 1080], bud1: [1800, 1080], bud2: [1800, 1080], sala: [2000, 1160], dare: [2000, 1160], hra0: [1200, 800], hra1: [1200, 800], hra2: [1200, 800], hra3: [1200, 800] };
+const SC = { bud0: [1800, 1080], bud1: [1800, 1080], sala: [2000, 1160], dare: [2000, 1160], hra0: [1200, 800], hra1: [1200, 800], hra2: [1200, 800], hra3: [1200, 800] };
 (async () => {
   const srv = http.createServer((q, r) => { const p = q.url.split('?')[0]; if (p == '/') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(base.slice(0, base.indexOf('const SC={')) + '{' + ['ludia', 'praca', 'mesto', 'domy'].map(f => rd(path.join(K, f + '.js'))).join('\n') + rd(path.join(__dirname, 'kasino.js')) + scene + '}</script>'); } fs.readFile(path.join(process.env.THREE_DIR, p), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': 'text/javascript' }); r.end(d); }); }); await new Promise(f => srv.listen(0, f));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), L = process.argv.slice(3);

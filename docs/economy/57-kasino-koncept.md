@@ -4,14 +4,15 @@ Obrázkový koncept, **v hre nič nie je**. Neprogramovať bez pokynu zakladate�
 
 ## Dohodnuté (zakladateľ)
 - 25. 12.: kasíno je nový podnik v Economy; podporuje ho amok Dare.
-- 26. 12.: otvoriť ho koncepčne, s prehľadom.
+- 26. 12.: budova **Zelený palác**, okrem nej aj **Chrám Fortúny**. Kasíno je špeciálny podnik, ktorý môže mať **len zakladateľ**. Sám si nastaví možnosti podnikania a hlavne výhry.
+- Hry: **automaty, ruleta, blackjack, poker**. Kocky nie.
 
 ## Návrh (čaká na názor)
-- **Hry:** ruleta s jednou nulou (dom 2,7 %), Oko (dom 2,4 % pri najlepšej hre, krupiér ťahá do 17, Oko platí 150 % stávky), kocky (vyšší súčet dvoch kociek, rovnaký vracia vklad, 7 : 7 berie dom, 2,8 %), automaty na hodinový stroj (dom 8 %, majiteľ nastaví). Výhodu domu počíta `oko.py`. Žiadna elektronika.
-- **Peniaze:** hrá sa o skutočné peniaze domácností, magnátov a hráčov; žetón je zápis v účtovnej knihe. Stôl neprijme stávku, ktorú kasa nevie vyplatiť.
-- **Majiteľ** určuje stropy stávok, návratnosť automatov, koho pustí a komu požičia. Podvodné nastavenie zanechá stopy pre audítora.
+- Obe budovy patria zakladateľovi (môj výklad; Chrám Fortúny ako druhé kasíno s rovnakými hrami).
+- **Bežné nastavenie:** ruleta s jednou nulou (dom 2,7 %), blackjack (dom 2,4 % pri najlepšej hre, krupiér ťahá do 17, 21 z dvoch kariet platí 150 % stávky; počíta `oko.py`), automaty na hodinový stroj (dom 8 %), poker proti ľuďom a magnátom (dom berie 5 % z banku, blafujú podľa povahy). Žiadna elektronika.
+- **Okno Výhry:** návratnosť každej hry, stropy stávok, hlavná výhra a kto ju dostane (náhoda alebo určený človek). Keď nikto nevyhráva, ľudia prestanú chodiť; iný trest nie je.
+- **Okno Podnikanie:** pôžičky hosťom (úrok, strop, exekútor alebo prevzatie majetku), salón, bar, členstvo pre bohatých, izby, tajomstvá namiesto dlhu.
+- **Peniaze:** skutočné peniaze domácností, magnátov a hráčov; žetón je zápis v účtovnej knihe. Stôl neprijme stávku, ktorú kasa nevie vyplatiť.
 - **Salón:** hra o majetok (akcie, domy, pozemky, firmy). Oba vklady sa podpíšu vopred, dom berie len poplatok.
-- **Dlžníci:** pôžička v kasíne, banke alebo nebankovke, potom exekútor; návyk lieči klinika tri dni.
-- **Založenie:** s.r.o. alebo a.s. s licenciou; deti dnu nesmú; otvorené od večera do rána; štát môže hazard zdaniť alebo zakázať.
-- **Dare:** ľudia stavia úspory, domy a firmy; rastie zisk aj riziko krachu kasy. Koniec: niekto vyhrá všetko a dobrovoľne odíde od stola. Bez modu Elite je kasíno bežný podnik.
-- **Budova:** 1 Zelený palác (odporúčanie), 2 Chrám Fortúny, 3 Nočné terasy.
+- **Návyk** lieči klinika tri dni. Deti dnu nesmú; otvorené od večera do rána.
+- **Dare:** ľudia stavia úspory, domy a firmy; rastie zisk aj riziko pre kasu. Koniec: niekto vyhrá všetko a dobrovoľne odíde od stola.

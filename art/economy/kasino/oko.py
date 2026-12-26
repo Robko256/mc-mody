@@ -1,4 +1,4 @@
-# Výhoda domu v hrách kasína (presný výpočet, nekonečný balíček): python3 -I oko.py
+# Výhoda domu v rulete a blackjacku (presný výpočet, nekonečný balíček): python3 -I oko.py
 from functools import lru_cache
 C=[(v,1/13) for v in range(2,10)]+[(10,4/13),(11,1/13)]
 def add(t,s,c):
@@ -34,5 +34,5 @@ for u,pu in C:
         for b,pb in C:
             t,s=add(*add(0,0,a),b); oko=a+b==21
             ev+=pu*pa*pb*((1-nat)*(1.5 if oko else best(t,s,u))+nat*(0 if oko else -1))
-print('Oko: výhoda domu %.2f %%'%(-ev*100))
-print('Ruleta: %.2f %%'%(100/37)); print('Kocky (vyšší súčet, 7:7 berie dom): %.2f %%'%(100/36))
+print('Blackjack: výhoda domu %.2f %%'%(-ev*100))
+print('Ruleta: %.2f %%'%(100/37))
