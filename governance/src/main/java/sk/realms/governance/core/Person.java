@@ -1,5 +1,6 @@
 package sk.realms.governance.core;
 
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
@@ -7,8 +8,6 @@ import org.jspecify.annotations.Nullable;
 
 /** NPC v politike: radca, kancelár, sudca alebo uchádzač. Povahy sú v % a rozhodujú o hlasovaní. */
 public final class Person {
-    private static final String[] MALE = {"Tomáš", "Matej", "Ondrej", "Jakub", "Vavrinec", "Štefan", "Michal", "Blažej", "Gregor", "Imrich", "Kornel", "Dominik", "Alojz", "Félix", "Leopold", "Viktor"};
-    private static final String[] FEMALE = {"Anna", "Katarína", "Žofia", "Alžbeta", "Barbora", "Dorota", "Helena", "Klára", "Magdaléna", "Uršula", "Agáta", "Júlia", "Rozália", "Veronika", "Terézia", "Lucia"};
     private static final String[] HOUSE = {"Hronec", "Lipa", "Kremeň", "Vrba", "Dubský", "Sokol", "Jasenský", "Zvonár", "Medveď", "Brezina", "Skala", "Olša", "Kováč", "Mlynár", "Rybár", "Pastier"};
     private static final String[] HOUSE_F = {"Hroncová", "Lipová", "Kremeňová", "Vrbová", "Dubská", "Sokolová", "Jasenská", "Zvonárová", "Medveďová", "Brezinová", "Skalová", "Olšová", "Kováčová", "Mlynárová", "Rybárová", "Pastierová"};
 
@@ -87,7 +86,8 @@ public final class Person {
         Person p = new Person();
         p.female = r.nextBoolean();
         int house = r.nextInt(HOUSE.length);
-        p.name = p.female ? FEMALE[r.nextInt(FEMALE.length)] + " " + HOUSE_F[house] : MALE[r.nextInt(MALE.length)] + " " + HOUSE[house];
+        List<String> first = sk.realms.economy.people.Calendar.of(p.female);
+        p.name = first.get(r.nextInt(first.size())) + " " + (p.female ? HOUSE_F : HOUSE)[house];
         p.skill = bell(r, 60, 18);
         p.honesty = bell(r, 62, 20);
         p.order = bell(r, 48, 22);
