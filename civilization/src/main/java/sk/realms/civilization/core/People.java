@@ -121,7 +121,7 @@ public final class People {
         Set<Citizen> treated = Collections.newSetFromMap(new IdentityHashMap<>());
         patients(all).stream().limit(Math.max(0, t.care)).forEach(treated::add);
         for (Citizen c : all) {
-            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
+            int target = 65 + (c.hungry() ? -40 : 15) + (c.home() == null ? -15 : 10) + (t.care > 0 ? 10 : 0) + (c.bathed ? 10 : 0) - Math.max(0, c.bodyAge() - 55);
             target = Math.max(5, Math.min(100, target));
             c.health += Integer.signum(target - c.health) * Math.min(4, Math.abs(target - c.health));
             if (c.sick > 0) {
@@ -129,7 +129,7 @@ public final class People {
                 boolean cured = treated.contains(c);
                 c.sick = Math.max(0, c.sick - (cured ? t.cure >= 100 ? 3 : 2 : 1));
                 if (!cured) c.health = Math.max(5, c.health - 4);
-            } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100) {
+            } else if (rng.nextInt(10_000) < (c.bodyAge() >= 60 || c.years < 6 ? 220 : 120) * (160 - c.health) / 100 * (c.bathed ? 70 : 100) / 100) {
                 c.sick = 4;
             }
         }
@@ -164,6 +164,8 @@ public final class People {
         if (c.safe != 0) why.add(c.safe > 0 ? new Mood(Mood.Reason.SAFE, 5) : new Mood(Mood.Reason.UNSAFE, -5));
         if (c.blessed) why.add(new Mood(Mood.Reason.CHURCH, 5));
         if (c.attended) why.add(new Mood(Mood.Reason.OFFICE, 3));
+        if (c.bathed) why.add(new Mood(Mood.Reason.BATHS, 5));
+        if (c.amused) why.add(new Mood(Mood.Reason.GAMES, 6));
         why.addAll(c.extra);
         if (c.ownHome) why.add(new Mood(Mood.Reason.OWN_HOME, 6));
         if (c.grief > 0) {

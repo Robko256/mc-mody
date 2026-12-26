@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "realms_civilization:town_bath_stove"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "realms_civilization:blocks/town_bath_stove"
+}

@@ -20,6 +20,7 @@ public final class CivGuide {
                 Guide.step("people", mine(s -> s.citizens().size() >= 8)).opens(CivilizationService::openChronicle),
                 Guide.tip("money"),
                 Guide.tip("rooms"),
+                Guide.tip("leisure"),
                 Guide.tip("birds"))));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
         sk.realms.economy.world.HubService.notes((p, notes) -> CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).ifPresent(s ->

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Zariadenie stavieb osady skutočným nábytkom (docs/civilization/30).
 
-Použitie: python3 tools/art/civ/zariadenie.py [plán …]   (bez mien všetky plány okrem Hlavného mesta; spúšťať ako posledné, po `detaily.py` a `domy.py`).
+Použitie: python3 tools/art/civ/zariadenie.py [plán …]   (bez mien všetky plány okrem Hlavného mesta a verejných budov, tie si zariadi `verejne.py`; spúšťať ako posledné, po `detaily.py` a `domy.py`).
 1. Náhradky sa vymenia: schod s tabuľkami = stolička, plot s nášľapnou platňou alebo kobercom = stôl, prázdny kvetináč dostane kvet.
 2. Izby sa zariadia podľa toho, na čo sú: spálňa, kuchyňa, krčma, dielňa, úrad. Kus sa položí len k plnému múru, nikdy k dverám, schodom
    a rebríku, a len ak po ňom ostane dostupné všetko, čo bolo (rovnaká chôdza ako v `kontrola.py`).
@@ -29,7 +29,8 @@ KINDS = {
     "smithy": (("counter0", "bench"), (3,), (), WORK, False), "sawmill": (("counter0", "bench"), (3,), (), WORK, False), "masonry": (("counter0", "bench"), (3,), (), WORK, False), "mine": (("wardrobe", "bench"), (3,), (), FOOD, False),
     "builder": (("wardrobe", "counter0", "bench"), (3, 2), (), DESK, False), "warehouse": (("bench", "wardrobe"), (3,), (), DESK, False), "shipyard": (("counter0", "bench"), (3, 2), (), DESK, False), "port": (("bench", "wardrobe"), (3, 2), (), DESK, False),
     "guardhouse": (("wardrobe", "bench"), (3, 0), (), FOOD, False), "market": (("counter0", "bench"), (1, 0), (0,), FOOD, False), "school": (("wardrobe", "bench"), (2,), (), DESK, True), "academy": (("wardrobe", "bench"), (2,), (), DESK, True),
-    "office": (("wardrobe", "bench"), (2,), (), DESK, True), "town_hall": (("wardrobe", "bench"), (2,), (), DESK, True), "treasury": (("wardrobe", "bench"), (2,), (), DESK, True), "church": (("bench",), (2,), (), DESK, False)}
+    "office": (("wardrobe", "bench"), (2,), (), DESK, True), "town_hall": (("wardrobe", "bench"), (2,), (), DESK, True), "treasury": (("wardrobe", "bench"), (2,), (), DESK, True), "church": (("bench",), (2,), (), DESK, False),
+    "baths": (("bench", "wardrobe", "nightstand"), (1, 2), (), FOOD, False), "arena": (("bench", "wardrobe"), (3,), (), WORK, False)}
 HOME = (("counter3", "counter2", "counter0", "counter1"), (0, 1, 2), (0, 2, 1), FOOD, True)
 BEDROOM = (("wardrobe", "bench"), (2,), (), DESK, True)
 AUTO = ("_counter", "_wall_shelf", "_wardrobe", "_nightstand", "_hanger", "_curtain", "_bench")
@@ -42,10 +43,12 @@ def h(*a): return zlib.crc32(":".join(map(str, a)).encode())
 
 
 class Dom:
-    def __init__(self, pid, focus, kind, bounds):
+    def __init__(self, pid, focus, kind, bounds, own=False):
+        """own = stavba už má nábytok z vlastného nástroja (`verejne.py`): nič sa neodstraňuje, doplnia sa len závesy, police a rámy."""
+        self.own = own
         self.pid, self.kind, self.B, self.w = pid, kind, load(pid), WOOD[focus]
         self.pot, self.bounds = POT[focus], bounds
-        for c in [c for c, s in self.B.items() if s.startswith(NS) and base(s).split(":")[-1].endswith(AUTO) and base(s).split(":")[-1].startswith(tuple(WOOD.values()))]: self.drop(c)
+        for c in [] if own else [c for c, s in self.B.items() if s.startswith(NS) and base(s).split(":")[-1].endswith(AUTO) and base(s).split(":")[-1].startswith(tuple(WOOD.values()))]: self.drop(c)
         self.count = collections.Counter()
 
     def drop(self, c):
@@ -161,6 +164,7 @@ class Dom:
 
     def furnish(self, room, tag):
         floor, shelves, hang, sets, curtain = self.rules(room)
+        if self.own: floor = ()
         B, pid = self.B, self.pid
         y = next(iter(room))[1]
         bad = lambda c: self.near(c, "_door", "ladder", "fence_gate", "lift") or self.near(c, "_stairs") and any(self.name((c[0] + dx, c[1] + k, c[2] + dz)).endswith("_stairs") for dx, dz in DIRS.values() for k in (0, -1))
@@ -194,7 +198,7 @@ class Dom:
             self.count[piece.rstrip("0123")] += 1; placed += 1
             return True
         # Stôl so stoličkami do väčšej prázdnej izby.
-        if len(room) >= 16 and not any(self.name((x + a, y, z + b)).endswith("_table") for x, _, z in room for a, b in DIRS.values()) and self.kind != "church":
+        if not self.own and len(room) >= 16 and not any(self.name((x + a, y, z + b)).endswith("_table") for x, _, z in room for a, b in DIRS.values()) and self.kind != "church":
             for c in sorted(room, key=lambda c: (h(pid, "stôl", *c))):
                 x, _, z = c
                 ring = [(x + a, y, z + b) for a in range(-2, 3) for b in range(-2, 3)]
@@ -209,7 +213,7 @@ class Dom:
             if any("part=head" in B.get((c[0] + dx, y, c[2] + dz), "") for dx, dz in DIRS.values()) and placed < 3: place(c, "nightstand", f)
         limit = placed + min(8, max(1, round(len(wall) * .3)))
         cooks = [c for c in B if c[1] == y and self.name(c) in ("furnace", "smoker", "stove", "crafting_table", "bread_oven")]
-        order = sorted(wall, key=lambda t: (min([abs(t[1][0] - a) + abs(t[1][2] - b) for a, _, b in cooks] or [0]), t[0])) if floor[0].startswith("counter") and cooks else wall
+        order = sorted(wall, key=lambda t: (min([abs(t[1][0] - a) + abs(t[1][2] - b) for a, _, b in cooks] or [0]), t[0])) if floor and floor[0].startswith("counter") and cooks else wall
         i = 0
         for _, c, f in order:
             if placed >= limit: break
@@ -250,10 +254,13 @@ class Dom:
         return note
 
 
+def own(pid, kind): return pid.endswith("_m") or kind in ("baths", "arena")
+
+
 if __name__ == "__main__":
     want, total, problems = set(sys.argv[1:]), collections.Counter(), 0
     for r in (l.split(" ") for l in (RES / "stavby.txt").read_text().splitlines() if l.strip()):
-        if want and r[0] not in want or r[1] == "capital" or r[2] == "cemetery" or r[2] not in KINDS and r[2] not in ("house", "large_house"): continue
+        if want and r[0] not in want or r[1] == "capital" or own(r[0], r[2]) or r[2] == "cemetery" or r[2] not in KINDS and r[2] not in ("house", "large_house"): continue
         d = Dom(r[0], r[1], r[2], tuple(map(int, r[3:7])))
         note = d.run()
         if note: problems += 1; print("!", r[0], *note)

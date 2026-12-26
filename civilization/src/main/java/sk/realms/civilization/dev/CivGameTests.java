@@ -618,7 +618,7 @@ public final class CivGameTests {
         // Testovací plán sa zapíše do zoznamu pri prvom použití, preto ešte pred prechádzaním.
         Blueprint hut = Hut.HUT;
         List<Blueprint> plans = Blueprint.all().stream().filter(b -> b != hut && b != Hut.HALL).toList();
-        helper.assertTrue(plans.size() == 220, "Plánov má byť 220, je " + plans.size());
+        helper.assertTrue(plans.size() == 234, "Plánov má byť 234, je " + plans.size());
         // Podoby domu sa na ulici striedajú, preto musia mať rovnaký pozemok aj rovnako postelí.
         for (sk.realms.civilization.core.Focus f : sk.realms.civilization.core.Focus.values()) for (Blueprint.Kind k : Blueprint.Kind.values()) {
             List<Blueprint> looks = Blueprint.looks(f, k).stream().filter(b -> b != hut).toList();

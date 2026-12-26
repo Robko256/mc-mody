@@ -14,6 +14,7 @@ Budova je plán z nástroja v `tools/art`, nikdy nie blok po bloku písaný v Ja
 | Bloky miest `city_*` (šesť zameraní) a štýl Hlavné mesto | `civ/bloky_mod.py`, `civ/zamerania.py`, `civ/palac.py` |
 | Nábytok osady (36 kusov) | `civ/bloky_nabytok.py`, blok `content/Furniture` |
 | Miestnosti, schodiská, svetlo | `podniky/interier.py` |
+| Mestské domy a verejné budovy (bloky `town_*`: stĺpy, oblúky, okná, hodiny, levy, kupola) | `civ/bloky_mesto.py`, `civ/mesto.py`, `civ/verejne.py` |
 | Zeleň a drobnosti pri múre | `civ/okolie.py`, `civ/detaily.py` |
 | Dvere: skutočné, posuvné, trezorové | `podniky/dvere.py`, `tools/art/posuvne.py`, `tools/art/vault.py` |
 
@@ -30,6 +31,8 @@ Budova je plán z nástroja v `tools/art`, nikdy nie blok po bloku písaný v Ja
 
 ## Čo sa už pokazilo
 - Stolička zo schodov a stôl z plota nie sú nábytok; použi skutočné kusy.
+- Vonkajší kontrolór svetla vie pridať výťah či fakľu na posteľ; po ňom skontroluj, že kusy z plánu ostali.
+- Oranžový koberec vyzerá ako láva.
 - Luster musí visieť zo stropu, nie vo vzduchu pod kupolou.
 - Nábytok nesmie stáť pri schodoch ani zúžiť prechod pod 1 blok; nad schodmi ostanú 2 voľné bloky.
 - Skriňa ani obraz nesmú zakryť okno; prepážka sa nesmie prekrývať s tabuľou.

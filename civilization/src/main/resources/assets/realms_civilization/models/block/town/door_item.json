@@ -1,0 +1,147 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "realms_civilization:block/town/door_top",
+    "door_top": "realms_civilization:block/town/door_top",
+    "door_bottom": "realms_civilization:block/town/door_bottom"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        8,
+        7.4
+      ],
+      "to": [
+        12,
+        16,
+        8.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            4,
+            0,
+            12,
+            8
+          ],
+          "texture": "#door_top"
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            12,
+            8
+          ],
+          "texture": "#door_top"
+        },
+        "east": {
+          "uv": [
+            7.4,
+            0,
+            8.6,
+            8
+          ],
+          "texture": "#door_top"
+        },
+        "west": {
+          "uv": [
+            7.4,
+            0,
+            8.6,
+            8
+          ],
+          "texture": "#door_top"
+        },
+        "up": {
+          "uv": [
+            4,
+            7.4,
+            12,
+            8.6
+          ],
+          "texture": "#door_top"
+        },
+        "down": {
+          "uv": [
+            4,
+            7.4,
+            12,
+            8.6
+          ],
+          "texture": "#door_top"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        7.4
+      ],
+      "to": [
+        12,
+        8,
+        8.6
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ],
+          "texture": "#door_bottom"
+        },
+        "north": {
+          "uv": [
+            4,
+            8,
+            12,
+            16
+          ],
+          "texture": "#door_bottom"
+        },
+        "east": {
+          "uv": [
+            7.4,
+            8,
+            8.6,
+            16
+          ],
+          "texture": "#door_bottom"
+        },
+        "west": {
+          "uv": [
+            7.4,
+            8,
+            8.6,
+            16
+          ],
+          "texture": "#door_bottom"
+        },
+        "up": {
+          "uv": [
+            4,
+            7.4,
+            12,
+            8.6
+          ],
+          "texture": "#door_bottom"
+        },
+        "down": {
+          "uv": [
+            4,
+            7.4,
+            12,
+            8.6
+          ],
+          "texture": "#door_bottom"
+        }
+      }
+    }
+  ]
+}

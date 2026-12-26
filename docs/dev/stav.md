@@ -6,6 +6,12 @@
 - **Neoverené**: hranie rukou, anglické obrazovky, viac hráčov, okná ostatných šiestich členov Elity otvorené z dlaždíc.
 - **Ďalší krok**: pripomienky zakladateľa.
 
+
+## 2026-12-26 – Verejné budovy, kúpele a hry v aréne (modernizácia, 15. časť)
+- **Stav**: radnica s idúcimi hodinami, pokladnica, krčma, kúpele a aréna v novom štýle; kúpele a aréna sú nové druhy pracovísk (`docs/civilization/35`). Celý koncept mesta je v kóde.
+- **Testy**: JUnit, GameTesty Civilization (nové `civ_leisure_*`, `civ_build_every_plan` stavia 234 plánov), snímky `REVIEW_SCENE=verejne`, `verejne_trade`, `hry`.
+- **Neoverené**: hranie rukou, viac hráčov, výkon na cieľovom stroji (aréna má asi 3 000 blokov).
+- **Ďalší krok**: tržnica, kostol, škola a dielne v tom istom štýle; sídla členov Elity po dokončení zakladateľa.
 ## 2026-12-26 – Elite: obnova zničeného mesta
 - **Stav**: čo zborí beh sentimonštra, sa zapamätá aj s obsahom a po jeho odvolaní sa dá vrátiť (`reign/Ruins`, `docs/elite/08`). Tlačidlo Obnoviť v okne G, záložka Sentimonštrá; príkaz `/elita obnova`.
 - **Testy**: GameTesty `reign_*` (nový `reign_ruins`), snímky `REVIEW_SCENE=skaza`.

@@ -33,7 +33,8 @@ public final class Wardrobe {
             Map.entry("fisher", "rybar|rybar"), Map.entry("forester", "lesnik|lesnik"), Map.entry("carpenter", "tesar|remeselnicka,tesar"), Map.entry("trader", "kupec,korenar,lagos|sari,cestovatelka,korenar,dedicka"),
             Map.entry("baker", "pekar|pekar"), Map.entry("brewer", "pivovarnik|pivovarnik"), Map.entry("courier", "posol|posol"), Map.entry("guard", "strazkyna|strazkyna"), Map.entry("healer", "lekarka|lekarka"),
             Map.entry("herbalist", "korenar|bylinkarka"), Map.entry("keeper", "skladnik,hasic|skladnik,hasic"), Map.entry("miner", "banik|banik"), Map.entry("shipwright", "lodiar,kapitan|lodiar,kapitan"),
-            Map.entry("steward", "bankar,svihak|konzulka"), Map.entry("teacher", "ucenec,uctovnik|ucitelka"), Map.entry("innkeeper", "pivovarnik,svihak|krcmarka"));
+            Map.entry("steward", "bankar,svihak|konzulka"), Map.entry("teacher", "ucenec,uctovnik|ucitelka"), Map.entry("innkeeper", "pivovarnik,svihak|krcmarka"),
+            Map.entry("bather", "filozof,lagos|atletka,sari"), Map.entry("gladiator", "rytier,zapasnik|atletka"));
     /** Čo má kto v ruke, keď ju má voľnú; prázdne miesto = nič. */
     static final Map<String, String> PROPS = Map.ofEntries(Map.entry("pravnicka", "kufor,kniha,zvitok"), Map.entry("bankar", "kufor,kufor,"), Map.entry("uctovnik", "pocitadlo,doska,kniha"), Map.entry("konzulka", "zvitok,"),
             Map.entry("svihak", "palica,pohar,"), Map.entry("dedicka", "macka,kabelka,"), Map.entry("vdova", "kabelka,sviecka,"), Map.entry("strazkyna", "halapartna"), Map.entry("stavitel", "kladivo,doska"), Map.entry("lekarka", "doska,"),
@@ -94,10 +95,10 @@ public final class Wardrobe {
         if (stage == 3) hair = mix(hair, 0xE4E0D8, 0.85F);
         tints[PersonMesh.HAIR] = tint(hair);
         tints[PersonMesh.IRIS] = tint(EYES[Look.eyes(look)]);
-        // Tretina odevov ostane v pôvodných farbách, ostatné dostanú iné z tej istej skupiny (tmavé za tmavé), aby kontrast sedel.
+        // Tretina odevov ostane v pôvodných farbách, ostatné dostanú iné z tej istej skupiny (tmavé za tmavé), aby kontrast sedel; výstroj bojovníkov sa nefarbí.
         for (int i = 0; i < 3; i++) {
             int c = i < outfit.colors().length ? outfit.colors()[i] : 0xFFFFFF;
-            if (i < outfit.colors().length && !Look.trait(look, 34, 3) && (i == 0 || Look.trait(look, 35 + i, 2))) {
+            if (i < outfit.colors().length && !job.equals("gladiator") && !Look.trait(look, 34, 3) && (i == 0 || Look.trait(look, 35 + i, 2))) {
                 int light = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
                 int[] from = light < 62 ? DARK : light > 190 ? LIGHT : RICH;
                 c = from[Look.roll(look, 38 + i, from.length)];

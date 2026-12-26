@@ -26,8 +26,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Kus mestskej fasády (docs/civilization/34, modely {@code tools/art/civ/bloky_mesto.py}). Predok je na strane {@code facing}. */
 public class Facade extends HorizontalDirectionalBlock {
-    /** Kde v bunke kus je: celý múr, tabuľa skla, vec zavesená na múre, zábradlie pri okraji, debna na zemi, povraz. */
-    public enum Form { WALL, PANE, HANG, RAIL, FLOOR, ROPE }
+    /** Kde v bunke kus je: celý múr, tabuľa skla, vec zavesená na múre, zábradlie pri okraji, debna na zemi, povraz, voľný stĺp, socha. */
+    public enum Form { WALL, PANE, HANG, RAIL, FLOOR, ROPE, POST, STATUE }
 
     /** Farebné omietky a látky; poradie je aj poradie v ponuke. */
     public static final List<String> PLASTERS = List.of("cream", "sky", "ochre", "rose", "sage"), CLOTHS = List.of("red", "teal", "gold");
@@ -56,6 +56,8 @@ public class Facade extends HorizontalDirectionalBlock {
             case RAIL -> front(s, 7, 0, 16, 14);
             case FLOOR -> Block.box(0, 0, 0, 16, 9, 16);
             case ROPE -> front(s, 7, 7, 9, 15);
+            case POST -> Block.box(2, 0, 2, 14, 16, 14);
+            case STATUE -> Block.box(1, 0, 1, 15, 16, 15);
         };
     }
 
@@ -125,6 +127,59 @@ public class Facade extends HorizontalDirectionalBlock {
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             super.createBlockStateDefinition(b);
             b.add(Joined.PART);
+        }
+    }
+
+    /** Hodiny, ktoré ukazujú herný čas po celých hodinách; vežové napoludnie a o šiestej večer odbijú. */
+    public static final class Clock extends Facade {
+        public static final IntegerProperty HOUR = IntegerProperty.create("hour", 0, 11);
+        private final boolean tower;
+
+        public Clock(Properties p, boolean tower) {
+            super(p, Form.HANG);
+            this.tower = tower;
+            registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HOUR, 0));
+        }
+
+        @Override protected MapCodec<Clock> codec() { return simpleCodec(p -> new Clock(p, tower)); }
+
+        /** Hodina na ciferníku; herný deň sa začína o šiestej ráno. */
+        public static int hour(int clock) { return (clock / 1000 + 6) % 12; }
+
+        @Override
+        protected void onPlace(BlockState s, Level level, BlockPos pos, BlockState old, boolean moved) {
+            if (!old.is(this)) level.scheduleTick(pos, this, 1);
+        }
+
+        @Override
+        protected void tick(BlockState s, net.minecraft.server.level.ServerLevel level, BlockPos pos, RandomSource random) {
+            int now = hour(sk.realms.civilization.world.WorkService.clock(level));
+            if (now != s.getValue(HOUR)) {
+                level.setBlock(pos, s.setValue(HOUR, now), UPDATE_CLIENTS);
+                if (tower && (now == 0 || now == 6)) level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2F, 0.7F);
+            }
+            level.scheduleTick(pos, this, 200);
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(HOUR);
+        }
+    }
+
+    /** Levia hlava, z ktorej tečie voda; prúd šplechne o hladinu pod ňou. */
+    public static final class Spout extends Facade {
+        public Spout(Properties p) { super(p, Form.HANG); }
+
+        @Override protected MapCodec<Spout> codec() { return simpleCodec(Spout::new); }
+
+        @Override
+        public void animateTick(BlockState s, Level level, BlockPos pos, RandomSource random) {
+            Direction f = s.getValue(FACING);
+            double x = pos.getX() + 0.5 + f.getStepX() * 0.02, z = pos.getZ() + 0.5 + f.getStepZ() * 0.02;
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH, x + random.nextGaussian() * 0.12, pos.getY() - 0.85, z + random.nextGaussian() * 0.12, 0, 0.05, 0);
+            if (random.nextInt(60) == 0) level.playLocalSound(pos, SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, 0.3F, 1.2F, false);
         }
     }
 }
