@@ -344,7 +344,7 @@ public final class Arts {
      * dostane ju až v ďalšom tiku, ak ešte existuje.
      */
     public static void back(LivingEntity by, Runnable blow) {
-        if (!(by instanceof net.minecraft.world.entity.monster.Creeper) || !(by.level() instanceof ServerLevel level)) blow.run();
+        if (!(by instanceof net.minecraft.world.entity.monster.Creeper c && c.getSwelling(1) >= 1) || !(by.level() instanceof ServerLevel level)) blow.run();
         else level.getServer().schedule(new net.minecraft.server.TickTask(level.getServer().getTickCount(), () -> { if (by.isAlive()) blow.run(); }));
     }
 }
