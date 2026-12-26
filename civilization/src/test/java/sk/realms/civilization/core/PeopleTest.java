@@ -160,6 +160,8 @@ class PeopleTest {
     void familyNamesFollowGender() {
         assertEquals("Kováčová", Names.family("Kováč", true));
         assertEquals("Kováč", Names.family("Kováčová", false));
+        assertEquals("Mlynár", Names.family("Mlynárová", false), "rodina zo staršieho sveta");
+        assertEquals("Nagyová", Names.family("Nagy", true));
         for (int seed = 0; seed < 200; seed++) {
             Random rng = new Random(seed);
             String m = Names.surname(rng, false);

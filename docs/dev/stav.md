@@ -8,6 +8,7 @@
 
 ## 2026-12-26 – Nezvyčajné mená zo slovenského kalendára (modernizácia, 18. časť)
 - **Stav**: krstné mená mešťanov, obyvateľov osady, politikov a Prízrakových tvárí idú z jedného zoznamu 301 zriedkavých mien `economy/people/Calendar`; magnáti a ľudia z podvodných ponúk majú tiež také mená (jazykové súbory). Ľudia už zapísaní v osade si meno nechajú, noví a narodení dostanú nové.
+- **Priezviská**: jeden zoznam `economy/people/Surnames` (40 častých slovenských, 30 rómskych rodín); šľachtické rody a magnáti majú svoje.
 - **Testy**: JUnit (nový `CalendarTest`).
 - **Neoverené**: hranie rukou.
 - **Ďalší krok**: pripomienky zakladateľa k menám.

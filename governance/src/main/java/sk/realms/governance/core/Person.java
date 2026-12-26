@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 /** NPC v politike: radca, kancelár, sudca alebo uchádzač. Povahy sú v % a rozhodujú o hlasovaní. */
 public final class Person {
+    /** Rody šľachty. */
     private static final String[] HOUSE = {"Hronec", "Lipa", "Kremeň", "Vrba", "Dubský", "Sokol", "Jasenský", "Zvonár", "Medveď", "Brezina", "Skala", "Olša", "Kováč", "Mlynár", "Rybár", "Pastier"};
     private static final String[] HOUSE_F = {"Hroncová", "Lipová", "Kremeňová", "Vrbová", "Dubská", "Sokolová", "Jasenská", "Zvonárová", "Medveďová", "Brezinová", "Skalová", "Olšová", "Kováčová", "Mlynárová", "Rybárová", "Pastierová"};
 
@@ -85,9 +86,8 @@ public final class Person {
     public static Person random(Random r, long day) {
         Person p = new Person();
         p.female = r.nextBoolean();
-        int house = r.nextInt(HOUSE.length);
         List<String> first = sk.realms.economy.people.Calendar.of(p.female);
-        p.name = first.get(r.nextInt(first.size())) + " " + (p.female ? HOUSE_F : HOUSE)[house];
+        p.name = first.get(r.nextInt(first.size())) + " " + sk.realms.economy.people.Surnames.at(p.female, r.nextInt(sk.realms.economy.people.Surnames.ALL.size()));
         p.skill = bell(r, 60, 18);
         p.honesty = bell(r, 62, 20);
         p.order = bell(r, 48, 22);
