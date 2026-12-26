@@ -11,15 +11,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Sprievodca REALMS: kapitoly (cesty) a kroky, ktoré hráča vedú hrou. Každý mod pridá svoje kapitoly pri štarte ({@link #add}).
- * Krok vie sám zistiť, či ho hráč už splnil (pozrie sa do stavu sveta), takže sprievodca nič neukladá a nedá sa rozbiť.
+ * Krok vie sám zistiť, či ho hráč už splnil (pozrie sa do stavu sveta). Keď ho hráč spravil inak, odškrtne si ho sám ({@link sk.realms.economy.world.GuideTrack#mark}).
  * Krok môže povedať, kde vo svete sa robí ({@link Step#at}) a ktoré okno ho vybaví ({@link Step#opens}); kapitola môže byť
  * zamknutá, kým hráč nespraví niečo skôr ({@link Chapter#after}). Zámok je len v sprievodcovi, mechaniky hry nezamyká.
  * Texty: {@code <kapitola>} názov, {@code .tab} krátky názov, {@code .lock} čo ju odomkne,
  * {@code <kapitola>.<krok>} názov kroku, {@code .text} ako na to, {@code .where} jedna veta, kde a čo.
  */
 public final class Guide {
-    /** Stav kroku pre obrazovku. */
-    public static final int INFO = 0, TODO = 1, DONE = 2;
+    /** Stav kroku pre obrazovku; {@link #MINE} = odškrtol ho hráč sám ({@link #look}). */
+    public static final int INFO = 0, TODO = 1, DONE = 2, MINE = 3;
 
     /**
      * @param done ako sa pozná splnenie; {@code null} = krok je len rada bez odškrtnutia
@@ -75,7 +75,20 @@ public final class Guide {
 
     public static Step tip(String key) { return new Step(key, null); }
 
-    public static int state(Step s, ServerPlayer p) {
+    /** Splnené = pozná to hra, alebo si to hráč odškrtol. */
+    public static int state(Chapter c, Step s, ServerPlayer p) {
+        int seen = seen(s, p);
+        return seen == TODO && sk.realms.economy.world.GuideTrack.marked(p, c, s) ? DONE : seen;
+    }
+
+    /** Ako {@link #state}, ale rozlíši krok odškrtnutý hráčom. */
+    public static int look(Chapter c, Step s, ServerPlayer p) {
+        int seen = seen(s, p);
+        return seen == TODO && sk.realms.economy.world.GuideTrack.marked(p, c, s) ? MINE : seen;
+    }
+
+    /** Čo hovorí svet, bez odškrtnutí hráča. */
+    private static int seen(Step s, ServerPlayer p) {
         if (s.done() == null) return INFO;
         try {
             return s.done().test(p) ? DONE : TODO;
@@ -95,7 +108,7 @@ public final class Guide {
 
     /** Prvý nesplnený krok kapitoly; {@code null}, keď je hotová. */
     public static @Nullable Step next(Chapter c, ServerPlayer p) {
-        for (Step s : c.steps()) if (state(s, p) == TODO) return s;
+        for (Step s : c.steps()) if (state(c, s, p) == TODO) return s;
         return null;
     }
 
@@ -109,7 +122,7 @@ public final class Guide {
     public static boolean did(String chapter, String step, ServerPlayer p) {
         Chapter c = chapter(chapter);
         if (c == null) return true;
-        for (Step s : c.steps()) if (s.key().equals(step)) return state(s, p) == DONE;
+        for (Step s : c.steps()) if (s.key().equals(step)) return state(c, s, p) == DONE;
         return true;
     }
 }

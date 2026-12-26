@@ -196,6 +196,22 @@ public final class Ui {
         g.pose().popMatrix();
     }
 
+    /** Text zľava; čo sa nezmestí, sa najprv zmenší (najviac na 70 %), až potom skráti. */
+    public static void tight(GuiGraphicsExtractor g, Font font, String s, int x, int y, int maxWidth, int color, FontDescription f) {
+        int w = width(font, s, f);
+        float k = w <= maxWidth ? 1 : Math.max(0.7F, maxWidth / (float) w);
+        if (k == 1) {
+            g.text(font, in(f, s), x, y, tone(color), false);
+            return;
+        }
+        String label = fit(font, s, (int) Math.ceil(maxWidth / k), f);
+        g.pose().pushMatrix();
+        g.pose().translate(x, y + 4.5F * (1 - k));
+        g.pose().scale(k, k);
+        g.text(font, in(f, label), 0, 0, tone(color), false);
+        g.pose().popMatrix();
+    }
+
     /** Bežný text. */
     public static void text(GuiGraphicsExtractor g, Font font, Component c, int x, int y, int maxWidth, int color) {
         g.text(font, in(BODY, fit(font, c.getString(), maxWidth, BODY)), x, y, tone(color), false);

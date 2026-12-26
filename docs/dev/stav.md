@@ -5,6 +5,12 @@
 - **Testy**: JUnit všetkých modov (nový `LifeTest`, 200-ročná simulácia osady), GameTest `mind_body`, snímky `REVIEW_SCENE=vek`.
 - **Neoverené**: hranie rukou, dlhá hra v skutočnom svete. Magnáti a politici nestarnú (nemajú telo).
 - **Ďalší krok**: tržnica, kostol, škola a dielne v novom štýle; sídla členov Elity po dokončení zakladateľa.
+## 2026-12-26 – Dlaždicové menu, peniaze na obrazovke a vlastný sprievodca
+- **Stav**: hlavné menu (B) má vľavo časti a vpravo stránky na jeden klik, pripnuté stránky, pás hore s krokom a peniazmi, ručné odškrtnutie kroku a výber cieľa (`docs/economy/58`). Osada, Štát, Elita a Kult majú vlastné časti cez `HubPages`.
+- **Testy**: JUnit a GameTesty všetkých piatich modov, snímky so skutočným klikaním `REVIEW_SCENE=menu` (religion) v 1920 × 1080 a 1280 × 720.
+- **Neoverené**: hranie rukou, anglické obrazovky, viac hráčov, okná ostatných šiestich členov Elity otvorené z dlaždíc.
+- **Ďalší krok**: pripomienky zakladateľa.
+
 
 ## 2026-12-26 – Verejné budovy, kúpele a hry v aréne (modernizácia, 15. časť)
 - **Stav**: radnica s idúcimi hodinami, pokladnica, krčma, kúpele a aréna v novom štýle; kúpele a aréna sú nové druhy pracovísk (`docs/civilization/35`). Celý koncept mesta je v kóde.

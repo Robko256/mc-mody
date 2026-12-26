@@ -75,7 +75,7 @@ final class DeskPanel {
         screen.row(g, x - 3, y - 2, w + 6, 13, false, () -> change.accept(id));
     }
 
-    private static Component text(Advisor.Tip t, String part) { return Component.translatable("realms_economy.advice." + t.key() + part, t.args().stream().map(PowerText::word).toArray()); }
+    static Component text(Advisor.Tip t, String part) { return Component.translatable("realms_economy.advice." + t.key() + part, t.args().stream().map(PowerText::word).toArray()); }
 
     /** Čo spraví tlačidlo pod radami. */
     static Component action(Advisor.Tip t) {

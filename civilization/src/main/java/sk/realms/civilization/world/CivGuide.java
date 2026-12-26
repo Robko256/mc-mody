@@ -23,6 +23,8 @@ public final class CivGuide {
                 Guide.tip("leisure"),
                 Guide.tip("birds"))));
         sk.realms.economy.world.HubService.add(new sk.realms.economy.world.HubService.Entry("realms_civilization.hub", mine(s -> true), CivilizationService::openChronicle));
+        sk.realms.economy.world.HubService.notes((p, notes) -> CivilizationService.state(p.level().getServer()).ownedBy(p.getUUID()).ifPresent(s ->
+                notes.put("realms_civilization.hub#realms_civilization.tab.citizens", "realms_civilization.hub.note.people|" + s.citizens().size())));
     }
 
     /** Radnica hlavného sídla hráča, ak je v tom istom svete. */

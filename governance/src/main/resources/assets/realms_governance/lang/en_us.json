@@ -1537,5 +1537,13 @@
   "realms_governance.record.seat_razed": "The state had its State House demolished.",
   "realms_governance.guide.seat": "Build a State House",
   "realms_governance.guide.seat.text": "Click Build a State House in the state window. You get a plan: click the ground to see the outline, click inside it to pay from the treasury. It holds the court, ballots, archive, map and alarm bell.",
-  "realms_governance.guide.seat.where": "Right-click the State desk."
+  "realms_governance.guide.seat.where": "Right-click the State desk.",
+  "realms_governance.guide.goal": "Lead a state",
+  "realms_governance.hub.part": "State",
+  "realms_governance.hub.politics": "Politics",
+  "realms_governance.hub.finance": "Finance",
+  "realms_governance.hub.shadow": "Shadows",
+  "realms_governance.hub.world": "World",
+  "realms_governance.hub.unrest": "Unrest",
+  "realms_governance.hub.map": "Map"
 }

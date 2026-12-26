@@ -41,6 +41,8 @@ public class DimenScreen extends FramedScreen<DimenMenu> {
     @Override
     protected Skin skin() { return S; }
 
+    @Override protected boolean ready() { return menu.view() != null; }
+
     @Override
     protected List<Component> tabs() { return List.of(tr("tab.net"), tr("tab.powers"), tr("tab.how")); }
 
