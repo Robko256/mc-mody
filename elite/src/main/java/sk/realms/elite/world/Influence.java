@@ -79,8 +79,9 @@ public final class Influence {
     public static List<UUID> neighbours(MinecraftServer server, UUID id) {
         List<UUID> best = List.of(id);
         for (Map.Entry<String, List<UUID>> e : byPlace(server).entrySet()) if (e.getValue().contains(id)) {
-            best = e.getValue();
-            if (e.getKey().startsWith(SETTLEMENT + ":")) break;
+            // Kto má viac miest, patrí tam, kde žije s najviac ľuďmi; na poradí nezáleží.
+            if (e.getValue().size() > best.size()) best = e.getValue();
+            if (e.getValue().size() > 1 && e.getKey().startsWith(SETTLEMENT + ":")) return e.getValue();
         }
         return best;
     }
