@@ -28,10 +28,10 @@ import sk.realms.economy.mind.Townsfolk;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.content.EliteContent;
 import sk.realms.elite.core.Flock;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
 import sk.realms.elite.core.Senti;
-import sk.realms.elite.reign.Arcana;
 import sk.realms.elite.reign.FormEntity;
 import sk.realms.elite.reign.Mights;
 import sk.realms.elite.reign.Plumes;
@@ -53,7 +53,8 @@ public final class ReignGameTests {
         TESTS.register("reign_offer", () -> ReignGameTests::offer);
         TESTS.register("reign_anchor", () -> ReignGameTests::anchor);
         TESTS.register("reign_order", () -> ReignGameTests::order);
-        TESTS.register("reign_powers", () -> ReignGameTests::powers);
+        TESTS.register("reign_akumas", () -> ReignGameTests::akumas);
+        TESTS.register("reign_medicine", () -> ReignGameTests::medicine);
         TESTS.register("reign_drive", () -> ReignGameTests::drive);
         TESTS.register("reign_create", () -> ReignGameTests::create);
         TESTS.register("reign_amoks", () -> ReignGameTests::seventeen);
@@ -98,14 +99,16 @@ public final class ReignGameTests {
         return body.person;
     }
 
-    /** Agent s danou totožnosťou, stojí pri zakladateľovi. */
-    private static Reign.Servant agent(GameTestHelper helper, ServerPlayer f, Reign.Power p, int freedom) {
+    /** Akuma z človeka, stojí pri zakladateľovi. */
+    private static Reign.Servant akuma(GameTestHelper helper, ServerPlayer f, Akuma k, int freedom) {
         UUID who = person(helper, f, 2);
         insect(f, Order.MOTH);
         ReignService.sway(f, who);
-        Reign.Refusal r = ReignService.offer(f, who, p, freedom, -1);
+        Reign.Refusal r = ReignService.offer(f, who, k, false, false);
         helper.assertTrue(r == Reign.Refusal.NONE, "ponuka neprešla: " + r);
-        return ReignService.reign(server(helper)).of(who);
+        Reign.Servant s = ReignService.reign(server(helper)).of(who);
+        s.freedom = freedom;
+        return s;
     }
 
     private static Mob zombie(GameTestHelper helper, Vec3 at) {
@@ -116,118 +119,178 @@ public final class ReignGameTests {
         return z;
     }
 
-    /** Ponuka: treba premenu, moru a súhlas. Po odobratí človek žije ďalej a zabudne, čo mal zabudnúť. */
+    /** Ponuka: treba premenu, moru a súhlas, naraz najviac traja a z každého jeden. Po oslobodení človek žije ďalej a zabudne, čo mal zabudnúť. */
     private static void offer(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.appointed(helper);
         MinecraftServer server = server(helper);
         UUID who = person(helper, f, 2);
         insect(f, Order.MOTH);
-        helper.assertTrue(ReignService.offer(f, who, Reign.Power.LOVEC, 20, -1) == Reign.Refusal.MAGIC, "moc sa dá ponúknuť v civile");
+        Akuma k = Akuma.HYDE;
+        helper.assertTrue(ReignService.offer(f, who, k, false, false) == Reign.Refusal.MAGIC, "moc sa dá ponúknuť v civile");
         EliteService.order(server).flip(f.getUUID());
         EliteService.member(f).cane.clear();
-        helper.assertTrue(ReignService.offer(f, who, Reign.Power.LOVEC, 20, -1) == Reign.Refusal.NO_INSECT, "ponuka bez mory");
+        helper.assertTrue(ReignService.offer(f, who, k, false, false) == Reign.Refusal.NO_INSECT, "ponuka bez mory");
         insect(f, Order.MOTH);
+        helper.assertTrue(ReignService.offer(f, who, Akuma.CERBERUS, false, false) == Reign.Refusal.NO_BEAST, "z človeka vznikol tvor");
         Minds.edit(server, who).bond(f.getUUID().toString(), "#realms_elite.meeting.voice", -100, -100, Minds.day(server));
-        var answer = ReignService.consider(f, who, Reign.Power.LOVEC).verdict();
-        Reign.Refusal first = ReignService.offer(f, who, Reign.Power.LOVEC, 20, -1);
-        helper.assertTrue((first == Reign.Refusal.NONE) == (answer == sk.realms.economy.mind.Offer.Verdict.ACCEPT), "okno sľubuje iné, než človek urobí: " + answer + " / " + first);
+        Reign.Refusal sure = ReignService.check(f, who, k, false, false), first = ReignService.offer(f, who, k, false, false);
+        helper.assertTrue(sure == first, "okno sľubuje iné, než človek urobí: " + sure + " / " + first);
         if (first != Reign.Refusal.NONE) {
-            helper.assertTrue(EliteService.member(f).has(Order.MOTH), "odmietnutá ponuka stála moru");
-            ReignService.sway(f, who);
-            Reign.Refusal r = ReignService.offer(f, who, Reign.Power.LOVEC, 20, -1);
-            helper.assertTrue(r == Reign.Refusal.NONE, "zlomená vôľa nestačila: " + r);
+            helper.assertTrue(first == Reign.Refusal.REFUSED && EliteService.member(f).has(Order.MOTH), "odmietnutá ponuka stála moru");
+            Reign.Refusal r = ReignService.offer(f, who, k, true, false);
+            helper.assertTrue(r == Reign.Refusal.NONE, "ultrakuma vôľu nezlomila: " + r);
         }
         Reign.Servant s = ReignService.reign(server).of(who);
         FormEntity body = ReignService.body(s);
-        helper.assertTrue(body != null && body.isAlive() && !EliteService.member(f).has(Order.MOTH), "agent nemá telo alebo mora ostala v palici");
+        helper.assertTrue(body != null && body.isAlive() && s.is(k) && s.purpose && !EliteService.member(f).has(Order.MOTH), "akuma nemá telo alebo mora ostala v palici");
         helper.assertTrue(helper.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(f.blockPosition()).inflate(8), e -> !(e instanceof ServerPlayer) && who.equals(Folk.of(e))).size() == 1, "človek je vo svete dvakrát");
-        helper.assertTrue(Minds.away(server, who), "človek má popri agentovi aj vlastné telo");
+        helper.assertTrue(Minds.away(server, who), "človek má popri akumovi aj vlastné telo");
         insect(f, Order.MOTH);
-        helper.assertTrue(ReignService.offer(f, who, Reign.Power.PRACH, 0, -1) == Reign.Refusal.TAKEN, "agent dostal druhú totožnosť");
+        helper.assertTrue(ReignService.offer(f, who, Akuma.BRIDE, true, false) == Reign.Refusal.TAKEN, "akuma dostal druhú podobu");
+        helper.assertTrue(ReignService.offer(f, person(helper, f, -2), k, true, false) == Reign.Refusal.SAME, "ten istý akuma je dvakrát");
+        akuma(helper, f, Akuma.BRIDE, 0);
+        akuma(helper, f, Akuma.MARTYR, 0);
+        insect(f, Order.MOTH);
+        helper.assertTrue(ReignService.offer(f, person(helper, f, -3), Akuma.GORGON, true, false) == Reign.Refusal.THREE, "štvrtý akuma");
         ReignService.end(server, s, Map.of(0, ReignService.ERASE));
         helper.assertTrue(!body.isAlive() && ReignService.reign(server).of(who) == null && Folk.find(server, who) != null, "človek po odobratí moci nežije ďalej");
         helper.assertTrue(!Minds.away(server, who) && Minds.of(server, who).grip == null && Minds.of(server, who).memories.stream().noneMatch(m -> m.under), "ostalo spojenie alebo spomienky");
         EliteGameTests.done(helper);
     }
 
-    /** Porazený agent nezomrie, vypadne mu ultrakuma. Ak ju nedostane späť, po troch minútach je koniec. */
+    /** Porazený akuma nezomrie ani nezmizne: kľačí, vstane a slúži ďalej. Nič z neho nevypadne. */
     private static void anchor(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
-        Reign.Servant s = agent(helper, f, Reign.Power.ZVONAR, 0);
+        Reign.Servant s = akuma(helper, f, Akuma.GOVERNESS, 0);
         FormEntity body = ReignService.body(s);
         body.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 10_000);
-        helper.assertTrue(body.isAlive() && s.down > 0 && s.anchor == Reign.LOOSE && s.left == Reign.GRACE, "porážka agenta: " + s.down + " " + s.anchor + " " + s.left);
-        var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(4), e -> e.getItem().is(ReignContent.ULTRAKUMA.get()));
-        helper.assertTrue(drops.size() == 1, "ultrakuma nevypadla");
-        s.down = 0;
-        s.left = 1;
-        drops.getFirst().discard();
-        helper.succeedWhen(() -> {
-            helper.assertTrue(ReignService.reign(server).of(s.uuid()) == null, "spojenie po uplynutí času trvá");
-            EliteService.dismiss(server);
-            EliteService.reset();
-        });
+        helper.assertTrue(body.isAlive() && s.down > 0 && s.left < 0 && ReignService.reign(server).servants.contains(s), "porážka akumu: " + s.down + " " + s.left);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(4)).isEmpty(), "niečo z neho vypadlo");
+        EliteGameTests.done(helper);
     }
 
-    /** Agent s vlastnou vôľou neublíži tomu, koho má rád; poslušný dobehne na miesto a ohlási sa. */
+    /** Kto má veľa vlastnej vôle, neublíži tomu, koho má rád; poslušný dobehne na miesto a ohlási sa. */
     private static void order(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
-        Reign.Servant s = agent(helper, f, Reign.Power.LOVEC, 80);
+        Reign.Servant s = akuma(helper, f, Akuma.OVERTIME, 80);
         UUID friend = person(helper, f, -2);
         Minds.edit(server, s.uuid()).bond(friend.toString(), "x", 90, 90, Minds.day(server));
-        helper.assertTrue(ReignService.order(server, s, Reign.Order.ATTACK, friend.toString(), "x") == Reign.Refusal.REFUSED, "agent ublíži priateľovi");
+        helper.assertTrue(ReignService.order(server, s, Reign.Order.ATTACK, friend.toString(), "x") == Reign.Refusal.REFUSED, "akuma ublíži priateľovi");
         s.freedom = 0;
         helper.assertTrue(ReignService.order(server, s, Reign.Order.ATTACK, "", "") == Reign.Refusal.NO_TARGET, "útok bez cieľa");
         helper.assertTrue(ReignService.order(server, s, Reign.Order.GO, friend.toString(), "x") == Reign.Refusal.NONE, "rozkaz neprešiel");
         helper.succeedWhen(() -> {
-            helper.assertTrue(s.command() == Reign.Order.GUARD, "agent nedošiel na miesto");
+            helper.assertTrue(s.command() == Reign.Order.GUARD, "akuma nedošiel na miesto");
             EliteService.dismiss(server);
             EliteService.reset();
         });
     }
 
-    /** Každá z dvanástich mocí niečo naozaj spraví a zakladateľovi nikdy neublíži. */
-    private static void powers(GameTestHelper helper) {
+    /** Akuma daného druhu z človeka, tvor z tvora. Vracia záznam, telo stojí vedľa zakladateľa. */
+    private static Reign.Servant any(GameTestHelper helper, ServerPlayer f, Akuma k) {
+        insect(f, Order.MOTH);
+        Reign.Refusal r;
+        if (k.human()) r = ReignService.offer(f, person(helper, f, 2), k, true, false);
+        else {
+            var e = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(k.beast)).create(helper.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+            e.snapTo(f.getX() + 2, f.getY(), f.getZ(), 0, 0);
+            e.setCustomName(net.minecraft.network.chat.Component.literal("Rexo"));
+            helper.getLevel().addFreshEntity(e);
+            r = ReignService.offer(f, (LivingEntity) e, true);
+        }
+        helper.assertTrue(r == Reign.Refusal.NONE, k + " nevznikol: " + r);
+        Reign.Servant s = ReignService.reign(server(helper)).of(k);
+        helper.assertTrue(s != null && ReignService.body(s) != null, k + " nemá telo");
+        return s;
+    }
+
+    private static void sweep(GameTestHelper helper, ServerPlayer f) {
+        for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(f.blockPosition()).inflate(20), e -> !(e instanceof ServerPlayer))) e.discard();
+    }
+
+    /** Všetkých dvadsaťosem: vznikne, použije moc na človeka aj na nepriateľa, prežije deň, veľký deň a po konci po ňom nič neostane. */
+    private static void akumas(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
-        Reign.Servant s = agent(helper, f, Reign.Power.HEROLD, 0);
-        UUID crowd = person(helper, f, -2);
+        Reign r = ReignService.reign(server);
         float health = f.getHealth();
-        for (Reign.Power p : Reign.Power.values()) {
-            s.identity = p.ordinal();
-            s.powers = 1 << p.ordinal();
-            Mob z = zombie(helper, f.position().add(4, 0, 1));
-            ReignService.order(server, s, Reign.Order.USE, z.getUUID().toString(), "zombie");
+        for (Akuma k : Akuma.values()) {
+            Reign.Servant s = any(helper, f, k);
+            UUID who = person(helper, f, -2);
+            person(helper, f, -3);
+            Mob z = zombie(helper, f.position().add(3, 0, 2));
+            LivingEntity folk = (LivingEntity) Folk.where(server, who).body();
+            Reign.Refusal town = k == Akuma.HEIST || k == Akuma.PAV || k == Akuma.BASTION ? Reign.Refusal.NONE : Sentis.trial(server, s, folk);
+            helper.assertTrue(town == Reign.Refusal.NONE, k + " človeku nič neurobil: " + town);
             java.util.Arrays.fill(s.rest, 0);
-            Vec3 was = z.position();
-            float full = z.getHealth();
-            boolean used = Arcana.trial(server, s, z);
-            helper.assertTrue(used && s.rest[p.ordinal()] > 0, p + " nič neurobil");
-            boolean felt = switch (p) {
-                case HEROLD -> Minds.of(server, crowd).level(Emotion.LOYALTY, Minds.day(server)) >= 60 && Arcana.held(z);
-                case KADIDLAR -> Minds.of(server, crowd).tie(f.getUUID().toString()).affection > 0;
-                case PRACH -> z.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS);
-                case NAKAZA -> !ReignService.reign(server).plagues.isEmpty();
-                case FATAMORGANA, LOVEC, STRAZCA -> true;
-                case KOLOS, BURKAR -> z.getHealth() < full || !z.isAlive() || p == Reign.Power.BURKAR;
-                case ROJ -> Arcana.held(z) || z.getHealth() < full;
-                case ZVONAR -> Arcana.held(z);
-                case PRIECHODNIK -> z.position().distanceToSqr(was) > 0.5;
-            };
-            helper.assertTrue(felt, p + " nemá účinok");
-            z.discard();
+            Reign.Refusal foe = Sentis.trial(server, s, z);
+            boolean speaks = java.util.List.of(Akuma.STRINGS, Akuma.VERBATIM, Akuma.INSOMNIA, Akuma.GOVERNESS, Akuma.MAJORITY, Akuma.POSTSCRIPT, Akuma.ECHO, Akuma.HEIST).contains(k);
+            helper.assertTrue(speaks || foe == Reign.Refusal.NONE, k + " nepriateľovi nič neurobil: " + foe);
+            if (k == Akuma.PAV) {
+                helper.assertTrue(SentiTrials.mount(f, s) && f.getVehicle() == ReignService.body(s), "na páva sa nedá nasadnúť");
+                f.stopRiding();
+            }
+            SentiTrials.seconds(server, s, 7);
+            Sentis.fate(server, s);
+            helper.assertTrue(r.servants.contains(s), k + " skončil sám od seba");
+            ReignService.end(server, s, Map.of());
+            helper.assertTrue(!r.servants.contains(s) && r.patches.stream().allMatch(p -> p.until == 0), k + " po sebe niečo nechal");
+            for (UUID id : Folk.all(server).keySet()) helper.assertTrue(Minds.of(server, id).grip == null || !Minds.of(server, id).grip.power.startsWith("realms_elite.akuma."), k + " stále niekoho drží");
+            if (!k.human()) helper.assertTrue(!helper.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(f.blockPosition()).inflate(20), e -> e.hasCustomName() && e.getCustomName().getString().equals("Rexo") && ReignService.beast(e) == k).isEmpty(), k + ": tvor sa nevrátil");
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(sk.realms.elite.reign.Echo.class, new AABB(f.blockPosition()).inflate(20)).isEmpty(), k + " nechal po sebe podobu človeka");
+            sweep(helper, f);
         }
         helper.assertTrue(f.getHealth() >= health, "moc zranila zakladateľa");
-        EliteGameTests.done(helper);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(r.patches.isEmpty(), "zmenené bloky sa nevrátili: " + r.patches.size());
+            EliteService.dismiss(server);
+            EliteService.reset();
+        });
+    }
+
+    /** Každého porazí jeho vlastná medicína presne tak, ako ju sľubuje popis, a hostiteľ je zase slobodný. */
+    private static void medicine(GameTestHelper helper) {
+        ServerPlayer f = EliteGameTests.transformed(helper);
+        MinecraftServer server = server(helper);
+        Reign r = ReignService.reign(server);
+        java.util.List<Akuma> slow = java.util.List.of(Akuma.MONTECRISTO, Akuma.HYDE, Akuma.FORECAST);
+        // Rematch a Plus One počítajú, kto stojí okolo; hráči z iných skúšok tu nemajú čo robiť.
+        for (ServerPlayer p : java.util.List.copyOf(helper.getLevel().players())) if (p != f) p.discard();
+        for (Akuma k : Akuma.values()) if (!slow.contains(k)) {
+            Reign.Servant s = any(helper, f, k);
+            // Každý raz iný hrdina: znehybnený z minulého súboja by nikoho nezranil.
+            ServerPlayer hero = EliteGameTests.player(helper);
+            hero.setPos(f.getX() + 4, f.getY(), f.getZ());
+            SentiTrials.cure(server, s, hero);
+            helper.assertTrue(!r.servants.contains(s), k + ": medicína nezabrala");
+            if (k.human()) helper.assertTrue(!Minds.away(server, s.uuid()) && Minds.of(server, s.uuid()).grip == null, k + ": hostiteľ nie je slobodný");
+            hero.discard();
+            sweep(helper, f);
+        }
+        java.util.List<Reign.Servant> three = slow.stream().map(k -> {
+            Reign.Servant s = any(helper, f, k);
+            Mob z = zombie(helper, ReignService.body(s).position());
+            ReignService.body(s).setNoAi(true);
+            for (int i = 0; i < 3; i++) {
+                java.util.Arrays.fill(s.rest, 0);
+                helper.assertTrue(Sentis.trial(server, s, z) == Reign.Refusal.NONE, k + " neposlúchol");
+            }
+            z.discard();
+            return s;
+        }).toList();
+        helper.runAfterDelay(50, () -> {
+            for (Reign.Servant s : three) helper.assertTrue(!r.servants.contains(s), s.demon() + ": vlastná moc ho neporazila");
+            EliteGameTests.done(helper);
+        });
     }
 
     /** Argus a Possession: pozerá sa očami služobníka, vedie jeho telo a vlastné ostane doma; po konci je zase vo svojom. */
     private static void drive(GameTestHelper helper) {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
-        Reign.Servant s = agent(helper, f, Reign.Power.KOLOS, 0);
+        Reign.Servant s = akuma(helper, f, Akuma.HYDE, 0);
         FormEntity body = ReignService.body(s);
         Vec3 own = f.position();
         var game = f.gameMode.getGameModeForPlayer();
@@ -255,7 +318,7 @@ public final class ReignGameTests {
         sk.realms.elite.astral.Meeting.reset();
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
-        Reign.Servant s = agent(helper, f, Reign.Power.KOLOS, 0);
+        Reign.Servant s = akuma(helper, f, Akuma.HYDE, 0);
         FormEntity body = ReignService.body(s);
         Vec3 own = f.position();
         s.order = Reign.Order.LIVE.ordinal();

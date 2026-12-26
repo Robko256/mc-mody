@@ -30,11 +30,11 @@ import sk.realms.economy.mind.Mind;
 import sk.realms.economy.mind.Minds;
 import sk.realms.elite.astral.BroodEntity;
 import sk.realms.elite.content.EliteContent;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Flock;
 import sk.realms.elite.core.Flock.Might;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
-import sk.realms.elite.core.Reign.Power;
 import sk.realms.elite.core.Reign.Refusal;
 import sk.realms.elite.core.Reign.Servant;
 import sk.realms.elite.core.Senti;
@@ -82,27 +82,25 @@ public final class Plumes {
         hud(sp);
     }
 
-    /** Emócia určuje, čo z človeka bude. */
-    public static Power born(Emotion e) {
-        return switch (e) {
-            case ANGER -> Power.KOLOS;
-            case FEAR -> Power.NAKAZA;
-            case SADNESS -> Power.PRACH;
-            case FRUSTRATION -> Power.BURKAR;
-            case ENVY -> Power.FATAMORGANA;
-            case AMBITION -> Power.HEROLD;
-            case CONTENT -> Power.KADIDLAR;
-            case TRUST -> Power.PRIECHODNIK;
-            case LOYALTY -> Power.STRAZCA;
-            case REVENGE -> Power.LOVEC;
-            case INJUSTICE -> Power.ZVONAR;
-            case AFFECTION -> Power.ROJ;
-        };
+    /** Ako veľmi sa akuma hodí k tomu, čo človek práve cíti. */
+    static int fit(MinecraftServer server, UUID who, Akuma k) {
+        int best = 0;
+        for (Mind.Feeling f : Minds.of(server, who).felt(Minds.day(server))) best = Math.max(best, k.fit(f.emotion, (int) f.at(Minds.day(server))));
+        return best;
     }
 
-    static Power born(MinecraftServer server, UUID who) {
-        Mind.Feeling f = Minds.of(server, who).strongest(Minds.day(server));
-        return born(f == null ? Emotion.CONTENT : f.emotion);
+    /** Krivda určuje, čo z človeka bude: najvhodnejší akuma, ktorého Argos ešte nemá; {@code null} = má všetkých. */
+    static @Nullable Akuma born(MinecraftServer server, UUID who) {
+        Akuma best = null;
+        int top = -1;
+        for (Akuma k : Akuma.values()) {
+            if (!k.human() || ReignService.reign(server).of(k) != null) continue;
+            int n = fit(server, who, k);
+            if (n <= top) continue;
+            top = n;
+            best = k;
+        }
+        return best;
     }
 
     private static void trail(ServerPlayer sp, Vec3 to, int color) {
@@ -113,7 +111,8 @@ public final class Plumes {
     /** Mora priletela k človeku. */
     static Refusal moth(ServerPlayer sp, UUID who, boolean flown) {
         MinecraftServer server = sp.level().getServer();
-        return ReignService.offer(sp, who, born(server, who), 20, -1, flown);
+        Akuma k = born(server, who);
+        return k == null ? Refusal.SAME : ReignService.offer(sp, who, k, false, flown);
     }
 
     /** Mora z viraria, ktorá zjedla jeho vec, ho nájde kdekoľvek na svete. */
@@ -197,7 +196,7 @@ public final class Plumes {
         Flock.Cell c = b.kind() == BroodEntity.CELL ? cell(sp.level().getServer(), b.nest) : null;
         if (c == null) return;
         if (EliteService.acting(sp) && c.servant == 0) open(sp.level().getServer(), c);
-        else sp.sendOverlayMessage(Component.translatable("realms_elite.senti.hint.kukla"));
+        else sp.sendOverlayMessage(Component.translatable("realms_elite.senti.kukla.hint"));
     }
 
     // Pierko -----------------------------------------------------------

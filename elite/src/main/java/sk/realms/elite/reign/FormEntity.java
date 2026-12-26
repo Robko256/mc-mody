@@ -37,6 +37,7 @@ public class FormEntity extends PathfinderMob implements Person {
     /** Vzhľad: agent = číslo totožnosti, bytosť = vzhľad človeka; prelud nesie vzhľad svojho pána. */
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FEMALE = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.BOOLEAN);
     /** Kľačí po porážke. */
     private static final EntityDataAccessor<Boolean> DOWN = SynchedEntityData.defineId(FormEntity.class, EntityDataSerializers.BOOLEAN);
     /** Záznam, ku ktorému telo patrí; 0 = prelud alebo bublina, ktoré zaniknú samy. */
@@ -100,13 +101,15 @@ public class FormEntity extends PathfinderMob implements Person {
         super.defineSynchedData(builder);
         builder.define(LOOK, 0);
         builder.define(STAGE, 1);
+        builder.define(FEMALE, false);
         builder.define(DOWN, false);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        // Kto lieta, ten dvere neotvára; hra taký cieľ lietajúcemu tvoru ani nedovolí.
+        if (!flies()) goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.55) {
             @Override
@@ -120,6 +123,14 @@ public class FormEntity extends PathfinderMob implements Person {
         entityData.set(LOOK, look);
         entityData.set(STAGE, stage);
     }
+
+    /** Akuma zo ženy má ženskú podobu. */
+    public void female(boolean on) { entityData.set(FEMALE, on); }
+
+    public boolean female() { return entityData.get(FEMALE); }
+
+    /** Drží sa vo vzduchu. */
+    public boolean flies() { return false; }
 
     void down(boolean on) {
         entityData.set(DOWN, on);
@@ -163,10 +174,16 @@ public class FormEntity extends PathfinderMob implements Person {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, damage);
         if (servant == 0) {
-            if (fades > 0 && getType() == ReignContent.AGENT.get()) fades = 0;
+            if (fades > 0 && this instanceof AkumaEntity) fades = 0;
             return false;
         }
         if (down()) return false;
+        Reign.Servant s = ReignService.of(this);
+        if (s != null && s.ruled()) {
+            LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
+            if (source.is(DamageTypeTags.IS_PROJECTILE)) Sentis.shot(level.getServer(), s, by);
+            if (isRemoved() || Sentis.immune(level.getServer(), s, by)) return false;
+        }
         if (damage >= getHealth()) {
             if (super.hurtServer(level, source, 0.01F)) ReignService.beaten(this, source.getEntity());
             return true;

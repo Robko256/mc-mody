@@ -75,7 +75,7 @@ final class Props {
 
     static @Nullable Echo echo(Amok.Here c, @Nullable Note n) {
         ServerLevel level = n == null ? null : ReignService.level(c.server, n.level);
-        return level == null ? null : echo(level, c.s, n, new Vec3(n.x, n.y, n.z), c.s.is(Senti.MIDAS) ? Echo.GOLD : c.s.is(Senti.WIDOW) ? Echo.GHOST : Echo.PLAIN);
+        return level == null ? null : echo(level, c.s, n, new Vec3(n.x, n.y, n.z), Math.max(Echo.PLAIN, Amok.of(c.s).tone()));
     }
 
     static @Nullable Echo echo(ServerLevel level, Servant s, Note n, Vec3 at, int tone) {
@@ -97,9 +97,9 @@ final class Props {
         return put(level, key, e, at);
     }
 
-    /** Raz za sekundu: sochy Midasa a prízraky Widow stoja tam, kde ich amok nechal, keď je pri nich hráč. */
+    /** Raz za sekundu: sochy, prízraky, bábky a žiaci stoja tam, kde ich služobník nechal, keď je pri nich hráč. */
     static void stand(MinecraftServer server, Servant s) {
-        if (s.halted || !s.is(Senti.MIDAS) && !s.is(Senti.WIDOW)) return;
+        if (s.halted || Amok.of(s).tone() < 0) return;
         Amok.Here c = Amok.Here.of(server, s);
         if (c != null) for (Note n : s.notes) if (n.held || s.is(Senti.WIDOW)) echo(c, n);
     }

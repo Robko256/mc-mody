@@ -7,7 +7,7 @@ import sk.realms.economy.client.people.PersonState;
 import sk.realms.elite.reign.Echo;
 import sk.realms.elite.reign.FormEntity;
 
-/** Človek v moci amoka: zlatá socha, priesvitný prízrak alebo väzeň v červenom svetle; inak obyčajný človek. */
+/** Človek v moci amoka: zlatá, kamenná či ľadová socha, priesvitný prízrak alebo väzeň v červenom svetle; inak obyčajný človek. */
 public class EchoRenderer extends CreatedRenderer {
     private static final class Shade extends PersonState { int tone; }
 
@@ -21,7 +21,7 @@ public class EchoRenderer extends CreatedRenderer {
         super.extractRenderState(entity, state, partial);
         int tone = entity instanceof Echo e ? e.tone() : Echo.PLAIN;
         ((Shade) state).tone = tone;
-        if (tone == Echo.GOLD) {
+        if (tone == Echo.GOLD || tone == Echo.STONE || tone == Echo.ICE) {
             // Socha nedýcha ani nehýbe hlavou.
             state.ageInTicks = 0;
             state.yRot = state.xRot = 0;
@@ -34,6 +34,8 @@ public class EchoRenderer extends CreatedRenderer {
         return switch (((Shade) state).tone) {
             case Echo.GOLD -> 0xFFFFC94A;
             case Echo.GHOST -> 0x8CB9C8FF;
+            case Echo.STONE -> 0xFF8A8680;
+            case Echo.ICE -> 0xFF9CD4FF;
             case Echo.MAD -> 0xFFFFB0A8;
             default -> -1;
         };

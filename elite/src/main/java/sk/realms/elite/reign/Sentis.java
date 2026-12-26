@@ -27,14 +27,17 @@ import sk.realms.elite.core.Senti;
 import sk.realms.elite.world.EliteService;
 
 /**
- * Spoločný život sedemnástich amokov (docs/elite/12-amoky.md): vznik z pierka, kto im velí, rozkazy, údel a zastavenie. Čo ktorý vie,
- * je v {@link Amok}. Slabina amoka len zastaví; zmizne jedine vtedy, keď ho zruší zakladateľ.
+ * Spoločný život amokov (docs/elite/12-amoky.md) a akumov (13-akumovia.md): vznik z pierka, kto im velí, rozkazy, údel a zastavenie. Čo
+ * ktorý vie, je v {@link Amok}. Slabina amoka len zastaví a zruší ho iba zakladateľ; akumu ukončí a hostiteľ je voľný.
  */
 public final class Sentis {
     private Sentis() {
     }
 
-    static void reset() { AmoksWild.reset(); }
+    static void reset() {
+        AmoksWild.reset();
+        Curses.reset();
+    }
 
     // ------------------------------------------------------------------ vznik
 
@@ -82,6 +85,8 @@ public final class Sentis {
     /** Svet z čias pätnástich sentimonštier: koho držali, je voľný, a ony zmiznú. */
     static void migrate(MinecraftServer server) {
         Reign r = ReignService.reign(server);
+        // Dvanásť agentov z čias pred akumami: sú zase sami sebou.
+        for (Servant s : List.copyOf(r.servants)) if (!s.being && s.akuma == 0) ReignService.end(server, s, Map.of());
         if (r.amoks) return;
         r.amoks = true;
         for (Servant s : List.copyOf(r.servants)) {
@@ -150,7 +155,7 @@ public final class Sentis {
         LivingEntity seen = sp.isShiftKeyDown() ? null : Possession.target(sp, 48);
         if (seen instanceof FormEntity f && f.servant != 0) seen = null;
         if (sp.isShiftKeyDown()) r = ReignService.order(server, s, Reign.Order.FOLLOW, "", "");
-        else if (seen != null || !s.monster().aims()) r = command(server, s, seen, null);
+        else if (seen != null || !s.kind().aims()) r = command(server, s, seen, null);
         else {
             var hit = sp.pick(64, 1, false);
             r = hit.getType() == HitResult.Type.MISS ? Refusal.NO_TARGET : command(server, s, null, BlockPos.containing(hit.getLocation()));
@@ -176,12 +181,12 @@ public final class Sentis {
         if (s.halted) return Refusal.HALTED;
         if (s.rest[0] > 0) return Refusal.RESTING;
         if (spot != null) s.spot = new int[] {spot.getX(), spot.getY(), spot.getZ()};
-        if (at != null && s.monster().aims()) {
+        if (at != null && s.kind().aims()) {
             UUID who = at instanceof ServerPlayer ? null : Folk.of(at);
             Folk.Person p = who == null ? null : Folk.find(server, who);
             return ReignService.order(server, s, Reign.Order.USE, (who == null ? at.getUUID() : who).toString(), at instanceof ServerPlayer x ? x.getGameProfile().name() : p != null ? p.name() : "#" + at.getType().getDescriptionId());
         }
-        if (!s.monster().aims() || spot != null && Amok.of(s).spots()) {
+        if (!s.kind().aims() || spot != null && Amok.of(s).spots()) {
             ReignService.reign(server).ordered = true;
             return use(server, s, Amok.Aimed.NOBODY);
         }
@@ -218,7 +223,7 @@ public final class Sentis {
         if (a.who() != null && Minds.of(server, a.who()).grip != null && s.note(a.who().toString()) == null) return Refusal.TAKEN;
         Amok.Here c = Amok.Here.of(server, s);
         if (c == null) return Refusal.NO_PLACE;
-        if (a.nobody() && s.monster().aims() && !(s.spot != null && Amok.of(s).spots())) return Refusal.NO_TARGET;
+        if (a.nobody() && s.kind().aims() && !(s.spot != null && Amok.of(s).spots())) return Refusal.NO_TARGET;
         if (c.body != null && a.body() != null) c.body.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, a.body().getEyePosition());
         Refusal r = Amok.of(s).use(c, a);
         if (r == Refusal.NONE) {
@@ -240,7 +245,8 @@ public final class Sentis {
         if (c == null) return Refusal.NO_PLACE;
         Refusal r = Amok.of(s).reckon(c);
         if (r != Refusal.NONE) return r;
-        c.swing();
+        if (s.akuma > 0) c.grand();
+        else c.swing();
         s.rest[1] = 60;
         ReignService.dirty(server);
         ServerPlayer sp = ReignService.founder(server);
@@ -255,7 +261,7 @@ public final class Sentis {
 
     /** Dá mu údel alebo mu ho vezme. */
     public static Refusal purpose(MinecraftServer server, Servant s) {
-        if (s.senti == 0) return Refusal.NO_TARGET;
+        if (!s.ruled()) return Refusal.NO_TARGET;
         if (s.halted) return Refusal.HALTED;
         s.purpose = !s.purpose;
         s.progress = 0;
@@ -285,11 +291,29 @@ public final class Sentis {
         s.count = 0;
         Props.clear(s.id);
         Abyss.empty(server, s);
+        if (s.akuma == 0) return;
+        Patches.clear(server, s.id);
+        // Kliatby na hráčoch nenesú meno; kto ich ešte má od iného akumu, dostane ich od neho znova.
+        Curses.lift(server);
     }
 
-    /** Niekto našiel jeho slabinu. */
+    /** Niekto našiel jeho slabinu. Amok zastane, akuma sa rozpadne a hostiteľ je zase sám sebou. */
     public static void halt(MinecraftServer server, Servant s) {
         if (s.halted) return;
+        if (s.akuma > 0) {
+            s.halted = true;
+            FormEntity b = ReignService.body(s);
+            if (b != null && b.level() instanceof ServerLevel l) {
+                l.sendParticles(new DustParticleOptions(0x8A3FF0, 1.4F), b.getX(), b.getY() + 1, b.getZ(), 90, 0.6, 1, 0.6, 0.06);
+                l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, b.getX(), b.getY() + 1.2, b.getZ(), 24, 0.4, 0.8, 0.4, 0.05);
+                Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6F, 0.7F);
+                // Kto je pri tom, vidí, čím ho hrdina porazil.
+                for (ServerPlayer p : l.players()) if (p.distanceToSqr(b) < 48 * 48) p.sendOverlayMessage(Component.translatable("realms_elite.akuma.cured", ReignService.name(s)));
+            }
+            ReignService.report(server, s, "cured", Component.translatable(s.kind().tag() + ".weak"));
+            ReignService.end(server, s, Map.of());
+            return;
+        }
         release(server, s);
         s.halted = true;
         s.purpose = false;
@@ -308,7 +332,7 @@ public final class Sentis {
                 Arcana.sound(l, b.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4F, 0.5F);
             }
         }
-        ReignService.report(server, s, "halted", Component.translatable("realms_elite.senti." + s.monster().key() + ".weak"));
+        ReignService.report(server, s, "halted", Component.translatable(s.kind().tag() + ".weak"));
         ReignService.dirty(server);
     }
 
@@ -355,7 +379,7 @@ public final class Sentis {
 
     static void tick(MinecraftServer server) {
         for (Servant s : List.copyOf(ReignService.reign(server).servants)) {
-            FormEntity b = s.senti == 0 || s.halted ? null : ReignService.body(s);
+            FormEntity b = !s.ruled() || s.halted ? null : ReignService.body(s);
             if (b != null && !s.driven) Amok.of(s).tick(new Amok.Here(server, s, b, (ServerLevel) b.level()));
         }
     }
@@ -370,7 +394,7 @@ public final class Sentis {
         if (EliteService.acting(sp) || s.halted) return false;
         Amok.Here c = Amok.Here.of(sp.level().getServer(), s);
         if (c == null) return true;
-        if (!Amok.of(s).touch(c, sp, sp.getMainHandItem())) Amok.say(sp, "hint." + s.monster().key());
+        if (!Amok.of(s).touch(c, sp, sp.getMainHandItem()) && !s.halted) c.tell(sp, "hint");
         return true;
     }
 
@@ -384,15 +408,40 @@ public final class Sentis {
         return c != null && Amok.of(s).beaten(c, by);
     }
 
-    /** Čo povie cudzí hráč nahlas, počuje každý amok do tridsiatich dvoch blokov. */
-    static void said(ServerPlayer sp, String text) {
-        MinecraftServer server = sp.level().getServer();
-        if (EliteService.founder(sp)) return;
-        for (Servant s : List.copyOf(ReignService.reign(server).servants)) {
-            if (s.senti == 0 || s.halted || !s.level.equals(ReignService.id(sp.level())) || sp.distanceToSqr(s.x, s.y, s.z) > 32 * 32) continue;
-            Amok.Here c = Amok.Here.of(server, s);
-            if (c != null) Amok.of(s).heard(c, sp, text);
+    /** Čo povie cudzí hráč nahlas, počuje každý amok a akuma do tridsiatich dvoch blokov. {@code true} = nikto to nepočul, má zašité ústa. */
+    static boolean said(ServerPlayer sp, String text) {
+        if (EliteService.founder(sp)) return false;
+        if (Curses.gagged(sp)) {
+            sp.sendOverlayMessage(Component.translatable("realms_elite.akuma.gagged"));
+            return true;
         }
+        near(sp, 32, (rule, c) -> rule.heard(c, sp, text));
+        return false;
+    }
+
+    /** Cudzí hráč niečo postavil. */
+    static void placed(ServerPlayer sp, BlockPos at) { if (!EliteService.founder(sp)) near(sp, 48, (rule, c) -> rule.placed(c, sp, at)); }
+
+    /** Každý bdelý amok a akuma do {@code r} blokov od hráča. */
+    private static void near(ServerPlayer sp, double r, java.util.function.BiConsumer<Amok, Amok.Here> what) {
+        MinecraftServer server = sp.level().getServer();
+        for (Servant s : List.copyOf(ReignService.reign(server).servants)) {
+            if (!s.ruled() || s.halted || !s.level.equals(ReignService.id(sp.level())) || sp.distanceToSqr(s.x, s.y, s.z) > r * r) continue;
+            Amok.Here c = Amok.Here.of(server, s);
+            if (c != null) what.accept(Amok.of(s), c);
+        }
+    }
+
+    /** Trafila ho strela. */
+    static void shot(MinecraftServer server, Servant s, @Nullable LivingEntity by) {
+        Amok.Here c = !s.ruled() || s.halted ? null : Amok.Here.of(server, s);
+        if (c != null) Amok.of(s).shot(c, by);
+    }
+
+    /** Táto rana mu neublíži. */
+    static boolean immune(MinecraftServer server, Servant s, @Nullable LivingEntity by) {
+        Amok.Here c = !s.ruled() || s.halted ? null : Amok.Here.of(server, s);
+        return c != null && Amok.of(s).immune(c, by);
     }
 
     /** Klik na sochu, prízrak alebo väzňa. */
@@ -438,9 +487,11 @@ public final class Sentis {
         halt(server, s);
     }
 
-    /** Koho si vybral Ripper, ten nezaspí. */
+    /** Koho si vybral Ripper alebo nad kým krúži Insomnia, ten nezaspí. */
     static boolean sleepless(ServerPlayer sp) {
-        Servant s = ReignService.reign(sp.level().getServer()).of(Senti.RIPPER);
+        Servant s = ReignService.reign(sp.level().getServer()).of(sk.realms.elite.core.Akuma.INSOMNIA);
+        if (s != null && !s.halted && s.level.equals(ReignService.id(sp.level())) && sp.distanceToSqr(s.x, sp.getY(), s.z) < 64 * 64 && !EliteService.founder(sp)) return true;
+        s = ReignService.reign(sp.level().getServer()).of(Senti.RIPPER);
         return s != null && !s.halted && s.told.equals(sp.getUUID().toString());
     }
 

@@ -25,11 +25,13 @@ final class AmoksTown {
     private AmoksTown() {
     }
 
-    private static String memo(Amok.Here c) { return "realms_elite.senti." + c.s.monster().key(); }
+    private static String memo(Amok.Here c) { return c.s.kind().tag(); }
 
     /** Koho sa dotkne, ten je zlatá socha, a kým sochy stoja, úspory mesta tečú Argosovi. Vedro vody zlato zmyje. */
     static final class Midas extends Amok {
         static final int DAILY = 300, PURPOSE = 1000;
+
+        @Override int tone() { return Echo.GOLD; }
 
         @Override
         Refusal use(Here c, Aimed a) {

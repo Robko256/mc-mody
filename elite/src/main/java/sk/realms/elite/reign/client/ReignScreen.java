@@ -22,22 +22,24 @@ import sk.realms.economy.mind.Emotion;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Trait;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.core.Akuma;
+import sk.realms.elite.core.Kind;
 import sk.realms.elite.core.Reign;
 import sk.realms.elite.core.Senti;
 import sk.realms.elite.reign.ReignMenu;
 import sk.realms.elite.reign.ReignMenu.Action;
 
-/** Moc zakladateľa: Ľudia (kohokoľvek nájsť a vojsť za ním), Ponuka moci, Služobníci (rozkazy) a sedemnásť Amokov. */
+/** Moc zakladateľa: Ľudia (kohokoľvek nájsť a vojsť za ním), Akumovia (koho z človeka urobiť, s obrázkom a popisom), Služobníci (rozkazy) a sedemnásť Amokov. */
 public class ReignScreen extends FramedScreen<ReignMenu> {
     public static final int PEOPLE = 0, OFFER = 1, SERVANTS = 2, SENTI = 3;
     private static final Skin S = Skin.ELITE;
-    private static final int PW = Ui.PAGE_W, HALF = PW / 2 - 2, ROW = 17, ROWS = 7, CELL = 44, TILE = 35, COLS = 5, AKUMA = 0xFFB57BFF, AMOK = 0xFF5C8BFF;
+    private static final int PW = Ui.PAGE_W, HALF = PW / 2 - 2, ROW = 17, ROWS = 7, TILE = 35, COLS = 5, AKUMA = 0xFFB57BFF, AMOK = 0xFF5C8BFF;
 
     private ReignMenu.View shown;
-    private String query = "", freedom = "20", days = "";
+    private String query = "";
     private @Nullable EditBox typed;
-    private int scroll, power, senti, seen = 1;
-    private boolean memory, held;
+    private int scroll, power = -1, senti, seen = 1;
+    private boolean memory, held, ultra;
     /** Vybraný v zozname tých, ktorých má amok v moci. */
     private String mark = "";
     /** Čo so spomienkou pri odobratí moci (nechať, vymazať, zmeniť). */
@@ -77,9 +79,10 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         boolean typing = typed != null && typed.isFocused();
         shown = v;
         if (v != null && v.tab >= 0 && v.tab != tab()) {
+            int to = v.tab;
             v.tab = -1;
             memory = held = false;
-            selectTab(SERVANTS);
+            selectTab(to);
             return;
         }
         rebuildWidgets();
@@ -109,14 +112,6 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         b.setValue(value);
         b.setResponder(changed);
         return addRenderableWidget(b);
-    }
-
-    private static int number(String s, int empty) {
-        try {
-            return s.isEmpty() ? empty : Integer.parseInt(s);
-        } catch (NumberFormatException e) {
-            return empty;
-        }
     }
 
     // ------------------------------------------------------------------ tlačidlá
@@ -182,13 +177,31 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         send(Action.SEARCH, emotion, query);
     }
 
+    /** Podoby v poradí, v akom sa k človeku hodia; z tvora vznikne jediná. Bez vybraného hostiteľa všetky. */
+    private static List<Integer> choices(ReignMenu.View v) {
+        if (v.beast > 0) return List.of(v.beast - 1);
+        ReignMenu.Detail d = v.detail;
+        List<Integer> out = new ArrayList<>();
+        for (Akuma k : Akuma.values()) if (d == null || k.human()) out.add(k.ordinal());
+        if (d != null && !d.fits.isEmpty()) out.sort(java.util.Comparator.comparingInt(i -> -d.fits.get(i)));
+        return out;
+    }
+
+    /** Vybraná podoba; kým si Argos nevyberie, tá, ktorá sa hodí najviac. */
+    private int power(ReignMenu.View v) {
+        List<Integer> all = choices(v);
+        return all.contains(power) ? power : all.getFirst();
+    }
+
     private void offer(ReignMenu.View v) {
         ReignMenu.Detail d = v.detail;
-        boolean fits = d != null && !d.row.player && d.adult && d.row.servant == 0;
-        box(Ui.RX0 + 118, 122, 58, freedom, true, tr("percent"), s -> freedom = s);
-        box(Ui.RX0 + 118, 140, 58, days, true, tr("forever"), s -> days = s);
-        button(Ui.RX0, 178, PW, 16, tr("sway"), UiButton.Kind.SECONDARY, () -> send(Action.SWAY, 0)).active = fits && d.verdicts.get(power) != 0;
-        primary(PW, tr("offer"), () -> send(Action.OFFER, power, number(freedom, 0) + "," + number(days, 0))).active = fits && v.magic && v.moths > 0;
+        int k = power(v);
+        boolean fits = v.beast > 0 || d != null && !d.row.player && d.adult && d.row.servant == 0;
+        small(Ui.RX0, 180, PW, tr(ultra ? "ultra.on" : "ultra.off"), ultra, () -> {
+            ultra = !ultra;
+            rebuildWidgets();
+        }).active = fits;
+        primary(PW, tr("offer"), () -> send(Action.OFFER, k, ultra ? "1" : "")).active = fits && v.magic && v.moths > 0 && !v.taken.contains(k) && v.taken.size() < Akuma.LIMIT;
     }
 
     private void servants(ReignMenu.View v) {
@@ -207,17 +220,17 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             });
             return;
         }
-        if (held && s.being) {
+        if (held && s.senti > 0) {
             held(s);
             return;
         }
         int third = (PW - 8) / 3;
         for (Reign.Order o : Reign.Order.values()) {
             int i = o.ordinal();
-            small(Ui.RX0 + i % 3 * (third + 4), 117 + i / 3 * 17, third, tr("order." + o.key()), s.order == i, () -> send(Action.ORDER, i)).active = s.magic && !s.driven && (!o.aims() || !v.aim.isEmpty() || o == Reign.Order.USE && s.senti > 0 && !Senti.of(s.senti - 1).aims()) && (o != Reign.Order.USE || s.powers != 0);
+            small(Ui.RX0 + i % 3 * (third + 4), 117 + i / 3 * 17, third, tr("order." + o.key()), s.order == i, () -> send(Action.ORDER, i)).active = s.magic && !s.driven && (!o.aims() || !v.aim.isEmpty() || o == Reign.Order.USE && kind(s) != null && !kind(s).aims()) && (o != Reign.Order.USE || kind(s) != null);
         }
         int y = 162;
-        if (s.being) {
+        if (s.akuma == 0) {
             small(Ui.RX0, y, HALF, tr("come"), false, () -> send(Action.COME, 0)).active = v.magic && !v.away;
             small(Ui.RX0 + HALF + 4, y, HALF, tr("drive"), false, () -> send(Action.DRIVE, 0)).active = s.magic && !v.away && s.down <= 0 && !s.halted;
             small(Ui.RX0, 180, HALF, tr(s.halted ? "wake" : s.purpose ? "purpose.off" : "purpose.on"), false, () -> send(s.halted ? Action.WAKE : Action.PURPOSE, 0));
@@ -232,14 +245,25 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         }
         small(Ui.RX0, y, HALF, tr("come"), false, () -> send(Action.COME, 0)).active = v.magic && !v.away && !s.driven;
         small(Ui.RX0 + HALF + 4, y, HALF, tr("drive"), false, () -> send(Action.DRIVE, 0)).active = s.magic && !v.away && s.down <= 0;
-        small(Ui.RX0, 180, HALF, tr(s.magic ? "civil" : "magic"), false, () -> send(Action.SHIFT, 0)).active = !s.driven;
+        small(Ui.RX0, 180, HALF, tr(s.purpose ? "purpose.off" : "purpose.on"), false, () -> send(Action.PURPOSE, 0));
         small(Ui.RX0 + HALF + 4, 180, HALF, s.deputy.isEmpty() ? tr("deputy") : tr("deputy.off"), false, () -> send(Action.DEPUTY, 0)).active = !s.deputy.isEmpty() || v.detail != null && v.detail.row.player;
         primary(PW, tr("take"), () -> {
+            if (s.being) {
+                send(Action.END, 0);
+                return;
+            }
             memory = true;
             choice.clear();
             rebuildWidgets();
         });
     }
+
+    /** Druh, ktorým sa riadi. */
+    private static @Nullable Kind kind(ReignMenu.Slot s) { return s.senti > 0 ? Senti.of(s.senti - 1) : s.akuma > 0 ? Akuma.of(s.akuma - 1) : null; }
+
+    private static int tint(ReignMenu.Slot s) { return s.akuma > 0 ? AKUMA : AMOK; }
+
+    private static String face(Kind k) { return (k instanceof Akuma ? "akuma_" : "amok_") + k.key(); }
 
     /** Čo sa s amokom dá robiť navyše: vyberať dlhy, obsadiť hru, určiť firmu alebo púšťať ľudí. */
     private static String mode(ReignMenu.Slot s) {
@@ -321,6 +345,10 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
         ReignMenu.View v = menu.view();
+        if (v != null && tab() == OFFER && x - leftPos <= Ui.SPINE) {
+            scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, (choices(v).size() + COLS - 1) / COLS - 4));
+            return true;
+        }
         int size = v == null ? 0 : tab() == PEOPLE ? v.rows.size() : tab() == SERVANTS && held && slot() != null ? slot().people.size() : tab() == SERVANTS && !memory ? v.slots.size() : 0;
         if (size <= ROWS || x - leftPos > Ui.SPINE) return super.mouseScrolled(x, y, dx, dy);
         scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, size - ROWS);
@@ -334,8 +362,8 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
         ReignMenu.View v = menu.view();
         int x = (int) event.x() - leftPos - Ui.LX0, y = (int) event.y() - topPos - listTop();
         if (v != null && x >= 0 && x <= PW && y >= 0) {
-            if (tab() == OFFER && x / CELL < 4 && y / 48 < 3) {
-                power = y / 48 * 4 + x / CELL;
+            if (tab() == OFFER && x / TILE < COLS && y / 44 < 4 && (y / 44 + scroll) * COLS + x / TILE < choices(v).size()) {
+                power = choices(v).get((y / 44 + scroll) * COLS + x / TILE);
                 rebuildWidgets();
                 return true;
             }
@@ -373,9 +401,9 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     }
 
     // Pre snímanie z hry.
-    public void choose(int p, String free) {
+    public void choose(int p, boolean strong) {
         power = p;
-        freedom = free;
+        ultra = strong;
         rebuildWidgets();
     }
 
@@ -424,9 +452,12 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             int x = Ui.LX0 + i % COLS * TILE, y = Ui.TOP + i / COLS * 44;
             S.card(g, x, y, x + TILE - 2, y + 42, i == senti);
         }
-        if (tab == OFFER) for (int i = 0; i < 12; i++) {
-            int x = Ui.LX0 + i % 4 * CELL, y = Ui.TOP + i / 4 * 48;
-            S.card(g, x, y, x + CELL - 2, y + 46, i == power);
+        if (tab == OFFER) {
+            List<Integer> all = choices(v);
+            for (int i = scroll * COLS; i < Math.min(all.size(), (scroll + 4) * COLS); i++) {
+                int x = Ui.LX0 + i % COLS * TILE, y = Ui.TOP + (i / COLS - scroll) * 44;
+                S.card(g, x, y, x + TILE - 2, y + 42, all.get(i) == power(v));
+            }
         }
     }
 
@@ -492,41 +523,50 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
 
     private void drawOffer(GuiGraphicsExtractor g, ReignMenu.View v) {
         ReignMenu.Detail d = v.detail;
-        for (int i = 0; i < 12; i++) {
-            int x = Ui.LX0 + i % 4 * CELL, y = Ui.TOP + i / 4 * 48;
-            pic(g, "agent_" + Reign.Power.of(i).key(), x + 5, y + 2, 32, 32);
-            Ui.snug(g, font, tr("power." + Reign.Power.of(i).key()).getString(), x + (CELL - 2) / 2, y + 35, CELL - 4, i == power ? 0xFFFFFFFF : S.inkSoft(), Ui.BODY);
+        List<Integer> all = choices(v);
+        int on = power(v);
+        for (int i = scroll * COLS; i < Math.min(all.size(), (scroll + 4) * COLS); i++) {
+            int x = Ui.LX0 + i % COLS * TILE, y = Ui.TOP + (i / COLS - scroll) * 44, n = all.get(i);
+            Akuma k = Akuma.of(n);
+            // Koho už má, toho druhýkrát nevytvorí.
+            PlumeClient.draw(g, face(k), x + 1, y + 1, 31, v.taken.contains(n) ? 0x50FFFFFF : -1);
+            Ui.snug(g, font, Component.translatable(k.tag()).getString(), x + (TILE - 2) / 2, y + 32, TILE - 3, n == on ? 0xFFFFFFFF : S.inkSoft(), Ui.BODY);
         }
-        Reign.Power p = Reign.Power.of(power);
-        Ui.title(g, font, tr("power." + p.key()), Ui.RX0, Ui.RTOP, PW, AKUMA);
-        Ui.wrap(g, font, tr("power." + p.key() + ".text"), Ui.RX0, Ui.RTOP + 17, PW, S.ink(), 4);
-        line(g, Ui.RTOP + 64, tr("body"), tr("body.value", p.health / 2, p.damage / 2.0F).getString());
-        line(g, Ui.RTOP + 75, tr("rest.of"), p.rest + " s");
-        Ui.text(g, font, tr("freedom"), Ui.RX0, 125, 114, S.inkSoft());
-        Ui.text(g, font, tr("days"), Ui.RX0, 143, 114, S.inkSoft());
-        if (d == null || d.row.player) {
-            Ui.wrap(g, font, tr(d == null ? "offer.nobody" : "offer.player"), Ui.RX0, 158, PW, S.inkOff(), 2);
-            return;
+        int rows = (all.size() + COLS - 1) / COLS;
+        if (rows > 4) {
+            // Koľko je ešte pod okrajom.
+            int h = 4 * 44 - 2, bar = h * 4 / rows, top = Ui.TOP + (h - bar) * scroll / (rows - 4);
+            g.fill(Ui.LX1 + 2, Ui.TOP, Ui.LX1 + 4, Ui.TOP + h, Ui.RAIL);
+            g.fill(Ui.LX1 + 2, top, Ui.LX1 + 4, top + bar, AKUMA);
         }
-        int verdict = d.verdicts.isEmpty() ? 0 : d.verdicts.get(power);
-        Component c = Component.translatable("realms_elite.reign.verdict." + verdict, Folk.name(d.row.name), d.scores.isEmpty() ? 0 : d.scores.get(power));
-        if (!d.reasons.isEmpty() && verdict != 0) {
-            Component why = Component.empty();
-            for (String k : d.reasons.get(power)) why = why.copy().append(why.getString().isEmpty() ? "" : ", ").append(Component.translatable("realms_economy.mind.reason." + k));
-            c = c.copy().append(" ").append(why);
-        }
-        if (d.row.servant > 0) c = tr("offer.taken", Folk.name(d.row.name));
-        else if (!d.adult) c = tr("refusal.child");
-        Ui.wrap(g, font, c, Ui.RX0, 157, PW, verdict == 0 && d.row.servant == 0 ? AMOK : S.ink(), 2);
+        Akuma k = Akuma.of(on);
+        PlumeClient.draw(g, face(k), Ui.RX0, Ui.RTOP - 2, 44, -1);
+        Ui.title(g, font, Component.translatable(k.tag()), Ui.RX0 + 50, Ui.RTOP + 4, PW - 50, AKUMA);
+        Ui.wrap(g, font, Component.translatable(k.tag() + ".wrong"), Ui.RX0 + 50, Ui.RTOP + 20, PW - 50, S.inkSoft(), 2);
+        int y = Ui.RTOP + 47;
+        y += Ui.wrap(g, font, Component.translatable(k.tag() + ".text"), Ui.RX0, y, PW, S.ink(), 5) + 3;
+        y += Ui.wrap(g, font, tr("akuma.weak", Component.translatable(k.tag() + ".weak")), Ui.RX0, y, PW, S.inkSoft(), 3) + 3;
+        Component who = d == null && v.beast == 0 ? tr("offer.nobody") : v.beast > 0 ? tr("offer.beast", Folk.name(v.aim)) : d.row.player ? tr("offer.player") : d.row.servant > 0 ? tr("offer.taken", Folk.name(d.row.name)) : !d.adult ? tr("refusal.child")
+                : v.taken.contains(on) ? tr("refusal.same") : v.taken.size() >= Akuma.LIMIT ? tr("refusal.three") : answer(d, on);
+        Ui.wrap(g, font, who, Ui.RX0, Math.max(y, 152), PW, AKUMA, 2);
+    }
+
+    /** Čo by na ponuku povedal a prečo; ultrakuma sa nepýta. */
+    private Component answer(ReignMenu.Detail d, int k) {
+        int verdict = d.verdicts.isEmpty() ? 0 : d.verdicts.get(k);
+        if (ultra) return tr("offer.ultra", Folk.name(d.row.name));
+        Component c = Component.translatable("realms_elite.reign.verdict." + verdict, Folk.name(d.row.name), d.fits.get(k));
+        if (verdict == 0 || d.reasons.isEmpty()) return c;
+        Component why = Component.empty();
+        for (String x : d.reasons.get(k)) why = why.copy().append(why.getString().isEmpty() ? "" : ", ").append(Component.translatable("realms_economy.mind.reason." + x));
+        return c.copy().append(" ").append(why);
     }
 
     private Component state(ReignMenu.Slot s) {
         if (s.driven) return tr("state.driven");
         if (s.halted) return tr("state.halted");
-        if (s.being && s.purpose && s.down <= 0) return Component.translatable("realms_elite.senti." + Senti.of(s.senti - 1).key() + ".fate");
-        if (s.left >= 0) return tr(s.anchor == Reign.BROKEN ? "state.broken" : "state.loose", s.left / 60, String.format("%02d", s.left % 60));
         if (s.down > 0) return tr("state.down", s.down);
-        if (!s.magic) return tr("state.civil");
+        if (s.purpose && s.target.isEmpty() && kind(s) != null) return Component.translatable(kind(s).tag() + ".fate");
         return s.target.isEmpty() ? tr("state." + Reign.Order.of(s.order).key()) : tr("state." + Reign.Order.of(s.order).key(), Folk.name(s.target));
     }
 
@@ -536,16 +576,16 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             drawMemory(g, s);
             return;
         }
-        if (held && s != null) {
+        if (held && s != null && s.senti > 0) {
             drawHeld(g, s);
             return;
         }
         for (int i = 0; i < Math.min(ROWS, v.slots.size() - scroll); i++) {
             ReignMenu.Slot o = v.slots.get(i + scroll);
             int y = listTop() + i * ROW + 3;
-            Skin.diamond(g, Ui.LX0 + 7, y + 5, 2, o.being ? AMOK : AKUMA, 0xFFFFFFFF);
+            Skin.diamond(g, Ui.LX0 + 7, y + 5, 2, tint(o), 0xFFFFFFFF);
             Ui.text(g, font, Folk.name(o.name), Ui.LX0 + 14, y, 92, S.ink());
-            Ui.textRight(g, font, (o.being ? tr(o.halted ? "state.halted.short" : o.purpose ? "state.purpose.short" : "state." + Reign.Order.of(o.order).key() + ".short") : tr("power." + Reign.Power.of(o.identity).key())).getString(), Ui.LX1 - 5, y, o.left >= 0 || o.halted ? 0xFFFF7A6A : S.inkSoft());
+            Ui.textRight(g, font, (o.akuma > 0 ? Component.translatable(kind(o).tag()) : tr(o.halted ? "state.halted.short" : o.purpose ? "state.purpose.short" : "state." + Reign.Order.of(o.order).key() + ".short")).getString(), Ui.LX1 - 5, y, o.halted ? 0xFFFF7A6A : S.inkSoft());
         }
         if (s == null) {
             Ui.wrap(g, font, tr("empty"), Ui.LX0, Ui.TOP, PW, S.inkSoft(), 6);
@@ -553,26 +593,19 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
             Ui.wrap(g, font, tr("empty.text"), Ui.RX0, Ui.RTOP + 20, PW, S.ink(), 9);
             return;
         }
-        if (s.being) PlumeClient.draw(g, "amok_" + Senti.of(s.senti - 1).key(), Ui.RX0, Ui.RTOP - 2, 38, -1);
-        else pic(g, "agent_" + Reign.Power.of(s.identity).key(), Ui.RX0, Ui.RTOP - 2, 38, 38);
-        Ui.title(g, font, Folk.name(s.name), Ui.RX0 + 44, Ui.RTOP, PW - 44, s.being ? AMOK : AKUMA);
-        Ui.text(g, font, s.being ? feels(Senti.of(s.senti - 1)) : tr("power." + Reign.Power.of(s.identity).key()), Ui.RX0 + 44, Ui.RTOP + 15, 80, S.inkSoft());
+        if (kind(s) != null) PlumeClient.draw(g, face(kind(s)), Ui.RX0, Ui.RTOP - 2, 38, -1);
+        Ui.title(g, font, Folk.name(s.name), Ui.RX0 + 44, Ui.RTOP, PW - 44, tint(s));
+        Ui.text(g, font, s.akuma > 0 ? Component.translatable(kind(s).tag()) : kind(s) == null ? Component.empty() : feels(kind(s)), Ui.RX0 + 44, Ui.RTOP + 15, 80, S.inkSoft());
         Ui.textRight(g, font, s.blocks < 0 ? tr("elsewhere").getString() : tr("blocks", s.blocks).getString(), Ui.RX1, Ui.RTOP + 15, S.inkSoft());
         g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX1, Ui.RTOP + 33, Ui.RAIL);
-        g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX0 + 44 + (PW - 44) * s.health / 100, Ui.RTOP + 33, s.being ? AMOK : AKUMA);
-        Ui.wrap(g, font, state(s), Ui.RX0, Ui.RTOP + 48, PW, s.left >= 0 ? 0xFFFF7A6A : S.ink(), 2);
-        if (s.being) {
+        g.fill(Ui.RX0 + 44, Ui.RTOP + 28, Ui.RX0 + 44 + (PW - 44) * s.health / 100, Ui.RTOP + 33, tint(s));
+        Ui.wrap(g, font, state(s), Ui.RX0, Ui.RTOP + 48, PW, S.ink(), 2);
+        if (s.akuma == 0) {
             Ui.wrap(g, font, senti(s), Ui.RX0, Ui.RTOP + 71, PW, S.inkSoft(), 2);
             Ui.text(g, font, v.aim.isEmpty() ? tr("aim.none") : tr("aim", Folk.name(v.aim)), Ui.RX0, 150, PW, v.aim.isEmpty() ? S.inkOff() : S.ink());
             return;
         }
-        Component ready = Component.empty();
-        for (Reign.Power p : Reign.Power.values()) if ((s.powers >> p.ordinal() & 1) != 0) {
-            int rest = s.rest.length > p.ordinal() ? s.rest[p.ordinal()] : 0;
-            ready = ready.copy().append(ready.getString().isEmpty() ? "" : ", ").append(tr("power." + p.key())).append(rest > 0 ? " " + rest + " s" : "");
-        }
-        Ui.text(g, font, tr("will.is", s.freedom).copy().append(" · ").append(s.until < 0 ? tr("forever.is") : tr("days.is", s.until)), Ui.RX0, Ui.RTOP + 71, PW, S.inkSoft());
-        if (s.powers != 0) Ui.text(g, font, tr("ready", ready), Ui.RX0, Ui.RTOP + 81, PW, S.inkSoft());
+        Ui.wrap(g, font, tr("akuma.weak", Component.translatable(kind(s).tag() + ".weak")), Ui.RX0, Ui.RTOP + 71, PW, S.inkSoft(), 2);
         Ui.text(g, font, v.aim.isEmpty() ? tr("aim.none") : tr("aim", Folk.name(v.aim)), Ui.RX0, 150, PW, v.aim.isEmpty() ? S.inkOff() : S.ink());
     }
 
@@ -589,9 +622,9 @@ public class ReignScreen extends FramedScreen<ReignMenu> {
     }
 
     /** Z akého citu vzniklo. */
-    private static Component feels(Senti k) {
+    private static Component feels(Kind k) {
         Component c = Component.empty();
-        for (Emotion e : k.feels) c = c.copy().append(c.getString().isEmpty() ? "" : " + ").append(Component.translatable(e.key()));
+        for (Emotion e : k.feels()) c = c.copy().append(c.getString().isEmpty() ? "" : " + ").append(Component.translatable(e.key()));
         return c;
     }
 

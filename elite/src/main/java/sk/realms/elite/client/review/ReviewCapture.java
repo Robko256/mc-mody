@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: opravy (brána, portál, sedenie, B, vejár), opravy_vejar (len vejár), hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami), argos (Argos sám; časti argos_premena, argos_plast, argos_moci, argos_okna); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: opravy (brána, portál, sedenie, B, vejár), opravy_vejar (len vejár), hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, akumovia (podoby a okno; akumovia_ikony, akumovia_svety, akumovia_pohyb, akumovia_moc), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami), argos (Argos sám; časti argos_premena, argos_plast, argos_moci, argos_okna); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -121,7 +121,7 @@ public final class ReviewCapture {
             if (scene.equals("styl")) styles();
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
-            if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
+            if (scene.startsWith("akumovia")) ReignScene.script(this, scene);
             if (scene.startsWith("argos")) ArgosScene.script(this, scene.length() > 6 ? scene.substring(6) : "");
             if (scene.equals("pav") || scene.equals("skaza") || scene.equals("amoky") || scene.equals("svety") || scene.equals("amoky_pohyb") || scene.equals("amoky_moc")) PlumeScene.script(this, scene);
             if (scene.equals("nekromant")) NecroScene.script(this);

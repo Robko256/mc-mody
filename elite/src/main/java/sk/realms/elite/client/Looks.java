@@ -16,12 +16,10 @@ import sk.realms.elite.RealmsElite;
 
 /** Magické podoby hráčov, ako ich poslal server. Skin a plášť sa vymenia pri kreslení, meno nad hlavou zmizne. */
 public final class Looks extends AvatarRenderStateModifier {
-    /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT), letka je akuma, ktorou letí (core/Reign.MOTH). Nové pridávaj na koniec. */
+    /** Prvá je zakladateľova (core/Order.LOOKS), druhé miesto ostalo po zrušenom kabáte a dvanásť po agentoch, ktorých nahradili akumovia, ďalšie patria ostatným členom (trial/Trial.LOOKS). Tri astral_* sú zakladateľove v Astráli (core/Order.SPIRIT), letka je akuma, ktorou letí (core/Reign.MOTH). Nové pridávaj na koniec. */
     public static final String[] NAMES = {"mask", "mask", "necro_karmin", "necro_tyrkys", "dimenzionista", "prizrak", "astral_tien", "astral_hvezdar", "astral_hmlovina", "architekt", "sudca",
-            "agent_herold", "agent_kadidlar", "agent_prach", "agent_nakaza", "agent_fatamorgana", "agent_kolos", "agent_lovec", "agent_strazca", "agent_roj", "agent_burkar", "agent_zvonar", "agent_priechodnik",
+            "mask", "mask", "mask", "mask", "mask", "mask", "mask", "mask", "mask", "mask", "mask", "mask",
             "lovec", "alfa", "alfa_kridla", "alfa_skala", "alfa_hlbina", "alfa_pahreba", "letka"};
-    /** Prvá z podôb agentov (poradie core/Reign.Power). */
-    public static final int AGENT = sk.realms.elite.core.Reign.LOOK;
     private static final PlayerSkin[] SKINS = new PlayerSkin[NAMES.length];
     private static final Map<UUID, Integer> MAGIC = new ConcurrentHashMap<>();
     /** Podoba pre vrstvu doplnkov (voxel/VoxelLayer). */
@@ -101,8 +99,8 @@ public final class Looks extends AvatarRenderStateModifier {
         // Brnenie by cez kostým trčalo; chráni ďalej, len ho nevidno.
         state.headEquipment = state.chestEquipment = state.legsEquipment = state.feetEquipment = net.minecraft.world.item.ItemStack.EMPTY;
         // V náhľade iného člena nemá čo robiť zakladateľova palica.
-        // Rovnako v tele agenta a Alfy: do ich rúk predmet nepatrí. Lovec veci drží ako každý.
-        if (preview >= sk.realms.elite.core.Order.LOOKS || look >= AGENT && NAMES[look].startsWith("a")) {
+        // Rovnako v tele Alfy: do jeho rúk predmet nepatrí. Lovec veci drží ako každý.
+        if (preview >= sk.realms.elite.core.Order.LOOKS || look >= sk.realms.elite.core.Order.SPIRIT && NAMES[look].startsWith("alfa")) {
             state.rightHandItemState.clear();
             state.leftHandItemState.clear();
             state.rightArmPose = state.leftArmPose = net.minecraft.client.model.HumanoidModel.ArmPose.EMPTY;

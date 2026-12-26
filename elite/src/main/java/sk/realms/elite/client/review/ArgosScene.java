@@ -201,11 +201,7 @@ final class ArgosScene {
     private static void possession(ReviewCapture r) {
         r.server(srv -> {
             ServerPlayer p = ReviewCapture.player(srv);
-            java.util.UUID who = ReignScene.person(p, 0.5, -26);
-            EliteService.order(srv).store(p.getUUID(), Order.piece(Order.MOTH, 1));
-            ReignService.sway(p, who);
-            Reign.Refusal no = ReignService.offer(p, who, Reign.Power.of(0), 20, -1);
-            if (no != Reign.Refusal.NONE) throw new IllegalStateException("ponuka: " + no);
+            ReignScene.akuma(srv, sk.realms.elite.core.Akuma.VERBATIM, 0.5, -26, 180);
         });
         r.waitTicks(60);
         view(r, CameraType.FIRST_PERSON, 60, true);
@@ -221,6 +217,7 @@ final class ArgosScene {
         // Rozhovor: svet zmizne a ostanú len oni dvaja.
         view(r, CameraType.FIRST_PERSON, 65, true);
         r.server(srv -> sk.realms.elite.reign.Eyes.speak(ReviewCapture.player(srv), "Počúvaj ma. Stráž námestie."));
+        r.until("Intrusion", mc -> mc.level != null && mc.level.dimension().identifier().getPath().equals("astral") && mc.screen == null);
         r.waitTicks(50);
         r.shot("moci/intrusion", "Intrusion očami Argosa", "world", null, null);
         view(r, CameraType.THIRD_PERSON_FRONT, 65, false);

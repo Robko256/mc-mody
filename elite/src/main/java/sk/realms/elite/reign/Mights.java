@@ -31,7 +31,7 @@ import sk.realms.elite.core.Flock;
 import sk.realms.elite.core.Flock.Might;
 import sk.realms.elite.core.Order;
 import sk.realms.elite.core.Reign;
-import sk.realms.elite.core.Reign.Power;
+import sk.realms.elite.core.Akuma;
 import sk.realms.elite.core.Reign.Refusal;
 import sk.realms.elite.core.Reign.Servant;
 import sk.realms.elite.core.Senti;
@@ -384,14 +384,15 @@ public final class Mights {
                 f.sleepers.remove(z);
                 continue;
             }
-            if (r.servants.size() >= Reign.LIMIT) break;
-            Power w = Plumes.born(server, who);
-            if (!Minds.bind(server, who, sp.getUUID().toString(), "realms_elite.reign.power." + w.key(), 0)) continue;
-            ReignService.agent(sp, p, w, Order.piece(Order.MOTH, 0), 0, -1);
+            // Kto sa už nezmestí medzi troch, v tom mora spí ďalej.
+            Akuma w = r.akumas() >= Akuma.LIMIT ? null : Plumes.born(server, who);
+            if (w == null) break;
+            if (!Minds.bind(server, who, sp.getUUID().toString(), w.tag(), 0)) continue;
+            ReignService.akuma(sp, p, w, Order.piece(Order.MOTH, 0), 0, false);
             f.sleepers.remove(z);
             n++;
         }
-        if (n == 0) return Refusal.TAKEN;
+        if (n == 0) return r.akumas() >= Akuma.LIMIT ? Refusal.THREE : Refusal.TAKEN;
         snapSound(sp);
         Plumes.say(sp, "mothfall.done", n);
         return Refusal.NONE;
@@ -442,7 +443,7 @@ public final class Mights {
         if (kind == MERCY) r = Abyss.leave(sp) ? Refusal.NONE : mercy(sp, s);
         else if (s == null && kind == SNAP && hunter != null) r = Sentis.finish(server, hunter);
         else if (s == null && !Possession.away(sp) && kind == SNAP && sp.getXRot() < -55 && sp.level().canSeeSky(sp.blockPosition().above())) r = head(sp);
-        else if (s != null && s.senti > 0) r = kind == SNAP ? decree(sp, s, seen) : Sentis.reckoning(server, s);
+        else if (s != null && s.ruled()) r = kind == SNAP ? decree(sp, s, seen) : Sentis.reckoning(server, s);
         else if (s != null) r = Refusal.NO_TARGET;
         else if (moon != null) r = kind == SNAP ? decree(sp, moon, seen) : Sentis.reckoning(server, moon);
         else if (kind == SNAP && ripper != null && !ripper.halted && seen != null && (seen instanceof ServerPlayer || Folk.of(seen) != null)) r = decree(sp, ripper, seen);
@@ -462,7 +463,7 @@ public final class Mights {
     private static Refusal decree(ServerPlayer sp, Servant s, @Nullable LivingEntity seen) {
         FormEntity b = ReignService.body(s);
         // Bez ukázaného cieľa ide moc po tom, kto je k nemu najbližšie, ak to nie je nikto z Elity.
-        LivingEntity at = seen != null || b == null || !s.monster().aims() ? seen : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
+        LivingEntity at = seen != null || b == null || !s.kind().aims() ? seen : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
                 && !(x instanceof sk.realms.elite.world.InsectEntity) && (x instanceof ServerPlayer || Folk.of(x) != null || x instanceof Mob)).stream().min(java.util.Comparator.comparingInt((LivingEntity x) -> x instanceof ServerPlayer || Folk.of(x) != null ? 0 : 1).thenComparingDouble(b::distanceToSqr)).orElse(null);
         Refusal r = Sentis.decree(sp.level().getServer(), s, at);
         if (r == Refusal.NONE) Plumes.say(sp, "decree", ReignService.name(s));

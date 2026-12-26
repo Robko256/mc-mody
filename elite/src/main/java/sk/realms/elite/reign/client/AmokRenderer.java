@@ -1,6 +1,7 @@
 package sk.realms.elite.reign.client;
 
 import com.geckolib.animatable.GeoAnimatable;
+import com.geckolib.animatable.GeoEntity;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.model.GeoModel;
 import com.geckolib.renderer.GeoEntityRenderer;
@@ -11,24 +12,33 @@ import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.core.Kind;
 import sk.realms.elite.core.Senti;
-import sk.realms.elite.reign.AmokEntity;
+import sk.realms.elite.reign.FormEntity;
 
-/** Amoky a ich veci: modely z tools/art/elite/amoky, pohyby pokoj, chod a moc. Telo si model vyberá samo (Behemoth sa v zúrivosti zmení). */
-public class AmokRenderer extends GeoEntityRenderer<AmokEntity, AmokRenderer.State> {
+/**
+ * Amoky (tools/art/elite/amoky) a akumovia (tools/art/elite/akumy): model a pohyby z GeckoLib. Telo si model vyberá samo (Behemoth sa v
+ * zúrivosti zmení, žena má vlastnú podobu). Premenu z človeka alebo tvora kreslí {@link Morphs}.
+ */
+public class AmokRenderer<T extends FormEntity & GeoEntity> extends GeoEntityRenderer<T, AmokRenderer.State> {
     /** Stav, ktorý vie, aký model sa má kresliť. */
     interface Named extends GeoRenderState { String model(); }
 
     public static final class State extends LivingEntityRenderState implements Named {
         private final Map<DataTicket<?>, Object> data = new HashMap<>();
         String model = "";
+        Morphs.@Nullable Turn turn;
 
         @Override
         public String model() { return model; }
@@ -53,21 +63,25 @@ public class AmokRenderer extends GeoEntityRenderer<AmokEntity, AmokRenderer.Sta
         private static String of(GeoRenderState state) { return ((Named) state).model(); }
 
         @Override
-        public Identifier getModelResource(GeoRenderState state) { return id("entity/amok/" + of(state)); }
+        public Identifier getModelResource(GeoRenderState state) { return id("entity/" + of(state)); }
 
         @Override
-        public Identifier getAnimationResource(T e) { return id("entity/amok/" + name.apply(e)); }
+        public Identifier getAnimationResource(T e) { return id("entity/" + name.apply(e)); }
 
         @Override
-        public Identifier getTextureResource(GeoRenderState state) { return id("textures/entity/amok/" + of(state) + ".png"); }
+        public Identifier getTextureResource(GeoRenderState state) { return id("textures/entity/" + of(state) + ".png"); }
     }
 
+    /** Kosti hláv podľa toho, ako ich pomenoval autor modelu; Kerberos má tri. */
+    private static final String[] HEADS = {"head", "hlava", "hlava_s", "hlava_l", "hlava_r"};
+    private final Function<T, String> name;
     private final float reach;
     private final boolean head;
 
-    AmokRenderer(EntityRendererProvider.Context context, Senti kind) {
-        super(context, new Body<>(AmokEntity::model));
-        float scale = kind.scale / 100F;
+    AmokRenderer(EntityRendererProvider.Context context, Kind kind, Function<T, String> name) {
+        super(context, new Body<>(name));
+        this.name = name;
+        float scale = kind.scale() / 100F;
         head = !kind.rooted();
         reach = 2 * Math.max(1, scale);
         withRenderLayer(AutoGlowingGeoLayer::new);
@@ -77,14 +91,15 @@ public class AmokRenderer extends GeoEntityRenderer<AmokEntity, AmokRenderer.Sta
 
     /** Krídla, chápadlá a mesiac siahajú ďalej než telo. */
     @Override
-    protected AABB getBoundingBoxForCulling(AmokEntity e) { return super.getBoundingBoxForCulling(e).inflate(reach); }
+    protected AABB getBoundingBoxForCulling(T e) { return super.getBoundingBoxForCulling(e).inflate(reach); }
 
     @Override
-    public State createRenderState(AmokEntity e, Void nothing) { return new State(); }
+    public State createRenderState(T e, Void nothing) { return new State(); }
 
     @Override
-    public void extractRenderState(AmokEntity e, State state, float partial) {
-        state.model = e.model();
+    public void extractRenderState(T e, State state, float partial) {
+        state.model = name.apply(e);
+        state.turn = Morphs.turn(e.getId());
         super.extractRenderState(e, state, partial);
     }
 
@@ -94,6 +109,12 @@ public class AmokRenderer extends GeoEntityRenderer<AmokEntity, AmokRenderer.Sta
         if (!head) return;
         State s = pass.renderState();
         float yaw = Mth.clamp(s.yRot, -55, 55) * Mth.DEG_TO_RAD, pitch = Mth.clamp(s.xRot, -30, 30) * Mth.DEG_TO_RAD;
-        bones.ifPresent("head", b -> b.setRotY(b.getRotY() - yaw).setRotX(b.getRotX() - pitch));
+        for (String n : HEADS) bones.ifPresent(n, b -> b.setRotY(b.getRotY() - yaw).setRotX(b.getRotX() - pitch));
+    }
+
+    /** Kým sa mení, miesto tela je hmota, ktorá sa preberá do novej podoby. */
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        if (!Morphs.play(state.turn, state, pose, out)) super.submit(state, pose, out, camera);
     }
 }
