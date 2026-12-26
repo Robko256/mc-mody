@@ -1,5 +1,11 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: obnova zničeného mesta
+- **Stav**: čo zborí beh sentimonštra, sa zapamätá aj s obsahom a po jeho odvolaní sa dá vrátiť (`reign/Ruins`, `docs/elite/08`). Tlačidlo Obnoviť v okne G, záložka Sentimonštrá; príkaz `/elita obnova`.
+- **Testy**: GameTesty `reign_*` (nový `reign_ruins`), snímky `REVIEW_SCENE=skaza`.
+- **Neoverené**: hranie rukou, skaza v meste s bankou a obchodmi, veľmi veľká skaza (strop 60 000 blokov).
+- **Ďalší krok**: koncept hrdinov proti Elite (`docs/elite/10-hrdinovia.md`), bez kódu, čaká na zakladateľa.
+
 ## 2026-12-26 – Mestské domy a ulice (modernizácia, 14. časť)
 - **Stav**: 48 nových domov osady v štyroch podobách, ktoré sa na ulici striedajú, 33 blokov `town_*`, svetlá dlažba, vlajočky nad hlavnou ulicou a výber podoby v katalógu (`docs/civilization/34`).
 - **Testy**: JUnit a GameTesty Civilization (`civ_build_every_plan` stavia všetkých 220 plánov), snímky `REVIEW_SCENE=domy`, `domy_trade`, `ulica`.
