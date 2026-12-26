@@ -191,6 +191,7 @@ public final class ReviewCapture {
         // remesla = dielne a baňa do katalógu, mesto s výrobou a kuriérmi (C5), dielne = to isté bez katalógu.
         if (scene.equals("vtaky")) birdScript();
         if (scene.equals("tvare")) populationScript();
+        if (scene.equals("odevy")) outfitScript();
         if (scene.equals("remesla")) catalogScript(b -> b.kind().workshop());
         if (scene.equals("remesla") || scene.equals("dielne")) craftScript();
         // trznice = tržnica a pokladnica do katalógu, peniaze = osada s účtom, obchodom, parcelami a firmou (C6).
@@ -639,6 +640,73 @@ public final class ReviewCapture {
         }
     }
 
+    /** Odevy ľudí mesta: povolania, ľudia bez práce, deti a starí; spredu, zboku, zozadu, v chôdzi a v sede. */
+    private void outfitScript() {
+        BlockPos hall = new BlockPos(0, -60, -20);
+        command("tp @a 0.5 -60 3.5 180 20", "gamemode creative @a", "time set 3000");
+        waitTicks(80);
+        command("setblock 0 -60 -20 " + HALL + "[facing=south]", "fill -8 -61 4 8 -61 80 minecraft:smooth_stone", "fill -8 -61 81 8 -61 110 minecraft:smooth_stone");
+        List<List<Citizen>> rows = new ArrayList<>();
+        server(srv -> {
+            CivilizationService.found(player(srv), hall, 48);
+            Settlement s = osada(srv);
+            s.setMigration(MigrationMode.CLOSED);
+            s.setAutoJobs(false);
+            java.util.Random rng = new java.util.Random(21);
+            Job[] jobs = java.util.Arrays.stream(Job.values()).filter(j -> j != Job.NONE && j != Job.HOST).toArray(Job[]::new);
+            // Pracoviská len ako záznam, aby si každý nechal svoju prácu.
+            for (Job j : jobs) for (Blueprint b : Blueprint.all()) if (b.kind().job() == j) {
+                Site x = new Site(UUID.randomUUID(), s.id(), b.id(), new BlockPos(3000 + j.ordinal() * 60, -60, 3000), Direction.SOUTH);
+                x.setState(Site.State.DONE);
+                CivilizationService.state(srv).sites().add(x);
+                break;
+            }
+            for (int r = 0; r < 7; r++) {
+                List<Citizen> row = new ArrayList<>();
+                for (int i = 0; i < 8; i++) {
+                    int n = r * 8 + i;
+                    boolean female = (i + r) % 2 == 0;
+                    Citizen c = clovek(srv, female, Look.random(rng, female), r == 6 ? i < 4 ? 6 + i : 68 + i : 20 + rng.nextInt(28));
+                    if (n < jobs.length && r < 3) c.setJob(jobs[n]);
+                    row.add(c);
+                }
+                rows.add(row);
+                rad(srv, row, -4.2, 10 + r * 9, 1.2);
+            }
+        });
+        command("gamemode spectator @a");
+        for (int r = 0; r < 7; r++) for (int half = 0; half < 2; half++) {
+            double x = half == 0 ? -2.4 : 2.4, z = 10 + r * 9;
+            look(new Vec3(x, -58.7, z + 3.5), new Vec3(x, -59.05, z));
+            waitTicks(25);
+            shot("svet/odev_" + r + "_" + half, "Ľudia mesta", "world", null, null);
+        }
+        look(new Vec3(-7.5, -58.3, 41), new Vec3(-2, -59.2, 37));
+        waitTicks(25);
+        shot("svet/odev_zboku", "Zboku", "world", null, null);
+        look(new Vec3(-1.5, -58.4, 42.2), new Vec3(-1.5, -59.1, 46));
+        waitTicks(25);
+        shot("svet/odev_zozadu", "Zozadu", "world", null, null);
+        server(srv -> {
+            for (Citizen c : rows.get(4)) if (telo(srv, c) instanceof sk.realms.civilization.world.CitizenEntity m) m.sit(true);
+        });
+        look(new Vec3(-2.4, -58.5, 49.6), new Vec3(-2.4, -59.2, 46));
+        waitTicks(25);
+        shot("svet/odev_sediaci", "V sede", "world", null, null);
+        server(srv -> {
+            for (int r = 2; r < 6; r++) for (Citizen c : rows.get(r)) if (telo(srv, c) instanceof net.minecraft.world.entity.Mob m) {
+                ((sk.realms.civilization.world.CitizenEntity) m).sit(false);
+                m.setNoAi(false);
+                m.snapTo(-6 + rows.get(r).indexOf(c) * 1.7, -60, 86 + r * 3 + (rows.get(r).indexOf(c) % 3), 180, 0);
+            }
+        });
+        look(new Vec3(5, -57.2, 84), new Vec3(-1, -59.4, 96));
+        for (int i = 0; i < 3; i++) {
+            waitTicks(i == 0 ? 8 : 14);
+            shot("svet/odev_dav_" + i, "V dave", "world", null, null);
+        }
+    }
+
     /** Holuby na dlažbe a husi: státie, zobanie, let a syčanie zblízka, potom kŕdeľ pri radnici. */
     private void birdScript() {
         command("tp @a 0.5 -57 8.5 180 20", "gamemode spectator @a", "time set 3000", "fill -8 -61 -8 8 -61 8 minecraft:polished_andesite");
@@ -692,14 +760,12 @@ public final class ReviewCapture {
                 rows.add(row);
                 rad(srv, row, -4.4, 10 + r * 12, 1.1);
             }
-            List<Citizen> women = new ArrayList<>(), men = new ArrayList<>();
-            for (List<Citizen> to : List.of(women, men)) {
-                boolean f = to == women;
-                Citizen a = clovek(srv, f, Look.of(f, 2, f ? 7 : 1, f ? 3 : 0, 3, 1, 2, 1), 34), b = clovek(srv, f, Look.of(f, 6, 0, 7, 10, 0, 1, 2), 36);
+            List<Citizen> men = new ArrayList<>();
+            for (List<Citizen> to : List.of(men)) {
+                Citizen a = clovek(srv, false, Look.of(false, 2, 1, 0, 3, 1, 2, 1), 34), b = clovek(srv, false, Look.of(false, 6, 0, 7, 10, 0, 1, 2), 36);
                 People.marry(a, b);
                 to.addAll(List.of(a, b, clovek(srv, true, Look.random(rng, true), 9, a, b)));
-                if (f) to.add(clovek(srv, false, Look.random(rng, false), 5, a, b));
-                rad(srv, to, -2, f ? 60 : 72, 1.2);
+                rad(srv, to, -2, 60, 1.2);
                 rows.add(to);
             }
         });
@@ -712,11 +778,9 @@ public final class ReviewCapture {
                 shot("svet/tvare_" + r + "_" + half, "Rôzne tváre, vlasy a postavy", "world", null, null);
             }
         }
-        for (int i = 0; i < 2; i++) {
-            look(new Vec3(-.6, -58.5, 63 + i * 12), new Vec3(-.4, -58.95, 60 + i * 12));
-            waitTicks(30);
-            shot("svet/rodina_" + (i == 0 ? "zien" : "muzov"), "Rodina páru rovnakého pohlavia", "world", null, null);
-        }
+        look(new Vec3(-.6, -58.5, 63), new Vec3(-.4, -58.95, 60));
+        waitTicks(30);
+        shot("svet/rodina_muzov", "Rodina páru rovnakého pohlavia", "world", null, null);
         // Večer: páry idú k lampe alebo lavičke.
         server(srv -> {
             Settlement s = osada(srv);

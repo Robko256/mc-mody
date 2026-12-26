@@ -1,7 +1,6 @@
 package sk.realms.civilization.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -9,28 +8,20 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import sk.realms.civilization.RealmsCivilization;
 import sk.realms.civilization.core.Act;
 import sk.realms.civilization.core.Job;
 import sk.realms.economy.client.people.PersonModel;
 import sk.realms.economy.client.people.PersonState;
 import sk.realms.civilization.world.CitizenEntity;
 
-/** Vykreslenie obyvateľa: {@link PersonModel} s textúrou zloženou podľa pleti, vlasov, veku, odevu a práce. Meno sa zobrazí pri pohľade. */
+/** Vykreslenie obyvateľa: {@link PersonModel} oblečený podľa pleti, vlasov, veku, odevu a práce. Meno sa zobrazí pri pohľade. */
 public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.State, PersonModel<CitizenRenderer.State>> {
-    public static final ModelLayerLocation LAYER = new ModelLayerLocation(Identifier.fromNamespaceAndPath(RealmsCivilization.MODID, "citizen"), "main");
-
     private final DancerRenderer dancer;
 
     public CitizenRenderer(EntityRendererProvider.Context context) {
-        super(context, new PersonModel<>(context.bakeLayer(LAYER)), 0.5F);
+        super(context, new PersonModel<>(), 0.5F);
         dancer = new DancerRenderer(context);
         addLayer(new ItemInHandLayer<>(this));
-    }
-
-    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(LAYER, PersonModel::layer);
     }
 
     /** Stav vykreslenia: vzhľad, práca a vekový stupeň. */
@@ -66,7 +57,7 @@ public class CitizenRenderer extends MobRenderer<CitizenEntity, CitizenRenderer.
 
     @Override
     public Identifier getTextureLocation(State state) {
-        return CitizenLooks.texture(state.look, state.job, state.stage, 0);
+        return PersonModel.TEXTURE;
     }
 
     @Override

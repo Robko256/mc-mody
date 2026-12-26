@@ -25,8 +25,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.client.people.Outfits;
-import sk.realms.economy.client.people.PersonLooks;
-import sk.realms.economy.client.people.PersonRenderer;
+import sk.realms.economy.client.people.PersonModel;
 import sk.realms.economy.client.people.PersonState;
 import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.mind.Folk;
@@ -39,7 +38,7 @@ final class Masks extends AvatarRenderStateModifier {
     static final ContextKey<LivingEntityRenderState> FACE = new ContextKey<>(PhantomClient.id("phantom_face"));
     static final ContextKey<Boolean> HIDDEN = new ContextKey<>(PhantomClient.id("phantom_hidden"));
     private static final double NAME = 64 * 64;
-    private static @Nullable ModelPart body;
+    private static @Nullable PersonModel<PersonState> body;
     private static @Nullable Villager model;
 
     static void accept(Mask m) {
@@ -157,14 +156,10 @@ final class Masks extends AvatarRenderStateModifier {
     static void arm(RenderArmEvent e) {
         Mask m = WORN.get(e.getPlayer().getUUID());
         if (m == null || !m.face()) return;
-        if (body == null) body = Minecraft.getInstance().getEntityModels().bakeLayer(PersonRenderer.LAYER);
+        if (body == null) body = new PersonModel<>();
         boolean right = e.getArm() == HumanoidArm.RIGHT;
-        ModelPart arm = body.getChild(right ? "right_arm" : "left_arm");
-        arm.resetPose();
-        arm.zRot = right ? 0.1F : -0.1F;
-        arm.getChild("puff").visible = false;
-        if (right) arm.getChild("stick").visible = false;
-        e.getSubmitNodeCollector().submitModelPart(arm, e.getPoseStack(), RenderTypes.entityTranslucent(PersonLooks.texture(m.look(), m.stage(), Outfits.of(m.garb()), false)), e.getPackedLight(), OverlayTexture.NO_OVERLAY, null);
+        ModelPart arm = body.arm(person(m.look(), m.stage(), m.garb()), right);
+        e.getSubmitNodeCollector().submitModelPart(arm, e.getPoseStack(), RenderTypes.entityTranslucent(PersonModel.TEXTURE), e.getPackedLight(), OverlayTexture.NO_OVERLAY, null);
         e.setCanceled(true);
     }
 }
