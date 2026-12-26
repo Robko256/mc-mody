@@ -32,7 +32,6 @@ import sk.realms.economy.mind.Folk;
 import sk.realms.economy.motion.Gesture;
 import sk.realms.economy.motion.Motion;
 import sk.realms.economy.people.Person;
-import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.phantom.Phantom.Face;
 import sk.realms.elite.phantom.Phantom.Power;
 import sk.realms.elite.phantom.Phantom.Refusal;
@@ -44,7 +43,6 @@ import sk.realms.elite.phantom.PhantomNetwork.Fx;
  * Všetko dočasné žije len tu a pri odpojení, smrti alebo vypnutí zmizne.
  */
 public final class Guile {
-    private static final int TOMORROW = -1;
     /** Príšery s väčším zdravím falošná armáda nevystraší. */
     private static final double BRAVE = 100;
     private static final double SCARE = 14, LURE = 24, CROWD = 48;
@@ -88,7 +86,7 @@ public final class Guile {
     static List<Integer> waits(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         List<Integer> out = new ArrayList<>();
-        for (Power p : Power.values()) out.add(!sp.getAbilities().instabuild && PhantomService.phantom(server).spent(p, EconomyService.day(server)) ? TOMORROW : Math.max(0, READY.getOrDefault(p, 0) - server.getTickCount()));
+        for (Power p : Power.values()) out.add(Math.max(0, READY.getOrDefault(p, 0) - server.getTickCount()));
         return out;
     }
 
@@ -132,7 +130,6 @@ public final class Guile {
         }
         if (p == Power.FACE && !sneaking && ph.worn != 0) return unmask(sp, false);
         boolean free = sp.getAbilities().instabuild;
-        if (!free && ph.spent(p, EconomyService.day(server))) return PhantomService.refuse(sp, Refusal.TOMORROW);
         if (READY.getOrDefault(p, 0) > server.getTickCount()) return PhantomService.refuse(sp, Refusal.COOLDOWN);
         Refusal r = switch (p) {
             case FACE -> wear(sp, sneaking ? ph.next() : ph.face(ph.chosen));
@@ -151,10 +148,7 @@ public final class Guile {
             case ARMY -> Gesture.POVEL;
             default -> Gesture.TVAR;
         });
-        if (!free) {
-            if (p.daily()) ph.spend(p, EconomyService.day(server));
-            else READY.put(p, server.getTickCount() + p.wait * 20);
-        }
+        if (!free) READY.put(p, server.getTickCount() + p.wait * 20);
         ph.used |= 1 << p.ordinal();
         PhantomService.dirty(server);
         PhantomService.hud(sp);
@@ -220,7 +214,7 @@ public final class Guile {
         return r != Refusal.NONE ? r : wear(sp, PhantomService.phantom(sp.level().getServer()).face(PhantomService.phantom(sp.level().getServer()).chosen));
     }
 
-    /** Uloží podobu človeka do siene zrkadiel a vyberie ju. */
+    /** Uloží podobu človeka alebo tvora do siene zrkadiel a vyberie ju. */
     static Refusal copy(MinecraftServer server, Entity of) {
         if (of instanceof Player) return Refusal.PLAYER;
         int look, stage;
@@ -234,6 +228,10 @@ public final class Guile {
             stage = v.isBaby() ? 0 : 1;
             // Obyčajný dedinčan nie je človek REALMS, jeho tvár sa kreslí jeho vlastným modelom.
             garb = Phantom.VILLAGER + v.getVillagerData().profession().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:none") + "|" + v.getVillagerData().type().unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:plains");
+        } else if (of instanceof Mob m && !(m instanceof Figment)) {
+            look = 0;
+            stage = 1;
+            garb = Phantom.MOB + net.minecraft.world.entity.EntityType.getKey(m.getType());
         } else return Refusal.NO_TARGET;
         if (stage == 0) return Refusal.CHILD;
         UUID person = Folk.of(of);

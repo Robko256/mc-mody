@@ -43,6 +43,28 @@ final class ScytheHud {
 
     private static Component tr(String key, Object... args) { return Component.translatable("realms_elite.necro." + key, args); }
 
+    /** Rozkazy a návrat do Podsvetia na spoločných klávesoch členov. */
+    static void side() {
+        sk.realms.elite.arts.client.ArtsClient.side(sk.realms.elite.trial.Seat.NECROMANCER, new sk.realms.elite.arts.client.ArtsClient.Side() {
+            @Override public Skin skin() { return now == null ? Skin.GRAVE_RED : ScytheHud.skin(now.color()); }
+            @Override public int powers() { return Necro.Command.values().length + 1; }
+            @Override public java.util.function.IntUnaryOperator rest() { return i -> 0; }
+            @Override public java.util.function.IntUnaryOperator lasts() { return i -> 0; }
+            @Override public Component name(int i) { return tr(WheelScreen.NAMES[i]); }
+
+            @Override
+            public void icon(GuiGraphicsExtractor g, int i, int x, int y, int size, int tint) { g.item(WheelScreen.ICONS[i], x, y); }
+
+            @Override
+            public void use(int i, boolean sneaking) { send(i < Necro.Command.values().length ? NecroNetwork.Action.COMMAND : NecroNetwork.Action.RECALL, i < Necro.Command.values().length ? i : 0); }
+
+            @Override
+            public void wheel(Minecraft mc) {
+                if (now != null) mc.setScreen(new WheelScreen(now, sk.realms.elite.dimen.client.DimenClient.KEY));
+            }
+        });
+    }
+
     static boolean wielding() {
         LocalPlayer p = Minecraft.getInstance().player;
         return now != null && p != null && p.getMainHandItem().is(NecroContent.SCYTHE.get());
@@ -75,7 +97,7 @@ final class ScytheHud {
             send(mc.player.isShiftKeyDown() ? NecroNetwork.Action.SNEAK_CLICK : NecroNetwork.Action.CLICK, 0);
         } else if (++held >= HOLD) {
             held = -1;
-            mc.setScreen(new WheelScreen(now));
+            mc.setScreen(new WheelScreen(now, use));
         }
     }
 
@@ -94,7 +116,7 @@ final class ScytheHud {
         NecroNetwork.Hud h = now;
         Skin s = skin(h.color());
         Font font = mc.font;
-        int w = 116, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - 46;
+        int w = sk.realms.elite.arts.client.ArtsHud.width(), x = sk.realms.elite.arts.client.ArtsHud.left(g), y = sk.realms.elite.arts.client.ArtsHud.top(g) - 48;
         s.panel(g, x, y, x + w, y + 46, true);
         Ui.bold(g, font, tr("hud.souls", h.souls()), x + 8, y + 5, w - 40, s.ink());
         for (int i = 0; i < Necro.CAGE; i++) Skin.diamond(g, x + w - 30 + i * 11, y + 9, 3, i < h.cage() ? 0xFFE9C46A : s.ruleColor(), i < h.cage() ? 0xFFFFF3CE : s.inkOff());

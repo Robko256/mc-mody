@@ -1,4 +1,6 @@
 # Sudca v hre – 1. časť: prísahy a zákon
+
+> **Novšie (26. 12.)**: klávesy, čakania a účinok na obyčajné tvory platia podľa `docs/elite/15-clenovia.md`; „raz za deň“ a „len ľudia“ v tomto zápise už neplatia.
 25. 12. 2026. Koncept: [judge.md](judge.md) (zakladateľ ho schválil 25. 12.). Kód: `elite/`, balík `sk.realms.elite.judge`.
 
 ## Dohodnuté

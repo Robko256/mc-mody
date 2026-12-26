@@ -102,7 +102,7 @@ class JudgeTest {
     }
 
     @Test
-    void wardsAndEchoesAreLimited() {
+    void wardsAreLimited() {
         Judge j = fresh();
         for (int i = 0; i < Judge.WARDS; i++) {
             Oath o = oath(Kind.WARD, "w" + i, "judge");
@@ -110,9 +110,6 @@ class JudgeTest {
             j.seal(o, 1);
         }
         assertEquals(Refusal.WARDS, j.check(oath(Kind.WARD, "w9", "judge")));
-        for (int i = 0; i < Judge.ECHOES; i++) assertTrue(j.echo("w0", 5));
-        assertFalse(j.echo("w0", 5));
-        assertTrue(j.echo("w0", 6));
     }
 
     @Test
@@ -131,11 +128,7 @@ class JudgeTest {
         j.mark("a", 10);
         assertTrue(j.marked("a", 16));
         assertFalse(j.marked("a", 17));
-        j.spend(Power.TRIBUNAL, 10);
-        assertEquals(3, j.rest(Power.TRIBUNAL, 10));
-        assertEquals(0, j.rest(Power.TRIBUNAL, 13));
-        j.spend(Power.VOW, 10);
-        assertEquals(0, j.rest(Power.VOW, 10), "záväzok čaká v tikoch, nie v dňoch");
+        for (Power p : Power.values()) assertTrue(p.wait > 0 && p.wait <= 60, p + " má čakať sekundy");
     }
 
     @Test

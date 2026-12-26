@@ -120,9 +120,9 @@ public class FalseWall extends Entity {
             return;
         }
         if (tickCount % 4 != 0) return;
-        // Kto stenou prejde, rozvíri dym: zvonka vidno, že niečo nesedí.
+        // Kto stenou prejde, nechá za sebou masku: zvonka vidno, že niečo nesedí.
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(blockPosition()).inflate(alongX() ? HALF : 0, 0, alongX() ? 0 : HALF).expandTowards(0, HIGH - 1, 0), x -> x.getDeltaMovement().horizontalDistanceSqr() > 1e-4 || x instanceof ServerPlayer)) {
-            if (tickCount % 12 == 0) PhantomNetwork.around(level, e.position(), PhantomNetwork.Fx.at(PhantomNetwork.Effect.WISP, e.position().add(0, 0.9, 0), 16));
+            if (tickCount % 24 == 0) PhantomNetwork.around(level, e.position(), PhantomNetwork.Fx.at(PhantomNetwork.Effect.WISP, e.position().add(0, 0.9, 0), 16));
         }
     }
 

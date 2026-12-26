@@ -1,4 +1,6 @@
 # Dimenzionista v hre – 1. časť: moci, brány a kotva
+
+> **Novšie (26. 12.)**: klávesy, čakania a účinok na obyčajné tvory platia podľa `docs/elite/15-clenovia.md`; „raz za deň“ a „len ľudia“ v tomto zápise už neplatia.
 25. 12. 2026. Koncept: [dimensionist.md](dimensionist.md) (zakladateľ ho schválil o 03:16). Kód: `elite/`, balík `sk.realms.elite.dimen`.
 
 ## Dohodnuté

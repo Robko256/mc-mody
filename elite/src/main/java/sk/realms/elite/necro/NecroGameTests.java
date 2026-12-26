@@ -103,8 +103,11 @@ public final class NecroGameTests {
     private static void army(GameTestHelper helper) {
         ServerPlayer p = appointed(helper);
         Necro n = necro(helper);
+        // Krava vstane vo vlastnom tele, jej duša sa dá aj uložiť.
+        helper.assertTrue(NecroService.raise(p, soul(helper, victim(helper, EntityType.COW))) == Refusal.NONE && n.units.size() == 1 && n.units.getFirst().kind == Necro.Kind.OTHER.ordinal(), "krava mala vstať");
+        clear(helper);
+        p = appointed(helper);
         NecroService.Loose cow = soul(helper, victim(helper, EntityType.COW));
-        helper.assertTrue(NecroService.raise(p, cow) == Refusal.EMPTY && n.units.isEmpty(), "z kravy vstal vojak");
         helper.assertTrue(NecroService.take(p, cow) == Refusal.NONE && n.souls == 1 && NecroService.souls().isEmpty(), "duša sa neuložila");
         NecroService.Loose zombie = soul(helper, victim(helper, EntityType.ZOMBIE));
         helper.assertTrue(NecroService.raise(p, zombie) == Refusal.NONE && n.units.size() == 1 && n.souls == 1, "zombie nevstal alebo stál dušu zo zásoby");

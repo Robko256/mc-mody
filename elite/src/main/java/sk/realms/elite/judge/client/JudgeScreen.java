@@ -288,7 +288,7 @@ public class JudgeScreen extends FramedScreen<JudgeMenu> {
             case TAB_WRITE -> writing(g, v);
             case TAB_POWERS -> {
                 for (Power p : Power.values()) {
-                    Component wait = p.daily() ? p.days() == 1 ? tr("powers.daily") : tr("powers.days", p.days()) : tr("powers.wait", p.wait);
+                    Component wait = tr("powers.wait", p.wait);
                     big(g, p.ordinal(), p.key(), "power." + p.key(), p.lasts > 0 ? tr("powers.lasts", p.lasts, wait) : wait);
                 }
             }

@@ -6,21 +6,18 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Vector3f;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.phantom.PhantomNetwork.Effect;
 import sk.realms.elite.phantom.PhantomNetwork.Fx;
 
 /** Dym preludov a biela maska, ktorú si Prízrak nasadí alebo mu spadne. */
 final class Veils {
-    private static final ParticleOptions INK = new DustParticleOptions(0x1B1820, 1.8F), SILVER = new DustParticleOptions(0xD9D5E2, 0.9F);
-
     private static final class Live {
         final Fx fx;
         final boolean don;
@@ -48,34 +45,17 @@ final class Veils {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || fx.effect() < 0 || fx.effect() >= Effect.values().length) return;
-        RandomSource r = level.getRandom();
         Vec3 at = fx.at();
         switch (Effect.values()[fx.effect()]) {
             case DON, DROP -> {
                 LIVE.add(new Live(fx, fx.effect() == Effect.DON.ordinal()));
                 if (mc.player != null && fx.entity() == mc.player.getId()) inside = 14;
-                else for (int i = 0; i < 26; i++) {
-                    double a = i * Math.PI * 2 / 26;
-                    level.addParticle(i % 4 == 0 ? SILVER : INK, at.x + Math.cos(a) * 0.55, at.y + i * 0.075, at.z + Math.sin(a) * 0.55, -Math.sin(a) * 0.05, 0.03, Math.cos(a) * 0.05);
-                }
             }
-            case PUFF -> {
-                for (int i = 0; i < 22; i++) cloud(level, i % 5 == 0 ? SILVER : i % 3 == 0 ? INK : ParticleTypes.LARGE_SMOKE, at.add(0, r.nextDouble() * 1.8, 0), 0.3, 0.05, r);
-            }
-            case WISP -> {
-                for (int i = 0; i < 5; i++) cloud(level, i == 0 ? SILVER : ParticleTypes.SMOKE, at, 0.35, 0.03, r);
-            }
-            case FOG -> {
-                for (int i = 0; i < 90; i++) {
-                    double a = r.nextDouble() * Math.PI * 2, d = 1 + r.nextDouble() * 6;
-                    cloud(level, i % 3 == 0 ? INK : ParticleTypes.LARGE_SMOKE, at.add(Math.cos(a) * d, 0.1 + r.nextDouble() * 0.9, Math.sin(a) * d), 0.2, 0.03, r);
-                }
-            }
+            // Prelud nezmizne v dyme, ale ako maska, ktorá sa rozlomí.
+            case PUFF -> ArtsClient.emblem(Emblem.MASK, null, at, true);
+            case WISP -> ArtsClient.emblem(Emblem.MASK, null, at.add(0, -1, 0), false);
+            case FOG -> ArtsClient.wave(at, 7, 0x2A2433);
         }
-    }
-
-    private static void cloud(ClientLevel level, ParticleOptions p, Vec3 at, double wide, double speed, RandomSource r) {
-        level.addParticle(p, at.x + r.nextGaussian() * wide, at.y, at.z + r.nextGaussian() * wide, r.nextGaussian() * speed, Math.abs(r.nextGaussian()) * speed, r.nextGaussian() * speed);
     }
 
     static void tick() {

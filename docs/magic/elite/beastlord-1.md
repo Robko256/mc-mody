@@ -1,4 +1,6 @@
 # Vládca svorky v hre – 1. časť: svorka, Alfa a osem mocí
+
+> **Novšie (26. 12.)**: klávesy, čakania a účinok na obyčajné tvory platia podľa `docs/elite/15-clenovia.md`; „raz za deň“ a „len ľudia“ v tomto zápise už neplatia.
 25. 12. 2026. Koncept: [beastlord.md](beastlord.md) (zakladateľ ho schválil 25. 12. vrátane jednoduchého štýlu postavy). Kód: `elite/`, balík `sk.realms.elite.beast`.
 
 ## Dohodnuté

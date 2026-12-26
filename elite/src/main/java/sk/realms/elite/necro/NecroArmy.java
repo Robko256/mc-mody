@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -47,11 +46,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.elite.arts.Arts;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
 import sk.realms.elite.necro.Necro.Command;
 import sk.realms.elite.necro.Necro.Kind;
 import sk.realms.elite.necro.Necro.Refusal;
 import sk.realms.elite.necro.Necro.State;
 import sk.realms.elite.necro.Necro.Unit;
+import sk.realms.elite.trial.Seat;
 
 /**
  * Telá vojakov. Vojak je obyčajný vanilla nemŕtvy s putom {@link Bond}: nemá vlastné ciele, počúva len armádu.
@@ -94,7 +96,14 @@ public final class NecroArmy {
             case SKELETON_HORSE -> EntityType.SKELETON_HORSE;
             case PHANTOM -> EntityType.PHANTOM;
             case WITHER_SKELETON -> EntityType.WITHER_SKELETON;
+            case OTHER -> EntityType.ZOMBIE;
         };
+    }
+
+    /** Telo konkrétneho vojaka: vlk ostane vlkom, pavúk pavúkom. */
+    private static Mob body(Unit u, ServerLevel level) {
+        if (u.kind() == Kind.OTHER && EntityType.byString(u.type).map(t -> t.create(level, EntitySpawnReason.MOB_SUMMONED)).orElse(null) instanceof Mob m) return m;
+        return type(u.kind()).create(level, EntitySpawnReason.MOB_SUMMONED);
     }
 
     // ------------------------------------------------------------------ privolanie a odvolanie
@@ -142,7 +151,7 @@ public final class NecroArmy {
     static boolean embody(ServerPlayer sp, Unit u, Vec3 at, boolean rise) {
         ServerLevel level = sp.level();
         MinecraftServer server = level.getServer();
-        Mob m = type(u.kind()).create(level, EntitySpawnReason.MOB_SUMMONED);
+        Mob m = body(u, level);
         if (m == null) return false;
         Necro n = necro(server);
         int body = n.field(u, EconomyService.time(server));
@@ -163,7 +172,7 @@ public final class NecroArmy {
             return false;
         }
         if (rise) {
-            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z))), at.x, at.y + 0.1, at.z, 24, 0.35, 0.05, 0.35, 0.05);
+            Arts.wave(level, at, 1, 0x4A3B30);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.PLAYERS, 0.35F, 0.6F);
         }
         NecroService.dirty(server);
@@ -216,7 +225,7 @@ public final class NecroArmy {
         if (here) {
             NecroSavedData.get(server).putGear(u.id, strip(m));
             if (m.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.SCULK_SOUL, m.getX(), m.getY(0.5), m.getZ(), 6, 0.25, 0.4, 0.25, 0.02);
+                Arts.leave(m, Seat.NECROMANCER);
                 level.playSound(null, m.getX(), m.getY(), m.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.8F, 0.7F);
             }
             m.ejectPassengers();
@@ -308,6 +317,8 @@ public final class NecroArmy {
             m.goalSelector.addGoal(3, new ZombieAttackGoal(d, 1.1, false));
         }
         if (m instanceof PathfinderMob p) {
+            // Krava ani creeper sa biť nevedia; vojak sa naučí.
+            if (m.goalSelector.getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof MeleeAttackGoal || g.getGoal() instanceof RangedBowAttackGoal<?> || g.getGoal() instanceof RangedAttackGoal)) m.goalSelector.addGoal(2, new Maul(p));
             m.goalSelector.addGoal(5, new March(m));
             m.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(p, 0.9) {
                 @Override
@@ -382,7 +393,7 @@ public final class NecroArmy {
         }
     }
 
-    static boolean attack(ServerPlayer sp, LivingEntity target) {
+    public static boolean attack(ServerPlayer sp, LivingEntity target) {
         if (!allowed(sp, target)) {
             NecroService.say(sp, "attack.never");
             return false;
@@ -398,7 +409,7 @@ public final class NecroArmy {
         NecroService.dirty(sp.level().getServer());
         assign(sp);
         NecroService.say(sp, "attack.said", target.getDisplayName());
-        sp.level().sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), target.getY() + target.getBbHeight() + 0.3, target.getZ(), 5, 0.2, 0.1, 0.2, 0.01);
+        Arts.emblem(sp.level(), Emblem.SKULL, target, target.position(), false);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.WITHER_SKELETON_AMBIENT, SoundSource.PLAYERS, 0.7F, 0.6F);
         return true;
     }
@@ -513,6 +524,19 @@ public final class NecroArmy {
     private static Vec3 place(ServerPlayer sp, int index) {
         double yaw = Math.toRadians(sp.getYRot()), side = (index % 5 - 2) * 1.7, behind = 2.6 + index / 5 * 1.7;
         return new Vec3(sp.getX() - Math.cos(yaw) * side + Math.sin(yaw) * behind, sp.getY(), sp.getZ() - Math.sin(yaw) * side - Math.cos(yaw) * behind);
+    }
+
+    /** Útok tela, ktoré v živote bojovať nevedelo. */
+    private static final class Maul extends MeleeAttackGoal {
+        Maul(PathfinderMob mob) { super(mob, 1.25, true); }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {
+            if (!canPerformAttack(target) || !(mob.level() instanceof ServerLevel level)) return;
+            resetAttackCooldown();
+            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            target.hurtServer(level, level.damageSources().mobAttack(mob), sk.realms.elite.arts.Brawl.strength(mob));
+        }
     }
 
     /** Pochod: vojak bez cieľa drží miesto v zástupe alebo na stráži. */

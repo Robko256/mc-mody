@@ -78,7 +78,6 @@ public final class EliteClient {
         EliteNetwork.onLook = Looks::set;
         EliteNetwork.onShift = Metamorph::ready;
         sk.realms.economy.client.motion.Motions.stance(Poise::of);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientTickEvent.Post.class, Metamorph::tick);
         HomeGhost.register(NeoForge.EVENT_BUS);
         EliteNetwork.onPage = MidnightPage::set;
         sk.realms.economy.client.PaperScreen.secret = MidnightPage.PAGE;
@@ -153,6 +152,7 @@ public final class EliteClient {
         sk.realms.elite.judge.client.JudgeClient.init(modBus);
         sk.realms.elite.architect.client.ArchitectClient.init(modBus);
         sk.realms.elite.beast.client.BeastClient.init(modBus);
+        sk.realms.elite.arts.client.ArtsClient.init(modBus);
         sk.realms.elite.trial.client.TrialClient.init(modBus);
         sk.realms.elite.client.review.ReviewCapture.initIfEnabled();
     }

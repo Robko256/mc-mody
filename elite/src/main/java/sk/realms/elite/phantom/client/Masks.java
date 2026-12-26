@@ -40,6 +40,8 @@ public final class Masks extends AvatarRenderStateModifier {
     private static final double NAME = 64 * 64;
     private static @Nullable PersonModel<PersonState> body;
     private static @Nullable Villager model;
+    private static net.minecraft.world.entity.@Nullable LivingEntity mob;
+    private static String kind = "";
 
     static void accept(Mask m) {
         if (m.flags() == 0) WORN.remove(m.who());
@@ -49,6 +51,7 @@ public final class Masks extends AvatarRenderStateModifier {
     static void clear() {
         WORN.clear();
         model = null;
+        mob = null;
     }
 
     /** Po načítaní zdrojov treba nové diely ruky. */
@@ -70,6 +73,17 @@ public final class Masks extends AvatarRenderStateModifier {
     /** Telo tváre: človek REALMS, alebo obyčajný dedinčan s jeho povolaním a krajom. */
     static LivingEntityRenderState body(int look, int stage, String garb) {
         Minecraft mc = Minecraft.getInstance();
+        if (garb.startsWith(Phantom.MOB) && mc.level != null) {
+            if (mob == null || mob.level() != mc.level || !garb.equals(kind)) {
+                kind = garb;
+                mob = EntityType.byString(garb.substring(Phantom.MOB.length())).map(t -> t.create(mc.level, net.minecraft.world.entity.EntitySpawnReason.LOAD)).orElse(null) instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
+            }
+            if (mob == null) return person(look, stage, "");
+            LivingEntityRenderState s = (LivingEntityRenderState) mc.getEntityRenderDispatcher().extractEntity(mob, 1);
+            s.nameTag = null;
+            s.shadowPieces.clear();
+            return s;
+        }
         if (!garb.startsWith(Phantom.VILLAGER) || mc.level == null) return person(look, stage, garb);
         String[] of = garb.substring(Phantom.VILLAGER.length()).split("\\|");
         if (model == null || model.level() != mc.level) model = new Villager(EntityType.VILLAGER, mc.level);
@@ -155,7 +169,7 @@ public final class Masks extends AvatarRenderStateModifier {
     /** Pod cudzou tvárou má aj vlastná ruka cudzí rukáv. */
     static void arm(RenderArmEvent e) {
         Mask m = WORN.get(e.getPlayer().getUUID());
-        if (m == null || !m.face()) return;
+        if (m == null || !m.face() || m.garb().startsWith(Phantom.MOB)) return;
         if (body == null) body = new PersonModel<>();
         boolean right = e.getArm() == HumanoidArm.RIGHT;
         ModelPart arm = body.arm(person(m.look(), m.stage(), m.garb()), right);

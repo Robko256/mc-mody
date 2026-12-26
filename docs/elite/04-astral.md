@@ -1,6 +1,6 @@
 # Elite – Dvor Siedmich, Astrál a dom vo svete ľudí (25. 12.)
 
-> **Zmena 26. 12.:** dom, sídlo, trezor a chov už neplatia, nahradil ich `15-dom-a-rezidencia.md`. Platí Astrál na stretnutie a pravidlá vstupu.
+> **Zmena 26. 12.:** dom, sídlo, trezor a chov už neplatia, nahradil ich `16-dom-a-rezidencia.md`. Platí Astrál na stretnutie a pravidlá vstupu.
 
 **Názvy (25. 12., 07:57):** *Dvor Siedmich* je spoločná dimenzia so sídlami, *Astrál* je len priestor, kde je zakladateľ sám so svojou obeťou a komunikujú. Časti nižšie, ktoré vznikli skôr, volajú Astrálom ešte Dvor; v kóde ostáva balík `elite/astral` a dimenzia `realms_elite:astral`.
 

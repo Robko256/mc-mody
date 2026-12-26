@@ -71,7 +71,7 @@ public final class MindWheel extends Wheel {
     @Override
     protected void done(int i) {
         if (i == count) ArchitectClient.send(ArchitectNetwork.Action.OPEN, 0);
-        else ArchitectClient.send(ArchitectNetwork.Action.SELECT, i);
+        else sk.realms.elite.arts.client.ArtsClient.power(i);
     }
 
     @Override

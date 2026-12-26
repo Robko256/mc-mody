@@ -28,24 +28,6 @@ final class MindHud {
         Font font = mc.font;
         int aim = ArchitectClient.sight.aim();
         if (aim >= 0 && aim < ArchitectClient.sight.minds().size()) mind(g, font, ArchitectClient.sight.minds().get(aim));
-        int sel = ArchitectClient.now.selected(), wait = ArchitectClient.wait(sel), lasts = ArchitectClient.lasts(sel);
-        Power p = Power.of(sel);
-        boolean idle = wait > 0 && lasts == 0;
-        int w = 132, h = 40, x = g.guiWidth() - w - 4, y = Ui.corner(g, w) - h;
-        if (p == Power.ORDER) {
-            Command c = Command.of(ArchitectClient.now.command());
-            S.panel(g, x, y - 20, x + w, y - 2, false);
-            ArchitectClient.draw(g, ArchitectClient.icon(c.key()), x + 5, y - 19, 16, -1);
-            Ui.text(g, font, tr("command." + c.key()), x + 26, y - 15, w - 30, S.ink());
-        }
-        S.panel(g, x, y, x + w, y + h, !idle);
-        ArchitectClient.draw(g, ArchitectClient.icon(p.key()), x + 5, y + 4, 32, idle ? 0x70FFFFFF : -1);
-        Ui.bold(g, font, tr("power." + p.key()), x + 41, y + 6, w - 45, idle ? S.inkSoft() : 0xFFFFFFFF);
-        Component state = lasts > 0 ? tr("hud.lasts", (lasts + 19) / 20) : wait > 0 ? tr("hud.wait", (wait + 19) / 20) : tr("hud.ready", ArchitectClient.KEY.getTranslatedKeyMessage());
-        Ui.text(g, font, state, x + 41, y + 18, w - 45, idle ? S.inkSoft() : S.accent());
-        int bar = w - 47, full = lasts > 0 ? (p == Power.HEAD ? 30 : p.lasts) * 20 : p.wait * 20, left = lasts > 0 ? lasts : full - wait;
-        g.fill(x + 41, y + 31, x + 41 + bar, y + 34, S.ruleColor());
-        g.fill(x + 41, y + 31, x + 41 + (full == 0 ? bar : bar * Math.clamp(left, 0, full) / full), y + 34, lasts > 0 ? 0xFFD8FFFB : 0xFF5FD0C6);
     }
 
     private static void mind(GuiGraphicsExtractor g, Font font, Seen m) {

@@ -1,5 +1,6 @@
 package sk.realms.elite.architect.client;
 
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,23 +16,25 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.economy.mind.Emotion;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.architect.Architect.Power;
 import sk.realms.elite.architect.ArchitectContent;
 import sk.realms.elite.architect.ArchitectNetwork;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.dimen.client.DimenClient;
+import sk.realms.elite.trial.Seat;
 
 /** Klientska časť Architekta mysle. Kláves je spoločný s ostatnými členmi, lebo hráč je vždy len jeden z nich. */
 public final class ArchitectClient {
     public static final KeyMapping KEY = DimenClient.KEY;
-    private static final int HOLD = 6;
     private static final ArchitectNetwork.Sight BLIND = new ArchitectNetwork.Sight(-1, java.util.List.of());
     /** Čo o sebe vie Architekt; {@code null} = hráč ním nie je. */
     static ArchitectNetwork.@Nullable Hud now;
     /** Koho práve vníma. */
     static ArchitectNetwork.Sight sight = BLIND;
     private static long since;
-    private static int held = -1;
 
     private ArchitectClient() {
     }
@@ -50,6 +53,27 @@ public final class ArchitectClient {
     static void draw(GuiGraphicsExtractor g, Identifier icon, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0, 0, size, size, 32, 32, 32, 32, tint); }
 
     public static void init(IEventBus modBus) {
+        ArtsClient.side(Seat.MIND_ARCHITECT, new ArtsClient.Side() {
+            @Override public Skin skin() { return Skin.MIND; }
+            @Override public int powers() { return Power.values().length; }
+            @Override public IntUnaryOperator rest() { return ArchitectClient::wait; }
+            @Override public IntUnaryOperator lasts() { return ArchitectClient::lasts; }
+            @Override public Component name(int i) { return tr("power." + Power.of(i).key()); }
+
+            @Override
+            public void icon(GuiGraphicsExtractor g, int i, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, ArchitectClient.icon(Power.of(i).key()), x, y, 0, 0, size, size, 32, 32, 32, 32, tint); }
+
+            @Override
+            public void use(int i, boolean sneaking) {
+                send(ArchitectNetwork.Action.SELECT, i);
+                send(ArchitectNetwork.Action.USE, sneaking ? 1 : 0);
+            }
+
+            @Override
+            public void wheel(Minecraft mc) {
+                if (now != null) mc.setScreen(new MindWheel(now));
+            }
+        });
         ArchitectNetwork.onFx = Thoughts::accept;
         ArchitectNetwork.onSigns = s -> Thoughts.signs(s.on());
         ArchitectNetwork.onSight = s -> sight = s;
@@ -66,7 +90,6 @@ public final class ArchitectClient {
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
             sight = BLIND;
-            held = -1;
             Thoughts.clear();
         });
     }
@@ -87,19 +110,5 @@ public final class ArchitectClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) Thoughts.clear();
         else if (!mc.isPaused()) Thoughts.tick(mc.level);
-        if (now == null) {
-            held = -1;
-            return;
-        }
-        while (KEY.consumeClick()) if (held < 0 && mc.screen == null) held = 0;
-        if (held < 0) return;
-        if (mc.screen != null || mc.player == null) held = -1;
-        else if (!KEY.isDown()) {
-            held = -1;
-            send(ArchitectNetwork.Action.USE, mc.player.isShiftKeyDown() ? 1 : 0);
-        } else if (++held >= HOLD) {
-            held = -1;
-            mc.setScreen(new MindWheel(now));
-        }
     }
 }

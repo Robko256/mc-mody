@@ -28,7 +28,7 @@ public class Figment extends PathfinderMob {
     public static final int RUN = 0, STAND = 1, BODY = 2;
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(Figment.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(Figment.class, EntityDataSerializers.INT);
-    int until = Integer.MAX_VALUE;
+    public int until = Integer.MAX_VALUE;
 
     public Figment(EntityType<? extends Figment> type, Level level) { super(type, level); }
 
@@ -41,7 +41,7 @@ public class Figment extends PathfinderMob {
         builder.define(KIND, RUN);
     }
 
-    void of(ServerPlayer owner, int kind) {
+    public void of(ServerPlayer owner, int kind) {
         entityData.set(OWNER, owner.getId());
         entityData.set(KIND, kind);
         setYBodyRot(getYRot());
@@ -77,10 +77,10 @@ public class Figment extends PathfinderMob {
         if (level() instanceof ServerLevel level && (level.getServer().getTickCount() >= until || level.getEntity(owner()) == null)) vanish();
     }
 
-    /** Rozplynie sa v dyme. */
+    /** Rozpadne sa na črepy masky. */
     void vanish() {
         if (isRemoved() || !(level() instanceof ServerLevel level)) return;
-        PhantomNetwork.around(level, position(), PhantomNetwork.Fx.at(PhantomNetwork.Effect.PUFF, position(), 24));
+        sk.realms.elite.arts.Arts.leave(this, sk.realms.elite.trial.Seat.PHANTOM);
         Guile.whisper(level, position());
         discard();
     }

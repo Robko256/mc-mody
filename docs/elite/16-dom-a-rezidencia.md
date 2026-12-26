@@ -1,4 +1,4 @@
-# Elite 15 – dom, rezidencia a efekty bez častíc (26. 12.)
+# Elite 16 – dom, rezidencia a efekty bez častíc (26. 12.)
 
 Koncept domu aj rezidencie schválil zakladateľ 26. 12. (17:33 rezidencia, 23:00 „urob to“). Nahrádza dom, sídlo, trezor a chov z `04` a `08`.
 

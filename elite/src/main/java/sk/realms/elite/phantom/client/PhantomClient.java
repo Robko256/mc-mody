@@ -1,7 +1,11 @@
 package sk.realms.elite.phantom.client;
 
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -17,21 +21,23 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jspecify.annotations.Nullable;
+import sk.realms.economy.client.ui.Skin;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.dimen.client.DimenClient;
+import sk.realms.elite.phantom.Phantom.Power;
 import sk.realms.elite.phantom.PhantomContent;
 import sk.realms.elite.phantom.PhantomNetwork;
+import sk.realms.elite.trial.Seat;
 
 /** Klientska časť Prízraka. Kláves je spoločný s Dimenzionistom, lebo hráč je vždy len jeden z nich. */
 public final class PhantomClient {
     public static final KeyMapping KEY = DimenClient.KEY;
-    private static final int HOLD = 6;
     /** Čo o sebe vie Prízrak; {@code null} = hráč ním nie je. */
     static PhantomNetwork.@Nullable Hud now;
     /** Snímky: klamy sa kreslia tak, ako ich vidí cudzí hráč. */
     public static boolean stranger;
     private static long since;
-    private static int held = -1;
 
     private PhantomClient() {
     }
@@ -41,6 +47,27 @@ public final class PhantomClient {
     static Identifier icon(String power) { return id("textures/gui/phantom/" + power + ".png"); }
 
     public static void init(IEventBus modBus) {
+        ArtsClient.side(Seat.PHANTOM, new ArtsClient.Side() {
+            @Override public Skin skin() { return Skin.MASK; }
+            @Override public int powers() { return Power.values().length; }
+            @Override public IntUnaryOperator rest() { return PhantomClient::wait; }
+            @Override public IntUnaryOperator lasts() { return PhantomClient::lasts; }
+            @Override public Component name(int i) { return Component.translatable("realms_elite.phantom.power." + Power.of(i).key()); }
+
+            @Override
+            public void icon(GuiGraphicsExtractor g, int i, int x, int y, int size, int tint) { g.blit(RenderPipelines.GUI_TEXTURED, PhantomClient.icon(Power.of(i).key()), x, y, 0, 0, size, size, 32, 32, 32, 32, tint); }
+
+            @Override
+            public void use(int i, boolean sneaking) {
+                send(PhantomNetwork.Action.SELECT, i);
+                send(PhantomNetwork.Action.USE, sneaking ? 1 : 0);
+            }
+
+            @Override
+            public void wheel(Minecraft mc) {
+                if (now != null) mc.setScreen(new MaskWheel(now));
+            }
+        });
         PhantomNetwork.onFx = Veils::accept;
         PhantomNetwork.onMask = Masks::accept;
         PhantomNetwork.onHud = h -> {
@@ -64,7 +91,6 @@ public final class PhantomClient {
         bus.addListener(ClientTickEvent.Post.class, e -> tick());
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             now = null;
-            held = -1;
             Veils.clear();
             Masks.clear();
         });
@@ -87,19 +113,5 @@ public final class PhantomClient {
     private static void tick() {
         Veils.tick();
         Minecraft mc = Minecraft.getInstance();
-        if (now == null) {
-            held = -1;
-            return;
-        }
-        while (KEY.consumeClick()) if (held < 0 && mc.screen == null) held = 0;
-        if (held < 0) return;
-        if (mc.screen != null || mc.player == null) held = -1;
-        else if (!KEY.isDown()) {
-            held = -1;
-            send(PhantomNetwork.Action.USE, mc.player.isShiftKeyDown() ? 1 : 0);
-        } else if (++held >= HOLD) {
-            held = -1;
-            mc.setScreen(new MaskWheel(now));
-        }
     }
 }

@@ -26,7 +26,7 @@ public final class Dimen {
 
     /** Vlastné moci v poradí kolesa. Čísla: čakanie a trvanie v sekundách, dosah v blokoch (docs/magic/elite/dimensionist-1.md). */
     public enum Power {
-        BLINK(5, 0, 24), DISTANCE(25, 6, 12), FOLD(20, 30, 64), CUT(8, 0, 10), CRUSH(30, 0, 20), DIRECT(12, 5, 20), CAGE(60, 10, 20), GATE(3, 0, 5);
+        BLINK(2, 0, 24), DISTANCE(12, 6, 12), FOLD(8, 30, 64), CUT(4, 0, 10), CRUSH(10, 0, 20), DIRECT(6, 5, 20), CAGE(20, 10, 20), GATE(3, 0, 5);
 
         public final int wait, lasts, reach;
 

@@ -23,8 +23,8 @@ import sk.realms.elite.necro.ScytheItem;
 /** Okno Nekromanta: Kosa a duše, armáda, rozkazy s ovládaním. */
 public class NecroScreen extends FramedScreen<NecroMenu> {
     public static final int TAB_SCYTHE = 0, TAB_ARMY = 1, TAB_ORDERS = 2;
-    private static final int PW = Ui.PAGE_W, HALF = PW / 2 - 2, ROW = 48;
-    private static final ItemStack[] ICONS = {new ItemStack(Items.ZOMBIE_HEAD), new ItemStack(Items.SKELETON_SKULL), new ItemStack(Items.TRIDENT), new ItemStack(Items.SADDLE), new ItemStack(Items.PHANTOM_MEMBRANE), new ItemStack(Items.WITHER_SKELETON_SKULL)};
+    private static final int PW = Ui.PAGE_W, HALF = PW / 2 - 2, ROW = 39;
+    private static final ItemStack[] ICONS = {new ItemStack(Items.ZOMBIE_HEAD), new ItemStack(Items.SKELETON_SKULL), new ItemStack(Items.TRIDENT), new ItemStack(Items.SADDLE), new ItemStack(Items.PHANTOM_MEMBRANE), new ItemStack(Items.WITHER_SKELETON_SKULL), new ItemStack(Items.BONE)};
     private NecroMenu.View shown;
 
     public NecroScreen(NecroMenu menu, Inventory inventory, Component title) { super(menu, inventory, title, false); }
@@ -52,7 +52,7 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
 
     private static int cardX(int kind) { return kind < 3 ? Ui.LX0 : Ui.RX0; }
 
-    private static int cardY(int kind) { return (kind < 3 ? Ui.TOP + 1 : Ui.RTOP + 1) + kind % 3 * (ROW + (kind < 3 ? 0 : 3)); }
+    private static int cardY(int kind) { return (kind < 3 ? Ui.TOP + 1 : Ui.RTOP + 1) + (kind < 3 ? kind : kind - 3) * ROW; }
 
     @Override
     protected void initTab(int tab) {
@@ -72,10 +72,10 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
             }
             case TAB_ARMY -> {
                 for (Necro.Kind k : Necro.Kind.values()) {
-                    int i = k.ordinal(), x = cardX(i) + 28, y = cardY(i) + 28, w = (PW - 34) / 3;
-                    button(x, y, w, 14, tr("army.send"), UiButton.Kind.PRIMARY, () -> send(NecroNetwork.Action.SEND, i)).active = v.reserve[i] > 0;
-                    button(x + w + 2, y, w, 14, tr("army.back"), UiButton.Kind.SECONDARY, () -> send(NecroNetwork.Action.BACK, i)).active = v.active[i] > 0;
-                    button(x + 2 * w + 4, y, w, 14, tr("army.wake"), UiButton.Kind.SECONDARY, () -> send(NecroNetwork.Action.WAKE, i)).active = v.resting[i] > 0 && v.souls >= Necro.WAKE_COST;
+                    int i = k.ordinal(), x = cardX(i) + 28, y = cardY(i) + 22, w = (PW - 34) / 3;
+                    button(x, y, w, 12, tr("army.send"), UiButton.Kind.PRIMARY, () -> send(NecroNetwork.Action.SEND, i)).active = v.reserve[i] > 0;
+                    button(x + w + 2, y, w, 12, tr("army.back"), UiButton.Kind.SECONDARY, () -> send(NecroNetwork.Action.BACK, i)).active = v.active[i] > 0;
+                    button(x + 2 * w + 4, y, w, 12, tr("army.wake"), UiButton.Kind.SECONDARY, () -> send(NecroNetwork.Action.WAKE, i)).active = v.resting[i] > 0 && v.souls >= Necro.WAKE_COST;
                 }
                 primary(PW, tr("army.recall"), () -> send(NecroNetwork.Action.RECALL, 0)).active = v.points > 0;
             }
@@ -136,10 +136,10 @@ public class NecroScreen extends FramedScreen<NecroMenu> {
     private void army(GuiGraphicsExtractor g, NecroMenu.View v, Skin s) {
         for (Necro.Kind k : Necro.Kind.values()) {
             int i = k.ordinal(), x = cardX(i), y = cardY(i);
-            g.item(ICONS[i], x + 6, y + 6);
-            Ui.bold(g, font, tr("kind." + k.key()), x + 28, y + 5, PW - 80, s.ink());
-            Ui.labelRight(g, font, tr("army.points", k.points).getString(), x + PW - 5, y + 5, s.inkSoft());
-            Ui.text(g, font, tr("army.state", v.active[i], v.reserve[i], v.resting[i]), x + 28, y + 16, PW - 32, v.active[i] > 0 ? s.accent() : s.inkSoft());
+            g.item(ICONS[i], x + 6, y + 5);
+            Ui.bold(g, font, tr("kind." + k.key()), x + 28, y + 3, PW - 80, s.ink());
+            Ui.labelRight(g, font, tr("army.points", k.points).getString(), x + PW - 5, y + 3, s.inkSoft());
+            Ui.text(g, font, tr("army.state", v.active[i], v.reserve[i], v.resting[i]), x + 28, y + 12, PW - 32, v.active[i] > 0 ? s.accent() : s.inkSoft());
         }
         Ui.text(g, font, tr("army.total", v.points, v.personal), Ui.RX0, 180, PW, s.ink());
         g.fill(Ui.RX0, 191, Ui.RX1, 195, s.ruleColor());
