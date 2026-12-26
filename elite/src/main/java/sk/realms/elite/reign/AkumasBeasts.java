@@ -3,7 +3,6 @@ package sk.realms.elite.reign;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -329,8 +328,7 @@ final class AkumasBeasts {
                 if (e instanceof ServerPlayer p) c.tell(p, "stare");
                 else if (Folk.of(e) != null) c.feel(Folk.of(e), Emotion.AFFECTION, 60, 2);
             }
-            c.level.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.6F), c.at.x, c.at.y + 2, c.at.z, 80, 2, 1.4, 2, 0.02);
-            c.level.sendParticles(ParticleTypes.END_ROD, c.at.x, c.at.y + 2, c.at.z, 24, 2, 1.2, 2, 0.02);
+            Arcana.burst(c.level, ReignService.BLUE, c.at.x, c.at.y + 2, c.at.z, 80, 2);
             c.sound(SoundEvents.ENDER_DRAGON_FLAP, 1.6F, 0.8F);
             return Refusal.NONE;
         }

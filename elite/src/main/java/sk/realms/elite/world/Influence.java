@@ -26,7 +26,9 @@ import java.util.UUID;
 public final class Influence {
     /** Vplyv drží týždeň a vnúti emóciu na 80 %. */
     public static final int DAYS = 7, LEVEL = 80, SHOWN = 12;
-    public static final String SETTLEMENT = "settlement", STATE = "state", CITY = "city";
+    public static final String SETTLEMENT = "settlement", STATE = "state", CITY = "city", AREA = "area";
+    /** Dosah okolo Argosa (bloky) a ako dlho tam vplyv drží: ľudí dni, tvory sekundy. */
+    public static final int AROUND = 48, AREA_DAYS = 2, AREA_SECONDS = 180;
 
     public enum Refusal { NONE, NOT_FOUNDER, NO_PLACE, NO_INSECT, ACTIVE, NO_MOTION, LIMIT }
 
@@ -144,6 +146,38 @@ public final class Influence {
         return out.size() > SHOWN ? new ArrayList<>(out.subList(0, SHOWN)) : out;
     }
 
+    /** Prvé miesto zoznamu je vždy tu, kde Argos stojí: vplyv je hneď vidieť a funguje aj na obyčajné tvory, bez osady a bez mesta. */
+    private static Place around(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        long day = Minds.day(server), content = 0, fear = 0;
+        List<UUID> people = beside(sp);
+        for (UUID id : people) {
+            Mind m = Minds.of(server, id);
+            content += m.level(Emotion.CONTENT, day);
+            fear += m.level(Emotion.FEAR, day);
+        }
+        int[] wild = sk.realms.elite.reign.Beasts.census(sp, AROUND);
+        int n = people.size() + wild[0];
+        return new Place(key(AREA, ""), AREA, "", n, n == 0 ? 0 : (int) ((content + wild[1] * 100L) / n), n == 0 ? 0 : (int) ((fear + wild[2] * 100L) / n), -1, 0, List.of());
+    }
+
+    private static List<UUID> beside(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        List<UUID> out = new ArrayList<>();
+        for (Folk.Person p : Folk.all(server).values()) {
+            Folk.Where w = p.adult() ? Folk.where(server, p.id()) : null;
+            if (w != null && w.level() == sp.level().dimension() && w.pos().distToCenterSqr(sp.position()) < AROUND * AROUND) out.add(p.id());
+        }
+        return out;
+    }
+
+    /** Miesta pre okno Argosa: najprv jeho okolie, potom svet. */
+    public static List<Place> places(ServerPlayer sp) {
+        List<Place> out = new ArrayList<>(places(sp.level().getServer()));
+        out.addFirst(around(sp));
+        return out;
+    }
+
     public static int hash(String key) { return key.hashCode() & 0xFFFFF; }
 
     private static @Nullable String find(MinecraftServer server, int hash) {
@@ -158,8 +192,25 @@ public final class Influence {
     public static Refusal sway(ServerPlayer sp, int placeHash, int kind) {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         MinecraftServer server = sp.level().getServer();
+        if (placeHash == hash(key(AREA, ""))) return near(sp, kind);
         String place = find(server, placeHash);
         return place == null ? Refusal.NO_PLACE : sway(sp, place, kind);
+    }
+
+    /** Okolie: tvory hneď stíchnu alebo sa rozutekajú, ľudia to cítia dva dni. Moru to nestojí. */
+    public static Refusal near(ServerPlayer sp, int kind) {
+        if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
+        MinecraftServer server = sp.level().getServer();
+        boolean calm = kind == Order.BUTTERFLY;
+        List<UUID> people = beside(sp);
+        String who = sp.getUUID().toString();
+        for (UUID id : people) {
+            Minds.impose(server, id, calm ? Emotion.CONTENT : Emotion.FEAR, LEVEL, "", who, AREA_DAYS);
+            Minds.impose(server, id, calm ? Emotion.FEAR : Emotion.CONTENT, 0, "", who, AREA_DAYS);
+        }
+        if (sk.realms.elite.reign.Beasts.sway(sp, AROUND, calm, AREA_SECONDS) + people.size() == 0) return Refusal.NO_PLACE;
+        fly(sp, kind);
+        return Refusal.NONE;
     }
 
     public static Refusal sway(ServerPlayer sp, String place, int kind) {
@@ -214,7 +265,7 @@ public final class Influence {
 
     /** Hmyz vyletí z palice a rozplynie sa; nikto iný nevie kam. */
     private static void fly(ServerPlayer sp, int kind) {
-        sp.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(kind == Order.MOTH ? 0x8A3FF0 : 0x2F5BFF, 0.9F), sp.getX(), sp.getEyeY() + 0.3, sp.getZ(), 26, 0.25, 0.5, 0.25, 0.04);
+        sk.realms.elite.reign.Beasts.wave(sp, kind == Order.MOTH ? 0x8A3FF0 : 0x2F5BFF);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, 0.4F, 1.9F);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, kind == Order.MOTH ? 0.7F : 1.5F);
     }

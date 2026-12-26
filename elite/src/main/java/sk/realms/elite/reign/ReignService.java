@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -229,16 +228,31 @@ public final class ReignService {
         return id.getNamespace().equals("minecraft") ? Akuma.from(id.getPath()) : null;
     }
 
+    /** Čo sa s tvorom stane, keď do neho vletí akuma: niektoré druhy majú svojho, z ostatných je ktorýkoľvek z tých, ktorých Argos ešte nemá. */
+    private static @Nullable Akuma wild(MinecraftServer server, LivingEntity e) {
+        Akuma own = beast(e);
+        if (own != null && reign(server).of(own) == null || !Beasts.is(e)) return own;
+        List<Akuma> free = java.util.Arrays.stream(Akuma.values()).filter(k -> k.human() && reign(server).of(k) == null).toList();
+        return free.isEmpty() ? null : free.get(e.getRandom().nextInt(free.size()));
+    }
+
+    /** Akuma vletel do tvora. */
+    static Refusal infest(ServerPlayer sp, LivingEntity e, boolean ultra, boolean flown) { return offer(sp, e, wild(sp.level().getServer(), e), ultra, flown); }
+
     /** Premení tvora. Vlastnú vôľu nemá, preto sa nepýta; po oslobodení je zase presne taký, aký bol. */
-    public static Refusal offer(ServerPlayer sp, LivingEntity e, boolean ultra) {
-        Akuma k = beast(e);
+    public static Refusal offer(ServerPlayer sp, LivingEntity e, boolean ultra) { return offer(sp, e, beast(e), ultra); }
+
+    public static Refusal offer(ServerPlayer sp, LivingEntity e, @Nullable Akuma k, boolean ultra) { return offer(sp, e, k, ultra, false); }
+
+    /** {@code flown} = mora v tvorovi už spí, z palice nová neodíde. */
+    private static Refusal offer(ServerPlayer sp, LivingEntity e, @Nullable Akuma k, boolean ultra, boolean flown) {
         if (!EliteService.acting(sp)) return Refusal.NOT_FOUNDER;
         if (!EliteService.magic(sp)) return Refusal.MAGIC;
         if (k == null || !e.isAlive()) return Refusal.NO_BEAST;
         MinecraftServer server = sp.level().getServer();
         Refusal full = room(reign(server), k);
         if (full != Refusal.NONE) return full;
-        if (EliteService.order(server).best(sp.getUUID(), Order.MOTH) < 0) return Refusal.NO_INSECT;
+        if (!flown && EliteService.order(server).best(sp.getUUID(), Order.MOTH) < 0) return Refusal.NO_INSECT;
         var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, e.registryAccess());
         e.ejectPassengers();
         e.stopRiding();
@@ -248,7 +262,7 @@ public final class ReignService {
         s.person = UUID.randomUUID().toString();
         s.name = e.hasCustomName() ? e.getCustomName().getString() : "#" + e.getType().getDescriptionId();
         s.beast = out.buildResult().toString();
-        s.piece = spend(sp);
+        s.piece = flown ? Order.piece(Order.MOTH, 0) : spend(sp);
         LivingEntity foe = e.getLastHurtByMob();
         at(s, (ServerLevel) e.level(), e.position());
         int was = e.getId();
@@ -382,12 +396,12 @@ public final class ReignService {
             for (ItemEntity item : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(48), e -> e.getItem().has(ReignContent.LINK.get()))) {
                 ItemStack stack = item.getItem().copy();
                 if (fade(server, stack)) {
-                    p.level().sendParticles(new DustParticleOptions(BLUE, 1), item.getX(), item.getY() + 0.2, item.getZ(), 12, 0.15, 0.15, 0.15, 0.02);
+                    Arcana.burst(p.level(), BLUE, item.getX(), item.getY() + 0.2, item.getZ(), 12, 0.15);
                     item.discard();
                 } else if (!stack.has(ReignContent.LINK.get())) item.setItem(stack);
             }
             if (!gone) continue;
-            p.level().sendParticles(new DustParticleOptions(BLUE, 1), p.getX(), p.getY() + 1, p.getZ(), 16, 0.3, 0.4, 0.3, 0.02);
+            Arcana.burst(p.level(), BLUE, p.getX(), p.getY() + 1, p.getZ(), 16, 0.3);
             p.level().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
         }
     }
@@ -400,7 +414,7 @@ public final class ReignService {
         boolean amok = stack.is(ReignContent.AMOK.get()), blue = live != null && live.senti > 0;
         stack.setCount(0);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
-        level.sendParticles(new DustParticleOptions(blue ? BLUE : amok ? 0xFF3FB0 : 0x8A3FF0, 1.2F), at.x, at.y, at.z, 40, 0.3, 0.3, 0.3, 0.05);
+        Arcana.burst(level, blue ? BLUE : amok ? 0xFF3FB0 : 0x8A3FF0, at.x, at.y, at.z, 40, 0.3);
         Servant s = live;
         if (s == null || !s.valid(l.serial())) return;
         s.shatter();
@@ -445,8 +459,7 @@ public final class ReignService {
         if (s.senti > 0) {
             Minds.gone(server, s.uuid());
             if (here) {
-                level.sendParticles(new DustParticleOptions(BLUE, 1.6F), at.x, at.y + 1, at.z, 90, 0.6, 1, 0.6, 0.05);
-                level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1.4, at.z, 20, 0.4, 0.8, 0.4, 0.04);
+                Arcana.burst(level, BLUE, at.x, at.y + 1, at.z, 90, 0.6);
                 level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6F, 0.6F);
             }
             report(server, s, s.loan ? "dissolved" : "feather");
@@ -468,7 +481,7 @@ public final class ReignService {
                     free.snapTo(at.x, at.y + 1.2, at.z, 0, 0);
                     level.addFreshEntity(free);
                 }
-                level.sendParticles(new DustParticleOptions(0xFF3FB0, 1.4F), at.x, at.y + 1, at.z, 60, 0.4, 0.8, 0.4, 0.05);
+                Arcana.burst(level, 0xFF3FB0, at.x, at.y + 1, at.z, 60, 0.4);
             }
             report(server, s, "faded");
             return;
@@ -488,8 +501,7 @@ public final class ReignService {
     }
 
     private static void freed(ServerLevel level, Vec3 at) {
-        level.sendParticles(new DustParticleOptions(0x2A0A6A, 1.2F), at.x, at.y + 1, at.z, 40, 0.3, 0.6, 0.3, 0.02);
-        level.sendParticles(ParticleTypes.ASH, at.x, at.y + 1.4, at.z, 30, 0.2, 0.3, 0.2, 0);
+        Arcana.burst(level, 0x2A0A6A, at.x, at.y + 1, at.z, 40, 0.3);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.CANDLE_EXTINGUISH, SoundSource.PLAYERS, 1, 0.7F);
     }
 
@@ -920,10 +932,10 @@ public final class ReignService {
                 if (!level.isLoaded(p) || !level.getBlockState(p.below()).blocksMotion()) continue;
                 Vec3 at = Vec3.atBottomCenterOf(p);
                 if (!level.noCollision(b, b.getDimensions(b.getPose()).makeBoundingBox(at))) continue;
-                level.sendParticles(new DustParticleOptions(0x8A3FF0, 1), b.getX(), b.getY() + 1, b.getZ(), 24, 0.3, 0.6, 0.3, 0.02);
+                Arcana.burst(level, 0x8A3FF0, b.getX(), b.getY() + 1, b.getZ(), 24, 0.3);
                 b.getNavigation().stop();
                 b.teleportTo(at.x, at.y, at.z);
-                level.sendParticles(new DustParticleOptions(0x8A3FF0, 1), at.x, at.y + 1, at.z, 24, 0.3, 0.6, 0.3, 0.02);
+                Arcana.burst(level, 0x8A3FF0, at.x, at.y + 1, at.z, 24, 0.3);
                 return true;
             }
         }

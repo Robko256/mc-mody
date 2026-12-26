@@ -192,7 +192,7 @@ final class Curses {
         TIES.removeIf(t -> t.until <= now || !t.a.isAlive() || !t.b.isAlive() || t.a.level() != t.b.level());
         if (now % 4 == 0) for (Tie t : TIES) {
             Vec3 way = t.b.position().subtract(t.a.position());
-            Arcana.line((net.minecraft.server.level.ServerLevel) t.a.level(), t.a.position().add(0, 0.9, 0), t.b.position().add(0, 0.9, 0), new net.minecraft.core.particles.DustParticleOptions(0xF2D6E0, 0.6F));
+            Arcana.line((net.minecraft.server.level.ServerLevel) t.a.level(), t.a.position().add(0, 0.9, 0), t.b.position().add(0, 0.9, 0), 0xF2D6E0);
             if (way.length() < 4) continue;
             Vec3 pull = way.normalize().scale(0.35);
             for (Entity e : List.of(t.a, t.b)) {

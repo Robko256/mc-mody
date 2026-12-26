@@ -80,6 +80,7 @@ public final class Visions {
         BANK.clear();
         HIT.clear();
         GUST.clear();
+        Sparks.clear();
         head = null;
         face = null;
     }
@@ -96,6 +97,8 @@ public final class Visions {
             case PlumeNetwork.SCENT -> SCENTS.put(f.entity(), new float[] {SCENTS.get(f.entity()) instanceof float[] m ? m[0] : now(), now() + f.ticks()});
             case PlumeNetwork.TALK -> talk = now() + f.ticks();
             case PlumeNetwork.HOST -> Morphs.host(f.entity(), f.ticks());
+            case PlumeNetwork.VANISH -> Morphs.vanish(f.entity(), f.ticks() - 1);
+            case PlumeNetwork.GROW -> Morphs.grow(f.entity());
             case PlumeNetwork.HIT -> HIT.put(f.entity(), now());
             case PlumeNetwork.SNAP_FX -> GUST.put(f.entity(), now());
             default -> { }
@@ -157,10 +160,12 @@ public final class Visions {
 
     static void submit(SubmitCustomGeometryEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || MASKS.isEmpty() && GAZES.isEmpty() && SCENTS.isEmpty() && head == null) return;
+        if (mc.level == null || MASKS.isEmpty() && GAZES.isEmpty() && SCENTS.isEmpty() && head == null && Sparks.none() && !Morphs.dying()) return;
         float now = now(), part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var cam = e.getLevelRenderState().cameraRenderState;
         PoseStack pose = e.getPoseStack();
+        Sparks.submit(pose, e.getSubmitNodeCollector(), cam);
+        Morphs.vanish(pose, e.getSubmitNodeCollector(), cam);
         MASKS.values().removeIf(m -> now > m[1] + 8);
         MASKS.forEach((entity, m) -> {
             Entity who = mc.level.getEntity(entity);

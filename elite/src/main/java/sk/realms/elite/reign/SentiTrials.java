@@ -30,6 +30,20 @@ public final class SentiTrials {
 
     public static boolean visit(MinecraftServer server, Servant s, ServerPlayer sp) { return Abyss.enter(Amok.Here.of(server, s), sp, true); }
 
+    /** Rozkaz bez cieľa, ako keď Argos luskne do prázdna. */
+    public static sk.realms.elite.core.Reign.Refusal decree(MinecraftServer server, Servant s, net.minecraft.world.entity.@Nullable LivingEntity at) { return Sentis.decree(server, s, at); }
+
+    /** Nálada, ktorú tvor práve má; prázdne = žiadna. */
+    public static String mood(net.minecraft.world.entity.Mob m) { return Beasts.of(m) == null ? "" : Beasts.of(m).name(); }
+
+    public static void snap(ServerPlayer sp, int kind) { Mights.snap(sp, kind); }
+
+    public static void doom(ServerPlayer sp) { Mights.doom(sp); }
+
+    public static String plan(ServerPlayer sp) { return Mights.plan(sp).act().name(); }
+
+    public static sk.realms.elite.core.Reign.Refusal infest(ServerPlayer sp, net.minecraft.world.entity.LivingEntity e) { return ReignService.infest(sp, e, false, true); }
+
     public static void seconds(MinecraftServer server, Servant s, int n) { for (int i = 0; i < n; i++) Sentis.second(server, s, Minds.day(server)); }
 
     public static void days(MinecraftServer server, Servant s, int n) { for (int i = 0; i < n; i++) Amok.of(s).day(Amok.Here.of(server, s)); }

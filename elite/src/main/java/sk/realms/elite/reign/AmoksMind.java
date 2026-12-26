@@ -68,7 +68,7 @@ final class AmoksMind {
         /** Oči mu občas zažiaria na modro; kto sa díva, ten vie. */
         @Override
         void second(Here c) {
-            if (c.body != null && !c.s.told.isEmpty() && c.body.tickCount % 60 < 20) c.level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(ReignService.BLUE, 0.5F), c.at.x, c.body.getEyeY(), c.at.z, 3, 0.12, 0.02, 0.12, 0);
+            if (c.body != null && !c.s.told.isEmpty() && c.body.tickCount % 60 < 20) Arcana.burst(c.level, ReignService.BLUE, c.at.x, c.body.getEyeY(), c.at.z, 3, 0.12);
         }
 
         private static void leave(Here c) {

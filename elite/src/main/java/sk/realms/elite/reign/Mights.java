@@ -42,7 +42,7 @@ public final class Mights {
     /** Pávie koleso: ako dlho svieti, ako ďaleko ho vidno a prestávka (sekundy, bloky). */
     private static final int WHEEL = 8, SIGHT = 24, WHEEL_REST = 60;
     /** Hlava nad mestom. */
-    private static final int HEAD = 20, HEAD_REST = 90, HEAR = 128;
+    private static final int HEAD = 20, HEAD_REST = 10, HEAR = 128;
     private static final int VIOLET = 0x8A3FF0;
     private static int wheel, wheelReady, head, headReady;
     private static final Set<Integer> KNELT = new HashSet<>();
@@ -56,6 +56,7 @@ public final class Mights {
         wheel = wheelReady = head = headReady = 0;
         KNELT.clear();
         whisper = null;
+        told = null;
     }
 
     // ------------------------------------------------------------------ kláves moci
@@ -113,7 +114,7 @@ public final class Mights {
     private static @Nullable LivingEntity aim(ServerPlayer sp, Might m) { return Possession.target(sp, m.reach); }
 
     private static void trail(ServerPlayer sp, LivingEntity to, int color) {
-        Arcana.line(sp.level(), sp.position().add(0, 1.3, 0), to.position().add(0, to.getBbHeight() * 0.7, 0), new DustParticleOptions(color, 0.9F));
+        Arcana.line(sp.level(), sp.position().add(0, 1.3, 0), to.position().add(0, to.getBbHeight() * 0.7, 0), color);
         Arcana.sound(sp.level(), to.position(), SoundEvents.BAT_TAKEOFF, 1, 1.5F);
     }
 
@@ -133,7 +134,7 @@ public final class Mights {
             Sentis.wake(server, s);
             FormEntity b = ReignService.embody(server, s);
             if (b != null && !sp.level().noCollision(b)) b.snapTo(sp.position());
-            sp.level().sendParticles(new DustParticleOptions(ReignService.BLUE, 1.5F), at.x, at.y + 1, at.z, 60, 0.5, 0.9, 0.5, 0.03);
+            Arcana.burst(sp.level(), ReignService.BLUE, at.x, at.y + 1, at.z, 60, 0.5);
             if (!s.foe.isEmpty()) ReignService.order(server, s, Reign.Order.ATTACK, s.foe, s.foeName);
             n++;
         }
@@ -150,6 +151,13 @@ public final class Mights {
         if (seen == null) return Refusal.NO_TARGET;
         if (seen instanceof ServerPlayer) return Refusal.PLAYER;
         Servant s = ReignService.of(seen);
+        if (Beasts.is(seen)) {
+            // Aj tvor má svoj cit: príšera hnev, ochočený oddanosť, ostatné pokoj. Bez neho len stojí.
+            Mob m = (Mob) seen;
+            Emotion e = m instanceof net.minecraft.world.entity.monster.Enemy ? Emotion.ANGER : m instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame() ? Emotion.LOYALTY : Beasts.of(m) == Beasts.Mood.FEAR ? Emotion.FEAR : Emotion.CONTENT;
+            Beasts.feel(m, Beasts.Mood.STILL, 60);
+            return pulled(sp, seen, e);
+        }
         UUID who = s != null ? s.uuid() : Folk.of(seen);
         if (who == null || s != null && s.being) return Refusal.NO_TARGET;
         long day = Minds.day(server);
@@ -159,10 +167,14 @@ public final class Mights {
         // Aj cit vnútený voči konkrétnemu človeku; nula bez cieľa by ho neprekryla.
         Minds.release(server, who, null);
         for (Emotion x : Emotion.values()) Minds.impose(server, who, x, 0, "", "", 7);
-        Plumes.flock(server).pulled = 1 + e.ordinal();
+        return pulled(sp, seen, e);
+    }
+
+    private static Refusal pulled(ServerPlayer sp, LivingEntity seen, Emotion e) {
+        Plumes.flock(sp.level().getServer()).pulled = 1 + e.ordinal();
         Vec3 at = seen.position().add(0, seen.getBbHeight() * 0.7, 0);
-        Arcana.line(sp.level(), at, sp.getEyePosition().subtract(0, 0.4, 0), new DustParticleOptions(ReignService.BLUE, 1));
-        sp.level().sendParticles(new DustParticleOptions(ReignService.BLUE, 1.3F), at.x, at.y, at.z, 40, 0.2, 0.2, 0.2, 0.03);
+        Arcana.line(sp.level(), at, sp.getEyePosition().subtract(0, 0.4, 0), ReignService.BLUE);
+        Arcana.burst(sp.level(), ReignService.BLUE, at.x, at.y, at.z, 40, 0.2);
         Arcana.sound(sp.level(), at, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.6F);
         Plumes.say(sp, "pulled", Component.translatable(e.key()));
         return Refusal.NONE;
@@ -193,6 +205,11 @@ public final class Mights {
     /** Podá relikviu človeku; {@code true} = vzal si ju a cíti jej cit namiesto svojich. */
     static boolean hand(ServerPlayer sp, Entity to, ItemStack relic) {
         Integer e = relic.get(ReignContent.RELIC.get());
+        if (e != null && Beasts.is(to)) {
+            Beasts.feel((Mob) to, Beasts.mood(Emotion.values()[Math.floorMod(e, Emotion.values().length)]), 180);
+            relic.shrink(1);
+            return true;
+        }
         UUID who = e == null || to instanceof ServerPlayer || to instanceof FormEntity ? null : Folk.of(to);
         if (who == null) return false;
         take(sp.level().getServer(), who, e, to);
@@ -204,7 +221,7 @@ public final class Mights {
         Minds.release(server, who, null);
         for (Emotion x : Emotion.values()) Minds.impose(server, who, x, x.ordinal() == emotion ? 95 : 0, "", "", 7);
         if (body.level() instanceof ServerLevel l) {
-            l.sendParticles(new DustParticleOptions(ReignService.BLUE, 1), body.getX(), body.getY() + 1.4, body.getZ(), 20, 0.2, 0.3, 0.2, 0.02);
+            Arcana.burst(l, ReignService.BLUE, body.getX(), body.getY() + 1.4, body.getZ(), 20, 0.2);
             Arcana.sound(l, body.position(), SoundEvents.AMETHYST_CLUSTER_HIT, 1, 0.7F);
         }
     }
@@ -212,8 +229,9 @@ public final class Mights {
     /** Položenú relikviu si vezme človek, ktorý ide okolo; hráč ju cíti, kým ju nosí. */
     private static void relics(MinecraftServer server, ServerPlayer sp) {
         for (ItemEntity i : sp.level().getEntitiesOfClass(ItemEntity.class, sp.getBoundingBox().inflate(48), x -> x.getItem().has(ReignContent.RELIC.get()))) {
-            for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, i.getBoundingBox().inflate(2), x -> !(x instanceof ServerPlayer) && !(x instanceof FormEntity) && Folk.of(x) != null)) {
-                take(server, Folk.of(e), i.getItem().get(ReignContent.RELIC.get()), e);
+            for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, i.getBoundingBox().inflate(2), x -> !(x instanceof ServerPlayer) && !(x instanceof FormEntity) && (Folk.of(x) != null || Beasts.is(x)))) {
+                if (Beasts.is(e)) Beasts.feel((Mob) e, Beasts.mood(Emotion.values()[Math.floorMod(i.getItem().get(ReignContent.RELIC.get()), Emotion.values().length)]), 180);
+                else take(server, Folk.of(e), i.getItem().get(ReignContent.RELIC.get()), e);
                 i.discard();
                 break;
             }
@@ -280,17 +298,19 @@ public final class Mights {
         MinecraftServer server = sp.level().getServer();
         LivingEntity seen = aim(sp, Might.NOCTURNE);
         if (seen instanceof ServerPlayer) return Refusal.PLAYER;
-        UUID who = seen == null || seen instanceof FormEntity ? null : Folk.of(seen);
-        Folk.Person p = who == null ? null : Folk.find(server, who);
-        if (p == null) return Refusal.NO_TARGET;
-        if (!p.adult()) return Refusal.CHILD;
+        boolean beast = Beasts.is(seen);
+        UUID who = seen == null || seen instanceof FormEntity ? null : beast ? seen.getUUID() : Folk.of(seen);
+        Folk.Person p = who == null || beast ? null : Folk.find(server, who);
+        if (p == null && !beast) return Refusal.NO_TARGET;
+        if (p != null && !p.adult()) return Refusal.CHILD;
+        String name = p == null ? Beasts.name(seen) : p.name();
         Flock f = Plumes.flock(server);
         if (f.sleeper(who.toString()) != null) return Refusal.TAKEN;
-        if (!f.plant(who.toString(), p.name())) return Refusal.LIMIT;
+        if (!f.plant(who.toString(), name)) return Refusal.LIMIT;
         // Moru vidí letieť len on sám.
         Vec3 a = sp.getEyePosition(), b = seen.getEyePosition();
         for (int i = 0; i <= 24; i++) sp.level().sendParticles(sp, new DustParticleOptions(VIOLET, 0.7F), true, false, a.x + (b.x - a.x) * i / 24, a.y + (b.y - a.y) * i / 24 + Math.sin(i * 0.8) * 0.2, a.z + (b.z - a.z) * i / 24, 1, 0, 0, 0, 0);
-        Plumes.say(sp, "asleep", Folk.name(p.name()), f.sleepers.size());
+        Plumes.say(sp, "asleep", Folk.name(name), f.sleepers.size());
         return Refusal.NONE;
     }
 
@@ -299,7 +319,7 @@ public final class Mights {
         LivingEntity seen = aim(sp, Might.NOCTURNE);
         if (seen instanceof ServerPlayer) return Refusal.PLAYER;
         Servant s = seen == null ? null : ReignService.of(seen);
-        UUID who = seen == null ? null : s != null ? s.being ? null : s.uuid() : Folk.of(seen);
+        UUID who = seen == null ? null : s != null ? s.being ? null : s.uuid() : Beasts.is(seen) ? seen.getUUID() : Folk.of(seen);
         if (who == null) return Refusal.NO_TARGET;
         whisper = who;
         return choose(sp, PlumeNetwork.WHISPER_WHEEL);
@@ -310,14 +330,16 @@ public final class Mights {
         UUID who = whisper;
         whisper = null;
         Folk.Person p = who == null ? null : Folk.find(server, who);
-        if (p == null || emotion < 0 || emotion >= Emotion.values().length || !EliteService.magic(sp)) return Refusal.NO_PERSON;
+        Mob m = p == null ? Beasts.find(server, who) : null;
+        if (p == null && m == null || emotion < 0 || emotion >= Emotion.values().length || !EliteService.magic(sp)) return Refusal.NO_PERSON;
         Emotion e = Emotion.values()[emotion];
         // Bez pôvodcu: človek ani okolie nevie, odkiaľ sa ten cit vzal.
-        Minds.impose(server, who, e, 90, "", "", 7);
+        if (m != null) Beasts.feel(m, Beasts.mood(e), 180);
+        else Minds.impose(server, who, e, 90, "", "", 7);
         Flock f = Plumes.flock(server);
         f.spend(Might.NOCTURNE, true);
         ReignService.dirty(server);
-        Plumes.say(sp, "whispered", Folk.name(p.name()), Component.translatable(e.key()));
+        Plumes.say(sp, "whispered", Folk.name(m != null ? Beasts.name(m) : p.name()), Component.translatable(e.key()));
         return Refusal.NONE;
     }
 
@@ -366,7 +388,7 @@ public final class Mights {
                 Arcana.effect(m, MobEffects.WEAKNESS, 20, 4);
             }
         }
-        sp.level().sendParticles(new DustParticleOptions(0xEDE6FF, 1.2F), e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 30, 0.4, 0.5, 0.4, 0.02);
+        Arcana.burst(sp.level(), 0xEDE6FF, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 30, 0.4);
         return true;
     }
 
@@ -374,13 +396,27 @@ public final class Mights {
     static Refusal mothfall(ServerPlayer sp) {
         MinecraftServer server = sp.level().getServer();
         Flock f = Plumes.flock(server);
-        if (f.sleepers.isEmpty()) return Refusal.NO_SLEEPERS;
+        if (f.sleepers.isEmpty()) {
+            // Keď v nikom nespí, vletí kŕdeľ do všetkých tvorov okolo a tie sa pobijú.
+            int wild = Beasts.feel(Beasts.near(sp.level(), sp.position(), 28), Beasts.Mood.RAGE, 40);
+            if (wild == 0) return Refusal.NO_SLEEPERS;
+            Arcana.ring(sp.level(), sp.position(), VIOLET, 28);
+            snapSound(sp);
+            Plumes.say(sp, "mothfall.wild", wild);
+            return Refusal.NONE;
+        }
         Reign r = ReignService.reign(server);
         int n = 0;
         for (Flock.Sleeper z : List.copyOf(f.sleepers)) {
             UUID who = UUID.fromString(z.person);
             Folk.Person p = Folk.find(server, who);
             if (p == null) {
+                Mob m = Beasts.find(server, who);
+                if (m != null && r.akumas() < Akuma.LIMIT && ReignService.infest(sp, m, false, true) == Refusal.NONE) n++;
+                else if (m != null) {
+                    Beasts.feel(m, Beasts.Mood.RAGE, 60);
+                    n++;
+                }
                 f.sleepers.remove(z);
                 continue;
             }
@@ -409,7 +445,14 @@ public final class Mights {
             f.plant(s.person, s.name);
             n++;
         }
-        if (n == 0) return Refusal.EMPTY;
+        if (n == 0) {
+            n = Beasts.feel(Beasts.near(sp.level(), sp.position(), 32), Beasts.Mood.STILL, 15);
+            if (n == 0) return Refusal.EMPTY;
+            Arcana.ring(sp.level(), sp.position(), 0xF4F0FF, 32);
+            snapSound(sp);
+            Plumes.say(sp, "curtain.wild", n);
+            return Refusal.NONE;
+        }
         snapSound(sp);
         Plumes.say(sp, "curtain.done", n);
         return Refusal.NONE;
@@ -424,6 +467,140 @@ public final class Mights {
         Arcana.sound(sp.level(), sp.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 0.5F);
     }
 
+    /** Čo spraví lusknutie; podľa toho istého rozhodnutia sa aj píše na obrazovku, takže nápis nikdy neklame. */
+    enum Snap { LEAVE, HEAD, FINISH, TAKE, TAKE_ALL, ORDER, KILL, WAKE, RAGE, POWERLESS, NOTHING }
+
+    record Plan(Snap act, @Nullable Servant by, @Nullable LivingEntity on) {
+    }
+
+    private static @Nullable Servant looked(ServerPlayer sp) { return Possession.mode(sp) >= Reign.WATCH ? Eyes.servant(sp) : Possession.target(sp, 64) instanceof FormEntity f ? ReignService.of(f) : null; }
+
+    static Plan plan(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        if (Abyss.inside(sp.level()) && EliteService.founder(sp)) return new Plan(Snap.LEAVE, null, null);
+        boolean away = Possession.away(sp);
+        LivingEntity seen = away ? null : Possession.target(sp, 64);
+        Servant s = looked(sp);
+        if (seen instanceof FormEntity) seen = null;
+        if (s != null) return s.ruled() ? order(s, null) : new Plan(Snap.POWERLESS, s, null);
+        // Pohľad do neba je vždy tvár, nech má pri sebe čokoľvek.
+        if (seen == null && !away && sp.getXRot() < -50 && sp.level().canSeeSky(sp.blockPosition().above())) return new Plan(Snap.HEAD, null, null);
+        Servant held = Sentis.linked(server, sp.getMainHandItem());
+        if (held != null) return order(held, seen);
+        Servant hunter = Sentis.hunting(server), moon = Sentis.moon(server, sp);
+        if (hunter != null) return new Plan(Snap.FINISH, hunter, null);
+        if (moon != null) return order(moon, seen);
+        if (seen != null) {
+            Servant ripper = ReignService.reign(server).of(Senti.RIPPER);
+            if (ripper != null && !ripper.halted && (seen instanceof ServerPlayer || Folk.of(seen) != null || Beasts.is(seen))) return order(ripper, seen);
+            for (Servant x : ReignService.reign(server).servants) if (x.senti > 0 && x.ruled() && !x.halted && x.kind().aims() && ReignService.body(x) instanceof FormEntity b && b.level() == sp.level() && b.distanceToSqr(sp) < 64 * 64) return order(x, seen);
+        }
+        if (away) return new Plan(Snap.NOTHING, null, null);
+        if (!Plumes.flock(server).sleepers.isEmpty()) return new Plan(Snap.WAKE, null, null);
+        return new Plan(Beasts.near(sp.level(), sp.position(), 28).isEmpty() ? Snap.NOTHING : Snap.RAGE, null, null);
+    }
+
+    private static Plan order(Servant s, @Nullable LivingEntity on) { return new Plan(s.is(Senti.RED_MOON) ? on == null ? Snap.TAKE_ALL : Snap.TAKE : s.is(Senti.RIPPER) && on != null ? Snap.KILL : Snap.ORDER, s, on); }
+
+    // ------------------------------------------------------------------ zánik
+
+    /** Koho by zánik zrušil: vlastného služobníka, tvora, človeka (s mesiacom) alebo všetkých, ktorých mesiac drží. */
+    private static Plan end(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        if (Possession.away(sp) || Abyss.inside(sp.level())) return new Plan(Snap.NOTHING, null, null);
+        LivingEntity seen = Possession.target(sp, 64);
+        Servant s = looked(sp), moon = ReignService.reign(server).of(Senti.RED_MOON);
+        if (moon != null && moon.halted) moon = null;
+        if (s != null) return new Plan(Snap.LEAVE, s, seen);
+        if (Beasts.is(seen) || moon != null && seen != null && !(seen instanceof ServerPlayer) && Folk.of(seen) != null) return new Plan(Snap.KILL, moon, seen);
+        if (seen == null && moon != null && moon.holds() > 0) return new Plan(Snap.TAKE_ALL, moon, null);
+        return new Plan(Snap.NOTHING, null, seen);
+    }
+
+    /** Kláves zániku: hneď, bez čakania a bez výberu. */
+    static void doom(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        Plan p = end(sp);
+        Refusal r = !EliteService.acting(sp) ? Refusal.NOT_FOUNDER : !EliteService.magic(sp) ? Refusal.MAGIC : Refusal.NONE;
+        if (r == Refusal.NONE) switch (p.act) {
+            case LEAVE -> {
+                FormEntity b = ReignService.body(p.by);
+                if (b != null) Beasts.vanish(b, sp);
+                ReignService.end(server, p.by, Map.of());
+            }
+            case KILL -> {
+                UUID who = Folk.of(p.on);
+                if (who == null) Beasts.wipe(p.on, null);
+                else {
+                    Amok.Here c = Amok.Here.of(server, p.by);
+                    r = c != null && c.end(who, sk.realms.economy.mind.MindEvent.Kind.ERASED) ? Refusal.NONE : Refusal.REFUSED;
+                }
+            }
+            case TAKE_ALL -> r = Sentis.reckoning(server, p.by);
+            default -> r = p.on == null ? Refusal.EMPTY : Refusal.NO_POWER;
+        }
+        if (r == Refusal.NONE) {
+            PlumeNetwork.around(sp, new PlumeNetwork.Fx(PlumeNetwork.SNAP_FX, sp.getId(), 0));
+            snapSound(sp);
+        }
+        Plumes.say(sp, r);
+        hints(sp);
+    }
+
+    /** Vojde do toho, na koho sa díva, alebo do mesiaca, ktorý visí pri ňom. */
+    static void enter(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        Servant s = looked(sp);
+        if (s == null || !s.is(Senti.RED_MOON) && !s.is(Senti.DEVOURER)) s = Sentis.moon(server, sp);
+        Amok.Here c = s == null || !EliteService.acting(sp) || Possession.away(sp) ? null : Amok.Here.of(server, s);
+        if (c == null || s.halted || !Abyss.enter(c, sp, true)) Plumes.say(sp, Refusal.EMPTY);
+    }
+
+    private static PlumeNetwork.@Nullable Hints told;
+
+    /** Čo práve robia klávesy, sa počíta na serveri, lebo len on vie, čo sa naozaj stane. */
+    private static void hints(ServerPlayer sp) {
+        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "");
+        if (EliteService.magic(sp) && !Meeting.host(sp) && Possession.mode(sp) != Reign.FLY) {
+            Plan a = plan(sp), z = end(sp);
+            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on));
+        }
+        if (h.equals(told) && sp.level().getServer().getTickCount() % 200 != 0) return;
+        told = h;
+        PlumeNetwork.send(sp, h);
+    }
+
+    private static String kind(@Nullable Servant s) { return s == null ? "" : s.ruled() ? "#" + s.kind().tag() : s.name; }
+
+    private static String label(LivingEntity e) { return Beasts.is(e) ? Beasts.name(e) : e.getDisplayName().getString(); }
+
+    // ------------------------------------------------------------------ priame klávesy
+
+    /** Moc rovno klávesom, bez kolesa: číslo 0 až 7, od osmičky vyššie jej hlbšia podoba. */
+    static void direct(ServerPlayer sp, int number) {
+        if (number < 0 || number >= 2 * Might.values().length) return;
+        Might m = Might.of(number % Might.values().length);
+        Plumes.select(sp, m.ordinal());
+        Plumes.say(sp, use(sp, m, number >= Might.values().length));
+        Plumes.hud(sp);
+    }
+
+    /** Vojde do tela tvora: stojí tam, kde stál on, vyzerá ako on, a keď podobu zloží, tvor je zase vo svete. */
+    static Refusal wear(ServerPlayer sp, Mob m) {
+        if (m.is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return Refusal.NO_TARGET;
+        Flock.Sight s = Shape.look(sp, m);
+        if (s == null) return Refusal.NO_TARGET;
+        if (Shape.on(sp)) Shape.shed(sp);
+        Vec3 at = m.position();
+        String saved = Beasts.save(m);
+        Refusal r = Shape.become(sp, s, false);
+        if (r != Refusal.NONE) return r;
+        Plumes.flock(sp.level().getServer()).worn = saved;
+        sp.teleportTo(sp.level(), at.x, at.y, at.z, java.util.Set.of(), m.getYRot(), m.getXRot(), false);
+        m.discard();
+        return Refusal.NONE;
+    }
+
     static void snap(ServerPlayer sp, int kind) {
         MinecraftServer server = sp.level().getServer();
         if (!EliteService.magic(sp)) {
@@ -432,26 +609,19 @@ public final class Mights {
         }
         if (Meeting.host(sp) || Possession.mode(sp) == Reign.FLY) return;
         PlumeNetwork.around(sp, new PlumeNetwork.Fx(PlumeNetwork.SNAP_FX, sp.getId(), 0));
-        Servant s = Possession.mode(sp) >= Reign.WATCH ? Eyes.servant(sp) : Possession.target(sp, 64) instanceof FormEntity f ? ReignService.of(f) : null;
-        // Vec s pierkom v ruke má prednosť pred tým, na koho sa díva.
-        Servant held = Sentis.linked(server, sp.getMainHandItem());
-        if (held != null && kind != MERCY) s = held;
-        LivingEntity seen = Possession.away(sp) ? null : Possession.target(sp, 64);
-        if (seen instanceof FormEntity) seen = null;
-        Servant moon = Sentis.moon(server, sp), hunter = Sentis.hunting(server), ripper = ReignService.reign(server).of(sk.realms.elite.core.Senti.RIPPER);
+        Servant looked = looked(sp);
+        Plan p = plan(sp);
         Refusal r;
-        if (kind == MERCY) r = Abyss.leave(sp) ? Refusal.NONE : mercy(sp, s);
-        else if (s == null && kind == SNAP && hunter != null) r = Sentis.finish(server, hunter);
-        else if (s == null && !Possession.away(sp) && kind == SNAP && sp.getXRot() < -55 && sp.level().canSeeSky(sp.blockPosition().above())) r = head(sp);
-        else if (s != null && s.ruled()) r = kind == SNAP ? decree(sp, s, seen) : Sentis.reckoning(server, s);
-        else if (s != null) r = Refusal.NO_TARGET;
-        else if (moon != null) r = kind == SNAP ? decree(sp, moon, seen) : Sentis.reckoning(server, moon);
-        else if (kind == SNAP && ripper != null && !ripper.halted && seen != null && (seen instanceof ServerPlayer || Folk.of(seen) != null)) r = decree(sp, ripper, seen);
-        else {
-            Might m = Might.MOTHFALL;
-            r = kind == SNAP ? mothfall(sp) : curtain(sp);
-            if (r == Refusal.NONE) Plumes.flock(server).used = true;
-        }
+        if (kind == MERCY) r = Abyss.leave(sp) ? Refusal.NONE : mercy(sp, looked);
+        else if (p.act == Snap.LEAVE) r = Abyss.leave(sp) ? Refusal.NONE : Refusal.EMPTY;
+        else if (kind == SNAP_HOLD) r = p.by != null && p.by.ruled() ? Sentis.reckoning(server, p.by) : p.act == Snap.POWERLESS ? Refusal.NO_TARGET : curtain(sp);
+        else r = switch (p.act) {
+            case HEAD -> head(sp);
+            case FINISH -> Sentis.finish(server, p.by);
+            case TAKE, TAKE_ALL, ORDER, KILL -> decree(sp, p.by, p.on);
+            case POWERLESS -> Refusal.NO_TARGET;
+            default -> mothfall(sp);
+        };
         if (r == Refusal.NONE) {
             snapSound(sp);
             Plumes.flock(server).snapped = true;
@@ -463,7 +633,7 @@ public final class Mights {
     private static Refusal decree(ServerPlayer sp, Servant s, @Nullable LivingEntity seen) {
         FormEntity b = ReignService.body(s);
         // Bez ukázaného cieľa ide moc po tom, kto je k nemu najbližšie, ak to nie je nikto z Elity.
-        LivingEntity at = seen != null || b == null || !s.kind().aims() ? seen : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
+        LivingEntity at = seen != null || b == null || !s.kind().aims() || Amok.of(s).alone() ? seen : b.level().getEntitiesOfClass(LivingEntity.class, b.getBoundingBox().inflate(24), x -> x != sp && x.isAlive() && !x.isSpectator() && !Arcana.protectedFrom(sp.level().getServer(), x)
                 && !(x instanceof sk.realms.elite.world.InsectEntity) && (x instanceof ServerPlayer || Folk.of(x) != null || x instanceof Mob)).stream().min(java.util.Comparator.comparingInt((LivingEntity x) -> x instanceof ServerPlayer || Folk.of(x) != null ? 0 : 1).thenComparingDouble(b::distanceToSqr)).orElse(null);
         Refusal r = Sentis.decree(sp.level().getServer(), s, at);
         if (r == Refusal.NONE) Plumes.say(sp, "decree", ReignService.name(s));
@@ -527,7 +697,8 @@ public final class Mights {
             if (e.distanceToSqr(sp) > SIGHT * SIGHT || !e.hasLineOfSight(sp)) continue;
             if (e instanceof Mob m && m.getTarget() == sp) m.setTarget(null);
             UUID who = Folk.of(e);
-            if (who == null) continue;
+            boolean beast = Beasts.is(e);
+            if (who == null && !beast) continue;
             if (e instanceof Mob m) m.getNavigation().stop();
             Vec3 to = sp.position().subtract(e.position());
             float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
@@ -536,6 +707,11 @@ public final class Mights {
             e.setYHeadRot(yaw);
             Arcana.still(e, 1);
             if (!KNELT.add(e.getId())) continue;
+            if (beast) {
+                // Zviera, ktoré ho uvidelo, mu minútu slúži.
+                Beasts.feel((Mob) e, Beasts.Mood.LOYAL, 60 + WHEEL);
+                continue;
+            }
             Minds.impose(server, who, Emotion.LOYALTY, 90, sp.getUUID().toString(), "#realms_elite.meeting.voice", 2);
             PlumeNetwork.near(e, new PlumeNetwork.Fx(PlumeNetwork.KNEEL, e.getId(), left));
         }
@@ -558,6 +734,7 @@ public final class Mights {
             Folk.Where w = Folk.where(server, p.id());
             if (w != null && w.level() == sp.level().dimension() && w.pos().distToCenterSqr(sp.position()) < HEAR * HEAR) Minds.impose(server, p.id(), Emotion.FEAR, 60, "", "#realms_elite.meeting.voice", 2);
         }
+        Beasts.feel(Beasts.near(sp.level(), sp.position(), 64), Beasts.Mood.FEAR, HEAD);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.WITHER_SPAWN, 3, 0.5F);
         Plumes.say(sp, "head");
         return Refusal.NONE;
@@ -591,6 +768,7 @@ public final class Mights {
             if (EliteService.magic(sp) && !Possession.away(sp)) kneel(server, sp);
             else wheel = 0;
         }
+        if (now % 4 == 0) hints(sp);
         if (now % 20 != 0) return;
         Shape.second(sp);
         relics(server, sp);

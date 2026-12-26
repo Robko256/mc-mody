@@ -102,7 +102,7 @@ public final class Acid {
         BlockPos at = pos.relative(Direction.getRandom(random));
         BlockState s = level.getBlockState(at);
         if (s.isAir() || !s.getFluidState().isEmpty() || s.is(PROOF) || s.hasBlockEntity() || s.getDestroySpeed(level, at) < 0) return false;
-        level.sendParticles(new DustParticleOptions(0xF2B03A, 1.2F), at.getX() + 0.5, at.getY() + 0.9, at.getZ() + 0.5, 14, 0.35, 0.3, 0.35, 0);
+        Arcana.burst(level, 0xF2B03A, at.getX() + 0.5, at.getY() + 0.9, at.getZ() + 0.5, 14, 0.35);
         level.playSound(null, at, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 1, 0.6F);
         if (random.nextInt(SLOW) != 0) return false;
         return level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -137,7 +137,7 @@ public final class Acid {
             if (e instanceof ItemEntity i) {
                 // Vec sa rozpustí asi za desať sekúnd.
                 if (l.getRandom().nextInt(20) == 0) {
-                    l.sendParticles(new DustParticleOptions(0xF2B03A, 1), i.getX(), i.getY() + 0.2, i.getZ(), 10, 0.15, 0.15, 0.15, 0);
+                    Arcana.burst(l, 0xF2B03A, i.getX(), i.getY() + 0.2, i.getZ(), 10, 0.15);
                     i.discard();
                 }
             } else if (e instanceof LivingEntity w && !(w instanceof FormEntity) && !(w instanceof ServerPlayer p && EliteService.founder(p))) {

@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -106,7 +105,7 @@ final class AkumasHero {
         private static void hang(Here c, ServerPlayer p, int seconds) {
             Curses.hang(p, seconds);
             c.tell(p, "caught");
-            Arcana.line(c.level, p.position().add(0, 1, 0), p.position().add(0, 9, 0), new DustParticleOptions(0xFFF0CC, 0.7F));
+            Arcana.line(c.level, p.position().add(0, 1, 0), p.position().add(0, 9, 0), 0xFFF0CC);
             Arcana.sound(c.level, p.position(), SoundEvents.CROSSBOW_LOADING_START.value(), 1.4F, 1.6F);
         }
 
@@ -198,7 +197,7 @@ final class AkumasHero {
             Arcana.still(e, PLAYER);
             Arcana.effect(e, MobEffects.MINING_FATIGUE, PLAYER, 3);
             Arcana.effect(e, MobEffects.WEAKNESS, PLAYER, 3);
-            c.level.sendParticles(new DustParticleOptions(0x9A948A, 1.6F), e.getX(), e.getY() + 1, e.getZ(), 40, 0.35, 0.8, 0.35, 0.01);
+            Arcana.burst(c.level, 0x9A948A, e.getX(), e.getY() + 1, e.getZ(), 40, 0.35);
             Arcana.sound(c.level, e.position(), SoundEvents.STONE_PLACE, 1.6F, 0.5F);
             if (e instanceof ServerPlayer p) c.tell(p, "looked");
         }
@@ -234,7 +233,7 @@ final class AkumasHero {
             }
             if (a.body() == null) return Refusal.NO_TARGET;
             LivingEntity e = a.body();
-            Arcana.line(c.level, e.position().add(0, 1, 0), c.at.add(0, 1.3, 0), new DustParticleOptions(0xFFA63A, 0.8F));
+            Arcana.line(c.level, e.position().add(0, 1, 0), c.at.add(0, 1.3, 0), 0xFFA63A);
             c.sound(SoundEvents.SHEEP_SHEAR, 1.6F, 0.6F);
             if (e.hasEffect(MobEffects.WEAKNESS)) {
                 // Zobral si aj to, čo je na človeku slabé.

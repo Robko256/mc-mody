@@ -38,6 +38,13 @@ public final class Flock {
     /** Človek, v ktorom spí mora: nevie o tom, Argos cez neho vidí a počuje. */
     public static final class Sleeper {
         public String person = "", name = "";
+
+        public static Sleeper of(String person, String name) {
+            Sleeper s = new Sleeper();
+            s.person = person;
+            s.name = name;
+            return s;
+        }
     }
 
     /** Čo Argos videl a na čo sa vie zmeniť: druh bytosti, jej podoba (SNBT) a meno, prázdne pri tvoroch. */
@@ -92,6 +99,8 @@ public final class Flock {
     /** Sekundy do ďalšieho použitia základnej a hlbšej podoby. */
     public int[] rest = new int[Might.values().length], deep = new int[Might.values().length];
     public List<Sleeper> sleepers = new ArrayList<>();
+    /** Tvor, ktorého telo má Argos práve na sebe; keď ho zloží, tvor je zase vo svete. */
+    public String worn = "";
     public List<Sight> seen = new ArrayList<>();
     /** Cit vytiahnutý z človeka, ktorý čaká na vec: 1 + poradie emócie, 0 = nič. */
     public int pulled;

@@ -240,7 +240,6 @@ final class AkumasTown {
             Arcana.effect(a.body(), MobEffects.SLOWNESS, 40, 1);
             Arcana.effect(a.body(), MobEffects.WEAKNESS, 40, 1);
             Arcana.effect(a.body(), MobEffects.MINING_FATIGUE, 40, 1);
-            c.level.sendParticles(ParticleTypes.ASH, a.body().getX(), a.body().getY() + 1.4, a.body().getZ(), 60, 0.4, 0.7, 0.4, 0);
             if (a.player() != null) c.tell(a.player(), "aged");
             return Refusal.NONE;
         }

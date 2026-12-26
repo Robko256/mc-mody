@@ -72,9 +72,10 @@ public final class Eyes {
         MinecraftServer server = sp.level().getServer();
         UUID who = UUID.fromString(z.person);
         Folk.Where w = Folk.where(server, who);
-        ServerLevel level = w == null ? null : server.getLevel(w.level());
+        net.minecraft.world.entity.Mob m = w == null ? Beasts.find(server, who) : null;
+        ServerLevel level = m != null ? (ServerLevel) m.level() : w == null ? null : server.getLevel(w.level());
         if (level == null) return Refusal.NO_PERSON;
-        Refusal r = enter(sp, Reign.WATCH, level, w.body() != null ? w.body().position() : Vec3.atBottomCenterOf(w.pos()));
+        Refusal r = enter(sp, Reign.WATCH, level, m != null ? m.position() : w.body() != null ? w.body().position() : Vec3.atBottomCenterOf(w.pos()));
         if (r != Refusal.NONE) return r;
         Possession.away(server).person = z.person;
         look(server, sp);
@@ -125,7 +126,8 @@ public final class Eyes {
             return b == null && s != null ? ReignService.embody(server, s) : b;
         }
         Folk.Where w = a.person.isEmpty() ? null : Folk.where(server, UUID.fromString(a.person));
-        return w == null || w.body() == null || w.body().isRemoved() ? null : w.body();
+        if (w == null) return a.person.isEmpty() ? null : Beasts.find(server, UUID.fromString(a.person));
+        return w.body() == null || w.body().isRemoved() ? null : w.body();
     }
 
     private static void look(MinecraftServer server, ServerPlayer sp) {
@@ -205,6 +207,8 @@ public final class Eyes {
             if (ReignService.of(at) instanceof Servant s) return enter(sp, s, Reign.WATCH);
             UUID who = Folk.of(at);
             if (who != null && f.sleeper(who.toString()) != null) return enter(sp, f.sleeper(who.toString()));
+            // Očami tvora sa pozrie aj bez môry v ňom.
+            if (Beasts.is(at)) return enter(sp, f.sleeper(at.getUUID().toString()) instanceof Flock.Sleeper z ? z : Flock.Sleeper.of(at.getUUID().toString(), Beasts.name(at)));
         }
         List<Object> all = new ArrayList<>();
         for (Servant s : ReignService.reign(server).servants) if (s.magic) all.add(s);
@@ -227,6 +231,7 @@ public final class Eyes {
         MinecraftServer server = sp.level().getServer();
         Servant s = servant(sp);
         if (s == null && Possession.mode(sp) < Reign.WATCH && Possession.target(sp, Flock.Might.ARGUS.reach) instanceof LivingEntity at) s = ReignService.of(at);
+        if (s == null && Possession.mode(sp) < Reign.WATCH && Possession.target(sp, Flock.Might.ARGUS.reach) instanceof LivingEntity at && Beasts.is(at)) return Mights.wear(sp, (net.minecraft.world.entity.Mob) at);
         if (s == null) for (Servant x : ReignService.reign(server).servants) {
             if (!x.magic || x.halted || x.down > 0) continue;
             if (s == null || far(sp, x) < far(sp, s)) s = x;
