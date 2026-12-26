@@ -190,6 +190,7 @@ public final class CivilizationService {
         Citizen c = new Citizen(UUID.randomUUID(), s.id(), Names.first(rng, female), surname, female, skin, age,
                 time(server), role);
         c.species = species;
+        People.educate(c);
         state(server).addCitizen(c);
         Hooks.citizen(server, c, sk.realms.civilization.api.CitizenEvent.Kind.ARRIVED);
         dirty(server);

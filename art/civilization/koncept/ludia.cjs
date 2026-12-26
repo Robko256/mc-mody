@@ -1,12 +1,12 @@
-// THREE_DIR=<priečinok s node_modules/three> node ludia.cjs <výstup>: koncept ľudí (ludia.js), domov (mesto.js) a ulice (ulica.js) -> jeden obrázok; druhý argument „ulica“ = len ulica.
+// THREE_DIR=<priečinok s node_modules/three> node ludia.cjs <výstup>: koncept ľudí (ludia.js), domov (mesto.js) a ulice (ulica.js) -> jeden obrázok; druhý argument „ulica“ = len ulica, „domy“ = očíslované domy (domy.js).
 const { chromium } = require('playwright'), fs = require('fs'), http = require('http'), path = require('path');
 const out = process.argv[2] || 'ludia.jpg', three = process.env.THREE_DIR, base = fs.readFileSync(path.join(__dirname, '../../religion/koncept/postavy.html'), 'utf8');
-const tools = base.slice(0, base.indexOf('const SC={')), mesto = fs.readFileSync(path.join(__dirname, 'mesto.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'ulica.js'), 'utf8'), mine = fs.readFileSync(path.join(__dirname, 'ludia.js'), 'utf8');
+const tools = base.slice(0, base.indexOf('const SC={')), mesto = fs.readFileSync(path.join(__dirname, 'mesto.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'ulica.js'), 'utf8') + fs.readFileSync(path.join(__dirname, 'domy.js'), 'utf8'), mine = fs.readFileSync(path.join(__dirname, 'ludia.js'), 'utf8');
 const scene = `
 const svetlo=(k,c='#fff0d8')=>{S.add(new T.HemisphereLight('#e6f0ff','#9a8468',1.45));const L=new T.DirectionalLight(c,2.7);L.position.set(-110,190,170);L.castShadow=true;L.shadow.mapSize.set(4096,4096);Object.assign(L.shadow.camera,{left:-k,right:k,top:k,bottom:-k,far:900});L.shadow.bias=-.0008;L.shadow.normalBias=.3;S.add(L)};
 S.background=new T.Color('#a9d0ec');
 const dlazba=(x0,x1,z0,z1,s)=>{tp(S,(x0+x1)/2,-2.2,(z0+z1)/2,x1-x0,2,z1-z0,mat('#a89c88'));let k=0;for(let x=x0;x<x1;x+=s)for(let z=z0;z<z1;z+=s*.8){k++;tp(S,x+s/2+(k%2)*.2,-1.2,z+s*.4,s-.7,1.2,s*.8-.7,mat(['#d8cdb8','#cfc3ac','#e0d6c2','#c8bca6'][(k*7+(x*3|0))&3]))}};
-if(q.get('ulica')){ULICA(svetlo,dlazba)}else{
+if(q.get('ulica')){ULICA(svetlo,dlazba)}else if(q.get('domy')){DOMY(+q.get('domy')-1,svetlo,dlazba)}else{
 const row=ROWS[+q.get('row')],gap=+q.get('gap');svetlo(150);dlazba(-210,210,-50,90,17);S.fog=new T.Fog('#d9dfe0',1,1);r.toneMappingExposure=1.02;
 const D0=[['stlpy','#e8d3a4',98,{m:'#b3202f',s:0,dvere:1}],['hrazda','#f0d9b0',76,{m:'#1f6f86',s:1,vyves:'#7d1f30'}],['tehla','#b5583c',96,{m:'#2f3a57',s:2,dvere:1}],['stlpy','#d98a6a',98,{m:'#d08a1f',s:2,dvere:0}],['hrazda','#e8a86a',72,{m:'#b3202f',s:3,vyves:'#1f6f86'}]];let bx=-200;for(let i=0;bx<200;i++){const[t,c,w,o]=D0[(i+(+q.get('row'))*2)%5];dom(S,bx+w/2,-36,w-1,t,c,{...o,f:1});bx+=w}
 row.forEach((n,i)=>{const g=grp((i-(row.length-1)/2)*gap,0,i%2?1.5:-1.5,1,((i*7)%5-2)*.05);F[n](g)});
@@ -19,6 +19,11 @@ const CISLA = [['Odtiene pleti', 8, 12], ['Účesy', 8, 24], ['Farby vlasov', 8,
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', e => console.log(e.message));
   const rows = eval(mine.slice(mine.indexOf('const ROWS=') + 11).replace(/;\s*$/, '')), W = 2400, img = [];
   const foto = async (u, H) => { await p.setViewportSize({ width: W, height: H }); await p.goto(`http://localhost:${srv.address().port}/?m=x&w=${W}&h=${H}&${u}`); await p.waitForFunction(() => document.title == 'ready', null, { timeout: 240000 }); return p.evaluate(() => document.querySelector('canvas').toDataURL('image/jpeg', .93)); };
+  if (process.argv[3] == 'domy') { // druhý obrázok: domy zvlášť, očíslované
+    const zoznam = eval(fs.readFileSync(path.join(__dirname, 'domy.js'), 'utf8').match(/const DOMY_MENA=(\[.*?\]);/)[1]), H2 = 1010, f = [await foto('domy=1', H2), await foto('domy=2', H2)]; await p.setViewportSize({ width: W, height: 800 });
+    await p.setContent(`<body style="margin:0;background:#101216;color:#fff;font-family:Inter;width:${W}px"><div style="padding:46px 50px 6px;font-size:60px;font-weight:700">Domy mesta</div><div style="padding:0 50px 10px;font-size:30px;color:#a9b0bd">Obrázok konceptu, v hre to ešte nie je. Napíš číslo domu a čo zmeniť.</div>${f.map((s, i) => `<div style="padding:34px 50px 16px;font-size:36px;font-weight:600">${['Bývanie, od bohatých po chudobných', 'Verejné budovy a zábava'][i]}</div><img src="${s}" style="display:block;width:${W}px;height:${H2}px"><div style="display:flex;padding:18px 60px 24px">${zoznam.slice(i * 5, i * 5 + 5).map((n, k) => `<div style="flex:1;text-align:center;font-size:29px"><span style="display:inline-block;background:#fff;color:#101216;border-radius:12px;padding:3px 16px;font-weight:700;margin-right:14px">${i * 5 + k + 1}</span>${n}</div>`).join('')}</div>`).join('')}`);
+    await p.waitForTimeout(500); await p.screenshot({ path: out, fullPage: true, type: 'jpeg', quality: 90 }); await b.close(); srv.close(); return;
+  }
   const HU = 1300, ulica = process.env.BEZ_ULICE ? '' : await foto('ulica=1', HU); if (process.argv[3] == 'ulica') { fs.writeFileSync(out, Buffer.from(ulica.split(',')[1], 'base64')); await b.close(); srv.close(); return; }
   for (let i = 0; i < 3; i++) { const gap = [20, 21.5, 29][i], H = Math.round(W / (rows[i].length * gap + 6) * 52); img.push([await foto(`row=${i}&gap=${gap}`, H), H]); }
   await p.setViewportSize({ width: W, height: 800 });
