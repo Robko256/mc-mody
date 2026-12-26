@@ -1,10 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
 ## 2026-12-26 – Religion: ľudia kultu cez GeckoLib (modernizácia, 12. časť)
-- **Stav**: všetkých 35 postáv kultu (7 hodností × 5 bohov) má nové hladké modely s kĺbmi, ohybným rúchom a plášťom a vlastné pohyby: pokoj, gesto hodnosti, chôdza, kľak, úklon, zrod (`elite/client/mesh`, `docs/religion/05` časť Kód). Nové podobenky v okne kultu. Koncept ľudí moderného veľkomesta (`docs/civilization/33`) čaká na rozhodnutie zakladateľa, v kóde nie je.
+- **Stav**: všetkých 35 postáv kultu (7 hodností × 5 bohov) má nové hladké modely s kĺbmi, ohybným rúchom a plášťom a vlastné pohyby: pokoj, gesto hodnosti, chôdza, kľak, úklon, zrod (`elite/client/mesh`, `docs/religion/05` časť Kód). Nové podobenky v okne kultu. Druhý koncept ľudí a ulice (moderný stredovek a antika bez telefónov, `docs/civilization/33`) čaká na rozhodnutie zakladateľa, v kóde nie je.
 - **Testy**: JUnit (nový `PeopleModelTest`), GameTesty Religion, snímky `REVIEW_SCENE=postavy` a `sudca`.
 - **Neoverené**: hranie rukou, výkon na cieľovom stroji.
-- **Ďalší krok**: kuriéri kultu a ďalšie zložité postavy okrem zakladateľa tou istou cestou; ľudia veľkomesta po odpovedi zakladateľa.
+- **Ďalší krok**: kuriéri kultu a ďalšie zložité postavy okrem zakladateľa tou istou cestou; ľudia a domy mesta po odpovedi zakladateľa.
 
 ## 2026-12-26 – Governance: zbúranie Štátneho domu (modernizácia, 11. časť)
 - **Stav**: hlava štátu zbúra Štátny dom v okne štátu na dva kliky (`StateHouse.raze`, `docs/governance/12`), peniaze sa nevracajú, udalosť je v kronike.
