@@ -107,7 +107,7 @@ public final class ReviewCapture {
         });
         steps.add(mc -> {
             String scene = scene();
-            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
+            // REVIEW_SCENE: hmyz, podoba (sieň s oboma podobami), styl (všetky podoby), premena, okno, clenovia (skúšanie členov), nekromant, dimenzionista, prizrak, sudca, architekt, svorka, autorita (schopnosti zakladateľa), pav (páv, mora a sentimonštrá), skaza (zborený dom a jeho obnova), pohyb alebo pohyb_<číslo pozície> (premeny, postoje a gestá členov s videami), kolesa (šesť kolies pri dvoch mierkach), tvory (štyri druhy svorky s videami); bez hodnoty všetko okrem členov.
             if (scene.isEmpty() || scene.equals("hmyz")) insects();
             if (scene.isEmpty() || scene.equals("podoba")) stage();
             if (scene.isEmpty() || scene.equals("premena")) change();
@@ -121,7 +121,7 @@ public final class ReviewCapture {
             if (scene.equals("clenovia")) members();
             if (scene.equals("polnoc")) midnight();
             if (scene.equals("autorita") || scene.equals("moci")) ReignScene.script(this, scene.equals("moci"));
-            if (scene.equals("pav")) PlumeScene.script(this);
+            if (scene.equals("pav") || scene.equals("skaza")) PlumeScene.script(this, scene.equals("skaza"));
             if (scene.equals("nekromant")) NecroScene.script(this);
             if (scene.equals("dimenzionista")) DimenScene.script(this);
             if (scene.equals("prizrak")) PhantomScene.script(this);

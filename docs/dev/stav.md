@@ -2,7 +2,7 @@
 
 ## 2026-12-26 – Elite: obnova zničeného mesta
 - **Stav**: čo zborí beh sentimonštra, sa zapamätá aj s obsahom a po jeho odvolaní sa dá vrátiť (`reign/Ruins`, `docs/elite/08`). Tlačidlo Obnoviť v okne G, záložka Sentimonštrá; príkaz `/elita obnova`.
-- **Testy**: GameTesty `reign_*` (nový `reign_ruins`), snímky `REVIEW_SCENE=moci`.
+- **Testy**: GameTesty `reign_*` (nový `reign_ruins`), snímky `REVIEW_SCENE=skaza`.
 - **Neoverené**: hranie rukou, skaza v meste s bankou a obchodmi, veľmi veľká skaza (strop 60 000 blokov).
 - **Ďalší krok**: koncept hrdinov proti Elite (`docs/elite/10-hrdinovia.md`), bez kódu, čaká na zakladateľa.
 
