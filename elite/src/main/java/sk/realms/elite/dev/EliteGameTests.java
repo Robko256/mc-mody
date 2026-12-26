@@ -558,7 +558,11 @@ public final class EliteGameTests {
         ServerLevel level = helper.getLevel();
         // Vysoko nad ostatnými testami, na vlastnej kamennej doske.
         BlockPos at = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxY() - 60);
-        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) {
+            // Stavba trvá pol minúty, kraj pozemku sa dovtedy nesmie uvoľniť z pamäte.
+            level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
+            level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+        }
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
         f.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         f.setYRot(0);
@@ -580,6 +584,7 @@ public final class EliteGameTests {
             helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.NONE && o.manor == null, "dom sa nedal zbúrať");
             helper.assertTrue(level.getBlockState(door).isAir() && level.getBlockState(new BlockPos(at.getX(), at.getY() - 1, at.getZ() + 33)).is(net.minecraft.world.level.block.Blocks.STONE), "terén sa nevrátil");
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, false);
             EliteService.dismiss(server);
             EliteService.reset();
         });
