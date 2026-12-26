@@ -29,4 +29,3 @@ Object.assign(SCN,{
   for(let i=0;i<12;i++){if(i==6||i==7)continue;const t=i/12;tp(S,(i>7?4:0)+Math.sin(i),38+t*34,-18-t*86,i%2?1.6:4.4,3.6,i%2?4.4:1.6,mat('#e2b04a'),{rz:i>7?.5:0})}halo(S,2,56,-64,40,HV.l,.7);pt(0,70,-60,'#ffd070',5000,320);pt(-52,40,50,'#ffd890',1300,120);pt(52,40,50,'#ff8a5a',1700,130);
   const k=new T.PerspectiveCamera(32,W/H,1,3000);k.position.set(0,60,236);k.lookAt(0,58,-30);r.toneMappingExposure=1.25;r.render(S,k)}
 });
-await SCN[q.get('s')]();document.title='ready';
