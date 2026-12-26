@@ -19,8 +19,8 @@ def main(root: Path):
     shots = [s for s in json.loads((src / "captures.json").read_text(encoding="utf-8"))["shots"] if s["name"].startswith("stavby/")]
     for s in shots:
         im = Image.open(src / s["file"]).convert("RGB")
-        if "_house_" in s["name"]:
-            # Domy sú vysoké: berie sa celá výška snímky, okolie po stranách sa zrkadlovo doplní.
+        if "_house_" in s["name"] or s["name"].endswith(("_town_hall_m", "_tavern_m", "_treasury_m", "_baths", "_arena")):
+            # Domy a verejné budovy sú vysoké: berie sa celá výška snímky, okolie po stranách sa zrkadlovo doplní.
             side = (im.height * W // H - im.width) // 2
             wide = Image.new("RGB", (im.width + 2 * side, im.height))
             wide.paste(im, (side, 0))

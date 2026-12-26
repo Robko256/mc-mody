@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "realms_civilization:block/town/statue"
+    },
+    "facing=west": {
+      "model": "realms_civilization:block/town/statue",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "realms_civilization:block/town/statue",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "realms_civilization:block/town/statue",
+      "y": 270
+    }
+  }
+}

@@ -289,7 +289,7 @@ public final class RealmService {
             if (!x.working()) continue;
             Blueprint.Kind k = x.kind();
             // Služby sa obsadzujú podľa počtu ľudí, nie podľa počtu stoličiek; rátajú sa len miesta, ktoré určil hráč.
-            boolean service = k == Blueprint.Kind.SCHOOL || k == Blueprint.Kind.INFIRMARY || k == Blueprint.Kind.WAREHOUSE || k == Blueprint.Kind.BUILDER || k == Blueprint.Kind.GUARDHOUSE || k == Blueprint.Kind.CHURCH || k == Blueprint.Kind.ACADEMY || k == Blueprint.Kind.OFFICE;
+            boolean service = k == Blueprint.Kind.SCHOOL || k == Blueprint.Kind.INFIRMARY || k == Blueprint.Kind.WAREHOUSE || k == Blueprint.Kind.BUILDER || k == Blueprint.Kind.GUARDHOUSE || k == Blueprint.Kind.CHURCH || k == Blueprint.Kind.ACADEMY || k == Blueprint.Kind.OFFICE || k == Blueprint.Kind.BATHS || k == Blueprint.Kind.ARENA;
             if (!service || x.workplace().wanted >= 0) open += Math.max(0, x.wanted() - staff.getOrDefault(x.id(), 0));
         }
         return Math.max(0, open - idle);

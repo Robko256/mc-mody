@@ -84,6 +84,9 @@ public final class CivContent {
     // C9: pulty inštitúcií
     public static final DeferredBlock<DeskBlock> HARBOR_DESK = desk("harbor_desk", Place.WORK, 14), SHIP_TABLE = desk("ship_table", Place.WORK, 12), ALTAR = stoneDesk("altar", 0),
             RUNE_LECTERN = desk("rune_lectern", Place.WORK, 14), OFFICE_DESK = desk("office_desk", Place.WORK, 13);
+    /** Kúpele a aréna (docs/civilization/35). */
+    public static final DeferredBlock<BathStoveBlock> BATH_STOVE = BLOCKS.registerBlock("town_bath_stove", BathStoveBlock::new, p -> p.mapColor(MapColor.STONE).strength(3.0F, 6.0F).sound(SoundType.STONE).noOcclusion().lightLevel(st -> 11));
+    public static final DeferredBlock<DeskBlock> GAMES_GONG = desk("town_gong", Place.WORK, 16);
     // Podsvetie: kamenný palác
     public static final DeferredBlock<DeskBlock> GUEST_BOOK = desk("guest_book", Place.DEN, 14), DEN_BAR = desk("den_bar", Place.DEN, 13), SECRET_CABINET = desk("secret_cabinet", Place.DEN_SECRETS, 16),
             BOND_CHEST = desk("bond_chest", Place.DEN_PEOPLE, 13), DEN_TABLE = desk("den_table", Place.DEN_CELLAR, 15), LISTENING_TUBE = desk("listening_tube", Place.DEN_SECRETS, 16);
@@ -183,12 +186,21 @@ public final class CivContent {
         for (String n : List.of("window", "casement")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade.Joined(p, Facade.Form.WALL, true), glass));
         for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_awning_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, false), hang));
         for (String c : Facade.CLOTHS) all.add(BLOCKS.registerBlock("town_banner_" + c, p -> new Facade.Joined(p, Facade.Form.HANG, true), hang));
-        for (String n : List.of("flower_box", "clock", "medallion")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.HANG), hang));
+        for (String n : List.of("flower_box", "medallion")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.HANG), hang));
         all.add(BLOCKS.registerBlock("town_lantern", p -> new Facade(p, Facade.Form.HANG), p -> hang.apply(p).lightLevel(s -> 15)));
         all.add(BLOCKS.registerBlock("town_garland", p -> new Facade(p, Facade.Form.ROPE), hang));
         all.add(BLOCKS.registerBlock("town_goods", Facade.Goods::new, p -> wooden(p).forceSolidOff()));
         all.add(BLOCKS.registerBlock("town_balustrade", p -> new Facade(p, Facade.Form.RAIL), p -> open.apply(p).forceSolidOff()));
         all.add(BLOCKS.registerBlock("town_pedestal", p -> new Facade(p, Facade.Form.FLOOR), p -> open.apply(p).forceSolidOff()));
+        // Verejné budovy (docs/civilization/35).
+        for (String n : List.of("clock", "tower_clock")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade.Clock(p, n.startsWith("tower")), hang));
+        all.add(BLOCKS.registerBlock("town_arcade", p -> new Facade.Joined(p, Facade.Form.WALL, false), p -> open.apply(p).forceSolidOff()));
+        all.add(BLOCKS.registerBlock("town_pillar", p -> new Facade.Joined(p, Facade.Form.POST, true), open));
+        for (String n : List.of("lion", "statue")) all.add(BLOCKS.registerBlock("town_" + n, p -> new Facade(p, Facade.Form.STATUE), open));
+        all.add(BLOCKS.registerBlock("town_spout", Facade.Spout::new, hang));
+        all.add(BLOCKS.registerBlock("town_door", p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.COPPER, p), open));
+        all.add(BATH_STOVE);
+        all.add(GAMES_GONG);
         return all;
     }
 

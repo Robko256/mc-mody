@@ -610,6 +610,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Pri pulte sa ľudia rozostúpia po miestnosti, nestoja všetci na jednom mieste. Mimo pultu ostáva miesto, ako je. */
         private BlockPos stand(ServerLevel level, BlockPos at) {
             if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return at;
+            if (LeisureService.seat(level.getBlockState(at))) return at.above();                    // sedadlo v aréne: treba naň vyjsť
             List<BlockPos> free = free(level, at);
             return free.isEmpty() ? at : free.get(Math.floorMod(mob.getUUID().hashCode(), free.size()));
         }
@@ -708,6 +709,7 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
         /** Lavička: dosadne si a pozerá smerom, ktorým je otočená. */
         private boolean bench() {
             BlockState b = mob.level().getBlockState(post);
+            if (work == null && LeisureService.seat(b)) return stands(b);
             if (!b.is(sk.realms.civilization.content.CivContent.STREET_BENCH.get())) return false;
             if (mob.sitting()) return true;
             if (mob.blockPosition().distSqr(post) > 5) return false;
@@ -720,6 +722,38 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             mob.setYHeadRot(yaw);
             mob.hold(ItemStack.EMPTY);
             return true;
+        }
+
+        /** Divák v aréne: sadne si na stupeň hľadiska tvárou k piesku. */
+        private boolean stands(BlockState b) {
+            if (mob.sitting()) return true;
+            if (mob.blockPosition().distSqr(post) > 5) return false;
+            mob.getNavigation().stop();
+            mob.sit(true);
+            mob.setDeltaMovement(Vec3.ZERO);
+            Direction front = b.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite();
+            mob.snapTo(post.getX() + 0.5 + front.getStepX() * 0.2, post.getY() + 0.5, post.getZ() + 0.5 + front.getStepZ() * 0.2, front.toYRot(), 0);
+            mob.setYBodyRot(front.toYRot());
+            mob.setYHeadRot(front.toYRot());
+            mob.hold(ItemStack.EMPTY);
+            return true;
+        }
+
+        /** Gladiátor stojí tvárou k súperovi; na hrách sa striedajú údery, pri výcviku menej často a potichu. */
+        private void fight() {
+            mob.hold(new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            ServerLevel level = (ServerLevel) mob.level();
+            java.util.UUID rival = LeisureService.rival(work, mob.citizenId);
+            CitizenEntity foe = rival == null ? null : level.getEntitiesOfClass(CitizenEntity.class, mob.getBoundingBox().inflate(4)).stream().filter(o -> rival.equals(o.citizenId())).findFirst().orElse(null);
+            if (foe == null) return;
+            mob.getLookControl().setLookAt(foe);
+            boolean games = WorkService.evening(WorkService.clock(level));
+            int beat = games ? 24 : 60, turn = mob.citizenId.compareTo(rival) < 0 ? 0 : beat / 2;
+            if (level.getGameTime() % beat != turn) return;
+            mob.swing(InteractionHand.MAIN_HAND);
+            if (!games) return;
+            level.playSound(null, mob.blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK.value(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.5F, 0.9F + mob.getRandom().nextFloat() * 0.3F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, foe.getX(), foe.getY() + 1.2, foe.getZ(), 4, 0.2, 0.3, 0.2, 0.1);
         }
 
         @Override
@@ -755,6 +789,10 @@ public class CitizenEntity extends PathfinderMob implements com.geckolib.animata
             }
             if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.WAREHOUSE) {
                 mob.hold(load);
+                return;
+            }
+            if (work.kind() == sk.realms.civilization.build.Blueprint.Kind.ARENA) {
+                fight();
                 return;
             }
             mob.hold(new ItemStack(switch (work.kind()) {

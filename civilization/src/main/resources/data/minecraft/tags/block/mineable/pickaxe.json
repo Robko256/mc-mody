@@ -32,7 +32,15 @@
     "realms_civilization:town_lantern",
     "realms_civilization:town_balustrade",
     "realms_civilization:town_pedestal",
+    "realms_civilization:town_medallion",
     "realms_civilization:town_clock",
-    "realms_civilization:town_medallion"
+    "realms_civilization:town_tower_clock",
+    "realms_civilization:town_arcade",
+    "realms_civilization:town_pillar",
+    "realms_civilization:town_lion",
+    "realms_civilization:town_statue",
+    "realms_civilization:town_spout",
+    "realms_civilization:town_bath_stove",
+    "realms_civilization:town_door"
   ]
 }

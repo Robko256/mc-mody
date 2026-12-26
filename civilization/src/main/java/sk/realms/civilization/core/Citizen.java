@@ -164,6 +164,8 @@ public final class Citizen {
     public transient int safe;
     /** Dnes ho obslúžil kostol a úrad; dôvody spokojnosti od ďalších modov (neukladá sa). */
     public transient boolean blessed, attended;
+    /** Včera bol v teplých kúpeľoch; pamätá si nedávne hry; má lístok na dnešné (neukladá sa). */
+    public transient boolean bathed, amused, ticket;
     public transient List<Mood> extra = List.of();
     /** O koľko % menia výkon jeho emócie (neukladá sa, počíta {@code MindLink}). */
     public transient int drive;
