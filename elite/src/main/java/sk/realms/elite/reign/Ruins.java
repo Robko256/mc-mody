@@ -61,7 +61,11 @@ public final class Ruins {
             }
             BlockEntity be = level.getBlockEntity(p);
             log.put(p, new RuinsData.Entry(st, be == null ? null : be.saveWithFullMetadata(level.registryAccess()), by.id, false));
-            level.levelEvent(2001, p, Block.getId(st));
+            // Žiadne omrvinky: celý blok zmizne v papuli, alebo ho náraz odhodí.
+            boolean eaten = breaker != null && !by.is(sk.realms.elite.core.Senti.BEHEMOTH);
+            net.minecraft.world.phys.Vec3 mid = net.minecraft.world.phys.Vec3.atCenterOf(p), from = breaker == null ? mid : breaker.getEyePosition();
+            Arcana.block(level, p, st, eaten ? from.subtract(mid) : mid.subtract(from).multiply(1, 0, 1).normalize(), eaten);
+            if (level.getRandom().nextInt(3) == 0) level.playSound(null, p, st.getSoundType(level, p, breaker).getBreakSound(), SoundSource.BLOCKS, 1, 0.8F);
             level.setBlock(p, st.getFluidState().createLegacyBlock(), QUIET);
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);

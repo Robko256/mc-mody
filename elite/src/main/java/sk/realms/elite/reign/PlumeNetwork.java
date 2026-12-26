@@ -92,11 +92,11 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Výjav z 3D modelov ({@link Act}): kŕdeľ (dx = šírka, dy = výška nad zemou), vlna (dx = polomer), let a reťaz (smer do cieľa), páví vejár (smer, nulový = do kruhu), výjav na mieste (natočenie, mierka, náklon). */
+    /** Výjav z 3D modelov ({@link Act}): kŕdeľ (dx = šírka, dy = výška nad zemou), vlna (dx = polomer), let a reťaz (smer do cieľa), páví vejár (smer, nulový = do kruhu), výjav na mieste (natočenie, mierka, náklon), vytrhnutý blok ({@code act} = číslo stavu bloku; smer do papule, alebo smer odhodenia pri {@code count} 1). */
     public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int act, int count) implements CustomPacketPayload {
-        public static final int BURST = 0, RING = 1, FLY = 2, FAN = 3, CHAIN = 4, PLAY = 5;
+        public static final int BURST = 0, RING = 1, FLY = 2, FAN = 3, CHAIN = 4, PLAY = 5, BLOCK = 6;
         public static final Type<Glimpse> TYPE = new Type<>(id("glimpse"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeByte(g.act).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readByte(), b.readByte()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeVarInt(g.act).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readByte()));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -21,11 +21,14 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
 import org.jspecify.annotations.Nullable;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.reign.Act;
@@ -50,18 +53,77 @@ final class Acts {
     private Acts() {
     }
 
-    static boolean none() { return ALL.isEmpty(); }
+    static boolean none() { return ALL.isEmpty() && BLOCKS.isEmpty(); }
 
-    static void clear() { ALL.clear(); }
+    static void clear() {
+        ALL.clear();
+        BLOCKS.clear();
+    }
+
+    /** Vytrhnutý blok sveta na ceste do papule alebo na zem. */
+    private record Torn(Glimpse g, MovingBlockRenderState look, float since, float ground) { }
+
+    private static final List<Torn> BLOCKS = new ArrayList<>();
+    private static final int TORN = 160, TORN_LIFE = 26;
+
+    private static void tear(Glimpse g) {
+        var level = Minecraft.getInstance().level;
+        var state = Block.stateById(g.act());
+        if (level == null || state.getRenderShape() != RenderShape.MODEL) return;
+        if (BLOCKS.size() >= TORN) BLOCKS.removeFirst();
+        BlockPos at = BlockPos.containing(g.x(), g.y(), g.z());
+        MovingBlockRenderState b = new MovingBlockRenderState();
+        b.randomSeedPos = b.blockPos = at;
+        b.blockState = state;
+        b.biome = level.getBiome(at);
+        b.cardinalLighting = level.cardinalLighting();
+        b.lightEngine = level.getLightEngine();
+        int down = 0;
+        BlockPos land = at.offset(Math.round(g.dx() * 4), 0, Math.round(g.dz() * 4));
+        while (down < 24 && level.getBlockState(land.below(down + 1)).getCollisionShape(level, land.below(down + 1)).isEmpty()) down++;
+        BLOCKS.add(new Torn(g, b, Visions.now(), down));
+    }
+
+    private static void torn(PoseStack pose, SubmitNodeCollector out, CameraRenderState cam, float now) {
+        BLOCKS.removeIf(b -> now - b.since > TORN_LIFE);
+        for (Torn b : BLOCKS) {
+            Glimpse g = b.g;
+            boolean eaten = g.count() == 0;
+            float own = Mth.frac((float) (g.x() * 0.37 + g.y() * 0.61 + g.z() * 0.83)), t = (now - b.since) / TORN_LIFE, k = Mth.clamp(eaten ? t * 1.5F - own * 0.5F : t * 1.25F, 0, 1), size;
+            pose.pushPose();
+            pose.translate(g.x() + 0.5 - cam.pos.x, g.y() + 0.5 - cam.pos.y, g.z() + 0.5 - cam.pos.z);
+            if (eaten) {
+                // Zakýve sa, vytrhne sa a po oblúku vletí do papule.
+                float e = k * k;
+                pose.translate(g.dx() * e, g.dy() * e + Mth.sin(k * Mth.PI) * 0.9F, g.dz() * e);
+                size = 0.98F * (1 - 0.8F * e) * (1 - Morphs.smooth(0.92F, 1, k));
+            } else {
+                float up = 1.6F + own * 2.4F, y = Math.max(-b.ground, up * k * 1.6F - (up * 1.6F + b.ground) * k * k), far = 2.5F + own * 4;
+                pose.translate((g.dx() + (own - 0.5F) * 0.7F) * far * k, y, (g.dz() + (0.5F - own) * 0.7F) * far * k);
+                size = 0.9F * (1 - Morphs.smooth(0.85F, 1, t));
+            }
+            pose.mulPose(Axis.YP.rotation(k * (own - 0.5F) * 7));
+            pose.mulPose(Axis.XP.rotation(k * (2 + own * 4)));
+            pose.scale(Math.max(0.001F, size), Math.max(0.001F, size), Math.max(0.001F, size));
+            pose.translate(-0.5F, -0.5F, -0.5F);
+            out.submitMovingBlock(pose, b.look);
+            pose.popPose();
+        }
+    }
 
     static void accept(Glimpse g) {
+        if (g.kind() == Glimpse.BLOCK) {
+            tear(g);
+            return;
+        }
         if (ALL.size() >= MOST) ALL.removeFirst();
         ALL.add(new Show(g, Act.of(g.act()), Visions.now()));
     }
 
     static void submit(PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
-        if (ALL.isEmpty()) return;
         float now = Visions.now();
+        torn(pose, out, cam, now);
+        if (ALL.isEmpty()) return;
         ALL.removeIf(s -> now - s.since > s.life());
         Brush b = new Brush(pose, out, cam);
         for (Show s : ALL) {

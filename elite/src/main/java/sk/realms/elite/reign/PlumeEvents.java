@@ -10,7 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
@@ -24,6 +26,8 @@ import sk.realms.elite.world.EliteService;
 
 /** Udalosti hry, cez ktoré fungujú palica, vejár, predmety s pierkom a slabiny amokov. */
 final class PlumeEvents {
+    private static final java.util.Map<LivingEntity, net.minecraft.world.entity.Entity> DYING = new java.util.HashMap<>();
+
     private PlumeEvents() {
     }
 
@@ -31,6 +35,22 @@ final class PlumeEvents {
         bus.addListener(EventPriority.HIGH, LivingIncomingDamageEvent.class, e -> {
             if (!(e.getEntity() instanceof ServerPlayer sp) || !EliteService.founder(sp) || e.getAmount() <= 0) return;
             if (Plumes.ward(sp, e.getSource(), e.getAmount())) e.setCanceled(true);
+        });
+        // Koho zabije on alebo jeho bytosť, ten sa rozpadne na hmotu, nie na obláčik; korisť po ňom ostane.
+        bus.addListener(EventPriority.LOWEST, LivingDeathEvent.class, e -> {
+            LivingEntity dead = e.getEntity();
+            if (e.isCanceled() || dead.level().isClientSide() || dead instanceof net.minecraft.world.entity.player.Player || dead instanceof FormEntity || dead.is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return;
+            var by = e.getSource().getEntity();
+            if (by instanceof FormEntity || by instanceof ServerPlayer sp && EliteService.founder(sp) && EliteService.magic(sp)) DYING.put(dead, by);
+        });
+        bus.addListener(ServerTickEvent.Post.class, e -> {
+            if (DYING.isEmpty()) return;
+            DYING.forEach((dead, by) -> {
+                if (dead.isRemoved()) return;
+                Beasts.vanish(dead, by instanceof FormEntity ? by : null);
+                dead.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            });
+            DYING.clear();
         });
         // Otvorený vejár zastaví aj cudzie moci, ktoré prichádzajú ako účinky.
         bus.addListener(MobEffectEvent.Applicable.class, e -> {
