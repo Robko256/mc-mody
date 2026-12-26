@@ -190,12 +190,14 @@ public final class ArchitectGameTests {
         done(h);
     }
 
-    /** Príkaz zastaví rozmýšľajúce bytosti, nemŕtvych nie; rana ho zlomí. */
+    /** Príkaz poslúchne každý tvor, aj nemŕtvy; rana ho zlomí. */
     private static void order(GameTestHelper h) {
         ServerPlayer p = appointed(h);
         Mob zombie = mob(h, EntityType.HUSK, 5, 4);
-        h.assertTrue(use(p, Power.ORDER, false) == Refusal.NO_MIND, "nemŕtvy myseľ nemá");
+        zombie.setTarget(p);
+        h.assertTrue(use(p, Power.ORDER, false) == Refusal.NONE && Psyche.holds(zombie) && zombie.getTarget() == null, "poslúchnuť má aj zombík");
         zombie.discard();
+        Psyche.rested();
         Mob pillager = mob(h, EntityType.PILLAGER, 5, 4);
         pillager.setTarget(p);
         h.assertTrue(use(p, Power.ORDER, false) == Refusal.NONE && Psyche.holds(pillager) && pillager.getTarget() == null, "pillager mal poslúchnuť");
@@ -220,13 +222,13 @@ public final class ArchitectGameTests {
         done(h);
     }
 
-    /** Úder nezraní nikoho, nemŕtvych sa netýka a hráča nechytí dvakrát po sebe. Štít zoberie to, čo zahmlieva myseľ. */
+    /** Úder zraní a zastaví každého tvora aj nemŕtveho a hráča nechytí dvakrát po sebe. Štít zoberie to, čo zahmlieva myseľ. */
     private static void strike(GameTestHelper h) {
         ServerPlayer p = appointed(h), a = player(h, "a", 4, 5, 0);
         Mob spider = mob(h, EntityType.SPIDER, 5, 4), husk = mob(h, EntityType.HUSK, 3, 6);
         float health = spider.getHealth();
-        h.assertTrue(use(p, Power.STRIKE, false) == Refusal.NONE && Psyche.holds(spider) && !Psyche.holds(husk) && spider.getHealth() == health, "úder má omráčiť živých bez zranenia");
-        h.assertTrue(a.hasEffect(MobEffects.SLOWNESS) && a.getHealth() == a.getMaxHealth(), "hráča má na chvíľu prerušiť");
+        h.assertTrue(use(p, Power.STRIKE, false) == Refusal.NONE && Psyche.holds(spider) && Psyche.holds(husk) && spider.getHealth() < health, "úder má zraniť a omráčiť každého");
+        h.assertTrue(a.hasEffect(MobEffects.SLOWNESS) && a.getHealth() > 0, "hráča má na chvíľu prerušiť");
         a.removeAllEffects();
         Psyche.strike(p);
         h.assertTrue(!a.hasEffect(MobEffects.SLOWNESS), "hráč má byť po údere chvíľu odolný");

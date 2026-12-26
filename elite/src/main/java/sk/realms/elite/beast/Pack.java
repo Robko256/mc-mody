@@ -8,9 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.MinecraftServer;
@@ -47,11 +44,14 @@ import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.world.EconomyService;
 import sk.realms.elite.RealmsElite;
+import sk.realms.elite.arts.Arts;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
 import sk.realms.elite.beast.Beast.Breed;
 import sk.realms.elite.beast.Beastlord.Command;
 import sk.realms.elite.beast.Beastlord.Friend;
 import sk.realms.elite.beast.Beastlord.Refusal;
 import sk.realms.elite.beast.Beastlord.State;
+import sk.realms.elite.trial.Seat;
 
 /**
  * Telá svorky. Člen je skutočné zviera s putom {@link Kin}: doma je celé uložené v zázname, vo svete žije ďalej ono samo, takže má
@@ -59,7 +59,6 @@ import sk.realms.elite.beast.Beastlord.State;
  */
 public final class Pack {
     private static final int THREAT = 24, POST = 16, FAR = 32, LOSE = 56;
-    static final DustParticleOptions EMBER = new DustParticleOptions(0xFF7A22, 1.1F);
     private static final Map<Integer, Mob> LOADED = new HashMap<>();
     /** Na koho má svorka ísť a dokedy; votrelci na území k nim pribudnú sami. */
     private static final Map<LivingEntity, Integer> MARKED = new HashMap<>();
@@ -163,7 +162,7 @@ public final class Pack {
     private static void greet(Mob m) {
         if (m instanceof Beast x) x.bowFor(30);
         if (m.level() instanceof ServerLevel level) {
-            level.sendParticles(EMBER, m.getX(), m.getY(0.6), m.getZ(), 26, m.getBbWidth() * 0.6, m.getBbHeight() * 0.4, m.getBbWidth() * 0.6, 0);
+            Arts.emblem(level, Emblem.PAW, m, m.position(), false);
             level.playSound(null, m.getX(), m.getY(), m.getZ(), SoundEvents.WOLF_SOUNDS.values().iterator().next().adultSounds().ambientSound().value(), SoundSource.PLAYERS, 0.8F, 0.8F);
         }
     }
@@ -217,8 +216,7 @@ public final class Pack {
     }
 
     private static void leaves(ServerLevel level, Mob m) {
-        level.sendParticles(EMBER, m.getX(), m.getY(0.5), m.getZ(), 18, m.getBbWidth() * 0.5, m.getBbHeight() * 0.4, m.getBbWidth() * 0.5, 0);
-        level.sendParticles(ParticleTypes.POOF, m.getX(), m.getY(0.4), m.getZ(), 6, 0.3, 0.3, 0.3, 0.01);
+        Arts.leave(m, Seat.PACK_LORD);
     }
 
     /** Privolá toho istého späť na miesto {@code at}. */
@@ -384,7 +382,7 @@ public final class Pack {
         MARKED.clear();
         chase(sp, t, 1200);
         ServerLevel level = sp.level();
-        level.sendParticles(EMBER, t.getX(), t.getY() + t.getBbHeight() + 0.4, t.getZ(), 12, 0.2, 0.1, 0.2, 0);
+        Arts.emblem(level, Emblem.CLAW, t, t.position(), false);
         return r;
     }
 
@@ -513,9 +511,6 @@ public final class Pack {
         double yaw = Math.toRadians(sp.getYRot()), side = (index % 4 - 1.5) * (1.8 + width * 0.6), behind = 2.4 + width * 0.6 + index / 4 * 2.4;
         return new Vec3(sp.getX() - Math.cos(yaw) * side + Math.sin(yaw) * behind, sp.getY(), sp.getZ() - Math.sin(yaw) * side - Math.cos(yaw) * behind);
     }
-
-    /** Lístie okolo brány alebo pod labou. */
-    static void rustle(ServerLevel level, Vec3 at, int n) { level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ORANGE_TERRACOTTA.defaultBlockState()), at.x, at.y, at.z, n, 0.6, 0.5, 0.6, 0.04); }
 
     private static final class March extends Goal {
         private final Mob mob;

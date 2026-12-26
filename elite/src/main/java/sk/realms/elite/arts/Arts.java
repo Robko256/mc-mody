@@ -172,7 +172,7 @@ public final class Arts {
         if (prey(sp, at)) return at;
         Vec3 look = sp.getViewVector(1);
         LivingEntity best = null;
-        double most = 0.9;
+        double most = 0.8;
         for (LivingEntity e : near(sp, sp.position(), reach)) {
             Vec3 d = e.getBoundingBox().getCenter().subtract(sp.getEyePosition());
             double dot = d.normalize().dot(look) - d.length() * 0.004;
@@ -321,5 +321,30 @@ public final class Arts {
             stop(p);
             hud(p);
         }
+    }
+
+    /** Zruší čakanie všetkých činov (skúšky a snímky). */
+    public static void rested(ServerPlayer sp) { READY.remove(sp.getUUID()); }
+
+    /** Znak z kociek nad tvorom alebo miestom; pre staršie moci členov, ktoré nejdú cez čin. */
+    public static void emblem(ServerLevel level, ArtsNetwork.Emblem what, @Nullable Entity on, Vec3 at, boolean breaks) {
+        ArtsNetwork.around(level, at, new Fx(Show.EMBLEM.ordinal(), 0, on == null ? 0 : on.getId(), at, at, breaks ? 26 : 22, what.ordinal() + (breaks ? 100 : 0), List.of()));
+    }
+
+    /** Vlna v zemi vo farbe člena. */
+    public static void wave(ServerLevel level, Vec3 at, int radius, int color) { ArtsNetwork.around(level, at, new Fx(Show.WAVE.ordinal(), 0, 0, at, at, 12 + radius * 2, radius, List.of(color))); }
+
+    /** Telo odíde po kusoch, ako keď pod rukou tohto člena zomrie. Volá sa tesne pred odstránením tvora. */
+    public static void leave(LivingEntity e, Seat seat) {
+        if (e.level() instanceof ServerLevel level) ArtsNetwork.around(level, e.position(), new Fx(Show.DIE.ordinal(), 0, e.getId(), e.position(), e.position(), 22, seat.ordinal(), List.of()));
+    }
+
+    /**
+     * Rana späť útočníkovi. Vybuchujúci creeper je počas vlastného výbuchu už mŕtvy, hoci má životy, a zranenie by zhodilo hru;
+     * dostane ju až v ďalšom tiku, ak ešte existuje.
+     */
+    public static void back(LivingEntity by, Runnable blow) {
+        if (!(by instanceof net.minecraft.world.entity.monster.Creeper) || !(by.level() instanceof ServerLevel level)) blow.run();
+        else level.getServer().schedule(new net.minecraft.server.TickTask(level.getServer().getTickCount(), () -> { if (by.isAlive()) blow.run(); }));
     }
 }

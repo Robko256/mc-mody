@@ -56,7 +56,7 @@ final class LawArts {
                 Vec3 d = sp.position().subtract(e.position());
                 double far = d.length();
                 Arts.loose(e);
-                if (far > 2.2) Arts.push(e, d.normalize().scale(Math.min(2.6, 0.3 + far * 0.17)).add(0, 0.28, 0));
+                if (far > 2.2) Arts.push(e, d.normalize().scale(Math.min(2.4, 0.08 + far * 0.13)).add(0, 0.28, 0));
                 Arts.sound(e, SoundEvents.CHAIN_BREAK, 1, 0.8F);
                 return false;
             }
@@ -117,7 +117,7 @@ final class LawArts {
                 Arts.sound(e, SoundEvents.ANVIL_LAND, 1.2F, 0.5F);
                 Arts.sound(e, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.4F, 0.8F);
                 Vec3 at = e.position();
-                Arts.hurt(sp, e, Math.min(60, 14 + guilt * 2));
+                Arts.hurt(sp, e, Math.min(60, 26 + guilt * 2));
                 GUILT.remove(e.getUUID());
                 for (LivingEntity x : Arts.near(sp, at, 3.2)) if (x != e) {
                     Arts.hurt(sp, x, 5);
@@ -164,7 +164,7 @@ final class LawArts {
         e.setCanceled(true);
         who.invulnerableTime = 0;
         Arts.quiet = true;
-        who.hurtServer(level, level.damageSources().magic(), back);
+        Arts.back(who, () -> who.hurtServer(level, level.damageSources().magic(), back));
         Arts.quiet = false;
         Arts.sound(who, SoundEvents.CHAIN_HIT, 1.2F, 0.6F);
     }

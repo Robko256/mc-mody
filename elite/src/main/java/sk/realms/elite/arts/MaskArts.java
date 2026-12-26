@@ -94,7 +94,7 @@ final class MaskArts {
             public boolean tick(int age) {
                 if (age < 22) return e.isAlive();
                 Arts.sound(e, SoundEvents.GLASS_BREAK, 1.2F, 0.6F);
-                Arts.hurt(sp, e, 12 + Math.min(40, e.getMaxHealth() * 0.45F));
+                Arts.hurt(sp, e, 17 + Math.min(40, e.getMaxHealth() * 0.45F));
                 return false;
             }
         });

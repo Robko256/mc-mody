@@ -77,10 +77,10 @@ public class Figment extends PathfinderMob {
         if (level() instanceof ServerLevel level && (level.getServer().getTickCount() >= until || level.getEntity(owner()) == null)) vanish();
     }
 
-    /** Rozplynie sa v dyme. */
+    /** Rozpadne sa na črepy masky. */
     void vanish() {
         if (isRemoved() || !(level() instanceof ServerLevel level)) return;
-        PhantomNetwork.around(level, position(), PhantomNetwork.Fx.at(PhantomNetwork.Effect.PUFF, position(), 24));
+        sk.realms.elite.arts.Arts.leave(this, sk.realms.elite.trial.Seat.PHANTOM);
         Guile.whisper(level, position());
         discard();
     }

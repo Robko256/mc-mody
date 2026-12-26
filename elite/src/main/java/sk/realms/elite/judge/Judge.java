@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Judge {
     /** Naraz živých prísah, najdlhšia prísaha (herný rok), zverencov naraz, odrazov za deň, dní so znakom a pravidiel tribunálu. */
-    public static final int OATHS = 24, LONGEST = 56, WARDS = 3, ECHOES = 5, MARK_DAYS = 7, RULES = 4;
+    public static final int OATHS = 24, LONGEST = 56, WARDS = 3, MARK_DAYS = 7, RULES = 4;
     /** Koľko skončených prísah ostane v archíve. */
     static final int ARCHIVE = 24;
     /** Polomer zakázaného miesta v blokoch a najväčšie množstvo v jednej dodávke. */
@@ -143,8 +143,6 @@ public final class Judge {
     public List<Oath> oaths = new ArrayList<>();
     /** Znak porušenia: ID → deň, keď zmizne. */
     public Map<String, Long> marks = new HashMap<>();
-    /** Odrazené rany zverenca dnes: ID → {deň, počet}. */
-    public Map<String, long[]> echoes = new HashMap<>();
     /** Následky, ktoré čakajú, kým sa hráč prihlási: ID → trest. */
     public Map<String, Penalty> pending = new HashMap<>();
     /** Vybrané pravidlá tribunálu (bity). */
@@ -164,7 +162,6 @@ public final class Judge {
             next = Math.max(next, o.id + 1);
         }
         if (marks == null) marks = new HashMap<>();
-        if (echoes == null) echoes = new HashMap<>();
         if (pending == null) pending = new HashMap<>();
         return this;
     }
@@ -280,15 +277,6 @@ public final class Judge {
         Oath last = null;
         for (Oath o : oaths) if (o.state == State.BROKEN && !o.judged && o.breaker.equals(who) && today - o.ended <= MARK_DAYS) last = o;
         return last;
-    }
-
-    /** Minie jeden odraz; {@code false} = na dnes už žiadny neostal. */
-    public boolean echo(String who, long today) {
-        long[] e = echoes.get(who);
-        if (e == null || e[0] != today) echoes.put(who, e = new long[]{today, 0});
-        if (e[1] >= ECHOES) return false;
-        e[1]++;
-        return true;
     }
 
     // ------------------------------------------------------------------ tribunál a čakanie

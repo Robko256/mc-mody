@@ -116,7 +116,7 @@ final class PackArts {
                 for (LivingEntity x : all) if (x.isAlive()) Arts.push(x, Vec3.ZERO);
                 Arts.fx(sp, Show.CLAWS, e, e.position(), sp.getViewVector(1), 12, 3);
                 Arts.sound(e, SoundEvents.PLAYER_ATTACK_CRIT, 1.4F, 0.6F);
-                Arts.hurt(sp, e, Math.min(50, 14 + 4 * pack.size()));
+                Arts.hurt(sp, e, Math.min(60, 24 + 4 * pack.size()));
                 if (e.isAlive()) Pack.chase(sp, e, 400);
                 return false;
             }

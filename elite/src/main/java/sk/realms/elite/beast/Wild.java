@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +30,11 @@ import sk.realms.economy.mind.Folk;
 import sk.realms.economy.motion.Gesture;
 import sk.realms.economy.motion.Motion;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.elite.arts.Arts;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
+import sk.realms.elite.beast.BeastNetwork.Effect;
+import sk.realms.elite.beast.BeastNetwork.Fx;
+import sk.realms.elite.beast.BeastNetwork.Print;
 import sk.realms.elite.beast.Beastlord.Aspect;
 import sk.realms.elite.beast.Beastlord.Border;
 import sk.realms.elite.beast.Beastlord.Command;
@@ -38,9 +42,6 @@ import sk.realms.elite.beast.Beastlord.Friend;
 import sk.realms.elite.beast.Beastlord.Power;
 import sk.realms.elite.beast.Beastlord.Refusal;
 import sk.realms.elite.beast.Beastlord.State;
-import sk.realms.elite.beast.BeastNetwork.Effect;
-import sk.realms.elite.beast.BeastNetwork.Fx;
-import sk.realms.elite.beast.BeastNetwork.Print;
 
 /** Osem mocí Vládcu v teréne: Alfa, puto, rozkaz, oči svorky, stopa, aspekt, hranica divočiny a brána z parohov. */
 public final class Wild {
@@ -594,8 +595,7 @@ public final class Wild {
         }
         if (worn == Aspect.EMBER && now % 20 == 0 && sp.isInWaterOrRain()) {
             sp.hurtServer(sp.level(), sp.damageSources().drown(), 2);
-            sp.level().sendParticles(ParticleTypes.CLOUD, sp.getX(), sp.getY() + 1.4, sp.getZ(), 10, 0.4, 0.6, 0.4, 0.02);
+            Arts.emblem(sp.level(), Emblem.FLAME, sp, sp.position(), true);
         }
-        if (worn == Aspect.EMBER && now % 3 == 0) sp.level().sendParticles(ParticleTypes.FLAME, sp.getX(), sp.getY() + 1.3, sp.getZ(), 1, 0.5, 0.5, 0.5, 0.01);
     }
 }

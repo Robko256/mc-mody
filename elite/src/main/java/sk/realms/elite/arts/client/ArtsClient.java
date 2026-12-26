@@ -82,6 +82,15 @@ public final class ArtsClient {
     private ArtsClient() {
     }
 
+    /** Znak alebo vlna, ktoré si kreslí sám klient (staršie moci členov). */
+    public static void emblem(sk.realms.elite.arts.ArtsNetwork.Emblem what, net.minecraft.world.entity.@org.jspecify.annotations.Nullable Entity on, net.minecraft.world.phys.Vec3 at, boolean breaks) {
+        Scenes.accept(new sk.realms.elite.arts.ArtsNetwork.Fx(sk.realms.elite.arts.ArtsNetwork.Show.EMBLEM.ordinal(), 0, on == null ? 0 : on.getId(), at, at, breaks ? 26 : 22, what.ordinal() + (breaks ? 100 : 0), java.util.List.of()));
+    }
+
+    public static void wave(net.minecraft.world.phys.Vec3 at, int radius, int color) {
+        Scenes.accept(new sk.realms.elite.arts.ArtsNetwork.Fx(sk.realms.elite.arts.ArtsNetwork.Show.WAVE.ordinal(), 0, 0, at, at, 12 + radius * 2, radius, java.util.List.of(color)));
+    }
+
     public static void side(Seat seat, Side side) { SIDES.put(seat, side); }
 
     static @Nullable Seat seat() { return now == null ? null : Seat.of(now.seat()); }

@@ -1,4 +1,4 @@
-"""Duše a znaky vojakov Nekromanta: plamene s tvárou (častice), kruh vzkriesenia a svietiace vrstvy vanilla nemŕtvych.
+"""Znaky vojakov Nekromanta: svietiace vrstvy vanilla nemŕtvych. Duša je model z kociek (arts/client/SoulModel).
 Svietiaca vrstva má dvojnásobnú hustotu a rovnaké rozloženie ako vanilla textúra danej bytosti; nič z vanilla sa nekopíruje.
 Spustenie z koreňa repozitára: python3 tools/art/elite/souls.py"""
 from PIL import Image, ImageDraw
@@ -13,71 +13,6 @@ def save(im, p):
     im.save(A + p)
 
 
-# ---------------------------------------------------------------- duša: 4 obrázky plameňa, farbu dá hra
-def soul(frame):
-    im = Image.new('RGBA', (32, 32))
-    px = im.load()
-    for y in range(32):
-        t = y / 31
-        # Kvapkovitý plameň: hore úzky jazyk, ktorý sa vlní, dole okrúhla hlava, celkom dole roztrhnutý lem.
-        w = 9.2 * math.sin(min(1, max(0, (t - 0.06) / 0.62)) * math.pi / 2) ** 1.7 if t < 0.68 else 9.2 * math.sqrt(max(0, 1 - ((t - 0.68) / 0.34) ** 2))
-        sway = math.sin(frame * math.pi / 2 + t * 5.0) * 3.4 * (1 - t) ** 1.2
-        for x in range(32):
-            d = abs(x - 15.5 - sway) / max(w, 0.01)
-            if w < 0.6 or d > 1:
-                continue
-            v = 255 if d < 0.5 else 214 if d < 0.74 else 156
-            a = 235 if d < 0.74 else 170
-            if t < 0.3:
-                a = int(a * (0.45 + t * 1.8))
-            px[x, y] = (v, v, v, a)
-    # Tvár: dve šikmé očné jamy a ústa, tmavé, aby dušu bolo spoznať aj z diaľky.
-    d = ImageDraw.Draw(im)
-    s = round(math.sin(frame * math.pi / 2 + 3.3) * 0.6)
-    ink = (26, 20, 30, 240)
-    for ex, dr in ((11, 1), (18, -1)):
-        d.rectangle([ex + s, 18, ex + 2 + s, 21], fill=ink)
-        d.point([(ex + s + (2 if dr > 0 else 0), 17)], fill=ink)
-        d.point([(ex + 1 + s, 22)], fill=ink)
-    d.rectangle([14 + s, 24, 17 + s, 26 + (frame % 2)], fill=ink)
-    # Samostatné iskry, ktoré sa odtŕhajú z jazyka.
-    for k in range(3):
-        y = (3 + k * 5 - frame * 2) % 14
-        x = 15 + round(math.sin(frame + k * 2.1) * 5)
-        px[x, y] = (255, 255, 255, 190)
-    return im
-
-
-def ring():
-    """Kruh vzkriesenia: dvojitá obruč, sedem kostí a znaky medzi nimi."""
-    n = 64
-    im = Image.new('RGBA', (n, n))
-    px = im.load()
-    c = (n - 1) / 2
-    for y in range(n):
-        for x in range(n):
-            r, a = math.hypot(x - c, y - c), math.atan2(y - c, x - c)
-            if 29.6 < r < 31.2 or 21 < r < 22:
-                px[x, y] = (255, 255, 255, 235)
-            elif 22 <= r <= 29.6:
-                k = (a / (2 * math.pi) * 14) % 2
-                if k < 0.9 and 25 < r < 26.8:
-                    px[x, y] = (255, 255, 255, 220)
-                elif (0.02 < k < 0.2 or 0.7 < k < 0.88) and 23.7 < r < 28:
-                    px[x, y] = (255, 255, 255, 220)
-                elif 1.35 < k < 1.55 and 23.5 < r < 28.3 or 1.2 < k < 1.72 and 26.6 < r < 27.7:
-                    px[x, y] = (255, 255, 255, 190)
-            elif r < 21:
-                # Sedemcípa hviezda z tenkých čiar.
-                for i in range(7):
-                    a0, a1 = 2 * math.pi * i / 7, 2 * math.pi * ((i + 3) % 7) / 7
-                    x0, y0, x1, y1 = math.cos(a0) * 21, math.sin(a0) * 21, math.cos(a1) * 21, math.sin(a1) * 21
-                    if abs((x1 - x0) * (y0 - y + c) - (x0 - x + c) * (y1 - y0)) / math.hypot(x1 - x0, y1 - y0) < 0.55:
-                        px[x, y] = (255, 255, 255, 150)
-    return im
-
-
-# ---------------------------------------------------------------- svietiace vrstvy vojakov
 class Glow:
     def __init__(self, w, h, tone):
         self.im = Image.new('RGBA', (w * 2, h * 2), (0, 0, 0, 0))
@@ -147,10 +82,6 @@ def phantom(tone):
     return g.im
 
 
-for i in range(4):
-    save(soul(i), f'textures/particle/soul_{i}.png')
-save(ring(), 'textures/particle/soul_ring.png')
-json.dump({'textures': [f'realms_elite:soul_{i}' for i in range(4)] + ['realms_elite:fx_glow', 'realms_elite:fx_spark', 'realms_elite:soul_ring']}, open(A + 'particles/soul.json', 'w'))
 for tone in TONES:
     for name, im in (('zombie', humanoid(tone, 64, False)), ('drowned', humanoid(tone, 64, False)), ('skeleton', humanoid(tone, 32, True)), ('wither_skeleton', humanoid(tone, 32, True)),
                      ('skeleton_horse', horse(tone)), ('phantom', phantom(tone))):

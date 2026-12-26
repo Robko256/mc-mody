@@ -22,6 +22,9 @@ public final class ArtsNetwork {
     public static Consumer<Fx> onFx = f -> { };
 
     /** Obrazy. {@code from} je väčšinou člen, {@code on} ten, koho sa to týka. */
+    /** Znaky, ktoré členovia nechávajú nad tvormi namiesto prachu. */
+    public enum Emblem { SKULL, SEAL, MASK, PAW, CLAW, FLAME, EYE }
+
     public enum Show {
         /** Architekt: myšlienka drží moba, hlava sa otvorí na kocky, bábka na vláknach, schody pod nohami. */
         LIFT, MIND, THREADS, STEPS,
@@ -36,8 +39,11 @@ public final class ArtsNetwork {
         /** Dimenzionista: rozrezané telo, obrátený priestor okolo neho, okno pred útočníkom, zloženie do kocky a späť, stopa skoku. */
         SLASH, WARD, WINDOW, FOLD, UNFOLD, TRAIL,
         /** Smrť pod rukou člena: telo zanikne jeho spôsobom ({@code arg} = pozícia). */
-        DIE
-    }
+        DIE,
+        /** Znak z kociek nad miestom alebo tvorom: {@code arg} = {@link Emblem} v poradí, +100 = na konci sa rozlomí. */
+        EMBLEM,
+        /** Vlna v zemi: bloky nadskočia od stredu do {@code arg} blokov, {@code more} = farba hrebeňa. */
+        WAVE    }
 
     private ArtsNetwork() {
     }

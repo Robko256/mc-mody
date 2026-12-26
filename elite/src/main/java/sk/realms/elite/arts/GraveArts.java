@@ -76,7 +76,9 @@ final class GraveArts {
         if (e == null) return "no_target";
         List<Mob> army = new ArrayList<>();
         for (Mob m : NecroArmy.loaded()) if (m.isAlive() && m.level() == sp.level() && m.distanceToSqr(sp) < 32 * 32 && army.size() < 12) army.add(m);
-        Vec3 way = e.position().subtract(sp.position()).multiply(1, 0, 1).normalize(), at = Arts.ground(sp.level(), e.position().subtract(way.scale(4.2)), 6);
+        Vec3 to = e.position().subtract(sp.position()).multiply(1, 0, 1);
+        // Blízky cieľ udrie Kolos zboku, inak by vyrástol na mieste, kde stojí Nekromant.
+        Vec3 way = to.length() < 7 ? new Vec3(-to.z, 0, to.x).normalize().scale(0.94).add(to.normalize().scale(-0.34)) : to.normalize(), at = Arts.ground(sp.level(), e.position().subtract(way.scale(4.2)), 6);
         List<Integer> ids = new ArrayList<>();
         for (Mob m : army) {
             ids.add(m.getId());
@@ -93,7 +95,7 @@ final class GraveArts {
                 if (age < FIST) return e.isAlive();
                 Arts.sound(e, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.6F, 0.5F);
                 Vec3 hit = e.position();
-                float dmg = 16 + 3 * army.size();
+                float dmg = 26 + 3 * army.size();
                 kill(sp, e, dmg);
                 for (LivingEntity x : Arts.near(sp, hit, 3.6)) if (x != e && !kill(sp, x, dmg / 2)) Arts.push(x, x.position().subtract(hit).normalize().scale(0.7).add(0, 0.5, 0));
                 return false;

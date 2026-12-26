@@ -4,8 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -121,8 +119,7 @@ public final class Trial {
         else leave(server, o.trial);
         Order.Refusal r = o.tryOn(sp.getUUID(), seat);
         Member m = MEMBERS.get(seat);
-        // Do svojej podoby sa zakladateľ vracia po starom, do podoby člena premenou.
-        if (seat > 0) EliteNetwork.shift(sp);
+        EliteNetwork.shift(sp);
         if (seat > 0 && m != null && !m.enter(sp)) {
             o.tryOn(sp.getUUID(), 0);
             r = Order.Refusal.BUSY;
@@ -130,7 +127,7 @@ public final class Trial {
         if (seat > 0 && r == Order.Refusal.NONE) o.member(sp.getUUID()).tried = true;
         EliteService.dirty(server);
         EliteService.restore(sp);
-        if (o.trial == 0) burst(sp, Seat.of(0));
+        if (o.trial == 0) sound(sp);
         return r;
     }
 
@@ -279,15 +276,6 @@ public final class Trial {
 
     public static void open(ServerPlayer sp) { TrialMenu.open(sp); }
 
-    /** Stĺp svetla a prachu vo farbe člena, v ktorom sa podoba vymení. */
-    private static void burst(ServerPlayer sp, Seat seat) {
-        var level = sp.level();
-        int[] colors = {seat.color & 0xFFFFFF, seat.light & 0xFFFFFF};
-        for (int i = 0; i < 72; i++) {
-            double a = i * 0.42, r = 0.85 - i * 0.006;
-            level.sendParticles(new DustParticleOptions(colors[i & 1], 1.3F), sp.getX() + Math.cos(a) * r, sp.getY() + i * 0.031, sp.getZ() + Math.sin(a) * r, 2, 0.05, 0.05, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.END_ROD, sp.getX(), sp.getY() + 1, sp.getZ(), 14, 0.35, 0.7, 0.35, 0.03);
-        level.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7F, 1);
-    }
+    /** Zvuk, s ktorým sa podoba vymení; to, čo vidno, je premena tela. */
+    private static void sound(ServerPlayer sp) { sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7F, 1); }
 }

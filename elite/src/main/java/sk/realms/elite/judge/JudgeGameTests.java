@@ -92,7 +92,6 @@ public final class JudgeGameTests {
         Judge j = judge(h);
         j.oaths.clear();
         j.marks.clear();
-        j.echoes.clear();
         j.pending.clear();
         j.rules = 1;
         j.used = 0;

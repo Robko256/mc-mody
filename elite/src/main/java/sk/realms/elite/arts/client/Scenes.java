@@ -138,6 +138,7 @@ final class Scenes {
             case HAMMER -> ring(s, level, f.at(), 3.2F, 0);
             case COLOSSUS -> ring(s, level, f.at().add(f.to().scale(4.2)), 4, 0);
             case HANDS -> ring(s, level, f.at(), 1.2F, 0);
+            case WAVE -> ring(s, level, f.at(), Math.min(9, f.arg()), 0);
             default -> { }
         }
         // Jedno telo nemôže mať naraz dve masky ani dve dvojice vlákien.
@@ -397,8 +398,11 @@ final class Scenes {
             Entity on = entity(s.f.on()), by = entity(s.f.from());
             Vec3 at = switch (s.show) {
                 case LIFT, THREADS, KNEEL, HANDS, WARD, CLAWS, SWEEP, SLASH, WINDOW -> on == null ? s.f.at() : on.getPosition(partial);
+                case EMBLEM -> on == null ? s.f.at().add(0, 1.2, 0) : on.getPosition(partial).add(0, on.getBbHeight() + 0.55, 0);
                 default -> s.f.at();
             };
+            // Vlastný znak nad hlavou by z očí len zavadzal.
+            if (s.show == Show.EMBLEM && on != null && on == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) continue;
             pose.pushPose();
             pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             Boxes b = new Boxes();
@@ -458,6 +462,8 @@ final class Scenes {
                     }
                 }
                 case DIE -> death(s, age, pose, out);
+                case EMBLEM -> emblem(b, s, age, (float) Math.atan2(cam.x - at.x, cam.z - at.z));
+                case WAVE -> crest(b, s, age);
                 default -> { }
             }
             b.draw(pose, out);
@@ -525,6 +531,50 @@ final class Scenes {
         }
     }
 
+    /** Znaky 9 × 9: {@code #} hlavná farba, {@code o} svetlo, {@code x} tma. */
+    private static final String[][] SIGNS = {
+            {"  #####  ", " ####### ", "#########", "#xx###xx#", "#xo###ox#", "####x####", " ####### ", "  #x#x#  ", "  #x#x#  "},
+            {"    o    ", " ####### ", " #  #  # ", "### # ###", "ooo # ooo", " o  #  o ", "    #    ", "   ###   ", "  #####  "},
+            {" ####### ", "#########", "#########", "#xxx#xxx#", "##xx#xx##", "####o####", " ##xxx## ", "  #####  ", "   ###   "},
+            {"  ## ##  ", "  ## ##  ", "##     ##", "## ### ##", "  #####  ", " ####### ", " ##ooo## ", " ####### ", "  ## ##  "},
+            {"#   #   #", "#o  #o  #", "##  ##  #", " #o  #o #", " ##  ## #", "  #o  #o ", "  ##  ## ", "   #   # ", "   #   # "},
+            {"    #    ", "   ##    ", "   ###   ", "  ####   ", " ##o### #", " #ooo####", "##ooooo##", " ##ooo## ", "  #####  "},
+            {"         ", "  #####  ", " ##   ## ", "#  oxo  #", "#  xxx  #", "#  oxo  #", " ##   ## ", "  #####  ", "         "}};
+    private static final int[][] TINTS = {{BONE, 0x5FE8E0, INK}, {GOLD, 0xFFE9A8, IRON}, {PALE, 0xB9B2C8, INK}, {FIRE, 0xFFD9A0, 0x4A2A16}, {FIRE, 0xFFE2B0, INK}, {0xFF6A1E, 0xFFD25A, INK}, {TEAL, 0xD8FFFB, INK}};
+
+    /** Znak vyskočí s otočkou, chvíľu visí čelom k divákovi a potom sa zatvorí, alebo rozlomí na dve polovice, ktoré odpadnú. */
+    private static void emblem(Boxes b, Scene s, float age, float turn) {
+        boolean breaks = s.f.arg() >= 100;
+        int kind = Math.floorMod(s.f.arg() % 100, SIGNS.length);
+        float life = s.f.ticks(), on = out(Mth.clamp(age / 6, 0, 1)), bounce = 1 + 0.25F * Mth.sin(Mth.clamp(age / 8, 0, 1) * Mth.PI), end = smooth(breaks ? life * 0.45F : life - 7, life, age), px = 0.075F;
+        for (int half = 0; half < 2; half++) {
+            float side = half == 0 ? -1 : 1;
+            Matrix4f m = new Matrix4f().translate(0, 0.35F + (1 - on) * -0.4F, 0).rotateY(turn + (1 - on) * Mth.PI * 1.5F + (breaks ? 0 : end * Mth.PI));
+            if (breaks) m.translate(side * end * 0.45F, -end * end * 1.6F, 0).rotateZ(-side * end * 1.5F).rotateX(end * 0.8F);
+            m.scale(on * bounce * (breaks ? 1 - end * end : 1 - end));
+            for (int y = 0; y < 9; y++) for (int x = half == 0 ? 0 : 4; x < (half == 0 ? 4 : 9); x++) {
+                char c = SIGNS[kind][y].charAt(x);
+                if (c == ' ') continue;
+                int tint = TINTS[kind][c == '#' ? 0 : c == 'o' ? 1 : 2];
+                float dx = (x - 4) * px, dy = (4 - y) * px;
+                if (c == 'o') b.shine(m, dx, dy, 0, px, px, 0.16F, alpha(tint, 1));
+                else b.mid(m, dx, dy, 0, px, px, c == 'x' ? 0.08F : 0.13F, tint);
+            }
+        }
+    }
+
+    /** Hrebeň vlny: pevné dosky, ktoré sa dvíhajú a sadajú, kým sa kruh rozširuje. */
+    private static void crest(Boxes b, Scene s, float age) {
+        float life = s.f.ticks(), k = Mth.clamp(age / life, 0, 1), r = 0.6F + s.f.arg() * out(k), high = Mth.sin(Math.min(1, k * 1.15F) * Mth.PI);
+        int color = s.f.more().isEmpty() ? PALE : s.f.more().getFirst(), n = 44;
+        if (high <= 0) return;
+        for (int i = 0; i < n; i++) {
+            float w = r * Mth.TWO_PI / n * 0.92F, h = high * (0.28F + 0.22F * seed(i));
+            Matrix4f m = new Matrix4f().rotateY(i * Mth.TWO_PI / n).translate(0, 0, r).rotateX(0.5F);
+            b.mid(m, 0, h / 2, 0, w, h, 0.09F, color).shine(m, 0, h, 0, w, 0.045F, 0.1F, alpha(0xFFFFFF, 0.8F * high));
+        }
+    }
+
     // ------------------------------------------------------------------ Architekt
 
     private static void threads(Boxes b, Scene s, float age) {
@@ -578,7 +628,7 @@ final class Scenes {
         float k = out(Mth.clamp(age / 3, 0, 1)) * (on == null && s.f.arg() == 0 ? 1 - smooth(5, 11, age) : 1);
         Vector3f tip = new Vector3f(hand).lerp(end, k);
         if (s.f.arg() == 1 && age > 4 && hand.distance(end) < 2.2F) return;
-        links(b, hand, tip, 0.11F, on == null ? 0.12F * (1 - k) : 0.1F);
+        links(b, hand, tip, 0.17F, on == null ? 0.12F * (1 - k) : 0.1F);
         Matrix4f m = new Matrix4f().translate(tip).rotateY(age * 0.3F);
         b.mid(m, 0, 0, 0, 0.2F, 0.2F, 0.2F, IRON).mid(m, 0, 0, 0, 0.34F, 0.09F, 0.09F, GOLD).mid(m, 0, 0, 0, 0.09F, 0.09F, 0.34F, GOLD);
     }
@@ -595,7 +645,7 @@ final class Scenes {
             }
         }
         Vector3f mid = s.f.to().subtract(at).toVector3f().add(0, 0.12F, 0);
-        if (off < 0.5F) links(b, new Vector3f(0, s.tall * 0.3F, 0).lerp(mid, 0.12F), mid, 0.09F, 0.15F);
+        if (off < 0.5F) links(b, new Vector3f(0, s.tall * 0.3F, 0).lerp(mid, 0.12F), mid, 0.13F, 0.15F);
         if (s.f.arg() != 0) return;
         for (int i = 0; i < 48 * k * (1 - off); i++) {
             Matrix4f m = new Matrix4f().translate(mid.x, 0.03F, mid.z).rotateY(i * Mth.TWO_PI / 48 + age * 0.006F);

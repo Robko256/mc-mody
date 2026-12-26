@@ -10,9 +10,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -25,13 +22,14 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
+import sk.realms.elite.arts.client.ArtsClient;
 import sk.realms.elite.client.voxel.VoxelModel;
 import sk.realms.elite.judge.JudgeNetwork.Effect;
 import sk.realms.elite.judge.JudgeNetwork.Fx;
 
 /** Čo Sudca vkladá medzi ľudí: reťaz so zvitkom pri prísahe, prasknutá pečať nad tým, kto ju porušil, a zlatá kupola ochrany. */
 final class Bonds {
-    private static final ParticleOptions GOLD = new DustParticleOptions(0xFFC24A, 1.0F), EMBER = new DustParticleOptions(0xFF5A24, 1.1F);
     private static final Identifier WARD = JudgeClient.id("textures/judge/ward.png");
     private static final float LINK = 0.024F, STEP = LINK * 11;
 
@@ -64,16 +62,14 @@ final class Bonds {
         if (level == null || fx.effect() < 0 || fx.effect() >= Effect.values().length) return;
         Live l = new Live(fx);
         LIVE.add(l);
-        RandomSource r = level.getRandom();
         Vec3 at = fx.at();
         switch (l.effect) {
             case BREAK -> {
                 sound(level, at, SoundEvents.CHAIN_BREAK, 1.2F, 0.6F);
-                for (int i = 0; i < 30; i++) level.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : EMBER, at.x + r.nextGaussian() * 0.3, at.y + 1 + r.nextDouble(), at.z + r.nextGaussian() * 0.3, r.nextGaussian() * 0.06, 0.05, r.nextGaussian() * 0.06);
+                ArtsClient.emblem(Emblem.SEAL, level.getEntity(fx.entity()), at, true);
             }
             case KEPT -> {
                 sound(level, at, SoundEvents.AMETHYST_BLOCK_CHIME, 1, 0.8F);
-                for (int i = 0; i < 24; i++) level.addParticle(GOLD, at.x + Math.cos(i * 0.52) * 0.6, at.y + i * 0.08, at.z + Math.sin(i * 0.52) * 0.6, 0, 0.04, 0);
             }
             case STRIKE -> sound(level, at, SoundEvents.CHAIN_HIT, 1, 0.7F);
             default -> { }
@@ -84,13 +80,6 @@ final class Bonds {
 
     static void tick(ClientLevel level) {
         LIVE.removeIf(l -> ++l.age > l.fx.ticks());
-        RandomSource r = level.getRandom();
-        for (var s : signs.entrySet()) {
-            Entity e = (s.getValue() & 1) == 0 || r.nextInt(3) != 0 ? null : level.getEntity(s.getKey());
-            if (e == null || e.isInvisible()) continue;
-            double a = r.nextDouble() * Math.PI * 2;
-            level.addParticle(EMBER, e.getX() + Math.cos(a) * 0.55, e.getY() + 0.05, e.getZ() + Math.sin(a) * 0.55, 0, 0.03, 0);
-        }
     }
 
     private static Vec3 of(Entity e, float partial, double high) { return e.getPosition(partial).add(0, e.getBbHeight() * high, 0); }

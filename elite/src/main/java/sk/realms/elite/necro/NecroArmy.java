@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -47,11 +46,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.world.EconomyService;
+import sk.realms.elite.arts.Arts;
+import sk.realms.elite.arts.ArtsNetwork.Emblem;
 import sk.realms.elite.necro.Necro.Command;
 import sk.realms.elite.necro.Necro.Kind;
 import sk.realms.elite.necro.Necro.Refusal;
 import sk.realms.elite.necro.Necro.State;
 import sk.realms.elite.necro.Necro.Unit;
+import sk.realms.elite.trial.Seat;
 
 /**
  * Telá vojakov. Vojak je obyčajný vanilla nemŕtvy s putom {@link Bond}: nemá vlastné ciele, počúva len armádu.
@@ -170,7 +172,7 @@ public final class NecroArmy {
             return false;
         }
         if (rise) {
-            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at.x, at.y - 0.5, at.z))), at.x, at.y + 0.1, at.z, 24, 0.35, 0.05, 0.35, 0.05);
+            Arts.wave(level, at, 1, 0x4A3B30);
             level.playSound(null, at.x, at.y, at.z, SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.PLAYERS, 0.35F, 0.6F);
         }
         NecroService.dirty(server);
@@ -223,7 +225,7 @@ public final class NecroArmy {
         if (here) {
             NecroSavedData.get(server).putGear(u.id, strip(m));
             if (m.level() instanceof ServerLevel level) {
-                level.sendParticles(ParticleTypes.SCULK_SOUL, m.getX(), m.getY(0.5), m.getZ(), 6, 0.25, 0.4, 0.25, 0.02);
+                Arts.leave(m, Seat.NECROMANCER);
                 level.playSound(null, m.getX(), m.getY(), m.getZ(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.8F, 0.7F);
             }
             m.ejectPassengers();
@@ -407,7 +409,7 @@ public final class NecroArmy {
         NecroService.dirty(sp.level().getServer());
         assign(sp);
         NecroService.say(sp, "attack.said", target.getDisplayName());
-        sp.level().sendParticles(ParticleTypes.SCULK_SOUL, target.getX(), target.getY() + target.getBbHeight() + 0.3, target.getZ(), 5, 0.2, 0.1, 0.2, 0.01);
+        Arts.emblem(sp.level(), Emblem.SKULL, target, target.position(), false);
         sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.WITHER_SKELETON_AMBIENT, SoundSource.PLAYERS, 0.7F, 0.6F);
         return true;
     }

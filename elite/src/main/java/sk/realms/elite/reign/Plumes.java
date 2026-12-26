@@ -311,7 +311,7 @@ public final class Plumes {
         boolean turned = server.getTickCount() - opened <= 8;
         Entity by = source.getEntity();
         if (turned && by instanceof LivingEntity l && l != sp && !Arcana.protectedFrom(server, l)) {
-            l.hurtServer(sp.level(), sp.level().damageSources().thorns(sp), damage);
+            sk.realms.elite.arts.Arts.back(l, () -> l.hurtServer(sp.level(), sp.level().damageSources().thorns(sp), damage));
             Vec3 away = l.position().subtract(sp.position()).normalize();
             l.push(away.x, 0.35, away.z);
             l.hurtMarked = true;

@@ -7,7 +7,6 @@ import com.geckolib.animation.RawAnimation;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.util.GeckoLibUtil;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -207,10 +206,6 @@ public class Beast extends Animal implements com.geckolib.animatable.GeoEntity {
             // Bez jazdca Perorožec nepadá, len sa znesie.
             if (breed().flies && !onGround() && !isVehicle() && getDeltaMovement().y < 0) setDeltaMovement(getDeltaMovement().multiply(1, 0.6, 1));
             return;
-        }
-        if (breed() == Breed.PAHREBNIK && random.nextInt(5) == 0) {
-            double a = Math.toRadians(yBodyRot);
-            level().addParticle(random.nextInt(3) == 0 ? ParticleTypes.SMOKE : ParticleTypes.SMALL_FLAME, getX() + Math.sin(a) * 0.95 + random.nextGaussian() * 0.06, getY() + 0.65, getZ() - Math.cos(a) * 0.95 + random.nextGaussian() * 0.06, 0, 0.015, 0);
         }
     }
 

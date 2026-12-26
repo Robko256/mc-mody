@@ -34,6 +34,8 @@ public final class BeastReview {
 
     public static void still(ServerPlayer sp, boolean on) { for (Mob m : Pack.loaded()) m.setNoAi(on); }
 
+    public static boolean mine(LivingEntity e) { return e instanceof Mob m && Pack.loaded().contains(m); }
+
     /** Trocha histórie do okna. */
     public static void lives(ServerPlayer sp) {
         Beastlord b = BeastService.record(sp.level().getServer());

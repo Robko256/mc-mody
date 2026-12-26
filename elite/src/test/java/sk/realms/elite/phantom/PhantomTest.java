@@ -52,7 +52,6 @@ class PhantomTest {
         Phantom p = fresh();
         p.worn = 99;
         p.faces = null;
-        p.days = null;
         p.sane();
         assertEquals(0, p.worn);
         assertNull(p.worn());

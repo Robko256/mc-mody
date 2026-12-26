@@ -64,8 +64,7 @@ final class RiftArts {
         Vec3 d = sp.position().subtract(who.position()).multiply(1, 0, 1).normalize();
         Arts.fx(sp, Show.WINDOW, who, who.position(), d, 14, 0);
         Arts.sound(who, SoundEvents.ENDERMAN_TELEPORT, 0.7F, 1.6F);
-        Arts.hurt(sp, who, back);
-        if (who.isAlive()) Arts.push(who, d.scale(0.35).add(0, 0.2, 0));
+        Arts.back(who, () -> { if (!Arts.hurt(sp, who, back)) Arts.push(who, d.scale(0.35).add(0, 0.2, 0)); });
     }
 
     /** Rozreže telo na plásty, zloží ho do kocky a tá priletí do dlane. Koho to nezabije, ten sa rozbalí späť. */
@@ -81,7 +80,7 @@ final class RiftArts {
             public boolean tick(int age) {
                 if (age < FOLD) return e.isAlive();
                 Arts.sound(e, SoundEvents.ENDERMAN_TELEPORT, 1, 0.6F);
-                if (!Arts.hurt(sp, e, 14 + Math.min(40, e.getMaxHealth() * 0.4F))) Arts.fx(sp, Show.UNFOLD, e, e.position(), sp.position(), 12, 0);
+                if (!Arts.hurt(sp, e, 18 + Math.min(40, e.getMaxHealth() * 0.4F))) Arts.fx(sp, Show.UNFOLD, e, e.position(), sp.position(), 12, 0);
                 return false;
             }
         });

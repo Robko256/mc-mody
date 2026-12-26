@@ -102,7 +102,7 @@ class JudgeTest {
     }
 
     @Test
-    void wardsAndEchoesAreLimited() {
+    void wardsAreLimited() {
         Judge j = fresh();
         for (int i = 0; i < Judge.WARDS; i++) {
             Oath o = oath(Kind.WARD, "w" + i, "judge");
@@ -110,9 +110,6 @@ class JudgeTest {
             j.seal(o, 1);
         }
         assertEquals(Refusal.WARDS, j.check(oath(Kind.WARD, "w9", "judge")));
-        for (int i = 0; i < Judge.ECHOES; i++) assertTrue(j.echo("w0", 5));
-        assertFalse(j.echo("w0", 5));
-        assertTrue(j.echo("w0", 6));
     }
 
     @Test

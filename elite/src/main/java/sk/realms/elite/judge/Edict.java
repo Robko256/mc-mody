@@ -30,6 +30,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.motion.Gesture;
 import sk.realms.economy.motion.Motion;
+import sk.realms.elite.arts.Arts;
 import sk.realms.elite.judge.Judge.Kind;
 import sk.realms.elite.judge.Judge.Oath;
 import sk.realms.elite.judge.Judge.Party;
@@ -374,7 +375,7 @@ public final class Edict {
         if (by instanceof LivingEntity who && who != victim && SWORN.getOrDefault(victim.getUUID(), 0) > now && victim.level() instanceof ServerLevel l) {
             float back = e.getAmount();
             e.setAmount(back * SHELTER);
-            quiet(() -> who.hurtServer(l, l.damageSources().thorns(victim), back));
+            Arts.back(who, () -> quiet(() -> who.hurtServer(l, l.damageSources().thorns(victim), back)));
         }
         if (vow != null && victim.getUUID().equals(vow.owner) && vow.holds(victim)) e.setAmount(e.getAmount() * VOW);
     }
@@ -388,11 +389,11 @@ public final class Edict {
         String a = JudgeService.who(by), v = JudgeService.who(victim);
         if (v != null && !dueling(v)) {
             Oath w = j.ward(v);
-            if (w != null && j.echo(v, JudgeService.day(server))) {
+            if (w != null) {
                 JudgeService.dirty(server);
                 JudgeNetwork.around(level, victim.position(), Fx.between(Effect.WARD, victim, by, 24));
                 level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2F, 0.6F);
-                quiet(() -> by.hurtServer(level, level.damageSources().thorns(victim), damage * ECHO));
+                Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().thorns(victim), damage * ECHO)));
             }
         }
         if (a != null && v != null) JudgeService.struck(server, a, v);
@@ -404,11 +405,11 @@ public final class Edict {
             caught(by, Rule.FIRST);
         }
         if (judged(Rule.SHOOT, by) && source.getDirectEntity() instanceof Projectile) {
-            quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK));
+            Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK)));
             caught(by, Rule.SHOOT);
         }
         if (judged(Rule.WEAKER, by) && victim.getHealth() < victim.getMaxHealth() / 2 && by.getHealth() / by.getMaxHealth() > (victim.getHealth() + damage) / victim.getMaxHealth()) {
-            quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK));
+            Arts.back(by, () -> quiet(() -> by.hurtServer(level, level.damageSources().magic(), damage * BACK)));
             caught(by, Rule.WEAKER);
         }
     }

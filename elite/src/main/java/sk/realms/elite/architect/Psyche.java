@@ -476,4 +476,7 @@ public final class Psyche {
     }
 
     private static void sound(ServerPlayer sp, SoundEvent s, float volume, float pitch) { sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(), s, SoundSource.PLAYERS, volume, pitch); }
+
+    /** Zruší čakanie mocí (skúšky). */
+    static void rested() { READY.clear(); }
 }
