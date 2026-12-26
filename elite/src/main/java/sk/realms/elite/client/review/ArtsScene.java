@@ -150,6 +150,8 @@ final class ArtsScene {
         stage(r, 5);
         act(r, Act.CROWD);
         r.film(n + "_dav", 90);
+        // Bludisko Architekta drží na múre, kým samo nespadne.
+        if (n.equals("architekt")) r.waitTicks(420);
         side(r, 62, 7);
         if (n.equals("svorka") || n.equals("necro")) company(r, n.equals("necro"));
         if (n.equals("necro")) side(r, -58, 10);

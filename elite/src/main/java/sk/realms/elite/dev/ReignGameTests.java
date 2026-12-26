@@ -598,6 +598,8 @@ public final class ReignGameTests {
     private static Reign.Servant amok(GameTestHelper helper, ServerPlayer f, Senti k) {
         Reign r = ReignService.reign(server(helper));
         r.flock = new Flock().sane();
+        // Nový svet v prvej sekunde upratuje sentimonštrá zo starých čias; skúška začína skôr.
+        r.amoks = true;
         f.getInventory().clearContent();
         f.getInventory().setItem(f.getInventory().getSelectedSlot(), new ItemStack(net.minecraft.world.item.Items.CLOCK));
         Reign.Refusal made = Plumes.summon(f, k.ordinal());
@@ -677,12 +679,14 @@ public final class ReignGameTests {
         ServerPlayer f = EliteGameTests.transformed(helper);
         MinecraftServer server = server(helper);
         Reign.Servant clock = amok(helper, f, Senti.DOOMSDAY);
-        FormEntity big = ReignService.body(clock);
-        double from = big.getY(), high = big.getBbHeight();
+        double from = ReignService.body(clock).getY(), high = ReignService.body(clock).getBbHeight();
         helper.assertTrue(SentiTrials.use(server, clock) == Reign.Refusal.NONE && clock.count == 3, "odpočet sa nezačal");
-        // Čaká na skutočný rast, nie na pevný čas: koľko tikov telo dostane, závisí od toho, kedy sa načíta jeho miesto.
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(big.getY() > from + 10 && big.getBbHeight() > high * 5, "Doomsday je malý: " + big.getBbHeight() + ", výška " + (big.getY() - from))).thenExecute(() -> {
-            helper.assertTrue(big.getY() > from + 10 && big.getBbHeight() > high * 5, "Doomsday je malý: " + big.getBbHeight() + ", výška " + (big.getY() - from));
+        // Čaká na skutočný rast, nie na pevný čas.
+        helper.startSequence().thenWaitUntil(() -> {
+            FormEntity now = ReignService.body(clock);
+            helper.assertTrue(now != null && now.getY() > from + 10 && now.getBbHeight() > high * 5, "Doomsday je malý: " + clock.grown + " %, " + now + ", dní " + clock.count + ", zastavený " + clock.halted);
+        }).thenExecute(() -> {
+            FormEntity big = ReignService.body(clock);
             SentiTrials.days(server, clock, 3);
             helper.assertTrue(clock.count == 0, "odpočet neskončil");
             Sentis.halt(server, clock);
