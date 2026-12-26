@@ -96,8 +96,8 @@ public final class StewardService {
         for (Office office : Office.values()) {
             Steward st = a.stewards.get(office);
             if (st == null) continue;
-            Citizen who = state.citizen(st.who());
-            if (who == null || who.sick > 0) continue;
+            Citizen who = healthy(state, a, st);
+            if (who == null) continue;
             who.worked = true;
             List<Proposal> ideas = switch (office) {
                 case CITY -> city(level, state, s);
@@ -118,6 +118,17 @@ public final class StewardService {
             }
         }
         if (waiting > 0) CivilizationService.tell(level.getServer(), s, Component.translatable("realms_civilization.steward.proposes", waiting));
+    }
+
+    /** Kto dnes úrad vedie: správca, a keď je chorý, zdravý správca iného úradu. {@code null} = chorí sú všetci. */
+    private static Citizen healthy(CivilizationState state, Admin a, Steward own) {
+        Citizen c = state.citizen(own.who());
+        if (c != null && c.sick == 0) return c;
+        for (Steward other : a.stewards.values()) {
+            Citizen o = state.citizen(other.who());
+            if (o != null && o.sick == 0) return o;
+        }
+        return null;
     }
 
     private static boolean allowed(MinecraftServer server, Settlement s, Steward st, Proposal p, long spent) {
