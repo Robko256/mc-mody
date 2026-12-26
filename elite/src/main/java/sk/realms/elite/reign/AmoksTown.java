@@ -277,8 +277,8 @@ final class AmoksTown {
     static final class Doomsday extends Amok {
         static final int DAYS = 3, DAILY = 500, LAST = 2000;
         /** O koľko percent narastie nad mestom, keď ostávajú tri, dva dni a jeden deň; ako vysoko visí nad zemou. */
-        private static final int[] BIG = {0, 900, 700, 500};
-        private static final int HIGH = 15;
+        private static final int[] BIG = {0, 1450, 1050, 750};
+        private static final int HIGH = 18;
 
         /** Hodiny vystúpia nad mesto a s každým dňom sú väčšie. */
         @Override

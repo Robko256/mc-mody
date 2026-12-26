@@ -40,7 +40,7 @@ Predmet v ruke má prednosť, potom amok, na ktorého sa díva. Klik = jeho moc 
 
 ## Kyselina, Doomsday a Theatre (zakladateľ 26. 12., 21:11)
 - **Kyselina** (`reign/Acid`, tekutina `realms_elite:acid`): v bruchu nahradila lávu. Nehorí, leptá živých aj predmety a pomaly rozožiera drevo a bloky, ktoré v nej ležia. Argosovi a Elite neublíži. Staré brucho sa prerobí samo.
-- **Doomsday**: na odpočet vystúpi 15 blokov nad mesto a rastie až na devätnásobok; svetlo sa šíri v kruhoch a na konci udrie zvon. Slabina ostáva: niečo zasadené, kým hodiny bežia. Po zastavení klesne a zmenší sa.
+- **Doomsday**: na odpočet vystúpi 18 blokov nad mesto a rastie až na pätnásťnásobok; svetlo sa šíri v kruhoch a na konci udrie zvon. Slabina ostáva: niečo zasadené, kým hodiny bežia. Po zastavení klesne a zmenší sa.
 - **Theatre**: hra trvá asi pol minúty, má šesť replík a tri konce podľa voľby. Údel odohrá jednu hru denne aj bez publika.
 - Predpoklady (môj návrh): farba kyseliny jantárová, veľkosti a dĺžka hry. Test `reign_acid`, `reign_spectacle`, snímky `REVIEW_SCENE=predstavenie`.
 

@@ -213,7 +213,7 @@ final class PlumeScene {
             ReignService.body(s).setNoAi(false);
             sk.realms.elite.reign.SentiTrials.use(srv, s);
         });
-        ReignScene.camera(r, at(0.5, 3, 8) + " 180 -18", 80);
+        ReignScene.camera(r, at(0.5, 2, -6) + " 180 -24", 80);
         r.film("doomsday", 160);
         for (int day = 1; day <= 2; day++) {
             int n = day;
@@ -224,15 +224,15 @@ final class PlumeScene {
         r.server(srv -> {
             clear(srv);
             var p = ReviewCapture.player(srv);
-            for (int i = 0; i < 10; i++) ReignScene.person(p, -6 + i * 1.4, -12 + i % 3);
+            for (int i = 0; i < 10; i++) ReignScene.person(p, -6 + i * 1.4, -16 + i % 3);
             for (var v : p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(60))) v.setNoAi(false);
             Reign.Servant s = senti(srv, Senti.THEATRE, 0.5, 0, -28, 0);
             ReignService.body(s).setNoAi(false);
         });
-        ReignScene.camera(r, at(0.5, 5, -6) + " 180 4", 70);
+        ReignScene.camera(r, at(0.5, 3.6, -14) + " 180 -2", 60);
         r.waitTicks(20);
         r.server(srv -> sk.realms.elite.reign.SentiTrials.play(srv, ReignService.reign(srv).servants.getLast(), 0));
-        r.film("theatre", 760);
+        r.film("theatre", 420);
         r.server(PlumeScene::clear);
     }
 

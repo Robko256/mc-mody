@@ -492,14 +492,23 @@ final class AmoksMind {
             int i = 0;
             Vec3 ahead = Vec3.directionFromRotation(0, c.body.getYRot()), side = Vec3.directionFromRotation(0, c.body.getYRot() + 90);
             Vec3 stage = c.at.add(0, 2.4, 0);
-            for (UUID id : c.near(40)) {
+            // Každý má celý čas to isté miesto a herci medzi divákov nepatria.
+            for (UUID id : c.near(40).stream().sorted().toList()) {
                 Folk.Where w = Folk.where(c.server, id);
+                if (c.s.notes.stream().anyMatch(n -> n.id.equals(id.toString()))) continue;
                 if (i >= SEATS || w == null || !(w.body() instanceof net.minecraft.world.entity.Mob m) || m instanceof FormEntity) continue;
-                Vec3 seat = c.at.add(ahead.scale(5 + i / 6 * 1.5)).add(side.scale((i % 6 - 2.5) * 1.25 + (i / 6 % 2) * 0.6));
+                Vec3 seat = c.at.add(ahead.scale(6.5 + i / 6 * 1.6)).add(side.scale((i % 6 - 2.5) * 1.25 + (i / 6 % 2) * 0.6));
                 i++;
-                if (m.position().distanceToSqr(seat.x, m.getY(), seat.z) > 1.4) m.getNavigation().moveTo(seat.x, seat.y, seat.z, 1.1);
-                else {
+                var brain = m.getBrain();
+                brain.setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.LOOK_TARGET, new net.minecraft.world.entity.ai.behavior.BlockPosTracker(stage), 30);
+                if (m.position().distanceToSqr(seat.x, m.getY(), seat.z) > 0.8) {
+                    brain.setMemoryWithExpiry(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET, new net.minecraft.world.entity.ai.memory.WalkTarget(seat, 0.7F, 0), 40);
+                    m.getNavigation().moveTo(seat.x, seat.y, seat.z, 0.7);
+                } else {
+                    brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
                     m.getNavigation().stop();
+                    // Kým sa hrá, nikto neodchádza za svojím.
+                    m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 25, 9, true, false));
                     m.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, stage);
                     if (t >= LONG - BOW) m.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
                 }
