@@ -534,8 +534,8 @@ public final class ShopBook {
         boolean accountant = c.companies().employees(s.company).stream().anyMatch(Employment::accountant);
         boolean bad = s.way.riskBps > 0 && c.random().nextInt(10_000) < s.way.riskBps;
         for (Line l : s.lines) {
-            // Účtovník objednáva podľa včerajška: predané a tí, na ktorých sa nedostalo, s malou rezervou.
-            if (accountant && l.refill > 0 && l.sold + l.missed > 0) l.refill = Math.min(MAX_STOCK, (l.sold + l.missed) * 11 / 10 + 2);
+            // Účtovník objednáva podľa včerajška. Komu sa neušlo, ráta len pri prázdnom pulte: inak chýbal predavač, nie tovar.
+            if (accountant && l.refill > 0 && l.sold + l.missed > 0) l.refill = Math.min(MAX_STOCK, (l.sold + (l.stock == 0 ? Math.min(l.missed, l.sold) : 0)) * 11 / 10 + 2);
             long paid = refillLine(c, r, s, l, account);
             if (r.wholesalePct() == 0) s.refillCost += paid;
             if (!bad) continue;

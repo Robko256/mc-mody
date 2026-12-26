@@ -137,6 +137,19 @@ class CommerceTest {
     // ---------------------------------------------------------------- predajňa
 
     @Test
+    void accountantKeepsABakeryAlive() {
+        ShopBook.Shop shop = bakery("Pekáreň", aliceId, alice, STALL);
+        shop.lines.clear();
+        s.shops.stockUp(ctx(), rules, shop, s.live);
+        state.companies().employ(shop.company, new Employment("npc:accountant", npc.groups().getFirst().accountId(), true, 1, 60, day), day);
+        long start = state.ledger().balance(Company.accountId(shop.company));
+        run(28);
+        assertTrue(state.ledger().balance(Company.accountId(shop.company)) > start + 28 * 100, "Malá pekáreň s účtovníkom nezarába");
+        // Čo nestihol predavač, nesmie účtovník objednať navyše.
+        for (ShopBook.Line l : shop.lines) assertTrue(l.refill <= l.sold * 22 / 10 + 4, l.item + " " + l.refill + "/" + l.sold);
+    }
+
+    @Test
     void customersPayWholeEurosAndStockDrops() {
         ShopBook.Shop shop = bakery("Zlatá kôrka", aliceId, alice, "a");
         String account = Company.accountId(shop.company);
