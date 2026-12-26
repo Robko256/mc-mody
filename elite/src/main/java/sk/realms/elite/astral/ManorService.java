@@ -38,6 +38,8 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.jspecify.annotations.Nullable;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.core.Order;
+import sk.realms.elite.home.HomeNetwork;
+import sk.realms.elite.home.HomeService;
 import sk.realms.elite.world.EliteSavedData;
 import sk.realms.elite.world.EliteService;
 
@@ -46,12 +48,21 @@ import sk.realms.elite.world.EliteService;
  * Pôvodný terén sa pred stavbou odloží a pri zbúraní sa vráti. Cudzí hráč v dome nič neotvorí ani nerozbije.
  */
 public final class ManorService {
-    /** Pozemok v súradniciach plánu: stred domu [0, G, 0], bránka na +z. */
-    private static final int G = 100, X = 25, Z0 = -14, Z1 = 30, LOW = G - 9, HIGH = G + 45;
-    private static final Identifier SITE = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "manor_site");
-    /** Najväčší rozdiel výšok, ktorý základ domu vyrovná. */
-    private static final int SLOPE = 10;
+    private static final int G = 100;
 
+    /**
+     * Pozemok v súradniciach plánu: stred domu [0, 0], bránka na +z, {@code ref} = výška, ktorá si sadne na terén.
+     * Dom na kopci (1) nahradil prvý dom (0); ten v starých svetoch ostáva stáť a dá sa zbúrať.
+     */
+    private record Plot(String plan, int x, int z0, int z1, int ref, int low, int high, int slope) {
+        private static final Plot[] ALL = {new Plot("manor", 25, -14, 30, G, G - 9, G + 45, 10), new Plot("dom", 44, -36, 64, G - 12, G - 21, G + 45, 18)};
+
+        static Plot of(Order.Manor m) { return ALL[Math.clamp(m.plan, 0, 1)]; }
+    }
+
+    /** Podlaha tajnej komnaty v streche a krok pred portálom. */
+    private static final int ATTIC = G + 15, GATE_X = -5;
+    private static final Identifier SITE = Identifier.fromNamespaceAndPath(RealmsElite.MODID, "manor_site");
     public enum Refusal { NONE, NOT_FOUNDER, WORLD, FAR, STEEP, OCCUPIED, BUSY, FAILED }
 
     private ManorService() { }
@@ -77,15 +88,16 @@ public final class ManorService {
 
     private static Rotation turn(Order.Manor m) { return Rotation.values()[Math.floorMod(m.turn, 4)]; }
 
-    private static BlockPos at(Order.Manor m, int x, int y, int z) { return new BlockPos(x, y - G, z).rotate(turn(m)).offset(m.x, m.y, m.z); }
+    private static BlockPos at(Order.Manor m, int x, int y, int z) { return new BlockPos(x, y - Plot.of(m).ref, z).rotate(turn(m)).offset(m.x, m.y, m.z); }
 
     /** Základ siaha najviac po dno sveta. */
-    private static int low(Level level, Order.Manor m) { return Math.max(LOW, level.getMinY() - m.y + G); }
+    private static int low(Level level, Order.Manor m) { return Math.max(Plot.of(m).low, level.getMinY() - m.y + Plot.of(m).ref); }
 
     private static boolean holds(Order.Manor m, Level level, BlockPos p) {
         if (!level.dimension().identifier().toString().equals(m.level)) return false;
         BlockPos in = p.subtract(new Vec3i(m.x, m.y, m.z)).rotate(turn(m) == Rotation.CLOCKWISE_90 ? Rotation.COUNTERCLOCKWISE_90 : turn(m) == Rotation.COUNTERCLOCKWISE_90 ? Rotation.CLOCKWISE_90 : turn(m));
-        return Math.abs(in.getX()) <= X && in.getZ() >= Z0 && in.getZ() <= Z1 && in.getY() >= LOW - G && in.getY() <= HIGH - G;
+        Plot q = Plot.of(m);
+        return Math.abs(in.getX()) <= q.x && in.getZ() >= q.z0 && in.getZ() <= q.z1 && in.getY() >= q.low - q.ref && in.getY() <= q.high - q.ref;
     }
 
     /** Dom patrí len zakladateľovi; počas stavby naň nesiaha ani on. */
@@ -98,8 +110,9 @@ public final class ManorService {
     static double @Nullable [] beforeGate(ServerPlayer sp) {
         Order.Manor m = EliteService.order(sp.level().getServer()).manor;
         if (m == null || m.layer >= 0 || !holds(m, sp.level(), sp.blockPosition())) return null;
-        BlockPos p = at(m, 0, G + 15, 0);
-        return new double[] {p.getX() + 0.5, p.getY(), p.getZ() + 0.5, turn(m).rotate(Direction.SOUTH).toYRot()};
+        boolean hill = m.plan > 0;
+        BlockPos p = hill ? at(m, GATE_X, ATTIC, 0) : at(m, 0, G + 15, 0);
+        return new double[] {p.getX() + 0.5, p.getY(), p.getZ() + 0.5, turn(m).rotate(hill ? Direction.EAST : Direction.SOUTH).toYRot()};
     }
 
     /** Postaví dom pred zakladateľom, alebo ten, čo stojí, zbúra a vráti pôvodný terén. */
@@ -110,33 +123,46 @@ public final class ManorService {
         return m == null ? build(sp) : m.layer >= 0 ? Refusal.BUSY : raze(server, m);
     }
 
-    private static Refusal build(ServerPlayer sp) {
+    /** Kam by si dom sadol pred zakladateľom a či tam môže stáť. */
+    private record Spot(Order.Manor manor, Refusal refusal) { }
+
+    private static Spot spot(ServerPlayer sp) {
         ServerLevel level = sp.level();
-        MinecraftServer server = level.getServer();
-        if (AstralService.inside(sp) || level.dimensionType().hasCeiling()) return Refusal.WORLD;
-        Direction look = sp.getDirection();
         Order.Manor m = new Order.Manor();
+        m.plan = 1;
+        Plot q = Plot.of(m);
+        Direction look = sp.getDirection();
         m.level = level.dimension().identifier().toString();
         for (Rotation r : Rotation.values()) if (r.rotate(Direction.SOUTH) == look.getOpposite()) m.turn = r.ordinal();
-        BlockPos center = sp.blockPosition().relative(look, Z1 + 3);
+        BlockPos center = sp.blockPosition().relative(look, q.z1 + 3);
         m.x = center.getX();
+        m.y = sp.getBlockY() - 1;
         m.z = center.getZ();
-        int[] heights = new int[13 * 12];
+        if (AstralService.inside(sp) || level.dimensionType().hasCeiling()) return new Spot(m, Refusal.WORLD);
+        int[] heights = new int[13 * 13];
         int n = 0;
-        for (int i = 0; i < 13; i++) for (int k = 0; k < 12; k++) {
-            BlockPos p = at(m, -X + i * 50 / 12, G, Z0 + k * 44 / 11);
-            if (!level.isLoaded(p)) return Refusal.FAR;
+        for (int i = 0; i < 13; i++) for (int k = 0; k < 13; k++) {
+            BlockPos p = at(m, -q.x + i * 2 * q.x / 12, q.ref, q.z0 + k * (q.z1 - q.z0) / 12);
+            if (!level.isLoaded(p)) return new Spot(m, Refusal.FAR);
             heights[n++] = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) - 1;
         }
         Arrays.sort(heights);
-        // Okraj krajných 5 % (strom, jama) o výške nerozhoduje.
-        if (heights[n - 1 - n / 20] - heights[n / 20] > SLOPE) return Refusal.STEEP;
         m.y = heights[n / 2];
-        if (m.y <= level.getMinY() || m.y + HIGH - G > level.getMaxY()) return Refusal.STEEP;
-        BlockPos a = at(m, -X, low(level, m), Z0), b = at(m, X, HIGH, Z1);
-        BlockPos min = BlockPos.min(a, b), max = BlockPos.max(a, b);
+        // Okraj krajných 5 % (strom, jama) o výške nerozhoduje.
+        if (heights[n - 1 - n / 20] - heights[n / 20] > q.slope || m.y <= level.getMinY() || m.y + q.high - q.ref > level.getMaxY()) return new Spot(m, Refusal.STEEP);
         // Truhla, posteľ či register znamenajú, že tu už niekto niečo má.
-        if (!entities(level, min, max).isEmpty()) return Refusal.OCCUPIED;
+        BlockPos a = at(m, -q.x, low(level, m), q.z0), b = at(m, q.x, q.high, q.z1);
+        return new Spot(m, entities(level, BlockPos.min(a, b), BlockPos.max(a, b)).isEmpty() ? Refusal.NONE : Refusal.OCCUPIED);
+    }
+
+    private static Refusal build(ServerPlayer sp) {
+        ServerLevel level = sp.level();
+        MinecraftServer server = level.getServer();
+        Spot spot = spot(sp);
+        if (spot.refusal != Refusal.NONE) return spot.refusal;
+        Order.Manor m = spot.manor;
+        Plot q = Plot.of(m);
+        BlockPos a = at(m, -q.x, low(level, m), q.z0), b = at(m, q.x, q.high, q.z1), min = BlockPos.min(a, b), max = BlockPos.max(a, b);
         StructureTemplateManager templates = server.getStructureManager();
         StructureTemplate site = templates.getOrCreate(SITE);
         site.fillFromWorld(level, min, max.subtract(min).offset(1, 1, 1), false, List.of());
@@ -144,6 +170,38 @@ public final class ManorService {
         EliteService.order(server).manor = m;
         EliteSavedData.get(server).setDirty();
         return Refusal.NONE;
+    }
+
+    // ------------------------------------------------------------------ ukážka pred stavbou
+
+    /** Zakladateľ si práve vyberá miesto: obrys domu ide pred ním, kým ho nepotvrdí alebo nezruší. */
+    private static @Nullable UUID choosing;
+
+    public static void preview(ServerPlayer sp) {
+        if (EliteService.founder(sp) && EliteService.order(sp.level().getServer()).manor == null) choosing = sp.getUUID();
+    }
+
+    /** Odpoveď zakladateľa na ukážku. */
+    public static void answer(ServerPlayer sp, boolean yes) {
+        if (!sp.getUUID().equals(choosing)) return;
+        Refusal r = yes ? build(sp) : Refusal.NONE;
+        if (r != Refusal.NONE) return;
+        choosing = null;
+        HomeNetwork.show(sp, null);
+        sp.sendOverlayMessage(Component.translatable("realms_elite.manor." + (yes ? "rising" : "cancelled")));
+    }
+
+    private static void choose(MinecraftServer server) {
+        if (choosing == null || server.getTickCount() % 4 != 0) return;
+        ServerPlayer sp = server.getPlayerList().getPlayer(choosing);
+        if (sp == null || !EliteService.founder(sp) || EliteService.order(server).manor != null) {
+            choosing = null;
+            if (sp != null) HomeNetwork.show(sp, null);
+            return;
+        }
+        Spot s = spot(sp);
+        HomeNetwork.show(sp, new HomeNetwork.Ghost(true, s.manor.x, s.manor.y, s.manor.z, s.manor.turn, s.refusal == Refusal.NONE));
+        if (server.getTickCount() % 20 == 0) sp.sendOverlayMessage(Component.translatable("realms_elite.manor." + (s.refusal == Refusal.NONE ? "choose" : s.refusal.name().toLowerCase(java.util.Locale.ROOT))));
     }
 
     private static List<BlockEntity> entities(ServerLevel level, BlockPos min, BlockPos max) {
@@ -160,7 +218,8 @@ public final class ManorService {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
         StructureTemplate site = server.getStructureManager().get(SITE).orElse(null);
         if (level == null || site == null) return Refusal.FAILED;
-        BlockPos a = at(m, -X, low(level, m), Z0), b = at(m, X, HIGH, Z1), min = BlockPos.min(a, b), max = BlockPos.max(a, b);
+        Plot q = Plot.of(m);
+        BlockPos a = at(m, -q.x, low(level, m), q.z0), b = at(m, q.x, q.high, q.z1), min = BlockPos.min(a, b), max = BlockPos.max(a, b);
         if (!level.isLoaded(min) || !level.isLoaded(max) || !level.isLoaded(at(m, 0, G, 0))) return Refusal.FAR;
         // Čo si zakladateľ v dome odložil, vypadne na zem.
         for (BlockEntity e : entities(level, min, max)) if (e instanceof Container c) {
@@ -173,89 +232,55 @@ public final class ManorService {
         return Refusal.NONE;
     }
 
-    // ------------------------------------------------------------------ kovaná brána na ulicu a stará výplň portálu
+    // ------------------------------------------------------------------ život hotového domu
 
-    /** Bližšie než {@link #OPENS} sa brána zakladateľovi otvorí, ďalej než {@link #CLOSES} sa za ním zavrie. */
-    private static final int OPENS = 7, CLOSES = 10, FRAMES = 3, STEP = 4;
-    /** Kde stoja krídla: zatvorené, v polovici, otvorené; {@code x} od osi, {@code z}, výška. Pravé krídlo je zrkadlové. */
-    private static final int[][][] LEAF = {{{3, Z1, 5}, {2, Z1, 5}, {1, Z1, 4}, {0, Z1, 4}}, {{3, Z1 - 1, 5}, {2, Z1 - 2, 5}, {1, Z1 - 3, 4}}, {{4, Z1 - 1, 5}, {4, Z1 - 2, 5}, {4, Z1 - 3, 4}}};
-    /** Kde práve je; −1 = treba zistiť zo sveta. */
-    private static int leaf = -1;
-    private static boolean checked;
+    static void reset() { choosing = null; }
 
-    static void reset() {
-        leaf = -1;
-        checked = false;
+    /** Kým sa stavia, brána, okno ani výťah nesmú do stavby siahať. */
+    public static boolean building(ServerLevel level, BlockPos p) {
+        Order.Manor m = EliteService.order(level.getServer()).manor;
+        return m != null && m.layer >= 0 && holds(m, level, p);
     }
 
-    /** Je brána na ulicu otvorená? */
-    public static boolean open() { return leaf == FRAMES - 1; }
-
-    private static void street(MinecraftServer server, Order.Manor m) {
-        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
-        if (level == null) return;
-        if (!checked && level.isLoaded(at(m, 0, G + 15, -1))) {
-            checked = true;
-            // Domy postavené predtým, než sa výplň vedela otočiť.
-            BlockState right = AstralContent.GATE.get().defaultBlockState().rotate(level, at(m, 0, G + 15, -1), turn(m));
-            for (int x = -1; x <= 1; x++) for (int y = 0; y < 5; y++) {
-                BlockPos p = at(m, x, G + 15 + y, -1);
-                if (level.getBlockState(p).is(AstralContent.GATE) && level.getBlockState(p) != right) level.setBlock(p, right, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-        }
-        if (server.getTickCount() % STEP != 0) return;
-        BlockPos middle = at(m, 0, G + 1, Z1);
-        if (!level.isLoaded(middle) || !level.isLoaded(at(m, 4, G + 1, Z1 - 3)) || !level.isLoaded(at(m, -4, G + 1, Z1 - 3))) return;
-        if (leaf < 0) leaf = level.getBlockState(at(m, 4, G + 1, Z1 - 1)).is(Blocks.IRON_BARS) ? FRAMES - 1 : 0;
-        UUID founder = EliteService.order(server).founder();
-        ServerPlayer sp = founder == null ? null : server.getPlayerList().getPlayer(founder);
-        double far = sp == null || sp.level() != level ? Double.MAX_VALUE : Math.sqrt(sp.blockPosition().distSqr(middle));
-        int next = far <= OPENS ? Math.min(leaf + 1, FRAMES - 1) : far >= CLOSES ? Math.max(leaf - 1, 0) : leaf;
-        if (next == leaf) return;
-        if (next == 0 && !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(middle).inflate(3.5, 2, 3.5)).isEmpty()) return;
-        leaf(level, m, leaf, false);
-        if (leaf == 0 || next == 0) level.playSound(null, middle, next == 0 ? net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE : net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1, 0.6F);
-        leaf = next;
-        leaf(level, m, leaf, true);
+    /** Miesto v dome podľa plánu (pre skúšky a snímky). */
+    public static @Nullable BlockPos spot(MinecraftServer server, int x, int y, int z) {
+        Order.Manor m = EliteService.order(server).manor;
+        return m == null ? null : at(m, x, y, z);
     }
 
-    private static void leaf(ServerLevel level, Order.Manor m, int frame, boolean put) {
-        List<BlockPos> cells = new ArrayList<>();
-        for (int[] c : LEAF[frame]) for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= c[2]; y++) {
-            BlockPos p = at(m, side * c[0], G + y, c[1]);
-            BlockState now = level.getBlockState(p);
-            if (put ? !now.isAir() : !now.is(Blocks.IRON_BARS)) continue;
-            level.setBlock(p, (put ? Blocks.IRON_BARS : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
-            cells.add(p);
-        }
-        if (put) for (BlockPos p : cells) level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), Block.UPDATE_CLIENTS);
+    private static void live(ServerLevel level, Order.Manor m) {
+        if (m.plan == 0) return;
+        BlockPos attic = at(m, 0, ATTIC, 1);
+        HomeService.tick(level, attic, new net.minecraft.world.phys.AABB(attic).inflate(14, 0, 14).expandTowards(0, 24, 0));
     }
 
     /** Jedna vrstva za tik: najprv kocky zdola nahor, potom sa ploty, sklá a schody napoja na susedov. */
     static void tick(MinecraftServer server) {
+        choose(server);
         Order.Manor m = EliteService.order(server).manor;
         if (m == null) return;
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
+        if (level == null) return;
         if (m.layer < 0) {
-            street(server, m);
+            live(level, m);
             return;
         }
-        reset();
-        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(m.level)));
-        if (level == null || !level.isLoaded(at(m, -X, G, Z0)) || !level.isLoaded(at(m, X, G, Z1)) || !level.isLoaded(at(m, X, G, Z0)) || !level.isLoaded(at(m, -X, G, Z1))) return;
-        int layers = HIGH - LOW + 1;
+        Plot q = Plot.of(m);
+        for (int x = -q.x; x <= q.x; x += q.x) for (int z : new int[] {q.z0, 0, q.z1}) if (!level.isLoaded(at(m, x, G, z))) return;
+        int layers = q.high - q.low + 1;
         boolean join = m.layer >= layers;
-        int y = LOW + m.layer % layers;
-        if (m.y + y - G < level.getMinY()) {
+        int y = q.low + m.layer % layers;
+        if (m.y + y - q.ref < level.getMinY()) {
             m.layer++;
             return;
         }
-        AstralGenerator.Island plan = AstralGenerator.Island.get("manor");
+        AstralGenerator.Island plan = AstralGenerator.Island.get(q.plan);
         Rotation turn = turn(m);
-        for (int cx = -X >> 4; cx <= X >> 4; cx++) for (int cz = Z0 >> 4; cz <= Z1 >> 4; cz++) {
+        for (int cx = -q.x >> 4; cx <= q.x >> 4; cx++) for (int cz = q.z0 >> 4; cz <= q.z1 >> 4; cz++) {
             byte[] data = plan.chunk(cx, cz);
             for (int i = 0; i < 256; i++) {
                 int x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4);
-                if (Math.abs(x) > X || z < Z0 || z > Z1) continue;
+                if (Math.abs(x) > q.x || z < q.z0 || z > q.z1) continue;
                 BlockPos p = at(m, x, y, z);
                 if (join) {
                     BlockState s = level.getBlockState(p);
@@ -266,12 +291,18 @@ public final class ManorService {
                 int n = 2 * ((y - plan.minY()) * 256 + i);
                 BlockState s = plan.palette()[data == null ? 0 : (data[n] & 255) << 8 | data[n + 1] & 255];
                 // Pod zemou prázdne miesto plánu terén nemení, nad zemou pozemok vyčistí.
-                if (s.isAir() && y <= G) continue;
+                if (s.isAir() && (y <= q.ref || m.plan > 0 && data != null && bare(plan, data, i))) continue;
                 level.setBlock(p, s.isAir() ? Blocks.AIR.defaultBlockState() : s.rotate(level, p, turn), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
             }
         }
         if (!join && m.layer % 4 == 0) level.playSound(null, at(m, 0, y, 12), net.minecraft.sounds.SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.BLOCKS, 2, 0.8F);
         if (++m.layer >= 2 * layers) m.layer = -1;
         EliteSavedData.get(server).setDirty();
+    }
+
+    /** Stĺpec, v ktorom plán nič nemá (roh pozemku mimo kopca): terén tam ostane, aký bol. */
+    private static boolean bare(AstralGenerator.Island plan, byte[] data, int i) {
+        for (int y = 0; y < plan.height(); y++) if ((data[2 * (y * 256 + i)] | data[2 * (y * 256 + i) + 1]) != 0) return false;
+        return true;
     }
 }

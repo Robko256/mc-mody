@@ -139,10 +139,18 @@ public final class ReviewCapture {
         });
     }
 
-    /** Dom vo svete ľudí: postaví sa oknom zakladateľa a kamera ho obíde zvonka aj zvnútra. */
+    /** Bod domu podľa plánu (stred bloku x, y, z) a pohľad v smere plánu ako príkaz na presun; dom stojí čelom k hráčovi v [0, 0]. */
+    private static String home(double x, double y, double z, double yaw, double pitch) { return String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f %.1f %.1f", 0.5 - x, y - 149, 67.5 - z, yaw + 180, pitch); }
+
+    /** Dom vo svete ľudí: ukážka miesta, stavba, vonkajšok a každá izba z výšky očí, potom výťah, okno a závesy v pohybe. */
     private void manor() {
-        command("tp @a 0.5 -60 0.5 0 0");
-        waitTicks(20);
+        server(srv -> srv.getPlayerList().setViewDistance(14));
+        client("dohľad", mc -> {
+            mc.options.renderDistance().set(14);
+            mc.options.broadcastOptions();
+        });
+        command("tp @a 0.5 -60 0.5 0 -4");
+        waitTicks(60);
         server(srv -> {
             ServerPlayer p = player(srv);
             EliteService.appoint(p);
@@ -154,23 +162,63 @@ public final class ReviewCapture {
         shot("dom/okno", "Dom v okne", "gui", null, null);
         server(srv -> {
             player(srv).closeContainer();
-            var r = sk.realms.elite.astral.ManorService.toggle(player(srv));
-            if (r != sk.realms.elite.astral.ManorService.Refusal.NONE) throw new IllegalStateException("dom: " + r);
+            sk.realms.elite.astral.ManorService.preview(player(srv));
         });
-        command("gamemode spectator @a");
-        waitTicks(140);
-        // Stred domu je 33 blokov pred hráčom a priečelie je k nemu, preto os x aj z idú oproti plánu.
-        String[][] views = {{"priecelie", "9 -47 -12 8 6", "Priečelie"}, {"zboku", "42 -40 -4 50 20", "Dom zboku"}, {"vzadu", "-34 -42 66 -135 18", "Zadná strana"}, {"zahrada", "13 -54 6 28 8", "Záhrada a fontána"}, {"vchod", "0.5 -57 14 0 -4", "Vchod"},
-                {"hala", "0.5 -57 23.5 0 -6", "Hala so schodiskom"}, {"galeria", "8.5 -50 25 28 14", "Hala z galérie"}, {"atelier", "13.5 -57 27 -14 2", "Ateliér s portrétom"}, {"jedalen", "-12.5 -56.5 24 20 10", "Jedáleň"},
-                {"pracovna", "12 -51 23 -50 6", "Pracovňa"}, {"spalna", "-13 -51 36 165 6", "Spálňa so sklenou stenou"}, {"podkrovie", "0.5 -44.5 25.5 0 -4", "Brána v kupole"}, {"okno_mory", "0.5 -44 32 180 -18", "Tajná komnata za oknom"}};
-        for (String[] v : views) {
-            command("tp @a " + v[1]);
-            waitTicks(v[0].equals("priecelie") ? 80 : 40);
-            shot("dom/" + v[0], v[2], "world", null, null);
-        }
-        command("time set 14500", "tp @a 24 -48 -14 25 12");
         waitTicks(60);
+        shot("dom/ukazka", "Priesvitný dom pred stavbou", "world", null, null);
+        client("pravý klik", mc -> net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()));
+        until("dom stojí", mc -> {
+            var m = EliteService.order(mc.getSingleplayerServer()).manor;
+            return m != null && m.layer < 0;
+        });
+        command("gamemode spectator @a", "time set 6000");
+        waitTicks(40);
+        Object[][] views = {{"kopec", "Dom na kopci", -52.0, 122.0, 92.0, 210.0, 16.0}, {"priecelie", "Priečelie", 9.0, 104.0, 46.0, 170.0, -6.0}, {"zboku", "Zboku", 40.0, 118.0, 20.0, 110.0, 14.0}, {"vzadu", "Zozadu", -30.0, 120.0, -36.0, -40.0, 16.0}, {"brana", "Brána", 0.0, 101.0, 38.0, 180.0, -4.0}, {"zahrada", "Dvor", 13.0, 104.0, 28.0, 140.0, 8.0},
+                {"hala", "Hala", 0.0, 102.0, 9.5, 180.0, -8.0}, {"hala_dvere", "Hala od výťahu", 0.0, 109.0, -5.0, 0.0, 18.0}, {"pracovna", "Pracovňa", -8.5, 102.0, 10.0, 130.0, 4.0}, {"pracovna2", "Pracovňa z druhej strany", -16.5, 102.0, -10.0, -35.0, 4.0}, {"jedalen", "Jedáleň", 8.5, 102.0, 10.0, 225.0, 4.0}, {"jedalen2", "Jedáleň z druhej strany", 16.5, 102.0, -10.0, 35.0, 4.0},
+                {"kniznica", "Knižnica", -8.5, 109.0, 10.0, 130.0, 4.0}, {"kniznica2", "Knižnica z druhej strany", -16.5, 109.0, -10.0, -35.0, 4.0}, {"spalna", "Spálňa", 8.5, 109.0, 10.0, 235.0, 6.0}, {"spalna2", "Spálňa z druhej strany", 16.5, 109.0, -2.0, 40.0, 6.0}, {"kupelna", "Kúpeľňa", 8.5, 109.0, -5.0, 235.0, 8.0},
+                {"komnata", "Tajná komnata", 0.0, 115.0, 10.0, 180.0, -4.0}, {"komnata_okno", "Okno mory", 0.0, 115.0, -4.0, 0.0, -14.0}, {"portal", "Portál", 4.0, 115.0, 0.0, 90.0, -6.0}, {"police", "Police s predmetmi", 0.0, 115.0, -1.0, 215.0, 4.0}, {"police2", "Druhá polica", 0.0, 115.0, -1.0, 145.0, 4.0}};
+        for (Object[] v : views) {
+            command(home((double) v[2], (double) v[3], (double) v[4], (double) v[5], (double) v[6]));
+            waitTicks(v[0].equals("kopec") ? 100 : 34);
+            shot("dom/" + v[0], (String) v[1], "world", null, null);
+        }
+        // Pohyb: skutočný hráč, nie divák, aby sa mu otvárali dvere.
+        command("gamemode creative @a", home(0, 101, 45, 180, -4));
+        waitTicks(40);
+        film("dom_brana", 60, () -> command(home(0, 101, 36, 180, -4)));
+        command(home(0, 102, -1.5, 180, 0));
+        waitTicks(20);
+        film("dom_vytah", 130, () -> {
+            command(home(0, 102, -9, 0, 0));
+            waitTicks(6);
+            server(srv -> ((sk.realms.elite.home.MotorEntity) player(srv).level().getBlockEntity(sk.realms.elite.astral.ManorService.spot(srv, 0, 102, -9))).go(13));
+        });
+        command(home(0, 115, -3, 0, -12));
+        waitTicks(30);
+        film("dom_okno", 90, () -> click(0, 122, 12));
+        command(home(-9, 102, 5, 0, -4));
+        waitTicks(30);
+        film("dom_zaves", 40, () -> server(srv -> {
+            ServerPlayer p = player(srv);
+            var at = java.util.stream.StreamSupport.stream(net.minecraft.core.BlockPos.betweenClosed(sk.realms.elite.astral.ManorService.spot(srv, -16, 102, 11), sk.realms.elite.astral.ManorService.spot(srv, -8, 107, 11)).spliterator(), false).filter(q -> p.level().getBlockState(q).is(sk.realms.elite.home.HomeContent.CURTAIN)).findFirst().orElseThrow().immutable();
+            p.gameMode.useItemOn(p, p.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+        }));
+        command("gamemode spectator @a", home(-30, 126, 60, 205, 8), "time set 14500");
+        waitTicks(80);
         shot("dom/noc", "Dom v noci", "world", null, null);
+    }
+
+    private void film(String name, int frames, Runnable start) {
+        start.run();
+        film(name, frames);
+    }
+
+    private void click(int x, int y, int z) {
+        server(srv -> {
+            ServerPlayer p = player(srv);
+            var at = sk.realms.elite.astral.ManorService.spot(srv, x, y, z);
+            p.gameMode.useItemOn(p, p.level(), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.UP, at, false));
+        });
     }
 
     /** Spojenie s mešťanom a hniezda chovu vo všetkých štádiách. */

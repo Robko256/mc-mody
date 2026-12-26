@@ -554,19 +554,20 @@ public final class EliteGameTests {
         });
     }
 
-    /** Dom vo svete ľudí: postaví sa, chráni sa pred cudzími a po zbúraní je terén ako predtým. */
+    /** Dom vo svete ľudí: postaví sa, všetko v ňom funguje, chráni sa pred cudzími a po zbúraní je terén ako predtým. */
     private static void manor(GameTestHelper helper) {
-        ServerPlayer f = appointed(helper), other = player(helper);
+        ServerPlayer f = transformed(helper), other = player(helper);
         MinecraftServer server = server(helper);
         ServerLevel level = helper.getLevel();
         // Vysoko nad ostatnými testami, na vlastnej kamennej doske.
         BlockPos at = helper.absolutePos(BlockPos.ZERO).atY(level.getMaxY() - 60);
-        for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) {
-            // Stavba trvá pol minúty, kraj pozemku sa dovtedy nesmie uvoľniť z pamäte.
+        for (int x = -3; x <= 3; x++) for (int z = -1; z <= 7; z++) {
+            // Stavba trvá chvíľu, kraj pozemku sa dovtedy nesmie uvoľniť z pamäte.
             level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, true);
             level.getChunk((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
         }
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-46, -1, 0), at.offset(46, -1, 104))) level.setBlock(p, stone, 2);
         f.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
         f.setYRot(0);
         helper.assertTrue(ManorService.toggle(other) == ManorService.Refusal.NOT_FOUNDER, "cudzí hráč postavil dom");
@@ -574,22 +575,66 @@ public final class EliteGameTests {
         helper.assertTrue(r == ManorService.Refusal.NONE, "dom sa nezačal stavať: " + r);
         Order o = EliteService.order(server);
         helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.BUSY, "rozostavaný dom sa dal zbúrať");
-        helper.succeedWhen(() -> {
-            helper.assertTrue(o.manor != null && o.manor.layer < 0, "dom ešte nestojí");
-            BlockPos portal = new BlockPos(o.manor.x, o.manor.y + 15, o.manor.z + 1);
-            helper.assertTrue(level.getBlockState(portal).is(sk.realms.elite.astral.AstralContent.GATE), "v podkroví nie je portál: " + level.getBlockState(portal));
-            // Zakladateľ stojí pred bránou na ulicu, tá sa mu otvorí a cesta je voľná.
-            helper.assertTrue(ManorService.open(), "brána na ulicu sa neotvorila");
-            for (int x = -3; x <= 3; x++) helper.assertTrue(level.getBlockState(new BlockPos(o.manor.x + x, o.manor.y + 1, o.manor.z - 30)).isAir(), "v bráne niečo stojí");
-            BlockPos door = new BlockPos(o.manor.x, o.manor.y + 2, o.manor.z - 11);
-            helper.assertTrue(level.getBlockState(door).is(net.minecraft.world.level.block.Blocks.DARK_OAK_DOOR), "vo vchode nie sú dvere: " + level.getBlockState(door));
-            helper.assertTrue(!other.gameMode.destroyBlock(door.below(1)) && !level.getBlockState(door.below(1)).isAir(), "cudzí hráč rozbil dom");
+        java.util.function.Function<int[], BlockPos> spot = p -> ManorService.spot(server, p[0], p[1], p[2]);
+        java.util.function.BiConsumer<ServerPlayer, int[]> stand = (p, q) -> {
+            BlockPos b = spot.apply(q);
+            p.setPos(b.getX() + 0.5, b.getY(), b.getZ() + 0.5);
+        };
+        BlockPos[] shelf = new BlockPos[1];
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(o.manor != null && o.manor.layer < 0, "dom ešte nestojí")).thenExecute(() -> {
+            BlockPos portal = spot.apply(new int[] {-7, 115, 0});
+            helper.assertTrue(level.getBlockState(portal).is(sk.realms.elite.astral.AstralContent.GATE), "v streche nie je portál: " + level.getBlockState(portal));
+            BlockPos wall = spot.apply(new int[] {18, 102, -10});
+            helper.assertTrue(!level.getBlockState(wall).isAir() && !other.gameMode.destroyBlock(wall) && !level.getBlockState(wall).isAir(), "cudzí hráč rozbil dom");
+            stand.accept(f, new int[] {0, 101, 33});
+        }).thenWaitUntil(() -> {
+            // Argos stojí pred bránou, tá sa mu otvorí a cesta je voľná.
+            net.minecraft.world.level.block.state.BlockState gate = level.getBlockState(spot.apply(new int[] {0, 101, 30}));
+            helper.assertTrue(gate.is(sk.realms.elite.home.HomeContent.GATE) && gate.getValue(sk.realms.elite.home.MotorBlock.OPEN), "brána sa neotvorila: " + gate);
+            helper.assertTrue(level.getBlockState(spot.apply(new int[] {2, 102, 30})).getCollisionShape(level, BlockPos.ZERO).isEmpty(), "v bráne niečo stojí");
+        }).thenExecute(() -> {
+            // Každá zo šestnástich vecí stojí na polici; vezme sa do ruky a pierko do nej vletí.
+            java.util.List<BlockPos> all = new java.util.ArrayList<>();
+            BlockPos a = spot.apply(new int[] {-18, 112, -12}), b = spot.apply(new int[] {18, 132, 12});
+            for (BlockPos p : BlockPos.betweenClosed(a, b)) if (level.getBlockState(p).is(sk.realms.elite.home.HomeContent.RELICS)) all.add(p.immutable());
+            helper.assertTrue(all.stream().map(p -> level.getBlockState(p).getValue(sk.realms.elite.home.RelicShelf.N)).distinct().count() == 16, "na policiach nie je šestnásť predmetov: " + all.size());
+            shelf[0] = all.stream().filter(p -> level.getBlockState(p).getValue(sk.realms.elite.home.RelicShelf.N) == sk.realms.elite.home.Relic.BELL.ordinal()).findFirst().orElseThrow();
+            f.getInventory().setItem(f.getInventory().getSelectedSlot(), ItemStack.EMPTY);
+            stand.accept(f, new int[] {0, 115, 0});
+            click(level, f, shelf[0]);
+            helper.assertTrue(f.getMainHandItem().getItem() instanceof sk.realms.elite.home.RelicItem && level.getBlockState(shelf[0]).getValue(sk.realms.elite.home.RelicShelf.TAKEN), "predmet z police nie je v ruke");
+            f.getMainHandItem().use(level, f, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(sk.realms.elite.reign.ReignService.reign(server).of(sk.realms.elite.core.Senti.BUTLER) != null && f.getInventory().contains(s -> s.has(sk.realms.elite.reign.ReignContent.LINK.get()) && s.getItem() instanceof sk.realms.elite.home.RelicItem), "zvonček neprivolal svojho amoka");
+            sk.realms.elite.reign.ReignService.end(server, sk.realms.elite.reign.ReignService.reign(server).of(sk.realms.elite.core.Senti.BUTLER), new java.util.HashMap<>());
+            // Záves sa zatiahne celý jedným klikom.
+            BlockPos c = java.util.stream.StreamSupport.stream(BlockPos.betweenClosed(spot.apply(new int[] {-18, 102, -12}), spot.apply(new int[] {18, 112, 12})).spliterator(), false).filter(p -> level.getBlockState(p).is(sk.realms.elite.home.HomeContent.CURTAIN)).findFirst().orElseThrow().immutable();
+            shelf[0] = c;
+            click(level, f, c);
+            stand.accept(f, new int[] {0, 101, -5});
+        }).thenWaitUntil(() -> {
+            helper.assertTrue(level.getBlockState(shelf[0]).getValue(sk.realms.elite.home.CurtainBlock.PULL) == 3, "záves sa nezatiahol");
+            net.minecraft.world.level.block.state.BlockState door = level.getBlockState(spot.apply(new int[] {0, 102, -7}));
+            helper.assertTrue(door.is(sk.realms.elite.home.HomeContent.LIFT_DOOR) && door.getValue(sk.realms.elite.home.MotorBlock.OPEN), "dvere výťahu sa neotvorili: " + door);
+        }).thenExecute(() -> {
+            stand.accept(f, new int[] {0, 102, -9});
+            var m = (sk.realms.elite.home.MotorEntity) level.getBlockEntity(spot.apply(new int[] {0, 102, -9}));
+            helper.assertTrue(m.floors() == 3, "výťah nemá tri podlažia: " + m.floors());
+            m.go(13);
+        }).thenWaitUntil(() -> {
+            var m = (sk.realms.elite.home.MotorEntity) level.getBlockEntity(spot.apply(new int[] {0, 102, -9}));
+            helper.assertTrue(m.at() == 13 && !m.moving() && Math.abs(f.getY() - spot.apply(new int[] {0, 115, 0}).getY()) < 0.6 && !f.isPassenger(), "výťah ho neodviezol: " + m.at() + " " + f.getY());
+        }).thenExecute(() -> {
+            BlockPos wall = spot.apply(new int[] {18, 102, -10}), far = spot.apply(new int[] {0, 88, 0});
             helper.assertTrue(ManorService.toggle(f) == ManorService.Refusal.NONE && o.manor == null, "dom sa nedal zbúrať");
-            helper.assertTrue(level.getBlockState(door).isAir() && level.getBlockState(new BlockPos(at.getX(), at.getY() - 1, at.getZ() + 33)).is(net.minecraft.world.level.block.Blocks.STONE), "terén sa nevrátil");
-            for (BlockPos p : BlockPos.betweenClosed(at.offset(-26, -1, 0), at.offset(26, -1, 50))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-            for (int x = -2; x <= 5; x++) for (int z = -3; z <= 4; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, false);
+            helper.assertTrue(level.getBlockState(wall).isAir() && level.getBlockState(far).is(stone.getBlock()), "terén sa nevrátil: " + level.getBlockState(wall) + " " + level.getBlockState(far));
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-46, -1, 0), at.offset(46, -1, 104))) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            for (int x = -3; x <= 3; x++) for (int z = -1; z <= 7; z++) level.setChunkForced((at.getX() >> 4) + x, (at.getZ() >> 4) + z, false);
             EliteService.dismiss(server);
             EliteService.reset();
-        });
+        }).thenSucceed();
+    }
+
+    private static void click(ServerLevel level, ServerPlayer p, BlockPos at) {
+        level.getBlockState(at).useWithoutItem(level, p, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.SOUTH, at, false));
     }
 }

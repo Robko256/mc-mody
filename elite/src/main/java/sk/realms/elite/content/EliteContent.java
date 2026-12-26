@@ -46,6 +46,7 @@ public final class EliteContent {
                 out.accept(CANE.get());
                 out.accept(FAN.get());
                 sk.realms.elite.astral.AstralContent.ITEMIZED.forEach(b -> out.accept(b.get()));
+                sk.realms.elite.home.HomeContent.SHOWN.forEach(b -> out.accept(b.get()));
             }).build());
 
     private EliteContent() {

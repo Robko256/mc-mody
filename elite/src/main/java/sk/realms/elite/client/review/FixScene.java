@@ -4,7 +4,6 @@ import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
 import sk.realms.elite.RealmsElite;
 import sk.realms.elite.astral.AstralService;
-import sk.realms.elite.astral.ManorService;
 import sk.realms.elite.world.EliteService;
 
 /** Opravy z prvého hrania zakladateľa (REVIEW_SCENE=opravy): okno na B, vejár v ruke, brána na ulicu, portál v otočenom dome, sedenie. */
@@ -36,33 +35,6 @@ final class FixScene {
         r.waitTicks(15);
         r.shot("opravy/menu", "Kláves B otvorí Elitu", "gui", null, null);
         r.client("zavri", mc -> mc.player.closeContainer());
-        // Dom otočený o 90 stupňov: hráč sa pozerá na východ.
-        r.server(srv -> {
-            ManorService.Refusal no = ManorService.toggle(ReviewCapture.player(srv));
-            if (no != ManorService.Refusal.NONE) throw new IllegalStateException("dom: " + no);
-        });
-        r.waitTicks(160);
-        view(r, CameraType.FIRST_PERSON, 70, false);
-        r.command("tp @a -14.5 -60 0.5 -90 -4");
-        r.waitTicks(40);
-        r.shot("opravy/brana_zatvorena", "Brána zatvorená", "world", null, null);
-        r.command("tp @a -1.5 -60 0.5 -90 -4");
-        r.waitTicks(40);
-        r.shot("opravy/brana_otvorena", "Brána otvorená", "world", null, null);
-        r.server(srv -> {
-            var m = EliteService.order(srv).manor;
-            ServerPlayer p = ReviewCapture.player(srv);
-            p.teleportTo(p.level(), m.x - 4.5, m.y + 15, m.z + 0.5, java.util.Set.of(), -90, 0, true);
-        });
-        r.waitTicks(50);
-        r.shot("opravy/portal", "Portál v podkroví", "world", null, null);
-        r.client("vpred", mc -> mc.options.keyUp.setDown(true));
-        r.waitTicks(40);
-        r.client("stoj", mc -> {
-            mc.options.keyUp.setDown(false);
-            RealmsElite.LOGGER.info("[review] po prechode portálom: {} {}", mc.level.dimension().identifier(), mc.player.position());
-        });
-        r.until("Dvor Siedmich", mc -> mc.level != null && mc.level.dimension() == AstralService.ASTRAL && mc.screen == null);
         r.command("execute in realms_elite:astral run tp @a 0.5 111 -55 180 0");
         r.waitTicks(80);
         r.server(srv -> AstralService.review(ReviewCapture.player(srv), true));

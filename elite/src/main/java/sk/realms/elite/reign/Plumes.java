@@ -265,6 +265,9 @@ public final class Plumes {
         return Refusal.NONE;
     }
 
+    /** Predmet z police v dome privolá svojho amoka; prečo to nejde, povie sám. */
+    public static void call(ServerPlayer sp, Senti k) { say(sp, summon(sp, k.ordinal())); }
+
     // ------------------------------------------------------------------ palica a vejár
 
     private static int slashed, opened;

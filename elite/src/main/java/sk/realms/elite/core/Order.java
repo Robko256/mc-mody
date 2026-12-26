@@ -109,6 +109,8 @@ public final class Order {
         public int x, y, z, turn;
         /** Ktorý krok stavby je na rade; po dokončení −1. */
         public int layer;
+        /** Ktorý dom to je: 0 = prvý, 1 = dom na kopci. */
+        public int plan;
     }
     /** Atramenty EliNews: čo majú čitatelia cítiť. {@link #PLAIN} = číslo vyjde bez zásahu. */
     public static final int PLAIN = -1, FEAR = 0, ANGER = 1, CALM = 2, JOY = 3, INKS = 4;

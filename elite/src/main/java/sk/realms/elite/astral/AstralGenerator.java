@@ -49,7 +49,7 @@ public final class AstralGenerator extends ChunkGenerator {
     public record Island(BlockState[] palette, int minY, int height, Map<Long, byte[]> chunks) {
         private static final Map<String, Island> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
 
-        /** island = sídlo zakladateľa, meeting = miesto spojenia, island_1 a island_2 = sídlo pred prerobeniami, manor = dom vo svete ľudí. */
+        /** island = sídlo zakladateľa, meeting = miesto spojenia, island_1 a island_2 = sídlo pred prerobeniami, manor = prvý dom vo svete ľudí, dom = dom na kopci. */
         public static Island get(String name) { return LOADED.computeIfAbsent(name, Island::read); }
 
         private static Island read(String name) {
@@ -81,7 +81,7 @@ public final class AstralGenerator extends ChunkGenerator {
         }
 
         /** Kocky chunku v poradí y, z, x po dvoch bajtoch; null = prázdno. */
-        byte[] chunk(int x, int z) {
+        public byte[] chunk(int x, int z) {
             byte[] packed = chunks.get(ChunkPos.pack(x, z));
             if (packed == null) return null;
             byte[] out = new byte[height * 256 * 2];
