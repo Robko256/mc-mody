@@ -149,7 +149,7 @@ public final class ReviewCapture {
             mc.options.renderDistance().set(14);
             mc.options.broadcastOptions();
         });
-        command("tp @a 0.5 -60 0.5 0 -4");
+        command("time set 6000", "tp @a 0.5 -60 0.5 0 -4");
         waitTicks(60);
         server(srv -> {
             ServerPlayer p = player(srv);
@@ -174,8 +174,8 @@ public final class ReviewCapture {
         command("gamemode spectator @a", "time set 6000");
         waitTicks(40);
         Object[][] views = {{"kopec", "Dom na kopci", -52.0, 122.0, 92.0, 210.0, 16.0}, {"priecelie", "Priečelie", 9.0, 104.0, 46.0, 170.0, -6.0}, {"zboku", "Zboku", 40.0, 118.0, 20.0, 110.0, 14.0}, {"vzadu", "Zozadu", -30.0, 120.0, -36.0, -40.0, 16.0}, {"brana", "Brána", 0.0, 101.0, 38.0, 180.0, -4.0}, {"zahrada", "Dvor", 13.0, 104.0, 28.0, 140.0, 8.0},
-                {"hala", "Hala", 0.0, 102.0, 9.5, 180.0, -8.0}, {"hala_dvere", "Hala od výťahu", 0.0, 109.0, -5.0, 0.0, 18.0}, {"pracovna", "Pracovňa", -8.5, 102.0, 10.0, 130.0, 4.0}, {"pracovna2", "Pracovňa z druhej strany", -16.5, 102.0, -10.0, -35.0, 4.0}, {"jedalen", "Jedáleň", 8.5, 102.0, 10.0, 225.0, 4.0}, {"jedalen2", "Jedáleň z druhej strany", 16.5, 102.0, -10.0, 35.0, 4.0},
-                {"kniznica", "Knižnica", -8.5, 109.0, 10.0, 130.0, 4.0}, {"kniznica2", "Knižnica z druhej strany", -16.5, 109.0, -10.0, -35.0, 4.0}, {"spalna", "Spálňa", 8.5, 109.0, 10.0, 235.0, 6.0}, {"spalna2", "Spálňa z druhej strany", 16.5, 109.0, -2.0, 40.0, 6.0}, {"kupelna", "Kúpeľňa", 8.5, 109.0, -5.0, 235.0, 8.0},
+                {"hala", "Hala", 0.0, 102.0, 9.5, 180.0, -8.0}, {"hala_dvere", "Hala od výťahu", 0.0, 109.0, -5.0, 0.0, 18.0}, {"pracovna", "Pracovňa", -8.5, 102.0, 10.0, 130.0, 4.0}, {"pracovna2", "Pracovňa z druhej strany", -10.0, 102.0, -7.0, 40.0, 4.0}, {"jedalen", "Jedáleň", 8.5, 102.0, 10.0, 225.0, 4.0}, {"jedalen2", "Jedáleň z druhej strany", 14.0, 102.0, -8.0, 35.0, 4.0},
+                {"kniznica", "Knižnica", -8.5, 109.0, 10.0, 130.0, 4.0}, {"kniznica2", "Knižnica z druhej strany", -16.5, 109.0, -10.0, -35.0, 4.0}, {"spalna", "Spálňa", 9.0, 109.0, 2.0, 300.0, 6.0}, {"spalna2", "Spálňa z druhej strany", 13.0, 109.0, -1.0, 20.0, 6.0}, {"kupelna", "Kúpeľňa", 8.5, 109.0, -5.0, 235.0, 8.0},
                 {"komnata", "Tajná komnata", 0.0, 115.0, 10.0, 180.0, -4.0}, {"komnata_okno", "Okno mory", 0.0, 115.0, -4.0, 0.0, -14.0}, {"portal", "Portál", 4.0, 115.0, 0.0, 90.0, -6.0}, {"police", "Police s predmetmi", 0.0, 115.0, -1.0, 215.0, 4.0}, {"police2", "Druhá polica", 0.0, 115.0, -1.0, 145.0, 4.0}};
         for (Object[] v : views) {
             command(home((double) v[2], (double) v[3], (double) v[4], (double) v[5], (double) v[6]));

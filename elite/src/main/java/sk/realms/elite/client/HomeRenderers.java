@@ -171,7 +171,7 @@ public final class HomeRenderers {
                 pose.translate(-hx, -hy, 0);
                 for (int side = 0; side < 2; side++) {
                     float z = side == 0 ? 0.03F : -0.03F, n = side == 0 ? 1 : -1;
-                    out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WINDOW), (at, b) -> {
+                    out.submitCustomGeometry(pose, RenderTypes.entityCutout(WINDOW), (at, b) -> {
                         for (int k = 0; k < steps; k++) {
                             float b0 = a0 + (n > 0 ? k : k + 1) / (float) steps * Mth.PI / 4, b1 = a0 + (n > 0 ? k + 1 : k) / (float) steps * Mth.PI / 4;
                             float x0 = Mth.cos(b0), y0 = Mth.sin(b0), x1 = Mth.cos(b1), y1 = Mth.sin(b1);

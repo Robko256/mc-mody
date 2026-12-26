@@ -194,7 +194,7 @@ def garden():
                     if math.hypot(x, z - 22) < 8.6: continue
                     if e == 0: put(X, G + 1, z, 'pale_oak_leaves[persistent=true]')
                     elif e == 1: put(X, G, z, 'smooth_stone')
-                    elif e == 2: put(X, G + 1, z, 'white_tulip')
+                    elif e == 2: put(X, G + 1, z, 'closed_eyeblossom')
                     elif e == 3: put(X, G + 1, z, 'pale_oak_leaves[persistent=true]')
         for x, z in ((14, 24),):      # ihlany z tisu
             for j in range(6): [put(sx * x + a, G + 1 + j, z + b, 'pale_oak_leaves[persistent=true]') for a in (-1, 0, 1) for b in (-1, 0, 1) if abs(a) + abs(b) <= (1 if j < 4 else 0)]
@@ -284,7 +284,7 @@ lift_door(p, 1); lift_door(u, 2)
 for x in (-1, 0, 1):
     for z in range(-5, 11): put(x, p, z, ('gray' if x == 0 else 'black') + '_carpet')
 for sx in (-1, 1):
-    box(sx * 7, p, 5, sx * 7, p + 3, 7, AIR); box(sx * 7, u, -6, sx * 7, u + 2, -5, AIR); put(sx * 4, p, 9, H('cabinet', 'north')); put(sx * 4, p + 1, 9, 'potted_white_tulip'); tall('lamp', sx * 3, p, -5, 'south'); sofa(sx * 6, p, 8 if sx > 0 else 6 + 2, 'west' if sx > 0 else 'east', 1) if False else None
+    box(sx * 7, p, 5, sx * 7, p + 3, 7, AIR); box(sx * 7, u, -6, sx * 7, u + 2, -5, AIR); put(sx * 4, p, 9, H('cabinet', 'north')); put(sx * 4, p + 1, 9, 'potted_closed_eyeblossom'); tall('lamp', sx * 3, p, -5, 'south'); sofa(sx * 6, p, 8 if sx > 0 else 6 + 2, 'west' if sx > 0 else 'east', 1) if False else None
     put(sx * 6, u + 1, 2, H('sconce', 'west' if sx > 0 else 'east', 0, 'true')); put(sx * 6, p + 2, 9, H('sconce', 'west' if sx > 0 else 'east', 0, 'true'))
 put(0, C2 - 1, 2, H('chandelier', 'south', 0, 'true')); put(0, C2 - 1, 7, H('chandelier', 'south', 0, 'true'))
 # ------------------------------------------------ prízemie vľavo: pracovňa
@@ -302,7 +302,7 @@ for x in (11, 12):
 for z in range(-4, 5, 2): put(10, p, z, H('chair', 'east')); put(13, p, z, H('chair', 'west'))
 put(11, p, -6, H('armchair', 'south')); put(12, p, 6, H('armchair', 'north')); put(12, p + 1, -4, H('dinner_bell', 'north'))
 for z in (-2, 2): put(11, p + 1, z, 'white_candle[candles=4,lit=true]')
-put(12, p + 1, 0, 'potted_white_tulip'); rug(9, -7, 14, 7, p)
+put(12, p + 1, 0, 'potted_closed_eyeblossom'); rug(9, -7, 14, 7, p)
 for i, x in enumerate(range(8, 17)): put(x, p, -10, ('barrel[facing=up]', H('cabinet', 'south'), 'smoker[facing=south,lit=true]', H('cabinet', 'south'), 'crafting_table', H('cabinet', 'south'), 'water_cauldron[level=3]', H('cabinet', 'south'), 'barrel[facing=up]')[i])
 tall('lamp', 16, p, 9, 'west'); tall('lamp', 8, p, 9, 'east'); put(12, C1 - 1, -3, H('chandelier', 'south', 0, 'true')); put(12, C1 - 1, 3, H('chandelier', 'south', 0, 'true'))
 # ------------------------------------------------ poschodie: vľavo knižnica s klavírom, vpravo spálňa
@@ -320,7 +320,7 @@ put(12, C2 - 1, 4, H('chandelier', 'south', 0, 'true'))
 # kúpeľňa za priečkou: vaňa s vodou, zrkadlá, skrinky
 box(8, u, -4, 16, C2 - 1, -4, WALL); box(9, u, -4, 10, u + 2, -4, AIR)
 grid(8, -10, 16, -5, C1, 'polished_blackstone', WALL, 3)
-box(12, u, -9, 15, u, -6, WALL); box(13, u, -8, 14, u, -7, 'water'); put(12, u + 1, -9, 'white_candle[candles=4,lit=true]'); put(15, u + 1, -9, 'potted_white_tulip')
+box(12, u, -9, 15, u, -6, WALL); box(13, u, -8, 14, u, -7, 'water'); put(12, u + 1, -9, 'white_candle[candles=4,lit=true]'); put(15, u + 1, -9, 'potted_closed_eyeblossom')
 for x in (8, 9, 10): put(x, u, -10, H('cabinet', 'south'))
 tall('mirror', 11, u, -10, 'south'); put(8, u + 2, -6, H('sconce', 'east', 0, 'true')); put(12, C2 - 1, -7, H('chandelier', 'south', 0, 'true')); rug(10, -8, 11, -6, u)
 row('sofa', 13, u, 0, 'south', 3); put(12, u, 2, H('table', 'north', 3)); tall('mirror', 16, u, -2, 'west'); tall('mirror', 16, u, -1, 'west'); row('desk', 13, u, -3, 'south', 3)
@@ -483,8 +483,8 @@ for _ in range(90):                            # bledé stromy na svahu
 # ------------------------------------------------ svetlo, aby v dome nič nevzniklo, a noc pri okne
 for y in (P + 5, C1 + 5):
     for x in range(-14, 15, 4):
-        for z in range(-9, 11, 4): light(x, y, z, 11)
+        for z in range(-9, 11, 4): light(x, y, z, 15)
 for x in (-5, 0, 5):
-    for z in (-4, 2, 8): light(x, C2 + 5, z, 10); light(x, C2 + 11, z, 9)
+    for z in (-4, 2, 8): light(x, C2 + 4, z, 14); light(x, C2 + 11, z, 13)
 print('P', P, 'C1', C1, 'C2', C2, 'CY', CY, 'HZ', HZ)
 save(sys.argv[1])

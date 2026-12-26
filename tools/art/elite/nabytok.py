@@ -118,7 +118,7 @@ SHOW = {'sofa': 'sofa_1', 'table': 'table_3', 'desk': 'desk_0', 'bookcase': 'boo
 for k, n in PIECES.items():
     v = {}
     for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
-        for p in range(4):
+        for p in range(max(2, n)):
             q = min(p, n - 1); base = k if n == 1 else f'{k}_{q}'
             for lit in (True, False):
                 name = base + '_off' if not lit and base + '_off' in MODELS else base

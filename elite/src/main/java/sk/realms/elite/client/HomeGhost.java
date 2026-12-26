@@ -98,14 +98,15 @@ public final class HomeGhost {
         pose.translate(x + 0.5 - cam.x, y + 1.02 - cam.y, z + 0.5 - cam.z);
         pose.mulPose(Axis.YP.rotationDegrees((float) (-90 * turn)));
         float beat = 0.9F + 0.1F * Mth.sin((mc.level.getGameTime() % 1000) * 0.15F);
-        e.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(PLAIN), (at, b) -> {
+        e.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityTranslucent(PLAIN), (at, b) -> {
             for (int pz = 1; pz < H - 1; pz++) for (int px = 1; px < W - 1; px++) {
                 int n = pz * W + px, h = top[n];
                 if (h <= 0) continue;
                 // Kopec tlmený, dom jasnejší; keď tu stáť nemôže, je celý červený.
-                int alpha = (int) ((h > 13 ? 150 : 70) * beat), body = g.fits() ? h > 13 ? 0xC9A0FF : 0x6A55A8 : 0xE04848, side = g.fits() ? h > 13 ? 0x8E66D8 : 0x4A3A80 : 0x9A2A2A;
+                int alpha = (int) ((h > 13 ? 235 : 60) * beat), body = g.fits() ? h > 13 ? 0xC9A0FF : 0x6A55A8 : 0xE04848, side = g.fits() ? h > 13 ? 0x8E66D8 : 0x4A3A80 : 0x9A2A2A;
+                // Kopec len ako tenký obrys vrstevníc: bočné steny, vrchy ostanú voľné, aby bolo cez ne vidieť terén.
                 float fx = px - X - 1, fz = pz - 1 + Z0;
-                quad(at, b, fx - 0.5F, h, fz - 0.5F, fx + 0.5F, h, fz + 0.5F, true, alpha << 24 | body);
+                if (h > 13) quad(at, b, fx - 0.5F, h, fz - 0.5F, fx + 0.5F, h, fz + 0.5F, true, alpha << 24 | body);
                 for (int d = 0; d < 4; d++) {
                     int dx = d == 0 ? 1 : d == 1 ? -1 : 0, dz = d == 2 ? 1 : d == 3 ? -1 : 0, low = top[n + dz * W + dx];
                     if (low >= h) continue;
