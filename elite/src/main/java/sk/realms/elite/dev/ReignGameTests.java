@@ -529,6 +529,10 @@ public final class ReignGameTests {
             hit(helper, f, front);
             helper.assertTrue(f.getHealth() == full && back.getHealth() < back.getMaxHealth() && side.getHealth() < side.getMaxHealth() && !f.isUsingItem(), "obkľúčený Argos ranu nevrátil všetkým: " + back.getHealth() + ", " + side.getHealth());
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "odveta zranila ovcu");
+            f.setShiftKeyDown(true);
+            EliteContent.CANE.get().use(helper.getLevel(), f, net.minecraft.world.InteractionHand.MAIN_HAND);
+            f.setShiftKeyDown(false);
+            helper.assertTrue(EliteService.magic(f), "zakrádanie pri odvete zmenilo podobu");
             double walk = f.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
             sk.realms.elite.reign.Prowess.speed(f);
             helper.assertTrue(f.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > walk * 2, "rýchlosť nič nezrýchlila");

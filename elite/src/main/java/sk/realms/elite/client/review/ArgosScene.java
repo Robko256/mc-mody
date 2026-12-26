@@ -359,7 +359,7 @@ final class ArgosScene {
         hands(r);
         herd(r);
         r.command("tp @a " + at(0.5, 0, -20) + " 180 6", "summon minecraft:zombie " + at(3, 0, -18) + " {NoAI:1b}", "summon minecraft:zombie " + at(-2, 0, -17) + " {NoAI:1b}", "summon minecraft:zombie " + at(0.5, 0, -23) + " {NoAI:1b}");
-        view(r, CameraType.THIRD_PERSON_BACK, 80, true);
+        view(r, CameraType.FIRST_PERSON, 80, true);
         r.client("štít", mc -> mc.options.keyUse.setDown(true));
         r.waitTicks(20);
         slow(r, true);

@@ -65,7 +65,11 @@ final class Wings {
         boolean hit = false;
         while (mc.options.keyAttack.consumeClick()) hit = true;
         if (hit) PlumeClient.send(PlumeNetwork.BLADES, 0);
-        if (mc.options.keyShift.isDown() && !crouch) PlumeClient.send(PlumeNetwork.BURST, 0);
+        if (mc.options.keyShift.isDown() && !crouch && PlumeClient.hints.blows() > 0) {
+            PlumeClient.send(PlumeNetwork.BURST, 0);
+            // Držané tlačidlo by po odvete začalo iný úkon palice; treba ho stlačiť znova.
+            mc.options.keyUse.setDown(false);
+        }
     }
 
     /** Zakrádanie a skok naraz: vyletí vysoko a tam, kam ide; ďalšie stlačenie skoku roztvorí plášť. */
