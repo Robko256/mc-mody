@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import sk.realms.economy.content.BuildingContent;
 import sk.realms.economy.content.VenueVisitor;
 import sk.realms.economy.mind.Emotion;
+import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Happening;
 import sk.realms.economy.mind.Mind;
 import sk.realms.economy.mind.Minds;
@@ -254,6 +255,8 @@ public final class ArchitectGameTests {
         a.day = day - 1;
         ArchitectService.dawn(server);
         h.assertTrue(m.level(Emotion.FEAR, day) > 0 && a.dreams.isEmpty() && m.memories.size() == 1, "nočná mora má ráno zanechať strach");
+        for (Folk.Person one : new Townsfolk().all(server))
+            h.assertTrue(sk.realms.elite.world.Influence.neighbours(server, one.id()).size() > 1, one.name() + " (" + one.age() + ") nepatrí k mestu");
         int n = ArchitectService.layCity(p, v.person, Dream.of(3));
         h.assertTrue(n > 1 && n <= Architect.CITY && a.dreams.size() == n, "celé mesto má snívať to isté, počet " + n);
         h.assertTrue(ArchitectService.layCity(p, v.person, Dream.of(4)) == 0, "sen mesta je raz za týždeň");

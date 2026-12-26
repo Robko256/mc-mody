@@ -78,7 +78,10 @@ public final class Influence {
     /** Všetci dospelí, ktorí žijú na tom istom mieste ako tento človek (osada, inak mesto alebo štát); neznámy žije sám. */
     public static List<UUID> neighbours(MinecraftServer server, UUID id) {
         List<UUID> best = List.of(id);
-        for (Map.Entry<String, List<UUID>> e : byPlace(server).entrySet()) if (e.getValue().contains(id)) {
+        // Aj dieťa niekam patrí, hoci medzi dospelými miesta nie je.
+        Folk.Person self = Folk.find(server, id);
+        List<String> homes = self == null ? List.of() : self.roles().stream().filter(r -> type(r) != null).map(r -> key(type(r), r.place())).toList();
+        for (Map.Entry<String, List<UUID>> e : byPlace(server).entrySet()) if (homes.contains(e.getKey())) {
             // Kto má viac miest, patrí tam, kde žije s najviac ľuďmi; na poradí nezáleží.
             if (e.getValue().size() > best.size()) best = e.getValue();
             if (e.getValue().size() > 1 && e.getKey().startsWith(SETTLEMENT + ":")) return e.getValue();
