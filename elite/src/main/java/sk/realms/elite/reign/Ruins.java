@@ -11,8 +11,6 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -63,7 +61,11 @@ public final class Ruins {
             }
             BlockEntity be = level.getBlockEntity(p);
             log.put(p, new RuinsData.Entry(st, be == null ? null : be.saveWithFullMetadata(level.registryAccess()), by.id, false));
-            level.levelEvent(2001, p, Block.getId(st));
+            // Žiadne omrvinky: celý blok zmizne v papuli, alebo ho náraz odhodí.
+            boolean eaten = breaker != null && !by.is(sk.realms.elite.core.Senti.BEHEMOTH);
+            net.minecraft.world.phys.Vec3 mid = net.minecraft.world.phys.Vec3.atCenterOf(p), from = breaker == null ? mid : breaker.getEyePosition();
+            Arcana.block(level, p, st, eaten ? from.subtract(mid) : mid.subtract(from).multiply(1, 0, 1).normalize(), eaten);
+            if (level.getRandom().nextInt(3) == 0) level.playSound(null, p, st.getSoundType(level, p, breaker).getBreakSound(), SoundSource.BLOCKS, 1, 0.8F);
             level.setBlock(p, st.getFluidState().createLegacyBlock(), QUIET);
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
@@ -151,10 +153,7 @@ public final class Ruins {
             log.remove(p);
             placed.add(p);
             last = p;
-            if (n % 3 == 0) {
-                level.sendParticles(new DustParticleOptions(ReignService.BLUE, 1.2F), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 4, 0.35, 0.35, 0.35, 0.02);
-                level.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0.4, 0.4, 0.4, 0.03);
-            }
+            if (n % 3 == 0) Arcana.burst(level, Act.PERO, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 1, 0.35);
         }
         if (last == null) return;
         data.setDirty();

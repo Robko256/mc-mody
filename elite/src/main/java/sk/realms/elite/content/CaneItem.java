@@ -18,6 +18,8 @@ public class CaneItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        // Hneď po odvete štítu drží zakrádanie aj pravé tlačidlo; vtedy nemá meniť podobu.
+        if (FanItem.shut(player)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp) {
             // V spojení to isté gesto, ktorým sa začalo, ho aj ukončí.
             if (sp.isShiftKeyDown() && sk.realms.elite.astral.Meeting.host(sp)) sk.realms.elite.astral.Meeting.end(sp.level().getServer());

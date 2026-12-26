@@ -218,6 +218,10 @@ public final class Reign {
         public int n;
         public double x, y, z;
         public String level = "";
+        /** Zadržaný tvor ako text (celý, aj s vecami); prázdne = je to človek alebo hráč. */
+        public String beast = "";
+
+        public boolean wild() { return beast != null && !beast.isEmpty(); }
     }
 
     /** Skutočný hráč na mesiaci alebo v bruchu a miesto, odkiaľ prišiel. */

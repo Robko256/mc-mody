@@ -5,7 +5,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -23,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import sk.realms.economy.mind.Folk;
 import sk.realms.economy.mind.Minds;
@@ -136,6 +136,12 @@ public final class Shape {
 
     /** Je zase sebou. */
     public static void shed(ServerPlayer sp) {
+        Flock f = Plumes.flock(sp.level().getServer());
+        if (f.worn != null && !f.worn.isEmpty()) {
+            Beasts.release(sp.level(), f.worn, sp.position().add(Vec3.directionFromRotation(0, sp.getYRot()).scale(1.5)));
+            f.worn = "";
+            ReignService.dirty(sp.level().getServer());
+        }
         if (!on(sp)) return;
         reset();
         apply(sp);
@@ -148,7 +154,7 @@ public final class Shape {
         sp.refreshDimensions();
         PlumeNetwork.Morph m = morph(sp, true);
         Plumes.around(sp, m);
-        sp.level().sendParticles(new DustParticleOptions(0x8A3FF0, 1), sp.getX(), sp.getY() + sp.getBbHeight() / 2, sp.getZ(), 30, 0.4, sp.getBbHeight() / 3, 0.4, 0.02);
+        Arcana.burst(sp.level(), Act.MORA, sp.getX(), sp.getY() + sp.getBbHeight() / 2, sp.getZ(), 8, 0.4);
         Arcana.sound(sp.level(), sp.position(), SoundEvents.ILLUSIONER_MIRROR_MOVE, 1, 0.7F);
     }
 

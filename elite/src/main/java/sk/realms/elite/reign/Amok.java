@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -165,6 +164,8 @@ abstract class Amok {
 
     /** Rozkaz ukázaný na miesto bez cieľa vie použiť. */
     boolean spots() { return false; }
+    /** Smie dostať rozkaz bez cieľa, hoci inak naň niekoho treba: potom si vyberie sám. */
+    boolean alone() { return false; }
 
     /** Koľko sekúnd oddychuje po použití moci. */
     int rest() { return 12; }
@@ -209,7 +210,7 @@ abstract class Amok {
 
         void sound(SoundEvent e, float volume, float pitch) { Arcana.sound(level, at, e, volume, pitch); }
 
-        void dust(int color, int n, double spread) { level.sendParticles(new DustParticleOptions(color, 1.3F), at.x, at.y + 1, at.z, n, spread, 0.8, spread, 0.02); }
+        
 
         /** Ľudia celej obce, pri ktorej je (najbližší človek do 128 blokov a všetci z jeho miesta). */
         List<UUID> town() {
@@ -251,6 +252,8 @@ abstract class Amok {
             out.removeIf(id -> Minds.of(server, id).grip != null || id.toString().equals(s.person));
             return out;
         }
+
+        List<net.minecraft.world.entity.Mob> beasts(double r) { return Beasts.near(level, at, r); }
 
         /** Niekoľko náhodných. */
         List<UUID> some(List<UUID> all, int n) {
@@ -295,7 +298,10 @@ abstract class Amok {
             Folk.Where w = Folk.where(server, id);
             if (!Minds.bind(server, id, master(), s.kind().tag(), 0)) return null;
             Minds.away(server, id, true);
-            if (w != null && w.body() != null && !(w.body() instanceof Player)) w.body().discard();
+            if (w != null && w.body() != null && !(w.body() instanceof Player)) {
+                Beasts.vanish(w.body(), body);
+                w.body().discard();
+            }
             Note n = s.mark(id.toString(), p.name());
             n.held = true;
             n.level = ReignService.id(level);
@@ -306,10 +312,39 @@ abstract class Amok {
             return n;
         }
 
+        /** Vezme zo sveta tvora aj so všetkým, čo má; keď je plno, najdlhšie držaný zanikne. */
+        @Nullable Note hold(net.minecraft.world.entity.Mob m) {
+            if (m.is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) return null;
+            if (s.holds() >= HELD) for (Note old : List.copyOf(s.notes)) if (old.wild()) {
+                s.notes.remove(old);
+                Props.remove(s.id + "/" + old.id);
+                break;
+            }
+            if (s.holds() >= HELD) return null;
+            String saved = Beasts.save(m);
+            if (saved.isEmpty()) return null;
+            Note n = s.mark(m.getUUID().toString(), Beasts.name(m));
+            n.held = true;
+            n.beast = saved;
+            n.level = ReignService.id(level);
+            n.x = m.getX();
+            n.y = m.getY();
+            n.z = m.getZ();
+            Beasts.wipe(m, body);
+            dirty();
+            return n;
+        }
+
         /** Pustí ho domov a zabudne naň. */
         void free(Note n) {
             s.notes.remove(n);
             Props.remove(s.id + "/" + n.id);
+            if (n.wild()) {
+                ServerLevel home = ReignService.level(server, n.level);
+                Beasts.release(home == null ? level : home, n.beast, new Vec3(n.x, n.y, n.z));
+                dirty();
+                return;
+            }
             if (n.player) Abyss.free(server, UUID.fromString(n.id));
             else if (n.held) {
                 UUID id = UUID.fromString(n.id);
@@ -323,6 +358,8 @@ abstract class Amok {
         /** Zabije alebo vymaže; {@code false} = patrí medzi tých, ktorých svet stratiť nesmie. */
         boolean end(UUID id, MindEvent.Kind how) {
             Note n = s.note(id.toString());
+            Folk.Where w = Folk.where(server, id);
+            if (w != null && w.body() != null && !(w.body() instanceof Player)) Beasts.vanish(w.body(), body);
             if (n != null) free(n);
             dirty();
             return Minds.end(server, id, how);

@@ -3,7 +3,6 @@ package sk.realms.elite.reign;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffects;
@@ -49,16 +48,16 @@ final class AmoksTown {
                 c.report("midas.gold", Folk.name(c.name(a.who())));
                 return Refusal.NONE;
             }
-            if (!Sentis.beast(a.body())) return Refusal.NO_TARGET;
+            if (!Beasts.is(a.body())) return Refusal.NO_TARGET;
             // Zviera sa premení na to, čo váži.
             Vec3 at = a.body().position();
             gild(c, at);
-            a.body().discard();
+            Beasts.wipe(a.body(), c.body);
             net.minecraft.world.level.block.Block.popResource(c.level, BlockPos.containing(at), new ItemStack(Items.GOLD_INGOT, 1 + c.level.getRandom().nextInt(3)));
             return Refusal.NONE;
         }
 
-        private static void gild(Here c, Vec3 at) { c.level.sendParticles(new DustParticleOptions(0xF2C230, 1.5F), at.x, at.y + 1, at.z, 50, 0.35, 0.8, 0.35, 0.02); }
+        private static void gild(Here c, Vec3 at) { Arcana.burst(c.level, Act.MINCA, at.x, at.y + 1, at.z, 11, 0.35); }
 
         @Override
         void day(Here c) {
@@ -213,7 +212,7 @@ final class AmoksTown {
             c.s.mark(id.toString(), c.name(id));
             c.feel(id, Emotion.FEAR, 75, 3);
             Vec3 at = c.where(id);
-            c.level.sendParticles(new DustParticleOptions(0x7A2FD0, 1.2F), at.x, at.y + 1.6, at.z, 16, 0.3, 0.3, 0.3, 0.01);
+            Arcana.play(c.level, at.add(0, 2.3, 0), Act.FLASA);
         }
 
         @Override
@@ -300,11 +299,10 @@ final class AmoksTown {
         }
 
         /** Vlna svetla od hodín do ulíc. */
-        private static void wave(Here c, int color) {
-            for (int i = 0; i < 48; i++) {
-                double a = i * Math.PI / 24;
-                for (int r = 6; r <= 30; r += 8) c.level.sendParticles(new DustParticleOptions(color, 2.2F), c.at.x + Math.cos(a) * r, c.s.py + 1.2, c.at.z + Math.sin(a) * r, 1, 0.2, 0.3, 0.2, 0);
-            }
+        private static void wave(Here c) {
+            Vec3 at = new Vec3(c.at.x, c.s.py, c.at.z);
+            Arcana.play(c.level, at.add(0, 9, 0), Act.HODINY);
+            for (int r = 10; r <= 26; r += 16) Arcana.ring(c.level, at, Act.PERO, r);
         }
 
         @Override
@@ -312,7 +310,7 @@ final class AmoksTown {
             if (c.s.count > 0) return Refusal.BUSY;
             c.s.count = DAYS;
             toll(c);
-            wave(c, 0x3A4FD8);
+            wave(c);
             c.swing();
             c.feel(c.some(c.town(), 64), Emotion.FEAR, 70, 4);
             c.report("doomsday.starts", DAYS);
@@ -328,7 +326,7 @@ final class AmoksTown {
 
         @Override
         void second(Here c) {
-            if (c.s.count > 0 && c.body != null) c.level.sendParticles(new DustParticleOptions(0x3A4FD8, 1.4F), c.at.x, c.at.y + 3, c.at.z, 30, 9, 1.5, 9, 0);
+            if (c.s.count > 0 && c.body != null) Arcana.burst(c.level, Act.PERO, c.at.x, c.at.y + 4, c.at.z, 8, 9);
         }
 
         @Override
@@ -343,7 +341,7 @@ final class AmoksTown {
                 for (UUID id : all) c.devote(id, 85, 14);
                 c.report("doomsday.over", got);
                 for (ServerPlayer p : c.level.players()) if (p.distanceToSqr(c.at) < 160 * 160) Arcana.sound(c.level, p.position(), SoundEvents.BELL_RESONATE, 2, 0.4F);
-                wave(c, 0xFFD873);
+                wave(c);
                 return;
             }
             c.feel(all, Emotion.FEAR, 85, 2);
@@ -355,7 +353,7 @@ final class AmoksTown {
             }
             c.report("doomsday.day", c.s.count, got);
             toll(c);
-            wave(c, 0x3A4FD8);
+            wave(c);
             c.swing();
         }
 

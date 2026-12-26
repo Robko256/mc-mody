@@ -17,14 +17,16 @@ import sk.realms.elite.world.EliteService;
 /** Koleso mocí, stav na obrazovke a obrazy mocí. Klient posiela len želania. */
 public final class PlumeNetwork {
     /** Obrazy: otvor koleso sentimonštier alebo citov, kĺzanie, pávie koleso, maska na tvári (mora, páv), kľaknutie, lusknutie, zásah do kupoly, žiara v očiach toho, v kom Argos je, reč hlavy nad mestom, cit, ktorý akuma na človeku cíti, premena hostiteľa na akumu ({@code ticks} = telo, z ktorého vyrastie). */
-    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12, HOST = 13;
+    public static final int CHOOSE = 0, WHISPER_WHEEL = 1, GLIDE = 2, WHEEL = 3, MASK = 4, MASK_BLUE = 5, KNEEL = 6, SNAP_FX = 7, HIT = 8, GAZE = 9, GAZE_BLUE = 10, TALK = 11, SCENT = 12, HOST = 13, VANISH = 14, GROW = 15;
     /** Želania: použi moc (1 = hlbšia podoba), vyber moc, vyvolaj sentimonštrum, sekni palicou, otvor okno, pošepkaj cit, zmeň sa, luskni, kĺž, ďalšie oči. */
-    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10;
+    public static final int USE = 0, SELECT = 1, SUMMON = 2, SLASH = 3, OPEN = 4, WHISPER = 5, BECOME = 6, SNAP = 7, GLIDING = 8, EYES = 9, AUTHORITY = 10, DOOM = 11, DIRECT = 12, BLADES = 13, BURST = 14, LEAP = 15, SPEED = 16;
     public static Consumer<Hud> onHud = h -> { };
     public static Consumer<Fx> onFx = f -> { };
     public static Consumer<Morph> onMorph = m -> { };
     public static Consumer<Head> onHead = h -> { };
     public static Consumer<Seen> onSeen = s -> { };
+    public static Consumer<Glimpse> onGlimpse = g -> { };
+    public static Consumer<Hints> onHints = h -> { };
 
     private PlumeNetwork() {
     }
@@ -90,6 +92,25 @@ public final class PlumeNetwork {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Výjav z 3D modelov ({@link Act}): kŕdeľ (dx = šírka, dy = výška nad zemou), vlna (dx = polomer), let a reťaz (smer do cieľa), páví vejár (smer, nulový = do kruhu), výjav na mieste (natočenie, mierka, náklon), vytrhnutý blok ({@code act} = číslo stavu bloku; smer do papule, alebo smer odhodenia pri {@code count} 1). */
+    public record Glimpse(int kind, double x, double y, double z, float dx, float dy, float dz, int act, int count) implements CustomPacketPayload {
+        public static final int BURST = 0, RING = 1, FLY = 2, FAN = 3, CHAIN = 4, PLAY = 5, BLOCK = 6;
+        public static final Type<Glimpse> TYPE = new Type<>(id("glimpse"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Glimpse> CODEC = StreamCodec.of((b, g) -> b.writeByte(g.kind).writeDouble(g.x).writeDouble(g.y).writeDouble(g.z).writeFloat(g.dx).writeFloat(g.dy).writeFloat(g.dz).writeVarInt(g.act).writeByte(g.count), b -> new Glimpse(b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarInt(), b.readByte()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Čo práve teraz spraví lusknutie a čo zánik, a na koho ({@code by} = kto to spraví); prázdny kľúč = nič. */
+    public record Hints(String snap, String by, String on, String doom, String doomed, int blows, boolean fast) implements CustomPacketPayload {
+        public static final Type<Hints> TYPE = new Type<>(id("hints"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hints> CODEC = StreamCodec.of((b, h) -> b.writeUtf(h.snap).writeUtf(h.by).writeUtf(h.on).writeUtf(h.doom).writeUtf(h.doomed).writeByte(h.blows).writeBoolean(h.fast), b -> new Hints(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readByte(), b.readBoolean()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Pohyb tela, ktoré Argos vedie: smer pohľadu a stlačené klávesy (vpred, vzad, vľavo, vpravo, skok, šprint, úder). */
     public record Steer(float yaw, float pitch, int keys) implements CustomPacketPayload {
         public static final Type<Steer> TYPE = new Type<>(id("steer"));
@@ -111,6 +132,8 @@ public final class PlumeNetwork {
         registrar.playToClient(Morph.TYPE, Morph.CODEC, (p, c) -> onMorph.accept(p));
         registrar.playToClient(Head.TYPE, Head.CODEC, (p, c) -> onHead.accept(p));
         registrar.playToClient(Seen.TYPE, Seen.CODEC, (p, c) -> onSeen.accept(p));
+        registrar.playToClient(Glimpse.TYPE, Glimpse.CODEC, (p, c) -> onGlimpse.accept(p));
+        registrar.playToClient(Hints.TYPE, Hints.CODEC, (p, c) -> onHints.accept(p));
         registrar.playToServer(Steer.TYPE, Steer.CODEC, (p, c) -> {
             if (c.player() instanceof ServerPlayer sp && EliteService.acting(sp)) Eyes.steer(sp, p.yaw(), p.pitch(), p.keys());
         });
@@ -130,6 +153,15 @@ public final class PlumeNetwork {
                 case WHISPER -> Plumes.say(sp, Mights.whisper(sp, p.number()));
                 case BECOME -> Plumes.say(sp, Mights.become(sp, p.number()));
                 case SNAP -> Mights.snap(sp, p.number());
+                case DOOM -> {
+                    if (p.number() == 1) Mights.enter(sp);
+                    else Mights.doom(sp);
+                }
+                case BLADES -> Prowess.blades(sp);
+                case BURST -> Prowess.burst(sp);
+                case LEAP -> Prowess.leap(sp);
+                case SPEED -> Prowess.speed(sp);
+                case DIRECT -> Mights.direct(sp, p.number());
                 case GLIDING -> Flight.glide(sp, p.number() != 0);
                 case EYES -> {
                     if (Possession.mode(sp) == Reign.WATCH) Plumes.say(sp, Eyes.argus(sp, p.number() == 0 ? -1 : 1));

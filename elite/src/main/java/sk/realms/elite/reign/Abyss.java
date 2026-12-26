@@ -191,7 +191,8 @@ public final class Abyss {
 
     private static void people(ServerLevel level, Servant s) {
         List<Note> all = new ArrayList<>(s.notes);
-        for (Note n : all) if (n.held && !n.player) {
+        for (Note n : all) if (n.wild()) Props.beast(level, s, n, spot(s, n.id));
+        else if (n.held && !n.player) {
             Vec3 at = spot(s, n.id);
             Echo e = Props.echo(level, s, n, at, n.n >= 50 && s.is(Senti.RED_MOON) ? Echo.MAD : Echo.PLAIN);
             if (e != null) e.setCustomName(sk.realms.economy.mind.Folk.name(n.name));

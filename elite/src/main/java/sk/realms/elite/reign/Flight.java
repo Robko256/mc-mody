@@ -1,6 +1,5 @@
 package sk.realms.elite.reign;
 
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -83,10 +82,20 @@ public final class Flight {
         if (!sp.getAbilities().flying || !sp.getAbilities().mayfly) wings(sp, true);
         sp.resetFallDistance();
         int now = server.getTickCount();
-        if (now % 2 == 0) sp.level().sendParticles(new DustParticleOptions(a.ultra ? 0xE0C8FF : 0x8A3FF0, 0.8F), sp.getX(), sp.getY() + 0.3, sp.getZ(), 1, 0.15, 0.1, 0.15, 0);
+        if (now % 12 == 0) Arcana.burst(sp.level(), a.ultra ? Act.MORA_BIELA : Act.MORA, sp.getX(), sp.getY() + 0.3, sp.getZ(), 1, 0.15);
         if (now % 6 == 0) scent(sp);
         for (LivingEntity e : sp.level().getEntitiesOfClass(LivingEntity.class, sp.getBoundingBox().inflate(0.45), x -> x != sp && x.isAlive() && !x.isSpectator() && !Possession.husk(x))) {
             java.util.UUID who = e instanceof ServerPlayer p ? p.getUUID() : Folk.of(e);
+            if (who == null && Beasts.is(e)) {
+                Vec3 at = e.getEyePosition();
+                Possession.back(server);
+                Reign.Refusal r = ReignService.infest(sp, e, a.ultra, false);
+                if (r == Refusal.NONE) {
+                    ReignService.reign(server).flown = true;
+                    Arcana.sound(sp.level(), at, SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 0.6F);
+                } else Plumes.say(sp, r);
+                return;
+            }
             if (who == null || ReignService.of(e) != null) continue;
             strike(sp, e, a.ultra);
             return;
@@ -110,7 +119,7 @@ public final class Flight {
         MinecraftServer server = sp.level().getServer();
         ServerLevel level = (ServerLevel) victim.level();
         Vec3 at = victim.getEyePosition();
-        level.sendParticles(new DustParticleOptions(0x8A3FF0, 1.3F), at.x, at.y, at.z, 50, 0.3, 0.3, 0.3, 0.05);
+        Arcana.burst(level, Act.MORA, at.x, at.y, at.z, 9, 0.3);
         Arcana.sound(level, at, SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 0.6F);
         Possession.back(server);
         Meeting.Refusal r = Meeting.begin(sp, victim, ultra);

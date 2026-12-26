@@ -2,8 +2,6 @@ package sk.realms.elite.reign;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -102,7 +100,7 @@ public final class Acid {
         BlockPos at = pos.relative(Direction.getRandom(random));
         BlockState s = level.getBlockState(at);
         if (s.isAir() || !s.getFluidState().isEmpty() || s.is(PROOF) || s.hasBlockEntity() || s.getDestroySpeed(level, at) < 0) return false;
-        level.sendParticles(new DustParticleOptions(0xF2B03A, 1.2F), at.getX() + 0.5, at.getY() + 0.9, at.getZ() + 0.5, 14, 0.35, 0.3, 0.35, 0);
+        Arcana.burst(level, Act.JANTAR, at.getX() + 0.5, at.getY() + 0.9, at.getZ() + 0.5, 4, 0.35);
         level.playSound(null, at, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.BLOCKS, 1, 0.6F);
         if (random.nextInt(SLOW) != 0) return false;
         return level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -120,10 +118,6 @@ public final class Acid {
         protected void animateTick(Level level, BlockPos pos, FluidState s, RandomSource random) {
             if (!level.getBlockState(pos.above()).isAir()) return;
             double x = pos.getX() + random.nextDouble(), z = pos.getZ() + random.nextDouble(), y = pos.getY() + 0.92;
-            if (random.nextInt(22) == 0) {
-                level.addParticle(ParticleTypes.BUBBLE_POP, x, y, z, 0, 0.02, 0);
-                level.addParticle(new DustParticleOptions(0xFFD873, 0.7F), x, y + 0.1, z, 0, 0.05, 0);
-            }
             if (random.nextInt(420) == 0) level.playLocalSound(x, y, z, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, SoundSource.AMBIENT, 0.7F, 0.45F + random.nextFloat() * 0.3F, false);
         }
     }
@@ -137,7 +131,7 @@ public final class Acid {
             if (e instanceof ItemEntity i) {
                 // Vec sa rozpustí asi za desať sekúnd.
                 if (l.getRandom().nextInt(20) == 0) {
-                    l.sendParticles(new DustParticleOptions(0xF2B03A, 1), i.getX(), i.getY() + 0.2, i.getZ(), 10, 0.15, 0.15, 0.15, 0);
+                    Arcana.burst(l, Act.JANTAR, i.getX(), i.getY() + 0.2, i.getZ(), 3, 0.15);
                     i.discard();
                 }
             } else if (e instanceof LivingEntity w && !(w instanceof FormEntity) && !(w instanceof ServerPlayer p && EliteService.founder(p))) {

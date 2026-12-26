@@ -149,7 +149,7 @@ public final class AstralService {
 
     private static void glow(ServerPlayer sp) {
         ServerLevel l = sp.level();
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, sp.getX(), sp.getY() + 1, sp.getZ(), 60, 0.4, 0.9, 0.4, 0.06);
+        sk.realms.elite.reign.Arcana.burst(l, sk.realms.elite.reign.Act.MORA, sp.getX(), sp.getY() + 1, sp.getZ(), 9, 0.4);
         l.playSound(null, sp.getX(), sp.getY(), sp.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 0.6F);
     }
 
@@ -202,6 +202,26 @@ public final class AstralService {
         // Chrbtom k operadlu, nech prišiel odkiaľkoľvek.
         sp.forceSetRotation(-turn, false, 0, false);
         sp.setYBodyRot(-turn);
+        if (s.is(AstralContent.THRONE)) sk.realms.elite.reign.PlumeNetwork.near(sp, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.GROW, sp.getId(), 0));
+    }
+
+    /** O koľko je Argos na tróne väčší a po koľkých krokoch dorastie. */
+    private static final double KING = 0.7, STEP = 0.07;
+    private static final net.minecraft.resources.Identifier ENTHRONED = net.minecraft.resources.Identifier.fromNamespaceAndPath(sk.realms.elite.RealmsElite.MODID, "throne");
+
+    /** Trón je stavaný na väčšieho: kým na ňom sedí, pod kožou z tmy dorastie, a keď vstane, vráti sa. */
+    private static void enthrone(ServerPlayer sp) {
+        var size = sp.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        if (size == null) return;
+        var was = size.getModifier(ENTHRONED);
+        boolean sits = sp.getVehicle() instanceof Entity v && v.entityTags().contains(SEAT) && v.blockPosition().closerThan(THRONE, 3) && sp.level().dimension() == ASTRAL;
+        if (!sits && was == null) return;
+        double now = was == null ? 0 : was.amount(), to = sits ? KING : 0;
+        if (now == to && sits) return;
+        if (!sits && now == KING) sk.realms.elite.reign.PlumeNetwork.near(sp, new sk.realms.elite.reign.PlumeNetwork.Fx(sk.realms.elite.reign.PlumeNetwork.GROW, sp.getId(), 0));
+        now = sits ? Math.min(to, now + STEP) : Math.max(0, now - STEP * 2);
+        size.removeModifier(ENTHRONED);
+        if (now > 0) size.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ENTHRONED, now, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     /** Pre snímky: posadí hráča na trón alebo na najbližšie kreslo pri ňom. */
@@ -215,6 +235,7 @@ public final class AstralService {
 
     public static void tick(MinecraftServer server) {
         ManorService.tick(server);
+        for (ServerPlayer sp : server.getPlayerList().getPlayers()) enthrone(sp);
         if (!FALLEN.isEmpty()) {
             for (UUID id : FALLEN) {
                 ServerPlayer sp = server.getPlayerList().getPlayer(id);

@@ -1,5 +1,12 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-26 – Elite: Argos funguje aj bez ľudí
+- **Stav**: `docs/elite/14-bez-ludi.md`. Všetky moci, 17 amokov a 28 akumov účinkujú na obyčajné tvory v prázdnom svete, Red Moon bez čakania, priame klávesy (Z zánik, Alt + 1 až 8 moci), nápis, čo klávesy práve robia, zánik morfingom, miesto „Okolo teba“ v okne Svet, väčší Argos na tróne.
+- **Testy**: 183 GameTestov Elity a Economy (nové `reign_wild`, `reign_wild_akumas`, `reign_wild_mights`), snímky a videá `REVIEW_SCENE=argos_volne`.
+- **Neoverené**: hranie rukou, viac hráčov naraz, výkon na cieľovom stroji.
+- **Boj a pohyb**: útok vejára, odveta štítu, rýchlosť a super skok (`reign/Prowess`, GameTest `reign_prowess`, `REVIEW_SCENE=argos_boj`).
+- **Ďalší krok**: pripomienky zakladateľa z hrania.
+
 ## 2026-12-26 – Elite: kyselina, veľký Doomsday a Theatre
 - **Stav**: `docs/elite/12-amoky.md`, časť o kyseline. Vlastná tekutina v bruchu Devourera, Doomsday nad strechami, celé predstavenie Theatre s hercami a obecenstvom. Dom a rezidenciu zakladateľ odložil (26. 12., 21:32), nezačínať bez jeho slova.
 - **Testy**: JUnit, GameTesty Elity (nové `reign_acid`, `reign_spectacle`), snímky a videá z hry.

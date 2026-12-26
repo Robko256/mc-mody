@@ -41,6 +41,13 @@ final class Props {
         if (e != null) e.discard();
     }
 
+    /** Väzeň zanikne pred očami toho, kto je pri ňom. */
+    static void dissolve(String key) {
+        Entity e = BODIES.get(key);
+        if (e != null && !e.isRemoved()) Beasts.vanish(e, null);
+        remove(key);
+    }
+
     private static @Nullable Entity known(ServerLevel level, String key) {
         Entity e = BODIES.get(key);
         return e != null && !e.isRemoved() && e.level() == level ? e : null;
@@ -96,6 +103,20 @@ final class Props {
         e.tone(tone);
         e.setCustomName(Folk.name(n.name));
         return put(level, key, e, at);
+    }
+
+    /** Tvor vo svete amoka: jeho podoba, ktorá stojí a nedá sa zraniť; pravý je v zázname. */
+    static void beast(ServerLevel level, Servant s, Note n, Vec3 at) {
+        String key = s.id + "/" + n.id;
+        if (known(level, key) != null || !level.isPositionEntityTicking(BlockPos.containing(at))) return;
+        Entity e = Beasts.load(level, n.beast);
+        if (e == null) return;
+        e.setUUID(UUID.randomUUID());
+        e.addTag(Beasts.IMAGE);
+        e.setInvulnerable(true);
+        e.setSilent(true);
+        if (e instanceof net.minecraft.world.entity.Mob m) m.setNoAi(true);
+        put(level, key, e, at);
     }
 
     /** Raz za sekundu: sochy, prízraky, bábky a žiaci stoja tam, kde ich služobník nechal, keď je pri nich hráč. */

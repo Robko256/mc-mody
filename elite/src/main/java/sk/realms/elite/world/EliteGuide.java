@@ -40,6 +40,8 @@ public final class EliteGuide {
                 Guide.step("fan", reign(r -> r.flock.warded)),
                 Guide.step("senti", reign(r -> r.created)),
                 Guide.step("snap", reign(r -> r.flock.snapped)),
+                Guide.step("doom", reign(r -> r.flock.doomed)),
+                Guide.step("direct", reign(r -> r.flock.direct)),
                 Guide.step("wheel", reign(r -> r.flock.wheeled)),
                 Guide.step("step", reign(r -> r.stepped)),
                 Guide.step("project", reign(r -> r.projected)).opens(ReignMenu::open),

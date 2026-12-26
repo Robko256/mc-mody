@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -149,7 +148,7 @@ public final class Nursery {
                 // Vloží doň vlastný cit; z neho sa vyliahne jediný biely páv.
                 if (!f.hatch(day)) return false;
                 at = FIRST;
-                sp.level().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, FIRST.getX() + 0.5, FIRST.getY() + 1, FIRST.getZ() + 0.5, 60, 0.5, 0.8, 0.5, 0.05);
+                sk.realms.elite.reign.Arcana.burst(sp.level(), sk.realms.elite.reign.Act.PERO, FIRST.getX() + 0.5, FIRST.getY() + 1, FIRST.getZ() + 0.5, 9, 0.5);
                 say(sp, "hatched");
             }
             case BroodEntity.EGG -> {
@@ -203,7 +202,7 @@ public final class Nursery {
             default -> { return false; }
         }
         ReignService.dirty(server);
-        sp.level().sendParticles(new DustParticleOptions(kind <= BroodEntity.EGG ? 0x2A5BFF : 0x8A3FF0, 0.9F), at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 24, 0.3, 0.3, 0.3, 0.02);
+        sk.realms.elite.reign.Arcana.burst(sp.level(), kind <= BroodEntity.EGG ? sk.realms.elite.reign.Act.PERO : sk.realms.elite.reign.Act.MORA, at.getX() + 0.5, at.getY() + 1.1, at.getZ() + 0.5, 4, 0.3);
         sp.level().playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1, 1.3F);
         if (sp.level().dimension() == AstralService.ASTRAL) tick(server, sp.level());
         return true;

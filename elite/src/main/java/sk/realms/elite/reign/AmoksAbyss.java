@@ -4,8 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -33,7 +31,16 @@ final class AmoksAbyss {
 
         @Override
         Refusal use(Here c, Aimed a) {
-            c.s.count = 5;
+            // Ukázaného vezme hneď a sám ostane pri Argosovi; bez cieľa narastie nad krajinu a vezme všetkých pod holým nebom.
+            if (a.player() != null && a.body() != null) return Abyss.enter(c, a.player(), false) ? Refusal.NONE : Refusal.BUSY;
+            if (a.who() != null) return c.hold(a.who()) == null ? Refusal.TAKEN : Refusal.NONE;
+            if (a.body() instanceof net.minecraft.world.entity.Mob m && Beasts.is(m)) {
+                if (c.hold(m) == null) Beasts.wipe(m, c.body);
+                return Refusal.NONE;
+            }
+            // Kým ešte berie, ďalšie lusknutie ho nespomalí.
+            if (c.s.count > 2) return Refusal.NONE;
+            c.s.count = 4;
             Vec3 over = a.body() != null ? a.body().position() : a.who() != null ? c.where(a.who()) : c.at;
             c.s.spot = new int[] {(int) Math.floor(over.x), (int) Math.floor(over.y), (int) Math.floor(over.z)};
             c.grow(BIG);
@@ -50,7 +57,11 @@ final class AmoksAbyss {
                 Vec3 at = there.where(id);
                 if (at.distanceToSqr(over) > RANGE * RANGE || !open(c.level, at) || there.hold(id) == null) continue;
                 n++;
-                c.level.sendParticles(new DustParticleOptions(0xD01828, 1.4F), at.x, at.y + 1, at.z, 24, 0.3, 0.8, 0.3, 0.02);
+            }
+            for (net.minecraft.world.entity.Mob m : Beasts.near(c.level, over, RANGE)) {
+                if (!open(c.level, m.position())) continue;
+                n++;
+                if (c.hold(m) == null) Beasts.wipe(m, c.body);
             }
             for (ServerPlayer p : List.copyOf(c.level.players())) {
                 if (p.position().distanceToSqr(over) > RANGE * RANGE || !p.isAlive() || p.isSpectator() || p.isCreative() || Arcana.protectedFrom(c.server, p) || !open(c.level, p.position())) continue;
@@ -99,7 +110,7 @@ final class AmoksAbyss {
 
         @Override
         void day(Here c) {
-            for (Note n : c.s.notes) if (n.held && !n.player) {
+            for (Note n : c.s.notes) if (n.held && !n.player && !n.wild()) {
                 n.n = Math.min(100, n.n + MADNESS);
                 c.feel(UUID.fromString(n.id), Emotion.FEAR, 40 + n.n / 2, 3);
             }
@@ -110,6 +121,7 @@ final class AmoksAbyss {
         void fate(Here c) {
             int n = 0;
             for (UUID id : c.some(c.town(), 12)) if (n < 4 && c.hold(id) != null) n++;
+            for (net.minecraft.world.entity.Mob m : c.beasts(64)) if (n < 4 && c.hold(m) != null) n++;
             c.report("red_moon.took", n);
         }
 
@@ -126,10 +138,16 @@ final class AmoksAbyss {
             for (Note x : only == null ? List.copyOf(c.s.notes) : List.of(only)) {
                 if (!x.held) continue;
                 n++;
-                if (x.player) {
+                if (x.wild()) {
+                    c.s.notes.remove(x);
+                    Props.dissolve(c.s.id + "/" + x.id);
+                } else if (x.player) {
                     c.s.notes.remove(x);
                     Abyss.erase(c.server, UUID.fromString(x.id));
-                } else c.end(UUID.fromString(x.id), MindEvent.Kind.ERASED);
+                } else {
+                    Props.dissolve(c.s.id + "/" + x.id);
+                    c.end(UUID.fromString(x.id), MindEvent.Kind.ERASED);
+                }
             }
             c.scene(Prop.ERASE, c.at.add(0, 1, 0), 0);
             Abyss.quake(c.server, c.s);
@@ -139,13 +157,15 @@ final class AmoksAbyss {
 
         /** Kto sa vrátil z mesiaca, ostane poznačený podľa toho, ako dlho tam bol. */
         static void scar(Here c, Note n) {
-            if (n.n <= 0 || n.player) return;
+            if (n.n <= 0 || n.player || n.wild()) return;
             UUID id = UUID.fromString(n.id);
             c.feel(id, Emotion.FEAR, Math.min(100, 30 + n.n * 7 / 10), n.n / 12 + 1);
             if (n.n >= 75) c.feel(id, Emotion.SADNESS, 70, 5);
         }
 
-        @Override int rest() { return 20; }
+        @Override boolean alone() { return true; }
+        /** Argos s ním smie luskať, ako rýchlo chce. */
+        @Override int rest() { return 0; }
     }
 
     /** Papuľa na nohách: jazykom si pritiahne človeka a nesie ho v bruchu, na ukázanom mieste ohlodá dom. Kto mu z brucha vezme pierko, zastaví ho. */
@@ -162,7 +182,6 @@ final class AmoksAbyss {
                 c.s.count = 0;
                 return Refusal.NONE;
             }
-            if (a.body() != null) Arcana.line(c.level, c.at.add(0, 1.2, 0), a.body().position().add(0, 1, 0), new DustParticleOptions(0xE0304A, 1.4F));
             c.sound(SoundEvents.FROG_TONGUE, 2, 0.5F);
             c.sound(SoundEvents.FROG_EAT, 2, 0.5F);
             if (a.player() != null) return Abyss.enter(c, a.player(), false) ? Refusal.NONE : Refusal.BUSY;
@@ -171,9 +190,21 @@ final class AmoksAbyss {
                 c.report("devourer.ate", sk.realms.economy.mind.Folk.name(c.name(a.who())));
                 return Refusal.NONE;
             }
-            if (!Sentis.beast(a.body())) return Refusal.NO_TARGET;
-            a.body().hurtServer(c.level, c.level.damageSources().mobAttack(c.body), 200);
+            if (!(a.body() instanceof net.minecraft.world.entity.Mob m) || !Beasts.is(m)) return Refusal.NO_TARGET;
+            if (c.hold(m) == null) Beasts.wipe(m, c.body);
+            // Z každého sústa trochu narastie.
+            if (c.s.grown < 60) c.grow(c.s.grown + 5);
             return Refusal.NONE;
+        }
+
+        /** Je stále hladný: keď práve nič nerobí, sám si vezme najbližšie nebezpečné zviera alebo príšeru. */
+        @Override
+        void second(Here c) {
+            if (c.body == null || c.s.driven || c.s.down > 0 || c.s.rest[0] > 0 || c.s.command().aims() || c.s.told.equals(BITE) || c.server.getTickCount() % 80 >= 20) return;
+            for (net.minecraft.world.entity.Mob m : c.beasts(16)) if (m instanceof net.minecraft.world.entity.monster.Enemy && c.body.hasLineOfSight(m)) {
+                Sentis.trial(c.server, c.s, m);
+                return;
+            }
         }
 
         @Override boolean spots() { return true; }
@@ -195,7 +226,9 @@ final class AmoksAbyss {
             c.swing();
             int r = 2 + c.s.grown / 40, bites = 0;
             List<BlockPos> all = new ArrayList<>();
-            for (BlockPos p : BlockPos.betweenClosed(spot.offset(-r - 1, 0, -r - 1), spot.offset(r + 1, r * 2, r + 1))) if (AmoksWild.breakable(c.level, c.body, p) && !c.level.getBlockState(p).getCollisionShape(c.level, p).isEmpty()) all.add(p.immutable());
+            // Keď tam nestojí nič, zahryzne sa do zeme.
+            int low = AmoksWild.empty(c.level, c.body, spot, r) ? -r : 0;
+            for (BlockPos p : BlockPos.betweenClosed(spot.offset(-r - 1, low, -r - 1), spot.offset(r + 1, r * 2, r + 1))) if (AmoksWild.breakable(c.level, c.body, p) && !c.level.getBlockState(p).getCollisionShape(c.level, p).isEmpty()) all.add(p.immutable());
             all.sort(java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(c.at.add(0, 1, 0))));
             for (BlockPos p : all) {
                 if (bites++ >= 9) break;
@@ -214,6 +247,11 @@ final class AmoksAbyss {
         @Override
         void day(Here c) {
             for (Note n : List.copyOf(c.s.notes)) if (n.held && !n.player && ++n.n >= DISSOLVE) {
+                if (n.wild()) {
+                    c.s.notes.remove(n);
+                    Props.dissolve(c.s.id + "/" + n.id);
+                    continue;
+                }
                 String name = n.name;
                 if (c.end(UUID.fromString(n.id), MindEvent.Kind.KILLED)) c.report("devourer.gone", sk.realms.economy.mind.Folk.name(name));
             }
@@ -222,6 +260,7 @@ final class AmoksAbyss {
 
         @Override
         void fate(Here c) {
+            for (net.minecraft.world.entity.Mob m : c.beasts(48)) if (c.hold(m) != null) break;
             for (UUID id : c.some(c.near(64), 1)) if (c.hold(id) != null) c.report("devourer.ate", sk.realms.economy.mind.Folk.name(c.name(id)));
         }
 
@@ -235,7 +274,7 @@ final class AmoksAbyss {
         @Override
         void release(Here c) {
             c.s.grown = 0;
-            if (c.body != null) c.level.sendParticles(ParticleTypes.ITEM_SLIME, c.at.x, c.at.y + 1, c.at.z, 40, 1, 0.8, 1, 0.1);
+            if (c.body != null) Arcana.burst(c.level, Act.JANTAR, c.at.x, c.at.y + 1.5, c.at.z, 14, 1.2);
         }
     }
 
