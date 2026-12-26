@@ -199,7 +199,7 @@ class PeopleTest {
         }
     }
 
-    /** Osada je rozmanitá: nájdu sa v nej páry každého druhu, partner vždy patrí k tomu, koho má človek rád, a karta mu neprotirečí. */
+    /** Osada je rozmanitá: nájdu sa v nej aj mužské páry, ženské nie, partner vždy patrí k tomu, koho má človek rád, a karta mu neprotirečí. */
     @Test
     void peopleLoveWhomTheyLove() {
         java.util.Random r = new java.util.Random(4);
@@ -208,12 +208,31 @@ class PeopleTest {
             Citizen a = person(r, r.nextBoolean(), 30, 0, Role.SETTLER);
             boolean f = People.partnerFemale(a, r);
             if (f == a.female()) same++;
-            People.Likes l = People.likes(a.id());
+            assertTrue(!f || !a.female(), "Ženský pár");
+            People.Likes l = People.likes(a.id(), a.female());
             assertTrue(l == People.Likes.BOTH || (l == People.Likes.SAME) == (f == a.female()));
             String key = People.likesKey(a.id(), a.female(), java.util.Optional.of(f));
             assertTrue(key.endsWith("both") || key.endsWith(f ? "women" : "men"));
         }
-        assertTrue(same > n * 12 / 100 && same < n * 20 / 100, "Párov rovnakého pohlavia " + same);
+        assertTrue(same > n * 6 / 100 && same < n * 10 / 100, "Mužských párov " + same);
+    }
+
+    /** Gayovia prídu vzdelaní a vedia viac; starý ženský pár sa pri dennom prepočte rozíde a nový nevznikne. */
+    @Test
+    void menWhoLoveMenAreEducated() {
+        java.util.Random r = new java.util.Random(6);
+        int seen = 0;
+        for (int i = 0; i < 1000; i++) {
+            Citizen a = person(r, r.nextBoolean(), 30, 0, Role.SETTLER);
+            People.educate(a);
+            boolean gay = !a.female() && People.likes(a.id(), false) == People.Likes.SAME;
+            if (gay) seen++;
+            assertEquals(gay, a.schooling >= 60);
+            assertEquals(gay, a.skill(Job.TEACHER) >= 20);
+            Citizen b = person(r, a.female(), 30, 0, Role.SETTLER);
+            assertTrue(!a.female() || !People.drawn(a, b));
+        }
+        assertTrue(seen > 30, "Gayov " + seen);
     }
 
     /** Tváre, postavy a odev sa v bežnej osade neopakujú a každý účes sa niekde nájde. */

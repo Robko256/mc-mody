@@ -54,7 +54,11 @@ public final class People {
                 out.events.add(new LifeEvent(t.day, LifeEvent.Kind.ADULT, c.fullName(), "", c.years));
             }
         }
-        for (Citizen c : all) if (c.partner != null && !byId.containsKey(c.partner)) c.partner = null;
+        for (Citizen c : all) {
+            Citizen p = c.partner == null ? null : byId.get(c.partner);
+            // Ženské páry v hre nie sú (zakladateľ 26. 12.); pár zo starého sveta sa rozíde, deti ostávajú obom.
+            if (p == null || c.female() && p.female()) c.partner = null;
+        }
         Map<UUID, Integer> children = new HashMap<>();
         for (Citizen c : all) for (UUID p : c.parents) children.merge(p, 1, Integer::sum);
         school(all, t);
@@ -83,7 +87,24 @@ public final class People {
             if (p == null) for (Citizen o : all) if (o.id().equals(id)) p = o;
             if (p != null && p.job().workplace()) c.setSkill(p.job(), Math.max(c.skill(p.job()), p.skill(p.job()) / 4));
         }
+        c.schooling = Math.max(c.schooling, learned(c));
+        graduate(c);
+    }
+
+    private static void graduate(Citizen c) {
         for (Job j : Job.values()) if (j.workplace()) c.setSkill(j, c.skill(j) + c.schooling * (j == Job.TEACHER || j == Job.HEALER ? 35 : 20) / 100);
+    }
+
+    /** Vzdelanie, ktoré má dospelý aj bez miestnej školy: gayovia sú v tomto svete najvzdelanejší (zakladateľ 26. 12.), 60 až 95 %. */
+    static int learned(Citizen c) {
+        return !c.child() && !c.female() && likes(c.id(), false) == Likes.SAME ? 60 + Math.floorMod(c.id().hashCode(), 36) : 0;
+    }
+
+    /** Dospelý prisťahovalec si prinesie vzdelanie a z neho zručnosť; odtiaľ má lepšiu prácu, mzdu aj postavenie. */
+    public static void educate(Citizen c) {
+        if (c.schooling > 0 || learned(c) == 0) return;
+        c.schooling = learned(c);
+        graduate(c);
     }
 
     private static void school(List<Citizen> all, Town t) {
@@ -175,9 +196,9 @@ public final class People {
         for (Citizen c : out.dead) byId.remove(c.id());
     }
 
-    /** Koho človek priťahuje: väčšinu opačné pohlavie, časť rovnaké, časť obe. Je dané človekom, nie nastavením. */
+    /** Koho človek priťahuje: väčšinu opačné pohlavie, časť mužov muži alebo obe. Je dané človekom, nie nastavením. */
     static boolean drawn(Citizen a, Citizen b) {
-        return switch (likes(a.id())) {
+        return switch (likes(a.id(), a.female())) {
             case OTHER -> a.female() != b.female();
             case SAME -> a.female() == b.female();
             case BOTH -> true;
@@ -186,14 +207,15 @@ public final class People {
 
     public enum Likes { OTHER, SAME, BOTH }
 
-    public static Likes likes(UUID id) {
+    public static Likes likes(UUID id, boolean female) {
+        if (female) return Likes.OTHER;
         int k = Math.floorMod(id.getLeastSignificantBits() ^ id.getMostSignificantBits(), 100);
         return k < 80 ? Likes.OTHER : k < 92 ? Likes.SAME : Likes.BOTH;
     }
 
     /** Pohlavie partnera, s ktorým človek do osady príde. */
     public static boolean partnerFemale(Citizen a, Random rng) {
-        Likes l = likes(a.id());
+        Likes l = likes(a.id(), a.female());
         return l == Likes.BOTH ? rng.nextBoolean() : (l == Likes.SAME) == a.female();
     }
 
@@ -201,7 +223,7 @@ public final class People {
      * Čo o človeku ukázať: kľúč textu „ženy“, „muži“ alebo „ženy aj muži“. Kto má partnera, s tým sa to nikdy nebije.
      */
     public static String likesKey(UUID id, boolean female, java.util.Optional<Boolean> partner) {
-        Likes l = likes(id);
+        Likes l = likes(id, female);
         boolean women = l == Likes.BOTH || (l == Likes.SAME) == female, men = l == Likes.BOTH || (l == Likes.SAME) != female;
         if (partner.isPresent()) {
             women |= partner.get();
