@@ -40,4 +40,3 @@ Object.assign(SCN,{
   DV.persefona(grp(-18,0,66,1.5,.15),{ruky:[[2.3,-.5],[1.5,-.1]],dotyk:-1,zrna:4});DV.hades(grp(22,0,60,1.5,-.35),{ruky:[[1.45,.1],[.25,.25]],zbran:1,uhol:-.35,zrna:4});for(let k=0;k<44;k++){const a=k*2.4,R=10+k*1.7;kvetina(S,Math.cos(a)*R,1.4,74+Math.sin(a)*R*.55,1.5,[PP.s,PP.r,PP.b][k%3],PP.l,1.2)}
   F.uctovnik(grp(-70,0,50,1.2,.7));F.dedicka(grp(70,0,50,1.2,-.7));pt(0,50,100,'#ffc8c8',2200,170);pt(0,40,-40,'#ff9aa8',3000,180);kam(34,[0,46,262],[0,50,-20],1.12)}
 });
-await SCN[q.get('s')]();document.title='ready';

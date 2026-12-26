@@ -1,6 +1,6 @@
 # Hrdinovia proti Elite (koncept, 26. 12.)
 
-Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/koncepty/hrdinovia` (`pary.js`, `pary-sceny.js`).
+Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/koncepty/hrdinovia` (`pary.js`, `pary-sceny.js`, `jablko.js`).
 
 ## Dohodnuté (zakladateľ)
 - Zakladateľ hrdinov netvorí, bojuje s nimi. Časom idú proti všetkým členom Elity.
@@ -24,6 +24,9 @@ Len návrh s obrázkami, v kóde nič nie je. Zdroje obrázkov: `art/elite/konce
 ## Návrh: čo ďalej (čaká na zakladateľa)
 - **Zrnko a Supreme:** kto zje zrnko granátového jablka, patrí podsvetiu. Zakladateľa by tak zrnko vyviazalo spod Supreme, cenou je časť roka v podsvetí.
 - **Nekromant:** Hádes je skutočný pán podsvetia, Nekromant mu berie mŕtvych. Preto sú nepriatelia a podsvetia ostávajú dve.
+- **Premena:** od nôh nahor, telo sa mení priamo; ona s kvetmi, on s tieňom, šesť zrniek krúži okolo.
+- **Zrnká:** jedno zrnko = jedno použitie; bez zrniek utekajú.
+- **Stopy:** po Persefone lupene, po Hádovi námraza, do rána zmiznú. Okno „Kto je Hádes?“ zbiera stopy k ľuďom; falošné obvinenie prezradí, že ho zakladateľ hľadá.
 - **Rozum:** vyšetrujú stopy po Elite a menia plán, keď nevyjde.
 
 ## Zamietnuté
