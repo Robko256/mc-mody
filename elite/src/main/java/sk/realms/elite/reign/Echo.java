@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 public class Echo extends FormEntity {
     /** Obyčajný, zlatý, prízrak, šialený. */
     public static final int PLAIN = 0, GOLD = 1, GHOST = 2, MAD = 3, STONE = 4, ICE = 5, PUPIL = 6, PUPPET = 7;
-    private static final EntityDataAccessor<Integer> TONE = SynchedEntityData.defineId(Echo.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TONE = SynchedEntityData.defineId(Echo.class, EntityDataSerializers.INT), YEARS = SynchedEntityData.defineId(Echo.class, EntityDataSerializers.INT);
     /** Amok, ktorému patrí, a človek, ktorého ukazuje. */
     int owner;
     String person = "";
@@ -31,9 +31,15 @@ public class Echo extends FormEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(TONE, PLAIN);
+        builder.define(YEARS, 0);
     }
 
     @Override protected void registerGoals() { }
+
+    /** Skutočný vek človeka: odev aj účes sa podľa neho vyberajú, inak by v moci amoka vyzeral ako niekto iný. */
+    @Override public int age() { return entityData.get(YEARS) > 0 ? entityData.get(YEARS) : super.age(); }
+
+    void age(int years) { entityData.set(YEARS, years); }
 
     public int tone() { return entityData.get(TONE); }
 

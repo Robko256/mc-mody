@@ -508,6 +508,8 @@ public final class ReignGameTests {
             helper.assertTrue(body.getBbHeight() > 10 && body.look() == 2, "javisko nenarástlo alebo je opona hore");
             UUID one = UUID.fromString(s.notes.get(0).id), two = UUID.fromString(s.notes.get(1).id);
             SentiTrials.seconds(server, s, 4);
+            for (sk.realms.elite.reign.Echo e : helper.getLevel().getEntitiesOfClass(sk.realms.elite.reign.Echo.class, body.getBoundingBox().inflate(8)))
+                helper.assertTrue(java.util.stream.Stream.of(one, two).map(id -> sk.realms.economy.mind.Folk.face(server, id)).anyMatch(x -> x.look() == e.look() && x.age() == e.age()), "herec nevyzerá ako človek, ktorý hrá");
             helper.assertTrue(body.look() == 1, "opona nešla hore");
             SentiTrials.seconds(server, s, 40);
             helper.assertTrue(s.count == 0 && s.notes.isEmpty() && s.grown == 0 && body.look() == 0, "po hre ostalo javisko");
