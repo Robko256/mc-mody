@@ -379,7 +379,6 @@ final class AmoksMind {
             }
             c.grow(STAGE);
             if (c.body != null) c.body.show(CLOSED, 0);
-            c.scene(Prop.SNAP, c.at.add(0, 1, 0), 0);
             c.sound(SoundEvents.BELL_BLOCK, 1.6F, 1.4F);
             c.s.count = LONG;
             c.s.told = Integer.toString(kind);

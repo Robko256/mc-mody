@@ -5,7 +5,7 @@ from cas import usporiadaj
 here = pathlib.Path(__file__).parent / 'amoky'; res = here.parents[3] / 'elite/src/main/resources/assets/realms_elite'
 subprocess.run(['node', 'models.mjs'], cwd=here, check=True)
 for d in ('geckolib/models/entity/amok', 'geckolib/animations/entity/amok', 'textures/entity/amok'): (res / d).mkdir(parents=True, exist_ok=True)
-SHOWN = {'behemoth', 'behemoth_zurivy', 'butler', 'dare', 'doctor', 'doomsday', 'idol', 'kufor', 'lodger', 'midas', 'muse', 'pierko', 'pozierac', 'red_moon', 'red_moon_lusk', 'red_moon_zmazanie', 'ripper', 'saint', 'sentidouble', 'slayer', 'theatre', 'widow'}
+SHOWN = {'behemoth', 'behemoth_zurivy', 'butler', 'dare', 'doctor', 'doomsday', 'idol', 'kufor', 'lodger', 'midas', 'muse', 'pierko', 'pozierac', 'red_moon', 'ripper', 'saint', 'sentidouble', 'slayer', 'theatre', 'widow'}
 sizes = {}
 for n in sorted(SHOWN):
     p = here / 'out' / f'{n}.geo.json'

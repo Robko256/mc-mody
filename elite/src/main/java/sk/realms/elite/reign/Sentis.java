@@ -256,14 +256,14 @@ public final class Sentis {
         Amok.Here c = Amok.Here.of(server, s);
         if (c == null) return Refusal.NO_PLACE;
         Refusal r = Amok.of(s).reckon(c);
-        if (!s.is(Senti.RED_MOON)) Beasts.fate(c, s);
+        if (!s.is(Senti.RED_MOON) && !s.is(Senti.BEHEMOTH)) Beasts.fate(c, s);
         if (r != Refusal.NONE) return r;
         if (s.akuma > 0) c.grand();
         else c.swing();
         s.rest[1] = s.is(Senti.RED_MOON) ? 0 : s.senti > 0 ? 5 : 60;
         ReignService.dirty(server);
         ServerPlayer sp = ReignService.founder(server);
-        if (sp != null) Plumes.say(sp, "reckoning", ReignService.name(s));
+        if (sp != null) Plumes.say(sp, !s.is(Senti.BEHEMOTH) ? "reckoning" : s.count > 0 ? "giant" : "tamed", ReignService.name(s));
         return Refusal.NONE;
     }
 

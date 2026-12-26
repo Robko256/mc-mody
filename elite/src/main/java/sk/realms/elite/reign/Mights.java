@@ -531,7 +531,7 @@ public final class Mights {
             }
             case KILL -> {
                 UUID who = Folk.of(p.on);
-                if (who == null) Beasts.wipe(p.on, null);
+                if (who == null) Beasts.wipe(p.on, p.by == null ? null : ReignService.body(p.by));
                 else {
                     Amok.Here c = Amok.Here.of(server, p.by);
                     r = c != null && c.end(who, sk.realms.economy.mind.MindEvent.Kind.ERASED) ? Refusal.NONE : Refusal.REFUSED;
@@ -563,10 +563,10 @@ public final class Mights {
 
     /** Čo práve robia klávesy, sa počíta na serveri, lebo len on vie, čo sa naozaj stane. */
     private static void hints(ServerPlayer sp) {
-        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "", Prowess.blows(), Prowess.fast());
+        PlumeNetwork.Hints h = new PlumeNetwork.Hints("", "", "", "", "", Prowess.blows(), Prowess.fast(), 0, "");
         if (EliteService.magic(sp) && !Meeting.host(sp) && Possession.mode(sp) != Reign.FLY) {
             Plan a = plan(sp), z = end(sp);
-            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on), Prowess.blows(), Prowess.fast());
+            h = new PlumeNetwork.Hints(a.act == Snap.NOTHING || a.act == Snap.POWERLESS ? "" : a.act.name().toLowerCase(java.util.Locale.ROOT), kind(a.by), a.on == null ? "" : label(a.on), z.act == Snap.NOTHING ? "" : z.act.name().toLowerCase(java.util.Locale.ROOT), z.act == Snap.LEAVE ? kind(z.by) : z.on == null ? "" : label(z.on), Prowess.blows(), Prowess.fast(), Abyss.inside(sp.level()) || holding(sp) == null ? 0 : holding(sp).holds(), a.act == Snap.ORDER && a.by.is(Senti.BEHEMOTH) ? a.by.count > 0 ? "calm" : "grow" : "");
         }
         if (h.equals(told) && sp.level().getServer().getTickCount() % 200 != 0) return;
         told = h;
@@ -645,9 +645,28 @@ public final class Mights {
         return r;
     }
 
+    /** Kto má niekoho vo svojom svete a lusknutie v zakrádaní ich pustí: na koho sa díva, koho predmet drží, alebo mesiac nad ním. */
+    private static @Nullable Servant holding(ServerPlayer sp) {
+        MinecraftServer server = sp.level().getServer();
+        Servant s = looked(sp);
+        if (s == null) s = Sentis.linked(server, sp.getMainHandItem());
+        if (s == null) s = Sentis.moon(server, sp);
+        return s != null && !s.halted && (s.is(Senti.RED_MOON) || s.is(Senti.DEVOURER)) && s.holds() > 0 ? s : null;
+    }
+
     /** Všetko odvolá: služobníka, na ktorého sa díva, prepustí; inak každému zruší rozkaz a údel. */
     private static Refusal mercy(ServerPlayer sp, @Nullable Servant s) {
         MinecraftServer server = sp.level().getServer();
+        Servant full = holding(sp);
+        Amok.Here c = full == null ? null : Amok.Here.of(server, full);
+        if (c != null) {
+            // Najprv pustí, koho drží; amok sám zmizne až pri ďalšej milosti.
+            int out = full.holds();
+            for (Reign.Note x : List.copyOf(full.notes)) if (x.held) c.free(x);
+            c.swing();
+            Plumes.say(sp, "freed", out);
+            return Refusal.NONE;
+        }
         if (s != null) {
             Component name = ReignService.name(s);
             ReignService.end(server, s, Map.of());

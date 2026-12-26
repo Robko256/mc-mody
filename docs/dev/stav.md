@@ -1,5 +1,10 @@
 # Stav vývoja (zápis na konci každej session)
 
+## 2026-12-27 – Elite: opravy Argosa z hrania
+- **Stav**: `docs/elite/14-bez-ludi.md`, časť o pripomienkach: Red Moon bez lúčov a s červenou hmotou, vypustenie všetkých, Behemoth narastie podržaným lusknutím. Hru zhodila mora, ktorú obor zašliapol: hmyz ani drak nemajú telo, ktoré by morfing vedel zachytiť. Kto telo zachytáva, pýta sa najprv `Morphs.fleshy` (Argos, šesť členov, tváre Prízraka).
+- **Testy**: pád zopakovaný v hre bez opravy, s opravou nie (`REVIEW_SCENE=mory`), snímky `mesiac`, JUnit a GameTesty Elity.
+- **Ďalší krok**: ďalšie pripomienky zakladateľa z hrania.
+
 ## 2026-12-26 – Elite: dom a rezidencia (5. z 5 častí prerábky Argosa)
 - **Stav**: `docs/elite/16-dom-a-rezidencia.md`. Dom vo svete ľudí a rezidencia na Dvore Siedmich podľa schváleného konceptu, chov zrušený, efekty ako 3D modely v pohybe.
 - **Testy**: JUnit, 183 GameTestov Elity (nové `elite_vault` = sochy, výťah, presun trezora), snímky a videá z hry `dom`, `sidlo`.

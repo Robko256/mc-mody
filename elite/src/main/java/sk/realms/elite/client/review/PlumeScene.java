@@ -81,6 +81,8 @@ final class PlumeScene {
             case "amoky_pohyb" -> moves(r);
             case "amoky_moc" -> deeds(r);
             case "predstavenie" -> shows(r);
+            case "mory" -> moths(r);
+            case "mesiac" -> moon(r);
             default -> {
                 founder(r);
                 mights(r);
@@ -356,6 +358,75 @@ final class PlumeScene {
         view(r, CameraType.FIRST_PERSON, 70, true);
         r.waitTicks(20);
         r.shot("moci/predmet", "Pierko v predmete prezradí modrý znak", "world", null, null);
+        r.server(PlumeScene::clear);
+    }
+
+    /** Mesiac si vezme stádo, pustí ho späť a podržané lusknutie spraví z Behemotha obra. */
+    private static void moon(ReviewCapture r) {
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            var types = List.of(net.minecraft.world.entity.EntityType.COW, net.minecraft.world.entity.EntityType.SHEEP, net.minecraft.world.entity.EntityType.PIG, net.minecraft.world.entity.EntityType.VILLAGER);
+            for (int i = 0; i < 8; i++) {
+                var e = (net.minecraft.world.entity.Mob) types.get(i % 4).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                var at = ReviewCapture.spot(-6 + i % 4 * 4, 0, -28 - i / 4 * 4);
+                e.snapTo(at.x, at.y, at.z, 0, 0);
+                e.setNoAi(true);
+                p.level().addFreshEntity(e);
+            }
+            senti(srv, Senti.RED_MOON, 2.5, 1.5, -21, 180);
+            ReignService.body(ReignService.reign(srv).servants.getLast()).setNoAi(false);
+        });
+        view(r, CameraType.FIRST_PERSON, 80, true);
+        r.waitTicks(60);
+        r.server(srv -> sk.realms.elite.reign.SentiTrials.snap(ReviewCapture.player(srv), 0));
+        r.film("mesiac_berie", 90);
+        r.waitTicks(60);
+        r.shot("moci/mesiac_drzi", "Nápis: lusknutie v zakrádaní všetkých pustí", "world", null, null);
+        r.server(srv -> sk.realms.elite.reign.SentiTrials.snap(ReviewCapture.player(srv), 2));
+        r.film("mesiac_pusta", 45);
+        r.server(srv -> {
+            clear(srv);
+            senti(srv, Senti.BEHEMOTH, 0.5, 0, -28, 0);
+            ReignService.body(ReignService.reign(srv).servants.getLast()).setNoAi(false);
+        });
+        r.waitTicks(60);
+        r.shot("moci/behemoth_napis", "Nápis: podržané lusknutie z neho spraví obra", "world", null, null);
+        r.server(srv -> sk.realms.elite.reign.SentiTrials.snap(ReviewCapture.player(srv), 1));
+        r.film("behemoth_rastie", 40);
+        r.server(PlumeScene::clear);
+    }
+
+    /** Mory a drak nemajú telo pre morfing: ich zánik nesmie zhodiť hru ani pri obrovi, ani pri zániku od mesiaca. */
+    private static void moths(ReviewCapture r) {
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            Reign.Servant s = senti(srv, Senti.BEHEMOTH, 0.5, 0, -28, 180);
+            var b = ReignService.body(s);
+            b.setNoAi(false);
+            var types = List.of(EliteContent.MOTH.get(), net.minecraft.world.entity.EntityType.PIG, net.minecraft.world.entity.EntityType.ENDER_DRAGON);
+            for (int i = 0; i < 24; i++) {
+                var e = types.get(i % 8 == 0 ? 1 : 0).create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                var at = ReviewCapture.spot(-4 + i % 8, 0.5, -31 - i / 8);
+                e.snapTo(at.x, at.y, at.z, 0, 0);
+                p.level().addFreshEntity(e);
+            }
+            b.hurtServer(p.level(), b.damageSources().playerAttack(p), 1);
+        });
+        ReignScene.camera(r, at(14, 6, -20) + " 130 14", 70);
+        r.film("behemoth_mory", 60);
+        r.server(srv -> {
+            ServerPlayer p = ReviewCapture.player(srv);
+            for (var t : List.of(EliteContent.MOTH.get(), net.minecraft.world.entity.EntityType.ENDER_DRAGON)) {
+                var e = (net.minecraft.world.entity.LivingEntity) t.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                var at = ReviewCapture.spot(4, 1, -30);
+                e.snapTo(at.x, at.y, at.z, 0, 0);
+                p.level().addFreshEntity(e);
+            }
+        });
+        r.waitTicks(10);
+        r.server(srv -> sk.realms.elite.reign.SentiTrials.vanish(ReviewCapture.player(srv).level()));
+        r.waitTicks(40);
+        r.shot("moci/mory", "Po zániku môr a draka", "world", null, null);
         r.server(PlumeScene::clear);
     }
 

@@ -78,7 +78,7 @@ public final class Masks extends AvatarRenderStateModifier {
                 kind = garb;
                 mob = EntityType.byString(garb.substring(Phantom.MOB.length())).map(t -> t.create(mc.level, net.minecraft.world.entity.EntitySpawnReason.LOAD)).orElse(null) instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
             }
-            if (mob == null) return person(look, stage, "");
+            if (!sk.realms.elite.reign.client.Morphs.fleshy(mob)) return person(look, stage, "");
             LivingEntityRenderState s = (LivingEntityRenderState) mc.getEntityRenderDispatcher().extractEntity(mob, 1);
             s.nameTag = null;
             s.shadowPieces.clear();
