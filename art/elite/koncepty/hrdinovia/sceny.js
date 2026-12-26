@@ -40,4 +40,3 @@ const SCN={
   await model('zakladatel_pav',0,0,1,Math.PI-.0,'pokoj',0);for(let i=0;i<n;i++)if(i!=(n-1)/2)ulomok(S,(i-(n-1)/2)*30+(i==(n-1)/2?0:0),40+Math.abs(i-(n-1)/2)*4,24,1.1,{rz:.2*i});pt(0,70,-60,'#ffd070',5000,320);pt(0,30,60,'#ffd070',900,120);
   const k=new T.PerspectiveCamera(32,W/H,1,3000);k.position.set(0,64,236);k.lookAt(0,62,-30);r.toneMappingExposure=1.2;r.render(S,k)}
 };
-await SCN[q.get('s')]();document.title='ready';
