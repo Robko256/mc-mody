@@ -286,7 +286,7 @@ final class ReignScene {
     private static void deeds(ReviewCapture r) {
         r.command("time set 1000", "gamemode spectator @a");
         for (int x : new int[] {-14, -5, 4, 13}) PlumeScene.house(r, x);
-        for (Akuma k : new Akuma[] {Akuma.MONTECRISTO, Akuma.HYDE, Akuma.FORECAST, Akuma.STRINGS, Akuma.FROSTBITE, Akuma.GORGON, Akuma.BASTION, Akuma.PLUSONE, Akuma.BLUEPRINT, Akuma.BLACKOUT, Akuma.FREEFALL, Akuma.PAV}) {
+        for (Akuma k : new Akuma[] {Akuma.MONTECRISTO, Akuma.HYDE, Akuma.STRINGS, Akuma.FROSTBITE, Akuma.GORGON, Akuma.BASTION, Akuma.PLUSONE, Akuma.BLUEPRINT, Akuma.BLACKOUT, Akuma.FREEFALL, Akuma.PAV, Akuma.FORECAST}) {
             r.server(srv -> {
                 clear(srv);
                 away(srv);
@@ -302,7 +302,7 @@ final class ReignScene {
                 p.level().addFreshEntity(foe);
                 s.order = Reign.Order.LIVE.ordinal();
             });
-            // Vytrvalá búrka v pomalom cloude rozkmitá hmlu hry, preto každý záber začína jasným dňom.
+            // Búrka v pomalom cloude rozkmitá hmlu hry, preto ide Forecast posledný.
             r.command("weather clear", "time set 1000");
             camera(r, k == Akuma.BLUEPRINT || k == Akuma.BASTION || k == Akuma.PAV ? at(1, 2.4, -14) + " 180 6" : at(0.6, 0.6, -19.5) + " 180 2", 60);
             r.film("cin_" + k.key(), 0, 6);

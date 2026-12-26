@@ -56,7 +56,7 @@ public class VenueVisitor extends Villager implements Person {
 
     @Override
     public void tick() {
-        if (!level().isClientSide() && tickCount % 40 == 0) refresh();
+        if (!level().isClientSide() && (tickCount % 40 == 0 || !java.util.Objects.equals(person, shown))) refresh();
         if (person != null && !seated() && level() instanceof ServerLevel sl && tickCount % 20 == 7) sk.realms.economy.mind.Reactions.look(sl, this, person, seen);
         super.tick();
     }
